@@ -9,32 +9,79 @@ export const EMAIL_SETTINGS = {
 		label: 'Your Sunday',
 		hint: 'The Friday reminder when you are on.',
 		stop: 'the Friday reminder',
+		choices: ['instant', 'off'],
 		fallback: 'instant'
 	},
 	rota: {
 		label: 'Rota changes',
 		hint: 'When your own job moves, or a day you could not make is covered.',
 		stop: 'rota change emails',
+		choices: ['instant', 'weekly', 'off'],
 		fallback: 'instant'
 	},
 	week: {
 		label: 'The week ahead',
 		hint: 'One email early in the week about what is coming.',
 		stop: 'the weekly email',
+		choices: ['instant', 'off'],
+		fallback: 'instant'
+	},
+	news: {
+		label: 'Team news',
+		hint: 'News in the Monday summary. Something a leader marks "Email now" arrives the same day.',
+		stop: 'team news emails',
+		choices: ['weekly', 'off'],
+		fallback: 'weekly'
+	},
+	academy: {
+		label: 'Learning',
+		hint: 'Something given to you to learn, and what you have passed.',
+		stop: 'learning emails',
+		choices: ['instant', 'weekly', 'off'],
+		fallback: 'weekly'
+	},
+	meetings: {
+		label: 'Meetings',
+		hint: 'A new meeting, or one that moved.',
+		stop: 'meeting emails',
+		choices: ['instant', 'off'],
+		fallback: 'instant'
+	},
+	digest: {
+		label: 'Monday summary',
+		hint: 'One email on Monday with everything set to weekly.',
+		stop: 'the Monday summary',
+		choices: ['instant', 'off'],
 		fallback: 'instant'
 	},
 	leaders: {
 		label: 'Leader alerts',
 		hint: 'Things waiting on you as a leader.',
 		stop: 'leader alerts',
+		choices: ['instant', 'off'],
 		fallback: 'instant'
 	}
 } as const satisfies Record<
 	string,
-	{ label: string; hint: string; stop: string; fallback: EmailChoice }
+	{
+		label: string;
+		hint: string;
+		stop: string;
+		choices: readonly EmailChoice[];
+		fallback: EmailChoice;
+	}
 >;
 
 export type EmailSetting = keyof typeof EMAIL_SETTINGS;
 
 export const isEmailSetting = (v: unknown): v is EmailSetting =>
 	typeof v === 'string' && Object.hasOwn(EMAIL_SETTINGS, v);
+
+export const CHOICE_WORDS: Record<EmailChoice, string> = {
+	instant: 'As it happens',
+	weekly: 'Monday',
+	off: 'Off'
+};
+
+export const isChoiceFor = (setting: EmailSetting, v: unknown): v is EmailChoice =>
+	(EMAIL_SETTINGS[setting].choices as readonly unknown[]).includes(v);

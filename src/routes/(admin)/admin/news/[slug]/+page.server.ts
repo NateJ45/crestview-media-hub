@@ -3,6 +3,7 @@
 // sees it once it is published. Archive, never delete: no action here removes an item or a
 // revision.
 import { env } from 'cloudflare:workers';
+import { can } from '#lib/capabilities.js';
 import { error, fail } from '@sveltejs/kit';
 import { ANNOUNCEMENT_KIND, AUDIENCES, readAnnouncementMeta } from '#lib/announcements.js';
 import { parseWiki } from '#lib/editor/index.js';
@@ -68,6 +69,16 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const meta = readAnnouncementMeta(doc.meta);
 	return {
 		slug: doc.slug,
+		// "Email now": only while news emails are on, for a published item, by a news editor.
+		email:
+			env.MAIL_NEWS === 'on' && doc.status === 'published' && can(locals.roles, 'news.edit')
+				? {
+						count: sizes[readAnnouncementMeta(doc.published?.meta ?? doc.meta).audience],
+						asked: !!(await env.DB.prepare(`SELECT 1 FROM news_email_now WHERE slug = ?`)
+							.bind(doc.slug)
+							.first())
+					}
+				: null,
 		today: todayIso(),
 		sizes,
 		titleLimit: DOC_LIMITS.title,
@@ -152,6 +163,19 @@ export const actions: Actions = {
 			message: 'Saved as a draft. The team does not see it until you publish.',
 			updatedAt: r.doc.updatedAt
 		};
+	},
+
+	/** Email a published item to its readers now (the pull sends it). Once per item. */
+	emailNow: async ({ params, locals, url }) => {
+		requireCan(locals, 'news.edit', url);
+		const { rota, doc } = await itemFor(locals, url, params.slug);
+		if (env.MAIL_NEWS !== 'on' || doc.status !== 'published') error(404, 'Not found');
+		await env.DB.prepare(
+			`INSERT OR IGNORE INTO news_email_now (slug, by_person, at) VALUES (?, ?, ?)`
+		)
+			.bind(doc.slug, rota, new Date().toISOString())
+			.run();
+		return { message: 'It will be emailed in the next few minutes.', updatedAt: doc.updatedAt };
 	},
 
 	publish: async ({ params, locals, url }) => {

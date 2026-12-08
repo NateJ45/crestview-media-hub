@@ -45,6 +45,8 @@ export interface Outgoing {
 	essential?: boolean;
 	/** Who gets it when the person has a linked guardian: both, or the guardian only. */
 	guardian?: 'copy' | 'instead';
+	/** A leader's "Email now": sent as it happens even for someone on weekly. */
+	now?: boolean;
 	/** The line it becomes in the weekly email. */
 	digest: { title: string; line: string; path: string };
 	build: (links: Links) => Omit<Mail, 'to'> | Promise<Omit<Mail, 'to'>>;
@@ -113,7 +115,7 @@ export async function sendToMember(run: Run, item: Outgoing): Promise<Outcome> {
 		if (seen && !(seen.state === 'failed' && seen.tries < MAX_TRIES)) return 'once';
 		const readers = await recipientsFor(run, item.person, item.guardian);
 		if (!readers.length) return 'no-address';
-		if (choice === 'weekly') return await toDigest(run, kind, item, person, day);
+		if (choice === 'weekly' && !item.now) return await toDigest(run, kind, item, person, day);
 		const capped = item.setting && !item.essential ? 1 : 0;
 		if (capped && isQuiet(now)) return 'held';
 
@@ -178,8 +180,8 @@ async function toDigest(
 ): Promise<Outcome> {
 	const r = await run.db
 		.prepare(
-			`INSERT OR IGNORE INTO member_mail (kind, ref, person, state, day, created_at, title, line, path)
-			 VALUES (?, ?, ?, 'digest', ?, ?, ?, ?, ?)`
+			`INSERT OR IGNORE INTO member_mail (kind, ref, person, state, day, created_at, title, line, path, setting)
+			 VALUES (?, ?, ?, 'digest', ?, ?, ?, ?, ?, ?)`
 		)
 		.bind(
 			kind,
@@ -189,7 +191,8 @@ async function toDigest(
 			run.now.toISOString(),
 			item.digest.title,
 			item.digest.line,
-			item.digest.path
+			item.digest.path,
+			item.setting ?? ''
 		)
 		.run();
 	return r.meta.changes ? 'digest' : 'once';

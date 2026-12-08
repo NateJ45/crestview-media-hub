@@ -141,6 +141,23 @@ export async function isStopped(
 	return (await choicesFor(db, person))[kind] === 'off';
 }
 
+/** One of the setting's own choices. One write. */
+export async function setChoice(
+	db: D1Database,
+	person: string,
+	kind: EmailSetting,
+	choice: EmailChoice,
+	now = new Date()
+): Promise<void> {
+	await db
+		.prepare(
+			`INSERT INTO email_prefs (person, kind, choice, updated_at) VALUES (?1, ?2, ?3, ?4)
+			 ON CONFLICT (person, kind) DO UPDATE SET choice = ?3, updated_at = ?4`
+		)
+		.bind(stopKey(person), kind, choice, now.toISOString())
+		.run();
+}
+
 /** Stop (true) or start again at the setting's default (false). One write. */
 export async function setStopped(
 	db: D1Database,

@@ -302,6 +302,15 @@ The emails of docs/EMAIL-PLAN.md. Every one goes through `src/lib/server/member-
 
 The snapshot does not carry the Roster's "Gets rota" column, so the hub's Wednesday goes to everyone on a rota; "The week ahead" is how a person stops it.
 
+**News, learning, meetings and the Monday summary** (`server/roundup-mail.ts`, 9 am to 8 pm church time). Nothing older than two days is picked up, so switching on sends no backlog.
+
+- `MAIL_NEWS`: a published item goes to the people it is for, in the Monday summary. A news editor's "Email N people now" on the item (`news_email_now`, once per item) sends it the same day to everyone who has not turned news off.
+- `MAIL_ACADEMY`: something given to you, a course passed, a step signed off. Never who gave or signed it.
+- `MAIL_MEETINGS`: a new meeting, or one whose day, time or place changed, with a calendar file.
+- `MAIL_DIGEST`: Monday from 9, one email holding every waiting line (weekly choices, and anything over the daily cap). A line whose setting was turned off since is left out; open given items ride along but never make an email by themselves.
+
+`/my/settings` shows each open setting with its own choices (`EMAIL_SETTINGS[...].choices`).
+
 **Answering without signing in** (`/go/ask/<token>`, `server/ask-link.ts`, signed `ask1.`): the GET shows Yes and No and writes nothing; the POST is `answerRequest`, so the claim, the "expected empty" write and the 48-hour expiry are the same as My Sundays.
 
 ## Leaders desks (per-team leaders, built 2026-12-06)

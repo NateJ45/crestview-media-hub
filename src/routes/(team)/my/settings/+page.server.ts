@@ -3,8 +3,14 @@
 // "Show Get set up again", the passkey row. Gated like the team area (team.enter); the person is always
 // locals.rota and locals.user, never a form field.
 import { error, fail } from '@sveltejs/kit';
-import { EMAIL_SETTINGS, isEmailSetting, type EmailSetting } from '#lib/email-settings.js';
-import { choicesFor, setStopped } from '#lib/server/mail-optout.js';
+import {
+	EMAIL_SETTINGS,
+	isEmailSetting,
+	isChoiceFor,
+	CHOICE_WORDS,
+	type EmailSetting
+} from '#lib/email-settings.js';
+import { choicesFor, setChoice } from '#lib/server/mail-optout.js';
 import { env } from 'cloudflare:workers';
 import { getAuth } from '#lib/server/auth-instance.js';
 import { feedLinks } from '#lib/server/calendar-feed.js';
@@ -39,6 +45,10 @@ function emailSettingsOpen(roles: App.Locals['roles']): EmailSetting[] {
 	if (env.MAIL_ROTA === 'on' || env.MAIL_COVER === 'on') out.push('rota');
 	if (env.MAIL_WEEK === 'on' || (env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.read')))
 		out.push('week');
+	if (env.MAIL_NEWS === 'on') out.push('news');
+	if (env.MAIL_ACADEMY === 'on') out.push('academy');
+	if (env.MAIL_MEETINGS === 'on') out.push('meetings');
+	if (env.MAIL_DIGEST === 'on') out.push('digest');
 	if (env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.manage')) out.push('leaders');
 	return out;
 }
@@ -79,7 +89,8 @@ export const load: PageServerLoad = async ({ locals, url, request }) => {
 			id,
 			label: EMAIL_SETTINGS[id].label,
 			hint: EMAIL_SETTINGS[id].hint,
-			on: chosen![id] !== 'off'
+			value: chosen![id],
+			options: EMAIL_SETTINGS[id].choices.map((c) => ({ value: c, label: CHOICE_WORDS[c] }))
 		})),
 		passkeys,
 		links,
@@ -123,9 +134,10 @@ export const actions: Actions = {
 		const kind = f.get('kind');
 		if (!isEmailSetting(kind) || !emailSettingsOpen(locals.roles).includes(kind))
 			error(404, 'Not found');
-		const on = f.get('on') === 'on';
-		await setStopped(env.DB, rota, kind, !on);
-		return { message: `${EMAIL_SETTINGS[kind].label} emails are ${on ? 'on' : 'off'}.` };
+		const choice = f.get('choice');
+		if (!isChoiceFor(kind, choice)) error(400, 'Pick one of the choices.');
+		await setChoice(env.DB, rota, kind, choice);
+		return { message: `${EMAIL_SETTINGS[kind].label}: ${CHOICE_WORDS[choice].toLowerCase()}.` };
 	},
 	// Notification settings. "email" is a stored wish only: nothing reads it to send anything.
 	notices: async ({ locals, url, request }) => {

@@ -97,6 +97,10 @@ declare global {
 			MAIL_COVER?: string;
 			MAIL_WEEK?: string;
 			MAIL_SPECIAL?: string;
+			MAIL_NEWS?: string;
+			MAIL_ACADEMY?: string;
+			MAIL_MEETINGS?: string;
+			MAIL_DIGEST?: string;
 			/** "on" puts the Cloudflare Web Analytics beacon on the public pages (web-analytics.ts). Unset = off. */
 			WEB_ANALYTICS?: string;
 			/** Turnstile on /try and /sign-in (turnstile.ts, 1Password "Crestview Media hub - Turnstile keys"). Either unset = off. */
