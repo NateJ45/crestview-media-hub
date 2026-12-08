@@ -12,7 +12,16 @@
 	import { page } from '$app/state';
 	import { loadTurnstile, type TurnstileApi } from './turnstile-script.js';
 
-	let { action, eager = false }: { action: 'signup' | 'signin'; eager?: boolean } = $props();
+	let {
+		action,
+		eager = false,
+		asking = $bindable(false)
+	}: {
+		action: 'signup' | 'signin';
+		eager?: boolean;
+		/** True while Cloudflare waits for the visitor to tick the box: the form's button says so. */
+		asking?: boolean;
+	} = $props();
 
 	const siteKey = $derived((page.data.turnstileKey as string | null | undefined) ?? null);
 
@@ -58,12 +67,18 @@
 				'refresh-expired': 'auto',
 				callback: (t: string) => {
 					token = t;
+					asking = false;
 					settle(t);
 				},
 				'expired-callback': () => (token = ''),
-				'before-interactive-callback': () => (shown = true),
+				'before-interactive-callback': () => {
+					shown = true;
+					asking = true;
+				},
+				'after-interactive-callback': () => (asking = false),
 				'error-callback': () => {
 					token = '';
+					asking = false;
 					settle(null);
 				}
 			}) ?? null;
@@ -74,19 +89,41 @@
 		return !!siteKey;
 	}
 
-	/** The token, waiting for it if the widget is still working; null on failure or timeout. */
-	export function ready(ms = 20000): Promise<string | null> {
+	function showBox() {
+		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		box?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+	}
+
+	/**
+	 * The token, waiting for it if the widget is still working; null on failure or timeout. While
+	 * Cloudflare waits for a tick the wait goes on (up to `pressMs`) and the box is brought into
+	 * view: timing out under a person who has not seen the box only sends a post that is refused.
+	 */
+	export function ready(ms = 20000, pressMs = 300000): Promise<string | null> {
 		if (!siteKey) return Promise.resolve(null);
 		if (token) return Promise.resolve(token);
 		void start();
+		if (asking) showBox();
+		const began = Date.now();
 		return new Promise((resolve) => {
 			waiters.push(resolve);
-			setTimeout(() => {
+			const give = () => {
+				if (!waiters.includes(resolve)) return;
+				if (asking && !gone && Date.now() - began < pressMs) {
+					setTimeout(give, 1000);
+					return;
+				}
 				waiters = waiters.filter((w) => w !== resolve);
 				resolve(null);
-			}, ms);
+			};
+			setTimeout(give, ms);
 		});
 	}
+
+	$effect(() => {
+		// The box appeared while a send is waiting on it: show it rather than leave it below the fold.
+		if (asking && waiters.length) showBox();
+	});
 
 	/** Tokens are single use: call after every answer that leaves the form on screen. */
 	export function reset() {

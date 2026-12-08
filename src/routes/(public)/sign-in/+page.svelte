@@ -25,6 +25,8 @@
 	let canPasskey = $state(false);
 	let sending = $state(false);
 	let checking = $state(false);
+	// Cloudflare wants a tick in its box before the code can go: the button says so, not "Sending".
+	let asking = $state(false);
 	let check: Turnstile | undefined = $state();
 	const beforeSend = waitForCheck(
 		() => check,
@@ -113,10 +115,14 @@
 			<EmailField bind:value={email} problem={form?.problem ?? null} />
 		{/if}
 		<SharedTick bind:checked={shared} />
-		<Turnstile bind:this={check} action="signin" eager />
+		<Turnstile bind:this={check} bind:asking action="signin" eager />
 		<div class="si-actions">
 			<Button type="submit" size="lg" iconEnd="arrow-right" busy={sending || checking}>
-				{sending || checking ? 'Sending…' : 'Email me a code'}
+				{checking && asking
+					? 'Tick the box above to send'
+					: sending || checking
+						? 'Sending…'
+						: 'Email me a code'}
 			</Button>
 			{#if canPasskey && !viaGuardian}
 				<Button variant="secondary" size="lg" icon="user" onclick={withPasskey}>
