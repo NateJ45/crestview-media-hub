@@ -1,5 +1,6 @@
 // The three email previews: words, escaping, safe HTML, "#" buttons, and the loader's rule
 // that real links exist only for the signed-in viewer. Placeholder names only.
+import { layout, para } from './email-kit';
 import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
@@ -198,6 +199,25 @@ describe('the email design system (2026-12-08)', () => {
 		const p = fri();
 		expect(p.html).toContain(`href="${origin}/go/stop/tok"`);
 		expect(p.text).toContain(`Stop these emails: ${origin}/go/stop/tok`);
+	});
+	it('the foot takes a settings page, a why line and a stop link, all escaped', () => {
+		const { html, text } = layout({
+			subject: 'S',
+			preheader: 'P',
+			origin,
+			blocks: [para('Words')],
+			footNote: 'You get this because <you> asked.',
+			settings: `${origin}/my/settings#email`,
+			unsubscribe: `${origin}/go/stop/tok`
+		});
+		expect(html).toContain(`href="${origin}/my/settings#email"`);
+		expect(html).toContain('Manage email settings');
+		expect(html).toContain('You get this because &lt;you&gt; asked.');
+		expect(html).toContain('9463 Cincinnati-Columbus Rd.');
+		expect(text).toContain(`Manage email settings: ${origin}/my/settings#email`);
+		expect(layout({ subject: 'S', preheader: 'P', origin, blocks: [] }).html).not.toContain(
+			'Manage email settings'
+		);
 	});
 	it('gives Gmail a go-to button as microdata, never a script', () => {
 		const p = fri();

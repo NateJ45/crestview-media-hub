@@ -122,6 +122,28 @@ describe('sendMail', () => {
 		]);
 	});
 
+	it('sends one-click (RFC 8058) only with a oneClick address, which then leads List-Unsubscribe', async () => {
+		const fetch = vi.fn(async () => new Response('{}', { status: 200 }));
+		await sendMail(
+			API,
+			{
+				...mail,
+				unsubscribe: 'https://hub.example.org/go/stop/tok',
+				oneClick: 'https://hub.example.org/email/unsubscribe/tok'
+			},
+			{ fetch }
+		);
+		const call = fetch.mock.calls[0] as unknown as [string, RequestInit];
+		const body = JSON.parse(call[1].body as string);
+		expect(body.headers['List-Unsubscribe']).toBe(
+			'<https://hub.example.org/email/unsubscribe/tok>'
+		);
+		expect(body.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+		expect(
+			await sendMail(API, { ...mail, oneClick: 'http://hub.example.org/x' }, { fetch })
+		).toEqual({ ok: false, reason: 'invalid' });
+	});
+
 	it('refuses a stop link that is not https and an attachment with a path in its name', async () => {
 		const fetch = vi.fn(async () => new Response('{}', { status: 200 }));
 		expect(await sendMail(API, { ...mail, unsubscribe: 'javascript:alert(1)' }, { fetch })).toEqual(

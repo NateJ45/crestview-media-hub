@@ -486,6 +486,8 @@ export interface MailLayout {
 	footNote?: string;
 	/** A "stop these emails" page for this person and kind; also sent as List-Unsubscribe. */
 	unsubscribe?: string;
+	/** The person's email settings page ("Manage email settings" in the foot). */
+	settings?: string;
 	/** Gmail's go-to button beside the subject (schema.org ViewAction, as microdata). */
 	action?: { url: string; name: string };
 }
@@ -511,7 +513,10 @@ export function layout(m: MailLayout): { html: string; text: string } {
 	const stop = m.unsubscribe
 		? `<a href="${esc(m.unsubscribe)}" class="k-ink2" style="color:${C.ink2};text-decoration:underline;">Stop these emails</a>`
 		: '';
-	const links = [hub, stop].filter(Boolean).join(' &nbsp;&middot;&nbsp; ');
+	const manage = m.settings
+		? `<a href="${esc(m.settings)}" class="k-ink2" style="color:${C.ink2};text-decoration:underline;">Manage email settings</a>`
+		: '';
+	const links = [hub, manage, stop].filter(Boolean).join(' &nbsp;&middot;&nbsp; ');
 	const foot = `${m.footNote ? `<div style="padding-bottom:${links ? '6px' : '0'};">${esc(m.footNote)}</div>` : ''}${links ? `<div>${links}</div>` : ''}`;
 	const schema = m.action
 		? `<div itemscope itemtype="http://schema.org/EmailMessage" style="display:none;max-height:0;overflow:hidden;mso-hide:all;"><div itemprop="potentialAction" itemscope itemtype="http://schema.org/ViewAction"><link itemprop="target" href="${esc(m.action.url)}"><link itemprop="url" href="${esc(m.action.url)}"><meta itemprop="name" content="${esc(m.action.name)}"></div><meta itemprop="description" content="${esc(m.preheader)}"></div>`
@@ -581,6 +586,7 @@ ${foot ? `<tr><td class="k-foot k-hair k-ink3" style="padding:18px 40px 24px 40p
 			'--',
 			...(m.footNote ? [m.footNote] : []),
 			`Sent by the ${HUB_NAME}${m.origin ? `, ${m.origin}` : ''}`,
+			...(m.settings ? [`Manage email settings: ${m.settings}`] : []),
 			...(m.unsubscribe ? [`Stop these emails: ${m.unsubscribe}`] : []),
 			`${CHURCH_NAME}, ${ADDRESS}`
 		].join('\n')

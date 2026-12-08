@@ -38,6 +38,10 @@ export interface Mail {
 	/** The person's "stop these emails" page (https, the hub's own): sent as List-Unsubscribe.
 	 *  Only for emails a person may stop (the Friday reminder, the Creative emails), never sign-in. */
 	unsubscribe?: string;
+	/** An https address that takes the RFC 8058 one-click POST (`List-Unsubscribe=One-Click`) for
+	 *  this person and kind. Given, it is the List-Unsubscribe address and List-Unsubscribe-Post is
+	 *  sent; the route behind it must accept a cross-site form POST with no Origin. */
+	oneClick?: string;
 	/** Calendar files and the like, small (MAIL_LIMITS.attachment each). The relay drops them. */
 	attachments?: MailAttachment[];
 }
@@ -139,7 +143,8 @@ function fits(mail: Mail): boolean {
 		mail.text.length <= MAIL_LIMITS.text &&
 		mail.html.length > 0 &&
 		mail.html.length <= MAIL_LIMITS.html &&
-		(!mail.unsubscribe || /^https:\/\/[^\s<>"]+$/.test(mail.unsubscribe)) &&
+		(!mail.oneClick || HTTPS.test(mail.oneClick)) &&
+		(!mail.unsubscribe || HTTPS.test(mail.unsubscribe)) &&
 		(mail.attachments ?? []).length <= MAIL_LIMITS.attachments &&
 		(mail.attachments ?? []).every(
 			(a) =>
@@ -149,6 +154,9 @@ function fits(mail: Mail): boolean {
 		)
 	);
 }
+
+/** A whole https address with nothing that could break out of a header's angle brackets. */
+const HTTPS = /^https:\/\/[^\s<>"]+$/;
 
 /** MAIL_FROM's address under another name; the name is quoted, as it may hold a comma. */
 export function fromAs(from: string, name?: string): string {
@@ -161,14 +169,16 @@ export function fromAs(from: string, name?: string): string {
 /**
  * The extra headers of one send. X-Entity-Ref-ID is new every time, so Gmail never threads two
  * sign-in codes (or two Friday reminders) into one conversation. List-Unsubscribe points at the
- * person's own "stop these emails" page. No List-Unsubscribe-Post: one-click (RFC 8058) is a
- * cross-site form POST with no Origin, which SvelteKit refuses, so advertising it would make a
- * mail app's button fail quietly (docs/REFERENCE.md "Hub mail").
+ * person's own "stop these emails" page. List-Unsubscribe-Post (RFC 8058 one-click) only with a
+ * `oneClick` address: a one-click POST is a cross-site form POST with no Origin, which a plain
+ * SvelteKit form action refuses, so it needs a route built to take it (docs/REFERENCE.md "Hub mail").
  */
-export function mailHeaders(mail: Pick<Mail, 'unsubscribe'>): Record<string, string> {
+export function mailHeaders(mail: Pick<Mail, 'unsubscribe' | 'oneClick'>): Record<string, string> {
+	const list = mail.oneClick ?? mail.unsubscribe;
 	return {
 		'X-Entity-Ref-ID': crypto.randomUUID(),
-		...(mail.unsubscribe ? { 'List-Unsubscribe': `<${mail.unsubscribe}>` } : {})
+		...(list ? { 'List-Unsubscribe': `<${list}>` } : {}),
+		...(mail.oneClick ? { 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : {})
 	};
 }
 
