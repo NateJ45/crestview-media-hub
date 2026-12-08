@@ -166,6 +166,17 @@ Written for the Cloudflare for SaaS route (Case B, option 1) with the zone
 free-plan dashboard work in that zone; nothing here changes the app. Do it once the new
 address is live and signed in on, not before.
 
+Done 2026-12-08 (items 1 to 3; item 4 waits): the zone's one rate limiting rule is now
+"Crestview hub: sign-in and /try POSTs" (it replaced a "Leaked credential check" rule, which only
+matters for password logins and the studio site has none; Nathan's call), the Free Managed
+Ruleset is deployed for `http.host eq "media.crestviewchurch.com"` only (it was not deployed on
+the zone at all, so the studio's hosts are unchanged), and `bot_management` reads
+`fight_mode: false, enable_js: false`. Checked after: public sweep clean, the Sheet's signed
+calls still reach the app (401 from the app, not the edge), one sign-in POST reaches the app.
+The zone also has an "AI Crawl Control" custom rule that blocks a list of AI crawlers by user
+agent on every host, the hub included; link previews (`facebookexternalhit`, Slack, WhatsApp,
+Google) are not on it.
+
 1. **One rate limiting rule.** The Free plan has one rule. Security, WAF, Rate limiting rules,
    Create:
    - Match (Edit expression):
