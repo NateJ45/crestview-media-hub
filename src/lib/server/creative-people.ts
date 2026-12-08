@@ -200,5 +200,5 @@ export async function setCreativeWishes(
 	}
 	if (!sent.length) return { ok: true, message: `Nothing changed for ${name}.` };
 	await deps.refresh?.().catch(() => {});
-	return { ok: true, message: `Saved to the Sheet for ${name}: ${sent.join(', ').toLowerCase()}.` };
+	return { ok: true, message: `Saved for ${name}: ${sent.join(', ').toLowerCase()}.` };
 }
