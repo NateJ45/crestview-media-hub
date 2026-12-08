@@ -1,13 +1,13 @@
-<a href="https://crestview-media-hub.nathanjnixon86.workers.dev"><img src="https://raw.githubusercontent.com/NateJ45/NateJ45/main/assets/cards/crestview-media-hub.png" alt="Crestview Media Hub, a volunteer project by Nixon Creative Studio" width="100%"></a>
+<a href="https://media.crestviewchurch.com"><img src="https://raw.githubusercontent.com/NateJ45/NateJ45/main/assets/cards/crestview-media-hub.png" alt="Crestview Media Hub, a volunteer project by Nixon Creative Studio" width="100%"></a>
 
-<p align="center"><a href="https://crestview-media-hub.nathanjnixon86.workers.dev">Visit the hub</a> · <a href="https://nixoncreativestudio.com/journal/church-av-rota-that-fills-its-own-gaps/">How the rota came about</a></p>
+<p align="center"><a href="https://media.crestviewchurch.com">Visit the hub</a> · <a href="https://nixoncreativestudio.com/journal/church-av-rota-that-fills-its-own-gaps/">How the rota came about</a></p>
 
 # Crestview Media Hub
 
 The app a church's AV and creative team runs its Sundays on: a public page that recruits new volunteers, and a signed-in app where each person sees their Sundays, swaps, checklists and training, and coordinators run the rota.
 
 [![CI](https://github.com/NateJ45/crestview-media-hub/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NateJ45/crestview-media-hub/actions/workflows/ci.yml)
-[![Live hub](https://img.shields.io/badge/live-the%20hub-1c2a4a)](https://crestview-media-hub.nathanjnixon86.workers.dev)
+[![Live hub](https://img.shields.io/badge/live-the%20hub-1c2a4a)](https://media.crestviewchurch.com)
 ![SvelteKit](https://img.shields.io/badge/SvelteKit-FF3E00?logo=svelte&logoColor=white)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-F6821F?logo=cloudflare&logoColor=white)
 ![D1 and R2](https://img.shields.io/badge/D1%20%2B%20R2-F38020?logo=cloudflare&logoColor=white)

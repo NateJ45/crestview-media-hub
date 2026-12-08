@@ -1,8 +1,10 @@
 # Moving the hub to a church address
 
-Today the hub answers on its Cloudflare `workers.dev` address. This page is the plan for
-moving it to a subdomain of the church's own domain, written as `media.<church-domain>`.
-The app side is already one setting (`PUBLIC_ORIGIN`); the rest is DNS.
+The hub moved to `https://media.crestviewchurch.com` on 2026-12-08 (Case B below: Cloudflare for
+SaaS on the studio zone, the church's CNAME `media` to `hub-origin.nixoncreativestudio.com`).
+`PUBLIC_ORIGIN` is the new address and `EXTRA_ORIGINS` keeps the old `workers.dev` address
+working for the settling weeks (Step 2, item 6). This page is the record of how, written with
+`media.<church-domain>` for the new address.
 
 The current address lives in two places only: the `vars` block in `wrangler.jsonc`
 (`PUBLIC_ORIGIN`, and `REALTIME_URL` for the live-update sidecar) and this paragraph. Nothing

@@ -14,6 +14,7 @@
 
 /** Host -> Web Analytics site token. */
 export const ANALYTICS_SITES: Readonly<Record<string, string>> = {
+	'media.crestviewchurch.com': 'f79c59509c1b42d7a4ab18fc655be5b5',
 	'crestview-media-hub.nathanjnixon86.workers.dev': '47fc29cb1d7847e48fa8bf8efe31bc7e'
 };
 
