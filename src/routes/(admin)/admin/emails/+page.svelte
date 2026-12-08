@@ -68,7 +68,7 @@
 	{#snippet before()}
 		{#if data.mayManage}
 			<Card title="Every email" label="Every email the hub sends">
-				<AutoGrid>
+				<AutoGrid as="ul">
 					{#each data.emails as e (e.key)}
 						<ListRow href="/admin/emails/{e.key}" title={e.label} meta="{e.group} · {e.state}" />
 					{/each}
