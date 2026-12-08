@@ -6,6 +6,7 @@ import { SERVICE_SLOT_KEYS, type Person, type Snapshot } from '../rota-types';
 import { upsertSnapshot } from './db';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { runFridayMail, type FridayMailEnv } from './friday-mail';
+import { setStopped, verifyStopToken } from './mail-optout';
 
 const ENV = {
 	MAIL_FRIDAY: 'on',
@@ -80,6 +81,33 @@ describe('the Friday reminder', () => {
 		expect(child.subject.startsWith('For Alex: ')).toBe(true);
 		expect(child.html).toContain('This email is for Alex.');
 		expect(child.text).toContain('https://hub.example.org/go/');
+	});
+
+	it('carries a stop link, a calendar file and the hero, and skips someone who stopped it', async () => {
+		await setStopped(db, 'Alex', 'friday', true);
+		expect(await run()).toBe(1);
+		const [m] = sent() as unknown as {
+			to: string[];
+			html: string;
+			headers: Record<string, string>;
+			attachments: { filename: string; content: string }[];
+			tags: { name: string; value: string }[];
+		}[];
+		expect(m.to[0]).toBe('sam@example.org');
+		const stop = /<(https:\/\/hub\.example\.org\/go\/stop\/[^>]+)>/.exec(
+			m.headers['List-Unsubscribe']
+		)![1];
+		expect(await verifyStopToken(ENV.LINK_SECRET, stop.split('/go/stop/')[1])).toEqual({
+			person: 'sam',
+			kind: 'friday'
+		});
+		expect(m.attachments[0].filename).toBe('sunday.ics');
+		expect(atob(m.attachments[0].content)).toContain('BEGIN:VEVENT');
+		expect(m.html).toContain('https://hub.example.org/photos/2-sound-desk-worship-leader-1200.jpg');
+		expect(m.tags).toEqual([{ name: 'kind', value: 'friday' }]);
+		// Starting again reaches them on the next run.
+		await setStopped(db, 'Alex', 'friday', false);
+		expect(await run()).toBe(1);
 	});
 
 	it('test mode goes to the test address and leaves the real send to come', async () => {

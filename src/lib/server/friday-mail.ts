@@ -15,10 +15,11 @@ import { jobsOf } from '#lib/team.js';
 import { claim, deliver } from './creative-mail.js';
 import { listPeople, servicesInRange, addDays } from './db.js';
 import { buildEmailFor, emailCopyFor } from './email-preview-data.js';
-import { esc } from './email-previews.js';
+import { emailHero } from './email-hero.js';
 import { KINDS, linksFor, type GoEnv } from './go-links.js';
 import { childFirstName } from './guardians.js';
 import { mailTransport, type Mail, type MailDeps, type MailEnv } from './mail.js';
+import { stopKey, stopLink, stoppedFor } from './mail-optout.js';
 import { publicOrigin } from './origin.js';
 
 const FRIDAY = 5;
@@ -48,19 +49,9 @@ export function fridayRecipient(
 	return guardian && isBareEmail(to) ? { to, child: childFirstName(person.rota) } : null;
 }
 
+/** A guardian's copy says who it is for in the subject; the email itself says it at the top. */
 function forGuardian(mail: Mail, child: string): Mail {
-	const line = `This email is for ${child}. You get it as their guardian.`;
-	const p = `<p>${esc(line)}</p>`;
-	return {
-		...mail,
-		subject: `For ${child}: ${mail.subject}`.slice(0, 150),
-		text: `${line}
-
-${mail.text}`,
-		html: /<body[^>]*>/.test(mail.html)
-			? mail.html.replace(/<body[^>]*>/, (m) => m + p)
-			: p + mail.html
-	};
+	return { ...mail, subject: `For ${child}: ${mail.subject}`.slice(0, 150) };
 }
 
 /** The 5-minute pull. Returns how many went. Never throws; off does nothing at all. */
@@ -81,7 +72,11 @@ export async function runFridayMail(
 		// The Sunday's first row only (its id is the plain date): a later special has its own reminder.
 		const row = (await servicesInRange(db, sunday, sunday)).find((s) => s.id === sunday);
 		if (!row) return 0;
-		const [people, copy] = await Promise.all([listPeople(db), emailCopyFor(db, 'friday')]);
+		const [people, copy, stopped] = await Promise.all([
+			listPeople(db),
+			emailCopyFor(db, 'friday'),
+			stoppedFor(db, 'friday')
+		]);
 		// A test send is claimed apart, so switching test mode off still reaches people.
 		const kind = env.MAIL_TEST_TO?.trim() ? 'friday-test' : 'friday';
 		let tried = 0;
@@ -95,17 +90,21 @@ export async function runFridayMail(
 				!SERVICE_SLOT_KEYS.some((k) => key(row.slots[k] ?? '') === key(person.rota))
 			)
 				continue;
+			if (stopped.has(stopKey(person.rota))) continue;
 			const reader = fridayRecipient(person, people);
 			if (!reader) continue;
+			const unsubscribe = await stopLink(env, origin, person.rota, 'friday');
 			const links = await linksFor(env, person.rota, row.id, KINDS, now.getTime());
-			const { preview } = await buildEmailFor(db, env, {
+			const { preview, ics } = await buildEmailFor(db, env, {
 				person: person.rota,
 				kind: 'friday',
 				row,
 				today: t.day,
 				url: new URL(origin),
 				links,
-				copy
+				copy,
+				unsubscribe,
+				child: reader.child
 			});
 			if (!preview || !(await claim(db, kind, sunday, person.rota, now))) continue;
 			tried++;
@@ -114,7 +113,16 @@ export async function runFridayMail(
 				fromName: FRIDAY_FROM_NAME,
 				subject: preview.subject,
 				text: preview.text,
-				html: preview.html
+				html: preview.html,
+				tag: 'friday',
+				...(unsubscribe ? { unsubscribe } : {}),
+				...(ics
+					? {
+							attachments: [
+								{ filename: 'sunday.ics', contentType: 'text/calendar' as const, content: ics }
+							]
+						}
+					: {})
 			};
 			const mail = reader.child ? forGuardian(base, reader.child) : base;
 			if (await deliver(db, env, kind, sunday, person.rota, mail, deps)) sent++;

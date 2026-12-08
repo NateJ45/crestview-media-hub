@@ -1,0 +1,227 @@
+// Every email the hub sends, drawn with placeholder data (docs/REFERENCE.md "Hub mail", "Seeing and
+// testing the emails"). Two readers: the dev-only gallery (/dev/emails, every email in light and
+// dark at phone and desktop widths) and the leaders' "Send me a test of each" on /admin/emails,
+// which sends these to the signed-in leader's own address only. Placeholder names, made-up
+// shoots and a made-up enquiry: never a real person, address or picture of someone named.
+import { alertMail, shootWeekMail, type Week } from './creative-mail.js';
+import { staticHero, HERO_FOR } from './email-hero.js';
+import { buildFriday, buildMonthly, buildWednesday, type PreviewRow } from './email-previews.js';
+import { enquiryMail, signInMail } from './hub-mail.js';
+import type { Mail } from './mail.js';
+import type { MyJob } from './team-sundays.js';
+
+export const SAMPLE_KINDS = [
+	'sign-in',
+	'sign-in-child',
+	'enquiry',
+	'friday',
+	'wednesday',
+	'monthly',
+	'shoot-week',
+	'creative-alert'
+] as const;
+export type SampleKind = (typeof SAMPLE_KINDS)[number];
+export const isSampleKind = (v: unknown): v is SampleKind =>
+	(SAMPLE_KINDS as readonly unknown[]).includes(v);
+
+/** What each sample is, for the gallery and the test-send list. */
+export const SAMPLE_WORDS: Record<SampleKind, string> = {
+	'sign-in': 'Sign-in code',
+	'sign-in-child': 'Sign-in for a linked child (to the guardian)',
+	enquiry: 'Try a Sunday enquiry (to the leaders)',
+	friday: 'Friday reminder',
+	wednesday: 'Wednesday email',
+	monthly: 'Monthly email',
+	'shoot-week': 'Creative shoot week',
+	'creative-alert': 'Creative leader alert'
+};
+
+/** A Sunday about ten days ahead, as yyyy-MM-dd. */
+function nextSunday(now: Date): string {
+	const d = new Date(now.getTime() + 7 * 86_400_000);
+	d.setUTCDate(d.getUTCDate() + ((7 - d.getUTCDay()) % 7));
+	return d.toISOString().slice(0, 10);
+}
+const addDays = (iso: string, n: number) =>
+	new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+const JOBS: MyJob[] = [
+	{
+		slot: 'tradSound',
+		role: 'Sound',
+		service: 'Traditional',
+		tone: 'sound',
+		time: '9:30',
+		arrive: '8:45',
+		room: 'Main Sanctuary'
+	},
+	{
+		slot: 'contPro',
+		role: 'ProPresenter',
+		service: 'Contemporary',
+		tone: 'pp',
+		time: '11:00',
+		arrive: '10:30',
+		room: 'Main Sanctuary'
+	}
+];
+
+/** One sample email to `to`. `origin` is where its pictures and links point. */
+export function sampleMail(
+	kind: SampleKind,
+	to: string,
+	origin: string,
+	now = new Date(),
+	stop = `${origin}/go/stop/sample`
+): Mail {
+	const sunday = nextSunday(now);
+	const row: PreviewRow = {
+		date: sunday,
+		special: false,
+		note: '',
+		times: [
+			{ service: 'Traditional', time: '9:30' },
+			{ service: 'Contemporary', time: '11:00' }
+		]
+	};
+	const links = {
+		confirm: `${origin}/my`,
+		cant: `${origin}/my`,
+		checklist: `${origin}/my/this-sunday`,
+		sunday: `${origin}/my/this-sunday`
+	};
+	const asMail = (p: { subject: string; html: string; text: string }, tag: string): Mail => ({
+		to,
+		subject: p.subject,
+		html: p.html,
+		text: p.text,
+		tag,
+		unsubscribe: stop.startsWith('https://') ? stop : undefined
+	});
+	switch (kind) {
+		case 'sign-in':
+			return signInMail({
+				to,
+				url: `${origin}/sign-in`,
+				code: '482913',
+				name: 'Sam',
+				linkSeconds: 1200,
+				codeSeconds: 600
+			});
+		case 'sign-in-child':
+			return signInMail({
+				to,
+				url: `${origin}/sign-in`,
+				code: '730264',
+				child: 'Jordan',
+				linkSeconds: 1200,
+				codeSeconds: 600
+			});
+		case 'enquiry':
+			return enquiryMail(
+				{
+					id: 1,
+					createdAt: now.toISOString(),
+					name: 'Pat Example',
+					contact: 'pat@example.org',
+					job: 'sound',
+					jobs: ['sound', 'photo'],
+					sunday: null,
+					question: 'Do I need to know anything about sound desks first?'
+				},
+				to,
+				origin
+			);
+		case 'friday':
+			return asMail(
+				buildFriday({
+					name: 'Sam',
+					row,
+					jobs: JOBS,
+					links,
+					origin,
+					extras: { hero: staticHero(origin, HERO_FOR.friday), unsubscribe: stop }
+				})!,
+				'friday'
+			);
+		case 'wednesday':
+			return asMail(
+				buildWednesday({
+					row,
+					jobs: [JOBS[0]],
+					open: 2,
+					filled: { filled: 9, total: 11 },
+					links,
+					name: 'Sam',
+					news: [
+						{ title: 'New in-ear packs in the booth', href: `${origin}/my/news` },
+						{ title: 'Christmas Eve rota is up', href: `${origin}/my/news` }
+					],
+					newsHref: `${origin}/my/news`,
+					origin,
+					extras: { hero: staticHero(origin, HERO_FOR.wednesday) }
+				}),
+				'wednesday'
+			);
+		case 'monthly':
+			return asMail(
+				buildMonthly({
+					name: 'Sam',
+					month: new Date(now).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }),
+					stats: { fillRate: 86, open: 5, onRota: 24, trained: 19 },
+					sundays: [
+						{ date: sunday, jobs: [JOBS[0]] },
+						{ date: addDays(sunday, 14), jobs: [JOBS[1]] }
+					],
+					myUrl: `${origin}/my`,
+					origin,
+					extras: { hero: staticHero(origin, HERO_FOR.monthly) }
+				}),
+				'monthly'
+			);
+		case 'shoot-week': {
+			const wed = addDays(sunday, -4);
+			const week: Week = {
+				from: wed,
+				shoots: [
+					{
+						id: 's1',
+						date: addDays(wed, 1),
+						start: '18:30',
+						title: 'Youth night',
+						place: 'Fellowship Hall',
+						spots: 2,
+						people: []
+					},
+					{
+						id: 's2',
+						date: sunday,
+						start: '10:45',
+						title: 'Baptism Sunday',
+						place: 'Main Sanctuary',
+						spots: 0,
+						people: ['sam']
+					}
+				],
+				slots: [{ date: sunday, job: 'photo', person: 'Sam' }]
+			};
+			return shootWeekMail(week, { person: 'Sam', rota: 'Sam', to }, origin, {
+				hero: staticHero(origin, HERO_FOR['shoot-week']),
+				unsubscribe: stop
+			})!;
+		}
+		case 'creative-alert':
+			return alertMail(
+				{
+					kind: 'cant',
+					ref: 'sample',
+					subject: `Cover needed: Photo, ${new Date(`${sunday}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })}`,
+					text: "Sam can't make Photo that Sunday.",
+					path: '/admin/creative/schedule'
+				},
+				to,
+				origin,
+				{ unsubscribe: stop }
+			);
+	}
+}

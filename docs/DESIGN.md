@@ -745,11 +745,11 @@ page, never a second menu.
   `media-team-logo-mark.svg` (line in `currentColor`; `site/Logo.svelte` on the public pages).
   Never type "Media Team" beside it, never redraw or recolour the mark, and keep it at 30px tall
   or more where there is room, so the line stays readable (28px in the public corner on small phones).
-  Emails cannot show an SVG, so they use `static/email/media-team-logo.png` (the same lockup,
-  line in `#274755` on white, 560px wide for a 180px slot; `EMAIL_LOGO_PATH` in
-  `server/email-previews.ts`, which leaves out the typed "Media Team" label when it has the
-  logo). Emails already sent point at that address, so keep the file and its path if the hub
-  moves (`docs/DOMAIN.md`). The church's own `crestview-logo-*.svg` files stay as the
+  Emails cannot show an SVG, so they use `static/email/media-team-logo-ondark.png` (the on-dark
+  lockup at 3x for a 176 by 43 slot on the navy band, drawn by `scripts/email-logo.mjs`;
+  `EMAIL_LOGO_PATH` in `server/email-kit.ts`; "Emails" below). Emails already sent point at
+  the older `static/email/media-team-logo.png` too, so keep both files and their paths if the
+  hub moves (`docs/DOMAIN.md`). The church's own `crestview-logo-*.svg` files stay as the
   source and for the share image and app icons (`scripts/render-brand-assets.mjs`).
 - **The logo stays in the hub** (sidebar and phone header): it opens the home of the workspace
   you are in (`src/lib/hub-home.ts`), never the public site. "Public site" is its own item in
@@ -2670,6 +2670,21 @@ title and words right); pinned items carry a "Pinned" badge, "New" is an info ba
 audience shows as a badge only when the item is not for everyone. Update 2026-12-03 (wave 2.3, `team/NewsList`, shared with `/worship/news`): a card is the title, the "From", "New" and "Pinned" words, the body clamped by `ui/Clamp` (four lines on a phone, twelve from 1024px, "Read more" in place) and one footer line, the day at the left and the audience words at the right (`audienceWords`, shown for every item, so the audience badge is gone). "Write team news" is in the header menu (`PageHeader menu`, by capability), not a header button. Update 2026-12-05 (polish): the list is a FEED, not cards. One flat panel at a reading width (`--measure-wide`), an update after another with a hairline between; each leads with one line of facts (the day in semi-bold, "From ...", the audience words), then the title in full at `--t-lg` (it wraps, never an ellipsis) with "Pinned" (pushpin and word) and the "New" badge beside it, then the clamped body (six lines on a phone, twelve from 1024px). `EditThis` sits at the end of the facts line. With three or more updates `/my/news` passes `index`: from 1024px a sticky rail beside the feed (`.col-rail`) lists every update by day and title as jump links ("On this page", "New" in words); a phone has the feed alone, so nothing is only in the rail. The header status says "2 new", else how many updates. A second list under a section heading passes `level={3}` so titles keep the heading order. The email words editor
 (`/admin/emails/<kind>`) shows the words beside a sticky preview from 1200px, with the fixed live
 parts shown in their place as the locked block "The hub writes this part" (`content/FixedParts`, "Content polish"). Both use the content templates.
+
+## Emails (2026-12-08)
+
+Every email the hub builds comes from `src/lib/server/email-kit.ts`: the sign-in and enquiry emails, the Creative shoot-week email and alerts, the hub Friday reminder, and the Wednesday, Friday and monthly emails the previews show and `POST /api/emails` hands the script. A new email is blocks inside `layout()`, never its own HTML. docs/REFERENCE.md "Hub mail" has the sending side.
+
+- **Patterns taken** (never a copy of any one sender): the code in its own quiet card with the expiry beside it, and the code first in the subject and preview line (the sign-in emails of the better developer tools); a short facts table under a heading, label left and value right (receipt emails); one picture across the top of the card for the friendly emails only (travel and booking emails); a quiet foot that says why you got it and how to stop it, the sender's address under the card (the big consumer senders). The UI reference library holds app screens rather than email bodies (a search for email turns up sign-in and check-your-email screens, which shaped the code card), so the rest come from the patterns above.
+- **Frame.** 600px wide at most, a white card with 12px corners on the soft page `#EEF2F5`, then a navy band (`#1F3B47`) holding the on-dark logo (176 by 43, PNG at 3x) and, for the Creative emails only, a small label ("Creative team", "Creative leaders"). Under 600px the card goes edge to edge with 20px padding, buttons go full width and the two-column blocks stack. Under the card: the church name and address in `ink3`. No Studio credit in an email.
+- **Type.** Geist where the reader has it, then Helvetica and Arial. Title 28px semi-bold, body 16px on 24px, small print 13px. An eyebrow (13px, blue, upper case) names the kind of email above the title.
+- **Colour.** Navy `#1F3B47` for the band and headings, blue `#1B7EAC` for links and buttons (AA on white), sky `#2BA3D6` only in the logo. Status colours never appear: an email never says red or green.
+- **Dark mode.** `color-scheme: light dark`, then every block carries a `k-*` class whose dark colours come from ONE map (`DARK`), written out three ways: `@media (prefers-color-scheme: dark)` (Apple Mail, iOS, Outlook for Mac), `[data-ogsc]` and `[data-ogsb]` (Outlook.com and the Outlook apps). Gmail inverts colours on its own, so the band and the buttons carry a `linear-gradient` background image (Gmail leaves images alone) and white text on them sits in the `g-scr`/`g-dif` blend wrappers, which keep it white after the inversion. The logo is drawn for a dark band, so it reads in both modes.
+- **Buttons.** One main button per email at most, 48px tall, a VML `v:roundrect` for Outlook on Windows and a padded link for everyone else; the quiet button is a navy outline. A text link under a button gives the address for people whose button does not draw.
+- **Hero picture.** Only `isPublicReady` library pictures or the approved static photos, always with width, height and alt words that describe the scene, never a person's name. Friendly emails only (Friday, Wednesday, monthly, shoot week); never on sign-in, enquiries or alerts.
+- **Text twin.** Every email has one, built from the same blocks: headings in capitals, a button as its words and its address, the foot and the stop link at the end.
+- **Never**: a tracking pixel, open or click tracking, a script, web fonts loaded from outside, an em-dash in the copy, a real name in a sample, or a picture with no alt.
+- **Checking.** `/dev/emails` in `vite dev` and `scripts/email-shots.mjs` (light and dark, 680 and 375px). Specs in `email-previews.spec.ts` keep the dark rules, the Gmail blend, the VML button, the escaping and the stop link.
 
 ## Team directory and profiles
 

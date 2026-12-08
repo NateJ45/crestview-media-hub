@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { saveEnquiry, listEnquiries, type EnquiryJob } from './enquiries';
 import { notifyCoordinators } from './enquiry-notify';
-import { enquiryMail, enquiryRecipients, signInMail } from './hub-mail';
+import { enquiryMail, enquiryRecipients, rosterFirstName, signInMail } from './hub-mail';
 import {
 	MAIL_API_URL,
 	hubSends,
@@ -93,8 +93,73 @@ describe('sendMail', () => {
 			to: ['pat@example.org'],
 			subject: 'Hello',
 			text: 'Words',
-			html: '<p>Words</p>'
+			html: '<p>Words</p>',
+			// A fresh id each send, so Gmail never threads two sign-in codes together.
+			headers: { 'X-Entity-Ref-ID': expect.stringMatching(/^[0-9a-f-]{36}$/) }
 		});
+	});
+
+	it('sends the stop link as List-Unsubscribe and a calendar file as an attachment', async () => {
+		const fetch = vi.fn(async () => new Response('{}', { status: 200 }));
+		await sendMail(
+			API,
+			{
+				...mail,
+				unsubscribe: 'https://hub.example.org/go/stop/tok',
+				attachments: [
+					{ filename: 'sunday.ics', contentType: 'text/calendar', content: 'BEGIN:VCALENDAR' }
+				]
+			},
+			{ fetch }
+		);
+		const call = fetch.mock.calls[0] as unknown as [string, RequestInit];
+		const body = JSON.parse(call[1].body as string);
+		expect(body.headers['List-Unsubscribe']).toBe('<https://hub.example.org/go/stop/tok>');
+		// No one-click header: SvelteKit refuses the cross-site POST it would send.
+		expect(body.headers['List-Unsubscribe-Post']).toBeUndefined();
+		expect(body.attachments).toEqual([
+			{ filename: 'sunday.ics', content: btoa('BEGIN:VCALENDAR'), content_type: 'text/calendar' }
+		]);
+	});
+
+	it('sends one-click (RFC 8058) only with a oneClick address, which then leads List-Unsubscribe', async () => {
+		const fetch = vi.fn(async () => new Response('{}', { status: 200 }));
+		await sendMail(
+			API,
+			{
+				...mail,
+				unsubscribe: 'https://hub.example.org/go/stop/tok',
+				oneClick: 'https://hub.example.org/email/unsubscribe/tok'
+			},
+			{ fetch }
+		);
+		const call = fetch.mock.calls[0] as unknown as [string, RequestInit];
+		const body = JSON.parse(call[1].body as string);
+		expect(body.headers['List-Unsubscribe']).toBe(
+			'<https://hub.example.org/email/unsubscribe/tok>'
+		);
+		expect(body.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+		expect(
+			await sendMail(API, { ...mail, oneClick: 'http://hub.example.org/x' }, { fetch })
+		).toEqual({ ok: false, reason: 'invalid' });
+	});
+
+	it('refuses a stop link that is not https and an attachment with a path in its name', async () => {
+		const fetch = vi.fn(async () => new Response('{}', { status: 200 }));
+		expect(await sendMail(API, { ...mail, unsubscribe: 'javascript:alert(1)' }, { fetch })).toEqual(
+			{ ok: false, reason: 'invalid' }
+		);
+		expect(
+			await sendMail(
+				API,
+				{
+					...mail,
+					attachments: [{ filename: '../x.ics', contentType: 'text/calendar', content: 'x' }]
+				},
+				{ fetch }
+			)
+		).toEqual({ ok: false, reason: 'invalid' });
+		expect(fetch).not.toHaveBeenCalled();
 	});
 
 	it('reads API refusals as not sent, never throws, never logs who or the key', async () => {
@@ -135,7 +200,8 @@ describe('sendMail', () => {
 		const fetch = okFetch();
 		const res = await sendMail({ ...API, MAIL_TEST_TO: 'nathan@example.org' }, mail, { fetch });
 		expect(res).toEqual({ ok: true, via: 'api', test: true });
-		const body = JSON.parse(fetch.mock.calls[0][1]!.body as string);
+		const call = fetch.mock.calls[0] as unknown as [string, RequestInit];
+		const body = JSON.parse(call[1].body as string);
 		expect(body.to).toEqual(['nathan@example.org']);
 		expect(body.subject).toBe('[TEST] Hello');
 		expect(body.text).toContain('would have gone to pat@example.org');
@@ -180,6 +246,25 @@ describe('the emails', () => {
 			codeSeconds: 600
 		});
 		expect(child.subject).toBe('Sam is signing in to the Crestview Media hub');
+	});
+
+	it('greets a Roster reader by first name, escaped, and only when given a name', async () => {
+		const base = {
+			to: 'pat@example.org',
+			url: 'https://hub.example.org/x',
+			code: '123456',
+			linkSeconds: 1200,
+			codeSeconds: 600
+		};
+		expect(signInMail({ ...base, name: 'Sam' }).text).toContain('Hello Sam,');
+		expect(signInMail(base).text).not.toContain('Hello');
+		expect(signInMail({ ...base, name: 'S<b>m' }).html).not.toContain('S<b>m');
+		const db = memoryD1();
+		db.raw
+			.prepare(`INSERT INTO people (rota, sort, status, email) VALUES (?, 1, 'On rota', ?)`)
+			.run('Sam Example', 'Sam@Example.org');
+		expect(await rosterFirstName(db, ' sam@example.org ')).toBe('Sam');
+		expect(await rosterFirstName(db, 'nobody@example.org')).toBe('');
 	});
 
 	it('escapes what the visitor typed in the enquiry email', () => {

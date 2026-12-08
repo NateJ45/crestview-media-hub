@@ -16,7 +16,9 @@ import {
 	servicesInRange,
 	sundaysFor
 } from './db.js';
+import { cardCalendar } from './calendar-feed.js';
 import { getPublished } from './documents.js';
+import { emailHero } from './email-hero.js';
 import {
 	EMAIL_LOGO_PATH,
 	buildFriday,
@@ -135,6 +137,12 @@ export interface BuildInput {
 	copy?: EmailCopy;
 	/** Add "View in the hub" (the previews only, never what POST /api/emails builds). */
 	viewInHub?: boolean;
+	/** The person's "stop these" page, when the email is one they may stop (friday-mail.ts). */
+	unsubscribe?: string;
+	/** A guardian's copy of a Friday reminder: the child's first name. */
+	child?: string;
+	/** Pictures from here instead of PUBLIC_ORIGIN: the in-hub preview's own address. */
+	assets?: string;
 }
 
 /** One person's email for one row: the email, or why there is none (Friday, nothing on). */
@@ -142,7 +150,7 @@ export async function buildEmailFor(
 	db: D1Database,
 	env: GoEnv,
 	i: BuildInput
-): Promise<{ preview: EmailPreview | null; noEmail: string | null }> {
+): Promise<{ preview: EmailPreview | null; noEmail: string | null; ics?: string | null }> {
 	const [meta, lists, copy] = await Promise.all([
 		getMeta(db),
 		listChecklists(db),
@@ -159,6 +167,12 @@ export async function buildEmailFor(
 			: `${origin}${INBOX_PATH}`;
 	const links = view ? { ...i.links, view } : i.links;
 	const logo = `${origin}${EMAIL_LOGO_PATH}`;
+	// The same picture in the preview as in what is sent (email-hero.ts).
+	const extras = {
+		hero: await emailHero(db, i.assets || origin, i.kind),
+		unsubscribe: i.unsubscribe,
+		assets: i.assets
+	};
 	const row: PreviewRow = {
 		date: i.row.date,
 		special: i.row.special,
@@ -186,7 +200,8 @@ export async function buildEmailFor(
 				news: pinned.map((n) => ({ title: n.title, href: `${origin}/my/news#${n.slug}` })),
 				newsHref: `${origin}/my/news`,
 				filled: filledOn(i.row),
-				origin: origin || undefined
+				origin: origin || undefined,
+				extras
 			}),
 			noEmail: null
 		};
@@ -194,15 +209,18 @@ export async function buildEmailFor(
 	if (i.kind === 'friday') {
 		const preview = buildFriday({
 			name: i.person,
+			forChild: i.child,
 			row,
 			jobs: card.jobs,
 			links,
 			logo,
 			copy,
-			origin: origin || undefined
+			origin: origin || undefined,
+			extras
 		});
 		return {
 			preview,
+			ics: preview ? cardCalendar(card) : null,
 			noEmail: preview
 				? null
 				: `${firstName(i.person)} has no job this Sunday, so gets no Friday reminder.`
@@ -241,7 +259,8 @@ export async function buildEmailFor(
 			myUrl: `${origin}/my`,
 			origin: origin || undefined,
 			viewUrl: i.viewInHub ? `${origin}${INBOX_PATH}` : undefined,
-			copy
+			copy,
+			extras
 		}),
 		noEmail: null
 	};
@@ -301,7 +320,9 @@ export async function loadEmailPreview(
 		today: opts.today,
 		url: opts.url,
 		links,
-		copy: opts.copy
+		copy: opts.copy,
+		// The preview is drawn inside the hub: pictures from this page's own address.
+		assets: opts.url.origin
 	});
 	return { ...base, date: next.date, linkNote, ...built };
 }

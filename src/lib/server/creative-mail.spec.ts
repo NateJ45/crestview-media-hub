@@ -105,7 +105,8 @@ describe('shoot week', () => {
 		expect(sam.from).toBe('"Crestview Media, Creative team" <media@example.org>');
 		expect(sam.text).toContain('Choir night');
 		expect(sam.text).toContain('https://hub.example.org/my/shoots');
-		expect(sam.text).toContain('Your Sunday: Photo');
+		expect(sam.text).toContain('YOUR SUNDAY');
+		expect(sam.text).toMatch(/Photo on /);
 	});
 
 	it('sends nothing with no open shoot that week, or on another day', async () => {

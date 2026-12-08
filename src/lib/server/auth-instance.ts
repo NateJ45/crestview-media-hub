@@ -7,7 +7,7 @@ import { dev } from '$app/env';
 import { getRequestEvent } from '$app/server';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { CODE_SECONDS, LINK_SECONDS, buildAuth, type Auth } from './auth.js';
-import { signInMail } from './hub-mail.js';
+import { rosterFirstName, signInMail } from './hub-mail.js';
 import { hubSends, sendMail } from './mail.js';
 import { allowedOrigins } from './origin.js';
 import { callAction, isFake } from './sheet.js';
@@ -27,6 +27,7 @@ async function sendLink(email: string, url: string, code?: string, child?: strin
 				url,
 				code,
 				child,
+				name: child ? undefined : await rosterFirstName(env.DB, email),
 				linkSeconds: LINK_SECONDS,
 				codeSeconds: CODE_SECONDS
 			})
