@@ -7,6 +7,7 @@
 	import { rise } from '#lib/motion.js';
 	import { Button } from '#lib/components/ui/index.js';
 	import type { CellEdits } from '#lib/admin-cells.svelte.js';
+	import { slotTeam } from '#lib/rota-teams.js';
 
 	let {
 		edits,
@@ -50,6 +51,10 @@
 	const problem = $derived(edits.problems[key]);
 	const pending = $derived(!!edits.pending[key]);
 	const saved = $derived(!!edits.saved[key] && !changed && !problem);
+	// A Photo or Video cell may be kept in the hub (`CREATIVE_IN_HUB`), so it names no place.
+	const savedWords = $derived(
+		slotTeam(fields.slot ?? fields.job ?? '') === 'creative' ? 'Saved' : 'Saved to the Sheet'
+	);
 	const isNeeded = $derived(needed && value === '');
 	// Keep the current value choosable even if the Sheet's list no longer has it.
 	const opts = $derived(
@@ -164,7 +169,7 @@
 		</span>
 		<span class="visually-hidden" id={hintId}>Press Enter to save, Escape to undo.</span>
 	{:else if saved}
-		<span class="adm-saved" role="status" in:rise={{ y: 4 }}>Saved to the Sheet</span>
+		<span class="adm-saved" role="status" in:rise={{ y: 4 }}>{savedWords}</span>
 	{/if}
 	{#if problem}
 		<p class="adm-problem" role="alert" in:rise>{problem.message}</p>
