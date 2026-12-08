@@ -88,7 +88,7 @@
 								.unreadElsewhere} new for everyone on the News page.{/if}
 					</p>
 				{/if}
-				<p class="more"><a href="/worship/news">All news</a></p>
+				<p class="more pa-links"><a href="/worship/news">All news</a></p>
 			</Card>
 
 			{#if data.myEvents.length}
@@ -123,7 +123,7 @@
 					</p>
 				{/if}
 				{#if data.canEditGuides}
-					<p class="more"><a href="/admin/wiki">Edit the guides</a></p>
+					<p class="more pa-links"><a href="/admin/wiki">Edit the guides</a></p>
 				{/if}
 			</Card>
 
