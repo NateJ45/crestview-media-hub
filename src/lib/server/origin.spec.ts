@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowedOrigins, normalizeOrigin, publicOrigin } from './origin.js';
+import { allowedOrigins, normalizeOrigin, oldAddressRedirect, publicOrigin } from './origin.js';
 
 describe('normalizeOrigin', () => {
 	it('keeps only the origin', () => {
@@ -41,5 +41,39 @@ describe('allowedOrigins', () => {
 	});
 	it('is empty when nothing is set', () => {
 		expect(allowedOrigins({})).toEqual([]);
+	});
+});
+
+describe('oldAddressRedirect', () => {
+	const env = {
+		PUBLIC_ORIGIN: 'https://media.example.org',
+		EXTRA_ORIGINS: 'https://old.example.workers.dev'
+	};
+	const go = (u: string, m = 'GET') => oldAddressRedirect(env, new URL(u), m);
+	it('sends GET and HEAD on the old address to the same place on the new one', () => {
+		expect(go('https://old.example.workers.dev/my/rota?who=me')).toBe(
+			'https://media.example.org/my/rota?who=me'
+		);
+		expect(go('https://old.example.workers.dev/', 'HEAD')).toBe('https://media.example.org/');
+		expect(go('https://old.example.workers.dev/go/confirm/abc')).toBe(
+			'https://media.example.org/go/confirm/abc'
+		);
+	});
+	it('leaves the new address, other hosts, writes and /api alone', () => {
+		expect(go('https://media.example.org/my')).toBeNull();
+		expect(go('http://localhost:5173/my')).toBeNull();
+		expect(go('https://preview.example.workers.dev/')).toBeNull();
+		expect(go('https://old.example.workers.dev/sign-in', 'POST')).toBeNull();
+		expect(go('https://old.example.workers.dev/api/companion')).toBeNull();
+		expect(go('https://old.example.workers.dev/api')).toBeNull();
+	});
+	it('does nothing without a public address', () => {
+		expect(
+			oldAddressRedirect(
+				{ EXTRA_ORIGINS: env.EXTRA_ORIGINS },
+				new URL('https://old.example.workers.dev/'),
+				'GET'
+			)
+		).toBeNull();
 	});
 });

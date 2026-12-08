@@ -38,3 +38,20 @@ export function allowedOrigins(env: OriginEnv): string[] {
 		.filter((v): v is string => v !== null);
 	return [...new Set(list)];
 }
+
+/**
+ * Where a request on an old address (an EXTRA_ORIGINS host, never PUBLIC_ORIGIN) should go: the
+ * same path and query on PUBLIC_ORIGIN, for GET and HEAD only. Null when it stays. `/api/` stays
+ * on the old host (machine callers: a client drops its Authorization header on a cross-host
+ * redirect, and the Sheet's script posts), and so does every other method (docs/DOMAIN.md
+ * "Redirecting the old address").
+ */
+export function oldAddressRedirect(env: OriginEnv, url: URL, method: string): string | null {
+	if (method !== 'GET' && method !== 'HEAD') return null;
+	const target = normalizeOrigin(env.PUBLIC_ORIGIN);
+	if (!target || url.origin === target) return null;
+	const old = allowedOrigins(env).slice(1);
+	if (!old.includes(url.origin)) return null;
+	if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return null;
+	return target + url.pathname + url.search;
+}
