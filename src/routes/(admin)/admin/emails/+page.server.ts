@@ -6,7 +6,10 @@ import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { EMAIL_CONTROLS, type ControlKey } from '#lib/email-controls.js';
 import { controlSample } from '#lib/server/email-control-samples.js';
-import { readControls } from '#lib/server/email-controls.js';
+import { readControls, shareWords } from '#lib/server/email-controls.js';
+import { readShare, SHARE_SLUG } from '#lib/email-share.js';
+import { EMAIL_TEMPLATE_KIND } from '#lib/email-templates.js';
+import { createDocument, getBySlug, publish, saveDraft } from '#lib/server/documents.js';
 import { isBareEmail } from '#lib/contact-link.js';
 import { SAMPLE_KINDS, sampleMail } from '#lib/server/email-samples.js';
 import { mailTransport, sendMail, withBanner } from '#lib/server/mail.js';
@@ -20,7 +23,7 @@ export const load: PageServerLoad = async ({ url, locals, depends }) => {
 	requireCan(locals, 'emails.edit', url);
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
-	const [preview, controls] = await Promise.all([
+	const [preview, controls, share] = await Promise.all([
 		loadEmailPreview(env.DB, env, {
 			viewerRota: locals.rota,
 			person: url.searchParams.get('person'),
@@ -28,7 +31,8 @@ export const load: PageServerLoad = async ({ url, locals, depends }) => {
 			today: todayIso(),
 			url
 		}),
-		readControls(env.DB)
+		readControls(env.DB),
+		shareWords(env.DB)
 	]);
 	const emails = Object.entries(EMAIL_CONTROLS).map(([key, c]) => ({
 		key,
@@ -42,7 +46,7 @@ export const load: PageServerLoad = async ({ url, locals, depends }) => {
 					? 'On'
 					: 'Off'
 	}));
-	return { ...preview, emails, mayManage: can(locals.roles ?? [], 'emails.manage') };
+	return { ...preview, emails, share, mayManage: can(locals.roles ?? [], 'emails.manage') };
 };
 
 // "Send me a test of each" (docs/REFERENCE.md "Hub mail"): every hub email,
@@ -53,6 +57,33 @@ const keyOfSample = new Map(
 );
 
 export const actions: Actions = {
+	/** The invite band's words and on/off: saved and live in one step, with history. */
+	share: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'emails.manage', url);
+		const f = await request.formData();
+		const meta = readShare({
+			on: f.get('on') === '1',
+			heading: f.get('heading'),
+			line: f.get('line'),
+			button: f.get('button')
+		});
+		const content = { title: 'Invite block', body: '', meta: { ...meta } };
+		let doc = await getBySlug(env.DB, EMAIL_TEMPLATE_KIND, SHARE_SLUG);
+		if (!doc) {
+			const made = await createDocument(
+				env.DB,
+				{ ...content, kind: EMAIL_TEMPLATE_KIND, slug: SHARE_SLUG },
+				rota
+			);
+			if (!made.ok) return fail(400, { share: 'That did not save. Try again.' });
+			doc = made.doc;
+		}
+		const saved = await saveDraft(env.DB, doc.id, content, rota);
+		const live = saved.ok ? await publish(env.DB, doc.id, rota) : saved;
+		if (!live.ok) return fail(400, { share: 'That did not save. Try again.' });
+		await audit(env.DB, rota, 'emails:invite', { on: meta.on });
+		return { share: 'Saved. The next emails use it.' };
+	},
 	test: async ({ locals, url }) => {
 		requireCan(locals, 'emails.edit', url);
 		const to = (locals.user?.email ?? '').trim().toLowerCase();

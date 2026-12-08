@@ -1,192 +1,309 @@
 // Samples of the member emails (docs/REFERENCE.md "Member emails") for the leaders' test send and
-// the dev gallery: the same frame the senders use, with placeholder words. Never a real person.
+// the dev gallery: drawn by the same blocks the senders use (member-blocks.ts), with made-up
+// details. Never a real person.
 import type { Links } from './member-mail.js';
-import { button, para } from './email-kit.js';
+import { SHARE_DEFAULTS } from '#lib/email-share.js';
+import { fineprint, type MailBlock } from './email-kit.js';
 import type { Mail } from './mail.js';
+import * as b from './member-blocks.js';
 import { memberEmail } from './sunday-mail.js';
+import type { MyJob } from './team-sundays.js';
 
-/** kind: [what it is, label, subject, the words, button] */
+const JOB: MyJob = {
+	slot: 'tradSound',
+	role: 'Sound',
+	service: 'Traditional',
+	tone: 'sound',
+	time: '9:30',
+	arrive: '8:45',
+	room: 'Main Sanctuary'
+};
+const DATE = '2027-03-07';
+const SHOOT = {
+	date: '2027-03-11',
+	start: '18:30',
+	title: 'Youth night',
+	place: 'Fellowship Hall'
+};
+const EVENT = {
+	date: '2027-03-20',
+	start: '17:00',
+	title: 'Spring concert',
+	place: 'Main Sanctuary'
+};
+
+type Sample = [
+	what: string,
+	label: string,
+	subject: string,
+	preheader: string,
+	blocks: (origin: string) => MailBlock[]
+];
+
 export const MEMBER_SAMPLES = {
 	'rota-change': [
 		'Rota change',
 		'Rota',
 		'Your Sunday March 7 changed',
-		'You are on: Sound.',
-		'See your Sundays'
+		'You are on Sound.',
+		(origin) =>
+			b.rotaChangeBlocks({
+				origin,
+				date: DATE,
+				jobs: [JOB],
+				changes: ['A leader updated your job for this Sunday.']
+			})
 	],
 	'cover-ask': [
 		'Cover ask',
 		'Cover',
 		'Can you cover Sound on March 7?',
-		'Answer here without signing in. The ask closes after 48 hours.',
-		'Answer'
+		'Tap Yes or No. No sign-in needed.',
+		(origin) => [
+			...b.coverAskBlocks({
+				origin,
+				date: DATE,
+				jobs: [JOB],
+				yes: `${origin}/my`,
+				no: `${origin}/my`
+			}),
+			fineprint('Nothing is saved until you press the button on the page that opens.')
+		]
 	],
 	covered: [
 		'Cover found',
 		'Cover',
 		'March 7 is covered',
-		'Someone has taken the job. Nothing else to do.',
-		'See your Sundays'
+		'Nothing more to do.',
+		(origin) => b.coveredBlocks({ origin, date: DATE, job: 'Sound' })
 	],
-	swap: ['Swap', 'Swap', 'Your swap for March 7', 'A swap is waiting for your answer.', 'Open it'],
+	swap: [
+		'Swap',
+		'Swap',
+		'A swap request for March 7',
+		'Either answer is fine.',
+		(origin) =>
+			b.swapBlocks({
+				origin,
+				date: DATE,
+				jobs: [JOB],
+				line: 'Someone asked to swap with you. Either answer is fine.'
+			})
+	],
 	special: [
 		'Special service reminder',
 		'Reminder',
 		'In two days: Christmas Eve',
-		'You are on: Camera.',
-		'See the day'
+		'Your job and when to arrive.',
+		// email-samples.ts draws this one with the Friday builder, as the real send does.
+		() => []
 	],
 	standby: [
 		'Friday standby note',
-		'Standby',
-		'You are standby on Sunday',
-		'Keep your phone handy.',
-		'See the day'
+		'This Sunday',
+		'On standby, March 7',
+		'Nothing to do unless asked.',
+		(origin) =>
+			b.extraBlocks({
+				origin,
+				date: DATE,
+				kind: 'standby',
+				line: 'You are free that day and could step in if someone cannot come. Nothing to do unless asked.'
+			})
 	],
 	news: [
 		'Team news, "Email now"',
 		'Team news',
 		'New in-ear packs in the booth',
-		'Placeholder words from a news item.',
-		'Read it in the hub'
+		'Team news',
+		(origin) =>
+			b.newsBlocks({
+				origin,
+				path: '/my/news',
+				words:
+					'The new packs are charged and labelled. Try yours at rehearsal and say how it sounds.'
+			})
 	],
 	academy: [
 		'Learning given to you',
 		'Learning',
 		'Something to learn: Sound basics',
-		'A leader added this to your list. Take it whenever you have time.',
-		'Open it'
+		'Take it whenever you have time.',
+		(origin) =>
+			b.academyBlocks({
+				origin,
+				path: '/my/learn',
+				line: 'A leader added this to your list. Take it whenever you have time.'
+			})
 	],
 	meeting: [
 		'Meeting',
 		'Meeting',
 		'Meeting: Team huddle, March 10',
-		'7:00 PM, Fellowship Hall',
-		'Say if you can come'
+		'Say if you can come.',
+		(origin) =>
+			b.meetingBlocks({
+				origin,
+				path: '/my',
+				card: {
+					date: '2027-03-10',
+					start: '19:00',
+					title: 'Team huddle',
+					place: 'Fellowship Hall'
+				}
+			})
 	],
 	'fault-fixed': [
 		'Fault fixed',
 		'Gear',
 		'Fixed: Camera 2',
-		'What you reported is marked fixed. Thank you for saying.',
-		'See your reports'
+		'What you reported is marked fixed.',
+		(origin) => b.faultBlocks({ origin })
 	],
 	'kit-due': [
 		'Kit due back',
 		'Kit',
 		'Camera bag is due back tomorrow',
-		'When it is back, mark it returned on the kit page.',
-		'Open the kit page'
+		'Mark it returned when it is back.',
+		(origin) => b.kitBlocks({ origin, item: 'Camera bag', due: DATE })
 	],
 	'shoot-new': [
 		'New shoot or open spot',
 		'Shoots',
 		'New shoot: Youth night, March 11',
-		'6:30 PM, Fellowship Hall',
-		'See the shoot board'
+		'There is a spot free.',
+		(origin) => b.placeBlocks({ origin, type: 'shoot', mine: false, card: SHOOT })
 	],
 	'shoot-tomorrow': [
 		'Shoot tomorrow',
 		'Shoot',
 		'Tomorrow: Youth night',
-		'6:30 PM, Fellowship Hall',
-		'Open the shoot'
+		'6:30 pm, Fellowship Hall',
+		(origin) => b.placeBlocks({ origin, type: 'shoot', mine: true, card: SHOOT })
 	],
 	'event-new': [
 		'New event or open place',
 		'Events',
 		'New event: Spring concert, March 20',
-		'5:00 PM, Main Sanctuary',
-		'See the events'
+		'There is a place free.',
+		(origin) => b.placeBlocks({ origin, type: 'event', mine: false, card: EVENT })
 	],
 	'event-tomorrow': [
 		'Event tomorrow',
 		'Event',
 		'Tomorrow: Sound at Spring concert',
-		'5:00 PM, Main Sanctuary',
-		'Open the event'
+		'5:00 pm, Main Sanctuary',
+		(origin) => b.placeBlocks({ origin, type: 'event', mine: true, card: EVENT })
 	],
 	welcome: [
 		'Welcome',
 		'Welcome',
 		'Welcome to the team',
-		'Sign in with this email address to see your Sundays and your first steps.',
-		'Open the hub'
+		'Your first steps.',
+		(origin) => b.welcomeBlocks({ origin, leaders: 'Alex or Pat' })
 	],
 	'first-sunday': [
 		'First Sunday',
 		'First Sunday',
 		'Your first Sunday',
-		'March 7. Sam is with you. The page says when to arrive.',
-		'Read before you come'
+		'When to arrive and who to find.',
+		(origin) => b.firstSundayBlocks({ origin, date: DATE, buddy: 'Jordan' })
 	],
 	digest: [
 		'Monday summary',
 		'Monday summary',
 		'Your Monday summary',
-		'New in-ear packs in the booth: Team news',
-		'Open the hub'
+		'Everything from last week.',
+		(origin) =>
+			b.digestBlocks({
+				origin,
+				rows: [
+					{ title: 'New in-ear packs in the booth', line: 'Team news' },
+					{ title: 'Sound basics added to your list', line: 'Learning' }
+				],
+				waiting: ['Camera basics']
+			})
 	],
 	'leaders-cant': [
 		"Leaders: can't make it",
 		'Leaders',
 		'Sound is open on March 7',
-		'Someone cannot make it.',
-		'Find cover'
+		'This job needs a person.',
+		(origin) => b.cantBlocks({ origin, date: DATE, job: 'Sound' })
 	],
 	leaders: [
 		"Leaders' morning summary",
 		'Leaders',
 		'3 waiting on you',
-		'Gap: 2. Fault: 1.',
-		'Open Needs you'
+		'Jobs with nobody and a fault.',
+		(origin) =>
+			b.leadersBlocks({
+				origin,
+				counts: [
+					['gap', 2],
+					['fault', 1]
+				]
+			})
 	],
 	dates: [
 		'Next three months',
 		'Rota',
 		'Your next three months',
-		'March 7: Sound. April 4: Sound.',
-		'See the month to print'
+		'Where you are down to serve.',
+		(origin) =>
+			b.datesBlocks({
+				origin,
+				month: '2027-03',
+				dates: [
+					{ date: DATE, jobs: 'Sound' },
+					{ date: '2027-04-04', jobs: 'Sound' }
+				],
+				feed: `${origin}/my/calendar`
+			})
 	],
 	away: [
 		'Away dates ask',
 		'Rota',
 		'Any dates you will be away?',
-		'Add them now and the next draft leaves them free.',
-		'Add away dates'
+		'Add them before the next draft.',
+		(origin) => b.awayBlocks({ origin })
 	],
 	'year-end': [
 		'Year-end thank you',
 		'Thank you',
 		'Thank you for 2026',
-		'You served 12 Sundays this year. Thank you.',
-		'Open the hub'
+		'Your year with the team.',
+		(origin) => b.yearBlocks({ origin, year: '2026', served: 12 })
 	]
-} as const satisfies Record<string, readonly [string, string, string, string, string]>;
+} satisfies Record<string, Sample>;
 
 export type MemberSampleKind = keyof typeof MEMBER_SAMPLES;
+
+const LEADER_ONLY: MemberSampleKind[] = ['leaders', 'leaders-cant'];
 
 export function memberSample(
 	kind: MemberSampleKind,
 	to: string,
 	origin: string,
 	stop: string,
-	own: Pick<Links, 'words' | 'hero'> = {}
+	own: Pick<Links, 'words' | 'hero' | 'share'> = {}
 ): Mail {
-	const [, label, subject, words, act] = MEMBER_SAMPLES[kind];
+	const [, label, subject, preheader, blocks] = MEMBER_SAMPLES[kind] as Sample;
 	const unsubscribe = stop.startsWith('https://') ? stop : undefined;
+	const share = own.share === undefined ? SHARE_DEFAULTS : own.share;
 	return {
 		to,
 		tag: kind,
 		...memberEmail({
 			subject,
-			preheader: words,
+			preheader,
 			label,
 			heading: subject,
-			blocks: [para(words), button(act, `${origin}/my`)],
+			blocks: blocks(origin),
 			why: 'A sample of this email, with made-up details.',
 			links: {
 				...own,
+				share: LEADER_ONLY.includes(kind) ? null : share,
 				firstName: 'Sam',
 				origin,
 				unsubscribe,

@@ -4,7 +4,8 @@
 // which sends these to the signed-in leader's own address only. Placeholder names, made-up
 // shoots and a made-up enquiry: never a real person, address or picture of someone named.
 import type { Words } from '#lib/email-controls.js';
-import type { HeroPicture } from './email-kit.js';
+import type { HeroPicture, ShareBlock } from './email-kit.js';
+import { SHARE_DEFAULTS } from '#lib/email-share.js';
 import { alertMail, shootWeekMail, type Week } from './creative-mail.js';
 import { staticHero, HERO_FOR } from './email-hero.js';
 import { buildFriday, buildMonthly, buildWednesday, type PreviewRow } from './email-previews.js';
@@ -83,9 +84,16 @@ export function sampleMail(
 	now = new Date(),
 	stop = `${origin}/go/stop/sample`,
 	/** The leaders' words and picture (email-controls.ts); none = the built-in ones. */
-	own: { words?: Words | null; hero?: HeroPicture | null } = {}
+	own: { words?: Words | null; hero?: HeroPicture | null; share?: ShareBlock | null } = {}
 ): Mail {
 	const copy = own.words ?? undefined;
+	// Left out, the built-in invite; null is a leader's "off".
+	const share = own.share === undefined ? SHARE_DEFAULTS : own.share;
+	const foot = {
+		unsubscribe: stop.startsWith('https://') ? stop : undefined,
+		settings: `${origin}/my/settings#email`,
+		share
+	};
 	const sunday = nextSunday(now);
 	const row: PreviewRow = {
 		date: sunday,
@@ -110,8 +118,21 @@ export function sampleMail(
 		tag,
 		unsubscribe: stop.startsWith('https://') ? stop : undefined
 	});
+	// The real special-service reminder is the Friday one, on a special day.
+	if (kind === 'special') {
+		const built = buildFriday({
+			name: 'Sam',
+			row: { ...row, special: true, note: 'Christmas Eve candlelight service, 7:00 pm.' },
+			jobs: [{ ...JOBS[0], time: '19:00', arrive: '18:15' }],
+			links,
+			origin,
+			copy,
+			extras: { hero: own.hero ?? staticHero(origin, HERO_FOR.friday), ...foot }
+		})!;
+		return asMail(built, 'special');
+	}
 	if (Object.hasOwn(MEMBER_SAMPLES, kind))
-		return memberSample(kind as MemberSampleKind, to, origin, stop, own);
+		return memberSample(kind as MemberSampleKind, to, origin, stop, { ...own, share });
 	switch (kind as (typeof OWN_KINDS)[number]) {
 		case 'sign-in':
 			return signInMail({
@@ -155,7 +176,7 @@ export function sampleMail(
 					links,
 					origin,
 					copy,
-					extras: { hero: own.hero ?? staticHero(origin, HERO_FOR.friday), unsubscribe: stop }
+					extras: { hero: own.hero ?? staticHero(origin, HERO_FOR.friday), ...foot }
 				})!,
 				'friday'
 			);
@@ -175,7 +196,7 @@ export function sampleMail(
 					newsHref: `${origin}/my/news`,
 					origin,
 					copy,
-					extras: { hero: own.hero ?? staticHero(origin, HERO_FOR.wednesday) }
+					extras: { hero: own.hero ?? staticHero(origin, HERO_FOR.wednesday), ...foot }
 				}),
 				'wednesday'
 			);
@@ -192,7 +213,7 @@ export function sampleMail(
 					myUrl: `${origin}/my`,
 					origin,
 					copy,
-					extras: { hero: own.hero ?? staticHero(origin, HERO_FOR.monthly) }
+					extras: { hero: own.hero ?? staticHero(origin, HERO_FOR.monthly), ...foot }
 				}),
 				'monthly'
 			);
@@ -225,7 +246,7 @@ export function sampleMail(
 			return shootWeekMail(week, { person: 'Sam', rota: 'Sam', to }, origin, {
 				words: own.words,
 				hero: own.hero ?? staticHero(origin, HERO_FOR['shoot-week']),
-				unsubscribe: stop
+				...foot
 			})!;
 		}
 		case 'creative-alert':

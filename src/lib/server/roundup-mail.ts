@@ -2,11 +2,12 @@
 // emails"). Called only from the 5-minute pull, each behind its own switch. Everything goes through
 // sendToMember, so settings, the cap, the guardian rule and once-only claims are the shared ones.
 // A thing is only picked up for two days after it happens, so switching on never sends a backlog.
+import { academyBlocks, digestBlocks, meetingBlocks, newsBlocks } from './member-blocks.js';
+import { monthDay } from './email-kit.js';
 import { dueNow, type ControlKey } from '#lib/email-controls.js';
 import { fitsReader, type Reader } from '#lib/announcements.js';
 import { ANNOUNCEMENT_KIND, readAnnouncementMeta } from '#lib/announcements.js';
 import { can } from '#lib/capabilities.js';
-import { button, para } from './email-kit.js';
 import { isEmailSetting } from '#lib/email-settings.js';
 import { plainNote, timeRange } from '#lib/meetings.js';
 import { churchTime } from '#lib/push-rules.js';
@@ -79,10 +80,11 @@ async function news(run: Run, env: RoundupEnv): Promise<number> {
 						preheader: 'Team news',
 						label: 'Team news',
 						heading: live.title,
-						blocks: [
-							para(plainNote(live.body).slice(0, 900)),
-							button('Read it in the hub', `${links.origin}${path}`)
-						],
+						blocks: newsBlocks({
+							origin: links.origin,
+							path,
+							words: plainNote(live.body).slice(0, 900)
+						}),
 						why: 'You get team news meant for you.',
 						links
 					})
@@ -172,7 +174,12 @@ async function academy(run: Run): Promise<number> {
 					preheader: a.line,
 					label: 'Learning',
 					heading: a.subject,
-					blocks: [para(a.line), button('Open it', `${links.origin}${a.path}`)],
+					blocks: academyBlocks({
+						origin: links.origin,
+						path: a.path,
+						line: a.line,
+						passed: a.ref.startsWith('passed:')
+					}),
 					why: 'You get this about your own learning.',
 					links
 				})
@@ -204,15 +211,16 @@ async function meetings(run: Run, env: RoundupEnv): Promise<number> {
 				digest: { title: m.title, line: when, path },
 				build: (links) => ({
 					...memberEmail({
-						subject: `Meeting: ${m.title}, ${m.date}`,
+						subject: `Meeting: ${m.title}, ${monthDay(m.date)}`,
 						preheader: when,
 						label: 'Meeting',
 						heading: m.title,
-						blocks: [
-							para(when),
-							...(m.note ? [para(plainNote(m.note).slice(0, 600))] : []),
-							button('Say if you can come', `${links.origin}${path}`)
-						],
+						blocks: meetingBlocks({
+							origin: links.origin,
+							path,
+							card: { date: m.date, start: m.start, title: m.title, place: m.place },
+							note: m.note ? plainNote(m.note).slice(0, 600) : ''
+						}),
 						why: 'You get meetings meant for you.',
 						links
 					}),
@@ -282,20 +290,11 @@ async function digest(run: Run, env: RoundupEnv, forced: boolean): Promise<numbe
 					preheader: rows[0].title,
 					label: 'Monday summary',
 					heading: 'Since last week',
-					blocks: [
-						...rows.slice(0, 20).map((r) => para([r.title, r.line].filter(Boolean).join(': '))),
-						...(waiting.length
-							? [
-									para(
-										`Still here when you have time: ${waiting
-											.slice(0, 5)
-											.map((a) => a.title)
-											.join(', ')}.`
-									)
-								]
-							: []),
-						button('Open the hub', `${links.origin}/my`)
-					],
+					blocks: digestBlocks({
+						origin: links.origin,
+						rows: rows.slice(0, 20),
+						waiting: waiting.slice(0, 5).map((a) => a.title)
+					}),
 					why: 'You get what you set to weekly, once on Monday.',
 					links
 				})

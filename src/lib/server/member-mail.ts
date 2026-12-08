@@ -8,9 +8,9 @@ import { controlKeyFor, type Words } from '#lib/email-controls.js';
 import type { Person } from '#lib/rota-types.js';
 import type { EmailSetting } from '#lib/email-settings.js';
 import { listPeople } from './db.js';
-import { publishedWords, readControls, type Controls } from './email-controls.js';
+import { publishedShare, publishedWords, readControls, type Controls } from './email-controls.js';
 import { libraryHero } from './email-hero.js';
-import type { HeroPicture } from './email-kit.js';
+import type { HeroPicture, ShareBlock } from './email-kit.js';
 import { fridayRecipient, forGuardian } from './friday-mail.js';
 import { guardianAddress, linksOfChild, childFirstName } from './guardians.js';
 import { choicesFor, oneClickLink, stopKey, stopLink } from './mail-optout.js';
@@ -38,6 +38,8 @@ export interface Links {
 	words?: Words | null;
 	hero?: HeroPicture | null;
 	firstName?: string;
+	/** The invite band: team emails only, never a leaders' alert. */
+	share?: ShareBlock | null;
 }
 
 export interface Outgoing {
@@ -161,6 +163,7 @@ export async function sendToMember(run: Run, item: Outgoing): Promise<Outcome> {
 		const words = control ? await publishedWords(db, control) : null;
 		const mail = await item.build({
 			words,
+			share: item.setting === 'leaders' ? null : await publishedShare(db),
 			hero: words?.hero ? await libraryHero(db, run.origin, words.hero) : null,
 			firstName: childFirstName(item.person),
 			origin: run.origin,

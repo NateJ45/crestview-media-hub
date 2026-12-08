@@ -126,6 +126,10 @@ export interface MailBlock {
 	html: string;
 	/** The plain-text version. Empty = leaves nothing in the text part. */
 	text: string;
+	/** The short label over the title: with one in the body, the band's copy is left off. */
+	eyebrow?: boolean;
+	/** A button: two in a row sit side by side (stacked on a phone). */
+	button?: boolean;
 }
 
 const P = `margin:0 0 16px 0;font-family:${FONT};font-size:16px;line-height:26px;color:${C.ink};`;
@@ -137,7 +141,8 @@ const TABLE = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
 /** Short blue label over the title ("SIGN IN", "TRY A SUNDAY"). */
 export const eyebrow = (s: string): MailBlock => ({
 	html: `<p class="k-link" style="margin:0 0 8px 0;font-family:${FONT};font-size:12px;line-height:16px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${C.blue};">${esc(s)}</p>`,
-	text: ''
+	text: '',
+	eyebrow: true
 });
 
 export const title = (s: string): MailBlock => ({
@@ -227,7 +232,7 @@ export function button(
 	const vmlWidth = Math.min(520, Math.max(200, label.length * 10 + 64));
 	const vml = `<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${to}" style="height:48px;v-text-anchor:middle;width:${vmlWidth}px;" arcsize="25%" strokecolor="${edge}" strokeweight="${opts.quiet ? '2px' : '1px'}" fillcolor="${bg}"><w:anchorlock/><center style="color:${ink};font-family:Arial,sans-serif;font-size:16px;font-weight:bold;">${esc(label)}</center></v:roundrect><![endif]-->`;
 	const html = `<table ${TABLE} class="k-btn" style="margin:${opts.follows ? '10px' : '22px'} 0 8px 0;"><tr><td align="center">${vml}<!--[if !mso]><!--><table ${TABLE} class="k-btn" width="100%"><tr><td align="center" class="${opts.quiet ? 'k-quiet' : ''}" bgcolor="${bg}" style="background-color:${bg};${opts.quiet ? '' : `background-image:linear-gradient(${C.blue},${C.blue});`}border:${opts.quiet ? 2 : 1}px solid ${edge};border-radius:12px;"><a href="${to}" class="${opts.quiet ? 'k-quiet' : ''}" style="display:block;padding:${opts.quiet ? '12px' : '13px'} 28px;font-family:${FONT};font-size:16px;line-height:22px;font-weight:600;color:${ink};text-decoration:none;text-align:center;border-radius:12px;">${shown}</a></td></tr></table><!--<![endif]--></td></tr></table>`;
-	return { html, text: `${label}: ${isReal(href) ? href : NOT_YET}` };
+	return { html, text: `${label}: ${isReal(href) ? href : NOT_YET}`, button: true };
 }
 
 /** A quiet underlined link on its own line ("View in the hub"). */
@@ -461,6 +466,61 @@ export function newsList(items: { title: string; href: string }[], allHref?: str
 	};
 }
 
+/** Two buttons in a row become one row: side by side, stacked on a phone. */
+function pairButtons(blocks: MailBlock[]): string[] {
+	const out: string[] = [];
+	for (let n = 0; n < blocks.length; n++) {
+		const a = blocks[n];
+		const b = blocks[n + 1];
+		if (!a.button || !b?.button) {
+			out.push(a.html);
+			continue;
+		}
+		// A second button drawn to sit under the first takes the first's top space here.
+		const second = b.html.replace('margin:10px 0 8px 0;', 'margin:22px 0 8px 0;');
+		out.push(
+			`<table ${TABLE} class="k-btn"><tr><td class="k-bcol" valign="top" style="padding:0 12px 0 0;">${a.html}</td><td class="k-bcol k-b2" valign="top">${second}</td></tr></table>`
+		);
+		n++;
+	}
+	return out;
+}
+
+/** Numbered first steps: a circle, a few words and one line each. */
+export function steps(items: { title: string; text: string }[]): MailBlock {
+	const rows = items
+		.map(
+			(i, n) =>
+				`<tr><td width="44" valign="top" style="width:44px;padding:${n ? '14px' : '0'} 0 0 0;"><table ${TABLE} width="30" bgcolor="${C.navy}" style="width:30px;background-color:${C.navy};background-image:linear-gradient(${C.navy},${C.navy});border-radius:15px;"><tr><td align="center" height="30" style="height:30px;font-family:${FONT};font-size:14px;font-weight:700;color:#ffffff;"><span class="g-scr"><span class="g-dif">${n + 1}</span></span></td></tr></table></td><td valign="top" style="padding:${n ? '14px' : '0'} 0 0 0;"><div class="k-ink" style="font-family:${FONT};font-size:16px;line-height:22px;font-weight:600;color:${C.ink};padding-top:3px;">${esc(i.title)}</div><div class="k-ink2" style="${META}padding-top:2px;">${esc(i.text)}</div></td></tr>`
+		)
+		.join('');
+	return {
+		html: panel(`<table ${TABLE} width="100%">${rows}</table>`, '18px 18px'),
+		text: items.map((i, n) => `${n + 1}. ${i.title}: ${i.text}`).join('\n')
+	};
+}
+
+/** "Know someone who'd enjoy this?": the band above the foot. */
+export interface ShareBlock {
+	heading: string;
+	line: string;
+	button: string;
+}
+
+const SHARE_SUBJECT = 'Come and try a Sunday?';
+const shareBody = (url: string) =>
+	`I'm on the media team at Crestview and thought you might enjoy it. You can try one Sunday, no experience needed:\n\n${url}`;
+
+function shareBand(share: ShareBlock, origin: string): MailBlock {
+	const url = `${origin}/try`;
+	const mailto = `mailto:?subject=${encodeURIComponent(SHARE_SUBJECT)}&body=${encodeURIComponent(shareBody(url))}`;
+	const act = button(share.button, mailto, { quiet: true, follows: true });
+	return {
+		html: `<tr><td class="k-foot k-soft k-hair" bgcolor="${C.soft}" style="padding:24px 40px 22px 40px;background-color:${C.soft};border-top:1px solid ${C.hair};"><div class="k-ink" style="font-family:${FONT};font-size:17px;line-height:24px;font-weight:700;color:${C.ink};">${esc(share.heading)}</div><div class="k-ink2" style="${META}font-size:15px;line-height:22px;padding-top:4px;">${esc(share.line)}</div>${act.html}<div class="k-ink3" style="font-family:${FONT};font-size:13px;line-height:20px;color:${C.ink3};padding-top:4px;word-break:break-all;">${esc(url.replace(/^https?:\/\//, ''))}</div></td></tr>`,
+		text: `${share.heading}\n${share.line}\n${url}`
+	};
+}
+
 // ---------- the whole email ----------
 
 /** A photograph across the top of the card (a library picture that is public-ready, or a static
@@ -493,6 +553,8 @@ export interface MailLayout {
 	settings?: string;
 	/** Gmail's go-to button beside the subject (schema.org ViewAction, as microdata). */
 	action?: { url: string; name: string };
+	/** The invite band for team emails (email-share.ts). Needs an origin. */
+	share?: ShareBlock | null;
 }
 
 /** Shown at 600px; the band and foot keep 40px sides (22px on a phone). */
@@ -500,13 +562,15 @@ const WIDTH = 600;
 
 /** The whole email: HTML and its plain-text twin. */
 export function layout(m: MailLayout): { html: string; text: string } {
-	const body = m.blocks.map((b) => b.html).join('\n');
+	const body = pairButtons(m.blocks).join('\n');
+	const share = m.share && m.origin ? shareBand(m.share, m.origin) : null;
 	const logo = m.origin
 		? `<img src="${esc(m.assets || m.origin)}${EMAIL_LOGO_PATH}" alt="${esc(TEAM_NAME)}" width="${LOGO_W}" height="${LOGO_H}" style="display:block;border:0;width:${LOGO_W}px;height:${LOGO_H}px;">`
 		: `<span style="font-family:${FONT};font-size:17px;line-height:24px;font-weight:700;color:#ffffff;"><span class="g-scr"><span class="g-dif">${esc(TEAM_NAME)}</span></span></span>`;
-	const label = m.label
-		? `<td align="right" valign="middle" class="k-hide-sm" style="font-family:${FONT};font-size:12px;line-height:16px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:${C.bandInk};">${esc(m.label)}</td>`
-		: '';
+	const label =
+		m.label && !m.blocks.some((b) => b.eyebrow)
+			? `<td align="right" valign="middle" class="k-hide-sm" style="font-family:${FONT};font-size:12px;line-height:16px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:${C.bandInk};">${esc(m.label)}</td>`
+			: '';
 	const hero = m.hero
 		? `<tr><td style="padding:0;line-height:0;font-size:0;"><img src="${esc(m.hero.src)}" alt="${esc(m.hero.alt)}" width="${WIDTH}" height="${Math.round((WIDTH * m.hero.height) / Math.max(1, m.hero.width))}" class="k-hero" style="display:block;border:0;width:100%;max-width:${WIDTH}px;height:auto;"></td></tr>`
 		: '';
@@ -521,6 +585,9 @@ export function layout(m: MailLayout): { html: string; text: string } {
 		: '';
 	const links = [hub, manage, stop].filter(Boolean).join(' &nbsp;&middot;&nbsp; ');
 	const foot = `${m.footNote ? `<div style="padding-bottom:${links ? '6px' : '0'};">${esc(m.footNote)}</div>` : ''}${links ? `<div>${links}</div>` : ''}`;
+	// Written as our own links, so a mail app does not turn them blue and underlined.
+	const quiet = (href: string, words: string) =>
+		`<a href="${esc(href)}" class="k-ink3" style="color:${C.ink3};text-decoration:none;">${esc(words)}</a>`;
 	const schema = m.action
 		? `<div itemscope itemtype="http://schema.org/EmailMessage" style="display:none;max-height:0;overflow:hidden;mso-hide:all;"><div itemprop="potentialAction" itemscope itemtype="http://schema.org/ViewAction"><link itemprop="target" href="${esc(m.action.url)}"><link itemprop="url" href="${esc(m.action.url)}"><meta itemprop="name" content="${esc(m.action.name)}"></div><meta itemprop="description" content="${esc(m.preheader)}"></div>`
 		: '';
@@ -551,6 +618,8 @@ u+.body .g-dif{background:#000;mix-blend-mode:difference;}
 .k-band{padding:18px 22px!important;}
 .k-foot{padding:18px 22px 22px 22px!important;}
 .k-btn{width:100%!important;}
+.k-bcol{display:block!important;width:100%!important;padding:0!important;}
+.k-b2 table.k-btn{margin-top:2px!important;}
 .k-k{width:42%!important;}
 .k-tile{padding:12px 10px!important;}
 .k-col{display:block!important;width:100%!important;padding:0 0 10px 0!important;}
@@ -573,10 +642,11 @@ ${hero}
 <tr><td class="k-pad k-ink" style="padding:36px 40px 30px 40px;font-family:${FONT};font-size:16px;line-height:26px;color:${C.ink};">
 ${body}
 </td></tr>
+${share ? share.html : ''}
 ${foot ? `<tr><td class="k-foot k-hair k-ink3" style="padding:18px 40px 24px 40px;border-top:1px solid ${C.hair};font-family:${FONT};font-size:13px;line-height:20px;color:${C.ink3};">${foot}</td></tr>` : ''}
 </table>
 </td></tr>
-<tr><td align="center" class="k-ink3" style="padding:22px 24px 0 24px;font-family:${FONT};font-size:13px;line-height:20px;color:${C.ink3};"><span class="k-ink2" style="font-weight:600;color:${C.ink2};">${esc(CHURCH_NAME)}</span><br>${esc(ADDRESS)} &middot; ${esc(PHONE)}</td></tr>
+<tr><td align="center" class="k-ink3" style="padding:22px 24px 0 24px;font-family:${FONT};font-size:13px;line-height:20px;color:${C.ink3};"><span class="k-ink2" style="font-weight:600;color:${C.ink2};">${esc(CHURCH_NAME)}</span><br>${quiet(`https://maps.google.com/?q=${encodeURIComponent(ADDRESS)}`, ADDRESS)} &middot; ${quiet(`tel:+1${PHONE.replace(/\D/g, '')}`, PHONE)}</td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr>
@@ -585,6 +655,7 @@ ${foot ? `<tr><td class="k-foot k-hair k-ink3" style="padding:18px 40px 24px 40p
 </html>`;
 	const text = [
 		...m.blocks.map((b) => b.text).filter(Boolean),
+		...(share ? [share.text] : []),
 		[
 			'--',
 			...(m.footNote ? [m.footNote] : []),

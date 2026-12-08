@@ -1,8 +1,19 @@
 // Gear, shoot, event and welcome emails (docs/REFERENCE.md "Member emails"). Called only from the
 // 5-minute pull, each behind its own switch, everything through sendToMember. Never another
 // person's name, except a first Sunday's buddy by first name.
+import {
+	faultBlocks,
+	firstSundayBlocks,
+	kitBlocks,
+	placeBlocks,
+	welcomeBlocks
+} from './member-blocks.js';
+import { clock, monthDay, type MailBlock } from './email-kit.js';
+import { oneEventCalendar, shootEvent } from './calendar-feed.js';
+import { coordinatorList } from '#lib/content/involved.js';
+import { getMeta } from './db.js';
 import { can } from '#lib/capabilities.js';
-import { button, firstName, para } from './email-kit.js';
+import { firstName } from './email-kit.js';
 import { readableTeams } from '#lib/events.js';
 import { churchTime } from '#lib/push-rules.js';
 import { addDays } from './db.js';
@@ -43,8 +54,9 @@ interface Note {
 	line: string;
 	path: string;
 	label: string;
-	button: string;
+	blocks: (origin: string) => MailBlock[];
 	why: string;
+	ics?: string | null;
 }
 
 async function post(run: Run, n: Note): Promise<number> {
@@ -57,16 +69,24 @@ async function post(run: Run, n: Note): Promise<number> {
 		now: n.now,
 		guardian: 'copy',
 		digest: { title: n.subject, line: n.line, path: n.path },
-		build: (links) =>
-			memberEmail({
+		build: (links) => ({
+			...memberEmail({
 				subject: n.subject,
 				preheader: n.line,
 				label: n.label,
 				heading: n.subject,
-				blocks: [para(n.line), button(n.button, `${links.origin}${n.path}`)],
+				blocks: n.blocks(links.origin),
 				why: n.why,
 				links
-			})
+			}),
+			...(n.ics
+				? {
+						attachments: [
+							{ filename: 'event.ics', contentType: 'text/calendar' as const, content: n.ics }
+						]
+					}
+				: {})
+		})
 	});
 	return outcome === 'sent' ? 1 : 0;
 }
@@ -102,7 +122,7 @@ async function gear(run: Run): Promise<number> {
 			line: 'What you reported is marked fixed. Thank you for saying.',
 			path: '/my/help',
 			label: 'Gear',
-			button: 'See your reports',
+			blocks: (origin) => faultBlocks({ origin }),
 			why: 'You get this about things you reported.'
 		});
 	for (const l of due.results)
@@ -116,7 +136,7 @@ async function gear(run: Run): Promise<number> {
 			line: 'When it is back, mark it returned on the kit page.',
 			path: '/my/kit',
 			label: 'Kit',
-			button: 'Open the kit page',
+			blocks: (origin) => kitBlocks({ origin, item: l.name, due: l.due_on }),
 			why: 'You get this about kit you have out.'
 		});
 	return sent;
@@ -164,7 +184,14 @@ async function shoots(run: Run, env: PlacesEnv): Promise<number> {
 				line: [s.start, s.place].filter(Boolean).join(', '),
 				path: '/my/shoots',
 				label: 'Shoot',
-				button: 'Open the shoot',
+				blocks: (origin) =>
+					placeBlocks({
+						origin,
+						type: 'shoot',
+						mine: true,
+						card: { date: s.date, start: s.start, title: s.title, place: s.place }
+					}),
+				ics: oneEventCalendar((stamp) => shootEvent(s, c.person, stamp), now),
 				why: 'You get this for shoots you hold a spot on.'
 			});
 		}
@@ -187,11 +214,17 @@ async function shoots(run: Run, env: PlacesEnv): Promise<number> {
 				ref: n.ref,
 				person: p.rota,
 				setting: 'shoots',
-				subject: `${n.word}: ${n.s.title}, ${n.s.date}`,
-				line: [n.s.date, n.s.start, n.s.place].filter(Boolean).join(', '),
+				subject: `${n.word}: ${n.s.title}, ${monthDay(n.s.date)}`,
+				line: [monthDay(n.s.date), clock(n.s.start), n.s.place].filter(Boolean).join(', '),
 				path: '/my/shoots',
 				label: 'Shoots',
-				button: 'See the shoot board',
+				blocks: (origin) =>
+					placeBlocks({
+						origin,
+						type: 'shoot',
+						mine: false,
+						card: { date: n.s.date, start: n.s.start, title: n.s.title, place: n.s.place }
+					}),
 				why: 'You get shoots because you are on the Creative team.'
 			});
 		}
@@ -220,7 +253,13 @@ async function events(run: Run, env: PlacesEnv): Promise<number> {
 					line: [e.start, e.place].filter(Boolean).join(', '),
 					path: '/my/events',
 					label: 'Event',
-					button: 'Open the event',
+					blocks: (origin) =>
+						placeBlocks({
+							origin,
+							type: 'event',
+							mine: true,
+							card: { date: e.date, start: e.start, title: e.title, place: e.place }
+						}),
 					why: 'You get this for events you have a place on.'
 				});
 	const freed = (
@@ -251,11 +290,17 @@ async function events(run: Run, env: PlacesEnv): Promise<number> {
 				ref: n.ref,
 				person: p.rota,
 				setting: 'events',
-				subject: `${n.word}: ${n.e.title}, ${n.e.date}`,
-				line: [n.e.date, n.e.start, n.e.place].filter(Boolean).join(', '),
+				subject: `${n.word}: ${n.e.title}, ${monthDay(n.e.date)}`,
+				line: [monthDay(n.e.date), clock(n.e.start), n.e.place].filter(Boolean).join(', '),
 				path: '/my/events',
 				label: 'Events',
-				button: 'See the events',
+				blocks: (origin) =>
+					placeBlocks({
+						origin,
+						type: 'event',
+						mine: false,
+						card: { date: n.e.date, start: n.e.start, title: n.e.title, place: n.e.place }
+					}),
 				why: 'You get events for your team.'
 			});
 		}
@@ -293,6 +338,13 @@ async function welcome(run: Run): Promise<number> {
 				.all<{ person: string }>()
 		).results.map((r) => r.person)
 	);
+	// By first name, from Setup C10.
+	const leaders = coordinatorList(
+		((await getMeta(db))?.setup?.coordinators ?? '')
+			.split(/[,&]| and /)
+			.map((n) => firstName(n.trim()))
+			.filter(Boolean)
+	);
 	let sent = 0;
 	for (const p of active.filter((x) => !done.has(stopKey(x.rota))))
 		sent += await post(run, {
@@ -304,7 +356,7 @@ async function welcome(run: Run): Promise<number> {
 			line: 'Sign in with this email address to see your Sundays and your first steps.',
 			path: '/my',
 			label: 'Welcome',
-			button: 'Open the hub',
+			blocks: (origin) => welcomeBlocks({ origin, leaders }),
 			why: 'You get this once, because you joined the team.'
 		});
 	// Wednesday: whoever has a planned first Sunday in the next four days.
@@ -324,11 +376,16 @@ async function welcome(run: Run): Promise<number> {
 			setting: null,
 			subject: 'Your first Sunday',
 			line: plan.buddy
-				? `${plan.date}. ${firstName(plan.buddy)} is with you. The page says when to arrive.`
-				: `${plan.date}. The page says when to arrive and who to find.`,
+				? `${monthDay(plan.date)}. ${firstName(plan.buddy)} is with you. The page says when to arrive.`
+				: `${monthDay(plan.date)}. The page says when to arrive and who to find.`,
 			path: '/my/first-sunday',
 			label: 'First Sunday',
-			button: 'Read before you come',
+			blocks: (origin) =>
+				firstSundayBlocks({
+					origin,
+					date: plan.date,
+					buddy: plan.buddy ? firstName(plan.buddy) : ''
+				}),
 			why: 'You get this once, before your first Sunday.'
 		});
 	return sent;

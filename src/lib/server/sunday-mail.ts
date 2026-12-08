@@ -7,8 +7,11 @@ import { SLOT_INFO } from '#lib/admin-info.js';
 import { SLOT_KEYS, type SlotKey } from '#lib/rota-types.js';
 import { jobsOf, longDate } from '#lib/team.js';
 import { signAskToken } from './ask-link.js';
-import { addDays, servicesInRange } from './db.js';
-import { button, eyebrow, fineprint, layout, para, title, type MailBlock } from './email-kit.js';
+import { addDays, getMeta, listChecklists, servicesInRange } from './db.js';
+import { eyebrow, fineprint, layout, para, title, type MailBlock } from './email-kit.js';
+import { cardCalendar } from './calendar-feed.js';
+import { coverAskBlocks, coveredBlocks, rotaChangeBlocks, swapBlocks } from './member-blocks.js';
+import { toCard } from './team-sundays.js';
 import {
 	kindOn,
 	sendToMember,
@@ -57,7 +60,8 @@ export function memberEmail(i: {
 		],
 		footNote: i.why,
 		unsubscribe: i.links.unsubscribe,
-		settings: i.links.settings
+		settings: i.links.settings,
+		share: i.links.share
 	});
 	return {
 		subject: subject.slice(0, 150),
@@ -67,6 +71,21 @@ export function memberEmail(i: {
 		...(i.links.oneClick ? { oneClick: i.links.oneClick } : {})
 	};
 }
+
+/** One person's day as the email's card draws it. */
+export async function dayCard(db: D1Database, row: Service, person: string, today: string) {
+	const [meta, lists] = await Promise.all([getMeta(db), listChecklists(db)]);
+	return toCard(row, person, meta?.setup ?? null, lists, today);
+}
+
+const invite = (ics: string | null) =>
+	ics
+		? {
+				attachments: [
+					{ filename: 'sunday.ics', contentType: 'text/calendar' as const, content: ics }
+				]
+			}
+		: {};
 
 const jobsLine = (row: Service | undefined, person: string) => {
 	const jobs = row ? jobsOf(row, person) : [];
@@ -118,20 +137,27 @@ async function rotaChanges(run: Run): Promise<number> {
 			setting: 'rota',
 			guardian: 'copy',
 			digest: { title: heading, line: now_, path: '/my' },
-			build: (links) =>
-				memberEmail({
-					subject: heading,
-					preheader: now_,
-					label: 'Rota',
-					heading,
-					blocks: [
-						...fresh.map((r) => para(r.detail ? `${r.title}. ${r.detail}` : r.title)),
-						para(now_),
-						button('Open My Sundays', `${links.origin}/my`)
-					],
-					why: 'You get this because your own place on the rota changed.',
-					links
-				})
+			build: async (links) => {
+				const row = services.find((s) => s.id === date);
+				const card = row ? await dayCard(db, row, person, today) : null;
+				return {
+					...memberEmail({
+						subject: heading,
+						preheader: now_,
+						label: 'Rota',
+						heading,
+						blocks: rotaChangeBlocks({
+							origin: links.origin,
+							date,
+							jobs: card?.jobs ?? [],
+							changes: fresh.map((r) => (r.detail ? `${r.title}. ${r.detail}` : r.title))
+						}),
+						why: 'You get this because your own place on the rota changed.',
+						links
+					}),
+					...invite(card ? cardCalendar(card) : null)
+				};
+			}
 		});
 		if (outcome === 'sent') sent++;
 	}
@@ -145,11 +171,11 @@ async function coverAsks(run: Run, secret: string): Promise<number> {
 	const { db, now } = run;
 	const { results } = await db
 		.prepare(
-			`SELECT r.id, r.asked, r.slot, s.date FROM slot_requests r JOIN services s ON s.id = r.service_id
+			`SELECT r.id, r.asked, r.slot, r.service_id, s.date FROM slot_requests r JOIN services s ON s.id = r.service_id
 			 WHERE r.status = 'open' AND r.expires_at > ?1 AND r.asked_at >= ?2 AND s.date >= ?3`
 		)
 		.bind(now.toISOString(), ago(now, LOOK_BACK_HOURS * 60), now.toISOString().slice(0, 10))
-		.all<{ id: string; asked: string; slot: string; date: string }>();
+		.all<{ id: string; asked: string; slot: string; service_id: string; date: string }>();
 	let sent = 0;
 	for (const ask of results) {
 		const job = slotJob(ask.slot);
@@ -163,15 +189,31 @@ async function coverAsks(run: Run, secret: string): Promise<number> {
 			digest: { title: heading, line: '', path: '/my' },
 			build: async (links) => {
 				const page = `${links.origin}/go/ask/${await signAskToken(secret, ask.id)}`;
+				// The day as it would be with them on the job.
+				const row = (await servicesInRange(db, ask.date, ask.date)).find(
+					(s) => s.id === ask.service_id
+				);
+				const card = row
+					? await dayCard(
+							db,
+							{ ...row, slots: { [ask.slot]: ask.asked } as Service['slots'] },
+							ask.asked,
+							ask.date
+						)
+					: null;
 				return memberEmail({
 					subject: heading,
 					preheader: 'Tap Yes or No. No sign-in needed.',
 					label: 'Cover',
 					heading,
 					blocks: [
-						para('A leader is asking you. Either answer is fine.'),
-						button('Yes, I can', `${page}?a=yes`),
-						button('No, not this time', `${page}?a=no`),
+						...coverAskBlocks({
+							origin: links.origin,
+							date: ask.date,
+							jobs: card?.jobs ?? [],
+							yes: `${page}?a=yes`,
+							no: `${page}?a=no`
+						}),
 						fineprint('Nothing is saved until you press the button on the page that opens.')
 					],
 					why: 'You get this because a leader asked you to cover.',
@@ -216,7 +258,7 @@ async function covered(run: Run): Promise<number> {
 					preheader: line,
 					label: 'Cover',
 					heading,
-					blocks: [para(line)],
+					blocks: coveredBlocks({ origin: links.origin, date: row.date, job: slotJob(d.slot) }),
 					why: 'You get this because you said you could not make it.',
 					links
 				})
@@ -232,7 +274,7 @@ async function swapMail(run: Run): Promise<number> {
 	const since = ago(now, LOOK_BACK_HOURS * 60);
 	const { results } = await db
 		.prepare(
-			`SELECT w.id, w.person, w.asked, w.taker, w.status, w.created_at, s.date
+			`SELECT w.id, w.person, w.asked, w.taker, w.status, w.created_at, w.service_id, s.date
 			 FROM swaps w JOIN services s ON s.id = w.service_id
 			 WHERE s.date >= ?1 AND (w.created_at >= ?2 OR w.agreed_at >= ?2 OR w.decided_at >= ?2)`
 		)
@@ -244,6 +286,7 @@ async function swapMail(run: Run): Promise<number> {
 			taker: string;
 			status: string;
 			created_at: string;
+			service_id: string;
 			date: string;
 		}>();
 	let sent = 0;
@@ -263,16 +306,26 @@ async function swapMail(run: Run): Promise<number> {
 				setting: 'rota',
 				guardian: 'copy',
 				digest: { title: heading, line, path: '/my' },
-				build: (links) =>
-					memberEmail({
+				build: async (links) => {
+					const row = (await servicesInRange(db, w.date, w.date)).find(
+						(s) => s.id === w.service_id
+					);
+					const card = row ? await dayCard(db, row, person, w.date) : null;
+					return memberEmail({
 						subject: heading,
 						preheader: line,
 						label: 'Swap',
 						heading,
-						blocks: [para(line), button('Open My Sundays', `${links.origin}/my`)],
+						blocks: swapBlocks({
+							origin: links.origin,
+							date: w.date,
+							jobs: card?.jobs ?? [],
+							line
+						}),
 						why: 'You get this because a swap involves you.',
 						links
-					})
+					});
+				}
 			});
 			if (outcome === 'sent') sent++;
 		}

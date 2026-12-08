@@ -32,6 +32,7 @@ import {
 	eyebrow,
 	clock,
 	type HeroPicture,
+	type ShareBlock,
 	type MailBlock
 } from './email-kit.js';
 
@@ -67,6 +68,8 @@ export interface EmailExtras {
 	settings?: string;
 	/** The logo's address for a preview inside the hub (email-kit.ts `assets`). */
 	assets?: string;
+	/** The invite band (email-share.ts). */
+	share?: ShareBlock | null;
 }
 
 type Block = MailBlock;
@@ -129,7 +132,8 @@ function shell(
 		footNote: FOOTER,
 		unsubscribe: o.extras?.unsubscribe,
 		settings: o.extras?.settings,
-		action
+		action,
+		share: o.extras?.share
 	});
 	return { subject: s, preheader: pre, html, text };
 }
@@ -442,8 +446,8 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 				[
 					{
 						icon: 'calendar',
-						label: 'Calendar feed',
-						hint: 'Your Sundays in your calendar',
+						label: 'In my calendar',
+						hint: 'Add your Sundays',
 						href: hub(i.origin, '/my/calendar')
 					},
 					{

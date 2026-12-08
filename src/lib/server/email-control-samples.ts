@@ -1,7 +1,7 @@
 // One email as the leaders' preview and test draw it: placeholder people, with the leaders' words and
 // picture on it (docs/REFERENCE.md "Email controls").
 import { controlOf, type ControlKey, type Words } from '#lib/email-controls.js';
-import { publishedWords } from './email-controls.js';
+import { publishedShare, publishedWords } from './email-controls.js';
 import { libraryHero } from './email-hero.js';
 import { sampleMail } from './email-samples.js';
 import type { Mail } from './mail.js';
@@ -17,6 +17,7 @@ export async function controlSample(
 	const own = words === undefined ? await publishedWords(db, key) : words;
 	return sampleMail(controlOf(key).sample, to, origin, new Date(), `${origin}/go/stop/sample`, {
 		words: own,
-		hero: await libraryHero(db, origin, own?.hero ?? '')
+		hero: await libraryHero(db, origin, own?.hero ?? ''),
+		share: await publishedShare(db)
 	});
 }
