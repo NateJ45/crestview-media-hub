@@ -91,6 +91,7 @@
 	let childFirst = $state('');
 	let sending = $state(false);
 	let checking = $state(false);
+	let asking = $state(false);
 	let check: Turnstile | undefined = $state();
 	// Made once, so its "already waited" mark survives the re-renders while it waits.
 	const beforeSend = waitForCheck(
@@ -235,9 +236,9 @@
 		</div>
 
 		<div class="send">
-			<Turnstile bind:this={check} action="signup" eager={eagerCheck} />
+			<Turnstile bind:this={check} bind:asking action="signup" eager={eagerCheck} />
 			<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending || checking}>
-				Send it
+				{checking && asking ? 'Tick the box above to send' : 'Send it'}
 			</Button>
 			<p class="small">
 				We only use this to get in touch about the Media Team. Nothing to sign, and no pressure to
@@ -336,10 +337,10 @@
 		</div>
 
 		<div class="send">
-			<Turnstile bind:this={check} action="signup" eager={eagerCheck} />
+			<Turnstile bind:this={check} bind:asking action="signup" eager={eagerCheck} />
 			{#if !dock}
 				<Button type="submit" size="lg" iconEnd="arrow-right" full busy={sending || checking}>
-					Send it
+					{checking && asking ? 'Tick the box above to send' : 'Send it'}
 				</Button>
 				<p class="small">
 					We only use this to get in touch about the Media Team. Nothing to sign, and no pressure to
