@@ -4,7 +4,26 @@
 // only what differs) and compares them (`compareAv`, counts only). Nothing reads the tables in any
 // screen, no Sheet write changes, and the mirror is untouched. Once a pull has seen the switch on
 // (`hub_since`), the import never runs again. Archive, never delete. Never a phone or Roster notes.
-import { SERVICE_SLOT_KEYS, SLOT_COLUMNS, type Snapshot } from '#lib/rota-types.js';
+//
+// Step A2 (migration 0195 adds Schedule H, `away`): this file is the ONLY writer of the `av_*`
+// tables. With AV_IN_HUB on, `callAction` (sheet.ts) sends every AV write here (`hubAvAction`:
+// one guarded write on `expected` plus the row version, an `av_history` row per field, the
+// Sheet's answer shapes) instead of to the Sheet, and the pull lays the tables over the snapshot
+// (`overlayAv`) before the mirror is written, so no screen reads the tables directly. Off,
+// nothing here is called but the import and the comparison.
+import {
+	NOT_NEEDED,
+	SERVICE_SLOT_KEYS,
+	SLOT_COLUMNS,
+	type Action,
+	type ActionResult,
+	type Person,
+	type Service,
+	type ServiceSlotKey,
+	type Snapshot,
+	type Training
+} from '#lib/rota-types.js';
+import { todayIso } from './db.js';
 
 export interface AvEnv {
 	AV_IN_HUB?: string;
@@ -31,6 +50,12 @@ interface Area {
 
 const text = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 
+/** Schedule H as stored: the names, trimmed, unique, sorted, joined by ", " ('' for nobody). */
+export function awayText(names: readonly string[] | null | undefined): string {
+	return [...new Set((names ?? []).map((n) => n.trim()).filter(Boolean))].sort().join(', ');
+}
+const awayList = (v: string) => (v ? v.split(', ') : []);
+
 const AREAS: Record<AvArea, Area> = {
 	sundays: {
 		table: 'av_sundays',
@@ -41,7 +66,8 @@ const AREAS: Record<AvArea, Area> = {
 			'note',
 			...SERVICE_SLOT_KEYS.map((k) => SLOT_COLUMNS[k]),
 			'standby',
-			'learning'
+			'learning',
+			'away'
 		],
 		rows: (snap) =>
 			snap.services.map((s) => ({
@@ -51,7 +77,8 @@ const AREAS: Record<AvArea, Area> = {
 				note: text(s.note),
 				...Object.fromEntries(SERVICE_SLOT_KEYS.map((k) => [SLOT_COLUMNS[k], text(s.slots?.[k])])),
 				standby: text(s.standby),
-				learning: text(s.learning)
+				learning: text(s.learning),
+				away: awayText(s.away)
 			}))
 	},
 	people: {
@@ -338,4 +365,878 @@ export async function avCheck(db: D1Database, snap: Snapshot, on: boolean, now =
 	} catch (e) {
 		console.error('[av] import or comparison failed', (e as Error).message);
 	}
+}
+
+// ---------- step A2: the overlay (switch on) ----------
+
+export interface AvState {
+	sundays: Map<string, Row>;
+	people: Map<string, Row>;
+	/** `${name}|${job}` to the mark. */
+	training: Map<string, string>;
+	setup: Map<string, string>;
+	specials: Row[];
+}
+
+const strings = (r: Record<string, unknown>): Row =>
+	Object.fromEntries(Object.entries(r).map(([k, v]) => [k, text(v)]));
+
+/** Every live row of the tables, for the overlay. Archived rows are left out. */
+export async function readAv(db: D1Database): Promise<AvState> {
+	const [sundays, people, training, setup, specials] = await db.batch(
+		[
+			`SELECT * FROM av_sundays WHERE archived_at IS NULL ORDER BY date, service_id`,
+			`SELECT * FROM av_people WHERE archived_at IS NULL ORDER BY changed_at, rota`,
+			`SELECT name, job, value FROM av_training WHERE archived_at IS NULL ORDER BY changed_at, name`,
+			`SELECT key, value FROM av_setup WHERE archived_at IS NULL`,
+			`SELECT * FROM av_specials WHERE archived_at IS NULL ORDER BY changed_at, service, when_text`
+		].map((sql) => db.prepare(sql))
+	);
+	const rows = (r: D1Result) => (r.results as Record<string, unknown>[]).map(strings);
+	return {
+		sundays: new Map(rows(sundays).map((r) => [r.service_id, r])),
+		people: new Map(rows(people).map((r) => [r.rota, r])),
+		training: new Map(rows(training).map((r) => [`${r.name}|${r.job}`, r.value])),
+		setup: new Map(rows(setup).map((r) => [r.key, r.value])),
+		specials: rows(specials)
+	};
+}
+
+/** A stamp of the tables: the pull rewrites the mirror when it moves, even if the Sheet has not. */
+export async function avStamp(db: D1Database): Promise<string> {
+	const r = await db
+		.prepare(
+			`SELECT ${AV_AREAS.map(
+				(a) => `(SELECT count(*) || ':' || ifnull(max(changed_at), '') FROM ${AREAS[a].table})`
+			).join(` || '|' || `)} AS stamp`
+		)
+		.first<{ stamp: string }>();
+	return `av:${r?.stamp ?? ''}`;
+}
+
+const NO_MARK = 'Not trained';
+const ON_ROTA = 'On rota';
+const trains = (mark: string | undefined) => /^train/i.test((mark ?? '').trim());
+
+type AvJob = (typeof AV_JOBS)[number];
+
+const JOB_OF: Record<ServiceSlotKey, AvJob> = {
+	tradStream: 'stream',
+	tradSound: 'sound',
+	tradPro: 'pro',
+	tradCamera: 'camera',
+	contSound: 'sound',
+	contPro: 'pro'
+};
+
+/** The Sheet's Lists rule for an AV job's pick list: "—", then (Roster order) everyone On rota,
+ *  not past their last Sunday, whose Training mark for that job is Training or Trained. */
+export function avPickList(
+	people: readonly Person[],
+	training: readonly Training[],
+	job: AvJob,
+	today: string
+): string[] {
+	const marks = new Map(training.map((t) => [t.name.trim(), t[job]]));
+	return [
+		NOT_NEEDED,
+		...people
+			.filter(
+				(p) =>
+					p.status === ON_ROTA &&
+					(!p.until || p.until >= today) &&
+					trains(marks.get((p.full ?? '').trim()))
+			)
+			.map((p) => p.rota)
+	];
+}
+
+type Setter = <T extends object>(obj: T, key: keyof T, now: string, value: unknown) => boolean;
+
+/** Change one field only when the table differs from it (compared as text). */
+const setIfDifferent: Setter = (obj, key, now, value) => {
+	if (text(obj[key]) === now) return false;
+	(obj as Record<string, unknown>)[key as string] = value;
+	return true;
+};
+
+const PREF_COLUMNS = [
+	['never', 'pref_never'],
+	['notRunning', 'pref_not_running'],
+	['with', 'pref_with'],
+	['notWith', 'pref_not_with'],
+	['fav', 'pref_fav']
+] as const;
+
+function applyPerson(p: Person, r: Row): boolean {
+	const set = setIfDifferent;
+	let moved = false;
+	for (const [key, col] of [
+		['full', 'full'],
+		['status', 'status'],
+		['email', 'email'],
+		['services', 'services'],
+		['maxPerMonth', 'max_per_month'],
+		['best', 'best']
+	] as const)
+		moved = set(p, key, r[col], r[col]) || moved;
+	moved = set(p, 'until', r.until, r.until || null) || moved;
+	if (text(p.guardian) !== r.guardian) {
+		if (r.guardian) p.guardian = r.guardian;
+		else delete p.guardian;
+		moved = true;
+	}
+	p.prefs = p.prefs ?? { never: '', notRunning: '', with: '', notWith: '', fav: '' };
+	for (const [key, col] of PREF_COLUMNS) moved = set(p.prefs, key, r[col], r[col]) || moved;
+	return moved;
+}
+
+function applySunday(s: Service, r: Row) {
+	const set = setIfDifferent;
+	set(s, 'date', r.date, r.date);
+	if ((s.special ? '1' : '0') !== r.special) s.special = r.special === '1';
+	set(s, 'note', r.note, r.note);
+	for (const k of SERVICE_SLOT_KEYS) set(s.slots, k, r[SLOT_COLUMNS[k]], r[SLOT_COLUMNS[k]]);
+	set(s, 'standby', r.standby, r.standby);
+	set(s, 'learning', r.learning, r.learning);
+	if (awayText(s.away) !== text(r.away)) s.away = awayList(text(r.away));
+}
+
+/**
+ * Lay the tables over a snapshot (in place) before it is written to the mirror, keeping the
+ * Roster's order and colours: a field changes only where the tables differ, so a snapshot the
+ * tables already match comes out unchanged. Rows the hub added (a new person, a special service)
+ * join at the end (Sundays in date order); rows the hub archived leave. The pick lists are worked
+ * out again only when a Roster or Training field moved. Photo and Video are left alone
+ * (`overlayCreative` runs after this).
+ */
+export function overlayAv(snap: Snapshot, state: AvState, today: string): Snapshot {
+	let moved = false;
+
+	// Sundays.
+	const seen = new Set<string>();
+	const services: Service[] = [];
+	for (const s of snap.services) {
+		const r = state.sundays.get(s.id);
+		if (!r) continue; // archived in the hub
+		seen.add(s.id);
+		applySunday(s, r);
+		services.push(s);
+	}
+	const added: Service[] = [];
+	for (const [id, r] of state.sundays) {
+		if (seen.has(id)) continue;
+		const s: Service = {
+			id,
+			date: r.date,
+			special: r.special === '1',
+			note: r.note,
+			slots: Object.fromEntries(SERVICE_SLOT_KEYS.map((k) => [k, ''])) as Service['slots'],
+			away: [],
+			standby: '',
+			learning: ''
+		};
+		applySunday(s, r);
+		added.push(s);
+	}
+	// Stable: the Sheet's order within a date stays, a hub row goes after its date's rows.
+	snap.services = added.length
+		? [...services, ...added]
+				.map((s, i) => ({ s, i }))
+				.sort((a, b) => (a.s.date < b.s.date ? -1 : a.s.date > b.s.date ? 1 : a.i - b.i))
+				.map(({ s }) => s)
+		: services;
+
+	// The Roster.
+	const known = new Set<string>();
+	for (const p of snap.people) {
+		known.add(p.rota);
+		const r = state.people.get(p.rota);
+		if (r) moved = applyPerson(p, r) || moved;
+	}
+	for (const [rota, r] of state.people) {
+		if (known.has(rota)) continue;
+		const p: Person = {
+			rota,
+			full: '',
+			status: '',
+			email: '',
+			services: '',
+			maxPerMonth: '',
+			best: '',
+			prefs: { never: '', notRunning: '', with: '', notWith: '', fav: '' },
+			until: null,
+			colour: ''
+		};
+		applyPerson(p, r);
+		snap.people.push(p);
+		moved = true;
+	}
+
+	// Training: the four AV marks only (Photo and Video are creative_marks).
+	snap.training = snap.training ?? [];
+	const names = new Set(snap.training.map((t) => t.name));
+	for (const key of state.training.keys()) {
+		const name = key.slice(0, key.lastIndexOf('|'));
+		if (names.has(name)) continue;
+		snap.training.push({
+			name,
+			camera: NO_MARK,
+			sound: NO_MARK,
+			pro: NO_MARK,
+			stream: NO_MARK,
+			note: ''
+		});
+		names.add(name);
+		moved = true;
+	}
+	for (const t of snap.training) {
+		for (const job of AV_JOBS) {
+			const v = state.training.get(`${t.name}|${job}`);
+			if (v !== undefined) moved = setIfDifferent(t, job, v, v) || moved;
+		}
+	}
+
+	// Setup.
+	(snap.setup.services ?? []).forEach((s, i) => {
+		for (const [field, part] of [
+			['name', 'Name'],
+			['short', 'Short'],
+			['before', 'Before'],
+			['after', 'After']
+		] as const) {
+			const v = state.setup.get(`service${i + 1}${part}`);
+			if (v !== undefined) setIfDifferent(s, field, v, v);
+		}
+	});
+	const swap = state.setup.get('swapDate');
+	if (swap !== undefined && text(snap.setup.swapDate) !== swap) snap.setup.swapDate = swap || null;
+	const specialKey = (s: { service: string; when: string }) => JSON.stringify([s.service, s.when]);
+	const hubSpecials = new Map(
+		state.specials.map((r) => [
+			specialKey({ service: r.service, when: r.when_text }),
+			{ service: r.service, when: r.when_text, times: r.times }
+		])
+	);
+	snap.setup.specials = [
+		...(snap.setup.specials ?? []).flatMap((s) => {
+			const h = hubSpecials.get(specialKey(s));
+			hubSpecials.delete(specialKey(s));
+			if (!h) return [];
+			if (s.times !== h.times) s.times = h.times;
+			return [s];
+		}),
+		...hubSpecials.values()
+	];
+
+	if (moved && snap.choices) {
+		snap.choices.slots = snap.choices.slots ?? {};
+		for (const k of SERVICE_SLOT_KEYS)
+			snap.choices.slots[k] = avPickList(snap.people, snap.training, JOB_OF[k], today);
+	}
+	return snap;
+}
+
+// ---------- step A2: the one edit path (switch on) ----------
+
+const HUB_VERSION = 'hub';
+const ok = (extra: { rota?: string } = {}): ActionResult => ({
+	ok: true,
+	version: HUB_VERSION,
+	...extra
+});
+const stale = (current: unknown): ActionResult => ({ ok: false, reason: 'stale', current });
+const invalid = (message: string): ActionResult => ({ ok: false, reason: 'invalid', message });
+const notFound = (message: string): ActionResult => ({ ok: false, reason: 'not_found', message });
+const busy = (): ActionResult => ({
+	ok: false,
+	reason: 'locked',
+	message: 'The rota is busy, try again.'
+});
+
+const isAvSlot = (k: string): k is ServiceSlotKey =>
+	(SERVICE_SLOT_KEYS as readonly string[]).includes(k);
+const isAvJob = (k: string): k is AvJob => (AV_JOBS as readonly string[]).includes(k);
+
+/**
+ * True for the writes the hub answers itself while AV_IN_HUB is on. Photo and Video (slots,
+ * marks, Creative rota membership) stay creative-rota.ts's; the Draft Rota tab's own cells
+ * (`setDraftCell`, `fillDraft`) stay the Sheet's until the draft moves (docs/REFERENCE.md "AV
+ * rota in the hub"); `applyDraft`, which writes the Schedule, is answered here. Mail and form
+ * actions are not rota writes.
+ */
+export function isAvAction(a: Action): boolean {
+	switch (a.action) {
+		case 'setSlot':
+			return isAvSlot(a.slot);
+		case 'setTraining':
+			return isAvJob(a.job);
+		case 'setRosterField':
+			return a.field !== 'creativeRota';
+		case 'setNote':
+		case 'setStandby':
+		case 'setLearning':
+		case 'setAway':
+		case 'cantMakeIt':
+		case 'setMyWishes':
+		case 'addRosterPerson':
+		case 'setSetupValue':
+		case 'addSpecialService':
+		case 'applyDraft':
+			return true;
+		default:
+			return false;
+	}
+}
+
+interface Ctx {
+	db: D1Database;
+	at: string;
+	by: string;
+	today: string;
+}
+
+/** A history row. Email and guardian values are never kept. */
+function historyRow(
+	c: Ctx,
+	area: AvArea,
+	rowKey: string,
+	field: string,
+	was: string | null,
+	is: string | null
+) {
+	const hide = PRIVATE_FIELDS.has(field);
+	return c.db
+		.prepare(
+			`INSERT INTO av_history (at, who, source, area, row_key, field, old_value, new_value)
+			 VALUES (?1, ?2, 'hub', ?3, ?4, ?5, ?6, ?7)`
+		)
+		.bind(c.at, c.by, area, rowKey, field, hide ? null : was, hide ? null : is);
+}
+
+type Got = { row: Row; version: number } | null;
+
+/**
+ * One guarded write of one row: the fields change only if the row still has the version that
+ * was read (one UPDATE), then each changed field gets a history row. False when someone else
+ * wrote first: nothing is written then.
+ */
+async function guardedUpdate(
+	c: Ctx,
+	area: AvArea,
+	keys: Record<string, string>,
+	version: number,
+	was: Row,
+	changes: Row
+): Promise<boolean> {
+	const a = AREAS[area];
+	const fields = Object.keys(changes).filter((f) => text(was[f]) !== changes[f]);
+	if (!fields.length) return true;
+	const keyCols = Object.keys(keys);
+	const n = keyCols.length;
+	const where = keyCols.map((k, i) => `${k} = ?${i + 1}`).join(' AND ');
+	const res = await c.db
+		.prepare(
+			`UPDATE ${a.table} SET ${fields.map((f, i) => `${f} = ?${n + 4 + i}`).join(', ')},
+			   version = version + 1, changed_at = ?${n + 2}, changed_by = ?${n + 3}
+			 WHERE ${where} AND version = ?${n + 1} AND archived_at IS NULL`
+		)
+		.bind(...keyCols.map((k) => keys[k]), version, c.at, c.by, ...fields.map((f) => changes[f]))
+		.run();
+	if (!res.meta.changes) return false;
+	const rowKey = keyCols.map((k) => keys[k]).join('|');
+	await c.db.batch(fields.map((f) => historyRow(c, area, rowKey, f, text(was[f]), changes[f])));
+	return true;
+}
+
+/** A new row (with an 'added' history row), or false when the key is already there. */
+async function insertRow(c: Ctx, area: AvArea, row: Row, keyCols: string[]): Promise<boolean> {
+	const a = AREAS[area];
+	const cols = [...keyCols, ...a.fields.filter((f) => f in row)];
+	const res = await c.db
+		.prepare(
+			`INSERT INTO ${a.table} (${cols.join(', ')}, changed_at, changed_by)
+			 VALUES (${cols.map((_, i) => `?${i + 1}`).join(', ')}, ?${cols.length + 1}, ?${cols.length + 2})
+			 ON CONFLICT DO NOTHING`
+		)
+		.bind(...cols.map((k) => row[k]), c.at, c.by)
+		.run();
+	if (!res.meta.changes) return false;
+	await c.db.batch([
+		historyRow(c, area, keyCols.map((k) => row[k]).join('|'), 'added', null, 'yes')
+	]);
+	return true;
+}
+
+async function readOne(c: Ctx, sql: string, ...bind: string[]): Promise<Got> {
+	const r = await c.db
+		.prepare(sql)
+		.bind(...bind)
+		.first<Record<string, unknown>>();
+	return r ? { row: strings(r), version: Number(r.version) } : null;
+}
+const sundayRow = (c: Ctx, id: string) =>
+	readOne(c, `SELECT * FROM av_sundays WHERE service_id = ? AND archived_at IS NULL`, id);
+const personRow = (c: Ctx, rota: string) =>
+	readOne(c, `SELECT * FROM av_people WHERE rota = ? AND archived_at IS NULL`, rota);
+
+async function livePeople(c: Ctx): Promise<Row[]> {
+	const { results } = await c.db
+		.prepare(`SELECT * FROM av_people WHERE archived_at IS NULL`)
+		.all<Record<string, unknown>>();
+	return results.map(strings);
+}
+
+const serving = (c: Ctx, p: Row) => p.status === ON_ROTA && (!p.until || p.until >= c.today);
+
+/** The Sheet's choices for a Schedule cell, worked out from the tables. */
+async function allowedFor(
+	c: Ctx,
+	cell: ServiceSlotKey | 'standby' | 'learning'
+): Promise<string[]> {
+	const people = (await livePeople(c)).filter((p) => serving(c, p));
+	if (cell === 'standby' || cell === 'learning') return [NOT_NEEDED, ...people.map((p) => p.rota)];
+	const { results } = await c.db
+		.prepare(`SELECT name, value FROM av_training WHERE job = ? AND archived_at IS NULL`)
+		.bind(JOB_OF[cell])
+		.all<{ name: string; value: string }>();
+	const marks = new Map(results.map((r) => [r.name.trim(), r.value]));
+	return [NOT_NEEDED, ...people.filter((p) => trains(marks.get(p.full.trim()))).map((p) => p.rota)];
+}
+
+/**
+ * Read, change, guarded write; read again once if another write got in first, so `expected`
+ * decides on the fresh row. `change` returns the fields to write, or a refusal.
+ */
+async function retryRow(
+	read: () => Promise<Got>,
+	missing: string,
+	change: (row: Row) => Row | ActionResult,
+	write: (row: Row, version: number, changes: Row) => Promise<boolean>
+): Promise<ActionResult> {
+	for (let tries = 0; tries < 2; tries++) {
+		const got = await read();
+		if (!got) return notFound(missing);
+		const changes = change(got.row);
+		if (typeof changes.ok === 'boolean') return changes as ActionResult;
+		if (await write(got.row, got.version, changes as Row)) return ok();
+	}
+	return busy();
+}
+
+const sundayWrite = (c: Ctx, id: string) => (row: Row, v: number, ch: Row) =>
+	guardedUpdate(c, 'sundays', { service_id: id }, v, row, ch);
+
+/** One Schedule cell (a job, the note, Standby or Learning), guarded by `expected` and the row version. */
+async function setCell(
+	c: Ctx,
+	id: string,
+	cell: ServiceSlotKey | 'note' | 'standby' | 'learning',
+	raw: string,
+	expected: string | undefined
+): Promise<ActionResult> {
+	const col = isAvSlot(cell) ? SLOT_COLUMNS[cell] : cell;
+	const value = String(raw ?? '').trim();
+	if (cell === 'note') {
+		if (value.length > 300) return invalid('A note is at most 300 characters.');
+	} else if (value && !(await allowedFor(c, cell)).includes(value))
+		return invalid(`${value} is not on the list for that job`);
+	return retryRow(
+		() => sundayRow(c, id),
+		'That Sunday is not on the rota.',
+		(row) =>
+			expected !== undefined && expected.trim() !== row[col] ? stale(row[col]) : { [col]: value },
+		sundayWrite(c, id)
+	);
+}
+
+async function setAwayHub(c: Ctx, a: Extract<Action, { action: 'setAway' }>) {
+	const person = String(a.person ?? '').trim();
+	if (!person || !(await personRow(c, person)))
+		return notFound('That person is not on the Roster.');
+	return retryRow(
+		() => sundayRow(c, a.id),
+		'That Sunday is not on the rota.',
+		(row) => {
+			const names = new Set(awayList(row.away));
+			if (a.away) names.add(person);
+			else names.delete(person);
+			return { away: awayText([...names]) };
+		},
+		sundayWrite(c, a.id)
+	);
+}
+
+const bySlot = (x: string, y: string) =>
+	SERVICE_SLOT_KEYS.indexOf(x as ServiceSlotKey) - SERVICE_SLOT_KEYS.indexOf(y as ServiceSlotKey);
+
+/**
+ * "I can't make it": clears the person's AV jobs on that row and adds them to Away, in one
+ * guarded write. `expected` lists the jobs they hold (the Sheet's shape; Photo and Video are
+ * freed by creative-rota.ts and ignored here). No email and no Swap Log row: the hub's own
+ * decline (requests.ts) is the record.
+ */
+async function cantMakeItHub(c: Ctx, a: Extract<Action, { action: 'cantMakeIt' }>) {
+	const jobs = (a.expected ?? '')
+		.split(',')
+		.map((s) => s.trim())
+		.filter(isAvSlot)
+		.sort(bySlot);
+	return retryRow(
+		() => sundayRow(c, a.id),
+		'That Sunday is not on the rota.',
+		(row) => {
+			const holds = SERVICE_SLOT_KEYS.filter((k) => row[SLOT_COLUMNS[k]] === a.by);
+			if (a.expected !== undefined && holds.join(',') !== jobs.join(','))
+				return stale(holds.join(','));
+			const out: Row = { away: awayText([...awayList(row.away), a.by]) };
+			for (const k of holds) out[SLOT_COLUMNS[k]] = '';
+			return out;
+		},
+		sundayWrite(c, a.id)
+	);
+}
+
+async function setMyWishesHub(c: Ctx, a: Extract<Action, { action: 'setMyWishes' }>) {
+	const rota = (a.person ?? a.by).trim();
+	const wish: Row = {};
+	if (a.services !== undefined) wish.services = String(a.services).trim();
+	if (a.maxPerMonth !== undefined) wish.max_per_month = String(a.maxPerMonth).trim();
+	if (a.best !== undefined) wish.best = String(a.best).trim();
+	for (const [key, col] of PREF_COLUMNS)
+		if (a.prefs?.[key] !== undefined) wish[col] = String(a.prefs[key]).trim();
+	if (Object.values(wish).some((v) => v.length > 300)) return invalid('That answer is too long.');
+	if (wish.max_per_month && !/^[1-5]$/.test(wish.max_per_month))
+		return invalid('Most a month is 1 to 5, or blank.');
+	return retryRow(
+		() => personRow(c, rota),
+		'That person is not on the Roster.',
+		() => wish,
+		(row, v, ch) => guardedUpdate(c, 'people', { rota }, v, row, ch)
+	);
+}
+
+const TRAINING_VALUES = ['Trained', 'Training', NO_MARK] as const;
+
+async function setTrainingHub(c: Ctx, a: Extract<Action, { action: 'setTraining' }>) {
+	const value = TRAINING_VALUES.find(
+		(v) =>
+			v.toLowerCase() ===
+			String(a.value ?? '')
+				.trim()
+				.toLowerCase()
+	);
+	if (!value) return invalid('a mark is Trained, Training or Not trained');
+	const job = a.job as AvJob;
+	return retryRow(
+		() =>
+			readOne(
+				c,
+				`SELECT * FROM av_training WHERE name = ? AND job = ? AND archived_at IS NULL`,
+				a.name,
+				job
+			),
+		'That person has no training row.',
+		(row) => {
+			const current = row.value || NO_MARK;
+			if (a.expected !== undefined && (a.expected.trim() || NO_MARK) !== current)
+				return stale(current);
+			return { value };
+		},
+		(row, v, ch) => guardedUpdate(c, 'training', { name: a.name, job }, v, row, ch)
+	);
+}
+
+/** Every job Not trained for a full name with no Training row (moving On rota, a new person). */
+async function addTrainingRow(c: Ctx, full: string) {
+	const name = full.trim();
+	if (!name) return;
+	for (const job of AV_JOBS)
+		await insertRow(c, 'training', { name, job, value: NO_MARK }, ['name', 'job']);
+}
+
+const EMAIL = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
+const emailsOf = (v: string) =>
+	v
+		.split(/[,;\s]+/)
+		.map((e) => e.trim().toLowerCase())
+		.filter(Boolean);
+
+async function emailTaken(c: Ctx, email: string, except: string): Promise<boolean> {
+	const wanted = new Set(emailsOf(email));
+	return (await livePeople(c)).some(
+		(p) => p.rota !== except && emailsOf(p.email).some((e) => wanted.has(e))
+	);
+}
+
+const ROSTER_COLUMN = {
+	status: 'status',
+	until: 'until',
+	email: 'email',
+	services: 'services',
+	maxPerMonth: 'max_per_month',
+	guardian: 'guardian'
+} as const;
+
+async function setRosterFieldHub(c: Ctx, a: Extract<Action, { action: 'setRosterField' }>) {
+	const col = ROSTER_COLUMN[a.field as keyof typeof ROSTER_COLUMN];
+	if (!col) return invalid('That Roster field is not changed from the hub.');
+	const value = String(a.value ?? '').trim();
+	if (col === 'status' && value !== ON_ROTA && value !== 'Not on rota')
+		return invalid('Status is On rota or Not on rota.');
+	if (col === 'until' && value && !/^\d{4}-\d{2}-\d{2}$/.test(value))
+		return invalid('The last Sunday is a date (yyyy-MM-dd) or blank.');
+	if (col === 'max_per_month' && value && !/^[1-5]$/.test(value))
+		return invalid('Most a month is 1 to 5, or blank.');
+	if (col === 'email' && value) {
+		if (!emailsOf(value).every((e) => EMAIL.test(e)))
+			return invalid('That is not an email address.');
+		if (await emailTaken(c, value, a.name)) return invalid('Someone else already has that email.');
+	}
+	if (col === 'guardian' && value.length > 254) return invalid('That guardian is too long.');
+	if (col === 'services' && value.length > 60) return invalid('That is not a services value.');
+	let full = '';
+	const res = await retryRow(
+		() => personRow(c, a.name),
+		'That person is not on the Roster.',
+		(row) => {
+			full = row.full;
+			if (a.expected !== undefined && a.expected.trim() !== row[col]) return stale(row[col]);
+			return { [col]: value };
+		},
+		(row, v, ch) => guardedUpdate(c, 'people', { rota: a.name }, v, row, ch)
+	);
+	if (res.ok && col === 'status' && value === ON_ROTA) await addTrainingRow(c, full);
+	return res;
+}
+
+async function addRosterPersonHub(c: Ctx, a: Extract<Action, { action: 'addRosterPerson' }>) {
+	const full = String(a.name ?? '')
+		.trim()
+		.replace(/\s+/g, ' ');
+	if (!full || full.length > 80) return invalid('Type their first and last name.');
+	const email = (a.email ?? '').trim();
+	const guardian = (a.guardian ?? '').trim();
+	if (!email && !guardian) return invalid('An email, or a guardian, is needed.');
+	if (email && !emailsOf(email).every((e) => EMAIL.test(e)))
+		return invalid('That is not an email address.');
+	const status = a.status ?? 'Not on rota';
+	const people = await livePeople(c);
+	const lower = (s: string) => s.trim().toLowerCase();
+	if (people.some((p) => lower(p.full) === lower(full)))
+		return invalid('That full name is already on the Roster.');
+	if (email && (await emailTaken(c, email, '')))
+		return invalid('Someone else already has that email.');
+	const taken = new Set(people.map((p) => lower(p.rota)));
+	const parts = full.split(' ');
+	const wanted = (a.rota ?? '').trim();
+	if (wanted && taken.has(lower(wanted)))
+		return invalid('That rota name is already on the Roster.');
+	const rota =
+		wanted ||
+		[parts[0], parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}` : ''].find(
+			(r) => r && !taken.has(lower(r))
+		);
+	if (!rota) return invalid('Give them a rota name nobody else has.');
+	const row: Row = {
+		rota,
+		full,
+		status,
+		email,
+		services: (a.services ?? 'Both').trim(),
+		guardian
+	};
+	if (!(await insertRow(c, 'people', row, ['rota'])))
+		return invalid('That rota name is already on the Roster.');
+	if (status === ON_ROTA) await addTrainingRow(c, full);
+	return ok({ rota });
+}
+
+const TIME = /^\d{1,2}(:\d{2})?\s*(am|pm)?$/i;
+const SERVICE_NAME = /^[\p{L}\d '&.-]{1,30}$/u;
+const setupRow = (c: Ctx, key: string) =>
+	readOne(c, `SELECT * FROM av_setup WHERE key = ? AND archived_at IS NULL`, key);
+
+async function setSetupValueHub(c: Ctx, a: Extract<Action, { action: 'setSetupValue' }>) {
+	const value = String(a.value ?? '').trim();
+	const m = /^service([12])(Name|Before|After)$/.exec(a.key);
+	if (a.key === 'swapDate') {
+		if (value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) return invalid('The swap date is a date.');
+	} else if (!m) return invalid('That Setup value is not changed from the hub.');
+	else if (m[2] !== 'Name') {
+		if (!TIME.test(value)) return invalid('A time reads like 9:30 or 11:00 am.');
+	} else {
+		if (!SERVICE_NAME.test(value))
+			return invalid('A service name is 1 to 30 letters or numbers, no comma.');
+		const other = (await setupRow(c, `service${m[1] === '1' ? 2 : 1}Name`))?.row.value ?? '';
+		if (other.toLowerCase() === value.toLowerCase())
+			return invalid('The two services need different names.');
+		const old = (await setupRow(c, a.key))?.row.value ?? '';
+		const inUse =
+			old &&
+			old.toLowerCase() !== value.toLowerCase() &&
+			(await livePeople(c)).some((p) => p.services.toLowerCase().includes(old.toLowerCase()));
+		if (inUse) return invalid('A Roster services value still uses the old name.');
+	}
+	return retryRow(
+		() => setupRow(c, a.key),
+		'That Setup value is not in the hub.',
+		(row) =>
+			a.expected !== undefined && a.expected.trim() !== row.value ? stale(row.value) : { value },
+		(row, v, ch) => guardedUpdate(c, 'setup', { key: a.key }, v, row, ch)
+	);
+}
+
+/**
+ * A special service: one new Schedule row per time, the jobs of the service it borrows open
+ * (`service` 0 or 1; absent = all six) and the other service's marked not needed. The same date,
+ * name and time again adds nothing. Ids follow the Sheet's: the date, then date#2, date#3.
+ */
+async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpecialService' }>) {
+	const name = String(a.name ?? '').trim();
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date) || a.date < c.today)
+		return invalid('A special service needs a date that is not past.');
+	if (!name || name.length > 60 || name.includes(','))
+		return invalid('A name with no comma, please.');
+	const times = (a.times ?? '')
+		.split(',')
+		.map((t) => t.trim())
+		.filter(Boolean);
+	if (times.some((t) => !TIME.test(t))) return invalid('A time reads like 7 pm or 8:30 pm.');
+	if (new Date(`${a.date}T12:00:00Z`).getUTCDay() === 0 && !times.length)
+		return invalid('A Sunday special needs a time.');
+	const { results } = await c.db
+		.prepare(`SELECT service_id, note FROM av_sundays WHERE date = ?`)
+		.bind(a.date)
+		.all<{ service_id: string; note: string }>();
+	const ids = new Set(results.map((r) => r.service_id));
+	const notes = new Set(results.map((r) => r.note));
+	const open = (k: ServiceSlotKey) =>
+		a.service === undefined || (a.service === 0) === k.startsWith('trad') ? '' : NOT_NEEDED;
+	for (const time of times.length ? times : ['']) {
+		const note = time ? `${name}, ${time}` : name;
+		if (notes.has(note)) continue;
+		let n = 1;
+		let id = a.date;
+		while (ids.has(id)) id = `${a.date}#${++n}`;
+		const row: Row = {
+			service_id: id,
+			date: a.date,
+			special: '1',
+			note,
+			...Object.fromEntries(SERVICE_SLOT_KEYS.map((k) => [SLOT_COLUMNS[k], open(k)])),
+			standby: '',
+			learning: '',
+			away: ''
+		};
+		if (!(await insertRow(c, 'sundays', row, ['service_id']))) return busy();
+		ids.add(id);
+		notes.add(note);
+	}
+	return ok();
+}
+
+const DRAFT_COLS = [...SERVICE_SLOT_KEYS.map((k) => SLOT_COLUMNS[k]), 'standby', 'learning'];
+
+/**
+ * The draft into BLANK Schedule cells only, up to `until` (or the draft's "Apply until"), rows
+ * matched by date and note, re-checking Away, the Roster and the same row, as the Sheet's run
+ * does. The draft itself is still the Sheet's tab, read from the mirror (`draft`).
+ */
+async function applyDraftHub(c: Ctx, a: Extract<Action, { action: 'applyDraft' }>) {
+	const meta = await c.db
+		.prepare(`SELECT value FROM meta WHERE key = 'draftMeta'`)
+		.first<{ value: string }>();
+	let saved = '';
+	try {
+		saved = (JSON.parse(meta?.value ?? 'null') as { until?: string | null } | null)?.until ?? '';
+	} catch {
+		saved = '';
+	}
+	const until = (a.until ?? saved ?? '').trim();
+	if (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)) return invalid('Apply until is a date.');
+	const { results } = await c.db
+		.prepare(`SELECT * FROM draft ORDER BY sort`)
+		.all<Record<string, unknown>>();
+	if (!results.length) return notFound('There is no Draft Rota.');
+	const onRota = new Set((await livePeople(c)).filter((p) => serving(c, p)).map((p) => p.rota));
+	for (const d of results.map(strings)) {
+		if (d.date < c.today || (until && d.date > until)) continue;
+		const target = await c.db
+			.prepare(
+				`SELECT service_id FROM av_sundays WHERE date = ? AND note = ? AND archived_at IS NULL`
+			)
+			.bind(d.date, d.note)
+			.first<{ service_id: string }>();
+		if (!target) continue;
+		const res = await retryRow(
+			() => sundayRow(c, target.service_id),
+			'That Sunday is not on the rota.',
+			(row) => {
+				const away = new Set(awayList(row.away));
+				const on = new Set(DRAFT_COLS.map((col) => row[col]).filter(Boolean));
+				const out: Row = {};
+				for (const col of DRAFT_COLS) {
+					const v = d[col] ?? '';
+					if (row[col] || !v) continue;
+					if (v !== NOT_NEEDED && (away.has(v) || !onRota.has(v) || on.has(v))) continue;
+					out[col] = v;
+					if (v !== NOT_NEEDED) on.add(v);
+				}
+				return out;
+			},
+			sundayWrite(c, target.service_id)
+		);
+		if (!res.ok) return res;
+	}
+	return ok();
+}
+
+/**
+ * The hub's answer to an AV write while AV_IN_HUB is on, or null for anything it does not keep
+ * (which goes on as before). Same shapes as the Sheet: `{ok:true, version}` (`rota` for
+ * addRosterPerson), `stale` with `current`, `invalid`, `not_found`, `locked`. Never throws: a
+ * failure is "error". `cantMakeIt` here is the AV part only (`cantMakeItSplit` wraps it).
+ */
+export async function hubAvAction(
+	db: D1Database,
+	a: Action,
+	now = new Date()
+): Promise<ActionResult | null> {
+	if (!isAvAction(a)) return null;
+	const c: Ctx = { db, at: now.toISOString(), by: a.by, today: todayIso(now) };
+	try {
+		switch (a.action) {
+			case 'setSlot':
+				return await setCell(c, a.id, a.slot as ServiceSlotKey, a.value, a.expected);
+			case 'setNote':
+				return await setCell(c, a.id, 'note', a.value, a.expected);
+			case 'setStandby':
+				return await setCell(c, a.id, 'standby', a.value, a.expected);
+			case 'setLearning':
+				return await setCell(c, a.id, 'learning', a.value, a.expected);
+			case 'setAway':
+				return await setAwayHub(c, a);
+			case 'cantMakeIt':
+				return await cantMakeItHub(c, a);
+			case 'setMyWishes':
+				return await setMyWishesHub(c, a);
+			case 'setTraining':
+				return await setTrainingHub(c, a);
+			case 'setRosterField':
+				return await setRosterFieldHub(c, a);
+			case 'addRosterPerson':
+				return await addRosterPersonHub(c, a);
+			case 'setSetupValue':
+				return await setSetupValueHub(c, a);
+			case 'addSpecialService':
+				return await addSpecialServiceHub(c, a);
+			case 'applyDraft':
+				return await applyDraftHub(c, a);
+		}
+	} catch (e) {
+		console.error('[av] hub write failed', (e as Error).message);
+		return { ok: false, reason: 'error', message: 'The hub could not save that.' };
+	}
+	return null;
 }
