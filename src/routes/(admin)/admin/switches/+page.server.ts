@@ -8,7 +8,7 @@ import { can } from '#lib/capabilities.js';
 import { arrivalsOn } from '#lib/arrivals.js';
 import { isPushMode } from '#lib/push-rules.js';
 import { isSetupCardId, visibleSetupCards } from '#lib/setup-steps.js';
-import { listSends } from '#lib/server/email-api.js';
+import { listSends } from '#lib/server/email-sends.js';
 import { audit, todayIso } from '#lib/server/db.js';
 import { firstRunFor, markStep } from '#lib/server/first-run.js';
 import { formsInApp } from '#lib/server/forms.js';

@@ -8,7 +8,6 @@ import { readPdfLines } from './pdf-text';
 import { stripMp4, hasLocation } from './strip-location';
 import { fakeMp4 } from './mp4.testutil';
 import { mp4Info } from './media-video';
-import { handleHook } from './sync';
 import { handleWorshipUpload } from './worship-docs';
 import { readReportBody } from './csp-report';
 import { mediaResponse, PUBLIC_MEDIA_CACHE } from './media-serve';
@@ -209,40 +208,6 @@ describe('stripMp4', () => {
 });
 
 // ---------- machine endpoints ----------
-
-describe('/api/hook', () => {
-	const env = { SHEET_SECRET: 'x'.repeat(64) } as Parameters<typeof handleHook>[0];
-
-	it('refuses a body declared too large without reading it', async () => {
-		const { req, seen } = fakeRequest(
-			{ 'content-type': 'application/json', 'content-length': '50000000' },
-			1_000_000
-		);
-		const r = await handleHook(env, req, () => {});
-		expect(r.status).toBe(413);
-		expect(seen.pulled).toBe(0);
-	});
-
-	it('stops reading an undeclared body at the cap', async () => {
-		const { req, seen } = fakeRequest({ 'content-type': 'application/json' }, 1_000_000);
-		const r = await handleHook(env, req, () => {});
-		expect(r.status).toBe(413);
-		expect(seen.pulled).toBeLessThan(200_000);
-	});
-
-	it('gives the same refusal whatever was wrong', async () => {
-		const send = (body: string) =>
-			handleHook(env, new Request('https://hub.test/api/hook', { method: 'POST', body }), () => {});
-		const malformed = await send('{}');
-		const badSig = await send(
-			JSON.stringify({ ts: String(Date.now()), payload: '{}', sig: 'a'.repeat(64) })
-		);
-		const stale = await send(JSON.stringify({ ts: '1', payload: '{}', sig: 'a'.repeat(64) }));
-		expect([malformed.status, badSig.status, stale.status]).toEqual([401, 401, 401]);
-		const words = new Set([await malformed.text(), await badSig.text(), await stale.text()]);
-		expect(words.size).toBe(1);
-	});
-});
 
 describe('/api/worship-docs', () => {
 	it('refuses a body declared too large without reading it', async () => {

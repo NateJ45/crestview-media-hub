@@ -10,8 +10,7 @@ import {
 	pullSnapshot,
 	sameData,
 	sign,
-	verify,
-	verifyHook
+	verify
 } from './sheet';
 
 const SECRET = 'a'.repeat(64);
@@ -77,29 +76,6 @@ describe('signing', () => {
 		expect(await verify(SECRET, { ts: '12x', payload: '{}', sig: '' }, NOW)).toMatchObject({
 			reason: 'malformed'
 		});
-	});
-});
-
-describe('verifyHook', () => {
-	const event = { event: 'changed', reason: 'onEdit', version: 'v2' };
-
-	it('accepts a signed changed event', async () => {
-		const body = JSON.stringify(await sign(SECRET, JSON.stringify(event), NOW));
-		expect(await verifyHook(SECRET, body, NOW)).toEqual({ ok: true, event });
-	});
-
-	it('refuses a signed payload that is not a changed event', async () => {
-		for (const p of [
-			{ event: 'other', reason: 'onEdit', version: 'v' },
-			{ ...event, reason: 'x' }
-		]) {
-			const body = JSON.stringify(await sign(SECRET, JSON.stringify(p), NOW));
-			expect(await verifyHook(SECRET, body, NOW)).toEqual({ ok: false, reason: 'malformed' });
-		}
-	});
-
-	it('refuses a body that is not JSON', async () => {
-		expect(await verifyHook(SECRET, 'nope', NOW)).toEqual({ ok: false, reason: 'malformed' });
 	});
 });
 

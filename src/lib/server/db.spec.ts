@@ -21,8 +21,7 @@ import {
 } from './db';
 import { seedChecklists } from './checklists.testutil';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { handleHook, syncFromSheet } from './sync';
-import { sign } from './sheet';
+import { syncFromSheet } from './sync';
 
 const snap = () => structuredClone(fixture) as Snapshot;
 const count = (db: ReturnType<typeof memoryD1>, t: string) =>
@@ -189,71 +188,6 @@ describe('hook and sync', () => {
 			notify
 		};
 	}
-
-	async function hookRequest(payload: object, secret = SECRET, now = Date.now()) {
-		const body = JSON.stringify(await sign(secret, JSON.stringify(payload), now));
-		return new Request('https://hub/api/hook', { method: 'POST', body });
-	}
-
-	it('refuses a bad signature with 401 and does not sync', async () => {
-		const e = env();
-		const deferred: Promise<unknown>[] = [];
-		const req = await hookRequest({ event: 'changed', reason: 'onEdit', version: 'v' }, 'wrong');
-		const res = await handleHook(e, req, (p) => deferred.push(p));
-		expect(res.status).toBe(401);
-		expect(await res.text()).toBe('Refused'); // the reason stays in the log only
-		await Promise.all(deferred);
-		expect(count(e.DB, 'services')).toBe(0);
-		expect(e.notify).not.toHaveBeenCalled();
-		expect(count(e.DB, 'audit')).toBe(0);
-	});
-
-	it('refuses an expired hook and a junk body', async () => {
-		const e = env();
-		const old = await hookRequest(
-			{ event: 'changed', reason: 'onEdit', version: 'v' },
-			SECRET,
-			Date.now() - 400_000
-		);
-		expect((await handleHook(e, old, () => {})).status).toBe(401);
-		const junk = new Request('https://hub/api/hook', { method: 'POST', body: 'hello' });
-		expect((await handleHook(e, junk, () => {})).status).toBe(401);
-	});
-
-	it('answers 204 and asks the room to pull (manual = force)', async () => {
-		const e = env();
-		for (const [reason, force] of [
-			['onEdit', false],
-			['manual', true]
-		] as const) {
-			const deferred: Promise<unknown>[] = [];
-			const res = await handleHook(
-				e,
-				await hookRequest({ event: 'changed', reason, version: 'v' }),
-				(p) => deferred.push(p)
-			);
-			expect(res.status).toBe(204);
-			await Promise.all(deferred);
-			const [url, init] = e.notify.mock.calls.at(-1)!;
-			expect(url).toBe('https://realtime/pull');
-			expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${'n'.repeat(64)}`);
-			expect(JSON.parse(String(init?.body))).toEqual({ force, who: `hook:${reason}` });
-		}
-		expect(count(e.DB, 'services')).toBe(0); // the room's alarm does the pull, not the hook
-	});
-
-	it('syncs in the hook itself when the room cannot be reached', async () => {
-		const e = { ...env(), REALTIME: undefined };
-		const deferred: Promise<unknown>[] = [];
-		const res = await handleHook(
-			e,
-			await hookRequest({ event: 'changed', reason: 'onEdit', version: 'v' }),
-			(p) => deferred.push(p)
-		);
-		expect(res.status).toBe(204);
-		await Promise.all(deferred);
-		expect(count(e.DB, 'services')).toBe(fixture.services.length);
-	});
 
 	it('notifies the room with the new version after a sync', async () => {
 		const e = env();

@@ -2,7 +2,7 @@
 // (email_sends, counts only, never who). Empty until the short emails are switched on.
 import { env } from 'cloudflare:workers';
 import { EMAIL_LABELS } from '#lib/email-templates.js';
-import { listSends } from '#lib/server/email-api.js';
+import { listSends } from '#lib/server/email-sends.js';
 import { requireCan } from '#lib/server/guards.js';
 import type { PageServerLoad } from './$types';
 

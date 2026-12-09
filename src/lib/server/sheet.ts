@@ -106,41 +106,6 @@ export async function verify(
 	}
 }
 
-export interface HookEvent {
-	event: 'changed';
-	reason: 'onEdit' | 'form' | 'action' | 'manual';
-	version: string;
-}
-
-const HOOK_REASONS = new Set(['onEdit', 'form', 'action', 'manual']);
-
-/** Verify the body of a POST to /api/hook (raw text) and return the event. */
-export async function verifyHook(
-	secret: string,
-	body: string,
-	now = Date.now()
-): Promise<{ ok: true; event: HookEvent } | { ok: false; reason: VerifyFailure }> {
-	let msg: unknown;
-	try {
-		msg = JSON.parse(body);
-	} catch {
-		return { ok: false, reason: 'malformed' };
-	}
-	const v = await verify(secret, msg, now);
-	if (!v.ok) return v;
-	const p = v.payload as Record<string, unknown> | null;
-	if (
-		!p ||
-		p.event !== 'changed' ||
-		typeof p.reason !== 'string' ||
-		!HOOK_REASONS.has(p.reason) ||
-		typeof p.version !== 'string'
-	) {
-		return { ok: false, reason: 'malformed' };
-	}
-	return { ok: true, event: p as unknown as HookEvent };
-}
-
 export class ContractError extends Error {
 	constructor(public contract: unknown) {
 		super(`Sheet sent contract ${String(contract)}, this app knows ${CONTRACT}`);

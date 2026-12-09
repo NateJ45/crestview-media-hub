@@ -1,6 +1,5 @@
 // The three rota emails (Wednesday, Friday, monthly): pure builders, data in, { subject,
-// preheader, html, text } out. /admin/emails previews them, POST /api/emails builds them for the
-// Sheet's script, and the hub's own Friday reminder (friday-mail.ts) sends the Friday one. They are
+// preheader, html, text } out. /admin/emails previews them and the hub's own Friday reminder (friday-mail.ts) sends the Friday one. They are
 // drawn with the one email design system (email-kit.ts, docs/DESIGN.md "Emails"), so a preview
 // looks exactly like what is sent.
 import type { MyJob } from './team-sundays.js';

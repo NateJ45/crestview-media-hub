@@ -1,5 +1,5 @@
-// Pull the Sheet into D1 and tell every open screen. Used by /api/hook (the Sheet's
-// "changed" ping) and /api/pull (the realtime Worker's 5-minute fallback cron).
+// Rebuild the D1 mirror and tell every open screen. Used by /api/pull (the realtime Worker's
+// 5-minute cron and the pulls the hub asks for after a write).
 
 import {
 	audit,
@@ -39,12 +39,8 @@ import {
 	storeOverlap,
 	type CreativeEnv
 } from './creative-rota.js';
-import { bodyText } from './read-capped.js';
-import { pullSnapshot, sameData, verifyHook, type SheetEnv } from './sheet.js';
+import { pullSnapshot, sameData, type SheetEnv } from './sheet.js';
 import type { Snapshot } from '#lib/rota-types.js';
-
-/** The hook's body is a tiny signed ping; anything bigger is refused before it is read. */
-const HOOK_MAX_BYTES = 10_000;
 
 export interface SyncEnv extends SheetEnv, CreativeEnv, AvEnv {
 	DB: D1Database;
@@ -248,39 +244,6 @@ export async function requestPull(env: SyncEnv, force: boolean, who: string): Pr
 		console.error('realtime pull request failed', e);
 		return false;
 	}
-}
-
-/**
- * Handle a POST to /api/hook. Returns 204 at once. The pull itself runs in the realtime
- * room's alarm (requestPull); only if that cannot be reached does it run here in `defer`.
- */
-export async function handleHook(
-	env: SyncEnv,
-	request: Request,
-	defer: (p: Promise<unknown>) => void,
-	now = Date.now()
-): Promise<Response> {
-	const body = await bodyText(request, HOOK_MAX_BYTES);
-	if (body === null) return new Response('Too large', { status: 413 });
-	const v = await verifyHook(env.SHEET_SECRET, body, now);
-	if (!v.ok) {
-		// Logged, not audited: anyone can hit this URL, so refusals must not write to D1. The
-		// reason stays in the log; every caller gets the same word (the script reads the status).
-		console.warn('hook refused', v.reason);
-		return new Response('Refused', { status: 401 });
-	}
-	const force = v.event.reason === 'manual';
-	const who = `hook:${v.event.reason}`;
-	defer(
-		requestPull(env, force, who).then((queued) =>
-			queued
-				? undefined
-				: syncFromSheet(env, { force, who }).catch((e) =>
-						console.error('sync after hook failed', e)
-					)
-		)
-	);
-	return new Response(null, { status: 204 });
 }
 
 /** Constant-time compare of a bearer token against the expected secret. */

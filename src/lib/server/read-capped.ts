@@ -1,6 +1,6 @@
 // Read a stream, a request body or a compressed block only up to a byte cap, and give up the
 // moment it would pass it (the rest is never read or unpacked). Used by the Word and PDF readers
-// and the machine endpoints (/api/hook, /api/worship-docs, /csp-report), so a small upload or
+// and the machine endpoints (/api/worship-docs, /csp-report), so a small upload or
 // request that grows huge cannot fill a Worker's memory. No dependency: Workers and Node both
 // have DecompressionStream.
 

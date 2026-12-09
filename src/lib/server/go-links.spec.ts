@@ -1,11 +1,10 @@
 // One-tap /go links: sign and verify, expiry, the scanner/prefetch rule, the "still holds a
-// job" rule, the page-opening helper and /api/links (fixture rota, placeholder names only).
+// job" rule, the page-opening helper (fixture rota, placeholder names only).
 import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Service, Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
-import { handleLinks } from './go-api';
 import {
 	checkRow,
 	defaultExpiry,
@@ -20,7 +19,6 @@ import { openGo } from './go-pages';
 import { sign } from './sheet';
 
 const SECRET = 'test-link-secret-not-real';
-const HOOK = 'test-sheet-secret-not-real';
 const NOW = Date.parse('2026-11-25T15:00:00Z');
 const ORIGIN = 'https://hub.example.test';
 const ENV_BASE = { LINK_SECRET: SECRET, PUBLIC_ORIGIN: ORIGIN };
@@ -290,92 +288,6 @@ describe('the fixture rota', () => {
 			);
 			expect(next.state).toBe('gone');
 			expect(next.state === 'gone' && next.words).toBe('That Sunday has already happened.');
-		});
-	});
-
-	describe('POST /api/links', () => {
-		const post = async (
-			body: unknown,
-			opts: { type?: string; secret?: string; now?: number; raw?: string } = {}
-		) => {
-			const signed = await sign(opts.secret ?? HOOK, JSON.stringify(body), opts.now ?? NOW);
-			return handleLinks(
-				{ ...env(), SHEET_SECRET: HOOK },
-				new Request('https://hub.example.test/api/links', {
-					method: 'POST',
-					headers: { 'content-type': opts.type ?? 'application/json' },
-					body: opts.raw ?? JSON.stringify(signed)
-				}),
-				NOW
-			);
-		};
-		const all = ['confirm', 'cant', 'checklist', 'sunday'];
-
-		it('answers links for a person with a job, the sunday link for standby, {} for the rest', async () => {
-			const res = await post({
-				links: [
-					{ person: 'Jordan', service: '2026-11-29' },
-					{ person: 'Riley', service: '2026-11-29' },
-					{ person: 'Sam', service: '2026-11-29' },
-					{ person: 'Jordan', service: '2099-01-01' },
-					{ person: 'Jordan', service: '2026-11-22' }
-				],
-				kinds: all
-			});
-			expect(res.status).toBe(200);
-			const j = (await res.json()) as {
-				ok: boolean;
-				links: { person: string; service: string; urls: Record<string, string> }[];
-			};
-			expect(j.ok).toBe(true);
-			expect(j.links.map((l) => Object.keys(l.urls))).toEqual([all, ['sunday'], [], [], []]);
-			const url = j.links[0].urls.cant;
-			expect(url.startsWith(`${ORIGIN}/go/cant/`)).toBe(true);
-			const v = await verifyToken(SECRET, 'cant', url.split('/').pop()!, NOW);
-			expect(v.ok && v.payload.person).toBe('Jordan');
-		});
-
-		it('only builds the kinds asked for', async () => {
-			const res = await post({
-				links: [{ person: 'Jordan', service: '2026-11-29' }],
-				kinds: ['confirm']
-			});
-			const j = (await res.json()) as { links: { urls: Record<string, string> }[] };
-			expect(Object.keys(j.links[0].urls)).toEqual(['confirm']);
-		});
-
-		it('refuses a bad signature, a stale timestamp, a wrong type and no secret', async () => {
-			const body = { links: [{ person: 'Jordan', service: '2026-11-29' }], kinds: all };
-			expect((await post(body, { secret: 'wrong' })).status).toBe(401);
-			expect((await post(body, { now: NOW - 10 * 60_000 })).status).toBe(401);
-			expect((await post(body, { type: 'text/plain' })).status).toBe(415);
-			expect((await post(body, { raw: 'not json' })).status).toBe(400);
-			const off = await handleLinks(
-				{ ...env(), SHEET_SECRET: HOOK, LINK_SECRET: undefined },
-				new Request('https://hub.example.test/api/links', { method: 'POST' }),
-				NOW
-			);
-			expect(off.status).toBe(404);
-		});
-
-		it('refuses more than 100 entries and unknown kinds', async () => {
-			const many = Array.from({ length: 101 }, () => ({ person: 'Jordan', service: '2026-11-29' }));
-			expect((await post({ links: many, kinds: all })).status).toBe(413);
-			expect(
-				(await post({ links: [{ person: 'Jordan', service: '2026-11-29' }], kinds: ['admin'] }))
-					.status
-			).toBe(400);
-		});
-
-		it('never writes', async () => {
-			const before = await (db as unknown as D1Database)
-				.prepare('SELECT COUNT(*) AS n FROM audit')
-				.first<{ n: number }>();
-			await post({ links: [{ person: 'Jordan', service: '2026-11-29' }], kinds: all });
-			const after = await (db as unknown as D1Database)
-				.prepare('SELECT COUNT(*) AS n FROM audit')
-				.first<{ n: number }>();
-			expect(after).toEqual(before);
 		});
 	});
 });

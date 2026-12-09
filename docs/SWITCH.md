@@ -45,7 +45,7 @@ emailed or texted, so it only reaches people who open the hub. When the short em
 (step 3), the Wednesday email would carry it like this, built dormant first and tried on the
 maintainer only:
 
-- `POST /api/links` gains a kind `cover` (a signed, expiring, one-action token for one
+- The hub's link builder (`linksFor`) gains a kind `cover` (a signed, expiring, one-action token for one
   `slot_requests` row), and `/go/cover/<token>` shows the ask with "Yes, I can" and "No, not
   this time". Like `cant`, nothing acts on a GET; the buttons POST and call the same
   `answerRequest`, so the `expected ''` refusal and the 48-hour expiry hold.
@@ -68,8 +68,6 @@ The hub's `/admin/switches` (admins) shows a "Switching it on" card for phone no
 | Switch                                                            | Kind                                  | Today             | When on                                                                                                                                                                                                                                                                                                                                                                    |
 | ----------------------------------------------------------------- | ------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `LINK_SECRET`                                                     | Hub Worker secret                     | set               | `/go/<confirm\|cant\|checklist\|sunday>/<token>` links work. Nobody has been sent one                                                                                                                                                                                                                                                                                      |
-| `POST /api/links`                                                 | Hub endpoint, signed like `/api/hook` | unused            | The Sheet asks the hub for one-tap links for an email                                                                                                                                                                                                                                                                                                                      |
-| `POST /api/emails`                                                | Hub endpoint, signed like `/api/hook` | live 2026-12-02   | The Sheet asks the hub for whole emails built with the hub's words, links and pinned Team news; each call is a line on `/admin/emails/history`                                                                                                                                                                                                                             |
 | `slim_rendered_` (rota commit `d235cce`)                          | Apps Script code                      | pushed 2026-11-23 | The three preview functions use the hub-built email first. Push it with the pull-back check when you are ready to try step 2                                                                                                                                                                                                                                               |
 | Contract 1.7 script push (Photo and Video)                        | Apps Script code and Sheet columns    | live 2026-11-23   | The Sheet gets optional Photo and Video columns and the script reads them (`../crestview-church/AV Rota/CREATIVE-SLOTS-HANDOFF.md`). The same script build carries the unpushed 1.6 slim-email work above, so pushing it turns on both: push with the pull-back check. Until then the hub treats Photo and Video as absent, and For you shows new shoots to the whole team |
 | `FORMS_IN_APP`                                                    | Hub Worker secret, `on` or absent     | on 2026-12-02     | `/my/check-in`, `/my/training`, `/my/problem` exist and the hub links to them                                                                                                                                                                                                                                                                                              |
@@ -513,8 +511,8 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
 
 ## Notifications by email (a plan only, nothing built)
 
-- **"View in the hub" in the emails**: pass `viewInHub` where `POST /api/emails` builds them
-  (`email-api.ts`), after a test send to one address. The previews already show it.
+- **"View in the hub" in the emails**: pass `viewInHub` where the hub's senders build them,
+  after a test send to one address. The previews already show it.
 - **"Also email me"** is only a stored wish (`notification_prefs.email`). Sending would need: a
   decision on which kinds and how often (a daily digest, not one email per change), a sender (the
   Sheet's script, as the other emails), an unsubscribe line, a sent-log so nothing goes twice, and
