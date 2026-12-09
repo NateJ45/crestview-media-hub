@@ -500,6 +500,7 @@ const PATHS: Record<string, SemKey> = {
 	'/my/settings': 'settings',
 	'/my/help': 'help',
 	'/my/team': 'directory',
+	'/my/insights': 'insights',
 	'/my/gear': 'gear',
 	'/my/gear/map': 'gear-map',
 	'/my/gear/upkeep': 'gear-upkeep',
