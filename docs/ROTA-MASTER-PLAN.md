@@ -280,8 +280,10 @@ the go signal on a real phone.
 **A9. Archive.** Decided 2026-12-08: the end state is the Sheet archived with its backups, not a
 mirror. After A5's two-week watch and the freeze (that frozen copy is the short run-in), take a
 final copy into church storage (Drive, owned by the church account in docs/OWNERSHIP.md), set
-the Sheet to view only, and delete every trigger except the worship import, which stays
-(Creative split answer 18). The formula tabs (This Sunday, By Person, Dashboard, Tally) stop
+the Sheet to view only, and delete every trigger except the worship import (`worshipTick`),
+which stays until the hub takes the planner's email itself through Resend inbound (built
+2026-12-09, docs/SWITCH.md "Worship orders by email"); once a test email imports, that last
+trigger goes too (Creative split answer 18 kept it only until then). The formula tabs (This Sunday, By Person, Dashboard, Tally) stop
 updating then; the hub's own pages cover them (section 2). The script's own fault alerts end
 here.
 
