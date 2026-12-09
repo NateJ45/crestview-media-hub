@@ -184,6 +184,7 @@
 		prep: 'Open Sunday prep',
 		open: 'See the open jobs',
 		safeguarding: 'Open training dates',
+		mail: 'Open their page',
 		upkeep: 'Open gear upkeep',
 		requests: 'Open media requests',
 		clips: 'Open sermon clips',

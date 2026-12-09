@@ -64,6 +64,7 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'creative.news': ['coordinator', 'admin', 'editor'],
 	'learning.assign': ['coordinator', 'admin'],
 	'emails.manage': ['coordinator', 'admin'],
+	'mail.problems': ['coordinator', 'admin'],
 	'settings.safeguarding': ['coordinator', 'admin'],
 	// Sunday prep (2026-12-04): new, so nothing is gained: the same people the Creative team and
 	// the leaders already were, plus volunteers for the read views.

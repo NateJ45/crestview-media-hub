@@ -75,6 +75,26 @@ describe('sign-in from the hub', () => {
 		expect((await accessByEmail(db, pat.email, ''))!.role).toBe('volunteer');
 	});
 
+	it('lets someone on the Creative rota only sign in (no av_people row)', async () => {
+		const s = snap();
+		s.people.push({
+			...s.people.find((p) => p.rota === 'Pat')!,
+			rota: 'Quinn',
+			email: 'quinn@example.com',
+			status: 'Not on rota',
+			creativeRota: true
+		});
+		const { db } = await ready(s);
+		db.raw.exec(`DELETE FROM av_people WHERE rota = 'Quinn'`);
+		expect(await accessByEmail(db, 'quinn@example.com', '')).toMatchObject({
+			name: 'Quinn',
+			role: 'volunteer'
+		});
+		// Someone on neither rota still gets nothing.
+		db.raw.exec(`UPDATE people SET creative_rota = 0 WHERE rota = 'Quinn'`);
+		expect(await accessByEmail(db, 'quinn@example.com', '')).toBeNull();
+	});
+
 	it('reads av_people, so a Paused person stops signing in', async () => {
 		const { db, s } = await ready();
 		const pat = s.people.find((p) => p.rota === 'Pat')!;

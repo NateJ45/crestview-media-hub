@@ -30,9 +30,9 @@ import {
 	type CreativeCover,
 	type EmailPreview,
 	type PreviewLinks,
-	type PreviewRow,
-	type UpcomingDay
+	type PreviewRow
 } from './email-previews.js';
+import type { GridDay } from './email-kit.js';
 import { linksFor, type GoEnv } from './go-links.js';
 import { publicOrigin } from './origin.js';
 import { listDailyStats, computeStats } from './stats.js';
@@ -204,16 +204,19 @@ export async function buildEmailFor(
 			servicesInRange(db, i.row.date, addDays(i.row.date, 35))
 		]);
 		// Who is on this Sunday and the next four: AV jobs only, first names, never contacts or away.
-		const upcoming: UpcomingDay[] = ahead
+		const upcoming: GridDay[] = ahead
 			.filter((s) => new Date(`${s.date}T12:00:00Z`).getUTCDay() === 0)
 			.slice(0, 5)
 			.map((s) => ({
 				date: s.date,
-				jobs: rotaDay(s, '', [])
+				jobs: rotaDay(s, i.person, [])
 					.jobs.filter((j) => j.name !== NOT_NEEDED)
 					.map((j) => ({
-						label: j.service === 'Both services' ? j.job : `${j.service} ${j.job}`,
-						who: j.name ? firstName(j.name) : ''
+						role: j.job,
+						service: j.service,
+						tone: j.tone,
+						who: j.name ? firstName(j.name) : '',
+						mine: j.mine
 					}))
 			}));
 		return {

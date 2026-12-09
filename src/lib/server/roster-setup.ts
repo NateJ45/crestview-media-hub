@@ -13,6 +13,7 @@ import {
 	type RosterField
 } from '#lib/roster-edit.js';
 import { audit } from './db.js';
+import { clearProblem } from './mail-events.js';
 import { callAction, type SheetEnv } from './sheet.js';
 
 export interface RosterDeps {
@@ -160,6 +161,8 @@ export async function runPersonEdit(
 			return r;
 		}
 		sent.push(label);
+		// A new address starts clean: the old one's bounce or complaint no longer applies.
+		if (field === 'email') await clearProblem(deps.db, name).catch(() => {});
 	}
 	if (!sent.length) return { ok: true, message: `Nothing changed for ${name}.` };
 	await refreshQuietly(deps);

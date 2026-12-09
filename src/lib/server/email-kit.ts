@@ -352,6 +352,86 @@ export function sundayCard(iso: string, jobs: MyJob[], origin?: string, text?: s
 	};
 }
 
+/** One job on one Sunday, for the glance grid: first name only, '' = still open. */
+export interface GridJob {
+	role: string;
+	/** 'Traditional', 'Contemporary' or 'Both services'. */
+	service: string;
+	/** The job badge's colour key (static/email/job-<tone>.png). */
+	tone: string;
+	who: string;
+	/** This is the reader's own job. */
+	mine?: boolean;
+}
+
+export interface GridDay {
+	date: string;
+	jobs: GridJob[];
+}
+
+const initial = (who: string) => oneLine(who).slice(0, 1).toUpperCase();
+const SHORT: Record<string, string> = { Traditional: 'Trad', Contemporary: 'Cont' };
+
+/**
+ * Who is on, at a glance: one compact panel for the Sundays, jobs two to a row. Each cell has an
+ * initial in a circle, the first name, and the job with its badge and service. The reader's own
+ * jobs are tinted ("You"), an open job is dashed and calm (never red). First names only, never a
+ * photo: a picture of a person does not go in an email.
+ */
+export function rotaGrid(days: GridDay[], origin?: string): MailBlock {
+	const circle = (inner: string, bg: string, edge: string, ink: string, cls = '', dashed = false) =>
+		`<table ${TABLE} width="30"><tr><td width="30" height="30" align="center" class="${cls}" style="width:30px;height:30px;background-color:${bg};border:1px ${dashed ? 'dashed' : 'solid'} ${edge};border-radius:15px;font-family:${FONT};font-size:14px;line-height:28px;font-weight:700;color:${ink};">${inner}</td></tr></table>`;
+	const cell = (j: GridJob): string => {
+		const open = !j.who;
+		const avatar = open
+			? circle('+', 'transparent', C.ink3, C.ink3, 'k-ink3', true)
+			: j.mine
+				? circle(esc(initial(j.who)), C.blue, C.blue, '#ffffff')
+				: circle(esc(initial(j.who)), C.card, C.edge, C.navy, 'k-card k-ink');
+		const icon = origin
+			? `<img src="${esc(origin)}/email/job-${esc(j.tone)}.png" width="14" height="14" alt="" style="display:inline-block;vertical-align:-2px;margin-right:5px;border:0;width:14px;height:14px;">`
+			: '';
+		const name = open ? 'Open' : j.mine ? 'You' : esc(oneLine(j.who));
+		return `<table ${TABLE} width="100%"><tr><td width="38" valign="middle" style="width:38px;">${avatar}</td><td valign="middle"><div class="${open ? 'k-ink3' : 'k-ink'}" style="font-family:${FONT};font-size:15px;line-height:19px;font-weight:700;color:${open ? C.ink3 : C.ink};">${name}</div><div class="k-ink2" style="font-family:${FONT};font-size:12px;line-height:17px;color:${C.ink2};">${icon}${esc(j.role)}</div></td></tr></table>`;
+	};
+	const group = (title: string, jobs: GridJob[]): string => {
+		const rows: string[] = [];
+		for (let i = 0; i < jobs.length; i += 2) {
+			const pair = jobs.slice(i, i + 2);
+			const tds = pair
+				.map(
+					(j) =>
+						`<td width="50%" valign="top" style="width:50%;padding:0 6px 10px 0;">${cell(j)}</td>`
+				)
+				.join('');
+			rows.push(`<tr>${tds}${pair.length < 2 ? '<td width="50%"></td>' : ''}</tr>`);
+		}
+		return `<tr><td class="k-ink3 k-hair" style="padding:2px 0 8px 0;font-family:${FONT};font-size:11px;line-height:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${C.ink3};">${esc(title)}</td></tr><tr><td><table ${TABLE} width="100%">${rows.join('')}</table></td></tr>`;
+	};
+	const block = (d: GridDay): string => {
+		const titles = [...new Set(d.jobs.map((j) => j.service))];
+		const parts = titles.map((t) =>
+			group(
+				t,
+				d.jobs.filter((j) => j.service === t)
+			)
+		);
+		return `<tr><td class="k-link" style="padding:12px 0 8px 0;font-family:${FONT};font-size:13px;line-height:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${C.blue};">${esc(monthDay(d.date))}</td></tr>${parts.join('')}`;
+	};
+	const label = (j: GridJob) => (SHORT[j.service] ? `${j.service} ${j.role}` : j.role);
+	return {
+		html: panel(
+			`<table ${TABLE} width="100%">${days.map(block).join('')}</table>`,
+			'4px 16px 6px 16px'
+		),
+		text: days
+			.map((d) =>
+				[monthDay(d.date), ...d.jobs.map((j) => `${label(j)}: ${j.who || 'Still open'}`)].join('\n')
+			)
+			.join('\n\n')
+	};
+}
+
 export interface EventCardInput {
 	date: string;
 	/** "18:30" */

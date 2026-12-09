@@ -71,21 +71,36 @@ describe('Wednesday', () => {
 	it('leaves out the open line when nothing is open', () => {
 		expect(buildWednesday({ row, jobs: [job], open: 0, links }).text).not.toContain('still need');
 	});
-	it('lists who is on for this Sunday and the next four, with open jobs said plainly', () => {
+	it('shows who is on for this Sunday and the next four, with open jobs said plainly', () => {
+		const cellJob = (role: string, who: string, mine = false) => ({
+			role,
+			service: 'Traditional',
+			tone: 'sound',
+			who,
+			mine
+		});
 		const days = ['2026-12-13', '2026-12-20', '2026-12-27', '2027-01-03', '2027-01-10'].map(
 			(date, n) => ({
 				date,
-				jobs: [
-					{ label: 'Traditional Sound', who: 'Sam' },
-					{ label: 'Camera', who: n === 1 ? '' : 'Pat' }
-				]
+				jobs: [cellJob('Sound', 'Sam', n === 0), cellJob('Camera', n === 1 ? '' : 'Pat')]
 			})
 		);
-		const p = buildWednesday({ row, jobs: [job], open: 0, links, upcoming: days });
+		const p = buildWednesday({
+			row,
+			jobs: [job],
+			open: 0,
+			links,
+			upcoming: days,
+			origin: 'https://hub.example.org'
+		});
 		expect(p.text).toContain("WHO'S ON, THIS SUNDAY AND THE NEXT FOUR");
 		for (const d of days) expect(p.text).toContain(monthDay(d.date));
 		expect(p.text.match(/Traditional Sound: Sam/g)).toHaveLength(5);
-		expect(p.text).toContain('Camera: Still open');
+		expect(p.text).toContain('Traditional Camera: Still open');
+		// the cells: an initial, the job badge, "You" on your own job, "Open" for a gap
+		expect(p.html).toContain('/email/job-sound.png');
+		expect(p.html).toContain('>You</div>');
+		expect(p.html).toContain('>Open</div>');
 		expectSafe(p);
 	});
 	it('has no who-is-on section without the list', () => {

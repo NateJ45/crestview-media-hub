@@ -255,6 +255,7 @@ export async function needsItems(
 					...overview,
 					milestones: people.milestones,
 					safeguarding: people.safeguarding,
+					mailProblems: people.mailProblems,
 					offers,
 					signOffs,
 					feedback,

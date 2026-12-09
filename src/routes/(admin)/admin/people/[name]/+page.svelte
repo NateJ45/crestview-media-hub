@@ -305,6 +305,22 @@
 						<dd>{longDate(data.person.until)}</dd>{/if}
 				</dl>
 			</Card>
+			{#if data.mailProblem}
+				<div id="email">
+					<Card sem="emails" title="Email address">
+						<p>
+							{data.mailProblem.kind === 'complained'
+								? 'They marked an email from the hub as spam, so nothing they can switch off is being sent. Sign-in codes still go.'
+								: "The last email to this address bounced, so it isn't reaching them."}
+							Check the address in the Roster (Edit), then mark it fixed. Saving a new address clears
+							this by itself.
+						</p>
+						<form method="POST" action="?/mailFixed" use:enhance={() => done('mail-fixed')}>
+							<Button type="submit" size="sm" busy={busy === 'mail-fixed'}>Fixed</Button>
+						</form>
+					</Card>
+				</div>
+			{/if}
 			{#if data.interests.length}
 				<!-- "I'm interested" on an invitation on their home. Nothing was emailed: it waits here
 				     and in Needs you until someone has been in touch. -->
