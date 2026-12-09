@@ -220,6 +220,7 @@ export function welcomeBlocks(i: { origin: string; leaders?: string }): MailBloc
 			{ title: 'Come and shadow', text: 'Someone sits with you until you feel ready.' }
 		]),
 		button('Open the hub', hub(i.origin, '/my')),
+		subscribeButton(i.origin),
 		...(i.leaders ? [para(`Questions? Ask ${i.leaders}.`)] : []),
 		thanks(THANKS.welcome)
 	];
@@ -291,11 +292,18 @@ export function leadersBlocks(i: {
 	];
 }
 
+export const subscribeButton = (origin: string) =>
+	button('Subscribe to your Sundays', hub(origin, '/my/calendar'), {
+		quiet: true,
+		follows: true
+	});
+
 export function datesBlocks(i: {
 	origin: string;
 	month: string;
 	dates: { date: string; jobs: string }[];
-	feed?: string;
+	/** Offers the calendar page. Never the private feed address: a forwarded email would leak it. */
+	subscribe?: boolean;
 }): MailBlock[] {
 	return [
 		...(i.dates.length
@@ -305,7 +313,7 @@ export function datesBlocks(i: {
 				]
 			: [para('The month is ready to print.')]),
 		button('See the month to print', hub(i.origin, `/my/rota/month?month=${i.month}`)),
-		...(i.feed ? [button('Add to my calendar', i.feed, { quiet: true, follows: true })] : []),
+		...(i.subscribe ? [subscribeButton(i.origin)] : []),
 		thanks(THANKS.dates)
 	];
 }

@@ -3,6 +3,16 @@
 // dark at phone and desktop widths) and the leaders' "Send me a test of each" on /admin/emails,
 // which sends these to the signed-in leader's own address only. Placeholder names, made-up
 // shoots and a made-up enquiry: never a real person, address or picture of someone named.
+import {
+	cardCalendar,
+	dayCalendar,
+	meetingCalendar,
+	myEventEvent,
+	oneEventCalendar,
+	openEventCalendar,
+	openShootCalendar,
+	shootEvent
+} from './calendar-feed.js';
 import type { Words } from '#lib/email-controls.js';
 import type { HeroPicture, ShareBlock } from './email-kit.js';
 import { SHARE_DEFAULTS } from '#lib/email-share.js';
@@ -76,8 +86,65 @@ const JOBS: MyJob[] = [
 	}
 ];
 
+/** The made-up calendar file each dated sample carries, built as the real senders build theirs. */
+function sampleCalendar(kind: SampleKind, now: Date): Mail['attachments'] {
+	const sunday = nextSunday(now);
+	const card = { id: sunday, date: sunday, note: '', special: false, jobs: [JOBS[0]] };
+	const place = { date: sunday, start: '18:30', endTime: '', place: 'Fellowship Hall' };
+	const shoot = { ...place, id: 'sample', title: 'Youth night', status: 'open' } as Parameters<
+		typeof openShootCalendar
+	>[0];
+	const held = { ...shoot, claims: [{ person: 'Sam', job: 'Photo' }] } as unknown as typeof shoot;
+	const event = { ...place, id: 'sample', title: 'Spring concert' } as Parameters<
+		typeof openEventCalendar
+	>[0];
+	const files: Partial<Record<SampleKind, () => string | null>> = {
+		friday: () => cardCalendar(card, now),
+		wednesday: () => cardCalendar(card, now),
+		special: () => cardCalendar({ ...card, special: true, note: 'Christmas Eve' }, now),
+		'rota-change': () => cardCalendar(card, now),
+		'cover-ask': () => cardCalendar(card, now, true),
+		standby: () => dayCalendar(sunday, 'standby', 'On standby', now),
+		'first-sunday': () => dayCalendar(sunday, 'first', 'your first Sunday', now),
+		'shoot-week': () => oneEventCalendar((stamp) => shootEvent(held, 'Sam', stamp), now),
+		'shoot-new': () => openShootCalendar(shoot, now),
+		'shoot-tomorrow': () => oneEventCalendar((stamp) => shootEvent(held, 'Sam', stamp), now),
+		'event-new': () => openEventCalendar(event, now),
+		'event-tomorrow': () =>
+			oneEventCalendar((stamp) => myEventEvent({ event, roles: ['Sound'] }, stamp), now),
+		meeting: () =>
+			meetingCalendar(
+				{
+					slug: 'sample',
+					title: 'Team huddle',
+					date: sunday,
+					start: '19:00',
+					end: '20:00',
+					place: 'Fellowship Hall',
+					note: ''
+				} as Parameters<typeof meetingCalendar>[0],
+				now
+			)
+	};
+	const content = files[kind]?.();
+	return content ? [{ filename: 'sample.ics', contentType: 'text/calendar', content }] : undefined;
+}
+
 /** One sample email to `to`. `origin` is where its pictures and links point. */
 export function sampleMail(
+	kind: SampleKind,
+	to: string,
+	origin: string,
+	now = new Date(),
+	stop = `${origin}/go/stop/sample`,
+	own: Parameters<typeof drawSample>[5] = {}
+): Mail {
+	const mail = drawSample(kind, to, origin, now, stop, own);
+	const attachments = sampleCalendar(kind, now);
+	return attachments ? { ...mail, attachments } : mail;
+}
+
+function drawSample(
 	kind: SampleKind,
 	to: string,
 	origin: string,

@@ -9,7 +9,6 @@ import { can, type AnyRole } from '#lib/capabilities.js';
 import { churchTime } from '#lib/push-rules.js';
 import { jobsOf } from '#lib/team.js';
 import { addDays, servicesInRange } from './db.js';
-import { feedLinks } from './calendar-feed.js';
 import { type MailBlock } from './email-kit.js';
 import {
 	kindOn,
@@ -170,13 +169,12 @@ async function dates(run: Run, env: LaterEnv, forced: boolean): Promise<number> 
 			essential: true,
 			subject: withDates ? 'Your next three months' : 'Next month on the rota',
 			label: 'Rota',
-			blocks: async (origin) => {
-				const feed = withDates ? await feedLinks(env, db, p.rota, undefined, now.getTime()) : null;
+			blocks: (origin) => {
 				return datesBlocks({
 					origin,
 					month,
 					dates: withDates ? lines.slice(0, 40) : [],
-					feed: feed?.https
+					subscribe: withDates
 				});
 			},
 			why: 'You get this because you are on the rota.'

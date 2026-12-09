@@ -258,7 +258,7 @@ export const MEMBER_SAMPLES = {
 					{ date: DATE, jobs: 'Sound' },
 					{ date: '2027-04-04', jobs: 'Sound' }
 				],
-				feed: `${origin}/my/calendar`
+				subscribe: true
 			})
 	],
 	away: [

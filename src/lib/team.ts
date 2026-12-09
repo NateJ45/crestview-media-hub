@@ -837,6 +837,8 @@ export function myCalendar(row: CalendarRow): string {
  * The VEVENTs for one row, CRLF-joined each. `stamp` is the DTSTAMP (UTC, yyyyMMddTHHmmssZ);
  * the one-file download uses the row's date. The feed (calendar-feed.ts) passes its own.
  */
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
 export function calendarEvents(row: CalendarRow, stamp?: string): string[] {
 	const ymd = row.date.replaceAll('-', '');
 	const uidBase = row.id.replace('#', '-');
@@ -847,10 +849,12 @@ export function calendarEvents(row: CalendarRow, stamp?: string): string[] {
 		const hh = String(Math.floor(total / 60)).padStart(2, '0');
 		return `${ymd}T${hh}${String(total % 60).padStart(2, '0')}00`;
 	};
-	return row.jobs.map((j, i) => {
+	return row.jobs.map((j) => {
 		const lines = [
 			'BEGIN:VEVENT',
-			`UID:${uidBase}-${i}-${j.role.toLowerCase()}@crestview-media-hub`,
+			// The day, the job and its service: never its place in a list, so a later file for the
+			// same job replaces the entry instead of adding one. A slot has one holder.
+			`UID:${uidBase}-${slug(j.role)}-${slug(j.service)}@crestview-media-hub`,
 			`DTSTAMP:${stamp ?? `${ymd}T000000Z`}`
 		];
 		if (j.time) {

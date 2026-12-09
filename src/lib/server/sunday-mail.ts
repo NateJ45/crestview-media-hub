@@ -9,7 +9,7 @@ import { jobsOf, longDate } from '#lib/team.js';
 import { signAskToken } from './ask-link.js';
 import { addDays, getMeta, listChecklists, servicesInRange } from './db.js';
 import { eyebrow, fineprint, layout, para, title, type MailBlock } from './email-kit.js';
-import { cardCalendar } from './calendar-feed.js';
+import { calendarFile, cardCalendar } from './calendar-feed.js';
 import { coverAskBlocks, coveredBlocks, rotaChangeBlocks, swapBlocks } from './member-blocks.js';
 import { toCard } from './team-sundays.js';
 import {
@@ -77,15 +77,6 @@ export async function dayCard(db: D1Database, row: Service, person: string, toda
 	const [meta, lists] = await Promise.all([getMeta(db), listChecklists(db)]);
 	return toCard(row, person, meta?.setup ?? null, lists, today);
 }
-
-const invite = (ics: string | null) =>
-	ics
-		? {
-				attachments: [
-					{ filename: 'sunday.ics', contentType: 'text/calendar' as const, content: ics }
-				]
-			}
-		: {};
 
 const jobsLine = (row: Service | undefined, person: string) => {
 	const jobs = row ? jobsOf(row, person) : [];
@@ -155,7 +146,7 @@ async function rotaChanges(run: Run): Promise<number> {
 						why: 'You get this because your own place on the rota changed.',
 						links
 					}),
-					...invite(card ? cardCalendar(card) : null)
+					...calendarFile('sunday.ics', card ? cardCalendar(card) : null)
 				};
 			}
 		});
@@ -201,7 +192,7 @@ async function coverAsks(run: Run, secret: string): Promise<number> {
 							ask.date
 						)
 					: null;
-				return memberEmail({
+				const mail = memberEmail({
 					subject: heading,
 					preheader: 'Tap Yes or No. No sign-in needed.',
 					label: 'Cover',
@@ -219,6 +210,10 @@ async function coverAsks(run: Run, secret: string): Promise<number> {
 					why: 'You get this because a leader asked you to cover.',
 					links
 				});
+				return {
+					...mail,
+					...calendarFile('sunday.ics', card ? cardCalendar(card, now, true) : null)
+				};
 			}
 		});
 		if (outcome === 'sent') sent++;

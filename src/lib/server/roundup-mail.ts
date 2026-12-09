@@ -228,7 +228,8 @@ async function meetings(run: Run, env: RoundupEnv): Promise<number> {
 						{
 							filename: 'meeting.ics',
 							contentType: 'text/calendar' as const,
-							content: meetingCalendar(m, run.now)
+							// The time and place only: no note.
+							content: meetingCalendar({ ...m, note: '' }, run.now)
 						}
 					]
 				})
