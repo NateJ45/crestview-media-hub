@@ -7,7 +7,9 @@ import {
 	minusMinutes,
 	myCalendar,
 	serviceTime,
+	academyPlace,
 	academyTabs,
+	leadsTraining,
 	hasAcademy,
 	teamWorkspace,
 	guestWorkspace,
@@ -187,6 +189,14 @@ describe('the three areas', () => {
 		// Gear is a Team item, not an Academy tab: five is the most an Academy may have.
 		expect(hrefs(['volunteer'])).not.toContain('/my/gear');
 		expect(hrefs(['volunteer'])).toHaveLength(4);
+		// Team training is the leaders' fifth place: sign-offs or giving learning, never a volunteer.
+		expect(hrefs(['volunteer'])).not.toContain('/my/learn/team');
+		expect(hrefs(['guest', 'worship'])).not.toContain('/my/learn/team');
+		expect(hrefs(['coordinator'])).toContain('/my/learn/team');
+		expect(hrefs(['coordinator'])).toHaveLength(5);
+		expect(leadsTraining(['volunteer'])).toBe(false);
+		expect(leadsTraining(['coordinator'])).toBe(true);
+		expect(academyPlace('/my/learn/team').tab).toBe('/my/learn/team');
 		expect(hasAcademy(['guest', 'worship'])).toBe(true);
 		expect(hasAcademy(['guest', 'viewer'])).toBe(false);
 	});

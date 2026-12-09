@@ -4,7 +4,10 @@
 // rules (up only) are checked here again, on the server, whatever the page allowed.
 import { TRAINING_INFO, type TrainingJob } from '#lib/admin-info.js';
 import type { Action, ActionResult, Person, Training } from '#lib/rota-types.js';
-import { checkBoardMove } from '#lib/training-board.js';
+import { checkBoardMove, lastSunday } from '#lib/training-board.js';
+import { trainingData } from './admin-data.js';
+import { todayIso } from './db.js';
+import { peopleList } from './people-profile.js';
 import {
 	isTrainingJob,
 	livePath,
@@ -87,4 +90,26 @@ export async function boardMove(deps: SignOffDeps, input: BoardMoveInput): Promi
 		};
 	}
 	return r;
+}
+
+/**
+ * What the AV training board draws, read once for both places that show it: the leaders'
+ * /admin/training and the Academy's Team training (DESIGN.md "Team training"). The Training tab
+ * copy, its level words, each person's learning-path progress per job (for the cards) and the
+ * Sunday a sign-off defaults to. Photo and Video are on the Creative desk, so no extra jobs.
+ */
+export async function trainingBoardData(db: D1Database) {
+	const [base, people] = await Promise.all([trainingData(db), peopleList(db)]);
+	const progress: Record<string, Record<string, { done: number; total: number }>> = {};
+	for (const p of people) {
+		progress[p.rota] = Object.fromEntries(
+			p.jobs.map((j) => [j.job, { done: j.done, total: j.total }])
+		);
+	}
+	return {
+		...base,
+		trainingJobs: [] as string[],
+		progress,
+		signOffSunday: lastSunday(todayIso())
+	};
 }

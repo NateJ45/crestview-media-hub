@@ -12,13 +12,19 @@
 		things,
 		people,
 		today,
-		open = $bindable(false)
+		open = $bindable(false),
+		base = '',
+		start
 	}: {
 		things: { kind: AssignKind; ref: string; title: string }[];
 		people: string[];
 		today: string;
 		/** Whether the sheet is open (the header's "Give learning" opens it). */
 		open?: boolean;
+		/** The page whose action answers (Team training posts to /admin/training/assigned). */
+		base?: string;
+		/** A thing to start on, from a course's or guide's "Assign" button (?give=kind:ref). */
+		start?: { kind: AssignKind; ref: string } | null;
 	} = $props();
 	let problem = $state('');
 
@@ -30,6 +36,15 @@
 	let picked = $state<string[]>([]);
 	let busy = $state(false);
 
+	// A course's or guide's "Assign" opens the sheet on that thing (once, when it is in the list).
+	let started = false;
+	$effect(() => {
+		if (started || !start) return;
+		if (!things.some((t) => t.kind === start.kind && t.ref === start.ref)) return;
+		started = true;
+		kind = start.kind;
+		ref = start.ref;
+	});
 	const options = $derived(
 		things.filter((t) => t.kind === kind).map((t) => ({ value: t.ref, label: t.title }))
 	);
@@ -48,7 +63,7 @@
 	<form
 		id="assign-give"
 		method="POST"
-		action="?/give"
+		action="{base}?/give"
 		class="stack"
 		use:enhance={() => {
 			busy = true;

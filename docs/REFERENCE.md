@@ -1943,6 +1943,11 @@ A leader (`learning.assign`, coordinators and admins) gives a course, a guide, a
 - States are Not started, Started and Done. The board gives each person one calm place: Nothing assigned, Assigned, Started, All done, or Past the date (a plain fact, never red, never "overdue"). A volunteer sees only their own list.
 - Giving is one batch of guarded inserts (`INSERT OR IGNORE` on a unique live index per person, kind and ref), so a repeat is a no-op. "Take off" ends the row (`ended_at`), never deletes, and frees the slot. The giver is `locals.rota`, the person always the Roster name, never a form field. Audit rows carry ids and counts only.
 - It changes nothing on the Training tab, the rota or the Sheet, and emails and pushes nobody (the For you item is hub only, `push` off). If a course or guide is unpublished the assignment drops out of sight until it returns.
+- "Assign" (2026-12-09): a course page and a guide carry it for `learning.assign`, a link to `/admin/training/assigned?give=<kind>:<ref>` (`assignHref`, `giveParam`) that opens the give form on that thing. The board and form are also in the Academy's Team training ("Team training").
+
+## Team training (2026-12-09)
+
+`/my/learn/team`, the leaders' place in the Academy (DESIGN.md "Team training"): the fifth Academy tab, shown only by `leadsTraining` (`rota.edit` or `learning.assign`, `src/lib/team.ts`), and where the Lead group's "Training" opens (`leadHref` in `lead-nav.ts`, AV desk only). The load (`requireAnyCan` on the same two) reads `trainingBoardData` (`server/training-board.ts`, shared with `/admin/training`) for `rota.edit` and `boardFor` plus `catalogue` for `learning.assign`; it writes nothing and never reads the address. A board move posts to `/admin/training?/board` (`boardMove`, `signOff`, up only), and Give and End post to `/admin/training/assigned`'s own actions: no new action, table or capability. `/admin/training` and `/admin/training/assigned` are unchanged and still open by address.
 
 ## Sunday recap (2026-11-29)
 

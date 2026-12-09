@@ -47,6 +47,8 @@ describe('leaders lead from their own workspace', () => {
 		// One rota page: Plan Sundays opens the full rota in edit mode; its tabs stay in /admin.
 		expect(av.find((g) => g.key === 'schedule')?.href).toBe(PLAN_SUNDAYS);
 		expect(av.find((g) => g.key === 'schedule')?.tabs[0]?.href).toBe('/admin/schedule');
+		// Lead's Training opens the Academy's Team training (DESIGN.md "Team training").
+		expect(av.find((g) => g.key === 'academy')?.href).toBe('/my/learn/team');
 	});
 
 	it('gives a Creative lead their own desk and nothing of AV', () => {
