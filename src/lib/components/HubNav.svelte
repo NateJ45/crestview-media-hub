@@ -17,8 +17,19 @@
 		worshipCurrent,
 		worshipItemsFor
 	} from '#lib/team.js';
-	import { adminGroupOf, adminGroupsFor, currentLeadTeam, inAdmin } from '#lib/admin-nav.js';
-	import { LEADER_TEAM_LABELS, leadTeamsOf, type LeaderTeam } from '#lib/capabilities.js';
+	import { adminGroupOf, adminGroupsFor, type AdminFlags } from '#lib/admin-nav.js';
+	import { isLeaderTeam } from '#lib/capabilities.js';
+	import {
+		frameSpace,
+		hasHomeSpace,
+		HUB_SETTINGS,
+		hubGroups,
+		hubSettingsHref,
+		inLead,
+		isHubPage,
+		leadGroups,
+		leadTeamFor
+	} from '#lib/lead-nav.js';
 	import { device } from '#lib/install.svelte.js';
 	import {
 		currentTeam,
@@ -101,18 +112,21 @@
 	const path = $derived(
 		shownPath(page.url.pathname, navigating.to?.url.pathname).replace(/\/+$/, '') || '/'
 	);
-	const admin = $derived(inAdmin(path));
+	// Leaders lead from their own workspace (lead-nav.ts): only Hub settings, and everything for
+	// someone with no workspace of their own, is the hub frame (`admin` here).
+	const space = $derived(frameSpace(roles, path));
+	const admin = $derived(space === 'hub');
+	const homeSpace = $derived(hasHomeSpace(roles));
+	const flags = $derived((page.data as { adminFlags?: AdminFlags }).adminFlags);
 
-	// Coordinator workspace: the destinations this person may open, three in the bar.
+	// The hub frame: the destinations this person may open, three in the bar.
 	const groupNow = $derived(adminGroupOf(path));
-	// Leaders desks (docs/CREATIVE-SPLIT-PLAN.md step 1): one team's desk at a time for someone who
-	// leads two (an admin leads every team); the same rule as the sidebar (currentLeadTeam).
-	const leadTeams = $derived(leadTeamsOf(roles));
-	const desk = $derived(
-		currentLeadTeam(path, leadTeams, (page.data as { navLead?: string | null }).navLead)
-	);
+	const navTeamStored = $derived((page.data as { navTeam?: string | null }).navTeam);
 	const groups = $derived<Item[]>(
-		adminGroupsFor(roles, admin ? { team: desk } : undefined).map((g) => ({
+		(homeSpace
+			? hubGroups(roles, flags)
+			: adminGroupsFor(roles, { ...(flags ?? {}), team: leadTeamFor(roles, path, navTeamStored) })
+		).map((g) => ({
 			href: g.href,
 			label: g.label,
 			icon: g.icon as IconName,
@@ -132,7 +146,13 @@
 	// places at a time: the one this page belongs to, else the person's stored choice (`navTeam`).
 	const navData = $derived(page.data as { navTeam?: string | null; creativeSundays?: boolean });
 	const teamSpaces = $derived(workspaceTeams(roles));
-	const team = $derived(currentTeam(path, teamSpaces, navData.navTeam));
+	const team = $derived.by<WorkspaceTeam | undefined>(() => {
+		if (space === 'team' && path.startsWith('/admin')) {
+			const t = leadTeamFor(roles, path, navData.navTeam);
+			if (t && teamSpaces.includes(t)) return t;
+		}
+		return currentTeam(path, teamSpaces, navData.navTeam);
+	});
 	const focus = $derived(
 		focusNav({
 			roles,
@@ -151,7 +171,51 @@
 	// Worship workspace: Overview, Order of service and the Academy in the bar, News in More.
 	// Someone with only a worship role has no Sundays, so every page outside the editors is this one.
 	const canWorship = $derived(can(roles, 'worship.enter'));
-	const worship = $derived(!admin && (inWorship(path) || (canWorship && !canTeam)));
+	const worship = $derived(space === 'worship');
+	// The Lead group (lead-nav.ts): the leader destinations for the team this frame shows. On a
+	// phone it is one more place in the bar, "Lead", and its rows head the More sheet.
+	const leading = $derived<Item[]>(
+		(space === 'team'
+			? leadGroups(roles, team && isLeaderTeam(team) ? team : undefined, flags)
+			: space === 'worship' && !canTeam
+				? leadGroups(roles, undefined, flags)
+				: []
+		).map((g) => ({
+			href: g.href,
+			label: g.label,
+			icon: g.icon as IconName,
+			on: inLead(path) && g.key === groupNow,
+			key: g.key,
+			blurb: g.blurb
+		}))
+	);
+	const hubHref = $derived(
+		can(roles, 'admin.enter') && homeSpace ? hubSettingsHref(roles, flags) : null
+	);
+	const hubRows = $derived<Item[]>([
+		...(hubHref
+			? [
+					{
+						href: hubHref,
+						label: HUB_SETTINGS,
+						icon: 'wrench' as const,
+						on: isHubPage(path),
+						blurb: 'Content, Insights and Setup for the whole hub'
+					}
+				]
+			: []),
+		...(leading.length
+			? [
+					{
+						href: '/admin/all',
+						label: 'All leader pages',
+						icon: 'list' as const,
+						on: path === '/admin/all',
+						blurb: 'Every page you can open, by destination'
+					}
+				]
+			: [])
+	]);
 	const otherTeams = $derived<Item[]>(admin || worship ? [] : lit(focus.other));
 	// Rows at the top of More that belong to a second team: drawn without an area heading.
 	const lead = $derived(canTeam && !admin && !worship ? focus.lead : 0);
@@ -162,8 +226,24 @@
 			on: worshipCurrent(path, i.href)
 		}))
 	);
+	// A leader's bar has one more place, Lead (its Needs you count on it), before More.
+	const leadTab = $derived<Item[]>(
+		leading.length
+			? [
+					{
+						href: leading[0].href,
+						label: 'Lead',
+						icon: 'jobs',
+						on: inLead(path),
+						key: 'today'
+					}
+				]
+			: []
+	);
 	const bar = $derived<Item[]>(
-		admin || staffOnly ? groups.slice(0, 3) : worship ? worshipItems.filter((i) => i.bar) : mine
+		admin || staffOnly
+			? groups.slice(0, 3)
+			: [...(worship ? worshipItems.filter((i) => i.bar) : mine), ...leadTab]
 	);
 	const rest = $derived<Item[]>(
 		staffOnly
@@ -205,11 +285,14 @@
 	// A search field tops the sheet once it lists 12 or more places (DESIGN.md "Phone More sheet").
 	let q = $state('');
 	const SEARCH_AT = 12;
-	const total = $derived(rest.length + otherTeams.length);
+	const total = $derived(rest.length + otherTeams.length + leading.length);
 	const needle = $derived(total >= SEARCH_AT ? q.trim().toLowerCase() : '');
 	const hit = (i: Item) => !needle || `${i.label} ${i.blurb ?? ''}`.toLowerCase().includes(needle);
 	const shownRest = $derived(needle ? grouped.filter(hit) : grouped);
 	const shownOther = $derived(needle ? otherTeams.filter(hit) : otherTeams);
+	const shownLead = $derived(
+		needle ? [...leading, ...hubRows].filter(hit) : [...leading, ...hubRows]
+	);
 	// The other workspaces this person can open, first in More (people who switch do it often).
 	// The editors' workspace
 	// opens at its first page: a worship leader has no rota overview.
@@ -221,7 +304,7 @@
 		team: t
 	});
 	const switches = $derived<
-		{ href: string; label: string; icon: IconName; team?: WorkspaceTeam; lead?: LeaderTeam }[]
+		{ href: string; label: string; icon: IconName; team?: WorkspaceTeam }[]
 	>([
 		...(teamSpaces.length > 1
 			? teamSpaces.filter((t) => admin || worship || t !== team).map(teamSwitch)
@@ -236,26 +319,7 @@
 				: []),
 		...(canWorship && !worship
 			? [{ href: '/worship', label: 'Switch to Worship', icon: 'mic' as const }]
-			: []),
-		// Two Leaders desks: each one it is not on now, switched with a form (POST /admin/nav/lead).
-		...(canAdmin && leadTeams.length > 1 && (admin || canTeam || canWorship)
-			? leadTeams
-					.filter((t) => !admin || t !== desk)
-					.map((t) => ({
-						href: `lead:${t}`,
-						label: `Switch to Leaders, ${LEADER_TEAM_LABELS[t]}`,
-						icon: 'jobs' as const,
-						lead: t
-					}))
-			: canAdmin && !admin && (canTeam || canWorship)
-				? [
-						{
-							href: groups[0]?.href ?? '/admin',
-							label: leadTeams.length ? 'Switch to Leaders' : 'Switch to editing',
-							icon: 'jobs' as const
-						}
-					]
-				: [])
+			: [])
 	]);
 	// "More" names the area over its rows (Schedule, Team); the coordinator rows have none.
 	const areaName = (id: string | undefined) => NAV_SECTIONS.find((s) => s.id === id)?.label;
@@ -274,11 +338,14 @@
 	);
 	// Things waiting on a leader: a quiet number on the Today item, never red.
 	const today = $derived(
-		admin
+		admin || leading.length
 			? Math.max(
 					0,
 					Number(
-						counts?.today ?? (page.data as { navCounts?: { today?: number } }).navCounts?.today ?? 0
+						counts?.today ??
+							(page.data as { navCounts?: { today?: number } }).navCounts?.today ??
+							(page.data as { rail?: { needs?: number } }).rail?.needs ??
+							0
 					)
 				)
 			: 0
@@ -335,7 +402,7 @@
 </script>
 
 <nav
-	aria-label={admin ? 'Leaders' : worship ? 'Worship' : 'Team'}
+	aria-label={admin ? (homeSpace ? HUB_SETTINGS : 'Leaders') : worship ? 'Worship' : 'Team'}
 	data-sveltekit-preload-code="viewport"
 	class="bar"
 	bind:this={nav}
@@ -459,14 +526,10 @@
 					<span class="txt"><span class="name">{s.label}</span></span>
 					<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} /></span>
 				{/snippet}
-				{#if s.lead}
-					<form method="POST" action="/admin/nav/lead" class="switch-form">
-						<input type="hidden" name="team" value={s.lead} />
-						<button type="submit" class="row switch">{@render inside()}</button>
-					</form>
-				{:else if s.team}
+				{#if s.team}
 					<form method="POST" action="/my/nav/team" class="switch-form">
 						<input type="hidden" name="team" value={s.team} />
+						{#if inLead(path)}<input type="hidden" name="lead" value="1" />{/if}
 						<button type="submit" class="row switch">{@render inside()}</button>
 					</form>
 				{:else}
@@ -474,6 +537,10 @@
 				{/if}
 			</li>
 		{/each}
+		{#if shownLead.length}
+			<li class="area">Lead</li>
+			{#each shownLead as item (item.href)}{@render navRow(item)}{/each}
+		{/if}
 		{#each shownRest as item, i (item.href)}
 			{#if !needle && i === 0 && lead > 0 && focus.leadLabel}
 				<li class="area">{focus.leadLabel}</li>
@@ -486,7 +553,7 @@
 			{/if}
 			{@render navRow(item)}
 		{/each}
-		{#if needle && !shownRest.length && !shownOther.length}
+		{#if needle && !shownRest.length && !shownOther.length && !shownLead.length}
 			<li class="none">Nothing here matches "{q.trim()}".</li>
 		{/if}
 		{#if shownOther.length}

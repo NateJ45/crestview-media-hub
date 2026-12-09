@@ -8,7 +8,8 @@ import { inWorship } from '#lib/team.js';
 export function hubHome(roles: Parameters<typeof can>[0], pathname: string): string {
 	const may = (c: Capability) => can(roles, c);
 	const admin = may('admin.enter') ? (adminGroupsFor(roles)[0]?.href ?? null) : null;
-	if (inAdmin(pathname) && admin) return admin;
+	// Leaders lead from their own workspace (lead-nav.ts): only someone with none stays in /admin.
+	if (inAdmin(pathname) && admin && !may('team.enter') && !may('worship.enter')) return admin;
 	if (may('worship.enter') && (inWorship(pathname) || !may('team.enter'))) return '/worship';
 	if (may('team.enter')) return '/my';
 	return admin ?? '/';

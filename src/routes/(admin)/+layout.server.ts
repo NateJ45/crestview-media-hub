@@ -14,6 +14,8 @@ import { awayHubOn } from '#lib/away-dates.js';
 import { getHubSettings } from '#lib/server/hub-settings.js';
 import { getNavLead } from '#lib/server/nav-lead.js';
 import { leadTeamsOf } from '#lib/capabilities.js';
+import { loadFrameNav } from '#lib/server/frame-nav.js';
+import { hasHomeSpace } from '#lib/lead-nav.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -25,7 +27,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	depends('live:data'); // the rail's clock follows a live run
 	const who = requireCan(locals, 'admin.enter', url);
 	// Independent reads, read together (docs/PERFORMANCE.md).
-	const [meta, rail, faces, checkedAt, tours, settings, navLead] = await Promise.all([
+	const [meta, rail, faces, checkedAt, tours, settings, navLead, frameNav] = await Promise.all([
 		getMeta(env.DB),
 		loadRail(
 			locals,
@@ -43,7 +45,10 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		// Which hub switches decide whether a leader page exists, so its tab is not drawn while off.
 		getHubSettings(env.DB).catch(() => null),
 		// The Leaders desk last switched to (nav-lead.ts), only for someone who leads two teams.
-		leadTeamsOf(locals.roles).length > 1 ? getNavLead(env.DB, personKey(locals)) : null
+		leadTeamsOf(locals.roles).length > 1 ? getNavLead(env.DB, personKey(locals)) : null,
+		// A leader page that runs a team is drawn in the team's own frame with its Lead group
+		// (lead-nav.ts), so it needs that frame's navigation too. Nobody else reads it.
+		hasHomeSpace(locals.roles) ? loadFrameNav(locals, who.rota) : null
 	]);
 	return {
 		...who,
@@ -58,6 +63,8 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		adminFlags: { chat: settings ? !!settings.teamChat : true, away: awayHubOn(env) },
 		faces,
 		// The frame picks the desk from this and the address (admin-nav.ts currentLeadTeam).
-		navLead
+		navLead,
+		...(frameNav ?? {}),
+		forYou: rail.forYou
 	};
 };

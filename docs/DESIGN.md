@@ -1981,10 +1981,16 @@ Every leader page is a tab, a view of a tab, a page behind "More", or a sub-page
 - A sub-page (`also`, with `parents`) draws no strip and a `BackLink` to its parent: the 14 All content edit pages (back to All content; Clip approvals back to Social lists), First Sunday (to New people), Questions to check (to Courses) and the index (to Today). A tab for a page behind a hub switch (Chat oversight, Away check) is left out while the switch is off (`adminFlags` in layout data, `needs` in `admin-nav.ts`).
 - Prep took the Today slot, not Content: it is weekly running with due dates and its own Needs you row, not something edited now and then. The row of text links the page used to carry is gone; the loop player link lives on the Loop view.
 
-### Leaders desks and the switch (2026-12-06)
+### Lead group and Hub settings (Nathan, 2026-12-09; replaces "Leaders desks and the switch")
 
-- Someone who leads two or more teams (every admin) sees "Leaders, AV" and "Leaders, Creative" in the one workspace switcher, in place of a single "Leaders"; someone who leads one team sees plain "Leaders". Never a second switcher. On a phone the More sheet offers "Switch to Leaders, <team>" for the other desks.
-- Choosing a desk is a form POST to `/admin/nav/lead` (stored in `nav_lead`, never localStorage) and lands on that desk's Today (`/admin` for AV, `/admin/<team>` for the rest).
+Leaders lead from their own team's workspace, never a separate Leaders workspace (patterns from Linear's team settings, Slack's channel managers and Administration, Telegram's group admins: your role decides what you can do in a place, not which app you are in). `src/lib/lead-nav.ts` is the one set of rules; `Sidebar` and `HubNav` only ask it.
+
+- **The switcher** holds AV Team, Creative and Worship only. There is no "Leaders" entry. Someone with no workspace of their own (church staff, an editor off the rota) keeps one leaders' frame of everything they may open, as before.
+- **The Lead group** heads the team workspace's sidebar for a leader: the run destinations for the team the frame shows, in words that never repeat a team area (`LEAD_LABELS`: Needs you, Plan Sundays, People, Training), with the Needs you count on Needs you. A leader page that runs a team (`frameSpace` is `team`) is drawn in that team's frame, lit in the Lead group, the page's own tabs unchanged. A worship leader with no Sundays gets theirs in the Worship workspace.
+- **Hub settings** is Content, Insights and Setup (`HUB_GROUPS`): one link at the sidebar foot (beside "All leader pages") and a row in More, opening its own small frame with a way back ("Back to AV Team") where the switcher was. Never put a hub-wide page in the Lead group.
+- **On a phone** a leader's bar has one more place, Lead (its Needs you count on it), before More; the More sheet starts with the Lead rows, Hub settings and All leader pages under a "Lead" heading.
+- **One choice of team.** Switching team (`/my/nav/team`, stored in `nav_team`) also sets the leader desk (`nav_lead`, read by the rail's count and the tab strips through `flagsWithDesk`, which prefers `navTeam`); from a Lead page (`lead=1`) it lands on that team's own Lead page. Never a second switcher.
+- The leaders' layout reads the same frame navigation as the team layout (`src/lib/server/frame-nav.ts`, `loadFrameNav`), only for someone with a workspace of their own.
 - The tabs follow the page: a page tagged with one team (`teams` in `admin-nav.ts`) lights that desk, and its tab strip shows only that desk's tabs plus the shared ones. The five-tab rule is per desk. A new leader page gets `teams` when it belongs to one team; shared pages leave it off.
 
 ### Creative leaders' desk (2026-12-06)
