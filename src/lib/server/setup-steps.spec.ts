@@ -17,6 +17,10 @@ describe('setup cards', () => {
 		expect(isSetupCardId('learn')).toBe(false);
 	});
 
+	it('has no card for the forms or the short emails (both on, the Sheet retired)', () => {
+		expect(setupCards(off).map((c) => c.id)).toEqual(['setup-push']);
+	});
+
 	it('reads progress from what the hub can see', () => {
 		const push = (f: SetupFacts) => setupCards(f)[0].steps.map((s) => s.done);
 		expect(push(off)).toEqual([false, false, false]);
@@ -27,15 +31,8 @@ describe('setup cards', () => {
 	});
 
 	it('drops a card that is put away or finished', () => {
-		expect(visibleSetupCards(off, []).map((c) => c.id)).toEqual([
-			'setup-push',
-			'setup-forms',
-			'setup-emails'
-		]);
-		expect(visibleSetupCards(off, ['setup-forms']).map((c) => c.id)).toEqual([
-			'setup-push',
-			'setup-emails'
-		]);
+		expect(visibleSetupCards(off, []).map((c) => c.id)).toEqual(['setup-push']);
+		expect(visibleSetupCards(off, ['setup-push'])).toEqual([]);
 		const done = visibleSetupCards({ ...off, pushKeys: true, pushMode: 'on' }, []);
 		expect(done.map((c) => c.id)).not.toContain('setup-push');
 	});
