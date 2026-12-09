@@ -1,0 +1,327 @@
+<script lang="ts">
+	// The Team news list (DESIGN.md "Team news page"): pinned posts first as featured cards, one
+	// row of filters (view pills, search, sort) in ONE ui/FilterBar, then rows under date headings.
+	// The view, search and sort live in the address (?view=, ?q=, ?sort=) and are read HERE with
+	// viewParam, never in the load, so a click never asks the server. The search box writes the
+	// address with replaceState. A row is one link to the post page. Old /my/news#<slug> links
+	// jump to the post. Nothing here writes; opening the page or a post clears "New" on the server.
+	import { onMount } from 'svelte';
+	import { goto, replaceState } from '$app/navigation';
+	import { page } from '$app/state';
+	import { Badge, Chip, ChipRow, EmptyState, FilterBar } from '#lib/components/ui/index.js';
+	import NewsThumb from '#lib/components/team/NewsThumb.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import { listFlip } from '#lib/motion.js';
+	import { viewParam } from '#lib/view-param.js';
+	import {
+		NEWS_SORTS,
+		NEWS_TEAM_LABEL,
+		NEWS_VIEWS,
+		audienceShort,
+		audienceTone,
+		filterNews,
+		groupByDate,
+		pinnedOf,
+		teamsWithPosts,
+		type NewsRowData,
+		type NewsSort,
+		type NewsView
+	} from '#lib/news-view.js';
+	import type { Audience } from '#lib/announcements.js';
+
+	type Row = NewsRowData & {
+		by: string;
+		unread: boolean;
+		excerpt: string;
+		picture: string | null;
+		audience: Audience;
+	};
+	let { items, today, showMine }: { items: Row[]; today: string; showMine: boolean } = $props();
+
+	const view = $derived(viewParam(page.url, 'view', NEWS_VIEWS, 'all') as NewsView);
+	const sort = $derived(viewParam(page.url, 'sort', NEWS_SORTS, 'new') as NewsSort);
+	const teams = $derived(teamsWithPosts(items));
+
+	// The search box: typed words go to the address (replace, no history entry, no request).
+	let q = $state(page.url.searchParams.get('q') ?? '');
+	let ready = $state(false);
+	const queryFor = (next: { view?: NewsView; sort?: NewsSort }) => {
+		const p = new URLSearchParams();
+		const v = next.view ?? view;
+		const s = next.sort ?? sort;
+		if (v !== 'all') p.set('view', v);
+		if (s !== 'new') p.set('sort', s);
+		if (q.trim()) p.set('q', q.trim());
+		const t = p.toString();
+		return t ? `?${t}` : '';
+	};
+	const hrefFor = (next: { view?: NewsView; sort?: NewsSort }) =>
+		queryFor(next) || page.url.pathname;
+	$effect(() => {
+		const to = queryFor({});
+		if (ready && to !== page.url.search) replaceState(to || page.url.pathname, page.state);
+	});
+	onMount(() => {
+		ready = true;
+		// An old link, /my/news#<slug>, lands on the post itself.
+		const slug = decodeURIComponent(location.hash.slice(1));
+		if (slug && items.some((n) => n.slug === slug))
+			goto(`/my/news/${slug}`, { replaceState: true });
+	});
+
+	const shown = $derived(filterNews(items, view, q));
+	const featured = $derived(pinnedOf(shown));
+	const groups = $derived(
+		groupByDate(
+			shown.filter((n) => !n.pinned),
+			today,
+			sort
+		)
+	);
+	const inForce = $derived(view !== 'all' || q.trim() !== '');
+
+	const fmt = (iso: string) =>
+		new Date(iso).toLocaleDateString('en-US', {
+			weekday: 'short',
+			month: 'short',
+			day: 'numeric',
+			timeZone: 'America/New_York'
+		});
+	const count = $derived(`${shown.length} ${shown.length === 1 ? 'post' : 'posts'}`);
+	const clear = () => {
+		q = '';
+		replaceState(page.url.pathname, page.state);
+	};
+</script>
+
+{#snippet lead()}
+	<ChipRow label="Show posts for" kind="views">
+		<Chip label="All" href={hrefFor({ view: 'all' })} selected={view === 'all'} replace />
+		{#if showMine}
+			<Chip label="For me" href={hrefFor({ view: 'me' })} selected={view === 'me'} replace />
+		{/if}
+		{#each teams as t (t)}
+			<Chip label={NEWS_TEAM_LABEL[t]} href={hrefFor({ view: t })} selected={view === t} replace />
+		{/each}
+	</ChipRow>
+{/snippet}
+
+{#snippet meta(n: Row)}
+	<span class="when"><time datetime={n.publishedAt}>{fmt(n.publishedAt)}</time></span>
+	<Badge tone={audienceTone(n.audience)}>{audienceShort(n.audience)}</Badge>
+	{#if n.unread}<Badge tone="info" dot>New</Badge>{/if}
+{/snippet}
+
+<div class="news">
+	<FilterBar
+		label="Filter, search and sort the news"
+		{lead}
+		bind:q
+		searchLabel="Search team news"
+		placeholder="Search news"
+		filters={[
+			{
+				key: 'sort',
+				label: 'Sort',
+				any: 'Newest first',
+				value: sort === 'old' ? 'old' : '',
+				anyHref: hrefFor({ sort: 'new' }),
+				options: [{ value: 'old', label: 'Oldest first', href: hrefFor({ sort: 'old' }) }]
+			}
+		]}
+		{count}
+		clearHref={inForce ? page.url.pathname : undefined}
+		onclear={clear}
+	/>
+
+	{#if !items.length}
+		<EmptyState title="No team news yet" icon="mail">
+			<p>When a leader posts an update, you will find it here and on My Sundays.</p>
+		</EmptyState>
+	{:else if !shown.length}
+		<EmptyState title={q.trim() ? 'Nothing matches that search' : 'Nothing here yet'} icon="mail">
+			<p>
+				{q.trim()
+					? 'Try fewer words, or look under All.'
+					: view === 'me'
+						? 'No posts name your jobs or services right now. Everyone-posts are under All.'
+						: 'Nothing has been posted for this team yet.'}
+			</p>
+		</EmptyState>
+	{:else}
+		{#if featured.length}
+			<section class="featured" aria-label="Pinned">
+				{#each featured as n (n.slug)}
+					<a class="card" href="/my/news/{n.slug}" data-sveltekit-preload-data="off">
+						<NewsThumb picture={n.picture} audience={n.audience} feature />
+						<span class="body">
+							<span class="facts">
+								<span class="pin"><Icon name="pushpin" size={14} stroke={2.2} />Pinned</span>
+								{@render meta(n)}
+							</span>
+							<span class="t feat">{n.title}</span>
+							{#if n.excerpt}<span class="ex">{n.excerpt}</span>{/if}
+						</span>
+					</a>
+				{/each}
+			</section>
+		{/if}
+
+		{#each groups as g (g.label)}
+			<section class="group" aria-labelledby="g-{g.label.replace(/\W+/g, '-')}" animate:listFlip>
+				<h2 class="gh" id="g-{g.label.replace(/\W+/g, '-')}">
+					{g.label}<span class="gc">{g.items.length}</span>
+				</h2>
+				<ul class="rows">
+					{#each g.items as n (n.slug)}
+						<li>
+							<a class="row" href="/my/news/{n.slug}" data-sveltekit-preload-data="off">
+								<NewsThumb picture={n.picture} audience={n.audience} />
+								<span class="body">
+									<span class="facts">{@render meta(n)}</span>
+									<span class="t">{n.title}</span>
+									{#if n.excerpt}<span class="ex two">{n.excerpt}</span>{/if}
+								</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/each}
+	{/if}
+</div>
+
+<style>
+	.news {
+		display: grid;
+		gap: var(--s-5);
+		max-width: var(--measure-wide);
+	}
+	.featured {
+		display: grid;
+		gap: var(--gutter);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+	}
+	.card,
+	.row {
+		display: flex;
+		color: inherit;
+		text-decoration: none;
+	}
+	.card {
+		flex-direction: column;
+		overflow: hidden;
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--ring);
+		transition: box-shadow var(--dur-2) var(--ease-out);
+	}
+	.card:hover,
+	.row:hover {
+		box-shadow: var(--ring-acc);
+	}
+	.card:focus-visible,
+	.row:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.body {
+		display: grid;
+		gap: var(--s-1h);
+		min-width: 0;
+		padding: var(--s-3) var(--card-pad) var(--s-4);
+	}
+	.row .body {
+		padding: 0;
+	}
+	.facts {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
+	.when {
+		color: var(--ink2);
+		font-weight: var(--w-semi);
+	}
+	.pin {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+	}
+	.t {
+		color: var(--ink);
+		font-size: var(--t-base);
+		font-weight: var(--w-bold);
+		line-height: var(--lh-snug);
+		overflow-wrap: anywhere;
+	}
+	.t.feat {
+		font-size: var(--t-lg);
+	}
+	.ex {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		line-height: var(--lh-body);
+		overflow-wrap: anywhere;
+	}
+	.ex.two,
+	.card .ex {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		overflow: hidden;
+	}
+	.card .ex {
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+	}
+	.group {
+		display: grid;
+		gap: var(--s-2);
+	}
+	.gh {
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-2);
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
+	.gc {
+		color: var(--ink3);
+		font-size: var(--t-xs);
+		font-weight: var(--w-medium);
+	}
+	.rows {
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-radius: var(--r-lg);
+		background: var(--sf);
+		box-shadow: var(--ring);
+		overflow: hidden;
+	}
+	.rows li + li {
+		border-top: 1px solid var(--ln);
+	}
+	.row {
+		gap: var(--s-3);
+		align-items: flex-start;
+		min-height: var(--tap);
+		padding: var(--s-3) var(--card-pad);
+		transition: background var(--dur-1) var(--ease-out);
+	}
+	.row:hover {
+		background: var(--sf2);
+		box-shadow: none;
+	}
+</style>

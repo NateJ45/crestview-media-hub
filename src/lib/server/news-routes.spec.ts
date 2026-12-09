@@ -22,6 +22,7 @@ const env: { DB: ReturnType<typeof memoryD1>; PUBLIC_ORIGIN: string } = {
 const list = await import('../../routes/(admin)/admin/news/+page.server.js');
 const editor = await import('../../routes/(admin)/admin/news/[slug]/+page.server.js');
 const mine = await import('../../routes/(team)/my/news/+page.server.js');
+const post = await import('../../routes/(team)/my/news/[slug]/+page.server.js');
 const words = await import('../../routes/(admin)/admin/emails/[kind]/+page.server.js');
 const history = await import('../../routes/(admin)/admin/emails/history/+page.server.js');
 
@@ -182,6 +183,42 @@ describe('/my/news', () => {
 		expect(page.canEdit).toBe(false);
 		expect(await lastSeen(env.DB as unknown as D1Database, 'Drew')).not.toBeNull();
 		expect((await call(mine.load, { locals: drew })).items[0].unread).toBe(false);
+	});
+});
+
+describe('/my/news/<slug>', () => {
+	it('opens a post the reader may see, and 404s one they may not or one that is not there', async () => {
+		const co = ['coordinator'] as AnyRole[];
+		const slugs: Record<string, string> = {};
+		for (const [title, audience] of [
+			['For all', 'all'],
+			['For contemporary', 'Contemporary']
+		]) {
+			const slug = await start(co, title);
+			slugs[title] = slug;
+			await call(editor.actions.save, {
+				locals: locals(co),
+				params: { slug },
+				request: form({ title, body: 'Words here', audience, note: 'n', publish: '1' })
+			});
+		}
+		// Drew (Traditional only) reads the post for everyone, and it clears their "New".
+		const drew = locals(['volunteer'], 'Drew');
+		expect(await lastSeen(env.DB as unknown as D1Database, 'Drew')).toBeNull();
+		const open = await call(post.load, { locals: drew, params: { slug: slugs['For all'] } });
+		expect(open.post.title).toBe('For all');
+		expect(open.post.unread).toBe(true);
+		expect(await lastSeen(env.DB as unknown as D1Database, 'Drew')).not.toBeNull();
+		// The Contemporary post is hidden from Drew: the same 404 as a slug that never existed.
+		await expectStatus(
+			call(post.load, { locals: drew, params: { slug: slugs['For contemporary'] } }),
+			404
+		);
+		await expectStatus(call(post.load, { locals: drew, params: { slug: 'nope0000' } }), 404);
+		// A leader sees both, with the other one as a neighbour.
+		const lead = await call(post.load, { locals: locals(co), params: { slug: slugs['For all'] } });
+		expect(lead.canEdit).toBe(true);
+		expect([lead.newer?.title, lead.older?.title].filter(Boolean)).toEqual(['For contemporary']);
 	});
 });
 

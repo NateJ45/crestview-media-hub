@@ -1,21 +1,19 @@
 <script lang="ts">
-	// Team news: short updates from the leaders, pinned first then newest. One card each: the
-	// title, "New" and "Pinned" in words, the update (clamped, Read more) and a footer line with
-	// the day and who it is for. "Write team news" is in the header menu (by capability). In one of
-	// two team workspaces (AV Team, Creative) the other team's items follow under their own heading.
-	import { PageHeader, SectionHeader } from '#lib/components/ui/index.js';
-	import NewsList from '#lib/components/team/NewsList.svelte';
+	// Team news: short updates from the leaders. Pinned posts lead as featured cards, then rows
+	// under date headings; the filters, search and sort live in the address (NewsFeed, DESIGN.md
+	// "Team news page"). "Write team news" is in the header menu (by capability).
+	import { PageHeader } from '#lib/components/ui/index.js';
+	import NewsFeed from '#lib/components/team/NewsFeed.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	const all = $derived([...data.items, ...data.others]);
-	const fresh = $derived(all.filter((n) => n.unread).length);
+	const fresh = $derived(data.items.filter((n) => n.unread).length);
 	const status = $derived(
-		!all.length
+		!data.items.length
 			? undefined
 			: fresh
 				? `${fresh} new`
-				: `${all.length} ${all.length === 1 ? 'update' : 'updates'}`
+				: `${data.items.length} ${data.items.length === 1 ? 'update' : 'updates'}`
 	);
 </script>
 
@@ -25,20 +23,11 @@
 	<PageHeader
 		title="Team news"
 		{status}
-		lede="Short updates from the leaders. The newest is at the top, after anything pinned."
+		lede="Short updates from the leaders. Pinned posts come first, then the newest."
 		menu={data.canEdit
 			? [{ label: 'Write team news', href: '/admin/news', icon: 'edit' }]
 			: undefined}
 	/>
 
-	<NewsList
-		index
-		items={data.items}
-		emptyTitle={data.others.length ? `No news for ${data.teamLabel} yet` : 'No team news yet'}
-		emptyText="When a leader posts an update, you will find it here and on My Sundays."
-	/>
-	{#if data.others.length}
-		<SectionHeader title={`For ${data.otherLabel}`} />
-		<NewsList items={data.others} level={3} emptyTitle="" emptyText="" />
-	{/if}
+	<NewsFeed items={data.items} today={data.today} showMine={data.showMine} />
 </div>

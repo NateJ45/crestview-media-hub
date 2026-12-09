@@ -123,7 +123,7 @@ export function sortNews<T extends Pick<NewsItem, 'pinned' | 'publishedAt' | 'sl
 	);
 }
 
-/** A short random slug: permanent, used in /my/news#<slug> links. */
+/** A short random slug: permanent, used in /my/news/<slug> links. */
 export function newSlug(): string {
 	const a = 'abcdefghjkmnpqrstuvwxyz';
 	const b = `${a}23456789`;

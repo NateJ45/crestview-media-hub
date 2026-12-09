@@ -90,7 +90,7 @@ describe('roundup mail', () => {
 		expect(mails[0].text).toContain('First paragraph.');
 		expect(mails[0].text).toContain('- A cable');
 		expect(mails[0].text).toContain('the guide (https://example.org/guide)');
-		expect(mails[0].text).toContain(`https://hub.example.org/my/news#${slug}`);
+		expect(mails[0].text).toContain(`https://hub.example.org/my/news/${slug}`);
 		expect(mails[0].text).toContain('turn team news emails off');
 		// Words are text only: markup typed in a post is escaped, never passed through.
 		const html = sent()[0] as unknown as { html: string };

@@ -271,7 +271,7 @@ export async function pinnedForEmail(
 		.map((n) => ({ slug: n.slug, title: n.title }));
 }
 
-/** For the hub search: live items, title and body, linked at /my/news#<slug>. */
+/** For the hub search: live items, title and body, linked at /my/news/<slug>. */
 export async function listForSearch(
 	db: D1Database,
 	today: string

@@ -100,12 +100,12 @@ describe('the builders with words and news', () => {
 			jobs: [],
 			open: 0,
 			links: {},
-			news: [{ title: 'New <mics>', href: 'https://hub.example.test/my/news#abc' }],
+			news: [{ title: 'New <mics>', href: 'https://hub.example.test/my/news/abc' }],
 			newsHref: 'https://hub.example.test/my/news'
 		});
 		expect(e.html).toContain('Team news');
 		expect(e.html).toContain('New &lt;mics&gt;');
-		expect(e.text).toContain('- New <mics>: https://hub.example.test/my/news#abc');
+		expect(e.text).toContain('- New <mics>: https://hub.example.test/my/news/abc');
 		expect(e.subject).toBe('This Sunday, November 29');
 	});
 });
@@ -202,7 +202,7 @@ describe('with the fixture rota', () => {
 		expect(emails[0].subject).toBe('This Sunday, November 29');
 		expect(emails[0].html).toContain('Hi Jordan');
 		expect(emails[0].html).toContain('/go/confirm/');
-		expect(emails[0].html).toContain('https://hub.example.test/my/news#');
+		expect(emails[0].html).toContain('https://hub.example.test/my/news/');
 		// What the script would send is unchanged: the link is in the previews only.
 		expect(JSON.stringify(emails)).not.toContain('View in the hub');
 		// Riley stands by that day: only the "See this Sunday" link.

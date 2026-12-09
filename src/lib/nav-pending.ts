@@ -56,4 +56,6 @@ export const RECORDS_ON_OPEN: readonly string[] = ['/my/news', '/worship/news'];
 
 /** The `data-sveltekit-preload-data` value for a frame link: "off" for the pages above. */
 export const preloadData = (href: string): 'off' | undefined =>
-	RECORDS_ON_OPEN.includes(href.split(/[?#]/)[0]) ? 'off' : undefined;
+	RECORDS_ON_OPEN.includes(href.split(/[?#]/)[0]) || /^\/my\/news\/[^/?#]+/.test(href)
+		? 'off'
+		: undefined;

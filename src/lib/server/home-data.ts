@@ -164,7 +164,7 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 					kind: 'news' as const,
 					sem: 'news',
 					text: n.title,
-					href: `/my/news#${n.slug}`,
+					href: `/my/news/${n.slug}`,
 					at: n.publishedAt
 				}));
 		}),
