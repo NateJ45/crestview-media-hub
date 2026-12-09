@@ -78,7 +78,7 @@ export async function hubPersonByEmail(
 		)
 		.bind(email.trim())
 		.first<AvPersonRow>();
-	return r ? asPerson(r, mirror) : null;
+	return r ? asPerson(r, mirror) : creativeOnly(mirror);
 }
 
 /** The live av_people row by rota name (a linked child, sign-in-access.ts accessForChild). */
@@ -94,13 +94,28 @@ export async function hubPersonByRota(
 		)
 		.bind(rota.trim())
 		.first<AvPersonRow>();
-	return r ? asPerson(r, mirror) : null;
+	return r ? asPerson(r, mirror) : creativeOnly(mirror);
 }
 
 type AccessPerson = Pick<Person, 'rota' | 'email' | 'status'> & {
 	creativeRota?: boolean;
 	guardian?: string;
 };
+
+/**
+ * Someone on the Creative rota only (a hub contact record, creative-rota.ts) has no av_people row:
+ * their mirror row, which `overlayCreative` writes, is who they are. Never a person on neither rota.
+ */
+function creativeOnly(mirror: Person | null): AccessPerson | null {
+	if (!mirror?.creativeRota) return null;
+	return {
+		rota: mirror.rota,
+		email: mirror.email,
+		status: mirror.status,
+		guardian: '',
+		creativeRota: true
+	};
+}
 
 /** Roster S (the Creative rota) is not an AV field: it comes from the mirror row of the same name. */
 function asPerson(
