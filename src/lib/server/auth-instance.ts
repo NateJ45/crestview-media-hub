@@ -10,7 +10,7 @@ import { CODE_SECONDS, LINK_SECONDS, buildAuth, type Auth } from './auth.js';
 import { rosterFirstName, signInMail } from './hub-mail.js';
 import { hubSends, sendMail } from './mail.js';
 import { allowedOrigins } from './origin.js';
-import { callAction, isFake } from './sheet.js';
+import { callAction, isFake, scriptRetired } from './sheet.js';
 
 const cache = new Map<string, Auth>();
 
@@ -33,7 +33,16 @@ async function sendLink(email: string, url: string, code?: string, child?: strin
 			})
 		);
 		if (res.ok) return;
+		// The script is retired: there is no second sender. The person asks for a new code.
+		if (scriptRetired(env)) {
+			console.error(`[sign-in] hub mail not sent (${res.reason})`);
+			return;
+		}
 		console.warn(`[sign-in] hub mail not sent (${res.reason}), the script sends it`);
+	}
+	if (scriptRetired(env)) {
+		console.error('[sign-in] no hub sender configured, so no sign-in email was sent');
+		return;
 	}
 	if (isFake(env)) {
 		// No Sheet connected, so nothing can send mail. Show the link to the developer only

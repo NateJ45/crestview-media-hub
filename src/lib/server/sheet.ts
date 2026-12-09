@@ -211,6 +211,17 @@ export function isFake(env: SheetEnv): boolean {
 	return !env.SHEET_URL;
 }
 
+/**
+ * True once the script is retired (rota master plan A9, 2026-12-09): both rotas live in the hub
+ * and `SHEET_PULL` is not `on`. Then the hub never calls the script's web app: `sendToSheet`
+ * refuses without a request, the pull starts from the mirror (sync.ts `pullBase`), mail goes
+ * only through the hub's own sender, and the Schedule check does not read the Sheet.
+ * `SHEET_PULL` = `on` (the way back) opens all of it again.
+ */
+export function scriptRetired(env: SheetEnv): boolean {
+	return avInHub(env) && creativeInHub(env) && env.SHEET_PULL !== 'on';
+}
+
 /** Fetch the whole rota from the Sheet (or the fixture), contract-checked. */
 export async function pullSnapshot(
 	env: SheetEnv,
@@ -270,6 +281,10 @@ async function sendToSheet(
 ): Promise<ActionResult> {
 	if (isFake(env)) {
 		return { ok: false, reason: 'forbidden', message: 'No Sheet connected yet (fixture mode)' };
+	}
+	// The script is retired: nothing reaches its web app (scriptRetired).
+	if (scriptRetired(env)) {
+		return { ok: false, reason: 'forbidden', message: 'The Sheet script is retired' };
 	}
 	try {
 		const body = await sign(env.SHEET_SECRET, JSON.stringify(action));

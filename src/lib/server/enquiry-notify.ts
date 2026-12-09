@@ -12,7 +12,7 @@ import {
 	type EnquiryJob,
 	type SavedEnquiry
 } from '#lib/server/enquiries.js';
-import { callAction, isFake } from '#lib/server/sheet.js';
+import { callAction, isFake, scriptRetired } from '#lib/server/sheet.js';
 import { enquiryRecipients, enquiryMail } from '#lib/server/hub-mail.js';
 import { hubSends, sendMail, type MailEnv } from '#lib/server/mail.js';
 import { publicOrigin, type OriginEnv } from '#lib/server/origin.js';
@@ -63,7 +63,9 @@ export async function notifyCoordinators(
 		if (went < to.length)
 			console.error(`[enquiry] hub mail for enquiry ${saved.id}: ${went} of ${to.length} sent`);
 	}
-	if (outcome === 'sent' || isFake(env)) {
+	// Retired script: the hub's sender was the only one. A failure stays 'failed' ("Email not
+	// sent" on /admin) and the pull tries again (retryEnquiryEmails).
+	if (outcome === 'sent' || isFake(env) || scriptRetired(env)) {
 		try {
 			await setEnquiryNotify(db, saved.id, outcome, now);
 		} catch (e) {

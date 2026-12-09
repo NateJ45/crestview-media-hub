@@ -5,7 +5,7 @@ import { env } from 'cloudflare:workers';
 import { avInHub, readAvOverlap } from '#lib/server/av-rota.js';
 import { avDifferences, type AvDiff } from '#lib/server/av-check.js';
 import { housekeepingPlan, recentHousekeeping } from '#lib/server/av-housekeeping.js';
-import { pullSnapshot } from '#lib/server/sheet.js';
+import { pullSnapshot, scriptRetired } from '#lib/server/sheet.js';
 import { requireLead } from '#lib/server/guards.js';
 import type { PageServerLoad } from './$types';
 
@@ -13,7 +13,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireLead(locals, 'av', url, 'rota.read');
 	depends('rota:data');
 	// The Sheet is read now (a few seconds), so the list streams in under the header.
-	const check: Promise<{ ok: boolean; diffs: AvDiff[] }> = (async () => {
+	// Once the script is retired (scriptRetired) the Sheet is never read: nothing to compare.
+	const check: Promise<{ ok: boolean; diffs: AvDiff[]; retired?: boolean }> = (async () => {
+		if (scriptRetired(env)) return { ok: true, diffs: [], retired: true };
 		try {
 			return { ok: true, diffs: await avDifferences(env.DB, await pullSnapshot(env)) };
 		} catch {

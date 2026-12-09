@@ -14,7 +14,7 @@
 // `sendMail` never throws and never logs an address, a subject, a body or a key: only the
 // transport and a reason. Callers fall back to the script's own email when it answers not sent.
 import { isBareEmail } from '#lib/contact-link.js';
-import { callAction, isFake, type SheetEnv } from './sheet.js';
+import { callAction, isFake, scriptRetired, type SheetEnv } from './sheet.js';
 
 export interface MailEnv extends SheetEnv {
 	MAIL_API_KEY?: string;
@@ -93,12 +93,17 @@ function testTo(env: MailEnv): string | null | false {
 export function mailTransport(env: MailEnv): MailTransport | null {
 	if (testTo(env) === false) return null;
 	if (env.MAIL_API_KEY?.trim() && isFromAddress(env.MAIL_FROM)) return 'api';
-	if (env.MAIL_RELAY === 'on' && !isFake(env)) return 'relay';
+	// The relay is the script's Gmail: never once the script is retired.
+	if (env.MAIL_RELAY === 'on' && !isFake(env) && !scriptRetired(env)) return 'relay';
 	return null;
 }
 
-/** One hub email's own switch (exactly `on`). Off, the script sends it as before. */
+/**
+ * One hub email's own switch (exactly `on`). Off, the script sends it as before. Once the script
+ * is retired the hub is the only sender, so the switch counts as on.
+ */
 export function hubMailOn(env: MailEnv, kind: 'signin' | 'enquiry'): boolean {
+	if (scriptRetired(env)) return true;
 	return (kind === 'signin' ? env.MAIL_SIGNIN : env.MAIL_ENQUIRY) === 'on';
 }
 
