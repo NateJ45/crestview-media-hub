@@ -1114,6 +1114,7 @@ export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
 	return {
 		key: g.key,
 		label: g.label,
+		blurb: g.blurb,
 		icon: g.icon,
 		section: g.section,
 		href: tabs[0].href,
