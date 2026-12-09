@@ -626,7 +626,7 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/worship': 'This Sunday for the band',
 	'/worship/order': 'The run of the service',
 	'/worship/news': 'What the band needs to know',
-	'/admin': 'What needs a leader today'
+	'/admin': 'What needs you as a leader today'
 };
 
 /** An item's More sheet line: its own `blurb`, else the page's entry in `NAV_BLURBS`. */
