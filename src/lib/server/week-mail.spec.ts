@@ -79,6 +79,19 @@ describe('the Sunday emails', () => {
 				.sort()
 		).toEqual(['pat@example.org', 'sam@example.org']);
 	});
+	it('waits when the sends for the day are used up, spending no try, then sends', async () => {
+		const day = new Date().toISOString().slice(0, 10); // the cap counts the real day
+		await db.prepare('INSERT INTO mail_sends (day, n) VALUES (?, 90)').bind(day).run();
+		expect(await run({ MAIL_WEEK: 'on', DB: db as unknown as D1Database }, WED)).toBe(0);
+		expect(fetcher).not.toHaveBeenCalled();
+		const rows = await db
+			.prepare("SELECT state, tries FROM member_mail WHERE kind = 'week'")
+			.all<{ state: string; tries: number }>();
+		expect(rows.results.length).toBe(2);
+		expect(rows.results.every((r) => r.state === 'failed' && r.tries === 0)).toBe(true);
+		await db.prepare('UPDATE mail_sends SET n = 0').run();
+		expect(await run({ MAIL_WEEK: 'on', DB: db as unknown as D1Database }, WED)).toBe(2);
+	});
 	it('reminds a special service two days before, job holders only', async () => {
 		expect(await run({ MAIL_SPECIAL: 'on' }, WED)).toBe(1);
 		expect(sent()[0].to).toEqual(['sam@example.org']);

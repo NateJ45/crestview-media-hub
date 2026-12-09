@@ -60,6 +60,33 @@ export type MailResult =
 	| { ok: true; via: MailTransport; test: boolean }
 	| { ok: false; reason: 'off' | 'invalid' | 'limited' | 'refused' | 'unreachable' };
 
+/** The mail service's free plan: 100 emails a day, counted on its own (UTC) day. */
+export const DAY_LIMIT = 100;
+/** Kept back for sign-in codes, so nothing else can take the last of the day. */
+export const SIGNIN_RESERVE = 10;
+
+/**
+ * Take one of today's sends, or say there are none left: one guarded upsert, so two sends at once
+ * can never both take the last one. Sign-in may use all of the day; everything else stops
+ * SIGNIN_RESERVE short. A database that cannot answer lets the send through (a code must still go).
+ */
+export async function reserveSend(env: MailEnv, tag?: string, now = new Date()): Promise<boolean> {
+	if (!env.DB) return true;
+	const limit = tag === 'sign-in' ? DAY_LIMIT : DAY_LIMIT - SIGNIN_RESERVE;
+	try {
+		const r = await env.DB.prepare(
+			`INSERT INTO mail_sends (day, n) VALUES (?1, 1)
+			 ON CONFLICT (day) DO UPDATE SET n = n + 1 WHERE n < ?2`
+		)
+			.bind(now.toISOString().slice(0, 10), limit)
+			.run();
+		return r.meta.changes > 0;
+	} catch (e) {
+		console.error('[mail] send count failed', (e as Error).name);
+		return true;
+	}
+}
+
 /** Resend's send endpoint. One address, fixed: never from a setting. */
 export const MAIL_API_URL = 'https://api.resend.com/emails';
 /** The same limits as the script's relay (contract 1.14), so a mail fits either transport. */
@@ -216,6 +243,7 @@ export async function sendMail(
 	const isTest = !!test;
 	try {
 		if (via === 'api') {
+			if (!(await reserveSend(env, mail.tag))) return { ok: false, reason: 'limited' };
 			const res = await (deps.fetch ?? fetch)(MAIL_API_URL, {
 				method: 'POST',
 				headers: {
