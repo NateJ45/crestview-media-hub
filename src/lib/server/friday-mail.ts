@@ -1,6 +1,6 @@
 // The Friday reminder sent by the hub (docs/CREATIVE-SPLIT-PLAN.md "Moving off the Sheet script",
-// docs/REFERENCE.md "Friday reminder from the hub", docs/SWITCH.md). The same email POST
-// /api/emails builds for the script, to everyone holding a job on the coming Sunday's row, from
+// docs/REFERENCE.md "Friday reminder from the hub", docs/SWITCH.md). The Friday email /admin/emails
+// previews, to everyone holding a job on the coming Sunday's row, from
 // Friday 9 in church time. Standby and learning notes are week-mail.ts.
 //
 // Off unless the Worker secret MAIL_FRIDAY is exactly "on", the mail service is configured (never

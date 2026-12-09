@@ -1,7 +1,7 @@
 // The Sunday emails the script sends today (docs/EMAIL-PLAN.md, docs/SWITCH.md): the Wednesday email
 // (MAIL_WEEK), the two-days-before reminder for a special service (MAIL_SPECIAL), and the Friday
 // standby and learning note (with MAIL_FRIDAY). One per person, built by the same builder the
-// previews and POST /api/emails use. Each switches on only after the script's own trigger is removed.
+// previews use. Each switches on only after the script's own trigger is removed.
 import { calendarFile, dayCalendar } from './calendar-feed.js';
 import { extraBlocks } from './member-blocks.js';
 import { dueNow, type ControlKey } from '#lib/email-controls.js';

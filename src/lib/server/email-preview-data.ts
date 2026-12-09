@@ -1,7 +1,7 @@
 // The data behind the short emails: the chosen person's real rota rows, turned into the
 // inputs the builders take, with the coordinators' words (email templates) and the pinned
 // Team news. Used by /admin/emails (previews), the template editor (draft words) and
-// POST /api/emails (the Sheet's script asking for the built emails). Reads only; nothing here
+// (the hub senders). Reads only; nothing here
 // sends an email. On /admin/emails real one-tap links are signed only when the chosen person
 // is the signed-in viewer (a coordinator must not be able to mint a working "I'll be there"
 // link for someone else).
@@ -144,7 +144,7 @@ export interface BuildInput {
 	links: PreviewLinks;
 	/** Words to use instead of the published template (the editor's draft). */
 	copy?: EmailCopy;
-	/** Add "View in the hub" (the previews only, never what POST /api/emails builds). */
+	/** Add "View in the hub" (the previews only). */
 	viewInHub?: boolean;
 	/** The person's "stop these" page, when the email is one they may stop (friday-mail.ts). */
 	unsubscribe?: string;
