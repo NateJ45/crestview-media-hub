@@ -16,7 +16,9 @@ the move after would mean moving the band pages too.
 
 ### 0.1 The new path
 
-Recommended: **`/worship-team`**, with children `/worship-team/order`, `/worship-team/news` and
+**Decided 2026-12-09 (Nathan): `/worship-team`.** The band rota session builds Step 0 itself, before
+its own step 3, because its band pages depend on the move; this session writes only the plan.
+The reasoning, for the record: **`/worship-team`**, with children `/worship-team/order`, `/worship-team/news` and
 `/worship-team/<file id>`. Why:
 
 - It is **not under `/my`**. Worship-only guests (`guest` base role, a worship grant but no rota
@@ -458,7 +460,7 @@ before Leslie reviews the words; I could not do that from here.
 
 ## 6. Build order, when approved
 
-1. **Step 0, the workspace move (own PR, first, before or with band rota step 3).**
+1. **Step 0, the workspace move** (built by the band rota session, before its step 3).
 2. After the band rota's step 6 has landed: confirm the three Try choices and their routing (1.4).
 3. `pages/worship.ts`, the route, `hub.ts` entries, sitemap, analytics, `moved.ts` aliases, share card
    draft, specs. The loader shows the code default as soon as the page exists, so ship the route
@@ -491,7 +493,7 @@ For **Leslie** (the words are all guesses until Leslie answers):
 
 For **Nathan**:
 
-1. Signed-in workspace at `/worship-team` (not under `/my`, so worship-only guests can reach it)? Or `/band`?
+1. ~~Signed-in workspace path~~ Decided 2026-12-09: `/worship-team`.
 2. Rename: one app name for both teams ("Crestview Teams hub"), keep "Media hub", or the middle
    path (public pages keep their own team names, only the signed-in hub and emails change)?
 3. Keep the `media.crestviewchurch.com` address and `media@` sender for now? (recommended)
