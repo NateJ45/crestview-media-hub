@@ -21,6 +21,8 @@ export interface MailEnv extends SheetEnv {
 	/** "Crestview Media <media@example.org>" or a bare address, on the domain the service verified. */
 	MAIL_FROM?: string;
 	MAIL_RELAY?: string;
+	/** One bare address replies go to (Resend's reply_to), set as a Worker secret, never in the repo. Not on sign-in. */
+	MAIL_REPLY_TO?: string;
 	MAIL_TEST_TO?: string;
 	MAIL_SIGNIN?: string;
 	MAIL_ENQUIRY?: string;
@@ -85,6 +87,12 @@ export async function reserveSend(env: MailEnv, tag?: string, now = new Date()):
 		console.error('[mail] send count failed', (e as Error).name);
 		return true;
 	}
+}
+
+/** Where replies go: the one address in MAIL_REPLY_TO, if it is a bare address; never on sign-in. */
+function replyTo(env: MailEnv, mail: Mail): string {
+	const to = env.MAIL_REPLY_TO?.trim() ?? '';
+	return mail.tag !== 'sign-in' && isBareEmail(to) ? to : '';
 }
 
 /** Resend's send endpoint. One address, fixed: never from a setting. */
@@ -254,6 +262,7 @@ export async function sendMail(
 					from: fromAs(env.MAIL_FROM!, mail.fromName),
 					to: [mail.to.trim()],
 					subject: mail.subject.trim(),
+					...(replyTo(env, mail) ? { reply_to: [replyTo(env, mail)] } : {}),
 					text: mail.text,
 					html: mail.html,
 					...(mail.tag && /^[a-z0-9_-]{1,40}$/.test(mail.tag)
