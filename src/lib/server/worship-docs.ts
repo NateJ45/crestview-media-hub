@@ -396,7 +396,7 @@ export async function importDoc(
 	return { ok: true, id, ...c, replaced: !!existing, parsed: !!parsed, text: !!text };
 }
 
-function toBase64(bytes: Uint8Array): string {
+export function toBase64(bytes: Uint8Array): string {
 	let bin = '';
 	for (let i = 0; i < bytes.length; i += 0x8000)
 		bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));

@@ -714,6 +714,14 @@ Gear faults (`faults` table, `/admin/faults`) and the Sheet's `reportProblem` fo
 - **Before turning it on:** the church should have agreed the safeguarding section of the plan (questions 1 and 2). Leave "Include under-18s" off until it has: young people are then in no conversation at all, "Ask the leaders" included. Once the church agrees, turning "Include under-18s" on is the first thing to do (it opens Ask the leaders to young people too; their picture button still follows the "team area" photo answer). Realtime needs the sidecar deployed with the `CHAT` Durable Object (the deploy workflow does it when `workers/realtime` changes); without it screens still refresh every 20 seconds.
 - **Off again:** untick and save. Every chat page and door answers 404 and every button goes; messages stay in the database for leaders' records.
 
+### Worship orders by email (Resend inbound, built 2026-12-09)
+
+- **What:** `POST /api/worship-inbound` takes Resend's `email.received` event and imports the planner's attached orders (docs/REFERENCE.md "Worship documents"). It replaces the Apps Script's `worshipTick` once proven.
+- **Worker secrets:** `RESEND_INBOUND_SECRET` (the webhook's signing secret from Resend, `whsec_...`) and `WORSHIP_INBOUND_FROM` (the planner's address); `RESEND_INBOUND_KEY` only if `MAIL_API_KEY` cannot read received mail. Without the first the route is a 404.
+- **Turn on:** Resend, Receiving, add the inbound address on the church domain (DNS records from the church's DNS person), webhook `email.received` to the hub's `/api/worship-inbound`. The planner then emails her files to that address.
+- **Prove it:** a test email from Nathan only (add his address to `WORSHIP_INBOUND_FROM` for the test, remove it after); the file shows on /admin/worship as "Email". Keep `worshipTick` running until then, then delete its trigger.
+- **Off again:** delete the webhook in Resend or unset `RESEND_INBOUND_SECRET`.
+
 ### Direct messages (`chatDirect`, off; built 2026-12-05)
 
 - **Where:** the same Team chat group: "Direct messages", with the sentence "Private messages between adults. Leaders cannot read them; a reported message is shown to leaders. Under-18s are never in them."

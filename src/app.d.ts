@@ -142,6 +142,12 @@ declare global {
 			PCO_SECRET?: string;
 			/** The Planning Center webhook subscription's authenticity secret. Unset = /api/pco is a 404. */
 			PCO_WEBHOOK_SECRET?: string;
+			/** Svix signing secret of the Resend inbound webhook (worship-inbound.ts). Unset = /api/worship-inbound is a 404. */
+			RESEND_INBOUND_SECRET?: string;
+			/** The planner's address(es) the inbound route accepts (a secret: never in the repo). */
+			WORSHIP_INBOUND_FROM?: string;
+			/** Optional Resend key for fetching received attachments; else MAIL_API_KEY is used. */
+			RESEND_INBOUND_KEY?: string;
 			/** Bearer token for the desktop companion feed (/api/companion). Unset = the feed is a 401. */
 			COMPANION_TOKEN?: string;
 			/** The rota name the companion feed answers for (a secret: names stay out of the repo). */
