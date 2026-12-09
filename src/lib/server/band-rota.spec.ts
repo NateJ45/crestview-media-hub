@@ -252,7 +252,7 @@ describe('signing in as a band-only person', () => {
 });
 
 describe('one writer', () => {
-	it('only band-rota.ts, band-member.ts and band-setlist.ts (and the migration and specs) names band_ tables', () => {
+	it('only band-rota.ts, band-member.ts, band-setlist.ts and band-mail.ts (and the migration and specs) names band_ tables', () => {
 		const hits: string[] = [];
 		const walk = (dir: string) => {
 			for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -268,6 +268,8 @@ describe('one writer', () => {
 		walk('src');
 		expect(hits.sort()).toEqual([
 			'src/lib/server/band-desk.spec.ts',
+			'src/lib/server/band-mail.spec.ts',
+			'src/lib/server/band-mail.ts',
 			'src/lib/server/band-member.ts',
 			'src/lib/server/band-rota.spec.ts',
 			'src/lib/server/band-rota.ts',

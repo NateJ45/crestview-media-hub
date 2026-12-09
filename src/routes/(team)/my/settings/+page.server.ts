@@ -58,9 +58,11 @@ function emailSettingsOpen(roles: App.Locals['roles']): EmailSetting[] {
 	if (env.MAIL_GEAR === 'on') out.push('gear');
 	if (env.MAIL_SHOOTS === 'on' && can(roles, 'shoots.read')) out.push('shoots');
 	if (env.MAIL_EVENTS === 'on') out.push('events');
+	if (env.BAND_EMAILS === 'on' && can(roles, 'band.read')) out.push('band');
 	if (env.MAIL_DIGEST === 'on') out.push('digest');
 	if (
 		(env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.manage')) ||
+		(env.BAND_EMAILS === 'on' && can(roles, 'band.manage')) ||
 		(env.MAIL_LEADERS === 'on' && can(roles, 'rota.read', 'av'))
 	)
 		out.push('leaders');

@@ -44,7 +44,8 @@ export const THANKS = {
 	cant: 'The sooner it is picked up, the calmer Sunday will be.',
 	leaders: 'Thanks for looking after the team.',
 	dates: 'Thank you for every one of these.',
-	away: 'Thanks. It saves asking you to swap later.'
+	away: 'Thanks. It saves asking you to swap later.',
+	band: 'Thanks for serving with the band.'
 } as const;
 
 const thanks = (s: string) => para(s, { muted: true });
@@ -409,5 +410,68 @@ export function yearBlocks(i: { origin: string; year: string; served: number }):
 		]),
 		para('Every one of those was a morning people could see, hear and join from home. Thank you.'),
 		button('Open the hub', hub(i.origin, '/my'))
+	];
+}
+
+/** One band seat as an email draws it: facts about the reader's own seat and the set, nothing else. */
+export interface BandSeatMail {
+	date: string;
+	service: string;
+	position: string;
+	callTime: string;
+	rehearsal: string;
+	/** The set in order; `key` is the reader's own key when they gave one, else the song's. */
+	songs: { title: string; key: string }[];
+	/** The others on this service, first name and position, e.g. "Sam (Keys)". */
+	with: string[];
+	confirmed: boolean;
+}
+
+function bandSeatBlocks(seats: BandSeatMail[]): MailBlock[] {
+	return seats.flatMap((s) => [
+		sectionTitle(`${monthDay(s.date)}, ${s.service}`),
+		details([
+			['Your seat', s.position],
+			['Call time', s.callTime || 'To be confirmed'],
+			...(s.rehearsal ? [['Rehearsal', s.rehearsal] as [string, string]] : []),
+			['Your answer', s.confirmed ? "You said you'll be there." : 'Not yet']
+		]),
+		...(s.songs.length
+			? [bullets(s.songs.map((x) => (x.key ? `${x.title}, in ${x.key}` : x.title)))]
+			: [para('The setlist is not up yet.', { muted: true })]),
+		...(s.with.length ? [para(`With you: ${s.with.join(', ')}.`, { muted: true })] : [])
+	]);
+}
+
+/** The band week: each seat in the next seven days, the call, the rehearsal and the set. */
+export function bandWeekBlocks(i: { origin: string; seats: BandSeatMail[] }): MailBlock[] {
+	return [
+		para(
+			i.seats.length === 1
+				? 'You have a seat on the band this week.'
+				: 'You have seats on the band this week.'
+		),
+		...bandSeatBlocks(i.seats),
+		button('Open my Sundays', hub(i.origin, '/worship-team/band'), { arrow: true }),
+		thanks(THANKS.band)
+	];
+}
+
+/** The Friday nudge: only seats the person has not answered yet. */
+export function bandFridayBlocks(i: { origin: string; seats: BandSeatMail[] }): MailBlock[] {
+	return [
+		para('A quick answer helps the leaders plan. Say "I\'ll be there", or "I can\'t make it".'),
+		...bandSeatBlocks(i.seats),
+		button('Answer on the hub', hub(i.origin, '/worship-team/band'), { arrow: true }),
+		thanks(THANKS.band)
+	];
+}
+
+/** A worship leader's alert: what happened, first names only, and the place to settle it. */
+export function bandAlertBlocks(i: { origin: string; line: string; path: string }): MailBlock[] {
+	return [
+		para(i.line),
+		button('Open the band desk', hub(i.origin, i.path), { arrow: true }),
+		thanks(THANKS.leaders)
 	];
 }

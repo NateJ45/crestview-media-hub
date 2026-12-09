@@ -657,6 +657,21 @@ export async function lastBandCheckIn(db: D1Database, rota: string): Promise<str
 	return r?.at ?? null;
 }
 
+/** Check-ins sent since a moment: the id and first name only (a leader alert, band-mail.ts). */
+export async function recentBandCheckIns(
+	db: D1Database,
+	since: string
+): Promise<{ id: number; first: string }[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT id, rota FROM band_forms
+			 WHERE kind = 'checkin' AND archived_at IS NULL AND sent_at >= ? ORDER BY sent_at`
+		)
+		.bind(since)
+		.all<{ id: number; rota: string }>();
+	return (results ?? []).map((r) => ({ id: r.id, first: firstName(r.rota) }));
+}
+
 // ---------- the band rota by first name ----------
 
 export interface RotaRow {

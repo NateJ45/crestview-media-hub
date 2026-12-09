@@ -137,6 +137,16 @@ The shoot-week email and Creative leader alerts (docs/REFERENCE.md "Creative ema
 2. Set `MAIL_TEST_TO` to your own address, then `npx wrangler secret put CREATIVE_EMAILS` and enter `on`. Everything arrives tagged `[TEST]`. A test send counts as sent, so that week's shoot email does not go again once test mode is off: switch test mode off before the Wednesday you want it to reach people. `MAIL_TEST_TO` also redirects enquiry emails the hub sends (never sign-in).
 3. `npx wrangler secret delete MAIL_TEST_TO`.
 
+## Worship band emails (`BAND_EMAILS`, built 2026-12-09, off)
+
+The band week email, the Friday reminder for an unanswered seat (with a phone notice when push is on) and worship leader alerts (docs/REFERENCE.md "Worship band rota", "Band emails and phone notices"). Needs a sender first ("Hub mail" above), and the hub setting `bandRota` on in Hub settings. Both must be on: either one off sends and writes nothing.
+
+1. Check the three emails at `/admin/emails` ("Worship band week", "Worship band Friday reminder", "Worship band leader alert") and send yourself a test of each.
+2. Set `MAIL_TEST_TO` to your own address, then `npx wrangler secret put BAND_EMAILS` and enter `on`. Everything arrives tagged `[TEST]`. A test send counts as sent for that week, so switch test mode off before the Wednesday you want it to reach people. The first run marks anything already waiting for the leaders as seen, so old declines are never sent.
+3. `npx wrangler secret delete MAIL_TEST_TO`.
+
+Way back: `npx wrangler secret delete BAND_EMAILS` (or leave `bandRota` off). People can stop their own with "Worship band" in My settings.
+
 ## Rota change and cover emails (`MAIL_ROTA`, `MAIL_COVER`, built 2026-12-08, off)
 
 The script sends neither of these, so there is no trigger to remove. Needs the mail service, and `LINK_SECRET` for the cover buttons.
