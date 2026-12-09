@@ -13,7 +13,7 @@ import { sendMail, type MailDeps, type MailEnv } from './mail.js';
 import { memberEmail } from './sunday-mail.js';
 import { publicOrigin, type OriginEnv } from './origin.js';
 import type { Action } from '#lib/rota-types.js';
-import { callAction } from './sheet.js';
+import { callAction, scriptRetired } from './sheet.js';
 import { jobsOf } from '#lib/team.js';
 
 export type AlertEnv = MailEnv & OriginEnv & { MAIL_ALERTS?: string };
@@ -131,7 +131,8 @@ export async function sendLeaderAlert(
 		console.error('[leader alert] did not send', (e as Error).name);
 		ok = false;
 	}
-	if (ok || !hubTakesAlerts(env)) return;
+	// Retired script: no second sender (scriptRetired); the failure is in the log above.
+	if (ok || !hubTakesAlerts(env) || scriptRetired(env)) return;
 	try {
 		const res = await callAction(
 			env,

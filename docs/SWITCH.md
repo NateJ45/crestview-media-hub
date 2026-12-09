@@ -59,7 +59,7 @@ maintainer only:
 
 Script property first, then the Worker secret, both exactly `on`. With it on the hub keeps the AV rota, the script answers AV writes with `moved`, the Google Forms are closed and only `worshipTick` is installed. Way back: delete both, run `installTriggers` in the script, reopen any form on its Responses tab, and copy the hub's changes into the Sheet from `/admin/rota-check`. Sections below that call the Sheet the master are history.
 
-Since 2026-12-09 the pull does not fetch the Sheet either while both this and `CREATIVE_IN_HUB` are on: it starts from the mirror (docs/REFERENCE.md "AV rota in the hub", "The pull without the Sheet"). To make it fetch again, set the Worker secret `SHEET_PULL` to exactly `on` (the way back above needs it); delete it to stop. Unset is the normal state.
+Since 2026-12-09 the pull does not fetch the Sheet either while both this and `CREATIVE_IN_HUB` are on: it starts from the mirror (docs/REFERENCE.md "AV rota in the hub", "The pull without the Sheet"). The same day the hub stopped calling the script for anything (docs/REFERENCE.md "Rota sync", "The script is retired"): sign-in, enquiry, team mail and leader alerts go only through the hub's sender, and `MAIL_SIGNIN`, `MAIL_ENQUIRY` and `MAIL_RELAY` no longer matter. To make it fetch and call the script again, set the Worker secret `SHEET_PULL` to exactly `on` (the way back above needs it); delete it to stop. Unset is the normal state.
 
 ## The switches
 
@@ -104,6 +104,8 @@ Order, because the published privacy page must say so first:
 Way back: delete the secret (`wrangler secret delete WEB_ANALYTICS`), then put the privacy wording back if it should no longer mention analytics.
 
 ## Hub mail (`MAIL_*`, built 2026-12-06, sign-in email ON since 2026-12-08)
+
+**Since 2026-12-09 the script is retired**: the hub is the only sender for sign-in and enquiry emails, whatever their switches say, and nothing falls back to the script (section "AV rota in the hub" above). The steps below are history.
 
 The hub's own sender for the sign-in email and the "Try a Sunday" enquiry email (docs/REFERENCE.md "Hub mail", plan step 4, option B). Six Hub Worker secrets (set since 2026-12-08: `MAIL_API_KEY`, `MAIL_FROM`, `MAIL_SIGNIN`; the Resend domain is verified, with a DKIM TXT and the `send` and `rsend` CNAMEs; `MAIL_ENQUIRY` is still off): `MAIL_API_KEY` and `MAIL_FROM` (the mail service), `MAIL_RELAY` (`on`: the script's `sendTeamMail` as a stopgap sender), `MAIL_TEST_TO` (test mode), and one switch per email, `MAIL_SIGNIN` and `MAIL_ENQUIRY` (exactly `on`). With a switch on and no sender, or a sender failing, the script sends that email as it does today, so nothing is ever dropped.
 

@@ -31,7 +31,11 @@
 			<Skeleton lines={3} />
 		</Card>
 	{:then check}
-		{#if !check.ok}
+		{#if check.retired}
+			<Card class="s-12" title="The Sheet is retired" sem="av-diffs">
+				<p>The hub keeps the rota and no longer reads the Sheet, so there is nothing to compare.</p>
+			</Card>
+		{:else if !check.ok}
 			<Card class="s-12" title="The Sheet could not be read just now" sem="av-diffs">
 				<p>The card above is from the last check. Try again in a few minutes.</p>
 			</Card>
