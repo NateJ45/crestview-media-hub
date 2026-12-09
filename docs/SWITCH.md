@@ -137,6 +137,17 @@ The shoot-week email and Creative leader alerts (docs/REFERENCE.md "Creative ema
 2. Set `MAIL_TEST_TO` to your own address, then `npx wrangler secret put CREATIVE_EMAILS` and enter `on`. Everything arrives tagged `[TEST]`. A test send counts as sent, so that week's shoot email does not go again once test mode is off: switch test mode off before the Wednesday you want it to reach people. `MAIL_TEST_TO` also redirects enquiry emails the hub sends (never sign-in).
 3. `npx wrangler secret delete MAIL_TEST_TO`.
 
+## Worship band rota (hub setting `bandRota`, built 2026-12-09, off)
+
+Turns on the band's side of the hub (docs/REFERENCE.md "Worship band rota"): the leaders' Band desk under Schedule (Schedule, People, Setup), the "Band" place in the Worship workspace (My Sundays, Band rota, Setlists, AV crew, Me), the band tours, learning path and help cards, and the band's songs on This Sunday. Off, every band page is a 404 and nothing shows anywhere. It sends no email by itself ("Worship band emails" below is its own switch).
+
+1. In Hub settings, check `bandRota` is off, then get ready before turning it on: Leslie opens Band, Setup and checks the positions and the usual band for each kind of service (the Contemporary template first).
+2. Leslie adds the band on Band, People ("Add someone from the Roster", or "Add someone new"), and says what each person plays or sings.
+3. Turn `bandRota` on in Hub settings. Leslie opens Band, Schedule (this makes the next Sundays) and fills the next few Sundays, then adds songs on Setlists.
+4. Tell the band to open Band in the Worship workspace. Each page has a short tour offered under "Tours and help".
+
+Way back: turn `bandRota` off in Hub settings. Nothing is deleted; the band's data stays and comes back when it is turned on again. `BAND_EMAILS` (below) is Nathan's secret and stays his.
+
 ## Worship band emails (`BAND_EMAILS`, built 2026-12-09, off)
 
 The band week email, the Friday reminder for an unanswered seat (with a phone notice when push is on) and worship leader alerts (docs/REFERENCE.md "Worship band rota", "Band emails and phone notices"). Needs a sender first ("Hub mail" above), and the hub setting `bandRota` on in Hub settings. Both must be on: either one off sends and writes nothing.

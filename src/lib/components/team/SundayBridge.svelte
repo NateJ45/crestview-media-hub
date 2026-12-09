@@ -24,6 +24,7 @@
 	import ScheduleStrip from '#lib/components/team/ScheduleStrip.svelte';
 	import HelpLinks from '#lib/components/team/HelpLinks.svelte';
 	import JobGuide from '#lib/components/team/JobGuide.svelte';
+	import BandSetlist from '#lib/components/team/BandSetlist.svelte';
 	import { sundayShelved } from '#lib/sunday-shelf.js';
 	import HereButton from '#lib/components/team/HereButton.svelte';
 	import RunTimeline from '#lib/components/console/RunTimeline.svelte';
@@ -477,6 +478,7 @@
 						{#each data.jobGuides ?? [] as g (g.key)}
 							<JobGuide guide={g} several={(data.jobGuides ?? []).length > 1} />
 						{/each}
+						{#if data.band?.length}<BandSetlist days={data.band} />{/if}
 					{/if}
 
 					{#if runFor && !run}

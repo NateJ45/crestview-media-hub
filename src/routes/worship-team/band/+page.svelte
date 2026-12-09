@@ -72,8 +72,12 @@
 			When the worship leader puts you on a Sunday, it shows here.
 		</EmptyState>
 	{:else}
-		{#each data.seats as s (s.serviceKey + s.slotId)}
-			<Card title={fmtDay(s.date)} label={`${fmtDay(s.date)} ${serviceWords(s.kind, s.name)}`}>
+		{#each data.seats as s, i (s.serviceKey + s.slotId)}
+			<Card
+				title={fmtDay(s.date)}
+				label={`${fmtDay(s.date)} ${serviceWords(s.kind, s.name)}`}
+				tour={i === 0 ? 'band-seat' : undefined}
+			>
 				<p class="band-lead">
 					{positionName(data.positions, s.positionId)}, {serviceWords(s.kind, s.name)}
 				</p>
@@ -108,7 +112,7 @@
 							? 'You are down as there.'
 							: 'Not answered yet.'}
 				</p>
-				<div class="band-inline">
+				<div class="band-inline" data-tour={i === 0 ? 'band-answer' : undefined}>
 					{#if s.declined}
 						<form method="POST" action="?/decline" use:enhance>
 							<Hidden fields={{ serviceKey: s.serviceKey, on: 'no' }} />

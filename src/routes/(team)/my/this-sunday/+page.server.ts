@@ -9,6 +9,7 @@ import { personKey } from '#lib/server/person-key.js';
 import { addDays, servicesInRange, sundaysFor, todayIso } from '#lib/server/db.js';
 import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
+import { bandSetlistFor } from '#lib/server/band-this-sunday.js';
 import { orderDay, regularDayAfter } from '#lib/server/team-order.js';
 import { getUsualOrders } from '#lib/server/order-docs.js';
 import { helpFor } from '#lib/server/help-links.js';
@@ -129,28 +130,47 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 					)
 				: []
 	);
-	const [team, mine, days, usual, here, live, sunday, worship, yours, help, crew, upkeep, guides] =
-		await Promise.all([
-			teamP,
-			mineP,
-			daysP,
-			usualP,
-			hereP,
-			liveP,
-			sundayP,
-			worshipP,
-			yoursP,
-			helpP,
-			crewP,
-			upkeepP,
-			guidesP
-		]);
+	// The band's songs for that day (titles and keys), only while bandRota is on and a list exists.
+	const bandP = teamP.then((team) => bandSetlistFor(env.DB, team.date));
+	const [
+		team,
+		mine,
+		days,
+		usual,
+		here,
+		live,
+		sunday,
+		worship,
+		yours,
+		help,
+		crew,
+		upkeep,
+		guides,
+		band
+	] = await Promise.all([
+		teamP,
+		mineP,
+		daysP,
+		usualP,
+		hereP,
+		liveP,
+		sundayP,
+		worshipP,
+		yoursP,
+		helpP,
+		crewP,
+		upkeepP,
+		guidesP,
+		bandP
+	]);
 	const upkeepDue = upkeep ? upkeep.length : 0;
 	return {
 		here,
 		help,
 		// How your job works: one entry per job you hold that day (two at most).
 		jobGuides: guides,
+		// The band's setlist for the day, read only (empty while the band rota is off).
+		band,
 		// Your own jobs that day with their times, for the lead card (arrive by, room).
 		myJobs: yours ? mine.next!.jobs : [],
 		crew: crew.filter((c) => c.date === team.date?.slice(0, 10)),
