@@ -16,7 +16,6 @@ import {
 	type GoPayload
 } from './go-links';
 import { openGo } from './go-pages';
-import { sign } from './sheet';
 
 const SECRET = 'test-link-secret-not-real';
 const NOW = Date.parse('2026-11-25T15:00:00Z');

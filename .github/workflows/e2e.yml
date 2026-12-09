@@ -98,7 +98,6 @@ jobs:
           {
             echo "BETTER_AUTH_SECRET=$(r)"
             echo "NOTIFY_SECRET=$(r)"
-            echo "SHEET_SECRET=$(r)"
             echo "ADMIN_EMAILS=pat@example.com"
             echo "ROTA_SEED=fixture"
           } > .dev.vars

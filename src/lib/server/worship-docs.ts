@@ -19,15 +19,7 @@ import { getMeta } from './db.js';
 import { readDocx } from './docx.js';
 import { readPdfLines } from './pdf-text.js';
 import { docxText, pdfText } from '#lib/worship-text.js';
-import { bodyText } from './read-capped.js';
-import { verify } from './sheet.js';
-import {
-	needsAi,
-	orderAiFor,
-	WORSHIP_AI_LIMITS,
-	type AiBinding,
-	type OrderAi
-} from './worship-ai.js';
+import { needsAi, WORSHIP_AI_LIMITS, type OrderAi } from './worship-ai.js';
 import {
 	classify,
 	nyDay,
@@ -56,12 +48,6 @@ export const WORSHIP_LIMITS = {
 	subject: 300,
 	messageId: 200
 };
-
-/**
- * The whole signed request to /api/worship-docs: the largest file as base64 (4/3 of
- * fileBytes) plus the envelope. Anything bigger is refused before it is read.
- */
-const WORSHIP_BODY_BYTES = Math.ceil((WORSHIP_LIMITS.fileBytes * 4) / 3) + 1_000_000;
 
 export const WORSHIP_MIMES: Record<string, string> = {
 	pdf: 'application/pdf',
@@ -297,7 +283,7 @@ export interface ImportOptions {
 }
 
 /**
- * Store one attachment: the Gmail import (`handleWorshipUpload`) and a coordinator's upload on
+ * Store one attachment: the Resend inbound email (`worship-inbound.ts`) and a coordinator's upload on
  * /admin/worship (`uploadWorshipDoc`) both come through here. The same email and file name
  * again replaces the stored file and row (and brings an archived one back), so a second run
  * never makes a copy.
@@ -469,36 +455,6 @@ export async function uploadWorshipDoc(
 		now,
 		{ by, fix, ai }
 	);
-}
-
-/** POST /api/worship-docs: signed like every Sheet call; event "worshipDoc". */
-export async function handleWorshipUpload(
-	env: { DB: D1Database; MEDIA: R2Bucket; SHEET_SECRET?: string; AI?: AiBinding },
-	request: Request,
-	now = Date.now()
-): Promise<Response> {
-	const reply = (body: unknown, status = 200) =>
-		new Response(JSON.stringify(body), {
-			status,
-			headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
-		});
-	// Refused before a byte is read when it says it is too big, and reading stops at the cap.
-	const text = await bodyText(request, WORSHIP_BODY_BYTES);
-	if (text === null) return reply({ ok: false, reason: 'too_large' }, 413);
-	let body: unknown;
-	try {
-		body = JSON.parse(text);
-	} catch {
-		return reply({ ok: false, reason: 'malformed' }, 400);
-	}
-	const v = await verify(env.SHEET_SECRET ?? '', body, now);
-	if (!v.ok) return reply({ ok: false, reason: v.reason }, 401);
-	const p = v.payload as { event?: unknown } | null;
-	if (p?.event !== 'worshipDoc') return reply({ ok: false, reason: 'unknown_action' }, 400);
-	// Only now, with the signature checked, is the AI reader looked up (and only maybe used).
-	const ai = await orderAiFor(env, env.DB, { now: new Date(now) });
-	const r = await importDoc(env.DB, env.MEDIA, p, new Date(now), { ai });
-	return reply(r, r.ok ? 200 : 400);
 }
 
 export async function getWorshipDoc(db: D1Database, id: string): Promise<WorshipDoc | null> {

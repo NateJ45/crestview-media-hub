@@ -54,8 +54,6 @@ declare global {
 	namespace Cloudflare {
 		// Secrets set with `wrangler secret put`, so `wrangler types` cannot see them.
 		interface Env {
-			/** Verifies the signed POST /api/worship-docs (the retired script's import). Unset = that route refuses. */
-			SHEET_SECRET?: string;
 			NOTIFY_SECRET: string;
 			/** "fixture": an empty mirror is seeded from fixtures/snapshot.json (dev and CI only, never live). */
 			ROTA_SEED?: string;
