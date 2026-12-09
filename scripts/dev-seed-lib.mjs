@@ -657,11 +657,34 @@ export function seedSql(now = new Date()) {
 			'hub',
 			'Hub settings',
 			'',
-			{ youthAccount: true, teamFocus: true, teamChat: true },
+			{ youthAccount: true, teamFocus: true, teamChat: true, bandRota: true },
 			now
 		),
 		`INSERT INTO role_grants (subject, kind, role, granted_by, granted_at, name) SELECT 'jordan@example.com', 'email', 'youthCreator', ${q(SEED_NAME)}, ${at}, 'Jordan' WHERE NOT EXISTS (SELECT 1 FROM role_grants WHERE kind = 'email' AND subject = 'jordan@example.com' AND role = 'youthCreator' AND revoked_at IS NULL);`,
 		`INSERT INTO role_grants (subject, kind, role, granted_by, granted_at, name) SELECT 'pat@example.com', 'email', 'youthApprover', ${q(SEED_NAME)}, ${at}, 'Pat' WHERE NOT EXISTS (SELECT 1 FROM role_grants WHERE kind = 'email' AND subject = 'pat@example.com' AND role = 'youthApprover' AND revoked_at IS NULL);`
+	);
+	// The worship band desk (docs/REFERENCE.md "Worship band rota"; hub setting `bandRota` is on above).
+	// Sam and Jordan join the band with a skill each, and the next Sunday's Contemporary band service
+	// gets two filled seats. The service comes from the Sheet mirror (the fixture sync owns it), so
+	// when the mirror is still empty at seed time nothing is added here and the desk makes the
+	// service itself when a leader opens it. Rows mirror the shapes in src/lib/server/band-rota.ts
+	// (members, skills, services, slots); only that module writes them in src/.
+	out.push(
+		...[
+			['Sam', 'acoustic', 'plays'],
+			['Jordan', 'lead-vocal', 'leads']
+		].flatMap(([who, pos, level]) => [
+			`INSERT INTO band_members (rota, since, updated_at, updated_by) VALUES (${q(who)}, ${q(now.toISOString().slice(0, 10))}, ${at}, ${q(SEED_NAME)}) ON CONFLICT (rota) DO NOTHING;`,
+			`INSERT INTO band_skills (rota, position_id, level, updated_at, updated_by) VALUES (${q(who)}, ${q(pos)}, ${q(level)}, ${at}, ${q(SEED_NAME)}) ON CONFLICT (rota, position_id) DO NOTHING;`
+		]),
+		`INSERT OR IGNORE INTO band_services (service_key, service_id, date, kind, name, needed, call_time, rehearsal_at, updated_at, updated_by) SELECT id || ':cont', id, date, 'cont', '', 1, '8:15', '', ${at}, ${q(SEED_NAME)} FROM services WHERE special = 0 AND date >= date('now') ORDER BY date LIMIT 1;`,
+		...[
+			['lead-vocal', 'Jordan'],
+			['acoustic', 'Sam']
+		].map(
+			([pos, who]) =>
+				`INSERT OR IGNORE INTO band_slots (service_key, position_id, seat, person, version, updated_at, updated_by) SELECT service_key, ${q(pos)}, 1, ${q(who)}, 2, ${at}, ${q(SEED_NAME)} FROM band_services WHERE updated_by = ${q(SEED_NAME)} AND kind = 'cont' ORDER BY date LIMIT 1;`
+		)
 	);
 	const YOUTH_TICKS = [
 		'ycheck-location',

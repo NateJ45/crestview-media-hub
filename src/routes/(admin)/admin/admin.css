@@ -486,3 +486,74 @@ a.adm-rowname:hover,
 a.adm-rowname:focus-visible {
 	text-decoration: underline;
 }
+
+/* The band desk (docs/DESIGN.md "Band desk"): seat buttons, the pick list and the two layouts. */
+.band-wide {
+	display: none;
+}
+.band-narrow {
+	display: flex;
+}
+@media (min-width: 1024px) {
+	.band-wide {
+		display: block;
+	}
+	.band-narrow {
+		display: none;
+	}
+}
+.band-head {
+	display: block;
+	font-weight: var(--w-semi);
+}
+.band-sub {
+	display: block;
+	color: var(--ink3);
+	font-size: var(--t-sm);
+}
+.band-seat,
+.band-cand {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--s-1) var(--s-2);
+	width: 100%;
+	min-height: var(--ctl);
+	padding: var(--s-1) var(--s-2);
+	border: 0;
+	border-radius: var(--r-sm);
+	background: transparent;
+	color: var(--ink);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	transition: background var(--dur-2) var(--ease-out);
+}
+.band-seat:hover:not(:disabled),
+.band-cand:hover {
+	background: var(--bg);
+}
+.band-seat:disabled {
+	cursor: default;
+}
+.band-who {
+	font-weight: var(--w-semi);
+}
+.band-line,
+.band-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--s-2) var(--s-3);
+	padding-block: var(--s-1);
+}
+.band-pos {
+	color: var(--ink2);
+}
+@media (prefers-reduced-motion: reduce) {
+	.band-seat,
+	.band-cand {
+		transition: none;
+	}
+}

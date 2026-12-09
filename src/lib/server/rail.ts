@@ -18,7 +18,8 @@ import { currentRun } from './live.js';
 import { bellItems } from '#lib/notices.js';
 import { confirmationsOfFrom, isConfirmed } from './confirmations.js';
 import { finishedToday } from '#lib/service-day.js';
-import { getMeta, sundaysFor, todayIso } from './db.js';
+import { addDays, getMeta, sundaysFor, todayIso } from './db.js';
+import { bandForQueue } from './band-rota.js';
 import { forYou, formLinks } from './for-you.js';
 import { getHubSettings } from './hub-settings.js';
 import { overviewData } from './admin-data.js';
@@ -218,7 +219,8 @@ export async function needsItems(
 		shoots,
 		upkeep,
 		prep,
-		childAsks
+		childAsks,
+		band
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
@@ -243,7 +245,8 @@ export async function needsItems(
 		shootsForQueue(db, roles, today),
 		upkeepForQueue(db, roles, today),
 		can(roles, 'prep.manage') ? needsForQueue(db, new Date(), today) : [],
-		can(roles, 'guardians.manage') ? childAsksForQueue(db) : []
+		can(roles, 'guardians.manage') ? childAsksForQueue(db) : [],
+		bandForQueue(db, can(roles, 'band.manage'), today, addDays(today, 20)).catch(() => [])
 	]);
 	const people = await peoplePromise;
 	const chatReports = await chatPromise;
@@ -282,6 +285,7 @@ export async function needsItems(
 					upkeep,
 					prep,
 					childAsks,
+					band,
 					youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted }
 				},
 				// The sync line is left out of the count: the rail shows the sync state itself.
