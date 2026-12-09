@@ -18,6 +18,10 @@
 	import { JOB_ICON, boardColumns, lastSpan } from '#lib/cue-grid.js';
 	import { STATION_WORDS, stationState, stationSummary } from '#lib/console.js';
 	import type { JobTone } from '#lib/team.js';
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
+	import { leadGroups } from '#lib/lead-nav.js';
+	import { jobWordTeam } from '#lib/rota-teams.js';
 
 	interface Member {
 		role: string;
@@ -95,6 +99,14 @@
 		return { word: STATION_WORDS[state], state };
 	}
 
+	// A leader who may fill an open job gets one step to it from where they read it: their team's
+	// Needs you, where every open job has a row (lead-nav.ts). Nobody else sees the link.
+	function fillHref(role: string): string | null {
+		const team = jobWordTeam(role);
+		const roles = page.data.myRoles;
+		if (!can(roles, 'rota.edit', team)) return null;
+		return leadGroups(roles, team).find((g) => g.key === 'today')?.href ?? null;
+	}
 	const sum = $derived(stationSummary(members));
 	const cols = $derived(boardColumns(members.length));
 </script>
@@ -166,6 +178,12 @@
 						<span class="steps">{c.ticked} of {c.steps} ticked</span>
 					{/if}
 				</CueTile>
+				{#if m.needed && !done}
+					{@const fill = fillHref(m.role)}
+					{#if fill}
+						<a class="fill" href={fill}>Find someone</a>
+					{/if}
+				{/if}
 			</li>
 		{/each}
 	</ul>
@@ -190,6 +208,13 @@
 		.step.docked {
 			display: none;
 		}
+	}
+	.fill {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		font-size: var(--t-sm);
+		font-weight: var(--w-medium);
 	}
 	.sboard {
 		display: flex;

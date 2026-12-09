@@ -103,7 +103,7 @@ export const welcomeTours: Tour[] = [
 				narrow: {
 					target: 'nav-more',
 					title: 'Hub settings is in More',
-					body: 'Content, Insights for how it goes, and Setup, for the whole hub.',
+					body: 'Content and Setup, for the whole hub.',
 					place: 'top'
 				}
 			},
