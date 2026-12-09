@@ -10,6 +10,7 @@ export const ROSTER_FIELDS = [
 	'email',
 	'services',
 	'maxPerMonth',
+	'getsRota',
 	'creativeRota'
 ] as const;
 export type RosterField = (typeof ROSTER_FIELDS)[number];
@@ -20,6 +21,7 @@ export const ROSTER_FIELD_WORDS: Record<RosterField, string> = {
 	email: 'Email',
 	services: 'Services',
 	maxPerMonth: 'Most a month',
+	getsRota: 'Gets the rota email',
 	creativeRota: 'Creative rota (Photo and Video)'
 };
 
