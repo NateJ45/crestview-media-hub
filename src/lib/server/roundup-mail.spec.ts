@@ -7,6 +7,7 @@ import { upsertSnapshot } from './db';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { publish, saveDraft } from './documents';
 import { setChoice } from './mail-optout';
+import { markNewsSent } from './news-send';
 import { runRoundupMail, type RoundupEnv } from './roundup-mail';
 
 const BASE = {
@@ -24,6 +25,7 @@ let fetcher: ReturnType<typeof vi.fn>;
 const sent = () =>
 	fetcher.mock.calls.map((c) => JSON.parse((c[1] as RequestInit).body as string)) as {
 		to: string[];
+		html: string;
 		subject: string;
 		text: string;
 	}[];
@@ -39,13 +41,13 @@ const person = (rota: string): Person => ({
 	guardian: ''
 });
 
-async function newsItem(title: string) {
+async function newsItem(title: string, body = 'Placeholder words.', audience = 'all') {
 	const made = await createAnnouncement(db, title, 'Pat', THU);
 	if (!made.ok) throw new Error(made.problem);
 	await saveDraft(
 		db,
 		made.doc.id,
-		{ title, body: 'Placeholder words.', meta: { audience: 'all' }, note: 'new' },
+		{ title, body, meta: { audience, pinUntil: null }, note: 'new' },
 		'Pat',
 		THU
 	);
@@ -68,37 +70,126 @@ describe('roundup mail', () => {
 		expect(sent()).toHaveLength(0);
 	});
 
-	it('holds news for Monday, sends it once, and nothing the next time', async () => {
+	it('never emails a post nobody sent to the team', async () => {
 		await newsItem('Placeholder news');
-		const on = { MAIL_NEWS: 'on', MAIL_DIGEST: 'on' };
-		await run(on, THU);
-		expect(sent()).toHaveLength(0);
-		expect(await run(on, MON)).toBe(2);
-		expect(sent()[0].subject).toBe('Your Monday summary');
-		expect(sent()[0].text).toContain('Placeholder news');
-		expect(await run(on, MON)).toBe(0);
-	});
-
-	it('leaves out a line whose setting was turned off, and sends no empty summary', async () => {
-		await newsItem('Placeholder news');
-		const on = { MAIL_NEWS: 'on', MAIL_DIGEST: 'on' };
-		await run(on, THU);
-		await setChoice(db, 'Sam', 'news', 'off');
-		await setChoice(db, 'Pat', 'digest', 'off');
-		expect(await run(on, MON)).toBe(0);
+		expect(await run({}, THU)).toBe(0);
+		expect(await run({ MAIL_NEWS: 'on', MAIL_DIGEST: 'on' }, MON)).toBe(0);
 		expect(sent()).toHaveLength(0);
 	});
 
-	it('"Email now" reaches people on weekly the same day, not those on off', async () => {
-		const slug = await newsItem('Urgent placeholder');
-		await db
-			.prepare(`INSERT INTO news_email_now (slug, by_person, at) VALUES (?, 'Pat', ?)`)
-			.bind(slug, THU.toISOString())
-			.run();
+	it('emails a sent post once to everyone it is for, in the leader’s words', async () => {
+		const slug = await newsItem(
+			'Placeholder news',
+			'First paragraph.\n\nBring these:\n\n- A cable\n- A <b>pen</b>\n\n## A heading\n\nSee [the guide](https://example.org/guide).'
+		);
+		expect(await markNewsSent(db, { slug, by: 'Pat', recipients: 2 }, THU)).toBe(true);
+		expect(await run({}, THU)).toBe(2);
+		const mails = sent();
+		expect(mails.map((m) => m.to[0]).sort()).toEqual(['pat@example.org', 'sam@example.org']);
+		expect(mails[0].subject).toBe('Placeholder news');
+		expect(mails[0].text).toContain('First paragraph.');
+		expect(mails[0].text).toContain('- A cable');
+		expect(mails[0].text).toContain('the guide (https://example.org/guide)');
+		expect(mails[0].text).toContain(`https://hub.example.org/my/news#${slug}`);
+		expect(mails[0].text).toContain('turn team news emails off');
+		// Words are text only: markup typed in a post is escaped, never passed through.
+		const html = sent()[0] as unknown as { html: string };
+		expect(html.html).not.toContain('<b>pen</b>');
+		expect(html.html).toContain('&lt;b&gt;pen&lt;/b&gt;');
+		// Once: a second pass sends nothing and the send is finished.
+		expect(await run({}, THU)).toBe(0);
+		const row = await db
+			.prepare(`SELECT done_at FROM news_sends WHERE slug = ?`)
+			.bind(slug)
+			.first<{ done_at: string | null }>();
+		expect(row?.done_at).toBeTruthy();
+	});
+
+	it('sends a post at most once, however often it is sent or republished', async () => {
+		const slug = await newsItem('Placeholder news');
+		expect(await markNewsSent(db, { slug, by: 'Pat', recipients: 2 }, THU)).toBe(true);
+		expect(await markNewsSent(db, { slug, by: 'Sam', recipients: 9 }, MON)).toBe(false);
+		const rows = await db
+			.prepare(`SELECT COUNT(*) AS n, MIN(by_person) AS by FROM news_sends`)
+			.first<{ n: number; by: string }>();
+		expect(rows).toEqual({ n: 1, by: 'Pat' });
+	});
+
+	it('leaves out someone who turned team news emails off', async () => {
+		const slug = await newsItem('Placeholder news');
+		await markNewsSent(db, { slug, by: 'Pat', recipients: 2 }, THU);
 		await setChoice(db, 'Pat', 'news', 'off');
-		expect(await run({ MAIL_NEWS: 'on' }, THU)).toBe(1);
+		expect(await run({}, THU)).toBe(1);
 		expect(sent()[0].to).toEqual(['sam@example.org']);
-		expect(await run({ MAIL_NEWS: 'on' }, THU)).toBe(0);
+	});
+
+	it('emails only the people the post is for', async () => {
+		const slug = await newsItem('Placeholder worship news', 'Words.', 'worship');
+		await markNewsSent(db, { slug, by: 'Pat', recipients: 0 }, THU);
+		expect(await run({}, THU)).toBe(0);
+		expect(sent()).toHaveLength(0);
+	});
+
+	it('skips someone with no address, and never mails a made-up child address', async () => {
+		const snap = structuredClone(fixture) as unknown as Snapshot;
+		const noAddress = { ...person('Jordan'), email: '' };
+		const synthetic = { ...person('Casey'), email: 'child-1@child.invalid' };
+		snap.people = [person('Sam'), noAddress, synthetic];
+		await upsertSnapshot(db, snap);
+		const slug = await newsItem('Placeholder news');
+		await markNewsSent(db, { slug, by: 'Pat', recipients: 3 }, THU);
+		expect(await run({}, THU)).toBe(1);
+		expect(sent().map((m) => m.to[0])).toEqual(['sam@example.org']);
+	});
+
+	it('sends a bounded batch a pull and finishes on the pull after', async () => {
+		const snap = structuredClone(fixture) as unknown as Snapshot;
+		snap.people = Array.from({ length: 30 }, (_, i) => person(`Person${i}x`));
+		await upsertSnapshot(db, snap);
+		const slug = await newsItem('Placeholder news');
+		await markNewsSent(db, { slug, by: 'Pat', recipients: 30 }, THU);
+		expect(await run({}, THU)).toBe(25);
+		const waiting = await db
+			.prepare(`SELECT done_at FROM news_sends WHERE slug = ?`)
+			.bind(slug)
+			.first<{ done_at: string | null }>();
+		expect(waiting?.done_at).toBeNull();
+		expect(await run({}, THU)).toBe(5);
+		expect(await run({}, THU)).toBe(0);
+		expect(sent()).toHaveLength(30);
+	});
+
+	it('with no sender sends nothing, throws nothing, and waits', async () => {
+		const slug = await newsItem('Placeholder news');
+		await markNewsSent(db, { slug, by: 'Pat', recipients: 2 }, THU);
+		const none = { MAIL_API_KEY: undefined, MAIL_FROM: undefined } as Partial<RoundupEnv>;
+		expect(await run(none, THU)).toBe(0);
+		expect(sent()).toHaveLength(0);
+		const row = await db
+			.prepare(`SELECT done_at FROM news_sends WHERE slug = ?`)
+			.bind(slug)
+			.first<{ done_at: string | null }>();
+		expect(row?.done_at).toBeNull();
+		// A sender turns up later: the waiting send goes out.
+		expect(await run({}, THU)).toBe(2);
+	});
+
+	it('is off when the master secret says off, and holds a send until morning', async () => {
+		const slug = await newsItem('Placeholder news');
+		await markNewsSent(db, { slug, by: 'Pat', recipients: 2 }, THU);
+		expect(await run({ MAIL_NEWS: 'off' }, THU)).toBe(0);
+		expect(await run({}, new Date('2027-03-05T03:00:00Z'))).toBe(0);
+		expect(sent()).toHaveLength(0);
+	});
+
+	it('keeps no name, address or words in its claims', async () => {
+		const slug = await newsItem('Placeholder news', 'Secret placeholder words.');
+		await markNewsSent(db, { slug, by: 'Pat', recipients: 2 }, THU);
+		await run({}, THU);
+		const rows = await db.prepare(`SELECT * FROM member_mail`).all();
+		const dump = JSON.stringify(rows.results);
+		expect(dump).not.toContain('example.org');
+		expect(dump).not.toContain('Secret placeholder words');
 	});
 
 	it('tells a person what they were given, never who gave it', async () => {
@@ -113,12 +204,5 @@ describe('roundup mail', () => {
 		expect(await run({ MAIL_ACADEMY: 'on' }, THU)).toBe(1);
 		expect(sent()[0].subject).toBe('Something to learn: Placeholder guide');
 		expect(sent()[0].text).not.toContain('Pat');
-	});
-
-	it('never sends an old thing when first switched on', async () => {
-		await newsItem('Old placeholder');
-		await run({ MAIL_NEWS: 'on' }, new Date('2027-03-20T15:00:00Z'));
-		const rows = await db.prepare(`SELECT COUNT(*) AS n FROM member_mail`).first<{ n: number }>();
-		expect(rows?.n).toBe(0);
 	});
 });

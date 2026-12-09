@@ -41,6 +41,7 @@ import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import type { Reader } from '#lib/announcements.js';
 import { addDays, getService, listPeople, listTraining, sundaysFor } from './db.js';
 import { newsFor, readerFor } from './announcements.js';
+import { recentPushSlugs } from './news-send.js';
 import { overviewData } from './admin-data.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { courseVisibleTo, liveCourses } from './courses.js';
@@ -687,31 +688,47 @@ const trainingAsked: ForYouSource = {
 
 // ---------- updates ----------
 
-const teamNews: ForYouSource = {
-	kind: 'news',
-	cap: 'notices.read',
-	async load(db, v, ctx) {
-		const reader = await readerFor(db, v.rota, v.roles, v.today);
-		// Team news has a page for the team and for the worship team; a Creative or youth guest
-		// reads it in the inbox itself (no page of theirs to send them to).
-		const href = can(v.roles, 'team.enter')
-			? '/my/news'
-			: can(v.roles, 'worship.enter')
-				? '/worship/news'
-				: '/my/for-you';
-		return (await newsFor(db, reader, ctx.key, v.today)).map((n) => ({
-			kind: 'news' as const,
-			key: `news:${n.slug}`,
-			at: n.publishedAt,
-			title: n.title,
-			detail: `Team news from ${n.by}`,
-			href: `${href}#${n.slug}`,
-			// Opening Team news marks it read there too.
-			read: !n.unread,
-			lines: [audienceWords(n.audience)]
-		}));
-	}
-};
+/**
+ * Team news for one person. A post a leader sent to the team with the phone tick (news-send.ts) is
+ * `news-push` for three days after the send, so it may go to a phone (push-rules.ts: "Team news" and
+ * its title); every other post, and those after three days, is plain `news` and never pushed.
+ * Each post appears once, as one kind or the other.
+ */
+function newsSource(kind: 'news' | 'news-push'): ForYouSource {
+	return {
+		kind,
+		cap: 'notices.read',
+		async load(db, v, ctx) {
+			const pushed = await recentPushSlugs(db, new Date(v.now));
+			// Nothing sent lately: the push source has nothing to read.
+			if (kind === 'news-push' && !pushed.size) return [];
+			const reader = await readerFor(db, v.rota, v.roles, v.today);
+			// Team news has a page for the team and for the worship team; a Creative or youth guest
+			// reads it in the inbox itself (no page of theirs to send them to).
+			const href = can(v.roles, 'team.enter')
+				? '/my/news'
+				: can(v.roles, 'worship.enter')
+					? '/worship/news'
+					: '/my/for-you';
+			return (await newsFor(db, reader, ctx.key, v.today))
+				.filter((n) => pushed.has(n.slug) === (kind === 'news-push'))
+				.map((n) => ({
+					kind,
+					key: `${kind}:${n.slug}`,
+					at: n.publishedAt,
+					title: n.title,
+					detail: `Team news from ${n.by}`,
+					href: `${href}#${n.slug}`,
+					// Opening Team news marks it read there too.
+					read: !n.unread,
+					lines: [audienceWords(n.audience)]
+				}));
+		}
+	};
+}
+
+const teamNews = newsSource('news');
+const teamNewsSent = newsSource('news-push');
 
 const meetings: ForYouSource = {
 	kind: 'meeting',
@@ -1339,6 +1356,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	checkInDue,
 	trainingAsked,
 	teamNews,
+	teamNewsSent,
 	meetings,
 	signedOff,
 	newCourses,
