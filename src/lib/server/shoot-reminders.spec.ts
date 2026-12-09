@@ -20,7 +20,7 @@ import {
 } from '#lib/shoot-reminders.js';
 import { adminQueue } from '#lib/admin-queue.js';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { upsertSnapshot } from './db';
+import { seedRota } from './rota-seed.testutil';
 import { FOR_YOU_SOURCES, forYou, type ForYouViewer } from './for-you';
 import { takeItem } from './gear-loans';
 import { b64url } from './push-crypto';
@@ -334,7 +334,7 @@ describe('For you and push', () => {
 				PUBLIC_ORIGIN: 'https://hub.example'
 			};
 			sent = [];
-			await upsertSnapshot(db, structuredClone(fixture) as unknown as Snapshot);
+			await seedRota(db, structuredClone(fixture) as unknown as Snapshot);
 			const email = (
 				fixture as unknown as { people: { rota: string; email: string }[] }
 			).people.find((p) => p.rota === 'Jordan')!.email;

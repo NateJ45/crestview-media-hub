@@ -1,5 +1,5 @@
 // The coordinator area: every load's data, every edit action (success, refusal, bad input,
-// Sheet unreachable), the role check on actions, and the cell edit state on the page.
+// stale), the role check on actions, and the cell edit state on the page.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import { SERVICE_SLOT_KEYS, type Snapshot } from '#lib/rota-types.js';
@@ -9,6 +9,7 @@ import { currentAdminPage } from '../../routes/(admin)/admin/nav.js';
 import { dateParts, fmtAgo, fmtDay, rowLabel } from '../../routes/(admin)/admin/format.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
+import { seedRota } from './rota-seed.testutil';
 import { seedChecklists } from './checklists.testutil';
 import {
 	checklistsData,
@@ -25,7 +26,6 @@ import { parseEdit, runEdit } from './admin-actions';
 import { editActions } from './admin-route';
 
 const TODAY = '2026-11-21';
-const SHEET = { SHEET_URL: 'https://script.example/exec', SHEET_SECRET: 'test-secret' };
 
 let db: ReturnType<typeof memoryD1>;
 let snap: Snapshot;
@@ -33,7 +33,7 @@ let snap: Snapshot;
 beforeEach(async () => {
 	db = memoryD1();
 	snap = structuredClone(fixture) as Snapshot;
-	await upsertSnapshot(db, snap);
+	await seedRota(db, snap);
 	await seedChecklists(db);
 });
 
@@ -43,16 +43,18 @@ function form(fields: Record<string, string>) {
 	return f;
 }
 
-/** A fake Apps Script: records each action payload and answers with `reply`. */
-function sheet(reply: unknown) {
-	const sent: Record<string, unknown>[] = [];
-	const fetcher = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
-		const body = JSON.parse(String(init?.body)) as { payload: string };
-		sent.push(JSON.parse(body.payload));
-		return new Response(JSON.stringify(reply), { headers: { 'content-type': 'application/json' } });
-	}) as unknown as typeof fetch;
-	return { sent, fetcher };
-}
+const env = () => ({ DB: db });
+const trad = (id: string, col: string) =>
+	(
+		db.raw.prepare(`SELECT ${col} AS v FROM av_sundays WHERE service_id = ?`).get(id) as {
+			v: string;
+		}
+	).v;
+const audits = () =>
+	db.raw
+		.prepare(`SELECT who, action FROM audit WHERE action <> 'sync' ORDER BY id`)
+		.all()
+		.map((r) => ({ ...r })) as { who: string; action: string }[];
 
 function addSession(email: string, updatedAt: string | number) {
 	const id = `u-${email}`;
@@ -154,7 +156,14 @@ describe('loads', () => {
 		expect(Array.isArray(c.checklists[0].steps)).toBe(true);
 
 		const s = await setupData(db);
-		expect(s.setup?.coordinators).toBe(snap.setup.coordinators);
+		// The leaders come from the hub's own list now (sorted), not the snapshot's sentence.
+		const names = (v?: string) =>
+			(v ?? '')
+				.split(/,| and /)
+				.map((n) => n.trim())
+				.filter(Boolean)
+				.sort();
+		expect(names(s.setup?.coordinators)).toEqual(names(snap.setup.coordinators));
 	});
 
 	it('training falls back to the three Sheet values when choices are missing', async () => {
@@ -260,107 +269,80 @@ describe('runEdit', () => {
 	const slotForm = () =>
 		form({ id: '2026-11-29', slot: 'tradSound', value: 'Pat', expected: 'Jordan' });
 
-	it('sends the signed action, refreshes D1 and audits on success', async () => {
-		const { sent, fetcher } = sheet({ ok: true, version: 'v2' });
+	it('writes the cell in the hub, refreshes the mirror and audits on success', async () => {
 		const refresh = vi.fn(async () => ({}));
-		const out = await runEdit('slot', slotForm(), 'Sam', { env: SHEET, db, fetcher, refresh });
+		const out = await runEdit('slot', slotForm(), 'Sam', { env: env(), db, refresh });
 		expect(out).toEqual({ ok: true, key: 'slot:2026-11-29:tradSound', value: 'Pat' });
-		expect(sent).toEqual([
-			{
-				action: 'setSlot',
-				by: 'Sam',
-				id: '2026-11-29',
-				slot: 'tradSound',
-				value: 'Pat',
-				expected: 'Jordan'
-			}
-		]);
+		expect(trad('2026-11-29', 'trad_sound')).toBe('Pat');
 		expect(refresh).toHaveBeenCalledOnce();
-		const row = db.raw.prepare(`SELECT who, action FROM audit ORDER BY id DESC`).get();
-		expect(row).toEqual({ who: 'Sam', action: 'setSlot' });
+		expect(audits()).toEqual([{ who: 'Sam', action: 'setSlot' }]);
 	});
 
-	it('on a stale refusal keeps the choice and says what the Sheet has now', async () => {
-		const { fetcher } = sheet({ ok: false, reason: 'stale', current: 'Morgan' });
+	it('on a stale refusal keeps the choice, says what the hub has now and writes nothing', async () => {
 		const refresh = vi.fn(async () => ({}));
-		const out = await runEdit('slot', slotForm(), 'Sam', { env: SHEET, db, fetcher, refresh });
-		expect(out).toMatchObject({ ok: false, status: 409, value: 'Pat', current: 'Morgan' });
-		expect(!out.ok && out.message).toContain('"Morgan"');
+		const out = await runEdit(
+			'slot',
+			form({ id: '2026-11-29', slot: 'tradSound', value: 'Pat', expected: 'Alex' }),
+			'Sam',
+			{ env: env(), db, refresh }
+		);
+		expect(out).toMatchObject({ ok: false, status: 409, value: 'Pat', current: 'Jordan' });
+		expect(!out.ok && out.message).toContain('"Jordan"');
+		expect(trad('2026-11-29', 'trad_sound')).toBe('Jordan');
 		expect(refresh).not.toHaveBeenCalled();
-		const row = db.raw.prepare(`SELECT action FROM audit ORDER BY id DESC`).get();
-		expect(row).toEqual({ action: 'setSlot:refused' });
+		expect(audits()).toEqual([{ who: 'Sam', action: 'setSlot:refused' }]);
 	});
 
 	it('reads an empty current slot as Needed, and other refusals in plain words', async () => {
-		const stale = await runEdit('slot', slotForm(), 'Sam', {
-			env: SHEET,
-			db,
-			fetcher: sheet({ ok: false, reason: 'stale', current: '' }).fetcher
-		});
+		const stale = await runEdit(
+			'slot',
+			form({ id: '2026-11-29', slot: 'tradCamera', value: 'Pat', expected: 'Lee' }),
+			'Sam',
+			{ env: env(), db }
+		);
 		expect(!stale.ok && stale.message).toContain('"Needed"');
 
-		const cases: [string, number, string][] = [
-			['invalid', 400, 'does not allow'],
-			['forbidden', 403, 'cannot change'],
-			['not_found', 404, 'no longer in the Sheet'],
-			['locked', 503, 'busy']
+		const cases: [Record<string, string>, number, string][] = [
+			[
+				{ id: '2026-11-29', slot: 'tradSound', value: 'Nobody', expected: 'Jordan' },
+				400,
+				'does not allow'
+			],
+			[
+				{ id: 'no-such-day', slot: 'tradSound', value: 'Pat', expected: '' },
+				404,
+				'no longer in the Sheet'
+			]
 		];
-		for (const [reason, status, words] of cases) {
-			const out = await runEdit('slot', slotForm(), 'Sam', {
-				env: SHEET,
-				db,
-				fetcher: sheet({ ok: false, reason }).fetcher
-			});
+		for (const [fields, status, words] of cases) {
+			const out = await runEdit('slot', form(fields), 'Sam', { env: env(), db });
 			expect(out).toMatchObject({ ok: false, status });
 			expect(!out.ok && out.message).toContain(words);
 		}
-	});
-
-	it('says nothing changed when the Sheet cannot be reached', async () => {
-		const fetcher = vi.fn(async () => {
-			throw new Error('network down');
-		}) as unknown as typeof fetch;
-		const out = await runEdit('note', form({ id: 'x', value: 'hi', expected: '' }), 'Sam', {
-			env: SHEET,
-			db,
-			fetcher
-		});
-		expect(out).toMatchObject({ ok: false, status: 503, value: 'hi' });
-		expect(!out.ok && out.message).toContain('nothing was changed');
-	});
-
-	it('in fixture mode (no Sheet) explains that nothing can be saved', async () => {
-		const out = await runEdit('note', form({ id: 'x', value: 'hi' }), 'Sam', {
-			env: { SHEET_SECRET: '' },
-			db
-		});
-		expect(out).toMatchObject({ ok: false, status: 403 });
-		expect(!out.ok && out.message).toContain('No rota Sheet is connected');
+		expect(trad('2026-11-29', 'trad_sound')).toBe('Jordan');
 	});
 
 	it('still reports success when the refresh afterwards fails', async () => {
 		const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
 		const out = await runEdit('slot', slotForm(), 'Sam', {
-			env: SHEET,
+			env: env(),
 			db,
-			fetcher: sheet({ ok: true, version: 'v2' }).fetcher,
 			refresh: async () => {
 				throw new Error('pull failed');
 			}
 		});
 		expect(out.ok).toBe(true);
+		expect(trad('2026-11-29', 'trad_sound')).toBe('Pat');
 		spy.mockRestore();
 	});
 
-	it('bad input never reaches the Sheet', async () => {
-		const { sent, fetcher } = sheet({ ok: true, version: 'v2' });
+	it('bad input never reaches the hub', async () => {
 		const out = await runEdit('slot', form({ id: 'x', slot: 'organ', value: '' }), 'Sam', {
-			env: SHEET,
-			db,
-			fetcher
+			env: env(),
+			db
 		});
 		expect(out).toMatchObject({ ok: false, status: 400 });
-		expect(sent).toEqual([]);
+		expect(audits()).toEqual([]);
 	});
 });
 
@@ -368,42 +350,50 @@ describe('editActions (the route actions)', () => {
 	const url = new URL('https://hub.example/admin/schedule');
 	const locals = (role: App.Locals['role'], rota: string | null = 'Sam') =>
 		({ user: role ? { id: 'u', email: 'e', name: rota } : null, rota, role }) as App.Locals;
-	const request = () =>
+	const request = (expected = 'Jordan') =>
 		new Request(url, {
 			method: 'POST',
-			body: form({ id: '2026-11-29', slot: 'tradSound', value: 'Pat', expected: 'Jordan' })
+			body: form({ id: '2026-11-29', slot: 'tradSound', value: 'Pat', expected })
 		});
 
 	it('a leader saves, and the `by` is their own rota name', async () => {
-		const { sent, fetcher } = sheet({ ok: true, version: 'v2' });
-		const actions = editActions(['slot'], () => ({ env: SHEET, db, fetcher }));
+		const actions = editActions(['slot'], () => ({ env: env(), db }));
 		const out = await actions.slot({ request: request(), locals: locals('coordinator'), url });
 		expect(out).toMatchObject({ ok: true });
-		expect(sent[0]).toMatchObject({ by: 'Sam' });
+		expect(trad('2026-11-29', 'trad_sound')).toBe('Pat');
+		expect(audits()).toEqual([{ who: 'Sam', action: 'setSlot' }]);
+		const hist = db.raw
+			.prepare(`SELECT who FROM av_history WHERE field = 'trad_sound' ORDER BY id DESC`)
+			.get();
+		expect({ ...hist }).toEqual({ who: 'Sam' });
 	});
 
 	it('a refusal comes back as a form failure with the current value', async () => {
-		const { fetcher } = sheet({ ok: false, reason: 'stale', current: 'Morgan' });
-		const actions = editActions(['slot'], () => ({ env: SHEET, db, fetcher }));
-		const out = (await actions.slot({ request: request(), locals: locals('admin'), url })) as {
+		const actions = editActions(['slot'], () => ({ env: env(), db }));
+		const out = (await actions.slot({
+			request: request('Alex'),
+			locals: locals('admin'),
+			url
+		})) as {
 			status: number;
 			data: Record<string, unknown>;
 		};
 		expect(out.status).toBe(409);
-		expect(out.data).toMatchObject({ ok: false, current: 'Morgan', value: 'Pat' });
+		expect(out.data).toMatchObject({ ok: false, current: 'Jordan', value: 'Pat' });
 		expect(out.data).not.toHaveProperty('status');
+		expect(trad('2026-11-29', 'trad_sound')).toBe('Jordan');
 	});
 
-	it('volunteers and signed-out visitors never reach the Sheet', async () => {
-		const { sent, fetcher } = sheet({ ok: true, version: 'v2' });
-		const actions = editActions(['slot'], () => ({ env: SHEET, db, fetcher }));
+	it('volunteers and signed-out visitors never reach the hub', async () => {
+		const actions = editActions(['slot'], () => ({ env: env(), db }));
 		await expect(
 			actions.slot({ request: request(), locals: locals('volunteer'), url })
 		).rejects.toMatchObject({ status: 403 });
 		await expect(
 			actions.slot({ request: request(), locals: locals(null, null), url })
 		).rejects.toMatchObject({ status: 303 });
-		expect(sent).toEqual([]);
+		expect(trad('2026-11-29', 'trad_sound')).toBe('Jordan');
+		expect(audits()).toEqual([]);
 	});
 });
 

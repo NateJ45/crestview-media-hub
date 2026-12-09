@@ -103,7 +103,7 @@ export async function send(
 	label: string,
 	field?: string
 ): Promise<{ ok: true; rota?: string } | Extract<RosterOutcome, { ok: false }>> {
-	const res = await callAction(deps.env, action, deps.fetcher);
+	const res = await callAction(deps.env, action);
 	if (res.ok) {
 		await audit(deps.db, by, action.action, detail);
 		return { ok: true, rota: res.rota };

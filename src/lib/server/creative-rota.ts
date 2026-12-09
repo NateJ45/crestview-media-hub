@@ -1,22 +1,15 @@
-// The Creative rota in the hub (docs/CREATIVE-SPLIT-PLAN.md step 5, docs/REFERENCE.md "Creative
-// rota in the hub", docs/SWITCH.md "Creative rota in the hub"). Tables: migration 0184.
-//
-// One switch, the Worker secret CREATIVE_IN_HUB (exactly "on"; unset = off, set only by an admin
-// with wrangler). Off, nothing changes for anyone: the Sheet is read and written as before, and
-// the 5-minute pull only copies the Sheet's Roster S, Schedule L:M and Training G:H into the
-// app-owned tables (`importCreative`, idempotent, never throws) and compares them (the overlap).
-// On:
-// - the pull stops copying, and `overlayCreative` lays the tables over the snapshot BEFORE it is
-//   written to the D1 mirror, so every reader of the rota copy (cover, swaps, "I can't make it",
-//   "Ask in turn", "I'll be there", "I can make it after all", the calendar feed, home, the desks,
-//   sign-in) sees the hub's Creative rota with no change of its own. This is the one place.
+// The Creative rota in the hub (docs/REFERENCE.md "Creative rota in the hub"). Tables: migration
+// 0184. The hub is the only master since 2026-12-08; the Sheet is retired (2026-12-09).
+// - `overlayCreative` lays the tables over the mirror's snapshot before it is written, so every
+//   reader of the rota copy (cover, swaps, "I can't make it", "Ask in turn", "I'll be there", "I
+//   can make it after all", the calendar feed, home, the desks, sign-in) sees the hub's Creative
+//   rota with no change of its own. This is the one place.
 // - `hubCreativeAction` (called by `callAction`, sheet.ts) answers setSlot photo/video,
-//   setTraining photo/video and setRosterField creativeRota from D1 with the Sheet's own guarded
-//   shape (`expected`, one guarded write, "stale" with what it holds now), so those writes never
-//   reach the Sheet. Marks go up only. "I can't make it" sends the Sheet only the AV jobs and
-//   frees the Creative ones here (`cantMakeItSplit`).
-// - the pull still compares the Sheet's frozen columns with the tables (`compareCreative`) for
-//   the Creative Today: words only, never a write.
+//   setTraining photo/video and setRosterField creativeRota with the guarded shape (`expected`,
+//   one guarded write, "stale" with what it holds now). Marks go up only. "I can't make it" frees
+//   the AV jobs through av-rota.ts and the Creative ones here (`cantMakeItSplit`).
+// - `seedCreative` fills the tables from a snapshot: only the dev and CI seed (sync.ts `pullBase`)
+//   and tests call it, never a live pull.
 // AV paths never come here.
 import { CREATIVE_ROTA_YES } from '#lib/roster-edit.js';
 import {
@@ -32,15 +25,6 @@ import {
 	type Training
 } from '#lib/rota-types.js';
 import { audit } from './db.js';
-
-export interface CreativeEnv {
-	CREATIVE_IN_HUB?: string;
-}
-
-/** The switch: the Worker secret CREATIVE_IN_HUB is exactly "on". */
-export function creativeInHub(env: CreativeEnv | null | undefined): boolean {
-	return env?.CREATIVE_IN_HUB === 'on';
-}
 
 const TRAINING_VALUES = ['Trained', 'Training', 'Not trained'] as const;
 const RANK: Record<string, number> = { '': 0, 'not trained': 0, training: 1, trained: 2 };
@@ -122,9 +106,9 @@ const creativeOnly = (p: Person) => !!p.creativeRota && p.status !== 'On rota';
  * Copy the Sheet's Creative columns into the tables, writing only what differs, so running it on
  * every pull is cheap and a second run writes nothing. A person off Roster S is archived, never
  * deleted; a Sunday or mark the Sheet no longer sends is left as it was. Only while the switch is
- * off: `syncFromSheet` never calls it once the hub is the writer.
+ * off: `refreshMirror` never calls it once the hub is the writer.
  */
-export async function importCreative(
+export async function seedCreative(
 	db: D1Database,
 	snap: Snapshot,
 	now = new Date()
@@ -240,114 +224,7 @@ export async function importCreative(
 
 // ---------- the overlap compare ----------
 
-export interface CreativeDiff {
-	kind: 'slot' | 'mark' | 'member';
-	/** Sunday id (slot), full name (mark) or rota name (member). */
-	key: string;
-	/** yyyy-MM-dd for a slot. */
-	date?: string;
-	job?: CreativeSlotKey;
-	sheet: string;
-	hub: string;
-}
-
 const MAX_DIFFS = 50;
-
-/** The Sheet's Creative columns against the tables. Pure; never writes. */
-export function compareCreative(snap: Snapshot, state: CreativeState): CreativeDiff[] {
-	const out: CreativeDiff[] = [];
-	const sheetSlots = new Set(snap.creativeSlots ?? []);
-	for (const s of snap.services) {
-		for (const k of CREATIVE_SLOT_KEYS) {
-			if (!sheetSlots.has(k)) continue;
-			const sheet = s.slots?.[k] ?? '';
-			const hub = state.slots.get(`${s.id}|${k}`) ?? '';
-			if (sheet !== hub) out.push({ kind: 'slot', key: s.id, date: s.date, job: k, sheet, hub });
-		}
-	}
-	const sheetJobs = new Set(snap.trainingJobs ?? []);
-	for (const t of snap.training ?? []) {
-		for (const k of CREATIVE_SLOT_KEYS) {
-			if (!sheetJobs.has(k) || t[k] === undefined) continue;
-			const sheet = String(t[k] ?? '');
-			const hub = state.marks.get(`${t.name}|${k}`) ?? NO_MARK;
-			if (norm(sheet) !== norm(hub)) out.push({ kind: 'mark', key: t.name, job: k, sheet, hub });
-		}
-	}
-	for (const p of snap.people) {
-		const sheet = !!p.creativeRota;
-		const hub = state.members.has(p.rota);
-		if (sheet !== hub)
-			out.push({
-				kind: 'member',
-				key: p.rota,
-				sheet: sheet ? CREATIVE_ROTA_YES : '',
-				hub: hub ? CREATIVE_ROTA_YES : ''
-			});
-	}
-	return out;
-}
-
-/** Keep the pull's last comparison (one row). Never throws. */
-export async function storeOverlap(db: D1Database, diffs: CreativeDiff[], now = new Date()) {
-	try {
-		await db
-			.prepare(
-				`INSERT INTO creative_overlap (id, checked_at, total, diffs) VALUES (1, ?1, ?2, ?3)
-				 ON CONFLICT (id) DO UPDATE SET checked_at = ?1, total = ?2, diffs = ?3`
-			)
-			.bind(now.toISOString(), diffs.length, JSON.stringify(diffs.slice(0, MAX_DIFFS)))
-			.run();
-	} catch (e) {
-		console.error('[creative] overlap not stored', (e as Error).message);
-	}
-}
-
-/** The first pull that saw the switch on, or null: once set, `importCreative` never runs again. */
-export async function hubSince(db: D1Database): Promise<string | null> {
-	const r = await db
-		.prepare(`SELECT hub_since FROM creative_overlap WHERE id = 1`)
-		.first<{ hub_since: string | null }>();
-	return r?.hub_since ?? null;
-}
-
-/** Set `hub_since` once (the first pull with the switch on). Later calls change nothing. */
-export async function markHubSince(db: D1Database, now = new Date()): Promise<void> {
-	const at = now.toISOString();
-	await db
-		.prepare(
-			`INSERT INTO creative_overlap (id, checked_at, total, diffs, hub_since) VALUES (1, ?1, 0, '[]', ?1)
-			 ON CONFLICT (id) DO UPDATE SET hub_since = ?1 WHERE creative_overlap.hub_since IS NULL`
-		)
-		.bind(at)
-		.run();
-}
-
-export interface Overlap {
-	checkedAt: string;
-	total: number;
-	diffs: CreativeDiff[];
-	/** Set once the hub has been the writer: the import no longer runs. */
-	hubSince: string | null;
-}
-
-/** The last comparison, for the Creative Today. Null before the first pull or when it fails. */
-export async function readOverlap(db: D1Database): Promise<Overlap | null> {
-	try {
-		const r = await db
-			.prepare(`SELECT checked_at, total, diffs, hub_since FROM creative_overlap WHERE id = 1`)
-			.first<{ checked_at: string; total: number; diffs: string; hub_since: string | null }>();
-		if (!r) return null;
-		return {
-			checkedAt: r.checked_at,
-			total: r.total,
-			diffs: JSON.parse(r.diffs) as CreativeDiff[],
-			hubSince: r.hub_since
-		};
-	} catch {
-		return null;
-	}
-}
 
 // ---------- the overlay (switch on) ----------
 

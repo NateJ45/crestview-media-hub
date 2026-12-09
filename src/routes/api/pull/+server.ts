@@ -1,6 +1,6 @@
 // The pull itself, called only by the realtime Worker's RotaRoom alarm (workers/realtime)
-// with the shared NOTIFY_SECRET: after a Sheet hook, and every 5 minutes from the cron.
-// Body {force?, who?}. Writes D1 only if the Sheet's data hash moved, or force. Also records
+// with the shared NOTIFY_SECRET: after a hub rota write asks for one, and every 5 minutes from the
+// cron. Body {force?, who?}. Rewrites the mirror only if a hub rota table moved, or force. Also records
 // the day's counts for /admin/report (at most once an hour, see stats.ts) and publishes any
 // public page whose planned time has come (page-schedule.ts), makes the Sunday recap on Monday
 // morning (recap.ts), and takes the day's backup once
@@ -42,7 +42,7 @@ import { maybePullStream } from '#lib/server/stream-report.js';
 import { maybeGenerateRecap } from '#lib/server/recap.js';
 import { sundayShelved } from '#lib/sunday-shelf.js';
 import { refreshSubsplash } from '#lib/server/subsplash.js';
-import { bearerMatches, syncFromSheet } from '#lib/server/sync.js';
+import { bearerMatches, refreshMirror } from '#lib/server/sync.js';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
@@ -87,9 +87,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		);
 		// Routine to-dos that come due in the next few days (never throws, once per period).
 		waitUntil(runRoutines(env.DB, todayIso()));
-		// The Sheet's Monday jobs, once on a Monday: counted while AV_IN_HUB is off, done while on
-		// (never throws).
-		waitUntil(runHousekeeping(env.DB, env));
+		// The rota's Monday jobs, once on a Monday (never throws).
+		waitUntil(runHousekeeping(env.DB));
 		// A failed enquiry email to the coordinators, tried again a few times (never throws).
 		waitUntil(retryEnquiryEmails(env.DB, env));
 		// Creative emails: the shoot-week email and leader alerts (CREATIVE_EMAILS on only; never
@@ -134,7 +133,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	try {
 		const body = (await request.json().catch(() => ({}))) as { force?: unknown; who?: unknown };
 		const who = typeof body.who === 'string' ? body.who.slice(0, 40) : 'cron';
-		const result = await syncFromSheet(env, { force: body.force === true, who });
+		const result = await refreshMirror(env, { force: body.force === true, who });
 		// A new rota copy may move the public "This Sunday" card: clear the edge copy.
 		if (result.changed) waitUntil(purgePublic(cache));
 		// "Ask in turn" moves on after the fresh copy, so a job just filled in the Sheet ends its

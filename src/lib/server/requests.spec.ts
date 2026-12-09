@@ -1,12 +1,15 @@
 // "Can't make it" to a covered slot, over the real migrations (node:sqlite) and the fixture
-// rota (placeholder names). The Sheet is a fake that records what it was sent; nobody is
-// emailed or texted by anything here.
+// rota (placeholder names) seeded into the hub, which answers every write; nobody is emailed or
+// texted by anything here.
 import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
-import type { Action, Snapshot } from '#lib/rota-types.js';
+import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { askableFor, overviewData } from './admin-data';
-import { getService, listPeople, listTraining, servicesInRange, upsertSnapshot } from './db';
+import { getService, listPeople, listTraining, servicesInRange } from './db';
+import { hubAvAction } from './av-rota';
+import { refreshMirror } from './sync';
+import { seedRota } from './rota-seed.testutil';
 import { confirmationsFor, isConfirmed } from './confirmations';
 import {
 	answerRequest,
@@ -30,26 +33,51 @@ let db: ReturnType<typeof memoryD1>;
 
 beforeEach(async () => {
 	db = memoryD1();
-	await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+	await seedRota(db, structuredClone(fixture) as Snapshot);
 });
 
-function fakeSheet(reply: unknown = { ok: true, version: 'v2' }) {
-	const sent: Action[] = [];
+/** The hub answers; `refreshes` counts the pulls asked for after a successful write. */
+function hubDeps() {
 	let refreshed = 0;
-	const fetcher = (async (_url: string, init: RequestInit) => {
-		const body = JSON.parse(String(init.body)) as { payload: string };
-		sent.push(JSON.parse(body.payload) as Action);
-		return new Response(JSON.stringify(typeof reply === 'function' ? reply() : reply), {
-			headers: { 'content-type': 'application/json' }
-		});
-	}) as unknown as typeof fetch;
 	const deps: Deps = {
 		db,
-		sheet: { SHEET_SECRET: 'test-secret', SHEET_URL: 'https://sheet.example/exec' },
-		fetcher,
-		refresh: async () => void refreshed++
+		sheet: { DB: db },
+		refresh: async () => {
+			refreshed++;
+			await refreshMirror({ DB: db }, { force: true, who: 'test' });
+		}
 	};
-	return { deps, sent, refreshes: () => refreshed };
+	return { deps, refreshes: () => refreshed };
+}
+
+/** What the hub's Schedule row holds for the open Camera job, and who wrote it. */
+const camera = () =>
+	(
+		db.raw.prepare(`SELECT trad_camera AS v FROM av_sundays WHERE service_id = ?`).get(OPEN.id) as {
+			v: string;
+		}
+	).v;
+const cameraWrites = () =>
+	db.raw
+		.prepare(
+			`SELECT who, new_value FROM av_history WHERE source = 'hub' AND field = 'trad_camera' ORDER BY id`
+		)
+		.all()
+		.map((r) => ({ ...r })) as { who: string; new_value: string }[];
+/** Someone fills the Camera job in the hub before the page's copy catches up (no refresh). */
+async function takenInHub(not: string) {
+	const taker = ['Casey', 'Lee'].find((n) => n !== not)!;
+	expect(
+		await hubAvAction(db, {
+			action: 'setSlot',
+			by: 'Josh',
+			id: OPEN.id,
+			slot: OPEN.slot,
+			value: taker,
+			expected: ''
+		})
+	).toMatchObject({ ok: true });
+	return taker;
 }
 
 async function askable() {
@@ -110,15 +138,24 @@ describe('who could cover', () => {
 });
 
 describe("can't make it records the decline", () => {
-	it('records the freed job and who said yes, only after the Sheet took it', async () => {
-		const f = fakeSheet();
+	it('records the freed job and who said yes, only after the hub took it', async () => {
+		const f = hubDeps();
 		await cantMakeIt(f.deps, 'Pat', '2026-11-22', '', TODAY, { tradSound: 'Jordan' });
 		const d = await declinesFor(db, ['2026-11-22']);
 		expect(d.get('2026-11-22:tradSound')).toMatchObject({ person: 'Pat', suggested: 'Jordan' });
 	});
 
-	it('records nothing when the Sheet refuses', async () => {
-		const f = fakeSheet({ ok: false, reason: 'locked' });
+	it('records nothing when the hub refuses', async () => {
+		const f = hubDeps();
+		// Pat was moved off the job in the hub before the page's copy caught up.
+		await hubAvAction(db, {
+			action: 'setSlot',
+			by: 'Josh',
+			id: '2026-11-22',
+			slot: 'tradSound',
+			value: 'Alex',
+			expected: 'Pat'
+		});
 		await cantMakeIt(f.deps, 'Pat', '2026-11-22', '', TODAY, { tradSound: 'Jordan' });
 		expect((await declinesFor(db, ['2026-11-22'])).size).toBe(0);
 	});
@@ -211,12 +248,11 @@ describe('answering', () => {
 		const [a] = await askable();
 		const r = await ask('Nathan', a);
 		if (!r.ok) throw new Error(r.message);
-		const f = fakeSheet();
+		const f = hubDeps();
 		const out = await answerRequest(f.deps, a, r.request.id, 'yes', TODAY, hours(2));
 		expect(out).toMatchObject({ ok: true, filled: true });
-		expect(f.sent).toEqual([
-			{ action: 'setSlot', by: 'Nathan', id: OPEN.id, slot: OPEN.slot, value: a, expected: '' }
-		]);
+		expect(camera()).toBe(a);
+		expect(cameraWrites()).toEqual([{ who: 'Nathan', new_value: a }]);
 		expect(f.refreshes()).toBe(1);
 		expect(status(r.request.id).status).toBe('yes');
 	});
@@ -225,38 +261,24 @@ describe('answering', () => {
 		const [a] = await askable();
 		const r = await ask('Nathan', a);
 		if (!r.ok) throw new Error(r.message);
-		const f = fakeSheet();
+		const f = hubDeps();
 		await answerRequest(f.deps, a, r.request.id, 'yes', TODAY, hours(2));
 		const [row] = await confirmationsFor(db, [OPEN.id]);
 		expect(row).toMatchObject({ person: a, serviceId: OPEN.id, slots: OPEN.slot, via: 'app' });
-		db.raw.prepare(`UPDATE services SET trad_camera = ? WHERE id = ?`).run(a, OPEN.id);
 		const s = await getService(db, OPEN.id);
 		expect(isConfirmed(s!, a, row)).toBe(true);
 	});
 
-	it('a no, a refusal or a busy Sheet records no "I\'ll be there"', async () => {
+	it('a no, or a yes the hub refuses, records no "I\'ll be there"', async () => {
 		const [a, b] = await askable();
 		const r = await ask('Nathan', a);
 		if (!r.ok) throw new Error(r.message);
-		await answerRequest(
-			fakeSheet({ ok: false, reason: 'locked' }).deps,
-			a,
-			r.request.id,
-			'yes',
-			TODAY,
-			hours(1)
-		);
-		await answerRequest(fakeSheet().deps, a, r.request.id, 'no', TODAY, hours(1));
+		await takenInHub(a);
+		await answerRequest(hubDeps().deps, a, r.request.id, 'yes', TODAY, hours(1));
+		expect(status(r.request.id).status).toBe('taken');
 		const r2 = await ask('Nathan', b, hours(2));
 		if (!r2.ok) throw new Error(r2.message);
-		await answerRequest(
-			fakeSheet({ ok: false, reason: 'forbidden' }).deps,
-			b,
-			r2.request.id,
-			'yes',
-			TODAY,
-			hours(3)
-		);
+		await answerRequest(hubDeps().deps, b, r2.request.id, 'no', TODAY, hours(3));
 		expect(await confirmationsFor(db, [OPEN.id])).toEqual([]);
 	});
 
@@ -264,64 +286,70 @@ describe('answering', () => {
 		const [a, b] = await askable();
 		const r = await ask('Nathan', a);
 		if (!r.ok) throw new Error(r.message);
-		const f = fakeSheet();
+		const f = hubDeps();
 		expect((await answerRequest(f.deps, b, r.request.id, 'yes', TODAY, hours(1))).ok).toBe(false);
-		expect(f.sent).toEqual([]);
+		expect(cameraWrites()).toEqual([]);
 	});
 
 	it('a double tap writes once', async () => {
 		const [a] = await askable();
 		const r = await ask('Nathan', a);
 		if (!r.ok) throw new Error(r.message);
-		const f = fakeSheet();
+		const f = hubDeps();
 		const both = await Promise.all([
 			answerRequest(f.deps, a, r.request.id, 'yes', TODAY, hours(1)),
 			answerRequest(f.deps, a, r.request.id, 'yes', TODAY, hours(1))
 		]);
-		expect(f.sent).toHaveLength(1);
+		expect(cameraWrites()).toHaveLength(1);
 		expect(both.filter((x) => x.filled)).toHaveLength(1);
 	});
 
-	it('a yes after someone else filled the slot (seen in the copy) does not call the Sheet', async () => {
+	it('a yes after someone else filled the slot (seen in the copy) writes nothing', async () => {
 		const [a] = await askable();
 		const r = await ask('Nathan', a);
 		if (!r.ok) throw new Error(r.message);
 		db.raw.prepare(`UPDATE services SET trad_camera = 'Morgan' WHERE id = ?`).run(OPEN.id);
-		const f = fakeSheet();
+		const f = hubDeps();
 		const out = await answerRequest(f.deps, a, r.request.id, 'yes', TODAY, hours(3));
 		expect(out).toMatchObject({ ok: false, message: expect.stringMatching(/already taken/) });
-		expect(f.sent).toEqual([]);
+		expect(cameraWrites()).toEqual([]);
+		expect(camera()).toBe('');
 		expect(status(r.request.id)).toEqual({ status: 'taken', outcome: 'Filled by Morgan' });
 	});
 
-	it('a yes the Sheet refuses as stale (filled meanwhile) closes as taken, nothing overwritten', async () => {
+	it('a yes the hub refuses as stale (filled meanwhile) closes as taken, nothing overwritten', async () => {
 		const [a] = await askable();
 		const r = await ask('Nathan', a);
 		if (!r.ok) throw new Error(r.message);
-		const f = fakeSheet({ ok: false, reason: 'stale', current: 'Morgan' });
+		const taker = await takenInHub(a);
+		const f = hubDeps();
 		const out = await answerRequest(f.deps, a, r.request.id, 'yes', TODAY, hours(3));
 		expect(out.ok).toBe(false);
 		expect(f.refreshes()).toBe(0);
-		expect(status(r.request.id)).toEqual({ status: 'taken', outcome: 'Filled by Morgan' });
+		expect(camera()).toBe(taker);
+		expect(status(r.request.id)).toEqual({ status: 'taken', outcome: `Filled by ${taker}` });
 	});
 
-	it('a busy Sheet leaves the ask open to try again', async () => {
+	it('a yes the hub will not take (no longer on the Camera list) closes as failed for a leader to do', async () => {
 		const [a] = await askable();
 		const r = await ask('Nathan', a);
 		if (!r.ok) throw new Error(r.message);
-		const f = fakeSheet({ ok: false, reason: 'locked' });
+		db.raw.exec("UPDATE av_training SET value = 'Not trained' WHERE job = 'camera'");
+		const f = hubDeps();
 		const out = await answerRequest(f.deps, a, r.request.id, 'yes', TODAY, hours(1));
-		expect(out.message).toMatch(/busy/);
-		expect(status(r.request.id).status).toBe('open');
+		expect(out).toMatchObject({ ok: false, message: expect.stringMatching(/will do it/) });
+		expect(status(r.request.id).status).toBe('failed');
+		expect(camera()).toBe('');
+		expect(await confirmationsFor(db, [OPEN.id])).toEqual([]);
 	});
 
 	it('a no hands it back: the leader sees who said no and can ask again', async () => {
 		const [a, b] = await askable();
 		const r = await ask('Nathan', a);
 		if (!r.ok) throw new Error(r.message);
-		const f = fakeSheet();
+		const f = hubDeps();
 		expect((await answerRequest(f.deps, a, r.request.id, 'no', TODAY, hours(1))).ok).toBe(true);
-		expect(f.sent).toEqual([]);
+		expect(cameraWrites()).toEqual([]);
 		const gap = (await overviewData(db, TODAY, hours(1))).weeks
 			.flatMap((w) => w.slots)
 			.find((s) => s.id === OPEN.id && s.slot === OPEN.slot)!;
@@ -337,10 +365,10 @@ describe('answering', () => {
 		expect(await myRequests(db, a, TODAY, hours(47))).toHaveLength(1);
 		expect(await myRequests(db, a, TODAY, hours(49))).toHaveLength(0);
 		expect(status(r.request.id)).toEqual({ status: 'expired', outcome: 'No answer in 48 hours' });
-		const f = fakeSheet();
+		const f = hubDeps();
 		const late = await answerRequest(f.deps, a, r.request.id, 'yes', TODAY, hours(50));
 		expect(late.ok).toBe(false);
-		expect(f.sent).toEqual([]);
+		expect(cameraWrites()).toEqual([]);
 		expect((await ask('Nathan', b, hours(50))).ok).toBe(true);
 	});
 
@@ -358,7 +386,7 @@ describe('answering', () => {
 
 describe('report counts', () => {
 	it('counts declines, asks, fills and the typical time to fill', async () => {
-		const f = fakeSheet();
+		const f = hubDeps();
 		// A decline at T0 on the open slot, then an ask one hour later, yes at three hours.
 		db.raw
 			.prepare(

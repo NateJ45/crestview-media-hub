@@ -63,6 +63,12 @@ function person(rota: string, email: string, status = 'On rota') {
 	db.raw
 		.prepare(`INSERT INTO people (rota, sort, status, email) VALUES (?, 1, ?, ?)`)
 		.run(rota, status, email);
+	db.raw
+		.prepare(
+			`INSERT INTO av_people (rota, full, status, email, guardian, changed_at, changed_by)
+			 VALUES (?, ?, ?, ?, ?, '2026-11-01T00:00:00Z', 'test')`
+		)
+		.run(rota, rota, status, email, '');
 }
 
 beforeEach(async () => {

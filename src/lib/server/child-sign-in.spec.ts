@@ -41,6 +41,12 @@ function person(rota: string, status: string, email: string, guardian = '') {
 			`INSERT INTO people (rota, full, status, email, guardian, sort) VALUES (?, ?, ?, ?, ?, 0)`
 		)
 		.run(rota, rota, status, email, guardian);
+	db.raw
+		.prepare(
+			`INSERT INTO av_people (rota, full, status, email, guardian, changed_at, changed_by)
+			 VALUES (?, ?, ?, ?, ?, '2026-11-01T00:00:00Z', 'test')`
+		)
+		.run(rota, rota, status, email, guardian);
 }
 const rows = (sql: string) => db.raw.prepare(sql).all() as Record<string, unknown>[];
 const deps = (ip = '203.0.113.9') => ({ auth, db, ip, headers: new Headers({ origin: ORIGIN }) });
@@ -204,9 +210,11 @@ describe('the child session', () => {
 		const { email } = await childSignIn('pat@example.test', 'Sam');
 		const h = await signedIn(email);
 		expect(await resolveViewer(auth, db, h, '')).not.toBeNull();
-		db.raw.prepare(`UPDATE people SET status = 'Not on rota' WHERE rota = 'Sam Lee'`).run();
+		for (const t of ['people', 'av_people'])
+			db.raw.prepare(`UPDATE ${t} SET status = 'Not on rota' WHERE rota = 'Sam Lee'`).run();
 		expect(await resolveViewer(auth, db, h, '')).toBeNull();
-		db.raw.prepare(`UPDATE people SET status = 'On rota' WHERE rota = 'Sam Lee'`).run();
+		for (const t of ['people', 'av_people'])
+			db.raw.prepare(`UPDATE ${t} SET status = 'On rota' WHERE rota = 'Sam Lee'`).run();
 		expect(await resolveViewer(auth, db, h, '')).not.toBeNull();
 		await endLink(db, id, 'Jordan Bell');
 		expect(await resolveViewer(auth, db, h, '')).toBeNull();

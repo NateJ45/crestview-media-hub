@@ -2,8 +2,6 @@ import { env } from 'cloudflare:workers';
 import { fail, redirect } from '@sveltejs/kit';
 import { can, mayLead } from '#lib/server/access.js';
 import { enquiriesFor, eventDesk } from '#lib/server/creative-desk.js';
-import { readAvOverlap } from '#lib/server/av-rota.js';
-import { readAvAccess } from '#lib/server/av-access.js';
 import { arrivalsOn } from '#lib/arrivals.js';
 import { arrivalBoard } from '#lib/server/arrivals.js';
 import { openFlagCount } from '#lib/server/library-flags.js';
@@ -88,12 +86,6 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const weekP = coordinatorWeek(env.DB, personKey(locals), locals.rota ?? '').catch(() => null);
 	// Away dates the hub and the Sheet disagree on (AWAY_HUB on): a count from the nightly check.
 	const awayP = awayForQueue(env.DB);
-	// The Schedule check (step A3): the pull's last Sheet and hub comparison, counts only.
-	const avOverlapP = readAvOverlap(env.DB).catch(() => null);
-	// The sign-in check (step A4): names compared and how many differ, counts only.
-	const avSignInP = readAvAccess(env.DB)
-		.then((a) => (a ? { checked: a.checked, differ: a.differ } : null))
-		.catch(() => null);
 	// If the list below fails first, these are still awaited nowhere: keep that quiet.
 	for (const p of [servedP, awayP]) p.catch(() => {});
 	// Serving milestones next Sunday (thanks.give) and training dates to renew
@@ -217,8 +209,6 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		awayP
 	]);
 	return {
-		avOverlap: await avOverlapP,
-		avSignIn: await avSignInP,
 		arrivals,
 		week,
 		served,

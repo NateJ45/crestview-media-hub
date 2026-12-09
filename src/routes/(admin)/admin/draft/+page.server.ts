@@ -1,17 +1,15 @@
 // Draft rota: the helper's suggestions (rota.draft; accepting also needs rota.edit) over the saved
-// draft. Contract 1.9: coordinators edit its cells (`draft`, setDraftCell), make a new one (`fill`,
-// only while the Sheet is the master) and copy it into blank Schedule cells (`apply`). Each goes
-// through callAction: with AV_IN_HUB on, av-rota.ts answers them from the hub's draft (`av_draft`,
-// one guarded write each), otherwise the Sheet's script does. Nothing here writes D1 directly.
+// draft. Coordinators edit its cells (`draft`, setDraftCell) and copy it into blank Schedule cells
+// (`apply`). Each goes through callAction, which av-rota.ts answers from the hub's draft
+// (`av_draft`, one guarded write each). Nothing here writes D1 directly.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { draftData } from '#lib/server/admin-data.js';
 import { editActions } from '#lib/server/admin-route.js';
-import { avInHub } from '#lib/server/av-rota.js';
 import { addDays, servicesInRange, todayIso } from '#lib/server/db.js';
 import { draftRotaNews } from '#lib/server/draft-news.js';
-import { runApplyDraft, runFillDraft } from '#lib/server/draft-run.js';
+import { runApplyDraft } from '#lib/server/draft-run.js';
 import { requireCan } from '#lib/server/guards.js';
 import { acceptPicks, draftHelper, rangeOf } from '#lib/server/rota-draft.js';
 import { requestPull } from '#lib/server/sync.js';
@@ -33,8 +31,6 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		helper,
 		schedule: rows.map(({ id, date, slots, away }) => ({ id, date, slots, away })),
 		today,
-		// A new Sheet draft only while the Sheet is the master.
-		sheetFill: !avInHub(env),
 		canNews: can(locals.roles, 'news.edit'),
 		canEdit: can(locals.roles, 'rota.edit'),
 		canRun: can(locals.roles, 'rota.draft') && can(locals.roles, 'rota.edit')
@@ -50,14 +46,6 @@ const deps = (rota: string) => ({
 export const actions: Actions = {
 	// One Draft Rota cell, with the Sheet's `expected` check (rota.edit, as the Schedule).
 	...editActions(['draft'], deps),
-	fill: async ({ request, locals, url }) => {
-		requireCan(locals, 'rota.draft', url);
-		const { rota } = requireCan(locals, 'rota.edit', url);
-		const r = await runFillDraft(await request.formData(), rota, deps(rota));
-		return r.ok
-			? { run: 'fill', message: r.message }
-			: fail(r.status, { run: 'fill', message: r.message });
-	},
 	apply: async ({ request, locals, url }) => {
 		requireCan(locals, 'rota.draft', url);
 		const { rota } = requireCan(locals, 'rota.edit', url);

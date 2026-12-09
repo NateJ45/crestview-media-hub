@@ -60,6 +60,12 @@ function person(rota: string) {
 	db.raw
 		.prepare(`INSERT INTO people (rota, sort, status, email) VALUES (?, 1, 'On rota', ?)`)
 		.run(rota, email);
+	db.raw
+		.prepare(
+			`INSERT INTO av_people (rota, full, status, email, guardian, changed_at, changed_by)
+			 VALUES (?, ?, ?, ?, ?, '2026-11-01T00:00:00Z', 'test')`
+		)
+		.run(rota, rota, 'On rota', email, '');
 }
 
 const open = async (who: ChatViewer, room: string) => {

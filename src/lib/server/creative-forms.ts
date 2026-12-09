@@ -2,19 +2,16 @@
 // (docs/CREATIVE-SPLIT-PLAN.md step 8, docs/REFERENCE.md "Creative rota in the hub"; table
 // `creative_forms`, migration 0186).
 //
-// With CREATIVE_IN_HUB on, the Sheet's script (contract 1.15) no longer lists someone who is on
-// the Creative rota only, so it refuses their checkIn and trainingUpdate. Those two forms then
-// never call the Sheet: the hub keeps the answers here, the Creative Today shows a "Needs you"
+// Someone on the Creative rota only has no AV Roster row, so their checkIn and trainingUpdate
+// are kept here instead: the Creative Today shows a "Needs you"
 // row (`creativeFormsForQueue`), the Creative People page lists them (`listCreativeForms`) and,
-// with CREATIVE_EMAILS on, the Creative leads get an alert (creative-mail.ts). Off, nothing here
-// is used and both forms go to the Sheet exactly as before.
+// with CREATIVE_EMAILS on, the Creative leads get an alert (creative-mail.ts).
 //
 // Kept: services, how often, best way to reach, a note; Photo and Video levels and a note. Never a
 // phone number or away dates (Mark away and the directory own those). Audit rows carry the kind
 // only. Seen, never deleted. The person is always `locals.rota`.
 import type { Person, Training } from '#lib/rota-types.js';
 import { audit } from './db.js';
-import { creativeInHub, type CreativeEnv } from './creative-rota.js';
 import { OFTEN, TRAINING_LEVELS, NOTE_MAX, type FormResult } from './forms.js';
 
 export type CreativeFormKind = 'check-in' | 'training';
@@ -42,10 +39,9 @@ export interface TrainingBody {
  * they are on the Creative rota but not the AV rota (the script does not know them any more).
  */
 export function formsStayInHub(
-	env: CreativeEnv | null | undefined,
 	me: Pick<Person, 'status' | 'creativeRota'> | null | undefined
 ): boolean {
-	return creativeInHub(env) && !!me?.creativeRota && me.status !== 'On rota';
+	return !!me?.creativeRota && me.status !== 'On rota';
 }
 
 type Built<T> = { ok: true; body: T } | { ok: false; message: string };

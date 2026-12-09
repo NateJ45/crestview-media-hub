@@ -300,11 +300,13 @@ export async function sendHubDay(
 	);
 	if (!diff || diff.kind !== 'hub-only')
 		return { ok: false, message: 'That one is already settled. The list is up to date now.' };
-	const r = await callAction(
-		d.sheet,
-		{ action: 'setAway', by, id: diff.rowId, person: diff.person, away: true },
-		d.fetcher
-	);
+	const r = await callAction(d.sheet, {
+		action: 'setAway',
+		by,
+		id: diff.rowId,
+		person: diff.person,
+		away: true
+	});
 	// A stretch covers many days, so one day's answer is only kept on a single-day row.
 	if (diff.awayKind === 'date') await sheetAnswer(d.db, [diff.awayId], r);
 	await audit(d.db, by, r.ok ? 'away:send' : 'away:send:refused', {

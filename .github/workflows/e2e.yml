@@ -1,7 +1,7 @@
 name: E2E
 
 # The browser checks (docs/REFERENCE.md "Browser checks"): ui:space, ui:align, ui:walk, ui:a11y and pwa-check
-# against a local build under `wrangler dev`, in fixture mode (no SHEET_URL), with a local D1 that has
+# against a local build under `wrangler dev`, in fixture mode (ROTA_SEED=fixture), with a local D1 that has
 # the migrations, the fixture sync and the dev seed. Placeholder people only (Sam, Pat).
 #
 # `e2e` is NOT a required check: the ruleset requires only `build` and `test` (ci.yml).
@@ -100,6 +100,7 @@ jobs:
             echo "NOTIFY_SECRET=$(r)"
             echo "SHEET_SECRET=$(r)"
             echo "ADMIN_EMAILS=pat@example.com"
+            echo "ROTA_SEED=fixture"
           } > .dev.vars
 
       - name: Local D1 (migrations)

@@ -4,9 +4,9 @@
 // properties). docs/BACKUPS.md.
 
 /**
- * Tables that are only a copy of the Sheet: `upsertSnapshot` (db.ts) empties and refills
- * exactly these, so they are not backed up. A new mirror table goes here; every other new
- * table is backed up without any change.
+ * The rota mirror: `upsertSnapshot` (db.ts) empties and refills exactly these. They ARE backed
+ * up (2026-12-09): with the Sheet retired the mirror is the pull's own base (sync.ts
+ * `pullBase`), so nothing else could rebuild it. A new mirror table goes here.
  */
 export const MIRROR_TABLES = [
 	'people',
@@ -108,6 +108,7 @@ export interface Manifest {
 	finishedAt: string;
 	/** The newest applied migration (d1_migrations), or null if that table is absent. */
 	lastMigration: string | null;
+	/** `mirror` is empty since 2026-12-09 (the mirror is backed up); kept for older manifests. */
 	excluded: { mirror: string[]; ephemeral: string[] };
 	tables: TableEntry[];
 	/** Every R2 object outside backups/ on the day: listed, not copied. */
@@ -140,12 +141,7 @@ export async function discoverTables(db: Reader, only?: Set<string>): Promise<Ta
 		db,
 		`SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY name`
 	);
-	const skip = new Set<string>([
-		...MIRROR_TABLES,
-		...EPHEMERAL_TABLES,
-		...DERIVED_TABLES,
-		'd1_migrations'
-	]);
+	const skip = new Set<string>([...EPHEMERAL_TABLES, ...DERIVED_TABLES, 'd1_migrations']);
 	const virtual = all.filter((t) => /^\s*CREATE\s+VIRTUAL/i.test(t.sql ?? '')).map((t) => t.name);
 	const out: TableInfo[] = [];
 	for (const { name, sql } of all) {

@@ -4,15 +4,15 @@ Written 2026-11-29. What is protected, how the daily backup works, and how to pu
 
 ## What protects what
 
-| Data                                                   | Protection                                                                                                                                              | How long                            |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| Rota tables in D1 (the Sheet's copy)                   | The Sheet is the master; any pull rebuilds them                                                                                                         | As long as the Sheet lives          |
-| The whole D1 database                                  | Cloudflare Time Travel: rewind the whole database in place                                                                                              | 30 days on a paid plan (1)          |
-| The hub's own D1 tables                                | Daily backup to R2 (below), once this is deployed                                                                                                       | 30 days, then weekly to 6 months    |
-| The Creative rota (`creative_*`, migration 0184)       | Daily backup to R2 like any hub table. Once `CREATIVE_IN_HUB` is on these are the master, not a copy: the Sheet's frozen columns no longer rebuild them | 30 days, then weekly to 6 months    |
-| The AV rota (`av_*`, migration 0192)                   | Daily backup to R2 like any hub table. A copy of the Sheet until the cutover; the history of changes is only here                                       | 30 days, then weekly to 6 months    |
-| R2 files (pictures, video, worship documents, avatars) | Not copied. Listed in each day's manifest, so a loss shows up. No versioning                                                                            | None until step "Protect the files" |
-| The Google Sheet                                       | The script's Sunday copy to Drive (`weeklyBackup`, newest 8 kept)                                                                                       | About 8 weeks                       |
+| Data                                                                                              | Protection                                                                                                                                        | How long                            |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| The rota mirror (`people`, `services`, `away`, `draft`, `training`, `checklists`, `logs`, `meta`) | Daily backup to R2 like any hub table. Since the Sheet was retired (2026-12-09) the mirror is the pull's own base, so nothing else can rebuild it | 30 days, then weekly to 6 months    |
+| The whole D1 database                                                                             | Cloudflare Time Travel: rewind the whole database in place                                                                                        | 30 days on a paid plan (1)          |
+| The hub's own D1 tables                                                                           | Daily backup to R2 (below), once this is deployed                                                                                                 | 30 days, then weekly to 6 months    |
+| The Creative rota (`creative_*`)                                                                  | Daily backup to R2. These are the master, not a copy                                                                                              | 30 days, then weekly to 6 months    |
+| The AV rota (`av_*`, `av_leaders`, `av_draft*`)                                                   | Daily backup to R2. These are the master, and the history of changes is only here                                                                 | 30 days, then weekly to 6 months    |
+| R2 files (pictures, video, worship documents, avatars)                                            | Not copied. Listed in each day's manifest, so a loss shows up. No versioning                                                                      | None until step "Protect the files" |
+| The Google Sheet                                                                                  | Retired 2026-12-09. Its Drive copies are a frozen record only, never a restore source                                                             | n/a                                 |
 
 (1) Time Travel keeps 7 days on the free plan and 30 on the paid one. On 2026-11-29 a
 bookmark more than 7 days old (the day the database was made) could still be read, which
@@ -22,6 +22,24 @@ Time Travel cannot bring back one table without rewinding everything else, and g
 the database if the database is deleted. R2 has no object versioning. The backups sit in
 the same Cloudflare account and bucket as the files, so they do not help if the account or
 the bucket is lost: keep a copy elsewhere now and then (step "A copy outside Cloudflare").
+
+## What the Sheet held, and where it is now
+
+The Google Sheet was retired on 2026-12-09. Everything it held lives in D1 and is in the daily backup.
+
+| The Sheet held                   | Now in D1                                                                   |
+| -------------------------------- | --------------------------------------------------------------------------- |
+| Roster                           | `av_people` (the master), `people` (mirror)                                 |
+| Setup cells and special services | `av_setup`, `av_specials`                                                   |
+| Schedule rows and slots          | `av_sundays` (the master), `services` (mirror)                              |
+| Training                         | `av_training`, `training` (mirror)                                          |
+| Away                             | `away_dates` (the master), `away` (mirror)                                  |
+| Draft Rota                       | `av_draft`, `av_draft_meta`, `av_draft_history`; `draft` (mirror)           |
+| Setup C10 leaders                | `av_leaders`                                                                |
+| Creative columns                 | `creative_members`, `creative_contacts`, `creative_slots`, `creative_marks` |
+| Checklists                       | `documents` rows of kind `checklist` (`checklists` is a frozen mirror copy) |
+| Form logs                        | `logs` (mirror), `creative_forms`, `av_history`                             |
+| Pick lists and version           | `meta` (mirror)                                                             |
 
 ## One thing `wrangler d1 export` cannot do
 
@@ -34,13 +52,13 @@ backup skips the index and restoring `library_items` rebuilds it through trigger
 - **When**: the first 5-minute pull (`/api/pull`) after 03:00 church time, once a day. It
   rides the pull because the pull already arrives every 5 minutes from a verified caller;
   a second cron trigger would need a custom Worker entry and a config change. The run is
-  awaited after the rota sync (the caller is a Durable Object alarm with minutes to spare)
-  and never throws. If the Sheet is unreachable the backup still runs. If the realtime
+  awaited after the mirror rebuild (the caller is a Durable Object alarm with minutes to spare)
+  and never throws. If the realtime
   sidecar stops, so does the backup, and the lamp turns amber ("Overdue").
 - **What**: every D1 table found in `sqlite_master`, except the search index (`DERIVED_TABLES`: rebuilt from the other tables; run "Reindex
-  everything" in Setup after a restore), the Sheet copies
-  (`MIRROR_TABLES`) and the short-lived sign-in tables (`EPHEMERAL_TABLES`: `session`,
-  `verification`, `rateLimit`, `signin_limits`), both in `src/lib/backup-format.ts`.
+  everything" in Setup after a restore) and the short-lived sign-in tables (`EPHEMERAL_TABLES`:
+  `session`, `verification`, `rateLimit`, `signin_limits`), both in `src/lib/backup-format.ts`.
+  The rota mirror (`MIRROR_TABLES`) is included (the manifest's `excluded.mirror` is empty).
   Accounts and passkeys are included. A new table is picked up with no change.
 - **Where**: R2 bucket `crestview-media-hub-media`, `backups/<yyyy-mm-dd>/<table>.ndjson`
   (large tables in parts, `<table>.2.ndjson`) and `manifest.json`, written last, with row
@@ -120,7 +138,7 @@ tables one by one unless the database is empty.
 1. `npx wrangler d1 create crestview-media-hub`, put the new id in `wrangler.jsonc`
    (then the repo's `npm run gen` rule), `npm run db:migrate`.
 2. Restore with `--all --remote --apply --confirm restore-production-<date>`.
-3. Deploy. The next pull refills the rota tables. People sign in again.
+3. Deploy. The restore brings the rota mirror back too (the Sheet no longer exists to refill it), so run one forced pull afterwards (Rota sync, "Check now") to rebuild the mirror from it and the hub tables. People sign in again.
 
 ### Files are missing from R2
 

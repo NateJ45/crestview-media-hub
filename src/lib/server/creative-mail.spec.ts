@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Person, Snapshot } from '../rota-types';
 import { creativeReaders, runCreativeMail, type CreativeMailEnv } from './creative-mail';
-import { upsertSnapshot } from './db';
+import { seedRota } from './rota-seed.testutil';
 import { memoryD1 } from './d1-sqlite.testutil';
 
 const ENV: CreativeMailEnv = {
@@ -81,7 +81,7 @@ beforeEach(async () => {
 	snap.people = [person('Sam'), person('Jordan'), person('Alex', { creativeRota: false })];
 	snap.services = [{ ...snap.services[0], id: 'r1', date: '2027-03-07', away: [] }];
 	snap.services[0].slots = { ...snap.services[0].slots, photo: 'Sam', video: '' };
-	await upsertSnapshot(db, snap);
+	await seedRota(db, snap);
 });
 
 describe('off', () => {

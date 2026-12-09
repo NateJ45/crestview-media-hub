@@ -54,10 +54,11 @@ declare global {
 	namespace Cloudflare {
 		// Secrets set with `wrangler secret put`, so `wrangler types` cannot see them.
 		interface Env {
-			SHEET_SECRET: string;
+			/** Verifies the signed POST /api/worship-docs (the retired script's import). Unset = that route refuses. */
+			SHEET_SECRET?: string;
 			NOTIFY_SECRET: string;
-			/** Apps Script web app /exec URL; unset means fixtures/snapshot.json. */
-			SHEET_URL?: string;
+			/** "fixture": an empty mirror is seeded from fixtures/snapshot.json (dev and CI only, never live). */
+			ROTA_SEED?: string;
 			/** Signs Better Auth sessions and tokens (1Password: "Crestview Media hub"). */
 			BETTER_AUTH_SECRET: string;
 			/** Emails that get the admin role (comma separated). A secret: emails stay out of the repo. */
@@ -68,18 +69,14 @@ declare global {
 			FORMS_IN_APP?: string;
 			/**
 			 * The hub's own mail sender (mail.ts, docs/REFERENCE.md "Hub mail", docs/SWITCH.md "Hub mail").
-			 * MAIL_API_KEY and MAIL_FROM both set = the mail service (Resend's API); MAIL_RELAY "on" = the
-			 * script's sendTeamMail when no service is set. Neither = no sender, no request. Never logged.
+			 * MAIL_API_KEY and MAIL_FROM both set = the mail service (Resend's API); Not both = no sender,
+			 * no request. Never logged.
 			 */
 			MAIL_API_KEY?: string;
 			MAIL_FROM?: string;
-			MAIL_RELAY?: string;
 			MAIL_REPLY_TO?: string;
 			/** One address: test mode, every hub email goes there only. Set but invalid = no hub sender. */
 			MAIL_TEST_TO?: string;
-			/** "on": the hub sends the sign-in email / the enquiry email itself (needs a sender). Off = the script. */
-			MAIL_SIGNIN?: string;
-			MAIL_ENQUIRY?: string;
 			/** "on" switches the booth "I'm here" check-in on (arrivals.ts). Unset = off. */
 			ARRIVALS?: string;
 			/** Stream report: YouTube Data API key and channel id (stream-sources.ts). Either unset = off. */
@@ -87,12 +84,6 @@ declare global {
 			YOUTUBE_CHANNEL_ID?: string;
 			/** Away dates saved in the hub first, then sent to the Sheet. On only when exactly "on". */
 			AWAY_HUB?: string;
-			/** The Creative rota lives in the hub (creative-rota.ts, docs/SWITCH.md). On only when exactly "on". */
-			CREATIVE_IN_HUB?: string;
-			/** The AV rota lives in the hub (av-rota.ts). Not created until the cutover. */
-			AV_IN_HUB?: string;
-			/** The pull fetches the Sheet again even with both rotas in the hub (sync.ts `pullBase`). Unset = never. On only when exactly "on". */
-			SHEET_PULL?: string;
 			/** The shoot-week email and Creative leader alerts (creative-mail.ts). On only when exactly "on". */
 			CREATIVE_EMAILS?: string;
 			/** The Friday reminder sent by the hub (friday-mail.ts). On only when exactly "on". */

@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import {
 	ContractError,
@@ -7,11 +7,14 @@ import {
 	callAction,
 	checkContract,
 	hmacHex,
-	pullSnapshot,
+	fixtureSnapshot,
 	sameData,
 	sign,
 	verify
 } from './sheet';
+import { memoryD1 } from './d1-sqlite.testutil';
+import { getService } from './db';
+import { seedRota } from './rota-seed.testutil';
 
 const SECRET = 'a'.repeat(64);
 const NOW = 1_763_733_912_345;
@@ -100,68 +103,33 @@ describe('contract', () => {
 	});
 });
 
-describe('pullSnapshot and callAction', () => {
-	it('reads the fixture when SHEET_URL is unset', async () => {
-		const snap = await pullSnapshot({ SHEET_SECRET: SECRET });
+describe('fixtureSnapshot', () => {
+	it('is the contract-checked placeholder rota', () => {
+		const snap = fixtureSnapshot();
 		expect(snap.people.length).toBeGreaterThan(5);
 		expect(snap.services.some((s) => s.id.includes('#'))).toBe(true);
 	});
+});
 
-	it('GETs a signed snapshot request and follows the redirect', async () => {
-		const fetcher = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-			const u = new URL(String(url));
-			expect(init?.redirect).toBe('follow');
-			expect(JSON.parse(u.searchParams.get('payload')!)).toEqual({ op: 'snapshot' });
-			const v = await verify(SECRET, {
-				ts: u.searchParams.get('ts'),
-				payload: u.searchParams.get('payload'),
-				sig: u.searchParams.get('sig')
-			});
-			expect(v.ok).toBe(true);
-			return Response.json(fixture);
-		});
-		const snap = await pullSnapshot(
-			{ SHEET_SECRET: SECRET, SHEET_URL: 'https://script.example/exec' },
-			fetcher as typeof fetch
-		);
-		expect(snap.version).toBe(fixture.version);
-		expect(fetcher).toHaveBeenCalledOnce();
-	});
-
-	it('turns a Sheet error reply into a thrown SheetError', async () => {
-		const fetcher = async () =>
-			Response.json({ ok: false, reason: 'bad_signature', message: 'no' });
-		await expect(
-			pullSnapshot({ SHEET_SECRET: SECRET, SHEET_URL: 'https://s.example/exec' }, fetcher)
-		).rejects.toMatchObject({ name: 'SheetError', reason: 'bad_signature' });
-	});
-
-	it('POSTs a signed action as text/plain and returns the result', async () => {
-		const fetcher = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
-			expect(init?.method).toBe('POST');
-			expect(new Headers(init?.headers).get('content-type')).toMatch(/^text\/plain/);
-			const v = await verify(SECRET, JSON.parse(String(init?.body)));
-			expect(v).toMatchObject({ ok: true, payload: { action: 'setNote', by: 'Nathan' } });
-			return Response.json({ ok: true, version: 'v9' });
-		});
+describe('callAction', () => {
+	it('answers a rota write from the hub, with the guarded shape', async () => {
+		const db = memoryD1();
+		await seedRota(db);
+		const id = fixtureSnapshot().services[0].id;
+		const was = (await getService(db, id))!;
 		const out = await callAction(
-			{ SHEET_SECRET: SECRET, SHEET_URL: 'https://s.example/exec' },
-			{ action: 'setNote', by: 'Nathan', id: '2026-11-29', value: 'Communion', expected: '' },
-			fetcher as typeof fetch
+			{ DB: db },
+			{ action: 'setNote', by: 'Sam', id, value: 'Communion', expected: was.note }
 		);
-		expect(out).toEqual({ ok: true, version: 'v9' });
+		expect(out).toMatchObject({ ok: true });
+		const stale = await callAction(
+			{ DB: db },
+			{ action: 'setNote', by: 'Sam', id, value: 'Other', expected: 'not what is there' }
+		);
+		expect(stale).toMatchObject({ ok: false });
 	});
 
-	it('never throws from callAction', async () => {
-		const fetcher = async () => {
-			throw new Error('network down');
-		};
-		const out = await callAction(
-			{ SHEET_SECRET: SECRET, SHEET_URL: 'https://s.example/exec' },
-			{ action: 'setAway', by: 'Pat', id: '2026-11-29', person: 'Pat', away: true },
-			fetcher
-		);
-		expect(out).toEqual({ ok: false, reason: 'unreachable', message: 'network down' });
+	it('never throws, and refuses with no database', async () => {
 		expect(
 			await callAction({ SHEET_SECRET: SECRET }, { action: 'cantMakeIt', by: 'Pat', id: 'x' })
 		).toMatchObject({ ok: false, reason: 'forbidden' });

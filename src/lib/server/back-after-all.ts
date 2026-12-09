@@ -104,11 +104,14 @@ export async function backAfterAll(
 	const filled: SlotKey[] = [];
 	let refusal = '';
 	for (const k of claimed) {
-		const res = await callAction(
-			d.sheet,
-			{ action: 'setSlot', by: leader, id, slot: k, value: rota, expected: '' },
-			d.fetcher
-		);
+		const res = await callAction(d.sheet, {
+			action: 'setSlot',
+			by: leader,
+			id,
+			slot: k,
+			value: rota,
+			expected: ''
+		});
 		if (res.ok) filled.push(k);
 		else {
 			await release([k]);

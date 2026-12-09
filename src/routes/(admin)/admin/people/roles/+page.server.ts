@@ -1,8 +1,7 @@
 // Roles: admins give someone an extra role (editor or church staff) or take it away again.
 // Someone on the Roster is chosen from the list; someone off the rota (the pastors, other
-// church staff) is added by name and email, which is what lets them sign in. The Sheet's
-// roles (Setup C10 coordinators, ADMIN_EMAILS admins) show beside them but are changed in
-// the Sheet and the secret, never here. Every action re-checks.
+// church staff) is added by name and email, which is what lets them sign in. The AV
+// leaders (Setup C10, now the hub's list) are changed by admins here; ADMIN_EMAILS stays a secret. Every action re-checks.
 // Teams (docs/TEAMS-PLAN.md): the Teams section lists who is on which team (derived ones read
 // only, with their source; stored ones with a level and Remove), adds a member, and "What this
 // person sees" shows the frame a person gets. All team writes go through team-admin.ts.
@@ -14,7 +13,6 @@ import {
 	leaderChoices,
 	leadersText,
 	listLeaders,
-	readAvAccess,
 	removeLeader
 } from '#lib/server/av-access.js';
 import { isGivableGrant } from '#lib/capabilities.js';
@@ -46,24 +44,21 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'roles.manage', url);
 	depends('rota:data');
 	const today = todayIso();
-	const [people, meta, grants, signIns, youthOn, training, services, stored, leaders, avAccess] =
-		await Promise.all([
+	const [people, grants, signIns, youthOn, training, services, stored, leaders] = await Promise.all(
+		[
 			listPeople(env.DB),
-			getMeta(env.DB),
 			listGrants(env.DB),
 			signInTimes(env.DB),
 			youthAccountOn(env.DB),
 			listTraining(env.DB),
 			servicesInRange(env.DB, derivedSince(today), '9999-12-31'),
 			listTeamMembers(env.DB),
-			listLeaders(env.DB),
-			readAvAccess(env.DB)
-		]);
-	// AV rota step A4: once the hub is the master for sign-in, the leaders are the hub's list.
-	const hubOn = !!avAccess?.hubOn;
+			listLeaders(env.DB)
+		]
+	);
 	const screen = rolesScreen(
 		people,
-		hubOn ? leadersText(leaders) : meta?.setup?.coordinators,
+		leadersText(leaders),
 		env.ADMIN_EMAILS,
 		grants,
 		signIns,
@@ -83,12 +78,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		teamPeople: addablePeople(people),
 		previewPeople: previewOptions(people, screen, stored),
 		avLeaders: {
-			hubOn,
 			leaders,
-			choices: hubOn ? await leaderChoices(env.DB) : [],
-			check: avAccess
-				? { checkedAt: avAccess.checkedAt, checked: avAccess.checked, differ: avAccess.differ }
-				: null
+			choices: await leaderChoices(env.DB)
 		}
 	};
 };
@@ -127,15 +118,13 @@ const said = (r: { ok: boolean; status?: number; message: string }) =>
 			});
 
 const LEADER_REFUSED = {
-	off: 'AV leaders change in the Setup tab of the Sheet until the AV rota moves to the hub.',
 	'not-roster': 'Choose someone from the Roster.',
 	exists: 'They are already an AV leader.',
 	missing: 'They are not on the list any more.'
 } as const;
 
 export const actions: Actions = {
-	// AV leaders (Setup C10 in the hub, av-access.ts): admins only, and only once the hub is the
-	// master. Audited by row id.
+	// AV leaders (Setup C10 in the hub, av-access.ts): admins only. Audited by row id.
 	leaderAdd: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'roles.manage', url);
 		const name = String((await request.formData()).get('person') ?? '').trim();

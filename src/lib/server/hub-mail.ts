@@ -1,7 +1,6 @@
 // The emails the hub can send itself (docs/CREATIVE-SPLIT-PLAN.md step 4, docs/REFERENCE.md "Hub
 // mail"): the sign-in email and the "Try a Sunday" enquiry to the picked team's leads. Each is
-// behind its own switch (MAIL_SIGNIN, MAIL_ENQUIRY, exactly `on`) AND a configured sender
-// (mail.ts); otherwise the script sends it exactly as before. Builders are pure; the one read is
+// sent whenever the hub has a sender (mail.ts); the Sheet's script no longer sends anything. Builders are pure; the one read is
 // `enquiryRecipients`. Never logs an address, a code or a body.
 import { isBareEmail } from '#lib/contact-link.js';
 import { parseCoordinators } from './access.js';

@@ -1,12 +1,12 @@
 // Local dev only: a signed-in session for a fixture volunteer, for tests and screenshots
 // without email. Writes to the LOCAL D1 (wrangler --local) and never anything else; there
-// is no flag for remote, and it refuses to run if .dev.vars points at a real Sheet.
+// is no flag for remote, and it refuses to run without ROTA_SEED=fixture in .dev.vars.
 //
 //   node scripts/dev-session.mjs [email] [--url http://localhost:4173]
 //
 // 1. applies the migrations to the local D1,
 // 2. with --url (a running `npm run preview` or `npm run dev`), fills the local D1 from
-//    fixtures/snapshot.json through /api/pull (fixture mode: SHEET_URL unset),
+//    fixtures/snapshot.json through /api/pull (fixture mode: ROTA_SEED=fixture seeds an empty mirror),
 // 3. adds a user and a 7-day session for the email (default sam@example.com, a fixture
 //    placeholder) and prints the session cookie to set in the browser.
 import { execFileSync } from 'node:child_process';
@@ -30,8 +30,8 @@ const vars = Object.fromEntries(
 		.filter((l) => /^\w+=/.test(l))
 		.map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).replace(/^"|"$/g, '')])
 );
-if (vars.SHEET_URL)
-	throw new Error('.dev.vars has SHEET_URL: this script is for fixture mode only.');
+if (vars.ROTA_SEED !== 'fixture')
+	throw new Error('.dev.vars needs ROTA_SEED=fixture: this script is for fixture mode only.');
 if (!vars.BETTER_AUTH_SECRET) throw new Error('.dev.vars needs BETTER_AUTH_SECRET.');
 if (url && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(url.replace(/\/$/, ''))) {
 	throw new Error('--url must be a local http://localhost address.');

@@ -82,7 +82,7 @@ const call = (fn: any, l: App.Locals, path: string, extra: Record<string, unknow
 
 // A Sheet call must never happen here: every refusal comes before it.
 const noSheet = (): EditDeps => ({
-	env: { SHEET_URL: 'https://sheet.invalid', SHEET_SECRET: 'test' },
+	env: { SHEET_SECRET: 'test' },
 	db: env.DB as unknown as D1Database,
 	fetcher: (() => {
 		throw new Error('the Sheet was called');

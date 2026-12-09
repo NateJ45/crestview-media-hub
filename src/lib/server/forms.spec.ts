@@ -1,10 +1,12 @@
 // In-app forms: the flag, the date lists, payloads and validation, and the four result states,
 // over the real migrations (node:sqlite) and the fixture rota (placeholder names).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Action } from '#lib/rota-types.js';
 import fixture from '../../../fixtures/snapshot.json';
-import type { Action, Snapshot } from '#lib/rota-types.js';
+import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { listPeople, listTraining, servicesInRange, upsertSnapshot } from './db';
+import { listPeople, listTraining, servicesInRange } from './db';
+import { seedRota } from './rota-seed.testutil';
 import {
 	CHECK_IN_LAST_DAY,
 	checkInDates,
@@ -26,7 +28,7 @@ const TODAY = '2026-11-21'; // a Saturday
 let db: ReturnType<typeof memoryD1>;
 beforeEach(async () => {
 	db = memoryD1();
-	await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+	await seedRota(db, structuredClone(fixture) as Snapshot);
 });
 
 describe('formsInApp', () => {
@@ -258,55 +260,89 @@ describe('formResult: the four states', () => {
 });
 
 describe('sendForm', () => {
-	const sheet = { SHEET_SECRET: 'x'.repeat(16), SHEET_URL: 'https://sheet.invalid/exec' };
-	const payload = (): Action => {
-		const r = trainingPayload('Sam', {
-			jobs: { camera: 'Trained', sound: 'Trained', pro: 'Trained', stream: 'Trained' },
-			note: ''
-		});
+	const sheet = () => ({ DB: db });
+	const jobs = { camera: 'Trained', sound: 'Trained', pro: 'Trained', stream: 'Trained' };
+	const payload = (by = 'Sam'): Action => {
+		const r = trainingPayload(by, { jobs, note: '' });
 		if (!r.ok) throw new Error('bad fixture');
 		return r.action;
 	};
-	const reply = (body: unknown) =>
-		vi.fn(
-			async () => new Response(JSON.stringify(body), { status: 200 })
-		) as unknown as typeof fetch;
-	const sentBody = (f: typeof fetch) => {
-		const call = (f as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
-			string,
-			{ body: string }
-		];
-		return JSON.parse(JSON.parse(call[1].body).payload) as Record<string, unknown>;
-	};
+	const marks = (full: string) =>
+		Object.fromEntries(
+			(
+				db.raw
+					.prepare(`SELECT job, value FROM av_training WHERE name = ? AND archived_at IS NULL`)
+					.all(full) as { job: string; value: string }[]
+			).map((r) => [r.job, r.value])
+		);
+	const auditRows = () =>
+		db.raw
+			.prepare(`SELECT who, action FROM audit WHERE action <> 'sync' ORDER BY rowid`)
+			.all()
+			.map((r) => ({ ...r }));
 
-	it('sends the session name as by and reports ok', async () => {
-		const fetcher = reply({ ok: true, version: 'v2' });
-		const r = await sendForm({ db, sheet, fetcher }, 'Sam', { ok: true, action: payload() });
-		expect(r).toEqual({ state: 'ok' });
-		const body = sentBody(fetcher);
-		expect(body.by).toBe('Sam');
-		expect(body.action).toBe('trainingUpdate');
-		expect(body).not.toHaveProperty('name');
-		expect(body).not.toHaveProperty('silent');
-	});
-	it('shows off, locked and invalid', async () => {
-		const run = (b: unknown) =>
-			sendForm({ db, sheet, fetcher: reply(b) }, 'Sam', { ok: true, action: payload() });
-		expect(await run({ ok: false, reason: 'forbidden', message: 'off' })).toEqual({ state: 'off' });
-		expect(await run({ ok: false, reason: 'locked' })).toEqual({ state: 'locked' });
-		expect((await run({ ok: false, reason: 'invalid', message: 'bad' })).state).toBe('invalid');
-	});
-	it('does not call the Sheet when validation failed', async () => {
-		const fetcher = reply({ ok: true, version: 'v2' });
-		const r = await sendForm({ db, sheet, fetcher }, 'Sam', { ok: false, message: 'Pick one.' });
-		expect(r).toEqual({ state: 'invalid', message: 'Pick one.' });
-		expect(fetcher).not.toHaveBeenCalled();
-	});
-	it('fixture mode (no SHEET_URL) is a plain error, never a crash', async () => {
-		const r = await sendForm({ db, sheet: { SHEET_SECRET: '' } }, 'Sam', {
+	it('saves the signed-in person own marks in the hub, audits it and asks for a pull', async () => {
+		const refresh = vi.fn(async () => undefined);
+		const patBefore = marks('Pat Example');
+		const r = await sendForm({ db, sheet: sheet(), refresh }, 'Sam', {
 			ok: true,
 			action: payload()
 		});
+		expect(r).toEqual({ state: 'ok' });
+		expect(marks('Sam Example')).toEqual(jobs);
+		// Nobody else's marks moved.
+		expect(marks('Pat Example')).toEqual(patBefore);
+		expect(refresh).toHaveBeenCalledOnce();
+		expect(auditRows()).toEqual([{ who: 'Sam', action: 'trainingUpdate' }]);
+	});
+	it('someone who is not on the rota is told plainly, and nothing is stored', async () => {
+		const refresh = vi.fn(async () => undefined);
+		const r = await sendForm({ db, sheet: sheet(), refresh }, 'Drew', {
+			ok: true,
+			action: payload('Drew')
+		});
+		expect(r.state).toBe('invalid');
+		expect(refresh).not.toHaveBeenCalled();
+		expect(marks('Drew Example')).toEqual({});
+	});
+	it('keeps a problem report as a history row, as "anonymous" only when ticked', async () => {
+		const built = problemPayload(
+			'Sam',
+			{
+				day: 'other',
+				service: 'Both services',
+				what: 'The slides froze.',
+				stream: 'No',
+				anonymous: true
+			},
+			{ days: [], services: problemServices(null) }
+		);
+		const r = await sendForm({ db, sheet: sheet() }, 'Sam', built);
+		expect(r).toEqual({ state: 'ok' });
+		const rows = db.raw
+			.prepare(`SELECT who, field, new_value FROM av_history WHERE field = 'problem'`)
+			.all()
+			.map((x) => ({ ...x }));
+		expect(rows).toEqual([
+			{
+				who: 'anonymous',
+				field: 'problem',
+				new_value: expect.stringContaining('The slides froze.')
+			}
+		]);
+	});
+	it('does not write when validation failed', async () => {
+		const refresh = vi.fn(async () => undefined);
+		const r = await sendForm({ db, sheet: sheet(), refresh }, 'Sam', {
+			ok: false,
+			message: 'Pick one.'
+		});
+		expect(r).toEqual({ state: 'invalid', message: 'Pick one.' });
+		expect(refresh).not.toHaveBeenCalled();
+		expect(auditRows()).toEqual([]);
+	});
+	it('without a database it is a plain error, never a crash', async () => {
+		const r = await sendForm({ db, sheet: {} }, 'Sam', { ok: true, action: payload() });
 		expect(r.state).toBe('error');
 	});
 });

@@ -1,7 +1,7 @@
 // Writes from the team area. Each one goes to the Sheet through callAction (the Sheet is the
 // master); D1 only changes when the Sheet's "changed" ping brings the new copy back.
 // Every function answers with a plain result the page can show, never throws.
-import { cantAlert, hubTakesAlerts, sendLeaderAlert, type AlertEnv } from './leader-alerts.js';
+import { cantAlert, sendLeaderAlert, type AlertEnv } from './leader-alerts.js';
 import type { ActionResult, Choices, Person, Prefs, SlotKey } from '#lib/rota-types.js';
 import { recordDeclines } from './declines.js';
 import { finishedToday } from '#lib/service-day.js';
@@ -107,18 +107,13 @@ export async function cantMakeIt(
 	}
 	const trimmed = note.trim().slice(0, NOTE_MAX);
 	const alert = d.sheet as AlertEnv;
-	const r = await callAction(
-		d.sheet,
-		{
-			action: 'cantMakeIt',
-			by: rota,
-			id,
-			expected: jobs.map((j) => j.slot).join(','),
-			...(trimmed ? { note: trimmed } : {}),
-			...(hubTakesAlerts(alert) ? { silent: true } : {})
-		},
-		d.fetcher
-	);
+	const r = await callAction(d.sheet, {
+		action: 'cantMakeIt',
+		by: rota,
+		id,
+		expected: jobs.map((j) => j.slot).join(','),
+		...(trimmed ? { note: trimmed } : {})
+	});
 	await audit(d.db, rota, 'cantMakeIt', { id, ok: r.ok, reason: r.ok ? null : r.reason });
 	if (!r.ok) {
 		const current = ['stale', 'not_found', 'invalid'].includes(r.reason)
@@ -163,11 +158,7 @@ export async function setAway(
 		(d.hubAway ?? hubAway.on)
 			? await hubSetDay(d.db, { person: rota, date: s.date, away, by: rota, source: 'self' })
 			: null;
-	const r = await callAction(
-		d.sheet,
-		{ action: 'setAway', by: rota, id, person: rota, away },
-		d.fetcher
-	);
+	const r = await callAction(d.sheet, { action: 'setAway', by: rota, id, person: rota, away });
 	await audit(d.db, rota, 'setAway', { id, away, ok: r.ok, reason: r.ok ? null : r.reason });
 	if (hub) {
 		await sheetAnswer(d.db, hub.ids, r);
@@ -284,11 +275,7 @@ export async function saveWishes(d: Deps, rota: string, f: WishesForm): Promise<
 		people.map((p) => p.rota)
 	);
 	if (!check.ok) return check;
-	const r = await callAction(
-		d.sheet,
-		{ action: 'setMyWishes', by: rota, ...check.fields },
-		d.fetcher
-	);
+	const r = await callAction(d.sheet, { action: 'setMyWishes', by: rota, ...check.fields });
 	await audit(d.db, rota, 'setMyWishes', { ok: r.ok, reason: r.ok ? null : r.reason });
 	if (!r.ok) {
 		const me = people.find((p) => p.rota === rota);

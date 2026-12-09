@@ -96,15 +96,7 @@ What does work without Enterprise:
 4. Open the new address and check: home page, a public page's source shows the new
    `canonical`, `/robots.txt` and `/sitemap.xml` name the new host, sign in with an email
    link, and `/my` shows live updates.
-5. Apps Script, AT THE SAME TIME AS THE DEPLOY, not after: change the Script property
-   `SITE_HOOK_URL` to `https://media.<church-domain>/api/hook` (`docs/sheet-contract.md`
-   describes the hook as `POST https://<hub>/api/hook` and is unchanged). The script takes the
-   hub's address from this one property for more than the hook: `sendSignIn` refuses any link
-   that is not on that address ("the link must be on the Media hub"), and the email logo, the
-   slim emails' links and the enquiry email's link are built from it. So until it changes,
-   nobody signing in on the new address gets a code (seen on 2026-12-08), and once it changes a
-   sign-in started on the old address is refused instead. Then change a cell and watch the new
-   address update.
+5. (Retired 2026-12-09.) The Apps Script used to need its `SITE_HOOK_URL` changed at the same time; there is no script or hook now, so nothing outside the Worker holds the hub's address. Change a cell and watch the new address update.
 6. Keep `EXTRA_ORIGINS` naming the old address: it is what the redirect below keys on (and it
    keeps Turnstile tokens and sign-in origins from the old host trusted while it still answers).
    Remove it only when the old address is closed ("After the switch", item 4).
@@ -122,7 +114,7 @@ What does work without Enterprise:
    `cloudflareinsights` script and `/my` does not. Drop the old line when the old address retires.
 9. Emails load the Media Team logo from `<address>/email/media-team-logo.png`. Emails sent
    before the move keep asking the old address for it, so check the old address still serves
-   that file before retiring it, and point the Sheet's script at the new address.
+   that file before retiring it, and update any saved link to it.
 10. The SaaS zone's own settings apply to the custom hostname: the hostname rides on
     `nixoncreativestudio.com`, so that zone's Scrape Shield, speed and security switches run on
     the hub's traffic even though `workers.dev` never had them. On 2026-12-08 the zone's Hotlink
@@ -143,7 +135,7 @@ the first thing `handle` in `hooks.server.ts` does; marked `private` so the edge
 What stays on the old host, on purpose:
 
 - `/api/*`: machine callers (the desktop companion's bearer token would be dropped on a
-  cross-host redirect; the Sheet's script posts to the new address since item 5).
+  cross-host redirect; nothing outside the Worker posts to it now).
 - Every other method (POST and so on): a redirected form post would fail SvelteKit's origin check.
 - Static files (`/_app/`, `/share/`, `/email/`, `/photos/`): the assets binding answers them before
   the Worker runs, so emails sent before the move still load their logo.
@@ -195,8 +187,7 @@ Google) are not on it.
    managed ruleset is deployed for the zone (it is on by default on new zones). It covers the
    custom hostname because the traffic comes through this zone.
 3. **Leave Bot Fight Mode and JavaScript Detections OFF.** Bot Fight Mode cannot be skipped
-   per path, so it would challenge the Sheet's signed calls (`/api/hook`, `/api/links`,
-   `/api/emails`, `/api/worship-docs`) and phones' service worker fetches. JavaScript
+   per path, so it would challenge signed calls to `/api/worship-docs` and `/api/worship-inbound` (until the script's Gmail import goes, the last signed route is `/api/worship-docs`, signed with `SHEET_SECRET`) and phones' service worker fetches. JavaScript
    Detections is a separate switch that stays on after Bot Fight Mode is turned off and
    injects a script into every HTML page (which a Content-Security-Policy would also block).
    Check both after any change in Security, Settings; the dashboard on Free only shows the
@@ -210,8 +201,7 @@ Google) are not on it.
    without them. In `wrangler.jsonc` set `"workers_dev": false` (`"preview_urls"` is already `false`, since 2026-12-04),
    delete `.svelte-kit`, run `npm run gen`, run the gates and merge (the deploy workflow
    ships it). Before that, check the old address is no longer needed for anything:
-   `EXTRA_ORIGINS` is empty, `SITE_HOOK_URL` and the email logo point at the new address
-   (steps 5 and 7), and `REALTIME_URL` is unaffected (it is the sidecar's own address, and
+   `EXTRA_ORIGINS` is empty, the email logo points at the new address, and `REALTIME_URL` is unaffected (it is the sidecar's own address, and
    the sidecar reaches the hub through its service binding `APP`, not the old address).
    After deploying, open the old address: it should answer with Cloudflare's "not found",
    and the new address should sign in as before. Rollback: set both back to `true` and
@@ -246,8 +236,7 @@ Google) are not on it.
 
 1. Set `PUBLIC_ORIGIN` back to the `workers.dev` address and empty `EXTRA_ORIGINS`.
 2. Redeploy.
-3. Set `SITE_HOOK_URL` back to `https://<workers.dev address>/api/hook`.
-4. Optionally remove the Custom Domain, or the custom hostname and the church's CNAME.
+3. Optionally remove the Custom Domain, or the custom hostname and the church's CNAME.
    The old address never stopped working, so people on it are unaffected.
 
 ## Sources

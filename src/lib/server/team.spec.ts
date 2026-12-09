@@ -1,10 +1,12 @@
 // The team area's loads and actions over the real migrations (node:sqlite) and the fixture
-// rota (placeholder names). Sheet calls go to a fake Apps Script that records what it got.
+// rota (placeholder names), seeded into the hub, which answers every rota write.
 import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
-import type { Action, Snapshot } from '#lib/rota-types.js';
+import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { getService, stepKey, ticksFor, upsertSnapshot } from './db';
+import { getService, stepKey, ticksFor } from './db';
+import { seedRota } from './rota-seed.testutil';
+import { hubAvAction } from './av-rota';
 import { seedChecklists } from './checklists.testutil';
 import { byStart, loadMySundays, loadThisSunday } from './team-sundays';
 import { applyTicks, cleanOp, loadChecklist } from './team-ticks';
@@ -20,31 +22,33 @@ import {
 } from './team-actions';
 
 const TODAY = '2026-11-21';
+const REFUSED_NOT_FOUND = refusalWords({ ok: false, reason: 'not_found' });
 let db: ReturnType<typeof memoryD1>;
 
 beforeEach(async () => {
 	db = memoryD1();
-	await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+	await seedRota(db, structuredClone(fixture) as Snapshot);
 	await seedChecklists(db);
 });
 
-/** A fake Apps Script: answers `reply` and keeps the actions it was sent. */
-function fakeSheet(reply: unknown = { ok: true, version: 'v2' }) {
-	const sent: Action[] = [];
+/** The hub answers; `refreshes` counts the pulls asked for after a successful write. */
+function hubDeps() {
 	let refreshed = 0;
-	const fetcher = (async (_url: string, init: RequestInit) => {
-		const body = JSON.parse(String(init.body)) as { payload: string };
-		sent.push(JSON.parse(body.payload) as Action);
-		return new Response(JSON.stringify(reply), { headers: { 'content-type': 'application/json' } });
-	}) as unknown as typeof fetch;
-	const deps: Deps = {
-		db,
-		sheet: { SHEET_SECRET: 'test-secret', SHEET_URL: 'https://sheet.example/exec' },
-		fetcher,
-		refresh: async () => void refreshed++
-	};
-	return { deps, sent, refreshes: () => refreshed };
+	const deps: Deps = { db, sheet: { DB: db }, refresh: async () => void refreshed++ };
+	return { deps, refreshes: () => refreshed };
 }
+
+const hubRow = (id: string) =>
+	db.raw
+		.prepare(`SELECT trad_sound, trad_stream, away FROM av_sundays WHERE service_id = ?`)
+		.get(id) as { trad_sound: string; trad_stream: string; away: string };
+const awayIn = (id: string) => hubRow(id).away.split(', ').filter(Boolean);
+const hubWrites = () =>
+	(
+		db.raw.prepare(`SELECT count(*) AS n FROM av_history WHERE source = 'hub'`).get() as {
+			n: number;
+		}
+	).n;
 
 describe('loadMySundays', () => {
 	it("finds the next row with a job, skipping a row they're away for", async () => {
@@ -70,7 +74,8 @@ describe('loadMySundays', () => {
 		]);
 		expect(d.upcoming[0]).toMatchObject({ away: true, jobs: [] });
 		expect(d.ready).toEqual({ checklistSteps: 2, checklistDone: 0 });
-		expect(d.coordinators).toBe('Nathan, Josh and Leslie');
+		// The hub's own leaders list (sorted, comma-joined), not the old Setup sentence.
+		expect(d.coordinators).toBe('Josh, Leslie, Nathan');
 		expect(d.version).toBe(fixture.version);
 	});
 
@@ -235,7 +240,7 @@ describe('checklist ticks', () => {
 		await applyTicks(db, 'Pat', [
 			{ serviceId: '2026-11-22', step, ticked: true, at: '2026-11-21T10:00:00Z' }
 		]);
-		await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+		await seedRota(db, structuredClone(fixture) as Snapshot);
 		expect(await ticksFor(db, 'Pat', '2026-11-22')).toEqual([step]);
 	});
 
@@ -284,37 +289,42 @@ describe('the checklist after your services are over', () => {
 });
 
 describe('cantMakeIt', () => {
-	it('sends the action as the signed-in person, then refreshes', async () => {
-		const f = fakeSheet();
+	it('frees the job and marks away as the signed-in person, then refreshes', async () => {
+		const f = hubDeps();
 		const r = await cantMakeIt(f.deps, 'Pat', '2026-11-22', '  Away visiting family  ', TODAY);
 		expect(r).toEqual({ ok: true, message: 'Thanks for telling us.' });
-		expect(f.sent).toEqual([
-			{
-				action: 'cantMakeIt',
-				by: 'Pat',
-				id: '2026-11-22',
-				expected: 'tradSound',
-				note: 'Away visiting family'
-			}
-		]);
+		expect(hubRow('2026-11-22').trad_sound).toBe('');
+		expect(awayIn('2026-11-22').sort()).toEqual(['Pat', 'Riley']);
 		expect(f.refreshes()).toBe(1);
 		const audit = db.raw.prepare(`SELECT who, action FROM audit WHERE action = 'cantMakeIt'`).all();
 		expect(audit).toEqual([{ who: 'Pat', action: 'cantMakeIt' }]);
 	});
 
 	it("shows what the rota says now when you're no longer on that row", async () => {
-		const f = fakeSheet();
+		const f = hubDeps();
+		const before = hubWrites();
 		const r = await cantMakeIt(f.deps, 'Sam', '2026-11-22', '', TODAY);
 		expect(r).toEqual({
 			ok: false,
 			message: 'Someone changed this, here is what it says now.',
 			current: 'Sunday, November 22: you are not on a job.'
 		});
-		expect(f.sent).toEqual([]);
+		expect(hubWrites()).toBe(before);
 	});
 
-	it('shows a refusal from the Sheet with the current value, and does not refresh', async () => {
-		const f = fakeSheet({ ok: false, reason: 'stale', current: '' });
+	it('shows a stale refusal from the hub with the current value, and does not refresh', async () => {
+		const f = hubDeps();
+		// Someone moves Pat off the job in the hub before this page's copy catches up.
+		expect(
+			await hubAvAction(db, {
+				action: 'setSlot',
+				by: 'Nathan',
+				id: '2026-11-22',
+				slot: 'tradSound',
+				value: 'Alex',
+				expected: 'Pat'
+			})
+		).toMatchObject({ ok: true });
 		const r = await cantMakeIt(f.deps, 'Pat', '2026-11-22', '', TODAY);
 		expect(r).toEqual({
 			ok: false,
@@ -322,43 +332,38 @@ describe('cantMakeIt', () => {
 			current: 'Sunday, November 22: you are on Sound, Traditional.'
 		});
 		expect(f.refreshes()).toBe(0);
+		expect(hubRow('2026-11-22').trad_sound).toBe('Alex');
+		expect(awayIn('2026-11-22')).toEqual(['Riley']);
 	});
 
-	it('refuses past and unknown rows without calling the Sheet', async () => {
-		const f = fakeSheet();
+	it('refuses past and unknown rows without writing anything', async () => {
+		const f = hubDeps();
+		const before = hubWrites();
 		expect(await cantMakeIt(f.deps, 'Pat', '2026-11-22', '', '2026-11-23')).toMatchObject({
 			ok: false,
 			message: 'That Sunday has already happened.'
 		});
 		expect(await cantMakeIt(f.deps, 'Pat', 'nope', '', TODAY)).toMatchObject({ ok: false });
-		expect(f.sent).toEqual([]);
-	});
-
-	it('says plainly when no Sheet is connected (fixture mode)', async () => {
-		const r = await cantMakeIt({ db, sheet: { SHEET_SECRET: '' } }, 'Pat', '2026-11-22', '', TODAY);
-		expect(r).toMatchObject({
-			ok: false,
-			message: 'The rota is not connected here, so nothing was changed.'
-		});
+		expect(hubWrites()).toBe(before);
+		expect(hubRow('2026-11-22').trad_sound).toBe('Pat');
 	});
 });
 
 describe('setAway', () => {
 	it('marks and unmarks away on a free day', async () => {
-		const f = fakeSheet();
+		const f = hubDeps();
 		expect(await setAway(f.deps, 'Sam', '2026-11-29', true, TODAY)).toEqual({
 			ok: true,
 			message: 'Saved: away on Sunday, November 29.'
 		});
-		expect(f.sent).toEqual([
-			{ action: 'setAway', by: 'Sam', id: '2026-11-29', person: 'Sam', away: true }
-		]);
+		expect(awayIn('2026-11-29')).toContain('Sam');
 		expect(await setAway(f.deps, 'Sam', '2026-12-06', false, TODAY)).toMatchObject({ ok: true });
-		expect(f.sent[1]).toMatchObject({ away: false, id: '2026-12-06' });
+		expect(awayIn('2026-12-06')).not.toContain('Sam');
 	});
 
-	it("sends nothing when it's already so, and points a day with a job to can't make it", async () => {
-		const f = fakeSheet();
+	it("writes nothing when it's already so, and points a day with a job to can't make it", async () => {
+		const f = hubDeps();
+		const before = hubWrites();
 		expect(await setAway(f.deps, 'Sam', '2026-12-06', true, TODAY)).toEqual({
 			ok: true,
 			message: 'Already saved.'
@@ -366,14 +371,16 @@ describe('setAway', () => {
 		const busy = await setAway(f.deps, 'Sam', '2026-12-20', true, TODAY);
 		expect(busy.ok).toBe(false);
 		expect(busy.message).toContain("I can't make it");
-		expect(f.sent).toEqual([]);
+		expect(hubWrites()).toBe(before);
 	});
 
-	it('shows the current state when the Sheet refuses', async () => {
-		const f = fakeSheet({ ok: false, reason: 'locked' });
+	it('shows the current state when the hub refuses', async () => {
+		const f = hubDeps();
+		// The Sunday is gone from the hub's rota but the page's copy still lists it.
+		db.raw.exec("UPDATE av_sundays SET archived_at = 'x' WHERE service_id = '2026-11-29'");
 		expect(await setAway(f.deps, 'Sam', '2026-11-29', true, TODAY)).toEqual({
 			ok: false,
-			message: 'The rota is busy for a moment. Please try again.',
+			message: REFUSED_NOT_FOUND,
 			current: 'Sunday, November 29: you are not on a job.'
 		});
 	});
@@ -421,23 +428,32 @@ describe('wishes', () => {
 	});
 
 	it('saves through setMyWishes as yourself', async () => {
-		const f = fakeSheet();
-		const r = await saveWishes(f.deps, 'Sam', form());
+		const f = hubDeps();
+		const r = await saveWishes(f.deps, 'Sam', form({ maxPerMonth: '4' }));
 		expect(r.ok).toBe(true);
-		expect(f.sent[0]).toMatchObject({ action: 'setMyWishes', by: 'Sam', services: 'Both' });
-		expect(f.sent[0]).not.toHaveProperty('person');
+		const row = db.raw
+			.prepare(`SELECT services, max_per_month, best, pref_never FROM av_people WHERE rota = 'Sam'`)
+			.get();
+		expect({ ...row }).toEqual({
+			services: 'Both',
+			max_per_month: '4',
+			best: 'Email',
+			pref_never: '1st, 3rd'
+		});
+		// Nobody else's row moved.
+		const pat = db.raw.prepare(`SELECT max_per_month FROM av_people WHERE rota = 'Pat'`).get();
+		expect({ ...pat }).toEqual({ max_per_month: '3' });
 		expect(f.refreshes()).toBe(1);
 	});
 
 	it('shows what the Roster says now on a refusal', async () => {
-		const f = fakeSheet({
-			ok: false,
-			reason: 'invalid',
-			message: 'never must look like "1st, 3rd"'
-		});
+		const f = hubDeps();
+		// Sam's Roster row is gone from the hub but the page's copy still has it.
+		db.raw.exec("UPDATE av_people SET archived_at = 'x' WHERE rota = 'Sam'");
 		const r = await saveWishes(f.deps, 'Sam', form());
 		expect(r.ok).toBe(false);
-		expect(r.message).toBe('The rota did not accept that: never must look like "1st, 3rd"');
+		expect(r.message).toBe(REFUSED_NOT_FOUND);
+		expect(f.refreshes()).toBe(0);
 		expect(!r.ok && r.current).toMatch(/^Services: /);
 	});
 });

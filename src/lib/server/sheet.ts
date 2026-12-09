@@ -1,4 +1,9 @@
-// Signed client for the rota Sheet's Apps Script web app (docs/sheet-contract.md).
+// The rota's one write door (callAction) and the signing helpers. The Sheet and its script are
+// retired (2026-12-09, docs/ROTA-MASTER-PLAN.md A9): every rota write is answered by the hub
+// (av-rota.ts, creative-rota.ts) and nothing here makes a request. The snapshot shape and its
+// contract check stay: the mirror and the dev seed (fixtures/snapshot.json) speak it.
+//
+// The signing helpers are still used by POST /api/worship-docs.
 //
 // sig = hex(HMAC_SHA256(secret, ts + "." + payload)). The key is the secret string's
 // UTF-8 bytes, exactly as Apps Script's Utilities.computeHmacSha256Signature(value, key)
@@ -13,23 +18,16 @@ import {
 	type SheetTrainingJobKey,
 	type Snapshot
 } from '#lib/rota-types.js';
-import { avInHub, hubAvAction } from './av-rota.js';
-import { cantMakeItSplit, creativeInHub, hubCreativeAction } from './creative-rota.js';
+import { hubAvAction } from './av-rota.js';
+import { cantMakeItSplit, hubCreativeAction } from './creative-rota.js';
 
 /** Reject a signed message whose ts is further than this from now. */
 export const MAX_SKEW_MS = 300_000;
 
 export interface SheetEnv {
-	SHEET_SECRET: string;
-	/** The Apps Script web app's /exec URL. Unset means use fixtures/snapshot.json. */
-	SHEET_URL?: string;
-	/** "on": the Creative rota lives in the hub (creative-rota.ts); its writes never reach the Sheet. */
-	CREATIVE_IN_HUB?: string;
-	/** "on": the AV rota lives in the hub (av-rota.ts); its writes never reach the Sheet (step A2). */
-	AV_IN_HUB?: string;
-	/** "on": the pull fetches the Sheet again even when the hub holds both rotas (sync.ts `pullBase`). */
-	SHEET_PULL?: string;
-	/** The hub's database, for those Creative and AV writes. Without it every action goes to the Sheet. */
+	/** Signs POST /api/worship-docs only (the script's worship import, until Resend inbound). */
+	SHEET_SECRET?: string;
+	/** The hub's database: every rota write is answered from its tables. */
 	DB?: D1Database;
 }
 
@@ -171,101 +169,25 @@ export function sameData(a: string | null | undefined, b: string | null | undefi
 	return hash(a) === hash(b);
 }
 
-/** True when no Apps Script URL is set and the app runs on fixtures/snapshot.json. */
-export function isFake(env: SheetEnv): boolean {
-	return !env.SHEET_URL;
+/** The fixture snapshot (placeholder names), contract-checked: the seed for an empty dev database. */
+export function fixtureSnapshot(): Snapshot {
+	return checkContract(structuredClone(fixture));
 }
 
 /**
- * True once the script is retired (rota master plan A9, 2026-12-09): both rotas live in the hub
- * and `SHEET_PULL` is not `on`. Then the hub never calls the script's web app: `sendToSheet`
- * refuses without a request, the pull starts from the mirror (sync.ts `pullBase`), mail goes
- * only through the hub's own sender, and the Schedule check does not read the Sheet.
- * `SHEET_PULL` = `on` (the way back) opens all of it again.
+ * The one door for a rota write. Every AV write is answered by av-rota.ts (`hubAvAction`), Photo
+ * and Video slots, their marks and Creative rota membership by creative-rota.ts, and "I can't make
+ * it" is split between them. Anything else (there is nothing else since the Sheet was retired) is
+ * refused. Never throws: failures come back as { ok:false }.
  */
-export function scriptRetired(env: SheetEnv): boolean {
-	return avInHub(env) && creativeInHub(env) && env.SHEET_PULL !== 'on';
-}
-
-/** Fetch the whole rota from the Sheet (or the fixture), contract-checked. */
-export async function pullSnapshot(
-	env: SheetEnv,
-	fetcher: typeof fetch = fetch
-): Promise<Snapshot> {
-	if (isFake(env)) return checkContract(structuredClone(fixture));
-	const s = await sign(env.SHEET_SECRET, JSON.stringify({ op: 'snapshot' }));
-	const url = new URL(env.SHEET_URL!);
-	url.searchParams.set('ts', s.ts);
-	url.searchParams.set('payload', s.payload);
-	url.searchParams.set('sig', s.sig);
-	const res = await fetcher(url, { redirect: 'follow' });
-	if (!res.ok) throw new SheetError(`Sheet answered HTTP ${res.status}`);
-	const body = (await res.json()) as Record<string, unknown>;
-	if (body && body.ok === false) {
-		throw new SheetError(String(body.message ?? body.reason), String(body.reason));
-	}
-	return checkContract(body);
-}
-
-/**
- * Send one signed action to the Sheet. Never throws: failures come back as { ok:false }.
- * With CREATIVE_IN_HUB on, Photo and Video slots, their marks and Creative rota membership are
- * answered by the hub instead (creative-rota.ts, the same guarded shape), and "I can't make it"
- * tells the Sheet only the AV jobs. With AV_IN_HUB on (rota master plan step A2), every AV
- * write (av-rota.ts `isAvAction`) is answered by the hub too, "I can't make it" and the Draft
- * Rota's cells included, and only mail still reaches the Sheet. Off, every action
- * goes to the Sheet exactly as before.
- */
-export async function callAction(
-	env: SheetEnv,
-	action: Action,
-	fetcher: typeof fetch = fetch
-): Promise<ActionResult> {
-	if (env.DB && avInHub(env)) {
-		const db = env.DB;
-		if (action.action === 'cantMakeIt')
-			return creativeInHub(env)
-				? cantMakeItSplit(db, action, async (a) => (await hubAvAction(db, a))!)
-				: (await hubAvAction(db, action))!;
-		const hub = await hubAvAction(db, action);
-		if (hub) return hub;
-	}
-	if (env.DB && creativeInHub(env)) {
-		const hub = await hubCreativeAction(env.DB, action);
-		if (hub) return hub;
-		if (action.action === 'cantMakeIt')
-			return cantMakeItSplit(env.DB, action, (a) => sendToSheet(env, a, fetcher));
-	}
-	return sendToSheet(env, action, fetcher);
-}
-
-async function sendToSheet(
-	env: SheetEnv,
-	action: Action,
-	fetcher: typeof fetch
-): Promise<ActionResult> {
-	if (isFake(env)) {
-		return { ok: false, reason: 'forbidden', message: 'No Sheet connected yet (fixture mode)' };
-	}
-	// The script is retired: nothing reaches its web app (scriptRetired).
-	if (scriptRetired(env)) {
-		return { ok: false, reason: 'forbidden', message: 'The Sheet script is retired' };
-	}
-	try {
-		const body = await sign(env.SHEET_SECRET, JSON.stringify(action));
-		const res = await fetcher(env.SHEET_URL!, {
-			method: 'POST',
-			redirect: 'follow',
-			headers: { 'content-type': 'text/plain;charset=utf-8' },
-			body: JSON.stringify(body)
-		});
-		if (!res.ok) return { ok: false, reason: 'unreachable', message: `HTTP ${res.status}` };
-		const out = (await res.json()) as ActionResult;
-		if (typeof out !== 'object' || out === null || typeof out.ok !== 'boolean') {
-			return { ok: false, reason: 'unreachable', message: 'Unexpected reply from the Sheet' };
-		}
-		return out;
-	} catch (e) {
-		return { ok: false, reason: 'unreachable', message: (e as Error).message };
-	}
+export async function callAction(env: SheetEnv, action: Action): Promise<ActionResult> {
+	const db = env.DB;
+	if (!db) return { ok: false, reason: 'forbidden', message: 'No database' };
+	if (action.action === 'cantMakeIt')
+		return cantMakeItSplit(db, action, async (a) => (await hubAvAction(db, a))!);
+	const av = await hubAvAction(db, action);
+	if (av) return av;
+	const creative = await hubCreativeAction(db, action);
+	if (creative) return creative;
+	return { ok: false, reason: 'forbidden', message: 'Not a rota action' };
 }

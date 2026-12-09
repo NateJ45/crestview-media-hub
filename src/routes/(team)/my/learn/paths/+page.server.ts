@@ -104,7 +104,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		// Creative-only while the hub keeps the Creative rota: Photo and Video, kept for the
 		// Creative leads (creative-forms.ts), never the Sheet.
 		tell: formsOn
-			? formsStayInHub(env, me)
+			? formsStayInHub(me)
 				? {
 						jobs: [...CREATIVE_FORM_JOBS],
 						levels: [...TRAINING_LEVELS],
@@ -149,7 +149,7 @@ export const actions: Actions = {
 		const text = (k: string) => String(f.get(k) ?? '');
 		const rota = locals.rota;
 		const me = (await listPeople(env.DB)).find((p) => p.rota === rota);
-		if (formsStayInHub(env, me)) {
+		if (formsStayInHub(me)) {
 			const mine = { jobs: { photo: text('photo'), video: text('video') }, note: text('note') };
 			const r = await storeCreativeForm(env.DB, rota, 'training', creativeTraining(mine));
 			if (r.state === 'ok') return { trainingSent: true as const };

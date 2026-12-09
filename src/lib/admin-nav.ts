@@ -129,17 +129,6 @@ export const adminPages: AdminPage[] = [
 		lede: 'Where the hub and the rota Sheet disagree about who is away. Nothing changes on its own.'
 	},
 	{
-		// The Schedule check (step A3, docs/REFERENCE.md "AV rota in the hub"): a sub-page of Today,
-		// reached from its "Sheet and hub" card. Read only.
-		href: '/admin/rota-check',
-		cap: 'rota.read',
-		teams: ['av'],
-		icon: 'calendar',
-		label: 'Schedule check',
-		title: 'Schedule check',
-		lede: "Every place the rota Sheet and the hub's copy of the AV rota disagree. Nothing here can be changed."
-	},
-	{
 		href: '/admin/roster',
 		cap: 'rota.read',
 		teams: ['av'],
@@ -885,8 +874,8 @@ const GROUPS: GroupDef[] = [
 			}
 		],
 		// The index of every leader page: a sub-page of Today, linked from the sidebar foot and More.
-		also: ['/admin/all', '/admin/rota-check'],
-		parents: { '/admin/all': '/admin', '/admin/rota-check': '/admin' }
+		also: ['/admin/all'],
+		parents: { '/admin/all': '/admin' }
 	},
 	{
 		key: 'schedule',

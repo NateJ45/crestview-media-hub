@@ -90,7 +90,7 @@ Some things are built and waiting for a yes before they are switched on: live ca
 
 ## How it is built
 
-- **The Sheet stays the master.** A two-way, HMAC-signed contract with the Sheet's Apps Script ([docs/sheet-contract.md](docs/sheet-contract.md)). D1 is a mirror rebuilt on every sync, and every write goes back through a guarded action that names the value it expects to replace, so two coordinators can never overwrite each other.
+- **The hub is the rota master.** The rota lives in D1; a copy for screens is rebuilt every five minutes, and every write goes through a guarded action that names the value it expects to replace, so two coordinators can never overwrite each other. The old Google Sheet and its script were retired on 2026-12-09.
 - **Live updates.** A Durable Object sidecar tells every open screen when the rota changes, with a five-minute pull as the fallback.
 - **One capability table.** Roles map to capabilities in a single file, checked on every load, action and endpoint. Contact details, away dates and anything about under-18s stay with the coordinators who need them.
 - **Content as data.** Public pages are typed blocks, and words, links and checklists are documents in the database with code defaults behind them. The wiki editor formats as you type and still saves untouched Markdown byte for byte.
@@ -108,7 +108,7 @@ SvelteKit and Svelte 5, TypeScript, Cloudflare Workers, D1, R2 and Durable Objec
 
 ## Reading the code
 
-- **It runs without the church's data.** With no Sheet configured the app uses `fixtures/snapshot.json`, where every person is a placeholder (Sam, Pat, Jordan). The repo and its tests hold no volunteer's name, contact details, photos or documents.
+- **It runs without the church's data.** In dev and CI (`ROTA_SEED=fixture`) the app seeds from `fixtures/snapshot.json`, where every person is a placeholder (Sam, Pat, Jordan). The repo and its tests hold no volunteer's name, contact details, photos or documents.
 - **Where to look.** `src/routes` has the public pages, the team area (`/my`) and the coordinator area (`/admin`). `src/lib/capabilities.ts` is who may do what, `src/lib/server` is the data layer, `migrations` is the schema, and `workers/realtime` is the sidecar.
 - **The working reference** is [docs/REFERENCE.md](docs/REFERENCE.md): one section per feature, written for the people (and the AI sessions) who build the hub. It is long and detailed on purpose.
 - **Licence.** The code is public to read and learn from under the [PolyForm Strict licence](LICENSE), which allows noncommercial use but not changes or redistribution.
@@ -126,7 +126,7 @@ Built by [Nixon Creative Studio](https://nixoncreativestudio.com) as a volunteer
 
 ```sh
 npm install
-npm run dev        # local dev server, fixture mode until a Sheet is configured
+npm run dev        # local dev server, fixture mode (`ROTA_SEED=fixture` in `.dev.vars`)
 npm run check      # svelte-check, then the service worker's own tsc
 npm test           # unit tests (Vitest)
 npm run lint       # Prettier check

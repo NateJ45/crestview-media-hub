@@ -17,7 +17,7 @@ import {
 	scheduleNotices,
 	type NoticeRow
 } from './schedule-notices';
-import { syncFromSheet } from './sync';
+import { refreshMirror } from './sync';
 
 const TODAY = '2026-11-21';
 const NOW = new Date('2026-11-21T15:00:00.000Z');
@@ -158,19 +158,24 @@ describe('storing', () => {
 	});
 
 	it('runs inside the pull: nothing on the first sync, rows on a later change', async () => {
-		// Fixture mode (SHEET_URL unset): the pull reads fixtures/snapshot.json.
-		const env = { DB: db as D1Database };
-		await syncFromSheet(env as never);
+		// Fixture mode (ROTA_SEED): the first pull seeds the hub from fixtures/snapshot.json.
+		const env = { DB: db as D1Database, ROTA_SEED: 'fixture' };
+		await refreshMirror(env as never);
 		expect(await stored()).toEqual([]);
-		// Make the D1 copy differ from the Sheet, as if the Sheet had since changed.
+		// Change the hub's own copy, as if a leader had since moved someone.
 		const future = (
 			await db
-				.prepare(`SELECT id FROM services WHERE trad_sound = 'Pat' ORDER BY date DESC LIMIT 1`)
+				.prepare(
+					`SELECT service_id AS id FROM av_sundays WHERE trad_sound = 'Pat' ORDER BY date DESC LIMIT 1`
+				)
 				.first<{ id: string }>()
 		)?.id;
 		expect(future! >= new Date().toISOString().slice(0, 10)).toBe(true);
-		await db.prepare(`UPDATE services SET trad_sound = '' WHERE id = ?`).bind(future).run();
-		await syncFromSheet(env as never, { force: true });
+		await db
+			.prepare(`UPDATE av_sundays SET trad_sound = '' WHERE service_id = ?`)
+			.bind(future)
+			.run();
+		await refreshMirror(env as never, { force: true });
 		const rows = await stored();
 		expect(rows.map((r) => r.person)).toEqual(['Pat']);
 		const mine = await forYou(db, {

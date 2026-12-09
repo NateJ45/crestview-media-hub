@@ -924,35 +924,7 @@ export const adminTours: Tour[] = [
 			at(null, 'Tour numbers', 'Below, how many people finished or skipped each tour. Never who.')
 		]
 	),
-	tour(
-		'admin-rota-check',
-		'Schedule check',
-		'rota.read',
-		['/admin/rota-check'],
-		[
-			at(
-				null,
-				'Sheet and hub',
-				"Every place the rota Sheet and the hub's copy of the AV rota disagree."
-			),
-			at(
-				null,
-				'Clean since',
-				'The date they last started agreeing everywhere. It is the go signal.'
-			),
-			at(
-				null,
-				'Read just now',
-				'The list below reads the Sheet afresh, so it can take a few seconds.'
-			),
-			at(
-				null,
-				'Slot by slot',
-				'Sundays by date and job, then the Roster, Training, Setup and specials.'
-			),
-			at(null, 'Read only', 'Nothing here changes the Sheet or the hub.')
-		]
-	),
+
 	tour(
 		'admin-away',
 		'Away check',

@@ -1,21 +1,13 @@
 // In-app forms (check-in, training update, problem report): dormant until FORMS_IN_APP is "on".
-// Each one calls a Sheet action (docs/sheet-contract.md "Form actions") that runs the matching
-// handler, or, with AV_IN_HUB on, the hub keeps the answers itself (av-rota.ts). `by` is always the signed-in rota name, `name` and `silent` are
-// never sent (the Sheet's own test switch handles test emails). Pure builders validate first,
-// so obvious junk never reaches the Sheet; the submit functions never throw.
+// Each one goes through `callAction`, which the hub answers itself (av-rota.ts). `by` is always
+// the signed-in rota name, never a form field. Pure builders validate first, so obvious junk is
+// never stored; the submit functions never throw.
 import type { Action, ActionResult, Person, Service, Setup, Training } from '#lib/rota-types.js';
 import { longDate } from '#lib/team.js';
 import { addDays, audit } from './db.js';
 import { problemLine } from './chat-lines.js';
-import { avInHub, type AvEnv } from './av-rota.js';
 import { callAction, type SheetEnv } from './sheet.js';
-import {
-	alertsOn,
-	formAlert,
-	hubTakesAlerts,
-	sendLeaderAlert,
-	type AlertEnv
-} from './leader-alerts.js';
+import { alertsOn, formAlert, sendLeaderAlert, type AlertEnv } from './leader-alerts.js';
 
 /** The feature flag: on only when the Worker value is exactly "on". */
 export function formsInApp(env: { FORMS_IN_APP?: string }): boolean {
@@ -362,15 +354,13 @@ export async function sendForm(
 ): Promise<FormResult> {
 	if (!built.ok) return { state: 'invalid', message: built.message };
 	const alert = d.sheet as AlertEnv;
-	// The hub sends the leaders' email itself, so the script is told not to (contract 1.17).
-	const action = hubTakesAlerts(alert) ? { ...built.action, silent: true } : built.action;
-	const r = await callAction(d.sheet, action, d.fetcher);
+	const r = await callAction(d.sheet, built.action);
 	if (r.ok && alertsOn(alert))
 		await sendLeaderAlert(d.db, alert, await formAlert(d.db, rota, built.action), {
 			fetch: d.fetcher
 		});
-	// With the Sheet as master its script says when to pull; a hub-kept save has to ask.
-	if (r.ok && avInHub(d.sheet as AvEnv)) await d.refresh?.();
+	// A hub-kept save asks for a pull, so the mirror shows it.
+	if (r.ok) await d.refresh?.();
 	await audit(d.db, rota, built.action.action, { ok: r.ok, reason: r.ok ? null : r.reason });
 	// Build E: a sent problem report is one calm line in #help-desk (the service only).
 	if (r.ok && built.action.action === 'reportProblem')

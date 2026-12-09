@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { upsertSnapshot } from './db';
+import { seedRota } from './rota-seed.testutil';
 import { markRead } from './for-you';
 import { askForChild, confirmLink, endLink, listLinked } from './guardians';
 import { DAILY_CAP } from '#lib/push-rules.js';
@@ -138,7 +138,7 @@ beforeEach(async () => {
 	const snap = structuredClone(fixture) as unknown as Snapshot;
 	for (const s of snap.services)
 		if (s.date === '2026-11-29') for (const k of SLOTS) (s.slots as Record<string, string>)[k] = '';
-	await upsertSnapshot(db, snap);
+	await seedRota(db, snap);
 	const k = await throwaway();
 	keys = k.sub;
 	env = {

@@ -24,7 +24,7 @@ import {
 	setCreativeWishes
 } from '#lib/server/creative-people.js';
 import { lastSunday } from '#lib/training-board.js';
-import { addCreativeContact, creativeInHub } from '#lib/server/creative-rota.js';
+import { addCreativeContact } from '#lib/server/creative-rota.js';
 import { listCreativeForms, markCreativeFormSeen } from '#lib/server/creative-forms.js';
 import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -43,8 +43,6 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		answers,
 		canEdit: can(locals.roles, 'rota.edit', 'creative'),
 		canRoster: can(locals.roles, 'roster.edit', 'creative'),
-		// CREATIVE_IN_HUB (creative-rota.ts): a Creative-only person can be added here, with no Roster row.
-		hubRota: creativeInHub(env),
 		signOffSunday: lastSunday(today)
 	};
 };
@@ -81,10 +79,9 @@ export const actions: Actions = {
 		return answer(await setCreativeRota(deps(rota), rota, sheetBy, await request.formData()));
 	},
 	// Someone new, Creative only, with no Roster row: a hub contact record (rota name, full name,
-	// email; never a phone). Only while the Creative rota lives in the hub.
+	// email; never a phone).
 	contact: async ({ request, locals, url }) => {
 		const { rota } = requireDesk(locals, 'creative', url, 'roster.edit');
-		if (!creativeInHub(env)) return fail(404, { message: 'Not switched on.' });
 		const f = await request.formData();
 		const r = await addCreativeContact(env.DB, rota, {
 			full: String(f.get('full') ?? ''),

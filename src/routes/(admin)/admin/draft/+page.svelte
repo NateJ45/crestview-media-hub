@@ -3,8 +3,7 @@
 	// suggestion is accepted); under it the saved draft (the hub's av_draft since 2026-12-09, the
 	// Sheet's Draft Rota tab before). Coordinators change any cell (a row opens a side panel with the
 	// same EditCell as the Schedule, each save checked against what the draft holds) and copy it
-	// into the Schedule (only empty jobs, away and same-service checks kept). "Make a new draft"
-	// shows only while the Sheet is the master (sheetFill).
+	// into the Schedule (only empty jobs, away and same-service checks kept).
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { plural } from '#lib/format.js';
 	import { NOT_NEEDED, SERVICE_SLOT_KEYS, type ServiceSlotKey } from '#lib/rota-types.js';
@@ -75,9 +74,7 @@
 	]);
 
 	// Make a new draft / copy it into the Schedule.
-	let weeks = $state('');
 	let until = $state('');
-	let making = $state(false);
 	let copying = $state(false);
 	let confirmCopy = $state(false);
 	let copyForm = $state<HTMLFormElement>();
@@ -102,7 +99,7 @@
 		copyForm?.requestSubmit();
 	}
 	let said = $state<{ run: string; message: string; ok: boolean } | null>(null);
-	const watch = (run: 'fill' | 'apply', busy: (b: boolean) => void) => ({
+	const watch = (run: 'apply', busy: (b: boolean) => void) => ({
 		busy,
 		reset: false,
 		after: (r: { type: string; data?: Record<string, unknown> }) => {
@@ -173,51 +170,10 @@
 		? `${plural(data.draft.length, 'service')}, ${plural(gaps, 'job')} still needed. ${madeLine}`
 		: 'No saved draft yet.'}
 	{data.canEdit && data.draft.length ? 'Open a Sunday to change it.' : ''}
-	{data.canRun && data.sheetFill
-		? 'For a whole quarter, make a draft here, look it over, then copy it in.'
-		: ''}
 </p>
 
 {#if data.canRun}
 	<div class="dash" data-tour="draft-runs">
-		{#if data.sheetFill}<Card class="s-6 m-12" sem="draft" title="Make a new draft" level={3}>
-				<form
-					method="POST"
-					action="?/fill"
-					class="stack"
-					use:busyEnhance={watch('fill', (b) => (making = b))}
-				>
-					<p class="fine">
-						The Sheet plans every open job from this Sunday on, using who is trained, away dates and
-						wishes. It replaces the draft below. The Schedule is not touched.
-					</p>
-					<div class="adm-short">
-						<Field
-							id="draft-weeks"
-							label="Weeks ahead"
-							type="number"
-							optional
-							hint="Blank plans to the end of next year."
-							bind:value={weeks}
-							min="1"
-							max="80"
-							inputmode="numeric"
-						/>
-					</div>
-					<div class="cluster">
-						<Button type="submit" busy={making} disabled={copying}>
-							{making ? 'Making the draft' : 'Make a new draft'}
-						</Button>
-						{#if making}<span class="fine" role="status">This can take up to a minute.</span>{/if}
-					</div>
-					{#if said?.run === 'fill'}
-						<p role="status">
-							<StatusMark tone={said.ok ? 'ok' : 'bad'}>{said.message}</StatusMark>
-						</p>
-					{/if}
-				</form>
-			</Card>{/if}
-
 		<Card class="s-6 m-12" sem="schedule" title="Copy into the Schedule" level={3}>
 			<form
 				method="POST"
@@ -245,7 +201,7 @@
 					<Button
 						variant="secondary"
 						type="button"
-						disabled={making || !data.draft.length}
+						disabled={!data.draft.length}
 						onclick={() => (confirmCopy = true)}
 					>
 						Copy into the Schedule
@@ -318,7 +274,7 @@
 {#if data.draft.length === 0}
 	<EmptyState title="The Draft Rota tab is empty" icon="slides">
 		{data.canRun
-			? `${data.sheetFill ? 'Make a new draft above. ' : ''}Nothing goes on the Schedule until you copy it in.`
+			? `Nothing goes on the Schedule until you copy it in.`
 			: 'A leader makes the draft. Nothing goes on the Schedule until it is copied in.'}
 	</EmptyState>
 {:else}

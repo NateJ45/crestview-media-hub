@@ -6,7 +6,8 @@ import { isHttpError, isRedirect } from '@sveltejs/kit';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { upsertSnapshot, listPeople } from './db';
+import { listPeople } from './db';
+import { seedRota } from './rota-seed.testutil';
 import { buildAuth, type Auth } from './auth';
 import { resolveViewer } from './viewer';
 import { accessFor, can, landingFor, type AnyRole, type Capability } from './access';
@@ -29,7 +30,7 @@ async function seed(edit: (s: Snapshot) => void = () => {}) {
 	// Drew is Paused on the Roster but named in Setup C10, like a coordinator off the rota.
 	s.setup.coordinators = 'Pat, Drew and Quinn';
 	edit(s);
-	await upsertSnapshot(db, s);
+	await seedRota(db, s);
 }
 
 const ask = (email: string) =>

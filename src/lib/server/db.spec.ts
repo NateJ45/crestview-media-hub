@@ -21,7 +21,7 @@ import {
 } from './db';
 import { seedChecklists } from './checklists.testutil';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { syncFromSheet } from './sync';
+import { refreshMirror } from './sync';
 
 const snap = () => structuredClone(fixture) as Snapshot;
 const count = (db: ReturnType<typeof memoryD1>, t: string) =>
@@ -175,14 +175,12 @@ describe('read helpers', () => {
 	});
 });
 
-describe('hook and sync', () => {
-	const SECRET = 'c'.repeat(64);
-
+describe('refreshMirror', () => {
 	function env() {
 		const notify = vi.fn(async (_url: string, _init?: RequestInit) => new Response('{}'));
 		return {
 			DB: memoryD1(),
-			SHEET_SECRET: SECRET,
+			ROTA_SEED: 'fixture',
 			NOTIFY_SECRET: 'n'.repeat(64),
 			REALTIME: { fetch: notify } as unknown as Fetcher,
 			notify
@@ -191,7 +189,7 @@ describe('hook and sync', () => {
 
 	it('notifies the room with the new version after a sync', async () => {
 		const e = env();
-		expect(await syncFromSheet(e)).toMatchObject({ changed: true, notified: true });
+		expect(await refreshMirror(e)).toMatchObject({ changed: true, notified: true });
 		const [url, init] = e.notify.mock.calls[0];
 		expect(url).toBe('https://realtime/notify');
 		expect(JSON.parse(String(init?.body))).toEqual({ version: fixture.version });
@@ -199,10 +197,10 @@ describe('hook and sync', () => {
 
 	it('skips an unchanged version, unless forced', async () => {
 		const e = env();
-		expect((await syncFromSheet(e)).changed).toBe(true);
-		expect(await syncFromSheet(e)).toMatchObject({ changed: false, notified: false });
+		expect((await refreshMirror(e)).changed).toBe(true);
+		expect(await refreshMirror(e)).toMatchObject({ changed: false, notified: false });
 		expect(e.notify).toHaveBeenCalledTimes(1);
-		expect(await syncFromSheet(e, { force: true })).toMatchObject({
+		expect(await refreshMirror(e, { force: true })).toMatchObject({
 			changed: true,
 			notified: true
 		});
@@ -211,19 +209,10 @@ describe('hook and sync', () => {
 
 	it('rewrites an unchanged version once when the mirror shape has moved on', async () => {
 		const e = env();
-		expect((await syncFromSheet(e)).changed).toBe(true);
+		expect((await refreshMirror(e)).changed).toBe(true);
 		await e.DB.prepare(`UPDATE meta SET value = '1' WHERE key = 'mirrorShape'`).run();
-		expect((await syncFromSheet(e)).changed).toBe(true);
+		expect((await refreshMirror(e)).changed).toBe(true);
 		expect((await getMeta(e.DB))?.mirrorShape).toBe(MIRROR_SHAPE);
-		expect((await syncFromSheet(e)).changed).toBe(false);
-	});
-
-	it('keeps the last good copy when the Sheet speaks an unknown contract', async () => {
-		const e = { ...env(), SHEET_URL: 'https://s.example/exec' };
-		await upsertSnapshot(e.DB, snap());
-		const fetcher = async () => Response.json({ ...fixture, contract: 2, version: 'v-next' });
-		await expect(syncFromSheet(e, { fetcher })).rejects.toThrow(/contract 2/);
-		expect((await getMeta(e.DB))?.version).toBe(fixture.version);
-		expect(e.notify).not.toHaveBeenCalled();
+		expect((await refreshMirror(e)).changed).toBe(false);
 	});
 });

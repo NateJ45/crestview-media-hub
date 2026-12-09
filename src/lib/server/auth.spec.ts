@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { upsertSnapshot } from './db';
+import { seedRota } from './rota-seed.testutil';
 import { buildAuth, SHARED_HEADER, wantsShared, type Auth } from './auth';
 import { resolveViewer } from './viewer';
 
@@ -20,7 +20,7 @@ async function seed(edit: (s: Snapshot) => void = () => {}) {
 	const s = structuredClone(fixture) as Snapshot;
 	s.setup.coordinators = 'Pat and Jordan';
 	edit(s);
-	await upsertSnapshot(db, s);
+	await seedRota(db, s);
 }
 
 async function askForLink(email: string) {

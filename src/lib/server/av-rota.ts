@@ -1,20 +1,17 @@
-// The AV rota in the hub, step A1 (docs/ROTA-MASTER-PLAN.md section 3a, docs/REFERENCE.md "AV rota
-// in the hub"). Tables: migration 0192. The Sheet is still the master: while the Worker secret
-// AV_IN_HUB is absent the 5-minute pull copies the snapshot into the tables (`importAv`, writing
-// only what differs) and compares them (`compareAv`, counts only). Nothing reads the tables in any
-// screen, no Sheet write changes, and the mirror is untouched. Once a pull has seen the switch on
-// (`hub_since`), the import never runs again. Archive, never delete. Never a phone or Roster notes.
+// The AV rota in the hub (docs/REFERENCE.md "AV rota in the hub"). Tables: migrations 0192, 0195
+// and 0197. The hub is the only master since 2026-12-08; the Sheet is retired (2026-12-09).
 //
-// Step A2 (migration 0195 adds Schedule H, `away`): this file is the ONLY writer of the `av_*`
-// tables. With AV_IN_HUB on, `callAction` (sheet.ts) sends every AV write here (`hubAvAction`:
-// one guarded write on `expected` plus the row version, an `av_history` row per field, the
-// Sheet's answer shapes) instead of to the Sheet, and the pull lays the tables over the snapshot
-// (`overlayAv`) before the mirror is written, so no screen reads the tables directly. Off,
-// nothing here is called but the import and the comparison.
+// This file is the ONLY writer of the `av_*` tables. `callAction` (sheet.ts) sends every AV write
+// here (`hubAvAction`: one guarded write on `expected` plus the row version, an `av_history` row
+// per field, the answer shapes the Sheet used), and the pull lays the tables over the mirror's
+// snapshot (`overlayAv`) before the mirror is written, so no screen reads the tables directly.
+// Archive, never delete. Never a phone or Roster notes.
 //
-// The Draft Rota (2026-12-09, migration 0197): with AV_IN_HUB on the first pull copies the
-// Sheet's draft into `av_draft` once (`importAvDraft`); `setDraftCell` and `applyDraft` are
-// answered from it here and the pull lays it over the snapshot (`overlayAvDraft`).
+// The Draft Rota (`av_draft`): `setDraftCell` and `applyDraft` are answered from it here and the
+// pull lays it over the snapshot (`overlayAvDraft`).
+//
+// `seedAv` and `seedAvDraft` fill the tables from a snapshot: only the dev and CI seed (sync.ts
+// `pullBase`) and tests call them, never a live pull.
 import {
 	NOT_NEEDED,
 	SERVICE_SLOT_KEYS,
@@ -31,15 +28,6 @@ import {
 import { todayIso } from './db.js';
 import type { HkPlan, HkState } from '#lib/rota-housekeeping.js';
 import { timeIn } from '#lib/special-services.js';
-
-export interface AvEnv {
-	AV_IN_HUB?: string;
-}
-
-/** The switch: the Worker secret AV_IN_HUB is exactly "on". Absent until the cutover. */
-export function avInHub(env: AvEnv | null | undefined): boolean {
-	return env?.AV_IN_HUB === 'on';
-}
 
 export const AV_AREAS = ['sundays', 'people', 'training', 'setup', 'specials'] as const;
 export type AvArea = (typeof AV_AREAS)[number];
@@ -199,11 +187,7 @@ const noCounts = (): AvCounts => ({ sundays: 0, people: 0, training: 0, setup: 0
  * deleted. Each changed field, archive and return gets a history row in the same batch.
  * Returns how many rows were written per area.
  */
-export async function importAv(
-	db: D1Database,
-	snap: Snapshot,
-	now = new Date()
-): Promise<AvCounts> {
+export async function seedAv(db: D1Database, snap: Snapshot, now = new Date()): Promise<AvCounts> {
 	const at = now.toISOString();
 	const have = await hubRows(db);
 	const counts = noCounts();
@@ -289,89 +273,6 @@ export async function importAv(
 	}
 	if (batch.length) await db.batch(batch);
 	return counts;
-}
-
-/**
- * How far the tables are from the snapshot, per area: one for each differing field, and one for
- * each row only one side has. Counts only, never a name. Never writes.
- */
-export async function compareAv(db: D1Database, snap: Snapshot): Promise<AvCounts> {
-	const have = await hubRows(db);
-	const counts = noCounts();
-	for (const area of AV_AREAS) {
-		const a = AREAS[area];
-		const sheet = sheetRows(a, snap);
-		for (const [key, row] of sheet) {
-			const hub = have[area].get(key);
-			if (!hub || hub.archived_at) counts[area]++;
-			else counts[area] += a.fields.filter((f) => text(hub[f]) !== row[f]).length;
-		}
-		for (const [key, hub] of have[area]) if (!hub.archived_at && !sheet.has(key)) counts[area]++;
-	}
-	return counts;
-}
-
-export interface AvOverlap {
-	checkedAt: string;
-	total: number;
-	counts: AvCounts;
-	cleanSince: string | null;
-	hubSince: string | null;
-}
-
-/** Keep the pull's last comparison (one row of counts). */
-export async function storeAvOverlap(db: D1Database, counts: AvCounts, now = new Date()) {
-	const values = AV_AREAS.map((a) => counts[a]);
-	const total = values.reduce((sum, n) => sum + n, 0);
-	await db
-		.prepare(
-			`INSERT INTO av_overlap
-			   (id, checked_at, total, sundays, people, training, setup, specials, clean_since)
-			 VALUES (1, ?1, ?2, ?3, ?4, ?5, ?6, ?7, CASE WHEN ?2 = 0 THEN ?1 END)
-			 ON CONFLICT (id) DO UPDATE SET checked_at = ?1, total = ?2, sundays = ?3, people = ?4,
-			   training = ?5, setup = ?6, specials = ?7,
-			   clean_since = CASE WHEN ?2 = 0 THEN coalesce(av_overlap.clean_since, ?1) END`
-		)
-		.bind(now.toISOString(), total, ...values)
-		.run();
-}
-
-export async function readAvOverlap(db: D1Database): Promise<AvOverlap | null> {
-	const r = await db
-		.prepare(`SELECT * FROM av_overlap WHERE id = 1`)
-		.first<Record<string, unknown>>();
-	if (!r) return null;
-	return {
-		checkedAt: text(r.checked_at),
-		total: Number(r.total),
-		counts: Object.fromEntries(AV_AREAS.map((a) => [a, Number(r[a])])) as AvCounts,
-		cleanSince: (r.clean_since as string | null) ?? null,
-		hubSince: (r.hub_since as string | null) ?? null
-	};
-}
-
-/**
- * The AV rota's part of every pull. Never throws: a failure is logged and the pull goes on.
- * Off (and never on before): the import, then the comparison. On, or ever on: the comparison only.
- */
-export async function avCheck(db: D1Database, snap: Snapshot, on: boolean, now = new Date()) {
-	try {
-		let since = (await readAvOverlap(db))?.hubSince ?? null;
-		if (on && !since) {
-			since = now.toISOString();
-			await db
-				.prepare(
-					`INSERT INTO av_overlap (id, checked_at, hub_since) VALUES (1, ?1, ?1)
-					 ON CONFLICT (id) DO UPDATE SET hub_since = ?1 WHERE av_overlap.hub_since IS NULL`
-				)
-				.bind(since)
-				.run();
-		}
-		if (!since) await importAv(db, snap, now);
-		await storeAvOverlap(db, await compareAv(db, snap), now);
-	} catch (e) {
-		console.error('[av] import or comparison failed', (e as Error).message);
-	}
 }
 
 // ---------- step A2: the overlay (switch on) ----------
@@ -666,7 +567,7 @@ const isAvSlot = (k: string): k is ServiceSlotKey =>
 const isAvJob = (k: string): k is AvJob => (AV_JOBS as readonly string[]).includes(k);
 
 /**
- * True for the writes the hub answers itself while AV_IN_HUB is on. Photo and Video (slots,
+ * True for the writes the hub answers itself. Photo and Video (slots,
  * marks, Creative rota membership) stay creative-rota.ts's. The Draft Rota is the hub's
  * (`av_draft`): `setDraftCell` and `applyDraft` are answered here, and `fillDraft` is refused
  * (the draft helper's suggestions replace the Sheet's planner). Mail and form actions are not
@@ -1267,7 +1168,7 @@ export async function readAvDraft(db: D1Database): Promise<AvDraft | null> {
  * rows and the meta row go in one batch, and once `av_draft_meta` exists this never runs again,
  * whatever the Sheet sends later. Returns the rows copied, or null when it had already run.
  */
-export async function importAvDraft(
+export async function seedAvDraft(
 	db: D1Database,
 	snap: Snapshot,
 	now = new Date()
@@ -1322,19 +1223,6 @@ export async function importAvDraft(
 	);
 	await db.batch(st);
 	return rows.length;
-}
-
-/**
- * The draft's part of every pull while AV_IN_HUB is on: the one-time import. Never throws.
- * Off, nothing: the Sheet keeps its draft and the mirror shows it.
- */
-export async function avDraftCheck(db: D1Database, snap: Snapshot, on: boolean, now = new Date()) {
-	if (!on) return;
-	try {
-		await importAvDraft(db, snap, now);
-	} catch (e) {
-		console.error('[av] draft import failed', (e as Error).message);
-	}
 }
 
 /** A stamp of the draft, so the pull rewrites the mirror when a draft cell moves. */
@@ -1494,7 +1382,7 @@ async function reportProblemHub(c: Ctx, a: Extract<Action, { action: 'reportProb
 }
 
 /**
- * The hub's answer to an AV write while AV_IN_HUB is on, or null for anything it does not keep
+ * The hub's answer to an AV write, or null for anything it does not keep
  * (which goes on as before). Same shapes as the Sheet: `{ok:true, version}` (`rota` for
  * addRosterPerson), `stale` with `current`, `invalid`, `not_found`, `locked`. Never throws: a
  * failure is "error". `cantMakeIt` here is the AV part only (`cantMakeItSplit` wraps it).

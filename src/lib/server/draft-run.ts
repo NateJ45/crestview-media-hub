@@ -1,9 +1,6 @@
-// "Make a new draft" and "Copy into the Schedule" on /admin/draft (contract 1.9). Each is one
-// named action through callAction. With AV_IN_HUB on, av-rota.ts answers it from the hub's draft
-// (`av_draft`): applyDraft fills BLANK Schedule cells through the same guarded writes as any slot
-// save, and fillDraft is refused (the helper's suggestions replace the Sheet's planner). Off, the
-// Sheet's own fillDraftRota or applyDraftRota runs under its lock. Nothing here writes D1; the
-// queued pull brings the mirror up to date. The copy re-checks away, the Roster and the same row,
+// "Copy into the Schedule" on /admin/draft: one named action through callAction, which av-rota.ts
+// answers from the hub's draft (`av_draft`): applyDraft fills BLANK Schedule cells through the
+// same guarded writes as any slot save. The queued pull brings the mirror up to date. The copy re-checks away, the Roster and the same row,
 // so it never replaces anyone.
 import type { Action } from '#lib/rota-types.js';
 import { audit } from './db.js';
@@ -18,9 +15,6 @@ export interface DraftRunDeps {
 
 export type DraftRunOutcome =
 	{ ok: true; message: string } | { ok: false; status: number; message: string };
-
-/** The most weeks "Make a new draft" may cover (the script's SITE_DRAFT_MAX_WEEKS_). */
-export const DRAFT_MAX_WEEKS = 80;
 
 const STATUS: Record<string, number> = {
 	invalid: 400,
@@ -56,7 +50,7 @@ async function run(
 	detail: Record<string, unknown>,
 	done: string
 ): Promise<DraftRunOutcome> {
-	const res = await callAction(deps.env, action, deps.fetcher);
+	const res = await callAction(deps.env, action);
 	if (!res.ok) {
 		await audit(deps.db, by, `${action.action}:refused`, { ...detail, reason: res.reason });
 		return {
@@ -75,30 +69,6 @@ async function run(
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-/** weeks: blank = to the end of next year (the Sheet's default), else 1 to DRAFT_MAX_WEEKS. */
-export async function runFillDraft(
-	form: FormData,
-	by: string,
-	deps: DraftRunDeps
-): Promise<DraftRunOutcome> {
-	const raw = String(form.get('weeks') ?? '').trim();
-	const weeks = raw === '' ? undefined : Number(raw);
-	if (weeks !== undefined && !(Number.isInteger(weeks) && weeks >= 1 && weeks <= DRAFT_MAX_WEEKS)) {
-		return {
-			ok: false,
-			status: 400,
-			message: `Weeks ahead is a whole number from 1 to ${DRAFT_MAX_WEEKS}, or blank.`
-		};
-	}
-	return run(
-		deps,
-		by,
-		{ action: 'fillDraft', by, ...(weeks ? { weeks } : {}) },
-		{ weeks: weeks ?? 'end of next year' },
-		'The Sheet has made a new draft. It replaces the old one below; the Schedule is unchanged.'
-	);
-}
 
 /** until: blank = the draft's own "Apply until", or the whole draft when that is blank. */
 export async function runApplyDraft(

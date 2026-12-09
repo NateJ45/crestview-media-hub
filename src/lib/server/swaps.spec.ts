@@ -1,11 +1,13 @@
 // The swap state machine over the real migrations (node:sqlite) and the fixture rota
-// (placeholder names). The Sheet is a fake that records what it was sent; nobody is emailed.
+// (placeholder names) seeded into the hub, which answers every write; nobody is emailed.
 import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
-import type { Action, Snapshot } from '#lib/rota-types.js';
+import type { Snapshot } from '#lib/rota-types.js';
 import { tradeProblem } from '#lib/swaps.js';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { upsertSnapshot } from './db';
+import { hubAvAction } from './av-rota';
+import { refreshMirror } from './sync';
+import { seedRota } from './rota-seed.testutil';
 import type { EditDeps } from './admin-actions';
 import { confirm, confirmationsFor } from './confirmations';
 import {
@@ -38,29 +40,43 @@ let db: ReturnType<typeof memoryD1>;
 
 beforeEach(async () => {
 	db = memoryD1();
-	await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+	await seedRota(db, structuredClone(fixture) as Snapshot);
 });
 
-/** Replies in order; the last one repeats. 'throw' = the call never answers. */
-function fakeSheet(...replies: unknown[]) {
-	const sent: Extract<Action, { action: 'setSlot' }>[] = [];
-	const queue = replies.length ? replies : [{ ok: true, version: 'v2' }];
-	const fetcher = (async (_url: string, init: RequestInit) => {
-		const body = JSON.parse(String(init.body)) as { payload: string };
-		sent.push(JSON.parse(body.payload));
-		const reply = queue.length > 1 ? queue.shift() : queue[0];
-		if (reply === 'throw') throw new Error('timed out');
-		return new Response(JSON.stringify(reply), {
-			headers: { 'content-type': 'application/json' }
-		});
-	}) as unknown as typeof fetch;
-	const deps: EditDeps = {
-		db,
-		env: { SHEET_SECRET: 'test-secret', SHEET_URL: 'https://sheet.example/exec' },
-		fetcher,
-		refresh: async () => undefined
-	};
-	return { deps, sent };
+const refresh = async () => {
+	await refreshMirror({ DB: db }, { force: true, who: 'test' });
+};
+/** The hub answers every write. `env` can carry a database that misbehaves at one moment. */
+function hubDeps(dbForWrites: D1Database = db) {
+	const deps: EditDeps = { db, env: { DB: dbForWrites }, refresh };
+	return { deps };
+}
+
+/** What the hub's Schedule says now for one cell. */
+const cell = (id: string, col = 'cont_sound') =>
+	(
+		db.raw.prepare(`SELECT ${col} AS v FROM av_sundays WHERE service_id = ?`).get(id) as {
+			v: string;
+		}
+	).v;
+const writes = () =>
+	db.raw
+		.prepare(
+			`SELECT who, row_key, old_value, new_value FROM av_history
+			 WHERE source = 'hub' AND field = 'cont_sound' ORDER BY id`
+		)
+		.all()
+		.map((r) => ({ ...r })) as {
+		who: string;
+		row_key: string;
+		old_value: string;
+		new_value: string;
+	}[];
+/** A change in the hub that the page's copy has not caught up with (no refresh). */
+async function movedInHub(id: string, slot: 'contSound', value: string) {
+	expect(await hubAvAction(db, { action: 'setSlot', by: 'Josh', id, slot, value })).toMatchObject({
+		ok: true
+	});
 }
 
 const only = async () => (await db.prepare(`SELECT id FROM swaps`).first<{ id: string }>())!.id;
@@ -112,51 +128,45 @@ describe('the rules', () => {
 
 describe('offer, answer, approve', () => {
 	it('changes nothing until a leader approves, then writes both with expected', async () => {
-		const { deps, sent } = fakeSheet();
+		const { deps } = hubDeps();
 		await confirm(db, 'Morgan', '2026-11-29', TODAY, 'app');
 		const id = await agreed();
-		expect(sent).toEqual([]);
+		expect(writes()).toEqual([]);
 		const [item] = await swapsForAdmin(db, TODAY, NOW);
 		expect(item.title).toBe('Lee and Morgan agreed to swap Contemporary Sound, Dec 6 and Nov 29');
 		expect(item.problem).toBe('');
 
 		const r = await approveSwap(deps, 'Nathan', id, TODAY, NOW);
 		expect(r.ok).toBe(true);
-		expect(sent).toMatchObject([
-			{
-				action: 'setSlot',
-				by: 'Nathan',
-				id: '2026-12-06',
-				slot: 'contSound',
-				value: 'Morgan',
-				expected: 'Lee'
-			},
-			{
-				action: 'setSlot',
-				by: 'Nathan',
-				id: '2026-11-29',
-				slot: 'contSound',
-				value: 'Lee',
-				expected: 'Morgan'
-			}
+		expect(writes()).toEqual([
+			{ who: 'Nathan', row_key: '2026-12-06', old_value: 'Lee', new_value: 'Morgan' },
+			{ who: 'Nathan', row_key: '2026-11-29', old_value: 'Morgan', new_value: 'Lee' }
 		]);
+		expect(cell('2026-12-06')).toBe('Morgan');
+		expect(cell('2026-11-29')).toBe('Lee');
 		expect(await statusOf(id)).toBe('done');
 		// Both are asked again.
 		expect(await confirmationsFor(db, ['2026-11-29', '2026-12-06'])).toEqual([]);
 		// A second tap writes nothing more.
 		expect((await approveSwap(deps, 'Nathan', id, TODAY, NOW)).ok).toBe(false);
-		expect(sent).toHaveLength(2);
+		expect(writes()).toHaveLength(2);
 	});
 
 	it('puts the first job back when the second is refused', async () => {
-		const stale = { ok: false, reason: 'stale', current: 'Robin' };
-		const ok = { ok: true, version: 'v2' };
-		const { deps, sent } = fakeSheet(ok, stale, ok);
+		const { deps } = hubDeps();
 		const id = await agreed();
+		// Someone fills Morgan's seat in the hub before the page's copy catches up.
+		await movedInHub('2026-11-29', 'contSound', 'Casey');
 		const r = await approveSwap(deps, 'Nathan', id, TODAY, NOW);
 		expect(r.ok).toBe(false);
-		expect(sent).toHaveLength(3);
-		expect(sent[2]).toMatchObject({ id: '2026-12-06', value: 'Lee', expected: 'Morgan' });
+		// The first write went through and was put back, expecting what it had written.
+		const mine = writes().filter((w) => w.who === 'Nathan');
+		expect(mine).toEqual([
+			{ who: 'Nathan', row_key: '2026-12-06', old_value: 'Lee', new_value: 'Morgan' },
+			{ who: 'Nathan', row_key: '2026-12-06', old_value: 'Morgan', new_value: 'Lee' }
+		]);
+		expect(cell('2026-12-06')).toBe('Lee');
+		expect(cell('2026-11-29')).toBe('Casey');
 		expect(await statusOf(id)).toBe('stale');
 		// Both of them can see it.
 		for (const name of ['Lee', 'Morgan'])
@@ -164,29 +174,34 @@ describe('offer, answer, approve', () => {
 	});
 
 	it('writes neither when the first is refused', async () => {
-		const { deps, sent } = fakeSheet({ ok: false, reason: 'stale', current: 'Robin' });
+		const { deps } = hubDeps();
 		const id = await agreed();
+		await movedInHub('2026-12-06', 'contSound', 'Casey');
 		expect((await approveSwap(deps, 'Nathan', id, TODAY, NOW)).ok).toBe(false);
-		expect(sent).toHaveLength(1);
+		expect(writes().filter((w) => w.who === 'Nathan')).toEqual([]);
+		expect(cell('2026-11-29')).toBe('Morgan');
 		expect(await statusOf(id)).toBe('stale');
 	});
 
-	it('restores a call that never answered and stays ready to try again', async () => {
-		const ok = { ok: true, version: 'v2' };
-		const notWritten = { ok: false, reason: 'stale', current: 'Morgan' };
-		const { deps, sent } = fakeSheet(ok, 'throw', notWritten, ok);
-		const id = await agreed();
-		const r = await approveSwap(deps, 'Nathan', id, TODAY, NOW);
-		expect(r.message).toContain('nothing was changed');
-		expect(sent).toHaveLength(4);
-		expect(await statusOf(id)).toBe('agreed');
-	});
-
 	it('says so plainly when half could not be put back', async () => {
-		const ok = { ok: true, version: 'v2' };
-		const busy = { ok: false, reason: 'locked' };
-		const { deps } = fakeSheet(ok, busy, busy);
 		const id = await agreed();
+		await movedInHub('2026-11-29', 'contSound', 'Casey');
+		// Between the first write and its undo, someone changes the first seat in the hub.
+		let updates = 0;
+		const meddling = new Proxy(db, {
+			get(target, prop, receiver) {
+				if (prop !== 'prepare') return Reflect.get(target, prop, receiver);
+				return (sql: string) => {
+					if (/^\s*UPDATE av_sundays/.test(sql) && ++updates === 2) {
+						db.raw.exec(
+							"UPDATE av_sundays SET cont_sound = 'Alex', version = version + 1 WHERE service_id = '2026-12-06'"
+						);
+					}
+					return target.prepare(sql);
+				};
+			}
+		}) as typeof db;
+		const { deps } = hubDeps(meddling);
 		const r = await approveSwap(deps, 'Nathan', id, TODAY, NOW);
 		expect(r.ok).toBe(false);
 		expect(await statusOf(id)).toBe('half');
@@ -194,13 +209,13 @@ describe('offer, answer, approve', () => {
 	});
 
 	it('does not write when the mirror already shows the rota moved', async () => {
-		const { deps, sent } = fakeSheet();
+		const { deps } = hubDeps();
 		const id = await agreed();
-		const snap = structuredClone(fixture) as Snapshot;
-		snap.services.find((s) => s.id === '2026-11-29')!.slots.contSound = 'Robin';
-		await upsertSnapshot(db, snap);
+		await movedInHub('2026-11-29', 'contSound', 'Casey');
+		await refresh();
 		expect((await approveSwap(deps, 'Nathan', id, TODAY, NOW)).ok).toBe(false);
-		expect(sent).toEqual([]);
+		expect(writes().filter((w) => w.who === 'Nathan')).toEqual([]);
+		expect(cell('2026-12-06')).toBe('Lee');
 		expect(await statusOf(id)).toBe('stale');
 	});
 

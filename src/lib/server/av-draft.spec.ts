@@ -1,14 +1,15 @@
 // The Draft Rota in the hub (migration 0197, docs/REFERENCE.md "Draft rota helper"): the one-time
 // import, setDraftCell's guarded write, applyDraft reading the hub's draft, and the pull laying it
 // over the mirror. Placeholder names only (fixtures/snapshot.json); never a real Sheet.
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Action, Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { draftData } from './admin-data';
 import { callAction } from './sheet';
-import { syncFromSheet } from './sync';
-import { hubAvAction, importAv, importAvDraft, readAvDraft } from './av-rota';
+import { refreshMirror } from './sync';
+import { hubAvAction, seedAv, seedAvDraft, readAvDraft } from './av-rota';
+import { seedRota } from './rota-seed.testutil';
 
 const NOW = new Date('2026-12-09T15:00:00Z');
 type Db = ReturnType<typeof memoryD1>;
@@ -25,7 +26,7 @@ const snap = () => {
 
 async function ready(s = snap()) {
 	const db = memoryD1();
-	await importAv(db, s, new Date('2026-12-01T00:00:00Z'));
+	await seedAv(db, s, new Date('2026-12-01T00:00:00Z'));
 	return db;
 }
 const run = (db: Db, a: Action) => hubAvAction(db, a, NOW);
@@ -46,12 +47,12 @@ const cell = (row: string, slot: string, value: string, expected?: string): Acti
 	...(expected === undefined ? {} : { expected })
 });
 
-describe('importAvDraft', () => {
+describe('seedAvDraft', () => {
 	it('copies the Sheet draft and its meta once, word for word, and never again', async () => {
 		const db = memoryD1();
 		const s = snap();
 		expect(await readAvDraft(db)).toBeNull();
-		expect(await importAvDraft(db, s, NOW)).toBe(s.draft.length);
+		expect(await seedAvDraft(db, s, NOW)).toBe(s.draft.length);
 		const d = (await readAvDraft(db))!;
 		expect(d.rows).toEqual(s.draft);
 		expect(d.meta).toEqual(s.draftMeta);
@@ -60,7 +61,7 @@ describe('importAvDraft', () => {
 		const later = snap();
 		later.draft[0].slots.tradSound = 'Robin';
 		later.draft.push({ ...later.draft[0], id: '2099-01-04', date: '2099-01-04' });
-		expect(await importAvDraft(db, later, NOW)).toBeNull();
+		expect(await seedAvDraft(db, later, NOW)).toBeNull();
 		expect((await readAvDraft(db))!.rows).toEqual(s.draft);
 	});
 
@@ -69,19 +70,19 @@ describe('importAvDraft', () => {
 		const s = snap();
 		s.draft = [];
 		delete s.draftMeta;
-		expect(await importAvDraft(db, s, NOW)).toBe(0);
+		expect(await seedAvDraft(db, s, NOW)).toBe(0);
 		expect(await readAvDraft(db)).toEqual({
 			rows: [],
 			meta: { filledAt: null, until: null, open: [] }
 		});
-		expect(await importAvDraft(db, snap(), NOW)).toBeNull();
+		expect(await seedAvDraft(db, snap(), NOW)).toBeNull();
 	});
 });
 
 describe('setDraftCell in the hub', () => {
 	it('writes one cell with a history row, and refuses a stale expected', async () => {
 		const db = await ready();
-		await importAvDraft(db, snap(), NOW);
+		await seedAvDraft(db, snap(), NOW);
 		expect(await run(db, cell('2027-01-24', 'tradSound', 'Pat', 'Jordan'))).toEqual({
 			ok: true,
 			version: 'hub'
@@ -117,7 +118,7 @@ describe('setDraftCell in the hub', () => {
 
 	it('refuses a name off the pick list, a cell it does not own and a row it does not have', async () => {
 		const db = await ready();
-		await importAvDraft(db, snap(), NOW);
+		await seedAvDraft(db, snap(), NOW);
 		expect(await run(db, cell('2027-01-24', 'tradSound', 'Nobody'))).toMatchObject({
 			ok: false,
 			reason: 'invalid'
@@ -165,7 +166,7 @@ describe('setDraftCell in the hub', () => {
 			learning: ''
 		});
 		const db = await ready(s);
-		await importAvDraft(db, s, NOW);
+		await seedAvDraft(db, s, NOW);
 		await run(db, cell('2027-01-24', 'tradSound', 'Pat', 'Jordan'));
 		// The mirror's Sheet copy says otherwise; it is not read.
 		db.raw.exec(`UPDATE draft SET trad_sound = 'Robin'`);
@@ -180,52 +181,30 @@ describe('setDraftCell in the hub', () => {
 });
 
 describe('the pull and the routing', () => {
-	const sheetEnv = (db: Db, on: boolean) => ({
-		DB: db,
-		SHEET_SECRET: 's'.repeat(64),
-		SHEET_URL: 'https://script.example/exec',
-		...(on ? { AV_IN_HUB: 'on' } : {})
-	});
-	const serves = (s: () => Snapshot) =>
-		vi.fn(
-			async () =>
-				new Response(JSON.stringify(s()), { headers: { 'content-type': 'application/json' } })
-		) as unknown as typeof fetch;
-
-	it('off: no import, and setDraftCell still goes to the Sheet', async () => {
+	it('a cell edit is answered by the hub and the mirror shows the hub draft, not its own copy', async () => {
 		const db = memoryD1();
-		await syncFromSheet(sheetEnv(db, false), { fetcher: serves(snap) });
-		expect(await readAvDraft(db)).toBeNull();
-		const fetcher = vi.fn(
-			async () => new Response(JSON.stringify({ ok: true, version: 'v' }))
-		) as unknown as typeof fetch;
-		await callAction(sheetEnv(db, false), cell('2027-01-24', 'tradSound', ''), fetcher);
-		expect(fetcher).toHaveBeenCalledTimes(1);
-	});
-
-	it('on: the first pull imports, edits stay in the hub and reach the mirror', async () => {
-		const db = memoryD1();
-		await syncFromSheet(sheetEnv(db, false), { fetcher: serves(snap) });
-		const on = sheetEnv(db, true);
-		await syncFromSheet(on, { fetcher: serves(snap) });
+		await seedRota(db, snap());
 		expect((await readAvDraft(db))!.rows).toEqual(snap().draft);
 
-		const fetcher = vi.fn() as unknown as typeof fetch;
-		expect(await callAction(on, cell('2027-01-24', 'tradSound', 'Pat', 'Jordan'), fetcher)).toEqual(
-			{ ok: true, version: 'hub' }
-		);
-		expect(fetcher).not.toHaveBeenCalled();
+		expect(await callAction({ DB: db }, cell('2027-01-24', 'tradSound', 'Pat', 'Jordan'))).toEqual({
+			ok: true,
+			version: 'hub'
+		});
+		expect(draftCell(db, '2027-01-24', 'trad_sound')).toBe('Pat');
 
-		// The Sheet's frozen tab says something else: the mirror shows the hub's draft.
-		const sheet = () => {
-			const s = snap();
-			s.draft[0].slots.tradSound = 'Robin';
-			s.draftMeta = { filledAt: null, until: null, open: [] };
-			return s;
-		};
-		await syncFromSheet(on, { fetcher: serves(sheet) });
+		// The mirror's own copy of the draft says something else: the pull lays the hub's over it.
+		db.raw.exec("UPDATE draft SET trad_sound = 'Robin'");
+		await refreshMirror({ DB: db }, { force: true });
 		const shown = await draftData(db);
 		expect(shown.draft.find((d) => d.id === '2027-01-24')?.slots.tradSound).toBe('Pat');
 		expect(shown.draftMeta).toEqual(snap().draftMeta);
+	});
+
+	it('the pull never imports the draft again once the hub holds it', async () => {
+		const db = memoryD1();
+		await seedRota(db, snap());
+		await run(db, cell('2027-01-24', 'tradSound', 'Pat', 'Jordan'));
+		await refreshMirror({ DB: db }, { force: true });
+		expect(draftCell(db, '2027-01-24', 'trad_sound')).toBe('Pat');
 	});
 });

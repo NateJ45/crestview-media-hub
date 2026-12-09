@@ -1,12 +1,13 @@
-// The pull without the Sheet (rota master plan A9): once the hub holds both rotas, the pull starts
-// from the mirror (`snapshotFromMirror`) and never fetches. Placeholder names only.
-import { describe, expect, it, vi } from 'vitest';
+// The pull without the Sheet (rota master plan A9): the pull starts from the mirror
+// (`snapshotFromMirror`) and never fetches. Placeholder names only.
+import { describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { listPeople, servicesInRange, snapshotFromMirror, upsertSnapshot } from './db';
 import { callAction } from './sheet';
-import { syncFromSheet } from './sync';
+import { refreshMirror } from './sync';
+import { seedRota } from './rota-seed.testutil';
 
 type Db = ReturnType<typeof memoryD1>;
 
@@ -22,28 +23,6 @@ const snap = () => {
 	s.people[2].creativeRota = true;
 	return s;
 };
-
-const env = (db: Db, extra: Record<string, string> = {}) => ({
-	DB: db,
-	SHEET_SECRET: 's'.repeat(64),
-	SHEET_URL: 'https://script.example/exec',
-	...extra
-});
-const BOTH = { AV_IN_HUB: 'on', CREATIVE_IN_HUB: 'on' };
-const serves = (s: () => Snapshot) =>
-	vi.fn(
-		async () =>
-			new Response(JSON.stringify(s()), { headers: { 'content-type': 'application/json' } })
-	) as unknown as typeof fetch;
-
-/** A hub that has taken over: one pull while the Sheet was the master, one with both switches on. */
-async function hubTookOver() {
-	const db = memoryD1();
-	await syncFromSheet(env(db), { fetcher: serves(snap) });
-	const first = await syncFromSheet(env(db, BOTH), { fetcher: serves(snap) });
-	expect(first.from).toBe('sheet');
-	return db;
-}
 
 describe('snapshotFromMirror', () => {
 	it('is null before the first pull', async () => {
@@ -79,64 +58,45 @@ describe('snapshotFromMirror', () => {
 	});
 });
 
-describe('the pull once the hub holds both rotas', () => {
-	it('never fetches the Sheet, and changes nothing when the hub has not moved', async () => {
-		const db = await hubTookOver();
+describe('the pull from the hub', () => {
+	it('changes nothing when the hub has not moved', async () => {
+		const db = memoryD1();
+		await seedRota(db, snap());
 		const before = await snapshotFromMirror(db);
-		const fetcher = vi.fn() as unknown as typeof fetch;
-		const r = await syncFromSheet(env(db, BOTH), { fetcher });
-		expect(fetcher).not.toHaveBeenCalled();
-		expect(r).toMatchObject({ from: 'hub', changed: false });
+		const r = await refreshMirror({ DB: db });
+		expect(r).toMatchObject({ changed: false });
 		expect(await snapshotFromMirror(db)).toEqual(before);
 	});
 
-	it('a hub edit reaches the mirror without the Sheet', async () => {
-		const db = await hubTookOver();
-		const fetcher = vi.fn() as unknown as typeof fetch;
-		const e = env(db, BOTH);
+	it('a hub edit reaches the mirror', async () => {
+		const db = memoryD1();
+		await seedRota(db, snap());
+		const e = { DB: db };
 		const [svc] = await servicesInRange(db, '2026-11-22', '2026-11-22');
 		expect(
-			await callAction(
-				e,
-				{
-					action: 'setNote',
-					by: 'Sam',
-					id: svc.id,
-					value: 'Bring the spare lead',
-					expected: svc.note
-				},
-				fetcher
-			)
+			await callAction(e, {
+				action: 'setNote',
+				by: 'Sam',
+				id: svc.id,
+				value: 'Bring the spare lead',
+				expected: svc.note
+			})
 		).toMatchObject({ ok: true });
-		const r = await syncFromSheet(e, { fetcher });
-		expect(fetcher).not.toHaveBeenCalled();
-		expect(r).toMatchObject({ from: 'hub', changed: true });
+		const r = await refreshMirror(e);
+		expect(r).toMatchObject({ changed: true });
 		const [after] = await servicesInRange(db, '2026-11-22', '2026-11-22');
 		expect(after.note).toBe('Bring the spare lead');
 		expect((await listPeople(db)).map((p) => p.rota)).toEqual(snap().people.map((p) => p.rota));
 	});
 
-	it('fetches the Sheet while one switch is off, before the draft is in, or with SHEET_PULL on', async () => {
-		const db = await hubTookOver();
-		for (const extra of <Record<string, string>[]>[
-			{ AV_IN_HUB: 'on' },
-			{ CREATIVE_IN_HUB: 'on' },
-			{ ...BOTH, SHEET_PULL: 'on' }
-		]) {
-			const fetcher = serves(snap);
-			expect((await syncFromSheet(env(db, extra), { fetcher })).from).toBe('sheet');
-			expect(fetcher).toHaveBeenCalledTimes(1);
-		}
-		db.raw.exec(`DELETE FROM av_draft_meta`);
-		const fetcher = serves(snap);
-		await syncFromSheet(env(db, BOTH), { fetcher });
-		expect(fetcher).toHaveBeenCalledTimes(1);
-	});
-
-	it('a fresh hub with both switches on still starts from the Sheet', async () => {
+	it('an empty database gives { empty: true } unless the fixture seed is on', async () => {
+		const bare = await refreshMirror({ DB: memoryD1() });
+		expect(bare).toMatchObject({ empty: true, changed: false });
 		const db = memoryD1();
-		const fetcher = serves(snap);
-		expect((await syncFromSheet(env(db, BOTH), { fetcher })).from).toBe('sheet');
-		expect(fetcher).toHaveBeenCalledTimes(1);
+		const seeded = await refreshMirror({ DB: db, ROTA_SEED: 'fixture' });
+		expect(seeded).toMatchObject({ changed: true });
+		expect(seeded.empty).toBeUndefined();
+		expect((await listPeople(db)).length).toBeGreaterThan(0);
+		expect(await snapshotFromMirror(db)).not.toBeNull();
 	});
 });

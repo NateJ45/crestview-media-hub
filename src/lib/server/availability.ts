@@ -176,11 +176,13 @@ async function sendRows(
 ): Promise<ActionResult> {
 	let first: ActionResult = { ok: true, version: '' };
 	for (const row of rows) {
-		const r = await callAction(
-			d.sheet,
-			{ action: 'setAway', by: rota, id: row.id, person: rota, away },
-			d.fetcher
-		);
+		const r = await callAction(d.sheet, {
+			action: 'setAway',
+			by: rota,
+			id: row.id,
+			person: rota,
+			away
+		});
 		if (!r.ok && first.ok) first = r;
 	}
 	return first;
