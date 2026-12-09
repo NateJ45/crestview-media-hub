@@ -1,11 +1,8 @@
 # Plan: the hub becomes the rota master
 
-Written 2026-11-21, refreshed 2026-12-02 and again 2026-12-08 against what is built. A plan
-only: no switch in it has been flipped, and the Sheet is still the AV rota master (CLAUDE.md,
-"The Google Sheet is the master"). Since 2026-12-08 the Creative rota is kept in the hub
-(`docs/CREATIVE-SPLIT-PLAN.md` step 5), which is the pattern section 3a follows for AV.
-Section 9 is the short list of decisions Nathan needs to make first, each with a recommended
-answer.
+**Status: the AV cutover happened on 2026-12-08** (A5 and A7). `AV_IN_HUB` is on in the script and the hub, the hub is the master, the six Google Forms are closed and the only script trigger left is `worshipTick`. Nathan, the same day: no watch period, and Josh and Leslie had already agreed. Open: A6 (the Monday housekeeping jobs: new Sundays, special services, retiring leavers; the Schedule already runs to the end of 2027), A8 and A9. Calendar invites the script made earlier are left as they are and no longer update.
+
+Written 2026-11-21 and refreshed to 2026-12-08; the sections below are the plan as it was written.
 
 ## 1. The idea in plain words
 

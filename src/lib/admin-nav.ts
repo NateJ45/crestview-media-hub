@@ -116,7 +116,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'calendar',
 		label: 'Schedule',
 		title: 'Schedule',
-		lede: 'Pick a name for any job and press Save. It goes straight into the rota Sheet.'
+		lede: 'Pick a name for any job and press Save. It goes straight into the rota.'
 	},
 	{
 		// Only while AWAY_HUB is on (404 otherwise); reached from "Needs you" and the Schedule.

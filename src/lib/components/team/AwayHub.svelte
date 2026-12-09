@@ -187,7 +187,7 @@
 							>
 								<span class="what">
 									<strong>{m.what}</strong>
-									{#if m.waiting}<small>Not on the rota Sheet yet</small>{/if}
+									{#if m.waiting}<small>Not on the rota yet</small>{/if}
 								</span>
 								<form method="POST" action="?/end" use:busyEnhance={{ toast: true }}>
 									<input type="hidden" name="id" value={m.id} />
@@ -362,7 +362,7 @@
 <!-- One docked save for the view in front: the tiles, or the check-in answers. -->
 <ActionBar
 	desktop="foot"
-	note={showOften ? 'This goes to the rota Sheet.' : undefined}
+	note={showOften ? 'This goes to the rota.' : undefined}
 	primary={showOften
 		? { label: 'Send to the rota', type: 'submit', form: 'away-often', icon: 'check', busy }
 		: {

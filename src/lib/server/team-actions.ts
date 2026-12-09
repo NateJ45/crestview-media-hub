@@ -22,17 +22,17 @@ export function refusalWords(r: Extract<ActionResult, { ok: false }>): string {
 		case 'not_found':
 			return 'That is no longer on the rota.';
 		case 'locked':
-			return 'The rota Sheet is busy for a moment. Please try again.';
+			return 'The rota is busy for a moment. Please try again.';
 		case 'moved':
 			return "The Creative rota is kept in the hub now, and the hub's switch for it is off, so nothing was changed. Ask an admin.";
 		case 'unreachable':
-			return "We couldn't reach the rota Sheet. Please try again in a minute.";
+			return "We couldn't reach the rota. Please try again in a minute.";
 		case 'invalid':
-			return `The rota Sheet did not accept that${r.message ? `: ${r.message}` : '.'}`;
+			return `The rota did not accept that${r.message ? `: ${r.message}` : '.'}`;
 		case 'forbidden':
 			return r.message?.includes('fixture')
-				? 'The rota Sheet is not connected here, so nothing was changed.'
-				: 'The rota Sheet did not allow that change.';
+				? 'The rota is not connected here, so nothing was changed.'
+				: 'The rota did not allow that change.';
 		default:
 			return 'Something went wrong. Nothing was changed.';
 	}
@@ -182,8 +182,8 @@ export async function setAway(
 			return {
 				ok: true,
 				message: away
-					? 'Saved in the hub. The rota Sheet has not taken it yet; the leaders can see that.'
-					: 'Saved in the hub. The rota Sheet still shows you away; the leaders can see that.'
+					? 'Saved in the hub. The rota has not taken it yet; the leaders can see that.'
+					: 'Saved in the hub. The rota still shows you away; the leaders can see that.'
 			};
 		}
 	}

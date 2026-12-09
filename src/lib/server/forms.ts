@@ -78,21 +78,21 @@ export function formResult(r: ActionResult): FormResult {
 	if (r.reason === 'invalid') {
 		return {
 			state: 'invalid',
-			message: `The rota Sheet did not accept that${r.message ? `: ${r.message}` : '.'}`
+			message: `The rota did not accept that${r.message ? `: ${r.message}` : '.'}`
 		};
 	}
 	if (r.reason === 'unreachable') {
 		return {
 			state: 'error',
-			message: "We couldn't reach the rota Sheet. Please try again in a minute."
+			message: "We couldn't reach the rota. Please try again in a minute."
 		};
 	}
 	if (r.reason === 'forbidden') {
 		return {
 			state: 'error',
 			message: r.message?.includes('fixture')
-				? 'The rota Sheet is not connected here, so nothing was sent.'
-				: 'The rota Sheet did not allow that.'
+				? 'The rota is not connected here, so nothing was sent.'
+				: 'The rota did not allow that.'
 		};
 	}
 	return { state: 'error', message: 'Something went wrong. Nothing was sent.' };

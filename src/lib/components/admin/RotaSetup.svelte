@@ -110,7 +110,7 @@
 </script>
 
 {#if flash?.ok && flash.message}
-	<Notice>{flash.message} The page catches up with the Sheet in a few seconds.</Notice>
+	<Notice>{flash.message} The page catches up in a few seconds.</Notice>
 {/if}
 
 {#if !setup}
@@ -185,7 +185,7 @@
 						{#if canEdit}
 							Add one and it shows on the Schedule with its jobs open.
 						{:else}
-							A leader adds these here or in the Setup tab of the Sheet.
+							A leader adds these here.
 						{/if}
 						{#snippet action()}
 							{#if canEdit}
@@ -204,7 +204,7 @@
 				sem="coordinators"
 				tour="setup-coordinators"
 				state={leaders.length ? String(leaders.length) : undefined}
-				help="Who can change the Schedule from the hub. Changed in the Setup tab of the Sheet, never here."
+				help="Who can change the Schedule from the hub. An admin changes this list."
 				pad={leaders.length ? 'rows' : 'body'}
 			>
 				{#each leaders as name (name)}
@@ -222,7 +222,7 @@
 		<Sheet
 			bind:open={editing}
 			title="Edit services and swap date"
-			subtitle="Saved to the Setup tab of the Sheet. Nobody is emailed."
+			subtitle="Nobody is emailed."
 			side="right"
 			size="tall"
 			dirty={changed.length > 0}
@@ -338,7 +338,7 @@
 		<Sheet
 			bind:open={adding}
 			title="Add a special service"
-			subtitle="Adds a row to the Schedule in the Sheet, with its jobs open. Nobody is emailed."
+			subtitle="Adds a service to the Schedule, with its jobs open. Nobody is emailed."
 			side="right"
 			size="tall"
 			dirty={!!(sDate || sName || sTimes)}

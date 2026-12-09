@@ -55,6 +55,10 @@ maintainer only:
 - Nothing new in the Sheet writes: a yes still goes through `setSlot`.
 - No text messages: the hub has no texting service, and none is planned.
 
+## AV rota in the hub (`AV_IN_HUB`, ON since 2026-12-08)
+
+Script property first, then the Worker secret, both exactly `on`. With it on the hub keeps the AV rota, the script answers AV writes with `moved`, the Google Forms are closed and only `worshipTick` is installed. Way back: delete both, run `installTriggers` in the script, reopen any form on its Responses tab, and copy the hub's changes into the Sheet from `/admin/rota-check`. Sections below that call the Sheet the master are history.
+
 ## The switches
 
 The hub's `/admin/switches` (admins) shows a "Switching it on" card for phone notifications, the in-app forms and the short emails: these steps in short, each with a link to its screen. The cards switch nothing; "Not now" puts one away for that person.
