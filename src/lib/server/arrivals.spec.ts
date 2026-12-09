@@ -20,6 +20,7 @@ import {
 } from './arrivals';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
+import { seedChecklists } from './checklists.testutil';
 import { computeStats } from './stats';
 
 // 2026-11-22 is before the swap date: Traditional 9:30, Contemporary 11:00 (church time, EST).
@@ -38,6 +39,7 @@ let db: ReturnType<typeof memoryD1>;
 beforeEach(async () => {
 	db = memoryD1();
 	await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+	await seedChecklists(db);
 });
 
 const live = () => db.raw.prepare(`SELECT * FROM arrivals WHERE undone_at IS NULL`).all();

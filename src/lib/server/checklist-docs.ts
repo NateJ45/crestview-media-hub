@@ -1,7 +1,7 @@
 // Checklists edited in the hub: documents of kind 'checklist' (src/lib/checklists.ts has the
-// shape). A published checklist document replaces the Sheet's Checklists row for the same
-// service and job everywhere the hub reads checklists (listChecklists in db.ts). Slots with
-// no published document still read the Sheet copy, so nothing goes blank before the import.
+// shape). Readers see published checklist documents only (listChecklists in db.ts); the
+// Sheet's Checklists tab is no longer read for them (2026-12-09). Its frozen copy in the
+// mirror is kept only for the one-time import below ("Bring them in from the Sheet").
 //
 // These helpers do not check who is asking: routes call requireCan(locals, 'checklists.edit').
 import type { Checklist } from '#lib/rota-types.js';
@@ -35,7 +35,7 @@ const ROLE_TONE: Record<string, string> = {
 	Camera: 'cam'
 };
 
-/** The Sheet's copy only (the rota mirror). */
+/** The Sheet's frozen copy (the rota mirror): read only by the one-time import. */
 export async function sheetChecklists(db: D1Database): Promise<Checklist[]> {
 	const { results } = await db
 		.prepare(`SELECT service, role, minutes, steps, link FROM checklists ORDER BY sort`)
@@ -79,18 +79,12 @@ export async function publishedChecklists(db: D1Database): Promise<Map<string, C
 	return out;
 }
 
-/** The Sheet's rows with any published document in their place, plus slots only the hub has. */
-export function mergeChecklists(sheet: Checklist[], docs: Map<string, Checklist>): Checklist[] {
-	const seen = new Set<string>();
-	const out = sheet.map((c) => {
-		const slug = checklistSlug(c.service, c.role);
-		seen.add(slug);
-		return docs.get(slug) ?? c;
-	});
+/** Published checklists in slot order (service, then job): what every reader sees. */
+export function orderChecklists(docs: Map<string, Checklist>): Checklist[] {
+	const out: Checklist[] = [];
 	for (const slot of CHECKLIST_SLOTS) {
-		const slug = checklistSlug(slot.service, slot.role);
-		const d = docs.get(slug);
-		if (d && !seen.has(slug)) out.push(d);
+		const d = docs.get(checklistSlug(slot.service, slot.role));
+		if (d) out.push(d);
 	}
 	return out;
 }

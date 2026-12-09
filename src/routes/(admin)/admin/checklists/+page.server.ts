@@ -1,6 +1,7 @@
 // Checklists: one card per service and job. Each is a checklist document edited in the hub
-// (src/lib/server/checklist-docs.ts); a slot with no document yet still shows the Sheet's
-// copy, and "Bring them in from the Sheet" makes the documents once, word for word.
+// (src/lib/server/checklist-docs.ts). Readers see published documents only; a slot with a Sheet
+// row and no document is shown to nobody until "Bring them in from the Sheet" makes the
+// documents once, word for word.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';

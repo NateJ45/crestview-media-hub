@@ -5,6 +5,7 @@ import type { AnyRole } from '#lib/capabilities.js';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from '../d1-sqlite.testutil';
 import { upsertSnapshot } from '../db';
+import { seedChecklists } from '../checklists.testutil';
 import { createDocument, publish } from '../documents';
 
 export const TODAY = '2026-11-21';
@@ -151,6 +152,7 @@ export async function addGear(
 export async function seedSearch() {
 	const db = memoryD1();
 	await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+	await seedChecklists(db);
 	for (const p of PAGES) await addPage(db, p);
 	await addDoc(db, 'course', 'booth-basics', 'Booth basics', '', {
 		summary: 'The first things to know in the booth.',

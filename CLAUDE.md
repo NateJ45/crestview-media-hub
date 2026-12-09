@@ -154,8 +154,8 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 
 ## Checklists (built 2026-11-22)
 
-- One `documents` row per service and job (kind `checklist`, `src/lib/checklists.ts`, `src/lib/server/checklist-docs.ts`); `listChecklists` prefers the published document over the Sheet row. docs/REFERENCE.md "Checklists" has the shape.
-- Ticks key on step ids in `meta.stepIds`, never positions: keep `assignStepIds` on every save, and keep imported ids equal to the old positions so old ticks still count. The Sheet tab is a copy now (SWITCH.md); never write hub edits to it.
+- One `documents` row per service and job (kind `checklist`, `src/lib/checklists.ts`, `src/lib/server/checklist-docs.ts`); `listChecklists` reads published documents only, never the Sheet row (2026-12-09). docs/REFERENCE.md "Checklists" has the shape.
+- Ticks key on step ids in `meta.stepIds`, never positions: keep `assignStepIds` on every save, and keep imported ids equal to the old positions so old ticks still count. The Sheet tab is a frozen copy read only by the one-time import; never write hub edits to it. Specs seed checklists with `seedChecklists`.
 
 ## Guides (built 2026-11-21)
 

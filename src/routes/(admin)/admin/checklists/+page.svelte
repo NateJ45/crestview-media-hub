@@ -73,7 +73,7 @@
 				c.editedBy && c.editedAt
 					? `${fmtAgo(c.editedAt)} by ${c.editedBy}`
 					: c.state === 'sheet'
-						? 'Not in the hub yet'
+						? 'Not brought in, so nobody sees it'
 						: ''
 		}
 	];
@@ -82,7 +82,7 @@
 		const sheet = data.slots.filter((c) => c.state === 'sheet').length;
 		const waiting = data.slots.filter((c) => c.state === 'draft' || c.state === 'changes').length;
 		const parts = [
-			sheet ? `${sheet} still in the Sheet` : '',
+			sheet ? `${sheet} not brought in yet` : '',
 			waiting ? `${waiting} with words not published yet` : ''
 		].filter(Boolean);
 		return `${n} ${n === 1 ? 'checklist' : 'checklists'}${parts.length ? `: ${parts.join(', ')}` : ', all live'}.`;
@@ -114,9 +114,9 @@
 {#if form?.message}<Notice>{form.message}</Notice>{/if}
 {#if data.canImport}
 	<p class="adm-muted measure">
-		Some checklists are still only in the Sheet. Bringing them in copies each job's steps into the
-		hub, word for word, and makes them live. After that you edit them here. Ticks people have
-		already made stay ticked.
+		Some checklists are only in the Sheet's old copy, and nobody sees them until they are brought
+		in. Bringing them in copies each job's steps into the hub, word for word, and makes them live.
+		After that you edit them here. Ticks people have already made stay ticked.
 	</p>
 {/if}
 
