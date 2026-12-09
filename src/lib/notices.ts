@@ -234,8 +234,6 @@ export interface NoticeItem {
 	detail: string;
 	/** The page where it is settled or read. */
 	href: string;
-	/** `href` leaves the hub (a Google Form). */
-	external?: boolean;
 	unread: boolean;
 	priority: NoticePriority;
 	action?: NoticeAction;

@@ -5,7 +5,6 @@
 import { creativeLeads as creativeLeadsDefault } from '#lib/content/involved.js';
 import { orderChecked } from '#lib/content/order.js';
 import { liveEmbedUrl as LIVE_EMBED_URL, subsplash } from '#lib/content/hub.js';
-import { JOIN_FORM_URL, PROBLEM_FORM_URL, TRAINING_FORM_URL } from '#lib/team.js';
 import { TRAINER_CHECKED } from '#lib/trainers.js';
 import { PANEL_IDS, panelCheckedKey, type PanelId } from '#lib/panels/index.js';
 import { CASCADE_HOURS_DEFAULT, isCascadeHours } from '#lib/cover-cascade.js';
@@ -44,12 +43,7 @@ export type PanelCheckedKey = `panel-${PanelId}`;
 export type CheckedKey = (typeof TRAINER_CHECKED_KEYS)[number] | PanelCheckedKey;
 export const PANEL_CHECKED_KEYS: readonly PanelCheckedKey[] = PANEL_IDS.map(panelCheckedKey);
 export const CHECKED_KEYS: readonly CheckedKey[] = [...TRAINER_CHECKED_KEYS, ...PANEL_CHECKED_KEYS];
-export const LINK_KEYS = [
-	'joinFormUrl',
-	'trainingFormUrl',
-	'problemFormUrl',
-	'liveEmbedUrl'
-] as const;
+export const LINK_KEYS = ['liveEmbedUrl'] as const;
 export type LinkKey = (typeof LINK_KEYS)[number];
 
 /** Voice minutes a month (participant-minutes): far under the SFU's free egress for audio. */
@@ -70,9 +64,6 @@ export const isAiPerson = (v: unknown): v is number =>
 	typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= AI_PERSON_MAX;
 
 export interface HubSettings {
-	joinFormUrl: string;
-	trainingFormUrl: string;
-	problemFormUrl: string;
 	/** The Watch page's player (the Subsplash "Upcoming Live Stream" embed address). */
 	liveEmbedUrl: string;
 	/** True once a coordinator has checked the words at the booth ("Being checked" goes). */
@@ -115,9 +106,6 @@ export interface HubSettings {
 }
 
 export const HUB_SETTINGS_DEFAULTS: HubSettings = {
-	joinFormUrl: JOIN_FORM_URL,
-	trainingFormUrl: TRAINING_FORM_URL,
-	problemFormUrl: PROBLEM_FORM_URL,
 	liveEmbedUrl: LIVE_EMBED_URL ?? subsplash.liveUrl,
 	checked: {
 		desk: TRAINER_CHECKED.desk,
@@ -156,9 +144,6 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 
 /** Plain names for the screen and its messages. */
 export const LINK_LABELS: Record<LinkKey, string> = {
-	joinFormUrl: 'Join the team form',
-	trainingFormUrl: 'What can you do? (training) form',
-	problemFormUrl: 'Something went wrong on Sunday form',
 	liveEmbedUrl: 'Watch page player'
 };
 export const CHECKED_LABELS: Record<CheckedKey, string> = {
@@ -196,9 +181,6 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 	const link = (k: LinkKey) => (isWebLink(m[k]) ? (m[k] as string).trim() : d[k]);
 	const mark = (k: CheckedKey) => (typeof c[k] === 'boolean' ? (c[k] as boolean) : d.checked[k]);
 	return {
-		joinFormUrl: link('joinFormUrl'),
-		trainingFormUrl: link('trainingFormUrl'),
-		problemFormUrl: link('problemFormUrl'),
 		liveEmbedUrl: link('liveEmbedUrl'),
 		checked: Object.fromEntries(CHECKED_KEYS.map((k) => [k, mark(k)])) as Record<
 			CheckedKey,
@@ -256,7 +238,7 @@ export function validateHubSettings(
 	const links = {} as Record<LinkKey, string>;
 	for (const k of LINK_KEYS) {
 		const raw = typeof m[k] === 'string' ? (m[k] as string).trim() : '';
-		if (!raw) problems.push({ field: k, message: 'Paste the link for this form.' });
+		if (!raw) problems.push({ field: k, message: 'Paste the link.' });
 		else if (raw.length > LINK_MAX)
 			problems.push({ field: k, message: `Keep the link under ${LINK_MAX} characters.` });
 		else if (!isWebLink(raw))
@@ -326,9 +308,6 @@ export function validateHubSettings(
 	return {
 		ok: true,
 		settings: {
-			joinFormUrl: links.joinFormUrl,
-			trainingFormUrl: links.trainingFormUrl,
-			problemFormUrl: links.problemFormUrl,
 			liveEmbedUrl: links.liveEmbedUrl,
 			checked,
 			youthAccount: m.youthAccount as boolean,

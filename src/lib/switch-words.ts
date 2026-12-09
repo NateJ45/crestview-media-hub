@@ -35,9 +35,9 @@ export const SWITCH_WORDS: Record<SwitchKey, SwitchWords> = {
 	forms: {
 		tag: 'Writes to the Sheet',
 		whenOn:
-			'If you turn this off: the check-in, training and problem forms go back to the Google Form links. Nothing already sent is lost.',
+			'If you turn this off: the check-in, training and problem forms leave the hub, and people tell a leader instead. Nothing already sent is lost.',
 		whenOff:
-			'If you turn this on: people fill in those forms inside the hub, and the answers go to the Sheet the way the Google Forms do.'
+			'If you turn this on: people fill in those forms inside the hub, and the answers go to the Sheet.'
 	},
 	emails: {
 		tag: 'Sends emails',

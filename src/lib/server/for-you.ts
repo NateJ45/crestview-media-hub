@@ -35,7 +35,6 @@ import { audienceWords } from '#lib/announcements.js';
 import { badgeById, TIERS } from '#lib/badges.js';
 import { levelDef } from '#lib/xp.js';
 import { loadXp } from './xp.js';
-import { TRAINING_FORM_URL } from '#lib/team.js';
 import { KIND_WORDS, spotsLeft, spotsWords } from '#lib/shoots.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import type { Reader } from '#lib/announcements.js';
@@ -80,15 +79,12 @@ export interface FormLinks {
 }
 
 /**
- * The in-app forms when FORMS_IN_APP is on, else the church's Google Form. The check-in
- * form's address is not in the repo, so without the in-app form there is no check-in notice.
+ * Where the notices point. The check-in kind hides while the in-app forms are off; the
+ * training one opens the job paths.
  */
-export const formLinks = (
-	formsInApp: boolean,
-	trainingFormUrl: string = TRAINING_FORM_URL
-): FormLinks => ({
+export const formLinks = (formsInApp: boolean): FormLinks => ({
 	checkIn: formsInApp ? '/my/check-in' : null,
-	training: formsInApp ? '/my/learn/paths?tell=1' : trainingFormUrl
+	training: '/my/learn/paths?tell=1'
 });
 
 export interface ForYouViewer {
@@ -646,7 +642,6 @@ const checkInDue: ForYouSource = {
 				title: 'Your check-in is due',
 				detail: 'Which services, how often, and how to reach you.',
 				href,
-				external: !href.startsWith('/'),
 				lines: ['It goes away once your answers are on the Roster.']
 			}
 		];
@@ -677,9 +672,8 @@ const trainingAsked: ForYouSource = {
 				key: 'training:blank',
 				at: '',
 				title: 'Tell us what you can do',
-				detail: 'The training form has no answer from you yet.',
+				detail: 'You have not said which jobs you can do yet.',
 				href,
-				external: !href.startsWith('/'),
 				lines: ['It goes away once the Training tab shows your answers.']
 			}
 		];

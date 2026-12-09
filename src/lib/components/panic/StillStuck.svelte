@@ -47,7 +47,10 @@
 	</Card>
 
 	<Card class="s-4 m-6" tour="help-report" sem="act-report" title="Report it">
-		<p class="say">After the service, tell the leaders what the cards and guides did not fix.</p>
+		<p class="say">
+			After the service, {problemHref ? 'tell the leaders' : 'find a leader and say'} what the cards and
+			guides did not fix.
+		</p>
 		{#if problemHref}
 			<Button
 				href={problemHref}

@@ -1,7 +1,6 @@
 <script lang="ts">
 	// Report a problem (Form template with an aside): which day, which service, what happened,
-	// was the livestream affected. Replaces the problem Google Form. The coordinators are
-	// emailed. Two groups ("When it was", "What happened"), aligned choice tiles, and beside the
+	// was the livestream affected. The leaders are emailed. Two groups ("When it was", "What happened"), aligned choice tiles, and beside the
 	// form what sending does and the quicker doors (DESIGN.md "Volunteer forms").
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { untrack } from 'svelte';
@@ -17,7 +16,6 @@
 		PageHeader
 	} from '#lib/components/ui/index.js';
 	import StepRail from '#lib/components/ui/StepRail.svelte';
-	import { page } from '$app/state';
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
 	import ChoiceGroup from '#lib/components/ChoiceGroup.svelte';
 	import FormOutcome from '../FormOutcome.svelte';
@@ -33,7 +31,7 @@
 	let anonymous = $state(typed?.anonymous ?? false);
 	let busy = $state(false);
 
-	const failed = $derived(form?.state ? { state: form.state, message: form.message ?? '' } : null);
+	const failed = $derived(form?.state ? { message: form.message ?? '' } : null);
 	const sent = $derived(!!form && 'sent' in form);
 	const dayOptions = $derived([
 		{ value: '', label: 'Pick a day' },
@@ -143,24 +141,13 @@
 								</FieldGroup>
 
 								{#if failed}
-									<FormOutcome
-										state={failed.state}
-										message={failed.message}
-										fallbackUrl={page.data.settings.problemFormUrl}
-									/>
+									<FormOutcome message={failed.message} />
 								{/if}
 								{#snippet actions()}
 									<!-- A phone sends from the docked bar; from 1024px the button is here. -->
 									<div class="send-inline">
 										<Button type="submit" size="lg" {busy}>Send to the leaders</Button>
 									</div>
-									<Button
-										variant="quiet"
-										href={page.data.settings.problemFormUrl}
-										iconEnd="arrow-right"
-									>
-										Use the Google Form instead
-									</Button>
 								{/snippet}
 							</FormLayout>
 						</form>

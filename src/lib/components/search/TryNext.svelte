@@ -11,9 +11,8 @@
 	let { onfollow }: { onfollow?: () => void } = $props();
 
 	const roles = $derived((page.data as { myRoles?: Parameters<typeof can>[0] }).myRoles);
-	const formUrl = $derived(
-		(page.data as { settings?: { problemFormUrl?: string } }).settings?.problemFormUrl ?? ''
-	);
+	// The in-hub report form (FORMS_IN_APP); off, the help row above is the way to the leaders.
+	const formsInApp = $derived(!!(page.data as { formsInApp?: boolean }).formsInApp);
 </script>
 
 <ul class="next" aria-label="Try instead">
@@ -39,15 +38,15 @@
 			<span class="go"><Icon name="chevron" size={16} /></span>
 		</a>
 	</li>
-	{#if formUrl}
+	{#if formsInApp}
 		<li>
-			<a class="row" href={formUrl} target="_blank" rel="noopener">
+			<a class="row" href="/my/problem" onclick={() => onfollow?.()}>
 				<span class="ic"><Icon name={sem('feedback').icon} size={20} /></span>
 				<span class="t">
 					<span class="h">Tell the leaders what is missing</span>
 					<span class="s">They can write the guide you looked for</span>
 				</span>
-				<span class="go"><Icon name="external" size={16} /></span>
+				<span class="go"><Icon name="chevron" size={16} /></span>
 			</a>
 		</li>
 	{/if}

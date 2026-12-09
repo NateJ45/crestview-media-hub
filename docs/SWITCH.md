@@ -66,7 +66,7 @@ The hub's `/admin/switches` (admins) shows a "Switching it on" card for phone no
 | `POST /api/emails`                                                | Hub endpoint, signed like `/api/hook` | live 2026-12-02   | The Sheet asks the hub for whole emails built with the hub's words, links and pinned Team news; each call is a line on `/admin/emails/history`                                                                                                                                                                                                                             |
 | `slim_rendered_` (rota commit `d235cce`)                          | Apps Script code                      | pushed 2026-11-23 | The three preview functions use the hub-built email first. Push it with the pull-back check when you are ready to try step 2                                                                                                                                                                                                                                               |
 | Contract 1.7 script push (Photo and Video)                        | Apps Script code and Sheet columns    | live 2026-11-23   | The Sheet gets optional Photo and Video columns and the script reads them (`../crestview-church/AV Rota/CREATIVE-SLOTS-HANDOFF.md`). The same script build carries the unpushed 1.6 slim-email work above, so pushing it turns on both: push with the pull-back check. Until then the hub treats Photo and Video as absent, and For you shows new shoots to the whole team |
-| `FORMS_IN_APP`                                                    | Hub Worker secret, `on` or absent     | on 2026-12-02     | `/my/check-in`, `/my/training`, `/my/problem` exist and the hub links to them instead of the Google Forms                                                                                                                                                                                                                                                                  |
+| `FORMS_IN_APP`                                                    | Hub Worker secret, `on` or absent     | on 2026-12-02     | `/my/check-in`, `/my/training`, `/my/problem` exist and the hub links to them                                                                                                                                                                                                                                                                                              |
 | `AWAY_HUB`                                                        | Hub Worker secret, `on` or absent     | on 2026-12-03     | Away dates are saved in the hub first, then sent to the Sheet; readers join both; `/admin/away` lists differences ("Away dates in the hub" below)                                                                                                                                                                                                                          |
 | `CREATIVE_IN_HUB` (hub)                                           | Hub Worker secret, `on` or absent     | `on` (2026-12-08) | The Creative rota (membership, Photo and Video Sundays, marks, Creative-only contacts) is kept and written in the hub only ("Creative rota in the hub" below)                                                                                                                                                                                                              |
 | `CREATIVE_IN_HUB` (script)                                        | Apps Script property, `on` or absent  | `on` (2026-12-08) | Contract 1.15: the script stops reading Roster S, Schedule L:M and Training G:H and answers `moved` to Creative writes                                                                                                                                                                                                                                                     |
@@ -380,18 +380,16 @@ expire (the day after the service, at most 21 days).
    reach only the test address.
 4. Delete `SITE_FORMS_TEST`. From now on the coordinators get the same emails the forms
    send.
-5. Keep the Google Forms open for at least a quarter. Both paths write the same rows.
+5. The Google Forms are being closed; the hub no longer links to any of them.
 
-The check-in page has no Google Form fallback link (that form's public address is not in the repo); add it to `src/lib/team.ts` if the check-in form is still open at the switch.
-
-Way back: `npx wrangler secret delete FORMS_IN_APP` (the hub goes back to the Google Form
-links at once), and delete `SITE_FORMS`.
+Way back: `npx wrangler secret delete FORMS_IN_APP` (the in-hub forms
+go at once; people tell a leader instead), and delete `SITE_FORMS`.
 
 ## Step 5: retire forms (later, one at a time)
 
 Only when nobody has used a form for a month and coordinators agree. Close it in Google
-Forms (Responses, stop accepting) rather than deleting it, and take its link out of
-`src/lib/team.ts` and the emails. The Join form is last.
+Forms (Responses, stop accepting) rather than deleting it and take its link out of
+the emails (the hub links none). The Join form is last.
 
 ## Notifications to phones (on for everyone since 2026-12-03)
 

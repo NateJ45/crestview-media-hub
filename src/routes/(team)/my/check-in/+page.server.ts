@@ -1,4 +1,4 @@
-// In-app check-in (replaces the quarterly Google Form): services, how often, how to reach you,
+// In-app check-in (the quarterly check-in): services, how often, how to reach you,
 // away dates. Off (404) unless FORMS_IN_APP is "on". `by` is the session, never a field.
 // A Creative-only person while CREATIVE_IN_HUB is on: kept for the Creative leads instead
 // (creative-forms.ts), because the Sheet's script no longer knows them.

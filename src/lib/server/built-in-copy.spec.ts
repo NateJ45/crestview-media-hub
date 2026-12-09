@@ -68,7 +68,7 @@ describe('built-in copy in History', () => {
 	it('hub settings', async () => {
 		await saveHubSettings(
 			db,
-			{ ...HUB_SETTINGS_DEFAULTS, joinFormUrl: 'https://example.com/join' },
+			{ ...HUB_SETTINGS_DEFAULTS, liveEmbedUrl: 'https://example.com/live' },
 			'Edit',
 			'Pat'
 		);

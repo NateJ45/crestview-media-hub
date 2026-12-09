@@ -71,7 +71,7 @@ export async function formAlert(
 		const lines = [
 			...(clash ? [`Please arrange cover: ${first(rota)} is away on a day they are on.`] : []),
 			...(a.note ? [`Note: ${a.note}`] : []),
-			...(a.later ? [`${first(rota)} wrote about later dates. The check-in log has it.`] : [])
+			...(a.later ? [`Later dates: ${a.later}`] : [])
 		];
 		if (!lines.length) return null;
 		return {

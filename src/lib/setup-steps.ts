@@ -68,7 +68,7 @@ export function setupCards(f: SetupFacts): SetupCardData[] {
 		{
 			id: 'setup-forms',
 			title: 'Forms in the hub',
-			lede: 'Switch on check-in, training update and problem report in place of the Google Forms.',
+			lede: 'Switch on check-in, training update and problem report in the hub.',
 			steps: [
 				{
 					title: 'Switch on both halves',

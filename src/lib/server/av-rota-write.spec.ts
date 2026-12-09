@@ -372,10 +372,65 @@ describe('hubAvAction: each write, switch on', () => {
 		spy.mockRestore();
 	});
 
-	it('leaves mail, forms and the Draft Rota tab to the Sheet', () => {
+	it('checkIn saves the wishes and marks every away date; never a phone', async () => {
+		const db = await ready();
+		expect(
+			await run(db, {
+				action: 'checkIn',
+				by: 'Sam',
+				services: 'Both',
+				often: 2,
+				contact: 'Email',
+				away: ['2026-12-20'],
+				phone: '555 0100',
+				note: 'Placeholder note'
+			})
+		).toMatchObject({ ok: true });
+		expect(person(db, 'Sam')).toMatchObject({
+			services: 'Both',
+			max_per_month: '2',
+			best: 'Email'
+		});
+		expect(cell(db, '2026-12-20', 'away')).toContain('Sam');
+		expect(JSON.stringify(hubHistory(db))).not.toContain('555');
+	});
+
+	it('trainingUpdate sets the four marks; reportProblem keeps an anonymous report', async () => {
+		const db = await ready();
+		const jobs = { camera: 'Training', sound: 'Trained', pro: 'Not trained', stream: 'Training' };
+		expect(await run(db, { action: 'trainingUpdate', by: 'Sam', jobs })).toMatchObject({
+			ok: true
+		});
+		const marks = db.raw
+			.prepare(`SELECT job, value FROM av_training WHERE name = 'Sam Example' ORDER BY job`)
+			.all()
+			.map((r) => ({ ...(r as object) }));
+		expect(marks).toContainEqual({ job: 'sound', value: 'Trained' });
+		expect(marks).toContainEqual({ job: 'pro', value: 'Not trained' });
+		expect(
+			await run(db, {
+				action: 'reportProblem',
+				by: 'Sam',
+				service: 'Both services',
+				what: 'Placeholder problem',
+				stream: 'No',
+				anonymous: true,
+				other: true
+			})
+		).toMatchObject({ ok: true });
+		expect(hubHistory(db).at(-1)).toMatchObject({ who: 'anonymous', field: 'problem' });
+	});
+
+	it('fillDraft is refused: the Sheet would plan from frozen tabs', async () => {
+		expect(await run(await ready(), { action: 'fillDraft', by: 'Sam' })).toMatchObject({
+			ok: false,
+			reason: 'invalid'
+		});
+	});
+
+	it('leaves mail and the Draft Rota tab cells to the Sheet', () => {
 		for (const a of [
 			{ action: 'setDraftCell', by: 'Sam', id: 'x', slot: 'tradSound', value: '' },
-			{ action: 'fillDraft', by: 'Sam' },
 			{ action: 'notifyEnquiry', by: 'app', name: 'Sam', contact: 'x', job: 'Sound' }
 		] as Action[])
 			expect(isAvAction(a)).toBe(false);
@@ -490,8 +545,12 @@ describe('callAction routing', () => {
 			.prepare(`SELECT person FROM creative_slots WHERE service_id = '2026-12-13'`)
 			.get() as { person: string };
 		expect(photo.person).toBe('');
-		// The Draft Rota tab is still the Sheet's.
-		await callAction(env, { action: 'fillDraft', by: 'Sam' }, fetcher);
+		// The Draft Rota tab's cells are still the Sheet's.
+		await callAction(
+			env,
+			{ action: 'setDraftCell', by: 'Sam', id: '2026-12-20', slot: 'tradSound', value: '' },
+			fetcher
+		);
 		expect(fetcher).toHaveBeenCalledTimes(1);
 	});
 

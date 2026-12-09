@@ -100,7 +100,7 @@
 			label="Forms in the hub"
 			tag={SWITCH_WORDS.forms.tag}
 			reach
-			hint="Check-in, training and problem forms filled in inside the hub instead of on a Google Form."
+			hint="Check-in, training and problem forms filled in inside the hub."
 			consequence={consequenceFor('forms', data.formsInApp)}
 			state={data.formsInApp ? 'On' : 'Off'}
 			stateTone={data.formsInApp ? 'on' : 'off'}

@@ -214,7 +214,6 @@ export const SEMANTICS = {
 	'menu-focus': s('layers', 'cyan', 'What the menu shows'),
 	calendar: s('calendar', 'blue', 'Your calendar'),
 	devices: s('key', 'slate', 'Signed in on'),
-	'form-links': s('list', 'blue', 'Form links'),
 	'watch-player': s('video', 'pink', 'Watch page player'),
 	'booth-checks': s('check', 'indigo', 'Checked at the booth'),
 	notices: s('bell', 'cyan', 'Notifications'),

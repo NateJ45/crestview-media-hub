@@ -7,6 +7,7 @@ import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { draftData } from '#lib/server/admin-data.js';
 import { editActions } from '#lib/server/admin-route.js';
+import { avInHub } from '#lib/server/av-rota.js';
 import { addDays, servicesInRange, todayIso } from '#lib/server/db.js';
 import { draftRotaNews } from '#lib/server/draft-news.js';
 import { runApplyDraft, runFillDraft } from '#lib/server/draft-run.js';
@@ -31,6 +32,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		helper,
 		schedule: rows.map(({ id, date, slots, away }) => ({ id, date, slots, away })),
 		today,
+		// A new Sheet draft only while the Sheet is the master.
+		sheetFill: !avInHub(env),
 		canNews: can(locals.roles, 'news.edit'),
 		canEdit: can(locals.roles, 'rota.edit'),
 		canRun: can(locals.roles, 'rota.draft') && can(locals.roles, 'rota.edit')

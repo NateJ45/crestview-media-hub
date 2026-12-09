@@ -12,6 +12,7 @@ import {
 	upsertSnapshot
 } from './db.js';
 import { avCheck, avInHub, avStamp, overlayAv, readAv, type AvEnv } from './av-rota.js';
+import { leadersText, listLeaders } from './av-access.js';
 import { avAccessCheck } from './av-access.js';
 import { recordScheduleNotices } from './schedule-notices.js';
 import {
@@ -107,7 +108,13 @@ export async function syncFromSheet(
 	const hubAv = avInHub(env);
 	// The mirror is rewritten when either hub rota moved, even if the Sheet has not. With the AV
 	// switch off the stamp is exactly what it was before step A2.
-	const stamp = [hubCreative ? await creativeStamp(env.DB) : '', hubAv ? await avStamp(env.DB) : '']
+	// The AV leaders (Setup C10) are the hub's list once the switch is on.
+	const leaders = hubAv ? leadersText(await listLeaders(env.DB)) : '';
+	const stamp = [
+		hubCreative ? await creativeStamp(env.DB) : '',
+		hubAv ? await avStamp(env.DB) : '',
+		leaders ? `leaders:${leaders}` : ''
+	]
 		.filter(Boolean)
 		.join('|');
 	await creativeCheck(env.DB, snap, hubCreative);
@@ -131,6 +138,8 @@ export async function syncFromSheet(
 	// good copy rather than the Sheet's frozen columns.
 	// The AV tables first (Roster, Training and pick lists), then the Creative ones on top.
 	if (hubAv) overlayAv(snap, await readAv(env.DB), todayIso());
+	// Every reader of Setup C10 gets the hub's list. An empty list never wipes the Sheet's.
+	if (leaders) snap.setup.coordinators = leaders;
 	if (hubCreative) overlayCreative(snap, await readCreative(env.DB));
 	const copy = await currentCopy(env.DB);
 	const diff = diffSnapshot(copy, snap);

@@ -326,7 +326,7 @@ export async function loadRail(
 							roles: who.roles,
 							today,
 							now: new Date().toISOString(),
-							forms: formLinks(!!opts.formsInApp, (await getHubSettings(db)).trainingFormUrl),
+							forms: formLinks(!!opts.formsInApp),
 							overview: () => overviewOnce(owner, db, today),
 							owner
 						})
