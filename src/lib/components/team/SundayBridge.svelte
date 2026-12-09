@@ -700,6 +700,14 @@
 						{/if}
 					{/each}
 
+					<section class="blk">
+						<div class="acts">
+							<Button variant="quiet" full icon="team" href="/my/next-sunday">
+								Next Sunday, for no signal
+							</Button>
+						</div>
+					</section>
+
 					{#if data.worship && run}
 						<section class="blk">
 							{#if sundayLabel && mine.length}

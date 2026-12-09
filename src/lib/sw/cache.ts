@@ -42,13 +42,16 @@ const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 const DATA = '/__data.json';
 
+/** The page that also answers from its copy when the hub itself fails (a 5xx). */
+const NEXT_SUNDAY = '/my/next-sunday';
+
 /** The page a request is for: SvelteKit asks for a page's data at <page>/__data.json. */
 export const pagePath = (pathname: string): string =>
 	pathname.endsWith(DATA) ? pathname.slice(0, -DATA.length) || '/' : pathname;
 
 /**
  * The only signed-in things kept: My Sundays, the checklist, This Sunday and its order, the
- * "Something's wrong" cards, the guides and the search list. Not the team directory, profiles,
+ * "Something's wrong" cards, the next Sunday, the guides and the search list. Not the team directory, profiles,
  * settings, notifications, the calendar link or anything under /admin.
  */
 export function isSavedPath(pathname: string): boolean {
@@ -56,6 +59,8 @@ export function isSavedPath(pathname: string): boolean {
 	if (p === '/search.json') return true;
 	if (p === '/wiki' || p.startsWith('/wiki/')) return true;
 	if (p === '/my' || p === '/my/help') return true;
+	// The next Sunday: first names, jobs, times and rooms only (docs/REFERENCE.md "Next Sunday offline").
+	if (p === NEXT_SUNDAY) return true;
 	// The booth map: boxes and cables as the leaders drew them, no contact or private note.
 	// The cable schedule is saved too; its CSV download is a file, never a saved page.
 	if (p.endsWith('/cables/csv')) return false;
@@ -217,6 +222,10 @@ async function teamRequest(
 	try {
 		const res = await network(deps, req, req.mode === 'navigate' ? preload : undefined);
 		const who = await reconcile(deps, res, saved);
+		if (res.status >= 500 && pagePath(url.pathname) === NEXT_SUNDAY) {
+			const hit = await cached(deps, PAGES, key);
+			if (hit) return offlineCopy(hit);
+		}
 		// Keep only real pages, not a redirect to sign-in or an error.
 		if (saved && who && res.ok && !res.redirected) {
 			const cache = await deps.caches.open(PAGES);

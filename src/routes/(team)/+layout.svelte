@@ -43,7 +43,9 @@
 	const booth = $derived(
 		previewing ||
 			page.url.pathname.startsWith('/my/this-sunday') ||
-			page.url.pathname.startsWith('/my/checklist')
+			page.url.pathname.startsWith('/my/checklist') ||
+			// Saved for no signal: a moment would be frozen into the copy.
+			page.url.pathname === '/my/next-sunday'
 	);
 
 	// Pages that read a lot show a Skeleton of their shape while they load (after 300ms, so a

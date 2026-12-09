@@ -89,6 +89,8 @@ const PAGES_SEEN = [
 	'/my/__data.json',
 	'/my/checklist',
 	'/my/this-sunday/order',
+	'/my/next-sunday',
+	'/my/next-sunday/__data.json',
 	'/my/gear/map',
 	'/my/gear/map/__data.json',
 	'/my/gear/map/mp4k2a/cables',
@@ -134,6 +136,15 @@ describe('what is saved', () => {
 		online = false;
 		expect(await visit('/admin/roster')).toBe('offline page');
 		await expect(visit('/my/team/__data.json', 'cors')).rejects.toThrow();
+	});
+
+	it('answers the next Sunday from its copy when the hub itself fails', async () => {
+		await visit('/my/next-sunday');
+		await visit('/my');
+		const down = { ...deps(), fetch: async () => new Response('error', { status: 503 }) };
+		const get = async (p: string) => (await answer(down, req(p)).respond!).text();
+		expect(await get('/my/next-sunday')).toBe('/my/next-sunday for Sam');
+		expect(await get('/my')).toBe('error');
 	});
 
 	it('does not touch posts, other sites or files', async () => {

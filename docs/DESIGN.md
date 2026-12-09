@@ -4378,6 +4378,12 @@ Every list of records is a `DataTable`; the 2026-12-01 audit, pass 5 (in the git
 - **A row button never shrinks on press** (2026-12-03): the row's `button.rowlink` opts out of the global press scale, because a transform would shrink its row-wide overlay to the first cell mid-press and a click on any other column would miss. The row's own press handler also catches any press that ends on a cell, at every width.
 - **Don't:** print every column on a phone, stack a chip row and a labelled search over a table, or rely on the edge fade alone for a table that clips.
 
+### Next Sunday offline
+
+One narrow column, a card per day, services side by side where they fit: heading, "time, room",
+then job rows. The only extra is one calm accent line, "Saved copy from <time>", when the hub
+cannot be reached. Never red, no controls.
+
 ### Full rota grid (2026-12-03)
 
 The Full rota's "By person" view (`/my/rota?view=person`) is one grid, `team/RotaGrid`, not a card of text per person: a row per person (the viewer first, tinted `--accbg` with an accent edge), a column per service day under month heads, and in each cell what that person does that day as chips.
