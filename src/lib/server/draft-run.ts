@@ -1,8 +1,10 @@
 // "Make a new draft" and "Copy into the Schedule" on /admin/draft (contract 1.9). Each is one
-// named, signed action that runs the Sheet's own fillDraftRota or applyDraftRota under its lock;
-// nothing here writes D1 (the Sheet's "changed" ping and the queued pull bring the copy up to
-// date). The copy only fills BLANK Schedule cells and re-checks away, the Roster and the same row
-// in the Sheet, so it never replaces anyone.
+// named action through callAction. With AV_IN_HUB on, av-rota.ts answers it from the hub's draft
+// (`av_draft`): applyDraft fills BLANK Schedule cells through the same guarded writes as any slot
+// save, and fillDraft is refused (the helper's suggestions replace the Sheet's planner). Off, the
+// Sheet's own fillDraftRota or applyDraftRota runs under its lock. Nothing here writes D1; the
+// queued pull brings the mirror up to date. The copy re-checks away, the Roster and the same row,
+// so it never replaces anyone.
 import type { Action } from '#lib/rota-types.js';
 import { audit } from './db.js';
 import { callAction, type SheetEnv } from './sheet.js';
@@ -36,7 +38,7 @@ function refusal(reason: string, message: string | undefined): string {
 				? 'No rota Sheet is connected here, so nothing can run.'
 				: 'The rota Sheet says you cannot do this. Only leaders named in Setup can.';
 		case 'not_found':
-			return 'The Sheet has no Draft Rota tab yet. Make a new draft first.';
+			return 'There is no saved draft yet.';
 		case 'unknown_action':
 			return 'The rota Sheet’s script has not been updated for this yet, so nothing ran.';
 		case 'locked':
@@ -98,7 +100,7 @@ export async function runFillDraft(
 	);
 }
 
-/** until: blank = the Sheet's own "Apply until" (N36), or the whole draft when that is blank. */
+/** until: blank = the draft's own "Apply until", or the whole draft when that is blank. */
 export async function runApplyDraft(
 	form: FormData,
 	by: string,

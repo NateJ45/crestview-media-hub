@@ -339,12 +339,16 @@ describe('hubAvAction: each write, switch on', () => {
 			learning: ''
 		});
 		const db = await ready(s);
+		// The hub's draft (av_draft), never the Sheet's tab in the mirror.
 		db.raw.exec(`DELETE FROM draft`);
-		const ins = db.raw.prepare(
-			`INSERT INTO draft (id, date, special, note, trad_stream, trad_sound, trad_pro, trad_camera, cont_sound, cont_pro, standby, learning, away, sort)
-			 VALUES (?, ?, 0, '', ?, ?, ?, ?, ?, ?, '', '', '[]', ?)`
+		db.raw.exec(
+			`INSERT INTO av_draft_meta (id, until, open, imported_at) VALUES (1, NULL, '[]', 'x')`
 		);
-		ins.run('2027-01-24', '2027-01-24', 'Sam', 'Jordan', 'Lee', '—', 'Alex', 'Riley', 0);
+		const ins = db.raw.prepare(
+			`INSERT INTO av_draft (row_id, sort, date, note, trad_stream, trad_sound, trad_pro, trad_camera, cont_sound, cont_pro, changed_at, changed_by)
+			 VALUES (?, ?, ?, '', ?, ?, ?, ?, ?, ?, 'x', 'import')`
+		);
+		ins.run('2027-01-24', 0, '2027-01-24', 'Sam', 'Jordan', 'Lee', '—', 'Alex', 'Riley');
 		expect(await run(db, { action: 'applyDraft', by: 'Sam' })).toMatchObject({ ok: true });
 		const row = db.raw
 			.prepare(
@@ -428,12 +432,13 @@ describe('hubAvAction: each write, switch on', () => {
 		});
 	});
 
-	it('leaves mail and the Draft Rota tab cells to the Sheet', () => {
-		for (const a of [
-			{ action: 'setDraftCell', by: 'Sam', id: 'x', slot: 'tradSound', value: '' },
-			{ action: 'notifyEnquiry', by: 'app', name: 'Sam', contact: 'x', job: 'Sound' }
-		] as Action[])
-			expect(isAvAction(a)).toBe(false);
+	it('leaves mail to the Sheet, and answers the Draft Rota cells itself', () => {
+		expect(
+			isAvAction({ action: 'notifyEnquiry', by: 'app', name: 'Sam', contact: 'x', job: 'Sound' })
+		).toBe(false);
+		expect(
+			isAvAction({ action: 'setDraftCell', by: 'Sam', id: 'x', slot: 'tradSound', value: '' })
+		).toBe(true);
 	});
 });
 
@@ -545,13 +550,8 @@ describe('callAction routing', () => {
 			.prepare(`SELECT person FROM creative_slots WHERE service_id = '2026-12-13'`)
 			.get() as { person: string };
 		expect(photo.person).toBe('');
-		// The Draft Rota tab's cells are still the Sheet's.
-		await callAction(
-			env,
-			{ action: 'setDraftCell', by: 'Sam', id: '2026-12-20', slot: 'tradSound', value: '' },
-			fetcher
-		);
-		expect(fetcher).toHaveBeenCalledTimes(1);
+		// Nothing above reached the Sheet (av-draft.spec.ts covers the Draft Rota cells).
+		expect(fetcher).not.toHaveBeenCalled();
 	});
 
 	it('on: the pull writes the hub tables into the mirror', async () => {

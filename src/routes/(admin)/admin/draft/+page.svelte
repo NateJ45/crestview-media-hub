@@ -1,9 +1,10 @@
 <script lang="ts">
 	// Draft rota: the hub's helper suggests who could fill open jobs (nothing is written until a
-	// suggestion is accepted); under it the Sheet's own Draft Rota tab (contract 1.9). Coordinators
-	// make a new draft (the Sheet's fillDraftRota), change any cell (a row opens a side panel with
-	// the same EditCell as the Schedule, each save checked against what the Sheet holds), and copy
-	// it into the Schedule (applyDraftRota: only empty jobs, away and same-service checks kept).
+	// suggestion is accepted); under it the saved draft (the hub's av_draft since 2026-12-09, the
+	// Sheet's Draft Rota tab before). Coordinators change any cell (a row opens a side panel with the
+	// same EditCell as the Schedule, each save checked against what the draft holds) and copy it
+	// into the Schedule (only empty jobs, away and same-service checks kept). "Make a new draft"
+	// shows only while the Sheet is the master (sheetFill).
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { plural } from '#lib/format.js';
 	import { NOT_NEEDED, SERVICE_SLOT_KEYS, type ServiceSlotKey } from '#lib/rota-types.js';
@@ -120,8 +121,8 @@
 	);
 	const untilLine = $derived(
 		data.draftMeta?.until
-			? `The Sheet's "Apply until" is ${fmtDay(data.draftMeta.until)}.`
-			: 'The Sheet has no "Apply until" date, so a blank date copies the whole draft.'
+			? `The draft's "Apply until" is ${fmtDay(data.draftMeta.until)}.`
+			: 'The draft has no "Apply until" date, so a blank date copies the whole draft.'
 	);
 
 	// A phone row per Sunday: the date, one chip (N needed or All filled), the jobs two to a
@@ -166,11 +167,11 @@
 	<DraftHelper helper={data.helper} canEdit={data.canEdit} />
 {/if}
 
-<SectionHeader title="The Sheet's own draft" />
+<SectionHeader title="The saved draft" />
 <p class="fine">
 	{data.draft.length
 		? `${plural(data.draft.length, 'service')}, ${plural(gaps, 'job')} still needed. ${madeLine}`
-		: 'Nothing in the Draft Rota tab yet.'}
+		: 'No saved draft yet.'}
 	{data.canEdit && data.draft.length ? 'Open a Sunday to change it.' : ''}
 	{data.canRun && data.sheetFill
 		? 'For a whole quarter, make a draft here, look it over, then copy it in.'
@@ -235,7 +236,7 @@
 						label="Copy up to"
 						type="date"
 						optional
-						hint="Blank uses the Sheet's own date."
+						hint="Blank uses the draft's own date."
 						bind:value={until}
 						min={data.today}
 					/>
@@ -340,7 +341,7 @@
 		{#if sel}
 			{@const day = rowLabel(sel, data.draft)}
 			<div class="stack">
-				<p class="fine">Changes go into the Sheet's Draft Rota only, not the Schedule.</p>
+				<p class="fine">Changes go into the draft only, not the Schedule.</p>
 				{#if sel.special}<p><Badge tone="info">Special service</Badge></p>{/if}
 				{#each SERVICE_SLOT_KEYS as k (k)}
 					<div class="stack">
