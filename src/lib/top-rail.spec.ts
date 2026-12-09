@@ -121,13 +121,11 @@ describe('the workspace switch in the profile menu', () => {
 			r: Parameters<typeof switchOptions>[0],
 			w: Parameters<typeof switchOptions>[1]
 		) => switchOptions(r, w, '/admin/schedule').map((o) => o.label);
-		expect(labels(['coordinator'], 'team')).toEqual(['Switch to Worship', 'Switch to Leaders']);
+		expect(labels(['coordinator'], 'team')).toEqual(['Switch to Worship']);
 		expect(labels(['coordinator'], 'admin')).toEqual(['Switch to My Sundays', 'Switch to Worship']);
 		expect(labels(['volunteer'], 'team')).toEqual([]);
-		expect(labels(['guest', 'worshipLead'], 'worship')).toEqual(['Switch to editing']);
-		expect(switchOptions(['coordinator'], 'team', '/admin/schedule')[1].href).toBe(
-			'/admin/schedule'
-		);
+		// Leaders with a home lead from inside it: no "Switch to Leaders" row (lead-nav.ts).
+		expect(labels(['guest', 'worshipLead'], 'worship')).toEqual([]);
 	});
 });
 
