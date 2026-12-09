@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Insights (docs/REFERENCE.md "Insights", DESIGN.md "Insights"): two halves on one dashboard.
 	// "You" is the person's own numbers; "The team" is counts only, never a name. Every chart has
-	// a number and a word beside its colour and a table as its text version (BarChart, SegMeter,
+	// a number and a word beside its colour and a table as its text version (BarChart,
 	// ProgressBar, Ring). Never red, no ranking, no streak, nothing that counts down.
 	import {
 		BarChart,
@@ -9,8 +9,7 @@
 		KpiStrip,
 		PageHeader,
 		ProgressBar,
-		Ring,
-		SegMeter
+		Ring
 	} from '#lib/components/ui/index.js';
 	import { JOB_WORDS, monthWords, yearByMonth, coverageWords } from '#lib/chart-data.js';
 	import { sundaysWord } from '#lib/insights.js';
@@ -88,12 +87,17 @@
 	// The team: counts only.
 	const teamKpis = $derived([
 		{ label: 'On the team', value: team.size, sem: 'people', hint: 'People on the rota' },
-		{
-			label: 'New this year',
-			value: team.year.newThisYear,
-			sem: 'enquiries',
-			hint: 'First Sunday in ' + year
-		},
+		// Left out while the rota starts this year (everyone would count as new).
+		...(team.year.newThisYear === null
+			? []
+			: [
+					{
+						label: 'New this year',
+						value: team.year.newThisYear,
+						sem: 'enquiries',
+						hint: 'First Sunday in ' + year
+					}
+				]),
 		{
 			label: 'Sundays this year',
 			value: team.year.sundays,
@@ -120,16 +124,26 @@
 	const trainMax = $derived(Math.max(1, ...team.trained.map((t) => t.trained + t.learning)));
 	const together = $derived(
 		[
-			{ label: 'Shoots done', value: team.shootsDone },
-			{ label: 'Faults fixed', value: team.faultsFixed },
-			{ label: 'Courses passed', value: team.coursesPassed },
-			{ label: 'Guides to read', value: team.guidesPublished }
+			{ label: 'Shoots done', value: team.shootsDone, one: 'shoot done', many: 'shoots done' },
+			{ label: 'Faults fixed', value: team.faultsFixed, one: 'fault fixed', many: 'faults fixed' },
+			{
+				label: 'Courses passed',
+				value: team.coursesPassed,
+				one: 'course passed',
+				many: 'courses passed'
+			},
+			{
+				label: 'Guides in the library',
+				value: team.guidesPublished,
+				one: 'guide in the library',
+				many: 'guides in the library'
+			}
 		].filter((t) => t.value > 0)
 	);
 	const togetherLine = $derived(
 		`Together in ${year}: ${team.year.jobsDone} ${team.year.jobsDone === 1 ? 'job' : 'jobs'} on ${sundaysWord(team.year.sundays)}` +
 			(together.length
-				? `, ${together.map((t) => `${t.value} ${t.label.toLowerCase()}`).join(', ')}`
+				? `, ${together.map((t) => `${t.value} ${t.value === 1 ? t.one : t.many}`).join(', ')}`
 				: '') +
 			'.'
 	);
@@ -215,13 +229,17 @@
 				{#if you.paths.length}
 					<div class="rows">
 						{#each you.paths as p (p.job)}
-							<SegMeter
-								label={p.level ? `${p.label}, ${p.level}` : p.label}
-								value={p.done}
+							{@const trained = p.level === 'Trained'}
+							<!-- Trained is trained: the path's steps are help, never a gap to close. -->
+							<ProgressBar
+								label={p.label}
+								value={trained ? p.total : p.done}
 								max={p.total}
-								unit="steps"
 								tone={p.tone as 'sound'}
-								thin
+								zero={p.level ? `${p.level}, path not begun` : 'Path not begun'}
+								count={trained
+									? 'Trained'
+									: `${p.done} of ${p.total} steps${p.level ? `, ${p.level}` : ''}`}
 							/>
 						{/each}
 					</div>
