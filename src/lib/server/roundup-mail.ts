@@ -92,7 +92,7 @@ async function news(run: Run, env: RoundupEnv): Promise<number> {
 		}
 		people ??= await readers(run, env.ADMIN_EMAILS);
 		const audience = readAnnouncementMeta(live.meta).audience;
-		const path = `/my/news#${send.slug}`;
+		const path = `/my/news/${send.slug}`;
 		let open = false;
 		for (const { rota, reader, child } of people) {
 			if (!fitsReader(audience, reader)) continue;

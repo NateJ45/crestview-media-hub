@@ -204,7 +204,7 @@ export async function buildEmailFor(
 				logo,
 				name: i.person,
 				copy,
-				news: pinned.map((n) => ({ title: n.title, href: `${origin}/my/news#${n.slug}` })),
+				news: pinned.map((n) => ({ title: n.title, href: `${origin}/my/news/${n.slug}` })),
 				newsHref: `${origin}/my/news`,
 				filled: filledOn(i.row),
 				origin: origin || undefined,

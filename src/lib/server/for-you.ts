@@ -718,7 +718,7 @@ function newsSource(kind: 'news' | 'news-push'): ForYouSource {
 					at: n.publishedAt,
 					title: n.title,
 					detail: `Team news from ${n.by}`,
-					href: `${href}#${n.slug}`,
+					href: href === '/my/news' ? `/my/news/${n.slug}` : `${href}#${n.slug}`,
 					// Opening Team news marks it read there too.
 					read: !n.unread,
 					lines: [audienceWords(n.audience)]

@@ -26,7 +26,7 @@
 	<ul class="rows">
 		{#each items as n (n.slug)}
 			<li>
-				<a href="/my/news#{n.slug}" class="row">
+				<a href="/my/news/{n.slug}" class="row">
 					<time datetime={n.publishedAt}>{day(n.publishedAt)}</time>
 					<span class="t">{n.title}</span>
 					<span class="tags">

@@ -464,7 +464,7 @@ const news: Indexer = {
 				{
 					...unit,
 					uid: `news:${d.slug}`,
-					href: `/my/news#${d.slug}`,
+					href: `/my/news/${d.slug}`,
 					cap: 'team.enter',
 					aud: [`news:${m.audience}`]
 				},

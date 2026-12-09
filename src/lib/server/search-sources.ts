@@ -154,7 +154,7 @@ const newsSource: SearchSource = {
 		const items: SearchItem[] = (await newsFor(db, reader, null, viewer.today)).map((n) => ({
 			kind: 'news' as const,
 			key: `news:${n.slug}`,
-			href: `/my/news#${n.slug}`,
+			href: `/my/news/${n.slug}`,
 			title: n.title,
 			where: shortDay(n.publishedAt.slice(0, 10)),
 			text: plainText(parseWiki(n.body)).slice(0, 1000)

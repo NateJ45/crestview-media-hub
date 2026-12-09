@@ -112,13 +112,13 @@ export interface NavItem {
 /**
  * Shelved 2026-12-06 (Nathan: fewer places, so the important ones stand out): these pages still
  * work and keep their data, but have no item in the sidebar or the phone More sheet. Search
- * still finds them. For you is the bell; news goes in chat. Taking an address out of this
+ * still finds them. For you is the bell. Team news came back off the shelf 2026-12-08 (its own
+ * page, in the Talk group of the AV Team and Creative workspaces). Taking an address out of this
  * list brings its item back.
  */
 export const SHELVED_NAV: readonly string[] = [
 	'/my/events',
 	'/my/for-you',
-	'/my/news',
 	'/my/series',
 	'/my/faith',
 	'/my/galleries'

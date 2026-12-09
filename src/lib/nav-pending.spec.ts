@@ -60,7 +60,8 @@ describe('preloadData: pages that record a visit are fetched on the click only',
 		for (const href of RECORDS_ON_OPEN) expect(preloadData(href)).toBe('off');
 		expect(preloadData('/my/news?x=1')).toBe('off');
 		expect(preloadData('/my/rota')).toBeUndefined();
-		expect(preloadData('/my/news/abc')).toBeUndefined();
+		// A post page marks news seen too, so it waits for the click as well.
+		expect(preloadData('/my/news/abc')).toBe('off');
 	});
 
 	it('names every page whose load marks news seen', () => {

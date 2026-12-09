@@ -190,7 +190,7 @@ describe('the news source', () => {
 		const drew = await index(['volunteer'], 'Drew');
 		const news = drew.items.filter((i) => i.kind === 'news');
 		expect(news.map((i) => i.title)).toEqual(['Everyone item']);
-		expect(news[0].href).toBe(`/my/news#${all}`);
+		expect(news[0].href).toBe(`/my/news/${all}`);
 		expect(drew.items.some((i) => i.key === 'action:new-announcement')).toBe(false);
 		const coord = await index(['coordinator'], 'Pat');
 		expect(coord.items.filter((i) => i.kind === 'news')).toHaveLength(2);
