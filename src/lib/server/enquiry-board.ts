@@ -4,23 +4,34 @@
 // lead of one team never moves the other team's card. D1 and the audit log only; nobody is emailed.
 import { env } from 'cloudflare:workers';
 import { can, type LeaderTeam } from '#lib/capabilities.js';
-import { enquiryJobLine, getEnquiry, listEnquiries, moveEnquiry } from './enquiries.js';
+import {
+	bandEnquiries,
+	enquiryIsBand,
+	enquiryJobLine,
+	getEnquiry,
+	listEnquiries,
+	moveEnquiry
+} from './enquiries.js';
 import { enquiriesFor } from './creative-desk.js';
 import { hubSends } from './mail.js';
 import { listPeople } from './db.js';
 import { enquiryTodos, livePlans } from './newcomer.js';
 
-/** The board's data for this desk. The caller has checked `enquiries.read` for the desk. */
-export async function enquiryBoard(locals: App.Locals, desk: LeaderTeam) {
+/**
+ * The board's data for this desk. The caller has checked `enquiries.read` for the desk, or
+ * `band.enquiries` for `band` (the worship leaders' board: band sign-ups only, step 6 of the
+ * worship band rota; AV and Creative never list them and it never lists theirs).
+ */
+export async function enquiryBoard(locals: App.Locals, desk: LeaderTeam | 'band') {
 	// What is still to do by hand. Matching an enquiry to the Roster needs rota.read as well.
 	// The three reads start together (docs/PERFORMANCE.md "Leaders area, 2026-12-05").
-	const matching = can(locals.roles, 'rota.read', desk);
+	const matching = desk !== 'band' && can(locals.roles, 'rota.read', desk);
 	const [all, people, plans] = await Promise.all([
 		listEnquiries(env.DB, { limit: 200 }),
 		matching ? listPeople(env.DB) : null,
 		matching ? livePlans(env.DB) : null
 	]);
-	const rows = enquiriesFor(all, desk);
+	const rows = desk === 'band' ? bandEnquiries(all) : enquiriesFor(all, desk);
 	const todos = people && plans ? enquiryTodos(rows, people, plans) : null;
 	return {
 		desk,
@@ -49,13 +60,14 @@ export async function enquiryBoard(locals: App.Locals, desk: LeaderTeam) {
 
 /** Move a card across this desk's board: refused (404, like a missing card) for another desk's. */
 export async function moveOnDesk(
-	desk: LeaderTeam,
+	desk: LeaderTeam | 'band',
 	f: FormData,
 	by: string
 ): Promise<{ ok: true } | { ok: false; status: number; message: string }> {
 	const id = Number(f.get('id'));
 	const e = Number.isInteger(id) && id > 0 ? await getEnquiry(env.DB, id) : null;
-	if (!e || !enquiriesFor([e], desk).length)
+	const onDesk = e && (desk === 'band' ? enquiryIsBand(e) : enquiriesFor([e], desk).length > 0);
+	if (!e || !onDesk)
 		return { ok: false, status: 404, message: 'That enquiry is not there any more.' };
 	return moveEnquiry(env.DB, { id: f.get('id'), stage: f.get('stage') }, by);
 }

@@ -7,8 +7,18 @@ import { isBareEmail } from '#lib/contact-link.js';
 import { LEADER_TEAMS, type LeaderTeam } from '#lib/capabilities.js';
 import { audit } from './db.js';
 import { enquiryLine } from './chat-lines.js';
+import { BAND_JOBS, BAND_JOB_WORDS, isBandJob } from '#lib/band-jobs.js';
 
-export const ENQUIRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam', 'photo', 'video'] as const;
+export const ENQUIRY_JOBS = [
+	'any',
+	'sound',
+	'pp',
+	'stream',
+	'cam',
+	'photo',
+	'video',
+	...BAND_JOBS
+] as const;
 export type EnquiryJob = (typeof ENQUIRY_JOBS)[number];
 export const ENQUIRY_STATUSES = ['new', 'contacted', 'closed'] as const;
 export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
@@ -37,7 +47,8 @@ export const ENQUIRY_JOB_WORDS: Record<EnquiryJob, string> = {
 	stream: 'Stream',
 	cam: 'Camera',
 	photo: 'Photos',
-	video: 'Video'
+	video: 'Video',
+	...BAND_JOB_WORDS
 };
 
 /** Did the email to the coordinators go? null = never tried (fixture mode, or an older row). */
@@ -130,8 +141,20 @@ function readJobs(stored: string | null, job: string): EnquiryJob[] {
 export function enquiryTeams(e: { job: string; jobs?: readonly string[] }): LeaderTeam[] {
 	const jobs = e.jobs?.length ? e.jobs : [e.job];
 	const creative = jobs.some((j) => j === 'photo' || j === 'video' || j === 'any');
-	const av = jobs.some((j) => j !== 'photo' && j !== 'video');
+	// A band job is the worship leaders' (enquiryIsBand), never an AV one: a band-only sign-up is
+	// on no Leaders desk's board.
+	const av = jobs.some((j) => j !== 'photo' && j !== 'video' && !isBandJob(j));
 	return LEADER_TEAMS.filter((t) => (t === 'av' ? av : creative));
+}
+
+/** Did this enquiry pick a band job (step 6 of the worship band rota)? It then goes to the worship leads. */
+export function enquiryIsBand(e: { job: string; jobs?: readonly string[] }): boolean {
+	return (e.jobs?.length ? e.jobs : [e.job]).some(isBandJob);
+}
+
+/** Only the band sign-ups, for the worship leaders' board. */
+export function bandEnquiries<T extends { job: string; jobs?: readonly string[] }>(list: T[]): T[] {
+	return list.filter(enquiryIsBand);
 }
 
 /** The jobs in words, with the Sunday they picked: "Sound and Camera, to shadow Sunday, December 13". */

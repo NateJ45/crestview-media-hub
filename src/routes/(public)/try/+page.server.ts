@@ -5,6 +5,9 @@
 // cap keep bots out: none of those stores a row, so none of them can cause an email.
 import { fail, redirect } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
+import { isBandJob } from '#lib/band-jobs.js';
+import { bandOn } from '#lib/server/band-rota.js';
+import { getHubSettings } from '#lib/server/hub-settings.js';
 import {
 	ENQUIRY_JOBS,
 	pickSunday,
@@ -30,15 +33,20 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const prerender = false;
 
-const pickJob = (v: string | null): EnquiryJob =>
-	(ENQUIRY_JOBS as readonly string[]).includes(v ?? '') ? (v as EnquiryJob) : 'any';
+const pickJob = (v: string | null, band: boolean): EnquiryJob =>
+	(ENQUIRY_JOBS as readonly string[]).includes(v ?? '') && (band || !isBandJob(v))
+		? (v as EnquiryJob)
+		: 'any';
 
 export const load: PageServerLoad = async ({ url }) => {
-	const page = await loadPage(env.DB, 'try');
+	const [page, band] = await Promise.all([
+		loadPage(env.DB, 'try'),
+		getHubSettings(env.DB).then(bandOn)
+	]);
 	return {
 		...page,
 		live: await loadPublicLive(env.DB, page.meta.blocks, todayIso()),
-		job: pickJob(url.searchParams.get('job')),
+		job: pickJob(url.searchParams.get('job'), band),
 		/** The Sunday picked on a shadow-a-Sunday tile (?sunday=yyyy-mm-dd), if it is a real one. */
 		shadowSunday: pickSunday(url.searchParams.get('sunday'))
 	};
@@ -63,6 +71,9 @@ export const actions: Actions = {
 			question: String(form.get('question') ?? '').slice(0, 2000)
 		};
 		const sunday = text('sunday');
+		// Band choices only exist while bandRota is on: off, a posted one is dropped as if never ticked.
+		if (!bandOn(await getHubSettings(env.DB)))
+			values.jobs = values.jobs.filter((j) => !isBandJob(j));
 		const checked = validateEnquiry({ ...values, job: '', sunday });
 		if (!checked.ok) return fail(400, { values, errors: checked.errors });
 

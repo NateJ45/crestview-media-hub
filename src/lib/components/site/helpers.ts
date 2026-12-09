@@ -3,9 +3,19 @@
 // which section of the page the Dock marks.
 
 import { pageDocks } from '#lib/content/hub.js';
+import { BAND_JOBS, BAND_JOB_WORDS } from '#lib/band-jobs.js';
 
 /** The jobs a /try?job= link may name (the same keys as the form's radios). */
-export const TRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam', 'photo', 'video'] as const;
+export const TRY_JOBS = [
+	'any',
+	'sound',
+	'pp',
+	'stream',
+	'cam',
+	'photo',
+	'video',
+	...BAND_JOBS
+] as const;
 export type TryJob = (typeof TRY_JOBS)[number];
 
 /** Each choice by name, as the form's tiles and the thank-you receipt say it. */
@@ -16,7 +26,8 @@ export const TRY_JOB_NAMES: Record<TryJob, string> = {
 	stream: 'Stream',
 	cam: 'Camera',
 	photo: 'Photos',
-	video: 'Video'
+	video: 'Video',
+	...BAND_JOB_WORDS
 };
 
 const isSunday = (v: string) => {
