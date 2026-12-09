@@ -12,10 +12,9 @@ import { upsertSnapshot } from './db';
 import { createDocument, publish } from './documents';
 import { createPage } from './wiki';
 
-const env: { DB: ReturnType<typeof memoryD1>; FORMS_IN_APP: string; SHEET_SECRET: string } = {
+const env: { DB: ReturnType<typeof memoryD1>; FORMS_IN_APP: string } = {
 	DB: null as never,
-	FORMS_IN_APP: 'on',
-	SHEET_SECRET: 'test-secret'
+	FORMS_IN_APP: 'on'
 };
 (globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
 	env

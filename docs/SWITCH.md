@@ -22,15 +22,16 @@ Leaders can also turn a switched-on email off, or move its day and time, at `/ad
 
 The Google Sheet and its Apps Script are retired ("no fallbacks, nothing"). The hub has been the rota master since 2026-12-08, and nothing fetches the Sheet or calls the script now. These switches are gone and read by nothing; delete any that are still set:
 
-| Retired                                                                                  | What it was                                                                                                     |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `SHEET_URL`, `SHEET_PULL`                                                                | Where the hub fetched the Sheet's snapshot, and the way back to it                                              |
-| `AV_IN_HUB`, `CREATIVE_IN_HUB` (hub secrets and the script properties of the same names) | Made the hub the rota master                                                                                    |
-| `MAIL_RELAY`, `MAIL_SIGNIN`, `MAIL_ENQUIRY`                                              | The script's mail relay, and the sign-in and enquiry email switches (they now always send when a sender exists) |
-| `AWAY_HUB`                                                                               | Made away dates hub first (now always: the hub saves first, then `callAction`)                                  |
-| `SITE_FORMS`, `SITE_FORMS_TEST`, `SLIM_EMAILS`, `SITE_TEAM_MAIL`                         | The script's own switches                                                                                       |
+| Retired                                                                                  | What it was                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SHEET_URL`, `SHEET_PULL`                                                                | Where the hub fetched the Sheet's snapshot, and the way back to it                                                                                            |
+| `AV_IN_HUB`, `CREATIVE_IN_HUB` (hub secrets and the script properties of the same names) | Made the hub the rota master                                                                                                                                  |
+| `MAIL_RELAY`, `MAIL_SIGNIN`, `MAIL_ENQUIRY`                                              | The script's mail relay, and the sign-in and enquiry email switches (they now always send when a sender exists)                                               |
+| `SHEET_SECRET` (hub secret)                                                              | Signed the script's worship import, `POST /api/worship-docs` (route removed 2026-12-09; orders now come by Resend inbound or "Add a file"; delete the secret) |
+| `AWAY_HUB`                                                                               | Made away dates hub first (now always: the hub saves first, then `callAction`)                                                                                |
+| `SITE_FORMS`, `SITE_FORMS_TEST`, `SLIM_EMAILS`, `SITE_TEAM_MAIL`                         | The script's own switches                                                                                                                                     |
 
-`SHEET_SECRET` stays only for `POST /api/worship-docs`, until Nathan's Resend inbound test passes and that route is removed in its own PR. Nothing else in this file can be turned back to the Sheet: steps below that mention script triggers, `clasp push`, Apps Script properties or "the way back" to the script are history. A lost database comes back from a backup (docs/BACKUPS.md).
+Nothing else in this file can be turned back to the Sheet: steps below that mention script triggers, `clasp push`, Apps Script properties or "the way back" to the script are history. A lost database comes back from a backup (docs/BACKUPS.md).
 
 ## Switch inventory (2026-12-09, "get everything on the hub switched on")
 

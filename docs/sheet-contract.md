@@ -1,6 +1,6 @@
 # Sheet contract v1.18: the rota Sheet and the Media hub app
 
-> **Retired 2026-12-09.** The hub is the rota master and nothing speaks this contract any more: nothing fetches the Sheet and nothing calls the script. This file is kept as a record. The action and snapshot shapes live on in `src/lib/rota-types.ts` and the hub answers the actions itself (`callAction`, `hubAvAction`, `hubCreativeAction`). `POST /api/worship-docs` is the last signed route, kept only until Nathan's Resend inbound test passes and its own PR removes it. The body below describes the old design.
+> **Retired 2026-12-09.** The hub is the rota master and nothing speaks this contract any more: nothing fetches the Sheet and nothing calls the script. This file is kept as a record. The action and snapshot shapes live on in `src/lib/rota-types.ts` and the hub answers the actions itself (`callAction`, `hubAvAction`, `hubCreativeAction`). `POST /api/worship-docs`, the last signed route, was removed 2026-12-09 (orders arrive by Resend inbound or "Add a file"), and `SHEET_SECRET` is read by nothing. The body below describes the old design.
 
 The rota Google Sheet is the master. The Apps Script project "Rota Emails" (`crestview-church/AV Rota/modules/site.gs`) serves it to this app; the app mirrors it in D1 and writes back only through the actions below. A copy of this file lives in `AV Rota/SHEET-CONTRACT.md`; change both together and bump `contract`.
 

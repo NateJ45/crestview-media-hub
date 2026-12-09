@@ -8,7 +8,6 @@ import { readPdfLines } from './pdf-text';
 import { stripMp4, hasLocation } from './strip-location';
 import { fakeMp4 } from './mp4.testutil';
 import { mp4Info } from './media-video';
-import { handleWorshipUpload } from './worship-docs';
 import { readReportBody } from './csp-report';
 import { mediaResponse, PUBLIC_MEDIA_CACHE } from './media-serve';
 import { POST as cspPost } from '../../routes/csp-report/+server';
@@ -208,21 +207,6 @@ describe('stripMp4', () => {
 });
 
 // ---------- machine endpoints ----------
-
-describe('/api/worship-docs', () => {
-	it('refuses a body declared too large without reading it', async () => {
-		const { req, seen } = fakeRequest(
-			{ 'content-type': 'application/json', 'content-length': '90000000' },
-			1_000_000
-		);
-		const r = await handleWorshipUpload(
-			{ DB: {} as D1Database, MEDIA: {} as R2Bucket, SHEET_SECRET: 'x'.repeat(64) },
-			req
-		);
-		expect(r.status).toBe(413);
-		expect(seen.pulled).toBe(0);
-	});
-});
 
 describe('/csp-report', () => {
 	it('stops reading an undeclared body at the cap', async () => {
