@@ -95,8 +95,10 @@
 			// A self-spaced section and a plain one never share a frame: the plain one keeps the frame's
 			// padding, the self-spaced one its own band.
 			let seg = out.at(-1);
+			// (The bench pads itself inside a flush frame, so it joins whichever frame it meets.)
 			const flush = selfSpaced(b);
-			if (seg?.kind !== 'wrap' || (seg.runs.length > 0 && !!seg.flush !== flush))
+			const adapts = b.type === 'bench';
+			if (seg?.kind !== 'wrap' || (!adapts && seg.runs.length > 0 && !!seg.flush !== flush))
 				out.push((seg = { kind: 'wrap', runs: [] }));
 			if (flush) seg.flush = true;
 			const run = seg.runs.at(-1);
