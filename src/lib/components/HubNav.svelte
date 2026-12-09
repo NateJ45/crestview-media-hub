@@ -220,7 +220,11 @@
 	// Rows at the top of More that belong to a second team: drawn without an area heading.
 	const lead = $derived(canTeam && !admin && !worship ? focus.lead : 0);
 	const worshipItems = $derived<Item[]>(
-		worshipItemsFor(roles, (page.data as { chatOn?: boolean }).chatOn === true).map((i) => ({
+		worshipItemsFor(
+			roles,
+			(page.data as { chatOn?: boolean }).chatOn === true,
+			(page.data as { bandOn?: boolean }).bandOn === true
+		).map((i) => ({
 			...i,
 			blurb: navBlurb(i),
 			on: worshipCurrent(path, i.href)

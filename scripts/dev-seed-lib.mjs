@@ -672,7 +672,8 @@ export function seedSql(now = new Date()) {
 	out.push(
 		...[
 			['Sam', 'acoustic', 'plays'],
-			['Jordan', 'lead-vocal', 'leads']
+			['Jordan', 'lead-vocal', 'leads'],
+			['Pat', 'keys', 'plays']
 		].flatMap(([who, pos, level]) => [
 			`INSERT INTO band_members (rota, since, updated_at, updated_by) VALUES (${q(who)}, ${q(now.toISOString().slice(0, 10))}, ${at}, ${q(SEED_NAME)}) ON CONFLICT (rota) DO NOTHING;`,
 			`INSERT INTO band_skills (rota, position_id, level, updated_at, updated_by) VALUES (${q(who)}, ${q(pos)}, ${q(level)}, ${at}, ${q(SEED_NAME)}) ON CONFLICT (rota, position_id) DO NOTHING;`
@@ -680,7 +681,8 @@ export function seedSql(now = new Date()) {
 		`INSERT OR IGNORE INTO band_services (service_key, service_id, date, kind, name, needed, call_time, rehearsal_at, updated_at, updated_by) SELECT id || ':cont', id, date, 'cont', '', 1, '8:15', '', ${at}, ${q(SEED_NAME)} FROM services WHERE special = 0 AND date >= date('now') ORDER BY date LIMIT 1;`,
 		...[
 			['lead-vocal', 'Jordan'],
-			['acoustic', 'Sam']
+			['acoustic', 'Sam'],
+			['keys', 'Pat']
 		].map(
 			([pos, who]) =>
 				`INSERT OR IGNORE INTO band_slots (service_key, position_id, seat, person, version, updated_at, updated_by) SELECT service_key, ${q(pos)}, 1, ${q(who)}, 2, ${at}, ${q(SEED_NAME)} FROM band_services WHERE updated_by = ${q(SEED_NAME)} AND kind = 'cont' ORDER BY date LIMIT 1;`

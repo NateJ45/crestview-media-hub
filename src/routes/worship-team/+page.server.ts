@@ -2,6 +2,10 @@
 // week's worship documents, the latest worship news, and the Band and booth guides and course.
 // Never contact details, away dates, the Roster, enquiries or health: only what the Worship
 // workspace's helpers (worship-view.ts) cut down for it.
+import { getHubSettings } from '#lib/server/hub-settings.js';
+import { bandForQueue, bandOn } from '#lib/server/band-rota.js';
+import { leaderInbox } from '#lib/server/band-member.js';
+import { addDays } from '#lib/server/db.js';
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { courseTeam } from '#lib/courses.js';
@@ -40,9 +44,24 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		// The person's own places on events (personKey: a band member off the rota is guest:<id>).
 		myUpcomingEvents(env.DB, personKey(locals), today)
 	]);
+	// A worship lead has no /admin Needs you page, so the band's open work shows here instead:
+	// services short of a leader or the minimum band, and what the band has asked of them.
+	const canBand = can(locals.roles, 'band.manage') && bandOn(await getHubSettings(env.DB));
+	const bandLead = canBand
+		? await Promise.all([
+				bandForQueue(env.DB, true, today, addDays(today, 21)),
+				leaderInbox(env.DB, today)
+			]).then(([short, inbox]) => ({
+				short: short.map((r) => ({ date: r.date, kind: r.kind, name: r.name, words: r.words })),
+				declines: inbox.declines.length,
+				offers: inbox.offers.length,
+				swaps: inbox.swaps.length
+			}))
+		: null;
 	const guides = flattenTree(buildTree(pages.filter((p) => p.area === WORSHIP_AREA)));
 	return {
 		// Not `sunday`: the root layout already carries that name (the public Sunday card).
+		bandLead,
 		week: sunday,
 		worship,
 		hasOrder: !!worship?.ordered.length,

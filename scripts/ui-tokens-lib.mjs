@@ -49,7 +49,7 @@ const AREA_RULES = [
 	],
 	[
 		'team',
-		/^src\/lib\/components\/(team|live|console|home|notices|profile|pwa|thanks|tours|gear|panic|events|requests|feedback|recap|chat|creative|captions|galleries|brand|faith|shoots)\//,
+		/^src\/lib\/components\/(team|live|console|home|notices|profile|pwa|thanks|tours|gear|panic|events|requests|feedback|recap|chat|creative|captions|galleries|brand|faith|shoots|band)\//,
 		/^src\/routes\/\(team\)\//,
 		/^src\/routes\/worship-team\//
 	],

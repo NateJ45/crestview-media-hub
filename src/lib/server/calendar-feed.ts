@@ -9,6 +9,9 @@
 // The salt is per person in D1 (calendar_feeds, migration 0028) and never in the link, so
 // "Reset the link" (a new salt) turns off every older link at once. The "cal1." domain keeps
 // a feed token from ever passing as a /go token and the other way round.
+import { bandCalendarEvents } from './band-member.js';
+import { bandOn } from './band-rota.js';
+import { getHubSettings } from './hub-settings.js';
 import type { Checklist, Setup } from '#lib/rota-types.js';
 import { calendarEvents } from '#lib/team.js';
 import type { Shoot } from '#lib/shoots.js';
@@ -437,9 +440,14 @@ export async function buildFeed(
 	const mine = (await myUpcomingEvents(db, rota, addDays(today, -PAST_DAYS)).catch(() => [])).map(
 		(m) => myEventEvent(m, stamp)
 	);
+	// The person's own worship band seats (step 3 of the band rota), only while bandRota is on.
+	const band = bandOn(await getHubSettings(db))
+		? await bandCalendarEvents(db, rota, today, addDays(today, 8 * 7 - 1), stamp).catch(() => [])
+		: [];
 	return feedCalendar(rows, rota, meta?.setup ?? null, lists, today, now, shoots, meetings, [
 		...first,
-		...mine
+		...mine,
+		...band
 	]);
 }
 

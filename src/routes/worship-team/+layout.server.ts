@@ -8,6 +8,8 @@ import { loadRail } from '#lib/server/rail.js';
 import { formsInApp } from '#lib/server/forms.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadTourState } from '#lib/server/tours.js';
+import { getHubSettings } from '#lib/server/hub-settings.js';
+import { bandOn } from '#lib/server/band-rota.js';
 import { can } from '#lib/capabilities.js';
 import { chatUnreadTotal, viewerOf } from '#lib/server/chat.js';
 import type { LayoutServerLoad } from './$types';
@@ -21,7 +23,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	depends('hub:notices');
 	depends('live:data'); // the rail's clock follows a live run
 	// Independent reads, read together (docs/PERFORMANCE.md).
-	const [meta, rail, tours, chatUnread] = await Promise.all([
+	const [meta, rail, tours, chatUnread, settings] = await Promise.all([
 		getMeta(env.DB),
 		loadRail(
 			locals,
@@ -31,13 +33,16 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		),
 		loadTourState(env.DB, personKey(locals)),
 		// Team chat: null while the switch is off or chat is not open to them (no Chat item then).
-		can(locals.roles, 'chat.read') ? chatUnreadTotal(env.DB, viewerOf(locals)) : null
+		can(locals.roles, 'chat.read') ? chatUnreadTotal(env.DB, viewerOf(locals)) : null,
+		getHubSettings(env.DB)
 	]);
 	return {
 		...who,
 		version: meta?.version ?? null,
 		rail,
 		tours,
+		// The Band item shows only while bandRota is on and the person may read the band.
+		bandOn: bandOn(settings) && can(locals.roles, 'band.read'),
 		chatOn: chatUnread !== null,
 		chatUnread: chatUnread ?? 0
 	};

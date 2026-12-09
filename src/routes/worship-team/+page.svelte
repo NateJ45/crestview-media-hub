@@ -66,6 +66,33 @@
 		</div>
 
 		<div class="rail">
+			{#if data.bandLead && (data.bandLead.short.length || data.bandLead.declines || data.bandLead.offers || data.bandLead.swaps)}
+				<Card title="Band needs you" label="What the band rota needs">
+					<ul class="ui-list">
+						{#each data.bandLead.short as r (r.date + r.kind + r.name)}
+							<li class="calm">{shortDay(r.date)}: {r.words.join('. ')}.</li>
+						{/each}
+						{#if data.bandLead.declines}
+							<li class="calm">
+								{data.bandLead.declines}
+								{data.bandLead.declines === 1 ? 'person cannot' : 'people cannot'} make a Sunday.
+							</li>
+						{/if}
+						{#if data.bandLead.offers}
+							<li class="calm">{data.bandLead.offers} offered to fill an open seat.</li>
+						{/if}
+						{#if data.bandLead.swaps}
+							<li class="calm">
+								{data.bandLead.swaps} swap{data.bandLead.swaps === 1 ? '' : 's'} to answer.
+							</li>
+						{/if}
+					</ul>
+					<p class="more pa-links">
+						<a href="/admin/worship/band">Open the Schedule</a> ·
+						<a href="/worship-team/band">Band</a>
+					</p>
+				</Card>
+			{/if}
 			<Card
 				title="Worship news"
 				figure={data.news.unread ? `${data.news.unread} new` : undefined}

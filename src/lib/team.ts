@@ -102,6 +102,8 @@ export interface NavItem {
 	youth?: boolean;
 	/** Shown only while the hub setting teamChat is on and chat is open to the person (layout data `chatOn`). */
 	chat?: boolean;
+	/** Shown only while the hub setting bandRota is on (layout data `bandOn`). */
+	band?: boolean;
 	/**
 	 * The teams this page is for (docs/TEAMS-PLAN.md, src/lib/team-focus.ts). Focus, never a lock:
 	 * `cap` decides if the item exists, `teams` only whether it sits in the sidebar and phone bar or
@@ -454,6 +456,17 @@ export const worshipWorkspace: readonly NavItem[] = [
 		section: 'schedule',
 		bar: true
 	},
+	// The band's own pages (step 3 of the worship band rota): My Sundays, the band rota, the AV crew
+	// and "Me". Drawn only while bandRota is on and the person may read the band (`worshipItemsFor`).
+	{
+		href: '/worship-team/band',
+		label: 'Band',
+		icon: 'team',
+		section: 'schedule',
+		bar: false,
+		cap: 'band.read',
+		band: true
+	},
 	{
 		href: '/my/learn',
 		label: 'Academy home',
@@ -480,10 +493,11 @@ export const worshipWorkspace: readonly NavItem[] = [
 /** The Worship workspace's items for these roles: the Chat item only with chat.read and chat on. */
 export function worshipItemsFor(
 	roles: readonly AnyRole[] | undefined,
-	chatOn: boolean | undefined
+	chatOn: boolean | undefined,
+	bandOn?: boolean
 ) {
 	return worshipWorkspace.filter(
-		(i) => (!i.cap || can(roles ?? [], i.cap)) && (!i.chat || !!chatOn)
+		(i) => (!i.cap || can(roles ?? [], i.cap)) && (!i.chat || !!chatOn) && (!i.band || !!bandOn)
 	);
 }
 
