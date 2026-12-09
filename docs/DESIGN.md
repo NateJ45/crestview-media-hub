@@ -2671,6 +2671,8 @@ audience shows as a badge only when the item is not for everyone. Update 2026-12
 (`/admin/emails/<kind>`) shows the words beside a sticky preview from 1200px, with the fixed live
 parts shown in their place as the locked block "The hub writes this part" (`content/FixedParts`, "Content polish"). Both use the content templates.
 
+**Sending a post to the team** (2026-12-08, `/admin/news/<slug>`): one `Field type="checkbox"`, "Email and push this to the team", under the editor and ticked until the post has been sent; the same value rides on the Publish buttons (the sheet and the quick Publish). Once sent the box is gone and a card says "Sent to the team" with the date and a count ("Sending to 23 people", then "Sent to 23 people by email"), never names. A live post never sent gets a "Not sent to the team yet" card with one secondary button, "Send to the team". No new component or token.
+
 ## Emails (2026-12-08)
 
 **Warm and complete** (2026-12-08): what is inside each member email lives in `server/member-blocks.ts`, drawn by both the senders and the test samples. Every team email gives its detail (the date card and job row where there is a day, an event card for shoots and meetings), its button or two, and one plain line of thanks. The frame shows the label once (over the title), puts two buttons side by side (stacked on a phone), writes the church's address and phone as quiet links of its own, and adds the invite band ("Know someone who'd enjoy this?", the `/try` address from the hub's origin, a `mailto:` share button, no tracking) to team emails only: never sign-in, enquiry or leaders' alerts.

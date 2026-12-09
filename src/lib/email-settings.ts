@@ -27,11 +27,11 @@ export const EMAIL_SETTINGS = {
 		fallback: 'instant'
 	},
 	news: {
-		label: 'Team news',
-		hint: 'News in the Monday summary. Something a leader marks "Email now" arrives the same day.',
+		label: 'Email me team news',
+		hint: 'An email when a leader sends a news post to the team. Off keeps it in the hub only.',
 		stop: 'team news emails',
-		choices: ['weekly', 'off'],
-		fallback: 'weekly'
+		choices: ['instant', 'off'],
+		fallback: 'instant'
 	},
 	academy: {
 		label: 'Learning',

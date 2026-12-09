@@ -11,6 +11,7 @@ import {
 	type EmailSetting
 } from '#lib/email-settings.js';
 import { choicesFor, setChoice } from '#lib/server/mail-optout.js';
+import { kindOnUnlessOff } from '#lib/server/member-mail.js';
 import { env } from 'cloudflare:workers';
 import { getAuth } from '#lib/server/auth-instance.js';
 import { feedLinks } from '#lib/server/calendar-feed.js';
@@ -50,7 +51,8 @@ function emailSettingsOpen(roles: App.Locals['roles']): EmailSetting[] {
 		(env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.read'))
 	)
 		out.push('week');
-	if (env.MAIL_NEWS === 'on') out.push('news');
+	// Team news starts with a leader's tick, so it needs no switch: only a sender.
+	if (kindOnUnlessOff(env, env.MAIL_NEWS)) out.push('news');
 	if (env.MAIL_ACADEMY === 'on') out.push('academy');
 	if (env.MAIL_MEETINGS === 'on') out.push('meetings');
 	if (env.MAIL_GEAR === 'on') out.push('gear');

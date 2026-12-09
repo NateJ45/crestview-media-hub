@@ -5,7 +5,7 @@
 // screen, no Sheet write changes, and the mirror is untouched. Once a pull has seen the switch on
 // (`hub_since`), the import never runs again. Archive, never delete. Never a phone or Roster notes.
 //
-// Step A2 (migration 0193 adds Schedule H, `away`): this file is the ONLY writer of the `av_*`
+// Step A2 (migration 0195 adds Schedule H, `away`): this file is the ONLY writer of the `av_*`
 // tables. With AV_IN_HUB on, `callAction` (sheet.ts) sends every AV write here (`hubAvAction`:
 // one guarded write on `expected` plus the row version, an `av_history` row per field, the
 // Sheet's answer shapes) instead of to the Sheet, and the pull lays the tables over the snapshot

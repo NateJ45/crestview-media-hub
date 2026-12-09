@@ -155,10 +155,17 @@ export async function runWeekMail(
 		if (week && (force === 'wednesday' || due('wednesday'))) {
 			const sunday = rows.find((s) => s.id === next);
 			if (sunday)
-				sent += await sendRow(run, env, sunday, run.people.filter(onRota), {
-					kind: 'week',
-					today: t.day
-				});
+				// Roster D says who, staff readers included; an older script sends none: on a rota.
+				sent += await sendRow(
+					run,
+					env,
+					sunday,
+					run.people.filter((p) => p.getsRota ?? onRota(p)),
+					{
+						kind: 'week',
+						today: t.day
+					}
+				);
 		}
 		if (special)
 			for (const row of rows.filter((s) => s.special && s.date === addDays(t.day, 2)))

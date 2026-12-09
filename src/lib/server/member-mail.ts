@@ -29,6 +29,13 @@ export type MemberMailEnv = MailEnv & OriginEnv & { LINK_SECRET?: string; REALTI
 export const kindOn = (env: MailEnv, value: string | undefined): boolean =>
 	value === 'on' && mailTransport(env) === 'api';
 
+/**
+ * For an email a leader starts by hand (Team news): on whenever the mail service is configured,
+ * unless the Worker secret is exactly "off" (the master off). No secret is needed to turn it on.
+ */
+export const kindOnUnlessOff = (env: MailEnv, value: string | undefined): boolean =>
+	value !== 'off' && mailTransport(env) === 'api';
+
 export interface Links {
 	origin: string;
 	unsubscribe?: string;

@@ -75,6 +75,7 @@ describe('what may be pushed', () => {
 				'email-failed',
 				'fault',
 				'meeting',
+				'news-push',
 				'shoot-reminder',
 				'sunday',
 				'training'
@@ -92,6 +93,9 @@ describe('what may be pushed', () => {
 		expect(pushable(item('meeting', { priority: 'fyi' }))).toBe(false); // answered
 		expect(pushable(item('confirm', { priority: 'fyi' }))).toBe(false); // said yes
 		expect(pushable(item('news'))).toBe(false);
+		// Only a post sent to the team with the phone tick (news-push) may go to a phone.
+		expect(pushable(item('news-push'))).toBe(true);
+		expect(pushable(item('news-push', { unread: false }))).toBe(false);
 		expect(pushable(item('service'))).toBe(false);
 		expect(pushable(item('badge'))).toBe(false);
 	});
@@ -108,6 +112,24 @@ describe('the words', () => {
 		expect(m.title).toBe('Can you cover Sound on Sun, Dec 6?');
 		expect(m.body).not.toMatch(NAMES);
 		expect(m.url).toBe('/my/for-you?item=ask%3A1');
+	});
+
+	it('says only "Team news" and the post title for a news post', () => {
+		const m = messageFor(
+			[
+				item('news-push', {
+					title: 'New in-ear packs',
+					detail: 'Team news from Sam',
+					key: 'news-push:abc12345',
+					href: '/my/news#abc12345'
+				})
+			],
+			1
+		);
+		expect(m.title).toBe('Team news');
+		expect(m.body).toBe('New in-ear packs');
+		expect(m.url).toBe('/my/news#abc12345');
+		expect(JSON.stringify(m)).not.toMatch(NAMES);
 	});
 
 	it('never repeats a name from a leader item', () => {
