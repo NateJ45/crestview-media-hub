@@ -24,6 +24,37 @@ import type { Mail } from './mail.js';
 import { MEMBER_SAMPLES, memberSample, type MemberSampleKind } from './member-samples.js';
 import type { MyJob } from './team-sundays.js';
 
+/** Placeholder names only: this Sunday and the next four, for the Wednesday sample. */
+const SAMPLE_WEEKS = ['2027-03-07', '2027-03-14', '2027-03-21', '2027-03-28', '2027-04-04'].map(
+	(date, n) => {
+		const who = [
+			['Sam', 'Jordan', 'Pat', 'Alex', 'Jordan', 'Sam'],
+			['Pat', 'Jordan', 'Sam', '', 'Jordan', 'Alex'],
+			['Alex', 'Pat', 'Sam', 'Jordan', 'Sam', 'Pat'],
+			['Jordan', 'Sam', 'Pat', 'Alex', 'Pat', 'Sam'],
+			['Sam', 'Alex', 'Jordan', 'Pat', 'Alex', 'Jordan']
+		][n];
+		const jobs = [
+			['Stream', 'Traditional', 'stream'],
+			['Sound', 'Traditional', 'sound'],
+			['ProPresenter', 'Traditional', 'pp'],
+			['Camera', 'Traditional', 'cam'],
+			['Sound', 'Contemporary', 'sound'],
+			['ProPresenter', 'Contemporary', 'pp']
+		];
+		return {
+			date,
+			jobs: jobs.map(([role, service, tone], i) => ({
+				role,
+				service,
+				tone,
+				who: who[i],
+				mine: n === 0 && who[i] === 'Sam' && i === 0
+			}))
+		};
+	}
+);
+
 const OWN_KINDS = [
 	'sign-in',
 	'sign-in-child',
@@ -256,6 +287,7 @@ function drawSample(
 					filled: { filled: 9, total: 11 },
 					links,
 					name: 'Sam',
+					upcoming: SAMPLE_WEEKS,
 					news: [
 						{ title: 'New in-ear packs in the booth', href: `${origin}/my/news` },
 						{ title: 'Christmas Eve rota is up', href: `${origin}/my/news` }

@@ -279,7 +279,7 @@ Step 4 of `docs/CREATIVE-SPLIT-PLAN.md` (option B): the hub can send the sign-in
 
 **Month summary extras.** `/admin/emails` (`emails.manage`) holds up to 10 typed addresses (`mail_extra`, ended never deleted, audit counts only). With `MAIL_LEADERS` on they get the month ahead on the 1st (a count, no names), with a stop link. The leaders' own summary now goes on the 1st even when nothing is waiting.
 
-**Wednesday.** (2026-12-09) The email also lists who is on this Sunday and the next four (AV jobs, first names only, "Still open" for a gap; `upcoming` in `buildWednesday`, built in `buildEmailFor`). `MAIL_WEEK` sends to Roster D "Gets rota = Yes" (`people[].getsRota`, contract 1.17), staff readers included; with an older script it falls back to everyone on a rota.
+**Wednesday.** (2026-12-09) The email also lists who is on this Sunday and the next four (AV jobs, first names only; `upcoming` in `buildWednesday`, built in `buildEmailFor`). It is drawn by `rotaGrid` in `email-kit.ts`: one panel, a date heading per Sunday, jobs two to a cell row, each with an initial in a circle (never a photo), the first name, the job badge under a Traditional, Contemporary or Both services sub-heading; the reader's own job reads "You" in blue, a gap reads "Open" with a dashed circle (calm, never red). `MAIL_WEEK` sends to Roster D "Gets rota = Yes" (`people[].getsRota`, contract 1.17), staff readers included; with an older script it falls back to everyone on a rota.
 
 ### Creative emails (built 2026-12-06, off)
 
