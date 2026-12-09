@@ -35,7 +35,7 @@ export async function writeGuardianColumn(
 	);
 	if (!r.ok) return r;
 	await deps.refresh?.().catch(() => {});
-	return { ok: true, message: 'Saved to the Sheet.' };
+	return { ok: true, message: 'Saved.' };
 }
 
 /**

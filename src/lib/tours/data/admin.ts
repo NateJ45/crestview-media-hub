@@ -63,7 +63,7 @@ export const adminTours: Tour[] = [
 				at(
 					'cover-gaps',
 					'Later Sundays',
-					'Open jobs further out: tap one to see who could cover. Put in goes straight into the rota Sheet.',
+					'Open jobs further out: tap one to see who could cover. Put in goes straight into the rota.',
 					'top'
 				),
 				at(
@@ -107,7 +107,7 @@ export const adminTours: Tour[] = [
 			at(
 				'schedule-board',
 				'Filling a job',
-				'Open a Sunday and pick a name. Saving writes it into the rota Sheet.',
+				'Open a Sunday and pick a name. Saving writes it into the rota.',
 				'top'
 			),
 			at('fill-gap', 'Fill the next gap', 'Jumps to the first open job.'),
@@ -136,7 +136,7 @@ export const adminTours: Tour[] = [
 			at(
 				'draft-days',
 				'One at a time',
-				'Accepting puts that one job into the rota Sheet. Check it first.',
+				'Accepting puts that one job into the rota. Check it first.',
 				'top'
 			),
 			at(
@@ -191,7 +191,7 @@ export const adminTours: Tour[] = [
 			),
 			at(null, 'The crew', 'Crew shows each role and who is on it, with room to put someone in.'),
 			at(null, 'Taking a place', 'The team can take an open place from their Events page.'),
-			at(null, 'No emails', 'Nothing here emails anyone or writes to the rota Sheet.')
+			at(null, 'No emails', 'Nothing here emails anyone or writes to the rota.')
 		]
 	),
 	tour(
@@ -1004,7 +1004,7 @@ export const adminTours: Tour[] = [
 				at(
 					'setup-coordinators',
 					'Leaders',
-					'Only these people can change the Schedule from the hub. Changed in the Sheet.',
+					'Only these people can change the Schedule from the hub. An admin changes the list.',
 					'left'
 				),
 				at(

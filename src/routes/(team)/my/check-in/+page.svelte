@@ -214,9 +214,7 @@
 						</form>
 						<ActionBar
 							desktop="inline"
-							note={data.hub
-								? 'This goes to the Creative leaders.'
-								: 'This goes to the rota Sheet.'}
+							note={data.hub ? 'This goes to the Creative leaders.' : 'This goes to the rota.'}
 							primary={{
 								label: data.hub ? 'Send to the leaders' : 'Send to the rota',
 								type: 'submit',

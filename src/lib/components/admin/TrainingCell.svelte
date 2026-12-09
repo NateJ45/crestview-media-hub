@@ -6,7 +6,6 @@
 	// When the pick is saved or undone the cell folds back to its chip and focus returns to it.
 	import type { Snippet } from 'svelte';
 	import type { CellEdits } from '#lib/admin-cells.svelte.js';
-	import { jobWordTeam } from '#lib/rota-teams.js';
 	import Icon from '../Icon.svelte';
 	import TrainingChip from '../ui/TrainingChip.svelte';
 
@@ -77,9 +76,7 @@
 			<span class="visually-hidden">. Change</span>
 			<span class="chev" aria-hidden="true"><Icon name="chevron" size={14} stroke={2.4} /></span>
 		</button>
-		{#if edits.saved[key]}<span class="adm-saved" role="status">
-				{jobWordTeam(label.split(',')[0]) === 'creative' ? 'Saved' : 'Saved to the Sheet'}
-			</span>{/if}
+		{#if edits.saved[key]}<span class="adm-saved" role="status"> Saved </span>{/if}
 	</span>
 {/if}
 

@@ -13,9 +13,7 @@
 </script>
 
 <AdminHeader
-	status={data.canEdit
-		? 'What the rota Sheet holds now. A change here is saved to the Sheet.'
-		: 'Read only. A leader changes these here or in the Setup tab of the Sheet.'}
+	status={data.canEdit ? 'What the rota uses now.' : 'Read only. A leader changes these here.'}
 	primary={data.canEdit && data.setup
 		? { label: 'Add a special service', icon: 'plus', onclick: () => (adding = true) }
 		: undefined}

@@ -55,7 +55,7 @@
 			{helper.suggested} of {plural(helper.open, 'open job')}
 			{helper.suggested === 1 ? 'has' : 'have'} a suggestion.
 			{canEdit && helper.suggested
-				? 'Accept puts the name straight into the rota Sheet; nothing is saved before that.'
+				? 'Accept puts the name straight into the rota; nothing is saved before that.'
 				: 'Nothing is saved from this page.'}
 		</p>
 	</div>

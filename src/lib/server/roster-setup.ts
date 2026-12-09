@@ -163,7 +163,7 @@ export async function runPersonEdit(
 	}
 	if (!sent.length) return { ok: true, message: `Nothing changed for ${name}.` };
 	await refreshQuietly(deps);
-	return { ok: true, message: `Saved to the Sheet for ${name}: ${sent.join(', ').toLowerCase()}.` };
+	return { ok: true, message: `Saved for ${name}: ${sent.join(', ').toLowerCase()}.` };
 }
 
 /** "Add someone": a full name, an email, services; Not on rota unless `onRota` is ticked. */
@@ -237,7 +237,7 @@ export async function runSetupEdit(
 	}
 	if (!sent.length) return { ok: true, message: 'Nothing changed.' };
 	await refreshQuietly(deps);
-	return { ok: true, message: `Saved to the Sheet: ${sent.join(', ').toLowerCase()}.` };
+	return { ok: true, message: `Saved: ${sent.join(', ').toLowerCase()}.` };
 }
 
 /** "Add a special service": a day, a name, times; `service` is 0 or 1 (whose room). */

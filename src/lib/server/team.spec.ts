@@ -336,7 +336,7 @@ describe('cantMakeIt', () => {
 		const r = await cantMakeIt({ db, sheet: { SHEET_SECRET: '' } }, 'Pat', '2026-11-22', '', TODAY);
 		expect(r).toMatchObject({
 			ok: false,
-			message: 'The rota Sheet is not connected here, so nothing was changed.'
+			message: 'The rota is not connected here, so nothing was changed.'
 		});
 	});
 });
@@ -371,7 +371,7 @@ describe('setAway', () => {
 		const f = fakeSheet({ ok: false, reason: 'locked' });
 		expect(await setAway(f.deps, 'Sam', '2026-11-29', true, TODAY)).toEqual({
 			ok: false,
-			message: 'The rota Sheet is busy for a moment. Please try again.',
+			message: 'The rota is busy for a moment. Please try again.',
 			current: 'Sunday, November 29: you are not on a job.'
 		});
 	});
@@ -435,7 +435,7 @@ describe('wishes', () => {
 		});
 		const r = await saveWishes(f.deps, 'Sam', form());
 		expect(r.ok).toBe(false);
-		expect(r.message).toBe('The rota Sheet did not accept that: never must look like "1st, 3rd"');
+		expect(r.message).toBe('The rota did not accept that: never must look like "1st, 3rd"');
 		expect(!r.ok && r.current).toMatch(/^Services: /);
 	});
 });

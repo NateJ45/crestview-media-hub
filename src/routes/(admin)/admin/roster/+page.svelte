@@ -246,7 +246,7 @@
 />
 
 {#if flash?.ok && flash.message}
-	<Notice>{flash.message} The page catches up with the Sheet in a few seconds.</Notice>
+	<Notice>{flash.message} The page catches up in a few seconds.</Notice>
 {/if}
 
 {#if data.people.length === 0}
@@ -333,11 +333,11 @@
 		size="tall"
 		title="Edit {who}"
 		subtitle={whoFull && whoFull !== who
-			? `${whoFull}. Saved to the Roster in the Sheet.`
-			: 'Saved to the Roster in the Sheet.'}
+			? `${whoFull}. Saved to the Roster.`
+			: 'Saved to the Roster.'}
 		dirty={changed.length > 0}
 		note={busy
-			? 'Saving to the Sheet. This can take a few seconds.'
+			? 'Saving. This can take a few seconds.'
 			: changed.length
 				? `Changed: ${changed.map((k) => FIELD_WORDS[k]).join(', ')}.`
 				: 'Change something first.'}
@@ -373,7 +373,7 @@
 			{#snippet stale(f: RosterField)}
 				{#if theirs?.field === f}
 					<StaleNote
-						title="Someone changed this in the Sheet while you were editing."
+						title="Someone changed this while you were editing."
 						onuse={() => {
 							vals[f] = theirs?.value ?? '';
 							theirs = null;
@@ -484,10 +484,10 @@
 		side="right"
 		size="tall"
 		title="Add someone"
-		subtitle="They are added to the Roster in the Sheet. Nobody is emailed."
+		subtitle="They are added to the Roster. Nobody is emailed."
 		dirty={addDirty}
 		note={addBusy
-			? 'Adding them to the Sheet. This can take a few seconds.'
+			? 'Adding them. This can take a few seconds.'
 			: nName.trim()
 				? undefined
 				: 'Start with their name.'}
