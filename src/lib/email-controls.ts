@@ -21,6 +21,8 @@ export interface EmailControl {
 	sample: SampleKind;
 	schedule?: { every: Schedule; day: number; hour: number };
 	sendNow?: boolean;
+	/** On with a sender unless the secret says "off": a leader's own press is the switch (Team news). */
+	defaultOn?: boolean;
 }
 
 const row = (
@@ -94,7 +96,9 @@ export const EMAIL_CONTROLS = {
 		schedule: { every: 'weekly', day: 1, hour: 9 },
 		sendNow: true
 	}),
-	news: row('Team news', 'Team', 'When an item is published', 'MAIL_NEWS', 'news'),
+	news: row('Team news', 'Team', 'When a leader sends a post to the team', 'MAIL_NEWS', 'news', {
+		defaultOn: true
+	}),
 	academy: row('Learning', 'Team', 'When something is given or passed', 'MAIL_ACADEMY', 'academy'),
 	meeting: row('Meeting', 'Team', 'When a meeting is new or moves', 'MAIL_MEETINGS', 'meeting'),
 	welcome: row('Welcome', 'Team', 'Once, when someone joins', 'MAIL_WELCOME', 'welcome'),
@@ -199,6 +203,13 @@ export const isControlKey = (v: unknown): v is ControlKey =>
 	typeof v === 'string' && Object.hasOwn(EMAIL_CONTROLS, v);
 
 export const controlOf = (key: ControlKey): EmailControl => EMAIL_CONTROLS[key];
+
+/**
+ * Is a kind's Worker switch on? Usually one of its secrets is exactly "on"; a `defaultOn` kind is on
+ * unless a secret says "off".
+ */
+export const switchOn = (c: EmailControl, get: (name: string) => string | undefined): boolean =>
+	c.defaultOn ? !c.secrets.some((s) => get(s) === 'off') : c.secrets.some((s) => get(s) === 'on');
 
 /** The senders' own kind names that share a control. */
 const ALIASES: Record<string, ControlKey> = {

@@ -63,7 +63,9 @@ export function pushable(item: Pick<NoticeItem, 'kind' | 'priority' | 'unread'>)
 		item.priority === 'answer' ||
 		(item.kind === 'sunday' && item.priority === 'heads') ||
 		// A step of the lead-up to your own shoot (shoot-reminders.ts): a heads-up that may go.
-		(item.kind === 'shoot-reminder' && item.priority === 'heads')
+		(item.kind === 'shoot-reminder' && item.priority === 'heads') ||
+		// A news post a leader sent to the team with the phone tick (news-send.ts).
+		(item.kind === 'news-push' && item.priority === 'heads')
 	);
 }
 
@@ -147,6 +149,15 @@ function words(item: NoticeItem): PushMessage {
 			// The shoot's own title, time and place and the reader's own times, filled in from fixed
 			// tokens when the reminder is made (shoot-reminders.ts): never another person's name.
 			return { title: item.title, body: item.detail, url: ownPage(item), action: 'See the shoot' };
+		case 'news-push':
+			// Fixed words and the post's title: the leader wrote that title for the whole team. Never
+			// who sent it or any of the post's words.
+			return {
+				title: 'Team news',
+				body: item.title,
+				url: ownPage(item),
+				action: 'Read it'
+			};
 		case 'meeting':
 			return {
 				title: 'Can you make the meeting?',
@@ -289,6 +300,7 @@ const SAMPLES: Partial<Record<ForYouKind, { key?: string; title?: string; detail
 	confirm: { title: 'Will you be there Sun 6 Dec?', detail: 'Sound.' },
 	sunday: { title: 'Sun 6 Dec: you are now on Camera', detail: 'New on your Sundays.' },
 	'shoot-reminder': { title: 'Your shoot is tomorrow', detail: 'A made-up shoot, 6pm.' },
+	'news-push': { title: 'A made-up news post' },
 	cant: { key: 'cant:2026-12-06:test' }
 };
 

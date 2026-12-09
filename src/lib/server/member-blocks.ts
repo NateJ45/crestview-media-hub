@@ -2,12 +2,17 @@
 // samples both draw from here, so a test looks like the real one. Pure: dates, jobs and words come
 // in. Each email gives its detail, one button or two, and one plain line of thanks. Names nobody
 // but the reader (and a first Sunday's buddy, by first name).
+import type { Block, Inline } from '#lib/editor/types.js';
+import { parseWiki } from '#lib/editor/markdown.js';
 import {
+	bullets,
 	button,
 	details,
 	eventCard,
 	monthDay,
+	note,
 	para,
+	sectionTitle,
 	statTiles,
 	steps,
 	sundayCard,
@@ -123,8 +128,68 @@ export function extraBlocks(i: {
 	];
 }
 
-export function newsBlocks(i: { origin: string; path: string; words: string }): MailBlock[] {
-	return [para(i.words), button('Read it in the hub', hub(i.origin, i.path)), thanks(THANKS.news)];
+/** An inline run as plain text: marks dropped, a web link's address kept after its words. */
+function flat(xs: Inline[]): string {
+	return xs
+		.map((x) => {
+			if (x.t === 'text' || x.t === 'code') return x.text;
+			if (x.t === 'br') return ' ';
+			const inner = flat(x.children);
+			if (x.t !== 'link') return inner;
+			const web = /^https?:\/\//i.test(x.href);
+			return web && inner.trim() !== x.href ? `${inner} (${x.href})` : inner;
+		})
+		.join('')
+		.replace(/\s+/g, ' ')
+		.trim();
+}
+
+/** A block's words, one line each, for a list item or a box. */
+function lines(blocks: Block[]): string[] {
+	const out: string[] = [];
+	for (const b of blocks) {
+		if (b.t === 'p' || b.t === 'heading') out.push(flat(b.children));
+		else if (b.t === 'list' || b.t === 'steps')
+			for (const item of b.items) out.push(lines(item).join(' '));
+		else if (b.t === 'callout' || b.t === 'quote') out.push(lines(b.blocks).join(' '));
+	}
+	return out.filter(Boolean);
+}
+
+/** The most blocks one news email carries; a longer post ends with "Read it in the hub". */
+const MAX_NEWS_BLOCKS = 40;
+
+/**
+ * A news post's stored Markdown as email blocks: plain paragraphs, lists and boxes, text only (the
+ * kit escapes every word; nothing is raw HTML). Pictures, video, tables, code and folds are left
+ * for the hub. The leader's words are sent as written.
+ */
+export function newsBodyBlocks(md: string): MailBlock[] {
+	const out: MailBlock[] = [];
+	for (const b of parseWiki(md).blocks) {
+		if (b.t === 'p') {
+			const s = flat(b.children);
+			if (s) out.push(para(s));
+		} else if (b.t === 'heading') {
+			const s = flat(b.children);
+			if (s) out.push(sectionTitle(s));
+		} else if (b.t === 'list' || b.t === 'steps') {
+			const items = b.items.map((item) => lines(item).join(' ')).filter(Boolean);
+			if (items.length) out.push(bullets(items));
+		} else if (b.t === 'callout') {
+			const s = [b.title ?? '', ...lines(b.blocks)].filter(Boolean).join(' ');
+			if (s) out.push(note(s));
+		} else if (b.t === 'quote') {
+			const s = lines(b.blocks).join(' ');
+			if (s) out.push(note(s));
+		}
+		if (out.length >= MAX_NEWS_BLOCKS) break;
+	}
+	return out;
+}
+
+export function newsBlocks(i: { origin: string; path: string; body: MailBlock[] }): MailBlock[] {
+	return [...i.body, button('Read it in the hub', hub(i.origin, i.path)), thanks(THANKS.news)];
 }
 
 export function academyBlocks(i: {

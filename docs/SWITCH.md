@@ -20,15 +20,15 @@ Leaders can also turn a switched-on email off, or move its day and time, at `/ad
 
 ## Already live (no switch)
 
-| What                                                                                             | Where                                                     |
-| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| "I'll be there" and "Change answer" on My Sundays; who has confirmed on `/admin` and in Schedule | `confirmations` table, `src/lib/server/confirmations.ts`  |
-| Daily counts and the coordinators' Report page with a print version and CSV                      | `daily_stats`, `src/lib/server/stats.ts`, `/admin/report` |
-| One `PUBLIC_ORIGIN` setting, share tags, home-screen icons                                       | `docs/DOMAIN.md`                                          |
-| Previews of the short emails, with real rota data, for coordinators                              | `/admin/emails` (nothing is sent from it)                 |
-| Checklists edited and published in the hub; volunteers' checklists read the published version    | `/admin/checklists`, `src/lib/server/checklist-docs.ts`   |
-| Team news on My Sundays and `/my/news`, posted by coordinators and editors (nothing is emailed)  | `/admin/news`, `src/lib/server/announcements.ts`          |
-| The short emails' words (subject, opening, closing) edited in the hub, with live previews        | `/admin/emails/<kind>`, `src/lib/email-templates.ts`      |
+| What                                                                                                                                                       | Where                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| "I'll be there" and "Change answer" on My Sundays; who has confirmed on `/admin` and in Schedule                                                           | `confirmations` table, `src/lib/server/confirmations.ts`  |
+| Daily counts and the coordinators' Report page with a print version and CSV                                                                                | `daily_stats`, `src/lib/server/stats.ts`, `/admin/report` |
+| One `PUBLIC_ORIGIN` setting, share tags, home-screen icons                                                                                                 | `docs/DOMAIN.md`                                          |
+| Previews of the short emails, with real rota data, for coordinators                                                                                        | `/admin/emails` (nothing is sent from it)                 |
+| Checklists edited and published in the hub; volunteers' checklists read the published version                                                              | `/admin/checklists`, `src/lib/server/checklist-docs.ts`   |
+| Team news on My Sundays and `/my/news`, posted by coordinators and editors (emailed and pushed only when a leader ticks "Email and push this to the team") | `/admin/news`, `src/lib/server/announcements.ts`          |
+| The short emails' words (subject, opening, closing) edited in the hub, with live previews                                                                  | `/admin/emails/<kind>`, `src/lib/email-templates.ts`      |
 
 **The Sheet's Checklists tab is now a copy** (2026-11-22). Once a checklist is published in the
 hub, the hub never reads that Sheet row again, and nothing writes hub edits back to the Sheet.
@@ -142,7 +142,7 @@ The Friday standby and learning notes come with `MAIL_FRIDAY` below.
 
 ## News, learning, meetings and Monday summary (`MAIL_DIGEST`, `MAIL_NEWS`, `MAIL_ACADEMY`, `MAIL_MEETINGS`, built 2026-12-08, off)
 
-New emails, so there is no script trigger to remove. Set `MAIL_DIGEST` first (weekly lines wait for it), then each of the others when wanted. Test with `MAIL_TEST_TO` set to your own address. Way back: delete the secret.
+New emails, so there is no script trigger to remove. Set `MAIL_DIGEST` first (weekly lines wait for it), then each of the others when wanted. **Team news needs no secret** (2026-12-08): a leader's tick on the post is the switch, and it goes out as soon as the mail service is configured; `MAIL_NEWS` set to exactly `off` is the master off, and `MAIL_NEWS` = `on` changes nothing. Test with `MAIL_TEST_TO` set to your own address. Way back: delete the secret.
 
 ## Gear, shoots, events and welcome (`MAIL_GEAR`, `MAIL_SHOOTS`, `MAIL_EVENTS`, `MAIL_WELCOME`, built 2026-12-08, off)
 

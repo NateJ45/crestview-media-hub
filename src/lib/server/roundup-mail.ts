@@ -2,7 +2,14 @@
 // emails"). Called only from the 5-minute pull, each behind its own switch. Everything goes through
 // sendToMember, so settings, the cap, the guardian rule and once-only claims are the shared ones.
 // A thing is only picked up for two days after it happens, so switching on never sends a backlog.
-import { academyBlocks, digestBlocks, meetingBlocks, newsBlocks } from './member-blocks.js';
+import {
+	academyBlocks,
+	digestBlocks,
+	meetingBlocks,
+	newsBlocks,
+	newsBodyBlocks
+} from './member-blocks.js';
+import { BATCH, finishNewsSend, pendingNewsSends } from './news-send.js';
 import { monthDay } from './email-kit.js';
 import { dueNow, type ControlKey } from '#lib/email-controls.js';
 import { fitsReader, type Reader } from '#lib/announcements.js';
@@ -12,13 +19,20 @@ import { isEmailSetting } from '#lib/email-settings.js';
 import { plainNote, timeRange } from '#lib/meetings.js';
 import { churchTime } from '#lib/push-rules.js';
 import { signedOff, type StepKind } from '#lib/training-paths.js';
-import { listDocuments } from './documents.js';
+import { getBySlug, listDocuments } from './documents.js';
 import { openAssigned } from './learning-assign.js';
-import { kindOn, sendToMember, startRun, type MemberMailEnv, type Run } from './member-mail.js';
+import {
+	kindOn,
+	kindOnUnlessOff,
+	sendToMember,
+	startRun,
+	type MemberMailEnv,
+	type Run
+} from './member-mail.js';
 import { liveMeetings, personalReader } from './meetings.js';
 import { choicesFor, stopKey } from './mail-optout.js';
 import type { MailDeps } from './mail.js';
-import { accessByEmail } from './sign-in-access.js';
+import { accessByEmail, accessForChild } from './sign-in-access.js';
 import { memberEmail } from './sunday-mail.js';
 import { meetingCalendar } from './calendar-feed.js';
 
@@ -36,43 +50,62 @@ const since = (now: Date) => new Date(now.getTime() - FRESH_MS).toISOString();
 /** Each Roster person who may sign in, with what is theirs to read. Never "sees everything". */
 async function readers(run: Run, adminEmails: string | undefined) {
 	const today = churchTime(run.now).day;
-	const out: { rota: string; reader: Reader }[] = [];
+	const out: { rota: string; reader: Reader; child: boolean }[] = [];
 	for (const p of run.people) {
-		const access = p.email ? await accessByEmail(run.db, p.email, adminEmails) : null;
+		// A child with no address of their own reads as themselves; the email goes to the guardian.
+		const child = !p.email && !!(p.guardian ?? '').trim();
+		const access = p.email
+			? await accessByEmail(run.db, p.email, adminEmails)
+			: child
+				? await accessForChild(run.db, p.rota, adminEmails)
+				: null;
 		if (!access) continue;
 		const own = await personalReader(run.db, p.rota, access.roles, today);
-		out.push({ rota: p.rota, reader: { ...own, creative: can(access.roles, 'shoots.read') } });
+		out.push({
+			rota: p.rota,
+			reader: { ...own, creative: can(access.roles, 'shoots.read') },
+			child
+		});
 	}
 	return out;
 }
 
+/**
+ * Team news a leader sent to the team (`news_sends`, news-send.ts): one email to each person the post
+ * is for, at most BATCH a pull, the rest next time. Each goes through `sendToMember`, so the person's
+ * own "Team news" setting (on unless they turned it off), quiet hours, the daily cap and the
+ * once-only claim apply. A post nobody sent is never emailed. No sender: nothing is sent and the
+ * send simply waits.
+ */
 async function news(run: Run, env: RoundupEnv): Promise<number> {
-	const from = since(run.now);
-	const now = new Set(
-		(
-			await run.db
-				.prepare(`SELECT slug FROM news_email_now WHERE at >= ?`)
-				.bind(from)
-				.all<{ slug: string }>()
-		).results.map((r) => r.slug)
-	);
-	const items = (await listDocuments(run.db, ANNOUNCEMENT_KIND)).filter(
-		(d) => d.status === 'published' && d.published && (d.published.at >= from || now.has(d.slug))
-	);
-	if (!items.length) return 0;
+	const pending = await pendingNewsSends(run.db, run.now);
+	if (!pending.length) return 0;
 	let sent = 0;
-	for (const { rota, reader } of await readers(run, env.ADMIN_EMAILS)) {
-		for (const d of items) {
-			const live = d.published!;
-			if (!fitsReader(readAnnouncementMeta(live.meta).audience, reader)) continue;
-			const urgent = now.has(d.slug);
-			const path = `/my/news#${d.slug}`;
+	let people: Awaited<ReturnType<typeof readers>> | null = null;
+	for (const send of pending) {
+		const d = await getBySlug(run.db, ANNOUNCEMENT_KIND, send.slug);
+		const live = d?.status === 'published' ? d.published : null;
+		if (!live) {
+			// Taken down since: nothing to email.
+			await finishNewsSend(run.db, send.slug, run.now);
+			continue;
+		}
+		people ??= await readers(run, env.ADMIN_EMAILS);
+		const audience = readAnnouncementMeta(live.meta).audience;
+		const path = `/my/news#${send.slug}`;
+		let open = false;
+		for (const { rota, reader, child } of people) {
+			if (!fitsReader(audience, reader)) continue;
+			if (sent >= BATCH) {
+				open = true;
+				break;
+			}
 			const outcome = await sendToMember(run, {
-				kind: urgent ? 'news-now' : 'news',
-				ref: d.slug,
+				kind: 'news',
+				ref: send.slug,
 				person: rota,
 				setting: 'news',
-				now: urgent,
+				guardian: child ? 'instead' : undefined,
 				digest: { title: live.title, line: 'Team news', path },
 				build: (links) =>
 					memberEmail({
@@ -83,23 +116,17 @@ async function news(run: Run, env: RoundupEnv): Promise<number> {
 						blocks: newsBlocks({
 							origin: links.origin,
 							path,
-							words: plainNote(live.body).slice(0, 900)
+							body: newsBodyBlocks(live.body)
 						}),
-						why: 'You get team news meant for you.',
+						why: 'You got this because you are on the team. You can turn team news emails off in your email settings.',
 						links
 					})
 			});
-			if (outcome === 'sent') {
-				sent++;
-				// Already read by email: leave it out of Monday's summary.
-				await run.db
-					.prepare(
-						`UPDATE member_mail SET state = 'sent' WHERE kind = 'news' AND ref = ? AND person = ?`
-					)
-					.bind(d.slug, stopKey(rota))
-					.run();
-			}
+			if (outcome === 'sent') sent++;
+			if (outcome === 'failed' || outcome === 'held') open = true;
 		}
+		if (!open) await finishNewsSend(run.db, send.slug, run.now);
+		if (sent >= BATCH) break;
 	}
 	return sent;
 }
@@ -323,7 +350,8 @@ export async function runRoundupMail(
 ): Promise<number> {
 	try {
 		const on = {
-			news: !force && kindOn(env, env.MAIL_NEWS),
+			// The leader's tick is the switch: on with a sender, unless the secret says "off".
+			news: !force && kindOnUnlessOff(env, env.MAIL_NEWS),
 			academy: !force && kindOn(env, env.MAIL_ACADEMY),
 			meetings: !force && kindOn(env, env.MAIL_MEETINGS),
 			digest: kindOn(env, env.MAIL_DIGEST)

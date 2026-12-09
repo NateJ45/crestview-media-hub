@@ -16,6 +16,7 @@ import {
 	hoursFor,
 	isControlKey,
 	readWords,
+	switchOn,
 	tokensFor,
 	type ControlKey,
 	type Words
@@ -69,7 +70,7 @@ function readCopy(f: FormData): Words {
 const vars = () => env as unknown as Record<string, string | undefined>;
 /** The Worker secret: the master off. */
 const secretOn = (key: ControlKey) =>
-	!!mailTransport(env) && controlOf(key).secrets.some((s) => vars()[s] === 'on');
+	!!mailTransport(env) && switchOn(controlOf(key), (s) => vars()[s]);
 
 /** The preview: real rota data for the three rota emails, placeholder people for the rest. */
 async function draw(
