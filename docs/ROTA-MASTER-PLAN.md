@@ -1,13 +1,16 @@
 # Plan: the hub becomes the rota master
 
-Written 2026-11-21, refreshed 2026-12-02 against what is built. A plan only: nothing here is
-decided, and the Sheet is still the master (CLAUDE.md, "The Google Sheet is the master").
-Section 9 lists what the maintainer needs to choose first.
+Written 2026-11-21, refreshed 2026-12-02 and again 2026-12-08 against what is built. A plan
+only: no switch in it has been flipped, and the Sheet is still the AV rota master (CLAUDE.md,
+"The Google Sheet is the master"). Since 2026-12-08 the Creative rota is kept in the hub
+(`docs/CREATIVE-SPLIT-PLAN.md` step 5), which is the pattern section 3a follows for AV.
+Section 9 is the short list of decisions Nathan needs to make first, each with a recommended
+answer.
 
 ## 1. The idea in plain words
 
-Today the Google Sheet is the master and the hub keeps a synced copy in D1 (contract v1,
-revision 1.7, signed both ways). Volunteers and coordinators already do most things in the
+Today the Google Sheet is the AV master and the hub keeps a synced copy in D1 (contract v1,
+revision 1.16, signed both ways). Volunteers and coordinators already do most things in the
 hub: drafting, cover, swaps, availability, sign-offs. Each of those writes back to the Sheet
 through a contract action, and the Sheet's script still sends every email, runs the forms and
 calendar invites, and does the weekly housekeeping. Later, the hub could own the rota data
@@ -21,14 +24,14 @@ more than a tidy architecture.
 
 Module names are in `AV Rota/modules/` unless a file is named. `Code.gs` is the generated
 deploy file; the source is `weekly_email.gs` plus the modules. "Hub today" is as of
-2026-12-02; docs/REFERENCE.md section names are in quotes.
+2026-12-02 (emails and away dates 2026-12-08); docs/REFERENCE.md section names are in quotes.
 
 ### Editing and data
 
 | Job the Sheet does                                                                                 | Where (module, function)                                                                                    | Hub today                                                                                                                                                                                                                                                |
 | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Schedule editing: one row per service, six job slots plus Photo and Video, note, Standby, Learning | The Schedule tab; `onEdit` and `hk_logChange_` log each change                                              | Coordinators edit on `/admin/schedule` (grid, board, side panel) through `setSlot`, `setNote`, `setStandby`, `setLearning`. The Sheet holds the result                                                                                                   |
-| Away dates per service row                                                                         | Schedule H; `swap_addAway_`, `hk_awayWarnings_`, `hk_awayToast_`                                            | `/my/availability` sends `checkIn` (behind `FORMS_IN_APP`); "Mark away" sends `setAway`. Nothing stored in D1, by rule                                                                                                                                   |
+| Away dates per service row                                                                         | Schedule H; `swap_addAway_`, `hk_awayWarnings_`, `hk_awayToast_`                                            | **Hub-first** since 2026-12-03 (`AWAY_HUB` on): `away_dates` in D1, then `setAway` / `setMyWishes`; `/admin/away` lists differences                                                                                                                      |
 | Roster: who is On rota, services, max a month, wishes, contact                                     | Roster A to R; `setupRosterWishes_`, `hk_maxChoices_`                                                       | `setMyWishes` writes K to R of the person's own row. Coordinators also add people and edit status, last date, email, services and max a month (`addRosterPerson`, `setRosterField`, contract 1.8, `/admin/roster`). Never phones, notes or a deleted row |
 | Training states per job                                                                            | Training tab; `syncTrainingRows`, `af_readTraining_`                                                        | Sign-offs and the Training board write `setTraining`, up only                                                                                                                                                                                            |
 | Setup: service names, times before and after the swap date, coordinators (C10), extra recipients   | Setup tab                                                                                                   | `/admin/setup` edits service names, times and the swap date (`setSetupValue`, contract 1.8). Coordinators (C10) and extra recipients (C12) stay in the Sheet                                                                                             |
@@ -51,39 +54,76 @@ deploy file; the source is `weekly_email.gs` plus the modules. "Hub today" is as
 | Capacity and shortage counts                                                                                                                                                                                              | `hk_capacity_`, `dg_summary_`                                                                   | **Built** as queries: `/admin/health`, `/admin/report`, the "Needs you" queue                                                                                                                                                                                 |
 | Invite replies counting as a "no"                                                                                                                                                                                         | `cal_syncReplies_`, `cal_rsvpAlert_`                                                            | Not built; depends on Google Calendar (see below). The hub has "I'll be there" instead, and "Not yet" is not a no                                                                                                                                             |
 
-### Emails (all sent by Apps Script `MailApp`)
+### Emails (refreshed 2026-12-08)
 
-The hub sends no email today and has no sending path. It can build the three short emails
-(`POST /api/emails`, words edited on `/admin/emails`), but only the script's preview
-functions call it.
+Since 2026-12-08 the hub has its own sender (Resend, the church's media address, docs/SWITCH.md
+"Hub mail") and builds almost every email kind, with leader controls on `/admin/emails`. Only the
+sign-in email is switched on. Every other `MAIL_*` switch is off, so the script still sends
+everything below except sign-in. The rule for each switch is the one in docs/EMAIL-PLAN.md:
+test with `MAIL_TEST_TO`, delete the script's trigger, then set the hub switch. Never both.
 
-| Email                                                              | Trigger                             | Function                                                                                 | Hub today                                    |
-| ------------------------------------------------------------------ | ----------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Team email, with "Also this week" and "Later on Sunday"            | Wed 9 am                            | `sendWeeklyEmail_` (`weekly_email.gs`)                                                   | Built (short version), dormant               |
-| Personal Friday reminder with the job checklist                    | Fri 9 am                            | `sendFridayReminders_`                                                                   | Built (short version), dormant               |
-| Special-service reminder, two days before                          | Daily 9 am                          | `sendSpecialReminders_`                                                                  | Not built                                    |
-| Monthly summary to coordinators, with the shortage box             | 1st, 8 am                           | `sendMonthlyDigest_`, `dg_buildHtml_`                                                    | Built (short version), dormant               |
-| Quarterly away-dates request                                       | 1st, 9 am (acts Dec, Mar, Jun, Sep) | `sendAvailabilityRequest_`                                                               | Not built; would point at `/my/availability` |
-| Monthly PDF poster, with booth cards                               | 25th                                | `sendMonthlyPoster_`, `pst_buildHtml_`                                                   | Not built                                    |
-| "Your next 3 months" per person                                    | 25th, 10 am                         | `sendMyDates_`, `md_html_`                                                               | Not built; the calendar feed covers part     |
-| December thank-yous                                                | 20th                                | `sendThankYous_`, `ty_counts_`                                                           | Not built; in-app thanks exist               |
-| Monday housekeeping report                                         | Mon 7 am                            | `hk_problems_`, `hk_problemsHtml_`                                                       | Partly: rota health and "Needs you"          |
-| Coordinator alerts: cover needed, form answers, problems, failures | On submit or on error               | `swap_cantMakeIt_`, `onJoinSubmit`, `onTrainingSubmit`, `onProblemSubmit`, `sendFailed_` | In-app notices exist; email still the Sheet  |
-| Sign-in link and "Try a Sunday" notice                             | On request from the hub             | `sendSignIn`, `notifyEnquiry` (`site.gs`)                                                | The hub asks; the Sheet sends                |
+| Email                                                                   | Script trigger (function)                                         | Hub today (2026-12-08)                                                                                                                         | Hub switch                         |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Sign-in link and code                                                   | on request (`sendSignIn`)                                         | **Hub sends** (on since 2026-12-08); the script is the fallback if a send fails                                                                | `MAIL_SIGNIN` on                   |
+| "Try a Sunday" enquiry to the leads                                     | on request (`notifyEnquiry`)                                      | Built, off; the script sends, and stays the fallback                                                                                           | `MAIL_ENQUIRY`                     |
+| Friday reminder with the checklist link                                 | Fri 9 (`sendFridayReminders`)                                     | Built, off. Standby and learning notes not in the hub copy yet (EMAIL-PLAN batch 2)                                                            | `MAIL_FRIDAY`                      |
+| Wednesday team email                                                    | Wed 9 (`sendWeeklyEmail`)                                         | Built, off. Blocked: Roster D ("Gets rota") is not in the snapshot, so the hub would miss staff readers and mail people who said no            | `MAIL_WEEK`                        |
+| Special-service reminder, two days before                               | daily 9 (`sendSpecialReminders`)                                  | Built, off                                                                                                                                     | `MAIL_SPECIAL`                     |
+| Your next 3 months                                                      | 25th (`sendMyDates`)                                              | Built, off; carries the calendar file and feed link                                                                                            | `MAIL_DATES`                       |
+| Monthly poster PDF                                                      | 25th (`sendMonthlyPoster`)                                        | Built, off: a printable hub page instead of a PDF (Nathan, 2026-12-08)                                                                         | `MAIL_POSTER`                      |
+| Quarterly away-dates request                                            | 1st (`sendAvailabilityRequest`, acts Mar, Jun, Sep, Dec)          | Built, off; points at `/my/availability` (`AWAY_HUB` is on)                                                                                    | `MAIL_AWAY`                        |
+| December thank-yous                                                     | 20th (`sendThankYous`)                                            | Built, off                                                                                                                                     | `MAIL_YEAR`                        |
+| Monthly summary to leaders                                              | 1st 8 (`sendMonthlyDigest`)                                       | Built, off, as the daily leaders' summary with a first-of-month section. Setup C12's extra addresses get nothing from the hub yet              | `MAIL_LEADERS`                     |
+| Rota changed, cover ask and cover found, swap news                      | none (the script never sent these)                                | Built, off; new emails, no trigger to remove                                                                                                   | `MAIL_ROTA`, `MAIL_COVER`          |
+| News, learning, meetings, Monday summary; gear, shoots, events, welcome | none                                                              | Built, off; new emails, no trigger to remove                                                                                                   | `MAIL_DIGEST` and the seven others |
+| Creative shoot week and Creative leader alerts                          | none                                                              | Built, off                                                                                                                                     | `CREATIVE_EMAILS`                  |
+| "I can't make it" alert to leaders                                      | inside the action (`cantMakeIt`)                                  | Not moved: the action emails by itself and cannot be told not to. Needs a contract revision                                                    | none yet                           |
+| Check-in clash, training answers, problem report alerts                 | inside the actions (`checkIn`, `trainingUpdate`, `reportProblem`) | Not moved: `silent` exists, but nothing could ask the script to send if the hub's send then failed. Needs a contract revision with a fallback  | none yet                           |
+| New volunteer (Join form)                                               | the Join Google Form's trigger                                    | Not moved; the hub never sees it. Ends when the Join form closes (`/try` replaces it)                                                          | none                               |
+| Calendar invites and the "said no" alert                                | daily (`syncCalendar`, `cal_syncReplies_`)                        | Replaced by calendar files in the dated emails plus the feed (Nathan, 2026-12-08, hub only). Trigger deleted at cutover, old events left alone | none                               |
+| Monday housekeeping report, send-failed and error alerts                | Mon 7 and on error (`hk_problems_`, `sendFailed_`, `runSafely_`)  | Stays with the script while it runs anything; ends with it                                                                                     | none                               |
+| Worship "no documents yet"                                              | Thu (`worshipTick`)                                               | Stays: it reports the worship import, which stays in the script                                                                                | none                               |
 
-Push to phones is built and off (docs/REFERENCE.md "Install and push"). It can carry some alerts but
-does not replace email.
+**Order to switch them, one kind at a time** (each: test with `MAIL_TEST_TO` on its real day,
+delete the trigger, set the switch, delete `MAIL_TEST_TO`, watch `/admin/emails/history` for
+the next send; way back is deleting the switch and recreating the trigger). Nothing that
+touches a Sunday email moves within three weeks of a special service, so after `MAIL_ENQUIRY`
+the rest waits for January, after Christmas Eve.
+
+1. `MAIL_ENQUIRY` (now is fine: no trigger, the script stays the fallback).
+2. `MAIL_COVER`, then `MAIL_ROTA` (new emails; turning them on first means volunteers already
+   know hub email before anything they rely on moves).
+3. `MAIL_FRIDAY`, once its standby and learning notes are built (trigger `sendFridayReminders`).
+4. `MAIL_SPECIAL` before the first 2027 special service (Ash Wednesday), with a Friday behind it
+   (trigger `sendSpecialReminders`).
+5. `MAIL_WEEK`, after a contract revision puts Roster D in the snapshot (trigger
+   `sendWeeklyEmail`). This is the one volunteers notice most, so it goes after two clean
+   Fridays.
+6. `MAIL_DATES` and `MAIL_POSTER` on a 25th (triggers `sendMyDates`, `sendMonthlyPoster`).
+   With them the calendar files reach everyone, which is the condition for deleting
+   `syncCalendar` at cutover.
+7. `MAIL_LEADERS` on a 1st, once Setup C12 is a hub setting (trigger `sendMonthlyDigest`).
+8. `MAIL_AWAY` on 1 March (trigger `sendAvailabilityRequest`).
+9. The leader alerts ("I can't make it", check-in, training, problem): one contract revision
+   that lets the hub send them, with the script sending only when the hub says it failed.
+10. `MAIL_YEAR` for December 2027 (trigger `sendThankYous`; December 2026 stays with the script,
+    it is 12 days away).
+11. The news, learning, gear, shoots, events and welcome emails whenever wanted: they replace
+    nothing in the script, so they are not on the retirement path.
+
+Push to phones is on for everyone (docs/REFERENCE.md "Install and push") and carries the
+urgent alerts too, but it does not replace email.
 
 ### Forms, calendar, logs
 
-| Job                                                                                       | Where                                                                                               | Hub today                                                                                                                                                                                                                                                        |
-| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Six Google Forms: swap, away, check-in, join, training, problem                           | `forms.gs`, `checkin.gs`, `join.gs`, `training.gs`, `problems.gs`                                   | Check-in, training and problem are hub screens, dormant behind `FORMS_IN_APP` and `SITE_FORMS`; away is `/my/availability`; swap is `/my/swap`; join is the public `/try` form (D1 `enquiries`). All except swap and join still go through the Sheet's form code |
-| Form lists refreshed weekly                                                               | `swap_refreshChoices_`, `refreshFormTexts`, `refreshAwayForm`, `jn_refreshDates`, `tf_refreshNames` | Disappear once the Google Forms close                                                                                                                                                                                                                            |
-| Calendar invites, with an 8-week window                                                   | `syncCalendar_`, `cal_buildDesired_`, `cal_diff_` (`extras.gs`)                                     | Per-person `.ics` feed built (docs/REFERENCE.md "Calendar feed"), off until `LINK_SECRET` is set. No replies                                                                                                                                                     |
-| Change Log, Swap Log, Join Log, Training Log, Problem Log, Check-in Log, Availability Log | `hk_logChange_`, the form handlers                                                                  | `/admin/logs` mirrors four; `audit` records every hub write                                                                                                                                                                                                      |
-| Weekly backup (newest 8 kept)                                                             | `weeklyBackup_`                                                                                     | Daily D1 backup of app-owned tables to R2 (`docs/BACKUPS.md`). The rota mirror is rebuilt from the Sheet, so it is not the safety net yet                                                                                                                        |
-| Formula tabs: This Sunday, By Person, Dashboard, Tally                                    | `hk_comingUpFormula_`, `hk_byPersonIndexFormula_`, `ranges.gs`                                      | Mostly covered: `/admin`, `/admin/schedule`, `/admin/people/<name>`, `/admin/health`, `/admin/report`. Ask coordinators which tab they still open, and why                                                                                                       |
+| Job                                                                                       | Where                                                                                               | Hub today                                                                                                                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Six Google Forms: swap, away, check-in, join, training, problem                           | `forms.gs`, `checkin.gs`, `join.gs`, `training.gs`, `problems.gs`                                   | Check-in, training and problem are hub screens, on since 2026-12-02 (`FORMS_IN_APP`, `SITE_FORMS`); away is `/my/availability`; swap is `/my/swap`; join is the public `/try` form (D1 `enquiries`). All except swap and join still go through the Sheet's form code |
+| Form lists refreshed weekly                                                               | `swap_refreshChoices_`, `refreshFormTexts`, `refreshAwayForm`, `jn_refreshDates`, `tf_refreshNames` | Disappear once the Google Forms close                                                                                                                                                                                                                                |
+| Calendar invites, with an 8-week window                                                   | `syncCalendar_`, `cal_buildDesired_`, `cal_diff_` (`extras.gs`)                                     | Per-person `.ics` feed built and working (`LINK_SECRET` is set; docs/REFERENCE.md "Calendar feed"), and calendar files in the dated emails. No replies, by decision (hub only, 2026-12-08)                                                                           |
+| Change Log, Swap Log, Join Log, Training Log, Problem Log, Check-in Log, Availability Log | `hk_logChange_`, the form handlers                                                                  | `/admin/logs` mirrors four; `audit` records every hub write                                                                                                                                                                                                          |
+| Weekly backup (newest 8 kept)                                                             | `weeklyBackup_`                                                                                     | Daily D1 backup of app-owned tables to R2 (`docs/BACKUPS.md`). The rota mirror is rebuilt from the Sheet, so it is not the safety net yet                                                                                                                            |
+| Formula tabs: This Sunday, By Person, Dashboard, Tally                                    | `hk_comingUpFormula_`, `hk_byPersonIndexFormula_`, `ranges.gs`                                      | Mostly covered: `/admin`, `/admin/schedule`, `/admin/people/<name>`, `/admin/health`, `/admin/report`. Ask coordinators which tab they still open, and why                                                                                                           |
 
 ## 3. What moves, and in what order
 
@@ -91,59 +131,163 @@ Each stage is small, reversible, and has a way to run the old and the new togeth
 Do not start a stage until the one before has run clean for at least a month, and not
 within three weeks of a special service.
 
-| Stage                                 | What changes                                                                                                                                                        | Old and new side by side                                                                                         | How to undo                                                   | Status (2026-12-02)                                                                                                                                                            |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0. Measure                            | Write each rule in section 2 as a plain-language test, using real past rotas (names replaced). No behaviour change                                                  | The Sheet only                                                                                                   | Nothing to undo                                               | Mostly done for the draft (`rota-draft.spec.ts`). Missing: job alternation, special services, leavers                                                                          |
-| 1. Read parity                        | The hub shows everything the Sheet's views show from D1. Coordinators stop needing the Sheet to look things up                                                      | A "diff" page compares hub numbers to the Sheet's numbers each night                                             | Turn the page off                                             | Views built; the nightly diff page is not                                                                                                                                      |
-| 2. Move the building, not the sending | The hub builds each email from D1 and the Sheet sends it, one email at a time                                                                                       | For a month both prepare it; only the Sheet sends. A coordinator compares them                                   | Switch that email back to the Sheet's own builder             | Three short emails built and previewable; none switched over                                                                                                                   |
-| 3. Planning in the hub                | Drafts and cover suggestions come from the hub                                                                                                                      | Same inputs, two outputs, a diff of who differs and why                                                          | Stop showing the hub's draft                                  | Further than planned: coordinators already apply drafts from the hub. The side-by-side diff was skipped                                                                        |
-| 4. Away dates and swaps               | Away, "Can't make it", swaps and wishes are hub-first, then written to the Sheet by the existing actions                                                            | Writes go to both; a nightly check finds any difference                                                          | Flip the lead back to the Sheet; D1 is rebuilt from the Sheet | Away dates built hub-first behind `AWAY_HUB` (2026-12-03, off): D1 first, then `setAway`; the Away check lists differences. Swaps and the other wishes still write Sheet-first |
-| 5. The hub keeps the rota             | The sync stops replacing the rota tables (section 5). Coordinators edit in the hub; the Sheet cell is written after by an action. Hub is master for Schedule B to K | Sheet hand-edits still arrive through `siteEditNotify`; conflicts show in `audit` and a coordinator settles them | Back to Sheet-first: stop accepting hub edits                 | Not started. This is the real switch-over                                                                                                                                      |
-| 6. Forms in the hub                   | Check-in, away, training and problem write to D1 first; the Google Forms stay open for one quarter                                                                  | Both open; answers from the old form are copied in by the existing handlers                                      | Re-open the form links; they never closed                     | Screens built and dormant (`docs/SWITCH.md`)                                                                                                                                   |
-| 7. Own the emails                     | The hub sends through a church-owned sending path (section 9), starting with sign-in emails                                                                         | Sheet sender stays as the fallback for each email until the new one has delivered cleanly for a month            | Switch a single email type back                               | Not started; needs the sender decision. The longest piece                                                                                                                      |
-| 8. Housekeeping in the hub            | Adding Sundays, special services (Easter rule), retiring leavers and backups run as Worker scheduled jobs                                                           | Hub job writes a report of what it would change for a month while the Sheet's job still runs                     | Turn the job off; the Sheet's job never stopped               | Not started                                                                                                                                                                    |
-| 9. Sheet becomes a mirror             | The hub is master for everything; a nightly job writes a copy to the Sheet for anyone who likes it                                                                  | Hub master, Sheet a write-only copy                                                                              | Re-enable Sheet-first (data comes back from the copy)         | Not started                                                                                                                                                                    |
-| 10. Archive or read-only report       | The Sheet stays as a read-only report or is archived with its backups                                                                                               | Not needed                                                                                                       | Restore from the last copy                                    | Not started                                                                                                                                                                    |
+| Stage                                 | What changes                                                                                                                                                        | Old and new side by side                                                                                         | How to undo                                                   | Status (2026-12-08)                                                                                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0. Measure                            | Write each rule in section 2 as a plain-language test, using real past rotas (names replaced). No behaviour change                                                  | The Sheet only                                                                                                   | Nothing to undo                                               | Mostly done for the draft (`rota-draft.spec.ts`). Missing: job alternation, special services (Easter rule), leavers. Needed before cutover step A6 |
+| 1. Read parity                        | The hub shows everything the Sheet's views show from D1. Coordinators stop needing the Sheet to look things up                                                      | A "diff" page compares hub numbers to the Sheet's numbers each night                                             | Turn the page off                                             | Views built; the nightly diff is not. It becomes step A3 (the Schedule check), which also serves the overlap                                       |
+| 2. Move the building, not the sending | The hub builds each email from D1 and the Sheet sends it, one email at a time                                                                                       | For a month both prepare it; only the Sheet sends. A coordinator compares them                                   | Switch that email back to the Sheet's own builder             | Overtaken: the hub builds and can send nearly every kind (section 2, Emails). The Sheet sends all but sign-in until each switch moves              |
+| 3. Planning in the hub                | Drafts and cover suggestions come from the hub                                                                                                                      | Same inputs, two outputs, a diff of who differs and why                                                          | Stop showing the hub's draft                                  | Done in practice: coordinators apply drafts from the hub. The side-by-side diff was skipped; job alternation still has no hub rule                 |
+| 4. Away dates and swaps               | Away, "Can't make it", swaps and wishes are hub-first, then written to the Sheet by the existing actions                                                            | Writes go to both; a nightly check finds any difference                                                          | Flip the lead back to the Sheet; D1 is rebuilt from the Sheet | Away dates hub-first and ON since 2026-12-03 (`AWAY_HUB`). Swaps and the other wishes still write Sheet-first and move with step A2                |
+| 5. The hub keeps the rota             | The sync stops replacing the rota tables (section 5). Coordinators edit in the hub; the Sheet cell is written after by an action. Hub is master for Schedule B to K | Sheet hand-edits still arrive through `siteEditNotify`; conflicts show in `audit` and a coordinator settles them | Back to Sheet-first: stop accepting hub edits                 | Not started. Planned as steps A1 to A5 in section 3a (the Creative split's shape)                                                                  |
+| 6. Forms in the hub                   | Check-in, away, training and problem write to D1 first; the Google Forms stay open for one quarter                                                                  | Both open; answers from the old form are copied in by the existing handlers                                      | Re-open the form links; they never closed                     | Hub check-in, training, problem, away and swaps are ON (2026-12-02); they still write through the Sheet. Google Forms still open. Step A7          |
+| 7. Own the emails                     | The hub sends through a church-owned sending path (Resend, decided), starting with sign-in emails                                                                   | Sheet sender stays as the fallback for each email until the new one has delivered cleanly for a month            | Switch a single email type back                               | Sender live 2026-12-08 (Resend, church media address); sign-in ON; every other kind built and off. Switch order in section 2. Step E               |
+| 8. Housekeeping in the hub            | Adding Sundays, special services (Easter rule), retiring leavers and backups run as Worker scheduled jobs                                                           | Hub job writes a report of what it would change for a month while the Sheet's job still runs                     | Turn the job off; the Sheet's job never stopped               | Not started. Step A6                                                                                                                               |
+| 9. Sheet becomes a mirror             | Dropped (Nathan, 2026-12-08: archive, not a mirror). The frozen copy after A5 is the only run-in                                                                    | Hub master, Sheet a write-only copy                                                                              | Re-enable Sheet-first (data comes back from the copy)         | Not started. Step A8                                                                                                                               |
+| 10. Archive or read-only report       | The Sheet stays as a read-only report or is archived with its backups                                                                                               | Not needed                                                                                                       | Restore from the last copy                                    | Not started. Step A9                                                                                                                               |
 
 Stages 1 to 3 change nothing a volunteer would notice. Stages 4 and 5 are the first ones
 that change who is "right" when two people disagree. Stages 6 to 10 are optional and can
 stop anywhere.
 
-Suggested next step: finish stage 1 (the nightly diff), then decide section 9's questions 3
-and 11 (the sender and the Saturday fallback), because stages 5 and 7 cannot start without
-them.
+The sender question (old question 3) is settled: the hub sends from the church's media address
+through Resend. Suggested next step: Nathan answers what is still open in section 9, then build steps A1 to A3 dark
+while the emails move one at a time (section 2). Nothing is switched before January.
 
-## 3a. What stage 5 needs (written 2026-12-03, not started)
+## 3a. The AV cutover, step by step (planned 2026-12-08, nothing built)
 
-Stage 4 made away dates hub-first. Stage 5 makes the Schedule itself hub-first. Before it can
-start:
+This is stage 5 to stage 10 written the way the Creative split did it
+(`docs/CREATIVE-SPLIT-PLAN.md` step 5, docs/REFERENCE.md "Creative rota in the hub"), because
+that shape worked: tables built and filled from the Sheet while dark, one writer, an overlay
+that readers never notice, a two-switch cutover with the script first, a watch, then a freeze.
+The AV rota is bigger (Roster, Training, Setup, sign-in, the draft and the housekeeping all hang
+off it), so it is more steps, not a different method.
 
-- **Durable rota tables.** `services` and its slots stop being replaced by the sync. Each row
-  gets a version and "changed by", and `MIRROR_TABLES` loses them (section 5). The backup and a
-  tested restore come first.
-- **One edit path.** Every hub edit (Schedule grid, "Put them in", swaps, the draft's copy,
-  cover) writes D1 in one guarded statement with the expected value, then `setSlot`, recording
-  the Sheet's answer on the row: the shape `away_dates` uses now.
-- **Sheet hand-edits.** `siteEditNotify` already tells the hub when a cell changes. In stage 5
-  that ping becomes a proposed change: applied when the hub row still holds what the Sheet had
-  before, otherwise listed as a conflict for a coordinator, like the Away check.
-- **A Schedule check.** The nightly comparison, widened from away dates to every slot, with the
-  same "settle one at a time" page. Four clean weeks of it is the go signal (section 8).
-- **History.** The change history table (section 5), so an edit can be undone without the
-  Sheet's Change Log.
-- **What stage 4 left.** Swaps and the other wishes (serve with, not with, services) still write
-  Sheet-first; move them with the Schedule, not before.
+Every step is its own PR, ships dark, and is safe to stop after. Nothing rota-changing ships
+Thursday to Monday, and no switch moves within three weeks of a special service.
+
+### The steps at a glance
+
+Size: S is one short PR, M one solid PR with specs, L two or three PRs. "Switch" is what turns
+the step on; all are off until Nathan says yes.
+
+| Step                                           | Size | Switch                                                                          | Undo                                                                         | Go signal                                                                                                  |
+| ---------------------------------------------- | ---- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| A0. Ready: restore rehearsal and Sheet tests   | S    | none                                                                            | nothing to undo                                                              | A D1 restore into a scratch database worked; job alternation, specials and leavers have tests              |
+| A1. Durable rota tables, filled from the Sheet | L    | none (the import runs on every pull while `AV_IN_HUB` is off)                   | stop the import; the tables are unread                                       | The pull's comparison shows zero differences for two weeks                                                 |
+| A2. One edit path and the overlay              | L    | Worker secret `AV_IN_HUB` (off: every write goes to the Sheet exactly as today) | nothing to undo while off                                                    | Every caller of `setSlot` and friends goes through the one writer, with specs; a rehearsal on fixture data |
+| A3. The Schedule check                         | M    | none (read only, shows on `/admin`)                                             | turn the card off                                                            | Four clean weeks of the check with the Sheet still master (stage 1's go signal)                            |
+| A4. Roster, Training and Setup (C10) in D1     | L    | same `AV_IN_HUB`                                                                | delete the secret; sign-in reads Setup C10 again                             | `accessFor` gives the same answer from D1 and from the snapshot for every Roster row and every C10 name    |
+| E. Emails off the script                       | L    | one `MAIL_*` per kind (section 2)                                               | delete that switch, recreate that trigger                                    | Every Sunday email the script sends has a hub switch on and two clean sends behind it                      |
+| A5. Cutover day                                | S    | Script property `AV_IN_HUB`, then the Worker secret `AV_IN_HUB`                 | delete both, then settle what the hub changed (as the Creative "Going back") | A0 to A4 and E done, a weekday, no special service within three weeks, Nathan and one AV leader agree      |
+| A6. Housekeeping jobs                          | M    | runs in report-only mode from A1; writes only once `AV_IN_HUB` is on            | turn the job off; the Sheet's job never stopped until A5                     | A month of "would add" reports matching what the Sheet's Monday job did, across one special service        |
+| A7. Forms                                      | M    | none new (the hub forms are on); each Google Form closes on its own             | re-open a form link                                                          | A quarter with no answer on a Google Form                                                                  |
+| A8. Saturday safety net: next Sunday offline   | S    | none (on for leaders once built)                                                | remove the page from the saved list                                          | A leader opens it in flight mode on a phone and sees the next Sunday's jobs                                |
+| A9. Archive                                    | S    | none (Nathan copies, then sets the file view only)                              | make the Sheet editable again and run A5's undo                              | A5's two-week watch clean, the freeze in place, A6 writing, and Nathan plus Josh or Leslie agree           |
+
+### What each step does
+
+**A0. Ready.** Rehearse a restore of the daily R2 backup into a scratch D1 database and read a
+few rows back (docs/BACKUPS.md). Add the three missing rule tests from stage 0: job alternation
+(`af_balanceJobs_`, needs a hub rule too), special services with the Easter rule, and retiring
+leavers after their last Sunday.
+
+**A1. Durable rota tables.** New app-owned tables beside the mirror, named for AV so the Creative
+tables stay separate: the Sunday rows with their six job slots, note, Standby and Learning; the
+Roster fields the hub uses (status, last Sunday, services, max a month, the wishes K to R, gets
+rota, guardian, email); Training per job; the Setup values (service names and times, swap date,
+the specials table); and an append-only history table (who, when, field, old, new, source).
+Each row has a version and "changed by". A one-off import style copy runs on every pull while
+the switch is off (`importCreative` is the model) and compares each field, keeping a count.
+Phones and the Roster notes (I) are not copied: they stay in the Sheet and its archive, by the
+existing rule. Past Sundays are imported too, because milestones and "Your year" read them.
+The mirror tables stay as they are; `MIRROR_TABLES` changes only at A5.
+
+**A2. One edit path.** `src/lib/server/av-rota.ts` becomes the only writer, exactly as
+`creative-rota.ts` is for Creative. Every hub write that today calls `setSlot`, `setNote`,
+`setStandby`, `setLearning`, `setTraining`, `setRosterField`, `addRosterPerson`,
+`setSetupValue`, `addSpecialService`, `setDraftCell`, `applyDraft`, `setAway` or `setMyWishes`
+goes through it: the schedule grid, "Put them in", swaps (`writeBoth`), cover yes, ask in turn,
+"I can make it after all", "I can't make it" clearing a cell, sign-offs and the draft. Off, it
+calls the Sheet as today. On, it makes one guarded write with `expected` and the row version,
+writes a history row, and answers the same shapes (`hubAvAction`, like `hubCreativeAction`).
+`overlayAv` lays the tables over the snapshot before the mirror is written, so no screen reads
+the new tables directly. Swaps and wishes, still Sheet-first after stage 4, move here.
+
+**A3. The Schedule check.** The Away check (`/admin/away`) widened to every slot, Standby,
+Learning, the Roster fields and Training: a "Sheet and hub" card on the AV Today, settled one
+row at a time. Before the cutover it compares the Sheet with the import (the go signal for A5).
+After it, it compares the hub with the Sheet's frozen copy, where a difference is expected and
+only matters if someone goes back.
+
+**A4. Roster, Training and Setup.** The parts of the Sheet that decide who may sign in. Setup
+C10 (AV leaders) becomes a hub list that only admins change, on the Roles screen, audited, and
+`accessFor` reads it once the switch is on; C12 (extra summary recipients) becomes the hub
+setting EMAIL-PLAN already names. Roster D ("Gets rota") lands in the hub here too, which is
+also what `MAIL_WEEK` needs. The coordinator Roster and Setup pages keep working, now writing
+D1. Sign-in is the one place a mistake locks people out, so this step gets its own comparison:
+for every Roster row and every C10 name, the D1 answer equals the Sheet's.
+
+**E. Emails off the script.** Section 2's order. It has to finish before A5, because once the
+script stops reading the AV rota it can no longer build a Wednesday or Friday email. Calendar
+invites go at A5 (Nathan's 2026-12-08 decision), once the dated emails carry calendar files.
+
+**A5. Cutover day.** The Creative steps, for AV. Last look at the Sheet and a clean Schedule
+check; Script property `AV_IN_HUB` = `on` (the script refuses AV writes with `moved`, stops
+reading the rota for anything it still sends, and its `syncCalendar` trigger is deleted); within
+minutes, the Worker secret `AV_IN_HUB` = `on`, and the next pull sets the hub's `hub_since` and
+stops the import for good. Check by putting yourself on a far Sunday and taking it off: both
+save at once, the Sheet does not change, the audit and history have the rows. Then two weeks of
+watching cover, swaps, "I can't make it", sign-in and the Sunday emails, and then the script
+freezes the AV tabs (warning-only protection, a header note, no values changed). The rule
+"The Google Sheet is the master" in CLAUDE.md and the rota rules change in the same PR as the
+switch instructions.
+
+**A6. Housekeeping.** Worker jobs from the pull: add Sundays up to the end of next year, the
+specials table with the Easter rule (`sp_plan_`, `sp_easter_` ported with A0's tests), retire
+leavers after their last Sunday, and the Monday problems report folded into the leaders'
+summary. Each runs in report-only mode from A1 ("would add 2 Sundays") so its output can be
+compared with the Sheet's Monday job for a month, then writes once `AV_IN_HUB` is on.
+
+**A7. Forms.** The hub screens are already on. After A5 they write D1 through the one writer
+instead of the Sheet. The remaining Google Forms (swap, away, check-in, training, problem, join)
+close one at a time after a quarter with no answers; join is already `/try`. The leader alerts
+from them move with step 9 of the email order.
+
+**A8. Saturday safety net.** Decided 2026-12-08: if the hub is down on a Saturday, the
+fallback is the emails people already have from the week (the Wednesday email, the Friday and
+special reminders, the calendar files in them), which is what tells people to be there anyway.
+One small addition: a last-good copy of the next Sunday (services, jobs and first names, the
+same as the leaders see on Today, no contacts) that the service worker keeps on a leader's phone
+under its saving rules (`isSavedPath`, one person at a time, never anything under `/admin`),
+so a leader can open it with no signal or with the hub down. A change made while the hub is down
+is passed on by message and entered once it is back. There is no nightly mirror Sheet.
+
+**A9. Archive.** Decided 2026-12-08: the end state is the Sheet archived with its backups, not a
+mirror. After A5's two-week watch and the freeze (that frozen copy is the short run-in), take a
+final copy into church storage (Drive, owned by the church account in docs/OWNERSHIP.md), set
+the Sheet to view only, and delete every trigger except the worship import, which stays
+(Creative split answer 18). The formula tabs (This Sunday, By Person, Dashboard, Tally) stop
+updating then; the hub's own pages cover them (section 2). The script's own fault alerts end
+here.
+
+### What the Sheet is during all this
+
+Until A5 the Sheet is the master and nothing a volunteer sees changes: steps A1 to A4 only add
+tables, comparisons and a switch that is off. From A5 the hub is the master and the Sheet is a
+frozen copy for a short run-in, then an archive (A9). The way back stays open until A9:
+delete both `AV_IN_HUB` switches and settle the Schedule check's list into the Sheet, exactly as
+the Creative "Going back" does.
 
 ## 4. What the Sheet is at each stage
 
-| After stage | The Sheet is                                                                          | The hub is                                                                                  |
-| ----------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Today       | Master; sends every email; owns the forms, calendar and housekeeping                  | The everyday screen for edits, drafts and cover, writing through the Sheet; owns checklists |
-| 3           | Master                                                                                | Where drafts and cover come from                                                            |
-| 5           | Master for the edit history and for hand-edits; hub-first for Schedule columns B to K | Master for Schedule B to K, away, wishes                                                    |
-| 7           | Master only of what the hub has not taken                                             | Master of data, sender of mail                                                              |
-| 9           | A mirror, rebuilt nightly. Hand-edits are discouraged and flagged                     | Master                                                                                      |
-| 10          | A read-only report or an archive                                                      | Master                                                                                      |
+| After stage | The Sheet is                                                                                        | The hub is                                                                                                                    |
+| ----------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Today       | AV master; sends every email but sign-in; owns the forms' writes, calendar invites and housekeeping | The everyday screen for edits, drafts and cover, writing through the Sheet; owns checklists, away dates and the Creative rota |
+| 3           | Master                                                                                              | Where drafts and cover come from                                                                                              |
+| 5           | Master for the edit history and for hand-edits; hub-first for Schedule columns B to K               | Master for Schedule B to K, away, wishes                                                                                      |
+| 7           | Master only of what the hub has not taken                                                           | Master of data, sender of mail                                                                                                |
+| 9           | Frozen read-only copy (the run-in after A5); no nightly rebuild                                     | Master                                                                                                                        |
+| 10          | A read-only report or an archive                                                                    | Master                                                                                                                        |
 
 ## 5. Data model changes in D1 (described, not written)
 
@@ -165,12 +309,12 @@ tables, so the first change is that the sync stops replacing them.
 - **Rules as data.** Per person: services allowed, max a month, never-on Sundays, not two
   weeks running, serve with and not with. Today these are Roster columns K to R; they
   become typed columns, not free text.
-- **Away dates.** Decided 2026-12-03 and built: `away_dates` (migration 0126) holds single
+- **Away dates.** Decided 2026-12-03, built and on since that day: `away_dates` (migration 0126) holds single
   days, stretches and "never the Nth Sunday" patterns with who set them, ended never deleted,
   behind the Worker secret `AWAY_HUB` (docs/REFERENCE.md "Away dates in the hub").
-- **Email outbox.** Every email the system means to send: kind, recipients, status,
-  attempts, sent time. Gives retries and a "what did we send" record. `email_sends` holds
-  counts today, never who; an outbox would hold recipients, so it needs narrow access.
+- **Email outbox.** Built differently (2026-12-08): `member_mail` is the once-only claim per
+  person and kind, `email_sends` holds counts, and `/admin/emails/history` shows what went.
+  No recipient list is kept beyond the claim.
 - **Forms answers.** One generic table with a kind: submitted time, answers as JSON, how
   it was applied.
 - **Special services table.** The yearly list with a named-day rule (an Easter-based rule
@@ -193,17 +337,17 @@ rows a year), so size should be fine.
 | Email deliverability from a new sender (spam folder, daily limits)       | Move one email type at a time. Use a church domain with proper sender records. Keep the Sheet sending as a fallback. Count what bounces                                  |
 | Volunteers miss things when the email changes                            | Audience is 14 to 50, phone first. The Wednesday email stays an email. Test each change with a real volunteer before it ships                                            |
 | One maintainer                                                           | Write the rules and the runbook as the work goes. Give the church a second person who can deploy and read logs. Keep the stack small                                     |
-| Data loss                                                                | History table, daily D1 backup to R2, and the Sheet mirror give three copies. Test a restore once before stage 5                                                         |
+| Data loss                                                                | History table, daily D1 backup to R2, and the archived Sheet give three copies. Test a restore once before stage 5                                                       |
 | D1 limits or an outage                                                   | Keep the Sheet as an emergency copy until stage 10. The hub already falls back to its last good copy; keep that behaviour                                                |
-| Formulas other people rely on (This Sunday, By Person, Dashboard, Tally) | Ask who still opens each tab. Leave the formula tabs working on the mirror at stage 9                                                                                    |
+| Formulas other people rely on (This Sunday, By Person, Dashboard, Tally) | Ask who still opens each tab. They freeze at the archive; the hub pages replace them                                                                                     |
 | Two masters disagree during stages 4 and 5                               | Name one lead per field at each stage. Log every conflict. A coordinator settles it in one tap                                                                           |
 | Google changes something (Apps Script limits, form behaviour)            | Stages that reduce Google dependency also reduce this risk; do not rush them for that reason alone                                                                       |
 | A bug ships on a Saturday                                                | No rota-changing releases between Thursday and Monday. Every change flag-gated and off by default                                                                        |
 
 ## 7. What should not move (and why)
 
-- **Google Calendar invites, at first.** Volunteers use the invite replies and their phone
-  calendars. The feed supplements but does not replace the reply behaviour.
+- **Google Calendar invites** were on this list; Nathan chose hub only on 2026-12-08, so they
+  go at cutover (section 3a, A5) and calendar files plus the feed replace them.
 - **The Wednesday email as a habit.** Even when the hub builds it, it stays an email.
 - **The master data for any field before the hub can edit it well.** Do not take over a
   column just because the hub can show it.
@@ -242,22 +386,30 @@ Per stage:
 | 9     | Two quarters at stage 8 with no hand-edit conflicts; coordinators say they no longer open the Sheet to edit                          |
 | 10    | One full year of rota has run from the hub; an archive copy exists in church storage                                                 |
 
-## 9. Open questions for the maintainer
+## 9. Decisions (rewritten 2026-12-08)
 
-1. Which coordinators decide each stage, and how much of their time can each stage ask for?
-2. Should the hub stay the front door only, with the Sheet kept as the master for good?
-   Stages 1 to 4 are worth doing either way. Is that the right place to pause?
-3. Where would the church want email to come from (a Workspace address, a dedicated Gmail,
-   or a church domain with a sending service)? Who holds the login?
-4. Who is the second person who can deploy and read logs if the maintainer is away?
-5. Which of the Sheet's formula tabs does anyone still open, and for what?
-6. Will the Google Forms keep running in parallel, and for how long?
-7. Calendar invites: keep the Google Calendar path, or move to the feed and drop the
-   reply-based "no" alerts?
-8. How long does the church want the old rota history kept, and where?
-9. Is a rota change allowed to take effect without a coordinator tapping a button?
-   (Today the draft never applies itself.)
-10. What does "done" look like: Sheet archived, or Sheet kept as a mirror for good?
-11. Is it acceptable that the hub is the only place to edit from stage 5, even when it is
-    down? What is the manual fallback on the Saturday before a service?
-12. May away dates live in D1 once the hub is master? Today the rule is Sheet only.
+### Decided by Nathan, 2026-12-08
+
+1. **The leaders agree.** Josh and Leslie agree to the AV rota moving into the hub ("they
+   agree").
+2. **Saturday fallback: the week's emails.** "We send out emails throughout the week so people
+   know to be there." If the hub is down on the Saturday before a service, people already have
+   the Wednesday email, the reminders and the calendar files. Small safety net: a last-good copy
+   of the next Sunday leaders can open offline (section 3a, A8).
+3. **Archived, not a mirror.** At the end the Sheet is archived with its backups (A9). No
+   nightly mirror stage; the frozen copy after cutover is the only run-in.
+
+Also settled earlier: the sender (Resend from the church's media address, 2026-12-08), away
+dates in D1 (built and on, 2026-12-03), hub-only email including no Google invites
+(2026-12-08), and the worship import staying in the script (Creative split answer 18).
+
+### Still open, each with a recommended answer
+
+| #   | Decision                                  | Recommended answer                                                                                                                                                                                                                                                                                                    |
+| --- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4   | Who signs off each go?                    | **Nathan plus Josh or Leslie** for the switch-on of `AV_IN_HUB` (A2/A4), cutover day (A5) and the archive (A9). Steps that only add tables or comparisons (A0, A1, A3, A6 report-only, A8) are Nathan's alone. The Media head is told, not asked.                                                                     |
+| 5   | Old Google invites at cutover             | **Leave them, say so once.** `syncCalendar` is deleted at A5; events already on people's calendars stay (deleting them emails everyone a cancellation), and one line in the next Wednesday email says old invites no longer update and points to the calendar feed.                                                   |
+| 6   | How long is rota history kept, and where? | **All of it, in the hub, for good.** Past Sundays are imported at A1 (milestones and "Your year" read them), the history table keeps every change from A2 on, and the R2 backups follow docs/BACKUPS.md. The archived Sheet, with its Change Log and other log tabs, goes to church storage and is kept, not deleted. |
+
+Not blocking: who the second person is who can deploy and read logs, and whether a rota change
+may ever take effect without a leader's tap (today it never does; keep that).
