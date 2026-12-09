@@ -279,6 +279,10 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - Fetching ahead in the Academy (2026-12-05, `src/lib/learn-preload.ts`, docs/PERFORMANCE.md "Academy and guides"): only Home, Library and Progress (`ACADEMY_PLACES`, each on `isInstantMemory`) and the next lesson once this one is done (`nextLessonHref`); GET only, never the exam (its load opens a draw), never anything a form has still to change. An Academy or guide load never reads `url.pathname` or `url.search` outside a guard's refusal (it makes every chip or view switch a server trip) and never `await parent()` (it re-runs the whole frame's loads).
 - Never copy Churchfront's lessons or text into the hub or the repo: link to them. Course drafts live in `../crestview-church/Media/course-drafts`, seeded with `scripts/course-seed.mjs`; never commit them.
 
+## Worship band rota (building from 2026-12-09, hub setting `bandRota`, off)
+
+- docs/REFERENCE.md "Worship band rota". Band people are Roster people with `bandRota` (`band_members`, `overlayBand`); a band-only person is a `volunteer` with `worship:member`, never `av:member`, landing on `/worship`. Only `server/band-rota.ts` touches `band_*` tables; rules in `src/lib/band.ts`. Leaders are `worship:lead` and admins (`mayLead(roles, 'worship')`); never add `worship` to `LEADER_TEAMS` (it would hand worship leads the AV `leader` rows). Placeholder names only; first names to other volunteers; never red.
+
 ## Worship team (built 2026-11-23)
 
 - Grant roles `worship` and `worshipLead` (migration 0034); off the Roster they are base `guest` and land on `/worship`, the Worship workspace (sidebar and phone bar). Capabilities `worship.enter`, `worship.news`, `worship.guides` in the one map, rows in `roles.spec.ts`. docs/REFERENCE.md "Worship team".

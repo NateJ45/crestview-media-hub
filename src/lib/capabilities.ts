@@ -54,6 +54,13 @@ export type LeaderTeam = (typeof LEADER_TEAMS)[number];
 export const isLeaderTeam = (v: unknown): v is LeaderTeam => LEADER_TEAMS.includes(v as LeaderTeam);
 /** The words for each Leaders desk ("Leaders, AV"). */
 export const LEADER_TEAM_LABELS: Record<LeaderTeam, string> = { av: 'AV', creative: 'Creative' };
+/**
+ * The worship band's team. Its lead is the stored team role `worship:lead` (like `creative:lead`)
+ * plus admins, but it is NOT in LEADER_TEAMS: that list means "has a Leaders desk", and every
+ * `leader` token, desk switcher, leaders chat room and enquiry split reads it that way. The band
+ * desk lives under /worship, so `mayLead(roles, 'worship')` is the one question asked about it.
+ */
+export const WORSHIP_TEAM = 'worship' as const;
 /** The derived AV lead role: from Setup C10, never stored in team_members. */
 export const AV_LEAD = 'av:lead' as const;
 export type LeadRole = `${LeaderTeam}:lead`;
@@ -210,6 +217,14 @@ export const CAPABILITIES = {
 	 * (editors too) pass the route check as well. Every action also checks the item itself.
 	 */
 	'worship.news': ['worship:lead', 'coordinator', 'admin', 'editor'],
+	/** The worship band rota (server/band-rota.ts): read the band, its Sundays and setlists. */
+	'band.read': ['worship:member', 'worship:lead', 'coordinator', 'admin', 'creative:lead'],
+	/** Run the band rota: positions, templates, Sundays, seats, setlists. */
+	'band.manage': ['worship:lead', 'admin'],
+	/** Add, edit and take off band people, and read their details. Private. */
+	'band.people': ['worship:lead', 'admin'],
+	/** Read and move the band sign-up enquiries. */
+	'band.enquiries': ['worship:lead', 'admin'],
 	/**
 	 * Create, edit, publish, move and archive guides in the `worship` area only. The wider
 	 * guides.edit holders pass the route check too. Every action also checks the guide itself.
@@ -555,12 +570,12 @@ export function can(
  */
 export function mayLead(
 	who: { roles: readonly AnyRole[] } | readonly AnyRole[] | null | undefined,
-	team: LeaderTeam
+	team: LeaderTeam | typeof WORSHIP_TEAM
 ): boolean {
 	const roles = !who ? [] : Array.isArray(who) ? who : (who as { roles: readonly AnyRole[] }).roles;
 	const list = withTeamRoles(roles);
 	if (list.includes(ACTING_ROLE)) return false;
-	return list.includes('admin') || list.includes(leadRoleOf(team));
+	return list.includes('admin') || list.includes(`${team}:lead`);
 }
 
 /** The teams this person leads, in LEADER_TEAMS order (an admin: all of them). */

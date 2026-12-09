@@ -156,7 +156,7 @@ export function teamsScreen(i: TeamsScreenInput): TeamPersonRow[] {
 	for (const p of i.people) {
 		const key = `rota:${norm(p.rota)}`;
 		const derived =
-			isEligible(p) || p.creativeRota
+			isEligible(p) || p.creativeRota || p.bandRota
 				? derivedFrom({
 						rota: p.rota,
 						stored: [],
@@ -164,7 +164,8 @@ export function teamsScreen(i: TeamsScreenInput): TeamPersonRow[] {
 						training: isEligible(p) ? (trainingOf.get(norm(p.rota)) ?? null) : null,
 						services: isEligible(p) ? i.services : [],
 						today: i.today,
-						creativeRota: p.creativeRota
+						creativeRota: p.creativeRota,
+						bandRota: p.bandRota
 					})
 				: new Map<TeamId, DerivedSource[]>();
 		put(key, p.rota, '', true, chipsOf(derived, stored.get(key) ?? []));

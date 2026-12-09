@@ -245,7 +245,7 @@ export interface NoticeItem {
 	team?: NoticeTeam;
 }
 
-export type NoticeTeam = 'av' | 'creative';
+export type NoticeTeam = 'av' | 'creative' | 'worship';
 
 /** Kinds that are one team's by nature. Slot-based kinds say their own team. */
 export const KIND_TEAM: Partial<Record<ForYouKind, NoticeTeam>> = {

@@ -122,6 +122,7 @@ export const actions: Actions = {
 			youthAccount: f.has('youthAccount'),
 			teamFocus: f.has('teamFocus'),
 			coverCascade: f.has('coverCascade'),
+			bandRota: false,
 			teamChat: f.has('teamChat'),
 			chatMinors: f.has('chatMinors'),
 			gifSearch: f.has('gifSearch'),
@@ -145,6 +146,8 @@ export const actions: Actions = {
 		};
 		// "Ask in turn" is for someone who may edit the rota; anyone else keeps what is saved.
 		const before = settingsOfDoc(await getHubSettingsDoc(env.DB));
+		// No toggle on this page yet: a save keeps whatever the band switch holds.
+		values.bandRota = before.bandRota;
 		if (!f.has('coverCascadeHours')) values.coverCascadeHours = before.coverCascadeHours;
 		if (!f.has('creativeLeads')) values.creativeLeads = before.creativeLeads;
 		if (!f.has('voiceMinutesCap')) values.voiceMinutesCap = before.voiceMinutesCap;

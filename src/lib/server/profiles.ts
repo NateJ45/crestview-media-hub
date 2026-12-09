@@ -522,7 +522,8 @@ export async function loadDirectory(
 				training: row ?? null,
 				services,
 				today,
-				creativeRota: p.creativeRota
+				creativeRota: p.creativeRota,
+				bandRota: p.bandRota
 			});
 			const teams = new Set<TeamId>(held.map((m) => m.team));
 			// AV leaders, and anyone on the AV rota with no other team, are on the AV team.

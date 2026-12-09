@@ -66,7 +66,8 @@ export async function homeTeams(
 		training: i.training,
 		services: i.services,
 		today,
-		creativeRota: i.creativeRota
+		creativeRota: i.creativeRota,
+		bandRota: i.bandRota
 	});
 }
 

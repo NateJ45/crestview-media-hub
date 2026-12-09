@@ -24,6 +24,8 @@ import {
 } from './av-rota.js';
 import { leadersText, listLeaders, seedLeaders } from './av-access.js';
 import { recordScheduleNotices } from './schedule-notices.js';
+import { bandOn, bandStamp, overlayBand, readBand } from './band-rota.js';
+import { getHubSettings } from './hub-settings.js';
 import { creativeStamp, overlayCreative, readCreative, seedCreative } from './creative-rota.js';
 import { fixtureSnapshot, sameData, type SheetEnv } from './sheet.js';
 import type { Snapshot } from '#lib/rota-types.js';
@@ -107,8 +109,10 @@ export async function refreshMirror(
 	}
 	// The mirror is rewritten when any hub table moved: the stamp names them all.
 	const leaders = leadersText(await listLeaders(env.DB));
+	const band = bandOn(await getHubSettings(env.DB));
 	const stamp = [
 		await creativeStamp(env.DB),
+		await bandStamp(env.DB, band),
 		await avStamp(env.DB),
 		await avDraftStamp(env.DB),
 		leaders ? `leaders:${leaders}` : ''
@@ -133,6 +137,7 @@ export async function refreshMirror(
 	if (draft) overlayAvDraft(snap, draft);
 	if (leaders) snap.setup.coordinators = leaders;
 	overlayCreative(snap, await readCreative(env.DB));
+	overlayBand(snap, await readBand(env.DB), band);
 	const copy = await currentCopy(env.DB);
 	const diff = diffSnapshot(copy, snap);
 	const counts = await upsertSnapshot(env.DB, snap, stamp);

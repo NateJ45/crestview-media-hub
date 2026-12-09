@@ -104,7 +104,7 @@ export interface FocusNav {
 }
 
 /** The frame teams that are a workspace of their own in the switcher. */
-export const WORKSPACE_TEAMS = ['av', 'creative'] as const;
+export const WORKSPACE_TEAMS = ['av', 'creative', 'worship'] as const;
 export type WorkspaceTeam = (typeof WORKSPACE_TEAMS)[number];
 export const isWorkspaceTeam = (v: unknown): v is WorkspaceTeam =>
 	WORKSPACE_TEAMS.includes(v as WorkspaceTeam);
@@ -112,7 +112,8 @@ export const isWorkspaceTeam = (v: unknown): v is WorkspaceTeam =>
 /** The workspace names in the switcher and in "Switch to ...". */
 export const WORKSPACE_LABELS: Record<WorkspaceTeam, string> = {
 	av: 'AV Team',
-	creative: 'Creative'
+	creative: 'Creative',
+	worship: 'Worship band'
 };
 
 /**
@@ -128,8 +129,13 @@ export function workspaceTeams(roles: readonly AnyRole[] | undefined): Workspace
 		r.includes('creative:member') ||
 		r.includes('creative:lead') ||
 		(leader && (can(roles ?? [], 'shoots.read') || can(roles ?? [], 'social.read')));
-	const av = r.includes('av:member') || leader || !creative;
-	return WORKSPACE_TEAMS.filter((t) => (t === 'av' ? av : creative));
+	// Worship band: on the worship team, and only once the frame has items for it (the band's
+	// places, `teams: ['worship']`); until then there is nothing to switch to.
+	const worship =
+		(r.includes('worship:member') || r.includes('worship:lead')) &&
+		teamWorkspace.some((i) => i.teams?.includes('worship'));
+	const av = r.includes('av:member') || leader || (!creative && !worship);
+	return WORKSPACE_TEAMS.filter((t) => (t === 'av' ? av : t === 'creative' ? creative : worship));
 }
 
 /** Where a switch to a team workspace lands. */
@@ -138,6 +144,7 @@ export function workspaceLanding(
 	roles: readonly AnyRole[] | undefined
 ): string {
 	if (team === 'av') return '/my';
+	if (team === 'worship') return '/worship';
 	return can(roles ?? [], 'shoots.read') ? '/my/shoots' : '/my/social';
 }
 
