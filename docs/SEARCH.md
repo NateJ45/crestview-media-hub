@@ -334,11 +334,11 @@ documents"); the Claude key is a Worker secret. They sit behind the
 interface in `ai/provider.ts`, so a model can be swapped in one file. `SEARCH_AI_FAKE=on`
 in local development uses a stand-in with no network.
 
-| Feature             | Choice                                                | Why                                                                                        |
-| ------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Words from pictures | Claude Haiku 5.5 (`claude-haiku-5-5`), vision and PDF | Reads photos and scanned PDFs in one call. Not benchmarked against Workers AI on our scans |
+| Feature             | Choice                                                | Why                                                                                                       |
+| ------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Words from pictures | Claude Haiku 5.5 (`claude-haiku-5-5`), vision and PDF | Reads photos and scanned PDFs in one call. Not benchmarked against Workers AI on our scans                |
 | Search by meaning   | Workers AI `@cf/baai/bge-small-en-v1.5` (384 numbers) | Cheap, inside the Worker, short English passages. Vectors in D1, kept 5 min in the Worker, compared there |
-| Ask the hub         | Claude Haiku 5.5, structured output, official SDK     | Follows "only from these passages" with a source on every sentence                         |
+| Ask the hub         | Claude Haiku 5.5, structured output, official SDK     | Follows "only from these passages" with a source on every sentence                                        |
 
 Considered: Vectorize (not needed for a few thousand rows, and filtering by capability in
 SQL is exact; revisit past about 10,000 rows) and a Workers AI text model for answers
