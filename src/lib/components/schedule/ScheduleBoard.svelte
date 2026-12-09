@@ -16,7 +16,7 @@
 		StatusChip,
 		StatusMark
 	} from '#lib/components/ui/index.js';
-	import { fmtDay } from '../format.js';
+	import { fmtDay } from '#lib/admin-format.js';
 	import { boardColumns } from './board-cols.js';
 
 	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';

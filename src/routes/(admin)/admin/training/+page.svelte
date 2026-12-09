@@ -46,7 +46,7 @@
 	} from '#lib/training-board.js';
 	import AdminHeader from '../AdminHeader.svelte';
 	import TrainingCell from '#lib/components/admin/TrainingCell.svelte';
-	import EditCell from '../EditCell.svelte';
+	import EditCell from '#lib/components/admin/EditCell.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

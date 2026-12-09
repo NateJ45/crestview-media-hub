@@ -9,6 +9,10 @@
 	// Below 1024px none of that is drawn: `RotaDayList` shows one Sunday at a time and one
 	// person's Sundays instead of the grid (DESIGN.md "Full rota on a phone"). Both are rendered
 	// on the server and switched by CSS, so nothing flashes.
+	// The one rota page (Nathan, 2026-12-09): a leader who may change the rota (`data.desk`, streamed
+	// for them only) gets an Edit switch (?edit=1, read here, never in the load) that swaps the
+	// read-only views for the Schedule desk (ScheduleDesk: cells, gaps, warnings, Undo), posting
+	// to this page's own actions. Outside edit mode the page is exactly the volunteers' view.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { shortDate } from '#lib/team.js';
@@ -18,12 +22,14 @@
 	import { plural } from '#lib/format.js';
 	import EndSquareGrid from '#lib/components/team/EndSquareGrid.svelte';
 	import RotaDayCard from '#lib/components/team/RotaDayCard.svelte';
-	import { can } from '#lib/capabilities.js';
+	import ScheduleDesk from '#lib/components/schedule/ScheduleDesk.svelte';
+	import type { ScheduleDeskData } from '#lib/server/schedule-desk.js';
 	import {
 		Button,
 		Chip,
 		ChipRow,
 		EmptyState,
+		Skeleton,
 		PageHeader,
 		SectionHeader,
 		Segmented
@@ -94,13 +100,28 @@
 		return `You're next on ${mine.map(one).join(' and ')}.`;
 	});
 	const services = $derived(data.months.reduce((n, m) => n + m.days.length, 0));
-	// A leader who may change the rota gets one step to it (Plan Sundays, lead-nav.ts).
-	const changeHref = $derived(
-		can(page.data.myRoles, 'rota.edit', 'av')
-			? '/admin/schedule'
-			: can(page.data.myRoles, 'rota.edit', 'creative')
-				? '/admin/creative/schedule'
-				: null
+	// A leader who may change the rota edits it here (?edit=1, the Lead group's Plan Sundays).
+	const canEdit = $derived(!!data.desk);
+	const editing = $derived(canEdit && viewParam(page.url, 'edit', ['1'] as const, '') === '1');
+	const setEdit = (on: boolean) => setParam('edit', on ? '1' : null);
+	// The desk's data arrives streamed; the last answer stays on screen while a save's refresh
+	// fetches the next one, so nothing blinks after a change.
+	let desk = $state<ScheduleDeskData | null>(null);
+	$effect(() => {
+		const next = data.desk;
+		if (!next) {
+			desk = null;
+			return;
+		}
+		let live = true;
+		next.then((d) => live && (desk = d)).catch(() => {});
+		return () => {
+			live = false;
+		};
+	});
+	// The leaders' page for the same desk: its tabs hold the draft, events and the rest.
+	const planHref = $derived(
+		desk?.desk === 'creative' ? '/admin/creative/schedule' : '/admin/schedule'
 	);
 </script>
 
@@ -109,14 +130,16 @@
 <div class="page-wrap">
 	<PageHeader
 		title="Full rota"
-		lede={past
-			? 'Who was on over the past year, newest first. Open a day for its order of service.'
-			: changeHref
-				? 'Who is on every Sunday from now on. Change it in Plan Sundays.'
-				: 'Who is on every Sunday from now on. Read only: a leader changes it.'}
+		lede={editing
+			? 'Open a Sunday to change it. Every save goes straight into the rota, with Undo.'
+			: past
+				? 'Who was on over the past year, newest first. Open a day for its order of service.'
+				: canEdit
+					? 'Who is on every Sunday from now on. Press Edit to change it.'
+					: 'Who is on every Sunday from now on. Read only: a leader changes it.'}
 	>
 		{#snippet tabs()}
-			<div class="below-wide">
+			<div class="below-wide" class:gone={editing}>
 				<ChipRow kind="views" label="Which Sundays">
 					<Chip href={whenHref('ahead')} label="Coming up" selected={!past} replace />
 					<Chip href={whenHref('past')} label="Earlier" selected={past} replace />
@@ -124,11 +147,18 @@
 			</div>
 		{/snippet}
 		{#snippet actions()}
-			{#if changeHref}
-				<!-- Leaders change the rota where they read it (lead-nav.ts): one step to Plan Sundays. -->
-				<Button href={changeHref} variant="secondary" icon="calendar">Change the rota</Button>
+			{#if canEdit}
+				<!-- Leaders change the rota where they read it: one switch, the same page. -->
+				<Button
+					variant={editing ? 'primary' : 'secondary'}
+					icon={editing ? 'check' : 'edit'}
+					aria-pressed={editing}
+					onclick={() => setEdit(!editing)}
+				>
+					{editing ? 'Done' : 'Edit'}
+				</Button>
 			{/if}
-			<span class="cluster from-wide">
+			<span class="cluster from-wide" class:gone={editing}>
 				<Segmented
 					name="rota-when"
 					legend="Which Sundays"
@@ -153,63 +183,80 @@
 		{/snippet}
 	</PageHeader>
 
-	{#if nextLine}<p class="fine from-wide">{nextLine}</p>{/if}
-	{#if services === 0}
-		{#if past}
-			<EmptyState title="No earlier Sundays in the rota copy" icon="calendar">
-				The rota copy holds only the Sundays the Sheet still has.
-			</EmptyState>
+	{#if editing}
+		{#if desk}
+			<ScheduleDesk data={desk} layoutParam="layout" />
+			<p class="fine">
+				The draft, events, meetings and away check are in <a href={planHref}>Plan Sundays</a>.
+			</p>
 		{:else}
-			<EmptyState title="No Sundays in the rota copy yet" icon="calendar">
-				The rota comes from the Sheet. Check back after the next update.
-			</EmptyState>
+			<Skeleton variant="rows" lines={8} label="Getting the Schedule ready" />
 		{/if}
 	{:else}
-		<div class="below-wide">
-			<RotaDayList
-				months={data.months}
-				people={data.people}
-				me={data.me}
-				links={data.links}
-				{past}
-				{view}
-				{who}
-			/>
-		</div>
-	{/if}
-	{#if services === 0}
-		<!-- the empty states above stand for every width -->
-	{:else if view === 'person'}
-		<div class="from-wide">
-			<p class="fine">
-				{plural(data.people.length, 'person', 'people')} across {plural(services, 'service')}
-				{past ? 'over the past year' : 'from now on'}.
-			</p>
-			<RotaGrid
-				months={data.months}
-				people={data.people}
-				profiles={data.links.profiles}
-				{past}
-				{who}
-			/>
-		</div>
-	{:else}
-		<div class="from-wide as-contents">
-			{#each data.months as m (m.key)}
-				<SectionHeader title={month(m.key)} />
-				<EndSquareGrid label={month(m.key)}>
-					{#each m.days as d (d.id)}
-						<RotaDayCard
-							day={d}
-							me={data.me}
-							{past}
-							profileHref={data.links.profiles ? profileHref : undefined}
-							jobHref={data.links.jobs ? jobHref : undefined}
-							orderHref={data.links.order ? orderHref(d.date) : undefined}
-						/>
-					{/each}
-				</EndSquareGrid>
-			{/each}
-		</div>
+		{#if nextLine}<p class="fine from-wide">{nextLine}</p>{/if}
+		{#if services === 0}
+			{#if past}
+				<EmptyState title="No earlier Sundays in the rota copy" icon="calendar">
+					The rota copy holds only the Sundays the Sheet still has.
+				</EmptyState>
+			{:else}
+				<EmptyState title="No Sundays in the rota copy yet" icon="calendar">
+					The rota comes from the Sheet. Check back after the next update.
+				</EmptyState>
+			{/if}
+		{:else}
+			<div class="below-wide">
+				<RotaDayList
+					months={data.months}
+					people={data.people}
+					me={data.me}
+					links={data.links}
+					{past}
+					{view}
+					{who}
+				/>
+			</div>
+		{/if}
+		{#if services === 0}
+			<!-- the empty states above stand for every width -->
+		{:else if view === 'person'}
+			<div class="from-wide">
+				<p class="fine">
+					{plural(data.people.length, 'person', 'people')} across {plural(services, 'service')}
+					{past ? 'over the past year' : 'from now on'}.
+				</p>
+				<RotaGrid
+					months={data.months}
+					people={data.people}
+					profiles={data.links.profiles}
+					{past}
+					{who}
+				/>
+			</div>
+		{:else}
+			<div class="from-wide as-contents">
+				{#each data.months as m (m.key)}
+					<SectionHeader title={month(m.key)} />
+					<EndSquareGrid label={month(m.key)}>
+						{#each m.days as d (d.id)}
+							<RotaDayCard
+								day={d}
+								me={data.me}
+								{past}
+								profileHref={data.links.profiles ? profileHref : undefined}
+								jobHref={data.links.jobs ? jobHref : undefined}
+								orderHref={data.links.order ? orderHref(d.date) : undefined}
+							/>
+						{/each}
+					</EndSquareGrid>
+				{/each}
+			</div>
+		{/if}
 	{/if}
 </div>
+
+<style>
+	.gone {
+		display: none;
+	}
+</style>

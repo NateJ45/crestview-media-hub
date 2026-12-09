@@ -6,6 +6,7 @@ import {
 	inLead,
 	isHubPage,
 	LEAD_LABELS,
+	PLAN_SUNDAYS,
 	leadGroups
 } from './lead-nav';
 import type { AnyRole } from './capabilities';
@@ -42,13 +43,16 @@ describe('leaders lead from their own workspace', () => {
 		const av = leadGroups(coordinator, 'av');
 		expect(av.map((g) => g.key)).toEqual(['today', 'schedule', 'people', 'academy']);
 		expect(av[0].label).toBe(LEAD_LABELS.today);
-		expect(av.find((g) => g.key === 'schedule')?.href).toBe('/admin/schedule');
+		// One rota page: Plan Sundays opens the full rota in edit mode; its tabs stay in /admin.
+		expect(av.find((g) => g.key === 'schedule')?.href).toBe(PLAN_SUNDAYS);
+		expect(av.find((g) => g.key === 'schedule')?.tabs[0]?.href).toBe('/admin/schedule');
 	});
 
 	it('gives a Creative lead their own desk and nothing of AV', () => {
 		const g = leadGroups(creativeLead, 'creative');
 		expect(g[0].href).toBe('/admin/creative');
-		expect(g.find((x) => x.key === 'schedule')?.href).toBe('/admin/creative/schedule');
+		expect(g.find((x) => x.key === 'schedule')?.href).toBe(PLAN_SUNDAYS);
+		expect(g.find((x) => x.key === 'schedule')?.tabs[0]?.href).toBe('/admin/creative/schedule');
 		expect(g.every((x) => !x.href.startsWith('/admin/schedule'))).toBe(true);
 	});
 
