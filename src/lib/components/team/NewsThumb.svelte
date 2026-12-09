@@ -53,7 +53,7 @@
 		width: 100%;
 		height: auto;
 		aspect-ratio: 16 / 9;
-		border-radius: var(--r-lg) var(--r-lg) 0 0;
+		border-radius: 0; /* the card around it rounds and clips the corners */
 	}
 	.thumb.banner {
 		width: 100%;
