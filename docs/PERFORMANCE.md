@@ -1035,6 +1035,14 @@ load carry its styles). Left for one check on a real slow connection.
 Still open from the first pass and unchanged: an 800 px picture width (the phone hero is the
 1200 copy, 219 KB, and is the home LCP), self-hosted public fonts, and splitting `PageBlocks`.
 
+## D1 rows read, 2026-12-09
+
+A static audit of full-table scans, checked against the code and with EXPLAIN QUERY PLAN (node:sqlite over the real migrations).
+
+- **Search by meaning no longer reads every vector per search** (`search/ai/meaning.ts`). The decoded vectors for the model are kept in the Worker for 5 minutes (`VECTOR_TTL_MS`, per D1 binding, memory only, never persisted). A search compares in memory, keeps the closest `CANDIDATES` (200), and asks D1 only which of those the viewer may see (`visibleUnit`, uids passed as one JSON parameter because D1 allows 100 bound values). Visibility is still decided in SQL on every search, and the cache holds only kinds that may be sent to a model. A new embedding shows within 5 minutes.
+- **Migration 0198** adds indexes only: `search_reads (state, updated_at)`, partial `chat_messages` indexes on `hidden_at` and `taken_down_at`, `push_items (at)`, `push_sends (sent_at)`, `notifications (created_at)`, `notification_reads (at)`, `signin_limits (window_start)`, `member_mail (state, created_at)`, `push_subscriptions (session_id)` and `confirmations (at)`. Each turns a SCAN into a SEARCH for its clean-up or count.
+- Still a scan: the oversight count in `chat.ts` that ORs `taken_down_at` with `hidden_at` (leaders only, rarely opened).
+
 ## Smart Placement (tried 2026-12-03, off)
 
 Smart Placement (`placement: { mode: "smart" }`) lets Cloudflare run the Worker somewhere other

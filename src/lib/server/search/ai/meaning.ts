@@ -66,6 +66,36 @@ export async function embedPending(db: D1Database, embedder: Embedder, limit = 1
 	return results.length;
 }
 
+/** How long the decoded vectors are kept in the Worker. The pull re-embeds every few minutes. */
+export const VECTOR_TTL_MS = 5 * 60_000;
+/** Closest rows kept before the visibility check, so a search checks a bounded number of rows. */
+export const CANDIDATES = 200;
+
+type Kept = { at: number; model: string; rows: { uid: string; hash: string; vec: Int8Array }[] };
+const kept = new WeakMap<object, Kept>();
+
+/** Every vector for a model, read from D1 at most once per TTL per Worker, not once per search. */
+async function vectorsFor(db: D1Database, model: string, now = Date.now()) {
+	const hit = kept.get(db);
+	if (hit && hit.model === model && now - hit.at < VECTOR_TTL_MS) return hit.rows;
+	const { results } = await db
+		.prepare(
+			`SELECT u.uid AS uid, u.hash AS hash, v.vec AS vec FROM search_vectors v
+			 JOIN search_units u ON u.uid = v.uid AND u.hash = v.hash
+			 WHERE v.model = ?1 AND ${SENT}`
+		)
+		.bind(model)
+		.all<{ uid: string; hash: string; vec: string }>();
+	const rows = results.map((r) => ({ uid: r.uid, hash: r.hash, vec: unpack(r.vec) }));
+	kept.set(db, { at: now, model, rows });
+	return rows;
+}
+
+/** Forget the kept vectors (tests, and after a rebuild that must show at once). */
+export function dropKeptVectors(db: D1Database) {
+	kept.delete(db);
+}
+
 /** The visible rows closest in meaning to the question: uid to similarity. */
 export async function nearest(
 	db: D1Database,
@@ -76,19 +106,32 @@ export async function nearest(
 ): Promise<Map<string, number>> {
 	const [vector] = await embedder.embed([query]);
 	const q = unpack(pack(vector));
+	const min = opts.min ?? 0.55;
+	// Compare in memory, keep the closest few, then ask D1 which of those the viewer may see.
+	const close = (await vectorsFor(db, embedder.model))
+		.map((r) => [r, cosine(q, r.vec)] as const)
+		.filter(([, sim]) => sim >= min)
+		.sort((a, b) => b[1] - a[1])
+		.slice(0, CANDIDATES);
+	if (!close.length) return new Map();
+	const sims = new Map(close.map(([r, sim]) => [r.uid, sim]));
 	const { results } = await db
 		.prepare(
-			`SELECT u.uid AS uid, v.vec AS vec FROM search_vectors v
-			 JOIN search_units u ON u.uid = v.uid AND u.hash = v.hash
-			 WHERE v.model = ?1 AND ${SENT} AND ${visibleUnit('u')}`
+			`SELECT u.uid AS uid FROM search_units u
+			 WHERE ?1 = ?1 AND u.uid IN (SELECT value FROM json_each(?6)) AND ${SENT} AND ${visibleUnit('u')}`
 		)
-		.bind(embedder.model, scope.caps, scope.auds, scope.owner, scope.today)
-		.all<{ uid: string; vec: string }>();
-	const min = opts.min ?? 0.55;
+		.bind(
+			embedder.model,
+			scope.caps,
+			scope.auds,
+			scope.owner,
+			scope.today,
+			JSON.stringify(close.map(([r]) => r.uid))
+		)
+		.all<{ uid: string }>();
 	return new Map(
 		results
-			.map((r) => [r.uid, cosine(q, unpack(r.vec))] as const)
-			.filter(([, sim]) => sim >= min)
+			.map((r) => [r.uid, sims.get(r.uid) ?? 0] as const)
 			.sort((a, b) => b[1] - a[1])
 			.slice(0, opts.limit ?? 10)
 	);
