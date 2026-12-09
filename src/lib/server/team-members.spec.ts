@@ -136,7 +136,8 @@ describe('team_members', () => {
 			stored: [],
 			training: null,
 			services: [],
-			creativeRota: false
+			creativeRota: false,
+			bandRota: false
 		});
 	});
 

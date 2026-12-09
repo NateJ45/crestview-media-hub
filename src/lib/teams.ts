@@ -136,6 +136,8 @@ export interface TeamsInput {
 	avRota?: boolean;
 	/** Roster column S "Creative rota" (contract 1.10): a derived Creative member. Missing = false. */
 	creativeRota?: boolean;
+	/** On the worship band rota (band_members, overlaid on the mirror): a derived Worship member. Missing = false. */
+	bandRota?: boolean;
 }
 
 export interface Membership {
@@ -182,6 +184,7 @@ export function derivedFrom(i: TeamsInput): Map<TeamId, DerivedSource[]> {
 			if (CREATIVE_SLOTS.some((k) => norm(s.slots[k]) === who)) add('creative', 'schedule');
 		}
 		if (i.creativeRota) add('creative', 'roster');
+		if (i.bandRota) add('worship', 'roster');
 	}
 	return new Map([...from].map(([team, sources]) => [team, [...sources]]));
 }

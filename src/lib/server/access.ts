@@ -75,7 +75,11 @@ export interface AccessInput {
 	email: string;
 	/** Their Roster row, matched by email; null when they are not on the Roster at all. */
 	person:
-		| (Pick<Person, 'rota' | 'email' | 'status'> & { creativeRota?: boolean; guardian?: string })
+		| (Pick<Person, 'rota' | 'email' | 'status'> & {
+				creativeRota?: boolean;
+				bandRota?: boolean;
+				guardian?: string;
+		  })
 		| null;
 	/** Setup C10 text. */
 	coordinatorsText: string | null | undefined;
@@ -139,7 +143,8 @@ function teamRolesOf(
 	rota: string,
 	grants: readonly GrantRole[],
 	creativeRota = false,
-	base: Role | null = null
+	base: Role | null = null,
+	bandRota = false
 ) {
 	const memberships = teamsFor({
 		rota,
@@ -148,6 +153,7 @@ function teamRolesOf(
 		services: i.today ? (i.teamServices ?? []) : [],
 		today: i.today ?? '',
 		creativeRota,
+		bandRota,
 		avRota: !!rota && !!i.person && onAvRota(i.person)
 	});
 	const roles = teamRolesFor(memberships, { youthOn: !!i.youthOn });
@@ -191,12 +197,15 @@ export function accessFor(i: AccessInput): Access | null {
 		const onRota = isEligible(p);
 		// Roster S "Creative rota" (contract 1.10): a person on either rota is a volunteer.
 		const creative = !!p.creativeRota && p.email.trim().length > 0;
+		// The worship band rota (hub only): a band-only person is a volunteer of the worship team.
+		// Only the team role differs: av:member (the AV Sunday items) comes from the AV rota alone.
+		const band = !!p.bandRota && p.email.trim().length > 0;
 		const coordinator = parseCoordinators(i.coordinatorsText).includes(p.rota.trim().toLowerCase());
 		const role: Role = admin
 			? 'admin'
 			: coordinator
 				? 'coordinator'
-				: onRota || creative
+				: onRota || creative || band
 					? 'volunteer'
 					: 'guest';
 		if (role === 'guest' && grants.length === 0 && !i.teamRows?.length) {
@@ -206,9 +215,9 @@ export function accessFor(i: AccessInput): Access | null {
 		return {
 			name: p.rota,
 			role,
-			roles: rolesOf(role, keep(grants), teamRolesOf(i, p.rota, grants, creative, role)),
+			roles: rolesOf(role, keep(grants), teamRolesOf(i, p.rota, grants, creative, role, band)),
 			// Either rota (step 8 of docs/CREATIVE-SPLIT-PLAN.md): a Creative-only person is on the rota.
-			onRota: onRota || creative,
+			onRota: onRota || creative || band,
 			...kids
 		};
 	}
@@ -242,17 +251,25 @@ function childAccess(i: AccessInput): Access | null {
 	if (!p) return null;
 	const onRota = isEligible(p);
 	const creative = !!p.creativeRota;
-	if (!onRota && !creative) return null;
+	const band = !!p.bandRota;
+	if (!onRota && !creative && !band) return null;
 	return {
 		name: p.rota,
 		role: 'volunteer',
-		roles: rolesOf('volunteer', [], teamRolesOf(i, p.rota, [], creative, 'volunteer')),
-		onRota: onRota || creative
+		roles: rolesOf('volunteer', [], teamRolesOf(i, p.rota, [], creative, 'volunteer', band)),
+		onRota: onRota || creative || band
 	};
 }
 
 /** Where someone lands after signing in, when no "next" page was asked for. */
 export function landingFor(access: Pick<Access, 'role' | 'roles'>): string {
+	// A band-only volunteer (worship team, no AV or Creative team): the Worship workspace.
+	if (
+		access.role === 'volunteer' &&
+		access.roles.includes('worship:member') &&
+		!access.roles.some((r) => r === 'av:member' || r.startsWith('creative:'))
+	)
+		return '/worship';
 	if (access.role !== 'guest') return '/my';
 	if (can(access.roles, 'staff.overview')) return '/admin/staff';
 	// The worship team (and the worship leader, who can also open the editors) land here.

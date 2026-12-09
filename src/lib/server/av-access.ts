@@ -60,6 +60,7 @@ export async function hubPersonByRota(
 
 type AccessPerson = Pick<Person, 'rota' | 'email' | 'status'> & {
 	creativeRota?: boolean;
+	bandRota?: boolean;
 	guardian?: string;
 };
 
@@ -68,20 +69,21 @@ type AccessPerson = Pick<Person, 'rota' | 'email' | 'status'> & {
  * their mirror row, which `overlayCreative` writes, is who they are. Never a person on neither rota.
  */
 function creativeOnly(mirror: Person | null): AccessPerson | null {
-	if (!mirror?.creativeRota) return null;
+	if (!mirror?.creativeRota && !mirror?.bandRota) return null;
 	return {
 		rota: mirror.rota,
 		email: mirror.email,
 		status: mirror.status,
 		guardian: '',
-		creativeRota: true
+		...(mirror.creativeRota ? { creativeRota: true } : {}),
+		...(mirror.bandRota ? { bandRota: true } : {})
 	};
 }
 
 /** Roster S (the Creative rota) is not an AV field: it comes from the mirror row of the same name. */
 function asPerson(
 	r: AvPersonRow,
-	mirror: Pick<Person, 'rota' | 'creativeRota'> | null | undefined
+	mirror: Pick<Person, 'rota' | 'creativeRota' | 'bandRota'> | null | undefined
 ) {
 	const same = mirror && mirror.rota.trim().toLowerCase() === r.rota.trim().toLowerCase();
 	return {
@@ -89,7 +91,8 @@ function asPerson(
 		email: String(r.email ?? ''),
 		status: String(r.status ?? ''),
 		guardian: String(r.guardian ?? ''),
-		creativeRota: same ? !!mirror.creativeRota : false
+		creativeRota: same ? !!mirror.creativeRota : false,
+		bandRota: same ? !!mirror.bandRota : false
 	};
 }
 

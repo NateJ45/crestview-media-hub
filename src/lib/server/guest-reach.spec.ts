@@ -162,6 +162,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			...COMMON,
 			'academy.guest',
 			'admin.enter',
+			'band.read',
 			'brand.edit',
 			'brand.read',
 			'chat.rooms.manage',
@@ -212,6 +213,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 		'worship:member': [
 			...COMMON,
 			'academy.guest',
+			'band.read',
 			'galleries.read',
 			'guides.read',
 			'live.follow',
@@ -222,6 +224,10 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			...COMMON,
 			'academy.guest',
 			'admin.enter',
+			'band.enquiries',
+			'band.manage',
+			'band.people',
+			'band.read',
 			// A chat leader (2026-12-05): the same chat capabilities as a coordinator.
 			'chat.ai',
 			'chat.moderate',

@@ -40,6 +40,7 @@ const mine = {
 	youthAccount: false,
 	teamFocus: false,
 	coverCascade: false,
+	bandRota: false,
 	teamChat: false,
 	chatMinors: false,
 	gifSearch: false,

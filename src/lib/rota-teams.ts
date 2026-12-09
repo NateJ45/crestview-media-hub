@@ -43,7 +43,12 @@ export function creativeRotaNames(people: Person[]): string[] {
 	return people.filter((p) => !!p.creativeRota).map((p) => p.rota);
 }
 
-/** On either rota: counted somewhere, never dropped as "off the rota". */
-export function onAnyRota(p: Pick<Person, 'status' | 'creativeRota'>): boolean {
-	return p.status === 'On rota' || !!p.creativeRota;
+/** The worship band rota's rota names, in Roster order. */
+export function bandRotaNames(people: Person[]): string[] {
+	return people.filter((p) => !!p.bandRota).map((p) => p.rota);
+}
+
+/** On any rota: counted somewhere, never dropped as "off the rota". */
+export function onAnyRota(p: Pick<Person, 'status' | 'creativeRota' | 'bandRota'>): boolean {
+	return p.status === 'On rota' || !!p.creativeRota || !!p.bandRota;
 }

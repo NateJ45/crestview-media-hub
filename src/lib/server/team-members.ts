@@ -221,7 +221,10 @@ export async function archiveTeamMember(
 
 // ---------- the per-request inputs ----------
 
-type TeamInputs = Pick<TeamsInput, 'stored' | 'training' | 'services'> & { creativeRota: boolean };
+type TeamInputs = Pick<TeamsInput, 'stored' | 'training' | 'services'> & {
+	creativeRota: boolean;
+	bandRota: boolean;
+};
 
 const SLOT_MATCH = SLOT_KEYS.map((k) => `lower(trim(${SLOT_COLUMNS[k]})) = ?1`).join(' OR ');
 
@@ -236,7 +239,13 @@ export async function teamInputsFor(
 	person: Pick<Person, 'rota' | 'email'>,
 	today: string
 ): Promise<TeamInputs> {
-	const none: TeamInputs = { stored: [], training: null, services: [], creativeRota: false };
+	const none: TeamInputs = {
+		stored: [],
+		training: null,
+		services: [],
+		creativeRota: false,
+		bandRota: false
+	};
 	try {
 		const rota = norm(person.rota);
 		// Async functions, so a throw while preparing a query rejects instead of escaping.
@@ -275,9 +284,9 @@ export async function teamInputsFor(
 		const getCreativeRota = async () =>
 			rota
 				? db
-						.prepare(`SELECT creative_rota FROM people WHERE lower(trim(rota)) = ?`)
+						.prepare(`SELECT creative_rota, band_rota FROM people WHERE lower(trim(rota)) = ?`)
 						.bind(rota)
-						.first<{ creative_rota: number }>()
+						.first<{ creative_rota: number; band_rota: number }>()
 				: null;
 		const [stored, training, services, roster] = await Promise.all([
 			(async () => teamRowsFor(db, person))(),
@@ -288,6 +297,7 @@ export async function teamInputsFor(
 		return {
 			stored,
 			creativeRota: !!roster?.creative_rota,
+			bandRota: !!roster?.band_rota,
 			training: training ?? null,
 			services: (services?.results ?? []).map((r) => ({
 				date: String(r.date),
