@@ -10,7 +10,6 @@ import {
 } from '#lib/rota-types.js';
 import { SLOT_INFO, cellKey, isSheetTrainingJob, shown } from '#lib/admin-info.js';
 import { hubSetDay, sheetAnswer } from './away-dates.js';
-import { hubAway } from './away-store.js';
 import { audit, getMeta, getService } from './db.js';
 import { callAction, type SheetEnv } from './sheet.js';
 
@@ -32,8 +31,6 @@ export interface EditDeps {
 	fetcher?: typeof fetch;
 	/** Ask for a fresh copy of the Sheet after a write (queued in the realtime room). */
 	refresh?: () => Promise<unknown>;
-	/** AWAY_HUB is on (default: the request's switch): "Mark away" is saved in the hub first. */
-	hubAway?: boolean;
 	/**
 	 * The `by` the Sheet hears, when it is not the person (a Creative lead's checked Photo or Video
 	 * write goes as a Setup C10 name: sheet-by.ts). The audit row always keeps the person.
@@ -236,10 +233,10 @@ export async function runEdit(
 		return { ok: false, status: 400, key: parsed.key, value: parsed.value, message: parsed.error };
 	}
 	const { action, key, value } = parsed;
-	// Hub first (AWAY_HUB): a coordinator's "Mark away" is kept in D1 before the Sheet hears of
-	// it, and the row records what the Sheet said. Off, nothing here changes.
+	// Hub first: a coordinator's "Mark away" is kept in D1 before the rota's own record hears of
+	// it, and the row records what that said.
 	let hubIds: number[] | null = null;
-	if ((deps.hubAway ?? hubAway.on) && action.action === 'setAway') {
+	if (action.action === 'setAway') {
 		const row = await getService(deps.db, action.id);
 		if (row) {
 			const hub = await hubSetDay(deps.db, {

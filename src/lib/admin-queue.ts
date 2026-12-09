@@ -335,7 +335,7 @@ export interface QueueInput {
 	 * first name, the Roster name for the link (null off the Roster), the job or team in words.
 	 */
 	interests?: { person: string; rota: string | null; job: string }[];
-	/** Away dates the hub and the Sheet disagree on (AWAY_HUB on, rota.read): a count, no names. */
+	/** Away dates the hub and the rota's own record disagree on (rota.read): a count, no names. */
 	away?: number;
 	/**
 	 * People who sent "I can't make it" and then took the job back while it was open ("I can make
@@ -862,7 +862,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 	if (q.away) {
 		out.push({
 			key: 'away',
-			title: `${n(q.away, 'away date differs', 'away dates differ')} between the hub and the Sheet`,
+			title: `${n(q.away, 'away date differs', 'away dates differ')} between the hub and the rota`,
 			detail: 'Nothing changes on its own. Settle each one on the Away check.',
 			href: '/admin/away',
 			icon: 'calendar'
@@ -1152,7 +1152,7 @@ export interface QueueSource {
 	requests?: { id: string; title: string; kind: string }[];
 	/** Only read for people with `rota.read`. */
 	interests?: { person: string; rota: string | null; job: string }[];
-	/** Away dates the hub and the Sheet disagree on (AWAY_HUB on, rota.read): a count, no names. */
+	/** Away dates the hub and the rota's own record disagree on (rota.read): a count, no names. */
 	away?: number;
 	/** Only read for people with `rota.read`: "I can make it after all" in the last week. */
 	back?: { person: string; date: string; job: string }[];

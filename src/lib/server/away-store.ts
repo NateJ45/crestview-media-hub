@@ -1,20 +1,8 @@
 // The hub's own away dates in D1 (`away_dates`, migration 0126; docs/REFERENCE.md "Availability"). The
 // only file that reads or writes the table. Rows are ended, never deleted. Nothing here talks
-// to the Sheet: callers save here first, send the existing Sheet action, then `markSheet`.
-//
-// `hubAway` is the reader switch for the rota copy (db.ts): hooks.server.ts sets it on every
-// request from the Worker secret AWAY_HUB, so with the secret unset no reader sees a hub row.
+// to the rota's own record: callers save here first, send the existing action through callAction,
+// then `markSheet` (the column keeps its old name).
 import type { AwayKind, AwayRow, AwaySource, SheetState } from '#lib/away-dates.js';
-
-let on = false;
-export const hubAway = {
-	get on() {
-		return on;
-	},
-	set(value: boolean) {
-		on = value;
-	}
-};
 
 interface Row {
 	id: number;
@@ -138,7 +126,7 @@ export async function endAway(
 	return r.meta.changes ?? 0;
 }
 
-/** Record what the Sheet said to the write that followed. `reason` is the script's code only. */
+/** Record what the rota said to the write that followed. `reason` is the script's code only. */
 export async function markSheet(
 	db: D1Database,
 	ids: number[],

@@ -3,7 +3,6 @@
 // (Schedule H through setAway). The person is always the viewer, never a form field.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
-import { awayHubOn } from '#lib/away-dates.js';
 import { can } from '#lib/capabilities.js';
 import { addDays, getMeta, listPeople, servicesInRange, todayIso } from '#lib/server/db.js';
 import { FAV_JOBS, NEVER_WEEKS, saveWishes, setAway, wishesOf } from '#lib/server/team-actions.js';
@@ -125,7 +124,6 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		actingDevices: await actingDevices(locals),
 		learning,
 		wishes: me ? wishesOf(me) : null,
-		awayHub: awayHubOn(env),
 		choices: {
 			services: meta?.choices?.services ?? [],
 			maxPerMonth: meta?.choices?.maxPerMonth ?? [],

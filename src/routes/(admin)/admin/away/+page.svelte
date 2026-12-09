@@ -1,12 +1,12 @@
 <script lang="ts">
-	// The Away check: where the hub and the rota Sheet disagree about who is away (AWAY_HUB on).
+	// The Away check: where the hub and the rota disagree about who is away .
 	import AwayCheck from '#lib/components/admin/AwayCheck.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const status = $derived(
-		data.diffs.length ? `${data.diffs.length} to settle` : 'The hub and the Sheet agree'
+		data.diffs.length ? `${data.diffs.length} to settle` : 'The hub and the rota agree'
 	);
 </script>
 

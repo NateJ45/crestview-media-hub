@@ -371,10 +371,9 @@ describe('what a leader page shows over its content (audit H6)', () => {
 	});
 
 	it('hides a tab while its hub switch is off, and not for tests that pass no flags', () => {
-		const labels = (flags?: { chat?: boolean; away?: boolean }) =>
+		const labels = (flags?: { chat?: boolean }) =>
 			adminViews(coord, '/admin/report', flags).tabs.map((t) => t.label);
 		expect(labels()).toContain('Chat');
 		expect(labels({ chat: false })).not.toContain('Chat');
-		expect(adminViews(coord, '/admin/schedule', { away: false }).overflow).toEqual([]);
 	});
 });

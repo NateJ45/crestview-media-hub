@@ -23,7 +23,7 @@ import {
 } from '#lib/rota-types.js';
 import { hubAwayByRow } from '#lib/away-dates.js';
 import { currentActor } from './actor.js';
-import { hubAway, liveAway } from './away-store.js';
+import { liveAway } from './away-store.js';
 import { orderChecklists, publishedChecklists } from './checklist-docs.js';
 
 const SLOT_COLS = SLOT_KEYS.map((k) => SLOT_COLUMNS[k]);
@@ -347,7 +347,7 @@ async function withAway(db: D1Database, rows: ServiceRow[]): Promise<Service[]> 
 			)
 			.bind(JSON.stringify(ids))
 			.all<{ service_id: string; person: string }>(),
-		hubAway.on ? liveAway(db, { from: dates[0], to: dates[dates.length - 1] }) : null
+		liveAway(db, { from: dates[0], to: dates[dates.length - 1] })
 	]);
 	const by = new Map<string, string[]>();
 	for (const a of results) by.set(a.service_id, [...(by.get(a.service_id) ?? []), a.person]);
@@ -379,16 +379,15 @@ export async function sheetAwayOf(db: D1Database, ids: string[]): Promise<Map<st
 const holders = (s: Service) => SLOT_KEYS.map((k) => s.slots[k] ?? '').filter(Boolean);
 
 /**
- * With AWAY_HUB on (hubAway, set per request), the hub's own away dates join the Sheet's on
- * every row a reader sees: someone away in either place is away. Off, the rows come back as
- * the Sheet has them. The sync's own comparisons (currentCopy) never pass through here.
+ * The hub's own away dates join the rota's own record on every row a reader sees: someone away
+ * in either place is away. The sync's own comparisons (currentCopy) never pass through here.
  */
 async function withHubAway(
 	db: D1Database,
 	services: Service[],
 	known: Awaited<ReturnType<typeof liveAway>> | null = null
 ): Promise<Service[]> {
-	if (!hubAway.on || !services.length) return services;
+	if (!services.length) return services;
 	const dates = services.map((s) => s.date).sort();
 	const live = known ?? (await liveAway(db, { from: dates[0], to: dates[dates.length - 1] }));
 	if (!live.length) return services;
@@ -402,9 +401,8 @@ async function withHubAway(
 	});
 }
 
-/** Row ids from `from` on that the hub marks `rota` away for (empty with the switch off). */
+/** Row ids from `from` on that the hub marks `rota` away for. */
 async function hubAwayIds(db: D1Database, rota: string, from: string): Promise<string[]> {
-	if (!hubAway.on) return [];
 	const live = await liveAway(db, { person: rota, from });
 	if (!live.length) return [];
 	const { results } = await db

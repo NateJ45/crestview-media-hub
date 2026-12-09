@@ -1,11 +1,10 @@
 <script lang="ts">
-	// "When I can't serve" while the hub holds away dates (AWAY_HUB on, docs/REFERENCE.md "Away dates in
-	// the hub"). Two views (the page's chips): "Days away" (tiles to mark or take back, then two
+	// "When I can't serve", the hub holding away dates (docs/REFERENCE.md "Away dates in the hub"). Two views (the page's chips): "Days away" (tiles to mark or take back, then two
 	// summary rows, "Away for a while" and "Never these weeks", each opening a sheet with Clear
 	// and Save, then "My times away", always shown) and "How often" (the check-in answers, which
 	// still need FORMS_IN_APP). One docked save per view: "Save 2 days" for the tiles, "Send to
 	// the rota" for how often. Same actions and fields as before; the server saves to the hub
-	// first, then the Sheet.
+	// first, then the rota's own record.
 	import { untrack } from 'svelte';
 	import { busyEnhance, menuAction } from '#lib/forms/enhance.js';
 	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
@@ -136,7 +135,6 @@
 					<AvailabilityTile
 						tile={t}
 						on
-						hub
 						marked={picked.includes(t.date)}
 						back={backs.includes(t.date)}
 						sent={false}

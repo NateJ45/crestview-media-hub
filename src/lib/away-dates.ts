@@ -1,15 +1,10 @@
 // Away dates, hub first (docs/ROTA-MASTER-PLAN.md stage 4, docs/REFERENCE.md "Availability"): the pure
-// rules. What a stored row covers, and how the hub's rows compare with the Sheet's Away column.
+// rules. What a stored row covers, and how the hub's rows compare with the rota's Away record.
 // Server side: src/lib/server/away-dates.ts.
-
-/** The one switch: on only when the Worker value is exactly "on". Unset means today's Sheet-only behaviour. */
-export function awayHubOn(env: { AWAY_HUB?: string }): boolean {
-	return env.AWAY_HUB === 'on';
-}
 
 export type AwayKind = 'date' | 'range' | 'nth';
 export type AwaySource = 'self' | 'coordinator' | 'sheet';
-/** Whether the Sheet took the write that followed the hub's save. */
+/** Whether the rota took the write that followed the hub's save. */
 export type SheetState = 'pending' | 'sent' | 'refused' | 'none';
 
 export interface AwayRow {
@@ -60,7 +55,7 @@ export interface DayRow {
 	date: string;
 	/** Rota names holding a job on this row. */
 	on: string[];
-	/** Rota names in the Sheet's Away column for this row. */
+	/** Rota names in the rota's Away record for this row. */
 	away: string[];
 }
 
@@ -96,7 +91,7 @@ export function hubWishes(live: AwayRow[]): Map<string, string[]> {
 }
 
 export type Difference =
-	/** The hub says away, the Sheet's Away column does not. */
+	/** The hub says away, the rota's Away record does not. */
 	| {
 			kind: 'hub-only';
 			rowId: string;
@@ -107,15 +102,15 @@ export type Difference =
 			awayId: number;
 			awayKind: AwayKind;
 	  }
-	/** The Sheet says away, the hub holds nothing for that day. */
+	/** The rota says away, the hub holds nothing for that day. */
 	| { kind: 'sheet-only'; rowId: string; date: string; person: string; endedInHub: boolean }
 	/** The "never on" weeks differ between the hub and the Roster. */
 	| { kind: 'wishes'; person: string; hub: string[]; sheet: string[] };
 
 /**
- * Every place the hub and the Sheet disagree, in date order then by name. Nothing is changed by
+ * Every place the hub and the rota disagree, in date order then by name. Nothing is changed by
  * this: a coordinator settles each one. `ended` is the hub rows a person or coordinator ended,
- * so a Sheet-only day can say it was taken back in the hub.
+ * so a rota-only day can say it was taken back in the hub.
  */
 export function differences(
 	rows: DayRow[],

@@ -34,7 +34,6 @@ export type LaterEnv = MemberMailEnv & {
 	MAIL_POSTER?: string;
 	MAIL_AWAY?: string;
 	MAIL_YEAR?: string;
-	AWAY_HUB?: string;
 	ADMIN_EMAILS?: string;
 };
 
@@ -237,9 +236,9 @@ async function dates(run: Run, env: LaterEnv, forced: boolean): Promise<number> 
 	return sent;
 }
 
-async function away(run: Run, env: LaterEnv): Promise<number> {
+async function away(run: Run): Promise<number> {
 	const { day } = churchTime(run.now);
-	if (env.AWAY_HUB !== 'on' || !/-(03|06|09|12)-01$/.test(day)) return 0;
+	if (!/-(03|06|09|12)-01$/.test(day)) return 0;
 	let sent = 0;
 	for (const p of onRota(run))
 		sent += await post(run, {
@@ -303,7 +302,7 @@ export async function runLaterMail(
 		if (on.leaders) sent += await summary(run, env);
 		if (hour >= 9) {
 			if (on.dates) sent += await dates(run, env, force === 'dates');
-			if (on.away) sent += await away(run, env);
+			if (on.away) sent += await away(run);
 			if (on.year) sent += await yearEnd(run);
 		}
 		if (sent) console.log(`[later mail] sent ${sent}`);
