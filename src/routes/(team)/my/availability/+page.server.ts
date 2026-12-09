@@ -1,8 +1,7 @@
-// "When I can't serve" (docs/REFERENCE.md "Availability"). With AWAY_HUB off, the picker is read only
-// unless FORMS_IN_APP is "on", exactly like /my/check-in, whose Sheet action it uses. With
-// AWAY_HUB on, days, stretches and "never" weeks are saved in the hub first and then sent to
-// the Sheet (`?/days`, `?/stretch`, `?/end`, `?/weeks`); the check-in answers (how often,
-// which service, how to reach you) still need FORMS_IN_APP. The person is always the viewer.
+// "When I can't serve" (docs/REFERENCE.md "Availability"). Days, stretches and "never" weeks are
+// saved in the hub first and then sent to the rota's own record (`?/days`, `?/stretch`, `?/end`,
+// `?/weeks`); the check-in answers (how often, which service, how to reach you) still need
+// FORMS_IN_APP. The person is always the viewer.
 import { error, fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { requireCan } from '#lib/server/guards.js';
@@ -20,7 +19,6 @@ import {
 	type HubResult
 } from '#lib/server/availability.js';
 import { myAway } from '#lib/server/away-dates.js';
-import { awayHubOn } from '#lib/away-dates.js';
 import {
 	CHECK_IN_LAST_DAY,
 	OFTEN,
@@ -36,9 +34,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 async function context(rota: string) {
 	const today = todayIso();
-	const last = awayHubOn(env)
-		? [CHECK_IN_LAST_DAY, addDays(today, STRETCH_AHEAD_DAYS + STRETCH_MAX_DAYS)].sort()[1]
-		: CHECK_IN_LAST_DAY;
+	const last = [CHECK_IN_LAST_DAY, addDays(today, STRETCH_AHEAD_DAYS + STRETCH_MAX_DAYS)].sort()[1];
 	const [meta, rows, people] = await Promise.all([
 		getMeta(env.DB),
 		servicesInRange(env.DB, today, last),
@@ -62,15 +58,13 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'team.enter', url);
 	depends('rota:data');
 	const rota = locals.rota!;
-	const hub = awayHubOn(env);
 	const { me, tiles, check, today } = await context(rota);
 	return {
 		on: formsInApp(env),
-		hub,
 		today,
 		stretchMax: STRETCH_MAX_DAYS,
 		/** The viewer's own times away, as the hub holds them. Only ever their own. */
-		mine: hub ? myAwayItems(await myAway(env.DB, rota, today)) : [],
+		mine: myAwayItems(await myAway(env.DB, rota, today)),
 		tiles,
 		often: OFTEN,
 		neverWeeks: [...NEVER_WEEKS],
@@ -83,10 +77,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	};
 };
 
-/** Hub actions: the switch, the capability, then the viewer. */
+/** Hub actions: the capability, then the viewer. */
 function hubOnly(locals: App.Locals, url: URL): string {
 	requireCan(locals, 'team.enter', url);
-	if (!awayHubOn(env)) error(404, 'Not found');
 	return locals.rota!;
 }
 
@@ -100,14 +93,13 @@ export const actions: Actions = {
 		requireCan(locals, 'team.enter', url);
 		if (!formsInApp(env)) error(404, 'Not found');
 		const rota = locals.rota!;
-		const hub = awayHubOn(env);
 		const f = await request.formData();
 		const text = (k: string) => String(f.get(k) ?? '');
 		const ctx = await context(rota);
 		const input = {
-			// With the hub on, days and weeks have their own saves: the check-in sends neither.
-			away: hub ? [] : f.getAll('away').map(String),
-			never: hub ? (ctx.me ? parseNever(ctx.me.prefs.never) : []) : f.getAll('never').map(String),
+			// Days and weeks have their own saves: the check-in sends neither.
+			away: [],
+			never: ctx.me ? parseNever(ctx.me.prefs.never) : [],
 			often: text('often'),
 			services: text('services'),
 			contact: text('contact')
@@ -119,9 +111,7 @@ export const actions: Actions = {
 				sent: input.away,
 				message: missed
 					? 'Your days are sent. The "never on" weeks did not save: try them again in My details.'
-					: hub
-						? 'Sent to the rota.'
-						: 'Sent to the rota. It shows here once the Sheet has it.'
+					: 'Sent to the rota.'
 			};
 		}
 		return fail(r.state === 'invalid' ? 400 : 409, { message: resultMessage(r), input });

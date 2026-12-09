@@ -231,6 +231,24 @@ describe('hubAvAction: each write, switch on', () => {
 		expect([emailRow.old_value, emailRow.new_value]).toEqual([null, null]);
 	});
 
+	it('setRosterField getsRota: Yes, No or blank, laid over the mirror', async () => {
+		const db = await ready();
+		const base = { action: 'setRosterField' as const, by: 'Sam', name: 'Drew' };
+		expect(await run(db, { ...base, field: 'getsRota', value: 'Maybe' })).toMatchObject({
+			ok: false,
+			reason: 'invalid'
+		});
+		expect(await run(db, { ...base, field: 'getsRota', value: 'No', expected: '' })).toMatchObject({
+			ok: true
+		});
+		expect(person(db, 'Drew').gets_rota).toBe('No');
+		const drew = async () =>
+			overlayAv(snap(), await readAv(db), TODAY).people.find((p) => p.rota === 'Drew')!;
+		expect((await drew()).getsRota).toBe(false);
+		await run(db, { ...base, field: 'getsRota', value: '', expected: 'No' });
+		expect('getsRota' in (await drew())).toBe(false);
+	});
+
 	it('addRosterPerson picks a free rota name and adds a Training row when On rota', async () => {
 		const db = await ready();
 		expect(

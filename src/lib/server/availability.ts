@@ -1,6 +1,6 @@
 // "When I can't serve" (docs/REFERENCE.md "Availability"): the next twelve Sundays and special services as
-// tiles, and what saving them sends. The Sheet owns away dates and wishes: nothing is stored
-// here. Saving goes through the same check-in action as /my/check-in (behind FORMS_IN_APP), and
+// tiles, and what saving them sends. The rota's own record holds away dates and wishes: nothing is stored
+// here beyond the hub's `away_dates`. Saving goes through the same check-in action as /my/check-in (behind FORMS_IN_APP), and
 // "never on the Nth Sunday" through setMyWishes only when it changed.
 import type { Person, Service, Setup } from '#lib/rota-types.js';
 import { finishedToday } from '#lib/service-day.js';
@@ -27,7 +27,7 @@ export const AVAILABILITY_SUNDAYS = 12;
 export type TileState =
 	/** Can be marked "Can't do". */
 	| 'free'
-	/** Already marked away in the Sheet. */
+	/** Already marked away in the rota. */
 	| 'away'
 	/** Holds a job that day: "I can't make it" is the way, so the coordinators find cover. */
 	| 'on';
@@ -105,9 +105,9 @@ const sameWeeks = (a: string[], b: string[]) =>
 export type AvailabilityResult = FormResult | { state: 'ok'; wishes: 'saved' | 'not-saved' };
 
 /**
- * Send the picker to the Sheet. Only dates still free for this person are sent (never one they
+ * Send the picker to the rota. Only dates still free for this person are sent (never one they
  * hold a job on, so a save cannot quietly leave a job without cover), as one check-in with no
- * note, which the Sheet's script answers without emailing anyone. Callers check FORMS_IN_APP.
+ * note, which the rota answers without emailing anyone. Callers check FORMS_IN_APP.
  */
 export async function saveAvailability(
 	d: AvailabilityDeps,
@@ -150,10 +150,10 @@ export async function saveAvailability(
 	return { state: 'ok', wishes: wishes.ok ? 'saved' : 'not-saved' };
 }
 
-// ---------- hub first (AWAY_HUB on) ----------
-// The hub keeps each save in `away_dates` first, then sends the Sheet the same `setAway` the
+// ---------- hub first ----------
+// The hub keeps each save in `away_dates` first, then sends the rota the same `setAway` the
 // rest of the team area uses, one per service row, and records on the hub row whether the
-// Sheet took every one. Callers check the switch; the person is always the viewer.
+// rota took every one. The person is always the viewer.
 
 /** Longest stretch one save may cover. */
 export const STRETCH_MAX_DAYS = 120;
@@ -167,7 +167,7 @@ const dayCount = (a: string, b: string) =>
 export type HubResult =
 	{ ok: true; message: string; refused: number } | { ok: false; message: string };
 
-/** One `setAway` per row; gives how many the Sheet refused and the first refusal. */
+/** One `setAway` per row; gives how many the rota refused and the first refusal. */
 async function sendRows(
 	d: { sheet: SheetEnv; fetcher?: typeof fetch },
 	rota: string,
@@ -191,11 +191,11 @@ async function sendRows(
 const sheetWords = (r: ActionResult, n: number) =>
 	r.ok
 		? ''
-		: ` The rota Sheet has not taken ${n === 1 ? 'it' : 'all of it'} yet; the leaders can see that.`;
+		: ` The rota has not taken ${n === 1 ? 'it' : 'all of it'} yet; the leaders can see that.`;
 
 /**
  * Tiles marked or taken back: each day is kept in the hub, then every row of it (only rows
- * the person holds no job on) is sent to the Sheet. Only free tiles can be marked and only
+ * the person holds no job on) is sent to the rota. Only free tiles can be marked and only
  * away tiles taken back, so a save never leaves a job without cover.
  */
 export async function saveDaysHub(
@@ -252,7 +252,7 @@ export async function saveDaysHub(
 	return {
 		ok: true,
 		refused,
-		message: `Saved.${words}${refused ? ' The rota Sheet has not taken all of it yet; the leaders can see that.' : ''}`
+		message: `Saved.${words}${refused ? ' The rota has not taken all of it yet; the leaders can see that.' : ''}`
 	};
 }
 
@@ -329,7 +329,7 @@ export async function saveStretch(
 
 /**
  * Take back one of the person's own rows: it is ended in the hub, and every row it covered
- * that no other live row still covers is sent back to the Sheet as not away.
+ * that no other live row still covers is sent back to the rota as not away.
  */
 export async function endMine(
 	d: FormDeps,
@@ -386,7 +386,7 @@ export interface MyAwayItem {
 	id: number;
 	/** Plain words: "1 to 31 July", "Every 1st Sunday", "Sun 7 December". */
 	what: string;
-	/** "Not yet on the rota Sheet": calm words, never red. */
+	/** "Not yet on the rota": calm words, never red. */
 	waiting: boolean;
 }
 

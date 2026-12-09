@@ -642,7 +642,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'availability',
-		version: 2,
+		version: 3,
 		kind: 'page',
 		name: 'Days you are away',
 		cap: 'team.enter',
@@ -655,21 +655,9 @@ export const teamTours: Tour[] = [
 				place: 'bottom'
 			},
 			{
-				target: 'how-often',
-				title: 'How often',
-				body: 'Tell us how much you would like to serve.',
-				place: 'top'
-			},
-			{
 				target: 'never-weeks',
-				title: 'Never these weeks',
-				body: 'For regular clashes, like every first Sunday.',
-				place: 'top'
-			},
-			{
-				target: 'away-send',
-				title: 'Send it',
-				body: 'Nothing changes until you press send.',
+				title: 'Longer or regular',
+				body: 'For a longer stretch, or regular clashes like every first Sunday.',
 				place: 'top'
 			}
 		]

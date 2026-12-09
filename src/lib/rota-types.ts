@@ -231,7 +231,14 @@ export type Action =
 			by: string;
 			name: string;
 			field:
-				'status' | 'until' | 'email' | 'services' | 'maxPerMonth' | 'creativeRota' | 'guardian';
+				| 'status'
+				| 'until'
+				| 'email'
+				| 'services'
+				| 'maxPerMonth'
+				| 'getsRota'
+				| 'creativeRota'
+				| 'guardian';
 			value: string;
 			expected?: string;
 	  }

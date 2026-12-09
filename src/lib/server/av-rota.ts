@@ -92,7 +92,8 @@ const AREAS: Record<AvArea, Area> = {
 			'pref_with',
 			'pref_not_with',
 			'pref_fav',
-			'guardian'
+			'guardian',
+			'gets_rota'
 		],
 		rows: (snap) =>
 			snap.people.map((p) => ({
@@ -109,7 +110,8 @@ const AREAS: Record<AvArea, Area> = {
 				pref_with: text(p.prefs?.with),
 				pref_not_with: text(p.prefs?.notWith),
 				pref_fav: text(p.prefs?.fav),
-				guardian: text(p.guardian)
+				guardian: text(p.guardian),
+				gets_rota: p.getsRota === undefined ? '' : p.getsRota ? 'Yes' : 'No'
 			}))
 	},
 	training: {
@@ -392,6 +394,13 @@ function applyPerson(p: Person, r: Row): boolean {
 	if (text(p.guardian) !== r.guardian) {
 		if (r.guardian) p.guardian = r.guardian;
 		else delete p.guardian;
+		moved = true;
+	}
+	// Roster D "Gets rota": 'Yes', 'No', or '' for never answered (the email then follows the rota).
+	const gets = r.gets_rota === 'Yes' ? true : r.gets_rota === 'No' ? false : undefined;
+	if (p.getsRota !== gets) {
+		if (gets === undefined) delete p.getsRota;
+		else p.getsRota = gets;
 		moved = true;
 	}
 	p.prefs = p.prefs ?? { never: '', notRunning: '', with: '', notWith: '', fav: '' };
@@ -890,7 +899,8 @@ const ROSTER_COLUMN = {
 	email: 'email',
 	services: 'services',
 	maxPerMonth: 'max_per_month',
-	guardian: 'guardian'
+	guardian: 'guardian',
+	getsRota: 'gets_rota'
 } as const;
 
 async function setRosterFieldHub(c: Ctx, a: Extract<Action, { action: 'setRosterField' }>) {
@@ -908,6 +918,8 @@ async function setRosterFieldHub(c: Ctx, a: Extract<Action, { action: 'setRoster
 			return invalid('That is not an email address.');
 		if (await emailTaken(c, value, a.name)) return invalid('Someone else already has that email.');
 	}
+	if (col === 'gets_rota' && value !== 'Yes' && value !== 'No' && value !== '')
+		return invalid('Gets the rota email is Yes or No.');
 	if (col === 'guardian' && value.length > 254) return invalid('That guardian is too long.');
 	if (col === 'services' && value.length > 60) return invalid('That is not a services value.');
 	let full = '';

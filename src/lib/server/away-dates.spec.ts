@@ -1,15 +1,15 @@
-// Away dates, hub first (AWAY_HUB): saving, a refusal by the rota, repeat patterns, the difference
-// check and the switch being off. Over the fixture rota (placeholder names) seeded into the hub:
+// Away dates, hub first: saving, a refusal by the rota, repeat patterns and the difference
+// check. Over the fixture rota (placeholder names) seeded into the hub:
 // the hub answers every write, so nobody is emailed.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
-import { awayHubOn, covers, differences, hubAwayByRow, sundayOfMonth } from '#lib/away-dates.js';
+import { covers, differences, hubAwayByRow, sundayOfMonth } from '#lib/away-dates.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { addDays, listPeople, servicesInRange, sundaysFor } from './db';
 import { refreshMirror } from './sync';
 import { seedRota } from './rota-seed.testutil';
-import { addAway, endAway, hubAway, liveAway } from './away-store';
+import { addAway, endAway, liveAway } from './away-store';
 import {
 	adoptAllFromSheet,
 	adoptSheetDay,
@@ -35,9 +35,7 @@ const snapshot = () => structuredClone(fixture) as Snapshot;
 beforeEach(async () => {
 	db = memoryD1();
 	await seedRota(db, snapshot());
-	hubAway.set(false);
 });
-afterEach(() => hubAway.set(false));
 
 /** The hub answers: `DB` is the whole rota environment. */
 function hub() {
@@ -55,15 +53,8 @@ const awayIn = (id: string) =>
 
 const rowsAhead = () => servicesInRange(db, TODAY, addDays(TODAY, 400));
 
-describe('the switch', () => {
-	it('is on only for exactly "on"', () => {
-		expect(awayHubOn({})).toBe(false);
-		expect(awayHubOn({ AWAY_HUB: 'yes' })).toBe(false);
-		expect(awayHubOn({ AWAY_HUB: 'ON' })).toBe(false);
-		expect(awayHubOn({ AWAY_HUB: 'on' })).toBe(true);
-	});
-
-	it('off: readers see the Sheet only, even with hub rows stored', async () => {
+describe('readers', () => {
+	it("see the hub's rows joined to the rota's own", async () => {
 		await addAway(db, {
 			person: 'Pat',
 			kind: 'date',
@@ -72,29 +63,11 @@ describe('the switch', () => {
 			by: 'Pat',
 			source: 'self'
 		});
-		const [row] = await servicesInRange(db, '2026-11-29', '2026-11-29');
-		expect(row.away).not.toContain('Pat');
-		expect((await sundaysFor(db, 'Pat', TODAY)).some((s) => s.away)).toBe(false);
-		hubAway.set(true);
 		const [joined] = await servicesInRange(db, '2026-11-29', '2026-11-29');
 		expect(joined.away).toContain('Pat');
 		expect((await sundaysFor(db, 'Pat', TODAY)).find((s) => s.away)?.service.date).toBe(
 			'2026-11-29'
 		);
-	});
-
-	it('off: "Mark away" is saved on the rota row only, with no away-dates row', async () => {
-		const s = hub();
-		const r = await setAway({ ...s.team, hubAway: false }, 'Pat', '2026-11-29', true, TODAY);
-		expect(r.ok).toBe(true);
-		expect(awayIn('2026-11-29')).toContain('Pat');
-		expect(await liveAway(db)).toEqual([]);
-	});
-
-	it('off: the nightly check does nothing and Needs you counts nothing', async () => {
-		await maybeCheckAway(db, false, NOW);
-		expect(await lastAwayCheck(db)).toBeNull();
-		expect(await awayForQueue(db)).toBe(0);
 	});
 });
 
@@ -142,7 +115,7 @@ describe('patterns', () => {
 describe('saving, hub first', () => {
 	it('"Mark away" keeps the day in the hub, then on the rota row, and records the yes', async () => {
 		const s = hub();
-		const r = await setAway({ ...s.team, hubAway: true }, 'Pat', '2026-11-29', true, TODAY);
+		const r = await setAway(s.team, 'Pat', '2026-11-29', true, TODAY);
 		expect(r.ok).toBe(true);
 		expect(awayIn('2026-11-29')).toContain('Pat');
 		const [row] = await liveAway(db, { person: 'Pat' });
@@ -153,7 +126,7 @@ describe('saving, hub first', () => {
 		const s = hub();
 		// The rota row is gone from the hub's Schedule but the mirror still shows it.
 		db.raw.exec("UPDATE av_sundays SET archived_at = 'x' WHERE service_id = '2026-11-29'");
-		const r = await setAway({ ...s.team, hubAway: true }, 'Pat', '2026-11-29', true, TODAY);
+		const r = await setAway(s.team, 'Pat', '2026-11-29', true, TODAY);
 		expect(r).toMatchObject({ ok: true });
 		expect(r.message).toMatch(/Saved in the hub/);
 		const [row] = await liveAway(db, { person: 'Pat' });
@@ -166,18 +139,13 @@ describe('saving, hub first', () => {
 		f.set('id', '2026-12-13');
 		f.set('person', 'Pat');
 		f.set('away', 'true');
-		const r = await runEdit('away', f, 'Sam', {
-			env: s.deps.sheet,
-			db,
-			hubAway: true
-		});
+		const r = await runEdit('away', f, 'Sam', { env: s.deps.sheet, db });
 		expect(r.ok).toBe(true);
 		const [row] = await liveAway(db, { person: 'Pat' });
 		expect(row).toMatchObject({ setBy: 'Sam', source: 'coordinator', sheet: 'sent' });
 	});
 
 	it('days from the picker: marked and taken back, never a day with a job', async () => {
-		hubAway.set(true);
 		const s = hub();
 		const rows = await rowsAhead();
 		const tiles = availabilityTiles(rows, 'Pat', null, TODAY, NOW);
@@ -217,7 +185,6 @@ describe('saving, hub first', () => {
 	});
 
 	it('"only the 1st Sunday" for a stretch marks just those Sundays, skipping jobs', async () => {
-		hubAway.set(true);
 		const s = hub();
 		const rows = await rowsAhead();
 		const r = await saveStretch(
@@ -238,7 +205,6 @@ describe('saving, hub first', () => {
 	});
 
 	it('a stretch is checked: order, past, length', async () => {
-		hubAway.set(true);
 		const s = hub();
 		const ctx = { rows: [], today: TODAY };
 		expect(
@@ -269,7 +235,6 @@ describe('saving, hub first', () => {
 	});
 
 	it('taking back a stretch ends it and un-marks only what nothing else covers', async () => {
-		hubAway.set(true);
 		const s = hub();
 		// The rota already has Pat away on 29 Nov and 6 Dec; 13 Dec only in the hub's away dates.
 		const snap = snapshot();
@@ -305,7 +270,6 @@ describe('saving, hub first', () => {
 	});
 
 	it('"never" weeks are kept in the hub and written to the Roster', async () => {
-		hubAway.set(true);
 		const s = hub();
 		const me = (await listPeople(db)).find((p) => p.rota === 'Pat');
 		const r = await saveWeeksHub({ ...s.deps, team: s.team }, 'Pat', ['1st', '3rd'], me, NOW);
@@ -316,9 +280,6 @@ describe('saving, hub first', () => {
 		expect(hubRow.pref_never).toBe('1st, 3rd');
 		const people = await withHubWishes(db, await listPeople(db));
 		expect(people.find((p) => p.rota === 'Pat')?.prefs.never).toBe('1st, 3rd');
-		hubAway.set(false);
-		const off = await withHubWishes(db, await listPeople(db));
-		expect(off.find((p) => p.rota === 'Pat')?.prefs.never).toBe('');
 	});
 });
 
@@ -355,10 +316,11 @@ describe('the difference check', () => {
 			hub: ['2nd'],
 			sheet: []
 		});
-		expect((await servicesInRange(db, '2026-11-29', '2026-11-29'))[0].away).not.toContain('Pat');
+		// Readers see the joined view; the comparison above read the rota's own copy.
+		expect((await servicesInRange(db, '2026-11-29', '2026-11-29'))[0].away).toContain('Pat');
 	});
 
-	it('runs once a day on the pull, counts only, when on', async () => {
+	it('runs once a day on the pull, counts only', async () => {
 		await addAway(db, {
 			person: 'Pat',
 			kind: 'date',
@@ -367,8 +329,8 @@ describe('the difference check', () => {
 			by: 'Pat',
 			source: 'self'
 		});
-		await maybeCheckAway(db, true, NOW);
-		await maybeCheckAway(db, true, NOW);
+		await maybeCheckAway(db, NOW);
+		await maybeCheckAway(db, NOW);
 		const c = await lastAwayCheck(db);
 		expect(c).toMatchObject({ day: TODAY, hubOnly: 1 });
 		expect(c!.sheetOnly).toBeGreaterThan(0);
@@ -376,7 +338,6 @@ describe('the difference check', () => {
 			.prepare(`SELECT COUNT(*) AS n FROM away_checks`)
 			.all<{ n: number }>();
 		expect(results[0].n).toBe(1);
-		hubAway.set(true);
 		expect(await awayForQueue(db)).toBe(c!.hubOnly + c!.sheetOnly + c!.wishes);
 	});
 

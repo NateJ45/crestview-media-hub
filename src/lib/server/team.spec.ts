@@ -374,14 +374,13 @@ describe('setAway', () => {
 		expect(hubWrites()).toBe(before);
 	});
 
-	it('shows the current state when the hub refuses', async () => {
+	it('keeps the day in the hub and says so when the rota refuses the second write', async () => {
 		const f = hubDeps();
 		// The Sunday is gone from the hub's rota but the page's copy still lists it.
 		db.raw.exec("UPDATE av_sundays SET archived_at = 'x' WHERE service_id = '2026-11-29'");
 		expect(await setAway(f.deps, 'Sam', '2026-11-29', true, TODAY)).toEqual({
-			ok: false,
-			message: REFUSED_NOT_FOUND,
-			current: 'Sunday, November 29: you are not on a job.'
+			ok: true,
+			message: 'Saved in the hub. The rota has not taken it yet; the leaders can see that.'
 		});
 	});
 });

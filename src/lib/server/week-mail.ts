@@ -155,7 +155,7 @@ export async function runWeekMail(
 		if (week && (force === 'wednesday' || due('wednesday'))) {
 			const sunday = rows.find((s) => s.id === next);
 			if (sunday)
-				// Roster D says who, staff readers included; an older script sends none: on a rota.
+				// Roster D says who, staff readers included. Someone added in the hub since the Sheet has no Roster D answer: they get it while on a rota.
 				sent += await sendRow(
 					run,
 					env,

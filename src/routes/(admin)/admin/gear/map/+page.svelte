@@ -13,7 +13,7 @@
 	let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Booth maps · Gear · Leaders · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Booth maps · Gear · Hub settings · Crestview Media Team</title></svelte:head>
 
 <div class="adm-col">
 	<PageHeader

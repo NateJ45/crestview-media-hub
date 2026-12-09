@@ -20,7 +20,6 @@
 		sent,
 		never,
 		ontoggle,
-		hub = false,
 		back = false,
 		onback
 	}: {
@@ -32,15 +31,13 @@
 		/** The weeks of the month this person asked never to serve. */
 		never: boolean;
 		ontoggle: () => void;
-		/** Away dates are held in the hub (AWAY_HUB): an away day can be taken back here. */
-		hub?: boolean;
 		/** Picked to take back, not saved yet. */
 		back?: boolean;
 		onback?: () => void;
 	} = $props();
 
 	const d = $derived(dateTile(tile.date));
-	const canBack = $derived(hub && tile.state === 'away');
+	const canBack = $derived(tile.state === 'away');
 	const fixed = $derived(canBack ? false : tile.state !== 'free' || !on || sent);
 </script>
 

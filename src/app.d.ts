@@ -83,7 +83,6 @@ declare global {
 			YOUTUBE_API_KEY?: string;
 			YOUTUBE_CHANNEL_ID?: string;
 			/** Away dates saved in the hub first, then sent to the Sheet. On only when exactly "on". */
-			AWAY_HUB?: string;
 			/** The shoot-week email and Creative leader alerts (creative-mail.ts). On only when exactly "on". */
 			CREATIVE_EMAILS?: string;
 			/** The Friday reminder sent by the hub (friday-mail.ts). On only when exactly "on". */

@@ -9,7 +9,6 @@ import { jobWords, jobsOf, longDate } from '#lib/team.js';
 import { callAction, type SheetEnv } from './sheet.js';
 import { audit, getMeta, getService, listPeople } from './db.js';
 import { hubSetDay, sheetAnswer } from './away-dates.js';
-import { hubAway } from './away-store.js';
 
 export type Outcome =
 	{ ok: true; message: string } | { ok: false; message: string; current?: string };
@@ -57,8 +56,6 @@ export interface Deps {
 	refresh?: () => Promise<unknown>;
 	/** The clock, for "is today's service already over" (tests fix it). */
 	now?: () => Date;
-	/** AWAY_HUB is on (default: the request's switch): away dates are saved in the hub first. */
-	hubAway?: boolean;
 }
 
 /** A past date, or today once those services (the person's own on that row) are over. */
@@ -153,11 +150,8 @@ export async function setAway(
 		};
 	}
 	if (s.away.includes(rota) === away) return { ok: true, message: 'Already saved.' };
-	// Hub first (AWAY_HUB): the day is kept in D1 before the Sheet hears of it.
-	const hub =
-		(d.hubAway ?? hubAway.on)
-			? await hubSetDay(d.db, { person: rota, date: s.date, away, by: rota, source: 'self' })
-			: null;
+	// Hub first: the day is kept in D1 before the rota's own record hears of it.
+	const hub = await hubSetDay(d.db, { person: rota, date: s.date, away, by: rota, source: 'self' });
 	const r = await callAction(d.sheet, { action: 'setAway', by: rota, id, person: rota, away });
 	await audit(d.db, rota, 'setAway', { id, away, ok: r.ok, reason: r.ok ? null : r.reason });
 	if (hub) {

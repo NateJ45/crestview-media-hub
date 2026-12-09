@@ -31,7 +31,7 @@ export const adminPages: AdminPage[] = [
 		teams: ['av'],
 		icon: 'home',
 		label: 'Overview',
-		title: 'Leaders',
+		title: 'Needs you',
 		lede: 'What needs you first, then the next Sunday and how the team is doing.'
 	},
 	{
@@ -42,7 +42,7 @@ export const adminPages: AdminPage[] = [
 		teams: ['creative'],
 		icon: 'home',
 		label: 'Overview',
-		title: 'Leaders, Creative',
+		title: 'Needs you, Creative',
 		lede: 'What needs you first on the Creative team.'
 	},
 	// The rest of the Creative desk (docs/CREATIVE-SPLIT-PLAN.md step 2, docs/REFERENCE.md
@@ -119,7 +119,7 @@ export const adminPages: AdminPage[] = [
 		lede: 'Pick a name for any job and press Save. It goes straight into the rota.'
 	},
 	{
-		// Only while AWAY_HUB is on (404 otherwise); reached from "Needs you" and the Schedule.
+		// Reached from "Needs you" and the Schedule.
 		href: '/admin/away',
 		cap: 'rota.read',
 		teams: ['av'],
@@ -784,7 +784,7 @@ export type AdminGroupKey =
 type GroupIcon = AdminIcon | 'wrench';
 
 /** Hub switches that decide whether a page exists (it 404s while off, so its tab is not drawn). */
-export type AdminSwitch = 'chat' | 'away';
+export type AdminSwitch = 'chat';
 export type AdminFlags = Partial<Record<AdminSwitch, boolean>> & {
 	/** The Leaders desk being shown (`currentLeadTeam`): tabs of other desks are left out. */
 	team?: LeaderTeam;
@@ -898,8 +898,7 @@ const GROUPS: GroupDef[] = [
 			},
 			{ href: '/admin/meetings' }
 		],
-		// The Away check exists only while AWAY_HUB is on.
-		overflow: [{ href: '/admin/away', needs: 'away' }]
+		overflow: [{ href: '/admin/away' }]
 	},
 	{
 		key: 'people',
@@ -1103,6 +1102,7 @@ export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
 	return {
 		key: g.key,
 		label: g.label,
+		blurb: g.blurb,
 		icon: g.icon,
 		section: g.section,
 		href: tabs[0].href,
@@ -1272,11 +1272,7 @@ export function adminIndex(
 			})
 			.map((h) => pageOf(h))
 			.filter((p) => mayOpenPage(p, roles, flags?.team))
-			.filter(
-				(p) =>
-					!(p.href === '/admin/chat' && flags?.chat === false) &&
-					!(p.href === '/admin/away' && flags?.away === false)
-			)
+			.filter((p) => !(p.href === '/admin/chat' && flags?.chat === false))
 			.map((p) => ({ href: p.href, label: p.label, lede: p.lede }));
 		if (rows.length) out.push({ key: g.key, label: g.label, blurb: g.blurb, rows });
 	}

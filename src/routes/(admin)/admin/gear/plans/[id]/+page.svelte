@@ -8,7 +8,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.plan.name} · Plans · Gear · Leaders · Crestview Media Team</title>
+	<title>{data.plan.name} · Plans · Gear · Hub settings · Crestview Media Team</title>
 </svelte:head>
 
 <div class="adm-col">

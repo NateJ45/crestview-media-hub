@@ -67,9 +67,9 @@ describe('later mail', () => {
 		expect(await run({ MAIL_DATES: 'on' }, at('2027-03-25'))).toBe(0);
 	});
 
-	it('asks for away dates only on the quarter days with away in the hub', async () => {
-		expect(await run({ MAIL_AWAY: 'on' }, at('2027-06-01'))).toBe(0);
-		expect(await run({ MAIL_AWAY: 'on', AWAY_HUB: 'on' }, at('2027-06-01'))).toBe(2);
+	it('asks for away dates only on the quarter days', async () => {
+		expect(await run({ MAIL_AWAY: 'on' }, at('2027-06-02'))).toBe(0);
+		expect(await run({ MAIL_AWAY: 'on' }, at('2027-06-01'))).toBe(2);
 	});
 
 	it('the leaders summary goes to nobody who is not a leader', async () => {
