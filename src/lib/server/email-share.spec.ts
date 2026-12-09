@@ -6,7 +6,15 @@ import { SAMPLE_KINDS, sampleMail } from './email-samples.js';
 import { button, eyebrow, layout } from './email-kit.js';
 
 const ORIGIN = 'https://example.org';
-const NEVER = ['sign-in', 'sign-in-child', 'enquiry', 'creative-alert', 'leaders', 'leaders-cant'];
+const NEVER = [
+	'sign-in',
+	'sign-in-child',
+	'enquiry',
+	'creative-alert',
+	'band-alert',
+	'leaders',
+	'leaders-cant'
+];
 
 describe('the invite band', () => {
 	it('is in every team email and no other', () => {

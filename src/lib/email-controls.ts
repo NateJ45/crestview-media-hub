@@ -128,6 +128,22 @@ export const EMAIL_CONTROLS = {
 		'shoot-week',
 		{ schedule: { every: 'weekly', day: 3, hour: 9 } }
 	),
+	'band-week': row(
+		'Worship band week',
+		'Team',
+		'Weekly, for anyone with a band seat in the next seven days',
+		'BAND_EMAILS',
+		'band-week',
+		{ schedule: { every: 'weekly', day: 3, hour: 9 } }
+	),
+	'band-friday': row(
+		'Worship band Friday reminder',
+		'Team',
+		'Weekly, for a band seat not yet confirmed',
+		'BAND_EMAILS',
+		'band-friday',
+		{ schedule: { every: 'weekly', day: 5, hour: 9 } }
+	),
 	'shoot-new': row(
 		'New shoot or open spot',
 		'Shoots and events',
@@ -172,6 +188,13 @@ export const EMAIL_CONTROLS = {
 		'As it happens',
 		'CREATIVE_EMAILS',
 		'creative-alert'
+	),
+	'band-alert': row(
+		'Worship band leader alert',
+		'Leaders',
+		'As it happens',
+		'BAND_EMAILS',
+		'band-alert'
 	),
 	'sign-in': row(
 		'Sign-in code',

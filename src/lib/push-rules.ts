@@ -149,6 +149,14 @@ function words(item: NoticeItem): PushMessage {
 			// The shoot's own title, time and place and the reader's own times, filled in from fixed
 			// tokens when the reminder is made (shoot-reminders.ts): never another person's name.
 			return { title: item.title, body: item.detail, url: ownPage(item), action: 'See the shoot' };
+		case 'band-seat':
+			// Fixed words: the place only, never a position, a date or anyone's name (band-mail.ts).
+			return {
+				title: 'Your band seat is coming up',
+				body: 'Tap to say if you will be there.',
+				url: ownPage(item),
+				action: 'Answer'
+			};
 		case 'news-push':
 			// Fixed words and the post's title: the leader wrote that title for the whole team. Never
 			// who sent it or any of the post's words.
