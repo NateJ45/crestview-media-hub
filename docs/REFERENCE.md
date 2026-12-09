@@ -338,6 +338,7 @@ Leaders change the hub's emails themselves at `/admin/emails`: "Every email" lis
 - **Send now:** the Wednesday email, the Monday summary and next three months only. The press records an ask (`email_send_now`, one guarded insert, 12 hours between asks); the pull sends it between 9 am and 8 pm and drops it after a day. Once-only claims still hold, so nobody who had that one gets it again. Audit rows hold the kind and the ask's id.
 - The "Monthly update" is sent by the Sheet's script, so only its words and picture are here.
 - **Invite a friend** (card on `/admin/emails`, `emails.manage`): the band's heading, line, button words and on/off, `documents` kind `email` slug `share` over `src/lib/email-share.ts`. Team emails only.
+- **Calendar files**: see "Calendar feed", In the emails.
 
 ## Leaders desks (per-team leaders, built 2026-12-06)
 
@@ -1380,6 +1381,7 @@ A signed, per-person address a calendar app polls: `/cal/<token>.ics` (also offe
 - **Text values** (2026-12-04): every summary, place and note goes through `icsText` (`src/lib/ics.ts`): a backslash, comma and semicolon get a backslash and any line break becomes `\n`, so a special service's note or a meeting's words can never start a line of their own in the file (`team.spec.ts` "keeps a line break in a note inside its own line").
 - **Reset asks first** (2026-12-03): "Reset the link" on `/my/calendar` opens a `ConfirmSheet` that says the old link stops working; only "Reset the link" there posts `?/reset`.
 - Tests: `src/lib/server/calendar-feed.spec.ts`.
+- **In the emails** (2026-12-08): every dated email carries a `.ics` attachment (`METHOD:PUBLISH`, never an RSVP): Sunday reminders, a changed rota, cover asks, standby, first Sunday, new and tomorrow's events and shoots, shoot week, meetings. Own job or role, time and room only: no notes, no other names. An ask or an open spot is `STATUS:TENTATIVE`. UIDs name the day, job and service (or the shoot, event, meeting), so a later file replaces the entry. The welcome and monthly emails say "Subscribe to your Sundays" and link to `/my/calendar`, never the feed address or token (`email-calendar.spec.ts`). A "covered" email has no file: it cannot take an entry out.
 
 - **One thing as a file** ("Add just this one", 2026-12-03): `/my/events/event.ics?id=` and `/my/shoots/shoot.ics?id=` give the reader's own place on one event or one shoot as a calendar file, built by the same `myEventEvent` and `shootEvent` the feed uses (`oneEventCalendar`). Each is a 404 unless the signed-in person holds that place (and, for an event, may read its team); they work with the feed switched off, write nothing and carry no other name and no notes.
 - **Reset asks first** (2026-12-03): "Reset the link" on `/my/calendar` opens a `ConfirmSheet` that says the old link stops working; only "Reset the link" there posts `?/reset`.

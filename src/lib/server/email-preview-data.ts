@@ -209,6 +209,7 @@ export async function buildEmailFor(
 				origin: origin || undefined,
 				extras
 			}),
+			ics: cardCalendar(card),
 			noEmail: null
 		};
 	}

@@ -9,7 +9,15 @@ import {
 	welcomeBlocks
 } from './member-blocks.js';
 import { clock, monthDay, type MailBlock } from './email-kit.js';
-import { oneEventCalendar, shootEvent } from './calendar-feed.js';
+import {
+	calendarFile,
+	dayCalendar,
+	myEventEvent,
+	oneEventCalendar,
+	openEventCalendar,
+	openShootCalendar,
+	shootEvent
+} from './calendar-feed.js';
 import { coordinatorList } from '#lib/content/involved.js';
 import { getMeta } from './db.js';
 import { can } from '#lib/capabilities.js';
@@ -79,13 +87,7 @@ async function post(run: Run, n: Note): Promise<number> {
 				why: n.why,
 				links
 			}),
-			...(n.ics
-				? {
-						attachments: [
-							{ filename: 'event.ics', contentType: 'text/calendar' as const, content: n.ics }
-						]
-					}
-				: {})
+			...calendarFile('event.ics', n.ics)
 		})
 	});
 	return outcome === 'sent' ? 1 : 0;
@@ -218,6 +220,7 @@ async function shoots(run: Run, env: PlacesEnv): Promise<number> {
 				line: [monthDay(n.s.date), clock(n.s.start), n.s.place].filter(Boolean).join(', '),
 				path: '/my/shoots',
 				label: 'Shoots',
+				ics: openShootCalendar(n.s, now),
 				blocks: (origin) =>
 					placeBlocks({
 						origin,
@@ -253,6 +256,10 @@ async function events(run: Run, env: PlacesEnv): Promise<number> {
 					line: [e.start, e.place].filter(Boolean).join(', '),
 					path: '/my/events',
 					label: 'Event',
+					ics: oneEventCalendar(
+						(stamp) => myEventEvent({ event: e, roles: [role.name] }, stamp),
+						now
+					),
 					blocks: (origin) =>
 						placeBlocks({
 							origin,
@@ -294,6 +301,7 @@ async function events(run: Run, env: PlacesEnv): Promise<number> {
 				line: [monthDay(n.e.date), clock(n.e.start), n.e.place].filter(Boolean).join(', '),
 				path: '/my/events',
 				label: 'Events',
+				ics: openEventCalendar(n.e, now),
 				blocks: (origin) =>
 					placeBlocks({
 						origin,
@@ -380,6 +388,8 @@ async function welcome(run: Run): Promise<number> {
 				: `${monthDay(plan.date)}. The page says when to arrive and who to find.`,
 			path: '/my/first-sunday',
 			label: 'First Sunday',
+			// No buddy in the file: no other names.
+			ics: dayCalendar(plan.date, 'first', 'your first Sunday', now),
 			blocks: (origin) =>
 				firstSundayBlocks({
 					origin,

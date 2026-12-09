@@ -440,6 +440,14 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 		blocks.push(para('You have no Sundays this month.'));
 	}
 	blocks.push(button('Open My Sundays', i.myUrl));
+	// The calendar page, never the private feed address: a forwarded email would leak it.
+	if (i.origin)
+		blocks.push(
+			button('Subscribe to your Sundays', hub(i.origin, '/my/calendar'), {
+				quiet: true,
+				follows: true
+			})
+		);
 	if (i.origin) {
 		blocks.push(
 			...jumpTo(

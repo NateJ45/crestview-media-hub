@@ -251,7 +251,7 @@ describe('myCalendar', () => {
 			]
 		});
 		expect(ics).toContain('DTSTART;VALUE=DATE:20261224');
-		expect(ics).toContain('UID:2026-12-24-2-0-stream@crestview-media-hub');
+		expect(ics).toContain('UID:2026-12-24-2-stream-traditional@crestview-media-hub');
 	});
 	it('keeps a line break in a note inside its own line', () => {
 		const ics = myCalendar({

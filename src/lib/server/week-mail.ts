@@ -2,6 +2,7 @@
 // (MAIL_WEEK), the two-days-before reminder for a special service (MAIL_SPECIAL), and the Friday
 // standby and learning note (with MAIL_FRIDAY). One per person, built by the same builder the
 // previews and POST /api/emails use. Each switches on only after the script's own trigger is removed.
+import { calendarFile, dayCalendar } from './calendar-feed.js';
 import { extraBlocks } from './member-blocks.js';
 import { dueNow, type ControlKey } from '#lib/email-controls.js';
 import { churchTime } from '#lib/push-rules.js';
@@ -110,8 +111,8 @@ async function extras(run: Run, row: Service): Promise<number> {
 				essential: true,
 				guardian: 'copy',
 				digest: { title: heading, line, path: '/my' },
-				build: (links) =>
-					memberEmail({
+				build: (links) => ({
+					...memberEmail({
 						subject: heading,
 						preheader: line,
 						label: 'This Sunday',
@@ -119,7 +120,11 @@ async function extras(run: Run, row: Service): Promise<number> {
 						blocks: extraBlocks({ origin: links.origin, date: row.date, kind, line }),
 						why: 'You get this because your name is on this Sunday.',
 						links
-					})
+					}),
+					...(kind === 'standby'
+						? calendarFile('sunday.ics', dayCalendar(row.date, 'standby', 'On standby', run.now))
+						: {})
+				})
 			});
 			if (outcome === 'sent') sent++;
 		}

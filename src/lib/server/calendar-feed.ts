@@ -217,6 +217,11 @@ const NEW_YORK = [
 export function shootEvent(s: Shoot, rota: string, stamp: string): string | null {
 	const mine = s.claims.find((c) => c.person === rota);
 	if (!mine || s.status === 'archived') return null;
+	return shootVevent(s, mine.job, stamp);
+}
+
+/** A shoot as an entry, with the person's job when they hold one. One UID per shoot. */
+function shootVevent(s: Shoot, job: string, stamp: string): string {
 	const ymd = s.date.replaceAll('-', '');
 	const hm = (t: string, add = 0) => {
 		const [h, m] = t.split(':').map(Number);
@@ -225,11 +230,11 @@ export function shootEvent(s: Shoot, rota: string, stamp: string): string | null
 	};
 	return [
 		'BEGIN:VEVENT',
-		`UID:shoot-${s.id}-${mine.job}@crestview-media-hub`,
+		`UID:shoot-${s.id}@crestview-media-hub`,
 		`DTSTAMP:${stamp}`,
 		`DTSTART;TZID=America/New_York:${hm(s.start)}`,
 		`DTEND;TZID=America/New_York:${s.endTime ? hm(s.endTime) : hm(s.start, 120)}`,
-		`SUMMARY:${icsText(`Crestview Media: Shoot (${mine.job}), ${s.title}`)}`,
+		`SUMMARY:${icsText(`Crestview Media: Shoot${job ? ` (${job})` : ''}, ${s.title}`)}`,
 		...(s.place ? [`LOCATION:${icsText(s.place)}`] : []),
 		'END:VEVENT'
 	].join('\r\n');
@@ -304,6 +309,42 @@ export function oneEventCalendar(
 	]
 		.map(fold)
 		.join('\r\n');
+}
+
+/** Marks an entry as not taken yet (an ask, an open spot): a later file with its UID settles it. */
+const tentative = (event: string) => event.replace('END:VEVENT', 'STATUS:TENTATIVE\r\nEND:VEVENT');
+
+/** A shoot with a spot still open, for the email that offers it. */
+export function openShootCalendar(s: Shoot, now = new Date()): string | null {
+	return oneEventCalendar((stamp) => tentative(shootVevent(s, '', stamp)), now);
+}
+
+/** An event with a place still open: no role, no notes. */
+export function openEventCalendar(event: MyEvent['event'], now = new Date()): string | null {
+	return oneEventCalendar((stamp) => tentative(myEventEvent({ event, roles: [] }, stamp)), now);
+}
+
+/** A whole-day entry of the person's own (standby, a first Sunday): the words and nothing else. */
+export function dayCalendar(
+	date: string,
+	kind: 'standby' | 'first',
+	summary: string,
+	now = new Date()
+): string | null {
+	const ymd = (d: string) => d.replaceAll('-', '');
+	return oneEventCalendar(
+		(stamp) =>
+			[
+				'BEGIN:VEVENT',
+				`UID:${kind}-${date}@crestview-media-hub`,
+				`DTSTAMP:${stamp}`,
+				`DTSTART;VALUE=DATE:${ymd(date)}`,
+				`DTEND;VALUE=DATE:${ymd(addDays(date, 1))}`,
+				`SUMMARY:${icsText(`Crestview Media: ${summary}`)}`,
+				'END:VEVENT'
+			].join('\r\n'),
+		now
+	);
 }
 
 /** One meeting as a download ("Add to my calendar"). */
@@ -406,8 +447,17 @@ export async function buildFeed(
  *  null with no job. The same events as their feed carries for that day. */
 export function cardCalendar(
 	card: Parameters<typeof calendarEvents>[0],
-	now = new Date()
+	now = new Date(),
+	/** A cover ask: not theirs yet. */
+	asked = false
 ): string | null {
 	if (!card.jobs.length) return null;
-	return oneEventCalendar((stamp) => calendarEvents(card, stamp).join('\r\n') || null, now);
+	return oneEventCalendar((stamp) => {
+		const events = calendarEvents(card, stamp);
+		return (asked ? events.map(tentative) : events).join('\r\n') || null;
+	}, now);
 }
+
+/** The attachment part of an email, or nothing. */
+export const calendarFile = (filename: string, content: string | null | undefined) =>
+	content ? { attachments: [{ filename, contentType: 'text/calendar' as const, content }] } : {};
