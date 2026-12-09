@@ -179,6 +179,8 @@ export function checkContract(snap: unknown): Snapshot {
 	// Contract 1.10 (optional): Roster S "Creative rota". An older script sends none: false.
 	for (const p of out.people) {
 		if (p.creativeRota !== true) delete p.creativeRota;
+		// Contract 1.17: Roster D. A false is meaningful, so only a non-boolean is dropped.
+		if (typeof p.getsRota !== 'boolean') delete p.getsRota;
 	}
 	// Contract 1.12 (optional): Roster T "Guardian". Anything but a short string is dropped.
 	for (const p of out.people) {

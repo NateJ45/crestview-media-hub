@@ -8,6 +8,13 @@ import { longDate } from '#lib/team.js';
 import { addDays, audit } from './db.js';
 import { problemLine } from './chat-lines.js';
 import { callAction, type SheetEnv } from './sheet.js';
+import {
+	alertsOn,
+	formAlert,
+	hubTakesAlerts,
+	sendLeaderAlert,
+	type AlertEnv
+} from './leader-alerts.js';
 
 /** The feature flag: on only when the Worker value is exactly "on". */
 export function formsInApp(env: { FORMS_IN_APP?: string }): boolean {
@@ -351,7 +358,14 @@ export async function sendForm(
 	built: Built<Action>
 ): Promise<FormResult> {
 	if (!built.ok) return { state: 'invalid', message: built.message };
-	const r = await callAction(d.sheet, built.action, d.fetcher);
+	const alert = d.sheet as AlertEnv;
+	// The hub sends the leaders' email itself, so the script is told not to (contract 1.17).
+	const action = hubTakesAlerts(alert) ? { ...built.action, silent: true } : built.action;
+	const r = await callAction(d.sheet, action, d.fetcher);
+	if (r.ok && alertsOn(alert))
+		await sendLeaderAlert(d.db, alert, await formAlert(d.db, rota, built.action), {
+			fetch: d.fetcher
+		});
 	await audit(d.db, rota, built.action.action, { ok: r.ok, reason: r.ok ? null : r.reason });
 	// Build E: a sent problem report is one calm line in #help-desk (the service only).
 	if (r.ok && built.action.action === 'reportProblem')

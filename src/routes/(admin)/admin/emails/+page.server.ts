@@ -14,6 +14,7 @@ import { isBareEmail } from '#lib/contact-link.js';
 import { SAMPLE_KINDS, sampleMail } from '#lib/server/email-samples.js';
 import { mailTransport, sendMail, withBanner } from '#lib/server/mail.js';
 import { publicOrigin } from '#lib/server/origin.js';
+import { listExtra, saveExtra } from '#lib/server/mail-extra.js';
 import { LIMITS, hit, limitKey } from '#lib/server/signin-limits.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -46,7 +47,9 @@ export const load: PageServerLoad = async ({ url, locals, depends }) => {
 					? 'On'
 					: 'Off'
 	}));
-	return { ...preview, emails, share, mayManage: can(locals.roles ?? [], 'emails.manage') };
+	const mayManage = can(locals.roles ?? [], 'emails.manage');
+	const extra = mayManage ? (await listExtra(env.DB)).map((e) => e.address) : [];
+	return { ...preview, emails, share, mayManage, extra };
 };
 
 // "Send me a test of each" (docs/REFERENCE.md "Hub mail"): every hub email,
@@ -83,6 +86,14 @@ export const actions: Actions = {
 		if (!live.ok) return fail(400, { share: 'That did not save. Try again.' });
 		await audit(env.DB, rota, 'emails:invite', { on: meta.on });
 		return { share: 'Saved. The next emails use it.' };
+	},
+	extra: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'emails.manage', url);
+		const form = await request.formData();
+		const saved = await saveExtra(env.DB, String(form.get('addresses') ?? ''));
+		if (!saved.ok) return fail(400, { extra: saved.message });
+		await audit(env.DB, rota, 'emails:extra', { count: saved.count });
+		return { extra: 'Saved.' };
 	},
 	test: async ({ locals, url }) => {
 		requireCan(locals, 'emails.edit', url);

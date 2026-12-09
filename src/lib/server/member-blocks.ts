@@ -350,7 +350,9 @@ export function leadersBlocks(i: {
 	month?: string;
 }): MailBlock[] {
 	return [
-		details(i.counts.map(([kind, n]) => [waitingWord(kind), `${n} waiting`])),
+		...(i.counts.length
+			? [details(i.counts.map(([kind, n]) => [waitingWord(kind), `${n} waiting`]))]
+			: []),
 		...(i.month ? [para(i.month)] : []),
 		button('Open Needs you', hub(i.origin, '/admin')),
 		thanks(THANKS.leaders)
