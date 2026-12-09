@@ -64,6 +64,7 @@ describe('what may be pushed', () => {
 		expect(on).toEqual(
 			[
 				'ask',
+				'band-seat',
 				'cant',
 				'chat-announcement',
 				'chat-dm',

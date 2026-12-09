@@ -48,6 +48,9 @@ import { ENQUIRY_JOB_WORDS, enquiryTeams, type EnquiryJob } from './enquiries.js
 import { meetingsFor, personalReader, rsvpsFor } from './meetings.js';
 import { listShoots } from './shoots.js';
 import { shootReminderRows } from './shoot-reminders.js';
+import { bandSeatNotices } from './band-mail.js';
+import { bandOn } from './band-rota.js';
+import { getHubSettings } from './hub-settings.js';
 import { noticesFor as reviewNoticesFor } from './video-review.js';
 import { listEvents, placesGivenTo, shortEvents, SHORT_DAYS } from './events.js';
 import { youthAccountOn } from './hub-settings.js';
@@ -451,6 +454,29 @@ const myShootReminders: ForYouSource = {
 			title: r.title,
 			detail: r.detail,
 			href: r.href
+		}));
+	}
+};
+
+/**
+ * A band seat in the next week you have not answered (band-mail.ts): the Friday pull makes the notice
+ * once; this lists the person's own while the seat is still unanswered. Dark while the band rota is
+ * off. Pushed with fixed words (push-rules.ts), never a name.
+ */
+const myBandSeat: ForYouSource = {
+	kind: 'band-seat',
+	cap: 'band.read',
+	async load(db, v) {
+		if (!bandOn(await getHubSettings(db))) return [];
+		const rows = await bandSeatNotices(db, v.rota, v.today, new Date(v.now));
+		return rows.map((r) => ({
+			kind: 'band-seat' as const,
+			key: r.key,
+			at: r.at,
+			when: day(r.date),
+			title: `Will you be there on ${day(r.date)}?`,
+			detail: r.callTime ? `${r.position}, call ${r.callTime}.` : `${r.position}.`,
+			href: '/worship-team/band'
 		}));
 	}
 };
@@ -1346,6 +1372,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	newSundays,
 	newShoots,
 	myShootReminders,
+	myBandSeat,
 	myReviews,
 	newEvents,
 	eventCrew,

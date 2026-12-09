@@ -18,6 +18,7 @@ import { maybeRecordDailyStats } from '#lib/server/stats.js';
 import { runHubEvents } from '#lib/server/hub-run.js';
 import { runPullLines } from '#lib/server/chat-lines.js';
 import { runCreativeMail } from '#lib/server/creative-mail.js';
+import { runBandMail } from '#lib/server/band-mail.js';
 import { runFridayMail } from '#lib/server/friday-mail.js';
 import { runSundayMail } from '#lib/server/sunday-mail.js';
 import { runLaterMail } from '#lib/server/later-mail.js';
@@ -93,6 +94,9 @@ export const POST: RequestHandler = async ({ request }) => {
 		// Creative emails: the shoot-week email and leader alerts (CREATIVE_EMAILS on only; never
 		// throws, once each).
 		waitUntil(runCreativeMail(env.DB, env));
+		// Worship band emails (hub setting bandRota AND BAND_EMAILS on only): the week, the Friday
+		// nudge and leader alerts, then a phone notice for an unanswered seat. Never throws.
+		waitUntil(runBandMail(env.DB, env).then((n) => (n > 0 ? queuePush() : undefined)));
 		// The Friday reminder from the hub (MAIL_FRIDAY on only; never throws, once each).
 		waitUntil(runFridayMail(env.DB, env));
 		// Rota change and cover emails (MAIL_ROTA, MAIL_COVER on only; never throws, once each).

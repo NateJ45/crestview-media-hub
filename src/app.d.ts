@@ -83,6 +83,8 @@ declare global {
 			/** Away dates saved in the hub first, then sent to the Sheet. On only when exactly "on". */
 			/** The shoot-week email and Creative leader alerts (creative-mail.ts). On only when exactly "on". */
 			CREATIVE_EMAILS?: string;
+			/** Worship band emails: the week, the Friday nudge and leader alerts (band-mail.ts). On only when exactly "on". */
+			BAND_EMAILS?: string;
 			/** The Friday reminder sent by the hub (friday-mail.ts). On only when exactly "on". */
 			MAIL_FRIDAY?: string;
 			/** Member emails (docs/EMAIL-PLAN.md). Each on only when exactly "on". */

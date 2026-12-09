@@ -107,6 +107,7 @@ script's trigger (or stop its call), then set the hub switch. Never both.
 | Worship "no documents yet"                                  | Thu                       | stays                                                       | none                          | goes to Nathan only                                                                   |
 | Sign-in, enquiry                                            | on demand                 | done / built                                                | `MAIL_SIGNIN`, `MAIL_ENQUIRY` |                                                                                       |
 | Creative week and alerts                                    | Wed, on demand            | built                                                       | `CREATIVE_EMAILS` (exists)    | joins `email_prefs`                                                                   |
+| Worship band week, Friday reminder and leader alerts        | Wed, Fri, on demand       | built (dark)                                                | `BAND_EMAILS`                 | `band` setting (instant or off); alerts under `leaders`                               |
 
 ## New emails
 

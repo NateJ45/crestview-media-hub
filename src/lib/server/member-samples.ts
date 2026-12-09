@@ -19,6 +19,19 @@ const JOB: MyJob = {
 	room: 'Main Sanctuary'
 };
 const DATE = '2027-03-07';
+const BAND_SEAT: b.BandSeatMail = {
+	date: DATE,
+	service: 'Contemporary',
+	position: 'Keys',
+	callTime: '9:15',
+	rehearsal: 'Thursday 7 pm',
+	songs: [
+		{ title: 'Song one', key: 'G' },
+		{ title: 'Song two', key: 'D' }
+	],
+	with: ['Pat (Lead vocals)', 'Jordan (Drums)'],
+	confirmed: true
+};
 const SHOOT = {
 	date: '2027-03-11',
 	start: '18:30',
@@ -269,6 +282,32 @@ export const MEMBER_SAMPLES = {
 		'Add them before the next draft.',
 		(origin) => b.awayBlocks({ origin })
 	],
+	'band-week': [
+		'Worship band week',
+		'Worship band',
+		'Your band seat this week: March 7',
+		'Call time, rehearsal and the set.',
+		(origin) => b.bandWeekBlocks({ origin, seats: [BAND_SEAT] })
+	],
+	'band-friday': [
+		'Worship band Friday reminder',
+		'Worship band',
+		'Will you be there on March 7?',
+		'A quick answer helps the leaders.',
+		(origin) => b.bandFridayBlocks({ origin, seats: [{ ...BAND_SEAT, confirmed: false }] })
+	],
+	'band-alert': [
+		'Worship band leader alert',
+		'Worship band',
+		"Sam can't make Keys on March 7",
+		'A band seat needs a decision.',
+		(origin) =>
+			b.bandAlertBlocks({
+				origin,
+				line: "Sam can't make Keys on March 7.",
+				path: '/admin/worship/band'
+			})
+	],
 	'year-end': [
 		'Year-end thank you',
 		'Thank you',
@@ -280,7 +319,7 @@ export const MEMBER_SAMPLES = {
 
 export type MemberSampleKind = keyof typeof MEMBER_SAMPLES;
 
-const LEADER_ONLY: MemberSampleKind[] = ['leaders', 'leaders-cant'];
+const LEADER_ONLY: MemberSampleKind[] = ['leaders', 'leaders-cant', 'band-alert'];
 
 export function memberSample(
 	kind: MemberSampleKind,

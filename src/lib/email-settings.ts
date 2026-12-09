@@ -68,6 +68,13 @@ export const EMAIL_SETTINGS = {
 		choices: ['instant', 'weekly', 'off'],
 		fallback: 'weekly'
 	},
+	band: {
+		label: 'Worship band',
+		hint: 'The week ahead for your band seat, and a Friday nudge if you have not said yet.',
+		stop: 'worship band emails',
+		choices: ['instant', 'off'],
+		fallback: 'instant'
+	},
 	digest: {
 		label: 'Monday summary',
 		hint: 'One email on Monday with everything set to weekly.',
