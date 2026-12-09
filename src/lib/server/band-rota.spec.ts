@@ -210,7 +210,7 @@ describe('the overlay and the switch', () => {
 });
 
 describe('signing in as a band-only person', () => {
-	it('is a volunteer of the worship team, lands on /worship, and has no AV team role', async () => {
+	it('is a volunteer of the worship team, lands on /worship-team, and has no AV team role', async () => {
 		const e = await ready();
 		const before = await accessByEmail(e.DB, 'bailey.band@example.com', '');
 		// Not on any rota yet: no sign-in.
@@ -223,7 +223,7 @@ describe('signing in as a band-only person', () => {
 		expect(a?.roles).toContain('worship:member');
 		expect(a?.roles).not.toContain('av:member');
 		expect(a?.roles.some((r) => r.startsWith('creative:'))).toBe(false);
-		expect(landingFor(a!)).toBe('/worship');
+		expect(landingFor(a!)).toBe('/worship-team');
 		expect(can(a!.roles, 'worship.enter')).toBe(true);
 		expect(can(a!.roles, 'band.read')).toBe(true);
 		expect(can(a!.roles, 'band.manage')).toBe(false);

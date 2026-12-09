@@ -1,5 +1,5 @@
 // The worship team in the hub over the real migrations (node:sqlite) and the fixture rota
-// (placeholder names only): the two grant roles, where they land, the /worship workspace and
+// (placeholder names only): the two grant roles, where they land, the /worship-team workspace and
 // what it may never show, worship news and the audience limit, the Band and booth guides and
 // the one area the worship leader may edit, worship courses, search and For you.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -41,10 +41,10 @@ const env: { DB: ReturnType<typeof memoryD1>; PUBLIC_ORIGIN: string } = {
 	env
 };
 
-const worshipLayout = await import('../../routes/worship/+layout.server.js');
-const worshipHome = await import('../../routes/worship/+page.server.js');
-const worshipOrder = await import('../../routes/worship/order/+page.server.js');
-const worshipNews = await import('../../routes/worship/news/+page.server.js');
+const worshipLayout = await import('../../routes/worship-team/+layout.server.js');
+const worshipHome = await import('../../routes/worship-team/+page.server.js');
+const worshipOrder = await import('../../routes/worship-team/order/+page.server.js');
+const worshipNews = await import('../../routes/worship-team/news/+page.server.js');
 const teamLayout = await import('../../routes/(team)/+layout.server.js');
 const adminHome = await import('../../routes/(admin)/admin/+page.server.js');
 const newsList = await import('../../routes/(admin)/admin/news/+page.server.js');
@@ -82,7 +82,7 @@ const lead = () => as('guest', ['worshipLead'], { rota: 'Wendy Singer', id: 'u-l
 const volunteer = () => as('volunteer', []);
 const coordinator = () => as('coordinator', [], { rota: 'Sam' });
 
-const url = (path = '/worship') => new URL(`https://hub.example${path}`);
+const url = (path = '/worship-team') => new URL(`https://hub.example${path}`);
 const form = (o: Record<string, string>) => {
 	const f = new FormData();
 	for (const [k, v] of Object.entries(o)) f.set(k, v);
@@ -197,7 +197,7 @@ describe('the two roles', () => {
 		const a = await accessByEmail(env.DB, 'wendy@example.org', undefined);
 		expect(a?.role).toBe('guest');
 		expect(a?.roles).toEqual(['guest', 'worship:lead', 'worship:member']);
-		expect(landingFor(a!)).toBe('/worship');
+		expect(landingFor(a!)).toBe('/worship-team');
 		const bad = await grantRole(
 			env.DB,
 			{ subject: 'x@example.org', kind: 'email', role: 'boss', name: 'X' },
@@ -206,7 +206,7 @@ describe('the two roles', () => {
 		expect(bad).toEqual({ ok: false, reason: 'bad-role' });
 	});
 
-	it('a worship team guest lands on /worship, not /admin/staff, and (team) pages send them there', async () => {
+	it('a worship team guest lands on /worship-team, not /admin/staff, and (team) pages send them there', async () => {
 		const a = accessFor({
 			email: 'band@example.org',
 			person: null,
@@ -216,18 +216,18 @@ describe('the two roles', () => {
 			grantName: 'Quinn Singer'
 		});
 		expect(a?.role).toBe('guest');
-		expect(landingFor(a!)).toBe('/worship');
+		expect(landingFor(a!)).toBe('/worship-team');
 		// Church staff and editors keep theirs.
 		expect(landingFor({ role: 'guest', roles: ['guest', 'viewer'] })).toBe('/admin/staff');
 		expect(landingFor({ role: 'guest', roles: ['guest', 'editor'] })).toBe('/admin');
 		expect(
 			await redirectOf(Promise.resolve().then(() => requireRole(band(), 'volunteer', url('/my'))))
-		).toBe('/worship');
+		).toBe('/worship-team');
 		expect(
 			await redirectOf(call(teamLayout.load, { locals: band(), url: url('/my/checklist') }))
-		).toBe('/worship');
+		).toBe('/worship-team');
 		// /admin itself: the worship leader has no rota overview.
-		expect(await redirectOf(call(adminHome.load, { locals: lead() }))).toBe('/worship');
+		expect(await redirectOf(call(adminHome.load, { locals: lead() }))).toBe('/worship-team');
 	});
 
 	it('a volunteer or leader with a worship grant gets the workspace too', () => {
@@ -245,7 +245,7 @@ describe('the two roles', () => {
 	});
 });
 
-describe('/worship', () => {
+describe('/worship-team', () => {
 	it('is closed to an AV volunteer without a grant and to church staff; signed out goes to sign in', async () => {
 		expect(await status(call(worshipLayout.load, { locals: volunteer() }))).toBe(403);
 		expect(await status(call(worshipLayout.load, { locals: as('guest', ['viewer']) }))).toBe(403);
@@ -313,7 +313,7 @@ describe('worship news', () => {
 		expect(fitsReader('Sound', reader)).toBe(false);
 	});
 
-	it('/worship/news lists them and keeps the New marker per person, not per name', async () => {
+	it('/worship-team/news lists them and keeps the New marker per person, not per name', async () => {
 		const slug = await postNews('worship', 'Choir night');
 		const first = await call(worshipNews.load, { locals: band() });
 		expect(first.items.map((i: { slug: string }) => i.slug)).toContain(slug);
@@ -819,9 +819,11 @@ describe('search and For you for the worship team', () => {
 		])
 			expect(text, leak).not.toContain(leak);
 		const hrefs = index.items.map((i: { href: string }) => i.href);
-		expect(hrefs).toEqual(expect.arrayContaining(['/worship', '/worship/order', '/worship/news']));
+		expect(hrefs).toEqual(
+			expect.arrayContaining(['/worship-team', '/worship-team/order', '/worship-team/news'])
+		);
 		expect(text).toContain('Choir night');
-		expect(text).toContain('/worship/news#');
+		expect(text).toContain('/worship-team/news#');
 		expect(text).toContain('Soundcheck');
 		expect(hrefs).not.toContain('/my/checklist');
 		// No "Write worship news" for the band; the worship leader gets it.
@@ -845,8 +847,8 @@ describe('search and For you for the worship team', () => {
 			);
 		expect(await find(volunteer())).not.toContain('Choir night');
 		expect(await find(as('volunteer', ['worship']))).toContain('Choir night');
-		expect(await find(as('volunteer', ['worship']))).toContain('/worship');
-		expect(await find(volunteer())).not.toContain('"/worship"');
+		expect(await find(as('volunteer', ['worship']))).toContain('/worship-team');
+		expect(await find(volunteer())).not.toContain('"/worship-team"');
 	});
 
 	it('For you gives a worship guest worship news only, and so a volunteer who has the grant', async () => {

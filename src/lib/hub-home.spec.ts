@@ -7,7 +7,7 @@ describe('where the signed-in logo goes', () => {
 		// A leader leads from their own workspace (lead-nav.ts), so the logo goes home there.
 		expect(hubHome(coordinator, '/admin/schedule')).toBe('/my');
 		expect(hubHome(coordinator, '/my/this-sunday')).toBe('/my');
-		expect(hubHome(coordinator, '/worship/news')).toBe('/worship');
+		expect(hubHome(coordinator, '/worship-team/news')).toBe('/worship-team');
 		expect(hubHome(['volunteer'], '/wiki')).toBe('/my');
 	});
 
@@ -15,9 +15,9 @@ describe('where the signed-in logo goes', () => {
 		expect(hubHome(['guest', 'viewer'], '/wiki')).toBe('/admin/staff');
 		expect(hubHome(['volunteer', 'editor'], '/admin/courses')).toBe('/my');
 		expect(hubHome(['volunteer', 'editor'], '/wiki')).toBe('/my');
-		expect(hubHome(['guest', 'worshipLead'], '/wiki')).toBe('/worship');
+		expect(hubHome(['guest', 'worshipLead'], '/wiki')).toBe('/worship-team');
 		// A worship lead leads from the Worship workspace (lead-nav.ts).
-		expect(hubHome(['guest', 'worshipLead'], '/admin/wiki')).toBe('/worship');
+		expect(hubHome(['guest', 'worshipLead'], '/admin/wiki')).toBe('/worship-team');
 	});
 
 	it('is the public home when nobody is signed in', () => {

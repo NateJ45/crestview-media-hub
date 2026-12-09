@@ -15,8 +15,10 @@ describe('launch screen', () => {
 	});
 
 	it('only on signed-in pages, never the public ones', () => {
-		const paths = /\/\^\\\/\(([a-z|]+)\)\(\\\/\|\$\)\/\.test\(location\.pathname\)/.exec(html)?.[1];
-		expect(paths?.split('|')).toEqual(['my', 'admin', 'worship', 'wiki', 'search']);
+		const paths = /\/\^\\\/\(([a-z|-]+)\)\(\\\/\|\$\)\/\.test\(location\.pathname\)/.exec(
+			html
+		)?.[1];
+		expect(paths?.split('|')).toEqual(['my', 'admin', 'worship-team', 'wiki', 'search']);
 	});
 
 	it('always lets go: a timer for a stuck load, a timer behind the animation, a catch', () => {

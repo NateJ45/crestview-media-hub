@@ -13,13 +13,13 @@ describe('shownPath: the item the frame lights while a page is on its way', () =
 		expect(shownPath('/my', '/my/this-sunday')).toBe('/my/this-sunday');
 		expect(shownPath('/my/gear', '/wiki')).toBe('/wiki');
 		expect(shownPath('/admin', '/admin/people')).toBe('/admin/people');
-		expect(shownPath('/worship', '/worship/order')).toBe('/worship/order');
+		expect(shownPath('/worship-team', '/worship-team/order')).toBe('/worship-team/order');
 	});
 
 	it('waits for the data on a change of workspace: that frame is drawn from the other layout', () => {
 		expect(shownPath('/my', '/admin')).toBe('/my');
 		expect(shownPath('/admin/people', '/my')).toBe('/admin/people');
-		expect(shownPath('/my', '/worship')).toBe('/my');
+		expect(shownPath('/my', '/worship-team')).toBe('/my');
 	});
 });
 
@@ -67,7 +67,7 @@ describe('preloadData: pages that record a visit are fetched on the click only',
 	it('names every page whose load marks news seen', () => {
 		const loads: Record<string, string> = {
 			'/my/news': 'src/routes/(team)/my/news/+page.server.ts',
-			'/worship/news': 'src/routes/worship/news/+page.server.ts'
+			'/worship-team/news': 'src/routes/worship-team/news/+page.server.ts'
 		};
 		for (const [href, file] of Object.entries(loads)) {
 			expect(readFileSync(file, 'utf8')).toContain('markSeen(');

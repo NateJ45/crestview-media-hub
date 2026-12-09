@@ -50,7 +50,7 @@ describe('shareCardFor', () => {
 		expect(keyFor('/wiki/some-guide')).toBe('guides');
 		expect(keyFor('/my/gear')).toBe('gear');
 		expect(keyFor('/my/shoots')).toBe('shoots');
-		expect(keyFor('/worship/order')).toBe('worship');
+		expect(keyFor('/worship-team/order')).toBe('worship');
 		// A prefix only matches whole segments.
 		expect(keyFor('/myself')).toBe('home');
 	});

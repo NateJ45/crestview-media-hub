@@ -74,7 +74,7 @@ export const SIGNED_IN_ROUTES = {
 		'/my/for-you',
 		'/my/this-sunday',
 		'/my/this-sunday/order',
-		'/worship',
+		'/worship-team',
 		'/admin',
 		'/admin/all',
 		'/admin/schedule',

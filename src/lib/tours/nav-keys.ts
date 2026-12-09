@@ -7,9 +7,9 @@ const NAV: readonly { href: string; tour: string }[] = [
 	{ href: '/admin', tour: 'nav-admin-today' },
 	{ href: '/admin/schedule', tour: 'nav-admin-schedule' },
 	{ href: '/admin/people', tour: 'nav-admin-people' },
-	{ href: '/worship', tour: 'nav-worship' },
-	{ href: '/worship/order', tour: 'nav-worship-order' },
-	{ href: '/worship/news', tour: 'nav-worship-news' }
+	{ href: '/worship-team', tour: 'nav-worship' },
+	{ href: '/worship-team/order', tour: 'nav-worship-order' },
+	{ href: '/worship-team/news', tour: 'nav-worship-news' }
 ];
 
 export const navTour = (href: string): string | undefined => NAV.find((n) => n.href === href)?.tour;

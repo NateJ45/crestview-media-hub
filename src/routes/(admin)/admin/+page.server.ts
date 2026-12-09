@@ -67,7 +67,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		if (can(locals.roles, 'guides.edit')) redirect(303, '/admin/wiki');
 		if (can(locals.roles, 'staff.overview')) redirect(303, '/admin/staff');
 		if (can(locals.roles, 'report.read')) redirect(303, '/admin/report');
-		if (can(locals.roles, 'worship.enter')) redirect(303, '/worship');
+		if (can(locals.roles, 'worship.enter')) redirect(303, '/worship-team');
 		if (can(locals.roles, 'worship.guides')) redirect(303, '/admin/wiki');
 	}
 	requireCan(locals, 'rota.read', url);

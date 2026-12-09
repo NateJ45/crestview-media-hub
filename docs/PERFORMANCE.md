@@ -83,12 +83,12 @@ Findings and fixes:
 
 D1 calls per page, averaged per area (local crawl, 109 routes):
 
-| Area                    | Routes | Before | After | Heaviest                  |
-| ----------------------- | -----: | -----: | ----: | ------------------------- |
-| Team (`/my`, `/wiki`)   |     41 |     72 |    54 | `/my/for-you` 193 to 130  |
-| Coordinator (`/admin`)  |     56 |     35 |    30 | `/admin` 109 to 93        |
-| Worship                 |      3 |     35 |    29 | `/worship/order` 40 to 30 |
-| Public pages, signed in |      9 |     17 |    15 | `/` 25 to 22              |
+| Area                    | Routes | Before | After | Heaviest                       |
+| ----------------------- | -----: | -----: | ----: | ------------------------------ |
+| Team (`/my`, `/wiki`)   |     41 |     72 |    54 | `/my/for-you` 193 to 130       |
+| Coordinator (`/admin`)  |     56 |     35 |    30 | `/admin` 109 to 93             |
+| Worship                 |      3 |     35 |    29 | `/worship-team/order` 40 to 30 |
+| Public pages, signed in |      9 |     17 |    15 | `/` 25 to 22                   |
 
 Production, public pages, median of 5 (whole request as the browser saw it):
 
@@ -142,7 +142,7 @@ average server time from 573 ms to 272 ms. Biggest moves: `/my` 1253 to about 50
    checks who may sign in (`accessFor`).
 3. **Chains cut into one step.** Loaders that read one thing, then another that did not need
    it: the team, admin and worship layouts, `/my` (the home base's reads start beside the
-   Sunday chain, and only while `teamFocus` is on), `/my/this-sunday`, `/worship`,
+   Sunday chain, and only while `teamFocus` is on), `/my/this-sunday`, `/worship-team`,
    `/admin`, the rail (`confirmationsOfFrom`), My Sundays (`ticksFrom`), This Sunday
    (`confirmationsBetween`), `withAway`, `currentRun`, `newPeople`, the coordinator
    week checks and the home data.
@@ -715,7 +715,7 @@ What that showed:
   while it is in flight makes SvelteKit ask for the layout and the page together (`011`). Coming
   back to the hub and tapping straight away, the commonest thing a phone does, hit it every
   time. The rail's service clock did the same on a service day (`invalidate('live:data')`).
-- **Hover preloading marks Team news as read.** `/my/news` and `/worship/news` call `markSeen`
+- **Hover preloading marks Team news as read.** `/my/news` and `/worship-team/news` call `markSeen`
   in their load, and a hover or touch start fetches a link's data. The exam page
   (`/my/learn/c/<course>/quiz`) makes its draw the same way (harmless: the same draw is used
   when the person opens it). `/go/confirm` is safe: `isAutomatic` treats a data fetch as
@@ -792,7 +792,7 @@ page sessions:
 
 ## Team pages, 2026-12-05
 
-Every page under `/my` (not chat or the Academy) and `/worship`, measured as a click: the
+Every page under `/my` (not chat or the Academy) and `/worship-team`, measured as a click: the
 page-only data request (`__data.json?x-sveltekit-invalidated=001`), its `Server-Timing` `total`
 and query count, median of 5, on a local production build (`wrangler dev --local`) with
 `D1_SIM_MS=30` and a fixture leader. With the simulation a number tracks how many D1 rounds run
@@ -840,7 +840,7 @@ the one `Promise.all`, and three per-item loops became one query each.
 Also put in one step, with no change outside the noise: this Sunday's order, news, calendar, swap,
 the social desk, the recap, gear and the gear map. Unchanged: `/my` (846 ms, 71 queries: already
 one step, the cost is breadth), `/my/for-you` (660 ms, 86), the checklist (232), the team
-directory (240), galleries (366), series (316), `/worship` (270). Pages with no reads of their own
+directory (240), galleries (366), series (316), `/worship-team` (270). Pages with no reads of their own
 (`/my/check-in`, `/my/problem`) cost about 176 ms: that is the hook.
 
 What is left, in order of size:

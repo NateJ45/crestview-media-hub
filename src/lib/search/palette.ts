@@ -43,9 +43,9 @@ export const isRecentPath = (path: string) =>
 	path.startsWith('/my/') ||
 	path === '/wiki' ||
 	path.startsWith('/wiki/') ||
-	path === '/worship' ||
-	path === '/worship/order' ||
-	path === '/worship/news' ||
+	path === '/worship-team' ||
+	path === '/worship-team/order' ||
+	path === '/worship-team/news' ||
 	path === '/admin' ||
 	path.startsWith('/admin/');
 
@@ -221,9 +221,9 @@ export function suggestionsFor(
 		return {
 			label: 'Suggested',
 			hits: rows([
-				pick('screen:/worship/order'),
-				pick('screen:/worship/news'),
-				pick('screen:/worship')
+				pick('screen:/worship-team/order'),
+				pick('screen:/worship-team/news'),
+				pick('screen:/worship-team')
 			]),
 			asks: ["What is in this Sunday's order?", 'When is the next rehearsal?']
 		};

@@ -175,7 +175,7 @@ const newsSource: SearchSource = {
 
 /**
  * Worship news for people with no Sundays (the worship team off the rota): the items they may
- * read, linked at /worship/news, and "Write worship news" for the worship leader. People with
+ * read, linked at /worship-team/news, and "Write worship news" for the worship leader. People with
  * Sundays get their news, worship items included, from the news source above.
  */
 const worshipNewsSource: SearchSource = {
@@ -187,7 +187,7 @@ const worshipNewsSource: SearchSource = {
 		const items: SearchItem[] = (await newsFor(db, reader, null, viewer.today)).map((n) => ({
 			kind: 'news' as const,
 			key: `news:${n.slug}`,
-			href: `/worship/news#${n.slug}`,
+			href: `/worship-team/news#${n.slug}`,
 			title: n.title,
 			where: shortDay(n.publishedAt.slice(0, 10)),
 			text: plainText(parseWiki(n.body)).slice(0, 1000)
@@ -489,8 +489,8 @@ const screensSource: SearchSource = {
 			out.push(
 				{
 					kind: 'screen',
-					key: 'screen:/worship',
-					href: '/worship',
+					key: 'screen:/worship-team',
+					href: '/worship-team',
 					title: 'Worship overview',
 					where: 'Worship',
 					text: 'This Sunday: who is on the booth for each service, the order and the worship documents.',
@@ -498,8 +498,8 @@ const screensSource: SearchSource = {
 				},
 				{
 					kind: 'screen',
-					key: 'screen:/worship/order',
-					href: '/worship/order',
+					key: 'screen:/worship-team/order',
+					href: '/worship-team/order',
 					title: 'Order of service',
 					where: 'Worship',
 					text: 'The running order for each service, with what each booth job does at each point.',
@@ -507,8 +507,8 @@ const screensSource: SearchSource = {
 				},
 				{
 					kind: 'screen',
-					key: 'screen:/worship/news',
-					href: '/worship/news',
+					key: 'screen:/worship-team/news',
+					href: '/worship-team/news',
 					title: 'Worship news',
 					where: 'Worship',
 					text: 'Short updates for the worship team.',

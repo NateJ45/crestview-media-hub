@@ -13,7 +13,7 @@
 
 	let { docs, service }: { docs: PageDoc[]; service: ServiceName } = $props();
 
-	const fileHref = (d: PageDoc) => `/worship/${d.id}${d.ext === 'pdf' ? '' : '?download'}`;
+	const fileHref = (d: PageDoc) => `/worship-team/${d.id}${d.ext === 'pdf' ? '' : '?download'}`;
 	const fileWord = (d: PageDoc) => (d.ext === 'pdf' ? 'Open the PDF' : 'Download the Word file');
 	/** The order of worship leads; the rest (a liturgy, the blocking chart) sit beside it. */
 	const lead = $derived(docs.find((d) => d.kind === 'order') ?? docs[0]);
@@ -34,7 +34,12 @@
 			<DocText text={d.text} lead label={kindName(d.kind)} />
 		{:else if d.ext === 'pdf'}
 			<p class="wd-note">The words could not be read out of this file, so here is the file.</p>
-			<object class="wd-embed" data="/worship/{d.id}" type="application/pdf" title={d.fileName}>
+			<object
+				class="wd-embed"
+				data="/worship-team/{d.id}"
+				type="application/pdf"
+				title={d.fileName}
+			>
 				<p class="wd-note">This browser does not show PDFs in the page.</p>
 			</object>
 		{:else}

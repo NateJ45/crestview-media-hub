@@ -1,4 +1,4 @@
-// One worship document file: /worship/<id>, for the team and church staff (worship.read).
+// One worship document file: /worship-team/<id>, for the team and church staff (worship.read).
 // PDFs open in the browser; Word files download with their own name (?download forces it).
 // Archived ones only for coordinators (worship.manage), so the admin page can still open them.
 import { env } from 'cloudflare:workers';

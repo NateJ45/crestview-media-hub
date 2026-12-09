@@ -52,7 +52,7 @@ export function shownTab(
  * "New" marker). A frame link to one never preloads its data on hover or touch: the fetch
  * waits for the click. Keep in step with the loads; nav-pending.spec.ts reads the sources.
  */
-export const RECORDS_ON_OPEN: readonly string[] = ['/my/news', '/worship/news'];
+export const RECORDS_ON_OPEN: readonly string[] = ['/my/news', '/worship-team/news'];
 
 /** The `data-sveltekit-preload-data` value for a frame link: "off" for the pages above. */
 export const preloadData = (href: string): 'off' | undefined =>

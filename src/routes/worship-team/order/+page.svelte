@@ -8,7 +8,7 @@
 
 <OrderSheet
 	{data}
-	back={{ href: '/worship', label: 'Overview' }}
+	back={{ href: '/worship-team', label: 'Overview' }}
 	worship
 	live={data.live}
 	starts={data.starts}

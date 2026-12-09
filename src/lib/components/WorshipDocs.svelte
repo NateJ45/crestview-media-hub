@@ -31,7 +31,7 @@
 						<li>
 							<a
 								class="file tap"
-								href="/worship/{f.id}{f.ext === 'pdf' ? '' : '?download'}"
+								href="/worship-team/{f.id}{f.ext === 'pdf' ? '' : '?download'}"
 								target={f.ext === 'pdf' ? '_blank' : undefined}
 								rel={f.ext === 'pdf' ? 'noopener' : undefined}
 								download={f.ext === 'pdf' ? undefined : f.fileName}

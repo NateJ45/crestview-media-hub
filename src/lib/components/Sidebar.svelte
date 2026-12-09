@@ -127,7 +127,7 @@
 		workspace === 'admin' && homeSpace
 			? canTeam
 				? { href: '/my', label: `Back to ${WORKSPACE_LABELS[team ?? 'av']}` }
-				: { href: '/worship', label: 'Back to Worship' }
+				: { href: '/worship-team', label: 'Back to Worship' }
 			: null
 	);
 	// A team workspace is switched with a small form (POST /my/nav/team, which stores the choice);
@@ -149,7 +149,7 @@
 			: canTeam
 				? [{ id: 'team', href: '/my', label: WORKSPACE_LABELS[teamSpaces[0] ?? 'av'] }]
 				: []),
-		...(canWorship ? [{ id: 'worship', href: '/worship', label: 'Worship' }] : [])
+		...(canWorship ? [{ id: 'worship', href: '/worship-team', label: 'Worship' }] : [])
 	]);
 	// The team and worship workspaces share one shape: Schedule, Academy, Team. Church staff
 	// off the rota have only the guides.

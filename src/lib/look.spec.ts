@@ -12,8 +12,8 @@ describe('lookFor', () => {
 			'/(team)/my/this-sunday',
 			'/(team)/wiki/[...slug]',
 			'/(admin)/admin',
-			'/worship',
-			'/worship/order',
+			'/worship-team',
+			'/worship-team/order',
 			'/live/call',
 			'/booth'
 		])
@@ -35,7 +35,7 @@ describe('lookFor', () => {
 describe('errors', () => {
 	it('an error outside (team) is the public error page, so the public look', () => {
 		expect(lookFor('/(admin)/admin', true)).toBe('public');
-		expect(lookFor('/worship', true)).toBe('public');
+		expect(lookFor('/worship-team', true)).toBe('public');
 		expect(lookFor('/(team)/my', true)).toBe('app');
 	});
 	it('a page drawn in the public frame wins over the route on the server', () => {

@@ -18,7 +18,7 @@ export const FROZEN_CAPABILITIES: Record<string, readonly string[]> = {
 		'youthApprover',
 		'youth:lead'
 	],
-	/** The Worship workspace (/worship): the worship team, plus coordinators and admins. */
+	/** The Worship workspace (/worship-team): the worship team, plus coordinators and admins. */
 	'worship.enter': [
 		'worship',
 		'worship:member',

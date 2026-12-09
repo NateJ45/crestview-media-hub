@@ -59,7 +59,7 @@ async function whoOn(
 		: can(s.roles, 'team.enter')
 			? { label: 'Open This Sunday', href: '/my/this-sunday' }
 			: can(s.roles, 'worship.enter')
-				? { label: 'Open the worship page', href: '/worship' }
+				? { label: 'Open the worship page', href: '/worship-team' }
 				: { label: 'Open the church overview', href: '/admin/staff' };
 	const what = intent.job ? intent.job.toLowerCase().replace('propresenter', 'ProPresenter') : '';
 	const title = `${what ? `On ${what}` : 'On the team'}, ${shortDay(date)}`;

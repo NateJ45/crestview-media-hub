@@ -284,7 +284,7 @@ const PREFIXES: ReadonlyArray<readonly [string, ShareCardKey]> = [
 	['/my/problem', 'gear'],
 	['/g', 'gear'],
 	['/live', 'live'],
-	['/worship', 'worship'],
+	['/worship-team', 'worship'],
 	['/search', 'team'],
 	['/my', 'sundays']
 ];

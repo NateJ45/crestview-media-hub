@@ -435,9 +435,9 @@ export const guestWorkspace: readonly NavItem[] = [
  * worship-only reader their courses, the guides and Churchfront, and nothing from the rota.
  */
 export const worshipWorkspace: readonly NavItem[] = [
-	{ href: '/worship', label: 'Overview', icon: 'home', section: 'schedule', bar: true },
+	{ href: '/worship-team', label: 'Overview', icon: 'home', section: 'schedule', bar: true },
 	{
-		href: '/worship/order',
+		href: '/worship-team/order',
 		label: 'Order of service',
 		short: 'Order',
 		icon: 'list',
@@ -453,7 +453,7 @@ export const worshipWorkspace: readonly NavItem[] = [
 		bar: true,
 		also: ['/wiki']
 	},
-	{ href: '/worship/news', label: 'News', icon: 'mail', section: 'team', bar: false },
+	{ href: '/worship-team/news', label: 'News', icon: 'mail', section: 'team', bar: false },
 	// Team chat for the Worship leader (a chat leader, 2026-12-05): drawn only while teamChat is on
 	// and chat is open to the person (`worshipItemsFor`), so a worship member has no Chat item.
 	{
@@ -479,7 +479,7 @@ export function worshipItemsFor(
 
 /** The pathname is inside the Worship workspace's own pages. */
 export function inWorship(pathname: string): boolean {
-	return pathname === '/worship' || pathname.startsWith('/worship/');
+	return pathname === '/worship-team' || pathname.startsWith('/worship-team/');
 }
 
 const under = (path: string, href: string) => {
@@ -490,10 +490,10 @@ const trimmed = (pathname: string) => pathname.replace(/\/$/, '') || '/';
 const owns = (item: NavItem, path: string) =>
 	under(path, item.href) || !!item.also?.some((a) => under(path, a));
 
-/** Is `href` the current page of the Worship workspace? "/worship" is its Overview only. */
+/** Is `href` the current page of the Worship workspace? "/worship-team" is its Overview only. */
 export function worshipCurrent(pathname: string, href: string): boolean {
 	const path = trimmed(pathname);
-	if (href === '/worship') return path === '/worship';
+	if (href === '/worship-team') return path === '/worship-team';
 	const item = worshipWorkspace.find((i) => i.href === href);
 	return item ? owns(item, path) : under(path, href);
 }
@@ -623,9 +623,9 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my/details': 'Your name, picture and contact choices',
 	'/my/settings': 'Text size, alerts and this phone',
 	'/wiki': 'How to do each job, step by step',
-	'/worship': 'This Sunday for the band',
-	'/worship/order': 'The run of the service',
-	'/worship/news': 'What the band needs to know',
+	'/worship-team': 'This Sunday for the band',
+	'/worship-team/order': 'The run of the service',
+	'/worship-team/news': 'What the band needs to know',
 	'/admin': 'What needs you as a leader today'
 };
 

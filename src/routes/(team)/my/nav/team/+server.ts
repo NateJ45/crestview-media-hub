@@ -20,7 +20,7 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 	const form = await request.formData().catch(() => null);
 	const team = workspaceTeams(locals.roles).find((t) => t === form?.get('team'));
 	if (!person || !team) error(400, 'Nothing to switch to.');
-	// The worship band has no Leaders desk (its lead works inside /worship), so only AV and
+	// The worship band has no Leaders desk (its lead works inside /worship-team), so only AV and
 	// Creative can carry a switch to a desk.
 	const desk = team === 'worship' ? null : team;
 	const leads = desk !== null && leadTeamsOf(locals.roles).includes(desk);

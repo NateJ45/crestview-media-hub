@@ -20,7 +20,7 @@ export const tips: Tip[] = [
 		title: 'Long titles',
 		body: 'The tile may cut a long title short. The whole thing is here.',
 		place: 'left',
-		routes: ['/my/this-sunday/order', '/worship/order'],
+		routes: ['/my/this-sunday/order', '/worship-team/order'],
 		width: 'wide'
 	},
 	{

@@ -99,7 +99,7 @@ export interface Offer {
  * The one "New here?" card of this page view, if any. `present` says whether a key is on screen
  * (for tours that wait for one); before the page is drawn it answers false.
  *
- * The invitation is for an area's HOME page only (/my, /admin, /worship), and only while the
+ * The invitation is for an area's HOME page only (/my, /admin, /worship-team), and only while the
  * person has never met that tour: once dismissed or taken it never returns on its own (no
  * "What's new" card either). Every other page offers its tour only through the "?" help button.
  */

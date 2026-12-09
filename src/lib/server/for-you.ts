@@ -499,7 +499,7 @@ const newEvents: ForYouSource = {
 			at: g.at,
 			title: `You're on: ${g.event.title}`,
 			detail: `${day(g.event.date)}, ${eventTimeWords(g.event)}. ${g.role}.`,
-			href: can(v.roles, 'events.read') ? `/my/events?open=${g.event.id}` : '/worship'
+			href: can(v.roles, 'events.read') ? `/my/events?open=${g.event.id}` : '/worship-team'
 		}));
 		if (!can(v.roles, 'events.read') || !can(v.roles, 'team.enter') || !v.rota) return given;
 		// The teams the person is ON (team roles), not every team a coordinator may read.
@@ -702,7 +702,7 @@ function newsSource(kind: 'news' | 'news-push'): ForYouSource {
 			const href = can(v.roles, 'team.enter')
 				? '/my/news'
 				: can(v.roles, 'worship.enter')
-					? '/worship/news'
+					? '/worship-team/news'
 					: '/my/for-you';
 			return (await newsFor(db, reader, ctx.key, v.today))
 				.filter((n) => pushed.has(n.slug) === (kind === 'news-push'))

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The Team news feed shared by /my/news and /worship/news (DESIGN.md "Team news"): one flat
+	// The Team news feed shared by /my/news and /worship-team/news (DESIGN.md "Team news"): one flat
 	// panel at a reading width, an update after another with a hairline between. Each update
 	// leads with one line of facts (the day, who it is from, who it is for), then "Pinned" and
 	// "New" in words, the title in full (it wraps, never cut) and the update itself (clamped,

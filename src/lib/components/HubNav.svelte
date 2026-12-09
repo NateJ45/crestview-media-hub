@@ -320,7 +320,7 @@
 		...(canWorship && !worship
 			? [
 					{
-						href: '/worship',
+						href: '/worship-team',
 						label: 'Switch to Worship',
 						icon: sem('workspace-worship').icon as IconName
 					}

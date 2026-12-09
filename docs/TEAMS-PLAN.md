@@ -205,7 +205,7 @@ DESIGN.md "Team workspaces" has the rules.
 
 **Home (`/my`)** grows into the home base described in its own section below: modules chosen
 and ordered by the person's teams. A person with no Sundays and no AV team never sees "No
-Sundays for you just yet". The worship workspace (`/worship`) is already team focused and stays
+Sundays for you just yet". The worship workspace (`/worship-team`) is already team focused and stays
 as it is. `landingFor` sends a guest whose only team is a stored Creative row (a social poster) to `/my/social`, as today.
 
 **Academy**: levels and teams suggest, never gate. "My jobs" and the Home "Start here" pick
@@ -432,10 +432,10 @@ their teams do not include it, but reachable from More. "Everyone" = no team foc
 
 ### Worship workspace
 
-| Route                        | Team(s) | Lock or focus | Capability today                |
-| ---------------------------- | ------- | ------------- | ------------------------------- |
-| `/worship`, `/worship/order` | Worship | Lock          | `worship.enter`, `worship.read` |
-| `/worship/news`              | Worship | Lock          | `worship.enter`                 |
+| Route                                  | Team(s) | Lock or focus | Capability today                |
+| -------------------------------------- | ------- | ------------- | ------------------------------- |
+| `/worship-team`, `/worship-team/order` | Worship | Lock          | `worship.enter`, `worship.read` |
+| `/worship-team/news`                   | Worship | Lock          | `worship.enter`                 |
 
 ### Coordinator area (`/admin`)
 
@@ -496,7 +496,7 @@ first two side by side and the rest in the grid. Modules with nothing to say are
 | Social-only poster                  | 1 ("3 posts on the desk this week"), 6 (posts out, sermon clips waiting, shoots), 3 (social courses), 5, 8, 4, 7                 | Today's posts from the sermon and the desk's "today" column, who's on by first name, watch the stream           | Photo; Video                              |
 | AV plus Creative                    | 1, 2 (both jobs), 3, 5, 6 (AV then Creative), 9, 8, 4, 7                                                                         | Today's job front and centre (the one on the rota today), the other team below the fold                         | Social                                    |
 | Teen youth creator (switch on)      | 1, youth board summary, 3 (youth social courses), 5 (youth items only), 4                                                        | Unchanged (no youth Sunday duty today); the stream link                                                         | Nothing (no invitations to or from youth) |
-| Worship band member, worship leader | `/worship` stays their home; it may later take modules 1, 3, 4 and 5 from the same code                                          | `/worship` already leads with this Sunday's order; it may take the "during" follow card from the same code      | Nothing                                   |
+| Worship band member, worship leader | `/worship-team` stays their home; it may later take modules 1, 3, 4 and 5 from the same code                                     | `/worship-team` already leads with this Sunday's order; it may take the "during" follow card from the same code | Nothing                                   |
 | Church staff                        | `/admin/staff` stays their home                                                                                                  | Unchanged                                                                                                       | Nothing                                   |
 | Coordinator                         | 1, 2 if on the rota, "Needs you" (with new `interests` rows), 5, 6, 7, 3                                                         | Gaps, confirmations, arrivals (switch on), live run controls (`live.call`), then their own job if on the rota   | Nothing (they already see everything)     |
 | Admin                               | Same as coordinator                                                                                                              | Same as coordinator                                                                                             | Nothing                                   |

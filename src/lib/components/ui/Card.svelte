@@ -84,7 +84,7 @@
 		return JOBS.includes(k) ? `var(--${k}bg)` : `var(--a-${k}bg)`;
 	});
 	// Every headed card has its icon tile: the named one, else one read from the title.
-	const signed = $derived(/^\/(my|admin|wiki|welcome|worship)(\/|$)/.test(page.url.pathname));
+	const signed = $derived(/^\/(my|admin|wiki|welcome|worship-team)(\/|$)/.test(page.url.pathname));
 	const tileSem = $derived(sem ?? (title ? semForTitle(title, page.url.pathname) : 'fallback'));
 
 	// The header is ONE line at every width: the icon tile, the title (which truncates to two
