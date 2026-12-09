@@ -64,6 +64,7 @@
 		voiceCap: String(s.voiceMinutesCap),
 		cascade: s.coverCascade,
 		cascadeHours: String(s.coverCascadeHours),
+		band: s.bandRota,
 		feed: s.subsplashFeed,
 		leads: s.creativeLeads.join(', '),
 		wleads: s.worshipLeads.join(', '),
@@ -103,6 +104,7 @@
 	let cascadeHours = $state(
 		start?.coverCascadeHours !== undefined ? String(start.coverCascadeHours) : first.cascadeHours
 	);
+	let band = $state(start?.bandRota ?? first.band);
 	let feed = $state(start?.subsplashFeed ?? first.feed);
 	let leads = $state(start?.creativeLeads?.join(', ') ?? first.leads);
 	let wleads = $state(start?.worshipLeads?.join(', ') ?? first.wleads);
@@ -136,6 +138,7 @@
 			voiceCap !== saved.voiceCap ||
 			cascade !== saved.cascade ||
 			cascadeHours !== saved.cascadeHours ||
+			band !== saved.band ||
 			feed !== saved.feed ||
 			leads !== saved.leads ||
 			wleads !== saved.wleads ||
@@ -197,13 +200,14 @@
 		{
 			id: 'teams',
 			label: 'Teams and cover',
-			summary: onOff(youth, focus, cascade),
+			summary: onOff(youth, focus, cascade, band),
 			changed:
 				youth !== saved.youth ||
 				focus !== saved.focus ||
+				band !== saved.band ||
 				cascade !== saved.cascade ||
 				cascadeHours !== saved.cascadeHours,
-			problem: bad('youthAccount', 'teamFocus', 'coverCascade', 'coverCascadeHours')
+			problem: bad('youthAccount', 'teamFocus', 'bandRota', 'coverCascade', 'coverCascadeHours')
 		},
 		{
 			id: 'marks',
@@ -286,6 +290,7 @@
 					hubRooms = s.hubRooms;
 					cascade = s.cascade;
 					cascadeHours = s.cascadeHours;
+					band = s.band;
 					feed = s.feed;
 					leads = s.leads;
 					wleads = s.wleads;
@@ -312,6 +317,7 @@
 					hubRooms,
 					cascade,
 					cascadeHours,
+					band,
 					feed,
 					leads,
 					wleads,
@@ -696,6 +702,35 @@
 										error={problem('coverCascadeHours')}
 										hint="1 to 48. Under 4 days to the Sunday it drops to 6 hours, under 2 days to 2. Nobody is asked between 9pm and 8am."
 									/>
+								{/if}
+							</SettingsGroup>
+							<SettingsGroup
+								id="hs-band"
+								title="Worship band"
+								help="Turns on the band rota for the worship leaders and the public Worship page, with its sing, play and choir sign-up. Off hides all of it and sends the address to the worship team's own page."
+								sem="booth-checks"
+								state={band ? 'On' : 'Off'}
+								tone={band ? 'ok' : 'neutral'}
+								pad="body"
+							>
+								{#if data.canSafeguard}
+									<ToggleRow
+										label="Worship band"
+										id="hs-band-on"
+										name="bandRota"
+										bind:checked={band}
+										error={problem('bandRota')}
+										hint="On makes the Worship page public and adds it to the Menu. A worship leader should read its words first."
+									/>
+								{:else}
+									<ToggleRow
+										label="Worship band"
+										id="hs-band-on"
+										checked={band}
+										disabled
+										hint="Only an admin can change this one."
+									/>
+									<Hidden fields={band ? { bandRota: 'on' } : {}} />
 								{/if}
 							</SettingsGroup>
 						</div>

@@ -886,6 +886,8 @@ The worship leader, band and singers sign in and see the AV side read only, plus
 
 ## Worship band rota (built from 2026-12-09, hub setting `bandRota`, off)
 
+The switch is "Worship band" under Hub settings, Teams and cover (admins only, `settings.safeguarding`; audited as `bandRotaSetting`, and a restore that would move it needs the same). It is the one switch for the band rota, the public `/worship` page and the band choices on the Try form.
+
 The band (singers and musicians) gets the AV team's rota tools in its own hub-owned tables. Built in steps; this section grows with each one.
 
 - **People** are Roster people with the band flag (`Person.bandRota`), held in `band_members` and laid over the mirror by `overlayBand` (only while `bandRota` is on, same place as `overlayCreative`). A band-only person with an email signs in as a `volunteer` with the team role `worship:member` and no `av:member`, and lands on `/worship-team` (`accessFor`, `av-access.ts`, `landingFor`). `onAnyRota` counts them; `onTeamRota` never offers them an AV or Creative job.
