@@ -26,7 +26,8 @@ describe('leaders lead from their own workspace', () => {
 	it('keeps Hub settings, and everything for someone with no workspace, in the hub frame', () => {
 		expect(frameSpace(coordinator, '/admin/content')).toBe('hub');
 		expect(frameSpace(coordinator, '/admin/setup')).toBe('hub');
-		expect(frameSpace(coordinator, '/admin/report')).toBe('hub');
+		expect(frameSpace(coordinator, '/admin/report')).toBe('team');
+		expect(inLead('/admin/health')).toBe(true);
 		expect(frameSpace(staff, '/admin/staff')).toBe('hub');
 		expect(isHubPage('/admin/switches')).toBe(true);
 		expect(inLead('/admin/switches')).toBe(false);
@@ -40,7 +41,7 @@ describe('leaders lead from their own workspace', () => {
 
 	it('gives the Lead group only the destinations that run a team, in their own words', () => {
 		const av = leadGroups(coordinator, 'av');
-		expect(av.map((g) => g.key)).toEqual(['today', 'schedule', 'people', 'academy']);
+		expect(av.map((g) => g.key)).toEqual(['today', 'schedule', 'people', 'academy', 'insights']);
 		expect(av[0].label).toBe(LEAD_LABELS.today);
 		expect(av.find((g) => g.key === 'schedule')?.href).toBe('/admin/schedule');
 		// Lead's Training opens the Academy's Team training (DESIGN.md "Team training").
@@ -54,8 +55,8 @@ describe('leaders lead from their own workspace', () => {
 		expect(g.every((x) => !x.href.startsWith('/admin/schedule'))).toBe(true);
 	});
 
-	it('puts Content, Insights and Setup in Hub settings', () => {
-		expect(hubGroups(coordinator).map((g) => g.key)).toEqual(['content', 'insights', 'setup']);
+	it('puts Content and Setup in Hub settings', () => {
+		expect(hubGroups(coordinator).map((g) => g.key)).toEqual(['content', 'setup']);
 		expect(hubSettingsHref(coordinator)).toBe('/admin/content');
 		expect(leadGroups(['volunteer'] as AnyRole[], 'av')).toEqual([]);
 		expect(hubSettingsHref(['volunteer'] as AnyRole[])).toBeNull();
