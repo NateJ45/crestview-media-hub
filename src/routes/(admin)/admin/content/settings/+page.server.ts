@@ -94,6 +94,7 @@ async function changesLeaderSwitches(locals: App.Locals, revisionId: number): Pr
 			: ([
 					'youthAccount',
 					'teamFocus',
+					'bandRota',
 					'teamChat',
 					'chatMinors',
 					'gifSearch',
@@ -124,7 +125,7 @@ export const actions: Actions = {
 			youthAccount: f.has('youthAccount'),
 			teamFocus: f.has('teamFocus'),
 			coverCascade: f.has('coverCascade'),
-			bandRota: false,
+			bandRota: f.has('bandRota'),
 			teamChat: f.has('teamChat'),
 			chatMinors: f.has('chatMinors'),
 			gifSearch: f.has('gifSearch'),
@@ -149,8 +150,6 @@ export const actions: Actions = {
 		};
 		// "Ask in turn" is for someone who may edit the rota; anyone else keeps what is saved.
 		const before = settingsOfDoc(await getHubSettingsDoc(env.DB));
-		// No toggle on this page yet: a save keeps whatever the band switch holds.
-		values.bandRota = before.bandRota;
 		if (!f.has('coverCascadeHours')) values.coverCascadeHours = before.coverCascadeHours;
 		if (!f.has('creativeLeads')) values.creativeLeads = before.creativeLeads;
 		if (!f.has('worshipLeads')) values.worshipLeads = before.worshipLeads;
@@ -160,6 +159,7 @@ export const actions: Actions = {
 		if (![...f.keys()].some((k) => k.startsWith('leaderPhoto_')))
 			values.leaderPhotos = before.leaderPhotos;
 		if (!can(locals.roles, 'settings.safeguarding')) {
+			values.bandRota = before.bandRota;
 			values.youthAccount = before.youthAccount;
 			values.teamFocus = before.teamFocus;
 			values.teamChat = before.teamChat;
@@ -239,6 +239,8 @@ export const actions: Actions = {
 				on: checked.settings.coverCascade,
 				hours: checked.settings.coverCascadeHours
 			});
+		if (before.bandRota !== checked.settings.bandRota)
+			await audit(env.DB, rota, 'bandRotaSetting', { on: checked.settings.bandRota });
 		if (before.subsplashFeed !== checked.settings.subsplashFeed)
 			await audit(env.DB, rota, 'subsplashFeedSetting', { on: checked.settings.subsplashFeed });
 		return { message: 'Saved. The change is live now.', updatedAt: r.doc.updatedAt };
