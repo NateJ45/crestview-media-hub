@@ -5,6 +5,7 @@ import fixture from '../../../fixtures/snapshot.json';
 import type { Action, Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { getService, stepKey, ticksFor, upsertSnapshot } from './db';
+import { seedChecklists } from './checklists.testutil';
 import { byStart, loadMySundays, loadThisSunday } from './team-sundays';
 import { applyTicks, cleanOp, loadChecklist } from './team-ticks';
 import {
@@ -24,6 +25,7 @@ let db: ReturnType<typeof memoryD1>;
 beforeEach(async () => {
 	db = memoryD1();
 	await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+	await seedChecklists(db);
 });
 
 /** A fake Apps Script: answers `reply` and keeps the actions it was sent. */

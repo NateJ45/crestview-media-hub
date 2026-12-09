@@ -19,6 +19,7 @@ import {
 	todayIso,
 	upsertSnapshot
 } from './db';
+import { seedChecklists } from './checklists.testutil';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { handleHook, syncFromSheet } from './sync';
 import { sign } from './sheet';
@@ -165,6 +166,7 @@ describe('read helpers', () => {
 		expect(open.some((o) => o.slot === 'contSound' && o.id === '2026-12-24')).toBe(false); // '—'
 
 		expect((await personByEmail(db, ' PAT@example.com '))?.rota).toBe('Pat');
+		await seedChecklists(db);
 		expect((await listChecklists(db))[0].steps.length).toBeGreaterThan(1);
 	});
 
