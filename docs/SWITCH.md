@@ -18,16 +18,29 @@ the rota itself is `docs/ROTA-MASTER-PLAN.md`; who owns which account is `docs/O
 
 Leaders can also turn a switched-on email off, or move its day and time, at `/admin/emails` (docs/REFERENCE.md "Email controls"). The Worker secret stays the master off.
 
+## Retired on 2026-12-09
+
+The Google Sheet and its Apps Script are retired ("no fallbacks, nothing"). The hub has been the rota master since 2026-12-08, and nothing fetches the Sheet or calls the script now. These switches are gone and read by nothing; delete any that are still set:
+
+| Retired                                                                                  | What it was                                                                                                     |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `SHEET_URL`, `SHEET_PULL`                                                                | Where the hub fetched the Sheet's snapshot, and the way back to it                                              |
+| `AV_IN_HUB`, `CREATIVE_IN_HUB` (hub secrets and the script properties of the same names) | Made the hub the rota master                                                                                    |
+| `MAIL_RELAY`, `MAIL_SIGNIN`, `MAIL_ENQUIRY`                                              | The script's mail relay, and the sign-in and enquiry email switches (they now always send when a sender exists) |
+| `SITE_FORMS`, `SITE_FORMS_TEST`, `SLIM_EMAILS`, `SITE_TEAM_MAIL`                         | The script's own switches                                                                                       |
+
+`SHEET_SECRET` stays only for `POST /api/worship-docs`, until Nathan's Resend inbound test passes and that route is removed in its own PR. Nothing else in this file can be turned back to the Sheet: steps below that mention script triggers, `clasp push`, Apps Script properties or "the way back" to the script are history. A lost database comes back from a backup (docs/BACKUPS.md).
+
 ## Switch inventory (2026-12-09, "get everything on the hub switched on")
 
-Read live that day from `wrangler secret list` and the D1 settings tables; individual sections below may still carry older "off" wording, this table wins.
+Read live that day from `wrangler secret list` and the D1 settings tables; individual sections below may still carry older "off" wording, this table wins. `AV_IN_HUB` and `CREATIVE_IN_HUB` were on that day and are now retired ("Retired on 2026-12-09" above).
 
-| State                                   | Switches                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **On**                                  | Worker secrets: `ARRIVALS`, `AV_IN_HUB`, `AWAY_HUB`, `CREATIVE_IN_HUB`, `FORMS_IN_APP`, `LINK_SECRET`, `WEB_ANALYTICS`, `BIBLE_API_KEY`, `GIPHY_API_KEY`, `REALTIME_SFU_*`, `VAPID_*`, `TURNSTILE_*`, `WEATHER_LAT`/`WEATHER_LON`, `RESEND_INBOUND_*` with `WORSHIP_INBOUND_FROM`, every mail kind (`MAIL_SIGNIN`, `MAIL_ENQUIRY`, `MAIL_COVER`, `MAIL_ROTA`, `MAIL_FRIDAY`, `MAIL_SPECIAL`, `MAIL_WEEK`, `MAIL_DATES`, `MAIL_POSTER`, `MAIL_LEADERS`, `MAIL_AWAY`, `MAIL_ALERTS`, `MAIL_YEAR`, `MAIL_DIGEST`, `MAIL_NEWS`, `MAIL_ACADEMY`, `MAIL_MEETINGS`, `MAIL_GEAR`, `MAIL_SHOOTS`, `MAIL_EVENTS`, `MAIL_WELCOME`) and `CREATIVE_EMAILS`. `MAIL_TEST_TO` is not set (test mode over). Hub settings: `teamFocus`, `coverCascade`, `teamChat`, `chatDirect`, `chatHubRooms`, `chatVoice`, `gifSearch`, `subsplashFeed` (inert until its keys exist). Outside services: all nine. Push: on for everyone. Worship AI reader, Speak a search: on. Email controls: shoot-week and First Sunday on. |
-| **Held, approved by Nathan 2026-12-09** | `chatMinors`: Nathan turned it on himself the same day. `youthAccount`, `chatAi`, the search AI switches (`ai.ocr`, `ai.meaning`, `ai.ask`) and `worship.ai` were already on and he said to keep them on; spend limits stay at their defaults. Still off: live captions (no `caption_settings` row; an admin presses "Switch on" at `/my/captions`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| **Needs a key or a person**             | Planning Center (`PCO_APP_ID`, `PCO_SECRET`, then the card on `/admin/worship`); Subsplash credentials and the reader (`SUBSPLASH_*`); YouTube stream numbers (`YOUTUBE_API_KEY`, `YOUTUBE_CHANNEL_ID`; the `youtubeEvents` line is on but quiet); booth links (`BRIDGE_SECRET` on the sidecar and the bridge on the booth PC); stage message needs the booth PC's `allowStageMessage`; optional `VAPID_SUBJECT`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Shelved on purpose**                  | Live run, problem report, recap, crew rooms (Nathan, 2026-12-06).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| State                                   | Switches                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **On**                                  | Worker secrets: `ARRIVALS`, `AWAY_HUB`, `FORMS_IN_APP`, `LINK_SECRET`, `WEB_ANALYTICS`, `BIBLE_API_KEY`, `GIPHY_API_KEY`, `REALTIME_SFU_*`, `VAPID_*`, `TURNSTILE_*`, `WEATHER_LAT`/`WEATHER_LON`, `RESEND_INBOUND_*` with `WORSHIP_INBOUND_FROM`, every mail kind (`MAIL_SIGNIN`, `MAIL_ENQUIRY`, `MAIL_COVER`, `MAIL_ROTA`, `MAIL_FRIDAY`, `MAIL_SPECIAL`, `MAIL_WEEK`, `MAIL_DATES`, `MAIL_POSTER`, `MAIL_LEADERS`, `MAIL_AWAY`, `MAIL_ALERTS`, `MAIL_YEAR`, `MAIL_DIGEST`, `MAIL_NEWS`, `MAIL_ACADEMY`, `MAIL_MEETINGS`, `MAIL_GEAR`, `MAIL_SHOOTS`, `MAIL_EVENTS`, `MAIL_WELCOME`) and `CREATIVE_EMAILS`. `MAIL_TEST_TO` is not set (test mode over). Hub settings: `teamFocus`, `coverCascade`, `teamChat`, `chatDirect`, `chatHubRooms`, `chatVoice`, `gifSearch`, `subsplashFeed` (inert until its keys exist). Outside services: all nine. Push: on for everyone. Worship AI reader, Speak a search: on. Email controls: shoot-week and First Sunday on. |
+| **Held, approved by Nathan 2026-12-09** | `chatMinors`: Nathan turned it on himself the same day. `youthAccount`, `chatAi`, the search AI switches (`ai.ocr`, `ai.meaning`, `ai.ask`) and `worship.ai` were already on and he said to keep them on; spend limits stay at their defaults. Still off: live captions (no `caption_settings` row; an admin presses "Switch on" at `/my/captions`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **Needs a key or a person**             | Planning Center (`PCO_APP_ID`, `PCO_SECRET`, then the card on `/admin/worship`); Subsplash credentials and the reader (`SUBSPLASH_*`); YouTube stream numbers (`YOUTUBE_API_KEY`, `YOUTUBE_CHANNEL_ID`; the `youtubeEvents` line is on but quiet); booth links (`BRIDGE_SECRET` on the sidecar and the bridge on the booth PC); stage message needs the booth PC's `allowStageMessage`; optional `VAPID_SUBJECT`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Shelved on purpose**                  | Live run, problem report, recap, crew rooms (Nathan, 2026-12-06).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ## Already live (no switch)
 
@@ -66,33 +79,22 @@ maintainer only:
 - Nothing new in the Sheet writes: a yes still goes through `setSlot`.
 - No text messages: the hub has no texting service, and none is planned.
 
-## AV rota in the hub (`AV_IN_HUB`, ON since 2026-12-08)
+## AV rota in the hub (retired switch, master since 2026-12-08)
 
-Script property first, then the Worker secret, both exactly `on`. With it on the hub keeps the AV rota, the script answers AV writes with `moved`, the Google Forms are closed and only `worshipTick` is installed. Way back: delete both, run `installTriggers` in the script, reopen any form on its Responses tab, and copy the hub's changes into the Sheet from `/admin/rota-check`. Sections below that call the Sheet the master are history.
-
-Since 2026-12-09 the pull does not fetch the Sheet either while both this and `CREATIVE_IN_HUB` are on: it starts from the mirror (docs/REFERENCE.md "AV rota in the hub", "The pull without the Sheet"). The same day the hub stopped calling the script for anything (docs/REFERENCE.md "Rota sync", "The script is retired"): sign-in, enquiry, team mail and leader alerts go only through the hub's sender, and `MAIL_SIGNIN`, `MAIL_ENQUIRY` and `MAIL_RELAY` no longer matter. To make it fetch and call the script again, set the Worker secret `SHEET_PULL` to exactly `on` (the way back above needs it); delete it to stop. Unset is the normal state.
+`AV_IN_HUB` is retired (2026-12-09): the hub is the master with no switch and no way back to the Sheet. What it does: docs/REFERENCE.md "AV rota in the hub" and "Rota sync".
 
 ## The switches
 
 The hub's `/admin/switches` (admins) shows a "Switching it on" card for phone notifications, the in-app forms and the short emails: these steps in short, each with a link to its screen. The cards switch nothing; "Not now" puts one away for that person.
 
-| Switch                                                            | Kind                                  | Today             | When on                                                                                                                                                                                                                                                                                                                                                                    |
-| ----------------------------------------------------------------- | ------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LINK_SECRET`                                                     | Hub Worker secret                     | set               | `/go/<confirm\|cant\|checklist\|sunday>/<token>` links work. Nobody has been sent one                                                                                                                                                                                                                                                                                      |
-| `slim_rendered_` (rota commit `d235cce`)                          | Apps Script code                      | pushed 2026-11-23 | The three preview functions use the hub-built email first. Push it with the pull-back check when you are ready to try step 2                                                                                                                                                                                                                                               |
-| Contract 1.7 script push (Photo and Video)                        | Apps Script code and Sheet columns    | live 2026-11-23   | The Sheet gets optional Photo and Video columns and the script reads them (`../crestview-church/AV Rota/CREATIVE-SLOTS-HANDOFF.md`). The same script build carries the unpushed 1.6 slim-email work above, so pushing it turns on both: push with the pull-back check. Until then the hub treats Photo and Video as absent, and For you shows new shoots to the whole team |
-| `FORMS_IN_APP`                                                    | Hub Worker secret, `on` or absent     | on 2026-12-02     | `/my/check-in`, `/my/training`, `/my/problem` exist and the hub links to them                                                                                                                                                                                                                                                                                              |
-| `AWAY_HUB`                                                        | Hub Worker secret, `on` or absent     | on 2026-12-03     | Away dates are saved in the hub first, then sent to the Sheet; readers join both; `/admin/away` lists differences ("Away dates in the hub" below)                                                                                                                                                                                                                          |
-| `CREATIVE_IN_HUB` (hub)                                           | Hub Worker secret, `on` or absent     | `on` (2026-12-08) | The Creative rota (membership, Photo and Video Sundays, marks, Creative-only contacts) is kept and written in the hub only ("Creative rota in the hub" below)                                                                                                                                                                                                              |
-| `CREATIVE_IN_HUB` (script)                                        | Apps Script property, `on` or absent  | `on` (2026-12-08) | Contract 1.15: the script stops reading Roster S, Schedule L:M and Training G:H and answers `moved` to Creative writes                                                                                                                                                                                                                                                     |
-| `SITE_FORMS`                                                      | Apps Script property, `on` or absent  | on 2026-12-02     | The Sheet accepts `checkIn`, `trainingUpdate`, `reportProblem` from the hub                                                                                                                                                                                                                                                                                                |
-| `SITE_FORMS_TEST`                                                 | Apps Script property, `yes` or absent | absent            | Those three actions email the script's test address only                                                                                                                                                                                                                                                                                                                   |
-| `previewSlimWednesday`, `previewSlimFriday`, `previewSlimMonthly` | Apps Script functions, run by name    | never run         | Send the maintainer (the script's test address, nobody else) the short emails with real one-tap links                                                                                                                                                                                                                                                                      |
-| `EXTRA_ORIGINS`                                                   | Hub `vars`                            | empty             | Keeps the old address trusted during a domain move                                                                                                                                                                                                                                                                                                                         |
+| Switch          | Kind                              | Today         | When on                                                                                                                                           |
+| --------------- | --------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LINK_SECRET`   | Hub Worker secret                 | set           | `/go/<confirm\|cant\|checklist\|sunday>/<token>` links work. Nobody has been sent one                                                             |
+| `FORMS_IN_APP`  | Hub Worker secret, `on` or absent | on 2026-12-02 | `/my/check-in`, `/my/training`, `/my/problem` exist and the hub links to them                                                                     |
+| `AWAY_HUB`      | Hub Worker secret, `on` or absent | on 2026-12-03 | Away dates are saved in the hub first, then sent to the Sheet; readers join both; `/admin/away` lists differences ("Away dates in the hub" below) |
+| `EXTRA_ORIGINS` | Hub `vars`                        | empty         | Keeps the old address trusted during a domain move                                                                                                |
 
-Both halves of the form switch must be on for a hub form to work: with `FORMS_IN_APP` on and
-`SITE_FORMS` off, the hub page says the feature is not switched on yet and offers the Google
-Form.
+The form switch is `FORMS_IN_APP` alone since 2026-12-09 (the Sheet's `SITE_FORMS` is retired). Off, the hub page says the feature is not switched on yet.
 
 ## "I'm here": booth check-in (`ARRIVALS` on since 2026-12-03)
 
@@ -112,29 +114,27 @@ Order, because the published privacy page must say so first:
 
 Way back: delete the secret (`wrangler secret delete WEB_ANALYTICS`), then put the privacy wording back if it should no longer mention analytics.
 
-## Hub mail (`MAIL_*`, built 2026-12-06, sign-in email ON since 2026-12-08)
+## Hub mail (`MAIL_*`, sign-in and enquiry emails always on when a sender exists)
 
-**Since 2026-12-09 the script is retired**: the hub is the only sender for sign-in and enquiry emails, whatever their switches say, and nothing falls back to the script (section "AV rota in the hub" above). The steps below are history.
+**Since 2026-12-09 the script is retired**: the hub is the only sender and there is one transport, Resend's API (`MAIL_API_KEY` plus `MAIL_FROM`). Sign-in and enquiry emails have no switch and always go when a sender exists; with no sender nothing is sent. `MAIL_SIGNIN`, `MAIL_ENQUIRY` and `MAIL_RELAY` are retired. Leader alerts need `MAIL_ALERTS` = `on` and a sender. docs/REFERENCE.md "Hub mail".
 
-The hub's own sender for the sign-in email and the "Try a Sunday" enquiry email (docs/REFERENCE.md "Hub mail", plan step 4, option B). Six Hub Worker secrets (set since 2026-12-08: `MAIL_API_KEY`, `MAIL_FROM`, `MAIL_SIGNIN`; the Resend domain is verified, with a DKIM TXT and the `send` and `rsend` CNAMEs; `MAIL_ENQUIRY` is still off): `MAIL_API_KEY` and `MAIL_FROM` (the mail service), `MAIL_RELAY` (`on`: the script's `sendTeamMail` as a stopgap sender), `MAIL_TEST_TO` (test mode), and one switch per email, `MAIL_SIGNIN` and `MAIL_ENQUIRY` (exactly `on`). With a switch on and no sender, or a sender failing, the script sends that email as it does today, so nothing is ever dropped.
+Setting up the sender (done 2026-12-08: the Resend domain is verified, with a DKIM TXT and the `send` and `rsend` CNAMEs):
 
-1. **Account (Nathan).** Make the mail service account (Resend, free plan) under a church-held login, and add the sending domain there: the church's domain or a subdomain of it. Never paste the key into chat.
-2. **DNS (the agency).** Resend shows the records for the domain: the DKIM TXT record (`resend._domainkey`), and the SPF TXT plus the MX record on its `send` subdomain (bounces). Send them to the agency with the open `media.<church-domain>` CNAME request (docs/DOMAIN.md case B), so the church's DNS changes once. Wait until Resend says the domain is Verified.
-3. **Key.** Make an API key with sending access to that domain only and put it straight in: `npx wrangler secret put MAIL_API_KEY`, then `npx wrangler secret put MAIL_FROM` with `Crestview Media <address on that domain>`. Keep the key in the password manager (a "Crestview Media hub - mail" item) and write who owns the account in docs/OWNERSHIP.md.
-4. **Test on yourself.** `npx wrangler secret put MAIL_TEST_TO` with your own address, then `MAIL_SIGNIN` = `on`. Sign in: the email arrives from the church address (sign-in ignores test mode). Then `MAIL_ENQUIRY` = `on` and send yourself a test "Try a Sunday" from a phone: one `[TEST]` email per lead it would have gone to. Check the Worker log shows no address.
-5. **On for everyone.** `npx wrangler secret delete MAIL_TEST_TO`. Watch a week of sign-ins and enquiries. The script's `sendSignIn` and `notifyEnquiry` stay as the fallback until a later contract revision takes them out.
+1. **Account (Nathan).** The mail service account (Resend, free plan) under a church-held login, with the sending domain added. Never paste the key into chat.
+2. **DNS (the agency).** The DKIM TXT record, and the SPF TXT plus the MX record on the `send` subdomain. Wait until Resend says the domain is Verified.
+3. **Key.** An API key with sending access to that domain only, straight in: `npx wrangler secret put MAIL_API_KEY`, then `npx wrangler secret put MAIL_FROM` with `Crestview Media <address on that domain>`. Keep the key in the password manager and write who owns the account in docs/OWNERSHIP.md.
+4. **Test on yourself.** `npx wrangler secret put MAIL_TEST_TO` with your own address, sign in (sign-in ignores test mode) and send yourself a test "Try a Sunday" from a phone: one `[TEST]` email per lead it would have gone to. Check the Worker log shows no address.
+5. **On for everyone.** `npx wrangler secret delete MAIL_TEST_TO`.
 
-Stopgap before the DNS is live: Script property `SITE_TEAM_MAIL` = `on` and hub `MAIL_RELAY` = `on` send through the script's Gmail (named "Crestview Media, Creative team", at most 20 an hour and 40 a day; over that, the script's own sign-in and enquiry emails take over). Way back: delete `MAIL_SIGNIN` or `MAIL_ENQUIRY`; no deploy needed.
+Way back for a bad sender: delete `MAIL_API_KEY`; nothing is sent and sign-in codes then print only in the dev log, so fix it quickly.
 
 ## Creative emails (`CREATIVE_EMAILS`, built 2026-12-06, off)
 
-The shoot-week email and Creative leader alerts (docs/REFERENCE.md "Creative emails"). Needs a sender first ("Hub mail" above: the mail service, or the relay with its 20 an hour and 40 a day shared with sign-ins).
+The shoot-week email and Creative leader alerts (docs/REFERENCE.md "Creative emails"). Needs a sender first ("Hub mail" above).
 
 1. Check `/admin/creative/emails`.
 2. Set `MAIL_TEST_TO` to your own address, then `npx wrangler secret put CREATIVE_EMAILS` and enter `on`. Everything arrives tagged `[TEST]`. A test send counts as sent, so that week's shoot email does not go again once test mode is off: switch test mode off before the Wednesday you want it to reach people. `MAIL_TEST_TO` also redirects enquiry emails the hub sends (never sign-in).
 3. `npx wrangler secret delete MAIL_TEST_TO`.
-
-The script still writes Photo and Video lines into its own emails until "Creative rota in the hub" is on. Way back: `npx wrangler secret delete CREATIVE_EMAILS`; no deploy needed.
 
 ## Rota change and cover emails (`MAIL_ROTA`, `MAIL_COVER`, built 2026-12-08, off)
 
@@ -171,7 +171,7 @@ New emails: no script trigger to remove. Switch on one at a time. `MAIL_WELCOME`
 
 ## Friday reminder from the hub (`MAIL_FRIDAY`, built 2026-12-06, off)
 
-The hub sends the short Friday reminder itself (docs/REFERENCE.md "Friday reminder from the hub"). Needs the mail service ("Hub mail", steps 1 to 3; the relay does not count) and `LINK_SECRET`.
+The hub sends the short Friday reminder itself (docs/REFERENCE.md "Friday reminder from the hub"). Needs the mail service ("Hub mail", steps 1 to 3) and `LINK_SECRET`.
 
 **The hub cannot tell whether the script has stopped.** No contract action or snapshot field says so. With `MAIL_FRIDAY` on and the Apps Script trigger `sendFridayReminders` still there, everyone gets two emails. `SLIM_EMAILS` does not stop it (deleting that only brings back the long email).
 
@@ -187,7 +187,9 @@ Special-service reminders are another trigger (`sendSpecialReminders`) and stay.
 
 Way back: `npx wrangler secret delete MAIL_FRIDAY`, then recreate the Friday 9 am trigger for `sendFridayReminders`.
 
-## Moving the Sunday emails off the script: the ordered checklist
+## Moving the Sunday emails off the script: the ordered checklist (done; history)
+
+The script and its triggers are retired, so any "delete the trigger" step below is moot. Only the switches matter now.
 
 **Never both.** For each kind: delete the script trigger (Apps Script, Triggers), then run the command. Do them one at a time and check `/admin/emails/history` after the next send. Nothing that touches a Sunday email moves within three weeks of a special service.
 
@@ -212,13 +214,9 @@ Enter `on` each time. Way back: delete the secret and recreate the trigger.
 
 **Done 2026-12-08 (Nathan: "turn them all on").** `MAIL_TEST_TO` deleted. Rows 1 to 10 are live: their triggers (`sendWeeklyEmail`, `sendFridayReminders`, `sendSpecialReminders`, `sendMyDates`, `sendMonthlyPoster`, `sendAvailabilityRequest`, `sendThankYous`) are deleted and the switches are `on`. Also on, with no trigger to remove: `MAIL_DIGEST`, `MAIL_NEWS`, `MAIL_ACADEMY`, `MAIL_MEETINGS`, `MAIL_GEAR`, `MAIL_SHOOTS`, `MAIL_EVENTS`, `MAIL_WELCOME` and `CREATIVE_EMAILS`. Row 7 followed the same day: Setup C12 was empty (no extra addresses to type), so `sendMonthlyDigest` is deleted and `MAIL_LEADERS` is on. Every script email trigger is gone; the form, calendar, backup and housekeeping triggers stay.
 
-## Still sent by the script (not built in the hub)
+## Still sent by the script
 
-| Email                                                                  | Why not                                                                        |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| New volunteer                                                          | Comes from the Join the team Google form's own trigger; the hub never sees it. |
-| Check-in request and reminder                                          | Run by hand, one-off.                                                          |
-| Housekeeping, send-failed and error alerts, worship "no documents yet" | They report the script itself.                                                 |
+Nothing. The script's only remaining job is `worshipTick`, the Gmail import of the worship planner's files; it goes when the Resend inbound route is proven (docs/REFERENCE.md "Worship documents", "Resend inbound"). Its other emails (new volunteer, check-in request, housekeeping and error alerts) went with the Sheet.
 
 ## Away dates in the hub (`AWAY_HUB` on since 2026-12-03)
 
@@ -236,24 +234,9 @@ Nothing is emailed by any of this: `setAway` and `setMyWishes` are the same Shee
 
 Way back: `npx wrangler secret delete AWAY_HUB`. Readers go back to the Sheet's Away column at once; the hub's rows stay, unseen, and the Sheet keeps whatever it was sent. If the two drifted while it was on, turn it on again briefly and settle `/admin/away` first, or leave the Sheet as the truth.
 
-## Creative rota in the hub (`CREATIVE_IN_HUB`, built 2026-12-06, ON since 2026-12-08)
+## Creative rota in the hub (retired switch, master since 2026-12-08)
 
-The cutover of plan step 5 (docs/REFERENCE.md "Creative rota in the hub", contract 1.15). Two switches with the same name: the hub's Worker secret and the script's Script property, each exactly `on` or absent. Both have been `on` since 2026-12-08 (steps 1 to 4 done; step 5, the two week watch and then the freeze, runs to 2026-12-22). While the hub's is off the hub reads and writes the Sheet as it always has; the only new thing is that every pull copies the Sheet's Creative columns into the hub's tables and compares them, so the tables are ready.
-
-Before you start: migration `0184` applied live (`npx wrangler d1 migrations list DB --remote`), the 1.15 script pushed (with the pull-back check), and on `/admin/creative` no "Sheet and hub" card (the copy agrees). Do it on a weekday, not a Sunday.
-
-1. **Last look at the Sheet.** Make any Photo and Video change you still want in the Sheet, wait five minutes for a pull, and check `/admin/creative` shows no "Sheet and hub" card.
-2. **Script first.** In the Apps Script project, Script properties: `CREATIVE_IN_HUB` = `on`. From now the script refuses Creative writes with `moved` (the hub shows "The Creative rota is kept in the hub now, and the hub's switch for it is off") and sends no Photo or Video lines, reminders or invites. Keep step 3 within a few minutes of this.
-3. **Hub.** `npx wrangler secret put CREATIVE_IN_HUB` and enter `on`. No deploy needed. The next pull (within five minutes) sets `hub_since`, stops the copy for good and lays the hub's tables over the rota copy.
-4. **Check.** On `/admin/creative/schedule` put yourself on Photo for a far Sunday and take it off again: both save at once, the Sheet's Photo column does not change, and the audit has `creative:slot` rows. Your own calendar feed shows the Sunday while you hold it. `/admin/creative` stays calm (a difference shows only where the hub was changed after step 3, which is expected: the hub's copy is the one in use).
-5. **Watch** for two weeks: cover asks, swaps and "I can't make it" on a Photo or Video job, and that Creative-only people still sign in. Their check-in and training answers (with `FORMS_IN_APP` on) now come to the Creative leads in the hub, not the Sheet: a "Needs you" row on `/admin/creative` and the list on `/admin/creative/people` (migration `0186` must be live). Then ask the script agent to run `freezeCreativeColumns` (contract 1.15: a warning-only protection and a header note; no value changes).
-
-**Going back** (either step can be undone; do both):
-
-1. `npx wrangler secret delete CREATIVE_IN_HUB`. The rota copy shows the Sheet's frozen columns again at the next pull and Creative writes go to the Sheet. The copy from the Sheet stays off (`hub_since` is set), so nothing the hub holds is overwritten.
-2. Delete the Script property `CREATIVE_IN_HUB`. The script reads Roster S, L:M and G:H again.
-3. On `/admin/creative` the "Sheet and hub" card lists what the hub changed after the cutover. Put each one the Sheet still needs into the Sheet (on the Creative Schedule and People pages, which now write to the Sheet again). Contact-only people have no Roster row: add them on the AV desk's Roster first if they should stay.
-4. Only to start the copy again from scratch (rarely needed): `npx wrangler d1 execute DB --remote --command "UPDATE creative_overlap SET hub_since = NULL WHERE id = 1"`. The next pull copies the Sheet over the hub's tables (archiving, never deleting).
+`CREATIVE_IN_HUB` is retired (2026-12-09): the Creative rota is the hub's with no switch and no way back. What it does: docs/REFERENCE.md "Creative rota in the hub".
 
 ## NIV daily verse (`BIBLE_API_KEY`, built 2026-12-03, off)
 
@@ -329,24 +312,17 @@ Way back: "Switch off" on the card (the emailed orders are used again at once), 
 
 ## Roster and Setup edits (built 2026-12-02, contract 1.8)
 
-No switch on the hub: `/admin/roster` and `/admin/setup` show their edit buttons to coordinators and admins (`roster.edit`, `setup.edit`). They work once the Sheet's script has the new actions: until then every save says "The rota Sheet's script has not been updated for this yet" and changes nothing. To turn it on: push the script (`modules/site.gs`, rota repo, `clasp push`, then pull back and compare), deploy a new web app version, and try one harmless change on a test row (add a person as Not on rota, then check the Roster row, the Change Log "(app)" line and that no phone cell moved). Way back: redeploy the previous web app version; the buttons then say the script is not updated.
+No switch on the hub: `/admin/roster` and `/admin/setup` show their edit buttons to coordinators and admins (`roster.edit`, `setup.edit`). The hub answers the edits itself; Setup C10 (AV leaders) changes only on Roles, by admins.
 
 ## Availability picker and swaps (rota tools)
 
 - **Before deploying:** apply migration `0060` (`npm run db:migrate`).
-- **Availability saving** (`/my/availability`) is read only until both are on, the same two switches as the in-app check-in: the Worker secret `FORMS_IN_APP` = `on`, and the Sheet's Script property `SITE_FORMS` = `on` (try with `SITE_FORMS_TEST` = `yes` first so any email goes to Nathan only). With them off it shows what the rota holds and points to the coordinators' check-in form and My details. The repo holds no address for the Google check-in form.
-- **Swaps and the draft rota helper** need no switch. They write the Sheet only through `setSlot` when a coordinator approves or accepts. No email is sent by the hub.
+- **Availability saving** (`/my/availability`) is read only until the Worker secret `FORMS_IN_APP` = `on` (the same switch as the in-app check-in).
+- **Swaps and the draft rota helper** need no switch. The hub writes the rota only through `setSlot` when a coordinator approves or accepts. No email is sent by the hub.
 
 ## Before step 1
 
-- The Apps Script changes (form actions and the slim email builders) must be in the live
-  script: `clasp push` from `AV Rota/deploy`, then `clasp pull` and compare with `Code.gs`
-  (rule 2 in `AV Rota/CLAUDE.md`). The web app runs a fixed version, so the new actions are
-  only reachable after Manage deployments, Edit, New version. Check the state in
-  `AV Rota/CLAUDE.md` first: it says whether this push has happened.
-- Pick a quiet stretch: not within three weeks of a special service, and never between
-  Thursday and Monday.
-- Tell the coordinators what is changing and when.
+Pick a quiet stretch: not within three weeks of a special service, and never between Thursday and Monday. Tell the coordinators what is changing and when. (The old Apps Script push is retired.)
 
 ## Step 1: the church address (optional, best first)
 
@@ -360,53 +336,9 @@ Mode and JavaScript Detections left off) and, after a settling period, turns off
 `workers.dev` address (`workers_dev` set to `false`; preview URLs are already off) so nobody
 can skip the rules by using the old address.
 
-## Step 2: try the short emails on yourself
+## Steps 2 to 5 (retired)
 
-1. In the Apps Script editor, pick `previewSlimWednesday` in the function menu and run it.
-   Then `previewSlimFriday` (only sends if you have a job this Sunday) and
-   `previewSlimMonthly`.
-2. Check each arrives, reads well on a phone and in dark mode, and that "I'll be there"
-   records your confirmation on `/admin` ("via link"). Take it back on My Sundays.
-3. Compare with `/admin/emails` for the same person. Once `d235cce` is pushed, the preview
-   is built by the hub (the Log says "built by the hub."), so it carries the words set on
-   `/admin/emails/<kind>` and pinned Team news, and a "Test to Nathan only" line appears on
-   `/admin/emails/history`.
-
-Way back: nothing to undo; these functions send only to the test address.
-
-## Step 3: turn the short emails on for everyone
-
-This is a code change on purpose, not a property: `sendWeeklyEmail_`,
-`sendFridayReminders_` and the monthly email start using the hub-built emails from
-`slim_rendered_(kind, people, 'send')` in `AV Rota/modules/slim_email.gs` (one call per 100
-people), falling back to the slim builders with links from `slim_links_` if the hub does
-not answer. Coordinators then change the words on `/admin/emails/<kind>` with no code change. Make it in a pull of its
-own, run the rota tests, push with the pull-back check, and send the Wednesday email to
-yourself first (`sendPreviewToMe`).
-
-Way back: revert that commit and push again. Links already sent keep working until they
-expire (the day after the service, at most 21 days).
-
-## Step 4: hub forms
-
-1. Set `SITE_FORMS_TEST` = `yes`, then `SITE_FORMS` = `on` (Apps Script, Project Settings,
-   Script properties).
-2. `npx wrangler secret put FORMS_IN_APP` and enter `on`.
-3. As yourself, send a check-in, a training update and a problem report from the hub.
-   Each should land in its log tab exactly as a form answer would, and its email should
-   reach only the test address.
-4. Delete `SITE_FORMS_TEST`. From now on the coordinators get the same emails the forms
-   send.
-5. The Google Forms are being closed; the hub no longer links to any of them.
-
-Way back: `npx wrangler secret delete FORMS_IN_APP` (the in-hub forms
-go at once; people tell a leader instead), and delete `SITE_FORMS`.
-
-## Step 5: retire forms (later, one at a time)
-
-Only when nobody has used a form for a month and coordinators agree. Close it in Google
-Forms (Responses, stop accepting) rather than deleting it and take its link out of
-the emails (the hub links none). The Join form is last.
+These steps tried the short emails through the script's preview functions, turned them on in the script, switched on the hub forms with `SITE_FORMS` and closed the Google Forms. The script is gone: the emails are the hub's own ("Hub mail" above and the `MAIL_*` sections), the hub forms need only `FORMS_IN_APP` = `on` (way back: `npx wrangler secret delete FORMS_IN_APP`; people tell a leader instead), and the hub links no Google Form.
 
 ## Notifications to phones (on for everyone since 2026-12-03)
 
@@ -664,15 +596,14 @@ The recap keeps its own "Watching online" box a leader types into; the stream re
 ## Linked children (built 2026-12-06; script push needed)
 
 1. `npm run db:migrate` (migration `0179_linked_children.sql`), then deploy the app. Nothing is on by default: with no Roster Guardian column the snapshot has no `guardian` key and the ask still works, only the Sheet write answers `invalid`.
-2. Push the Apps Script with contract 1.12 (Roster column T "Guardian", `setupGuardianColumn`, `setRosterField guardian`, the guardian address for a child's emails). The script's `addRosterPerson` takes `{name, guardian, status}` with no email (`docs/sheet-contract.md` "Guardian"); migration `0182_linked_children_kept.sql` also needs `npm run db:migrate`.
+2. (The old script push is retired: the hub holds the Roster Guardian cell in `av_people`.)
 3. Test with a placeholder child and the enquiry-style test redirect so no real family is emailed. Never email a real guardian while testing.
 
 ## After each step
 
 - [ ] `/admin` and `/admin/report` look right the next morning.
-- [ ] No "something went wrong" email from the script.
 - [ ] A coordinator, not only the maintainer, has tried the new path.
-- [ ] The step and its date are recorded in `AV Rota/CLAUDE.md` and this file.
+- [ ] The step and its date are recorded in this file.
 
 ### GIF search in chat (`gifSearch`, off, built 2026-12-05)
 

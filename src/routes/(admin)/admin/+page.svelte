@@ -44,8 +44,6 @@
 	import CoordinatorWeekCard from '#lib/components/tours/CoordinatorWeekCard.svelte';
 	import SignInCard from '#lib/components/admin/SignInCard.svelte';
 	import SignOffRow from '#lib/components/admin/SignOffRow.svelte';
-	import AvOverlap from '#lib/components/admin/AvOverlap.svelte';
-	import { overlapFigure } from '#lib/av-check-words.js';
 	import AdminHeader from './AdminHeader.svelte';
 	import GapAsk from './GapAsk.svelte';
 	import { dateParts, fmtAgo, fmtDay, fmtStamp } from './format.js';
@@ -340,18 +338,6 @@
 						</ul>
 					{/if}
 				</Card>
-			</Fold>
-
-			<!-- The Schedule check (step A3, docs/REFERENCE.md "AV rota in the hub"): the Sheet and the
-			     hub's AV tables, and how long they have agreed. Read only. -->
-			<Fold title="Sheet and hub" figure={overlapFigure(data.avOverlap, now)}>
-				<AvOverlap
-					overlap={data.avOverlap}
-					signIn={data.avSignIn}
-					stamp={fmtStamp}
-					ago={(iso) => fmtAgo(iso, now)}
-					{now}
-				/>
 			</Fold>
 
 			<!-- The church season and the office the clock is in: one calm row, the same band as home.

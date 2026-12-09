@@ -1,16 +1,41 @@
-// Draft Rota writes (contract 1.9): a cell edit goes as setDraftCell with `expected`; "Make a new
-// draft" and "Copy into the Schedule" send only the two named actions with a checked argument;
-// refusals are worded, audited, and never refresh.
+// Draft Rota writes (contract 1.9): a cell edit goes as setDraftCell with `expected`; "Copy into the
+// Schedule" sends only the one named action with a checked argument; refusals are worded, audited,
+// and never refresh. The hub answers from `av_draft` and the Sunday rows.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { parseEdit, runEdit } from './admin-actions';
-import { runApplyDraft, runFillDraft, type DraftRunDeps } from './draft-run';
+import { runApplyDraft, type DraftRunDeps } from './draft-run';
 import { draftData, logsData } from './admin-data';
 import { upsertSnapshot } from './db';
+import { seedRota } from './rota-seed.testutil';
 import type { Snapshot } from '#lib/rota-types.js';
 import fixture from '../../../fixtures/snapshot.json';
 
-const SHEET = { SHEET_URL: 'https://script.example/exec', SHEET_SECRET: 'test-secret' };
+const snapWith = (extra?: (s: Snapshot) => void) => {
+	const s = structuredClone(fixture) as unknown as Snapshot;
+	// A Schedule row the draft's 24 January and 31 January rows can land on.
+	for (const id of ['2027-01-24', '2027-01-31']) {
+		s.services.push({
+			id,
+			date: id,
+			special: false,
+			note: '',
+			slots: {
+				tradStream: '',
+				tradSound: '',
+				tradPro: '',
+				tradCamera: '',
+				contSound: '',
+				contPro: ''
+			},
+			away: [],
+			standby: '',
+			learning: ''
+		});
+	}
+	extra?.(s);
+	return s;
+};
 
 let db: ReturnType<typeof memoryD1>;
 beforeEach(() => {
@@ -23,26 +48,15 @@ function form(fields: Record<string, string>) {
 	return f;
 }
 
-function sheet(...replies: unknown[]) {
-	const sent: Record<string, unknown>[] = [];
-	let i = 0;
-	const fetcher = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
-		const body = JSON.parse(String(init?.body)) as { payload: string };
-		sent.push(JSON.parse(body.payload));
-		const reply = replies[Math.min(i++, replies.length - 1)];
-		return new Response(JSON.stringify(reply), { headers: { 'content-type': 'application/json' } });
-	}) as unknown as typeof fetch;
-	return { sent, fetcher };
-}
-const OK = { ok: true, version: 'v2' };
-const deps = (fetcher: typeof fetch, refresh = vi.fn(async () => undefined)): DraftRunDeps => ({
-	env: SHEET,
+const deps = (refresh = vi.fn(async () => undefined)): DraftRunDeps => ({
+	env: { DB: db },
 	db,
-	fetcher,
 	refresh
 });
 const audits = () =>
-	db.raw.prepare(`SELECT who, action, detail FROM audit ORDER BY rowid`).all() as {
+	db.raw
+		.prepare(`SELECT who, action, detail FROM audit WHERE action <> 'sync' ORDER BY rowid`)
+		.all() as {
 		who: string;
 		action: string;
 	}[];
@@ -76,80 +90,102 @@ describe('a Draft Rota cell', () => {
 		}
 	});
 
-	it('a stale cell keeps the chosen value and says what the Sheet holds', async () => {
-		const { fetcher } = sheet({ ok: false, reason: 'stale', current: 'Lee' });
+	it('a stale cell keeps the chosen value and says what the draft holds', async () => {
+		await seedRota(db, snapWith());
 		const out = await runEdit(
 			'draft',
-			form({ id: 'x', slot: 'tradCamera', value: 'Pat', expected: '' }),
+			form({ id: '2027-01-24', slot: 'tradSound', value: 'Pat', expected: 'Lee' }),
 			'Josh',
-			deps(fetcher)
+			deps()
 		);
 		expect(out.ok).toBe(false);
-		if (!out.ok) expect(out.message).toContain('"Lee"');
-	});
-});
-
-describe('make a new draft', () => {
-	it('sends fillDraft, with weeks only when given, then refreshes', async () => {
-		const { sent, fetcher } = sheet(OK);
-		const refresh = vi.fn(async () => undefined);
-		expect((await runFillDraft(form({ weeks: '' }), 'Josh', deps(fetcher, refresh))).ok).toBe(true);
-		expect((await runFillDraft(form({ weeks: '12' }), 'Josh', deps(fetcher, refresh))).ok).toBe(
-			true
-		);
-		expect(sent).toEqual([
-			{ action: 'fillDraft', by: 'Josh' },
-			{ action: 'fillDraft', by: 'Josh', weeks: 12 }
-		]);
-		expect(refresh).toHaveBeenCalledTimes(2);
-		expect(audits().map((a) => a.action)).toEqual(['fillDraft', 'fillDraft']);
-	});
-
-	it('refuses weeks outside 1 to 80 without calling the Sheet', async () => {
-		const { sent, fetcher } = sheet(OK);
-		for (const weeks of ['0', '81', '2.5', 'soon']) {
-			const out = await runFillDraft(form({ weeks }), 'Josh', deps(fetcher));
-			expect(out.ok).toBe(false);
+		if (!out.ok) {
+			expect(out.message).toContain('"Jordan"');
+			expect(out.value).toBe('Pat');
 		}
-		expect(sent).toEqual([]);
+		const row = db.raw.prepare(`SELECT trad_sound FROM av_draft WHERE row_id = '2027-01-24'`).get();
+		expect({ ...row }).toEqual({ trad_sound: 'Jordan' });
 	});
 
-	it('a Sheet without 1.9 says so, audits the refusal and does not refresh', async () => {
-		const { fetcher } = sheet({ ok: false, reason: 'unknown_action' });
+	it('a matching expected writes the cell, audits it and refreshes', async () => {
+		await seedRota(db, snapWith());
 		const refresh = vi.fn(async () => undefined);
-		const out = await runFillDraft(form({}), 'Josh', deps(fetcher, refresh));
-		expect(out).toMatchObject({ ok: false, status: 503 });
-		if (!out.ok) expect(out.message).toContain('not been updated');
-		expect(refresh).not.toHaveBeenCalled();
-		expect(audits().map((a) => a.action)).toEqual(['fillDraft:refused']);
+		const out = await runEdit(
+			'draft',
+			form({ id: '2027-01-24', slot: 'tradSound', value: 'Pat', expected: 'Jordan' }),
+			'Josh',
+			deps(refresh)
+		);
+		expect(out.ok).toBe(true);
+		expect(refresh).toHaveBeenCalledTimes(1);
+		const row = db.raw.prepare(`SELECT trad_sound FROM av_draft WHERE row_id = '2027-01-24'`).get();
+		expect({ ...row }).toEqual({ trad_sound: 'Pat' });
+		expect(audits().map((x) => x.action)).toEqual(['setDraftCell']);
 	});
 });
 
 describe('copy into the Schedule', () => {
-	it('sends applyDraft with a date from today on, or none', async () => {
-		const { sent, fetcher } = sheet(OK);
-		await runApplyDraft(form({ until: '2027-01-31' }), 'Josh', deps(fetcher), '2026-12-02');
-		await runApplyDraft(form({ until: '' }), 'Josh', deps(fetcher), '2026-12-02');
-		expect(sent).toEqual([
-			{ action: 'applyDraft', by: 'Josh', until: '2027-01-31' },
-			{ action: 'applyDraft', by: 'Josh' }
-		]);
+	const sundayRow = (id: string) =>
+		({
+			...db.raw
+				.prepare(`SELECT trad_stream, trad_sound FROM av_sundays WHERE service_id = ?`)
+				.get(id)
+		}) as { trad_stream: string; trad_sound: string };
+
+	it('copies the hub draft into blank cells up to a date from today on, or the whole draft', async () => {
+		await seedRota(db, snapWith());
+		const refresh = vi.fn(async () => undefined);
+		const first = await runApplyDraft(
+			form({ until: '2027-01-24' }),
+			'Sam',
+			deps(refresh),
+			'2026-12-02'
+		);
+		expect(first.ok).toBe(true);
+		expect(sundayRow('2027-01-24')).toEqual({ trad_stream: 'Sam', trad_sound: 'Jordan' });
+		expect(sundayRow('2027-01-31')).toEqual({ trad_stream: '', trad_sound: '' });
+
+		const rest = await runApplyDraft(form({ until: '' }), 'Sam', deps(refresh), '2026-12-02');
+		expect(rest.ok).toBe(true);
+		expect(sundayRow('2027-01-31')).toEqual({ trad_stream: 'Pat', trad_sound: 'Morgan' });
+		expect(refresh).toHaveBeenCalledTimes(2);
+		expect(audits().map((x) => x.action)).toEqual(['applyDraft', 'applyDraft']);
+	});
+
+	it('never replaces a job someone already holds', async () => {
+		await seedRota(
+			db,
+			snapWith((s) => {
+				s.services.find((x) => x.id === '2027-01-24')!.slots.tradSound = 'Casey';
+			})
+		);
+		expect((await runApplyDraft(form({}), 'Sam', deps(), '2026-12-02')).ok).toBe(true);
+		expect(sundayRow('2027-01-24').trad_sound).toBe('Casey');
+		expect(sundayRow('2027-01-24').trad_stream).toBe('Sam');
 	});
 
 	it('refuses a past or malformed date', async () => {
-		const { sent, fetcher } = sheet(OK);
+		await seedRota(db, snapWith());
 		for (const until of ['2026-11-29', '31/01/2027']) {
-			expect((await runApplyDraft(form({ until }), 'Josh', deps(fetcher), '2026-12-02')).ok).toBe(
-				false
-			);
+			expect((await runApplyDraft(form({ until }), 'Sam', deps(), '2026-12-02')).ok).toBe(false);
 		}
-		expect(sent).toEqual([]);
+		expect(sundayRow('2027-01-24')).toEqual({ trad_stream: '', trad_sound: '' });
+		expect(audits()).toEqual([]);
 	});
 
-	it('a busy Sheet is a calm try again', async () => {
-		const { fetcher } = sheet({ ok: false, reason: 'locked' });
-		const out = await runApplyDraft(form({}), 'Josh', deps(fetcher), '2026-12-02');
-		expect(out).toMatchObject({ ok: false, status: 409 });
+	it('with no saved draft it says so, audits the refusal and does not refresh', async () => {
+		await seedRota(
+			db,
+			snapWith((s) => {
+				s.draft = [];
+				delete s.draftMeta;
+			})
+		);
+		const refresh = vi.fn(async () => undefined);
+		const out = await runApplyDraft(form({}), 'Sam', deps(refresh), '2026-12-02');
+		expect(out).toMatchObject({ ok: false, status: 404 });
+		expect(refresh).not.toHaveBeenCalled();
+		expect(audits().map((x) => x.action)).toEqual(['applyDraft:refused']);
 	});
 });
 

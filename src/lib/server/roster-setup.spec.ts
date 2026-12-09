@@ -1,5 +1,6 @@
-// Roster and Setup writes (contract 1.8): what each form sends to the Sheet, what a refusal says,
-// what the audit log keeps (never an email or a full name), and who may reach the actions.
+// Roster and Setup writes (contract 1.8): what each form does in the hub, what a refusal says,
+// what the audit log keeps (never an email or a full name), and who may reach the actions. The hub
+// answers from `av_people` and `av_setup` (seeded from the placeholder fixture); nothing is faked.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
 import {
@@ -10,12 +11,12 @@ import {
 	type RosterDeps
 } from './roster-setup';
 import { rosterActions, setupActions } from './roster-setup-route';
-
-const SHEET = { SHEET_URL: 'https://script.example/exec', SHEET_SECRET: 'test-secret' };
+import { seedRota } from './rota-seed.testutil';
 
 let db: ReturnType<typeof memoryD1>;
-beforeEach(() => {
+beforeEach(async () => {
 	db = memoryD1();
+	await seedRota(db);
 });
 
 function form(fields: Record<string, string>) {
@@ -24,136 +25,124 @@ function form(fields: Record<string, string>) {
 	return f;
 }
 
-/** A fake Apps Script: records each action payload and answers from `replies` in turn (the last repeats). */
-function sheet(...replies: unknown[]) {
-	const sent: Record<string, unknown>[] = [];
-	let i = 0;
-	const fetcher = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
-		const body = JSON.parse(String(init?.body)) as { payload: string };
-		sent.push(JSON.parse(body.payload));
-		const reply = replies[Math.min(i++, replies.length - 1)];
-		return new Response(JSON.stringify(reply), { headers: { 'content-type': 'application/json' } });
-	}) as unknown as typeof fetch;
-	return { sent, fetcher };
-}
-const OK = { ok: true, version: 'v2' };
-
-function deps(fetcher: typeof fetch, refresh = vi.fn(async () => undefined)): RosterDeps {
-	return { env: SHEET, db, fetcher, refresh };
+function deps(refresh = vi.fn(async () => undefined)): RosterDeps {
+	return { env: { DB: db }, db, refresh };
 }
 
 const audits = () =>
-	db.raw.prepare(`SELECT who, action, detail FROM audit ORDER BY rowid`).all() as {
+	db.raw
+		.prepare(`SELECT who, action, detail FROM audit WHERE action <> 'sync' ORDER BY rowid`)
+		.all() as {
 		who: string;
 		action: string;
 		detail: string;
 	}[];
+
+const person = (rota: string) =>
+	db.raw
+		.prepare(
+			`SELECT rota, full, status, email, services, max_per_month AS maxPerMonth
+			 FROM av_people WHERE rota = ? AND archived_at IS NULL`
+		)
+		.get(rota) as
+		{ rota: string; full: string; status: string; email: string; maxPerMonth: string } | undefined;
+const trainingRows = (full: string) =>
+	(
+		db.raw.prepare(`SELECT count(*) AS n FROM av_training WHERE name = ?`).get(full) as {
+			n: number;
+		}
+	).n;
+const setup = (key: string) =>
+	(db.raw.prepare(`SELECT value FROM av_setup WHERE key = ?`).get(key) as { value: string }).value;
+const specialRows = (date: string) =>
+	db.raw
+		.prepare(`SELECT service_id, note FROM av_sundays WHERE date = ? ORDER BY service_id`)
+		.all(date) as { service_id: string; note: string }[];
 
 describe('runPersonEdit', () => {
 	const base = {
 		name: 'Pat',
 		status: 'On rota',
 		until: '',
-		email: 'pat@example.org',
-		services: 'Both',
+		email: 'pat@example.com',
+		services: 'Traditional',
 		maxPerMonth: '3',
 		expected_status: 'On rota',
 		expected_until: '',
-		expected_email: 'pat@example.org',
-		expected_services: 'Both',
+		expected_email: 'pat@example.com',
+		expected_services: 'Traditional',
 		expected_maxPerMonth: '3'
 	};
 
-	it('sends only the fields that changed, each with what the page showed as expected', async () => {
-		const { sent, fetcher } = sheet(OK);
+	it('writes only the fields that changed, each against what the page showed as expected', async () => {
 		const refresh = vi.fn(async () => undefined);
 		const out = await runPersonEdit(
 			form({ ...base, status: 'Not on rota', maxPerMonth: '2' }),
 			'Sam',
-			deps(fetcher, refresh)
+			deps(refresh)
 		);
 		expect(out).toMatchObject({ ok: true });
-		expect(sent).toEqual([
-			{
-				action: 'setRosterField',
-				by: 'Sam',
-				name: 'Pat',
-				field: 'status',
-				value: 'Not on rota',
-				expected: 'On rota'
-			},
-			{
-				action: 'setRosterField',
-				by: 'Sam',
-				name: 'Pat',
-				field: 'maxPerMonth',
-				value: '2',
-				expected: '3'
-			}
-		]);
+		expect(person('Pat')).toMatchObject({
+			status: 'Not on rota',
+			maxPerMonth: '2',
+			email: 'pat@example.com'
+		});
+		expect(audits().map((a) => a.action)).toEqual(['setRosterField', 'setRosterField']);
 		expect(refresh).toHaveBeenCalledOnce();
 	});
 
-	it('sends nothing when nothing changed', async () => {
-		const { sent, fetcher } = sheet(OK);
-		const out = await runPersonEdit(form(base), 'Sam', deps(fetcher));
+	it('writes nothing when nothing changed', async () => {
+		const out = await runPersonEdit(form(base), 'Sam', deps());
 		expect(out).toMatchObject({ ok: true, message: 'Nothing changed for Pat.' });
-		expect(sent).toEqual([]);
+		expect(audits()).toEqual([]);
 	});
 
-	it('a stale answer names the field, keeps what the Sheet holds, and stops there', async () => {
-		const { sent, fetcher } = sheet({ ok: false, reason: 'stale', current: 'sam2@example.org' });
+	it('a stale answer names the field, keeps what the hub holds, and stops there', async () => {
 		const out = await runPersonEdit(
-			form({ ...base, email: 'new@example.org', maxPerMonth: '2' }),
+			form({
+				...base,
+				email: 'new@example.org',
+				expected_email: 'was@example.org',
+				maxPerMonth: '2'
+			}),
 			'Sam',
-			deps(fetcher)
+			deps()
 		);
 		expect(out).toMatchObject({
 			ok: false,
 			status: 409,
 			field: 'email',
-			current: 'sam2@example.org'
+			current: 'pat@example.com'
 		});
-		expect(sent).toHaveLength(1);
-		expect((out as { message: string }).message).toContain('sam2@example.org');
+		expect((out as { message: string }).message).toContain('pat@example.com');
+		// Stopped at the refusal: neither the email nor the later field changed.
+		expect(person('Pat')).toMatchObject({ email: 'pat@example.com', maxPerMonth: '3' });
+		expect(audits().map((a) => a.action)).toEqual(['setRosterField:refused']);
 	});
 
-	it('an invalid answer shows the Sheet’s own words next to the field', async () => {
-		const { fetcher } = sheet({
-			ok: false,
-			reason: 'invalid',
-			message: 'that email is already on the Roster (Jess)'
-		});
-		const out = await runPersonEdit(
-			form({ ...base, email: 'jess@example.org' }),
-			'Sam',
-			deps(fetcher)
-		);
+	it('an invalid answer shows the hub’s own words next to the field', async () => {
+		const out = await runPersonEdit(form({ ...base, email: 'sam@example.com' }), 'Sam', deps());
 		expect(out).toMatchObject({ ok: false, status: 400, field: 'email' });
-		expect((out as { message: string }).message).toContain('already on the Roster');
+		expect((out as { message: string }).message).toContain('already has that email');
+		expect(person('Pat')!.email).toBe('pat@example.com');
 	});
 
-	it('a Training tab with no room is told plainly', async () => {
-		const { fetcher } = sheet({
-			ok: false,
-			reason: 'full',
-			message: 'the Training tab has no free row for Old Hand'
-		});
+	it('a person who is not on the Roster is told plainly', async () => {
 		const out = await runPersonEdit(
-			form({ ...base, name: 'Old', status: 'On rota', expected_status: 'Not on rota' }),
+			form({ ...base, name: 'Nobody', status: 'Not on rota', expected_status: 'On rota' }),
 			'Sam',
-			deps(fetcher)
+			deps()
 		);
-		expect(out).toMatchObject({ ok: false, status: 409, field: 'status' });
+		expect(out).toMatchObject({ ok: false, status: 404, field: 'status' });
 	});
 
 	it('never copies an email address into the audit log', async () => {
-		const { fetcher } = sheet(OK);
 		await runPersonEdit(
 			form({ ...base, email: 'secret@example.org', status: 'Not on rota' }),
 			'Sam',
-			deps(fetcher)
+			deps()
 		);
+		expect(person('Pat')!.email).toBe('secret@example.org');
 		const rows = audits();
 		expect(rows.map((r) => r.action)).toEqual(['setRosterField', 'setRosterField']);
 		expect(rows.every((r) => r.who === 'Sam')).toBe(true);
@@ -163,125 +152,104 @@ describe('runPersonEdit', () => {
 			field: 'status',
 			value: 'Not on rota'
 		});
+		// The hub's history keeps no email either.
+		const hist = db.raw
+			.prepare(`SELECT old_value, new_value FROM av_history WHERE field = 'email'`)
+			.all() as { old_value: string | null; new_value: string | null }[];
+		expect(hist).toEqual([{ old_value: null, new_value: null }]);
 	});
 
-	it('refuses a status that is not one of the two, before the Sheet', async () => {
-		const { sent, fetcher } = sheet(OK);
-		const out = await runPersonEdit(form({ ...base, status: 'Retired' }), 'Sam', deps(fetcher));
+	it('refuses a status that is not one of the two, before it is written', async () => {
+		const out = await runPersonEdit(form({ ...base, status: 'Retired' }), 'Sam', deps());
 		expect(out).toMatchObject({ ok: false, status: 400, field: 'status' });
-		expect(sent).toEqual([]);
+		expect(person('Pat')!.status).toBe('On rota');
+		expect(audits()).toEqual([]);
 	});
 
-	it('never sends a phone or notes field, even if the form carries one', async () => {
-		const { sent, fetcher } = sheet(OK);
+	it('never writes a phone or notes field, even if the form carries one', async () => {
 		await runPersonEdit(
 			form({ ...base, phone: '513-555-0100', notes: 'x', expected_phone: '' }),
 			'Sam',
-			deps(fetcher)
+			deps()
 		);
-		expect(sent).toEqual([]);
+		expect(audits()).toEqual([]);
 	});
 
-	it('a script that does not know the action yet says so', async () => {
-		const { fetcher } = sheet({ ok: false, reason: 'unknown_action' });
-		const out = await runPersonEdit(form({ ...base, maxPerMonth: '2' }), 'Sam', deps(fetcher));
-		expect(out).toMatchObject({ ok: false });
-		expect((out as { message: string }).message).toContain('has not been updated');
-	});
-
-	it('fixture mode (no Sheet) says nothing can be saved', async () => {
-		const out = await runPersonEdit(form({ ...base, maxPerMonth: '2' }), 'Sam', {
-			env: { SHEET_URL: undefined, SHEET_SECRET: 'x' } as never,
-			db
-		});
-		expect(out).toMatchObject({ ok: false, status: 403 });
-		expect((out as { message: string }).message).toContain('No rota Sheet is connected');
+	it('putting someone on the rota gives them a Training row', async () => {
+		await runPersonEdit(form({ ...base, name: 'Pat', status: 'Not on rota' }), 'Sam', deps());
+		const out = await runPersonEdit(
+			form({ ...base, status: 'On rota', expected_status: 'Not on rota' }),
+			'Sam',
+			deps()
+		);
+		expect(out).toMatchObject({ ok: true });
+		expect(person('Pat')!.status).toBe('On rota');
+		expect(trainingRows('Pat Example')).toBeGreaterThan(0);
 	});
 });
 
 describe('runAddPerson', () => {
-	it('adds Not on rota by default and sends the answer’s rota name back', async () => {
-		const { sent, fetcher } = sheet({ ok: true, version: 'v2', rota: 'Sam E' });
+	it('adds Not on rota by default and sends the hub’s rota name back', async () => {
 		const out = await runAddPerson(
-			form({ name: 'Sam Example', email: 'sam@example.org', services: 'Both' }),
+			form({ name: 'Dana Newcomer', email: 'dana@example.org', services: 'Both' }),
 			'Jess',
-			deps(fetcher)
+			deps()
 		);
-		expect(out).toMatchObject({ ok: true, rota: 'Sam E' });
-		expect(sent[0]).toEqual({
-			action: 'addRosterPerson',
-			by: 'Jess',
-			name: 'Sam Example',
-			email: 'sam@example.org',
-			services: 'Both',
-			status: 'Not on rota'
+		expect(out).toMatchObject({ ok: true, rota: 'Dana' });
+		expect(person('Dana')).toMatchObject({
+			full: 'Dana Newcomer',
+			status: 'Not on rota',
+			email: 'dana@example.org'
 		});
 		expect((out as { message: string }).message).toContain('not on the rota yet');
 	});
 
 	it('puts them on the rota when the box is ticked', async () => {
-		const { sent, fetcher } = sheet({ ok: true, version: 'v2', rota: 'Sam' });
 		const out = await runAddPerson(
 			form({
-				name: 'Sam Example',
-				email: 'sam@example.org',
+				name: 'Dana Newcomer',
+				email: 'dana@example.org',
 				services: 'Traditional',
 				onRota: 'on'
 			}),
 			'Jess',
-			deps(fetcher)
+			deps()
 		);
-		expect(sent[0]).toMatchObject({ status: 'On rota', services: 'Traditional' });
+		expect(person('Dana')).toMatchObject({ status: 'On rota', services: 'Traditional' });
+		expect(trainingRows('Dana Newcomer')).toBeGreaterThan(0);
 		expect((out as { message: string }).message).toContain('Training row');
 	});
 
-	it('asks for a name and an email before the Sheet', async () => {
-		const { sent, fetcher } = sheet(OK);
+	it('asks for a name and an email before anything is written', async () => {
 		expect(
-			await runAddPerson(form({ name: '', email: 'a@example.org' }), 'Jess', deps(fetcher))
-		).toMatchObject({
-			ok: false,
-			field: 'name'
-		});
+			await runAddPerson(form({ name: '', email: 'a@example.org' }), 'Jess', deps())
+		).toMatchObject({ ok: false, field: 'name' });
 		expect(
-			await runAddPerson(form({ name: 'Sam Example', email: '' }), 'Jess', deps(fetcher))
-		).toMatchObject({
-			ok: false,
-			field: 'email'
-		});
-		expect(sent).toEqual([]);
+			await runAddPerson(form({ name: 'Dana Newcomer', email: '' }), 'Jess', deps())
+		).toMatchObject({ ok: false, field: 'email' });
+		expect(audits()).toEqual([]);
 	});
 
-	it('a duplicate is shown next to the name, and a full Roster is plain', async () => {
-		const dup = sheet({
-			ok: false,
-			reason: 'invalid',
-			message: 'Sam Example is already on the Roster'
-		});
+	it('a duplicate name or email is shown next to the field and nothing is added', async () => {
 		const a = await runAddPerson(
 			form({ name: 'Sam Example', email: 'x@example.org' }),
 			'Jess',
-			deps(dup.fetcher)
+			deps()
 		);
 		expect(a).toMatchObject({ ok: false, status: 400, field: 'name' });
 		expect((a as { message: string }).message).toContain('already on the Roster');
-		const full = sheet({ ok: false, reason: 'full', message: 'the Roster has no free row' });
 		const b = await runAddPerson(
-			form({ name: 'Sam Example', email: 'x@example.org' }),
+			form({ name: 'Dana Newcomer', email: 'sam@example.com' }),
 			'Jess',
-			deps(full.fetcher)
+			deps()
 		);
-		expect(b).toMatchObject({ ok: false, status: 409 });
+		expect(b).toMatchObject({ ok: false, status: 400 });
+		expect(person('Dana')).toBeUndefined();
 	});
 
 	it('keeps the full name and the email out of the audit log', async () => {
-		const { fetcher } = sheet({ ok: true, version: 'v2', rota: 'Sam' });
-		await runAddPerson(
-			form({ name: 'Sam Example', email: 'sam@example.org' }),
-			'Jess',
-			deps(fetcher)
-		);
-		expect(JSON.stringify(audits())).not.toMatch(/sam@example|Sam Example/);
+		await runAddPerson(form({ name: 'Dana Newcomer', email: 'dana@example.org' }), 'Jess', deps());
+		expect(JSON.stringify(audits())).not.toMatch(/dana@example|Dana Newcomer/);
 		expect(audits()[0]).toMatchObject({ who: 'Jess', action: 'addRosterPerson' });
 	});
 });
@@ -293,45 +261,31 @@ describe('runSetupEdit', () => {
 		service1After: '11:00',
 		service2Name: 'Contemporary',
 		service2Before: '11:00',
-		service2After: '9:30',
+		service2After: '9:00',
 		swapDate: '2026-11-29',
 		expected_service1Name: 'Traditional',
 		expected_service1Before: '9:30',
 		expected_service1After: '11:00',
 		expected_service2Name: 'Contemporary',
 		expected_service2Before: '11:00',
-		expected_service2After: '9:30',
+		expected_service2After: '9:00',
 		expected_swapDate: '2026-11-29'
 	};
 
-	it('sends only the changed values, each with expected', async () => {
-		const { sent, fetcher } = sheet(OK);
+	it('writes only the changed values, each against expected', async () => {
 		const out = await runSetupEdit(
 			form({ ...base, service1After: '11:30', swapDate: '2026-12-06' }),
 			'Jess',
-			deps(fetcher)
+			deps()
 		);
 		expect(out).toMatchObject({ ok: true });
-		expect(sent).toEqual([
-			{
-				action: 'setSetupValue',
-				by: 'Jess',
-				key: 'service1After',
-				value: '11:30',
-				expected: '11:00'
-			},
-			{
-				action: 'setSetupValue',
-				by: 'Jess',
-				key: 'swapDate',
-				value: '2026-12-06',
-				expected: '2026-11-29'
-			}
-		]);
+		expect(setup('service1After')).toBe('11:30');
+		expect(setup('swapDate')).toBe('2026-12-06');
+		expect(setup('service1Before')).toBe('9:30');
+		expect(audits().map((a) => a.action)).toEqual(['setSetupValue', 'setSetupValue']);
 	});
 
-	it('never sends a leaders or recipients key, even if the form carries one', async () => {
-		const { sent, fetcher } = sheet(OK);
+	it('never writes a leaders or recipients key, even if the form carries one', async () => {
 		await runSetupEdit(
 			form({
 				...base,
@@ -340,96 +294,82 @@ describe('runSetupEdit', () => {
 				extraRecipients: 'x@example.org'
 			}),
 			'Jess',
-			deps(fetcher)
+			deps()
 		);
-		expect(sent).toEqual([]);
+		expect(audits()).toEqual([]);
 	});
 
 	it('stops at a refusal and names the key', async () => {
-		const { sent, fetcher } = sheet({
-			ok: false,
-			reason: 'invalid',
-			message: 'a time such as 9:30 or 11:00 am'
-		});
 		const out = await runSetupEdit(
 			form({ ...base, service1After: 'noon', swapDate: '2026-12-06' }),
 			'Jess',
-			deps(fetcher)
+			deps()
 		);
 		expect(out).toMatchObject({ ok: false, status: 400, field: 'service1After' });
-		expect(sent).toHaveLength(1);
+		expect(setup('service1After')).toBe('11:00');
+		expect(setup('swapDate')).toBe('2026-11-29');
 	});
 
-	it('a stale swap date shows what the Sheet holds', async () => {
-		const { fetcher } = sheet({ ok: false, reason: 'stale', current: '2026-12-13' });
+	it('a stale swap date shows what the hub holds and keeps it', async () => {
 		const out = await runSetupEdit(
-			form({ ...base, swapDate: '2026-12-06' }),
+			form({ ...base, swapDate: '2026-12-06', expected_swapDate: '2026-12-13' }),
 			'Jess',
-			deps(fetcher)
+			deps()
 		);
-		expect(out).toMatchObject({ ok: false, status: 409, field: 'swapDate', current: '2026-12-13' });
+		expect(out).toMatchObject({ ok: false, status: 409, field: 'swapDate', current: '2026-11-29' });
+		expect(setup('swapDate')).toBe('2026-11-29');
 	});
 });
 
 describe('runAddSpecial', () => {
-	it('sends the day, name, times and which service', async () => {
-		const { sent, fetcher } = sheet(OK);
+	it('adds the day, name and time as a Schedule row for the chosen service', async () => {
 		const out = await runAddSpecial(
-			form({ date: '2026-12-23', name: 'Prayer night', times: '7 pm', service: '1' }),
+			form({ date: '2027-12-23', name: 'Prayer night', times: '7 pm', service: '1' }),
 			'Jess',
-			deps(fetcher)
+			deps()
 		);
 		expect(out).toMatchObject({ ok: true });
-		expect(sent[0]).toEqual({
-			action: 'addSpecialService',
-			by: 'Jess',
-			date: '2026-12-23',
-			name: 'Prayer night',
-			times: '7 pm',
-			service: 1
-		});
+		expect(specialRows('2027-12-23')).toEqual([
+			{ service_id: '2027-12-23', note: 'Prayer night, 7 pm' }
+		]);
+		expect(audits()[0]).toMatchObject({ who: 'Jess', action: 'addSpecialService' });
 	});
 
 	it('leaves times out when blank, and checks the day and name first', async () => {
-		const { sent, fetcher } = sheet(OK);
 		await runAddSpecial(
-			form({ date: '2026-12-23', name: 'Prayer night', times: '' }),
+			form({ date: '2027-12-23', name: 'Prayer night', times: '' }),
 			'Jess',
-			deps(fetcher)
+			deps()
 		);
-		expect(sent[0]).not.toHaveProperty('times');
-		expect(
-			await runAddSpecial(form({ date: 'soon', name: 'X Y' }), 'Jess', deps(fetcher))
-		).toMatchObject({
+		expect(specialRows('2027-12-23')).toEqual([{ service_id: '2027-12-23', note: 'Prayer night' }]);
+		expect(await runAddSpecial(form({ date: 'soon', name: 'X Y' }), 'Jess', deps())).toMatchObject({
 			ok: false,
 			field: 'date'
 		});
 		expect(
-			await runAddSpecial(form({ date: '2026-12-23', name: '' }), 'Jess', deps(fetcher))
-		).toMatchObject({
-			ok: false,
-			field: 'name'
-		});
-		expect(sent).toHaveLength(1);
+			await runAddSpecial(form({ date: '2027-12-23', name: '' }), 'Jess', deps())
+		).toMatchObject({ ok: false, field: 'name' });
+		expect(audits()).toHaveLength(1);
 	});
 
-	it('the script’s refusal reaches the form', async () => {
-		const { fetcher } = sheet({
-			ok: false,
-			reason: 'invalid',
-			message: '2026-12-27 has no Sunday row yet'
-		});
+	it('the hub’s refusal reaches the form, and a repeat adds nothing', async () => {
+		// A Sunday special needs a time (2027-12-26 is a Sunday).
 		const out = await runAddSpecial(
-			form({ date: '2026-12-27', name: 'Evening', times: '6 pm' }),
+			form({ date: '2027-12-26', name: 'Evening', times: '' }),
 			'Jess',
-			deps(fetcher)
+			deps()
 		);
 		expect(out).toMatchObject({ ok: false, status: 400 });
-		expect((out as { message: string }).message).toContain('no Sunday row');
+		expect((out as { message: string }).message).toContain('needs a time');
+		expect(specialRows('2027-12-26')).toEqual([]);
+		// A day already gone is refused too.
+		expect(
+			await runAddSpecial(form({ date: '2020-12-24', name: 'Old', times: '6 pm' }), 'Jess', deps())
+		).toMatchObject({ ok: false, status: 400 });
 	});
 });
 
-describe('the route actions: who may reach the Sheet', () => {
+describe('the route actions: who may reach the hub', () => {
 	const url = new URL('https://hub.example/admin/roster');
 	const locals = (
 		role: App.Locals['role'],
@@ -437,29 +377,30 @@ describe('the route actions: who may reach the Sheet', () => {
 		rota: string | null = 'Sam'
 	) =>
 		({ user: role ? { id: 'u', email: 'e', name: rota } : null, rota, role, roles }) as App.Locals;
-	const req = () =>
-		new Request(url, {
-			method: 'POST',
-			body: form({ name: 'Sam Example', email: 'sam@example.org' })
-		});
+	const req = (name = 'Dana Newcomer', email = 'dana@example.org') =>
+		new Request(url, { method: 'POST', body: form({ name, email }) });
 
 	it('a leader or admin adds someone, and `by` is their own rota name', async () => {
-		for (const role of ['coordinator', 'admin'] as const) {
-			const { sent, fetcher } = sheet({ ok: true, version: 'v2', rota: 'Sam' });
-			const out = await rosterActions(() => deps(fetcher)).add({
-				request: req(),
+		const adds: [App.Locals['role'], string, string][] = [
+			['coordinator', 'Dana Newcomer', 'dana@example.org'],
+			['admin', 'Erin Newcomer', 'erin@example.org']
+		];
+		for (const [role, name, email] of adds) {
+			const out = await rosterActions(() => deps()).add({
+				request: req(name, email),
 				locals: locals(role),
 				url
 			});
 			expect(out).toMatchObject({ ok: true });
-			expect(sent[0]).toMatchObject({ by: 'Sam' });
 		}
+		expect(person('Dana')).toBeDefined();
+		expect(person('Erin')).toBeDefined();
+		expect(audits().map((a) => a.who)).toEqual(['Sam', 'Sam']);
 	});
 
-	it('editors, church staff, worship roles, volunteers and the signed out never reach the Sheet', async () => {
-		const { sent, fetcher } = sheet(OK);
-		const roster = rosterActions(() => deps(fetcher));
-		const setup = setupActions(() => deps(fetcher));
+	it('editors, church staff, worship roles, volunteers and the signed out never reach the hub', async () => {
+		const roster = rosterActions(() => deps());
+		const setupA = setupActions(() => deps());
 		const others: [App.Locals['role'], App.Locals['roles']][] = [
 			['guest', ['editor']],
 			['guest', ['viewer']],
@@ -468,7 +409,7 @@ describe('the route actions: who may reach the Sheet', () => {
 			['volunteer', ['volunteer']]
 		];
 		for (const [role, roles] of others) {
-			for (const act of [roster.add, roster.person, setup.setup, setup.special]) {
+			for (const act of [roster.add, roster.person, setupA.setup, setupA.special]) {
 				await expect(
 					act({ request: req(), locals: locals(role, roles), url })
 				).rejects.toMatchObject({ status: 403 });
@@ -477,12 +418,12 @@ describe('the route actions: who may reach the Sheet', () => {
 		await expect(
 			roster.add({ request: req(), locals: locals(null, undefined, null), url })
 		).rejects.toMatchObject({ status: 303 });
-		expect(sent).toEqual([]);
+		expect(person('Dana')).toBeUndefined();
+		expect(audits()).toEqual([]);
 	});
 
 	it('a refusal comes back as a form failure with the field and the current value', async () => {
-		const { fetcher } = sheet({ ok: false, reason: 'stale', current: 'old@example.org' });
-		const out = (await rosterActions(() => deps(fetcher)).person({
+		const out = (await rosterActions(() => deps()).person({
 			request: new Request(url, {
 				method: 'POST',
 				body: form({ name: 'Pat', email: 'new@example.org', expected_email: 'was@example.org' })
@@ -491,7 +432,7 @@ describe('the route actions: who may reach the Sheet', () => {
 			url
 		})) as { status: number; data: Record<string, unknown> };
 		expect(out.status).toBe(409);
-		expect(out.data).toMatchObject({ ok: false, field: 'email', current: 'old@example.org' });
+		expect(out.data).toMatchObject({ ok: false, field: 'email', current: 'pat@example.com' });
 		expect(out.data).not.toHaveProperty('status');
 	});
 });

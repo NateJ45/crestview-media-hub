@@ -29,8 +29,7 @@ const TO_HOUR = 20;
 const PER_RUN = 20;
 export const FRIDAY_FROM_NAME = 'Crestview Media Team';
 
-export type FridayMailEnv = MailEnv &
-	GoEnv & { MAIL_FRIDAY?: string; CREATIVE_IN_HUB?: string; REALTIME_URL?: string };
+export type FridayMailEnv = MailEnv & GoEnv & { MAIL_FRIDAY?: string; REALTIME_URL?: string };
 
 export const fridayMailOn = (env: FridayMailEnv): boolean =>
 	env.MAIL_FRIDAY === 'on' && mailTransport(env) === 'api' && !!env.LINK_SECRET;
@@ -88,12 +87,8 @@ export async function runFridayMail(
 			if (tried >= PER_RUN) break;
 			const jobs = jobsOf(row, person.rota);
 			if (!jobs.length) continue;
-			// With the Creative rota in the hub, a Photo or Video only person gets no Friday email.
-			if (
-				env.CREATIVE_IN_HUB === 'on' &&
-				!SERVICE_SLOT_KEYS.some((k) => key(row.slots[k] ?? '') === key(person.rota))
-			)
-				continue;
+			// A Photo or Video only person gets no Friday email (the Creative emails are theirs).
+			if (!SERVICE_SLOT_KEYS.some((k) => key(row.slots[k] ?? '') === key(person.rota))) continue;
 			if (stopped.has(stopKey(person.rota))) continue;
 			const reader = fridayRecipient(person, people);
 			if (!reader) continue;

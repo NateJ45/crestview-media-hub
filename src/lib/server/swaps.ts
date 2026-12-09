@@ -521,7 +521,7 @@ export async function writeBoth(
 	writes: [Write, Write]
 ): Promise<{ result: 'done' } | { result: 'none'; reason: string } | { result: 'half' }> {
 	const send = (w: Write) =>
-		callAction(deps.env, { action: 'setSlot', by: deps.sheetBy ?? by, ...w }, deps.fetcher);
+		callAction(deps.env, { action: 'setSlot', by: deps.sheetBy ?? by, ...w });
 	const tried: Write[] = [];
 	let reason = '';
 	for (const w of writes) {

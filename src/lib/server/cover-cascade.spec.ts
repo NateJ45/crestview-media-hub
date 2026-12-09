@@ -1,8 +1,8 @@
 // "Ask in turn" over the real migrations (node:sqlite) and the fixture rota (placeholder names).
-// The Sheet is a fake that records what it was sent; nobody is emailed or pushed by anything here.
+// The hub answers the writes; nobody is emailed or pushed by anything here.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
-import type { Action, Snapshot } from '#lib/rota-types.js';
+import type { Snapshot } from '#lib/rota-types.js';
 import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
 import {
 	askExpiry,
@@ -16,7 +16,8 @@ import { isQuiet } from '#lib/push-rules.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { askableFor, overviewData } from './admin-data';
-import { upsertSnapshot } from './db';
+import { seedRota } from './rota-seed.testutil';
+import { refreshMirror } from './sync';
 import { saveHubSettings } from './hub-settings';
 import { answerRequest, askToCover, myRequests, withdrawRequest } from './requests';
 import { advanceAfterAnswer, runCascades, startCascade, stopCascade } from './cover-cascade';
@@ -42,27 +43,27 @@ async function switchOn(on = true, hours = 24) {
 
 beforeEach(async () => {
 	db = memoryD1();
-	await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+	await seedRota(db, structuredClone(fixture) as Snapshot);
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-function fakeSheet() {
-	const sent: Action[] = [];
-	const fetcher = (async (_url: string, init: RequestInit) => {
-		const body = JSON.parse(String(init.body)) as { payload: string };
-		sent.push(JSON.parse(body.payload) as Action);
-		return new Response(JSON.stringify({ ok: true, version: 'v2' }), {
-			headers: { 'content-type': 'application/json' }
-		});
-	}) as unknown as typeof fetch;
+/** The hub answers the write itself; the mirror is rebuilt after it, as the live refresh does. */
+function hubDeps() {
 	const deps: Deps = {
 		db,
-		sheet: { SHEET_SECRET: 'test-secret', SHEET_URL: 'https://sheet.example/exec' },
-		fetcher,
-		refresh: async () => {}
+		sheet: { DB: db },
+		refresh: async () => {
+			await refreshMirror({ DB: db }, { force: true, who: 'test' });
+		}
 	};
-	return { deps, sent };
+	return deps;
 }
+const holder = () =>
+	(
+		db.raw
+			.prepare(`SELECT trad_camera AS v FROM av_sundays WHERE service_id = ?`)
+			.get(OPEN.serviceId) as { v: string }
+	).v;
 
 type AskRow = { id: string; asked: string; status: string; cascade_step: number; asked_by: string };
 const asks = () =>
@@ -87,7 +88,7 @@ const list = () => askableFor(db, TODAY, OPEN.serviceId, OPEN.slot);
 const start = (by = 'Pat', now = T0) => startCascade(db, by, OPEN, now);
 const no = async (who: string, now: Date) => {
 	const id = openAsks().find((a) => a.asked === who)!.id;
-	const r = await answerRequest(fakeSheet().deps, who, id, 'no', TODAY, now.toISOString());
+	const r = await answerRequest(hubDeps(), who, id, 'no', TODAY, now.toISOString());
 	expect(r.ok).toBe(true);
 	return advanceAfterAnswer(db, id, now);
 };
@@ -229,20 +230,11 @@ describe('asking in turn', () => {
 	it('a yes fills the slot only through setSlot, as the starter, and ends the cascade', async () => {
 		const names = await list();
 		await start('Pat');
-		const { deps, sent } = fakeSheet();
+		const deps = hubDeps();
 		const id = openAsks()[0].id;
 		const r = await answerRequest(deps, names[0], id, 'yes', TODAY, at(1).toISOString());
 		expect(r).toMatchObject({ ok: true, filled: true });
-		expect(sent).toEqual([
-			expect.objectContaining({
-				action: 'setSlot',
-				by: 'Pat',
-				id: OPEN.serviceId,
-				slot: OPEN.slot,
-				value: names[0],
-				expected: ''
-			})
-		]);
+		expect(holder()).toBe(names[0]);
 		expect(await advanceAfterAnswer(db, id, at(1))).toEqual([]);
 		expect(cascade()).toMatchObject({ status: 'filled' });
 	});
@@ -272,7 +264,7 @@ describe('asking in turn', () => {
 		const snap = structuredClone(fixture) as Snapshot;
 		const row = snap.services.find((s) => s.id === OPEN.serviceId)!;
 		row.slots[OPEN.slot] = 'Somebody';
-		await upsertSnapshot(db, snap);
+		await seedRota(db, snap);
 		await runCascades(db, at(1));
 		expect(cascade()).toMatchObject({ status: 'taken' });
 		expect(openAsks()).toEqual([]);

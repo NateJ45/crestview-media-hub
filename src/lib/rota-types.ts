@@ -205,11 +205,7 @@ export type Action =
 			id: string;
 			note?: string;
 			expected?: string;
-			/** Contract 1.17: the hub sends the leaders' alert itself. */
-			silent?: boolean;
 	  }
-	/** Contract 1.17: the script emails the leaders when the hub's own alert failed. */
-	| { action: 'leaderAlert'; by: 'app'; subject: string; lines: string[] }
 	| {
 			action: 'setMyWishes';
 			by: string;
@@ -289,15 +285,6 @@ export type Action =
 			until?: string;
 	  }
 	| {
-			action: 'sendSignIn';
-			by: 'app';
-			email: string;
-			url: string;
-			code?: string;
-			/** 1.13: the linked child's first name when `email` is their guardian's inbox. */
-			child?: string;
-	  }
-	| {
 			/** In-app check-in form (dormant until the Sheet's SITE_FORMS is on). */
 			action: 'checkIn';
 			by: string;
@@ -326,34 +313,6 @@ export type Action =
 			id?: string;
 			other?: true;
 			anonymous?: true;
-	  }
-	| {
-			/** A "Try a Sunday" enquiry: the script emails the coordinators. Writes no cell. */
-			action: 'notifyEnquiry';
-			by: 'app';
-			name: string;
-			contact: string;
-			/** The first pick in the form's words: Not sure yet, Sound, ProPresenter, Stream, Camera,
-			 *  Photos, Video. */
-			job: string;
-			/** Contract 1.11: every pick, in the same words (job is the first). */
-			jobs?: string[];
-			/** Contract 1.11: the Sunday they would like to shadow, in words ("Sunday, December 13"). */
-			shadow?: string;
-			/** Contract 1.11: "Anything you'd like to ask?", as typed (up to 500 characters). */
-			question?: string;
-			when?: string;
-			note?: string;
-	  }
-	| {
-			/** Contract 1.14: ONE hub-built email to ONE address; the script only sends it (off unless
-			 *  its SITE_TEAM_MAIL is on; capped per hour and day). The hub's relay transport (mail.ts). */
-			action: 'sendTeamMail';
-			by: 'app';
-			to: string;
-			subject: string;
-			text: string;
-			html: string;
 	  };
 
 export type ActionReason =
@@ -365,7 +324,7 @@ export type ActionReason =
 	| 'not_found'
 	| 'locked'
 	| 'full'
-	/** Contract 1.15: the Sheet's script has CREATIVE_IN_HUB on and no longer keeps this Creative cell. */
+	/** The hub keeps this Creative cell (creative-rota.ts), not the AV rota. */
 	| 'moved'
 	| 'forbidden'
 	| 'limited'

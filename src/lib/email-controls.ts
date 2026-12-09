@@ -43,7 +43,8 @@ const row = (
 	...more
 });
 
-const FIXED = { words: false, toggle: false } as const;
+// Always sent while the hub has a sender (mail.ts): no switch of their own since the Sheet retired.
+const FIXED = { words: false, toggle: false, defaultOn: true } as const;
 
 export const EMAIL_CONTROLS = {
 	wednesday: row('Wednesday email', 'Sunday', 'Weekly', 'MAIL_WEEK', 'wednesday', {
@@ -176,7 +177,7 @@ export const EMAIL_CONTROLS = {
 		'Sign-in code',
 		'Always fixed',
 		'When someone signs in',
-		'MAIL_SIGNIN',
+		'MAIL_API_KEY',
 		'sign-in',
 		FIXED
 	),
@@ -184,7 +185,7 @@ export const EMAIL_CONTROLS = {
 		'Sign-in for a linked child',
 		'Always fixed',
 		'When a child signs in',
-		'MAIL_SIGNIN',
+		'MAIL_API_KEY',
 		'sign-in-child',
 		FIXED
 	),
@@ -192,7 +193,7 @@ export const EMAIL_CONTROLS = {
 		'Try a Sunday enquiry',
 		'Always fixed',
 		'When the form is sent',
-		'MAIL_ENQUIRY',
+		'MAIL_API_KEY',
 		'enquiry',
 		FIXED
 	)

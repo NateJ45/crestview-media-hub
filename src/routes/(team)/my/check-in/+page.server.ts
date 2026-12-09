@@ -1,7 +1,6 @@
 // In-app check-in (the quarterly check-in): services, how often, how to reach you,
 // away dates. Off (404) unless FORMS_IN_APP is "on". `by` is the session, never a field.
-// A Creative-only person while CREATIVE_IN_HUB is on: kept for the Creative leads instead
-// (creative-forms.ts), because the Sheet's script no longer knows them.
+// A Creative-only person: kept for the Creative leads instead (creative-forms.ts).
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getMeta, listPeople, servicesInRange, todayIso } from '#lib/server/db.js';
@@ -44,7 +43,7 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 		defaults: checkInDefaults(me, ctx),
 		// Creative-only while the hub keeps the Creative rota: the answers go to the Creative
 		// leads (creative-forms.ts), never the Sheet, and there is no phone or away part.
-		hub: formsStayInHub(env, me)
+		hub: formsStayInHub(me)
 	};
 };
 
@@ -66,7 +65,7 @@ export const actions: Actions = {
 		};
 		const ctx = await context();
 		const me = (await listPeople(env.DB)).find((p) => p.rota === rota);
-		const r = formsStayInHub(env, me)
+		const r = formsStayInHub(me)
 			? await storeCreativeForm(env.DB, rota, 'check-in', creativeCheckIn(values, ctx))
 			: await sendForm(formsDeps(), rota, checkInPayload(rota, values, ctx));
 		if (r.state === 'ok') return { sent: true as const };

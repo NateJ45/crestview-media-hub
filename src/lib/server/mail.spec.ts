@@ -1,7 +1,5 @@
-// The hub's mail sender and the two emails it can take over (docs/REFERENCE.md "Hub mail"):
-// off by default with no request made, the API transport winning over the script relay, test
-// mode, the relay's refusals, nothing logged, enquiries routed by team, and every way the hub
-// cannot send falling back to the script. Fake fetch and fake Sheet only; placeholder addresses.
+// The hub's mail sender and the enquiry email: off with no sender and no request made, test mode,
+// API refusals, nothing logged, and enquiries routed by team. Fake fetch only; placeholder addresses.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { saveEnquiry, listEnquiries, type EnquiryJob } from './enquiries';
@@ -15,11 +13,8 @@ import {
 	sendMail,
 	type MailEnv
 } from './mail';
-import type { Action, ActionResult } from '../rota-types';
 
-const SHEET = { SHEET_SECRET: 'a'.repeat(64), SHEET_URL: 'https://script.example.org/exec' };
 const API: MailEnv = {
-	...SHEET,
 	MAIL_API_KEY: 'test-key-not-real',
 	MAIL_FROM: 'Crestview Media <media@example.org>'
 };
@@ -33,49 +28,30 @@ beforeEach(() => {
 
 const okFetch = () =>
 	vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => new Response('{"id":"x"}'));
-const sheetCalls = () => {
-	const calls: Action[] = [];
-	const call = async (_env: unknown, action: Action): Promise<ActionResult> => {
-		calls.push(action);
-		return { ok: true, version: 't' };
-	};
-	return { calls, call };
-};
-
 describe('mailTransport and switches', () => {
 	it('is off with nothing set, and makes no request', async () => {
 		const fetch = okFetch();
-		const { calls, call } = sheetCalls();
-		expect(mailTransport(SHEET)).toBeNull();
-		expect(await sendMail(SHEET, mail, { fetch, call })).toEqual({ ok: false, reason: 'off' });
+		expect(mailTransport({})).toBeNull();
+		expect(await sendMail({}, mail, { fetch })).toEqual({ ok: false, reason: 'off' });
 		expect(fetch).not.toHaveBeenCalled();
-		expect(calls).toEqual([]);
 	});
 
 	it('needs both the key and a proper From for the API', () => {
-		expect(mailTransport({ ...SHEET, MAIL_API_KEY: 'k' })).toBeNull();
-		expect(mailTransport({ ...SHEET, MAIL_API_KEY: 'k', MAIL_FROM: 'not an address' })).toBeNull();
+		expect(mailTransport({ MAIL_API_KEY: 'k' })).toBeNull();
+		expect(mailTransport({ MAIL_API_KEY: 'k', MAIL_FROM: 'not an address' })).toBeNull();
 		expect(mailTransport(API)).toBe('api');
 		expect(isFromAddress('media@example.org')).toBe(true);
 		expect(isFromAddress('Bad <name> <a@example.org>')).toBe(false);
-	});
-
-	it('uses the relay only when MAIL_RELAY is exactly on and a Sheet is connected; the API wins', () => {
-		expect(mailTransport({ ...SHEET, MAIL_RELAY: 'yes' })).toBeNull();
-		expect(mailTransport({ ...SHEET, MAIL_RELAY: 'on' })).toBe('relay');
-		expect(mailTransport({ SHEET_SECRET: 'x', MAIL_RELAY: 'on' })).toBeNull();
-		expect(mailTransport({ ...API, MAIL_RELAY: 'on' })).toBe('api');
 	});
 
 	it('a test address that is not one valid address turns the hub sender off', () => {
 		expect(mailTransport({ ...API, MAIL_TEST_TO: 'a@example.org, b@example.org' })).toBeNull();
 	});
 
-	it('each email has its own switch, and needs a sender too', () => {
-		expect(hubSends({ ...API, MAIL_SIGNIN: 'on' }, 'signin')).toBe(true);
-		expect(hubSends({ ...API, MAIL_SIGNIN: 'on' }, 'enquiry')).toBe(false);
-		expect(hubSends({ ...SHEET, MAIL_ENQUIRY: 'on' }, 'enquiry')).toBe(false);
-		expect(hubSends({ ...API, MAIL_ENQUIRY: 'On' }, 'enquiry')).toBe(false);
+	it('hubSends is true only with a working sender', () => {
+		expect(hubSends(API)).toBe(true);
+		expect(hubSends({})).toBe(false);
+		expect(hubSends({ ...API, MAIL_TEST_TO: 'a@example.org, b@example.org' })).toBe(false);
 	});
 });
 
@@ -238,23 +214,6 @@ describe('sendMail', () => {
 		const call = fetch.mock.calls[0] as unknown as [string, RequestInit];
 		expect(JSON.parse(call[1].body as string).subject).toBe('[TEST] Hello');
 	});
-
-	it('the relay sends sendTeamMail and reads its refusals as not sent', async () => {
-		const relay: MailEnv = { ...SHEET, MAIL_RELAY: 'on' };
-		const { calls, call } = sheetCalls();
-		expect(await sendMail(relay, mail, { call })).toEqual({ ok: true, via: 'relay', test: false });
-		expect(calls[0]).toEqual({ action: 'sendTeamMail', by: 'app', ...mail });
-		for (const [reason, mine] of [
-			['limited', 'limited'],
-			['locked', 'limited'],
-			['forbidden', 'refused'],
-			['invalid', 'refused'],
-			['error', 'refused']
-		] as const) {
-			const refuse = async (): Promise<ActionResult> => ({ ok: false, reason });
-			expect(await sendMail(relay, mail, { call: refuse })).toEqual({ ok: false, reason: mine });
-		}
-	});
 });
 
 describe('the emails', () => {
@@ -371,49 +330,35 @@ describe('enquiries by team', () => {
 		]);
 	});
 
-	it('with the switch off, the script sends it exactly as before', async () => {
-		const saved = await enquiry(['photo']);
-		const fetch = okFetch();
-		const { calls, call } = sheetCalls();
-		expect(await notifyCoordinators(db, API, saved, call, NOW, fetch)).toBe('sent');
-		expect(fetch).not.toHaveBeenCalled();
-		expect(calls.map((c) => c.action)).toEqual(['notifyEnquiry']);
-	});
-
-	it('with the switch on, the hub emails each lead of the picked team and not the script', async () => {
+	it('the hub emails each lead of the picked team', async () => {
 		const saved = await enquiry(['video']);
 		const fetch = okFetch();
-		const { calls, call } = sheetCalls();
-		const env = { ...API, MAIL_ENQUIRY: 'on', PUBLIC_ORIGIN: 'https://hub.example.org' };
-		expect(await notifyCoordinators(db, env, saved, call, NOW, fetch)).toBe('sent');
+		const env = { ...API, PUBLIC_ORIGIN: 'https://hub.example.org' };
+		expect(await notifyCoordinators(db, env, saved, NOW, fetch)).toBe('sent');
 		const to = fetch.mock.calls.map((c) => JSON.parse(c[1]!.body as string).to[0]).sort();
 		expect(to).toEqual(['alex@example.org', 'lee@example.org']);
-		expect(calls).toEqual([]);
 		expect((await listEnquiries(db))[0].notify).toBe('sent');
 	});
 
-	it('switch on with no sender, or the sender failing, falls back to the script', async () => {
-		const { calls, call } = sheetCalls();
-		const saved = await enquiry(['photo']);
-		expect(
-			await notifyCoordinators(db, { ...SHEET, MAIL_ENQUIRY: 'on' }, saved, call, NOW, okFetch())
-		).toBe('sent');
-		const failing = vi.fn(async () => new Response('{}', { status: 500 }));
-		const again = await enquiry(['photo'], 'c@example.org');
-		expect(
-			await notifyCoordinators(db, { ...API, MAIL_ENQUIRY: 'on' }, again, call, NOW, failing)
-		).toBe('sent');
-		expect(calls.map((c) => c.action)).toEqual(['notifyEnquiry', 'notifyEnquiry']);
-	});
-
-	it('no lead address for the picked team falls back to the script', async () => {
-		db.raw.prepare(`UPDATE team_members SET revoked_at = '2026-12-03' WHERE level = 'lead'`).run();
-		const { calls, call } = sheetCalls();
+	it('with no sender it sends nothing and records nothing', async () => {
 		const fetch = okFetch();
 		const saved = await enquiry(['photo']);
-		await notifyCoordinators(db, { ...API, MAIL_ENQUIRY: 'on' }, saved, call, NOW, fetch);
+		expect(await notifyCoordinators(db, {}, saved, NOW, fetch)).toBe('skipped');
 		expect(fetch).not.toHaveBeenCalled();
-		expect(calls.map((c) => c.action)).toEqual(['notifyEnquiry']);
+		expect((await listEnquiries(db))[0].notify).toBeNull();
+	});
+
+	it('a failing sender, or no lead address, records "failed"', async () => {
+		const failing = vi.fn(async () => new Response('{}', { status: 500 }));
+		expect(await notifyCoordinators(db, API, await enquiry(['photo']), NOW, failing)).toBe(
+			'failed'
+		);
+		expect((await listEnquiries(db))[0].notify).toBe('failed');
+		db.raw.prepare(`UPDATE team_members SET revoked_at = '2026-12-03' WHERE level = 'lead'`).run();
+		const fetch = okFetch();
+		const none = await enquiry(['photo'], 'c@example.org');
+		expect(await notifyCoordinators(db, API, none, NOW, fetch)).toBe('failed');
+		expect(fetch).not.toHaveBeenCalled();
 	});
 });
 
@@ -427,8 +372,7 @@ describe('test mode and sign-in', () => {
 		const env = {
 			MAIL_API_KEY: 'test-key-not-real',
 			MAIL_FROM: 'media@example.org',
-			MAIL_TEST_TO: 'tester@example.org',
-			SHEET_SECRET: ''
+			MAIL_TEST_TO: 'tester@example.org'
 		};
 		const mail = { to: 'sam@example.org', subject: 's', text: 't', html: '<p>t</p>' };
 		for (const tag of ['sign-in', 'week'])

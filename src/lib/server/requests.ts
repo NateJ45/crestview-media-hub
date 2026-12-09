@@ -542,11 +542,14 @@ export async function answerRequest(
 	const by = isCreativeSlot(r.slot)
 		? ((await sheetByFor(d.db, r.askedBy)) ?? r.askedBy)
 		: r.askedBy;
-	const res = await callAction(
-		d.sheet,
-		{ action: 'setSlot', by, id: r.serviceId, slot: r.slot, value: rota, expected: '' },
-		d.fetcher
-	);
+	const res = await callAction(d.sheet, {
+		action: 'setSlot',
+		by,
+		id: r.serviceId,
+		slot: r.slot,
+		value: rota,
+		expected: ''
+	});
 	await audit(d.db, rota, 'requestYes', { id, ok: res.ok, reason: res.ok ? null : res.reason });
 	const day = longDate(s.date);
 	if (res.ok) {

@@ -1,32 +1,20 @@
-// Tells the leaders about a new "Try a Sunday" enquiry. By default the rota Sheet's script sends
-// the email (contract action notifyEnquiry) to the coordinators' Roster addresses. With the Worker
-// secret MAIL_ENQUIRY on and a hub sender configured (mail.ts), the hub sends it itself to the
-// picked team's leads (hub-mail.ts), falling back to the script when it cannot. Runs in the background
-// after the row is stored; whatever happens, the enquiry stays on /admin.
+// Tells the leaders about a new "Try a Sunday" enquiry: the hub's sender (mail.ts) emails the
+// picked team's leads (hub-mail.ts). Runs in the background after the row is stored; whatever
+// happens, the enquiry stays on /admin.
 
 import {
-	ENQUIRY_JOB_WORDS,
 	pickJobs,
-	sundayWords,
 	setEnquiryNotify,
 	type EnquiryJob,
 	type SavedEnquiry
 } from '#lib/server/enquiries.js';
-import { callAction, isFake, scriptRetired } from '#lib/server/sheet.js';
 import { enquiryRecipients, enquiryMail } from '#lib/server/hub-mail.js';
 import { hubSends, sendMail, type MailEnv } from '#lib/server/mail.js';
 import { publicOrigin, type OriginEnv } from '#lib/server/origin.js';
 
 export type NotifyOutcome = 'sent' | 'failed' | 'skipped';
 
-/**
- * Ask the Sheet to email the coordinators, then record 'sent' or 'failed' on the row.
- * Never throws (it runs inside waitUntil). One try here; a 'failed' row is tried again from the
- * 5-minute pull (`retryEnquiryEmails`, at most RETRY_TRIES times), and shows as "Email not
- * sent" on /admin until one goes. With no Sheet connected (fixture mode) nothing is sent and
- * nothing is recorded.
- */
-/** Retries after the first try: the script caps these emails per hour, so a few at most. */
+/** Retries after the first try: a few at most. */
 export const RETRY_TRIES = 3;
 /** Wait at least this long after the last try (the pull runs every 5 minutes). */
 export const RETRY_GAP_MS = 15 * 60_000;
@@ -35,64 +23,35 @@ export const RETRY_WITHIN_MS = 2 * 86_400_000;
 /** Rows tried per pull. */
 const RETRY_BATCH = 3;
 
+/**
+ * Email the leaders, then record 'sent' or 'failed' on the row. Never throws (it runs inside
+ * waitUntil). One try here; a 'failed' row is tried again from the 5-minute pull
+ * (`retryEnquiryEmails`, at most RETRY_TRIES times), and shows as "Email not sent" on /admin
+ * until one goes.
+ */
 export async function notifyCoordinators(
 	db: D1Database,
 	env: MailEnv & OriginEnv,
 	saved: SavedEnquiry,
-	call: typeof callAction = callAction,
 	now = new Date(),
 	mailFetch?: typeof fetch
 ): Promise<NotifyOutcome> {
-	const hub = hubSends(env, 'enquiry');
-	if (isFake(env) && !hub) return 'skipped';
+	// No sender (dev, CI): nothing is sent and nothing is recorded.
+	if (!hubSends(env)) return 'skipped';
 	let outcome: 'sent' | 'failed' = 'failed';
-	// The hub's own sender (docs/REFERENCE.md "Hub mail"), only with MAIL_ENQUIRY on AND a sender
-	// configured: one email to each of the picked team's leads. None resolved, or none sent, and
-	// the script sends it below exactly as before, so the switch can never drop an enquiry.
-	if (hub) {
-		const to = await enquiryRecipients(db, saved);
-		let went = 0;
-		for (const address of to) {
-			const res = await sendMail(env, enquiryMail(saved, address, publicOrigin(env)), {
-				fetch: mailFetch,
-				call
-			});
-			if (res.ok) went++;
-		}
-		if (went) outcome = 'sent';
-		if (went < to.length)
-			console.error(`[enquiry] hub mail for enquiry ${saved.id}: ${went} of ${to.length} sent`);
-	}
-	// Retired script: the hub's sender was the only one. A failure stays 'failed' ("Email not
-	// sent" on /admin) and the pull tries again (retryEnquiryEmails).
-	if (outcome === 'sent' || isFake(env) || scriptRetired(env)) {
-		try {
-			await setEnquiryNotify(db, saved.id, outcome, now);
-		} catch (e) {
-			console.error(`[enquiry] could not record "${outcome}" on enquiry ${saved.id}`, e);
-		}
-		return outcome;
-	}
-	try {
-		const res = await call(env, {
-			action: 'notifyEnquiry',
-			by: 'app',
-			name: saved.name,
-			contact: saved.contact,
-			// Contract 1.11: `job` is the first pick in words (what an older script checks),
-			// `jobs` all of them, `shadow` the picked Sunday in words, `question` as typed.
-			job: ENQUIRY_JOB_WORDS[saved.job],
-			jobs: (saved.jobs.length ? saved.jobs : [saved.job]).map((j) => ENQUIRY_JOB_WORDS[j]),
-			shadow: saved.sunday ? sundayWords(saved.sunday) : '',
-			question: saved.question ?? '',
-			when: saved.createdAt
+	// The hub's own sender (docs/REFERENCE.md "Hub mail"): one email to each of the picked team's
+	// leads. None sent stays 'failed' ("Email not sent" on /admin) and the pull tries again.
+	const to = await enquiryRecipients(db, saved);
+	let went = 0;
+	for (const address of to) {
+		const res = await sendMail(env, enquiryMail(saved, address, publicOrigin(env)), {
+			fetch: mailFetch
 		});
-		if (res.ok) outcome = 'sent';
-		// The reason only: never the person's name or contact details in the log.
-		else console.error(`[enquiry] email not sent for enquiry ${saved.id}: ${res.reason}`);
-	} catch (e) {
-		console.error(`[enquiry] email not sent for enquiry ${saved.id}: ${(e as Error).name}`);
+		if (res.ok) went++;
 	}
+	if (went) outcome = 'sent';
+	if (went < to.length)
+		console.error(`[enquiry] hub mail for enquiry ${saved.id}: ${went} of ${to.length} sent`);
 	try {
 		await setEnquiryNotify(db, saved.id, outcome, now);
 	} catch (e) {
@@ -112,10 +71,9 @@ export async function retryEnquiryEmails(
 	db: D1Database,
 	env: MailEnv & OriginEnv,
 	now = new Date(),
-	call: typeof callAction = callAction,
 	mailFetch?: typeof fetch
 ): Promise<number> {
-	if (isFake(env) && !hubSends(env, 'enquiry')) return 0;
+	if (!hubSends(env)) return 0;
 	let sent = 0;
 	try {
 		const { results } = await db
@@ -161,7 +119,7 @@ export async function retryEnquiryEmails(
 				sunday: r.sunday,
 				question: r.question
 			};
-			if ((await notifyCoordinators(db, env, saved, call, now, mailFetch)) === 'sent') sent++;
+			if ((await notifyCoordinators(db, env, saved, now, mailFetch)) === 'sent') sent++;
 		}
 	} catch (e) {
 		console.error('[enquiry] retry did not run', (e as Error).name);

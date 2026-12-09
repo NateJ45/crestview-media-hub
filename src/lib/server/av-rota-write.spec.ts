@@ -6,8 +6,9 @@ import fixture from '../../../fixtures/snapshot.json';
 import type { Action, Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { callAction } from './sheet';
-import { syncFromSheet } from './sync';
-import { hubAvAction, importAv, isAvAction, overlayAv, readAv } from './av-rota';
+import { refreshMirror } from './sync';
+import { seedRota } from './rota-seed.testutil';
+import { hubAvAction, seedAv, isAvAction, overlayAv, readAv } from './av-rota';
 
 const NOW = new Date('2026-12-08T15:00:00Z');
 const TODAY = '2026-12-08';
@@ -16,7 +17,7 @@ type Db = ReturnType<typeof memoryD1>;
 
 async function ready(s = snap()) {
 	const db = memoryD1();
-	await importAv(db, s, new Date('2026-12-01T00:00:00Z'));
+	await seedAv(db, s, new Date('2026-12-01T00:00:00Z'));
 	return db;
 }
 const run = (db: Db, a: Action) => hubAvAction(db, a, NOW);
@@ -432,10 +433,7 @@ describe('hubAvAction: each write, switch on', () => {
 		});
 	});
 
-	it('leaves mail to the Sheet, and answers the Draft Rota cells itself', () => {
-		expect(
-			isAvAction({ action: 'notifyEnquiry', by: 'app', name: 'Sam', contact: 'x', job: 'Sound' })
-		).toBe(false);
+	it('answers the Draft Rota cells itself', () => {
 		expect(
 			isAvAction({ action: 'setDraftCell', by: 'Sam', id: 'x', slot: 'tradSound', value: '' })
 		).toBe(true);
@@ -492,36 +490,9 @@ describe('overlayAv', () => {
 });
 
 describe('callAction routing', () => {
-	const sheetEnv = (db: Db, on: boolean) => ({
-		DB: db,
-		SHEET_SECRET: 's'.repeat(64),
-		SHEET_URL: 'https://script.example/exec',
-		...(on ? { AV_IN_HUB: 'on' } : {})
-	});
-	const sheetSaysOk = () =>
-		vi.fn(
-			async () => new Response(JSON.stringify({ ok: true, version: 'v' }))
-		) as unknown as typeof fetch;
-
-	it('off: every AV write goes to the Sheet exactly as before', async () => {
+	it('AV writes are answered by the hub; cantMakeIt frees the Creative job too', async () => {
 		const db = await ready();
-		const fetcher = sheetSaysOk();
-		const a: Action = {
-			action: 'setSlot',
-			by: 'Sam',
-			id: '2026-12-20',
-			slot: 'contPro',
-			value: 'Morgan'
-		};
-		expect(await callAction(sheetEnv(db, false), a, fetcher)).toEqual({ ok: true, version: 'v' });
-		expect(fetcher).toHaveBeenCalledTimes(1);
-		expect(cell(db, '2026-12-20', 'cont_pro')).toBe('');
-	});
-
-	it('on: AV writes stay in the hub; cantMakeIt frees the Creative job too', async () => {
-		const db = await ready();
-		const fetcher = sheetSaysOk();
-		const env = { ...sheetEnv(db, true), CREATIVE_IN_HUB: 'on' };
+		const env = { DB: db };
 		db.raw.exec(
 			`INSERT INTO creative_slots (service_id, date, slot, person, updated_at, updated_by)
 			 VALUES ('2026-12-13', '2026-12-13', 'photo', 'Morgan', 'x', 'x')`
@@ -530,19 +501,22 @@ describe('callAction routing', () => {
 			`INSERT INTO services (id, date, special, note, sort) VALUES ('2026-12-13', '2026-12-13', 0, '', 0)`
 		);
 		expect(
-			await callAction(
-				env,
-				{ action: 'setSlot', by: 'Sam', id: '2026-12-20', slot: 'contPro', value: 'Morgan' },
-				fetcher
-			)
+			await callAction(env, {
+				action: 'setSlot',
+				by: 'Sam',
+				id: '2026-12-20',
+				slot: 'contPro',
+				value: 'Morgan'
+			})
 		).toEqual({ ok: true, version: 'hub' });
 		db.raw.exec(`UPDATE av_sundays SET trad_camera = 'Morgan' WHERE service_id = '2026-12-13'`);
 		expect(
-			await callAction(
-				env,
-				{ action: 'cantMakeIt', by: 'Morgan', id: '2026-12-13', expected: 'tradCamera,photo' },
-				fetcher
-			)
+			await callAction(env, {
+				action: 'cantMakeIt',
+				by: 'Morgan',
+				id: '2026-12-13',
+				expected: 'tradCamera,photo'
+			})
 		).toEqual({ ok: true, version: 'hub' });
 		expect(cell(db, '2026-12-13', 'trad_camera')).toBe('');
 		expect(cell(db, '2026-12-13', 'away')).toBe('Morgan');
@@ -550,19 +524,13 @@ describe('callAction routing', () => {
 			.prepare(`SELECT person FROM creative_slots WHERE service_id = '2026-12-13'`)
 			.get() as { person: string };
 		expect(photo.person).toBe('');
-		// Nothing above reached the Sheet (av-draft.spec.ts covers the Draft Rota cells).
-		expect(fetcher).not.toHaveBeenCalled();
 	});
 
-	it('on: the pull writes the hub tables into the mirror', async () => {
+	it('the pull writes the hub tables into the mirror', async () => {
 		const db = memoryD1();
-		const fetcher = vi.fn(
-			async () =>
-				new Response(JSON.stringify(snap()), { headers: { 'content-type': 'application/json' } })
-		) as unknown as typeof fetch;
-		await syncFromSheet(sheetEnv(db, false), { fetcher });
-		const on = sheetEnv(db, true);
-		await callAction(on, {
+		await seedRota(db, snap());
+		const env = { DB: db };
+		await callAction(env, {
 			action: 'setSlot',
 			by: 'Sam',
 			id: '2026-12-20',
@@ -570,7 +538,7 @@ describe('callAction routing', () => {
 			value: 'Morgan',
 			expected: ''
 		});
-		await syncFromSheet(on, { fetcher });
+		await refreshMirror(env);
 		const row = db.raw.prepare(`SELECT cont_pro FROM services WHERE id = '2026-12-20'`).get() as {
 			cont_pro: string;
 		};

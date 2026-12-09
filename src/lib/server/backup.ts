@@ -9,7 +9,6 @@ import {
 	EPHEMERAL_TABLES,
 	FORMAT,
 	MANIFEST,
-	MIRROR_TABLES,
 	discoverTables,
 	ndjsonParts,
 	prunePlan,
@@ -119,7 +118,7 @@ export async function runBackup(
 		startedAt: now.toISOString(),
 		finishedAt: new Date().toISOString(),
 		lastMigration: await lastMigration(db),
-		excluded: { mirror: [...MIRROR_TABLES], ephemeral: [...EPHEMERAL_TABLES] },
+		excluded: { mirror: [], ephemeral: [...EPHEMERAL_TABLES] },
 		tables,
 		objects,
 		goneSinceLast

@@ -1,11 +1,9 @@
-// The AV rota in the hub, step A1 (docs/REFERENCE.md "AV rota in the hub"): the import, the
-// comparison and the switch. Placeholder names only; never a real Sheet.
-import { describe, expect, it, vi } from 'vitest';
+// The AV rota in the hub, step A1 (docs/REFERENCE.md "AV rota in the hub"): the seed. Placeholder names only; never a real Sheet.
+import { describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { syncFromSheet } from './sync';
-import { avCheck, compareAv, importAv, readAvOverlap } from './av-rota';
+import { seedAv } from './av-rota';
 
 const snap = () => structuredClone(fixture) as Snapshot;
 const zero = { sundays: 0, people: 0, training: 0, setup: 0, specials: 0 };
@@ -17,18 +15,17 @@ const history = (db: Db) =>
 		'SELECT area, row_key, field, old_value, new_value FROM av_history ORDER BY id'
 	).map((r) => ({ ...r }));
 
-describe('importAv', () => {
+describe('seedAv', () => {
 	it('copies every area, past Sundays included, and a second run writes nothing', async () => {
 		const db = memoryD1();
 		const s = snap();
-		const first = await importAv(db, s);
+		const first = await seedAv(db, s);
 		expect(first.sundays).toBe(s.services.length);
 		expect(first.people).toBe(s.people.length);
 		expect(first.training).toBe(s.training.length * 4);
 		expect(first.setup).toBe(9);
 		expect(first.specials).toBe(s.setup.specials.length);
-		expect(await importAv(db, s)).toEqual(zero);
-		expect(await compareAv(db, s)).toEqual(zero);
+		expect(await seedAv(db, s)).toEqual(zero);
 		expect(history(db)).toEqual([]);
 	});
 
@@ -36,20 +33,17 @@ describe('importAv', () => {
 		const db = memoryD1();
 		const s = snap();
 		s.setup.specials.push({ ...s.setup.specials[0], times: 'another time' });
-		await importAv(db, s);
-		expect(await importAv(db, s)).toEqual(zero);
-		expect(await compareAv(db, s)).toEqual(zero);
+		await seedAv(db, s);
+		expect(await seedAv(db, s)).toEqual(zero);
 	});
 
 	it('finds a changed slot, then takes it with a version and a history row', async () => {
 		const db = memoryD1();
-		await importAv(db, snap());
+		await seedAv(db, snap());
 		const s = snap();
 		const was = s.services[0].slots.tradSound;
 		s.services[0].slots.tradSound = 'Alex';
-		expect(await compareAv(db, s)).toEqual({ ...zero, sundays: 1 });
-		expect(await importAv(db, s)).toEqual({ ...zero, sundays: 1 });
-		expect(await compareAv(db, s)).toEqual(zero);
+		expect(await seedAv(db, s)).toEqual({ ...zero, sundays: 1 });
 		const [row] = all<{ trad_sound: string; version: number; changed_by: string }>(
 			db,
 			`SELECT trad_sound, version, changed_by FROM av_sundays WHERE service_id = '${s.services[0].id}'`
@@ -68,10 +62,10 @@ describe('importAv', () => {
 
 	it('never keeps an address in the history', async () => {
 		const db = memoryD1();
-		await importAv(db, snap());
+		await seedAv(db, snap());
 		const s = snap();
 		s.people[0].email = 'new@example.com';
-		await importAv(db, s);
+		await seedAv(db, s);
 		expect(history(db)).toEqual([
 			{
 				area: 'people',
@@ -86,12 +80,10 @@ describe('importAv', () => {
 	it('archives what the Sheet stops sending, never deletes, and brings it back', async () => {
 		const db = memoryD1();
 		const full = snap();
-		await importAv(db, full);
+		await seedAv(db, full);
 		const s = snap();
 		const gone = s.services.shift()!;
-		expect(await compareAv(db, s)).toEqual({ ...zero, sundays: 1 });
-		await importAv(db, s);
-		expect(await compareAv(db, s)).toEqual(zero);
+		await seedAv(db, s);
 		const archived = () =>
 			all<{ service_id: string }>(
 				db,
@@ -99,7 +91,7 @@ describe('importAv', () => {
 			).map((r) => r.service_id);
 		expect(archived()).toEqual([gone.id]);
 		expect(all(db, 'SELECT 1 FROM av_sundays')).toHaveLength(full.services.length);
-		await importAv(db, full);
+		await seedAv(db, full);
 		expect(archived()).toEqual([]);
 		expect(history(db).map((h) => [h.field, h.new_value])).toEqual([
 			['archived', 'yes'],
@@ -113,55 +105,5 @@ describe('importAv', () => {
 			`SELECT name FROM pragma_table_info('av_people')`
 		);
 		expect(cols.map((c) => c.name).filter((n) => /phone|note/.test(n))).toEqual([]);
-	});
-});
-
-describe('avCheck', () => {
-	it('stores counts, and holds the first clean time until a difference', async () => {
-		const db = memoryD1();
-		await avCheck(db, snap(), false, new Date('2026-01-01T00:00:00Z'));
-		await avCheck(db, snap(), false, new Date('2026-01-02T00:00:00Z'));
-		expect(await readAvOverlap(db)).toEqual({
-			checkedAt: '2026-01-02T00:00:00.000Z',
-			total: 0,
-			counts: zero,
-			cleanSince: '2026-01-01T00:00:00.000Z',
-			hubSince: null
-		});
-	});
-
-	it('stops importing for good once the switch has been seen on', async () => {
-		const db = memoryD1();
-		await avCheck(db, snap(), false);
-		const s = snap();
-		s.services[0].slots.tradSound = 'Alex';
-		await avCheck(db, s, true);
-		expect((await readAvOverlap(db))!.counts.sundays).toBe(1);
-		await avCheck(db, s, false);
-		const o = (await readAvOverlap(db))!;
-		expect(o.total).toBe(1);
-		expect(o.cleanSince).toBeNull();
-		expect(o.hubSince).not.toBeNull();
-	});
-
-	it('runs on every pull, and a failure never stops the pull', async () => {
-		const db = memoryD1();
-		const env = {
-			DB: db,
-			SHEET_SECRET: 's'.repeat(64),
-			SHEET_URL: 'https://script.example/exec'
-		};
-		const fetcher = vi.fn(
-			async () =>
-				new Response(JSON.stringify(snap()), { headers: { 'content-type': 'application/json' } })
-		) as unknown as typeof fetch;
-		await syncFromSheet(env, { fetcher });
-		expect((await readAvOverlap(db))!.total).toBe(0);
-		db.raw.exec('DROP TABLE av_sundays');
-		const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-		await expect(syncFromSheet(env, { fetcher, force: true })).resolves.toMatchObject({
-			changed: true
-		});
-		spy.mockRestore();
 	});
 });

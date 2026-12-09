@@ -112,7 +112,7 @@ export interface Access {
 	roles: AnyRole[];
 	/**
 	 * On a rota: Roster C On rota (AV) or the Creative rota (Roster S, or the hub's own with
-	 * CREATIVE_IN_HUB). Has Sundays, sees the team area. Not "on the AV rota": ask `onAvRota`.
+	 * the hub's Creative rota). Has Sundays, sees the team area. Not "on the AV rota": ask `onAvRota`.
 	 */
 	onRota: boolean;
 	/** Rota names of their live linked children (a guardian). Missing = none. */

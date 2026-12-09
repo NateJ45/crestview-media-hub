@@ -1,10 +1,11 @@
-// The availability picker and what it sends, over the fixture rota (placeholder names) with a
-// fake Sheet: nothing here can reach a real one, so nobody is emailed.
+// The availability picker and what it sends, over the fixture rota (placeholder names),
+// answered by the hub's own tables: nobody is emailed.
 import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
-import type { Action, Snapshot } from '#lib/rota-types.js';
+import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { getMeta, listPeople, servicesInRange, upsertSnapshot } from './db';
+import { getMeta, listPeople, servicesInRange } from './db';
+import { seedRota } from './rota-seed.testutil';
 import { CHECK_IN_LAST_DAY, checkInDates, formsInApp } from './forms';
 import { availabilityTiles, saveAvailability, weekOfMonth } from './availability';
 
@@ -14,7 +15,7 @@ let db: ReturnType<typeof memoryD1>;
 
 beforeEach(async () => {
 	db = memoryD1();
-	await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+	await seedRota(db, structuredClone(fixture) as Snapshot);
 });
 
 async function context(rota: string) {
@@ -34,20 +35,20 @@ async function context(rota: string) {
 	};
 }
 
-function fakeSheet() {
-	const sent: Action[] = [];
-	const fetcher = (async (_url: string, init: RequestInit) => {
-		sent.push(JSON.parse((JSON.parse(String(init.body)) as { payload: string }).payload));
-		return new Response(JSON.stringify({ ok: true, version: 'v2' }), {
-			headers: { 'content-type': 'application/json' }
-		});
-	}) as unknown as typeof fetch;
-	const sheet = { SHEET_SECRET: 'test-secret', SHEET_URL: 'https://sheet.example/exec' };
-	return {
-		sent,
-		deps: { db, sheet, fetcher, team: { db, sheet, fetcher } }
-	};
+/** The hub answers the writes itself (the Sheet is gone); nobody is emailed. */
+function hubDeps() {
+	const sheet = { DB: db };
+	return { db, sheet, team: { db, sheet } };
 }
+const samRow = () =>
+	db.raw
+		.prepare(
+			`SELECT services, max_per_month, best, pref_never, pref_fav FROM av_people WHERE rota = 'Sam'`
+		)
+		.get() as Record<string, string>;
+const awayOn = (id: string) =>
+	(db.raw.prepare(`SELECT away FROM av_sundays WHERE service_id = ?`).get(id) as { away: string })
+		.away;
 
 describe('the tiles', () => {
 	it('lists twelve Sundays and the special days among them', async () => {
@@ -90,42 +91,34 @@ describe('saving', () => {
 		never: [] as string[]
 	};
 
-	it('sends one check-in with no note, as /my/check-in does', async () => {
+	it('saves one check-in in the hub, as /my/check-in does', async () => {
 		const ctx = await context('Sam');
-		const { deps, sent } = fakeSheet();
-		const r = await saveAvailability(deps, 'Sam', input, ctx);
+		const r = await saveAvailability(hubDeps(), 'Sam', input, ctx);
 		expect(r.state).toBe('ok');
-		expect(sent).toEqual([
-			{
-				action: 'checkIn',
-				by: 'Sam',
-				services: 'Both',
-				often: 2,
-				contact: 'Email',
-				away: ['2026-11-29', '2026-12-13']
-			}
-		]);
+		expect(samRow()).toMatchObject({ services: 'Both', max_per_month: '2', best: 'Email' });
+		for (const id of ['2026-11-29', '2026-12-13']) expect(awayOn(id)).toContain('Sam');
 	});
 
 	it('writes the never weeks only when they changed, keeping the other wishes', async () => {
 		const ctx = await context('Sam');
-		const { deps, sent } = fakeSheet();
-		await saveAvailability(deps, 'Sam', { ...input, never: ['1st', '3rd'] }, ctx);
-		expect(sent.map((a) => a.action)).toEqual(['checkIn', 'setMyWishes']);
-		expect(sent[1]).toMatchObject({
-			by: 'Sam',
-			maxPerMonth: '2',
-			prefs: { never: '1st, 3rd', with: '', notWith: '', fav: '' }
+		const before = samRow();
+		await saveAvailability(hubDeps(), 'Sam', input, ctx);
+		expect(samRow().pref_never).toBe(before.pref_never);
+		await saveAvailability(hubDeps(), 'Sam', { ...input, never: ['1st', '3rd'] }, ctx);
+		expect(samRow()).toMatchObject({
+			max_per_month: '2',
+			pref_never: '1st, 3rd',
+			pref_fav: before.pref_fav
 		});
 	});
 
 	it('never sends a day the person has a job on, or one already away', async () => {
 		const ctx = await context('Sam');
 		for (const day of ['2026-12-20', '2026-12-06', '2026-11-28']) {
-			const { deps, sent } = fakeSheet();
-			const r = await saveAvailability(deps, 'Sam', { ...input, away: [day] }, ctx);
+			const before = samRow();
+			const r = await saveAvailability(hubDeps(), 'Sam', { ...input, away: [day] }, ctx);
 			expect(r.state).toBe('invalid');
-			expect(sent).toEqual([]);
+			expect(samRow()).toEqual(before);
 		}
 	});
 

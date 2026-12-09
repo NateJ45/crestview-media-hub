@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Person, Snapshot } from '../rota-types';
 import { createAnnouncement } from './announcements';
-import { upsertSnapshot } from './db';
+import { seedRota } from './rota-seed.testutil';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { publish, saveDraft } from './documents';
 import { setChoice } from './mail-optout';
@@ -83,7 +83,7 @@ beforeEach(async () => {
 	fetcher = vi.fn(async () => new Response('{"id":"x"}'));
 	const snap = structuredClone(fixture) as unknown as Snapshot;
 	snap.people = [person('Sam'), person('Pat')];
-	await upsertSnapshot(db, snap);
+	await seedRota(db, snap);
 });
 
 describe('roundup mail', () => {
@@ -186,7 +186,7 @@ describe('roundup mail', () => {
 		const noAddress = { ...person('Jordan'), email: '' };
 		const synthetic = { ...person('Casey'), email: 'child-1@child.invalid' };
 		snap.people = [person('Sam'), noAddress, synthetic];
-		await upsertSnapshot(db, snap);
+		await seedRota(db, snap);
 		const slug = await newsItem('Placeholder news');
 		await markNewsSent(db, { slug, by: 'Pat', recipients: 3 }, THU);
 		expect(await run({}, THU)).toBe(1);
@@ -196,7 +196,7 @@ describe('roundup mail', () => {
 	it('sends a bounded batch a pull and finishes on the pull after', async () => {
 		const snap = structuredClone(fixture) as unknown as Snapshot;
 		snap.people = Array.from({ length: 30 }, (_, i) => person(`Person${i}x`));
-		await upsertSnapshot(db, snap);
+		await seedRota(db, snap);
 		const slug = await newsItem('Placeholder news');
 		await markNewsSent(db, { slug, by: 'Pat', recipients: 30 }, THU);
 		expect(await run({}, THU)).toBe(25);

@@ -39,7 +39,7 @@
 
 	let { data, form }: PageProps = $props();
 
-	// AV leaders (Setup C10 in the hub, av-access.ts): read only until the AV rota moves to the hub.
+	// AV leaders (Setup C10 in the hub, av-access.ts).
 	let leaderPick = $state('');
 	const leaderOptions = $derived([
 		{ value: '', label: 'Choose someone on the Roster' },
@@ -47,7 +47,6 @@
 			.filter((n) => !data.avLeaders.leaders.some((l) => l.rota.toLowerCase() === n.toLowerCase()))
 			.map((n) => ({ value: n, label: n }))
 	]);
-	const check = $derived(data.avLeaders.check);
 
 	const ROLE_WORDS = {
 		editor: 'Editor',
@@ -476,32 +475,25 @@
 
 	<Card title="AV leaders" class="measure-wide">
 		<p class="adm-muted">
-			{#if data.avLeaders.hubOn}
-				AV leaders may sign in whatever their Roster status. Only admins change this list.
-			{:else}
-				Copied from the Setup tab of the Sheet (cell C10) every few minutes. Change them there until
-				the AV rota moves to the hub.
-			{/if}
+			AV leaders may sign in whatever their Roster status. Only admins change this list.
 		</p>
 		{#if data.avLeaders.leaders.length}
 			<ul class="ui-list">
 				{#each data.avLeaders.leaders as l (l.id)}
 					<ListRow title={l.rota}>
 						{#snippet trailing()}
-							{#if data.avLeaders.hubOn}
-								<form method="POST" action="?/leaderRemove" use:enhance>
-									<Button
-										type="submit"
-										variant="quiet"
-										size="sm"
-										name="id"
-										value={String(l.id)}
-										aria-label="Take {l.rota} off the AV leaders"
-									>
-										Take off
-									</Button>
-								</form>
-							{/if}
+							<form method="POST" action="?/leaderRemove" use:enhance>
+								<Button
+									type="submit"
+									variant="quiet"
+									size="sm"
+									name="id"
+									value={String(l.id)}
+									aria-label="Take {l.rota} off the AV leaders"
+								>
+									Take off
+								</Button>
+							</form>
 						{/snippet}
 					</ListRow>
 				{/each}
@@ -509,32 +501,23 @@
 		{:else}
 			<p class="adm-muted">No AV leaders on the list yet.</p>
 		{/if}
-		{#if data.avLeaders.hubOn}
-			<form method="POST" action="?/leaderAdd" use:enhance>
-				<FormLayout>
-					<Field
-						type="select"
-						id="leader-person"
-						label="Add an AV leader"
-						name="person"
-						bind:value={leaderPick}
-						required
-						options={leaderOptions}
-					/>
-					<Button type="submit">Add</Button>
-				</FormLayout>
-			</form>
-		{/if}
+		<form method="POST" action="?/leaderAdd" use:enhance>
+			<FormLayout>
+				<Field
+					type="select"
+					id="leader-person"
+					label="Add an AV leader"
+					name="person"
+					bind:value={leaderPick}
+					required
+					options={leaderOptions}
+				/>
+				<Button type="submit">Add</Button>
+			</FormLayout>
+		</form>
 		{#if form?.leaders && form.message}
 			<p class={form.ok ? 'adm-saved' : 'adm-problem'} role={form.ok ? 'status' : 'alert'}>
 				{form.message}
-			</p>
-		{/if}
-		{#if check}
-			<p class="adm-muted">
-				Sign-in check: {check.checked} names, {check.differ === 0
-					? 'the hub and the Sheet agree on every one'
-					: `${check.differ} answer differently in the hub`}. Checked {fmtAgo(check.checkedAt)}.
 			</p>
 		{/if}
 	</Card>

@@ -28,7 +28,8 @@ import { actingRefusal, requireCan, requireNotActing } from './guards';
 import { accessFor, isEligible } from './access';
 import { ACTING_ROLE, can, type AnyRole } from '#lib/capabilities.js';
 import { checkContract } from './sheet';
-import { upsertSnapshot } from './db';
+import { seedRota } from './rota-seed.testutil';
+import { refreshMirror } from './sync';
 import type { Snapshot } from '#lib/rota-types.js';
 import fixture from '../../../fixtures/snapshot.json';
 
@@ -44,7 +45,18 @@ function person(rota: string, status: string, email: string, guardian = '') {
 			`INSERT INTO people (rota, full, status, email, guardian, sort) VALUES (?, ?, ?, ?, ?, 0)`
 		)
 		.run(rota, rota, status, email, guardian);
+	db.raw
+		.prepare(
+			`INSERT INTO av_people (rota, full, status, email, guardian, changed_at, changed_by)
+			 VALUES (?, ?, ?, ?, ?, '2026-11-01T00:00:00Z', 'test')`
+		)
+		.run(rota, rota, status, email, guardian);
 }
+const hubCell = (rota: string) =>
+	(
+		db.raw.prepare(`SELECT guardian AS g FROM av_people WHERE rota = ?`).get(rota) as
+			{ g: string } | undefined
+	)?.g;
 const rows = (sql: string) => db.raw.prepare(sql).all() as Record<string, unknown>[];
 const url = new URL('https://hub.example/my');
 
@@ -363,35 +375,23 @@ describe('the switch', () => {
 });
 
 describe('the Roster Guardian column (contract 1.12)', () => {
-	function sheet() {
-		const sent: Record<string, unknown>[] = [];
-		const fetcher = vi.fn(async (_u: string | URL | Request, init?: RequestInit) => {
-			const body = JSON.parse(String(init?.body)) as { payload: string };
-			sent.push(JSON.parse(body.payload));
-			return new Response(JSON.stringify({ ok: true, version: 'v2', rota: 'Sam L' }), {
-				headers: { 'content-type': 'application/json' }
-			});
-		}) as unknown as typeof fetch;
+	/** The hub answers the write; the mirror is rebuilt after it, as the live refresh does. */
+	function hub() {
 		return {
-			sent,
-			deps: { env: { SHEET_URL: 'https://script.example/exec', SHEET_SECRET: 's' }, db, fetcher }
+			env: { DB: db } as { DB: D1Database },
+			db,
+			refresh: async () => {
+				await refreshMirror({ DB: db }, { force: true, who: 'test' });
+			}
 		};
 	}
 	const link = { child: 'Sam L', guardianRota: '', guardianEmail: 'mum@example.org' };
 
-	it('an OK sends setRosterField guardian with expected blank', async () => {
+	it('an OK writes the guardian cell in the hub, only while it is blank', async () => {
 		person('Sam L', 'On rota', '', '');
-		const { sent, deps } = sheet();
-		const r = await writeGuardianColumn(deps, 'Josh', link);
+		const r = await writeGuardianColumn(hub(), 'Josh', link);
 		expect(r.ok).toBe(true);
-		expect(sent[0]).toEqual({
-			action: 'setRosterField',
-			by: 'Josh',
-			name: 'Sam L',
-			field: 'guardian',
-			value: 'mum@example.org',
-			expected: ''
-		});
+		expect(hubCell('Sam L')).toBe('mum@example.org');
 		// The audit row names the field only: no address.
 		const [row] = rows(`SELECT detail FROM audit`);
 		expect(row.detail).toBe('{"field":"guardian"}');
@@ -399,53 +399,49 @@ describe('the Roster Guardian column (contract 1.12)', () => {
 
 	it('a team guardian is written as their rota name', async () => {
 		person('Sam L', 'On rota', '', '');
-		const { sent, deps } = sheet();
-		await writeGuardianColumn(deps, 'Josh', {
+		await writeGuardianColumn(hub(), 'Josh', {
 			child: 'Sam L',
 			guardianRota: 'Pat',
 			guardianEmail: ''
 		});
-		expect(sent[0].value).toBe('Pat');
+		expect(hubCell('Sam L')).toBe('Pat');
 	});
 
 	it('a second guardian leaves the cell as it is', async () => {
 		person('Sam L', 'On rota', '', 'Pat');
-		const { sent, deps } = sheet();
-		const r = await writeGuardianColumn(deps, 'Josh', link);
+		const r = await writeGuardianColumn(hub(), 'Josh', link);
 		expect(r.ok).toBe(true);
-		expect(sent).toHaveLength(0);
+		expect(hubCell('Sam L')).toBe('Pat');
+		expect(rows(`SELECT detail FROM audit`)).toEqual([]);
 	});
 
-	it('adding the child sends addRosterPerson with the guardian and no email', async () => {
-		const { sent, deps } = sheet();
-		const r = await addChildToRoster(deps, 'Josh', 'Sam Lee', 'Pat', true);
-		expect(r.ok && r.rota).toBe('Sam L');
-		expect(sent[0]).toEqual({
-			action: 'addRosterPerson',
-			by: 'Josh',
-			name: 'Sam Lee',
-			guardian: 'Pat',
-			status: 'On rota'
-		});
-		expect(sent[0]).not.toHaveProperty('email');
+	it('adding the child makes a Roster row with the guardian and no email', async () => {
+		const r = await addChildToRoster(hub(), 'Josh', 'Sam Lee', 'Pat', true);
+		expect(r.ok && r.rota).toBe('Sam');
+		expect(
+			db.raw
+				.prepare(`SELECT rota, full, status, email, guardian FROM av_people WHERE rota = 'Sam'`)
+				.get()
+		).toEqual({ rota: 'Sam', full: 'Sam Lee', status: 'On rota', email: '', guardian: 'Pat' });
 	});
 
 	it('ending the link clears the cell only while it still holds that guardian', async () => {
 		person('Sam L', 'On rota', '', 'mum@example.org');
-		const { sent, deps } = sheet();
+		const deps = hub();
+		await refreshMirror({ DB: db }, { force: true, who: 'test' });
 		const a = await askFromEnquiry(db, 'mum@example.org', 'Sam');
 		if (!a.ok) throw new Error('ask');
 		const ok = await confirmLink(db, a.id, 'Sam L', 'Josh');
 		if (!ok.ok) throw new Error('ok');
 		const ended = await endLink(db, a.id, 'Josh');
 		if (!ended.ok) throw new Error('end');
-		await clearGuardianColumn(deps.env, db, ended.link, 'Josh', undefined, deps.fetcher);
-		expect(sent[0]).toMatchObject({ field: 'guardian', value: '', expected: 'mum@example.org' });
+		await clearGuardianColumn(deps.env, db, ended.link, 'Josh', deps.refresh);
+		expect(hubCell('Sam L')).toBe('');
 		// Someone changed it meanwhile: leave it alone.
-		sent.length = 0;
-		db.raw.prepare(`UPDATE people SET guardian = 'Quinn' WHERE rota = 'Sam L'`).run();
-		await clearGuardianColumn(deps.env, db, ended.link, 'Josh', undefined, deps.fetcher);
-		expect(sent).toHaveLength(0);
+		for (const t of ['people', 'av_people'])
+			db.raw.prepare(`UPDATE ${t} SET guardian = 'Quinn' WHERE rota = 'Sam L'`).run();
+		await clearGuardianColumn(deps.env, db, ended.link, 'Josh', deps.refresh);
+		expect(hubCell('Sam L')).toBe('Quinn');
 	});
 });
 
@@ -477,10 +473,10 @@ describe('the snapshot (contract 1.12)', () => {
 		const s = structuredClone(fixture) as unknown as Snapshot;
 		const rota = s.people[0].rota;
 		s.people[0].guardian = 'Pat';
-		await upsertSnapshot(db, s);
+		await seedRota(db, s);
 		expect((await personByRota(db, rota))?.guardian).toBe('Pat');
 		delete s.people[0].guardian;
-		await upsertSnapshot(db, s);
+		await seedRota(db, s);
 		expect(await personByRota(db, rota)).not.toHaveProperty('guardian');
 	});
 });

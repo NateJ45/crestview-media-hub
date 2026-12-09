@@ -1,9 +1,7 @@
-// The alerts the Sheet's script used to email to the leaders the moment something happens: "I can't
-// make it", a check-in that needs a look, training answers, a Sunday problem (contract 1.17,
-// docs/REFERENCE.md "Leader alerts"). Off unless the Worker secret MAIL_ALERTS is exactly "on" with
-// the mail service. On, the hub tells the script to stay quiet (`silent`) and sends; if any send
-// fails it asks the script to send instead (`leaderAlert`). In test mode the script still sends and
-// the hub's copy goes to the test address. No contacts, away dates or who cannot come.
+// The alerts emailed to the leaders the moment something happens: "I can't make it", a check-in
+// that needs a look, training answers, a Sunday problem (docs/REFERENCE.md "Leader alerts"). Off
+// unless the Worker secret MAIL_ALERTS is exactly "on" with the mail service; in test mode they go
+// to the test address. No contacts, away dates or who cannot come.
 import { isBareEmail } from '#lib/contact-link.js';
 import { button, monthDay, para } from './email-kit.js';
 import { parseCoordinators } from './access.js';
@@ -13,16 +11,11 @@ import { sendMail, type MailDeps, type MailEnv } from './mail.js';
 import { memberEmail } from './sunday-mail.js';
 import { publicOrigin, type OriginEnv } from './origin.js';
 import type { Action } from '#lib/rota-types.js';
-import { callAction, scriptRetired } from './sheet.js';
 import { jobsOf } from '#lib/team.js';
 
 export type AlertEnv = MailEnv & OriginEnv & { MAIL_ALERTS?: string };
 
 export const alertsOn = (env: AlertEnv): boolean => kindOn(env, env.MAIL_ALERTS);
-
-/** Whether to tell the script to send nothing. Never in test mode: real leaders must still hear. */
-export const hubTakesAlerts = (env: AlertEnv): boolean =>
-	alertsOn(env) && !env.MAIL_TEST_TO?.trim();
 
 export interface Alert {
 	subject: string;
@@ -131,21 +124,6 @@ export async function sendLeaderAlert(
 		console.error('[leader alert] did not send', (e as Error).name);
 		ok = false;
 	}
-	// Retired script: no second sender (scriptRetired); the failure is in the log above.
-	if (ok || !hubTakesAlerts(env) || scriptRetired(env)) return;
-	try {
-		const res = await callAction(
-			env,
-			{
-				action: 'leaderAlert',
-				by: 'app',
-				subject: alert.subject.slice(0, 150),
-				lines: alert.lines.slice(0, 8).map((l) => l.slice(0, 2000))
-			},
-			deps.fetch
-		);
-		if (!res.ok) console.error(`[leader alert] script fallback: ${res.reason}`);
-	} catch (e) {
-		console.error('[leader alert] script fallback failed', (e as Error).name);
-	}
+	// There is no second sender: a failure is in the log above.
+	if (!ok) console.error('[leader alert] not sent');
 }

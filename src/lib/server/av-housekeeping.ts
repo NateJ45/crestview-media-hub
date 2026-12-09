@@ -1,16 +1,10 @@
 // The weekly run of the Sheet's Monday jobs (docs/REFERENCE.md "Housekeeping", step A6). Called
-// only from the pull. Runs once on a church Monday: while AV_IN_HUB is off it only counts what it
-// would change; while it is on it writes, through av-rota.ts, and counts what it did. The row in
+// only from the pull. Runs once on a church Monday and writes, through av-rota.ts, and counts what
+// it did ('report' rows are from before the hub was the master). The row in
 // rota_housekeeping (week and mode) is the once-only claim. Never throws.
 import { churchClock } from '#lib/service-status.js';
 import { countsOf, planHousekeeping, type HkCounts, type HkPlan } from '#lib/rota-housekeeping.js';
-import {
-	applyHousekeeping,
-	avInHub,
-	readAvHousekeeping,
-	readAvOverlap,
-	type AvEnv
-} from './av-rota.js';
+import { applyHousekeeping, readAvHousekeeping } from './av-rota.js';
 
 export type HkMode = 'report' | 'write';
 
@@ -44,17 +38,11 @@ const COLUMNS: [keyof HkCounts, string][] = [
 /** A run left "running" this long was cut off, and may be taken again. */
 const STUCK_MS = 30 * 60_000;
 
-export async function runHousekeeping(
-	db: D1Database,
-	env: AvEnv,
-	now = new Date()
-): Promise<HkRun | null> {
+export async function runHousekeeping(db: D1Database, now = new Date()): Promise<HkRun | null> {
 	try {
 		const today = churchClock(now).date;
 		if (new Date(`${today}T12:00:00Z`).getUTCDay() !== 1) return null;
-		const mode: HkMode = avInHub(env) ? 'write' : 'report';
-		// Writing waits until a pull has stopped the import, so the Sheet cannot copy over it.
-		if (mode === 'write' && !(await readAvOverlap(db))?.hubSince) return null;
+		const mode: HkMode = 'write';
 		const ranAt = now.toISOString();
 		const claim = await db
 			.prepare(

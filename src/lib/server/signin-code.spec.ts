@@ -7,7 +7,7 @@ import type { getRequestEvent } from '$app/server';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { upsertSnapshot } from './db';
+import { seedRota } from './rota-seed.testutil';
 import { buildAuth, SHARED_SECONDS, type Auth } from './auth';
 import { requestSignIn, verifyCode, cleanCode, decodePending, encodePending } from './signin-code';
 import { LIMITS } from './signin-limits';
@@ -61,7 +61,7 @@ beforeEach(async () => {
 	});
 	const s = structuredClone(fixture) as Snapshot;
 	s.setup.coordinators = 'Pat and Jordan';
-	await upsertSnapshot(db, s);
+	await seedRota(db, s);
 });
 
 describe('one email with a link and a code', () => {
@@ -249,7 +249,7 @@ describe('typing the code', () => {
 		await ask('sam@example.com');
 		const s = structuredClone(fixture) as Snapshot;
 		s.people.find((p) => p.rota === 'Sam')!.status = 'Paused';
-		await upsertSnapshot(db, s);
+		await seedRota(db, s);
 		const r = await verifyCode(deps(), {
 			email: 'sam@example.com',
 			code: lastCode(),

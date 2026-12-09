@@ -1,10 +1,11 @@
 // "I can do this" to "Put them in", over the real migrations (node:sqlite) and the fixture rota
-// (placeholder names). The Sheet is a fake that records what it was sent; nobody is emailed.
+// (placeholder names). The hub answers the write; nobody is emailed.
 import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
-import type { Action, Snapshot } from '#lib/rota-types.js';
+import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { upsertSnapshot } from './db';
+import { seedRota } from './rota-seed.testutil';
+import { refreshMirror } from './sync';
 import type { EditDeps } from './admin-actions';
 import { acceptOffer, offerSlot, offersForAdmin, openJobsFor, withdrawOffer } from './slot-offers';
 
@@ -16,26 +17,26 @@ let db: ReturnType<typeof memoryD1>;
 
 beforeEach(async () => {
 	db = memoryD1();
-	await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+	await seedRota(db, structuredClone(fixture) as Snapshot);
 });
 
-function fakeSheet(reply: unknown = { ok: true, version: 'v2' }) {
-	const sent: Action[] = [];
-	const fetcher = (async (_url: string, init: RequestInit) => {
-		const body = JSON.parse(String(init.body)) as { payload: string };
-		sent.push(JSON.parse(body.payload) as Action);
-		return new Response(JSON.stringify(reply), {
-			headers: { 'content-type': 'application/json' }
-		});
-	}) as unknown as typeof fetch;
+/** The hub answers the write itself; the mirror is rebuilt after it, as the live refresh does. */
+function hubDeps() {
 	const deps: EditDeps = {
 		db,
-		env: { SHEET_SECRET: 'test-secret', SHEET_URL: 'https://sheet.example/exec' },
-		fetcher,
-		refresh: async () => undefined
+		env: { DB: db },
+		refresh: async () => {
+			await refreshMirror({ DB: db }, { force: true, who: 'test' });
+		}
 	};
-	return { deps, sent };
+	return deps;
 }
+const holder = () =>
+	(
+		db.raw
+			.prepare(`SELECT trad_camera AS v FROM av_sundays WHERE service_id = ?`)
+			.get(OPEN.serviceId) as { v: string }
+	).v;
 
 const status = (id: string) =>
 	(db.raw.prepare(`SELECT status, decided_by FROM slot_offers WHERE id = ?`).get(id) as {
@@ -47,7 +48,7 @@ async function fill(serviceId: string, slot: string, name: string) {
 	const snap = structuredClone(fixture) as Snapshot;
 	const row = snap.services.find((s) => s.id === serviceId)!;
 	(row.slots as Record<string, string>)[slot] = name;
-	await upsertSnapshot(db, snap);
+	await seedRota(db, snap);
 }
 
 describe('open jobs you are trained for', () => {
@@ -124,44 +125,38 @@ describe('put them in', () => {
 		expect(list).toHaveLength(1);
 		expect(list[0]).toMatchObject({ person: 'Pat', job: 'Camera', date: '2026-11-29' });
 
-		const { deps, sent } = fakeSheet();
+		expect(holder()).toBe('');
+		const deps = hubDeps();
 		const r = await acceptOffer(deps, 'Jordan', a.id, TODAY, T0);
 		expect(r).toEqual({ ok: true, message: 'Pat is on the rota for it now.' });
-		expect(sent).toEqual([
-			expect.objectContaining({
-				action: 'setSlot',
-				by: 'Jordan',
-				id: OPEN.serviceId,
-				slot: OPEN.slot,
-				value: 'Pat',
-				expected: ''
-			})
-		]);
+		expect(holder()).toBe('Pat');
 		expect(status(a.id)).toEqual({ status: 'accepted', decided_by: 'Jordan' });
 		// Accepted offers leave the list; a second press does nothing.
 		expect(await offersForAdmin(db, TODAY, T0)).toEqual([]);
 		expect((await acceptOffer(deps, 'Jordan', a.id, TODAY, T0)).ok).toBe(false);
-		expect(sent).toHaveLength(1);
+		expect(holder()).toBe('Pat');
 	});
 
-	it('marks an offer stale when the slot was filled another way, and sends nothing', async () => {
+	it('marks an offer stale when the slot was filled another way, and writes nothing', async () => {
 		const a = await offerSlot(db, 'Pat', OPEN, TODAY, T0);
 		if (!a.ok) throw new Error(a.message);
 		await fill(OPEN.serviceId, OPEN.slot, 'Casey');
 		const list = await offersForAdmin(db, TODAY, T0);
 		expect(list).toEqual([expect.objectContaining({ id: a.id, status: 'stale' })]);
-		const { deps, sent } = fakeSheet();
-		expect((await acceptOffer(deps, 'Jordan', a.id, TODAY, T0)).ok).toBe(false);
-		expect(sent).toEqual([]);
+		expect((await acceptOffer(hubDeps(), 'Jordan', a.id, TODAY, T0)).ok).toBe(false);
+		expect(holder()).toBe('Casey');
 		// A week later the stale one drops off the list.
 		expect(await offersForAdmin(db, TODAY, '2026-11-30T15:00:00.000Z')).toEqual([]);
 	});
 
-	it('marks it stale when the Sheet says the cell is taken', async () => {
+	it('marks it stale when the hub says the cell is taken', async () => {
 		const a = await offerSlot(db, 'Pat', OPEN, TODAY, T0);
 		if (!a.ok) throw new Error(a.message);
-		const { deps } = fakeSheet({ ok: false, reason: 'stale', current: 'Casey' });
-		const r = await acceptOffer(deps, 'Jordan', a.id, TODAY, T0);
+		// Taken in the hub after the mirror was last rebuilt: the guarded write refuses it.
+		db.raw.exec(
+			`UPDATE av_sundays SET trad_camera = 'Casey' WHERE service_id = '${OPEN.serviceId}'`
+		);
+		const r = await acceptOffer(hubDeps(), 'Jordan', a.id, TODAY, T0);
 		expect(r).toMatchObject({ ok: false, status: 409 });
 		expect(status(a.id).status).toBe('stale');
 	});

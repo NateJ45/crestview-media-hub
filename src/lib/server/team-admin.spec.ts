@@ -28,10 +28,17 @@ const lead = await import('../../routes/(admin)/admin/people/team/+page.server.j
 
 let db: ReturnType<typeof memoryD1>;
 
-const person = (rota: string, email: string, status = 'On rota') =>
+const person = (rota: string, email: string, status = 'On rota') => {
 	db.raw
 		.prepare(`INSERT INTO people (rota, full, status, email, sort) VALUES (?, ?, ?, ?, 0)`)
 		.run(rota, `${rota} Example`, status, email);
+	db.raw
+		.prepare(
+			`INSERT INTO av_people (rota, full, status, email, guardian, changed_at, changed_by)
+			 VALUES (?, ?, ?, ?, ?, '2026-11-01T00:00:00Z', 'test')`
+		)
+		.run(rota, `${rota} Example`, status, email, '');
+};
 const youthOn = () =>
 	saveHubSettings(db, { ...HUB_SETTINGS_DEFAULTS, youthAccount: true }, 'On for the test', 'Pat');
 

@@ -6,7 +6,6 @@ import { DAY_LIMIT, SIGNIN_RESERVE, reserveSend, sendMail, type MailEnv } from '
 
 const mail = { to: 'pat@example.org', subject: 'Hello', text: 'Words', html: '<p>Words</p>' };
 const api = (db: D1Database): MailEnv => ({
-	SHEET_SECRET: 'a'.repeat(64),
 	DB: db,
 	MAIL_API_KEY: 'test-key-not-real',
 	MAIL_FROM: 'Crestview Media <media@example.org>'

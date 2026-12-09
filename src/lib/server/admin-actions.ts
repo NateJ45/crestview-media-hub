@@ -252,7 +252,7 @@ export async function runEdit(
 			hubIds = hub.ids;
 		}
 	}
-	const res = await callAction(deps.env, action, deps.fetcher);
+	const res = await callAction(deps.env, action);
 	if (hubIds) await sheetAnswer(deps.db, hubIds, res);
 	if (res.ok) {
 		await audit(deps.db, by, action.action, { key, value });

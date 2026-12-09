@@ -6,7 +6,7 @@ import { env } from 'cloudflare:workers';
 import { can, type LeaderTeam } from '#lib/capabilities.js';
 import { enquiryJobLine, getEnquiry, listEnquiries, moveEnquiry } from './enquiries.js';
 import { enquiriesFor } from './creative-desk.js';
-import { isFake } from './sheet.js';
+import { hubSends } from './mail.js';
 import { listPeople } from './db.js';
 import { enquiryTodos, livePlans } from './newcomer.js';
 
@@ -24,8 +24,8 @@ export async function enquiryBoard(locals: App.Locals, desk: LeaderTeam) {
 	const todos = people && plans ? enquiryTodos(rows, people, plans) : null;
 	return {
 		desk,
-		// The email to the coordinators is sent by the Sheet's script: no Sheet, no email.
-		emailOn: !isFake(env),
+		// The email to the leaders needs the hub's sender (mail.ts).
+		emailOn: hubSends(env),
 		enquiries: rows.map((e) => ({
 			todo: todos?.get(e.id) ?? null,
 			id: String(e.id),

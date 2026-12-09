@@ -1,6 +1,6 @@
 // Creative split step 8, clean-up (docs/CREATIVE-SPLIT-PLAN.md): each area's main function run for
 // a Creative-only person (Creative rota yes, Roster C Not on rota), expecting Creative output and
-// never an AV default. Also the cutover gap: with CREATIVE_IN_HUB on, their check-in and training
+// never an AV default. Also the cutover gap: the hub keeps the Creative rota, so their check-in and training
 // answers stay in the hub for the Creative leads (the script no longer knows them); off, both
 // still go to the Sheet. Over the real migrations (node:sqlite); nothing reaches a Sheet.
 // Placeholder names only.
@@ -11,7 +11,7 @@ import type { Person, Snapshot, Training } from '#lib/rota-types.js';
 import { sheetTrainingJobs } from '#lib/admin-info.js';
 import { forDesk } from '#lib/admin-queue.js';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { upsertSnapshot } from './db';
+import { seedRota } from './rota-seed.testutil';
 import { accessFor } from './access';
 import { trainStats, trainedPeople } from './admin-data';
 import {
@@ -32,7 +32,6 @@ const env: {
 	DB: ReturnType<typeof memoryD1>;
 	PUBLIC_ORIGIN: string;
 	FORMS_IN_APP?: string;
-	CREATIVE_IN_HUB?: string;
 } = { DB: null as never, PUBLIC_ORIGIN: 'https://hub.example', FORMS_IN_APP: 'on' };
 (globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
 	env
@@ -91,11 +90,10 @@ const db = () => env.DB as unknown as D1Database;
 
 beforeEach(async () => {
 	env.DB = memoryD1();
-	delete env.CREATIVE_IN_HUB;
 	const snap = structuredClone(fixture) as unknown as Snapshot;
 	snap.people.push({ ...rowan });
 	snap.training = [...(snap.training ?? []), { ...rowanTraining }];
-	await upsertSnapshot(db(), snap);
+	await seedRota(db(), snap);
 });
 
 describe('access', () => {
@@ -113,7 +111,7 @@ describe('access', () => {
 	});
 });
 
-describe('check-in and training while the hub keeps the Creative rota', () => {
+describe('check-in and training: the hub keeps the Creative rota', () => {
 	const checkInForm = {
 		services: 'Both',
 		often: '2',
@@ -123,23 +121,10 @@ describe('check-in and training while the hub keeps the Creative rota', () => {
 		note: 'Happy to shoot youth events'
 	};
 
-	it('off: Rowan still goes to the Sheet, exactly as before (fixture mode answers)', async () => {
-		expect(formsStayInHub(env, rowan)).toBe(false);
-		const r = (await checkIn.actions.default({
-			locals: locals(creativeMember),
-			url: url('/my/check-in'),
-			request: post('/my/check-in', checkInForm)
-		} as never)) as { status?: number; data?: { message?: string } };
-		expect(r.status).toBe(409);
-		expect(r.data?.message).toMatch(/not connected/);
-		expect(await listCreativeForms(db())).toEqual([]);
-	});
-
-	it('on: a check-in is kept for the Creative leads, with no phone and no away dates', async () => {
-		env.CREATIVE_IN_HUB = 'on';
-		expect(formsStayInHub(env, rowan)).toBe(true);
+	it('a check-in is kept for the Creative leads, with no phone and no away dates', async () => {
+		expect(formsStayInHub(rowan)).toBe(true);
 		// An AV person (or someone on both rotas) still goes to the Sheet.
-		expect(formsStayInHub(env, { ...rowan, status: 'On rota' })).toBe(false);
+		expect(formsStayInHub({ ...rowan, status: 'On rota' })).toBe(false);
 		const load = (await checkIn.load({
 			locals: locals(creativeMember),
 			depends: () => {}
@@ -157,8 +142,7 @@ describe('check-in and training while the hub keeps the Creative rota', () => {
 		expect(row.lines.join(' ')).not.toMatch(/555|2027/);
 	});
 
-	it('on: the training form asks about Photo and Video and keeps the answer in the hub', async () => {
-		env.CREATIVE_IN_HUB = 'on';
+	it('the training form asks about Photo and Video and keeps the answer in the hub', async () => {
 		const load = (await paths.load({
 			locals: locals(creativeMember),
 			url: url('/my/learn/paths'),

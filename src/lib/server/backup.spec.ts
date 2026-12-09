@@ -159,16 +159,21 @@ beforeEach(async () => {
 });
 
 describe('what is backed up', () => {
-	it('takes every table except the Sheet copies and the short-lived sign-in ones', async () => {
+	it('takes every table, the rota mirror included, except the short-lived sign-in ones', async () => {
 		const names = (await discoverTables(db)).map((t) => t.name);
 		// The library's and the search's full-text tables (virtual tables and their parts) are rebuilt.
 		const skipped = tableNames(db.raw).filter(
 			(n) => !names.includes(n) && !n.startsWith('library_fts') && !n.startsWith('search_fts')
 		);
 		expect(skipped.sort()).toEqual(
-			[...MIRROR_TABLES, ...EPHEMERAL_TABLES, ...DERIVED_TABLES, 'sqlite_sequence'].sort()
+			[...EPHEMERAL_TABLES, ...DERIVED_TABLES, 'sqlite_sequence'].sort()
 		);
 		for (const t of [
+			...MIRROR_TABLES,
+			'av_people',
+			'av_leaders',
+			'av_draft',
+			'creative_slots',
 			'confirmations',
 			'enquiries',
 			'documents',
@@ -186,7 +191,8 @@ describe('what is backed up', () => {
 		await seed(db);
 		const before = new Map(tableNames(db.raw).map((t) => [t, exact(db.raw, t).join()]));
 		await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
-		for (const t of (await discoverTables(db)).map((x) => x.name)) {
+		const mirror = new Set<string>(MIRROR_TABLES);
+		for (const t of (await discoverTables(db)).map((x) => x.name).filter((n) => !mirror.has(n))) {
 			expect(exact(db.raw, t).join(), t).toBe(before.get(t));
 		}
 	});
@@ -197,7 +203,7 @@ describe('what is backed up', () => {
 		const m = await runBackup(db, bucket, NOW);
 		expect(m.tables.find((t) => t.name === 'later_notes')).toMatchObject({ rows: 1 });
 		expect(bucket.store.has('backups/2026-11-29/later_notes.ndjson')).toBe(true);
-		expect(m.tables.map((t) => t.name)).not.toContain('people');
+		expect(m.tables.map((t) => t.name)).toContain('people');
 	});
 
 	it('reads a large table a page at a time and keeps every row once', async () => {

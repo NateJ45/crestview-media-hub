@@ -144,6 +144,9 @@ describe('team_members', () => {
 		db.raw.exec(
 			`INSERT INTO people (rota, full, status, email, creative_rota, sort) VALUES ('Pat','Pat Example','Not on rota','pat@example.com',1,1), ('Sam','Sam Example','On rota','sam@example.com',0,2)`
 		);
+		db.raw.exec(
+			`INSERT INTO av_people (rota, full, status, email, changed_at, changed_by) VALUES ('Pat','Pat Example','Not on rota','pat@example.com','2026-11-01T00:00:00Z','test'), ('Sam','Sam Example','On rota','sam@example.com','2026-11-01T00:00:00Z','test')`
+		);
 		const pat = await teamInputsFor(db, { rota: 'Pat', email: 'pat@example.com' }, '2026-12-02');
 		expect(pat.creativeRota).toBe(true);
 		expect(teamsFor({ ...pat, rota: 'Pat', today: '2026-12-02' }).map((m) => m.team)).toEqual([

@@ -13,39 +13,27 @@ import {
 	upsertSnapshot
 } from './db.js';
 import {
-	avCheck,
-	avDraftCheck,
 	avDraftStamp,
-	avInHub,
 	avStamp,
 	overlayAv,
 	overlayAvDraft,
 	readAv,
 	readAvDraft,
-	type AvEnv
+	seedAv,
+	seedAvDraft
 } from './av-rota.js';
-import { leadersText, listLeaders } from './av-access.js';
-import { avAccessCheck } from './av-access.js';
+import { leadersText, listLeaders, seedLeaders } from './av-access.js';
 import { recordScheduleNotices } from './schedule-notices.js';
-import {
-	compareCreative,
-	creativeInHub,
-	creativeStamp,
-	hubSince,
-	importCreative,
-	markHubSince,
-	overlayCreative,
-	readCreative,
-	storeOverlap,
-	type CreativeEnv
-} from './creative-rota.js';
-import { pullSnapshot, sameData, type SheetEnv } from './sheet.js';
+import { creativeStamp, overlayCreative, readCreative, seedCreative } from './creative-rota.js';
+import { fixtureSnapshot, sameData, type SheetEnv } from './sheet.js';
 import type { Snapshot } from '#lib/rota-types.js';
 
-export interface SyncEnv extends SheetEnv, CreativeEnv, AvEnv {
+export interface SyncEnv extends SheetEnv {
 	DB: D1Database;
 	NOTIFY_SECRET?: string;
 	REALTIME?: Fetcher;
+	/** "fixture": an empty database (dev, CI) is seeded once from fixtures/snapshot.json. Never live. */
+	ROTA_SEED?: string;
 }
 
 export interface SyncResult {
@@ -53,8 +41,8 @@ export interface SyncResult {
 	version: string;
 	notified: boolean;
 	slots?: number;
-	/** Where the pull started: the Sheet, or the mirror once the hub holds both rotas. */
-	from?: 'sheet' | 'hub';
+	/** True when the database was empty and nothing was seeded: there is no rota to rebuild. */
+	empty?: boolean;
 }
 
 /**
@@ -103,40 +91,30 @@ export async function notifyRealtime(env: SyncEnv, version: string): Promise<boo
 }
 
 /**
- * Pull a snapshot and write it to D1 if its version is new (or `force`), then notify.
- * A snapshot with an unknown contract throws ContractError and D1 keeps the last good copy.
+ * Rebuild the D1 mirror from the hub's rota tables, if they moved since the last write (or
+ * `force`), then notify. The base is the mirror itself (`pullBase`): every field the hub owns is
+ * laid over it again, and the rest (the frozen logs and pick lists the Sheet last sent) stays as
+ * it is. Nothing here reads the Sheet: it is retired (docs/ROTA-MASTER-PLAN.md A9).
  */
-export async function syncFromSheet(
+export async function refreshMirror(
 	env: SyncEnv,
-	opts: { force?: boolean; who?: string; fetcher?: typeof fetch } = {}
+	opts: { force?: boolean; who?: string } = {}
 ): Promise<SyncResult> {
-	const { snap, from } = await pullBase(env, opts.fetcher);
-	// The Creative rota (creative-rota.ts). Off: copy the Sheet's Creative columns into the hub's
-	// tables (never throws) and compare. On: compare the Sheet's frozen columns with the tables,
-	// then lay the tables over the snapshot; the copy above never runs, so hub edits are safe.
-	const hubCreative = creativeInHub(env);
-	const hubAv = avInHub(env);
-	// The mirror is rewritten when either hub rota moved, even if the Sheet has not. With the AV
-	// switch off the stamp is exactly what it was before step A2.
-	// The AV leaders (Setup C10) are the hub's list once the switch is on.
-	const leaders = hubAv ? leadersText(await listLeaders(env.DB)) : '';
-	// The Draft Rota (av-rota.ts): copied in once, on the first pull with the switch on, before
-	// the stamp so the mirror is rewritten with the hub's draft straight away. Never throws.
-	await avDraftCheck(env.DB, snap, hubAv);
+	const snap = await pullBase(env);
+	if (!snap) {
+		await recordCheck(env.DB);
+		return { changed: false, version: '', notified: false, empty: true };
+	}
+	// The mirror is rewritten when any hub table moved: the stamp names them all.
+	const leaders = leadersText(await listLeaders(env.DB));
 	const stamp = [
-		hubCreative ? await creativeStamp(env.DB) : '',
-		hubAv ? await avStamp(env.DB) : '',
-		hubAv ? await avDraftStamp(env.DB) : '',
+		await creativeStamp(env.DB),
+		await avStamp(env.DB),
+		await avDraftStamp(env.DB),
 		leaders ? `leaders:${leaders}` : ''
 	]
 		.filter(Boolean)
 		.join('|');
-	await creativeCheck(env.DB, snap, hubCreative);
-	// The AV rota (av-rota.ts), before any overlay: copy and compare while dark. Never throws.
-	await avCheck(env.DB, snap, hubAv);
-	// Who may sign in (av-access.ts, step A4): copy Setup C10 while dark, record the switch for
-	// sign-in, and compare the answer from D1 with the snapshot's (before any overlay). Never throws.
-	await avAccessCheck(env.DB, snap, hubAv);
 	const meta = await getMeta(env.DB);
 	// Same data and the mirror already has this shape: nothing to write (see MIRROR_SHAPE).
 	if (
@@ -146,29 +124,26 @@ export async function syncFromSheet(
 		(meta?.creativeStamp ?? '') === stamp
 	) {
 		await recordCheck(env.DB);
-		return { changed: false, version: snap.version, notified: false, from };
+		return { changed: false, version: snap.version, notified: false };
 	}
-	// On: the mirror shows the hub's Creative rota. A failure here throws, so D1 keeps the last
-	// good copy rather than the Sheet's frozen columns.
-	// The AV tables first (Roster, Training and pick lists), then the Creative ones on top.
-	if (hubAv) overlayAv(snap, await readAv(env.DB), todayIso());
-	// The draft too, once it has been copied in (the Sheet's tab is never read after that).
-	const draft = hubAv ? await readAvDraft(env.DB) : null;
+	// The AV tables first (Roster, Training and pick lists), then the draft, the leaders (Setup
+	// C10; an empty list never wipes the mirror's) and the Creative tables on top.
+	overlayAv(snap, await readAv(env.DB), todayIso());
+	const draft = await readAvDraft(env.DB);
 	if (draft) overlayAvDraft(snap, draft);
-	// Every reader of Setup C10 gets the hub's list. An empty list never wipes the Sheet's.
 	if (leaders) snap.setup.coordinators = leaders;
-	if (hubCreative) overlayCreative(snap, await readCreative(env.DB));
+	overlayCreative(snap, await readCreative(env.DB));
 	const copy = await currentCopy(env.DB);
 	const diff = diffSnapshot(copy, snap);
 	const counts = await upsertSnapshot(env.DB, snap, stamp);
 	await recordCheck(env.DB);
-	// Who to tell about what changed (never throws; nothing on the very first sync).
+	// Who to tell about what changed (never throws; nothing on the very first write).
 	await recordScheduleNotices(
 		env.DB,
 		meta ? { services: copy.services, setup: meta.setup } : null,
 		snap
 	);
-	await audit(env.DB, opts.who ?? 'sheet', 'sync', {
+	await audit(env.DB, opts.who ?? 'pull', 'sync', {
 		version: snap.version,
 		was: meta?.version ?? null,
 		counts,
@@ -177,50 +152,25 @@ export async function syncFromSheet(
 		slots: diff.slots.slice(0, 50)
 	});
 	const notified = await notifyRealtime(env, snap.version);
-	return { changed: true, version: snap.version, notified, slots: diff.slots.length, from };
+	return { changed: true, version: snap.version, notified, slots: diff.slots.length };
 }
 
 /**
- * Where a pull starts (rota master plan A9). While the Sheet is the master, or the hub has not
- * yet taken over everything it copies (the AV and Creative `hub_since` marks and the Draft
- * Rota's one-time import), the Sheet's snapshot. Once both rotas are in the hub, the mirror
- * itself: every field the hub owns is laid over it again below, and the rest (the frozen logs,
- * pick lists, the Checklists tab the import reads) is what the Sheet last sent, so the Sheet
- * never has to answer again. `SHEET_PULL` exactly "on" fetches the Sheet anyway.
+ * Where a rebuild starts: the mirror. An empty database has none; with `ROTA_SEED` = `fixture`
+ * (dev and CI only, never live) the hub's tables are seeded once from fixtures/snapshot.json
+ * (placeholder names) and that snapshot is the base. Otherwise null: there is nothing to rebuild,
+ * and a lost database comes back from a backup (docs/BACKUPS.md), never from the Sheet.
  */
-export async function pullBase(
-	env: SyncEnv,
-	fetcher?: typeof fetch
-): Promise<{ snap: Snapshot; from: 'sheet' | 'hub' }> {
-	if (avInHub(env) && creativeInHub(env) && env.SHEET_PULL !== 'on') {
-		const ready = await env.DB.prepare(
-			`SELECT (SELECT hub_since FROM av_overlap WHERE id = 1) AS av,
-			        (SELECT hub_since FROM creative_overlap WHERE id = 1) AS creative,
-			        (SELECT imported_at FROM av_draft_meta WHERE id = 1) AS draft`
-		).first<{ av: string | null; creative: string | null; draft: string | null }>();
-		const snap =
-			ready?.av && ready.creative && ready.draft ? await snapshotFromMirror(env.DB) : null;
-		if (snap) return { snap, from: 'hub' };
-	}
-	return { snap: await pullSnapshot(env, fetcher), from: 'sheet' };
-}
-
-/**
- * The Creative rota's part of every pull. Never throws: a failure is logged and the pull goes on.
- * Off (and never on before): the idempotent import, then the comparison (normally nothing). On,
- * or ever on: the comparison only.
- */
-async function creativeCheck(db: D1Database, snap: Snapshot, hubCreative: boolean) {
-	try {
-		// Once the hub has been the writer, the copy never runs again (even switched off), so going
-		// back can never put the Sheet's frozen columns over hub edits.
-		const since = await hubSince(db);
-		if (hubCreative && !since) await markHubSince(db);
-		if (!hubCreative && !since) await importCreative(db, snap);
-		await storeOverlap(db, compareCreative(snap, await readCreative(db)));
-	} catch (e) {
-		console.error('[creative] import or overlap check failed', (e as Error).message);
-	}
+export async function pullBase(env: SyncEnv, now = new Date()): Promise<Snapshot | null> {
+	const snap = await snapshotFromMirror(env.DB);
+	if (snap) return snap;
+	if (env.ROTA_SEED !== 'fixture') return null;
+	const seed = fixtureSnapshot();
+	await seedAv(env.DB, seed, now);
+	await seedLeaders(env.DB, seed.setup.coordinators, now);
+	await seedAvDraft(env.DB, seed, now);
+	await seedCreative(env.DB, seed, now);
+	return seed;
 }
 
 /**

@@ -3,14 +3,8 @@
 // session are made (auth.ts), and again on every request (viewer.ts), so a grant taken away
 // on /admin/people/roles ends access at the next request.
 import { accessFor, type Access } from './access.js';
-import {
-	hubPersonByEmail,
-	hubPersonByRota,
-	hubSignIn,
-	leadersText,
-	listLeaders
-} from './av-access.js';
-import { getMeta, personByEmail, personByRota, todayIso } from './db.js';
+import { hubPersonByEmail, hubPersonByRota, leadersText, listLeaders } from './av-access.js';
+import { personByEmail, personByRota, todayIso } from './db.js';
 import { childLinkId, childrenOf, isChildAddress, liveLinkOf } from './guardians.js';
 import { youthAccountOn } from './hub-settings.js';
 import { teamInputsFor, teamNameFor } from './team-members.js';
@@ -32,16 +26,15 @@ export async function accessByEmail(
 		const link = id === null ? null : await liveLinkOf(db, id);
 		return link ? accessForChild(db, link.child, adminEmails) : null;
 	}
-	// AV rota step A4 (av-access.ts): once the hub is the master, the Roster row and Setup C10 come
-	// from the hub (av_people, av_leaders); until then from the Sheet mirror, as always.
-	const [mirror, hub] = await Promise.all([personByEmail(db, clean), hubSignIn(db)]);
-	const person = hub ? await hubPersonByEmail(db, clean, mirror) : mirror;
+	// The Roster row and Setup C10 come from the hub (av_people, av_leaders: av-access.ts); the
+	// mirror row only adds Roster S (the Creative rota).
+	const person = await hubPersonByEmail(db, clean, await personByEmail(db, clean));
 	// Off the Roster, grants match by email only, so a name never borrows a Roster person's grant.
 	// Team rows match the same way; the derived AV and Creative inputs are for Roster people.
 	const who = { rota: person?.rota ?? '', email: clean };
 	const today = todayIso();
 	const [c10, grants, grantName, team, children] = await Promise.all([
-		hub ? listLeaders(db).then(leadersText) : getMeta(db).then((m) => m?.setup?.coordinators),
+		listLeaders(db).then(leadersText),
 		grantsFor(db, who),
 		person
 			? Promise.resolve(null)
@@ -80,8 +73,7 @@ export async function accessForChild(
 	childRota: string,
 	adminEmails: string | undefined
 ): Promise<Access | null> {
-	const [mirror, hub] = await Promise.all([personByRota(db, childRota), hubSignIn(db)]);
-	const person = hub ? await hubPersonByRota(db, childRota, mirror) : mirror;
+	const person = await hubPersonByRota(db, childRota, await personByRota(db, childRota));
 	if (!person) return null;
 	const today = todayIso();
 	const team = await teamInputsFor(db, { rota: person.rota, email: '' }, today);

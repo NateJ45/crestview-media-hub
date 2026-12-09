@@ -4,22 +4,14 @@ import fixture from '../../../fixtures/snapshot.json';
 import type { Person, Snapshot } from '../rota-types';
 import { listPeople, upsertSnapshot } from './db';
 import { memoryD1 } from './d1-sqlite.testutil';
-import {
-	cantAlert,
-	formAlert,
-	hubTakesAlerts,
-	sendLeaderAlert,
-	type AlertEnv
-} from './leader-alerts';
+import { cantAlert, formAlert, sendLeaderAlert, type AlertEnv } from './leader-alerts';
 import { listExtra, saveExtra } from './mail-extra';
 
 const ENV = {
 	MAIL_API_KEY: 'test-key-not-real',
 	MAIL_FROM: 'Crestview Media <media@example.org>',
 	MAIL_ALERTS: 'on',
-	PUBLIC_ORIGIN: 'https://hub.example.org',
-	SHEET_URL: 'https://script.example.org/exec',
-	SHEET_SECRET: 'test-sheet-secret-not-real'
+	PUBLIC_ORIGIN: 'https://hub.example.org'
 } as AlertEnv;
 const alert = cantAlert('2027-03-07', [{ role: 'Sound', service: 'Traditional' }]);
 
@@ -38,27 +30,22 @@ beforeEach(async () => {
 });
 
 describe('leader alerts', () => {
-	it('sends to the leaders and leaves the script alone when it works', async () => {
+	it('sends one email to each leader through the hub sender', async () => {
 		const f = vi.fn(async () => new Response('{"id":"x"}'));
 		await sendLeaderAlert(db, ENV, alert, { fetch: f as unknown as typeof fetch });
 		expect(calls(f)).toEqual(['https://api.resend.com/emails']);
 	});
-	it('asks the script to send when the hub cannot', async () => {
-		const f = vi.fn(async (url: unknown) =>
-			String(url).includes('resend')
-				? new Response('no', { status: 500 })
-				: Response.json({ ok: true, version: 'v' })
-		);
-		await sendLeaderAlert(db, ENV, alert, { fetch: f as unknown as typeof fetch });
-		expect(calls(f)).toContain(ENV.SHEET_URL);
-	});
-	it('does nothing while off, and never silences the script in test mode', async () => {
+	it('does nothing while MAIL_ALERTS is off, and never throws when the send fails', async () => {
 		const f = vi.fn();
 		await sendLeaderAlert(db, { ...ENV, MAIL_ALERTS: undefined }, alert, {
 			fetch: f as unknown as typeof fetch
 		});
 		expect(f).not.toHaveBeenCalled();
-		expect(hubTakesAlerts({ ...ENV, MAIL_TEST_TO: 'tester@example.org' })).toBe(false);
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const bad = vi.fn(async () => new Response('no', { status: 500 }));
+		await expect(
+			sendLeaderAlert(db, ENV, alert, { fetch: bad as unknown as typeof fetch })
+		).resolves.toBeUndefined();
 	});
 	it('says nothing for a check-in with nothing to look at', async () => {
 		expect(
