@@ -52,7 +52,8 @@ describe('capability words', () => {
 	});
 
 	it('a coordinator cannot-see list is empty and an admin sees the roster', () => {
-		expect(rolePreview('coordinator').cannot).toEqual([]);
+		// Only the band's people details are kept from a coordinator (the worship leader's own).
+		expect(rolePreview('coordinator').cannot).toEqual(['band people']);
 		expect(rolePreview('admin').sees).toContain('the schedule');
 	});
 

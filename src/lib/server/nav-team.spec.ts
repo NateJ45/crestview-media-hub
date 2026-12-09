@@ -21,7 +21,7 @@ describe('nav_team', () => {
 
 	it('refuses a team that is not a workspace, and an empty person', async () => {
 		const db = memoryD1();
-		for (const team of ['worship', 'youth', '', null, 7]) {
+		for (const team of ['youth', 'tv', '', null, 7]) {
 			expect(await setNavTeam(db, 'Sam', team)).toBe(false);
 		}
 		expect(await setNavTeam(db, '', 'av')).toBe(false);

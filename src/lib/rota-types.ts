@@ -84,6 +84,8 @@ export interface Person {
 	colour: string;
 	/** Roster S "Creative rota" (contract 1.10). Older scripts omit it: read missing as false. */
 	creativeRota?: boolean;
+	/** On the worship band rota (hub only: band_members, overlaid by the pull; never in the Sheet). Missing = false. */
+	bandRota?: boolean;
 	/** Roster T "Guardian" (contract 1.12): a rota name, or an email for a guardian off the team. Leaders only; missing = none. */
 	guardian?: string;
 	/** Roster D "Gets rota" (contract 1.17): who gets the Wednesday email. Older scripts omit it. */

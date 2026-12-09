@@ -74,6 +74,8 @@ export interface HubSettings {
 	teamFocus: boolean;
 	/** "Ask in turn": the hub asks the cover list one person at a time (cover-cascade.ts). Off by default. */
 	coverCascade: boolean;
+	/** The worship band rota (server/band-rota.ts). Off by default; off means nobody is on the band rota. */
+	bandRota: boolean;
 	/** Team chat: rooms and "Talk about this" threads (docs/CHAT-PLAN.md). Off by default; off is a 404. */
 	teamChat: boolean;
 	/** Under-18s in chat. Off by default: a young person is in no room or thread until the church agrees. */
@@ -120,6 +122,7 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 	youthAccount: false,
 	teamFocus: false,
 	coverCascade: false,
+	bandRota: false,
 	teamChat: false,
 	chatMinors: false,
 	gifSearch: false,
@@ -189,6 +192,7 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 		youthAccount: typeof m.youthAccount === 'boolean' ? m.youthAccount : false,
 		teamFocus: typeof m.teamFocus === 'boolean' ? m.teamFocus : false,
 		coverCascade: typeof m.coverCascade === 'boolean' ? m.coverCascade : false,
+		bandRota: m.bandRota === true,
 		teamChat: typeof m.teamChat === 'boolean' ? m.teamChat : false,
 		chatMinors: typeof m.chatMinors === 'boolean' ? m.chatMinors : false,
 		gifSearch: typeof m.gifSearch === 'boolean' ? m.gifSearch : false,
@@ -313,6 +317,7 @@ export function validateHubSettings(
 			youthAccount: m.youthAccount as boolean,
 			teamFocus: m.teamFocus as boolean,
 			coverCascade: m.coverCascade as boolean,
+			bandRota: m.bandRota === true,
 			teamChat: m.teamChat as boolean,
 			chatMinors: m.chatMinors as boolean,
 			gifSearch: m.gifSearch as boolean,

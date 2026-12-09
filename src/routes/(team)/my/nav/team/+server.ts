@@ -20,15 +20,20 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 	const form = await request.formData().catch(() => null);
 	const team = workspaceTeams(locals.roles).find((t) => t === form?.get('team'));
 	if (!person || !team) error(400, 'Nothing to switch to.');
-	const leads = leadTeamsOf(locals.roles).includes(team);
+	// The worship band has no Leaders desk (its lead works inside /worship), so only AV and
+	// Creative can carry a switch to a desk.
+	const desk = team === 'worship' ? null : team;
+	const leads = desk !== null && leadTeamsOf(locals.roles).includes(desk);
 	await Promise.all([
 		setNavTeam(env.DB, person, team),
-		leads ? setNavLead(env.DB, { roles: locals.roles, person }, team).catch(() => false) : false
+		desk !== null && leads
+			? setNavLead(env.DB, { roles: locals.roles, person }, desk).catch(() => false)
+			: false
 	]);
 	redirect(
 		303,
-		leads && form?.get('lead') === '1'
-			? leadDeskLanding(team)
+		desk !== null && leads && form?.get('lead') === '1'
+			? leadDeskLanding(desk)
 			: workspaceLanding(team, locals.roles)
 	);
 };
