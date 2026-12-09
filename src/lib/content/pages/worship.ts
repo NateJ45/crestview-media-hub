@@ -4,8 +4,28 @@
 // 2). The page stays dark until the hub's `bandRota` setting is on (src/lib/worship-public.ts), so
 // nothing unchecked is public. Words are edited at /admin/pages/worship; this is only the
 // default. No song titles, lyrics, names, contacts or counts of members, ever.
-import type { PageMeta } from '#lib/blocks/types.js';
+import type { GalleryItem, PageMeta } from '#lib/blocks/types.js';
 import { pageHero, step, stepsExtras } from './shared';
+
+const pic = (id: string, caption: string, size: GalleryItem['size'] = 'normal'): GalleryItem => ({
+	photo: `media:${id}`,
+	caption,
+	size
+});
+
+/**
+ * Pictures already live on the other public pages (library ids, released, checked by eye
+ * 2026-12-09): the choir and the band, Sundays and services through the year. Captions never name
+ * anyone. A slot with no ready picture draws the panel.
+ */
+export const worshipGallery: GalleryItem[] = [
+	pic('life-ash-02', 'The band leads a quiet evening service.', 'wide'),
+	pic('life-souper-01', 'The choir, mid-song.'),
+	pic('life-sunday-01', 'Strings and a voice on a Sunday.'),
+	pic('life-easter-04', 'The choir with brass and timpani on Easter morning.', 'wide'),
+	pic('life-ash-01', 'A singer and a guitar.'),
+	pic('life-maundy-03', 'The choir on Maundy Thursday.')
+];
 
 export function worshipPage(): PageMeta {
 	return {
@@ -41,6 +61,13 @@ export function worshipPage(): PageMeta {
 					}
 				],
 				link: null
+			},
+			{
+				id: 'moments',
+				type: 'gallery',
+				title: 'What it looks like',
+				lede: 'A few frames from our own Sundays.',
+				items: worshipGallery
 			},
 			{
 				id: 'sundays',

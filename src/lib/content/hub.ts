@@ -154,8 +154,8 @@ export const pageDocks: Readonly<Record<string, PageDock>> = {
 			{ href: '#first', label: 'How', icon: 'route', section: 'first' },
 			{ href: '#join', label: 'Join', icon: 'plus', section: 'join' }
 		],
-		sections: ['ways', 'sundays', 'first', 'faq', 'join'],
-		owner: { faq: 'join' }
+		sections: ['ways', 'moments', 'sundays', 'first', 'faq', 'join'],
+		owner: { moments: 'ways', faq: 'join' }
 	},
 	'/watch': {
 		items: [
