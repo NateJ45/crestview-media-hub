@@ -68,7 +68,7 @@
 		>{current.href === '/admin'
 			? current.title
 			: `${current.title} · ${isHubPage(page.url.pathname) ? 'Hub settings' : 'Lead'}`} · Crestview Media
-		Team</title
+		&amp; Worship</title
 	>
 </svelte:head>
 

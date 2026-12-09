@@ -36,7 +36,7 @@ describe('calendar files', () => {
 		const ics = cardCalendar(card, NOW)!;
 		expect(ics).toContain('METHOD:PUBLISH');
 		expect(ics).toContain('DTSTART;TZID=America/New_York:20270307T084500');
-		expect(ics).toContain('SUMMARY:Crestview Media: Sound');
+		expect(ics).toContain('SUMMARY:Crestview: Sound');
 		expect(ics).toContain('Main Sanctuary');
 		expect(ics).not.toMatch(/DESCRIPTION|ATTENDEE|ORGANIZER/);
 	});

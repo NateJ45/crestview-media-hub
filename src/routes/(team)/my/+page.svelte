@@ -218,7 +218,7 @@
 	);
 </script>
 
-<svelte:head><title>My Sundays · Crestview Media Team</title></svelte:head>
+<svelte:head><title>My Sundays · Crestview Media &amp; Worship</title></svelte:head>
 
 <!-- Home base (teamFocus on): module 2's cards, the same components as the page below, in three
      parts: the ticket (beside the greeting), what needs you (cover asks and open jobs, under the

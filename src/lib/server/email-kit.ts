@@ -21,8 +21,8 @@ import type { MyJob } from './team-sundays.js';
 import { withAmPm } from '#lib/team.js';
 
 export const CHURCH_NAME = 'Crestview Presbyterian Church';
-export const TEAM_NAME = 'Crestview Media Team';
-export const HUB_NAME = 'Crestview Media hub';
+export const TEAM_NAME = 'Crestview Media & Worship';
+export const HUB_NAME = 'Crestview Media & Worship hub';
 /** The logo drawn for a dark band (white words, blue mark), 2x and more for retina. */
 export const EMAIL_LOGO_PATH = '/email/media-team-logo-ondark.png';
 const LOGO_W = 176;

@@ -95,7 +95,7 @@ describe('the feed', () => {
 		expect(events).toBe(ics.split('END:VEVENT').length - 1);
 		expect(events).toBeGreaterThan(0);
 		// Pat is on Traditional Sound on 22 November.
-		expect(ics).toContain('SUMMARY:Crestview Media: Sound\\, Traditional');
+		expect(ics).toContain('SUMMARY:Crestview: Sound\\, Traditional');
 		expect(ics).toMatch(/DTSTART;TZID=America\/New_York:20261122T\d{6}/);
 		expect(ics).toContain('DTSTAMP:20261121T150000Z');
 		expect(ics).not.toMatch(/Morgan|Robin|Jordan|Lee|Riley|@example\.com/);
@@ -135,7 +135,7 @@ describe('the feed', () => {
 		if (!other.ok) throw new Error(other.problem);
 		await claimShoot(db, other.shoot.id, 'Morgan', null, TODAY);
 		const ics = (await buildFeed(db, 'Pat', TODAY, new Date(NOW)))!;
-		expect(ics).toContain('SUMMARY:Crestview Media: Shoot (photo)\\, Advent concert');
+		expect(ics).toContain('SUMMARY:Crestview: Shoot (photo)\\, Advent concert');
 		expect(ics).toContain('DTSTART;TZID=America/New_York:20261206T163000');
 		expect(ics).toContain('DTEND;TZID=America/New_York:20261206T180000');
 		expect(ics).toContain('LOCATION:Sanctuary');
@@ -168,7 +168,7 @@ describe('the feed', () => {
 		await assignPlace(db, made.event.id, camera.id, 'Pat', 'Jordan', TODAY);
 		await assignPlace(db, made.event.id, lights.id, 'Morgan', 'Jordan', TODAY);
 		const ics = (await buildFeed(db, 'Pat', TODAY, new Date(NOW)))!;
-		expect(ics).toContain('SUMMARY:Crestview Media: Christmas Eve (Camera)');
+		expect(ics).toContain('SUMMARY:Crestview: Christmas Eve (Camera)');
 		expect(ics).toContain('DTSTART;TZID=America/New_York:20261224T180000');
 		expect(ics).toContain('DTEND;TZID=America/New_York:20261224T200000');
 		expect(ics).not.toContain('Morgan');

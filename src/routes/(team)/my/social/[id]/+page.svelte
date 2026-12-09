@@ -71,7 +71,7 @@
 	};
 </script>
 
-<svelte:head><title>{p.title} · Social · Crestview Media Team</title></svelte:head>
+<svelte:head><title>{p.title} · Social · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap">
 	<div class="head-col by-aside" style:--head-m="46rem">

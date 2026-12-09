@@ -28,7 +28,7 @@
 	async function enrol() {
 		busy = true;
 		problem = '';
-		const res = await authClient.passkey.addPasskey({ name: 'Media hub' });
+		const res = await authClient.passkey.addPasskey({ name: 'Crestview Media & Worship' });
 		busy = false;
 		if (res?.error) {
 			problem = 'That did not finish. You can try again, or carry on and use the email link.';
@@ -38,7 +38,7 @@
 	}
 </script>
 
-<svelte:head><title>Welcome · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Welcome · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
 	<div class="head-col by-form-aside" style:--head-m="40rem">

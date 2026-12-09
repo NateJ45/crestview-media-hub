@@ -281,7 +281,7 @@
 				<SettingsGroup
 					id="sharing"
 					title="What teammates can see"
-					help="What you switch on shows to signed-in Media Team members in the team directory, and nowhere else. Leaders can already see the Roster."
+					help="What you switch on shows to signed-in team members in the team directory, and nowhere else. Leaders can already see the Roster."
 					state={shownEmail && shownPhone
 						? 'Email and phone'
 						: shownEmail

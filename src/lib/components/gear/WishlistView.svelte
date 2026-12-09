@@ -65,7 +65,7 @@
 	};
 </script>
 
-<svelte:head><title>Gear wishlist · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Gear wishlist · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col" class:fill={data.wishes.length === 0}>
 	<PageHeader

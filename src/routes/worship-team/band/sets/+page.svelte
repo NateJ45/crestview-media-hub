@@ -12,7 +12,7 @@
 	let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Band · Setlists · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Band · Setlists · Crestview Media &amp; Worship</title></svelte:head>
 
 <BandPage>
 	<PageHeader title="Band" lede="The songs for each Sunday, with keys, tempo and links." />

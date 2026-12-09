@@ -204,7 +204,7 @@
 		}).format(new Date(iso));
 </script>
 
-<svelte:head><title>My checklist · Crestview Media Team</title></svelte:head>
+<svelte:head><title>My checklist · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col" data-no-ctx>
 	<PageHeader

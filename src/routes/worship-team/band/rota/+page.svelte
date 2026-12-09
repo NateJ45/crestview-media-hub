@@ -11,7 +11,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Band · Band rota · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Band · Band rota · Crestview Media &amp; Worship</title></svelte:head>
 
 <BandPage>
 	<PageHeader title="Band" lede="Who is on the band for the next eight Sundays, by first name." />

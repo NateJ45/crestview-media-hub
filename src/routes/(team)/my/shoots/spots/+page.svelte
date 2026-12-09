@@ -7,7 +7,7 @@
 	const q = $derived(data.forShoot ? `?for=${encodeURIComponent(data.forShoot)}` : '');
 </script>
 
-<svelte:head><title>Shot spots · Shoots · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Shot spots · Shoots · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
 	<PageHeader

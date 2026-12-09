@@ -37,7 +37,7 @@
 	const problemHref = $derived(data.formsInApp ? '/my/problem' : '');
 </script>
 
-<svelte:head><title>Something's wrong · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Something's wrong · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col stack">
 	<div class="panic-head" class:away={!!open}>

@@ -109,7 +109,7 @@
 	}
 </script>
 
-<svelte:head><title>My details · Crestview Media Team</title></svelte:head>
+<svelte:head><title>My details · Crestview Media &amp; Worship</title></svelte:head>
 
 {#snippet note(msg: { message?: string; current?: string | null } & Record<string, unknown>)}
 	{@const bad = 'current' in msg}
@@ -129,7 +129,7 @@
 			title="My details"
 			lede={availability
 				? 'When you can serve. The leaders plan from your wishes and away days.'
-				: 'Who you are to the team. Only signed-in Media Team members see it.'}
+				: 'Who you are to the team. Only signed-in team members see it.'}
 			status={availability && awayCount
 				? `Away ${awayCount} ${awayCount === 1 ? 'Sunday' : 'Sundays'}`
 				: undefined}

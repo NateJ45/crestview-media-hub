@@ -1,4 +1,4 @@
-# Crestview Media hub: rules for Claude
+# Crestview Media & Worship hub: rules for Claude
 
 Volunteer work for Crestview Presbyterian Church (Nathan runs its Media Team).
 Session guide and business context: `_vault/clients/crestview-church.md` at the

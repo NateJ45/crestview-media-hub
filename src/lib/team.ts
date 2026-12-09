@@ -893,7 +893,7 @@ export function calendarEvents(row: CalendarRow, stamp?: string): string[] {
 		}
 		const what = row.special && row.note ? row.note : serviceWords(j.service);
 		lines.push(
-			`SUMMARY:${icsText(`Crestview Media: ${j.role}, ${what}`)}`,
+			`SUMMARY:${icsText(`Crestview: ${j.role}, ${what}`)}`,
 			`LOCATION:${icsText(`${j.room}, Crestview Presbyterian Church`)}`,
 			'END:VEVENT'
 		);

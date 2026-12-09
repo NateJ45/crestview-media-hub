@@ -125,7 +125,7 @@
 	);
 </script>
 
-<svelte:head><title>Full rota · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Full rota · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap">
 	<PageHeader

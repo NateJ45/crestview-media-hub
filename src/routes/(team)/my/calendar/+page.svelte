@@ -35,7 +35,7 @@
 	];
 </script>
 
-<svelte:head><title>Your calendar · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Your calendar · Crestview Media &amp; Worship</title></svelte:head>
 
 {#snippet appSteps()}
 	<ul class="stack">

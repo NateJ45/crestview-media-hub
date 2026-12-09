@@ -76,7 +76,7 @@
 <SignInStage
 	step={1}
 	title="Team sign in"
-	lede="For people on the Media Team rota. No password: we email you a code."
+	lede="For people on a Crestview team rota. No password: we email you a code."
 >
 	<form
 		method="POST"

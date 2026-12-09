@@ -67,8 +67,13 @@
 </script>
 
 <header class="toprail" data-workspace={workspace} data-tour-inset="top">
-	<a href={hubHome(roles, path)} class="logo" aria-label="Media Team, hub home" data-launch-target>
-		<img src={logo} alt="Crestview Media Team" width="133" height="32" />
+	<a
+		href={hubHome(roles, path)}
+		class="logo"
+		aria-label="Crestview Media &amp; Worship, hub home"
+		data-launch-target
+	>
+		<img src={logo} alt="Crestview Media &amp; Worship" width="133" height="32" />
 	</a>
 
 	{#if plan.sync}

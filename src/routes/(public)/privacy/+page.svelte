@@ -12,7 +12,7 @@
 
 <Seo
 	title={data.privacy.title}
-	description="What the Crestview Media Team hub keeps about you, and why."
+	description="What the Crestview Media & Worship hub keeps about you, and why."
 />
 
 <PrivacyArticle

@@ -28,7 +28,7 @@
 
 	async function setUp() {
 		busy = true;
-		const res = await authClient.passkey.addPasskey({ name: 'Media hub' });
+		const res = await authClient.passkey.addPasskey({ name: 'Crestview Media & Worship' });
 		busy = false;
 		if (res?.error) {
 			toast.show({

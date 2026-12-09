@@ -217,7 +217,7 @@ describe('the Sunday ticket and the calendar', () => {
 		const [ev] = calendarEvents(card);
 		expect(ev).toContain('DTSTART;TZID=America/New_York:20261122T090000');
 		expect(ev).toContain('DTEND;TZID=America/New_York:20261122T121500');
-		expect(ev).toContain('SUMMARY:Crestview Media: Photo\\, both services');
+		expect(ev).toContain('SUMMARY:Crestview: Photo\\, both services');
 		expect(ev).toContain('LOCATION:Both sanctuaries\\, Crestview Presbyterian Church');
 	});
 

@@ -15,7 +15,7 @@
 	const editLists = $derived(editLinkFor('social', page.data.myRoles));
 </script>
 
-<svelte:head><title>Playbook · Social · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Playbook · Social · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap">
 	<PageHeader

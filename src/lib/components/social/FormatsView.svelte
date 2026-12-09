@@ -54,7 +54,7 @@
 	}
 </script>
 
-<svelte:head><title>Formats · Social · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Formats · Social · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap">
 	<PageHeader

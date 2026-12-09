@@ -71,7 +71,7 @@
 	});
 </script>
 
-<svelte:head><title>Swap a Sunday · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Swap a Sunday · Crestview Media &amp; Worship</title></svelte:head>
 
 {#snippet offered()}
 	<Card

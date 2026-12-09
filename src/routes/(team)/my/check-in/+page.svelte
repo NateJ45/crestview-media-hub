@@ -86,7 +86,7 @@
 	);
 </script>
 
-<svelte:head><title>Check in · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Check in · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
 	<div class="head-col by-form-aside" style:--head-m="40rem">

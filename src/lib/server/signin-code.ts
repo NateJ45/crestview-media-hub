@@ -116,7 +116,7 @@ export async function verifyCode(
 export const CODE_PROBLEMS: Record<CodeProblem, string> = {
 	format: 'The code is 6 numbers. Please type all six.',
 	wrong:
-		'That code did not work. Check the newest email from the Media Team and try again. Codes last 10 minutes.',
+		'That code did not work. Check the newest email from Crestview Media & Worship and try again. Codes last 10 minutes.',
 	locked:
 		'That code has had too many tries. Press "Send me a new email" below, then use the new code.',
 	limited: 'Too many tries in a row. Please wait ten minutes, then try again.',

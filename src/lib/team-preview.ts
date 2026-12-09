@@ -98,7 +98,7 @@ const place = (i: { href: string; label: string; short?: string }, bar = false):
 const BASE_WORDS: Partial<Record<AnyRole, string>> = {
 	admin: 'Admin',
 	coordinator: 'AV leader',
-	volunteer: 'Media Team',
+	volunteer: 'Team member',
 	editor: 'Editor',
 	viewer: 'Church staff',
 	worship: 'Worship team',

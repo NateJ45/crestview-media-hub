@@ -9,7 +9,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Band · AV crew · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Band · AV crew · Crestview Media &amp; Worship</title></svelte:head>
 
 <BandPage>
 	<PageHeader title="Band" lede="The booth crew for the next few Sundays, by first name." />

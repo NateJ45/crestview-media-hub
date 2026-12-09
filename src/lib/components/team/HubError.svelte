@@ -22,14 +22,14 @@
 			? page.error?.adminOnly
 				? {
 						title: "For the hub's admins",
-						lede: "This part of the Media hub is for the hub's admins.",
+						lede: "This part of the hub is for the hub's admins.",
 						body: `If you think you should have it, ask ${coordinatorList(page.data.coordinators)}.`
 					}
 				: {
 						title: admin ? 'Not open to you' : 'For leaders only',
 						lede: admin
-							? 'This part of the Media hub is not open to your role.'
-							: 'This part of the Media hub is for the rota leaders.',
+							? 'This part of the hub is not open to your role.'
+							: 'This part of the hub is for the rota leaders.',
 						body: `If you think you should have it, ask ${coordinatorList(page.data.coordinators)}.`
 					}
 			: page.status === 404
@@ -40,13 +40,13 @@
 					}
 				: {
 						title: 'Something went wrong',
-						lede: 'Sorry, the Media hub had a problem.',
+						lede: 'Sorry, the hub had a problem.',
 						body: 'Please try again in a minute. If it keeps happening, tell Nathan.'
 					}
 	);
 </script>
 
-<svelte:head><title>{words.title} · Crestview Media Team</title></svelte:head>
+<svelte:head><title>{words.title} · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class={admin ? '' : 'page-wrap page-col'}>
 	<PageHeader title={words.title} lede={words.lede} />

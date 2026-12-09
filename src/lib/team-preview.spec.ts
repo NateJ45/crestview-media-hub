@@ -29,7 +29,7 @@ describe('previewFor: the personas', () => {
 		// Social and Shoots are the Creative team's (social.read, shoots.read, step 7): not in an AV-only volunteer's frame.
 		expect(labels(team.more)).not.toContain('Shoots');
 		expect(labels(team.more)).not.toContain('Social');
-		expect(p.who).toEqual(['Media Team', 'AV member']);
+		expect(p.who).toEqual(['Team member', 'AV member']);
 		const words = p.can.flatMap((g) => g.items.map((i) => i.key));
 		expect(words).toContain('team.enter');
 		expect(words).not.toContain('rota.read');
@@ -229,11 +229,11 @@ describe('previewFor: Team focus and the home', () => {
 describe('whoWords', () => {
 	it('names the strongest base role, grants and one line per team at its highest level', () => {
 		expect(whoWords(['volunteer', 'creative:member', 'creative:lead'])).toEqual([
-			'Media Team',
+			'Team member',
 			'Creative leader'
 		]);
 		expect(whoWords(['coordinator', 'editor'])).toEqual(['AV leader', 'Editor']);
-		expect(whoWords(['volunteer', 'av:member'])).toEqual(['Media Team', 'AV member']);
+		expect(whoWords(['volunteer', 'av:member'])).toEqual(['Team member', 'AV member']);
 		expect(whoWords(['guest', 'viewer'])).toEqual(['Church staff']);
 	});
 });

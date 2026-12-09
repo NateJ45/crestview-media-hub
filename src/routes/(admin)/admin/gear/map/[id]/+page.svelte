@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-	<title>Edit booth map · Gear · Hub settings · Crestview Media Team</title>
+	<title>Edit booth map · Gear · Hub settings · Crestview Media &amp; Worship</title>
 </svelte:head>
 
 {#key data.map.id}

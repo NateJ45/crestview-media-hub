@@ -11,7 +11,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Gear · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Gear · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
 	<PageHeader

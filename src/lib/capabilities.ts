@@ -606,5 +606,5 @@ export function roleLabel(roles: readonly AnyRole[]): string {
 	}
 	const team = LABEL_ORDER.find((t) => teams.has(t));
 	if (team) return teamRoleLabel(team);
-	return 'Media Team';
+	return 'Team member';
 }

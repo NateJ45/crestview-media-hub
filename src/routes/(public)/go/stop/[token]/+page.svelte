@@ -14,7 +14,7 @@
 	);
 </script>
 
-<svelte:head><title>Email settings · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Email settings · Crestview Media &amp; Worship</title></svelte:head>
 
 <GoPage prompt={false}>
 	{#if data.state === 'bad'}

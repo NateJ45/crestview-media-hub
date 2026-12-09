@@ -10,7 +10,9 @@
 	);
 </script>
 
-<svelte:head><title>Shot spots: {data.map.room} · Crestview Media Team</title></svelte:head>
+<svelte:head>
+	<title>Shot spots: {data.map.room} · Crestview Media &amp; Worship</title>
+</svelte:head>
 
 <div class="page-wrap page-col">
 	<PageHeader

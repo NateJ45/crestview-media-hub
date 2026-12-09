@@ -180,13 +180,13 @@ describe('logo', () => {
 		const origin = 'https://hub.example.test';
 		const p = buildFriday({ name: 'Sam', row, jobs: [job], links, origin })!;
 		expect(p.html).toContain(
-			`<img src="${origin}/email/media-team-logo-ondark.png" alt="Crestview Media Team" width="176" height="43"`
+			`<img src="${origin}/email/media-team-logo-ondark.png" alt="Crestview Media &amp; Worship" width="176" height="43"`
 		);
 	});
 	it('types the team name when the email has no hub address', () => {
 		const p = buildFriday({ name: 'Sam', row, jobs: [job], links })!;
 		expect(p.html).not.toContain('<img');
-		expect(p.html).toContain('Crestview Media Team</span>');
+		expect(p.html).toContain('Crestview Media &amp; Worship</span>');
 	});
 });
 

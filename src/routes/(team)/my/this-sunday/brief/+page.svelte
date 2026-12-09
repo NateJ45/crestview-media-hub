@@ -13,7 +13,7 @@
 	const crew = $derived([...b.crew].sort((x, y) => Number(y.you) - Number(x.you)));
 </script>
 
-<svelte:head><title>This Sunday · Crestview Media Team</title></svelte:head>
+<svelte:head><title>This Sunday · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
 	<PageHeader

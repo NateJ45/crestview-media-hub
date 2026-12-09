@@ -20,7 +20,7 @@
 	async function setUp() {
 		busy = true;
 		problem = '';
-		const res = await authClient.passkey.addPasskey({ name: 'Media hub' });
+		const res = await authClient.passkey.addPasskey({ name: 'Crestview Media & Worship' });
 		busy = false;
 		if (res?.error) {
 			problem = 'That did not finish. You can try again, or keep using the email link.';

@@ -112,7 +112,7 @@
 	];
 </script>
 
-<svelte:head><title>Gear upkeep · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Gear upkeep · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col" class:fill={data.jobs.length === 0}>
 	<PageHeader

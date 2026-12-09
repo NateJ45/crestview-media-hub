@@ -27,7 +27,7 @@ import { publicOrigin } from './origin.js';
 const FROM_HOUR = 9;
 const TO_HOUR = 20;
 const PER_RUN = 20;
-export const FRIDAY_FROM_NAME = 'Crestview Media Team';
+export const FRIDAY_FROM_NAME = 'Crestview Media & Worship';
 
 export type FridayMailEnv = MailEnv & GoEnv & { MAIL_FRIDAY?: string; REALTIME_URL?: string };
 

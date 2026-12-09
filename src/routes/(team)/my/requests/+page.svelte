@@ -10,7 +10,7 @@
 	let asking = $state(false);
 </script>
 
-<svelte:head><title>Requests · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Requests · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
 	<PageHeader

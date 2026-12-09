@@ -115,7 +115,9 @@
 		};
 </script>
 
-<svelte:head><title>{data.review.title} · Reviews · Crestview Media Team</title></svelte:head>
+<svelte:head>
+	<title>{data.review.title} · Reviews · Crestview Media &amp; Worship</title>
+</svelte:head>
 
 {#snippet composerForm()}
 	<form method="POST" action="?/comment" use:enhance={posted} class="composer">

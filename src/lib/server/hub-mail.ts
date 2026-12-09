@@ -58,10 +58,10 @@ export function signInMail(i: {
 	const minutes = Math.round(i.linkSeconds / 60);
 	const codeMinutes = Math.round(i.codeSeconds / 60);
 	const subject = child
-		? `${child} is signing in to the Crestview Media hub`
+		? `${child} is signing in to the Crestview Media & Worship hub`
 		: i.code
-			? `${i.code} is your Crestview Media hub code`
-			: 'Sign in to the Crestview Media hub';
+			? `${i.code} is your Crestview hub code`
+			: 'Sign in to the Crestview Media & Worship hub';
 	const preheader = i.code
 		? `Your code is ${i.code}. It works once, for ${codeMinutes} minutes.`
 		: `The link works for ${minutes} minutes.`;
@@ -71,8 +71,8 @@ export function signInMail(i: {
 		title(child ? `${child} is signing in` : 'Your sign-in code'),
 		para(
 			child
-				? `${child} asked to sign in to the Crestview Media hub. If that is right, give them this code, or open the button on their device.`
-				: `${hello ? `Hello ${hello}, type` : 'Type'} this code on the sign-in screen to open the Crestview Media hub.`
+				? `${child} asked to sign in to the Crestview Media & Worship hub. If that is right, give them this code, or open the button on their device.`
+				: `${hello ? `Hello ${hello}, type` : 'Type'} this code on the sign-in screen to open the Crestview Media & Worship hub.`
 		),
 		...(i.code
 			? [
@@ -110,7 +110,7 @@ export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Ma
 		? 'worship band'
 		: teams.length === 1 && teams[0] === 'creative'
 			? 'Creative team'
-			: 'Media Team';
+			: 'AV Team';
 	const jobs = enquiryJobLine({ job: saved.job, jobs: saved.jobs, sunday: saved.sunday });
 	const what = jobs || ENQUIRY_JOB_WORDS[saved.job];
 	const name = oneLine(saved.name);
@@ -124,7 +124,7 @@ export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Ma
 		para(
 			band
 				? 'Someone filled in the band sign-up on the "Try a Sunday" form.'
-				: `Someone filled in the "Try a Sunday" form for the Crestview Media ${team}.`
+				: `Someone filled in the "Try a Sunday" form for the Crestview ${team}.`
 		),
 		details([
 			['Name', name],

@@ -5,6 +5,6 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Record of changes · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Record of changes · Crestview Media &amp; Worship</title></svelte:head>
 
 <Record {data} />

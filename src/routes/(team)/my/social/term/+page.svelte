@@ -13,7 +13,7 @@
 		new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 </script>
 
-<svelte:head><title>Term review · Youth social · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Term review · Youth social · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap">
 	<PageHeader

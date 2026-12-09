@@ -9,7 +9,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Who's on · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Who's on · Crestview Media &amp; Worship</title></svelte:head>
 
 {#if data.state === 'expired'}
 	<GoPage viewer={data.viewer} prompt={false}>

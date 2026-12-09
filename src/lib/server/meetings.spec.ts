@@ -101,7 +101,7 @@ describe('calendar files', () => {
 	it('makes one meeting a download with its times and plain note', async () => {
 		await post('Camera practice');
 		const ics = meetingCalendar((await liveMeetings(db))[0]);
-		expect(ics).toContain('SUMMARY:Crestview Media: Camera practice');
+		expect(ics).toContain('SUMMARY:Crestview: Camera practice');
 		expect(ics).toContain('DTSTART;TZID=America/New_York:20261128T100000');
 		expect(ics).toContain('DTEND;TZID=America/New_York:20261128T113000');
 		expect(ics).toContain('LOCATION:Room 1');

@@ -14,7 +14,7 @@
 <div class="page-wrap">
 	<PageHeader
 		title={data.signedIn ? 'Sign out' : "You're signed out"}
-		lede={data.signedIn ? 'Sign out of the Media hub on this device.' : 'See you on Sunday.'}
+		lede={data.signedIn ? 'Sign out of the hub on this device.' : 'See you on Sunday.'}
 	/>
 
 	<div class="grid-main">
@@ -28,7 +28,7 @@
 				</form>
 			{:else}
 				<h2 class="card-h">{data.done ? 'Done' : 'Not signed in'}</h2>
-				<p class="help">This device is no longer signed in to the Media hub.</p>
+				<p class="help">This device is no longer signed in to the hub.</p>
 				<div class="acts">
 					<Button href="/" size="lg" full>Back to the hub home</Button>
 					<Button href="/sign-in" variant="secondary" size="lg" full>Sign in again</Button>

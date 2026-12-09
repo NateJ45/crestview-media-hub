@@ -10,7 +10,7 @@
 
 	const steps = [
 		'Open your email on the device you want to use.',
-		'Look for the sign-in email from the Crestview Media Team.',
+		'Look for the sign-in email from Crestview Media & Worship.',
 		'Tap the Sign in button inside. It works for 20 minutes, once.'
 	];
 </script>
@@ -20,7 +20,7 @@
 <SignInStage
 	step={2}
 	title="Check your email"
-	lede="If that email is on the Media Team rota, a sign-in email is on its way. Use its link or its code."
+	lede="If that email is on a team rota, a sign-in email is on its way. Use its link or its code."
 >
 	<div class="what">
 		<ol class="steps">
