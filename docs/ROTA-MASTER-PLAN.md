@@ -152,6 +152,8 @@ while the emails move one at a time (section 2). Nothing is switched before Janu
 
 ## 3a. The AV cutover, step by step (planned 2026-12-08; A0 done, A1 built)
 
+**Done 2026-12-09.** Cutover on 2026-12-08 (`AV_IN_HUB` script property and Worker secret on), housekeeping (A6) and the offline next Sunday (A8, `/my/next-sunday`) are live, the six Google Forms are closed, and the only Apps Script trigger left is `worshipTick` (the Gmail import of worship orders; "Add a file" on `/admin/worship` stays the manual way). A9: Nathan set every other editor of the Sheet to Viewer on 2026-12-09. No archive copy was made (copying would duplicate the linked forms, and the hub keeps the history), and there was no watch period (Nathan: "we can skip the watch entirely, josh and leslie already agreed to everything"). The Sheet file and the script web app stay: the hub still reads the checklists and the Draft Rota from the snapshot, and `worshipTick` runs from the script.
+
 This is stage 5 to stage 10 written the way the Creative split did it
 (`docs/CREATIVE-SPLIT-PLAN.md` step 5, docs/REFERENCE.md "Creative rota in the hub"), because
 that shape worked: tables built and filled from the Sheet while dark, one writer, an overlay
@@ -187,7 +189,7 @@ the step on; all are off until Nathan says yes.
 | A6. Housekeeping jobs (built 2026-12-08)                   | M    | runs in report-only mode from A1; writes only once `AV_IN_HUB` is on            | turn the job off; the Sheet's job never stopped until A5                     | A month of "would add" reports matching what the Sheet's Monday job did, across one special service        |
 | A7. Forms                                                  | M    | none new (the hub forms are on); each Google Form closes on its own             | re-open a form link                                                          | A quarter with no answer on a Google Form                                                                  |
 | A8. Next Sunday offline (built 2026-12-08)                 | S    | none (on for leaders once built)                                                | remove the page from the saved list                                          | A leader opens it in flight mode on a phone and sees the next Sunday's jobs                                |
-| A9. Archive                                                | S    | none (Nathan copies, then sets the file view only)                              | make the Sheet editable again and run A5's undo                              | A5's two-week watch clean, the freeze in place, A6 writing, and Nathan plus Josh or Leslie agree           |
+| A9. Archive (done 2026-12-09)                              | S    | none (Nathan copies, then sets the file view only)                              | make the Sheet editable again and run A5's undo                              | A5's two-week watch clean, the freeze in place, A6 writing, and Nathan plus Josh or Leslie agree           |
 
 ### What each step does
 
