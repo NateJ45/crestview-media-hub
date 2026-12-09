@@ -1,6 +1,6 @@
 // What "Copy into the Schedule" would do, in numbers, before the leader confirms (pure).
-// The Sheet's applyDraftRota decides the last skip, so every figure here is "about": it fills
-// only EMPTY Schedule jobs, never someone already there, and skips a name that is away on the
+// The copy itself (av-rota.ts applyDraftHub, or the Sheet's applyDraftRota while the Sheet is the
+// master) decides the last skip, so every figure here is "about": it fills only EMPTY Schedule jobs, never someone already there, and skips a name that is away on the
 // day or already on that service. Nothing here writes anything.
 import { SLOT_INFO } from './admin-info.js';
 import { plural } from './format.js';
@@ -31,7 +31,7 @@ function scheduleFor(d: CopyRow, schedule: CopyRow[]): CopyRow | undefined {
 
 /**
  * Counts the empty Schedule jobs a copy would fill, up to `until` (the date the leader typed,
- * else the Sheet's "Apply until"; blank copies the whole draft).
+ * else the draft's "Apply until"; blank copies the whole draft).
  */
 export function copyPreview(draft: CopyRow[], schedule: CopyRow[], until: string): CopyPreview {
 	let filled = 0;

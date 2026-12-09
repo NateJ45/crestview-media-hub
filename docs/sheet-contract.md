@@ -393,7 +393,8 @@ Script property `AV_IN_HUB` = `on` (exactly). Then:
 
 - `setSlot`, `setNote`, `setStandby`, `setLearning`, `setAway`, `cantMakeIt`, `setMyWishes`, `setTraining`, `setRosterField`, `addRosterPerson`, `setSetupValue`, `addSpecialService`, `applyDraft`, `fillDraft`, `checkIn`, `trainingUpdate` and `reportProblem` answer `moved`; nothing is read or written.
 - The Google Form handlers, the hand-edit notice (`siteEditNotify`), `swap_refreshChoices`, `mondayHousekeeping` and `syncCalendar` do nothing, and `installTriggers` installs only the worship import.
-- `setDraftCell` and the mail actions are unchanged. The "Try a Sunday" email's join link is the hub's `/try`.
-- The snapshot is still served: the hub reads the Draft Rota from it and lays its own rota over the rest. Checklists are no longer read from it (2026-12-09): readers see the hub's checklist documents only.
+- The mail actions are unchanged. The "Try a Sunday" email's join link is the hub's `/try`.
+- `setDraftCell` still answers as in 1.9, but since 2026-12-09 the app no longer sends it while its own switch is on: the hub keeps the draft (`av_draft`) and answers it itself. The script's handler is only the way back with the switch off.
+- The snapshot is still served, but the hub reads nothing in it it does not keep itself: its own rota, sign-in list and (from the first pull after 2026-12-09) the Draft Rota are laid over it, and checklists are hub documents. Once the hub's draft is imported nothing the Sheet sends is shown anywhere, so the script's triggers can stop and the file can be archived (docs/ROTA-MASTER-PLAN.md A9).
 
 The hub's own switch is the Worker secret `AV_IN_HUB`, set minutes after the property.

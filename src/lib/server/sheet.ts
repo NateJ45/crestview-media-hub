@@ -234,8 +234,8 @@ export async function pullSnapshot(
  * With CREATIVE_IN_HUB on, Photo and Video slots, their marks and Creative rota membership are
  * answered by the hub instead (creative-rota.ts, the same guarded shape), and "I can't make it"
  * tells the Sheet only the AV jobs. With AV_IN_HUB on (rota master plan step A2), every AV
- * write (av-rota.ts `isAvAction`) is answered by the hub too, "I can't make it" included, and
- * only the Draft Rota tab's own cells, mail and forms still reach the Sheet. Off, every action
+ * write (av-rota.ts `isAvAction`) is answered by the hub too, "I can't make it" and the Draft
+ * Rota's cells included, and only mail still reaches the Sheet. Off, every action
  * goes to the Sheet exactly as before.
  */
 export async function callAction(

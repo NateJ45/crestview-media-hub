@@ -1,7 +1,8 @@
-// Draft rota: the helper's suggestions (rota.draft; accepting also needs rota.edit) over the
-// Sheet's own Draft Rota tab. Contract 1.9: coordinators edit its cells (`draft`, setDraftCell),
-// make a new one (`fill`, the Sheet's fillDraftRota) and copy it into blank Schedule cells
-// (`apply`, applyDraftRota). Each is one named, signed action; nothing writes D1 directly.
+// Draft rota: the helper's suggestions (rota.draft; accepting also needs rota.edit) over the saved
+// draft. Contract 1.9: coordinators edit its cells (`draft`, setDraftCell), make a new one (`fill`,
+// only while the Sheet is the master) and copy it into blank Schedule cells (`apply`). Each goes
+// through callAction: with AV_IN_HUB on, av-rota.ts answers them from the hub's draft (`av_draft`,
+// one guarded write each), otherwise the Sheet's script does. Nothing here writes D1 directly.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';

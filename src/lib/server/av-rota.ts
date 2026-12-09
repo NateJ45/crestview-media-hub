@@ -11,12 +11,17 @@
 // Sheet's answer shapes) instead of to the Sheet, and the pull lays the tables over the snapshot
 // (`overlayAv`) before the mirror is written, so no screen reads the tables directly. Off,
 // nothing here is called but the import and the comparison.
+//
+// The Draft Rota (2026-12-09, migration 0197): with AV_IN_HUB on the first pull copies the
+// Sheet's draft into `av_draft` once (`importAvDraft`); `setDraftCell` and `applyDraft` are
+// answered from it here and the pull lays it over the snapshot (`overlayAvDraft`).
 import {
 	NOT_NEEDED,
 	SERVICE_SLOT_KEYS,
 	SLOT_COLUMNS,
 	type Action,
 	type ActionResult,
+	type DraftMeta,
 	type Person,
 	type Service,
 	type ServiceSlotKey,
@@ -662,10 +667,10 @@ const isAvJob = (k: string): k is AvJob => (AV_JOBS as readonly string[]).includ
 
 /**
  * True for the writes the hub answers itself while AV_IN_HUB is on. Photo and Video (slots,
- * marks, Creative rota membership) stay creative-rota.ts's; the Draft Rota tab's own cells
- * (`setDraftCell`, `fillDraft`) stay the Sheet's until the draft moves (docs/REFERENCE.md "AV
- * rota in the hub"); `applyDraft`, which writes the Schedule, is answered here. Mail and form
- * actions are not rota writes.
+ * marks, Creative rota membership) stay creative-rota.ts's. The Draft Rota is the hub's
+ * (`av_draft`): `setDraftCell` and `applyDraft` are answered here, and `fillDraft` is refused
+ * (the draft helper's suggestions replace the Sheet's planner). Mail and form actions are not
+ * rota writes.
  */
 export function isAvAction(a: Action): boolean {
 	switch (a.action) {
@@ -684,6 +689,7 @@ export function isAvAction(a: Action): boolean {
 		case 'addRosterPerson':
 		case 'setSetupValue':
 		case 'addSpecialService':
+		case 'setDraftCell':
 		case 'applyDraft':
 		case 'fillDraft':
 		case 'checkIn':
@@ -1155,22 +1161,17 @@ const DRAFT_COLS = [...SERVICE_SLOT_KEYS.map((k) => SLOT_COLUMNS[k]), 'standby',
 /**
  * The draft into BLANK Schedule cells only, up to `until` (or the draft's "Apply until"), rows
  * matched by date and note, re-checking Away, the Roster and the same row, as the Sheet's run
- * does. The draft itself is still the Sheet's tab, read from the mirror (`draft`).
+ * does. The draft is the hub's own (`av_draft`, migration 0197), never the Sheet's tab.
  */
 async function applyDraftHub(c: Ctx, a: Extract<Action, { action: 'applyDraft' }>) {
 	const meta = await c.db
-		.prepare(`SELECT value FROM meta WHERE key = 'draftMeta'`)
-		.first<{ value: string }>();
-	let saved = '';
-	try {
-		saved = (JSON.parse(meta?.value ?? 'null') as { until?: string | null } | null)?.until ?? '';
-	} catch {
-		saved = '';
-	}
-	const until = (a.until ?? saved ?? '').trim();
+		.prepare(`SELECT until FROM av_draft_meta WHERE id = 1`)
+		.first<{ until: string | null }>();
+	if (!meta) return notFound('There is no Draft Rota.');
+	const until = (a.until ?? meta.until ?? '').trim();
 	if (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)) return invalid('Apply until is a date.');
 	const { results } = await c.db
-		.prepare(`SELECT * FROM draft ORDER BY sort`)
+		.prepare(`SELECT * FROM av_draft WHERE archived_at IS NULL ORDER BY sort, row_id`)
 		.all<Record<string, unknown>>();
 	if (!results.length) return notFound('There is no Draft Rota.');
 	const onRota = new Set((await livePeople(c)).filter((p) => serving(c, p)).map((p) => p.rota));
@@ -1204,6 +1205,210 @@ async function applyDraftHub(c: Ctx, a: Extract<Action, { action: 'applyDraft' }
 		if (!res.ok) return res;
 	}
 	return ok();
+}
+
+// ---------- the Draft Rota in the hub (2026-12-09, migration 0197) ----------
+
+/** The draft's columns as stored: the six AV jobs, then Photo and Video (copied, never edited). */
+const DRAFT_SLOT_COLS = SERVICE_SLOT_KEYS.map((k) => SLOT_COLUMNS[k]);
+
+export interface AvDraft {
+	rows: Service[];
+	meta: DraftMeta;
+}
+
+const jsonList = <T>(v: unknown): T[] => {
+	try {
+		const out = JSON.parse(text(v) || '[]');
+		return Array.isArray(out) ? (out as T[]) : [];
+	} catch {
+		return [];
+	}
+};
+
+function draftService(r: Record<string, unknown>): Service {
+	const slots = Object.fromEntries(
+		SERVICE_SLOT_KEYS.map((k) => [k, text(r[SLOT_COLUMNS[k]])])
+	) as Service['slots'];
+	if (r.photo !== null && r.photo !== undefined) slots.photo = text(r.photo);
+	if (r.video !== null && r.video !== undefined) slots.video = text(r.video);
+	return {
+		id: text(r.row_id),
+		date: text(r.date),
+		special: Number(r.special) === 1,
+		note: text(r.note),
+		slots,
+		away: jsonList<string>(r.away).map(String),
+		standby: text(r.standby),
+		learning: text(r.learning)
+	};
+}
+
+/** The hub's draft, or null before the one-time import. Archived rows are left out. */
+export async function readAvDraft(db: D1Database): Promise<AvDraft | null> {
+	const [meta, rows] = await db.batch([
+		db.prepare(`SELECT * FROM av_draft_meta WHERE id = 1`),
+		db.prepare(`SELECT * FROM av_draft WHERE archived_at IS NULL ORDER BY sort, row_id`)
+	]);
+	const m = (meta.results as Record<string, unknown>[])[0];
+	if (!m) return null;
+	return {
+		rows: (rows.results as Record<string, unknown>[]).map(draftService),
+		meta: {
+			filledAt: (m.filled_at as string | null) ?? null,
+			until: (m.until as string | null) || null,
+			open: jsonList<DraftMeta['open'][number]>(m.open)
+		}
+	};
+}
+
+/**
+ * Copy the Sheet's Draft Rota (the snapshot's `draft` and `draftMeta`) into the hub, once: the
+ * rows and the meta row go in one batch, and once `av_draft_meta` exists this never runs again,
+ * whatever the Sheet sends later. Returns the rows copied, or null when it had already run.
+ */
+export async function importAvDraft(
+	db: D1Database,
+	snap: Snapshot,
+	now = new Date()
+): Promise<number | null> {
+	if (await db.prepare(`SELECT 1 FROM av_draft_meta WHERE id = 1`).first()) return null;
+	const at = now.toISOString();
+	const rows = snap.draft ?? [];
+	const cols = [
+		'row_id',
+		'sort',
+		'date',
+		'special',
+		'note',
+		...DRAFT_SLOT_COLS,
+		'photo',
+		'video',
+		'standby',
+		'learning',
+		'away',
+		'changed_at',
+		'changed_by'
+	];
+	const insert = `INSERT INTO av_draft (${cols.join(', ')})
+		VALUES (${cols.map((_, i) => `?${i + 1}`).join(', ')}) ON CONFLICT DO NOTHING`;
+	const st = rows.map((s, i) =>
+		db
+			.prepare(insert)
+			.bind(
+				s.id,
+				i,
+				s.date,
+				s.special ? 1 : 0,
+				text(s.note),
+				...SERVICE_SLOT_KEYS.map((k) => text(s.slots?.[k])),
+				s.slots?.photo ?? null,
+				s.slots?.video ?? null,
+				text(s.standby),
+				text(s.learning),
+				JSON.stringify(s.away ?? []),
+				at,
+				'import'
+			)
+	);
+	const m = snap.draftMeta;
+	st.push(
+		db
+			.prepare(
+				`INSERT INTO av_draft_meta (id, filled_at, until, open, imported_at)
+				 VALUES (1, ?1, ?2, ?3, ?4) ON CONFLICT (id) DO NOTHING`
+			)
+			.bind(m?.filledAt ?? null, m?.until ?? null, JSON.stringify(m?.open ?? []), at)
+	);
+	await db.batch(st);
+	return rows.length;
+}
+
+/**
+ * The draft's part of every pull while AV_IN_HUB is on: the one-time import. Never throws.
+ * Off, nothing: the Sheet keeps its draft and the mirror shows it.
+ */
+export async function avDraftCheck(db: D1Database, snap: Snapshot, on: boolean, now = new Date()) {
+	if (!on) return;
+	try {
+		await importAvDraft(db, snap, now);
+	} catch (e) {
+		console.error('[av] draft import failed', (e as Error).message);
+	}
+}
+
+/** A stamp of the draft, so the pull rewrites the mirror when a draft cell moves. */
+export async function avDraftStamp(db: D1Database): Promise<string> {
+	const r = await db
+		.prepare(
+			`SELECT count(*) || ':' || ifnull(max(changed_at), '') || ':' ||
+			   ifnull((SELECT imported_at FROM av_draft_meta WHERE id = 1), '') AS stamp
+			 FROM av_draft`
+		)
+		.first<{ stamp: string }>();
+	return `draft:${r?.stamp ?? ''}`;
+}
+
+/** Lay the hub's draft over a snapshot (in place) before the mirror is written. */
+export function overlayAvDraft(snap: Snapshot, draft: AvDraft): Snapshot {
+	snap.draft = draft.rows;
+	snap.draftMeta = draft.meta;
+	return snap;
+}
+
+const draftRow = (c: Ctx, id: string) =>
+	readOne(c, `SELECT * FROM av_draft WHERE row_id = ? AND archived_at IS NULL`, id);
+
+/** One guarded write of one draft row, with a history row per changed field. */
+async function draftWrite(c: Ctx, id: string, version: number, was: Row, changes: Row) {
+	const fields = Object.keys(changes).filter((f) => text(was[f]) !== changes[f]);
+	if (!fields.length) return true;
+	const res = await c.db
+		.prepare(
+			`UPDATE av_draft SET ${fields.map((f, i) => `${f} = ?${5 + i}`).join(', ')},
+			   version = version + 1, changed_at = ?3, changed_by = ?4
+			 WHERE row_id = ?1 AND version = ?2 AND archived_at IS NULL`
+		)
+		.bind(id, version, c.at, c.by, ...fields.map((f) => changes[f]))
+		.run();
+	if (!res.meta.changes) return false;
+	await c.db.batch(
+		fields.map((f) =>
+			c.db
+				.prepare(
+					`INSERT INTO av_draft_history (at, who, row_id, field, old_value, new_value)
+					 VALUES (?1, ?2, ?3, ?4, ?5, ?6)`
+				)
+				.bind(c.at, c.by, id, f, text(was[f]), changes[f])
+		)
+	);
+	return true;
+}
+
+/**
+ * One Draft Rota cell (an AV job, Standby or Learning), as the Sheet's setDraftCell did: the
+ * same pick lists as the Schedule, `stale` with what the draft holds now, one guarded write.
+ * Never the date, the note, Away, Photo or Video.
+ */
+async function setDraftCellHub(c: Ctx, a: Extract<Action, { action: 'setDraftCell' }>) {
+	const cell = a.slot as string;
+	if (!isAvSlot(cell) && cell !== 'standby' && cell !== 'learning')
+		return invalid('That is not a cell the Draft Rota has.');
+	const col = isAvSlot(cell) ? SLOT_COLUMNS[cell] : cell;
+	const id = String(a.id ?? '').trim();
+	if (!id) return invalid('id is required');
+	const value = String(a.value ?? '').trim();
+	if (value && !(await allowedFor(c, cell)).includes(value))
+		return invalid(`${value} is not on the list for that job`);
+	return retryRow(
+		() => draftRow(c, id),
+		'That row is not in the Draft Rota.',
+		(row) =>
+			a.expected !== undefined && a.expected.trim() !== row[col]
+				? stale(row[col])
+				: { [col]: value },
+		(row, v, ch) => draftWrite(c, id, v, row, ch)
+	);
 }
 
 // ---------- the three forms (step A7), what the script's handlers did to the rota ----------
@@ -1327,6 +1532,8 @@ export async function hubAvAction(
 				return await setSetupValueHub(c, a);
 			case 'addSpecialService':
 				return await addSpecialServiceHub(c, a);
+			case 'setDraftCell':
+				return await setDraftCellHub(c, a);
 			case 'applyDraft':
 				return await applyDraftHub(c, a);
 			case 'fillDraft':
