@@ -339,6 +339,7 @@ Leaders change the hub's emails themselves at `/admin/emails`: "Every email" lis
 - The "Monthly update" is sent by the Sheet's script, so only its words and picture are here.
 - **Invite a friend** (card on `/admin/emails`, `emails.manage`): the band's heading, line, button words and on/off, `documents` kind `email` slug `share` over `src/lib/email-share.ts`. Team emails only.
 - **Calendar files**: see "Calendar feed", In the emails.
+- **Script emails** (2026-12-08): the Sheet's script asks `POST /api/mail-prefs` (`server/mail-prefs-api.ts`, signed, read only) who stopped and for each stop link; `docs/sheet-contract.md` "Email choices".
 
 ## Leaders desks (per-team leaders, built 2026-12-06)
 
