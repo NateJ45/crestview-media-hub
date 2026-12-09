@@ -550,6 +550,22 @@ Feature use (2026-11-22): `usage_counts` (migration `0009`, app-owned) holds one
 
 Local sign-in as a coordinator (fixture mode, no bypass): put `ADMIN_EMAILS=sam@example.com`, `NOTIFY_SECRET=local-dev-notify` and any `BETTER_AUTH_SECRET` in `.dev.vars`, run `npx wrangler d1 migrations apply crestview-media-hub --local` and `npm run dev`, load the fixture with `curl -X POST -H "authorization: Bearer local-dev-notify" -H "content-type: application/json" http://localhost:5173/api/pull`, then sign in at `/sign-in` with `sam@example.com` and open the link the dev server prints. Saving shows "No rota Sheet is connected" in fixture mode, which exercises the refusal path. Move `.dev.vars` aside before `npm run gen` or `types:check`.
 
+## Next Sunday offline (`/my/next-sunday`, 2026-12-08)
+
+The Saturday safety net (`docs/ROTA-MASTER-PLAN.md` A8): the next usual Sunday, and any special
+service before it, with each service's time and room and who is on each job. First names (a last
+initial only where two share one), standby, learning and the service note; never contacts, away
+dates or under-18 detail (`src/lib/next-sunday.ts`, cut down from the full rota's `rotaDay`).
+`team.enter`; reads only.
+
+- Saved by the service worker (`isSavedPath`), so the one-person and shared-computer rules apply.
+- On a leader's phone (`rota.read`) the app fetches it by itself after opening, and again after an
+  hour (`pwa/KeepNextSunday`). Anyone else's phone keeps it once they open it.
+- With no signal, or when the hub answers with a 5xx (this page only), the copy shows
+  "Saved copy from <church time>". When the hub is back the page refreshes itself.
+- Ways in: This Sunday, the offline page, and the address itself. No menu item.
+- A change made while the hub is down is passed on by message and entered once it is back.
+
 ## Checklists (edited in the hub, 2026-11-22)
 
 - Each service and job has one checklist document (`documents`, kind `checklist`, slug `traditional-sound` and so on; shape in `src/lib/checklists.ts`, server side in `src/lib/server/checklist-docs.ts`). The body is Markdown in the shared editor's dialect: the first numbered list is the steps; a step's first paragraph is what people tick, and anything else inside the step (why, a picture, an "If this goes wrong" box with a guide link) shows under it. `meta` holds the arrive minutes, the guide slug and `stepIds`.

@@ -152,7 +152,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'team',
 		section: 'schedule',
 		bar: true,
-		also: ['/my/checklist', '/my/captions'],
+		also: ['/my/checklist', '/my/captions', '/my/next-sunday'],
 		// The booth's boards (live.follow), or the Creative Sunday brief (shoots.read).
 		anyCap: ['live.follow', 'shoots.read'],
 		teams: ['av', 'creative']

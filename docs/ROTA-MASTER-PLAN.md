@@ -189,7 +189,7 @@ the step on; all are off until Nathan says yes.
 | A5. Cutover day                                            | S    | Script property `AV_IN_HUB`, then the Worker secret `AV_IN_HUB`                 | delete both, then settle what the hub changed (as the Creative "Going back") | A0 to A4 and E done, a weekday, no special service within three weeks, Nathan and one AV leader agree      |
 | A6. Housekeeping jobs (built 2026-12-08)                   | M    | runs in report-only mode from A1; writes only once `AV_IN_HUB` is on            | turn the job off; the Sheet's job never stopped until A5                     | A month of "would add" reports matching what the Sheet's Monday job did, across one special service        |
 | A7. Forms                                                  | M    | none new (the hub forms are on); each Google Form closes on its own             | re-open a form link                                                          | A quarter with no answer on a Google Form                                                                  |
-| A8. Saturday safety net: next Sunday offline               | S    | none (on for leaders once built)                                                | remove the page from the saved list                                          | A leader opens it in flight mode on a phone and sees the next Sunday's jobs                                |
+| A8. Next Sunday offline (built 2026-12-08)                 | S    | none (on for leaders once built)                                                | remove the page from the saved list                                          | A leader opens it in flight mode on a phone and sees the next Sunday's jobs                                |
 | A9. Archive                                                | S    | none (Nathan copies, then sets the file view only)                              | make the Sheet editable again and run A5's undo                              | A5's two-week watch clean, the freeze in place, A6 writing, and Nathan plus Josh or Leslie agree           |
 
 ### What each step does
@@ -275,6 +275,8 @@ same as the leaders see on Today, no contacts) that the service worker keeps on 
 under its saving rules (`isSavedPath`, one person at a time, never anything under `/admin`),
 so a leader can open it with no signal or with the hub down. A change made while the hub is down
 is passed on by message and entered once it is back. There is no nightly mirror Sheet.
+Built 2026-12-08: `/my/next-sunday` (docs/REFERENCE.md "Next Sunday offline"). Still to see:
+the go signal on a real phone.
 
 **A9. Archive.** Decided 2026-12-08: the end state is the Sheet archived with its backups, not a
 mirror. After A5's two-week watch and the freeze (that frozen copy is the short run-in), take a

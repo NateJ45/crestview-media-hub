@@ -167,6 +167,27 @@ try {
 	await page.waitForLoadState('networkidle');
 	await nothingOfFirst('after signing out');
 
+	// ---------- the next Sunday, no signal (a leader's phone keeps it unopened) ----------
+	await page.goto(`${base}/my`, { waitUntil: 'load' });
+	let keptNext = false;
+	for (let i = 0; i < 30 && !keptNext; i++) {
+		keptNext = (await pages()).some((k) => k.path === '/my/next-sunday');
+		if (!keptNext) await page.waitForTimeout(500);
+	}
+	check(keptNext, "a leader's phone keeps the next Sunday without opening it");
+	await context.setOffline(true);
+	check(
+		(await heading('/my/next-sunday')) === 'Next Sunday',
+		'with no signal the next Sunday opens'
+	);
+	await page
+		.getByText(/Saved copy from/)
+		.waitFor({ timeout: 10000 })
+		.catch(() => {});
+	check(await page.getByText(/Saved copy from/).isVisible(), 'and it says it is a saved copy');
+	if (process.env.PW_SHOT) await page.screenshot({ path: process.env.PW_SHOT, fullPage: true });
+	await context.setOffline(false);
+
 	// A silent change of session (no sign-out page): the pages themselves give it away.
 	await page.goto(`${base}/my/this-sunday`, { waitUntil: 'networkidle' });
 	const secondMarks = (await pages()).map((k) => k.who).filter(Boolean);
