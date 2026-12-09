@@ -74,6 +74,7 @@ declare global {
 			MAIL_API_KEY?: string;
 			MAIL_FROM?: string;
 			MAIL_RELAY?: string;
+			MAIL_REPLY_TO?: string;
 			/** One address: test mode, every hub email goes there only. Set but invalid = no hub sender. */
 			MAIL_TEST_TO?: string;
 			/** "on": the hub sends the sign-in email / the enquiry email itself (needs a sender). Off = the script. */

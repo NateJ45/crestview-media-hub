@@ -79,6 +79,27 @@ describe('mailTransport and switches', () => {
 	});
 });
 
+describe('reply-to', () => {
+	const body = (f: ReturnType<typeof okFetch>) =>
+		JSON.parse((f.mock.calls[0][1] as RequestInit).body as string);
+	it('sets reply_to from MAIL_REPLY_TO, but not on sign-in', async () => {
+		const env = { ...API, MAIL_REPLY_TO: 'lead@example.org' };
+		const a = okFetch();
+		await sendMail(env, { ...mail, tag: 'week' }, { fetch: a });
+		expect(body(a).reply_to).toEqual(['lead@example.org']);
+		const b = okFetch();
+		await sendMail(env, { ...mail, tag: 'sign-in' }, { fetch: b });
+		expect(body(b).reply_to).toBeUndefined();
+	});
+	it('sends none when it is unset or not a bare address', async () => {
+		for (const MAIL_REPLY_TO of [undefined, '', 'Lead <lead@example.org>', 'not an address']) {
+			const f = okFetch();
+			await sendMail({ ...API, MAIL_REPLY_TO }, mail, { fetch: f });
+			expect(body(f).reply_to).toBeUndefined();
+		}
+	});
+});
+
 describe('sendMail', () => {
 	it('posts one email to the API in Resend shape and logs nothing about it', async () => {
 		const fetch = okFetch();
