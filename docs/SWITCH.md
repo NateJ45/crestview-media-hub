@@ -87,7 +87,7 @@ maintainer only:
 
 ## The switches
 
-The hub's `/admin/switches` (admins) shows a "Switching it on" card for phone notifications, the in-app forms and the short emails: these steps in short, each with a link to its screen. The cards switch nothing; "Not now" puts one away for that person.
+The hub's `/admin/switches` (admins) shows a "Switching it on" card for phone notifications only (the forms and short emails cards went on 2026-12-09: both are on and their open steps were the retired Sheet script's): these steps in short, each with a link to its screen. The cards switch nothing; "Not now" puts one away for that person.
 
 | Switch          | Kind                              | Today         | When on                                                                               |
 | --------------- | --------------------------------- | ------------- | ------------------------------------------------------------------------------------- |

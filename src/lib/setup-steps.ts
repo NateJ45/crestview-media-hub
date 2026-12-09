@@ -4,6 +4,8 @@
 // first_run (migration 0029) under the ids below, never in the browser. Pure, no bindings.
 import type { PushMode } from './push-rules.js';
 
+// 'setup-forms' and 'setup-emails' had cards until 2026-12-09: both switches are on and their open
+// steps were Sheet script steps, gone with the Sheet. The ids stay so stored "Not now" marks still read.
 export const SETUP_CARD_IDS = ['setup-push', 'setup-forms', 'setup-emails'] as const;
 export type SetupCardId = (typeof SETUP_CARD_IDS)[number];
 
@@ -62,62 +64,6 @@ export function setupCards(f: SetupFacts): SetupCardData[] {
 					label: 'Open the switch',
 					href: '#push-card',
 					done: f.pushKeys && f.pushMode === 'on'
-				}
-			]
-		},
-		{
-			id: 'setup-forms',
-			title: 'Forms in the hub',
-			lede: 'Switch on check-in, training update and problem report in the hub.',
-			steps: [
-				{
-					title: 'Switch on both halves',
-					how: "The Sheet script's forms switch first, then the hub's forms switch (the switch checklist, step 4).",
-					label: 'Open check-in',
-					href: '/my/check-in',
-					done: f.formsInApp
-				},
-				{
-					title: 'Send a test of each form',
-					how: 'The emails go to the test address only until you remove the test address from the script.',
-					label: 'Open the problem form',
-					href: '/my/problem',
-					done: false
-				},
-				{
-					title: 'Check where the answers land',
-					how: 'Rows should appear in the Sheet log tabs, like a form answer would.',
-					label: 'See the logs',
-					href: '/admin/logs',
-					done: false
-				}
-			]
-		},
-		{
-			id: 'setup-emails',
-			title: 'Short emails',
-			lede: 'Switch on the shorter Wednesday, Friday and monthly emails, built by the hub.',
-			steps: [
-				{
-					title: 'Read the previews',
-					how: 'Each one is built from real rota data. Nothing is sent from here.',
-					label: 'Open the previews',
-					href: '/admin/emails',
-					done: false
-				},
-				{
-					title: 'Try them on yourself',
-					how: 'Run the preview functions in the script; each call is logged here.',
-					label: 'See the history',
-					href: '/admin/emails/history',
-					done: f.emailsTried
-				},
-				{
-					title: 'Turn them on for everyone',
-					how: 'A reviewed change in the script, not a switch (the switch checklist, step 3).',
-					label: 'Change the words',
-					href: '/admin/emails/wednesday',
-					done: false
 				}
 			]
 		}

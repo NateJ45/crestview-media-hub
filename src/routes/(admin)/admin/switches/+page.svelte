@@ -88,13 +88,7 @@
 			state={data.emailsTried ? 'Being tried' : 'Off'}
 			stateTone={data.emailsTried ? 'wait' : 'off'}
 		>
-			<Button
-				variant="secondary"
-				size="sm"
-				href={cardOpen('setup-emails') ? '#ss-setup-emails' : '/admin/emails'}
-			>
-				{cardOpen('setup-emails') ? 'See the steps' : 'Preview the emails'}
-			</Button>
+			<Button variant="secondary" size="sm" href="/admin/emails">Preview the emails</Button>
 		</SettingRow>
 		<SettingRow
 			label="Forms in the hub"
@@ -105,13 +99,7 @@
 			state={data.formsInApp ? 'On' : 'Off'}
 			stateTone={data.formsInApp ? 'on' : 'off'}
 		>
-			<Button
-				variant="secondary"
-				size="sm"
-				href={cardOpen('setup-forms') ? '#ss-setup-forms' : '/my/check-in'}
-			>
-				{cardOpen('setup-forms') ? 'See the steps' : 'Open the form'}
-			</Button>
+			<Button variant="secondary" size="sm" href="/my/check-in">Open the form</Button>
 		</SettingRow>
 	</SettingsGroup>
 
