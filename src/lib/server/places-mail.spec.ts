@@ -71,6 +71,31 @@ describe('places mail', () => {
 		expect(await run({ MAIL_WELCOME: 'on' })).toBe(0);
 	});
 
+	it('sends the first Sunday email on the day set for it, for the coming Sunday', async () => {
+		const on = { MAIL_WELCOME: 'on' };
+		await run(on); // the first run only notes who is already there
+		await db
+			.prepare(
+				`INSERT INTO shadow_plans (id, person, date, job, buddy, created_at, created_by)
+				 VALUES ('p1', 'Sam', '2027-03-07', 'Sound', 'Pat', ?, 'Pat')`
+			)
+			.bind(WED.toISOString())
+			.run();
+		await db
+			.prepare(
+				"INSERT INTO email_controls (kind, enabled, day, hour, updated_at) VALUES ('first-sunday', 1, 4, 9, ?)"
+			)
+			.bind(WED.toISOString())
+			.run();
+		expect(await run(on)).toBe(0); // Wednesday, but it is set for Thursday
+		const THU = new Date('2027-03-04T15:00:00Z');
+		const go = () =>
+			runPlacesMail(db, { ...BASE, ...on }, THU, { fetch: fetcher as unknown as typeof fetch });
+		expect(await go()).toBe(1);
+		expect(sent()[0].subject).toBe('Your first Sunday');
+		expect(await go()).toBe(0);
+	});
+
 	it('in test mode never greets people already there', async () => {
 		const test = { MAIL_WELCOME: 'on', MAIL_TEST_TO: 'tester@example.org' };
 		await run(test);
