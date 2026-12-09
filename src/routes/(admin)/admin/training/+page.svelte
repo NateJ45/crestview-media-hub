@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { linkGroup } from '#lib/components/ui/context-menu.svelte.js';
 	// Training: who can do which job. The table has one row per person and a level for each job,
 	// a quiet chip until pressed, then saved from the cell (TrainingCell and EditCell: choose, then
 	// Save; Enter saves, Esc puts it back). One Toolbar row under the tabs holds the view switch,
 	// "Find someone" and, on the board, the job.
 	// ?view=board shows one job at a time as a board (Not started, Learning, Trained): cards move
 	// up only, each move asks first, and it is a Sunday sign-off that writes the Training tab
-	// (server/training-board.ts), never a second write path.
+	// (server/training-board.ts), never a second write path. The board itself is TrainingBoard,
+	// shared with the Academy's Team training.
 	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { trainingView } from '#lib/admin-views.js';
@@ -19,31 +19,19 @@
 		type TrainingJob
 	} from '#lib/admin-info.js';
 	import { CellEdits } from '#lib/admin-cells.svelte.js';
-	import BoardBar from '#lib/components/admin/BoardBar.svelte';
 	import CoursesGrid from '#lib/components/courses/CoursesGrid.svelte';
-	import TrainingCard from '#lib/components/admin/TrainingCard.svelte';
+	import TrainingBoard from '#lib/components/admin/TrainingBoard.svelte';
 	import {
 		Badge,
 		Button,
-		ConfirmSheet,
 		DataTable,
 		EmptyState,
 		Field,
 		KpiStrip,
 		Segmented,
-		StageBoard,
 		Toolbar
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
-	import { postMove } from '#lib/stage-board-client.js';
-	import { boardConfirmLabel, boardMoveEffect, firstName } from '#lib/signoff-words.js';
-	import { longDate } from '#lib/team.js';
-	import {
-		TRAINING_STAGES,
-		canMoveUp,
-		stageOfLevel,
-		type TrainingStage
-	} from '#lib/training-board.js';
 	import AdminHeader from '../AdminHeader.svelte';
 	import TrainingCell from '#lib/components/admin/TrainingCell.svelte';
 	import EditCell from '../EditCell.svelte';
@@ -88,7 +76,6 @@
 		if (pick.view === 'courses' && !data.grid) void invalidate('training:grid');
 	});
 	const job = $derived(pick.job as Job);
-	const jobWord = $derived(TRAINING_INFO[job].job);
 	const go = (view: string, j: string) =>
 		goto(view === 'board' ? `?view=board&job=${j}` : '?', { reset: false });
 	let view = $state('table');
@@ -97,60 +84,6 @@
 		view = pick.view;
 		jobPick = pick.job;
 	});
-
-	type Card = {
-		id: string;
-		stage: TrainingStage;
-		name: string;
-		/** The rota name when the Roster has this person (a move needs it). */
-		rota: string | undefined;
-		done: number;
-		total: number;
-	};
-	const cards = $derived<Card[]>(
-		data.training.map((t) => {
-			const rota = data.profiles[t.name];
-			const p = rota ? data.progress[rota]?.[job] : undefined;
-			return {
-				id: t.name,
-				stage: stageOfLevel(t[job] ?? ''),
-				name: t.name,
-				rota,
-				done: p?.done ?? 0,
-				total: p?.total ?? 0
-			};
-		})
-	);
-	// The board as it shows (a move counts at once), for the meter above it.
-	let shown = $state<Card[]>([]);
-	const trainedNow = $derived(shown.filter((c) => c.stage === 'trained').length);
-	const canMove = (c: Card, to: string) => !!c.rota && canMoveUp(c.stage, to as TrainingStage);
-
-	// Ask first: a move writes the rota Sheet.
-	let ask = $state<{ card: Card; to: string; resolve: (ok: boolean) => void } | null>(null);
-	let askOpen = $state(false);
-	let sunday = $state('');
-	const confirm = (card: Card, to: string) =>
-		new Promise<boolean>((resolve) => {
-			sunday = data.signOffSunday;
-			ask = { card, to, resolve };
-			askOpen = true;
-		});
-	function answer(ok: boolean) {
-		const a = ask;
-		ask = null;
-		askOpen = false;
-		a?.resolve(ok);
-	}
-	// Esc, the Close handle or a click outside count as "not now".
-	$effect(() => {
-		if (!askOpen && ask) answer(false);
-	});
-	// Only moves up to Learning or Trained exist (a move to Not started is never offered).
-	const toStage = $derived(ask?.to === 'learning' || ask?.to === 'trained' ? ask.to : null);
-	const toWord = $derived(TRAINING_STAGES.find((s) => s.id === ask?.to)?.label ?? '');
-	const sundayWords = (iso: string) =>
-		/^\d{4}-\d{2}-\d{2}$/.test(iso) ? longDate(iso) : 'Pick a date';
 </script>
 
 <AdminHeader
@@ -228,47 +161,13 @@
 {:else}
 	<div class="stack">
 		{#if pick.view === 'board'}
-			<BoardBar
-				label="{jobWord} training"
-				value={trainedNow}
-				max={shown.length || cards.length}
-				unit="trained"
+			<TrainingBoard
+				{job}
+				training={data.training}
+				profiles={data.profiles}
+				progress={data.progress}
+				signOffSunday={data.signOffSunday}
 			/>
-			<StageBoard
-				tour="training-main"
-				label="{jobWord} training"
-				stages={TRAINING_STAGES}
-				{cards}
-				{canMove}
-				{confirm}
-				onshown={(all: Card[]) => (shown = all)}
-				cardLabel={(c: Card) => c.name}
-				cardmenu={(c: Card) =>
-					c.rota
-						? [
-								[
-									{
-										label: 'Open',
-										icon: 'arrow-right',
-										href: `/admin/people/${encodeURIComponent(c.rota)}`
-									},
-									...linkGroup(`/admin/people/${encodeURIComponent(c.rota)}`)
-								]
-							]
-						: []}
-				onmove={(c: Card, to: string) => postMove('?/board', { name: c.name, job, to, sunday })}
-			>
-				{#snippet card(c: Card)}
-					<TrainingCard
-						name={c.name}
-						rota={c.rota}
-						job={jobWord}
-						tone={TRAINING_INFO[job].tone as 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video'}
-						done={c.done}
-						total={c.stage === 'trained' && !c.done ? 0 : c.total}
-					/>
-				{/snippet}
-			</StageBoard>
 		{:else}
 			<div class="dash">
 				<div class="s-12 stack">
@@ -335,21 +234,4 @@
 			</div>
 		{/if}
 	</div>
-{/if}
-
-{#if ask && toStage}
-	<!-- The effect, not the mechanism: what the person becomes and that it only goes up. The
-	     Sunday is a row; the date field under it is the way to change it. -->
-	<ConfirmSheet
-		bind:open={askOpen}
-		title="Mark {firstName(ask.card.name)} as {toWord}?"
-		body={boardMoveEffect({ person: ask.card.name, job: jobWord, to: toStage })}
-		rows={[{ label: 'Sunday', value: sundayWords(sunday) }]}
-		confirmLabel={boardConfirmLabel(toStage)}
-		cancelLabel="Not now"
-		onconfirm={() => answer(true)}
-		oncancel={() => answer(false)}
-	>
-		<Field id="board-sunday" label="The Sunday it happened" type="date" bind:value={sunday} />
-	</ConfirmSheet>
 {/if}

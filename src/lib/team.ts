@@ -502,15 +502,30 @@ export function worshipCurrent(pathname: string, href: string): boolean {
  * The views of the Academy (ui/Tabs), job-first (docs/ACADEMY-PLAN.md, 2026-11-30): Home, the
  * job paths (team only: a worship-only reader has none), the Library (courses, guides,
  * practice and Churchfront in one list; the guides keep their /wiki addresses) and Progress (the
- * one place the numbers live). Four tabs; five is the most an Academy may have.
+ * one place the numbers live). Four tabs, and a fifth, Team training, for the leaders who sign
+ * people off or give learning (`leadsTraining`); five is the most an Academy may have.
  */
 export function academyTabs(roles: readonly AnyRole[] | undefined) {
 	return [
 		{ href: '/my/learn', label: 'Home' },
 		...(can(roles ?? [], 'team.enter') ? [{ href: '/my/learn/paths', label: 'My jobs' }] : []),
 		{ href: LIBRARY.href, label: 'Library' },
-		{ href: '/my/learn/progress', label: 'Progress' }
+		{ href: '/my/learn/progress', label: 'Progress' },
+		...(leadsTraining(roles) ? [{ href: TEAM_TRAINING, label: 'Team training' }] : [])
 	];
+}
+
+/**
+ * The leaders' place in the Academy (DESIGN.md "Team training"): the AV training board (a
+ * Sunday sign-off, `rota.edit`) and assigned learning (`learning.assign`). Its moves and gifts
+ * post to the leaders' own actions on /admin/training and /admin/training/assigned, never a
+ * second write path.
+ */
+export const TEAM_TRAINING = '/my/learn/team';
+
+/** May open Team training: signs people off on the AV board, or gives learning. */
+export function leadsTraining(roles: readonly AnyRole[] | null | undefined): boolean {
+	return can(roles ?? [], 'rota.edit') || can(roles ?? [], 'learning.assign');
 }
 
 const ACADEMY_HOME = { href: '/my/learn', label: 'Academy' };
@@ -581,7 +596,9 @@ export function academyPlace(pathname: string): {
 				: {})
 		};
 	}
-	const tab = ['/my/learn/paths', '/my/learn/progress'].find((t) => under(path, t)) ?? '/my/learn';
+	const tab =
+		['/my/learn/paths', '/my/learn/progress', TEAM_TRAINING].find((t) => under(path, t)) ??
+		'/my/learn';
 	return { tab, crumbs: [ACADEMY_HOME] };
 }
 

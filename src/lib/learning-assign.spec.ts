@@ -1,11 +1,13 @@
 // Assigned learning, the pure words: states, dates, the board's one state per person.
 import { describe, expect, it } from 'vitest';
 import {
+	assignHref,
 	boardState,
 	cleanDue,
 	cleanNote,
 	courseState,
 	dueWords,
+	giveParam,
 	guideState,
 	isPast,
 	linkState,
@@ -80,5 +82,21 @@ describe('the board', () => {
 				today
 			)
 		).toBe('past');
+	});
+});
+
+describe('Assign on a course or a guide', () => {
+	it('opens Assigned learning on the thing, and reads it back', () => {
+		const href = assignHref('course', 'sound-basics');
+		expect(href).toBe('/admin/training/assigned?give=course%3Asound-basics');
+		const q = new URL(href, 'https://hub.test').searchParams.get('give');
+		expect(giveParam(q)).toEqual({ kind: 'course', ref: 'sound-basics' });
+		expect(giveParam('guide:team/how-to')).toEqual({ kind: 'guide', ref: 'team/how-to' });
+	});
+	it('ignores anything that is not a kind and a ref', () => {
+		expect(giveParam(null)).toBeNull();
+		expect(giveParam('')).toBeNull();
+		expect(giveParam('sermon:x')).toBeNull();
+		expect(giveParam('course:')).toBeNull();
 	});
 });

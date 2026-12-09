@@ -9,7 +9,8 @@
 	import CourseLessons from '#lib/components/courses/CourseLessons.svelte';
 	import CheckingNote from '#lib/components/courses/CheckingNote.svelte';
 	import CourseProgressCard from '#lib/components/courses/CourseProgressCard.svelte';
-	import { ActionBar, Card, PageHeader } from '#lib/components/ui/index.js';
+	import { ActionBar, Button, Card, PageHeader } from '#lib/components/ui/index.js';
+	import { assignHref } from '#lib/learning-assign.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -37,6 +38,10 @@
 		back={{ href: '/my/learn/library', label: 'Library' }}
 	>
 		{#snippet actions()}
+			<!-- "Assign" opens Assigned learning on this course (learning.assign; DESIGN.md "Assigned learning"). -->
+			{#if can(page.data.myRoles, 'learning.assign')}
+				<Button variant="secondary" icon="route" href={assignHref('course', c.slug)}>Assign</Button>
+			{/if}
 			{#if can(page.data.myRoles, 'training.edit')}<EditThis href="/admin/courses/{c.slug}" />{/if}
 		{/snippet}
 	</PageHeader>

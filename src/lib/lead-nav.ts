@@ -16,7 +16,7 @@ import {
 	type AdminGroup,
 	type AdminGroupKey
 } from '#lib/admin-nav.js';
-import { inWorship } from '#lib/team.js';
+import { inWorship, leadsTraining, TEAM_TRAINING } from '#lib/team.js';
 
 /** Which frame the page sits in. */
 export type FrameSpace = 'team' | 'worship' | 'hub';
@@ -84,7 +84,19 @@ export function leadGroups(
 	if (!can(roles ?? [], 'admin.enter')) return [];
 	return adminGroupsFor(roles ?? [], { ...(flags ?? {}), team })
 		.filter((g) => !HUB_GROUPS.includes(g.key))
-		.map((g) => ({ ...g, label: LEAD_LABELS[g.key] ?? g.label }));
+		.map((g) => ({ ...g, label: LEAD_LABELS[g.key] ?? g.label, href: leadHref(roles, g) }));
+}
+
+/**
+ * Lead's "Training" opens the Academy's Team training (DESIGN.md "Team training"), where a
+ * leader signs people off and gives learning inside the team's own Academy, when the person may
+ * open it and the destination is the AV one (/admin/training). /admin/training keeps working: the
+ * table, job paths, courses and guides are still there, linked from Team training.
+ */
+function leadHref(roles: Roles, g: AdminGroup): string {
+	return g.key === 'academy' && g.href === '/admin/training' && leadsTraining(roles)
+		? TEAM_TRAINING
+		: g.href;
 }
 
 /** Hub settings: the hub-wide destinations this person may open. */

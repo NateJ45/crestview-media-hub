@@ -43,6 +43,8 @@ describe('leaders lead from their own workspace', () => {
 		expect(av.map((g) => g.key)).toEqual(['today', 'schedule', 'people', 'academy']);
 		expect(av[0].label).toBe(LEAD_LABELS.today);
 		expect(av.find((g) => g.key === 'schedule')?.href).toBe('/admin/schedule');
+		// Lead's Training opens the Academy's Team training (DESIGN.md "Team training").
+		expect(av.find((g) => g.key === 'academy')?.href).toBe('/my/learn/team');
 	});
 
 	it('gives a Creative lead their own desk and nothing of AV', () => {

@@ -20,7 +20,8 @@
 		'/my/learn': 'Academy',
 		'/my/learn/library': 'Library',
 		'/my/learn/paths': 'My jobs',
-		'/my/learn/progress': 'Progress'
+		'/my/learn/progress': 'Progress',
+		'/my/learn/team': 'Team training'
 	};
 
 	let {
