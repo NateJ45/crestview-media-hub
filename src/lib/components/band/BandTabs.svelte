@@ -7,6 +7,7 @@
 	const items = [
 		{ href: '/worship-team/band', label: 'My Sundays' },
 		{ href: '/worship-team/band/rota', label: 'Band rota' },
+		{ href: '/worship-team/band/sets', label: 'Setlists' },
 		{ href: '/worship-team/band/crew', label: 'AV crew' },
 		{ href: '/worship-team/band/me', label: 'Me' }
 	];
