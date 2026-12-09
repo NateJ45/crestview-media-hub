@@ -77,6 +77,7 @@ export const SIGNED_IN_ROUTES = {
 		'/admin',
 		'/admin/all',
 		'/admin/schedule',
+		'/admin/rota-check',
 		'/admin/people',
 		'/admin/people/Pat',
 		'/admin/roster',

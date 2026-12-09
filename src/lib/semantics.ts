@@ -526,6 +526,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/schedule': 'schedule',
 	'/admin/draft': 'draft',
 	'/admin/away': 'schedule',
+	'/admin/rota-check': 'schedule',
 	'/admin/worship': 'worship-docs',
 	'/admin/shoots': 'shoots',
 	'/admin/shoots/spots/new': 'shoots',
