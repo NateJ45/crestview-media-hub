@@ -85,6 +85,24 @@
 					</Card>
 				{/each}
 			</AutoGrid>
+			<Card title="Month summary: extra addresses" label="Extra addresses">
+				<p class="measure">
+					Anyone here gets the month ahead on the 1st, with no names. One address a line.
+				</p>
+				<form method="POST" action="?/extra" class="stack" use:busyEnhance>
+					<Field
+						type="textarea"
+						label="Addresses"
+						id="extra-a"
+						name="addresses"
+						value={data.extra.join('\n')}
+					/>
+					<div class="cluster">
+						<Button type="submit" variant="secondary">Save</Button>
+						{#if form?.extra}<p role="status">{form.extra}</p>{/if}
+					</div>
+				</form>
+			</Card>
 			<Card title="Invite a friend" label="Invite block">
 				<p class="measure">
 					Sits at the foot of team emails with a link to Try a Sunday. Never in sign-in, enquiry or

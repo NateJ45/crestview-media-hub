@@ -1,6 +1,7 @@
 // Writes from the team area. Each one goes to the Sheet through callAction (the Sheet is the
 // master); D1 only changes when the Sheet's "changed" ping brings the new copy back.
 // Every function answers with a plain result the page can show, never throws.
+import { cantAlert, hubTakesAlerts, sendLeaderAlert, type AlertEnv } from './leader-alerts.js';
 import type { ActionResult, Choices, Person, Prefs, SlotKey } from '#lib/rota-types.js';
 import { recordDeclines } from './declines.js';
 import { finishedToday } from '#lib/service-day.js';
@@ -105,6 +106,7 @@ export async function cantMakeIt(
 		};
 	}
 	const trimmed = note.trim().slice(0, NOTE_MAX);
+	const alert = d.sheet as AlertEnv;
 	const r = await callAction(
 		d.sheet,
 		{
@@ -112,7 +114,8 @@ export async function cantMakeIt(
 			by: rota,
 			id,
 			expected: jobs.map((j) => j.slot).join(','),
-			...(trimmed ? { note: trimmed } : {})
+			...(trimmed ? { note: trimmed } : {}),
+			...(hubTakesAlerts(alert) ? { silent: true } : {})
 		},
 		d.fetcher
 	);
@@ -131,6 +134,7 @@ export async function cantMakeIt(
 		jobs.map((j) => j.slot),
 		suggested
 	);
+	await sendLeaderAlert(d.db, alert, cantAlert(s.date, jobs), { fetch: d.fetcher });
 	await afterOk(d);
 	return { ok: true, message: 'Thanks for telling us.' };
 }

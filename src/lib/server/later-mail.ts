@@ -1,7 +1,7 @@
 // The leaders' summary and the emails that come round on a date (docs/REFERENCE.md "Member
 // emails"). Called only from the 5-minute pull, each behind its own switch, through sendToMember.
 // The summary carries counts and kinds only, never a name.
-import { awayBlocks, cantBlocks, datesBlocks, leadersBlocks, yearBlocks } from './member-blocks.js';
+import { awayBlocks, datesBlocks, leadersBlocks, yearBlocks } from './member-blocks.js';
 import { monthDay } from './email-kit.js';
 import { dueNow, type ControlKey } from '#lib/email-controls.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
@@ -22,6 +22,10 @@ import type { MailDeps } from './mail.js';
 import { needsItems } from './rail.js';
 import { accessByEmail } from './sign-in-access.js';
 import { memberEmail } from './sunday-mail.js';
+import { listExtra } from './mail-extra.js';
+import { oneClickLink, stopKey, stopLink, stoppedFor } from './mail-optout.js';
+import { sendMail } from './mail.js';
+import { FROM_NAME } from './member-mail.js';
 
 export type LaterEnv = MemberMailEnv & {
 	MAIL_LEADERS?: string;
@@ -79,43 +83,17 @@ async function leaders(run: Run, env: LaterEnv) {
 	return out;
 }
 
-/** Every morning from 8: what is waiting, as counts. Plus, at once, a job someone cannot make. */
+/** Every morning from 8: what is waiting, as counts; on the 1st the month ahead too. (A job
+ *  someone cannot make is its own alert: leader-alerts.ts.) */
 async function summary(run: Run, env: LaterEnv): Promise<number> {
 	const { db, now } = run;
 	const { day, hour } = churchTime(now);
-	const since = new Date(now.getTime() - 24 * 3600_000).toISOString();
-	const open = (
-		await db
-			.prepare(
-				`SELECT d.id, d.slot, s.date FROM declines d JOIN services s ON s.id = d.service_id
-				 WHERE d.at >= ? AND d.returned_at IS NULL AND s.date >= ?`
-			)
-			.bind(since, day)
-			.all<{ id: string; slot: string; date: string }>()
-	).results;
 	const people = await leaders(run, env);
 	let sent = 0;
 	for (const p of people) {
-		for (const d of open)
-			sent += await post(run, {
-				kind: 'leader-cant',
-				ref: d.id,
-				person: p.rota,
-				setting: 'leaders',
-				essential: true,
-				subject: `${SLOT_INFO[d.slot as keyof typeof SLOT_INFO]?.job ?? 'A job'} is open on ${monthDay(d.date)}`,
-				label: 'Leaders',
-				blocks: (origin) =>
-					cantBlocks({
-						origin,
-						date: d.date,
-						job: SLOT_INFO[d.slot as keyof typeof SLOT_INFO]?.job ?? 'A job'
-					}),
-				why: 'You get this as a leader.'
-			});
 		if (hour < run.controls.leaders.hour || !run.controls.leaders.enabled) continue;
 		const items = await needsItems({}, db, p.roles, day);
-		if (!items.length) continue;
+		if (!items.length && !day.endsWith('-01')) continue;
 		const counts = new Map<string, number>();
 		for (const i of items) counts.set(i.kind, (counts.get(i.kind) ?? 0) + 1);
 		let month = '';
@@ -129,11 +107,63 @@ async function summary(run: Run, env: LaterEnv): Promise<number> {
 			person: p.rota,
 			setting: 'leaders',
 			essential: true,
-			subject: `${items.length} waiting on you`,
+			subject: items.length ? `${items.length} waiting on you` : 'The month ahead',
 			label: 'Leaders',
 			blocks: (origin) => leadersBlocks({ origin, counts: [...counts], month }),
 			why: 'You get this as a leader, on mornings when something is waiting.'
 		});
+	}
+	sent += await extraSummary(run, day, hour);
+	return sent;
+}
+
+/** On the 1st, the month ahead to the extra addresses a leader typed (counts only, no names). */
+async function extraSummary(run: Run, day: string, hour: number): Promise<number> {
+	const control = run.controls.leaders;
+	if (!day.endsWith('-01') || hour < control.hour || !control.enabled) return 0;
+	const { db, env, origin } = run;
+	const [extras, stopped, rows] = await Promise.all([
+		listExtra(db),
+		stoppedFor(db, 'leaders'),
+		servicesInRange(db, day, addDays(day, 31))
+	]);
+	const kind = env.MAIL_TEST_TO?.trim() ? 'leaders-extra-test' : 'leaders-extra';
+	let sent = 0;
+	for (const e of extras) {
+		const person = `extra:${e.id}`;
+		if (stopped.has(stopKey(person))) continue;
+		const claim = await db
+			.prepare(
+				`INSERT OR IGNORE INTO member_mail (kind, ref, person, state, day, created_at)
+				 VALUES (?, ?, ?, 'sending', ?, ?)`
+			)
+			.bind(kind, day, person, day, run.now.toISOString())
+			.run();
+		if (!claim.meta.changes) continue;
+		const unsubscribe = await stopLink(env, origin, person, 'leaders');
+		const mail = memberEmail({
+			subject: 'The month ahead on the media rota',
+			preheader: 'The month ahead.',
+			label: 'Rota',
+			heading: 'The month ahead',
+			blocks: leadersBlocks({
+				origin,
+				counts: [],
+				month: `Coming up this month: ${rows.length} services on the rota.`
+			}),
+			why: 'You get this because a leader added your address.',
+			links: { origin, unsubscribe, oneClick: oneClickLink(env, unsubscribe) }
+		});
+		const res = await sendMail(
+			env,
+			{ fromName: FROM_NAME, tag: 'leaders-extra', ...mail, to: e.address },
+			run.deps
+		);
+		await db
+			.prepare(`UPDATE member_mail SET state = ? WHERE kind = ? AND ref = ? AND person = ?`)
+			.bind(res.ok ? 'sent' : 'failed', kind, day, person)
+			.run();
+		if (res.ok) sent++;
 	}
 	return sent;
 }

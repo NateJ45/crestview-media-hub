@@ -267,6 +267,14 @@ Step 4 of `docs/CREATIVE-SPLIT-PLAN.md` (option B): the hub can send the sign-in
 
 `src/lib/server/friday-mail.ts`, called only from the 5-minute pull. Off unless `MAIL_FRIDAY` is exactly `on`, the mail service is configured (`MAIL_API_KEY` and `MAIL_FROM`; never the relay) and `LINK_SECRET` is set. On a Friday from 9 am to 8 pm church time it sends the same email `POST /api/emails` builds, to everyone with a job on the coming Sunday's first row, at their own address or, with none, the guardian in Roster T ("For Sam: ..."). With `CREATIVE_IN_HUB` on, a Photo or Video only person gets none. Once per person per Sunday by a guarded insert in `creative_mail` (kind `friday`; `friday-test` in test mode), 20 a pull, 3 tries; counts go to `email_sends`. It reads the mirror, so it is as fresh as the last pull. The script's trigger must be deleted at switch-on: docs/SWITCH.md "Friday reminder from the hub".
 
+### Leader alerts (built 2026-12-08, off)
+
+`src/lib/server/leader-alerts.ts`, contract 1.17. The emails the script sends the leaders at once ("I can't make it", a check-in with a clash or a note, training answers, a Sunday problem). With the Worker secret `MAIL_ALERTS` exactly `on` and the mail service, the hub passes `silent` to the action and emails Setup C10's Roster addresses itself; if any send fails it calls `leaderAlert` and the script sends. With `MAIL_TEST_TO` set the hub does not silence the script: the leaders hear as before and the hub's copy goes to the test address. No contacts, away dates or who cannot come.
+
+**Month summary extras.** `/admin/emails` (`emails.manage`) holds up to 10 typed addresses (`mail_extra`, ended never deleted, audit counts only). With `MAIL_LEADERS` on they get the month ahead on the 1st (a count, no names), with a stop link. The leaders' own summary now goes on the 1st even when nothing is waiting.
+
+**Wednesday.** `MAIL_WEEK` sends to Roster D "Gets rota = Yes" (`people[].getsRota`, contract 1.17), staff readers included; with an older script it falls back to everyone on a rota.
+
 ### Creative emails (built 2026-12-06, off)
 
 Step 6 of `docs/CREATIVE-SPLIT-PLAN.md`. `src/lib/server/creative-mail.ts`, table `creative_mail` (migration 0185, app-owned). Off unless the Worker secret `CREATIVE_EMAILS` is exactly `on` AND a sender is configured ("Hub mail"): off, the pull reads, writes and sends nothing for it. Only the 5-minute pull calls `runCreativeMail`; it never throws and never logs a name, address or body. How to turn it on: docs/SWITCH.md "Creative emails".
