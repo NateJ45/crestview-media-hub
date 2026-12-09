@@ -146,6 +146,15 @@ describe('the pure rules', () => {
 		expect(aheadOf(rows, 'Pat', '2026-03-01', c)).toEqual({ said: 1, of: 3 });
 	});
 
+	it('counts new people only once the rota reaches back before this year', () => {
+		const older = [
+			{ id: 'z', date: '2025-12-28', special: false, slots: { tradSound: 'Pat', contPro: 'Bo' } },
+			...rows
+		] as never[];
+		// Pat and Bo served in 2025; the other five are new in 2026.
+		expect(teamYear(older, '2026-03-01').newThisYear).toBe(5);
+	});
+
 	it('sums the team year without people in it', () => {
 		const y = teamYear(rows, '2026-03-01');
 		expect(y).toEqual({
@@ -154,7 +163,8 @@ describe('the pure rules', () => {
 			fullyCovered: 2,
 			jobsDone: 17,
 			served: 7,
-			newThisYear: 7
+			// The rows start this year, so nobody can be told apart as new.
+			newThisYear: null
 		});
 	});
 });

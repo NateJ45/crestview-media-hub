@@ -123,8 +123,11 @@ export interface TeamYear {
 	jobsDone: number;
 	/** People who held at least one job this year (a count). */
 	served: number;
-	/** People whose first Sunday ever was this year (a count). */
-	newThisYear: number;
+	/**
+	 * People whose first Sunday ever was this year (a count). Null while the rota holds nothing
+	 * from before this year, when everyone would look new.
+	 */
+	newThisYear: number | null;
 }
 
 /** The team's year so far, counts only. */
@@ -163,7 +166,9 @@ export function teamYear(rows: readonly Row[], today: string): TeamYear {
 		fullyCovered: [...days.values()].filter((d) => d.needed > 0 && d.open === 0).length,
 		jobsDone,
 		served: people.size,
-		newThisYear: [...first.values()].filter((d) => d.startsWith(year)).length
+		newThisYear: rows.some((r) => dayOf(r) < `${year}-01-01`)
+			? [...first.values()].filter((d) => d.startsWith(year)).length
+			: null
 	};
 }
 
