@@ -174,7 +174,7 @@ Way back: `npx wrangler secret delete MAIL_FRIDAY`, then recreate the Friday 9 a
 
 **Never both.** For each kind: delete the script trigger (Apps Script, Triggers), then run the command. Do them one at a time and check `/admin/emails/history` after the next send. Nothing that touches a Sunday email moves within three weeks of a special service.
 
-**First, once.** In `AV Rota/deploy`: `clasp push`, then `clasp deployments` and `clasp deploy -i` with the "Media hub" id (contract 1.17).
+**Done 2026-12-08.** The script (contract 1.17) is pushed, web app Version 22, and the hub reads "Gets rota". `MAIL_TEST_TO` is set. A sample of every email was sent to a leader in test mode; that checks the sender and the look, not what each switch picks up from live data. No kind switch has been on yet.
 
 **Before the first real switch.** `MAIL_TEST_TO` must be gone (`npx wrangler secret delete MAIL_TEST_TO`), and no kind switch you have not gone live with may be set: removing test mode starts every switch that is on.
 
