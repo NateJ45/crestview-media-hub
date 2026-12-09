@@ -349,6 +349,7 @@
 			<Fold title="Sheet and hub" figure={overlapFigure(data.avOverlap, now)}>
 				<AvOverlap
 					overlap={data.avOverlap}
+					signIn={data.avSignIn}
 					stamp={fmtStamp}
 					ago={(iso) => fmtAgo(iso, now)}
 					{now}

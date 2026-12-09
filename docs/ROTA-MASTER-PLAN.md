@@ -237,7 +237,7 @@ C10 (AV leaders) becomes a hub list that only admins change, on the Roles screen
 setting EMAIL-PLAN already names. Roster D ("Gets rota") lands in the hub here too, which is
 also what `MAIL_WEEK` needs. The coordinator Roster and Setup pages keep working, now writing
 D1. Sign-in is the one place a mistake locks people out, so this step gets its own comparison:
-for every Roster row and every C10 name, the D1 answer equals the Sheet's.
+for every Roster row and every C10 name, the D1 answer equals the Sheet's. Built 2026-12-08, the sign-in part: the C10 hub list, `accessFor` reading D1 once the switch is on, the comparison on every pull (docs/REFERENCE.md "AV rota in the hub"); the Roster and Setup pages writing D1 belong with A2.
 
 **E. Emails off the script.** Section 2's order. It has to finish before A5, because once the
 script stops reading the AV rota it can no longer build a Wednesday or Friday email. Calendar
