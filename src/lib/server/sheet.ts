@@ -1,13 +1,8 @@
-// The rota's one write door (callAction) and the signing helpers. The Sheet and its script are
+// The rota's one write door (callAction). The Sheet and its script are
 // retired (2026-12-09, docs/ROTA-MASTER-PLAN.md A9): every rota write is answered by the hub
 // (av-rota.ts, creative-rota.ts) and nothing here makes a request. The snapshot shape and its
 // contract check stay: the mirror and the dev seed (fixtures/snapshot.json) speak it.
 //
-// The signing helpers are still used by POST /api/worship-docs.
-//
-// sig = hex(HMAC_SHA256(secret, ts + "." + payload)). The key is the secret string's
-// UTF-8 bytes, exactly as Apps Script's Utilities.computeHmacSha256Signature(value, key)
-// uses a string key: the hex secret is NOT decoded to bytes first.
 
 import fixture from '../../../fixtures/snapshot.json';
 import {
@@ -21,87 +16,9 @@ import {
 import { hubAvAction } from './av-rota.js';
 import { cantMakeItSplit, hubCreativeAction } from './creative-rota.js';
 
-/** Reject a signed message whose ts is further than this from now. */
-export const MAX_SKEW_MS = 300_000;
-
 export interface SheetEnv {
-	/** Signs POST /api/worship-docs only (the script's worship import, until Resend inbound). */
-	SHEET_SECRET?: string;
 	/** The hub's database: every rota write is answered from its tables. */
 	DB?: D1Database;
-}
-
-export interface Signed {
-	ts: string;
-	payload: string;
-	sig: string;
-}
-
-const enc = new TextEncoder();
-
-async function hmacKey(secret: string, usage: 'sign' | 'verify'): Promise<CryptoKey> {
-	return crypto.subtle.importKey(
-		'raw',
-		enc.encode(secret),
-		{ name: 'HMAC', hash: 'SHA-256' },
-		false,
-		[usage]
-	);
-}
-
-function toHex(buf: ArrayBuffer): string {
-	return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-function fromHex(hex: string): Uint8Array<ArrayBuffer> | null {
-	if (hex.length % 2 !== 0 || !/^[0-9a-f]*$/i.test(hex)) return null;
-	const out = new Uint8Array(hex.length / 2);
-	for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-	return out;
-}
-
-/** Lowercase hex HMAC-SHA256 of message under the secret's UTF-8 bytes. */
-export async function hmacHex(secret: string, message: string): Promise<string> {
-	const key = await hmacKey(secret, 'sign');
-	return toHex(await crypto.subtle.sign('HMAC', key, enc.encode(message)));
-}
-
-/** Sign a payload string: { ts, payload, sig }. */
-export async function sign(secret: string, payload: string, now = Date.now()): Promise<Signed> {
-	const ts = String(now);
-	return { ts, payload, sig: await hmacHex(secret, `${ts}.${payload}`) };
-}
-
-export type VerifyFailure = 'malformed' | 'expired' | 'bad_signature';
-export type VerifyResult = { ok: true; payload: unknown } | { ok: false; reason: VerifyFailure };
-
-/**
- * Check a signed message. The compare is constant-time (crypto.subtle.verify).
- * On success the payload is returned parsed.
- */
-export async function verify(
-	secret: string,
-	msg: unknown,
-	now = Date.now()
-): Promise<VerifyResult> {
-	if (!secret) return { ok: false, reason: 'bad_signature' };
-	if (typeof msg !== 'object' || msg === null) return { ok: false, reason: 'malformed' };
-	const { ts, payload, sig } = msg as Record<string, unknown>;
-	if (typeof ts !== 'string' || typeof payload !== 'string' || typeof sig !== 'string') {
-		return { ok: false, reason: 'malformed' };
-	}
-	if (!/^\d{1,16}$/.test(ts)) return { ok: false, reason: 'malformed' };
-	if (Math.abs(now - Number(ts)) > MAX_SKEW_MS) return { ok: false, reason: 'expired' };
-	const sigBytes = fromHex(sig);
-	if (!sigBytes || sigBytes.length !== 32) return { ok: false, reason: 'bad_signature' };
-	const key = await hmacKey(secret, 'verify');
-	const good = await crypto.subtle.verify('HMAC', key, sigBytes, enc.encode(`${ts}.${payload}`));
-	if (!good) return { ok: false, reason: 'bad_signature' };
-	try {
-		return { ok: true, payload: JSON.parse(payload) };
-	} catch {
-		return { ok: false, reason: 'malformed' };
-	}
 }
 
 export class ContractError extends Error {
