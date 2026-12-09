@@ -52,6 +52,8 @@
 	let mode = $state<'rich' | 'markdown'>('rich');
 	let saveOpen = $state(false);
 	let goLive = $state(false);
+	// Ticked for a post that has never been sent; a sent post shows when instead (sent at most once).
+	let sendIt = $state(untrack(() => !data.sent));
 	let submitting = $state(false);
 
 	const sizeOf = (a: string) => data.sizes[a as keyof typeof data.sizes] ?? 0;
@@ -236,6 +238,19 @@
 					previewTitle={title || 'Team news'}
 				/>
 				{#if f?.field === 'body'}<Notice bad>{f.message}</Notice>{/if}
+				{#if !data.sent}
+					<Field
+						type="checkbox"
+						label="Email and push this to the team"
+						id="news-send"
+						name="send"
+						value="1"
+						bind:checked={sendIt}
+						hint="Emails the {reach === 1
+							? '1 person'
+							: `${reach} people`} this is for who have not turned team news emails off, and tells phones that allow it. It goes once: later edits never send again. Untick to keep it in the hub only."
+					/>
+				{/if}
 			</FormLayout>
 
 			<SaveSheet
@@ -249,25 +264,39 @@
 			/>
 		</form>
 
-		<form id="pub-form" method="POST" action="?/publish" use:enhance={submit} hidden></form>
+		<form id="pub-form" method="POST" action="?/publish" use:enhance={submit} hidden>
+			{#if sendIt && !data.sent}<input type="hidden" name="send" value="1" />{/if}
+		</form>
 		<form id="archive-form" method="POST" action="?/archive" use:enhance={submit} hidden></form>
 	{/if}
 
 	<!-- The cards under the form keep the form's measure, so nothing is wider than what is above it. -->
 	<div class="head-col" style:--head-m="960px">
-		{#if !archived && data.email}
-			<Card pad="lg" title="Email">
-				{#if data.email.asked}
-					<p>Emailed to the people this is for.</p>
-				{:else}
-					<p>It goes in the Monday summary. Send it today if it cannot wait.</p>
-					<form method="POST" action="?/emailNow" use:enhance={submit}>
-						<Button type="submit" variant="secondary">
-							Email {data.email.count}
-							{data.email.count === 1 ? 'person' : 'people'} now
-						</Button>
-					</form>
-				{/if}
+		{#if data.sent}
+			<Card pad="lg" title="Sent to the team" figure={fmtStamp(data.sent.at)}>
+				<p>
+					Sent to the team on {fmtStamp(data.sent.at)}. Later edits and republishing never send it
+					again.
+				</p>
+				<p>
+					{#if data.sent.done}
+						Sent to {data.sent.emailed}
+						{data.sent.emailed === 1 ? 'person' : 'people'} by email.
+					{:else}
+						Sending to {data.sent.recipients}
+						{data.sent.recipients === 1 ? 'person' : 'people'}.
+					{/if}
+				</p>
+			</Card>
+		{:else if !archived && data.doc.published}
+			<Card pad="lg" title="Not sent to the team yet">
+				<p>
+					This is live in the hub, but the team has not been emailed or told on their phones about
+					it. You can do that once.
+				</p>
+				<form method="POST" action="?/send" use:enhance={submit}>
+					<Button type="submit" variant="secondary">Send to the team</Button>
+				</form>
 			</Card>
 		{/if}
 		{#if !archived && data.live && data.doc.published}

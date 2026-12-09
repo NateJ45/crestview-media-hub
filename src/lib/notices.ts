@@ -26,6 +26,10 @@ export type ForYouKind =
 	| 'checkin'
 	| 'training'
 	| 'news'
+	// A news post a leader sent to the team with "Email and push this to the team" (news-send.ts), for
+	// three days after the send. Pushed as "Team news" plus the post's title, nothing else; a post
+	// sent hub-only stays plain `news`, never pushed.
+	| 'news-push'
 	| 'meeting'
 	| 'signedoff'
 	| 'course'
@@ -149,6 +153,7 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	checkin: meta('requests', 'answer', 'edit', 'cam', 'Check-in', true),
 	training: meta('requests', 'answer', 'route', 'cam', 'Training form', true),
 	news: meta('updates', 'heads', 'mail', 'sound', 'News'),
+	'news-push': meta('updates', 'heads', 'mail', 'sound', 'News', true),
 	meeting: meta('meetings', 'answer', 'clock', 'stream', 'Meeting', true),
 	signedoff: meta('updates', 'heads', 'medal', 'video', 'Sign-off'),
 	course: meta('updates', 'fyi', 'book', 'video', 'Course'),

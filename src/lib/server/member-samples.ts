@@ -112,7 +112,7 @@ export const MEMBER_SAMPLES = {
 			})
 	],
 	news: [
-		'Team news, "Email now"',
+		'Team news, sent to the team',
 		'Team news',
 		'New in-ear packs in the booth',
 		'Team news',
@@ -120,8 +120,9 @@ export const MEMBER_SAMPLES = {
 			b.newsBlocks({
 				origin,
 				path: '/my/news',
-				words:
-					'The new packs are charged and labelled. Try yours at rehearsal and say how it sounds.'
+				body: b.newsBodyBlocks(
+					'The new packs are charged and labelled.\n\nBefore Sunday:\n\n- Try yours at rehearsal\n- Say how it sounds'
+				)
 			})
 	],
 	academy: [

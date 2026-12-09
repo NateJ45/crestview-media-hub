@@ -12,6 +12,7 @@ import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 import { createAnnouncement } from './announcements';
 import { publish, saveDraft } from './documents';
+import { markNewsSent } from './news-send';
 import { claimShoot, createShoot } from './shoots';
 import { loadXp, markXpSeen } from './xp';
 import { answerMeeting, createMeeting } from './meetings';
@@ -85,6 +86,7 @@ async function news(title: string, audience = 'all') {
 		'Sam'
 	);
 	await publish(db, made.doc.id, 'Sam');
+	return made.doc.slug;
 }
 
 async function meeting(title: string, audience = 'all', date = '2026-11-28') {
@@ -149,6 +151,34 @@ describe('the pieces', () => {
 });
 
 describe('forYou', () => {
+	it('carries a post sent with the phone tick as news-push for three days, and every other post as news', async () => {
+		const sent = await news('Sent placeholder');
+		await news('Hub only placeholder');
+		await markNewsSent(db, { slug: sent, by: 'Sam', recipients: 2 }, new Date());
+		const { items } = await forYou(db, pat());
+		const mine = items.filter((i) => i.kind === 'news' || i.kind === 'news-push');
+		expect(mine.map((i) => [i.kind, i.title]).sort()).toEqual([
+			['news', 'Hub only placeholder'],
+			['news-push', 'Sent placeholder']
+		]);
+		// A post appears once, as one kind or the other.
+		expect(new Set(mine.map((i) => i.title)).size).toBe(2);
+		// Four days on it is an ordinary news item again, and is never pushed.
+		const later = new Date(Date.now() + 4 * 86_400_000).toISOString();
+		const after = (await forYou(db, pat(later))).items.filter(
+			(i) => i.kind === 'news' || i.kind === 'news-push'
+		);
+		expect(after.map((i) => i.kind)).toEqual(['news', 'news']);
+	});
+
+	it('does not carry a sent post to someone it is not for', async () => {
+		const slug = await news('Band placeholder', 'worship');
+		await markNewsSent(db, { slug, by: 'Sam', recipients: 1 }, new Date());
+		const kinds = await kindsOf(pat());
+		expect(kinds).not.toContain('news-push');
+		expect(kinds).not.toContain('news');
+	});
+
 	it('gives a volunteer their own ask, offers, Sunday and news, never leader kinds', async () => {
 		await ask('r1', 'Pat', '2026-11-20T12:00:00.000Z');
 		await ask('r2', 'Jordan', '2026-11-20T13:00:00.000Z', '2026-12-06', 'tradPro');

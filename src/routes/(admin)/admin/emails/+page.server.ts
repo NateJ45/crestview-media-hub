@@ -4,7 +4,7 @@ import { loadEmailPreview } from '#lib/server/email-preview-data.js';
 import { requireCan } from '#lib/server/guards.js';
 import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
-import { EMAIL_CONTROLS, type ControlKey } from '#lib/email-controls.js';
+import { EMAIL_CONTROLS, switchOn, type ControlKey } from '#lib/email-controls.js';
 import { controlSample } from '#lib/server/email-control-samples.js';
 import { readControls, shareWords } from '#lib/server/email-controls.js';
 import { readShare, SHARE_SLUG } from '#lib/email-share.js';
@@ -40,7 +40,7 @@ export const load: PageServerLoad = async ({ url, locals, depends }) => {
 		group: c.group,
 		state: !c.secrets.length
 			? 'Sheet'
-			: !c.secrets.some((s) => (env as unknown as Record<string, string>)[s] === 'on')
+			: !switchOn(c, (s) => (env as unknown as Record<string, string>)[s])
 				? 'Not switched on'
 				: controls[key as ControlKey].enabled
 					? 'On'
