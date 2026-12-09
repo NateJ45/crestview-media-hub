@@ -7,7 +7,9 @@ import {
 	minusMinutes,
 	myCalendar,
 	serviceTime,
+	academyPlace,
 	academyTabs,
+	leadsTraining,
 	hasAcademy,
 	inWorship,
 	teamWorkspace,
@@ -110,6 +112,7 @@ describe('the three areas', () => {
 		expect(area('academy')).toEqual(['/my/learn']);
 		expect(area('team')).toEqual([
 			'/my/team',
+			'/my/insights',
 			'/my/news',
 			'/my/series',
 			'/my/chat',
@@ -196,6 +199,14 @@ describe('the three areas', () => {
 		// Gear is a Team item, not an Academy tab: five is the most an Academy may have.
 		expect(hrefs(['volunteer'])).not.toContain('/my/gear');
 		expect(hrefs(['volunteer'])).toHaveLength(4);
+		// Team training is the leaders' fifth place: sign-offs or giving learning, never a volunteer.
+		expect(hrefs(['volunteer'])).not.toContain('/my/learn/team');
+		expect(hrefs(['guest', 'worship'])).not.toContain('/my/learn/team');
+		expect(hrefs(['coordinator'])).toContain('/my/learn/team');
+		expect(hrefs(['coordinator'])).toHaveLength(5);
+		expect(leadsTraining(['volunteer'])).toBe(false);
+		expect(leadsTraining(['coordinator'])).toBe(true);
+		expect(academyPlace('/my/learn/team').tab).toBe('/my/learn/team');
 		expect(hasAcademy(['guest', 'worship'])).toBe(true);
 		expect(hasAcademy(['guest', 'viewer'])).toBe(false);
 	});
@@ -223,7 +234,7 @@ describe('the Team groups', () => {
 			['/my/requests', '/my/shoots', '/my/social', '/my/todos'].sort()
 		);
 		expect(inGroup('kit').sort()).toEqual(['/my/brand', '/my/galleries', '/my/gear']);
-		expect(inGroup('people').sort()).toEqual(['/my/series', '/my/team']);
+		expect(inGroup('people').sort()).toEqual(['/my/insights', '/my/series', '/my/team']);
 		expect(guestWorkspace.find((i) => i.href === '/my/social?account=youth')?.group).toBe('work');
 	});
 });

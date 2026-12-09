@@ -45,11 +45,14 @@
 	let {
 		board,
 		today,
-		ongive
+		ongive,
+		base = ''
 	}: {
 		board: { person: string; items: Item[] }[];
 		today: string;
 		ongive: () => void;
+		/** The page whose actions answer (Team training posts to /admin/training/assigned). */
+		base?: string;
 	} = $props();
 
 	type Row = Item & { person: string; progress: string; given: string };
@@ -120,7 +123,7 @@
 {#snippet end(r: Row)}
 	<form
 		method="POST"
-		action="?/end"
+		action="{base}?/end"
 		use:enhance={() =>
 			async ({ result, update }) => {
 				await update({ reset: false });
@@ -145,7 +148,7 @@
 	href={(r) => `/admin/people/${encodeURIComponent(r.person)}`}
 	phoneFacts={3}
 	rowmenu={(r) => [
-		[{ label: 'End', icon: 'close', onselect: () => menuAction('?/end', { id: r.id }) }]
+		[{ label: 'End', icon: 'close', onselect: () => menuAction(`${base}?/end`, { id: r.id }) }]
 	]}
 >
 	{#snippet toolbar()}

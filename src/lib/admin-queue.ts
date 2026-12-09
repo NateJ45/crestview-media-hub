@@ -6,6 +6,9 @@
 // the offer's row. Counts come from the data the overview already loads; nothing here decides
 // what an open slot or an enquiry is.
 import { SLOT_INFO } from './admin-info.js';
+import { SERVICE_KIND_LABELS, isServiceKind } from './band.js';
+
+const bandKindLabel = (k: string) => (isServiceKind(k) ? SERVICE_KIND_LABELS[k] : 'Band');
 import type { SlotKey } from './rota-types.js';
 import { shortHandedWords } from './shoot-reminders.js';
 import type { LeaderTeam } from './capabilities.js';
@@ -27,6 +30,7 @@ export type QueueKey =
 	| 'events'
 	| 'prep'
 	| 'upkeep'
+	| 'band'
 	| 'requests'
 	| 'enquiries'
 	| 'signoffs'
@@ -77,6 +81,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	events: { kind: 'Event', when: 'later' },
 	prep: { kind: 'Prep', when: 'sunday' },
 	upkeep: { kind: 'Upkeep', when: 'later' },
+	band: { kind: 'Band', when: 'sunday' },
 	requests: { kind: 'Request', when: 'later' },
 	enquiries: { kind: 'Enquiry', when: 'later' },
 	signoffs: { kind: 'Sign-off', when: 'later' },
@@ -124,6 +129,9 @@ export const QUEUE_DESK: Record<QueueKey, LeaderTeam[] | null> = {
 	events: null,
 	prep: null,
 	upkeep: ['av'],
+	// The band desk is not a Leaders desk: the row reaches admins here (band.manage); a worship
+	// leader sees the same words on the band Schedule itself.
+	band: ['av'],
 	requests: null,
 	enquiries: null,
 	signoffs: ['av', 'creative'],
@@ -247,6 +255,12 @@ export interface QueueInput {
 	 * row for all of them; never red, "Overdue" is the strongest word.
 	 */
 	upkeep?: { what: string; where: string; overdue: boolean }[];
+	/**
+	 * Band services in the next three weeks that need the band and are still short of a worship
+	 * leader or the minimum band (band.manage, `bandForQueue`): the day in words, the kind of
+	 * service and what is "Not yet" found. Calm words, never red.
+	 */
+	band?: { date: string; day: string; label: string; words: string[] }[];
 	/** New media requests nobody has looked at (requests.manage only), oldest first. */
 	requests?: { id: string; title: string; kind: string }[];
 	/** Sundays with open jobs, soonest first (every open job, whatever row stands for it). */
@@ -724,6 +738,20 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			icon: 'clock'
 		});
 	}
+	if (q.band?.length) {
+		const [first] = q.band;
+		const one = q.band.length === 1;
+		out.push({
+			key: 'band',
+			title: one
+				? `The ${first.label} band for ${first.day} is not complete`
+				: `${q.band.length} band services are not complete`,
+			detail: one ? first.words.join('. ') : `Soonest: ${first.label}, ${first.day}.`,
+			date: first.date,
+			href: '/admin/worship/band',
+			icon: 'calendar'
+		});
+	}
 	if (q.requests?.length) {
 		const [first] = q.requests;
 		const one = q.requests.length === 1;
@@ -1148,6 +1176,8 @@ export interface QueueSource {
 	prep?: { id: string; what: string; from: string; sunday: string }[];
 	/** Only read for people with `gear.manage`: upkeep jobs due today or past. */
 	upkeep?: { what: string; where: string; overdue: boolean }[];
+	/** Only read for people with `band.manage` while the band rota is on: services still short. */
+	band?: { date: string; kind: string; name: string; words: string[] }[];
 	/** Only read for people with `requests.manage`: new media requests. */
 	requests?: { id: string; title: string; kind: string }[];
 	/** Only read for people with `rota.read`. */
@@ -1274,6 +1304,12 @@ export function queueInputFrom(
 		events: (d.events ?? []).map((e) => ({ ...e, day: o.day(e.date) })),
 		prep: (d.prep ?? []).map((p) => ({ ...p, day: o.day(p.sunday) })),
 		upkeep: d.upkeep ?? [],
+		band: (d.band ?? []).map((b) => ({
+			date: b.date,
+			day: o.day(b.date),
+			label: b.name || bandKindLabel(b.kind),
+			words: b.words
+		})),
 		enquiries: o.enquiries,
 		// One desk's sign-offs: Photo and Video on the Creative desk.
 		signOffs: d.signOffs.filter((x) => jobWordTeam(x.job) === desk),

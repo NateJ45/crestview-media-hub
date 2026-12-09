@@ -353,6 +353,33 @@ export const adminPages: AdminPage[] = [
 		title: 'Worship documents',
 		lede: 'The orders of worship and blocking chart from the planner, per Sunday, as they came in.'
 	},
+	// The worship band desk (docs/DESIGN.md "Band desk", docs/REFERENCE.md "Worship band rota"). The
+	// band is not a Leaders desk (no `teams`): a worship lead reaches it from the Schedule destination,
+	// and every page and action checks its own capability and the hub setting `bandRota` (off: 404).
+	{
+		href: '/admin/worship/band',
+		cap: 'band.read',
+		icon: 'calendar',
+		label: 'Schedule',
+		title: 'Band schedule',
+		lede: 'Who plays and sings each Sunday: the next eight services, seat by seat.'
+	},
+	{
+		href: '/admin/worship/band/people',
+		cap: 'band.people',
+		icon: 'team',
+		label: 'People',
+		title: 'Band people',
+		lede: 'Who is on the band, what each person plays or sings, and adding or taking someone off.'
+	},
+	{
+		href: '/admin/worship/band/setup',
+		cap: 'band.manage',
+		icon: 'list',
+		label: 'Setup',
+		title: 'Band setup',
+		lede: 'The positions, the usual band for each kind of service, and the usual call time.'
+	},
 	{
 		href: '/admin/wiki',
 		cap: 'worship.guides',
@@ -892,13 +919,23 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/creative/schedule', label: 'Sundays' },
 			{ href: '/admin/draft' },
 			{ href: '/admin/worship' },
+			// Band is one page with three views. It sits before Events so a worship lead's Schedule
+			// opens on it; Meetings moved behind More to keep the strip at five.
+			{
+				href: '/admin/worship/band',
+				label: 'Band',
+				children: [
+					{ href: '/admin/worship/band', label: 'Schedule' },
+					{ href: '/admin/worship/band/people', label: 'People' },
+					{ href: '/admin/worship/band/setup', label: 'Setup' }
+				]
+			},
 			{
 				href: '/admin/events',
 				children: [{ href: '/admin/events' }, { href: '/admin/shoots' }]
-			},
-			{ href: '/admin/meetings' }
+			}
 		],
-		overflow: [{ href: '/admin/away' }]
+		overflow: [{ href: '/admin/meetings' }, { href: '/admin/away' }]
 	},
 	{
 		key: 'people',

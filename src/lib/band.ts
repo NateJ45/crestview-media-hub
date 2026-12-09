@@ -2,6 +2,8 @@
 // service, skill levels, the minimum-band check and the service key. The tables and every write
 // are server/band-rota.ts. Words are neutral: a gap is "Not yet", never red.
 
+import { covers, type AwayRow } from '#lib/away-dates.js';
+
 export const POSITION_KINDS = ['lead', 'voice', 'instrument'] as const;
 export type PositionKind = (typeof POSITION_KINDS)[number];
 export const isPositionKind = (v: unknown): v is PositionKind =>
@@ -153,4 +155,109 @@ export function minimumBand(
 	if (!voices.length) missing.push('Not yet: a voice');
 	if (!rhythm.length) missing.push('Not yet: a rhythm instrument (keys, acoustic guitar or organ)');
 	return { ok: missing.length === 0, missing };
+}
+
+// ---------- warnings (the band desk) ----------
+// Things worth a second look when a leader puts a name on a seat. Neutral words, never red, and a
+// warning never blocks a save (the same rule as the AV Schedule's `state-check`).
+
+/** A "most a month" answer as a number; 0 means no limit was given. */
+export function bandMonthMax(answer: string): number {
+	const n = Number.parseInt(answer, 10);
+	return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+export type SlotWarningKind = 'away' | 'busy' | 'monthly' | 'position';
+
+export interface SlotWarning {
+	kind: SlotWarningKind;
+	word: string;
+}
+
+/** What the check needs to know about one person for one seat. */
+export interface SeatFacts {
+	away: boolean;
+	/** Holds another seat on this same service. */
+	busy: boolean;
+	/** Band services they already hold in this seat's month, this service left out. */
+	monthCount: number;
+	/** Their most a month (0 = none given). */
+	max: number;
+	/** Their level for the seat's position; null = not marked as playing it. */
+	level: SkillLevel | null;
+}
+
+export function slotWarnings(f: SeatFacts): SlotWarning[] {
+	const out: SlotWarning[] = [];
+	if (f.away) out.push({ kind: 'away', word: 'Away that day' });
+	if (f.busy) out.push({ kind: 'busy', word: 'Already on this service' });
+	if (f.max > 0 && f.monthCount + 1 > f.max)
+		out.push({ kind: 'monthly', word: `Past their ${f.max} a month` });
+	if (f.level === null) out.push({ kind: 'position', word: 'Not marked as playing this' });
+	else if (f.level === 'learning') out.push({ kind: 'position', word: 'Still learning this' });
+	return out;
+}
+
+/** One service as the facts need it: its key, date and the held seats. */
+export interface FactService {
+	key: string;
+	date: string;
+	seats: { positionId: string; seat: number; person: string }[];
+}
+
+export interface FactPerson {
+	rota: string;
+	max: number;
+	skills: Record<string, SkillLevel>;
+}
+
+/**
+ * The facts for putting `person` in a seat of `service`. `services` is every service loaded (for
+ * the month count), `away` the person's live away rows. Pure, so the page and the tests agree.
+ */
+export function factsFor(i: {
+	person: FactPerson;
+	service: FactService;
+	positionId: string;
+	seat: number;
+	services: readonly FactService[];
+	away: readonly Pick<AwayRow, 'kind' | 'from' | 'to' | 'week'>[];
+}): SeatFacts {
+	const { person, service } = i;
+	const mine = (s: FactService) => s.seats.some((x) => x.person === person.rota);
+	const month = service.date.slice(0, 7);
+	return {
+		away: i.away.some((r) => covers(r, service.date)),
+		busy: service.seats.some(
+			(x) => x.person === person.rota && !(x.positionId === i.positionId && x.seat === i.seat)
+		),
+		monthCount: i.services.filter(
+			(s) => s.key !== service.key && s.date.slice(0, 7) === month && mine(s)
+		).length,
+		max: person.max,
+		level: person.skills[i.positionId] ?? null
+	};
+}
+
+export interface ServiceWarning {
+	kind: 'no-leader' | 'short';
+	word: string;
+}
+
+/** What a whole service is still short of: a worship leader, then the minimum band. */
+export function serviceWarnings(
+	seats: readonly FilledSeat[],
+	positions: readonly BandPosition[] = DEFAULT_POSITIONS
+): ServiceWarning[] {
+	const kindOf = new Map(positions.map((p) => [p.id, p.kind]));
+	const out: ServiceWarning[] = [];
+	const leader = seats.some((s) => s.person.trim() !== '' && kindOf.get(s.positionId) === 'lead');
+	if (!leader) out.push({ kind: 'no-leader', word: 'No worship leader yet' });
+	const min = minimumBand(seats, positions);
+	if (!min.ok)
+		out.push({
+			kind: 'short',
+			word: `Short of the minimum band: ${min.missing.map((m) => m.replace(/^Not yet: /, '')).join(', ')}`
+		});
+	return out;
 }

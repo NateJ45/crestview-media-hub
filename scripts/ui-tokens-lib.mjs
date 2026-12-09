@@ -55,7 +55,7 @@ const AREA_RULES = [
 	],
 	[
 		'admin',
-		/^src\/lib\/components\/(admin|content|wiki|library|search|social|health|minors)\//,
+		/^src\/lib\/components\/(admin|content|wiki|library|search|social|health|minors|schedule)\//,
 		/^src\/routes\/\(admin\)\//
 	]
 ];

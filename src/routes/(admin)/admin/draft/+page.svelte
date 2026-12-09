@@ -27,7 +27,7 @@
 	import { copyPreview, emptyJobs, resultLine } from '#lib/draft-copy.js';
 	import DraftHelper from '#lib/components/admin/DraftHelper.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
-	import EditCell from '../EditCell.svelte';
+	import EditCell from '#lib/components/admin/EditCell.svelte';
 	import { fmtDay, fmtStamp, rowLabel } from '../format.js';
 	import type { PageProps } from './$types';
 

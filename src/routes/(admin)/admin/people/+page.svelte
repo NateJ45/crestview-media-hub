@@ -2,8 +2,16 @@
 	// People: one row per person on the rota, a column per job showing Trained or Learning, a
 	// search and a job filter in the toolbar (phone cards list only the jobs someone is on). A row opens that person's page. Status chips use one fixed status
 	// style (TrainingChip); the job colour stays in the column header.
+	import { page } from '$app/state';
+	import { can as may } from '#lib/capabilities.js';
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
-	import { DataTable, EmptyState, FilterBar, TrainingChip } from '#lib/components/ui/index.js';
+	import {
+		Button,
+		DataTable,
+		EmptyState,
+		FilterBar,
+		TrainingChip
+	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import JoinLink from '#lib/components/admin/JoinLink.svelte';
 	import PeopleList from '#lib/components/admin/PeopleList.svelte';
@@ -90,6 +98,10 @@
 >
 	{#snippet actions()}
 		<JoinLink variant="primary" />
+		<!-- One look at a person, with the leaders' part, is in the team directory (DESIGN.md "Team directory and profiles"). -->
+		{#if may(page.data.myRoles, 'team.directory')}
+			<Button href="/my/team" variant="secondary" icon="team">Team directory</Button>
+		{/if}
 	{/snippet}
 </AdminHeader>
 

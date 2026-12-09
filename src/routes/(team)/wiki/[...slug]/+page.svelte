@@ -27,6 +27,8 @@
 	import SourceDocs from '#lib/components/library/SourceDocs.svelte';
 	import SharePanel from '#lib/components/SharePanel.svelte';
 	import { page as route } from '$app/state';
+	import { can } from '#lib/capabilities.js';
+	import { assignHref } from '#lib/learning-assign.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -43,6 +45,13 @@
 	const checklist = $derived(isJobSection(p.slug));
 	const headings = $derived(contentsOf(data.doc.headings));
 	const trainer = $derived(data.trainer ? trainerById(data.trainer) : null);
+	// "Assign" opens Assigned learning on this guide (learning.assign; DESIGN.md "Assigned
+	// learning"). A course lesson is given through its course, so it has none.
+	const assign = $derived(
+		can(route.data.myRoles, 'learning.assign') && p.area !== 'course'
+			? assignHref('guide', p.slug)
+			: null
+	);
 
 	let helped = $state<'yes' | 'no' | null>(null);
 	const doing = $derived(`Reading the guide "${p.title}"`);
@@ -134,6 +143,9 @@
 					<a class="tool" href="/my/checklist">
 						<Icon name="list" size={18} />My checklist
 					</a>
+				{/if}
+				{#if assign}
+					<a class="tool" href={assign}><Icon name="route" size={18} />Assign</a>
 				{/if}
 				{#if data.canEdit}
 					<a class="tool edit" href="/admin/wiki/{p.id}?from=guide">
@@ -271,6 +283,9 @@
 					<Button variant="secondary" full icon="link" onclick={share}>Share</Button>
 					{#if checklist}
 						<Button variant="secondary" full icon="list" href="/my/checklist">My checklist</Button>
+					{/if}
+					{#if assign}
+						<Button variant="secondary" full icon="route" href={assign}>Assign</Button>
 					{/if}
 					{#if data.canEdit}
 						<Button variant="secondary" full icon="edit" href="/admin/wiki/{p.id}?from=guide">

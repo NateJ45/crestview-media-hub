@@ -1,16 +1,13 @@
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
-import { trainingData } from '#lib/server/admin-data.js';
 import { editActions } from '#lib/server/admin-route.js';
-import { listPeople, listTraining, todayIso } from '#lib/server/db.js';
-import { peopleList } from '#lib/server/people-profile.js';
+import { listPeople, listTraining } from '#lib/server/db.js';
 import { callAction } from '#lib/server/sheet.js';
 import { requestPull } from '#lib/server/sync.js';
 import { requireCan } from '#lib/server/guards.js';
-import { boardMove } from '#lib/server/training-board.js';
+import { boardMove, trainingBoardData } from '#lib/server/training-board.js';
 import { cellFor, coursesPassed, gridTotals, passedBy } from '#lib/courses-grid.js';
 import { attempts, lessonMarks, liveCourses, progressByCourse } from '#lib/server/courses.js';
-import { lastSunday } from '#lib/training-board.js';
 import { trainingView } from '#lib/admin-views.js';
 import { jobTeam } from '#lib/rota-teams.js';
 import { OTHER_DESK } from '#lib/server/admin-route.js';
@@ -27,20 +24,13 @@ export const load: PageServerLoad = async ({ depends, locals, url, untrack }) =>
 	// the page asks again (`training:grid`) in the rare case it is wanted and not here.
 	depends('training:grid');
 	const wantsGrid = untrack(() => trainingView(url.searchParams).view === 'courses');
-	const [base, people, grid] = await Promise.all([
-		trainingData(env.DB),
-		peopleList(env.DB),
+	// The board's data is shared with the Academy's Team training (trainingBoardData). The AV
+	// desk's marks only: Photo and Video are on the Creative desk (/admin/creative/people).
+	const [board, grid] = await Promise.all([
+		trainingBoardData(env.DB),
 		wantsGrid ? courseGrid() : null
 	]);
-	// Learning-path progress per person (rota name) and job, for the board's cards.
-	const progress: Record<string, Record<string, { done: number; total: number }>> = {};
-	for (const p of people) {
-		progress[p.rota] = Object.fromEntries(
-			p.jobs.map((j) => [j.job, { done: j.done, total: j.total }])
-		);
-	}
-	// The AV desk's marks only: Photo and Video are on the Creative desk (/admin/creative/people).
-	return { ...base, trainingJobs: [], grid, progress, signOffSunday: lastSunday(todayIso()) };
+	return { ...board, grid };
 };
 
 /** Who knows what: one row per person on the Roster, one column per live course. */

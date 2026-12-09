@@ -103,3 +103,18 @@ export function boardState(
 	if (items.some((i) => i.state === 'assigned')) return 'assigned';
 	return 'done';
 }
+
+/**
+ * "Assign" on a course or a guide (DESIGN.md "Assigned learning"): opens the leaders' Assigned
+ * learning page with "Give learning" open on that thing. Only a link: the page's own form gives
+ * it, so nothing is assigned without the leader choosing people and pressing Give.
+ */
+export function assignHref(kind: AssignKind, ref: string): string {
+	return `/admin/training/assigned?give=${encodeURIComponent(`${kind}:${ref}`)}`;
+}
+
+/** Reads `?give=kind:ref` back, or null when it is not one. Read in the page, never a load. */
+export function giveParam(value: string | null): { kind: AssignKind; ref: string } | null {
+	const m = /^([a-z]+):(.+)$/.exec(value ?? '');
+	return m && isAssignKind(m[1]) ? { kind: m[1], ref: m[2] } : null;
+}
