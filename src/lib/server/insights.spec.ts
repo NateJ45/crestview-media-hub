@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { aheadOf, besideYou, servedDates, servicesServed, teamYear } from '#lib/insights.js';
+import { yearByMonth } from '#lib/chart-data.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 import { markMinor } from './minors';
@@ -55,6 +56,22 @@ describe('loadInsights, the you half', () => {
 		// Sam is away on 2026-12-06 in the fixture: that day never leaves the server.
 		expect(you?.year.days.some((d) => d.state === 'away' || d.date === '2026-12-06')).toBe(false);
 		expect(JSON.stringify(you)).not.toContain('away');
+	});
+
+	it('gives "Served this year" the same number as the chart, the jobs and the services', async () => {
+		const { you } = await loadInsights(db, { rota: 'Pat', person: 'Pat' }, TODAY);
+		const served = you!.year.served;
+		expect(served).toBeGreaterThan(0);
+		const chart = yearByMonth(you!.year.days, you!.year.year);
+		expect(chart.servedTotal).toBe(served);
+		expect(chart.months.reduce((n, m) => n + m.served.reduce((t, s) => t + s.count, 0), 0)).toBe(
+			served
+		);
+		expect(chart.jobs.reduce((n, j) => n + j.count, 0)).toBe(served);
+		expect(chart.aheadTotal).toBe(you!.year.ahead);
+		// The fixture rota is all one year, so the all-time milestone matches too.
+		expect(you!.milestones.total).toBe(served);
+		expect(you!.ahead.of).toBe(served);
 	});
 
 	it('names people beside you by first name, alphabetically', async () => {
