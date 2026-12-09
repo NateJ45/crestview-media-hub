@@ -9,6 +9,14 @@
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { isGrantRole } from '#lib/server/access.js';
+import {
+	addLeader,
+	leaderChoices,
+	leadersText,
+	listLeaders,
+	readAvAccess,
+	removeLeader
+} from '#lib/server/av-access.js';
 import { isGivableGrant } from '#lib/capabilities.js';
 import { getMeta, listPeople, listTraining, servicesInRange, todayIso } from '#lib/server/db.js';
 import { grantRole, listGrants, revokeGrant } from '#lib/server/role-grants.js';
@@ -38,19 +46,24 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'roles.manage', url);
 	depends('rota:data');
 	const today = todayIso();
-	const [people, meta, grants, signIns, youthOn, training, services, stored] = await Promise.all([
-		listPeople(env.DB),
-		getMeta(env.DB),
-		listGrants(env.DB),
-		signInTimes(env.DB),
-		youthAccountOn(env.DB),
-		listTraining(env.DB),
-		servicesInRange(env.DB, derivedSince(today), '9999-12-31'),
-		listTeamMembers(env.DB)
-	]);
+	const [people, meta, grants, signIns, youthOn, training, services, stored, leaders, avAccess] =
+		await Promise.all([
+			listPeople(env.DB),
+			getMeta(env.DB),
+			listGrants(env.DB),
+			signInTimes(env.DB),
+			youthAccountOn(env.DB),
+			listTraining(env.DB),
+			servicesInRange(env.DB, derivedSince(today), '9999-12-31'),
+			listTeamMembers(env.DB),
+			listLeaders(env.DB),
+			readAvAccess(env.DB)
+		]);
+	// AV rota step A4: once the hub is the master for sign-in, the leaders are the hub's list.
+	const hubOn = !!avAccess?.hubOn;
 	const screen = rolesScreen(
 		people,
-		meta?.setup?.coordinators,
+		hubOn ? leadersText(leaders) : meta?.setup?.coordinators,
 		env.ADMIN_EMAILS,
 		grants,
 		signIns,
@@ -68,7 +81,15 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			viewer: { mode: 'admin' }
 		}),
 		teamPeople: addablePeople(people),
-		previewPeople: previewOptions(people, screen, stored)
+		previewPeople: previewOptions(people, screen, stored),
+		avLeaders: {
+			hubOn,
+			leaders,
+			choices: hubOn ? await leaderChoices(env.DB) : [],
+			check: avAccess
+				? { checkedAt: avAccess.checkedAt, checked: avAccess.checked, differ: avAccess.differ }
+				: null
+		}
 	};
 };
 
@@ -105,7 +126,37 @@ const said = (r: { ok: boolean; status?: number; message: string }) =>
 				message: r.message
 			});
 
+const LEADER_REFUSED = {
+	off: 'AV leaders change in the Setup tab of the Sheet until the AV rota moves to the hub.',
+	'not-roster': 'Choose someone from the Roster.',
+	exists: 'They are already an AV leader.',
+	missing: 'They are not on the list any more.'
+} as const;
+
 export const actions: Actions = {
+	// AV leaders (Setup C10 in the hub, av-access.ts): admins only, and only once the hub is the
+	// master. Audited by row id.
+	leaderAdd: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'roles.manage', url);
+		const name = String((await request.formData()).get('person') ?? '').trim();
+		if (!name) return fail(400, { leaders: true, message: 'Choose someone.' });
+		const r = await addLeader(env.DB, name, rota);
+		return r.ok
+			? { ok: true, leaders: true, message: `${name} is now an AV leader.` }
+			: fail(r.reason === 'exists' ? 409 : 400, {
+					leaders: true,
+					message: LEADER_REFUSED[r.reason]
+				});
+	},
+	leaderRemove: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'roles.manage', url);
+		const id = Number((await request.formData()).get('id'));
+		if (!Number.isInteger(id) || id < 1) return fail(400, { leaders: true, message: 'Try again.' });
+		const r = await removeLeader(env.DB, id, rota);
+		return r.ok
+			? { ok: true, leaders: true, message: 'Taken off the AV leaders.' }
+			: fail(400, { leaders: true, message: LEADER_REFUSED[r.reason] });
+	},
 	grant: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'roles.manage', url);
 		const form = await request.formData();

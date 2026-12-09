@@ -200,7 +200,8 @@ a new Sheet version, documents when a person saves or publishes.
 Design (all in `src/lib/server/timing.ts`, inside the existing D1 wrapper, so no call site changed):
 
 - **What is kept.** A plain `SELECT` whose every table is in `SHARED_TABLES`: `documents`,
-  `people`, `services`, `away`, `draft`, `training`, `checklists`, `meta`. The result is kept in
+  `people`, `services`, `away`, `draft`, `training`, `checklists`, `meta`, and the sign-in list
+  and switch `av_leaders`, `av_access` (AV rota step A4). The result is kept in
   the Worker's memory, keyed by SQL plus bound values, handed out as a copy. A read that joins
   or selects from any other table (a person's confirmations, ticks, progress, roles, `role_grants`)
   is never kept, so nothing about one person's own rows crosses to another. Limits: 300 entries,
