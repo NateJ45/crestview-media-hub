@@ -87,19 +87,35 @@ export function leadGroups(
 	if (!can(roles ?? [], 'admin.enter')) return [];
 	return adminGroupsFor(roles ?? [], { ...(flags ?? {}), team })
 		.filter((g) => !HUB_GROUPS.includes(g.key))
-		.map((g) => ({ ...g, label: LEAD_LABELS[g.key] ?? g.label, href: leadHref(roles, g) }));
+		.map((g) => ({
+			...g,
+			label: LEAD_LABELS[g.key] ?? g.label,
+			href: leadHref(roles, team, g)
+		}));
+}
+
+/** Where the Lead group's Plan Sundays opens: the full rota with its Edit switch on. */
+export const PLAN_SUNDAYS = '/my/rota?edit=1';
+
+function mayEditRota(roles: Roles, team: LeaderTeam | undefined): boolean {
+	const r = roles ?? [];
+	return team
+		? can(r, 'rota.edit', team)
+		: can(r, 'rota.edit', 'av') || can(r, 'rota.edit', 'creative');
 }
 
 /**
- * Lead's "Training" opens the Academy's Team training (DESIGN.md "Team training"), where a
- * leader signs people off and gives learning inside the team's own Academy, when the person may
- * open it and the destination is the AV one (/admin/training). /admin/training keeps working: the
- * table, job paths, courses and guides are still there, linked from Team training.
+ * Where a Lead item opens when it is not its destination's first tab. One rota page
+ * (2026-12-09): Plan Sundays opens the full rota in edit mode for someone who may change it; its
+ * tabs (draft, events, meetings) stay at /admin/schedule. Training opens the Academy's Team
+ * training (DESIGN.md "Team training") for someone who may open it, on the AV desk
+ * (/admin/training); /admin/training keeps working and Team training links to it.
  */
-function leadHref(roles: Roles, g: AdminGroup): string {
-	return g.key === 'academy' && g.href === '/admin/training' && leadsTraining(roles)
-		? TEAM_TRAINING
-		: g.href;
+function leadHref(roles: Roles, team: LeaderTeam | undefined, g: AdminGroup): string {
+	if (g.key === 'schedule' && mayEditRota(roles, team)) return PLAN_SUNDAYS;
+	if (g.key === 'academy' && g.href === '/admin/training' && leadsTraining(roles))
+		return TEAM_TRAINING;
+	return g.href;
 }
 
 /** Hub settings: the hub-wide destinations this person may open. */

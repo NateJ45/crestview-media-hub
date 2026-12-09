@@ -440,3 +440,38 @@ describe('calendar and health', () => {
 		]);
 	});
 });
+
+// The one rota page (2026-12-09): the full rota's Edit switch mounts the Schedule's own actions,
+// routed to the cell's desk (bothDesksActions). It never widens who may write.
+describe('the full rota edits through the desks', () => {
+	const volunteer: AnyRole[] = rolesOf('volunteer');
+
+	it('streams the Schedule desk only to someone who may change the rota', async () => {
+		const rotaPage = await import('../../routes/(team)/my/rota/+page.server.js');
+		const vol = await call(rotaPage.load, locals(volunteer, 'Sam Lee'), '/my/rota');
+		expect(vol.desk).toBeNull();
+		const lead = await call(rotaPage.load, locals(avLead, 'Pat Kim'), '/my/rota');
+		expect(lead.desk).toBeInstanceOf(Promise);
+		expect((await lead.desk).desk).toBe('av');
+		const creative = await call(rotaPage.load, locals(creativeLead, 'Robin Ash'), '/my/rota');
+		expect((await creative.desk).desk).toBe('creative');
+	});
+
+	it('a volunteer is refused, and each cell goes to its own desk', async () => {
+		const { actions } = await import('../../routes/(team)/my/rota/+page.server.js');
+		const send = (roles: AnyRole[], who: string, slot: string) =>
+			outcome(() =>
+				actions.slot({
+					request: post('/my/rota', { id: 's1', slot, value: 'X', expected: '' }),
+					locals: locals(roles, who),
+					url: url('/my/rota')
+				} as never)
+			);
+		expect(await send(volunteer, 'Sam Lee', 'tradSound')).toBe(403);
+		expect(await send(volunteer, 'Sam Lee', 'photo')).not.toBe('ok');
+		// A Creative lead's AV cell goes to the AV desk, which refuses them.
+		expect(await send(creativeLead, 'Robin Ash', 'tradSound')).toBe(403);
+		// An AV lead's Photo cell goes to the Creative desk, which is a 404 for them.
+		expect(await send(avLead, 'Pat Kim', 'photo')).toBe(404);
+	});
+});
