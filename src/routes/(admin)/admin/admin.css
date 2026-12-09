@@ -513,6 +513,8 @@ a.adm-rowname:focus-visible {
 }
 .band-seat,
 .band-cand {
+	/* Holds the seat's visually hidden context, so it stays inside the table's own scroll box. */
+	position: relative;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
