@@ -59,6 +59,8 @@ maintainer only:
 
 Script property first, then the Worker secret, both exactly `on`. With it on the hub keeps the AV rota, the script answers AV writes with `moved`, the Google Forms are closed and only `worshipTick` is installed. Way back: delete both, run `installTriggers` in the script, reopen any form on its Responses tab, and copy the hub's changes into the Sheet from `/admin/rota-check`. Sections below that call the Sheet the master are history.
 
+Since 2026-12-09 the pull does not fetch the Sheet either while both this and `CREATIVE_IN_HUB` are on: it starts from the mirror (docs/REFERENCE.md "AV rota in the hub", "The pull without the Sheet"). To make it fetch again, set the Worker secret `SHEET_PULL` to exactly `on` (the way back above needs it); delete it to stop. Unset is the normal state.
+
 ## The switches
 
 The hub's `/admin/switches` (admins) shows a "Switching it on" card for phone notifications, the in-app forms and the short emails: these steps in short, each with a link to its screen. The cards switch nothing; "Not now" puts one away for that person.

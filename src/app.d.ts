@@ -90,6 +90,8 @@ declare global {
 			CREATIVE_IN_HUB?: string;
 			/** The AV rota lives in the hub (av-rota.ts). Not created until the cutover. */
 			AV_IN_HUB?: string;
+			/** The pull fetches the Sheet again even with both rotas in the hub (sync.ts `pullBase`). Unset = never. On only when exactly "on". */
+			SHEET_PULL?: string;
 			/** The shoot-week email and Creative leader alerts (creative-mail.ts). On only when exactly "on". */
 			CREATIVE_EMAILS?: string;
 			/** The Friday reminder sent by the hub (friday-mail.ts). On only when exactly "on". */

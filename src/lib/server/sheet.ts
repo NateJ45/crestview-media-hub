@@ -27,6 +27,8 @@ export interface SheetEnv {
 	CREATIVE_IN_HUB?: string;
 	/** "on": the AV rota lives in the hub (av-rota.ts); its writes never reach the Sheet (step A2). */
 	AV_IN_HUB?: string;
+	/** "on": the pull fetches the Sheet again even when the hub holds both rotas (sync.ts `pullBase`). */
+	SHEET_PULL?: string;
 	/** The hub's database, for those Creative and AV writes. Without it every action goes to the Sheet. */
 	DB?: D1Database;
 }

@@ -662,6 +662,105 @@ export async function currentCopy(
 	};
 }
 
+/**
+ * The whole snapshot as the mirror holds it: what `upsertSnapshot` last wrote, read back field
+ * for field, so writing it again changes nothing (keep `mirror-snapshot.spec.ts` green). The pull
+ * starts from this instead of the Sheet once the hub is the master of both rotas (sync.ts
+ * `pullBase`). Null before the first pull.
+ */
+export async function snapshotFromMirror(db: D1Database): Promise<Snapshot | null> {
+	const [m, s, a, p, d, t, c, l] = await db.batch([
+		db.prepare(`SELECT key, value FROM meta`),
+		db.prepare(`SELECT * FROM services ORDER BY sort`),
+		db.prepare(`SELECT service_id, person FROM away ORDER BY rowid`),
+		db.prepare(`SELECT * FROM people ORDER BY sort`),
+		db.prepare(`SELECT * FROM draft ORDER BY sort`),
+		db.prepare(`SELECT * FROM training ORDER BY sort`),
+		db.prepare(`SELECT * FROM checklists ORDER BY sort`),
+		db.prepare(`SELECT kind, data FROM logs ORDER BY kind, pos`)
+	]);
+	const meta = Object.fromEntries(
+		(m.results as { key: string; value: string }[]).map((r) => [r.key, r.value])
+	);
+	if (!meta.version) return null;
+	const json = <T>(v: string | undefined, fallback: T): T => {
+		try {
+			return v === undefined ? fallback : ((JSON.parse(v) as T) ?? fallback);
+		} catch {
+			return fallback;
+		}
+	};
+	const away = new Map<string, string[]>();
+	for (const r of a.results as { service_id: string; person: string }[])
+		away.set(r.service_id, [...(away.get(r.service_id) ?? []), r.person]);
+	const logs: Snapshot['logs'] = {};
+	for (const r of l.results as { kind: string; data: string }[]) {
+		const kind = r.kind as keyof Snapshot['logs'];
+		(logs[kind] ??= []).push(json<Record<string, string>>(r.data, {}));
+	}
+	const draftMeta = json<Snapshot['draftMeta'] | null>(meta.draftMeta, null);
+	const creativeSlots = json<CreativeSlotKey[]>(meta.creativeSlots, []);
+	const trainingJobs = json<Snapshot['trainingJobs']>(meta.trainingJobs, []);
+	return {
+		contract: Number(meta.contract),
+		version: meta.version,
+		pulledAt: meta.pulledAt ?? '',
+		setup: json<Setup>(meta.setup, {
+			services: [],
+			swapDate: null,
+			coordinators: '',
+			specials: []
+		}),
+		choices: json<Choices>(meta.choices, {
+			services: [],
+			maxPerMonth: [],
+			contact: [],
+			training: [],
+			slots: {}
+		}),
+		people: (p.results as PersonRow[]).map(rowToPerson),
+		services: (s.results as ServiceRow[]).map((r) => rowToService(r, away.get(r.id) ?? [])),
+		draft: (d.results as (ServiceRow & { away: string })[]).map((r) =>
+			rowToService(r, json<string[]>(r.away, []))
+		),
+		// Photo and Video only when the Training tab has the column (NULL otherwise), as listTraining.
+		training: (
+			t.results as (Omit<Training, 'photo' | 'video'> & {
+				photo: string | null;
+				video: string | null;
+			})[]
+		).map((r) => ({
+			name: r.name,
+			camera: r.camera,
+			sound: r.sound,
+			pro: r.pro,
+			stream: r.stream,
+			...(r.photo === null || r.photo === undefined ? {} : { photo: r.photo }),
+			...(r.video === null || r.video === undefined ? {} : { video: r.video }),
+			note: r.note
+		})),
+		checklists: (
+			c.results as {
+				service: string;
+				role: string;
+				minutes: number | null;
+				steps: string;
+				link: string;
+			}[]
+		).map((r) => ({
+			service: r.service,
+			role: r.role,
+			minutes: r.minutes,
+			steps: json<string[]>(r.steps, []),
+			link: r.link
+		})),
+		logs,
+		...(draftMeta ? { draftMeta } : {}),
+		...(creativeSlots.length ? { creativeSlots } : {}),
+		...(trainingJobs?.length ? { trainingJobs } : {})
+	};
+}
+
 // ---------- checklist ticks (app-owned) ----------
 
 /** The tick key of a step: its id (a hub checklist), or its position (the Sheet's copy). */

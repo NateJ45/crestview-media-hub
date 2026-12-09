@@ -8,6 +8,7 @@ import {
 	getMeta,
 	MIRROR_SHAPE,
 	recordCheck,
+	snapshotFromMirror,
 	todayIso,
 	upsertSnapshot
 } from './db.js';
@@ -56,6 +57,8 @@ export interface SyncResult {
 	version: string;
 	notified: boolean;
 	slots?: number;
+	/** Where the pull started: the Sheet, or the mirror once the hub holds both rotas. */
+	from?: 'sheet' | 'hub';
 }
 
 /**
@@ -111,7 +114,7 @@ export async function syncFromSheet(
 	env: SyncEnv,
 	opts: { force?: boolean; who?: string; fetcher?: typeof fetch } = {}
 ): Promise<SyncResult> {
-	const snap = await pullSnapshot(env, opts.fetcher);
+	const { snap, from } = await pullBase(env, opts.fetcher);
 	// The Creative rota (creative-rota.ts). Off: copy the Sheet's Creative columns into the hub's
 	// tables (never throws) and compare. On: compare the Sheet's frozen columns with the tables,
 	// then lay the tables over the snapshot; the copy above never runs, so hub edits are safe.
@@ -147,7 +150,7 @@ export async function syncFromSheet(
 		(meta?.creativeStamp ?? '') === stamp
 	) {
 		await recordCheck(env.DB);
-		return { changed: false, version: snap.version, notified: false };
+		return { changed: false, version: snap.version, notified: false, from };
 	}
 	// On: the mirror shows the hub's Creative rota. A failure here throws, so D1 keeps the last
 	// good copy rather than the Sheet's frozen columns.
@@ -178,7 +181,32 @@ export async function syncFromSheet(
 		slots: diff.slots.slice(0, 50)
 	});
 	const notified = await notifyRealtime(env, snap.version);
-	return { changed: true, version: snap.version, notified, slots: diff.slots.length };
+	return { changed: true, version: snap.version, notified, slots: diff.slots.length, from };
+}
+
+/**
+ * Where a pull starts (rota master plan A9). While the Sheet is the master, or the hub has not
+ * yet taken over everything it copies (the AV and Creative `hub_since` marks and the Draft
+ * Rota's one-time import), the Sheet's snapshot. Once both rotas are in the hub, the mirror
+ * itself: every field the hub owns is laid over it again below, and the rest (the frozen logs,
+ * pick lists, the Checklists tab the import reads) is what the Sheet last sent, so the Sheet
+ * never has to answer again. `SHEET_PULL` exactly "on" fetches the Sheet anyway.
+ */
+export async function pullBase(
+	env: SyncEnv,
+	fetcher?: typeof fetch
+): Promise<{ snap: Snapshot; from: 'sheet' | 'hub' }> {
+	if (avInHub(env) && creativeInHub(env) && env.SHEET_PULL !== 'on') {
+		const ready = await env.DB.prepare(
+			`SELECT (SELECT hub_since FROM av_overlap WHERE id = 1) AS av,
+			        (SELECT hub_since FROM creative_overlap WHERE id = 1) AS creative,
+			        (SELECT imported_at FROM av_draft_meta WHERE id = 1) AS draft`
+		).first<{ av: string | null; creative: string | null; draft: string | null }>();
+		const snap =
+			ready?.av && ready.creative && ready.draft ? await snapshotFromMirror(env.DB) : null;
+		if (snap) return { snap, from: 'hub' };
+	}
+	return { snap: await pullSnapshot(env, fetcher), from: 'sheet' };
 }
 
 /**
