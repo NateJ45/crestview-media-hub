@@ -7,7 +7,7 @@ below). This page lists every account, service and secret it depends on, and how
 moves to an account the church owns. Where I could not confirm something in the code or
 docs, it says "not confirmed".
 
-**Update 2026-12-09: the Google Sheet and its Apps Script are retired.** The hub is the rota master (since 2026-12-08) and nothing calls the Sheet or the script. Sections 3 to 5 below describe what is left to delete, not a half to move. `SHEET_SECRET` stays only for `POST /api/worship-docs` until the Resend inbound test passes and that route is removed; `SHEET_URL`, `SITE_HOOK_URL` and `/api/hook` are gone.
+**Update 2026-12-09: the Google Sheet and its Apps Script are retired.** The hub is the rota master (since 2026-12-08) and nothing calls the Sheet or the script. Sections 3 to 5 below describe what is left to delete, not a half to move. `SHEET_URL`, `SITE_HOOK_URL`, `/api/hook` and `POST /api/worship-docs` are gone, and nothing reads `SHEET_SECRET` any more.
 
 ## The system in one picture
 
@@ -57,7 +57,7 @@ manager item that two church people can open):
 
 | Secret name                | On which Worker      | Must match                                                                                                                                                                                                   |
 | -------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SHEET_SECRET`             | Hub                  | Kept only for `POST /api/worship-docs` (the script's Gmail import) until Nathan's Resend inbound test passes; then the route and this secret are removed. Delete the secret after that                       |
+| `SHEET_SECRET`             | Hub                  | Read by nothing since `POST /api/worship-docs` was removed (2026-12-09). Delete the secret                                                                                                                   |
 | `NOTIFY_SECRET`            | Hub and sidecar      | Each other (same value on both)                                                                                                                                                                              |
 | `BRIDGE_SECRET`            | Sidecar              | The booth bridge's `config.json` `secret` (or `BOOTH_BRIDGE_SECRET` on the booth PC)                                                                                                                         |
 | `BETTER_AUTH_SECRET`       | Hub                  | Nothing else; signs sessions and tokens                                                                                                                                                                      |
@@ -164,7 +164,7 @@ Nothing calls either of them. What Nathan still does:
 
 - Set the inbound secrets (`RESEND_INBOUND_SECRET`, `WORSHIP_INBOUND_FROM`) and run the Resend inbound test (docs/REFERENCE.md "Resend inbound").
 - Delete the `worshipTick` trigger and the web app deployment, then delete the Apps Script project and its other triggers.
-- Delete the Worker secrets `SHEET_URL` and (after `/api/worship-docs` is removed) `SHEET_SECRET`.
+- Delete the Worker secrets `SHEET_URL` and `SHEET_SECRET`.
 - Archive the Sheet. Its Drive copies are a frozen record, never a restore source (docs/BACKUPS.md).
 
 The Google Forms, the "Crestview AV Rota" calendar and the Gmail sending identity went with it: every email is the hub's, sent through the mail service.
