@@ -38,14 +38,17 @@
 
 	const full = $derived(`/admin/people/${encodeURIComponent(rota)}`);
 	const levelTone = (l: string) => (l === 'Trained' ? 'ok' : l === 'Training' ? 'info' : 'neutral');
-	const levelWords = (l: string) => (l === 'Training' ? 'Learning' : l || 'Not yet');
+	// The Training tab writes "Not trained" as well as leaving a cell blank: both read "Not yet".
+	const levelWords = (l: string) =>
+		l === 'Training' ? 'Learning' : l === 'Trained' ? 'Trained' : 'Not yet';
+	const onJob = (l: string) => l === 'Trained' || l === 'Training';
 	const sundayWords = (s: Glance['sundays'][number]) =>
 		s.away
 			? 'Away'
 			: [s.jobs, s.standby && 'Standby', s.learning && 'Learning beside someone']
 					.filter(Boolean)
 					.join(', ');
-	const jobs = $derived(glance?.jobs.filter((j) => j.level || j.done > 0) ?? []);
+	const jobs = $derived(glance?.jobs.filter((j) => onJob(j.level) || j.done > 0) ?? []);
 </script>
 
 <section class="lead" aria-labelledby="lead-h" aria-busy={!glance && !failed}>
@@ -68,8 +71,10 @@
 						<li>
 							<span class="job" style:--job="var(--{j.tone}solid)">{j.label}</span>
 							<Badge tone={levelTone(j.level)}>{levelWords(j.level)}</Badge>
-							{#if j.total}<span class="sub">{j.done} of {j.total} steps</span>{/if}
-							{#if j.next}
+							{#if j.total && j.level !== 'Trained'}<span class="sub">
+									{j.done} of {j.total} steps
+								</span>{/if}
+							{#if j.next && j.level !== 'Trained'}
 								<span class="next">
 									Next: {j.next.title}
 									{#if j.next.leader && signOff && j.av}
