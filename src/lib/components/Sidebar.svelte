@@ -173,9 +173,11 @@
 		return NAV_SECTIONS.map((s) => ({
 			id: s.id,
 			label: s.label,
-			items: worshipItemsFor(roles, (page.data as { chatOn?: boolean }).chatOn === true).filter(
-				(i) => i.section === s.id
-			)
+			items: worshipItemsFor(
+				roles,
+				(page.data as { chatOn?: boolean }).chatOn === true,
+				(page.data as { bandOn?: boolean }).bandOn === true
+			).filter((i) => i.section === s.id)
 		})).filter((s) => s.items.length);
 	});
 	// `foot` items leave their area for the pinned foot; an area left empty is dropped.

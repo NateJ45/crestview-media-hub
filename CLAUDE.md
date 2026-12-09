@@ -281,7 +281,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 
 ## Worship band rota (building from 2026-12-09, hub setting `bandRota`, off)
 
-- docs/REFERENCE.md "Worship band rota". Band people are Roster people with `bandRota` (`band_members`, `overlayBand`); a band-only person is a `volunteer` with `worship:member`, never `av:member`, landing on `/worship-team`. Only `server/band-rota.ts` touches `band_*` tables; rules in `src/lib/band.ts`. Leaders are `worship:lead` and admins (`mayLead(roles, 'worship')`); never add `worship` to `LEADER_TEAMS` (it would hand worship leads the AV `leader` rows). Placeholder names only; first names to other volunteers; never red.
+- docs/REFERENCE.md "Worship band rota". Band people are Roster people with `bandRota` (`band_members`, `overlayBand`); a band-only person is a `volunteer` with `worship:member`, never `av:member`, landing on `/worship-team`. Only `server/band-rota.ts` and `server/band-member.ts` (what a member does for themselves: confirm, decline, offer, swap, check-in) touch `band_*` tables; rules in `src/lib/band.ts`. Leaders are `worship:lead` and admins (`mayLead(roles, 'worship')`); never add `worship` to `LEADER_TEAMS` (it would hand worship leads the AV `leader` rows). Placeholder names only; first names to other volunteers; never red. Member pages (step 3) live under `/worship-team/band` (one "Band" nav item, `bandOn`); a decline never empties a seat, a leader does, and every page shows first names only (docs/REFERENCE.md "Worship band rota").
 
 ## Worship team (built 2026-11-23)
 

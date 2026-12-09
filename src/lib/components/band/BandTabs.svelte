@@ -1,0 +1,15 @@
+<script lang="ts">
+	// The band's own views in the Worship workspace (docs/DESIGN.md "Band pages"): My Sundays, the
+	// band rota, the AV crew, and Me (availability, away dates, the check-in). One strip, four views.
+	import { page } from '$app/state';
+	import { Tabs } from '#lib/components/ui/index.js';
+
+	const items = [
+		{ href: '/worship-team/band', label: 'My Sundays' },
+		{ href: '/worship-team/band/rota', label: 'Band rota' },
+		{ href: '/worship-team/band/crew', label: 'AV crew' },
+		{ href: '/worship-team/band/me', label: 'Me' }
+	];
+</script>
+
+<Tabs {items} current={page.url.pathname} label="Band views" />
