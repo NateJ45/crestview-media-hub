@@ -1,11 +1,12 @@
 // The public worship page (/worship): an invitation to sing or play with the worship team, as
 // blocks. Starting words only: EVERY specific here (which service, rehearsal rhythm, "no
 // audition") is a guess for the Worship Director to check (docs/WORSHIP-PUBLIC-PLAN.md section
-// 2). The page stays dark until the hub's `bandRota` setting is on (src/lib/worship-public.ts), so
-// nothing unchecked is public. Words are edited at /admin/pages/worship; this is only the
-// default. No song titles, lyrics, names, contacts or counts of members, ever.
+// 2). The page is always public (Nathan, 2026-12-09: never behind `bandRota` again), with the
+// same film hero as home and the other team pages. Words are edited at /admin/pages/worship; this
+// is only the default. No song titles, lyrics, names, contacts or counts of members, ever.
 import type { GalleryItem, PageMeta } from '#lib/blocks/types.js';
-import { pageHero, step, stepsExtras } from './shared';
+import { tryHref } from '../involved';
+import { step, stepsExtras } from './shared';
 
 const pic = (id: string, caption: string, size: GalleryItem['size'] = 'normal'): GalleryItem => ({
 	photo: `media:${id}`,
@@ -36,11 +37,29 @@ export function worshipPage(): PageMeta {
 			image: null
 		},
 		blocks: [
-			pageHero(
-				'Come and sing or play with us',
-				'The worship team leads our singing on Sunday, and there is room for more voices and more instruments. If you sing in the car or play in your bedroom, we would love to hear from you.',
-				['Singers', 'Musicians', 'Choir']
-			),
+			{
+				id: 'hero',
+				type: 'hero',
+				variant: 'film',
+				title: 'Come and sing or play with us',
+				lede: 'The worship team leads our singing on Sunday, and there is room for more voices and more instruments. If you sing in the car or play in your bedroom, we would love to hear from you.',
+				photo: 'media:creative-lowlight-band',
+				// No worship film yet: the stills play as the hero's reel (a cut is a follow-up).
+				stills: [
+					'creative-lowlight-band',
+					'creative-lowlight-singer',
+					'creative-worship-from-back',
+					'creative-lowlight-violin',
+					'creative-worship-pews-glass',
+					'creative-worship-side-profile'
+				].map((id) => ({ photo: `media:${id}` })),
+				buttons: [
+					{ label: 'Try a Sunday', href: tryHref },
+					{ label: 'See the three ways in', href: '#ways' }
+				],
+				badges: [],
+				sunday: 'hide'
+			},
 			{
 				id: 'ways',
 				type: 'perks',
@@ -98,6 +117,17 @@ export function worshipPage(): PageMeta {
 				],
 				...stepsExtras,
 				note: 'The details change with the service. A leader walks you through your first one.'
+			},
+			{
+				id: 'sound',
+				type: 'moments',
+				title: 'Hear it in the room',
+				items: ['choir-row', 'organ', 'violin', 'percussion'].map((c) => ({
+					media: `media:life-clip-${c}`,
+					caption: ''
+				})),
+				featured: 1,
+				layout: 'strip'
 			},
 			{
 				id: 'first',
@@ -160,6 +190,7 @@ export function worshipPage(): PageMeta {
 				id: 'join',
 				type: 'tryForm',
 				variant: 'closing',
+				team: 'worship',
 				title: 'Come and say hello',
 				lede: 'Tell us whether you would sing or play, and what, or that you would like to join the choir. {worshipLeads} writes back.',
 				items: [

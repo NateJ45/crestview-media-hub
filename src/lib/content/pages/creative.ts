@@ -107,7 +107,7 @@ export function creativePage(): PageMeta {
 				variant: 'cards',
 				title: 'Two jobs, and you can start either',
 				lede: 'Photo catches the moments. Video gathers short clips the team cuts into a recap or a Reel.',
-				link: { label: 'The AV jobs', href: '/#jobs' },
+				link: { label: 'The AV jobs', href: '/av#jobs' },
 				timeNote: '',
 				jobs: jobItems(['creative'])
 			},
@@ -192,6 +192,7 @@ export function creativePage(): PageMeta {
 				id: 'join',
 				type: 'tryForm',
 				variant: 'closing',
+				team: 'creative',
 				title: 'Come and try a Sunday',
 				lede: 'Nobody starts knowing how. Tell us photo or video, and a leader writes back to find a Sunday or an event that suits you.',
 				items: [

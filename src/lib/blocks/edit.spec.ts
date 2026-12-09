@@ -67,7 +67,7 @@ describe('firstWords', () => {
 
 describe('photoRefs', () => {
 	it('finds every picture, inside items and the share picture too', () => {
-		const home = defaultPage('home');
+		const home = defaultPage('av');
 		home.seo.image = 'media:share-test';
 		const refs = photoRefs(home);
 		expect(refs[0]).toEqual({ at: 'seo.image', ref: 'media:share-test' });

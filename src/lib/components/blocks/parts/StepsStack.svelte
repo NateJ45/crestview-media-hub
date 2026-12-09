@@ -196,10 +196,14 @@
 		isolation: isolate;
 		display: grid;
 		gap: var(--pub-stack-2);
-		padding-block: 0 var(--pub-section);
+		padding-block: var(--pub-section);
 		scroll-margin-top: var(--pub-anchor);
 		color: var(--pub-on-stage);
 		min-width: 0;
+	}
+	/* Right after the joined hub band it carries the same story on, flush (DESIGN.md "Spacing system"). */
+	:global(section[data-joined]) + .stack {
+		padding-top: 0;
 	}
 	.stack::before {
 		content: '';

@@ -18,6 +18,7 @@
 	import CtaBlock from './CtaBlock.svelte';
 	import LiveStageBlock from './LiveStageBlock.svelte';
 	import SermonsBlock from './SermonsBlock.svelte';
+	import TeamsBlock from './TeamsBlock.svelte';
 	import PerksBlock from './PerksBlock.svelte';
 	import ShadowSundaysBlock from './ShadowSundaysBlock.svelte';
 	import DeskTourBlock from './DeskTourBlock.svelte';
@@ -72,6 +73,7 @@
 		(b.type === 'statement' && !!b.photos?.length) ||
 		(b.type === 'jobCards' && (b.variant === 'story' || b.variant === 'carousel')) ||
 		b.type === 'hubPreview' ||
+		b.type === 'teams' ||
 		(b.type === 'steps' && b.variant === 'stack');
 
 	// A roles line right after the questions is drawn under their heading (round 2), not alone.
@@ -90,9 +92,15 @@
 				out.push({ kind: 'bleed', block: b });
 				continue;
 			}
+			// A self-spaced section and a plain one never share a frame: the plain one keeps the frame's
+			// padding, the self-spaced one its own band.
 			let seg = out.at(-1);
-			if (seg?.kind !== 'wrap') out.push((seg = { kind: 'wrap', runs: [] }));
-			if (selfSpaced(b)) seg.flush = true;
+			// (The bench pads itself inside a flush frame, so it joins whichever frame it meets.)
+			const flush = selfSpaced(b);
+			const adapts = b.type === 'bench';
+			if (seg?.kind !== 'wrap' || (!adapts && seg.runs.length > 0 && !!seg.flush !== flush))
+				out.push((seg = { kind: 'wrap', runs: [] }));
+			if (flush) seg.flush = true;
 			const run = seg.runs.at(-1);
 			if (!spans(b)) seg.runs.push({ kind: 'one', block: b });
 			else if (run?.kind === 'dash') run.blocks.push(b);
@@ -157,6 +165,8 @@
 		<PerksBlock {block} />
 	{:else if block.type === 'liveStage'}
 		<LiveStageBlock {block} />
+	{:else if block.type === 'teams'}
+		<TeamsBlock {block} />
 	{:else if block.type === 'sermons' && live.subsplash}
 		<SermonsBlock {block} feed={live.subsplash} />
 	{/if}

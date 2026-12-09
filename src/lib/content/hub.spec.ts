@@ -61,15 +61,28 @@ describe('hub content', () => {
 	});
 
 	it('gives the Dock home sections and the Menu the other pages, with no repeats', () => {
-		expect(dockItems.map((d) => d.href)).toEqual(['/#jobs', '/#path', '/#sunday', '/#join']);
-		expect(morePages.map((p) => p.href)).toEqual(['/creative', '/watch', '/learn']);
+		expect(dockItems.map((d) => d.href)).toEqual(['/#teams', '/#pictures', '/#first', '/#join']);
+		expect(morePages.map((p) => p.href)).toEqual([
+			'/av',
+			'/creative',
+			'/worship',
+			'/watch',
+			'/learn'
+		]);
 		const dock = new Set<string>(dockItems.map((d) => d.href));
 		expect(morePages.some((p) => dock.has(p.href))).toBe(false);
 		for (const p of morePages) expect(p.blurb.length).toBeGreaterThan(0);
 	});
 
 	it('gives each page a Dock of its own sections, ending in its own Join', () => {
-		expect(Object.keys(pageDocks)).toEqual(['/', '/creative', '/learn', '/worship', '/watch']);
+		expect(Object.keys(pageDocks)).toEqual([
+			'/',
+			'/av',
+			'/creative',
+			'/learn',
+			'/worship',
+			'/watch'
+		]);
 		for (const [path, dock] of Object.entries(pageDocks)) {
 			const info = PAGE_INFO.find((p) => p.path === path);
 			expect(info, path).toBeDefined();

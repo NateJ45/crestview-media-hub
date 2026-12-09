@@ -5,9 +5,6 @@
 // cap keep bots out: none of those stores a row, so none of them can cause an email.
 import { fail, redirect } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
-import { isBandJob } from '#lib/band-jobs.js';
-import { bandOn } from '#lib/server/band-rota.js';
-import { getHubSettings } from '#lib/server/hub-settings.js';
 import {
 	ENQUIRY_JOBS,
 	pickSunday,
@@ -33,20 +30,16 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const prerender = false;
 
-const pickJob = (v: string | null, band: boolean): EnquiryJob =>
-	(ENQUIRY_JOBS as readonly string[]).includes(v ?? '') && (band || !isBandJob(v))
-		? (v as EnquiryJob)
-		: 'any';
+// Band and choir choices are always on (Nathan, 2026-12-09): never gated by the band rota switch.
+const pickJob = (v: string | null): EnquiryJob =>
+	(ENQUIRY_JOBS as readonly string[]).includes(v ?? '') ? (v as EnquiryJob) : 'any';
 
 export const load: PageServerLoad = async ({ url }) => {
-	const [page, band] = await Promise.all([
-		loadPage(env.DB, 'try'),
-		getHubSettings(env.DB).then(bandOn)
-	]);
+	const page = await loadPage(env.DB, 'try');
 	return {
 		...page,
 		live: await loadPublicLive(env.DB, page.meta.blocks, todayIso()),
-		job: pickJob(url.searchParams.get('job'), band),
+		job: pickJob(url.searchParams.get('job')),
 		/** The Sunday picked on a shadow-a-Sunday tile (?sunday=yyyy-mm-dd), if it is a real one. */
 		shadowSunday: pickSunday(url.searchParams.get('sunday'))
 	};
@@ -65,15 +58,12 @@ export const actions: Actions = {
 			// Every ticked job (checkboxes share the name); at most one of each is kept.
 			jobs: form
 				.getAll('job')
-				.slice(0, 10)
+				.slice(0, 16)
 				.map((j) => String(j).slice(0, 20)),
 			// Longer than the other fields: validateEnquiry says so above QUESTION_MAX.
 			question: String(form.get('question') ?? '').slice(0, 2000)
 		};
 		const sunday = text('sunday');
-		// Band choices only exist while bandRota is on: off, a posted one is dropped as if never ticked.
-		if (!bandOn(await getHubSettings(env.DB)))
-			values.jobs = values.jobs.filter((j) => !isBandJob(j));
 		const checked = validateEnquiry({ ...values, job: '', sunday });
 		if (!checked.ok) return fail(400, { values, errors: checked.errors });
 

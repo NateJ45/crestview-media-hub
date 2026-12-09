@@ -61,11 +61,19 @@ const COORD = 'Coordinators';
 export const SHARE_CARDS = {
 	home: card({
 		key: 'home',
-		eyebrow: 'Volunteers welcome',
-		title: 'Crestview Media Team',
-		line: 'The sound, the screens and the live stream',
+		eyebrow: 'Crestview · volunteers welcome',
+		title: 'Media & Worship',
+		line: 'Sound and screens, photos and video, the band and the choir',
 		icon: 'home',
 		photo: '1-home-hero-sanctuary'
+	}),
+	av: card({
+		key: 'av',
+		eyebrow: 'Crestview Media & Worship',
+		title: 'AV Team',
+		line: 'The sound, the screens, the live stream and the cameras',
+		icon: 'layers',
+		photo: '2-sound-desk-worship-leader'
 	}),
 	watch: card({
 		key: 'watch',
@@ -77,7 +85,7 @@ export const SHARE_CARDS = {
 	}),
 	learn: card({
 		key: 'learn',
-		eyebrow: 'Crestview Media Team',
+		eyebrow: 'Crestview Media & Worship',
 		title: 'Learn the jobs',
 		line: 'Sound, slides, cameras and the stream, step by step',
 		icon: 'book',
@@ -85,15 +93,15 @@ export const SHARE_CARDS = {
 	}),
 	try: card({
 		key: 'try',
-		eyebrow: 'Crestview Media Team',
+		eyebrow: 'Crestview Media & Worship',
 		title: 'Try a Sunday',
-		line: 'Sit beside someone in the booth. No experience needed.',
+		line: 'Come along beside someone on the team. No experience needed.',
 		icon: 'heart',
 		photo: '6-visitor-welcome'
 	}),
 	creative: card({
 		key: 'creative',
-		eyebrow: 'Crestview Media Team',
+		eyebrow: 'Crestview Media & Worship',
 		title: 'Creative team',
 		line: 'Photos and video of church life',
 		icon: 'camera',
@@ -102,7 +110,7 @@ export const SHARE_CARDS = {
 	}),
 	'creative-plain': card({
 		key: 'creative-plain',
-		eyebrow: 'Crestview Media Team',
+		eyebrow: 'Crestview Media & Worship',
 		title: 'Creative team',
 		line: 'Photos and video of church life',
 		icon: 'camera',
@@ -268,6 +276,7 @@ const PREFIXES: ReadonlyArray<readonly [string, ShareCardKey]> = [
 	['/watch', 'watch'],
 	['/learn', 'learn'],
 	['/try', 'try'],
+	['/av', 'av'],
 	['/creative', 'creative'],
 	['/worship', 'sing-play'],
 	['/sign-in', 'sign-in'],

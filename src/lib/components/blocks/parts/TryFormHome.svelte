@@ -22,7 +22,7 @@
 		</dl>
 	</div>
 	<div class="join-form">
-		<TryForm idPrefix="{block.id}-try" />
+		<TryForm idPrefix="{block.id}-try" team={block.team ?? 'all'} />
 	</div>
 </section>
 

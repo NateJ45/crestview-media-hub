@@ -13,6 +13,7 @@ import {
 	SPANS,
 	type BlockType
 } from './types';
+import { FORM_TEAMS, PUBLIC_TEAMS } from '#lib/content/teams.js';
 
 export type FieldKind =
 	| 'text'
@@ -357,6 +358,8 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		help: 'The sign-up form with words beside it.',
 		fields: [
 			sel('variant', 'Style', ['home', 'page', 'closing']),
+			// Which team's jobs the form offers first; all = a team step first (2026-12-09).
+			sel('team', 'Team (its jobs first; all = pick a team first)', FORM_TEAMS, true),
 			t('title', 'Heading'),
 			long('lede', 'Words under the heading'),
 			items('items', 'Facts (home) or steps (page)', fact),
@@ -590,6 +593,36 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			num('count', 'How many Sundays', 2, 8),
 			t('emptyText', 'When the rota has no dates yet'),
 			link('button', 'Link under the dates')
+		]
+	},
+	teams: {
+		label: 'The three teams',
+		help: 'The AV Team, the Creative team and Worship side by side, each with a picture, a short clip, its jobs and a link to its page. Wide screens open the one you point at.',
+		fields: [
+			t('eyebrow', 'Small label'),
+			t('title', 'Heading'),
+			inline('lede', 'Words under the heading'),
+			items(
+				'items',
+				'Teams (three)',
+				[
+					sel('team', 'Team', PUBLIC_TEAMS),
+					t('title', 'Name'),
+					long('text', 'What it does'),
+					{ name: 'points', label: 'Jobs (up to 7)', kind: 'lines' },
+					t('time', 'Time it asks'),
+					photo('photo', 'Picture'),
+					later(
+						media(
+							'clip',
+							'Short clip over the picture',
+							'A video from Pictures with its release. Leave out to show the picture.'
+						)
+					),
+					link('link', 'Its page')
+				],
+				3
+			)
 		]
 	},
 	perks: {

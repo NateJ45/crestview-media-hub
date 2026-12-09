@@ -143,7 +143,6 @@
 	.day {
 		display: grid;
 		gap: var(--pub-stack-2);
-		padding-block: var(--pub-section);
 		scroll-margin-top: var(--pub-anchor);
 		min-width: 0;
 	}

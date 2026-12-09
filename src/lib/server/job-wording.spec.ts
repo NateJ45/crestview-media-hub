@@ -134,7 +134,7 @@ describe('loadPage', () => {
 	it('lays a published job document over the code default page', async () => {
 		await saveJobWording(env.DB, 'sound', mine, 'One', 'Pat');
 		await publishJobWording(env.DB, 'sound', 'Pat');
-		const page = await loadPage(env.DB, 'home');
+		const page = await loadPage(env.DB, 'av');
 		expect(page.source).toBe('code');
 		const jobs = soundOf(page.meta);
 		expect(jobs.length).toBeGreaterThan(0);
@@ -145,7 +145,7 @@ describe('loadPage', () => {
 	});
 
 	it('wins over a page the people have edited, field by field, and never over the name', async () => {
-		const meta = structuredClone(defaultPage('home'));
+		const meta = structuredClone(defaultPage('av'));
 		for (const b of meta.blocks)
 			if (b.type === 'jobCards')
 				for (const j of b.jobs) {
@@ -154,7 +154,7 @@ describe('loadPage', () => {
 				}
 		const made = await createDocument(
 			env.DB,
-			{ kind: PAGE_KIND, slug: 'home', title: 'Home', meta },
+			{ kind: PAGE_KIND, slug: 'av', title: 'AV Team', meta },
 			'Pat'
 		);
 		if (!made.ok) throw new Error('create failed');
@@ -167,7 +167,7 @@ describe('loadPage', () => {
 		);
 		if (!job.ok) throw new Error('create failed');
 		await publish(env.DB, job.doc.id, 'Pat');
-		const page = await loadPage(env.DB, 'home');
+		const page = await loadPage(env.DB, 'av');
 		expect(page.source).toBe('document');
 		for (const j of soundOf(page.meta)) {
 			expect(j.text).toBe(mine.text);
@@ -182,7 +182,7 @@ describe('loadPage', () => {
 
 	it('leaves the page alone when the job document is only a draft', async () => {
 		await saveJobWording(env.DB, 'sound', mine, 'One', 'Pat');
-		const page = await loadPage(env.DB, 'home');
+		const page = await loadPage(env.DB, 'av');
 		for (const j of soundOf(page.meta)) expect(j.text).not.toBe(mine.text);
 	});
 });

@@ -133,7 +133,7 @@ describe('video refs', () => {
 
 describe('the home default', () => {
 	it('uses the film hero (2026-11-30) and the carousel jobs (2026-12-02), and validates', () => {
-		const home = defaultPage('home');
+		const home = defaultPage('av');
 		const h = home.blocks.find((b) => b.type === 'hero');
 		const j = home.blocks.find((b) => b.type === 'jobCards');
 		expect(h).toMatchObject({ variant: 'film', title: 'Help Sunday happen' });

@@ -21,6 +21,7 @@ export const ANALYTICS_SITES: Readonly<Record<string, string>> = {
 /** The public pages that carry the beacon: the landing page and its four pages, and privacy. */
 export const ANALYTICS_PATHS: ReadonlySet<string> = new Set([
 	'/',
+	'/av',
 	'/creative',
 	'/worship',
 	'/watch',

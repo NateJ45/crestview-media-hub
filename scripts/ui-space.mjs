@@ -72,7 +72,7 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base)) {
 	process.exit(64);
 }
 
-const ROUTES = ['/', '/creative', '/learn', '/watch', '/try', '/sign-in'].filter(
+const ROUTES = ['/', '/av', '/creative', '/worship', '/learn', '/watch', '/try', '/sign-in'].filter(
 	(r) => !only.length || only.includes(r)
 );
 const onlyW = (arg('widths') ?? '').split(',').filter(Boolean).map(Number);

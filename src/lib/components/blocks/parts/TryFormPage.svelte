@@ -21,6 +21,7 @@
 		job?: LiveData['job'];
 		shadowSunday?: LiveData['shadowSunday'];
 	} = $props();
+
 	const photo = $derived(resolvePhoto(block.photo, page.data.libraryPhotos));
 	const headId = $derived(`${block.id}-form-h`);
 </script>
@@ -61,6 +62,7 @@
 			errors={form?.errors}
 			problem={form?.problem ?? null}
 			job={job as Choice}
+			team={block.team ?? 'all'}
 			sunday={shadowSunday}
 			eagerCheck
 		/>

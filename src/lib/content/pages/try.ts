@@ -7,7 +7,7 @@ export function tryPage(): PageMeta {
 		seo: {
 			title: 'Try a Sunday',
 			description:
-				'Sit beside someone on the Crestview Media Team for one service. No experience needed, nothing to sign.',
+				'Come along beside someone on the AV Team, the Creative team or Worship for one service. No experience needed, nothing to sign.',
 			image: null
 		},
 		blocks: [
@@ -16,11 +16,11 @@ export function tryPage(): PageMeta {
 				type: 'tryForm',
 				variant: 'closing',
 				title: 'Try a Sunday',
-				lede: 'One service, sitting beside someone who knows the job. No experience needed, nothing to sign, and no pressure to come back. {coordinators} will find a Sunday that suits you.',
+				lede: 'One service, beside someone who knows the job. No experience needed, nothing to sign, and no pressure to come back. A leader from your team will find a Sunday that suits you.',
 				items: [
 					{
 						title: 'It takes a minute',
-						text: 'Tick a job, or say you are not sure yet, and tell us how to reach you.'
+						text: 'Pick a team, tick what sounds like you (or say you are not sure yet) and tell us how to reach you.'
 					},
 					{
 						title: 'A leader writes back',

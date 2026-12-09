@@ -5,6 +5,7 @@ import { validatePageMeta } from '#lib/blocks/validate.js';
 import type { PageMeta } from '#lib/blocks/types.js';
 import { DOC_LIMITS } from '#lib/server/documents.js';
 import { joinFacts } from '../involved';
+import { AV_HASHES } from '../moved';
 import { jobsByTeam } from '../hub';
 import { jobDetails, jobLearn, jobTime, jobWhy } from '../jobs';
 import { defaultPage, PAGE_SLUGS, type PageSlug } from './index';
@@ -40,8 +41,8 @@ const copyOf = (team: 'av' | 'creative') => {
 		.flatMap((j) => [j.name, j.text, jobTime[j.key], j.when, j.need, j.cta]);
 };
 const creativeCopy = copyOf('creative');
-// Home tells all six jobs as a story: name, text, time, why and what you learn (AV first).
-const storyCopy = ['av', 'creative'].flatMap((team) => {
+// The AV Team page tells its four jobs as a story: name, text, time, why and what you learn.
+const storyCopy = ['av'].flatMap((team) => {
 	const keys: string[] = jobsByTeam(team as 'av' | 'creative').map((j) => j.key);
 	return jobDetails
 		.filter((j) => keys.includes(j.key))
@@ -50,18 +51,53 @@ const storyCopy = ['av', 'creative'].flatMap((team) => {
 
 // What each page shows from the content modules.
 const fromModules: Record<PageSlug, string[]> = {
-	home: [...storyCopy, ...facts],
+	home: facts,
+	av: [...storyCopy, ...facts],
 	learn: facts,
 	watch: facts,
-	try: [`{coordinators} will find a Sunday`],
+	try: ['A leader from your team will find a Sunday'],
 	creative: creativeCopy,
 	// Page words live in the page itself; the leaders come from the token, never a typed name.
 	worship: ['{worshipLeads} will help you find the right fit']
 };
 
 describe('public page defaults', () => {
-	it('keeps home to one landing page of blocks in a story, each section with its anchor', () => {
-		expect(defaultPage('home').blocks.map((b) => [b.id, b.type])).toEqual([
+	it('makes home the front door: the three teams as equals, then the one form asking which team', () => {
+		const blocks = defaultPage('home').blocks;
+		expect(blocks.map((b) => [b.id, b.type])).toEqual([
+			['hero', 'hero'],
+			['teams', 'teams'],
+			['heart', 'statement'],
+			['pictures', 'moments'],
+			['first', 'steps'],
+			['questions', 'steps'],
+			['join', 'tryForm']
+		]);
+		const teams = blocks.find((b) => b.type === 'teams');
+		expect(teams?.type === 'teams' && teams.items.map((i) => [i.team, i.link.href])).toEqual([
+			['av', '/av'],
+			['creative', '/creative'],
+			['worship', '/worship']
+		]);
+		const join = blocks.find((b) => b.id === 'join');
+		expect(join?.type === 'tryForm' && join.team).toBe('all');
+		// Old home addresses for AV sections are forwarded to /av: home must not take their ids.
+		for (const b of blocks) expect(AV_HASHES).not.toContain(b.id);
+	});
+
+	it('scopes each team page form to its own team', () => {
+		for (const [slug, team] of [
+			['av', 'av'],
+			['creative', 'creative'],
+			['worship', 'worship']
+		] as const) {
+			const join = defaultPage(slug).blocks.find((b) => b.id === 'join');
+			expect(join?.type === 'tryForm' && join.team).toBe(team);
+		}
+	});
+
+	it('keeps the AV Team page as the old home story, each section with its anchor', () => {
+		expect(defaultPage('av').blocks.map((b) => [b.id, b.type])).toEqual([
 			['hero', 'hero'],
 			['why', 'statement'],
 			['jobs', 'jobCards'],

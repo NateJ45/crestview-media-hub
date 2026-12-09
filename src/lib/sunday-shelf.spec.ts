@@ -72,7 +72,7 @@ describe('tips for a job (This Sunday)', () => {
 	});
 
 	it('never lays the tips over a public job card', () => {
-		const page = defaultPage('home');
+		const page = defaultPage('av');
 		const out = applyJobWording(page, { sound: { text: 'Changed words.', tips: 'A tip.' } });
 		const cards = out.blocks.filter((b) => b.type === 'jobCards');
 		for (const b of cards) {

@@ -957,9 +957,14 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
 The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw no Dock, so the page's docked `ActionBar` on the bottom edge has nothing floating over it (wave 2.9). A notice (`GoNotice`) already carries its own sign-in button, so its page passes `prompt={false}` and never repeats it (public polish, 2026-12-05). The bare "not switched on yet" answer for an unset `LINK_SECRET` (`notSwitchedOn`) is a small self-contained page with a heading and a Team sign in button, dark-mode aware, no assets. The sign-in form is `novalidate`: a bad or empty email shows the field's own calm message, never the browser's tooltip.
 
 - **The shape** (2026-11-28): the public side is one landing page (home) with a few pages beside
-  it: `/creative`, `/watch`, `/learn`, `/try`, `/worship` (2026-12-09, dark until `bandRota` is on) and sign in. `/jobs`, `/sunday`, `/get-involved` and
-  `/team` answer 308 with the query kept (`src/lib/content/moved.ts`): the first three to home's
-  `#jobs`, `#sunday` and `#join`, `/team` to `/sign-in`. Home's block ids are those anchors
+  it. Since 2026-12-09 home is the front door of "Crestview Media & Worship": the three teams as
+  equals (the Teams block, below) and one form that asks which team, beside the three team pages
+  `/av` (AV Team: the old home story, same block ids), `/creative` and `/worship` (always public),
+  then `/watch`, `/learn`, `/try` and sign in. `/jobs`, `/sunday`, `/get-involved` and
+  `/team` answer 308 with the query kept (`src/lib/content/moved.ts`): `/jobs` and `/sunday` to
+  `/av#jobs` and `/av#sunday`, `/get-involved` to home's `#join`, `/team` to `/sign-in`; an old
+  home hash for an AV section (`/#jobs`, `/#path`...) is forwarded to `/av` by home itself
+  (`avHashTo`), so home never takes one of those ids. The `/av` block ids are those anchors
   (`jobs`, `sunday`, `roles`, `join`; sections sit `--sticky-top` from the top), and arriving at
   one is held there while the hero adds its runway (`public/keep-anchor.ts`). `/learn` stays
   public as the one "more info" page: it only links to free outside lessons, and someone curious
@@ -3508,7 +3513,7 @@ The public pages were built quickly by several hands, so paddings and gaps drift
 Rules:
 
 - Spacing only ever comes from these tokens (or `--s-*` for the small gaps inside a control). A section's text starts on `--pub-gutter` (panels: the panel's inner edge); a full-bleed band inside a centred frame uses the same `max(gutter, (100% - max) / 2 + gutter)` recipe as `--edge` in the moments strip.
-- A band or panel pads `--pub-section` above and below its content; a frame of plain sections (`.page-wrap[data-rhythm='sections']`) pads and gaps `--pub-section`. Two sections on one background are one `--pub-section` apart, never two paddings added up: pull the second one up (`data-joined` on the first, or a negative margin, as the Watch status row and the roles line do). A band on the same background right after a `data-joined` one may start flush: it carries the story on (the hub cards into "Your first Sunday"), and `ui:space` skips its top check. Fold rows stack as one list.
+- A band or panel pads `--pub-section` above and below its content; a frame of plain sections (`.page-wrap[data-rhythm='sections']`) pads and gaps `--pub-section`. A self-spaced section (one that draws its own band: the staged statement, the jobs story, the hub preview, the steps stack, the Teams block) never shares a frame with a plain one: `PageBlocks` starts a new frame where they meet, so the plain one keeps the frame's padding. Two sections on one background are one `--pub-section` apart, never two paddings added up: pull the second one up (`data-joined` on the first, or a negative margin, as the Watch status row and the roles line do). A band on the same background right after a `data-joined` one may start flush: it carries the story on (the hub cards into "Your first Sunday"), and `ui:space` skips its top check. Fold rows stack as one list.
 - Heading to lede is `--pub-stack-1`, lede or heading to content `--pub-stack-2` (`SectionHeader display` and the section blocks use them). Hand-built pages (sign in) use `--pub-stack-2` between heading and content.
 - Nothing a person reads sits closer than 16px to the screen edge on a phone. The last section and the footer clear the fixed Dock with `--dock-clear`; the first block clears the corners with `--topline-h`.
 - Public form fields are at least 44px tall, and text in a button keeps 12px from its edge.
@@ -3520,7 +3525,7 @@ Run it against a local preview (`npm run build`, then `npx wrangler dev --port 5
 npm run ui:space -- --url http://127.0.0.1:5393 [--only /,/learn] [--json]
 ```
 
-It loads home, `/creative`, `/learn`, `/watch`, `/try` and `/sign-in` at 320, 390, 768, 1024, 1440 and 1920 (and 390 and 1440 again in Large text) and prints one line per distinct problem with the widths it shows at, then per-kind counts: `rhythm`, `gutter`, `measure`, `inset`, `pair`, `grid`, `button`, `anchor`, `end` and `target`. Exit code 1 on any problem. The header of `scripts/ui-space.mjs` says what each kind checks and why each threshold is what it is. Run it after any public UI change; a fix is a token, not a bigger number.
+It loads home, `/av`, `/creative`, `/worship`, `/learn`, `/watch`, `/try` and `/sign-in` at 320, 390, 768, 1024, 1440 and 1920 (and 390 and 1440 again in Large text) and prints one line per distinct problem with the widths it shows at, then per-kind counts: `rhythm`, `gutter`, `measure`, `inset`, `pair`, `grid`, `button`, `anchor`, `end` and `target`. Exit code 1 on any problem. The header of `scripts/ui-space.mjs` says what each kind checks and why each threshold is what it is. Run it after any public UI change; a fix is a token, not a bigger number.
 
 ### Recruiting blocks (2026-12-02)
 
@@ -3619,6 +3624,33 @@ Cal.com and Luma on Mobbin (patterns only).
 #### Latest sermons block (2026-12-04, dark until the Subsplash feed is on)
 
 `sermons` (`SermonsBlock.svelte`, `/watch` after the player; docs/REFERENCE.md "Subsplash feed"): a heading and lede, with "Next live stream" beside them from 1024px (under them before) when Subsplash lists one: a 4.5rem stage-coloured date block (short month in caps over the day at `--t-2xl`), then the label, title and church-clock time. Under it up to `count` (1 to 6, default 4) sermons. The newest leads as a big card (one link: 16:9 picture with a "Latest" chip, the full day, the title at `--t-lg`, `--t-xl` from 640px, and "Watch on Subsplash"); the rest run as a ruled list (picture 7.5rem wide, 5.5rem under 480px, day without the weekday, title, arrow), beside the lead at 7 to 5 from 1024px and under it before. The space between rows sits outside each link so two targets never touch. A sermon with no picture gets a stage panel with a play icon (no words). Hover: accent ring on the lead, underline on a row's title, picture scale 1.03 and an arrow nudge only with hover and full motion. Spacing is `--pub-*` and the space scale only. Picks (2026-12-04, Mobbin): Going's "Most recent" lead plus list, NYT's podcast rows (date above title), Square's event date block, Meetup's chip on the picture, and the UI catalogue's light podcast player card. It is live data, never stored words: with the feed off or nothing read, `PageBlocks` leaves the block out so no gap shows.
+
+### Teams block and the three-team front door (built 2026-12-09)
+
+- **Why**: the public site began as AV recruitment, then gained Creative and Worship, and every
+  form offered every job. Home now shows the three teams as equals and each form fits its page.
+  References: Mobbin and Details (expanding media panels and team cards on church, agency and
+  festival sites), the patterns only.
+- **Teams block** (`teams`, `TeamsBlock.svelte`): exactly three items (`team`, title, text,
+  `points` drawn as chips, `time`, a photo, an optional `clip`, a link to the team page). From
+  1024px three tall panels sit in a row; the one pointed at or focused grows (`flex-grow`, the
+  `--dur-scene` ease) and unfolds its words, chips and link (`grid-template-rows` 0fr to 1fr), and
+  only it plays its clip. Below 1024px they stack as full cards, each clip playing while half on
+  screen. Clips are muted and looped with a Pause button per panel (WCAG 2.2.2); reduced motion
+  and Save-Data start paused. GSAP (`loadMotion`, `matchMedia`, reverted on destroy) rises the
+  panels in and eases each picture from 1.14 to 1 as it scrolls; reduced motion gets neither.
+  The team colour is a stripe up the panel's edge and the icon disc, always beside the team's
+  name.
+- **Team colour**: AV `--sound`, Creative `--video`, Worship `--worship` (indigo, `--worshipbg`,
+  `--worshipsolid` in the app look; kept apart from the AV and Creative job hues and never red or
+  green). `TEAM_INFO` in `src/lib/content/teams.ts` is the one place that pairs a team with its
+  name, line, icon, tone, page and jobs.
+- **The form, by team** (`TryForm` `team`, the `tryForm` block's `team`): a team page shows its
+  own group first, then "Not sure yet", then "Also interested in another team?" with the other two
+  as buttons; home and `/try` ask "Which team?" first with three big buttons (`aria-pressed`) and
+  each picked team's jobs unfold (`transition:expand`). Closing a team clears its ticks. Without
+  script every group shows, the page's own first. `?team=` (read in the block, never the load)
+  opens that team; `TryDialog` takes the team from the job, else the page.
 
 ### How to add a block
 
@@ -5173,7 +5205,7 @@ message words (`src/lib/push-rules.ts`).
 - The seat's pick list is a `Sheet`: people who play the position first with their level in words, then the rest; warning words are `StatusChip state="state-check"` beside the name (amber, never red), shown on a held seat too. Nothing blocks a save. After a save a receipt line carries Undo, the same guarded write the other way.
 - Colour is always beside a word. "Open", "Not marked as playing this" and the rest are plain sentences; no red for an empty seat. Picks from references: Square's schedule (people against days with an open-shifts row), incident.io's schedule (a cover row above the grid), Mobbin; the local catalogue held nothing for rotas.
 
-- Sign-ups (step 6): a fourth view, "Sign-ups" (`/admin/worship/band/enquiries`, `band.enquiries`), is the AV enquiries board page itself fed the band sign-ups only (the same trick as the Creative board): same stages, cards and detail panel, no new pattern; the Try form's "Worship band" group reuses the existing choice tiles (`music` icon, the accent hue, a word on every tile) and shows only while `bandRota` is on.
+- Sign-ups (step 6): a fourth view, "Sign-ups" (`/admin/worship/band/enquiries`, `band.enquiries`), is the AV enquiries board page itself fed the band sign-ups only (the same trick as the Creative board): same stages, cards and detail panel, no new pattern; the Try form's "Worship band" group reuses the existing choice tiles (`music` icon, the accent hue, a word on every tile) and always shows (2026-12-09), as the "Worship" group of the team-scoped form (below, "Teams block and the three-team front door").
 
 ## Band pages (2026-12-09, step 3 of the worship band rota)
 

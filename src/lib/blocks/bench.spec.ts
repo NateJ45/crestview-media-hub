@@ -10,7 +10,7 @@ describe('bench photos', () => {
 	});
 
 	it("takes the page's own jobs block pick first", () => {
-		const blocks = defaultPage('home').blocks.map((b) =>
+		const blocks = defaultPage('av').blocks.map((b) =>
 			b.type === 'jobCards'
 				? {
 						...b,
@@ -22,7 +22,7 @@ describe('bench photos', () => {
 	});
 
 	it('ignores a hidden jobs block', () => {
-		const blocks = defaultPage('home').blocks.map((b) =>
+		const blocks = defaultPage('av').blocks.map((b) =>
 			b.type === 'jobCards'
 				? { ...b, hidden: true, jobs: b.jobs.map((j) => ({ ...j, photo: 'media:picked' })) }
 				: b

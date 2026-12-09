@@ -22,8 +22,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import ThemeChoice from '#lib/components/ThemeChoice.svelte';
 	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
-	import { dockFor, homePage, morePages, worshipMenuPage } from '#lib/content/hub.js';
-	import { worshipPublicOn } from '#lib/worship-public.js';
+	import { dockFor, homePage, morePages } from '#lib/content/hub.js';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import { photos, photoSrc, photoSrcset } from '#lib/content/photos.js';
 	import { tryHref } from '#lib/content/involved.js';
@@ -167,10 +166,11 @@
 	// photos show worship, never the team at work, so they are never captioned.
 	const MENU_PHOTO: Record<string, string> = {
 		'/': photos.hero.stem,
-		'/creative': photos.christmasEve.stem,
+		'/av': photos.sound.stem,
+		'/creative': 'life-vbs-19',
 		'/watch': photos.stream.stem,
-		'/learn': photos.sound.stem,
-		'/worship': photos.sound.stem
+		'/learn': photos.pp.stem,
+		'/worship': 'creative-lowlight-band'
 	};
 	const menuPhoto = (href: string) =>
 		MENU_PHOTO[href]
@@ -190,10 +190,7 @@
 		dock.sections.length ? pastHero && !joinInView : path !== '/try' && !path.startsWith('/try/')
 	);
 	/** Menu: home first when away from home (the Dock no longer leads there), then the other pages. */
-	const menuPages = $derived.by(() => {
-		const more = worshipPublicOn(page.data.settings) ? [...morePages, worshipMenuPage] : morePages;
-		return path === '/' ? more : [homePage, ...more];
-	});
+	const menuPages = $derived(path === '/' ? morePages : [homePage, ...morePages]);
 
 	// Touch screens: out of the way while a closing-form field has focus (the on-screen keyboard
 	// and the Dock would otherwise cover the field). Back on blur.

@@ -83,9 +83,9 @@ export const verse = {
  * ('' = the top). The other pages wait in the Menu (`morePages`), so the two never repeat.
  */
 export const dockItems = [
-	{ href: '/#jobs', label: 'Jobs', icon: 'jobs', section: 'jobs' },
-	{ href: '/#path', label: 'Path', icon: 'route', section: 'path' },
-	{ href: '/#sunday', label: 'Sunday', icon: 'calendar', section: 'sunday' },
+	{ href: '/#teams', label: 'Teams', icon: 'layers', section: 'teams' },
+	{ href: '/#pictures', label: 'Pictures', icon: 'image', section: 'pictures' },
+	{ href: '/#first', label: 'Sunday', icon: 'calendar', section: 'first' },
 	{ href: '/#join', label: 'Join', icon: 'plus', section: 'join' }
 ] as const;
 
@@ -93,7 +93,10 @@ export interface DockItem {
 	href: string;
 	label: string;
 	icon:
-		| (typeof dockItems)[number]['icon']
+		| 'jobs'
+		| 'route'
+		| 'calendar'
+		| 'plus'
 		| 'image'
 		| 'camera'
 		| 'book'
@@ -124,6 +127,17 @@ export interface PageDock {
 export const pageDocks: Readonly<Record<string, PageDock>> = {
 	'/': {
 		items: dockItems,
+		sections: ['teams', 'heart', 'pictures', 'first', 'questions', 'join'],
+		owner: { heart: 'teams', questions: 'join' }
+	},
+	// The AV Team page: the old home, sections and ids unchanged (moved.ts forwards old home hashes here).
+	'/av': {
+		items: [
+			{ href: '#jobs', label: 'Jobs', icon: 'jobs', section: 'jobs' },
+			{ href: '#path', label: 'Path', icon: 'route', section: 'path' },
+			{ href: '#sunday', label: 'Sunday', icon: 'calendar', section: 'sunday' },
+			{ href: '#join', label: 'Join', icon: 'plus', section: 'join' }
+		],
 		sections: ['why', 'jobs', 'path', 'sunday', 'moments', 'team', 'questions', 'roles', 'join'],
 		owner: { why: '', moments: 'sunday', team: 'sunday', questions: 'join', roles: 'join' }
 	},
@@ -180,21 +194,16 @@ export function dockFor(path: string): PageDock {
 export const homePage = {
 	href: '/',
 	label: 'Home',
-	blurb: 'The jobs, the path, this Sunday'
+	blurb: 'Three teams, one Sunday'
 } as const;
 
-/** The worship page's Menu row: added only while the page is on (`worshipPublicOn`). */
-export const worshipMenuPage = {
-	href: '/worship',
-	label: 'Worship',
-	blurb: 'Sing or play on Sunday'
-} as const;
-
-/** The few pages beyond home, listed in the Menu. */
+/** The pages beyond home, listed in the Menu: the three teams first, as equals. */
 export const morePages = [
+	{ href: '/av', label: 'AV Team', blurb: 'Sound, slides, stream, camera' },
 	{ href: '/creative', label: 'Creative team', blurb: 'Photo and video' },
+	{ href: '/worship', label: 'Worship', blurb: 'Sing or play on Sunday' },
 	{ href: '/watch', label: 'Watch live', blurb: 'The service, as it goes out' },
-	{ href: '/learn', label: 'Learn the jobs', blurb: 'One short video per job' }
+	{ href: '/learn', label: 'Learn the AV jobs', blurb: 'One short video per job' }
 ] as const;
 
 /**
