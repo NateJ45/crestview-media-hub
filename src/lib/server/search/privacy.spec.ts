@@ -8,7 +8,7 @@ import { runSearch } from './run';
 import { scopeFor } from './viewer';
 import { facets } from './query';
 import { retrieve, askHub } from './ai/ask';
-import { nearest, embedPending } from './ai/meaning';
+import { nearest, embedPending, dropKeptVectors } from './ai/meaning';
 import { fakeProviders, fakeVector } from './ai/fake';
 import type { Passage } from './ai/provider';
 import { refreshIndex, reindexAll } from './refresh';
@@ -423,4 +423,25 @@ describe('events', () => {
 		expect(ev.length).toBe(2);
 		expect(text(ev)).not.toContain('SECRET-HOLDER');
 	});
+});
+it('reads the vectors once, not once per search, and still checks who may see each row', async () => {
+	const embedder = fakeProviders().embed!;
+	while (await embedPending(db, embedder, 500));
+	dropKeptVectors(db as unknown as D1Database);
+	const reads: string[] = [];
+	const prepare = db.prepare.bind(db);
+	db.prepare = ((sql: string) => {
+		if (/FROM search_vectors v/.test(sql)) reads.push(sql);
+		return prepare(sql);
+	}) as typeof db.prepare;
+	try {
+		const scope = await scopeFor(db, AS.worship);
+		const first = await nearest(db, scope, embedder, 'amplifier rack', { min: 0.1, limit: 50 });
+		const again = await nearest(db, scope, embedder, 'amplifier rack', { min: 0.1, limit: 50 });
+		expect(reads.length).toBe(1);
+		expect([...again.keys()]).toEqual([...first.keys()]);
+		expect([...again.keys()].filter((k) => /^(gear|help):/.test(k))).toEqual([]);
+	} finally {
+		db.prepare = prepare;
+	}
 });
