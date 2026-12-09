@@ -33,7 +33,7 @@
 </script>
 
 <svelte:head>
-	<title>{current.title} · Leaders · Crestview Media Team</title>
+	<title>{current.title} · Hub settings · Crestview Media Team</title>
 </svelte:head>
 
 <PageHeader

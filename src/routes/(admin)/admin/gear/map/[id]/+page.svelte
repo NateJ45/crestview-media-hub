@@ -6,7 +6,9 @@
 	let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Edit booth map · Gear · Leaders · Crestview Media Team</title></svelte:head>
+<svelte:head>
+	<title>Edit booth map · Gear · Hub settings · Crestview Media Team</title>
+</svelte:head>
 
 {#key data.map.id}
 	<MapEditor
