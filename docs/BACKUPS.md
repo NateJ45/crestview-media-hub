@@ -129,6 +129,27 @@ older manifests give their sizes and etags. The backup cannot bring file content
 re-upload them (media originals live with the Media Team, worship documents in the
 planner's email), or use your outside copy.
 
+### Restore rehearsed
+
+- **2026-12-08** (rota cutover step A0): that day's backup, every table (208 tables, 3,048
+  rows), restored into a scratch local D1 (`--persist-to` a temporary folder) after
+  applying the migrations to it. All checksums and row counts matched, and a second dry run
+  compared every row: nothing missing, changed or extra. About 8 minutes end to end
+  (migrations 52 seconds, the rest mostly downloading the files); the compare run from
+  already downloaded files took 6 seconds. The scratch database and the downloaded files
+  were deleted afterwards. The live database was not touched. A restore of the live
+  database was not rehearsed.
+
+```powershell
+npx wrangler d1 migrations apply crestview-media-hub --local --persist-to $env:TEMP
+estore-scratch
+```
+
+```powershell
+node scripts/restore-backup.mjs 2026-12-08 --all --apply --persist-to $env:TEMP
+estore-scratch
+```
+
 ## Steps for Nathan (not done by this change)
 
 ### Protect the files
