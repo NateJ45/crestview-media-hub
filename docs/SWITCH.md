@@ -104,7 +104,7 @@ The hub's own sender for the sign-in email and the "Try a Sunday" enquiry email 
 1. **Account (Nathan).** Make the mail service account (Resend, free plan) under a church-held login, and add the sending domain there: the church's domain or a subdomain of it. Never paste the key into chat.
 2. **DNS (the agency).** Resend shows the records for the domain: the DKIM TXT record (`resend._domainkey`), and the SPF TXT plus the MX record on its `send` subdomain (bounces). Send them to the agency with the open `media.<church-domain>` CNAME request (docs/DOMAIN.md case B), so the church's DNS changes once. Wait until Resend says the domain is Verified.
 3. **Key.** Make an API key with sending access to that domain only and put it straight in: `npx wrangler secret put MAIL_API_KEY`, then `npx wrangler secret put MAIL_FROM` with `Crestview Media <address on that domain>`. Keep the key in the password manager (a "Crestview Media hub - mail" item) and write who owns the account in docs/OWNERSHIP.md.
-4. **Test on yourself.** `npx wrangler secret put MAIL_TEST_TO` with your own address, then `MAIL_SIGNIN` = `on`. Sign in: the email arrives tagged `[TEST]` from the church address. Then `MAIL_ENQUIRY` = `on` and send yourself a test "Try a Sunday" from a phone: one `[TEST]` email per lead it would have gone to. Check the Worker log shows no address.
+4. **Test on yourself.** `npx wrangler secret put MAIL_TEST_TO` with your own address, then `MAIL_SIGNIN` = `on`. Sign in: the email arrives from the church address (sign-in ignores test mode). Then `MAIL_ENQUIRY` = `on` and send yourself a test "Try a Sunday" from a phone: one `[TEST]` email per lead it would have gone to. Check the Worker log shows no address.
 5. **On for everyone.** `npx wrangler secret delete MAIL_TEST_TO`. Watch a week of sign-ins and enquiries. The script's `sendSignIn` and `notifyEnquiry` stay as the fallback until a later contract revision takes them out.
 
 Stopgap before the DNS is live: Script property `SITE_TEAM_MAIL` = `on` and hub `MAIL_RELAY` = `on` send through the script's Gmail (named "Crestview Media, Creative team", at most 20 an hour and 40 a day; over that, the script's own sign-in and enquiry emails take over). Way back: delete `MAIL_SIGNIN` or `MAIL_ENQUIRY`; no deploy needed.
@@ -114,7 +114,7 @@ Stopgap before the DNS is live: Script property `SITE_TEAM_MAIL` = `on` and hub 
 The shoot-week email and Creative leader alerts (docs/REFERENCE.md "Creative emails"). Needs a sender first ("Hub mail" above: the mail service, or the relay with its 20 an hour and 40 a day shared with sign-ins).
 
 1. Check `/admin/creative/emails`.
-2. Set `MAIL_TEST_TO` to your own address, then `npx wrangler secret put CREATIVE_EMAILS` and enter `on`. Everything arrives tagged `[TEST]`. A test send counts as sent, so that week's shoot email does not go again once test mode is off: switch test mode off before the Wednesday you want it to reach people. `MAIL_TEST_TO` also redirects sign-in and enquiry emails the hub sends.
+2. Set `MAIL_TEST_TO` to your own address, then `npx wrangler secret put CREATIVE_EMAILS` and enter `on`. Everything arrives tagged `[TEST]`. A test send counts as sent, so that week's shoot email does not go again once test mode is off: switch test mode off before the Wednesday you want it to reach people. `MAIL_TEST_TO` also redirects enquiry emails the hub sends (never sign-in).
 3. `npx wrangler secret delete MAIL_TEST_TO`.
 
 The script still writes Photo and Video lines into its own emails until "Creative rota in the hub" is on. Way back: `npx wrangler secret delete CREATIVE_EMAILS`; no deploy needed.
@@ -160,7 +160,6 @@ The hub sends the short Friday reminder itself (docs/REFERENCE.md "Friday remind
 
 **What stops with the trigger and has no hub copy** (decide before switching on):
 
-- the short notes to people only on standby or learning that Sunday;
 - the "nothing is scheduled" and "some emails did not go" alerts to the leaders for Fridays. A send the mail service refuses is tried 3 times, 15 minutes apart, and then dropped.
 
 Special-service reminders are another trigger (`sendSpecialReminders`) and stay.

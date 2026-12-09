@@ -7,7 +7,7 @@
 //   Worker secret MAIL_RELAY is exactly `on` and a Sheet is connected. The script keeps its own
 //   switch (SITE_TEAM_MAIL), caps and quota headroom; any refusal reads as "not sent".
 //
-// MAIL_TEST_TO (one address) is the test mode: every hub email goes there only, the subject
+// MAIL_TEST_TO (one address) is the test mode: every hub email except sign-in goes there only, the subject
 // tagged [TEST] and a line saying who it would have gone to. Set but not a valid address = the
 // hub sender counts as off, so it can never reach a real person by mistake.
 //
@@ -202,7 +202,9 @@ export async function sendMail(
 ): Promise<MailResult> {
 	const via = mailTransport(env);
 	if (!via) return { ok: false, reason: 'off' };
-	const test = testTo(env);
+	// The sign-in email only goes to whoever asked for it, so test mode leaves it alone:
+	// redirected, nobody could sign in while another kind of email is being tried out.
+	const test = original.tag === 'sign-in' ? null : testTo(env);
 	const mail = test ? inTestMode(original, test) : original;
 	if (!fits(mail)) return { ok: false, reason: 'invalid' };
 	const isTest = !!test;

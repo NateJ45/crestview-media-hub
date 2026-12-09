@@ -384,3 +384,23 @@ describe('enquiries by team', () => {
 		expect(calls.map((c) => c.action)).toEqual(['notifyEnquiry']);
 	});
 });
+
+describe('test mode and sign-in', () => {
+	it('never redirects the sign-in email', async () => {
+		const to: string[] = [];
+		const send = async (_u: unknown, init?: RequestInit) => {
+			to.push(JSON.parse(init!.body as string).to[0]);
+			return new Response('{}');
+		};
+		const env = {
+			MAIL_API_KEY: 'test-key-not-real',
+			MAIL_FROM: 'media@example.org',
+			MAIL_TEST_TO: 'tester@example.org',
+			SHEET_SECRET: ''
+		};
+		const mail = { to: 'sam@example.org', subject: 's', text: 't', html: '<p>t</p>' };
+		for (const tag of ['sign-in', 'week'])
+			await sendMail(env, { ...mail, tag }, { fetch: send as typeof fetch });
+		expect(to).toEqual(['sam@example.org', 'tester@example.org']);
+	});
+});

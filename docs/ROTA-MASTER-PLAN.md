@@ -66,7 +66,7 @@ test with `MAIL_TEST_TO`, delete the script's trigger, then set the hub switch. 
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | Sign-in link and code                                                   | on request (`sendSignIn`)                                         | **Hub sends** (on since 2026-12-08); the script is the fallback if a send fails                                                                | `MAIL_SIGNIN` on                   |
 | "Try a Sunday" enquiry to the leads                                     | on request (`notifyEnquiry`)                                      | Built, off; the script sends, and stays the fallback                                                                                           | `MAIL_ENQUIRY`                     |
-| Friday reminder with the checklist link                                 | Fri 9 (`sendFridayReminders`)                                     | Built, off. Standby and learning notes not in the hub copy yet (EMAIL-PLAN batch 2)                                                            | `MAIL_FRIDAY`                      |
+| Friday reminder with the checklist link                                 | Fri 9 (`sendFridayReminders`)                                     | Built, off, with the script's standby and learning lines and notes                                                                             | `MAIL_FRIDAY`                      |
 | Wednesday team email                                                    | Wed 9 (`sendWeeklyEmail`)                                         | Built, off. Blocked: Roster D ("Gets rota") is not in the snapshot, so the hub would miss staff readers and mail people who said no            | `MAIL_WEEK`                        |
 | Special-service reminder, two days before                               | daily 9 (`sendSpecialReminders`)                                  | Built, off                                                                                                                                     | `MAIL_SPECIAL`                     |
 | Your next 3 months                                                      | 25th (`sendMyDates`)                                              | Built, off; carries the calendar file and feed link                                                                                            | `MAIL_DATES`                       |
@@ -93,7 +93,7 @@ the rest waits for January, after Christmas Eve.
 1. `MAIL_ENQUIRY` (now is fine: no trigger, the script stays the fallback).
 2. `MAIL_COVER`, then `MAIL_ROTA` (new emails; turning them on first means volunteers already
    know hub email before anything they rely on moves).
-3. `MAIL_FRIDAY`, once its standby and learning notes are built (trigger `sendFridayReminders`).
+3. `MAIL_FRIDAY` (trigger `sendFridayReminders`).
 4. `MAIL_SPECIAL` before the first 2027 special service (Ash Wednesday), with a Friday behind it
    (trigger `sendSpecialReminders`).
 5. `MAIL_WEEK`, after a contract revision puts Roster D in the snapshot (trigger

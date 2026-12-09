@@ -257,6 +257,8 @@ export function buildWednesday(i: WednesdayInput): EmailPreview {
 // ---------- 2. Friday ----------
 
 export interface FridayInput {
+	/** Still learning, also learning, also standby (friday-extras.ts). */
+	extraLines?: string[];
 	name: string;
 	/** A guardian's copy: the child's first name, said at the top. */
 	forChild?: string;
@@ -284,6 +286,7 @@ export function buildFriday(i: FridayInput): EmailPreview | null {
 		sundayCard(i.row.date, i.jobs, i.origin)
 	];
 	if (i.row.note) blocks.push(note(`Note: ${i.row.note}`));
+	for (const line of i.extraLines ?? []) blocks.push(note(line));
 	blocks.push(
 		button('Open my checklist', i.links.checklist),
 		button("I can't make it", i.links.cant, { quiet: true, follows: true })
