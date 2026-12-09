@@ -5,6 +5,7 @@
 import type { JobKey } from '#lib/content/hub.js';
 import type { Crew } from '#lib/content/sunday.js';
 import type { SubsplashLive } from '#lib/subsplash.js';
+import type { FormTeam, PublicTeam } from '#lib/content/teams.js';
 
 export type Link = { label: string; href: string };
 
@@ -231,6 +232,8 @@ export type TryFormBlock = Base & {
 	type: 'tryForm';
 	/** home: words and facts beside the form; page: the /try page with its three steps; closing: the dark closing form (public redesign). */
 	variant: 'home' | 'page' | 'closing';
+	/** Which team's jobs come first (its page); 'all' or missing = a team step first (home, /try). */
+	team?: FormTeam;
 	title: string;
 	lede: string;
 	/** home: the facts; page: the numbered steps. */
@@ -473,6 +476,36 @@ export type SermonsBlock = Base & {
 	link: Link | null;
 };
 
+/** One team on the home page's Teams block: its picture and clip, its words and its page. */
+export type TeamCardItem = {
+	team: PublicTeam;
+	title: string;
+	/** One or two sentences: what the team does on a Sunday. */
+	text: string;
+	/** Up to 7 short lines: the jobs, drawn as chips. */
+	points: string[];
+	/** The time it asks, in one line. */
+	time: string;
+	photo: PhotoRef;
+	/** A short clip that plays over the picture, `media:<id>` (missing = the picture shows). */
+	clip?: string;
+	/** The team's page. */
+	link: Link;
+};
+
+/**
+ * The three teams as equals (home, 2026-12-09): three tall media panels; on a wide screen the one
+ * you point at or focus opens wider and plays its clip, on a phone they stack and play in view.
+ */
+export type TeamsBlock = Base & {
+	type: 'teams';
+	eyebrow: string;
+	title: string;
+	lede: string;
+	/** Exactly the three teams, in order. */
+	items: TeamCardItem[];
+};
+
 export type Block =
 	| HeroBlock
 	| JobCardsBlock
@@ -500,7 +533,8 @@ export type Block =
 	| ShadowSundaysBlock
 	| PerksBlock
 	| LiveStageBlock
-	| SermonsBlock;
+	| SermonsBlock
+	| TeamsBlock;
 
 export type BlockType = Block['type'];
 

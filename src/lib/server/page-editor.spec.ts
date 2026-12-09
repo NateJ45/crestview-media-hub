@@ -95,14 +95,24 @@ beforeEach(async () => {
 		)
 			.bind(id, id, mime, now, now, now)
 			.run();
-	// The home default also names the `life-*` library set (photos and clips, 2026-12-03).
-	const life = new Set(JSON.stringify(defaultPage('home')).match(/life-[a-z0-9-]+/g) ?? []);
+	// The home default also names the `life-*` library set (photos and clips, 2026-12-03), and since
+	// 2026-12-09 the three teams' `creative-*` and `hub-*` pictures and clips.
+	const life = new Set(
+		JSON.stringify(defaultPage('home')).match(/(?:life|creative|hub)-[a-z0-9-]+/g) ?? []
+	);
 	for (const id of life)
 		await env.DB.prepare(
-			`INSERT INTO media (id, name, alt, mime, width, height, sizes, bytes, release_on_file, release_by, release_at, created_at, created_by, updated_at, updated_by)
+			`INSERT OR IGNORE INTO media (id, name, alt, mime, width, height, sizes, bytes, release_on_file, release_by, release_at, created_at, created_by, updated_at, updated_by)
 			 VALUES (?, ?, 'A moment', ?, 1920, 1080, '[]', 1000, 1, 'Sam', ?, ?, 'Import', ?, 'Import')`
 		)
-			.bind(id, id, id.includes('-clip-') ? 'video/mp4' : 'image/jpeg', now, now, now)
+			.bind(
+				id,
+				id,
+				id.includes('-clip-') || /-(16x9|9x16)-/.test(id) ? 'video/mp4' : 'image/jpeg',
+				now,
+				now,
+				now
+			)
 			.run();
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 });

@@ -36,9 +36,9 @@ export const jobItems = (teams: TeamKey[] = ['av']): JobItem[] =>
 			...(libraryJobClips[j.key] ? { clip: libraryJobClips[j.key] } : {})
 		}));
 
-/** All six jobs, AV then Creative, with the story variant's "why" and "learn" words. */
-export const storyJobItems = (): JobItem[] =>
-	jobItems(['av', 'creative']).map((j) => ({ ...j, why: jobWhy[j.key], learn: jobLearn[j.key] }));
+/** The jobs of the given teams (all six by default, AV then Creative), with the story variant's "why" and "learn" words. */
+export const storyJobItems = (teams: TeamKey[] = ['av', 'creative']): JobItem[] =>
+	jobItems(teams).map((j) => ({ ...j, why: jobWhy[j.key], learn: jobLearn[j.key] }));
 
 /** A step with only the fields it uses filled. */
 export const step = ({

@@ -12,16 +12,14 @@
 	import { watchPill } from '#lib/service-status.js';
 	import { tryHref } from '#lib/content/involved.js';
 	import Logo from './Logo.svelte';
-	import { editSlugFor, nextCorners, type Corners } from './helpers.js';
+	import { editSlugFor, FILM_PAGES, nextCorners, type Corners } from './helpers.js';
 
 	let { onDark = false, back = null }: { onDark?: boolean; back?: string | null } = $props();
 
-	// On home and /creative the hero already carries "Try a Sunday" (and the corner's copy shows
-	// only at the top, beside it), so the corner leaves it out there.
+	// On the film pages (home and the three team pages) the hero already carries "Try a Sunday"
+	// (and the corner's copy shows only at the top, beside it), so the corner leaves it out there.
 	const onTry = $derived(
-		page.url.pathname.startsWith('/try') ||
-			page.url.pathname === '/' ||
-			page.url.pathname === '/creative'
+		page.url.pathname.startsWith('/try') || FILM_PAGES.includes(page.url.pathname)
 	);
 	// Signed-in editors (root layout `canEditPages`) get a quiet "Edit this page" on the five
 	// editable pages: beside the Watch lamp, never a second lead element.
@@ -58,7 +56,7 @@
 
 <header class="top" class:dark={onDark} data-corners={corners}>
 	<div class="corner left hides" inert={corners === 'hidden'}>
-		<a href="/" class="brand" aria-label="Crestview Media Team, home">
+		<a href="/" class="brand" aria-label="Crestview Media &amp; Worship, home">
 			<Logo height={34} white={onDark} />
 		</a>
 	</div>

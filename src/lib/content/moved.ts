@@ -3,8 +3,9 @@
 // stored pages still land in the right place. DESIGN.md "Public shell".
 
 export const MOVED = {
-	'/jobs': '/#jobs',
-	'/sunday': '/#sunday',
+	// The AV sections moved off home to /av when home became the three-team front door (2026-12-09).
+	'/jobs': '/av#jobs',
+	'/sunday': '/av#sunday',
 	'/get-involved': '/#join',
 	'/team': '/sign-in',
 	// Flyer words for the public worship page (2026-12-09).
@@ -20,20 +21,38 @@ export function movedTo(from: MovedPath, search = ''): string {
 	return path + search + (hash ? `#${hash}` : '');
 }
 
-// The Worship workspace moved from /worship to /worship-team (decided 2026-12-09) so /worship can
-// become a public page. Only the CHILDREN redirect for good (308: old emails link to
-// /worship/<file id> and /worship/news); the redirect carries no sign-in state, so the new
-// route's own guard still decides who may read. /worship itself is the public page, but while
-// the hub setting `bandRota` is off (src/lib/worship-public.ts) it is a TEMPORARY 307 to the
-// workspace (src/routes/(public)/worship/+page.server.ts): never make that permanent. docs/REFERENCE.md "Worship team".
+/**
+ * The sections home had while it was the AV page, now on /av. A hash never reaches the server, so
+ * home forwards these in the browser (`avHashTo`, called from the home page): QR codes, old emails
+ * and stored links to `/#jobs` still land on the AV Team page. `join` and `questions` stay: home
+ * has its own.
+ */
+export const AV_HASHES = [
+	'why',
+	'jobs',
+	'bench',
+	'path',
+	'sunday',
+	'shadow',
+	'moments',
+	'team',
+	'perks',
+	'roles'
+] as const;
+
+/** Where an old home hash now lives, or null when home still has it. */
+export function avHashTo(hash: string, search = ''): string | null {
+	const id = hash.replace(/^#/, '');
+	return (AV_HASHES as readonly string[]).includes(id) ? `/av${search}#${id}` : null;
+}
+
+// The Worship workspace moved from /worship to /worship-team (decided 2026-12-09) so /worship is
+// the public page (always on since 2026-12-09). Only the CHILDREN redirect (308: old emails link to
+// /worship/<file id> and /worship/news); the redirect carries no sign-in state, so the new route's
+// own guard still decides who may read. docs/REFERENCE.md "Worship team".
 export const WORSHIP_TEAM = '/worship-team';
 
 /** The new address of an old /worship child (`rest` is 'order', 'news' or a file id), query kept. */
 export function worshipMovedTo(rest: string, search = ''): string {
 	return `${WORSHIP_TEAM}/${encodeURIComponent(rest)}${search}`;
-}
-
-/** The temporary address of /worship itself. */
-export function worshipRootTo(search = ''): string {
-	return `${WORSHIP_TEAM}${search}`;
 }

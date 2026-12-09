@@ -102,7 +102,7 @@ describe('applyJobWording', () => {
 		m.blocks.filter((b): b is JobCardsBlock => b.type === 'jobCards');
 
 	it('lays published fields over every job card and leaves name, key and photo alone', () => {
-		const base = defaultPage('home');
+		const base = defaultPage('av');
 		expect(cards(base).length).toBeGreaterThan(0);
 		const out = applyJobWording(base, { sound: { text: 'Sam keeps it clear.', cta: 'Go' } });
 		for (const b of cards(out)) {
@@ -117,10 +117,10 @@ describe('applyJobWording', () => {
 			expect(j.photo).toBe(before.photo);
 			expect(j.when).toBe(before.when);
 		}
-		expect(JSON.stringify(base)).toBe(JSON.stringify(defaultPage('home')));
+		expect(JSON.stringify(base)).toBe(JSON.stringify(defaultPage('av')));
 	});
 	it('returns the same page when nothing is published', () => {
-		const base = defaultPage('home');
+		const base = defaultPage('av');
 		expect(applyJobWording(base, {})).toBe(base);
 	});
 });

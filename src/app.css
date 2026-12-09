@@ -392,6 +392,8 @@
 	--photosolid: #a68a00;
 	--video: #a8431c;
 	--videobg: #fcebe2;
+	--worship: #3a46a8;
+	--worshipbg: #e7e9fb;
 	--videosolid: #c4532a;
 	/* Game layer (DESIGN.md "Game layer"): badge tiers and level bands. Meaning is always carried by an icon and a word too; never red or green. */
 	--game-slate: #4a5b70;
@@ -768,6 +770,8 @@
 	--photobg: rgba(230, 200, 79, 0.08);
 	--video: #ffb08a;
 	--videobg: rgba(255, 176, 138, 0.08);
+	--worship: #b3bcff;
+	--worshipbg: rgba(179, 188, 255, 0.08);
 	/* Fills (bars, dots, stripes) need 3:1 on the dark card too. */
 	--soundsolid: #3fb9bd;
 	--ppsolid: #5b9be6;
@@ -894,6 +898,8 @@
 		--photobg: rgba(230, 200, 79, 0.08);
 		--video: #ffb08a;
 		--videobg: rgba(255, 176, 138, 0.08);
+		--worship: #b3bcff;
+		--worshipbg: rgba(179, 188, 255, 0.08);
 		/* Fills (bars, dots, stripes) need 3:1 on the dark card too. */
 		--soundsolid: #3fb9bd;
 		--ppsolid: #5b9be6;
@@ -1049,6 +1055,9 @@
 	--video: #a8431c;
 	--videosolid: #c4532a;
 	--videobg: rgba(196, 83, 42, 0.14);
+	--worship: #3a46a8;
+	--worshipsolid: #4653c0;
+	--worshipbg: rgba(70, 83, 192, 0.14);
 	--a-blue: #0a5ca8;
 	--a-bluebg: rgba(10, 92, 168, 0.12);
 	--a-indigo: #4338ca;
@@ -1145,6 +1154,9 @@
 	--video: #ffb08a;
 	--videosolid: #ee8157;
 	--videobg: rgba(238, 129, 87, 0.14);
+	--worship: #b3bcff;
+	--worshipsolid: #8c97ff;
+	--worshipbg: rgba(140, 151, 255, 0.14);
 	--a-blue: #85c2ff;
 	--a-bluebg: rgba(133, 194, 255, 0.14);
 	--a-indigo: #b0b8ff;
@@ -1243,6 +1255,9 @@
 		--video: #ffb08a;
 		--videosolid: #ee8157;
 		--videobg: rgba(238, 129, 87, 0.14);
+		--worship: #b3bcff;
+		--worshipsolid: #8c97ff;
+		--worshipbg: rgba(140, 151, 255, 0.14);
 		--a-blue: #85c2ff;
 		--a-bluebg: rgba(133, 194, 255, 0.14);
 		--a-indigo: #b0b8ff;

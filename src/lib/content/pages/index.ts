@@ -2,18 +2,20 @@
 // (src/lib/server/public-pages.ts) uses these whenever no stored page is shown.
 import type { PageMeta } from '#lib/blocks/types.js';
 import { homePage } from './home';
+import { avPage } from './av';
 import { creativePage } from './creative';
 import { learnPage } from './learn';
 import { tryPage } from './try';
 import { watchPage } from './watch';
 import { worshipPage } from './worship';
 
-export const PAGE_SLUGS = ['home', 'learn', 'watch', 'try', 'creative', 'worship'] as const;
+export const PAGE_SLUGS = ['home', 'av', 'learn', 'watch', 'try', 'creative', 'worship'] as const;
 export type PageSlug = (typeof PAGE_SLUGS)[number];
 
 /** Each page's name in plain words and its address. */
 export const PAGE_INFO: { slug: PageSlug; label: string; path: string }[] = [
 	{ slug: 'home', label: 'Home', path: '/' },
+	{ slug: 'av', label: 'AV Team', path: '/av' },
 	{ slug: 'learn', label: 'Learn', path: '/learn' },
 	{ slug: 'watch', label: 'Watch live', path: '/watch' },
 	{ slug: 'try', label: 'Try a Sunday', path: '/try' },
@@ -23,6 +25,7 @@ export const PAGE_INFO: { slug: PageSlug; label: string; path: string }[] = [
 
 const builders: Record<PageSlug, () => PageMeta> = {
 	home: homePage,
+	av: avPage,
 	learn: learnPage,
 	watch: watchPage,
 	try: tryPage,

@@ -19,6 +19,15 @@
 	import { sundayWords, TRY_JOB_NAMES } from '#lib/components/site/helpers.js';
 	import { page } from '$app/state';
 	import { BAND_JOBS, BAND_JOB_HINTS, type BandJob } from '#lib/band-jobs.js';
+	import {
+		PUBLIC_TEAMS,
+		TEAM_INFO,
+		teamOfJob,
+		type FormTeam,
+		type PublicTeam
+	} from '#lib/content/teams.js';
+	import { expand } from '#lib/motion.js';
+	import { onMount } from 'svelte';
 
 	type Choice = 'any' | JobKey | BandJob;
 
@@ -27,6 +36,7 @@
 		errors = {},
 		problem = null,
 		job = 'any',
+		team = 'all',
 		idPrefix = 'try',
 		layout = 'card',
 		sunday = null,
@@ -40,6 +50,8 @@
 		problem?: string | null;
 		/** The job to tick first (from a link like /try?job=sound); more can be ticked. */
 		job?: Choice;
+		/** The team this page recruits for (its jobs come first), or 'all' (a team step first). */
+		team?: FormTeam;
 		/** Unique per page when two forms could share one. */
 		idPrefix?: string;
 		/** card: the white form card (home, /try, the dialog). closing: two numbered steps on the dark closing band. */
@@ -58,42 +70,59 @@
 		onresult?: (result: ActionResult, asked: { job: string; sunday: string | null }) => void;
 	} = $props();
 
-	const choices: { key: Choice; name: string; hint: string }[] = [
-		{ key: 'any', name: TRY_JOB_NAMES.any, hint: 'Come and see what suits you' },
-		{ key: 'sound', name: TRY_JOB_NAMES.sound, hint: 'What everyone hears' },
-		{ key: 'pp', name: TRY_JOB_NAMES.pp, hint: 'The words on the screens' },
-		{ key: 'stream', name: TRY_JOB_NAMES.stream, hint: 'The service, sent home' },
-		{ key: 'cam', name: TRY_JOB_NAMES.cam, hint: 'What people at home see' },
-		{ key: 'photo', name: TRY_JOB_NAMES.photo, hint: 'Services and events, for socials and print' },
-		{ key: 'video', name: TRY_JOB_NAMES.video, hint: 'Filming and cutting short clips' }
-	];
-	// The band choices (worship band rota, step 6) exist only while the hub setting bandRota is on:
-	// off, the form is exactly what it was. The server refuses them off too (try/+page.server.ts).
-	const bandOn = $derived(page.data.settings?.bandRota === true);
-	const bandChoices: { key: Choice; name: string; hint: string }[] = BAND_JOBS.map((k) => ({
+	type Opt = { key: Choice; name: string; hint: string };
+	const HINTS: Record<'any' | JobKey, string> = {
+		any: 'Come and see what suits you',
+		sound: 'What everyone hears',
+		pp: 'The words on the screens',
+		stream: 'The service, sent home',
+		cam: 'What people at home see',
+		photo: 'Services and events, for socials and print',
+		video: 'Filming and cutting short clips'
+	};
+	const optOf = (k: Choice): Opt => ({
 		key: k,
 		name: TRY_JOB_NAMES[k],
-		hint: BAND_JOB_HINTS[k]
-	}));
+		hint: isBand(k) ? BAND_JOB_HINTS[k as BandJob] : HINTS[k as 'any' | JobKey]
+	});
+	const isBand = (k: string) => (BAND_JOBS as readonly string[]).includes(k);
+	const anyOpt = optOf('any');
 	const iconFor = (k: Choice) =>
-		k === 'any'
-			? 'heart'
-			: (BAND_JOBS as readonly string[]).includes(k)
-				? 'music'
-				: jobIcon[k as JobKey];
-	const pick = (...keys: Choice[]) => choices.filter((c) => keys.includes(c.key));
-	const groups = $derived([
-		{ id: 'any', title: '', items: pick('any') },
-		{ id: 'tech', title: 'Sunday tech', items: pick('sound', 'pp', 'stream', 'cam') },
-		{ id: 'creative', title: 'Creative team', items: pick('photo', 'video') },
-		...(bandOn ? [{ id: 'band', title: 'Worship band', items: bandChoices }] : [])
-	]);
+		k === 'any' ? 'heart' : isBand(k) ? 'music' : jobIcon[k as JobKey];
+	/** A chip's icon colour: its job's own token, Worship's for the band, the accent for "Not sure". */
+	const toneOf = (k: Choice) =>
+		k === 'any' ? 'var(--acc)' : isBand(k) ? 'var(--worship)' : `var(--${k})`;
+
 	// svelte-ignore state_referenced_locally
 	let name = $state(values.name ?? '');
 	// svelte-ignore state_referenced_locally
 	let contact = $state(values.contact ?? '');
 	// svelte-ignore state_referenced_locally
 	let picked = $state<string[]>(values.jobs?.length ? values.jobs : [job]);
+
+	// Teams (Nathan, 2026-12-09): a team page offers its own team's jobs, and the other two only
+	// behind "Also interested in another team?"; home and /try ask which team first. Band and choir
+	// are always offered (never behind `bandRota`). Without scripts every team's jobs show.
+	let ready = $state(false);
+	onMount(() => (ready = true));
+	// svelte-ignore state_referenced_locally
+	let open = $state<PublicTeam[]>(
+		PUBLIC_TEAMS.filter((t) => t === team || picked.some((j) => teamOfJob(j) === t))
+	);
+	/** The teams whose jobs are on screen, the page's own team first. */
+	// The page's own team first; without script every team shows, so the form still works.
+	const order = $derived(
+		team === 'all' ? PUBLIC_TEAMS : [team, ...PUBLIC_TEAMS.filter((t) => t !== team)]
+	);
+	const shown = $derived(!ready ? order : order.filter((t) => t === team || open.includes(t)));
+	/** The team buttons: all three on home and /try, the other two on a team page. */
+	const toggles = $derived(PUBLIC_TEAMS.filter((t) => t !== team));
+	function toggleTeam(t: PublicTeam) {
+		if (open.includes(t)) {
+			open = open.filter((x) => x !== t);
+			picked = picked.filter((k) => teamOfJob(k) !== t);
+		} else open = [...open, t];
+	}
 	// Tick as many as you like; "Not sure yet" stands alone, so ticking it clears the rest and
 	// ticking a job clears it. The server applies the same rule (pickJobs).
 	function toggle(key: string, on: boolean) {
@@ -177,25 +206,25 @@
 					<span class="many">Pick as many as you like.</span>
 				</span>
 			</legend>
-			<div class="tiles">
-				{#each bandOn ? [...choices, ...bandChoices] : choices as c (c.key)}
-					<label class="tile" class:any={c.key === 'any'}>
-						<input
-							type="checkbox"
-							name="job"
-							value={c.key}
-							checked={picked.includes(c.key)}
-							onchange={(e) => toggle(c.key, e.currentTarget.checked)}
-						/>
-						<span class="tic" aria-hidden="true">
-							<Icon name={iconFor(c.key)} size={24} />
-						</span>
-						<span class="tnm">{c.name}</span>
-						<span class="hint">{c.hint}</span>
-						<span class="ttick" aria-hidden="true"><Icon name="check" size={14} stroke={3} /></span>
-					</label>
-				{/each}
-			</div>
+			{#if team === 'all'}{@render teamStep()}{/if}
+			{#each shown as t (t)}
+				<div
+					class="tgrp"
+					role="group"
+					aria-labelledby="{idPrefix}-tg-{t}"
+					style:--tone="var(--{TEAM_INFO[t].tone})"
+					transition:expand
+				>
+					<p class="cgh" id="{idPrefix}-tg-{t}">
+						<span class="dot" aria-hidden="true"></span>{TEAM_INFO[t].name}
+					</p>
+					<div class="tiles">
+						{#each TEAM_INFO[t].jobs as k (k)}{@render tileChip(optOf(k))}{/each}
+					</div>
+				</div>
+			{/each}
+			<div class="tiles anyrow">{@render tileChip(anyOpt)}</div>
+			{#if team !== 'all'}{@render teamStep()}{/if}
 			{#if errors.job}<p class="cerr" id="{idPrefix}-job-err">{errors.job}</p>{/if}
 		</fieldset>
 
@@ -259,7 +288,7 @@
 				{checking && asking ? 'Tick the box above to send' : 'Send it'}
 			</Button>
 			<p class="small">
-				We only use this to get in touch about the Media Team. Nothing to sign, and no pressure to
+				We only use this to get in touch about joining a team. Nothing to sign, and no pressure to
 				come back.
 			</p>
 		</div>
@@ -296,42 +325,25 @@
 			<legend>
 				Which jobs would you like to try? <span class="many">Pick as many as you like.</span>
 			</legend>
-			{#each groups as g (g.id)}
+			{#if team === 'all'}{@render teamStep()}{/if}
+			{#each shown as t (t)}
 				<div
 					class="grp"
-					role={g.title ? 'group' : undefined}
-					aria-labelledby={g.title ? `${idPrefix}-grp-${g.id}` : undefined}
+					role="group"
+					aria-labelledby="{idPrefix}-grp-{t}"
+					style:--tone="var(--{TEAM_INFO[t].tone})"
+					transition:expand
 				>
-					{#if g.title}<p class="gh" id="{idPrefix}-grp-{g.id}">{g.title}</p>{/if}
+					<p class="gh" id="{idPrefix}-grp-{t}">
+						<span class="dot" aria-hidden="true"></span>{TEAM_INFO[t].name}
+					</p>
 					<div class="opts">
-						{#each g.items as c (c.key)}
-							<label class="opt" class:any={c.key === 'any'}>
-								<input
-									type="checkbox"
-									name="job"
-									value={c.key}
-									checked={picked.includes(c.key)}
-									onchange={(e) => toggle(c.key, e.currentTarget.checked)}
-								/>
-								<span
-									class="ic"
-									style:color={c.key === 'any' || (BAND_JOBS as readonly string[]).includes(c.key)
-										? 'var(--acc)'
-										: `var(--${c.key})`}
-									aria-hidden="true"
-								>
-									<Icon name={iconFor(c.key)} size={22} />
-								</span>
-								<span class="nm">{c.name}</span>
-								<span class="hint">{c.hint}</span>
-								<span class="tick" aria-hidden="true">
-									<Icon name="check" size={12} stroke={3} />
-								</span>
-							</label>
-						{/each}
+						{#each TEAM_INFO[t].jobs as k (k)}{@render optChip(optOf(k))}{/each}
 					</div>
 				</div>
 			{/each}
+			<div class="grp"><div class="opts">{@render optChip(anyOpt)}</div></div>
+			{#if team !== 'all'}{@render teamStep()}{/if}
 			{#if errors.job}<p class="err" id="{idPrefix}-job-err">{errors.job}</p>{/if}
 		</fieldset>
 
@@ -363,13 +375,79 @@
 					{checking && asking ? 'Tick the box above to send' : 'Send it'}
 				</Button>
 				<p class="small">
-					We only use this to get in touch about the Media Team. Nothing to sign, and no pressure to
+					We only use this to get in touch about joining a team. Nothing to sign, and no pressure to
 					come back.
 				</p>
 			{/if}
 		</div>
 	{/if}
 </form>
+
+{#snippet teamStep()}
+	{#if ready}
+		<div class="teams" class:own={team !== 'all'}>
+			<p class="tq" id="{idPrefix}-teams">
+				{team === 'all'
+					? 'Open a team to see its jobs. Open more than one if you like.'
+					: 'Also interested in another team?'}
+			</p>
+			<div class="tbtns" role="group" aria-labelledby="{idPrefix}-teams">
+				{#each toggles as t (t)}
+					{@const info = TEAM_INFO[t]}
+					<button
+						type="button"
+						class="tbtn"
+						style:--tone="var(--{info.tone})"
+						aria-pressed={open.includes(t)}
+						onclick={() => toggleTeam(t)}
+					>
+						<span class="tbi" aria-hidden="true"><Icon name={info.icon} size={20} /></span>
+						<span class="tbn">{info.name}</span>
+						<span class="tbl">{info.line}</span>
+					</button>
+				{/each}
+			</div>
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet tileChip(c: Opt)}
+	<label class="tile" class:any={c.key === 'any'}>
+		<input
+			type="checkbox"
+			name="job"
+			value={c.key}
+			checked={picked.includes(c.key)}
+			onchange={(e) => toggle(c.key, e.currentTarget.checked)}
+		/>
+		<span class="tic" aria-hidden="true">
+			<Icon name={iconFor(c.key)} size={24} />
+		</span>
+		<span class="tnm">{c.name}</span>
+		<span class="hint">{c.hint}</span>
+		<span class="ttick" aria-hidden="true"><Icon name="check" size={14} stroke={3} /></span>
+	</label>
+{/snippet}
+
+{#snippet optChip(c: Opt)}
+	<label class="opt" class:any={c.key === 'any'}>
+		<input
+			type="checkbox"
+			name="job"
+			value={c.key}
+			checked={picked.includes(c.key)}
+			onchange={(e) => toggle(c.key, e.currentTarget.checked)}
+		/>
+		<span class="ic" style:color={toneOf(c.key)} aria-hidden="true">
+			<Icon name={iconFor(c.key)} size={22} />
+		</span>
+		<span class="nm">{c.name}</span>
+		<span class="hint">{c.hint}</span>
+		<span class="tick" aria-hidden="true">
+			<Icon name="check" size={12} stroke={3} />
+		</span>
+	</label>
+{/snippet}
 
 {#snippet child()}
 	<Field
@@ -887,7 +965,147 @@
 			align-items: start;
 		}
 	}
+	/* Teams (2026-12-09): the team step, then one group per open team, its colour beside its name
+	   (a dot, never colour alone). The page's own team needs no button: its group is always open. */
+	.teams {
+		display: grid;
+		gap: var(--s-2);
+		margin-bottom: var(--s-3);
+	}
+	.teams.own {
+		margin: var(--s-4) 0 0;
+	}
+	/* On home and /try the step's own question already asks: this is only a quiet hint. */
+	.teams:not(.own) .tq {
+		font-size: var(--t-sm);
+		font-weight: var(--w-medium);
+		color: var(--ink2);
+	}
+	.closing .teams:not(.own) .tq {
+		color: var(--pub-quiet-on-stage);
+	}
+	.tq {
+		margin: 0;
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
+		color: var(--ink);
+	}
+	.closing .tq {
+		color: var(--pub-on-stage);
+	}
+	.tbtns {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s-2);
+	}
+	.tbtn {
+		position: relative;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		column-gap: var(--s-2);
+		min-height: max(56px, var(--tap));
+		padding: var(--s-2) var(--s-3);
+		border: 0;
+		border-radius: var(--r-sm);
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--ln2);
+		background: var(--sf);
+		color: var(--ink);
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
+		transition:
+			box-shadow var(--dur-1) var(--press),
+			background-color var(--dur-1) var(--press),
+			transform var(--dur-1) var(--press);
+	}
+	.tbtn:hover {
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--tone);
+	}
+	.tbtn:active {
+		transform: scale(0.99);
+	}
+	.tbtn[aria-pressed='true'] {
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--tone);
+		background: color-mix(in srgb, var(--tone) 12%, var(--sf));
+	}
+	.tbtn:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.tbi {
+		grid-row: span 2;
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		border-radius: var(--r-pill);
+		background: color-mix(in srgb, var(--tone) 16%, transparent);
+		color: var(--tone);
+	}
+	.tbtn[aria-pressed='true'] .tbi {
+		background: var(--tone);
+		color: var(--sf);
+	}
+	.tbn {
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
+	}
+	.tbl {
+		font-size: var(--t-sm);
+		line-height: var(--lh-snug);
+		color: var(--ink2);
+	}
+	.closing .tbtn {
+		box-shadow: inset 0 0 0 var(--ring-w-1) var(--side-line);
+		background: color-mix(in srgb, var(--pub-stage) 82%, var(--pub-on-stage));
+		color: var(--pub-on-stage);
+	}
+	.closing .tbtn:hover,
+	.closing .tbtn[aria-pressed='true'] {
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--pub-on-stage);
+	}
+	.closing .tbtn[aria-pressed='true'] {
+		background: color-mix(in srgb, var(--pub-stage) 64%, var(--pub-on-stage));
+	}
+	.closing .tbi,
+	.closing .tbtn[aria-pressed='true'] .tbi {
+		background: var(--pub-on-stage);
+		color: var(--pub-stage);
+	}
+	.closing .tbl {
+		color: var(--pub-quiet-on-stage);
+	}
+	.gh,
+	.cgh {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.dot {
+		width: 0.625rem;
+		height: 0.625rem;
+		flex: none;
+		border-radius: var(--r-pill);
+		background: var(--tone);
+	}
+	.cgh {
+		margin: 0 0 var(--s-2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		color: var(--pub-quiet-on-stage);
+	}
+	.closing .dot {
+		background: var(--pub-on-stage);
+	}
+	.tgrp + .tgrp,
+	.tgrp + .anyrow {
+		margin-top: var(--s-3);
+	}
 	@media (prefers-reduced-motion: reduce) {
+		.tbtn {
+			transition: none;
+		}
 		.ttick {
 			transform: none;
 		}

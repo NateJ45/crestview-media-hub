@@ -48,6 +48,7 @@
 					errors={form?.errors}
 					problem={form?.problem ?? null}
 					job={job as Choice}
+					team={block.team ?? 'all'}
 					sunday={shadowSunday}
 				/>
 			</div>

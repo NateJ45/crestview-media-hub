@@ -139,6 +139,8 @@ The shoot-week email and Creative leader alerts (docs/REFERENCE.md "Creative ema
 
 ## Worship band rota (hub setting `bandRota`, built 2026-12-09, off)
 
+This switch is for the band rota only. The public `/worship` page, the band and choir choices on the Try form and the band sign-up board are always on (Nathan, 2026-12-09) and never depend on it.
+
 Turns on the band's side of the hub (docs/REFERENCE.md "Worship band rota"): the leaders' Band desk under Schedule (Schedule, People, Setup), the "Band" place in the Worship workspace (My Sundays, Band rota, Setlists, AV crew, Me), the band tours, learning path and help cards, and the band's songs on This Sunday. Off, every band page is a 404 and nothing shows anywhere. It sends no email by itself ("Worship band emails" below is its own switch).
 
 1. In Hub settings, check `bandRota` is off, then get ready before turning it on: Leslie opens Band, Setup and checks the positions and the usual band for each kind of service (the Contemporary template first).

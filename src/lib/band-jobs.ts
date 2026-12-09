@@ -1,5 +1,5 @@
 // The band choices on the "Try a Sunday" form (worship band rota, step 6). Pure: the form, the
-// server and the specs share it. They show on the form only while the hub setting `bandRota` is on,
+// server and the specs share it. They always show (Nathan, 2026-12-09: never behind `bandRota` again),
 // and an enquiry that picked any of them is a band sign-up for the worship leaders' board.
 
 export const BAND_JOBS = ['vocals', 'keys', 'guitar', 'bass', 'drums', 'band', 'choir'] as const;

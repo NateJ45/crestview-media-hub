@@ -154,9 +154,19 @@ export const dockOwner = (
 	owner: Readonly<Record<string, string>> = pageDocks['/'].owner
 ): string => owner[section] ?? section;
 
+/** The pages whose first block is the dark film hero: home and the three team pages. */
+export const FILM_PAGES: readonly string[] = ['/', '/av', '/creative', '/worship'];
+
+/** A film page, or the leaders' preview of one (`/preview/home`, `/preview/av`...). */
+export function isFilmPage(pathname: string): boolean {
+	const p = pathname.replace(/^\/preview\/home$/, '/').replace(/^\/preview\//, '/');
+	return FILM_PAGES.includes(p);
+}
+
 /** The public page for a path, for the signed-in editor's "Edit this page" (PAGE_INFO's paths). */
 const PAGE_SLUG_BY_PATH: Record<string, string> = {
 	'/': 'home',
+	'/av': 'av',
 	'/learn': 'learn',
 	'/watch': 'watch',
 	'/try': 'try',

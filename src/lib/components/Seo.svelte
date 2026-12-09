@@ -24,7 +24,11 @@
 		image?: { src: string; width: number; height: number; alt: string } | null;
 	} = $props();
 
-	const SITE = 'Crestview Media Team';
+	// The public pages are Crestview Media & Worship (Nathan, 2026-12-09); the signed-in hub keeps
+	// its own name until its rename (PR 680).
+	const SITE = $derived(
+		page.route?.id?.startsWith('/(public)') ? 'Crestview Media & Worship' : 'Crestview Media Team'
+	);
 	const full = $derived(title === SITE ? SITE : `${title} · ${SITE}`);
 	const origin = $derived(page.data.origin ?? '');
 	const card = $derived(shareCardForPage(shareCardForUrl(page.url), page.data.libraryPhotos));

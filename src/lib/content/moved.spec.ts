@@ -9,7 +9,7 @@ import { GET as choir } from '../../routes/(public)/choir/+server';
 import { GET as worshipOrder } from '../../routes/(public)/worship/order/+server';
 import { GET as worshipNews } from '../../routes/(public)/worship/news/+server';
 import { GET as worshipFile } from '../../routes/(public)/worship/[id]/+server';
-import { MOVED, movedTo, type MovedPath } from './moved';
+import { AV_HASHES, MOVED, avHashTo, movedTo, type MovedPath } from './moved';
 import { defaultPage } from './pages';
 
 const handlers = {
@@ -24,8 +24,8 @@ const handlers = {
 
 describe('moved public pages', () => {
 	it('keeps the query, ahead of the section', () => {
-		expect(movedTo('/jobs')).toBe('/#jobs');
-		expect(movedTo('/jobs', '?from=email')).toBe('/?from=email#jobs');
+		expect(movedTo('/jobs')).toBe('/av#jobs');
+		expect(movedTo('/jobs', '?from=email')).toBe('/av?from=email#jobs');
 		expect(movedTo('/team', '?next=%2Fmy')).toBe('/sign-in?next=%2Fmy');
 	});
 
@@ -40,12 +40,26 @@ describe('moved public pages', () => {
 		expect(thrown).toMatchObject({ status: 308, location: movedTo(from, '?a=1') });
 	});
 
-	it('only lands on sections the home page really has', () => {
-		const ids = defaultPage('home').blocks.map((b) => b.id);
+	it('only lands on sections the page really has', () => {
+		const idsOf = (path: string) =>
+			defaultPage(path === '/av' ? 'av' : 'home').blocks.map((b) => b.id);
 		for (const to of Object.values(MOVED)) {
-			const hash = to.split('#')[1];
-			if (hash) expect(ids).toContain(hash);
+			const [path, hash] = to.split('#');
+			if (hash) expect(idsOf(path)).toContain(hash);
 		}
+	});
+
+	it('forwards every old home section of the AV story to /av, and nothing home still has', () => {
+		const av = defaultPage('av').blocks.map((b) => b.id);
+		const home = defaultPage('home').blocks.map((b) => b.id);
+		for (const id of AV_HASHES) {
+			expect(av).toContain(id);
+			expect(home).not.toContain(id);
+			expect(avHashTo(id)).toBe(`/av#${id}`);
+		}
+		expect(avHashTo('jobs', '?from=email')).toBe('/av?from=email#jobs');
+		expect(avHashTo('join')).toBeNull();
+		expect(avHashTo('teams')).toBeNull();
 	});
 
 	describe('the Worship workspace moved to /worship-team', () => {

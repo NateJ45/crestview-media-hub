@@ -141,14 +141,17 @@ describe('library pictures on a page', () => {
 
 	it('draws the panel for an unreleased or missing picture', async () => {
 		await addPicture('not-yet', false);
-		const meta = withPhoto('media:not-yet');
+		// The AV Team page (the old home story) has the job cards.
+		const meta = defaultPage('av');
+		(meta.blocks.find((b) => b.type === 'hero') as { photo: string | null }).photo =
+			'media:not-yet';
 		const steps = meta.blocks.find((b) => b.type === 'jobCards') as {
 			jobs: { photo: string | null }[];
 		};
 		steps.jobs[0].photo = 'media:gone-away';
-		await store('home', meta);
-		const p = await loadPage(db, 'home');
-		expect(p.libraryPhotos).toEqual({});
+		await store('av', meta);
+		const p = await loadPage(db, 'av');
+		expect(p.libraryPhotos['not-yet']).toBeUndefined();
 		expect(resolvePhoto('media:not-yet', p.libraryPhotos)).toBeUndefined();
 		expect(resolvePhoto('media:gone-away', p.libraryPhotos)).toBeUndefined();
 	});
@@ -372,11 +375,11 @@ describe('/admin/pages', () => {
 	it('lets an editor copy in every page but home, which needs an admin', async () => {
 		const ed = locals(['volunteer', 'editor']);
 		const before = await call(route.load, ed);
-		expect(before.pages).toHaveLength(6);
+		expect(before.pages).toHaveLength(7);
 		expect(before.canSeed).toBe(true);
 		expect(before.homeNeedsAdmin).toBe(true);
 		const r = await call(route.actions.seed, ed);
-		expect(r.message).toMatch(/Copied in 5 pages/);
+		expect(r.message).toMatch(/Copied in 6 pages/);
 		const again = await call(route.actions.seed, ed);
 		expect(again.status).toBe(400);
 

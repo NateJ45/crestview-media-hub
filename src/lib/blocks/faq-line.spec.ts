@@ -4,7 +4,7 @@ import { faqLines } from './faq-line';
 import { validatePageMeta } from './validate';
 import type { Block } from './types';
 
-const home = () => defaultPage('home').blocks;
+const home = () => defaultPage('av').blocks;
 
 describe('roles line under the questions', () => {
 	it('pairs home questions with the roles line that follows them', () => {
@@ -33,7 +33,7 @@ describe('roles line under the questions', () => {
 	});
 
 	it('home questions carry a valid photo ref, and a page without one still validates', () => {
-		const meta = defaultPage('home');
+		const meta = defaultPage('av');
 		const q = meta.blocks.find((b) => b.id === 'questions');
 		expect(q && 'photo' in q && q.photo).toMatch(/^media:/);
 		expect(validatePageMeta(meta).ok).toBe(true);

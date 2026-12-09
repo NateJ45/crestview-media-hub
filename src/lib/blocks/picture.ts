@@ -97,6 +97,16 @@ export const BLOCK_PICTURES: Record<BlockType, { group: PictureGroup; shapes: Sh
 		group: 'words',
 		shapes: [['head', 10, 5, 28, 4], ...row3(12, 8), ['btn', 17, 24, 14, 4]]
 	},
+	teams: {
+		group: 'pictures',
+		shapes: [
+			['head', 4, 3, 18, 3],
+			['img', 4, 9, 20, 20],
+			['img', 26, 9, 8, 20],
+			['img', 36, 9, 8, 20],
+			['line', 6, 24, 12, 2]
+		]
+	},
 	perks: {
 		group: 'words',
 		shapes: [

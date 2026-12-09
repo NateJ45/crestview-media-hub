@@ -18,6 +18,7 @@
 
 	import { tryReceipt, type ReceiptRow, type TryJob } from './helpers.js';
 	import Receipt from './Receipt.svelte';
+	import { teamOfJob, teamOfPath, type FormTeam } from '#lib/content/teams.js';
 
 	let {
 		open = $bindable(false),
@@ -25,12 +26,12 @@
 		sunday = null
 	}: { open?: boolean; job?: TryJob; sunday?: string | null } = $props();
 
-	// From the Creative page (or for a photo or video try) the thanks names the Creative team's
-	// leads (Hub settings); anywhere else, the coordinators (Setup C10).
-	const creative = $derived(
-		page.url.pathname === '/creative' || job === 'photo' || job === 'video'
-	);
-	const worship = $derived(page.url.pathname === '/worship');
+	// From the Creative or Worship page (or for one of their jobs) the thanks names that team's
+	// leads (Hub settings); anywhere else, the AV leaders (Setup C10).
+	// The team the dialog opens on: the job's own team, else the page's (teams.ts); home is 'all'.
+	const team = $derived<FormTeam>(teamOfJob(job) ?? teamOfPath(page.url.pathname));
+	const creative = $derived(team === 'creative');
+	const worship = $derived(team === 'worship');
 	const who = $derived(
 		coordinatorList(
 			worship
@@ -101,7 +102,7 @@
 {#snippet sendFoot()}
 	<div class="pub-btns dock">
 		<p class="small">
-			We only use this to get in touch about the Media Team. Nothing to sign, and no pressure to
+			We only use this to get in touch about joining a team. Nothing to sign, and no pressure to
 			come back.
 		</p>
 		<Button type="submit" form="trydlg-form" size="lg" iconEnd="arrow-right" busy={sending}>
@@ -134,6 +135,7 @@
 					<TryForm
 						idPrefix="trydlg"
 						{job}
+						{team}
 						{sunday}
 						values={answer.values}
 						errors={answer.errors}
