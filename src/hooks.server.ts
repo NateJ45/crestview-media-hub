@@ -3,8 +3,6 @@
 // (static/ and the build's /_app files) never reach this.
 import { building } from '$app/env';
 import { cache, env, waitUntil } from 'cloudflare:workers';
-import { awayHubOn } from '#lib/away-dates.js';
-import { hubAway } from '#lib/server/away-store.js';
 import { isAuthPath } from 'better-auth/svelte-kit';
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import {
@@ -140,10 +138,6 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	simulateD1Latency(
 		local ? Number((env as unknown as Record<string, string | undefined>).D1_SIM_MS) || 0 : 0
 	);
-
-	// Away dates, hub first: readers of the rota copy join the hub's rows only while the Worker
-	// secret AWAY_HUB is exactly "on" (src/lib/server/away-store.ts).
-	hubAway.set(awayHubOn(env));
 
 	// CSP reports (src/routes/csp-report): no sign-in and no D1.
 	if (event.url.pathname === CSP_REPORT_PATH) return resolve(event);

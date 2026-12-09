@@ -127,6 +127,12 @@
 		...data.choices.maxPerMonth.map((v) => ({ value: v, label: v }))
 	]);
 	const statusOptions = ROSTER_STATUSES.map((v) => ({ value: v, label: v }));
+	// Roster D: blank means never answered, and the Wednesday email then goes to anyone on a rota.
+	const getsOptions = [
+		{ value: '', label: 'While on a rota' },
+		{ value: 'Yes', label: 'Yes' },
+		{ value: 'No', label: 'No' }
+	];
 	const creativeOptions = [
 		{ value: '', label: 'No' },
 		{ value: CREATIVE_ROTA_YES, label: 'Yes' }
@@ -141,6 +147,7 @@
 		email: '',
 		services: '',
 		maxPerMonth: '',
+		getsRota: '',
 		creativeRota: ''
 	});
 	// What the Sheet held when the sheet opened: sent back as `expected` so a change made
@@ -151,6 +158,7 @@
 		email: '',
 		services: '',
 		maxPerMonth: '',
+		getsRota: '',
 		creativeRota: ''
 	});
 	let problem = $state<{ field?: string; message: string } | null>(null);
@@ -163,6 +171,7 @@
 		email: 'Email',
 		services: 'Services',
 		maxPerMonth: 'Most a month',
+		getsRota: 'Rota email',
 		creativeRota: 'Photo and Video'
 	};
 	const changed = $derived(
@@ -183,7 +192,9 @@
 					? fmtDay(v)
 					: f === 'creativeRota'
 						? 'Yes'
-						: v;
+						: f === 'getsRota'
+							? (getsOptions.find((o) => o.value === v)?.label ?? v)
+							: v;
 
 	function openEdit(p: Person) {
 		who = p.rota;
@@ -196,6 +207,7 @@
 			email: p.email ?? '',
 			services: p.services ?? '',
 			maxPerMonth: String(p.maxPerMonth ?? ''),
+			getsRota: p.getsRota === undefined ? '' : p.getsRota ? 'Yes' : 'No',
 			creativeRota: p.creativeRota ? CREATIVE_ROTA_YES : ''
 		};
 		was = { ...vals };
@@ -452,6 +464,17 @@
 				</FieldRow>
 				{@render stale('services')}
 				{@render stale('maxPerMonth')}
+				<Field
+					label="Gets the rota email"
+					id="rp-gets"
+					name="getsRota"
+					type="select"
+					options={getsOptions}
+					bind:value={vals.getsRota}
+					error={err('getsRota')}
+					hint="The Wednesday email with who is on. Yes also works for someone not on the rota, like church staff."
+				/>
+				{@render stale('getsRota')}
 				<Field
 					label="Photo and Video"
 					id="rp-creative"

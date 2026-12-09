@@ -36,7 +36,7 @@ export async function draftInput(
 	const to = addDays(today, weeks * 7 - 1);
 	const [all, people, training, meta, buddies] = await Promise.all([
 		servicesInRange(db, addDays(today, -FAIR_DAYS), to),
-		// With AWAY_HUB on, the hub's "never" weeks join the Roster's (away dates join in db.ts).
+		// The hub's "never" weeks join the Roster's (away dates join in db.ts).
 		listPeople(db).then((p) => withHubWishes(db, p)),
 		listTraining(db),
 		getMeta(db),

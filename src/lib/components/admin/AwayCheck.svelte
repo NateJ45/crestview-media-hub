@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The Away check (docs/REFERENCE.md "Away dates in the hub"): where the hub and the rota Sheet disagree
+	// The Away check (docs/REFERENCE.md "Away dates in the hub"): where the hub and the rota's own record disagree
 	// about who is away, in two groups. Each button posts one action on /admin/away and settles
 	// one row; nothing changes on its own. Calm words, never red.
 	import { busyEnhance, menuAction } from '#lib/forms/enhance.js';
@@ -25,9 +25,9 @@
 	const wishes = $derived(diffs.filter((d) => d.kind === 'wishes'));
 	const weeks = (w: string[]) => (w.length ? `${w.join(', ')} Sunday` : 'none');
 	const sheetWords: Record<string, string> = {
-		pending: 'Not sent to the Sheet yet',
-		refused: 'The Sheet did not take it',
-		sent: 'Sent, but the Sheet no longer has it',
+		pending: 'Not sent to the rota yet',
+		refused: 'The rota did not take it',
+		sent: 'Sent, but the rota no longer has it',
 		none: 'Kept in the hub only'
 	};
 </script>
@@ -36,7 +36,7 @@
 	{#if !diffs.length}
 		<Card class="s-12" title="Nothing to settle" sem="dates">
 			<p>
-				Every away date from today on is the same in the hub and in the rota Sheet.
+				Every away date from today on is the same in the hub and in the rota.
 				{#if last}Last nightly check: {longDate(last.day)}.{/if}
 			</p>
 		</Card>
@@ -55,7 +55,7 @@
 											groups: [
 												[
 													{
-														label: 'Send to the Sheet',
+														label: 'Send to the rota',
 														icon: 'check',
 														onselect: () =>
 															menuAction('?/send', { rowId: d.rowId, person: d.person })
@@ -81,9 +81,7 @@
 									<form method="POST" action="?/send" use:busyEnhance={{ toast: true }}>
 										<input type="hidden" name="rowId" value={d.rowId} />
 										<input type="hidden" name="person" value={d.person} />
-										<Button type="submit" variant="secondary" icon="check">
-											Send to the Sheet
-										</Button>
+										<Button type="submit" variant="secondary" icon="check">Send to the rota</Button>
 									</form>
 									{#if d.awayKind === 'date'}
 										<form method="POST" action="?/end" use:busyEnhance={{ toast: true }}>
@@ -104,15 +102,15 @@
 	{#if sheetOnly.length || wishes.length}
 		<Card
 			class="s-12"
-			title="Only in the Sheet"
+			title="Only in the rota"
 			sem="dates"
 			figure={String(sheetOnly.length + wishes.length)}
 		>
 			{#if canEdit}
 				<form class="all" method="POST" action="?/adoptAll" use:busyEnhance={{ toast: true }}>
 					<p class="fine">
-						The first time the hub keeps away dates, everything the Sheet already has shows here.
-						Copy it all in once, then settle new ones one at a time.
+						Anything the rota already has that the hub does not shows here. Copy it all in once,
+						then settle new ones one at a time.
 					</p>
 					<Button type="submit" variant="secondary" icon="check">Copy all into the hub</Button>
 				</form>

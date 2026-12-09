@@ -37,7 +37,7 @@ const refresh = () => refreshMirror({ DB: db }, { force: true, who: 'test' });
 /** The hub answers; the mirror catches up through the same refresh the pull runs. */
 function hubDeps() {
 	const sheet = { DB: db };
-	const deps: Deps = { db, sheet, refresh, hubAway: false };
+	const deps: Deps = { db, sheet, refresh };
 	const edit: EditDeps = { db, env: sheet, refresh };
 	return { deps, edit };
 }

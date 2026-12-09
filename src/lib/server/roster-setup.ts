@@ -143,6 +143,9 @@ export async function runPersonEdit(
 		if (field === 'status' && !(ROSTER_STATUSES as readonly string[]).includes(value)) {
 			return bad('Status is On rota or Not on rota.', field);
 		}
+		if (field === 'getsRota' && value !== 'Yes' && value !== 'No' && value !== '') {
+			return bad('Gets the rota email is Yes or No.', field);
+		}
 		if (field === 'creativeRota' && value !== CREATIVE_ROTA_YES && value !== '') {
 			return bad('Creative rota is Yes or No.', field);
 		}

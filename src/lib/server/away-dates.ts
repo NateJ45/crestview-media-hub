@@ -1,6 +1,6 @@
-// Away dates, hub first (docs/ROTA-MASTER-PLAN.md stage 4, docs/REFERENCE.md "Availability"). With the
-// Worker secret AWAY_HUB on, a save lands in D1 (`away_dates`) first; the caller then sends the
-// same Sheet action as before and the row records what the Sheet said. Nothing here overwrites
+// Away dates, hub first (docs/ROTA-MASTER-PLAN.md stage 4, docs/REFERENCE.md "Availability"). A save
+// lands in D1 (`away_dates`) first; the caller then sends the same action through `callAction`
+// and the row records what the rota's own record said. Nothing here overwrites
 // either side on its own: the comparison only lists what differs, a coordinator settles it.
 import {
 	WEEK_WORDS,
@@ -14,11 +14,11 @@ import {
 } from '#lib/away-dates.js';
 import type { ActionResult, Person } from '#lib/rota-types.js';
 import { SLOT_KEYS } from '#lib/rota-types.js';
-import { addAway, endAway, endedAway, hubAway, liveAway, markSheet } from './away-store.js';
+import { addAway, endAway, endedAway, liveAway, markSheet } from './away-store.js';
 import { audit, currentCopy, todayIso } from './db.js';
 import { callAction, type SheetEnv } from './sheet.js';
 
-/** How far back an ended row still explains a Sheet-only day. */
+/** How far back an ended row still explains a rota-only day. */
 const ENDED_DAYS = 120;
 
 const neverOf = (v: string) => WEEK_WORDS.filter((w) => new RegExp(`\\b${w}\\b`, 'i').test(v));
@@ -49,7 +49,7 @@ export async function hubSetDay(
 	return { ids: [], stillCovered: live.some((r) => r.kind !== 'date') };
 }
 
-/** Record the Sheet's answer on the rows a save made. Only the script's reason code is kept. */
+/** Record the rota's answer on the rows a save made. Only the script's reason code is kept. */
 export async function sheetAnswer(
 	db: D1Database,
 	ids: number[],
@@ -101,11 +101,10 @@ export async function myAway(db: D1Database, rota: string, today = todayIso()): 
 }
 
 /**
- * With the switch on, each person's "never on" weeks as the hub holds them joined with the
- * Roster's, for the readers that rank by it (the draft helper). Off, the list comes back as is.
+ * Each person's "never on" weeks as the hub holds them joined with the Roster's, for the
+ * readers that rank by it (the draft helper).
  */
 export async function withHubWishes(db: D1Database, people: Person[]): Promise<Person[]> {
-	if (!hubAway.on) return people;
 	const live = (await liveAway(db)).filter(isWish);
 	if (!live.length) return people;
 	return people.map((p) => {
@@ -117,8 +116,8 @@ export async function withHubWishes(db: D1Database, people: Person[]): Promise<P
 }
 
 /**
- * Every difference between the hub's away dates and the Sheet's, from `today` on. Reads the
- * Sheet's copy as synced (never the joined view the other readers get) and changes nothing.
+ * Every difference between the hub's away dates and the rota's, from `today` on. Reads the
+ * rota's copy as synced (never the joined view the other readers get) and changes nothing.
  */
 export async function awayDifferences(
 	db: D1Database,
@@ -142,7 +141,7 @@ export async function awayDifferences(
 	const onRota = new Set(copy.people.map((p) => p.rota));
 	return differences(
 		rows,
-		// Someone no longer on the Roster is the Sheet's to tidy, not a difference to settle.
+		// Someone no longer on the Roster is the rota's to tidy, not a difference to settle.
 		live.filter((r) => onRota.has(r.person)),
 		ended,
 		copy.people.map((p) => ({ rota: p.rota, never: neverOf(p.prefs.never) }))
@@ -167,9 +166,8 @@ export async function lastAwayCheck(db: D1Database): Promise<AwayCheck | null> {
 		: null;
 }
 
-/** For "Needs you": how many differences the last check found (0 with the switch off). */
+/** For "Needs you": how many differences the last check found. */
 export async function awayForQueue(db: D1Database): Promise<number> {
-	if (!hubAway.on) return 0;
 	try {
 		const c = await lastAwayCheck(db);
 		return c ? c.hubOnly + c.sheetOnly + c.wishes : 0;
@@ -180,11 +178,10 @@ export async function awayForQueue(db: D1Database): Promise<number> {
 
 /**
  * The nightly check, asked on every 5-minute pull: once per church day it counts the
- * differences and keeps the three numbers (no names). Does nothing with the switch off, never
- * throws, and never changes an away date on either side.
+ * differences and keeps the three numbers (no names). Never throws, and never changes an away
+ * date on either side.
  */
-export async function maybeCheckAway(db: D1Database, on: boolean, now = new Date()): Promise<void> {
-	if (!on) return;
+export async function maybeCheckAway(db: D1Database, now = new Date()): Promise<void> {
 	try {
 		const day = todayIso(now);
 		const done = await db.prepare(`SELECT 1 FROM away_checks WHERE day = ?`).bind(day).first();
@@ -213,7 +210,7 @@ export interface SettleDeps {
 
 export type Settled = { ok: true; message: string } | { ok: false; message: string };
 
-/** Sheet-only day: keep it, by copying it into the hub. Re-checked against the copy first. */
+/** Rota-only day: keep it, by copying it into the hub. Re-checked against the copy first. */
 export async function adoptSheetDay(
 	db: D1Database,
 	by: string,
@@ -238,7 +235,7 @@ export async function adoptSheetDay(
 	return { ok: true, message: 'Copied into the hub.' };
 }
 
-/** Every Sheet-only day and every differing "never" list, copied into the hub in one go. */
+/** Every rota-only day and every differing "never" list, copied into the hub in one go. */
 export async function adoptAllFromSheet(
 	db: D1Database,
 	by: string,
@@ -267,7 +264,7 @@ export async function adoptAllFromSheet(
 	await audit(db, by, 'away:adopt-all', { days, wishes });
 	return {
 		ok: true,
-		message: days || wishes ? 'Copied what the Sheet has into the hub.' : 'Nothing to copy.'
+		message: days || wishes ? 'Copied what the rota has into the hub.' : 'Nothing to copy.'
 	};
 }
 
@@ -288,7 +285,7 @@ export async function adoptSheetWishes(
 	return { ok: true, message: 'The hub now has the Roster’s weeks.' };
 }
 
-/** Hub-only day: send it to the Sheet again through `setAway`, and record the answer. */
+/** Hub-only day: send it to the rota again through `setAway`, and record the answer. */
 export async function sendHubDay(
 	d: SettleDeps,
 	by: string,
@@ -313,17 +310,16 @@ export async function sendHubDay(
 		id: diff.rowId,
 		reason: r.ok ? null : r.reason
 	});
-	if (!r.ok)
-		return { ok: false, message: 'The rota Sheet did not take it. Nothing changed; try again.' };
+	if (!r.ok) return { ok: false, message: 'The rota did not take it. Nothing changed; try again.' };
 	try {
 		await d.refresh?.();
 	} catch (e) {
 		console.error('refresh after away send failed', (e as Error).message);
 	}
-	return { ok: true, message: 'Sent to the rota Sheet.' };
+	return { ok: true, message: 'Sent to the rota.' };
 }
 
-/** Hub-only single day: end it in the hub instead (the Sheet is left as it is). */
+/** Hub-only single day: end it in the hub instead (the rota is left as it is). */
 export async function endHubDay(
 	db: D1Database,
 	by: string,

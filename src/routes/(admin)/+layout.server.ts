@@ -10,7 +10,6 @@ import { loadFaces } from '#lib/server/profiles.js';
 import { can } from '#lib/capabilities.js';
 import { formsInApp } from '#lib/server/forms.js';
 import { personKey } from '#lib/server/person-key.js';
-import { awayHubOn } from '#lib/away-dates.js';
 import { getHubSettings } from '#lib/server/hub-settings.js';
 import { getNavLead } from '#lib/server/nav-lead.js';
 import { leadTeamsOf } from '#lib/capabilities.js';
@@ -60,7 +59,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		// The phone bar's Today count: the same queue as the page (admin-queue.ts, via the rail).
 		navCounts: { today: rail.needs ?? 0 },
 		tours,
-		adminFlags: { chat: settings ? !!settings.teamChat : true, away: awayHubOn(env) },
+		adminFlags: { chat: settings ? !!settings.teamChat : true },
 		faces,
 		// The frame picks the desk from this and the address (admin-nav.ts currentLeadTeam).
 		navLead,

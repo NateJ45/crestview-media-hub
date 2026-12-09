@@ -84,7 +84,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const arrivalsP = arrivalsOn(env) ? arrivalBoard(env.DB, today).catch(() => null) : null;
 	// "Your first week as a coordinator" (null once done or put away).
 	const weekP = coordinatorWeek(env.DB, personKey(locals), locals.rota ?? '').catch(() => null);
-	// Away dates the hub and the Sheet disagree on (AWAY_HUB on): a count from the nightly check.
+	// Away dates the hub and the rota's own record disagree on: a count from the nightly check.
 	const awayP = awayForQueue(env.DB);
 	// If the list below fails first, these are still awaited nowhere: keep that quiet.
 	for (const p of [servedP, awayP]) p.catch(() => {});
