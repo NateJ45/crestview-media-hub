@@ -145,7 +145,7 @@
 				p.you && { label: 'Edit my profile', icon: 'edit' as const, href: '/my/details#profile' },
 				data.peopleLink &&
 					!p.you && {
-						label: 'Roster details',
+						label: 'Open in People',
 						icon: 'user' as const,
 						href: `/admin/people/${encodeURIComponent(p.rota)}`
 					}

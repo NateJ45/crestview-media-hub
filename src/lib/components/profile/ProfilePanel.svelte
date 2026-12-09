@@ -6,6 +6,8 @@
 	import { telHref, type DirectoryPerson } from '#lib/profiles.js';
 	import { faceFor } from '#lib/components/ui/face-for.js';
 	import JobChips from './JobChips.svelte';
+	// `peopleLink` (rota.read) adds "For leaders" (LeaderGlance), fetched only for them.
+	import LeaderGlance from './LeaderGlance.svelte';
 
 	let {
 		person,
@@ -71,14 +73,11 @@
 				: `${person.name} has not shared contact details. Ask a leader to pass a message on.`}
 		</p>
 	{/if}
-	{#if peopleLink && !person.you}
-		<p>
-			<a href="/admin/people/{encodeURIComponent(person.rota)}">
-				Roster details, in the leaders area
-			</a>
-		</p>
-	{/if}
 </section>
+
+{#if peopleLink && !person.you}
+	<LeaderGlance rota={person.rota} />
+{/if}
 
 {#if moderate && person.has && person.hidden && !person.you}
 	<section class="mod">
