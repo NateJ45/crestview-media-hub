@@ -31,7 +31,7 @@ const RETRY_BATCH = 3;
  */
 export async function notifyCoordinators(
 	db: D1Database,
-	env: MailEnv & OriginEnv,
+	env: MailEnv & OriginEnv & { ADMIN_EMAILS?: string },
 	saved: SavedEnquiry,
 	now = new Date(),
 	mailFetch?: typeof fetch
@@ -41,7 +41,7 @@ export async function notifyCoordinators(
 	let outcome: 'sent' | 'failed' = 'failed';
 	// The hub's own sender (docs/REFERENCE.md "Hub mail"): one email to each of the picked team's
 	// leads. None sent stays 'failed' ("Email not sent" on /admin) and the pull tries again.
-	const to = await enquiryRecipients(db, saved);
+	const to = await enquiryRecipients(db, saved, env.ADMIN_EMAILS);
 	let went = 0;
 	for (const address of to) {
 		const res = await sendMail(env, enquiryMail(saved, address, publicOrigin(env)), {

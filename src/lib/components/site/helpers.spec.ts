@@ -158,7 +158,7 @@ describe('tryReceipt', () => {
 		expect(tryReceipt('sound', '<b>soon</b>')?.[1].value).toBe('Any Sunday');
 	});
 	it('lists several jobs in form order, made-up ones left out', () => {
-		expect(tryReceipt('cam,sound,drums', null)?.[0]).toEqual({
+		expect(tryReceipt('cam,sound,banjo', null)?.[0]).toEqual({
 			label: 'Jobs',
 			value: 'Sound and Camera'
 		});
@@ -167,7 +167,7 @@ describe('tryReceipt', () => {
 	it('draws nothing for no job or a made-up one', () => {
 		expect(tryReceipt(null, null)).toBeNull();
 		expect(tryReceipt('', '2026-12-13')).toBeNull();
-		expect(tryReceipt('drums', '2026-12-13')).toBeNull();
+		expect(tryReceipt('banjo', '2026-12-13')).toBeNull();
 	});
 });
 

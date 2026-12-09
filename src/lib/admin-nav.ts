@@ -381,6 +381,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The positions, the usual band for each kind of service, and the usual call time.'
 	},
 	{
+		href: '/admin/worship/band/enquiries',
+		cap: 'band.enquiries',
+		icon: 'mail',
+		label: 'Sign-ups',
+		title: 'Band sign-ups',
+		lede: 'People who said they would like to play or sing, from the Try a Sunday form.'
+	},
+	{
 		href: '/admin/wiki',
 		cap: 'worship.guides',
 		icon: 'book',
@@ -927,6 +935,7 @@ const GROUPS: GroupDef[] = [
 				children: [
 					{ href: '/admin/worship/band', label: 'Schedule' },
 					{ href: '/admin/worship/band/people', label: 'People' },
+					{ href: '/admin/worship/band/enquiries', label: 'Sign-ups' },
 					{ href: '/admin/worship/band/setup', label: 'Setup' }
 				]
 			},

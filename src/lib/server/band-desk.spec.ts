@@ -497,6 +497,7 @@ describe('who may do what', () => {
 		expect(schedule?.tabs[0].children?.map((c) => c.label)).toEqual([
 			'Schedule',
 			'People',
+			'Sign-ups',
 			'Setup'
 		]);
 	});
