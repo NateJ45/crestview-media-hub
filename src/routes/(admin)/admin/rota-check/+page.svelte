@@ -3,6 +3,7 @@
 	// hub's AV tables, place by place. Read only.
 	import AvOverlap from '#lib/components/admin/AvOverlap.svelte';
 	import AvDiffList from '#lib/components/admin/AvDiffList.svelte';
+	import Housekeeping from '#lib/components/admin/Housekeeping.svelte';
 	import { Card, Skeleton } from '#lib/components/ui/index.js';
 	import { overlapFigure } from '#lib/av-check-words.js';
 	import AdminHeader from '../AdminHeader.svelte';
@@ -24,6 +25,7 @@
 		link={false}
 		class="s-12"
 	/>
+	<Housekeeping plan={data.plan} runs={data.runs} hub={data.hub} day={fmtDay} />
 	{#await data.check}
 		<Card class="s-12" title="Reading the Sheet now" sem="av-diffs">
 			<Skeleton lines={3} />

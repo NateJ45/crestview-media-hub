@@ -24,6 +24,8 @@ import {
 	type Training
 } from '#lib/rota-types.js';
 import { todayIso } from './db.js';
+import type { HkPlan, HkState } from '#lib/rota-housekeeping.js';
+import { timeIn } from '#lib/special-services.js';
 
 export interface AvEnv {
 	AV_IN_HUB?: string;
@@ -694,6 +696,8 @@ interface Ctx {
 	at: string;
 	by: string;
 	today: string;
+	/** 'system' for the housekeeping job; a person's write is 'hub'. */
+	source?: 'system';
 }
 
 /** A history row. Email and guardian values are never kept. */
@@ -709,9 +713,9 @@ function historyRow(
 	return c.db
 		.prepare(
 			`INSERT INTO av_history (at, who, source, area, row_key, field, old_value, new_value)
-			 VALUES (?1, ?2, 'hub', ?3, ?4, ?5, ?6, ?7)`
+			 VALUES (?1, ?2, ?8, ?3, ?4, ?5, ?6, ?7)`
 		)
-		.bind(c.at, c.by, area, rowKey, field, hide ? null : was, hide ? null : is);
+		.bind(c.at, c.by, area, rowKey, field, hide ? null : was, hide ? null : is, c.source ?? 'hub');
 }
 
 type Got = { row: Row; version: number } | null;
@@ -1087,6 +1091,23 @@ async function setSetupValueHub(c: Ctx, a: Extract<Action, { action: 'setSetupVa
 	);
 }
 
+/** A new Schedule row. `note` makes it a special service; `service` (0 or 1) leaves only that
+ *  service's jobs open, absent = all six. */
+function newSunday(id: string, date: string, note: string, service?: 0 | 1): Row {
+	const open = (k: ServiceSlotKey) =>
+		service === undefined || (service === 0) === k.startsWith('trad') ? '' : NOT_NEEDED;
+	return {
+		service_id: id,
+		date,
+		special: note ? '1' : '0',
+		note,
+		...Object.fromEntries(SERVICE_SLOT_KEYS.map((k) => [SLOT_COLUMNS[k], open(k)])),
+		standby: '',
+		learning: '',
+		away: ''
+	};
+}
+
 /**
  * A special service: one new Schedule row per time, the jobs of the service it borrows open
  * (`service` 0 or 1; absent = all six) and the other service's marked not needed. The same date,
@@ -1111,24 +1132,13 @@ async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpe
 		.all<{ service_id: string; note: string }>();
 	const ids = new Set(results.map((r) => r.service_id));
 	const notes = new Set(results.map((r) => r.note));
-	const open = (k: ServiceSlotKey) =>
-		a.service === undefined || (a.service === 0) === k.startsWith('trad') ? '' : NOT_NEEDED;
 	for (const time of times.length ? times : ['']) {
 		const note = time ? `${name}, ${time}` : name;
 		if (notes.has(note)) continue;
 		let n = 1;
 		let id = a.date;
 		while (ids.has(id)) id = `${a.date}#${++n}`;
-		const row: Row = {
-			service_id: id,
-			date: a.date,
-			special: '1',
-			note,
-			...Object.fromEntries(SERVICE_SLOT_KEYS.map((k) => [SLOT_COLUMNS[k], open(k)])),
-			standby: '',
-			learning: '',
-			away: ''
-		};
+		const row = newSunday(id, a.date, note, a.service);
 		if (!(await insertRow(c, 'sundays', row, ['service_id']))) return busy();
 		ids.add(id);
 		notes.add(note);
@@ -1239,4 +1249,122 @@ export async function hubAvAction(
 		return { ok: false, reason: 'error', message: 'The hub could not save that.' };
 	}
 	return null;
+}
+
+// ---------- step A6: housekeeping (the Sheet's Monday jobs) ----------
+
+/** The tables as the housekeeping plan reads them, taken-off Sundays included. The Creative rota
+ *  flag (who also needs a Training row) is the mirror's. */
+export async function readAvHousekeeping(db: D1Database): Promise<HkState> {
+	const [state, all, trained, creative] = await Promise.all([
+		readAv(db),
+		db.prepare(`SELECT * FROM av_sundays ORDER BY date, service_id`).all<Record<string, unknown>>(),
+		db.prepare(`SELECT DISTINCT name FROM av_training`).all<{ name: string }>(),
+		db.prepare(`SELECT rota FROM people WHERE creative_rota = 1`).all<{ rota: string }>()
+	]);
+	const flagged = new Set(creative.results.map((r) => r.rota));
+	return {
+		sundays: all.results.map(strings).map((r) => ({
+			id: r.service_id,
+			date: r.date,
+			special: r.special === '1',
+			note: r.note,
+			archived: !!r.archived_at,
+			slots: Object.fromEntries(SERVICE_SLOT_KEYS.map((k) => [k, r[SLOT_COLUMNS[k]]])) as Record<
+				ServiceSlotKey,
+				string
+			>,
+			away: awayList(r.away)
+		})),
+		people: [...state.people.values()].map((p) => ({
+			rota: p.rota,
+			full: p.full,
+			status: p.status,
+			until: p.until,
+			email: p.email,
+			services: p.services,
+			creative: flagged.has(p.rota)
+		})),
+		trainingNames: trained.results.map((r) => r.name),
+		marks: state.training,
+		specials: state.specials.map((s) => ({ name: s.service, when: s.when_text, times: s.times })),
+		serviceNames: [state.setup.get('service1Name') ?? '', state.setup.get('service2Name') ?? '']
+	};
+}
+
+export type HkWritten = {
+	sundays: number;
+	specials: number;
+	times: number;
+	leavers: number;
+	training: number;
+};
+
+/**
+ * Do the plan's changes: add, fill in and move, never remove. Each is the same guarded write a
+ * person's edit makes, re-checked on the row as it is now, with `system` history rows. A write
+ * that fails is counted and the rest go on; running it again does only what is left.
+ */
+export async function applyHousekeeping(
+	db: D1Database,
+	plan: HkPlan,
+	now = new Date()
+): Promise<{ written: HkWritten; failed: number }> {
+	const c: Ctx = {
+		db,
+		at: now.toISOString(),
+		by: 'housekeeping',
+		today: todayIso(now),
+		source: 'system'
+	};
+	const written: HkWritten = { sundays: 0, specials: 0, times: 0, leavers: 0, training: 0 };
+	let failed = 0;
+	const step = async (key: keyof HkWritten, write: () => Promise<boolean>) => {
+		try {
+			if (await write()) written[key]++;
+		} catch (e) {
+			failed++;
+			console.error(`[housekeeping] ${key} write failed`, (e as Error).message);
+		}
+	};
+
+	for (const date of plan.sundays)
+		await step('sundays', () => insertRow(c, 'sundays', newSunday(date, date, ''), ['service_id']));
+	// Before any special row is added: the rows to fill are ones that were already there.
+	for (const t of plan.times)
+		await step('times', async () => {
+			const got = await sundayRow(c, t.id);
+			if (!got || timeIn(got.row.note)) return false;
+			return guardedUpdate(c, 'sundays', { service_id: t.id }, got.version, got.row, {
+				note: t.note
+			});
+		});
+	for (const s of plan.specials)
+		await step('specials', async () => {
+			const { results } = await db
+				.prepare(`SELECT service_id, note FROM av_sundays WHERE date = ?`)
+				.bind(s.date)
+				.all<{ service_id: string; note: string }>();
+			if (results.some((r) => r.note.toLowerCase() === s.note.toLowerCase())) return false;
+			const ids = new Set(results.map((r) => r.service_id));
+			let n = 1;
+			let id = s.date;
+			while (ids.has(id)) id = `${s.date}#${++n}`;
+			return insertRow(c, 'sundays', newSunday(id, s.date, s.note, s.service), ['service_id']);
+		});
+	for (const rota of plan.leavers)
+		await step('leavers', async () => {
+			const got = await personRow(c, rota);
+			if (!got || got.row.status !== ON_ROTA || !got.row.until || got.row.until >= c.today)
+				return false;
+			return guardedUpdate(c, 'people', { rota }, got.version, got.row, {
+				status: 'Not on rota'
+			});
+		});
+	for (const p of plan.training)
+		await step('training', async () => {
+			await addTrainingRow(c, p.full);
+			return true;
+		});
+	return { written, failed };
 }
