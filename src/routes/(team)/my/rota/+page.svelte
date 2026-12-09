@@ -18,7 +18,9 @@
 	import { plural } from '#lib/format.js';
 	import EndSquareGrid from '#lib/components/team/EndSquareGrid.svelte';
 	import RotaDayCard from '#lib/components/team/RotaDayCard.svelte';
+	import { can } from '#lib/capabilities.js';
 	import {
+		Button,
 		Chip,
 		ChipRow,
 		EmptyState,
@@ -92,6 +94,14 @@
 		return `You're next on ${mine.map(one).join(' and ')}.`;
 	});
 	const services = $derived(data.months.reduce((n, m) => n + m.days.length, 0));
+	// A leader who may change the rota gets one step to it (Plan Sundays, lead-nav.ts).
+	const changeHref = $derived(
+		can(page.data.myRoles, 'rota.edit', 'av')
+			? '/admin/schedule'
+			: can(page.data.myRoles, 'rota.edit', 'creative')
+				? '/admin/creative/schedule'
+				: null
+	);
 </script>
 
 <svelte:head><title>Full rota · Crestview Media Team</title></svelte:head>
@@ -101,7 +111,9 @@
 		title="Full rota"
 		lede={past
 			? 'Who was on over the past year, newest first. Open a day for its order of service.'
-			: 'Who is on every Sunday from now on. Read only: a leader changes it.'}
+			: changeHref
+				? 'Who is on every Sunday from now on. Change it in Plan Sundays.'
+				: 'Who is on every Sunday from now on. Read only: a leader changes it.'}
 	>
 		{#snippet tabs()}
 			<div class="below-wide">
@@ -112,6 +124,10 @@
 			</div>
 		{/snippet}
 		{#snippet actions()}
+			{#if changeHref}
+				<!-- Leaders change the rota where they read it (lead-nav.ts): one step to Plan Sundays. -->
+				<Button href={changeHref} variant="secondary" icon="calendar">Change the rota</Button>
+			{/if}
 			<span class="cluster from-wide">
 				<Segmented
 					name="rota-when"
