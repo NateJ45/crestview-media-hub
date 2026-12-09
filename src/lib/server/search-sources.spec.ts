@@ -7,6 +7,7 @@ import type { AnyRole } from '#lib/capabilities.js';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
+import { seedChecklists } from './checklists.testutil';
 import { createAnnouncement } from './announcements';
 import { publish, saveDraft } from './documents';
 import { saveSharing, saveText } from './profiles';
@@ -26,6 +27,7 @@ let db: ReturnType<typeof memoryD1>;
 beforeEach(async () => {
 	db = memoryD1();
 	await upsertSnapshot(db, structuredClone(fixture) as Snapshot);
+	await seedChecklists(db);
 	await db
 		.prepare(
 			`INSERT INTO wiki_pages (id, slug, title, summary, area, symptoms, body, position, created_at, updated_at, updated_by)

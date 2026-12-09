@@ -24,7 +24,7 @@ import {
 import { hubAwayByRow } from '#lib/away-dates.js';
 import { currentActor } from './actor.js';
 import { hubAway, liveAway } from './away-store.js';
-import { mergeChecklists, publishedChecklists, sheetChecklists } from './checklist-docs.js';
+import { orderChecklists, publishedChecklists } from './checklist-docs.js';
 
 const SLOT_COLS = SLOT_KEYS.map((k) => SLOT_COLUMNS[k]);
 const SERVICE_COLS = ['id', 'date', 'special', 'note', ...SLOT_COLS, 'standby', 'learning', 'sort'];
@@ -580,12 +580,12 @@ export async function listTraining(db: D1Database): Promise<Training[]> {
 }
 
 /**
- * Every checklist readers see: a published checklist document from the hub where there is
- * one (src/lib/server/checklist-docs.ts), else the Sheet's Checklists row.
+ * Every checklist readers see: the published checklist documents
+ * (src/lib/server/checklist-docs.ts), in slot order. The Sheet's Checklists tab is not read
+ * here any more (2026-12-09): a slot with no published document has no checklist.
  */
 export async function listChecklists(db: D1Database): Promise<Checklist[]> {
-	const [sheet, docs] = await Promise.all([sheetChecklists(db), publishedChecklists(db)]);
-	return mergeChecklists(sheet, docs);
+	return orderChecklists(await publishedChecklists(db));
 }
 
 /**

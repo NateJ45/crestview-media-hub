@@ -394,6 +394,6 @@ Script property `AV_IN_HUB` = `on` (exactly). Then:
 - `setSlot`, `setNote`, `setStandby`, `setLearning`, `setAway`, `cantMakeIt`, `setMyWishes`, `setTraining`, `setRosterField`, `addRosterPerson`, `setSetupValue`, `addSpecialService`, `applyDraft`, `fillDraft`, `checkIn`, `trainingUpdate` and `reportProblem` answer `moved`; nothing is read or written.
 - The Google Form handlers, the hand-edit notice (`siteEditNotify`), `swap_refreshChoices`, `mondayHousekeeping` and `syncCalendar` do nothing, and `installTriggers` installs only the worship import.
 - `setDraftCell` and the mail actions are unchanged. The "Try a Sunday" email's join link is the hub's `/try`.
-- The snapshot is still served: the hub reads the checklists and Draft Rota from it and lays its own rota over the rest.
+- The snapshot is still served: the hub reads the Draft Rota from it and lays its own rota over the rest. Checklists are no longer read from it (2026-12-09): readers see the hub's checklist documents only.
 
 The hub's own switch is the Worker secret `AV_IN_HUB`, set minutes after the property.

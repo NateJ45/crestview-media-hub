@@ -9,6 +9,7 @@ import { currentAdminPage } from '../../routes/(admin)/admin/nav.js';
 import { dateParts, fmtAgo, fmtDay, rowLabel } from '../../routes/(admin)/admin/format.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
+import { seedChecklists } from './checklists.testutil';
 import {
 	checklistsData,
 	draftData,
@@ -33,6 +34,7 @@ beforeEach(async () => {
 	db = memoryD1();
 	snap = structuredClone(fixture) as Snapshot;
 	await upsertSnapshot(db, snap);
+	await seedChecklists(db);
 });
 
 function form(fields: Record<string, string>) {

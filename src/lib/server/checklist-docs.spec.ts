@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import {
+	CHECKLIST_SLOTS,
 	STEP_ID_RE,
 	assignStepIds,
 	newStepId,
@@ -121,12 +122,24 @@ describe('checklist documents over D1', () => {
 		await upsertSnapshot(db, structuredClone(snap));
 	});
 
-	it('reads the Sheet copy until a document is published', async () => {
-		expect(await listChecklists(db)).toEqual(await sheetChecklists(db));
+	it('shows published documents only, never the Sheet copy', async () => {
+		// The Sheet's Checklists tab is in the mirror, but readers never see it.
+		expect((await sheetChecklists(db)).length).toBeGreaterThan(0);
+		expect(await listChecklists(db)).toEqual([]);
 		const r = await createChecklist(db, 'traditional-sound', 'Pat', t(0));
 		expect(r.ok).toBe(true);
-		// A draft changes nothing for readers.
-		expect(await listChecklists(db)).toEqual(await sheetChecklists(db));
+		// A draft is not shown either.
+		expect(await listChecklists(db)).toEqual([]);
+		if (!r.ok) return;
+		await publish(db, r.doc.id, 'Pat', '', t(1));
+		expect((await listChecklists(db)).map((c) => c.doc?.slug)).toEqual(['traditional-sound']);
+	});
+
+	it('lists published checklists in slot order, service then job', async () => {
+		await importFromSheet(db, 'Pat', t(0));
+		const order = (await listChecklists(db)).map((c) => `${c.service} ${c.role}`);
+		const slots = CHECKLIST_SLOTS.map((s) => `${s.service} ${s.role}`);
+		expect(order).toEqual(slots.filter((x) => order.includes(x)));
 	});
 
 	it('imports every slot once, word for word, published', async () => {
@@ -152,10 +165,12 @@ describe('checklist documents over D1', () => {
 			ticked,
 			at: new Date().toISOString()
 		});
+		// The import keeps each step's id equal to its old Sheet position, so a tick keyed by
+		// position (as every tick saved before the import was) lands on the same step.
+		await importFromSheet(db, 'Pat', t(0));
 		const before = await applyTicks(db, 'Pat', [op(stepKey('Traditional', 'Sound', 1))]);
 		expect(before.applied).toBe(1);
 
-		await importFromSheet(db, 'Pat', t(0));
 		let c = await loadChecklist(db, 'Pat', row.date, row.id);
 		const sound = () => c.lists.find((l) => l.role === 'Sound' && l.service === 'Traditional')!;
 		expect(sound().steps.map((s) => s.done)).toEqual([false, true, false, false]);
