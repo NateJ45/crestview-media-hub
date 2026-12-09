@@ -154,6 +154,28 @@ describe('who sees what', () => {
 		expect(card.items[0]).toMatchObject({ title: 'Second', unread: true });
 	});
 
+	it('keeps the first-published date when a live post is edited and published again', async () => {
+		const first = await post('First', { at: 1 });
+		await post('Second', { at: 5 });
+		const r = await readerFor(db, 'Drew', ['volunteer'], TODAY);
+		await markSeen(db, 'Drew', t(10));
+		// A later fix (a typo, a new cover): saved and published again at minute 30.
+		const saved = await saveDraft(
+			db,
+			first.id,
+			{ title: 'First', body: 'Fixed words.', meta: { audience: 'all', pinUntil: null } },
+			'Sam',
+			t(30)
+		);
+		if (!saved.ok) throw new Error(saved.problem);
+		await publish(db, first.id, 'Sam', 'Fixed a typo', t(30));
+		const items = await newsFor(db, r, 'Drew', TODAY);
+		// Still dated minute 1, still under the newer post, not New again; the words are the new ones.
+		expect(items.map((n) => n.title)).toEqual(['Second', 'First']);
+		expect(items[1]).toMatchObject({ publishedAt: t(1).toISOString(), unread: false });
+		expect(items[1].body).toBe('Fixed words.');
+	});
+
 	it('gives the Wednesday email at most three pinned items for that person', async () => {
 		for (let i = 0; i < 4; i++) await post(`Pin ${i}`, { pinUntil: '2026-12-01', at: i });
 		await post('Not pinned', { at: 9 });

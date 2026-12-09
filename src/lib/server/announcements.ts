@@ -202,13 +202,41 @@ export async function markSeen(db: D1Database, rota: string, now = new Date()): 
 		.run();
 }
 
-/** Every published item (live copy only), unfiltered. */
+/**
+ * When each post first went live: its earliest 'publish' revision. A later publish (a fixed typo, a
+ * new cover) replaces the live copy and its `published_at`, but must not move the post's date, put
+ * it back to the top or mark it New again. One query for all of them; a post with no publish
+ * revision (never expected) falls back to its live copy's time.
+ */
+export async function firstPublished(db: D1Database, ids: string[]): Promise<Map<string, string>> {
+	const out = new Map<string, string>();
+	if (!ids.length) return out;
+	const { results } = await db
+		.prepare(
+			`SELECT document_id AS id, MIN(edited_at) AS at FROM document_revisions
+			 WHERE action = 'publish' AND document_id IN (${ids.map(() => '?').join(',')})
+			 GROUP BY document_id`
+		)
+		.bind(...ids)
+		.all<{ id: string; at: string }>();
+	for (const r of results) out.set(r.id, r.at);
+	return out;
+}
+
+/** Every published item (live copy only), unfiltered. Dated by when it FIRST went live. */
 async function published(db: D1Database, today: string, seenAt: string | null) {
-	const docs = await listDocuments(db, ANNOUNCEMENT_KIND);
+	const docs = (await listDocuments(db, ANNOUNCEMENT_KIND)).filter(
+		(d) => d.status === 'published' && d.published
+	);
+	const first = await firstPublished(
+		db,
+		docs.map((d) => d.id)
+	);
 	const out: NewsItem[] = [];
 	for (const d of docs) {
-		if (d.status !== 'published' || !d.published) continue;
+		if (!d.published) continue;
 		const m = readAnnouncementMeta(d.published.meta);
+		const at = first.get(d.id) ?? d.published.at;
 		out.push({
 			slug: d.slug,
 			title: d.published.title,
@@ -218,9 +246,9 @@ async function published(db: D1Database, today: string, seenAt: string | null) {
 			pinUntil: m.pinUntil,
 			cover: m.cover ?? '',
 			coverNoPeople: !!m.coverNoPeople,
-			publishedAt: d.published.at,
+			publishedAt: at,
 			by: d.published.by,
-			unread: !!seenAt ? d.published.at > seenAt : true
+			unread: !!seenAt ? at > seenAt : true
 		});
 	}
 	return sortNews(out);
