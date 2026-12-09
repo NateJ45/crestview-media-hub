@@ -225,6 +225,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		...overview,
 		milestones: people.milestones,
 		safeguarding: people.safeguarding,
+		mailProblems: people.mailProblems,
 		weeks,
 		enquiries,
 		offers,

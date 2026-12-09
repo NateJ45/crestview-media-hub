@@ -152,6 +152,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'admin.enter': { area: 'Running the rota', words: 'Open the leaders area' },
 	'rota.read': { area: 'Running the rota', words: 'See the rota, roster, training and setup' },
 	'rota.edit': { area: 'Running the rota', words: 'Change the rota and sign off training' },
+	'mail.problems': {
+		area: 'Running the rota',
+		words: "See whose email address isn't reaching them, and mark it fixed"
+	},
 	'roster.edit': {
 		area: 'Running the rota',
 		words: 'Add people to the Roster and change their details'
@@ -267,6 +271,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 		cannot: ['contact details', 'away dates', 'the roster']
 	},
 	'rota.edit': { sees: ['rota changes'], group: 'schedule' },
+	'mail.problems': { sees: ['email problems'], group: 'people' },
 	'roster.edit': {
 		sees: ['roster changes'],
 		group: 'people',

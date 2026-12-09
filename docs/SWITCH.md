@@ -735,6 +735,14 @@ Gear faults (`faults` table, `/admin/faults`) and the Sheet's `reportProblem` fo
 - **Prove it:** a test email from Nathan only (add his address to `WORSHIP_INBOUND_FROM` for the test, remove it after); the file shows on /admin/worship as "Email". Keep `worshipTick` running until then, then delete its trigger.
 - **Off again:** delete the webhook in Resend or unset `RESEND_INBOUND_SECRET`.
 
+### Bounces and spam complaints (delivery tracking, built 2026-12-09)
+
+- **What:** `POST /api/mail-events` takes Resend's `email.bounced` and `email.complained` events (docs/REFERENCE.md "Hub mail" "Delivery tracking"). A leader sees a Needs you row and marks it fixed; a complaint stops that person's non-essential email until then.
+- **Worker secret:** `MAIL_EVENTS_SECRET`, the signing secret (`whsec_...`) of this webhook. Resend gives every webhook endpoint its own secret, so it is not `RESEND_INBOUND_SECRET`. Put it straight in with `npx wrangler secret put MAIL_EVENTS_SECRET`, never in chat.
+- **Turn on:** Resend, Webhooks, Add webhook, endpoint `https://media.crestviewchurch.com/api/mail-events`, events `email.bounced` and `email.complained` only, then the secret above.
+- **Prove it:** send a test email to `bounced@resend.dev` (Resend's own bounce address) from the hub's key; the hub finds no person for that address, so it answers 200 with `matched: 0`. To see a row, put the test address on a placeholder Roster row.
+- **Off again:** delete the webhook in Resend or unset `MAIL_EVENTS_SECRET` (the route answers 404).
+
 ### Direct messages (`chatDirect`, off; built 2026-12-05)
 
 - **Where:** the same Team chat group: "Direct messages", with the sentence "Private messages between adults. Leaders cannot read them; a reported message is shown to leaders. Under-18s are never in them."

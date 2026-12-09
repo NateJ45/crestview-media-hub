@@ -14,6 +14,7 @@ import type { HeroPicture, ShareBlock } from './email-kit.js';
 import { fridayRecipient, forGuardian } from './friday-mail.js';
 import { guardianAddress, linksOfChild, childFirstName } from './guardians.js';
 import { choicesFor, oneClickLink, stopKey, stopLink } from './mail-optout.js';
+import { hasComplaint } from './mail-events.js';
 import { mailTransport, sendMail, type Mail, type MailDeps, type MailEnv } from './mail.js';
 import { publicOrigin, type OriginEnv } from './origin.js';
 
@@ -131,6 +132,8 @@ export async function sendToMember(run: Run, item: Outgoing): Promise<Outcome> {
 		const day = churchTime(now).day;
 		const choice = item.setting ? (await choicesFor(db, person))[item.setting] : 'instant';
 		if (choice === 'off') return 'off';
+		// A spam complaint stops everything a person can turn off until a leader marks it fixed.
+		if (item.setting && (await hasComplaint(db, person))) return 'off';
 		const seen = await db
 			.prepare(`SELECT state, tries FROM member_mail WHERE kind = ? AND ref = ? AND person = ?`)
 			.bind(kind, item.ref, person)

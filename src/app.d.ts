@@ -147,6 +147,8 @@ declare global {
 			PCO_WEBHOOK_SECRET?: string;
 			/** Svix signing secret of the Resend inbound webhook (worship-inbound.ts). Unset = /api/worship-inbound is a 404. */
 			RESEND_INBOUND_SECRET?: string;
+			/** Svix signing secret of the Resend bounce and complaint webhook (mail-events.ts). Unset = /api/mail-events is a 404. */
+			MAIL_EVENTS_SECRET?: string;
 			/** The planner's address(es) the inbound route accepts (a secret: never in the repo). */
 			WORSHIP_INBOUND_FROM?: string;
 			/** Optional Resend key for fetching received attachments; else MAIL_API_KEY is used. */

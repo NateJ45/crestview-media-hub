@@ -53,6 +53,7 @@ const creativeToday = await import('../../routes/(admin)/admin/creative/+page.se
 // The scoped rows (`lead`), written out so a change to CAPABILITIES has to change this too.
 const SCOPED: Capability[] = [
 	'rota.read',
+	'mail.problems',
 	'rota.edit',
 	'roster.edit',
 	'enquiries.read',

@@ -152,7 +152,11 @@ describe('who may see it', () => {
 		const lead = await peopleQueueExtras(db, ['coordinator'], TODAY);
 		expect(lead.safeguarding.soon).toEqual(['Sam']);
 		const vol = await peopleQueueExtras(db, ['volunteer'], TODAY);
-		expect(vol).toEqual({ milestones: [], safeguarding: { soon: [], lapsed: [] } });
+		expect(vol).toEqual({
+			milestones: [],
+			safeguarding: { soon: [], lapsed: [] },
+			mailProblems: []
+		});
 		const rows = adminQueue({ ...baseQueue(), safeguarding: lead.safeguarding });
 		const row = rows.find((r) => r.key === 'safeguarding');
 		expect(row?.href).toBe('/admin/people/safeguarding');

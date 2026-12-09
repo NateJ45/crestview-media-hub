@@ -117,6 +117,8 @@ export const CAPABILITIES = {
 	'courses.creative': ['creative:member', 'creative:lead'],
 	/** Rota pages: overview, schedule, roster, training, Sheet checklists, setup, draft, logs, emails. */
 	'rota.read': ['lead', 'admin'],
+	/** See whose email address is not reaching them (a bounce or spam complaint) and mark it fixed. */
+	'mail.problems': ['lead', 'admin'],
 	/** Anything written to the Sheet. */
 	'rota.edit': ['lead', 'admin'],
 	/** Add people to the Roster and change their status, last date, email, services and monthly limit (contract 1.8). Never phones. */

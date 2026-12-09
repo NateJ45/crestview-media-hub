@@ -25,6 +25,8 @@ import {
 	type MinorOutcome
 } from '#lib/server/minors.js';
 import { isTrainingJob, signOff, undoSignOff } from '#lib/server/training-paths.js';
+import { clearProblem, liveProblems } from '#lib/server/mail-events.js';
+import { stopKey } from '#lib/server/mail-optout.js';
 import { listPages } from '#lib/server/wiki.js';
 import { thanksFor } from '#lib/server/thanks.js';
 import { interestName, interestsOf, markInterestHandled } from '#lib/server/interests.js';
@@ -108,8 +110,13 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		interestsOf(env.DB, rota),
 		can(locals.roles, 'thanks.give') ? thanksFor(env.DB, rota, 20) : null
 	]);
+	// Is their address reaching them? (mail.problems only; kind and dates, never the address)
+	const mailProblem = can(locals.roles, 'mail.problems')
+		? ((await liveProblems(env.DB)).find((p) => stopKey(p.person) === stopKey(rota)) ?? null)
+		: null;
 	return {
 		...profile,
+		mailProblem,
 		side,
 		under18,
 		game,
@@ -235,6 +242,12 @@ export const actions: Actions = {
 	},
 	// "I'm interested" on an invitation: a coordinator has been in touch, so it leaves "Needs you".
 	// The row must be this person's own (the id alone is never trusted). Nothing is emailed.
+	mailFixed: async ({ locals, url, params }) => {
+		requireCan(locals, 'mail.problems', url);
+		const person = await who(env.DB, params.name);
+		await clearProblem(env.DB, person.rota);
+		return { ok: true, message: 'Marked as fixed. Emails can reach them again.' };
+	},
 	interestHandled: async ({ locals, url, params, request }) => {
 		const { rota } = requireCan(locals, 'rota.read', url);
 		const person = await who(env.DB, params.name);
