@@ -4,6 +4,7 @@
 import { env } from 'cloudflare:workers';
 import { avInHub, readAvOverlap } from '#lib/server/av-rota.js';
 import { avDifferences, type AvDiff } from '#lib/server/av-check.js';
+import { housekeepingPlan, recentHousekeeping } from '#lib/server/av-housekeeping.js';
 import { pullSnapshot } from '#lib/server/sheet.js';
 import { requireLead } from '#lib/server/guards.js';
 import type { PageServerLoad } from './$types';
@@ -19,8 +20,15 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			return { ok: false, diffs: [] };
 		}
 	})();
+	const [overlap, runs, plan] = await Promise.all([
+		readAvOverlap(env.DB).catch(() => null),
+		recentHousekeeping(env.DB).catch(() => []),
+		housekeepingPlan(env.DB).catch(() => null)
+	]);
 	return {
-		overlap: await readAvOverlap(env.DB).catch(() => null),
+		overlap,
+		runs,
+		plan,
 		hub: avInHub(env),
 		check
 	};

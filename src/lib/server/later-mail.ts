@@ -1,6 +1,7 @@
 // The leaders' summary and the emails that come round on a date (docs/REFERENCE.md "Member
 // emails"). Called only from the 5-minute pull, each behind its own switch, through sendToMember.
 // The summary carries counts and kinds only, never a name.
+import { recentHousekeeping } from './av-housekeeping.js';
 import { awayBlocks, datesBlocks, leadersBlocks, yearBlocks } from './member-blocks.js';
 import { monthDay } from './email-kit.js';
 import { dueNow, type ControlKey } from '#lib/email-controls.js';
@@ -83,17 +84,36 @@ async function leaders(run: Run, env: LaterEnv) {
 	return out;
 }
 
+/** This Monday's report as summary lines (open jobs are already in the queue's own count). */
+async function mondayChecks(db: D1Database, day: string): Promise<[string, number][]> {
+	const run = (await recentHousekeeping(db, 1))[0];
+	if (!run || run.mode !== 'write' || run.weekOf !== day) return [];
+	const c = run.counts;
+	const lines: [string, number][] = [
+		['rota-names', c.names],
+		['rota-jobs', c.wrongJob],
+		['rota-emails', c.emails],
+		['rota-no-time', c.noTime],
+		['rota-specials', c.tableProblems]
+	];
+	return lines.filter(([, n]) => n > 0);
+}
+
 /** Every morning from 8: what is waiting, as counts; on the 1st the month ahead too. (A job
  *  someone cannot make is its own alert: leader-alerts.ts.) */
 async function summary(run: Run, env: LaterEnv): Promise<number> {
 	const { db, now } = run;
 	const { day, hour } = churchTime(now);
 	const people = await leaders(run, env);
+	// On a Monday the hub's housekeeping report joins the summary (only once the hub keeps the
+	// rota: until then the Sheet sends its own).
+	const checks = await mondayChecks(db, day);
+	const found = checks.reduce((sum, [, n]) => sum + n, 0);
 	let sent = 0;
 	for (const p of people) {
 		if (hour < run.controls.leaders.hour || !run.controls.leaders.enabled) continue;
 		const items = await needsItems({}, db, p.roles, day);
-		if (!items.length && !day.endsWith('-01')) continue;
+		if (!items.length && !checks.length && !day.endsWith('-01')) continue;
 		const counts = new Map<string, number>();
 		for (const i of items) counts.set(i.kind, (counts.get(i.kind) ?? 0) + 1);
 		let month = '';
@@ -107,9 +127,13 @@ async function summary(run: Run, env: LaterEnv): Promise<number> {
 			person: p.rota,
 			setting: 'leaders',
 			essential: true,
-			subject: items.length ? `${items.length} waiting on you` : 'The month ahead',
+			subject: items.length
+				? `${items.length} waiting on you`
+				: found
+					? 'Rota checks for this week'
+					: 'The month ahead',
 			label: 'Leaders',
-			blocks: (origin) => leadersBlocks({ origin, counts: [...counts], month }),
+			blocks: (origin) => leadersBlocks({ origin, counts: [...counts, ...checks], month }),
 			why: 'You get this as a leader, on mornings when something is waiting.'
 		});
 	}

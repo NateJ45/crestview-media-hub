@@ -35,6 +35,7 @@ import { getVerses } from '#lib/server/daily-verse.js';
 import { verseFor } from '#lib/daily-verse.js';
 import { todayIso } from '#lib/server/db.js';
 import { runRoutines } from '#lib/server/todos.js';
+import { runHousekeeping } from '#lib/server/av-housekeeping.js';
 import { runShootReminders } from '#lib/server/shoot-reminders.js';
 import { indexAfterPull } from '#lib/server/search/pull.js';
 import { maybePullStream } from '#lib/server/stream-report.js';
@@ -86,6 +87,9 @@ export const POST: RequestHandler = async ({ request }) => {
 		);
 		// Routine to-dos that come due in the next few days (never throws, once per period).
 		waitUntil(runRoutines(env.DB, todayIso()));
+		// The Sheet's Monday jobs, once on a Monday: counted while AV_IN_HUB is off, done while on
+		// (never throws).
+		waitUntil(runHousekeeping(env.DB, env));
 		// A failed enquiry email to the coordinators, tried again a few times (never throws).
 		waitUntil(retryEnquiryEmails(env.DB, env));
 		// Creative emails: the shoot-week email and leader alerts (CREATIVE_EMAILS on only; never
