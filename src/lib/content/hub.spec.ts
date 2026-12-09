@@ -69,7 +69,7 @@ describe('hub content', () => {
 	});
 
 	it('gives each page a Dock of its own sections, ending in its own Join', () => {
-		expect(Object.keys(pageDocks)).toEqual(['/', '/creative', '/learn', '/watch']);
+		expect(Object.keys(pageDocks)).toEqual(['/', '/creative', '/learn', '/worship', '/watch']);
 		for (const [path, dock] of Object.entries(pageDocks)) {
 			const info = PAGE_INFO.find((p) => p.path === path);
 			expect(info, path).toBeDefined();

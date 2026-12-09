@@ -957,7 +957,7 @@ of the page above the Dock; a sticky card uses `--sticky-top`.
 The one-tap `/go/*` pages (`go/GoPage`) clear the corners the same way and draw no Dock, so the page's docked `ActionBar` on the bottom edge has nothing floating over it (wave 2.9). A notice (`GoNotice`) already carries its own sign-in button, so its page passes `prompt={false}` and never repeats it (public polish, 2026-12-05). The bare "not switched on yet" answer for an unset `LINK_SECRET` (`notSwitchedOn`) is a small self-contained page with a heading and a Team sign in button, dark-mode aware, no assets. The sign-in form is `novalidate`: a bad or empty email shows the field's own calm message, never the browser's tooltip.
 
 - **The shape** (2026-11-28): the public side is one landing page (home) with a few pages beside
-  it: `/creative`, `/watch`, `/learn`, `/try` and sign in. `/jobs`, `/sunday`, `/get-involved` and
+  it: `/creative`, `/watch`, `/learn`, `/try`, `/worship` (2026-12-09, dark until `bandRota` is on) and sign in. `/jobs`, `/sunday`, `/get-involved` and
   `/team` answer 308 with the query kept (`src/lib/content/moved.ts`): the first three to home's
   `#jobs`, `#sunday` and `#join`, `/team` to `/sign-in`. Home's block ids are those anchors
   (`jobs`, `sunday`, `roles`, `join`; sections sit `--sticky-top` from the top), and arriving at
@@ -986,7 +986,7 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   (`bottom: max(12px, safe-area)`, a soft shadow, no ring). It holds **the sections of the page it is on**
   (2026-12-03, `pageDocks` in `hub.ts`, read through `dockFor(path)`: home has Jobs, Path, Sunday, Join;
   `/creative` Pictures, Jobs, How, Join; `/learn` Desk, Start, Deeper, Join; `/watch` Live, Join;
-  each entry also lists the block ids to watch and which item owns the sections with none of their own)
+  `/worship` Ways, Sunday, How, Join; each entry also lists the block ids to watch and which item owns the sections with none of their own)
   and "Menu". Pages with no entry (sign in, `/try`, privacy) get home's items, linking to home, with nothing
   marked. A Dock item links to a block id, so every block renderer puts `id={block.id}` on its root
   (Gallery, Guides and the cta band gained it with this change); `hub.spec.ts` checks every item

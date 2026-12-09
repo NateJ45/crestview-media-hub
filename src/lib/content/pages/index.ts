@@ -6,8 +6,9 @@ import { creativePage } from './creative';
 import { learnPage } from './learn';
 import { tryPage } from './try';
 import { watchPage } from './watch';
+import { worshipPage } from './worship';
 
-export const PAGE_SLUGS = ['home', 'learn', 'watch', 'try', 'creative'] as const;
+export const PAGE_SLUGS = ['home', 'learn', 'watch', 'try', 'creative', 'worship'] as const;
 export type PageSlug = (typeof PAGE_SLUGS)[number];
 
 /** Each page's name in plain words and its address. */
@@ -16,7 +17,8 @@ export const PAGE_INFO: { slug: PageSlug; label: string; path: string }[] = [
 	{ slug: 'learn', label: 'Learn', path: '/learn' },
 	{ slug: 'watch', label: 'Watch live', path: '/watch' },
 	{ slug: 'try', label: 'Try a Sunday', path: '/try' },
-	{ slug: 'creative', label: 'Creative team', path: '/creative' }
+	{ slug: 'creative', label: 'Creative team', path: '/creative' },
+	{ slug: 'worship', label: 'Worship', path: '/worship' }
 ];
 
 const builders: Record<PageSlug, () => PageMeta> = {
@@ -24,7 +26,8 @@ const builders: Record<PageSlug, () => PageMeta> = {
 	learn: learnPage,
 	watch: watchPage,
 	try: tryPage,
-	creative: creativePage
+	creative: creativePage,
+	worship: worshipPage
 };
 
 export const isPageSlug = (s: string): s is PageSlug => Object.hasOwn(builders, s);

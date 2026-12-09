@@ -54,7 +54,9 @@ const fromModules: Record<PageSlug, string[]> = {
 	learn: facts,
 	watch: facts,
 	try: [`{coordinators} will find a Sunday`],
-	creative: creativeCopy
+	creative: creativeCopy,
+	// Page words live in the page itself; the leaders come from the token, never a typed name.
+	worship: ['{worshipLeads} will help you find the right fit']
 };
 
 describe('public page defaults', () => {

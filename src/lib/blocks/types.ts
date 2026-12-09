@@ -15,7 +15,7 @@ export type PhotoRef = string | null;
 export const SPANS = ['s-3 m-6', 's-4 m-6', 's-5 m-12', 's-7 m-12', 's-12 m-12'] as const;
 export type Span = (typeof SPANS)[number];
 /** Whose faces a questions block shows: the AV leaders or the Creative team's leads. */
-export const LEADER_GROUPS = ['coordinators', 'creativeLeads'] as const;
+export const LEADER_GROUPS = ['coordinators', 'creativeLeads', 'worshipLeads'] as const;
 export type LeaderGroup = (typeof LEADER_GROUPS)[number];
 
 export const JOB_KEYS = [

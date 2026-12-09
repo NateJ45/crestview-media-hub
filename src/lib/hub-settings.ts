@@ -2,7 +2,10 @@
 // `documents` row (kind `settings`, slug `hub`), meta only. The code constants stay as the
 // defaults, so an unsaved, missing or invalid document never empties a screen.
 // Pure: the server reads and saves (`server/hub-settings.ts`), this decides what is valid.
-import { creativeLeads as creativeLeadsDefault } from '#lib/content/involved.js';
+import {
+	creativeLeads as creativeLeadsDefault,
+	worshipLeads as worshipLeadsDefault
+} from '#lib/content/involved.js';
 import { orderChecked } from '#lib/content/order.js';
 import { liveEmbedUrl as LIVE_EMBED_URL, subsplash } from '#lib/content/hub.js';
 import { TRAINER_CHECKED } from '#lib/trainers.js';
@@ -17,6 +20,8 @@ export const SETTINGS_TITLE = 'Hub settings';
  * them where other pages name the coordinators ({creativeLeads}). Not on the Sheet's Setup tab. */
 export const CREATIVE_LEADS_DEFAULT = creativeLeadsDefault;
 export const CREATIVE_LEADS_MAX = 4;
+/** Who leads the worship team, first names only: the public /worship page names them ({worshipLeads}). */
+export const WORSHIP_LEADS_DEFAULT = worshipLeadsDefault;
 /** The most leader photos kept (every coordinator and Creative lead fits easily). */
 export const LEADER_PHOTOS_MAX = 12;
 /** A library picture reference, `media:<id>` (the media library's id shape). */
@@ -102,6 +107,8 @@ export interface HubSettings {
 	subsplashFeed: boolean;
 	/** The Creative team's leads, first names (CREATIVE_LEADS_DEFAULT until someone saves). */
 	creativeLeads: string[];
+	/** The worship team's leaders, first names (WORSHIP_LEADS_DEFAULT until someone saves). */
+	worshipLeads: string[];
 	/** A face beside each leader's name on the public pages ("Who to look for"): first name to a
 	 * library picture (`media:<id>`). A name with none draws the panel. Shown only when public ready. */
 	leaderPhotos: Record<string, string>;
@@ -136,6 +143,7 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 	coverCascadeHours: CASCADE_HOURS_DEFAULT,
 	subsplashFeed: false,
 	creativeLeads: CREATIVE_LEADS_DEFAULT,
+	worshipLeads: WORSHIP_LEADS_DEFAULT,
 	// The leaders' headshots, cropped to faces and imported 2026-12-04 (release: Nathan).
 	leaderPhotos: {
 		Jess: 'media:leader-jess',
@@ -210,6 +218,7 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 		creativeLeads: goodLeads(m.creativeLeads)
 			? m.creativeLeads.map((n) => n.trim())
 			: d.creativeLeads,
+		worshipLeads: goodLeads(m.worshipLeads) ? m.worshipLeads.map((n) => n.trim()) : d.worshipLeads,
 		leaderPhotos: cleanLeaderPhotos(m.leaderPhotos) ?? d.leaderPhotos
 	};
 }
@@ -305,6 +314,11 @@ export function validateHubSettings(
 			field: 'creativeLeads',
 			message: `Type 1 to ${CREATIVE_LEADS_MAX} first names with commas between, like "Jess, Nathan".`
 		});
+	if (m.worshipLeads !== undefined && !goodLeads(m.worshipLeads))
+		problems.push({
+			field: 'worshipLeads',
+			message: `Type 1 to ${CREATIVE_LEADS_MAX} first names with commas between, like "Leslie".`
+		});
 	const leaderPhotos = cleanLeaderPhotos(m.leaderPhotos ?? {});
 	if (!leaderPhotos || Object.keys(leaderPhotos).length !== Object.keys(obj(m.leaderPhotos)).length)
 		problems.push({ field: 'leaderPhotos', message: 'Choose each picture from the library.' });
@@ -331,6 +345,9 @@ export function validateHubSettings(
 			coverCascadeHours: m.coverCascadeHours as number,
 			subsplashFeed: m.subsplashFeed as boolean,
 			creativeLeads: (m.creativeLeads as string[]).map((n) => n.trim()),
+			worshipLeads: goodLeads(m.worshipLeads)
+				? (m.worshipLeads as string[]).map((n) => n.trim())
+				: WORSHIP_LEADS_DEFAULT,
 			leaderPhotos: leaderPhotos ?? {}
 		}
 	};

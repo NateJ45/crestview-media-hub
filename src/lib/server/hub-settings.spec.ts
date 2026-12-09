@@ -54,6 +54,7 @@ const mine = {
 	coverCascadeHours: 24,
 	subsplashFeed: false,
 	creativeLeads: ['Sam', 'Pat'],
+	worshipLeads: ['Sam'],
 	leaderPhotos: { Sam: 'media:sam-face' } as Record<string, string>
 };
 
@@ -156,6 +157,14 @@ describe('validateHubSettings', () => {
 		expect(mergeHubSettings({ subsplashFeed: true }).subsplashFeed).toBe(true);
 		expect(validateHubSettings({ ...mine, subsplashFeed: 'on' }).ok).toBe(false);
 		expect(validateHubSettings({ ...mine, subsplashFeed: true }).ok).toBe(true);
+	});
+	it('names the worship leaders by first name, Leslie until saved', () => {
+		expect(HUB_SETTINGS_DEFAULTS.worshipLeads).toEqual(['Leslie']);
+		expect(mergeHubSettings({ worshipLeads: [' Sam '] }).worshipLeads).toEqual(['Sam']);
+		for (const bad of [[], 'Sam', ['sam@example.com']])
+			expect(mergeHubSettings({ worshipLeads: bad }).worshipLeads).toEqual(['Leslie']);
+		const r = validateHubSettings({ ...mine, worshipLeads: ['555 0100'] });
+		expect(!r.ok && r.problems.map((p) => p.field)).toEqual(['worshipLeads']);
 	});
 	it('names the Creative leads by first name, Jess and Nathan until saved', () => {
 		expect(HUB_SETTINGS_DEFAULTS.creativeLeads).toEqual(['Jess', 'Nathan']);
@@ -273,6 +282,7 @@ describe('/admin/content/settings', () => {
 			checked_desk: 'on',
 			checked_order: 'on',
 			creativeLeads: 'Sam, Pat',
+			worshipLeads: 'Sam',
 			leaderPhoto_Sam: 'media:sam-face',
 			leaderPhoto_Pat: '',
 			note: 'Checked the desk',

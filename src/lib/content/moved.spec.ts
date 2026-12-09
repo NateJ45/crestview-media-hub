@@ -3,14 +3,24 @@ import { GET as getInvolved } from '../../routes/(public)/get-involved/+server';
 import { GET as jobs } from '../../routes/(public)/jobs/+server';
 import { GET as sunday } from '../../routes/(public)/sunday/+server';
 import { GET as team } from '../../routes/(public)/team/+server';
-import { GET as worshipRoot } from '../../routes/(public)/worship/+server';
+import { GET as sing } from '../../routes/(public)/sing/+server';
+import { GET as band } from '../../routes/(public)/band/+server';
+import { GET as choir } from '../../routes/(public)/choir/+server';
 import { GET as worshipOrder } from '../../routes/(public)/worship/order/+server';
 import { GET as worshipNews } from '../../routes/(public)/worship/news/+server';
 import { GET as worshipFile } from '../../routes/(public)/worship/[id]/+server';
 import { MOVED, movedTo, type MovedPath } from './moved';
 import { defaultPage } from './pages';
 
-const handlers = { '/jobs': jobs, '/sunday': sunday, '/get-involved': getInvolved, '/team': team };
+const handlers = {
+	'/jobs': jobs,
+	'/sunday': sunday,
+	'/get-involved': getInvolved,
+	'/team': team,
+	'/sing': sing,
+	'/band': band,
+	'/choir': choir
+};
 
 describe('moved public pages', () => {
 	it('keeps the query, ahead of the section', () => {
@@ -63,11 +73,8 @@ describe('moved public pages', () => {
 			});
 		});
 
-		it('sends /worship itself on for now, temporarily (307) so it can become a page', async () => {
-			expect(await run(worshipRoot, '/worship')).toMatchObject({
-				status: 307,
-				location: '/worship-team'
-			});
+		it('keeps the flyer words landing on the public page', () => {
+			expect(movedTo('/sing', '?a=1')).toBe('/worship?a=1');
 		});
 	});
 });

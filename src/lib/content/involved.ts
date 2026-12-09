@@ -6,6 +6,9 @@ export const coordinators = ['Nathan', 'Josh', 'Leslie'];
 /** The Creative team's leads until Hub settings says otherwise ({creativeLeads}, /creative). */
 export const creativeLeads = ['Jess', 'Nathan'];
 
+/** The worship leaders until Hub settings says otherwise ({worshipLeads}, /worship). */
+export const worshipLeads = ['Leslie'];
+
 /** "Nathan, Josh or Leslie" */
 export function coordinatorList(names: string[] = coordinators): string {
 	if (names.length <= 1) return names.join('');

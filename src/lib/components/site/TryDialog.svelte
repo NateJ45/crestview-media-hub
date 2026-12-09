@@ -14,7 +14,7 @@
 	import Sheet from '#lib/components/ui/Sheet.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { NETWORK_WORDS } from '#lib/forms/enhance.js';
-	import { coordinatorList, creativeLeads } from '#lib/content/involved.js';
+	import { coordinatorList, creativeLeads, worshipLeads } from '#lib/content/involved.js';
 
 	import { tryReceipt, type ReceiptRow, type TryJob } from './helpers.js';
 	import Receipt from './Receipt.svelte';
@@ -30,9 +30,14 @@
 	const creative = $derived(
 		page.url.pathname === '/creative' || job === 'photo' || job === 'video'
 	);
+	const worship = $derived(page.url.pathname === '/worship');
 	const who = $derived(
 		coordinatorList(
-			creative ? (page.data.settings?.creativeLeads ?? creativeLeads) : page.data.coordinators
+			worship
+				? (page.data.settings?.worshipLeads ?? worshipLeads)
+				: creative
+					? (page.data.settings?.creativeLeads ?? creativeLeads)
+					: page.data.coordinators
 		)
 	);
 

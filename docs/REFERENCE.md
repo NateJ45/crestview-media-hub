@@ -877,6 +877,13 @@ The worship leader, band and singers sign in and see the AV side read only, plus
 - **Search and For you**: `worshipNewsSource` and the worship screens in `search-sources.ts` (cap `worship.enter`) give a worship guest `/worship-team`, the order, worship news, the guides and courses, and "Write worship news" for the worship leader; no people, Sundays, shoots, enquiries or admin rota pages. A worship guest has the bell and For you with worship news, meetings and courses only; a volunteer with the grant sees worship news there.
 - The band rota is "Worship band rota" below. Not built: a worship calendar, email or push for worship news.
 
+## Public worship page (built 2026-12-09, plan: docs/WORSHIP-PUBLIC-PLAN.md)
+
+- `/worship` invites people to sing with the band, play with the band or join the choir. It is a stored page like the others (slug `worship`, `/admin/pages/worship`, default in `src/lib/content/pages/worship.ts`), built from existing blocks only: a plain hero, `perks` (three ways in), `steps` day, process and faq (with `faces: 'worshipLeads'`) and the closing `tryForm`.
+- **Dark until `bandRota` is on** (`worshipPublicOn`, `src/lib/worship-public.ts`): off, `/worship` is a temporary 307 to `/worship-team` and the page is not in the Menu or the sitemap; on, it is the page, the Menu row "Worship" appears and the sitemap lists it. Turning `bandRota` on therefore also publishes the page, so a Worship leader checks its words first. Every specific in the default words (which service, rehearsal rhythm, no audition) is a starting guess for the Worship Director; there are no room names, times, names or song words in it (rooms come from `{rooms}` if ever needed).
+- Leaders are named by `{worshipLeads}` and the `faces: 'worshipLeads'` option, from Hub settings `worshipLeads` (first names, default Leslie, edited under "Leaders and faces"); the Try dialog thanks them when opened on `/worship`. Enquiries still land through the Try form: until the band rota's step 6 adds Sing, Play and Choir choices, the page asks people to say which in the question box.
+- `/sing`, `/band` and `/choir` are 308s to `/worship` (`MOVED`). A signed-in worship member who opens `/worship` sees the public page with "Back to the hub". The share card is `sing-play`; the signed-in workspace keeps `worship`. No pictures yet: the hero is the plain header until approved worship pictures exist (docs/WORSHIP-PUBLIC-PLAN.md section 4). Not done: the rename of the app's own name, the Try form's worship choices, pictures.
+
 ## Worship band rota (built from 2026-12-09, hub setting `bandRota`, off)
 
 The band (singers and musicians) gets the AV team's rota tools in its own hub-owned tables. Built in steps; this section grows with each one.

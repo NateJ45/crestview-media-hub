@@ -372,11 +372,11 @@ describe('/admin/pages', () => {
 	it('lets an editor copy in every page but home, which needs an admin', async () => {
 		const ed = locals(['volunteer', 'editor']);
 		const before = await call(route.load, ed);
-		expect(before.pages).toHaveLength(5);
+		expect(before.pages).toHaveLength(6);
 		expect(before.canSeed).toBe(true);
 		expect(before.homeNeedsAdmin).toBe(true);
 		const r = await call(route.actions.seed, ed);
-		expect(r.message).toMatch(/Copied in 4 pages/);
+		expect(r.message).toMatch(/Copied in 5 pages/);
 		const again = await call(route.actions.seed, ed);
 		expect(again.status).toBe(400);
 

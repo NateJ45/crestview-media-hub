@@ -1,18 +1,22 @@
 // The public pages, with addresses from PUBLIC_ORIGIN. Signed-in and sign-in pages are left out.
 import { env } from 'cloudflare:workers';
+import { getHubSettings } from '#lib/server/hub-settings.js';
 import { publicOrigin } from '#lib/server/origin.js';
+import { worshipPublicOn } from '#lib/worship-public.js';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
 
 const PATHS = ['/', '/creative', '/learn', '/try', '/watch'];
 
-export const GET: RequestHandler = ({ url }) => {
+export const GET: RequestHandler = async ({ url }) => {
 	const origin = publicOrigin(env, url);
+	// The worship page joins only while it is on (src/lib/worship-public.ts).
+	const paths = worshipPublicOn(await getHubSettings(env.DB)) ? [...PATHS, '/worship'] : PATHS;
 	const body = [
 		'<?xml version="1.0" encoding="UTF-8"?>',
 		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-		...PATHS.map((p) => `<url><loc>${origin}${p}</loc></url>`),
+		...paths.map((p) => `<url><loc>${origin}${p}</loc></url>`),
 		'</urlset>',
 		''
 	].join('\n');
