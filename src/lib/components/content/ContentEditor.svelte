@@ -49,7 +49,7 @@
 </script>
 
 <svelte:head>
-	<title>{title} · Leaders · Crestview Media Team</title>
+	<title>{title} · Hub settings · Crestview Media Team</title>
 </svelte:head>
 
 {#snippet acts()}

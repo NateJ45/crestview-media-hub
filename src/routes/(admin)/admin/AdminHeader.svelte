@@ -10,6 +10,7 @@
 	import type { Action, MenuItem } from '#lib/components/ui/action.js';
 	import { adminViews, currentAdminPage } from './nav.js';
 	import { flagsWithDesk } from '#lib/admin-nav.js';
+	import { isHubPage } from '#lib/lead-nav.js';
 	type DeskData = Parameters<typeof flagsWithDesk>[2];
 
 	let {
@@ -64,7 +65,10 @@
 
 <svelte:head>
 	<title
-		>{current.href === '/admin' ? current.title : `${current.title} · Leaders`} · Crestview Media Team</title
+		>{current.href === '/admin'
+			? current.title
+			: `${current.title} · ${isHubPage(page.url.pathname) ? 'Hub settings' : 'Lead'}`} · Crestview Media
+		Team</title
 	>
 </svelte:head>
 
