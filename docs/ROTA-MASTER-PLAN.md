@@ -142,7 +142,7 @@ within three weeks of a special service.
 | 6. Forms in the hub                   | Check-in, away, training and problem write to D1 first; the Google Forms stay open for one quarter                                                                  | Both open; answers from the old form are copied in by the existing handlers                                      | Re-open the form links; they never closed                     | Hub check-in, training, problem, away and swaps are ON (2026-12-02); they still write through the Sheet. Google Forms still open. Step A7          |
 | 7. Own the emails                     | The hub sends through a church-owned sending path (Resend, decided), starting with sign-in emails                                                                   | Sheet sender stays as the fallback for each email until the new one has delivered cleanly for a month            | Switch a single email type back                               | Sender live 2026-12-08 (Resend, church media address); sign-in ON; every other kind built and off. Switch order in section 2. Step E               |
 | 8. Housekeeping in the hub            | Adding Sundays, special services (Easter rule), retiring leavers and backups run as Worker scheduled jobs                                                           | Hub job writes a report of what it would change for a month while the Sheet's job still runs                     | Turn the job off; the Sheet's job never stopped               | Not started. Step A6                                                                                                                               |
-| 9. Sheet becomes a mirror             | The hub is master for everything; a nightly job writes a copy to the Sheet for anyone who likes it                                                                  | Hub master, Sheet a write-only copy                                                                              | Re-enable Sheet-first (data comes back from the copy)         | Not started. Step A8                                                                                                                               |
+| 9. Sheet becomes a mirror             | Dropped (Nathan, 2026-12-08: archive, not a mirror). The frozen copy after A5 is the only run-in                                                                    | Hub master, Sheet a write-only copy                                                                              | Re-enable Sheet-first (data comes back from the copy)         | Not started. Step A8                                                                                                                               |
 | 10. Archive or read-only report       | The Sheet stays as a read-only report or is archived with its backups                                                                                               | Not needed                                                                                                       | Restore from the last copy                                    | Not started. Step A9                                                                                                                               |
 
 Stages 1 to 3 change nothing a volunteer would notice. Stages 4 and 5 are the first ones
@@ -150,7 +150,7 @@ that change who is "right" when two people disagree. Stages 6 to 10 are optional
 stop anywhere.
 
 The sender question (old question 3) is settled: the hub sends from the church's media address
-through Resend. Suggested next step: Nathan answers section 9, then build steps A1 to A3 dark
+through Resend. Suggested next step: Nathan answers what is still open in section 9, then build steps A1 to A3 dark
 while the emails move one at a time (section 2). Nothing is switched before January.
 
 ## 3a. The AV cutover, step by step (planned 2026-12-08, nothing built)
@@ -181,8 +181,8 @@ the step on; all are off until Nathan says yes.
 | A5. Cutover day                                | S    | Script property `AV_IN_HUB`, then the Worker secret `AV_IN_HUB`                 | delete both, then settle what the hub changed (as the Creative "Going back") | A0 to A4 and E done, a weekday, no special service within three weeks, Nathan and one AV leader agree      |
 | A6. Housekeeping jobs                          | M    | runs in report-only mode from A1; writes only once `AV_IN_HUB` is on            | turn the job off; the Sheet's job never stopped until A5                     | A month of "would add" reports matching what the Sheet's Monday job did, across one special service        |
 | A7. Forms                                      | M    | none new (the hub forms are on); each Google Form closes on its own             | re-open a form link                                                          | A quarter with no answer on a Google Form                                                                  |
-| A8. The Sheet as a nightly mirror              | M    | Script property `AV_MIRROR` and a new contract action                           | stop the job; the Sheet keeps its last copy                                  | Two weeks of mirrors with no difference flagged; the formula tabs still read right                         |
-| A9. Archive                                    | S    | none (Nathan copies, then sets the file view only)                              | make the Sheet editable again and run A5's undo                              | One quarter of A8 with nobody opening the Sheet to edit (or Nathan's call on section 9, decision 1)        |
+| A8. Saturday safety net: next Sunday offline   | S    | none (on for leaders once built)                                                | remove the page from the saved list                                          | A leader opens it in flight mode on a phone and sees the next Sunday's jobs                                |
+| A9. Archive                                    | S    | none (Nathan copies, then sets the file view only)                              | make the Sheet editable again and run A5's undo                              | A5's two-week watch clean, the freeze in place, A6 writing, and Nathan plus Josh or Leslie agree           |
 
 ### What each step does
 
@@ -253,22 +253,28 @@ instead of the Sheet. The remaining Google Forms (swap, away, check-in, training
 close one at a time after a quarter with no answers; join is already `/try`. The leader alerts
 from them move with step 9 of the email order.
 
-**A8. The Sheet as a nightly mirror.** A new signed contract action, hub to script, that writes
-the hub's rota into the frozen tabs once a night (protections stay warning-only), so the
-formula tabs (This Sunday, By Person, Dashboard, Tally) keep working for anyone who still opens
-them. The script's triggers shrink to that one plus the worship import, which stays (Creative
-split answer 18). Hand-edits to the mirror are overwritten next night, which the header note
-says.
+**A8. Saturday safety net.** Decided 2026-12-08: if the hub is down on a Saturday, the
+fallback is the emails people already have from the week (the Wednesday email, the Friday and
+special reminders, the calendar files in them), which is what tells people to be there anyway.
+One small addition: a last-good copy of the next Sunday (services, jobs and first names, the
+same as the leaders see on Today, no contacts) that the service worker keeps on a leader's phone
+under its saving rules (`isSavedPath`, one person at a time, never anything under `/admin`),
+so a leader can open it with no signal or with the hub down. A change made while the hub is down
+is passed on by message and entered once it is back. There is no nightly mirror Sheet.
 
-**A9. Archive.** A final mirror, a copy into church storage (Drive, owned by the church account
-in docs/OWNERSHIP.md), the Sheet set to view only, every trigger deleted except the worship
-import. The script's own fault alerts end here.
+**A9. Archive.** Decided 2026-12-08: the end state is the Sheet archived with its backups, not a
+mirror. After A5's two-week watch and the freeze (that frozen copy is the short run-in), take a
+final copy into church storage (Drive, owned by the church account in docs/OWNERSHIP.md), set
+the Sheet to view only, and delete every trigger except the worship import, which stays
+(Creative split answer 18). The formula tabs (This Sunday, By Person, Dashboard, Tally) stop
+updating then; the hub's own pages cover them (section 2). The script's own fault alerts end
+here.
 
 ### What the Sheet is during all this
 
 Until A5 the Sheet is the master and nothing a volunteer sees changes: steps A1 to A4 only add
 tables, comparisons and a switch that is off. From A5 the hub is the master and the Sheet is a
-frozen copy, then a nightly mirror (A8), then an archive (A9). The way back stays open until A9:
+frozen copy for a short run-in, then an archive (A9). The way back stays open until A9:
 delete both `AV_IN_HUB` switches and settle the Schedule check's list into the Sheet, exactly as
 the Creative "Going back" does.
 
@@ -280,7 +286,7 @@ the Creative "Going back" does.
 | 3           | Master                                                                                              | Where drafts and cover come from                                                                                              |
 | 5           | Master for the edit history and for hand-edits; hub-first for Schedule columns B to K               | Master for Schedule B to K, away, wishes                                                                                      |
 | 7           | Master only of what the hub has not taken                                                           | Master of data, sender of mail                                                                                                |
-| 9           | A mirror, rebuilt nightly. Hand-edits are discouraged and flagged                                   | Master                                                                                                                        |
+| 9           | Frozen read-only copy (the run-in after A5); no nightly rebuild                                     | Master                                                                                                                        |
 | 10          | A read-only report or an archive                                                                    | Master                                                                                                                        |
 
 ## 5. Data model changes in D1 (described, not written)
@@ -331,9 +337,9 @@ rows a year), so size should be fine.
 | Email deliverability from a new sender (spam folder, daily limits)       | Move one email type at a time. Use a church domain with proper sender records. Keep the Sheet sending as a fallback. Count what bounces                                  |
 | Volunteers miss things when the email changes                            | Audience is 14 to 50, phone first. The Wednesday email stays an email. Test each change with a real volunteer before it ships                                            |
 | One maintainer                                                           | Write the rules and the runbook as the work goes. Give the church a second person who can deploy and read logs. Keep the stack small                                     |
-| Data loss                                                                | History table, daily D1 backup to R2, and the Sheet mirror give three copies. Test a restore once before stage 5                                                         |
+| Data loss                                                                | History table, daily D1 backup to R2, and the archived Sheet give three copies. Test a restore once before stage 5                                                       |
 | D1 limits or an outage                                                   | Keep the Sheet as an emergency copy until stage 10. The hub already falls back to its last good copy; keep that behaviour                                                |
-| Formulas other people rely on (This Sunday, By Person, Dashboard, Tally) | Ask who still opens each tab. Leave the formula tabs working on the mirror at stage 9                                                                                    |
+| Formulas other people rely on (This Sunday, By Person, Dashboard, Tally) | Ask who still opens each tab. They freeze at the archive; the hub pages replace them                                                                                     |
 | Two masters disagree during stages 4 and 5                               | Name one lead per field at each stage. Log every conflict. A coordinator settles it in one tap                                                                           |
 | Google changes something (Apps Script limits, form behaviour)            | Stages that reduce Google dependency also reduce this risk; do not rush them for that reason alone                                                                       |
 | A bug ships on a Saturday                                                | No rota-changing releases between Thursday and Monday. Every change flag-gated and off by default                                                                        |
@@ -380,21 +386,30 @@ Per stage:
 | 9     | Two quarters at stage 8 with no hand-edit conflicts; coordinators say they no longer open the Sheet to edit                          |
 | 10    | One full year of rota has run from the hub; an archive copy exists in church storage                                                 |
 
-## 9. Decisions for Nathan (rewritten 2026-12-08)
+## 9. Decisions (rewritten 2026-12-08)
 
-The old open questions, cut down to what blocks section 3a. Each has a recommended answer; a
-"yes" to all five is enough to start A0 to A3.
+### Decided by Nathan, 2026-12-08
 
-| #   | Decision                                                                  | Recommended answer                                                                                                                                                                                                                                                                                                       |
-| --- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | After the cutover, is the Sheet a nightly mirror or an archive?           | **Mirror for one quarter, then archive.** The mirror (A8) keeps the formula tabs and a familiar read-only view while people get used to the hub, and costs one trigger. After a quarter with nobody opening it to edit, archive it (A9). A mirror kept for good means two places that look like the rota.                |
-| 2   | What is the fallback on the Saturday before a service if the hub is down? | **Read from the mirror, change by message, enter later.** The nightly mirror Sheet (and the Wednesday and Friday emails already in inboxes) show who is on. A leader texts anyone affected and enters the change in the hub once it is back. Never re-open the Sheet for edits unless the whole cutover is being undone. |
-| 3   | Which leaders sign off each step?                                         | **Nathan plus one other AV leader (Josh or Leslie) for each go**: the switch-on of A2/A4 (`AV_IN_HUB`), cutover day A5, A8 and A9. Steps that only add tables or comparisons (A0, A1, A3, A6 report-only) are Nathan's alone. The Media head is told, not asked, since the AV rota is the leaders' job.                  |
-| 4   | Calendar invites                                                          | **Confirm the 2026-12-08 choice: no more Google invites.** Calendar files in the dated emails plus the feed; `syncCalendar` is deleted at A5; events already on people's calendars are left (deleting them emails everyone a cancellation), and one line in the next Wednesday email says old invites no longer update.  |
-| 5   | How long is rota history kept, and where?                                 | **All of it, in the hub, for good.** Past Sundays are imported at A1 (milestones and "Your year" read them), the history table keeps every change from A2 on, and the R2 backups follow docs/BACKUPS.md. The archived Sheet, with its Change Log and other log tabs, goes to church storage and is kept, not deleted.    |
+1. **The leaders agree.** Josh and Leslie agree to the AV rota moving into the hub ("they
+   agree").
+2. **Saturday fallback: the week's emails.** "We send out emails throughout the week so people
+   know to be there." If the hub is down on the Saturday before a service, people already have
+   the Wednesday email, the reminders and the calendar files. Small safety net: a last-good copy
+   of the next Sunday leaders can open offline (section 3a, A8).
+3. **Archived, not a mirror.** At the end the Sheet is archived with its backups (A9). No
+   nightly mirror stage; the frozen copy after cutover is the only run-in.
 
-Settled already, so no longer open: the sender (Resend from the church's media address,
-2026-12-08), away dates in D1 (built and on, 2026-12-03), hub-only email (2026-12-08), and the
-worship import staying in the script (Creative split answer 18). Still open but not blocking:
-who the second person is who can deploy and read logs, and whether a rota change may ever take
-effect without a leader's tap (today it never does; keep that).
+Also settled earlier: the sender (Resend from the church's media address, 2026-12-08), away
+dates in D1 (built and on, 2026-12-03), hub-only email including no Google invites
+(2026-12-08), and the worship import staying in the script (Creative split answer 18).
+
+### Still open, each with a recommended answer
+
+| #   | Decision                                  | Recommended answer                                                                                                                                                                                                                                                                                                    |
+| --- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4   | Who signs off each go?                    | **Nathan plus Josh or Leslie** for the switch-on of `AV_IN_HUB` (A2/A4), cutover day (A5) and the archive (A9). Steps that only add tables or comparisons (A0, A1, A3, A6 report-only, A8) are Nathan's alone. The Media head is told, not asked.                                                                     |
+| 5   | Old Google invites at cutover             | **Leave them, say so once.** `syncCalendar` is deleted at A5; events already on people's calendars stay (deleting them emails everyone a cancellation), and one line in the next Wednesday email says old invites no longer update and points to the calendar feed.                                                   |
+| 6   | How long is rota history kept, and where? | **All of it, in the hub, for good.** Past Sundays are imported at A1 (milestones and "Your year" read them), the history table keeps every change from A2 on, and the R2 backups follow docs/BACKUPS.md. The archived Sheet, with its Change Log and other log tabs, goes to church storage and is kept, not deleted. |
+
+Not blocking: who the second person is who can deploy and read logs, and whether a rota change
+may ever take effect without a leader's tap (today it never does; keep that).
