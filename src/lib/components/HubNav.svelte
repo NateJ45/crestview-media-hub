@@ -814,9 +814,11 @@
 		   ancestor stops backdrop-filter from seeing the page). */
 		view-transition-name: tabbar;
 	}
+	/* One row whatever the count: four places, or five with a leader's Lead (lead-nav.ts). */
 	.inner {
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
 	}
 	.item {
 		display: flex;

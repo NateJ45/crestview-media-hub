@@ -42,6 +42,7 @@
 	import { weekPhase } from '#lib/arrival.js';
 	import { stepsLeftWords } from '#lib/page-aside.js';
 	import HomeModules from '#lib/components/home/HomeModules.svelte';
+	import LeadNote from '#lib/components/home/LeadNote.svelte';
 	import ShootDayCard from '#lib/components/home/ShootDayCard.svelte';
 	import PrayerBand from '#lib/components/faith/PrayerBand.svelte';
 	import type { PageProps } from './$types';
@@ -352,6 +353,9 @@
 			<!-- "Show this home as of" (coordinators): read only by construction. A previewed home
 			     draws no forms and no write buttons, and the server refuses a write sent from it. -->
 			<PreviewBar value={data.preview.value} refused={data.preview.refused} />
+		{:else}
+			<!-- A leader's way into Needs you, only while something waits (LeadNote). -->
+			<LeadNote />
 		{/if}
 		<HomeModules
 			modules={data.home.modules}
@@ -369,13 +373,14 @@
 		{#if data.passkeyOffer}<PasskeyOffer />{/if}
 		<p class="more-link" data-tour="my-more">
 			Your calendar is in <a href="/my/details?view=availability">My details</a>.
-			{#if can(data.myRoles, 'admin.enter')}<a href="/admin">Open the leaders area</a>.{/if}
+			{#if can(data.myRoles, 'rota.read')}Leader pages are under Lead in the menu.{/if}
 			Questions? Ask {s.coordinators || 'the leaders'}.
 		</p>
 	</div>
 {:else}
 	<div class="page-wrap page-col">
 		<PageHeader title={welcome ? `Welcome, ${data.rota}` : `${hello}, ${data.rota}`} {status} />
+		{#if !data.preview}<LeadNote />{/if}
 
 		<!-- A shoot day leads here too (docs/SHOOT-DAY-PLAN.md part 6), whether or not the rota has a service. -->
 		{#if data.shootDay}<ShootDayCard day={data.shootDay} preview={!!data.preview} />{/if}
@@ -490,7 +495,7 @@
 
 		<p class="more-link" data-tour="my-more">
 			Your calendar is in <a href="/my/details?view=availability">My details</a>.
-			{#if can(data.myRoles, 'admin.enter')}<a href="/admin">Open the leaders area</a>.{/if}
+			{#if can(data.myRoles, 'rota.read')}Leader pages are under Lead in the menu.{/if}
 			Questions? Ask {s.coordinators || 'the leaders'}.
 		</p>
 	</div>

@@ -31,7 +31,7 @@ export const adminPages: AdminPage[] = [
 		teams: ['av'],
 		icon: 'home',
 		label: 'Overview',
-		title: 'Leaders',
+		title: 'Needs you',
 		lede: 'What needs you first, then the next Sunday and how the team is doing.'
 	},
 	{
@@ -42,7 +42,7 @@ export const adminPages: AdminPage[] = [
 		teams: ['creative'],
 		icon: 'home',
 		label: 'Overview',
-		title: 'Leaders, Creative',
+		title: 'Needs you, Creative',
 		lede: 'What needs you first on the Creative team.'
 	},
 	// The rest of the Creative desk (docs/CREATIVE-SPLIT-PLAN.md step 2, docs/REFERENCE.md
@@ -1102,6 +1102,7 @@ export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
 	return {
 		key: g.key,
 		label: g.label,
+		blurb: g.blurb,
 		icon: g.icon,
 		section: g.section,
 		href: tabs[0].href,

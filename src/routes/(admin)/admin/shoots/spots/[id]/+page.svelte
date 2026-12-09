@@ -14,7 +14,7 @@
 	);
 </script>
 
-<svelte:head><title>{data.title} · Leaders · Crestview Media Team</title></svelte:head>
+<svelte:head><title>{data.title} · Lead · Crestview Media Team</title></svelte:head>
 
 <div class="adm-col">
 	<!-- Keyed so a first save (new to its id) starts the editor on the stored copy. The editor
