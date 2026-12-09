@@ -490,8 +490,16 @@
 						{#snippet trailing()}
 							{#if data.avLeaders.hubOn}
 								<form method="POST" action="?/leaderRemove" use:enhance>
-									<input type="hidden" name="id" value={l.id} />
-									<Button type="submit" variant="quiet" size="sm">Take off</Button>
+									<Button
+										type="submit"
+										variant="quiet"
+										size="sm"
+										name="id"
+										value={String(l.id)}
+										aria-label="Take {l.rota} off the AV leaders"
+									>
+										Take off
+									</Button>
 								</form>
 							{/if}
 						{/snippet}
