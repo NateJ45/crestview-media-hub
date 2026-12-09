@@ -1,17 +1,14 @@
-// Worship documents over the real migrations (node:sqlite) and an in-memory R2: the signed
-// upload, replacing on a second send, the coordinator changes and the grouping for the pages.
+// Worship documents over the real migrations (node:sqlite) and an in-memory R2: the import, replacing on a second send, the coordinator changes and the grouping for the pages.
 // Placeholder files only.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { SAMPLE_BLOCKING, SAMPLE_ORDER, docx } from './docx.testutil';
 import { pdf, SAMPLE_PDF_ORDER, type PdfTestLine } from './pdf.testutil';
-import { sign } from './sheet';
 import {
 	checkImport,
 	docsForSunday,
 	docsSince,
 	getWorshipDoc,
-	handleWorshipUpload,
 	importDoc,
 	moveWorshipDoc,
 	pageDocs,
@@ -39,7 +36,6 @@ function memoryR2() {
 	} as unknown as R2Bucket & { store: typeof store };
 }
 
-const SECRET = 'c'.repeat(64);
 const NOW = Date.UTC(2026, 10, 18, 19);
 const WED = '2026-11-18T18:13:10Z';
 const b64 = (b: Uint8Array) => Buffer.from(b).toString('base64');
@@ -62,21 +58,15 @@ const att = (fileName: string, bytes: Uint8Array, extra: Record<string, unknown>
 	...extra
 });
 
-async function post(payload: unknown, secret = SECRET, signedAt = NOW) {
-	const s = await sign(secret, JSON.stringify(payload), signedAt);
-	const req = new Request('https://hub.test/api/worship-docs', {
-		method: 'POST',
-		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify(s)
-	});
-	const res = await handleWorshipUpload({ DB: db, MEDIA: r2, SHEET_SECRET: SECRET }, req, NOW);
-	return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+/** importDoc in the shape the old route answered with, so the cases below read the same. */
+async function post(payload: unknown) {
+	const r = await importDoc(db, r2, payload, new Date(NOW));
+	return { body: r as unknown as Record<string, unknown> };
 }
 
-describe('POST /api/worship-docs', () => {
-	it('stores a signed Word order with its Sunday, service and parsed items', async () => {
+describe('importDoc', () => {
+	it('stores a Word order with its Sunday, service and parsed items', async () => {
 		const r = await post(att('26-11-22 CRESTVIEW 930 ORDER OF WORSHIP.docx', docx(SAMPLE_ORDER)));
-		expect(r.status).toBe(200);
 		expect(r.body).toMatchObject({
 			ok: true,
 			sunday: '2026-11-22',
@@ -91,25 +81,7 @@ describe('POST /api/worship-docs', () => {
 		expect(r2.store.get(worshipKey(doc.id))?.type).toMatch(/wordprocessingml/);
 	});
 
-	it('refuses an unsigned, wrongly signed or stale request and writes nothing', async () => {
-		const p = att('a.pdf', PDF);
-		expect((await post(p, 'd'.repeat(64))).status).toBe(401);
-		expect((await post(p, SECRET, NOW - 600_000)).body.reason).toBe('expired');
-		const req = new Request('https://hub.test/api/worship-docs', {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ payload: JSON.stringify(p) })
-		});
-		const res = await handleWorshipUpload({ DB: db, MEDIA: r2, SHEET_SECRET: SECRET }, req, NOW);
-		expect(res.status).toBe(401);
-		expect(await docsSince(db, '2000-01-01')).toEqual([]);
-		expect(r2.store.size).toBe(0);
-	});
-
-	it('refuses another event and bad files', async () => {
-		expect((await post({ ...att('a.pdf', PDF), event: 'other' })).body.reason).toBe(
-			'unknown_action'
-		);
+	it('refuses bad files and writes nothing', async () => {
 		expect((await post(att('run.exe', PDF))).body).toMatchObject({
 			ok: false,
 			message: 'fileName'
@@ -121,6 +93,7 @@ describe('POST /api/worship-docs', () => {
 			message: 'messageId'
 		});
 		expect(r2.store.size).toBe(0);
+		expect(await docsSince(db, '2000-01-01')).toEqual([]);
 	});
 
 	it('the same email and file again replaces the row (and brings it back if archived)', async () => {

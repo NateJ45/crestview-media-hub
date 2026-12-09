@@ -46,7 +46,7 @@
 	// (src/lib/server/worship-ai.ts): it does nothing until an admin switches it on at
 	// /admin/worship. The search AI features have their own switches and stay off (docs/SWITCH.md).
 	"ai": { "binding": "AI" }
-	// Secrets (wrangler secret put, never committed): SHEET_SECRET (only /api/worship-docs), NOTIFY_SECRET,
+	// Secrets (wrangler secret put, never committed): NOTIFY_SECRET,
 	// BETTER_AUTH_SECRET and ADMIN_EMAILS (accounts), LINK_SECRET (one-tap /go email links;
 	// unset = switched off). The rota lives in D1; a local .dev.vars with
 	// ROTA_SEED=fixture seeds an empty mirror from fixtures/snapshot.json (never live).
