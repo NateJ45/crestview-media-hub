@@ -58,7 +58,7 @@ export const LEADER_TEAM_LABELS: Record<LeaderTeam, string> = { av: 'AV', creati
  * The worship band's team. Its lead is the stored team role `worship:lead` (like `creative:lead`)
  * plus admins, but it is NOT in LEADER_TEAMS: that list means "has a Leaders desk", and every
  * `leader` token, desk switcher, leaders chat room and enquiry split reads it that way. The band
- * desk lives under /worship, so `mayLead(roles, 'worship')` is the one question asked about it.
+ * desk lives under /worship-team, so `mayLead(roles, 'worship')` is the one question asked about it.
  */
 export const WORSHIP_TEAM = 'worship' as const;
 /** The derived AV lead role: from Setup C10, never stored in team_members. */
@@ -112,7 +112,7 @@ export const CAPABILITIES = {
 		'creative:lead',
 		'youth:lead'
 	],
-	/** The Worship workspace (/worship): the worship team, plus coordinators and admins. */
+	/** The Worship workspace (/worship-team): the worship team, plus coordinators and admins. */
 	'worship.enter': ['worship:member', 'worship:lead', 'coordinator', 'admin'],
 	/**
 	 * The Academy for people off the rota (the team layout's allow list): the worship team and the

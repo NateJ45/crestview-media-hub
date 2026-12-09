@@ -39,7 +39,7 @@
 								navigator.standalone === true) &&
 								!(nav && nav.type === 'back_forward') &&
 								!sessionStorage.getItem('hub-launched'))) &&
-						/^\/(my|admin|worship|wiki|search)(\/|$)/.test(location.pathname)
+						/^\/(my|admin|worship-team|wiki|search)(\/|$)/.test(location.pathname)
 					) {
 						sessionStorage.setItem('hub-launched', '1');
 						c.add('launch');

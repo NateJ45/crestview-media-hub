@@ -61,7 +61,7 @@ describe('never nag', () => {
 		expect(autoWelcome('/my/team', 'team', ['volunteer'], fresh)).toBeNull();
 		expect(autoWelcome('/my', 'team', ['volunteer'], seen('tour:welcome-team'))).toBeNull();
 		expect(autoWelcome('/admin', 'admin', ['coordinator'], fresh)?.id).toBe('welcome-admin');
-		expect(autoWelcome('/worship', 'worship', ['guest', 'worship'], fresh)?.id).toBe(
+		expect(autoWelcome('/worship-team', 'worship', ['guest', 'worship'], fresh)?.id).toBe(
 			'welcome-worship'
 		);
 	});

@@ -144,7 +144,7 @@ export function workspaceLanding(
 	roles: readonly AnyRole[] | undefined
 ): string {
 	if (team === 'av') return '/my';
-	if (team === 'worship') return '/worship';
+	if (team === 'worship') return '/worship-team';
 	return can(roles ?? [], 'shoots.read') ? '/my/shoots' : '/my/social';
 }
 

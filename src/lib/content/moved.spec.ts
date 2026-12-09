@@ -3,6 +3,10 @@ import { GET as getInvolved } from '../../routes/(public)/get-involved/+server';
 import { GET as jobs } from '../../routes/(public)/jobs/+server';
 import { GET as sunday } from '../../routes/(public)/sunday/+server';
 import { GET as team } from '../../routes/(public)/team/+server';
+import { GET as worshipRoot } from '../../routes/(public)/worship/+server';
+import { GET as worshipOrder } from '../../routes/(public)/worship/order/+server';
+import { GET as worshipNews } from '../../routes/(public)/worship/news/+server';
+import { GET as worshipFile } from '../../routes/(public)/worship/[id]/+server';
 import { MOVED, movedTo, type MovedPath } from './moved';
 import { defaultPage } from './pages';
 
@@ -32,5 +36,38 @@ describe('moved public pages', () => {
 			const hash = to.split('#')[1];
 			if (hash) expect(ids).toContain(hash);
 		}
+	});
+
+	describe('the Worship workspace moved to /worship-team', () => {
+		const run = async (fn: (e: never) => unknown, path: string, params = {}) => {
+			const url = new URL(`https://hub.example.test${path}`);
+			try {
+				await fn({ url, params } as never);
+			} catch (e) {
+				return e;
+			}
+		};
+
+		it('sends the old children on for good, with the query', async () => {
+			expect(await run(worshipOrder, '/worship/order?a=1')).toMatchObject({
+				status: 308,
+				location: '/worship-team/order?a=1'
+			});
+			expect(await run(worshipNews, '/worship/news')).toMatchObject({
+				status: 308,
+				location: '/worship-team/news'
+			});
+			expect(await run(worshipFile, '/worship/abc123?download', { id: 'abc123' })).toMatchObject({
+				status: 308,
+				location: '/worship-team/abc123?download'
+			});
+		});
+
+		it('sends /worship itself on for now, temporarily (307) so it can become a page', async () => {
+			expect(await run(worshipRoot, '/worship')).toMatchObject({
+				status: 307,
+				location: '/worship-team'
+			});
+		});
 	});
 });

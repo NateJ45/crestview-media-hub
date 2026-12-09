@@ -39,7 +39,7 @@
 	>
 		{#snippet actions()}
 			{#if s.date}
-				<Button href="/worship/order" icon="list">
+				<Button href="/worship-team/order" icon="list">
 					{data.hasOrder ? "This Sunday's order" : 'The usual order'}
 				</Button>
 			{/if}
@@ -61,7 +61,7 @@
 				<WorshipServices services={s.services} {time} />
 			{/if}
 			{#if data.worship}
-				<WorshipDocs week={data.worship} orderHref="/worship/order" />
+				<WorshipDocs week={data.worship} orderHref="/worship-team/order" />
 			{/if}
 		</div>
 
@@ -74,7 +74,7 @@
 				{#if data.news.items.length}
 					<ul class="ui-list">
 						{#each data.news.items as n (n.slug)}
-							<ListRow title={n.title} meta={day(n.publishedAt)} href="/worship/news#{n.slug}">
+							<ListRow title={n.title} meta={day(n.publishedAt)} href="/worship-team/news#{n.slug}">
 								{#snippet trailing()}
 									{#if n.unread}<Badge tone="info">New</Badge>{/if}
 									{#if n.pinned}<Badge tone="warn">Pinned</Badge>{/if}
@@ -88,7 +88,7 @@
 								.unreadElsewhere} new for everyone on the News page.{/if}
 					</p>
 				{/if}
-				<p class="more pa-links"><a href="/worship/news">All news</a></p>
+				<p class="more pa-links"><a href="/worship-team/news">All news</a></p>
 			</Card>
 
 			{#if data.myEvents.length}

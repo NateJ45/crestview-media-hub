@@ -30,10 +30,10 @@ export function viewerHeaders(mark: string, shared: boolean): [string, string][]
 }
 export const OFFLINE_PAGE = '/offline.html';
 export const APP_PREFIX = 'cv-app-';
-export const PAGES = 'cv-team-pages-2';
+export const PAGES = 'cv-team-pages-3';
 export const FONTS = 'cv-fonts';
 /** The cache of earlier builds, which kept more: removed. */
-export const OLD_CACHES = ['cv-team-pages'];
+export const OLD_CACHES = ['cv-team-pages', 'cv-team-pages-2'];
 /** Whose saved pages these are (the opaque OWNER_HEADER mark). sw/answers.ts reads it too. */
 export const OWNER_KEY = '/__sw/owner';
 

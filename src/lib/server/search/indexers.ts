@@ -471,7 +471,7 @@ const news: Indexer = {
 				{
 					...unit,
 					uid: `news:${d.slug}:worship`,
-					href: `/worship/news#${d.slug}`,
+					href: `/worship-team/news#${d.slug}`,
 					cap: 'worship.enter',
 					aud: [`news:${m.audience}`, 'lacks:team.enter']
 				}
@@ -814,13 +814,20 @@ const screens: Indexer = {
 				'library manual pdf equipment'
 			),
 			screen(
-				'/worship',
+				'/worship-team',
 				'Worship overview',
 				'This Sunday for the band.',
 				'worship.enter',
 				'Worship'
 			),
-			screen('/worship/order', 'Order of service', '', 'worship.enter', 'Worship', 'run sheet cues')
+			screen(
+				'/worship-team/order',
+				'Order of service',
+				'',
+				'worship.enter',
+				'Worship',
+				'run sheet cues'
+			)
 		];
 	}
 };

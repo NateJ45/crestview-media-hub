@@ -243,7 +243,7 @@ describe('forYou', () => {
 		const { items } = await forYou(db, guest);
 		expect([...new Set(items.map((i) => i.kind))].sort()).toEqual(['meeting', 'news']);
 		expect(items.map((i) => i.title)).not.toContain('Sound practice');
-		expect(items.find((i) => i.kind === 'news')!.href).toMatch(/^\/worship\/news#/);
+		expect(items.find((i) => i.kind === 'news')!.href).toMatch(/^\/worship-team\/news#/);
 	});
 
 	it('offers the forms only when there is somewhere to send the person', async () => {
@@ -584,7 +584,9 @@ describe('events', () => {
 		await assignPlace(db, ev.id, ev.roles[0].id, 'guest:u1', 'Jordan', TODAY);
 		const guest = viewer('Pat Typed', ['guest', 'worship:member'], undefined, { key: 'guest:u1' });
 		const items = (await forYou(db, guest)).items.filter((i) => i.kind === 'event');
-		expect(items.map((i) => [i.title, i.href])).toEqual([["You're on: Band night", '/worship']]);
+		expect(items.map((i) => [i.title, i.href])).toEqual([
+			["You're on: Band night", '/worship-team']
+		]);
 		// The typed name never matches the place.
 		expect(await placesGivenTo(db, 'Pat Typed', TODAY)).toEqual([]);
 	});

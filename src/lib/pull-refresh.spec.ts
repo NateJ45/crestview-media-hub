@@ -5,7 +5,7 @@ const base = { standalone: true, coarse: true, path: '/my', live: false };
 
 describe('pullAllowed', () => {
 	it('is on in the installed app, by touch, in the signed-in areas', () => {
-		for (const path of ['/my', '/my/this-sunday', '/admin', '/admin/roster', '/worship'])
+		for (const path of ['/my', '/my/this-sunday', '/admin', '/admin/roster', '/worship-team'])
 			expect(pullAllowed({ ...base, path })).toBe(true);
 	});
 	it('is off on public pages and look-alike paths', () => {

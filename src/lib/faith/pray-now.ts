@@ -75,7 +75,9 @@ export function churchDate(now: Date, timeZone = CHURCH_TZ): string {
  */
 export function officeClose(from: string | null, cameFrom: string | null): string {
 	const ok = (p: string | null): p is string =>
-		!!p && /^\/(my|admin|worship|wiki)(\/|\?|#|$)/.test(p) && !/^\/my\/office(\/|\?|#|$)/.test(p);
+		!!p &&
+		/^\/(my|admin|worship-team|wiki)(\/|\?|#|$)/.test(p) &&
+		!/^\/my\/office(\/|\?|#|$)/.test(p);
 	return ok(from) ? from : ok(cameFrom) ? cameFrom : '/my';
 }
 

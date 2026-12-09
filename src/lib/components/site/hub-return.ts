@@ -3,7 +3,7 @@
 // on the server (root +layout.server.ts, hubHome). Pure, so it is tested.
 
 const KEY = 'cv-hub-from';
-const HUB = /^\/(my|admin|worship|wiki)(\/|\?|$)/;
+const HUB = /^\/(my|admin|worship-team|wiki)(\/|\?|$)/;
 
 /** A page of the signed-in hub (never an outside address). */
 export const isHubPath = (path: string): boolean => HUB.test(path);

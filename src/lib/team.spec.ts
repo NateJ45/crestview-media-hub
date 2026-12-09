@@ -11,6 +11,7 @@ import {
 	academyTabs,
 	leadsTraining,
 	hasAcademy,
+	inWorship,
 	teamWorkspace,
 	guestWorkspace,
 	NAV_GROUPS,
@@ -138,7 +139,7 @@ describe('the three areas', () => {
 
 	it('keeps three places in each phone bar', () => {
 		expect(bar(teamWorkspace)).toEqual(['/my', '/my/this-sunday', '/my/learn']);
-		expect(bar(worshipWorkspace)).toEqual(['/worship', '/worship/order', '/my/learn']);
+		expect(bar(worshipWorkspace)).toEqual(['/worship-team', '/worship-team/order', '/my/learn']);
 	});
 
 	it('keeps Social lit on the formats, playbook and look-back views', () => {
@@ -175,9 +176,18 @@ describe('the three areas', () => {
 		expect(lit('/admin')).toEqual([]);
 	});
 
+	it('tells /worship-team from a public /worship by whole segment', () => {
+		expect(inWorship('/worship-team')).toBe(true);
+		expect(inWorship('/worship-team/order')).toBe(true);
+		expect(inWorship('/worship')).toBe(false);
+		expect(inWorship('/worship/order')).toBe(false);
+		expect(inWorship('/worship-teams')).toBe(false);
+		expect(worshipCurrent('/worship', '/worship-team')).toBe(false);
+	});
+
 	it('lights the worship items, guides under the Academy', () => {
-		expect(worshipCurrent('/worship', '/worship')).toBe(true);
-		expect(worshipCurrent('/worship/news', '/worship')).toBe(false);
+		expect(worshipCurrent('/worship-team', '/worship-team')).toBe(true);
+		expect(worshipCurrent('/worship-team/news', '/worship-team')).toBe(false);
 		expect(worshipCurrent('/wiki/worship', '/my/learn')).toBe(true);
 		expect(worshipCurrent('/my/learn/library', '/my/learn')).toBe(true);
 	});

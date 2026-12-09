@@ -122,7 +122,7 @@ describe('what is saved', () => {
 			'/admin',
 			'/admin/content/field-cards',
 			'/admin/roster',
-			'/worship',
+			'/worship-team',
 			'/'
 		])
 			expect(isSavedPath(p)).toBe(false);

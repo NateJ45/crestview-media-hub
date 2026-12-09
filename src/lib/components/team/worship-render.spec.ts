@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 import { parseWiki } from '#lib/editor/index.js';
-import WorshipHome from '../../../routes/worship/+page.svelte';
+import WorshipHome from '../../../routes/worship-team/+page.svelte';
 import NewsList from './NewsList.svelte';
 import OrderSheet from './OrderSheet.svelte';
 import { defaultOrders } from '#lib/order-doc.js';
@@ -46,14 +46,14 @@ const home = (over: Record<string, unknown> = {}) => ({
 	...over
 });
 
-describe('/worship overview', () => {
+describe('/worship-team overview', () => {
 	it('shows the services with first names and what is still needed, and the usual-order link', () => {
 		const { body } = render(WorshipHome, { props: { data: home() } as never });
 		expect(body).toContain('Pat');
 		expect(body).toContain('Someone needed');
 		expect(body).toContain('9:30 am');
 		expect(body).toContain('Main Sanctuary');
-		expect(body).toContain('href="/worship/order"');
+		expect(body).toContain('href="/worship-team/order"');
 		expect(body).toContain('The usual order');
 		expect(body).toContain('https://churchfront.com');
 		// Nothing to write or edit for the band.
@@ -92,7 +92,7 @@ describe('/worship overview', () => {
 		expect(body).toContain('href="/admin/wiki"');
 		expect(body).toContain('href="/wiki/worship/soundcheck"');
 		expect(body).toContain('href="/my/learn/c/band-and-booth"');
-		expect(body).toContain('href="/worship/news#abc"');
+		expect(body).toContain('href="/worship-team/news#abc"');
 		expect(body).toContain('Choir night');
 		expect(body).toContain('1 new');
 	});
@@ -128,7 +128,7 @@ describe('/worship overview', () => {
 			props: { data: home({ week: { date: null, services: [] } }) } as never
 		});
 		expect(body).toContain('No services coming up');
-		expect(body).not.toContain('/worship/order');
+		expect(body).not.toContain('/worship-team/order');
 	});
 });
 
@@ -189,11 +189,11 @@ describe('order sheet for the worship team', () => {
 	};
 	it('draws the usual order with first names, no "your job" and no use counting', () => {
 		const { body } = render(OrderSheet, {
-			props: { data, back: { href: '/worship', label: 'Overview' }, worship: true } as never
+			props: { data, back: { href: '/worship-team', label: 'Overview' }, worship: true } as never
 		});
 		expect(body).toContain('The usual order');
 		expect(body).toContain('what each booth job does');
-		expect(body).toContain('href="/worship"');
+		expect(body).toContain('href="/worship-team"');
 		expect(body).toContain('Pat');
 		expect(body).not.toContain('your job');
 		expect(body).not.toContain('/my/this-sunday');

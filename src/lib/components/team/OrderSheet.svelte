@@ -67,7 +67,7 @@
 	import type { JobTone, ServiceName } from '#lib/team.js';
 	import type { OrderPageData } from '#lib/server/team-order.js';
 
-	// The order for /my/this-sunday/order (the team) and /worship/order (the worship team: the
+	// The order for /my/this-sunday/order (the team) and /worship-team/order (the worship team: the
 	// same grid with first names and no "your job"). `countUrl` is where the use counts go; the
 	// worship page passes none, so it counts nothing.
 	let {
@@ -1058,7 +1058,7 @@
 						kinds
 					/>
 					<p class="meta">
-						<a href="/worship/{data.blocking.id}?download">Download the Word file</a>
+						<a href="/worship-team/{data.blocking.id}?download">Download the Word file</a>
 					</p>
 				</Card>
 			{/if}

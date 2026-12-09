@@ -103,12 +103,16 @@ describe('suggestionsFor', () => {
 	it('worship-only readers get their order and news, never team rows', () => {
 		const list = [
 			...team,
-			item('screen:/worship/order', 'screen'),
-			item('screen:/worship/news', 'screen'),
-			item('screen:/worship', 'screen')
+			item('screen:/worship-team/order', 'screen'),
+			item('screen:/worship-team/news', 'screen'),
+			item('screen:/worship-team', 'screen')
 		];
 		const s = suggestionsFor(list, { audience: 'worship', coordinator: false, next: null }, TODAY);
-		expect(keys(s)).toEqual(['screen:/worship/order', 'screen:/worship/news', 'screen:/worship']);
+		expect(keys(s)).toEqual([
+			'screen:/worship-team/order',
+			'screen:/worship-team/news',
+			'screen:/worship-team'
+		]);
 	});
 
 	it('a worship or staff reader is never treated as serving', () => {

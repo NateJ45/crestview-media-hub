@@ -135,12 +135,12 @@ export const welcomeTours: Tour[] = [
 	},
 	{
 		id: 'welcome-worship',
-		version: 1,
+		version: 2,
 		kind: 'welcome',
 		name: 'Welcome tour for the worship team',
 		cap: 'worship.enter',
 		workspace: 'worship',
-		routes: ['/worship'],
+		routes: ['/worship-team'],
 		steps: [
 			{
 				target: 'nav-worship',

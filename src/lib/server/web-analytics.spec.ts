@@ -29,7 +29,7 @@ describe('web analytics beacon', () => {
 			'/go/confirm/x',
 			'/preview/home',
 			'/sign-in',
-			'/worship',
+			'/worship-team',
 			'/wiki/x',
 			'/search'
 		])

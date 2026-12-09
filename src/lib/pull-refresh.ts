@@ -2,11 +2,11 @@
 // pull-refresh.spec.ts. DESIGN.md "Pull to refresh".
 //
 // Only where a phone app would have it: the hub opened from the home screen (standalone), a
-// touch screen, a signed-in area (/my, /admin, /worship), and no live run on (the booth must
+// touch screen, a signed-in area (/my, /admin, /worship-team), and no live run on (the booth must
 // never reload under someone mid-service). A browser tab keeps its own pull and reload.
 
 /** The signed-in areas. Public pages never get it. */
-export const PULL_AREAS = ['/my', '/admin', '/worship'] as const;
+export const PULL_AREAS = ['/my', '/admin', '/worship-team'] as const;
 
 /** Distance (px, after resistance) that refreshes when the finger lifts. */
 export const PULL_THRESHOLD = 64;

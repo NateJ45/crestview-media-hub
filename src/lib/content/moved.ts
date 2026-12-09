@@ -15,3 +15,21 @@ export function movedTo(from: MovedPath, search = ''): string {
 	const [path, hash] = MOVED[from].split('#');
 	return path + search + (hash ? `#${hash}` : '');
 }
+
+// The Worship workspace moved from /worship to /worship-team (decided 2026-12-09) so /worship can
+// become a public page. Only the CHILDREN redirect for good (308: old emails link to
+// /worship/<file id> and /worship/news); the redirect carries no sign-in state, so the new
+// route's own guard still decides who may read. /worship itself is a TEMPORARY 307 to the
+// workspace until the public page exists (src/routes/(public)/worship/+server.ts): delete that
+// handler when the page is built, never make it permanent. docs/REFERENCE.md "Worship team".
+export const WORSHIP_TEAM = '/worship-team';
+
+/** The new address of an old /worship child (`rest` is 'order', 'news' or a file id), query kept. */
+export function worshipMovedTo(rest: string, search = ''): string {
+	return `${WORSHIP_TEAM}/${encodeURIComponent(rest)}${search}`;
+}
+
+/** The temporary address of /worship itself. */
+export function worshipRootTo(search = ''): string {
+	return `${WORSHIP_TEAM}${search}`;
+}

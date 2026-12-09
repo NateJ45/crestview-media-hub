@@ -1,4 +1,4 @@
-// What the Worship workspace (/worship) may show of the AV side: this Sunday's services (time,
+// What the Worship workspace (/worship-team) may show of the AV side: this Sunday's services (time,
 // room, who is on each booth job by FIRST NAME only) and the order of service. Built from the
 // same helpers as the team's This Sunday and order pages, then cut down: no surnames, no
 // standby, learning or away lists, no confirmations, and nothing about the person looking

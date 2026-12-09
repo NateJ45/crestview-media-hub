@@ -44,7 +44,7 @@ export function liveRailWords(l: RailLive): { word: string; readout: string; ari
 }
 
 /** Pages that follow the live run over the socket themselves (SundayBridge, the worship order). */
-const LIVE_BRIDGED = /^\/(my\/this-sunday|worship\/order)(\/|$)/;
+const LIVE_BRIDGED = /^\/(my\/this-sunday|worship-team\/order)(\/|$)/;
 
 /** How often the rail re-reads the run on pages that have no socket of their own. */
 export const LIVE_POLL_MS = 20_000;
@@ -130,7 +130,7 @@ export function railPlan(
 		lampHref: sundays
 			? '/my/this-sunday'
 			: can(roles, 'worship.enter')
-				? '/worship'
+				? '/worship-team'
 				: can(roles, 'rota.read')
 					? '/admin'
 					: null
@@ -202,7 +202,7 @@ export function switchOptions(
 			? [{ href: '/my', label: 'Switch to My Sundays', icon: 'calendar' as const }]
 			: []),
 		...(worship && workspace !== 'worship'
-			? [{ href: '/worship', label: 'Switch to Worship', icon: 'music' as const }]
+			? [{ href: '/worship-team', label: 'Switch to Worship', icon: 'music' as const }]
 			: []),
 		// Leaders with a team or worship home lead from inside it (Lead and Hub settings in their
 		// sidebar, lead-nav.ts), so the leader pages are never a workspace to switch to for them.

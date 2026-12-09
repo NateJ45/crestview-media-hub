@@ -281,13 +281,13 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 
 ## Worship band rota (building from 2026-12-09, hub setting `bandRota`, off)
 
-- docs/REFERENCE.md "Worship band rota". Band people are Roster people with `bandRota` (`band_members`, `overlayBand`); a band-only person is a `volunteer` with `worship:member`, never `av:member`, landing on `/worship`. Only `server/band-rota.ts` touches `band_*` tables; rules in `src/lib/band.ts`. Leaders are `worship:lead` and admins (`mayLead(roles, 'worship')`); never add `worship` to `LEADER_TEAMS` (it would hand worship leads the AV `leader` rows). Placeholder names only; first names to other volunteers; never red.
+- docs/REFERENCE.md "Worship band rota". Band people are Roster people with `bandRota` (`band_members`, `overlayBand`); a band-only person is a `volunteer` with `worship:member`, never `av:member`, landing on `/worship-team`. Only `server/band-rota.ts` touches `band_*` tables; rules in `src/lib/band.ts`. Leaders are `worship:lead` and admins (`mayLead(roles, 'worship')`); never add `worship` to `LEADER_TEAMS` (it would hand worship leads the AV `leader` rows). Placeholder names only; first names to other volunteers; never red.
 
 ## Worship team (built 2026-11-23)
 
-- Grant roles `worship` and `worshipLead` (migration 0034); off the Roster they are base `guest` and land on `/worship`, the Worship workspace (sidebar and phone bar). Capabilities `worship.enter`, `worship.news`, `worship.guides` in the one map, rows in `roles.spec.ts`. docs/REFERENCE.md "Worship team".
+- Grant roles `worship` and `worshipLead` (migration 0034); off the Roster they are base `guest` and land on `/worship-team`, the Worship workspace (sidebar and phone bar). Capabilities `worship.enter`, `worship.news`, `worship.guides` in the one map, rows in `roles.spec.ts`. docs/REFERENCE.md "Worship team".
 - The worship leader writes only news for the `worship` audience and guides in the `worship` area ("Band and booth"): the limits live in `src/lib/worship-access.ts` and are re-checked on the item in EVERY load and action (news, guide editor, list, history, upload). A new news or guide action must call them; never trust the page.
-- `/worship` shows the AV side by FIRST NAME only, through `worship-view.ts`, the one place that cuts the rota down. Never add contact details, away dates, standby or learning, the Roster, enquiries, health or anyone's Sundays to a worship page, search item or For you item.
+- `/worship-team` shows the AV side by FIRST NAME only, through `worship-view.ts`, the one place that cuts the rota down. Never add contact details, away dates, standby or learning, the Roster, enquiries, health or anyone's Sundays to a worship page, search item or For you item.
 - Someone with only a worship role is keyed `guest:<sign-in id>` for course progress and the news marker (`personKey`), never by their typed name. Worship-only readers see only courses with `team: 'worship'` (`courseVisibleTo`).
 
 ## Profiles and team directory

@@ -58,8 +58,8 @@ export function isInstantMemory(path: string): boolean {
 			'/my/learn/library',
 			'/my/learn/progress',
 			'/my/learn/terms',
-			'/worship/news',
-			'/worship/order'
+			'/worship-team/news',
+			'/worship-team/order'
 		].includes(path) ||
 		/^\/admin\/(health|report|logs|content|wiki|pages|courses|checklists|news|meetings|paths|panic|gear)$/.test(
 			path
@@ -84,7 +84,7 @@ export const WARM_PATHS: readonly string[] = [
 	'/my/learn/progress',
 	'/my/help',
 	'/wiki',
-	'/worship/order',
+	'/worship-team/order',
 	'/admin/health',
 	'/admin/report',
 	'/admin/content',

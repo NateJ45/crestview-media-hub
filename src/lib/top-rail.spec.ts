@@ -70,7 +70,7 @@ describe('counts', () => {
 describe('which workspace a path is', () => {
 	it('follows the sidebar rule', () => {
 		expect(railWorkspace(['coordinator'], '/admin/schedule')).toBe('admin');
-		expect(railWorkspace(['coordinator'], '/worship/news')).toBe('worship');
+		expect(railWorkspace(['coordinator'], '/worship-team/news')).toBe('worship');
 		expect(railWorkspace(['volunteer'], '/my')).toBe('team');
 		expect(railWorkspace(['guest', 'worship'], '/wiki')).toBe('worship');
 		expect(railWorkspace(['volunteer', 'worship'], '/wiki')).toBe('team');
@@ -103,7 +103,7 @@ describe('what each role sees in the rail', () => {
 	it('gives a worship-only guest the bell too, and church staff only search and the profile', () => {
 		const worship = railPlan(['guest', 'worship'], 'worship', none);
 		expect(worship).toMatchObject({ chip: null, bell: true, quick: null, sync: false });
-		expect(worship.lampHref).toBe('/worship');
+		expect(worship.lampHref).toBe('/worship-team');
 		const staff = railPlan(['guest', 'viewer'], 'team', none);
 		expect(staff).toMatchObject({ chip: null, bell: false, quick: null, sync: false });
 		expect(staff.lampHref).toBeNull();
@@ -151,6 +151,6 @@ describe('shouldPollLive', () => {
 		expect(shouldPollLive('done', null, '/admin')).toBe(false);
 		expect(shouldPollLive('live', live, '/my/this-sunday')).toBe(false);
 		expect(shouldPollLive('live', live, '/my/this-sunday/order')).toBe(false);
-		expect(shouldPollLive('live', live, '/worship/order')).toBe(false);
+		expect(shouldPollLive('live', live, '/worship-team/order')).toBe(false);
 	});
 });
