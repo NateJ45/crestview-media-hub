@@ -750,11 +750,13 @@ export function currentLeadTeam(
 export function flagsWithDesk(
 	roles: Parameters<typeof leadTeamsOf>[0],
 	pathname: string,
-	data: { adminFlags?: AdminFlags; navLead?: string | null }
+	data: { adminFlags?: AdminFlags; navLead?: string | null; navTeam?: string | null }
 ): AdminFlags {
+	// The team workspace switch (/my/nav/team) is the one choice since leaders lead from their
+	// team's own frame (lead-nav.ts); the older desk choice only fills in where it is missing.
 	return {
 		...(data.adminFlags ?? {}),
-		team: currentLeadTeam(pathname, leadTeamsOf(roles), data.navLead)
+		team: currentLeadTeam(pathname, leadTeamsOf(roles), data.navTeam ?? data.navLead)
 	};
 }
 

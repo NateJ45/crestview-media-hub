@@ -66,7 +66,7 @@ export const welcomeTours: Tour[] = [
 	},
 	{
 		id: 'welcome-admin',
-		version: 1,
+		version: 2,
 		kind: 'welcome',
 		name: 'Welcome tour for leaders',
 		cap: 'rota.read',
@@ -76,33 +76,34 @@ export const welcomeTours: Tour[] = [
 			{
 				target: 'workspace-switch',
 				title: 'The sides of the hub',
-				body: "AV Team is the booth and your own rota, Creative is shoots and social, Worship is the band's view, Leaders runs the team.",
+				body: 'AV Team is the booth and rota, Creative is shoots and social, Worship is the band. You lead each team from inside it.',
 				place: 'right',
 				narrow: {
 					target: 'nav-more',
-					body: 'Switch between AV Team, Creative, Worship and Leaders in More.',
+					body: 'Switch between AV Team, Creative and Worship in More.',
 					place: 'top'
 				}
 			},
 			{
 				target: 'admin-run',
-				title: 'Run the team',
-				body: 'Today is your start, Schedule is who is on, People is everyone, Academy is all training.',
+				title: 'Lead',
+				body: 'Needs you is your start, Plan Sundays is who is on, People is everyone, Training is the Academy.',
 				place: 'right',
 				narrow: {
-					body: 'Today is your start, Schedule is who is on, and People is everyone.',
+					target: 'nav-more',
+					body: 'Lead in the bar is your start. Plan Sundays, People and Training are in More.',
 					place: 'top'
 				}
 			},
 			{
-				target: 'admin-manage',
-				title: 'Look after it',
-				body: 'Content is what people read, Insights is how it goes, Setup is gear and settings.',
+				target: 'nav-hub-settings',
+				title: 'Hub settings',
+				body: 'For the whole hub: Content is what people read, Insights is how it goes, Setup is gear and settings.',
 				place: 'right',
 				narrow: {
 					target: 'nav-more',
-					title: 'The rest is in More',
-					body: 'Academy for training, Content, Insights for how it goes, and Setup.',
+					title: 'Hub settings is in More',
+					body: 'Content, Insights for how it goes, and Setup, for the whole hub.',
 					place: 'top'
 				}
 			},

@@ -24,14 +24,18 @@
 		worshipCurrent,
 		worshipItemsFor
 	} from '#lib/team.js';
+	import { adminGroupOf, adminGroupsFor, type AdminFlags } from '#lib/admin-nav.js';
+	import { isLeaderTeam } from '#lib/capabilities.js';
 	import {
-		adminGroupOf,
-		adminGroupsFor,
-		currentLeadTeam,
-		inAdmin,
-		leadDeskLanding
-	} from '#lib/admin-nav.js';
-	import { LEADER_TEAM_LABELS, leadTeamsOf, type LeaderTeam } from '#lib/capabilities.js';
+		frameSpace,
+		hasHomeSpace,
+		HUB_SETTINGS,
+		hubGroups,
+		hubSettingsHref,
+		isHubPage,
+		leadGroups,
+		leadTeamFor
+	} from '#lib/lead-nav.js';
 	import { hubHome } from '#lib/hub-home.js';
 	import {
 		currentTeam,
@@ -59,43 +63,80 @@
 	const canWorship = $derived(can(roles, 'worship.enter'));
 	// Someone with only a worship role has no Sundays: every page outside the editors is the
 	// Worship workspace. People with Sundays and a worship role switch between them.
-	const workspace = $derived<'team' | 'worship' | 'admin'>(
-		inAdmin(path) ? 'admin' : inWorship(path) || (canWorship && !canTeam) ? 'worship' : 'team'
-	);
+	// Leaders lead from their own workspace (lead-nav.ts): a leader page that runs a team is drawn
+	// in that team's frame with its Lead group; Hub settings, and everything for someone with no
+	// workspace of their own, is the hub frame ('admin' here).
+	const space = $derived(frameSpace(roles, path));
+	const workspace = $derived<'team' | 'worship' | 'admin'>(space === 'hub' ? 'admin' : space);
+	const homeSpace = $derived(hasHomeSpace(roles));
 	// Unread "For you" items (team layout data; for-you.ts).
 	const forYou = $derived(Number((page.data as { forYou?: number }).forYou ?? 0));
 	// Unread chat messages (team layout data, only while teamChat is on): a neutral count.
 	const chatUnread = $derived(Number((page.data as { chatUnread?: number }).chatUnread ?? 0));
 
-	// Leaders desks (docs/CREATIVE-SPLIT-PLAN.md step 1): someone who leads two teams (an admin
-	// leads every team) works at one desk at a time, "Leaders, AV" or "Leaders, Creative". The desk
-	// follows a page that belongs to one team, else the stored choice (`navLead`, admin layout).
-	const leadTeams = $derived(leadTeamsOf(roles));
-	const desk = $derived(
-		currentLeadTeam(path, leadTeams, (page.data as { navLead?: string | null }).navLead)
+	// The workspaces this person can switch between (the switcher shows when there are two or more).
+	// Team workspaces (team-focus.ts): AV Team and Creative. With both, the frame shows one team's
+	// places at a time: the one this page belongs to, else the person's stored choice (`navTeam`).
+	// On a leader page that belongs to one team (Plan Sundays is AV's, the Creative Today is
+	// Creative's) the frame shows that team (leadTeamFor).
+	const navData = $derived(page.data as { navTeam?: string | null; creativeSundays?: boolean });
+	const teamSpaces = $derived(workspaceTeams(roles));
+	const team = $derived.by<WorkspaceTeam | undefined>(() => {
+		if (workspace === 'team' && path.startsWith('/admin')) {
+			const t = leadTeamFor(roles, path, navData.navTeam);
+			if (t && teamSpaces.includes(t)) return t;
+		}
+		return currentTeam(path, teamSpaces, navData.navTeam);
+	});
+	const flags = $derived((page.data as { adminFlags?: AdminFlags }).adminFlags);
+	// The Lead group: the leader destinations that run the team this frame shows (a worship leader
+	// with no Sundays gets theirs in the Worship workspace).
+	const lead = $derived(
+		workspace === 'team'
+			? leadGroups(roles, team && isLeaderTeam(team) ? team : undefined, flags)
+			: workspace === 'worship' && !canTeam
+				? leadGroups(roles, undefined, flags)
+				: []
 	);
-	const groups = $derived(adminGroupsFor(roles, inAdmin(path) ? { team: desk } : undefined));
+	// The hub frame: Hub settings for leaders with a workspace; everything for someone with none.
+	const groups = $derived(
+		homeSpace
+			? hubGroups(roles, flags)
+			: adminGroupsFor(roles, {
+					...(flags ?? {}),
+					team: leadTeamFor(roles, path, navData.navTeam)
+				})
+	);
+	// Things waiting on a leader (the rail's Needs you count): a quiet number on Needs you.
+	const needsCount = $derived.by(() => {
+		const d = page.data as { rail?: { needs?: number }; navCounts?: { today?: number } };
+		return Number(d.navCounts?.today ?? d.rail?.needs ?? 0);
+	});
+	const hubHref = $derived(canAdmin && homeSpace ? hubSettingsHref(roles, flags) : null);
 	const currentGroup = $derived(adminGroupOf(path));
 	const sections = $derived([
 		{ id: 'run', label: 'Run the team', items: groups.filter((g) => g.section === 'run') },
-		{ id: 'manage', label: 'Manage', items: groups.filter((g) => g.section === 'manage') }
+		{
+			id: 'manage',
+			label: homeSpace ? HUB_SETTINGS : 'Manage',
+			items: groups.filter((g) => g.section === 'manage')
+		}
 	]);
-	// The workspaces this person can switch between (the switcher shows when there are two or more).
-	// The editors' workspace opens at its first page: a worship leader has no rota overview.
-	// Team workspaces (team-focus.ts): AV Team and Creative. With both, the frame shows one team's
-	// places at a time: the one this page belongs to, else the person's stored choice (`navTeam`).
-	const navData = $derived(page.data as { navTeam?: string | null; creativeSundays?: boolean });
-	const teamSpaces = $derived(workspaceTeams(roles));
-	const team = $derived(currentTeam(path, teamSpaces, navData.navTeam));
+	// Hub settings has a way back to the workspace the person leads from.
+	const back = $derived(
+		workspace === 'admin' && homeSpace
+			? canTeam
+				? { href: '/my', label: `Back to ${WORKSPACE_LABELS[team ?? 'av']}` }
+				: { href: '/worship', label: 'Back to Worship' }
+			: null
+	);
 	// A team workspace is switched with a small form (POST /my/nav/team, which stores the choice);
-	// with one team there is nothing to store, so it is a link like Worship and Leaders.
+	// with one team there is nothing to store, so it is a link like Worship.
 	interface Option {
 		id: string;
 		href: string;
 		label: string;
 		team?: WorkspaceTeam;
-		/** A Leaders desk: switched with a form (POST /admin/nav/lead), like a team workspace. */
-		lead?: LeaderTeam;
 	}
 	const options = $derived<Option[]>([
 		...(teamSpaces.length > 1
@@ -108,23 +149,7 @@
 			: canTeam
 				? [{ id: 'team', href: '/my', label: WORKSPACE_LABELS[teamSpaces[0] ?? 'av'] }]
 				: []),
-		...(canWorship ? [{ id: 'worship', href: '/worship', label: 'Worship' }] : []),
-		...(canAdmin && leadTeams.length > 1
-			? leadTeams.map((t) => ({
-					id: `admin:${t}`,
-					href: leadDeskLanding(t),
-					label: `Leaders, ${LEADER_TEAM_LABELS[t]}`,
-					lead: t
-				}))
-			: canAdmin
-				? [
-						{
-							id: 'admin',
-							href: groups[0]?.href ?? '/admin',
-							label: leadTeams.length ? 'Leaders' : 'Editing'
-						}
-					]
-				: [])
+		...(canWorship ? [{ id: 'worship', href: '/worship', label: 'Worship' }] : [])
 	]);
 	// The team and worship workspaces share one shape: Schedule, Academy, Team. Church staff
 	// off the rota have only the guides.
@@ -160,6 +185,20 @@
 			.filter((s) => s.items.length)
 	);
 	const footItems = $derived(allAreas.flatMap((s) => s.items.filter((i) => i.foot)));
+	// The leaders' links at the foot: Hub settings and the index of every leader page, or, in the
+	// hub frame, just the index.
+	const leadFoot = $derived(
+		workspace === 'admin'
+			? canAdmin
+				? [{ href: '/admin/all', label: 'All pages', on: path === '/admin/all' }]
+				: []
+			: [
+					...(hubHref ? [{ href: hubHref, label: HUB_SETTINGS, on: isHubPage(path) }] : []),
+					...(lead.length
+						? [{ href: '/admin/all', label: 'All leader pages', on: path === '/admin/all' }]
+						: [])
+				]
+	);
 	// The one card (team layout data `sideCard`), away from the page that already shows it.
 	const card = $derived.by(() => {
 		const c = (page.data as { sideCard?: SideCard | null }).sideCard ?? null;
@@ -211,11 +250,7 @@
 	let wsButton = $state<HTMLButtonElement>();
 	let wsMenu = $state<HTMLElement>();
 	const isOnOption = (o: Option) =>
-		o.lead
-			? workspace === 'admin' && o.lead === desk
-			: o.team
-				? workspace === 'team' && o.team === team
-				: o.id === workspace;
+		o.team ? workspace === 'team' && o.team === team : o.id === workspace;
 	const currentOption = $derived(options.find(isOnOption) ?? options[0]);
 	const menuLinks = () => Array.from(wsMenu?.querySelectorAll<HTMLElement>('.ws-opt') ?? []);
 	function closeMenu(refocus = false) {
@@ -356,7 +391,15 @@
 		<img src={logo} alt="Crestview Media Team" width="200" height="48" />
 	</a>
 
-	{#if options.length > 1}
+	{#if back}
+		<!-- Hub settings has its own small frame and a way back (lead-nav.ts). -->
+		<nav class="ws" aria-label="Back" data-tour="workspace-switch">
+			<a href={back.href} class="ws-btn ws-back">
+				<span class="ws-chev back" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+				<span class="ws-name">{back.label}</span>
+			</a>
+		</nav>
+	{:else if options.length > 1}
 		<div class="ws" data-tour="workspace-switch" bind:this={wsBox}>
 			<nav aria-label="Workspace">
 				<button
@@ -389,22 +432,13 @@
 									<span class="visually-hidden">Current</span>
 								{/if}
 							{/snippet}
-							{#if o.lead}
-								<form method="POST" action="/admin/nav/lead" class="ws-form">
-									<input type="hidden" name="team" value={o.lead} />
-									<button
-										type="submit"
-										class="ws-opt"
-										class:on
-										aria-current={on ? 'true' : undefined}
-										onkeydown={onMenuKey}
-									>
-										{@render inside()}
-									</button>
-								</form>
-							{:else if o.team}
+							{#if o.team}
 								<form method="POST" action="/my/nav/team" class="ws-form">
 									<input type="hidden" name="team" value={o.team} />
+									{#if workspace === 'team' && path.startsWith('/admin')}
+										<!-- On a Lead page: land on the other team's own Lead page. -->
+										<input type="hidden" name="lead" value="1" />
+									{/if}
 									<button
 										type="submit"
 										class="ws-opt"
@@ -436,7 +470,9 @@
 	<nav
 		data-sveltekit-preload-code="viewport"
 		aria-label={workspace === 'admin'
-			? 'Leaders'
+			? homeSpace
+				? HUB_SETTINGS
+				: 'Leaders'
 			: workspace === 'worship'
 				? 'Worship'
 				: team
@@ -480,6 +516,38 @@
 				{/if}
 			{/each}
 		{:else}
+			{#if lead.length}
+				<!-- Lead: the leader destinations for the team this frame shows, first, since a leader
+				     comes to the hub for them most days (lead-nav.ts, DESIGN.md "Lead group"). -->
+				<div class="group" data-tour="admin-run">
+					<p class="group-label" id="g-lead">Lead</p>
+					<ul aria-labelledby="g-lead">
+						{#each lead as g (g.key)}
+							{@const on = path.startsWith('/admin') && g.key === currentGroup}
+							{@const e = sem(GROUP_SEM[g.key])}
+							<li>
+								<a
+									href={g.href}
+									class="link"
+									class:on
+									aria-current={on ? 'page' : undefined}
+									data-tour={navTour(g.href)}
+									use:contextMenu={() => linkMenu(g.label, g.href)}
+								>
+									{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
+										class="ni"
+										data-hue={e.hue}
+									>
+										<Icon name={e.icon} size={18} />
+									</span>{g.label}{#if g.key === 'today' && needsCount > 0}<span class="count">
+											{needsCount}<span class="visually-hidden"> waiting</span>
+										</span>{/if}
+								</a>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
 			{#each areas as s (s.id)}
 				{#if s.items.length}
 					<div class="group">
@@ -566,12 +634,12 @@
 
 	<div class="foot">
 		<SidebarClock />
-		{#if workspace === 'admin' && canAdmin}
+		{#if leadFoot.length}
 			<!-- The leaders' index (docs/REFERENCE.md "Leaders' index"): every page behind the seven destinations. -->
 			<nav aria-label="Leaders index" data-sveltekit-preload-code="viewport">
 				<ul>
-					{#each [{ href: '/admin/all', label: 'All pages' }] as item (item.href)}
-						{@const on = path === item.href}
+					{#each leadFoot as item (item.href)}
+						{@const on = item.on}
 						{@const e = entryFor(item.href)}
 						<li>
 							<a
@@ -579,7 +647,7 @@
 								class="link"
 								class:on
 								aria-current={on ? 'page' : undefined}
-								data-tour="nav-admin-all"
+								data-tour={item.href === '/admin/all' ? 'nav-admin-all' : 'nav-hub-settings'}
 								use:contextMenu={() => linkMenu(item.label, item.href)}
 							>
 								{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span
@@ -717,6 +785,13 @@
 	}
 	.ws-btn.open .ws-chev {
 		transform: rotate(-90deg);
+	}
+	/* Hub settings' way back: the chevron points back, and it is a plain link. */
+	.ws-chev.back {
+		transform: rotate(180deg);
+	}
+	.ws-back {
+		text-decoration: none;
 	}
 	.ws-menu {
 		position: absolute;

@@ -4,7 +4,8 @@ import { hubHome } from './hub-home';
 describe('where the signed-in logo goes', () => {
 	it('stays in the workspace you are in', () => {
 		const coordinator = ['coordinator'] as const;
-		expect(hubHome(coordinator, '/admin/schedule')).toBe('/admin');
+		// A leader leads from their own workspace (lead-nav.ts), so the logo goes home there.
+		expect(hubHome(coordinator, '/admin/schedule')).toBe('/my');
 		expect(hubHome(coordinator, '/my/this-sunday')).toBe('/my');
 		expect(hubHome(coordinator, '/worship/news')).toBe('/worship');
 		expect(hubHome(['volunteer'], '/wiki')).toBe('/my');
@@ -12,11 +13,11 @@ describe('where the signed-in logo goes', () => {
 
 	it('sends narrow grants to their own first page, never to a refusal', () => {
 		expect(hubHome(['guest', 'viewer'], '/wiki')).toBe('/admin/staff');
-		expect(hubHome(['volunteer', 'editor'], '/admin/courses')).toBe('/admin/paths');
+		expect(hubHome(['volunteer', 'editor'], '/admin/courses')).toBe('/my');
 		expect(hubHome(['volunteer', 'editor'], '/wiki')).toBe('/my');
 		expect(hubHome(['guest', 'worshipLead'], '/wiki')).toBe('/worship');
-		// A worship lead's first coordinator destination is Schedule (their team's Events).
-		expect(hubHome(['guest', 'worshipLead'], '/admin/wiki')).toBe('/admin/events');
+		// A worship lead leads from the Worship workspace (lead-nav.ts).
+		expect(hubHome(['guest', 'worshipLead'], '/admin/wiki')).toBe('/worship');
 	});
 
 	it('is the public home when nobody is signed in', () => {
