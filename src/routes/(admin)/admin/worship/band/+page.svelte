@@ -134,10 +134,8 @@
 		class:held={!!seat.person}
 		disabled={!data.canManage}
 		onclick={() => open(s, seat)}
-		aria-label="{posName(seat.positionId)}{seat.seat > 1 ? ` ${seat.seat}` : ''}, {label(
-			s
-		)}, {fmtDay(s.date)}: {seat.person || 'open'}"
 	>
+		<!-- The visible words lead the name (WCAG 2.5.3); the context follows, read but not shown. -->
 		{#if seat.person}
 			<span class="band-who">{seat.person}</span>
 			{#each ws as w (w.kind)}
@@ -150,6 +148,11 @@
 				label={seat.optional ? 'Open, optional' : 'Open'}
 			/>
 		{/if}
+		<span class="visually-hidden">
+			, {posName(seat.positionId)}{seat.seat > 1 ? ` ${seat.seat}` : ''}, {label(s)}, {fmtDay(
+				s.date
+			)}
+		</span>
 	</button>
 {/snippet}
 
