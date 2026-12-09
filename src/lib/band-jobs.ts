@@ -2,7 +2,7 @@
 // server and the specs share it. They show on the form only while the hub setting `bandRota` is on,
 // and an enquiry that picked any of them is a band sign-up for the worship leaders' board.
 
-export const BAND_JOBS = ['vocals', 'keys', 'guitar', 'bass', 'drums', 'band'] as const;
+export const BAND_JOBS = ['vocals', 'keys', 'guitar', 'bass', 'drums', 'band', 'choir'] as const;
 export type BandJob = (typeof BAND_JOBS)[number];
 
 /** What the form and the boards call each band choice. */
@@ -12,7 +12,8 @@ export const BAND_JOB_WORDS: Record<BandJob, string> = {
 	guitar: 'Guitar',
 	bass: 'Bass',
 	drums: 'Drums',
-	band: 'Something else in the band'
+	band: 'Something else in the band',
+	choir: 'The choir'
 };
 
 /** One short line under each tile. */
@@ -22,7 +23,8 @@ export const BAND_JOB_HINTS: Record<BandJob, string> = {
 	guitar: 'Acoustic or electric',
 	bass: 'Bass guitar',
 	drums: 'Kit or cajon',
-	band: 'Strings, brass, anything else'
+	band: 'Strings, brass, anything else',
+	choir: 'Sing in the Traditional service'
 };
 
 export const isBandJob = (j: unknown): j is BandJob =>
