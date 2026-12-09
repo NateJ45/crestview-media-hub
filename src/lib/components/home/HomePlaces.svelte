@@ -4,7 +4,7 @@
 	// and the phone bar use, so capabilities, the shelf and team focus are decided once.
 	// Quiet on purpose: it sits under the lead card and never competes with it.
 	import { page } from '$app/state';
-	import { adminGroupsFor } from '#lib/admin-nav.js';
+	import { HUB_SETTINGS, hubSettingsHref, leadGroups, leadTeamFor } from '#lib/lead-nav.js';
 	import { can } from '#lib/capabilities.js';
 	import { placesFrom } from '#lib/home/places.js';
 	import { semKeyForPath } from '#lib/semantics.js';
@@ -32,12 +32,13 @@
 			team
 		})
 	);
+	// A leader's tile is Lead (their team's Needs you); someone who only edits gets Hub settings.
 	const leaders = $derived.by(() => {
 		if (!can(roles, 'admin.enter')) return null;
-		const first = adminGroupsFor(roles)[0];
-		return first
-			? { href: first.href, label: can(roles, 'rota.read') ? 'Leaders' : 'Editing' }
-			: null;
+		const lead = leadGroups(roles, leadTeamFor(roles, page.url.pathname, data.navTeam))[0];
+		if (lead) return { href: lead.href, label: 'Lead' };
+		const hub = hubSettingsHref(roles);
+		return hub ? { href: hub, label: HUB_SETTINGS } : null;
 	});
 	const tiles = $derived(
 		placesFrom(focus.sections, { leaders, chatUnread: Number(data.chatUnread ?? 0) })
