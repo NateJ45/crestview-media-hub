@@ -30,7 +30,8 @@ import {
 	type CreativeCover,
 	type EmailPreview,
 	type PreviewLinks,
-	type PreviewRow
+	type PreviewRow,
+	type UpcomingDay
 } from './email-previews.js';
 import { linksFor, type GoEnv } from './go-links.js';
 import { publicOrigin } from './origin.js';
@@ -49,7 +50,13 @@ import {
 } from '#lib/email-templates.js';
 import { serviceTime, type ServiceName } from '#lib/team.js';
 import { INBOX_PATH, noticeLink } from '#lib/notices.js';
-import { CREATIVE_SLOT_KEYS, SERVICE_SLOT_KEYS, type Service } from '#lib/rota-types.js';
+import {
+	CREATIVE_SLOT_KEYS,
+	NOT_NEEDED,
+	SERVICE_SLOT_KEYS,
+	type Service
+} from '#lib/rota-types.js';
+import { rotaDay } from '#lib/full-rota.js';
 
 export { EMAIL_KINDS, EMAIL_LABELS, isEmailKind, type EmailKind };
 
@@ -191,10 +198,24 @@ export async function buildEmailFor(
 	};
 
 	if (i.kind === 'wednesday') {
-		const [open, pinned] = await Promise.all([
+		const [open, pinned, ahead] = await Promise.all([
 			openSlots(db, i.today, 8).then((s) => s.filter((x) => x.id === i.row.id).length),
-			readerFor(db, i.person, [], i.today).then((r) => pinnedForEmail(db, r, i.today))
+			readerFor(db, i.person, [], i.today).then((r) => pinnedForEmail(db, r, i.today)),
+			servicesInRange(db, i.row.date, addDays(i.row.date, 35))
 		]);
+		// Who is on this Sunday and the next four: AV jobs only, first names, never contacts or away.
+		const upcoming: UpcomingDay[] = ahead
+			.filter((s) => new Date(`${s.date}T12:00:00Z`).getUTCDay() === 0)
+			.slice(0, 5)
+			.map((s) => ({
+				date: s.date,
+				jobs: rotaDay(s, '', [])
+					.jobs.filter((j) => j.name !== NOT_NEEDED)
+					.map((j) => ({
+						label: j.service === 'Both services' ? j.job : `${j.service} ${j.job}`,
+						who: j.name ? firstName(j.name) : ''
+					}))
+			}));
 		return {
 			preview: buildWednesday({
 				row,
@@ -204,6 +225,7 @@ export async function buildEmailFor(
 				logo,
 				name: i.person,
 				copy,
+				upcoming,
 				news: pinned.map((n) => ({ title: n.title, href: `${origin}/my/news/${n.slug}` })),
 				newsHref: `${origin}/my/news`,
 				filled: filledOn(i.row),
