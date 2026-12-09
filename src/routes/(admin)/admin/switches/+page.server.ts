@@ -14,7 +14,7 @@ import { firstRunFor, markStep } from '#lib/server/first-run.js';
 import { formsInApp } from '#lib/server/forms.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
-import { pushSetting, pushStatus, sendTest, setPushMode } from '#lib/server/push.js';
+import { pushSetting, pushStatus, sendSamples, sendTest, setPushMode } from '#lib/server/push.js';
 import { providersFor, type AiEnv } from '#lib/server/search/ai/providers.js';
 import { AI_FEATURES, aiStates, setAi, type AiFeature } from '#lib/server/search/ai/settings.js';
 import { indexStatus, reindexAll } from '#lib/server/search/refresh.js';
@@ -128,6 +128,12 @@ export const actions: Actions = {
 	pushTest: async ({ locals, url }) => {
 		requireCan(locals, 'push.manage', url);
 		const r = await sendTest({ db: env.DB, env }, personKey(locals));
+		return r.ok ? { message: r.message } : fail(409, { message: r.message });
+	},
+	pushSamples: async ({ locals, url }) => {
+		requireCan(locals, 'push.manage', url);
+		// The signed-in admin's own devices only: the person never comes from the form.
+		const r = await sendSamples({ db: env.DB, env }, personKey(locals));
 		return r.ok ? { message: r.message } : fail(409, { message: r.message });
 	}
 };

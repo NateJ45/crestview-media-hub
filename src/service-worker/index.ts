@@ -15,7 +15,7 @@ import {
 	OLD_CACHES,
 	type SwDeps
 } from '#lib/sw/cache.js';
-import { noteFrom, safePath } from '#lib/sw/push.js';
+import { noteFrom, safePath, windowsFirst } from '#lib/sw/push.js';
 
 const APP = `${APP_PREFIX}${version}`;
 const BUILD = new Set(immutable.map((f) => (f.path.startsWith('/') ? f.path : `/${f.path}`)));
@@ -93,7 +93,17 @@ self.addEventListener('push', (event) => {
 		// Not ours or spoiled: the plain notice below (a push must always show something).
 	}
 	const { title, options } = noteFrom(data);
-	event.waitUntil(self.registration.showNotification(title, options));
+	event.waitUntil(
+		// A browser that refuses an option still gets the words: a push must always show something.
+		self.registration.showNotification(title, options).catch(() =>
+			self.registration.showNotification(title, {
+				body: options.body,
+				tag: options.tag,
+				icon: options.icon,
+				data: options.data
+			})
+		)
+	);
 });
 
 self.addEventListener('notificationclick', (event) => {
@@ -112,9 +122,10 @@ self.addEventListener('notificationclick', (event) => {
 				}).catch(() => {});
 			}
 			const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-			for (const client of open) {
+			for (const client of windowsFirst(open, target)) {
 				try {
 					await client.focus();
+					if (client.url === target) return;
 					if (await client.navigate(target)) return;
 				} catch {
 					// A tab this worker does not control cannot be steered: open another.

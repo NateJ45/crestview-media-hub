@@ -1347,6 +1347,15 @@ full on the new version (in-page jumps and Back are left alone). Nothing swaps m
   runs at once cannot go past it. Several
   things become one ("3 things need you"). Items held back go with a later run.
 - Words never name another person; coordinator items use fixed words (`src/lib/push-rules.ts`).
+- How one looks (2026-12-08, DESIGN.md "Notifications on a phone or computer"): the icon, the
+  one-colour badge, the send time, one button that opens the same page as a tap, and one shared
+  tag so a newer one replaces the older. Only ordinary room chat replaces without buzzing.
+- Where a tap goes: a chat item opens its room at the message; check-in, training, shoot,
+  enquiry and fault items open their own page; "can't make it" opens `/admin#cover`; the rest
+  open the item in For you, where the answer buttons are. Nothing is answered from the
+  notification itself.
+- "Send me one of each" (`/admin/switches`, `?/pushSamples`): every pushable kind in its real
+  words over made-up items, to the signed-in admin's own devices only.
 - Switches per group in Settings (one grid): "In the hub", "This phone", "Email"
   (still stored only).
 - Devices: `push_subscriptions`, up to 10 a person, at most 10 new or moved a day ("Daily caps"),

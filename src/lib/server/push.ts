@@ -15,6 +15,7 @@ import {
 	childItem,
 	messageFor,
 	pushable,
+	sampleMessages,
 	TAG
 } from '#lib/push-rules.js';
 import { ACTING_ROLE } from '#lib/capabilities.js';
@@ -407,7 +408,8 @@ async function deliver(
 	try {
 		const { url, init } = await pushRequest(sub, JSON.stringify(payload), vapid, {
 			ttl: TTL_SECONDS,
-			topic: TAG,
+			// Real sends all share one tag, so a newer one replaces an older one still waiting.
+			topic: (payload as { tag?: string }).tag ?? TAG,
 			urgency: 'high',
 			now: now.getTime()
 		});
@@ -495,7 +497,7 @@ async function sendOne(
 	const message = messageFor(fresh, fresh.length + wanted.filter((i) => carried.has(i.key)).length);
 	const results: Delivery[] = [];
 	for (const sub of live)
-		results.push(await deliver(deps, vapid, sub, { ...message, tag: TAG, id }));
+		results.push(await deliver(deps, vapid, sub, { ...message, tag: TAG, id, at: now.getTime() }));
 	if (results.includes('sent')) {
 		await db.batch(
 			fresh.map((i) =>
@@ -591,7 +593,8 @@ export async function sendTest(
 			title: 'Test notification',
 			body: 'Notifications from the hub reach this device.',
 			url: '/my/settings#phone',
-			tag: TAG
+			tag: TAG,
+			at: (deps.now ?? new Date()).getTime()
 		});
 		if (r === 'sent') sent++;
 	}
@@ -604,6 +607,49 @@ export async function sendTest(
 				ok: false,
 				message: 'The push service did not accept it. Switch off and on again in Settings.'
 			};
+}
+
+/**
+ * "Send me one of each": every kind that may be pushed, in its real words over made-up items, to
+ * the signed-in admin's own devices and nobody else's. Each has its own tag so they sit side by
+ * side. Reads no rota, claims nothing and is not counted in the caps or the Reach numbers.
+ */
+export async function sendSamples(
+	deps: PushDeps,
+	person: string
+): Promise<{ ok: boolean; message: string }> {
+	const status = await pushStatus(deps.db, deps.env, person);
+	const vapid = vapidFrom(deps.env);
+	if (!vapid || !status.on)
+		return { ok: false, message: 'Switch on "Test on my devices" or "On for everyone" first.' };
+	const { results } = await deps.db
+		.prepare(
+			`SELECT id, person, user_id, endpoint, p256dh, auth FROM push_subscriptions WHERE person = ?`
+		)
+		.bind(person)
+		.all<SubRow>();
+	if (!results.length)
+		return {
+			ok: false,
+			message: 'None of your devices has notifications on. Switch them on in Settings first.'
+		};
+	const at = (deps.now ?? new Date()).getTime();
+	const samples = sampleMessages();
+	let reached = 0;
+	for (const sub of results) {
+		let sent = 0;
+		for (const { kind, message } of samples) {
+			const r = await deliver(deps, vapid, sub, { ...message, tag: `test-${kind}`, at });
+			if (r === 'sent') sent++;
+		}
+		if (sent === samples.length) reached++;
+	}
+	return {
+		ok: reached > 0,
+		message: `Sent ${samples.length} test notifications. ${reached} of ${results.length} ${
+			results.length === 1 ? 'device' : 'devices'
+		} took all of them.`
+	};
 }
 
 // ---------- opened, installed, counts ----------

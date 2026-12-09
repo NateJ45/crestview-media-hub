@@ -93,6 +93,14 @@
 					<Button type="submit" size="sm" variant="secondary" icon="bell">Send a test</Button>
 				</form>
 			</SettingRow>
+			<SettingRow
+				label="Send me one of each"
+				hint="Every kind of notice with made-up words, to your own devices only."
+			>
+				<form method="POST" action="?/pushSamples" use:busyEnhance={{ toast: true }}>
+					<Button type="submit" size="sm" variant="secondary" icon="bell">Send them all</Button>
+				</form>
+			</SettingRow>
 		{/if}
 	{:else}
 		<SettingRow

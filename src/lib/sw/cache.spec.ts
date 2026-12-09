@@ -12,7 +12,7 @@ import {
 	type CachesLike,
 	type SwDeps
 } from './cache';
-import { noteFrom, safePath } from './push';
+import { BADGE, noteFrom, safePath, windowsFirst } from './push';
 
 const ORIGIN = 'https://hub.example';
 
@@ -238,6 +238,27 @@ describe('the notification', () => {
 		});
 		for (const bad of ['https://evil.example', '//evil.example', '/\\evil', 7, undefined])
 			expect(safePath(bad)).toBe('/my/for-you');
+	});
+});
+
+describe('the notification, dressed', () => {
+	it('wears the church mark, the one-colour badge and the send time', () => {
+		const { options } = noteFrom({ title: 'T', at: 1000 });
+		expect(options).toMatchObject({ icon: '/icons/icon-192.png', badge: BADGE, timestamp: 1000 });
+		expect(options.renotify).toBe(true);
+		expect(options.actions).toBeUndefined();
+	});
+
+	it('offers one button that only opens, and replaces quietly when told to', () => {
+		const { options } = noteFrom({ title: 'T', action: 'Answer', silent: true });
+		expect(options.actions).toEqual([{ action: 'open', title: 'Answer' }]);
+		expect(options.renotify).toBe(false);
+	});
+
+	it('tries a window already on the page before steering another', () => {
+		const open = [{ url: 'https://hub.example/my' }, { url: 'https://hub.example/my/chat' }];
+		expect(windowsFirst(open, 'https://hub.example/my/chat')[0]).toBe(open[1]);
+		expect(windowsFirst(open, 'https://hub.example/x')[0]).toBe(open[0]);
 	});
 });
 

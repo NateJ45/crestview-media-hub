@@ -73,19 +73,37 @@ const shortcutHtml = (size, body) => {
 	return `<body style="margin:0;background:${NAVY}"><svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg"><svg x="${(size - w) / 2}" y="${(size - w) / 2}" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg></svg></body>`;
 };
 const onlyShortcuts = process.argv.includes('shortcuts');
+// Android's notification badge: the mark in white on nothing (the phone keeps only the shape).
+const onlyBadge = process.argv.includes('badge');
 
 const browser = await chromium.launch({ args: ['--disable-gpu'] });
-const shot = async (html, w, h, out) => {
+const shot = async (html, w, h, out, transparent = false) => {
 	const page = await browser.newPage({ viewport: { width: w, height: h } });
 	await page.setContent(html, { waitUntil: 'networkidle' });
 	await page.evaluate(() => document.fonts.ready);
-	const buf = await page.screenshot({ type: 'png', clip: { x: 0, y: 0, width: w, height: h } });
+	const buf = await page.screenshot({
+		type: 'png',
+		clip: { x: 0, y: 0, width: w, height: h },
+		omitBackground: transparent
+	});
 	await page.close();
 	await mkdir(dirname(out), { recursive: true });
 	await writeFile(out, buf);
 	console.log(`${out.replace(root, '.')}  ${Math.round(buf.length / 1024)} KB`);
 };
 
+const white = mark.replace(/fill="[^"]*"/g, 'fill="#ffffff"');
+await shot(
+	`<body style="margin:0;background:transparent"><svg width="96" height="96" xmlns="http://www.w3.org/2000/svg"><svg x="6" y="${(96 - 84 * (52 / 54)) / 2}" width="84" height="${84 * (52 / 54)}" viewBox="0 0 54 52" fill="none">${white}</svg></svg></body>`,
+	96,
+	96,
+	join(root, 'static/icons/badge-96.png'),
+	true
+);
+if (onlyBadge) {
+	await browser.close();
+	process.exit(0);
+}
 for (const [name, body] of Object.entries(SHORTCUTS))
 	await shot(shortcutHtml(192, body), 192, 192, join(root, `static/icons/${name}.png`));
 if (onlyShortcuts) {

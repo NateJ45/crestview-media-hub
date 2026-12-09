@@ -4,7 +4,7 @@
 // The words: a short title and line with no other person's name, no contact details and no
 // rota detail beyond the reader's own jobs. So a kind whose item mentions someone else gets
 // fixed words here, never the item's.
-import { kindMeta, noticeLink, type NoticeItem } from './notices.js';
+import { KIND_META, kindMeta, noticeLink, type ForYouKind, type NoticeItem } from './notices.js';
 import { shortDay } from './search/dates.js';
 
 export const CHURCH_TZ = 'America/New_York';
@@ -72,7 +72,24 @@ export interface PushMessage {
 	body: string;
 	/** A path on the hub. */
 	url: string;
+	/**
+	 * The one button under the notification, where the phone or computer has buttons (not iPhone).
+	 * It opens the same page as a tap on the notification: it never answers anything by itself.
+	 */
+	action?: string;
+	/** True = replace the one on screen without buzzing again (ordinary chat in a busy room). */
+	silent?: boolean;
 }
+
+/** The chat room a chat item's key points at, as the page that holds the message. */
+function roomPath(key: string): string | null {
+	const m = /^chat-[a-z]+:(\d+):[^|]*\|(.+)$/.exec(key);
+	return m ? `/my/chat/r/${encodeURIComponent(m[2])}#m${m[1]}` : null;
+}
+
+/** The item's own page when it is one on the hub, else the item in the inbox. */
+const ownPage = (item: NoticeItem) =>
+	item.href.startsWith('/') && !item.href.startsWith('//') ? item.href : noticeLink(item.key);
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
@@ -99,45 +116,84 @@ function words(item: NoticeItem): PushMessage {
 	const kid = CHILD_KEY.exec(item.key);
 	if (kid) {
 		const inner = words({ ...item, key: kid[2] });
-		// The hub, not the child's own page: the guardian switches there.
+		// The hub, not the child's own page: the guardian switches there. So no button either.
 		return { title: `${kid[1]}: ${inner.title}`, body: inner.body, url: '/my' };
 	}
+	// The inbox, with this item open: that is where its answer buttons are.
 	const url = noticeLink(item.key);
 	switch (item.kind) {
 		case 'ask':
 			// "Can you cover Sound on Sun 6 Dec?" (the detail names who asked: left out).
-			return { title: item.title, body: 'Open the hub to say yes or no.', url };
-		case 'confirm':
+			return {
+				title: item.title,
+				body: 'Yes or no, either is a help. Tap to answer.',
+				url,
+				action: 'Answer'
+			};
+		case 'confirm': {
+			// The detail is the reader's own jobs: "Sound and Camera."
+			const jobs = item.detail.replace(/\.$/, '');
+			return {
+				title: item.title,
+				body: jobs ? `You're on ${jobs}. Tap to let the team know.` : 'Tap to let the team know.',
+				url,
+				action: 'Reply'
+			};
+		}
 		case 'sunday':
 			// About the reader's own jobs only (schedule-notices.ts never names anyone else).
-			return { title: item.title, body: item.detail, url };
+			return { title: item.title, body: item.detail, url, action: 'See the change' };
 		case 'shoot-reminder':
 			// The shoot's own title, time and place and the reader's own times, filled in from fixed
 			// tokens when the reminder is made (shoot-reminders.ts): never another person's name.
-			return { title: item.title, body: item.detail, url };
+			return { title: item.title, body: item.detail, url: ownPage(item), action: 'See the shoot' };
 		case 'meeting':
 			return {
-				title: 'A meeting needs your answer',
-				body: item.when ? `${item.when}. Open the hub to reply.` : 'Open the hub to reply.',
-				url
+				title: 'Can you make the meeting?',
+				body: item.when ? `${item.when}. Tap to reply.` : 'Tap to reply.',
+				url,
+				action: 'Reply'
 			};
 		case 'checkin':
-			return { title: 'Your check-in is due', body: 'A minute in the hub.', url };
+			return {
+				title: 'Time for your check-in',
+				body: 'It takes a minute and helps us plan the rota.',
+				url: ownPage(item),
+				action: 'Check in'
+			};
 		case 'training':
-			return { title: 'Tell us what you can do', body: 'The training form is waiting.', url };
+			return {
+				title: 'Tell us what you can do',
+				body: 'A short form, so we only ask you for jobs that suit you.',
+				url: ownPage(item),
+				action: 'Fill it in'
+			};
 		case 'cant': {
 			// The key is "cant:<day>:<person>": only the day leaves the hub.
 			const day = item.key.split(':')[1] ?? '';
 			return {
 				title: "Someone can't make a Sunday",
-				body: /^\d{4}-\d{2}-\d{2}$/.test(day) ? `Find cover for ${shortDay(day)}.` : 'Find cover.',
-				url: '/admin#cover'
+				body: /^\d{4}-\d{2}-\d{2}$/.test(day)
+					? `Can you help find cover for ${shortDay(day)}?`
+					: 'Can you help find cover?',
+				url: '/admin#cover',
+				action: 'Find cover'
 			};
 		}
 		case 'email-failed':
-			return { title: 'An enquiry email did not send', body: 'Nobody has been told yet.', url };
+			return {
+				title: 'A new enquiry is waiting',
+				body: "Its email didn't send, so nobody has been told yet.",
+				url: ownPage(item),
+				action: 'See enquiries'
+			};
 		case 'fault':
-			return { title: 'A fault is stopping someone', body: 'Open the fault list.', url };
+			return {
+				title: 'A fault is stopping someone',
+				body: 'Have a look when you can.',
+				url: ownPage(item),
+				action: 'Open faults'
+			};
 		case 'chat-mention':
 		case 'chat-reply':
 		case 'chat-room':
@@ -154,13 +210,24 @@ function words(item: NoticeItem): PushMessage {
 				'chat-announcement': ['Announcement', 'Announcement in chat']
 			};
 			const [short, fallback] = lead[item.kind];
-			return { title: ok ? `${short} ${where}` : fallback, body: 'Open the hub to read it.', url };
+			return {
+				title: ok ? `${short} ${where}` : fallback,
+				body: 'Tap to read it.',
+				url: roomPath(item.key) ?? url,
+				action: 'Read',
+				silent: item.kind === 'chat-room'
+			};
 		}
 		case 'chat-dm':
-			return { title: 'New direct message', body: 'Open the hub to read it.', url };
+			return {
+				title: 'New direct message',
+				body: 'Tap to read it.',
+				url: roomPath(item.key) ?? url,
+				action: 'Read'
+			};
 		default:
 			// A kind with no words of its own says nothing about itself.
-			return { title: 'Something in the hub needs you', body: 'Open it to see.', url };
+			return { title: 'Something in the hub needs you', body: 'Tap to see it.', url };
 	}
 }
 
@@ -173,12 +240,15 @@ export function messageFor(fresh: readonly NoticeItem[], waiting: number): PushM
 	const count = Math.max(waiting, fresh.length);
 	if (fresh.length === 1 && count === 1) {
 		const m = words(fresh[0]);
-		return { title: clip(m.title, 80), body: clip(m.body, 120), url: m.url };
+		return { ...m, title: clip(m.title, 80), body: clip(m.body, 120) };
 	}
 	return {
 		title: `${count} things need you`,
-		body: 'Open the hub to see them.',
-		url: '/my/for-you?g=answer'
+		body: 'Have a look when you have a minute.',
+		url: '/my/for-you?g=answer',
+		action: 'See them',
+		// A pile of ordinary room messages stays quiet; anything else in it buzzes.
+		silent: fresh.every((i) => i.kind === 'chat-room')
 	};
 }
 
@@ -212,3 +282,40 @@ export function allowedEndpoint(endpoint: unknown): endpoint is string {
 export type PushMode = 'off' | 'test' | 'on';
 export const isPushMode = (v: unknown): v is PushMode => v === 'off' || v === 'test' || v === 'on';
 export const NOT_ON_WORDS = 'Notifications to phones are not switched on yet.';
+
+/** Made-up items, one for every kind that may be pushed (the admin's "one of each" test). */
+const SAMPLES: Partial<Record<ForYouKind, { key?: string; title?: string; detail?: string }>> = {
+	ask: { title: 'Can you cover Sound on Sun 6 Dec?' },
+	confirm: { title: 'Will you be there Sun 6 Dec?', detail: 'Sound.' },
+	sunday: { title: 'Sun 6 Dec: you are now on Camera', detail: 'New on your Sundays.' },
+	'shoot-reminder': { title: 'Your shoot is tomorrow', detail: 'A made-up shoot, 6pm.' },
+	cant: { key: 'cant:2026-12-06:test' }
+};
+
+export function sampleMessages(): { kind: ForYouKind; message: PushMessage }[] {
+	return (Object.keys(KIND_META) as ForYouKind[])
+		.filter((kind) => KIND_META[kind].push)
+		.map((kind) => {
+			const s = SAMPLES[kind] ?? {};
+			const chat = kind.startsWith('chat-');
+			const m = words({
+				kind,
+				key: s.key ?? (chat ? `${kind}:1:in a test room|test` : `${kind}:test`),
+				at: '',
+				title: s.title ?? 'Test',
+				detail: s.detail ?? '',
+				href: '/my/for-you',
+				unread: true,
+				priority: KIND_META[kind].priority
+			});
+			// There is no such room or record: open a real page instead.
+			const url = chat
+				? '/my/chat'
+				: kind === 'email-failed'
+					? '/admin/enquiries'
+					: kind === 'fault'
+						? '/admin/faults'
+						: m.url;
+			return { kind, message: { ...m, url, title: clip(`Test: ${m.title}`, 80) } };
+		});
+}
