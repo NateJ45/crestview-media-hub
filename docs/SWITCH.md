@@ -193,6 +193,8 @@ Way back: `npx wrangler secret delete MAIL_FRIDAY`, then recreate the Friday 9 a
 
 Enter `on` each time. Way back: delete the secret and recreate the trigger.
 
+**Done 2026-12-08 (Nathan: "turn them all on").** `MAIL_TEST_TO` deleted. Rows 1 to 10 are live: their triggers (`sendWeeklyEmail`, `sendFridayReminders`, `sendSpecialReminders`, `sendMyDates`, `sendMonthlyPoster`, `sendAvailabilityRequest`, `sendThankYous`) are deleted and the switches are `on`. Also on, with no trigger to remove: `MAIL_DIGEST`, `MAIL_NEWS`, `MAIL_ACADEMY`, `MAIL_MEETINGS`, `MAIL_GEAR`, `MAIL_SHOOTS`, `MAIL_EVENTS`, `MAIL_WELCOME` and `CREATIVE_EMAILS`. Row 7 followed the same day: Setup C12 was empty (no extra addresses to type), so `sendMonthlyDigest` is deleted and `MAIL_LEADERS` is on. Every script email trigger is gone; the form, calendar, backup and housekeeping triggers stay.
+
 ## Still sent by the script (not built in the hub)
 
 | Email                                                                  | Why not                                                                        |
