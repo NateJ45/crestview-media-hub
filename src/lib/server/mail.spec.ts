@@ -207,6 +207,17 @@ describe('sendMail', () => {
 		expect(body.text).toContain('would have gone to pat@example.org');
 	});
 
+	it('a subject already tagged gets exactly one [TEST]', async () => {
+		const fetch = okFetch();
+		await sendMail(
+			{ ...API, MAIL_TEST_TO: 'nathan@example.org' },
+			{ ...mail, subject: '[TEST] Hello' },
+			{ fetch }
+		);
+		const call = fetch.mock.calls[0] as unknown as [string, RequestInit];
+		expect(JSON.parse(call[1].body as string).subject).toBe('[TEST] Hello');
+	});
+
 	it('the relay sends sendTeamMail and reads its refusals as not sent', async () => {
 		const relay: MailEnv = { ...SHEET, MAIL_RELAY: 'on' };
 		const { calls, call } = sheetCalls();
