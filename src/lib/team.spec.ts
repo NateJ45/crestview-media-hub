@@ -109,6 +109,7 @@ describe('the three areas', () => {
 		expect(area('academy')).toEqual(['/my/learn']);
 		expect(area('team')).toEqual([
 			'/my/team',
+			'/my/insights',
 			'/my/news',
 			'/my/series',
 			'/my/chat',
@@ -213,7 +214,7 @@ describe('the Team groups', () => {
 			['/my/requests', '/my/shoots', '/my/social', '/my/todos'].sort()
 		);
 		expect(inGroup('kit').sort()).toEqual(['/my/brand', '/my/galleries', '/my/gear']);
-		expect(inGroup('people').sort()).toEqual(['/my/series', '/my/team']);
+		expect(inGroup('people').sort()).toEqual(['/my/insights', '/my/series', '/my/team']);
 		expect(guestWorkspace.find((i) => i.href === '/my/social?account=youth')?.group).toBe('work');
 	});
 });

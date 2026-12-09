@@ -77,7 +77,8 @@ export interface NavItem {
 		| 'wrench'
 		| 'layers'
 		| 'megaphone'
-		| 'chat';
+		| 'chat'
+		| 'chart';
 	section: NavSection;
 	/** The headed group inside the Team area (`NAV_GROUPS`); only Team items carry one. */
 	group?: NavGroupId;
@@ -192,6 +193,15 @@ export const teamWorkspace: readonly NavItem[] = [
 		href: '/my/team',
 		label: 'Team directory',
 		icon: 'user',
+		section: 'team',
+		group: 'people',
+		bar: false
+	},
+	// Your own numbers and the team's year as counts, no names (docs/REFERENCE.md "Insights").
+	{
+		href: '/my/insights',
+		label: 'Insights',
+		icon: 'chart',
 		section: 'team',
 		group: 'people',
 		bar: false
@@ -603,6 +613,7 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my': 'When you are on, and your answer',
 	'/my/this-sunday': 'Who is on, the order and the checklist',
 	'/my/rota': "Everyone's Sundays, week by week",
+	'/my/insights': "Your Sundays and the team's year in numbers",
 	'/my/events': 'Services and events off the Sunday rota',
 	'/my/for-you': 'Things waiting for you',
 	'/my/learn': 'Courses, your jobs and practice',

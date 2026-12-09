@@ -4524,6 +4524,10 @@ The third pass (2026-12-05) took its structure from devotional apps (Play Store 
 - **Motion**: the sheet rises `--s-2` and fades in over `--dur-3` when an office opens; the scene's sun or moon rises once over `--dur-scene` (transform and opacity, never a loop, no twinkling); the office switch's thumb glides; anchor jumps glide. Reduced motion: the sun is simply there, the sheet fades, jumps are plain; nothing shifts layout. No GSAP.
 - **Season**: a quiet accent only, always beside the season's name as a word, never red or green and never a state.
 
+## Insights (2026-12-09)
+
+`/my/insights` (references: AllTrails' year view, a month-initial bar axis over stat tiles; Instagram Insights, labelled horizontal bars with the number at the end; Open's lifetime summary and milestones; all on Mobbin). A `PageHeader`, then two headed bands, "You" and "The team", each a `.dash` that opens with a `KpiStrip`. You: "Your Sundays by month" (`BarChart` split by job colour, "Still ahead" hatched, key with numbers, `s-8`), "Jobs and services" and "Trained per job" as `ProgressBar` rows with the count in words, "Your training" as thin `SegMeter`s, "Reading and courses" as three readouts, "Milestones" as a `Ring` towards 100 beside dated sentences (dates, never days to go), "Often beside you" as first-name pills. The team: a sentence saying nobody is named, "The next eight weeks" (`BarChart` filled with open hatched amber, never red), "Trained per job", and "This year together" (one sentence plus readouts; a zero count is left out). Phone first: one column, cards in DOM order; `m-6` pairs from 640px; 12 columns from 1280px.
+
 ## Your story (2026-12-05)
 
 `/my/story`: "Your month" and "Your year" as a page of your own numbers (`StoryRecap`). A `PageHeader`, month and year as `ui/Tabs` (`?range=`), one `year` Card titled with the month or year, whose body is a few sentences at `--t-read`/`--lh-read` (so Large text enlarges them), and a three-tile `Bento` (Served, Still ahead, Jobs). Calm: no ranking, no streak, no other person, nothing red, an empty month is said kindly and points at the year. Linked from "Your year" on My Sundays.
