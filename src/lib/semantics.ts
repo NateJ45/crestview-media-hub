@@ -19,6 +19,7 @@ export type BaseIcon =
 	| 'mail'
 	| 'heart'
 	| 'mic'
+	| 'music'
 	| 'video'
 	| 'live'
 	| 'calendar'
@@ -413,6 +414,11 @@ export const SEMANTICS = {
 	'chat-young': s('user', 'neutral', 'Under-18s may read', { outline: true }),
 	// Chat rooms in the rail, the header and Jump to (2026-12-05 redesign): one tile per kind of
 	// room, always beside the room's name. Team hues follow the team, never a state.
+	// The workspace switcher (Sidebar, HubNav "Switch to"): one tile per workspace that says
+	// what the team does, never the landing page's own tile (2026-12-09).
+	'workspace-av': s('headphones', 'blue', 'AV Team'),
+	'workspace-creative': s('camera', 'photo', 'Creative'),
+	'workspace-worship': s('music', 'purple', 'Worship'),
 	'chat-room-av': s('mic', 'cyan', 'AV room'),
 	'chat-room-creative': s('camera', 'orange', 'Creative room'),
 	'chat-room-worship': s('heart', 'purple', 'Worship room'),

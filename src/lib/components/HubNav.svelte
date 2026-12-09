@@ -300,7 +300,7 @@
 	const teamSwitch = (t: WorkspaceTeam) => ({
 		href: `team:${t}`,
 		label: `Switch to ${WORKSPACE_LABELS[t]}`,
-		icon: t === 'creative' ? ('camera' as const) : ('calendar' as const),
+		icon: sem(`workspace-${t}` as const).icon as IconName,
 		team: t
 	});
 	const switches = $derived<
@@ -313,12 +313,18 @@
 						{
 							href: '/my',
 							label: `Switch to ${WORKSPACE_LABELS[teamSpaces[0] ?? 'av']}`,
-							icon: 'calendar' as const
+							icon: sem(`workspace-${teamSpaces[0] ?? 'av'}` as const).icon as IconName
 						}
 					]
 				: []),
 		...(canWorship && !worship
-			? [{ href: '/worship', label: 'Switch to Worship', icon: 'mic' as const }]
+			? [
+					{
+						href: '/worship',
+						label: 'Switch to Worship',
+						icon: sem('workspace-worship').icon as IconName
+					}
+				]
 			: [])
 	]);
 	// "More" names the area over its rows (Schedule, Team); the coordinator rows have none.
