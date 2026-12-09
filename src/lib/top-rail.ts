@@ -204,7 +204,9 @@ export function switchOptions(
 		...(worship && workspace !== 'worship'
 			? [{ href: '/worship', label: 'Switch to Worship', icon: 'mic' as const }]
 			: []),
-		...(admin && workspace !== 'admin'
+		// Leaders with a team or worship home lead from inside it (Lead and Hub settings in their
+		// sidebar, lead-nav.ts), so the leader pages are never a workspace to switch to for them.
+		...(admin && !team && !worship && workspace !== 'admin'
 			? [
 					{
 						href: adminHref ?? '/admin',
