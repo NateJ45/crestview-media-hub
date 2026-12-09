@@ -13,6 +13,7 @@ import {
 	type SheetTrainingJobKey,
 	type Snapshot
 } from '#lib/rota-types.js';
+import { avInHub, hubAvAction } from './av-rota.js';
 import { cantMakeItSplit, creativeInHub, hubCreativeAction } from './creative-rota.js';
 
 /** Reject a signed message whose ts is further than this from now. */
@@ -24,7 +25,9 @@ export interface SheetEnv {
 	SHEET_URL?: string;
 	/** "on": the Creative rota lives in the hub (creative-rota.ts); its writes never reach the Sheet. */
 	CREATIVE_IN_HUB?: string;
-	/** The hub's database, for those Creative writes. Without it every action goes to the Sheet. */
+	/** "on": the AV rota lives in the hub (av-rota.ts); its writes never reach the Sheet (step A2). */
+	AV_IN_HUB?: string;
+	/** The hub's database, for those Creative and AV writes. Without it every action goes to the Sheet. */
 	DB?: D1Database;
 }
 
@@ -179,6 +182,8 @@ export function checkContract(snap: unknown): Snapshot {
 	// Contract 1.10 (optional): Roster S "Creative rota". An older script sends none: false.
 	for (const p of out.people) {
 		if (p.creativeRota !== true) delete p.creativeRota;
+		// Contract 1.17: Roster D. A false is meaningful, so only a non-boolean is dropped.
+		if (typeof p.getsRota !== 'boolean') delete p.getsRota;
 	}
 	// Contract 1.12 (optional): Roster T "Guardian". Anything but a short string is dropped.
 	for (const p of out.people) {
@@ -228,13 +233,25 @@ export async function pullSnapshot(
  * Send one signed action to the Sheet. Never throws: failures come back as { ok:false }.
  * With CREATIVE_IN_HUB on, Photo and Video slots, their marks and Creative rota membership are
  * answered by the hub instead (creative-rota.ts, the same guarded shape), and "I can't make it"
- * tells the Sheet only the AV jobs. Off, every action goes to the Sheet exactly as before.
+ * tells the Sheet only the AV jobs. With AV_IN_HUB on (rota master plan step A2), every AV
+ * write (av-rota.ts `isAvAction`) is answered by the hub too, "I can't make it" included, and
+ * only the Draft Rota tab's own cells, mail and forms still reach the Sheet. Off, every action
+ * goes to the Sheet exactly as before.
  */
 export async function callAction(
 	env: SheetEnv,
 	action: Action,
 	fetcher: typeof fetch = fetch
 ): Promise<ActionResult> {
+	if (env.DB && avInHub(env)) {
+		const db = env.DB;
+		if (action.action === 'cantMakeIt')
+			return creativeInHub(env)
+				? cantMakeItSplit(db, action, async (a) => (await hubAvAction(db, a))!)
+				: (await hubAvAction(db, action))!;
+		const hub = await hubAvAction(db, action);
+		if (hub) return hub;
+	}
 	if (env.DB && creativeInHub(env)) {
 		const hub = await hubCreativeAction(env.DB, action);
 		if (hub) return hub;

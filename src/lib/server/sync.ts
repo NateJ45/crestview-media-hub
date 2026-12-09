@@ -8,9 +8,10 @@ import {
 	getMeta,
 	MIRROR_SHAPE,
 	recordCheck,
+	todayIso,
 	upsertSnapshot
 } from './db.js';
-import { avCheck, avInHub, type AvEnv } from './av-rota.js';
+import { avCheck, avInHub, avStamp, overlayAv, readAv, type AvEnv } from './av-rota.js';
 import { avAccessCheck } from './av-access.js';
 import { recordScheduleNotices } from './schedule-notices.js';
 import {
@@ -103,13 +104,18 @@ export async function syncFromSheet(
 	// tables (never throws) and compare. On: compare the Sheet's frozen columns with the tables,
 	// then lay the tables over the snapshot; the copy above never runs, so hub edits are safe.
 	const hubCreative = creativeInHub(env);
-	const stamp = hubCreative ? await creativeStamp(env.DB) : '';
+	const hubAv = avInHub(env);
+	// The mirror is rewritten when either hub rota moved, even if the Sheet has not. With the AV
+	// switch off the stamp is exactly what it was before step A2.
+	const stamp = [hubCreative ? await creativeStamp(env.DB) : '', hubAv ? await avStamp(env.DB) : '']
+		.filter(Boolean)
+		.join('|');
 	await creativeCheck(env.DB, snap, hubCreative);
 	// The AV rota (av-rota.ts), before any overlay: copy and compare while dark. Never throws.
-	await avCheck(env.DB, snap, avInHub(env));
+	await avCheck(env.DB, snap, hubAv);
 	// Who may sign in (av-access.ts, step A4): copy Setup C10 while dark, record the switch for
-	// sign-in, and compare the answer from D1 with the snapshot's. Never throws.
-	await avAccessCheck(env.DB, snap, avInHub(env));
+	// sign-in, and compare the answer from D1 with the snapshot's (before any overlay). Never throws.
+	await avAccessCheck(env.DB, snap, hubAv);
 	const meta = await getMeta(env.DB);
 	// Same data and the mirror already has this shape: nothing to write (see MIRROR_SHAPE).
 	if (
@@ -123,6 +129,8 @@ export async function syncFromSheet(
 	}
 	// On: the mirror shows the hub's Creative rota. A failure here throws, so D1 keeps the last
 	// good copy rather than the Sheet's frozen columns.
+	// The AV tables first (Roster, Training and pick lists), then the Creative ones on top.
+	if (hubAv) overlayAv(snap, await readAv(env.DB), todayIso());
 	if (hubCreative) overlayCreative(snap, await readCreative(env.DB));
 	const copy = await currentCopy(env.DB);
 	const diff = diffSnapshot(copy, snap);
