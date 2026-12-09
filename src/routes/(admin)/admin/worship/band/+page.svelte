@@ -195,7 +195,7 @@
 	</Card>
 {:else}
 	{#if needed.length}
-		<div class="band-wide">
+		<div class="band-wide" data-tour="band-schedule">
 			<Table caption="Band schedule, seat by seat">
 				<thead>
 					<tr>
@@ -313,7 +313,7 @@
 	{/if}
 
 	{#if notNeeded.length}
-		<Card title="Services without a band" figure={String(notNeeded.length)}>
+		<Card title="Services without a band" figure={String(notNeeded.length)} tour="band-off">
 			<ul class="ui-list">
 				{#each notNeeded as s (s.key)}
 					<li class="band-line">

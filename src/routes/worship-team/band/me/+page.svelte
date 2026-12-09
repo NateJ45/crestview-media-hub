@@ -5,10 +5,18 @@
 	import { Button, Card, EmptyState, Field, Hidden, PageHeader } from '#lib/components/ui/index.js';
 	import BandPage from '#lib/components/band/BandPage.svelte';
 	import BandTabs from '#lib/components/band/BandTabs.svelte';
+	import PanicCards from '#lib/components/panic/PanicCards.svelte';
+	import { bandHelpDeck } from '#lib/band-help.js';
 	import { fmtDay } from '#lib/admin-format.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const help = bandHelpDeck();
+	// Nothing is logged from a band help card: the last step says who to tell.
+	const told = async () => ({
+		ok: true,
+		message: 'Thank you. Tell the worship leader if it is still not right.'
+	});
 	const maxes = [
 		{ value: '', label: 'No limit' },
 		...['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((n) => ({ value: n, label: n }))
@@ -125,4 +133,16 @@
 			</form>
 		</Card>
 	{/if}
+
+	<Card title={data.path.title}>
+		<ol class="band-list" data-tour="band-how">
+			{#each data.path.steps as step, i (i)}
+				<li>{i + 1}. {step}</li>
+			{/each}
+		</ol>
+	</Card>
+
+	<Card title="Something not right?">
+		<PanicCards deck={help} report={told} />
+	</Card>
 </BandPage>

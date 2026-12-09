@@ -9,6 +9,7 @@ import { addAway, endAway, liveAway } from '#lib/server/away-store.js';
 import { listBandMembers, listPositions, setBandPrefs } from '#lib/server/band-rota.js';
 import { lastBandCheckIn, saveBandCheckIn } from '#lib/server/band-member.js';
 import { bandBy, requireBand } from '#lib/server/band-route.js';
+import { bandPath } from '#lib/server/band-path.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
@@ -21,15 +22,17 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	depends('band:data');
 	const rota = locals.rota ?? '';
 	const today = todayIso();
-	const [members, positions, away, last] = await Promise.all([
+	const [members, positions, away, last, path] = await Promise.all([
 		listBandMembers(env.DB),
 		listPositions(env.DB),
 		rota ? liveAway(env.DB, { person: rota, from: today }) : [],
-		rota ? lastBandCheckIn(env.DB, rota) : null
+		rota ? lastBandCheckIn(env.DB, rota) : null,
+		bandPath(env.DB)
 	]);
 	const me = members.find((m) => m.rota === rota) ?? null;
 	return {
 		today,
+		path: { title: path.title, steps: path.steps.map((x) => x.title) },
 		onBand: !!me,
 		me: me && { maxPerMonth: me.maxPerMonth, services: me.services, note: me.note },
 		positions: positions.map((p) => ({ id: p.id, name: p.name })),
