@@ -50,7 +50,7 @@ describe('leader alerts', () => {
 				: Response.json({ ok: true, version: 'v' })
 		);
 		await sendLeaderAlert(db, ENV, alert, { fetch: f as unknown as typeof fetch });
-		expect(calls(f).some((u) => u.startsWith('https://script.example.org'))).toBe(true);
+		expect(calls(f)).toContain(ENV.SHEET_URL);
 	});
 	it('does nothing while off, and never silences the script in test mode', async () => {
 		const f = vi.fn();
