@@ -3,6 +3,13 @@
 // session are made (auth.ts), and again on every request (viewer.ts), so a grant taken away
 // on /admin/people/roles ends access at the next request.
 import { accessFor, type Access } from './access.js';
+import {
+	hubPersonByEmail,
+	hubPersonByRota,
+	hubSignIn,
+	leadersText,
+	listLeaders
+} from './av-access.js';
 import { getMeta, personByEmail, personByRota, todayIso } from './db.js';
 import { childLinkId, childrenOf, isChildAddress, liveLinkOf } from './guardians.js';
 import { youthAccountOn } from './hub-settings.js';
@@ -25,13 +32,16 @@ export async function accessByEmail(
 		const link = id === null ? null : await liveLinkOf(db, id);
 		return link ? accessForChild(db, link.child, adminEmails) : null;
 	}
-	const person = await personByEmail(db, clean);
+	// AV rota step A4 (av-access.ts): once the hub is the master, the Roster row and Setup C10 come
+	// from the hub (av_people, av_leaders); until then from the Sheet mirror, as always.
+	const [mirror, hub] = await Promise.all([personByEmail(db, clean), hubSignIn(db)]);
+	const person = hub ? await hubPersonByEmail(db, clean, mirror) : mirror;
 	// Off the Roster, grants match by email only, so a name never borrows a Roster person's grant.
 	// Team rows match the same way; the derived AV and Creative inputs are for Roster people.
 	const who = { rota: person?.rota ?? '', email: clean };
 	const today = todayIso();
-	const [meta, grants, grantName, team, children] = await Promise.all([
-		getMeta(db),
+	const [c10, grants, grantName, team, children] = await Promise.all([
+		hub ? listLeaders(db).then(leadersText) : getMeta(db).then((m) => m?.setup?.coordinators),
 		grantsFor(db, who),
 		person
 			? Promise.resolve(null)
@@ -47,7 +57,7 @@ export async function accessByEmail(
 	return accessFor({
 		email: clean,
 		person,
-		coordinatorsText: meta?.setup?.coordinators,
+		coordinatorsText: c10,
 		adminEmailsText: adminEmails,
 		grants,
 		grantName,
@@ -70,18 +80,17 @@ export async function accessForChild(
 	childRota: string,
 	adminEmails: string | undefined
 ): Promise<Access | null> {
-	const person = await personByRota(db, childRota);
+	const [mirror, hub] = await Promise.all([personByRota(db, childRota), hubSignIn(db)]);
+	const person = hub ? await hubPersonByRota(db, childRota, mirror) : mirror;
 	if (!person) return null;
 	const today = todayIso();
-	const [meta, team] = await Promise.all([
-		getMeta(db),
-		teamInputsFor(db, { rota: person.rota, email: '' }, today)
-	]);
+	const team = await teamInputsFor(db, { rota: person.rota, email: '' }, today);
 	const youthOn = team.stored.some((r) => r.team === 'youth') && (await youthAccountOn(db));
 	return accessFor({
 		email: '',
 		person,
-		coordinatorsText: meta?.setup?.coordinators,
+		// Setup C10 never applies through a guardian (accessFor's viaGuardian).
+		coordinatorsText: '',
 		adminEmailsText: adminEmails,
 		grants: [],
 		teamRows: team.stored,

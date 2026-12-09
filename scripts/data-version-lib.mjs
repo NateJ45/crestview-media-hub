@@ -12,7 +12,9 @@ export const SHARED_TABLES = [
 	'draft',
 	'training',
 	'checklists',
-	'meta'
+	'meta',
+	'av_leaders',
+	'av_access'
 ];
 
 /** One statement per table: raises its data_version counter, creating the row the first time. */

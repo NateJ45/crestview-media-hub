@@ -12,6 +12,7 @@ import {
 	upsertSnapshot
 } from './db.js';
 import { avCheck, avInHub, avStamp, overlayAv, readAv, type AvEnv } from './av-rota.js';
+import { avAccessCheck } from './av-access.js';
 import { recordScheduleNotices } from './schedule-notices.js';
 import {
 	compareCreative,
@@ -112,6 +113,9 @@ export async function syncFromSheet(
 	await creativeCheck(env.DB, snap, hubCreative);
 	// The AV rota (av-rota.ts), before any overlay: copy and compare while dark. Never throws.
 	await avCheck(env.DB, snap, hubAv);
+	// Who may sign in (av-access.ts, step A4): copy Setup C10 while dark, record the switch for
+	// sign-in, and compare the answer from D1 with the snapshot's (before any overlay). Never throws.
+	await avAccessCheck(env.DB, snap, hubAv);
 	const meta = await getMeta(env.DB);
 	// Same data and the mirror already has this shape: nothing to write (see MIRROR_SHAPE).
 	if (

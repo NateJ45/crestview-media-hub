@@ -21,8 +21,10 @@
 		/** Link to the full list (off on the list page itself). */
 		link?: boolean;
 		class?: string;
+		/** The sign-in check (step A4, av-access.ts): names compared and how many differ. */
+		signIn?: { checked: number; differ: number } | null;
 	}
-	let { overlap, stamp, ago, now, link = true, class: extra = '' }: Props = $props();
+	let { overlap, stamp, ago, now, link = true, class: extra = '', signIn = null }: Props = $props();
 
 	// The headline carries a clean run's date, so the figure is left off then.
 	const lead = $derived(overlapLead(overlap, stamp, now));
@@ -43,6 +45,13 @@
 		{overlapLine(overlap)}
 		{#if overlap?.checkedAt}Last checked {ago(overlap.checkedAt).toLowerCase()}.{/if}
 	</p>
+	{#if signIn}
+		<p class="quiet">
+			Sign-in: {signIn.checked} names checked, {signIn.differ === 0
+				? 'the same answer from the hub and the Sheet for every one.'
+				: `${signIn.differ} would get a different answer from the hub.`}
+		</p>
+	{/if}
 </Card>
 
 <style>
