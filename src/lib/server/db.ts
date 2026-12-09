@@ -46,6 +46,7 @@ const PEOPLE_COLS = [
 	'colour',
 	'creative_rota',
 	'guardian',
+	'gets_rota',
 	'sort'
 ];
 
@@ -110,6 +111,7 @@ export async function upsertSnapshot(
 				p.colour ?? '',
 				p.creativeRota ? 1 : 0,
 				p.guardian ?? '',
+				p.getsRota === undefined ? null : p.getsRota ? 1 : 0,
 				i
 			])
 		)
@@ -295,7 +297,8 @@ function normPerson(p: Person) {
 		p.until ?? null,
 		p.colour,
 		p.creativeRota ? 1 : 0,
-		p.guardian ?? ''
+		p.guardian ?? '',
+		p.getsRota === undefined ? '' : Number(p.getsRota)
 	].map((v) => v ?? '');
 }
 
@@ -509,6 +512,7 @@ interface PersonRow {
 	colour: string;
 	creative_rota?: number | null;
 	guardian?: string | null;
+	gets_rota?: number | null;
 }
 
 function rowToPerson(r: PersonRow): Person {
@@ -532,7 +536,8 @@ function rowToPerson(r: PersonRow): Person {
 		// Only a true one is set, so a Sheet without column S round-trips unchanged.
 		...(r.creative_rota ? { creativeRota: true } : {}),
 		// Roster T "Guardian" (contract 1.12): only when set, so older snapshots round-trip unchanged.
-		...(r.guardian ? { guardian: r.guardian } : {})
+		...(r.guardian ? { guardian: r.guardian } : {}),
+		...(r.gets_rota === 1 || r.gets_rota === 0 ? { getsRota: r.gets_rota === 1 } : {})
 	};
 }
 
@@ -588,7 +593,7 @@ export async function listChecklists(db: D1Database): Promise<Checklist[]> {
  * store a snapshot field it did not keep before (0131 creative_rota was the first): the next pull
  * then rewrites D1 even though the Sheet's version hash has not moved, so the new column fills.
  */
-export const MIRROR_SHAPE = 3;
+export const MIRROR_SHAPE = 4;
 
 export interface Meta {
 	contract: number;

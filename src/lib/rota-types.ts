@@ -86,6 +86,8 @@ export interface Person {
 	creativeRota?: boolean;
 	/** Roster T "Guardian" (contract 1.12): a rota name, or an email for a guardian off the team. Leaders only; missing = none. */
 	guardian?: string;
+	/** Roster D "Gets rota" (contract 1.17): who gets the Wednesday email. Older scripts omit it. */
+	getsRota?: boolean;
 }
 
 export interface Service {
@@ -197,7 +199,17 @@ export type Action =
 	| { action: 'setStandby'; by: string; id: string; value: string; expected?: string }
 	| { action: 'setLearning'; by: string; id: string; value: string; expected?: string }
 	| { action: 'setAway'; by: string; id: string; person: string; away: boolean }
-	| { action: 'cantMakeIt'; by: string; id: string; note?: string; expected?: string }
+	| {
+			action: 'cantMakeIt';
+			by: string;
+			id: string;
+			note?: string;
+			expected?: string;
+			/** Contract 1.17: the hub sends the leaders' alert itself. */
+			silent?: boolean;
+	  }
+	/** Contract 1.17: the script emails the leaders when the hub's own alert failed. */
+	| { action: 'leaderAlert'; by: 'app'; subject: string; lines: string[] }
 	| {
 			action: 'setMyWishes';
 			by: string;

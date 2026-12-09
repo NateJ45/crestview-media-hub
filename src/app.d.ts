@@ -108,6 +108,7 @@ declare global {
 			MAIL_EVENTS?: string;
 			MAIL_WELCOME?: string;
 			MAIL_LEADERS?: string;
+			MAIL_ALERTS?: string;
 			MAIL_DATES?: string;
 			MAIL_POSTER?: string;
 			MAIL_AWAY?: string;
