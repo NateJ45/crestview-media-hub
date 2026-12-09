@@ -152,6 +152,8 @@ while the emails move one at a time (section 2). Nothing is switched before Janu
 
 ## 3a. The AV cutover, step by step (planned 2026-12-08; A0 done, A1 built)
 
+**Done 2026-12-09.** Cutover on 2026-12-08 (`AV_IN_HUB` script property and Worker secret on), housekeeping (A6) and the offline next Sunday (A8, `/my/next-sunday`) are live, the six Google Forms are closed, and the only Apps Script trigger left is `worshipTick` (the Gmail import of worship orders; "Add a file" on `/admin/worship` stays the manual way). A9: Nathan set every other editor of the Sheet to Viewer on 2026-12-09. No archive copy was made (copying would duplicate the linked forms, and the hub keeps the history), and there was no watch period (Nathan: "we can skip the watch entirely, josh and leslie already agreed to everything"). The Sheet file and the script web app stay: the hub still reads the checklists and the Draft Rota from the snapshot, and `worshipTick` runs from the script.
+
 This is stage 5 to stage 10 written the way the Creative split did it
 (`docs/CREATIVE-SPLIT-PLAN.md` step 5, docs/REFERENCE.md "Creative rota in the hub"), because
 that shape worked: tables built and filled from the Sheet while dark, one writer, an overlay
