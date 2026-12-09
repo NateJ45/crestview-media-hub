@@ -8,6 +8,7 @@ import { parseWiki } from '#lib/editor/index.js';
 import { can } from '#lib/capabilities.js';
 import { markSeen, newsFor, readerFor } from '#lib/server/announcements.js';
 import { neighbours } from '#lib/news-view.js';
+import { coverViews } from '#lib/server/news-cover.js';
 import { todayIso } from '#lib/server/db.js';
 import { requireRole } from '#lib/server/guards.js';
 import type { PageServerLoad } from './$types';
@@ -28,6 +29,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			slug: post.slug,
 			title: post.title,
 			doc: parseWiki(post.body),
+			cover: (await coverViews(env.DB, [post])).get(post.slug) ?? null,
 			audience: post.audience,
 			pinned: post.pinned,
 			publishedAt: post.publishedAt,

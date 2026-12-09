@@ -5,6 +5,7 @@
 import {
 	ANNOUNCEMENT_KIND,
 	AUDIENCES,
+	coverId,
 	fitsReader,
 	isAudience,
 	isPinned,
@@ -215,6 +216,8 @@ async function published(db: D1Database, today: string, seenAt: string | null) {
 			audience: m.audience,
 			pinned: isPinned(m, today),
 			pinUntil: m.pinUntil,
+			cover: m.cover ?? '',
+			coverNoPeople: !!m.coverNoPeople,
 			publishedAt: d.published.at,
 			by: d.published.by,
 			unread: !!seenAt ? d.published.at > seenAt : true
@@ -292,6 +295,9 @@ export interface AnnouncementInput {
 	body: string;
 	audience: string;
 	pinUntil: string;
+	/** `media:<id>` or empty. Checked by checkCover (news-cover.ts), which needs the library. */
+	cover?: string;
+	coverNoPeople?: boolean;
 }
 
 /** Words for the editor when the input cannot be saved, or null when it is fine. */
@@ -317,7 +323,10 @@ export function checkAnnouncement(
 
 export const announcementMeta = (v: AnnouncementInput) => ({
 	audience: v.audience,
-	pinUntil: v.pinUntil || null
+	pinUntil: v.pinUntil || null,
+	...(coverId(v.cover)
+		? { cover: v.cover, ...(v.coverNoPeople ? { coverNoPeople: true } : {}) }
+		: {})
 });
 
 /** A new draft with a fresh slug (tries again on the rare slug clash). */

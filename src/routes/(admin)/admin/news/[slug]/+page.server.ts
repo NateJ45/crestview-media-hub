@@ -26,6 +26,8 @@ import {
 	unarchive
 } from '#lib/server/documents.js';
 import { requireCan } from '#lib/server/guards.js';
+import { can } from '#lib/capabilities.js';
+import { checkCover, coverChoices } from '#lib/server/news-cover.js';
 import { emailedCount, markNewsSent, newsSendOf } from '#lib/server/news-send.js';
 import { canEditNewsFor, newsLimitedToTeams } from '#lib/worship-access.js';
 import { listPages } from '#lib/server/wiki.js';
@@ -83,6 +85,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 			body: doc.body,
 			audience: meta.audience,
 			pinUntil: meta.pinUntil ?? '',
+			cover: meta.cover ?? '',
+			coverNoPeople: !!meta.coverNoPeople,
 			hasChanges: doc.hasChanges,
 			updatedAt: doc.updatedAt,
 			updatedBy: doc.updatedBy,
@@ -95,6 +99,9 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 			editedBy: r.editedBy,
 			editedAt: r.editedAt
 		})),
+		/** Library pictures to pick a cover from (the Sunday prep list). */
+		canUpload: can(locals.roles, 'media.upload'),
+		coverChoices: await coverChoices(env.DB, can(locals.roles, 'media.upload')),
 		guides: pages.map((p) => ({ id: p.id, slug: p.slug, title: p.title })),
 		/** What the team sees, for the "As the team sees it" panel. */
 		live: doc.published ? parseWiki(doc.published.body) : null
@@ -150,13 +157,17 @@ export const actions: Actions = {
 			body: text(f, 'body').replace(/\r\n?/g, '\n'),
 			audience: text(f, 'audience'),
 			pinUntil: text(f, 'pinUntil').trim(),
+			cover: text(f, 'cover').trim(),
+			coverNoPeople: text(f, 'coverNoPeople') === '1',
 			note: text(f, 'note').replace(/\s+/g, ' ').trim().slice(0, DOC_LIMITS.note)
 		};
 		// The new audience too: a team lead cannot move an item out to everyone or another team.
 		if (!canEditNewsFor(locals.roles, values.audience))
 			error(403, 'You can change news for your own team only.');
 		const goLive = text(f, 'publish') === '1';
-		const bad = checkAnnouncement(values, todayIso());
+		const bad =
+			checkAnnouncement(values, todayIso()) ??
+			(await checkCover(env.DB, values.cover ?? '', !!values.coverNoPeople));
 		if (bad) return fail(400, { ...bad, values });
 		if (goLive && !values.body.trim())
 			return fail(400, { field: 'body', message: 'Write a few words before you publish.', values });

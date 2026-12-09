@@ -13,7 +13,8 @@ import { BATCH, finishNewsSend, pendingNewsSends } from './news-send.js';
 import { monthDay } from './email-kit.js';
 import { dueNow, type ControlKey } from '#lib/email-controls.js';
 import { fitsReader, type Reader } from '#lib/announcements.js';
-import { ANNOUNCEMENT_KIND, readAnnouncementMeta } from '#lib/announcements.js';
+import { ANNOUNCEMENT_KIND, coverId, readAnnouncementMeta } from '#lib/announcements.js';
+import { libraryHero } from './email-hero.js';
 import { can } from '#lib/capabilities.js';
 import { isEmailSetting } from '#lib/email-settings.js';
 import { plainNote, timeRange } from '#lib/meetings.js';
@@ -91,8 +92,12 @@ async function news(run: Run, env: RoundupEnv): Promise<number> {
 			continue;
 		}
 		people ??= await readers(run, env.ADMIN_EMAILS);
-		const audience = readAnnouncementMeta(live.meta).audience;
+		const meta = readAnnouncementMeta(live.meta);
+		const audience = meta.audience;
 		const path = `/my/news/${send.slug}`;
+		// The cover goes across the top only when it is public-ready (a mail app cannot sign in, so a
+		// picture that needs the hub's sign-in is left out, never linked). The plain text skips it.
+		const cover = await libraryHero(run.db, run.origin, coverId(meta.cover) ?? '');
 		let open = false;
 		for (const { rota, reader, child } of people) {
 			if (!fitsReader(audience, reader)) continue;
@@ -119,7 +124,7 @@ async function news(run: Run, env: RoundupEnv): Promise<number> {
 							body: newsBodyBlocks(live.body)
 						}),
 						why: 'You got this because you are on the team. You can turn team news emails off in your email settings.',
-						links
+						links: cover ? { ...links, hero: cover } : links
 					})
 			});
 			if (outcome === 'sent') sent++;
