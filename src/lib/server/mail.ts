@@ -125,7 +125,8 @@ export function inTestMode(mail: Mail, to: string): Mail {
 		fromName: mail.fromName,
 		tag: mail.tag,
 		attachments: mail.attachments,
-		subject: `[TEST] ${mail.subject}`.slice(0, MAIL_LIMITS.subject),
+		// A sample send arrives already tagged: one [TEST], never two.
+		subject: `[TEST] ${mail.subject.replace(/^\[TEST\] /, '')}`.slice(0, MAIL_LIMITS.subject),
 		text: `${line}\n\n${mail.text}`,
 		html: withBanner(mail.html, line)
 	};
