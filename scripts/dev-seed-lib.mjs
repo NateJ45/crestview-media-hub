@@ -687,6 +687,8 @@ export function seedSql(now = new Date()) {
 			([pos, who]) =>
 				`INSERT OR IGNORE INTO band_slots (service_key, position_id, seat, person, version, updated_at, updated_by) SELECT service_key, ${q(pos)}, 1, ${q(who)}, 2, ${at}, ${q(SEED_NAME)} FROM band_services WHERE updated_by = ${q(SEED_NAME)} AND kind = 'cont' ORDER BY date LIMIT 1;`
 		),
+		// Step 6: one placeholder band sign-up, so the worship leaders' board has a card to draw.
+		`INSERT INTO enquiries (created_at, name, contact, job, jobs, status, stage, ip_hash) SELECT ${at}, 'Riley Placeholder', 'riley@example.com', 'vocals', 'vocals,keys', 'new', 'new', 'seed' WHERE NOT EXISTS (SELECT 1 FROM enquiries WHERE contact = 'riley@example.com');`,
 		// Step 4: one placeholder song on the seeded service, so Setlists has a row to draw.
 		`INSERT INTO band_setlist (service_key, sort, title, song_key, bpm, updated_at, updated_by) SELECT service_key, 10, 'Placeholder Song', 'G', 72, ${at}, ${q(SEED_NAME)} FROM band_services WHERE updated_by = ${q(SEED_NAME)} AND kind = 'cont' AND NOT EXISTS (SELECT 1 FROM band_setlist WHERE title = 'Placeholder Song') ORDER BY date LIMIT 1;`
 	);

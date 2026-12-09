@@ -44,7 +44,7 @@ import { recentPushSlugs } from './news-send.js';
 import { overviewData } from './admin-data.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { courseVisibleTo, liveCourses } from './courses.js';
-import { ENQUIRY_JOB_WORDS, type EnquiryJob } from './enquiries.js';
+import { ENQUIRY_JOB_WORDS, enquiryTeams, type EnquiryJob } from './enquiries.js';
 import { meetingsFor, personalReader, rsvpsFor } from './meetings.js';
 import { listShoots } from './shoots.js';
 import { shootReminderRows } from './shoot-reminders.js';
@@ -903,16 +903,19 @@ async function waitingEnquiries(db: D1Database, failed: boolean) {
 	// Never the name or contact details here: those stay inside /admin/enquiries.
 	const { results } = await db
 		.prepare(
-			`SELECT id, created_at, job FROM enquiries
+			`SELECT id, created_at, job, jobs FROM enquiries
 			 WHERE stage = 'new' AND ${failed ? `notify = 'failed'` : `(notify IS NULL OR notify != 'failed')`}
 			 ORDER BY created_at DESC LIMIT 20`
 		)
-		.all<{ id: number; created_at: string; job: string }>();
-	return results.map((r) => ({
-		id: r.id,
-		at: r.created_at,
-		job: ENQUIRY_JOB_WORDS[r.job as EnquiryJob] ?? 'Not sure yet'
-	}));
+		.all<{ id: number; created_at: string; job: string; jobs: string | null }>();
+	// A band sign-up is the worship leaders' board, not the coordinators' (enquiry-board.ts).
+	return results
+		.filter((r) => enquiryTeams({ job: r.job, jobs: r.jobs ? r.jobs.split(',') : [] }).length > 0)
+		.map((r) => ({
+			id: r.id,
+			at: r.created_at,
+			job: ENQUIRY_JOB_WORDS[r.job as EnquiryJob] ?? 'Not sure yet'
+		}));
 }
 
 const newEnquiries: ForYouSource = {

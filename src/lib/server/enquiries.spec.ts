@@ -51,7 +51,7 @@ describe('validateEnquiry', () => {
 	});
 
 	it('says what is wrong in plain words', () => {
-		const r = validateEnquiry({ name: '', contact: 'call me', job: 'drums' });
+		const r = validateEnquiry({ name: '', contact: 'call me', job: 'banjo' });
 		expect(r.ok).toBe(false);
 		if (!r.ok) expect(Object.keys(r.errors).sort()).toEqual(['contact', 'job', 'name']);
 		expect(contactKind('12345')).toBeNull();
@@ -209,7 +209,7 @@ describe('the optional question', () => {
 
 describe('several jobs', () => {
 	it('keeps known jobs once, in form order, with "Not sure yet" only on its own', () => {
-		expect(pickJobs(['cam', 'sound', 'cam', 'drums'])).toEqual(['sound', 'cam']);
+		expect(pickJobs(['cam', 'sound', 'cam', 'banjo'])).toEqual(['sound', 'cam']);
 		expect(pickJobs(['any', 'video'])).toEqual(['video']);
 		expect(pickJobs(['any'])).toEqual(['any']);
 		expect(pickJobs([])).toEqual([]);
@@ -219,7 +219,7 @@ describe('several jobs', () => {
 	it('validates the ticked list and makes the first the main job', () => {
 		const r = validateEnquiry({ ...sam, job: '', jobs: ['video', 'pp'] }, NOW);
 		expect(r.ok && r.value).toMatchObject({ job: 'pp', jobs: ['pp', 'video'] });
-		const none = validateEnquiry({ ...sam, job: '', jobs: ['drums'] }, NOW);
+		const none = validateEnquiry({ ...sam, job: '', jobs: ['banjo'] }, NOW);
 		expect(none.ok).toBe(false);
 		if (!none.ok) expect(none.errors.job).toMatch(/at least one/);
 	});

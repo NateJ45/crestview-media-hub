@@ -17,8 +17,10 @@
 	import { jobIcon } from '#lib/content/jobs.js';
 	import type { JobKey } from '#lib/content/hub.js';
 	import { sundayWords, TRY_JOB_NAMES } from '#lib/components/site/helpers.js';
+	import { page } from '$app/state';
+	import { BAND_JOBS, BAND_JOB_HINTS, type BandJob } from '#lib/band-jobs.js';
 
-	type Choice = 'any' | JobKey;
+	type Choice = 'any' | JobKey | BandJob;
 
 	let {
 		values = {},
@@ -65,12 +67,27 @@
 		{ key: 'photo', name: TRY_JOB_NAMES.photo, hint: 'Services and events, for socials and print' },
 		{ key: 'video', name: TRY_JOB_NAMES.video, hint: 'Filming and cutting short clips' }
 	];
+	// The band choices (worship band rota, step 6) exist only while the hub setting bandRota is on:
+	// off, the form is exactly what it was. The server refuses them off too (try/+page.server.ts).
+	const bandOn = $derived(page.data.settings?.bandRota === true);
+	const bandChoices: { key: Choice; name: string; hint: string }[] = BAND_JOBS.map((k) => ({
+		key: k,
+		name: TRY_JOB_NAMES[k],
+		hint: BAND_JOB_HINTS[k]
+	}));
+	const iconFor = (k: Choice) =>
+		k === 'any'
+			? 'heart'
+			: (BAND_JOBS as readonly string[]).includes(k)
+				? 'music'
+				: jobIcon[k as JobKey];
 	const pick = (...keys: Choice[]) => choices.filter((c) => keys.includes(c.key));
-	const groups = [
+	const groups = $derived([
 		{ id: 'any', title: '', items: pick('any') },
 		{ id: 'tech', title: 'Sunday tech', items: pick('sound', 'pp', 'stream', 'cam') },
-		{ id: 'creative', title: 'Creative team', items: pick('photo', 'video') }
-	];
+		{ id: 'creative', title: 'Creative team', items: pick('photo', 'video') },
+		...(bandOn ? [{ id: 'band', title: 'Worship band', items: bandChoices }] : [])
+	]);
 	// svelte-ignore state_referenced_locally
 	let name = $state(values.name ?? '');
 	// svelte-ignore state_referenced_locally
@@ -161,7 +178,7 @@
 				</span>
 			</legend>
 			<div class="tiles">
-				{#each choices as c (c.key)}
+				{#each bandOn ? [...choices, ...bandChoices] : choices as c (c.key)}
 					<label class="tile" class:any={c.key === 'any'}>
 						<input
 							type="checkbox"
@@ -171,7 +188,7 @@
 							onchange={(e) => toggle(c.key, e.currentTarget.checked)}
 						/>
 						<span class="tic" aria-hidden="true">
-							<Icon name={c.key === 'any' ? 'heart' : jobIcon[c.key]} size={24} />
+							<Icon name={iconFor(c.key)} size={24} />
 						</span>
 						<span class="tnm">{c.name}</span>
 						<span class="hint">{c.hint}</span>
@@ -298,10 +315,12 @@
 								/>
 								<span
 									class="ic"
-									style:color={c.key === 'any' ? 'var(--acc)' : `var(--${c.key})`}
+									style:color={c.key === 'any' || (BAND_JOBS as readonly string[]).includes(c.key)
+										? 'var(--acc)'
+										: `var(--${c.key})`}
 									aria-hidden="true"
 								>
-									<Icon name={c.key === 'any' ? 'heart' : jobIcon[c.key]} size={22} />
+									<Icon name={iconFor(c.key)} size={22} />
 								</span>
 								<span class="nm">{c.name}</span>
 								<span class="hint">{c.hint}</span>

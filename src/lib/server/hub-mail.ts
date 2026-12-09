@@ -3,9 +3,15 @@
 // sent whenever the hub has a sender (mail.ts); the Sheet's script no longer sends anything. Builders are pure; the one read is
 // `enquiryRecipients`. Never logs an address, a code or a body.
 import { isBareEmail } from '#lib/contact-link.js';
-import { parseCoordinators } from './access.js';
+import { parseCoordinators, parseEmails } from './access.js';
 import { getMeta, listPeople } from './db.js';
-import { ENQUIRY_JOB_WORDS, enquiryJobLine, enquiryTeams, type SavedEnquiry } from './enquiries.js';
+import {
+	ENQUIRY_JOB_WORDS,
+	enquiryIsBand,
+	enquiryJobLine,
+	enquiryTeams,
+	type SavedEnquiry
+} from './enquiries.js';
 import type { Mail } from './mail.js';
 import {
 	button,
@@ -99,16 +105,27 @@ export function signInMail(i: {
 /** The enquiry email for one lead. Leaders only: the name, contact and question as typed. */
 export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Mail {
 	const teams = enquiryTeams(saved);
-	const team = teams.length === 1 && teams[0] === 'creative' ? 'Creative team' : 'Media Team';
+	const band = enquiryIsBand(saved);
+	const team = band
+		? 'worship band'
+		: teams.length === 1 && teams[0] === 'creative'
+			? 'Creative team'
+			: 'Media Team';
 	const jobs = enquiryJobLine({ job: saved.job, jobs: saved.jobs, sunday: saved.sunday });
 	const what = jobs || ENQUIRY_JOB_WORDS[saved.job];
 	const name = oneLine(saved.name);
 	const subject = oneLine(`Try a Sunday: ${name} (${what})`).slice(0, 150);
-	const board = origin ? `${origin}/admin/enquiries` : '';
+	const board = origin
+		? `${origin}${band ? '/admin/worship/band/enquiries' : '/admin/enquiries'}`
+		: '';
 	const blocks: MailBlock[] = [
 		eyebrow('Try a Sunday'),
 		title(`${name} would like to try a Sunday`),
-		para(`Someone filled in the "Try a Sunday" form for the Crestview Media ${team}.`),
+		para(
+			band
+				? 'Someone filled in the band sign-up on the "Try a Sunday" form.'
+				: `Someone filled in the "Try a Sunday" form for the Crestview Media ${team}.`
+		),
 		details([
 			['Name', name],
 			['Contact', oneLine(saved.contact)],
@@ -138,9 +155,14 @@ export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Ma
  * to both. Lower-case, each once. Empty = the caller lets the script send it as before. Never
  * throws (an error reads as empty, so the script path runs).
  */
-export async function enquiryRecipients(db: D1Database, saved: SavedEnquiry): Promise<string[]> {
+export async function enquiryRecipients(
+	db: D1Database,
+	saved: SavedEnquiry,
+	adminEmails?: string | null
+): Promise<string[]> {
 	try {
 		const teams = enquiryTeams(saved);
+		const band = enquiryIsBand(saved);
 		const [people, meta] = await Promise.all([listPeople(db), getMeta(db)]);
 		const byRota = new Map(people.map((p) => [p.rota.trim().toLowerCase(), p.email.trim()]));
 		const out = new Set<string>();
@@ -148,6 +170,19 @@ export async function enquiryRecipients(db: D1Database, saved: SavedEnquiry): Pr
 			const a = (address ?? '').trim().toLowerCase();
 			if (a && isBareEmail(a)) out.add(a);
 		};
+		// A band job goes to the worship leads (stored `worship` lead rows) and the admins, never to
+		// the AV coordinators (and never `worship` in LEADER_TEAMS: it would hand them the AV rows).
+		if (band) {
+			const { results } = await db
+				.prepare(
+					`SELECT subject, kind FROM team_members
+					 WHERE team = 'worship' AND level = 'lead' AND revoked_at IS NULL`
+				)
+				.all<{ subject: string; kind: 'rota' | 'email' }>();
+			for (const r of results)
+				add(r.kind === 'email' ? r.subject : byRota.get(r.subject.trim().toLowerCase()));
+			for (const a of parseEmails(adminEmails)) add(a);
+		}
 		if (teams.includes('av'))
 			for (const rota of parseCoordinators(meta?.setup?.coordinators)) add(byRota.get(rota));
 		if (teams.includes('creative')) {

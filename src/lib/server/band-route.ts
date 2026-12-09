@@ -10,7 +10,7 @@ import { requireBandOn } from './band-rota.js';
 export async function requireBand(
 	locals: App.Locals,
 	url: URL,
-	cap: Extract<Capability, 'band.read' | 'band.manage' | 'band.people'>
+	cap: Extract<Capability, 'band.read' | 'band.manage' | 'band.people' | 'band.enquiries'>
 ) {
 	const who = requireCan(locals, cap, url);
 	await requireBandOn(env.DB);
