@@ -7,6 +7,7 @@ import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { markSeen, newsFor, readerFor } from '#lib/server/announcements.js';
 import { listRow } from '#lib/server/news-page.js';
+import { coverViews } from '#lib/server/news-cover.js';
 import { todayIso } from '#lib/server/db.js';
 import { requireRole } from '#lib/server/guards.js';
 import type { PageServerLoad } from './$types';
@@ -17,11 +18,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const reader = await readerFor(env.DB, rota, locals.roles, today);
 	const found = await newsFor(env.DB, reader, rota, today);
 	await markSeen(env.DB, rota);
+	// A cover is drawn only while its picture still passes the rule (one query for all of them).
+	const covers = await coverViews(env.DB, found);
 	return {
 		canEdit: can(locals.roles, 'news.edit'),
 		today,
 		/** "For me" means a job or service of yours; leaders who see everything have none. */
 		showMine: !reader.seesAll,
-		items: found.map((n) => listRow(n, reader))
+		items: found.map((n) => listRow(n, reader, covers.get(n.slug) ?? null))
 	};
 };

@@ -8,7 +8,7 @@
 // to signed-in people through `isPrepMedia`.
 import { audit, addDays, getMeta, servicesInRange } from './db.js';
 import { finishedToday } from '#lib/service-day.js';
-import { getMedia, isPublicReady, isVideo, listMedia, mediaUrl } from './media.js';
+import { getMedia, isPublicReady, isVideo, listMedia, mediaUrl, type Media } from './media.js';
 import {
 	cleanNeedInput,
 	cleanSeriesInput,
@@ -41,7 +41,16 @@ export async function mediaUsable(
 	opts: { imageOnly?: boolean } = {}
 ): Promise<boolean> {
 	const m = await getMedia(db, id);
-	if (!m || m.status !== 'active' || m.held) return false;
+	return !!m && mediaRowUsable(m, noPeople, opts);
+}
+
+/** The same rule over a library row already read (Team news reads many covers with one query). */
+export function mediaRowUsable(
+	m: Media,
+	noPeople: boolean,
+	opts: { imageOnly?: boolean } = {}
+): boolean {
+	if (m.status !== 'active' || m.held) return false;
 	if (opts.imageOnly && isVideo(m)) return false;
 	return isPublicReady(m) || (noPeople && !!m.alt.trim());
 }
