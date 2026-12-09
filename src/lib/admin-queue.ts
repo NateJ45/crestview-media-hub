@@ -45,6 +45,7 @@ export type QueueKey =
 	| 'youth-ended'
 	| 'milestones'
 	| 'safeguarding'
+	| 'mail'
 	| 'misses'
 	| 'gaps'
 	| 'sync';
@@ -94,6 +95,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	'youth-ended': { kind: 'Youth post', when: 'later' },
 	milestones: { kind: 'Milestone', when: 'sunday' },
 	safeguarding: { kind: 'Training', when: 'later' },
+	mail: { kind: 'Email', when: 'later' },
 	misses: { kind: 'Search', when: 'later' },
 	gaps: { kind: 'Guide', when: 'later' }
 };
@@ -140,6 +142,7 @@ export const QUEUE_DESK: Record<QueueKey, LeaderTeam[] | null> = {
 	'youth-ended': null,
 	milestones: ['av'],
 	safeguarding: ['av'],
+	mail: ['av'],
 	misses: null,
 	gaps: null
 };
@@ -354,6 +357,11 @@ export interface QueueInput {
 	 * only): first names, nothing else. The hub only keeps dates; the policy is the church's.
 	 */
 	safeguarding?: { soon: string[]; lapsed: string[] };
+	/**
+	 * People whose email address the mail service says is not reaching them (`mail.problems`):
+	 * rota name (for the link) and first name (for the words). Never the address.
+	 */
+	mailProblems?: { person: string; first: string; kind: 'bounced' | 'complained' }[];
 	/** The Creative desk's social work (decision 9): counts only. */
 	posts?: number;
 	reviews?: number;
@@ -497,6 +505,18 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			// Thanks are given from a person's page; /admin/thanks only takes the form's POST.
 			href: '/admin/people',
 			icon: 'calendar'
+		});
+	}
+	for (const m of q.mailProblems ?? []) {
+		out.push({
+			key: 'mail',
+			title: `${m.first}'s email address isn't reaching them`,
+			detail:
+				m.kind === 'complained'
+					? 'They marked an email as spam, so the hub has stopped emailing them. Check the address, then mark it fixed.'
+					: 'The last email bounced. Check the address on their page, then mark it fixed.',
+			href: `/admin/people/${encodeURIComponent(m.person)}#email`,
+			icon: 'mail'
 		});
 	}
 	const sg = q.safeguarding;
@@ -1142,6 +1162,8 @@ export interface QueueSource {
 	milestones?: { first: string; words: string }[];
 	/** Only read for people with `safeguarding.manage`. */
 	safeguarding?: { soon: string[]; lapsed: string[] };
+	/** Only read for people with `mail.problems`. */
+	mailProblems?: { person: string; first: string; kind: 'bounced' | 'complained' }[];
 }
 
 /**
@@ -1285,6 +1307,7 @@ export function queueInputFrom(
 		youth: d.youth ?? { waiting: [], endedPosted: 0 },
 		milestones: d.milestones ?? [],
 		safeguarding: d.safeguarding ?? { soon: [], lapsed: [] },
+		mailProblems: d.mailProblems ?? [],
 		now
 	};
 }
