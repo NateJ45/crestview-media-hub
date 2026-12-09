@@ -78,6 +78,7 @@ export const SIGNED_IN_ROUTES = {
 		'/worship-team/band',
 		'/worship-team/band/rota',
 		'/worship-team/band/crew',
+		'/worship-team/band/sets',
 		'/worship-team/band/me',
 		'/admin',
 		'/admin/all',
