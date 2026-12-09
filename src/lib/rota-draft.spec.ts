@@ -238,3 +238,65 @@ describe('checking an acceptance', () => {
 		).toEqual([true, false, false, true]);
 	});
 });
+
+describe('job alternation', () => {
+	const names = ['Sam', 'Pat'];
+	const sundays = ['2026-12-06', '2026-12-13', '2026-12-20', '2026-12-27'];
+	const every = (name: string, extra: Partial<Person> = {}) =>
+		person(name, { maxPerMonth: '5', ...extra });
+	const pair = (over: Partial<DraftInput> = {}) =>
+		input({
+			names,
+			people: names.map((n) => every(n)),
+			training: names.map((n) => trained(n, { pro: 'Trained' })),
+			rows: sundays.map((d) => row(d, { contSound: '', contPro: '' })),
+			...over
+		});
+	const sound = (i: DraftInput) =>
+		draftPlan(i)
+			.filter((s) => s.slot === 'contSound')
+			.map((s) => s.pick!.name);
+
+	it('alternates the jobs of two people trained on the same two', () => {
+		expect(sound(pair())).toEqual(['Pat', 'Sam', 'Pat', 'Sam']);
+		const plan = draftPlan(pair());
+		for (const d of sundays) {
+			const on = plan.filter((s) => s.date === d).map((s) => s.pick!.name);
+			expect(on.sort()).toEqual(['Pat', 'Sam']);
+		}
+	});
+
+	it('counts the jobs already on the rota', () => {
+		const rows = [
+			row('2026-11-15', { contSound: 'Pat', contPro: 'Sam' }),
+			row('2026-12-06', { contSound: '', contPro: '' })
+		];
+		expect(sound(pair({ rows }))).toEqual(['Sam']);
+	});
+
+	it('never trades someone off their favourite job', () => {
+		const people = [every('Sam'), every('Pat', prefs({ fav: 'Sound' }))];
+		expect(sound(pair({ people }))).toEqual(['Pat', 'Pat', 'Pat', 'Pat']);
+	});
+
+	it('never moves a name already on the rota', () => {
+		const rows = [
+			row('2026-11-15', { contPro: 'Sam' }),
+			row('2026-12-06', { contSound: 'Pat', contPro: '' })
+		];
+		const plan = draftPlan(pair({ rows }));
+		expect(plan.map((s) => [s.slot, s.pick!.name])).toEqual([['contPro', 'Sam']]);
+	});
+});
+
+describe('a last Sunday on the rota', () => {
+	it('suggests a leaver up to and including that day, and never after', () => {
+		const i = input({
+			names: ['Sam'],
+			people: [person('Sam', { until: '2026-12-13' })],
+			rows: ['2026-12-06', '2026-12-13', '2026-12-20'].map((d) => row(d, OPEN))
+		});
+		expect(picks(i)).toEqual(['Sam', 'Sam', null]);
+		expect(draftPlan(i)[2].gap).toContain('has finished on the rota by then');
+	});
+});

@@ -17,6 +17,11 @@
 //   7. Fewest Sundays over the last quarter and this plan.
 //   8. Longest since they served.
 //   9. A favourite job or someone they like serving with, then the name.
+//
+// Then, one Sunday at a time (the Sheet's `af_balanceJobs_`): two people the plan has just put on
+// trade jobs when that evens out who has done which. Who serves never changes, nobody already on
+// the rota moves, and nobody is traded off a favourite job, into a backup service or into a job
+// they are still learning.
 import {
 	SERVICE_SLOT_KEYS,
 	SLOT_KEYS,
@@ -295,6 +300,59 @@ function candidates(
 	return { fit: fit.sort(compare), left };
 }
 
+/** How often each person has had each job: "name|slot" to a count. */
+type JobCounts = Map<string, number>;
+
+function countJob(counts: JobCounts, name: string, slot: SlotKey) {
+	counts.set(`${name}|${slot}`, (counts.get(`${name}|${slot}`) ?? 0) + 1);
+}
+
+/** Trade jobs between this Sunday's picks (see the top of the file). Changes `done` and the row. */
+function balanceJobs(
+	board: Board,
+	input: DraftInput,
+	row: Service,
+	done: DraftSlot[],
+	counts: JobCounts
+) {
+	const times = (name: string, slot: SlotKey) => counts.get(`${name}|${slot}`) ?? 0;
+	for (let i = 0; i < done.length; i++) {
+		for (let j = i + 1; j < done.length; j++) {
+			const one = done[i];
+			const two = done[j];
+			if (!one.pick || !two.pick || one.pick.learning || two.pick.learning) continue;
+			const a = input.people.find((p) => p.rota === one.pick!.name)!;
+			const b = input.people.find((p) => p.rota === two.pick!.name)!;
+			if (
+				times(a.rota, two.slot) + times(b.rota, one.slot) >=
+				times(a.rota, one.slot) + times(b.rota, two.slot)
+			)
+				continue;
+			const x = one.slot as (typeof SERVICE_SLOT_KEYS)[number];
+			const y = two.slot as (typeof SERVICE_SLOT_KEYS)[number];
+			const favourite = (p: Person, slot: SlotKey) =>
+				p.prefs.fav.toLowerCase() === SLOT_INFO[slot].job.toLowerCase();
+			const backup = (p: Person, slot: SlotKey) =>
+				fits(p.services, SLOT_INFO[slot].service) === 'backup';
+			if (favourite(a, x) || favourite(b, y) || backup(a, x) || backup(b, y)) continue;
+			// Free both jobs so each can be judged for the other's.
+			row.slots[x] = '';
+			row.slots[y] = '';
+			const aThere = judge(board, input, row, y, a);
+			const bThere = judge(board, input, row, x, b);
+			if (aThere?.ok && bThere?.ok && ![aThere.c, bThere.c].some((c) => c.learning || c.backup)) {
+				const [wasOne, wasTwo] = [one.pick, two.pick];
+				one.pick = suggestion(bThere.c, row, x);
+				two.pick = suggestion(aThere.c, row, y);
+				if (one.next?.name === b.rota) one.next = { ...wasOne, reasons: explain(aThere.c, row, y) };
+				if (two.next?.name === a.rota) two.next = { ...wasTwo, reasons: explain(bThere.c, row, x) };
+			}
+			row.slots[x] = one.pick.name;
+			row.slots[y] = two.pick.name;
+		}
+	}
+}
+
 const sorted = (people: Person[]) => [...people].sort((a, b) => a.rota.localeCompare(b.rota));
 
 /**
@@ -306,6 +364,9 @@ export function draftPlan(input: DraftInput): DraftSlot[] {
 	const board = new Board(input.rows);
 	const people = sorted(input.people);
 	const out: DraftSlot[] = [];
+	const counts: JobCounts = new Map();
+	for (const row of board.rows)
+		for (const k of SLOT_KEYS) if (row.slots[k]) countJob(counts, row.slots[k]!, k);
 	for (const row of board.rows) {
 		if (row.date < input.from || row.date > input.to) continue;
 		const open: (typeof SERVICE_SLOT_KEYS)[number][] = SERVICE_SLOT_KEYS.filter(
@@ -339,7 +400,10 @@ export function draftPlan(input: DraftInput): DraftSlot[] {
 			if (first) board.place(row, slot, first.person.rota);
 			open.splice(open.indexOf(slot), 1);
 		}
-		out.push(...done.sort((a, b) => SLOT_KEYS.indexOf(a.slot) - SLOT_KEYS.indexOf(b.slot)));
+		done.sort((a, b) => SLOT_KEYS.indexOf(a.slot) - SLOT_KEYS.indexOf(b.slot));
+		balanceJobs(board, input, row, done, counts);
+		for (const d of done) if (d.pick) countJob(counts, d.pick.name, d.slot);
+		out.push(...done);
 	}
 	return out;
 }

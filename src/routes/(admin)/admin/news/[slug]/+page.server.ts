@@ -3,7 +3,6 @@
 // sees it once it is published. Archive, never delete: no action here removes an item or a
 // revision.
 import { env } from 'cloudflare:workers';
-import { can } from '#lib/capabilities.js';
 import { error, fail } from '@sveltejs/kit';
 import { ANNOUNCEMENT_KIND, AUDIENCES, readAnnouncementMeta } from '#lib/announcements.js';
 import { parseWiki } from '#lib/editor/index.js';
@@ -27,6 +26,7 @@ import {
 	unarchive
 } from '#lib/server/documents.js';
 import { requireCan } from '#lib/server/guards.js';
+import { emailedCount, markNewsSent, newsSendOf } from '#lib/server/news-send.js';
 import { canEditNewsFor, newsLimitedToTeams } from '#lib/worship-access.js';
 import { listPages } from '#lib/server/wiki.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -69,16 +69,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const meta = readAnnouncementMeta(doc.meta);
 	return {
 		slug: doc.slug,
-		// "Email now": only while news emails are on, for a published item, by a news editor.
-		email:
-			env.MAIL_NEWS === 'on' && doc.status === 'published' && can(locals.roles, 'news.edit')
-				? {
-						count: sizes[readAnnouncementMeta(doc.published?.meta ?? doc.meta).audience],
-						asked: !!(await env.DB.prepare(`SELECT 1 FROM news_email_now WHERE slug = ?`)
-							.bind(doc.slug)
-							.first())
-					}
-				: null,
+		// Sent to the team once (email and phones): the editor then shows when, never the box.
+		sent: await sentFor(doc.slug),
 		today: todayIso(),
 		sizes,
 		titleLimit: DOC_LIMITS.title,
@@ -110,6 +102,43 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 };
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '');
+
+/** The calm facts about a send: when, how many it was for, how many emails have gone. Never who. */
+async function sentFor(slug: string) {
+	const s = await newsSendOf(env.DB, slug);
+	if (!s) return null;
+	return {
+		at: s.at,
+		by: s.by,
+		recipients: s.recipients,
+		emailed: await emailedCount(env.DB, slug),
+		done: s.done
+	};
+}
+
+/**
+ * Sends a LIVE post to the team, once (news-send.ts): the pull emails the people it is for and For
+ * you tells phones. Returns the audience size, or null when it had already been sent. The caller
+ * has checked the item (itemFor), the same check that publishes.
+ */
+async function sendToTeam(
+	doc: { slug: string; published: { meta: Record<string, unknown> } | null },
+	by: string
+) {
+	const audience = readAnnouncementMeta(doc.published?.meta).audience;
+	const meta = await getMeta(env.DB);
+	const sizes = await audienceSizes(
+		env.DB,
+		todayIso(),
+		meta?.setup?.coordinators,
+		env.ADMIN_EMAILS
+	);
+	const recipients = sizes[audience] ?? 0;
+	return (await markNewsSent(env.DB, { slug: doc.slug, by, recipients })) ? recipients : null;
+}
+
+const sendWords = (n: number | null) =>
+	n === null ? '' : ` Sending to ${n} ${n === 1 ? 'person' : 'people'}.`;
 
 export const actions: Actions = {
 	/** Save the working copy; with publish=1, make it live straight after. */
@@ -157,7 +186,11 @@ export const actions: Actions = {
 		if (goLive) {
 			const p = await publish(env.DB, r.doc.id, rota, values.note);
 			if (!p.ok) return fail(400, { message: DOC_PROBLEM_WORDS[p.problem], values });
-			return { message: 'Published. The team sees this now.', updatedAt: p.doc.updatedAt };
+			const n = text(f, 'send') === '1' ? await sendToTeam(p.doc, rota) : null;
+			return {
+				message: `Published. The team sees this now.${sendWords(n)}`,
+				updatedAt: p.doc.updatedAt
+			};
 		}
 		return {
 			message: 'Saved as a draft. The team does not see it until you publish.',
@@ -165,25 +198,31 @@ export const actions: Actions = {
 		};
 	},
 
-	/** Email a published item to its readers now (the pull sends it). Once per item. */
-	emailNow: async ({ params, locals, url }) => {
-		requireCan(locals, 'news.edit', url);
+	/**
+	 * "Send to the team" for a post that is live and was never sent: email and phones, once. The
+	 * same check as publishing (itemFor); a second press, or a post already sent, changes nothing.
+	 */
+	send: async ({ params, locals, url }) => {
 		const { rota, doc } = await itemFor(locals, url, params.slug);
-		if (env.MAIL_NEWS !== 'on' || doc.status !== 'published') error(404, 'Not found');
-		await env.DB.prepare(
-			`INSERT OR IGNORE INTO news_email_now (slug, by_person, at) VALUES (?, ?, ?)`
-		)
-			.bind(doc.slug, rota, new Date().toISOString())
-			.run();
-		return { message: 'It will be emailed in the next few minutes.', updatedAt: doc.updatedAt };
+		if (doc.status !== 'published' || !doc.published)
+			return fail(400, { message: 'Publish it first, then send it to the team.' });
+		const n = await sendToTeam(doc, rota);
+		return {
+			message: n === null ? 'It was already sent to the team.' : `Sent to the team.${sendWords(n)}`,
+			updatedAt: doc.updatedAt
+		};
 	},
 
-	publish: async ({ params, locals, url }) => {
+	publish: async ({ params, request, locals, url }) => {
 		const { rota, doc } = await itemFor(locals, url, params.slug);
 		if (!doc.body.trim()) return fail(400, { message: 'Write a few words before you publish.' });
 		const p = await publish(env.DB, doc.id, rota);
 		if (!p.ok) return fail(400, { message: DOC_PROBLEM_WORDS[p.problem] });
-		return { message: 'Published. The team sees this now.', updatedAt: p.doc.updatedAt };
+		const n = text(await request.formData(), 'send') === '1' ? await sendToTeam(p.doc, rota) : null;
+		return {
+			message: `Published. The team sees this now.${sendWords(n)}`,
+			updatedAt: p.doc.updatedAt
+		};
 	},
 
 	restore: async ({ params, request, locals, url }) => {
