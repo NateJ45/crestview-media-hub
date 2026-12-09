@@ -192,9 +192,7 @@
 <AdminHeader
 	title="{hello}, {data.rota}"
 	phoneLede={false}
-	phoneMenu={[
-		{ label: 'Copy join link', onselect: () => copyJoinLink(page.data.settings.joinFormUrl) }
-	]}
+	phoneMenu={[{ label: 'Copy join link', onselect: copyJoinLink }]}
 >
 	{#snippet actions()}
 		<JoinLink />

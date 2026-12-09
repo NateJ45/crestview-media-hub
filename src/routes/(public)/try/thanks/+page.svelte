@@ -2,7 +2,6 @@
 	import { page } from '$app/state';
 	import Seo from '#lib/components/Seo.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import JoinFormLink from '#lib/components/public/JoinFormLink.svelte';
 	import { Button } from '#lib/components/ui/index.js';
 	import { coordinatorList } from '#lib/content/involved.js';
 	import { tryReceipt } from '#lib/components/site/helpers.js';
@@ -34,7 +33,6 @@
 			<Button href="/learn" variant="secondary" size="lg">Watch a short video first</Button>
 		</div>
 	</section>
-	<JoinFormLink />
 </div>
 
 <style>

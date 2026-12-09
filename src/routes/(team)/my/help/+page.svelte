@@ -34,7 +34,7 @@
 				: null) ??
 			null
 	);
-	const problemHref = $derived(data.formsInApp ? '/my/problem' : page.data.settings.problemFormUrl);
+	const problemHref = $derived(data.formsInApp ? '/my/problem' : '');
 </script>
 
 <svelte:head><title>Something's wrong · Crestview Media Team</title></svelte:head>
@@ -59,6 +59,6 @@
 	</section>
 	<div class="help-layer stack" class:away={!!open}>
 		<h2 class="band">Still stuck?</h2>
-		<StillStuck fixes={data.fixes} reports={data.reports} problemHref={problemHref ?? ''} />
+		<StillStuck fixes={data.fixes} reports={data.reports} {problemHref} />
 	</div>
 </div>

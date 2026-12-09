@@ -35,9 +35,7 @@
 		<NoticeActions action={item.action} title={item.title} />
 	{/if}
 	<div class="more">
-		{#if own && item.external}
-			<Button href={own} variant="secondary" iconEnd="external">Open the form</Button>
-		{:else if own}
+		{#if own}
 			<Button href={withFrom(own)} variant="secondary" iconEnd="chevron">Open</Button>
 		{/if}
 		{#if meeting}

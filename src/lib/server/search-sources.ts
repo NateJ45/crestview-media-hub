@@ -578,7 +578,6 @@ const actionsSource: SearchSource = {
 	cap: 'guides.read',
 	async load(db, viewer) {
 		const sunday = comingSunday(viewer.today);
-		const settings = await getHubSettings(db);
 		const out: SearchItem[] = [];
 		if (can(viewer.roles, 'rota.read'))
 			out.push(
@@ -622,15 +621,16 @@ const actionsSource: SearchSource = {
 					keywords: ['team', 'this sunday', 'who']
 				}
 			);
-		out.push({
-			kind: 'action',
-			key: 'action:problem',
-			href: settings.problemFormUrl,
-			title: 'Report a problem with the gear',
-			where: 'Tells the leaders',
-			text: 'Something broke or did not work on Sunday.',
-			keywords: ['problem', 'broken', 'fault', 'report']
-		});
+		if (can(viewer.roles, 'gear.read'))
+			out.push({
+				kind: 'action',
+				key: 'action:problem',
+				href: '/my/help',
+				title: 'Report a problem with the gear',
+				where: 'Tells the leaders',
+				text: 'Something broke or did not work on Sunday.',
+				keywords: ['problem', 'broken', 'fault', 'report']
+			});
 		return out;
 	}
 };

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Check-in (Form template with an aside): which service, how often, how to reach me, days I'm
-	// away. Replaces the quarterly Google Form. A refusal keeps what was typed (bind:, not
+	// away. The quarterly check-in. A refusal keeps what was typed (bind:, not
 	// value=). The answers sit in three groups; the choices are aligned tiles and the days a
 	// small calendar (DESIGN.md "Volunteer forms"). Beside the form: the picks so far, then what
 	// sending does.
@@ -206,7 +206,7 @@
 								</FieldGroup>
 
 								{#if failed}
-									<FormOutcome state={failed.state} message={failed.message} />
+									<FormOutcome message={failed.message} />
 								{/if}
 								<!-- Without scripts there is no docked bar: the form keeps its own button. -->
 								<p class="nojs"><Button type="submit" size="lg">Send to the rota</Button></p>

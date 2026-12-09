@@ -290,7 +290,7 @@ async function viewerFor(
 		roles: who.roles,
 		today: todayIso(now),
 		now: now.toISOString(),
-		forms: formLinks(formsInApp(deps.env), (await getHubSettings(deps.db)).trainingFormUrl),
+		forms: formLinks(formsInApp(deps.env)),
 		owner: {},
 		children: who.children ?? []
 	};

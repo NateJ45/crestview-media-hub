@@ -8,7 +8,6 @@
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
 	import ChoiceGroup from '#lib/components/ChoiceGroup.svelte';
 	import FormOutcome from '../../FormOutcome.svelte';
-	import { page } from '$app/state';
 
 	type Level = { value: string; label: string };
 	type Values = { jobs: Record<string, string>; note: string };
@@ -32,9 +31,7 @@
 	let picks = $state<Record<string, string>>({ ...start.jobs });
 	let note = $state(start.note);
 	let busy = $state(false);
-	const failed = $derived(
-		form?.trainingState ? { state: form.trainingState, message: form.message ?? '' } : null
-	);
+	const failed = $derived(form?.trainingState ? { message: form.message ?? '' } : null);
 </script>
 
 <Sheet bind:open title="Already know a job? Tell us">
@@ -76,11 +73,7 @@
 					bind:value={note}
 				/>
 				{#if failed}
-					<FormOutcome
-						state={failed.state as never}
-						message={failed.message}
-						fallbackUrl={tell.hub ? undefined : page.data.settings.trainingFormUrl}
-					/>
+					<FormOutcome message={failed.message} />
 				{/if}
 				{#snippet actions()}
 					<Button type="submit" size="lg" {busy}>Save my training</Button>

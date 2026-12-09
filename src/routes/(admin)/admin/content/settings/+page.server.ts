@@ -1,4 +1,4 @@
-// Hub settings (/admin/content/settings): the three form links and the "Being checked" marks.
+// Hub settings (/admin/content/settings): the Watch page player and the "Being checked" marks.
 // Layout guards do not cover form actions, so the load and every action check 'settings.edit'.
 // The Youth account and Team focus switches also need 'settings.safeguarding' (leaders and
 // admins); anyone else's Save keeps them as saved and Restore refuses a version that moves them.
@@ -114,9 +114,6 @@ export const actions: Actions = {
 		const { rota } = requireCan(locals, 'settings.edit', url);
 		const f = await request.formData();
 		const values = {
-			joinFormUrl: text(f, 'joinFormUrl').trim(),
-			trainingFormUrl: text(f, 'trainingFormUrl').trim(),
-			problemFormUrl: text(f, 'problemFormUrl').trim(),
 			liveEmbedUrl: text(f, 'liveEmbedUrl').trim(),
 			checked: Object.fromEntries(CHECKED_KEYS.map((k) => [k, f.has(`checked_${k}`)])) as Record<
 				CheckedKey,

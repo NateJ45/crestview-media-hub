@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Hub settings: the three Google Form links and the "Being checked" marks, in one plain
+	// Hub settings: the Watch page player and the "Being checked" marks, in one plain
 	// form. A setting has no draft: Save publishes at once, so there is one button and the
 	// "What did you change?" sheet. Earlier versions can be brought back from the history.
 	import { untrack } from 'svelte';
@@ -44,9 +44,6 @@
 		PANEL_CHECKED_KEYS.some((k) => !!a[k] !== !!b[k]);
 
 	const snap = (s: HubSettings) => ({
-		join: s.joinFormUrl,
-		training: s.trainingFormUrl,
-		problem: s.problemFormUrl,
 		player: s.liveEmbedUrl,
 		desk: s.checked.desk,
 		slides: s.checked.slides,
@@ -74,9 +71,6 @@
 	const first = untrack(() => snap(data.settings));
 	let saved = $state(first);
 	const start = untrack(() => (form as FormShape)?.values);
-	let join = $state(start?.joinFormUrl ?? first.join);
-	let training = $state(start?.trainingFormUrl ?? first.training);
-	let problemUrl = $state(start?.problemFormUrl ?? first.problem);
 	let player = $state(start?.liveEmbedUrl ?? first.player);
 	let desk = $state(start?.checked.desk ?? first.desk);
 	let slides = $state(start?.checked.slides ?? first.slides);
@@ -120,10 +114,7 @@
 	let submitting = $state(false);
 
 	const dirty = $derived(
-		join !== saved.join ||
-			training !== saved.training ||
-			problemUrl !== saved.problem ||
-			player !== saved.player ||
+		player !== saved.player ||
 			desk !== saved.desk ||
 			slides !== saved.slides ||
 			stream !== saved.stream ||
@@ -151,30 +142,18 @@
 	const bad = (...fields: string[]) => fields.some((x) => !!problem(x));
 	const onOff = (...v: boolean[]) => `${v.filter(Boolean).length} of ${v.length} on`;
 	// The index: five sections, each says where it stands and whether it has unsaved changes.
-	let current = $state('forms');
-	const linksSet = $derived([join, training, problemUrl].filter((u) => u.trim()).length);
+	let current = $state('watch');
 	const checkedTotal = 4 + PANEL_CHECKED_KEYS.length;
 	const checkedCount = $derived(
 		[desk, slides, stream, order, ...Object.values(panels)].filter(Boolean).length
 	);
 	const sections = $derived<IndexSection[]>([
 		{
-			id: 'forms',
-			label: 'Forms and Watch page',
-			summary: `${linksSet} of 3 links, player ${player.trim() ? 'set' : 'not set'}`,
-			changed:
-				join !== saved.join ||
-				training !== saved.training ||
-				problemUrl !== saved.problem ||
-				player !== saved.player ||
-				feed !== saved.feed,
-			problem: bad(
-				'joinFormUrl',
-				'trainingFormUrl',
-				'problemFormUrl',
-				'liveEmbedUrl',
-				'subsplashFeed'
-			)
+			id: 'watch',
+			label: 'Watch page',
+			summary: `Player ${player.trim() ? 'set' : 'not set'}`,
+			changed: player !== saved.player || feed !== saved.feed,
+			problem: bad('liveEmbedUrl', 'subsplashFeed')
 		},
 		{
 			id: 'people',
@@ -283,9 +262,6 @@
 				});
 				if (d?.restored) {
 					const s = snap(data.settings);
-					join = s.join;
-					training = s.training;
-					problemUrl = s.problem;
 					player = s.player;
 					desk = s.desk;
 					slides = s.slides;
@@ -311,9 +287,6 @@
 					faces = JSON.parse(s.faces);
 				}
 				saved = {
-					join,
-					training,
-					problem: problemUrl,
 					player,
 					desk,
 					slides,
@@ -390,50 +363,13 @@
 			<Hidden fields={{ baseUpdatedAt: base }} />
 
 			<p style="margin: 0; color: var(--ink3); max-width: 72ch">
-				Form links, the Watch page player, leaders and faces, the chat and team switches, and which
-				pages still say they are being checked. Saving changes what people see straight away.
+				The Watch page player, leaders and faces, the chat and team switches, and which pages still
+				say they are being checked. Saving changes what people see straight away.
 			</p>
 			<SectionIndex {sections} bind:current titled={false} label="Settings sections">
 				{#snippet section(sec)}
-					{#if sec.id === 'forms'}
+					{#if sec.id === 'watch'}
 						<div class="stack" style="gap: var(--s-6)">
-							<SettingsGroup
-								id="hs-forms"
-								title="Form links"
-								help="The Google Forms people use when the in-hub versions are off."
-								sem="form-links"
-								state={`${linksSet} of 3 set`}
-								tone={linksSet === 3 ? 'ok' : 'neutral'}
-								pad="body"
-							>
-								<Field
-									type="url"
-									label="Join the team form"
-									id="hs-join"
-									name="joinFormUrl"
-									bind:value={join}
-									error={problem('joinFormUrl')}
-									hint={'Where "Fill in the join form" and "Copy join link" go.'}
-								/>
-								<Field
-									type="url"
-									label="What can you do? (training) form"
-									id="hs-training"
-									name="trainingFormUrl"
-									bind:value={training}
-									error={problem('trainingFormUrl')}
-									hint="The form people use to say what they are trained to do, when the in-app one is off."
-								/>
-								<Field
-									type="url"
-									label="Something went wrong on Sunday form"
-									id="hs-problem"
-									name="problemFormUrl"
-									bind:value={problemUrl}
-									error={problem('problemFormUrl')}
-									hint={'Where "Something\'s wrong?" goes, when the in-app one is off.'}
-								/>
-							</SettingsGroup>
 							<SettingsGroup
 								id="hs-watch"
 								title="Watch page"

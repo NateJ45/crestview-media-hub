@@ -683,6 +683,10 @@ export function isAvAction(a: Action): boolean {
 		case 'setSetupValue':
 		case 'addSpecialService':
 		case 'applyDraft':
+		case 'fillDraft':
+		case 'checkIn':
+		case 'trainingUpdate':
+		case 'reportProblem':
 			return true;
 		default:
 			return false;
@@ -1192,6 +1196,88 @@ async function applyDraftHub(c: Ctx, a: Extract<Action, { action: 'applyDraft' }
 	return ok();
 }
 
+// ---------- the three forms (step A7), what the script's handlers did to the rota ----------
+
+/** A history row for words someone typed on a form (the Sheet kept them in its logs). */
+const formNote = (c: Ctx, area: AvArea, key: string, field: string, words: string) =>
+	historyRow(c, area, key, field, null, words).run();
+
+async function onRotaPerson(c: Ctx): Promise<Row | null> {
+	const got = await personRow(c, c.by);
+	return got && got.row.status === ON_ROTA ? got.row : null;
+}
+
+/**
+ * The check-in: services, how often and best contact on the person's row, and each away date
+ * marked on every row of that day. A phone number is never kept in the hub.
+ */
+async function checkInHub(c: Ctx, a: Extract<Action, { action: 'checkIn' }>) {
+	if (!(await onRotaPerson(c))) return invalid('Only someone on the rota can send a check-in.');
+	const wishes = await setMyWishesHub(c, {
+		action: 'setMyWishes',
+		by: c.by,
+		services: a.services,
+		maxPerMonth: String(a.often),
+		best: a.contact
+	});
+	if (!wishes.ok) return wishes;
+	for (const date of a.away ?? []) {
+		const { results } = await c.db
+			.prepare(`SELECT service_id FROM av_sundays WHERE date = ? AND archived_at IS NULL`)
+			.bind(date)
+			.all<{ service_id: string }>();
+		for (const { service_id } of results) {
+			const res = await setAwayHub(c, {
+				action: 'setAway',
+				by: c.by,
+				id: service_id,
+				person: c.by,
+				away: true
+			});
+			if (!res.ok) return res;
+		}
+	}
+	if (a.note) await formNote(c, 'people', c.by, 'check-in note', a.note);
+	if (a.later) await formNote(c, 'people', c.by, 'check-in later dates', a.later);
+	return ok();
+}
+
+/** "What can you do?": the person's own four marks, as they answered (the form may lower one). */
+async function trainingUpdateHub(c: Ctx, a: Extract<Action, { action: 'trainingUpdate' }>) {
+	const me = await onRotaPerson(c);
+	if (!me) return invalid('Only someone on the rota can send this.');
+	const full = me.full.trim();
+	if (full) {
+		await addTrainingRow(c, full);
+		for (const job of AV_JOBS) {
+			const value = a.jobs[job];
+			if (!value) continue;
+			const res = await setTrainingHub(c, {
+				action: 'setTraining',
+				by: c.by,
+				name: full,
+				job,
+				value
+			});
+			if (!res.ok) return res;
+		}
+	}
+	if (a.note) await formNote(c, 'training', full || c.by, 'training form note', a.note);
+	return ok();
+}
+
+/** A Sunday problem: kept in the history (the leaders' email is the hub's, forms.ts). */
+async function reportProblemHub(c: Ctx, a: Extract<Action, { action: 'reportProblem' }>) {
+	await formNote(
+		{ ...c, by: a.anonymous ? 'anonymous' : c.by },
+		'sundays',
+		a.id ?? 'other',
+		'problem',
+		`${a.service}: ${a.what} (stream: ${a.stream})`
+	);
+	return ok();
+}
+
 /**
  * The hub's answer to an AV write while AV_IN_HUB is on, or null for anything it does not keep
  * (which goes on as before). Same shapes as the Sheet: `{ok:true, version}` (`rota` for
@@ -1233,6 +1319,15 @@ export async function hubAvAction(
 				return await addSpecialServiceHub(c, a);
 			case 'applyDraft':
 				return await applyDraftHub(c, a);
+			case 'fillDraft':
+				// The Sheet's planner would read its frozen Schedule and Roster.
+				return invalid('A new Sheet draft is not made any more. Use the suggestions on this page.');
+			case 'checkIn':
+				return await checkInHub(c, a);
+			case 'trainingUpdate':
+				return await trainingUpdateHub(c, a);
+			case 'reportProblem':
+				return await reportProblemHub(c, a);
 		}
 	} catch (e) {
 		console.error('[av] hub write failed', (e as Error).message);

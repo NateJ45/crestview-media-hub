@@ -190,7 +190,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		// The top rail (docs/DESIGN.md "Top rail"): read here so it is drawn with the page. Its
 		// bell count is also the number beside For you in the sidebar and More.
 		// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the
-		// Google Form links point at them instead (the Google Form stays as a quiet fallback).
+		// report links point at them.
 		loadRail(
 			locals,
 			env.DB,

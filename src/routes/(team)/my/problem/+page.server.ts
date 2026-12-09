@@ -1,4 +1,4 @@
-// In-app problem report (replaces the "something went wrong on Sunday" Google Form).
+// In-app problem report ("something went wrong on Sunday").
 // Off (404) unless FORMS_IN_APP is "on". Any rota person may send one; `by` is the session.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';

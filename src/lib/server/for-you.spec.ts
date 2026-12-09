@@ -261,10 +261,9 @@ describe('forYou', () => {
 
 		const off = viewer('Pat', ['volunteer'], undefined, { forms: formLinks(false) });
 		const list = (await forYou(db, off)).items;
-		// No check-in form address in the repo: only the training form has a fallback.
+		// Off: no check-in notice; the training one still opens the job paths.
 		expect(list.map((i) => i.kind)).not.toContain('checkin');
-		expect(list.find((i) => i.kind === 'training')).toMatchObject({ external: true });
-		expect(list.find((i) => i.kind === 'training')!.href).toContain('docs.google.com');
+		expect(list.find((i) => i.kind === 'training')!.href).toBe('/my/learn/paths?tell=1');
 
 		const on = viewer('Pat', ['volunteer'], undefined, { forms: formLinks(true) });
 		const inApp = (await forYou(db, on)).items;

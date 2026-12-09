@@ -29,9 +29,6 @@ const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 const screen = await import('../../routes/(admin)/admin/content/settings/+page.server.js');
 
 const mine = {
-	joinFormUrl: 'https://example.com/join',
-	trainingFormUrl: 'https://example.com/training',
-	problemFormUrl: 'https://example.com/problem',
 	liveEmbedUrl: 'https://example.com/live',
 	checked: {
 		desk: true,
@@ -87,15 +84,23 @@ describe('mergeHubSettings', () => {
 	});
 	it('keeps what is valid and falls back field by field', () => {
 		const s = mergeHubSettings({
-			joinFormUrl: ' https://example.com/join ',
-			trainingFormUrl: 'javascript:alert(1)',
-			problemFormUrl: 42,
+			liveEmbedUrl: ' https://example.com/live ',
 			checked: { desk: true, slides: 'yes' }
 		});
-		expect(s.joinFormUrl).toBe('https://example.com/join');
-		expect(s.trainingFormUrl).toBe(HUB_SETTINGS_DEFAULTS.trainingFormUrl);
-		expect(s.problemFormUrl).toBe(HUB_SETTINGS_DEFAULTS.problemFormUrl);
+		expect(s.liveEmbedUrl).toBe('https://example.com/live');
 		expect(s.checked).toEqual({ ...HUB_SETTINGS_DEFAULTS.checked, desk: true });
+	});
+});
+
+describe('a stored copy with the old form links', () => {
+	it('loads, and drops them', () => {
+		const s = mergeHubSettings({
+			...mine,
+			joinFormUrl: 'https://example.com/join',
+			trainingFormUrl: 'https://example.com/training',
+			problemFormUrl: 'https://example.com/problem'
+		});
+		expect(s).toEqual(mine);
 	});
 });
 
@@ -106,23 +111,14 @@ describe('validateHubSettings', () => {
 	it('puts a problem beside each bad link', () => {
 		const r = validateHubSettings({
 			...mine,
-			joinFormUrl: '',
-			trainingFormUrl: 'mailto:pat@example.com',
-			problemFormUrl: 'https://example.com/' + 'a'.repeat(600),
 			liveEmbedUrl: 'javascript:alert(1)'
 		});
 		expect(r.ok).toBe(false);
-		if (!r.ok)
-			expect(r.problems.map((p) => p.field)).toEqual([
-				'joinFormUrl',
-				'trainingFormUrl',
-				'problemFormUrl',
-				'liveEmbedUrl'
-			]);
+		if (!r.ok) expect(r.problems.map((p) => p.field)).toEqual(['liveEmbedUrl']);
 	});
 	it('refuses spaces and non-web links', () => {
 		for (const bad of ['/relative', 'ftp://example.com', 'https://exa mple.com', 'example.com'])
-			expect(validateHubSettings({ ...mine, joinFormUrl: bad }).ok).toBe(false);
+			expect(validateHubSettings({ ...mine, liveEmbedUrl: bad }).ok).toBe(false);
 	});
 	it('wants a yes or no for every mark', () => {
 		expect(validateHubSettings({ ...mine, checked: { desk: true } }).ok).toBe(false);
@@ -247,7 +243,7 @@ describe('restoreHubSettings', () => {
 		await saveHubSettings(env.DB, mine, 'First', 'Pat');
 		await saveHubSettings(
 			env.DB,
-			{ ...mine, joinFormUrl: 'https://example.com/other' },
+			{ ...mine, liveEmbedUrl: 'https://example.com/other' },
 			'Changed link',
 			'Pat'
 		);
@@ -257,7 +253,7 @@ describe('restoreHubSettings', () => {
 		)!;
 		const r = await restoreHubSettings(env.DB, Number(first.id), 'Jordan');
 		expect(r.ok).toBe(true);
-		expect((await getHubSettings(env.DB)).joinFormUrl).toBe('https://example.com/join');
+		expect((await getHubSettings(env.DB)).liveEmbedUrl).toBe('https://example.com/live');
 		const after = (await getBySlug(env.DB, SETTINGS_KIND, SETTINGS_SLUG))!;
 		expect(after.hasChanges).toBe(false);
 	});
@@ -272,9 +268,6 @@ describe('restoreHubSettings', () => {
 describe('/admin/content/settings', () => {
 	const post = (extra: Record<string, string> = {}) =>
 		form({
-			joinFormUrl: mine.joinFormUrl,
-			trainingFormUrl: mine.trainingFormUrl,
-			problemFormUrl: mine.problemFormUrl,
 			liveEmbedUrl: mine.liveEmbedUrl,
 			checked_desk: 'on',
 			checked_order: 'on',
@@ -347,11 +340,11 @@ describe('/admin/content/settings', () => {
 	it('puts problems beside the fields and writes nothing', async () => {
 		const r = await call(screen.actions.save, {
 			locals: locals(['coordinator']),
-			request: post({ joinFormUrl: 'not a link' })
+			request: post({ liveEmbedUrl: 'not a link' })
 		});
 		expect(r.status).toBe(400);
-		expect(r.data.problems[0].field).toBe('joinFormUrl');
-		expect(r.data.values.joinFormUrl).toBe('not a link');
+		expect(r.data.problems[0].field).toBe('liveEmbedUrl');
+		expect(r.data.values.liveEmbedUrl).toBe('not a link');
 		expect(await getBySlug(env.DB, SETTINGS_KIND, SETTINGS_SLUG)).toBeNull();
 	});
 	it('wants a note', async () => {
@@ -367,7 +360,7 @@ describe('/admin/content/settings', () => {
 		await call(screen.actions.save, { locals: ed, request: post() });
 		await call(screen.actions.save, {
 			locals: ed,
-			request: post({ joinFormUrl: 'https://example.com/changed', note: 'New link' })
+			request: post({ liveEmbedUrl: 'https://example.com/changed', note: 'New link' })
 		});
 		const d = await call(screen.load, { locals: ed });
 		const old = d.revisions.find((r: { note: string }) => r.note === 'Checked the desk');
@@ -376,6 +369,6 @@ describe('/admin/content/settings', () => {
 			request: form({ revision: String(old.id) })
 		});
 		expect(r.restored).toBe(true);
-		expect((await getHubSettings(env.DB)).joinFormUrl).toBe(mine.joinFormUrl);
+		expect((await getHubSettings(env.DB)).liveEmbedUrl).toBe(mine.liveEmbedUrl);
 	});
 });

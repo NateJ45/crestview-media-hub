@@ -15,7 +15,7 @@ export async function noticeViewer(locals: App.Locals): Promise<ForYouViewer & {
 		roles: locals.roles,
 		today: todayIso(),
 		now: new Date().toISOString(),
-		forms: formLinks(formsInApp(env), settings.trainingFormUrl),
+		forms: formLinks(formsInApp(env)),
 		owner: locals
 	};
 }

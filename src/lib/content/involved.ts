@@ -1,10 +1,5 @@
-// Joining: where "Try a Sunday" and the join form go, the coordinators (first names only)
+// Joining: where "Try a Sunday" goes, the coordinators (first names only)
 // and the three facts everyone wants before saying yes.
-
-import { JOIN_FORM_URL } from '../team';
-
-/** The join form's one home is JOIN_FORM_URL in team.ts. */
-export const joinFormUrl = JOIN_FORM_URL;
 
 export const coordinators = ['Nathan', 'Josh', 'Leslie'];
 

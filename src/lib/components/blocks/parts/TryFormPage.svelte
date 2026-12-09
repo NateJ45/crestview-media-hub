@@ -1,10 +1,9 @@
 <script lang="ts">
 	// The /try page: the words, three numbered steps and a photo beside the form (the lead
-	// element), then the join form link. Shows the form's last answer when it comes back.
+	// element). Shows the form's last answer when it comes back.
 	import { page } from '$app/state';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import type { LiveData, TryFormBlock } from '#lib/blocks/types.js';
-	import JoinFormLink from '#lib/components/public/JoinFormLink.svelte';
 	import TryForm from '#lib/components/public/TryForm.svelte';
 	import { clipReveal, lineReveal } from '#lib/components/public/page-motion.js';
 	import { photoSrc, photoSrcset } from '#lib/content/photos.js';
@@ -67,7 +66,6 @@
 		/>
 	</section>
 </div>
-<JoinFormLink />
 
 <style>
 	.try {

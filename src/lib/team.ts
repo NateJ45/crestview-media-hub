@@ -652,22 +652,6 @@ export const ROOMS: Record<ServiceName, string> = {
 };
 
 /**
- * The church's "Crestview Media: Join the team" form (AV Rota join.gs): the real joining
- * step. One answer adds the person to the Roster and emails the coordinators, so the hub
- * only ever links to it. Never submit it from code or as a test.
- */
-export const JOIN_FORM_URL =
-	'https://docs.google.com/forms/d/e/1FAIpQLScMHiyVu-OyNbys5sxDsAswj_ACEikxiqMwUmmteliNpeOBrA/viewform';
-
-/** The church's public "What can you do?" training form (AV Rota training.gs). */
-export const TRAINING_FORM_URL =
-	'https://docs.google.com/forms/d/e/1FAIpQLSda8revbs_7CjCP08zp81WGqqROFvkw2pAHfYXCH__J-LQpZQ/viewform';
-
-/** The church's public "something went wrong on Sunday" form (AV Rota problems.gs). */
-export const PROBLEM_FORM_URL =
-	'https://docs.google.com/forms/d/e/1FAIpQLSda2oKkBsMDFUuNm9OzpBrVrB6YPiQ7b1I4AqiuDGnl6ub9wg/viewform';
-
-/**
  * Start time ("9:00") of a service on a date. Setup holds the times before and after the
  * swap date (Setup C7); a special row has no regular time, so null.
  */

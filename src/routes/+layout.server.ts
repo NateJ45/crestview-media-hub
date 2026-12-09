@@ -1,6 +1,6 @@
 // Every page gets This Sunday from the D1 copy of the rota (sidebar, home, Sunday, Watch),
 // so the card moves on by itself each week. Falls back to the copy in hub.ts.
-// It also carries the coordinators' names (Setup C10) and the hub settings (form links,
+// It also carries the coordinators' names (Setup C10) and the hub settings (the player,
 // "Being checked" marks), so no page reads them from a code constant.
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';

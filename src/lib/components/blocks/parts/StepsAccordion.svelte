@@ -29,7 +29,7 @@
 	const shownIndex = $derived(open === -1 ? 0 : open);
 	const shown = $derived(steps[shownIndex]);
 	const icon = (name: string | undefined) => (name || 'camera') as IconName;
-	const isForm = (href: string) => href === page.data.settings.joinFormUrl || href === tryHref;
+	const isForm = (href: string) => href === tryHref;
 </script>
 
 <div class="main">
