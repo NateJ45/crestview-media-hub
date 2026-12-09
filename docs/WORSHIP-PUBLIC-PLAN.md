@@ -215,7 +215,7 @@ does not wait. That is a fallback; the proper choices are the plan.
 One new card in `src/lib/share-cards.ts`: key `sing-play` (the signed-in card keeps key `worship`), eyebrow "Crestview worship", title "Sing or
 play with us", line "The band and the choir", icon `mic` (exists), with a drawn fallback until a
 picture is approved. Render with `node scripts/render-share-cards.mjs`; the spec checks the file
-exists. Seo title "Worship music", description a single plain sentence. The page is
+exists. Seo title "Worship", description a single plain sentence. The page is
 public, so it joins the sitemap and the public search palette entry list (`src/lib/search/palette.ts`).
 
 ## 2. Starting words (all guesses, for Leslie)
