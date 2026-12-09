@@ -392,15 +392,12 @@ export function rotaGrid(days: GridDay[], origin?: string): MailBlock {
 			? `<img src="${esc(origin)}/email/job-${esc(j.tone)}.png" width="14" height="14" alt="" style="display:inline-block;vertical-align:-2px;margin-right:5px;border:0;width:14px;height:14px;">`
 			: '';
 		const name = open ? 'Open' : j.mine ? 'You' : esc(oneLine(j.who));
-		const tag = SHORT[j.service]
-			? ` <span class="k-ink3" style="white-space:nowrap;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${C.ink3};">${SHORT[j.service]}</span>`
-			: '';
-		return `<table ${TABLE} width="100%"><tr><td width="38" valign="middle" style="width:38px;">${avatar}</td><td valign="middle"><div class="${open ? 'k-ink3' : 'k-ink'}" style="font-family:${FONT};font-size:15px;line-height:19px;font-weight:700;color:${open ? C.ink3 : C.ink};">${name}${tag}</div><div class="k-ink2" style="font-family:${FONT};font-size:12px;line-height:17px;color:${C.ink2};">${icon}${esc(j.role)}</div></td></tr></table>`;
+		return `<table ${TABLE} width="100%"><tr><td width="38" valign="middle" style="width:38px;">${avatar}</td><td valign="middle"><div class="${open ? 'k-ink3' : 'k-ink'}" style="font-family:${FONT};font-size:15px;line-height:19px;font-weight:700;color:${open ? C.ink3 : C.ink};">${name}</div><div class="k-ink2" style="font-family:${FONT};font-size:12px;line-height:17px;color:${C.ink2};">${icon}${esc(j.role)}</div></td></tr></table>`;
 	};
-	const block = (d: GridDay): string => {
+	const group = (title: string, jobs: GridJob[]): string => {
 		const rows: string[] = [];
-		for (let i = 0; i < d.jobs.length; i += 2) {
-			const pair = d.jobs.slice(i, i + 2);
+		for (let i = 0; i < jobs.length; i += 2) {
+			const pair = jobs.slice(i, i + 2);
 			const tds = pair
 				.map(
 					(j) =>
@@ -409,7 +406,17 @@ export function rotaGrid(days: GridDay[], origin?: string): MailBlock {
 				.join('');
 			rows.push(`<tr>${tds}${pair.length < 2 ? '<td width="50%"></td>' : ''}</tr>`);
 		}
-		return `<tr><td class="k-link" style="padding:12px 0 8px 0;font-family:${FONT};font-size:13px;line-height:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${C.blue};">${esc(monthDay(d.date))}</td></tr><tr><td><table ${TABLE} width="100%">${rows.join('')}</table></td></tr>`;
+		return `<tr><td class="k-ink3 k-hair" style="padding:2px 0 8px 0;font-family:${FONT};font-size:11px;line-height:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${C.ink3};">${esc(title)}</td></tr><tr><td><table ${TABLE} width="100%">${rows.join('')}</table></td></tr>`;
+	};
+	const block = (d: GridDay): string => {
+		const titles = [...new Set(d.jobs.map((j) => j.service))];
+		const parts = titles.map((t) =>
+			group(
+				t,
+				d.jobs.filter((j) => j.service === t)
+			)
+		);
+		return `<tr><td class="k-link" style="padding:12px 0 8px 0;font-family:${FONT};font-size:13px;line-height:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${C.blue};">${esc(monthDay(d.date))}</td></tr>${parts.join('')}`;
 	};
 	const label = (j: GridJob) => (SHORT[j.service] ? `${j.service} ${j.role}` : j.role);
 	return {

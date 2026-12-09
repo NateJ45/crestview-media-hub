@@ -99,8 +99,8 @@ describe('Wednesday', () => {
 		expect(p.text).toContain('Traditional Camera: Still open');
 		// the cells: an initial, the job badge, "You" on your own job, "Open" for a gap
 		expect(p.html).toContain('/email/job-sound.png');
-		expect(p.html).toContain('>You ');
-		expect(p.html).toContain('>Open ');
+		expect(p.html).toContain('>You</div>');
+		expect(p.html).toContain('>Open</div>');
 		expectSafe(p);
 	});
 	it('has no who-is-on section without the list', () => {
