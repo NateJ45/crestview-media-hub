@@ -10,6 +10,10 @@ import { AV_AREAS, type AvArea, type AvCounts } from './av-rota.js';
 
 type Row = Record<string, string>;
 
+/** Schedule H as one cell, the way step A2 stores it (migration 0195). */
+const awayText = (names: readonly string[] | null | undefined) =>
+	[...new Set((names ?? []).map((n) => n.trim()).filter(Boolean))].sort().join(', ');
+
 const text = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 const AV_JOBS = ['camera', 'sound', 'pro', 'stream'] as const;
 
@@ -31,7 +35,8 @@ const AREAS: Record<AvArea, Area> = {
 			'note',
 			...SERVICE_SLOT_KEYS.map((k) => SLOT_COLUMNS[k]),
 			'standby',
-			'learning'
+			'learning',
+			'away'
 		],
 		rows: (snap) =>
 			snap.services.map((s) => ({
@@ -41,7 +46,8 @@ const AREAS: Record<AvArea, Area> = {
 				note: text(s.note),
 				...Object.fromEntries(SERVICE_SLOT_KEYS.map((k) => [SLOT_COLUMNS[k], text(s.slots?.[k])])),
 				standby: text(s.standby),
-				learning: text(s.learning)
+				learning: text(s.learning),
+				away: awayText(s.away)
 			}))
 	},
 	people: {
@@ -132,6 +138,7 @@ const FIELD_WORDS: Record<string, string> = {
 	cont_pro: 'ProPresenter, Contemporary',
 	standby: 'Standby',
 	learning: 'Learning',
+	away: 'Away',
 	full: 'Full name',
 	status: 'On rota status',
 	until: 'Status until',
@@ -231,6 +238,9 @@ export async function avDifferences(db: D1Database, snap: Snapshot): Promise<AvD
 				continue;
 			}
 			for (const f of a.fields) {
+				// A column a later migration adds (Schedule H, `away`) counts once the table has it,
+				// as compareAv does from then on.
+				if (!(f in h)) continue;
 				const was = text(h[f]);
 				if (was === row[f]) continue;
 				const hide = HIDDEN.has(f);
