@@ -23,6 +23,7 @@ import { getMeta } from './db.js';
 import { can } from '#lib/capabilities.js';
 import { firstName } from './email-kit.js';
 import { readableTeams } from '#lib/events.js';
+import { dueNow } from '#lib/email-controls.js';
 import { churchTime } from '#lib/push-rules.js';
 import { addDays } from './db.js';
 import { listEvents } from './events.js';
@@ -367,14 +368,16 @@ async function welcome(run: Run): Promise<number> {
 			blocks: (origin) => welcomeBlocks({ origin, leaders }),
 			why: 'You get this once, because you joined the team.'
 		});
-	// Wednesday: whoever has a planned first Sunday in the next four days.
-	if (new Date(`${today}T12:00:00Z`).getUTCDay() !== 3) return sent;
+	// On the day set for this email (Wednesday unless a leader moved it): whoever has a planned
+	// first Sunday coming up, up to and including the next Sunday.
+	const t = churchTime(now);
+	if (!dueNow('first-sunday', run.controls['first-sunday'], t)) return sent;
 	const plans = await db
 		.prepare(
 			`SELECT person, date, buddy FROM shadow_plans
 			 WHERE ended_at IS NULL AND date > ? AND date <= ?`
 		)
-		.bind(today, addDays(today, 4))
+		.bind(today, addDays(today, 7 - t.weekday))
 		.all<{ person: string; date: string; buddy: string }>();
 	for (const plan of plans.results)
 		sent += await post(run, {

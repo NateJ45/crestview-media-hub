@@ -105,9 +105,10 @@ export const EMAIL_CONTROLS = {
 	'first-sunday': row(
 		'First Sunday',
 		'Team',
-		'The Wednesday before',
+		'Weekly, for anyone whose first Sunday is coming',
 		'MAIL_WELCOME',
-		'first-sunday'
+		'first-sunday',
+		{ schedule: { every: 'weekly', day: 3, hour: 9 } }
 	),
 	'year-end': row('Year-end thank you', 'Team', '20 December', 'MAIL_YEAR', 'year-end'),
 	'fault-fixed': row('Fault fixed', 'Team', 'When it is marked fixed', 'MAIL_GEAR', 'fault-fixed'),

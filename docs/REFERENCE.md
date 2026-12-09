@@ -329,7 +329,7 @@ The snapshot does not carry the Roster's "Gets rota" column, so the hub's Wednes
 
 - `MAIL_GEAR`: a fault you reported is marked fixed (never who fixed it); kit you have out is due tomorrow or today.
 - `MAIL_SHOOTS` (people who can open the board) and `MAIL_EVENTS` (your team's events, never drafts, youth never): a new one, a spot given back, and the day before your own (arrives even on "Monday"; the shoot reminders switch also stops the shoot one).
-- `MAIL_WELCOME`: once ever to someone new on a rota. The first run only notes who is already there and sends nothing. On the Wednesday before a planned first Sunday (`shadow_plans`), one more with the buddy's first name.
+- `MAIL_WELCOME`: once ever to someone new on a rota. The first run only notes who is already there and sends nothing. On the day set for it on `/admin/emails` (Wednesday unless a leader moves it, from 9 am), whoever has a planned first Sunday (`shadow_plans`) up to the next Sunday gets one more with the buddy's first name.
 
 **The leaders' summary and dated emails** (`server/later-mail.ts`).
 
