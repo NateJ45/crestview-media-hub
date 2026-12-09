@@ -14,7 +14,6 @@ import {
 import {
 	bar,
 	button,
-	details,
 	esc,
 	firstName,
 	jobLine,
@@ -24,6 +23,7 @@ import {
 	newsList,
 	note,
 	oneLine,
+	rotaGrid,
 	para,
 	quietLink,
 	sectionTitle,
@@ -32,6 +32,7 @@ import {
 	title,
 	eyebrow,
 	clock,
+	type GridDay,
 	type HeroPicture,
 	type ShareBlock,
 	type MailBlock
@@ -141,12 +142,6 @@ function shell(
 
 // ---------- 1. Wednesday ----------
 
-/** One Sunday's team for the Wednesday email: a label per job and the first name ('' = open). */
-export interface UpcomingDay {
-	date: string;
-	jobs: { label: string; who: string }[];
-}
-
 export interface WednesdayInput {
 	row: PreviewRow;
 	/** The person's jobs on the row (empty when they are not on). */
@@ -163,7 +158,7 @@ export interface WednesdayInput {
 	/** The coordinators' words (subject, opening, closing); defaults when absent. */
 	copy?: EmailCopy;
 	/** Who is on this Sunday and the next four (first names only), in date order. */
-	upcoming?: UpcomingDay[];
+	upcoming?: GridDay[];
 	/** Pinned Team news meant for this person, at most 3, with their links. */
 	news?: { title: string; href: string }[];
 	/** The Team news page, for "All team news". */
@@ -214,12 +209,7 @@ export function buildWednesday(i: WednesdayInput): EmailPreview {
 	}
 	if (i.upcoming?.length) {
 		blocks.push(sectionTitle("Who's on, this Sunday and the next four"));
-		for (const day of i.upcoming) {
-			blocks.push(
-				para(monthDay(day.date)),
-				details(day.jobs.map((j): [string, string] => [j.label, j.who || 'Still open']))
-			);
-		}
+		blocks.push(rotaGrid(i.upcoming, i.origin));
 	}
 	if (i.news?.length) blocks.push(newsList(i.news, i.newsHref));
 	if (i.origin) {
