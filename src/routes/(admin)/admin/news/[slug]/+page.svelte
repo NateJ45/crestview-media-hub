@@ -8,6 +8,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { Button, Card, Field, FormLayout } from '#lib/components/ui/index.js';
 	import NewsCoverField from '#lib/components/content/NewsCoverField.svelte';
+	import NewsCoverUpload from '#lib/components/content/NewsCoverUpload.svelte';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
@@ -59,6 +60,7 @@
 	let pinUntil = $state(start.pinUntil);
 	let cover = $state(start.cover ?? '');
 	let coverNoPeople = $state(start.coverNoPeople ?? false);
+	let coverAdding = $state(false);
 	let note = $state('');
 	let base = $state(untrack(() => data.doc.updatedAt));
 	let tab = $state<'write' | 'preview'>('write');
@@ -249,6 +251,7 @@
 					bind:noPeople={coverNoPeople}
 					choices={data.coverChoices}
 					canUpload={data.canUpload}
+					bind:adding={coverAdding}
 					error={f?.field === 'cover' ? (f.message ?? null) : null}
 				/>
 
@@ -288,6 +291,7 @@
 				submitLabel={goLive ? 'Publish' : 'Save the draft'}
 			/>
 		</form>
+		{#if data.canUpload}<NewsCoverUpload bind:open={coverAdding} bind:cover />{/if}
 
 		<form id="pub-form" method="POST" action="?/publish" use:enhance={submit} hidden>
 			{#if sendIt && !data.sent}<input type="hidden" name="send" value="1" />{/if}
