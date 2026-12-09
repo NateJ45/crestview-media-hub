@@ -6,6 +6,7 @@
 // is the signed-in viewer (a coordinator must not be able to mint a working "I'll be there"
 // link for someone else).
 import { publishedShare } from './email-controls.js';
+import { jobHolderLines, traineesFor } from './friday-extras.js';
 import { onRota } from './admin-data.js';
 import { readerFor, pinnedForEmail } from './announcements.js';
 import {
@@ -219,6 +220,15 @@ export async function buildEmailFor(
 			forChild: i.child,
 			row,
 			jobs: card.jobs,
+			extraLines: card.jobs.length
+				? jobHolderLines(
+						i.row,
+						i.person,
+						card.jobs.map((j) => j.role),
+						await traineesFor(db),
+						setup
+					)
+				: [],
 			links,
 			logo,
 			copy,

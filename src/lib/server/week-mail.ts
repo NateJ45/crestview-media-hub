@@ -8,7 +8,8 @@ import { dueNow, type ControlKey } from '#lib/email-controls.js';
 import { churchTime } from '#lib/push-rules.js';
 import type { Person, Service } from '#lib/rota-types.js';
 import { jobsOf, longDate } from '#lib/team.js';
-import { addDays, servicesInRange } from './db.js';
+import { addDays, getMeta, servicesInRange } from './db.js';
+import { learningLine, namesIn, traineesFor } from './friday-extras.js';
 import { buildEmailFor, emailCopyFor } from './email-preview-data.js';
 import { KINDS, linksFor, type GoEnv } from './go-links.js';
 import { kindOn, sendToMember, startRun, type MemberMailEnv, type Run } from './member-mail.js';
@@ -24,11 +25,6 @@ const PER_RUN = 20;
 
 const key = (s: string) => s.trim().toLowerCase();
 const onRota = (p: Person) => p.status === 'On rota' || !!p.creativeRota;
-const names = (cell: string) =>
-	cell
-		.split(/[,/&]| and /)
-		.map(key)
-		.filter(Boolean);
 
 /** One row's built email to each of `people`, at most PER_RUN new ones a run. */
 async function sendRow(
@@ -90,11 +86,12 @@ async function sendRow(
 /** Friday: a short note to those on standby or learning who have no job of their own. */
 async function extras(run: Run, row: Service): Promise<number> {
 	let sent = 0;
+	const [trainees, meta] = await Promise.all([traineesFor(run.db), getMeta(run.db)]);
 	for (const [cell, kind] of [
 		[row.standby, 'standby'],
 		[row.learning, 'learning']
 	] as const) {
-		for (const name of names(cell)) {
+		for (const name of namesIn(cell)) {
 			const person = run.people.find((p) => key(p.rota) === name);
 			if (!person || jobsOf(row, person.rota).length) continue;
 			const day = longDate(row.date);
@@ -102,7 +99,7 @@ async function extras(run: Run, row: Service): Promise<number> {
 			const line =
 				kind === 'standby'
 					? 'You are free that day and could step in if someone cannot come. Nothing to do unless asked.'
-					: 'You are down to learn alongside the person on the job.';
+					: `${learningLine(row, person.rota, trainees, meta?.setup ?? null)}. Please arrive a little early. You are there to watch and help, not to run it on your own.`;
 			const outcome = await sendToMember(run, {
 				kind: 'friday-extra',
 				ref: `${row.id}:${kind}`,
