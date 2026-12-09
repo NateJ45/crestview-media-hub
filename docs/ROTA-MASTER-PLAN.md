@@ -150,7 +150,7 @@ that change who is "right" when two people disagree. Stages 6 to 10 are optional
 stop anywhere.
 
 The sender question (old question 3) is settled: the hub sends from the church's media address
-through Resend. Suggested next step: Nathan answers what is still open in section 9, then build steps A1 to A3 dark
+through Resend. Next step: every blocking decision is made (section 9), so build steps A1 to A3 dark
 while the emails move one at a time (section 2). Nothing is switched before January.
 
 ## 3a. The AV cutover, step by step (planned 2026-12-08, nothing built)
@@ -403,9 +403,9 @@ Also settled earlier: the sender (Resend from the church's media address, 2026-1
 dates in D1 (built and on, 2026-12-03), hub-only email including no Google invites
 (2026-12-08), and the worship import staying in the script (Creative split answer 18).
 
-### Still open, each with a recommended answer
+### Recommendations taken (Nathan, 2026-12-08: "Do it")
 
-| #   | Decision                                  | Recommended answer                                                                                                                                                                                                                                                                                                    |
+| #   | Decision                                  | Decided                                                                                                                                                                                                                                                                                                               |
 | --- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 4   | Who signs off each go?                    | **Nathan plus Josh or Leslie** for the switch-on of `AV_IN_HUB` (A2/A4), cutover day (A5) and the archive (A9). Steps that only add tables or comparisons (A0, A1, A3, A6 report-only, A8) are Nathan's alone. The Media head is told, not asked.                                                                     |
 | 5   | Old Google invites at cutover             | **Leave them, say so once.** `syncCalendar` is deleted at A5; events already on people's calendars stay (deleting them emails everyone a cancellation), and one line in the next Wednesday email says old invites no longer update and points to the calendar feed.                                                   |
