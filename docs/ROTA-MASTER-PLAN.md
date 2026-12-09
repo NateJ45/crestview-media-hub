@@ -162,6 +162,14 @@ that readers never notice, a two-switch cutover with the script first, a watch, 
 The AV rota is bigger (Roster, Training, Setup, sign-in, the draft and the housekeeping all hang
 off it), so it is more steps, not a different method.
 
+**Fast track (Nathan, 2026-12-08: "Fast-track it").** The timings below are shortened to days:
+A1 to A4 are built back to back, the emails (E) move in parallel with a test send to Nathan
+for each instead of two clean sends, and cutover day (A5) comes once the Schedule check and the
+sign-in comparison have shown no difference for a few days of pulls, not four weeks. Accepted
+with it: the cutover may land within three weeks of Christmas Eve. Kept: everything ships dark
+first, cutover is the two switches with the same way back, and the Friday and Wednesday emails
+are on the hub (or still on the script) before the script stops reading the rota.
+
 Every step is its own PR, ships dark, and is safe to stop after. Nothing rota-changing ships
 Thursday to Monday, and no switch moves within three weeks of a special service.
 
