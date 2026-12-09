@@ -87,7 +87,23 @@ export function leadGroups(
 	if (!can(roles ?? [], 'admin.enter')) return [];
 	return adminGroupsFor(roles ?? [], { ...(flags ?? {}), team })
 		.filter((g) => !HUB_GROUPS.includes(g.key))
-		.map((g) => ({ ...g, label: LEAD_LABELS[g.key] ?? g.label }));
+		.map((g) => ({
+			...g,
+			label: LEAD_LABELS[g.key] ?? g.label,
+			// One rota page (2026-12-09): Plan Sundays opens the full rota in edit mode for someone who
+			// may change it; its tabs (draft, events, meetings) stay at /admin/schedule.
+			href: g.key === 'schedule' && mayEditRota(roles, team) ? PLAN_SUNDAYS : g.href
+		}));
+}
+
+/** Where the Lead group's Plan Sundays opens: the full rota with its Edit switch on. */
+export const PLAN_SUNDAYS = '/my/rota?edit=1';
+
+function mayEditRota(roles: Roles, team: LeaderTeam | undefined): boolean {
+	const r = roles ?? [];
+	return team
+		? can(r, 'rota.edit', team)
+		: can(r, 'rota.edit', 'av') || can(r, 'rota.edit', 'creative');
 }
 
 /** Hub settings: the hub-wide destinations this person may open. */

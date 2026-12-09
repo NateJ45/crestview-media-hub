@@ -1,23 +1,22 @@
 <script lang="ts">
-	// The Creative desk's Schedule (docs/DESIGN.md "Creative leaders' desk"): the AV Schedule's own
-	// page with `desk` creative (Photo and Video only, an empty one is open with a cover list), then
+	// The Creative desk's Schedule (docs/DESIGN.md "Creative leaders' desk"): the shared Schedule desk
+	// (ScheduleDesk) with `desk` creative (Photo and Video only, an empty one is open with a cover list), then
 	// one list of what is coming: each Sunday's Photo and Video, the shoots and the Creative events.
-	import type { ComponentProps } from 'svelte';
-	import Schedule from '../../schedule/+page.svelte';
+	import ScheduleDesk from '#lib/components/schedule/ScheduleDesk.svelte';
+	import AdminHeader from '../../AdminHeader.svelte';
 	import { Card, EmptyState, ListRow } from '#lib/components/ui/index.js';
 	import { fmtDay } from '../../format.js';
 	import type { PageProps } from './$types';
 
-	let { data, form, params }: PageProps = $props();
-	type ScheduleProps = ComponentProps<typeof Schedule>;
+	let { data }: PageProps = $props();
 	const SEM = { sunday: 'schedule', shoot: 'shoots', event: 'events' } as const;
 </script>
 
-<Schedule
-	data={data as unknown as ScheduleProps['data']}
-	form={form as unknown as ScheduleProps['form']}
-	{params}
-/>
+<ScheduleDesk {data}>
+	{#snippet header(actions, meta)}
+		<AdminHeader {actions} {meta} />
+	{/snippet}
+</ScheduleDesk>
 
 <Card title="Coming up" figure={String(data.calendar.length)} pad="flush">
 	{#if data.calendar.length}
