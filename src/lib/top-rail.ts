@@ -181,7 +181,7 @@ export function beThereWords(confirmed: boolean): { text: string; tone: 'ok' | '
 export interface SwitchOption {
 	href: string;
 	label: string;
-	icon: 'calendar' | 'mic' | 'jobs';
+	icon: 'calendar' | 'mic' | 'music' | 'jobs';
 }
 
 /**
@@ -202,7 +202,7 @@ export function switchOptions(
 			? [{ href: '/my', label: 'Switch to My Sundays', icon: 'calendar' as const }]
 			: []),
 		...(worship && workspace !== 'worship'
-			? [{ href: '/worship', label: 'Switch to Worship', icon: 'mic' as const }]
+			? [{ href: '/worship', label: 'Switch to Worship', icon: 'music' as const }]
 			: []),
 		// Leaders with a team or worship home lead from inside it (Lead and Hub settings in their
 		// sidebar, lead-nav.ts), so the leader pages are never a workspace to switch to for them.

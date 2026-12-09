@@ -207,6 +207,13 @@
 	const otherTeams = $derived(worshipNow ? [] : focus.other);
 	const current = $derived(worshipNow ? worshipCurrent : workspaceCurrent);
 	const entryFor = (href: string) => sem(semKeyForPath(href) ?? 'fallback');
+	// A workspace in the switcher wears its team's tile, not its landing page's.
+	const optionEntry = (o: Option) =>
+		sem(
+			o.id === 'worship'
+				? 'workspace-worship'
+				: (`workspace-${o.team ?? teamSpaces[0] ?? 'av'}` as const)
+		);
 	// The Academy is a whole area: while you are in it, its other places (the same list as its
 	// tabs, `academyTabs`) open as sub-rows under its item, lit from `academyPlace` (a trainer
 	// lights My jobs, a guide lights Library), and AcademyHeader hides its tab strip. Anywhere
@@ -413,7 +420,7 @@
 					onkeydown={onButtonKey}
 				>
 					{#if currentOption}
-						{@const e = entryFor(currentOption.href)}
+						{@const e = optionEntry(currentOption)}
 						<span class="ni" data-hue={e.hue}><Icon name={e.icon} size={18} /></span>
 						<span class="ws-name">{currentOption.label}</span>
 					{/if}
@@ -421,7 +428,7 @@
 				</button>
 				<ul id="ws-menu" class="ws-menu" hidden={!menuOpen} bind:this={wsMenu}>
 					{#each options as o (o.id)}
-						{@const e = entryFor(o.href)}
+						{@const e = optionEntry(o)}
 						{@const on = isOnOption(o)}
 						<li>
 							{#snippet inside()}

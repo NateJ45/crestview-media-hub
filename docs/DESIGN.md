@@ -647,7 +647,10 @@ page, never a second menu.
   - **Workspace switcher** (one row since 2026-12-01): the workspaces someone can enter are "AV
     Team" and "Creative" (the team workspaces, below), "Worship" (`worship.enter`) and "Leaders"
     (`admin.enter`; "Editing" for the worship leader, who has no rota pages). Shown at two or more, as ONE row
-    under the brand: the current workspace's icon tile, its name and a chevron. Pressing it opens
+    under the brand: the current workspace's icon tile, its name and a chevron. Each workspace
+    wears its team's own tile (`workspace-av` headphones, `workspace-creative` camera,
+    `workspace-worship` music note in `semantics.ts`, 2026-12-09), here and in "Switch to", never
+    its landing page's tile. Pressing it opens
     a small dark menu of links over the nav (the current one has a fill, a tick and "Current" for
     screen readers); Esc, an outside click, Tab and navigation close it, arrows move. It is lighter
     than the destinations under it, as in Plain's sidebar header. `/admin/**` is
