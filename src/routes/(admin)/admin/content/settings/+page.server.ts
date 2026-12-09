@@ -50,7 +50,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		settings,
 		subsplash,
 		// "Who to look for": every name the public pages show, each with a library picture or none.
-		leaderNames: [...new Set([...coordinators, ...settings.creativeLeads])],
+		leaderNames: [
+			...new Set([...coordinators, ...settings.creativeLeads, ...settings.worshipLeads])
+		],
 		photos: ready.filter(isPublicReady).map((m) => {
 			const img = mediaImage(m);
 			return { ref: `media:${m.id}`, src: img.src, alt: m.alt };
@@ -136,6 +138,7 @@ export const actions: Actions = {
 			coverCascadeHours: Number(text(f, 'coverCascadeHours') || NaN),
 			subsplashFeed: f.has('subsplashFeed'),
 			creativeLeads: parseLeads(text(f, 'creativeLeads')),
+			worshipLeads: parseLeads(text(f, 'worshipLeads')),
 			// One hidden field per leader (`leaderPhoto_<name>`); an empty one means no picture.
 			leaderPhotos: Object.fromEntries(
 				[...f.entries()]
@@ -150,6 +153,7 @@ export const actions: Actions = {
 		values.bandRota = before.bandRota;
 		if (!f.has('coverCascadeHours')) values.coverCascadeHours = before.coverCascadeHours;
 		if (!f.has('creativeLeads')) values.creativeLeads = before.creativeLeads;
+		if (!f.has('worshipLeads')) values.worshipLeads = before.worshipLeads;
 		if (!f.has('voiceMinutesCap')) values.voiceMinutesCap = before.voiceMinutesCap;
 		if (!f.has('chatAiDailyCents')) values.chatAiDailyCents = before.chatAiDailyCents;
 		if (!f.has('chatAiPersonLimit')) values.chatAiPersonLimit = before.chatAiPersonLimit;

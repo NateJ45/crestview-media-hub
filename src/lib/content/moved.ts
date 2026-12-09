@@ -6,7 +6,11 @@ export const MOVED = {
 	'/jobs': '/#jobs',
 	'/sunday': '/#sunday',
 	'/get-involved': '/#join',
-	'/team': '/sign-in'
+	'/team': '/sign-in',
+	// Flyer words for the public worship page (2026-12-09).
+	'/sing': '/worship',
+	'/band': '/worship',
+	'/choir': '/worship'
 } as const;
 export type MovedPath = keyof typeof MOVED;
 
@@ -19,9 +23,9 @@ export function movedTo(from: MovedPath, search = ''): string {
 // The Worship workspace moved from /worship to /worship-team (decided 2026-12-09) so /worship can
 // become a public page. Only the CHILDREN redirect for good (308: old emails link to
 // /worship/<file id> and /worship/news); the redirect carries no sign-in state, so the new
-// route's own guard still decides who may read. /worship itself is a TEMPORARY 307 to the
-// workspace until the public page exists (src/routes/(public)/worship/+server.ts): delete that
-// handler when the page is built, never make it permanent. docs/REFERENCE.md "Worship team".
+// route's own guard still decides who may read. /worship itself is the public page, but while
+// the hub setting `bandRota` is off (src/lib/worship-public.ts) it is a TEMPORARY 307 to the
+// workspace (src/routes/(public)/worship/+page.server.ts): never make that permanent. docs/REFERENCE.md "Worship team".
 export const WORSHIP_TEAM = '/worship-team';
 
 /** The new address of an old /worship child (`rest` is 'order', 'news' or a file id), query kept. */

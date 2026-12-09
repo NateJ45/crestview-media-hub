@@ -147,6 +147,16 @@ export const pageDocks: Readonly<Record<string, PageDock>> = {
 		sections: ['desk', 'start', 'deep', 'creative', 'room', 'credit', 'join'],
 		owner: { creative: 'deep', room: 'deep', credit: 'deep' }
 	},
+	'/worship': {
+		items: [
+			{ href: '#ways', label: 'Ways', icon: 'layers', section: 'ways' },
+			{ href: '#sundays', label: 'Sunday', icon: 'calendar', section: 'sundays' },
+			{ href: '#first', label: 'How', icon: 'route', section: 'first' },
+			{ href: '#join', label: 'Join', icon: 'plus', section: 'join' }
+		],
+		sections: ['ways', 'sundays', 'first', 'faq', 'join'],
+		owner: { faq: 'join' }
+	},
 	'/watch': {
 		items: [
 			{ href: '#player', label: 'Live', icon: 'live', section: 'player' },
@@ -171,6 +181,13 @@ export const homePage = {
 	href: '/',
 	label: 'Home',
 	blurb: 'The jobs, the path, this Sunday'
+} as const;
+
+/** The worship page's Menu row: added only while the page is on (`worshipPublicOn`). */
+export const worshipMenuPage = {
+	href: '/worship',
+	label: 'Worship',
+	blurb: 'Sing or play on Sunday'
 } as const;
 
 /** The few pages beyond home, listed in the Menu. */

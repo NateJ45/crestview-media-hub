@@ -149,7 +149,8 @@ const PAGE_SLUG_BY_PATH: Record<string, string> = {
 	'/learn': 'learn',
 	'/watch': 'watch',
 	'/try': 'try',
-	'/creative': 'creative'
+	'/creative': 'creative',
+	'/worship': 'worship'
 };
 export function editSlugFor(pathname: string): string | null {
 	return PAGE_SLUG_BY_PATH[pathname.replace(/(.)\/+$/, '$1')] ?? null;

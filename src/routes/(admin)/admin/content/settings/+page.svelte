@@ -66,6 +66,7 @@
 		cascadeHours: String(s.coverCascadeHours),
 		feed: s.subsplashFeed,
 		leads: s.creativeLeads.join(', '),
+		wleads: s.worshipLeads.join(', '),
 		faces: JSON.stringify(s.leaderPhotos)
 	});
 	const first = untrack(() => snap(data.settings));
@@ -104,6 +105,7 @@
 	);
 	let feed = $state(start?.subsplashFeed ?? first.feed);
 	let leads = $state(start?.creativeLeads?.join(', ') ?? first.leads);
+	let wleads = $state(start?.worshipLeads?.join(', ') ?? first.wleads);
 	let faces = $state<Record<string, string>>(
 		untrack(() => start?.leaderPhotos ?? data.settings.leaderPhotos)
 	);
@@ -136,6 +138,7 @@
 			cascadeHours !== saved.cascadeHours ||
 			feed !== saved.feed ||
 			leads !== saved.leads ||
+			wleads !== saved.wleads ||
 			JSON.stringify(faces) !== saved.faces
 	);
 	const guard = useUnsavedGuard(() => dirty);
@@ -159,8 +162,9 @@
 			id: 'people',
 			label: 'Leaders and faces',
 			summary: `${facesSet} of ${data.leaderNames.length} faces set`,
-			changed: leads !== saved.leads || JSON.stringify(faces) !== saved.faces,
-			problem: bad('creativeLeads', 'leaderPhotos')
+			changed:
+				leads !== saved.leads || wleads !== saved.wleads || JSON.stringify(faces) !== saved.faces,
+			problem: bad('creativeLeads', 'worshipLeads', 'leaderPhotos')
 		},
 		{
 			id: 'chat',
@@ -284,6 +288,7 @@
 					cascadeHours = s.cascadeHours;
 					feed = s.feed;
 					leads = s.leads;
+					wleads = s.wleads;
 					faces = JSON.parse(s.faces);
 				}
 				saved = {
@@ -309,6 +314,7 @@
 					cascadeHours,
 					feed,
 					leads,
+					wleads,
 					faces: JSON.stringify(faces)
 				};
 				base = d?.updatedAt ?? data.doc?.updatedAt ?? base;
@@ -416,6 +422,23 @@
 									bind:value={leads}
 									error={problem('creativeLeads')}
 									hint="Who the Creative page tells people to find, with commas between. First names only."
+								/>
+							</SettingsGroup>
+							<SettingsGroup
+								id="hs-worship"
+								title="Worship leaders"
+								sem="coordinators"
+								state={wleads.trim() ? 'Set' : 'Not set'}
+								tone={wleads.trim() ? 'ok' : 'neutral'}
+								pad="body"
+							>
+								<Field
+									label="First names"
+									id="hs-wleads"
+									name="worshipLeads"
+									bind:value={wleads}
+									error={problem('worshipLeads')}
+									hint="Who the worship page tells people to find, with commas between. First names only."
 								/>
 							</SettingsGroup>
 							<SettingsGroup

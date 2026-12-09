@@ -8,7 +8,8 @@
 	import {
 		coordinatorList,
 		coordinators as fallbackNames,
-		creativeLeads
+		creativeLeads,
+		worshipLeads
 	} from '#lib/content/involved.js';
 
 	import type { Block, LiveData } from '#lib/blocks/types.js';
@@ -48,7 +49,8 @@
 	const blocks = $derived(
 		fillPageTokens(authored, {
 			coordinators: coordinatorList(page.data.coordinators ?? fallbackNames),
-			creativeLeads: coordinatorList(page.data.settings?.creativeLeads ?? creativeLeads)
+			creativeLeads: coordinatorList(page.data.settings?.creativeLeads ?? creativeLeads),
+			worshipLeads: coordinatorList(page.data.settings?.worshipLeads ?? worshipLeads)
 		})
 	);
 

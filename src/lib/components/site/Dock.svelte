@@ -22,7 +22,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import ThemeChoice from '#lib/components/ThemeChoice.svelte';
 	import TextSizeChoice from '#lib/components/TextSizeChoice.svelte';
-	import { dockFor, homePage, morePages } from '#lib/content/hub.js';
+	import { dockFor, homePage, morePages, worshipMenuPage } from '#lib/content/hub.js';
+	import { worshipPublicOn } from '#lib/worship-public.js';
 	import { resolvePhoto } from '#lib/blocks/photos.js';
 	import { photos, photoSrc, photoSrcset } from '#lib/content/photos.js';
 	import { tryHref } from '#lib/content/involved.js';
@@ -168,7 +169,8 @@
 		'/': photos.hero.stem,
 		'/creative': photos.christmasEve.stem,
 		'/watch': photos.stream.stem,
-		'/learn': photos.sound.stem
+		'/learn': photos.sound.stem,
+		'/worship': photos.sound.stem
 	};
 	const menuPhoto = (href: string) =>
 		MENU_PHOTO[href]
@@ -188,7 +190,10 @@
 		dock.sections.length ? pastHero && !joinInView : path !== '/try' && !path.startsWith('/try/')
 	);
 	/** Menu: home first when away from home (the Dock no longer leads there), then the other pages. */
-	const menuPages = $derived(path === '/' ? morePages : [homePage, ...morePages]);
+	const menuPages = $derived.by(() => {
+		const more = worshipPublicOn(page.data.settings) ? [...morePages, worshipMenuPage] : morePages;
+		return path === '/' ? more : [homePage, ...more];
+	});
 
 	// Touch screens: out of the way while a closing-form field has focus (the on-screen keyboard
 	// and the Dock would otherwise cover the field). Back on blur.

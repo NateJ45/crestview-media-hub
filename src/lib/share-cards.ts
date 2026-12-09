@@ -108,6 +108,14 @@ export const SHARE_CARDS = {
 		icon: 'camera',
 		photo: '8-christmas-eve-balcony'
 	}),
+	'sing-play': card({
+		key: 'sing-play',
+		eyebrow: 'Crestview worship',
+		title: 'Sing or play with us',
+		line: 'The worship band and the choir',
+		icon: 'mic',
+		photo: '2-sound-desk-worship-leader'
+	}),
 	'sign-in': card({
 		key: 'sign-in',
 		eyebrow: TEAM,
@@ -261,6 +269,7 @@ const PREFIXES: ReadonlyArray<readonly [string, ShareCardKey]> = [
 	['/learn', 'learn'],
 	['/try', 'try'],
 	['/creative', 'creative'],
+	['/worship', 'sing-play'],
 	['/sign-in', 'sign-in'],
 	['/sign-out', 'sign-in'],
 	['/welcome', 'sundays'],

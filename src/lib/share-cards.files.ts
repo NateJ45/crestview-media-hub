@@ -7,6 +7,7 @@ export const SHARE_FILES: Record<string, string> = {
 	try: '/share/try.jpg?v=a796d15d53',
 	creative: '/share/creative.jpg?v=0bd0b9fda8',
 	'creative-plain': '/share/creative-plain.jpg?v=3a765393ab',
+	'sing-play': '/share/sing-play.jpg?v=d1204851cf',
 	'sign-in': '/share/sign-in.png?v=204883dab5',
 	sundays: '/share/sundays.png?v=9f5702b22f',
 	'this-sunday': '/share/this-sunday.png?v=273ee5adf6',

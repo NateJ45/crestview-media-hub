@@ -22,6 +22,7 @@ export const ANALYTICS_SITES: Readonly<Record<string, string>> = {
 export const ANALYTICS_PATHS: ReadonlySet<string> = new Set([
 	'/',
 	'/creative',
+	'/worship',
 	'/watch',
 	'/learn',
 	'/try',

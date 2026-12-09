@@ -46,7 +46,7 @@ The screenshots of the signed-in areas use the app's fixture data, so every name
 **For someone thinking about joining**
 
 - One public landing page: the jobs, what a Sunday is like, this Sunday's times, and a "Try a Sunday" form that lands on the coordinators' board.
-- Creative, Watch and Learn pages, with free training anyone can read before they sign up.
+- Creative, Watch and Learn pages, with free training anyone can read before they sign up, and a Worship page that invites people to sing or play with the worship team.
 
 **For a volunteer**
 

@@ -9,19 +9,26 @@
 	import { page } from '$app/state';
 	import type { LeaderGroup } from '#lib/blocks/types.js';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
-	import { coordinators as fallbackNames, creativeLeads } from '#lib/content/involved.js';
+	import {
+		coordinators as fallbackNames,
+		creativeLeads,
+		worshipLeads
+	} from '#lib/content/involved.js';
 	import type { Photo } from '#lib/content/photos.js';
 
 	let { group, id }: { group: LeaderGroup; id: string } = $props();
 
 	const ROLE: Record<LeaderGroup, string> = {
 		coordinators: 'AV leader',
-		creativeLeads: 'Creative lead'
+		creativeLeads: 'Creative lead',
+		worshipLeads: 'Worship leader'
 	};
 	const names = $derived<string[]>(
 		group === 'creativeLeads'
 			? (page.data.settings?.creativeLeads ?? creativeLeads)
-			: (page.data.coordinators ?? fallbackNames)
+			: group === 'worshipLeads'
+				? (page.data.settings?.worshipLeads ?? worshipLeads)
+				: (page.data.coordinators ?? fallbackNames)
 	);
 	const faces = $derived<Record<string, Photo>>(page.data.leaderFaces ?? {});
 </script>
