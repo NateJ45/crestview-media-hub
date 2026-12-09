@@ -7,6 +7,7 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { Button, Card, Field, FormLayout } from '#lib/components/ui/index.js';
+	import NewsCoverField from '#lib/components/content/NewsCoverField.svelte';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
@@ -21,7 +22,15 @@
 	import { page } from '$app/state';
 	import { backLink } from '#lib/back-link.js';
 
-	type Values = { title: string; body: string; audience: string; pinUntil: string; note: string };
+	type Values = {
+		title: string;
+		body: string;
+		audience: string;
+		pinUntil: string;
+		cover?: string;
+		coverNoPeople?: boolean;
+		note: string;
+	};
 	type FormShape = {
 		message?: string;
 		field?: string;
@@ -38,7 +47,9 @@
 		title: data.doc.title,
 		body: data.doc.body,
 		audience: data.doc.audience as string,
-		pinUntil: data.doc.pinUntil
+		pinUntil: data.doc.pinUntil,
+		cover: data.doc.cover,
+		coverNoPeople: data.doc.coverNoPeople
 	});
 	let saved = $state(untrack(fromData));
 	const start = untrack(() => (form as FormShape)?.values ?? { ...fromData(), note: '' });
@@ -46,6 +57,8 @@
 	let body = $state(start.body);
 	let audience = $state(start.audience);
 	let pinUntil = $state(start.pinUntil);
+	let cover = $state(start.cover ?? '');
+	let coverNoPeople = $state(start.coverNoPeople ?? false);
 	let note = $state('');
 	let base = $state(untrack(() => data.doc.updatedAt));
 	let tab = $state<'write' | 'preview'>('write');
@@ -66,7 +79,9 @@
 		title !== saved.title ||
 			body !== saved.body ||
 			audience !== saved.audience ||
-			pinUntil !== saved.pinUntil
+			pinUntil !== saved.pinUntil ||
+			cover !== saved.cover ||
+			(!!cover && coverNoPeople !== saved.coverNoPeople)
 	);
 	const guard = useUnsavedGuard(() => dirty);
 	const links = $derived(
@@ -128,8 +143,10 @@
 					body = data.doc.body;
 					audience = data.doc.audience;
 					pinUntil = data.doc.pinUntil;
+					cover = data.doc.cover;
+					coverNoPeople = data.doc.coverNoPeople;
 				}
-				saved = { title, body, audience, pinUntil };
+				saved = { title, body, audience, pinUntil, cover, coverNoPeople };
 				base = d?.updatedAt ?? data.doc.updatedAt;
 				await update({ reset: false, invalidateAll: false });
 			} else {
@@ -226,6 +243,14 @@
 						{/if}
 					</div>
 				</div>
+
+				<NewsCoverField
+					bind:cover
+					bind:noPeople={coverNoPeople}
+					choices={data.coverChoices}
+					canUpload={data.canUpload}
+					error={f?.field === 'cover' ? (f.message ?? null) : null}
+				/>
 
 				<BlockEditor
 					bind:value={body}

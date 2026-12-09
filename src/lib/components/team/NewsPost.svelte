@@ -6,6 +6,7 @@
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
+	import NewsThumb from '#lib/components/team/NewsThumb.svelte';
 	import { BlockBody } from '#lib/editor/index.js';
 	import { canEditNewsFor } from '#lib/worship-access.js';
 	import { audienceShort, audienceTone } from '#lib/news-view.js';
@@ -22,6 +23,7 @@
 			slug: string;
 			title: string;
 			doc: ParsedDoc;
+			cover: { src: string; alt: string } | null;
 			audience: Audience;
 			pinned: boolean;
 			publishedAt: string;
@@ -43,6 +45,7 @@
 
 <article class="post">
 	<BackLink href="/my/news" label="Team news" />
+	<NewsThumb cover={post.cover} audience={post.audience} banner />
 	<header>
 		<p class="facts">
 			<Badge tone={audienceTone(post.audience)}>{audienceShort(post.audience)}</Badge>

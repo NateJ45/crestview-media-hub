@@ -64,16 +64,31 @@ export interface AnnouncementMeta {
 	audience: Audience;
 	/** yyyy-MM-dd: pinned through the end of this day; null = not pinned. */
 	pinUntil: string | null;
+	/** An optional cover picture, `media:<id>` (the rule is `mediaUsable`, see server/news-cover.ts). */
+	cover?: string;
+	/** A leader's "Nobody is in this picture" tick, for a cover with no release. Only with a cover. */
+	coverNoPeople?: boolean;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** The library id inside `media:<id>`, else null. */
+export function coverId(ref: unknown): string | null {
+	const r = typeof ref === 'string' ? /^media:([a-z0-9][a-z0-9-]{0,63})$/.exec(ref) : null;
+	return r ? r[1] : null;
+}
+
 export function readAnnouncementMeta(meta: Meta | null | undefined): AnnouncementMeta {
 	const m = (meta ?? {}) as Record<string, unknown>;
-	return {
+	const out: AnnouncementMeta = {
 		audience: isAudience(m.audience) ? m.audience : 'all',
 		pinUntil: typeof m.pinUntil === 'string' && DAY.test(m.pinUntil) ? m.pinUntil : null
 	};
+	if (coverId(m.cover)) {
+		out.cover = m.cover as string;
+		if (m.coverNoPeople === true) out.coverNoPeople = true;
+	}
+	return out;
 }
 
 export const isPinned = (m: AnnouncementMeta, today: string) => !!m.pinUntil && m.pinUntil >= today;
@@ -105,6 +120,9 @@ export interface NewsItem {
 	audience: Audience;
 	pinned: boolean;
 	pinUntil: string | null;
+	/** The cover as saved (`media:<id>`), or '': not yet checked for use. */
+	cover: string;
+	coverNoPeople: boolean;
 	publishedAt: string;
 	by: string;
 	/** Published after the reader last opened Team news. */

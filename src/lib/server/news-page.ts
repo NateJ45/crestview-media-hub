@@ -1,18 +1,17 @@
 // Shapes a published item for the Team news list and post page: the words the list filters and
-// searches (plain text, no markup), the first picture, and whether the post names the reader's
-// own job or service. Pure; the audience rule itself stays `fitsReader` (announcements.ts).
-import { parseWiki, plainText, type ParsedDoc } from '#lib/editor/index.js';
+// searches (plain text, no markup), its cover picture, and whether the post names the reader's
+// own job or service. Pure; the audience rule itself stays `fitsReader` (announcements.ts) and
+// the cover rule `coverViews` (news-cover.ts).
+import { parseWiki, plainText } from '#lib/editor/index.js';
 import type { NewsItem, Reader } from '#lib/announcements.js';
 import { excerptOf } from '#lib/news-view.js';
+import type { CoverView } from './news-cover.js';
 
-/** The first picture in a body, or null. Only src values the editor already vetted. */
-export function firstPicture(doc: ParsedDoc): string | null {
-	for (const b of doc.blocks) if (b.t === 'image') return b.src;
-	return null;
-}
+/** What the list and the post draw of a cover: the address and the picture's own words. */
+export type CoverShown = Pick<CoverView, 'src' | 'alt' | 'width' | 'height'>;
 
 /** One row of the list: no body markup, just what the page needs to draw and search. */
-export function listRow(n: NewsItem, reader: Reader) {
+export function listRow(n: NewsItem, reader: Reader, cover: CoverShown | null = null) {
 	const doc = parseWiki(n.body);
 	const text = plainText(doc);
 	return {
@@ -25,7 +24,7 @@ export function listRow(n: NewsItem, reader: Reader) {
 		unread: n.unread,
 		text,
 		excerpt: excerptOf(text),
-		picture: firstPicture(doc),
+		cover,
 		forMe: !reader.seesAll && (reader.jobs.has(n.audience) || reader.services.has(n.audience))
 	};
 }

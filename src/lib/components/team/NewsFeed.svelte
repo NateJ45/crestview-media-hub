@@ -33,7 +33,7 @@
 		by: string;
 		unread: boolean;
 		excerpt: string;
-		picture: string | null;
+		cover: { src: string; alt: string } | null;
 		audience: Audience;
 	};
 	let { items, today, showMine }: { items: Row[]; today: string; showMine: boolean } = $props();
@@ -153,7 +153,7 @@
 			<section class="featured" aria-label="Pinned">
 				{#each featured as n (n.slug)}
 					<a class="card" href="/my/news/{n.slug}" data-sveltekit-preload-data="off">
-						<NewsThumb picture={n.picture} audience={n.audience} feature />
+						<NewsThumb cover={n.cover} audience={n.audience} feature />
 						<span class="body">
 							<span class="facts">
 								<span class="pin"><Icon name="pushpin" size={14} stroke={2.2} />Pinned</span>
@@ -176,7 +176,7 @@
 					{#each g.items as n (n.slug)}
 						<li>
 							<a class="row" href="/my/news/{n.slug}" data-sveltekit-preload-data="off">
-								<NewsThumb picture={n.picture} audience={n.audience} />
+								<NewsThumb cover={n.cover} audience={n.audience} />
 								<span class="body">
 									<span class="facts">{@render meta(n)}</span>
 									<span class="t">{n.title}</span>

@@ -13,9 +13,16 @@
 
 	let {
 		onDone,
-		posterChoices = []
+		posterChoices = [],
+		pictureOnly = false,
+		stayHere = false
 	}: {
-		onDone?: () => void;
+		/** Called with the new library id once it is stored. */
+		onDone?: (id: string) => void;
+		/** A picture only (a news cover): no video. */
+		pictureOnly?: boolean;
+		/** Stay on this page instead of opening the new item in the library. */
+		stayHere?: boolean;
 		/** Library pictures a video may use as its poster. */
 		posterChoices?: { id: string; alt: string; src: string }[];
 	} = $props();
@@ -52,7 +59,9 @@
 		if (preview) URL.revokeObjectURL(preview);
 		file = f;
 		preview = f ? URL.createObjectURL(f) : '';
-		if (f && f.type.startsWith('video/') && f.type !== 'video/mp4')
+		if (pictureOnly && f && !f.type.startsWith('image/'))
+			problem = 'Use a JPEG, PNG or WebP picture.';
+		else if (f && f.type.startsWith('video/') && f.type !== 'video/mp4')
 			problem = 'Use an MP4 video (H.264).';
 		else if (f?.type === 'video/mp4' && f.size > VIDEO_BYTES)
 			problem = videoOverWords(f.size, VIDEO_BYTES);
@@ -113,8 +122,8 @@
 				message?: string;
 			} | null;
 			if (!out?.ok) throw new Error(out?.message ?? 'It did not save. Try again.');
-			onDone?.();
-			await goto(`/admin/media/${out.id}`);
+			onDone?.(out.id ?? '');
+			if (!stayHere) await goto(`/admin/media/${out.id}`);
 		} catch (err) {
 			problem =
 				err instanceof Error && err.message.length > 12
@@ -163,12 +172,18 @@
 			class="visually-hidden"
 			type="file"
 			tabindex="-1"
-			aria-label="Choose a picture or video"
-			accept="image/jpeg,image/png,image/webp,video/mp4"
+			aria-label={pictureOnly ? 'Choose a picture' : 'Choose a picture or video'}
+			accept={pictureOnly
+				? 'image/jpeg,image/png,image/webp'
+				: 'image/jpeg,image/png,image/webp,video/mp4'}
 			onchange={(e) => pick(e.currentTarget.files?.[0] ?? null)}
 		/>
 		{#if !file}
-			<p class="zn">A JPEG, PNG or WebP picture, or an MP4 video (H.264) up to 20 MB.</p>
+			<p class="zn">
+				{pictureOnly
+					? 'A JPEG, PNG or WebP picture.'
+					: 'A JPEG, PNG or WebP picture, or an MP4 video (H.264) up to 20 MB.'}
+			</p>
 		{/if}
 	</div>
 

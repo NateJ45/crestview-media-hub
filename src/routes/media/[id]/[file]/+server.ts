@@ -19,6 +19,9 @@ import {
 } from '#lib/server/media.js';
 import { isGearPhoto } from '#lib/server/gear.js';
 import { isPrepMedia } from '#lib/server/prep.js';
+import { isNewsCover } from '#lib/server/news-cover.js';
+import { readerFor } from '#lib/server/announcements.js';
+import { todayIso } from '#lib/server/db.js';
 import { isReviewVideo } from '#lib/server/video-review.js';
 import { mediaResponse, PUBLIC_MEDIA_CACHE } from '#lib/server/media-serve.js';
 import type { RequestHandler } from './$types';
@@ -56,6 +59,20 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
 		!!locals.user &&
 		(can(locals.roles, 'prep.read') || can(locals.roles, 'loop.view')) &&
 		(await isPrepMedia(env.DB, m.id));
+	// A Team news cover was checked when saved and is checked again here: signed-in readers of
+	// that live post only (docs/REFERENCE.md "Team news and email words"), never public.
+	const mayNews =
+		!open &&
+		!mayManage &&
+		!mayGear &&
+		!mayPrep &&
+		!!locals.user &&
+		(can(locals.roles, 'team.enter') || can(locals.roles, 'worship.enter')) &&
+		!isVideo(m)
+			? await isNewsCover(env.DB, m.id, () =>
+					readerFor(env.DB, locals.rota, locals.roles, todayIso())
+				)
+			: false;
 	// A video under review needs no release either: signed-in review people only (docs/REFERENCE.md "Video
 	// review"). It never reaches a public page, because public pages need isPublicReady.
 	const mayReview =
@@ -63,12 +80,14 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
 		!mayManage &&
 		!mayGear &&
 		!mayPrep &&
+		!mayNews &&
 		!!locals.user &&
 		can(locals.roles, 'reviews.read') &&
 		isVideo(m)
 			? await isReviewVideo(env.DB, m.id)
 			: false;
-	if (!open && !mayManage && !mayGear && !mayPrep && !mayReview) error(404, 'Not found');
+	if (!open && !mayManage && !mayGear && !mayPrep && !mayNews && !mayReview)
+		error(404, 'Not found');
 	const res = await mediaResponse(env.MEDIA, key, {
 		range: isVideo(m) && params.file === 'video.mp4' ? request.headers.get('range') : null,
 		type,

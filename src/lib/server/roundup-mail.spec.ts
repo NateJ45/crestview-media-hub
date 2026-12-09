@@ -41,13 +41,36 @@ const person = (rota: string): Person => ({
 	guardian: ''
 });
 
-async function newsItem(title: string, body = 'Placeholder words.', audience = 'all') {
+function libraryPicture(id: string, release: boolean) {
+	(db as unknown as { raw: { prepare(s: string): { run(...a: unknown[]): void } } }).raw
+		.prepare(
+			`INSERT INTO media (id, name, alt, mime, width, height, sizes, bytes, release_on_file, release_by, release_at, created_at, created_by, updated_at, updated_by)
+			 VALUES (?, ?, 'A plain graphic', 'image/jpeg', 1920, 1080, '[640,1920]', 1000, ?, ?, ?, '2026-12-01', 'x', '2026-12-01', 'x')`
+		)
+		.run(id, id, release ? 1 : 0, release ? 'Jess' : '', release ? '2026-12-01' : null);
+}
+
+async function newsItem(
+	title: string,
+	body = 'Placeholder words.',
+	audience = 'all',
+	cover?: { ref: string; noPeople?: boolean }
+) {
 	const made = await createAnnouncement(db, title, 'Pat', THU);
 	if (!made.ok) throw new Error(made.problem);
 	await saveDraft(
 		db,
 		made.doc.id,
-		{ title, body, meta: { audience, pinUntil: null }, note: 'new' },
+		{
+			title,
+			body,
+			meta: {
+				audience,
+				pinUntil: null,
+				...(cover ? { cover: cover.ref, coverNoPeople: !!cover.noPeople } : {})
+			},
+			note: 'new'
+		},
 		'Pat',
 		THU
 	);
@@ -113,6 +136,34 @@ describe('roundup mail', () => {
 			.prepare(`SELECT COUNT(*) AS n, MIN(by_person) AS by FROM news_sends`)
 			.first<{ n: number; by: string }>();
 		expect(rows).toEqual({ n: 1, by: 'Pat' });
+	});
+
+	it('shows a post’s cover across the top only when the picture is public-ready', async () => {
+		libraryPicture('cover-ready', true);
+		libraryPicture('cover-private', false);
+		const withCover = await newsItem('Placeholder news', 'Words.', 'all', {
+			ref: 'media:cover-ready'
+		});
+		// A leader's "nobody is in it" tick is enough in the hub, never in an email.
+		const privateCover = await newsItem('Placeholder private', 'Words.', 'all', {
+			ref: 'media:cover-private',
+			noPeople: true
+		});
+		const noCover = await newsItem('Placeholder plain');
+		for (const slug of [withCover, privateCover, noCover])
+			await markNewsSent(db, { slug, by: 'Pat', recipients: 2 }, THU);
+		await run({}, THU);
+		const bySubject = (s: string) => sent().filter((m) => m.subject === s);
+		const ready = bySubject('Placeholder news');
+		expect(ready.length).toBe(2);
+		expect(ready[0].html).toContain('https://hub.example.org/media/cover-ready/640.jpg');
+		// The plain-text twin skips the picture.
+		expect(ready[0].text).not.toContain('cover-ready');
+		for (const subject of ['Placeholder private', 'Placeholder plain'])
+			for (const m of bySubject(subject)) {
+				expect(m.html).not.toContain('/media/cover-private');
+				expect(m.html).not.toContain('/media/cover-ready');
+			}
 	});
 
 	it('leaves out someone who turned team news emails off', async () => {
