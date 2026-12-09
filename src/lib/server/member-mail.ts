@@ -179,6 +179,7 @@ export async function sendToMember(run: Run, item: Outgoing): Promise<Outcome> {
 			settings: item.setting ? `${run.origin}/my/settings#email` : undefined
 		});
 		let ok = false;
+		let limited = 0;
 		for (const reader of readers) {
 			const base: Mail = { fromName: FROM_NAME, tag: item.kind, ...mail, to: reader.to };
 			const result = await sendMail(
@@ -187,6 +188,17 @@ export async function sendToMember(run: Run, item: Outgoing): Promise<Outcome> {
 				run.deps
 			);
 			ok = result.ok || ok;
+			if (!result.ok && result.reason === 'limited') limited++;
+		}
+		// The day's sends are used up (mail.ts reserveSend): wait for tomorrow without spending a try.
+		if (!ok && limited === readers.length) {
+			await db
+				.prepare(
+					`UPDATE member_mail SET state = 'failed', tries = MAX(tries - 1, 0) WHERE kind = ? AND ref = ? AND person = ?`
+				)
+				.bind(kind, item.ref, person)
+				.run();
+			return 'failed';
 		}
 		await db
 			.prepare(`UPDATE member_mail SET state = ? WHERE kind = ? AND ref = ? AND person = ?`)
