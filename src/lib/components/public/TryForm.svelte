@@ -18,7 +18,7 @@
 	import type { JobKey } from '#lib/content/hub.js';
 	import { sundayWords, TRY_JOB_NAMES } from '#lib/components/site/helpers.js';
 
-	type Choice = 'any' | JobKey;
+	type Choice = 'any' | JobKey | 'sing' | 'play' | 'choir';
 
 	let {
 		values = {},
@@ -28,6 +28,7 @@
 		idPrefix = 'try',
 		layout = 'card',
 		sunday = null,
+		team = 'media',
 		eagerCheck = false,
 		dock = false,
 		onbusy,
@@ -44,6 +45,8 @@
 		layout?: 'card' | 'closing';
 		/** The Sunday picked on a shadow-a-Sunday tile (yyyy-mm-dd); null = any Sunday. */
 		sunday?: string | null;
+		/** worship: the /worship page's three choices (sing, play, choir) instead of the jobs. */
+		team?: 'media' | 'worship';
 		/** The /try page: start the bot check on load, not on the first focus. */
 		eagerCheck?: boolean;
 		/** The caller draws the Send button itself (the sheet's docked footer): none is drawn here. */
@@ -56,7 +59,7 @@
 		onresult?: (result: ActionResult, asked: { job: string; sunday: string | null }) => void;
 	} = $props();
 
-	const choices: { key: Choice; name: string; hint: string }[] = [
+	const mediaChoices: { key: Choice; name: string; hint: string }[] = [
 		{ key: 'any', name: TRY_JOB_NAMES.any, hint: 'Come and see what suits you' },
 		{ key: 'sound', name: TRY_JOB_NAMES.sound, hint: 'What everyone hears' },
 		{ key: 'pp', name: TRY_JOB_NAMES.pp, hint: 'The words on the screens' },
@@ -65,18 +68,41 @@
 		{ key: 'photo', name: TRY_JOB_NAMES.photo, hint: 'Services and events, for socials and print' },
 		{ key: 'video', name: TRY_JOB_NAMES.video, hint: 'Filming and cutting short clips' }
 	];
-	const pick = (...keys: Choice[]) => choices.filter((c) => keys.includes(c.key));
-	const groups = [
-		{ id: 'any', title: '', items: pick('any') },
-		{ id: 'tech', title: 'Sunday tech', items: pick('sound', 'pp', 'stream', 'cam') },
-		{ id: 'creative', title: 'Creative team', items: pick('photo', 'video') }
+	const worshipChoices: { key: Choice; name: string; hint: string }[] = [
+		{ key: 'sing', name: TRY_JOB_NAMES.sing, hint: 'Lead vocals or harmonies' },
+		{ key: 'play', name: TRY_JOB_NAMES.play, hint: 'Guitar, keys, bass, drums and more' },
+		{ key: 'choir', name: TRY_JOB_NAMES.choir, hint: 'Sing in the Traditional service' }
 	];
+	// svelte-ignore state_referenced_locally
+	const worship = team === 'worship';
+	const choices = worship ? worshipChoices : mediaChoices;
+	const pick = (...keys: Choice[]) => choices.filter((c) => keys.includes(c.key));
+	const groups = worship
+		? [{ id: 'worship', title: '', items: choices }]
+		: [
+				{ id: 'any', title: '', items: pick('any') },
+				{ id: 'tech', title: 'Sunday tech', items: pick('sound', 'pp', 'stream', 'cam') },
+				{ id: 'creative', title: 'Creative team', items: pick('photo', 'video') }
+			];
+	/** The tile's icon: a job's own, the heart for "not sure", the worship ones by key. */
+	const iconOf = (key: Choice) =>
+		key === 'any'
+			? 'heart'
+			: key === 'sing' || key === 'choir'
+				? 'mic'
+				: key === 'play'
+					? 'music'
+					: jobIcon[key];
+	const hueOf = (key: Choice) =>
+		key === 'any' || key === 'sing' || key === 'play' || key === 'choir'
+			? 'var(--acc)'
+			: `var(--${key})`;
 	// svelte-ignore state_referenced_locally
 	let name = $state(values.name ?? '');
 	// svelte-ignore state_referenced_locally
 	let contact = $state(values.contact ?? '');
 	// svelte-ignore state_referenced_locally
-	let picked = $state<string[]>(values.jobs?.length ? values.jobs : [job]);
+	let picked = $state<string[]>(values.jobs?.length ? values.jobs : worship ? [] : [job]);
 	// Tick as many as you like; "Not sure yet" stands alone, so ticking it clears the rest and
 	// ticking a job clears it. The server applies the same rule (pickJobs).
 	function toggle(key: string, on: boolean) {
@@ -156,7 +182,7 @@
 			<legend>
 				<span class="num" aria-hidden="true">1</span>
 				<span class="q">
-					Which sounds like you?
+					{worship ? 'What would you like to do?' : 'Which sounds like you?'}
 					<span class="many">Pick as many as you like.</span>
 				</span>
 			</legend>
@@ -171,7 +197,7 @@
 							onchange={(e) => toggle(c.key, e.currentTarget.checked)}
 						/>
 						<span class="tic" aria-hidden="true">
-							<Icon name={c.key === 'any' ? 'heart' : jobIcon[c.key]} size={24} />
+							<Icon name={iconOf(c.key)} size={24} />
 						</span>
 						<span class="tnm">{c.name}</span>
 						<span class="hint">{c.hint}</span>
@@ -242,8 +268,8 @@
 				{checking && asking ? 'Tick the box above to send' : 'Send it'}
 			</Button>
 			<p class="small">
-				We only use this to get in touch about the Media Team. Nothing to sign, and no pressure to
-				come back.
+				We only use this to get in touch about the {worship ? 'worship team' : 'Media Team'}.
+				Nothing to sign, and no pressure to come back.
 			</p>
 		</div>
 	{:else}
@@ -277,7 +303,8 @@
 
 		<fieldset class="jobs" aria-describedby={errors.job ? `${idPrefix}-job-err` : undefined}>
 			<legend>
-				Which jobs would you like to try? <span class="many">Pick as many as you like.</span>
+				{worship ? 'What would you like to do?' : 'Which jobs would you like to try?'}
+				<span class="many">Pick as many as you like.</span>
 			</legend>
 			{#each groups as g (g.id)}
 				<div
@@ -296,12 +323,8 @@
 									checked={picked.includes(c.key)}
 									onchange={(e) => toggle(c.key, e.currentTarget.checked)}
 								/>
-								<span
-									class="ic"
-									style:color={c.key === 'any' ? 'var(--acc)' : `var(--${c.key})`}
-									aria-hidden="true"
-								>
-									<Icon name={c.key === 'any' ? 'heart' : jobIcon[c.key]} size={22} />
+								<span class="ic" style:color={hueOf(c.key)} aria-hidden="true">
+									<Icon name={iconOf(c.key)} size={22} />
 								</span>
 								<span class="nm">{c.name}</span>
 								<span class="hint">{c.hint}</span>
@@ -344,8 +367,8 @@
 					{checking && asking ? 'Tick the box above to send' : 'Send it'}
 				</Button>
 				<p class="small">
-					We only use this to get in touch about the Media Team. Nothing to sign, and no pressure to
-					come back.
+					We only use this to get in touch about the {worship ? 'worship team' : 'Media Team'}.
+					Nothing to sign, and no pressure to come back.
 				</p>
 			{/if}
 		</div>

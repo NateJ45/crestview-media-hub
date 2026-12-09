@@ -2,7 +2,13 @@
 // API refusals, nothing logged, and enquiries routed by team. Fake fetch only; placeholder addresses.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { saveEnquiry, listEnquiries, type EnquiryJob } from './enquiries';
+import {
+	enquiryTeams,
+	saveEnquiry,
+	listEnquiries,
+	validateEnquiry,
+	type EnquiryJob
+} from './enquiries';
 import { notifyCoordinators } from './enquiry-notify';
 import { enquiryMail, enquiryRecipients, rosterFirstName, signInMail } from './hub-mail';
 import {
@@ -309,6 +315,14 @@ describe('enquiries by team', () => {
 		member.run('lee@example.org', 'email', 'lead', null);
 		member.run('casey', 'rota', 'member', null);
 		member.run('old@example.org', 'email', 'lead', '2026-12-02');
+		// Leslie-style worship lead, by email, plus one ended and one plain member.
+		const worship = db.raw.prepare(
+			`INSERT INTO team_members (subject, kind, team, level, granted_by, granted_at, revoked_at)
+			 VALUES (?, 'email', 'worship', ?, 'test', '2026-12-01', ?)`
+		);
+		worship.run('worshiplead@example.org', 'lead', null);
+		worship.run('band@example.org', 'member', null);
+		worship.run('gone@example.org', 'lead', '2026-12-02');
 	});
 
 	const enquiry = async (jobs: EnquiryJob[], contact = 'sam@example.org') =>
@@ -328,6 +342,23 @@ describe('enquiries by team', () => {
 			'lee@example.org',
 			'pat@example.org'
 		]);
+	});
+
+	it('Singing, Playing and the choir go to the worship leads only, never AV or Creative', async () => {
+		// One stored row (a sender may post three an hour), the three keys checked on its jobs.
+		const saved = await enquiry(['sing'], 'w@example.org');
+		for (const job of ['sing', 'play', 'choir'] as const)
+			expect(await enquiryRecipients(db, { ...saved, job, jobs: [job] })).toEqual([
+				'worshiplead@example.org'
+			]);
+		expect(enquiryTeams({ job: 'sing', jobs: ['sing', 'choir'] })).toEqual(['worship']);
+		// "Not sure yet" never reaches the worship leads.
+		expect(enquiryTeams({ job: 'any' })).toEqual(['av', 'creative']);
+		const m = enquiryMail(saved, 'worshiplead@example.org', 'https://hub.example.org');
+		expect(m.subject).toContain('Worship page');
+		expect(m.text).toContain('Singing with the band');
+		expect(m.text).toContain('worship team');
+		expect(m.text).not.toContain('/admin/enquiries');
 	});
 
 	it('the hub emails each lead of the picked team', async () => {
@@ -378,5 +409,17 @@ describe('test mode and sign-in', () => {
 		for (const tag of ['sign-in', 'week'])
 			await sendMail(env, { ...mail, tag }, { fetch: send as typeof fetch });
 		expect(to).toEqual(['sam@example.org', 'tester@example.org']);
+	});
+});
+
+describe('the worship form choices', () => {
+	it('are accepted, alone or together, and never mixed with "Not sure yet"', () => {
+		const ok = validateEnquiry({
+			name: 'Sam',
+			contact: 'sam@example.org',
+			job: '',
+			jobs: ['choir', 'sing', 'bogus']
+		});
+		expect(ok.ok && ok.value.jobs).toEqual(['sing', 'choir']);
 	});
 });

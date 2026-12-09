@@ -49,6 +49,7 @@
 					problem={form?.problem ?? null}
 					job={job as Choice}
 					sunday={shadowSunday}
+					team={block.team === 'worship' ? 'worship' : 'media'}
 				/>
 			</div>
 			{#if facts.length}

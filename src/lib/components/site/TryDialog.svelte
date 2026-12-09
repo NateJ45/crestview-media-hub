@@ -135,6 +135,7 @@
 						idPrefix="trydlg"
 						{job}
 						{sunday}
+						team={worship ? 'worship' : 'media'}
 						values={answer.values}
 						errors={answer.errors}
 						problem={answer.problem ?? null}

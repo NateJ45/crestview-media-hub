@@ -5,7 +5,18 @@
 import { pageDocks } from '#lib/content/hub.js';
 
 /** The jobs a /try?job= link may name (the same keys as the form's radios). */
-export const TRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam', 'photo', 'video'] as const;
+export const TRY_JOBS = [
+	'any',
+	'sound',
+	'pp',
+	'stream',
+	'cam',
+	'photo',
+	'video',
+	'sing',
+	'play',
+	'choir'
+] as const;
 export type TryJob = (typeof TRY_JOBS)[number];
 
 /** Each choice by name, as the form's tiles and the thank-you receipt say it. */
@@ -16,7 +27,10 @@ export const TRY_JOB_NAMES: Record<TryJob, string> = {
 	stream: 'Stream',
 	cam: 'Camera',
 	photo: 'Photos',
-	video: 'Video'
+	video: 'Video',
+	sing: 'Singing with the band',
+	play: 'Playing with the band',
+	choir: 'The choir'
 };
 
 const isSunday = (v: string) => {

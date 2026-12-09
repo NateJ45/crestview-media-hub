@@ -8,7 +8,18 @@ import { LEADER_TEAMS, type LeaderTeam } from '#lib/capabilities.js';
 import { audit } from './db.js';
 import { enquiryLine } from './chat-lines.js';
 
-export const ENQUIRY_JOBS = ['any', 'sound', 'pp', 'stream', 'cam', 'photo', 'video'] as const;
+export const ENQUIRY_JOBS = [
+	'any',
+	'sound',
+	'pp',
+	'stream',
+	'cam',
+	'photo',
+	'video',
+	'sing',
+	'play',
+	'choir'
+] as const;
 export type EnquiryJob = (typeof ENQUIRY_JOBS)[number];
 export const ENQUIRY_STATUSES = ['new', 'contacted', 'closed'] as const;
 export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
@@ -37,8 +48,15 @@ export const ENQUIRY_JOB_WORDS: Record<EnquiryJob, string> = {
 	stream: 'Stream',
 	cam: 'Camera',
 	photo: 'Photos',
-	video: 'Video'
+	video: 'Video',
+	sing: 'Singing with the band',
+	play: 'Playing with the band',
+	choir: 'The choir'
 };
+
+/** The three choices the public worship page offers (docs/REFERENCE.md "Public worship page"). */
+export const WORSHIP_JOBS = ['sing', 'play', 'choir'] as const;
+const isWorshipJob = (j: string) => (WORSHIP_JOBS as readonly string[]).includes(j);
 
 /** Did the email to the coordinators go? null = never tried (fixture mode, or an older row). */
 export const ENQUIRY_NOTIFY = ['sent', 'failed'] as const;
@@ -125,13 +143,20 @@ function readJobs(stored: string | null, job: string): EnquiryJob[] {
 
 /**
  * Which Leaders desks an enquiry belongs to (decision 12, docs/CREATIVE-SPLIT-PLAN.md): by the jobs
- * picked, Photo and Video to Creative, the four booth jobs to AV, "Not sure yet" to both.
+ * picked, Photo and Video to Creative, the four booth jobs to AV, "Not sure yet" to both, and
+ * Singing, Playing and the choir to the Worship leaders only (never the AV or Creative leads).
  */
-export function enquiryTeams(e: { job: string; jobs?: readonly string[] }): LeaderTeam[] {
+export type EnquiryTeam = LeaderTeam | 'worship';
+
+export function enquiryTeams(e: { job: string; jobs?: readonly string[] }): EnquiryTeam[] {
 	const jobs = e.jobs?.length ? e.jobs : [e.job];
 	const creative = jobs.some((j) => j === 'photo' || j === 'video' || j === 'any');
-	const av = jobs.some((j) => j !== 'photo' && j !== 'video');
-	return LEADER_TEAMS.filter((t) => (t === 'av' ? av : creative));
+	const av = jobs.some((j) => !isWorshipJob(j) && j !== 'photo' && j !== 'video');
+	const worship = jobs.some(isWorshipJob);
+	return [
+		...LEADER_TEAMS.filter((t) => (t === 'av' ? av : creative)),
+		...(worship ? (['worship'] as const) : [])
+	];
 }
 
 /** The jobs in words, with the Sunday they picked: "Sound and Camera, to shadow Sunday, December 13". */

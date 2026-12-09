@@ -99,25 +99,40 @@ export function signInMail(i: {
 /** The enquiry email for one lead. Leaders only: the name, contact and question as typed. */
 export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Mail {
 	const teams = enquiryTeams(saved);
-	const team = teams.length === 1 && teams[0] === 'creative' ? 'Creative team' : 'Media Team';
+	// Worship leads have no enquiries board: they answer from the contact below.
+	const worshipOnly = teams.length === 1 && teams[0] === 'worship';
+	const team =
+		teams.length === 1 && teams[0] === 'creative'
+			? 'Creative team'
+			: teams.length === 1 && teams[0] === 'worship'
+				? 'worship team'
+				: 'Media Team';
 	const jobs = enquiryJobLine({ job: saved.job, jobs: saved.jobs, sunday: saved.sunday });
 	const what = jobs || ENQUIRY_JOB_WORDS[saved.job];
 	const name = oneLine(saved.name);
-	const subject = oneLine(`Try a Sunday: ${name} (${what})`).slice(0, 150);
-	const board = origin ? `${origin}/admin/enquiries` : '';
+	const subject = oneLine(
+		worshipOnly ? `Worship page: ${name} (${what})` : `Try a Sunday: ${name} (${what})`
+	).slice(0, 150);
+	const board = origin && !worshipOnly ? `${origin}/admin/enquiries` : '';
 	const blocks: MailBlock[] = [
 		eyebrow('Try a Sunday'),
-		title(`${name} would like to try a Sunday`),
-		para(`Someone filled in the "Try a Sunday" form for the Crestview Media ${team}.`),
+		title(worshipOnly ? `${name} would like to join in` : `${name} would like to try a Sunday`),
+		para(
+			worshipOnly
+				? 'Someone filled in the form on the worship page.'
+				: `Someone filled in the "Try a Sunday" form for the Crestview Media ${team}.`
+		),
 		details([
 			['Name', name],
 			['Contact', oneLine(saved.contact)],
-			['Would like to try', what]
+			[worshipOnly ? 'Interested in' : 'Would like to try', what]
 		]),
 		...(saved.question ? [quote('They asked', saved.question.trim())] : []),
 		...(board ? [button('Open the enquiries board', board)] : []),
 		fineprint(
-			'Move it along on the board once you have been in touch, so the other leaders can see.'
+			worshipOnly
+				? 'Write back to them using the contact above.'
+				: 'Move it along on the board once you have been in touch, so the other leaders can see.'
 		)
 	];
 	const { html, text } = layout({
@@ -150,18 +165,23 @@ export async function enquiryRecipients(db: D1Database, saved: SavedEnquiry): Pr
 		};
 		if (teams.includes('av'))
 			for (const rota of parseCoordinators(meta?.setup?.coordinators)) add(byRota.get(rota));
-		if (teams.includes('creative')) {
+		// Creative and Worship leads are Roles team rows (or the old grant), by Roster name or email.
+		for (const [team, grant] of [
+			['creative', 'creativeLead'],
+			['worship', 'worshipLead']
+		] as const) {
+			if (!teams.includes(team)) continue;
 			const [members, grants] = await Promise.all([
 				db
 					.prepare(
 						`SELECT subject, kind FROM team_members
-						 WHERE team = 'creative' AND level = 'lead' AND revoked_at IS NULL`
+						 WHERE team = ? AND level = 'lead' AND revoked_at IS NULL`
 					)
+					.bind(team)
 					.all<{ subject: string; kind: 'rota' | 'email' }>(),
 				db
-					.prepare(
-						`SELECT subject, kind FROM role_grants WHERE role = 'creativeLead' AND revoked_at IS NULL`
-					)
+					.prepare(`SELECT subject, kind FROM role_grants WHERE role = ? AND revoked_at IS NULL`)
+					.bind(grant)
 					.all<{ subject: string; kind: 'rota' | 'email' }>()
 			]);
 			for (const r of [...members.results, ...grants.results])

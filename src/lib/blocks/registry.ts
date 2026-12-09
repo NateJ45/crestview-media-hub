@@ -361,7 +361,8 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			long('lede', 'Words under the heading'),
 			items('items', 'Facts (home) or steps (page)', fact),
 			photo('photo', 'Picture (page)'),
-			t('formTitle', 'Form heading (page)')
+			t('formTitle', 'Form heading (page)'),
+			later(sel('team', 'Choices on the form (leave for the media jobs)', ['worship'], true))
 		]
 	},
 	video: {

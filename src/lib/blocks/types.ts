@@ -237,6 +237,8 @@ export type TryFormBlock = Base & {
 	items: Fact[];
 	photo: PhotoRef;
 	formTitle: string;
+	/** worship: the closing form offers Singing, Playing and the choir (the /worship page); absent = the media jobs. */
+	team?: 'worship';
 };
 
 export type VideoBlock = Base & {

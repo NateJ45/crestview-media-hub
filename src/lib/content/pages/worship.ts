@@ -160,8 +160,9 @@ export function worshipPage(): PageMeta {
 				id: 'join',
 				type: 'tryForm',
 				variant: 'closing',
+				team: 'worship',
 				title: 'Come and say hello',
-				lede: 'Tell us whether you sing or play, and what. In the question box, say whether you are thinking of the choir or the band. A worship leader writes back.',
+				lede: 'Tell us whether you would sing or play, and what. {worshipLeads} writes back.',
 				items: [
 					{
 						title: 'What it is',
