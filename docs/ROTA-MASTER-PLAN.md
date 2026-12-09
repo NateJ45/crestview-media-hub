@@ -150,10 +150,10 @@ that change who is "right" when two people disagree. Stages 6 to 10 are optional
 stop anywhere.
 
 The sender question (old question 3) is settled: the hub sends from the church's media address
-through Resend. Suggested next step: Nathan answers what is still open in section 9, then build steps A1 to A3 dark
+through Resend. Next step: every blocking decision is made (section 9), so build steps A1 to A3 dark
 while the emails move one at a time (section 2). Nothing is switched before January.
 
-## 3a. The AV cutover, step by step (planned 2026-12-08, nothing built)
+## 3a. The AV cutover, step by step (planned 2026-12-08, A1 built)
 
 This is stage 5 to stage 10 written the way the Creative split did it
 (`docs/CREATIVE-SPLIT-PLAN.md` step 5, docs/REFERENCE.md "Creative rota in the hub"), because
@@ -161,6 +161,14 @@ that shape worked: tables built and filled from the Sheet while dark, one writer
 that readers never notice, a two-switch cutover with the script first, a watch, then a freeze.
 The AV rota is bigger (Roster, Training, Setup, sign-in, the draft and the housekeeping all hang
 off it), so it is more steps, not a different method.
+
+**Fast track (Nathan, 2026-12-08: "Fast-track it").** The timings below are shortened to days:
+A1 to A4 are built back to back, the emails (E) move in parallel with a test send to Nathan
+for each instead of two clean sends, and cutover day (A5) comes once the Schedule check and the
+sign-in comparison have shown no difference for a few days of pulls, not four weeks. Accepted
+with it: the cutover may land within three weeks of Christmas Eve. Kept: everything ships dark
+first, cutover is the two switches with the same way back, and the Friday and Wednesday emails
+are on the hub (or still on the script) before the script stops reading the rota.
 
 Every step is its own PR, ships dark, and is safe to stop after. Nothing rota-changing ships
 Thursday to Monday, and no switch moves within three weeks of a special service.
@@ -170,19 +178,19 @@ Thursday to Monday, and no switch moves within three weeks of a special service.
 Size: S is one short PR, M one solid PR with specs, L two or three PRs. "Switch" is what turns
 the step on; all are off until Nathan says yes.
 
-| Step                                           | Size | Switch                                                                          | Undo                                                                         | Go signal                                                                                                  |
-| ---------------------------------------------- | ---- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| A0. Ready: restore rehearsal and Sheet tests   | S    | none                                                                            | nothing to undo                                                              | A D1 restore into a scratch database worked; job alternation, specials and leavers have tests              |
-| A1. Durable rota tables, filled from the Sheet | L    | none (the import runs on every pull while `AV_IN_HUB` is off)                   | stop the import; the tables are unread                                       | The pull's comparison shows zero differences for two weeks                                                 |
-| A2. One edit path and the overlay              | L    | Worker secret `AV_IN_HUB` (off: every write goes to the Sheet exactly as today) | nothing to undo while off                                                    | Every caller of `setSlot` and friends goes through the one writer, with specs; a rehearsal on fixture data |
-| A3. The Schedule check                         | M    | none (read only, shows on `/admin`)                                             | turn the card off                                                            | Four clean weeks of the check with the Sheet still master (stage 1's go signal)                            |
-| A4. Roster, Training and Setup (C10) in D1     | L    | same `AV_IN_HUB`                                                                | delete the secret; sign-in reads Setup C10 again                             | `accessFor` gives the same answer from D1 and from the snapshot for every Roster row and every C10 name    |
-| E. Emails off the script                       | L    | one `MAIL_*` per kind (section 2)                                               | delete that switch, recreate that trigger                                    | Every Sunday email the script sends has a hub switch on and two clean sends behind it                      |
-| A5. Cutover day                                | S    | Script property `AV_IN_HUB`, then the Worker secret `AV_IN_HUB`                 | delete both, then settle what the hub changed (as the Creative "Going back") | A0 to A4 and E done, a weekday, no special service within three weeks, Nathan and one AV leader agree      |
-| A6. Housekeeping jobs                          | M    | runs in report-only mode from A1; writes only once `AV_IN_HUB` is on            | turn the job off; the Sheet's job never stopped until A5                     | A month of "would add" reports matching what the Sheet's Monday job did, across one special service        |
-| A7. Forms                                      | M    | none new (the hub forms are on); each Google Form closes on its own             | re-open a form link                                                          | A quarter with no answer on a Google Form                                                                  |
-| A8. Saturday safety net: next Sunday offline   | S    | none (on for leaders once built)                                                | remove the page from the saved list                                          | A leader opens it in flight mode on a phone and sees the next Sunday's jobs                                |
-| A9. Archive                                    | S    | none (Nathan copies, then sets the file view only)                              | make the Sheet editable again and run A5's undo                              | A5's two-week watch clean, the freeze in place, A6 writing, and Nathan plus Josh or Leslie agree           |
+| Step                                         | Size | Switch                                                                          | Undo                                                                         | Go signal                                                                                                  |
+| -------------------------------------------- | ---- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| A0. Ready: restore rehearsal and Sheet tests | S    | none                                                                            | nothing to undo                                                              | A D1 restore into a scratch database worked; job alternation, specials and leavers have tests              |
+| A1. Durable rota tables (built 2026-12-08)   | L    | none (the import runs on every pull while `AV_IN_HUB` is off)                   | stop the import; the tables are unread                                       | The pull's comparison shows zero differences for two weeks                                                 |
+| A2. One edit path and the overlay            | L    | Worker secret `AV_IN_HUB` (off: every write goes to the Sheet exactly as today) | nothing to undo while off                                                    | Every caller of `setSlot` and friends goes through the one writer, with specs; a rehearsal on fixture data |
+| A3. The Schedule check                       | M    | none (read only, shows on `/admin`)                                             | turn the card off                                                            | Four clean weeks of the check with the Sheet still master (stage 1's go signal)                            |
+| A4. Roster, Training and Setup (C10) in D1   | L    | same `AV_IN_HUB`                                                                | delete the secret; sign-in reads Setup C10 again                             | `accessFor` gives the same answer from D1 and from the snapshot for every Roster row and every C10 name    |
+| E. Emails off the script                     | L    | one `MAIL_*` per kind (section 2)                                               | delete that switch, recreate that trigger                                    | Every Sunday email the script sends has a hub switch on and two clean sends behind it                      |
+| A5. Cutover day                              | S    | Script property `AV_IN_HUB`, then the Worker secret `AV_IN_HUB`                 | delete both, then settle what the hub changed (as the Creative "Going back") | A0 to A4 and E done, a weekday, no special service within three weeks, Nathan and one AV leader agree      |
+| A6. Housekeeping jobs                        | M    | runs in report-only mode from A1; writes only once `AV_IN_HUB` is on            | turn the job off; the Sheet's job never stopped until A5                     | A month of "would add" reports matching what the Sheet's Monday job did, across one special service        |
+| A7. Forms                                    | M    | none new (the hub forms are on); each Google Form closes on its own             | re-open a form link                                                          | A quarter with no answer on a Google Form                                                                  |
+| A8. Saturday safety net: next Sunday offline | S    | none (on for leaders once built)                                                | remove the page from the saved list                                          | A leader opens it in flight mode on a phone and sees the next Sunday's jobs                                |
+| A9. Archive                                  | S    | none (Nathan copies, then sets the file view only)                              | make the Sheet editable again and run A5's undo                              | A5's two-week watch clean, the freeze in place, A6 writing, and Nathan plus Josh or Leslie agree           |
 
 ### What each step does
 
@@ -403,9 +411,9 @@ Also settled earlier: the sender (Resend from the church's media address, 2026-1
 dates in D1 (built and on, 2026-12-03), hub-only email including no Google invites
 (2026-12-08), and the worship import staying in the script (Creative split answer 18).
 
-### Still open, each with a recommended answer
+### Recommendations taken (Nathan, 2026-12-08: "Do it")
 
-| #   | Decision                                  | Recommended answer                                                                                                                                                                                                                                                                                                    |
+| #   | Decision                                  | Decided                                                                                                                                                                                                                                                                                                               |
 | --- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 4   | Who signs off each go?                    | **Nathan plus Josh or Leslie** for the switch-on of `AV_IN_HUB` (A2/A4), cutover day (A5) and the archive (A9). Steps that only add tables or comparisons (A0, A1, A3, A6 report-only, A8) are Nathan's alone. The Media head is told, not asked.                                                                     |
 | 5   | Old Google invites at cutover             | **Leave them, say so once.** `syncCalendar` is deleted at A5; events already on people's calendars stay (deleting them emails everyone a cancellation), and one line in the next Wednesday email says old invites no longer update and points to the calendar feed.                                                   |

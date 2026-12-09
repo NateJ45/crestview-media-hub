@@ -10,6 +10,7 @@ import {
 	recordCheck,
 	upsertSnapshot
 } from './db.js';
+import { avCheck, avInHub, type AvEnv } from './av-rota.js';
 import { recordScheduleNotices } from './schedule-notices.js';
 import {
 	compareCreative,
@@ -30,7 +31,7 @@ import type { Snapshot } from '#lib/rota-types.js';
 /** The hook's body is a tiny signed ping; anything bigger is refused before it is read. */
 const HOOK_MAX_BYTES = 10_000;
 
-export interface SyncEnv extends SheetEnv, CreativeEnv {
+export interface SyncEnv extends SheetEnv, CreativeEnv, AvEnv {
 	DB: D1Database;
 	NOTIFY_SECRET?: string;
 	REALTIME?: Fetcher;
@@ -103,6 +104,8 @@ export async function syncFromSheet(
 	const hubCreative = creativeInHub(env);
 	const stamp = hubCreative ? await creativeStamp(env.DB) : '';
 	await creativeCheck(env.DB, snap, hubCreative);
+	// The AV rota (av-rota.ts), before any overlay: copy and compare while dark. Never throws.
+	await avCheck(env.DB, snap, avInHub(env));
 	const meta = await getMeta(env.DB);
 	// Same data and the mirror already has this shape: nothing to write (see MIRROR_SHAPE).
 	if (
