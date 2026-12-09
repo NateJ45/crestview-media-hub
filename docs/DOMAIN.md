@@ -187,7 +187,7 @@ Google) are not on it.
    managed ruleset is deployed for the zone (it is on by default on new zones). It covers the
    custom hostname because the traffic comes through this zone.
 3. **Leave Bot Fight Mode and JavaScript Detections OFF.** Bot Fight Mode cannot be skipped
-   per path, so it would challenge signed calls to `/api/worship-docs` and `/api/worship-inbound` (until the script's Gmail import goes, the last signed route is `/api/worship-docs`, signed with `SHEET_SECRET`) and phones' service worker fetches. JavaScript
+   per path, so it would challenge signed calls to `/api/worship-inbound` and phones' service worker fetches. JavaScript
    Detections is a separate switch that stays on after Bot Fight Mode is turned off and
    injects a script into every HTML page (which a Content-Security-Policy would also block).
    Check both after any change in Security, Settings; the dashboard on Free only shows the
