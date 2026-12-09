@@ -2,7 +2,7 @@
 // There is no separate Leaders workspace any more. A leader works in their own team's workspace
 // (AV Team, Creative, Worship) and gets one more headed group there, "Lead": the leader
 // destinations that run that team (Needs you, Plan Sundays, People, Training). What looks after
-// the whole hub (Content, Insights, Setup) is "Hub settings", one link at the sidebar foot and in
+// the whole hub (Content, Setup) is "Hub settings", one link at the sidebar foot and in
 // More, which opens its own small frame with a way back. Someone with no team workspace (church
 // staff, an editor off the rota) keeps one leaders' frame of everything they may open.
 // Pure: the sidebar and the phone bar both ask these functions, never their own rules.
@@ -22,14 +22,17 @@ import { inWorship } from '#lib/team.js';
 export type FrameSpace = 'team' | 'worship' | 'hub';
 
 /** The destinations that look after the whole hub: Hub settings. */
-export const HUB_GROUPS: readonly AdminGroupKey[] = ['content', 'insights', 'setup'];
+// Insights (rota health, the report, the stream) is about the team, so it is led from Lead as
+// "Team health" (Nathan, 2026-12-09); Hub settings keeps what looks after the hub itself.
+export const HUB_GROUPS: readonly AdminGroupKey[] = ['content', 'setup'];
 
 /** The words a run destination wears in the Lead group, so it never repeats a team area's name. */
 export const LEAD_LABELS: Partial<Record<AdminGroupKey, string>> = {
 	today: 'Needs you',
 	schedule: 'Plan Sundays',
 	people: 'People',
-	academy: 'Training'
+	academy: 'Training',
+	insights: 'Team health'
 };
 
 export const HUB_SETTINGS = 'Hub settings';
@@ -41,7 +44,7 @@ export function hasHomeSpace(roles: Roles): boolean {
 	return can(roles ?? [], 'team.enter') || can(roles ?? [], 'worship.enter');
 }
 
-/** A Hub settings page (Content, Insights, Setup). */
+/** A Hub settings page (Content, Setup). */
 export function isHubPage(pathname: string): boolean {
 	return inAdmin(pathname) && HUB_GROUPS.includes(adminGroupOf(pathname));
 }

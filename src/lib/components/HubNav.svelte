@@ -200,7 +200,7 @@
 						label: HUB_SETTINGS,
 						icon: 'wrench' as const,
 						on: isHubPage(path),
-						blurb: 'Content, Insights and Setup for the whole hub'
+						blurb: 'Content and Setup for the whole hub'
 					}
 				]
 			: []),
