@@ -293,6 +293,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 ## Profiles and team directory
 
 - docs/REFERENCE.md "Profiles and team directory". `/my/team` and avatars are signed-in team only (`team.directory`): never public, never in a public page block, never for the worship team or church staff.
+- Leaders see one person once (2026-12-09): the directory panel's "For leaders" (`LeaderGlance`, GET `/my/team/leader`, `rota.read`, `leaderGlance`) is read only, keeps a locked under-18's email off (`sharingIsLocked`), says "Under 18" only to `minors.read` and never reads the guardian; writes stay on `/admin/people/<name>`.
 - The person edited is always `personKey(locals)`, never a form field (the hide action's `person` is the one moderation target, `profiles.moderate`, audited, nothing deleted: some members are minors).
 - Contact switches default off; an unshared email or phone must never reach page data, search or a card. Search items carry no free text and no contacts. Never away dates.
 - Only the team and coordinator layouts return `faces`. Bio and the other words are plain text: no `{@html}`, no auto-links.
