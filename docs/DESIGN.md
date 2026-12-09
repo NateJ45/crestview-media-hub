@@ -5098,3 +5098,16 @@ References: Slack's channel sections, bookmarks bar and slash-command replies, D
 - The Creative home keeps the home rule: one lead (the next Photo or Video Sunday ticket), then ONE flush card of `ListRow`s (module `creative`), then the "Go to" tiles. No zero rows, no second lead, never a card per row.
 - The brief and Creative help are plain headed `Card`s of `ListRow`s in `page-col`: no station tiles, lamps or `ActionBar`.
 - Team directory: a Sort `ChipRow` under the filter chips (see "Team directory"); choosing a sort replaces the address, never reloads.
+
+## Notifications on a phone or computer (2026-12-08)
+
+The same voice as the emails: warm, plain, short, and never another person's name, contacts or
+message words (`src/lib/push-rules.ts`).
+
+- Title says what it is; the body says what to do next ("Tap to answer.").
+- Icon `static/icons/icon-192.png` (the mark on navy). Badge `static/icons/badge-96.png` (the mark
+  in white on nothing, for Android's status bar; `node scripts/render-brand-assets.mjs badge`).
+- One button, a verb ("Answer", "Reply", "Read", "Find cover"). It opens a page and does nothing
+  else, so its words must never sound like the answer itself ("I can cover" would). iPhone shows
+  no buttons; the tap does the same.
+- One shared tag, so they never pile up. It buzzes again except for ordinary room chat.

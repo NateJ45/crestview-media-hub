@@ -9,7 +9,8 @@ import {
 	churchTime,
 	isQuiet,
 	messageFor,
-	pushable
+	pushable,
+	sampleMessages
 } from './push-rules';
 
 const at = (iso: string) => new Date(iso);
@@ -124,9 +125,9 @@ describe('the words', () => {
 		);
 		for (const m of [cant, fault, meeting])
 			expect(`${m.title} ${m.body} ${m.url}`).not.toMatch(NAMES);
-		expect(cant.body).toBe('Find cover for Sun, Dec 6.');
+		expect(cant.body).toBe('Can you help find cover for Sun, Dec 6?');
 		expect(cant.url).toBe('/admin#cover');
-		expect(meeting.body).toBe('Fri, Dec 4. Open the hub to reply.');
+		expect(meeting.body).toBe('Fri, Dec 4. Tap to reply.');
 	});
 
 	it('folds several things into one', () => {
@@ -162,6 +163,37 @@ describe('push services', () => {
 			null
 		])
 			expect(allowedEndpoint(bad)).toBe(false);
+	});
+});
+
+describe('where a tap goes, and the button', () => {
+	it('opens a chat message in its room, and stays quiet only for ordinary room chat', () => {
+		const m = messageFor([item('chat-room', { key: 'chat-room:42:in Media chat|team:av' })], 1);
+		expect(m.url).toBe('/my/chat/r/team%3Aav#m42');
+		expect(m.action).toBe('Read');
+		expect(m.silent).toBe(true);
+		const named = messageFor(
+			[item('chat-mention', { key: 'chat-mention:42:in Media chat|team:av' })],
+			1
+		);
+		expect(named.silent).toBeFalsy();
+	});
+
+	it('never takes a page outside the hub from an item', () => {
+		for (const href of ['https://forms.example/x', '//evil.example'])
+			expect(messageFor([item('checkin', { href })], 1).url).toBe('/my/for-you?item=checkin%3A1');
+	});
+
+	it('has one sample for every kind that may be pushed, naming nobody', () => {
+		const samples = sampleMessages();
+		expect(samples.map((s) => s.kind).sort()).toEqual(
+			(Object.keys(KIND_META) as ForYouKind[]).filter((k) => KIND_META[k].push).sort()
+		);
+		for (const { message } of samples) {
+			expect(message.title.startsWith('Test: ')).toBe(true);
+			expect(message.url.startsWith('/')).toBe(true);
+			expect(message.action).toBeTruthy();
+		}
 	});
 });
 

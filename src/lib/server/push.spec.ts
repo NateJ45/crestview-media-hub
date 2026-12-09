@@ -22,6 +22,7 @@ import {
 	removeForSession,
 	removeOtherSessions,
 	sendPush,
+	sendSamples,
 	sendTest,
 	setPushMode,
 	subscribe,
@@ -182,6 +183,17 @@ describe('switched off by default', () => {
 		expect((await sendTest(deps(NIGHT), 'Jordan')).ok).toBe(true);
 		expect(sent.map((s) => s.url)).toEqual([endpoint('a')]);
 		expect((await sendTest(deps(), 'Pat')).ok).toBe(false);
+	});
+
+	it('sends one of each kind to your own devices only', async () => {
+		await join(jordan(), 'a');
+		await join(who('Pat', 'u-pat'), 'b');
+		sent = [];
+		expect((await sendSamples(deps(NIGHT), 'Jordan')).ok).toBe(true);
+		expect(new Set(sent.map((s) => s.url))).toEqual(new Set([endpoint('a')]));
+		// Each sits beside the others: its own topic at the push service.
+		expect(new Set(sent.map((s) => s.headers.topic)).size).toBe(sent.length);
+		expect((await reach(db, DAY)).sent).toBe(0);
 	});
 });
 
