@@ -28,6 +28,7 @@ export const SIGNED_IN_ROUTES = {
 		'/my/gear',
 		'/my/this-sunday',
 		'/my/this-sunday/order',
+		'/my/next-sunday',
 		'/my/learn',
 		'/my/learn/progress',
 		'/wiki/library',

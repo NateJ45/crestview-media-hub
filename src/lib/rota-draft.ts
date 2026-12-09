@@ -106,7 +106,7 @@ const names = (v: string) =>
 		.filter(Boolean);
 
 /** How their Roster "Services" answer fits a service. */
-function fits(answer: string, service: string): 'yes' | 'backup' | 'no' {
+export function fits(answer: string, service: string): 'yes' | 'backup' | 'no' {
 	const a = answer.toLowerCase();
 	if (a === '' || a.includes('both')) return 'yes';
 	const part = a.split(',').find((p) => p.includes(service.toLowerCase()));

@@ -414,6 +414,19 @@ Steps A1 and A2 of `docs/ROTA-MASTER-PLAN.md` section 3a. The switch is the Work
 - **Not copied yet:** Roster D "Gets rota" (step E adds it to the snapshot) and Setup C12 (a hub setting, step E); the Draft Rota tab.
 - Backed up by themselves (not mirror tables); `MIRROR_TABLES` changes only at A5. Tests: `src/lib/server/av-rota.spec.ts` (A1) `av-rota-write.spec.ts` (A2: each write on, a stale `expected` and the version guard refused, history rows, the overlay unchanged for a matching snapshot, the routing off and on, a hub write reaching the mirror), and `av-check.spec.ts` with `src/lib/av-check-words.spec.ts` (A3), and `av-access.spec.ts` (A4: the same sign-in answer from D1 and from the snapshot, the admins-only C10 edit).
 
+## Housekeeping (step A6, built 2026-12-08)
+
+The Sheet's Monday job (`mondayHousekeeping_`), done by the hub. Plan in `src/lib/rota-housekeeping.ts` (pure), run in `src/lib/server/av-housekeeping.ts`, every write in `av-rota.ts` (`applyHousekeeping`).
+
+- **When.** From the pull, on a Monday by the church clock, once a week and mode (the primary key of `rota_housekeeping`, migration 0196, is the claim). It runs at the first pull of Monday, before the Sheet's 7am job, so a report can be compared with what that job then does. A run that failed, or was cut off over 30 minutes ago, is taken again the same Monday. It never throws.
+- **Off (`AV_IN_HUB` absent): report only.** It reads the hub's copy and stores counts of what it would change. Nothing in the `av_*` tables moves.
+- **On: it writes**, once a pull has set `hub_since`. Each write is guarded and re-checked, with `av_history` rows (`source` `system`, `who` `housekeeping`). Nothing is removed, and no email is sent by the job itself.
+- **The jobs.** (1) Add a blank row for every Sunday after the last ordinary Sunday row, to 31 December of next year. (2) Add the yearly special services (`planSpecials`, Easter rule), Ash Wednesday and Maundy Thursday with only the second service's jobs open; a special with no time reads "time to be confirmed"; one taken off the rota is not added again. (3) Give a "time to be confirmed" row its time once the list has one. (4) Move anyone On rota whose last Sunday has passed to Not on rota. (5) Add a Training row (every job Not trained) for anyone On rota or on the Creative rota without one. The Sheet's 17-row limit does not apply.
+- **The problems report** (changes nothing): names on the Schedule or Away that are not on the Roster, jobs held by someone not trained or not serving at that service, email addresses that do not read as one, special services in 8 weeks with no time, lines to fix in the specials list, and open jobs in 4 weeks.
+- **Where leaders see it.** The "Weekly housekeeping" card on `/admin/rota-check`: what it would change if it ran now, what is worth a look, and the last Mondays. Once the hub writes, Monday's leaders' summary email (`MAIL_LEADERS`) also carries the report's counts, without names.
+- **Not carried over, on purpose:** hiding past rows, month lines, dropdowns and cell notes (Sheet formatting), the date-cell and Sheet-sharing checks (the hub validates dates and nobody needs the Sheet), refreshing the Google Forms' lists (the script's, until each form closes), calendar invite replies (invites end at A5), and the "how many can do each job" table and unmet wishes list from the Sheet's email.
+- Tests: `src/lib/server/av-housekeeping.spec.ts` (each job, once only, off writes nothing, the church day).
+
 ## Team area (signed in)
 
 Ported from the Design canvas artboards. The team area has three plainly named parts: **Schedule** (My Sundays, This Sunday, For you), **Academy** (`/my/learn` and `/wiki`) and **Team** (Team directory, News, Shoots, My details, Settings). Phones get the tab bar (My Sundays, This Sunday, Academy, More; More holds For you, News, Shoots, My details and Settings); from 1024px the sidebar holds them in those three groups, with the signed-in person and Sign out at its foot. Every page loads from D1 with `depends('rota:data')`, so a Sheet edit shows on an open page within seconds.
@@ -538,6 +551,22 @@ Feature use (2026-11-22): `usage_counts` (migration `0009`, app-owned) holds one
 **Daily caps** (2026-12-04, `src/lib/server/self-limits.ts`, table `self_limits`, migration 0138): a per-person allowance for things a signed-in person can repeat: 20 "Away for a while" saves, 10 new or moved push devices and 300 feature-use counts a day. Each take is one guarded upsert, so requests that arrive together can never pass the cap between them. The person is stored only as a one-way hash with the day and kind; days before yesterday are dropped on the next write. Tests: `self-limits.spec.ts`, and one per caller.
 
 Local sign-in as a coordinator (fixture mode, no bypass): put `ADMIN_EMAILS=sam@example.com`, `NOTIFY_SECRET=local-dev-notify` and any `BETTER_AUTH_SECRET` in `.dev.vars`, run `npx wrangler d1 migrations apply crestview-media-hub --local` and `npm run dev`, load the fixture with `curl -X POST -H "authorization: Bearer local-dev-notify" -H "content-type: application/json" http://localhost:5173/api/pull`, then sign in at `/sign-in` with `sam@example.com` and open the link the dev server prints. Saving shows "No rota Sheet is connected" in fixture mode, which exercises the refusal path. Move `.dev.vars` aside before `npm run gen` or `types:check`.
+
+## Next Sunday offline (`/my/next-sunday`, 2026-12-08)
+
+The Saturday safety net (`docs/ROTA-MASTER-PLAN.md` A8): the next usual Sunday, and any special
+service before it, with each service's time and room and who is on each job. First names (a last
+initial only where two share one), standby, learning and the service note; never contacts, away
+dates or under-18 detail (`src/lib/next-sunday.ts`, cut down from the full rota's `rotaDay`).
+`team.enter`; reads only.
+
+- Saved by the service worker (`isSavedPath`), so the one-person and shared-computer rules apply.
+- On a leader's phone (`rota.read`) the app fetches it by itself after opening, and again after an
+  hour (`pwa/KeepNextSunday`). Anyone else's phone keeps it once they open it.
+- With no signal, or when the hub answers with a 5xx (this page only), the copy shows
+  "Saved copy from <church time>". When the hub is back the page refreshes itself.
+- Ways in: This Sunday, the offline page, and the address itself. No menu item.
+- A change made while the hub is down is passed on by message and entered once it is back.
 
 ## Checklists (edited in the hub, 2026-11-22)
 

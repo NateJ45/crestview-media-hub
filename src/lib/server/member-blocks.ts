@@ -339,7 +339,12 @@ const WAITING: Record<string, string> = {
 	enquiry: 'People asking to try',
 	signoff: 'Sign-offs ready',
 	swap: 'Swaps to decide',
-	offer: 'Offers to help'
+	offer: 'Offers to help',
+	'rota-names': 'Names not on the Roster',
+	'rota-jobs': 'Rota jobs to check',
+	'rota-emails': 'Email addresses to check',
+	'rota-no-time': 'Special services with no time',
+	'rota-specials': 'Special services list to fix'
 };
 export const waitingWord = (kind: string) =>
 	WAITING[kind] ?? kind.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());

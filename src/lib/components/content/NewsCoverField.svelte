@@ -4,11 +4,12 @@
 	// this picture" tick when a cover is set. The picker is the Sunday prep one (MediaChoiceSheet
 	// over `prepChoices`); a new picture goes through the media library's own upload
 	// (MediaUpload, picture only, staying on this page). The rule itself is checked on the server
-	// (server/news-cover.ts); this only shows its words beside the field.
-	import { invalidateAll } from '$app/navigation';
-	import { Button, Field, Sheet } from '#lib/components/ui/index.js';
+	// (server/news-cover.ts); this only shows its words beside the field. The field sits inside
+	// the editor's <form>, so it never draws the upload itself (MediaUpload is a <form>, and a form
+	// inside a form breaks the page as it loads): it only sets `adding`, and the page draws
+	// NewsCoverUpload after its form closes.
+	import { Button, Field } from '#lib/components/ui/index.js';
 	import MediaChoiceSheet, { type MediaChoice } from './MediaChoiceSheet.svelte';
-	import MediaUpload from './MediaUpload.svelte';
 	import Notice from './Notice.svelte';
 
 	let {
@@ -16,17 +17,19 @@
 		noPeople = $bindable(false),
 		choices,
 		canUpload,
+		adding = $bindable(false),
 		error = null
 	}: {
 		cover: string;
 		noPeople: boolean;
 		choices: MediaChoice[];
 		canUpload: boolean;
+		/** Opens the upload sheet, which the page draws outside its form. */
+		adding?: boolean;
 		error?: string | null;
 	} = $props();
 
 	let pickOpen = $state(false);
-	let addOpen = $state(false);
 	const picked = $derived(choices.find((c) => c.ref === cover));
 </script>
 
@@ -62,7 +65,7 @@
 			</Button>
 		{/if}
 		{#if canUpload}
-			<Button type="button" variant="quiet" size="sm" onclick={() => (addOpen = true)}>
+			<Button type="button" variant="quiet" size="sm" onclick={() => (adding = true)}>
 				Add a new picture
 			</Button>
 		{/if}
@@ -92,18 +95,6 @@
 		pickOpen = false;
 	}}
 />
-
-<Sheet bind:open={addOpen} title="Add a new picture">
-	<MediaUpload
-		pictureOnly
-		stayHere
-		onDone={async (id) => {
-			addOpen = false;
-			await invalidateAll();
-			if (id) cover = `media:${id}`;
-		}}
-	/>
-</Sheet>
 
 <style>
 	.cover {

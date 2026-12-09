@@ -5,6 +5,7 @@
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import UpdateNotice from '#lib/components/pwa/UpdateNotice.svelte';
+	import KeepNextSunday from '#lib/components/pwa/KeepNextSunday.svelte';
 	import AppBadge from '#lib/components/pwa/AppBadge.svelte';
 	import {
 		CARD_VT,
@@ -274,6 +275,7 @@
 </svelte:head>
 
 {@render children()}
+<KeepNextSunday />
 
 <!-- Feedback for every area (DESIGN.md "Feedback"): the loading bar and the toast stack. -->
 <NavProgress />
