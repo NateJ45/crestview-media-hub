@@ -5161,3 +5161,10 @@ message words (`src/lib/push-rules.ts`).
   else, so its words must never sound like the answer itself ("I can cover" would). iPhone shows
   no buttons; the tap does the same.
 - One shared tag, so they never pile up. It buzzes again except for ordinary room chat.
+
+## Band desk (2026-12-09, step 2 of the worship band rota)
+
+- Three views of one tab ("Band" in the Schedule destination): Schedule, People, Setup, in `admin-nav.ts` (caps `band.read`, `band.people`, `band.manage`). Built from `ui` parts only (`Table`, `Card`, `Sheet`, `Field`, `StatusChip`, `Button`, `AutoGrid`) and tokens; no new raw values.
+- Schedule from 1024px: the `Table` grid with services across and seats down, the seat column sticky, a seat a 40px button (`--ctl`, so 44px on touch) holding a name, or a dashed "Open" chip. Below 1024px: one Sunday at a time (a Sunday select with Earlier and Later), a `Card` per service listing its seats. Services that do not need the band sit in one card beneath with a "Needs a band" button; Details (call time, rehearsal, notes, needed) is a `Sheet`.
+- The seat's pick list is a `Sheet`: people who play the position first with their level in words, then the rest; warning words are `StatusChip state="state-check"` beside the name (amber, never red), shown on a held seat too. Nothing blocks a save. After a save a receipt line carries Undo, the same guarded write the other way.
+- Colour is always beside a word. "Open", "Not marked as playing this" and the rest are plain sentences; no red for an empty seat. Picks from references: Square's schedule (people against days with an open-shifts row), incident.io's schedule (a cover row above the grid), Mobbin; the local catalogue held nothing for rotas.

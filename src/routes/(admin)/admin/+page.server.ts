@@ -10,7 +10,8 @@ import { backupStatus } from '#lib/server/backup.js';
 import { enquiryJobLine, listEnquiries, setEnquiryStatus } from '#lib/server/enquiries.js';
 import { stoppingFaults } from '#lib/server/faults.js';
 import { loadOrderAlerts } from '#lib/server/worship-watch.js';
-import { todayIso } from '#lib/server/db.js';
+import { addDays, todayIso } from '#lib/server/db.js';
+import { bandForQueue } from '#lib/server/band-rota.js';
 import { withoutGuardian } from '#lib/server/minors.js';
 import { withSupervision } from '#lib/server/cover-cascade-view.js';
 import { recapDays } from '#lib/server/recap.js';
@@ -126,7 +127,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		childAsks,
 		shoots,
 		upkeep,
-		prep
+		prep,
+		band
 	] = await Promise.all([
 		overviewOnce(locals, env.DB, today, { fresh: true }),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
@@ -174,7 +176,11 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// Gear upkeep jobs due today or past (gear.manage).
 		upkeepForQueue(env.DB, locals.roles, today),
 		// Sunday prep things still waiting and due within a day (prep.manage). Hub only.
-		can(locals.roles, 'prep.manage') ? needsForQueue(env.DB, new Date(), today) : []
+		can(locals.roles, 'prep.manage') ? needsForQueue(env.DB, new Date(), today) : [],
+		// Band services in the next three weeks still short (band.manage, switch on; never throws).
+		bandForQueue(env.DB, can(locals.roles, 'band.manage'), today, addDays(today, 20)).catch(
+			() => []
+		)
 	]);
 	const people = await peopleP;
 	const chatReports = await chatP;
@@ -242,6 +248,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		shoots,
 		upkeep,
 		prep,
+		band,
 		away,
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),
 		// First names and counts only.

@@ -1,0 +1,133 @@
+// The band desk's People (docs/REFERENCE.md "Worship band rota"): who is on the band, what each
+// person plays or sings and how well, their band answers, adding someone and taking someone off.
+// `band.people` (a worship lead, an admin) on every load and action; dark behind `bandRota`.
+// A worship lead can only add people to the band (never on the AV rota) and only change band
+// fields: a new person goes to the Roster as "Not on rota", then carries the band flag; nothing
+// here edits an AV cell, a phone or the Roster notes.
+import { env } from 'cloudflare:workers';
+import { fail } from '@sveltejs/kit';
+import { isSkillLevel, type SkillLevel } from '#lib/band.js';
+import {
+	listBandPeople,
+	listPositions,
+	setBandMember,
+	setBandPrefs,
+	setBandSkill
+} from '#lib/server/band-rota.js';
+import { bandBy, requireBand } from '#lib/server/band-route.js';
+import { requestPull } from '#lib/server/sync.js';
+import { sheetByFor } from '#lib/server/sheet-by.js';
+import { NO_SHEET_BY } from '#lib/server/admin-route.js';
+import { runAddPerson } from '#lib/server/roster-setup.js';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ depends, locals, url }) => {
+	await requireBand(locals, url, 'band.people');
+	depends('band:data');
+	const [band, positions] = await Promise.all([
+		listBandPeople(env.DB, { withContact: true }),
+		listPositions(env.DB)
+	]);
+	return { ...band, positions };
+};
+
+const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
+const STALE = 'Someone changed that just now. The page shows what is there now.';
+
+export const actions: Actions = {
+	// Put someone already on the Roster on the band.
+	add: async ({ request, locals, url }) => {
+		const w = await requireBand(locals, url, 'band.people');
+		const rota = text(await request.formData(), 'rota');
+		const r = await setBandMember(env.DB, { rota, on: true, expected: false, by: bandBy(w) });
+		if (!r.ok)
+			return fail(r.reason === 'stale' ? 409 : 400, {
+				message:
+					r.reason === 'not-roster'
+						? 'That person is not on the Roster.'
+						: 'They are on the band already.'
+			});
+		return { message: `${rota} is on the band. Pick what they play below.` };
+	},
+	// Someone new: a Roster row ("Not on rota", so never on the AV rota), then the band flag.
+	invite: async ({ request, locals, url }) => {
+		const w = await requireBand(locals, url, 'band.people');
+		const f = await request.formData();
+		const by = bandBy(w);
+		const sheetBy = await sheetByFor(env.DB, w.rota);
+		if (!sheetBy) return fail(409, { message: NO_SHEET_BY });
+		const form = new FormData();
+		form.set('name', text(f, 'name'));
+		form.set('email', text(f, 'email'));
+		// Never `onRota`: a band person is not on the AV rota unless the AV leaders put them there.
+		const r = await runAddPerson(form, sheetBy, {
+			env,
+			db: env.DB,
+			refresh: () => requestPull(env, true, w.rota ?? undefined)
+		});
+		if (!r.ok) return fail(r.status, { message: r.message, field: r.field });
+		const rota = r.rota ?? '';
+		const m = await setBandMember(env.DB, {
+			rota,
+			on: true,
+			expected: false,
+			by,
+			rosterAccepted: true
+		});
+		if (!m.ok) return fail(409, { message: STALE });
+		return {
+			message: `${rota} is on the Roster and on the band. They can sign in with that email.`
+		};
+	},
+	// What a person plays or sings and their band answers, saved together.
+	person: async ({ request, locals, url }) => {
+		const w = await requireBand(locals, url, 'band.people');
+		const f = await request.formData();
+		const rota = text(f, 'rota');
+		const by = bandBy(w);
+		const prefs = await setBandPrefs(env.DB, {
+			rota,
+			maxPerMonth: text(f, 'maxPerMonth'),
+			services: text(f, 'services'),
+			note: text(f, 'note'),
+			by
+		});
+		if (!prefs.ok)
+			return fail(400, {
+				message:
+					prefs.reason === 'not-member'
+						? 'That person is not on the band.'
+						: 'Most a month is 1 to 9, and services are words only.'
+			});
+		const positions = await listPositions(env.DB);
+		let changed = 0;
+		for (const p of positions) {
+			if (!f.has(`level_${p.id}`)) continue;
+			const now = text(f, `level_${p.id}`);
+			const was = text(f, `was_${p.id}`);
+			if (now === was) continue;
+			const level: SkillLevel | null = now === '' ? null : isSkillLevel(now) ? now : null;
+			if (now !== '' && !isSkillLevel(now)) continue;
+			const r = await setBandSkill(env.DB, {
+				rota,
+				positionId: p.id,
+				level,
+				expected: isSkillLevel(was) ? was : null,
+				by
+			});
+			if (!r.ok) return fail(409, { message: STALE });
+			changed++;
+		}
+		return {
+			message: `Saved for ${rota}${changed ? `, ${changed} position${changed === 1 ? '' : 's'} changed` : ''}.`
+		};
+	},
+	// Take someone off the band: archived, never deleted. Adding them again brings it all back.
+	remove: async ({ request, locals, url }) => {
+		const w = await requireBand(locals, url, 'band.people');
+		const rota = text(await request.formData(), 'rota');
+		const r = await setBandMember(env.DB, { rota, on: false, expected: true, by: bandBy(w) });
+		if (!r.ok) return fail(409, { message: STALE });
+		return { message: `${rota} is off the band. Add them again any time.` };
+	}
+} satisfies Actions;

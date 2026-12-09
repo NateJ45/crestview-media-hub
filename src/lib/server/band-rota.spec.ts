@@ -65,6 +65,7 @@ describe('the migration', () => {
 				'band_declines',
 				'band_forms',
 				'band_history',
+				'band_kind_defaults',
 				'band_mail',
 				'band_members',
 				'band_offers',
@@ -266,6 +267,7 @@ describe('one writer', () => {
 		};
 		walk('src');
 		expect(hits.sort()).toEqual([
+			'src/lib/server/band-desk.spec.ts',
 			'src/lib/server/band-rota.spec.ts',
 			'src/lib/server/band-rota.ts'
 		]);

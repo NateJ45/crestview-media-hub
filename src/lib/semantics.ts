@@ -137,6 +137,7 @@ export const SEMANTICS = {
 	// Views of one thing (tabs)
 	draft: s('note', 'slate', 'Draft rota'),
 	'worship-docs': s('mic', 'purple', 'Worship documents'),
+	'band-schedule': s('mic', 'purple', 'Band schedule'),
 	roster: s('list', 'cyan', 'Roster'),
 	enquiries: s('user-plus', 'pink', 'Enquiries'),
 	roles: s('shield', 'slate', 'Roles'),
@@ -533,6 +534,9 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/draft': 'draft',
 	'/admin/away': 'schedule',
 	'/admin/worship': 'worship-docs',
+	'/admin/worship/band': 'band-schedule',
+	'/admin/worship/band/people': 'band-schedule',
+	'/admin/worship/band/setup': 'band-schedule',
 	'/admin/shoots': 'shoots',
 	'/admin/shoots/spots/new': 'shoots',
 	'/admin/requests': 'requests',

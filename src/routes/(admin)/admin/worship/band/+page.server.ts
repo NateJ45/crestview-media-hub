@@ -1,0 +1,147 @@
+// The band desk's Schedule (docs/REFERENCE.md "Worship band rota", docs/DESIGN.md "Band desk"): the
+// next eight Sundays, each service seat by seat. Reading needs `band.read` (a worship lead, the AV
+// leaders, admins); every change needs `band.manage` (a worship lead or an admin), checked again in
+// each action. Dark behind the hub setting `bandRota` (off: 404). A warning never blocks a save.
+import { env } from 'cloudflare:workers';
+import { fail } from '@sveltejs/kit';
+import { can } from '#lib/capabilities.js';
+import { isServiceKind, parseServiceKey, serviceWarnings } from '#lib/band.js';
+import { addDays, todayIso } from '#lib/server/db.js';
+import { liveAway } from '#lib/server/away-store.js';
+import {
+	ensureBandServices,
+	listBandPeople,
+	listBandServices,
+	listPositions,
+	memberMax,
+	rosterMaxes,
+	setBandService,
+	setBandSlot
+} from '#lib/server/band-rota.js';
+import { bandBy, requireBand } from '#lib/server/band-route.js';
+import type { Actions, PageServerLoad } from './$types';
+
+const BAND_WEEKS = 8;
+
+export const load: PageServerLoad = async ({ depends, locals, url }) => {
+	const w = await requireBand(locals, url, 'band.read');
+	depends('band:data');
+	const today = todayIso();
+	const until = addDays(today, BAND_WEEKS * 7 - 1);
+	const canManage = can(locals.roles, 'band.manage');
+	// Opening the desk is what makes the services and seats (from the usual band), once.
+	if (canManage) await ensureBandServices(env.DB, today, until, bandBy(w));
+	const [services, positions, band, roster, away] = await Promise.all([
+		listBandServices(env.DB, today, until),
+		listPositions(env.DB),
+		// Skills and the monthly limit feed the pick list and its warnings: managers only.
+		canManage ? listBandPeople(env.DB, { withContact: false }) : null,
+		canManage ? rosterMaxes(env.DB) : new Map<string, string>(),
+		canManage ? liveAway(env.DB, { from: today, to: until }) : []
+	]);
+	const members = (band?.members ?? []).map((m) => ({
+		rota: m.rota,
+		max: memberMax(m, { maxPerMonth: roster.get(m.rota) ?? '' }),
+		skills: m.skills
+	}));
+	const mine = new Set(members.map((m) => m.rota));
+	return {
+		today,
+		canManage,
+		positions,
+		members,
+		// Only a band member's away dates, and only to the people who plan the band.
+		away: away
+			.filter((a) => mine.has(a.person))
+			.map((a) => ({ person: a.person, kind: a.kind, from: a.from, to: a.to, week: a.week })),
+		services: services.map((s) => ({
+			...s,
+			warnings: s.needed
+				? serviceWarnings(
+						s.seats.map((x) => ({ positionId: x.positionId, person: x.person })),
+						positions
+					)
+				: []
+		}))
+	};
+};
+
+const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
+const num = (f: FormData, k: string) => Number.parseInt(text(f, k), 10);
+const STALE = 'Someone changed that just now. The page shows what is there now.';
+
+export const actions: Actions = {
+	// A seat: pick a person or leave it open. `expected` is who the page showed; Undo is the same
+	// write the other way round (`undo` set), so it too refuses if the seat moved on.
+	slot: async ({ request, locals, url }) => {
+		const w = await requireBand(locals, url, 'band.manage');
+		const f = await request.formData();
+		const serviceKey = text(f, 'serviceKey');
+		const positionId = text(f, 'positionId');
+		const seat = num(f, 'seat');
+		if (!parseServiceKey(serviceKey) || !positionId || !(seat >= 1))
+			return fail(400, { message: 'That seat is not there.' });
+		const person = text(f, 'person');
+		const expected = text(f, 'expected');
+		const version = f.has('version') ? num(f, 'version') : undefined;
+		const r = await setBandSlot(env.DB, {
+			serviceKey,
+			positionId,
+			seat,
+			person,
+			expected,
+			version: Number.isFinite(version) ? version : undefined,
+			by: bandBy(w),
+			undo: f.has('undo')
+		});
+		if (!r.ok) {
+			if (r.reason === 'not-member')
+				return fail(400, { message: 'That person is not on the band yet. Add them on People.' });
+			if (r.reason === 'no-seat') return fail(404, { message: 'That seat is not there any more.' });
+			return fail(409, { message: STALE });
+		}
+		return {
+			message: f.has('undo') ? 'Put back as it was.' : person ? 'Saved.' : 'Seat left open.',
+			// What Undo needs: the same seat, with who it held and who holds it now.
+			undo: f.has('undo')
+				? null
+				: { serviceKey, positionId, seat, person: expected, expected: person }
+		};
+	},
+	// Whether the band is needed for a service, in one tap (guarded on the version the page saw).
+	needed: async ({ request, locals, url }) => {
+		const w = await requireBand(locals, url, 'band.manage');
+		const f = await request.formData();
+		const key = text(f, 'serviceKey');
+		const parsed = parseServiceKey(key);
+		if (!parsed || !isServiceKind(parsed.kind))
+			return fail(400, { message: 'That service is not there.' });
+		const on = text(f, 'needed') === 'yes';
+		const r = await setBandService(env.DB, {
+			serviceKey: key,
+			version: num(f, 'version'),
+			needed: on,
+			by: bandBy(w)
+		});
+		if (!r.ok) return fail(409, { message: STALE });
+		return { message: on ? 'The band is needed for that service.' : 'No band for that service.' };
+	},
+	// Call time, rehearsal words and notes, and whether the band is needed.
+	details: async ({ request, locals, url }) => {
+		const w = await requireBand(locals, url, 'band.manage');
+		const f = await request.formData();
+		const key = text(f, 'serviceKey');
+		if (!parseServiceKey(key)) return fail(400, { message: 'That service is not there.' });
+		const r = await setBandService(env.DB, {
+			serviceKey: key,
+			version: num(f, 'version'),
+			needed: f.has('needed'),
+			callTime: text(f, 'callTime'),
+			rehearsalAt: text(f, 'rehearsalAt'),
+			notes: text(f, 'notes'),
+			by: bandBy(w)
+		});
+		if (!r.ok) return fail(409, { message: STALE });
+		return { message: 'Saved.' };
+	}
+} satisfies Actions;

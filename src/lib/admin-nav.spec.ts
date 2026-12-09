@@ -57,6 +57,9 @@ describe('leader destinations and view tabs', () => {
 			'/admin/schedule': 'rota.read',
 			'/admin/draft': 'rota.read',
 			'/admin/worship': 'staff.overview',
+			'/admin/worship/band': 'band.read',
+			'/admin/worship/band/people': 'band.people',
+			'/admin/worship/band/setup': 'band.manage',
 			'/admin/events': 'events.manage',
 			'/admin/shoots': 'shoots.manage',
 			'/admin/songs': 'songs.manage',
@@ -149,8 +152,8 @@ describe('leader destinations and view tabs', () => {
 			'Sundays',
 			'Draft rota',
 			'Worship documents',
-			'Events',
-			'Meetings'
+			'Band',
+			'Events'
 		]);
 		expect(tabs('people')).toEqual([
 			'Everyone',
@@ -180,7 +183,7 @@ describe('leader destinations and view tabs', () => {
 		expect(tabs('setup')).toEqual(['Rota setup', 'Switches', 'Gear', 'Faults', 'Help cards']);
 		const more = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.overflow.map((t) => t.label);
-		expect(more('schedule')).toEqual(['Away check']);
+		expect(more('schedule')).toEqual(['Meetings', 'Away check']);
 		expect(more('people')).toEqual(['Safeguarding', 'Your team']);
 		expect(more('insights')).toEqual(['Feedback', 'Search']);
 		expect(more('setup')).toEqual(['Licensing']);
@@ -230,7 +233,7 @@ describe('leader destinations and view tabs', () => {
 		// A worship leader also leads a team: People opens on Your team (the destination's door),
 		// and Schedule on Events (the worship team's events).
 		expect(shape(['guest', 'worshipLead'])).toEqual({
-			Schedule: ['/admin/events'],
+			Schedule: ['/admin/worship/band', '/admin/events'],
 			People: [],
 			Academy: ['/admin/wiki'],
 			Content: ['/admin/content', '/admin/news'],
