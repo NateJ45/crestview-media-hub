@@ -5,6 +5,7 @@
 	import { Button, Card, EmptyState, Field, Hidden, PageHeader } from '#lib/components/ui/index.js';
 	import BandPage from '#lib/components/band/BandPage.svelte';
 	import BandTabs from '#lib/components/band/BandTabs.svelte';
+	import RehearsalDesk from '#lib/components/band/RehearsalDesk.svelte';
 	import { serviceWords } from '#lib/components/band/band-format.js';
 	import { fmtDay } from '#lib/admin-format.js';
 	import type { PageProps } from './$types';
@@ -198,6 +199,17 @@
 						{s.learned.mine ? 'Take back "I\'ve learned the set"' : "I've learned the set"}
 					</Button>
 				</form>
+			{/if}
+			{#if data.manage && s.responses}
+				<RehearsalDesk
+					serviceKey={s.key}
+					rehearsal={s.rehearsal?.rehearsal ?? null}
+					items={s.rehearsal?.items ?? []}
+					songs={s.songs.map((x) => ({ id: x.id, title: x.title }))}
+					responses={s.responses}
+					learned={s.learned.names}
+					seated={s.seated}
+				/>
 			{/if}
 			{#if s.learned.names.length}
 				<p class="band-note band-dim">Learned the set: {s.learned.names.join(', ')}</p>

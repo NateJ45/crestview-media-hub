@@ -17,6 +17,8 @@ import {
 	type BandServiceView
 } from './band-rota.js';
 import { bandFirst, guestNames } from './band-names.js';
+import { rehearsalWords, type Rehearsal, type RunItem } from '#lib/band-rehearsal.js';
+import { rehearsalResponses, rehearsalsFor } from './band-rehearsal.js';
 
 const nowIso = (now?: Date) => (now ?? new Date()).toISOString();
 
@@ -29,7 +31,10 @@ export interface MySeat {
 	seat: number;
 	slotId: number;
 	callTime: string;
+	/** The words: the structured rehearsal when a leader set one, else the service's own text. */
 	rehearsalAt: string;
+	/** The structured rehearsal, its run order and the person's own answer ('' = not yet). */
+	rehearsal: { when: Rehearsal; items: RunItem[]; answer: '' | 'yes' | 'no' } | null;
 	notes: string;
 	confirmed: boolean;
 	declined: boolean;
@@ -68,6 +73,11 @@ export async function mySundays(
 		db,
 		services.flatMap((s) => s.seats.map((x) => x.person))
 	);
+	const keys = services.filter((s) => s.needed).map((s) => s.key);
+	const [rehearsals, answers] = await Promise.all([
+		rehearsalsFor(db, keys),
+		rehearsalResponses(db, keys, rota, false)
+	]);
 	const out: MySeat[] = [];
 	for (const s of services) {
 		if (!s.needed) continue;
@@ -82,7 +92,16 @@ export async function mySundays(
 				seat: x.seat,
 				slotId: x.slotId,
 				callTime: s.callTime,
-				rehearsalAt: s.rehearsalAt,
+				rehearsalAt: rehearsals.has(s.key)
+					? rehearsalWords(rehearsals.get(s.key)!.rehearsal)
+					: s.rehearsalAt,
+				rehearsal: rehearsals.has(s.key)
+					? {
+							when: rehearsals.get(s.key)!.rehearsal,
+							items: rehearsals.get(s.key)!.items,
+							answer: answers.get(s.key)?.mine ?? ''
+						}
+					: null,
 				notes: s.notes,
 				confirmed: confirmed.has(s.key),
 				declined: declined.has(`${s.key}|${x.positionId}|${x.seat}`),
@@ -744,7 +763,7 @@ export async function bandCalendarEvents(
 ): Promise<string[]> {
 	const [mine, positions] = await Promise.all([mySundays(db, rota, from, to), listPositions(db)]);
 	const nameOf = new Map(positions.map((p) => [p.id, p.name]));
-	return mine
+	const seatEvents = mine
 		.filter((m) => !m.declined)
 		.map((m) => {
 			const ymd = m.date.replaceAll('-', '');
@@ -764,4 +783,31 @@ export async function bandCalendarEvents(
 				'END:VEVENT'
 			].join('\r\n');
 		});
+	// One event for each rehearsal a leader has dated, for the people who hold a seat on that
+	// service (a person with two seats gets one). No names, no note: the place and the time only.
+	const seen = new Set<string>();
+	const rehearsalEvents: string[] = [];
+	for (const m of mine) {
+		if (m.declined || !m.rehearsal || seen.has(m.serviceKey)) continue;
+		seen.add(m.serviceKey);
+		const r = m.rehearsal.when;
+		const ymd = r.date.replaceAll('-', '');
+		const t = /^(\d{2}):(\d{2})$/.exec(r.time);
+		const end = t
+			? `${ymd}T${String(Math.min(Number(t[1]) + 2, 23)).padStart(2, '0')}${t[2]}00`
+			: '';
+		rehearsalEvents.push(
+			[
+				'BEGIN:VEVENT',
+				`UID:band-rehearsal-${m.serviceKey}@crestview-media-hub`,
+				`DTSTAMP:${stamp}`,
+				t ? `DTSTART;TZID=America/New_York:${ymd}T${t[1]}${t[2]}00` : `DTSTART;VALUE=DATE:${ymd}`,
+				...(t ? [`DTEND;TZID=America/New_York:${end}`] : []),
+				`SUMMARY:${icsEscape('Worship band rehearsal')}`,
+				...(r.place ? [`LOCATION:${icsEscape(r.place)}`] : []),
+				'END:VEVENT'
+			].join('\r\n')
+		);
+	}
+	return [...seatEvents, ...rehearsalEvents];
 }
