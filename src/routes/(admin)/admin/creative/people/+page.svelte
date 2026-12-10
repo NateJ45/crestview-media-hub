@@ -4,6 +4,9 @@
 	// Video marks, the next sign-off and what they can change here. Every save goes to the Sheet
 	// with `expected`; the page shows the saved copy a few seconds later.
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
+	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
+	import { menuAction } from '#lib/forms/enhance.js';
 	import {
 		AutoGrid,
 		Button,
@@ -11,6 +14,9 @@
 		EmptyState,
 		Field,
 		Hidden,
+		Sheet,
+		SplitList,
+		SplitRow,
 		TrainingChip
 	} from '#lib/components/ui/index.js';
 	import AdminHeader from '../../AdminHeader.svelte';
@@ -19,6 +25,18 @@
 
 	let { data, form }: PageProps = $props();
 	let addName = $state('');
+	// The list leads; "Add someone" opens one sheet with both ways in (like the AV Roster and the
+	// band's People). `?add=1` (the empty Rota health card's button) opens it on arrival.
+	let adding = $state(page.url.searchParams.get('add') === '1');
+	const closeOnSave =
+		() =>
+		async ({ result, update }: { result: { type: string }; update: () => Promise<void> }) => {
+			await update();
+			if (result.type === 'success') {
+				adding = false;
+				addName = '';
+			}
+		};
 
 	const levelOf = (v: string): 'trained' | 'learning' | 'none' => {
 		const t = v.trim().toLowerCase();
@@ -44,45 +62,15 @@
 	{#snippet meta()}
 		<span class="adm-meta">{data.people.length} on the Creative rota</span>
 	{/snippet}
+	{#snippet actions()}
+		{#if data.canRoster}
+			<Button type="button" icon="plus" onclick={() => (adding = true)}>Add someone</Button>
+		{/if}
+	{/snippet}
 </AdminHeader>
 
 {#if form?.message}
 	<p class="adm-meta" role="status">{form.message}</p>
-{/if}
-
-{#if data.canRoster}
-	<Card title="Add someone to the Creative rota">
-		<form method="POST" action="?/rota" use:enhance class="cluster">
-			<Hidden fields={{ on: 'yes' }} />
-			<Field
-				type="select"
-				id="add-name"
-				label="Who"
-				name="name"
-				bind:value={addName}
-				options={[{ value: '', label: 'Choose a name' }, ...opts(data.others)]}
-			/>
-			<Button type="submit" variant="secondary" disabled={!addName}>Add</Button>
-		</form>
-		<p class="adm-meta">
-			Someone on the AV Roster already is added here by name; someone new is added below.
-		</p>
-	</Card>
-	<Card title="Someone new, Creative only">
-		<form method="POST" action="?/contact" use:enhance class="cluster">
-			<Field id="new-full" label="Full name" name="full" autocomplete="off" required />
-			<Field id="new-email" label="Email" name="email" type="email" autocomplete="off" required />
-			<Field
-				id="new-rota"
-				label="Rota name"
-				name="rota"
-				autocomplete="off"
-				hint="Leave blank for their first name"
-			/>
-			<Button type="submit" variant="secondary">Add</Button>
-		</form>
-		<p class="adm-meta">Kept in the hub. No phone number is asked for.</p>
-	</Card>
 {/if}
 
 {#if data.answers.length}
@@ -123,24 +111,67 @@
 {#if data.people.length}
 	<AutoGrid min="20rem" gap="var(--gutter)" pack>
 		{#each data.people as p (p.rota)}
-			<div id="person-{p.rota}" class="stack">
-				<Card title={p.rota}>
+			<div
+				id="person-{p.rota}"
+				class="stack"
+				use:contextMenu={() => {
+					const marks = data.canEdit
+						? p.marks.flatMap((m) => {
+								const up = nextMark(m.level);
+								return up && data.sheetJobs.includes(m.job)
+									? [
+											{
+												label: `Mark ${m.label} ${up}`,
+												icon: 'check' as const,
+												onselect: () =>
+													menuAction('?/mark', {
+														name: p.rota,
+														job: m.job,
+														value: up,
+														expected: m.level
+													})
+											}
+										]
+									: [];
+							})
+						: [];
+					const off = data.canRoster
+						? [
+								{
+									label: 'Take off the Creative rota',
+									danger: true,
+									onselect: () => menuAction('?/rota', { name: p.rota, on: 'no' })
+								}
+							]
+						: [];
+					return marks.length || off.length
+						? { label: p.rota, groups: [marks, off].filter((g) => g.length) }
+						: null;
+				}}
+			>
+				<Card title={p.rota} figure={p.onAv ? 'Also on the AV rota' : undefined}>
 					<div class="stack">
-						<p class="adm-meta">Email: {p.email || 'Not given'}</p>
-						<p class="adm-meta">{sundays(p)}</p>
+						<SplitList label="About {p.rota}">
+							<SplitRow term="Email">{p.email || 'Not given'}</SplitRow>
+							<SplitRow term="Sundays">{sundays(p)}</SplitRow>
+							{#each p.marks as m (m.job)}
+								{@const up = nextMark(m.level)}
+								<SplitRow term={m.label} sub="{m.done} of {m.total} steps">
+									<TrainingChip level={levelOf(m.level)} />
+									{#snippet end()}
+										{#if data.canEdit && up && data.sheetJobs.includes(m.job)}
+											<form method="POST" action="?/mark" use:enhance>
+												<Hidden
+													fields={{ name: p.rota, job: m.job, value: up, expected: m.level }}
+												/>
+												<Button type="submit" size="sm" variant="quiet">Mark {up}</Button>
+											</form>
+										{/if}
+									{/snippet}
+								</SplitRow>
+							{/each}
+						</SplitList>
 						{#each p.marks as m (m.job)}
-							{@const up = nextMark(m.level)}
-							<div class="cluster">
-								<strong>{m.label}</strong>
-								<TrainingChip level={levelOf(m.level)} />
-								<span class="adm-meta">{m.done} of {m.total} steps</span>
-								{#if data.canEdit && up && data.sheetJobs.includes(m.job)}
-									<form method="POST" action="?/mark" use:enhance>
-										<Hidden fields={{ name: p.rota, job: m.job, value: up, expected: m.level }} />
-										<Button type="submit" size="sm" variant="quiet">Mark {up}</Button>
-									</form>
-								{/if}
-							</div>
 							{#if data.canEdit && m.signOff}
 								<form method="POST" action="?/signOff" use:enhance class="cluster">
 									<Hidden fields={{ name: p.rota, job: m.job, step: m.signOff.stepId }} />
@@ -200,9 +231,61 @@
 		{/each}
 	</AutoGrid>
 {:else}
-	<Card>
-		<EmptyState title="Nobody is on the Creative rota yet" icon="team">
-			Add someone above, or tick Creative rota on their Roster row.
+	<Card title="The Creative rota">
+		<EmptyState title="Nobody is on the Creative rota yet" icon="team" kind="first">
+			Add someone from the AV Roster, or someone new for Creative only.
+			{#snippet action()}
+				{#if data.canRoster}
+					<Button variant="secondary" icon="plus" onclick={() => (adding = true)}>
+						Add someone
+					</Button>
+				{/if}
+			{/snippet}
 		</EmptyState>
 	</Card>
+{/if}
+
+{#if data.canRoster}
+	<Sheet bind:open={adding} title="Add someone to the Creative rota" width="narrow">
+		<div class="stack">
+			<Card elevation="flat" title="Someone on the AV Roster">
+				<form method="POST" action="?/rota" use:enhance={closeOnSave} class="stack">
+					<Hidden fields={{ on: 'yes' }} />
+					<Field
+						type="select"
+						id="add-name"
+						label="Who"
+						name="name"
+						bind:value={addName}
+						options={[{ value: '', label: 'Choose a name' }, ...opts(data.others)]}
+					/>
+					<Button type="submit" variant="secondary" disabled={!addName}>
+						Add to the Creative rota
+					</Button>
+				</form>
+			</Card>
+			<Card elevation="flat" title="Someone new, Creative only">
+				<form method="POST" action="?/contact" use:enhance={closeOnSave} class="stack">
+					<Field id="new-full" label="Full name" name="full" autocomplete="off" required />
+					<Field
+						id="new-email"
+						label="Email"
+						name="email"
+						type="email"
+						autocomplete="off"
+						required
+					/>
+					<Field
+						id="new-rota"
+						label="Rota name"
+						name="rota"
+						autocomplete="off"
+						hint="Leave blank for their first name"
+					/>
+					<Button type="submit" variant="secondary">Add to the Creative rota</Button>
+					<p class="adm-meta">Kept in the hub. No phone number is asked for.</p>
+				</form>
+			</Card>
+		</div>
+	</Sheet>
 {/if}

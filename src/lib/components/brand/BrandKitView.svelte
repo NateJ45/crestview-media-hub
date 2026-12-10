@@ -18,6 +18,7 @@
 	} from '#lib/components/ui/index.js';
 	import { LOGO_VARIANTS, brandFileHref, fileIdOf, inkOn, type BrandItem } from '#lib/brand.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 
 	type Props = { data: import('../../../routes/(team)/my/brand/$types.js').PageData };
 	let { data }: Props = $props();
@@ -30,6 +31,17 @@
 	/** "logo.svg" reads as "SVG": the kind of file in three or four letters. */
 	const kind = (name: string) =>
 		(name.includes('.') ? name.split('.').pop()! : 'file').toUpperCase();
+
+	// A leader's way in is one "Edit" link on each card's header, to that list's editor, and the
+	// same in each row's menu (DESIGN.md "Brand kit and galleries"). Nobody else sees either.
+	const editHref = (key: string) => `/admin/content/brand/${key}`;
+	const editLink = (key: string) =>
+		data.mayEdit ? { href: editHref(key), label: 'Edit' } : undefined;
+	const editItem = (key: string) => ({
+		label: 'Edit in the kit',
+		icon: 'edit' as const,
+		href: editHref(key)
+	});
 
 	let copied = $state('');
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -83,13 +95,7 @@
 <svelte:head><title>Brand kit</title></svelte:head>
 
 <div class="page-wrap">
-	<PageHeader
-		title="Brand kit"
-		lede="Logos, colours, fonts and templates for anything you make."
-		menu={data.mayEdit
-			? [{ label: 'Edit the kit', href: '/admin/content/brand/logos', icon: 'edit' }]
-			: undefined}
-	/>
+	<PageHeader title="Brand kit" lede="Logos, colours, fonts and templates for anything you make." />
 
 	<PageAside compact label="On this page">
 		<div class="pa-folded-only index-chips">
@@ -102,12 +108,33 @@
 
 		<div class="kit" use:spy>
 			<div id="logos" data-section class="sec">
-				<Card title="Logos" sem="brand-logos" level={2} figure={logos.length || undefined}>
+				<Card
+					title="Logos"
+					sem="brand-logos"
+					level={2}
+					figure={logos.length || undefined}
+					link={editLink('logos')}
+				>
 					{#if logos.length}
 						<ul class="tiles logos">
 							{#each logos as l (l.id)}
 								{@const f = file(l)}
-								<li class="logo">
+								<li
+									class="logo"
+									use:contextMenu={() => ({
+										label: String(l.name),
+										groups: [
+											[
+												{
+													label: 'Download',
+													icon: 'download',
+													href: brandFileHref(fileIdOf(l), true)
+												}
+											],
+											[data.mayEdit && editItem('logos')]
+										]
+									})}
+								>
 									<div class="stage" data-on={l.variant}>
 										{#if isPicture(f.mime)}
 											<img src={brandFileHref(fileIdOf(l))} alt="" loading="lazy" />
@@ -153,6 +180,7 @@
 					sem="brand-colours"
 					level={2}
 					figure={data.kit.colours.length || undefined}
+					link={editLink('colours')}
 				>
 					{#if data.kit.colours.length}
 						<ul
@@ -162,7 +190,16 @@
 						>
 							{#each data.kit.colours as c (c.id)}
 								{@const hex = String(c.hex)}
-								<li class="swatch">
+								<li
+									class="swatch"
+									use:contextMenu={() => ({
+										label: String(c.name),
+										groups: [
+											[{ label: `Copy ${hex}`, icon: 'copy', onselect: () => copy(hex) }],
+											[data.mayEdit && editItem('colours')]
+										]
+									})}
+								>
 									<div
 										class="chip"
 										style:background={hex}
@@ -197,11 +234,27 @@
 			</div>
 
 			<div id="fonts" data-section class="sec">
-				<Card title="Fonts" sem="brand-fonts" level={2}>
+				<Card title="Fonts" sem="brand-fonts" level={2} link={editLink('fonts')}>
 					{#if data.kit.fonts.length}
 						<ul class="tiles specimens">
 							{#each data.kit.fonts as f (f.id)}
-								<li class="specimen">
+								<li
+									class="specimen"
+									use:contextMenu={() => ({
+										label: String(f.name),
+										groups: [
+											[
+												{
+													label: 'Get the font',
+													icon: 'external',
+													href: String(f.url),
+													newTab: true
+												}
+											],
+											[data.mayEdit && editItem('fonts')]
+										]
+									})}
+								>
 									{#if f.role}<span class="role">{f.role}</span>{/if}
 									<p class="face" style:font-family={`"${String(f.name)}", var(--sans)`}>
 										{f.name}
@@ -230,12 +283,34 @@
 			</div>
 
 			<div id="templates" data-section class="sec">
-				<Card title="Templates" sem="brand-templates" level={2} pad="flush">
+				<Card
+					title="Templates"
+					sem="brand-templates"
+					level={2}
+					pad="flush"
+					link={editLink('templates')}
+				>
 					{#if templates.length}
 						<ul class="files">
 							{#each templates as t (t.id)}
 								{@const f = file(t)}
-								<li>
+								<li
+									use:contextMenu={() => ({
+										label: String(t.name),
+										groups: [
+											[
+												f
+													? {
+															label: 'Download',
+															icon: 'download',
+															href: brandFileHref(fileIdOf(t), true)
+														}
+													: { label: 'Open', icon: 'external', href: String(t.link), newTab: true }
+											],
+											[data.mayEdit && editItem('templates')]
+										]
+									})}
+								>
 									<span class="ext" aria-hidden="true">{f ? kind(f.name) : 'LINK'}</span>
 									<div class="words">
 										<strong>{t.name}</strong>
@@ -279,7 +354,7 @@
 			</div>
 
 			<div id="examples" data-section class="sec">
-				<Card title="Do and don’t" sem="brand-examples" level={2}>
+				<Card title="Do and don’t" sem="brand-examples" level={2} link={editLink('examples')}>
 					<div class="egs">
 						{#each [{ word: 'Do', icon: 'check' as const, items: dos }, { word: 'Don’t', icon: 'close' as const, items: donts }] as col (col.word)}
 							<section class="eg" aria-label={col.word}>
@@ -310,7 +385,7 @@
 			</div>
 
 			<div id="voice" data-section class="sec">
-				<Card title="Voice" sem="brand-voice" level={2}>
+				<Card title="Voice" sem="brand-voice" level={2} link={editLink('voice')}>
 					{#if data.kit.voice.length}
 						<ul class="voice">
 							{#each data.kit.voice as v (v.id)}
