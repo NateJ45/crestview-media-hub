@@ -5,6 +5,7 @@
 	// position first, each with neutral warning words that never block the save. Every save is one
 	// guarded write; Undo is the same write the other way round.
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
 	import {
 		Button,
 		Card,
@@ -40,7 +41,8 @@
 	const needed = $derived(data.services.filter((s) => s.needed));
 	const notNeeded = $derived(data.services.filter((s) => !s.needed));
 	const dates = $derived([...new Set(data.services.map((s) => s.date))]);
-	let day = $state('');
+	// `?day=` (from the band rota's Change link) opens on that Sunday; read in the page, never the load.
+	let day = $state(page.url.searchParams.get('day') ?? '');
 	const shownDay = $derived(dates.includes(day) ? day : (dates[0] ?? ''));
 	const dayIdx = $derived(dates.indexOf(shownDay));
 

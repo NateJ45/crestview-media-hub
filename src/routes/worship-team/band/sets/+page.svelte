@@ -1,7 +1,15 @@
 <script lang="ts">
 	// Setlists: each needed service's songs in order. Everyone reads; you set your own key and tick
-	// "I've learned the set"; the worship leader adds, edits, orders and takes off songs.
+	// "I've learned the set". A leader (`band.manage`) reads the same cards and presses Edit
+	// (`?edit=1`, read here, never in the load) to add, change, order and take off songs on them:
+	// one page, like the full rota (DESIGN.md "Band pages"). Each song has a row menu with the
+	// chart, the recording and, for a leader, the same moves its buttons make.
 	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
+	import { menuAction } from '#lib/forms/enhance.js';
+	import { viewParam } from '#lib/view-param.js';
 	import { Button, Card, EmptyState, Field, Hidden, PageHeader } from '#lib/components/ui/index.js';
 	import BandPage from '#lib/components/band/BandPage.svelte';
 	import BandTabs from '#lib/components/band/BandTabs.svelte';
@@ -12,22 +20,57 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+
+	const editing = $derived(data.manage && viewParam(page.url, 'edit', ['1'] as const, '') === '1');
+	function setEdit(on: boolean) {
+		const u = new URL(page.url.href);
+		if (on) u.searchParams.set('edit', '1');
+		else u.searchParams.delete('edit');
+		goto(u.search || u.pathname, { replace: true, reset: false });
+	}
+	const facts = (song: { songKey: string; bpm: number | null }) =>
+		[song.songKey && `Key ${song.songKey}`, song.bpm && `${song.bpm} bpm`]
+			.filter(Boolean)
+			.join(', ') || 'No key or tempo yet';
 </script>
 
 <svelte:head><title>Band · Setlists · Crestview Media &amp; Worship</title></svelte:head>
 
 <BandPage>
-	<PageHeader title="Band" lede="The songs for each Sunday, with keys, tempo and links." />
+	<PageHeader
+		title="Band"
+		lede={editing
+			? 'Change the songs on each Sunday. Each save goes straight onto the setlist.'
+			: 'The songs for each Sunday, with keys, tempo and links.'}
+	>
+		{#snippet actions()}
+			{#if data.manage}
+				<!-- Leaders change the setlists where they read them: one switch, the same cards. -->
+				<Button
+					variant={editing ? 'primary' : 'secondary'}
+					icon={editing ? 'check' : 'edit'}
+					aria-pressed={editing}
+					onclick={() => setEdit(!editing)}
+				>
+					{editing ? 'Done' : 'Edit setlists'}
+				</Button>
+			{/if}
+		{/snippet}
+	</PageHeader>
 	<BandTabs />
 	{#if form?.message}<p class="adm-meta" role="status">{form.message}</p>{/if}
 
 	{#if data.services.length === 0}
 		<EmptyState title="No band Sundays yet" icon="calendar">
-			The worship leader sets these up. Setlists show here once they do.
+			{#if data.manage}
+				Set up the band Sundays on the band desk and their setlists show here.
+			{:else}
+				The worship leader sets these up. Setlists show here once they do.
+			{/if}
 		</EmptyState>
 	{/if}
 
-	{#if data.manage}
+	{#if editing}
 		<datalist id="band-titles">
 			{#each data.titles as t (t)}<option value={t}></option>{/each}
 		</datalist>
@@ -36,33 +79,86 @@
 	{#each data.services as s (s.key)}
 		<Card title={`${fmtDay(s.date)}, ${serviceWords(s.kind, s.name)}`}>
 			{#if s.songs.length === 0}
-				<p class="band-note">No songs yet.</p>
+				<p class="band-note">
+					{editing
+						? 'No songs yet: add the first below.'
+						: data.manage
+							? 'No songs yet. Press Edit setlists to add them.'
+							: 'No songs yet.'}
+				</p>
 			{/if}
 			<ul class="band-list">
 				{#each s.songs as song, i (song.id)}
-					<li>
+					<li
+						use:contextMenu={() => ({
+							label: song.title,
+							groups: [
+								[
+									!!song.chartUrl && {
+										label: 'Open the chart',
+										icon: 'external',
+										href: song.chartUrl,
+										newTab: true
+									},
+									!!song.recordingUrl && {
+										label: 'Open the recording',
+										icon: 'play',
+										href: song.recordingUrl,
+										newTab: true
+									}
+								],
+								data.manage && [
+									!editing && {
+										label: 'Edit setlists',
+										icon: 'edit',
+										onselect: () => setEdit(true)
+									},
+									i > 0 && {
+										label: 'Move up',
+										icon: 'arrow-up',
+										onselect: () =>
+											menuAction('?/move', { serviceKey: s.key, id: String(song.id), dir: 'up' })
+									},
+									i < s.songs.length - 1 && {
+										label: 'Move down',
+										icon: 'arrow-down',
+										onselect: () =>
+											menuAction('?/move', { serviceKey: s.key, id: String(song.id), dir: 'down' })
+									}
+								],
+								data.manage && [
+									{
+										label: 'Take off',
+										danger: true,
+										onselect: () =>
+											menuAction('?/remove', { serviceKey: s.key, id: String(song.id) })
+									}
+								]
+							]
+						})}
+					>
 						<div>
 							<p class="band-lead">
 								{i + 1}. {song.title}
 							</p>
-							<p class="band-note band-dim">
-								{[song.songKey && `Key ${song.songKey}`, song.bpm && `${song.bpm} bpm`]
-									.filter(Boolean)
-									.join(' · ') || 'No key or tempo yet'}
-								{#if song.chartUrl}
-									· <a href={song.chartUrl} rel="noopener noreferrer" target="_blank">Chart</a>
-								{/if}
-								{#if song.recordingUrl}
-									· <a href={song.recordingUrl} rel="noopener noreferrer" target="_blank">
-										Recording
-									</a>
-								{/if}
-							</p>
+							<p class="band-note band-dim">{facts(song)}</p>
+							{#if song.chartUrl || song.recordingUrl}
+								<p class="band-note band-inline">
+									{#if song.chartUrl}
+										<a href={song.chartUrl} rel="noopener noreferrer" target="_blank">Chart</a>
+									{/if}
+									{#if song.recordingUrl}
+										<a href={song.recordingUrl} rel="noopener noreferrer" target="_blank">
+											Recording
+										</a>
+									{/if}
+								</p>
+							{/if}
 							{#if song.origKey || song.notes}
 								<p class="band-note band-dim">
 									{[song.origKey && `Recording in ${song.origKey}`, song.notes && 'Has notes']
 										.filter(Boolean)
-										.join(' · ')}
+										.join(', ')}
 								</p>
 							{/if}
 							{#if song.keys.length}
@@ -73,7 +169,7 @@
 								</p>
 							{/if}
 						</div>
-						{#if s.mySeat || data.manage}
+						{#if s.mySeat || editing}
 							<form method="POST" action="?/myKey" use:enhance class="band-inline">
 								<Hidden fields={{ id: String(song.id) }} />
 								<Field
@@ -86,7 +182,7 @@
 								<Button type="submit" variant="secondary" size="sm">Save my key</Button>
 							</form>
 						{/if}
-						{#if data.manage}
+						{#if editing}
 							<div class="band-inline">
 								<form method="POST" action="?/move" use:enhance>
 									<Hidden fields={{ serviceKey: s.key, id: String(song.id), dir: 'up' }} />
@@ -173,7 +269,7 @@
 				{/each}
 			</ul>
 
-			{#if data.manage}
+			{#if editing}
 				<BandDisclose
 					label={s.playlistUrl ? 'Change the Spotify playlist' : 'Add the Spotify playlist'}
 				>
@@ -214,7 +310,7 @@
 				<p class="band-note band-dim">Learned the set: {s.learned.names.join(', ')}</p>
 			{/if}
 
-			{#if data.manage}
+			{#if editing}
 				<BandDisclose label="Add a song">
 					<form method="POST" action="?/save" use:enhance class="stack">
 						<Hidden fields={{ serviceKey: s.key }} />

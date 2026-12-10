@@ -59,7 +59,11 @@
 	<div class="col-rail">
 		<div class="stack">
 			{#if data.mineBand?.seats.length}
-				<Card title="Your next Sundays" label="Your band or choir Sundays">
+				<Card
+					title="Your next Sundays"
+					label="Your band or choir Sundays"
+					link={{ href: '/worship-team/band', label: 'My Sundays' }}
+				>
 					<ul class="ui-list">
 						{#each data.mineBand.seats as seat (seat.serviceKey)}
 							<ListRow
@@ -82,13 +86,14 @@
 							</ListRow>
 						{/each}
 					</ul>
-					<p class="more pa-links">
-						<a href="/worship-team/band">My Sundays</a> ·
-						<a href="/worship-team/band/sets">All the songs</a>
-					</p>
 				</Card>
 				{#if data.mineBand.songs.length}
-					<Card title="The songs" figure={data.mineBand.songs.length} pad="flush">
+					<Card
+						title="The songs"
+						figure={data.mineBand.songs.length}
+						pad="flush"
+						link={{ href: '/worship-team/band/sets', label: 'All the songs' }}
+					>
 						<ul class="ui-list">
 							{#each data.mineBand.songs as song (song.id)}
 								<ListRow title={song.title} meta={song.songKey ? `Key of ${song.songKey}` : ''} />
@@ -128,47 +133,60 @@
 		</div>
 
 		<div class="rail">
-			{#if data.bandLead && (data.bandLead.short.length || data.bandLead.declines || data.bandLead.offers || data.bandLead.swaps)}
-				<Card title="Band needs you" label="What the band rota needs">
-					<ul class="ui-list">
-						{#each data.bandLead.short as r (r.date + r.kind + r.name)}
-							<ListRow
-								title={shortDay(r.date)}
-								meta={r.needs.length ? `Needs: ${r.needs.join(', ')}` : r.words.join('. ')}
-								href="/admin/worship/band"
-							/>
-						{/each}
-						{#if data.bandLead.declines}
-							<li class="calm">
-								{data.bandLead.declines}
-								{data.bandLead.declines === 1 ? 'person cannot' : 'people cannot'} make a Sunday.
-							</li>
+			{#if data.bandLead}
+				{@const bl = data.bandLead}
+				{@const waiting = bl.short.length + bl.declines + bl.offers + bl.swaps}
+				<!-- The leaders' band card: what is waiting, each row a link to the band desk, and the
+				     desk itself in the header (one link, no dotted run). Calm when nothing waits. -->
+				<Card
+					title={waiting ? 'Band needs you' : 'Band rota'}
+					label="What the band rota needs"
+					link={{ href: '/admin/worship/band', label: 'Band desk' }}
+				>
+					{#if waiting}
+						<ul class="ui-list">
+							{#each bl.short as r (r.date + r.kind + r.name)}
+								<ListRow
+									title={shortDay(r.date)}
+									meta={r.needs.length ? `Needs: ${r.needs.join(', ')}` : r.words.join('. ')}
+									href={`/admin/worship/band?day=${r.date}`}
+								/>
+							{/each}
+							{#if bl.declines}
+								<ListRow
+									title={`${bl.declines} ${bl.declines === 1 ? 'person cannot' : 'people cannot'} make a Sunday`}
+									href="/admin/worship/band"
+								/>
+							{/if}
+							{#if bl.offers}
+								<ListRow
+									title={`${bl.offers} offered to fill an open seat`}
+									href="/admin/worship/band"
+								/>
+							{/if}
+							{#if bl.swaps}
+								<ListRow
+									title={`${bl.swaps} swap${bl.swaps === 1 ? '' : 's'} to answer`}
+									href="/admin/worship/band"
+								/>
+							{/if}
+						</ul>
+						{#if bl.short.length}
+							<p class="calm-note more">
+								A Sunday needs a worship leader (or lead vocal), a voice and a rhythm instrument
+								(keys, acoustic guitar or organ) to count as a band.
+							</p>
 						{/if}
-						{#if data.bandLead.offers}
-							<li class="calm">{data.bandLead.offers} offered to fill an open seat.</li>
-						{/if}
-						{#if data.bandLead.swaps}
-							<li class="calm">
-								{data.bandLead.swaps} swap{data.bandLead.swaps === 1 ? '' : 's'} to answer.
-							</li>
-						{/if}
-					</ul>
-					{#if data.bandLead.short.length}
-						<p class="calm-note more">
-							A Sunday needs a worship leader (or lead vocal), a voice and a rhythm instrument
-							(keys, acoustic guitar or organ) to count as a band.
-						</p>
+					{:else}
+						<p class="calm-note">Every band Sunday in the next eight weeks has what it needs.</p>
 					{/if}
-					<p class="more pa-links">
-						<a href="/admin/worship/band">Open the Schedule</a> ·
-						<a href="/worship-team/band">Band</a>
-					</p>
 				</Card>
 			{/if}
 			<Card
 				title="Worship news"
 				figure={data.news.unread ? `${data.news.unread} new` : undefined}
 				pad="flush"
+				link={{ href: '/worship-team/news', label: 'All news' }}
 			>
 				{#if data.news.items.length}
 					<ul class="ui-list">
@@ -187,7 +205,6 @@
 								.unreadElsewhere} new for everyone on the News page.{/if}
 					</p>
 				{/if}
-				<p class="more pa-links"><a href="/worship-team/news">All news</a></p>
 			</Card>
 
 			{#if data.myEvents.length}
@@ -209,7 +226,11 @@
 				</Card>
 			{/if}
 
-			<Card title="Band and booth guides" pad="flush">
+			<Card
+				title="Band and booth guides"
+				pad="flush"
+				link={data.canEditGuides ? { href: '/admin/wiki', label: 'Edit the guides' } : undefined}
+			>
 				{#if data.guides.length}
 					<ul class="ui-list">
 						{#each data.guides as g (g.id)}
@@ -220,9 +241,6 @@
 					<p class="calm">
 						Guides for the band and the booth will be here: soundcheck, monitors, lyrics and cues.
 					</p>
-				{/if}
-				{#if data.canEditGuides}
-					<p class="more pa-links"><a href="/admin/wiki">Edit the guides</a></p>
 				{/if}
 			</Card>
 
