@@ -69,7 +69,7 @@ beforeEach(async () => {
 });
 
 describe('the capability map', () => {
-	it('gives the Worship leader every chat leader capability and a worship member none', () => {
+	it('gives the Worship leader every chat leader capability and a worship member the plain ones', () => {
 		for (const c of [
 			'chat.read',
 			'chat.post',
@@ -80,7 +80,10 @@ describe('the capability map', () => {
 			'chat.rooms.manage'
 		] as const) {
 			expect(can(['worship:lead'], c), c).toBe(true);
-			expect(can(['guest', 'worship:member'], c), c).toBe(false);
+			// A worship member (since 2026-12-09) chats and reacts but never leads a room.
+			expect(can(['guest', 'worship:member'], c), c).toBe(
+				['chat.read', 'chat.post', 'chat.react', 'chat.voice'].includes(c)
+			);
 		}
 	});
 
@@ -89,7 +92,7 @@ describe('the capability map', () => {
 			worshipItemsFor(roles, on).some((i) => i.href === '/my/chat');
 		expect(has(['guest', 'worship:lead'], true)).toBe(true);
 		expect(has(['guest', 'worship:lead'], false)).toBe(false);
-		expect(has(['guest', 'worship:member'], true)).toBe(false);
+		expect(has(['guest', 'worship:member'], true)).toBe(true);
 	});
 });
 
@@ -148,16 +151,17 @@ describe('a Worship leader off the Roster, keyed guest:<id>', () => {
 		expect(await listRooms(db, guestLead('u1'))).toBeNull();
 	});
 
-	it('gives a worship member (not lead) no chat at all', async () => {
+	it('gives a worship member (not lead) the team room, no Leaders room and no direct messages', async () => {
 		const member = guestLead('u2', ['guest', 'worship:member']);
-		expect(await listRooms(db, member)).toBeNull();
-		expect((await accessForRoom(db, member, 'team:worship')).ok).toBe(false);
+		expect(await listRooms(db, member)).not.toBeNull();
+		expect((await accessForRoom(db, member, 'team:worship')).ok).toBe(true);
+		expect((await accessForRoom(db, member, 'team:av')).ok).toBe(false);
 		expect((await accessForRoom(db, member, 'leaders')).ok).toBe(false);
 	});
 });
 
 describe('chat people for a Worship leader off the Roster', () => {
-	it('is a Leader with first name and last initial, no face, no card, and not in the directory', async () => {
+	it('is a Leader with first name and last initial, no face, no card, and listed in the directory', async () => {
 		await offRoster('u1', 'pastor.placeholder@example.org', 'worshipLead', 'Pat Placeholder');
 		await offRoster('u2', 'singer.placeholder@example.org', 'worship', 'Robin Example');
 		const found = await guestLeaders(db);
@@ -174,9 +178,11 @@ describe('chat people for a Worship leader off the Roster', () => {
 		});
 		expect(p?.pid).toMatch(/^[0-9a-f]{20}$/);
 		expect(people.has('guest:u2')).toBe(false);
-		// The directory rule stands: never listed on /my/team.
+		// The directory lists them (2026-12-09), first name and last initial, no contacts or words.
 		const dir = await loadDirectory(db, { person: '', moderate: false });
-		expect(dir.some((d) => d.name.startsWith('Pat P'))).toBe(false);
+		const listed = dir.find((d) => d.name === 'Pat P.');
+		expect(listed).toMatchObject({ email: '', phone: '', bio: '', leads: ['worship'] });
+		expect(dir.some((d) => d.name.includes('Placeholder'))).toBe(false);
 	});
 
 	it('sits under Leaders in the Leaders room and the team rooms people column', async () => {

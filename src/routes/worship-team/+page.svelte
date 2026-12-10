@@ -31,9 +31,15 @@
 
 <div class="page-wrap page-col">
 	<PageHeader
-		title={s.date ? "This Sunday's services" : 'No services coming up'}
+		title={data.mineBand?.seats.length
+			? 'Your Sunday'
+			: s.date
+				? "This Sunday's services"
+				: 'No services coming up'}
 		lede={s.date
-			? 'Who is on the media booth for each service, and how the morning runs.'
+			? data.mineBand?.seats.length
+				? 'Your place in the band or choir, the songs, and how the morning runs. The media crew is further down.'
+				: 'Who is on the media booth for each service, and how the morning runs.'
 			: 'The rota has nothing in the next few weeks.'}
 		status={s.date ? longDate(s.date) : undefined}
 	>
@@ -51,6 +57,45 @@
 
 	<div class="col-rail">
 		<div class="stack">
+			{#if data.mineBand?.seats.length}
+				<Card title="Your next Sundays" label="Your band or choir Sundays">
+					<ul class="ui-list">
+						{#each data.mineBand.seats as seat (seat.serviceKey)}
+							<ListRow
+								title="{shortDay(seat.date)}: {seat.name}"
+								meta={[
+									seat.callTime ? `Arrive ${seat.callTime}` : '',
+									seat.rehearsalAt ? `Rehearsal ${seat.rehearsalAt}` : ''
+								]
+									.filter(Boolean)
+									.join('. ')}
+								href="/worship-team/band"
+							>
+								{#snippet trailing()}
+									{#if seat.declined}<Badge>Can't make it</Badge>{:else if seat.confirmed}<Badge
+											tone="ok"
+										>
+											You're there
+										</Badge>{:else}<Badge tone="info">To confirm</Badge>{/if}
+								{/snippet}
+							</ListRow>
+						{/each}
+					</ul>
+					<p class="more pa-links">
+						<a href="/worship-team/band">My Sundays</a> ·
+						<a href="/worship-team/band/sets">All the songs</a>
+					</p>
+				</Card>
+				{#if data.mineBand.songs.length}
+					<Card title="The songs" figure={data.mineBand.songs.length} pad="flush">
+						<ul class="ui-list">
+							{#each data.mineBand.songs as song (song.id)}
+								<ListRow title={song.title} meta={song.songKey ? `Key of ${song.songKey}` : ''} />
+							{/each}
+						</ul>
+					</Card>
+				{/if}
+			{/if}
 			{#if !s.date}
 				<Card pad="lg" label="No services">
 					<EmptyState title="Nothing on the rota yet" icon="calendar">

@@ -10,7 +10,7 @@ import { addDays, todayIso } from '#lib/server/db.js';
 import { practiceDays } from '#lib/server/band-practice.js';
 import { setLearned } from '#lib/server/band-setlist.js';
 import { isOnChoir, myChoirAnswers, setChoirSunday } from '#lib/server/choir.js';
-import { requireBand } from '#lib/server/band-route.js';
+import { bandWho, requireBand } from '#lib/server/band-route.js';
 import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -21,7 +21,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	await requireBand(locals, url, 'band.read');
 	depends('band:data');
 	const today = todayIso();
-	const rota = locals.rota ?? '';
+	const rota = bandWho(locals);
 	const me = personKey(locals);
 	const days = await practiceDays(env.DB, {
 		from: today,
@@ -45,11 +45,11 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 export const actions: Actions = {
 	learned: async ({ request, locals, url }) => {
 		await requireBand(locals, url, 'band.read');
-		if (!locals.rota) return fail(403, { message: 'You are not on the band rota.' });
+		if (!bandWho(locals)) return fail(403, { message: 'You are not on the band rota.' });
 		const f = await request.formData();
 		const on = text(f, 'on') !== 'no';
 		const ok = await setLearned(env.DB, {
-			rota: locals.rota,
+			rota: bandWho(locals),
 			serviceKey: text(f, 'serviceKey'),
 			on
 		});

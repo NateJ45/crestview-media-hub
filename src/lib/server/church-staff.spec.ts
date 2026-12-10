@@ -124,8 +124,8 @@ describe('church staff editor', () => {
 		expect((await readStaff(env.DB)).map((s) => s.name)).toEqual(['Sam Example']);
 	});
 
-	it('the directory is closed to a worship-only reader', async () => {
-		await expect(directory(['guest', 'worship'])).rejects.toSatisfy(
+	it('the directory is closed to a guest with no team', async () => {
+		await expect(directory(['guest', 'editor'])).rejects.toSatisfy(
 			(e) => isHttpError(e) && (e.status === 403 || e.status === 404)
 		);
 	});
@@ -197,13 +197,15 @@ describe('church staff editor', () => {
 			expect(await status(fetchPhoto(['volunteer'], id, '96'))).toBe(200);
 		});
 
-		it('404s for unknown ids, odd sizes, signed-out readers and worship-only readers', async () => {
+		it('404s for unknown ids, odd sizes, signed-out readers and readers with no directory', async () => {
 			await act('publish', COORD, form({ items: saveList(id), note: 'Live' }));
 			expect(await status(fetchPhoto(['volunteer'], 'd'.repeat(32)))).toBe(404);
 			expect(await status(fetchPhoto(['volunteer'], '../avatars/x'))).toBe(404);
 			expect(await status(fetchPhoto(['volunteer'], id, '128'))).toBe(404);
 			expect(await status(fetchPhoto(null, id))).toBe(404);
-			expect(await status(fetchPhoto(['guest', 'worship'], id))).toBe(404);
+			expect(await status(fetchPhoto(['guest', 'editor'], id))).toBe(404);
+			// The worship team has the directory since 2026-12-09, so it sees staff pictures too.
+			expect(await status(fetchPhoto(['guest', 'worship'], id))).toBe(200);
 		});
 
 		it('404s once the person is archived or the photo is removed and published', async () => {

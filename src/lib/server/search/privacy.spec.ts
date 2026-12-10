@@ -178,7 +178,7 @@ describe('volunteers', () => {
 });
 
 describe('worship only', () => {
-	it('finds guides and worship things, never gear, help cards, people, Sundays or the team', async () => {
+	it('finds guides and worship things, never gear, help cards, Sundays or the AV team', async () => {
 		for (const q of ['amplifier', 'no sound', 'Jordan', 'dec 6', 'christmas market', 'booth']) {
 			const hits = (await ask('worship', q)).groups.flatMap((g) => g.hits);
 			for (const h of hits) {
@@ -186,7 +186,6 @@ describe('worship only', () => {
 					'gear',
 					'gear-map',
 					'help',
-					'person',
 					'sunday',
 					'shoot',
 					'fault',
@@ -194,8 +193,8 @@ describe('worship only', () => {
 					'course',
 					'path'
 				]).not.toContain(h.kind);
-				// For you is open to the worship team; nothing else under /my or /admin is.
-				expect(h.href).not.toMatch(/^\/(admin|my(?!\/for-you))/);
+				// For you, the directory and chat are open to the worship team; nothing else under /my or /admin is.
+				expect(h.href).not.toMatch(/^\/(admin|my(?!\/(for-you|team|chat)))/);
 			}
 		}
 		expect(await refs('worship', 'choir microphones')).toContain('guide:sound/desk-basics');

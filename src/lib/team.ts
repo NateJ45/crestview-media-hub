@@ -477,8 +477,8 @@ export const worshipWorkspace: readonly NavItem[] = [
 		also: ['/wiki']
 	},
 	{ href: '/worship-team/news', label: 'News', icon: 'mail', section: 'team', bar: false },
-	// Team chat for the Worship leader (a chat leader, 2026-12-05): drawn only while teamChat is on
-	// and chat is open to the person (`worshipItemsFor`), so a worship member has no Chat item.
+	// Team chat (the worship team has it since 2026-12-09, the leader as a chat leader): drawn only
+	// while teamChat is on and chat is open to the person (`worshipItemsFor`).
 	{
 		href: '/my/chat',
 		label: 'Chat',
@@ -487,7 +487,17 @@ export const worshipWorkspace: readonly NavItem[] = [
 		bar: false,
 		cap: 'chat.read',
 		chat: true
-	}
+	},
+	// Who is on the team (2026-12-09): the directory, first name and last initial for off-Roster people.
+	{
+		href: '/my/team',
+		label: 'Team',
+		icon: 'team',
+		section: 'team',
+		bar: false,
+		cap: 'team.directory'
+	},
+	{ href: '/worship-team/help', label: 'Help', icon: 'wrench', section: 'team', bar: false }
 ];
 
 /** The Worship workspace's items for these roles: the Chat item only with chat.read and chat on. */
@@ -668,6 +678,7 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/worship-team': 'This Sunday for the band',
 	'/worship-team/order': 'The run of the service',
 	'/worship-team/news': 'What the band needs to know',
+	'/worship-team/help': 'Something wrong? Start here',
 	'/admin': 'What needs you as a leader today'
 };
 

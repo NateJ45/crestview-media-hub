@@ -4,8 +4,9 @@
 // workspace's helpers (worship-view.ts) cut down for it.
 import { getHubSettings } from '#lib/server/hub-settings.js';
 import { bandForQueue, bandOn } from '#lib/server/band-rota.js';
-import { leaderInbox } from '#lib/server/band-member.js';
 import { bandSetlistFor } from '#lib/server/band-this-sunday.js';
+import { leaderInbox, mySundays } from '#lib/server/band-member.js';
+import { listSetlist } from '#lib/server/band-setlist.js';
 import { addDays } from '#lib/server/db.js';
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
@@ -63,11 +64,34 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const playlists = (await bandSetlistFor(env.DB, sunday.date))
 		.filter((d) => d.playlistUrl)
 		.map((d) => ({ label: d.label, url: d.playlistUrl }));
+	// The person's own band Sundays and the first one's songs (titles and keys only), while the band
+	// rota is on. A person off the Roster has no rota name, so the lookup is skipped, never guessed.
+	const mineBand =
+		can(locals.roles, 'band.read') && locals.rota && bandOn(await getHubSettings(env.DB))
+			? await mySundays(env.DB, locals.rota, today, addDays(today, 27)).then(async (seats) => {
+					const next = seats.find((s) => !s.declined);
+					const songs = next ? await listSetlist(env.DB, next.serviceKey, locals.rota ?? '') : [];
+					return {
+						seats: seats.slice(0, 3).map((s) => ({
+							serviceKey: s.serviceKey,
+							date: s.date,
+							name: s.name,
+							positionId: s.positionId,
+							callTime: s.callTime,
+							rehearsalAt: s.rehearsalAt,
+							confirmed: s.confirmed,
+							declined: s.declined
+						})),
+						songs: songs.map((r) => ({ id: r.id, title: r.title, songKey: r.myKey || r.songKey }))
+					};
+				})
+			: null;
 	const guides = flattenTree(buildTree(pages.filter((p) => p.area === WORSHIP_AREA)));
 	return {
 		// Not `sunday`: the root layout already carries that name (the public Sunday card).
 		bandLead,
 		playlists,
+		mineBand,
 		week: sunday,
 		worship,
 		hasOrder: !!worship?.ordered.length,
