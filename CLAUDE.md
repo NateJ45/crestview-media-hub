@@ -93,7 +93,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 
 ## Creative emails (built 2026-12-06, ON since 2026-12-08)
 
-- docs/REFERENCE.md "Creative emails". `server/creative-mail.ts`, Worker secret `CREATIVE_EMAILS` exactly `on` plus a hub sender; off writes and sends nothing. Only the pull sends: the shoot-week email (Wednesday, only with an open shoot) to people who may open the board, and alerts to Creative leads only. Once each by the guarded insert (keep it and its specs), first names only, never a Friday or monthly Creative email. Never create or set the secret, and never test on a real person (`MAIL_TEST_TO`).
+- docs/REFERENCE.md "Creative emails". `server/creative-mail.ts`, Worker secret `CREATIVE_EMAILS` exactly `on` plus a hub sender; off writes and sends nothing. Only the pull sends: the Creative week email (every Wednesday: own Photo and Video Sundays, open cover, and open shoots when there are any) to people who may open the board (a Creative-only person no longer gets the AV Wednesday email), and alerts to Creative leads only. Once each by the guarded insert (keep it and its specs), first names only, never a Friday or monthly Creative email. Never create or set the secret, and never test on a real person (`MAIL_TEST_TO`).
 
 ## Email design (2026-12-08)
 

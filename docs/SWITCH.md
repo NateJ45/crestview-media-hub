@@ -132,7 +132,7 @@ Way back for a bad sender: delete `MAIL_API_KEY`; nothing is sent and sign-in co
 
 ## Creative emails (`CREATIVE_EMAILS`, built 2026-12-06, off)
 
-The shoot-week email and Creative leader alerts (docs/REFERENCE.md "Creative emails"). Needs a sender first ("Hub mail" above).
+The Creative week email (every Wednesday) and Creative leader alerts (docs/REFERENCE.md "Creative emails"). Needs a sender first ("Hub mail" above).
 
 1. Check `/admin/creative/emails`.
 2. Set `MAIL_TEST_TO` to your own address, then `npx wrangler secret put CREATIVE_EMAILS` and enter `on`. Everything arrives tagged `[TEST]`. A test send counts as sent, so that week's shoot email does not go again once test mode is off: switch test mode off before the Wednesday you want it to reach people. `MAIL_TEST_TO` also redirects enquiry emails the hub sends (never sign-in).

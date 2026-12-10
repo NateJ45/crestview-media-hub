@@ -142,3 +142,7 @@ describe('a stored choice', () => {
 		expect(body.text).toContain('A leader wrote this.');
 	});
 });
+
+it('leader-cant is switched by MAIL_ALERTS, as leader-alerts.ts reads it', () => {
+	expect(EMAIL_CONTROLS['leader-cant'].secrets).toEqual(['MAIL_ALERTS']);
+});

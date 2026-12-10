@@ -117,7 +117,7 @@ export const EMAIL_CONTROLS = {
 		'kit-due'
 	),
 	'shoot-week': row(
-		'Creative shoot week',
+		'Creative week',
 		'Shoots and events',
 		'Weekly',
 		'CREATIVE_EMAILS',
@@ -190,7 +190,7 @@ export const EMAIL_CONTROLS = {
 		'Someone can’t make it',
 		'Leaders',
 		'As it happens',
-		'MAIL_LEADERS',
+		'MAIL_ALERTS',
 		'leaders-cant'
 	),
 	'creative-alert': row(
