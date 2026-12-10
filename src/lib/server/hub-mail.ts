@@ -24,6 +24,7 @@ import {
 	layout,
 	para,
 	quote,
+	TEAM_NAME,
 	title,
 	type MailBlock
 } from './email-kit.js';
@@ -99,7 +100,7 @@ export function signInMail(i: {
 			? `You get this as ${child}'s guardian on the hub.`
 			: 'You get this because someone asked to sign in with this address.'
 	});
-	return { to: i.to, subject, text, html, tag: 'sign-in' };
+	return { to: i.to, subject, text, html, tag: 'sign-in', fromName: TEAM_NAME };
 }
 
 /** The enquiry email for one lead. Leaders only: the name, contact and question as typed. */
@@ -145,7 +146,7 @@ export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Ma
 		...(board ? { action: { url: board, name: 'Open the board' } } : {}),
 		footNote: `You get this as a leader of the ${team}.`
 	});
-	return { to, subject, text, html, tag: 'enquiry' };
+	return { to, subject, text, html, tag: 'enquiry', fromName: TEAM_NAME };
 }
 
 /**

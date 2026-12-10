@@ -24,7 +24,7 @@ export const CHURCH_NAME = 'Crestview Presbyterian Church';
 export const TEAM_NAME = 'Crestview Media & Worship';
 export const HUB_NAME = 'Crestview Media & Worship hub';
 /** The logo drawn for a dark band (white words, blue mark), 2x and more for retina. */
-export const EMAIL_LOGO_PATH = '/email/media-team-logo-ondark.png';
+export const EMAIL_LOGO_PATH = '/email/media-worship-logo-ondark.png';
 const LOGO_W = 176;
 const LOGO_H = 43;
 const ADDRESS = '9463 Cincinnati-Columbus Rd., West Chester, OH 45069';

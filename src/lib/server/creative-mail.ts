@@ -49,7 +49,7 @@ import type { Shoot } from '#lib/shoots.js';
 import { listShoots } from './shoots.js';
 import { accessByEmail, accessForChild } from './sign-in-access.js';
 
-export const CREATIVE_FROM_NAME = 'Crestview Media, Creative team';
+export const CREATIVE_FROM_NAME = 'Crestview Creative team';
 export const WEEK_WEEKDAY = 3; // Wednesday, as the AV Wednesday email
 export const WEEK_FROM_HOUR = 9;
 export const WEEK_TO_HOUR = 20;
@@ -369,7 +369,7 @@ export function shootWeekMail(
 				n === 1
 					? `${week.shoots[0].title}, ${monthDay(week.shoots[0].date)}. Claim a spot on the shoot board.`
 					: 'Claim a spot on the shoot board.',
-			footNote: "You get this because you're on the Crestview Media Creative team.",
+			footNote: "You get this because you're on the Crestview Creative team.",
 			tag: 'shoot-week',
 			child: reader.child,
 			extras,
@@ -505,7 +505,7 @@ export const alertMail = (
 			origin,
 			label: 'Creative leaders',
 			preheader: a.text,
-			footNote: 'You get this as a leader of the Crestview Media Creative team.',
+			footNote: 'You get this as a leader of the Crestview Creative team.',
 			tag: 'creative-alert',
 			extras,
 			action: { url: `${origin}${a.path}`, name: 'Open the hub' }
