@@ -10,7 +10,8 @@
 		Card,
 		EmptyState,
 		ListRow,
-		PageHeader
+		PageHeader,
+		SectionHeader
 	} from '#lib/components/ui/index.js';
 	import { longDate, withAmPm } from '#lib/team.js';
 	import { shortDay } from '#lib/search/dates.js';
@@ -34,12 +35,12 @@
 		title={data.mineBand?.seats.length
 			? 'Your Sunday'
 			: s.date
-				? "This Sunday's services"
+				? 'This Sunday'
 				: 'No services coming up'}
 		lede={s.date
 			? data.mineBand?.seats.length
-				? 'Your place in the band or choir, the songs, and how the morning runs. The media crew is further down.'
-				: 'Who is on the media booth for each service, and how the morning runs.'
+				? 'Your place in the band or choir, the songs, and how the morning runs. The media booth crew is further down.'
+				: 'The band and choir, the songs and how the morning runs. The media booth crew is further down.'
 			: 'The rota has nothing in the next few weeks.'}
 		status={s.date ? longDate(s.date) : undefined}
 	>
@@ -102,9 +103,16 @@
 						When the media leaders add the next Sundays, the services show here.
 					</EmptyState>
 				</Card>
-			{:else}
-				<WorshipServices services={s.services} {time} />
 			{/if}
+			{#each data.bandWeek as b (b.label)}
+				<Card title="{b.label} band" label="Who is in the band this Sunday">
+					<ul class="ui-list">
+						{#each b.seats as seat, i (seat.position + i)}
+							<ListRow title={seat.first} meta={seat.position} />
+						{/each}
+					</ul>
+				</Card>
+			{/each}
 			{#each data.playlists as p (p.label)}
 				<Card title={`${p.label} playlist`} label="This week's Spotify playlist">
 					<p><Button href={p.url} icon="play" variant="secondary">Listen on Spotify</Button></p>
@@ -113,6 +121,10 @@
 			{#if data.worship}
 				<WorshipDocs week={data.worship} orderHref="/worship-team/order" />
 			{/if}
+			{#if s.date}
+				<SectionHeader title="Media booth" lede="Who is on the booth for each service." />
+				<WorshipServices services={s.services} {time} />
+			{/if}
 		</div>
 
 		<div class="rail">
@@ -120,7 +132,11 @@
 				<Card title="Band needs you" label="What the band rota needs">
 					<ul class="ui-list">
 						{#each data.bandLead.short as r (r.date + r.kind + r.name)}
-							<li class="calm">{shortDay(r.date)}: {r.words.join('. ')}.</li>
+							<ListRow
+								title={shortDay(r.date)}
+								meta={r.needs.length ? `Needs: ${r.needs.join(', ')}` : r.words.join('. ')}
+								href="/admin/worship/band"
+							/>
 						{/each}
 						{#if data.bandLead.declines}
 							<li class="calm">
@@ -137,6 +153,12 @@
 							</li>
 						{/if}
 					</ul>
+					{#if data.bandLead.short.length}
+						<p class="calm-note more">
+							A Sunday needs a worship leader (or lead vocal), a voice and a rhythm instrument
+							(keys, acoustic guitar or organ) to count as a band.
+						</p>
+					{/if}
 					<p class="more pa-links">
 						<a href="/admin/worship/band">Open the Schedule</a> ·
 						<a href="/worship-team/band">Band</a>

@@ -3,7 +3,8 @@
 // Never contact details, away dates, the Roster, enquiries or health: only what the Worship
 // workspace's helpers (worship-view.ts) cut down for it.
 import { getHubSettings } from '#lib/server/hub-settings.js';
-import { bandForQueue, bandOn } from '#lib/server/band-rota.js';
+import { bandForQueue, bandOn, listBandServices, listPositions } from '#lib/server/band-rota.js';
+import { needsShort, SERVICE_KIND_LABELS } from '#lib/band.js';
 import { bandSetlistFor } from '#lib/server/band-this-sunday.js';
 import { leaderInbox, mySundays } from '#lib/server/band-member.js';
 import { listSetlist } from '#lib/server/band-setlist.js';
@@ -19,7 +20,7 @@ import { eventTimeWords } from '#lib/events.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { buildTree, listPages } from '#lib/server/wiki.js';
-import { loadWorshipSunday } from '#lib/server/worship-view.js';
+import { firstName, loadWorshipSunday } from '#lib/server/worship-view.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
 import { orderDay } from '#lib/server/team-order.js';
 import { flattenTree } from '#lib/wiki/reader.js';
@@ -54,7 +55,13 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 				bandForQueue(env.DB, true, today, addDays(today, 21)),
 				leaderInbox(env.DB, today)
 			]).then(([short, inbox]) => ({
-				short: short.map((r) => ({ date: r.date, kind: r.kind, name: r.name, words: r.words })),
+				short: short.map((r) => ({
+					date: r.date,
+					kind: r.kind,
+					name: r.name,
+					words: r.words,
+					needs: needsShort(r.words)
+				})),
 				declines: inbox.declines.length,
 				offers: inbox.offers.length,
 				swaps: inbox.swaps.length
@@ -86,10 +93,34 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 					};
 				})
 			: null;
+	// This Sunday's band for everyone who may read the band rota: who holds each seat by FIRST NAME
+	// and the position, filled seats only (an open seat is the leaders' row, not a gap shown here).
+	const bandWeek =
+		can(locals.roles, 'band.read') && sunday.date && bandOn(await getHubSettings(env.DB))
+			? await Promise.all([
+					listBandServices(env.DB, sunday.date, sunday.date),
+					listPositions(env.DB)
+				]).then(([svcs, positions]) => {
+					const posName = new Map(positions.map((p) => [p.id, p.name]));
+					return svcs
+						.filter((s) => s.needed)
+						.map((s) => ({
+							label: s.kind === 'special' && s.name ? s.name : SERVICE_KIND_LABELS[s.kind],
+							seats: s.seats
+								.filter((x) => x.person.trim() !== '')
+								.map((x) => ({
+									position: posName.get(x.positionId) ?? x.positionId,
+									first: firstName(x.person)
+								}))
+						}))
+						.filter((s) => s.seats.length);
+				})
+			: [];
 	const guides = flattenTree(buildTree(pages.filter((p) => p.area === WORSHIP_AREA)));
 	return {
 		// Not `sunday`: the root layout already carries that name (the public Sunday card).
 		bandLead,
+		bandWeek,
 		playlists,
 		mineBand,
 		week: sunday,

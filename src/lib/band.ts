@@ -244,6 +244,23 @@ export interface ServiceWarning {
 	word: string;
 }
 
+/**
+ * The short form of `serviceWarnings` words for a one-line row: "leader, voice, rhythm". Reads the
+ * words `serviceWarnings` writes (kept side by side so they change together); never invents a need.
+ */
+export function needsShort(words: readonly string[]): string[] {
+	const out: string[] = [];
+	const add = (w: string) => {
+		if (!out.includes(w)) out.push(w);
+	};
+	for (const w of words) {
+		if (w.startsWith('No worship leader') || w.includes('someone to lead')) add('leader');
+		if (w.includes('a voice')) add('voice');
+		if (w.includes('a rhythm instrument')) add('rhythm');
+	}
+	return out;
+}
+
 /** What a whole service is still short of: a worship leader, then the minimum band. */
 export function serviceWarnings(
 	seats: readonly FilledSeat[],
