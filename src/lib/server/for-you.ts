@@ -42,6 +42,7 @@ import { addDays, getService, listPeople, listTraining, sundaysFor } from './db.
 import { newsFor, readerFor } from './announcements.js';
 import { recentPushSlugs } from './news-send.js';
 import { overviewData } from './admin-data.js';
+import { creativeCants } from './creative-desk.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { courseVisibleTo, liveCourses } from './courses.js';
 import { ENQUIRY_JOB_WORDS, enquiryTeams, type EnquiryJob } from './enquiries.js';
@@ -862,11 +863,16 @@ async function queue(db: D1Database, v: ForYouViewer, ctx: Ctx) {
 
 const cantMakeIt: ForYouSource = {
 	kind: 'cant',
-	cap: 'rota.read',
+	// Creative leads hold no hub-wide rota.read: each desk is checked per team inside the load.
+	cap: 'admin.enter',
 	async load(db, v, ctx) {
-		const { input } = await queue(db, v, ctx);
 		const seen = new Set<string>();
-		return input.cant
+		const rows: { day: string; person: string }[] = [];
+		// AV desk: the queue is cut to AV jobs, so a Photo or Video "can't" never reaches it.
+		if (can(v.roles, 'rota.read', 'av')) rows.push(...(await queue(db, v, ctx)).input.cant);
+		// Creative desk: Photo and Video jobs only, for Creative leads (and admins).
+		if (can(v.roles, 'rota.read', 'creative')) rows.push(...(await creativeCants(db, v.today)));
+		return rows
 			.filter((c) => {
 				const k = `${c.day}:${c.person}`;
 				return c.day >= v.today && !seen.has(k) && !!seen.add(k);

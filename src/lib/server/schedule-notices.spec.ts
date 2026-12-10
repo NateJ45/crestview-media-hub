@@ -42,6 +42,20 @@ describe('the diff', () => {
 		expect(scheduleNotices(side(base()), base(), TODAY)).toEqual([]);
 	});
 
+	it('tells a Photo-only person about their own Photo job, with no other name', () => {
+		const next = base();
+		const r = rowIn(next, '2026-11-22');
+		slots(r).photo = 'Pat';
+		const prev = base();
+		slots(rowIn(prev, '2026-11-22')).photo = 'Morgan';
+		const rows = scheduleNotices(side(prev), next, TODAY);
+		const [pat] = forPerson(rows, 'Pat');
+		expect(pat.title).toContain('Photo');
+		for (const row of forPerson(rows, 'Pat')) {
+			expect(`${row.title} ${row.detail}`).not.toContain('Morgan');
+		}
+	});
+
 	it('tells each person only about their own change, with no other name', () => {
 		const rows = scheduleNotices(side(base()), swapped(), TODAY);
 		const [pat] = forPerson(rows, 'Pat');
