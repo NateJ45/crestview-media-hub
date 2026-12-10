@@ -140,7 +140,7 @@ describe('Monthly', () => {
 			sundays: [{ date: '2026-11-22', jobs: [job] }],
 			myUrl: 'https://hub.example.test/my'
 		});
-		expect(p.subject).toBe('The Media Team in November');
+		expect(p.subject).toBe('Media & Worship in November');
 		expect(p.text).toContain('Jobs filled in the next eight weeks: 82%');
 		expect(p.text).toContain('Jobs still open: 5');
 		expect(p.text).toContain('People on the rota: 14');
@@ -356,7 +356,7 @@ describe('loadEmailPreview', () => {
 	});
 	it('builds the monthly email from live numbers when no stats row exists', async () => {
 		const d = await load({ viewerRota: 'Pat', person: 'Pat', kind: 'monthly' });
-		expect(d.preview?.subject).toBe('The Media Team in November');
+		expect(d.preview?.subject).toBe('Media & Worship in November');
 		expect(d.preview?.text).toContain('People on the rota:');
 		expect(d.preview?.text).toContain('https://hub.example.test/my');
 	});
