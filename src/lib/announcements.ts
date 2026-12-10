@@ -68,6 +68,8 @@ export interface AnnouncementMeta {
 	cover?: string;
 	/** A leader's "Nobody is in this picture" tick, for a cover with no release. Only with a cover. */
 	coverNoPeople?: boolean;
+	/** yyyy-MM-dd of the meeting when this post is meeting minutes (it gets the minutes banner), else absent. */
+	minutes?: string;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -88,6 +90,7 @@ export function readAnnouncementMeta(meta: Meta | null | undefined): Announcemen
 		out.cover = m.cover as string;
 		if (m.coverNoPeople === true) out.coverNoPeople = true;
 	}
+	if (typeof m.minutes === 'string' && DAY.test(m.minutes)) out.minutes = m.minutes;
 	return out;
 }
 
@@ -123,6 +126,8 @@ export interface NewsItem {
 	/** The cover as saved (`media:<id>`), or '': not yet checked for use. */
 	cover: string;
 	coverNoPeople: boolean;
+	/** Meeting date (yyyy-MM-dd) for minutes posts, else ''. */
+	minutes: string;
 	publishedAt: string;
 	by: string;
 	/** Published after the reader last opened Team news. */

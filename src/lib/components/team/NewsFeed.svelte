@@ -35,9 +35,17 @@
 		unread: boolean;
 		excerpt: string;
 		cover: { src: string; alt: string } | null;
+		minutes?: string;
 		audience: Audience;
 	};
-	let { items, today, showMine }: { items: Row[]; today: string; showMine: boolean } = $props();
+	// base: where the posts live (/my/news for the AV and Creative teams, /worship-team/news for
+	// worship). One design for every team; only the address differs.
+	let {
+		items,
+		today,
+		showMine,
+		base = '/my/news'
+	}: { items: Row[]; today: string; showMine: boolean; base?: string } = $props();
 
 	const view = $derived(viewParam(page.url, 'view', NEWS_VIEWS, 'all') as NewsView);
 	const sort = $derived(viewParam(page.url, 'sort', NEWS_SORTS, 'new') as NewsSort);
@@ -66,8 +74,7 @@
 		ready = true;
 		// An old link, /my/news#<slug>, lands on the post itself.
 		const slug = decodeURIComponent(location.hash.slice(1));
-		if (slug && items.some((n) => n.slug === slug))
-			goto(`/my/news/${slug}`, { replaceState: true });
+		if (slug && items.some((n) => n.slug === slug)) goto(`${base}/${slug}`, { replaceState: true });
 	});
 
 	const shown = $derived(filterNews(items, view, q));
@@ -118,8 +125,8 @@
 {/snippet}
 
 {#snippet card(n: Row)}
-	<a class="card" href="/my/news/{n.slug}" data-sveltekit-preload-data="off">
-		<NewsThumb cover={n.cover} audience={n.audience} feature />
+	<a class="card" href="{base}/{n.slug}" data-sveltekit-preload-data="off">
+		<NewsThumb cover={n.cover} audience={n.audience} minutes={n.minutes} feature />
 		<span class="body">
 			<span class="facts">{@render meta(n)}</span>
 			<span class="t">{n.title}</span>
@@ -166,8 +173,8 @@
 		</EmptyState>
 	{:else}
 		{#if top}
-			<a class="lead" href="/my/news/{top.slug}" data-sveltekit-preload-data="off">
-				<NewsThumb cover={top.cover} audience={top.audience} feature />
+			<a class="lead" href="{base}/{top.slug}" data-sveltekit-preload-data="off">
+				<NewsThumb cover={top.cover} audience={top.audience} minutes={top.minutes} feature />
 				<span class="body">
 					<span class="facts">
 						{#if top.pinned}

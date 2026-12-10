@@ -25,6 +25,7 @@ export function listRow(n: NewsItem, reader: Reader, cover: CoverShown | null = 
 		text,
 		excerpt: excerptOf(text),
 		cover,
+		minutes: n.minutes,
 		forMe: !reader.seesAll && (reader.jobs.has(n.audience) || reader.services.has(n.audience))
 	};
 }

@@ -17,13 +17,17 @@
 	let {
 		post,
 		newer,
-		older
+		older,
+		base = '/my/news',
+		listLabel = 'Team news',
+		canEdit
 	}: {
 		post: {
 			slug: string;
 			title: string;
 			doc: ParsedDoc;
 			cover: { src: string; alt: string } | null;
+			minutes?: string;
 			audience: Audience;
 			pinned: boolean;
 			publishedAt: string;
@@ -31,6 +35,10 @@
 		};
 		newer: Link;
 		older: Link;
+		base?: string;
+		listLabel?: string;
+		/** Whether to offer "Edit this"; when omitted it is read from the signed-in roles. */
+		canEdit?: boolean;
 	} = $props();
 	const day = $derived(
 		new Date(post.publishedAt).toLocaleDateString('en-US', {
@@ -44,8 +52,8 @@
 </script>
 
 <article class="post">
-	<BackLink href="/my/news" label="Team news" />
-	<NewsThumb cover={post.cover} audience={post.audience} banner />
+	<BackLink href={base} label={listLabel} />
+	<NewsThumb cover={post.cover} audience={post.audience} minutes={post.minutes} banner />
 	<header>
 		<p class="facts">
 			<Badge tone={audienceTone(post.audience)}>{audienceShort(post.audience)}</Badge>
@@ -54,7 +62,7 @@
 				</span>{/if}
 			<time datetime={post.publishedAt}>{day}</time>
 			<span>From {post.by}</span>
-			{#if canEditNewsFor(page.data.myRoles, post.audience)}
+			{#if canEdit ?? canEditNewsFor(page.data.myRoles, post.audience)}
 				<EditThis href="/admin/news/{post.slug}" />
 			{/if}
 		</p>
@@ -66,13 +74,13 @@
 	{#if newer || older}
 		<nav class="more" aria-label="More team news">
 			{#if older}
-				<a class="step" href="/my/news/{older.slug}" data-sveltekit-preload-data="off">
+				<a class="step" href="{base}/{older.slug}" data-sveltekit-preload-data="off">
 					<span class="dir">Older</span>
 					<span class="tt">{older.title}</span>
 				</a>
 			{/if}
 			{#if newer}
-				<a class="step next" href="/my/news/{newer.slug}" data-sveltekit-preload-data="off">
+				<a class="step next" href="{base}/{newer.slug}" data-sveltekit-preload-data="off">
 					<span class="dir">Newer</span>
 					<span class="tt">{newer.title}</span>
 				</a>
