@@ -35,6 +35,17 @@ export const staticHero = (origin: string, p: Photo): HeroPicture => ({
 	height: p.height
 });
 
+/** The meeting-minutes banner for a minutes post with no cover picture of its own: a drawing, not a photo, so no release applies. */
+export const minutesHero = (origin: string): HeroPicture | null =>
+	origin
+		? {
+				src: `${origin}/email/news-minutes.png`,
+				alt: 'Meeting minutes',
+				width: 1800,
+				height: 788
+			}
+		: null;
+
 /** A library picture, only while it is public-ready; else null. Never throws. */
 export async function libraryHero(
 	db: D1Database,

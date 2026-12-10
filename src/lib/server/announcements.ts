@@ -246,6 +246,7 @@ async function published(db: D1Database, today: string, seenAt: string | null) {
 			pinUntil: m.pinUntil,
 			cover: m.cover ?? '',
 			coverNoPeople: !!m.coverNoPeople,
+			minutes: m.minutes ?? '',
 			publishedAt: at,
 			by: d.published.by,
 			unread: !!seenAt ? at > seenAt : true
@@ -326,13 +327,15 @@ export interface AnnouncementInput {
 	/** `media:<id>` or empty. Checked by checkCover (news-cover.ts), which needs the library. */
 	cover?: string;
 	coverNoPeople?: boolean;
+	/** Meeting date yyyy-MM-dd for minutes, or empty. */
+	minutes?: string;
 }
 
 /** Words for the editor when the input cannot be saved, or null when it is fine. */
 export function checkAnnouncement(
 	v: AnnouncementInput,
 	today: string
-): { field: 'title' | 'audience' | 'pinUntil'; message: string } | null {
+): { field: 'title' | 'audience' | 'pinUntil' | 'minutes'; message: string } | null {
 	if (!v.title.trim()) return { field: 'title', message: 'Give it a short title.' };
 	if (v.title.trim().length > 120)
 		return { field: 'title', message: 'Keep the title under 120 letters.' };
@@ -346,6 +349,8 @@ export function checkAnnouncement(
 				message: 'That day has passed. Pick a later date, or leave it empty.'
 			};
 	}
+	if (v.minutes && !/^\d{4}-\d{2}-\d{2}$/.test(v.minutes))
+		return { field: 'minutes', message: 'Pick the meeting date, or leave it empty.' };
 	return null;
 }
 
@@ -354,7 +359,8 @@ export const announcementMeta = (v: AnnouncementInput) => ({
 	pinUntil: v.pinUntil || null,
 	...(coverId(v.cover)
 		? { cover: v.cover, ...(v.coverNoPeople ? { coverNoPeople: true } : {}) }
-		: {})
+		: {}),
+	...(v.minutes ? { minutes: v.minutes } : {})
 });
 
 /** A new draft with a fresh slug (tries again on the rare slug clash). */

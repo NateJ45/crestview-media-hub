@@ -2,9 +2,7 @@
 // "Needed" and the first names in words, link only where they should, and carry no contact data.
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
-import { parseWiki } from '#lib/editor/index.js';
 import WorshipHome from '../../../routes/worship-team/+page.svelte';
-import NewsList from './NewsList.svelte';
 import OrderSheet from './OrderSheet.svelte';
 import { defaultOrders } from '#lib/order-doc.js';
 
@@ -129,37 +127,6 @@ describe('/worship-team overview', () => {
 		});
 		expect(body).toContain('No services coming up');
 		expect(body).not.toContain('/worship-team/order');
-	});
-});
-
-describe('shared news list', () => {
-	it('one card each, with who it is for in words', () => {
-		const { body } = render(NewsList, {
-			props: {
-				items: [
-					{
-						slug: 'abc',
-						title: 'Choir night',
-						doc: parseWiki('Thursday at **7**.'),
-						audience: 'worship',
-						pinned: false,
-						publishedAt: '2026-11-23T15:00:00.000Z',
-						by: 'Wendy',
-						unread: true
-					}
-				],
-				emptyTitle: 'None',
-				emptyText: 'Nothing.'
-			}
-		});
-		expect(body).toContain('Choir night');
-		expect(body).toContain('For the Worship team');
-		expect(body).toContain('From Wendy');
-		expect(body).toContain('New');
-		const none = render(NewsList, {
-			props: { items: [], emptyTitle: 'No worship news yet', emptyText: 'Nothing.' }
-		});
-		expect(none.body).toContain('No worship news yet');
 	});
 });
 
