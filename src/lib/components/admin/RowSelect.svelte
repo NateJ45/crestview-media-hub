@@ -8,6 +8,7 @@
 		label,
 		busy = false,
 		on = false,
+		wide = false,
 		onpick
 	}: {
 		value: string;
@@ -17,6 +18,8 @@
 		busy?: boolean;
 		/** Ink the value darker (a positive state such as On rota). */
 		on?: boolean;
+		/** A longer value (services): room for the whole phrase. */
+		wide?: boolean;
 		onpick: (value: string) => void;
 	} = $props();
 </script>
@@ -24,6 +27,7 @@
 <select
 	class="input pick"
 	class:on
+	class:wide
 	aria-label={label}
 	{value}
 	disabled={busy}
@@ -42,6 +46,9 @@
 		padding-left: var(--s-3);
 		font-size: var(--t-sm);
 		color: var(--ink2);
+	}
+	.pick.wide {
+		min-width: 16rem;
 	}
 	.pick.on {
 		color: var(--ink);

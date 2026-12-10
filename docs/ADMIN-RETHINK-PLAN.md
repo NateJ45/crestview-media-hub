@@ -109,3 +109,8 @@ switches, wiki, worship, worship/band/choir. Add them as part of each destinatio
 - `ContentList` (rows with in-place switch, Move up/down, archive with Undo, Sheet edit on phone).
 - A generic `saveWithUndo` helper if `AccessSelect`'s toast wiring is not already reusable (check
   first: it may only need lifting out of `AccessSelect.svelte`).
+
+## Status
+
+- 2026-12-10: People shipped (PR 733). Roster and People are one list at `/admin/people`; `/admin/roster` redirects. Decision 3 turned out wrong: `people/team` is the non-admin team leads' page (admins are already redirected to Roles), so it stays. Polish follow-up: services select width, one-line email with ellipsis, a dash for a blank Services on someone not on the rota.
+- Next: Setup (Hub settings and Switches).
