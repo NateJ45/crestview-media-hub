@@ -3,7 +3,6 @@
 // sent whenever the hub has a sender (mail.ts); the Sheet's script no longer sends anything. Builders are pure; the one read is
 // `enquiryRecipients`. Never logs an address, a code or a body.
 import { isBareEmail } from '#lib/contact-link.js';
-import { parseEmails } from './access.js';
 import {
 	ENQUIRY_JOB_WORDS,
 	enquiryIsBand,
@@ -166,14 +165,10 @@ export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Ma
  * Who hears about an enquiry (decision 12): an AV job goes to the AV leads (Setup C10, their
  * Roster addresses), Photo or Video to the Creative leads (stored `creative` lead rows and the old
  * `creativeLead` grant, whoever holds them, an admin or the Media head included), "Not sure yet"
- * to both. Lower-case, each once. Empty = the caller lets the script send it as before. Never
- * throws (an error reads as empty, so the script path runs).
+ * to both, a band or choir job to the Worship leads only (Nathan, 2026-12-10: no admins). Lower-case,
+ * each once. Empty = nobody is emailed. Never throws (an error reads as empty).
  */
-export async function enquiryRecipients(
-	db: D1Database,
-	saved: SavedEnquiry,
-	adminEmails?: string | null
-): Promise<string[]> {
+export async function enquiryRecipients(db: D1Database, saved: SavedEnquiry): Promise<string[]> {
 	try {
 		const teams = enquiryTeams(saved);
 		const out = new Set<string>();
@@ -182,12 +177,9 @@ export async function enquiryRecipients(
 			if (a && isBareEmail(a)) out.add(a);
 		};
 		// The same leader lists as every email's reply-to (reply-to.ts). A band job goes to the
-		// worship leads and the admins, never to the AV leaders (and never `worship` in
+		// worship leads only, never to the AV leaders or the admins (and never `worship` in
 		// LEADER_TEAMS: it would hand them the AV rows).
-		if (enquiryIsBand(saved)) {
-			for (const a of await teamLeadAddresses(db, 'worship')) add(a);
-			for (const a of parseEmails(adminEmails)) add(a);
-		}
+		if (enquiryIsBand(saved)) for (const a of await teamLeadAddresses(db, 'worship')) add(a);
 		if (teams.includes('av')) for (const a of await teamLeadAddresses(db, 'av')) add(a);
 		if (teams.includes('creative')) for (const a of await teamLeadAddresses(db, 'creative')) add(a);
 		return [...out];
