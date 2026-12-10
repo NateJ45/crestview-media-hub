@@ -22,7 +22,7 @@ import { publicOrigin, type OriginEnv } from './origin.js';
  *  sign-in codes always have room. */
 export const DAY_CEILING = 70;
 export const MAX_TRIES = 3;
-export const FROM_NAME = 'Crestview Media Team';
+export const FROM_NAME = 'Crestview Media & Worship';
 
 export type MemberMailEnv = MailEnv & OriginEnv & { LINK_SECRET?: string; REALTIME_URL?: string };
 

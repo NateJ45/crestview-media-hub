@@ -27,7 +27,7 @@
 		});
 </script>
 
-<svelte:head><title>Worship · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Worship · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
 	<PageHeader

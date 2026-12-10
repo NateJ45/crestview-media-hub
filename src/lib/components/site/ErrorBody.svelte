@@ -37,12 +37,12 @@
 			? page.error?.adminOnly
 				? {
 						title: "For the hub's admins",
-						lede: "This part of the Media hub is for the hub's admins.",
+						lede: "This part of the hub is for the hub's admins.",
 						body: `If you think you should have it, ask ${who}.`
 					}
 				: {
 						title: 'For leaders only',
-						lede: 'This part of the Media hub is for the rota leaders.',
+						lede: 'This part of the hub is for the rota leaders.',
 						body: `If you think you should have it, ask ${who}.`
 					}
 			: page.status === 404
@@ -64,7 +64,7 @@
 	onMount(() => heading?.focus({ preventScroll: true }));
 </script>
 
-<svelte:head><title>{words.title} · Crestview Media Team</title></svelte:head>
+<svelte:head><title>{words.title} · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap err" class:split={places.length > 0}>
 	<div class="say">

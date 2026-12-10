@@ -40,7 +40,7 @@ import {
 // Kept here for the files that have always imported them from this one.
 export { CHURCH_NAME, EMAIL_LOGO_PATH, TEAM_NAME, esc, firstName, monthDay } from './email-kit.js';
 
-const FOOTER = "You get this because you're on the Crestview Media Team rota.";
+const FOOTER = "You get this because you're on a Crestview team rota.";
 
 export interface EmailPreview {
 	subject: string;

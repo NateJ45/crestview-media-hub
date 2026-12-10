@@ -13,7 +13,7 @@
 	);
 </script>
 
-<svelte:head><title>Can you cover? · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Can you cover? · Crestview Media &amp; Worship</title></svelte:head>
 
 <GoPage prompt={false}>
 	{#if data.state === 'bad'}

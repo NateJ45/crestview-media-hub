@@ -57,7 +57,7 @@
 </script>
 
 <svelte:head>
-	<title>Captions · Crestview Media Team</title>
+	<title>Captions · Crestview Media &amp; Worship</title>
 	<meta name="robots" content="noindex" />
 	<meta name="referrer" content="no-referrer" />
 </svelte:head>

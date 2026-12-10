@@ -48,7 +48,9 @@
 	];
 </script>
 
-<svelte:head><title>{data.map.room} cables · Gear · Crestview Media Team</title></svelte:head>
+<svelte:head>
+	<title>{data.map.room} cables · Gear · Crestview Media &amp; Worship</title>
+</svelte:head>
 
 <div class="page-wrap page-col">
 	<span class="screen-only">

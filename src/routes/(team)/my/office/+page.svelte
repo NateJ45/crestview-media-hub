@@ -6,7 +6,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.reading?.name ?? 'Daily Office'} · Crestview Media Team</title>
+	<title>{data.reading?.name ?? 'Daily Office'} · Crestview Media &amp; Worship</title>
 </svelte:head>
 
 <OfficeReader {data} />

@@ -269,7 +269,7 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 	it('roleLabel names a team role when it is all someone has', () => {
 		expect(roleLabel(['guest', 'creative:lead'])).toBe('Creative leader');
 		expect(roleLabel(['guest', 'youth:member'])).toBe('Youth social member');
-		expect(roleLabel(['volunteer', 'av:member'])).toBe('Media Team');
+		expect(roleLabel(['volunteer', 'av:member'])).toBe('Team member');
 	});
 });
 

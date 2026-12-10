@@ -258,7 +258,7 @@ describe('myCalendar', () => {
 		});
 		expect(ics).toContain('DTSTART;TZID=America/New_York:20261129T101500');
 		expect(ics).toContain('DTEND;TZID=America/New_York:20261129T121500');
-		expect(ics).toContain('SUMMARY:Crestview Media: Sound\\, Traditional');
+		expect(ics).toContain('SUMMARY:Crestview: Sound\\, Traditional');
 		expect(ics.split('\r\n').at(-2)).toBe('END:VCALENDAR');
 	});
 	it('makes an all-day event for a special service with no regular time', () => {
@@ -288,7 +288,7 @@ describe('myCalendar', () => {
 		expect(lines.filter((l) => l.startsWith('LOCATION:'))).toHaveLength(1);
 		expect(lines.some((l) => l.startsWith('URL:') || l === 'X')).toBe(false);
 		expect(ics).toContain(
-			'SUMMARY:Crestview Media: Stream\\, Christmas Eve\\nLOCATION:Elsewhere\\nURL:https://example.com\\nX'
+			'SUMMARY:Crestview: Stream\\, Christmas Eve\\nLOCATION:Elsewhere\\nURL:https://example.com\\nX'
 		);
 	});
 });

@@ -5,6 +5,6 @@
 	let { data, form } = $props();
 </script>
 
-<svelte:head><title>{data.title} · Crestview Media Team</title></svelte:head>
+<svelte:head><title>{data.title} · Crestview Media &amp; Worship</title></svelte:head>
 
 <FieldCardView {data} {form} />

@@ -13,7 +13,7 @@
 	const problem = $derived(form && 'message' in form ? String(form.message) : null);
 </script>
 
-<svelte:head><title>My checklist · Crestview Media Team</title></svelte:head>
+<svelte:head><title>My checklist · Crestview Media &amp; Worship</title></svelte:head>
 
 {#if data.state === 'expired'}
 	<GoPage viewer={data.viewer} prompt={false}>

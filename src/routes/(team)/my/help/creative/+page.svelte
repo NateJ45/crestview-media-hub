@@ -11,7 +11,7 @@
 	);
 </script>
 
-<svelte:head><title>Creative help · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Creative help · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
 	<PageHeader

@@ -296,7 +296,7 @@ describe('can', () => {
 		]);
 	});
 	it('labels the strongest role', () => {
-		expect(roleLabel(['volunteer'])).toBe('Media Team');
+		expect(roleLabel(['volunteer'])).toBe('Team member');
 		expect(roleLabel(['volunteer', 'viewer'])).toBe('Church staff');
 		expect(roleLabel(['volunteer', 'editor', 'viewer'])).toBe('Editor');
 		expect(roleLabel(['coordinator', 'editor'])).toBe('AV leader');

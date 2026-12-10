@@ -26,7 +26,7 @@
 	const source = $derived(data.viaQr ? ('qr' as const) : ('button' as const));
 </script>
 
-<svelte:head><title>I'm here · Crestview Media Team</title></svelte:head>
+<svelte:head><title>I'm here · Crestview Media &amp; Worship</title></svelte:head>
 
 {#snippet done()}
 	<HereButton {here} part="done" />

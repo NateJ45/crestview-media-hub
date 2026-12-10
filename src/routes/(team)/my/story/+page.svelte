@@ -10,6 +10,6 @@
 	const story = $derived(data.stories[storyRange(page.url.searchParams.get('range'))]);
 </script>
 
-<svelte:head><title>Your {story.range} · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Your {story.range} · Crestview Media &amp; Worship</title></svelte:head>
 
 <StoryRecap {story} />

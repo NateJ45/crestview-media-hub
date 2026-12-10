@@ -22,7 +22,7 @@
 	let sending = $state(false);
 </script>
 
-<svelte:head><title>Can't make it · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Can't make it · Crestview Media &amp; Worship</title></svelte:head>
 
 {#if sent}
 	{@const coords = data.state === 'ok' ? data.coordinators : ''}

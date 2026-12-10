@@ -7,7 +7,9 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Booth check-in code · Hub settings · Crestview Media Team</title></svelte:head>
+<svelte:head>
+	<title>Booth check-in code · Hub settings · Crestview Media &amp; Worship</title>
+</svelte:head>
 
 <div class="screen-only">
 	<PageHeader

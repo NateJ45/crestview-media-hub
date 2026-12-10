@@ -79,7 +79,7 @@
 	});
 </script>
 
-<svelte:head><title>Look-back · Social · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Look-back · Social · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap">
 	<PageHeader

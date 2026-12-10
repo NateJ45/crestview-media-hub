@@ -237,7 +237,7 @@ function shootVevent(s: Shoot, job: string, stamp: string): string {
 		`DTSTAMP:${stamp}`,
 		`DTSTART;TZID=America/New_York:${hm(s.start)}`,
 		`DTEND;TZID=America/New_York:${s.endTime ? hm(s.endTime) : hm(s.start, 120)}`,
-		`SUMMARY:${icsText(`Crestview Media: Shoot${job ? ` (${job})` : ''}, ${s.title}`)}`,
+		`SUMMARY:${icsText(`Crestview: Shoot${job ? ` (${job})` : ''}, ${s.title}`)}`,
 		...(s.place ? [`LOCATION:${icsText(s.place)}`] : []),
 		'END:VEVENT'
 	].join('\r\n');
@@ -263,7 +263,7 @@ export function myEventEvent(m: MyEvent, stamp: string): string {
 		`DTSTAMP:${stamp}`,
 		`DTSTART;TZID=America/New_York:${hm(e.start)}`,
 		`DTEND;TZID=America/New_York:${e.endTime ? hm(e.endTime) : hm(e.start, 120)}`,
-		`SUMMARY:${icsText(`Crestview Media: ${e.title}${roles}`)}`,
+		`SUMMARY:${icsText(`Crestview: ${e.title}${roles}`)}`,
 		...(e.place ? [`LOCATION:${icsText(e.place)}`] : []),
 		'END:VEVENT'
 	].join('\r\n');
@@ -279,7 +279,7 @@ export function meetingEvent(m: Meeting, stamp: string): string {
 		`DTSTAMP:${stamp}`,
 		`DTSTART;TZID=America/New_York:${at(m.start)}`,
 		`DTEND;TZID=America/New_York:${at(m.end)}`,
-		`SUMMARY:${icsText(`Crestview Media: ${m.title}`)}`,
+		`SUMMARY:${icsText(`Crestview: ${m.title}`)}`,
 		...(m.place ? [`LOCATION:${icsText(m.place)}`] : []),
 		...(note ? [`DESCRIPTION:${icsText(note)}`] : []),
 		'END:VEVENT'
@@ -343,7 +343,7 @@ export function dayCalendar(
 				`DTSTAMP:${stamp}`,
 				`DTSTART;VALUE=DATE:${ymd(date)}`,
 				`DTEND;VALUE=DATE:${ymd(addDays(date, 1))}`,
-				`SUMMARY:${icsText(`Crestview Media: ${summary}`)}`,
+				`SUMMARY:${icsText(`Crestview: ${summary}`)}`,
 				'END:VEVENT'
 			].join('\r\n'),
 		now
@@ -397,7 +397,7 @@ export function feedCalendar(
 		'PRODID:-//Crestview Media Team//Hub//EN',
 		'CALSCALE:GREGORIAN',
 		'METHOD:PUBLISH',
-		'X-WR-CALNAME:Crestview Media: my Sundays',
+		'X-WR-CALNAME:Crestview: my Sundays',
 		'X-WR-TIMEZONE:America/New_York',
 		'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
 		'X-PUBLISHED-TTL:PT6H',

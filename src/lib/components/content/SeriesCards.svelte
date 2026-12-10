@@ -48,7 +48,7 @@
 	const ahead = $derived(data.series.filter((s) => s.state !== 'now'));
 </script>
 
-<svelte:head><title>Series · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Series · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
 	<PageHeader title="Series" lede="What we are preaching and when." />

@@ -240,7 +240,7 @@ export function buildAuth(deps: AuthDeps) {
 	}
 
 	const auth = betterAuth({
-		appName: 'Crestview Media Team',
+		appName: 'Crestview Media & Worship',
 		baseURL: deps.origin,
 		secret: deps.secret,
 		database: deps.database,
@@ -314,7 +314,7 @@ export function buildAuth(deps: AuthDeps) {
 			}),
 			passkey({
 				rpID: host,
-				rpName: 'Crestview Media Team',
+				rpName: 'Crestview Media & Worship',
 				origin: deps.origin,
 				authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' }
 			}),

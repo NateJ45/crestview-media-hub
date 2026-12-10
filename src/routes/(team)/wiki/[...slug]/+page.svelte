@@ -89,7 +89,7 @@
 </script>
 
 <svelte:head>
-	<title>{p.title} · Guides · Crestview Media Team</title>
+	<title>{p.title} · Guides · Crestview Media &amp; Worship</title>
 </svelte:head>
 
 {#snippet helpBody()}

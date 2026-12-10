@@ -454,7 +454,7 @@
 </script>
 
 <svelte:head>
-	<title>{run ? `Live: ${run.service}` : title} · Crestview Media Team</title>
+	<title>{run ? `Live: ${run.service}` : title} · Crestview Media &amp; Worship</title>
 </svelte:head>
 
 {#snippet cueRows(compact: boolean)}

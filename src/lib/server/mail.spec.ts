@@ -236,7 +236,7 @@ describe('the emails', () => {
 			linkSeconds: 1200,
 			codeSeconds: 600
 		});
-		expect(child.subject).toBe('Sam is signing in to the Crestview Media hub');
+		expect(child.subject).toBe('Sam is signing in to the Crestview Media & Worship hub');
 	});
 
 	it('greets a Roster reader by first name, escaped, and only when given a name', async () => {

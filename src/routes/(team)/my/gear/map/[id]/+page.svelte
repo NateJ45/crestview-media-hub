@@ -21,7 +21,7 @@
 	);
 </script>
 
-<svelte:head><title>{data.map.room} map · Gear · Crestview Media Team</title></svelte:head>
+<svelte:head><title>{data.map.room} map · Gear · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
 	<PageHeader

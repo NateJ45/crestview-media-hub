@@ -176,7 +176,7 @@
 	);
 </script>
 
-<svelte:head><title>Events · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Events · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
 	<PageHeader

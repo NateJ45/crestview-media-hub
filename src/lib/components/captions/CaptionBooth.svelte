@@ -105,7 +105,7 @@
 		new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 </script>
 
-<svelte:head><title>Live captions · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Live captions · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col narrow">
 	<PageHeader

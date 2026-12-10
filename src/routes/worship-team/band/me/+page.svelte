@@ -23,7 +23,7 @@
 	];
 </script>
 
-<svelte:head><title>Band · Me · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Band · Me · Crestview Media &amp; Worship</title></svelte:head>
 
 <BandPage>
 	<PageHeader title="Band" lede="Tell the worship leader when you can serve." />

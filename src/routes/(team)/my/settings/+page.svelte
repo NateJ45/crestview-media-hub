@@ -100,7 +100,7 @@
 	const emailForms = $state<Record<string, HTMLFormElement>>({});
 </script>
 
-<svelte:head><title>Settings · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Settings · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
 	<PageHeader

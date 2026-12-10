@@ -189,7 +189,7 @@
 	);
 </script>
 
-<svelte:head><title>Shoots · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Shoots · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
 	<PageHeader

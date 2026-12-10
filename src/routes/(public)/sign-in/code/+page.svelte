@@ -27,8 +27,8 @@
 	step={2}
 	title="Check your email"
 	lede={data.forChild
-		? "If that guardian's email and first name match the Media Team rota, we've sent a sign-in email to the guardian with a 6-digit code and a link."
-		: `If ${data.email} is on the Media Team rota, we've sent a sign-in email with a 6-digit code and a link.`}
+		? "If that guardian's email and first name match a team rota, we've sent a sign-in email to the guardian with a 6-digit code and a link."
+		: `If ${data.email} is on a team rota, we've sent a sign-in email with a 6-digit code and a link.`}
 >
 	<form
 		method="POST"
@@ -76,7 +76,7 @@
 		<div class="none">
 			<p>
 				<strong>No email yet?</strong> It can take a minute. Look in your junk or spam folder too, for
-				an email from the Crestview Media Team.
+				an email from Crestview Media &amp; Worship.
 			</p>
 			<form
 				method="POST"

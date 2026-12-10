@@ -13,7 +13,7 @@
 	let asking = $state<string | null>(null);
 </script>
 
-<svelte:head><title>Band · My Sundays · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Band · My Sundays · Crestview Media &amp; Worship</title></svelte:head>
 
 <BandPage>
 	<PageHeader title="Band" lede="Your Sundays with the worship band, and the seats still open." />

@@ -7,7 +7,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>{data.card.title} · Crestview Media Team</title></svelte:head>
+<svelte:head><title>{data.card.title} · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
 	{#key data.card.slug}

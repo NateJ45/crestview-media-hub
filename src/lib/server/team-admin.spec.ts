@@ -570,7 +570,7 @@ describe('the screen and the preview', () => {
 		await addMember(db, admin, { person: 'Sam', team: 'creative', level: 'lead' });
 		const lead2 = await previewByEmail(db, 'Sam', 'sam@example.com', undefined);
 		// Sam is On rota in the AV column, so an AV member as well (slice 5).
-		expect(lead2.ok && lead2.preview.who).toEqual(['Media Team', 'AV member', 'Creative leader']);
+		expect(lead2.ok && lead2.preview.who).toEqual(['Team member', 'AV member', 'Creative leader']);
 		expect(lead2.ok && lead2.preview.views.map((v) => v.id)).toContain('admin');
 		// Both frames and the home come with it: Creative with no Sundays is the social home.
 		expect(lead2.ok && lead2.preview.home?.persona).toBe('social');

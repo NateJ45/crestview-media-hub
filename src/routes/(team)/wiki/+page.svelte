@@ -33,7 +33,7 @@
 	const canEdit = $derived(can(data.myRoles, 'worship.guides'));
 </script>
 
-<svelte:head><title>Guides · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Guides · Crestview Media &amp; Worship</title></svelte:head>
 
 {#if academy}
 	<AcademyHeader current="/my/learn/library" title="Guides" {lede} />

@@ -16,7 +16,7 @@
 	const busy = (b: boolean) => (saving = b);
 </script>
 
-<svelte:head><title>I'll be there · Crestview Media Team</title></svelte:head>
+<svelte:head><title>I'll be there · Crestview Media &amp; Worship</title></svelte:head>
 
 {#if data.state === 'expired'}
 	<GoPage viewer={data.viewer} prompt={false}>

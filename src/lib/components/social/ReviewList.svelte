@@ -35,7 +35,7 @@
 	);
 </script>
 
-<svelte:head><title>Reviews · Social · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Reviews · Social · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col fill col">
 	<PageHeader

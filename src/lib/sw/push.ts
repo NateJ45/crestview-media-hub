@@ -39,7 +39,7 @@ export function noteFrom(data: unknown): Note {
 	const text = (v: unknown, fallback: string) => (typeof v === 'string' && v ? v : fallback);
 	const action = text(d.action, '');
 	return {
-		title: text(d.title, 'Crestview Media Team'),
+		title: text(d.title, 'Crestview Media & Worship'),
 		options: {
 			body: text(d.body, 'Open the hub to see what is new.'),
 			tag: text(d.tag, 'hub'),

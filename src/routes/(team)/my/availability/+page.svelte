@@ -26,7 +26,7 @@
 	);
 </script>
 
-<svelte:head><title>When I can't serve · Crestview Media Team</title></svelte:head>
+<svelte:head><title>When I can't serve · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap">
 	<PageHeader

@@ -242,7 +242,7 @@ describe('never across people', () => {
 
 describe('the notification', () => {
 	it('always shows something and only ever links into the hub', () => {
-		expect(noteFrom(null).title).toBe('Crestview Media Team');
+		expect(noteFrom(null).title).toBe('Crestview Media & Worship');
 		expect(noteFrom({ title: 'T', body: 'B', url: '/my', id: 'i' }).options.data).toEqual({
 			url: '/my',
 			id: 'i'

@@ -279,7 +279,7 @@
 	];
 </script>
 
-<svelte:head><title>To-dos · Crestview Media Team</title></svelte:head>
+<svelte:head><title>To-dos · Crestview Media &amp; Worship</title></svelte:head>
 
 {#snippet viewChips()}
 	<ChipRow label="To-do views" kind="views">

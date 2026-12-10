@@ -1380,6 +1380,13 @@ until the two VAPID secrets exist **and** an admin switches it on (`docs/SWITCH.
 
 ### The installed app
 
+- Name (2026-12-09): "Crestview Media & Worship" (manifest `name`, page titles, email sender names,
+  sign-in emails, passkeys, calendar entries "Crestview: ..."), home-screen label "Crestview"
+  (manifest `short_name`, `apple-mobile-web-app-title`). The manifest `id` and `start_url` never
+  change, so installed copies keep working; an iPhone keeps the old label until it is added again.
+  The logo line reads "MEDIA · WORSHIP" (`src/lib/assets/media-team-logo-*.svg`, file names kept;
+  the email PNGs in `static/email/` are drawn from them). Words that mean the work the AV and
+  Creative teams do for others stay "the Media Team" (media requests, the monthly email).
 - Launch screen (2026-12-05, DESIGN.md "Launch screen"): on a cold start of the installed app on
   a signed-in page, `#launch` in `src/app.html` carries the phone's splash into the page: a meter
   moved by `window.cvLaunch.step` and a hand-off to the header logo on `cvLaunch.done()` (root

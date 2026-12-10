@@ -599,18 +599,14 @@ export async function planEvents(
 					event(
 						own.id,
 						own.date,
-						`Crestview Media: your first Sunday (${TRAINING_INFO[own.job].job})${own.buddy ? `, with ${own.buddy}` : ''}`
+						`Crestview: your first Sunday (${TRAINING_INFO[own.job].job})${own.buddy ? `, with ${own.buddy}` : ''}`
 					)
 				]
 			: [];
 	return [
 		...mine,
 		...showing.map((s) =>
-			event(
-				s.id,
-				s.date,
-				`Crestview Media: showing ${s.person} the ropes (${TRAINING_INFO[s.job].job})`
-			)
+			event(s.id, s.date, `Crestview: showing ${s.person} the ropes (${TRAINING_INFO[s.job].job})`)
 		)
 	];
 }

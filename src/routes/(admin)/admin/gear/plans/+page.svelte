@@ -24,7 +24,9 @@
 	];
 </script>
 
-<svelte:head><title>Plans · Gear · Hub settings · Crestview Media Team</title></svelte:head>
+<svelte:head>
+	<title>Plans · Gear · Hub settings · Crestview Media &amp; Worship</title>
+</svelte:head>
 
 <div class="adm-col">
 	<PageHeader

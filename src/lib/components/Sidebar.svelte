@@ -396,8 +396,13 @@
 	data-tour-chrome
 	data-academy-rows={workspace !== 'admin' && inAcademy ? '' : undefined}
 >
-	<a href={hubHome(roles, path)} class="brand" aria-label="Media Team, hub home" data-launch-target>
-		<img src={logo} alt="Crestview Media Team" width="200" height="48" />
+	<a
+		href={hubHome(roles, path)}
+		class="brand"
+		aria-label="Crestview Media &amp; Worship, hub home"
+		data-launch-target
+	>
+		<img src={logo} alt="Crestview Media &amp; Worship" width="200" height="48" />
 	</a>
 
 	{#if back}

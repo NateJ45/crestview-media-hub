@@ -100,7 +100,7 @@
 	const clipMessage = $derived(form && 'clipMessage' in form ? form.clipMessage : null);
 </script>
 
-<svelte:head><title>Social · Crestview Media Team</title></svelte:head>
+<svelte:head><title>Social · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap">
 	<PageHeader

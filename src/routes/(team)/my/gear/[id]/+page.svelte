@@ -13,7 +13,7 @@
 	let sent = $state('');
 </script>
 
-<svelte:head><title>{data.item.name} · Gear · Crestview Media Team</title></svelte:head>
+<svelte:head><title>{data.item.name} · Gear · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
 	<!-- "Report a fault" is the page's one job: docked by the thumb on a phone, in the header from 640px. -->
