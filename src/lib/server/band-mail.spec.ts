@@ -168,6 +168,37 @@ describe('the band week', () => {
 	});
 });
 
+describe('a band member off the Roster', () => {
+	it('gets the week email at their sign-in address, and a phone notice by key', async () => {
+		db.raw
+			.prepare(
+				`INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt)
+			 VALUES ('u-pat', 'Jordan Example', 'jordan.guest@example.org', 1, '2026-11-01', '2026-11-01')`
+			)
+			.run();
+		const g = 'guest:u-pat';
+		await setBandMember(db, { rota: g, on: true, expected: false, by: 'Pat' });
+		const svc = (await listBandServices(db, FROM, TO)).find((v) => v.key === a)!;
+		const seat = svc.seats.find((q) => q.positionId === 'keys')!;
+		await setBandSlot(db, {
+			serviceKey: a,
+			positionId: 'keys',
+			seat: seat.seat,
+			person: g,
+			expected: 'Bailey',
+			by: 'Pat'
+		});
+		expect(await run(wed())).toBe(1);
+		expect(sent().map((m) => m.to[0])).toEqual(['jordan.guest@example.org']);
+		expect(JSON.stringify(sent())).not.toContain('u-pat');
+		// The Friday nudge: one email and one phone notice, keyed by the guest key.
+		expect(await run(fri())).toBe(2);
+		expect((await bandSeatNotices(db, g, addDays(aDate, -2), fri())).map((n) => n.key)).toEqual([
+			`band-seat:${a}`
+		]);
+	});
+});
+
 describe('the Friday nudge', () => {
 	it('is only for an unanswered seat and makes one phone notice, once', async () => {
 		await setBandConfirm(db, { rota: 'Bailey', serviceKey: a, on: true });

@@ -470,7 +470,8 @@ const myBandSeat: ForYouSource = {
 	cap: 'band.read',
 	async load(db, v) {
 		if (!bandOn(await getHubSettings(db))) return [];
-		const rows = await bandSeatNotices(db, v.rota, v.today, new Date(v.now));
+		// A band member off the Roster is keyed guest:<id> (personKey), which `v.key` carries.
+		const rows = await bandSeatNotices(db, v.key || v.rota, v.today, new Date(v.now));
 		return rows.map((r) => ({
 			kind: 'band-seat' as const,
 			key: r.key,

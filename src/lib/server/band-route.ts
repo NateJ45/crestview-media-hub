@@ -5,6 +5,7 @@
 import { env } from 'cloudflare:workers';
 import type { Capability } from '#lib/capabilities.js';
 import { requireCan } from './guards.js';
+import { personKey } from './person-key.js';
 import { requireBandOn } from './band-rota.js';
 
 export async function requireBand(
@@ -20,3 +21,11 @@ export async function requireBand(
 /** Who a write is by: the person's rota name, else their sign-in name. An id in the audit, never an email. */
 export const bandBy = (w: { rota: string | null; user: { name?: string | null } }) =>
 	w.rota || w.user.name || 'Leader';
+
+/**
+ * The band key of the person signed in: their Roster rota name, else `guest:<sign-in id>` (a worship
+ * person off the Roster, `personKey`). The only way a band page or action learns who is acting:
+ * never a form field.
+ */
+export const bandWho = (l: Pick<App.Locals, 'rota' | 'role' | 'user'>): string =>
+	l.rota || personKey(l);

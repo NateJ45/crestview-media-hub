@@ -9,7 +9,7 @@ import { safeHref } from '#lib/blocks/inline.js';
 import { audit } from './db.js';
 import { logUse } from './licensing.js';
 import { parseServiceKey } from '#lib/band.js';
-import { firstName } from './worship-view.js';
+import { bandFirst, guestNames } from './band-names.js';
 
 const nowIso = (now?: Date) => (now ?? new Date()).toISOString();
 
@@ -80,11 +80,15 @@ export async function listSetlist(
 			.bind(serviceKey)
 			.all<{ setlist_id: number; rota: string; song_key: string }>()
 	]);
+	const names = await guestNames(
+		db,
+		(keys.results ?? []).map((k) => k.rota)
+	);
 	const by = new Map<number, { first: string; songKey: string; mine: boolean }[]>();
 	for (const k of keys.results ?? []) {
 		if (!k.song_key) continue;
 		const list = by.get(k.setlist_id) ?? [];
-		list.push({ first: firstName(k.rota), songKey: k.song_key, mine: k.rota === viewer });
+		list.push({ first: bandFirst(names, k.rota), songKey: k.song_key, mine: k.rota === viewer });
 		by.set(k.setlist_id, list);
 	}
 	const mineOf = new Map(
@@ -336,9 +340,13 @@ export async function learnedFor(
 		)
 		.bind(JSON.stringify(serviceKeys))
 		.all<{ service_key: string; rota: string }>();
+	const names = await guestNames(
+		db,
+		(results ?? []).map((r) => r.rota)
+	);
 	for (const r of results ?? []) {
 		const e = out.get(r.service_key) ?? { mine: false, names: [] };
-		e.names.push(firstName(r.rota));
+		e.names.push(bandFirst(names, r.rota));
 		if (r.rota === viewer) e.mine = true;
 		out.set(r.service_key, e);
 	}

@@ -47,6 +47,25 @@
 			<Button type="submit" variant="secondary">Add to the band</Button>
 		</form>
 	</Card>
+	{#if data.guestPicks.length}
+		<Card title="Add someone who has signed in">
+			<form method="POST" action="?/add" use:enhance class="stack">
+				<Field
+					type="select"
+					id="band-add-guest"
+					name="guest"
+					label="Who"
+					hint="Worship team people who are not on the Roster. They appear here once they have signed in."
+					value=""
+					options={[
+						{ value: '', label: 'Pick a name' },
+						...data.guestPicks.map((g) => ({ value: g.key, label: g.label }))
+					]}
+				/>
+				<Button type="submit" variant="secondary">Add to the band</Button>
+			</form>
+		</Card>
+	{/if}
 	<Card title="Add someone new">
 		<form method="POST" action="?/invite" use:enhance class="stack">
 			<Field id="band-name" name="name" label="Full name" max={80} />
@@ -72,7 +91,7 @@
 {:else}
 	<AutoGrid>
 		{#each data.members as m (m.rota)}
-			<Card title={m.rota} figure={m.onAv ? 'Also on the AV rota' : undefined}>
+			<Card title={m.guest ? m.label : m.rota} figure={m.onAv ? 'Also on the AV rota' : undefined}>
 				<form method="POST" action="?/person" use:enhance class="stack">
 					<Hidden fields={{ rota: m.rota }} />
 					<p class="adm-meta">{m.full}{m.email ? `, ${m.email}` : ''}</p>
