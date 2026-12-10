@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BandDisclose from './BandDisclose.svelte';
 	// The leaders' side of a band rehearsal (docs/DESIGN.md "Band rehearsals"): set the date, time,
 	// place and note (a blank date means no rehearsal), order the run (songs of the setlist plus free
 	// items, Move up and Move down buttons, no drag), and read who has answered and who has learned the
@@ -33,8 +34,10 @@
 	const addable = $derived(songs.filter((s) => !inOrder.has(s.id)));
 </script>
 
-<details class="band-sheet" data-tour="band-rehearsal">
-	<summary>{rehearsal ? 'Rehearsal: change it or the run order' : 'Add a rehearsal'}</summary>
+<BandDisclose
+	tour="band-rehearsal"
+	label={rehearsal ? 'Rehearsal: change it or the run order' : 'Add a rehearsal'}
+>
 	<form method="POST" action="?/setRehearsal" use:enhance class="stack">
 		<Hidden fields={{ serviceKey }} />
 		<Field
@@ -164,7 +167,7 @@
 	{:else if seated}
 		<p class="band-note band-dim">Nobody has ticked "I've learned the set" yet.</p>
 	{/if}
-</details>
+</BandDisclose>
 
 <style>
 	.band-rehearsal-sub {

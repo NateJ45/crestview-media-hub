@@ -171,8 +171,10 @@
 		<ol class="band-list" data-tour="band-how">
 			{#each data.path.steps as step, i (i)}
 				<li>
-					{i + 1}.
-					{#if step.href}<a href={step.href}>{step.title}</a>{:else}{step.title}{/if}
+					<span>
+						{i + 1}.
+						{#if step.href}<a href={step.href}>{step.title}</a>{:else}{step.title}{/if}
+					</span>
 				</li>
 			{/each}
 		</ol>
