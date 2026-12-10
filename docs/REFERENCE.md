@@ -510,6 +510,8 @@ Reading pages (guides, course lessons, This Sunday, job paths) use `ui/PageAside
 
 ## Roster and Setup edits (built 2026-12-02, contract 1.8)
 
+**In-row edits (2026-12-10).** Status, Services and Most a month are changed with a select on the Roster row and save at once through the same `?/person` action (one field, `expected` = the value the row held), with a toast and Undo. No new action, capability or table. The Edit sheet keeps the other fields.
+
 Coordinators and admins (`roster.edit`, `setup.edit`) change the Roster and a few Setup cells from the hub, which answers the actions itself (`hubAvAction`: `setRosterField`, `addRosterPerson`, `setSetupValue`, `addSpecialService`, each with `expected` and the row version, an `av_history` row per change).
 
 - **`/admin/roster`:** "Add someone" (full name, email, services, and a tick to put them on the rota now; otherwise Not on rota) and "Edit" on each row (status, last Sunday on the rota, email, services, most a month, and "Gets the rota email": Yes, No or "While on a rota", Roster D, `av_people.gets_rota`). One Save per sheet; only changed fields are sent; a refusal (stale, duplicate email) shows beside its field.

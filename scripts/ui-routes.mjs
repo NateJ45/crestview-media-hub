@@ -107,6 +107,9 @@ export const SIGNED_IN_ROUTES = {
 		'/admin/staff',
 		'/admin/search',
 		'/admin/people/under-18',
+		'/admin/people/children',
+		'/admin/new-people',
+		'/admin/first-sunday',
 		'/admin/emails',
 		// The 4 and 5 December build. Sam is not on the Creative team, so Pat opens its pages.
 		room('leaders'),

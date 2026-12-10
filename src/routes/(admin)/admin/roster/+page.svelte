@@ -3,7 +3,9 @@
 	// show here only (rota.read). Phone numbers stay in the Sheet. Coordinators (roster.edit) add
 	// someone and edit status, last Sunday, email, services and the monthly limit in a sheet: a
 	// Save button, never a write on a keystroke; a stale or refused answer shows beside its field.
-	import { enhance } from '$app/forms';
+	import { deserialize, enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
+	import { toast } from '#lib/toast.svelte.js';
 	import {
 		Button,
 		DataTable,
@@ -18,6 +20,7 @@
 		StatusChip
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
+	import RowSelect from '#lib/components/admin/RowSelect.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import { plural } from '#lib/format.js';
@@ -81,7 +84,7 @@
 			role: 'primary',
 			minWidth: '11rem'
 		},
-		{ key: 'status', label: 'Status', type: 'custom', role: 'status' },
+		{ key: 'status', label: 'Status', type: 'custom', role: 'status', minWidth: '12rem' },
 		// The phone row keeps the way to reach them; the address is in the table and on the
 		// person's page (global .phone-hide).
 		{
@@ -95,7 +98,7 @@
 		{
 			key: 'services',
 			label: 'Services',
-			type: 'text',
+			type: data.canEdit ? 'custom' : 'text',
 			value: (p) => p.services,
 			role: 'meta',
 			minWidth: '15rem'
@@ -103,9 +106,10 @@
 		{
 			key: 'max',
 			label: 'Most a month',
-			type: 'number',
+			type: data.canEdit ? 'custom' : 'number',
 			value: (p) => p.maxPerMonth,
-			role: 'meta'
+			role: 'meta',
+			minWidth: '9rem'
 		},
 		{
 			key: 'prefs',
@@ -117,6 +121,76 @@
 		},
 		...(data.canEdit ? [{ key: 'act', label: 'Actions', type: 'actions' } as Column<Person>] : [])
 	]);
+
+	// ----- Change one thing where it sits -----
+	// A select on the row saves at once (the same `?/person` action, one field, the value the row
+	// held sent as `expected`) and says so in a toast with Undo. The rota copy catches up a few
+	// seconds later, so the new value is held in `pending` until the data agrees.
+	type Quick = 'status' | 'services' | 'maxPerMonth';
+	const QUICK: Quick[] = ['status', 'services', 'maxPerMonth'];
+	let pending = $state<Record<string, string>>({});
+	const keyOf = (p: Person, f: Quick) => p.rota + '|' + f;
+	const heldVal = (p: Person, f: Quick) =>
+		f === 'maxPerMonth' ? String(p.maxPerMonth ?? '') : (p[f] ?? '');
+	const shownVal = (p: Person, f: Quick) => pending[keyOf(p, f)] ?? heldVal(p, f);
+	$effect(() => {
+		for (const p of data.people)
+			for (const f of QUICK) {
+				const k = keyOf(p, f);
+				if (k in pending && pending[k] === heldVal(p, f)) delete pending[k];
+			}
+	});
+	let savingKey = $state<string | null>(null);
+	async function postField(who: string, field: Quick, value: string, expected: string) {
+		const body = new FormData();
+		body.set('name', who);
+		body.set(field, value);
+		body.set('expected_' + field, expected);
+		const res = await fetch('?/person', {
+			method: 'POST',
+			body,
+			headers: { 'x-sveltekit-action': 'true' }
+		});
+		const out = deserialize(await res.text());
+		const msg =
+			out.type === 'success' || out.type === 'failure'
+				? (out.data as { message?: string } | undefined)?.message
+				: undefined;
+		if (out.type !== 'success') throw new Error(msg ?? 'That did not work. Try again.');
+		return msg ?? 'Saved.';
+	}
+	async function quick(p: Person, field: Quick, value: string) {
+		const before = shownVal(p, field);
+		if (value === before) return;
+		const k = keyOf(p, field);
+		savingKey = k;
+		pending[k] = value;
+		try {
+			const message = await postField(p.rota, field, value, before);
+			await invalidateAll();
+			toast.show({
+				message,
+				tone: 'ok',
+				duration: 10000,
+				undo: async () => {
+					pending[k] = before;
+					try {
+						toast.show({ message: await postField(p.rota, field, before, value), tone: 'ok' });
+						await invalidateAll();
+					} catch (e) {
+						delete pending[k];
+						toast.show({ message: (e as Error).message, tone: 'error' });
+					}
+				}
+			});
+		} catch (e) {
+			delete pending[k];
+			await invalidateAll();
+			toast.show({ message: (e as Error).message, tone: 'error' });
+		} finally {
+			savingKey = null;
+		}
+	}
 
 	// ----- Edit one person -----
 	const serviceOptions = $derived([
@@ -302,7 +376,33 @@
 			/>
 		{/snippet}
 		{#snippet cell(p, col)}
-			{#if col.key === 'status'}
+			{#if col.key === 'status' && data.canEdit}
+				<RowSelect
+					label="Status of {p.rota}"
+					value={shownVal(p, 'status')}
+					options={statusOptions}
+					on={shownVal(p, 'status') === 'On rota'}
+					busy={savingKey === keyOf(p, 'status')}
+					onpick={(v) => quick(p, 'status', v)}
+				/>
+				{#if p.until}<span class="until adm-meta">until {fmtDay(p.until)}</span>{/if}
+			{:else if col.key === 'services' && data.canEdit}
+				<RowSelect
+					label="Services for {p.rota}"
+					value={shownVal(p, 'services')}
+					options={serviceOptions}
+					busy={savingKey === keyOf(p, 'services')}
+					onpick={(v) => quick(p, 'services', v)}
+				/>
+			{:else if col.key === 'max' && data.canEdit}
+				<RowSelect
+					label="Most Sundays a month for {p.rota}"
+					value={shownVal(p, 'maxPerMonth')}
+					options={maxOptions}
+					busy={savingKey === keyOf(p, 'maxPerMonth')}
+					onpick={(v) => quick(p, 'maxPerMonth', v)}
+				/>
+			{:else if col.key === 'status'}
 				<StatusChip
 					state={p.status === 'On rota' ? 'state-on-rota' : 'state-off-rota'}
 					label={p.status}
