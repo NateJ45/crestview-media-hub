@@ -2026,7 +2026,7 @@ Leaders lead from their own team's workspace, never a separate Leaders workspace
 ### Creative leaders' desk (2026-12-06)
 
 - One page, two desks: the Creative Schedule and enquiry board draw the AV pages' own components (`../../schedule/+page.svelte`, `../../enquiries/+page.svelte`) with that desk's data. The Schedule reads `data.desk`: on the Creative desk only the Photo and Video columns, an empty one shows "Open" with its cover list, and Standby, Learning, Away and the note are not drawn; on the AV desk Photo and Video are gone. Never fork a page for a desk: pass `desk` and let the page pick its columns.
-- The Creative rota is a grid of person cards (`AutoGrid`, one `Card` each, id `person-<rota name>` for the Needs you link): facts, marks with `TrainingChip` and a "Mark <next>" button (up only), the sign-off with its Sunday, then the person's own cells. Creative rota health is the bench as `StatTile`s, then a stacked `Table` with the pace word beside its colour (`PACE_WORDS`, `PACE_TONE`), never red for doing less.
+- The Creative rota is a grid of person cards (`AutoGrid`, one `Card` each, id `person-<rota name>` for the Needs you link): facts and marks as one `SplitList` (Email, Sundays, then Photo and Video with `TrainingChip`, the steps under the job's name and a quiet "Mark <next>" beside it, up only), the sign-off with its Sunday, then the person's own cells. The list leads (2026-12-10): "Add someone" is the header action and opens one `Sheet` with both ways in (someone on the AV Roster, someone new for Creative only), closing on a save; `?add=1` opens it on arrival (the empty Rota health card's button). Each card has a row menu (`use:contextMenu`): Mark <job> <next> for each mark it offers, and Take off the Creative rota, the same posts as the card's buttons (`menuAction`). An empty rota says what shows here and offers "Add someone" to a `roster.edit` leader. Creative rota health is the bench as `StatTile`s, then a stacked `Table` with the pace word beside its colour (`PACE_WORDS`, `PACE_TONE`), never red for doing less.
 - "Coming up" on the Creative Schedule is one `ListRow` list, soonest first, each row wearing its kind's tile from `semantics.ts` (schedule, shoots, events).
 
 ### Leaders' index (2026-12-05, `/admin/all`)
@@ -2865,6 +2865,12 @@ Pages: `/my/brand` (`BrandKitView`), `/my/galleries` (`GalleriesView`), `/my/gal
 `/gs/<token>` (`SharedGalleryView`, public group, the `/go` frame rules), and the editor at
 `/admin/content/brand/<list>` with a Files shelf. Redesigned 2026-12-05 (audit work package 6).
 
+Leaders' way in (2026-12-10): with `brand.edit` each card's header carries one "Edit" link to that
+list's editor (Logos, Colours, Fonts, Templates, Do and don't, Voice), instead of one "Edit the
+kit" item hidden under the page's More. Every logo, swatch, font and template has a row menu:
+Download, Copy the code, Get the font or Open (the same as its button), and "Edit in the kit" for a
+leader.
+
 Portfolio pass (2026-12-06): a gallery in the list is a card on the surface: a mosaic cover of up
 to three of its first four ready pictures (`coverSets`: one fills it, two sit side by side, three
 are one big and two stacked), the name wrapping between words, the note in two lines and the
@@ -2887,7 +2893,7 @@ queries on `.colours`), and Voice and Do and don't items keep to the top of thei
   in the mono token when no file can be loaded, what it is for, a link, never a font file).
   Templates are a file list (name, format, size from 480px, Open or Download always visible).
   Do and don't are two columns, each headed by its word; Voice is a grid of short cards. Read
-  only; leaders get "Edit the kit" in the header menu. Copy and index controls are `--btn-h`
+  only; leaders get one "Edit" link on each card's header (2026-12-10). Copy and index controls are `--btn-h`
   tall (44px on touch).
 - **Galleries.** The list is cover-led: a grid of 3:2 covers with the name and picture count
   under each (leaders also see who it is shared with), two across on a phone, then as many as fit from
@@ -5275,7 +5281,7 @@ least `--row-table` tall with hairlines between them; `flush` pads the rows to a
 Under 26rem of its own width a row puts the name and the `end` on one line and the detail under
 them. `menu` gives a row the hub's context menu (`optionalMenu`) with the actions it offers another
 way. Use it where values used to sit at the right of a `SettingRow inline` or a `space-between`
-row: Rota setup, the Away check. It is the shared form of the band pages'
+row: Rota setup, the Away check, the Creative rota cards. It is the shared form of the band pages'
 `.band-split`. Mobbin picks: Air's site design panel (a label column with the value beside it),
 Expensify's report settings (the value under its name, nothing flung right), Intercom's
 instructions list (one row, its actions in a row menu).
