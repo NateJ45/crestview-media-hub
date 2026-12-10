@@ -18,6 +18,7 @@ import { choicesFor, oneClickLink, stopKey, stopLink } from './mail-optout.js';
 import { hasComplaint } from './mail-events.js';
 import { mailTransport, sendMail, type Mail, type MailDeps, type MailEnv } from './mail.js';
 import { publicOrigin, type OriginEnv } from './origin.js';
+import type { ReplyTeam } from './reply-to.js';
 
 /** Non-essential member emails in one church day, below the mail service's own daily limit, so
  *  sign-in codes always have room. */
@@ -69,6 +70,8 @@ export interface Outgoing {
 	essential?: boolean;
 	/** Who gets it when the person has a linked guardian: both, or the guardian only. */
 	guardian?: 'copy' | 'instead';
+	/** Whose leaders get replies, when the kind alone cannot say (reply-to.ts `teamOfTag`). */
+	team?: ReplyTeam;
 	/** The sender name; worship emails say "Crestview Worship". */
 	fromName?: string;
 	/** A leader's "Email now": sent as it happens even for someone on weekly. */
@@ -208,11 +211,13 @@ export async function sendToMember(run: Run, item: Outgoing): Promise<Outcome> {
 			const base: Mail = {
 				fromName: item.fromName ?? FROM_NAME,
 				tag: item.kind,
+				...(item.team ? { team: item.team } : {}),
 				...mail,
 				to: reader.to
 			};
 			const result = await sendMail(
-				env,
+				// The database the reply-to's team leaders are read from (reply-to.ts).
+				env.DB ? env : { ...env, DB: db },
 				reader.child ? forGuardian(base, reader.child) : base,
 				run.deps
 			);

@@ -38,6 +38,7 @@ import {
 import { stopKey } from './mail-optout.js';
 import type { MailDeps } from './mail.js';
 import { shootRemindersOn } from './shoot-reminders.js';
+import { replyTeamOf, type ReplyTeam } from './reply-to.js';
 import { listShoots } from './shoots.js';
 import { accessByEmail } from './sign-in-access.js';
 import { memberEmail } from './sunday-mail.js';
@@ -66,6 +67,8 @@ interface Note {
 	blocks: (origin: string) => MailBlock[];
 	why: string;
 	ics?: string | null;
+	/** Whose leaders get replies (an event's team); unset = from the kind. */
+	team?: ReplyTeam;
 }
 
 async function post(run: Run, n: Note): Promise<number> {
@@ -73,6 +76,7 @@ async function post(run: Run, n: Note): Promise<number> {
 		kind: n.kind,
 		ref: n.ref,
 		person: n.person,
+		team: n.team,
 		setting: n.setting,
 		essential: n.essential,
 		now: n.now,
@@ -250,6 +254,7 @@ async function events(run: Run, env: PlacesEnv): Promise<number> {
 					kind: 'event-tomorrow',
 					ref: `${e.id}:${role.id}:${e.date}`,
 					person: place.person,
+					team: replyTeamOf(e.team),
 					setting: 'events',
 					essential: true,
 					now: true,
@@ -297,6 +302,7 @@ async function events(run: Run, env: PlacesEnv): Promise<number> {
 				kind: n.kind,
 				ref: n.ref,
 				person: p.rota,
+				team: replyTeamOf(n.e.team),
 				setting: 'events',
 				subject: `${n.word}: ${n.e.title}, ${monthDay(n.e.date)}`,
 				line: [monthDay(n.e.date), clock(n.e.start), n.e.place].filter(Boolean).join(', '),
