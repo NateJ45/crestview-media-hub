@@ -69,6 +69,7 @@ describe('the migration', () => {
 				'band_mail',
 				'band_members',
 				'band_offers',
+				'band_playlists',
 				'band_positions',
 				'band_prep',
 				'band_services',

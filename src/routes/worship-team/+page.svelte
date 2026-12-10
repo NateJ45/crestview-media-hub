@@ -105,6 +105,11 @@
 			{:else}
 				<WorshipServices services={s.services} {time} />
 			{/if}
+			{#each data.playlists as p (p.label)}
+				<Card title={`${p.label} playlist`} label="This week's Spotify playlist">
+					<p><Button href={p.url} icon="play" variant="secondary">Listen on Spotify</Button></p>
+				</Card>
+			{/each}
 			{#if data.worship}
 				<WorshipDocs week={data.worship} orderHref="/worship-team/order" />
 			{/if}

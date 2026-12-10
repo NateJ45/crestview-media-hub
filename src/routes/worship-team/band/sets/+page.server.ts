@@ -12,9 +12,11 @@ import {
 	learnedFor,
 	listSetlist,
 	moveSetlistRow,
+	playlistsFor,
 	removeSetlistRow,
 	saveSetlistRow,
 	setLearned,
+	setPlaylist,
 	setSingerKey
 } from '#lib/server/band-setlist.js';
 import { listSongs, songSuggestions } from '#lib/server/licensing.js';
@@ -38,11 +40,12 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	]);
 	const needed = services.filter((s) => s.needed);
 	const keys = needed.map((s) => s.key);
-	const [lists, learned, songs, offered] = await Promise.all([
+	const [lists, learned, songs, offered, playlists] = await Promise.all([
 		Promise.all(needed.map((s) => listSetlist(env.DB, s.key, rota))),
 		learnedFor(env.DB, keys, rota),
 		manage ? listSongs(env.DB) : [],
-		manage ? songSuggestions(env.DB, today, to) : []
+		manage ? songSuggestions(env.DB, today, to) : [],
+		playlistsFor(env.DB, keys)
 	]);
 	return {
 		manage,
@@ -57,6 +60,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 			// A singer sets a key only on a service they hold a seat on; a leader on any.
 			mySeat: s.seats.some((x) => x.person === rota),
 			songs: lists[i],
+			playlistUrl: playlists.get(s.key) ?? '',
 			learned: learned.get(s.key) ?? { mine: false, names: [] }
 		}))
 	};
@@ -65,6 +69,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 const PROBLEM: Record<string, string> = {
 	title: 'Give the song a name.',
 	key: 'A key looks like C, F#, Bb or Am.',
+	origKey: 'A key looks like C, F#, Bb or Am.',
+	playlist: 'Paste a Spotify playlist link (open.spotify.com/playlist/...).',
 	bpm: 'Tempo is a number from 30 to 260.',
 	chart: 'The chart link must be an https address.',
 	recording: 'The recording link must be an https address.'
@@ -85,6 +91,8 @@ export const actions: Actions = {
 			bpm: text(f, 'bpm'),
 			chartUrl: text(f, 'chartUrl'),
 			recordingUrl: text(f, 'recordingUrl'),
+			origKey: text(f, 'origKey'),
+			notes: String(f.get('notes') ?? ''),
 			by: bandBy(w)
 		});
 		if (!r.ok)
@@ -93,6 +101,18 @@ export const actions: Actions = {
 					r.reason === 'gone' ? 'That song is not there any more.' : PROBLEM[r.field ?? 'title']
 			});
 		return { message: id > 0 ? 'Saved.' : 'Song added.' };
+	},
+	// The week's Spotify playlist for a service; a blank link clears it.
+	playlist: async ({ request, locals, url }) => {
+		const w = await requireBand(locals, url, 'band.manage');
+		const f = await request.formData();
+		const r = await setPlaylist(env.DB, {
+			serviceKey: text(f, 'serviceKey'),
+			url: text(f, 'playlistUrl'),
+			by: bandBy(w)
+		});
+		if (!r.ok) return fail(400, { message: PROBLEM.playlist });
+		return { message: text(f, 'playlistUrl') ? 'Playlist saved.' : 'Playlist taken off.' };
 	},
 	remove: async ({ request, locals, url }) => {
 		const w = await requireBand(locals, url, 'band.manage');

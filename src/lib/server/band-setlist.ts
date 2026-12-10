@@ -41,6 +41,10 @@ export interface SetlistRow {
 	bpm: number | null;
 	chartUrl: string;
 	recordingUrl: string;
+	/** The key the recording is in ('' = not given); a flag shows when the band key differs. */
+	origKey: string;
+	/** Plain arrangement notes (a song map of section labels), never lyrics or chords. */
+	notes: string;
 	/** Each singer's own key, first name only. */
 	keys: { first: string; songKey: string; mine: boolean }[];
 	/** The viewer's own key for this song ('' = none given). */
@@ -55,6 +59,8 @@ interface Row {
 	bpm: number | null;
 	chart_url: string;
 	recording_url: string;
+	orig_key: string;
+	notes: string;
 }
 
 /** A service's setlist in order, with the singers' keys. `viewer` marks and returns the viewer's own. */
@@ -66,7 +72,7 @@ export async function listSetlist(
 	const [rows, keys] = await Promise.all([
 		db
 			.prepare(
-				`SELECT id, sort, title, song_key, bpm, chart_url, recording_url FROM band_setlist
+				`SELECT id, sort, title, song_key, bpm, chart_url, recording_url, orig_key, notes FROM band_setlist
 				 WHERE service_key = ? AND archived_at IS NULL ORDER BY sort, id`
 			)
 			.bind(serviceKey)
@@ -104,6 +110,8 @@ export async function listSetlist(
 		bpm: r.bpm,
 		chartUrl: r.chart_url,
 		recordingUrl: r.recording_url,
+		origKey: r.orig_key,
+		notes: r.notes,
 		keys: (by.get(r.id) ?? []).sort((a, b) => a.first.localeCompare(b.first)),
 		myKey: mineOf.get(r.id) ?? ''
 	}));
@@ -114,7 +122,7 @@ export type SetlistResult =
 	| {
 			ok: false;
 			reason: 'invalid' | 'gone';
-			field?: 'title' | 'key' | 'bpm' | 'chart' | 'recording';
+			field?: 'title' | 'key' | 'origKey' | 'bpm' | 'chart' | 'recording';
 	  };
 
 /** Add a song (no `id`) or change one (`id`). Leaders only; the caller checks `band.manage`. */
@@ -128,6 +136,8 @@ export async function saveSetlistRow(
 		bpm: string;
 		chartUrl: string;
 		recordingUrl: string;
+		origKey?: string;
+		notes?: string;
 		by: string;
 		now?: Date;
 	}
@@ -138,6 +148,15 @@ export async function saveSetlistRow(
 	if (!title) return { ok: false, reason: 'invalid', field: 'title' };
 	const key = cleanKey(i.songKey);
 	if (key === null) return { ok: false, reason: 'invalid', field: 'key' };
+	const origKey = cleanKey(i.origKey ?? '');
+	if (origKey === null) return { ok: false, reason: 'invalid', field: 'origKey' };
+	const notes = (i.notes ?? '')
+		.replace(/\r/g, '')
+		.split('\n')
+		.map((l) => l.trim())
+		.filter(Boolean)
+		.join('\n')
+		.slice(0, 600);
 	const bpmText = i.bpm.trim();
 	const bpm = bpmText === '' ? null : Number.parseInt(bpmText, 10);
 	if (bpm !== null && !(bpm >= 30 && bpm <= 260))
@@ -152,9 +171,10 @@ export async function saveSetlistRow(
 		const r = await db
 			.prepare(
 				`UPDATE band_setlist SET title = ?1, song_key = ?2, bpm = ?3, chart_url = ?4, recording_url = ?5,
-				 updated_at = ?6, updated_by = ?7 WHERE id = ?8 AND service_key = ?9 AND archived_at IS NULL`
+				 orig_key = ?10, notes = ?11, updated_at = ?6, updated_by = ?7
+				 WHERE id = ?8 AND service_key = ?9 AND archived_at IS NULL`
 			)
-			.bind(title, key, bpm, chart, rec, at, i.by, id, i.serviceKey)
+			.bind(title, key, bpm, chart, rec, at, i.by, id, i.serviceKey, origKey, notes)
 			.run();
 		if (!(r.meta?.changes ?? 0)) return { ok: false, reason: 'gone' };
 	} else {
@@ -166,10 +186,10 @@ export async function saveSetlistRow(
 			.first<{ n: number }>();
 		const r = await db
 			.prepare(
-				`INSERT INTO band_setlist (service_key, sort, title, song_key, bpm, chart_url, recording_url, updated_at, updated_by)
-				 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`
+				`INSERT INTO band_setlist (service_key, sort, title, song_key, bpm, chart_url, recording_url, updated_at, updated_by, orig_key, notes)
+				 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`
 			)
-			.bind(i.serviceKey, next?.n ?? 10, title, key, bpm, chart, rec, at, i.by)
+			.bind(i.serviceKey, next?.n ?? 10, title, key, bpm, chart, rec, at, i.by, origKey, notes)
 			.run();
 		id = Number(r.meta?.last_row_id ?? 0);
 	}
@@ -351,4 +371,64 @@ export async function learnedFor(
 		out.set(r.service_key, e);
 	}
 	return out;
+}
+
+// ---------- the weekly Spotify playlist (one link per service) ----------
+
+/** A Spotify playlist or album page on open.spotify.com, https only, no login, no odd port. */
+export function cleanSpotifyLink(v: string): string | null {
+	const t = cleanLink(v);
+	if (t === null) return null;
+	if (t === '') return '';
+	try {
+		const u = new URL(t);
+		return u.hostname === 'open.spotify.com' &&
+			!u.port &&
+			/^\/(intl-[a-z-]+\/)?(playlist|album)\/[A-Za-z0-9]+\/?$/.test(u.pathname)
+			? t
+			: null;
+	} catch {
+		return null;
+	}
+}
+
+/** The playlist links for some services, as a map from service key to link. */
+export async function playlistsFor(
+	db: D1Database,
+	serviceKeys: readonly string[]
+): Promise<Map<string, string>> {
+	const out = new Map<string, string>();
+	if (!serviceKeys.length) return out;
+	const { results } = await db
+		.prepare(
+			`SELECT service_key, url FROM band_playlists WHERE archived_at IS NULL
+			 AND service_key IN (SELECT value FROM json_each(?1))`
+		)
+		.bind(JSON.stringify(serviceKeys))
+		.all<{ service_key: string; url: string }>();
+	for (const r of results ?? []) out.set(r.service_key, r.url);
+	return out;
+}
+
+/** Set (or, with a blank link, clear) a service's playlist. Leaders only; the caller checks `band.manage`. */
+export async function setPlaylist(
+	db: D1Database,
+	i: { serviceKey: string; url: string; by: string; now?: Date }
+): Promise<{ ok: true } | { ok: false; reason: 'invalid' }> {
+	if (!parseServiceKey(i.serviceKey)) return { ok: false, reason: 'invalid' };
+	const url = cleanSpotifyLink(i.url);
+	if (url === null) return { ok: false, reason: 'invalid' };
+	const at = nowIso(i.now);
+	await db
+		.prepare(
+			`INSERT INTO band_playlists (service_key, url, updated_at, updated_by, archived_at)
+			 VALUES (?1, ?2, ?3, ?4, ?5)
+			 ON CONFLICT (service_key) DO UPDATE SET url = ?2, updated_at = ?3, updated_by = ?4, archived_at = ?5`
+		)
+		.bind(i.serviceKey, url, at, i.by, url === '' ? at : null)
+		.run();
+	await audit(db, i.by, url === '' ? 'band-playlist-clear' : 'band-playlist-set', {
+		service: i.serviceKey
+	});
+	return { ok: true };
 }

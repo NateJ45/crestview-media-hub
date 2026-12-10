@@ -1,9 +1,10 @@
 <script lang="ts">
 	// The choir list (docs/DESIGN.md "Band desk", docs/REFERENCE.md "Choir"): one card to add
-	// someone, then one small card per person with a "Take off" button. The choir has no rota, so
+	// someone, then who can sing the next four Sundays, then one small card per person with a "Take off" button. The choir has no rota, so
 	// there is nothing else to set. First name and last initial only.
 	import { enhance } from '$app/forms';
 	import { AutoGrid, Button, Card, EmptyState, Field, Hidden } from '#lib/components/ui/index.js';
+	import { fmtDay } from '#lib/admin-format.js';
 	import AdminHeader from '../../../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
@@ -37,6 +38,18 @@
 		<Button type="submit" variant="secondary">Add to the choir list</Button>
 	</form>
 </Card>
+
+{#if data.members.length}
+	<AutoGrid>
+		{#each data.sundays as s (s.date)}
+			<Card title={fmtDay(s.date)}>
+				<p>Can sing: {s.yes.length ? s.yes.join(', ') : 'no one yet'}</p>
+				<p>Can't: {s.no.length ? s.no.join(', ') : 'no one'}</p>
+				<p class="adm-meta">{s.waiting} not answered</p>
+			</Card>
+		{/each}
+	</AutoGrid>
+{/if}
 
 {#if !data.members.length}
 	<Card title="The choir">

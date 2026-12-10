@@ -4,6 +4,7 @@
 // workspace's helpers (worship-view.ts) cut down for it.
 import { getHubSettings } from '#lib/server/hub-settings.js';
 import { bandForQueue, bandOn } from '#lib/server/band-rota.js';
+import { bandSetlistFor } from '#lib/server/band-this-sunday.js';
 import { leaderInbox, mySundays } from '#lib/server/band-member.js';
 import { listSetlist } from '#lib/server/band-setlist.js';
 import { addDays } from '#lib/server/db.js';
@@ -59,6 +60,10 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 				swaps: inbox.swaps.length
 			}))
 		: null;
+	// The week's Spotify playlist, for worship and AV people alike (empty while the band rota is off).
+	const playlists = (await bandSetlistFor(env.DB, sunday.date))
+		.filter((d) => d.playlistUrl)
+		.map((d) => ({ label: d.label, url: d.playlistUrl }));
 	// The person's own band Sundays and the first one's songs (titles and keys only), while the band
 	// rota is on. A person off the Roster has no rota name, so the lookup is skipped, never guessed.
 	const mineBand =
@@ -85,6 +90,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	return {
 		// Not `sunday`: the root layout already carries that name (the public Sunday card).
 		bandLead,
+		playlists,
 		mineBand,
 		week: sunday,
 		worship,

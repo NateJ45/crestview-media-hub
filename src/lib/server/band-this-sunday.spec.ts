@@ -40,7 +40,11 @@ describe('band setlist on This Sunday', () => {
 		await add(db, svc.key);
 		const out = await bandSetlistFor(db, `${svc.date}T10:00:00`);
 		expect(out).toEqual([
-			{ label: 'Contemporary', songs: [{ title: 'Placeholder Song', songKey: 'G' }] }
+			{
+				label: 'Contemporary',
+				playlistUrl: '',
+				songs: [{ title: 'Placeholder Song', songKey: 'G' }]
+			}
 		]);
 		expect(JSON.stringify(out)).not.toMatch(/example\.com|72/);
 	});

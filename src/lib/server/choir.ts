@@ -188,3 +188,83 @@ export async function endChoirMember(
 	await audit(db, i.by, 'choir-end', { person: await personKeyOf(i.salt, person) });
 	return { ok: true, changed: true };
 }
+
+// ---------- "Can you sing?" for one Sunday (migration 0205) ----------
+
+export interface ChoirSundayView {
+	date: string;
+	/** Leaders: first name and last initial per answer; people with no answer yet are only counted. */
+	yes: string[];
+	no: string[];
+	waiting: number;
+}
+
+/** A member's own answers by Sunday date (a date with none is absent). */
+export async function myChoirAnswers(
+	db: D1Database,
+	person: string,
+	dates: readonly string[]
+): Promise<Map<string, 'yes' | 'no'>> {
+	const out = new Map<string, 'yes' | 'no'>();
+	if (!dates.length) return out;
+	const { results } = await db
+		.prepare(
+			`SELECT date, answer FROM choir_sundays WHERE person = ?1 AND archived_at IS NULL
+			 AND date IN (SELECT value FROM json_each(?2))`
+		)
+		.bind(person, JSON.stringify(dates))
+		.all<{ date: string; answer: 'yes' | 'no' }>();
+	for (const r of results ?? []) out.set(r.date, r.answer);
+	return out;
+}
+
+/** A choir member's own answer ('yes', 'no', or null to take it back). Only for someone on the list. */
+export async function setChoirSunday(
+	db: D1Database,
+	i: { person: string; date: string; answer: 'yes' | 'no' | null; now?: Date }
+): Promise<boolean> {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date) || !(await isOnChoir(db, i.person))) return false;
+	const at = (i.now ?? new Date()).toISOString();
+	await db
+		.prepare(
+			`INSERT INTO choir_sundays (date, person, answer, updated_at, archived_at)
+			 VALUES (?1, ?2, ?3, ?4, ?5)
+			 ON CONFLICT (date, person) DO UPDATE SET answer = ?3, updated_at = ?4, archived_at = ?5`
+		)
+		.bind(i.date, i.person, i.answer ?? 'no', at, i.answer ? null : at)
+		.run();
+	await audit(db, i.person, 'choir-sunday', { date: i.date });
+	return true;
+}
+
+/** The leaders' view: who said yes or no for each Sunday, by first name and last initial. */
+export async function choirSundays(
+	db: D1Database,
+	dates: readonly string[]
+): Promise<ChoirSundayView[]> {
+	if (!dates.length) return [];
+	const [members, all, answers] = await Promise.all([
+		listChoir(db),
+		known(db),
+		db
+			.prepare(
+				`SELECT date, person, answer FROM choir_sundays WHERE archived_at IS NULL
+				 AND date IN (SELECT value FROM json_each(?1))`
+			)
+			.bind(JSON.stringify(dates))
+			.all<{ date: string; person: string; answer: 'yes' | 'no' }>()
+	]);
+	const live = new Set(members.map((m) => norm(m.person)));
+	const label = (p: string) =>
+		all.find((k) => norm(k.person) === norm(p))?.label ??
+		(isGuestKey(p) ? guestFirst(null) : 'Someone');
+	return dates.map((date) => {
+		const rows = (answers.results ?? []).filter((a) => a.date === date && live.has(norm(a.person)));
+		const names = (w: 'yes' | 'no') =>
+			rows
+				.filter((a) => a.answer === w)
+				.map((a) => label(a.person))
+				.sort();
+		return { date, yes: names('yes'), no: names('no'), waiting: members.length - rows.length };
+	});
+}
