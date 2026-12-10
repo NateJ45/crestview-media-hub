@@ -5,6 +5,7 @@
 	import { Button, Card, EmptyState, Field, Hidden, PageHeader } from '#lib/components/ui/index.js';
 	import BandPage from '#lib/components/band/BandPage.svelte';
 	import BandTabs from '#lib/components/band/BandTabs.svelte';
+	import BandDisclose from '#lib/components/band/BandDisclose.svelte';
 	import RehearsalDesk from '#lib/components/band/RehearsalDesk.svelte';
 	import { serviceWords } from '#lib/components/band/band-format.js';
 	import { fmtDay } from '#lib/admin-format.js';
@@ -109,8 +110,7 @@
 									<Button type="submit" variant="quiet" size="sm">Take off</Button>
 								</form>
 							</div>
-							<details class="band-sheet">
-								<summary>Edit {song.title}</summary>
+							<BandDisclose label={`Edit ${song.title}`}>
 								<form method="POST" action="?/save" use:enhance class="stack">
 									<Hidden fields={{ serviceKey: s.key, id: String(song.id) }} />
 									<Field
@@ -167,17 +167,16 @@
 									/>
 									<Button type="submit" variant="secondary">Save song</Button>
 								</form>
-							</details>
+							</BandDisclose>
 						{/if}
 					</li>
 				{/each}
 			</ul>
 
 			{#if data.manage}
-				<details class="band-sheet">
-					<summary>
-						{s.playlistUrl ? 'Change the Spotify playlist' : 'Add the Spotify playlist'}
-					</summary>
+				<BandDisclose
+					label={s.playlistUrl ? 'Change the Spotify playlist' : 'Add the Spotify playlist'}
+				>
 					<form method="POST" action="?/playlist" use:enhance class="stack">
 						<Hidden fields={{ serviceKey: s.key }} />
 						<Field
@@ -190,7 +189,7 @@
 						/>
 						<Button type="submit" variant="secondary">Save playlist</Button>
 					</form>
-				</details>
+				</BandDisclose>
 			{/if}
 			{#if s.mySeat && s.songs.length}
 				<form method="POST" action="?/learned" use:enhance class="band-sheet">
@@ -216,8 +215,7 @@
 			{/if}
 
 			{#if data.manage}
-				<details class="band-sheet">
-					<summary>Add a song</summary>
+				<BandDisclose label="Add a song">
 					<form method="POST" action="?/save" use:enhance class="stack">
 						<Hidden fields={{ serviceKey: s.key }} />
 						<Field id={`nt-${s.key}`} name="title" label="Song" max={120} list="band-titles" />
@@ -240,7 +238,7 @@
 						/>
 						<Button type="submit" variant="secondary">Add song</Button>
 					</form>
-				</details>
+				</BandDisclose>
 			{/if}
 		</Card>
 	{/each}

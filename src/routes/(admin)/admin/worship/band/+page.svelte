@@ -19,6 +19,7 @@
 		SERVICE_KIND_LABELS,
 		SKILL_LABELS,
 		factsFor,
+		needsShort,
 		slotWarnings,
 		type FactService,
 		type SkillLevel
@@ -244,6 +245,10 @@
 	</Card>
 {:else}
 	{#if needed.length}
+		<p class="adm-meta">
+			A Sunday is short when it has no one to lead (a worship leader or lead vocal), no voice or no
+			rhythm instrument.
+		</p>
 		<div class="band-wide" data-tour="band-schedule">
 			<Table caption="Band schedule, seat by seat">
 				<thead>
@@ -253,9 +258,12 @@
 							<th scope="col">
 								<span class="band-head">{fmtDay(s.date)}</span>
 								<span class="band-sub">{label(s)}</span>
-								{#each s.warnings as w (w.kind)}
-									<StatusChip state="state-check" label={w.word} />
-								{/each}
+								{#if s.warnings.length}
+									<StatusChip
+										state="state-check"
+										label={`Short: ${needsShort(s.warnings.map((w) => w.word)).join(', ')}`}
+									/>
+								{/if}
 								{#if data.canManage}
 									<Button variant="quiet" size="sm" type="button" onclick={() => openDetail(s)}>
 										Details
