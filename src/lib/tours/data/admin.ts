@@ -17,7 +17,7 @@ const VERSIONS: Record<string, number> = {
 	'admin-gear': 3,
 	'admin-draft': 2,
 	'admin-roster': 2,
-	'admin-roles': 2,
+	'admin-roles': 3,
 	'admin-courses': 3,
 	'course-editor': 2,
 	'admin-guides': 3,
@@ -320,33 +320,33 @@ export const adminTours: Tour[] = [
 	),
 	tour(
 		'admin-roles',
-		'Roles',
+		'Roles and access',
 		'roles.manage',
 		['/admin/people/roles'],
 		[
 			at(
 				'data-table',
-				'Who has a role',
-				'Extra access on top of what the rota Sheet gives.',
-				'top'
-			),
-			at(
-				'role-form',
-				'Giving a role',
-				'Pick a person and a role. Read the line under it first.',
+				'Everyone in one list',
+				'One row per person: their teams, extra access and when they last signed in.',
 				'top'
 			),
 			at(
 				null,
-				'What each can see',
-				'Editors write guides and pages. Church staff read the report, never contacts.'
+				'Change it on their row',
+				'Pick Member or Leader for a team, or tick Editor or Church staff. It saves at once, with Undo.'
 			),
 			at(
 				null,
-				'Worship roles',
-				'The band sees first names. Their leader also writes worship news.'
+				'What they see',
+				'The dots at the end of a row show the sidebar and phone bar that person gets. It only shows.'
 			),
-			at(null, 'Taking one back', '"Take away" removes that extra access. The rota stays as it is.')
+			at(
+				'role-add',
+				'Someone not on the rota',
+				'Pastors, other staff and band members: a name, an email and their first place.',
+				'top'
+			),
+			at(null, 'Nothing is deleted', 'Taking something away keeps it in the history at the foot.')
 		]
 	),
 

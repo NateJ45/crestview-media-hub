@@ -136,7 +136,9 @@ describe('the Roles screen', () => {
 	it('refuses everyone but admins', async () => {
 		const { db } = await ready();
 		env.DB = db;
-		await expect(act('leaderAdd', leader, { person: 'Pat' })).rejects.toSatisfy(isHttpError);
+		await expect(
+			act('set', leader, { who: 'rota:pat', field: 'av', value: 'lead' })
+		).rejects.toSatisfy(isHttpError);
 		expect(await names(db)).toEqual(['Drew', 'Sam']);
 		expect(await addLeader(db, 'Pat', 'Sam')).toMatchObject({ ok: true });
 	});
@@ -144,14 +146,18 @@ describe('the Roles screen', () => {
 	it('an admin adds and takes off a leader, audited by id only', async () => {
 		const { db, s } = await ready();
 		env.DB = db;
-		expect((await act('leaderAdd', admin, { person: 'pat' })).ok).toBe(true);
+		// Pat's AV select: Leader puts them on the leaders list, the one write behind it.
+		const set = (who: string, value: string) => act('set', admin, { who, field: 'av', value });
+		expect((await set('rota:pat', 'lead')).ok).toBe(true);
 		expect(await names(db)).toEqual(['Drew', 'Pat', 'Sam']);
-		expect((await act('leaderAdd', admin, { person: 'Pat' })).status).toBe(409);
-		expect((await act('leaderAdd', admin, { person: 'Quinn' })).status).toBe(400);
+		// Again: already a leader, nothing more is written.
+		expect((await set('rota:Pat', 'lead')).ok).toBe(true);
+		expect(await names(db)).toEqual(['Drew', 'Pat', 'Sam']);
+		expect((await set('rota:quinn', 'lead')).status).toBe(400);
 		const pat = s.people.find((p) => p.rota === 'Pat')!;
 		expect((await accessByEmail(db, pat.email, ''))!.role).toBe('coordinator');
 		const id = (await listLeaders(db)).find((l) => l.rota === 'Pat')!.id;
-		expect((await act('leaderRemove', admin, { id: String(id) })).ok).toBe(true);
+		expect((await set('rota:pat', 'member')).ok).toBe(true);
 		expect((await accessByEmail(db, pat.email, ''))!.role).toBe('volunteer');
 		const rows = auditRows(db).filter((r) => r.action.startsWith('av.leader'));
 		expect(rows).toEqual([
@@ -162,13 +168,13 @@ describe('the Roles screen', () => {
 			expect(r.detail).not.toMatch(/@/);
 			expect(r.detail).not.toMatch(/Pat/);
 		}
-		// The load shows the list, counts only.
+		// The load marks the two leaders on their own rows.
 		const data = (await roles.load({
 			locals: admin,
 			url,
 			depends: () => {}
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		} as any)) as { avLeaders: { leaders: unknown[] } };
-		expect(data.avLeaders.leaders).toHaveLength(2);
+		} as any)) as { rows: { leaderId: number | null }[] };
+		expect(data.rows.filter((r) => r.leaderId !== null)).toHaveLength(2);
 	});
 });
