@@ -1,31 +1,25 @@
 // Hub settings (/admin/content/settings): the Watch page player and the "Being checked" marks.
 // Layout guards do not cover form actions, so the load and every action check 'settings.edit'.
-// The Youth account and Team focus switches also need 'settings.safeguarding' (leaders and
-// admins); anyone else's Save keeps them as saved and Restore refuses a version that moves them.
-// A setting has no draft: Save publishes at once, with the person's note, and so does Restore.
+// Each setting saves on its own (`?/set`, src/lib/hub-setting-set.ts): the leaders' switches also
+// need 'settings.safeguarding' and Ask in turn 'rota.edit', and Restore refuses a version that
+// moves one this person may not change. No draft: a change is live at once, and so is Restore.
 // Archive, never delete: nothing here removes the document or a revision.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
+import { HUB_SETTINGS_DEFAULTS, mergeHubSettings, type HubSettings } from '#lib/hub-settings.js';
 import {
-	CHECKED_KEYS,
-	HUB_SETTINGS_DEFAULTS,
-	mergeHubSettings,
-	parseLeads,
-	validateHubSettings,
-	type CheckedKey,
-	type HubSettings
-} from '#lib/hub-settings.js';
+	applySetting,
+	isSettingKey,
+	settingCap,
+	settingLabel,
+	settingValue
+} from '#lib/hub-setting-set.js';
 import { requireCan } from '#lib/server/guards.js';
 import { getCoordinatorNames } from '#lib/server/coordinator-names.js';
 import { isPublicReady, listMedia, mediaImage } from '#lib/server/media.js';
 import { can } from '#lib/server/access.js';
 import { audit } from '#lib/server/db.js';
-import {
-	DOC_LIMITS,
-	DOC_PROBLEM_WORDS,
-	getRevision,
-	listRevisions
-} from '#lib/server/documents.js';
+import { DOC_PROBLEM_WORDS, getRevision, listRevisions } from '#lib/server/documents.js';
 import {
 	getHubSettingsDoc,
 	restoreHubSettings,
@@ -111,139 +105,82 @@ async function changesLeaderSwitches(locals: App.Locals, revisionId: number): Pr
 	return keys.some((k) => now[k] !== then[k]);
 }
 
+/** The audit rows the old Save wrote, for whatever changed between two saved copies. */
+async function auditSettings(rota: string, before: HubSettings, after: HubSettings) {
+	const chatKeys = [
+		'teamChat',
+		'chatMinors',
+		'gifSearch',
+		'chatDirect',
+		'chatVoice',
+		'chatHubRooms',
+		'chatAi',
+		'chatAiDailyCents',
+		'chatAiPersonLimit',
+		'voiceMinutesCap'
+	] as const;
+	if (chatKeys.some((k) => before[k] !== after[k]))
+		await audit(env.DB, rota, 'chatSetting', {
+			on: after.teamChat,
+			minors: after.chatMinors,
+			gifs: after.gifSearch,
+			direct: after.chatDirect,
+			voice: after.chatVoice,
+			hubRooms: after.chatHubRooms,
+			ai: after.chatAi,
+			aiCents: after.chatAiDailyCents,
+			aiPerson: after.chatAiPersonLimit,
+			voiceCap: after.voiceMinutesCap
+		});
+	if (
+		before.coverCascade !== after.coverCascade ||
+		before.coverCascadeHours !== after.coverCascadeHours
+	)
+		await audit(env.DB, rota, 'coverCascadeSetting', {
+			on: after.coverCascade,
+			hours: after.coverCascadeHours
+		});
+	if (before.bandRota !== after.bandRota)
+		await audit(env.DB, rota, 'bandRotaSetting', { on: after.bandRota });
+	if (before.subsplashFeed !== after.subsplashFeed)
+		await audit(env.DB, rota, 'subsplashFeedSetting', { on: after.subsplashFeed });
+}
+
 export const actions: Actions = {
-	/** Save and publish at once. */
-	save: async ({ request, locals, url }) => {
+	/** One setting, saved and live at once (the page's Undo posts the old value the same way). */
+	set: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'settings.edit', url);
 		const f = await request.formData();
-		const values = {
-			liveEmbedUrl: text(f, 'liveEmbedUrl').trim(),
-			checked: Object.fromEntries(CHECKED_KEYS.map((k) => [k, f.has(`checked_${k}`)])) as Record<
-				CheckedKey,
-				boolean
-			>,
-			youthAccount: f.has('youthAccount'),
-			teamFocus: f.has('teamFocus'),
-			coverCascade: f.has('coverCascade'),
-			bandRota: f.has('bandRota'),
-			teamChat: f.has('teamChat'),
-			chatMinors: f.has('chatMinors'),
-			gifSearch: f.has('gifSearch'),
-			chatDirect: f.has('chatDirect'),
-			chatVoice: f.has('chatVoice'),
-			chatHubRooms: f.has('chatHubRooms'),
-			chatAi: f.has('chatAi'),
-			chatAiDailyCents: Number(text(f, 'chatAiDailyCents') || NaN),
-			chatAiPersonLimit: Number(text(f, 'chatAiPersonLimit') || NaN),
-			voiceMinutesCap: Number(text(f, 'voiceMinutesCap') || NaN),
-			coverCascadeHours: Number(text(f, 'coverCascadeHours') || NaN),
-			subsplashFeed: f.has('subsplashFeed'),
-			creativeLeads: parseLeads(text(f, 'creativeLeads')),
-			worshipLeads: parseLeads(text(f, 'worshipLeads')),
-			// One hidden field per leader (`leaderPhoto_<name>`); an empty one means no picture.
-			leaderPhotos: Object.fromEntries(
-				[...f.entries()]
-					.filter(([k, v]) => k.startsWith('leaderPhoto_') && typeof v === 'string' && v)
-					.map(([k, v]) => [k.slice('leaderPhoto_'.length), String(v)])
-			),
-			note: text(f, 'note').replace(/\s+/g, ' ').trim().slice(0, DOC_LIMITS.note)
-		};
-		// "Ask in turn" is for someone who may edit the rota; anyone else keeps what is saved.
-		const before = settingsOfDoc(await getHubSettingsDoc(env.DB));
-		if (!f.has('coverCascadeHours')) values.coverCascadeHours = before.coverCascadeHours;
-		if (!f.has('creativeLeads')) values.creativeLeads = before.creativeLeads;
-		if (!f.has('worshipLeads')) values.worshipLeads = before.worshipLeads;
-		if (!f.has('voiceMinutesCap')) values.voiceMinutesCap = before.voiceMinutesCap;
-		if (!f.has('chatAiDailyCents')) values.chatAiDailyCents = before.chatAiDailyCents;
-		if (!f.has('chatAiPersonLimit')) values.chatAiPersonLimit = before.chatAiPersonLimit;
-		if (![...f.keys()].some((k) => k.startsWith('leaderPhoto_')))
-			values.leaderPhotos = before.leaderPhotos;
-		if (!can(locals.roles, 'settings.safeguarding')) {
-			values.bandRota = before.bandRota;
-			values.youthAccount = before.youthAccount;
-			values.teamFocus = before.teamFocus;
-			values.teamChat = before.teamChat;
-			values.chatMinors = before.chatMinors;
-			values.gifSearch = before.gifSearch;
-			values.chatDirect = before.chatDirect;
-			values.chatVoice = before.chatVoice;
-			values.chatHubRooms = before.chatHubRooms;
-			values.chatAi = before.chatAi;
-			values.chatAiDailyCents = before.chatAiDailyCents;
-			values.chatAiPersonLimit = before.chatAiPersonLimit;
-			values.voiceMinutesCap = before.voiceMinutesCap;
+		const key = f.get('key');
+		if (!isSettingKey(key)) return fail(400, { message: 'That setting is not on the list.' });
+		const cap = settingCap(key);
+		if (cap && !can(locals.roles, cap))
+			return fail(403, { message: 'Only a leader can change this one.', key });
+		const raw = text(f, 'value');
+		// Read what is saved now and lay the one value over it, so two people changing different
+		// settings never undo each other. A save that loses a race reads again once.
+		for (let attempt = 0; attempt < 2; attempt++) {
+			const doc = await getHubSettingsDoc(env.DB);
+			const before = settingsOfDoc(doc);
+			const r = applySetting(before, key, raw);
+			if (!r.ok) return fail(400, { message: r.message, key });
+			if (settingValue(before, key) === settingValue(r.settings, key))
+				return { message: r.message, key, unchanged: true };
+			const saved = await saveHubSettings(
+				env.DB,
+				r.settings,
+				`Changed ${settingLabel(key)}`,
+				rota,
+				doc?.updatedAt
+			);
+			if (saved.ok) {
+				await auditSettings(rota, before, r.settings);
+				return { message: r.message, key, before: settingValue(before, key) };
+			}
+			if (saved.problem !== 'conflict')
+				return fail(400, { message: DOC_PROBLEM_WORDS[saved.problem], key });
 		}
-		if (!can(locals.roles, 'rota.edit')) {
-			values.coverCascade = before.coverCascade;
-			values.coverCascadeHours = before.coverCascadeHours;
-		}
-		const checked = validateHubSettings(values);
-		if (!checked.ok)
-			return fail(400, {
-				message: 'Some of these need another look. The problems are beside the fields.',
-				problems: checked.problems,
-				values
-			});
-		if (!values.note)
-			return fail(400, {
-				message: 'Say in a few words what you changed.',
-				problems: [{ field: 'note', message: 'Say in a few words what you changed.' }],
-				values
-			});
-		const r = await saveHubSettings(
-			env.DB,
-			checked.settings,
-			values.note,
-			rota,
-			text(f, 'baseUpdatedAt') || undefined
-		);
-		if (!r.ok) {
-			if (r.problem === 'conflict')
-				return fail(409, {
-					stale: true,
-					message:
-						'Someone changed these settings while you were editing. Your changes are kept below. Reload to see theirs, then save again.',
-					values
-				});
-			return fail(400, { message: DOC_PROBLEM_WORDS[r.problem], values });
-		}
-		if (
-			before.teamChat !== checked.settings.teamChat ||
-			before.chatMinors !== checked.settings.chatMinors ||
-			before.gifSearch !== checked.settings.gifSearch ||
-			before.chatDirect !== checked.settings.chatDirect ||
-			before.chatVoice !== checked.settings.chatVoice ||
-			before.chatHubRooms !== checked.settings.chatHubRooms ||
-			before.chatAi !== checked.settings.chatAi ||
-			before.chatAiDailyCents !== checked.settings.chatAiDailyCents ||
-			before.chatAiPersonLimit !== checked.settings.chatAiPersonLimit ||
-			before.voiceMinutesCap !== checked.settings.voiceMinutesCap
-		)
-			await audit(env.DB, rota, 'chatSetting', {
-				on: checked.settings.teamChat,
-				minors: checked.settings.chatMinors,
-				gifs: checked.settings.gifSearch,
-				direct: checked.settings.chatDirect,
-				voice: checked.settings.chatVoice,
-				hubRooms: checked.settings.chatHubRooms,
-				ai: checked.settings.chatAi,
-				aiCents: checked.settings.chatAiDailyCents,
-				aiPerson: checked.settings.chatAiPersonLimit,
-				voiceCap: checked.settings.voiceMinutesCap
-			});
-		if (
-			before.coverCascade !== checked.settings.coverCascade ||
-			before.coverCascadeHours !== checked.settings.coverCascadeHours
-		)
-			await audit(env.DB, rota, 'coverCascadeSetting', {
-				on: checked.settings.coverCascade,
-				hours: checked.settings.coverCascadeHours
-			});
-		if (before.bandRota !== checked.settings.bandRota)
-			await audit(env.DB, rota, 'bandRotaSetting', { on: checked.settings.bandRota });
-		if (before.subsplashFeed !== checked.settings.subsplashFeed)
-			await audit(env.DB, rota, 'subsplashFeedSetting', { on: checked.settings.subsplashFeed });
-		return { message: 'Saved. The change is live now.', updatedAt: r.doc.updatedAt };
+		return fail(409, { message: 'Someone else was saving at the same moment. Try again.', key });
 	},
 
 	/** Bring an old version back; it is live at once. */

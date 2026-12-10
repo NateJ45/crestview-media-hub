@@ -110,6 +110,9 @@ export const SIGNED_IN_ROUTES = {
 		'/admin/new-people',
 		'/admin/first-sunday',
 		'/admin/emails',
+		// The admin rethink, Setup step (2026-12-10): both pages save each setting on change.
+		'/admin/switches',
+		'/admin/content/settings',
 		// The 4 and 5 December build. Sam is not on the Creative team, so Pat opens its pages.
 		room('leaders'),
 		'/my/chat/settings/rooms',
