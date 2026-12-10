@@ -69,14 +69,10 @@ export const EMAIL_CONTROLS = {
 		'special',
 		{ words: false }
 	),
-	monthly: row(
-		'Monthly update',
-		'Sunday',
-		'Paused: the rota Sheet used to send it, and it was retired on 9 December',
-		'',
-		'monthly',
-		{ secrets: [], toggle: false }
-	),
+	// Sent by the hub since the Sheet retired (monthly-mail.ts), under the Friday reminder's secret.
+	monthly: row('Monthly update', 'Sunday', 'Monthly', 'MAIL_FRIDAY', 'monthly', {
+		schedule: { every: 'monthly', day: 1, hour: 9 }
+	}),
 	dates: row('Next three months', 'Sunday', 'Monthly', 'MAIL_DATES', 'dates', {
 		secrets: ['MAIL_DATES', 'MAIL_POSTER'],
 		schedule: { every: 'monthly', day: 25, hour: 9 },
