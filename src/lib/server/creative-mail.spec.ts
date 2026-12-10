@@ -5,7 +5,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Person, Snapshot } from '../rota-types';
-import { creativeReaders, runCreativeMail, type CreativeMailEnv } from './creative-mail';
+import {
+	creativeReaders,
+	runCreativeMail,
+	shootWeekMail,
+	type CreativeMailEnv
+} from './creative-mail';
 import { seedRota } from './rota-seed.testutil';
 import { memoryD1 } from './d1-sqlite.testutil';
 
@@ -109,13 +114,29 @@ describe('shoot week', () => {
 		expect(sam.text).toMatch(/Photo on /);
 	});
 
-	it('sends nothing with no open shoot that week, or on another day', async () => {
+	it('goes every Wednesday even with no shoot: own Sundays and open cover', async () => {
 		await addShoot('2027-03-06', 'archived');
 		await addShoot('2027-03-06', 'done');
 		await addShoot('2027-03-12');
-		expect(await run()).toBe(0);
+		expect(await run()).toBe(2);
+		const mails = sent();
+		const sam = mails.find((m) => m.to[0] === 'sam@example.org')!;
+		const jordan = mails.find((m) => m.to[0] === 'jordan@example.org')!;
+		expect(sam.subject).toBe('Your Creative week');
+		expect(sam.text).not.toContain('Choir night');
+		expect(sam.text).toMatch(/Photo on /);
+		expect(sam.text).toContain('Video on March 7');
+		expect(jordan.text).not.toContain('YOUR SUNDAY');
+		expect(jordan.text).toContain('Photo: 1 of 1 Sundays have someone');
+		expect(sam.text).not.toContain('Sam Example');
+	});
+
+	it('sends nothing on another day, or when there is nothing to say', async () => {
 		await addShoot('2027-03-06');
 		expect(await run(THU)).toBe(0);
+		const empty = { from: '2027-03-03', shoots: [], slots: [], open: [] };
+		const reader = { person: 'Sam', rota: 'Sam', to: 'sam@example.org' };
+		expect(shootWeekMail(empty, reader, 'https://hub.example.org')).toBeNull();
 	});
 
 	it('honours test mode', async () => {

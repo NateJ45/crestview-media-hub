@@ -154,18 +154,15 @@ export async function runWeekMail(
 		const due = (key: 'wednesday' | 'friday') => dueNow(key, run.controls[key], t);
 		if (week && (force === 'wednesday' || due('wednesday'))) {
 			const sunday = rows.find((s) => s.id === next);
-			if (sunday)
+			if (sunday) {
 				// Roster D says who, staff readers included. Someone added in the hub since the Sheet has no Roster D answer: they get it while on a rota.
-				sent += await sendRow(
-					run,
-					env,
-					sunday,
-					run.people.filter((p) => p.getsRota ?? onRota(p)),
-					{
-						kind: 'week',
-						today: t.day
-					}
+				// A Creative-only person has their own Creative week email (creative-mail.ts), never this AV one.
+				// Creative-only: on the Creative rota and not on the AV one (no D1 call per person).
+				const readers = run.people.filter(
+					(p) => (p.getsRota ?? onRota(p)) && !(p.creativeRota && p.status !== 'On rota')
 				);
+				sent += await sendRow(run, env, sunday, readers, { kind: 'week', today: t.day });
+			}
 		}
 		if (special)
 			for (const row of rows.filter((s) => s.special && s.date === addDays(t.day, 2)))
