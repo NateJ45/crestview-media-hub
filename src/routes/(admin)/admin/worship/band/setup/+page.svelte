@@ -2,7 +2,11 @@
 	// The band desk's Setup (docs/DESIGN.md "Band desk"): positions, the usual band for each kind
 	// of service and the usual call time. Changes reach a service opened from then on; services
 	// already open keep their seats (an empty seat the template drops is put away, a held one stays).
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
+	import PositionList from '#lib/components/band/PositionList.svelte';
+	import { afterAction } from '#lib/editor/after-action.js';
 	import { AutoGrid, Button, Card, Field, Hidden } from '#lib/components/ui/index.js';
 	import { SERVICE_KINDS, SERVICE_KIND_LABELS } from '#lib/band.js';
 	import AdminHeader from '../../../AdminHeader.svelte';
@@ -15,59 +19,28 @@
 		{ value: 'voice', label: 'Voice' },
 		{ value: 'instrument', label: 'Instrument' }
 	];
+	// Every form here comes back the same way: refresh the data, then a toast (a refusal stays inline).
+	const submit: SubmitFunction =
+		() =>
+		async ({ result, update }) => {
+			await afterAction({ result, update, refresh: () => invalidateAll() });
+		};
 	const rowOf = (kind: (typeof SERVICE_KINDS)[number], id: string) =>
 		data.templates[kind].find((t) => t.positionId === id);
 </script>
 
 <AdminHeader />
 
-{#if form?.message}
+{#if form?.message && page.status >= 400}
 	<p class="adm-meta" role="status">{form.message}</p>
 {/if}
 
 <Card title="Positions" figure={String(data.positions.length)}>
-	<ul class="ui-list">
-		{#each data.positions as p, i (p.id)}
-			<li class="band-row">
-				<form method="POST" action="?/editPosition" use:enhance class="cluster">
-					<Hidden fields={{ id: p.id }} />
-					<Field id={`pn-${p.id}`} name="name" label="Name" hideLabel value={p.name} max={40} />
-					<Field
-						type="select"
-						id={`pk-${p.id}`}
-						name="kind"
-						label="Kind"
-						hideLabel
-						value={p.kind}
-						options={kinds}
-					/>
-					<Button type="submit" variant="secondary" size="sm">Save</Button>
-				</form>
-				<div class="cluster tight">
-					<form method="POST" action="?/movePosition" use:enhance>
-						<Hidden fields={{ id: p.id, dir: 'up' }} />
-						<Button type="submit" variant="quiet" size="sm" disabled={i === 0}>Move up</Button>
-					</form>
-					<form method="POST" action="?/movePosition" use:enhance>
-						<Hidden fields={{ id: p.id, dir: 'down' }} />
-						<Button
-							type="submit"
-							variant="quiet"
-							size="sm"
-							disabled={i === data.positions.length - 1}
-						>
-							Move down
-						</Button>
-					</form>
-					<form method="POST" action="?/archivePosition" use:enhance>
-						<Hidden fields={{ id: p.id }} />
-						<Button type="submit" variant="quiet" size="sm">Put away</Button>
-					</form>
-				</div>
-			</li>
-		{/each}
-	</ul>
-	<form method="POST" action="?/addPosition" use:enhance class="cluster">
+	<p class="adm-meta">
+		Drag a row by its grip, or use the arrows. Nothing is saved until you press Save.
+	</p>
+	<PositionList positions={data.positions} {kinds} />
+	<form method="POST" action="?/addPosition" use:enhance={submit} class="cluster">
 		<Field id="np-name" name="name" label="New position" max={40} />
 		<Field type="select" id="np-kind" name="kind" label="Kind" value="instrument" options={kinds} />
 		<Button type="submit" variant="secondary">Add position</Button>
@@ -77,7 +50,7 @@
 <AutoGrid>
 	{#each SERVICE_KINDS as kind (kind)}
 		<Card title={SERVICE_KIND_LABELS[kind]}>
-			<form method="POST" action="?/template" use:enhance class="stack">
+			<form method="POST" action="?/saveKind" use:enhance={submit} class="stack">
 				<Hidden fields={{ kind }} />
 				<p class="adm-meta">Seats for each position. Zero means none.</p>
 				{#each data.positions as p (p.id)}
@@ -101,10 +74,6 @@
 						/>
 					</div>
 				{/each}
-				<Button type="submit">Save seats</Button>
-			</form>
-			<form method="POST" action="?/defaults" use:enhance class="stack">
-				<Hidden fields={{ kind }} />
 				<Field
 					id={`ct-${kind}`}
 					name="callTime"
@@ -123,7 +92,7 @@
 					max={200}
 					optional
 				/>
-				<Button type="submit" variant="secondary">Save usual times</Button>
+				<Button type="submit">Save {SERVICE_KIND_LABELS[kind]}</Button>
 			</form>
 		</Card>
 	{/each}
