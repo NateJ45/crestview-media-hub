@@ -6,6 +6,7 @@
 	import { Badge, Button, Card, EmptyState, Hidden, PageHeader } from '#lib/components/ui/index.js';
 	import BandPage from '#lib/components/band/BandPage.svelte';
 	import BandTabs from '#lib/components/band/BandTabs.svelte';
+	import RehearsalBlock from '#lib/components/band/RehearsalBlock.svelte';
 	import { fmtDay } from '#lib/admin-format.js';
 	import type { PageProps } from './$types';
 
@@ -40,7 +41,7 @@
 						<dd>{d.readings.join(', ')}</dd>
 					</div>
 				{/if}
-				{#if d.rehearsalAt}
+				{#if d.rehearsalAt && !d.rehearsal}
 					<div>
 						<dt>Rehearsal</dt>
 						<dd>{d.rehearsalAt}</dd>
@@ -53,6 +54,16 @@
 					</div>
 				{/if}
 			</dl>
+
+			{#if d.rehearsal}
+				<RehearsalBlock
+					serviceKey={d.key}
+					rehearsal={d.rehearsal.when}
+					items={d.rehearsal.items}
+					answer={d.rehearsal.answer}
+					canAnswer={d.mySeat}
+				/>
+			{/if}
 
 			{#if d.playlistUrl}
 				<p class="band-note">

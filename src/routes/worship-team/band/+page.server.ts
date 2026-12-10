@@ -7,6 +7,7 @@ import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { parseServiceKey } from '#lib/band.js';
 import { addDays, todayIso } from '#lib/server/db.js';
+import { answerRehearsal } from '#lib/server/band-rehearsal.js';
 import { listPositions } from '#lib/server/band-rota.js';
 import {
 	askBandSwap,
@@ -59,6 +60,22 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 const GONE = 'That seat is not yours any more. The page shows what is there now.';
 
 export const actions: Actions = {
+	// The person's own answer for a service's rehearsal ('clear' takes it back).
+	rehearsal: async ({ request, locals, url }) => {
+		await requireBand(locals, url, 'band.read');
+		if (!bandWho(locals)) return fail(403, { message: 'You are not on the band rota.' });
+		const f = await request.formData();
+		const a = text(f, 'answer');
+		const ok = await answerRehearsal(env.DB, {
+			rota: bandWho(locals),
+			serviceKey: text(f, 'serviceKey'),
+			answer: a === 'yes' || a === 'no' ? a : null
+		});
+		if (!ok) return fail(409, { message: 'There is no rehearsal on a service you are on.' });
+		return {
+			message: a === 'yes' ? 'Thanks, see you there.' : a === 'no' ? 'Noted.' : 'Taken back.'
+		};
+	},
 	confirm: async ({ request, locals, url }) => {
 		await requireBand(locals, url, 'band.read');
 		if (!bandWho(locals)) return fail(403, { message: 'You are not on the band rota.' });

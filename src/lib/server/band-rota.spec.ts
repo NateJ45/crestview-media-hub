@@ -72,6 +72,9 @@ describe('the migration', () => {
 				'band_playlists',
 				'band_positions',
 				'band_prep',
+				'band_rehearsal_answers',
+				'band_rehearsal_items',
+				'band_rehearsals',
 				'band_services',
 				'band_setlist',
 				'band_singer_keys',
@@ -253,7 +256,7 @@ describe('signing in as a band-only person', () => {
 });
 
 describe('one writer', () => {
-	it('only band-rota.ts, band-member.ts, band-setlist.ts and band-mail.ts (and the migration and specs) names band_ tables', () => {
+	it('only band-rota.ts, band-member.ts, band-setlist.ts, band-rehearsal.ts and band-mail.ts (and the migration and specs) names band_ tables', () => {
 		const hits: string[] = [];
 		const walk = (dir: string) => {
 			for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -272,6 +275,7 @@ describe('one writer', () => {
 			'src/lib/server/band-mail.spec.ts',
 			'src/lib/server/band-mail.ts',
 			'src/lib/server/band-member.ts',
+			'src/lib/server/band-rehearsal.ts',
 			'src/lib/server/band-rota.spec.ts',
 			'src/lib/server/band-rota.ts',
 			'src/lib/server/band-setlist.ts'

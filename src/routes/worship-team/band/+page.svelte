@@ -5,6 +5,7 @@
 	import { Button, Card, EmptyState, Field, Hidden, PageHeader } from '#lib/components/ui/index.js';
 	import BandPage from '#lib/components/band/BandPage.svelte';
 	import BandTabs from '#lib/components/band/BandTabs.svelte';
+	import RehearsalBlock from '#lib/components/band/RehearsalBlock.svelte';
 	import { positionName, serviceWords } from '#lib/components/band/band-format.js';
 	import { fmtDay } from '#lib/admin-format.js';
 	import type { PageProps } from './$types';
@@ -86,7 +87,7 @@
 							<dt>Arrive by</dt>
 							<dd>{s.callTime}</dd>
 						</div>{/if}
-					{#if s.rehearsalAt}<div>
+					{#if s.rehearsalAt && !s.rehearsal}<div>
 							<dt>Rehearsal</dt>
 							<dd>{s.rehearsalAt}</dd>
 						</div>{/if}
@@ -105,6 +106,14 @@
 						</div>
 					{/if}
 				</dl>
+				{#if s.rehearsal && !s.declined}
+					<RehearsalBlock
+						serviceKey={s.serviceKey}
+						rehearsal={s.rehearsal.when}
+						items={s.rehearsal.items}
+						answer={s.rehearsal.answer}
+					/>
+				{/if}
 				<p class="band-state">
 					{s.declined
 						? 'You said you cannot make it.'
