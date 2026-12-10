@@ -392,7 +392,7 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 	const values = { month: i.month, firstName: firstName(i.name) };
 	const blocks: Block[] = [
 		eyebrow('Your month'),
-		title(`The Media Team in ${i.month}`),
+		title(`Media & Worship in ${i.month}`),
 		...copyParas(i.copy?.intro, values)
 	];
 	const creativeOnly = i.team === 'creative';

@@ -46,7 +46,7 @@ export const EMAIL_DEFAULTS: Record<EmailKind, EmailCopy> = {
 		closing: 'Thanks for serving this Sunday.'
 	},
 	monthly: {
-		subject: 'The Media Team in {month}',
+		subject: 'Media & Worship in {month}',
 		intro: '',
 		closing: 'Thank you for all you give to our Sundays.'
 	}
@@ -86,7 +86,7 @@ export const EMAIL_FIXED: Record<EmailKind, string[]> = {
 		'The buttons: "Open my checklist" and "I can\'t make it"'
 	],
 	monthly: [
-		'The heading: "The Media Team in" and the month',
+		'The heading: "Media & Worship in" and the month',
 		'How the team is doing: jobs filled, still open, people on the rota and trained',
 		'Their Sundays this month',
 		'The button: "Open My Sundays"'
