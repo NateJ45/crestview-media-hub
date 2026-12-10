@@ -23,6 +23,7 @@ import {
 	setCreativeRota,
 	setCreativeWishes
 } from '#lib/server/creative-people.js';
+import type { RosterOutcome } from '#lib/server/roster-setup.js';
 import { lastSunday } from '#lib/training-board.js';
 import { addCreativeContact } from '#lib/server/creative-rota.js';
 import { listCreativeForms, markCreativeFormSeen } from '#lib/server/creative-forms.js';
@@ -59,8 +60,10 @@ async function writer(locals: App.Locals, url: URL, cap: 'rota.edit' | 'roster.e
 	return { rota, sheetBy: await sheetByFor(env.DB, rota) };
 }
 
-const answer = (r: { ok: boolean; message: string; status?: number }) =>
-	r.ok ? { message: r.message } : fail(r.status ?? 409, { message: r.message });
+const answer = (r: RosterOutcome) =>
+	r.ok
+		? { message: r.message }
+		: fail(r.status, { message: r.message, field: r.field, current: r.current });
 
 export const actions: Actions = {
 	// "Seen" on an answer a Creative-only person sent: one guarded write, nothing deleted.
