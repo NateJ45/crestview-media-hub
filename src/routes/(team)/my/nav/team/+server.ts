@@ -12,13 +12,20 @@ import { personKey } from '#lib/server/person-key.js';
 import { workspaceLanding, workspaceTeams } from '#lib/team-focus.js';
 import { leadDeskLanding } from '#lib/admin-nav.js';
 import { leadTeamsOf } from '#lib/capabilities.js';
+import { hasWorshipChoice, worshipLeadGroups } from '#lib/lead-nav.js';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ locals, request, url }) => {
 	requireRole(locals, 'volunteer', url);
 	const person = personKey(locals);
 	const form = await request.formData().catch(() => null);
-	const team = workspaceTeams(locals.roles).find((t) => t === form?.get('team'));
+	// Worship is stored too for someone with Sundays and a worship role (2026-12-10), so a page
+	// both workspaces reach keeps the Worship frame after a switch (lead-nav.ts preferredSpace).
+	const choices = [
+		...workspaceTeams(locals.roles),
+		...(hasWorshipChoice(locals.roles) ? (['worship'] as const) : [])
+	];
+	const team = choices.find((t) => t === form?.get('team'));
 	if (!person || !team) error(400, 'Nothing to switch to.');
 	// The worship band has no Leaders desk (its lead works inside /worship-team), so only AV and
 	// Creative can carry a switch to a desk.
@@ -30,10 +37,14 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 			? setNavLead(env.DB, { roles: locals.roles, person }, desk).catch(() => false)
 			: false
 	]);
+	// From a Lead page, Worship lands on its own Lead page when the person leads there.
+	const worshipLead = team === 'worship' ? worshipLeadGroups(locals.roles)[0]?.href : undefined;
 	redirect(
 		303,
 		desk !== null && leads && form?.get('lead') === '1'
 			? leadDeskLanding(desk)
-			: workspaceLanding(team, locals.roles)
+			: worshipLead && form?.get('lead') === '1'
+				? worshipLead
+				: workspaceLanding(team, locals.roles)
 	);
 };

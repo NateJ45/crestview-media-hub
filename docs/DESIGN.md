@@ -671,12 +671,28 @@ page, never a second menu.
     the browser), else the first. A team option in the switcher, and "Switch to AV Team" or
     "Switch to Creative" at the top of the phone More sheet, is a one-button form (POST
     `/my/nav/team`, which stores the choice and goes to that team's landing page: My Sundays,
-    or Shoots); Worship and Leaders stay links. Pages follow the same answer through
+    or Shoots); Worship stays a link for someone with no Sundays. Pages follow the same answer through
     `workspaceFor` (`src/lib/server/nav-team.ts`): home drops the other team's membership
     before picking its modules, the Library puts the other team's shelves under "Other teams",
     and Team news lists the other team's items under "For Creative" or "For AV Team" after
     this team's and everyone's (nothing is hidden, so "seen" still means seen). A new page that
     differs by team asks `workspaceFor`, never the roles.
+  - **Shared pages never move you** (Nathan, 2026-12-10): a page more than one workspace reaches
+    (Chat, the Academy and guides, the team directory, For you, Help, My details, Settings, All
+    leader pages) keeps the frame of the workspace the person is in: the same page and URL, the
+    Worship sidebar, phone bar and switcher stay Worship with the right item lit, and the same for
+    AV Team and Creative (`currentTeam` already keeps the stored team on such pages). One rule,
+    `src/lib/lead-nav.ts`: `pageSpace` says which workspace a page belongs to by itself (a
+    `/worship-team` page and the band desk are Worship's, `teamOnlyPage` lists the team's own,
+    Hub settings is the hub frame) or null for a shared page, and `frameSpace(roles, path,
+prefer)` draws a shared page in `prefer`. `prefer` is `preferredSpace`: the last page of its
+    own shown in this tab (`src/lib/frame-space.svelte.ts`, memory only, never localStorage or a
+    cookie, forgotten on reload or a change of person), else the stored choice (`nav_team`, which
+    holds `worship` after a switch for someone with Sundays and a worship role), else the team.
+    Sidebar, HubNav, the top rail, the account menu, the logo (`hubHome`) and the tours all ask
+    it. For someone with Sundays and Worship every switcher option is the one-button form, so
+    the choice survives a reload; it is still one switcher. People with one workspace are
+    unchanged. Frame loads still never read the path (`frame-loads.spec.ts`).
   - **Three areas** (2026-11-28): the team and worship sidebars are grouped **Schedule**,
     **Academy**, **Team** (`NAV_SECTIONS`, `teamWorkspace`, `worshipWorkspace`,
     `src/lib/team.ts`). An item's `also` lists the pages it stands for, so one item is always
@@ -702,7 +718,7 @@ page, never a second menu.
     dashed "Someone needed" tile, never red), the news card counts only the worship items it
     lists (new items for everyone are named in its calm line, never as "2 new" over nothing),
     and Churchfront is one row, not a block of words.
-  - **Coordinator workspace** (`adminGroupsFor`, `src/lib/admin-nav.ts`): seven destinations,
+  - **Coordinator workspace** (`adminGroupsFor`, `src/lib/admin-nav.ts`): eight destinations (Band is led from the Worship workspace),
     each gated by the capability of its pages, none shown empty. "Run the team": **Today**
     (Overview, Church overview), **Schedule** (Sundays, Draft rota, Worship documents, Shoots),
     **People** (Everyone, Roster, Enquiries, Roles), **Academy** (Training, Job paths, Courses,
@@ -1995,6 +2011,7 @@ Leaders lead from their own team's workspace, never a separate Leaders workspace
 
 - **The switcher** holds AV Team, Creative and Worship only. There is no "Leaders" entry. Someone with no workspace of their own (church staff, an editor off the rota) keeps one leaders' frame of everything they may open, as before.
 - **The Lead group** heads the team workspace's sidebar for a leader: the run destinations for the team the frame shows, in words that never repeat a team area (`LEAD_LABELS`: Needs you, Plan Sundays, People, Training), with the Needs you count on Needs you. "Training" opens the Academy's Team training for someone who may open it (`leadHref`; the AV desk only), so a leader trains people inside the team's own Academy; `/admin/training` keeps working and Team training links to it. A leader page that runs a team (`frameSpace` is `team`) is drawn in that team's frame, lit in the Lead group, the page's own tabs unchanged. A worship leader with no Sundays gets theirs in the Worship workspace.
+- **Worship's own Lead group** (2026-12-10): the band desk is its own destination, Band (`key: 'band'`, `space: 'worship'` in `admin-nav.ts`: Schedule, People, Choir, Sign-ups and Setup as plain tabs, no second strip), led from the Worship workspace. `worshipLeadGroups` gives the Worship sidebar and phone bar a Lead group for anyone there who may open a leader page in it (worship leads, admins; a coordinator gets the read-only Schedule): "Band rota" first, and for a worship leader with no Sundays also their other leader pages in worship words (`WORSHIP_LEAD_LABELS`: Events, Guides, Team health, Your team). `frameSpace` draws every band page in the Worship frame for anyone who can enter it, so the tab lights in Worship's Lead group; AV's Plan Sundays no longer carries a Band tab (`leadGroups` leaves `space: 'worship'` destinations out). The phone bar's Lead place carries the Needs you count only when Needs you leads it. URLs are unchanged (emails link them) and `/admin/all` lists Band as its own destination. Worship documents stays on AV's Plan Sundays: the crew reads the planner's files there and its capability is the AV leaders'. Pattern picks (patterns only): incident.io's sidebar, where each team's own section ("Your teams", then the team's schedules) sits apart from the organisation's settings; Square's Staff area, where Scheduling and its Settings nest under the team they run; Google Classroom's People view, run from inside the class.
 - **Hub settings** is Content and Setup (`HUB_GROUPS`; Insights moved into Lead as "Team health" on 2026-12-09, since rota health and the report are about the team): one link at the sidebar foot (beside "All leader pages") and a row in More, opening its own small frame with a way back ("Back to AV Team") where the switcher was. Never put a hub-wide page in the Lead group.
 - **On a phone** a leader's bar has one more place, Lead (its Needs you count on it), before More; the More sheet starts with the Lead rows, Hub settings and All leader pages under a "Lead" heading.
 - **One choice of team.** Switching team (`/my/nav/team`, stored in `nav_team`) also sets the leader desk (`nav_lead`, read by the rail's count and the tab strips through `flagsWithDesk`, which prefers `navTeam`); from a Lead page (`lead=1`) it lands on that team's own Lead page. Never a second switcher.
@@ -2010,7 +2027,7 @@ Leaders lead from their own team's workspace, never a separate Leaders workspace
 
 ### Leaders' index (2026-12-05, `/admin/all`)
 
-The browsable version of the command palette: a search field, then every leader page the viewer may open, in the seven destinations, each with its one-line lede from `admin-nav.ts`. `adminIndex` builds it from the same list and `can` as the sidebar and the search index, so it can never offer a page the person cannot open; a page behind an off switch is left out. It is a sub-page of Today (back link, no tab strip), linked as "All pages" at the foot of the leaders' sidebar and as "All leader pages" in the phone More sheet, and it has a tour (`admin-all`) and a search unit (every `adminPages` entry has one). Cards fill the width in as many columns as fit (22rem minimum); rows are `ListRow` with the page's icon tile. Pattern picks (patterns only): Deel "All settings", Zoho CRM setup and Monarch settings (one grouped page of settings with a find field).
+The browsable version of the command palette: a search field, then every leader page the viewer may open, in the eight destinations, each with its one-line lede from `admin-nav.ts`. `adminIndex` builds it from the same list and `can` as the sidebar and the search index, so it can never offer a page the person cannot open; a page behind an off switch is left out. It is a sub-page of Today (back link, no tab strip), linked as "All pages" at the foot of the leaders' sidebar and as "All leader pages" in the phone More sheet, and it has a tour (`admin-all`) and a search unit (every `adminPages` entry has one). Cards fill the width in as many columns as fit (22rem minimum); rows are `ListRow` with the page's icon tile. Pattern picks (patterns only): Deel "All settings", Zoho CRM setup and Monarch settings (one grouped page of settings with a find field).
 
 ### One status chip (`ui/StatusChip`)
 
@@ -5208,14 +5225,14 @@ message words (`src/lib/push-rules.ts`).
 
 ## Band desk (2026-12-09, step 2 of the worship band rota)
 
-- Three views of one tab ("Band" in the Schedule destination): Schedule, People, Setup, in `admin-nav.ts` (caps `band.read`, `band.people`, `band.manage`). Built from `ui` parts only (`Table`, `Card`, `Sheet`, `Field`, `StatusChip`, `Button`, `AutoGrid`) and tokens; no new raw values.
+- The Band destination (its own since 2026-12-10, led from the Worship workspace: "Lead group and Hub settings"), five tabs: Schedule, People, Choir, Sign-ups, Setup, in `admin-nav.ts` (caps `band.read`, `band.people`, `band.manage`). Built from `ui` parts only (`Table`, `Card`, `Sheet`, `Field`, `StatusChip`, `Button`, `AutoGrid`) and tokens; no new raw values.
 - Schedule from 1024px: the `Table` grid with services across and seats down, the seat column sticky, a seat a 40px button (`--ctl`, so 44px on touch) holding a name, or a dashed "Open" chip. Below 1024px: one Sunday at a time (a Sunday select with Earlier and Later), a `Card` per service listing its seats. Services that do not need the band sit in one card beneath with a "Needs a band" button; Details (call time, rehearsal, notes, needed) is a `Sheet`.
 - The seat's pick list is a `Sheet`: people who play the position first with their level in words, then the rest; warning words are `StatusChip state="state-check"` beside the name (amber, never red), shown on a held seat too. Nothing blocks a save. After a save a receipt line carries Undo, the same guarded write the other way.
 - Colour is always beside a word. "Open", "Not marked as playing this" and the rest are plain sentences; no red for an empty seat. Picks from references: Square's schedule (people against days with an open-shifts row), incident.io's schedule (a cover row above the grid), Mobbin; the local catalogue held nothing for rotas.
 
 - Sign-ups (step 6): a fourth view, "Sign-ups" (`/admin/worship/band/enquiries`, `band.enquiries`), is the AV enquiries board page itself fed the band sign-ups only (the same trick as the Creative board): same stages, cards and detail panel, no new pattern; the Try form's "Worship band" group reuses the existing choice tiles (`music` icon, the accent hue, a word on every tile) and always shows (2026-12-09), as the "Worship" group of the team-scoped form (below, "Teams block and the three-team front door").
 
-- Choir (2026-12-09): a fifth view of the Band tab, "Choir" (`/admin/worship/band/choir`, `choir.manage`), built from `ui` parts only: one `Card` with a select to add someone (opaque keys, first name and last initial) and one small `Card` per person with a quiet "Take off the choir list" button, in an `AutoGrid`. No rota, no seats, nothing red; an empty list is an `EmptyState`. It never shows an address. Check it at 320px like the other Band views.
+- Choir (2026-12-09): a view of the Band destination, "Choir" (`/admin/worship/band/choir`, `choir.manage`), built from `ui` parts only: one `Card` with a select to add someone (opaque keys, first name and last initial) and one small `Card` per person with a quiet "Take off the choir list" button, in an `AutoGrid`. No rota, no seats, nothing red; an empty list is an `EmptyState`. It never shows an address. Check it at 320px like the other Band views.
 
 - Availability and the draft helper (2026-12-10): the desk's header has a quiet "Suggest people" button (managers) that opens a `Sheet` listing, per Sunday, each seat with the suggested first name, level in words, any `state-check` chips and an **Accept** button (a 44px `Button` with the person and seat in its hidden label); seats nobody fits show a dashed "Not yet" chip. The grid has a last "Away" row (a Sunday's away people by first name, "Nobody" in muted text) and each phone card an "Away:" line. Me has a "Sundays I can't make" card: one `band-list` row per Sunday with a secondary "I can't make it" button, or the neutral "Can't make it" chip beside a quiet "I can make it"; a Sunday inside a longer stretch shows "Away, in the dates below" with no button. Built from `ui` parts only, no new tokens. Picks from references (Mobbin, 2026-12-10): Rover's per-day availability (one row per day, one tap, no calendar widget); the band desk's own Square-style grid for the Away row.
 

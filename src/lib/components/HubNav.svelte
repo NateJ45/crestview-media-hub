@@ -28,9 +28,11 @@
 		inLead,
 		isHubPage,
 		leadGroups,
-		leadTeamFor
+		leadTeamFor,
+		worshipLeadGroups
 	} from '#lib/lead-nav.js';
 	import { device } from '#lib/install.svelte.js';
+	import { preferFor } from '#lib/frame-space.svelte.js';
 	import {
 		currentTeam,
 		focusNav,
@@ -114,7 +116,9 @@
 	);
 	// Leaders lead from their own workspace (lead-nav.ts): only Hub settings, and everything for
 	// someone with no workspace of their own, is the hub frame (`admin` here).
-	const space = $derived(frameSpace(roles, path));
+	// A page both workspaces reach keeps the workspace the person is in (frame-space.svelte.ts).
+	const prefer = $derived(preferFor(page.data));
+	const space = $derived(frameSpace(roles, path, prefer));
 	const admin = $derived(space === 'hub');
 	const homeSpace = $derived(hasHomeSpace(roles));
 	const flags = $derived((page.data as { adminFlags?: AdminFlags }).adminFlags);
@@ -177,8 +181,8 @@
 	const leading = $derived<Item[]>(
 		(space === 'team'
 			? leadGroups(roles, team && isLeaderTeam(team) ? team : undefined, flags)
-			: space === 'worship' && !canTeam
-				? leadGroups(roles, undefined, flags)
+			: space === 'worship'
+				? worshipLeadGroups(roles, flags)
 				: []
 		).map((g) => ({
 			href: g.href,
@@ -239,7 +243,8 @@
 						label: 'Lead',
 						icon: 'jobs',
 						on: inLead(path),
-						key: 'today'
+						// The Needs you count rides on Lead only where Needs you leads it (AV's queue).
+						key: leading[0].key
 					}
 				]
 			: []
@@ -317,7 +322,9 @@
 						{
 							href: '/my',
 							label: `Switch to ${WORKSPACE_LABELS[teamSpaces[0] ?? 'av']}`,
-							icon: sem(`workspace-${teamSpaces[0] ?? 'av'}` as const).icon as IconName
+							icon: sem(`workspace-${teamSpaces[0] ?? 'av'}` as const).icon as IconName,
+							// Someone with Sundays and Worship stores the choice (lead-nav.ts).
+							team: canWorship ? (teamSpaces[0] ?? 'av') : undefined
 						}
 					]
 				: []),
@@ -326,7 +333,8 @@
 					{
 						href: '/worship-team',
 						label: 'Switch to Worship',
-						icon: sem('workspace-worship').icon as IconName
+						icon: sem('workspace-worship').icon as IconName,
+						team: canTeam ? ('worship' as const) : undefined
 					}
 				]
 			: [])
@@ -371,7 +379,9 @@
 
 	// The rail's quick action sits in the header from 700px; below that it is the first row here.
 	const rail = $derived((page.data as { rail?: RailData }).rail);
-	const quick = $derived(rail ? railPlan(roles, railWorkspace(roles, path), rail).quick : null);
+	const quick = $derived(
+		rail ? railPlan(roles, railWorkspace(roles, path, prefer), rail).quick : null
+	);
 
 	// Icon and hue from the one map; the nav lists keep their own icon as the fallback.
 	const look = (href: string, icon: IconName) => {

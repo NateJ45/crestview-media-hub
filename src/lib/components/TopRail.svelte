@@ -9,6 +9,7 @@
 	// width; as the page title scrolls under it, the title fades into its middle. docs/DESIGN.md
 	// "Top rail" and "Title tucks into the rail".
 	import { page } from '$app/state';
+	import { preferFor } from '#lib/frame-space.svelte.js';
 	import Icon from './Icon.svelte';
 	import { changed } from '#lib/motion.js';
 	import AccountMenu from './AccountMenu.svelte';
@@ -44,7 +45,7 @@
 			needs: null
 		}
 	);
-	const workspace = $derived(railWorkspace(roles, path));
+	const workspace = $derived(railWorkspace(roles, path, preferFor(page.data)));
 	const plan = $derived(railPlan(roles, workspace, data));
 	const chip = $derived(data.sunday ? sundayChip(data.sunday) : null);
 	const bethere = $derived(
@@ -68,7 +69,7 @@
 
 <header class="toprail" data-workspace={workspace} data-tour-inset="top">
 	<a
-		href={hubHome(roles, path)}
+		href={hubHome(roles, path, workspace === 'worship')}
 		class="logo"
 		aria-label="Crestview Media &amp; Worship, hub home"
 		data-launch-target

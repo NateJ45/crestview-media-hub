@@ -630,6 +630,7 @@ export function semKeyNear(href: string): SemKey | null {
 export const GROUP_SEM = {
 	today: 'today',
 	schedule: 'schedule',
+	band: 'band-schedule',
 	people: 'people',
 	academy: 'academy',
 	content: 'content',

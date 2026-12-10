@@ -7,6 +7,7 @@ import { CAPABILITY_NAMES } from './capabilities';
 import { CAPABILITY_WORDS, canWords } from './capability-words';
 import { previewFor, whoWords } from './team-preview';
 import { worshipItemsFor } from './team';
+import { worshipLeadGroups } from './lead-nav';
 import { focusNav } from './team-focus';
 import { ORDERS } from './home/persona';
 import { defOf } from './home/registry';
@@ -60,7 +61,18 @@ describe('previewFor: the personas', () => {
 	it('a worship lead off the rota: Worship and the editors, never the team frame', () => {
 		const p = previewFor(rolesOf('guest', ['worshipLead'], ['worship:lead']), on);
 		expect(ids(p)).toEqual(['worship', 'admin']);
-		expect(labels(view(p, 'worship').bar)).toEqual(['Overview', 'Order', 'Academy']);
+		// The Worship workspace's own Lead group (2026-12-10): the band desk, then the leader pages
+		// a worship leader off the rota opens, each in worship words.
+		expect(labels(view(p, 'worship').bar)).toEqual(['Overview', 'Order', 'Academy', 'Lead']);
+		const lead = view(p, 'worship').sections.find((s) => s.label === 'Lead')!;
+		expect(labels(lead.items)).toEqual([
+			'Band rota',
+			'Events',
+			'Guides',
+			'Team health',
+			'Your team'
+		]);
+		expect(lead.items[0].href).toBe('/admin/worship/band');
 		expect(labels(view(p, 'worship').more)).toEqual(['News', 'Team', 'Help']);
 		expect(view(p, 'admin').title).toBe('Editing');
 		expect(p.who).toEqual(['Worship leader']);
@@ -140,11 +152,13 @@ describe('previewFor: the same functions as the real frame', () => {
 			}
 			const w = p.views.find((x) => x.id === 'worship');
 			if (w) {
-				expect(w.bar.map((i) => i.href)).toEqual(
-					worshipItemsFor(roles, false)
+				const lead = worshipLeadGroups(roles);
+				expect(w.bar.map((i) => i.href)).toEqual([
+					...worshipItemsFor(roles, false)
 						.filter((i) => i.bar)
-						.map((i) => i.href)
-				);
+						.map((i) => i.href),
+					...(lead.length ? [lead[0].href] : [])
+				]);
 				expect(w.more.map((i) => i.href)).toEqual(
 					worshipItemsFor(roles, false)
 						.filter((i) => !i.bar)

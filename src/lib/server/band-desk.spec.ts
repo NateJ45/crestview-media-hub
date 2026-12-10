@@ -494,9 +494,10 @@ describe('who may do what', () => {
 		expect(coordinator).not.toContain('/admin/worship/band/people');
 		expect(coordinator).not.toContain('/admin/worship/band/choir');
 		expect(coordinator).not.toContain('/admin/worship/band/setup');
-		const schedule = adminGroupsFor(['guest', 'worship:lead']).find((g) => g.key === 'schedule');
-		expect(schedule?.href).toBe('/admin/worship/band');
-		expect(schedule?.tabs[0].children?.map((c) => c.label)).toEqual([
+		// Its own Band destination since 2026-12-10, every view a tab (led from the Worship workspace).
+		const band = adminGroupsFor(['guest', 'worship:lead']).find((g) => g.key === 'band');
+		expect(band?.href).toBe('/admin/worship/band');
+		expect(band?.tabs.map((c) => c.label)).toEqual([
 			'Schedule',
 			'People',
 			'Choir',
