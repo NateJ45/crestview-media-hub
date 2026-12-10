@@ -228,6 +228,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'band.manage',
 			'band.people',
 			'band.read',
+			'choir.manage',
 			// A chat leader (2026-12-05): the same chat capabilities as a coordinator.
 			'chat.ai',
 			'chat.moderate',

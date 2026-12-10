@@ -155,6 +155,29 @@ export const EMAIL_CONTROLS = {
 		'band-monthly',
 		{ schedule: { every: 'monthly', day: 1, hour: 9 } }
 	),
+	'choir-welcome': row(
+		'Choir welcome',
+		'Team',
+		'Once, when someone is put on the choir list',
+		'BAND_EMAILS',
+		'choir-welcome'
+	),
+	'choir-week': row(
+		'Choir this Sunday',
+		'Team',
+		'Weekly, for everyone on the choir list',
+		'BAND_EMAILS',
+		'choir-week',
+		{ schedule: { every: 'weekly', day: 4, hour: 9 } }
+	),
+	'choir-monthly': row(
+		'Choir month',
+		'Team',
+		'Monthly, for everyone on the choir list',
+		'BAND_EMAILS',
+		'choir-monthly',
+		{ schedule: { every: 'monthly', day: 1, hour: 9 } }
+	),
 	'shoot-new': row(
 		'New shoot or open spot',
 		'Shoots and events',

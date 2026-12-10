@@ -1,0 +1,190 @@
+// The choir list (docs/REFERENCE.md "Choir"). The choir has no rota and no data: this is only who is
+// in it, kept by worship leaders, so the choir emails (server/choir-mail.ts) know who to reach.
+// This is the ONLY module that writes `choir_members` (migration 0203). One live row per person,
+// keyed by a Roster rota name or `guest:<sign-in id>` (a worship person off the Roster): never an
+// email address, a phone or any note. Taking someone off archives the row, adding them again
+// revives it; nothing is deleted. Every write checks `choir.manage` itself (a worship lead or an
+// admin) and writes one audit row that carries only the opaque person key.
+import { can, type AnyRole } from '#lib/capabilities.js';
+import { isGuestKey } from '#lib/worship-access.js';
+import { audit, listPeople } from './db.js';
+import { guestFirst, worshipGuests } from './event-guests.js';
+import { personKeyOf, shortLabel } from './teams-screen.js';
+
+const norm = (s: string) => s.trim().toLowerCase();
+
+export interface ChoirMember {
+	/** A Roster rota name, or `guest:<sign-in id>`. Never shown to anyone but through `label`. */
+	person: string;
+	since: string;
+}
+
+export interface ChoirLine {
+	/** The opaque key (`personKeyOf`) the page posts. */
+	key: string;
+	/** First name and last initial; a person off the Roster by first name. */
+	label: string;
+	since: string;
+}
+
+export interface ChoirPick {
+	key: string;
+	label: string;
+}
+
+export type ChoirResult =
+	{ ok: true; changed: boolean } | { ok: false; reason: 'forbidden' | 'unknown' | 'stale' };
+
+/** Live members, oldest first. */
+export async function listChoir(db: D1Database): Promise<ChoirMember[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT person, since FROM choir_members WHERE archived_at IS NULL ORDER BY since, person`
+		)
+		.all<ChoirMember>();
+	return results ?? [];
+}
+
+/** Is this person (a rota name or `guest:<id>`) on the live list? For their own settings page. */
+export async function isOnChoir(db: D1Database, person: string): Promise<boolean> {
+	const r = await db
+		.prepare(`SELECT 1 AS x FROM choir_members WHERE person = ? AND archived_at IS NULL`)
+		.bind(person)
+		.first();
+	return !!r;
+}
+
+/** How many are on the list (the weekly and monthly emails and the page header). */
+export async function choirCount(db: D1Database): Promise<number> {
+	const r = await db
+		.prepare(`SELECT COUNT(*) AS n FROM choir_members WHERE archived_at IS NULL`)
+		.first<{ n: number }>();
+	return r?.n ?? 0;
+}
+
+interface Known {
+	person: string;
+	label: string;
+}
+
+/** Everyone who could be on the list: the Roster, and the worship people off it who have signed in. */
+async function known(db: D1Database): Promise<Known[]> {
+	const people = await listPeople(db);
+	const guests = await worshipGuests(db, people);
+	const labels = new Map<string, number>();
+	const out: Known[] = [];
+	const add = (person: string, base: string) => {
+		const n = (labels.get(base) ?? 0) + 1;
+		labels.set(base, n);
+		out.push({ person, label: base });
+	};
+	for (const p of [...people].sort((a, b) => a.rota.localeCompare(b.rota)))
+		add(p.rota, shortLabel(p.rota));
+	for (const g of guests) add(g.key, g.name);
+	// Two people with the same label get a number, so the picker is never ambiguous.
+	const seen = new Map<string, number>();
+	return out.map((k) => {
+		if ((labels.get(k.label) ?? 0) < 2) return k;
+		const nth = (seen.get(k.label) ?? 0) + 1;
+		seen.set(k.label, nth);
+		return { ...k, label: `${k.label} (${nth})` };
+	});
+}
+
+async function keyed(salt: string, all: Known[]) {
+	return Promise.all(all.map(async (k) => ({ ...k, key: await personKeyOf(salt, k.person) })));
+}
+
+/** The list as the page draws it: first name and last initial behind opaque keys. */
+export async function choirLines(db: D1Database, salt: string): Promise<ChoirLine[]> {
+	const [members, all] = await Promise.all([listChoir(db), known(db)]);
+	const keys = await keyed(salt, all);
+	const byPerson = new Map(keys.map((k) => [norm(k.person), k]));
+	const out: ChoirLine[] = [];
+	for (const m of members) {
+		const k = byPerson.get(norm(m.person));
+		// A person who left the Roster still has their row: shown by a plain word, endable by key.
+		out.push({
+			key: k?.key ?? (await personKeyOf(salt, m.person)),
+			label: k?.label ?? (isGuestKey(m.person) ? guestFirst(null) : 'Someone'),
+			since: m.since
+		});
+	}
+	return out;
+}
+
+/** Who a leader may add: everyone known who is not already on the list. */
+export async function choirPicks(db: D1Database, salt: string): Promise<ChoirPick[]> {
+	const [members, all] = await Promise.all([listChoir(db), known(db)]);
+	const live = new Set(members.map((m) => norm(m.person)));
+	const keys = await keyed(
+		salt,
+		all.filter((k) => !live.has(norm(k.person)))
+	);
+	return keys.map((k) => ({ key: k.key, label: k.label }));
+}
+
+/** The person behind a key the page posted, or null (not a key we made, or nobody known). */
+async function resolve(db: D1Database, salt: string, key: unknown): Promise<string | null> {
+	const k = String(key ?? '').trim();
+	if (!/^[0-9a-f]{20}$/.test(k)) return null;
+	const [members, all] = await Promise.all([listChoir(db), known(db)]);
+	const candidates = [...all.map((a) => a.person), ...members.map((m) => m.person)];
+	for (const person of candidates) if ((await personKeyOf(salt, person)) === k) return person;
+	return null;
+}
+
+/** Put someone on the list, or bring them back. Idempotent: already on it is `changed: false`. */
+export async function addChoirMember(
+	db: D1Database,
+	i: { roles: readonly AnyRole[]; key: unknown; salt: string; by: string; now?: Date }
+): Promise<ChoirResult> {
+	if (!can(i.roles, 'choir.manage')) return { ok: false, reason: 'forbidden' };
+	const person = await resolve(db, i.salt, i.key);
+	if (!person) return { ok: false, reason: 'unknown' };
+	const now = (i.now ?? new Date()).toISOString();
+	const had = await db
+		.prepare(`SELECT archived_at FROM choir_members WHERE person = ?`)
+		.bind(person)
+		.first<{ archived_at: string | null }>();
+	if (had && had.archived_at === null) return { ok: true, changed: false };
+	const res = had
+		? await db
+				.prepare(
+					`UPDATE choir_members SET archived_at = NULL, updated_at = ?1, updated_by = ?2
+					 WHERE person = ?3 AND archived_at IS NOT NULL`
+				)
+				.bind(now, i.by, person)
+				.run()
+		: await db
+				.prepare(
+					`INSERT OR IGNORE INTO choir_members (person, since, updated_at, updated_by)
+					 VALUES (?1, ?2, ?3, ?4)`
+				)
+				.bind(person, now.slice(0, 10), now, i.by)
+				.run();
+	if (!(res.meta?.changes ?? 0)) return { ok: false, reason: 'stale' };
+	await audit(db, i.by, 'choir-add', { person: await personKeyOf(i.salt, person) });
+	return { ok: true, changed: true };
+}
+
+/** Take someone off the list (archived, never deleted). */
+export async function endChoirMember(
+	db: D1Database,
+	i: { roles: readonly AnyRole[]; key: unknown; salt: string; by: string; now?: Date }
+): Promise<ChoirResult> {
+	if (!can(i.roles, 'choir.manage')) return { ok: false, reason: 'forbidden' };
+	const person = await resolve(db, i.salt, i.key);
+	if (!person) return { ok: false, reason: 'unknown' };
+	const now = (i.now ?? new Date()).toISOString();
+	const res = await db
+		.prepare(
+			`UPDATE choir_members SET archived_at = ?1, updated_at = ?1, updated_by = ?2
+			 WHERE person = ?3 AND archived_at IS NULL`
+		)
+		.bind(now, i.by, person)
+		.run();
+	if (!(res.meta?.changes ?? 0)) return { ok: false, reason: 'stale' };
+	await audit(db, i.by, 'choir-end', { person: await personKeyOf(i.salt, person) });
+	return { ok: true, changed: true };
+}

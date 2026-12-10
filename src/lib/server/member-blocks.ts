@@ -523,6 +523,85 @@ export function bandMonthlyBlocks(i: {
 	];
 }
 
+/** One service's time as the choir emails draw it. */
+export interface ChoirService {
+	name: string;
+	time: string;
+}
+
+/** Welcome for someone put on the choir list, once. */
+export function choirWelcomeBlocks(i: { origin: string }): MailBlock[] {
+	return [
+		para('You are on the choir list. Here is what that means.'),
+		steps([
+			{
+				title: 'A note each week',
+				text: 'On Thursday morning you get the coming Sunday, the service times and, once the planner has sent it, the order of worship.'
+			},
+			{
+				title: 'A note each month',
+				text: "On the 1st you get the month's Sundays and service times."
+			},
+			{
+				title: 'Sign in any time',
+				text: 'Use this email address. There is no password to remember.'
+			}
+		]),
+		button('Open the worship page', hub(i.origin, '/worship-team'), { arrow: true }),
+		thanks(THANKS.welcome)
+	];
+}
+
+/**
+ * The choir's Sunday: the date, the service times and, only where the planner's file has been read,
+ * the order of worship as item titles. Nothing else from the order, and no names.
+ */
+export function choirWeekBlocks(i: {
+	origin: string;
+	date: string;
+	services: ChoirService[];
+	orders: { service: string; titles: string[] }[];
+}): MailBlock[] {
+	return [
+		para(`Here is Sunday, ${monthDay(i.date)}.`),
+		...(i.services.length
+			? [details(i.services.map((s): [string, string] => [s.name, s.time]))]
+			: []),
+		...i.orders.flatMap((o) => [sectionTitle(`${o.service} order of worship`), bullets(o.titles)]),
+		button('Open the worship page', hub(i.origin, '/worship-team'), { arrow: true }),
+		thanks(THANKS.band)
+	];
+}
+
+/** The choir's month: the Sundays with their times, and how much team news there is. Generic. */
+export function choirMonthlyBlocks(i: {
+	origin: string;
+	monthName: string;
+	sundays: { date: string; services: ChoirService[] }[];
+	news: number;
+}): MailBlock[] {
+	return [
+		para(`Here are the Sundays in ${i.monthName}.`),
+		details(
+			i.sundays.map((s): [string, string] => [
+				monthDay(s.date),
+				s.services.map((x) => `${x.name} ${x.time}`).join(', ') || 'Times to come'
+			])
+		),
+		...(i.news
+			? [
+					para(
+						i.news === 1
+							? 'There is 1 team news post this month.'
+							: `There are ${i.news} team news posts this month.`
+					)
+				]
+			: []),
+		button('Open the worship page', hub(i.origin, '/worship-team'), { arrow: true }),
+		thanks(THANKS.band)
+	];
+}
+
 /** A worship leader's alert: what happened, first names only, and the place to settle it. */
 export function bandAlertBlocks(i: { origin: string; line: string; path: string }): MailBlock[] {
 	return [
