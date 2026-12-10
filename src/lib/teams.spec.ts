@@ -74,6 +74,7 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'band.manage': ['worshipLead', 'worship:lead', 'admin'],
 	'band.people': ['worshipLead', 'worship:lead', 'admin'],
 	'band.enquiries': ['worshipLead', 'worship:lead', 'admin'],
+	'choir.manage': ['worshipLead', 'worship:lead', 'admin'],
 	'checklists.use': ['volunteer', 'coordinator', 'admin'],
 	'news.write': ['worshipLead', 'worship:lead', 'coordinator', 'admin', 'editor'],
 	'creative.news': ['coordinator', 'admin', 'editor'],

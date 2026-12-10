@@ -485,18 +485,21 @@ describe('who may do what', () => {
 			expect.arrayContaining([
 				'/admin/worship/band',
 				'/admin/worship/band/people',
+				'/admin/worship/band/choir',
 				'/admin/worship/band/setup'
 			])
 		);
 		const coordinator = adminPagesFor(['volunteer', 'coordinator']).map((p) => p.href);
 		expect(coordinator).toContain('/admin/worship/band');
 		expect(coordinator).not.toContain('/admin/worship/band/people');
+		expect(coordinator).not.toContain('/admin/worship/band/choir');
 		expect(coordinator).not.toContain('/admin/worship/band/setup');
 		const schedule = adminGroupsFor(['guest', 'worship:lead']).find((g) => g.key === 'schedule');
 		expect(schedule?.href).toBe('/admin/worship/band');
 		expect(schedule?.tabs[0].children?.map((c) => c.label)).toEqual([
 			'Schedule',
 			'People',
+			'Choir',
 			'Sign-ups',
 			'Setup'
 		]);

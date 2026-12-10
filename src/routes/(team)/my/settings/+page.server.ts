@@ -15,6 +15,7 @@ import { kindOnUnlessOff } from '#lib/server/member-mail.js';
 import { env } from 'cloudflare:workers';
 import { getAuth } from '#lib/server/auth-instance.js';
 import { feedLinks } from '#lib/server/calendar-feed.js';
+import { isOnChoir } from '#lib/server/choir.js';
 import { audit } from '#lib/server/db.js';
 import { listDevices } from '#lib/server/devices.js';
 import { firstRunFor, resetFirstRun } from '#lib/server/first-run.js';
@@ -40,7 +41,7 @@ async function currentSessionId(origin: string, headers: Headers): Promise<strin
 }
 
 /** Only the settings whose emails the hub can send this person now: no switch for nothing. */
-function emailSettingsOpen(roles: App.Locals['roles']): EmailSetting[] {
+function emailSettingsOpen(roles: App.Locals['roles'], onChoir = false): EmailSetting[] {
 	const out: EmailSetting[] = [];
 	if (env.MAIL_FRIDAY === 'on' || env.MAIL_SPECIAL === 'on') out.push('sunday');
 	if (env.MAIL_ROTA === 'on' || env.MAIL_COVER === 'on') out.push('rota');
@@ -59,6 +60,8 @@ function emailSettingsOpen(roles: App.Locals['roles']): EmailSetting[] {
 	if (env.MAIL_SHOOTS === 'on' && can(roles, 'shoots.read')) out.push('shoots');
 	if (env.MAIL_EVENTS === 'on') out.push('events');
 	if (env.BAND_EMAILS === 'on' && can(roles, 'band.read')) out.push('band');
+	// The choir list has no role: only someone a worship leader put on it gets this setting.
+	if (env.BAND_EMAILS === 'on' && onChoir) out.push('choir');
 	if (env.MAIL_DIGEST === 'on') out.push('digest');
 	if (
 		(env.CREATIVE_EMAILS === 'on' && can(roles, 'shoots.manage')) ||
@@ -98,7 +101,8 @@ export const load: PageServerLoad = async ({ locals, url, request }) => {
 			// The shoot reminders switch (docs/SHOOT-DAY-PLAN.md part 7): only for people who can hold a spot.
 			can(locals.roles, 'shoots.read') ? shootRemindersOn(env.DB, rota) : null
 		]);
-	const open = emailSettingsOpen(locals.roles);
+	const onChoir = env.BAND_EMAILS === 'on' && (await isOnChoir(env.DB, person));
+	const open = emailSettingsOpen(locals.roles, onChoir);
 	const chosen = open.length ? await choicesFor(env.DB, rota) : null;
 	return {
 		emails: open.map((id) => ({
@@ -148,7 +152,8 @@ export const actions: Actions = {
 		const { rota } = requireCan(locals, 'team.enter', url);
 		const f = await request.formData();
 		const kind = f.get('kind');
-		if (!isEmailSetting(kind) || !emailSettingsOpen(locals.roles).includes(kind))
+		const onChoir = env.BAND_EMAILS === 'on' && (await isOnChoir(env.DB, personKey(locals)));
+		if (!isEmailSetting(kind) || !emailSettingsOpen(locals.roles, onChoir).includes(kind))
 			error(404, 'Not found');
 		const choice = f.get('choice');
 		if (!isChoiceFor(kind, choice)) error(400, 'Pick one of the choices.');

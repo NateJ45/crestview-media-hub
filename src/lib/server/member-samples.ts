@@ -318,6 +318,55 @@ export const MEMBER_SAMPLES = {
 				covered: 2
 			})
 	],
+	'choir-welcome': [
+		'Choir welcome',
+		'Choir',
+		'Welcome to the choir list',
+		'What the choir emails are.',
+		(origin) => b.choirWelcomeBlocks({ origin })
+	],
+	'choir-week': [
+		'Choir this Sunday',
+		'Choir',
+		'The choir this Sunday: March 7',
+		'The date, the times and the order.',
+		(origin) =>
+			b.choirWeekBlocks({
+				origin,
+				date: DATE,
+				services: [
+					{ name: 'Traditional', time: '9:30 am' },
+					{ name: 'Contemporary', time: '11:00 am' }
+				],
+				orders: [
+					{
+						service: 'Contemporary',
+						titles: ['Call to worship', 'Anthem', 'Sermon', 'Benediction']
+					}
+				]
+			})
+	],
+	'choir-monthly': [
+		'Choir month',
+		'Choir',
+		'The choir in March',
+		"The month's Sundays and times.",
+		(origin) =>
+			b.choirMonthlyBlocks({
+				origin,
+				monthName: 'March',
+				sundays: [
+					{
+						date: DATE,
+						services: [
+							{ name: 'Traditional', time: '9:30 am' },
+							{ name: 'Contemporary', time: '11:00 am' }
+						]
+					}
+				],
+				news: 2
+			})
+	],
 	'band-alert': [
 		'Worship band leader alert',
 		'Worship band',

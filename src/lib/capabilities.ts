@@ -223,6 +223,8 @@ export const CAPABILITIES = {
 	'band.manage': ['worship:lead', 'admin'],
 	/** Add, edit and take off band people, and read their details. Private. */
 	'band.people': ['worship:lead', 'admin'],
+	/** Keep the choir list: add and take off choir members (they have no rota). */
+	'choir.manage': ['worship:lead', 'admin'],
 	/** Read and move the band sign-up enquiries. */
 	'band.enquiries': ['worship:lead', 'admin'],
 	/**

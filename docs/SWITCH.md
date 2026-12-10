@@ -159,6 +159,8 @@ The band week email, the Friday reminder for an unanswered seat (with a phone no
 2. Set `MAIL_TEST_TO` to your own address, then `npx wrangler secret put BAND_EMAILS` and enter `on`. Everything arrives tagged `[TEST]`. A test send counts as sent for that week, so switch test mode off before the Wednesday you want it to reach people. The first run marks anything already waiting for the leaders as seen, so old declines are never sent.
 3. `npx wrangler secret delete MAIL_TEST_TO`.
 
+The choir emails ride on the same two switches (no new secret): "Choir welcome", "Choir this Sunday" (Thursday from 9) and "Choir month" (the 1st from 9), sent as "Crestview Worship" to the people on the choir list (`/admin/worship/band/choir`, kept by worship leads). Send yourself a test of each at `/admin/emails` first. People already on the list when the first run happens are noted as welcomed. They are emails only, never a phone notice. People stop them with the stop link ("Choir" in My settings for anyone on the Roster).
+
 Way back: `npx wrangler secret delete BAND_EMAILS` (or leave `bandRota` off). People can stop their own with "Worship band" in My settings.
 
 ## Rota change and cover emails (`MAIL_ROTA`, `MAIL_COVER`, built 2026-12-08, off)

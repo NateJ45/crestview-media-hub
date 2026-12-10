@@ -75,6 +75,13 @@ export const EMAIL_SETTINGS = {
 		choices: ['instant', 'off'],
 		fallback: 'instant'
 	},
+	choir: {
+		label: 'Choir',
+		hint: 'A note each week about the coming Sunday, and one each month.',
+		stop: 'choir emails',
+		choices: ['instant', 'off'],
+		fallback: 'instant'
+	},
 	digest: {
 		label: 'Monday summary',
 		hint: 'One email on Monday with everything set to weekly.',

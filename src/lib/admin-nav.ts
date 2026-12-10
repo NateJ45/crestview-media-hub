@@ -381,6 +381,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'The positions, the usual band for each kind of service, and the usual call time.'
 	},
 	{
+		href: '/admin/worship/band/choir',
+		cap: 'choir.manage',
+		icon: 'team',
+		label: 'Choir',
+		title: 'Choir',
+		lede: 'Who is in the choir, so the choir emails reach them. There is no choir rota, only the list.'
+	},
+	{
 		href: '/admin/worship/band/enquiries',
 		cap: 'band.enquiries',
 		icon: 'mail',
@@ -935,6 +943,7 @@ const GROUPS: GroupDef[] = [
 				children: [
 					{ href: '/admin/worship/band', label: 'Schedule' },
 					{ href: '/admin/worship/band/people', label: 'People' },
+					{ href: '/admin/worship/band/choir', label: 'Choir' },
 					{ href: '/admin/worship/band/enquiries', label: 'Sign-ups' },
 					{ href: '/admin/worship/band/setup', label: 'Setup' }
 				]
