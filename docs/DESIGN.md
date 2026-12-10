@@ -5198,6 +5198,10 @@ message words (`src/lib/push-rules.ts`).
   no buttons; the tap does the same.
 - One shared tag, so they never pile up. It buzzes again except for ordinary room chat.
 
+### Practice page (2026-12-09)
+
+"This week" is the second band tab (`/worship-team/band/practice`). One `Card` per Sunday: a facts list (series, readings, rehearsal, Sunday call), the week's Spotify playlist as the ONE lead action (a primary `Button` with the play icon, only when a leader added a link), then the songs as a numbered `band-list`: title, then a row of `Badge`s (key, a warning badge when the recording is in another key, tempo, "Your key"), then a quiet line with the recording and chart links, then the arrangement notes. "I've learned the set" and, for choir members, "Can you sing with the choir this Sunday?" sit under the list. Built from `ui` parts and the `BandPage` classes only (no page CSS); phone first, one column, nothing sideways. Design references (Mobbin, iOS, 2026-12-09): Suno "Best of v6" playlist page and YouTube Music playlist screens (one prominent Play-style action under the title, then a track list with a muted meta line per row), Instagram's music list (title over a quiet meta line); the setlist-specific chips (key, tempo, key differs) are original, the hub's `Badge`. The playlist also shows as a small secondary `Button` in `BandSetlist` on AV's This Sunday and as a card on the worship home.
+
 ## Band desk (2026-12-09, step 2 of the worship band rota)
 
 - Three views of one tab ("Band" in the Schedule destination): Schedule, People, Setup, in `admin-nav.ts` (caps `band.read`, `band.people`, `band.manage`). Built from `ui` parts only (`Table`, `Card`, `Sheet`, `Field`, `StatusChip`, `Button`, `AutoGrid`) and tokens; no new raw values.

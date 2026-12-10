@@ -9,10 +9,12 @@ import { fail } from '@sveltejs/kit';
 import {
 	addChoirMember,
 	choirLines,
+	choirSundays,
 	choirPicks,
 	endChoirMember,
 	type ChoirResult
 } from '#lib/server/choir.js';
+import { addDays, todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -21,11 +23,18 @@ const salt = () => env.BETTER_AUTH_SECRET ?? '';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'choir.manage', url);
-	const [members, picks] = await Promise.all([
+	// The next four Sundays (the church's today onward): who can sing, by first name and last initial.
+	const today = todayIso();
+	const first = addDays(today, (7 - new Date(`${today}T12:00:00Z`).getUTCDay()) % 7);
+	const [members, picks, sundays] = await Promise.all([
 		choirLines(env.DB, salt()),
-		choirPicks(env.DB, salt())
+		choirPicks(env.DB, salt()),
+		choirSundays(
+			env.DB,
+			[0, 7, 14, 21].map((n) => addDays(first, n))
+		)
 	]);
-	return { members, picks };
+	return { members, picks, sundays };
 };
 
 const refusal = (r: Extract<ChoirResult, { ok: false }>) =>

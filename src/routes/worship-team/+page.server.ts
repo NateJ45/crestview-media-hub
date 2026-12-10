@@ -5,6 +5,7 @@
 import { getHubSettings } from '#lib/server/hub-settings.js';
 import { bandForQueue, bandOn } from '#lib/server/band-rota.js';
 import { leaderInbox } from '#lib/server/band-member.js';
+import { bandSetlistFor } from '#lib/server/band-this-sunday.js';
 import { addDays } from '#lib/server/db.js';
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
@@ -58,10 +59,15 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 				swaps: inbox.swaps.length
 			}))
 		: null;
+	// The week's Spotify playlist, for worship and AV people alike (empty while the band rota is off).
+	const playlists = (await bandSetlistFor(env.DB, sunday.date))
+		.filter((d) => d.playlistUrl)
+		.map((d) => ({ label: d.label, url: d.playlistUrl }));
 	const guides = flattenTree(buildTree(pages.filter((p) => p.area === WORSHIP_AREA)));
 	return {
 		// Not `sunday`: the root layout already carries that name (the public Sunday card).
 		bandLead,
+		playlists,
 		week: sunday,
 		worship,
 		hasOrder: !!worship?.ordered.length,

@@ -16,17 +16,28 @@
 <section class="bs" aria-labelledby="bs-{uid}">
 	<div class="bs-h">
 		<h2 id="bs-{uid}">The band's songs</h2>
-		<Button
-			variant="quiet"
-			size="sm"
-			icon={open ? 'arrow-up' : 'arrow-down'}
-			aria-expanded={open}
-			aria-controls="bs-body-{uid}"
-			onclick={() => (open = !open)}
-		>
-			{open ? 'Hide' : `Show ${count} ${count === 1 ? 'song' : 'songs'}`}
-		</Button>
+		{#if count}
+			<Button
+				variant="quiet"
+				size="sm"
+				icon={open ? 'arrow-up' : 'arrow-down'}
+				aria-expanded={open}
+				aria-controls="bs-body-{uid}"
+				onclick={() => (open = !open)}
+			>
+				{open ? 'Hide' : `Show ${count} ${count === 1 ? 'song' : 'songs'}`}
+			</Button>
+		{/if}
 	</div>
+	{#each days as d (d.label)}
+		{#if d.playlistUrl}
+			<p class="bs-pl">
+				<Button href={d.playlistUrl} variant="secondary" size="sm" icon="play">
+					{d.label} playlist on Spotify
+				</Button>
+			</p>
+		{/if}
+	{/each}
 	{#if open}
 		<div id="bs-body-{uid}" class="bs-body" transition:expand>
 			{#each days as d (d.label)}
@@ -55,6 +66,9 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--s-2);
+	}
+	.bs-pl {
+		margin: var(--s-2) 0 0;
 	}
 	h2 {
 		margin: 0;

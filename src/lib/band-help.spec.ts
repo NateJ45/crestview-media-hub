@@ -36,7 +36,7 @@ describe('band path', () => {
 			'Pat'
 		);
 		if (!made.ok) throw new Error('create failed');
-		expect((await bandPath(db)).steps.length).toBe(6);
+		expect((await bandPath(db)).steps.length).toBe(BAND_PATH_STEPS.length);
 		await publish(db, made.doc.id, 'Pat');
 		const live = await bandPath(db);
 		expect(live.title).toBe('Our band path');
@@ -90,5 +90,26 @@ describe('band tours', () => {
 			['band-desk', 'page', 'band.manage']
 		]);
 		for (const t of bandTours) for (const s of t.steps) expect(s.advance).toBeUndefined();
+	});
+});
+
+describe('band path courses and guides', () => {
+	it('points at the band courses and guides, and the new help cards are valid', () => {
+		const refs = BAND_PATH_STEPS.map((s) => s.ref);
+		for (const r of [
+			'band-101',
+			'band-practice',
+			'band-together',
+			'band-av-pastors',
+			'choir-101',
+			'worship/band/weekly-practice-checklist',
+			'worship/choir-basics'
+		])
+			expect(refs, r).toContain(r);
+		const slugs = bandHelpDeck().cards.map((c) => c.slug);
+		expect(new Set(slugs).size).toBe(slugs.length);
+		for (const s of ['band-no-monitor', 'band-feedback', 'band-too-loud'])
+			expect(slugs).toContain(s);
+		expect(slugs.length).toBeGreaterThanOrEqual(14);
 	});
 });

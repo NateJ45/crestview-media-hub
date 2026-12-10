@@ -15,7 +15,10 @@ import {
 	choirLines,
 	choirPicks,
 	endChoirMember,
-	listChoir
+	listChoir,
+	choirSundays,
+	myChoirAnswers,
+	setChoirSunday
 } from './choir';
 
 const SALT = 'test-salt-not-real';
@@ -184,5 +187,29 @@ describe('the list', () => {
 		});
 		expect((await listChoir(db)).map((m) => m.person)).toEqual(['guest:u-gina']);
 		expect((await choirLines(db, SALT)).map((l) => l.label)).toEqual(['Gina']);
+	});
+});
+
+describe('can you sing this Sunday', () => {
+	it('is one answer per member and Sunday, only for someone on the list', async () => {
+		const key = await keyOf('Bailey');
+		await addChoirMember(db, { roles: LEAD, key, salt: SALT, by: 'Pat' });
+		expect(await setChoirSunday(db, { person: 'Quinn', date: '2026-12-13', answer: 'yes' })).toBe(
+			false
+		);
+		expect(await setChoirSunday(db, { person: 'Bailey', date: 'soon', answer: 'yes' })).toBe(false);
+		expect(await setChoirSunday(db, { person: 'Bailey', date: '2026-12-13', answer: 'yes' })).toBe(
+			true
+		);
+		expect((await myChoirAnswers(db, 'Bailey', ['2026-12-13'])).get('2026-12-13')).toBe('yes');
+		await setChoirSunday(db, { person: 'Bailey', date: '2026-12-13', answer: 'no' });
+		expect((await myChoirAnswers(db, 'Bailey', ['2026-12-13'])).get('2026-12-13')).toBe('no');
+		const [view] = await choirSundays(db, ['2026-12-13']);
+		expect(view.no).toEqual(['Bailey']);
+		expect(view.yes).toEqual([]);
+		expect(view.waiting).toBe(0);
+		await setChoirSunday(db, { person: 'Bailey', date: '2026-12-13', answer: null });
+		expect((await myChoirAnswers(db, 'Bailey', ['2026-12-13'])).size).toBe(0);
+		expect((await choirSundays(db, ['2026-12-13']))[0].waiting).toBe(1);
 	});
 });

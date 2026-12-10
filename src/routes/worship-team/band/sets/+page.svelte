@@ -56,6 +56,13 @@
 									</a>
 								{/if}
 							</p>
+							{#if song.origKey || song.notes}
+								<p class="band-note band-dim">
+									{[song.origKey && `Recording in ${song.origKey}`, song.notes && 'Has notes']
+										.filter(Boolean)
+										.join(' · ')}
+								</p>
+							{/if}
 							{#if song.keys.length}
 								<p class="band-note band-dim">
 									Keys: {song.keys
@@ -128,6 +135,20 @@
 										max={3}
 									/>
 									<Field
+										id={`o-${song.id}`}
+										name="origKey"
+										label="Key of the recording"
+										value={song.origKey}
+										max={3}
+									/>
+									<Field
+										id={`n-${song.id}`}
+										name="notes"
+										label="Notes: song map, who plays where (no lyrics)"
+										value={song.notes}
+										max={600}
+									/>
+									<Field
 										type="url"
 										id={`c-${song.id}`}
 										name="chartUrl"
@@ -151,6 +172,25 @@
 				{/each}
 			</ul>
 
+			{#if data.manage}
+				<details class="band-sheet">
+					<summary>
+						{s.playlistUrl ? 'Change the Spotify playlist' : 'Add the Spotify playlist'}
+					</summary>
+					<form method="POST" action="?/playlist" use:enhance class="stack">
+						<Hidden fields={{ serviceKey: s.key }} />
+						<Field
+							type="url"
+							id={`pl-${s.key}`}
+							name="playlistUrl"
+							label="Spotify playlist link (leave blank to take it off)"
+							value={s.playlistUrl}
+							max={300}
+						/>
+						<Button type="submit" variant="secondary">Save playlist</Button>
+					</form>
+				</details>
+			{/if}
 			{#if s.mySeat && s.songs.length}
 				<form method="POST" action="?/learned" use:enhance class="band-sheet">
 					<Hidden fields={{ serviceKey: s.key, on: s.learned.mine ? 'no' : 'yes' }} />
@@ -170,7 +210,14 @@
 						<Hidden fields={{ serviceKey: s.key }} />
 						<Field id={`nt-${s.key}`} name="title" label="Song" max={120} list="band-titles" />
 						<Field id={`nk-${s.key}`} name="songKey" label="Key" max={3} />
+						<Field id={`no-${s.key}`} name="origKey" label="Key of the recording" max={3} />
 						<Field id={`nb-${s.key}`} name="bpm" label="Tempo (bpm)" max={3} />
+						<Field
+							id={`nn-${s.key}`}
+							name="notes"
+							label="Notes: song map, who plays where (no lyrics)"
+							max={600}
+						/>
 						<Field type="url" id={`nc-${s.key}`} name="chartUrl" label="Chart link" max={300} />
 						<Field
 							type="url"

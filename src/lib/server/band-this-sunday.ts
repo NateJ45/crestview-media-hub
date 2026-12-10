@@ -4,13 +4,15 @@
 // nothing. It touches no band table itself and never throws.
 import { SERVICE_KIND_LABELS, type ServiceKind } from '#lib/band.js';
 import { bandOn, listBandServices } from './band-rota.js';
-import { listSetlist } from './band-setlist.js';
+import { listSetlist, playlistsFor } from './band-setlist.js';
 import { getHubSettings } from './hub-settings.js';
 
 export interface BandSetlistDay {
 	/** "Contemporary", "Traditional" or a special service's own name. */
 	label: string;
 	songs: { title: string; songKey: string }[];
+	/** The week's Spotify playlist for that service ('' = none). Shown to AV and worship alike. */
+	playlistUrl: string;
 }
 
 const labelOf = (kind: ServiceKind, name: string) =>
@@ -25,13 +27,20 @@ export async function bandSetlistFor(
 	try {
 		if (!bandOn(await getHubSettings(db))) return [];
 		const services = (await listBandServices(db, day, day)).filter((s) => s.needed);
-		const lists = await Promise.all(services.map((s) => listSetlist(db, s.key)));
+		const [lists, playlists] = await Promise.all([
+			Promise.all(services.map((s) => listSetlist(db, s.key))),
+			playlistsFor(
+				db,
+				services.map((s) => s.key)
+			)
+		]);
 		return services.flatMap((s, i) =>
-			lists[i].length
+			lists[i].length || playlists.get(s.key)
 				? [
 						{
 							label: labelOf(s.kind, s.name),
-							songs: lists[i].map((r) => ({ title: r.title, songKey: r.songKey }))
+							songs: lists[i].map((r) => ({ title: r.title, songKey: r.songKey })),
+							playlistUrl: playlists.get(s.key) ?? ''
 						}
 					]
 				: []

@@ -30,7 +30,7 @@ import {
 	listBandServices,
 	listPositions
 } from './band-rota.js';
-import { listSetlist } from './band-setlist.js';
+import { listSetlist, playlistsFor } from './band-setlist.js';
 import { monthDay } from './email-kit.js';
 import { getHubSettings } from './hub-settings.js';
 import { isBareEmail } from '#lib/contact-link.js';
@@ -288,6 +288,10 @@ async function seatsFor(
 		(s) => !s.declined && !(onlyUnanswered && s.confirmed)
 	);
 	const out: BandSeatMail[] = [];
+	const playlists = await playlistsFor(
+		run.db,
+		mine.map((s) => s.serviceKey)
+	);
 	for (const s of mine) {
 		const songs = await listSetlist(run.db, s.serviceKey, rota);
 		out.push({
@@ -297,6 +301,7 @@ async function seatsFor(
 			callTime: s.callTime,
 			rehearsal: s.rehearsalAt,
 			songs: songs.map((x) => ({ title: x.title, key: x.myKey || x.songKey })),
+			playlist: playlists.get(s.serviceKey) ?? '',
 			with: s.with.map((w) => `${w.first} (${positionName(w.positionId)})`),
 			confirmed: s.confirmed
 		});

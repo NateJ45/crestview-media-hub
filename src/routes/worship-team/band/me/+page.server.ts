@@ -10,6 +10,10 @@ import { listBandMembers, listPositions, setBandPrefs } from '#lib/server/band-r
 import { lastBandCheckIn, saveBandCheckIn } from '#lib/server/band-member.js';
 import { bandBy, requireBand } from '#lib/server/band-route.js';
 import { bandPath } from '#lib/server/band-path.js';
+
+// A course or guide step links to its page; anything else is words only.
+const stepHref = (kind: string, ref: string) =>
+	!ref ? '' : kind === 'course' ? `/my/learn/c/${ref}` : kind === 'guide' ? `/wiki/${ref}` : '';
 import type { Actions, PageServerLoad } from './$types';
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
@@ -32,7 +36,10 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const me = members.find((m) => m.rota === rota) ?? null;
 	return {
 		today,
-		path: { title: path.title, steps: path.steps.map((x) => x.title) },
+		path: {
+			title: path.title,
+			steps: path.steps.map((x) => ({ title: x.title, href: stepHref(x.kind, x.ref) }))
+		},
 		onBand: !!me,
 		me: me && { maxPerMonth: me.maxPerMonth, services: me.services, note: me.note },
 		positions: positions.map((p) => ({ id: p.id, name: p.name })),

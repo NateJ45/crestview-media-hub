@@ -11,6 +11,9 @@ import { ensureBandServices, listBandServices, setBandMember, setBandSlot } from
 import {
 	cleanKey,
 	cleanLink,
+	cleanSpotifyLink,
+	playlistsFor,
+	setPlaylist,
 	learnedFor,
 	listSetlist,
 	moveSetlistRow,
@@ -20,6 +23,8 @@ import {
 	setSingerKey
 } from './band-setlist';
 import { listSongs, usesBetween } from './licensing';
+import { bandSetlistFor } from './band-this-sunday';
+import { keyDiffers, practiceDays } from './band-practice';
 
 const snap = () => {
 	const s = structuredClone(fixture) as Snapshot;
@@ -200,5 +205,68 @@ describe('keys and the learned tick', () => {
 		});
 		await setLearned(db, { rota: 'Bailey', serviceKey: key, on: false });
 		expect((await learnedFor(db, [key], 'Bailey')).get(key)).toBeUndefined();
+	});
+});
+
+describe('practice page extras', () => {
+	it('keeps the recording key and plain notes, and flags a different key', async () => {
+		const { db, key } = await ready();
+		const r = await add(db, key, {
+			origKey: 'A',
+			notes: 'V1, C, V2, C, B, C x2\n\n  Pad under verse 1 '
+		});
+		expect(r.ok).toBe(true);
+		const [row] = await listSetlist(db, key);
+		expect(row.origKey).toBe('A');
+		expect(row.notes).toBe('V1, C, V2, C, B, C x2\nPad under verse 1');
+		expect(keyDiffers(row.songKey, row.origKey)).toBe(true);
+		expect(keyDiffers('G', 'G')).toBe(false);
+		expect(keyDiffers('G', '')).toBe(false);
+		expect(await add(db, key, { origKey: 'H' })).toMatchObject({ ok: false, field: 'origKey' });
+	});
+
+	it('takes only a Spotify playlist or album link, and a blank clears it', async () => {
+		const { db, key } = await ready();
+		const good = 'https://open.spotify.com/playlist/37i9dQZF1DXabcdef12345';
+		expect(cleanSpotifyLink(good)).toBe(good);
+		expect(cleanSpotifyLink(`${good}?si=abc123`)).toBe(`${good}?si=abc123`);
+		for (const bad of [
+			'https://example.com/playlist/abc',
+			'http://open.spotify.com/playlist/abc',
+			'https://open.spotify.com.evil.example/playlist/abc',
+			'https://open.spotify.com/user/someone',
+			'https://u:p@open.spotify.com/playlist/abc',
+			'javascript:alert(1)'
+		])
+			expect(cleanSpotifyLink(bad), bad).toBeNull();
+		expect(await setPlaylist(db, { serviceKey: key, url: 'nope', by: 'Pat' })).toEqual({
+			ok: false,
+			reason: 'invalid'
+		});
+		expect((await playlistsFor(db, [key])).size).toBe(0);
+		await setPlaylist(db, { serviceKey: key, url: good, by: 'Pat' });
+		expect((await playlistsFor(db, [key])).get(key)).toBe(good);
+		await setPlaylist(db, { serviceKey: key, url: '', by: 'Pat' });
+		expect((await playlistsFor(db, [key])).size).toBe(0);
+	});
+
+	it('shows the playlist to the AV page even before there are songs', async () => {
+		const { db, key, date } = await ready();
+		const good = 'https://open.spotify.com/playlist/37i9dQZF1DXabcdef12345';
+		await setPlaylist(db, { serviceKey: key, url: good, by: 'Pat' });
+		const days = await bandSetlistFor(db, date);
+		expect(days).toHaveLength(1);
+		expect(days[0]).toMatchObject({ playlistUrl: good, songs: [] });
+	});
+
+	it('composes the practice days with the playlist and the learned count', async () => {
+		const { db, key, date } = await ready();
+		await add(db, key, { origKey: 'A' });
+		await setLearned(db, { rota: 'Bailey', serviceKey: key, on: true });
+		const days = await practiceDays(db, { from: date, to: date, viewer: 'Bailey' });
+		expect(days).toHaveLength(1);
+		expect(days[0].songs[0].keyDiffers).toBe(true);
+		expect(days[0].learned).toEqual({ mine: true, count: 1 });
+		expect(days[0].mySeat).toBe(true);
 	});
 });
