@@ -15,7 +15,8 @@
 			toggle: boolean;
 			enabled: boolean;
 			secretOn: boolean;
-			bySheet: boolean;
+			/** No sender and no switch: the Sheet's script used to send it (retired 2026-12-09). */
+			paused: boolean;
 			every: 'weekly' | 'monthly' | 'daily' | null;
 			day: number;
 			hour: number;
@@ -40,8 +41,11 @@
 </script>
 
 <Card title="Sending" label="Sending">
-	{#if sending.bySheet}
-		<p>The rota Sheet sends this one, so its switch and time are there.</p>
+	{#if sending.paused}
+		<p>
+			Nothing sends this one at the moment: the rota Sheet used to, and it was retired on 9
+			December. Its words and picture are kept here, and a test still works.
+		</p>
 	{:else if !sending.secretOn}
 		<p>Not switched on yet, so the hub sends none of these whatever is chosen here.</p>
 	{/if}

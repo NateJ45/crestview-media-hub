@@ -353,7 +353,7 @@ Leaders change the hub's emails themselves at `/admin/emails`: "Every email" lis
 - **On or off, day and time:** `email_controls` (no row = on, at the built-in day and hour). The Worker secret stays the master off. Day and time can be set for the Wednesday email, the Friday reminder, the Monday summary, next three months, the Creative shoot week and the leaders' summary (time only); church time, read by the pull, never later than 8 pm. Weekly ones still go once a week if the day is moved.
 - **Test:** one `[TEST]` copy with the saved words and made-up details, to the signed-in leader's own address only (12 an hour). "Send me a test of each email" uses the published words.
 - **Send now:** the Wednesday email, the Monday summary and next three months only. The press records an ask (`email_send_now`, one guarded insert, 12 hours between asks); the pull sends it between 9 am and 8 pm and drops it after a day. Once-only claims still hold, so nobody who had that one gets it again. Audit rows hold the kind and the ask's id.
-- The "Monthly update" is sent by the Sheet's script, so only its words and picture are here.
+- The "Monthly update" is paused (2026-12-09): the Sheet's script sent it and retired that day, and the hub has no sender for it yet, so only its words and picture are here (a test still works). Sending it from the hub is a new email: Nathan's call.
 - **Invite a friend** (card on `/admin/emails`, `emails.manage`): the band's heading, line, button words and on/off, `documents` kind `email` slug `share` over `src/lib/email-share.ts`. Team emails only.
 - **Calendar files**: see "Calendar feed", In the emails.
 
