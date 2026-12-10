@@ -9,6 +9,8 @@
 <style>
 	.mail {
 		display: block;
+		/* One line the height of a control, so the tap target is never under 24px. */
+		line-height: var(--btn-h);
 		max-width: 100%;
 		overflow: hidden;
 		text-overflow: ellipsis;
