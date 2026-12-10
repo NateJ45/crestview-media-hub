@@ -14,8 +14,17 @@ export type HeroKind = 'friday' | 'wednesday' | 'monthly' | 'shoot-week';
 export const HERO_FOR: Record<HeroKind, Photo> = {
 	friday: photos.sound,
 	wednesday: photos.hero,
-	monthly: photos.visitor,
+	monthly: photos.hero,
 	'shoot-week': photos.christmasEve
+};
+
+/**
+ * A library picture that leads a kind ahead of its static photo (2026-12-09: the monthly email
+ * shows the Easter choir, not people chatting in their seats). Shown only while public-ready;
+ * otherwise the kind falls back to HERO_FOR.
+ */
+export const HERO_LIBRARY: Partial<Record<HeroKind, string>> = {
+	monthly: 'life-easter-04'
 };
 
 /** The static copy: always approved, 1200px wide. */
@@ -60,5 +69,18 @@ export async function emailHero(
 ): Promise<HeroPicture | null> {
 	if (!origin) return null;
 	const p = HERO_FOR[kind];
-	return (await libraryHero(db, origin, p.stem)) ?? staticHero(origin, p);
+	const lib = HERO_LIBRARY[kind];
+	return (
+		(lib ? await libraryHero(db, origin, lib) : null) ??
+		(await libraryHero(db, origin, p.stem)) ??
+		staticHero(origin, p)
+	);
 }
+
+/** The built-in picture for an email control key, or null for a key that has none. */
+export const builtInHero = (
+	db: D1Database,
+	origin: string,
+	key: string
+): Promise<HeroPicture | null> =>
+	key in HERO_FOR ? emailHero(db, origin, key as HeroKind) : Promise.resolve(null);

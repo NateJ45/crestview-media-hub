@@ -11,6 +11,7 @@
 // transport and a reason. There is no second sender: a mail not sent is logged, and callers that
 // keep a row (enquiries, alerts) try again from the pull.
 import { isBareEmail } from '#lib/contact-link.js';
+import { TEAM_NAME } from './email-kit.js';
 
 export interface MailEnv {
 	DB?: D1Database;
@@ -239,7 +240,8 @@ export async function sendMail(
 				'content-type': 'application/json'
 			},
 			body: JSON.stringify({
-				from: fromAs(env.MAIL_FROM!, mail.fromName),
+				// Every email names the hub, never the name inside the MAIL_FROM secret.
+				from: fromAs(env.MAIL_FROM!, mail.fromName || TEAM_NAME),
 				to: [mail.to.trim()],
 				subject: mail.subject.trim(),
 				...(replyTo(env, mail) ? { reply_to: [replyTo(env, mail)] } : {}),
