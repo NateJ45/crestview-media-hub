@@ -106,6 +106,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'events.read': { area: 'Running the rota', words: "See your teams' events and take a place" },
 	'events.manage': { area: 'Running the rota', words: "Add and staff your own team's events" },
 	'events.all': { area: 'Running the rota', words: "Add and staff every team's events" },
+	'events.view.all': { area: 'Running the rota', words: "See every team's events" },
 	'chat.read': { area: 'Sundays and the team', words: 'Read the team chat you are in' },
 	'chat.post': {
 		area: 'Sundays and the team',
@@ -355,6 +356,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'events.read': { sees: ['your events'], group: 'team' },
 	'events.manage': { sees: ['planning events'], group: 'schedule' },
 	'events.all': { sees: ['every team’s events'], group: 'schedule' },
+	'events.view.all': { sees: ['every team’s events'], group: 'schedule' },
 	'chat.read': { sees: ['team chat'], group: 'team' },
 	'chat.post': { sees: ['writing in team chat'], group: 'team' },
 	'chat.react': { sees: ['reacting in team chat'], group: 'team' },
@@ -508,6 +510,7 @@ export function rolePreview(role: AnyRole): RolePreview {
 export const HELP_ROLES = [
 	'editor',
 	'viewer',
+	'pastor',
 	'av:member',
 	'creative:member',
 	'creative:lead',
@@ -522,6 +525,7 @@ export type HelpRole = (typeof HELP_ROLES)[number];
 export const ROLE_HELP_FIRST: Record<HelpRole, string> = {
 	editor: 'Writes and publishes guides, checklists and the public pages.',
 	viewer: 'Reads this Sunday, the gaps, training, the report and the guides.',
+	pastor: "Sees every team's leader pages and talks in team chat, but changes nothing else.",
 	'av:member': 'Ticks the Sunday checklists, reads the gear list and follows the live run.',
 	'creative:member': 'Plans and makes posts on the social desk and takes shoots.',
 	'creative:lead': 'Leads Creative: marks posts as posted and posts shoots.',
@@ -561,13 +565,15 @@ export const HELP_TERMS: { key: string; test: RegExp; caps: Capability[] }[] = [
 	{ key: 'worship news', test: /\bworship news\b/i, caps: ['worship.news'] },
 	{ key: 'roster', test: /\broster\b/i, caps: ['rota.read'] },
 	{ key: 'rota changes', test: /\b(changes|edits) the rota\b/i, caps: ['rota.edit'] },
-	{ key: 'contact details', test: /\bcontact details\b/i, caps: ['rota.read', 'enquiries.read'] }
+	{ key: 'contact details', test: /\bcontact details\b/i, caps: ['rota.read', 'enquiries.read'] },
+	{ key: 'leader pages', test: /\bleader pages\b/i, caps: ['rota.read'] }
 ];
 
 /** The terms each help sentence must carry: the role's main thing. */
 export const ROLE_MAIN: Record<HelpRole, string[]> = {
 	editor: ['write guides', 'public pages'],
 	viewer: ['this Sunday', 'the report'],
+	pastor: ['leader pages'],
 	'av:member': ['checklists', 'gear'],
 	'creative:member': ['social desk'],
 	'creative:lead': ['posted'],

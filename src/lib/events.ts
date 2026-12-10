@@ -95,7 +95,8 @@ export function manageableTeams(roles: readonly AnyRole[], youthOn: boolean): Te
  * person is on (their team roles, which already drop youth while the setting is off).
  */
 export function readableTeams(roles: readonly AnyRole[], youthOn: boolean): TeamId[] {
-	if (can(roles, 'events.all')) return TEAM_IDS.filter((t) => youthOn || t !== 'youth');
+	if (can(roles, 'events.all') || can(roles, 'events.view.all'))
+		return TEAM_IDS.filter((t) => youthOn || t !== 'youth');
 	if (!can(roles, 'events.read')) return [];
 	const mine = new Set(roles.map((r) => parseTeamRole(r)?.team).filter(Boolean) as TeamId[]);
 	return TEAM_IDS.filter((t) => mine.has(t) && (youthOn || t !== 'youth'));

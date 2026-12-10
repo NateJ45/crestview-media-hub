@@ -141,11 +141,16 @@ export const isRoomId = (v: unknown): v is string =>
 		v
 	);
 
-/** The teams whose rooms this person is in: their team roles (stored rows plus derived AV and Creative). */
+/**
+ * The teams whose rooms this person is in: their team roles (stored rows plus derived AV and
+ * Creative). A pastor is in every team's room (Youth only while it is on), to read and post.
+ */
 export function chatTeamsOf(roles: readonly AnyRole[], youthOn: boolean): TeamId[] {
 	const r = roles as readonly string[];
+	const pastor = r.includes('pastor') && !r.includes('acting');
 	return ROOM_TEAMS.filter(
-		(t) => (r.includes(`${t}:member`) || r.includes(`${t}:lead`)) && (t !== 'youth' || youthOn)
+		(t) =>
+			(pastor || r.includes(`${t}:member`) || r.includes(`${t}:lead`)) && (t !== 'youth' || youthOn)
 	);
 }
 
