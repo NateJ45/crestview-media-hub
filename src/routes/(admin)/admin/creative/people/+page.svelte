@@ -1,8 +1,9 @@
 <script lang="ts">
 	// The Creative desk's People (docs/DESIGN.md "Creative leaders' desk"): one card per person on
 	// the Creative rota, edge to edge in a grid. Each card: their email (this team only), Photo and
-	// Video marks, the next sign-off and what they can change here. Every save goes to the Sheet
-	// with `expected`; the page shows the saved copy a few seconds later.
+	// Video marks, the next sign-off, services and the monthly limit as read-only facts. "Edit"
+	// opens a Sheet (like the AV Roster) with ONE Save that sends only the changed fields with
+	// `expected`; a stale or refused answer shows beside its field.
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
@@ -13,12 +14,15 @@
 		Card,
 		EmptyState,
 		Field,
+		FieldRow,
 		Hidden,
 		Sheet,
+		StaleNote,
 		SplitList,
 		SplitRow,
 		TrainingChip
 	} from '#lib/components/ui/index.js';
+	import Notice from '#lib/components/content/Notice.svelte';
 	import AdminHeader from '../../AdminHeader.svelte';
 	import { fmtDay } from '../../format.js';
 	import type { PageProps } from './$types';
@@ -38,6 +42,34 @@
 			}
 		};
 
+	// The Edit sheet: Services and Most a month for one person on the Creative rota only.
+	type WishField = 'services' | 'maxPerMonth';
+	const WISH_WORDS: Record<WishField, string> = {
+		services: 'Services',
+		maxPerMonth: 'Most a month'
+	};
+	let editing = $state(false);
+	let busy = $state(false);
+	let who = $state('');
+	let vals = $state<Record<WishField, string>>({ services: '', maxPerMonth: '' });
+	// What the Sheet held when the sheet opened: sent back as `expected`.
+	let was = $state<Record<WishField, string>>({ services: '', maxPerMonth: '' });
+	let problem = $state<{ field?: string; message: string } | null>(null);
+	let theirs = $state<{ field: WishField; value: string } | null>(null);
+	const changed = $derived(
+		(Object.keys(vals) as WishField[]).filter((k) => vals[k] !== was[k] || theirs?.field === k)
+	);
+	const err = (f: WishField) =>
+		problem?.field === f && theirs?.field !== f ? problem.message : undefined;
+	function openEdit(p: (typeof data.people)[number]) {
+		who = p.rota;
+		vals = { services: p.services, maxPerMonth: p.maxPerMonth };
+		was = { ...vals };
+		problem = null;
+		theirs = null;
+		editing = true;
+	}
+
 	const levelOf = (v: string): 'trained' | 'learning' | 'none' => {
 		const t = v.trim().toLowerCase();
 		return t === 'trained' ? 'trained' : t.startsWith('training') ? 'learning' : 'none';
@@ -48,6 +80,17 @@
 		return l === 'none' ? 'Training' : l === 'learning' ? 'Trained' : null;
 	};
 	const opts = (list: string[]) => list.map((v) => ({ value: v, label: v }));
+	const serviceOptions = $derived(
+		opts(
+			data.choices.services.includes(vals.services) || !vals.services
+				? data.choices.services
+				: [vals.services, ...data.choices.services]
+		)
+	);
+	const maxOptions = $derived([
+		{ value: '', label: 'Not said' },
+		...opts(data.choices.maxPerMonth)
+	]);
 	const sundays = (p: (typeof data.people)[number]) =>
 		[
 			`${p.served} Sundays in the last year, ${p.ahead} ahead`,
@@ -135,6 +178,10 @@
 									: [];
 							})
 						: [];
+					const edit =
+						data.canRoster && !p.onAv
+							? [{ label: 'Edit', icon: 'edit' as const, onselect: () => openEdit(p) }]
+							: [];
 					const off = data.canRoster
 						? [
 								{
@@ -144,16 +191,31 @@
 								}
 							]
 						: [];
-					return marks.length || off.length
-						? { label: p.rota, groups: [marks, off].filter((g) => g.length) }
+					return edit.length || marks.length || off.length
+						? { label: p.rota, groups: [edit, marks, off].filter((g) => g.length) }
 						: null;
 				}}
 			>
 				<Card title={p.rota} figure={p.onAv ? 'Also on the AV rota' : undefined}>
+					{#snippet action()}
+						{#if data.canRoster && !p.onAv}
+							<Button
+								type="button"
+								size="sm"
+								variant="secondary"
+								aria-label="Edit {p.rota}"
+								onclick={() => openEdit(p)}
+							>
+								Edit
+							</Button>
+						{/if}
+					{/snippet}
 					<div class="stack">
 						<SplitList label="About {p.rota}">
 							<SplitRow term="Email">{p.email || 'Not given'}</SplitRow>
 							<SplitRow term="Sundays">{sundays(p)}</SplitRow>
+							<SplitRow term="Services">{p.services || 'Not said'}</SplitRow>
+							<SplitRow term="Most a month">{p.maxPerMonth || 'Not said'}</SplitRow>
 							{#each p.marks as m (m.job)}
 								{@const up = nextMark(m.level)}
 								<SplitRow term={m.label} sub="{m.done} of {m.total} steps">
@@ -188,38 +250,6 @@
 						{/each}
 
 						{#if data.canRoster}
-							{#if !p.onAv}
-								<form method="POST" action="?/wishes" use:enhance class="cluster">
-									<Hidden
-										fields={{
-											name: p.rota,
-											expected_services: p.services,
-											expected_maxPerMonth: p.maxPerMonth
-										}}
-									/>
-									<Field
-										type="select"
-										id="svc-{p.rota}"
-										label="Services"
-										name="services"
-										value={p.services}
-										options={opts(
-											data.choices.services.includes(p.services) || !p.services
-												? data.choices.services
-												: [p.services, ...data.choices.services]
-										)}
-									/>
-									<Field
-										type="select"
-										id="max-{p.rota}"
-										label="Most a month"
-										name="maxPerMonth"
-										value={p.maxPerMonth}
-										options={[{ value: '', label: 'Not said' }, ...opts(data.choices.maxPerMonth)]}
-									/>
-									<Button type="submit" size="sm" variant="secondary">Save</Button>
-								</form>
-							{/if}
 							<form method="POST" action="?/rota" use:enhance>
 								<Hidden fields={{ name: p.rota, on: 'no' }} />
 								<Button type="submit" size="sm" variant="quiet">Take off the Creative rota</Button>
@@ -246,6 +276,99 @@
 {/if}
 
 {#if data.canRoster}
+	<Sheet
+		bind:open={editing}
+		title="Edit {who}"
+		subtitle="Saved to the Roster."
+		width="narrow"
+		dirty={changed.length > 0}
+		note={busy
+			? 'Saving. This can take a few seconds.'
+			: changed.length
+				? `Changed: ${changed.map((k) => WISH_WORDS[k]).join(', ')}.`
+				: 'Change something first.'}
+	>
+		<form
+			id="creative-person"
+			method="POST"
+			action="?/wishes"
+			use:enhance={() => {
+				busy = true;
+				problem = null;
+				theirs = null;
+				return async ({ update, result }) => {
+					await update({ reset: false, invalidateAll: result.type === 'success' });
+					if (result.type === 'success') {
+						was = { ...vals };
+						editing = false;
+					}
+					if (result.type === 'failure') {
+						const d = result.data as { field?: string; message?: string; current?: string };
+						problem = { field: d.field, message: d.message ?? 'Could not save.' };
+						if (d.field && d.current !== undefined) {
+							was[d.field as WishField] = d.current;
+							theirs = { field: d.field as WishField, value: d.current };
+						}
+					}
+					busy = false;
+				};
+			}}
+			class="stack"
+		>
+			<Hidden
+				fields={{
+					name: who,
+					expected_services: was.services,
+					expected_maxPerMonth: was.maxPerMonth
+				}}
+			/>
+			{#if problem && !problem.field}<Notice bad>{problem.message}</Notice>{/if}
+			<FieldRow>
+				<Field
+					label="Services"
+					id="cp-services"
+					name="services"
+					type="select"
+					options={serviceOptions}
+					bind:value={vals.services}
+					error={err('services')}
+				/>
+				<Field
+					label="Most a month"
+					id="cp-max"
+					name="maxPerMonth"
+					type="select"
+					options={maxOptions}
+					bind:value={vals.maxPerMonth}
+					error={err('maxPerMonth')}
+				/>
+			</FieldRow>
+			{#if theirs}
+				<StaleNote
+					title="Someone changed this while you were editing."
+					onuse={() => {
+						if (theirs) vals[theirs.field] = theirs.value;
+						theirs = null;
+						problem = null;
+					}}
+				>
+					{WISH_WORDS[theirs.field]} now says {theirs.value || 'blank'}. Save again to keep yours.
+				</StaleNote>
+			{/if}
+		</form>
+		{#snippet footer()}
+			<Button type="button" variant="secondary" onclick={() => (editing = false)}>Cancel</Button>
+			<Button
+				type="submit"
+				form="creative-person"
+				{busy}
+				busyLabel="Saving"
+				disabled={changed.length === 0}
+			>
+				{theirs ? 'Save again' : 'Save changes'}
+			</Button>
+		{/snippet}
+	</Sheet>
 	<Sheet bind:open={adding} title="Add someone to the Creative rota" width="narrow">
 		<div class="stack">
 			<Card elevation="flat" title="Someone on the AV Roster">
