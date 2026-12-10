@@ -75,7 +75,8 @@
 							.filter(Boolean)
 							.join('. ')
 					: 'None yet'
-		}
+		},
+		{ key: 'act', label: 'Actions', type: 'actions' }
 	];
 	const status = $derived(`${data.upcoming.length} coming up. Nothing is emailed.`);
 </script>
