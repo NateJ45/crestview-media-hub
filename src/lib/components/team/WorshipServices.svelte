@@ -33,7 +33,7 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
 		gap: var(--s-2);
 	}
 	.mate {
@@ -58,6 +58,15 @@
 	}
 	.name {
 		font-weight: var(--w-semi);
-		overflow-wrap: anywhere;
+		overflow-wrap: break-word;
+	}
+	/* The job cell is a fixed-width column elsewhere; here it is only as wide as its words and
+	   never breaks one in two. */
+	.who :global(.jc) {
+		inline-size: auto;
+		max-inline-size: 100%;
+	}
+	.who :global(.nm) {
+		overflow-wrap: break-word;
 	}
 </style>

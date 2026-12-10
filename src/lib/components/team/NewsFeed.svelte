@@ -256,6 +256,19 @@
 			display: grid;
 			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 		}
+		/* The picture fills the card's whole height beside the text, never a strip short of it. */
+		.lead :global(.thumb.feature) {
+			aspect-ratio: auto;
+			height: 100%;
+			min-height: calc(var(--s-16) * 4);
+		}
+		.lead :global(.thumb.feature img) {
+			position: absolute;
+			inset: 0;
+		}
+		.lead :global(.thumb.feature) {
+			position: relative;
+		}
 		.lead .body {
 			align-content: center;
 			gap: var(--s-3);

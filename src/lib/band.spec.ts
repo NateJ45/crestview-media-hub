@@ -3,6 +3,8 @@ import {
 	DEFAULT_POSITIONS,
 	DEFAULT_TEMPLATES,
 	minimumBand,
+	needsShort,
+	serviceWarnings,
 	parseServiceKey,
 	seatsOf,
 	serviceKey
@@ -78,5 +80,23 @@ describe('the minimum band', () => {
 	});
 	it('counts held seats only', () => {
 		expect(minimumBand([seat('lead-vocal', ''), seat('keys', ' ')]).ok).toBe(false);
+	});
+});
+
+describe('needsShort', () => {
+	it('shortens an empty service to leader, voice, rhythm', () => {
+		expect(needsShort(serviceWarnings([]).map((w) => w.word))).toEqual([
+			'leader',
+			'voice',
+			'rhythm'
+		]);
+	});
+	it('says nothing for a full band', () => {
+		const seats = [
+			{ positionId: 'leader', person: 'A' },
+			{ positionId: 'vocals', person: 'B' },
+			{ positionId: 'keys', person: 'C' }
+		];
+		expect(needsShort(serviceWarnings(seats).map((w) => w.word))).toEqual([]);
 	});
 });
