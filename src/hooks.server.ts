@@ -14,7 +14,7 @@ import {
 	simulateD1Latency,
 	withTiming
 } from '#lib/server/timing.js';
-import { can } from '#lib/capabilities.js';
+import { can, isPastorOnly, pastorMayWrite } from '#lib/capabilities.js';
 import { isPreviewWrite, previewBack } from '#lib/home/preview.js';
 import { getAuth } from '#lib/server/auth-instance.js';
 import { goHeaders, notSwitchedOn } from '#lib/server/go-links.js';
@@ -183,6 +183,19 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 			if (back) return new Response(null, { status: 303, headers: { location: back } });
 			return Response.json(
 				{ message: 'This is a preview. Nothing you press here is saved.' },
+				{ status: 403 }
+			);
+		}
+		// A pastor reads every team and changes nothing but their own chat and settings
+		// (capabilities.ts `isPastorOnly`, `pastorMayWrite`): one refusal here, whatever route.
+		if (
+			event.request.method !== 'GET' &&
+			event.request.method !== 'HEAD' &&
+			isPastorOnly(viewer.roles) &&
+			!pastorMayWrite(event.url.pathname)
+		) {
+			return Response.json(
+				{ message: 'Pastors can see this but not change it. Ask a leader.' },
 				{ status: 403 }
 			);
 		}

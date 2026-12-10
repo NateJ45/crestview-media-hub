@@ -6,7 +6,7 @@
 // More, which opens its own small frame with a way back. Someone with no team workspace (church
 // staff, an editor off the rota) keeps one leaders' frame of everything they may open.
 // Pure: the sidebar and the phone bar both ask these functions, never their own rules.
-import { can, leadTeamsOf, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
+import { can, viewTeamsOf, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
 import {
 	adminGroupOf,
 	adminGroupsFor,
@@ -134,7 +134,7 @@ export function leadTeamFor(
 	pathname: string,
 	team: string | null | undefined
 ): LeaderTeam | undefined {
-	const led = leadTeamsOf(roles);
+	const led = viewTeamsOf(roles);
 	return currentLeadTeam(pathname, led, team);
 }
 

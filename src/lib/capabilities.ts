@@ -18,6 +18,10 @@ export type Role = 'guest' | 'volunteer' | 'coordinator' | 'admin';
 // before. Admins may grant two more in D1 (role_grants, src/lib/server/role-grants.ts):
 // editor (writes and publishes content, no rota) and viewer (church staff: reads the report
 // and the guides). Grants only ever add; they never take away what the Sheet gives.
+// pastor (2026-12-10, docs/REFERENCE.md "Accounts"): reads every team's pages, leader pages
+// included (`mayView`), and writes nothing but chat and their own settings. It is only ever in
+// READ rows (pastor.spec.ts checks), and the hook refuses every other write from someone whose
+// only role it is (`isPastorOnly`, `pastorMayWrite`).
 
 // Teams (docs/TEAMS-PLAN.md, src/lib/teams.ts): seven team roles of the form team:level ride beside
 // the base and grant roles, and CAPABILITIES names only them (worship:member and :lead for the band
@@ -32,6 +36,7 @@ export type Role = 'guest' | 'volunteer' | 'coordinator' | 'admin';
 export type GrantRole =
 	| 'editor'
 	| 'viewer'
+	| 'pastor'
 	| 'worship'
 	| 'worshipLead'
 	| 'creativeLead'
@@ -78,6 +83,7 @@ export type AnyRole = Role | GrantRole | TeamRole | typeof AV_LEAD | typeof ACTI
 export const GRANT_ROLES: readonly GrantRole[] = [
 	'editor',
 	'viewer',
+	'pastor',
 	'worship',
 	'worshipLead',
 	'creativeLead',
@@ -86,7 +92,7 @@ export const GRANT_ROLES: readonly GrantRole[] = [
 ];
 
 /** The only grants an admin can still give on the Roles screen; the rest are given through Teams. */
-export const GIVABLE_GRANT_ROLES: readonly GrantRole[] = ['editor', 'viewer'];
+export const GIVABLE_GRANT_ROLES: readonly GrantRole[] = ['editor', 'viewer', 'pastor'];
 export const isGivableGrant = (v: unknown): v is GrantRole =>
 	GIVABLE_GRANT_ROLES.includes(v as GrantRole);
 
@@ -110,10 +116,11 @@ export const CAPABILITIES = {
 		'viewer',
 		'worship:lead',
 		'creative:lead',
-		'youth:lead'
+		'youth:lead',
+		'pastor'
 	],
 	/** The Worship workspace (/worship-team): the worship team, plus coordinators and admins. */
-	'worship.enter': ['worship:member', 'worship:lead', 'coordinator', 'admin'],
+	'worship.enter': ['worship:member', 'worship:lead', 'coordinator', 'admin', 'pastor'],
 	/**
 	 * The Academy for people off the rota (the team layout's allow list): the worship team and the
 	 * Creative team. The youth roles are not here: a teen's Academy opens through social.youth.make
@@ -123,7 +130,7 @@ export const CAPABILITIES = {
 	/** The Creative team's courses (photo, video, social) for someone off the rota. Not youth social. */
 	'courses.creative': ['creative:member', 'creative:lead'],
 	/** Rota pages: overview, schedule, roster, training, Sheet checklists, setup, draft, logs, emails. */
-	'rota.read': ['lead', 'admin'],
+	'rota.read': ['lead', 'admin', 'pastor'],
 	/** See whose email address is not reaching them (a bounce or spam complaint) and mark it fixed. */
 	'mail.problems': ['lead', 'admin'],
 	/** Anything written to the Sheet. */
@@ -133,16 +140,16 @@ export const CAPABILITIES = {
 	/** Change the services' names and times, the swap date, and add a special service (contract 1.8). Never the coordinators. */
 	'setup.edit': ['coordinator', 'admin'],
 	/** The "Try a Sunday" enquiries (real contact details). */
-	'enquiries.read': ['lead', 'admin'],
-	'report.read': ['coordinator', 'admin', 'viewer'],
+	'enquiries.read': ['lead', 'admin', 'pastor'],
+	'report.read': ['coordinator', 'admin', 'viewer', 'pastor'],
 	/** Rota health (/admin/health): each person's load, the goal and decisions. Not church staff. */
-	'health.read': ['lead', 'admin'],
+	'health.read': ['lead', 'admin', 'pastor'],
 	/** How the livestream did, as counts (/admin/stream, the recap's stream line). Leaders only. */
-	'stream.read': ['coordinator', 'admin'],
+	'stream.read': ['coordinator', 'admin', 'pastor'],
 	/** Type or correct a service's stream numbers. */
 	'stream.edit': ['coordinator', 'admin'],
 	/** The church-staff overview (/admin/staff): this Sunday, gaps, training, counts. Read only. */
-	'staff.overview': ['coordinator', 'admin', 'viewer'],
+	'staff.overview': ['coordinator', 'admin', 'viewer', 'pastor'],
 	'guides.read': [
 		'volunteer',
 		'coordinator',
@@ -152,7 +159,8 @@ export const CAPABILITIES = {
 		'worship:member',
 		'worship:lead',
 		'creative:member',
-		'creative:lead'
+		'creative:lead',
+		'pastor'
 	],
 	'guides.edit': ['leader', 'admin', 'editor'],
 	'guides.publish': ['leader', 'admin', 'editor'],
@@ -200,7 +208,8 @@ export const CAPABILITIES = {
 		'editor',
 		'viewer',
 		'worship:member',
-		'worship:lead'
+		'worship:lead',
+		'pastor'
 	],
 	/**
 	 * Switch the AI reader for worship orders on or off (/admin/worship; server/worship-ai.ts).
@@ -218,7 +227,14 @@ export const CAPABILITIES = {
 	 */
 	'worship.news': ['worship:lead', 'coordinator', 'admin', 'editor'],
 	/** The worship band rota (server/band-rota.ts): read the band, its Sundays and setlists. */
-	'band.read': ['worship:member', 'worship:lead', 'coordinator', 'admin', 'creative:lead'],
+	'band.read': [
+		'worship:member',
+		'worship:lead',
+		'coordinator',
+		'admin',
+		'creative:lead',
+		'pastor'
+	],
 	/** Run the band rota: positions, templates, Sundays, seats, setlists. */
 	'band.manage': ['worship:lead', 'admin'],
 	/** Add, edit and take off band people, and read their details. Private. */
@@ -251,19 +267,27 @@ export const CAPABILITIES = {
 	/** The leaders' email controls: words, picture, on/off, day and time, test and Send now. */
 	'emails.manage': ['coordinator', 'admin'],
 	/** The Creative team's shoot board (/my/shoots): see shoots, claim a spot, say you uploaded. */
-	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
+	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin', 'pastor'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
 	/** Sunday prep (docs/REFERENCE.md "Sunday prep"): read the sermon series calendar (/my/series). */
-	'prep.read': ['volunteer', 'coordinator', 'admin', 'creative:member', 'creative:lead'],
+	'prep.read': ['volunteer', 'coordinator', 'admin', 'creative:member', 'creative:lead', 'pastor'],
 	/** Edit series, tick off what we need for a Sunday (/admin/prep). */
 	'prep.manage': ['coordinator', 'admin', 'creative:lead'],
 	/** Open the announcement loop on the projector machine (/loop). */
-	'loop.view': ['volunteer', 'coordinator', 'admin'],
+	'loop.view': ['volunteer', 'coordinator', 'admin', 'pastor'],
 	/** Add, order and end announcement slides; download the ZIP (/admin/prep/loop). */
 	'loop.manage': ['coordinator', 'admin', 'creative:lead'],
 	/** The brand kit (/my/brand): logos, colours, fonts, templates, do and don't, voice. */
-	'brand.read': ['creative:member', 'creative:lead', 'coordinator', 'admin', 'editor', 'viewer'],
+	'brand.read': [
+		'creative:member',
+		'creative:lead',
+		'coordinator',
+		'admin',
+		'editor',
+		'viewer',
+		'pastor'
+	],
 	/** Edit the brand kit lists and upload its files (/admin/content/brand). */
 	'brand.edit': ['coordinator', 'admin', 'creative:lead'],
 	/** Open the galleries shared with you (/my/galleries); mayViewGallery picks which ones. */
@@ -276,7 +300,8 @@ export const CAPABILITIES = {
 		'coordinator',
 		'admin',
 		'editor',
-		'viewer'
+		'viewer',
+		'pastor'
 	],
 	/** Make galleries, pick their pictures, choose who sees them and make or turn off links. */
 	'galleries.manage': ['coordinator', 'admin', 'creative:lead'],
@@ -290,11 +315,11 @@ export const CAPABILITIES = {
 	// person may be in. Which room is the room's own check (the thing a thread is about); these only
 	// say who may use chat at all. Behind the hub setting teamChat (off: 404). The Worship leader is a chat leader like a coordinator (2026-12-05); the worship team (on the Roster or off it) has chat since 2026-12-09, in its own team room.
 	/** Chat: read. */
-	'chat.read': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
+	'chat.read': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead', 'pastor'],
 	/** Chat: post. */
-	'chat.post': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
+	'chat.post': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead', 'pastor'],
 	/** Chat: react. */
-	'chat.react': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
+	'chat.react': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead', 'pastor'],
 	/** Chat: rooms.manage. */
 	'chat.rooms.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
 	/** Chat: moderate. */
@@ -302,7 +327,7 @@ export const CAPABILITIES = {
 	/** Chat: oversee. */
 	'chat.oversee': ['coordinator', 'admin', 'worship:lead'],
 	/** Chat: join a room's voice call (team rooms, Leaders, Sunday crew; behind chatVoice). */
-	'chat.voice': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
+	'chat.voice': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead', 'pastor'],
 	/** Chat AI (server/chat-ai.ts, behind chatAi): ask @Hub, Catch me up, find a panic card. Runs only when the person asks. */
 	'chat.ai': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	/** Chat AI for leaders: turn a thread into a draft guide (never published by AI) and draft a brief for an event or shoot. */
@@ -313,20 +338,22 @@ export const CAPABILITIES = {
 	// The youth roles stay out (their fence is the test in roles.spec.ts): Youth social events are
 	// the coordinators' while the Youth account setting is on.
 	/** See your teams' events (/my/events) and take an open place (taking also needs team.enter). */
-	'events.read': ['volunteer', 'coordinator', 'admin'],
+	'events.read': ['volunteer', 'coordinator', 'admin', 'pastor'],
 	/** Add, edit, archive and staff events (/admin/events): own team only, unless events.all. */
 	'events.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
 	/** Every team's events, AV's included (AV has no lead). */
 	'events.all': ['coordinator', 'admin'],
+	/** Read every team's events without managing any (readableTeams): the pastors. */
+	'events.view.all': ['coordinator', 'admin', 'pastor'],
 	// The social desk (docs/REFERENCE.md "Social desk"). Never the worship-only roles; church staff only
 	// for the preacher's OK on a sermon clip (a later piece of docs/SOCIAL-PLAN.md).
 	/** The week planner (/my/social): see the board, add ideas, make posts, tick checklists. */
-	'social.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
+	'social.read': ['creative:member', 'creative:lead', 'coordinator', 'admin', 'pastor'],
 	/** Mark Posted, move a post to next week, archive one, edit the social lists. */
 	'social.manage': ['coordinator', 'admin', 'creative:lead'],
 	// Video review (docs/REFERENCE.md "Video review"): watch a video before it is posted, comment on a moment.
 	/** Open the reviews (/my/social/reviews), upload a video, comment, reply and resolve. */
-	'reviews.read': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
+	'reviews.read': ['creative:member', 'creative:lead', 'coordinator', 'admin', 'pastor'],
 	/** Mark the newest version Approved or Needs changes, and put a review away. */
 	'reviews.approve': ['coordinator', 'admin', 'creative:lead'],
 	// The youth account (docs/REFERENCE.md "Social desk"): only while the hub setting is on, and never
@@ -343,7 +370,14 @@ export const CAPABILITIES = {
 	/** Give the preacher's OK on a sermon clip (not used yet: the clip picker comes later). */
 	'clips.approve': ['coordinator', 'admin', 'creative:lead', 'viewer'],
 	/** The team directory (/my/team), member profiles and their pictures: the team only. */
-	'team.directory': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
+	'team.directory': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'worship:member',
+		'worship:lead',
+		'pastor'
+	],
 	/** Hide a member's picture or words (archive style, audited), or show them again. */
 	'profiles.moderate': ['coordinator', 'admin'],
 	/**
@@ -359,7 +393,8 @@ export const CAPABILITIES = {
 		'creative:member',
 		'creative:lead',
 		'youth:member',
-		'youth:lead'
+		'youth:lead',
+		'pastor'
 	],
 	/** Turn notifications to phones off, to a test phone or on, and send a test (/admin/switches). */
 	'push.manage': ['admin'],
@@ -385,7 +420,7 @@ export const CAPABILITIES = {
 	// docs/TEAM-AUDIENCES-PLAN.md): the AV team, not the base volunteer, so a Creative-only person
 	// does not get the booth's kit.
 	/** The equipment list and the "Something's wrong" cards (/my/gear, /my/help, /g/<id>). */
-	'gear.read': ['av:member', 'coordinator', 'admin'],
+	'gear.read': ['av:member', 'coordinator', 'admin', 'pastor'],
 	/** Report a fault on an item or from a help card. */
 	'faults.report': ['av:member', 'coordinator', 'admin'],
 	/** Add, change and archive gear, its private notes and stickers (/admin/gear). */
@@ -405,7 +440,7 @@ export const CAPABILITIES = {
 	'licences.manage': ['coordinator', 'admin'],
 	// The document library (docs/REFERENCE.md "Document library"). The worship team reads it too (2026-12-09).
 	/** Browse, open and search the team's documents and manuals (/wiki/library). */
-	'library.read': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
+	'library.read': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead', 'pastor'],
 	/** Add, change and archive documents, and see the coordinator-only ones. */
 	'library.manage': ['coordinator', 'admin'],
 	/** Search words, searches that found nothing, "reindex everything" (docs/SEARCH.md). */
@@ -415,13 +450,13 @@ export const CAPABILITIES = {
 	// Live Sunday mode (docs/REFERENCE.md). Following is the AV team and the worship team (This Sunday's
 	// boards and the run are the booth's); only coordinators and admins call: start, standby, go,
 	// back, jump, take over, end, and the show report.
-	'live.follow': ['av:member', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
+	'live.follow': ['av:member', 'coordinator', 'admin', 'worship:member', 'worship:lead', 'pastor'],
 	'live.call': ['coordinator', 'admin'],
 	// Stage message (docs/CHAT-NEXT-PLAN.md section 7): the booth bridge's one write, a short line on ProPresenter's stage display. The live run's callers.
 	'stage.send': ['coordinator', 'admin'],
 	// Booth links (docs/REFERENCE.md "Booth bridge"): read-only lamps from OBS, ProPresenter and the desk.
 	/** See "Is the booth ready?" lamps on This Sunday and the order page. */
-	'booth.status': ['av:member', 'coordinator', 'admin'],
+	'booth.status': ['av:member', 'coordinator', 'admin', 'pastor'],
 	/** Switch each booth link on or off and see when the bridge was last heard from. */
 	'integrations.manage': ['admin'],
 	// Live captions (docs/REFERENCE.md "Live captions", docs/CAPTIONS-PLAN.md). Watching uses live.follow.
@@ -434,7 +469,7 @@ export const CAPABILITIES = {
 	// Under 18s (docs/REFERENCE.md). Guardian details and who is under 18: coordinators and admins only,
 	// never volunteers, the worship team, editors or church staff.
 	/** See who is under 18, their guardian contact, consent and the supervision prompts. */
-	'minors.read': ['lead', 'admin'],
+	'minors.read': ['lead', 'admin', 'pastor'],
 	/** Mark someone under 18 and record the guardian, consent and who is in a picture. */
 	'minors.manage': ['coordinator', 'admin'],
 	/**
@@ -483,7 +518,8 @@ export const CAPABILITIES = {
 		'creative:member',
 		'creative:lead',
 		'youth:member',
-		'youth:lead'
+		'youth:lead',
+		'pastor'
 	],
 	/** How many people finished or skipped each tour (counts only, never who). */
 	'tours.counts': ['leader', 'admin'],
@@ -588,6 +624,61 @@ export function mayLead(
 	return list.includes('admin') || list.includes(`${team}:lead`);
 }
 
+/**
+ * May see this team's leader pages: a lead of it (`mayLead`) or a pastor, who reads every team.
+ * Only for reading: every "may change" check stays `mayLead`, and the hook refuses a pastor's
+ * writes (`pastorMayWrite`).
+ */
+export function mayView(
+	who: { roles: readonly AnyRole[] } | readonly AnyRole[] | null | undefined,
+	team: LeaderTeam | typeof WORSHIP_TEAM
+): boolean {
+	const roles = !who ? [] : Array.isArray(who) ? who : (who as { roles: readonly AnyRole[] }).roles;
+	if (roles.includes(ACTING_ROLE)) return false;
+	return mayLead(roles, team) || roles.includes('pastor');
+}
+
+/** The teams whose leader pages this person may see, in LEADER_TEAMS order. */
+export function viewTeamsOf(roles: readonly AnyRole[] | null | undefined): LeaderTeam[] {
+	return LEADER_TEAMS.filter((t) => mayView(roles ?? [], t));
+}
+
+/** Roles that may write something of their own beyond chat (a pastor holding one keeps it). */
+const WRITING_ROLES: readonly AnyRole[] = ['volunteer', 'coordinator', 'admin', 'editor'];
+
+/**
+ * A pastor and nothing that writes: no Sundays, no grant or team role but `pastor` and `viewer`.
+ * The hook refuses such a person's every write outside `pastorMayWrite`.
+ */
+export function isPastorOnly(roles: readonly AnyRole[] | null | undefined): boolean {
+	if (!roles?.includes('pastor')) return false;
+	// withTeamRoles turns an old grant string into its team role, so those count as writing too.
+	return !withTeamRoles(roles).some((r) => WRITING_ROLES.includes(r) || isTeamRole(r));
+}
+
+/**
+ * The writes a pastor-only person may make: their own chat, settings and marks, never a team's
+ * data. Paths, matched whole or as a prefix with a slash; anything else is refused in the hook.
+ */
+export const PASTOR_WRITES: readonly string[] = [
+	'/my/chat',
+	'/my/settings',
+	'/my/nav',
+	'/my/for-you',
+	'/my/home/mark',
+	'/tours/mark',
+	'/push',
+	'/theme',
+	'/text',
+	'/sign-out'
+];
+
+export function pastorMayWrite(path: string): boolean {
+	return PASTOR_WRITES.some(
+		(p) => path === p || path.startsWith(`${p}/`) || path.startsWith(`${p}?`)
+	);
+}
+
 /** The teams this person leads, in LEADER_TEAMS order (an admin: all of them). */
 export function leadTeamsOf(roles: readonly AnyRole[] | null | undefined): LeaderTeam[] {
 	return LEADER_TEAMS.filter((t) => mayLead(roles ?? [], t));
@@ -608,6 +699,7 @@ export function roleLabel(roles: readonly AnyRole[]): string {
 	if (roles.includes('admin')) return 'Admin';
 	if (roles.includes('coordinator')) return 'AV leader';
 	if (roles.includes('editor')) return 'Editor';
+	if (roles.includes('pastor')) return 'Pastor';
 	if (roles.includes('viewer')) return 'Church staff';
 	const teams = new Set<TeamRole>();
 	for (const r of roles) {

@@ -2,7 +2,7 @@
 // "Leaders, Creative", for someone who leads two teams (an admin leads every team). Per person, in
 // D1, never in the browser, the same pattern as nav_team (nav-team.ts). The person is always
 // personKey(locals). No row means the first team they lead. Never throws on read.
-import { isLeaderTeam, leadTeamsOf, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
+import { isLeaderTeam, viewTeamsOf, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
 
 /** The stored desk, or null (no row, a team they no longer lead, or a read that failed). */
 export async function getNavLead(db: D1Database, person: string): Promise<LeaderTeam | null> {
@@ -27,7 +27,7 @@ export async function leadDeskFor(
 	db: D1Database,
 	who: { roles: readonly AnyRole[]; person: string }
 ): Promise<LeaderTeam | undefined> {
-	const teams = leadTeamsOf(who.roles);
+	const teams = viewTeamsOf(who.roles);
 	if (teams.length < 2) return teams[0];
 	const stored = await getNavLead(db, who.person);
 	return teams.find((t) => t === stored) ?? teams[0];
@@ -40,7 +40,7 @@ export async function setNavLead(
 	team: unknown,
 	now = new Date()
 ): Promise<boolean> {
-	if (!who.person || !isLeaderTeam(team) || !leadTeamsOf(who.roles).includes(team)) return false;
+	if (!who.person || !isLeaderTeam(team) || !viewTeamsOf(who.roles).includes(team)) return false;
 	await db
 		.prepare(
 			`INSERT INTO nav_lead (person, team, updated_at) VALUES (?1, ?2, ?3)

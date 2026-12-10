@@ -9,6 +9,7 @@ import {
 	guardCan,
 	landingFor,
 	mayLead,
+	mayView,
 	type Capability,
 	type LeaderTeam,
 	type Role
@@ -90,7 +91,11 @@ export function requireLead(
 		const g = guard({ role: null }, 'volunteer', url);
 		if (!g.ok && g.status === 303) redirect(303, g.location);
 	}
-	if (!mayLead(locals, team) || (capability && !can(locals.roles, capability, team))) {
+	// A pastor passes only a read guard (a capability whose row names `pastor`): a guard with no
+	// capability, or a write one, stays the team's leads' (mayView, docs/REFERENCE.md "Accounts").
+	const reads = !!capability && (CAPABILITIES[capability] as readonly string[]).includes('pastor');
+	const allowed = reads ? mayView(locals, team) : mayLead(locals, team);
+	if (!allowed || (capability && !can(locals.roles, capability, team))) {
 		error(404, 'Not found');
 	}
 	return who(locals);

@@ -51,6 +51,7 @@
 	const ROLE_WORDS = {
 		editor: 'Editor',
 		viewer: 'Church staff',
+		pastor: 'Pastor',
 		worship: 'Worship team',
 		worshipLead: 'Worship leader',
 		creativeLead: 'Creative leader',
@@ -61,10 +62,14 @@
 	type RoleKey = keyof typeof ROLE_WORDS;
 	// The first sentence of help comes from capability-words.ts, so it can never name what the
 	// role does not give. The "This role sees" panel under the chosen card adds the rest.
-	const ROLE_HELP = { editor: ROLE_HELP_FIRST.editor, viewer: ROLE_HELP_FIRST.viewer };
-	// Only Editor and Church staff are given here. The worship, Creative and youth roles are
+	const ROLE_HELP = {
+		editor: ROLE_HELP_FIRST.editor,
+		viewer: ROLE_HELP_FIRST.viewer,
+		pastor: ROLE_HELP_FIRST.pastor
+	};
+	// Only Editor, Church staff and Pastor are given here. The worship, Creative and youth roles are
 	// given through Teams (below); old rows of them still show in the table until archived.
-	const roleKeys = ['editor', 'viewer'] as const satisfies readonly RoleKey[];
+	const roleKeys = ['editor', 'viewer', 'pastor'] as const satisfies readonly RoleKey[];
 	const roleOptions = roleKeys.map((k) => ({
 		value: k,
 		label: ROLE_WORDS[k],
@@ -255,6 +260,7 @@
 	const NO_LONGER: Record<RoleKey, string> = {
 		editor: 'an Editor',
 		viewer: 'Church staff',
+		pastor: 'a Pastor',
 		worship: 'on the Worship team',
 		worshipLead: 'the Worship leader',
 		creativeLead: 'the Creative leader',

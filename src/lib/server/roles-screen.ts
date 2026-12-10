@@ -124,6 +124,7 @@ export type AddOutcome =
 export const ROLE_SAID = {
 	editor: 'an editor',
 	viewer: 'church staff',
+	pastor: 'a pastor',
 	worship: 'on the Worship team',
 	worshipLead: 'the worship leader',
 	creativeLead: 'the Creative leader',

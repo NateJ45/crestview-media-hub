@@ -1,7 +1,13 @@
 // The coordinator area's pages, in sub-navigation order. `cap` decides who sees each one
 // (the page's own load checks the same capability).
 import { SHELVED_ADMIN } from '#lib/sunday-shelf.js';
-import { can, leadTeamsOf, type Capability, type LeaderTeam } from '#lib/capabilities.js';
+import {
+	can,
+	leadTeamsOf,
+	viewTeamsOf,
+	type Capability,
+	type LeaderTeam
+} from '#lib/capabilities.js';
 
 export interface AdminPage {
 	href: string;
@@ -788,7 +794,7 @@ export function flagsWithDesk(
 	// team's own frame (lead-nav.ts); the older desk choice only fills in where it is missing.
 	return {
 		...(data.adminFlags ?? {}),
-		team: currentLeadTeam(pathname, leadTeamsOf(roles), data.navTeam ?? data.navLead)
+		team: currentLeadTeam(pathname, viewTeamsOf(roles), data.navTeam ?? data.navLead)
 	};
 }
 
