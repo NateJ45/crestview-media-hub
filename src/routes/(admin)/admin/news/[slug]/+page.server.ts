@@ -87,6 +87,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 			pinUntil: meta.pinUntil ?? '',
 			cover: meta.cover ?? '',
 			coverNoPeople: !!meta.coverNoPeople,
+			minutes: meta.minutes ?? '',
 			hasChanges: doc.hasChanges,
 			updatedAt: doc.updatedAt,
 			updatedBy: doc.updatedBy,
@@ -159,6 +160,7 @@ export const actions: Actions = {
 			pinUntil: text(f, 'pinUntil').trim(),
 			cover: text(f, 'cover').trim(),
 			coverNoPeople: text(f, 'coverNoPeople') === '1',
+			minutes: text(f, 'minutes').trim(),
 			note: text(f, 'note').replace(/\s+/g, ' ').trim().slice(0, DOC_LIMITS.note)
 		};
 		// The new audience too: a team lead cannot move an item out to everyone or another team.

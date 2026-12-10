@@ -14,7 +14,7 @@ import { monthDay } from './email-kit.js';
 import { dueNow, type ControlKey } from '#lib/email-controls.js';
 import { fitsReader, type Reader } from '#lib/announcements.js';
 import { ANNOUNCEMENT_KIND, coverId, readAnnouncementMeta } from '#lib/announcements.js';
-import { libraryHero } from './email-hero.js';
+import { libraryHero, minutesHero } from './email-hero.js';
 import { can } from '#lib/capabilities.js';
 import { isEmailSetting } from '#lib/email-settings.js';
 import { plainNote, timeRange } from '#lib/meetings.js';
@@ -97,7 +97,10 @@ async function news(run: Run, env: RoundupEnv): Promise<number> {
 		const path = `/my/news/${send.slug}`;
 		// The cover goes across the top only when it is public-ready (a mail app cannot sign in, so a
 		// picture that needs the hub's sign-in is left out, never linked). The plain text skips it.
-		const cover = await libraryHero(run.db, run.origin, coverId(meta.cover) ?? '');
+		// A minutes post with no usable cover wears the minutes banner (a drawing, always fine).
+		const cover =
+			(await libraryHero(run.db, run.origin, coverId(meta.cover) ?? '')) ??
+			(meta.minutes ? minutesHero(run.origin) : null);
 		let open = false;
 		for (const { rota, reader, child } of people) {
 			if (!fitsReader(audience, reader)) continue;

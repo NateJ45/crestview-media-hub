@@ -16,7 +16,7 @@ import {
 	setBandSlot,
 	type BandServiceView
 } from './band-rota.js';
-import { firstName } from './worship-view.js';
+import { bandFirst, guestNames } from './band-names.js';
 
 const nowIso = (now?: Date) => (now ?? new Date()).toISOString();
 
@@ -64,6 +64,10 @@ export async function mySundays(
 	const declined = new Set(
 		(dec.results ?? []).map((r) => `${r.service_key}|${r.position_id}|${r.seat}`)
 	);
+	const names = await guestNames(
+		db,
+		services.flatMap((s) => s.seats.map((x) => x.person))
+	);
 	const out: MySeat[] = [];
 	for (const s of services) {
 		if (!s.needed) continue;
@@ -84,7 +88,7 @@ export async function mySundays(
 				declined: declined.has(`${s.key}|${x.positionId}|${x.seat}`),
 				with: s.seats
 					.filter((o) => o.person && o.person !== rota)
-					.map((o) => ({ first: firstName(o.person), positionId: o.positionId })),
+					.map((o) => ({ first: bandFirst(names, o.person), positionId: o.positionId })),
 				openCount: s.seats.filter((o) => !o.person && !o.optional).length
 			});
 		}
@@ -241,7 +245,7 @@ export async function coverList(
 		});
 		if (facts.away) continue;
 		out.push({
-			first: firstName(m.rota),
+			first: m.first,
 			level,
 			notes: slotWarnings(facts)
 				.filter((w) => w.kind === 'monthly')
@@ -400,26 +404,31 @@ export async function leaderInbox(db: D1Database, from: string): Promise<LeaderI
 				b_date: string;
 			}>()
 	]);
+	const names = await guestNames(db, [
+		...(dec.results ?? []).map((r) => r.rota),
+		...(off.results ?? []).map((r) => r.rota),
+		...(sw.results ?? []).flatMap((r) => [r.a_person, r.b_person])
+	]);
 	return {
 		declines: (dec.results ?? []).map((r) => ({
 			serviceKey: r.service_key,
 			date: r.date,
-			first: firstName(r.rota),
+			first: bandFirst(names, r.rota),
 			positionId: r.position_id
 		})),
 		offers: (off.results ?? []).map((r) => ({
 			slotId: r.slot_id,
 			serviceKey: r.service_key,
 			date: r.date,
-			first: firstName(r.rota),
+			first: bandFirst(names, r.rota),
 			positionId: r.position_id
 		})),
 		swaps: (sw.results ?? []).map((r) => ({
 			id: r.id,
-			first: firstName(r.a_person),
+			first: bandFirst(names, r.a_person),
 			positionId: r.position_id,
 			date: r.a_date,
-			withFirst: firstName(r.b_person),
+			withFirst: bandFirst(names, r.b_person),
 			withDate: r.b_date
 		}))
 	};
@@ -449,6 +458,10 @@ export async function swapChoices(
 	for (const s of services)
 		for (const x of s.seats) if (x.slotId === slotId && x.person === rota) position = x.positionId;
 	if (!position) return [];
+	const names = await guestNames(
+		db,
+		services.flatMap((s) => s.seats.map((x) => x.person))
+	);
 	const out: SwapChoice[] = [];
 	for (const s of services)
 		for (const x of s.seats)
@@ -459,7 +472,7 @@ export async function swapChoices(
 					date: s.date,
 					kind: s.kind,
 					name: s.name,
-					first: firstName(x.person)
+					first: bandFirst(names, x.person)
 				});
 	return out;
 }
@@ -669,7 +682,11 @@ export async function recentBandCheckIns(
 		)
 		.bind(since)
 		.all<{ id: number; rota: string }>();
-	return (results ?? []).map((r) => ({ id: r.id, first: firstName(r.rota) }));
+	const names = await guestNames(
+		db,
+		(results ?? []).map((r) => r.rota)
+	);
+	return (results ?? []).map((r) => ({ id: r.id, first: bandFirst(names, r.rota) }));
 }
 
 // ---------- the band rota by first name ----------
@@ -689,7 +706,12 @@ export async function bandRotaByFirst(
 	from: string,
 	to: string
 ): Promise<RotaRow[]> {
-	return (await listBandServices(db, from, to))
+	const services = await listBandServices(db, from, to);
+	const names = await guestNames(
+		db,
+		services.flatMap((s) => s.seats.map((x) => x.person))
+	);
+	return services
 		.filter((s) => s.needed)
 		.map((s) => ({
 			key: s.key,
@@ -700,7 +722,7 @@ export async function bandRotaByFirst(
 				.filter((x) => x.person || !x.optional)
 				.map((x) => ({
 					positionId: x.positionId,
-					first: firstName(x.person),
+					first: bandFirst(names, x.person),
 					mine: x.person === rota
 				}))
 		}));

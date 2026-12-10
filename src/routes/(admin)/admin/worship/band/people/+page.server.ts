@@ -8,27 +8,38 @@ import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { isSkillLevel, type SkillLevel } from '#lib/band.js';
 import {
+	bandGuestPicks,
 	listBandPeople,
 	listPositions,
+	resolveBandPerson,
 	setBandMember,
 	setBandPrefs,
 	setBandSkill
 } from '#lib/server/band-rota.js';
 import { bandBy, requireBand } from '#lib/server/band-route.js';
+import { personKeyOf } from '#lib/server/teams-screen.js';
 import { requestPull } from '#lib/server/sync.js';
 import { sheetByFor } from '#lib/server/sheet-by.js';
 import { NO_SHEET_BY } from '#lib/server/admin-route.js';
 import { runAddPerson } from '#lib/server/roster-setup.js';
 import type { Actions, PageServerLoad } from './$types';
 
+// The opaque keys the picker posts are salted with a server secret (like the choir list).
+const salt = () => env.BETTER_AUTH_SECRET ?? '';
+
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	await requireBand(locals, url, 'band.people');
 	depends('band:data');
-	const [band, positions] = await Promise.all([
+	const [band, positions, guestPicks] = await Promise.all([
 		listBandPeople(env.DB, { withContact: true }),
-		listPositions(env.DB)
+		listPositions(env.DB),
+		bandGuestPicks(env.DB, salt())
 	]);
-	return { ...band, positions };
+	// A guest's sign-in id never reaches the page: their forms post the opaque key instead.
+	const members = await Promise.all(
+		band.members.map(async (m) => (m.guest ? { ...m, rota: await personKeyOf(salt(), m.rota) } : m))
+	);
+	return { ...band, members, positions, guestPicks };
 };
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
@@ -38,7 +49,11 @@ export const actions: Actions = {
 	// Put someone already on the Roster on the band.
 	add: async ({ request, locals, url }) => {
 		const w = await requireBand(locals, url, 'band.people');
-		const rota = text(await request.formData(), 'rota');
+		const f = await request.formData();
+		// A Roster name as typed, or the opaque key of a signed-in worship person off the Roster.
+		const posted = text(f, 'guest') || text(f, 'rota');
+		const rota = await resolveBandPerson(env.DB, salt(), posted);
+		if (!rota) return fail(400, { message: 'Pick a name from the list.' });
 		const r = await setBandMember(env.DB, { rota, on: true, expected: false, by: bandBy(w) });
 		if (!r.ok)
 			return fail(r.reason === 'stale' ? 409 : 400, {
@@ -47,7 +62,7 @@ export const actions: Actions = {
 						? 'That person is not on the Roster.'
 						: 'They are on the band already.'
 			});
-		return { message: `${rota} is on the band. Pick what they play below.` };
+		return { message: 'They are on the band. Pick what they play below.' };
 	},
 	// Someone new: a Roster row ("Not on rota", so never on the AV rota), then the band flag.
 	invite: async ({ request, locals, url }) => {
@@ -83,7 +98,7 @@ export const actions: Actions = {
 	person: async ({ request, locals, url }) => {
 		const w = await requireBand(locals, url, 'band.people');
 		const f = await request.formData();
-		const rota = text(f, 'rota');
+		const rota = await resolveBandPerson(env.DB, salt(), text(f, 'rota'));
 		const by = bandBy(w);
 		const prefs = await setBandPrefs(env.DB, {
 			rota,
@@ -119,15 +134,15 @@ export const actions: Actions = {
 			changed++;
 		}
 		return {
-			message: `Saved for ${rota}${changed ? `, ${changed} position${changed === 1 ? '' : 's'} changed` : ''}.`
+			message: `Saved${changed ? `, ${changed} position${changed === 1 ? '' : 's'} changed` : ''}.`
 		};
 	},
 	// Take someone off the band: archived, never deleted. Adding them again brings it all back.
 	remove: async ({ request, locals, url }) => {
 		const w = await requireBand(locals, url, 'band.people');
-		const rota = text(await request.formData(), 'rota');
+		const rota = await resolveBandPerson(env.DB, salt(), text(await request.formData(), 'rota'));
 		const r = await setBandMember(env.DB, { rota, on: false, expected: true, by: bandBy(w) });
 		if (!r.ok) return fail(409, { message: STALE });
-		return { message: `${rota} is off the band. Add them again any time.` };
+		return { message: 'They are off the band. Add them again any time.' };
 	}
 } satisfies Actions;

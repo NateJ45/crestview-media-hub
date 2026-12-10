@@ -1,6 +1,6 @@
 // Setlists (docs/REFERENCE.md "Worship band rota", step 4): the songs for each needed band service
 // with key, tempo and links, each singer's own key, and "I've learned the set". Everyone with
-// `band.read` reads; a band member writes only their own key and tick (`locals.rota`); `band.manage`
+// `band.read` reads; a band member writes only their own key and tick (`bandWho(locals)`); `band.manage`
 // writes the list. Every load AND action goes through `requireBand`. Dark behind `bandRota`.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
@@ -20,7 +20,7 @@ import {
 	setSingerKey
 } from '#lib/server/band-setlist.js';
 import { listSongs, songSuggestions } from '#lib/server/licensing.js';
-import { bandBy, requireBand } from '#lib/server/band-route.js';
+import { bandBy, requireBand, bandWho } from '#lib/server/band-route.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const WEEKS = 6;
@@ -32,7 +32,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	depends('band:data');
 	const today = todayIso();
 	const to = addDays(today, WEEKS * 7 - 1);
-	const rota = locals.rota ?? '';
+	const rota = bandWho(locals);
 	const manage = can(locals.roles, 'band.manage');
 	const [services, positions] = await Promise.all([
 		listBandServices(env.DB, today, to),
@@ -135,16 +135,16 @@ export const actions: Actions = {
 		});
 		return { message: 'Moved.' };
 	},
-	// A person's own key; the person is `locals.rota`, never a form field.
+	// A person's own key; the person is `bandWho(locals)`, never a form field.
 	myKey: async ({ request, locals, url }) => {
 		await requireBand(locals, url, 'band.read');
-		if (!locals.rota) return fail(403, { message: 'You are not on the band rota.' });
+		if (!bandWho(locals)) return fail(403, { message: 'You are not on the band rota.' });
 		const f = await request.formData();
 		const r = await setSingerKey(env.DB, {
 			setlistId: num(f, 'id'),
-			rota: locals.rota,
+			rota: bandWho(locals),
 			songKey: text(f, 'songKey'),
-			by: locals.rota
+			by: bandWho(locals)
 		});
 		if (!r.ok)
 			return fail(400, {
@@ -154,11 +154,11 @@ export const actions: Actions = {
 	},
 	learned: async ({ request, locals, url }) => {
 		await requireBand(locals, url, 'band.read');
-		if (!locals.rota) return fail(403, { message: 'You are not on the band rota.' });
+		if (!bandWho(locals)) return fail(403, { message: 'You are not on the band rota.' });
 		const f = await request.formData();
 		const on = text(f, 'on') !== 'no';
 		const ok = await setLearned(env.DB, {
-			rota: locals.rota,
+			rota: bandWho(locals),
 			serviceKey: text(f, 'serviceKey'),
 			on
 		});

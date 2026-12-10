@@ -1,10 +1,19 @@
 <script lang="ts">
-	// Worship news: short updates for the worship team, pinned first then newest.
-	import { Button, PageHeader } from '#lib/components/ui/index.js';
-	import NewsList from '#lib/components/team/NewsList.svelte';
+	// Worship news: the same page as every team's news (NewsFeed, DESIGN.md "Team news page"),
+	// only the address of a post differs.
+	import { PageHeader } from '#lib/components/ui/index.js';
+	import NewsFeed from '#lib/components/team/NewsFeed.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	const fresh = $derived(data.items.filter((n) => n.unread).length);
+	const status = $derived(
+		!data.items.length
+			? undefined
+			: fresh
+				? `${fresh} new`
+				: `${data.items.length} ${data.items.length === 1 ? 'update' : 'updates'}`
+	);
 </script>
 
 <svelte:head><title>Worship news · Crestview Media &amp; Worship</title></svelte:head>
@@ -12,18 +21,17 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Worship news"
-		lede="Short updates for the worship team. The newest is at the top, after anything pinned."
-	>
-		{#snippet actions()}
-			{#if data.canWrite}
-				<Button href="/admin/news" variant="secondary" icon="edit">Write worship news</Button>
-			{/if}
-		{/snippet}
-	</PageHeader>
+		{status}
+		lede="Short updates for the worship team. Pinned posts come first, then the newest."
+		menu={data.canEdit
+			? [{ label: 'Write worship news', href: '/admin/news', icon: 'edit' }]
+			: undefined}
+	/>
 
-	<NewsList
+	<NewsFeed
 		items={data.items}
-		emptyTitle="No worship news yet"
-		emptyText="When the worship leader or a media leader posts an update, you will find it here."
+		today={data.today}
+		showMine={data.showMine}
+		base="/worship-team/news"
 	/>
 </div>

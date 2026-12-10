@@ -30,6 +30,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			title: post.title,
 			doc: parseWiki(post.body),
 			cover: (await coverViews(env.DB, [post])).get(post.slug) ?? null,
+			minutes: post.minutes,
 			audience: post.audience,
 			pinned: post.pinned,
 			publishedAt: post.publishedAt,

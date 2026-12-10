@@ -30,6 +30,7 @@
 		pinUntil: string;
 		cover?: string;
 		coverNoPeople?: boolean;
+		minutes?: string;
 		note: string;
 	};
 	type FormShape = {
@@ -50,7 +51,8 @@
 		audience: data.doc.audience as string,
 		pinUntil: data.doc.pinUntil,
 		cover: data.doc.cover,
-		coverNoPeople: data.doc.coverNoPeople
+		coverNoPeople: data.doc.coverNoPeople,
+		minutes: data.doc.minutes
 	});
 	let saved = $state(untrack(fromData));
 	const start = untrack(() => (form as FormShape)?.values ?? { ...fromData(), note: '' });
@@ -60,6 +62,7 @@
 	let pinUntil = $state(start.pinUntil);
 	let cover = $state(start.cover ?? '');
 	let coverNoPeople = $state(start.coverNoPeople ?? false);
+	let minutes = $state(start.minutes ?? '');
 	let coverAdding = $state(false);
 	let note = $state('');
 	let base = $state(untrack(() => data.doc.updatedAt));
@@ -83,6 +86,7 @@
 			audience !== saved.audience ||
 			pinUntil !== saved.pinUntil ||
 			cover !== saved.cover ||
+			minutes !== saved.minutes ||
 			(!!cover && coverNoPeople !== saved.coverNoPeople)
 	);
 	const guard = useUnsavedGuard(() => dirty);
@@ -147,8 +151,9 @@
 					pinUntil = data.doc.pinUntil;
 					cover = data.doc.cover;
 					coverNoPeople = data.doc.coverNoPeople;
+					minutes = data.doc.minutes;
 				}
-				saved = { title, body, audience, pinUntil, cover, coverNoPeople };
+				saved = { title, body, audience, pinUntil, cover, coverNoPeople, minutes };
 				base = d?.updatedAt ?? data.doc.updatedAt;
 				await update({ reset: false, invalidateAll: false });
 			} else {
@@ -244,6 +249,23 @@
 							</Button>
 						{/if}
 					</div>
+				</div>
+
+				<div>
+					<Field
+						label="Meeting minutes: date of the meeting"
+						id="news-minutes"
+						name="minutes"
+						type="date"
+						bind:value={minutes}
+						error={f?.field === 'minutes' ? f.message : null}
+						hint="Optional. Fills in the minutes banner with this date when there is no cover picture."
+					/>
+					{#if minutes}
+						<Button type="button" variant="quiet" onclick={() => (minutes = '')}>
+							Not meeting minutes
+						</Button>
+					{/if}
 				</div>
 
 				<NewsCoverField

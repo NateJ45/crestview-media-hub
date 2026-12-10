@@ -44,6 +44,8 @@
 	const factServices: FactService[] = $derived(
 		data.services.map((s) => ({ key: s.key, date: s.date, seats: s.seats }))
 	);
+	// A person off the Roster is shown by first name and last initial from their sign-in.
+	const nameOf = (person: string) => data.labels[person] ?? person;
 	const awayOf = (rota: string) => data.away.filter((a) => a.person === rota);
 	const memberOf = (rota: string) => data.members.find((m) => m.rota === rota);
 
@@ -137,7 +139,7 @@
 	>
 		<!-- The visible words lead the name (WCAG 2.5.3); the context follows, read but not shown. -->
 		{#if seat.person}
-			<span class="band-who">{seat.person}</span>
+			<span class="band-who">{nameOf(seat.person)}</span>
 			{#each ws as w (w.kind)}
 				<StatusChip state="state-check" label={w.word} />
 			{/each}
@@ -359,7 +361,7 @@
 							}}
 						/>
 						<button type="submit" class="band-cand" aria-current={pickSeat.person === c.rota}>
-							<span class="band-who">{c.rota}</span>
+							<span class="band-who">{nameOf(c.rota)}</span>
 							<span class="adm-meta">
 								{c.level ? SKILL_LABELS[c.level] : 'Not marked for this'}
 							</span>
