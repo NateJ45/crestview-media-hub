@@ -174,7 +174,7 @@
 
 	const status = $derived(
 		data.doc
-			? `Each change saves at once and is live straight away. Last changed ${lastSaved(data.doc.updatedAt)}${data.doc.updatedBy ? ` by ${data.doc.updatedBy.split(/\s+/)[0]}` : ''}.`
+			? `Each change saves at once and is live straight away. ${lastSaved(data.doc.updatedAt)}${data.doc.updatedBy ? ` by ${data.doc.updatedBy.split(/\s+/)[0]}` : ''}.`
 			: 'Each change saves at once and is live straight away.'
 	);
 
