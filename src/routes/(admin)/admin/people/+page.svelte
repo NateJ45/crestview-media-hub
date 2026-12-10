@@ -24,6 +24,7 @@
 	import { page } from '$app/state';
 	import { can as may } from '#lib/capabilities.js';
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
+	import MailLink from '#lib/components/admin/MailLink.svelte';
 	import JoinLink from '#lib/components/admin/JoinLink.svelte';
 	import PeopleChips from '#lib/components/minors/PeopleChips.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
@@ -233,6 +234,13 @@
 	}
 
 	// ----- Edit one person -----
+	// The row's select has less room than the sheet: the long phrase for a backup reads "backup".
+	const rowServiceOptions = $derived(
+		data.choices.services.map((v) => ({
+			value: v,
+			label: servicesLabel(v, data.serviceNames).replace(/ only in an emergency$/, ' backup')
+		}))
+	);
 	const serviceOptions = $derived([
 		...data.choices.services.map((v) => ({ value: v, label: servicesLabel(v, data.serviceNames) }))
 	]);
@@ -447,11 +455,14 @@
 					onpick={(v) => quick(p, 'status', v)}
 				/>
 				{#if p.until}<span class="until adm-meta">until {fmtDay(p.until)}</span>{/if}
+			{:else if col.key === 'services' && data.canEdit && !shownVal(p, 'services') && p.status !== 'On rota'}
+				<span class="adm-meta" title="Not set">—</span>
 			{:else if col.key === 'services' && data.canEdit}
 				<RowSelect
+					wide
 					label="Services for {p.rota}"
 					value={shownVal(p, 'services')}
-					options={serviceOptions}
+					options={rowServiceOptions}
 					busy={savingKey === keyOf(p, 'services')}
 					onpick={(v) => quick(p, 'services', v)}
 				/>
@@ -473,7 +484,7 @@
 				<span class="line">{jobsLine(p)}</span>
 			{:else if col.key === 'best'}
 				{#if p.email}
-					<a class="cell-main phone-hide" href="mailto:{p.email}">{p.email}</a>
+					<MailLink address={p.email} />
 				{/if}
 				{#if p.best}<span class="cell-sub">
 						Prefers {p.best.toLowerCase()}
