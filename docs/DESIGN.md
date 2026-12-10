@@ -2180,11 +2180,7 @@ lamp opens "Who has confirmed" (`ConfirmCard`), so it is not a second card. Ther
 up" card: the lamp and Needs you hold it. (3) Two stacks from 1280px (`.today-cols`, 2fr and
 1fr): the to-do stack (**Later Sundays**, id `later`: the open jobs with no queue row of their own, last Sunday's team) and the
 side stack (the slim **first-week** widget, the booth, **Recent changes**). With nothing to do the
-to-do stack is left out and the side cards share the width (`solo`). (4) Under "How the team is
-doing": `KpiStrip`, then two rows of `s-8` + `s-4` cards (Jobs filled each Sunday beside
-Coverage by job, Training by job beside sign-ins); `.dash` rows stretch, so each pair is one
-height. `CoverageStrip` keeps every Sunday on one row from 640px (four across on a phone). Do not
-repeat a fact in a second card.
+to-do stack is left out and the side cards share the width (`solo`). (4) The numbers: one `KpiStrip` of four figures (open slots, people on the rota, signed in this month, trained), each a link to the page that holds the detail (Schedule, People, Rota health, Training). No per-Sunday or per-job cards here (2026-12-10, admin rethink: the lamp, Later Sundays and the Schedule already say it, and the Report charts it). Do not repeat a fact in a second card.
 
 **First-week widget** (`CoordinatorWeekCard`, pattern from Monarch's "Getting started"): a
 slim card at the top of the side stack, always folded: the next step not done with its one

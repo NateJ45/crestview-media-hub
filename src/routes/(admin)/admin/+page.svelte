@@ -25,24 +25,20 @@
 		Badge,
 		Button,
 		Card,
-		EmptyState,
 		ListRow,
 		KpiStrip,
-		ProgressBar,
 		Sheet
 	} from '#lib/components/ui/index.js';
 	import type { Action } from '#lib/components/ui/action.js';
 	import GapCover from '#lib/components/admin/GapCover.svelte';
 	import ArrivalsCard from '#lib/components/admin/ArrivalsCard.svelte';
 	import ConfirmCard from '#lib/components/admin/ConfirmCard.svelte';
-	import CoverageStrip from '#lib/components/admin/CoverageStrip.svelte';
 	import Fold from '#lib/components/admin/Fold.svelte';
 	import SystemsStrip from '#lib/components/admin/SystemsStrip.svelte';
 	import { systemLamps } from '#lib/console-systems.js';
 	import JoinLink, { copyJoinLink } from '#lib/components/admin/JoinLink.svelte';
 	import NeedsYou from '#lib/components/admin/NeedsYou.svelte';
 	import CoordinatorWeekCard from '#lib/components/tours/CoordinatorWeekCard.svelte';
-	import SignInCard from '#lib/components/admin/SignInCard.svelte';
 	import SignOffRow from '#lib/components/admin/SignOffRow.svelte';
 	import AdminHeader from './AdminHeader.svelte';
 	import GapAsk from './GapAsk.svelte';
@@ -151,24 +147,7 @@
 		)
 	);
 
-	const shortDay = (iso: string) => {
-		const p = dateParts(iso);
-		return `${p.month} ${p.day}`;
-	};
 	const needed = $derived(data.jobStats.reduce((n, j) => n + j.needed, 0));
-	const filled = $derived(data.jobStats.reduce((n, j) => n + j.filled, 0));
-	const filledPct = $derived(needed ? Math.round((filled / needed) * 100) : 100);
-	// With no Sundays in the copy there is nothing to call filled: say so instead of "100%".
-	const filledWords = $derived(needed ? `${filledPct}% filled` : 'none yet');
-	const worst = $derived(
-		data.weekStats.reduce<(typeof data.weekStats)[number] | null>(
-			(a, w) => (w.open > (a?.open ?? 0) ? w : a),
-			null
-		)
-	);
-	const trainMax = $derived(
-		Math.max(data.onRotaCount, ...data.trainStats.map((t) => t.trained + t.learning))
-	);
 	const trainedHint = $derived(data.trainStats.map((t) => `${t.job} ${t.trained}`).join(', '));
 	// The changes log: an empty job cell means someone is needed; an empty note is just empty.
 	const isNote = (job: string) => /note|standby|learning|away/i.test(job);
@@ -348,131 +327,52 @@
 		</div>
 	</div>
 
-	<Fold
+	<!-- The numbers: four figures, each a door to the page that holds the detail (the Schedule,
+	     People, Rota health, Training). The per-Sunday and per-job charts live on the Schedule and
+	     the Report, never repeated here (docs/DESIGN.md "Coordinator overview"). -->
+	<KpiStrip
 		tour="team-numbers"
 		class="s-12"
-		title="How the team is doing"
-		figure={needed ? `${data.openCount} open, ${filledWords}` : 'nothing yet'}
-	>
-		<div class="dash nums">
-			<h2 class="band s-12 nums-head">How the team is doing</h2>
-
-			<KpiStrip
-				class="s-12"
-				label="This rota at a glance"
-				items={[
-					{
-						label: 'Open slots',
-						sem: 'kpi-open',
-						value: data.openCount,
-						tone: data.openCount > 0 ? 'warn' : needed ? 'ok' : undefined,
-						hint:
-							data.openCount > 0
-								? `Next 8 weeks, on ${data.weeks.length} ${data.weeks.length === 1 ? 'Sunday' : 'Sundays'}`
-								: needed
-									? 'All filled for 8 weeks'
-									: 'No Sundays in the rota copy yet'
-					},
-					{
-						label: 'People on the rota',
-						sem: 'kpi-people',
-						value: data.onRotaCount,
-						tone: 'sky',
-						hint: 'From the Roster tab'
-					},
-					{
-						label: 'Signed in this month',
-						sem: 'kpi-signed-in',
-						value: data.signedInThisMonth,
-						tone: 'ok',
-						hint: `${data.signedIn} ${data.signedIn === 1 ? 'person has' : 'people have'} ever signed in`
-					},
-					{
-						label: 'Trained on a job',
-						sem: 'kpi-trained',
-						value: data.trainedCount,
-						hint: trainedHint
-					}
-				]}
-			/>
-
-			<Card
-				class="s-8 m-12"
-				sem="coverage"
-				title="Jobs filled each Sunday"
-				figure={filledWords}
-				figureTone={needed && filledPct === 100 ? 'ok' : 'default'}
-			>
-				{#if data.weekStats.length === 0}
-					<EmptyState title="No Sundays in the rota copy yet" icon="calendar">
-						They show up here after the next sync from the Sheet.
-					</EmptyState>
-				{:else}
-					<CoverageStrip weeks={data.weekStats} day={shortDay} />
-					<p class="quiet">
-						{#if worst}
-							Striped means still open. Most on {fmtDay(worst.date)}: {worst.open} of {worst.needed}.
-						{:else}
-							Every job is filled for the next eight weeks.
-						{/if}
-					</p>
-				{/if}
-			</Card>
-
-			<Card
-				class="s-4 m-12"
-				sem="by-job"
-				title="Coverage by job"
-				figure={needed ? `${filled} of ${needed}` : 'none yet'}
-			>
-				<div class="bars">
-					{#each data.jobStats as j (j.job)}
-						<ProgressBar
-							value={j.filled}
-							max={j.needed}
-							label={j.job}
-							unit="filled"
-							tone={j.tone}
-							status={!j.needed
-								? undefined
-								: j.filled >= j.needed
-									? 'Full'
-									: `${j.needed - j.filled} open`}
-							statusTone={j.filled >= j.needed ? 'ok' : 'warn'}
-						/>
-					{/each}
-				</div>
-			</Card>
-
-			<Card
-				class="s-8 m-12"
-				sem="training-by-job"
-				title="Training by job"
-				figure="{data.trainedCount} trained"
-			>
-				<div class="bars">
-					{#each data.trainStats as t (t.job)}
-						<ProgressBar
-							value={t.trained}
-							max={trainMax}
-							label={t.job}
-							unit={t.learning > 0 ? `trained, and ${t.learning} learning` : 'trained'}
-							tone={t.tone}
-						/>
-					{/each}
-				</div>
-			</Card>
-
-			<SignInCard
-				class="s-4 m-12"
-				signedIn={data.signedIn}
-				onRota={data.onRotaCount}
-				thisMonth={data.signedInThisMonth}
-				recent={data.signIns.slice(0, 2)}
-				ago={(iso) => fmtAgo(iso, now)}
-			/>
-		</div>
-	</Fold>
+		label="The team at a glance"
+		items={[
+			{
+				label: 'Open slots',
+				sem: 'kpi-open',
+				value: data.openCount,
+				tone: data.openCount > 0 ? 'warn' : needed ? 'ok' : undefined,
+				href: '/admin/schedule',
+				hint:
+					data.openCount > 0
+						? `Next 8 weeks, on ${data.weeks.length} ${data.weeks.length === 1 ? 'Sunday' : 'Sundays'}`
+						: needed
+							? 'All filled for 8 weeks'
+							: 'No Sundays in the rota copy yet'
+			},
+			{
+				label: 'People on the rota',
+				sem: 'kpi-people',
+				value: data.onRotaCount,
+				tone: 'sky',
+				href: '/admin/people',
+				hint: 'See everyone in People'
+			},
+			{
+				label: 'Signed in this month',
+				sem: 'kpi-signed-in',
+				value: data.signedInThisMonth,
+				tone: 'ok',
+				href: '/admin/health',
+				hint: `${data.signedIn} ${data.signedIn === 1 ? 'person has' : 'people have'} ever signed in`
+			},
+			{
+				label: 'Trained on a job',
+				sem: 'kpi-trained',
+				value: data.trainedCount,
+				href: '/admin/training',
+				hint: trainedHint
+			}
+		]}
+	/>
 </div>
 
 <Sheet
@@ -511,12 +411,6 @@
 	.jobs {
 		margin-inline: calc(var(--card-pad) * -1);
 	}
-	/* The fold's bar already says it on a phone. */
-	@media (max-width: 1023.98px) {
-		.nums-head {
-			display: none;
-		}
-	}
 	.quiet {
 		margin: 0;
 		color: var(--ink2);
@@ -524,14 +418,10 @@
 	.quiet.pad {
 		padding: var(--s-5);
 	}
-	.bars,
 	.att .body {
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-2);
-	}
-	.bars {
-		gap: var(--s-4);
 	}
 	.more {
 		padding: var(--s-2) var(--card-pad);
