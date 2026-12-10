@@ -1,5 +1,5 @@
 // The team directory (/my/team, capability team.directory): who everyone is and what they do.
-// Signed-in team members only; the worship team and church staff do not have it. Contact
+// Signed-in team members only, the worship team included (2026-12-09); church staff do not have it. Contact
 // details are in the data only where the person switched them on (loadDirectory), never away
 // dates. The Church staff list (staff.edit, published only) sits under the team. Coordinators
 // (profiles.moderate) may hide or show again a picture or words.

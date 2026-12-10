@@ -804,12 +804,12 @@ describe('search and For you for the worship team', () => {
 		const index = (await res.json()) as { items: { kind: string; href: string }[] };
 		const text = JSON.stringify(index);
 		const kinds = new Set(index.items.map((i: { kind: string }) => i.kind));
-		expect(kinds.has('person')).toBe(false);
+		// People are in the directory the worship team now has (names only: the leak list below holds).
 		expect(kinds.has('sunday')).toBe(false);
 		expect(kinds.has('shoot')).toBe(false);
 		for (const leak of [
 			'example.com',
-			'Riley',
+			// (A Roster first name may appear: the worship team has the directory since 2026-12-09.)
 			'Sound only secret',
 			'/admin/schedule',
 			'/admin/people',

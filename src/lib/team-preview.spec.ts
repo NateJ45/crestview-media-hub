@@ -61,7 +61,7 @@ describe('previewFor: the personas', () => {
 		const p = previewFor(rolesOf('guest', ['worshipLead'], ['worship:lead']), on);
 		expect(ids(p)).toEqual(['worship', 'admin']);
 		expect(labels(view(p, 'worship').bar)).toEqual(['Overview', 'Order', 'Academy']);
-		expect(labels(view(p, 'worship').more)).toEqual(['News']);
+		expect(labels(view(p, 'worship').more)).toEqual(['News', 'Team', 'Help']);
 		expect(view(p, 'admin').title).toBe('Editing');
 		expect(p.who).toEqual(['Worship leader']);
 	});

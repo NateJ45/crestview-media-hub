@@ -108,9 +108,13 @@ describe('buildSearchIndex', () => {
 		const pat = items.find((i) => i.key === 'member:Pat')!;
 		expect(pat.title).toBe('Patty Example');
 		expect(everything(items)).not.toMatch(/555|@example\.com/);
-		// The worship team has no directory at all.
+		// The worship team has the directory since 2026-12-09: same people, still no contacts.
 		const worship = (await index(['guest', 'worship'], 'Robin')).items;
-		expect(worship.some((i) => i.kind === 'person')).toBe(false);
+		expect(everything(worship)).not.toMatch(/555|@example\.com/);
+		// Church staff have no directory.
+		expect((await index(['guest', 'viewer'], null)).items.some((i) => i.kind === 'person')).toBe(
+			false
+		);
 	});
 
 	it('gives church staff off the rota guides and pages, no team screens or Sundays', async () => {

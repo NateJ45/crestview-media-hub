@@ -297,7 +297,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 
 ## Profiles and team directory
 
-- docs/REFERENCE.md "Profiles and team directory". `/my/team` and avatars are signed-in team only (`team.directory`): never public, never in a public page block, never for the worship team or church staff.
+- docs/REFERENCE.md "Profiles and team directory". `/my/team` and avatars are signed-in team only (`team.directory`): never public, never in a public page block, never for church staff. The worship team (band and choir, on the Roster or off it) is in it since 2026-12-09: off-Roster people are listed by first name and last initial only, no contacts or words, and never a youth guest (`offRosterTeam`).
 - Leaders see one person once (2026-12-09): the directory panel's "For leaders" (`LeaderGlance`, GET `/my/team/leader`, `rota.read`, `leaderGlance`) is read only, keeps a locked under-18's email off (`sharingIsLocked`), says "Under 18" only to `minors.read` and never reads the guardian; writes stay on `/admin/people/<name>`.
 - The person edited is always `personKey(locals)`, never a form field (the hide action's `person` is the one moderation target, `profiles.moderate`, audited, nothing deleted: some members are minors).
 - Contact switches default off; an unshared email or phone must never reach page data, search or a card. Search items carry no free text and no contacts. Never away dates.
@@ -310,7 +310,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - The newcomer, buddy and sender are always `locals.rota` (or the person key), never a form field. Volunteers see buddy and coordinator by first name only; "How was it?" is for coordinators (`newcomers.manage`).
 - Enquiry-to-Roster matching stays on the server (`enquiryTodos`) and returns only the Roster name; it needs `enquiries.read` and `rota.read`. Never show it to anyone else.
 - The pack's starting wording in `src/lib/first-sunday.ts` stays generic (public repo): real directions are typed into `/admin/first-sunday`.
-- Feedback stays in the hub (`feedback.send`, `feedback.triage`, 10 a day each). Worship-only readers do not get these surfaces.
+- Feedback stays in the hub (`feedback.send`, `feedback.triage`, 10 a day each). The worship team has `feedback.send` since 2026-12-09 (the Feedback sheet, and `/worship-team/help` beside the band help cards); the triage board stays leaders'.
 
 ## Video review (built 2026-12-04, migration 0150)
 
@@ -458,7 +458,7 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 
 docs/REFERENCE.md "Team chat", DESIGN.md "Chat", SWITCH.md.
 
-- Worship leads are chat leaders (2026-12-05): `worship:lead` holds every `chat.*` capability, so a Worship leader (on the Roster or `guest:<id>` off it, `chat-leaders.ts`) is a leader in every door and chat person (`isLeader`, chip "Leader", no card or face unless the directory has them); a worship member has no chat; DMs stay private.
+- Worship leads are chat leaders (2026-12-05): `worship:lead` holds every `chat.*` capability, so a Worship leader (on the Roster or `guest:<id>` off it, `chat-leaders.ts`) is a leader in every door and chat person (`isLeader`, chip "Leader", no card or face unless the directory has them); a worship member (on the Roster or `guest:<id>`) has chat since 2026-12-09: the `team:worship` room, reactions, voice and @Hub, never the Leaders room or a leader's powers; direct messages stay Roster adults only (a guest has no rota name, so none); DMs stay private.
 - `src/lib/server/chat.ts` is the ONLY module that touches `chat_*` tables (a spec checks). The person is always `viewerOf(locals)` (`personKey`), never a form field. Every load, action and the JSON door `/my/chat/<kind>/<id>` re-derive access (`threadRoomAccess` / `accessForRoom`): switch on, `chat.read`, an under-18 refused while `chatMinors` is off (ask `minors.ts`, never read `minors`), then the subject's own check (`shoots.read`, `mayReadEventThread`). Never a second list of who may read a thread; every refusal is the same 404. A new room kind adds a resolver and one case in `accessForRoom`.
 - Plain text, `cleanBody`, links only via `segments`/`safeHref`, drawn as Svelte elements, never `{@html}`. First names only. The 8-a-minute limit is ONE guarded insert: keep it and its test. Nothing is deleted: take-down (writer) and hide (`chat.moderate`) keep the words for `chat.oversee`; audit rows ids only.
 - Step 4 (search, reports, `/admin/chat`): a search row's audience is `chat:<room>` and only `chatSearchTokens` (the `accessForRoom` doors) hands those out; messages never go to a model (`NOT_SENT`). A report is one guarded insert (10 a day), leaders only see the reporter, one decision (`settleReport`) closes all reports on a message, nothing is deleted, emailed or pushed. The oversight page counts rooms, never people; its one write is Show again.
@@ -499,7 +499,7 @@ docs/REFERENCE.md "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules 
 ## Document library
 
 - docs/REFERENCE.md "Document library". Every load, action and file route calls `requireCan`; every read in `server/library.ts` takes `priv`. Coordinator-only documents and their text, titles and ids never reach anyone else; keep the tests in `library.spec.ts`.
-- Worship-only readers get no library. Public pages never link to or serve library files. Extracted text and summaries are drawn as text, never `{@html}`. File names are sanitised and never paths. Nothing goes to the Sheet.
+- The worship team reads the library (`library.read`, 2026-12-09). Public pages never link to or serve library files. Extracted text and summaries are drawn as text, never `{@html}`. File names are sanitised and never paths. Nothing goes to the Sheet.
 - Never put a real document, equipment detail, login, name or number in the repo, fixtures or tests. Manuals are link first; the app never downloads them. Archive, never delete.
 
 ## Assigned learning (built 2026-12-04)

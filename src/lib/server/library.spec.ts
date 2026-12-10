@@ -312,7 +312,12 @@ const locals = (roles: AnyRole[], rota: string | null = 'Pat'): App.Locals =>
 	}) as App.Locals;
 const VOLUNTEER = locals(['volunteer']);
 const COORD = locals(['coordinator'], 'Sam');
-const OUTSIDERS = [locals(['guest', 'worship'], null), locals(['guest', 'worshipLead'], null)];
+// The worship team reads the library since 2026-12-09 (never writes it), so it is no outsider.
+const WORSHIP_READERS = [
+	locals(['guest', 'worship'], null),
+	locals(['guest', 'worshipLead'], null)
+];
+const OUTSIDERS: App.Locals[] = [];
 const OTHERS = [locals(['guest', 'editor'], null), locals(['guest', 'viewer'], null)];
 
 const url = (path: string) => new URL(`https://hub.example${path}`);
@@ -410,10 +415,7 @@ describe('visibility', () => {
 		expect(JSON.stringify(volunteer)).not.toContain('Quiet contract');
 		const sam = await index(['coordinator'], 'Sam');
 		expect(sam.items.filter((i) => i.kind === 'document').length).toBe(2);
-		for (const who of [
-			['guest', 'worship'],
-			['guest', 'editor']
-		] as AnyRole[][]) {
+		for (const who of [['guest', 'editor']] as AnyRole[][]) {
 			const other = await buildSearchIndex(db, { roles: who, rota: null, today: '2026-11-29' });
 			expect(other.items.filter((i) => i.href.startsWith('/wiki/library'))).toEqual([]);
 		}
@@ -427,6 +429,7 @@ describe('visibility', () => {
 		expect(await get(VOLUNTEER, open)).toBe(200);
 		expect(await get(COORD, hidden)).toBe(200);
 		expect(await get(locals([], null), open)).toBe(303);
+		for (const who of WORSHIP_READERS) expect(await get(who, open)).toBe(200);
 		for (const who of [...OUTSIDERS, ...OTHERS]) {
 			expect(await get(who, open)).toBe(403);
 			expect(await status(() => listPage.load(event(who, '/wiki/library')))).toBe(403);
@@ -522,7 +525,7 @@ describe('the search seam', () => {
 		expect(await titles({ room: 'Middle Sanctuary' })).toEqual(['Camera two']);
 		expect(await titles({ status: 'current' })).toEqual(['Camera one']);
 		expect(await titles({ limit: 1 })).toEqual(['Camera one']);
-		expect(await searchLibrary(db, { roles: ['guest', 'worship'] }, 'camera')).toEqual([]);
+		expect(await searchLibrary(db, { roles: ['guest', 'editor'] }, 'camera')).toEqual([]);
 	});
 
 	it('hands an indexer a row per document and per PDF page, marked with who may see it', async () => {

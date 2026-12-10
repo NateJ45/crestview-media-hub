@@ -51,7 +51,9 @@ describe('routes', () => {
 		expect(toursFor('/admin', ['coordinator']).map((t) => t.id)).toEqual(['admin-today']);
 		// Roles are for admins: the capability decides, as on the page itself.
 		expect(toursFor('/admin/people/roles', ['coordinator'])).toEqual([]);
-		expect(toursFor('/wiki/library', ['worship'])).toEqual([]);
+		// The worship team reads the library too (2026-12-09), so its tour is theirs as well.
+		expect(toursFor('/wiki/library', ['worship']).map((t) => t.id)).toEqual(['library']);
+		expect(toursFor('/wiki/library', ['editor'])).toEqual([]);
 	});
 });
 
