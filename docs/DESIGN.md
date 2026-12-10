@@ -748,7 +748,7 @@ page, never a second menu.
   `media-team-logo-mark.svg` (line in `currentColor`; `site/Logo.svelte` on the public pages).
   Never type "Media Team" beside it, never redraw or recolour the mark, and keep it at 30px tall
   or more where there is room, so the line stays readable (28px in the public corner on small phones).
-  Emails cannot show an SVG, so they use `static/email/media-team-logo-ondark.png` (the on-dark
+  Emails cannot show an SVG, so they use `static/email/media-worship-logo-ondark.png` (the on-dark
   lockup at 3x for a 176 by 43 slot on the navy band, drawn by `scripts/email-logo.mjs`;
   `EMAIL_LOGO_PATH` in `server/email-kit.ts`; "Emails" below). Emails already sent point at
   the older `static/email/media-team-logo.png` too, so keep both files and their paths if the

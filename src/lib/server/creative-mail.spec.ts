@@ -102,7 +102,7 @@ describe('shoot week', () => {
 		const mails = sent();
 		expect(mails.map((m) => m.to[0]).sort()).toEqual(['jordan@example.org', 'sam@example.org']);
 		const sam = mails.find((m) => m.to[0] === 'sam@example.org')!;
-		expect(sam.from).toBe('"Crestview Media, Creative team" <media@example.org>');
+		expect(sam.from).toBe('"Crestview Creative team" <media@example.org>');
 		expect(sam.text).toContain('Choir night');
 		expect(sam.text).toContain('https://hub.example.org/my/shoots');
 		expect(sam.text).toContain('YOUR SUNDAY');

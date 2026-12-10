@@ -237,6 +237,8 @@ describe('the emails', () => {
 			codeSeconds: 600
 		});
 		expect(child.subject).toBe('Sam is signing in to the Crestview Media & Worship hub');
+		// The sender name is the hub's own, never whatever name the MAIL_FROM secret carries.
+		expect(m.fromName).toBe('Crestview Media & Worship');
 	});
 
 	it('greets a Roster reader by first name, escaped, and only when given a name', async () => {
@@ -276,6 +278,7 @@ describe('the emails', () => {
 		expect(m.html).not.toContain('<script>');
 		expect(m.html).toContain('&lt;script&gt;');
 		expect(m.text).toContain('Creative team');
+		expect(m.fromName).toBe('Crestview Media & Worship');
 		expect(m.text).toContain('https://hub.example.org/admin/enquiries');
 	});
 });

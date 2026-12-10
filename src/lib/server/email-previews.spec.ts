@@ -180,7 +180,7 @@ describe('logo', () => {
 		const origin = 'https://hub.example.test';
 		const p = buildFriday({ name: 'Sam', row, jobs: [job], links, origin })!;
 		expect(p.html).toContain(
-			`<img src="${origin}/email/media-team-logo-ondark.png" alt="Crestview Media &amp; Worship" width="176" height="43"`
+			`<img src="${origin}/email/media-worship-logo-ondark.png" alt="Crestview Media &amp; Worship" width="176" height="43"`
 		);
 	});
 	it('types the team name when the email has no hub address', () => {
@@ -262,7 +262,7 @@ describe('the email design system (2026-12-08)', () => {
 			assets: 'http://127.0.0.1:5173',
 			blocks: []
 		});
-		expect(html).toContain('src="http://127.0.0.1:5173/email/media-team-logo-ondark.png"');
+		expect(html).toContain('src="http://127.0.0.1:5173/email/media-worship-logo-ondark.png"');
 		expect(html).toContain(`href="${origin}"`);
 	});
 	it('gives Gmail a go-to button as microdata, never a script', () => {
