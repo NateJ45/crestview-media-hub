@@ -1,6 +1,6 @@
 // My Sundays (docs/REFERENCE.md "Worship band rota", step 3): the person's own band seats with
 // "I'll be there", "I can't make it" (and who could cover), open seats to offer for, and swaps. The
-// person is always `locals.rota`. Leaders (`band.manage`) answer offers and swaps from here too.
+// person is always `bandWho(locals)`. Leaders (`band.manage`) answer offers and swaps from here too.
 // Dark behind `bandRota`; every load AND action goes through `requireBand`.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
@@ -22,7 +22,7 @@ import {
 	swapChoices,
 	withdrawBandSwap
 } from '#lib/server/band-member.js';
-import { bandBy, requireBand } from '#lib/server/band-route.js';
+import { bandBy, requireBand, bandWho } from '#lib/server/band-route.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const WEEKS = 8;
@@ -34,7 +34,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	depends('band:data');
 	const today = todayIso();
 	const to = addDays(today, WEEKS * 7 - 1);
-	const rota = locals.rota ?? '';
+	const rota = bandWho(locals);
 	const [positions, seats, open, swaps] = await Promise.all([
 		listPositions(env.DB),
 		rota ? mySundays(env.DB, rota, today, to) : [],
@@ -61,23 +61,23 @@ const GONE = 'That seat is not yours any more. The page shows what is there now.
 export const actions: Actions = {
 	confirm: async ({ request, locals, url }) => {
 		await requireBand(locals, url, 'band.read');
-		if (!locals.rota) return fail(403, { message: 'You are not on the band rota.' });
+		if (!bandWho(locals)) return fail(403, { message: 'You are not on the band rota.' });
 		const f = await request.formData();
 		const key = text(f, 'serviceKey');
 		if (!parseServiceKey(key)) return fail(400, { message: 'That service is not there.' });
 		const on = text(f, 'on') !== 'no';
-		const r = await setBandConfirm(env.DB, { rota: locals.rota, serviceKey: key, on });
+		const r = await setBandConfirm(env.DB, { rota: bandWho(locals), serviceKey: key, on });
 		if (!r.ok) return fail(409, { message: GONE });
 		return { message: on ? 'Thanks, you are down as there.' : 'Taken back.' };
 	},
 	decline: async ({ request, locals, url }) => {
 		await requireBand(locals, url, 'band.read');
-		if (!locals.rota) return fail(403, { message: 'You are not on the band rota.' });
+		if (!bandWho(locals)) return fail(403, { message: 'You are not on the band rota.' });
 		const f = await request.formData();
 		const key = text(f, 'serviceKey');
 		if (!parseServiceKey(key)) return fail(400, { message: 'That service is not there.' });
 		const on = text(f, 'on') !== 'no';
-		const r = await setBandDecline(env.DB, { rota: locals.rota, serviceKey: key, on });
+		const r = await setBandDecline(env.DB, { rota: bandWho(locals), serviceKey: key, on });
 		if (!r.ok) return fail(409, { message: GONE });
 		return {
 			message: on
@@ -87,19 +87,19 @@ export const actions: Actions = {
 	},
 	offer: async ({ request, locals, url }) => {
 		await requireBand(locals, url, 'band.read');
-		if (!locals.rota) return fail(403, { message: 'You are not on the band rota.' });
+		if (!bandWho(locals)) return fail(403, { message: 'You are not on the band rota.' });
 		const f = await request.formData();
 		const on = text(f, 'on') !== 'no';
-		const r = await setBandOffer(env.DB, { rota: locals.rota, slotId: num(f, 'slotId'), on });
+		const r = await setBandOffer(env.DB, { rota: bandWho(locals), slotId: num(f, 'slotId'), on });
 		if (!r.ok) return fail(409, { message: 'That seat is not open any more.' });
 		return { message: on ? 'Thanks. The worship leader can see you can do this.' : 'Withdrawn.' };
 	},
 	swap: async ({ request, locals, url }) => {
 		await requireBand(locals, url, 'band.read');
-		if (!locals.rota) return fail(403, { message: 'You are not on the band rota.' });
+		if (!bandWho(locals)) return fail(403, { message: 'You are not on the band rota.' });
 		const f = await request.formData();
 		const r = await askBandSwap(env.DB, {
-			rota: locals.rota,
+			rota: bandWho(locals),
 			slotId: num(f, 'slotId'),
 			withSlotId: num(f, 'withSlotId')
 		});
@@ -108,9 +108,9 @@ export const actions: Actions = {
 	},
 	unswap: async ({ request, locals, url }) => {
 		await requireBand(locals, url, 'band.read');
-		if (!locals.rota) return fail(403, { message: 'You are not on the band rota.' });
+		if (!bandWho(locals)) return fail(403, { message: 'You are not on the band rota.' });
 		const f = await request.formData();
-		await withdrawBandSwap(env.DB, locals.rota, num(f, 'id'));
+		await withdrawBandSwap(env.DB, bandWho(locals), num(f, 'id'));
 		return { message: 'Swap withdrawn.' };
 	},
 	// Leaders answer a swap here; offers and declines are settled on the Schedule desk.

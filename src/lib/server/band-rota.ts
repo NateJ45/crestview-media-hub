@@ -26,8 +26,12 @@ import {
 } from '#lib/band.js';
 import type { HubSettings } from '#lib/hub-settings.js';
 import type { Person, Snapshot } from '#lib/rota-types.js';
+import { isGuestKey } from '#lib/worship-access.js';
+import { bandFirst, bandShort, guestExists, guestNames } from './band-names.js';
 import { audit, listPeople, servicesInRange } from './db.js';
+import { worshipGuests } from './event-guests.js';
 import { getHubSettings } from './hub-settings.js';
+import { personKeyOf } from './teams-screen.js';
 
 /** Is the band rota switched on? Off is the default. */
 export const bandOn = (s: Pick<HubSettings, 'bandRota'> | null | undefined): boolean =>
@@ -83,10 +87,13 @@ export async function listBandMembers(db: D1Database): Promise<BandMember[]> {
 export type MemberResult =
 	{ ok: true; changed: boolean } | { ok: false; reason: 'not-roster' | 'stale'; now?: boolean };
 
+// A band member is a Roster rota name or `guest:<sign-in id>` (a worship person off the Roster who has
+// signed in; their key is `personKey(locals)`). The columns named `rota` hold either.
+
 /**
  * Put someone on the band rota or take them off. `expected` is what the caller saw (on or off):
- * a stale answer changes nothing and says what is held now. Only a person the Roster holds can be
- * added. Taking off archives the row; adding again revives it. The audit row carries the rota name
+ * a stale answer changes nothing and says what is held now. Only a person the Roster holds, or a
+ * signed-in worship person (`guest:<id>` that exists in the sign-in table), can be added. Taking off archives the row; adding again revives it. The audit row carries the rota name
  * as an id would, never an email.
  */
 export async function setBandMember(
@@ -108,10 +115,12 @@ export async function setBandMember(
 	if (current !== i.expected) return { ok: false, reason: 'stale', now: current };
 	if (current === i.on) return { ok: true, changed: false };
 	if (i.on) {
-		const known = await db
-			.prepare(`SELECT 1 AS x FROM people WHERE lower(trim(rota)) = ?`)
-			.bind(rota.toLowerCase())
-			.first();
+		const known = isGuestKey(rota)
+			? await guestExists(db, rota)
+			: await db
+					.prepare(`SELECT 1 AS x FROM people WHERE lower(trim(rota)) = ?`)
+					.bind(rota.toLowerCase())
+					.first();
 		if (!known && !i.rosterAccepted) return { ok: false, reason: 'not-roster' };
 		const had = state.memberRows.has(rota);
 		const res = had
@@ -639,8 +648,14 @@ export async function setBandService(
 
 export interface BandPerson {
 	rota: string;
-	/** Roster full name; the Roster's own. */
+	/** Roster full name; the Roster's own (a guest: the name on their sign-in). */
 	full: string;
+	/** First name and last initial, for lists. */
+	label: string;
+	/** First name only ("Worship team" for a guest with no name). */
+	first: string;
+	/** A worship person off the Roster, keyed `guest:<id>`. */
+	guest: boolean;
 	/** Private (`band.people` only): '' for anyone else. */
 	email: string;
 	since: string;
@@ -664,6 +679,16 @@ export async function listBandPeople(
 			.all<{ rota: string; position_id: string; level: string }>()
 	]);
 	const by = new Map(people.map((p) => [p.rota, p]));
+	const names = await guestNames(
+		db,
+		members.map((m) => m.rota)
+	);
+	const emails = opts.withContact
+		? await guestEmails(
+				db,
+				members.map((m) => m.rota)
+			)
+		: new Map();
 	const sk = new Map<string, Record<string, SkillLevel>>();
 	for (const s of skills.results ?? [])
 		if (isSkillLevel(s.level))
@@ -672,10 +697,14 @@ export async function listBandPeople(
 	return {
 		members: members.map((m) => {
 			const p = by.get(m.rota);
+			const guest = isGuestKey(m.rota);
 			return {
 				rota: m.rota,
-				full: p?.full ?? m.rota,
-				email: opts.withContact ? (p?.email ?? '') : '',
+				full: guest ? bandShort(names, m.rota) : (p?.full ?? m.rota),
+				label: bandShort(names, m.rota),
+				first: bandFirst(names, m.rota),
+				guest,
+				email: opts.withContact ? (guest ? (emails.get(m.rota) ?? '') : (p?.email ?? '')) : '',
 				since: m.since,
 				maxPerMonth: m.maxPerMonth,
 				services: m.services,
@@ -686,6 +715,61 @@ export async function listBandPeople(
 		}),
 		others: people.filter((p) => !live.has(p.rota)).map((p) => p.rota)
 	};
+}
+
+async function guestEmails(db: D1Database, keys: string[]): Promise<Map<string, string>> {
+	const ids = new Map(keys.filter(isGuestKey).map((k) => [k.slice('guest:'.length), k]));
+	const out = new Map<string, string>();
+	if (!ids.size) return out;
+	const r = await db
+		.prepare(`SELECT id, email FROM "user" WHERE id IN (SELECT value FROM json_each(?))`)
+		.bind(JSON.stringify([...ids.keys()]))
+		.all<{ id: string; email: string | null }>()
+		.then((x) => x.results ?? [])
+		.catch(() => []);
+	for (const u of r) if (ids.has(u.id)) out.set(ids.get(u.id)!, u.email ?? '');
+	return out;
+}
+
+export interface BandGuestPick {
+	/** Opaque key (`personKeyOf`), never the sign-in id. */
+	key: string;
+	label: string;
+}
+
+/** Signed-in worship people off the Roster a leader may add to the band: opaque keys, short names. */
+export async function bandGuestPicks(db: D1Database, salt: string): Promise<BandGuestPick[]> {
+	const [people, state] = await Promise.all([listPeople(db), readBand(db)]);
+	const guests = (await worshipGuests(db, people)).filter((g) => !state.members.has(g.key));
+	const names = await guestNames(
+		db,
+		guests.map((g) => g.key)
+	);
+	return Promise.all(
+		guests.map(async (g) => ({
+			key: await personKeyOf(salt, g.key),
+			label: bandShort(names, g.key)
+		}))
+	);
+}
+
+/**
+ * The band person behind what a leader's form posted: an opaque guest key made by `bandGuestPicks`
+ * (or the same key of a live guest member), else a Roster rota name as typed. Null when it names
+ * nobody.
+ */
+export async function resolveBandPerson(
+	db: D1Database,
+	salt: string,
+	posted: string
+): Promise<string> {
+	const k = posted.trim();
+	if (!/^[0-9a-f]{20}$/.test(k)) return k;
+	const [people, state] = await Promise.all([listPeople(db), readBand(db)]);
+	const guests = await worshipGuests(db, people);
+	const candidates = [...guests.map((g) => g.key), ...state.members].filter(isGuestKey);
+	for (const c of candidates) if ((await personKeyOf(salt, c)) === k) return c;
+	return '';
 }
 
 /** The most a month a member will serve: their band answer, else the Roster's, else 0 (none). */

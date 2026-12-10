@@ -19,6 +19,8 @@ import {
 	setBandSlot
 } from '#lib/server/band-rota.js';
 import { bandBy, requireBand } from '#lib/server/band-route.js';
+import { bandShort, guestNames } from '#lib/server/band-names.js';
+import { isGuestKey } from '#lib/worship-access.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const BAND_WEEKS = 8;
@@ -45,9 +47,16 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		skills: m.skills
 	}));
 	const mine = new Set(members.map((m) => m.rota));
+	// A worship person off the Roster has no Roster name: first name and last initial from their sign-in.
+	const guests = [
+		...new Set([...services.flatMap((s) => s.seats.map((x) => x.person)), ...mine])
+	].filter(isGuestKey);
+	const names = await guestNames(env.DB, guests);
+	const labels = Object.fromEntries(guests.map((g) => [g, bandShort(names, g)]));
 	return {
 		today,
 		canManage,
+		labels,
 		positions,
 		members,
 		// Only a band member's away dates, and only to the people who plan the band.
