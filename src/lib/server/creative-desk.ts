@@ -57,6 +57,33 @@ export interface CreativeDesk {
 	}[];
 }
 
+type Sched = Awaited<ReturnType<typeof scheduleData>>;
+
+/** "Can't make it" on a Photo or Video job the next service day (the Swap Log, as on AV). */
+export function creativeCantsOf(sched: Sched | null): { person: string; slot: string }[] {
+	if (!sched) return [];
+	const next = sched.services[0]?.date ?? null;
+	return sched.services
+		.filter((s) => s.date === next)
+		.flatMap((s) =>
+			Object.entries(sched.states[s.id] ?? {})
+				.filter(([k, st]) => slotTeam(k) === 'creative' && st?.status === 'cant')
+				.map(([k, st]) => ({ person: st!.who, slot: k }))
+		);
+}
+
+/** The service day and person of each Photo or Video "can't make it" (the For you item and push). */
+export async function creativeCants(
+	db: D1Database,
+	today: string
+): Promise<{ day: string; person: string }[]> {
+	const sched = await scheduleData(db, today, ADMIN_WEEKS, new Date(), 'creative').catch(
+		() => null
+	);
+	const day = sched?.services[0]?.date;
+	return day ? creativeCantsOf(sched).map((c) => ({ day, person: c.person })) : [];
+}
+
 /** The Creative Today's rows. `roles` must lead Creative (the page checks `requireLead`). */
 export async function creativeDesk(
 	db: D1Database,
@@ -82,15 +109,7 @@ export async function creativeDesk(
 	const weeks = sched ? creativeWeeks(Object.values(sched.gaps)) : [];
 	const next = sched?.services[0]?.date ?? null;
 	// "Can't make it" on a Photo or Video job the next service day (the Swap Log, as on AV).
-	const cant = sched
-		? sched.services
-				.filter((s) => s.date === next)
-				.flatMap((s) =>
-					Object.entries(sched.states[s.id] ?? {})
-						.filter(([k, st]) => slotTeam(k) === 'creative' && st?.status === 'cant')
-						.map(([k, st]) => ({ person: st!.who, slot: k }))
-				)
-		: [];
+	const cant = creativeCantsOf(sched);
 	// The cover, swap and sign-off rows through the AV desk's own rules, cut to Creative jobs.
 	const cover = queueInputFrom(
 		{ confirmCard: { date: next, cant }, weeks, offers: [], signOffs, swaps },
