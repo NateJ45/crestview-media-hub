@@ -135,15 +135,6 @@ export const adminPages: AdminPage[] = [
 		lede: 'Where the hub and the rota Sheet disagree about who is away. Nothing changes on its own.'
 	},
 	{
-		href: '/admin/roster',
-		cap: 'rota.read',
-		teams: ['av'],
-		icon: 'team',
-		label: 'Roster',
-		title: 'Roster',
-		lede: 'Everyone on the Roster tab, with how they like to be reached.'
-	},
-	{
 		href: '/admin/enquiries',
 		cap: 'enquiries.read',
 		teams: ['av'],
@@ -177,7 +168,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'team',
 		label: 'People',
 		title: 'People',
-		lede: 'Everyone on the rota, one page each: jobs, learning, Sundays and how to reach them.'
+		lede: 'Everyone on the Roster in one list: status, services and limits change on the row, one page each for jobs, learning and Sundays.'
 	},
 	{
 		href: '/admin/new-people',
@@ -967,7 +958,6 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/people', label: 'Everyone' },
 			{ href: '/admin/creative/people' },
 			{ href: '/admin/new-people' },
-			{ href: '/admin/roster' },
 			{ href: '/admin/enquiries' },
 			{ href: '/admin/creative/enquiries' },
 			// Your team is the team lead's way in: a lead has no Roles tab but opens this one.

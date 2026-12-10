@@ -344,7 +344,7 @@ try {
 			{ name: 'better-auth.session_token', value: decodeURIComponent(coord), url: base }
 		]);
 		const page = await lead.newPage();
-		await page.goto(`${base}/admin/roster`, { waitUntil: 'load' });
+		await page.goto(`${base}/admin/people`, { waitUntil: 'load' });
 		const tr = page.locator('tbody tr[data-ctx]').first();
 		await tr.waitFor({ timeout: 10000 });
 		await tr.scrollIntoViewIfNeeded();
