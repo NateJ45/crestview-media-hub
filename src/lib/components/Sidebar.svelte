@@ -29,12 +29,14 @@
 	import {
 		frameSpace,
 		hasHomeSpace,
+		hasWorshipChoice,
 		HUB_SETTINGS,
 		hubGroups,
 		hubSettingsHref,
 		isHubPage,
 		leadGroups,
-		leadTeamFor
+		leadTeamFor,
+		worshipLeadGroups
 	} from '#lib/lead-nav.js';
 	import { hubHome } from '#lib/hub-home.js';
 	import {
@@ -51,6 +53,7 @@
 	import StudioCredit from './StudioCredit.svelte';
 	import { expand, slideMark } from '#lib/motion.js';
 	import { preloadData, shownPath } from '#lib/nav-pending.js';
+	import { notePage, preferFor } from '#lib/frame-space.svelte.js';
 	import type { FocusGroup, FocusSection } from '#lib/team-focus.js';
 	import type { NavItem } from '#lib/team.js';
 
@@ -66,7 +69,11 @@
 	// Leaders lead from their own workspace (lead-nav.ts): a leader page that runs a team is drawn
 	// in that team's frame with its Lead group; Hub settings, and everything for someone with no
 	// workspace of their own, is the hub frame ('admin' here).
-	const space = $derived(frameSpace(roles, path));
+	// A page both workspaces reach (Chat, the Academy, All leader pages) keeps the workspace the
+	// person is in (frame-space.svelte.ts): never its "home" team (2026-12-10).
+	const prefer = $derived(preferFor(page.data));
+	const space = $derived(frameSpace(roles, path, prefer));
+	$effect(() => notePage(roles, page.url.pathname));
 	const workspace = $derived<'team' | 'worship' | 'admin'>(space === 'hub' ? 'admin' : space);
 	const homeSpace = $derived(hasHomeSpace(roles));
 	// Unread "For you" items (team layout data; for-you.ts).
@@ -89,13 +96,13 @@
 		return currentTeam(path, teamSpaces, navData.navTeam);
 	});
 	const flags = $derived((page.data as { adminFlags?: AdminFlags }).adminFlags);
-	// The Lead group: the leader destinations that run the team this frame shows (a worship leader
-	// with no Sundays gets theirs in the Worship workspace).
+	// The Lead group: the leader destinations that run the team this frame shows. The Worship
+	// workspace has its own (the band desk first: worshipLeadGroups), for anyone who leads there.
 	const lead = $derived(
 		workspace === 'team'
 			? leadGroups(roles, team && isLeaderTeam(team) ? team : undefined, flags)
-			: workspace === 'worship' && !canTeam
-				? leadGroups(roles, undefined, flags)
+			: workspace === 'worship'
+				? worshipLeadGroups(roles, flags)
 				: []
 	);
 	// The hub frame: Hub settings for leaders with a workspace; everything for someone with none.
@@ -125,13 +132,15 @@
 	// Hub settings has a way back to the workspace the person leads from.
 	const back = $derived(
 		workspace === 'admin' && homeSpace
-			? canTeam
+			? canTeam && !(canWorship && prefer === 'worship')
 				? { href: '/my', label: `Back to ${WORKSPACE_LABELS[team ?? 'av']}` }
 				: { href: '/worship-team', label: 'Back to Worship' }
 			: null
 	);
 	// A team workspace is switched with a small form (POST /my/nav/team, which stores the choice);
-	// with one team there is nothing to store, so it is a link like Worship.
+	// with one team and no Worship there is nothing to store, so it is a link. Someone with Sundays
+	// and Worship stores that choice too (`worship`), so a shared page keeps the right frame.
+	const worshipChoice = $derived(hasWorshipChoice(roles));
 	interface Option {
 		id: string;
 		href: string;
@@ -147,9 +156,25 @@
 					team: t
 				}))
 			: canTeam
-				? [{ id: 'team', href: '/my', label: WORKSPACE_LABELS[teamSpaces[0] ?? 'av'] }]
+				? [
+						{
+							id: 'team',
+							href: '/my',
+							label: WORKSPACE_LABELS[teamSpaces[0] ?? 'av'],
+							team: worshipChoice ? (teamSpaces[0] ?? 'av') : undefined
+						}
+					]
 				: []),
-		...(canWorship ? [{ id: 'worship', href: '/worship-team', label: 'Worship' }] : [])
+		...(canWorship
+			? [
+					{
+						id: 'worship',
+						href: '/worship-team',
+						label: 'Worship',
+						team: worshipChoice ? ('worship' as const) : undefined
+					}
+				]
+			: [])
 	]);
 	// The team and worship workspaces share one shape: Schedule, Academy, Team. Church staff
 	// off the rota have only the guides.
@@ -259,7 +284,11 @@
 	let wsButton = $state<HTMLButtonElement>();
 	let wsMenu = $state<HTMLElement>();
 	const isOnOption = (o: Option) =>
-		o.team ? workspace === 'team' && o.team === team : o.id === workspace;
+		o.id === 'worship'
+			? workspace === 'worship'
+			: o.team
+				? workspace === 'team' && (o.id === 'team' || o.team === team)
+				: o.id === workspace;
 	const currentOption = $derived(options.find(isOnOption) ?? options[0]);
 	const menuLinks = () => Array.from(wsMenu?.querySelectorAll<HTMLElement>('.ws-opt') ?? []);
 	function closeMenu(refocus = false) {
@@ -397,7 +426,7 @@
 	data-academy-rows={workspace !== 'admin' && inAcademy ? '' : undefined}
 >
 	<a
-		href={hubHome(roles, path)}
+		href={hubHome(roles, path, workspace === 'worship')}
 		class="brand"
 		aria-label="Crestview Media &amp; Worship, hub home"
 		data-launch-target

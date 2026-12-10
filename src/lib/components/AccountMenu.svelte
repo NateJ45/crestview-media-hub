@@ -6,6 +6,7 @@
 	// Not role="menu": it holds radio groups, so it is a labelled panel and Tab moves through it.
 	// Esc closes and returns focus to the row (the popover does that; the Sheet is a dialog).
 	import { page } from '$app/state';
+	import { preferFor } from '#lib/frame-space.svelte.js';
 	import Icon from './Icon.svelte';
 	import ThemeChoice from './ThemeChoice.svelte';
 	import TextSizeChoice from './TextSizeChoice.svelte';
@@ -40,7 +41,7 @@
 		placement === 'rail'
 			? switchOptions(
 					roles,
-					railWorkspace(roles, page.url.pathname),
+					railWorkspace(roles, page.url.pathname, preferFor(page.data)),
 					can(roles, 'admin.enter') ? (adminGroupsFor(roles)[0]?.href ?? null) : null
 				)
 			: []

@@ -75,7 +75,7 @@ describe('who may keep the list', () => {
 			expect(can(roles as never, 'choir.manage')).toBe(false);
 	});
 
-	it('sits on the Band tab of the Schedule destination behind its own capability', () => {
+	it('sits in the Band destination behind its own capability', () => {
 		const page = adminPages.find((p) => p.href === '/admin/worship/band/choir');
 		expect(page?.cap).toBe('choir.manage');
 	});

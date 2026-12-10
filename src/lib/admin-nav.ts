@@ -354,7 +354,7 @@ export const adminPages: AdminPage[] = [
 		lede: 'The orders of worship and blocking chart from the planner, per Sunday, as they came in.'
 	},
 	// The worship band desk (docs/DESIGN.md "Band desk", docs/REFERENCE.md "Worship band rota"). The
-	// band is not a Leaders desk (no `teams`): a worship lead reaches it from the Schedule destination,
+	// band is not a Leaders desk (no `teams`): its own Band destination, led from the Worship workspace,
 	// and every page and action checks its own capability and the hub setting `bandRota` (off: 404).
 	{
 		href: '/admin/worship/band',
@@ -822,9 +822,16 @@ export function currentAdminPage(pathname: string): AdminPage {
 // The order matters: the phone bar takes the first three destinations the viewer may open.
 
 export type AdminGroupKey =
-	'today' | 'schedule' | 'people' | 'academy' | 'content' | 'insights' | 'setup';
+	'today' | 'schedule' | 'band' | 'people' | 'academy' | 'content' | 'insights' | 'setup';
 
-type GroupIcon = AdminIcon | 'wrench';
+type GroupIcon = AdminIcon | 'wrench' | 'music';
+
+/**
+ * The workspace a destination is led from (docs/DESIGN.md "Lead group and Hub settings"): the band
+ * desk is the Worship workspace's, so its pages draw in the Worship frame with Worship's Lead
+ * group lit, and the AV Team's Lead group leaves it out (2026-12-10).
+ */
+export type LeadSpace = 'team' | 'worship';
 
 /** Hub switches that decide whether a page exists (it 404s while off, so its tab is not drawn). */
 export type AdminSwitch = 'chat';
@@ -852,6 +859,8 @@ interface GroupDef {
 	icon: GroupIcon;
 	/** Sidebar section: the weekly running of the team, or looking after the hub. */
 	section: 'run' | 'manage';
+	/** Led from the Worship workspace (LeadSpace); left out, the team workspace. */
+	space?: LeadSpace;
 	/** The tabs, in order (five at most). */
 	tabs: TabDef[];
 	/** More views, behind the row's "More" menu. */
@@ -935,19 +944,6 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/creative/schedule', label: 'Sundays' },
 			{ href: '/admin/draft' },
 			{ href: '/admin/worship' },
-			// Band is one page with three views. It sits before Events so a worship lead's Schedule
-			// opens on it; Meetings moved behind More to keep the strip at five.
-			{
-				href: '/admin/worship/band',
-				label: 'Band',
-				children: [
-					{ href: '/admin/worship/band', label: 'Schedule' },
-					{ href: '/admin/worship/band/people', label: 'People' },
-					{ href: '/admin/worship/band/choir', label: 'Choir' },
-					{ href: '/admin/worship/band/enquiries', label: 'Sign-ups' },
-					{ href: '/admin/worship/band/setup', label: 'Setup' }
-				]
-			},
 			{
 				href: '/admin/events',
 				children: [{ href: '/admin/events' }, { href: '/admin/shoots' }]
@@ -1017,6 +1013,24 @@ const GROUPS: GroupDef[] = [
 			'/admin/courses/review': '/admin/courses',
 			'/admin/training/assigned': '/admin/training'
 		}
+	},
+	// The band desk (2026-12-10): its own destination, led from the Worship workspace, so a worship
+	// leader finds it under Worship's Lead group instead of inside AV's Plan Sundays. Five views as
+	// tabs (they were a second strip under one "Band" tab: three rows of navigation).
+	{
+		key: 'band',
+		label: 'Band',
+		blurb: 'The band rota, people, choir and sign-ups',
+		icon: 'music',
+		section: 'run',
+		space: 'worship',
+		tabs: [
+			{ href: '/admin/worship/band', label: 'Schedule' },
+			{ href: '/admin/worship/band/people', label: 'People' },
+			{ href: '/admin/worship/band/choir', label: 'Choir' },
+			{ href: '/admin/worship/band/enquiries', label: 'Sign-ups' },
+			{ href: '/admin/worship/band/setup', label: 'Setup' }
+		]
 	},
 	{
 		key: 'content',
@@ -1111,6 +1125,8 @@ export interface AdminGroup {
 	blurb?: string;
 	icon: GroupIcon;
 	section: 'run' | 'manage';
+	/** Led from the Worship workspace; undefined for the team workspace (GroupDef.space). */
+	space?: LeadSpace;
 	/** Where the destination opens: its first tab this person may open. */
 	href: string;
 	/** The tabs this person may open. */
@@ -1160,6 +1176,7 @@ export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
 		blurb: g.blurb,
 		icon: g.icon,
 		section: g.section,
+		space: g.space,
 		href: tabs[0].href,
 		tabs,
 		overflow,
@@ -1289,6 +1306,13 @@ export function adminViews(
 				? { href: p.href, label: p.label }
 				: null
 	};
+}
+
+/** A leader page led from the Worship workspace (the band desk). */
+export function isWorshipLeadPage(pathname: string): boolean {
+	if (!inAdmin(pathname)) return false;
+	const key = adminGroupOf(pathname);
+	return adminGroupsAll.find((g) => g.key === key)?.space === 'worship';
 }
 
 /** The pathname is inside the coordinator area. */

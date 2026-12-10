@@ -5,6 +5,7 @@
 	import { untrack } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
+	import { preferFor } from '#lib/frame-space.svelte.js';
 	import Spotlight from './Spotlight.svelte';
 	import TipPointer from './TipPointer.svelte';
 	import HelpSheet from './HelpSheet.svelte';
@@ -48,7 +49,7 @@
 				if (!data || tourStore.running) return;
 				const state = tourStore.view(data);
 				const roles = page.data.myRoles;
-				const workspace = railWorkspace(roles, here);
+				const workspace = railWorkspace(roles, here, preferFor(page.data));
 				const later = () => {
 					if (++tries < 40) timer = setTimeout(consider, 800);
 				};

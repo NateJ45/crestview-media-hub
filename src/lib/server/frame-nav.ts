@@ -5,7 +5,9 @@
 import { env } from 'cloudflare:workers';
 import { todayIso } from '#lib/server/db.js';
 import { can } from '#lib/capabilities.js';
-import { teamFocusOnFor, youthAccountOn } from '#lib/server/hub-settings.js';
+import { getHubSettings, teamFocusOnFor, youthAccountOn } from '#lib/server/hub-settings.js';
+import { bandOn } from '#lib/server/band-rota.js';
+import { hasWorshipChoice } from '#lib/lead-nav.js';
 import { getShowEverything } from '#lib/server/nav-prefs.js';
 import { getNavGroups } from '#lib/server/nav-groups.js';
 import { getNavTeam } from '#lib/server/nav-team.js';
@@ -53,18 +55,24 @@ export async function loadTeamSwitch(
 	locals: App.Locals,
 	rota: string | null | undefined
 ): Promise<{ navTeam: string | null; creativeSundays: boolean | undefined }> {
-	if (workspaceTeams(locals.roles).length < 2) return { navTeam: null, creativeSundays: undefined };
+	// Someone with Sundays and Worship reads it too: it may hold `worship` (lead-nav.ts).
+	if (workspaceTeams(locals.roles).length < 2 && !hasWorshipChoice(locals.roles))
+		return { navTeam: null, creativeSundays: undefined };
 	try {
 		const today = todayIso();
 		const [navTeam, creativeSundays] = await Promise.all([
 			getNavTeam(env.DB, personKey(locals)),
-			rota && locals.roles.includes('creative:member')
+			rota && locals.roles.includes('creative:member') && workspaceTeams(locals.roles).length > 1
 				? teamInputsFor(env.DB, { rota, email: locals.user?.email ?? '' }, today).then((inputs) =>
 						creativeHasSundays({ rota, today, ...inputs })
 					)
 				: false
 		]);
-		return { navTeam, creativeSundays };
+		// One team (and Worship): only the choice matters, the Creative test is for switchers.
+		return {
+			navTeam,
+			creativeSundays: workspaceTeams(locals.roles).length < 2 ? undefined : creativeSundays
+		};
 	} catch {
 		return { navTeam: null, creativeSundays: false };
 	}
@@ -91,19 +99,26 @@ export async function loadSideCard(locals: App.Locals): Promise<SideCard | null>
 
 /** Everything the frame's navigation reads, read together. */
 export async function loadFrameNav(locals: App.Locals, rota: string | null | undefined) {
-	const [focus, youthOn, sideCard, chatUnread, navGroups, teamSwitch] = await Promise.all([
+	const [focus, youthOn, sideCard, chatUnread, navGroups, teamSwitch, band] = await Promise.all([
 		loadFocus(locals, rota),
 		youthAccountOn(env.DB),
 		loadSideCard(locals),
 		can(locals.roles, 'chat.read') ? chatUnreadTotal(env.DB, viewerOf(locals)) : null,
 		getNavGroups(env.DB, personKey(locals)),
-		loadTeamSwitch(locals, rota)
+		loadTeamSwitch(locals, rota),
+		// The Worship frame's Band item (the band desk draws in that frame: lead-nav.ts).
+		can(locals.roles, 'band.read')
+			? getHubSettings(env.DB)
+					.then((s) => bandOn(s))
+					.catch(() => false)
+			: false
 	]);
 	return {
 		focus,
 		youthOn,
 		chatOn: chatUnread !== null,
 		chatUnread: chatUnread ?? 0,
+		bandOn: band,
 		navGroups,
 		...teamSwitch,
 		sideCard

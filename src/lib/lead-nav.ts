@@ -12,11 +12,19 @@ import {
 	adminGroupsFor,
 	currentLeadTeam,
 	inAdmin,
+	isWorshipLeadPage,
 	type AdminFlags,
 	type AdminGroup,
 	type AdminGroupKey
 } from '#lib/admin-nav.js';
-import { inWorship, leadsTraining, TEAM_TRAINING } from '#lib/team.js';
+import {
+	inWorship,
+	leadsTraining,
+	TEAM_TRAINING,
+	teamWorkspace,
+	workspaceCurrent,
+	worshipWorkspace
+} from '#lib/team.js';
 
 /** Which frame the page sits in. */
 export type FrameSpace = 'team' | 'worship' | 'hub';
@@ -49,20 +57,72 @@ export function isHubPage(pathname: string): boolean {
 	return inAdmin(pathname) && HUB_GROUPS.includes(adminGroupOf(pathname));
 }
 
+/** The two workspaces a person with Sundays and a worship role moves between. */
+export type HomeSpace = 'team' | 'worship';
+
 /**
- * The frame a page is drawn in. A leader page that runs a team sits in the team's own workspace;
- * a Hub settings page, and every leader page for someone with no workspace of their own, sit in
- * the hub frame.
+ * A page only the team workspace lists (My Sundays, the rota, Gear...): an item of
+ * `teamWorkspace` the Worship workspace does not also list. Shared places (Academy, Chat, the
+ * team directory, For you, the guides, Help, My details, Settings) are not.
  */
-export function frameSpace(roles: Roles, pathname: string): FrameSpace {
+export function teamOnlyPage(pathname: string): boolean {
+	const path = pathname.replace(/\/+$/, '') || '/';
+	if (path === '/my') return true;
+	// For you is the bell in both frames' rails, so it is shared too.
+	const shared = new Set([...worshipWorkspace.map((w) => w.href), '/my/for-you']);
+	return teamWorkspace.some(
+		(i) => i.href !== '/my' && !i.foot && !shared.has(i.href) && workspaceCurrent(path, i.href)
+	);
+}
+
+/**
+ * The workspace a page belongs to by itself, or null for a page reachable from both the team and
+ * the Worship workspace (2026-12-10, DESIGN.md "Team workspaces"): such a page never moves the
+ * person to another workspace, the frame keeps the one they are in (`frameSpace`'s `prefer`).
+ */
+export function pageSpace(roles: Roles, pathname: string): FrameSpace | null {
 	const r = roles ?? [];
 	const team = can(r, 'team.enter');
 	const worship = can(r, 'worship.enter');
 	if (inAdmin(pathname)) {
 		if (isHubPage(pathname) || (!team && !worship)) return 'hub';
-		return team ? 'team' : 'worship';
+		// The band desk is led from the Worship workspace (2026-12-10), whoever opens it.
+		if (worship && isWorshipLeadPage(pathname)) return 'worship';
+		if (!team) return 'worship';
+		if (!worship) return 'team';
+		// The index of every leader page is linked from both workspaces' sidebars.
+		return pathname.replace(/\/+$/, '') === '/admin/all' ? null : 'team';
 	}
-	return inWorship(pathname) || (worship && !team) ? 'worship' : 'team';
+	if (inWorship(pathname) || (worship && !team)) return 'worship';
+	if (!worship) return 'team';
+	return teamOnlyPage(pathname) ? 'team' : null;
+}
+
+/**
+ * The frame a page is drawn in. A leader page that runs a team sits in the team's own workspace;
+ * a Hub settings page, and every leader page for someone with no workspace of their own, sit in
+ * the hub frame. A page both workspaces reach (Chat, the Academy, All leader pages...) stays in
+ * the workspace the person is in (`prefer`, from `preferredSpace`), never its "home" team.
+ */
+export function frameSpace(roles: Roles, pathname: string, prefer?: HomeSpace | null): FrameSpace {
+	return pageSpace(roles, pathname) ?? (prefer === 'worship' ? 'worship' : 'team');
+}
+
+/**
+ * The workspace the person is in: the last one a page of its own showed in this tab (memory only,
+ * `frame-space.svelte.ts`), else the stored workspace choice (`nav_team`, which holds `worship`
+ * after a switch to Worship), else the team workspace.
+ */
+export function preferredSpace(
+	last: HomeSpace | null | undefined,
+	stored: string | null | undefined
+): HomeSpace {
+	return last ?? (stored === 'worship' ? 'worship' : 'team');
+}
+
+/** May switch between the team workspace and Worship (the switcher stores the choice). */
+export function hasWorshipChoice(roles: Roles): boolean {
+	return can(roles ?? [], 'team.enter') && can(roles ?? [], 'worship.enter');
 }
 
 /**
@@ -86,12 +146,41 @@ export function leadGroups(
 ): AdminGroup[] {
 	if (!can(roles ?? [], 'admin.enter')) return [];
 	return adminGroupsFor(roles ?? [], { ...(flags ?? {}), team })
-		.filter((g) => !HUB_GROUPS.includes(g.key))
+		.filter((g) => !HUB_GROUPS.includes(g.key) && g.space !== 'worship')
 		.map((g) => ({
 			...g,
 			label: LEAD_LABELS[g.key] ?? g.label,
 			href: leadHref(roles, team, g)
 		}));
+}
+
+/** The words a destination wears in the Worship workspace's Lead group. */
+export const WORSHIP_LEAD_LABELS: Partial<Record<AdminGroupKey, string>> = {
+	band: 'Band rota',
+	schedule: 'Events',
+	people: 'Your team',
+	academy: 'Guides',
+	insights: 'Team health'
+};
+
+/**
+ * The Worship workspace's Lead group (2026-12-10, docs/DESIGN.md "Lead group and Hub settings"):
+ * the band desk first (Schedule, People, Choir, Sign-ups, Setup, each by its own capability), so
+ * an admin or a coordinator who stands in Worship leads it from there. Someone whose only
+ * workspace is Worship (a worship leader off the rota) also gets the other leader pages their
+ * role opens (Events, Your team, Guides, chat oversight), as before; someone with Sundays keeps
+ * those in their team's Lead group, never twice.
+ */
+export function worshipLeadGroups(roles: Roles, flags?: AdminFlags): AdminGroup[] {
+	const r = roles ?? [];
+	if (!can(r, 'admin.enter') || !can(r, 'worship.enter')) return [];
+	const all = adminGroupsFor(r, flags).filter((g) => !HUB_GROUPS.includes(g.key));
+	const own = all.filter((g) => g.space === 'worship');
+	const rest = can(r, 'team.enter') ? [] : all.filter((g) => g.space !== 'worship');
+	return [...own, ...rest].map((g) => ({
+		...g,
+		label: WORSHIP_LEAD_LABELS[g.key] ?? LEAD_LABELS[g.key] ?? g.label
+	}));
 }
 
 /** Where the Lead group's Plan Sundays opens: the full rota with its Edit switch on. */

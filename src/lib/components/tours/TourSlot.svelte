@@ -7,6 +7,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { browser } from '$app/env';
 	import { page } from '$app/state';
+	import { preferFor } from '#lib/frame-space.svelte.js';
 	import Button from '../ui/Button.svelte';
 	import IconButton from '../ui/IconButton.svelte';
 	import Icon from '../Icon.svelte';
@@ -37,7 +38,7 @@
 		const now = tourStore.view(server);
 		return offerFor(
 			page.url.pathname,
-			railWorkspace(page.data.myRoles, page.url.pathname),
+			railWorkspace(page.data.myRoles, page.url.pathname, preferFor(page.data)),
 			page.data.myRoles,
 			now,
 			present

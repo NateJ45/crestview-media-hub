@@ -128,12 +128,13 @@ describe('leader destinations and view tabs', () => {
 		expect(adminPages).toHaveLength(Object.keys(caps).length);
 	});
 
-	it('has seven destinations, none holding more than five tabs', () => {
+	it('has eight destinations, none holding more than five tabs', () => {
 		expect(adminGroupsAll.map((g) => g.label)).toEqual([
 			'Today',
 			'Schedule',
 			'People',
 			'Academy',
+			'Band',
 			'Content',
 			'Insights',
 			'Setup'
@@ -154,7 +155,6 @@ describe('leader destinations and view tabs', () => {
 			'Sundays',
 			'Draft rota',
 			'Worship documents',
-			'Band',
 			'Events'
 		]);
 		expect(tabs('people')).toEqual([
@@ -166,6 +166,9 @@ describe('leader destinations and view tabs', () => {
 			'Enquiries',
 			'Roles and teams'
 		]);
+		// The band desk is its own destination, led from the Worship workspace (2026-12-10).
+		expect(tabs('band')).toEqual(['Schedule', 'People', 'Choir', 'Sign-ups', 'Setup']);
+		expect(adminGroupsAll.find((g) => g.key === 'band')?.space).toBe('worship');
 		expect(tabs('academy')).toEqual(['Training', 'Job paths', 'Courses', 'Guides', 'Checklists']);
 		expect(tabs('content')).toEqual([
 			'All content',
@@ -233,11 +236,19 @@ describe('leader destinations and view tabs', () => {
 			Content: ['/admin/content', '/admin/pages', '/admin/media', '/admin/news']
 		});
 		// A worship leader also leads a team: People opens on Your team (the destination's door),
-		// and Schedule on Events (the worship team's events).
+		// Schedule on Events (the worship team's events) and
+		// Band holds the band desk.
 		expect(shape(['guest', 'worshipLead'])).toEqual({
-			Schedule: ['/admin/worship/band', '/admin/events'],
+			Schedule: ['/admin/events'],
 			People: [],
 			Academy: ['/admin/wiki'],
+			Band: [
+				'/admin/worship/band',
+				'/admin/worship/band/people',
+				'/admin/worship/band/choir',
+				'/admin/worship/band/enquiries',
+				'/admin/worship/band/setup'
+			],
 			Content: ['/admin/content', '/admin/news'],
 			// Chat oversight: a Worship leader is a chat leader (2026-12-05).
 			Insights: ['/admin/chat']

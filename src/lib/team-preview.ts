@@ -11,6 +11,7 @@
 // with it on, using the person's own "Show everything" choice. `home` lists the home modules in
 // the order this kind of home has them (persona order, from home/persona.ts).
 import { adminGroupsFor } from '#lib/admin-nav.js';
+import { worshipLeadGroups } from '#lib/lead-nav.js';
 import { can, isYouthGrantRole, roleLabel, type AnyRole } from '#lib/capabilities.js';
 import { canWords, type CanGroup } from '#lib/capability-words.js';
 import { NAV_SECTIONS, worshipItemsFor, type NavItem } from '#lib/team.js';
@@ -222,17 +223,30 @@ export function framesFor(
 		}
 	}
 	if (canWorship) {
+		// The Worship workspace's Lead group (lead-nav.ts worshipLeadGroups), as the frame draws it:
+		// a headed section in the sidebar and one more place, Lead, in the phone bar.
+		const lead = worshipLeadGroups(roles).map((x) => ({
+			href: x.href,
+			label: x.label,
+			detail: x.tabs.length > 1 ? x.tabs.map((t) => t.label).join(', ') : undefined
+		}));
 		views.push({
 			id: 'worship',
 			title: 'Worship',
-			sections: NAV_SECTIONS.map((s) => ({
-				label: s.label,
-				items: items(worshipItemsFor(roles, false).filter((i) => i.section === s.id))
-			})).filter((s) => s.items.length),
-			bar: items(
-				worshipItemsFor(roles, false).filter((i) => i.bar),
-				true
-			),
+			sections: [
+				...NAV_SECTIONS.map((s) => ({
+					label: s.label,
+					items: items(worshipItemsFor(roles, false).filter((i) => i.section === s.id))
+				})),
+				{ label: 'Lead', items: lead }
+			].filter((s) => s.items.length),
+			bar: [
+				...items(
+					worshipItemsFor(roles, false).filter((i) => i.bar),
+					true
+				),
+				...(lead.length ? [{ href: lead[0].href, label: 'Lead' }] : [])
+			],
 			more: items(worshipItemsFor(roles, false).filter((i) => !i.bar)),
 			other: [],
 			focused: false

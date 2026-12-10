@@ -5,6 +5,7 @@
 import { sundayShelved } from '#lib/sunday-shelf.js';
 import { can, type AnyRole } from './capabilities.js';
 import { inAdmin } from './admin-nav.js';
+import { frameSpace, type HomeSpace } from './lead-nav.js';
 import { dayDate, inWorship, timeWords } from './team.js';
 import type { NoticeItem } from './notices.js';
 
@@ -86,11 +87,13 @@ export type RailWorkspace = 'team' | 'worship' | 'admin';
 /** The workspace a path belongs to, the same rule the sidebar and phone bar use. */
 export function railWorkspace(
 	roles: readonly AnyRole[] | null | undefined,
-	pathname: string
+	pathname: string,
+	/** The workspace the person is in, for a page both reach (frame-space.svelte.ts preferFor). */
+	prefer?: HomeSpace | null
 ): RailWorkspace {
 	if (inAdmin(pathname)) return 'admin';
 	if (inWorship(pathname)) return 'worship';
-	return can(roles, 'worship.enter') && !can(roles, 'team.enter') ? 'worship' : 'team';
+	return frameSpace(roles, pathname, prefer) === 'worship' ? 'worship' : 'team';
 }
 
 export interface RailPlan {

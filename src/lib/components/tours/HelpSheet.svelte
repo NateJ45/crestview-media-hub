@@ -3,6 +3,7 @@
 	// "Something's wrong", Feedback and the off switch. Opened from the name menu and More.
 	import { tick } from 'svelte';
 	import { page } from '$app/state';
+	import { preferFor } from '#lib/frame-space.svelte.js';
 	import Sheet from '../ui/Sheet.svelte';
 	import Icon from '../Icon.svelte';
 	import TourSwitch from './TourSwitch.svelte';
@@ -26,7 +27,7 @@
 			t.steps.some((s) => s.target && findTarget(s.target))
 		);
 	});
-	const welcome = $derived(welcomeFor(railWorkspace(roles, path), roles));
+	const welcome = $derived(welcomeFor(railWorkspace(roles, path, preferFor(page.data)), roles));
 
 	async function replay(id: string) {
 		tourStore.helpOpen = false;
