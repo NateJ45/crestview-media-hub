@@ -44,7 +44,8 @@
 			value: (n) =>
 				n.pinned && n.pinUntil ? `${n.audience}. Pinned to ${fmtDay(n.pinUntil)}` : n.audience
 		},
-		{ key: 'edited', label: 'Last edited', value: (n) => `${n.editedBy}, ${fmtAgo(n.editedAt)}` }
+		{ key: 'edited', label: 'Last edited', value: (n) => `${n.editedBy}, ${fmtAgo(n.editedAt)}` },
+		{ key: 'act', label: 'Actions', type: 'actions' }
 	];
 	const status = $derived(
 		`${data.items.length} published or drafted${data.archived.length ? `, ${data.archived.length} archived` : ''}.`
