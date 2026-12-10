@@ -12,7 +12,8 @@ import {
 import { BATCH, finishNewsSend, pendingNewsSends } from './news-send.js';
 import { monthDay } from './email-kit.js';
 import { dueNow, type ControlKey } from '#lib/email-controls.js';
-import { fitsReader, type Reader } from '#lib/announcements.js';
+import { audienceTeam, fitsReader, type Reader } from '#lib/announcements.js';
+import { readerTeam } from './reply-to.js';
 import { ANNOUNCEMENT_KIND, coverId, readAnnouncementMeta } from '#lib/announcements.js';
 import { libraryHero, minutesHero } from './email-hero.js';
 import { can } from '#lib/capabilities.js';
@@ -112,6 +113,8 @@ async function news(run: Run, env: RoundupEnv): Promise<number> {
 				kind: 'news',
 				ref: send.slug,
 				person: rota,
+				// A post for one team: that team's leaders. For everyone: the reader's own team's.
+				team: audience === 'worship' ? 'worship' : (audienceTeam(audience) ?? readerTeam(reader)),
 				setting: 'news',
 				guardian: child ? 'instead' : undefined,
 				digest: { title: live.title, line: 'Team news', path },

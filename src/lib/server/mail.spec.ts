@@ -344,6 +344,45 @@ describe('enquiries by team', () => {
 		expect((await listEnquiries(db))[0].notify).toBe('sent');
 	});
 
+	const replyOf = (f: ReturnType<typeof okFetch>, i = 0) =>
+		JSON.parse(f.mock.calls[i][1]!.body as string).reply_to;
+
+	it("replies go to the email's team leaders, read from the hub", async () => {
+		const env = { ...API, DB: db, MAIL_REPLY_TO: 'fallback@example.org' };
+		const av = okFetch();
+		await sendMail(env, { ...mail, tag: 'friday' }, { fetch: av });
+		expect(replyOf(av).sort()).toEqual(['jordan@example.org', 'pat@example.org']);
+		const cr = okFetch();
+		await sendMail(env, { ...mail, tag: 'shoot-week' }, { fetch: cr });
+		expect(replyOf(cr).sort()).toEqual(['alex@example.org', 'lee@example.org']);
+		const set = okFetch();
+		await sendMail(env, { ...mail, tag: 'news', team: 'creative' }, { fetch: set });
+		expect(replyOf(set).sort()).toEqual(['alex@example.org', 'lee@example.org']);
+		// No worship leads stored: the one fallback address.
+		const wo = okFetch();
+		await sendMail(env, { ...mail, tag: 'band-week' }, { fetch: wo });
+		expect(replyOf(wo)).toEqual(['fallback@example.org']);
+		const si = okFetch();
+		await sendMail(env, { ...mail, tag: 'sign-in' }, { fetch: si });
+		expect(replyOf(si)).toBeUndefined();
+	});
+
+	it('an enquiry reply goes to the visitor when they left an email, else the leaders', async () => {
+		const env = { ...API, DB: db, PUBLIC_ORIGIN: 'https://hub.example.org' };
+		const byEmail = okFetch();
+		await notifyCoordinators(
+			db,
+			env,
+			await enquiry(['sound'], 'Visitor@Example.org'),
+			NOW,
+			byEmail
+		);
+		expect(replyOf(byEmail)).toEqual(['visitor@example.org']);
+		const byPhone = okFetch();
+		await notifyCoordinators(db, env, await enquiry(['photo'], '07700 900123'), NOW, byPhone);
+		expect(replyOf(byPhone).sort()).toEqual(['alex@example.org', 'lee@example.org']);
+	});
+
 	it('with no sender it sends nothing and records nothing', async () => {
 		const fetch = okFetch();
 		const saved = await enquiry(['photo']);

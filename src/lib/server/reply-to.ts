@@ -1,0 +1,108 @@
+// Where a reply to a hub email goes (docs/REFERENCE.md "Hub mail", "Reply-to"): to the leaders of
+// the team the email is about, read from the hub on each send, so a change of leaders needs no
+// secret changed. AV is the Setup C10 leaders, Creative the stored Creative lead rows and the old
+// `creativeLead` grant, Worship the stored Worship lead rows; their Roster addresses, or the
+// address on an email-kind row. Never in the repo, never logged. Sign-in has no reply-to.
+import { isBareEmail } from '#lib/contact-link.js';
+import type { Reader } from '#lib/announcements.js';
+import type { TeamId } from '#lib/teams.js';
+import { parseCoordinators } from './access.js';
+import { getMeta, listPeople } from './db.js';
+
+export type ReplyTeam = 'av' | 'creative' | 'worship';
+
+/** At most this many reply-to addresses on one email. */
+export const REPLY_LIMIT = 10;
+
+/**
+ * The team an email belongs to, from its kind, when the sender did not say. Worship for the band
+ * and choir emails, Creative for shoots, kit loans and the Creative emails, none for sign-in and
+ * AV for everything else (the Sunday rota emails, cover, swaps, away dates, the AV leaders' alerts).
+ */
+export function teamOfTag(tag: string | undefined): ReplyTeam | null {
+	if (!tag || tag === 'sign-in') return null;
+	if (/^(band|choir)-/.test(tag)) return 'worship';
+	if (/^(shoot|creative)-/.test(tag) || tag === 'kit-due') return 'creative';
+	return 'av';
+}
+
+/** An event's team as a reply team: Youth social has no leaders of its own here, so AV. */
+export const replyTeamOf = (team: TeamId): ReplyTeam =>
+	team === 'creative' || team === 'worship' ? team : 'av';
+
+/**
+ * The team a news post "for everyone" belongs to for one reader: AV when they do an AV job or
+ * service, else Creative, else Worship, else AV (leaders and editors).
+ */
+export function readerTeam(r: Reader): ReplyTeam {
+	if (r.jobs.size || r.services.size) return 'av';
+	if (r.creative) return 'creative';
+	if (r.worship) return 'worship';
+	return 'av';
+}
+
+/**
+ * The leaders' addresses for one team, lower-case, each once. Never throws: an error reads as
+ * none, and the caller falls back to MAIL_REPLY_TO.
+ */
+export async function teamLeadAddresses(db: D1Database, team: ReplyTeam): Promise<string[]> {
+	try {
+		const people = await listPeople(db);
+		const byRota = new Map(people.map((p) => [p.rota.trim().toLowerCase(), p.email.trim()]));
+		const out = new Set<string>();
+		const add = (address: string | undefined) => {
+			const a = (address ?? '').trim().toLowerCase();
+			if (a && isBareEmail(a)) out.add(a);
+		};
+		const rows = (r: { subject: string; kind: 'rota' | 'email' }[]) => {
+			for (const x of r)
+				add(x.kind === 'email' ? x.subject : byRota.get(x.subject.trim().toLowerCase()));
+		};
+		if (team === 'av') {
+			const meta = await getMeta(db);
+			for (const rota of parseCoordinators(meta?.setup?.coordinators)) add(byRota.get(rota));
+		} else {
+			const [members, grants] = await Promise.all([
+				db
+					.prepare(
+						`SELECT subject, kind FROM team_members
+						 WHERE team = ? AND level = 'lead' AND revoked_at IS NULL`
+					)
+					.bind(team)
+					.all<{ subject: string; kind: 'rota' | 'email' }>(),
+				team === 'creative'
+					? db
+							.prepare(
+								`SELECT subject, kind FROM role_grants WHERE role = 'creativeLead' AND revoked_at IS NULL`
+							)
+							.all<{ subject: string; kind: 'rota' | 'email' }>()
+					: Promise.resolve({ results: [] as { subject: string; kind: 'rota' | 'email' }[] })
+			]);
+			rows(members.results);
+			rows(grants.results);
+		}
+		return [...out];
+	} catch (e) {
+		console.error('[mail] team leaders not read', (e as Error).name);
+		return [];
+	}
+}
+
+// A batch (the Friday reminder to the whole team) asks once a minute, not once an email.
+const KEEP_MS = 60_000;
+const kept = new WeakMap<D1Database, Map<ReplyTeam, { at: number; list: Promise<string[]> }>>();
+
+/** `teamLeadAddresses`, kept for a minute per database. */
+export function cachedLeadAddresses(
+	db: D1Database,
+	team: ReplyTeam,
+	now = Date.now()
+): Promise<string[]> {
+	let byTeam = kept.get(db);
+	if (!byTeam) kept.set(db, (byTeam = new Map()));
+	const hit = byTeam.get(team);
+	if (hit && now - hit.at < KEEP_MS) return hit.list;
+	const list = teamLeadAddresses(db, team);
+	byTeam.set(team, { at: now, list });
+	return list;
+}
