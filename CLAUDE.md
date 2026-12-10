@@ -279,7 +279,7 @@ rather than starting another. Leftovers outlive the session: on 2026-12-03, 15 o
 - Fetching ahead in the Academy (2026-12-05, `src/lib/learn-preload.ts`, docs/PERFORMANCE.md "Academy and guides"): only Home, Library and Progress (`ACADEMY_PLACES`, each on `isInstantMemory`) and the next lesson once this one is done (`nextLessonHref`); GET only, never the exam (its load opens a draw), never anything a form has still to change. An Academy or guide load never reads `url.pathname` or `url.search` outside a guard's refusal (it makes every chip or view switch a server trip) and never `await parent()` (it re-runs the whole frame's loads).
 - Never copy Churchfront's lessons or text into the hub or the repo: link to them. Course drafts live in `../crestview-church/Media/course-drafts`, seeded with `scripts/course-seed.mjs`; never commit them.
 
-## Worship band rota (building from 2026-12-09, hub setting `bandRota`, off)
+## Worship band rota (built from 2026-12-09, hub setting `bandRota`, found ON 2026-12-09)
 
 - **Choir** (2026-12-09, docs/REFERENCE.md "Worship band rota" Choir): a list only (`choir_members`, written only by `server/choir.ts`, `choir.manage`; opaque keys, first name and last initial, archived never deleted, no email or phone). Its emails (`choir-mail.ts`, `choir-welcome`, `choir-week`, `choir-monthly`) ride the band's two switches (`bandRota` AND `BAND_EMAILS`), go only through `sendToMember`, name nobody, carry order item titles only from a code-read planner file, and are never pushed.
 

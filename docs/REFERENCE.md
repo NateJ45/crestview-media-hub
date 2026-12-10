@@ -890,7 +890,7 @@ The worship leader, band and singers sign in and see the AV side read only, plus
 - Leaders are named by `{worshipLeads}` and the `faces: 'worshipLeads'` option, from Hub settings `worshipLeads` (first names, default Leslie, edited under "Leaders and faces"); the Try dialog thanks them when opened on `/worship`. Enquiries land through the Try form, which on `/worship` offers the band and choir choices first (the block's `team: 'worship'`, see "Three teams on the public site" under Public pages).
 - `/sing`, `/band` and `/choir` are 308s to `/worship` (`MOVED`). A signed-in worship member who opens `/worship` sees the public page with "Back to the hub". The share card is `sing-play`; the signed-in workspace keeps `worship`. Pictures (2026-12-09): a `gallery` block (id `moments`, in the Dock's sections) of six already-public library pictures (`worshipGallery`: the band and the choir, `life-*` ids, released and on other public pages), never a new picture without Jess's approval; the hero stays the plain header until worship-specific pictures are approved (docs/WORSHIP-PUBLIC-PLAN.md section 4). Not done: the rename of the app's own name and the Try form's worship choices.
 
-## Worship band rota (built from 2026-12-09, hub setting `bandRota`, off)
+## Worship band rota (built from 2026-12-09, hub setting `bandRota`, found ON 2026-12-09)
 
 The switch is "Worship band" under Hub settings, Teams and cover (admins only, `settings.safeguarding`; audited as `bandRotaSetting`, and a restore that would move it needs the same). It is the switch for the band rota only. The public `/worship` page, the band and choir choices on the Try form and the band sign-up board are always on (2026-12-09).
 
