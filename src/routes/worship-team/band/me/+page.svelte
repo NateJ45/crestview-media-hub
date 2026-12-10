@@ -7,6 +7,7 @@
 	import BandTabs from '#lib/components/band/BandTabs.svelte';
 	import PanicCards from '#lib/components/panic/PanicCards.svelte';
 	import { bandHelpDeck } from '#lib/band-help.js';
+	import { StatusChip } from '#lib/components/ui/index.js';
 	import { fmtDay } from '#lib/admin-format.js';
 	import type { PageProps } from './$types';
 
@@ -63,6 +64,38 @@
 				/>
 				<Button type="submit">Save</Button>
 			</form>
+		</Card>
+
+		<Card title="Sundays I can't make">
+			<p class="band-note">
+				Mark a Sunday ahead of time. The worship leader sees it when planning.
+			</p>
+			<ul class="band-list">
+				{#each data.sundays as d (d.date)}
+					<li>
+						<span>{fmtDay(d.date)}</span>
+						{#if d.state === 'stretch'}
+							<StatusChip state="state-check" label="Away, in the dates below" />
+						{:else}
+							<form method="POST" action="?/sunday" use:enhance class="cluster tight">
+								<Hidden fields={{ date: d.date, away: d.state === 'marked' ? 'no' : 'yes' }} />
+								{#if d.state === 'marked'}
+									<StatusChip state="state-check" label="Can't make it" />
+									<Button type="submit" variant="quiet" size="sm">
+										I can make it
+										<span class="visually-hidden"> on {fmtDay(d.date)}</span>
+									</Button>
+								{:else}
+									<Button type="submit" variant="secondary" size="sm">
+										I can't make it
+										<span class="visually-hidden"> on {fmtDay(d.date)}</span>
+									</Button>
+								{/if}
+							</form>
+						{/if}
+					</li>
+				{/each}
+			</ul>
 		</Card>
 
 		<Card title="Away dates">

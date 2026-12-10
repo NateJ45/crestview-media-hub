@@ -278,3 +278,14 @@ export function serviceWarnings(
 		});
 	return out;
 }
+
+/** The next `count` Sundays on or after `today` (yyyy-MM-dd), for "Sundays I can't make". */
+export function upcomingSundays(today: string, count: number): string[] {
+	const d = new Date(`${today}T00:00:00Z`);
+	d.setUTCDate(d.getUTCDate() + ((7 - d.getUTCDay()) % 7));
+	return Array.from({ length: count }, (_, i) => {
+		const x = new Date(d);
+		x.setUTCDate(d.getUTCDate() + i * 7);
+		return x.toISOString().slice(0, 10);
+	});
+}

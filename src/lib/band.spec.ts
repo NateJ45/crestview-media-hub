@@ -7,7 +7,8 @@ import {
 	serviceWarnings,
 	parseServiceKey,
 	seatsOf,
-	serviceKey
+	serviceKey,
+	upcomingSundays
 } from '#lib/band.js';
 
 describe('positions and templates', () => {
@@ -98,5 +99,14 @@ describe('needsShort', () => {
 			{ positionId: 'keys', person: 'C' }
 		];
 		expect(needsShort(serviceWarnings(seats).map((w) => w.word))).toEqual([]);
+	});
+});
+
+describe('upcomingSundays', () => {
+	it('starts today when today is a Sunday and steps a week at a time', () => {
+		expect(upcomingSundays('2026-12-13', 3)).toEqual(['2026-12-13', '2026-12-20', '2026-12-27']);
+	});
+	it('starts on the next Sunday from a weekday', () => {
+		expect(upcomingSundays('2026-12-10', 2)).toEqual(['2026-12-13', '2026-12-20']);
 	});
 });
