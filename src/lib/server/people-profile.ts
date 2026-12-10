@@ -161,7 +161,8 @@ const counts = (steps: PathStep[], marks: ProgressRow[]) => {
 };
 
 /** Everyone on the rota with a one-line learning summary, for /admin/people. */
-export async function peopleList(db: D1Database) {
+/** `all` keeps people who are not on the rota (the People list shows the whole Roster). */
+export async function peopleList(db: D1Database, opts: { all?: boolean } = {}) {
 	const [people, training, paths, marks] = await Promise.all([
 		listPeople(db),
 		listTraining(db),
@@ -169,7 +170,7 @@ export async function peopleList(db: D1Database) {
 		progressFor(db)
 	]);
 	return people
-		.filter((p) => p.status === 'On rota')
+		.filter((p) => opts.all || p.status === 'On rota')
 		.sort((a, b) => a.rota.localeCompare(b.rota))
 		.map((p) => {
 			const row = trainingRow(training, p);

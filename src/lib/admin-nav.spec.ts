@@ -69,7 +69,6 @@ describe('leader destinations and view tabs', () => {
 			'/admin/meetings': 'meetings.edit',
 			'/admin/people': 'rota.read',
 			'/admin/away': 'rota.read',
-			'/admin/roster': 'rota.read',
 			'/admin/enquiries': 'enquiries.read',
 			'/admin/people/roles': 'roles.manage',
 			'/admin/people/team': 'teams.lead',
@@ -161,7 +160,6 @@ describe('leader destinations and view tabs', () => {
 			'Everyone',
 			'Creative rota',
 			'New people',
-			'Roster',
 			'Enquiries',
 			'Enquiries',
 			'Roles and teams'

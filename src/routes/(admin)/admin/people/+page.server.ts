@@ -1,18 +1,45 @@
-// Everyone on the rota, each linking to their own page, with how far along each job they are.
+// People: the whole Roster in one list (merged with the old Roster page, 2026-12-10), each row
+// with how far along their jobs are. Contact details are shown here only: coordinators and admins (rota.read, checked below).
+// Adding people and editing their status, last date, email, services and monthly limit go to the
+// Sheet through the roster.edit actions (contract 1.8). Phone numbers stay in the Sheet.
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
-import { requireCan } from '#lib/server/guards.js';
+import { rosterData } from '#lib/server/admin-data.js';
 import { minorsNow } from '#lib/server/minors.js';
 import { peopleList } from '#lib/server/people-profile.js';
+import { getMeta } from '#lib/server/db.js';
+import { requireCan } from '#lib/server/guards.js';
+import { rosterActions } from '#lib/server/roster-setup-route.js';
+import { requestPull } from '#lib/server/sync.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, url, depends }) => {
+export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
-	const [people, minors] = await Promise.all([
-		peopleList(env.DB),
-		// How many are under 18, for the filter chip (minors.read only; null hides it).
+	const [roster, meta, training, minors] = await Promise.all([
+		rosterData(env.DB),
+		getMeta(env.DB),
+		peopleList(env.DB, { all: true }),
+		// How many are under 18, for the chip (minors.read only; null hides it).
 		can(locals.roles, 'minors.read') ? minorsNow(env.DB) : null
 	]);
-	return { people, under18: minors ? minors.size : null };
+	return {
+		...roster,
+		training,
+		under18: minors ? minors.size : null,
+		canEdit: can(locals.roles, 'roster.edit'),
+		serviceNames: meta?.setup?.services.map((s) => s.name) ?? [],
+		choices: {
+			services: meta?.choices?.services ?? ['Both'],
+			maxPerMonth: meta?.choices?.maxPerMonth ?? ['1', '2', '3', '4', '5']
+		}
+	};
 };
+
+export const actions = rosterActions((rota) => ({
+	env,
+	db: env.DB,
+	// Queue a pull in the realtime room (a real snapshot takes 10 to 20 s); the page shows the
+	// saved value until the copy catches up.
+	refresh: () => requestPull(env, true, rota)
+}));

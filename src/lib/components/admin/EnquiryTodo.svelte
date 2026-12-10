@@ -34,7 +34,7 @@
 	// The hub's Roster page opens ready to add this person; only the enquiry's number is in the
 	// address, never a name, email or phone.
 	const rosterHref = $derived(
-		enquiryId ? `/admin/roster?from=${encodeURIComponent(enquiryId)}` : '/admin/roster'
+		enquiryId ? `/admin/people?from=${encodeURIComponent(enquiryId)}` : '/admin/people'
 	);
 
 	const person = $derived(todo.rota ? `/admin/people/${encodeURIComponent(todo.rota)}` : '');

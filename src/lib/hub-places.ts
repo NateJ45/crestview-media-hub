@@ -201,7 +201,7 @@ export const HUB_PLACES: readonly HubPlace[] = [
 	},
 	// Leaders
 	{ id: 'needs-you', words: ['Needs you'], path: '/admin', caps: ['rota.read'], exact: true },
-	{ id: 'roster', words: ['Roster page'], path: '/admin/roster', caps: ['rota.read'] },
+	{ id: 'roster', words: ['Roster page'], path: '/admin/people', caps: ['rota.read'] },
 	{ id: 'training', words: ['Training board'], path: '/admin/training', caps: ['rota.read'] },
 	{
 		id: 'enquiries',

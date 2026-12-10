@@ -16,7 +16,6 @@ const VERSIONS: Record<string, number> = {
 	'admin-schedule': 2,
 	'admin-gear': 3,
 	'admin-draft': 2,
-	'admin-roster': 2,
 	'admin-roles': 3,
 	'admin-courses': 3,
 	'course-editor': 2,
@@ -219,12 +218,12 @@ export const adminTours: Tour[] = [
 			at(
 				'data-table',
 				'One line each',
-				'Jobs and training at a glance. Open a name for their page.',
+				'Status, services and limits change on the row. Open a name for their page.',
 				'top'
 			),
 			at('chip-row', 'Under 18s', 'Their own list. Only leaders can see it.'),
 			at('page-actions', 'Invite someone', 'The join link lets a newcomer ask to try a Sunday.'),
-			at('page-tabs', 'The other views', 'New people, the Roster, enquiries and roles.')
+			at('page-tabs', 'The other views', 'New people, enquiries and roles.')
 		]
 	),
 	// The record page (2026-12-01, UI pass 4): steps point only at what the first tab shows.
@@ -270,24 +269,6 @@ export const adminTours: Tour[] = [
 			at(null, 'A buddy helps', 'Plan a first Sunday from their person page.'),
 			at(null, 'How was it?', 'Their answer shows here. Only leaders read it.'),
 			at('page-tabs', 'Related views', 'Enquiries and the Roster are next door.')
-		]
-	),
-	tour(
-		'admin-roster',
-		'Roster',
-		'rota.read',
-		['/admin/roster'],
-		[
-			at('list-tools', 'Find people', 'Filter by who is on the rota, or search a name.'),
-			at(
-				'data-table',
-				'From the Sheet',
-				'This is the Roster tab, with how each person likes to be reached.',
-				'top'
-			),
-			at(null, 'Change it in the Sheet', 'The hub reads the Roster and never writes to it.'),
-			at(null, 'Who can sign in', 'Someone needs to be "On rota" with an email address.'),
-			at(null, 'Phone numbers', 'They stay in the Sheet.')
 		]
 	),
 	tour(
