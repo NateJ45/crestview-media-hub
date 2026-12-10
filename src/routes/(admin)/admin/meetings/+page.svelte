@@ -8,6 +8,7 @@
 	import { Button, EmptyState, Field, Sheet } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
+	import RowArchive from '#lib/components/content/RowArchive.svelte';
 	import { fmtDay } from '../format.js';
 	import MarkedNames from '#lib/components/minors/MarkedNames.svelte';
 	import type { PageProps } from './$types';
@@ -131,6 +132,14 @@
 >
 	{#snippet primary()}
 		<Button type="button" icon="plus" onclick={() => (startOpen = true)}>New meeting</Button>
+	{/snippet}
+	{#snippet actions(m)}
+		<RowArchive
+			base="/admin/meetings"
+			slug={m.slug}
+			title={m.title}
+			archived={view === 'archived'}
+		/>
 	{/snippet}
 	{#snippet empty()}
 		<EmptyState

@@ -7,6 +7,7 @@
 	import { Button, EmptyState, Field, Sheet } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
+	import RowArchive from '#lib/components/content/RowArchive.svelte';
 	import { fmtAgo, fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
 
@@ -69,6 +70,9 @@
 >
 	{#snippet primary()}
 		<Button type="button" icon="plus" onclick={() => (startOpen = true)}>Write news</Button>
+	{/snippet}
+	{#snippet actions(n)}
+		<RowArchive base="/admin/news" slug={n.slug} title={n.title} archived={view === 'archived'} />
 	{/snippet}
 	{#snippet empty()}
 		<EmptyState

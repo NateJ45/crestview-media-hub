@@ -3956,7 +3956,7 @@ public pages, pictures and emails share two templates. `ContentList` is a page h
 ONE status line, ONE primary "New ..." action, the view tabs), a `Toolbar` (search with a
 `searchHint`, a `Segmented` for views such as Published and Archived) and a `DataTable` whose row
 actions are a row link and a `Menu`; an empty list drops the headers and its `EmptyState` names
-the header's action (no second primary). Rows show only what differs. `ContentEditor` is ONE top
+the header's action (no second primary). Rows show only what differs. A list of separate documents (team news, meetings) puts `RowArchive` in the `actions` column: Archive or Bring back from the row through the item's own `?/archive` and `?/unarchive` actions, with a toast and Undo (2026-12-10, the admin rethink's Content step; the single-document lists such as terms, verses and staff keep their draft and Publish, since readers see the published copy). `ContentEditor` is ONE top
 row (back link, title, save state in grey words, the primary action at right) over the form
 (`FormLayout` wide, or a custom body); secondary actions (Archive, History, Preview, Publish
 later) sit in the `Menu`. Pieces: `ContentHeader`, `HistoryTable`, `VersionDiff`, `PictureGrid`,
