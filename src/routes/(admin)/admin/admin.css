@@ -559,3 +559,13 @@ a.adm-rowname:focus-visible {
 		transition: none;
 	}
 }
+
+/* Band desk: who is away on a Sunday, and the day headings of the suggestion sheet. */
+.band-away {
+	color: var(--ink2);
+}
+.band-draft-day {
+	margin: var(--s-4) 0 var(--s-1);
+	font-size: var(--t-base);
+	font-weight: var(--w-semi);
+}

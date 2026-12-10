@@ -5,6 +5,8 @@
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { addDays, todayIso } from '#lib/server/db.js';
+import { covers } from '#lib/away-dates.js';
+import { upcomingSundays } from '#lib/band.js';
 import { addAway, endAway, liveAway } from '#lib/server/away-store.js';
 import { listBandMembers, listPositions, setBandPrefs } from '#lib/server/band-rota.js';
 import { lastBandCheckIn, saveBandCheckIn } from '#lib/server/band-member.js';
@@ -20,6 +22,8 @@ const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 /** A band check-in is "due" when the last one is over this many days old (about a quarter). */
 const QUARTER_DAYS = 90;
+/** How many Sundays ahead a person can mark one they can't make. */
+const SUNDAYS_AHEAD = 12;
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	await requireBand(locals, url, 'band.read');
@@ -34,8 +38,16 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		bandPath(env.DB)
 	]);
 	const me = members.find((m) => m.rota === rota) ?? null;
+	// Each coming Sunday as the person has it: free, away on a single day they marked (can be taken
+	// off here), or inside a longer stretch (taken off below, with the dates).
+	const sundays = upcomingSundays(today, SUNDAYS_AHEAD).map((date) => {
+		const single = away.find((a) => a.kind === 'date' && a.from === date);
+		const stretch = away.some((a) => a.kind !== 'date' && covers(a, date));
+		return { date, state: single ? 'marked' : stretch ? 'stretch' : 'free' } as const;
+	});
 	return {
 		today,
+		sundays,
 		path: {
 			title: path.title,
 			steps: path.steps.map((x) => ({ title: x.title, href: stepHref(x.kind, x.ref) }))
@@ -64,6 +76,33 @@ export const actions: Actions = {
 		if (!r.ok)
 			return fail(400, { message: 'Those answers could not be saved. Check them and try again.' });
 		return { message: 'Saved.' };
+	},
+	// One Sunday at a time: "I can't make it" ahead of time, or "I can make it after all". The
+	// same `away_dates` rows as the dates below (a single day), so a leader sees one picture.
+	sunday: async ({ request, locals, url }) => {
+		await requireBand(locals, url, 'band.read');
+		const rota = bandWho(locals);
+		if (!rota) return fail(403, { message: 'You are not on the band rota.' });
+		const f = await request.formData();
+		const date = text(f, 'date');
+		if (!upcomingSundays(todayIso(), SUNDAYS_AHEAD).includes(date))
+			return fail(400, { message: 'That is not one of the coming Sundays.' });
+		if (text(f, 'away') === 'yes') {
+			await addAway(env.DB, {
+				person: rota,
+				kind: 'date',
+				from: date,
+				to: date,
+				by: rota,
+				source: 'self',
+				sheet: 'none'
+			});
+			return { message: 'Saved. The worship leader can see you are away.' };
+		}
+		const live = await liveAway(env.DB, { person: rota, from: date, to: date });
+		const ids = live.filter((a) => a.kind === 'date' && a.from === date).map((a) => a.id);
+		await endAway(env.DB, ids, rota, rota);
+		return { message: 'Taken off. You are down as free that Sunday.' };
 	},
 	away: async ({ request, locals, url }) => {
 		await requireBand(locals, url, 'band.read');

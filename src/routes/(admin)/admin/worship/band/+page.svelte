@@ -23,6 +23,8 @@
 		type FactService,
 		type SkillLevel
 	} from '#lib/band.js';
+	import { covers } from '#lib/away-dates.js';
+	import { draftBand } from '#lib/band-draft.js';
 	import AdminHeader from '../../AdminHeader.svelte';
 	import { fmtDay } from '../../format.js';
 	import type { PageProps } from './$types';
@@ -48,6 +50,44 @@
 	const nameOf = (person: string) => data.labels[person] ?? person;
 	const awayOf = (rota: string) => data.away.filter((a) => a.person === rota);
 	const memberOf = (rota: string) => data.members.find((m) => m.rota === rota);
+	// Who is away on a Sunday, by first name: shown to the people who plan the band only (the load
+	// sends away dates to nobody else), and only band members.
+	const awayOn = (date: string) => [
+		...new Set(
+			data.members
+				.filter((m) => awayOf(m.rota).some((a) => covers(a, date)))
+				.map((m) => nameOf(m.rota))
+		)
+	];
+
+	// The draft helper: a preview worked out from what the page already holds. Accepting one is the
+	// ordinary guarded seat write, so nothing here has a path of its own.
+	let draftOpen = $state(false);
+	const draft = $derived(
+		data.canManage
+			? draftBand({
+					services: data.services.map((s) => ({
+						key: s.key,
+						date: s.date,
+						needed: s.needed,
+						seats: s.seats
+					})),
+					people: data.members,
+					away: data.away
+				})
+			: { suggestions: [], gaps: [] }
+	);
+	const draftDates = $derived([
+		...new Set([...draft.suggestions, ...draft.gaps].map((x) => x.date))
+	]);
+	const seatWords = (positionId: string, seat: number) =>
+		`${posName(positionId)}${seat > 1 ? ` ${seat}` : ''}`;
+	const serviceOf = (key: string) => data.services.find((s) => s.key === key);
+	const versionOf = (key: string, positionId: string, seat: number) =>
+		String(
+			serviceOf(key)?.seats.find((x) => x.positionId === positionId && x.seat === seat)?.version ??
+				''
+		);
 
 	function warningsFor(s: Service, seat: Seat, rota: string) {
 		const m = memberOf(rota);
@@ -162,6 +202,13 @@
 	{#snippet meta()}
 		<span class="adm-meta">{needed.length} services with a band in the next eight weeks</span>
 	{/snippet}
+	{#snippet actions()}
+		{#if data.canManage && needed.length}
+			<Button variant="secondary" type="button" onclick={() => (draftOpen = true)}>
+				Suggest people
+			</Button>
+		{/if}
+	{/snippet}
 </AdminHeader>
 
 {#if form?.message}
@@ -234,6 +281,21 @@
 							{/each}
 						</tr>
 					{/each}
+					{#if data.canManage}
+						<tr>
+							<th scope="row">Away</th>
+							{#each needed as s (s.key)}
+								{@const gone = awayOn(s.date)}
+								<td>
+									{#if gone.length}
+										<span class="band-away">{gone.join(', ')}</span>
+									{:else}
+										<span class="adm-muted">Nobody</span>
+									{/if}
+								</td>
+							{/each}
+						</tr>
+					{/if}
 				</tbody>
 			</Table>
 		</div>
@@ -277,6 +339,10 @@
 						<p class="adm-meta">
 							{[s.callTime && `Call ${s.callTime}`, s.rehearsalAt].filter(Boolean).join(', ')}
 						</p>
+					{/if}
+					{#if data.canManage}
+						{@const gone = awayOn(s.date)}
+						<p class="adm-meta">{gone.length ? `Away: ${gone.join(', ')}` : 'Nobody away'}</p>
 					{/if}
 					{#if s.seats.length}
 						<ul class="ui-list">
@@ -389,6 +455,60 @@
 			</form>
 		{/if}
 	{/if}
+</Sheet>
+
+<Sheet
+	bind:open={draftOpen}
+	title="Suggested band"
+	subtitle="People who are free and play the seat, spreading Sundays. Nothing is saved until you accept one."
+>
+	{#if !draft.suggestions.length && !draft.gaps.length}
+		<EmptyState title="Every seat is filled" icon="check">
+			No open seats in the next eight weeks.
+		</EmptyState>
+	{/if}
+	{#each draftDates as d (d)}
+		<h3 class="band-draft-day">{fmtDay(d)}</h3>
+		<ul class="ui-list">
+			{#each draft.suggestions.filter((x) => x.date === d) as x (`${x.serviceKey}|${x.positionId}|${x.seat}`)}
+				{@const sv = serviceOf(x.serviceKey)}
+				<li class="band-line">
+					<span class="band-pos">
+						{seatWords(x.positionId, x.seat)}{sv ? `, ${label(sv)}` : ''}
+					</span>
+					<span class="band-who">{nameOf(x.person)}</span>
+					<span class="adm-meta">{SKILL_LABELS[x.level]}</span>
+					{#each x.warnings as w (w.kind)}
+						<StatusChip state="state-check" label={w.word} />
+					{/each}
+					<form method="POST" action="?/slot" use:enhance>
+						<Hidden
+							fields={{
+								serviceKey: x.serviceKey,
+								positionId: x.positionId,
+								seat: String(x.seat),
+								person: x.person,
+								expected: '',
+								version: versionOf(x.serviceKey, x.positionId, x.seat)
+							}}
+						/>
+						<Button variant="secondary" size="sm" type="submit">
+							Accept
+							<span class="visually-hidden">
+								, {nameOf(x.person)} for {seatWords(x.positionId, x.seat)}, {fmtDay(x.date)}
+							</span>
+						</Button>
+					</form>
+				</li>
+			{/each}
+			{#each draft.gaps.filter((x) => x.date === d) as g (`${g.serviceKey}|${g.positionId}|${g.seat}`)}
+				<li class="band-line">
+					<span class="band-pos">{seatWords(g.positionId, g.seat)}</span>
+					<StatusChip state="state-needed" variant="dashed" label={g.word} />
+				</li>
+			{/each}
+		</ul>
+	{/each}
 </Sheet>
 
 <Sheet
