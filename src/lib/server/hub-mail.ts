@@ -3,8 +3,7 @@
 // sent whenever the hub has a sender (mail.ts); the Sheet's script no longer sends anything. Builders are pure; the one read is
 // `enquiryRecipients`. Never logs an address, a code or a body.
 import { isBareEmail } from '#lib/contact-link.js';
-import { parseCoordinators, parseEmails } from './access.js';
-import { getMeta, listPeople } from './db.js';
+import { parseEmails } from './access.js';
 import {
 	ENQUIRY_JOB_WORDS,
 	enquiryIsBand,
@@ -13,6 +12,7 @@ import {
 	type SavedEnquiry
 } from './enquiries.js';
 import type { Mail } from './mail.js';
+import { teamLeadAddresses } from './reply-to.js';
 import {
 	button,
 	caption,
@@ -115,6 +115,9 @@ export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Ma
 	const jobs = enquiryJobLine({ job: saved.job, jobs: saved.jobs, sunday: saved.sunday });
 	const what = jobs || ENQUIRY_JOB_WORDS[saved.job];
 	const name = oneLine(saved.name);
+	// A reply goes to the visitor when they left an email address, else to the team's leaders.
+	const contact = saved.contact.trim();
+	const byEmail = isBareEmail(contact);
 	const subject = oneLine(`Try a Sunday: ${name} (${what})`).slice(0, 150);
 	const board = origin
 		? `${origin}${band ? '/admin/worship/band/enquiries' : '/admin/enquiries'}`
@@ -135,7 +138,8 @@ export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Ma
 		...(saved.question ? [quote('They asked', saved.question.trim())] : []),
 		...(board ? [button('Open the enquiries board', board)] : []),
 		fineprint(
-			'Move it along on the board once you have been in touch, so the other leaders can see.'
+			(byEmail ? `Reply to this email to write to ${name}. ` : '') +
+				'Move it along on the board once you have been in touch, so the other leaders can see.'
 		)
 	];
 	const { html, text } = layout({
@@ -146,7 +150,16 @@ export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Ma
 		...(board ? { action: { url: board, name: 'Open the board' } } : {}),
 		footNote: `You get this as a leader of the ${team}.`
 	});
-	return { to, subject, text, html, tag: 'enquiry', fromName: TEAM_NAME };
+	return {
+		to,
+		subject,
+		text,
+		html,
+		tag: 'enquiry',
+		fromName: TEAM_NAME,
+		team: band ? 'worship' : teams.length === 1 && teams[0] === 'creative' ? 'creative' : 'av',
+		...(byEmail ? { replyTo: [contact] } : {})
+	};
 }
 
 /**
@@ -163,46 +176,20 @@ export async function enquiryRecipients(
 ): Promise<string[]> {
 	try {
 		const teams = enquiryTeams(saved);
-		const band = enquiryIsBand(saved);
-		const [people, meta] = await Promise.all([listPeople(db), getMeta(db)]);
-		const byRota = new Map(people.map((p) => [p.rota.trim().toLowerCase(), p.email.trim()]));
 		const out = new Set<string>();
 		const add = (address: string | undefined) => {
 			const a = (address ?? '').trim().toLowerCase();
 			if (a && isBareEmail(a)) out.add(a);
 		};
-		// A band job goes to the worship leads (stored `worship` lead rows) and the admins, never to
-		// the AV coordinators (and never `worship` in LEADER_TEAMS: it would hand them the AV rows).
-		if (band) {
-			const { results } = await db
-				.prepare(
-					`SELECT subject, kind FROM team_members
-					 WHERE team = 'worship' AND level = 'lead' AND revoked_at IS NULL`
-				)
-				.all<{ subject: string; kind: 'rota' | 'email' }>();
-			for (const r of results)
-				add(r.kind === 'email' ? r.subject : byRota.get(r.subject.trim().toLowerCase()));
+		// The same leader lists as every email's reply-to (reply-to.ts). A band job goes to the
+		// worship leads and the admins, never to the AV leaders (and never `worship` in
+		// LEADER_TEAMS: it would hand them the AV rows).
+		if (enquiryIsBand(saved)) {
+			for (const a of await teamLeadAddresses(db, 'worship')) add(a);
 			for (const a of parseEmails(adminEmails)) add(a);
 		}
-		if (teams.includes('av'))
-			for (const rota of parseCoordinators(meta?.setup?.coordinators)) add(byRota.get(rota));
-		if (teams.includes('creative')) {
-			const [members, grants] = await Promise.all([
-				db
-					.prepare(
-						`SELECT subject, kind FROM team_members
-						 WHERE team = 'creative' AND level = 'lead' AND revoked_at IS NULL`
-					)
-					.all<{ subject: string; kind: 'rota' | 'email' }>(),
-				db
-					.prepare(
-						`SELECT subject, kind FROM role_grants WHERE role = 'creativeLead' AND revoked_at IS NULL`
-					)
-					.all<{ subject: string; kind: 'rota' | 'email' }>()
-			]);
-			for (const r of [...members.results, ...grants.results])
-				add(r.kind === 'email' ? r.subject : byRota.get(r.subject.trim().toLowerCase()));
-		}
+		if (teams.includes('av')) for (const a of await teamLeadAddresses(db, 'av')) add(a);
+		if (teams.includes('creative')) for (const a of await teamLeadAddresses(db, 'creative')) add(a);
 		return [...out];
 	} catch (e) {
 		console.error('[mail] enquiry recipients not read', (e as Error).name);

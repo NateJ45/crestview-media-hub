@@ -12,13 +12,15 @@
 // keep a row (enquiries, alerts) try again from the pull.
 import { isBareEmail } from '#lib/contact-link.js';
 import { TEAM_NAME } from './email-kit.js';
+import { cachedLeadAddresses, REPLY_LIMIT, teamOfTag, type ReplyTeam } from './reply-to.js';
 
 export interface MailEnv {
 	DB?: D1Database;
 	MAIL_API_KEY?: string;
 	/** "Crestview Media <media@example.org>" or a bare address, on the domain the service verified. */
 	MAIL_FROM?: string;
-	/** One bare address replies go to (Resend's reply_to), set as a Worker secret, never in the repo. Not on sign-in. */
+	/** The fallback reply-to (one bare address, a Worker secret, never in the repo) for an email
+	 *  whose team has no leader address to give (reply-to.ts). Not on sign-in. */
 	MAIL_REPLY_TO?: string;
 	MAIL_TEST_TO?: string;
 }
@@ -39,6 +41,10 @@ export interface Mail {
 	 *  this person and kind. Given, it is the List-Unsubscribe address and List-Unsubscribe-Post is
 	 *  sent; the route behind it must accept a cross-site form POST with no Origin. */
 	oneClick?: string;
+	/** The team whose leaders get replies, when the kind alone cannot say (an event, a news post). */
+	team?: ReplyTeam;
+	/** Exact reply-to addresses, in place of the team's leaders (an enquiry: the visitor). */
+	replyTo?: string[];
 	/** Calendar files and the like, small (MAIL_LIMITS.attachment each). */
 	attachments?: MailAttachment[];
 }
@@ -84,10 +90,26 @@ export async function reserveSend(env: MailEnv, tag?: string, now = new Date()):
 	}
 }
 
-/** Where replies go: the one address in MAIL_REPLY_TO, if it is a bare address; never on sign-in. */
-function replyTo(env: MailEnv, mail: Mail): string {
+/**
+ * Where replies go, never on sign-in: the mail's own `replyTo` when it names bare addresses, else
+ * the leaders of its team (`team`, or the team its kind belongs to), else the one address in
+ * MAIL_REPLY_TO. Never throws; at most REPLY_LIMIT addresses.
+ */
+export async function replyTo(env: MailEnv, mail: Mail): Promise<string[]> {
+	if (mail.tag === 'sign-in') return [];
+	const clean = (list: string[]) =>
+		[...new Set(list.map((a) => a.trim().toLowerCase()))]
+			.filter((a) => isBareEmail(a) && a.length <= MAIL_LIMITS.to)
+			.slice(0, REPLY_LIMIT);
+	const own = clean(mail.replyTo ?? []);
+	if (own.length) return own;
+	const team = mail.team ?? teamOfTag(mail.tag);
+	if (team && env.DB) {
+		const leads = clean(await cachedLeadAddresses(env.DB, team));
+		if (leads.length) return leads;
+	}
 	const to = env.MAIL_REPLY_TO?.trim() ?? '';
-	return mail.tag !== 'sign-in' && isBareEmail(to) ? to : '';
+	return isBareEmail(to) ? [to] : [];
 }
 
 /** Resend's send endpoint. One address, fixed: never from a setting. */
@@ -147,6 +169,8 @@ export function inTestMode(mail: Mail, to: string): Mail {
 		to,
 		fromName: mail.fromName,
 		tag: mail.tag,
+		team: mail.team,
+		replyTo: mail.replyTo,
 		attachments: mail.attachments,
 		// A sample send arrives already tagged: one [TEST], never two.
 		subject: `[TEST] ${mail.subject.replace(/^\[TEST\] /, '')}`.slice(0, MAIL_LIMITS.subject),
@@ -233,6 +257,7 @@ export async function sendMail(
 	const isTest = !!test;
 	try {
 		if (!(await reserveSend(env, mail.tag))) return { ok: false, reason: 'limited' };
+		const reply = await replyTo(env, mail);
 		const res = await (deps.fetch ?? fetch)(MAIL_API_URL, {
 			method: 'POST',
 			headers: {
@@ -244,7 +269,7 @@ export async function sendMail(
 				from: fromAs(env.MAIL_FROM!, mail.fromName || TEAM_NAME),
 				to: [mail.to.trim()],
 				subject: mail.subject.trim(),
-				...(replyTo(env, mail) ? { reply_to: [replyTo(env, mail)] } : {}),
+				...(reply.length ? { reply_to: reply } : {}),
 				text: mail.text,
 				html: mail.html,
 				...(mail.tag && /^[a-z0-9_-]{1,40}$/.test(mail.tag)
