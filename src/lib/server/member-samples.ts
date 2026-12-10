@@ -296,6 +296,28 @@ export const MEMBER_SAMPLES = {
 		'A quick answer helps the leaders.',
 		(origin) => b.bandFridayBlocks({ origin, seats: [{ ...BAND_SEAT, confirmed: false }] })
 	],
+	'band-welcome': [
+		'Worship band welcome',
+		'Worship band',
+		'Welcome to the band',
+		'How the band side of the hub works.',
+		(origin) => b.bandWelcomeBlocks({ origin, leaders: 'Pat' })
+	],
+	'band-monthly': [
+		'Worship band month',
+		'Worship band',
+		'Your band month: March',
+		'Your seats and how the band looks.',
+		(origin) =>
+			b.bandMonthlyBlocks({
+				origin,
+				monthName: 'March',
+				seats: [{ date: DATE, service: 'Contemporary', position: 'Keys' }],
+				open: 2,
+				declined: 3,
+				covered: 2
+			})
+	],
 	'band-alert': [
 		'Worship band leader alert',
 		'Worship band',

@@ -19,15 +19,23 @@
 import { can } from '#lib/capabilities.js';
 import { SERVICE_KIND_LABELS } from '#lib/band.js';
 import { dueNow } from '#lib/email-controls.js';
+import { stopKey } from './mail-optout.js';
 import { churchTime } from '#lib/push-rules.js';
 import { addDays } from './db.js';
 import { leaderInbox, mySundays, recentBandCheckIns } from './band-member.js';
-import { bandOn, listBandServices, listPositions } from './band-rota.js';
+import {
+	bandMonthSummary,
+	bandOn,
+	listBandMembers,
+	listBandServices,
+	listPositions
+} from './band-rota.js';
 import { listSetlist } from './band-setlist.js';
 import { monthDay } from './email-kit.js';
 import { getHubSettings } from './hub-settings.js';
 import { isBareEmail } from '#lib/contact-link.js';
 import {
+	WORSHIP_FROM_NAME,
 	sendToMember,
 	startRun,
 	type MemberMailEnv,
@@ -38,6 +46,8 @@ import {
 import {
 	bandAlertBlocks,
 	bandFridayBlocks,
+	bandMonthlyBlocks,
+	bandWelcomeBlocks,
 	bandWeekBlocks,
 	type BandSeatMail
 } from './member-blocks.js';
@@ -170,14 +180,45 @@ async function switchedOnSince(
 
 type Leader = { rota: string };
 
-/** Roster people the hub's own sign-in rule says may manage the band (worship leads and admins). */
+/**
+ * Everyone the hub's own sign-in rule says may manage the band (worship leads and admins): Roster
+ * people by rota name, and worship leads or admins off the Roster by `guest:<sign-in id>` (their
+ * address is read from their own sign-in by `sendToMember`, never typed here). Someone who has
+ * never signed in has no id yet and is left out until they do.
+ */
 export async function bandLeaders(run: Run, env: BandMailEnv): Promise<Leader[]> {
 	const out: Leader[] = [];
+	const onRoster = new Set<string>();
 	for (const p of run.people) {
 		const email = p.email.trim().toLowerCase();
 		if (!email || !isBareEmail(email)) continue;
+		onRoster.add(email);
 		const access = await accessByEmail(run.db, email, env.ADMIN_EMAILS);
 		if (access && can(access.roles, 'band.manage')) out.push({ rota: p.rota });
+	}
+	// Off the Roster: the people the Roles and Teams screens name by address (base role guest).
+	const { results } = await run.db
+		.prepare(
+			`SELECT lower(trim(subject)) AS email FROM team_members WHERE kind = 'email' AND revoked_at IS NULL
+			 UNION
+			 SELECT lower(trim(subject)) FROM role_grants WHERE kind = 'email' AND revoked_at IS NULL`
+		)
+		.all<{ email: string }>();
+	const candidates = new Set<string>();
+	for (const r of results ?? []) if (r.email) candidates.add(r.email);
+	const guests: string[] = [];
+	for (const email of candidates) {
+		if (!isBareEmail(email) || onRoster.has(email)) continue;
+		const access = await accessByEmail(run.db, email, env.ADMIN_EMAILS);
+		if (access && access.role === 'guest' && can(access.roles, 'band.manage')) guests.push(email);
+	}
+	if (guests.length) {
+		const marks = guests.map(() => '?').join(',');
+		const ids = await run.db
+			.prepare(`SELECT id FROM "user" WHERE lower(email) IN (${marks})`)
+			.bind(...guests)
+			.all<{ id: string }>();
+		for (const u of ids.results ?? []) out.push({ rota: `guest:${u.id}` });
 	}
 	return out;
 }
@@ -203,6 +244,7 @@ async function runAlerts(
 			if (left.n <= 0) return sent;
 			const item: Outgoing = {
 				kind: 'band-alert',
+				fromName: WORSHIP_FROM_NAME,
 				ref: a.ref,
 				person: l.rota,
 				setting: 'leaders',
@@ -307,6 +349,7 @@ async function runSeatEmails(
 			person: rota,
 			setting: 'band',
 			guardian: 'copy',
+			fromName: WORSHIP_FROM_NAME,
 			digest: { title: subject, line, path: BAND_PATH },
 			build: (links) =>
 				memberEmail({
@@ -328,6 +371,136 @@ async function runSeatEmails(
 		}
 	}
 	return { sent, unanswered };
+}
+
+// ---------- the welcome and the month ----------
+
+const MONTHS = [
+	'January',
+	'February',
+	'March',
+	'April',
+	'May',
+	'June',
+	'July',
+	'August',
+	'September',
+	'October',
+	'November',
+	'December'
+];
+
+/**
+ * Welcome for a new band member, once ever. Whoever is already on the band the first time this
+ * runs is noted as welcomed (line 'seed') and never emailed, so switching on greets nobody twice.
+ * No setting (it cannot be turned off, like the team welcome); the once-only claim is
+ * `sendToMember`'s own.
+ */
+async function runWelcome(run: Run, left: { n: number }): Promise<number> {
+	const { db, now } = run;
+	const members = await listBandMembers(db);
+	// A test send is claimed apart (member-mail.ts), so seed that kind when testing.
+	const kind = run.env.MAIL_TEST_TO?.trim() ? 'band-welcome-test' : 'band-welcome';
+	const today = churchTime(now).day;
+	const seeded = await db
+		.prepare(`SELECT 1 FROM member_mail WHERE kind = ? AND person = '*'`)
+		.bind(kind)
+		.first();
+	if (!seeded) {
+		const insert = db.prepare(
+			`INSERT OR IGNORE INTO member_mail (kind, ref, person, state, day, created_at, line)
+			 VALUES (?, 'ever', ?, 'sent', ?, ?, 'seed')`
+		);
+		await db.batch(
+			['*', ...members.map((m) => stopKey(m.rota))].map((p) =>
+				insert.bind(kind, p, today, now.toISOString())
+			)
+		);
+		return 0;
+	}
+	let sent = 0;
+	for (const m of members) {
+		if (left.n <= 0) break;
+		const outcome = await sendToMember(run, {
+			kind: 'band-welcome',
+			ref: 'ever',
+			person: m.rota,
+			setting: null,
+			guardian: 'copy',
+			fromName: WORSHIP_FROM_NAME,
+			digest: {
+				title: 'Welcome to the band',
+				line: 'How the band side of the hub works.',
+				path: BAND_PATH
+			},
+			build: (links) =>
+				memberEmail({
+					subject: 'Welcome to the band',
+					preheader: 'How the band side of the hub works.',
+					label: 'Worship band',
+					heading: 'Welcome to the band',
+					blocks: bandWelcomeBlocks({ origin: links.origin }),
+					why: 'You get this once, because you joined the worship band.',
+					links
+				})
+		});
+		if (outcome === 'sent') {
+			sent++;
+			left.n--;
+		}
+	}
+	return sent;
+}
+
+/**
+ * The band's month, on the day and hour a leader set (the 1st at 9): each member's own seats that
+ * month plus counts for the band (open seats, seats that needed cover, those now covered), no
+ * other person's name. Only people with a seat in the month get one. Once a month per person.
+ * A person on AV and the band also gets the AV monthly update; this is the band's own email.
+ */
+async function runMonthly(run: Run, left: { n: number }): Promise<number> {
+	const t = churchTime(run.now);
+	const month = t.day.slice(0, 7);
+	const from = `${month}-01`;
+	const summary = await bandMonthSummary(run.db, from, `${month}-31`);
+	const monthName = MONTHS[Number(month.slice(5)) - 1] ?? '';
+	let sent = 0;
+	for (const [rota, seats] of summary.seats) {
+		if (left.n <= 0) break;
+		const subject = `Your band month: ${monthName}`;
+		const line = 'Your seats and how the band looks.';
+		const outcome = await sendToMember(run, {
+			kind: 'band-monthly',
+			ref: month,
+			person: rota,
+			setting: 'band',
+			guardian: 'copy',
+			fromName: WORSHIP_FROM_NAME,
+			digest: { title: subject, line, path: BAND_PATH },
+			build: (links) =>
+				memberEmail({
+					subject,
+					preheader: line,
+					label: 'Worship band',
+					heading: subject,
+					blocks: bandMonthlyBlocks({
+						origin: links.origin,
+						monthName,
+						seats,
+						open: summary.open,
+						declined: summary.declined,
+						covered: summary.covered
+					}),
+					why: 'You get this because you have a seat on the worship band this month.',
+					links
+				})
+		});
+		if (outcome === 'sent') {
+			sent++;
+			left.n--;
+		}
+	}
+	return sent;
 }
 
 // ---------- the pull ----------
@@ -359,6 +532,13 @@ export async function runBandMail(
 		const week = run.controls['band-week'];
 		if (week.enabled && dueNow('band-week', week, t) && t.hour < SEND_TO_HOUR)
 			total += (await runSeatEmails(run, 'band-week', positionName, left)).sent;
+
+		if (run.controls['band-welcome'].enabled && t.hour < SEND_TO_HOUR)
+			total += await runWelcome(run, left);
+
+		const monthly = run.controls['band-monthly'];
+		if (monthly.enabled && dueNow('band-monthly', monthly, t) && t.hour < SEND_TO_HOUR)
+			total += await runMonthly(run, left);
 
 		const friday = run.controls['band-friday'];
 		if (friday.enabled && dueNow('band-friday', friday, t) && t.hour < SEND_TO_HOUR) {

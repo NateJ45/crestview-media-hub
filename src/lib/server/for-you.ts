@@ -49,6 +49,7 @@ import { meetingsFor, personalReader, rsvpsFor } from './meetings.js';
 import { listShoots } from './shoots.js';
 import { shootReminderRows } from './shoot-reminders.js';
 import { bandSeatNotices } from './band-mail.js';
+import { leaderInbox } from './band-member.js';
 import { bandOn } from './band-rota.js';
 import { getHubSettings } from './hub-settings.js';
 import { noticesFor as reviewNoticesFor } from './video-review.js';
@@ -860,6 +861,29 @@ async function queue(db: D1Database, v: ForYouViewer, ctx: Ctx) {
 	return { input, lines: adminQueue(input) };
 }
 
+/**
+ * A worship leader's "needs you": a band seat someone said they can't make, still waiting for a
+ * leader (a decline never empties the seat, so it stays until the leader settles it). The bell
+ * names the person (first name, leaders only); the push carries only the day (push-rules.ts).
+ * Dark while the band rota is off.
+ */
+const bandCover: ForYouSource = {
+	kind: 'band-cover',
+	cap: 'band.manage',
+	async load(db, v) {
+		if (!bandOn(await getHubSettings(db))) return [];
+		const { declines } = await leaderInbox(db, v.today);
+		return declines.map((d) => ({
+			kind: 'band-cover' as const,
+			key: `band-cover:${d.date}:${d.serviceKey}|${d.positionId}|${d.first.toLowerCase()}`,
+			at: '',
+			title: `${d.first} can't make ${shortDay(d.date)}`,
+			detail: 'A band seat needs a leader to fill it.',
+			href: '/admin/worship/band'
+		}));
+	}
+};
+
 const cantMakeIt: ForYouSource = {
 	kind: 'cant',
 	cap: 'rota.read',
@@ -1388,6 +1412,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	myAssigned,
 	myRecapNotice,
 	cantMakeIt,
+	bandCover,
 	openJobs,
 	signOffsDue,
 	newEnquiries,
