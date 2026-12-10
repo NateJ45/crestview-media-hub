@@ -127,7 +127,7 @@ describe('who may open a team room', () => {
 	});
 
 	it('is refused for someone with no chat capability (a guest)', async () => {
-		const guest = v('guest:1', ['guest', 'worship:member']);
+		const guest = v('guest:1', ['guest', 'editor']);
 		expect(await accessForRoom(db, guest, 'team:worship')).toEqual({
 			ok: false,
 			reason: 'forbidden'

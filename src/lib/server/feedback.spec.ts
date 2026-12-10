@@ -84,9 +84,9 @@ describe('feedback', () => {
 			title: '2 new pieces of feedback'
 		});
 	});
-	it('keeps worship-only readers out, and triage to leaders', () => {
+	it('gives the worship team the feedback sheet but no team area, and triage to leaders', () => {
 		for (const r of ['worship', 'worshipLead'] as AnyRole[]) {
-			expect(can([r], 'feedback.send')).toBe(false);
+			expect(can([r], 'feedback.send')).toBe(true);
 			expect(can([r], 'team.enter')).toBe(false);
 		}
 		const locals = {

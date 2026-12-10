@@ -288,13 +288,13 @@ export const CAPABILITIES = {
 	'fieldcards.edit': ['coordinator', 'admin', 'creative:lead'],
 	// Team chat (docs/REFERENCE.md "Team chat", docs/CHAT-PLAN.md): read and write in the rooms and threads a
 	// person may be in. Which room is the room's own check (the thing a thread is about); these only
-	// say who may use chat at all. Behind the hub setting teamChat (off: 404). The Worship leader is a chat leader like a coordinator (2026-12-05); no other guest role has chat.
+	// say who may use chat at all. Behind the hub setting teamChat (off: 404). The Worship leader is a chat leader like a coordinator (2026-12-05); the worship team (on the Roster or off it) has chat since 2026-12-09, in its own team room.
 	/** Chat: read. */
-	'chat.read': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
+	'chat.read': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	/** Chat: post. */
-	'chat.post': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
+	'chat.post': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	/** Chat: react. */
-	'chat.react': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
+	'chat.react': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	/** Chat: rooms.manage. */
 	'chat.rooms.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
 	/** Chat: moderate. */
@@ -302,9 +302,9 @@ export const CAPABILITIES = {
 	/** Chat: oversee. */
 	'chat.oversee': ['coordinator', 'admin', 'worship:lead'],
 	/** Chat: join a room's voice call (team rooms, Leaders, Sunday crew; behind chatVoice). */
-	'chat.voice': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
+	'chat.voice': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	/** Chat AI (server/chat-ai.ts, behind chatAi): ask @Hub, Catch me up, find a panic card. Runs only when the person asks. */
-	'chat.ai': ['volunteer', 'coordinator', 'admin', 'worship:lead'],
+	'chat.ai': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	/** Chat AI for leaders: turn a thread into a draft guide (never published by AI) and draft a brief for an event or shoot. */
 	'chat.ai.draft': ['coordinator', 'admin'],
 	// The events rota (docs/REFERENCE.md "Events rota", src/lib/events.ts). A reader sees only the events of
@@ -343,7 +343,7 @@ export const CAPABILITIES = {
 	/** Give the preacher's OK on a sermon clip (not used yet: the clip picker comes later). */
 	'clips.approve': ['coordinator', 'admin', 'creative:lead', 'viewer'],
 	/** The team directory (/my/team), member profiles and their pictures: the team only. */
-	'team.directory': ['volunteer', 'coordinator', 'admin'],
+	'team.directory': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	/** Hide a member's picture or words (archive style, audited), or show them again. */
 	'profiles.moderate': ['coordinator', 'admin'],
 	/**
@@ -369,8 +369,16 @@ export const CAPABILITIES = {
 	'firstSunday.edit': ['coordinator', 'admin', 'editor'],
 	/** Plan someone's first Sunday and buddy, see New people and their "How was it?". */
 	'newcomers.manage': ['lead', 'admin'],
-	/** Send feedback about the hub. Not the worship-only roles. */
-	'feedback.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer'],
+	/** Send feedback about the hub (the worship team too, since 2026-12-09). */
+	'feedback.send': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'editor',
+		'viewer',
+		'worship:member',
+		'worship:lead'
+	],
 	/** Read and sort feedback (/admin/feedback). */
 	'feedback.triage': ['leader', 'admin'],
 	// Gear, faults and panic cards (docs/REFERENCE.md). Never the worship-only roles. AV only (slice 5 of
@@ -395,9 +403,9 @@ export const CAPABILITIES = {
 	'songs.manage': ['coordinator', 'admin'],
 	/** The list of the team's licences and when they renew (/admin/licences). */
 	'licences.manage': ['coordinator', 'admin'],
-	// The document library (docs/REFERENCE.md "Document library"). Never the worship-only roles.
+	// The document library (docs/REFERENCE.md "Document library"). The worship team reads it too (2026-12-09).
 	/** Browse, open and search the team's documents and manuals (/wiki/library). */
-	'library.read': ['volunteer', 'coordinator', 'admin'],
+	'library.read': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
 	/** Add, change and archive documents, and see the coordinator-only ones. */
 	'library.manage': ['coordinator', 'admin'],
 	/** Search words, searches that found nothing, "reindex everything" (docs/SEARCH.md). */

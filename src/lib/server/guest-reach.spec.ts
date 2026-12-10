@@ -214,6 +214,15 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			...COMMON,
 			'academy.guest',
 			'band.read',
+			// Served like the other teams (2026-12-09): chat, the directory, feedback and the library.
+			'chat.ai',
+			'chat.post',
+			'chat.react',
+			'chat.read',
+			'chat.voice',
+			'feedback.send',
+			'library.read',
+			'team.directory',
 			'galleries.read',
 			'guides.read',
 			'live.follow',
@@ -241,6 +250,9 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'content.list',
 			'courses.review',
 			'events.manage',
+			'feedback.send',
+			'library.read',
+			'team.directory',
 			'galleries.read',
 			'guides.read',
 			'live.follow',
@@ -286,7 +298,9 @@ describe('what each team role holds on its own (the whole list, written out)', (
 				if (
 					!(role === 'av:member' && avTeam.includes(cap)) &&
 					// Photo and Video swaps inside the Creative rota (step 2): swaps.ts keeps them in team.
-					!(role.startsWith('creative:') && cap === 'swaps.use')
+					!(role.startsWith('creative:') && cap === 'swaps.use') &&
+					// The worship team has the directory and the library (2026-12-09).
+					!(role.startsWith('worship:') && (cap === 'team.directory' || cap === 'library.read'))
 				)
 					expect(can([role], cap), `${role} ${cap}`).toBe(false);
 	});

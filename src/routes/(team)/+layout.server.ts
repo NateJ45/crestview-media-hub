@@ -56,8 +56,11 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		// A Worship leader off the Roster is a chat leader (2026-12-05): the chat pages open on chat.read
 		// (each door checks the switch and the room again).
 		const chat = can(locals.roles, 'chat.read') && (p === '/my/chat' || p.startsWith('/my/chat/'));
+		// The worship team (off the Roster) reads the team directory (2026-12-09).
+		const directory = can(locals.roles, 'team.directory') && p === '/my/team';
 		const open =
 			p === '/welcome' ||
+			directory ||
 			chat ||
 			social ||
 			p === '/wiki' ||

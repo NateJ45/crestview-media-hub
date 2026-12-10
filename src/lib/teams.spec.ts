@@ -168,11 +168,27 @@ const GAINED_BY_SLICE5: Record<string, readonly string[]> = {
 	'tours.counts': ['creativeLead'],
 	'verses.edit': ['creativeLead']
 };
+// 2026-12-09: the worship team (on the Roster or off it) gained chat, the team directory, feedback and
+// the library, so it is served as fully as AV and Creative. The frozen copy stays as it was.
+const WORSHIP_TEAM_ROLES = ['worship', 'worshipLead', 'worship:member', 'worship:lead'];
+const GAINED_BY_WORSHIP: Record<string, readonly string[]> = Object.fromEntries(
+	[
+		'chat.read',
+		'chat.post',
+		'chat.react',
+		'chat.voice',
+		'chat.ai',
+		'team.directory',
+		'feedback.send',
+		'library.read'
+	].map((c) => [c, WORSHIP_TEAM_ROLES])
+);
 const frozenCan = (roles: readonly string[], cap: string) =>
 	(NARROWED_BY_STEP7.includes(cap) ? roles.filter((r) => r !== 'volunteer') : roles).some(
 		(r) =>
 			(FROZEN_CAPABILITIES[cap] ?? NEW_SINCE_FROZEN[cap]).includes(r) ||
-			(GAINED_BY_SLICE5[cap] ?? []).includes(r)
+			(GAINED_BY_SLICE5[cap] ?? []).includes(r) ||
+			(GAINED_BY_WORSHIP[cap] ?? []).includes(r)
 	);
 /** The rows slice 5 moved from the base volunteer to the AV team (av:member). */
 const AV_TEAM_CAPS: readonly string[] = [
