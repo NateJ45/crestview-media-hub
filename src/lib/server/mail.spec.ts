@@ -86,7 +86,8 @@ describe('sendMail', () => {
 			'Bearer test-key-not-real'
 		);
 		expect(JSON.parse(init!.body as string)).toEqual({
-			from: 'Crestview Media <media@example.org>',
+			// The hub's own name, never the name inside the MAIL_FROM secret.
+			from: '"Crestview Media & Worship" <media@example.org>',
 			to: ['pat@example.org'],
 			subject: 'Hello',
 			text: 'Words',

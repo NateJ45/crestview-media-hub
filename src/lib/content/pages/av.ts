@@ -84,13 +84,11 @@ export function avPage(): PageMeta {
 				video: 'media:hub-hero-16x9-v2',
 				videoTall: 'media:hub-hero-9x16-v2',
 				stills: [
-					photos.hero,
-					photos.sound,
-					photos.pp,
-					photos.stream,
-					photos.visitor,
-					photos.christmasEve
-				].map((p) => ({ photo: mediaRef(p) })),
+					...[photos.hero, photos.sound, photos.pp, photos.stream].map(mediaRef),
+					// A full room on a Sunday, in place of the people chatting in their seats (2026-12-09).
+					'media:life-sunday-03',
+					mediaRef(photos.christmasEve)
+				].map((photo) => ({ photo })),
 				jobs: 'show'
 			},
 			{

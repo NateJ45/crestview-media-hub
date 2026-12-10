@@ -56,9 +56,10 @@ export const photoSrcset = (p: Photo) =>
  */
 export const photoUsage: Record<string, readonly string[]> = {
 	[photos.hero.stem]: ['Home'],
-	[photos.sound.stem]: ['Home', 'The jobs'],
+	[photos.sound.stem]: ['Home', 'The jobs', 'Try a Sunday'],
 	[photos.pp.stem]: ['Home', 'The jobs'],
 	[photos.stream.stem]: ['Home', 'The jobs'],
-	[photos.visitor.stem]: ['Home', 'Get involved', 'Try a Sunday'],
+	// Retired from the site and the monthly email (Nathan, 2026-12-09); kept for older pages.
+	[photos.visitor.stem]: [],
 	[photos.christmasEve.stem]: ['Get involved']
 };

@@ -17,7 +17,7 @@
 
 	type Key = keyof typeof photos;
 	const STRIPS: Record<string, Key[]> = {
-		'/try': ['visitor', 'hero', 'christmasEve']
+		'/try': ['sound', 'hero', 'christmasEve']
 	};
 
 	const photo = $derived(resolvePhoto(block.photo, page.data.libraryPhotos));
