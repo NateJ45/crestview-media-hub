@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Roles and access (rethought 2026-12-10, DESIGN.md "Roles and access"): ONE list, one row
 	// per person, and every place they hold is changed on that row: a select per team (Not on
-	// it, Member, Leader) and the extra access (Editor, Church staff) in a menu. From 720px the
+	// it, Member, Leader) and the extra access (Editor, Church staff, Pastor) in a menu. From 720px the
 	// selects sit in the table; on a phone a tap on the person opens their sheet with the same
 	// controls laid out one team a row. Every change saves at once through `?/set` and says so in
 	// a toast with Undo (which sends the old value back). Someone off the rota is added from the
@@ -39,10 +39,17 @@
 
 	let { data, form }: PageProps = $props();
 
-	const EXTRA_WORDS: Record<ExtraRole, string> = { editor: 'Editor', viewer: 'Church staff' };
+	// The same list as EXTRA_ROLES in access-screen.ts (a server module, so not imported here).
+	const EXTRA_ROLES = ['editor', 'viewer', 'pastor'] as const satisfies readonly ExtraRole[];
+	const EXTRA_WORDS: Record<ExtraRole, string> = {
+		editor: 'Editor',
+		viewer: 'Church staff',
+		pastor: 'Pastor'
+	};
 	const EXTRA_HELP: Record<ExtraRole, string> = {
 		editor: ROLE_HELP_FIRST.editor,
-		viewer: ROLE_HELP_FIRST.viewer
+		viewer: ROLE_HELP_FIRST.viewer,
+		pastor: ROLE_HELP_FIRST.pastor
 	};
 	const LEGACY_WORDS: Record<string, string> = {
 		worship: 'Worship team (old role)',
@@ -73,7 +80,7 @@
 		{
 			key: 'extra',
 			label: 'Extra access',
-			test: (r) => !!(r.extras.editor || r.extras.viewer || r.legacy.length)
+			test: (r) => !!(EXTRA_ROLES.some((k) => r.extras[k]) || r.legacy.length)
 		},
 		{ key: 'waiting', label: 'Not signed in yet', test: (r) => !r.lastSignIn },
 		{ key: 'off', label: 'Not on the rota', test: (r) => !r.onRota }
@@ -139,7 +146,7 @@
 	const setExtra = (row: AccessRow, role: ExtraRole, on: boolean) =>
 		change(row, role, on ? 'on' : 'off', row.extras[role] ? 'on' : 'off');
 	const extraWords = (r: AccessRow) =>
-		(['editor', 'viewer'] as const).filter((k) => r.extras[k]).map((k) => EXTRA_WORDS[k]);
+		EXTRA_ROLES.filter((k) => r.extras[k]).map((k) => EXTRA_WORDS[k]);
 
 	// ---- One person's sheet (a phone tap, or "Open" from the row menu) ----
 	let openKey = $state<string | null>(null);
@@ -186,6 +193,7 @@
 	const giveOptions = $derived([
 		{ value: 'viewer', label: 'Church staff', group: 'Extra access' },
 		{ value: 'editor', label: 'Editor', group: 'Extra access' },
+		{ value: 'pastor', label: 'Pastor', group: 'Extra access' },
 		...teams
 			.filter((t) => t !== 'av')
 			.flatMap((t) => [
@@ -308,7 +316,7 @@
 						].join(', ') || 'None'}
 						align="end"
 						compact
-						items={(['editor', 'viewer'] as const).map((k) => ({
+						items={EXTRA_ROLES.map((k) => ({
 							label: EXTRA_WORDS[k],
 							selected: !!r.extras[k],
 							onselect: () => setExtra(r, k, !r.extras[k])
@@ -392,7 +400,7 @@
 			</SettingsGroup>
 
 			<SettingsGroup title="Extra access">
-				{#each ['editor', 'viewer'] as const as k (k)}
+				{#each EXTRA_ROLES as k (k)}
 					<SettingRow label={EXTRA_WORDS[k]} hint={EXTRA_HELP[k]}>
 						<Switch
 							checked={!!p.extras[k]}

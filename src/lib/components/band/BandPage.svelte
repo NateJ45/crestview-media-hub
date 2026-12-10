@@ -30,17 +30,30 @@
 		justify-content: space-between;
 		gap: var(--s-3);
 	}
+	/* Seats and jobs (2026-12-10): the role and who holds it side by side in two aligned columns,
+	   one hairline between rows, a 44px row, so a wide card reads down a column instead of across
+	   the width. */
 	.band-page :global(.band-split) {
 		display: grid;
-		gap: var(--s-2);
+		grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+		column-gap: var(--s-4);
 	}
 	.band-page :global(.band-split > li) {
-		display: flex;
-		justify-content: space-between;
-		gap: var(--s-4);
+		display: grid;
+		grid-column: 1 / -1;
+		grid-template-columns: subgrid;
+		align-items: center;
+		min-height: var(--row-table);
+		padding-block: var(--s-1);
+	}
+	.band-page :global(.band-split > li + li) {
+		border-top: 1px solid var(--ln);
+	}
+	.band-page :global(.band-split .band-you) {
+		font-weight: var(--w-semi);
 	}
 	.band-page :global(.band-dim) {
-		color: var(--ink-2, inherit);
+		color: var(--ink2);
 	}
 	.band-page :global(.band-lead) {
 		margin: 0 0 var(--s-3);
@@ -61,7 +74,7 @@
 	}
 	.band-page :global(.band-facts dt) {
 		min-width: 6rem;
-		color: var(--ink-2, inherit);
+		color: var(--ink2);
 	}
 	.band-page :global(.band-facts dd) {
 		margin: 0;

@@ -333,7 +333,7 @@ export const adminTours: Tour[] = [
 			at(
 				null,
 				'Change it on their row',
-				'Pick Member or Leader for a team, or tick Editor or Church staff. It saves at once, with Undo.'
+				'Pick Member or Leader for a team, or tick Editor, Church staff or Pastor. It saves at once, with Undo.'
 			),
 			at(
 				null,

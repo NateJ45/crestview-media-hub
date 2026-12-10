@@ -41,7 +41,7 @@ export async function notifyCoordinators(
 	let outcome: 'sent' | 'failed' = 'failed';
 	// The hub's own sender (docs/REFERENCE.md "Hub mail"): one email to each of the picked team's
 	// leads. None sent stays 'failed' ("Email not sent" on /admin) and the pull tries again.
-	const to = await enquiryRecipients(db, saved, env.ADMIN_EMAILS);
+	const to = await enquiryRecipients(db, saved);
 	let went = 0;
 	for (const address of to) {
 		const res = await sendMail(env, enquiryMail(saved, address, publicOrigin(env)), {

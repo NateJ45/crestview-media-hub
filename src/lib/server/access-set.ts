@@ -12,9 +12,15 @@ import { addLeader, removeLeader } from './av-access.js';
 import { grantRole, revokeGrant } from './role-grants.js';
 import { addMember, removeMember, setLevel, type Actor } from './team-admin.js';
 import { ROLE_SAID, YOUTH_OFF_WORDS } from './roles-screen.js';
-import { emptyTeams, isExtraRole, type AccessRow, type Place } from './access-screen.js';
+import {
+	emptyTeams,
+	isExtraRole,
+	type AccessRow,
+	type ExtraRole,
+	type Place
+} from './access-screen.js';
 
-export type SetField = TeamId | 'editor' | 'viewer' | 'grant';
+export type SetField = TeamId | ExtraRole | 'grant';
 export type SetOutcome =
 	{ ok: true; message: string } | { ok: false; status: 400 | 403 | 404 | 409; message: string };
 
@@ -32,7 +38,7 @@ const bad = (message: string, status: 400 | 404 | 409 = 400): SetOutcome => ({
 const first = (name: string) => name.trim().split(/\s+/)[0] || name;
 
 export const isSetField = (v: unknown): v is SetField =>
-	isTeamId(v) || v === 'editor' || v === 'viewer' || v === 'grant';
+	isTeamId(v) || isExtraRole(v) || v === 'grant';
 
 /**
  * Find the person the page means. `key` is `rota:<name>` or `email:<address>`; an `email:` key

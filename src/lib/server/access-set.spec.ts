@@ -153,6 +153,19 @@ describe('set: each change goes through the existing writer', () => {
 		expect((await listGrants(db)).filter((g) => !g.revokedAt)).toHaveLength(1);
 	});
 
+	it('Pastor is extra access like Editor, on the row and through the add form', async () => {
+		expect((await act('set', { who: 'rota:sam', field: 'pastor', value: 'on' })).ok).toBe(true);
+		expect((await listGrants(db)).filter((g) => !g.revokedAt).map((g) => g.role)).toEqual([
+			'pastor'
+		]);
+		expect(
+			(await act('add', { name: 'Kit Placeholder', email: 'kit@example.com', give: 'pastor' })).ok
+		).toBe(true);
+		expect((await listGrants(db)).filter((g) => !g.revokedAt && g.role === 'pastor')).toHaveLength(
+			2
+		);
+	});
+
 	it('someone off the rota whose last place went comes back by Undo with their name', async () => {
 		expect(
 			(await act('add', { name: 'Drew Placeholder', email: 'drew@example.com', give: 'viewer' })).ok

@@ -59,6 +59,8 @@ const NARROWED_BY_STEP7: readonly string[] = ['social.read', 'shoots.read'];
 // "before" is what opened the same thing then: the team area's volunteers ticked checklists, the
 // worship.news holders opened the news editor, and only news.edit holders wrote Creative news.
 const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
+	// The Pastor role (2026-12-10): every team's events, read only. No old grant held it.
+	'events.view.all': ['coordinator', 'admin', 'pastor'],
 	// The worship band rota (2026-12-09): new, the worship team and the Creative lead read it; the
 	// worship leader runs it.
 	'band.read': [
@@ -217,7 +219,7 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 		const team = teamRoleOf(grant);
 		if (!team) {
 			it(`${grant} has no team role and stays a grant`, () => {
-				expect(['editor', 'viewer']).toContain(grant);
+				expect(['editor', 'viewer', 'pastor']).toContain(grant);
 			});
 			continue;
 		}

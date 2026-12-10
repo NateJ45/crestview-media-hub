@@ -12,7 +12,7 @@ import { formsInApp } from '#lib/server/forms.js';
 import { personKey } from '#lib/server/person-key.js';
 import { getHubSettings } from '#lib/server/hub-settings.js';
 import { getNavLead } from '#lib/server/nav-lead.js';
-import { leadTeamsOf } from '#lib/capabilities.js';
+import { viewTeamsOf } from '#lib/capabilities.js';
 import { loadFrameNav } from '#lib/server/frame-nav.js';
 import { hasHomeSpace } from '#lib/lead-nav.js';
 import type { LayoutServerLoad } from './$types';
@@ -44,7 +44,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		// Which hub switches decide whether a leader page exists, so its tab is not drawn while off.
 		getHubSettings(env.DB).catch(() => null),
 		// The Leaders desk last switched to (nav-lead.ts), only for someone who leads two teams.
-		leadTeamsOf(locals.roles).length > 1 ? getNavLead(env.DB, personKey(locals)) : null,
+		viewTeamsOf(locals.roles).length > 1 ? getNavLead(env.DB, personKey(locals)) : null,
 		// A leader page that runs a team is drawn in the team's own frame with its Lead group
 		// (lead-nav.ts), so it needs that frame's navigation too. Nobody else reads it.
 		hasHomeSpace(locals.roles) ? loadFrameNav(locals, who.rota) : null

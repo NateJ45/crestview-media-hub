@@ -85,22 +85,14 @@ describe('who hears about a band sign-up', () => {
 	const enquiry = async (jobs: EnquiryJob[], contact = 'sam@example.org') =>
 		(await saveEnquiry(db, { name: 'Sam', contact, job: jobs[0], jobs }, 'h1', NOW)).saved!;
 
-	it('goes to the worship leads and admins, not the AV coordinators', async () => {
-		const to = await enquiryRecipients(
-			db,
-			await enquiry(['vocals']),
-			'admin@example.org, Lead@example.org'
-		);
-		expect(to.sort()).toEqual(['admin@example.org', 'lead@example.org', 'wren@example.org']);
+	it('goes to the worship leads only: not the admins, not the AV coordinators', async () => {
+		const to = await enquiryRecipients(db, await enquiry(['vocals']));
+		expect(to.sort()).toEqual(['lead@example.org', 'wren@example.org']);
 		expect(to).not.toContain('pat@example.org');
 	});
 
 	it('an AV job still goes only to the AV coordinators', async () => {
-		const to = await enquiryRecipients(
-			db,
-			await enquiry(['sound'], 'a@example.org'),
-			'x@example.org'
-		);
+		const to = await enquiryRecipients(db, await enquiry(['sound'], 'a@example.org'));
 		expect(to).toEqual(['pat@example.org']);
 	});
 

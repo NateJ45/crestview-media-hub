@@ -16,7 +16,7 @@ const norm = (s: string) => s.trim().toLowerCase();
 /** What a team select shows: not on it, a member, or a leader. */
 export type Place = 'none' | 'member' | 'lead';
 /** The two grants given on this screen (Editor, Church staff). */
-export const EXTRA_ROLES = ['editor', 'viewer'] as const;
+export const EXTRA_ROLES = ['editor', 'viewer', 'pastor'] as const;
 export type ExtraRole = (typeof EXTRA_ROLES)[number];
 export const isExtraRole = (v: unknown): v is ExtraRole => EXTRA_ROLES.includes(v as ExtraRole);
 
