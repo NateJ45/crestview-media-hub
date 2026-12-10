@@ -85,8 +85,8 @@
 <footer class="foot" bind:this={foot}>
 	<div class="inner" data-depth="0.3">
 		<p class="say">
-			The volunteers behind the sound, the screens and the live stream at Crestview Presbyterian
-			Church.
+			The AV, Creative and Worship teams at Crestview Presbyterian Church: the volunteers behind the
+			sound and screens, the photos and videos, and the music.
 		</p>
 		<nav class="menu" aria-label="Footer">
 			<ul>

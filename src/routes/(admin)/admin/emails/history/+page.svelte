@@ -36,8 +36,7 @@
 	<DataTable {columns} rows={data.rows} rowKey={(r) => r.id} caption="Sent so far">
 		{#snippet empty()}
 			<EmptyState title="Nothing has been sent yet" icon="mail">
-				The short emails are not switched on, so the Sheet still sends the usual emails. When they
-				are switched on, every send is listed here.
+				Each time the hub sends the Friday reminder, a line appears here.
 			</EmptyState>
 		{/snippet}
 	</DataTable>

@@ -72,7 +72,7 @@ export const EMAIL_CONTROLS = {
 	monthly: row(
 		'Monthly update',
 		'Sunday',
-		'Sent by the rota Sheet’s script, which asks the hub to draw it',
+		'Paused: the rota Sheet used to send it, and it was retired on 9 December',
 		'',
 		'monthly',
 		{ secrets: [], toggle: false }
