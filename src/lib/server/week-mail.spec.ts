@@ -79,6 +79,39 @@ describe('the Sunday emails', () => {
 				.sort()
 		).toEqual(['pat@example.org', 'sam@example.org']);
 	});
+	it('leaves a Creative-only person to the Creative email, and keeps people on both teams', async () => {
+		const snap = structuredClone(fixture) as unknown as Snapshot;
+		const cam = { ...person('Cam', 'Not on rota'), creativeRota: true };
+		const both = { ...person('Bo'), creativeRota: true };
+		snap.people = [person('Sam'), cam, both];
+		const base = snap.services[0];
+		snap.services = [
+			{
+				...base,
+				id: '2027-03-07',
+				date: '2027-03-07',
+				special: false,
+				away: [],
+				standby: '',
+				learning: '',
+				slots: {
+					...base.slots,
+					...Object.fromEntries(SERVICE_SLOT_KEYS.map((k) => [k, ''])),
+					[SERVICE_SLOT_KEYS[0]]: 'Sam',
+					[SERVICE_SLOT_KEYS[1]]: 'Bo',
+					photo: 'Cam',
+					video: ''
+				}
+			}
+		];
+		await upsertSnapshot(db, snap);
+		expect(await run({ MAIL_WEEK: 'on' }, WED)).toBe(2);
+		expect(
+			sent()
+				.map((m) => m.to[0])
+				.sort()
+		).toEqual(['bo@example.org', 'sam@example.org']);
+	});
 	it('waits when the sends for the day are used up, spending no try, then sends', async () => {
 		const day = new Date().toISOString().slice(0, 10); // the cap counts the real day
 		await db.prepare('INSERT INTO mail_sends (day, n) VALUES (?, 90)').bind(day).run();

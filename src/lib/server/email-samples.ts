@@ -83,7 +83,7 @@ export const SAMPLE_WORDS: Record<SampleKind, string> = {
 	friday: 'Friday reminder',
 	wednesday: 'Wednesday email',
 	monthly: 'Monthly email',
-	'shoot-week': 'Creative shoot week',
+	'shoot-week': 'Creative week',
 	'creative-alert': 'Creative leader alert'
 };
 
@@ -340,7 +340,9 @@ function drawSample(
 						people: ['sam']
 					}
 				],
-				slots: [{ date: sunday, job: 'photo', person: 'Sam' }]
+				slots: [{ date: sunday, job: 'photo', person: 'Sam' }],
+				open: [{ date: addDays(sunday, 7), job: 'video' }],
+				cover: { photo: { filled: 3, total: 4 }, video: { filled: 2, total: 4 } }
 			};
 			return shootWeekMail(week, { person: 'Sam', rota: 'Sam', to }, origin, {
 				words: own.words,

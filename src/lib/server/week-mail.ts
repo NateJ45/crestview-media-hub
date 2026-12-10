@@ -10,7 +10,7 @@ import type { Person, Service } from '#lib/rota-types.js';
 import { jobsOf, longDate } from '#lib/team.js';
 import { addDays, getMeta, servicesInRange } from './db.js';
 import { learningLine, namesIn, traineesFor } from './friday-extras.js';
-import { buildEmailFor, emailCopyFor } from './email-preview-data.js';
+import { buildEmailFor, emailCopyFor, emailTeamOf } from './email-preview-data.js';
 import { KINDS, linksFor, type GoEnv } from './go-links.js';
 import { kindOn, sendToMember, startRun, type MemberMailEnv, type Run } from './member-mail.js';
 import type { MailDeps } from './mail.js';
@@ -154,18 +154,14 @@ export async function runWeekMail(
 		const due = (key: 'wednesday' | 'friday') => dueNow(key, run.controls[key], t);
 		if (week && (force === 'wednesday' || due('wednesday'))) {
 			const sunday = rows.find((s) => s.id === next);
-			if (sunday)
+			if (sunday) {
 				// Roster D says who, staff readers included. Someone added in the hub since the Sheet has no Roster D answer: they get it while on a rota.
-				sent += await sendRow(
-					run,
-					env,
-					sunday,
-					run.people.filter((p) => p.getsRota ?? onRota(p)),
-					{
-						kind: 'week',
-						today: t.day
-					}
-				);
+				// A Creative-only person has their own Creative week email (creative-mail.ts), never this AV one.
+				const readers: Person[] = [];
+				for (const p of run.people.filter((x) => x.getsRota ?? onRota(x)))
+					if ((await emailTeamOf(db, p.rota, t.day)) !== 'creative') readers.push(p);
+				sent += await sendRow(run, env, sunday, readers, { kind: 'week', today: t.day });
+			}
 		}
 		if (special)
 			for (const row of rows.filter((s) => s.special && s.date === addDays(t.day, 2)))

@@ -75,4 +75,38 @@ describe('later mail', () => {
 	it('the leaders summary goes to nobody who is not a leader', async () => {
 		expect(await run({ MAIL_LEADERS: 'on' }, at('2027-03-25'))).toBe(0);
 	});
+
+	describe('for a Creative person', () => {
+		beforeEach(async () => {
+			const snap = structuredClone(fixture) as unknown as Snapshot;
+			const cam = { ...person('Cam'), status: 'Not on rota', creativeRota: true };
+			snap.people = [person('Sam'), cam];
+			const row: Service = {
+				...snap.services[0],
+				id: 'r1',
+				date: '2027-04-04',
+				special: false,
+				standby: '',
+				learning: ''
+			};
+			for (const k of SERVICE_SLOT_KEYS) row.slots[k] = '';
+			row.slots.photo = 'Cam';
+			row.slots.video = 'Cam';
+			snap.services = [row];
+			await upsertSnapshot(db, snap);
+		});
+
+		it('counts Photo and Video in the next three months', async () => {
+			expect(await run({ MAIL_DATES: 'on' }, at('2027-03-25'))).toBe(1);
+			expect(sent()[0].to).toEqual(['cam@example.org']);
+			expect(sent()[0].text).toContain('April 4');
+			expect(sent()[0].text).toMatch(/Photo/);
+			expect(sent()[0].text).toMatch(/Video/);
+		});
+
+		it('counts Photo and Video Sundays in the year-end thank you', async () => {
+			expect(await run({ MAIL_YEAR: 'on' }, at('2027-12-20'))).toBe(1);
+			expect(sent().map((m) => m.to[0])).toEqual(['cam@example.org']);
+		});
+	});
 });

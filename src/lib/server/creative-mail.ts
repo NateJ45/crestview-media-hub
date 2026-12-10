@@ -1,9 +1,10 @@
 // Creative emails from the hub (docs/CREATIVE-SPLIT-PLAN.md step 6, docs/REFERENCE.md "Creative
 // emails", docs/SWITCH.md "Creative emails"; `creative_mail`, migration 0185). Two things only:
 //
-// - The shoot-week email: Wednesday from 9 in church time, only when the shoot board has an open
-//   shoot in the seven days from that Wednesday, to Creative people who may open the board. A
-//   linked child with no address of their own gets it at the guardian's.
+// - The Creative week email: every Wednesday from 9 in church time, to Creative people who may
+//   open the board: their own Photo and Video Sundays over the next four weeks, the open Sundays
+//   (cover), and the open shoots in the seven days from that Wednesday when there are any. Nothing
+//   to say, nothing sent. A linked child with no address of their own gets it at the guardian's.
 // - Creative leader alerts, to the Creative leads only: a Photo or Video "I can't make it", a
 //   Photo or Video holder marked away, a problem reported on photo or video gear, a check-in or
 //   training answer a Creative-only person sent in the hub (creative-forms.ts). Enquiries are
@@ -24,6 +25,8 @@ import { churchTime, isQuiet } from '#lib/push-rules.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { CREATIVE_SLOT_KEYS, type CreativeSlotKey, type Person } from '#lib/rota-types.js';
 import { addDays, listPeople, servicesInRange } from './db.js';
+import { creativeCover } from './email-preview-data.js';
+import { creativeLine, type CreativeCover } from './email-previews.js';
 import { oneEventCalendar, shootEvent } from './calendar-feed.js';
 import {
 	button,
@@ -182,7 +185,12 @@ export interface WeekSlot {
 export interface Week {
 	from: string;
 	shoots: WeekShoot[];
+	/** Photo and Video holders on the Sundays of the next four weeks. */
 	slots: WeekSlot[];
+	/** Photo and Video Sundays in the next four weeks that still need someone. */
+	open?: { date: string; job: CreativeSlotKey }[];
+	/** Photo and Video cover over the next eight weeks (counts only). */
+	cover?: CreativeCover;
 	/** The shoots as stored, for a reader's own calendar file. Absent in hand-made weeks. */
 	source?: Shoot[];
 }
@@ -193,12 +201,29 @@ export function weekFrom(day: string): string {
 	return addDays(day, (WEEK_WEEKDAY - weekday + 7) % 7);
 }
 
-/** The seven days from `from`: open shoots (done and archived left out) and Photo and Video. */
+/**
+ * The seven days from `from` for open shoots (done and archived left out), and the next four weeks
+ * of Photo and Video Sundays (who holds them, which are open), with cover over eight weeks.
+ */
 export async function loadWeek(db: D1Database, from: string): Promise<Week> {
 	const to = addDays(from, 6);
-	const [shoots, services] = await Promise.all([listShoots(db), servicesInRange(db, from, to)]);
+	const sundaysTo = addDays(from, 27);
+	const [shoots, all] = await Promise.all([
+		listShoots(db),
+		servicesInRange(db, from, addDays(from, 55))
+	]);
+	const services = all.filter((s) => s.date <= sundaysTo);
 	return {
 		from,
+		cover: creativeCover(all),
+		open: services.flatMap((s) =>
+			s.special
+				? []
+				: CREATIVE_SLOT_KEYS.flatMap((job) => {
+						const v = s.slots[job];
+						return v !== undefined && !v.trim() ? [{ date: s.date, job }] : [];
+					})
+		),
 		source: shoots.filter((s) => s.status === 'open' && s.date >= from && s.date <= to),
 		shoots: shoots
 			.filter((s) => s.status === 'open' && s.date >= from && s.date <= to)
@@ -311,25 +336,28 @@ export function shootWeekCalendar(
 	);
 }
 
-/** The shoot-week email for one reader, or null in a week with no shoot. */
+/** The Creative week email for one reader, or null when there is nothing in it for the team. */
 export function shootWeekMail(
 	week: Week,
 	reader: CreativeReader,
 	origin: string,
 	extras: CreativeExtras = {}
 ): Mail | null {
-	if (!week.shoots.length) return null;
 	const me = key(reader.rota);
+	const mine = week.slots.filter((s) => me && key(s.person) === me);
+	const open = week.open ?? [];
+	if (!week.shoots.length && !mine.length && !open.length) return null;
 	const hello = reader.rota ? firstName(reader.rota) : '';
 	const n = week.shoots.length;
-	const mine = week.slots.filter((s) => me && key(s.person) === me);
 	const board = origin ? `${origin}/my/shoots` : '';
 	const ics = shootWeekCalendar(week, reader);
 	const blocks: MailBlock[] = [
-		eyebrow('Shoot week'),
-		title(n === 1 ? 'A shoot this week' : `${n} shoots this week`),
+		eyebrow('Creative week'),
+		title(n === 0 ? 'Your Creative week' : n === 1 ? 'A shoot this week' : `${n} shoots this week`),
 		para(
-			`${hello ? `Hi ${hello}. ` : ''}${n === 1 ? 'There is a shoot' : 'There are shoots'} this week. Claim a spot on the shoot board: find the shoot and pick Photo or Video.`
+			n === 0
+				? `${hello ? `Hi ${hello}. ` : ''}Here is what is coming up for Photo and Video.`
+				: `${hello ? `Hi ${hello}. ` : ''}${n === 1 ? 'There is a shoot' : 'There are shoots'} this week. Claim a spot on the shoot board: find the shoot and pick Photo or Video.`
 		),
 		...week.shoots.map((s) =>
 			eventCard({
@@ -346,34 +374,48 @@ export function shootWeekMail(
 							: `${s.spots} ${s.spots === 1 ? 'spot' : 'spots'} open.`
 			})
 		),
-		...(board ? [button('Open the shoot board', board, { arrow: true })] : []),
+		...(board && n ? [button('Open the shoot board', board, { arrow: true })] : []),
 		...(ics ? [fineprint('Your shoots are in the calendar file with this email.')] : []),
 		...(mine.length
 			? [
-					sectionTitle('Your Sunday'),
+					sectionTitle(mine.length === 1 ? 'Your Sunday' : 'Your Sundays'),
 					para(mine.map((s) => `${SLOT_INFO[s.job].job} on ${monthDay(s.date)}`).join(', ') + '.')
+				]
+			: []),
+		...(open.length
+			? [
+					sectionTitle('Sundays that need someone'),
+					para(
+						open.map((s) => `${SLOT_INFO[s.job].job} on ${monthDay(s.date)}`).join(', ') +
+							'. If you can take one, say so on the hub.'
+					),
+					...(creativeLine(week.cover) ? [fineprint(creativeLine(week.cover) as string)] : [])
 				]
 			: []),
 		para('Thank you for helping people see what God is doing here.', { muted: true })
 	];
 	const mail = creativeMail(
 		reader.to,
-		n === 1
-			? `This week's shoot: ${week.shoots[0].title}, ${monthDay(week.shoots[0].date)}`
-			: `${n} shoots this week`,
+		n === 0
+			? 'Your Creative week'
+			: n === 1
+				? `This week's shoot: ${week.shoots[0].title}, ${monthDay(week.shoots[0].date)}`
+				: `${n} shoots this week`,
 		blocks,
 		{
 			origin,
 			label: 'Creative team',
 			preheader:
-				n === 1
-					? `${week.shoots[0].title}, ${monthDay(week.shoots[0].date)}. Claim a spot on the shoot board.`
-					: 'Claim a spot on the shoot board.',
+				n === 0
+					? 'Your Photo and Video Sundays and what needs cover.'
+					: n === 1
+						? `${week.shoots[0].title}, ${monthDay(week.shoots[0].date)}. Claim a spot on the shoot board.`
+						: 'Claim a spot on the shoot board.',
 			footNote: "You get this because you're on the Crestview Creative team.",
 			tag: 'shoot-week',
 			child: reader.child,
 			extras,
-			action: board ? { url: board, name: 'Open the shoot board' } : undefined
+			action: board ? { url: board, name: n ? 'Open the shoot board' : 'Open the hub' } : undefined
 		}
 	);
 	return ics
@@ -652,7 +694,6 @@ export async function runCreativeMail(
 			const ref = addDays(t.day, -((t.weekday - WEEK_WEEKDAY + 7) % 7));
 			const words = await publishedWords(db, 'shoot-week');
 			const week = await loadWeek(db, t.day);
-			if (!week.shoots.length) return sent;
 			const [readers, stopped, hero] = await Promise.all([
 				creativeReaders(db, env),
 				stoppedFor(db, 'week'),
