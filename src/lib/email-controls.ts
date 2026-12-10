@@ -140,6 +140,21 @@ export const EMAIL_CONTROLS = {
 		'band-friday',
 		{ schedule: { every: 'weekly', day: 5, hour: 9 } }
 	),
+	'band-welcome': row(
+		'Worship band welcome',
+		'Team',
+		'Once, when someone joins the band',
+		'BAND_EMAILS',
+		'band-welcome'
+	),
+	'band-monthly': row(
+		'Worship band month',
+		'Team',
+		'Monthly, for band people with a seat that month',
+		'BAND_EMAILS',
+		'band-monthly',
+		{ schedule: { every: 'monthly', day: 1, hour: 9 } }
+	),
 	'shoot-new': row(
 		'New shoot or open spot',
 		'Shoots and events',

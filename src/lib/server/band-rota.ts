@@ -10,6 +10,7 @@ import { error } from '@sveltejs/kit';
 import {
 	DEFAULT_POSITIONS,
 	DEFAULT_TEMPLATES,
+	SERVICE_KIND_LABELS,
 	bandMonthMax,
 	isPositionKind,
 	isServiceKind,
@@ -963,6 +964,72 @@ export async function bandForQueue(
 		out.push({ date: r.date, kind: 'cont', name: '', words: w.map((x) => x.word) });
 	}
 	return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// ---------- the month, for the monthly email ----------
+
+export interface BandMonthSeat {
+	date: string;
+	service: string;
+	position: string;
+}
+
+export interface BandMonth {
+	/** Each person's seats in the span (a rota name to their seats, by date). Declined seats are not theirs to fill: they stay listed only while the person holds them. */
+	seats: Map<string, BandMonthSeat[]>;
+	/** Seats on needed services still open. Counts only. */
+	open: number;
+	/** Seats someone said they can't make, and how many of those another person now holds. */
+	declined: number;
+	covered: number;
+}
+
+/**
+ * The band's month as counts and each person's own seats (band-mail.ts `band-monthly`). Reads
+ * the services and seats in the span, plus the declines that name a seat in it. Never a name
+ * beyond the holder's own row; the email shows each person only their own seats.
+ */
+export async function bandMonthSummary(
+	db: D1Database,
+	from: string,
+	to: string
+): Promise<BandMonth> {
+	const [services, positions, dec] = await Promise.all([
+		listBandServices(db, from, to),
+		listPositions(db),
+		db
+			.prepare(
+				`SELECT COUNT(*) AS total,
+				        COALESCE(SUM(CASE WHEN s.person != '' AND s.person != d.rota THEN 1 ELSE 0 END), 0) AS covered
+				 FROM band_declines d
+				 JOIN band_services v ON v.service_key = d.service_key AND v.archived_at IS NULL
+				 LEFT JOIN band_slots s ON s.service_key = d.service_key AND s.position_id = d.position_id
+				      AND s.seat = d.seat AND s.archived_at IS NULL
+				 WHERE d.archived_at IS NULL AND d.returned_at IS NULL AND v.date >= ?1 AND v.date <= ?2`
+			)
+			.bind(from, to)
+			.first<{ total: number; covered: number }>()
+	]);
+	const names = new Map(positions.map((p) => [p.id, p.name]));
+	const seats = new Map<string, BandMonthSeat[]>();
+	let open = 0;
+	for (const s of services) {
+		if (!s.needed) continue;
+		for (const x of s.seats) {
+			if (!x.person) {
+				if (!x.optional) open++;
+				continue;
+			}
+			const list = seats.get(x.person) ?? [];
+			list.push({
+				date: s.date,
+				service: s.name || SERVICE_KIND_LABELS[s.kind],
+				position: names.get(x.positionId) ?? 'a seat'
+			});
+			seats.set(x.person, list);
+		}
+	}
+	return { seats, open, declined: dec?.total ?? 0, covered: dec?.covered ?? 0 };
 }
 
 // ---------- the overlay ----------

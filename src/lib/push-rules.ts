@@ -157,6 +157,18 @@ function words(item: NoticeItem): PushMessage {
 				url: ownPage(item),
 				action: 'Answer'
 			};
+		case 'band-cover': {
+			// The key is "band-cover:<day>:<service>|<position>|<first>": only the day leaves the hub.
+			const day = item.key.split(':')[1] ?? '';
+			return {
+				title: "Someone can't make a band seat",
+				body: /^\d{4}-\d{2}-\d{2}$/.test(day)
+					? `Can you help find cover for ${shortDay(day)}?`
+					: 'Can you help find cover?',
+				url: '/admin/worship/band',
+				action: 'Find cover'
+			};
+		}
 		case 'news-push':
 			// Fixed words and the post's title: the leader wrote that title for the whole team. Never
 			// who sent it or any of the post's words.
@@ -309,7 +321,8 @@ const SAMPLES: Partial<Record<ForYouKind, { key?: string; title?: string; detail
 	sunday: { title: 'Sun 6 Dec: you are now on Camera', detail: 'New on your Sundays.' },
 	'shoot-reminder': { title: 'Your shoot is tomorrow', detail: 'A made-up shoot, 6pm.' },
 	'news-push': { title: 'A made-up news post' },
-	cant: { key: 'cant:2026-12-06:test' }
+	cant: { key: 'cant:2026-12-06:test' },
+	'band-cover': { key: 'band-cover:2026-12-06:test|test|test' }
 };
 
 export function sampleMessages(): { kind: ForYouKind; message: PushMessage }[] {

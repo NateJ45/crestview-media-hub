@@ -20,6 +20,9 @@ export type ForYouKind =
 	// A seat on the worship band in the next week the person has not answered (band-mail.ts): the Friday
 	// pull makes it once. Pushed with fixed words that carry only the place, never a name.
 	| 'band-seat'
+	// A worship leader's "needs you": a band seat someone can't make and nobody has covered yet
+	// (for-you.ts). Pushed with fixed words that carry only the day, never a name.
+	| 'band-cover'
 	// Video review: comments on, or a leader's answer to, a version you added. Hub only, never pushed.
 	| 'review'
 	// The events rota: a new event on your team with a place open, or a place a lead gave you.
@@ -150,6 +153,7 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	// A heads-up that goes to a phone (a calm one: it is the person's own shoot, never "late").
 	'shoot-reminder': meta('schedule', 'heads', 'camera', 'photo', 'Shoot reminder', true),
 	'band-seat': meta('schedule', 'answer', 'calendar', 'acc', 'Band seat', true),
+	'band-cover': meta('requests', 'answer', 'user', 'warn', 'Band cover', true),
 	review: meta('updates', 'heads', 'camera', 'video', 'Video review'),
 	event: meta('schedule', 'heads', 'calendar', 'acc', 'Event'),
 	// Not a coordinator mark: team leads manage events too. In the hub only, never pushed.
@@ -256,6 +260,7 @@ export const KIND_TEAM: Partial<Record<ForYouKind, NoticeTeam>> = {
 	shoot: 'creative',
 	'shoot-reminder': 'creative',
 	'band-seat': 'worship',
+	'band-cover': 'worship',
 	review: 'creative',
 	'kit-due': 'creative',
 	fault: 'av',
@@ -304,6 +309,7 @@ const URGENT: readonly ForYouKind[] = [
 	'swap-ask',
 	'confirm',
 	'cant',
+	'band-cover',
 	'swap-approve',
 	'email-failed',
 	'enquiry',

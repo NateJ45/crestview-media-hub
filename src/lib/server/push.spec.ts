@@ -8,6 +8,16 @@ import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { seedRota } from './rota-seed.testutil';
 import { markRead } from './for-you';
+import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
+import { saveHubSettings } from './hub-settings';
+import {
+	ensureBandServices,
+	listBandServices,
+	setBandMember,
+	setBandSkill,
+	setBandSlot
+} from './band-rota';
+import { setBandDecline } from './band-member';
 import { askForChild, confirmLink, endLink, listLinked } from './guardians';
 import { DAILY_CAP } from '#lib/push-rules.js';
 import { b64url } from './push-crypto';
@@ -462,5 +472,48 @@ describe("a guardian's device and a linked child", () => {
 		await ask('Pat', SLOTS[DAILY_CAP]);
 		await sendPush(deps());
 		expect(sent).toHaveLength(DAILY_CAP);
+	});
+});
+
+describe('worship people off the Roster', () => {
+	it('a worship lead keyed guest:<id> gets one push when a band seat needs cover', async () => {
+		user('u-morgan', 'morgan.lead@example.org');
+		db.raw
+			.prepare(
+				`INSERT INTO team_members (subject, kind, team, level, source, granted_by, granted_at, name)
+				 VALUES ('morgan.lead@example.org', 'email', 'worship', 'lead', 'grant', 'Sam', '2026-11-01', 'Morgan Example')`
+			)
+			.run();
+		await saveHubSettings(db, { ...HUB_SETTINGS_DEFAULTS, bandRota: true }, 'test', 'Sam');
+		await setBandMember(db, { rota: 'Jordan', on: true, expected: false, by: 'Sam' });
+		await setBandSkill(db, {
+			rota: 'Jordan',
+			positionId: 'keys',
+			level: 'plays',
+			expected: null,
+			by: 'Sam'
+		});
+		await ensureBandServices(db, '2026-11-18', '2026-12-31', 'Sam');
+		const [svc] = (await listBandServices(db, '2026-11-18', '2026-12-31')).filter(
+			(v) => v.kind === 'cont' && v.needed
+		);
+		const seat = svc.seats.find((q) => q.positionId === 'keys')!;
+		await setBandSlot(db, {
+			serviceKey: svc.key,
+			positionId: 'keys',
+			seat: seat.seat,
+			person: 'Jordan',
+			expected: '',
+			by: 'Sam'
+		});
+		// A device joined first: what already waits is never sent to it, only what comes after.
+		const lead = who('guest:u-morgan', 'u-morgan');
+		expect(await join(lead, 'g')).toMatchObject({ ok: true });
+		await setBandDecline(db, { rota: 'Jordan', serviceKey: svc.key, on: true });
+		expect(await sendPush(deps())).toEqual({ people: 1 });
+		expect(sent).toHaveLength(1);
+		// Nothing twice, and Jordan (a band member, not a leader) is not told about it.
+		expect(await sendPush(deps())).toEqual({ people: 0 });
+		expect(sent).toHaveLength(1);
 	});
 });

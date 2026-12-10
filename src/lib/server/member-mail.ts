@@ -7,6 +7,7 @@ import { DAILY_CAP, churchTime, isQuiet } from '#lib/push-rules.js';
 import { controlKeyFor, type Words } from '#lib/email-controls.js';
 import type { Person } from '#lib/rota-types.js';
 import type { EmailSetting } from '#lib/email-settings.js';
+import { isBareEmail } from '#lib/contact-link.js';
 import { listPeople } from './db.js';
 import { publishedShare, publishedWords, readControls, type Controls } from './email-controls.js';
 import { libraryHero } from './email-hero.js';
@@ -23,6 +24,11 @@ import { publicOrigin, type OriginEnv } from './origin.js';
 export const DAY_CEILING = 70;
 export const MAX_TRIES = 3;
 export const FROM_NAME = 'Crestview Media & Worship';
+/** The sender name on worship emails (band week, Friday, alerts, welcome, monthly). */
+export const WORSHIP_FROM_NAME = 'Crestview Worship';
+
+/** Someone off the Roster is keyed `guest:<sign-in id>` (person-key.ts). */
+export const isGuestKey = (person: string): boolean => /^guest:./i.test(person.trim());
 
 export type MemberMailEnv = MailEnv & OriginEnv & { LINK_SECRET?: string; REALTIME_URL?: string };
 
@@ -63,6 +69,8 @@ export interface Outgoing {
 	essential?: boolean;
 	/** Who gets it when the person has a linked guardian: both, or the guardian only. */
 	guardian?: 'copy' | 'instead';
+	/** The sender name; worship emails say "Crestview Worship". */
+	fromName?: string;
 	/** A leader's "Email now": sent as it happens even for someone on weekly. */
 	now?: boolean;
 	/** The line it becomes in the weekly email. */
@@ -101,6 +109,17 @@ export async function recipientsFor(
 	rota: string,
 	guardian?: 'copy' | 'instead'
 ): Promise<{ to: string; child?: string }[]> {
+	// Off the Roster (a worship person keyed guest:<id>): their own sign-in address, read from the
+	// auth user row. Never one typed by anyone else, and no guardian path.
+	if (isGuestKey(rota)) {
+		const id = rota.trim().slice('guest:'.length).toLowerCase();
+		const user = await run.db
+			.prepare(`SELECT email FROM "user" WHERE lower(id) = ? LIMIT 1`)
+			.bind(id)
+			.first<{ email: string }>();
+		const to = (user?.email ?? '').trim().toLowerCase();
+		return to && isBareEmail(to) ? [{ to }] : [];
+	}
 	const person = run.people.find((p) => stopKey(p.rota) === stopKey(rota));
 	if (!person) return [];
 	const own = fridayRecipient(person, run.people);
@@ -175,16 +194,23 @@ export async function sendToMember(run: Run, item: Outgoing): Promise<Outcome> {
 			words,
 			share: item.setting === 'leaders' ? null : await publishedShare(db),
 			hero: words?.hero ? await libraryHero(db, run.origin, words.hero) : null,
-			firstName: childFirstName(item.person),
+			firstName: isGuestKey(item.person) ? '' : childFirstName(item.person),
 			origin: run.origin,
 			unsubscribe,
 			oneClick: oneClickLink(env, unsubscribe),
-			settings: item.setting ? `${run.origin}/my/settings#email` : undefined
+			// A worship person off the Roster has no settings page: the stop link is their control.
+			settings:
+				item.setting && !isGuestKey(item.person) ? `${run.origin}/my/settings#email` : undefined
 		});
 		let ok = false;
 		let limited = 0;
 		for (const reader of readers) {
-			const base: Mail = { fromName: FROM_NAME, tag: item.kind, ...mail, to: reader.to };
+			const base: Mail = {
+				fromName: item.fromName ?? FROM_NAME,
+				tag: item.kind,
+				...mail,
+				to: reader.to
+			};
 			const result = await sendMail(
 				env,
 				reader.child ? forGuardian(base, reader.child) : base,

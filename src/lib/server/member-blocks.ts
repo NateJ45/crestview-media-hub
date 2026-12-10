@@ -467,6 +467,62 @@ export function bandFridayBlocks(i: { origin: string; seats: BandSeatMail[] }): 
 	];
 }
 
+/** Welcome for a new band member, once. */
+export function bandWelcomeBlocks(i: { origin: string; leaders?: string }): MailBlock[] {
+	return [
+		para('Here is how the band side of the hub works.'),
+		steps([
+			{ title: 'Sign in', text: 'Use this email address. There is no password to remember.' },
+			{
+				title: 'See your seats',
+				text: 'Each seat comes with the call time, the rehearsal and the set.'
+			},
+			{
+				title: 'Say if you can be there',
+				text: 'One tap, either way. A quick answer helps the leaders plan.'
+			}
+		]),
+		button('Open the band page', hub(i.origin, '/worship-team/band'), { arrow: true }),
+		...(i.leaders ? [para(`Questions? Ask ${i.leaders}.`)] : []),
+		thanks(THANKS.welcome)
+	];
+}
+
+/** The band's month: the reader's own seats, plus counts for the band as a whole (no names). */
+export function bandMonthlyBlocks(i: {
+	origin: string;
+	monthName: string;
+	seats: { date: string; service: string; position: string }[];
+	open: number;
+	declined: number;
+	covered: number;
+}): MailBlock[] {
+	return [
+		para(
+			i.seats.length
+				? `Here is your band month for ${i.monthName}.`
+				: `Here is how the band looks for ${i.monthName}.`
+		),
+		...(i.seats.length
+			? [
+					sectionTitle('Your seats'),
+					details(i.seats.map((s) => [monthDay(s.date), `${s.position}, ${s.service}`]))
+				]
+			: []),
+		sectionTitle('The band this month'),
+		statTiles([
+			{ value: String(i.open), label: i.open === 1 ? 'open seat' : 'open seats' },
+			{
+				value: String(i.declined),
+				label: i.declined === 1 ? 'seat needed cover' : 'seats needed cover'
+			},
+			{ value: String(i.covered), label: 'now covered' }
+		]),
+		button('Open my Sundays', hub(i.origin, '/worship-team/band'), { arrow: true }),
+		thanks(THANKS.band)
+	];
+}
+
 /** A worship leader's alert: what happened, first names only, and the place to settle it. */
 export function bandAlertBlocks(i: { origin: string; line: string; path: string }): MailBlock[] {
 	return [
