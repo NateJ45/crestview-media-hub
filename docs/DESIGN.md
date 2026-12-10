@@ -1648,6 +1648,10 @@ change); none copied.
   services and Swap date on the left, Special services and AV leaders on the right. Every row
   says what the Sheet holds now in a sentence ("9:30 before the swap, 11:00 after it."); a form
   is never open on the page and nothing is said twice.
+- **Aligned, not flung right** (2026-12-10): each group's rows are a `SplitList` (below, "Split
+  list"): the service name with "First service" under it, then its times; a special service's date
+  with its name under it, then its times; the leaders' first names on one row (the help already says what they can do).
+  Nothing sits alone at the far edge of the panel.
 - **One Edit, one Save.** Edit (on the Sunday services and Swap date headings) opens the record
   form in a side sheet: "First service", "Second service", "The swap". The two times of a
   service share a `FieldRow`; their hint sits on the `FieldGroup`, never under one of the pair,
@@ -5260,3 +5264,26 @@ Me also ends with "How the band rota works" (a numbered `Card`, the learning pat
 Read first, edit in place (2026-12-10): Setlists is one page for everyone. A leader (`band.manage`) reads the same cards a member does and presses "Edit setlists" in the header (`?edit=1`, read in the page with `viewParam`, never the load, like the full rota's Edit); only then do Move up, Move down, Take off, Edit, the playlist, "Add a song" and the leader's own key field appear on those cards. Each song has a row menu (`use:contextMenu`): Open the chart, Open the recording, and for a leader Move up, Move down and Take off (`menuAction`, the same posts as the buttons). Band rota and AV crew are two aligned columns (`.band-split`: role, then who, a hairline between 44px rows) with an "Open" `StatusChip` (`state-needed`, dashed, words first, never red) for an empty seat and an "n open" figure on the card. A band leader gets a Change link on each Sunday and a row menu on each seat into the band desk's Schedule on that Sunday (`/admin/worship/band?day=`, the day read in the page); someone with `rota.edit` gets the same on AV crew into the full rota's Edit view. Neither page writes anything. On Overview the leaders' card is always there for `band.manage` ("Band needs you" when something waits, else "Band rota" with one calm line), its rows are links to the desk, and every card's way on is its header link, never a dotted run of links under it. Mobbin picks: Calendly's event type cards (one read view, a per-row kebab and copy link), Square Staff > Availability (team member then their days in aligned columns), incident.io schedules (an edit pencil on the schedule itself, not a separate screen).
 
 People and Choir lead with the list (2026-12-10): "Add someone" is the header action (`AdminHeader` actions) and opens one `Sheet` with the ways in (People: from the Roster, someone who has signed in, someone new; Choir: one pick), closing on a save, like the AV Roster. Choir is one flush `Card` of `ListRow`s with a quiet "Take off" and the same post in the row menu; each band person's card has a row menu with "Take off the band" (`menuAction`, the card's own post). Nothing new writes. Mobbin pick: Google Classroom People (the list with an add icon on its heading, empty state inviting the add).
+
+## Split list (2026-12-10)
+
+`ui/SplitList` and `ui/SplitRow`: aligned two columns for facts and short lists inside a card or a
+settings panel. The first column is one width for every row (`--split-term`, 11rem): the name, and
+a quiet `sub` line under it; the second holds the detail; an optional `end` (one chip or one quiet
+`size="sm"` action) sits right beside the detail, never at the far edge of a wide card. Rows are at
+least `--row-table` tall with hairlines between them; `flush` pads the rows to a flush panel's edge.
+Under 26rem of its own width a row puts the name and the `end` on one line and the detail under
+them. `menu` gives a row the hub's context menu (`optionalMenu`) with the actions it offers another
+way. Use it where values used to sit at the right of a `SettingRow inline` or a `space-between`
+row: Rota setup, the Away check. It is the shared form of the band pages'
+`.band-split`. Mobbin picks: Air's site design panel (a label column with the value beside it),
+Expensify's report settings (the value under its name, nothing flung right), Intercom's
+instructions list (one row, its actions in a row menu).
+
+`SettingsGroup` header (2026-12-10): a grid of icon, title and the chip or action, with the help
+under the title, so under 30rem the count chip and an Edit button stay on the title's line instead
+of each dropping onto a line of its own.
+
+Away check (2026-12-10): each group is a `SplitList` (who, then the date and the state in words,
+then its one or two `size="sm"` buttons beside them) and every row keeps its menu; "Copy all into
+the hub" is the "Only in the rota" card's header action, with its sentence under the header.

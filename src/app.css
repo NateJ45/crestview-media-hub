@@ -306,6 +306,8 @@
 	--measure-read: 38rem;
 	--read-gutter: 7.5rem;
 	--read-rail: 13rem;
+	/* The first column of a SplitList (DESIGN.md "Split list"): one width for every row's name. */
+	--split-term: 11rem;
 	/* Its type: the reading size steps up on wide screens (from --t-read, so Large and Compact
 	   follow), with more line height; rubrics grow with it. Set again at 1024 and 1280px. */
 	--t-prayer: var(--t-read);
