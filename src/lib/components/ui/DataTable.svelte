@@ -369,6 +369,7 @@
 								class:end={isEnd(col)}
 								class:act={col.type === 'actions'}
 								class:wide-only={col.wideOnly}
+								class:phone-only={col.phoneOnly}
 								aria-sort={ariaSort(col)}
 								style:min-width={col.minWidth}
 							>
@@ -453,6 +454,7 @@
 									class:detail={!isPrimary && roles[ci] === 'detail'}
 									class:tile={!isPrimary && roles[ci] === 'tile'}
 									class:wide-only={col.wideOnly}
+									class:phone-only={col.phoneOnly}
 									class:phone-hide={roles[ci] === 'hide' ||
 										!!col.phoneHide?.(row) ||
 										over.has(col.key)}
@@ -843,6 +845,13 @@
 			.over tr.clickable:hover td:first-child {
 				background: var(--sf2);
 			}
+		}
+	}
+
+	/* A `phoneOnly` column is the phone row's alone. */
+	@media (min-width: 720px) {
+		.phone-only {
+			display: none;
 		}
 	}
 

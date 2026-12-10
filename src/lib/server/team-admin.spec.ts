@@ -451,18 +451,19 @@ describe('the pages: load and actions re-check', () => {
 	it('the Roles actions are admin only', async () => {
 		const asLead = locals(creativeLead);
 		await expect(
-			call(roles.actions.teamAdd, {
-				request: form({ person: 'Sam', team: 'creative', level: 'member' }),
+			call(roles.actions.set, {
+				request: form({ who: 'rota:sam', field: 'creative', value: 'member' }),
 				locals: asLead,
 				url
 			})
 		).rejects.toBeTruthy();
-		const ok = (await call(roles.actions.teamAdd, {
-			request: form({ person: 'Sam', team: 'creative', level: 'lead' }),
+		const ok = (await call(roles.actions.set, {
+			request: form({ who: 'rota:sam', field: 'creative', value: 'lead' }),
 			locals: locals(rolesOf('admin'), 'Pat'),
 			url
-		})) as { ok?: boolean; teams?: boolean };
-		expect(ok.ok && ok.teams).toBe(true);
+		})) as { ok?: boolean };
+		expect(ok.ok).toBe(true);
+		expect(await live()).toEqual(['sam:creative:lead']);
 	});
 });
 

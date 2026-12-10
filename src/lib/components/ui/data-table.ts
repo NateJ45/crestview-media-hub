@@ -74,6 +74,11 @@ export type Column<T> = {
 	 * `role` as ever.
 	 */
 	wideOnly?: boolean;
+	/**
+	 * Drawn in the phone row only (under 720px): a one-line summary of what the table spreads
+	 * over several columns ("AV leader, Creative member"). The table leaves it out.
+	 */
+	phoneOnly?: boolean;
 };
 
 export type Role = 'primary' | 'secondary' | 'status' | 'meta' | 'detail' | 'tile' | 'hide';

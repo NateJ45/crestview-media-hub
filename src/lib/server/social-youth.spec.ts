@@ -250,7 +250,7 @@ describe('the switch is off', () => {
 				request: form({
 					name: 'Taylor Placeholder',
 					email: 'taylor@example.com',
-					role: 'youthApprover'
+					give: 'youth:lead'
 				})
 			})
 		);

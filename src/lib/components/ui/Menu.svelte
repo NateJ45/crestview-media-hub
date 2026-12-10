@@ -29,7 +29,8 @@
 		items,
 		icon,
 		value,
-		align = 'end'
+		align = 'end',
+		compact = false
 	}: {
 		/** Worded trigger text; with `icon`, the accessible name and tooltip instead. */
 		label?: string;
@@ -41,6 +42,9 @@
 		value?: string;
 		/** Which edge of the trigger the list lines up with. */
 		align?: 'start' | 'end';
+		/** A table cell's trigger: shows the value alone (the label stays its spoken name), at the
+		 *  select's size, one line cut short with an ellipsis. */
+		compact?: boolean;
 	} = $props();
 
 	const uid = $props.id();
@@ -166,7 +170,8 @@
 		type="button"
 		class={icon ? 'mi' : 'mb'}
 		class:on={!!value}
-		aria-label={icon ? label : undefined}
+		class:compact
+		aria-label={icon ? label : compact ? `${label}: ${value || 'none'}` : undefined}
 		aria-haspopup="menu"
 		aria-expanded={open || sheetOpen}
 		aria-controls="menu-{uid}"
@@ -176,7 +181,7 @@
 		{#if icon}
 			<Icon name={icon} size={18} stroke={2.2} />
 		{:else}
-			<span>{label}{value ? `: ${value}` : ''}</span>
+			<span class="mt">{compact ? value || 'None' : `${label}${value ? `: ${value}` : ''}`}</span>
 			<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} stroke={2.4} /></span>
 		{/if}
 	</button>
@@ -292,6 +297,19 @@
 	}
 	.mb:active {
 		transform: scale(0.98);
+	}
+	/* A table cell's trigger: the select's height and size, text set left, one line. */
+	.mb.compact {
+		max-width: 100%;
+		justify-content: space-between;
+		padding-inline: var(--s-3) var(--s-2);
+		font-size: var(--t-sm);
+	}
+	.mb.compact .mt {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.mi {
 		display: inline-flex;
