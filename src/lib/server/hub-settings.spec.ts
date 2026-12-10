@@ -276,23 +276,12 @@ describe('restoreHubSettings', () => {
 });
 
 describe('/admin/content/settings', () => {
-	const post = (extra: Record<string, string> = {}) =>
-		form({
-			liveEmbedUrl: mine.liveEmbedUrl,
-			checked_desk: 'on',
-			checked_order: 'on',
-			creativeLeads: 'Sam, Pat',
-			worshipLeads: 'Sam',
-			leaderPhoto_Sam: 'media:sam-face',
-			leaderPhoto_Pat: '',
-			note: 'Checked the desk',
-			...extra
-		});
+	const set = (key: string, value: string) => form({ key, value });
 
 	it('is closed to a volunteer, load and actions alike', async () => {
-		for (const fn of [screen.load, screen.actions.save, screen.actions.restore]) {
+		for (const fn of [screen.load, screen.actions.set, screen.actions.restore]) {
 			try {
-				await call(fn, { locals: locals(['volunteer']), request: post() });
+				await call(fn, { locals: locals(['volunteer']), request: set('checked.desk', '1') });
 				expect.unreachable();
 			} catch (e) {
 				expect(isHttpError(e) && e.status).toBe(403);
@@ -305,81 +294,90 @@ describe('/admin/content/settings', () => {
 		expect(d.settings).toEqual(HUB_SETTINGS_DEFAULTS);
 		expect(d.doc).toBeNull();
 	});
-	it('leaves the Youth account and Team focus switches to leaders and admins', async () => {
-		const leader = locals(['volunteer', 'coordinator']);
-		await call(screen.actions.save, {
-			locals: leader,
-			request: post({ youthAccount: 'on', teamFocus: 'on', note: 'Both on' })
-		});
+	it('saves one setting at a time, live at once, with the old value for Undo', async () => {
 		const ed = locals(['volunteer', 'editor']);
-		// An editor's save (switches left out, or sent off or on) keeps both as they are.
-		await call(screen.actions.save, { locals: ed, request: post() });
-		expect(await getHubSettings(env.DB)).toMatchObject({ youthAccount: true, teamFocus: true });
-		await call(screen.actions.save, { locals: leader, request: post() });
-		await call(screen.actions.save, {
+		const r = await call(screen.actions.set, {
 			locals: ed,
-			request: post({ youthAccount: 'on', teamFocus: 'on' })
+			request: set('liveEmbedUrl', 'https://example.com/live')
 		});
-		expect(await getHubSettings(env.DB)).toMatchObject({ youthAccount: false, teamFocus: false });
+		expect(r).toMatchObject({
+			key: 'liveEmbedUrl',
+			before: HUB_SETTINGS_DEFAULTS.liveEmbedUrl
+		});
+		await call(screen.actions.set, { locals: ed, request: set('checked.desk', '1') });
+		await call(screen.actions.set, { locals: ed, request: set('creativeLeads', 'Sam,  Pat') });
+		const now = await getHubSettings(env.DB);
+		expect(now).toMatchObject({
+			liveEmbedUrl: 'https://example.com/live',
+			creativeLeads: ['Sam', 'Pat']
+		});
+		expect(now.checked.desk).toBe(true);
+		// The same value again changes nothing and writes no revision.
+		const d1 = await call(screen.load, { locals: ed });
+		const again = await call(screen.actions.set, { locals: ed, request: set('checked.desk', '1') });
+		expect(again.unchanged).toBe(true);
+		const d = await call(screen.load, { locals: ed });
+		expect(d.revisions.length).toBe(d1.revisions.length);
+		expect(d.revisions[0].note).toBe('Changed Creative team leads');
+		// Undo is the old value posted back the same way.
+		const undo = await call(screen.actions.set, { locals: ed, request: set('checked.desk', '0') });
+		expect(undo.before).toBe('1');
+		expect((await getHubSettings(env.DB)).checked.desk).toBe(false);
+	});
+	it('leaves the leaders switches to leaders and admins', async () => {
+		const ed = locals(['volunteer', 'editor']);
+		const r = await call(screen.actions.set, { locals: ed, request: set('youthAccount', '1') });
+		expect(r.status).toBe(403);
+		expect(await youthAccountOn(env.DB)).toBe(false);
+		const leader = locals(['volunteer', 'coordinator']);
+		await call(screen.actions.set, { locals: leader, request: set('youthAccount', '1') });
+		await call(screen.actions.set, { locals: leader, request: set('teamFocus', '1') });
+		expect(await getHubSettings(env.DB)).toMatchObject({ youthAccount: true, teamFocus: true });
 		const d = await call(screen.load, { locals: ed });
 		expect(d.canSafeguard).toBe(false);
-		// Nor can an editor bring back a version with the switches on.
-		const on = d.revisions.find((r: { note: string }) => r.note === 'Both on');
+		// An editor can still change their own settings without touching the leaders' ones.
+		await call(screen.actions.set, { locals: ed, request: set('checked.order', '1') });
+		expect(await getHubSettings(env.DB)).toMatchObject({ youthAccount: true, teamFocus: true });
+		// Nor can an editor bring back a version with the switches set differently.
+		await call(screen.actions.set, { locals: leader, request: set('youthAccount', '0') });
+		const on = d.revisions.find((x: { note: string }) => x.note === 'Changed Team focus');
 		const back = await call(screen.actions.restore, {
 			locals: ed,
 			request: form({ revision: String(on.id) })
 		});
 		expect(back.status).toBe(400);
-		expect(await getHubSettings(env.DB)).toMatchObject({ youthAccount: false, teamFocus: false });
-	});
-	it('saves the Youth account switch from its yes/no control', async () => {
-		const ed = locals(['volunteer', 'coordinator']);
-		await call(screen.actions.save, { locals: ed, request: post({ youthAccount: 'on' }) });
-		expect(await youthAccountOn(env.DB)).toBe(true);
-		await call(screen.actions.save, { locals: ed, request: post() });
 		expect(await youthAccountOn(env.DB)).toBe(false);
 	});
-	it('saves, goes live, and shows the history', async () => {
-		const ed = locals(['volunteer', 'editor']);
-		const r = await call(screen.actions.save, { locals: ed, request: post() });
-		expect(r.message).toMatch(/live now/);
-		expect(await getHubSettings(env.DB)).toEqual(mine);
-		const d = await call(screen.load, { locals: ed });
-		expect(d.doc.published.by).toBe('Pat');
-		expect(d.revisions[0]).toMatchObject({ action: 'publish', note: 'Checked the desk' });
-	});
-	it('puts problems beside the fields and writes nothing', async () => {
-		const r = await call(screen.actions.save, {
-			locals: locals(['coordinator']),
-			request: post({ liveEmbedUrl: 'not a link' })
+	it('refuses a key not on the list and a bad value, and writes nothing', async () => {
+		const ed = locals(['coordinator']);
+		const odd = await call(screen.actions.set, { locals: ed, request: set('note', 'x') });
+		expect(odd.status).toBe(400);
+		const bad = await call(screen.actions.set, {
+			locals: ed,
+			request: set('liveEmbedUrl', 'not a link')
 		});
-		expect(r.status).toBe(400);
-		expect(r.data.problems[0].field).toBe('liveEmbedUrl');
-		expect(r.data.values.liveEmbedUrl).toBe('not a link');
+		expect(bad.status).toBe(400);
+		expect(bad.data.key).toBe('liveEmbedUrl');
 		expect(await getBySlug(env.DB, SETTINGS_KIND, SETTINGS_SLUG)).toBeNull();
-	});
-	it('wants a note', async () => {
-		const r = await call(screen.actions.save, {
-			locals: locals(['coordinator']),
-			request: post({ note: '  ' })
-		});
-		expect(r.status).toBe(400);
-		expect(r.data.problems[0].field).toBe('note');
 	});
 	it('restores an older version, live at once', async () => {
 		const ed = locals(['coordinator']);
-		await call(screen.actions.save, { locals: ed, request: post() });
-		await call(screen.actions.save, {
+		await call(screen.actions.set, {
 			locals: ed,
-			request: post({ liveEmbedUrl: 'https://example.com/changed', note: 'New link' })
+			request: set('liveEmbedUrl', 'https://example.com/live')
+		});
+		await call(screen.actions.set, {
+			locals: ed,
+			request: set('liveEmbedUrl', 'https://example.com/changed')
 		});
 		const d = await call(screen.load, { locals: ed });
-		const old = d.revisions.find((r: { note: string }) => r.note === 'Checked the desk');
+		// Each change is a save and a publish; the older publish is the first link.
+		const old = d.revisions.filter((x: { action: string }) => x.action === 'publish')[1];
 		const r = await call(screen.actions.restore, {
 			locals: ed,
 			request: form({ revision: String(old.id) })
 		});
 		expect(r.restored).toBe(true);
-		expect((await getHubSettings(env.DB)).liveEmbedUrl).toBe(mine.liveEmbedUrl);
+		expect((await getHubSettings(env.DB)).liveEmbedUrl).toBe('https://example.com/live');
 	});
 });

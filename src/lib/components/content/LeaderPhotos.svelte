@@ -2,8 +2,9 @@
 	// "Who to look for" faces: one row per leader the public pages name (the AV leaders from
 	// Setup C10 and the Creative leads), each with its picture or the drawn panel, and "Choose a
 	// picture" opening the sheet of library pictures ready for public pages. Each row posts a
-	// hidden `leaderPhoto_<name>` (empty = no picture). Pictures go in through Pictures first,
-	// with the release ticked and who approved it.
+	// hidden `leaderPhoto_<name>` (empty = no picture), and `onchange` hears every pick (Hub
+	// settings saves it at once). Pictures go in through Pictures first, with the release ticked
+	// and who approved it.
 	import MediaChoiceSheet from '#lib/components/content/MediaChoiceSheet.svelte';
 	import PhotoPlaceholder from '#lib/components/PhotoPlaceholder.svelte';
 	import { Button } from '#lib/components/ui/index.js';
@@ -13,12 +14,18 @@
 		names,
 		photos,
 		error = null,
-		value = $bindable()
+		disabled = false,
+		value = $bindable(),
+		onchange
 	}: {
 		names: string[];
 		photos: Choice[];
 		error?: string | null;
+		/** Nothing can be picked (a save is under way). */
+		disabled?: boolean;
 		value: Record<string, string>;
+		/** Every pick, after `value` has changed. */
+		onchange?: (next: Record<string, string>) => void;
 	} = $props();
 
 	let picking = $state<string | null>(null);
@@ -36,6 +43,7 @@
 		else delete next[picking];
 		value = next;
 		open = false;
+		onchange?.(next);
 	}
 </script>
 
@@ -58,7 +66,7 @@
 				</span>
 			</span>
 			<input type="hidden" name="leaderPhoto_{name}" value={value[name] ?? ''} />
-			<Button type="button" variant="secondary" onclick={() => choose(name)}>
+			<Button type="button" variant="secondary" {disabled} onclick={() => choose(name)}>
 				Choose a picture<span class="visually-hidden"> for {name}</span>
 			</Button>
 		</li>

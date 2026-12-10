@@ -113,4 +113,5 @@ switches, wiki, worship, worship/band/choir. Add them as part of each destinatio
 ## Status
 
 - 2026-12-10: People shipped (PR 733). Roster and People are one list at `/admin/people`; `/admin/roster` redirects. Decision 3 turned out wrong: `people/team` is the non-admin team leads' page (admins are already redirected to Roles), so it stays. Polish follow-up: services select width, one-line email with ellipsis, a dash for a blank Services on someone not on the rota.
-- Next: Setup (Hub settings and Switches).
+- 2026-12-10: Setup shipped. Hub settings saves each setting on change with a toast and Undo (`?/set`, `src/lib/hub-setting-set.ts`); the form, Save sheet, note and editor bar are gone, and so is `content/ToggleRow`. Switches already saved on the press (search switches with Undo; phone notices keep their confirm because they reach phones), so it needed no change. Both pages are in `scripts/ui-routes.mjs`.
+- Next: Content (one `ContentList` for the list-of-items pages).
