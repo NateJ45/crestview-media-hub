@@ -5,7 +5,8 @@ first with `SITE_FORMS_TEST`, a test problem report reached Nathan only, then th
 removed). The short emails are on: the Sheet's Script property `SLIM_EMAILS` = `on` makes the
 Wednesday email and the Friday reminders hub-built, one per person, with the old emails as the
 fallback for anyone the hub does not build (rota commit `28e986c`, web app version 6). Way back:
-delete `SLIM_EMAILS`. The monthly update is not switched (it has no existing email to replace).
+delete `SLIM_EMAILS`. The monthly update is sent by the hub since 2026-12-09 under `MAIL_FRIDAY`
+(docs/REFERENCE.md "Monthly update from the hub"); leaders switch it off on its email page.
 
 Written 2026-11-21. Everything below is built and waiting. Nothing here has been turned on
 for volunteers: today they get the same emails, forms and calendar invites as before. Each

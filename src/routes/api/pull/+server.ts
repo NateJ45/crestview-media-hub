@@ -20,6 +20,7 @@ import { runPullLines } from '#lib/server/chat-lines.js';
 import { runCreativeMail } from '#lib/server/creative-mail.js';
 import { runBandMail } from '#lib/server/band-mail.js';
 import { runFridayMail } from '#lib/server/friday-mail.js';
+import { runMonthlyMail } from '#lib/server/monthly-mail.js';
 import { runSundayMail } from '#lib/server/sunday-mail.js';
 import { runLaterMail } from '#lib/server/later-mail.js';
 import { runPlacesMail } from '#lib/server/places-mail.js';
@@ -99,6 +100,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		waitUntil(runBandMail(env.DB, env).then((n) => (n > 0 ? queuePush() : undefined)));
 		// The Friday reminder from the hub (MAIL_FRIDAY on only; never throws, once each).
 		waitUntil(runFridayMail(env.DB, env));
+		// The monthly update from the hub (MAIL_FRIDAY on and its email switched on; once each a month).
+		waitUntil(runMonthlyMail(env.DB, env));
 		// Rota change and cover emails (MAIL_ROTA, MAIL_COVER on only; never throws, once each).
 		waitUntil(runSundayMail(env.DB, env));
 		// The Wednesday, special-service and standby emails (their switches on only).

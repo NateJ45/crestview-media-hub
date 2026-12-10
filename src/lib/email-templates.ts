@@ -22,7 +22,7 @@ export const EMAIL_LABELS: Record<EmailKind, string> = {
 export const EMAIL_WHEN: Record<EmailKind, string> = {
 	wednesday: 'Wednesday, to everyone on the rota',
 	friday: 'Friday, only to people with a job that Sunday',
-	monthly: 'The first week of the month, to everyone on the rota'
+	monthly: 'The 1st of the month, to everyone on the rota'
 };
 
 export interface EmailCopy {

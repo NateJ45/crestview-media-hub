@@ -143,7 +143,6 @@ export const load: PageServerLoad = async ({ params, locals, url, depends }) => 
 			toggle: control.toggle,
 			enabled: controls[key].enabled,
 			secretOn: secretOn(key),
-			paused: !control.secrets.length,
 			every: schedule?.every ?? null,
 			day: controls[key].day,
 			hour: controls[key].hour,
