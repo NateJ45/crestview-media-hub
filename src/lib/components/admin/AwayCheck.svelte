@@ -3,8 +3,7 @@
 	// about who is away, in two groups. Each button posts one action on /admin/away and settles
 	// one row; nothing changes on its own. Calm words, never red.
 	import { busyEnhance, menuAction } from '#lib/forms/enhance.js';
-	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
-	import { Button, Card } from '#lib/components/ui/index.js';
+	import { Button, Card, SplitList, SplitRow } from '#lib/components/ui/index.js';
 	import { longDate } from '#lib/team.js';
 	import type { Difference } from '#lib/away-dates.js';
 
@@ -32,6 +31,12 @@
 	};
 </script>
 
+{#snippet copyAll()}
+	<form method="POST" action="?/adoptAll" use:busyEnhance={{ toast: true }}>
+		<Button type="submit" variant="secondary" size="sm" icon="check">Copy all into the hub</Button>
+	</form>
+{/snippet}
+
 <div class="dash">
 	{#if !diffs.length}
 		<Card class="s-12" title="Nothing to settle" sem="dates">
@@ -44,11 +49,12 @@
 
 	{#if hubOnly.length}
 		<Card class="s-12" title="Only in the hub" sem="dates" figure={String(hubOnly.length)}>
-			<ul class="rows">
+			<SplitList label="Only in the hub">
 				{#each hubOnly as d (`${d.rowId}:${d.person}`)}
 					{#if d.kind === 'hub-only'}
-						<li
-							use:contextMenu={() =>
+						<SplitRow
+							term={d.person}
+							menu={() =>
 								canEdit
 									? {
 											label: d.person,
@@ -72,30 +78,33 @@
 									: null}
 						>
 							<span class="what">
-								<strong>{d.person}</strong>
 								<span>{longDate(d.date)}</span>
 								<small>{sheetWords[d.sheet]}</small>
 							</span>
-							{#if canEdit}
-								<span class="acts">
+							{#snippet end()}
+								{#if canEdit}
 									<form method="POST" action="?/send" use:busyEnhance={{ toast: true }}>
 										<input type="hidden" name="rowId" value={d.rowId} />
 										<input type="hidden" name="person" value={d.person} />
-										<Button type="submit" variant="secondary" icon="check">Send to the rota</Button>
+										<Button type="submit" variant="secondary" size="sm" icon="check">
+											Send to the rota
+										</Button>
 									</form>
 									{#if d.awayKind === 'date'}
 										<form method="POST" action="?/end" use:busyEnhance={{ toast: true }}>
 											<input type="hidden" name="rowId" value={d.rowId} />
 											<input type="hidden" name="person" value={d.person} />
-											<Button type="submit" variant="quiet" icon="close">End in the hub</Button>
+											<Button type="submit" variant="quiet" size="sm" icon="close">
+												End in the hub
+											</Button>
 										</form>
 									{/if}
-								</span>
-							{/if}
-						</li>
+								{/if}
+							{/snippet}
+						</SplitRow>
 					{/if}
 				{/each}
-			</ul>
+			</SplitList>
 		</Card>
 	{/if}
 
@@ -105,21 +114,20 @@
 			title="Only in the rota"
 			sem="dates"
 			figure={String(sheetOnly.length + wishes.length)}
+			action={canEdit ? copyAll : undefined}
 		>
 			{#if canEdit}
-				<form class="all" method="POST" action="?/adoptAll" use:busyEnhance={{ toast: true }}>
-					<p class="fine">
-						Anything the rota already has that the hub does not shows here. Copy it all in once,
-						then settle new ones one at a time.
-					</p>
-					<Button type="submit" variant="secondary" icon="check">Copy all into the hub</Button>
-				</form>
+				<p class="fine">
+					Anything the rota already has that the hub does not shows here. Copy it all in once, then
+					settle new ones one at a time.
+				</p>
 			{/if}
-			<ul class="rows">
+			<SplitList label="Only in the rota">
 				{#each sheetOnly as d (`${d.rowId}:${d.person}`)}
 					{#if d.kind === 'sheet-only'}
-						<li
-							use:contextMenu={() =>
+						<SplitRow
+							term={d.person}
+							menu={() =>
 								canEdit
 									? {
 											label: d.person,
@@ -137,24 +145,28 @@
 									: null}
 						>
 							<span class="what">
-								<strong>{d.person}</strong>
 								<span>{longDate(d.date)}</span>
 								{#if d.endedInHub}<small>Taken back in the hub</small>{/if}
 							</span>
-							{#if canEdit}
-								<form method="POST" action="?/adopt" use:busyEnhance={{ toast: true }}>
-									<input type="hidden" name="rowId" value={d.rowId} />
-									<input type="hidden" name="person" value={d.person} />
-									<Button type="submit" variant="secondary" icon="check">Copy into the hub</Button>
-								</form>
-							{/if}
-						</li>
+							{#snippet end()}
+								{#if canEdit}
+									<form method="POST" action="?/adopt" use:busyEnhance={{ toast: true }}>
+										<input type="hidden" name="rowId" value={d.rowId} />
+										<input type="hidden" name="person" value={d.person} />
+										<Button type="submit" variant="secondary" size="sm" icon="check">
+											Copy into the hub
+										</Button>
+									</form>
+								{/if}
+							{/snippet}
+						</SplitRow>
 					{/if}
 				{/each}
 				{#each wishes as d (d.person)}
 					{#if d.kind === 'wishes'}
-						<li
-							use:contextMenu={() =>
+						<SplitRow
+							term={d.person}
+							menu={() =>
 								canEdit
 									? {
 											label: d.person,
@@ -170,44 +182,26 @@
 										}
 									: null}
 						>
-							<span class="what">
-								<strong>{d.person}</strong>
-								<span>Never on: the Roster says {weeks(d.sheet)}, the hub says {weeks(d.hub)}</span>
-							</span>
-							{#if canEdit}
-								<form method="POST" action="?/wishes" use:busyEnhance={{ toast: true }}>
-									<input type="hidden" name="person" value={d.person} />
-									<Button type="submit" variant="secondary" icon="check">Use the Roster's</Button>
-								</form>
-							{/if}
-						</li>
+							Never on: the Roster says {weeks(d.sheet)}, the hub says {weeks(d.hub)}
+							{#snippet end()}
+								{#if canEdit}
+									<form method="POST" action="?/wishes" use:busyEnhance={{ toast: true }}>
+										<input type="hidden" name="person" value={d.person} />
+										<Button type="submit" variant="secondary" size="sm" icon="check">
+											Use the Roster's
+										</Button>
+									</form>
+								{/if}
+							{/snippet}
+						</SplitRow>
 					{/if}
 				{/each}
-			</ul>
+			</SplitList>
 		</Card>
 	{/if}
 </div>
 
 <style>
-	.rows {
-		display: grid;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.rows li {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3);
-		min-height: 48px;
-		padding-block: var(--s-2);
-		border-bottom: 1px solid var(--ln);
-	}
-	.rows li:last-child {
-		border-bottom: 0;
-	}
 	.what {
 		display: grid;
 		min-width: 0;
@@ -216,27 +210,9 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
-	/* Buttons keep to the right edge, wrapped or not, so the column reads straight. */
-	.rows li > form,
-	.acts {
-		margin-inline-start: auto;
-	}
-	.acts {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: flex-end;
-		gap: var(--s-2);
-	}
-	.all {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3);
-		margin-bottom: var(--s-3);
-	}
-	.all .fine {
-		flex: 1 1 18rem;
-		margin: 0;
+	.fine {
+		margin: 0 0 var(--s-2);
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 </style>

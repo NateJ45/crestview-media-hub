@@ -2,12 +2,24 @@
 	// Creative rota health (docs/DESIGN.md "Creative leaders' desk"): the bench for Photo and Video
 	// as stat tiles, then each Creative rota person's load in a table. A pace is a word beside its
 	// colour (PACE_WORDS), never colour alone, and never red for doing less.
-	import { AutoGrid, Badge, Card, EmptyState, StatTile, Table } from '#lib/components/ui/index.js';
+	import { page } from '$app/state';
+	import {
+		AutoGrid,
+		Badge,
+		Button,
+		Card,
+		EmptyState,
+		StatTile,
+		Table
+	} from '#lib/components/ui/index.js';
+	import { can } from '#lib/capabilities.js';
 	import { PACE_TONE, PACE_WORDS } from '#lib/rota-health.js';
 	import AdminHeader from '../../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	// The empty list invites the next step for someone who may take it (DESIGN.md "Empty states").
+	const mayAdd = $derived(can(page.data.myRoles ?? [], 'roster.edit', 'creative'));
 	const pct = (n: number) => `${Math.round(n * 100)}%`;
 	const sundays = (n: number) => `${n} ${n === 1 ? 'Sunday' : 'Sundays'}`;
 </script>
@@ -59,8 +71,15 @@
 			</tbody>
 		</Table>
 	{:else}
-		<EmptyState title="Nobody is on the Creative rota yet" icon="team">
-			People with Creative rota ticked on the Roster show here.
+		<EmptyState title="Nobody is on the Creative rota yet" icon="team" kind="first">
+			Each person on the Creative rota shows here with their Sundays.
+			{#snippet action()}
+				{#if mayAdd}
+					<Button variant="secondary" icon="plus" href="/admin/creative/people?add=1">
+						Add someone
+					</Button>
+				{/if}
+			{/snippet}
 		</EmptyState>
 	{/if}
 </Card>

@@ -75,6 +75,8 @@ export { default as StatusChip } from './StatusChip.svelte';
 export { default as Withheld } from './Withheld.svelte';
 export { default as SettingsGroup } from './SettingsGroup.svelte';
 export { default as SettingRow } from './SettingRow.svelte';
+export { default as SplitList } from './SplitList.svelte';
+export { default as SplitRow } from './SplitRow.svelte';
 export { default as SettingsPage } from './SettingsPage.svelte';
 export { default as ChoiceRows } from './ChoiceRows.svelte';
 export { default as Switch } from './Switch.svelte';

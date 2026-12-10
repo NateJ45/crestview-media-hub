@@ -56,8 +56,8 @@
 </script>
 
 <section class="sg" style:order {id} aria-labelledby={id ? `${id}-h` : undefined} data-tour={tour}>
-	<header>
-		{#if sem}<IconTile {sem} size="md" />{/if}
+	<header class:has-icon={!!sem} class:has-help={!!help}>
+		{#if sem}<span class="icon"><IconTile {sem} size="md" /></span>{/if}
 		<div class="words">
 			<h2 id={id ? `${id}-h` : undefined}>{title}</h2>
 			{#if help}<p class="help">{help}</p>{/if}
@@ -83,28 +83,57 @@
 		min-width: 0;
 		scroll-margin-top: calc(var(--rail-top, 0px) + var(--s-4));
 	}
+	/* Icon, title and the chip or action on one line; the help wraps under the title. A grid, so
+	   on a phone the chip and the Edit button keep their place on the title line instead of
+	   dropping onto lines of their own (2026-12-10). */
 	header {
-		display: flex;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
-		gap: var(--s-2) var(--s-3);
+		gap: var(--s-1) var(--s-3);
 		padding-inline: var(--s-h);
 	}
-	.words {
-		display: grid;
-		gap: var(--s-h);
-		flex: 1 1 auto;
-		min-width: 0;
+	header.has-icon {
+		grid-template-columns: auto minmax(0, 1fr) auto;
 	}
-	/* A narrow group: the state and any link drop under the help instead of squeezing it. */
+	.words {
+		display: contents;
+	}
+	.icon {
+		display: flex;
+	}
+	h2 {
+		grid-column: -3;
+	}
+	.end {
+		grid-column: -2;
+	}
+	.has-help .icon,
+	.has-help .end {
+		grid-row: 1 / span 2;
+	}
+	.has-help .icon {
+		align-self: start;
+	}
+	.has-help h2 {
+		align-self: end;
+	}
+	.help {
+		grid-column: -3;
+		grid-row: 2;
+	}
+	/* A narrow group: the icon sits beside the title only, and the help takes the full width. */
 	@container sgroup (max-width: 30rem) {
-		header {
-			flex-wrap: wrap;
+		.has-help .icon,
+		.has-help .end {
+			grid-row: 1;
+			align-self: center;
 		}
-		.words {
-			flex-basis: 100%;
+		.has-help h2 {
+			align-self: center;
 		}
-		.end {
-			justify-content: start;
+		.help {
+			grid-column: 1 / -1;
 		}
 	}
 	.end {

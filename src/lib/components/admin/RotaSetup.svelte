@@ -16,7 +16,9 @@
 		Hidden,
 		SettingRow,
 		SettingsGroup,
-		Sheet
+		Sheet,
+		SplitList,
+		SplitRow
 	} from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import { splitCoordinators } from '#lib/coordinators.js';
@@ -136,11 +138,16 @@
 						</Button>
 					{/if}
 				{/snippet}
-				{#each setup.services as s, i (i)}
-					<SettingRow label={s.name || 'No name yet'} hint={timesOf(s)} inline>
-						<span class="quiet">{i === 0 ? 'First service' : 'Second service'}</span>
-					</SettingRow>
-				{/each}
+				<SplitList flush label="Sunday services">
+					{#each setup.services as s, i (i)}
+						<SplitRow
+							term={s.name || 'No name yet'}
+							sub={i === 0 ? 'First service' : 'Second service'}
+						>
+							{timesOf(s)}
+						</SplitRow>
+					{/each}
+				</SplitList>
 			</SettingsGroup>
 
 			<SettingsGroup
@@ -176,10 +183,12 @@
 				help="Christmas Eve, Easter and the like. Each one gets its own row on the Schedule."
 				pad={setup.specials.length ? 'rows' : 'body'}
 			>
-				{#each setup.specials as s (`${s.service}${s.when}${s.times}`)}
-					<SettingRow label={s.service} hint={s.times || 'No time given'} inline>
-						<span class="when">{s.when}</span>
-					</SettingRow>
+				{#if setup.specials.length}
+					<SplitList flush label="Special services">
+						{#each setup.specials as s (`${s.service}${s.when}${s.times}`)}
+							<SplitRow term={s.when} sub={s.service}>{s.times || 'No time given'}</SplitRow>
+						{/each}
+					</SplitList>
 				{:else}
 					<EmptyState title="No special services yet" icon="calendar" kind="first">
 						{#if canEdit}
@@ -195,7 +204,7 @@
 							{/if}
 						{/snippet}
 					</EmptyState>
-				{/each}
+				{/if}
 			</SettingsGroup>
 
 			<SettingsGroup
@@ -207,13 +216,13 @@
 				help="Who can change the Schedule from the hub. An admin changes this list."
 				pad={leaders.length ? 'rows' : 'body'}
 			>
-				{#each leaders as name (name)}
-					<SettingRow label={name} inline>
-						<span class="quiet">Leader</span>
-					</SettingRow>
+				{#if leaders.length}
+					<SplitList flush label="AV leaders">
+						<SplitRow term="Leaders">{leaders.join(', ')}</SplitRow>
+					</SplitList>
 				{:else}
 					<p class="quiet">Nobody is named in the Setup tab yet.</p>
-				{/each}
+				{/if}
 			</SettingsGroup>
 		</div>
 	</div>
@@ -433,15 +442,9 @@
 		align-content: start;
 		min-width: 0;
 	}
-	.quiet,
-	.when {
+	.quiet {
+		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		white-space: nowrap;
-	}
-	.when {
-		color: var(--ink);
-		font-weight: var(--w-medium);
-		font-variant-numeric: tabular-nums;
 	}
 </style>
