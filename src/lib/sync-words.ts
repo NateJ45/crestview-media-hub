@@ -49,13 +49,13 @@ function agoWords(at: number, now: number): string {
 	return d === 1 ? 'a day ago' : `${d} days ago`;
 }
 
-/** "Checked 3 minutes ago. Sheet last changed Nov 23." */
+/** "Checked 3 minutes ago. Rota last changed Nov 23." */
 export function syncWords(t: SyncTimes, now: number): string {
 	const changed = Date.parse(t.changedAt);
-	if (Number.isNaN(changed)) return 'The hub has no copy of the Sheet yet';
+	if (Number.isNaN(changed)) return 'The hub has no copy of the rota yet';
 	const checked = Date.parse(t.checkedAt);
 	const first = Number.isNaN(checked)
 		? 'No check recorded yet'
 		: `Checked ${agoWords(checked, now)}`;
-	return `${first}. Sheet last changed ${dayWords(changed, now)}.`;
+	return `${first}. Rota last changed ${dayWords(changed, now)}.`;
 }

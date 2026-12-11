@@ -8,7 +8,7 @@
 	import NoteFold from '#lib/components/team/NoteFold.svelte';
 	import SundayEcho from '#lib/components/team/SundayEcho.svelte';
 	import { ActionBar, Card, Field } from '#lib/components/ui/index.js';
-	import { dayDate, longDate, withAmPm } from '#lib/team.js';
+	import { dayDate, longDate, namesAreMany, withAmPm } from '#lib/team.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import type { PageProps } from './$types';
 
@@ -33,7 +33,7 @@
 				<h1>Thanks for telling us</h1>
 				<p class="sub">
 					{coords || 'The leaders'}
-					{coords.includes(' and ') ? 'have' : 'has'} it, with who could cover{suggested
+					{namesAreMany(coords) ? 'have' : 'has'} it, with who could cover{suggested
 						? ' and who said yes'
 						: ''}. Your job that day now shows as needed.
 				</p>

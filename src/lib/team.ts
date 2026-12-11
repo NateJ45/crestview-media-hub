@@ -763,6 +763,11 @@ export function timeWords(time: string): string {
 }
 
 /** "9:00" -> "9:00 am" (same as timeWords; kept for the many callers). */
+/** True when a name list names more than one person ("Josh and Leslie", "Josh, Leslie, Pat"). */
+export function namesAreMany(names: string): boolean {
+	return /,| and | or /.test(names);
+}
+
 export function withAmPm(time: string): string {
 	return timeWords(time);
 }

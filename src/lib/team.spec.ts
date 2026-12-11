@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	namesAreMany,
 	inDays,
 	jobWords,
 	jobsOf,
@@ -394,5 +395,15 @@ describe('academyPlace (one navigation state for the trainers and Practice)', ()
 		expect(academyPlace('/my/learn/c/booth-basics/quiz').back?.href).toBe(
 			'/my/learn/c/booth-basics'
 		);
+	});
+});
+
+describe('namesAreMany', () => {
+	it('tells one name from a list, so the leaders "have" it, a lone leader "has" it', () => {
+		expect(namesAreMany('Josh')).toBe(false);
+		expect(namesAreMany('')).toBe(false);
+		expect(namesAreMany('Josh and Leslie')).toBe(true);
+		expect(namesAreMany('Josh, Leslie, Pat')).toBe(true);
+		expect(namesAreMany('Josh or Leslie')).toBe(true);
 	});
 });
