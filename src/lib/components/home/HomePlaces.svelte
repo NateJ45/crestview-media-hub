@@ -10,12 +10,12 @@
 	import { semKeyForPath } from '#lib/semantics.js';
 	import { currentTeam, focusNav, workspaceTeams } from '#lib/team-focus.js';
 	import IconTile from '../ui/IconTile.svelte';
+	import { frameValue } from '#lib/frame-stream.svelte.js';
 
 	const roles = $derived(page.data.myRoles);
 	const data = $derived(
 		page.data as {
 			chatOn?: boolean;
-			chatUnread?: number;
 			navTeam?: string | null;
 			creativeSundays?: boolean;
 		}
@@ -41,7 +41,10 @@
 		return hub ? { href: hub, label: HUB_SETTINGS } : null;
 	});
 	const tiles = $derived(
-		placesFrom(focus.sections, { leaders, chatUnread: Number(data.chatUnread ?? 0) })
+		placesFrom(focus.sections, {
+			leaders,
+			chatUnread: Number(frameValue<number>(page.data, 'chatUnread') ?? 0)
+		})
 	);
 </script>
 

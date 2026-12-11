@@ -55,7 +55,8 @@
 	import ThemeChoice from './ThemeChoice.svelte';
 	import TextSizeChoice from './TextSizeChoice.svelte';
 	import { can } from '#lib/capabilities.js';
-	import { cantHref, needsLabel, railPlan, railWorkspace, type RailData } from '#lib/top-rail.js';
+	import { frameValue, railNow } from '#lib/frame-stream.svelte.js';
+	import { cantHref, needsLabel, railPlan, railWorkspace } from '#lib/top-rail.js';
 
 	type IconName =
 		| 'home'
@@ -343,11 +344,12 @@
 	const areaName = (id: string | undefined) => NAV_SECTIONS.find((s) => s.id === id)?.label;
 	const moreOn = $derived(!bar.some((b) => b.on));
 
-	// Unread 'For you' items (team layout data): on the More button and the For you row.
-	const forYou = $derived(!admin ? Number((page.data as { forYou?: number }).forYou ?? 0) : 0);
+	// Unread 'For you' items (team layout data, streamed: frame-stream.svelte.ts): on the More
+	// button and the For you row. No number until it arrives.
+	const forYou = $derived(!admin ? Number(frameValue<number>(page.data, 'forYou') ?? 0) : 0);
 	// Unread chat messages (team layout data `chatUnread`, only while teamChat is on): neutral.
 	const chatUnread = $derived(
-		!admin ? Number((page.data as { chatUnread?: number }).chatUnread ?? 0) : 0
+		!admin ? Number(frameValue<number>(page.data, 'chatUnread') ?? 0) : 0
 	);
 	// The count sits on For you where it is a place in the bar; More shows it only when For you is inside.
 	const moreDot = $derived(
@@ -361,8 +363,8 @@
 					0,
 					Number(
 						counts?.today ??
-							(page.data as { navCounts?: { today?: number } }).navCounts?.today ??
-							(page.data as { rail?: { needs?: number } }).rail?.needs ??
+							frameValue<{ today?: number }>(page.data, 'navCounts')?.today ??
+							frameValue<{ needs?: number | null }>(page.data, 'rail')?.needs ??
 							0
 					)
 				)
@@ -378,7 +380,7 @@
 					: 0;
 
 	// The rail's quick action sits in the header from 700px; below that it is the first row here.
-	const rail = $derived((page.data as { rail?: RailData }).rail);
+	const rail = $derived(railNow(page.data));
 	const quick = $derived(
 		rail ? railPlan(roles, railWorkspace(roles, path, prefer), rail).quick : null
 	);

@@ -196,6 +196,18 @@ export { recordDeclines };
 
 /** Close open asks past their time, and free a yes that never finished writing. */
 export async function expireRequests(db: D1Database, now = new Date().toISOString()) {
+	const stuck = new Date(Date.parse(now) - CLAIM_MS).toISOString();
+	// Usually nothing is due: a plain read first, so a page that only looks (the bell, Needs you)
+	// does not write and empty the request's read cache (docs/PERFORMANCE.md "The frame load").
+	const due = await db
+		.prepare(
+			`SELECT 1 AS d FROM slot_requests
+			 WHERE (status = 'open' AND expires_at <= ?1) OR (status = 'answering' AND answered_at <= ?2)
+			 LIMIT 1`
+		)
+		.bind(now, stuck)
+		.first();
+	if (!due) return;
 	await db.batch([
 		db
 			.prepare(
@@ -210,7 +222,7 @@ export async function expireRequests(db: D1Database, now = new Date().toISOStrin
 				`UPDATE slot_requests SET status = 'open', answered_at = NULL
 				 WHERE status = 'answering' AND answered_at <= ?`
 			)
-			.bind(new Date(Date.parse(now) - CLAIM_MS).toISOString())
+			.bind(stuck)
 	]);
 }
 

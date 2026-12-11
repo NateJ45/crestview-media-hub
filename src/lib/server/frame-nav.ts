@@ -17,7 +17,8 @@ import { personKey } from '#lib/server/person-key.js';
 import { firstRunFor } from '#lib/server/first-run.js';
 import { nextLearningStep } from '#lib/server/my-dashboard.js';
 import { sideCardFrom, type SideCard } from '#lib/side-card.js';
-import { chatUnreadTotal, viewerOf } from '#lib/server/chat.js';
+import { chatOpenFor, chatUnreadTotal, viewerOf } from '#lib/server/chat.js';
+import { streamedLater } from '#lib/server/stream.js';
 
 /**
  * The inputs the frame's focus needs: is it on, this person's "Show everything" (stored choice,
@@ -97,13 +98,18 @@ export async function loadSideCard(locals: App.Locals): Promise<SideCard | null>
 	}
 }
 
-/** Everything the frame's navigation reads, read together. */
+/**
+ * Everything the frame's navigation reads. What decides which items exist (focus, the team switch,
+ * folded groups, whether chat is open, the Band item) is awaited, read together; the counts and the
+ * sidebar card stream (`streamedLater`) and the frame draws them in place when they arrive
+ * (docs/PERFORMANCE.md "The frame load, 2026-12-10").
+ */
 export async function loadFrameNav(locals: App.Locals, rota: string | null | undefined) {
-	const [focus, youthOn, sideCard, chatUnread, navGroups, teamSwitch, band] = await Promise.all([
+	const viewer = viewerOf(locals);
+	const [focus, youthOn, chatOn, navGroups, teamSwitch, band] = await Promise.all([
 		loadFocus(locals, rota),
 		youthAccountOn(env.DB),
-		loadSideCard(locals),
-		can(locals.roles, 'chat.read') ? chatUnreadTotal(env.DB, viewerOf(locals)) : null,
+		can(locals.roles, 'chat.read') ? chatOpenFor(env.DB, viewer).catch(() => false) : false,
 		getNavGroups(env.DB, personKey(locals)),
 		loadTeamSwitch(locals, rota),
 		// The Worship frame's Band item (the band desk draws in that frame: lead-nav.ts).
@@ -116,11 +122,15 @@ export async function loadFrameNav(locals: App.Locals, rota: string | null | und
 	return {
 		focus,
 		youthOn,
-		chatOn: chatUnread !== null,
-		chatUnread: chatUnread ?? 0,
+		chatOn,
+		/** Streamed: unread chat messages (0 while chat is closed to this person). */
+		chatUnread: chatOn
+			? streamedLater(() => chatUnreadTotal(env.DB, viewer).then((n) => n ?? 0), 0)
+			: 0,
 		bandOn: band,
 		navGroups,
 		...teamSwitch,
-		sideCard
+		/** Streamed: the sidebar foot's one card. */
+		sideCard: streamedLater(() => loadSideCard(locals), null)
 	};
 }

@@ -844,7 +844,7 @@ away. The clock is in every workspace; the utilities and the card are team and w
   **Something's wrong?** (`/my/help`, `gear.read`, every team, never under "Other teams"), **My
   details**, **Settings**. Same rows, marker and focus as the links above. On the phone they stay
   ordinary rows in "More" (`foot` is a sidebar matter only). An area left empty is dropped.
-- **One card** (`sideCardFrom`, `src/lib/side-card.ts`; layout data `sideCard`, people with
+- **One card** (`sideCardFrom`, `src/lib/side-card.ts`; layout data `sideCard`, streamed: it appears in place once read, people with
   Sundays only): **Get set up** with "2 of 5" while that card still has steps, else the next step
   of the job path they are on ("Sound path", "Next: ...", "2 of 6"), else nothing. Icon tile, title,
   figure, one line, a thin bar in the item's hue: a word and a number beside the colour. Own numbers
@@ -869,8 +869,15 @@ to the right of the sidebar, with the panel's top corners; below 1024px it is th
 sticky too since 2026-12-02 (`--rail-top` is its height, the tap target plus padding, at least 56px, so
 sticky page parts sit under it), and the bottom tab bar is unchanged. As the page title scrolls under
 it, the title appears in its middle ("Title tucks into the rail"). Focused editors (guides, public pages) have no shell, so no rail.
-Everything comes from the layout load (`page.data.rail`, `src/lib/server/rail.ts`), so the rail is
-drawn whole with the page and nothing shifts. Words and per-role rules are pure functions in
+Everything comes from the layout load (`src/lib/server/rail.ts`). The chip (`railSunday`) is awaited, so
+the chip and "I can't make it" are drawn with the frame and the bar never changes shape; the bell's
+number and list, the Needs you count and the live clock stream (`rail`, a promise since 2026-12-10,
+docs/PERFORMANCE.md "The frame load") and are read through `railNow` / `frameValue`
+(`src/lib/frame-stream.svelte.ts`). Until they arrive the bell shows no number and its sheet says
+"Checking" (never "all caught up"), counts beside nav items are simply absent (never 0, never red),
+avatars draw the initial, and a refresh keeps the last value instead of blanking it. A new frame value
+that is slow to read streams the same way (`streamedLater`) and is read with `frameValue`, never
+`page.data.x` directly. Words and per-role rules are pure functions in
 `src/lib/top-rail.ts` (`railPlan`, `sundayChip`, `switchOptions`), tested in `top-rail.spec.ts`.
 
 Left to right:

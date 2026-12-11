@@ -1113,6 +1113,71 @@ spans a page asks for share one read (the live rows are few).
 Left: the hook's five rounds before the load (about 280 ms with the simulation) are now more than
 half of `/my`; the home reads still wait for the teams and live run before starting (one round).
 
+## The frame load, 2026-12-10
+
+Crossing workspaces (My Sundays to Leaders and back) was the biggest wait left: 1.5 to 3 s,
+because the team or leaders' layout load re-runs whole. Live Server-Timing before this pass:
+`/admin` 237 queries and 1,454 ms, `/my` 299 queries and 808 ms, `/my/learn/team` 218 queries,
+of which the frame was 200 to 300 queries and 0.8 to 1.5 s.
+
+### What the frame read
+
+Measured over the real migrations with the fixture seed (`src/lib/server/frame-load.spec.ts` runs
+the same loads), the repo's own `instrumentD1` and `withTiming`, `simulateD1Latency(30)`, the short
+cache emptied before each run (a workspace change usually lands after it has aged out). Round trips
+are Server-Timing's `queries` (shared reads not counted):
+
+| Read (leader)                                   | Round trips |
+| ----------------------------------------------- | ----------: |
+| The bell's list and count (`forYou`)            |          75 |
+| The Needs you count (`needsItems`, overview 15) |          53 |
+| Both together (they share the overview)         |         103 |
+| The chip's next Sunday (`railSunday`)           |           4 |
+| Navigation (`loadFrameNav`)                     |          10 |
+| Faces, tours, courses, thanks, meta             | 1 to 4 each |
+
+So the rail was nearly all of it, and none of it draws the frame.
+
+### What changed
+
+- **The frame awaits only what draws it**: who, the navigation (focus, team switch, folded groups,
+  whether chat is open, the Band item), the Courses tab, tours, the hub switches (leaders) and the
+  chip's next Sunday (`railSundayFor`: it decides whether the chip and "I can't make it" are drawn,
+  so streaming it would move the bar).
+- **The rest streams** (`streamedLater`, `src/lib/server/stream.ts`): the rail (bell list and
+  number, Needs you, live clock), `forYou`, `navCounts`, thanks, faces, chat unread and the sidebar
+  card. They start once the response is built (`afterResponse` in `short-cache.ts`, the same queue
+  as the short cache's rebuilds), so they never queue in front of the page's own reads, and on
+  `/admin` the rail reuses the page's overview. A safety net starts them after 3 s whatever happens.
+  A failed one resolves to its empty value, never a 500.
+- **The frame draws them in place** (`frameValue`, `railNow`, `src/lib/frame-stream.svelte.ts`):
+  no number until a count arrives (never 0, never red), the bell's sheet says "Checking" instead of
+  "all caught up", avatars draw the initial, the sidebar card appears in its own place, and a tour
+  waits for the rail before deciding whether a live run is on. A refresh (the bell's
+  `invalidate`) keeps the last value until the new one is in. Nothing is kept on the server.
+- **Fewer writes on every look.** The swap sweep (`expireSwaps`) and the cover-ask sweep
+  (`expireRequests`) ran two UPDATEs on every bell and Needs you read, and any write empties the
+  request's read cache, so the reads after them went to D1 again. Each now asks with one plain read
+  whether anything is due and writes only then (bell 75 to 67, Needs you 53 to 47).
+
+### Before and after (same measure)
+
+| Frame load      | Before: awaited | After: awaited | After: streamed behind the response |
+| --------------- | --------------: | -------------: | ----------------------------------: |
+| Team, leader    |      113 to 144 |       11 to 16 |                           91 to 116 |
+| Team, volunteer |              43 |             10 |                                  33 |
+| Leaders, leader |             113 |             12 |                                  91 |
+
+The awaited part's time in the same run went from 217 to 344 ms to 45 to 97 ms for a leader (in
+process, so overlapping reads overlap fully; the live numbers are below).
+
+Live, after the deploy: the numbers go in the next commit, read from the data requests of `/admin` and `/my`.
+
+Left: the streamed rail still costs about 100 round trips a leader each time the frame re-runs
+(the bell's 15+ sources and the Needs you queue's 25). It no longer holds up the page, but it
+still loads D1; the next cut is sharing the bell's and the queue's rota reads (`services` and
+`away` over different spans, six to seven times each) and the settings documents.
+
 ## Smart Placement (tried 2026-12-03, off)
 
 Smart Placement (`placement: { mode: "smart" }`) lets Cloudflare run the Worker somewhere other

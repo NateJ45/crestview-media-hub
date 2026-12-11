@@ -6,6 +6,11 @@
 // `requireCan` check BEFORE it starts the read.
 //
 // Start the promise at the top of the loader so it runs beside the awaited work, not after it.
+//
+// `streamedLater` is for the signed-in frame (layout loads): its counts and lists start once the
+// response is built, so they never hold up the page's own reads (docs/PERFORMANCE.md "The frame
+// load, 2026-12-10"). The frame draws them with `frameValue` (frame-stream.svelte.ts).
+import { afterResponse } from './short-cache.js';
 
 /** Run `read` now; on any failure resolve to `empty` instead of rejecting. */
 export function streamed<T>(read: () => Promise<T>, empty: T): Promise<T> {
@@ -16,4 +21,9 @@ export function streamed<T>(read: () => Promise<T>, empty: T): Promise<T> {
 			return empty;
 		}
 	})();
+}
+
+/** Like `streamed`, but the read starts after the response is built (short-cache.ts afterResponse). */
+export function streamedLater<T>(read: () => Promise<T>, empty: T): Promise<T> {
+	return streamed(() => afterResponse(read), empty);
 }

@@ -18,6 +18,7 @@
 	import { findTarget } from '#lib/tours/screen.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import { overlays } from '#lib/overlays.svelte.js';
+	import { frameValue } from '#lib/frame-stream.svelte.js';
 	import type { TourState } from '#lib/tours/types.js';
 
 	/** `help`: the "?" alone (title rows, editor bars). `strip`: the invitation as a row under a
@@ -30,7 +31,7 @@
 	const path = $derived(page.url.pathname);
 	const view = $derived(server ? tourStore.view(server) : null);
 	// Nothing tour-related is drawn while a live run is on screen, the "?" included.
-	const runOn = $derived(!!(page.data as { rail?: { live?: unknown } }).rail?.live || !!view?.live);
+	const runOn = $derived(!!frameValue<{ live?: unknown }>(page.data, 'rail')?.live || !!view?.live);
 
 	function decide(present: (key: string) => boolean): Offer | null {
 		if (!server) return null;

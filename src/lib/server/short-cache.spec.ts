@@ -1,5 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { clearShortCache, deferAfter, setBackground, shortCached } from './short-cache.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+	afterResponse,
+	clearShortCache,
+	deferAfter,
+	setBackground,
+	shortCached
+} from './short-cache.js';
 
 describe('shortCached', () => {
 	it('answers from memory inside the window and reloads after it', async () => {
@@ -136,5 +142,44 @@ describe('shortCached', () => {
 			shortCached(db, 'k', async () => Promise.reject(new Error('boom')), { now: 1 })
 		).rejects.toThrow('boom');
 		expect(await shortCached(db, 'k', async () => 7, { now: 2 })).toBe(7);
+	});
+});
+
+describe('afterResponse', () => {
+	it('starts at once outside a request', async () => {
+		let ran = false;
+		await afterResponse(async () => {
+			ran = true;
+		});
+		expect(ran).toBe(true);
+	});
+
+	it('inside a request, starts only when the jobs run (once the response is built)', async () => {
+		let ran = false;
+		// Returned inside an object, as a load returns it (a bare promise would be awaited).
+		const { value, jobs } = await deferAfter(async () => ({
+			p: afterResponse(async () => {
+				ran = true;
+				return 7;
+			})
+		}));
+		expect(ran).toBe(false);
+		expect(jobs).toHaveLength(1);
+		await Promise.all(jobs.map((j) => j()));
+		expect(ran).toBe(true);
+		expect(await value.p).toBe(7);
+	});
+
+	it('starts by itself if nothing runs the jobs, so a streamed value never hangs', async () => {
+		vi.useFakeTimers();
+		try {
+			const { value } = await deferAfter(async () => ({
+				p: afterResponse(async () => 'late')
+			}));
+			await vi.advanceTimersByTimeAsync(3_000);
+			expect(await value.p).toBe('late');
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

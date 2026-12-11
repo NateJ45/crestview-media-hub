@@ -14,6 +14,7 @@
 	import { setLiveSocket } from '#lib/live-run-client.svelte.js';
 	import PresenceBeat from '#lib/components/chat/PresenceBeat.svelte';
 	import ChatToaster from '#lib/components/chat/ChatToaster.svelte';
+	import { frameValue } from '#lib/frame-stream.svelte.js';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -35,6 +36,11 @@
 		if (type !== 'enter') xpRailStore.navigated(from?.url.pathname, to?.url.pathname);
 	});
 	const xpRail = $derived(xpRailStore.rail);
+	// Streamed frame values (frame-stream.svelte.ts): nothing until they arrive.
+	const newThanks = $derived(
+		frameValue<typeof data.newThanks extends Promise<infer T> ? T : never>(data, 'newThanks') ?? []
+	);
+	const chatUnread = $derived(Number(frameValue<number>(data, 'chatUnread') ?? 0));
 
 	// A level or badge you have not been shown yet appears once, anywhere but the pages used in
 	// the booth on Sunday morning (they stay uncluttered; it shows on the next page you open).
@@ -63,9 +69,9 @@
 	</Skeleton>
 	{#if xpRail && !booth && (xpRail.moment.level || xpRail.moment.badges.length)}
 		<Moment level={xpRail.moment.level} badges={xpRail.moment.badges} xp={xpRail.xp} />
-	{:else if data.newThanks.length && !booth}
-		<ThanksMoment thanks={data.newThanks} />
+	{:else if newThanks.length && !booth}
+		<ThanksMoment thanks={newThanks} />
 	{/if}
 	<!-- Presence (docs/REFERENCE.md "Team chat"): a heartbeat while chat is open to this person. -->
-	{#if data.chatOn && !previewing}<PresenceBeat /><ChatToaster unread={data.chatUnread} />{/if}
+	{#if data.chatOn && !previewing}<PresenceBeat /><ChatToaster unread={chatUnread} />{/if}
 </AppShell>

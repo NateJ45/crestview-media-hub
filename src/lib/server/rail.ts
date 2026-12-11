@@ -306,12 +306,26 @@ export async function needsItems(
 	);
 }
 
+/**
+ * The chip's Sunday for the rail, or null for someone without Sundays. The layouts await this one
+ * part (it decides whether the chip and "I can't make it" are drawn, so streaming it would move the
+ * bar) and pass it to `loadRail`, which streams the rest. Never throws.
+ */
+export function railSundayFor(db: D1Database, who: Viewer): Promise<RailSunday | null> {
+	if (!who.rota || !can(who.roles, 'team.enter')) return Promise.resolve(null);
+	return railSunday(db, who.rota, todayIso()).catch(() => null);
+}
+
 /** The rail's data for one request, the bell's list included. */
 export async function loadRail(
 	owner: object,
 	db: D1Database,
 	who: Viewer,
-	opts: { formsInApp?: boolean } = {}
+	opts: {
+		formsInApp?: boolean;
+		/** The chip's Sunday when the caller has read it already (railSundayFor). */
+		sunday?: Promise<RailSunday | null>;
+	} = {}
 ): Promise<RailData> {
 	const today = todayIso();
 	const sundays = !!who.rota && can(who.roles, 'team.enter');
@@ -319,7 +333,7 @@ export async function loadRail(
 	const desk = await leadDeskFor(db, { roles: who.roles, person: who.key }).catch(() => undefined);
 	const wantsNeeds = !!desk && can(who.roles, 'rota.read', desk);
 	const [sunday, list, needs, live] = await Promise.all([
-		sundays ? railSunday(db, who.rota, today).catch(() => null) : null,
+		opts.sunday ?? (sundays ? railSunday(db, who.rota, today).catch(() => null) : null),
 		can(who.roles, 'notices.read')
 			? shortCached(
 					db,

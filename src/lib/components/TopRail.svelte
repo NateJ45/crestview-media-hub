@@ -5,7 +5,8 @@
 	// chip with "I'll be there", Search, the "For you" bell, one quick action ("I can't make
 	// it" for the team, "Needs you" for coordinators), the Live or Next lamp on Sundays, the
 	// rota sync state (coordinators) and the person's menu. All of it comes from the layout
-	// load (`page.data.rail`), so it is drawn whole with the page. The header is sticky at every
+	// load: the chip with the frame (`railSunday`), the bell, counts and live clock streamed in place
+	// (`rail`, frame-stream.svelte.ts railNow), so the bar never changes shape. The header is sticky at every
 	// width; as the page title scrolls under it, the title fades into its middle. docs/DESIGN.md
 	// "Top rail" and "Title tucks into the rail".
 	import { page } from '$app/state';
@@ -32,13 +33,15 @@
 		type RailData
 	} from '#lib/top-rail.js';
 	import logo from '#lib/assets/media-team-logo-ondark.svg';
+	import { railNow } from '#lib/frame-stream.svelte.js';
 
 	let { who }: { who: { rota: string; role: string } } = $props();
 
 	const roles = $derived(page.data.myRoles);
 	const path = $derived(page.url.pathname);
+	const now = $derived(railNow(page.data));
 	const data = $derived<RailData>(
-		(page.data as { rail?: RailData }).rail ?? {
+		now ?? {
 			hasSundays: false,
 			sunday: null,
 			forYou: 0,
@@ -128,7 +131,12 @@
 
 	{#if plan.bell}
 		<span class="rb bell" data-tour="bell">
-			<NoticeBell count={data.forYou} items={data.notices ?? []} current={onForYou} />
+			<NoticeBell
+				count={data.forYou}
+				items={data.notices ?? []}
+				current={onForYou}
+				pending={now?.pending ?? false}
+			/>
 		</span>
 	{/if}
 

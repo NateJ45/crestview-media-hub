@@ -14,6 +14,7 @@
 	import { autoWelcome, promptAllowed, tipAllowed, tipsFor } from '#lib/tours/rules.js';
 	import { busyScreen, findTarget, offerShowing, onAir } from '#lib/tours/screen.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
+	import { frameValue } from '#lib/frame-stream.svelte.js';
 	import type { Tip, TourState } from '#lib/tours/types.js';
 
 	const server = $derived(page.data.tours as TourState | undefined);
@@ -53,8 +54,10 @@
 				const later = () => {
 					if (++tries < 40) timer = setTimeout(consider, 800);
 				};
-				if (state.off || state.live || (page.data as { rail?: { live?: unknown } }).rail?.live)
-					return;
+				// The rail streams (frame-stream.svelte.ts): until it is in, wait as for a busy screen.
+				const rail = frameValue<{ live?: unknown }>(page.data, 'rail');
+				if (!rail && 'rail' in page.data) return later();
+				if (state.off || state.live || rail?.live) return;
 				const welcome = autoWelcome(here, workspace, roles, state);
 				if (welcome) {
 					// Wait for a moment card, a toast or a dialog to go.
