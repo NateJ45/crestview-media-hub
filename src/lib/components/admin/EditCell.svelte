@@ -19,7 +19,8 @@
 		needed = false,
 		shownValue = (v: string) => v,
 		tone = '',
-		onsaved
+		onsaved,
+		autosave = false
 	}: {
 		/** Called after the Sheet took the change, with what was written and what it replaced. */
 		onsaved?: (wrote: string, was: string) => void;
@@ -40,6 +41,8 @@
 		shownValue?: (v: string) => string;
 		/** Extra class for the control (e.g. a Training level), from the value. */
 		tone?: string;
+		/** Save the moment a choice is made (no Save button); a refusal still shows its buttons. */
+		autosave?: boolean;
 	} = $props();
 
 	let form = $state<HTMLFormElement>();
@@ -122,7 +125,10 @@
 				{value}
 				onfocus={() => edits.focus(key, server)}
 				onblur={() => edits.blur(key)}
-				onchange={(e) => edits.choose(key, e.currentTarget.value)}
+				onchange={(e) => {
+					edits.choose(key, e.currentTarget.value);
+					if (autosave) queueMicrotask(() => form?.requestSubmit());
+				}}
 				onkeydown={keys}
 			>
 				{#each grouped.loose as o (o.value)}
