@@ -310,8 +310,11 @@ function backHarness(pages: Record<string, string>) {
 	const calls: { url: string; fresh: boolean }[] = [];
 	const events: string[] = [];
 	const data = { ...pages };
+	// A check behind a copy (x-cv-fresh) waits for this while it is set.
+	let gate: Promise<void> | null = null;
 	const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
 		const url = new URL(String(input), ORIGIN);
+		if (gate && new Headers(init?.headers).has(FRESH_HEADER)) await gate;
 		calls.push({
 			url: url.pathname + url.search,
 			fresh: new Headers(init?.headers).has(FRESH_HEADER)
@@ -342,7 +345,15 @@ function backHarness(pages: Record<string, string>) {
 		visit,
 		// Back and a tap are the same since 2026-12-10: any visit draws from the copy.
 		back: (path: string | null) => path,
-		tick: (ms: number) => (now += ms)
+		tick: (ms: number) => (now += ms),
+		slowChecks: () => {
+			let open = () => {};
+			gate = new Promise<void>((r) => (open = r));
+			return () => {
+				gate = null;
+				open();
+			};
+		}
 	};
 }
 
@@ -408,6 +419,32 @@ describe('Back and Forward show the last copy', () => {
 		h.back('/my');
 		const body = JSON.parse(await (await h.visit('/my', '001')).text());
 		expect(body.nodes).toEqual([{ type: 'skip' }, { type: 'skip' }, node('home')]);
+	});
+
+	it('lets a press through at once, but a write waits for the check behind the copy', async () => {
+		const h = backHarness({ '/my/__data.json': 'home' });
+		await h.visit('/my');
+		await settle();
+		const release = h.slowChecks();
+		await h.visit('/my'); // drawn from the copy; its check is still out
+		let sent = false;
+		const write = h.inst.fetch(`${ORIGIN}/my/here`, { method: 'POST' }).then(() => (sent = true));
+		await settle();
+		expect(sent).toBe(false);
+		expect(h.calls.some((c) => c.url === '/my/here')).toBe(false);
+		release();
+		await write;
+		// The check went out first, then the write.
+		const order = h.calls.map((c) => c.url);
+		expect(order.indexOf('/my/here')).toBeGreaterThan(
+			order.lastIndexOf('/my/__data.json?x-sveltekit-invalidated=001')
+		);
+		// With no check out, a write goes straight away.
+		await h.visit('/my/rota');
+		await settle();
+		let quick = false;
+		await h.inst.fetch(`${ORIGIN}/my/here`, { method: 'POST' }).then(() => (quick = true));
+		expect(quick).toBe(true);
 	});
 
 	it('keeps the wide copy a workspace crossing needs when a narrow visit comes after it', async () => {

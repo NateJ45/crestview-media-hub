@@ -1105,7 +1105,8 @@ Now (`instant.ts`, `hooks.client.ts`):
 - **Every visit draws from the page copy**, not only Back and Forward: a tap, a link, a preload.
   The check behind it runs every time, and a page people act on holds its presses until that
   check lands, as Back already did. The hold is kept per page, so a preload or a warm-up of
-  another page never holds the one on screen.
+  another page never holds the one on screen. (Replaced on 2026-12-11: presses work at once and
+  only a write waits for the check; see the end of this section.)
 - **Warm ahead covers the whole menu**, not just the read pages: up to ten places this person's
   frame links to, in menu order, one at a time, again every eight minutes while the tab is in
   front. Crossing to the other workspace (`/admin` from `/my`) is one of them, so that crossing
@@ -1152,6 +1153,10 @@ rota costs about 150 ms of script, so no render work was needed (the 4.7-second 
 a starved CPU). What still waits is the press hold on pages people act on: buttons wait for the
 check behind the copy, which is the page's whole server load (0.5 to 1.5 s, longer when it reads
 as changed and reloads).
+
+On 2026-12-11 the hold went: presses work at once on every page, and only a write (a save, a
+tick, a form) waits for the check behind the copy, at most 6 seconds, with its button showing it
+is working. A changed copy still reloads in place, but waits while someone is typing in a field.
 
 After a deploy the first opening goes to the network: the old worker never shows a saved screen
 from the newer build (`builtBy`). The app takes the new worker on the next quiet moment or link

@@ -132,9 +132,7 @@ export interface InstantDeps {
 	onFresh: (path: string) => void;
 	/** A write dropped every copy (hooks.client.ts gets the frame's places ready again). */
 	onClear?: () => void;
-	/** A copy of a page people act on was answered: once that page is on screen its presses
-	 *  wait until the copy has been checked (hooks.client.ts keys the hold by page, so a copy
-	 *  answered for a preload holds nothing until the page is shown). */
+	/** A copy of a page people act on was answered (its check is in `checks`: writes wait). */
 	onHeld?: (path: string) => void;
 	/** The check behind a copy is done; `changed` means the fresh data differs (and
 	 *  `onFresh` has been called for it). */
@@ -188,6 +186,8 @@ export const MAX_ENTRIES = 30;
 /** Page copies kept per page, one per invalidated pattern. */
 export const MASKS_PER_PAGE = 3;
 export const MAX_BYTES = 1_000_000;
+/** The longest a write waits for the check behind a copy before it goes anyway. */
+export const WRITE_WAIT_MS = 6000;
 /** After a refresh starts, reads skip the store for this long. */
 export const FRESH_WINDOW_MS = 4000;
 
@@ -256,9 +256,9 @@ export function createInstantFetch(deps: InstantDeps) {
 	const store = new Map<string, InstantEntry>();
 	// Page copies (2026-12-10): the last data of every page this tab has loaded, kept in the tab
 	// only, keyed by `backKey` with the pattern each was asked with. Any visit to the page (a
-	// tap, Back or Forward, a preload) is answered from it at once and checked behind it; a page
-	// people act on holds its presses until that check lands (onHeld, onChecked), so nobody
-	// acts on an old copy.
+	// tap, Back or Forward, a preload) is answered from it at once and checked behind it; on a page
+	// people act on, a write waits for that check to land (`checks`), so nothing is sent
+	// before the page knows whether its data moved on; presses themselves are never held.
 	// Several per page, one per invalidated pattern (at most MASKS_PER_PAGE, newest last): a visit
 	// from inside the workspace asks for the page alone ('001'), a crossing from the other one
 	// asks for its frame too ('011'), and the narrow answer must not push out the wide copy the
@@ -267,6 +267,8 @@ export function createInstantFetch(deps: InstantDeps) {
 	let owner: string | null = null;
 	// The page being refreshed in place, and until when its reads skip the store. Other pages'
 	// copies stay usable: a press elsewhere during a refresh is still answered at once.
+	// Checks still running behind a copy of a page people act on (writes wait for them).
+	const checks = new Set<Promise<void>>();
 	let freshPath: string | null = null;
 	let freshUntil = 0;
 
@@ -358,7 +360,12 @@ export function createInstantFetch(deps: InstantDeps) {
 		// A read page (isInstantMemory) has nothing to press that writes: no hold needed.
 		const hold = !isInstantMemory(path);
 		if (hold) deps.onHeld?.(path);
-		void revalidate(url, dataKey(url), { ...hit, body }, hold);
+		const check = revalidate(url, dataKey(url), { ...hit, body }, hold);
+		// A page people act on: a write sent before this check lands waits for it (below).
+		if (hold) {
+			checks.add(check);
+			void check.finally(() => checks.delete(check));
+		}
 		return new Response(body, { status: hit.status, headers: { 'content-type': hit.type } });
 	}
 
@@ -394,6 +401,16 @@ export function createInstantFetch(deps: InstantDeps) {
 		if (method === 'HEAD' || method === 'OPTIONS') return deps.fetch(input, init);
 		if (method !== 'GET') {
 			if (!isQuietWrite(url.pathname)) {
+				// Presses are never held (2026-12-11): a write made while the copy of a page people
+				// act on is still being checked waits for that check (at most WRITE_WAIT_MS; the
+				// button shows it is working meanwhile), so it never leaves before the page knows
+				// whether its data moved on. The server still checks every write itself.
+				if (checks.size) {
+					await Promise.race([
+						Promise.allSettled([...checks]),
+						new Promise((r) => setTimeout(r, WRITE_WAIT_MS))
+					]);
+				}
 				const had = store.size > 0;
 				clear();
 				if (had) deps.onClear?.();
@@ -449,6 +466,15 @@ export function createInstantFetch(deps: InstantDeps) {
 		beginRefresh(path: string) {
 			freshPath = path;
 			freshUntil = deps.now() + FRESH_WINDOW_MS;
+		},
+		/** A reload of the page in place: writes sent before it lands wait for it, as for a check. */
+		track(work: Promise<unknown>) {
+			const p = work.then(
+				() => {},
+				() => {}
+			);
+			checks.add(p);
+			void p.finally(() => checks.delete(p));
 		},
 		clear,
 		seed,
