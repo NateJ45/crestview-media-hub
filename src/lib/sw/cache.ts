@@ -150,6 +150,25 @@ async function offlinePage(deps: SwDeps): Promise<Response> {
 	);
 }
 
+/**
+ * Writes to the saved pages run one after another, behind the answer (2026-12-10): a page gets
+ * its data the moment the network has it, and the copy for offline is written after. Saving used
+ * to come first, and Cache Storage reads the whole body before it resolves, so on a phone every
+ * tap on a saved page (My Sundays, This Sunday, the checklist) waited for the full response and
+ * a disk write. Keeping the writes in one queue keeps their order: a sign-out's wipe can never be
+ * overtaken by a late copy of the page before it, and a read of a saved copy waits for the queue
+ * (`settled`) so it never sees a person the queue is about to empty out.
+ */
+const queues = new WeakMap<object, Promise<unknown>>();
+
+function keep(deps: SwDeps, work: () => Promise<unknown>): Promise<unknown> {
+	const next = (queues.get(deps.caches) ?? Promise.resolve()).then(work).catch(() => {});
+	queues.set(deps.caches, next);
+	return next;
+}
+
+const settled = (deps: SwDeps): Promise<unknown> => queues.get(deps.caches) ?? Promise.resolve();
+
 /** Empty the saved pages when this response belongs to someone else, or to nobody. */
 async function reconcile(deps: SwDeps, res: Response, saved: boolean): Promise<string | null> {
 	const who = res.headers.get(OWNER_HEADER);
@@ -185,7 +204,9 @@ async function staleThenFresh(
 	const key = dataKey(url);
 	// Safe to answer before knowing who is asking: PAGES holds one person's copies at most, and
 	// every way of changing person (sign in or out, a response with another x-cv-who or none)
-	// empties it first (answer() and reconcile()). The refresh below re-checks the mark.
+	// empties it first (answer() and reconcile(), through the queue we wait for here). The
+	// refresh below re-checks the mark.
+	await settled(deps);
 	const hit = await cached(deps, PAGES, deps.origin + key);
 	if (!hit) return null;
 	const stale = await hit.text();
@@ -196,13 +217,17 @@ async function staleThenFresh(
 			const fresh = new Headers(req.headers);
 			fresh.set(FRESH_HEADER, '1');
 			const res = await deps.fetch(new Request(req.url, { headers: fresh }));
-			const who = await reconcile(deps, res, true);
-			if (!who || !res.ok || res.redirected) return;
-			const body = await res.clone().text();
-			const cache = await deps.caches.open(PAGES);
-			await cache.put(deps.origin + OWNER_KEY, new Response(who));
-			await cache.put(deps.origin + key, res.clone());
-			if (body !== stale) await deps.notify?.(dataPagePath(url.pathname));
+			let changed = false;
+			await keep(deps, async () => {
+				const who = await reconcile(deps, res, true);
+				if (!who || !res.ok || res.redirected) return;
+				const body = await res.clone().text();
+				const cache = await deps.caches.open(PAGES);
+				await cache.put(deps.origin + OWNER_KEY, new Response(who));
+				await cache.put(deps.origin + key, res.clone());
+				changed = body !== stale;
+			});
+			if (changed) await deps.notify?.(dataPagePath(url.pathname));
 		} catch {
 			// Offline: the copy shown stands.
 		}
@@ -210,38 +235,60 @@ async function staleThenFresh(
 	return { respond: new Response(stale, { status: hit.status, headers }), wait };
 }
 
-/** A signed-in page or its data: network first, the person's own saved copy offline. */
-async function teamRequest(
+/**
+ * A signed-in page or its data: network first, the person's own saved copy offline. The answer
+ * goes back as soon as the network gives it; the owner check and the offline copy are written
+ * behind it through the queue (`keep`), and `wait` keeps the worker alive until they are done.
+ */
+function teamRequest(
 	deps: SwDeps,
 	req: Request & SwRequest,
 	url: URL,
 	preload?: Promise<unknown>
-): Promise<Response> {
+): Answer & { respond: Promise<Response> } {
 	const saved = isSavedPath(url.pathname);
 	const key = pageKey(url);
-	try {
-		const res = await network(deps, req, req.mode === 'navigate' ? preload : undefined);
-		const who = await reconcile(deps, res, saved);
+	let behind: Promise<unknown> = Promise.resolve();
+	const respond = (async () => {
+		let res: Response;
+		try {
+			res = await network(deps, req, req.mode === 'navigate' ? preload : undefined);
+		} catch (e) {
+			if (saved) await settled(deps);
+			const hit = saved ? await cached(deps, PAGES, key) : undefined;
+			if (hit) return offlineCopy(hit);
+			if (req.mode === 'navigate') return offlinePage(deps);
+			throw e;
+		}
 		if (res.status >= 500 && pagePath(url.pathname) === NEXT_SUNDAY) {
+			await settled(deps);
 			const hit = await cached(deps, PAGES, key);
 			if (hit) return offlineCopy(hit);
 		}
-		// Keep only real pages, not a redirect to sign-in or an error.
-		if (saved && who && res.ok && !res.redirected) {
+		// Keep only real pages, not a redirect to sign-in or an error. The copies are taken now,
+		// before the page starts reading the body.
+		const keepIt = saved && res.ok && !res.redirected;
+		const page = keepIt ? res.clone() : null;
+		// The same data under its exact address for instant revisits (it keeps SvelteKit's
+		// invalidated pattern, which decides what the response leaves out).
+		const data = keepIt && url.pathname.endsWith(DATA) ? res.clone() : null;
+		behind = keep(deps, async () => {
+			const who = await reconcile(deps, res, saved);
+			if (!who || !page) return;
 			const cache = await deps.caches.open(PAGES);
 			await cache.put(deps.origin + OWNER_KEY, new Response(who));
-			await cache.put(key, res.clone());
-			// The same data under its exact address for instant revisits (it keeps SvelteKit's
-			// invalidated pattern, which decides what the response leaves out).
-			if (url.pathname.endsWith(DATA)) await cache.put(deps.origin + dataKey(url), res.clone());
-		}
+			await cache.put(key, page);
+			if (data) await cache.put(deps.origin + dataKey(url), data);
+		});
 		return res;
-	} catch (e) {
-		const hit = saved ? await cached(deps, PAGES, key) : undefined;
-		if (hit) return offlineCopy(hit);
-		if (req.mode === 'navigate') return offlinePage(deps);
-		throw e;
-	}
+	})();
+	return {
+		respond,
+		wait: respond.then(
+			() => behind,
+			() => behind
+		)
+	};
 }
 
 async function cacheFirst(deps: SwDeps, name: string, req: Request): Promise<Response> {
@@ -266,7 +313,8 @@ export function answer(deps: SwDeps, req: Request & SwRequest, preload?: Promise
 			: {};
 	}
 	if (isAuthChange(url.pathname)) {
-		const wipe = deps.caches.delete(PAGES);
+		// Through the queue, so no copy written behind an earlier answer lands after the wipe.
+		const wipe = keep(deps, () => deps.caches.delete(PAGES));
 		// Offline on the sign-in page: say so rather than show the browser's error.
 		return req.method === 'GET' && req.mode === 'navigate'
 			? {
@@ -288,13 +336,12 @@ export function answer(deps: SwDeps, req: Request & SwRequest, preload?: Promise
 			isInstantSaved(dataPagePath(url.pathname)) &&
 			!req.headers?.has(FRESH_HEADER)
 		) {
-			const first = staleThenFresh(deps, req, url);
-			return {
-				respond: first.then((s) => s?.respond ?? teamRequest(deps, req, url, preload)),
-				wait: first.then((s) => s?.wait)
-			};
+			const first = staleThenFresh(deps, req, url).then(
+				(s) => s ?? teamRequest(deps, req, url, preload)
+			);
+			return { respond: first.then((s) => s.respond), wait: first.then((s) => s.wait) };
 		}
-		return { respond: teamRequest(deps, req, url, preload) };
+		return teamRequest(deps, req, url, preload);
 	}
 	return {};
 }

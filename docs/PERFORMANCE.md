@@ -1043,6 +1043,34 @@ A static audit of full-table scans, checked against the code and with EXPLAIN QU
 - **Migration 0198** adds indexes only: `search_reads (state, updated_at)`, partial `chat_messages` indexes on `hidden_at` and `taken_down_at`, `push_items (at)`, `push_sends (sent_at)`, `notifications (created_at)`, `notification_reads (at)`, `signin_limits (window_start)`, `member_mail (state, created_at)`, `push_subscriptions (session_id)` and `confirmations (at)`. Each turns a SCAN into a SEARCH for its clean-up or count.
 - Still a scan: the oversight count in `chat.ts` that ORs `taken_down_at` with `hidden_at` (leaders only, rarely opened).
 
+## Back and Forward, 2026-12-10
+
+Nathan, on his phone: switching pages, and above all going back, took "multiple seconds" where
+other apps switch at once. Read from the code and the live hub (not timed on a phone):
+
+- **The service worker saved before it answered.** For the saved pages (`/my`, This Sunday and
+  its order, the checklist, guides, the next Sunday, the booth map, field cards) `teamRequest`
+  wrote two copies to Cache Storage and only then gave the page its data. `cache.put` reads the
+  whole body before it resolves, so the page waited for the full response, streamed parts
+  included, and then for a phone disk write. Every other data request waited for a Cache
+  Storage read (the owner check) too. Now the response goes back at once and the owner check
+  and copies are written behind it, in one ordered queue so a sign-out's wipe can never be
+  overtaken (REFERENCE.md "Install and push").
+- **Back always went to the server.** SvelteKit keeps no data for the page you came from, and
+  the in-tab store answered only the read pages in `isInstantMemory`, so Back to `/my`, the
+  commonest Back on a phone, was a full request (about 680 ms on the server warm, plus the
+  phone's network and the worker above). Now Back and Forward answer from the tab's last copy
+  of any signed-in page and check it behind; on a page people act on, its controls wait for
+  that check (well under a second). The page the app opened on is fetched once, whole, 2.5
+  seconds after load, so the first Back has a copy too. REFERENCE.md "Install and push",
+  instant revisits (3).
+- **Left as it is, with the reason:** a cold Worker is part of the stack (a small team means
+  many requests find no warm isolate; the live `/api/health`, one `SELECT 1`, took 170 ms warm
+  and about 600 ms on the first tries from this PC). Smart Placement made it worse (below).
+
+Not yet measured on a phone: the next live check should time a Back to `/my` on Nathan's phone
+(remote debugging, `performance.getEntriesByType('resource')`) before and after.
+
 ## Smart Placement (tried 2026-12-03, off)
 
 Smart Placement (`placement: { mode: "smart" }`) lets Cloudflare run the Worker somewhere other

@@ -378,3 +378,46 @@ describe('instant revisits of saved pages (stale, then fresh)', () => {
 		await expect(go(q)).rejects.toThrow();
 	});
 });
+
+describe('the answer does not wait for the saved copy (2026-12-10)', () => {
+	/** Cache Storage whose writes hang until `release` is called, as a slow phone disk. */
+	function slowCaches() {
+		let release!: () => void;
+		const slow = new Promise<void>((r) => (release = r));
+		const caches: CachesLike = {
+			async open(name) {
+				const c = await cache.caches.open(name);
+				return {
+					match: (k) => c.match(k),
+					async put(k, res) {
+						await slow;
+						return c.put(k, res);
+					}
+				};
+			},
+			delete: (name) => cache.caches.delete(name)
+		};
+		return { caches, release: () => release() };
+	}
+
+	it('gives a saved page its data while the copy is still being written, and keeps it after', async () => {
+		const { caches, release } = slowCaches();
+		const a = answer({ ...deps(), caches }, req('/my/__data.json', 'cors'));
+		expect(await (await a.respond)!.text()).toBe('/my/__data.json for Sam');
+		expect(cache.everything()).not.toContain('/my/__data.json for Sam');
+		release();
+		await a.wait;
+		expect(cache.everything()).toContain('/my/__data.json for Sam');
+	});
+
+	it('wipes after a copy still being written, so a sign-out never leaves the last page behind', async () => {
+		const { caches, release } = slowCaches();
+		const d = { ...deps(), caches };
+		const page = answer(d, req('/my'));
+		await page.respond;
+		const out = answer(d, req('/sign-out'));
+		release();
+		await Promise.all([page.wait, out.wait]);
+		expect(cache.everything().filter((b) => b.includes('Sam'))).toEqual([]);
+	});
+});
