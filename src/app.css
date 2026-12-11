@@ -1543,6 +1543,12 @@ a {
 :root[data-waited] {
 	--dur-page-out: var(--dur-page-out-waited);
 }
+/* Back showed the page's last copy and is checking it (hooks.client.ts): its controls wait,
+   well under a second. Nothing fades or moves, so the page reads as ready; only the pointer says
+   to wait. */
+:root[data-checking] #main :is(button, input, select, textarea, label, summary, [role='button']) {
+	cursor: progress;
+}
 ::view-transition-image-pair(root) {
 	isolation: auto;
 }

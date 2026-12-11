@@ -49,16 +49,29 @@ export async function nextLearningStep(
 	rota: string,
 	prefer?: LeaderTeam
 ): Promise<NextStep | null> {
-	const [people, training, paths, marks] = await Promise.all([
+	return nextStepFrom(await learningPaths(db, rota), prefer);
+}
+
+/**
+ * The person's job paths with their progress, whatever the workspace: every read starts at once
+ * (the passed courses too), so a page that learns the workspace later (`/my`) can start this
+ * first and apply `prefer` with `nextStepFrom` when it knows.
+ */
+export async function learningPaths(
+	db: D1Database,
+	rota: string
+): Promise<ReturnType<typeof jobPaths>> {
+	const [people, training, paths, marks, passed] = await Promise.all([
 		listPeople(db),
 		listTraining(db),
 		livePaths(db),
-		progressFor(db, rota)
+		progressFor(db, rota),
+		passedCourses(db, rota)
 	]);
 	const me = people.find((p) => p.rota === rota);
 	const row = me ? trainingRow(training, me) : undefined;
 	const levels = Object.fromEntries(TRAINING_JOBS.map((j) => [j, row?.[j] ?? '']));
-	return nextStepFrom(jobPaths(paths, marks, levels, await passedCourses(db, rota)), prefer);
+	return jobPaths(paths, marks, levels, passed);
 }
 
 /**

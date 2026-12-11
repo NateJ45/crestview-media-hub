@@ -132,6 +132,54 @@ export interface InstantDeps {
 	onFresh: (path: string) => void;
 	/** A write dropped every copy (hooks.client.ts gets the frame's places ready again). */
 	onClear?: () => void;
+	/** This data request is for a Back or Forward visit to that page (hooks.client.ts). */
+	isHistory?: (path: string) => boolean;
+	/** A Back copy is on screen: presses in the page wait until it has been checked. */
+	onHeld?: (path: string) => void;
+	/** The check behind a Back copy is done; `changed` means the fresh data differs (and
+	 *  `onFresh` has been called for it). */
+	onChecked?: (path: string, changed: boolean) => void;
+}
+
+/** Pages never kept for Back: a live run, a quiz or exam and the record form load fresh. */
+export function keepsNoBackCopy(path: string): boolean {
+	return /\/(live|quiz|exam|record)(\/|$)/.test(path);
+}
+
+const INVALIDATED = 'x-sveltekit-invalidated';
+
+/** The page and its own query, without SvelteKit's invalidated pattern: what Back looks up. */
+export function backKey(url: URL): string {
+	const u = new URL(url);
+	u.searchParams.delete(INVALIDATED);
+	u.searchParams.sort();
+	return u.pathname + u.search;
+}
+
+/**
+ * A copy answered for another invalidated pattern, cut down to the one asked for: every node the
+ * request does not want becomes "skip" (SvelteKit keeps what it already holds for those). Null
+ * when the copy lacks a node that is wanted, or is not plain page data. `have` is the copy's own
+ * pattern ('' = every node, a request with no pattern).
+ */
+export function narrowData(body: string, have: string, want: string): string | null {
+	const cut = body.indexOf('\n');
+	const head = cut === -1 ? body : body.slice(0, cut);
+	const rest = cut === -1 ? '' : body.slice(cut);
+	let parsed: { type?: string; nodes?: unknown[] };
+	try {
+		parsed = JSON.parse(head);
+	} catch {
+		return null;
+	}
+	const nodes = parsed.nodes;
+	if (parsed.type !== 'data' || !Array.isArray(nodes) || nodes.length !== want.length) return null;
+	const had = have || '1'.repeat(nodes.length);
+	if (had.length !== want.length) return null;
+	for (let i = 0; i < want.length; i++) if (want[i] === '1' && had[i] !== '1') return null;
+	if (had === want) return body;
+	parsed.nodes = nodes.map((n, i) => (want[i] === '1' ? n : { type: 'skip' }));
+	return JSON.stringify(parsed) + rest;
 }
 
 export const TTL_MS = 5 * 60_000;
@@ -163,6 +211,11 @@ function cacheable(res: Response, body: string): boolean {
  *  fresh one. Everything it does not recognise goes straight through. */
 export function createInstantFetch(deps: InstantDeps) {
 	const store = new Map<string, InstantEntry>();
+	// Back copies (2026-12-10): the last data of every other page, kept in the tab only for a
+	// Back or Forward visit to it, keyed by `backKey` with the pattern each was asked with.
+	// Never answered for a forward visit, and a page shown from here holds its presses until
+	// the fresh data has been checked (onHeld, onChecked), so nobody acts on an old copy.
+	const back = new Map<string, InstantEntry & { mask: string }>();
 	let owner: string | null = null;
 	// The page being refreshed in place, and until when its reads skip the store. Other pages'
 	// copies stay usable: a press elsewhere during a refresh is still answered at once.
@@ -171,41 +224,98 @@ export function createInstantFetch(deps: InstantDeps) {
 
 	const clear = () => {
 		store.clear();
+		back.clear();
 		owner = null;
 	};
 
 	function note(res: Response) {
 		const who = res.headers.get(WHO_HEADER);
 		if (!who) return;
-		if (owner && who !== owner) store.clear();
+		if (owner && who !== owner) {
+			store.clear();
+			back.clear();
+		}
 		owner = who;
+	}
+
+	function entry(res: Response, body: string): InstantEntry {
+		return {
+			body,
+			status: res.status,
+			type: res.headers.get('content-type') ?? 'application/json',
+			at: deps.now()
+		};
 	}
 
 	function put(key: string, res: Response, body: string) {
 		if (!cacheable(res, body)) return;
 		store.delete(key);
-		store.set(key, {
-			body,
-			status: res.status,
-			type: res.headers.get('content-type') ?? 'application/json',
-			at: deps.now()
-		});
+		store.set(key, entry(res, body));
 		while (store.size > MAX_ENTRIES) store.delete(store.keys().next().value as string);
 	}
 
-	async function revalidate(url: URL, key: string, shown: InstantEntry) {
+	function putBack(url: URL, res: Response, body: string) {
+		if (!cacheable(res, body) || keepsNoBackCopy(dataPagePath(url.pathname))) return;
+		const key = backKey(url);
+		back.delete(key);
+		back.set(key, { ...entry(res, body), mask: url.searchParams.get(INVALIDATED) ?? '' });
+		while (back.size > MAX_ENTRIES) back.delete(back.keys().next().value as string);
+	}
+
+	async function revalidate(url: URL, key: string, shown: InstantEntry, held = false) {
+		const path = dataPagePath(url.pathname);
+		let changed = false;
 		try {
 			const res = await deps.fetch(url.href, { headers: { [FRESH_HEADER]: '1' } });
 			note(res);
 			const body = await res.clone().text();
 			if (!cacheable(res, body)) {
 				store.delete(key);
+				back.delete(backKey(url));
+				// A refusal or an error is news too: load it properly.
+				changed = held;
+				if (held) deps.onFresh(path);
 				return;
 			}
-			put(key, res, body);
-			if (body !== shown.body) deps.onFresh(dataPagePath(url.pathname));
+			if (isInstantMemory(path)) put(key, res, body);
+			putBack(url, res, body);
+			changed = body !== shown.body;
+			if (changed) deps.onFresh(path);
 		} catch {
 			// Offline or failed: what is shown stays; the next visit asks again.
+		} finally {
+			if (held) deps.onChecked?.(path, changed);
+		}
+	}
+
+	/** A Back or Forward visit: the last copy of this page, cut to the pattern asked for. */
+	function backCopy(url: URL): Response | null {
+		const hit = back.get(backKey(url));
+		if (!hit) return null;
+		if (deps.now() - hit.at >= TTL_MS) {
+			back.delete(backKey(url));
+			return null;
+		}
+		const body = narrowData(hit.body, hit.mask, url.searchParams.get(INVALIDATED) ?? '');
+		if (body === null) return null;
+		const path = dataPagePath(url.pathname);
+		// A read page (isInstantMemory) has nothing to press that writes: no hold needed.
+		const hold = !isInstantMemory(path);
+		if (hold) deps.onHeld?.(path);
+		void revalidate(url, dataKey(url), { ...hit, body }, hold);
+		return new Response(body, { status: hit.status, headers: { 'content-type': hit.type } });
+	}
+
+	/** Keep a page's whole data for Back (hooks.client.ts, for the page the app opened on). */
+	async function seed(path: string) {
+		const url = new URL(`${path === '/' ? '' : path}/__data.json`, deps.origin);
+		if (keepsNoBackCopy(path) || back.has(backKey(url))) return;
+		try {
+			const res = await deps.fetch(url.href);
+			note(res);
+			putBack(url, res, await res.text());
+		} catch {
+			// Offline: Back loads as usual.
 		}
 	}
 
@@ -231,8 +341,23 @@ export function createInstantFetch(deps: InstantDeps) {
 			}
 			return deps.fetch(input, init);
 		}
-		if (!url.pathname.endsWith(DATA) || !isInstantMemory(dataPagePath(url.pathname))) {
-			return deps.fetch(input, init);
+		if (!url.pathname.endsWith(DATA)) return deps.fetch(input, init);
+		const page = dataPagePath(url.pathname);
+		const refreshing = deps.now() < freshUntil && page === freshPath;
+		if (!refreshing && deps.isHistory?.(page)) {
+			const copy = backCopy(url);
+			if (copy) return copy;
+		}
+		if (!isInstantMemory(page)) {
+			const res = await deps.fetch(input, init);
+			note(res);
+			// Kept for Back only, read without holding back the response (it may stream).
+			void res
+				.clone()
+				.text()
+				.then((body) => putBack(url, res, body))
+				.catch(() => {});
+			return res;
 		}
 		const key = dataKey(url);
 		const hit = store.get(key);
@@ -251,7 +376,10 @@ export function createInstantFetch(deps: InstantDeps) {
 		void res
 			.clone()
 			.text()
-			.then((body) => put(key, res, body))
+			.then((body) => {
+				put(key, res, body);
+				putBack(url, res, body);
+			})
 			.catch(() => {});
 		return res;
 	};
@@ -264,6 +392,8 @@ export function createInstantFetch(deps: InstantDeps) {
 			freshUntil = deps.now() + FRESH_WINDOW_MS;
 		},
 		clear,
-		size: () => store.size
+		seed,
+		size: () => store.size,
+		backSize: () => back.size
 	};
 }

@@ -8,6 +8,7 @@ import {
 	isInstantMemory,
 	isInstantSaved,
 	isQuietWrite,
+	narrowData,
 	WARM_PATHS,
 	WHO_HEADER
 } from './instant';
@@ -253,7 +254,9 @@ describe('the in-tab store', () => {
 		h.setWho('mark-b');
 		await get(h, '/admin/media');
 		await settle();
-		expect(h.inst.size()).toBe(1); // only the second person's own page
+		// The first person's copy is gone; the second person's page is kept for Back only.
+		expect(h.inst.size()).toBe(0);
+		expect(h.inst.backSize()).toBe(1);
 	});
 
 	it('skips the store and asks for fresh for a moment after a refresh begins', async () => {
@@ -293,5 +296,137 @@ describe('the in-tab store', () => {
 		await h.inst.fetch(`${ORIGIN}/api/thing`);
 		await settle();
 		expect(h.inst.size()).toBe(0);
+	});
+});
+
+// Back and Forward (2026-12-10). Page data shaped like SvelteKit's: one node per layout and the
+// page, a skipped node where the request's invalidated pattern has a 0.
+const node = (v: string) => ({ type: 'data', data: [v] });
+const dataBody = (...nodes: unknown[]) => JSON.stringify({ type: 'data', nodes });
+
+function backHarness(pages: Record<string, string>) {
+	let now = 1000;
+	let history: string | null = null;
+	const calls: { url: string; fresh: boolean }[] = [];
+	const events: string[] = [];
+	const data = { ...pages };
+	const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
+		const url = new URL(String(input), ORIGIN);
+		calls.push({
+			url: url.pathname + url.search,
+			fresh: new Headers(init?.headers).has(FRESH_HEADER)
+		});
+		const mask = url.searchParams.get('x-sveltekit-invalidated');
+		const page = data[url.pathname] ?? 'x';
+		const nodes = [node('root'), node('frame'), node(page)];
+		return new Response(
+			dataBody(...nodes.map((n, i) => (mask && mask[i] !== '1' ? { type: 'skip' } : n))),
+			{ headers: { 'content-type': 'application/json', [WHO_HEADER]: 'mark-a' } }
+		);
+	}) as typeof fetch;
+	const inst = createInstantFetch({
+		fetch: fetcher,
+		now: () => now,
+		origin: ORIGIN,
+		onFresh: (p) => events.push(`fresh ${p}`),
+		isHistory: (p) => p === history,
+		onHeld: (p) => events.push(`held ${p}`),
+		onChecked: (p, changed) => events.push(`checked ${p} ${changed}`)
+	});
+	const visit = (path: string, mask = '001') =>
+		inst.fetch(`${ORIGIN}${path}/__data.json?x-sveltekit-invalidated=${mask}`);
+	return {
+		inst,
+		calls,
+		events,
+		data,
+		visit,
+		back: (path: string | null) => (history = path),
+		tick: (ms: number) => (now += ms)
+	};
+}
+
+describe('Back and Forward show the last copy', () => {
+	it('answers Back to a page people act on from its copy, holds presses, then checks it', async () => {
+		const h = backHarness({ '/my/__data.json': 'home v1' });
+		await h.visit('/my');
+		await settle();
+		h.data['/my/__data.json'] = 'home v2';
+		h.back('/my');
+		const shown = await (await h.visit('/my')).text();
+		expect(shown).toContain('home v1'); // at once, from memory
+		expect(h.events[0]).toBe('held /my');
+		await settle();
+		await settle();
+		expect(h.calls.at(-1)).toMatchObject({ fresh: true });
+		expect(h.events).toEqual(['held /my', 'fresh /my', 'checked /my true']);
+	});
+
+	it('lets go of the hold without a reload when nothing changed', async () => {
+		const h = backHarness({ '/my/__data.json': 'same' });
+		await h.visit('/my');
+		await settle();
+		h.back('/my');
+		await h.visit('/my');
+		await settle();
+		await settle();
+		expect(h.events).toEqual(['held /my', 'checked /my false']);
+	});
+
+	it('never answers a forward visit from a Back copy', async () => {
+		const h = backHarness({ '/my/__data.json': 'v1' });
+		await h.visit('/my');
+		await settle();
+		h.data['/my/__data.json'] = 'v2';
+		expect(await (await h.visit('/my')).text()).toContain('v2');
+		expect(h.events).toEqual([]);
+	});
+
+	it('cuts a whole-page copy down to the pattern Back asks for', async () => {
+		const h = backHarness({ '/my/__data.json': 'home' });
+		await h.inst.seed('/my');
+		expect(h.calls).toEqual([{ url: '/my/__data.json', fresh: false }]);
+		h.back('/my');
+		const body = JSON.parse(await (await h.visit('/my', '001')).text());
+		expect(body.nodes).toEqual([{ type: 'skip' }, { type: 'skip' }, node('home')]);
+	});
+
+	it('keeps no copy of a live run, quiz, exam or the record form, and none after a write', async () => {
+		const h = backHarness({});
+		for (const p of [
+			'/my/live',
+			'/my/learn/c/x/quiz',
+			'/my/learn/c/x/exam',
+			'/wiki/library/record'
+		])
+			await h.visit(p);
+		await settle();
+		expect(h.inst.backSize()).toBe(0);
+		await h.visit('/my');
+		await settle();
+		expect(h.inst.backSize()).toBe(1);
+		await h.inst.fetch(`${ORIGIN}/my/here`, { method: 'POST' });
+		expect(h.inst.backSize()).toBe(0);
+	});
+
+	it('loads fresh when the copy is five minutes old', async () => {
+		const h = backHarness({ '/my/__data.json': 'v1' });
+		await h.visit('/my');
+		await settle();
+		h.data['/my/__data.json'] = 'v2';
+		h.tick(5 * 60_000);
+		h.back('/my');
+		expect(await (await h.visit('/my')).text()).toContain('v2');
+		expect(h.events).toEqual([]);
+	});
+
+	it('narrows only when the copy holds every node asked for', () => {
+		const full = dataBody(node('a'), node('b'), node('c'));
+		expect(narrowData(full, '', '011')).toBe(dataBody({ type: 'skip' }, node('b'), node('c')));
+		const pageOnly = dataBody({ type: 'skip' }, { type: 'skip' }, node('c'));
+		expect(narrowData(pageOnly, '001', '011')).toBeNull();
+		expect(narrowData(pageOnly, '001', '001')).toBe(pageOnly);
+		expect(narrowData('{"type":"redirect"}', '', '001')).toBeNull();
+		expect(narrowData(full, '', '01')).toBeNull();
 	});
 });
