@@ -34,6 +34,10 @@
 	} from '#lib/top-rail.js';
 	import logo from '#lib/assets/media-team-logo-ondark.svg';
 	import { railNow } from '#lib/frame-stream.svelte.js';
+	import { railTeam } from '#lib/shown-workspace.js';
+	import { WORKSPACE_LABELS } from '#lib/team-focus.js';
+	import { sem } from '#lib/semantics.js';
+	import type { ComponentProps } from 'svelte';
 
 	let { who }: { who: { rota: string; role: string } } = $props();
 
@@ -68,16 +72,37 @@
 			: null
 	);
 	const onForYou = $derived(path.startsWith('/my/for-you'));
+
+	// Which team you are inside (DESIGN.md "Top rail", "Team workspaces"): on a phone the sidebar's
+	// switcher is out of sight, so for someone in two or more workspaces the team's tile and name
+	// take the logo's place (the same answer the sidebar shows, shown-workspace.ts). One workspace,
+	// or the hub frame: the logo, as before. From 1024px the sidebar says it and this is hidden.
+	const team = $derived(
+		railTeam(roles, path, preferFor(page.data), (page.data as { navTeam?: string | null }).navTeam)
+	);
+	const teamSem = $derived(team ? sem(`workspace-${team}`) : null);
 </script>
 
 <header class="toprail" data-workspace={workspace} data-tour-inset="top">
 	<a
 		href={hubHome(roles, path, workspace === 'worship')}
 		class="logo"
-		aria-label="Crestview Media &amp; Worship, hub home"
+		class:has-team={!!team}
+		aria-label={team
+			? `${WORKSPACE_LABELS[team]}, hub home`
+			: 'Crestview Media & Worship, hub home'}
 		data-launch-target
 	>
-		<img src={logo} alt="Crestview Media &amp; Worship" width="133" height="32" />
+		{#if team && teamSem}
+			<span class="team" data-hue={teamSem.hue} data-team={team}>
+				<span class="team-ic" aria-hidden="true">
+					<Icon name={teamSem.icon as ComponentProps<typeof Icon>['name']} size={18} />
+				</span>
+				<span class="team-name">{WORKSPACE_LABELS[team]}</span>
+			</span>
+		{:else}
+			<img src={logo} alt="Crestview Media &amp; Worship" width="133" height="32" />
+		{/if}
 	</a>
 
 	{#if plan.sync}
@@ -243,6 +268,29 @@
 		height: 30px;
 		width: auto;
 	}
+	/* The team you are inside, in the logo's place on a phone: the workspace tile and its name. */
+	.team {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-width: 0;
+	}
+	.team-ic {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: var(--r-xs);
+		background: color-mix(in srgb, var(--huenav) 24%, transparent);
+		color: var(--huenav);
+	}
+	.team-name {
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		color: var(--r-ink);
+		white-space: nowrap;
+	}
 	a:focus-visible,
 	button:focus-visible {
 		outline: 3px solid var(--r-focus);
@@ -370,6 +418,10 @@
 			/* The link is a full 44px target; only the left 30px of the picture shows. */
 			width: var(--tap);
 		}
+		/* The team's tile and name are not cropped: they are what says where you are. */
+		.logo.has-team {
+			width: auto;
+		}
 		.logo img {
 			flex: none;
 			clip-path: inset(0 calc(100% - 30px) 0 0);
@@ -382,6 +434,13 @@
 		}
 		.brief {
 			display: inline;
+		}
+	}
+	/* The smallest phones (under 360px): the team's tile alone, so the Sunday chip keeps its words.
+	   The name is still the link's name (aria-label) for screen readers. */
+	@media (max-width: 359.98px) /* raw-ok: the smallest phones; no breakpoint token below 480 */ {
+		.team-name {
+			display: none;
 		}
 	}
 	/* The chip of someone who also coordinates fits only when there is room; the sync state wins. */

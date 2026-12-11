@@ -1776,6 +1776,8 @@ From "Try a Sunday" to a confident first Sunday. Nothing here is written to the 
 
 The daily verse is on no screen, so All content does not list it; its page (`/admin/content/verses`), words and documents are kept.
 
+All content and its editors are one screen (2026-12-11, DESIGN.md "All content and its editors"): `/admin/content/+layout.server.ts` loads the rows (`content.list`) for the list and for the pane beside every editor under `/admin/content` (`ui/ListPane`); editors keep their addresses, and the leaders' index (`/admin/all`) lists All content once. Leader pages for one team carry that team's name over the title for people in two or more workspaces (`pageTeam`, DESIGN.md "Which team a page is for"), and the phone's top rail names the workspace you are in (`railTeam`, `src/lib/shown-workspace.ts`).
+
 Coordinators and editors change words, links and flags in the hub; a developer is needed only for new features (`docs/CONTENT-PLAN.md`, phase 1 built).
 
 - **All content** (`/admin/content`, `content.list`: coordinators, admins, editors, the worship leader): every editable thing grouped by where people see it (Public site, Sundays in the booth, Academy, Team, Emails, Settings), with last edited by and when and a state chip (Live, Draft, Scheduled, Changes not published); each row is one link to its editor, and a search and Status filter above the list narrow it across groups (2026-12-03). One registry, `src/lib/content-registry.ts`; status from `src/lib/server/content-status.ts`. Rows the reader cannot edit are hidden.

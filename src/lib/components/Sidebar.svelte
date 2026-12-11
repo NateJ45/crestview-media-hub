@@ -47,8 +47,8 @@
 		worshipLeadGroups
 	} from '#lib/lead-nav.js';
 	import { hubHome } from '#lib/hub-home.js';
+	import { shownWorkspace } from '#lib/shown-workspace.js';
 	import {
-		currentTeam,
 		focusNav,
 		OTHER_TEAMS,
 		WORKSPACE_LABELS,
@@ -98,13 +98,10 @@
 	// Creative's) the frame shows that team (leadTeamFor).
 	const navData = $derived(page.data as { navTeam?: string | null; creativeSundays?: boolean });
 	const teamSpaces = $derived(workspaceTeams(roles));
-	const team = $derived.by<WorkspaceTeam | undefined>(() => {
-		if (workspace === 'team' && path.startsWith('/admin')) {
-			const t = leadTeamFor(roles, path, navData.navTeam);
-			if (t && teamSpaces.includes(t)) return t;
-		}
-		return currentTeam(path, teamSpaces, navData.navTeam);
-	});
+	// The same answer the phone's top rail names (shown-workspace.ts).
+	const team = $derived<WorkspaceTeam | undefined>(
+		shownWorkspace(roles, path, prefer, navData.navTeam).team
+	);
 	const flags = $derived((page.data as { adminFlags?: AdminFlags }).adminFlags);
 	// The Lead group: the leader destinations that run the team this frame shows. The Worship
 	// workspace has its own (the band desk first: worshipLeadGroups), for anyone who leads there.

@@ -9,7 +9,8 @@
 	import AdminViewTabs from '#lib/components/AdminViewTabs.svelte';
 	import type { Action, MenuItem } from '#lib/components/ui/action.js';
 	import { adminViews, currentAdminPage } from './nav.js';
-	import { flagsWithDesk } from '#lib/admin-nav.js';
+	import { flagsWithDesk, pageTeam } from '#lib/admin-nav.js';
+	import { WORKSPACE_LABELS, workspaceTeams } from '#lib/team-focus.js';
 	import { isHubPage } from '#lib/lead-nav.js';
 	type DeskData = Parameters<typeof flagsWithDesk>[2];
 
@@ -61,14 +62,20 @@
 			flagsWithDesk(page.data.myRoles, page.url.pathname, page.data as DeskData)
 		)
 	);
+	// Which team the page is for (DESIGN.md "Which team a page is for"): AV and Creative each have
+	// their own Overview, Sundays, People and so on, so someone in two or more workspaces sees the
+	// team's name (its icon, colour and word) on its own line over the title. One team: nothing to tell apart.
+	const team = $derived(
+		workspaceTeams(page.data.myRoles).length > 1 ? pageTeam(page.url.pathname) : null
+	);
 </script>
 
 <svelte:head>
 	<title
 		>{current.href === '/admin'
 			? current.title
-			: `${current.title} · ${isHubPage(page.url.pathname) ? 'Hub settings' : 'Lead'}`} · Crestview Media
-		&amp; Worship</title
+			: `${current.title} · ${team ? `${WORKSPACE_LABELS[team]} ` : ''}${isHubPage(page.url.pathname) ? 'Hub settings' : 'Lead'}`}
+		· Crestview Media &amp; Worship</title
 	>
 </svelte:head>
 
@@ -84,6 +91,7 @@
 	{phoneLede}
 	{sem}
 	meta={metaExtra}
+	{team}
 />
 {#if !hideTabs}
 	<div class="adm-tabs">
