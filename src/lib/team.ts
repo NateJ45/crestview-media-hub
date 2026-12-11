@@ -34,7 +34,7 @@ export const JOBS: Record<SlotKey, JobInfo> = {
 /** The three areas of the signed-in hub, in sidebar order. */
 export const NAV_SECTIONS = [
 	{ id: 'schedule', label: 'Schedule' },
-	{ id: 'academy', label: 'Academy' },
+	{ id: 'academy', label: 'Learn' },
 	{ id: 'team', label: 'Team' }
 ] as const;
 
@@ -183,7 +183,7 @@ export const teamWorkspace: readonly NavItem[] = [
 	{ href: '/my/for-you', label: 'For you', icon: 'inbox', section: 'schedule', bar: false },
 	{
 		href: '/my/learn',
-		label: 'Academy home',
+		label: 'Academy',
 		short: 'Academy',
 		icon: 'book',
 		section: 'academy',
@@ -393,7 +393,7 @@ export const guestWorkspace: readonly NavItem[] = [
 	// while teamFocus is on, so with it off a guest sees exactly what they did.
 	{
 		href: '/my/learn',
-		label: 'Academy home',
+		label: 'Academy',
 		short: 'Academy',
 		icon: 'book',
 		section: 'academy',
@@ -469,7 +469,7 @@ export const worshipWorkspace: readonly NavItem[] = [
 	},
 	{
 		href: '/my/learn',
-		label: 'Academy home',
+		label: 'Academy',
 		short: 'Academy',
 		icon: 'book',
 		section: 'academy',

@@ -638,7 +638,7 @@ to the same tabs, closed until a person opens it (Nathan, 2026-12-10).
 
 - **Sidebar tree** (2026-12-10, `Sidebar.svelte`): every sidebar item whose page has tabs (each
   leader destination in the Lead group and the hub frame, from `adminGroupsFor`'s `tabs`, and the
-  Academy, from `academyTabs`) wears an arrow at the row's end (its own 32px button, 44px on
+  Academy, from `academyTabs` without Home, since its row is the home) wears an arrow at the row's end (its own 32px button, 44px on
   touch, with a tooltip and `aria-expanded`; the row itself still opens the page). The arrow
   opens that item's tabs as sub-rows: a hairline from the item's icon, text lined up with its label, 14px regular text, rows a step shorter than the items and no gap between them, no icon tiles,
   `transition:expand`. Views behind "More" and `also` pages are not sub-rows. It is a shortcut
@@ -711,7 +711,7 @@ prefer)` draws a shared page in `prefer`. `prefer` is `preferredSpace`: the last
     the choice survives a reload; it is still one switcher. People with one workspace are
     unchanged. Frame loads still never read the path (`frame-loads.spec.ts`).
   - **Three areas** (2026-11-28): the team and worship sidebars are grouped **Schedule**,
-    **Academy**, **Team** (`NAV_SECTIONS`, `teamWorkspace`, `worshipWorkspace`,
+    **Learn** (the Academy's heading, renamed 2026-12-10 so it does not repeat the item), **Team** (`NAV_SECTIONS`, `teamWorkspace`, `worshipWorkspace`,
     `src/lib/team.ts`). An item's `also` lists the pages it stands for, so one item is always
     lit. The Academy is one row like every other destination: its places (Home, My jobs,
     Library, Progress: `academyTabs`) are the tab strip in `AcademyHeader` at every width, and,
@@ -719,7 +719,7 @@ prefer)` draws a shared page in `prefer`. `prefer` is `preferredSpace`: the last
     ("Sidebar tree" above, lit by `academyPlace`). Phones keep one Academy place in the bar and
     the tabs in the page.
   - **Team workspace** (`/my`, `/wiki`, `/welcome`): Schedule: My Sundays, This Sunday, For you.
-    Academy: Academy home, with My jobs, Library, Progress under it when its arrow is open (the home also lit on `/my/training`
+    Learn: Academy (the row is the home, so its arrow lists My jobs, Library, Progress and leaves Home out) (the home also lit on `/my/training`
     and `/my/problem`; a guide on `/wiki` lights Library, a trainer lights My jobs). Team: Team
     directory, News, Shoots, Social, Gear. Pinned to the foot: Something's wrong?, My details,
     Settings (see "Sidebar foot"). The checklist has no item: it is reached from This Sunday (which
