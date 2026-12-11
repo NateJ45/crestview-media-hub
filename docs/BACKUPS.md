@@ -157,6 +157,7 @@ planner's email), or use your outside copy.
   already downloaded files took 6 seconds. The scratch database and the downloaded files
   were deleted afterwards. The live database was not touched. A restore of the live
   database was not rehearsed.
+- **2026-12-10** (before the whole team starts using the hub): the previous night's backup (2026-12-10), read from the real R2 bucket, every table (259 tables, 4,110 rows, migrations to `0205_band_practice.sql`), restored into a scratch local D1 with `--all --apply --persist-to` after applying the migrations to it. The manifest's checksums and row counts matched, and a second dry run compared every row: nothing missing, changed or extra, in every table. The live database was not touched (the bucket was only read). The scratch database and the downloaded files, which hold real names, were deleted afterwards. Slowest part: downloading the 442 files and the migrations. The tables with no rows that day (the band rota, chat extras, events, galleries, shot spots, gear upkeep, songs, todos and so on) restored as empty, as the manifest said.
 
 ```powershell
 npx wrangler d1 migrations apply crestview-media-hub --local --persist-to $env:TEMP
