@@ -3,7 +3,7 @@ import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
-import { creativeCover, emailTeamOf, filledOn } from './email-preview-data';
+import { creativeCover, emailTeamOf, filledOn, rebasePictures } from './email-preview-data';
 import type { Service } from '#lib/rota-types.js';
 
 const base = (slots: Record<string, string>): Service =>
@@ -66,5 +66,19 @@ describe('emailTeamOf', () => {
 		expect(await emailTeamOf(db, 'Casey', '2026-12-01')).toBe('creative');
 		expect(await emailTeamOf(db, 'Sam', '2026-12-01')).toBe('av');
 		expect(await emailTeamOf(db, 'Nobody', '2026-12-01')).toBe('av');
+	});
+});
+
+describe('rebasePictures', () => {
+	const pub = 'https://hub.example.test';
+	const html = `<img src="${pub}/email/job-sound.png"><a href="${pub}/my">x</a>`;
+	it('moves hosted pictures to the page address, never links', () => {
+		const out = rebasePictures(html, pub, 'http://127.0.0.1:4173');
+		expect(out).toContain('src="http://127.0.0.1:4173/email/job-sound.png"');
+		expect(out).toContain(`href="${pub}/my"`);
+	});
+	it('leaves a sent email (no assets) or a same address alone', () => {
+		expect(rebasePictures(html, pub, undefined)).toBe(html);
+		expect(rebasePictures(html, pub, pub)).toBe(html);
 	});
 });
