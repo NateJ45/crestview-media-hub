@@ -3,7 +3,6 @@
 // (static/ and the build's /_app files) never reach this.
 import { building } from '$app/env';
 import { cache, env, waitUntil } from 'cloudflare:workers';
-import { isAuthPath } from 'better-auth/svelte-kit';
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import {
 	SLOW_MS,
@@ -16,7 +15,7 @@ import {
 } from '#lib/server/timing.js';
 import { can, isPastorOnly, pastorMayWrite } from '#lib/capabilities.js';
 import { isPreviewWrite, previewBack } from '#lib/home/preview.js';
-import { getAuth } from '#lib/server/auth-instance.js';
+import { hasAuthCookie, isAuthRoute, loadAuth } from '#lib/server/auth-lazy.js';
 import { goHeaders, notSwitchedOn } from '#lib/server/go-links.js';
 import { ownerMark } from '#lib/server/owner-mark.js';
 import { viewerHeaders } from '#lib/sw/cache.js';
@@ -146,8 +145,12 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	const isGo = event.url.pathname.startsWith('/go/');
 	if (isGo && !env.LINK_SECRET) return notSwitchedOn();
 
-	const auth = getAuth(event.url.origin);
-	if (isAuthPath(event.url.toString(), auth.options)) {
+	// Better Auth is loaded only for its own routes and for a request with a sign-in cookie: a
+	// signed-out public page never pays for it (auth-lazy.ts, docs/PERFORMANCE.md "Worker startup").
+	const authRoute = isAuthRoute(event.url.pathname);
+	const auth =
+		authRoute || hasAuthCookie(event.request.headers) ? await loadAuth(event.url.origin) : null;
+	if (auth && authRoute) {
 		// Sign-in and sign-out change the sign-in list the overview counts: forget the short cache.
 		const authWrite = event.request.method !== 'GET' && event.request.method !== 'HEAD';
 		if (authWrite) clearShortCache();
@@ -156,7 +159,9 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 		return res;
 	}
 
-	const viewer = await resolveViewer(auth, env.DB, event.request.headers, env.ADMIN_EMAILS);
+	const viewer = auth
+		? await resolveViewer(auth, env.DB, event.request.headers, env.ADMIN_EMAILS)
+		: null;
 	if (viewer) {
 		event.locals.user = viewer.user;
 		event.locals.rota = viewer.rota;

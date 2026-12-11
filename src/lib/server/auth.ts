@@ -17,6 +17,7 @@ import { emailOTP } from 'better-auth/plugins/email-otp';
 import { magicLink } from 'better-auth/plugins/magic-link';
 import { passkey } from '@better-auth/passkey';
 import { SHARED_HEADER } from '#lib/shared-computer.js';
+import { SHARED_SECONDS, isSharedSession } from './shared-session.js';
 import { audit } from './db.js';
 import { accessByEmail } from './sign-in-access.js';
 import {
@@ -38,11 +39,9 @@ export const LINK_SECONDS = 60 * 20;
 /** The emailed code works for 10 minutes, once, and 5 wrong tries end it. */
 export const CODE_SECONDS = 60 * 10;
 export const CODE_TRIES = 5;
-/** "This is a shared computer": the session ends when the browser closes, or after 12 hours. */
-export const SHARED_SECONDS = 60 * 60 * 12;
 /** Set by the hub's own code form on its server-side call (the public route is switched off) and
  *  by the sign-in page on a passkey sign-in. */
-export { SHARED_HEADER };
+export { SHARED_HEADER, SHARED_SECONDS, isSharedSession };
 
 /** `child` is the child's first name when the email goes to a guardian for a linked child
  *  (contract 1.13): `email` is then the guardian's real address, never the child's synthetic one. */
@@ -86,11 +85,6 @@ export const OFF_PATHS = [
 	'/email-otp/request-email-change',
 	'/email-otp/change-email'
 ];
-
-/** True when a session row was made with "This is a shared computer" ticked. */
-export function isSharedSession(session: unknown): boolean {
-	return Boolean((session as { shared?: unknown } | null)?.shared);
-}
 
 /** Did this sign-in ask for a shared-computer session? The code form and the passkey button set
  *  SHARED_HEADER; the emailed link carries shared=1 inside its callbackURL. */
