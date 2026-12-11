@@ -184,10 +184,9 @@
 				type="button"
 				variant="quiet"
 				size="sm"
-				aria-label="Take {nameOf(m)} off the band"
 				onclick={() => takeOffBand(m.rota, nameOf(m))}
 			>
-				Take off
+				Take off<span class="visually-hidden">, {nameOf(m)}, off the band</span>
 			</Button>
 		{/snippet}
 	</DataTable>

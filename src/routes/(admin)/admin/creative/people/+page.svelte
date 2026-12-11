@@ -291,14 +291,8 @@
 						<span>{m.label}</span>
 						<TrainingChip level={levelOf(m.level)} />
 						{#if data.canEdit && up && data.sheetJobs.includes(m.job)}
-							<Button
-								type="button"
-								size="sm"
-								variant="quiet"
-								aria-label="Mark {p.rota} {m.label} {up}"
-								onclick={() => markUp(p, m, up)}
-							>
-								Mark {up}
+							<Button type="button" size="sm" variant="quiet" onclick={() => markUp(p, m, up)}>
+								Mark {up}<span class="visually-hidden">, {p.rota}, {m.label}</span>
 							</Button>
 						{/if}
 					</span>
@@ -307,25 +301,13 @@
 		{/snippet}
 		{#snippet actions(p: Person)}
 			{#if canSign(p)}
-				<Button
-					type="button"
-					variant="secondary"
-					size="sm"
-					aria-label="Sign off a step for {p.rota}"
-					onclick={() => openSign(p)}
-				>
-					Sign off
+				<Button type="button" variant="secondary" size="sm" onclick={() => openSign(p)}>
+					Sign off<span class="visually-hidden">, {p.rota}</span>
 				</Button>
 			{/if}
 			{#if data.canRoster}
-				<Button
-					type="button"
-					variant="quiet"
-					size="sm"
-					aria-label="Take {p.rota} off the Creative rota"
-					onclick={() => takeOff(p)}
-				>
-					Take off
+				<Button type="button" variant="quiet" size="sm" onclick={() => takeOff(p)}>
+					Take off<span class="visually-hidden">, {p.rota}, off the Creative rota</span>
 				</Button>
 			{/if}
 		{/snippet}
