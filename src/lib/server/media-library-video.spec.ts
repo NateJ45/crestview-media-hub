@@ -11,11 +11,14 @@ import {
 	resolveVideo,
 	saveMedia,
 	setPoster,
+	smallKey,
 	videoKey,
 	videoPoster
 } from './media';
 import { libraryPhotosFor } from './public-pages';
 import { fakeJpeg, fakeMp4 } from './mp4.testutil';
+import { fakeWebp } from './avatar.testutil';
+import { hasLocation } from './strip-location';
 import type { PageMeta } from '#lib/blocks/types.js';
 
 function memoryR2() {
@@ -111,6 +114,7 @@ describe('createVideo', () => {
 		expect(r2.store.get(posterKey('own-still'))?.type).toBe('image/jpeg');
 		expect(await videoPoster(db, own)).toEqual({
 			src: '/media/own-still/poster.jpg',
+			srcset: '/media/own-still/poster.jpg 1920w',
 			width: 1920,
 			height: 1080
 		});
@@ -136,6 +140,90 @@ describe('createVideo', () => {
 		expect(await bad({ id: 'not-there' })).toEqual({ ok: false, problem: 'poster' });
 		await video({}, 'other-video');
 		expect(await bad({ id: 'other-video' })).toEqual({ ok: false, problem: 'poster' });
+	});
+});
+
+describe('poster small copies (2026-12-11)', () => {
+	const copies = (...widths: number[]) =>
+		widths.map((w) => ({
+			width: w,
+			bytes: fakeWebp(w, Math.round((w * 9) / 16)),
+			mime: 'image/webp'
+		}));
+
+	it('keeps WebP copies of a poster sent with the video and lists them in the srcset', async () => {
+		const r = await createVideo(
+			db,
+			r2,
+			{
+				name: 'x.mp4',
+				file: { bytes: fakeMp4(), mime: 'video/mp4' },
+				poster: { bytes: fakeJpeg(), mime: 'image/jpeg' },
+				posterSmall: copies(480, 800),
+				fields: released,
+				id: 'with-copies'
+			},
+			'Sam'
+		);
+		if (!r.ok) throw new Error(r.problem);
+		expect(r.media.small).toEqual([480, 800]);
+		expect(r2.store.get(smallKey('with-copies', 480))?.type).toBe('image/webp');
+		const p = await videoPoster(db, r.media);
+		expect(p?.srcset).toBe(
+			'/media/with-copies/480.webp 480w, /media/with-copies/800.webp 800w, /media/with-copies/poster.jpg 1920w'
+		);
+		expect((await resolveVideo(db, 'media:with-copies'))?.posterSet).toBe(p?.srcset);
+	});
+
+	it('drops copies as wide as the poster, and ones a library poster cannot have', async () => {
+		const narrow = await createVideo(
+			db,
+			r2,
+			{
+				name: 'x.mp4',
+				file: { bytes: fakeMp4(), mime: 'video/mp4' },
+				poster: { bytes: fakeJpeg(800, 450), mime: 'image/jpeg' },
+				posterSmall: copies(480, 800),
+				fields: released,
+				id: 'narrow'
+			},
+			'Sam'
+		);
+		expect(narrow.ok && narrow.media.small).toEqual([480]);
+		await picture('still-b');
+		const linked = await createVideo(
+			db,
+			r2,
+			{
+				name: 'x.mp4',
+				file: { bytes: fakeMp4(), mime: 'video/mp4' },
+				poster: { id: 'still-b' },
+				posterSmall: copies(480),
+				fields: released,
+				id: 'linked'
+			},
+			'Sam'
+		);
+		expect(linked.ok && linked.media.small).toEqual([]);
+		expect(r2.store.has(smallKey('linked', 480))).toBe(false);
+	});
+
+	it('replaces the list when the poster changes, and strips location from each copy', async () => {
+		await video();
+		const r = await setPoster(
+			db,
+			r2,
+			'choir-loop',
+			{ bytes: fakeJpeg(), mime: 'image/jpeg' },
+			'Pat',
+			new Date(),
+			[{ width: 480, bytes: fakeWebp(480, 270, { exif: true }), mime: 'image/webp' }]
+		);
+		expect(r.ok && r.media.small).toEqual([480]);
+		expect(hasLocation('image/webp', r2.store.get(smallKey('choir-loop', 480))!.bytes)).toBe(false);
+		await picture('still-c');
+		const back = await setPoster(db, r2, 'choir-loop', { id: 'still-c' }, 'Pat');
+		expect(back.ok && back.media.small).toEqual([]);
 	});
 });
 

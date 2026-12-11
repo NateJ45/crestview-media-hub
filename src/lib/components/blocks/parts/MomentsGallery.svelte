@@ -20,6 +20,7 @@
 		type Moment
 	} from '#lib/blocks/moments.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import { posterFor } from '#lib/poster.js';
 
 	let { id, title, tiles }: { id: string; title: string; tiles: Moment[] } = $props();
 	const headId = $derived(`${id}-h`);
@@ -193,7 +194,8 @@
 				<video
 					class="big"
 					src={cur.video.src}
-					poster={cur.video.poster ?? cur.still?.src}
+					poster={posterFor(cur.video.posterSet, innerWidth * 0.9, cur.video.poster) ??
+						cur.still?.src}
 					controls
 					muted
 					playsinline

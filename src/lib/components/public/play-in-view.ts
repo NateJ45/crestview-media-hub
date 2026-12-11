@@ -5,14 +5,19 @@
 // when it is within a screen. Nothing autoplays under reduced motion or Save-Data (a manual
 // Play still works, and the clip stops when it leaves the screen). Clean-up is `destroy()`.
 
+import { posterFor } from '#lib/poster.js';
+
 /**
  * A clip's poster waits in `data-poster` and is set when the clip comes within a screen (or is
  * played by hand): a `poster` attribute loads at once, wherever the clip is on the page, and the
  * posters below the fold were stealing bandwidth from the first screen.
  */
 export function showPoster(video: HTMLVideoElement): void {
-	const want = video.dataset.poster;
-	if (want && !video.getAttribute('poster')) video.setAttribute('poster', want);
+	if (video.getAttribute('poster')) return;
+	// The smallest copy that fills the clip on this screen (poster.ts); the JPEG when it has none.
+	const width = video.clientWidth || innerWidth;
+	const want = posterFor(video.dataset.posterSet, width, video.dataset.poster);
+	if (want) video.setAttribute('poster', want);
 }
 
 /**

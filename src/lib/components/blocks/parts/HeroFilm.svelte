@@ -44,7 +44,8 @@
 	// The poster is drawn only when there is no still: the still already sits under the video (the
 	// LCP), and a second big picture at high priority on the first screen only slowed it down
 	// (docs/PERFORMANCE.md "Public pages, 2026-12-05"). Before the first frame the video is see-through.
-	const poster = $derived((wide ?? tall)?.poster ?? (still ? photoSrc(still, 1200) : undefined));
+	const lead = $derived(wide ?? tall);
+	const poster = $derived(lead?.poster ?? (still ? photoSrc(still, 1200) : undefined));
 	const primary = $derived(block.buttons[0]);
 	const second = $derived(block.buttons[1]);
 	const lede = $derived(splitLede(block.lede));
@@ -220,6 +221,10 @@
 			mm?.revert();
 		};
 	});
+
+	// A full-screen poster at up to 2 device pixels (poster.ts POSTER_DPR): on a 3x screen the
+	// browser is told the picture is two thirds of the width, so it takes the 800 copy, not the JPEG.
+	const posterSizes = '(min-resolution: 2.5dppx) 67vw, 100vw';
 </script>
 
 <div class="film-wrap" bind:this={wrap}>
@@ -238,6 +243,27 @@
 					decoding="async"
 					style:object-position={still.position}
 				/>
+			{:else if lead?.posterSet}
+				<!-- No still: the poster as a picture (sized by the browser: posters' small WebP
+				     copies, 2026-12-11), the portrait film's own on a tall screen. `posterSizes` counts
+				     device pixels only up to 2, as poster.ts does. -->
+				<picture>
+					{#if wide && tall?.posterSet}
+						<source media="(orientation: portrait)" srcset={tall.posterSet} sizes={posterSizes} />
+					{/if}
+					<img
+						class="fill"
+						src={lead.poster}
+						srcset={lead.posterSet}
+						sizes={posterSizes}
+						alt=""
+						width={lead.width}
+						height={lead.height}
+						fetchpriority="high"
+						decoding="async"
+						style:object-position={lead.objectPosition}
+					/>
+				</picture>
 			{/if}
 			{#if hasVideo}
 				<video
@@ -247,7 +273,7 @@
 					playsinline
 					loop
 					preload="metadata"
-					poster={still ? undefined : poster}
+					poster={still || lead?.posterSet ? undefined : poster}
 					tabindex="-1"
 				>
 					{#if wide && tall}

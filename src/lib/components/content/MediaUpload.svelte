@@ -8,7 +8,7 @@
 	import { rise } from '#lib/motion.js';
 	import { Button, Field, FieldGroup } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
-	import { pictureForm, VIDEO_BYTES } from '#lib/media-upload.js';
+	import { pictureForm, posterSmall, VIDEO_BYTES } from '#lib/media-upload.js';
 	import { videoOverWords } from '#lib/media-over.js';
 
 	let {
@@ -91,7 +91,11 @@
 		form.append('video', f, f.name);
 		if (posterFrom === 'frame' && videoEl) {
 			const still = await grabFrame(videoEl);
-			if (still) form.append('poster', still, 'poster.jpg');
+			if (still) {
+				form.append('poster', still, 'poster.jpg');
+				for (const [w, b] of await posterSmall(still))
+					form.append(`poster-small-${w}`, b, `${w}.webp`);
+			}
 		}
 		if (posterFrom === 'library' && posterId) form.append('posterId', posterId);
 		return form;

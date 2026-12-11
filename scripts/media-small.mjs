@@ -1,7 +1,9 @@
 // Give pictures already in the media library their small WebP copies (480 and 800 px wide,
 // docs/REFERENCE.md "Media library"), the same ones the browser now makes at upload. One-off,
 // and safe to run again: it only adds files at media/<id>/<width>.webp and fills `small` for
-// rows that have none. It never changes a JPEG, an edit, a release or `updated_at`.
+// rows that have none. It never changes a JPEG, an edit, a release or `updated_at`. A video with
+// its own poster (poster.jpg) gets copies of that poster the same way (2026-12-11), at the same
+// keys, as the upload page now makes them; a video whose poster is a library picture needs none.
 //
 //   node scripts/media-small.mjs                     # local D1 and R2 (wrangler dev)
 //   node scripts/media-small.mjs --remote --dry-run  # the live library: what it would do
@@ -58,17 +60,21 @@ function backupDir() {
 	return resolve(dirname(common), '..', '_backups');
 }
 
-const rows = query(`SELECT id, sizes, small FROM media WHERE mime <> 'video/mp4' ORDER BY id`).map(
-	(r) => ({
-		id: r.id,
-		sizes: JSON.parse(r.sizes || '[]'),
-		small: JSON.parse(r.small || '[]')
-	})
+const rows = query(`SELECT id, mime, poster, sizes, small FROM media ORDER BY id`).map((r) => ({
+	id: r.id,
+	video: r.mime === 'video/mp4',
+	ownPoster: r.mime === 'video/mp4' && r.poster === 'own',
+	sizes: JSON.parse(r.sizes || '[]'),
+	small: JSON.parse(r.small || '[]')
+}));
+// The JPEG each copy is made from: a picture's first web size, a video's own poster.
+const source = (r) => (r.video ? 'poster.jpg' : `${Math.min(...r.sizes)}.jpg`);
+const todo = rows.filter((r) => !r.small.length && (r.video ? r.ownPoster : r.sizes.length));
+console.log(
+	`${rows.length} pictures and videos, ${todo.length} without small copies (${where.slice(2)}).`
 );
-const todo = rows.filter((r) => !r.small.length && r.sizes.length);
-console.log(`${rows.length} pictures, ${todo.length} without small copies (${where.slice(2)}).`);
 if (!todo.length || dry) {
-	for (const r of todo) console.log(`  would do ${r.id} from ${Math.min(...r.sizes)}.jpg`);
+	for (const r of todo) console.log(`  would do ${r.id} from ${source(r)}`);
 	process.exit(0);
 }
 
@@ -92,10 +98,13 @@ let before = 0;
 let after = 0;
 try {
 	for (const r of todo) {
-		const from = Math.min(...r.sizes);
-		const src = join(work, `${r.id}-${from}.jpg`);
-		wrangler(['r2', 'object', 'get', `${BUCKET}/media/${r.id}/${from}.jpg`, '--file', src, where]);
+		const src = join(work, `${r.id}-${source(r)}`);
+		wrangler(['r2', 'object', 'get', `${BUCKET}/media/${r.id}/${source(r)}`, '--file', src, where]);
 		const jpeg = readFileSync(src);
+		// Only copies narrower than the JPEG they come from (a poster's own width).
+		const from = r.video
+			? (imageSize('image/jpeg', new Uint8Array(jpeg))?.width ?? 0)
+			: Math.min(...r.sizes);
 		const widths = SMALL.filter((w) => w < from);
 		// The upload page's own steps (src/lib/media-upload.ts shrink): canvas, high smoothing, WebP.
 		const made = await page.evaluate(
@@ -153,7 +162,7 @@ try {
 				`UPDATE media SET small = ${q(JSON.stringify(done))} WHERE id = ${q(r.id)} AND small = '[]';`
 			);
 		console.log(
-			`${r.id}: ${from}.jpg ${Math.round(jpeg.length / 1024)} KB -> ${done.join(', ') || 'none'}`
+			`${r.id}: ${source(r)} ${Math.round(jpeg.length / 1024)} KB -> ${done.join(', ') || 'none'}`
 		);
 	}
 } finally {
@@ -166,5 +175,5 @@ try {
 	rmSync(work, { recursive: true, force: true });
 }
 console.log(
-	`Done: ${sql.length} pictures. Their first JPEGs ${Math.round(before / 1024)} KB, the 800 px WebPs ${Math.round(after / 1024)} KB.`
+	`Done: ${sql.length} pictures and posters. Their source JPEGs ${Math.round(before / 1024)} KB, the 800 px WebPs ${Math.round(after / 1024)} KB.`
 );

@@ -1437,8 +1437,12 @@ browser gave home 2,872 KB, but its count of pictures moved between runs, so it 
 `/learn`'s three pictures are not library pictures, so they did not change; `/watch` has none.
 The 800 px copy of the home hero is 60 KB (its 1200 px JPEG 218 KB).
 
-Still to do: video posters are now the biggest picture cost (on a phone, home 878 KB, `/creative`
-1,013 KB): each has one JPEG and no small copy. The emails keep the JPEGs on purpose.
+Video posters were then the biggest picture cost: each had one JPEG and no small copy. Since
+2026-12-11 a video's own poster gets the same 480 and 800 px WebP copies (REFERENCE.md "Media
+library", Poster small sizes), and the browser picks one (`src/lib/poster.ts`), counting device
+pixels only up to 2: a poster shows for a moment before the clip plays over it, and at 3x every
+phone would otherwise fall back to the JPEG. Live poster bytes before, every poster a page names:
+home 508 KB, `/creative` 1,013 KB, `/worship` 307 KB. The emails keep the JPEGs on purpose.
 
 ### Bundles
 
@@ -1451,8 +1455,12 @@ commands, the schema and the Markdown round trip directly, which pulled the rest
 of it now comes through one module loaded when the editor starts (`src/lib/editor/rich/kit.ts`):
 toolbars name a command as `(k) => k.toggleBold`, never by importing it. First download of
 `/admin/wiki/<id>` is 239 KB gzipped after (about 300 before); `/admin/recap` 231, the page editor 255. Left as they are, on purpose: the public pages' block renderer (203 / 61 KB, every public
-page needs it), chat's room view (187 KB, the page itself), the shared signed-in chunk (139 KB) and
-`marked` (55 / 16 KB, pulled in by the public blocks; worth a look later). No charting,
+page needs it), chat's room view (187 KB, the page itself) and the shared signed-in chunk (139 KB). `marked`
+(55 / 16 KB) was in every public page for block copy's links, _em_ and **strong**; since
+2026-12-11 block copy is read by the hub's own `src/lib/blocks/inline-parse.ts`, which follows
+marked's inline rules and is tested against marked's own output (`inline-parse.spec.ts`; all
+4,812 strings of live page copy read the same), so marked loads only with the guide editor and
+the guides. No charting,
 PDF or Word library is bundled: charts are the hub's own components and the file viewer uses the
 browser's.
 

@@ -97,6 +97,7 @@ describe('video refs', () => {
 			id: 'ready',
 			src: '/media/ready/video.mp4',
 			poster: null,
+			posterSet: null,
 			width: 1920,
 			height: 1080,
 			duration: 12,

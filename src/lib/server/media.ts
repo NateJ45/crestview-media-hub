@@ -572,6 +572,41 @@ async function checkPoster(
 const posterValue = (poster: PosterInput) =>
 	!poster ? null : 'id' in poster ? poster.id : OWN_POSTER;
 
+/** A form's `poster-small-<width>` files (media-upload.ts `posterSmall`). */
+export async function posterSmallFrom(form: FormData): Promise<UploadFile[]> {
+	const out: UploadFile[] = [];
+	for (const w of MEDIA_LIMITS.small) {
+		const f = form.get(`poster-small-${w}`);
+		if (f instanceof File && f.size)
+			out.push({ width: w, mime: f.type, bytes: new Uint8Array(await f.arrayBuffer()) });
+	}
+	return out;
+}
+
+/**
+ * A poster sent with a video gets small WebP copies like a picture's (2026-12-11): stored at the
+ * video's own small keys (media/<id>/<width>.webp) and listed in its `small`. Only below the
+ * poster's own width; a library poster or none has none (the library picture has its own).
+ */
+async function putPosterSmall(
+	bucket: R2Bucket,
+	id: string,
+	poster: PosterInput,
+	files: UploadFile[] | undefined
+): Promise<number[]> {
+	if (!poster || !('bytes' in poster)) return [];
+	const size = imageSize('image/jpeg', poster.bytes);
+	if (!size) return [];
+	const small = smallFiles(files ?? [], size.width);
+	for (const f of small) {
+		f.bytes = stripLocation('image/webp', f.bytes).bytes;
+		await bucket.put(smallKey(id, f.width), f.bytes, {
+			httpMetadata: { contentType: 'image/webp' }
+		});
+	}
+	return small.map((f) => f.width);
+}
+
 /**
  * Store a new video: the MP4 in R2 (and its poster JPEG when one is sent), then its row. The
  * server reads width, height, duration and codec from the file itself: only H.264 MP4s are
@@ -584,6 +619,8 @@ export async function createVideo(
 		name: string;
 		file: { bytes: Uint8Array; mime: string };
 		poster?: PosterInput;
+		/** Small WebP copies of a poster sent with the video (MEDIA_LIMITS.small); never refused. */
+		posterSmall?: UploadFile[];
 		fields: Partial<MediaFields>;
 		id?: string;
 		/** Bulk upload: the description may be blank for now (see cleanFields). */
@@ -623,13 +660,14 @@ export async function createVideo(
 		await bucket.put(posterKey(id), stripLocation('image/jpeg', poster.bytes).bytes, {
 			httpMetadata: { contentType: 'image/jpeg' }
 		});
+	const small = await putPosterSmall(bucket, id, poster, input.posterSmall);
 	const fl = clean.fields;
 	await db
 		.prepare(
 			`INSERT INTO media (id, name, alt, caption, credit, mime, width, height, sizes, bytes,
 			   duration, poster, focal_x, focal_y, crop, release_on_file, release_by, release_at,
-			   created_at, created_by, updated_at, updated_by)
-			 VALUES (?, ?, ?, ?, ?, 'video/mp4', ?, ?, '[]', ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)`
+			   created_at, created_by, updated_at, updated_by, small)
+			 VALUES (?, ?, ?, ?, ?, 'video/mp4', ?, ?, '[]', ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)`
 		)
 		.bind(
 			id,
@@ -650,7 +688,8 @@ export async function createVideo(
 			at,
 			who(by),
 			at,
-			who(by)
+			who(by),
+			JSON.stringify(small)
 		)
 		.run();
 	await addRevision(db, id, 'create', { ...fl, crop: null }, by, at);
@@ -665,7 +704,8 @@ export async function setPoster(
 	id: string,
 	poster: PosterInput,
 	by: string,
-	now = new Date()
+	now = new Date(),
+	posterSmall?: UploadFile[]
 ): Promise<MediaResult> {
 	const m = await getMedia(db, id);
 	if (!m || !isVideo(m)) return { ok: false, problem: 'not-found' };
@@ -676,16 +716,31 @@ export async function setPoster(
 		await bucket.put(posterKey(id), stripLocation('image/jpeg', poster.bytes).bytes, {
 			httpMetadata: { contentType: 'image/jpeg' }
 		});
+	const small = await putPosterSmall(bucket, id, poster, posterSmall);
 	const at = now.toISOString();
 	await db
-		.prepare(`UPDATE media SET poster = ?, updated_at = ?, updated_by = ? WHERE id = ?`)
-		.bind(posterValue(poster), at, who(by), id)
+		.prepare(`UPDATE media SET poster = ?, small = ?, updated_at = ?, updated_by = ? WHERE id = ?`)
+		.bind(posterValue(poster), JSON.stringify(small), at, who(by), id)
 		.run();
 	await addRevision(db, id, 'save', fieldsOf(m), by, at);
 	return { ok: true, media: (await getMedia(db, id))! };
 }
 
-export type PosterImage = { src: string; width: number; height: number };
+export type PosterImage = {
+	src: string;
+	width: number;
+	height: number;
+	/** The small WebP copies first, then the JPEG: for an <img srcset> or pickPoster (poster.ts). */
+	srcset: string;
+};
+
+/** A srcset of small copies (only those below `width`) and the JPEG at its own width. */
+function posterSrcset(id: string, small: number[], src: string, width: number): string {
+	return [
+		...small.filter((w) => w < width).map((w) => `${smallUrl(id, w)} ${w}w`),
+		`${src} ${width}w`
+	].join(', ');
+}
 
 /**
  * The still for a video. `publicOnly` (public pages) drops a library picture that is not
@@ -693,16 +748,22 @@ export type PosterImage = { src: string; width: number; height: number };
  */
 export async function videoPoster(
 	db: D1Database,
-	m: Pick<Media, 'id' | 'poster' | 'width' | 'height'>,
+	m: Pick<Media, 'id' | 'poster' | 'width' | 'height'> & Partial<Pick<Media, 'small'>>,
 	opts: { publicOnly?: boolean; known?: Map<string, Media> } = {}
 ): Promise<PosterImage | null> {
 	if (!m.poster) return null;
-	if (m.poster === OWN_POSTER) return { src: posterUrl(m.id), width: m.width, height: m.height };
+	if (m.poster === OWN_POSTER) {
+		const src = posterUrl(m.id);
+		const srcset = posterSrcset(m.id, m.small ?? [], src, m.width);
+		return { src, width: m.width, height: m.height, srcset };
+	}
 	const p = opts.known ? (opts.known.get(m.poster) ?? null) : await getMedia(db, m.poster);
 	if (!p || isVideo(p) || p.status !== 'active') return null;
 	if (opts.publicOnly && !isPublicReady(p)) return null;
 	const w = p.sizes.length ? p.sizes[p.sizes.length - 1] : p.width;
-	return { src: mediaUrl(p.id, w), width: p.width, height: p.height };
+	const src = mediaUrl(p.id, w);
+	const srcset = posterSrcset(p.id, p.small, src, Math.min(w, p.width));
+	return { src, width: p.width, height: p.height, srcset };
 }
 
 /** What a public block needs to draw a library video. */
@@ -710,6 +771,8 @@ export interface PublicVideo {
 	id: string;
 	src: string;
 	poster: string | null;
+	/** The poster's small copies and JPEG as a srcset (null with no poster): pick with poster.ts. */
+	posterSet: string | null;
 	width: number;
 	height: number;
 	duration: number;
@@ -740,6 +803,7 @@ export async function resolveVideo(
 			id: m.id,
 			src: videoUrl(m.id),
 			poster: poster?.src ?? null,
+			posterSet: poster?.srcset ?? null,
 			width: m.width,
 			height: m.height,
 			duration: m.duration ?? 0,
