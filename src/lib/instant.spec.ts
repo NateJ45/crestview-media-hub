@@ -641,3 +641,24 @@ describe('copies that survive closing the app (2026-12-11)', () => {
 		expect(trimKept(many, now).keep).toHaveLength(KEPT_MAX_PAGES);
 	});
 });
+
+describe('a pushed change brings the copies up to date (2026-12-11)', () => {
+	it('refetches only the copies that read what changed, never the page on screen', async () => {
+		// A page whose data names the rota dependency, one that does not, and the page on screen.
+		const h = backHarness({
+			'/my/rota/__data.json': 'rota:data',
+			'/my/todos/__data.json': 'todo list',
+			'/my/__data.json': 'rota:data'
+		});
+		await h.visit('/my/rota');
+		await h.visit('/my/todos');
+		await h.visit('/my');
+		await settle();
+		const before = h.calls.length;
+		const n = await h.inst.refreshCopies('rota:data', '/my/__data.json', 0);
+		expect(n).toBe(1);
+		expect(h.calls.slice(before)).toEqual([
+			{ url: '/my/rota/__data.json?x-sveltekit-invalidated=001', fresh: true }
+		]);
+	});
+});

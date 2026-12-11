@@ -168,6 +168,14 @@ if (typeof window !== 'undefined') {
 	}
 
 	window.fetch = instant.fetch;
+	// The rota room says the rota changed (LiveRota, src/lib/live.svelte.ts): the page on screen
+	// reloads itself; the copies of other pages that read the rota are brought up to date quietly.
+	window.addEventListener('cv:changed', (event) => {
+		const dep = (event as CustomEvent<string>).detail;
+		if (typeof dep !== 'string') return;
+		const here = location.pathname === '/' ? '' : location.pathname;
+		void instant.refreshCopies(dep, `${here}/__data.json${location.search}`);
+	});
 	void kept?.load().then((copies) => instant.restore(copies));
 	navigator.serviceWorker?.addEventListener('message', (event) => {
 		const d = event.data as { type?: string; path?: string } | null;
