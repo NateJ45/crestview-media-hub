@@ -2,7 +2,7 @@
 // make themselves, the Hub bot's lines and commands, and the Slack-style tools. Pure and
 // import-light, so pages and the server share one copy; tested in chat-hub.spec.ts.
 //
-// Rules it keeps (CLAUDE.md "Team chat"):
+// Rules it keeps (docs/FEATURE-RULES.md "Team chat"):
 //  - A made room is read by the people who may already see its subject: each room names the
 //    capabilities that open it (any one is enough) and `accessForRoom` checks them with the room's
 //    own door. Nothing here is a second list of who may read a room.
