@@ -1086,6 +1086,41 @@ same cost: keep page data stable between requests.
 Not yet measured on a phone: the next live check should time a Back to `/my` on Nathan's phone
 (remote debugging, `performance.getEntriesByType('resource')`).
 
+## Instant taps, 2026-12-10
+
+Nathan asked the same evening for nobody ever to feel they wait for a page. Measured live in his
+Chrome after the Back work (a tap on each menu place, time to the page title changing, with the
+data request's Server-Timing):
+
+| Where                                                               | Wait                        | Server                                                                     |
+| ------------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------- |
+| Opening the app on `/my`                                            | about 2 s to the first byte | 1.1 s                                                                      |
+| Crossing My Sundays and Leaders (`/my`, `/admin`, `/my/learn/team`) | 1.5 to 3 s                  | 0.8 to 1.5 s, 200 to 300 D1 queries (the whole frame re-loads)             |
+| A first tap on another page                                         | 0.5 to 1.1 s                | 0.15 to 0.4 s, plus a gap of 0 to 0.5 s that comes and goes (cold Workers) |
+| A read page already held, Back                                      | about 0.1 s                 |                                                                            |
+
+So a press was only instant where the tab already held a copy and the page was on a short list.
+Now (`instant.ts`, `hooks.client.ts`):
+
+- **Every visit draws from the page copy**, not only Back and Forward: a tap, a link, a preload.
+  The check behind it runs every time, and a page people act on holds its presses until that
+  check lands, as Back already did. The hold is kept per page, so a preload or a warm-up of
+  another page never holds the one on screen.
+- **Warm ahead covers the whole menu**, not just the read pages: up to ten places this person's
+  frame links to, in menu order, one at a time, again every eight minutes while the tab is in
+  front. Crossing to the other workspace (`/admin` from `/my`) is one of them, so that crossing
+  draws from a copy too.
+- **Copies last ten minutes** (was five).
+- **The check ignores the answer's own time.** Two values changed on every request, so every copy
+  read as "changed" and reloaded the whole frame: the leaders' frame's `loadedAt` (every `/admin`
+  page) and This Sunday's `now`. `sameData` leaves out fields named `now` and `loadedAt`. A copy
+  shown with an old `now` keeps it until the next real change: at most ten minutes, for relative
+  times only.
+
+Still to do in their own sessions: a skeleton of the destination when there is no copy yet, a
+lighter frame load (the 200 to 300 queries) and a faster Worker start. Live numbers after
+deploy go below.
+
 ## Home page, 2026-12-10
 
 `/my` was the heaviest page (live: about 96 D1 queries warm, 680 ms on the server). Measured as in

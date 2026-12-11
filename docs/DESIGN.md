@@ -640,7 +640,7 @@ to the same tabs, closed until a person opens it (Nathan, 2026-12-10).
   leader destination in the Lead group and the hub frame, from `adminGroupsFor`'s `tabs`, and the
   Academy, from `academyTabs`) wears an arrow at the row's end (its own 32px button, 44px on
   touch, with a tooltip and `aria-expanded`; the row itself still opens the page). The arrow
-  opens that item's tabs as sub-rows: indented on a hairline, 14px text, no icon tiles,
+  opens that item's tabs as sub-rows: a hairline from the item's icon, text lined up with its label, 14px regular text, rows a step shorter than the items and no gap between them, no icon tiles,
   `transition:expand`. Views behind "More" and `also` pages are not sub-rows. It is a shortcut
   only: the page's tab strip is ALWAYS drawn, at every width, Academy included, so it stays the
   one way people learn. Every arrow starts closed, and a person's choice is stored per person in
