@@ -1341,6 +1341,62 @@ errors" (Workers Invocations, `scriptName` = `crestview-media-hub`, `httpRespons
 5 or more averaged over 5 minutes, repeats at most hourly), emails the maintainer. Set up
 2026-12-03 in the dashboard (Observability, Monitors); it is not in the repo.
 
+## Public pages before the tap, pictures and bundles, 2026-12-11
+
+Three smaller wins beside the signed-in work. No paid service (no Cloudflare Images).
+
+### Public pages loaded before the tap
+
+A signed-out public page names a speculation rules file in a header (docs/REFERENCE.md
+"Security headers", Speculation rules): Chrome and Edge prerender one of the six content pages
+when a link to it is hovered (desktop) or pressed (phone), and a pointer press opens that copy as a
+whole-page load. Checked locally (`wrangler dev`, fixture build): the rules file is accepted, a
+hover on "Meet the AV Team" on home starts a prerender of `/av` (`Sec-Purpose: prefetch;prerender`)
+and nothing else, and the press leaves the router for a page load. Chromium refuses to prerender
+while any DevTools session is attached (`PrerenderingDisabledByDevTools`, Playwright and the
+in-app browser included), so the instant open itself is checked by hand in an ordinary Chrome:
+hover a team link for a moment, then press it. A prerendered page that is never opened costs one
+page request, served by the edge copy for the pages the edge keeps, and is never counted
+(Web Analytics starts only when a page is shown).
+
+### Pictures
+
+Every picture was served at 1200 px or wider, even in a 120 px tile, because the library only had
+1200 and 2400 px JPEGs. The browser now also makes 480 and 800 px WebP copies at upload, listed
+first in `srcset`, and `scripts/media-small.mjs` made them for the pictures already in the
+library (REFERENCE.md "Media library", Small sizes). The `sizes` attributes were already right, so
+no component changed except the media grid, which had no `srcset` at all.
+
+Picture bytes on the live public pages (scrolled to the bottom so every lazy picture loads; video
+files and posters not counted), a phone 375 px wide at 2x:
+
+| Page        | Before   | After              |
+| ----------- | -------- | ------------------ |
+| Home        | 2,872 KB | after the backfill |
+| `/av`       | 2,018 KB | after the backfill |
+| `/creative` | 2,398 KB | after the backfill |
+| `/worship`  | 965 KB   | after the backfill |
+| `/learn`    | 219 KB   | after the backfill |
+
+Still to do: video posters (about 100 to 220 KB each, home loads five) have one JPEG and no small
+copy, and the emails keep the JPEGs on purpose.
+
+### Bundles
+
+The biggest client chunks after `npm run build` (raw / gzipped): three.js 575 / 141 KB and GSAP
+70 / 27 KB were already loaded on demand (the 3D desk and the motion layer). The next one,
+ProseMirror's core (205 / 64 KB), was in the first download of every page with the guide editor
+(guides, Recap, First Sunday, meetings, checklists, the page editor, the privacy page, paths, news)
+even though the editor's view already loaded on demand: the toolbar and `RichBody` imported the
+commands, the schema and the Markdown round trip directly, which pulled the rest in with them. All
+of it now comes through one module loaded when the editor starts (`src/lib/editor/rich/kit.ts`):
+toolbars name a command as `(k) => k.toggleBold`, never by importing it. First download of
+`/admin/wiki/<id>` is 239 KB gzipped after (about 300 before); `/admin/recap` 231, the page editor 255. Left as they are, on purpose: the public pages' block renderer (203 / 61 KB, every public
+page needs it), chat's room view (187 KB, the page itself), the shared signed-in chunk (139 KB) and
+`marked` (55 / 16 KB, pulled in by the public blocks; worth a look later). No charting,
+PDF or Word library is bundled: charts are the hub's own components and the file viewer uses the
+browser's.
+
 ## Budgets
 
 - Server time under 400 ms for any page, public or signed in, on a warm Worker.

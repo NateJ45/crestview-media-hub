@@ -16,8 +16,12 @@ import {
 	newMediaId,
 	restoreMedia,
 	saveMedia,
+	smallFiles,
+	smallKey,
 	unarchiveMedia
 } from './media';
+import { fakeWebp } from './avatar.testutil';
+import { hasLocation } from './strip-location';
 
 /** A PNG header with the given size (enough for imageSize and the type check). */
 function png(width: number, height: number): Uint8Array {
@@ -263,4 +267,74 @@ describe('bulk upload drafts', () => {
 		const r = await saveMedia(db, 'bulk-three', { alt: '' }, 'Sam');
 		expect(r).toEqual({ ok: false, problem: 'no-alt' });
 	});
+});
+
+describe('small WebP copies', () => {
+	const small = (over: Partial<{ width: number; bytes: Uint8Array; mime: string }>[] = []) => [
+		{ width: 480, bytes: fakeWebp(480, 320), mime: 'image/webp' },
+		{ width: 800, bytes: fakeWebp(800, 533), mime: 'image/webp' },
+		...over.map((o) => ({ width: 480, bytes: fakeWebp(480, 320), mime: 'image/webp', ...o }))
+	];
+	const withSmall = async (copies: ReturnType<typeof small>, id = 'band-small') => {
+		const r = await createMedia(
+			db,
+			r2,
+			{ name: 'Band.png', files: files(), small: copies, fields: { alt: 'The band' }, id },
+			'Sam',
+			t(0)
+		);
+		if (!r.ok) throw new Error(r.problem);
+		return r.media;
+	};
+
+	it('stores each beside the JPEGs and lists it first in srcset', async () => {
+		const m = await withSmall(small());
+		expect(m.small).toEqual([480, 800]);
+		expect(r2.store.get(smallKey(m.id, 480))?.type).toBe('image/webp');
+		expect(r2.store.has(smallKey(m.id, 800))).toBe(true);
+		const img = mediaImage(m);
+		expect(img.src).toBe(`/media/${m.id}/1200.jpg`);
+		expect(img.srcset).toBe(
+			`/media/${m.id}/480.webp 480w, /media/${m.id}/800.webp 800w, /media/${m.id}/1200.jpg 1200w, /media/${m.id}/2400.jpg 2400w`
+		);
+	});
+
+	it('drops copies that do not fit, never refusing the picture', async () => {
+		const m = await withSmall([
+			{ width: 480, bytes: fakeWebp(480, 320), mime: 'image/jpeg' },
+			{ width: 600, bytes: fakeWebp(600, 400), mime: 'image/webp' },
+			{ width: 800, bytes: fakeWebp(700, 400), mime: 'image/webp' },
+			{ width: 800, bytes: png(800, 533), mime: 'image/webp' }
+		]);
+		expect(m.small).toEqual([]);
+		expect(mediaImage(m).srcset).not.toContain('.webp');
+	});
+
+	it('loses its location like every other copy', async () => {
+		const m = await withSmall([
+			{ width: 480, bytes: fakeWebp(480, 320, { exif: true }), mime: 'image/webp' }
+		]);
+		expect(m.small).toEqual([480]);
+		expect(hasLocation('image/webp', r2.store.get(smallKey(m.id, 480))!.bytes)).toBe(false);
+	});
+
+	it('only ever narrower than the first JPEG', () => {
+		const one = [{ width: 800, bytes: fakeWebp(800, 533), mime: 'image/webp' }];
+		expect(smallFiles(one, 800)).toEqual([]);
+		expect(smallFiles(one, 1200).map((f) => f.width)).toEqual([800]);
+		expect(mediaImage({ ...fakeMedia(), sizes: [700], small: [480, 800] }).srcset).toBe(
+			'/media/x/480.webp 480w, /media/x/700.jpg 700w'
+		);
+	});
+});
+
+const fakeMedia = () => ({
+	id: 'x',
+	sizes: [1200],
+	small: [] as number[],
+	width: 1200,
+	height: 800,
+	alt: '',
+	focalX: 0.5,
+	focalY: 0.5
 });

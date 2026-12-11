@@ -37,22 +37,11 @@
 	import ToolIcon, { type ToolName } from './ToolIcon.svelte';
 	import RichBody, { type RichActive, type SlashItem } from './RichBody.svelte';
 	import type { Command } from 'prosemirror-state';
-	import { redo as pmRedo, undo as pmUndo } from 'prosemirror-history';
-	import {
-		insertImage,
-		insertRule,
-		insertTable,
-		insertVideo,
-		removeLink,
-		setBox,
-		setDetails,
-		setLink,
-		tableCommands,
-		toggleBold,
-		toggleHeading,
-		toggleItalic,
-		toggleList
-	} from '#lib/editor/rich/commands.js';
+	// Types only: commands come through the kit RichBody loads on demand (rich/kit.ts).
+	import type { Kit } from '#lib/editor/rich/kit.js';
+
+	/** A command for the formatted editor, named through the kit. */
+	type KitCommand = (k: Kit) => Command;
 
 	let {
 		value = $bindable(''),
@@ -190,11 +179,11 @@
 	const isRich = $derived(mode === 'rich');
 
 	/** One toolbar action: a text edit for Markdown mode, a command for the formatted one. */
-	function act(text: (s: TextState) => TextState, cmd: Command) {
+	function act(text: (s: TextState) => TextState, cmd: KitCommand) {
 		if (isRich) rich?.run(cmd);
 		else apply(text);
 	}
-	async function actAfterSheet(text: (s: TextState) => TextState, cmd: Command) {
+	async function actAfterSheet(text: (s: TextState) => TextState, cmd: KitCommand) {
 		if (isRich) {
 			await tick();
 			rich?.run(cmd);
@@ -214,7 +203,7 @@
 
 	function history(cmd: 'undo' | 'redo') {
 		if (isRich) {
-			rich?.run(cmd === 'undo' ? pmUndo : pmRedo);
+			rich?.run((k) => (cmd === 'undo' ? k.undo : k.redo));
 			return;
 		}
 		ta?.focus();
@@ -285,7 +274,10 @@
 		}
 		linkOpen = false;
 		linkUrl = '';
-		void actAfterSheet((s) => linkAt(s, u), setLink(u));
+		void actAfterSheet(
+			(s) => linkAt(s, u),
+			(k) => k.setLink(u)
+		);
 	}
 
 	// Link to a guide
@@ -297,7 +289,10 @@
 	);
 	function addGuideLink(g: LinkChoice) {
 		guideOpen = false;
-		void actAfterSheet((s) => linkAt(s, g.href, g.title), setLink(g.href, g.title));
+		void actAfterSheet(
+			(s) => linkAt(s, g.href, g.title),
+			(k) => k.setLink(g.href, g.title)
+		);
 	}
 
 	// Picture
@@ -331,7 +326,10 @@
 			picFile = null;
 			picAlt = '';
 			picMsg = '';
-			void actAfterSheet((s) => insertBlock(s, md), insertImage(up.src, alt));
+			void actAfterSheet(
+				(s) => insertBlock(s, md),
+				(k) => k.insertImage(up.src, alt)
+			);
 		} catch (e) {
 			picErr = e instanceof Error ? e.message : 'The picture did not upload. Try again.';
 			picMsg = '';
@@ -352,7 +350,10 @@
 		videoOpen = false;
 		videoUrl = '';
 		const v = parseWiki(u).blocks[0];
-		void actAfterSheet((s) => insertBlock(s, u), v?.t === 'video' ? insertVideo(v.id) : setLink(u));
+		void actAfterSheet(
+			(s) => insertBlock(s, u),
+			(k) => (v?.t === 'video' ? k.insertVideo(v.id) : k.setLink(u))
+		);
 	}
 
 	const enter = (fn: () => void) => (e: KeyboardEvent) => {
@@ -377,23 +378,71 @@
 	}
 	/** What each registry block does: a Markdown edit and a formatted-mode command. */
 	const RUN: Record<BlockId, () => void> = {
-		heading: () => act((s) => lineButton(s, 'h2'), toggleHeading(2)),
-		small: () => act((s) => lineButton(s, 'h3'), toggleHeading(3)),
-		bold: () => act((s) => toggleWrap(s, '**', 'bold words'), toggleBold),
-		italic: () => act((s) => toggleWrap(s, '_', 'italic words'), toggleItalic),
-		bullets: () => act((s) => lineButton(s, 'ul'), toggleList('bullet')),
-		steps: () => act((s) => lineButton(s, 'ol'), toggleList('ordered')),
+		heading: () =>
+			act(
+				(s) => lineButton(s, 'h2'),
+				(k) => k.toggleHeading(2)
+			),
+		small: () =>
+			act(
+				(s) => lineButton(s, 'h3'),
+				(k) => k.toggleHeading(3)
+			),
+		bold: () =>
+			act(
+				(s) => toggleWrap(s, '**', 'bold words'),
+				(k) => k.toggleBold
+			),
+		italic: () =>
+			act(
+				(s) => toggleWrap(s, '_', 'italic words'),
+				(k) => k.toggleItalic
+			),
+		bullets: () =>
+			act(
+				(s) => lineButton(s, 'ul'),
+				(k) => k.toggleList('bullet')
+			),
+		steps: () =>
+			act(
+				(s) => lineButton(s, 'ol'),
+				(k) => k.toggleList('ordered')
+			),
 		link: () => openSheet('link'),
 		picture: () => openSheet('picture'),
-		tip: () => act((s) => calloutBlock(s, 'tip'), setBox('tip')),
-		careful: () => act((s) => calloutBlock(s, 'warning'), setBox('warning')),
-		fix: () => act((s) => calloutBlock(s, 'fix'), setBox('fix')),
-		expand: () => act(detailsBlock, setDetails),
+		tip: () =>
+			act(
+				(s) => calloutBlock(s, 'tip'),
+				(k) => k.setBox('tip')
+			),
+		careful: () =>
+			act(
+				(s) => calloutBlock(s, 'warning'),
+				(k) => k.setBox('warning')
+			),
+		fix: () =>
+			act(
+				(s) => calloutBlock(s, 'fix'),
+				(k) => k.setBox('fix')
+			),
+		expand: () => act(detailsBlock, (k) => k.setDetails),
 		guide: () => openSheet('guide'),
 		video: () => openSheet('video'),
-		table: () => act((s) => insertBlock(s, TABLE_SNIPPET, 'Heading'), insertTable()),
-		note: () => act((s) => calloutBlock(s, 'note'), setBox('note')),
-		line: () => act((s) => insertBlock(s, '---'), insertRule),
+		table: () =>
+			act(
+				(s) => insertBlock(s, TABLE_SNIPPET, 'Heading'),
+				(k) => k.insertTable()
+			),
+		note: () =>
+			act(
+				(s) => calloutBlock(s, 'note'),
+				(k) => k.setBox('note')
+			),
+		line: () =>
+			act(
+				(s) => insertBlock(s, '---'),
+				(k) => k.insertRule
+			),
 		undo: () => history('undo'),
 		redo: () => history('redo')
 	};
@@ -435,31 +484,31 @@
 			id: 'row',
 			icon: 'row',
 			label: 'Add a row',
-			run: () => rich?.run(tableCommands.addRow)
+			run: () => rich?.run((k) => k.tableCommands.addRow)
 		},
 		{
 			id: 'col',
 			icon: 'column',
 			label: 'Add a column',
-			run: () => rich?.run(tableCommands.addColumn)
+			run: () => rich?.run((k) => k.tableCommands.addColumn)
 		},
 		{
 			id: 'xrow',
 			icon: 'row',
 			label: 'Remove row',
-			run: () => rich?.run(tableCommands.removeRow)
+			run: () => rich?.run((k) => k.tableCommands.removeRow)
 		},
 		{
 			id: 'xcol',
 			icon: 'column',
 			label: 'Remove column',
-			run: () => rich?.run(tableCommands.removeColumn)
+			run: () => rich?.run((k) => k.tableCommands.removeColumn)
 		},
 		{
 			id: 'xtable',
 			icon: 'table',
 			label: 'Remove table',
-			run: () => rich?.run(tableCommands.removeTable)
+			run: () => rich?.run((k) => k.tableCommands.removeTable)
 		}
 	];
 	const BAR_ALL: { tool: Tool; wide?: boolean; gap?: boolean }[] = [
@@ -527,7 +576,7 @@
 		menu = null;
 		helpOpen = true;
 	}
-	function helpAdd(fn: (s: TextState) => TextState, cmd: Command) {
+	function helpAdd(fn: (s: TextState) => TextState, cmd: KitCommand) {
 		helpOpen = false;
 		void actAfterSheet(fn, cmd);
 	}
@@ -691,7 +740,7 @@
 						type="button"
 						class="tb"
 						onmousedown={(e) => e.preventDefault()}
-						onclick={() => rich?.run(removeLink)}
+						onclick={() => rich?.run((k) => k.removeLink)}
 					>
 						<ToolIcon name="unlink" /><span class="tw">Remove link</span>
 					</button>
@@ -803,7 +852,11 @@
 			<Button
 				type="button"
 				variant="secondary"
-				onclick={() => helpAdd((s) => lineButton(s, 'ol'), toggleList('ordered'))}
+				onclick={() =>
+					helpAdd(
+						(s) => lineButton(s, 'ol'),
+						(k) => k.toggleList('ordered')
+					)}
 			>
 				Add steps
 			</Button>
@@ -814,7 +867,11 @@
 			<Button
 				type="button"
 				variant="secondary"
-				onclick={() => helpAdd((s) => calloutBlock(s, 'tip'), setBox('tip'))}
+				onclick={() =>
+					helpAdd(
+						(s) => calloutBlock(s, 'tip'),
+						(k) => k.setBox('tip')
+					)}
 			>
 				Add a tip
 			</Button>
@@ -828,7 +885,11 @@
 			<Button
 				type="button"
 				variant="secondary"
-				onclick={() => helpAdd((s) => calloutBlock(s, 'warning'), setBox('warning'))}
+				onclick={() =>
+					helpAdd(
+						(s) => calloutBlock(s, 'warning'),
+						(k) => k.setBox('warning')
+					)}
 			>
 				Add a careful box
 			</Button>
@@ -839,7 +900,11 @@
 			<Button
 				type="button"
 				variant="secondary"
-				onclick={() => helpAdd((s) => calloutBlock(s, 'fix'), setBox('fix'))}
+				onclick={() =>
+					helpAdd(
+						(s) => calloutBlock(s, 'fix'),
+						(k) => k.setBox('fix')
+					)}
 			>
 				Add an "if this goes wrong" box
 			</Button>
