@@ -1360,6 +1360,8 @@ Part of the signature motion set (group D). Patterns from the UI catalogue: two 
 (universal search modal, workflow action menu), a scrollspy table of contents and the Attio and folk
 kanban boards; none copied.
 
+- **Report is lean** (2026-12-10, admin rethink): the KpiStrip leads, then one card per question. People on the rota, trained over time and trained on each job are ONE card ("People and training"); every card with a figure carries a `link` to the page where that figure lives (Schedule, Training, Needs you, Enquiries, Guides, Search). Health, Search, Chat, Feedback, Stream, Songs and Licences have no forms and stayed as they were.
+
 - **Menus and the palette open.** `Menu` and `AccountMenu` spring from their trigger's corner:
   `transform-origin` is the corner the list lines up with (Menu works it out in `place()`, above or
   below; the account menu is top right under the rail's avatar, bottom left above the sidebar
