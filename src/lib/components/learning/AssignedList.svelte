@@ -88,7 +88,11 @@
 				<Badge tone={TONE[stateOf(it)]}>{STATE_WORDS[stateOf(it)]}</Badge>
 			</div>
 			{#if it.kind === 'link'}
-				<form method="POST" action="?/tick" use:busyEnhance={marks.enhance(it.id, !isDone(it))}>
+				<form
+					method="POST"
+					action="?/tick"
+					use:busyEnhance={marks.enhance(it.id, !isDone(it), { offline: true })}
+				>
 					<Hidden fields={{ id: it.id, done: isDone(it) ? '0' : '1' }} />
 					<Button type="submit" variant="secondary" size="sm">
 						{isDone(it) ? 'Not done after all' : 'Mark done'}

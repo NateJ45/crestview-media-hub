@@ -9,7 +9,10 @@
 // "Instant taps, 2026-12-10".
 import { invalidate, invalidateAll, preloadData } from '$app/navigation';
 import { navigating } from '$app/state';
-import { createInstantFetch, keepsNoBackCopy } from '#lib/instant.js';
+import { createInstantFetch, keepsNoBackCopy, viewerMark } from '#lib/instant.js';
+import { deserialize } from '$app/forms';
+import { loadOutbox, saveOutbox, sendOutbox } from '#lib/forms/outbox.js';
+import { toast } from '#lib/toast.svelte.js';
 import { browserCopyStore } from '#lib/instant-store.js';
 import { keepViewOnSubmit } from '#lib/forms/keep-view.js';
 import { oldAddressMove } from '#lib/old-address.js';
@@ -177,6 +180,60 @@ if (typeof window !== 'undefined') {
 		void instant.refreshCopies(dep, `${here}/__data.json${location.search}`);
 	});
 	void kept?.load().then((copies) => instant.restore(copies));
+
+	// Ticks saved on the phone while there was no signal (forms/outbox.ts): sent when the
+	// connection comes back, when the app is shown again, and soon after it opens, in order,
+	// once each, and only for the person who made them.
+	let sending = false;
+	async function sendKept() {
+		if (sending || !navigator.onLine) return;
+		const waiting = loadOutbox(localStorage);
+		if (!waiting.length) return;
+		sending = true;
+		try {
+			const { left, sent, refused } = await sendOutbox(waiting, {
+				viewer: viewerMark,
+				post: async (p) => {
+					const body = new FormData();
+					for (const [k, v] of p.fields) body.append(k, v);
+					try {
+						const res = await window.fetch(p.action, {
+							method: 'POST',
+							body,
+							headers: { accept: 'application/json', 'x-sveltekit-action': 'true' }
+						});
+						const result = deserialize(await res.text());
+						if (result.type === 'success' || result.type === 'redirect') return { result: 'sent' };
+						if (result.type === 'error' && !result.status) return { result: 'offline' };
+						const m = result.type === 'failure' ? result.data?.message : undefined;
+						return { result: 'refused', words: typeof m === 'string' ? m : undefined };
+					} catch {
+						return { result: 'offline' };
+					}
+				}
+			});
+			// Another person's parcels are gone either way; what could not go waits.
+			if (viewerMark()) saveOutbox(localStorage, left);
+			if (sent) {
+				toast.show({ message: 'Sent what was saved on this phone.', tone: 'ok' });
+				await invalidateAll();
+			}
+			if (refused.length)
+				toast.show({
+					message:
+						refused.find(Boolean) ??
+						'A change saved on this phone could not be made. Please check it again.',
+					tone: 'error'
+				});
+		} finally {
+			sending = false;
+		}
+	}
+	window.addEventListener('online', () => void sendKept());
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'visible') void sendKept();
+	});
+	setTimeout(() => void sendKept(), 3000);
 	navigator.serviceWorker?.addEventListener('message', (event) => {
 		const d = event.data as { type?: string; path?: string } | null;
 		if (d?.type === 'cv-fresh' && typeof d.path === 'string') refresh(d.path);

@@ -52,7 +52,7 @@
 					<form
 						method="POST"
 						action="?/tick"
-						use:busyEnhance={now.enhance(s.id, isOn, { reset: false })}
+						use:busyEnhance={now.enhance(s.id, isOn, { reset: false, offline: true })}
 					>
 						<Hidden fields={{ step: s.id }} />
 						<label class="step">

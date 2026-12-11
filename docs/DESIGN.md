@@ -1319,6 +1319,16 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   a refusal (`rollbackWords`). "I'll be there"/"Change answer", "Answered" on `/admin`, checklist
   ticks (queued; a lasting refusal drops them: `refusedStatus`) and `StageBoard` work this way. A
   Sheet write never does: it keeps `Button busy`.
+- **Ticks saved on the phone** (2026-12-11, `src/lib/forms/outbox.ts`): a form that only sets a
+  tick or mark to a value adds `offline: true` to its overlay options. With no signal its post is
+  kept in the phone (localStorage, at most 50, none older than a day), the tick stays on screen,
+  and a toast says "Saved on this phone. It will be sent when you're back online." `hooks.client.ts`
+  sends them in order, once each, when the connection returns, the app is shown again or 3 s
+  after it opens, then reloads the data; a refused one shows its words. Each parcel carries the
+  opaque `x-cv-who` mark (`viewerMark`) and is sent only for that person; anyone else's are
+  dropped unsent. Uses: a social post's checklist, assigned links' "Mark done", Academy path
+  ticks and to-do ticks. Never on a take, an offer, an answer for a team, anything that emails,
+  uploads, or has a file. `/my/checklist` keeps its own queue (`tick-queue.ts`).
 - **Saves that show at once** (2026-12-11, `src/lib/forms/overlay.svelte.ts`): the frequent
   taps use one `Overlay` per list instead of a spinner. `o.shown(key, stored)` is what to draw;
   `use:busyEnhance={o.enhance(key, value, opts)}` sets the value as the post goes out (`value`
