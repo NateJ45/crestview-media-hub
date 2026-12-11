@@ -37,17 +37,20 @@ export async function liveAway(
 	db: D1Database,
 	q: { person?: string; from?: string; to?: string } = {}
 ): Promise<AwayRow[]> {
+	// One statement for every caller, filtered here: a page asks for several spans and people in a
+	// request (a person's own, the next day's, the whole window), and identical statements share
+	// one read (docs/PERFORMANCE.md "Home page, 2026-12-10"). Live rows only, so the set stays small.
 	const { results } = await db
-		.prepare(
-			`SELECT * FROM away_dates WHERE ended_at IS NULL
-				AND (?1 IS NULL OR person = ?1)
-				AND (?2 IS NULL OR to_date IS NULL OR to_date >= ?2)
-				AND (?3 IS NULL OR from_date IS NULL OR from_date <= ?3)
-			 ORDER BY id`
-		)
-		.bind(q.person ?? null, q.from ?? null, q.to ?? null)
+		.prepare(`SELECT * FROM away_dates WHERE ended_at IS NULL ORDER BY id`)
 		.all<Row>();
-	return results.map(toRow);
+	return results
+		.map(toRow)
+		.filter(
+			(r) =>
+				(q.person == null || r.person === q.person) &&
+				(q.from == null || r.to == null || r.to >= q.from) &&
+				(q.to == null || r.from == null || r.from <= q.to)
+		);
 }
 
 /** Rows ended on or after `since` (an ISO moment), for "taken back in the hub". */

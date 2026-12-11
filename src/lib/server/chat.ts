@@ -251,10 +251,15 @@ interface Gate {
 
 /** The gates every room shares: the switch, the capability, and young people while chatMinors is off. */
 async function entry(db: D1Database, v: ChatViewer): Promise<Refusal | Gate> {
+	// The under-18 check starts beside the settings (the settings are usually a shared-cache hit);
+	// it is only used for someone chat is open to.
+	const allowed = !!v.key && can(v.roles, 'chat.read');
+	const minorP = allowed && v.rota ? isMinorNow(db, v.rota) : Promise.resolve(false);
+	minorP.catch(() => {});
 	const s = await getHubSettings(db);
 	if (!s.teamChat) return 'off';
-	if (!v.key || !can(v.roles, 'chat.read')) return 'forbidden';
-	const minor = !!v.rota && (await isMinorNow(db, v.rota));
+	if (!allowed) return 'forbidden';
+	const minor = await minorP;
 	if (!s.chatMinors && minor) return 'minor';
 	return { youthOn: s.youthAccount, minor, direct: !!s.chatDirect, hub: !!s.chatHubRooms };
 }
@@ -767,18 +772,27 @@ export async function listRooms(
 ): Promise<RoomList | null> {
 	const gate = await entry(db, v);
 	if (typeof gate === 'string') return null;
+	// The reads that need nothing from each other start together (docs/PERFORMANCE.md "Home page,
+	// 2026-12-10"): the made rooms, the asks, this person's direct messages and where they placed
+	// each room. Only the unread counts wait, for the ids of the rooms the doors let in.
+	const customP = db
+		.prepare(
+			`SELECT id, kind, team, title, archived_at FROM chat_rooms
+			 WHERE kind = 'custom' AND archived_at IS NULL ORDER BY sort, title COLLATE NOCASE`
+		)
+		.all<RoomRow & { id: string }>();
+	const asksP = askRooms(db, v);
+	const dmsP = dmViewer(v, gate) ? listDms(db, v) : Promise.resolve(null);
+	const placesP = roomPlacesFor(db, v);
+	// A promise nobody awaits (an earlier step threw) must not be an unhandled rejection.
+	for (const p of [customP, asksP, dmsP, placesP]) p.catch(() => {});
 	// This Sunday's crew rooms first: each one's own door decides (crew or leader, its phase).
 	const crews: OkAccess[] = [];
 	for (const f of shelf.includes('sunday') ? [] : await crewRoomsNow(db, now)) {
 		const a = sundayRoom(v, f);
 		if (a.ok) crews.push(a);
 	}
-	const { results: custom } = await db
-		.prepare(
-			`SELECT id, kind, team, title, archived_at FROM chat_rooms
-			 WHERE kind = 'custom' AND archived_at IS NULL ORDER BY sort, title COLLATE NOCASE`
-		)
-		.all<RoomRow & { id: string }>();
+	const { results: custom } = await customP;
 	const ids = [
 		...ROOM_TEAMS.map((t) => teamRoomId(t)),
 		...LEADERS_ROOMS,
@@ -827,7 +841,7 @@ export async function listRooms(
 		}
 	}
 	// Ask the leaders: a leader sees every ask (waiting ones first); anyone else only their own.
-	const asks = await askRooms(db, v);
+	const asks = await asksP;
 	const waiting = new Map(asks.map((r) => [r.id, r.waiting]));
 	for (const r of asks) {
 		const a = askRoom(v, r.id, { kind: 'ask', created_by: r.created_by });
@@ -845,8 +859,7 @@ export async function listRooms(
 		(t) => (t !== 'youth' || gate.youthOn) && mayManageRoom(v.roles, t)
 	);
 	if (mayManageRoom(v.roles, null)) mayCreate.push('everyone');
-	const dms = dmViewer(v, gate) ? await listDms(db, v) : null;
-	const places = await roomPlacesFor(db, v);
+	const [dms, places] = await Promise.all([dmsP, placesP]);
 	return {
 		dms,
 		youthOn: gate.youthOn,

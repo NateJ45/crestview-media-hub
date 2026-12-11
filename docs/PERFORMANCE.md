@@ -1043,6 +1043,66 @@ A static audit of full-table scans, checked against the code and with EXPLAIN QU
 - **Migration 0198** adds indexes only: `search_reads (state, updated_at)`, partial `chat_messages` indexes on `hidden_at` and `taken_down_at`, `push_items (at)`, `push_sends (sent_at)`, `notifications (created_at)`, `notification_reads (at)`, `signin_limits (window_start)`, `member_mail (state, created_at)`, `push_subscriptions (session_id)` and `confirmations (at)`. Each turns a SCAN into a SEARCH for its clean-up or count.
 - Still a scan: the oversight count in `chat.ts` that ORs `taken_down_at` with `hidden_at` (leaders only, rarely opened).
 
+## Back and Forward, 2026-12-10
+
+Nathan, on his phone: switching pages, and above all going back, took "multiple seconds" where
+other apps switch at once. Read from the code and the live hub (not timed on a phone):
+
+- **The service worker saved before it answered.** For the saved pages (`/my`, This Sunday and
+  its order, the checklist, guides, the next Sunday, the booth map, field cards) `teamRequest`
+  wrote two copies to Cache Storage and only then gave the page its data. `cache.put` reads the
+  whole body before it resolves, so the page waited for the full response, streamed parts
+  included, and then for a phone disk write. Every other data request waited for a Cache
+  Storage read (the owner check) too. Now the response goes back at once and the owner check
+  and copies are written behind it, in one ordered queue so a sign-out's wipe can never be
+  overtaken (REFERENCE.md "Install and push").
+- **Back always went to the server.** SvelteKit keeps no data for the page you came from, and
+  the in-tab store answered only the read pages in `isInstantMemory`, so Back to `/my`, the
+  commonest Back on a phone, was a full request (about 680 ms on the server warm, plus the
+  phone's network and the worker above). Now Back and Forward answer from the tab's last copy
+  of any signed-in page and check it behind; on a page people act on, its controls wait for
+  that check (well under a second). The page the app opened on is fetched once, whole, 2.5
+  seconds after load, so the first Back has a copy too. REFERENCE.md "Install and push",
+  instant revisits (3).
+- **Left as it is, with the reason:** a cold Worker is part of the stack (a small team means
+  many requests find no warm isolate; the live `/api/health`, one `SELECT 1`, took 170 ms warm
+  and about 600 ms on the first tries from this PC). Smart Placement made it worse (below).
+
+Not yet measured on a phone: the next live check should time a Back to `/my` on Nathan's phone
+(remote debugging, `performance.getEntriesByType('resource')`) before and after.
+
+## Home page, 2026-12-10
+
+`/my` was the heaviest page (live: about 96 D1 queries warm, 680 ms on the server). Measured as in
+"Team pages": local production build, `wrangler dev --local`, `D1_SIM_MS=30`, fixture leader with
+the seed (`teamFocus` on, so the home base runs), page-only data request, median of 5.
+
+| `/my`  | Before | After  |
+| ------ | ------ | ------ |
+| Server | 719 ms | 463 ms |
+| D1     | 81     | 76     |
+
+A per-query trace showed three things on the critical path, none of them the number of reads:
+
+- **The home's reads started late.** News, chat, faith, invitations, shoots and the rest waited for
+  the whole Sunday block (and its order-of-worship step) before starting. `startHomeReads`
+  (`home-data.ts`) now begins them as soon as the teams and the live run are known, and the job
+  path's resume read (`loadResume`) as soon as the path is. `loadHomeData` takes what was started.
+- **The chat card was six rounds deep.** `listRooms` read the made rooms, then the asks, then the
+  unread counts, then the direct messages, then the places in turn; the made rooms, asks, direct
+  messages and places now start together. `isMinorNow` read the record and the linked children one
+  after the other (now together), and `entry` starts it beside the settings. `chatHomeFor` asks
+  for the newest announcement as soon as the room list is known. Every chat page gains the first two.
+- **The job path waited for the workspace.** `nextLearningStep` read the paths, then the passed
+  courses, and only started once the workspace answered. `learningPaths` reads all of it at once
+  and `/my` picks the step (`nextStepFrom`) when the workspace is known.
+
+Also `liveAway` (`away-store.ts`) is one statement filtered in code, so the five different away
+spans a page asks for share one read (the live rows are few).
+
+Left: the hook's five rounds before the load (about 280 ms with the simulation) are now more than
+half of `/my`; the home reads still wait for the teams and live run before starting (one round).
+
 ## Smart Placement (tried 2026-12-03, off)
 
 Smart Placement (`placement: { mode: "smart" }`) lets Cloudflare run the Worker somewhere other
