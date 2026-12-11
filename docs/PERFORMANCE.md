@@ -1337,12 +1337,21 @@ Copies are used only through the Sessions API, so the hub opens one session per 
 Live, Nathan's Chrome from Columbus, signed in, five runs each straight after each other with a
 cache-buster, Server-Timing `db` (wall time with a D1 call in flight), median in ms:
 
-| Request              | Before |   After |
-| -------------------- | -----: | ------: |
-| `/my`                |    587 | pending |
-| `/admin`             |    843 | pending |
-| `/my/__data.json`    |    937 | pending |
-| `/admin/__data.json` |    524 | pending |
+| Request              | Before | After |
+| -------------------- | -----: | ----: |
+| `/my`                |    587 |   483 |
+| `/admin`             |    843 |   645 |
+| `/my/__data.json`    |    937 |   555 |
+| `/admin/__data.json` |    524 |   520 |
+
+Before: replication already on, no sessions; after: PR #772 live, same tab, about 20 minutes
+later. Query counts did not change (83 to 134 on `/my`, 76 to 114 on `/admin`). Medians are lower on three of the four, but the spread inside each set of five is wider
+than the gap (one `/my` run took 297 ms, another 1309 ms), so read it as no clear change: from
+Columbus the Worker already runs next to the primary in `ENAM`, so the nearest copy is no closer
+than the primary was. Replication pays off for people away from eastern North America and takes
+reads off the primary when many arrive at once (a Sunday morning); it is kept on because it costs
+nothing and changes no answer. What is left for speed here is still the number of D1 calls per
+page, not where they go.
 
 ## Smart Placement (tried 2026-12-03, off)
 
