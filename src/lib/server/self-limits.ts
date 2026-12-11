@@ -9,7 +9,9 @@ export const SELF_LIMITS = {
 	/** New or moved push devices. */
 	push: 10,
 	/** Feature-use counter posts (the order page and the help cards). */
-	usage: 300
+	usage: 300,
+	/** Speed timing sends (`/vitals`, #lib/server/speed.ts): a phone sends a few an hour. */
+	vitals: 200
 } as const;
 export type SelfLimitKind = keyof typeof SELF_LIMITS;
 

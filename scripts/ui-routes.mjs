@@ -108,6 +108,7 @@ export const SIGNED_IN_ROUTES = {
 		'/admin/away',
 		'/admin/staff',
 		'/admin/search',
+		'/admin/speed',
 		'/admin/people/under-18',
 		'/admin/people/children',
 		'/admin/new-people',

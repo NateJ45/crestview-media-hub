@@ -1353,3 +1353,28 @@ errors" (Workers Invocations, `scriptName` = `crestview-media-hub`, `httpRespons
 - A page load that reads D1 calls its own guard (`requireRole`, `requireCan`) first: SvelteKit
   runs the layout's guard beside the page load, not before it, so an unguarded load still made
   every read for a signed-out visit (`/my` made 47 before its redirect; `route-guards.spec.ts`).
+
+## Measured on real devices, 2026-12-11
+
+Every number above this section was taken on Nathan's PC. The team uses phones, so the hub now
+times itself on the devices people actually use and shows leaders the result on Insights, Speed
+(`/admin/speed`; docs/REFERENCE.md "Speed on real devices" has the routes, table and rules).
+
+- **What is timed**, in one browser session out of four (`SAMPLE_RATE` in `src/lib/vitals.ts`),
+  signed-in pages only: **tap to page drawn** (`beforeNavigate` to two animation frames after
+  `afterNavigate`, the same moment the page is painted), **the slowest press on a page** (Event
+  Timing entries with an `interactionId`, the page's Interaction to Next Paint; Safari before 18.2
+  has none, so phones on older iOS add taps and opens only) and **opening the hub** (first page
+  drawn, counted from the navigation start). A press that starts a navigation can land on the page
+  it opened, because Event Timing reports a little late; the numbers are for trends, not one press.
+- **What is kept**: day counts in fixed time buckets (25 ms up to 30 s) per route pattern, phone or
+  computer, measure and connection (`4g`, `3g`, `2g`, or not said: Safari never says). Percentiles
+  are read from the buckets, spreading each bucket evenly, so a median is good to about one
+  bucket's width. Nothing names a person; the sender's daily allowance is a hash ("Daily caps").
+- **Reading it**: the verdicts use the three-in-four time, as Core Web Vitals do. Tap: Quick under
+  400 ms, Fine under 1 s. Slowest press: Quick under 200 ms, Fine under 500 ms (the Web Vitals INP
+  limits). Opening: Quick under 2 s, Fine under 4 s. Fewer than five timings say "Too few to judge".
+- **Cost**: one `sendBeacon` when a page is hidden; no request while someone is using the hub, a
+  bare 204 back (signed in, so the usual Server-Timing only), and no read on any other page.
+- **Next**: compare phones with these PC numbers once two weeks are in, and chase the slowest pages
+  on phones first (the per-page tables sort by any column).

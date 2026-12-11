@@ -382,7 +382,10 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'firstSunday.edit': { sees: ['the First Sunday pack'], group: 'content' },
 	'newcomers.manage': { sees: ['new people'], group: 'people' },
 	'feedback.send': { sees: ['sending feedback'], group: 'team' },
-	'feedback.triage': { sees: ['feedback from the team'], group: 'insights' },
+	'feedback.triage': {
+		sees: ['feedback from the team', "how quick the hub is on the team's devices"],
+		group: 'insights'
+	},
 	'gear.read': { sees: ['the gear list'], group: 'team' },
 	'faults.report': { sees: ['reporting a fault'], group: 'team' },
 	'todos.read': { sees: ['the team to-do list'], group: 'team' },

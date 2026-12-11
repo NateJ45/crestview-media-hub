@@ -19,6 +19,7 @@
 	import { startImageFade } from '#lib/image-fade.js';
 	import { syncTextSizeFromCookie } from '#lib/text-size.js';
 	import { syncThemeFromCookie } from '#lib/theme.js';
+	import { startVitals } from '#lib/vitals.js';
 	import { lookFor, setLook } from '#lib/look.js';
 	import { navigating, page } from '$app/state';
 	import { setQuietBusy } from '#lib/quiet.js';
@@ -44,6 +45,10 @@
 	afterNavigate((nav) => {
 		if (nav.type === 'enter') window.dispatchEvent(new Event('cv:started'));
 	});
+
+	// Speed on real devices, one session in four, signed-in pages only (#lib/vitals.ts; the leaders'
+	// Speed page under Insights). Counts by page pattern; nobody is named.
+	startVitals({ beforeNavigate, afterNavigate, signedIn: () => !!page.data.hubHome });
 
 	// A page served from the offline cache may carry an old data-theme; the cookie is the truth.
 	$effect(() => {
