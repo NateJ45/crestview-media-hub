@@ -1419,19 +1419,26 @@ first in `srcset`, and `scripts/media-small.mjs` made them for the pictures alre
 library (REFERENCE.md "Media library", Small sizes). The `sizes` attributes were already right, so
 no component changed except the media grid, which had no `srcset` at all.
 
-Picture bytes on the live public pages (scrolled to the bottom so every lazy picture loads; video
-files and posters not counted), a phone 375 px wide at 2x:
+Picture bytes on the live public pages, 2026-12-11, after `scripts/media-small.mjs` gave all 137
+library pictures their copies (the library's first JPEGs came to 14.9 MB, the 800 px WebPs to
+5.5 MB). Measured with Playwright, reduced motion, scrolled to the bottom so every lazy picture
+loads; video files and posters not counted. "Before" is the same run with the WebP entries taken
+out of each `srcset`, which is what the pages served until today (a first pass in the in-app
+browser gave home 2,872 KB, but its count of pictures moved between runs, so it is not used).
 
-| Page        | Before   | After              |
-| ----------- | -------- | ------------------ |
-| Home        | 2,872 KB | after the backfill |
-| `/av`       | 2,018 KB | after the backfill |
-| `/creative` | 2,398 KB | after the backfill |
-| `/worship`  | 965 KB   | after the backfill |
-| `/learn`    | 219 KB   | after the backfill |
+| Page        | Phone 375 px, 2x: before | After  | Desktop 1280 px: before | After    |
+| ----------- | ------------------------ | ------ | ----------------------- | -------- |
+| Home        | 1,815 KB                 | 538 KB | 4,570 KB                | 2,503 KB |
+| `/av`       | 1,648 KB                 | 722 KB | 4,037 KB                | 1,870 KB |
+| `/creative` | 1,208 KB                 | 498 KB | 2,842 KB                | 1,601 KB |
+| `/worship`  | 579 KB                   | 224 KB | 1,300 KB                | 807 KB   |
+| `/learn`    | 219 KB                   | 219 KB | 219 KB                  | 219 KB   |
 
-Still to do: video posters (about 100 to 220 KB each, home loads five) have one JPEG and no small
-copy, and the emails keep the JPEGs on purpose.
+`/learn`'s three pictures are not library pictures, so they did not change; `/watch` has none.
+The 800 px copy of the home hero is 60 KB (its 1200 px JPEG 218 KB).
+
+Still to do: video posters are now the biggest picture cost (on a phone, home 878 KB, `/creative`
+1,013 KB): each has one JPEG and no small copy. The emails keep the JPEGs on purpose.
 
 ### Bundles
 
