@@ -241,6 +241,7 @@
 							action="?/tick"
 							use:busyEnhance={ticks.enhance(`${path.job}|${s.id}`, !s.mark, {
 								reset: false,
+								offline: true,
 								before: () => {
 									ticking = !s.mark;
 								},

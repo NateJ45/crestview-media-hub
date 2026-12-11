@@ -95,6 +95,13 @@ export const WARM_PATHS: readonly string[] = [
 	'/admin/gear'
 ];
 
+let viewer: string | null = null;
+/** The opaque mark of the person signed in, as the last answer said (null until one has). Ticks
+ *  saved on the phone (forms/outbox.ts) are sent only while it matches theirs. */
+export function viewerMark(): string | null {
+	return viewer;
+}
+
 /**
  * Writes that change nothing a kept page shows in a way that matters before its fresh data
  * lands (every copy shown is followed by a fresh read in the same visit): chat, read and seen
@@ -302,6 +309,7 @@ export function createInstantFetch(deps: InstantDeps) {
 		}
 		if (owner && who !== owner) clear();
 		owner = who;
+		viewer = who;
 		adopt();
 	}
 

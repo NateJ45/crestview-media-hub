@@ -10,12 +10,17 @@
 // `optimistic` is for actions that only write D1 (never a Sheet write): it changes the page
 // before the post goes out and returns a function that puts it back. A refusal or a lost
 // connection runs that function and says why in an error toast; a success reloads the data.
+// `offline: true` (with `optimistic`) is for a post that only sets a tick or mark to a value: when
+// it cannot reach the hub it is kept on the phone (forms/outbox.ts) and sent when the signal is
+// back, and the change stays on screen with a "Saved on this phone" toast instead of going back.
 // `postAction` runs an action from code, for an Undo in a toast.
 import { deserialize, enhance, type ActionResult, type SubmitFunction } from '$app/forms';
 import { invalidateAll } from '$app/navigation';
 import { toast } from '#lib/toast.svelte.js';
 import { showFirstProblem } from './first-problem.js';
 import { OWN_BUSY } from './pending.svelte.js';
+import { addParcel, fieldsOf, loadOutbox, saveOutbox } from './outbox.js';
+import { viewerMark } from '#lib/instant.js';
 
 export interface BusyEnhanceOptions {
 	/** Told true when the post goes out and false when the answer is shown. */
@@ -34,6 +39,26 @@ export interface BusyEnhanceOptions {
 	update?: boolean;
 	/** D1-only actions: change the page now, return a function that puts it back on a refusal. */
 	optimistic?: (input: Parameters<SubmitFunction>[0]) => (() => void) | void;
+	/** With `optimistic`: a post that sets a tick to a value is kept on the phone when there is no
+	 *  signal, and sent once it is back (forms/outbox.ts). Never for anything else. */
+	offline?: boolean;
+}
+
+export const KEPT_WORDS = "Saved on this phone. It will be sent when you're back online.";
+
+/** Keep a post that could not reach the hub; false when it cannot be kept (files, nobody known). */
+export function keepForLater(action: URL, form: FormData, store?: Storage): boolean {
+	const owner = viewerMark();
+	const fields = fieldsOf(form);
+	if (!owner || !fields) return false;
+	const s = store ?? (typeof localStorage === 'undefined' ? undefined : localStorage);
+	if (!s) return false;
+	const at = Date.now();
+	saveOutbox(
+		s,
+		addParcel(loadOutbox(s, at), { action: action.pathname + action.search, fields, owner, at })
+	);
+	return true;
 }
 
 export const NETWORK_WORDS =
@@ -87,8 +112,15 @@ export function busyEnhance(node: HTMLFormElement, initial: BusyEnhanceOptions =
 		inFlight = true;
 		opts.busy?.(true);
 		const putBack = opts.optimistic?.(input) ?? undefined;
+		const { action, formData } = input;
 		return async ({ result, update }) => {
 			try {
+				// No signal: a tick is kept on the phone and stays on screen (forms/outbox.ts).
+				const lost = result.type === 'error' && !result.status;
+				if (putBack && opts.offline && lost && keepForLater(action, formData)) {
+					toast.show({ message: KEPT_WORDS, tone: 'info' });
+					return;
+				}
 				const refused = putBack ? rollbackWords(result) : null;
 				if (putBack && refused) {
 					// The page already showed the change: put it back, say why, and reload the data in

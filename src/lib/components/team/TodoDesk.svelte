@@ -74,6 +74,8 @@
 	const now = (id: string, patch: Partial<Row>, thanks: string, close?: () => void) =>
 		patches.enhance(id, patch, {
 			reset: false,
+			// A tick may wait on the phone for signal (forms/outbox.ts); taking one never does.
+			offline: patch === TICKED,
 			toast: true,
 			success: thanks,
 			optimistic: () => close?.()
