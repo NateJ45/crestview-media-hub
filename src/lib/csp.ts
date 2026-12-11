@@ -1,4 +1,4 @@
-// The page Content Security Policy, REPORT-ONLY since 2026-12-03 (docs/REFERENCE.md "Security headers").
+// The page Content Security Policy, ENFORCED since 2026-12-10, report-only from 2026-12-03 (docs/REFERENCE.md "Security headers").
 // SvelteKit adds a nonce for its own inline scripts and for the two in src/app.html
 // (`nonce="%sveltekit.nonce%"`); vite.config.ts passes this to `sveltekit({ csp })`.
 // Kept free of imports so vite.config.ts can load it at build time.
@@ -34,7 +34,7 @@ type Source = string;
 export const SVELTE_REPLAY_HASH = 'sha256-7dQwUgLau1NFCCGjfn9FsYptB6ZtWxJin6VohGIu20I=';
 
 /**
- * The report-only directives. GSAP and three.js are bundled, so 'self' covers them; media,
+ * The enforced directives (violations are still reported to /csp-report). GSAP and three.js are bundled, so 'self' covers them; media,
  * guide pictures and the desk renders are served by the hub. 'unsafe-inline' stays on styles:
  * Svelte transitions and style: directives write inline styles, and SvelteKit leaves a
  * nonce off style-src when 'unsafe-inline' is present, so the two never fight.

@@ -89,7 +89,9 @@ for (const view of views) {
 		const ctx = await browser.newContext({
 			viewport: { width, height: 900 },
 			reducedMotion: 'reduce',
-			colorScheme: theme
+			colorScheme: theme,
+			// The page CSP is enforced; axe goes in as an inline script, so only this test browser skips it.
+			bypassCSP: true
 		});
 		const jar = [{ name: 'theme', value: theme, url: base }];
 		if (text) jar.push({ name: 'text', value: text, url: base });
