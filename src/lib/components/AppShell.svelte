@@ -17,6 +17,9 @@
 	import TourHost from './tours/TourHost.svelte';
 	import ContextMenu from './ui/ContextMenu.svelte';
 	import PullRefresh from './ui/PullRefresh.svelte';
+	import PageShell from './ui/PageShell.svelte';
+	import { settlePending, watchSubmits } from '#lib/forms/pending.svelte.js';
+	import { onMount, untrack } from 'svelte';
 	import { can } from '#lib/capabilities.js';
 	import { page } from '$app/state';
 	import { isPreviewing } from '#lib/home/preview.js';
@@ -32,6 +35,15 @@
 	} = $props();
 	// A coordinator's previewed home sends nothing: no tour, no feedback sheet.
 	const previewing = $derived(isPreviewing(page.url, page.data.myRoles ?? []));
+	// Every post shows it is under way within 100ms, even a form with a plain `use:enhance`
+	// (DESIGN.md "Feedback"); it settles when the page's answer lands.
+	onMount(() => watchSubmits(document));
+	$effect(() => {
+		// The answer: new data, a form result, an error or another address.
+		void [page.data, page.form, page.status, page.url.href];
+		// untrack: settling reads the pending set, which must not re-run this on every submit.
+		untrack(settlePending);
+	});
 </script>
 
 <a href="#main" class="skip">Skip to the page</a>
@@ -44,7 +56,8 @@
 				<ActingBar child={page.data.acting} guardianOnly={page.data.guardianOnly} />
 			{/if}
 			{#if who?.shared}<SharedNotice />{/if}
-			{@render children()}
+			<!-- The pressed page's title and skeleton while its data is on the way (nav-shell.ts). -->
+			<PageShell>{@render children()}</PageShell>
 		</main>
 		<div class="tabs" data-tour-inset="bottom"><HubNav /></div>
 	</div>

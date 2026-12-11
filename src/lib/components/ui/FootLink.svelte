@@ -11,7 +11,7 @@
 	let { href, label, icon = 'list' }: { href: string; label: string; icon?: IconName } = $props();
 </script>
 
-<a class="fl" {href}>
+<a class="fl press" {href}>
 	<Icon name={icon} size={18} />
 	<span>{label}</span>
 	<Icon name="chevron" size={18} />
