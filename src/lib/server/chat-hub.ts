@@ -4,7 +4,7 @@
 // them). Every room it opens, it opens through `accessForRoom`; the person is always the viewer
 // built from `locals`, never a form field.
 //
-// Rules it keeps (CLAUDE.md "Team chat"):
+// Rules it keeps (docs/FEATURE-RULES.md "Team chat"):
 //  - `postHubLine` posts once per thing (a guarded insert keyed on the thing's id and version,
 //    `chat_hub_lines`), as the author `hub`, and never pushes: chat-notify leaves hub lines out of
 //    For you and phones. It runs only from the place that does the work (an import, the pull, a
