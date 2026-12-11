@@ -21,7 +21,7 @@ import {
 	loadThisSunday,
 	withFirstSunday
 } from '#lib/server/team-sundays.js';
-import { nextLearningStep, orderArrived } from '#lib/server/my-dashboard.js';
+import { learningPaths, nextStepFrom, orderArrived } from '#lib/server/my-dashboard.js';
 import { offerSlot, openJobsFor, withdrawOffer } from '#lib/server/slot-offers.js';
 import { arrivalsOn } from '#lib/arrivals.js';
 import { hereState } from '#lib/server/arrivals.js';
@@ -33,7 +33,13 @@ import { myUpcomingEvents } from '#lib/server/events.js';
 import { currentRun } from '#lib/server/live.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadPrayNow } from '#lib/server/faith.js';
-import { homeNext, homeTeams, loadHomeData } from '#lib/server/home-data.js';
+import {
+	homeNext,
+	homeTeams,
+	loadHomeData,
+	startHomeReads,
+	type HomeReads
+} from '#lib/server/home-data.js';
 import { inCreativeWorkspace, workspaceFor } from '#lib/server/nav-team.js';
 import { creativeOnly } from '#lib/home/creative.js';
 import { loadCreativeFacts } from '#lib/server/home-creative.js';
@@ -126,6 +132,35 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		? Promise.resolve('none')
 		: early.run.then((run) => homePhaseFor(env.DB, rota, now, run));
 	early.phase.catch(() => {}); // a failure surfaces inside homeFor, which falls back to no home
+	// The job paths do not depend on the workspace: start them now, pick the step once it is known
+	// (in the Creative workspace, a Photo or Video path first, never Sound by default).
+	const pathsP = learningPaths(env.DB, rota);
+	pathsP.catch(() => {});
+	const pathP = Promise.all([pathsP, creativeP])
+		.then(([paths, c]) => nextStepFrom(paths, c ? 'creative' : undefined))
+		.catch(() => null);
+	// The home's own reads (news, chat, faith, invitations...) need only the teams and whether a
+	// run is live, so they start the moment those answer and run beside the Sunday reads below,
+	// not after them (docs/PERFORMANCE.md "Home page, 2026-12-10").
+	const reads: Promise<HomeReads | null> = Promise.all([early.teams, early.run])
+		.then(([teams, run]) =>
+			teams
+				? startHomeReads(
+						env.DB,
+						{
+							rota,
+							key: personKey(locals),
+							roles: locals.roles,
+							teams,
+							today,
+							now,
+							live: run?.state === 'live'
+						},
+						pathP
+					)
+				: null
+		)
+		.catch(() => null);
 	const [
 		focus,
 		[sundays, team, requests, cover, openJobs],
@@ -148,9 +183,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		myUpcomingEvents(env.DB, rota, today).catch(() => []),
 		// The job path you are on, for the ring beside the ticket (your own row only).
 		// In the Creative workspace, a Photo or Video path first (never Sound by default).
-		creativeP
-			.then((c) => nextLearningStep(env.DB, rota, c ? 'creative' : undefined))
-			.catch(() => null),
+		pathP,
 		// The personal calendar feed (null while LINK_SECRET is unset): calendar-feed.ts.
 		feedLinks(env, env.DB, rota, url).catch(() => null),
 		// "Get set up": remembered per person in D1 (first-run.ts).
@@ -201,7 +234,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	// Home base (docs/TEAMS-PLAN.md): only while the hub setting teamFocus is on. Off, none of
 	// this runs and /my is exactly what it was.
 	const home = focus
-		? await homeFor(locals, early, {
+		? await homeFor(locals, early, reads, {
 				rota,
 				today,
 				now,
@@ -264,6 +297,7 @@ async function homeFor(
 		run: Promise<Awaited<ReturnType<typeof currentRun>>>;
 		phase: Promise<HomePhase> | null;
 	},
+	reads: Promise<HomeReads | null>,
 	i: {
 		rota: string;
 		today: string;
@@ -285,10 +319,11 @@ async function homeFor(
 		const now = i.now;
 		// Started by the load before the rest of the page (a failed team read fails the home, as before).
 		// A preview has no live run: the clock alone says what the home looks like then.
-		const [teamsOrNull, run, dayPhase] = await Promise.all([
+		const [teamsOrNull, run, dayPhase, started] = await Promise.all([
 			early.teams,
 			early.run,
-			early.phase ?? Promise.resolve<HomePhase>('none')
+			early.phase ?? Promise.resolve<HomePhase>('none'),
+			reads
 		]);
 		if (!teamsOrNull) throw new Error('home teams not read');
 		const teams = teamsOrNull;
@@ -316,19 +351,23 @@ async function homeFor(
 						run: run?.state === 'live' ? { service: run.service } : null,
 						arrivals: arrivalsOn(env)
 					}),
-			loadHomeData(env.DB, {
-				rota: i.rota,
-				key: personKey(locals),
-				roles: locals.roles,
-				teams,
-				today: i.today,
-				now,
-				live: run?.state === 'live',
-				next: homeNext(i.sundays, i.plan, i.today),
-				welcome: i.welcome,
-				setUp,
-				path: i.path
-			})
+			loadHomeData(
+				env.DB,
+				{
+					rota: i.rota,
+					key: personKey(locals),
+					roles: locals.roles,
+					teams,
+					today: i.today,
+					now,
+					live: run?.state === 'live',
+					next: homeNext(i.sundays, i.plan, i.today),
+					welcome: i.welcome,
+					setUp,
+					path: i.path
+				},
+				started ?? undefined
+			)
 		]);
 		if (i.creative)
 			data.creative = await loadCreativeFacts(

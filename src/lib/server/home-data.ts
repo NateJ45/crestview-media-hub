@@ -116,16 +116,36 @@ export interface HomeCtx {
 	path?: { title: string; label: string; job: string } | null;
 }
 
-export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData> {
+/** What the home's reads need to start: nothing from the Sunday, the path or the first-run card. */
+export type HomeEarlyCtx = Pick<
+	HomeCtx,
+	'rota' | 'key' | 'roles' | 'teams' | 'today' | 'now' | 'live'
+>;
+
+/** The reads `startHomeReads` began, handed to `loadHomeData` so the page can start them early. */
+export type HomeReads = ReturnType<typeof startHomeReads>;
+
+/**
+ * Starts every home read that needs only who the person is and which teams they are on, so the
+ * page can run them beside its own Sunday reads instead of after them (docs/PERFORMANCE.md "Home
+ * page, 2026-12-10"). Nothing here throws; a promise nobody awaits is marked handled.
+ */
+export function startHomeReads(
+	db: D1Database,
+	c: HomeEarlyCtx,
+	/** The job path step, once the page knows it (it is read beside these, not before them). */
+	path: Promise<HomeCtx['path']> = Promise.resolve(null)
+) {
 	const { rota, roles, today, now } = c;
+	// Module 3 (the unfinished thing and the offers) needs the job path, so it starts when that
+	// answers (never throws; hidden during a live run).
+	const pickP = c.live
+		? Promise.resolve({ resume: null, nexts: [] })
+		: path.then((p) => loadResume(db, { person: c.key, roles, path: p ?? null }));
 	// The last visit sets the "since" cut; only four tasks need it, each after its own read, so
 	// it is read beside them instead of before them (docs/PERFORMANCE.md).
 	const visitP = lastVisit(db, c.key);
 	const sinceP = visitP.then((v) => sinceFor(v.at, now));
-	// Module 3 (the unfinished thing and the offers) needs nothing below: started now too.
-	const pickP = c.live
-		? Promise.resolve({ resume: null, nexts: [] })
-		: loadResume(db, { person: c.key, roles, path: c.path ?? null });
 	// Module 11: what is waiting in Chat. Null when chat is closed to them, during a live run, or
 	// when there is nothing to say (counts and one announcement; never throws).
 	const chatP: Promise<HomeData['chat']> =
@@ -141,19 +161,7 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 	const monthStart = `${today.slice(0, 8)}01`;
 	const photoSince = new Date(now.getTime() - WELCOME_DAYS * DAY_MS).toISOString();
 
-	const [
-		news,
-		recaps,
-		guides,
-		courses,
-		welcomed,
-		shoots,
-		posts,
-		photos,
-		together,
-		helpCards,
-		extras
-	] = await Promise.all([
+	const restP = Promise.all([
 		// News: the reader's own audience, published after the cut.
 		safe<NewItem[]>([], async () => {
 			if (!rota) return [];
@@ -352,17 +360,35 @@ export async function loadHomeData(db: D1Database, c: HomeCtx): Promise<HomeData
 			};
 		})
 	]);
-	// Module 3: the unfinished thing and the offers (never throws; hidden during a live run).
-	const [pick, visit, since, chat, faith] = await Promise.all([
+	// Never an unhandled rejection if the page stops before it asks for them.
+	for (const p of [visitP, sinceP, chatP, faithP, restP, pickP]) p.catch(() => {});
+	return { visitP, sinceP, chatP, faithP, restP, pickP };
+}
+
+export async function loadHomeData(
+	db: D1Database,
+	c: HomeCtx,
+	reads: HomeReads = startHomeReads(db, c, Promise.resolve(c.path ?? null))
+): Promise<HomeData> {
+	const pickP = reads.pickP;
+	const [
+		[news, recaps, guides, courses, welcomed, shoots, posts, photos, together, helpCards, extras],
+		pick,
+		visit,
+		since,
+		chat,
+		faith
+	] = await Promise.all([
+		reads.restP,
 		pickP,
-		visitP,
-		sinceP,
-		chatP,
-		faithP
+		reads.visitP,
+		reads.sinceP,
+		reads.chatP,
+		reads.faithP
 	]);
 
 	return {
-		today,
+		today: c.today,
 		live: c.live,
 		next: c.next,
 		welcome: c.welcome,

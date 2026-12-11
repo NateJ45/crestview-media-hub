@@ -738,7 +738,9 @@ export async function isMinorNow(
 	today = todayIso()
 ): Promise<boolean> {
 	if (!person.trim()) return false;
-	if ((await liveRow(db, person, today)) !== null) return true;
+	// The record and the linked children are independent reads: one round, not two.
+	const [row, linked] = await Promise.all([liveRow(db, person, today), linkedChildNames(db)]);
+	if (row !== null) return true;
 	// A live guardian link counts as under 18 for chat even with no record yet (chatMinorsNow).
-	return (await linkedChildNames(db)).some((c) => minorKey(c) === minorKey(person));
+	return linked.some((c) => minorKey(c) === minorKey(person));
 }

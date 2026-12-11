@@ -429,16 +429,15 @@ export async function chatHomeFor(
 	now = new Date()
 ): Promise<ChatHome | null> {
 	try {
+		// What landed for the person (never rejects) is read beside the room list, and the newest
+		// announcement is asked for the moment the list is known, beside the landed messages' own read.
+		const unreadP = chatUnread(db, v, now);
 		const list = await listRooms(db, v, now);
 		if (!list) return null;
-		const { landed } = await chatUnread(db, v, now);
-		const mentions = landed.filter((m) => m.reach === 'mention' && !m.dm).length;
-		const replies = landed.filter((m) => m.reach === 'reply' && !m.dm).length;
-		const dms = landed.filter((m) => m.dm).length;
 		const ids = [...list.rooms.map((r) => r.id), ...(list.dms ?? []).map((d) => d.id)];
 		const since = new Date(now.getTime() - 7 * DAY_MS).toISOString();
-		const a = ids.length
-			? await db
+		const aP = ids.length
+			? db
 					.prepare(
 						`SELECT m.id, m.room_id, m.author, m.body, m.announced_at AS at,
 						        m.id > COALESCE(r.last_id, 0) AS unread
@@ -457,6 +456,10 @@ export async function chatHomeFor(
 						unread: number;
 					}>()
 			: null;
+		const [{ landed }, a] = await Promise.all([unreadP, aP]);
+		const mentions = landed.filter((m) => m.reach === 'mention' && !m.dm).length;
+		const replies = landed.filter((m) => m.reach === 'reply' && !m.dm).length;
+		const dms = landed.filter((m) => m.dm).length;
 		const room = a ? list.rooms.find((r) => r.id === a.room_id) : null;
 		if (!mentions && !replies && !dms && !a) return null;
 		return {
