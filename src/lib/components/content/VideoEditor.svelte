@@ -6,6 +6,7 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { Button, Card, Field } from '../ui/index.js';
 	import FocalPicker from './FocalPicker.svelte';
+	import { posterSmall } from '#lib/media-upload.js';
 
 	let {
 		src,
@@ -36,6 +37,17 @@
 
 	let from = $state('library');
 	let posterId = $state('');
+	// The new still's small WebP copies, made as soon as it is picked and sent with it (2026-12-11).
+	let smallCopies: [number, Blob][] = [];
+	async function picked(e: Event) {
+		const file = (e.currentTarget as HTMLInputElement).files?.[0];
+		smallCopies = file ? await posterSmall(file) : [];
+	}
+	const sendWithSmall: SubmitFunction = (input) => {
+		if (input.formData.get('from') === 'file')
+			for (const [w, b] of smallCopies) input.formData.append(`poster-small-${w}`, b, `${w}.webp`);
+		return submit(input);
+	};
 	const FROM = $derived([
 		...(posterChoices.length ? [{ value: 'library', label: 'A picture from the library' }] : []),
 		{ value: 'file', label: 'A JPEG from this device' },
@@ -84,7 +96,7 @@
 		method="POST"
 		action="?/poster"
 		enctype="multipart/form-data"
-		use:enhance={submit}
+		use:enhance={sendWithSmall}
 	>
 		<Field
 			type="select"
@@ -106,7 +118,14 @@
 		{:else if from === 'file'}
 			<Field id="m-poster-file" label="The still (JPEG)">
 				{#snippet children(a)}
-					<input class="input" type="file" name="poster" accept="image/jpeg" {...a} />
+					<input
+						class="input"
+						type="file"
+						name="poster"
+						accept="image/jpeg"
+						onchange={picked}
+						{...a}
+					/>
 				{/snippet}
 			</Field>
 		{/if}

@@ -193,6 +193,7 @@
 								<video
 									src={m.video.src}
 									data-poster={m.video.poster ?? m.still?.src}
+									data-poster-set={m.video.posterSet}
 									muted
 									loop
 									playsinline

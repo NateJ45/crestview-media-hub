@@ -12,6 +12,7 @@
 	import { pickVideo } from '#lib/blocks/videos.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { loadMotion } from '#lib/components/public/gsap.js';
+	import { showPoster } from '#lib/components/public/play-in-view.js';
 	import { photoSrc, photoSrcset } from '#lib/content/photos.js';
 	import { TEAM_INFO } from '#lib/content/teams.js';
 
@@ -63,6 +64,19 @@
 			{ threshold: 0.5 }
 		);
 		root?.querySelectorAll('video[data-i]').forEach((v) => io.observe(v));
+		// Posters wait until their card is within a screen (the photo shows under the clip until
+		// then), at the size that card needs (play-in-view `showPoster`, poster.ts).
+		const near = new IntersectionObserver(
+			(entries) => {
+				for (const e of entries)
+					if (e.isIntersecting) {
+						showPoster(e.target as HTMLVideoElement);
+						near.unobserve(e.target);
+					}
+			},
+			{ rootMargin: '100% 0px' }
+		);
+		root?.querySelectorAll('video[data-i]').forEach((v) => near.observe(v));
 
 		let mm: { revert: () => void } | undefined;
 		let gone = false;
@@ -158,7 +172,8 @@
 								loop
 								preload="none"
 								tabindex="-1"
-								poster={clip.poster ?? undefined}
+								data-poster={clip.poster ?? undefined}
+								data-poster-set={clip.posterSet ?? undefined}
 							>
 								<source src={clip.src} type="video/mp4" />
 							</video>

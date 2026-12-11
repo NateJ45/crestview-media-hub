@@ -1,6 +1,7 @@
 // A media library file (src/lib/server/media.ts): a picture's web size /media/<id>/<width>.jpg
 // or small WebP copy /media/<id>/<width>.webp,
-// a video /media/<id>/video.mp4, or the poster stored with a video /media/<id>/poster.jpg.
+// a video /media/<id>/video.mp4, or the poster stored with a video /media/<id>/poster.jpg and its
+// small WebP copies /media/<id>/<width>.webp (2026-12-11).
 // Anyone may load one that is ready for public pages (release on file); anything else only
 // people who manage media (the library's own previews). Released ones are cached for a day and
 // then checked again with their ETag (304 when unchanged), so a picture held back or withdrawn
@@ -33,7 +34,13 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
 	if (!m) error(404, 'Not found');
 	let key: string | null = null;
 	let type = m.mime as string;
-	if (isVideo(m)) {
+	// A small copy is the same picture (a video's: of its own poster), so the same rules below
+	// decide who may load it.
+	const small = /^(\d{2,5})\.webp$/.exec(params.file)?.[1];
+	if (small && m.small.includes(Number(small))) {
+		key = smallKey(m.id, Number(small));
+		type = 'image/webp';
+	} else if (isVideo(m)) {
 		if (params.file === 'video.mp4') key = videoKey(m.id);
 		else if (params.file === 'poster.jpg' && m.poster === OWN_POSTER) {
 			key = posterKey(m.id);
@@ -42,12 +49,6 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
 	} else {
 		const width = /^(\d{2,5})\.jpg$/.exec(params.file)?.[1];
 		if (width && m.sizes.includes(Number(width))) key = mediaKey(m.id, Number(width));
-		// A small copy is the same picture, so the same rules below decide who may load it.
-		const small = /^(\d{2,5})\.webp$/.exec(params.file)?.[1];
-		if (small && m.small.includes(Number(small))) {
-			key = smallKey(m.id, Number(small));
-			type = 'image/webp';
-		}
 	}
 	if (!key) error(404, 'Not found');
 	const open = isPublicReady(m);

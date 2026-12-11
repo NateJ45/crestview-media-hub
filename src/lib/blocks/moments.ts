@@ -23,7 +23,7 @@ export type Moment = {
 	alt: string;
 	/** The still: the photo, or a video's poster. null = a drawn navy panel. */
 	still: { src: string; srcset?: string; position: string } | null;
-	video?: { src: string; poster: string | null; position: string };
+	video?: { src: string; poster: string | null; posterSet?: string | null; position: string };
 };
 
 const fromPhoto = (p: Photo) => ({
@@ -54,7 +54,12 @@ export function resolveMoments(
 				caption: text,
 				alt: text,
 				still: video.poster ? { src: video.poster, position: video.objectPosition } : null,
-				video: { src: video.src, poster: video.poster, position: video.objectPosition }
+				video: {
+					src: video.src,
+					poster: video.poster,
+					posterSet: video.posterSet,
+					position: video.objectPosition
+				}
 			});
 			continue;
 		}

@@ -76,6 +76,7 @@ const video = (id: string) => ({
 	id,
 	src: `/media/${id}/video.mp4`,
 	poster: `/media/${id}/poster.jpg`,
+	posterSet: `/media/${id}/480.webp 480w, /media/${id}/poster.jpg 1920w`,
 	width: 1920,
 	height: 1080,
 	duration: 8,

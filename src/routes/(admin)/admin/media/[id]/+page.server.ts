@@ -18,6 +18,7 @@ import {
 	saveMedia,
 	setMediaShoot,
 	setPoster,
+	posterSmallFrom,
 	unarchiveMedia,
 	videoPoster,
 	videoUrl,
@@ -178,7 +179,15 @@ export const actions: Actions = {
 			poster = { id: posterId };
 		}
 		return answer(
-			await setPoster(env.DB, env.MEDIA, params.id, poster, by(locals)),
+			await setPoster(
+				env.DB,
+				env.MEDIA,
+				params.id,
+				poster,
+				by(locals),
+				new Date(),
+				from === 'file' ? await posterSmallFrom(f) : []
+			),
 			'Still changed'
 		);
 	},

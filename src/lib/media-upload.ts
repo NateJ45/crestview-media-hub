@@ -29,6 +29,27 @@ export async function shrink(
 	);
 }
 
+/**
+ * Small WebP copies of a video's poster JPEG (2026-12-11), as `[width, blob]`: only below the
+ * still's own width, and none from a browser that cannot write WebP. Sent as `poster-small-<w>`.
+ */
+export async function posterSmall(still: Blob): Promise<[number, Blob][]> {
+	try {
+		const bitmap = await createImageBitmap(still);
+		const out: [number, Blob][] = [];
+		for (const w of SMALL_WIDTHS) {
+			if (w >= bitmap.width) continue;
+			const b = await shrink(bitmap, w, 'image/webp');
+			if (b.type !== 'image/webp') break;
+			out.push([w, b]);
+		}
+		bitmap.close();
+		return out;
+	} catch {
+		return [];
+	}
+}
+
 /** The form fields for a picture: one JPEG per width it can fill (a small one gets its own width). */
 export async function pictureForm(f: File): Promise<FormData> {
 	const bitmap = await createImageBitmap(f);

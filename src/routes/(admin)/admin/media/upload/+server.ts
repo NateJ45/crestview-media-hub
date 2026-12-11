@@ -10,6 +10,7 @@ import { can } from '#lib/server/access.js';
 import {
 	createMedia,
 	createVideo,
+	posterSmallFrom,
 	MEDIA_LIMITS,
 	MEDIA_PROBLEM_WORDS,
 	type PosterInput,
@@ -66,6 +67,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				name: text('name'),
 				file: { bytes: new Uint8Array(await video.arrayBuffer()), mime: video.type },
 				poster,
+				posterSmall: poster && 'bytes' in poster ? await posterSmallFrom(form) : [],
 				draft,
 				minorsRead,
 				shootId,
