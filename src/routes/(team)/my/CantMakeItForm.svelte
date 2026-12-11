@@ -12,7 +12,7 @@
 	import type { CoverName } from '#lib/server/requests.js';
 	import CoverPicker from '#lib/components/CoverPicker.svelte';
 	import { rise } from '#lib/motion.js';
-	import { withAmPm } from '#lib/team.js';
+	import { namesAreMany, withAmPm } from '#lib/team.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 
 	let {
@@ -65,7 +65,7 @@
 					.join('; ')
 	);
 	const who = $derived(coordinators || 'The leaders');
-	const has = $derived(coordinators.includes(' and ') ? 'have' : 'has');
+	const has = $derived(namesAreMany(coordinators) ? 'have' : 'has');
 </script>
 
 {#if sent}
@@ -74,7 +74,7 @@
 		{#if !onclose}<h2 class="lead">Thanks for telling us</h2>{/if}
 		<p class="p">
 			{who}
-			{has} it, with who could cover{#if Object.values(agreed).some(Boolean) || result?.suggested}
+			{has} it, with who could cover{#if Object.values(agreed).some(Boolean) || result?.suggested}{' '}
 				and who said yes{/if}. Your job that day now shows as needed, and the rota will show who
 			takes it.
 		</p>

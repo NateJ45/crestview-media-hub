@@ -113,7 +113,7 @@
 		data.draftMeta?.filledAt
 			? `Made ${fmtStamp(data.draftMeta.filledAt)}.`
 			: data.draft.length
-				? 'Made in the Sheet.'
+				? 'Made earlier.'
 				: ''
 	);
 	const untilLine = $derived(
