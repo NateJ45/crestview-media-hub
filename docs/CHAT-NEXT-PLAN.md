@@ -78,7 +78,7 @@ Like Discord's profile and member list, from what the hub already knows (read li
 - **Academy**: level and XP (from `server/xp.ts`, derived, never stored), earned badges (all of
   them, on the profile card; up to three on the member card, newest first). Nathan chose
   "Everything, for everyone", which replaces the own-numbers-only rule for chat profiles only (see
-  CLAUDE.md "Game layer"). Still never: a leaderboard, sorting people by XP, a "not yet" badge on
+  docs/FEATURE-RULES.md "Game layer"). Still never: a leaderboard, sorting people by XP, a "not yet" badge on
   someone else, lost XP, or red. Worship-only and guest people show what they have (worship courses).
 - Profile data goes through the existing directory cut (`teamPhotoAllowed`, hidden profiles), and only
   for people the viewer already sees in a room (`accessForRoom`).

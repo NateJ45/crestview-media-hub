@@ -1,7 +1,7 @@
 // Team chat on the server: the ONLY module that reads or writes the chat tables (migrations 0144
 // and 0150). A spec checks that. Plan: docs/CHAT-PLAN.md; docs/REFERENCE.md "Team chat".
 //
-// Rules it keeps (CLAUDE.md "Team chat"):
+// Rules it keeps (docs/FEATURE-RULES.md "Team chat"):
 //  - The person is always the viewer built from `locals` (`personKey`), never a form field.
 //  - Whether a room opens at all is `accessForRoom`: off switch, a minor while chatMinors is off,
 //    the capability, and then the room's OWN check (a thread asks the thing it is about, a team

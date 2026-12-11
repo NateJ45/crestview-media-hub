@@ -2,7 +2,7 @@
 // small things that belong to one person (saved messages, a status, a muted person). With
 // server/chat.ts it is the only file that reads the message tables; chat.spec.ts names both.
 //
-// Rules it keeps (CLAUDE.md "Team chat"):
+// Rules it keeps (docs/FEATURE-RULES.md "Team chat"):
 //  - Every item is built from rooms `listRooms` returned for THIS viewer (each already passed
 //    `accessForRoom`), so a notice never names a room the person can no longer open. Saved
 //    messages are re-checked with `accessForRoom` when shown.
