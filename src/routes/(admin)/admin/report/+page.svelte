@@ -309,6 +309,7 @@
 					class="s-7 m-12"
 					sem="coverage"
 					title="Jobs filled over time"
+					link={{ href: '/admin/schedule', label: 'Schedule' }}
 					figure={rateWords(data.current.weeks8.rate)}
 					figureTone="sky"
 				>
@@ -325,47 +326,6 @@
 						height={300}
 						current={fillPts.length - 1}
 						color="var(--sky)"
-					/>
-				</Card>
-
-				<Card class="s-5 m-12" sem="people" title="People on the rota and trained">
-					<p class="reading">
-						On the rota: {thenNow(first.people.onRota, data.current.people.onRota)}. Trained on a
-						job:
-						{thenNow(first.people.trainedAny, data.current.people.trainedAny)}.
-					</p>
-					<div class="stackcharts">
-						<h3>On the rota</h3>
-						<AreaChart
-							data={rotaPts}
-							caption="People on the rota, by day"
-							max={peopleMax}
-							format={(v) => String(v)}
-							height={110}
-							current={rotaPts.length - 1}
-							color="var(--sky)"
-						/>
-						<h3>Trained on at least one job</h3>
-						<AreaChart
-							data={trainedPts}
-							caption="People trained on at least one job, by day"
-							max={peopleMax}
-							format={(v) => String(v)}
-							height={110}
-							current={trainedPts.length - 1}
-							color="var(--ok)"
-						/>
-					</div>
-				</Card>
-
-				<Card class="s-7 m-12" sem="training-by-job" title="Trained on each job">
-					<p class="reading">People trained on each job today. Striped means still learning.</p>
-					<BarChart
-						data={jobBars}
-						caption="People trained and still learning, by job"
-						unit={['person', 'people']}
-						solid
-						height={190}
 					/>
 				</Card>
 
@@ -401,7 +361,13 @@
 					{/if}
 				</Card>
 
-				<Card class="s-5 m-12" sem="cover" title="Finding cover" figure="Last 90 days">
+				<Card
+					class="s-5 m-12"
+					sem="cover"
+					title="Finding cover"
+					figure="Last 90 days"
+					link={{ href: '/admin', label: 'Needs you' }}
+				>
 					<p class="reading">
 						"I can't make it" sent from the hub, and asks made from the gaps card on the overview.
 						Time to fill runs from the "can't make it" (or the first ask) to the yes.
@@ -409,7 +375,12 @@
 					<Facts label="Finding cover, last 90 days" items={coverItems} />
 				</Card>
 
-				<Card class="s-7 m-12" sem="enquiries" title="Enquiries and swaps each month">
+				<Card
+					class="s-7 m-12"
+					sem="enquiries"
+					title="Enquiries and swaps each month"
+					link={{ href: '/admin/enquiries', label: 'Enquiries' }}
+				>
 					<p class="reading">
 						Sign-ups from the Try a Sunday form, and swaps in the rota Sheet's Swap Log (which keeps
 						only its newest 50).
@@ -512,6 +483,7 @@
 				class="s-6 m-12"
 				sem="helped"
 				title="Did the guides help?"
+				link={{ href: '/admin/wiki', label: 'Guides' }}
 				figure={plural(answers, 'answer', 'answers')}
 				pad={answers === 0 ? 'line' : 'md'}
 			>
@@ -645,6 +617,53 @@
 		them. Signed in is people who used the hub in the last 30 days.
 	</p>
 </article>
+<Card
+	class="s-12"
+	sem="people"
+	title="People and training"
+	link={{ href: '/admin/training', label: 'Training' }}
+>
+	<p class="reading">
+		On the rota: {thenNow(first.people.onRota, data.current.people.onRota)}. Trained on a job: {thenNow(
+			first.people.trainedAny,
+			data.current.people.trainedAny
+		)}. Striped means still learning.
+	</p>
+	<div class="pair">
+		<div class="stackcharts">
+			<h3>On the rota</h3>
+			<AreaChart
+				data={rotaPts}
+				caption="People on the rota, by day"
+				max={peopleMax}
+				format={(v) => String(v)}
+				height={110}
+				current={rotaPts.length - 1}
+				color="var(--sky)"
+			/>
+			<h3>Trained on at least one job</h3>
+			<AreaChart
+				data={trainedPts}
+				caption="People trained on at least one job, by day"
+				max={peopleMax}
+				format={(v) => String(v)}
+				height={110}
+				current={trainedPts.length - 1}
+				color="var(--ok)"
+			/>
+		</div>
+		<div>
+			<h3>Trained on each job</h3>
+			<BarChart
+				data={jobBars}
+				caption="People trained and still learning, by job"
+				unit={['person', 'people']}
+				solid
+				height={190}
+			/>
+		</div>
+	</div>
+</Card>
 
 <style>
 	.stack {
