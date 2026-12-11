@@ -9,7 +9,7 @@
 // choice is the session's `acting_for`, read from the row on every request, and is dropped the
 // moment the link is ended.
 import type { Auth } from './auth.js';
-import { isSharedSession, SHARED_SECONDS } from './auth.js';
+import { isSharedSession, SHARED_SECONDS } from './shared-session.js';
 import { ACTING_ROLE, type AnyRole, type Role } from './access.js';
 import { accessByEmail, accessForChild } from './sign-in-access.js';
 import { actingFor } from './guardians.js';

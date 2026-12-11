@@ -187,6 +187,22 @@ if (typeof window !== 'undefined') {
 		}
 	}
 
+	// Opening the app on a saved page (sw/cache.ts `savedFirst`): the screen came from the
+	// worker's saved copy. Hold its presses, reload its data in place as soon as the app has
+	// started, and let go once the fresh data is drawn.
+	const stale = document.querySelector('meta[name="cv-stale"]');
+	if (stale) {
+		const path = location.pathname;
+		holdPresses(path);
+		const start = () =>
+			setTimeout(() => {
+				stale.remove();
+				refresh(path);
+			}, 0);
+		if (document.readyState === 'complete') start();
+		else window.addEventListener('load', start, { once: true });
+	}
+
 	window.fetch = instant.fetch;
 	navigator.serviceWorker?.addEventListener('message', (event) => {
 		const d = event.data as { type?: string; path?: string } | null;
