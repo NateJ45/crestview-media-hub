@@ -1,4 +1,4 @@
-// Speed timings from real devices (table speed_counts, migration 0208; docs/REFERENCE.md
+// Speed timings from real devices (table speed_counts, migration 0209; docs/REFERENCE.md
 // "Insights", docs/PERFORMANCE.md "Measured on real devices"). COUNTS ONLY: a send adds one to a
 // day's bucket for its page pattern, device class, measure and connection. The sender is never
 // stored; their daily allowance is a hash in self_limits, like the feature-use counters.
