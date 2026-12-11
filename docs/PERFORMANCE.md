@@ -1117,9 +1117,30 @@ Now (`instant.ts`, `hooks.client.ts`):
   shown with an old `now` keeps it until the next real change: at most ten minutes, for relative
   times only.
 
-Still to do in their own sessions: a skeleton of the destination when there is no copy yet, a
-lighter frame load (the 200 to 300 queries) and a faster Worker start. Live numbers after
-deploy go below.
+The same evening, in their own PRs: a skeleton of the destination when there is no copy yet
+(761), a lighter frame load (760, "The frame load") and a faster Worker start (758, 132 to
+59 ms), plus the app opening on its saved screen (759, 762; REFERENCE.md "Opening the app shows
+the saved screen").
+
+Live, once all of it was deployed (Nathan's Chrome on this PC, with the CPU about half busy from
+other sessions' builds, so drawing is slower than on a quiet machine):
+
+| Where                                                             | Before                      | After                                                                       |
+| ----------------------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------- |
+| Opening the app on `/my` (a reload)                               | about 2 s to the first byte | 11 ms to the first byte, page ready at 61 ms, then the data refresh (`111`) |
+| A tap to a page (Rota, To-dos, Details, Insights, Settings, Team) | 0.5 to 1.5 s                | 0.25 to 0.46 s drawn                                                        |
+| This Sunday                                                       | 0.5 to 1 s                  | 0.18 s drawn, presses free at 0.5 s                                         |
+| `/admin` from `/my`                                               | 1.5 to 3 s                  | 0.13 s drawn, presses free at 2 s (the copy read as changed)                |
+| `/my` from `/admin`                                               | about 1.5 s                 | 1.1 s: no copy held the frame nodes that crossing asks for                  |
+| The data behind a held copy                                       |                             | about 1 ms                                                                  |
+
+With the data answered from memory, what is left of a tap is drawing the page. Next: a copy of
+each workspace's frame so the crossing back to `/my` draws from memory too, and the render cost
+of the biggest pages (a 4.7-second forced layout was measured on the full rota under load).
+
+After a deploy the first opening goes to the network: the old worker never shows a saved screen
+from the newer build (`builtBy`). The app takes the new worker on the next quiet moment or link
+press, and openings are instant again from then on.
 
 ## Home page, 2026-12-10
 
