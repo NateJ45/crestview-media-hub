@@ -273,7 +273,10 @@ export const actions: Actions = {
 		if (!person) return fail(400, { id, message: 'Choose someone from the list.' });
 		const r = await assignPlace(env.DB, id, String(f.get('role') ?? ''), person, rota, today);
 		if (!r.ok) return fail(400, { id, message: PLACE_WORDS[r.reason] });
-		return { id, done: 'assigned' as const };
+		const placed = r.event.roles
+			.find((x) => x.id === String(f.get('role') ?? ''))
+			?.places.find((p) => p.person === person);
+		return { id, done: 'assigned' as const, place: placed?.id ?? '' };
 	},
 	unassign: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'events.manage', url);

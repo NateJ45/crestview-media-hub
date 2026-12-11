@@ -4,9 +4,9 @@
 	// badge), the people on it as ListRows ("Took it themselves" or "Put in", a neutral "Learning"
 	// badge, never red) with "Take off", and "Put someone in" while places are open. The pick
 	// list carries opaque keys and short labels only; the server resolves and checks the key.
-	import { enhance } from '$app/forms';
-	import { Badge, Button, Field, Hidden, ListRow } from '#lib/components/ui/index.js';
-	import Notice from '#lib/components/content/Notice.svelte';
+	import { putIn, takeOff } from '#lib/events-crew-client.js';
+	import { Badge, Button, ListRow } from '#lib/components/ui/index.js';
+	import RowSelect from '#lib/components/admin/RowSelect.svelte';
 	import { JOB_WORDS, crewWords, eventTimeWords, type EventJobKey } from '#lib/events.js';
 	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 	import { fmtDay } from '#lib/components/health/dates.js';
@@ -23,8 +23,7 @@
 	let {
 		event,
 		closed,
-		picks,
-		problem = null
+		picks
 	}: {
 		event: {
 			id: string;
@@ -37,20 +36,14 @@
 		closed: boolean;
 		/** That team's people: an opaque key and first name with last initial. */
 		picks: { value: string; label: string }[];
-		problem?: string | null;
 	} = $props();
 
 	let busy = $state(false);
-	let pick = $state<Record<string, string>>({});
-	const run = () => {
+	async function act(run: () => Promise<void>) {
 		busy = true;
-		return async ({ update }: { update: (o?: { reset?: boolean }) => Promise<void> }) => {
-			await update({ reset: false });
-			// The person just put in leaves every pick list, so no stale choice stays armed.
-			pick = {};
-			busy = false;
-		};
-	};
+		await run();
+		busy = false;
+	}
 	const choices = (r: Role) => picks.filter((p) => !r.places.some((x) => x.label === p.label));
 </script>
 
@@ -60,7 +53,6 @@
 		<Badge>{TEAM_LABELS[event.team]}</Badge>
 		<Badge>{crewWords(event)}</Badge>
 	</p>
-	{#if problem}<Notice bad>{problem}</Notice>{/if}
 	{#if !event.roles.length}
 		<EmptyState variant="line" title="No roles yet. Edit the event to say what crew it needs." />
 	{/if}
@@ -80,18 +72,26 @@
 							{/snippet}
 							{#snippet trailing()}
 								{#if !closed}
-									<form method="POST" action="?/unassign&id={event.id}" use:enhance={run}>
-										<Hidden fields={{ place: p.id }} />
-										<Button
-											type="submit"
-											variant="quiet"
-											size="sm"
-											disabled={busy}
-											aria-label="Take {p.label} off {r.name}"
-										>
-											Take off
-										</Button>
-									</form>
+									<Button
+										type="button"
+										variant="quiet"
+										size="sm"
+										disabled={busy}
+										aria-label="Take {p.label} off {r.name}"
+										onclick={() =>
+											act(() =>
+												takeOff(
+													event.id,
+													r.id,
+													p.id,
+													p.label,
+													r.name,
+													picks.find((x) => x.label === p.label)?.value ?? null
+												)
+											)}
+									>
+										Take off
+									</Button>
 								{/if}
 							{/snippet}
 						</ListRow>
@@ -101,18 +101,25 @@
 			{#if !closed && r.places.length < r.needs}
 				{@const options = choices(r)}
 				{#if options.length}
-					<form method="POST" action="?/assign&id={event.id}" use:enhance={run} class="put-in">
-						<Hidden fields={{ role: r.id }} />
-						<Field
-							label="Put someone in"
-							id="pick-{r.id}"
-							name="person"
-							type="select"
-							options={[{ value: '', label: 'Choose someone' }, ...options]}
-							bind:value={() => pick[r.id] ?? '', (v) => (pick[r.id] = v)}
+					{#key r.places.length}
+						<RowSelect
+							value=""
+							{busy}
+							label="Put someone on {r.name}"
+							options={[{ value: '', label: 'Put someone in' }, ...options]}
+							onpick={(v) =>
+								v &&
+								act(() =>
+									putIn(
+										event.id,
+										r.id,
+										v,
+										options.find((o) => o.value === v)?.label ?? 'They',
+										r.name
+									)
+								)}
 						/>
-						<Button type="submit" disabled={busy || !pick[r.id]}>Put in</Button>
-					</form>
+					{/key}
 				{:else}
 					<p class="quiet">Everyone on the team is already on this role.</p>
 				{/if}
@@ -136,12 +143,6 @@
 		gap: var(--s-2);
 		margin: 0;
 		font-size: var(--t-base);
-	}
-	.put-in {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: end;
-		gap: var(--s-2);
 	}
 	.quiet {
 		margin: 0;
