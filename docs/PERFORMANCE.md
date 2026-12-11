@@ -790,6 +790,11 @@ page sessions:
   the pattern.
 - **News:** move `markSeen` out of the two loads (see above).
 
+**The page answers too (2026-12-10).** When the data is not back within 100ms, `#main` shows the
+pressed page's title and a skeleton of its template (`ui/PageShell`, `src/lib/nav-shell.ts`;
+docs/DESIGN.md "Page shell while a page loads"), so a slow first visit or a move between
+workspaces never looks frozen. It hides the wait; it does not shorten it.
+
 ## Team pages, 2026-12-05
 
 Every page under `/my` (not chat or the Academy) and `/worship-team`, measured as a click: the

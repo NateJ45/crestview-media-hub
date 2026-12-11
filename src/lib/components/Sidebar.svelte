@@ -414,7 +414,7 @@
 	<li class:has-tree={item.href === ACADEMY && academyRows.length > 1}>
 		<a
 			href={item.href}
-			class="link"
+			class="link press"
 			class:on
 			aria-current={on ? 'page' : undefined}
 			data-tour={navTour(item.href)}
@@ -464,7 +464,7 @@
 				<li>
 					<a
 						href={r.href}
-						class="link sub-link"
+						class="link sub-link press"
 						class:on={subOn}
 						aria-current={subOn ? 'page' : undefined}
 						data-sveltekit-preload-data={preloadData(r.href)}
@@ -495,7 +495,7 @@
 	{#if back}
 		<!-- Hub settings has its own small frame and a way back (lead-nav.ts). -->
 		<nav class="ws" aria-label="Back" data-tour="workspace-switch">
-			<a href={back.href} class="ws-btn ws-back">
+			<a href={back.href} class="ws-btn ws-back press">
 				<span class="ws-chev back" aria-hidden="true"><Icon name="chevron" size={16} /></span>
 				<span class="ws-name">{back.label}</span>
 			</a>
@@ -553,7 +553,7 @@
 							{:else}
 								<a
 									href={o.href}
-									class="ws-opt"
+									class="ws-opt press"
 									class:on
 									aria-current={on ? 'true' : undefined}
 									onkeydown={onMenuKey}
@@ -599,7 +599,7 @@
 								<li class:has-tree={rows.length > 1}>
 									<a
 										href={g.href}
-										class="link"
+										class="link press"
 										class:on
 										aria-current={on ? 'page' : undefined}
 										data-tour={navTour(g.href)}
@@ -641,7 +641,7 @@
 							<li class:has-tree={rows.length > 1}>
 								<a
 									href={g.href}
-									class="link"
+									class="link press"
 									class:on
 									aria-current={on ? 'page' : undefined}
 									data-tour={navTour(g.href)}
@@ -728,7 +728,7 @@
 								<a
 									href={item.href}
 									data-sveltekit-preload-data={preloadData(item.href)}
-									class="link"
+									class="link press"
 									class:on
 									aria-current={on ? 'page' : undefined}
 									data-tour={navTour(item.href)}
@@ -761,7 +761,7 @@
 						<li>
 							<a
 								href={item.href}
-								class="link"
+								class="link press"
 								class:on
 								aria-current={on ? 'page' : undefined}
 								data-tour={item.href === '/admin/all' ? 'nav-admin-all' : 'nav-hub-settings'}
@@ -782,7 +782,7 @@
 		{#if workspace !== 'admin'}
 			{#if card && cardRoom}
 				{@const e = sem(card.kind === 'setup' ? 'get-set-up' : 'path')}
-				<a href={card.href} class="card" data-hue={e.hue} bind:this={cardEl}>
+				<a href={card.href} class="card press" data-hue={e.hue} bind:this={cardEl}>
 					<span class="c-head">
 						<span class="ni"><Icon name={e.icon} size={18} /></span>
 						<span class="c-title">
@@ -807,7 +807,7 @@
 							<li>
 								<a
 									href={item.href}
-									class="link"
+									class="link press"
 									class:on
 									aria-current={on ? 'page' : undefined}
 									data-tour={navTour(item.href)}

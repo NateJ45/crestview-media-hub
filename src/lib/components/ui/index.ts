@@ -59,6 +59,7 @@ export type { DumbbellRow } from './dumbbell.js';
 export type { Column, Role, SortState } from './data-table.js';
 export { default as Toast } from './Toast.svelte';
 export { default as Skeleton } from './Skeleton.svelte';
+export { default as PageShell } from './PageShell.svelte';
 export { default as IconTile } from './IconTile.svelte';
 export { default as CueTile } from './CueTile.svelte';
 export { default as SlimHeader } from './SlimHeader.svelte';

@@ -149,7 +149,7 @@
 		<section class="pane" class:grid={layout === 'grid'} aria-labelledby="{id}-h">
 			<div class="head">
 				<h2 class="title" id="{id}-h">{label}</h2>
-				{#if all}<a class="all" href={all.href}>{all.label}</a>{/if}
+				{#if all}<a class="all press" href={all.href}>{all.label}</a>{/if}
 			</div>
 			{#if filters.length}
 				<div class="chips">
@@ -187,7 +187,7 @@
 						{#if layout === 'grid'}
 							<a
 								href={i.href}
-								class="tile"
+								class="tile press"
 								aria-current={i.key === current ? 'page' : undefined}
 								data-sveltekit-reset="false"
 							>
@@ -208,7 +208,7 @@
 						{:else}
 							<a
 								href={i.href}
-								class="row"
+								class="row press"
 								aria-current={i.key === current ? 'page' : undefined}
 								data-sveltekit-reset="false"
 							>
@@ -250,7 +250,7 @@
 			{#if prev || next}
 				<div class="stepper" role="group" aria-label="Step through {label.toLowerCase()}">
 					{#if prev}
-						<a class="stp" href={prev.href} rel="prev">
+						<a class="stp press" href={prev.href} rel="prev">
 							<Icon name="chevron" size={18} />
 							<span class="stw">
 								<span class="visually-hidden">{`Previous ${noun}: `}</span><span class="stn">
@@ -261,7 +261,7 @@
 					{:else}<span></span>{/if}
 					<span class="pos">{at + 1} of {order.length}</span>
 					{#if next}
-						<a class="stp nx" href={next.href} rel="next">
+						<a class="stp nx press" href={next.href} rel="next">
 							<span class="stw">
 								<span class="visually-hidden">{`Next ${noun}: `}</span><span class="stn">
 									{next.title}

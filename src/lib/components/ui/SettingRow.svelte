@@ -64,7 +64,7 @@
 </script>
 
 {#if href}
-	<a class="row link" class:dimmed {href} inert={dimmed || undefined}>
+	<a class="row link press" class:dimmed {href} inert={dimmed || undefined}>
 		<span class="words">
 			<span class="name">{label}</span>
 			{#if hint}<span class="hint">{hint}</span>{/if}

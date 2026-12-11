@@ -133,7 +133,7 @@
 	{/if}
 
 	{#if plan.quick === 'cant' && data.sunday && !data.sunday.shadow && path !== CHIP_HREF}
-		<a href={cantHref(data.sunday.id)} class="quick">I can't make it</a>
+		<a href={cantHref(data.sunday.id)} class="quick press">I can't make it</a>
 	{/if}
 
 	{#if plan.lampHref}

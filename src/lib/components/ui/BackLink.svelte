@@ -8,7 +8,7 @@
 	let { href, label }: { href: string; label: string } = $props();
 </script>
 
-<a class="back" {href}>
+<a class="back press" {href}>
 	<span class="flip" aria-hidden="true"><Icon name="chevron" size={20} /></span>{label}
 </a>
 

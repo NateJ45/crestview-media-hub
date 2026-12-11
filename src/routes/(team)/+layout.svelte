@@ -3,10 +3,9 @@
 	// loads (depends('rota:data')), so an edit in the Sheet shows here in seconds.
 	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
-	import { navigating, page } from '$app/state';
+	import { page } from '$app/state';
 	import { xpRailStore } from '#lib/xp-rail.svelte.js';
 	import AppShell from '#lib/components/AppShell.svelte';
-	import { Skeleton } from '#lib/components/ui/index.js';
 	import Moment from '#lib/components/game/Moment.svelte';
 	import ThanksMoment from '#lib/components/thanks/ThanksMoment.svelte';
 	import { isPreviewing } from '#lib/home/preview.js';
@@ -47,20 +46,13 @@
 			// Saved for no signal: a moment would be frozen into the copy.
 			page.url.pathname === '/my/next-sunday'
 	);
-
-	// Pages that read a lot show a Skeleton of their shape while they load (after 300ms, so a
-	// quick load never flashes it). The same pattern as the coordinator area's layout.
-	const SLOW = new Set(['/(team)/my/learn', '/(team)/my/learn/progress']);
-	const slow = $derived(SLOW.has(navigating.to?.route.id ?? ''));
 </script>
 
 <!-- Signed-in pages never go in search results. -->
 <svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
 <AppShell who={{ rota: data.rota, role: data.role, shared: data.shared }}>
-	<Skeleton loading={slow} variant="dash" label="Loading the page">
-		{@render children()}
-	</Skeleton>
+	{@render children()}
 	{#if xpRail && !booth && (xpRail.moment.level || xpRail.moment.badges.length)}
 		<Moment level={xpRail.moment.level} badges={xpRail.moment.badges} xp={xpRail.xp} />
 	{:else if data.newThanks.length && !booth}

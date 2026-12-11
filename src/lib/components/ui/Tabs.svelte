@@ -168,7 +168,7 @@
 			{@const k = keys[n]}
 			<a
 				href={item.href}
-				class="tab"
+				class="tab press"
 				class:on
 				aria-current={on ? 'page' : undefined}
 				aria-label={item.name}

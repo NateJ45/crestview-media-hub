@@ -4,10 +4,13 @@
 	// weight actions in rows. danger: removing or giving something up.
 	// busy: the action is running. A spinner takes the icon's place (or sits in the left
 	// padding when there is none), so the width never changes; it is disabled meanwhile and
-	// says aria-busy. Reduced motion: a still dot instead of the spin.
+	// says aria-busy. Reduced motion: a still dot instead of the spin. A submit button whose form
+	// posts without `busyEnhance` shows the same spinner while the post is out (formPending, set by
+	// AppShell's watchSubmits), without being disabled.
 	import type { Snippet } from 'svelte';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 	import Icon from '../Icon.svelte';
+	import { formPending } from '#lib/forms/pending.svelte.js';
 
 	type IconName = import('svelte').ComponentProps<typeof Icon>['name'];
 
@@ -39,9 +42,11 @@
 		download?: HTMLAnchorAttributes['download'];
 	} & HTMLButtonAttributes = $props();
 
+	let el = $state<HTMLButtonElement>();
+	const working = $derived(busy || (!!el && formPending.has(el)));
 	let showBusy = $state(false);
 	$effect(() => {
-		if (!busy || !busyLabel) {
+		if (!working || !busyLabel) {
 			showBusy = false;
 			return;
 		}
@@ -53,7 +58,7 @@
 </script>
 
 {#snippet inner()}
-	{#if busy}<span class="spin" class:pad={!icon} aria-hidden="true"></span>
+	{#if working}<span class="spin" class:pad={!icon} aria-hidden="true"></span>
 	{:else if icon}<Icon name={icon} size={18} stroke={2.2} />{/if}
 	{#if showBusy && busyLabel}
 		<!-- The real label stays in the layout, unseen, so the width never changes. -->
@@ -84,10 +89,11 @@
 		type="button"
 		class="btn {variant} {size}"
 		class:full
-		class:busy
+		class:busy={working}
 		{...rest}
+		bind:this={el}
 		disabled={busy || disabled}
-		aria-busy={busy || undefined}
+		aria-busy={working || undefined}
 	>
 		{@render inner()}
 	</button>

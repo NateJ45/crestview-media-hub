@@ -1315,11 +1315,59 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
 - **Loading bar.** `NavProgress` (root layout): a 3px `--sky` bar while a page loads, after 150ms.
 - **Skeletons.** `ui/Skeleton` (`variant` lines, block, dash, profile, rows) wraps content and, after
   300ms of `loading`, shows grey blocks of its shape: a slow pulse, still under reduced motion,
-  never a shimmer. Only for slow loads (the people profile, the health year).
+  never a shimmer. Only for slow parts of a page (the health year); a whole page on its way gets
+  the page shell below, never a layout's own table of slow routes.
   **Streamed cards** (2026-12-04, docs/PERFORMANCE.md "Streaming"): a loader may return a side
   card as a promise (`streamed()`, never rejects) and the page draws it with `{#await}` and
   `<Skeleton delay={0}>` inside the same `Card`, so the card keeps its place. Never the lead of the
   page, never anything a `requireCan` has not already allowed.
+
+### Page shell while a page loads (2026-12-10)
+
+A press in the signed-in area answers within 100ms even when the next page's data is slow
+(a first visit with no cached copy, a move from My Sundays to Leaders). The nav lights the
+pressed item at once (above); if the data is not back after `SHELL_DELAY` (100ms), `#main`
+shows that page's **shell**: its title and a calm skeleton of its template. The real page
+replaces it the moment it lands. A quick visit never shows it.
+
+- **Where.** `ui/PageShell`, once, in `AppShell` around every page, so the team, worship and
+  leaders' frames (`(admin)/+layout.svelte`) all get it; the focused editors have no shell. The
+  page on screen stays mounted underneath, hidden, so a failed or cancelled visit returns to it.
+  Never a second shell or a layout's own skeleton table in a page or layout.
+- **Which template.** `src/lib/nav-shell.ts`: `SHELL_ROUTES`, an ordered list of path patterns
+  (`*` one segment, trailing `**` any rest), first match wins. Four shapes from `ui/Skeleton`:
+  `list` (rows in a card), `dash` (a band and a grid of cards), `reading` (lines in the narrow
+  measure) and `detail` (the profile shape); anything not listed gets `plain` (a few lines), and
+  `none` keeps print sheets and full-screen editors out. A new page needs a line only when
+  `plain` is wrong for it; `nav-shell.spec.ts` checks every pattern matches a real page.
+- **The header** is the title of what was pressed (`shellTitle`): a leader page's own `title`
+  (what its `PageHeader` will say), or the team or worship nav item's `label`. A sub-page or a
+  record with no item of its own gets a quiet grey bar. It sits where `PageHeader`'s compact
+  title sits, in the same type tokens, so the swap does not move it.
+- **When not.** No shell for a query-only change (a view of one page), a hop between records of
+  one route (person to person keeps the page and its `ListPane`), a public page or another site.
+- **Motion.** The shell fades in over `--dur-swap`; the blocks pulse slowly (never a shimmer);
+  under reduced motion nothing moves. Tokens only. The shell scrolls to the top when it shows
+  (Back and Forward keep their own place).
+- **References** (2026-12-10): a real page title above row skeletons (Upwork, Mobbin), calm grey
+  card grids with no motion beyond a pulse (Headspace, Mobbin; Open, UI catalogue); not a lone
+  centred spinner (Stripe, Mobbin). Patterns only, none copied.
+
+### Press states and pending posts (2026-12-10)
+
+- **Every press shows on pointer down.** Buttons, `summary`, `[role=button]` and `[role=tab]`
+  shrink to 97% (`app.css`). A link that is a row, nav item, tab or tile wears `.press`: a veil
+  of its own text colour (`--press-veil`) over whatever surface it is on, never a shrink (a wide
+  row scaled jumps at its edges). The sidebar items and workspace menu, the phone bar, `Tabs`,
+  `SettingRow`, `BackLink`, `FootLink`, `ListPane` and the rail's quick link have it; a new
+  shared link-shaped control adds the class.
+- **Every post shows it is under way.** `busyEnhance` forms keep their own `Button busy` (they
+  carry `data-own-busy`). Any other POST form, a plain `use:enhance` or none, is caught once in
+  `AppShell` (`watchSubmits`, `src/lib/forms/pending.svelte.ts`): its submit `Button` shows the
+  busy spinner and `aria-busy`, a hand-drawn button a progress cursor and a dim, until the page
+  answers (new data, a form result, an error or a new address), 15 s at most. Nothing is
+  disabled, so a post without script still sends its button's value. Never add a page's own
+  pending state for this.
 
 ### Pull to refresh (2026-12-03)
 
