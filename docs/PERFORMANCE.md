@@ -909,7 +909,7 @@ Enquiries 81 (5), Roster 44 (3). Recap, Worship, Staff, People and Shoots moved;
 Media and Today are within the run-to-run spread; Training's first load is heavier, as locally,
 and Table to Board made no request.
 
-**Rules this leaves** (CLAUDE.md "Rota sync", Speed):
+**Rules this leaves** (CLAUDE.md "Platform rules", Speed):
 
 - Start a load's independent reads together. A read that needs another's answer is chained
   (`docP.then((d) => listRevisions(db, d.id))`) inside the same `Promise.all`, never awaited on

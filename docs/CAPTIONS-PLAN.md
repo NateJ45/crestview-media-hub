@@ -20,8 +20,8 @@ booth page `/my/captions`.
 
 ## Why not the sidecar
 
-`workers/realtime` `/ws` has no sign-in and carries a counter only (CLAUDE.md "Live Sunday
-mode"). Words must not go over it. Options were a signed socket or a token in the socket URL;
+`workers/realtime` `/ws` has no sign-in and carries a counter only (docs/FEATURE-RULES.md "Live
+Sunday mode"). Words must not go over it. Options were a signed socket or a token in the socket URL;
 both need sidecar changes that collide with other sessions, and a poll of a tiny indexed query
 is fast enough for captions (a line every few seconds). So captions ride the signed hub
 endpoint and the sidecar is untouched. A later step may push the same counter nudge as live mode

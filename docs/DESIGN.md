@@ -938,7 +938,7 @@ from 1024px): use it for any new `position: sticky` in a signed-in page.
   `signin/EmailField` is the one large field (words on an underline, bound value, problem tied by
   `aria-describedby`), `signin/SharedTick` the shared-computer tick, and the buttons are the closing
   band's (white primary, outline secondary; `.si-actions`, problems in `.si-note`). Every rule in
-  CLAUDE.md "Accounts" is unchanged: one email, the code screen for any address, the passkey button
+  docs/FEATURE-RULES.md "Accounts" is unchanged: one email, the code screen for any address, the passkey button
   where passkeys work. On the code screen the form sends itself on the sixth digit, typed, pasted
   or autofilled (`CodeInput`, once per value: a wrong code stays in the boxes and is not sent
   again until it changes); the "Sign in" button stays for no-script and for anyone who prefers
