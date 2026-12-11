@@ -1,74 +1,85 @@
 <script lang="ts">
-	// The Creative desk's People (docs/DESIGN.md "Creative leaders' desk"): one card per person on
-	// the Creative rota, edge to edge in a grid. Each card: their email (this team only), Photo and
-	// Video marks, the next sign-off, services and the monthly limit as read-only facts. "Edit"
-	// opens a Sheet (like the AV Roster) with ONE Save that sends only the changed fields with
-	// `expected`; a stale or refused answer shows beside its field.
+	// The Creative desk's People (docs/DESIGN.md "Creative leaders' desk"): one list of the Creative
+	// rota, the same shape as the AV People list: a row per person with their email (this team
+	// only), Sundays, Services and Most a month as selects on the row, and the Photo and Video marks
+	// with a one-press "Mark Training / Trained" (up only). Every change saves at once with a toast
+	// (Undo where the writer can go back; a mark only goes up, so it has none). "Sign off" opens a
+	// sheet. Adding is the header's one button. The page's own actions are the only writers.
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
-	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
-	import { menuAction } from '#lib/forms/enhance.js';
+	import RowSelect from '#lib/components/admin/RowSelect.svelte';
 	import {
-		AutoGrid,
 		Button,
 		Card,
+		DataTable,
 		EmptyState,
 		Field,
-		FieldRow,
-		Hidden,
 		Sheet,
-		StaleNote,
-		SplitList,
-		SplitRow,
-		TrainingChip
+		TrainingChip,
+		type Column
 	} from '#lib/components/ui/index.js';
-	import Notice from '#lib/components/content/Notice.svelte';
+	import { bandPost, say, ok } from '#lib/band-client.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import AdminHeader from '../../AdminHeader.svelte';
 	import { fmtDay } from '../../format.js';
 	import type { PageProps } from './$types';
 
-	let { data, form }: PageProps = $props();
-	let addName = $state('');
-	// The list leads; "Add someone" opens one sheet with both ways in (like the AV Roster and the
-	// band's People). `?add=1` (the empty Rota health card's button) opens it on arrival.
-	let adding = $state(page.url.searchParams.get('add') === '1');
-	const closeOnSave =
-		() =>
-		async ({ result, update }: { result: { type: string }; update: () => Promise<void> }) => {
-			await update();
-			if (result.type === 'success') {
-				adding = false;
-				addName = '';
-			}
-		};
+	let { data }: PageProps = $props();
+	type Person = (typeof data.people)[number];
+	const BASE = '/admin/creative/people';
 
-	// The Edit sheet: Services and Most a month for one person on the Creative rota only.
-	type WishField = 'services' | 'maxPerMonth';
-	const WISH_WORDS: Record<WishField, string> = {
-		services: 'Services',
-		maxPerMonth: 'Most a month'
-	};
-	let editing = $state(false);
-	let busy = $state(false);
-	let who = $state('');
-	let vals = $state<Record<WishField, string>>({ services: '', maxPerMonth: '' });
-	// What the Sheet held when the sheet opened: sent back as `expected`.
-	let was = $state<Record<WishField, string>>({ services: '', maxPerMonth: '' });
-	let problem = $state<{ field?: string; message: string } | null>(null);
-	let theirs = $state<{ field: WishField; value: string } | null>(null);
-	const changed = $derived(
-		(Object.keys(vals) as WishField[]).filter((k) => vals[k] !== was[k] || theirs?.field === k)
-	);
-	const err = (f: WishField) =>
-		problem?.field === f && theirs?.field !== f ? problem.message : undefined;
-	function openEdit(p: (typeof data.people)[number]) {
-		who = p.rota;
-		vals = { services: p.services, maxPerMonth: p.maxPerMonth };
-		was = { ...vals };
-		problem = null;
-		theirs = null;
-		editing = true;
-	}
+	// Services and Most a month are the Roster's shared cells: only for someone not on the AV rota.
+	const locked = (p: Person) => !data.canRoster || p.onAv;
+	const opts = (list: string[]) => list.map((v) => ({ value: v, label: v }));
+	const withCurrent = (list: string[], v: string) =>
+		opts(!v || list.includes(v) ? list : [v, ...list]);
+	const serviceOptions = (p: Person) => withCurrent(data.choices.services, p.services);
+	const maxOptions = (p: Person) => [
+		{ value: '', label: 'Not said' },
+		...withCurrent(data.choices.maxPerMonth, p.maxPerMonth).filter((o) => o.value)
+	];
+
+	const wish = (p: Person, services: string, maxPerMonth: string) => ({
+		name: p.rota,
+		services,
+		maxPerMonth,
+		expected_services: p.services,
+		expected_maxPerMonth: p.maxPerMonth
+	});
+	const pickServices = (p: Person, v: string) =>
+		say(async () => {
+			await bandPost(BASE, 'wishes', wish(p, v, p.maxPerMonth));
+			ok(
+				`${p.rota}: services ${v || 'not said'}.`,
+				async () =>
+					void (await bandPost(BASE, 'wishes', {
+						...wish(p, p.services, p.maxPerMonth),
+						expected_services: v,
+						expected_maxPerMonth: p.maxPerMonth
+					}))
+			);
+		});
+	const pickMax = (p: Person, v: string) =>
+		say(async () => {
+			await bandPost(BASE, 'wishes', wish(p, p.services, v));
+			ok(
+				`${p.rota}: most ${v || 'not said'} a month.`,
+				async () =>
+					void (await bandPost(BASE, 'wishes', {
+						...wish(p, p.services, p.maxPerMonth),
+						expected_services: p.services,
+						expected_maxPerMonth: v
+					}))
+			);
+		});
+	const takeOff = (p: Person) =>
+		say(async () => {
+			await bandPost(BASE, 'rota', { name: p.rota, on: 'no' });
+			ok(
+				`${p.rota} is off the Creative rota.`,
+				async () => void (await bandPost(BASE, 'rota', { name: p.rota, on: 'yes' }))
+			);
+		});
 
 	const levelOf = (v: string): 'trained' | 'learning' | 'none' => {
 		const t = v.trim().toLowerCase();
@@ -79,19 +90,18 @@
 		const l = levelOf(v);
 		return l === 'none' ? 'Training' : l === 'learning' ? 'Trained' : null;
 	};
-	const opts = (list: string[]) => list.map((v) => ({ value: v, label: v }));
-	const serviceOptions = $derived(
-		opts(
-			data.choices.services.includes(vals.services) || !vals.services
-				? data.choices.services
-				: [vals.services, ...data.choices.services]
-		)
-	);
-	const maxOptions = $derived([
-		{ value: '', label: 'Not said' },
-		...opts(data.choices.maxPerMonth)
-	]);
-	const sundays = (p: (typeof data.people)[number]) =>
+	const markUp = (p: Person, m: Person['marks'][number], up: string) =>
+		say(async () => {
+			await bandPost(BASE, 'mark', { name: p.rota, job: m.job, value: up, expected: m.level });
+			toast.show({ message: `${p.rota}: ${m.label} ${up}.`, tone: 'ok' });
+		});
+	const seen = (id: number) =>
+		say(async () => {
+			await bandPost(BASE, 'answerSeen', { id: String(id) });
+			toast.show({ message: 'Marked as seen.', tone: 'ok' });
+		});
+
+	const sundays = (p: Person) =>
 		[
 			`${p.served} Sundays in the last year, ${p.ahead} ahead`,
 			p.lastServed ? `last ${fmtDay(p.lastServed)}` : '',
@@ -99,6 +109,85 @@
 		]
 			.filter(Boolean)
 			.join(', ');
+
+	const columns: Column<Person>[] = [
+		{
+			key: 'rota',
+			label: 'Person',
+			type: 'person',
+			sub: (p) => p.email || 'No email given',
+			role: 'primary',
+			minWidth: '12rem'
+		},
+		{
+			key: 'sundays',
+			label: 'Sundays',
+			type: 'text',
+			value: sundays,
+			role: 'secondary',
+			minWidth: '12rem'
+		},
+		{ key: 'services', label: 'Services', type: 'custom', role: 'hide', minWidth: '9rem' },
+		{ key: 'max', label: 'Most a month', type: 'custom', role: 'hide', minWidth: '9rem' },
+		{ key: 'marks', label: 'Marks', type: 'custom', role: 'detail', minWidth: '14rem' },
+		{ key: 'act', label: 'Actions', type: 'actions' }
+	];
+
+	// Sign off: one sheet per person, a date and a button for each job with a step waiting.
+	let signKey = $state('');
+	let signOpen = $state(false);
+	const signing = $derived(data.people.find((p) => p.rota === signKey));
+	const canSign = (p: Person) => data.canEdit && p.marks.some((m) => m.signOff);
+	const openSign = (p: Person) => {
+		signKey = p.rota;
+		signDate = data.signOffSunday;
+		signOpen = true;
+	};
+	let signDate = $state('');
+	const signOff = (p: Person, m: Person['marks'][number]) =>
+		say(async () => {
+			await bandPost(BASE, 'signOff', {
+				name: p.rota,
+				job: m.job,
+				step: m.signOff?.stepId ?? '',
+				sunday: signDate || data.signOffSunday
+			});
+			toast.show({ message: `${p.rota}: ${m.signOff?.title ?? 'step'} signed off.`, tone: 'ok' });
+		});
+
+	// Add someone: one pick from the AV Roster, or someone new for Creative only.
+	let adding = $state(page.url.searchParams.get('add') === '1');
+	let addName = $state('');
+	const addPicked = async () => {
+		if (!addName) return;
+		const name = addName;
+		await say(async () => {
+			await bandPost(BASE, 'rota', { name, on: 'yes' });
+			ok(
+				`${name} is on the Creative rota.`,
+				async () => void (await bandPost(BASE, 'rota', { name, on: 'no' }))
+			);
+		});
+		addName = '';
+		adding = false;
+	};
+	const afterContact =
+		() =>
+		async ({
+			result,
+			update
+		}: {
+			result: { type: string; data?: { message?: string } };
+			update: () => Promise<void>;
+		}) => {
+			await update();
+			if (result.data?.message)
+				toast.show({
+					message: result.data.message,
+					tone: result.type === 'success' ? 'ok' : 'error'
+				});
+			if (result.type === 'success') adding = false;
+		};
 </script>
 
 <AdminHeader>
@@ -111,10 +200,6 @@
 		{/if}
 	{/snippet}
 </AdminHeader>
-
-{#if form?.message}
-	<p class="adm-meta" role="status">{form.message}</p>
-{/if}
 
 {#if data.answers.length}
 	<!-- Check-in and training answers from Creative-only people, kept in the hub while it keeps
@@ -139,10 +224,12 @@
 							{#each a.lines as line, i (i)}<li>{line}</li>{/each}
 						</ul>
 						{#if !a.seen}
-							<form method="POST" action="?/answerSeen" use:enhance>
-								<Hidden fields={{ id: String(a.id) }} />
-								<Button type="submit" size="sm" variant="quiet">Seen</Button>
-							</form>
+							<div>
+								<Button type="button" size="sm" variant="quiet" onclick={() => seen(a.id)}>
+									Seen
+									<span class="visually-hidden">, answer from {a.person}</span>
+								</Button>
+							</div>
 						{/if}
 					</li>
 				{/each}
@@ -152,114 +239,79 @@
 {/if}
 
 {#if data.people.length}
-	<AutoGrid min="20rem" gap="var(--gutter)" pack>
-		{#each data.people as p (p.rota)}
-			<div
-				id="person-{p.rota}"
-				class="stack"
-				use:contextMenu={() => {
-					const marks = data.canEdit
-						? p.marks.flatMap((m) => {
-								const up = nextMark(m.level);
-								return up && data.sheetJobs.includes(m.job)
-									? [
-											{
-												label: `Mark ${m.label} ${up}`,
-												icon: 'check' as const,
-												onselect: () =>
-													menuAction('?/mark', {
-														name: p.rota,
-														job: m.job,
-														value: up,
-														expected: m.level
-													})
-											}
-										]
-									: [];
-							})
-						: [];
-					const edit =
-						data.canRoster && !p.onAv
-							? [{ label: 'Edit', icon: 'edit' as const, onselect: () => openEdit(p) }]
-							: [];
-					const off = data.canRoster
-						? [
-								{
-									label: 'Take off the Creative rota',
-									danger: true,
-									onselect: () => menuAction('?/rota', { name: p.rota, on: 'no' })
-								}
-							]
-						: [];
-					return edit.length || marks.length || off.length
-						? { label: p.rota, groups: [edit, marks, off].filter((g) => g.length) }
-						: null;
-				}}
-			>
-				<Card title={p.rota} figure={p.onAv ? 'Also on the AV rota' : undefined}>
-					{#snippet action()}
-						{#if data.canRoster && !p.onAv}
-							<Button
-								type="button"
-								size="sm"
-								variant="secondary"
-								aria-label="Edit {p.rota}"
-								onclick={() => openEdit(p)}
-							>
-								Edit
+	<DataTable
+		{columns}
+		rows={data.people}
+		rowKey={(p) => p.rota}
+		caption="The Creative rota"
+		rowmenu={(p) => [
+			[
+				...(canSign(p)
+					? [{ label: 'Sign off a step', icon: 'check' as const, onselect: () => openSign(p) }]
+					: []),
+				...(data.canRoster
+					? [
+							{
+								label: 'Take off the Creative rota',
+								danger: true,
+								onselect: () => takeOff(p)
+							}
+						]
+					: [])
+			]
+		]}
+	>
+		{#snippet cell(p: Person, c)}
+			{#if c.key === 'services'}
+				{#if locked(p)}
+					<span class="adm-muted">{p.services || 'Not said'}</span>
+				{:else}
+					<RowSelect
+						value={p.services}
+						label="Services for {p.rota}"
+						options={serviceOptions(p)}
+						onpick={(v) => pickServices(p, v)}
+					/>
+				{/if}
+			{:else if c.key === 'max'}
+				{#if locked(p)}
+					<span class="adm-muted">{p.maxPerMonth || 'Not said'}</span>
+				{:else}
+					<RowSelect
+						value={p.maxPerMonth}
+						label="Most a month for {p.rota}"
+						options={maxOptions(p)}
+						onpick={(v) => pickMax(p, v)}
+					/>
+				{/if}
+			{:else if c.key === 'marks'}
+				{#each p.marks as m (m.job)}
+					{@const up = nextMark(m.level)}
+					<span class="cluster tight">
+						<span>{m.label}</span>
+						<TrainingChip level={levelOf(m.level)} />
+						{#if data.canEdit && up && data.sheetJobs.includes(m.job)}
+							<Button type="button" size="sm" variant="quiet" onclick={() => markUp(p, m, up)}>
+								Mark {up}<span class="visually-hidden">, {p.rota}, {m.label}</span>
 							</Button>
 						{/if}
-					{/snippet}
-					<div class="stack">
-						<SplitList label="About {p.rota}">
-							<SplitRow term="Email">{p.email || 'Not given'}</SplitRow>
-							<SplitRow term="Sundays">{sundays(p)}</SplitRow>
-							<SplitRow term="Services">{p.services || 'Not said'}</SplitRow>
-							<SplitRow term="Most a month">{p.maxPerMonth || 'Not said'}</SplitRow>
-							{#each p.marks as m (m.job)}
-								{@const up = nextMark(m.level)}
-								<SplitRow term={m.label} sub="{m.done} of {m.total} steps">
-									<TrainingChip level={levelOf(m.level)} />
-									{#snippet end()}
-										{#if data.canEdit && up && data.sheetJobs.includes(m.job)}
-											<form method="POST" action="?/mark" use:enhance>
-												<Hidden
-													fields={{ name: p.rota, job: m.job, value: up, expected: m.level }}
-												/>
-												<Button type="submit" size="sm" variant="quiet">Mark {up}</Button>
-											</form>
-										{/if}
-									{/snippet}
-								</SplitRow>
-							{/each}
-						</SplitList>
-						{#each p.marks as m (m.job)}
-							{#if data.canEdit && m.signOff}
-								<form method="POST" action="?/signOff" use:enhance class="cluster">
-									<Hidden fields={{ name: p.rota, job: m.job, step: m.signOff.stepId }} />
-									<Field
-										type="date"
-										id="so-{p.rota}-{m.job}"
-										label="Sign off: {m.signOff.title}"
-										name="sunday"
-										value={data.signOffSunday}
-									/>
-									<Button type="submit" size="sm" variant="secondary">Sign off</Button>
-								</form>
-							{/if}
-						{/each}
-
-						{#if data.canRoster}
-							<form method="POST" action="?/rota" use:enhance>
-								<Hidden fields={{ name: p.rota, on: 'no' }} />
-								<Button type="submit" size="sm" variant="quiet">Take off the Creative rota</Button>
-							</form>
-						{/if}
-					</div>
-				</Card>
-			</div>
-		{/each}
-	</AutoGrid>
+					</span>
+				{/each}
+			{/if}
+		{/snippet}
+		{#snippet actions(p: Person)}
+			{#if canSign(p)}
+				<Button type="button" variant="secondary" size="sm" onclick={() => openSign(p)}>
+					Sign off<span class="visually-hidden">, {p.rota}</span>
+				</Button>
+			{/if}
+			{#if data.canRoster}
+				<Button type="button" variant="quiet" size="sm" onclick={() => takeOff(p)}>
+					Take off<span class="visually-hidden">, {p.rota}, off the Creative rota</span>
+				</Button>
+			{/if}
+		{/snippet}
+	</DataTable>
 {:else}
 	<Card title="The Creative rota">
 		<EmptyState title="Nobody is on the Creative rota yet" icon="team" kind="first">
@@ -275,140 +327,56 @@
 	</Card>
 {/if}
 
+<Sheet
+	bind:open={signOpen}
+	title={signing ? `Sign off, ${signing.rota}` : 'Sign off'}
+	subtitle="A step they have done, on the Sunday you pick."
+	width="narrow"
+>
+	{#if signing}
+		{@const p = signing}
+		<div class="stack">
+			<Field type="date" id="so-date" label="Sunday" bind:value={signDate} />
+			{#each p.marks.filter((m) => m.signOff) as m (m.job)}
+				<div class="cluster">
+					<span>{m.label}: {m.signOff?.title}</span>
+					<Button type="button" size="sm" variant="secondary" onclick={() => signOff(p, m)}>
+						Sign off
+						<span class="visually-hidden">, {m.label}</span>
+					</Button>
+				</div>
+			{/each}
+		</div>
+	{/if}
+</Sheet>
+
 {#if data.canRoster}
-	<Sheet
-		bind:open={editing}
-		title="Edit {who}"
-		subtitle="Saved to the Roster."
-		width="narrow"
-		dirty={changed.length > 0}
-		note={busy
-			? 'Saving. This can take a few seconds.'
-			: changed.length
-				? `Changed: ${changed.map((k) => WISH_WORDS[k]).join(', ')}.`
-				: 'Change something first.'}
-	>
-		<form
-			id="creative-person"
-			method="POST"
-			action="?/wishes"
-			use:enhance={() => {
-				busy = true;
-				problem = null;
-				theirs = null;
-				return async ({ update, result }) => {
-					await update({ reset: false, invalidateAll: result.type === 'success' });
-					if (result.type === 'success') {
-						was = { ...vals };
-						editing = false;
-					}
-					if (result.type === 'failure') {
-						const d = result.data as { field?: string; message?: string; current?: string };
-						problem = { field: d.field, message: d.message ?? 'Could not save.' };
-						if (d.field && d.current !== undefined) {
-							was[d.field as WishField] = d.current;
-							theirs = { field: d.field as WishField, value: d.current };
-						}
-					}
-					busy = false;
-				};
-			}}
-			class="stack"
-		>
-			<Hidden
-				fields={{
-					name: who,
-					expected_services: was.services,
-					expected_maxPerMonth: was.maxPerMonth
-				}}
-			/>
-			{#if problem && !problem.field}<Notice bad>{problem.message}</Notice>{/if}
-			<FieldRow>
-				<Field
-					label="Services"
-					id="cp-services"
-					name="services"
-					type="select"
-					options={serviceOptions}
-					bind:value={vals.services}
-					error={err('services')}
-				/>
-				<Field
-					label="Most a month"
-					id="cp-max"
-					name="maxPerMonth"
-					type="select"
-					options={maxOptions}
-					bind:value={vals.maxPerMonth}
-					error={err('maxPerMonth')}
-				/>
-			</FieldRow>
-			{#if theirs}
-				<StaleNote
-					title="Someone changed this while you were editing."
-					onuse={() => {
-						if (theirs) vals[theirs.field] = theirs.value;
-						theirs = null;
-						problem = null;
-					}}
-				>
-					{WISH_WORDS[theirs.field]} now says {theirs.value || 'blank'}. Save again to keep yours.
-				</StaleNote>
-			{/if}
-		</form>
-		{#snippet footer()}
-			<Button type="button" variant="secondary" onclick={() => (editing = false)}>Cancel</Button>
-			<Button
-				type="submit"
-				form="creative-person"
-				{busy}
-				busyLabel="Saving"
-				disabled={changed.length === 0}
-			>
-				{theirs ? 'Save again' : 'Save changes'}
-			</Button>
-		{/snippet}
-	</Sheet>
 	<Sheet bind:open={adding} title="Add someone to the Creative rota" width="narrow">
 		<div class="stack">
-			<Card elevation="flat" title="Someone on the AV Roster">
-				<form method="POST" action="?/rota" use:enhance={closeOnSave} class="stack">
-					<Hidden fields={{ on: 'yes' }} />
-					<Field
-						type="select"
-						id="add-name"
-						label="Who"
-						name="name"
-						bind:value={addName}
-						options={[{ value: '', label: 'Choose a name' }, ...opts(data.others)]}
-					/>
-					<Button type="submit" variant="secondary" disabled={!addName}>
-						Add to the Creative rota
-					</Button>
-				</form>
-			</Card>
-			<Card elevation="flat" title="Someone new, Creative only">
-				<form method="POST" action="?/contact" use:enhance={closeOnSave} class="stack">
-					<Field id="new-full" label="Full name" name="full" autocomplete="off" required />
-					<Field
-						id="new-email"
-						label="Email"
-						name="email"
-						type="email"
-						autocomplete="off"
-						required
-					/>
-					<Field
-						id="new-rota"
-						label="Rota name"
-						name="rota"
-						autocomplete="off"
-						hint="Leave blank for their first name"
-					/>
-					<Button type="submit" variant="secondary">Add to the Creative rota</Button>
-					<p class="adm-meta">Kept in the hub. No phone number is asked for.</p>
-				</form>
-			</Card>
+			<Field
+				type="select"
+				id="add-name"
+				label="Someone on the AV Roster"
+				bind:value={addName}
+				options={[{ value: '', label: 'Choose a name' }, ...opts(data.others)]}
+			/>
+			<Button type="button" variant="secondary" disabled={!addName} onclick={addPicked}>
+				Add to the Creative rota
+			</Button>
+			<form method="POST" action="?/contact" use:enhance={afterContact} class="stack">
+				<h3 class="band-draft-day">Someone new, Creative only</h3>
+				<Field id="new-full" label="Full name" name="full" autocomplete="off" required />
+				<Field id="new-email" label="Email" name="email" type="email" autocomplete="off" required />
+				<Field
+					id="new-rota"
+					label="Rota name"
+					name="rota"
+					autocomplete="off"
+					hint="Leave blank for their first name"
+				/>
+				<Button type="submit" variant="secondary">Add to the Creative rota</Button>
+				<p class="adm-meta">Kept in the hub. No phone number is asked for.</p>
+			</form>
 		</div>
 	</Sheet>
 {/if}

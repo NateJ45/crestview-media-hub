@@ -1,33 +1,30 @@
 <script lang="ts">
-	// The band desk's People (docs/DESIGN.md "Band desk"): one card per band member with what they
-	// play or sing, how well, and their band answers; adding someone and taking someone off. One
-	// Save per person. Emails are shown to the people who run the band only.
+	// The band desk's People (docs/DESIGN.md "Band desk"): one list of the band, a row per person
+	// with what they play, their most a month and their services. Most a month is picked on the
+	// row; "Edit" opens a sheet (a phone's whole record) where each position is a select. Every
+	// change saves at once with a toast and Undo (`band-client.ts`, the page's own actions over the
+	// existing guarded writers). Adding is the header's one button. Emails are for the people who
+	// run the band only.
 	import { enhance } from '$app/forms';
-	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
-	import { menuAction } from '#lib/forms/enhance.js';
+	import RowSelect from '#lib/components/admin/RowSelect.svelte';
 	import {
-		AutoGrid,
 		Button,
-		Card,
+		DataTable,
 		EmptyState,
 		Field,
-		Hidden,
-		Sheet
+		Sheet,
+		type Column
 	} from '#lib/components/ui/index.js';
 	import { SKILL_LEVELS, SKILL_LABELS } from '#lib/band.js';
+	import { putOnBand, setLevel, setPrefs, takeOffBand } from '#lib/band-client.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import AdminHeader from '../../../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
-	let { data, form }: PageProps = $props();
-	// "Add someone" opens one sheet with the three ways in (like the AV Roster); the band list leads.
-	let adding = $state(false);
-	const closeOnSave =
-		() =>
-		async ({ result, update }: { result: { type: string }; update: () => Promise<void> }) => {
-			await update();
-			if (result.type === 'success') adding = false;
-		};
+	let { data }: PageProps = $props();
+	type Member = (typeof data.members)[number];
 
+	const nameOf = (m: Member) => (m.guest ? m.label : m.rota);
 	const levels = [
 		{ value: '', label: 'Does not play this' },
 		...SKILL_LEVELS.map((l) => ({ value: l, label: SKILL_LABELS[l] }))
@@ -36,6 +33,101 @@
 		{ value: '', label: 'No limit' },
 		...['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((n) => ({ value: n, label: n }))
 	];
+	const posName = (id: string) => data.positions.find((p) => p.id === id)?.name ?? 'Seat';
+	const plays = (m: Member) =>
+		data.positions
+			.filter((p) => m.skills[p.id])
+			.map((p) => `${p.name} (${SKILL_LABELS[m.skills[p.id] as keyof typeof SKILL_LABELS]})`)
+			.join(', ') || 'Not marked for anything yet';
+
+	const prefsOf = (m: Member) => ({
+		maxPerMonth: m.maxPerMonth,
+		services: m.services,
+		note: m.note
+	});
+	const pickMax = (m: Member, v: string) =>
+		setPrefs(
+			m.rota,
+			prefsOf(m),
+			{ ...prefsOf(m), maxPerMonth: v },
+			v ? `${nameOf(m)}: most ${v} a month.` : `${nameOf(m)}: no limit a month.`
+		);
+	const pickLevel = (m: Member, positionId: string, to: string) =>
+		setLevel(
+			m.rota,
+			(l) =>
+				l
+					? `${nameOf(m)}: ${posName(positionId)}, ${SKILL_LABELS[l as keyof typeof SKILL_LABELS]}.`
+					: `${nameOf(m)} no longer plays ${posName(positionId)}.`,
+			positionId,
+			m.skills[positionId] ?? '',
+			to
+		);
+
+	const columns: Column<Member>[] = [
+		{
+			key: 'rota',
+			label: 'Person',
+			type: 'person',
+			value: nameOf,
+			sub: (m) => (m.email ? `${m.full}, ${m.email}` : m.full),
+			role: 'primary',
+			minWidth: '12rem'
+		},
+		{
+			key: 'plays',
+			label: 'Plays or sings',
+			type: 'text',
+			value: plays,
+			role: 'secondary',
+			minWidth: '14rem'
+		},
+		{ key: 'max', label: 'Most a month', type: 'custom', role: 'hide', minWidth: '9rem' },
+		{ key: 'services', label: 'Services', type: 'text', role: 'hide' },
+		{ key: 'act', label: 'Actions', type: 'actions' }
+	];
+
+	// Edit sheet: the live member, so a save shows at once.
+	let editKey = $state('');
+	let editOpen = $state(false);
+	const edit = $derived(data.members.find((m) => m.rota === editKey));
+	const openEdit = (m: Member) => {
+		editKey = m.rota;
+		editOpen = true;
+	};
+
+	// Add someone: one pick for a Roster or signed-in person, or a new person (the Roster's own add).
+	let adding = $state(false);
+	let pickWho = $state('');
+	const whoOptions = $derived([
+		{ value: '', label: 'Pick a name' },
+		...data.others.map((o) => ({ value: o, label: o })),
+		...data.guestPicks.map((g) => ({ value: g.key, label: `${g.label}, signed in` }))
+	]);
+	const addPicked = async () => {
+		if (!pickWho) return;
+		const label = whoOptions.find((o) => o.value === pickWho)?.label.replace(/, signed in$/, '');
+		await putOnBand(pickWho, label ?? 'They');
+		pickWho = '';
+		adding = false;
+	};
+	const afterInvite =
+		() =>
+		async ({
+			result,
+			update
+		}: {
+			result: { type: string; data?: { message?: string } };
+			update: () => Promise<void>;
+		}) => {
+			await update();
+			if (result.data?.message)
+				toast.show({
+					message: result.data.message,
+					tone: result.type === 'success' ? 'ok' : 'error'
+				});
+			if (result.type === 'success') adding = false;
+		};
 </script>
 
 <AdminHeader>
@@ -47,139 +139,155 @@
 	{/snippet}
 </AdminHeader>
 
-{#if form?.message}
-	<p class="adm-meta" role="status">{form.message}</p>
+{#if !data.members.length}
+	<EmptyState title="Nobody is on the band yet" icon="user-plus">
+		Press Add someone, then say what they play or sing.
+	</EmptyState>
+{:else}
+	<DataTable
+		{columns}
+		rows={data.members}
+		rowKey={(m) => m.rota}
+		caption="The band"
+		rowmenu={(m) => [
+			[
+				{ label: 'Edit', icon: 'edit', onselect: () => openEdit(m) },
+				{
+					label: 'Take off the band',
+					danger: true,
+					onselect: () => takeOffBand(m.rota, nameOf(m))
+				}
+			]
+		]}
+	>
+		{#snippet cell(m: Member, c)}
+			{#if c.key === 'max'}
+				<RowSelect
+					value={m.maxPerMonth}
+					label="Most a month for {nameOf(m)}"
+					options={maxes}
+					onpick={(v) => pickMax(m, v)}
+				/>
+			{/if}
+		{/snippet}
+		{#snippet actions(m: Member)}
+			<Button
+				type="button"
+				variant="secondary"
+				size="sm"
+				aria-label="Edit {nameOf(m)}"
+				onclick={() => openEdit(m)}
+			>
+				Edit
+			</Button>
+			<Button
+				type="button"
+				variant="quiet"
+				size="sm"
+				onclick={() => takeOffBand(m.rota, nameOf(m))}
+			>
+				Take off<span class="visually-hidden">, {nameOf(m)}, off the band</span>
+			</Button>
+		{/snippet}
+	</DataTable>
 {/if}
 
-{#if !data.members.length}
-	<Card title="The band">
-		<EmptyState title="Nobody is on the band yet" icon="user-plus">
-			Press Add someone, then say what they play or sing.
-		</EmptyState>
-	</Card>
-{:else}
-	<AutoGrid>
-		{#each data.members as m (m.rota)}
-			<div
-				use:contextMenu={() => ({
-					label: m.guest ? m.label : m.rota,
-					groups: [
-						[
-							{
-								label: 'Take off the band',
-								danger: true,
-								onselect: () => menuAction('?/remove', { rota: m.rota })
-							}
-						]
-					]
-				})}
+<Sheet
+	bind:open={editOpen}
+	title={edit ? nameOf(edit) : 'Band member'}
+	subtitle={edit ? (edit.onAv ? 'Also on the AV rota' : undefined) : undefined}
+>
+	{#if edit}
+		{@const m = edit}
+		<div class="stack">
+			{#each data.positions as p (p.id)}
+				<Field
+					type="select"
+					id={`lv-${m.rota}-${p.id}`}
+					label={p.name}
+					value={m.skills[p.id] ?? ''}
+					options={levels}
+					onchange={(e: Event) => pickLevel(m, p.id, (e.currentTarget as HTMLSelectElement).value)}
+				/>
+			{/each}
+			<Field
+				type="select"
+				id={`max-${m.rota}`}
+				label="Most a month"
+				value={m.maxPerMonth}
+				options={maxes}
+				onchange={(e: Event) => pickMax(m, (e.currentTarget as HTMLSelectElement).value)}
+			/>
+			<Field
+				id={`svc-${m.rota}`}
+				label="Services"
+				value={m.services}
+				max={30}
+				optional
+				onchange={(e: Event) =>
+					setPrefs(
+						m.rota,
+						prefsOf(m),
+						{ ...prefsOf(m), services: (e.currentTarget as HTMLInputElement).value },
+						`${nameOf(m)}: services saved.`
+					)}
+			/>
+			<Field
+				type="textarea"
+				id={`note-${m.rota}`}
+				label="Note"
+				value={m.note}
+				rows={2}
+				max={200}
+				optional
+				onchange={(e: Event) =>
+					setPrefs(
+						m.rota,
+						prefsOf(m),
+						{ ...prefsOf(m), note: (e.currentTarget as HTMLTextAreaElement).value },
+						`${nameOf(m)}: note saved.`
+					)}
+			/>
+			<Button
+				type="button"
+				variant="quiet"
+				onclick={() => {
+					editOpen = false;
+					takeOffBand(m.rota, nameOf(m));
+				}}
 			>
-				<Card
-					title={m.guest ? m.label : m.rota}
-					figure={m.onAv ? 'Also on the AV rota' : undefined}
-				>
-					<form method="POST" action="?/person" use:enhance class="stack">
-						<Hidden fields={{ rota: m.rota }} />
-						<p class="adm-meta">{m.full}{m.email ? `, ${m.email}` : ''}</p>
-						{#each data.positions as p (p.id)}
-							<Hidden fields={{ [`was_${p.id}`]: m.skills[p.id] ?? '' }} />
-							<Field
-								type="select"
-								id={`lv-${m.rota}-${p.id}`}
-								name={`level_${p.id}`}
-								label={p.name}
-								value={m.skills[p.id] ?? ''}
-								options={levels}
-							/>
-						{/each}
-						<Field
-							type="select"
-							id={`max-${m.rota}`}
-							name="maxPerMonth"
-							label="Most a month"
-							value={m.maxPerMonth}
-							options={maxes}
-						/>
-						<Field
-							id={`svc-${m.rota}`}
-							name="services"
-							label="Services"
-							value={m.services}
-							max={30}
-							optional
-						/>
-						<Field
-							type="textarea"
-							id={`note-${m.rota}`}
-							name="note"
-							label="Note"
-							value={m.note}
-							rows={2}
-							max={200}
-							optional
-						/>
-						<Button type="submit">Save</Button>
-					</form>
-					<form method="POST" action="?/remove" use:enhance>
-						<Hidden fields={{ rota: m.rota }} />
-						<Button type="submit" variant="quiet">Take off the band</Button>
-					</form>
-				</Card>
-			</div>
-		{/each}
-	</AutoGrid>
-{/if}
+				Take off the band
+			</Button>
+		</div>
+	{/if}
+</Sheet>
 
 <Sheet bind:open={adding} title="Add someone to the band" width="narrow">
 	<div class="stack">
-		<Card elevation="flat" title="Add someone from the Roster">
-			<form method="POST" action="?/add" use:enhance={closeOnSave} class="stack">
-				<Field
-					type="select"
-					id="band-add"
-					name="rota"
-					label="Who"
-					value=""
-					options={[
-						{ value: '', label: 'Pick a name' },
-						...data.others.map((o) => ({ value: o, label: o }))
-					]}
-				/>
-				<Button type="submit" variant="secondary">Add to the band</Button>
-			</form>
-		</Card>
-		{#if data.guestPicks.length}
-			<Card elevation="flat" title="Add someone who has signed in">
-				<form method="POST" action="?/add" use:enhance={closeOnSave} class="stack">
-					<Field
-						type="select"
-						id="band-add-guest"
-						name="guest"
-						label="Who"
-						hint="Worship team people who are not on the Roster. They appear here once they have signed in."
-						value=""
-						options={[
-							{ value: '', label: 'Pick a name' },
-							...data.guestPicks.map((g) => ({ value: g.key, label: g.label }))
-						]}
-					/>
-					<Button type="submit" variant="secondary">Add to the band</Button>
-				</form>
-			</Card>
-		{/if}
-		<Card elevation="flat" title="Add someone new">
-			<form method="POST" action="?/invite" use:enhance={closeOnSave} class="stack">
-				<Field id="band-name" name="name" label="Full name" max={80} />
-				<Field
-					type="email"
-					id="band-email"
-					name="email"
-					label="Email"
-					hint="They sign in with this address. They go on the Roster and the band, not the AV rota."
-					max={200}
-				/>
-				<Button type="submit" variant="secondary">Add to the Roster and the band</Button>
-			</form>
-		</Card>
+		<Field
+			type="select"
+			id="band-add"
+			label="Someone already here"
+			hint="From the Roster, or a worship team person who has signed in."
+			value={pickWho}
+			options={whoOptions}
+			onchange={(e: Event) => (pickWho = (e.currentTarget as HTMLSelectElement).value)}
+		/>
+		<Button type="button" variant="secondary" disabled={!pickWho} onclick={addPicked}>
+			Add to the band
+		</Button>
+		<form method="POST" action="?/invite" use:enhance={afterInvite} class="stack">
+			<h3 class="band-draft-day">Someone new</h3>
+			<Field id="band-name" name="name" label="Full name" max={80} />
+			<Field
+				type="email"
+				id="band-email"
+				name="email"
+				label="Email"
+				hint="They sign in with this address. They go on the Roster and the band, not the AV rota."
+				max={200}
+			/>
+			<Button type="submit" variant="secondary">Add to the Roster and the band</Button>
+		</form>
 	</div>
 </Sheet>

@@ -538,6 +538,12 @@ a.adm-rowname:focus-visible {
 .band-seat:disabled {
 	cursor: default;
 }
+.band-seat-cell {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--s-1);
+}
 .band-who {
 	font-weight: var(--w-semi);
 }

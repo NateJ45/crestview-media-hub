@@ -94,48 +94,48 @@ export const actions: Actions = {
 			message: `${rota} is on the Roster and on the band. They can sign in with that email.`
 		};
 	},
-	// What a person plays or sings and their band answers, saved together.
-	person: async ({ request, locals, url }) => {
+	// One position's level for one person, saved on the pick (guarded on the level the page saw).
+	skill: async ({ request, locals, url }) => {
 		const w = await requireBand(locals, url, 'band.people');
 		const f = await request.formData();
 		const rota = await resolveBandPerson(env.DB, salt(), text(f, 'rota'));
-		const by = bandBy(w);
-		const prefs = await setBandPrefs(env.DB, {
+		const now = text(f, 'level');
+		const was = text(f, 'expected');
+		if ((now !== '' && !isSkillLevel(now)) || (was !== '' && !isSkillLevel(was)))
+			return fail(400, { message: 'That is not a level.' });
+		const r = await setBandSkill(env.DB, {
+			rota,
+			positionId: text(f, 'positionId'),
+			level: now === '' ? null : (now as SkillLevel),
+			expected: was === '' ? null : (was as SkillLevel),
+			by: bandBy(w)
+		});
+		if (!r.ok)
+			return fail(r.reason === 'stale' ? 409 : 400, {
+				message: r.reason === 'stale' ? STALE : 'That person or position is not there.'
+			});
+		return { message: 'Saved.' };
+	},
+	// Most a month, services and the note, saved on the change (and put back by Undo).
+	prefs: async ({ request, locals, url }) => {
+		const w = await requireBand(locals, url, 'band.people');
+		const f = await request.formData();
+		const rota = await resolveBandPerson(env.DB, salt(), text(f, 'rota'));
+		const r = await setBandPrefs(env.DB, {
 			rota,
 			maxPerMonth: text(f, 'maxPerMonth'),
 			services: text(f, 'services'),
 			note: text(f, 'note'),
-			by
+			by: bandBy(w)
 		});
-		if (!prefs.ok)
+		if (!r.ok)
 			return fail(400, {
 				message:
-					prefs.reason === 'not-member'
+					r.reason === 'not-member'
 						? 'That person is not on the band.'
 						: 'Most a month is 1 to 9, and services are words only.'
 			});
-		const positions = await listPositions(env.DB);
-		let changed = 0;
-		for (const p of positions) {
-			if (!f.has(`level_${p.id}`)) continue;
-			const now = text(f, `level_${p.id}`);
-			const was = text(f, `was_${p.id}`);
-			if (now === was) continue;
-			const level: SkillLevel | null = now === '' ? null : isSkillLevel(now) ? now : null;
-			if (now !== '' && !isSkillLevel(now)) continue;
-			const r = await setBandSkill(env.DB, {
-				rota,
-				positionId: p.id,
-				level,
-				expected: isSkillLevel(was) ? was : null,
-				by
-			});
-			if (!r.ok) return fail(409, { message: STALE });
-			changed++;
-		}
-		return {
-			message: `Saved${changed ? `, ${changed} position${changed === 1 ? '' : 's'} changed` : ''}.`
-		};
+		return { message: 'Saved.' };
 	},
 	// Take someone off the band: archived, never deleted. Adding them again brings it all back.
 	remove: async ({ request, locals, url }) => {

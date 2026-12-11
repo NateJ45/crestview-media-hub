@@ -899,6 +899,8 @@ The worship leader, band and singers sign in and see the AV side read only, plus
 
 ## Worship band rota (built from 2026-12-09, hub setting `bandRota`, found ON 2026-12-09)
 
+- **Band desk and Creative People save on the press** (2026-12-10): the band Schedule, band People and Creative People pages post each change to their own action (`?/slot`, `?/needed`, `?/details`, `?/skill`, `?/prefs`, `?/add`, `?/remove` on the band pages; `?/wishes`, `?/mark`, `?/rota`, `?/signOff` on Creative) through `src/lib/band-client.ts`, with a toast and Undo where the writer can go back (a Creative mark only goes up, so it has none). `?/skill` and `?/prefs` are new actions over the existing `setBandSkill` and `setBandPrefs`; the old combined `?/person` is gone. No new writer, table or capability.
+
 The switch is "Worship band" under Hub settings, Teams and cover (admins only, `settings.safeguarding`; audited as `bandRotaSetting`, and a restore that would move it needs the same). It is the switch for the band rota only. The public `/worship` page, the band and choir choices on the Try form and the band sign-up board are always on (2026-12-09).
 
 The band (singers and musicians) gets the AV team's rota tools in its own hub-owned tables. Built in steps; this section grows with each one.

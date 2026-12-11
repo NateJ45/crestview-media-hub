@@ -155,8 +155,10 @@ export const SIGNED_IN_ROUTES = {
 		'/my/this-sunday/brief',
 		'/my/help/creative',
 		// The worship band desk (hub setting bandRota, on in the seed): Schedule, People, Setup.
+		'/admin/worship',
 		'/admin/worship/band',
 		'/admin/worship/band/people',
+		'/admin/worship/band/choir',
 		'/admin/worship/band/enquiries',
 		'/admin/worship/band/setup'
 	]
