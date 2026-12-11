@@ -134,6 +134,9 @@ export class LiveRota {
 		if (missed || changed) {
 			this.version = msg.version;
 			void this.#refresh();
+			// The tab's page copies of other pages catch up too (hooks.client.ts, instant.ts).
+			if (typeof window !== 'undefined')
+				window.dispatchEvent(new CustomEvent('cv:changed', { detail: ROTA_DEP }));
 		}
 	}
 
