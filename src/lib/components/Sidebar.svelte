@@ -58,6 +58,7 @@
 	} from '#lib/team-focus.js';
 	import { GROUP_SEM, sem, semKeyForPath } from '#lib/semantics.js';
 	import { sideCardHidden, type SideCard } from '#lib/side-card.js';
+	import { frameValue } from '#lib/frame-stream.svelte.js';
 	import StudioCredit from './StudioCredit.svelte';
 	import { expand, slideMark } from '#lib/motion.js';
 	import { preloadData, shownPath } from '#lib/nav-pending.js';
@@ -85,9 +86,10 @@
 	const workspace = $derived<'team' | 'worship' | 'admin'>(space === 'hub' ? 'admin' : space);
 	const homeSpace = $derived(hasHomeSpace(roles));
 	// Unread "For you" items (team layout data; for-you.ts).
-	const forYou = $derived(Number((page.data as { forYou?: number }).forYou ?? 0));
+	// Streamed (frame-stream.svelte.ts): no number until it arrives.
+	const forYou = $derived(Number(frameValue<number>(page.data, 'forYou') ?? 0));
 	// Unread chat messages (team layout data, only while teamChat is on): a neutral count.
-	const chatUnread = $derived(Number((page.data as { chatUnread?: number }).chatUnread ?? 0));
+	const chatUnread = $derived(Number(frameValue<number>(page.data, 'chatUnread') ?? 0));
 
 	// The workspaces this person can switch between (the switcher shows when there are two or more).
 	// Team workspaces (team-focus.ts): AV Team and Creative. With both, the frame shows one team's
@@ -124,8 +126,11 @@
 	);
 	// Things waiting on a leader (the rail's Needs you count): a quiet number on Needs you.
 	const needsCount = $derived.by(() => {
-		const d = page.data as { rail?: { needs?: number }; navCounts?: { today?: number } };
-		return Number(d.navCounts?.today ?? d.rail?.needs ?? 0);
+		return Number(
+			frameValue<{ today?: number }>(page.data, 'navCounts')?.today ??
+				frameValue<{ needs?: number | null }>(page.data, 'rail')?.needs ??
+				0
+		);
 	});
 	const hubHref = $derived(canAdmin && homeSpace ? hubSettingsHref(roles, flags) : null);
 	const currentGroup = $derived(adminGroupOf(path));
@@ -236,7 +241,8 @@
 	);
 	// The one card (team layout data `sideCard`), away from the page that already shows it.
 	const card = $derived.by(() => {
-		const c = (page.data as { sideCard?: SideCard | null }).sideCard ?? null;
+		// Streamed: no card until it arrives (the foot keeps its place; DESIGN.md "Sidebar card").
+		const c = frameValue<SideCard | null>(page.data, 'sideCard') ?? null;
 		return c && !sideCardHidden(c, path) ? c : null;
 	});
 	const otherTeams = $derived(worshipNow ? [] : focus.other);

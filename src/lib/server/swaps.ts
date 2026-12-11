@@ -132,6 +132,20 @@ export async function expireSwaps(db: D1Database, now = new Date()): Promise<voi
 
 async function sweepSwaps(db: D1Database, now: Date): Promise<void> {
 	const iso = now.toISOString();
+	const stuck = new Date(now.getTime() - CLAIM_MS).toISOString();
+	// Usually nothing is due: a plain read first, so the bell and the Needs you count (which call
+	// this on every frame load) do not write, and a write would empty the request's read cache
+	// (docs/PERFORMANCE.md "The frame load, 2026-12-10").
+	const due = await db
+		.prepare(
+			`SELECT 1 AS d FROM swaps
+			 WHERE (status IN ('open', 'agreed') AND expires_at <= ?1)
+			    OR (status = 'approving' AND decided_at <= ?2)
+			 LIMIT 1`
+		)
+		.bind(iso, stuck)
+		.first();
+	if (!due) return;
 	await db.batch([
 		db
 			.prepare(
@@ -145,7 +159,7 @@ async function sweepSwaps(db: D1Database, now: Date): Promise<void> {
 				 outcome = 'The approval did not finish. Check both Sundays in the Sheet.'
 				 WHERE status = 'approving' AND decided_at <= ?2`
 			)
-			.bind(iso, new Date(now.getTime() - CLAIM_MS).toISOString())
+			.bind(iso, stuck)
 	]);
 }
 

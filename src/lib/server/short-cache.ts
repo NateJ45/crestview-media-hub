@@ -15,6 +15,8 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 const TTL_MS = 20_000;
 const STALE_MS = 5 * 60_000;
 const MAX_ENTRIES = 200;
+/** afterResponse starts its read by itself after this long, whatever happens to the response. */
+const LATER_MAX_MS = 3_000;
 
 interface Entry {
 	at: number;
@@ -41,6 +43,33 @@ export async function deferAfter<T>(fn: () => Promise<T>): Promise<{ value: T; j
 	const jobs: Job[] = [];
 	const value = await deferred.run(jobs, fn);
 	return { value, jobs };
+}
+
+/**
+ * Runs `read` once the response is built (inside a request; at once outside one), for a value
+ * the page streams (stream.ts `streamedLater`): the frame's counts start after the page's own
+ * reads have gone out instead of queueing in front of them (D1 runs one database's queries one
+ * at a time). docs/PERFORMANCE.md "The frame load, 2026-12-10".
+ */
+export function afterResponse<T>(read: () => Promise<T>): Promise<T> {
+	const queue = deferred.getStore();
+	if (!queue) return read();
+	let started = false;
+	let done!: Promise<T>;
+	const out = new Promise<T>((resolve, reject) => {
+		const start = () => {
+			if (started) return done;
+			started = true;
+			done = read();
+			done.then(resolve, reject);
+			return done;
+		};
+		queue.push(start);
+		// A safety net: if nothing runs the queue (a response that never finished building), start
+		// anyway, so a streamed value can never hang the page.
+		setTimeout(start, LATER_MAX_MS);
+	});
+	return out;
 }
 
 /** Forget everything held (a write may have changed the answers). */

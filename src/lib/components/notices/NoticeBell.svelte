@@ -19,8 +19,15 @@
 	let {
 		count,
 		items,
-		current = false
-	}: { count: number; items: NoticeItem[]; current?: boolean } = $props();
+		current = false,
+		pending = false
+	}: {
+		count: number;
+		items: NoticeItem[];
+		current?: boolean;
+		/** The list is still on its way (the frame streams it): no number, "Checking" inside. */
+		pending?: boolean;
+	} = $props();
 
 	let open = $state(false);
 	let wide = $state(false);
@@ -133,7 +140,13 @@
 
 {#snippet list()}
 	<div class="list">
-		{#if !items.length}
+		{#if pending && !items.length}
+			<div class="none" in:fade={{ duration: 150 }}>
+				<EmptyState title="Checking" icon="clock" compact>
+					Your cover asks, changes and news are on their way.
+				</EmptyState>
+			</div>
+		{:else if !items.length}
 			<div class="none" in:fade={{ duration: 150 }}>
 				<EmptyState title="You're all caught up" icon="check" compact>
 					Cover asks, changes to your Sundays, news and meetings land here.

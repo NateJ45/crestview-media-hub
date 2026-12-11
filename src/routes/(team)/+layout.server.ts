@@ -11,10 +11,12 @@ import { youthAccountOn } from '#lib/server/hub-settings.js';
 import { courseVisibleTo, liveCourses } from '#lib/server/courses.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadFaces } from '#lib/server/profiles.js';
-import { loadRail } from '#lib/server/rail.js';
+import { loadRail, railSundayFor } from '#lib/server/rail.js';
 import { loadTourState } from '#lib/server/tours.js';
 import { thanksFor } from '#lib/server/thanks.js';
 import { loadFrameNav } from '#lib/server/frame-nav.js';
+import { streamedLater } from '#lib/server/stream.js';
+import type { RailData } from '#lib/top-rail.js';
 import type { LayoutServerLoad } from './$types';
 
 export const prerender = false;
@@ -92,30 +94,35 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	depends('rota:data'); // ROTA_DEP in live.svelte.ts
 	depends('hub:notices'); // the bell: re-read on focus, navigation and after an answer
 	depends('live:data'); // the rail's clock follows a live run
-	// Everything below is independent, so it is read together (docs/PERFORMANCE.md): the page
-	// waits for the slowest read, not for the sum of them.
-	const [meta, rail, newThanks, faces, hasCourses, tours, frameNav] = await Promise.all([
-		getMeta(env.DB),
-		// The top rail (docs/DESIGN.md "Top rail"): read here so it is drawn with the page. Its
-		// bell count is also the number beside For you in the sidebar and More.
-		// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the
-		// report links point at them.
-		loadRail(
-			locals,
-			env.DB,
-			{ rota: who.rota, key: personKey(locals), roles: locals.roles },
-			{ formsInApp: formsInApp(env) }
-		),
-		// Thanks not yet shown, for the one gentle moment. The person's own only.
+	// The frame load (docs/PERFORMANCE.md "The frame load, 2026-12-10"). Awaited: only what draws
+	// the frame itself (who, the navigation, the Courses tab, tours). Streamed (`streamedLater`,
+	// started once the response is built so they never hold up the page's own reads): the rail
+	// (chip, bell, Needs you, live clock), thanks, faces, chat unread and the sidebar card. The
+	// frame draws each in place when it arrives (`frameValue`, frame-stream.svelte.ts).
+	// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the report
+	// links point at them.
+	const viewer = { rota: who.rota, key: personKey(locals), roles: locals.roles };
+	// The chip's Sunday is awaited below (it decides whether the chip is drawn); the rest streams.
+	const railSunday = railSundayFor(env.DB, viewer);
+	const rail = streamedLater<RailData>(
+		() => loadRail(locals, env.DB, viewer, { formsInApp: formsInApp(env), sunday: railSunday }),
+		{ hasSundays: false, sunday: null, forYou: 0, needs: null, live: null }
+	);
+	// Thanks not yet shown, for the one gentle moment. The person's own only.
+	const newThanks =
 		can(locals.roles, 'thanks.receive') && locals.rota
-			? thanksFor(env.DB, locals.rota, 10)
-					.then((t) => t.filter((x) => !x.seenAt))
-					.catch(() => [])
-			: [],
-		// Chosen avatars, for the shared Avatar. Only for people who have the team directory.
-		can(locals.roles, 'team.directory')
-			? loadFaces(env.DB).catch(() => ({}))
-			: ({} as Awaited<ReturnType<typeof loadFaces>>),
+			? streamedLater(
+					() => thanksFor(env.DB, locals.rota!, 10).then((t) => t.filter((x) => !x.seenAt)),
+					[] as Awaited<ReturnType<typeof thanksFor>>
+				)
+			: ([] as Awaited<ReturnType<typeof thanksFor>>);
+	// Chosen avatars, for the shared Avatar. Only for people who have the team directory.
+	const faces = can(locals.roles, 'team.directory')
+		? streamedLater(() => loadFaces(env.DB), {} as Awaited<ReturnType<typeof loadFaces>>)
+		: ({} as Awaited<ReturnType<typeof loadFaces>>);
+	const [meta, sunday, hasCourses, tours, frameNav] = await Promise.all([
+		getMeta(env.DB),
+		railSunday,
 		// Is there a course this person can open? The Academy hides its Courses tab until there is.
 		liveCourses(env.DB)
 			.then((all) => all.some((c) => courseVisibleTo(locals.roles, c)))
@@ -141,8 +148,11 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		newThanks,
 		version: meta?.version ?? null,
 		formsInApp: formsInApp(env),
-		forYou: rail.forYou,
+		/** Streamed: the bell's number, also beside For you in the sidebar and More. */
+		forYou: rail.then((r) => r.forYou),
 		rail,
+		/** The rail's next-Sunday chip, drawn with the frame (the rest of `rail` streams). */
+		railSunday: sunday,
 		tours,
 		faces
 	};
