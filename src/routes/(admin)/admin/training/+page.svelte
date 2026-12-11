@@ -7,7 +7,9 @@
 	// up only, each move asks first, and it is a Sunday sign-off that writes the Training tab
 	// (server/training-board.ts), never a second write path. The board itself is TrainingBoard,
 	// shared with the Academy's Team training.
-	import { goto, invalidate } from '$app/navigation';
+	import { deserialize } from '$app/forms';
+	import { goto, invalidate, invalidateAll } from '$app/navigation';
+	import { toast } from '#lib/toast.svelte.js';
 	import { page } from '$app/state';
 	import { trainingView } from '#lib/admin-views.js';
 	import { can } from '#lib/capabilities.js';
@@ -44,6 +46,30 @@
 	const sheetJobs = $derived(sheetTrainingJobs(data.trainingJobs));
 
 	const edits = new CellEdits();
+	// A level saves the moment it is picked; the toast can put the old one back through the same
+	// '?/training' action (same Sheet check: expected is what was just written).
+	async function putBack(name: string, job: string, wrote: string, was: string) {
+		const body = new FormData();
+		body.set('name', name);
+		body.set('job', job);
+		body.set('value', was);
+		body.set('expected', wrote);
+		const res = await fetch('?/training', {
+			method: 'POST',
+			body,
+			headers: { 'x-sveltekit-action': 'true' }
+		});
+		if (deserialize(await res.text()).type !== 'success') throw new Error('Could not put it back.');
+		await invalidateAll();
+	}
+	function saved(name: string, job: string, wrote: string, was: string) {
+		toast.show({
+			message: `${name}: ${TRAINING_INFO[job as Job].job} is now ${wrote || 'not trained'}.`,
+			tone: 'ok',
+			duration: 10000,
+			undo: () => putBack(name, job, wrote, was)
+		});
+	}
 	let q = $state('');
 	const options = $derived(data.choices.map((c) => ({ value: c, label: c })));
 	const count = (job: Job, level: string) => data.training.filter((t) => t[job] === level).length;

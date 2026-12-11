@@ -19,7 +19,7 @@ describe('row archive', () => {
 		).toContain('Bring back');
 	});
 	it('news and meetings lists declare an actions column and pass the snippet', () => {
-		for (const page of ['news', 'meetings']) {
+		for (const page of ['news', 'meetings', 'courses']) {
 			const src = readFileSync(`src/routes/(admin)/admin/${page}/+page.svelte`, 'utf8');
 			expect(src).toMatch(/type: 'actions'/);
 			expect(src).toContain('{#snippet actions(');

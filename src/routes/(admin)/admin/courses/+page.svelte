@@ -21,6 +21,7 @@
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
+	import RowArchive from '#lib/components/content/RowArchive.svelte';
 	import { can } from '#lib/capabilities.js';
 	import { fmtAgo } from '../format.js';
 	import type { PageProps } from './$types';
@@ -116,7 +117,6 @@
 		checking: 'Courses with questions being checked',
 		archived: 'Archived courses'
 	};
-	let busy = $state(false);
 	const toCheck = $derived(data.waiting > 0 && can(page.data.myRoles, 'courses.review'));
 </script>
 
@@ -229,30 +229,12 @@
 		{/if}
 	{/snippet}
 	{#snippet actions(c)}
-		{#if c.state === 'archived'}
-			<form
-				method="POST"
-				action="?/unarchive"
-				use:enhance={() => {
-					busy = true;
-					return async ({ update }) => {
-						await update({ reset: false });
-						busy = false;
-					};
-				}}
-			>
-				<Button
-					type="submit"
-					name="slug"
-					value={c.slug}
-					variant="secondary"
-					size="sm"
-					disabled={busy}
-				>
-					Bring back<span class="visually-hidden"> {c.title}</span>
-				</Button>
-			</form>
-		{/if}
+		<RowArchive
+			base="/admin/courses"
+			slug={c.slug}
+			title={c.title}
+			archived={c.state === 'archived'}
+		/>
 	{/snippet}
 	{#snippet empty()}
 		{#if q || (view !== 'all' && view !== 'archived')}
