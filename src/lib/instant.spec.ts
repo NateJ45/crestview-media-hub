@@ -9,6 +9,7 @@ import {
 	isInstantSaved,
 	isQuietWrite,
 	narrowData,
+	sameData,
 	WARM_PATHS,
 	WHO_HEADER
 } from './instant';
@@ -189,16 +190,16 @@ describe('the in-tab store', () => {
 		expect(h.fresh).toEqual([]);
 	});
 
-	it('loads fresh after the copy is five minutes old', async () => {
+	it('loads fresh after the copy is ten minutes old', async () => {
 		const h = harness({ '/admin/health/__data.json': 'v1' });
 		await get(h, '/admin/health');
 		await settle();
 		h.data['/admin/health/__data.json'] = 'v2';
-		h.tick(5 * 60_000 + 1);
+		h.tick(10 * 60_000 + 1);
 		expect(await (await get(h, '/admin/health')).text()).toBe('v2');
 	});
 
-	it('goes straight to the network for pages that are not on the list', async () => {
+	it('keeps pages that are not on the list out of the read-page store', async () => {
 		const h = harness({ '/admin/schedule/__data.json': 'v1', '/my/__data.json': 'v1' });
 		for (const p of ['/admin/schedule', '/my']) {
 			await get(h, p);
@@ -306,7 +307,6 @@ const dataBody = (...nodes: unknown[]) => JSON.stringify({ type: 'data', nodes }
 
 function backHarness(pages: Record<string, string>) {
 	let now = 1000;
-	let history: string | null = null;
 	const calls: { url: string; fresh: boolean }[] = [];
 	const events: string[] = [];
 	const data = { ...pages };
@@ -329,7 +329,6 @@ function backHarness(pages: Record<string, string>) {
 		now: () => now,
 		origin: ORIGIN,
 		onFresh: (p) => events.push(`fresh ${p}`),
-		isHistory: (p) => p === history,
 		onHeld: (p) => events.push(`held ${p}`),
 		onChecked: (p, changed) => events.push(`checked ${p} ${changed}`)
 	});
@@ -341,7 +340,8 @@ function backHarness(pages: Record<string, string>) {
 		events,
 		data,
 		visit,
-		back: (path: string | null) => (history = path),
+		// Back and a tap are the same since 2026-12-10: any visit draws from the copy.
+		back: (path: string | null) => path,
 		tick: (ms: number) => (now += ms)
 	};
 }
@@ -373,13 +373,32 @@ describe('Back and Forward show the last copy', () => {
 		expect(h.events).toEqual(['held /my', 'checked /my false']);
 	});
 
-	it('never answers a forward visit from a Back copy', async () => {
-		const h = backHarness({ '/my/__data.json': 'v1' });
-		await h.visit('/my');
+	it('answers a tap from the copy too, and holds a page people act on until it is checked', async () => {
+		const h = backHarness({ '/my/details/__data.json': 'v1', '/my/rota/__data.json': 'r1' });
+		await h.visit('/my/details');
+		await h.visit('/my/rota');
 		await settle();
-		h.data['/my/__data.json'] = 'v2';
-		expect(await (await h.visit('/my')).text()).toContain('v2');
-		expect(h.events).toEqual([]);
+		h.data['/my/details/__data.json'] = 'v2';
+		expect(await (await h.visit('/my/details')).text()).toContain('v1');
+		// A read page (isInstantMemory) is shown from its copy with no hold.
+		expect(await (await h.visit('/my/rota')).text()).toContain('r1');
+		await settle();
+		await settle();
+		expect(h.events).toEqual(['held /my/details', 'fresh /my/details', 'checked /my/details true']);
+	});
+
+	it('reads a copy as unchanged when only the answer time (now, loadedAt) differs', () => {
+		const at = (t: string, ms: number, v = 'x') =>
+			JSON.stringify({
+				type: 'data',
+				nodes: [{ type: 'data', data: [{ loadedAt: 1, now: 2, list: 3 }, ms, t, [4], v] }]
+			});
+		expect(sameData(at('2026-12-10T10:00:00.000Z', 1), at('2026-12-10T10:05:00.000Z', 2))).toBe(
+			true
+		);
+		expect(sameData(at('a', 1, 'x'), at('a', 1, 'y'))).toBe(false);
+		expect(sameData('not data', 'not data either')).toBe(false);
+		expect(sameData('same', 'same')).toBe(true);
 	});
 
 	it('cuts a whole-page copy down to the pattern Back asks for', async () => {
@@ -409,12 +428,12 @@ describe('Back and Forward show the last copy', () => {
 		expect(h.inst.backSize()).toBe(0);
 	});
 
-	it('loads fresh when the copy is five minutes old', async () => {
+	it('loads fresh when the copy is ten minutes old', async () => {
 		const h = backHarness({ '/my/__data.json': 'v1' });
 		await h.visit('/my');
 		await settle();
 		h.data['/my/__data.json'] = 'v2';
-		h.tick(5 * 60_000);
+		h.tick(10 * 60_000);
 		h.back('/my');
 		expect(await (await h.visit('/my')).text()).toContain('v2');
 		expect(h.events).toEqual([]);

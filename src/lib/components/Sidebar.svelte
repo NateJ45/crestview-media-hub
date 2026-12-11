@@ -444,18 +444,22 @@
 
 {#snippet treeArrow(id: string, label: string)}
 	{@const open = treeOpen(id)}
-	<Tooltip text={open ? `Hide ${label} tabs` : `Show ${label} tabs`}>
-		<button
-			type="button"
-			class="tree-btn"
-			aria-expanded={open}
-			aria-controls="tree-{id}"
-			aria-label={open ? `Hide ${label} tabs` : `Show ${label} tabs`}
-			onclick={() => toggleTree(id)}
-		>
-			<span class="tg-chev" class:open aria-hidden="true"><Icon name="chevron" size={14} /></span>
-		</button>
-	</Tooltip>
+	<!-- The arrow's own corner of the row, out of the flow: Tooltip's wrapper is inline, and in the
+	     flow it would add a blank line under the row. -->
+	<span class="tree-at">
+		<Tooltip text={open ? `Hide ${label} tabs` : `Show ${label} tabs`}>
+			<button
+				type="button"
+				class="tree-btn"
+				aria-expanded={open}
+				aria-controls="tree-{id}"
+				aria-label={open ? `Hide ${label} tabs` : `Show ${label} tabs`}
+				onclick={() => toggleTree(id)}
+			>
+				<span class="tg-chev" class:open aria-hidden="true"><Icon name="chevron" size={14} /></span>
+			</button>
+		</Tooltip>
+	</span>
 {/snippet}
 
 {#snippet treeRows(id: string, label: string, rows: TreeRow[], lit: string | undefined)}
@@ -1185,10 +1189,13 @@
 	.has-tree > .link {
 		padding-right: calc(var(--s-3) + var(--icon-btn));
 	}
-	.tree-btn {
+	.tree-at {
 		position: absolute;
 		top: calc((var(--side-row) - var(--icon-btn)) / 2);
 		right: var(--s-1);
+		display: flex;
+	}
+	.tree-btn {
 		display: grid;
 		place-items: center;
 		width: var(--icon-btn);
@@ -1207,17 +1214,20 @@
 		outline: 2px solid var(--side-ink-strong);
 		outline-offset: -2px;
 	}
-	/* The tabs of an opened item: indented under it on a hairline, text lined up with the item's
-	   label, no icon tiles (one level down, not a fourth area). */
+	/* The tabs of an opened item: a hairline from the centre of the item's icon tile, text lined up
+	   with the item's label (12px pad, 28px tile pulled 4px left, 12px gap: 47px in), rows a step
+	   shorter than the items and packed tight, no icon tiles (one level down, not a fourth area). */
 	.sub {
-		margin: var(--s-h) 0 var(--s-h) calc(var(--s-3) + 0.875rem); /* raw-ok: lines up with the 0.875rem icon */
-		padding-left: calc(0.875rem + var(--s-3) - 1px); /* raw-ok: lines up with the 0.875rem icon */
+		gap: 0;
+		margin: 0 0 var(--s-1) calc(var(--s-3) + 0.625rem); /* raw-ok: the centre of the 1.75rem tile pulled 0.25rem left */
+		padding-left: var(--s-3);
 		border-left: 1px solid var(--side-line);
 	}
 	.sub-link {
-		min-height: var(--btn-h);
+		min-height: calc(var(--side-row) - var(--s-2));
 		padding-left: var(--s-3);
 		font-size: var(--t-sm);
+		font-weight: var(--w-regular);
 	}
 	@media (pointer: coarse) {
 		.sub-link {

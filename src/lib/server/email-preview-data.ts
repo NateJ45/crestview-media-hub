@@ -155,8 +155,32 @@ export interface BuildInput {
 	assets?: string;
 }
 
+/**
+ * Moves the hosted pictures (job badges, `/email/*.png`) of a preview from the public address to
+ * the page's own, so the enforcing img-src (csp.ts) lets them load wherever the hub runs. Only
+ * `<img src>` is touched: links and the text part keep the public address, and a sent email never
+ * passes `assets`.
+ */
+export function rebasePictures(html: string, origin: string, assets: string | undefined): string {
+	if (!assets || !origin || assets === origin) return html;
+	return html.split(`src="${origin}/email/`).join(`src="${assets}/email/`);
+}
+
 /** One person's email for one row: the email, or why there is none (Friday, nothing on). */
 export async function buildEmailFor(
+	db: D1Database,
+	env: GoEnv,
+	i: BuildInput
+): Promise<{ preview: EmailPreview | null; noEmail: string | null; ics?: string | null }> {
+	const out = await buildEmailForInner(db, env, i);
+	if (out.preview && i.assets) {
+		const origin = publicOrigin(env, i.url);
+		out.preview = { ...out.preview, html: rebasePictures(out.preview.html, origin, i.assets) };
+	}
+	return out;
+}
+
+async function buildEmailForInner(
 	db: D1Database,
 	env: GoEnv,
 	i: BuildInput
