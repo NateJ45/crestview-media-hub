@@ -556,6 +556,15 @@ export const adminPages: AdminPage[] = [
 		lede: 'The "Try something new" cards on home: which job or team is looking for people, and what Social says.'
 	},
 	{
+		// How quick the hub is on real phones and computers (#lib/vitals.ts, #lib/server/speed.ts).
+		href: '/admin/speed',
+		cap: 'feedback.triage',
+		icon: 'clock',
+		label: 'Speed',
+		title: 'Speed',
+		lede: "How quick the hub feels on the team's own phones and computers, page by page. Counts only: nobody is named."
+	},
+	{
 		href: '/admin/search',
 		cap: 'search.manage',
 		icon: 'chart',
@@ -1071,8 +1080,8 @@ const GROUPS: GroupDef[] = [
 			// Logs moved here from Setup (2026-12-02): it is a record of what happened.
 			{ href: '/admin/logs' }
 		],
-		// Search and Feedback are for now and then, so they sit behind "More".
-		overflow: [{ href: '/admin/feedback' }, { href: '/admin/search' }]
+		// Search, Feedback and Speed are for now and then, so they sit behind "More".
+		overflow: [{ href: '/admin/feedback' }, { href: '/admin/search' }, { href: '/admin/speed' }]
 	},
 	{
 		key: 'setup',

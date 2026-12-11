@@ -231,6 +231,7 @@ export const SEMANTICS = {
 	target: s('target', 'orange', 'Goal'),
 	searches: s('search', 'slate', 'Searches'),
 	'search-admin': s('search', 'slate', 'Search'),
+	speed: s('gauge', 'slate', 'Speed'),
 	helped: s('heart', 'pink', 'Did the guides help?'),
 	// The search answer card (components/search/AnswerCard.svelte)
 	answer: s('search', 'indigo', 'Answer'),
@@ -593,6 +594,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/emails': 'emails',
 	'/admin/report': 'report',
 	'/admin/search': 'search-admin',
+	'/admin/speed': 'speed',
 	'/admin/health': 'health',
 	'/admin/live': 'live-runs',
 	'/admin/recap': 'recap',

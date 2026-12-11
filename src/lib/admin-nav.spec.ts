@@ -99,6 +99,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/people/children': 'guardians.manage',
 			'/admin/requests': 'staff.overview',
 			'/admin/feedback': 'feedback.triage',
+			'/admin/speed': 'feedback.triage',
 			'/admin/gear': 'gear.manage',
 			'/admin/faults': 'faults.manage',
 			'/admin/panic': 'panic.edit',
@@ -188,7 +189,7 @@ describe('leader destinations and view tabs', () => {
 			adminGroupsAll.find((g) => g.key === key)?.overflow.map((t) => t.label);
 		expect(more('schedule')).toEqual(['Meetings', 'Away check']);
 		expect(more('people')).toEqual(['Safeguarding', 'Your team']);
-		expect(more('insights')).toEqual(['Feedback', 'Search']);
+		expect(more('insights')).toEqual(['Feedback', 'Search', 'Speed']);
 		expect(more('setup')).toEqual(['Licensing']);
 		// Church overview is hidden from anyone who can read the rota, and a desk shows only its own
 		// tabs (the AV and Creative Todays never show together), so five show at most on any desk.
@@ -368,7 +369,8 @@ describe('what a leader page shows over its content (audit H6)', () => {
 		expect(adminViews(coord, '/admin/people/under-18').current).toBe('/admin/people/safeguarding');
 		expect(adminViews(coord, '/admin/search').overflow.map((t) => t.label)).toEqual([
 			'Feedback',
-			'Search'
+			'Search',
+			'Speed'
 		]);
 		expect(adminViews(coord, '/admin/search').current).toBe('/admin/search');
 	});
