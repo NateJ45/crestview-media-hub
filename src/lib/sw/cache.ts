@@ -248,8 +248,8 @@ export function builtBy(html: string, build: ReadonlySet<string>): boolean {
 /**
  * Opening the app on a saved page (2026-12-10): the person's own saved copy of the page is
  * answered at once, stamped with STALE_META, and the network's copy is fetched and saved behind
- * it for next time. The page holds its presses and reloads its data in place before letting go
- * (hooks.client.ts). Only a copy built by the running build (`builtBy`); null otherwise, and the
+ * it for next time. The page reloads its data in place at once, and a write sent before that
+ * lands waits for it (hooks.client.ts). Only a copy built by the running build (`builtBy`); null otherwise, and the
  * usual network-first path runs. PAGES only ever holds one person's pages and never on a shared
  * computer (reconcile), and every sign-in or sign-out empties it first.
  */

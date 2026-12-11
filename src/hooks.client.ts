@@ -30,73 +30,19 @@ if (typeof window !== 'undefined') {
 		now: () => Date.now(),
 		origin: location.origin,
 		onFresh: (path) => refresh(path),
-		onClear: () => warmSoon(WARM_AGAIN_MS),
-		onHeld: (path) => holdPresses(path),
-		// Changed: refresh() reloads the data in place and lets go once it is drawn.
-		onChecked: (path, changed) => {
-			if (!changed) letGo(path);
-		}
+		onClear: () => warmSoon(WARM_AGAIN_MS)
 	});
 
-	// While a copy of a page people act on is on screen, its controls wait for the check behind
-	// it (well under a second): a press is not taken and typing waits, so nobody acts on an old
-	// copy and a refresh never re-seeds a field under someone's fingers. Links and the frame
-	// (sidebar, phone bar, the rail) stay live. The hold belongs to a page: a copy answered for a
-	// preload holds nothing until that page is shown. Never longer than HOLD_MAX_MS.
-	const HOLD_MAX_MS = 6000;
-	const checking = new Map<string, number>();
-	const CONTROL =
-		'button, input, select, textarea, label, summary, [contenteditable], [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="menuitem"], [role="slider"]';
-	function heldHere(): boolean {
-		const until = checking.get(location.pathname);
-		return until !== undefined && Date.now() < until;
+	// Presses are never held (2026-12-11; a copy's controls used to wait for the check behind it):
+	// a copy of a page people act on works at once, and a write sent before its check lands waits
+	// for that check in instant.ts (WRITE_WAIT_MS). A changed copy reloads in place, but never under
+	// someone's fingers: while a field in the page has focus, the reload waits until it is left.
+	const EDITABLE = 'input, textarea, select, [contenteditable]';
+	function typingIn(): Element | null {
+		const el = document.activeElement;
+		if (!(el instanceof HTMLElement) || !el.closest('#main') || !el.matches(EDITABLE)) return null;
+		return el;
 	}
-	/** Show the hold (a progress cursor, aria-busy) for the page on screen, and only it. */
-	function syncHold() {
-		const on = heldHere();
-		document.documentElement.toggleAttribute('data-checking', on);
-		const main = document.getElementById('main');
-		if (on) main?.setAttribute('aria-busy', 'true');
-		else main?.removeAttribute('aria-busy');
-	}
-	function inHeldPage(target: EventTarget | null): boolean {
-		if (!heldHere()) return false;
-		if (!(target instanceof Element) || !target.closest('#main')) return false;
-		return !target.closest('a[href]') && !!target.closest(CONTROL);
-	}
-	function holdPresses(path: string) {
-		checking.set(path, Date.now() + HOLD_MAX_MS);
-		syncHold();
-		setTimeout(syncHold, HOLD_MAX_MS + 20);
-	}
-	function letGo(path: string) {
-		checking.delete(path);
-		syncHold();
-	}
-	// The page on screen changes with the address: SvelteKit moves it with pushState and
-	// replaceState, the browser with popstate.
-	for (const method of ['pushState', 'replaceState'] as const) {
-		const original = history[method].bind(history);
-		history[method] = (...args: Parameters<History['pushState']>) => {
-			original(...args);
-			syncHold();
-		};
-	}
-	window.addEventListener('popstate', syncHold);
-	const refuse = (event: Event) => {
-		if (!inHeldPage(event.target)) return;
-		event.preventDefault();
-		event.stopImmediatePropagation();
-	};
-	for (const type of ['click', 'submit', 'beforeinput', 'pointerdown'])
-		document.addEventListener(type, refuse, true);
-	document.addEventListener(
-		'keydown',
-		(event) => {
-			if (event.key === 'Enter' || event.key === ' ') refuse(event);
-		},
-		true
-	);
 
 	/** Signed-in places whose copy is worth getting ready. */
 	const SIGNED_IN = /^\/(my|admin|worship|worship-team|wiki)(\/|$)/;
@@ -179,26 +125,30 @@ if (typeof window !== 'undefined') {
 	 *  reload its data in place. Gives up quietly if the person has moved on. */
 	function refresh(path: string, tries = 0) {
 		if (location.pathname === path) {
+			const field = typingIn();
+			if (field) {
+				field.addEventListener('blur', () => refresh(path), { once: true });
+				return;
+			}
 			instant.beginRefresh(path);
-			void invalidateAll().finally(() => letGo(path));
+			// A write sent while the page reloads waits for it, as it does for a check.
+			instant.track(invalidateAll());
 		} else if (tries < 20) {
 			setTimeout(() => refresh(path, tries + 1), 150);
 		} else {
 			// Never shown (a preload or a warm): SvelteKit may still hold that preload's answer
 			// for a later press. Drop it (an invalidation that re-runs nothing): the press then
 			// draws from the copy, which the check has already brought up to date.
-			letGo(path);
 			void invalidate(() => false, true);
 		}
 	}
 
 	// Opening the app on a saved page (sw/cache.ts `savedFirst`): the screen came from the
-	// worker's saved copy. Hold its presses, reload its data in place as soon as the app has
-	// started, and let go once the fresh data is drawn.
+	// worker's saved copy. Reload its data in place as soon as the app has started; a write sent
+	// before that reload lands waits for it.
 	const stale = document.querySelector('meta[name="cv-stale"]');
 	if (stale) {
 		const path = location.pathname;
-		holdPresses(path);
 		// Only once SvelteKit has started (the root layout says so with `cv:started`): an
 		// invalidateAll before that does nothing, and the old screen would stay.
 		window.addEventListener(
