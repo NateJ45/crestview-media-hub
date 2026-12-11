@@ -389,6 +389,9 @@ export function createInstantFetch(deps: InstantDeps) {
 		// Anything written (a form, a tick, a sign-in or out) drops every copy: the next view
 		// of each page loads fresh, so a person never sees their own change missing.
 		// Background marks and chat (isQuietWrite) are not such a change and leave the copies be.
+		// HEAD and OPTIONS change nothing (the sidebar clock syncs with a HEAD on every page): only
+		// a real write empties the copies (2026-12-10: the clock's HEAD wiped them on each visit).
+		if (method === 'HEAD' || method === 'OPTIONS') return deps.fetch(input, init);
 		if (method !== 'GET') {
 			if (!isQuietWrite(url.pathname)) {
 				const had = store.size > 0;

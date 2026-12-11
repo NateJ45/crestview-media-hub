@@ -440,6 +440,10 @@ describe('Back and Forward show the last copy', () => {
 		await h.visit('/my');
 		await settle();
 		expect(h.inst.backSize()).toBe(1);
+		// The sidebar clock's HEAD (and any OPTIONS) is not a write: the copies stay.
+		await h.inst.fetch(`${ORIGIN}/robots.txt`, { method: 'HEAD' });
+		await h.inst.fetch(`${ORIGIN}/my/here`, { method: 'OPTIONS' });
+		expect(h.inst.backSize()).toBe(1);
 		await h.inst.fetch(`${ORIGIN}/my/here`, { method: 'POST' });
 		expect(h.inst.backSize()).toBe(0);
 	});
