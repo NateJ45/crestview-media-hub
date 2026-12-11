@@ -1068,8 +1068,18 @@ other apps switch at once. Read from the code and the live hub (not timed on a p
   many requests find no warm isolate; the live `/api/health`, one `SELECT 1`, took 170 ms warm
   and about 600 ms on the first tries from this PC). Smart Placement made it worse (below).
 
+Live check the same evening (Chrome on this PC, Nathan signed in, `/my` to This Sunday by a
+tap, then `history.back()`, time to the page title changing): Back to `/my` drew in 73 to 94 ms
+from the copy, where a tap to a page takes 1 to 2 seconds. The check behind it took about 650 ms.
+It always found the data "changed": the calendar feed link on `/my` was signed afresh on every
+request (an expiry to the second), so every Back also reloaded the whole frame (mask `111`,
+about 770 ms) and held the page's presses for about 1.4 seconds. The link's expiry now counts
+from the start of the day (`feedLinks`), so it is the same all day and an unchanged page lets go
+as soon as the check lands. A page with any other value that changes on every request has the
+same cost: keep page data stable between requests.
+
 Not yet measured on a phone: the next live check should time a Back to `/my` on Nathan's phone
-(remote debugging, `performance.getEntriesByType('resource')`) before and after.
+(remote debugging, `performance.getEntriesByType('resource')`).
 
 ## Home page, 2026-12-10
 

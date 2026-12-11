@@ -52,6 +52,19 @@ describe('feed links', () => {
 		expect(await verifyFeedToken(SECRET, tokenOf(links.https), saltOf, NOW)).toBe('Pat');
 	});
 
+	it('stay the same address all day, so a page showing them reads as unchanged', async () => {
+		const env = { LINK_SECRET: SECRET, PUBLIC_ORIGIN: 'https://hub.example' };
+		const day = Math.floor(NOW / 86_400_000) * 86_400_000;
+		const morning = (await feedLinks(env, db, 'Pat', undefined, day + 60_000))!;
+		const evening = (await feedLinks(env, db, 'Pat', undefined, day + 86_340_000))!;
+		const tomorrow = (await feedLinks(env, db, 'Pat', undefined, day + 86_460_000))!;
+		expect(evening.https).toBe(morning.https);
+		expect(tomorrow.https).not.toBe(morning.https);
+		expect(await verifyFeedToken(SECRET, tokenOf(morning.https), saltOf, day + 86_340_000)).toBe(
+			'Pat'
+		);
+	});
+
 	it('stop working after a reset, an expiry, a changed name or a different secret', async () => {
 		const salt = await ensureSalt(db, 'Pat');
 		const exp = Math.floor(NOW / 1000) + 3600;
