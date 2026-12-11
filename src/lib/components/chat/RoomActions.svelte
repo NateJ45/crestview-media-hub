@@ -12,6 +12,8 @@
 	import { LEVELS, LEVEL_WORDS, type Level } from '#lib/chat-prefs.js';
 	import { roomHref } from '#lib/chat-ui.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import { roomMarks } from '#lib/chat-marks.svelte.js';
+	import { NETWORK_WORDS } from '#lib/forms/enhance.js';
 	import ConfirmSheet from '../ui/ConfirmSheet.svelte';
 	import { linkMenu } from '../ui/context-menu.svelte.js';
 
@@ -56,10 +58,18 @@
 			}
 		});
 	}
+	// Shown at once through the shared overlay (`roomMarks`); the reloaded rooms replace it.
 	async function mark(id: string, read: boolean) {
-		if (!(await markRoom(id, read)))
-			return toast.show({ message: 'There is nothing new in it to mark.', tone: 'info' });
-		await invalidate('chat:rooms');
+		roomMarks.pending[id] = read ? 0 : 1;
+		try {
+			if (!(await markRoom(id, read)))
+				toast.show({ message: 'There is nothing new in it to mark.', tone: 'info' });
+			await invalidate('chat:rooms');
+		} catch {
+			toast.show({ message: NETWORK_WORDS, tone: 'error' });
+		} finally {
+			delete roomMarks.pending[id];
+		}
 	}
 	let leaving = $state<{ id: string; label: string } | null>(null);
 	let leaveOpen = $state(false);

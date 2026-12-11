@@ -33,6 +33,7 @@
 	import { presence } from '#lib/chat-presence.svelte.js';
 	import type { DmItem } from '#lib/chat-ui.js';
 	import RoomActions from './RoomActions.svelte';
+	import { withMarks } from '#lib/chat-marks.svelte.js';
 	import { contextMenu, linkMenu } from '../ui/context-menu.svelte.js';
 
 	type Place = TeamId | 'everyone';
@@ -64,9 +65,9 @@
 	const dmPath = '/my/chat/dm';
 	let startOpen = $state(false);
 
-	const grouped = $derived(groupRooms(rooms));
+	const grouped = $derived(groupRooms(withMarks(rooms)));
 	// A hidden conversation stays off the list until someone writes in it (or it is the open one).
-	const listed = $derived((directs ?? []).filter((d) => !d.hidden || current(d.id)));
+	const listed = $derived(withMarks(directs ?? []).filter((d) => !d.hidden || current(d.id)));
 	const manage = $derived(mayCreate.length > 0 || can(page.data.myRoles, 'chat.moderate'));
 	const path = $derived(page.url.pathname);
 	const current = (id: string) => page.params.room === id;

@@ -8,9 +8,13 @@
 // copy is never shown for anything someone acts on (the live Sunday, the checklist, cover asks,
 // slot edits, forms): those are simply not on the lists below.
 
+import { KEPT_MAX_MS, type CopyStore, type KeptCopy } from './instant-store.js';
+
 export const FRESH_HEADER = 'x-cv-fresh';
 export const STALE_HEADER = 'x-cv-stale';
 export const WHO_HEADER = 'x-cv-who';
+/** Set on a shared computer's responses (the service worker's SHARED_HEADER): keep nothing. */
+const SHARED_HEADER = 'x-cv-shared';
 const DATA = '/__data.json';
 
 /** The page a data request is for. */
@@ -124,6 +128,8 @@ export interface InstantEntry {
 	at: number;
 }
 
+type BackEntry = InstantEntry & { mask: string; kept?: boolean };
+
 export interface InstantDeps {
 	fetch: typeof fetch;
 	now: () => number;
@@ -137,6 +143,8 @@ export interface InstantDeps {
 	/** The check behind a copy is done; `changed` means the fresh data differs (and
 	 *  `onFresh` has been called for it). */
 	onChecked?: (path: string, changed: boolean) => void;
+	/** Where page copies outlive the tab (src/lib/instant-store.ts); none = memory only. */
+	kept?: CopyStore | null;
 }
 
 /** Pages never kept for Back: a live run, a quiz or exam and the record form load fresh. */
@@ -263,8 +271,12 @@ export function createInstantFetch(deps: InstantDeps) {
 	// from inside the workspace asks for the page alone ('001'), a crossing from the other one
 	// asks for its frame too ('011'), and the narrow answer must not push out the wide copy the
 	// crossing needs (2026-12-10).
-	const back = new Map<string, (InstantEntry & { mask: string })[]>();
+	const back = new Map<string, BackEntry[]>();
 	let owner: string | null = null;
+	// Copies kept from an earlier visit (instant-store.ts), used only once a response confirms
+	// they are this person's; never written on a shared computer.
+	let waiting: KeptCopy[] | null = null;
+	let shared = false;
 	// The page being refreshed in place, and until when its reads skip the store. Other pages'
 	// copies stay usable: a press elsewhere during a refresh is still answered at once.
 	// Checks still running behind a copy of a page people act on (writes wait for them).
@@ -276,16 +288,37 @@ export function createInstantFetch(deps: InstantDeps) {
 		store.clear();
 		back.clear();
 		owner = null;
+		waiting = null;
+		deps.kept?.wipe();
 	};
 
 	function note(res: Response) {
 		const who = res.headers.get(WHO_HEADER);
 		if (!who) return;
-		if (owner && who !== owner) {
-			store.clear();
-			back.clear();
+		if (res.headers.get(SHARED_HEADER) === '1' && !shared) {
+			shared = true;
+			waiting = null;
+			deps.kept?.wipe();
 		}
+		if (owner && who !== owner) clear();
 		owner = who;
+		adopt();
+	}
+
+	/** Kept copies join the tab's once the owner is known to be theirs; anyone else's are wiped. */
+	function adopt() {
+		if (!waiting || !owner) return;
+		const who = owner;
+		const mine = waiting.every((c) => c.owner === who);
+		if (mine)
+			for (const c of waiting)
+				if (!back.has(c.key))
+					back.set(
+						c.key,
+						c.entries.map((e) => ({ ...e, kept: true }))
+					);
+		if (!mine) deps.kept?.wipe();
+		waiting = null;
 	}
 
 	function entry(res: Response, body: string): InstantEntry {
@@ -313,6 +346,18 @@ export function createInstantFetch(deps: InstantDeps) {
 		back.delete(key);
 		back.set(key, list.slice(-MASKS_PER_PAGE));
 		while (back.size > MAX_ENTRIES) back.delete(back.keys().next().value as string);
+		if (owner && !shared)
+			deps.kept?.save({
+				key,
+				owner,
+				entries: (back.get(key) ?? []).map(({ body, status, type, at, mask }) => ({
+					body,
+					status,
+					type,
+					at,
+					mask
+				}))
+			});
 	}
 
 	async function revalidate(url: URL, key: string, shown: InstantEntry, held = false) {
@@ -344,7 +389,9 @@ export function createInstantFetch(deps: InstantDeps) {
 	/** Any visit: the last copy of this page, cut to the pattern asked for. */
 	function backCopy(url: URL): Response | null {
 		const key = backKey(url);
-		const live = (back.get(key) ?? []).filter((e) => deps.now() - e.at < TTL_MS);
+		const live = (back.get(key) ?? []).filter(
+			(e) => deps.now() - e.at < (e.kept ? KEPT_MAX_MS : TTL_MS)
+		);
 		if (live.length) back.set(key, live);
 		else back.delete(key);
 		// The newest copy that holds every node asked for.
@@ -417,7 +464,13 @@ export function createInstantFetch(deps: InstantDeps) {
 			}
 			return deps.fetch(input, init);
 		}
-		if (!url.pathname.endsWith(DATA)) return deps.fetch(input, init);
+		// Any answer may say whose it is (the chat badge, the rail): learn it, so kept copies are
+		// confirmed (or wiped) as early as possible.
+		if (!url.pathname.endsWith(DATA))
+			return deps.fetch(input, init).then((res) => {
+				note(res);
+				return res;
+			});
 		const page = dataPagePath(url.pathname);
 		const refreshing = deps.now() < freshUntil && page === freshPath;
 		if (!refreshing) {
@@ -478,6 +531,41 @@ export function createInstantFetch(deps: InstantDeps) {
 		},
 		clear,
 		seed,
+		/** Something the pages read changed on the server (the rota room says so, 2026-12-11):
+		 *  bring every copy whose data depends on `dep` up to date, quietly, one at a time, so the
+		 *  next tap is current as well as fast. `skip` is the page on screen, which reloads itself. */
+		async refreshCopies(dep: string, skip?: string, gapMs = 300) {
+			const needle = JSON.stringify(dep);
+			const targets = [...back.entries()]
+				.filter(([key, list]) => key !== skip && list.some((e) => e.body.includes(needle)))
+				.map(([key, list]) => ({ key, mask: list[list.length - 1].mask }));
+			for (const t of targets) {
+				const url = new URL(t.key, deps.origin);
+				if (t.mask) url.searchParams.set(INVALIDATED, t.mask);
+				try {
+					const res = await deps.fetch(url.href, { headers: { [FRESH_HEADER]: '1' } });
+					note(res);
+					const body = await res.text();
+					// Older patterns of this page are out of date too: only the fresh one stays.
+					back.set(
+						t.key,
+						(back.get(t.key) ?? []).filter((e) => e.mask === t.mask)
+					);
+					if (cacheable(res, body)) putBack(url, res, body);
+					else back.delete(t.key);
+				} catch {
+					// Offline: the copy stays, and the check behind the next visit corrects it.
+				}
+				if (gapMs) await new Promise((r) => setTimeout(r, gapMs));
+			}
+			return targets.length;
+		},
+		/** Copies kept from an earlier visit: used once a response confirms the same person. */
+		restore(copies: KeptCopy[]) {
+			if (!copies.length || shared) return;
+			waiting = copies;
+			adopt();
+		},
 		size: () => store.size,
 		backSize: () => back.size
 	};

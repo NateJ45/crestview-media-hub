@@ -3,7 +3,8 @@
 	// the run order, and the person's own "I'll be there" / "Can't make it". "Not yet" is calm and
 	// never red. The answer posts to the page's own `?/rehearsal` action (the person is the signed-in
 	// one, never a field). Built from `ui` parts only.
-	import { enhance } from '$app/forms';
+	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import { Button, Hidden, StatusChip } from '#lib/components/ui/index.js';
 	import { rehearsalWords, type Rehearsal, type RunItem } from '#lib/band-rehearsal.js';
 
@@ -21,6 +22,14 @@
 		/** Only someone holding a seat on the service answers. */
 		canAnswer?: boolean;
 	} = $props();
+
+	// The answer shows at once (DESIGN.md "Saves that show at once"): D1 only.
+	const said = new Overlay<'' | 'yes' | 'no'>();
+	const picked = (f: FormData) => {
+		const a = f.get('answer');
+		return a === 'yes' || a === 'no' ? a : '';
+	};
+	const shown = $derived(said.shown(serviceKey, answer));
 </script>
 
 <section class="band-rehearsal" aria-label="Rehearsal">
@@ -38,12 +47,17 @@
 		</ol>
 	{/if}
 	{#if canAnswer}
-		<form method="POST" action="?/rehearsal" use:enhance class="band-inline">
+		<form
+			method="POST"
+			action="?/rehearsal"
+			use:busyEnhance={said.enhance(serviceKey, picked)}
+			class="band-inline"
+		>
 			<Hidden fields={{ serviceKey }} />
-			{#if answer}
+			{#if shown}
 				<StatusChip
 					state="state-check"
-					label={answer === 'yes' ? "You'll be at the rehearsal" : "Can't make the rehearsal"}
+					label={shown === 'yes' ? "You'll be at the rehearsal" : "Can't make the rehearsal"}
 				/>
 			{:else}
 				<StatusChip label="Not yet answered" />
@@ -53,7 +67,7 @@
 				name="answer"
 				value="yes"
 				size="sm"
-				variant={answer === 'yes' ? 'primary' : 'secondary'}
+				variant={shown === 'yes' ? 'primary' : 'secondary'}
 			>
 				I'll be there
 			</Button>
@@ -62,11 +76,11 @@
 				name="answer"
 				value="no"
 				size="sm"
-				variant={answer === 'no' ? 'primary' : 'secondary'}
+				variant={shown === 'no' ? 'primary' : 'secondary'}
 			>
 				Can't make it
 			</Button>
-			{#if answer}
+			{#if shown}
 				<Button type="submit" name="answer" value="clear" size="sm" variant="quiet">
 					Take back
 				</Button>

@@ -1320,6 +1320,27 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   a refusal (`rollbackWords`). "I'll be there"/"Change answer", "Answered" on `/admin`, checklist
   ticks (queued; a lasting refusal drops them: `refusedStatus`) and `StageBoard` work this way. A
   Sheet write never does: it keeps `Button busy`.
+- **Saves that show at once** (2026-12-11, `src/lib/forms/overlay.svelte.ts`): the frequent
+  taps use one `Overlay` per list instead of a spinner. `o.shown(key, stored)` is what to draw;
+  `use:busyEnhance={o.enhance(key, value, opts)}` sets the value as the post goes out (`value`
+  may read the posted fields, for a form with several answer buttons), takes it away on a
+  refusal or a lost connection (busyEnhance says why in an error toast) and drops it in `after`,
+  once the reloaded data is on the page, so a row never flickers back. Code that posts with
+  `fetch` (a row menu, `postAction`, `menuAction`) uses `await o.run(key, value, send)`, where
+  `send` throws plain words on a refusal. The count, meter or "Done" word beside the row reads
+  the overlay too. A row that leaves (an answered swap, a taken-back date) keeps its card's place
+  on the page until the reload, so nothing jumps; a removed row is `hidden`, no exit animation of
+  its own. Uses: the email-link checklist, a social post's checklist and the shot lists (home's
+  shoot day, `/my/shoots`: `shownTicks`), to-do ticks and "Take it", the Academy path ticks and
+  assigned links' "Mark done", "I can do this" on open jobs and crew-room lines, swap answers
+  and "Take it back", away dates' "Take back" (`/my/availability`, band Me), the band's "I'll be
+  there", "I can't make it", offers, rehearsal and choir answers and "I've learned the set",
+  read marks (an inbox row, the bell's and For you's "Mark all read", a chat room's "Mark as
+  read" and "Mark unread": one shared `roomMarks`, read through `withMarks`). Chat reactions
+  already draw at once in the feed (`toggleReaction`). Never for an action that emails people,
+  uploads, signs in or out, needs the hub's answer to draw (a cover "Yes", which can lose a race;
+  a lesson check, which is marked on the server; "Mark done, next lesson", which redirects) or
+  sits behind a confirm dialog.
 - **Loading bar.** `NavProgress` (root layout): a 3px `--sky` bar while a page loads, after 150ms.
 - **Skeletons.** `ui/Skeleton` (`variant` lines, block, dash, profile, rows) wraps content and, after
   300ms of `loading`, shows grey blocks of its shape: a slow pulse, still under reduced motion,

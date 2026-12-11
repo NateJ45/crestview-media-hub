@@ -4,8 +4,8 @@
 	// kind and progress, the leader's note under it, and at the end the state as a word with the
 	// date beneath. Only a link gets a button (Mark done / Not done after all). Words are neutral;
 	// nothing here is red, and a passed date is a plain fact.
-	import { enhance } from '$app/forms';
-	import { menuAction } from '#lib/forms/enhance.js';
+	import { busyEnhance, menuAction } from '#lib/forms/enhance.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import { contextMenu, linkMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import { Badge, Button, IconTile } from '#lib/components/ui/index.js';
 	import Hidden from '#lib/components/ui/Hidden.svelte';
@@ -39,19 +39,30 @@
 		link: 'find-video'
 	};
 	const TONE = { assigned: 'neutral', started: 'info', done: 'ok' } as const;
+
+	// Mark done (and back) shows at once (DESIGN.md "Saves that show at once"): D1 only.
+	const marks = new Overlay<boolean>();
+	const isDone = (it: (typeof items)[number]) => marks.shown(it.id, !!it.linkDoneAt);
+	const stateOf = (it: (typeof items)[number]): AssignState =>
+		marks.has(it.id) ? (isDone(it) ? 'done' : 'assigned') : it.state;
 </script>
 
 <ul class="assigned">
 	{#each items as it (it.id)}
 		<li
-			class:done={it.state === 'done'}
+			class:done={stateOf(it) === 'done'}
 			use:contextMenu={() =>
 				it.kind === 'link'
 					? linkMenu(it.title, it.href, [
 							{
-								label: it.linkDoneAt ? 'Not done after all' : 'Mark done',
+								label: isDone(it) ? 'Not done after all' : 'Mark done',
 								icon: 'check',
-								onselect: () => menuAction('?/tick', { id: it.id, done: it.linkDoneAt ? '0' : '1' })
+								onselect: () => {
+									const next = !isDone(it);
+									void marks.run(it.id, next, () =>
+										menuAction('?/tick', { id: it.id, done: next ? '1' : '0' })
+									);
+								}
 							}
 						])
 					: null}
@@ -74,13 +85,13 @@
 				{#if it.note}<span class="note">{it.note}</span>{/if}
 			</div>
 			<div class="end">
-				<Badge tone={TONE[it.state]}>{STATE_WORDS[it.state]}</Badge>
+				<Badge tone={TONE[stateOf(it)]}>{STATE_WORDS[stateOf(it)]}</Badge>
 			</div>
 			{#if it.kind === 'link'}
-				<form method="POST" action="?/tick" use:enhance>
-					<Hidden fields={{ id: it.id, done: it.linkDoneAt ? '0' : '1' }} />
+				<form method="POST" action="?/tick" use:busyEnhance={marks.enhance(it.id, !isDone(it))}>
+					<Hidden fields={{ id: it.id, done: isDone(it) ? '0' : '1' }} />
 					<Button type="submit" variant="secondary" size="sm">
-						{it.linkDoneAt ? 'Not done after all' : 'Mark done'}
+						{isDone(it) ? 'Not done after all' : 'Mark done'}
 					</Button>
 				</form>
 			{/if}

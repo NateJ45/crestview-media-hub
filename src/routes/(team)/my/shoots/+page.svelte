@@ -49,6 +49,8 @@
 	import ShootPipeline from '#lib/components/team/ShootPipeline.svelte';
 	import { toast } from '#lib/toast.svelte.js';
 	import { menuAction, postAction } from '#lib/forms/enhance.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
+	import { shownTicks } from '#lib/components/shoots/shot-marks.js';
 	import { fmtDay } from '../../../(admin)/admin/format.js';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -108,16 +110,13 @@
 	// one tick (the server needs a live spot on the shoot). Only shoots in Upcoming or Mine carry
 	// them; the progress line and the ticks are not drawn for a past one.
 	const tickable = $derived(new Set([...data.upcoming, ...data.mine].map((s) => s.id)));
-	let tickBusy = $state<string | null>(null);
-	async function tick(s: Row, key: string, on: boolean) {
-		tickBusy = key;
-		try {
-			await postAction(`?/tick&id=${s.id}`, { key, on: on ? '1' : '0' });
-		} catch (e) {
-			toast.show({ message: e instanceof Error ? e.message : 'That did not save.' });
-		} finally {
-			tickBusy = null;
-		}
+	// A shot tick shows at once (DESIGN.md "Saves that show at once") and goes back with an
+	// error toast if the hub refuses it. Keyed by shoot, so another shoot's list is untouched.
+	const shotMarks = new Overlay<boolean>();
+	function tick(s: Row, key: string, on: boolean) {
+		void shotMarks.run(`${s.id}|${key}`, on, () =>
+			postAction(`?/tick&id=${s.id}`, { key, on: on ? '1' : '0' })
+		);
 	}
 	// The clock, for the section that fits the time (only on the day of the shoot).
 	const hhmm = () => {
@@ -364,10 +363,11 @@
 				<ShotList
 					brief={selected.brief}
 					job={m?.job ?? null}
-					ticks={tickable.has(selected.id) ? (data.ticks[selected.id] ?? {}) : undefined}
+					ticks={tickable.has(selected.id)
+						? shownTicks(data.ticks[selected.id] ?? {}, shotMarks, `${selected.id}|`)
+						: undefined}
 					canTick={!!m && tickable.has(selected.id)}
 					onTick={(key, on) => tick(selected, key, on)}
-					busyKey={tickBusy}
 					now={selected.date === data.today ? clock : null}
 				/>
 			{/if}
