@@ -101,7 +101,7 @@ switches, wiki, worship, worship/band/choir. Add them as part of each destinatio
 1. **Merge Roster and People into one list?** They overlap (Roster edits rota facts, People opens profiles). Recommended: yes, one People list with the Roster fields as columns.
 2. **Hub settings: one Save, or save on every change?** Recommended: save on change with Undo, as Roles does; some settings (a number typed in a field) save on blur with a toast.
 3. **Retire `people/team`** as a duplicate of Roles' team columns (keep a redirect)?
-4. Is Insights `report` worth rebuilding, or left as a read-only page for now?
+4. Is Insights `report` worth rebuilding, or left as a read-only page for now? **Taken (2026-12-10): rebuild lightly** (fewer, better cards).
 
 ## Shared pieces to build once
 
@@ -117,4 +117,5 @@ switches, wiki, worship, worship/band/choir. Add them as part of each destinatio
 - 2026-12-10: Content, part 1. Reading the pages showed the plan's premise was out of date: `ContentList` already exists (the table template) and Team news and Meetings already use it, and terms, verses, staff, shoot templates and shoot reminders are each ONE draft-and-Publish document whose items sit in the shared `ListEditor` (rows, Move up and down, Archive with Restore). Those keep draft and Publish on purpose (readers see the published copy), so they are not turned into save-on-change. What was missing was acting on a row: News and Meetings rows now Archive and Bring back in place (`RowArchive`, toast with Undo, the item's own actions). Open for a later part: `ListEditor` rows could carry an in-row Off switch for terms, verses and staff, if Nathan wants items to go off without a publish.
 - 2026-12-10: Today shipped. `/admin` keeps Needs you as the one lead (then Sign someone off, the lamps, Later Sundays and the side stack). The collapsible "How the team is doing" fold with four cards (coverage strip, coverage by job, training by job, sign-ins) is now one `KpiStrip` of four figures that each link to their page (Schedule, People, Rota health, Training); `CoverageStrip` and `SignInCard` are deleted. `prep`, `live` and `recap` were left alone (nothing bolted on). `/admin` was already in `scripts/ui-routes.mjs`.
 - 2026-12-10: Academy shipped. Courses was already a list with the header button and a Sheet; its rows now Archive and Bring back in place (`RowArchive`, toast with Undo, the course editor's own actions). Training cells save the moment a level is picked, with a toast and Undo (`EditCell autosave`; the Save button stays only for a refusal). Paths, Assigned learning and Question review were already list-shaped with nothing bolted on, so they are left alone. Courses, Question review and Paths are in `scripts/ui-routes.mjs`.
-- Next: Schedule (events, draft, checklists, away) is running in its own session.
+- 2026-12-10: Insights shipped. Decision 4 taken: report rebuilt lightly. It already had a KpiStrip; people and training cards merged into one, and each figure card links to where it lives. The other six pages have no forms and no bolted-on cards, so were left alone.
+- Next: Schedule (PR 746) and the Creative and Worship band pages.
