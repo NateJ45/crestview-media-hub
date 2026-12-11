@@ -133,6 +133,10 @@ export function startVitals(hooks: VitalsHooks): void {
 	let page: string | null = null;
 	let worst = 0;
 	let tapAt = -1;
+	// When the page was last hidden: frames stop in a hidden tab, so a timing that spans one is
+	// background time, not speed, and is dropped.
+	let hiddenAt = document.visibilityState === 'hidden' ? 0 : -1;
+	const seenSince = (t0: number) => hiddenAt < t0;
 
 	const device = () =>
 		deviceClass(matchMedia('(pointer: coarse)').matches, window.innerWidth || 1024);
@@ -160,7 +164,7 @@ export function startVitals(hooks: VitalsHooks): void {
 		const id = nav.to?.route.id ?? null;
 		if (nav.type === 'enter') {
 			page = id;
-			drawn(() => keep(id, 'load', performance.now()));
+			drawn(() => seenSince(0) && keep(id, 'load', performance.now()));
 			return;
 		}
 		const t0 = tapAt;
@@ -169,7 +173,7 @@ export function startVitals(hooks: VitalsHooks): void {
 			closePage();
 			page = id;
 		}
-		if (t0 >= 0) drawn(() => keep(id, 'tap', performance.now() - t0));
+		if (t0 >= 0) drawn(() => seenSince(t0) && keep(id, 'tap', performance.now() - t0));
 	});
 
 	try {
@@ -188,7 +192,9 @@ export function startVitals(hooks: VitalsHooks): void {
 	}
 
 	addEventListener('visibilitychange', () => {
-		if (document.visibilityState === 'hidden') flush();
+		if (document.visibilityState !== 'hidden') return;
+		hiddenAt = performance.now();
+		flush();
 	});
 	addEventListener('pagehide', flush);
 }

@@ -70,7 +70,8 @@
 		report.days
 			.filter((d) => d.device === device && d.metric === 'tap' && d.p50 !== null)
 			.map((d) => ({ ...short(d.day), value: d.p50 ?? 0 }));
-	const phoneDays = $derived(dayBars('phone'));
+	// The last seven days only: fourteen bars with their numbers do not fit a phone (the tables keep 14).
+	const phoneDays = $derived(dayBars('phone').slice(-7));
 
 	const NET_WORDS = {
 		'4g': 'Fast mobile or wifi (4G)',
@@ -92,24 +93,32 @@
 		})
 	);
 
+	// Short headers and the unit in each cell, so the six columns stay readable.
+	const time = (key: 'p50' | 'p75' | 'p95', label: string): Column<SpeedRow> => ({
+		key,
+		label,
+		align: 'end',
+		minWidth: '4.5rem',
+		value: (r) => speedMs(r[key])
+	});
 	const columns = (metric: SpeedMetric): Column<SpeedRow>[] => [
-		{ key: 'label', label: 'Page', role: 'primary', minWidth: '10rem' },
+		{ key: 'label', label: 'Page', role: 'primary', minWidth: '8rem' },
 		{
 			key: 'verdict',
 			label: 'Feels',
 			type: 'chip',
 			role: 'status',
+			minWidth: '6.5rem',
 			value: (r) => VERDICT_WORDS[r.verdict],
 			tone: (r) => VERDICT_TONE[r.verdict]
 		},
-		{ key: 'p50', label: 'Median, ms', type: 'number', sortable: true, role: 'secondary' },
-		{ key: 'p75', label: '3 in 4 under, ms', type: 'number', sortable: true },
-		{ key: 'p95', label: '19 in 20 under, ms', type: 'number', sortable: true },
+		{ ...time('p50', 'Median'), role: 'secondary' },
+		time('p75', '3 in 4 under'),
+		time('p95', '19 in 20 under'),
 		{
 			key: 'n',
-			label: `${METRIC_WORDS[metric].unit[1][0].toUpperCase()}${METRIC_WORDS[metric].unit[1].slice(1)} timed`,
-			type: 'number',
-			sortable: true
+			label: METRIC_WORDS[metric].unit[1][0].toUpperCase() + METRIC_WORDS[metric].unit[1].slice(1),
+			type: 'number'
 		}
 	];
 
@@ -135,7 +144,7 @@
 	{:else}
 		<KpiStrip label="Speed over the last 14 days" items={kpis} />
 
-		<Card class="s-7 m-12" sem="trend" title="Taps on phones, day by day" figure="Median, ms">
+		<Card class="s-7 m-12" sem="trend" title="Taps on phones, the last 7 days" figure="Median, ms">
 			<BarChart
 				data={phoneDays}
 				caption="Median time from a tap to the page drawn, on phones, each day"
@@ -165,7 +174,7 @@
 				{@const rows = rowsFor(device, metric)}
 				{@const o = overall(device, metric)}
 				<Card
-					class="s-6 m-12"
+					class="s-12"
 					pad="flush"
 					title="{METRIC_WORDS[metric].title}, {DEVICE_WORDS[device]}"
 					figure={o ? `${speedMs(o.p50)} median · ${VERDICT_WORDS[o.verdict]}` : undefined}
