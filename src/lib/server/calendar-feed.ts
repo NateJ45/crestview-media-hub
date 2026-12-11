@@ -163,7 +163,10 @@ export async function feedLinks(
 	const origin = publicOrigin(env, requestUrl);
 	if (!env.LINK_SECRET || !origin || !rota) return null;
 	const salt = await ensureSalt(db, rota, new Date(now));
-	const exp = Math.floor(now / 1000) + FEED_LIFE_DAYS * 86_400;
+	// The expiry counts from the start of the (UTC) day, so the link is the same all day: a page
+	// that shows it reads as unchanged between visits, and Back keeps its copy without a reload
+	// (docs/PERFORMANCE.md "Back and Forward, 2026-12-10"). It still lasts at least FEED_LIFE_DAYS - 1.
+	const exp = (Math.floor(now / 86_400_000) + FEED_LIFE_DAYS) * 86_400;
 	const token = await signFeedToken(env.LINK_SECRET, rota, salt, exp);
 	const https = `${origin}/cal/${token}.ics`;
 	return { https, webcal: https.replace(/^https?:/, 'webcal:') };
