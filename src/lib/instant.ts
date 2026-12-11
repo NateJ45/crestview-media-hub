@@ -132,11 +132,11 @@ export interface InstantDeps {
 	onFresh: (path: string) => void;
 	/** A write dropped every copy (hooks.client.ts gets the frame's places ready again). */
 	onClear?: () => void;
-	/** This data request is for a Back or Forward visit to that page (hooks.client.ts). */
-	isHistory?: (path: string) => boolean;
-	/** A Back copy is on screen: presses in the page wait until it has been checked. */
+	/** A copy of a page people act on was answered: once that page is on screen its presses
+	 *  wait until the copy has been checked (hooks.client.ts keys the hold by page, so a copy
+	 *  answered for a preload holds nothing until the page is shown). */
 	onHeld?: (path: string) => void;
-	/** The check behind a Back copy is done; `changed` means the fresh data differs (and
+	/** The check behind a copy is done; `changed` means the fresh data differs (and
 	 *  `onFresh` has been called for it). */
 	onChecked?: (path: string, changed: boolean) => void;
 }
@@ -182,11 +182,52 @@ export function narrowData(body: string, have: string, want: string): string | n
 	return JSON.stringify(parsed) + rest;
 }
 
-export const TTL_MS = 5 * 60_000;
+/** How long a copy may be shown first (ten minutes since 2026-12-10, was five). */
+export const TTL_MS = 10 * 60_000;
 export const MAX_ENTRIES = 30;
 export const MAX_BYTES = 1_000_000;
 /** After a refresh starts, reads skip the store for this long. */
 export const FRESH_WINDOW_MS = 4000;
+
+/**
+ * Fields that hold the time of the answer itself (the leaders' frame's `loadedAt`, a page's
+ * `now`): different on every request, so a copy would never read as unchanged. Left out when a
+ * copy is checked against the fresh data (`sameData`). Keep page data otherwise stable between
+ * requests: anything else that changes every time reloads the page behind every copy.
+ */
+const VOLATILE_KEYS = new Set(['now', 'loadedAt']);
+
+function withoutVolatile(text: string): string | null {
+	const cut = text.indexOf('\n');
+	const head = cut === -1 ? text : text.slice(0, cut);
+	const rest = cut === -1 ? '' : text.slice(cut);
+	let parsed: { type?: string; nodes?: ({ type?: string; data?: unknown[] } | null)[] };
+	try {
+		parsed = JSON.parse(head);
+	} catch {
+		return null;
+	}
+	if (parsed.type !== 'data' || !Array.isArray(parsed.nodes)) return null;
+	for (const n of parsed.nodes) {
+		const d = n?.type === 'data' && Array.isArray(n.data) ? n.data : null;
+		if (!d) continue;
+		for (const o of d) {
+			if (!o || typeof o !== 'object' || Array.isArray(o)) continue;
+			for (const [k, v] of Object.entries(o)) {
+				if (!VOLATILE_KEYS.has(k) || typeof v !== 'number' || v < 0 || v >= d.length) continue;
+				if (d[v] === null || typeof d[v] !== 'object') d[v] = null;
+			}
+		}
+	}
+	return JSON.stringify(parsed) + rest;
+}
+
+/** The fresh data says the same as the copy shown, the answer's own time aside. */
+export function sameData(shown: string, fresh: string): boolean {
+	if (shown === fresh) return true;
+	const a = withoutVolatile(shown);
+	return a !== null && a === withoutVolatile(fresh);
+}
 
 /** One entry per data URL, including SvelteKit's invalidated pattern (it decides which nodes
  *  come back as "skip", so a copy is only right for the same pattern). */
@@ -211,10 +252,11 @@ function cacheable(res: Response, body: string): boolean {
  *  fresh one. Everything it does not recognise goes straight through. */
 export function createInstantFetch(deps: InstantDeps) {
 	const store = new Map<string, InstantEntry>();
-	// Back copies (2026-12-10): the last data of every other page, kept in the tab only for a
-	// Back or Forward visit to it, keyed by `backKey` with the pattern each was asked with.
-	// Never answered for a forward visit, and a page shown from here holds its presses until
-	// the fresh data has been checked (onHeld, onChecked), so nobody acts on an old copy.
+	// Page copies (2026-12-10): the last data of every page this tab has loaded, kept in the tab
+	// only, keyed by `backKey` with the pattern each was asked with. Any visit to the page (a
+	// tap, Back or Forward, a preload) is answered from it at once and checked behind it; a page
+	// people act on holds its presses until that check lands (onHeld, onChecked), so nobody
+	// acts on an old copy.
 	const back = new Map<string, InstantEntry & { mask: string }>();
 	let owner: string | null = null;
 	// The page being refreshed in place, and until when its reads skip the store. Other pages'
@@ -279,7 +321,7 @@ export function createInstantFetch(deps: InstantDeps) {
 			}
 			if (isInstantMemory(path)) put(key, res, body);
 			putBack(url, res, body);
-			changed = body !== shown.body;
+			changed = !sameData(shown.body, body);
 			if (changed) deps.onFresh(path);
 		} catch {
 			// Offline or failed: what is shown stays; the next visit asks again.
@@ -288,7 +330,7 @@ export function createInstantFetch(deps: InstantDeps) {
 		}
 	}
 
-	/** A Back or Forward visit: the last copy of this page, cut to the pattern asked for. */
+	/** Any visit: the last copy of this page, cut to the pattern asked for. */
 	function backCopy(url: URL): Response | null {
 		const hit = back.get(backKey(url));
 		if (!hit) return null;
@@ -344,14 +386,14 @@ export function createInstantFetch(deps: InstantDeps) {
 		if (!url.pathname.endsWith(DATA)) return deps.fetch(input, init);
 		const page = dataPagePath(url.pathname);
 		const refreshing = deps.now() < freshUntil && page === freshPath;
-		if (!refreshing && deps.isHistory?.(page)) {
+		if (!refreshing) {
 			const copy = backCopy(url);
 			if (copy) return copy;
 		}
 		if (!isInstantMemory(page)) {
 			const res = await deps.fetch(input, init);
 			note(res);
-			// Kept for Back only, read without holding back the response (it may stream).
+			// Kept as the page's copy, read without holding back the response (it may stream).
 			void res
 				.clone()
 				.text()
