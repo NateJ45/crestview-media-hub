@@ -265,8 +265,13 @@
 		areas.some((a) => a.items.some((i) => i.href === ACADEMY)) && current(path, ACADEMY)
 	);
 	type TreeRow = { href: string; label: string };
-	const academyRows = $derived<TreeRow[]>(academyTabs(roles));
-	const academyLit = $derived(inAcademy ? academyPlace(path).tab : undefined);
+	// The Academy row IS the home, so its tree lists the other places only; on the home the row
+	// itself stays lit (no sub-row holds the mark).
+	const academyRows = $derived<TreeRow[]>(academyTabs(roles).filter((t) => t.href !== ACADEMY));
+	const academyLit = $derived.by(() => {
+		const tab = inAcademy ? academyPlace(path).tab : undefined;
+		return academyRows.some((r) => r.href === tab) ? tab : undefined;
+	});
 	let treeHand = $state<Record<string, boolean>>({});
 	const treeOpen = (id: string) => treeHand[id] ?? stored[`tree:${id}`] ?? false;
 	function toggleTree(id: string) {
