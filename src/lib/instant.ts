@@ -102,6 +102,12 @@ export function viewerMark(): string | null {
 	return viewer;
 }
 
+/** A pushed change refreshes at most this many copies (the pages used last), this far apart:
+ *  more kept the network busy for half a minute on a big menu (2026-12-11, PR 771). */
+export const REFRESH_MAX = 6;
+export const REFRESH_GAP_MS = 1000;
+const newest = (list: { at: number }[]) => Math.max(...list.map((e) => e.at));
+
 /**
  * Writes that change nothing a kept page shows in a way that matters before its fresh data
  * lands (every copy shown is followed by a fresh read in the same visit): chat, read and seen
@@ -542,10 +548,14 @@ export function createInstantFetch(deps: InstantDeps) {
 		/** Something the pages read changed on the server (the rota room says so, 2026-12-11):
 		 *  bring every copy whose data depends on `dep` up to date, quietly, one at a time, so the
 		 *  next tap is current as well as fast. `skip` is the page on screen, which reloads itself. */
-		async refreshCopies(dep: string, skip?: string, gapMs = 300) {
+		async refreshCopies(dep: string, skip?: string, gapMs = REFRESH_GAP_MS) {
 			const needle = JSON.stringify(dep);
+			// Only the few pages used last (a phone pays for every request, and the gaps let the
+			// network go quiet between them); the rest are checked as usual when they are opened.
 			const targets = [...back.entries()]
 				.filter(([key, list]) => key !== skip && list.some((e) => e.body.includes(needle)))
+				.sort(([, a], [, b]) => newest(b) - newest(a))
+				.slice(0, REFRESH_MAX)
 				.map(([key, list]) => ({ key, mask: list[list.length - 1].mask }));
 			for (const t of targets) {
 				const url = new URL(t.key, deps.origin);

@@ -11,7 +11,8 @@ import {
 	narrowData,
 	sameData,
 	WARM_PATHS,
-	WHO_HEADER
+	WHO_HEADER,
+	REFRESH_MAX
 } from './instant';
 import { KEPT_MAX_PAGES, trimKept, type CopyStore, type KeptCopy } from './instant-store';
 
@@ -660,5 +661,21 @@ describe('a pushed change brings the copies up to date (2026-12-11)', () => {
 		expect(h.calls.slice(before)).toEqual([
 			{ url: '/my/rota/__data.json?x-sveltekit-invalidated=001', fresh: true }
 		]);
+	});
+
+	it('refreshes only the pages used last, at most REFRESH_MAX', async () => {
+		const pages: Record<string, string> = {};
+		for (let i = 0; i < REFRESH_MAX + 4; i++) pages[`/my/p${i}/__data.json`] = 'rota:data';
+		const h = backHarness(pages);
+		for (let i = 0; i < REFRESH_MAX + 4; i++) {
+			await h.visit(`/my/p${i}`);
+			await settle();
+			h.tick(1000);
+		}
+		await settle();
+		const before = h.calls.length;
+		expect(await h.inst.refreshCopies('rota:data', undefined, 0)).toBe(REFRESH_MAX);
+		// The newest first: the last pages visited.
+		expect(h.calls[before].url).toContain(`/my/p${REFRESH_MAX + 3}/`);
 	});
 });
