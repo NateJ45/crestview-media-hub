@@ -1043,6 +1043,38 @@ A static audit of full-table scans, checked against the code and with EXPLAIN QU
 - **Migration 0198** adds indexes only: `search_reads (state, updated_at)`, partial `chat_messages` indexes on `hidden_at` and `taken_down_at`, `push_items (at)`, `push_sends (sent_at)`, `notifications (created_at)`, `notification_reads (at)`, `signin_limits (window_start)`, `member_mail (state, created_at)`, `push_subscriptions (session_id)` and `confirmations (at)`. Each turns a SCAN into a SEARCH for its clean-up or count.
 - Still a scan: the oversight count in `chat.ts` that ORs `taken_down_at` with `hidden_at` (leaders only, rarely opened).
 
+## Home page, 2026-12-10
+
+`/my` was the heaviest page (live: about 96 D1 queries warm, 680 ms on the server). Measured as in
+"Team pages": local production build, `wrangler dev --local`, `D1_SIM_MS=30`, fixture leader with
+the seed (`teamFocus` on, so the home base runs), page-only data request, median of 5.
+
+| `/my`  | Before | After  |
+| ------ | ------ | ------ |
+| Server | 719 ms | 463 ms |
+| D1     | 81     | 76     |
+
+A per-query trace showed three things on the critical path, none of them the number of reads:
+
+- **The home's reads started late.** News, chat, faith, invitations, shoots and the rest waited for
+  the whole Sunday block (and its order-of-worship step) before starting. `startHomeReads`
+  (`home-data.ts`) now begins them as soon as the teams and the live run are known, and the job
+  path's resume read (`loadResume`) as soon as the path is. `loadHomeData` takes what was started.
+- **The chat card was six rounds deep.** `listRooms` read the made rooms, then the asks, then the
+  unread counts, then the direct messages, then the places in turn; the made rooms, asks, direct
+  messages and places now start together. `isMinorNow` read the record and the linked children one
+  after the other (now together), and `entry` starts it beside the settings. `chatHomeFor` asks
+  for the newest announcement as soon as the room list is known. Every chat page gains the first two.
+- **The job path waited for the workspace.** `nextLearningStep` read the paths, then the passed
+  courses, and only started once the workspace answered. `learningPaths` reads all of it at once
+  and `/my` picks the step (`nextStepFrom`) when the workspace is known.
+
+Also `liveAway` (`away-store.ts`) is one statement filtered in code, so the five different away
+spans a page asks for share one read (the live rows are few).
+
+Left: the hook's five rounds before the load (about 280 ms with the simulation) are now more than
+half of `/my`; the home reads still wait for the teams and live run before starting (one round).
+
 ## Smart Placement (tried 2026-12-03, off)
 
 Smart Placement (`placement: { mode: "smart" }`) lets Cloudflare run the Worker somewhere other
