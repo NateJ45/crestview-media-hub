@@ -121,6 +121,7 @@ if (typeof window !== 'undefined') {
 	const WARM_GAP_MS = 350;
 	/** At most this many places per round, the menu's own order (the first are the likeliest). */
 	const WARM_MAX = 10;
+	const WORKSPACE_HOMES = ['/my', '/admin', '/worship', '/worship-team'];
 	/** Copies last ten minutes (TTL_MS): while the tab is in use, and on coming back to it after
 	 *  this long, the places are got ready again. */
 	const WARM_STALE_MS = 8 * 60_000;
@@ -138,7 +139,11 @@ if (typeof window !== 'undefined') {
 			if (RECORDS_ON_OPEN.includes(path) || preloadDataFor(path) === 'off') continue;
 			seen.add(path);
 		}
-		return [...seen].slice(0, WARM_MAX);
+		// The other workspace's home first (crossing from Leaders to My Sundays and back asks for
+		// that frame too, so its copy is the one a menu round is least likely to hold already).
+		const homes = [...seen].filter((p) => WORKSPACE_HOMES.includes(p));
+		const rest = [...seen].filter((p) => !WORKSPACE_HOMES.includes(p));
+		return [...homes, ...rest].slice(0, WARM_MAX);
 	}
 
 	async function warm() {

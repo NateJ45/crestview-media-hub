@@ -185,6 +185,8 @@ export function narrowData(body: string, have: string, want: string): string | n
 /** How long a copy may be shown first (ten minutes since 2026-12-10, was five). */
 export const TTL_MS = 10 * 60_000;
 export const MAX_ENTRIES = 30;
+/** Page copies kept per page, one per invalidated pattern. */
+export const MASKS_PER_PAGE = 3;
 export const MAX_BYTES = 1_000_000;
 /** After a refresh starts, reads skip the store for this long. */
 export const FRESH_WINDOW_MS = 4000;
@@ -257,7 +259,11 @@ export function createInstantFetch(deps: InstantDeps) {
 	// tap, Back or Forward, a preload) is answered from it at once and checked behind it; a page
 	// people act on holds its presses until that check lands (onHeld, onChecked), so nobody
 	// acts on an old copy.
-	const back = new Map<string, InstantEntry & { mask: string }>();
+	// Several per page, one per invalidated pattern (at most MASKS_PER_PAGE, newest last): a visit
+	// from inside the workspace asks for the page alone ('001'), a crossing from the other one
+	// asks for its frame too ('011'), and the narrow answer must not push out the wide copy the
+	// crossing needs (2026-12-10).
+	const back = new Map<string, (InstantEntry & { mask: string })[]>();
 	let owner: string | null = null;
 	// The page being refreshed in place, and until when its reads skip the store. Other pages'
 	// copies stay usable: a press elsewhere during a refresh is still answered at once.
@@ -299,8 +305,11 @@ export function createInstantFetch(deps: InstantDeps) {
 	function putBack(url: URL, res: Response, body: string) {
 		if (!cacheable(res, body) || keepsNoBackCopy(dataPagePath(url.pathname))) return;
 		const key = backKey(url);
+		const mask = url.searchParams.get(INVALIDATED) ?? '';
+		const list = (back.get(key) ?? []).filter((e) => e.mask !== mask);
+		list.push({ ...entry(res, body), mask });
 		back.delete(key);
-		back.set(key, { ...entry(res, body), mask: url.searchParams.get(INVALIDATED) ?? '' });
+		back.set(key, list.slice(-MASKS_PER_PAGE));
 		while (back.size > MAX_ENTRIES) back.delete(back.keys().next().value as string);
 	}
 
@@ -332,14 +341,19 @@ export function createInstantFetch(deps: InstantDeps) {
 
 	/** Any visit: the last copy of this page, cut to the pattern asked for. */
 	function backCopy(url: URL): Response | null {
-		const hit = back.get(backKey(url));
-		if (!hit) return null;
-		if (deps.now() - hit.at >= TTL_MS) {
-			back.delete(backKey(url));
-			return null;
+		const key = backKey(url);
+		const live = (back.get(key) ?? []).filter((e) => deps.now() - e.at < TTL_MS);
+		if (live.length) back.set(key, live);
+		else back.delete(key);
+		// The newest copy that holds every node asked for.
+		const want = url.searchParams.get(INVALIDATED) ?? '';
+		let hit: (InstantEntry & { mask: string }) | null = null;
+		let body: string | null = null;
+		for (let i = live.length - 1; i >= 0 && body === null; i--) {
+			body = narrowData(live[i].body, live[i].mask, want);
+			if (body !== null) hit = live[i];
 		}
-		const body = narrowData(hit.body, hit.mask, url.searchParams.get(INVALIDATED) ?? '');
-		if (body === null) return null;
+		if (!hit || body === null) return null;
 		const path = dataPagePath(url.pathname);
 		// A read page (isInstantMemory) has nothing to press that writes: no hold needed.
 		const hold = !isInstantMemory(path);

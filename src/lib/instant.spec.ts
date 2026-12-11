@@ -410,6 +410,22 @@ describe('Back and Forward show the last copy', () => {
 		expect(body.nodes).toEqual([{ type: 'skip' }, { type: 'skip' }, node('home')]);
 	});
 
+	it('keeps the wide copy a workspace crossing needs when a narrow visit comes after it', async () => {
+		const h = backHarness({ '/my/__data.json': 'home' });
+		await h.visit('/my', '011'); // a crossing from the leaders' area (or its warm-up)
+		await settle();
+		await h.visit('/my', '001'); // a visit from inside the team area
+		await settle();
+		const calls = h.calls.length;
+		const body = JSON.parse(await (await h.visit('/my', '011')).text());
+		expect(body.nodes).toEqual([{ type: 'skip' }, node('frame'), node('home')]);
+		await settle();
+		// Answered from memory; the only request is the check behind it.
+		expect(h.calls.slice(calls)).toEqual([
+			{ url: '/my/__data.json?x-sveltekit-invalidated=011', fresh: true }
+		]);
+	});
+
 	it('keeps no copy of a live run, quiz, exam or the record form, and none after a write', async () => {
 		const h = backHarness({});
 		for (const p of [
