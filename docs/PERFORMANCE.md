@@ -1131,12 +1131,27 @@ other sessions' builds, so drawing is slower than on a quiet machine):
 | A tap to a page (Rota, To-dos, Details, Insights, Settings, Team) | 0.5 to 1.5 s                | 0.25 to 0.46 s drawn                                                        |
 | This Sunday                                                       | 0.5 to 1 s                  | 0.18 s drawn, presses free at 0.5 s                                         |
 | `/admin` from `/my`                                               | 1.5 to 3 s                  | 0.13 s drawn, presses free at 2 s (the copy read as changed)                |
-| `/my` from `/admin`                                               | about 1.5 s                 | 1.1 s: no copy held the frame nodes that crossing asks for                  |
+| `/my` from `/admin`                                               | about 1.5 s                 | 1.1 s, then 62 to 76 ms after PRs 766 and 767 (below)                       |
 | The data behind a held copy                                       |                             | about 1 ms                                                                  |
 
-With the data answered from memory, what is left of a tap is drawing the page. Next: a copy of
-each workspace's frame so the crossing back to `/my` draws from memory too, and the render cost
-of the biggest pages (a 4.7-second forced layout was measured on the full rota under load).
+With the data answered from memory, what is left of a tap is drawing the page.
+
+The crossing back to `/my` was fixed the same night in two steps. PR 766 keeps one copy per
+invalidated pattern, so a visit inside the team area no longer pushes out the wider copy a
+crossing asks for. PR 767 found the real thief: the sidebar clock's `HEAD /robots.txt` on every
+page counted as a write and emptied every copy. Live after both (quiet machine):
+
+| Where                    | Drawn        | Presses free (the check behind the copy) |
+| ------------------------ | ------------ | ---------------------------------------- |
+| `/admin` from `/my`      | 73 to 139 ms | 0.9 to 3.2 s                             |
+| `/my` from `/admin`      | 62 to 76 ms  | 0.7 to 3.9 s                             |
+| A tap inside a workspace | 91 to 332 ms | at once on read pages                    |
+
+Render cost was measured too: on a quiet machine a warmed tap draws in 50 to 70 ms and the full
+rota costs about 150 ms of script, so no render work was needed (the 4.7-second layout earlier was
+a starved CPU). What still waits is the press hold on pages people act on: buttons wait for the
+check behind the copy, which is the page's whole server load (0.5 to 1.5 s, longer when it reads
+as changed and reloads).
 
 After a deploy the first opening goes to the network: the old worker never shows a saved screen
 from the newer build (`builtBy`). The app takes the new worker on the next quiet moment or link
