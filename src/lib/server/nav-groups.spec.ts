@@ -34,6 +34,14 @@ describe('nav_groups', () => {
 		expect(n.n).toBe(0);
 	});
 
+	it('keeps the sidebar tree arrows, and only real tree ids', async () => {
+		expect(await setNavGroup(db, 'Sam', 'tree:learn', true)).toBe(true);
+		expect(await setNavGroup(db, 'Sam', 'tree:people', true)).toBe(true);
+		expect(await setNavGroup(db, 'Sam', 'tree:nope', true)).toBe(false);
+		expect(await setNavGroup(db, 'Sam', 'tree:', true)).toBe(false);
+		expect(await getNavGroups(db, 'Sam')).toEqual({ 'tree:learn': true, 'tree:people': true });
+	});
+
 	it('keys guests by their own key', async () => {
 		await setNavGroup(db, 'guest:abc', 'work', true);
 		expect(await getNavGroups(db, 'guest:abc')).toEqual({ work: true });

@@ -2,9 +2,9 @@
 	// The shared top of every Academy view (/my/learn, Job paths, Progress, Practice, Churchfront
 	// and the guides home): the view's own title as the one h1 with "Academy" as the breadcrumb
 	// above it (so the tab title, the screen reader and search all say which page this is), the
-	// view's own line, and the same tabs everywhere (`academyTabs`). From 1024px, when the
-	// sidebar shows the Academy's places as rows (`data-academy-rows`), the tab strip steps
-	// aside: one navigation on screen, never two.
+	// view's own line, and the same tabs everywhere (`academyTabs`). The strip is always there at
+	// every width (2026-12-10): the sidebar's arrow on the Academy is only a shortcut to the same
+	// places (DESIGN.md "Sidebar tree").
 	import { onMount, type Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { warmAcademy } from '#lib/learn-preload.js';
@@ -79,11 +79,6 @@
 	/* A deep page shows no Academy places on a phone: back is the way out. */
 	@media (max-width: 1023.98px) {
 		.acad-tabs.deep {
-			display: none;
-		}
-	}
-	@media (min-width: 1024px) {
-		:global([data-app-shell]:has([data-academy-rows])) .acad-tabs {
 			display: none;
 		}
 	}
