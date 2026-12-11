@@ -47,7 +47,7 @@ npm run ui:a11y -- --url http://127.0.0.1:4391 --coord <Pat's cookie> --voluntee
 node scripts/pwa-check.mjs --url http://127.0.0.1:4391 --first <cookie> --second <cookie>   # signs the first out: fresh cookies each run
 ```
 
-**The WCAG 2.2 AA scan** (`ui:a11y`, added 2026-12-04) runs axe-core's `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` rules on the public pages, `/sign-in` and every page in `scripts/ui-routes.mjs` as Sam and as Pat, each in five views: 375 wide light Standard text (`phone-light`), 1280 wide dark (`desk-dark`), 375 wide Large text (`phone-large`) and, since 2026-12-05, 768 wide light (`tablet-light`) and 1440 wide dark (`wide-dark`), set by the `theme` and `text` cookies, with reduced motion; `--views` picks some of them. Both it and `ui:align` wait for the page to load and then at most five seconds for the network to go quiet, because a chat room keeps asking for news and never does. A target axe calls "partially obscured" (it sat under the sticky phone bar at the scroll position axe saw) is scrolled to the middle of the screen and checked again, and counts only if it still fails. It prints each problem once with the views it showed in, and writes them as JSON to `A11Y_OUT` if set (CI keeps `e2e-output/ui-a11y.json`). A known false alarm goes in `scripts/ui-a11y-allow.json` (`rule`, optional `route` and `target`, and a `reason`, which is required); never allow a real problem to make the run green without a dated entry that names where it is written up and says to remove it once fixed (the 14 entries of 2026-12-05 are the open findings in `docs/HUB-AUDIT-2026-12-05.md` "Found by the checks"). Like the rest of e2e it is **not** a required check, on Nathan's word ("don't make them required so we can choose whether to make changes or not"): a red `e2e (a11y)` or `e2e (walk)` is a list to look at, never a merge block, and nobody should add it, or Lighthouse, to the ruleset without asking him. axe cannot judge every 2.2 rule; how the hub meets the rest is in DESIGN.md "Accessibility: WCAG 2.2 AA".
+**The WCAG 2.2 AA scan** (`ui:a11y`, added 2026-12-04) runs axe-core's `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` rules on the public pages, `/sign-in` and every page in `scripts/ui-routes.mjs` as Sam and as Pat, each in five views: 375 wide light Standard text (`phone-light`), 1280 wide dark (`desk-dark`), 375 wide Large text (`phone-large`) and, since 2026-12-05, 768 wide light (`tablet-light`) and 1440 wide dark (`wide-dark`), set by the `theme` and `text` cookies, with reduced motion; `--views` picks some of them. Its browser context sets `bypassCSP` (axe goes in as an inline script and the page CSP is enforced); nothing else does. Both it and `ui:align` wait for the page to load and then at most five seconds for the network to go quiet, because a chat room keeps asking for news and never does. A target axe calls "partially obscured" (it sat under the sticky phone bar at the scroll position axe saw) is scrolled to the middle of the screen and checked again, and counts only if it still fails. It prints each problem once with the views it showed in, and writes them as JSON to `A11Y_OUT` if set (CI keeps `e2e-output/ui-a11y.json`). A known false alarm goes in `scripts/ui-a11y-allow.json` (`rule`, optional `route` and `target`, and a `reason`, which is required); never allow a real problem to make the run green without a dated entry that names where it is written up and says to remove it once fixed (the 14 entries of 2026-12-05 are the open findings in `docs/HUB-AUDIT-2026-12-05.md` "Found by the checks"). Like the rest of e2e it is **not** a required check, on Nathan's word ("don't make them required so we can choose whether to make changes or not"): a red `e2e (a11y)` or `e2e (walk)` is a list to look at, never a merge block, and nobody should add it, or Lighthouse, to the ruleset without asking him. axe cannot judge every 2.2 rule; how the hub meets the rest is in DESIGN.md "Accessibility: WCAG 2.2 AA".
 
 Set `PW_TRACE_DIR=<folder>` to keep traces locally too. `ui:space` measures gaps and sizes in layout pixels, so a reveal still settling at 96% scale is not read as a 7px gap.
 
@@ -89,7 +89,7 @@ that set their own keep them: the file routes' nosniff, the guide SVG sandbox CS
 (`same-origin` referrer) and `/cal` (`no-referrer`). Files served by Workers assets (`static/`,
 `/_app/`) do not pass through the hook.
 
-The page Content Security Policy is **report-only** for now: `src/lib/csp.ts`, passed to
+The page Content Security Policy is **enforced** (since 2026-12-10; report-only from 2026-12-03): `src/lib/csp.ts`, passed to
 `sveltekit({ csp })` in `vite.config.ts` (nonces for SvelteKit's inline scripts and the two in
 `src/app.html`). It allows the hub itself (GSAP and three.js are bundled), Google Fonts, YouTube
 thumbnails, `data:` and `blob:` pictures, the Subsplash and YouTube players, Cloudflare Web
@@ -106,10 +106,16 @@ logged. Each report is one Workers Logs line such as
 blocked origin (or `inline`, `eval`, `data:`), never the page address, a path or a query. To read
 them: Cloudflare dashboard, Workers, `crestview-media-hub`, Logs, filter on `csp`.
 
-Switching to enforcing (due 2026-12-10, one week after the deploy): if the week's logs show no
-line for a real page, move the directives in `vite.config.ts` from `reportOnly` to `directives`
-(keep `report-uri`; no `report-to`, which makes Chrome drop `report-uri` and whose batches never arrived in testing), check home, sign-in, `/my`, `/admin`, a guide with a
-picture, the 3D desk and This Sunday live with the console open, and deploy.
+Switched to enforcing on 2026-12-10: `vite.config.ts` passes the directives as `directives`, not
+`reportOnly`; `report-uri` stays, and there is no `report-to` (it makes Chrome drop `report-uri`,
+and its batches never arrived in testing). The week of report-only logs (116 reports, read with
+the Workers observability query) named no missing origin: `script-src` `eval` on 2026-12-04
+across every page and none since, inline scripts on 2026-12-09 on signed-out pages only, one
+`api.github.com` `connect-src`, one `frame-src` with nothing blocked. None of it comes from the
+hub's own code (no `eval` or `new Function` in `src/`; every inline script on the live pages
+carries the nonce), so it reads as browser extensions. A violation line now says
+`"mode":"enforce"`. To undo in a hurry, change `directives` back to `reportOnly` in
+`vite.config.ts`, merge, and let the deploy run.
 
 ## Edge cache (2026-12-05)
 
@@ -146,9 +152,10 @@ UPDATING`) while it asks the Worker for a new one in the background: a visitor a
   on a public page fetched with no cookies. Local
   `wrangler dev` has no edge cache, so local runs and e2e always reach the Worker.
 - A kept page repeats one CSP nonce to every visitor for as long as its copy is served (300
-  seconds fresh, up to a day more on a quiet page). The CSP is
-  report-only and these pages reflect nothing from the request, so this is accepted; if the CSP
-  is switched to enforcing, look again at hash mode for the public pages.
+  seconds fresh, up to a day more on a quiet page). The CSP has been
+  enforced since 2026-12-10; these pages reflect nothing from the request, so a repeated nonce
+  cannot be used to inject a script and this is accepted. Hash mode for the public pages stays
+  an option if that ever changes.
 
 ## Layout
 
