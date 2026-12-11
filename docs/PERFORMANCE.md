@@ -1442,7 +1442,10 @@ Video posters were then the biggest picture cost: each had one JPEG and no small
 library", Poster small sizes), and the browser picks one (`src/lib/poster.ts`), counting device
 pixels only up to 2: a poster shows for a moment before the clip plays over it, and at 3x every
 phone would otherwise fall back to the JPEG. Live poster bytes before, every poster a page names:
-home 508 KB, `/creative` 1,013 KB, `/worship` 307 KB. The emails keep the JPEGs on purpose.
+home 508 KB, `/creative` 1,013 KB, `/worship` 307 KB. After `scripts/media-small.mjs` gave all 43 own
+posters their copies (their JPEGs came to 6,059 KB, the 800 px WebPs to 1,729 KB), the posters a
+375 px phone at 2x picks: home 269 KB, `/creative` 358 KB, `/worship` 129 KB. The stained-glass
+poster went from 326 KB to 55 KB. The emails keep the JPEGs on purpose.
 
 ### Bundles
 
