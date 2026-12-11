@@ -1211,7 +1211,22 @@ So the rail was nearly all of it, and none of it draws the frame.
 The awaited part's time in the same run went from 217 to 344 ms to 45 to 97 ms for a leader (in
 process, so overlapping reads overlap fully; the live numbers are below).
 
-Live, after the deploy: the numbers go in the next commit, read from the data requests of `/admin` and `/my`.
+Live, after the deploy (Nathan's leader account in Chrome, data requests with the frame forced to
+re-run as on a change of workspace, three each, Server-Timing `queries` and `total`; a cache-buster
+on each, since the service worker now answers a repeated `__data.json` from its copy):
+
+| Data request                     | Queries before | Queries after | Server `total` after |
+| -------------------------------- | -------------: | ------------: | -------------------: |
+| Leaders frame alone (`/admin`)   |      about 200 |      17 to 19 |        192 to 279 ms |
+| Team frame alone (`/my`)         |      about 200 |      15 to 25 |        249 to 366 ms |
+| `/admin`, frame and page         |            237 |     78 to 110 |        483 to 776 ms |
+| `/my`, frame and page            |            299 |    107 to 130 |      622 to 1,698 ms |
+| `/my/learn/team`, frame and page |            218 |      18 to 37 |        181 to 475 ms |
+
+The frame is now a small part of a workspace change; what is left is each page's own load
+(`/admin` alone was 71 to 101 queries, `/my` alone 79 to 127), which the page sessions own. The
+streamed rail's reads (about 100 for a leader) still run after each of these responses, so
+back-to-back requests like these load D1 more than a person moving around does.
 
 Left: the streamed rail still costs about 100 round trips a leader each time the frame re-runs
 (the bell's 15+ sources and the Needs you queue's 25). It no longer holds up the page, but it
