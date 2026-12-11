@@ -4,14 +4,12 @@
 	// below it one Sunday at a time as a list. A seat opens a pick list: people who play that
 	// position first, each with neutral warning words that never block the save. Every save is one
 	// guarded write; Undo is the same write the other way round.
-	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import {
 		Button,
 		Card,
 		EmptyState,
 		Field,
-		Hidden,
 		Sheet,
 		StatusChip,
 		Table
@@ -27,11 +25,14 @@
 	} from '#lib/band.js';
 	import { covers } from '#lib/away-dates.js';
 	import { draftBand } from '#lib/band-draft.js';
+	import RowSelect from '#lib/components/admin/RowSelect.svelte';
+	import Switch from '#lib/components/ui/Switch.svelte';
+	import { saveDetails, setNeeded, setSeat } from '#lib/band-client.js';
 	import AdminHeader from '../../AdminHeader.svelte';
 	import { fmtDay } from '../../format.js';
 	import type { PageProps } from './$types';
 
-	let { data, form }: PageProps = $props();
+	let { data }: PageProps = $props();
 
 	type Service = (typeof data.services)[number];
 	type Seat = Service['seats'][number];
@@ -129,33 +130,58 @@
 	const seatOf = (s: Service, positionId: string, n: number) =>
 		s.seats.find((x) => x.positionId === positionId && x.seat === n);
 
-	// The pick list.
-	let pick = $state<{ serviceKey: string; positionId: string; seat: number } | null>(null);
-	let pickOpen = $state(false);
-	const pickService = $derived(data.services.find((s) => s.key === pick?.serviceKey));
-	const pickSeat = $derived(
-		pickService && pick ? seatOf(pickService, pick.positionId, pick.seat) : undefined
-	);
+	// A seat is a select on the seat: people who play the position first, each with their level in
+	// words and any neutral warning words (never blocking), then "Open". Saved on the pick.
 	const LEVEL_ORDER: Record<string, number> = { leads: 0, plays: 1, learning: 2 };
-	const candidates = $derived.by(() => {
-		if (!pick || !pickService || !pickSeat) return [];
-		return data.members
+	function seatOptions(s: Service, seat: Seat) {
+		const list = data.members
 			.map((m) => ({
 				rota: m.rota,
-				level: (m.skills[pick!.positionId] ?? null) as SkillLevel | null,
-				warnings: warningsFor(pickService, pickSeat, m.rota)
+				level: (m.skills[seat.positionId] ?? null) as SkillLevel | null,
+				warnings: warningsFor(s, seat, m.rota)
 			}))
 			.sort(
 				(a, b) =>
 					(a.level ? LEVEL_ORDER[a.level] : 3) - (b.level ? LEVEL_ORDER[b.level] : 3) ||
 					a.rota.localeCompare(b.rota)
 			);
-	});
-	function open(s: Service, seat: Seat) {
-		if (!data.canManage) return;
-		pick = { serviceKey: s.key, positionId: seat.positionId, seat: seat.seat };
-		pickOpen = true;
+		const out = [
+			{ value: '', label: seat.optional ? 'Open, optional' : 'Open' },
+			...list.map((c) => ({
+				value: c.rota,
+				label: `${nameOf(c.rota)}, ${c.level ? SKILL_LABELS[c.level] : 'not marked for this'}${c.warnings
+					.filter((w) => w.kind !== 'position')
+					.map((w) => `, ${w.word}`)
+					.join('')}`
+			}))
+		];
+		// Someone who holds it but is no longer on the band still shows, so the select tells the truth.
+		if (seat.person && !out.some((o) => o.value === seat.person))
+			out.push({ value: seat.person, label: nameOf(seat.person) });
+		return out;
 	}
+	function pickSeat(s: Service, seat: Seat, person: string) {
+		const words = seatWords(seat.positionId, seat.seat);
+		return setSeat({
+			serviceKey: s.key,
+			positionId: seat.positionId,
+			seat: seat.seat,
+			was: seat.person,
+			person,
+			version: String(seat.version),
+			words: person ? `${nameOf(person)} is on ${words}.` : `${words} left open.`
+		});
+	}
+	const serviceVersion = (key: string) => () => serviceOf(key)?.version ?? 0;
+	const toggleNeeded = (s: Service, on: boolean) =>
+		setNeeded(
+			s.key,
+			on,
+			serviceVersion(s.key),
+			on
+				? `The band is needed for ${fmtDay(s.date)}, ${label(s)}.`
+				: `No band for ${fmtDay(s.date)}, ${label(s)}.`
+		);
 
 	// Details of one service.
 	let detailKey = $state('');
@@ -165,40 +191,45 @@
 		detailKey = s.key;
 		detailOpen = true;
 	}
-	const closeAfter = (close: () => void) => () => async (o: { update: () => Promise<void> }) => {
-		await o.update();
-		close();
-	};
 </script>
 
 {#snippet seatButton(s: Service, seat: Seat)}
 	{@const ws = seat.person ? warningsFor(s, seat, seat.person) : []}
-	<button
-		type="button"
-		class="band-seat"
-		class:held={!!seat.person}
-		disabled={!data.canManage}
-		onclick={() => open(s, seat)}
-	>
-		<!-- The visible words lead the name (WCAG 2.5.3); the context follows, read but not shown. -->
-		{#if seat.person}
-			<span class="band-who">{nameOf(seat.person)}</span>
-			{#each ws as w (w.kind)}
+	{#if data.canManage}
+		<div class="band-seat-cell">
+			{#key `${seat.person}|${seat.version}`}
+				<RowSelect
+					value={seat.person}
+					label="{posName(seat.positionId)}{seat.seat > 1 ? ` ${seat.seat}` : ''}, {label(
+						s
+					)}, {fmtDay(s.date)}"
+					options={seatOptions(s, seat)}
+					on={!!seat.person}
+					onpick={(v) => pickSeat(s, seat, v)}
+				/>
+			{/key}
+			{#each ws.filter((w) => w.kind !== 'position') as w (w.kind)}
 				<StatusChip state="state-check" label={w.word} />
 			{/each}
-		{:else}
-			<StatusChip
-				state="state-needed"
-				variant="dashed"
-				label={seat.optional ? 'Open, optional' : 'Open'}
-			/>
-		{/if}
-		<span class="visually-hidden">
-			, {posName(seat.positionId)}{seat.seat > 1 ? ` ${seat.seat}` : ''}, {label(s)}, {fmtDay(
-				s.date
-			)}
-		</span>
-	</button>
+		</div>
+	{:else}
+		<div class="band-seat held">
+			{#if seat.person}
+				<span class="band-who">{nameOf(seat.person)}</span>
+			{:else}
+				<StatusChip
+					state="state-needed"
+					variant="dashed"
+					label={seat.optional ? 'Open, optional' : 'Open'}
+				/>
+			{/if}
+			<span class="visually-hidden">
+				, {posName(seat.positionId)}{seat.seat > 1 ? ` ${seat.seat}` : ''}, {label(s)}, {fmtDay(
+					s.date
+				)}
+			</span>
+		</div>
+	{/if}
 {/snippet}
 
 <AdminHeader>
@@ -213,27 +244,6 @@
 		{/if}
 	{/snippet}
 </AdminHeader>
-
-{#if form?.message}
-	<div class="cluster receipt" role="status">
-		<span>{form.message}</span>
-		{#if form.undo}
-			<form method="POST" action="?/slot" use:enhance class="cluster tight">
-				<Hidden
-					fields={{
-						serviceKey: form.undo.serviceKey,
-						positionId: form.undo.positionId,
-						seat: String(form.undo.seat),
-						person: form.undo.person,
-						expected: form.undo.expected,
-						undo: 'yes'
-					}}
-				/>
-				<Button variant="quiet" size="sm" type="submit">Undo</Button>
-			</form>
-		{/if}
-	</div>
-{/if}
 
 {#if !data.canManage}
 	<p class="adm-meta">You can see the band's plan here. A worship leader changes it.</p>
@@ -397,10 +407,15 @@
 					<li class="band-line">
 						<span class="band-pos">{fmtDay(s.date)}, {label(s)}</span>
 						{#if data.canManage}
-							<form method="POST" action="?/needed" use:enhance>
-								<Hidden fields={{ serviceKey: s.key, version: String(s.version), needed: 'yes' }} />
-								<Button variant="secondary" size="sm" type="submit">Needs a band</Button>
-							</form>
+							<Button
+								variant="secondary"
+								size="sm"
+								type="button"
+								onclick={() => toggleNeeded(s, true)}
+							>
+								Needs a band
+								<span class="visually-hidden">, {fmtDay(s.date)}, {label(s)}</span>
+							</Button>
 						{:else}
 							<StatusChip label="No band" />
 						{/if}
@@ -410,62 +425,6 @@
 		</Card>
 	{/if}
 {/if}
-
-<Sheet
-	bind:open={pickOpen}
-	title={pick ? `Who plays ${posName(pick.positionId)}` : 'Pick someone'}
-	subtitle={pickService ? `${fmtDay(pickService.date)}, ${label(pickService)}` : undefined}
->
-	{#if pick && pickSeat}
-		{#if !candidates.length}
-			<EmptyState title="Nobody is on the band yet" icon="user-plus">
-				Add people on the People tab first.
-			</EmptyState>
-		{/if}
-		<ul class="ui-list">
-			{#each candidates as c (c.rota)}
-				<li>
-					<form method="POST" action="?/slot" use:enhance={closeAfter(() => (pickOpen = false))}>
-						<Hidden
-							fields={{
-								serviceKey: pick.serviceKey,
-								positionId: pick.positionId,
-								seat: String(pick.seat),
-								person: c.rota,
-								expected: pickSeat.person,
-								version: String(pickSeat.version)
-							}}
-						/>
-						<button type="submit" class="band-cand" aria-current={pickSeat.person === c.rota}>
-							<span class="band-who">{nameOf(c.rota)}</span>
-							<span class="adm-meta">
-								{c.level ? SKILL_LABELS[c.level] : 'Not marked for this'}
-							</span>
-							{#each c.warnings.filter((w) => w.kind !== 'position') as w (w.kind)}
-								<StatusChip state="state-check" label={w.word} />
-							{/each}
-						</button>
-					</form>
-				</li>
-			{/each}
-		</ul>
-		{#if pickSeat.person}
-			<form method="POST" action="?/slot" use:enhance={closeAfter(() => (pickOpen = false))}>
-				<Hidden
-					fields={{
-						serviceKey: pick.serviceKey,
-						positionId: pick.positionId,
-						seat: String(pick.seat),
-						person: '',
-						expected: pickSeat.person,
-						version: String(pickSeat.version)
-					}}
-				/>
-				<Button variant="secondary" full type="submit">Leave this seat open</Button>
-			</form>
-		{/if}
-	{/if}
-</Sheet>
 
 <Sheet
 	bind:open={draftOpen}
@@ -491,24 +450,26 @@
 					{#each x.warnings as w (w.kind)}
 						<StatusChip state="state-check" label={w.word} />
 					{/each}
-					<form method="POST" action="?/slot" use:enhance>
-						<Hidden
-							fields={{
+					<Button
+						variant="secondary"
+						size="sm"
+						type="button"
+						onclick={() =>
+							setSeat({
 								serviceKey: x.serviceKey,
 								positionId: x.positionId,
-								seat: String(x.seat),
+								seat: x.seat,
+								was: '',
 								person: x.person,
-								expected: '',
-								version: versionOf(x.serviceKey, x.positionId, x.seat)
-							}}
-						/>
-						<Button variant="secondary" size="sm" type="submit">
-							Accept
-							<span class="visually-hidden">
-								, {nameOf(x.person)} for {seatWords(x.positionId, x.seat)}, {fmtDay(x.date)}
-							</span>
-						</Button>
-					</form>
+								version: versionOf(x.serviceKey, x.positionId, x.seat),
+								words: `${nameOf(x.person)} is on ${seatWords(x.positionId, x.seat)}.`
+							})}
+					>
+						Accept
+						<span class="visually-hidden">
+							, {nameOf(x.person)} for {seatWords(x.positionId, x.seat)}, {fmtDay(x.date)}
+						</span>
+					</Button>
 				</li>
 			{/each}
 			{#each draft.gaps.filter((x) => x.date === d) as g (`${g.serviceKey}|${g.positionId}|${g.seat}`)}
@@ -527,50 +488,62 @@
 	subtitle="Call time, rehearsal and notes"
 >
 	{#if detail}
-		<form
-			method="POST"
-			action="?/details"
-			use:enhance={closeAfter(() => (detailOpen = false))}
-			class="stack"
-		>
-			<Hidden fields={{ serviceKey: detail.key, version: String(detail.version) }} />
-			<Field
-				type="checkbox"
-				id="band-needed"
-				name="needed"
-				label="The band is needed"
-				checked={detail.needed}
-			/>
-			<Field
-				id="band-call"
-				name="callTime"
-				label="Call time"
-				value={detail.callTime}
-				max={60}
-				optional
-			/>
-			<Field
-				type="textarea"
-				id="band-rehearsal"
-				name="rehearsalAt"
-				label="Rehearsal"
-				hint="When and where, in your own words."
-				value={detail.rehearsalAt}
-				rows={2}
-				max={200}
-				optional
-			/>
-			<Field
-				type="textarea"
-				id="band-notes"
-				name="notes"
-				label="Notes"
-				value={detail.notes}
-				rows={3}
-				max={400}
-				optional
-			/>
-			<Button type="submit">Save</Button>
-		</form>
+		{@const d = detail}
+		<div class="stack">
+			{#key d.version}
+				<Switch
+					box
+					checked={d.needed}
+					label="The band is needed"
+					onchange={(on) => toggleNeeded(d, on)}
+				/>
+			{/key}
+			<form
+				class="stack"
+				onsubmit={(e) => {
+					e.preventDefault();
+					const f = new FormData(e.currentTarget);
+					saveDetails({
+						serviceKey: d.key,
+						version: String(serviceVersion(d.key)()),
+						...(d.needed ? { needed: 'yes' } : {}),
+						callTime: String(f.get('callTime') ?? ''),
+						rehearsalAt: String(f.get('rehearsalAt') ?? ''),
+						notes: String(f.get('notes') ?? '')
+					});
+				}}
+			>
+				<Field
+					id="band-call"
+					name="callTime"
+					label="Call time"
+					value={d.callTime}
+					max={60}
+					optional
+				/>
+				<Field
+					type="textarea"
+					id="band-rehearsal"
+					name="rehearsalAt"
+					label="Rehearsal"
+					hint="When and where, in your own words."
+					value={d.rehearsalAt}
+					rows={2}
+					max={200}
+					optional
+				/>
+				<Field
+					type="textarea"
+					id="band-notes"
+					name="notes"
+					label="Notes"
+					value={d.notes}
+					rows={3}
+					max={400}
+					optional
+				/>
+				<Button type="submit">Save</Button>
+			</form>
+		</div>
 	{/if}
 </Sheet>
