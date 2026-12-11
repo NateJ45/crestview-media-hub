@@ -6,6 +6,7 @@
 	// action); a leader gets "Find cover", which opens Today on /admin. Names nobody, never red,
 	// never pushed. Worked out from the rota on each load, so a filled job turns "covered" itself.
 	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import { rise } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import type { CoverLine } from '#lib/chat-crew.js';
@@ -16,20 +17,20 @@
 
 	let { lines, findCover = false }: { lines: Line[]; findCover?: boolean } = $props();
 
-	let busy = $state<Record<string, boolean>>({});
+	// The offer shows at once (DESIGN.md "Saves that show at once"): the line says "You offered"
+	// before the hub answers, and goes back with an error toast if it refuses.
+	const made = new Overlay<boolean>();
+	const offerOf = (l: Line) => (made.shown(l.slot, false) ? 'made' : l.offer);
 
 	function opts(slot: string) {
-		return {
-			busy: (b: boolean) => (busy[slot] = b),
+		return made.enhance(slot, true, {
 			update: false,
-			after: (r: { type: string; data?: Record<string, unknown> }) => {
+			after: (r) => {
+				if (r.type !== 'success') return;
 				const message = String(r.data?.message ?? '');
-				if (r.type === 'failure')
-					toast.show({ message: message || 'That did not go through.', tone: 'error' });
-				else if (r.type === 'success')
-					toast.show({ message: message || 'Offer sent. A leader will put you in.', tone: 'ok' });
+				toast.show({ message: message || 'Offer sent. A leader will put you in.', tone: 'ok' });
 			}
-		};
+		});
 	}
 </script>
 
@@ -46,14 +47,14 @@
 					<span class="tag">{l.state === 'open' ? 'Open' : 'Covered'}</span>
 					<span class="say">{l.words}</span>
 				</span>
-				{#if l.offer === 'can'}
+				{#if offerOf(l) === 'can'}
 					<form method="POST" action="?/offer" use:busyEnhance={opts(l.slot)}>
 						<input type="hidden" name="slot" value={l.slot} />
-						<Button type="submit" size="sm" variant="secondary" busy={busy[l.slot]}>
+						<Button type="submit" size="sm" variant="secondary">
 							I can do this<span class="visually-hidden">: {l.job}</span>
 						</Button>
 					</form>
-				{:else if l.offer === 'made'}
+				{:else if offerOf(l) === 'made'}
 					<span class="note">You offered. A leader will put you in.</span>
 				{:else if l.state === 'open' && findCover}
 					<Button href="/admin" size="sm" variant="quiet" iconEnd="arrow-right">

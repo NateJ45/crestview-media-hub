@@ -2,6 +2,8 @@
 	// My Sundays (docs/DESIGN.md "Band pages"): the person's seats with a calm answer each,
 	// open seats to offer for, and swaps. Never red: "Not yet" is neutral.
 	import { enhance } from '$app/forms';
+	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import { Button, Card, EmptyState, Field, Hidden, PageHeader } from '#lib/components/ui/index.js';
 	import BandPage from '#lib/components/band/BandPage.svelte';
 	import BandTabs from '#lib/components/band/BandTabs.svelte';
@@ -12,6 +14,10 @@
 
 	let { data, form }: PageProps = $props();
 	let asking = $state<string | null>(null);
+	// Replies and offers show at once (DESIGN.md "Saves that show at once"); all D1 only.
+	const yes = new Overlay<boolean>();
+	const away = new Overlay<boolean>();
+	const offered = new Overlay<boolean>();
 </script>
 
 <svelte:head><title>Band · My Sundays · Crestview Media &amp; Worship</title></svelte:head>
@@ -74,6 +80,8 @@
 		</EmptyState>
 	{:else}
 		{#each data.seats as s, i (s.serviceKey + s.slotId)}
+			{@const declined = away.shown(s.serviceKey, s.declined)}
+			{@const confirmed = yes.shown(s.serviceKey, s.confirmed)}
 			<Card
 				title={fmtDay(s.date)}
 				label={`${fmtDay(s.date)} ${serviceWords(s.kind, s.name)}`}
@@ -106,7 +114,7 @@
 						</div>
 					{/if}
 				</dl>
-				{#if s.rehearsal && !s.declined}
+				{#if s.rehearsal && !declined}
 					<RehearsalBlock
 						serviceKey={s.serviceKey}
 						rehearsal={s.rehearsal.when}
@@ -115,23 +123,31 @@
 					/>
 				{/if}
 				<p class="band-state">
-					{s.declined
+					{declined
 						? 'You said you cannot make it.'
-						: s.confirmed
+						: confirmed
 							? 'You are down as there.'
 							: 'Not answered yet.'}
 				</p>
 				<div class="band-inline" data-tour={i === 0 ? 'band-answer' : undefined}>
-					{#if s.declined}
-						<form method="POST" action="?/decline" use:enhance>
+					{#if declined}
+						<form
+							method="POST"
+							action="?/decline"
+							use:busyEnhance={away.enhance(s.serviceKey, false)}
+						>
 							<Hidden fields={{ serviceKey: s.serviceKey, on: 'no' }} />
 							<Button type="submit" variant="secondary">I can make it after all</Button>
 						</form>
 					{:else}
-						<form method="POST" action="?/confirm" use:enhance>
-							<Hidden fields={{ serviceKey: s.serviceKey, on: s.confirmed ? 'no' : 'yes' }} />
-							<Button type="submit" variant={s.confirmed ? 'secondary' : 'primary'}>
-								{s.confirmed ? 'Take back my yes' : "I'll be there"}
+						<form
+							method="POST"
+							action="?/confirm"
+							use:busyEnhance={yes.enhance(s.serviceKey, !confirmed)}
+						>
+							<Hidden fields={{ serviceKey: s.serviceKey, on: confirmed ? 'no' : 'yes' }} />
+							<Button type="submit" variant={confirmed ? 'secondary' : 'primary'}>
+								{confirmed ? 'Take back my yes' : "I'll be there"}
 							</Button>
 						</form>
 						<Button
@@ -142,7 +158,7 @@
 						</Button>
 					{/if}
 				</div>
-				{#if asking === s.serviceKey && !s.declined}
+				{#if asking === s.serviceKey && !declined}
 					<div class="band-sheet">
 						<p>
 							{#if s.cover.length}
@@ -160,13 +176,21 @@
 								{/each}
 							</ul>
 						{/if}
-						<form method="POST" action="?/decline" use:enhance>
+						<form
+							method="POST"
+							action="?/decline"
+							use:busyEnhance={away.enhance(s.serviceKey, true, {
+								optimistic: () => {
+									asking = null;
+								}
+							})}
+						>
 							<Hidden fields={{ serviceKey: s.serviceKey, on: 'yes' }} />
 							<Button type="submit">Tell the worship leader</Button>
 						</form>
 					</div>
 				{/if}
-				{#if s.swapOptions.length && !s.declined}
+				{#if s.swapOptions.length && !declined}
 					<form method="POST" action="?/swap" use:enhance class="band-swap">
 						<Hidden fields={{ slotId: String(s.slotId) }} />
 						<Field
@@ -211,6 +235,7 @@
 		<Card title="Open seats you could fill">
 			<ul class="band-list">
 				{#each data.open as o (o.slotId)}
+					{@const mine = offered.shown(String(o.slotId), o.offered)}
 					<li>
 						<span>
 							{fmtDay(o.date)}, {serviceWords(o.kind, o.name)}: {positionName(
@@ -218,10 +243,14 @@
 								o.positionId
 							)}
 						</span>
-						<form method="POST" action="?/offer" use:enhance>
-							<Hidden fields={{ slotId: String(o.slotId), on: o.offered ? 'no' : 'yes' }} />
-							<Button type="submit" variant={o.offered ? 'quiet' : 'secondary'} size="sm">
-								{o.offered ? 'Withdraw' : 'I can do this'}
+						<form
+							method="POST"
+							action="?/offer"
+							use:busyEnhance={offered.enhance(String(o.slotId), !mine)}
+						>
+							<Hidden fields={{ slotId: String(o.slotId), on: mine ? 'no' : 'yes' }} />
+							<Button type="submit" variant={mine ? 'quiet' : 'secondary'} size="sm">
+								{mine ? 'Withdraw' : 'I can do this'}
 							</Button>
 						</form>
 					</li>

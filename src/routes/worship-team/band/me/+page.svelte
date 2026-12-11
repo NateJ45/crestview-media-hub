@@ -2,6 +2,8 @@
 	// Me: availability, away dates and the quarterly check-in. One Save per card; nothing writes on a
 	// keystroke. "Check-in due" is a calm note, never red.
 	import { enhance } from '$app/forms';
+	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import { Button, Card, EmptyState, Field, Hidden, PageHeader } from '#lib/components/ui/index.js';
 	import BandPage from '#lib/components/band/BandPage.svelte';
 	import BandTabs from '#lib/components/band/BandTabs.svelte';
@@ -13,6 +15,10 @@
 
 	let { data, form }: PageProps = $props();
 	const help = bandHelpDeck();
+	// A Sunday marked or unmarked, and an away date taken off, show at once (DESIGN.md "Saves
+	// that show at once"): both write D1 only.
+	const marked = new Overlay<boolean>();
+	const takenOff = new Overlay<boolean>();
 	// Nothing is logged from a band help card: the last step says who to tell.
 	const told = async () => ({
 		ok: true,
@@ -77,9 +83,15 @@
 						{#if d.state === 'stretch'}
 							<StatusChip state="state-check" label="Away, in the dates below" />
 						{:else}
-							<form method="POST" action="?/sunday" use:enhance class="cluster tight">
-								<Hidden fields={{ date: d.date, away: d.state === 'marked' ? 'no' : 'yes' }} />
-								{#if d.state === 'marked'}
+							{@const isAway = marked.shown(d.date, d.state === 'marked')}
+							<form
+								method="POST"
+								action="?/sunday"
+								use:busyEnhance={marked.enhance(d.date, !isAway)}
+								class="cluster tight"
+							>
+								<Hidden fields={{ date: d.date, away: isAway ? 'no' : 'yes' }} />
+								{#if isAway}
 									<StatusChip state="state-check" label="Can't make it" />
 									<Button type="submit" variant="quiet" size="sm">
 										I can make it
@@ -102,11 +114,15 @@
 			{#if data.away.length}
 				<ul class="band-list">
 					{#each data.away as a (a.id)}
-						<li>
+						<li hidden={takenOff.shown(String(a.id), false)}>
 							<span>
 								{a.from ? fmtDay(a.from) : ''}{a.to && a.to !== a.from ? ` to ${fmtDay(a.to)}` : ''}
 							</span>
-							<form method="POST" action="?/back" use:enhance>
+							<form
+								method="POST"
+								action="?/back"
+								use:busyEnhance={takenOff.enhance(String(a.id), true)}
+							>
 								<Hidden fields={{ id: String(a.id) }} />
 								<Button type="submit" variant="quiet" size="sm">Take off</Button>
 							</form>

@@ -2,7 +2,8 @@
 	// This week's songs: the band's practice page. One card per Sunday, the playlist as the one lead
 	// action (a pattern from Suno's and YouTube Music's playlist screens), then the songs in order
 	// with key, tempo and links on a quiet line under the title. Links only: never lyrics or charts.
-	import { enhance } from '$app/forms';
+	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import { Badge, Button, Card, EmptyState, Hidden, PageHeader } from '#lib/components/ui/index.js';
 	import BandPage from '#lib/components/band/BandPage.svelte';
 	import BandTabs from '#lib/components/band/BandTabs.svelte';
@@ -11,6 +12,13 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	// "Learned the set" and the choir answer show at once (DESIGN.md "Saves that show at once").
+	const learned = new Overlay<boolean>();
+	const choir = new Overlay<string | null>();
+	const choirAnswer = (f: FormData) => {
+		const a = f.get('answer');
+		return a === 'yes' || a === 'no' ? a : null;
+	};
 </script>
 
 <svelte:head><title>Band · This week's songs · Crestview Media &amp; Worship</title></svelte:head>
@@ -114,16 +122,28 @@
 			{/if}
 
 			{#if d.mySeat && d.songs.length}
-				<form method="POST" action="?/learned" use:enhance class="band-sheet">
-					<Hidden fields={{ serviceKey: d.key, on: d.learned.mine ? 'no' : 'yes' }} />
-					<Button type="submit" variant={d.learned.mine ? 'secondary' : 'primary'}>
-						{d.learned.mine ? 'Take back "I\'ve learned the set"' : "I've learned the set"}
+				{@const mine = learned.shown(d.key, d.learned.mine)}
+				<form
+					method="POST"
+					action="?/learned"
+					use:busyEnhance={learned.enhance(d.key, !mine)}
+					class="band-sheet"
+				>
+					<Hidden fields={{ serviceKey: d.key, on: mine ? 'no' : 'yes' }} />
+					<Button type="submit" variant={mine ? 'secondary' : 'primary'}>
+						{mine ? 'Take back "I\'ve learned the set"' : "I've learned the set"}
 					</Button>
 				</form>
 			{/if}
 
 			{#if data.onChoir}
-				<form method="POST" action="?/sing" use:enhance class="band-sheet">
+				{@const sang = choir.shown(d.date, d.choirAnswer ?? null)}
+				<form
+					method="POST"
+					action="?/sing"
+					use:busyEnhance={choir.enhance(d.date, choirAnswer)}
+					class="band-sheet"
+				>
 					<Hidden fields={{ date: d.date }} />
 					<p class="band-note">Can you sing with the choir this Sunday?</p>
 					<div class="band-inline">
@@ -131,7 +151,7 @@
 							type="submit"
 							name="answer"
 							value="yes"
-							variant={d.choirAnswer === 'yes' ? 'primary' : 'secondary'}
+							variant={sang === 'yes' ? 'primary' : 'secondary'}
 						>
 							Yes, I can
 						</Button>
@@ -139,11 +159,11 @@
 							type="submit"
 							name="answer"
 							value="no"
-							variant={d.choirAnswer === 'no' ? 'primary' : 'secondary'}
+							variant={sang === 'no' ? 'primary' : 'secondary'}
 						>
 							I can't
 						</Button>
-						{#if d.choirAnswer}
+						{#if sang}
 							<Button type="submit" name="answer" value="clear" variant="quiet">Take back</Button>
 						{/if}
 					</div>

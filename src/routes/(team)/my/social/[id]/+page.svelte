@@ -206,7 +206,7 @@
 					/>
 				{/if}
 				{#if data.steps.length}
-					<PostChecklist steps={data.steps} ticks={p.ticks} {run} />
+					<PostChecklist steps={data.steps} ticks={p.ticks} />
 				{/if}
 			</div>
 		{/snippet}
