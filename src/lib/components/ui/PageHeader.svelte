@@ -26,6 +26,7 @@
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import IconTile from './IconTile.svelte';
+	import StatusChip from './StatusChip.svelte';
 	import BackLink from './BackLink.svelte';
 	import ActionBar from './ActionBar.svelte';
 	import ActionButton from './ActionButton.svelte';
@@ -50,7 +51,8 @@
 		tabs,
 		below,
 		serif,
-		sem
+		sem,
+		team
 	}: {
 		title: string;
 		/** What the page is for, in one short sentence. Shares the meta line with `status`. */
@@ -82,6 +84,9 @@
 		 *  areas: this page's own, else its nearest parent's, so every header there has a tile.
 		 *  `null`: no tile, only for a header that carries a person's avatar instead. */
 		sem?: string | null;
+		/** The team this page is for, on its own line over the title (DESIGN.md "Which team a page
+		 *  is for"): AdminHeader passes it for someone in two or more workspaces. */
+		team?: 'av' | 'creative' | 'worship' | null;
 	} = $props();
 
 	const signedIn = $derived(
@@ -132,6 +137,9 @@
 		<!-- One back affordance on every sub-page (M20): "‹ Parent", never a trail. -->
 		<BackLink href={up.href} label={up.label} />
 	{/if}
+	{#if team}
+		<p class="team"><StatusChip state="workspace-{team}" variant="text" /></p>
+	{/if}
 	<div class="grid" data-tour="page-head" data-vt-detail>
 		{#if tile}<span class="tile"><IconTile sem={tile} size={signedIn ? 'md' : 'lg'} /></span>{/if}
 		<div class="title" data-tuck use:tuck={title}>
@@ -179,6 +187,10 @@
 {#if primary}<div class="dock"><ActionBar {primary} desktop="hide" /></div>{/if}
 
 <style>
+	.team {
+		margin: 0 0 var(--s-1);
+		font-weight: var(--w-bold);
+	}
 	.ph {
 		display: flex;
 		flex-direction: column;

@@ -1341,7 +1341,9 @@ export function adminIndex(
 	roles: Parameters<typeof can>[0],
 	flags?: AdminFlags
 ): AdminIndexGroup[] {
-	const seen = new Set<string>(['/admin/all']);
+	// The content editors are not pages of their own here: each opens beside All content's list
+	// (DESIGN.md "All content and its editors"), so the index lists All content once.
+	const seen = new Set<string>(['/admin/all', ...CONTENT_PAGES]);
 	const out: AdminIndexGroup[] = [];
 	for (const g of adminGroupsAll) {
 		const hrefs = [...g.tabs, ...g.overflow].flatMap((t) => [
@@ -1361,4 +1363,28 @@ export function adminIndex(
 		if (rows.length) out.push({ key: g.key, label: g.label, blurb: g.blurb, rows });
 	}
 	return out;
+}
+
+/**
+ * The team a leader page belongs to, for its header's team chip (DESIGN.md "Which team a page is
+ * for"): a page on one desk only (`teams` with one entry) or in a destination led from one
+ * workspace (the band desk, `space: 'worship'`). Null for a hub-wide page (Content, Roles,
+ * Insights), which belongs to every team.
+ */
+export function pageTeam(pathname: string): 'av' | 'creative' | 'worship' | null {
+	const path = pathname.replace(/\/+$/, '') || '/';
+	const p = currentAdminPage(path);
+	// currentAdminPage falls back to Overview, and every leader address starts with /admin: only
+	// Overview itself is Overview, so an address it does not know (or All leader pages) has no team.
+	if (p.href === '/admin' ? path !== '/admin' : !path.startsWith(`${p.href}/`) && path !== p.href)
+		return null;
+	if (p.teams?.length === 1) return p.teams[0];
+	const g = adminGroupsAll.find(
+		(x) =>
+			x.space === 'worship' &&
+			[...x.tabs, ...x.overflow].some(
+				(t) => t.href === p.href || t.children?.some((c) => c.href === p.href)
+			)
+	);
+	return g ? 'worship' : null;
 }

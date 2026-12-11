@@ -10,7 +10,7 @@ const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 (globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
 	env
 };
-const list = await import('../../routes/(admin)/admin/content/+page.server.js');
+const list = await import('../../routes/(admin)/admin/content/+layout.server.js');
 
 const locals = (roles: AnyRole[]): App.Locals => ({
 	user: { id: 'u1', email: 'pat@example.com', name: 'Pat' },
@@ -24,8 +24,8 @@ const url = new URL('https://hub.example/admin/content');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const load = (roles: AnyRole[]): Promise<any> =>
 	(list.load as any)({ url, depends: () => {}, locals: locals(roles) });
-const ids = (d: { groups: { rows: { id: string }[] }[] }) =>
-	d.groups.flatMap((g) => g.rows.map((r) => r.id));
+const ids = (d: { contentGroups: { rows: { id: string }[] }[] }) =>
+	d.contentGroups.flatMap((g) => g.rows.map((r) => r.id));
 
 beforeEach(() => {
 	env.DB = memoryD1();
@@ -61,7 +61,7 @@ describe('/admin/content', () => {
 		);
 		if (!made.ok) throw new Error('create failed');
 		await publish(env.DB, made.doc.id, 'Sam');
-		let pages = (await load(['volunteer', 'coordinator'])).groups
+		let pages = (await load(['volunteer', 'coordinator'])).contentGroups
 			.flatMap((g: { rows: { id: string }[] }) => g.rows)
 			.find((r: { id: string }) => r.id === 'pages');
 		expect(pages).toMatchObject({ by: 'Sam', unpublished: false });
@@ -72,7 +72,7 @@ describe('/admin/content', () => {
 			'Pat',
 			new Date(Date.now() + 60_000)
 		);
-		pages = (await load(['volunteer', 'coordinator'])).groups
+		pages = (await load(['volunteer', 'coordinator'])).contentGroups
 			.flatMap((g: { rows: { id: string }[] }) => g.rows)
 			.find((r: { id: string }) => r.id === 'pages');
 		expect(pages).toMatchObject({ by: 'Pat', unpublished: true });

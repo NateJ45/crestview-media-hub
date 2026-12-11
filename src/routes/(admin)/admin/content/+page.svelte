@@ -34,7 +34,7 @@
 				)
 			: '';
 
-	const shown = $derived(narrow(data.groups, q, status));
+	const shown = $derived(narrow(data.contentGroups, q, status));
 	const count = $derived(shown.reduce((n, g) => n + g.rows.length, 0));
 	const statusLabel = $derived(STATUS_OPTIONS.find((o) => o.value === status)?.label ?? '');
 	const applied = $derived([
@@ -49,7 +49,9 @@
 	};
 </script>
 
-<AdminHeader status="{data.total} {data.total === 1 ? 'thing' : 'things'} you can change" />
+<AdminHeader
+	status="{data.contentTotal} {data.contentTotal === 1 ? 'thing' : 'things'} you can change"
+/>
 
 <div class="stack">
 	<FilterBar
@@ -69,7 +71,7 @@
 		]}
 		{applied}
 		onclear={clear}
-		count={applied.length ? `${count} of ${data.total}` : undefined}
+		count={applied.length ? `${count} of ${data.contentTotal}` : undefined}
 	/>
 
 	{#if shown.length}
