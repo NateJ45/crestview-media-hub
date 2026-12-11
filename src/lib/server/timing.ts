@@ -18,6 +18,13 @@
 // in any Worker, reads D1 again. Nothing person-specific is kept: only these tables, keyed by
 // the SQL and bound values.
 //
+// Read replication (docs/PERFORMANCE.md "Read replication, 2026-12-11"): a request's statements
+// go through one D1 session (`withSession`), started in hooks.server.ts from the person's bookmark,
+// so reads may come from a nearby replica and a person still reads their own writes. Code keeps
+// calling `env.DB`: the wrapped `prepare` and `batch` hand the work to the request's session.
+// The shared cache stays keyed by the binding, and its stamps are read through the same session
+// as the data they guard.
+//
 // The D1 binding is shared by every request in an isolate, so both live in a per-request
 // AsyncLocalStorage store (`nodejs_als` in wrangler.jsonc), never a module variable.
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -40,6 +47,9 @@ export type RequestTiming = {
 	/** Reads that rode in a shared batch (each batch counts once in `queries`). */
 	batched: number;
 	reads: Map<string, Promise<unknown>>;
+	/** This request's D1 session and the binding it was opened on (startSession). */
+	session?: D1Like;
+	sessionDb?: object;
 	/** Housekeeping already done in this request (oncePerRequest). */
 	once: Map<string, Promise<unknown>>;
 };
@@ -62,6 +72,49 @@ export function withTiming<T>(fn: (t: RequestTiming) => T): T {
 		once: new Map()
 	};
 	return store.run(t, () => fn(t));
+}
+
+type D1Like = { prepare: AnyFn; batch: AnyFn; getBookmark?: () => string | null };
+
+/**
+ * Opens this request's D1 session on `db` (a bookmark, 'first-primary' or 'first-unconstrained'):
+ * from now on every statement the request runs on `db` goes through it. A binding without
+ * `withSession` (tests, an old runtime) is left as it is. Outside a request it does nothing.
+ */
+export function startSession(db: unknown, constraint: string): void {
+	const t = store.getStore();
+	const open = (db as { withSession?: (c: string) => unknown } | null)?.withSession;
+	if (!t || typeof open !== 'function') return;
+	try {
+		t.session = open.call(db, constraint) as D1Like;
+		t.sessionDb = db as object;
+	} catch {
+		// A bookmark D1 will not take (too old, malformed): start where the primary is.
+		t.session = open.call(db, 'first-primary') as D1Like;
+		t.sessionDb = db as object;
+	}
+}
+
+/** The newest bookmark this request's session has seen, or null without a session. */
+export function sessionBookmark(t: RequestTiming): string | null {
+	try {
+		return t.session?.getBookmark?.() ?? null;
+	} catch {
+		return null;
+	}
+}
+
+/** Our own wrappers, so a session that shares the binding's prototype runs the original. */
+const wrappers = new WeakSet<object>();
+
+/** Runs a binding's `prepare` or `batch` on the request's session when it has one. */
+function onSession(db: object, name: 'prepare' | 'batch', orig: AnyFn, args: unknown[]): unknown {
+	const t = store.getStore();
+	const s = t && t.sessionDb === db ? t.session : undefined;
+	if (!s || (s as object) === db) return orig.apply(db, args);
+	const own = s[name];
+	const fn = typeof own === 'function' && !wrappers.has(own) ? own : orig;
+	return fn.apply(s, args);
 }
 
 /** Adds one D1 round trip that took `ms` to the current request, if there is one. */
@@ -390,10 +443,7 @@ function sendBatch(db: object, raw: AnyFn, chunk: Queued[]): void {
 	for (const c of chunk) inFlight.add(c.stmt);
 	timed(
 		() =>
-			raw.call(
-				db,
-				chunk.map((c) => c.stmt)
-			) as Promise<{ results?: unknown[] }[]>
+			onSession(db, 'batch', raw, [chunk.map((c) => c.stmt)]) as Promise<{ results?: unknown[] }[]>
 	)
 		.finally(() => chunk.forEach((c) => inFlight.delete(c.stmt)))
 		.then((results) => {
@@ -487,7 +537,7 @@ export function instrumentD1(db: unknown): void {
 	if (typeof prepare !== 'function') return;
 	patched.add(proto);
 	proto.prepare = function (this: unknown, ...a: unknown[]) {
-		const stmt = (prepare as AnyFn).apply(this, a);
+		const stmt = onSession(this as object, 'prepare', prepare as AnyFn, a);
 		if (stmt && typeof stmt === 'object') {
 			patchStatement(stmt);
 			sqlOf.set(stmt, String(a[0]));
@@ -495,6 +545,7 @@ export function instrumentD1(db: unknown): void {
 		}
 		return stmt;
 	};
+	wrappers.add(proto.prepare as object);
 	if (typeof batch === 'function') origBatch.set(proto, batch as AnyFn);
 	if (typeof batch === 'function')
 		proto.batch = function (this: unknown, ...a: unknown[]) {
@@ -512,7 +563,9 @@ export function instrumentD1(db: unknown): void {
 				const bumps = written.map((n) => (this as D1Database).prepare(BUMP).bind(n));
 				args = [[...list, ...bumps], ...a.slice(1)];
 			}
-			const p = timed(() => (batch as AnyFn).apply(this, args) as Promise<unknown>).then((r) => {
+			const p = timed(
+				() => onSession(this as object, 'batch', batch as AnyFn, args) as Promise<unknown>
+			).then((r) => {
 				if (!written.length) return r;
 				dropShared(this as object, written);
 				return Array.isArray(r) ? r.slice(0, list!.length) : r;
@@ -520,6 +573,7 @@ export function instrumentD1(db: unknown): void {
 			if (t) p.finally(() => t.reads.clear()).catch(() => {});
 			return p;
 		};
+	if (typeof batch === 'function') wrappers.add(proto.batch as object);
 }
 
 /** The Server-Timing header value for a finished request. */

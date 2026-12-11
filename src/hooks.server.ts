@@ -7,7 +7,9 @@ import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import {
 	SLOW_MS,
 	instrumentD1,
+	sessionBookmark,
 	setBatching,
+	startSession,
 	setSharedCache,
 	timingFor,
 	simulateD1Latency,
@@ -26,6 +28,7 @@ import { wantsSpeculation } from '#lib/speculation.js';
 import { edgeCacheHeaders, purgePublic, purgesEdge } from '#lib/server/edge-cache.js';
 import { oldAddressRedirect } from '#lib/server/origin.js';
 import { clearShortCache, deferAfter, setBackground } from '#lib/server/short-cache.js';
+import { BOOKMARK_COOKIE, bookmarkCookie, sessionStart } from '#lib/server/d1-session.js';
 
 // The rail's short cache answers a just-expired entry at once and rebuilds it after the response.
 setBackground((p) => waitUntil(p));
@@ -60,13 +63,21 @@ const handleTimed: Handle = ({ event, resolve }) =>
 		// Rebuilds of the rail's short cache start now, after the response is built (short-cache.ts).
 		if (done.jobs.length) waitUntil(Promise.allSettled(done.jobs.map((job) => job())));
 		if (building) return res;
+		// The person's D1 bookmark (d1-session.ts): kept when it moved on, removed after signing out.
+		const mark = bookmarkCookie(
+			event.cookies.get(BOOKMARK_COOKIE),
+			sessionBookmark(timing),
+			hasAuthCookie(event.request.headers)
+		);
 		try {
 			const value = timingFor(timing, !!event.locals.user);
 			if (value) res.headers.set('server-timing', value);
+			if (mark) res.headers.append('set-cookie', mark);
 		} catch {
 			// An immutable response (a fetch passed straight through): copy it so it still gets the
 			// security headers below.
 			res = new Response(res.body, res);
+			if (mark) res.headers.append('set-cookie', mark);
 		}
 		// Only where a route has not set its own (file routes, the guide SVG sandbox, /go, /cal).
 		securityHeaders(res.headers, event.url, {
@@ -135,6 +146,12 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 	if (building)
 		return resolve(event, { transformPageChunk: ({ html }) => applyAnalyticsToHtml(html, '') });
 	instrumentD1(env.DB);
+	// Read replication (d1-session.ts, timing.ts): every statement of this request goes through one
+	// D1 session, from the person's bookmark, the primary when signed in without one, else anywhere.
+	startSession(
+		env.DB,
+		sessionStart(event.cookies.get(BOOKMARK_COOKIE), hasAuthCookie(event.request.headers))
+	);
 	// Measuring locally only: D1_SIM_MS in .dev.vars, and only for a localhost request.
 	const local = event.url.hostname === '127.0.0.1' || event.url.hostname === 'localhost';
 	setSharedCache(

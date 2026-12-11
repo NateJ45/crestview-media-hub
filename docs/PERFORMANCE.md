@@ -1301,6 +1301,49 @@ The upload size does not change (the code is still shipped); only what runs at s
 signed-in first request still loads Better Auth during that request. Still loaded at start: `marked`
 (about 8 ms), the rota and chat modules the hook reads.
 
+## Read replication, 2026-12-11
+
+D1 keeps a read copy of the hub's database in every region, and a request reads from the nearest
+copy. It is a setting on the database (`read_replication.mode` = `auto`, turned on 2026-12-11 with
+the D1 API; `npx wrangler d1 info crestview-media-hub --json` reads it back), not on the Worker,
+and it costs nothing extra: D1 bills the same rows read and written with or without copies. The
+primary stays in `ENAM` (eastern North America); writes always go there.
+
+Copies are used only through the Sessions API, so the hub opens one session per request:
+
+- **One place.** `startSession` in `src/lib/server/timing.ts`, called from `hooks.server.ts`
+  right after `instrumentD1`. The wrapped `env.DB.prepare` and `env.DB.batch` hand every
+  statement of the request to its session, so no call site changed. Outside a request (the cron,
+  scripts) statements go to the binding as before, which means the primary.
+- **Where a session starts** (`src/lib/server/d1-session.ts`): from the person's bookmark when
+  the request carries one; at the primary (`first-primary`) for a signed-in request without one;
+  anywhere (`first-unconstrained`) for a signed-out visitor.
+- **Reading your own writes.** The bookmark travels in `cv_db`, a first-party cookie (HttpOnly,
+  Secure, SameSite=Lax, a day) that holds only the D1 bookmark. A signed-in response stores the
+  session's bookmark when it is newer than the cookie's (bookmarks sort oldest to newest, so a
+  slower request in another tab never winds it back), so the next request reads from a copy at
+  least that new. A request with no sign-in cookie never gets one, and one left over after signing
+  out is removed: the edge cache keeps only cookie-free public pages (`edge-cache.ts`).
+- **The shared cache stays honest.** Its entries are still keyed by the binding, not the session,
+  so every request shares them. The `data_version` stamps are read through the request's own
+  session, like the data they guard: a request on a copy that has not yet seen a write reads the
+  old stamp and gets the old value, which is what that copy would have given anyway, and a
+  request that has seen the write (its bookmark says so) reads the new stamp and reads D1 again.
+- **Tests.** `memoryD1Sessions` in `d1-sqlite.testutil.ts` is a binding with `withSession` that
+  notes where every statement ran; `d1-session.spec.ts` checks that a request's reads, writes and
+  batches run on its session, that the shared cache still hits across two sessions, and the
+  cookie rules.
+
+Live, Nathan's Chrome from Columbus, signed in, five runs each straight after each other with a
+cache-buster, Server-Timing `db` (wall time with a D1 call in flight), median in ms:
+
+| Request              | Before |   After |
+| -------------------- | -----: | ------: |
+| `/my`                |    587 | pending |
+| `/admin`             |    843 | pending |
+| `/my/__data.json`    |    937 | pending |
+| `/admin/__data.json` |    524 | pending |
+
 ## Smart Placement (tried 2026-12-03, off)
 
 Smart Placement (`placement: { mode: "smart" }`) lets Cloudflare run the Worker somewhere other

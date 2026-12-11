@@ -65,6 +65,11 @@ In order:
 4. `npm run build` of that exact commit, then `npx wrangler deploy`.
 5. Checks `/` and `/api/health` on `PUBLIC_ORIGIN` answer 200, then lists the deployments.
 
+D1 read replication is a setting on the database, not in `wrangler.jsonc` or the workflow: on
+(`auto`) since 2026-12-11, read back with `npx wrangler d1 info crestview-media-hub --json`. A new
+database (a restore into a fresh one) needs it turned on again (docs/PERFORMANCE.md "Read
+replication, 2026-12-11").
+
 It uses the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the token, its scope
 and how to rotate it: docs/OWNERSHIP.md "Deploy token"). A red deploy run leaves the last good
 version live unless it failed after `wrangler deploy`; GitHub emails the owner. `npx wrangler
