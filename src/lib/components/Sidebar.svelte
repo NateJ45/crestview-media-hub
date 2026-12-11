@@ -11,6 +11,7 @@
 	// the church-time wall clock (SidebarClock) in every workspace: DESIGN.md "Sidebar foot".
 	import { navigating, page } from '$app/state';
 	import Icon from './Icon.svelte';
+	import Tooltip from './ui/Tooltip.svelte';
 	import SidebarClock from './SidebarClock.svelte';
 	import { navTour } from '#lib/tours/nav-keys.js';
 	import { can } from '#lib/capabilities.js';
@@ -24,7 +25,14 @@
 		worshipCurrent,
 		worshipItemsFor
 	} from '#lib/team.js';
-	import { adminGroupOf, adminGroupsFor, type AdminFlags } from '#lib/admin-nav.js';
+	import {
+		adminGroupOf,
+		adminGroupsFor,
+		currentAdminPage,
+		tabHrefs,
+		type AdminFlags,
+		type AdminGroup
+	} from '#lib/admin-nav.js';
 	import { isLeaderTeam } from '#lib/capabilities.js';
 	import {
 		frameSpace,
@@ -241,18 +249,42 @@
 				? 'workspace-worship'
 				: (`workspace-${o.team ?? teamSpaces[0] ?? 'av'}` as const)
 		);
-	// The Academy is a whole area: while you are in it, its other places (the same list as its
-	// tabs, `academyTabs`) open as sub-rows under its item, lit from `academyPlace` (a trainer
-	// lights My jobs, a guide lights Library), and AcademyHeader hides its tab strip. Anywhere
-	// else the Academy is one row, so the list stays short.
+	// The sidebar tree (DESIGN.md "Sidebar tree", 2026-12-10): every item whose page has tabs (a
+	// leader destination, the Academy) wears an arrow that opens those same tabs as sub-rows. It is
+	// a shortcut only: the page's own tab strip is always there and is the way in. Closed by
+	// default; a person's choice is kept per person (nav_groups `tree:<id>`, never the browser)
+	// and lasts across pages. While open, the lit tab's sub-row carries the mark, not its parent.
 	const ACADEMY = '/my/learn';
 	const inAcademy = $derived(
 		areas.some((a) => a.items.some((i) => i.href === ACADEMY)) && current(path, ACADEMY)
 	);
-	const academyRows = $derived(academyTabs(roles).filter((t) => t.href !== ACADEMY));
-	const academyTab = $derived(academyPlace(path).tab);
+	type TreeRow = { href: string; label: string };
+	const academyRows = $derived<TreeRow[]>(academyTabs(roles));
+	const academyLit = $derived(inAcademy ? academyPlace(path).tab : undefined);
+	let treeHand = $state<Record<string, boolean>>({});
+	const treeOpen = (id: string) => treeHand[id] ?? stored[`tree:${id}`] ?? false;
+	function toggleTree(id: string) {
+		const open = !treeOpen(id);
+		treeHand = { ...treeHand, [id]: open };
+		void fetch('/my/nav/group', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ group: `tree:${id}`, open })
+		}).catch(() => {});
+	}
+	const groupRows = (g: AdminGroup): TreeRow[] =>
+		g.tabs.map((t) => ({ href: t.href, label: t.label }));
+	/** The lit tab of a leader destination, when the current page is one of its tabs. */
+	const groupLit = (g: AdminGroup) => {
+		if (!path.startsWith('/admin') || g.key !== currentGroup) return undefined;
+		const href = currentAdminPage(path).href;
+		return g.tabs.find((t) => tabHrefs(t).includes(href))?.href;
+	};
+	/** A parent row is lit unless its tree is open and a sub-row holds the mark. */
+	const parentOn = (on: boolean, id: string, lit: string | undefined) =>
+		on && !(treeOpen(id) && lit);
 	const isOn = (href: string) =>
-		inAcademy && href === ACADEMY ? academyTab === ACADEMY : current(path, href);
+		href === ACADEMY && inAcademy ? parentOn(true, 'learn', academyLit) : current(path, href);
 
 	// The Team area's headed groups fold and remember it per person (nav_groups, never the browser).
 	// Folded by default except the group holding the current page, so every group's heading shows
@@ -379,7 +411,7 @@
 {#snippet row(item: NavItem)}
 	{@const on = isOn(item.href)}
 	{@const e = entryFor(item.href)}
-	<li>
+	<li class:has-tree={item.href === ACADEMY && academyRows.length > 1}>
 		<a
 			href={item.href}
 			class="link"
@@ -397,33 +429,55 @@
 					{chatUnread}<span class="visually-hidden"> unread</span>
 				</span>{/if}
 		</a>
-		{#if item.href === ACADEMY && inAcademy}
-			<ul class="sub" aria-label="Academy">
-				{#each academyRows as row (row.href)}
-					{@const subOn = academyTab === row.href}
-					<li>
-						<a
-							href={row.href}
-							class="link sub-link"
-							class:on={subOn}
-							aria-current={subOn ? 'page' : undefined}
-							data-tour={row.href === '/my/learn/progress' ? 'academy-tabs' : undefined}
-							use:contextMenu={() => linkMenu(row.label, row.href)}
-						>
-							{#if subOn}<span class="mark" aria-hidden="true"></span>{/if}{row.label}
-						</a>
-					</li>
-				{/each}
-			</ul>
+		{#if item.href === ACADEMY && academyRows.length > 1}
+			{@render treeArrow('learn', item.label)}
+			{@render treeRows('learn', item.label, academyRows, academyLit)}
 		{/if}
 	</li>
+{/snippet}
+
+{#snippet treeArrow(id: string, label: string)}
+	{@const open = treeOpen(id)}
+	<Tooltip text={open ? `Hide ${label} tabs` : `Show ${label} tabs`}>
+		<button
+			type="button"
+			class="tree-btn"
+			aria-expanded={open}
+			aria-controls="tree-{id}"
+			aria-label={open ? `Hide ${label} tabs` : `Show ${label} tabs`}
+			onclick={() => toggleTree(id)}
+		>
+			<span class="tg-chev" class:open aria-hidden="true"><Icon name="chevron" size={14} /></span>
+		</button>
+	</Tooltip>
+{/snippet}
+
+{#snippet treeRows(id: string, label: string, rows: TreeRow[], lit: string | undefined)}
+	{#if treeOpen(id)}
+		<ul id="tree-{id}" class="sub" aria-label={label} transition:expand>
+			{#each rows as r (r.href)}
+				{@const subOn = lit === r.href}
+				<li>
+					<a
+						href={r.href}
+						class="link sub-link"
+						class:on={subOn}
+						aria-current={subOn ? 'page' : undefined}
+						data-sveltekit-preload-data={preloadData(r.href)}
+						use:contextMenu={() => linkMenu(r.label, r.href)}
+					>
+						{#if subOn}<span class="mark" aria-hidden="true"></span>{/if}{r.label}
+					</a>
+				</li>
+			{/each}
+		</ul>
+	{/if}
 {/snippet}
 
 <aside
 	class="side"
 	use:slideMark={{ key: path, mark: '.mark', glide: !!navigating.to }}
 	data-tour-chrome
-	data-academy-rows={workspace !== 'admin' && inAcademy ? '' : undefined}
 >
 	<a
 		href={hubHome(roles, path, workspace === 'worship')}
@@ -534,9 +588,11 @@
 						<p class="group-label" id="g-{s.id}">{s.label}</p>
 						<ul aria-labelledby="g-{s.id}">
 							{#each s.items as g (g.key)}
-								{@const on = g.key === currentGroup}
+								{@const lit = groupLit(g)}
+								{@const rows = groupRows(g)}
+								{@const on = parentOn(g.key === currentGroup, g.key, lit)}
 								{@const e = sem(GROUP_SEM[g.key])}
-								<li>
+								<li class:has-tree={rows.length > 1}>
 									<a
 										href={g.href}
 										class="link"
@@ -552,6 +608,10 @@
 											<Icon name={e.icon} size={18} />
 										</span>{g.label}
 									</a>
+									{#if rows.length > 1}
+										{@render treeArrow(g.key, g.label)}
+										{@render treeRows(g.key, g.label, rows, lit)}
+									{/if}
 								</li>
 							{/each}
 						</ul>
@@ -566,9 +626,15 @@
 					<p class="group-label" id="g-lead">Lead</p>
 					<ul aria-labelledby="g-lead">
 						{#each lead as g (g.key)}
-							{@const on = path.startsWith('/admin') && g.key === currentGroup}
+							{@const lit = groupLit(g)}
+							{@const rows = groupRows(g)}
+							{@const on = parentOn(
+								path.startsWith('/admin') && g.key === currentGroup,
+								g.key,
+								lit
+							)}
 							{@const e = sem(GROUP_SEM[g.key])}
-							<li>
+							<li class:has-tree={rows.length > 1}>
 								<a
 									href={g.href}
 									class="link"
@@ -586,6 +652,10 @@
 											{needsCount}<span class="visually-hidden"> waiting</span>
 										</span>{/if}
 								</a>
+								{#if rows.length > 1}
+									{@render treeArrow(g.key, g.label)}
+									{@render treeRows(g.key, g.label, rows, lit)}
+								{/if}
 							</li>
 						{/each}
 					</ul>
@@ -1101,38 +1171,51 @@
 		color: var(--side-ink-strong);
 		font-weight: var(--w-bold);
 	}
-	/* The Academy's places while you are in it: indented under its item on a hairline, text
-	   lined up with the item's label, no icon tiles (one level down, not a fourth area). */
+	/* The sidebar tree: an item with tabs keeps room at its end for the arrow, which sits over
+	   the row (its own button, so the row's link still opens the page). */
+	.has-tree {
+		position: relative;
+	}
+	.has-tree > .link {
+		padding-right: calc(var(--s-3) + var(--icon-btn));
+	}
+	.tree-btn {
+		position: absolute;
+		top: calc((var(--side-row) - var(--icon-btn)) / 2);
+		right: var(--s-1);
+		display: grid;
+		place-items: center;
+		width: var(--icon-btn);
+		height: var(--icon-btn);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--side-label);
+		cursor: pointer;
+	}
+	.tree-btn:hover {
+		background: var(--side-hover);
+		color: var(--side-ink-strong);
+	}
+	.tree-btn:focus-visible {
+		outline: 2px solid var(--side-ink-strong);
+		outline-offset: -2px;
+	}
+	/* The tabs of an opened item: indented under it on a hairline, text lined up with the item's
+	   label, no icon tiles (one level down, not a fourth area). */
 	.sub {
 		margin: var(--s-h) 0 var(--s-h) calc(var(--s-3) + 0.875rem); /* raw-ok: lines up with the 0.875rem icon */
 		padding-left: calc(0.875rem + var(--s-3) - 1px); /* raw-ok: lines up with the 0.875rem icon */
 		border-left: 1px solid var(--side-line);
-		animation: sub-in var(--dur-1) var(--press);
 	}
 	.sub-link {
 		min-height: var(--btn-h);
 		padding-left: var(--s-3);
 		font-size: var(--t-sm);
 	}
-	@keyframes sub-in {
-		from {
-			opacity: 0;
-			transform: translateY(-4px);
-		}
-	}
 	@media (pointer: coarse) {
 		.sub-link {
 			min-height: var(--tap);
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.sub {
-			animation-name: sub-fade;
-		}
-		@keyframes sub-fade {
-			from {
-				opacity: 0;
-			}
 		}
 	}
 	/* The active marker: a lighter fill with a short sky bar at the left edge (shape, not

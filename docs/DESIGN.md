@@ -633,7 +633,24 @@ admin "what else" list, Quizlet and Coursera for the Academy lead.
 coordinator area. The public site has its own frame, `site/PublicShell` (see "Public shell"
 below). **One navigation** at any size: the sidebar (wide) or the tab bar and its "More" sheet
 (phone) when signed in, the Dock on public pages; the views of one thing are tabs inside the
-page, never a second menu.
+page, never a second menu. The one exception is the **sidebar tree** below: an optional shortcut
+to the same tabs, closed until a person opens it (Nathan, 2026-12-10).
+
+- **Sidebar tree** (2026-12-10, `Sidebar.svelte`): every sidebar item whose page has tabs (each
+  leader destination in the Lead group and the hub frame, from `adminGroupsFor`'s `tabs`, and the
+  Academy, from `academyTabs`) wears an arrow at the row's end (its own 32px button, 44px on
+  touch, with a tooltip and `aria-expanded`; the row itself still opens the page). The arrow
+  opens that item's tabs as sub-rows: indented on a hairline, 14px text, no icon tiles,
+  `transition:expand`. Views behind "More" and `also` pages are not sub-rows. It is a shortcut
+  only: the page's tab strip is ALWAYS drawn, at every width, Academy included, so it stays the
+  one way people learn. Every arrow starts closed, and a person's choice is stored per person in
+  D1 (`nav_groups` with id `tree:<destination key>`, or `tree:learn` for the Academy, through POST
+  `/my/nav/group`; `isNavGroupId` in `server/nav-groups.ts` refuses any other id), never in the
+  browser; it lasts across pages. While an item is open and the page is one of its tabs, that
+  sub-row carries the mark and its parent does not, so exactly one row is lit; with the item
+  shut, or on an `also` or "More" page, the parent is lit as before. Phones have no tree: the bar
+  and the page's tabs. Never open a tree for someone, never add sub-rows that are not the page's
+  own tabs, and never hide a tab strip because a tree is open.
 
 - **Public pages, every width:** no bar and no sidebar. Two corners over the page (`TopLine`),
   a floating `Dock` at the bottom that grows into the menu panel (its Menu button), and the
@@ -696,15 +713,13 @@ prefer)` draws a shared page in `prefer`. `prefer` is `preferredSpace`: the last
   - **Three areas** (2026-11-28): the team and worship sidebars are grouped **Schedule**,
     **Academy**, **Team** (`NAV_SECTIONS`, `teamWorkspace`, `worshipWorkspace`,
     `src/lib/team.ts`). An item's `also` lists the pages it stands for, so one item is always
-    lit. The Academy is a whole area (2026-12-02): from 1024px, while you are on an Academy
-    page, its other places (My jobs, Library, Progress: `academyTabs`) open as sub-rows under the
-    Academy item in `Sidebar.svelte`: indented on a hairline, 14px text, no icon tiles, lit by
-    `academyPlace`. `AcademyHeader` then hides its tab strip (the aside carries
-    `data-academy-rows`). Outside the Academy it is one row, so the list stays short. Phones keep
-    one Academy place in the bar and the tabs in the page. Other areas stay one row per
-    destination; views of one thing stay tabs.
+    lit. The Academy is one row like every other destination: its places (Home, My jobs,
+    Library, Progress: `academyTabs`) are the tab strip in `AcademyHeader` at every width, and,
+    since 2026-12-10, also sub-rows under the Academy item for someone who opens its arrow
+    ("Sidebar tree" above, lit by `academyPlace`). Phones keep one Academy place in the bar and
+    the tabs in the page.
   - **Team workspace** (`/my`, `/wiki`, `/welcome`): Schedule: My Sundays, This Sunday, For you.
-    Academy: Academy home, with My jobs, Library, Progress under it on Academy pages (the home also lit on `/my/training`
+    Academy: Academy home, with My jobs, Library, Progress under it when its arrow is open (the home also lit on `/my/training`
     and `/my/problem`; a guide on `/wiki` lights Library, a trainer lights My jobs). Team: Team
     directory, News, Shoots, Social, Gear. Pinned to the foot: Something's wrong?, My details,
     Settings (see "Sidebar foot"). The checklist has no item: it is reached from This Sunday (which
@@ -2622,7 +2637,7 @@ The leaders' place in the Academy, `/my/learn/team`: the fifth Academy tab and s
 The phone layout is the design and the desktop its adaptation: one thing per screen, progress at the top, the action and the verdict docked by the thumb (`ui/ActionBar`, one a page), nothing gesture-only. References are in the vault note "ui-references-mobbin-academy" (Quizlet, Coursera, Uxcel Go, Liven, Mindvalley, Brilliant, Headspace, Imprint, Canva, AllTrails, Cal AI); patterns only, never a clone.
 
 - **Kit additions.** `ui/Switch` is the on/off switch: a real submit button with `role="switch"`, a track, and the word "On" or "Off" beside it, so it posts its form without script and never rests on colour (the Celebrations switch on Progress is the first use). One thing drawn two ways by width uses the global helpers in `app.css` next to `phone-hide`: `below-640`, `from-640`, `below-720`, `below-1024`, `from-1024` (only the five breakpoints), instead of page-local media queries.
-- **Frame.** The four tab pages show the Academy places as view chips (`Tabs phone="chips"` inside `AcademyHeader`) under a ONE-line lede. Deep pages (a course, a lesson, the exam, Practice, a drill, a trainer) show one way back and no Academy chips: `AcademyHeader deep`, or a `PageHeader back`. The back target is `academyPlace().back`: a trainer to its job, a drill to Practice, Practice and a course to the Library, a lesson and the exam to the course (labelled with the course's title). From 1024px nothing changes: breadcrumb, sidebar rows. "Search the Academy" is a 44px `IconButton` under 640px.
+- **Frame.** The four tab pages show the Academy places as view chips (`Tabs phone="chips"` inside `AcademyHeader`) under a ONE-line lede. Deep pages (a course, a lesson, the exam, Practice, a drill, a trainer) show one way back and no Academy chips: `AcademyHeader deep`, or a `PageHeader back`. The back target is `academyPlace().back`: a trainer to its job, a drill to Practice, Practice and a course to the Library, a lesson and the exam to the course (labelled with the course's title). From 1024px nothing changes: breadcrumb and the same tab strip (the sidebar's Academy arrow is an optional shortcut, "Sidebar tree"). "Search the Academy" is a 44px `IconButton` under 640px.
 - **Home.** The lead names the NEXT THING (the lesson or step) with the course or job in the kicker, a bar in words ("2 of 5 lessons done", none when nothing is done) and one full-width button; "Your jobs" is one `ListRow` per job under 640px. No docked bar: the lead's button is the action. `?from=get-set-up` draws a quiet "Back to Get set up".
 - **Library.** A `CourseCard` under 640px is a compact row and only that (until 2026-12-05 a CSS order slip drew the full card under it as well): job icon, title, "Beginner, 4 lessons, about 20 min" (the level always a word), the state word at the right and nothing when not started (never "0%"). A shelf shows five courses, then "All N".
 - **Course.** Back "Library", a meta line, the lead card with NO button under 1024px (the course's one button is the docked bar; from 1024px it stays in the card and no bar is drawn), lesson rows with minutes at the right end, the exam row last ("Final exam: 10 questions from 24, 80% passes").
