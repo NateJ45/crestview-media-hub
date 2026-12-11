@@ -237,7 +237,9 @@ function scan(src: string, inLink: boolean): Item[] {
 			}
 		}
 		if (c === '*' || c === '_' || c === '~') {
-			const run = new RegExp(`^\\${c}+`).exec(rest)![0];
+			let end = i;
+			while (src[end] === c) end++;
+			const run = src.slice(i, end);
 			const before = i === 0 ? '\n' : src[i - 1];
 			const after = src[i + run.length] ?? '\n';
 			const bs = SPACE.test(before);
