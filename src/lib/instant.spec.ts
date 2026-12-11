@@ -13,6 +13,7 @@ import {
 	WARM_PATHS,
 	WHO_HEADER
 } from './instant';
+import { KEPT_MAX_PAGES, trimKept, type CopyStore, type KeptCopy } from './instant-store';
 
 import { RECORDS_ON_OPEN } from './nav-pending';
 
@@ -305,7 +306,9 @@ describe('the in-tab store', () => {
 const node = (v: string) => ({ type: 'data', data: [v] });
 const dataBody = (...nodes: unknown[]) => JSON.stringify({ type: 'data', nodes });
 
-function backHarness(pages: Record<string, string>) {
+function backHarness(pages: Record<string, string>, kept: CopyStore | null = null) {
+	let who = 'mark-a';
+	let shared = false;
 	let now = 1000;
 	const calls: { url: string; fresh: boolean }[] = [];
 	const events: string[] = [];
@@ -324,7 +327,13 @@ function backHarness(pages: Record<string, string>) {
 		const nodes = [node('root'), node('frame'), node(page)];
 		return new Response(
 			dataBody(...nodes.map((n, i) => (mask && mask[i] !== '1' ? { type: 'skip' } : n))),
-			{ headers: { 'content-type': 'application/json', [WHO_HEADER]: 'mark-a' } }
+			{
+				headers: {
+					'content-type': 'application/json',
+					[WHO_HEADER]: who,
+					...(shared ? { 'x-cv-shared': '1' } : {})
+				}
+			}
 		);
 	}) as typeof fetch;
 	const inst = createInstantFetch({
@@ -333,7 +342,8 @@ function backHarness(pages: Record<string, string>) {
 		origin: ORIGIN,
 		onFresh: (p) => events.push(`fresh ${p}`),
 		onHeld: (p) => events.push(`held ${p}`),
-		onChecked: (p, changed) => events.push(`checked ${p} ${changed}`)
+		onChecked: (p, changed) => events.push(`checked ${p} ${changed}`),
+		kept
 	});
 	const visit = (path: string, mask = '001') =>
 		inst.fetch(`${ORIGIN}${path}/__data.json?x-sveltekit-invalidated=${mask}`);
@@ -346,6 +356,10 @@ function backHarness(pages: Record<string, string>) {
 		// Back and a tap are the same since 2026-12-10: any visit draws from the copy.
 		back: (path: string | null) => path,
 		tick: (ms: number) => (now += ms),
+		as: (mark: string, onShared = false) => {
+			who = mark;
+			shared = onShared;
+		},
 		slowChecks: () => {
 			let open = () => {};
 			gate = new Promise<void>((r) => (open = r));
@@ -504,5 +518,126 @@ describe('Back and Forward show the last copy', () => {
 		expect(narrowData(pageOnly, '001', '001')).toBe(pageOnly);
 		expect(narrowData('{"type":"redirect"}', '', '001')).toBeNull();
 		expect(narrowData(full, '', '01')).toBeNull();
+	});
+});
+
+/** An in-memory stand-in for the IndexedDB store (instant-store.ts). */
+function memoryStore(initial: KeptCopy[] = []) {
+	const rows = new Map(initial.map((c) => [c.key, c]));
+	let wipes = 0;
+	const store: CopyStore = {
+		load: async () => [...rows.values()],
+		save: (c) => void rows.set(c.key, c),
+		wipe: () => {
+			wipes++;
+			rows.clear();
+		}
+	};
+	return { store, rows, wipes: () => wipes };
+}
+
+describe('copies that survive closing the app (2026-12-11)', () => {
+	it('keeps each page copy with its owner mark', async () => {
+		const m = memoryStore();
+		const h = backHarness({ '/my/__data.json': 'home' }, m.store);
+		await h.visit('/my');
+		await settle();
+		const row = [...m.rows.values()][0];
+		expect(row.owner).toBe('mark-a');
+		expect(row.entries).toHaveLength(1);
+	});
+
+	it('uses kept copies only once a response confirms the same person', async () => {
+		const m = memoryStore();
+		const first = backHarness({ '/my/__data.json': 'home' }, m.store);
+		await first.visit('/my');
+		await settle();
+		// The app is closed and opened again: a new tab, the same kept copies.
+		const h = backHarness({ '/my/__data.json': 'home' }, m.store);
+		h.inst.restore(await m.store.load());
+		// Nothing confirmed yet: this goes to the network (and its answer confirms the person).
+		await h.visit('/my/rota');
+		await settle();
+		expect(h.calls).toEqual([
+			{ url: '/my/rota/__data.json?x-sveltekit-invalidated=001', fresh: false }
+		]);
+		// Now the kept copy of /my draws at once; the only request is the check behind it.
+		await h.visit('/my');
+		await settle();
+		expect(h.calls.slice(1)).toEqual([
+			{ url: '/my/__data.json?x-sveltekit-invalidated=001', fresh: true }
+		]);
+	});
+
+	it('does not draw a kept copy before anyone is confirmed', async () => {
+		const m = memoryStore();
+		const first = backHarness({ '/my/__data.json': 'home' }, m.store);
+		await first.visit('/my');
+		await settle();
+		const h = backHarness({ '/my/__data.json': 'home' }, m.store);
+		h.inst.restore(await m.store.load());
+		await h.visit('/my');
+		expect(h.calls).toEqual([{ url: '/my/__data.json?x-sveltekit-invalidated=001', fresh: false }]);
+	});
+
+	it("never shows another person's kept copies, and wipes them", async () => {
+		const m = memoryStore([
+			{
+				key: '/my/__data.json',
+				owner: 'mark-b',
+				entries: [
+					{
+						body: dataBody(node('root'), node('frame'), node('theirs')),
+						status: 200,
+						type: 'application/json',
+						at: 1000,
+						mask: '001'
+					}
+				]
+			}
+		]);
+		const h = backHarness({ '/my/__data.json': 'mine' }, m.store);
+		h.inst.restore(await m.store.load());
+		await h.visit('/my/rota'); // confirms mark-a
+		await settle();
+		expect(m.wipes()).toBeGreaterThan(0);
+		const body = await (await h.visit('/my')).text();
+		expect(body).not.toContain('theirs');
+	});
+
+	it('keeps nothing on a shared computer', async () => {
+		const m = memoryStore();
+		const h = backHarness({ '/my/__data.json': 'home' }, m.store);
+		h.as('mark-a', true);
+		await h.visit('/my');
+		await settle();
+		expect(m.rows.size).toBe(0);
+	});
+
+	it('a write empties the kept copies too', async () => {
+		const m = memoryStore();
+		const h = backHarness({ '/my/__data.json': 'home' }, m.store);
+		await h.visit('/my');
+		await settle();
+		expect(m.rows.size).toBe(1);
+		await h.inst.fetch(`${ORIGIN}/my/here`, { method: 'POST' });
+		expect(m.rows.size).toBe(0);
+	});
+
+	it('trims to the newest pages and drops copies over twelve hours old', () => {
+		const copy = (key: string, at: number, size = 10): KeptCopy => ({
+			key,
+			owner: 'a',
+			entries: [{ body: 'x'.repeat(size), status: 200, type: 't', at, mask: '' }]
+		});
+		const now = 13 * 60 * 60_000;
+		const { keep, drop } = trimKept(
+			[copy('old', 0), copy('new', now - 1000), copy('mid', now - 60_000)],
+			now
+		);
+		expect(keep.map((c) => c.key)).toEqual(['new', 'mid']);
+		expect(drop).toEqual(['old']);
+		const many = Array.from({ length: KEPT_MAX_PAGES + 5 }, (_, i) => copy(`p${i}`, now - i));
+		expect(trimKept(many, now).keep).toHaveLength(KEPT_MAX_PAGES);
 	});
 });

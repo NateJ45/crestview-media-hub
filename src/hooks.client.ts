@@ -10,6 +10,7 @@
 import { invalidate, invalidateAll, preloadData } from '$app/navigation';
 import { navigating } from '$app/state';
 import { createInstantFetch, keepsNoBackCopy } from '#lib/instant.js';
+import { browserCopyStore } from '#lib/instant-store.js';
 import { keepViewOnSubmit } from '#lib/forms/keep-view.js';
 import { oldAddressMove } from '#lib/old-address.js';
 import { RECORDS_ON_OPEN, preloadData as preloadDataFor } from '#lib/nav-pending.js';
@@ -25,7 +26,11 @@ if (typeof window !== 'undefined') {
 	keepViewOnSubmit();
 
 	const nativeFetch = window.fetch.bind(window);
+	// Page copies outlive the tab (instant-store.ts): a phone that dropped the app from memory
+	// still draws its first taps at once, once a response confirms it is the same person.
+	const kept = browserCopyStore();
 	const instant = createInstantFetch({
+		kept,
 		fetch: nativeFetch,
 		now: () => Date.now(),
 		origin: location.origin,
@@ -163,6 +168,7 @@ if (typeof window !== 'undefined') {
 	}
 
 	window.fetch = instant.fetch;
+	void kept?.load().then((copies) => instant.restore(copies));
 	navigator.serviceWorker?.addEventListener('message', (event) => {
 		const d = event.data as { type?: string; path?: string } | null;
 		if (d?.type === 'cv-fresh' && typeof d.path === 'string') refresh(d.path);
