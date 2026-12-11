@@ -332,6 +332,53 @@
 				<Card class="s-5 m-12" sem="trend" title="In words" figure="Today">
 					{#each sentences as s (s)}<p class="reading">{s}</p>{/each}
 				</Card>
+
+				<Card
+					class="s-12"
+					sem="people"
+					title="People and training"
+					link={{ href: '/admin/training', label: 'Training' }}
+				>
+					<p class="reading">
+						On the rota: {thenNow(first.people.onRota, data.current.people.onRota)}. Trained on a
+						job: {thenNow(first.people.trainedAny, data.current.people.trainedAny)}. Striped means
+						still learning.
+					</p>
+					<div class="pair">
+						<div class="stackcharts">
+							<h3>On the rota</h3>
+							<AreaChart
+								data={rotaPts}
+								caption="People on the rota, by day"
+								max={peopleMax}
+								format={(v) => String(v)}
+								height={110}
+								current={rotaPts.length - 1}
+								color="var(--sky)"
+							/>
+							<h3>Trained on at least one job</h3>
+							<AreaChart
+								data={trainedPts}
+								caption="People trained on at least one job, by day"
+								max={peopleMax}
+								format={(v) => String(v)}
+								height={110}
+								current={trainedPts.length - 1}
+								color="var(--ok)"
+							/>
+						</div>
+						<div>
+							<h3>Trained on each job</h3>
+							<BarChart
+								data={jobBars}
+								caption="People trained and still learning, by job"
+								unit={['person', 'people']}
+								solid
+								height={190}
+							/>
+						</div>
+					</div>
+				</Card>
 			{/if}
 		{:else if view === 'cover'}
 			{#if !hasTrend}
@@ -617,53 +664,6 @@
 		them. Signed in is people who used the hub in the last 30 days.
 	</p>
 </article>
-<Card
-	class="s-12"
-	sem="people"
-	title="People and training"
-	link={{ href: '/admin/training', label: 'Training' }}
->
-	<p class="reading">
-		On the rota: {thenNow(first.people.onRota, data.current.people.onRota)}. Trained on a job: {thenNow(
-			first.people.trainedAny,
-			data.current.people.trainedAny
-		)}. Striped means still learning.
-	</p>
-	<div class="pair">
-		<div class="stackcharts">
-			<h3>On the rota</h3>
-			<AreaChart
-				data={rotaPts}
-				caption="People on the rota, by day"
-				max={peopleMax}
-				format={(v) => String(v)}
-				height={110}
-				current={rotaPts.length - 1}
-				color="var(--sky)"
-			/>
-			<h3>Trained on at least one job</h3>
-			<AreaChart
-				data={trainedPts}
-				caption="People trained on at least one job, by day"
-				max={peopleMax}
-				format={(v) => String(v)}
-				height={110}
-				current={trainedPts.length - 1}
-				color="var(--ok)"
-			/>
-		</div>
-		<div>
-			<h3>Trained on each job</h3>
-			<BarChart
-				data={jobBars}
-				caption="People trained and still learning, by job"
-				unit={['person', 'people']}
-				solid
-				height={190}
-			/>
-		</div>
-	</div>
-</Card>
 
 <style>
 	.stack {
