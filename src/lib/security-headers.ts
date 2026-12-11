@@ -54,6 +54,6 @@ export function securityHeaders(h: Headers, url: URL): void {
 	put('permissions-policy', PERMISSIONS_POLICY);
 	if (wantsHsts(url)) put('strict-transport-security', 'max-age=31536000; includeSubDomains');
 	// A route with its own CSP (the guide SVG sandbox) keeps it; every other response gets
-	// frame-ancestors enforced now. The page CSP itself is report-only (src/lib/csp.ts).
+	// frame-ancestors enforced now. The page CSP itself is enforced (src/lib/csp.ts, docs/REFERENCE.md "Security headers").
 	put('content-security-policy', "frame-ancestors 'self'");
 }

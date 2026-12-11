@@ -1094,7 +1094,7 @@ Stage 8 of `docs/PUBLIC-REDESIGN-PLAN.md` (sections 5.9, 5.10).
 
 ## Motion
 
-Full motion, kept fast and quiet (Nathan, 2026-11-21). Inline scripts, inline event handlers and outside scripts, fonts, frames or connections fall under the page Content Security Policy (`src/lib/csp.ts`, report-only until it is switched on; docs/REFERENCE.md "Security headers"): GSAP and three.js are bundled, an inline `<script>` in `app.html` needs `nonce="%sveltekit.nonce%"`, and a new outside source needs a line in `csp.ts`.
+Full motion, kept fast and quiet (Nathan, 2026-11-21). Inline scripts, inline event handlers and outside scripts, fonts, frames or connections fall under the page Content Security Policy (`src/lib/csp.ts`, enforced since 2026-12-10; docs/REFERENCE.md "Security headers"): GSAP and three.js are bundled, an inline `<script>` in `app.html` needs `nonce="%sveltekit.nonce%"`, and a new outside source needs a line in `csp.ts`.
 
 The rules:
 
