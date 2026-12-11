@@ -4,7 +4,7 @@
 	// the "Try a Sunday" dialog any /try link opens, and the closing footer. No sidebar, no bar,
 	// no rounded panel. The signed-in areas use AppShell instead.
 	import { page } from '$app/state';
-	import { afterNavigate } from '$app/navigation';
+	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import ShortcutHelp from '#lib/components/ShortcutHelp.svelte';
 	import type { Snippet } from 'svelte';
 	import Closing from './Closing.svelte';
@@ -23,6 +23,7 @@
 	import ContextMenu from '#lib/components/ui/ContextMenu.svelte';
 	import { copyText, ctx, menuPoint, nativeFacts } from '#lib/components/ui/context-menu.svelte.js';
 	import { keepsNative } from '#lib/context-menu.js';
+	import { followsRules, notePress, opensPrerendered } from './prerender-press.js';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -33,6 +34,20 @@
 		from = rememberHub(url ? url.pathname + url.search : null);
 	});
 	const back = $derived(backHref(from, page.data.hubHome));
+
+	// A public page the browser prerendered on hover or press opens as that finished copy: a
+	// pointer press on a link to one of the six pages leaves the router for a whole-page load
+	// (prerender-press.ts, src/lib/speculation.ts). Signed out only, like the rules themselves.
+	beforeNavigate((nav) => {
+		if (nav.type !== 'link' || !nav.to) return;
+		const go = opensPrerendered(nav.to.url, nav.from?.url, {
+			signedIn: !!page.data.hubHome,
+			follows: followsRules()
+		});
+		if (!go) return;
+		nav.cancel();
+		location.assign(nav.to.url.href);
+	});
 
 	let menuOpen = $state(false);
 	let tryOpen = $state(false);
@@ -91,7 +106,11 @@
 	}
 </script>
 
-<svelte:window onclickcapture={onclick} {oncontextmenu} />
+<svelte:window
+	onclickcapture={onclick}
+	onpointerdowncapture={(e) => notePress(e)}
+	{oncontextmenu}
+/>
 {#if editSlug}<ContextMenu links={false} />{/if}
 
 <a href="#main" class="skip">Skip to the page</a>
@@ -108,6 +127,13 @@
 <ShortcutHelp />
 
 <style>
+	/* A whole-page load between public pages (a prerendered page opening, prerender-press.ts)
+	   fades like the router's own change of page instead of snapping. Both pages carry this. */
+	@media (prefers-reduced-motion: no-preference) {
+		@view-transition {
+			navigation: auto;
+		}
+	}
 	/* A field or anchor scrolled into view stops above the Dock, never under it. */
 	:global(html:has(.shell)) {
 		scroll-padding-bottom: var(--dock-clear);

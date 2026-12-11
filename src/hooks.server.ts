@@ -22,6 +22,7 @@ import { viewerHeaders } from '#lib/sw/cache.js';
 import { resolveViewer } from '#lib/server/viewer.js';
 import { setActor, withActorScope } from '#lib/server/actor.js';
 import { CSP_REPORT_PATH, securityHeaders } from '#lib/security-headers.js';
+import { wantsSpeculation } from '#lib/speculation.js';
 import { edgeCacheHeaders, purgePublic, purgesEdge } from '#lib/server/edge-cache.js';
 import { oldAddressRedirect } from '#lib/server/origin.js';
 import { clearShortCache, deferAfter, setBackground } from '#lib/server/short-cache.js';
@@ -68,7 +69,15 @@ const handleTimed: Handle = ({ event, resolve }) =>
 			res = new Response(res.body, res);
 		}
 		// Only where a route has not set its own (file routes, the guide SVG sandbox, /go, /cal).
-		securityHeaders(res.headers, event.url);
+		securityHeaders(res.headers, event.url, {
+			speculation: wantsSpeculation({
+				method: event.request.method,
+				routeId: event.route.id,
+				signedIn: !!event.locals.user,
+				status: res.status,
+				contentType: res.headers.get('content-type')
+			})
+		});
 		// The edge cache (src/lib/server/edge-cache.ts): kept only for signed-out public pages and
 		// public files, everything else private; a leaders' write clears what the edge keeps.
 		const edge = {

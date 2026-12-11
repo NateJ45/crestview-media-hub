@@ -19,7 +19,15 @@
 	type Item = {
 		id: string;
 		href: string;
-		image: { src: string; alt: string; width: number; height: number; objectPosition?: string };
+		image: {
+			src: string;
+			/** The sizes to pick from (small WebP copies first), when the picture has them. */
+			srcset?: string;
+			alt: string;
+			width: number;
+			height: number;
+			objectPosition?: string;
+		};
 		/** A video: its file and poster (the image's src is the poster too). */
 		video?: { src: string; poster: string | null };
 		/** A short fact over the picture's corner (a video's length, "0:08"). */
@@ -175,6 +183,8 @@
 					<span class="pic">
 						<img
 							src={m.image.src}
+							srcset={m.image.srcset || undefined}
+							sizes="(min-width: 640px) 16rem, 50vw"
 							alt=""
 							width={m.image.width}
 							height={m.image.height}

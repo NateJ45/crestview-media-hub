@@ -90,10 +90,17 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			bytes: new Uint8Array(await f.arrayBuffer())
 		});
 	}
+	// The small WebP copies (`small-<width>`): optional, a browser that cannot make WebP sends none.
+	const small: UploadFile[] = [];
+	for (const w of MEDIA_LIMITS.small) {
+		const f = form.get(`small-${w}`);
+		if (!(f instanceof File) || f.size > MEDIA_LIMITS.fileBytes) continue;
+		small.push({ width: w, mime: f.type, bytes: new Uint8Array(await f.arrayBuffer()) });
+	}
 	const r = await createMedia(
 		env.DB,
 		env.MEDIA,
-		{ name: text('name'), files, draft, minorsRead, shootId, fields: fields() },
+		{ name: text('name'), files, small, draft, minorsRead, shootId, fields: fields() },
 		by
 	);
 	if (!r.ok) return json({ ok: false, message: MEDIA_PROBLEM_WORDS[r.problem] }, { status: 400 });

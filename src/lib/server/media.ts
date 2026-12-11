@@ -26,6 +26,8 @@ export const MEDIA_LIMITS = {
 	fileBytes: 3_000_000,
 	/** The widths the browser makes (never wider than the picture itself). */
 	widths: [1200, 2400] as const,
+	/** The small WebP widths the browser also makes, for phones and tiles (only below the first JPEG). */
+	small: [480, 800] as const,
 	/** One video file (MP4, H.264). Short clips only: a hero loop, a few seconds of worship. */
 	videoBytes: 20_000_000
 };
@@ -49,8 +51,10 @@ export interface Media {
 	kind: MediaKind;
 	width: number;
 	height: number;
-	/** The widths stored in R2, smallest first. */
+	/** The JPEG widths stored in R2, smallest first. */
 	sizes: number[];
+	/** The small WebP widths stored beside them (media/<id>/<width>.webp), smallest first. */
+	small: number[];
 	bytes: number;
 	/** Videos only: seconds. */
 	duration: number | null;
@@ -109,6 +113,7 @@ type Row = {
 	width: number;
 	height: number;
 	sizes: string;
+	small?: string;
 	bytes: number;
 	duration: number | null;
 	poster: string | null;
@@ -156,6 +161,9 @@ function toMedia(r: Row): Media {
 		width: r.width,
 		height: r.height,
 		sizes: parseJson<number[]>(r.sizes, []).filter((n) => Number.isInteger(n)),
+		small: parseJson<number[]>(r.small ?? '[]', [])
+			.filter((n) => Number.isInteger(n) && n > 0)
+			.sort((a, b) => a - b),
 		bytes: r.bytes,
 		duration: r.duration ?? null,
 		poster: r.poster ?? null,
@@ -225,6 +233,9 @@ export const isMediaId = (id: string) => /^[a-z0-9][a-z0-9-]{0,63}$/.test(id);
 export const mediaKey = (id: string, width: number) => `media/${id}/${width}.jpg`;
 export const mediaUrl = (id: string, width: number) => `/media/${id}/${width}.jpg`;
 /** A video's file, and the JPEG poster stored with it ('own'). */
+/** A small WebP copy (MEDIA_LIMITS.small), made in the browser like the JPEGs. */
+export const smallKey = (id: string, width: number) => `media/${id}/${width}.webp`;
+export const smallUrl = (id: string, width: number) => `/media/${id}/${width}.webp`;
 export const videoKey = (id: string) => `media/${id}/video.mp4`;
 export const videoUrl = (id: string) => `/media/${id}/video.mp4`;
 export const posterKey = (id: string) => `media/${id}/poster.jpg`;
@@ -235,12 +246,19 @@ export const isVideo = (m: Pick<Media, 'kind'>) => m.kind === 'video';
 
 /** `src`, `srcset` and the focal point for an <img>, from a picture's stored sizes. */
 export function mediaImage(
-	m: Pick<Media, 'id' | 'sizes' | 'width' | 'height' | 'alt' | 'focalX' | 'focalY'>
+	m: Pick<Media, 'id' | 'sizes' | 'width' | 'height' | 'alt' | 'focalX' | 'focalY'> &
+		Partial<Pick<Media, 'small'>>
 ) {
 	const sizes = m.sizes.length ? m.sizes : [m.width];
+	// The small WebP copies first (a phone or a tile takes one of them), then the JPEGs. The
+	// plain `src` stays the first JPEG, for anything that reads no srcset.
+	const small = (m.small ?? []).filter((w) => w < sizes[0]);
 	return {
 		src: mediaUrl(m.id, sizes[0]),
-		srcset: sizes.map((w) => `${mediaUrl(m.id, w)} ${w}w`).join(', '),
+		srcset: [
+			...small.map((w) => `${smallUrl(m.id, w)} ${w}w`),
+			...sizes.map((w) => `${mediaUrl(m.id, w)} ${w}w`)
+		].join(', '),
 		alt: m.alt,
 		width: m.width,
 		height: m.height,
@@ -378,6 +396,8 @@ export async function createMedia(
 	input: {
 		name: string;
 		files: UploadFile[];
+		/** The small WebP copies (MEDIA_LIMITS.small); any that do not fit are left out, never refused. */
+		small?: UploadFile[];
 		fields: Partial<MediaFields>;
 		id?: string;
 		/** Bulk upload: the description may be blank for now (see cleanFields). */
@@ -416,13 +436,20 @@ export async function createMedia(
 		await bucket.put(mediaKey(id, f.width), f.bytes, {
 			httpMetadata: { contentType: f.mime.split(';')[0].trim().toLowerCase() }
 		});
+	const small = smallFiles(input.small ?? [], files[0].width);
+	for (const f of small) {
+		f.bytes = stripLocation('image/webp', f.bytes).bytes;
+		await bucket.put(smallKey(id, f.width), f.bytes, {
+			httpMetadata: { contentType: 'image/webp' }
+		});
+	}
 	const fl = clean.fields;
 	await db
 		.prepare(
 			`INSERT INTO media (id, name, alt, caption, credit, mime, width, height, sizes, bytes,
 			   focal_x, focal_y, crop, release_on_file, release_by, release_at,
-			   created_at, created_by, updated_at, updated_by)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+			   created_at, created_by, updated_at, updated_by, small)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 		)
 		.bind(
 			id,
@@ -444,12 +471,36 @@ export async function createMedia(
 			at,
 			who(by),
 			at,
-			who(by)
+			who(by),
+			JSON.stringify(small.map((f) => f.width))
 		)
 		.run();
 	await addRevision(db, id, 'create', fl, by, at);
 	if (input.shootId) await linkShoot(db, id, input.shootId);
 	return { ok: true, media: (await getMedia(db, id))! };
+}
+
+/**
+ * The small WebP copies worth keeping: a real WebP of an allowed width, narrower than the first
+ * JPEG (`below`), one per width, smallest first. A copy that does not fit is dropped, not refused:
+ * the picture is fine without it (older browsers send none).
+ */
+export function smallFiles(files: UploadFile[], below: number): UploadFile[] {
+	const seen = new Set<number>();
+	return files
+		.filter((f) => {
+			const mime = f.mime.split(';')[0].trim().toLowerCase();
+			if (mime !== 'image/webp' || !f.bytes.length || f.bytes.length > MEDIA_LIMITS.fileBytes)
+				return false;
+			if (!(MEDIA_LIMITS.small as readonly number[]).includes(f.width) || f.width >= below)
+				return false;
+			if (!looksLike('image/webp', f.bytes) || seen.has(f.width)) return false;
+			const d = imageSize('image/webp', f.bytes);
+			if (!d || d.width !== f.width) return false;
+			seen.add(f.width);
+			return true;
+		})
+		.sort((a, b) => a.width - b.width);
 }
 
 export async function getMedia(db: D1Database, id: string): Promise<Media | null> {

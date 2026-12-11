@@ -2,6 +2,8 @@
 // Set once in hooks.server.ts, and only where a route has not set its own: the file routes'
 // nosniff, the guide SVG sandbox CSP, /go's same-origin referrer and /cal's no-referrer win.
 
+import { SPECULATION_HEADER } from './speculation.js';
+
 // Powerful features the hub never uses. Fullscreen, autoplay, clipboard, picture in picture,
 // wake lock, web share and passkeys are left out on purpose: their default (this page, plus
 // what an iframe's `allow` hands the Subsplash, YouTube and Vimeo players) is what the hub needs.
@@ -43,7 +45,7 @@ export function wantsHsts(url: URL): boolean {
  * DENY: the page editor's preview (`PreviewFrame`) and the library's file viewer (`DocViewer`)
  * frame the hub's own pages. No other site may frame it.
  */
-export function securityHeaders(h: Headers, url: URL): void {
+export function securityHeaders(h: Headers, url: URL, opts: { speculation?: boolean } = {}): void {
 	const put = (name: string, value: string) => {
 		if (!h.has(name)) h.set(name, value);
 	};
@@ -56,4 +58,6 @@ export function securityHeaders(h: Headers, url: URL): void {
 	// A route with its own CSP (the guide SVG sandbox) keeps it; every other response gets
 	// frame-ancestors enforced now. The page CSP itself is enforced (src/lib/csp.ts, docs/REFERENCE.md "Security headers").
 	put('content-security-policy', "frame-ancestors 'self'");
+	// Public pages loaded before the tap (src/lib/speculation.ts): signed-out public pages only.
+	if (opts.speculation) put('speculation-rules', SPECULATION_HEADER);
 }
