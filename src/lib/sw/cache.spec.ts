@@ -3,7 +3,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
 	answer,
+	builtBy,
 	isSavedPath,
+	STALE_META,
 	OFFLINE_PAGE,
 	OWNER_HEADER,
 	PAGES,
@@ -419,5 +421,68 @@ describe('the answer does not wait for the saved copy (2026-12-10)', () => {
 		release();
 		await Promise.all([page.wait, out.wait]);
 		expect(cache.everything().filter((b) => b.includes('Sam'))).toEqual([]);
+	});
+});
+
+describe('opening the app shows the saved screen first (2026-12-10)', () => {
+	const html = (who: string, file = 'a.js') =>
+		`<!doctype html><html><head><script src="./_app/immutable/${file}"></script></head><body>home for ${who}</body></html>`;
+	const pageServer =
+		(file = 'a.js', sharedPc = false) =>
+		async () => {
+			if (!online) throw new TypeError('offline');
+			if (!signedIn) return new Response('please sign in');
+			return new Response(html(signedIn, file), {
+				headers: {
+					[OWNER_HEADER]: `mark-${signedIn}`,
+					...(sharedPc ? { [SHARED_HEADER]: '1' } : {})
+				}
+			});
+		};
+	const open = async (d: SwDeps, path = '/my') => {
+		const a = answer(d, req(path));
+		const text = await (await a.respond!).text();
+		await a.wait;
+		return text;
+	};
+
+	it('answers the saved copy at once, marked, and saves the fresh one behind it', async () => {
+		let n = 0;
+		const serve = pageServer();
+		const d = {
+			...deps(),
+			fetch: async () => {
+				n++;
+				return serve();
+			}
+		};
+		expect(await open(d)).not.toContain('cv-stale'); // first open: the network
+		const second = await open(d);
+		expect(second).toContain(STALE_META);
+		expect(second).toContain('home for Sam');
+		expect(n).toBe(2); // the network was still asked, behind the copy
+	});
+
+	it('never shows a copy from another build', async () => {
+		const d = { ...deps(), fetch: pageServer('old.js') };
+		await open(d);
+		expect(await open(d)).not.toContain('cv-stale');
+	});
+
+	it('never shows a copy after signing out, nor on a shared computer', async () => {
+		const d = { ...deps(), fetch: pageServer() };
+		await open(d);
+		await answer(d, req('/sign-out')).wait;
+		expect(await open(d)).not.toContain('cv-stale');
+		const s = { ...deps(), fetch: pageServer('a.js', true) };
+		await open(s);
+		expect(await open(s)).not.toContain('cv-stale');
+	});
+
+	it('shows nothing early for a page that is not saved', async () => {
+		const d = { ...deps(), fetch: pageServer() };
+		await open(d, '/my/team');
+		expect(await open(d, '/my/team')).not.toContain('cv-stale');
+		expect(builtBy('<p>no files</p>', new Set())).toBe(false);
 	});
 });

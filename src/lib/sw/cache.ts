@@ -235,6 +235,52 @@ async function staleThenFresh(
 	return { respond: new Response(stale, { status: hit.status, headers }), wait };
 }
 
+/** Marks a saved page answered first on opening the app (hooks.client.ts checks it at once). */
+export const STALE_META = '<meta name="cv-stale" content="1">';
+
+/** Every built file a saved page loads is in this worker's build: the copy came from the build
+ *  that is running, so its code and its data match. False when it names none. */
+export function builtBy(html: string, build: ReadonlySet<string>): boolean {
+	const refs = html.match(/_app\/immutable\/[^"'\s)?#]+/g);
+	return !!refs?.length && refs.every((r) => build.has(`/${r}`));
+}
+
+/**
+ * Opening the app on a saved page (2026-12-10): the person's own saved copy of the page is
+ * answered at once, stamped with STALE_META, and the network's copy is fetched and saved behind
+ * it for next time. The page holds its presses and reloads its data in place before letting go
+ * (hooks.client.ts). Only a copy built by the running build (`builtBy`); null otherwise, and the
+ * usual network-first path runs. PAGES only ever holds one person's pages and never on a shared
+ * computer (reconcile), and every sign-in or sign-out empties it first.
+ */
+async function savedFirst(
+	deps: SwDeps,
+	req: Request & SwRequest,
+	url: URL,
+	preload?: Promise<unknown>
+): Promise<{ respond: Response; wait: Promise<unknown> } | null> {
+	await settled(deps);
+	const hit = await cached(deps, PAGES, pageKey(url));
+	if (!hit?.ok) return null;
+	const html = await hit.text();
+	if (!html.includes('<head>') || !builtBy(html, deps.build)) return null;
+	const headers = new Headers(hit.headers);
+	headers.set(STALE_HEADER, '1');
+	headers.delete('content-length');
+	const fresh = teamRequest(deps, req, url, preload);
+	const wait = fresh.respond.then(
+		() => fresh.wait,
+		() => fresh.wait
+	);
+	return {
+		respond: new Response(html.replace('<head>', `<head>${STALE_META}`), {
+			status: hit.status,
+			headers
+		}),
+		wait
+	};
+}
+
 /**
  * A signed-in page or its data: network first, the person's own saved copy offline. The answer
  * goes back as soon as the network gives it; the owner check and the offline copy are written
@@ -337,6 +383,13 @@ export function answer(deps: SwDeps, req: Request & SwRequest, preload?: Promise
 			!req.headers?.has(FRESH_HEADER)
 		) {
 			const first = staleThenFresh(deps, req, url).then(
+				(s) => s ?? teamRequest(deps, req, url, preload)
+			);
+			return { respond: first.then((s) => s.respond), wait: first.then((s) => s.wait) };
+		}
+		// Opening the app on a saved page: the saved screen now, the network's copy behind it.
+		if (req.mode === 'navigate' && isSavedPath(url.pathname) && !req.headers?.has(FRESH_HEADER)) {
+			const first = savedFirst(deps, req, url, preload).then(
 				(s) => s ?? teamRequest(deps, req, url, preload)
 			);
 			return { respond: first.then((s) => s.respond), wait: first.then((s) => s.wait) };
