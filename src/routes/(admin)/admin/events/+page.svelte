@@ -7,7 +7,9 @@
 	// A draft is "not shown to the team yet" (neutral Draft chip, Publish button). A row the viewer
 	// may not change says "View only". "Copy this event" asks for a new day and saves a draft.
 	// "Add an event" and "Edit" open one sheet; "Crew" opens another with each role, who is on
-	// it and "Put someone in". Nothing is deleted and nobody is emailed.
+	// it and "Put someone in". Crew, Publish and Archive save on the press with a toast and Undo
+	// (`events-crew-client.ts`); a row also carries a picker for its first open roles. Nothing is
+	// deleted and nobody is emailed.
 	import { enhance } from '$app/forms';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -23,6 +25,8 @@
 		StatusChip
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
+	import RowSelect from '#lib/components/admin/RowSelect.svelte';
+	import { putIn, publish, setArchived } from '#lib/events-crew-client.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import CrewLines, { type CrewLine } from '#lib/components/events/CrewLines.svelte';
@@ -41,7 +45,7 @@
 	import { fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
 
-	let { data, form }: PageProps = $props();
+	let { data }: PageProps = $props();
 
 	type Ev = (typeof data.events)[number];
 	type Row =
@@ -131,6 +135,19 @@
 		},
 		{ key: 'act', label: 'Actions', type: 'actions' }
 	];
+
+	// ---- in-row crew pickers: the same `?/assign` the Crew sheet uses, saved on the pick ----
+	const ROW_PICKERS = 2;
+	const openRoles = (ev: Ev) =>
+		ev.roles
+			.filter((r) => r.places.length < r.needs && choices(ev, r).length)
+			.slice(0, ROW_PICKERS);
+	const choices = (ev: Ev, role: Ev['roles'][number]) =>
+		(data.picks[ev.team] ?? []).filter((p) => !role.places.some((x) => x.label === p.label));
+	function pickOne(ev: Ev, role: Ev['roles'][number], key: string) {
+		const who = (data.picks[ev.team] ?? []).find((p) => p.value === key)?.label ?? 'They';
+		void putIn(ev.id, role.id, key, who, role.name);
+	}
 
 	// ---- add and edit ----
 	type Line = CrewLine;
@@ -224,10 +241,6 @@
 		const ev = want ? data.events.find((e) => e.id === want) : undefined;
 		if (ev) openCrew(ev);
 	});
-
-	const crewProblem = $derived(
-		form && 'message' in form && 'id' in form && form.id === crewId ? String(form.message) : null
-	);
 </script>
 
 <SupervisionCard flags={data.supervision} />
@@ -266,6 +279,18 @@
 				label={r.ev.roles.length ? crewWords(r.ev) : 'Needs crew'}
 				tone={r.ev.roles.length && placesOpen(r.ev) === 0 ? 'ok' : 'neutral'}
 			/>
+			{#if r.ev.canManage && r.ev.status === 'open' && !isPast(r.ev, data.today)}
+				{#each openRoles(r.ev) as role (role.id)}
+					{#key role.places.length}
+						<RowSelect
+							value=""
+							label="Put someone on {role.name} for {r.ev.title}"
+							options={[{ value: '', label: `${role.name}: add someone` }, ...choices(r.ev, role)]}
+							onpick={(v) => v && pickOne(r.ev, role, v)}
+						/>
+					{/key}
+				{/each}
+			{/if}
 		{:else}
 			<StatusChip label="The Sunday jobs" />
 		{/if}
@@ -278,11 +303,15 @@
 			<Quiet kind="inline">View only</Quiet>
 		{:else if r.kind === 'event'}
 			{#if r.ev.draft && r.ev.status === 'open'}
-				<form method="POST" action="?/publish&id={r.ev.id}" use:enhance style="display: inline">
-					<Button type="submit" variant="secondary" size="sm" aria-label="Publish {r.ev.title}">
-						Publish
-					</Button>
-				</form>
+				<Button
+					type="button"
+					variant="secondary"
+					size="sm"
+					aria-label="Publish {r.ev.title}"
+					onclick={() => publish(r.ev.id, r.ev.title)}
+				>
+					Publish
+				</Button>
 			{/if}
 			<Button
 				type="button"
@@ -302,21 +331,15 @@
 			>
 				Edit
 			</Button>
-			<form
-				method="POST"
-				action="?/status&id={r.ev.id}&to={r.ev.status === 'archived' ? 'open' : 'archived'}"
-				use:enhance
-				style="display: inline"
+			<Button
+				type="button"
+				variant="quiet"
+				size="sm"
+				aria-label="{r.ev.status === 'archived' ? 'Bring back' : 'Archive'} {r.ev.title}"
+				onclick={() => setArchived(r.ev.id, r.ev.title, r.ev.status !== 'archived')}
 			>
-				<Button
-					type="submit"
-					variant="quiet"
-					size="sm"
-					aria-label="{r.ev.status === 'archived' ? 'Bring back' : 'Archive'} {r.ev.title}"
-				>
-					{r.ev.status === 'archived' ? 'Bring back' : 'Archive'}
-				</Button>
-			</form>
+				{r.ev.status === 'archived' ? 'Bring back' : 'Archive'}
+			</Button>
 			<Menu label="More" items={[{ label: 'Copy this event', onselect: () => openCopy(r.ev) }]} />
 		{:else}
 			<Button href="/admin/schedule" variant="quiet" size="sm" aria-label="Open Sundays">
@@ -494,7 +517,6 @@
 			event={crewEv}
 			closed={crewEv.status !== 'open' || isPast(crewEv, data.today)}
 			picks={data.picks[crewEv.team] ?? []}
-			problem={crewProblem}
 		/>
 	{/if}
 	{#snippet footer()}
