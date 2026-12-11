@@ -194,13 +194,17 @@ if (typeof window !== 'undefined') {
 	if (stale) {
 		const path = location.pathname;
 		holdPresses(path);
-		const start = () =>
-			setTimeout(() => {
-				stale.remove();
-				refresh(path);
-			}, 0);
-		if (document.readyState === 'complete') start();
-		else window.addEventListener('load', start, { once: true });
+		// Only once SvelteKit has started (the root layout says so with `cv:started`): an
+		// invalidateAll before that does nothing, and the old screen would stay.
+		window.addEventListener(
+			'cv:started',
+			() =>
+				setTimeout(() => {
+					stale.remove();
+					refresh(path);
+				}, 0),
+			{ once: true }
+		);
 	}
 
 	window.fetch = instant.fetch;

@@ -1497,7 +1497,7 @@ from the person's own saved copy of it, stamped `<meta name="cv-stale">`, but on
 built file the copy loads is in the running worker's build (`builtBy`), so code and data always
 match. The network's copy is fetched behind it (navigation preload when there is one) and saved
 for next time. The page sees the stamp, holds its presses as a page copy does, reloads its data
-in place as soon as the app has started (`invalidateAll`) and lets go once that is drawn. The
+in place as soon as the app has started (`invalidateAll` on `cv:started`, which the root layout sends from its first `afterNavigate`: before that an invalidation does nothing) and lets go once that is drawn. The
 same rules as the offline copy keep it to the right person: one person's pages at most, none on
 a shared computer, and every sign-in or sign-out empties them first.
 

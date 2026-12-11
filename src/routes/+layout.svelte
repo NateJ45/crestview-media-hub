@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { beforeNavigate, onNavigate } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import UpdateNotice from '#lib/components/pwa/UpdateNotice.svelte';
@@ -37,6 +37,12 @@
 		const go = () => window.cvLaunch?.done();
 		requestAnimationFrame(go);
 		setTimeout(go, 300);
+	});
+
+	// The app has started (its first navigation is done): hooks.client.ts waits for this before
+	// it reloads the data of a saved screen it opened on (`cv:started`).
+	afterNavigate((nav) => {
+		if (nav.type === 'enter') window.dispatchEvent(new Event('cv:started'));
 	});
 
 	// A page served from the offline cache may carry an old data-theme; the cookie is the truth.
