@@ -1,7 +1,9 @@
 <script lang="ts">
 	// The checklist from an email link. Each step is its own form, so ticking works without
-	// scripts; with scripts the page updates in place.
-	import { enhance } from '$app/forms';
+	// scripts; with scripts a tick shows at once (DESIGN.md "Saves that show at once") and goes
+	// back with an error toast if the hub refuses it.
+	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import GoNotice from '#lib/components/go/GoNotice.svelte';
 	import GoPage from '#lib/components/go/GoPage.svelte';
@@ -10,6 +12,7 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const ticks = new Overlay<boolean>();
 	const problem = $derived(form && 'message' in form ? String(form.message) : null);
 </script>
 
@@ -34,7 +37,10 @@
 	{@const c = data.checklist}
 	{@const card = c.card!}
 	{@const total = c.lists.reduce((n, l) => n + l.steps.length, 0)}
-	{@const done = c.lists.reduce((n, l) => n + l.steps.filter((s) => s.done).length, 0)}
+	{@const done = c.lists.reduce(
+		(n, l) => n + l.steps.filter((s) => ticks.shown(s.key, s.done)).length,
+		0
+	)}
 	{@const job = card.jobs[0]}
 	<GoPage viewer={data.viewer}>
 		<header class="head">
@@ -60,15 +66,16 @@
 				<h2 class="list-h"><Badge tone={l.tone}>{l.role}</Badge> <span>{l.service}</span></h2>
 				<ul class="steps">
 					{#each l.steps as s (s.key)}
+						{@const on = ticks.shown(s.key, s.done)}
 						<li>
-							<form method="POST" action="?/tick" use:enhance>
+							<form method="POST" action="?/tick" use:busyEnhance={ticks.enhance(s.key, !on)}>
 								<input type="hidden" name="step" value={s.key} />
-								<input type="hidden" name="ticked" value={s.done ? '0' : '1'} />
-								<button class="step" type="submit" aria-pressed={s.done}>
-									<span class="box" class:on={s.done} aria-hidden="true">
-										{#if s.done}<Icon name="check" size={24} stroke={3} />{/if}
+								<input type="hidden" name="ticked" value={on ? '0' : '1'} />
+								<button class="step" type="submit" aria-pressed={on}>
+									<span class="box" class:on aria-hidden="true">
+										{#if on}<Icon name="check" size={24} stroke={3} />{/if}
 									</span>
-									<span class="txt" class:struck={s.done}>{s.text}</span>
+									<span class="txt" class:struck={on}>{s.text}</span>
 								</button>
 							</form>
 						</li>

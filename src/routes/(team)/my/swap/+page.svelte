@@ -5,6 +5,7 @@
 	// come first on a phone when there are any; your own are last, each with its date. Nothing
 	// changes on the rota until a leader approves.
 	import { busyEnhance, menuAction } from '#lib/forms/enhance.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import { appear, leave, listFlip } from '#lib/motion.js';
 	import { dayDate, longDate, shortDate } from '#lib/team.js';
@@ -34,6 +35,21 @@
 		busy: (b: boolean) => (busy = b ? key : '')
 	});
 
+	// Answering a swap and taking yours back show at once (DESIGN.md "Saves that show at once";
+	// D1 only, nobody is emailed): the answered row leaves and yours says "Taken back" before the
+	// hub replies, and both come back with an error toast if it refuses. The offers card keeps its
+	// place on the page until the reload, so nothing jumps.
+	const answered = new Overlay<boolean>();
+	const offers = $derived(data.offers.filter((o) => !answered.shown(o.id, false)));
+	const takenBack = new Overlay<boolean>();
+	const mine = $derived(
+		data.mine.map((m) =>
+			takenBack.shown(m.id, false)
+				? { ...m, status: 'withdrawn' as SwapStatus, canWithdraw: false, waitingOn: '' }
+				: m
+		)
+	);
+
 	type Tone = 'info' | 'ok' | 'warn' | 'neutral';
 	const STATUS: Record<SwapStatus, [string, Tone]> = {
 		open: ['Waiting for a yes', 'info'],
@@ -54,11 +70,11 @@
 	let pick = $state<Pick | null>(null);
 	// The header says where things stand: asks waiting on you first, then your own.
 	const waitingMine = $derived(
-		data.mine.filter((m) => ['open', 'agreed', 'approving'].includes(m.status)).length
+		mine.filter((m) => ['open', 'agreed', 'approving'].includes(m.status)).length
 	);
 	const status = $derived(
-		data.offers.length
-			? `${data.offers.length} waiting on you`
+		offers.length
+			? `${offers.length} waiting on you`
 			: waitingMine
 				? `${waitingMine} of yours waiting`
 				: undefined
@@ -77,14 +93,14 @@
 	<Card
 		title="Offered to you"
 		sem="cover"
-		figure={data.offers.length || undefined}
-		pad={data.offers.length ? 'flush' : 'line'}
+		figure={offers.length || undefined}
+		pad={offers.length ? 'flush' : 'line'}
 	>
-		{#if data.offers.length === 0}
+		{#if offers.length === 0}
 			<p class="fine">Nobody has asked you to swap.</p>
 		{:else}
 			<RowList>
-				{#each data.offers as o (o.id)}
+				{#each offers as o (o.id)}
 					<li
 						animate:listFlip
 						in:appear
@@ -96,7 +112,10 @@
 									{
 										label: 'Not for me',
 										icon: 'close',
-										onselect: () => menuAction('?/answer', { swap: o.id, answer: 'no' })
+										onselect: () =>
+											void answered.run(o.id, true, () =>
+												menuAction('?/answer', { swap: o.id, answer: 'no' })
+											)
 									}
 								]
 							]
@@ -105,7 +124,12 @@
 						<strong>
 							{o.from}: {o.job}, {shortDate(o.date)}
 						</strong>
-						<form method="POST" action="?/answer" class="cluster" use:busyEnhance={watch(o.id)}>
+						<form
+							method="POST"
+							action="?/answer"
+							class="cluster"
+							use:busyEnhance={answered.enhance(o.id, true, watch(o.id))}
+						>
 							<Hidden fields={{ swap: o.id }} />
 							<span class="fine">You give</span>
 							{#each o.seats as s (s.serviceId + s.slot)}
@@ -275,12 +299,12 @@
 		{#if !data.offers.length}<div class="a-offers">{@render offered()}</div>{/if}
 
 		<div class="a-mine" data-tour="swap-mine">
-			<Card title="Your swaps" sem="cover" pad={data.mine.length ? 'flush' : 'line'}>
-				{#if data.mine.length === 0}
+			<Card title="Your swaps" sem="cover" pad={mine.length ? 'flush' : 'line'}>
+				{#if mine.length === 0}
 					<p class="fine">Nothing offered yet.</p>
 				{:else}
 					<RowList>
-						{#each data.mine as m (m.id)}
+						{#each mine as m (m.id)}
 							<li
 								animate:listFlip
 								in:appear
@@ -294,7 +318,10 @@
 														{
 															label: 'Take it back',
 															icon: 'close',
-															onselect: () => menuAction('?/withdraw', { swap: m.id })
+															onselect: () =>
+																void takenBack.run(m.id, true, () =>
+																	menuAction('?/withdraw', { swap: m.id })
+																)
 														}
 													]
 												]
@@ -314,7 +341,11 @@
 										tone={STATUS[m.status][1]}
 									/>
 									{#if m.canWithdraw}
-										<form method="POST" action="?/withdraw" use:busyEnhance={{ toast: true }}>
+										<form
+											method="POST"
+											action="?/withdraw"
+											use:busyEnhance={takenBack.enhance(m.id, true, { toast: true })}
+										>
 											<Hidden fields={{ swap: m.id }} />
 											<Button type="submit" size="sm" variant="quiet">Take it back</Button>
 										</form>

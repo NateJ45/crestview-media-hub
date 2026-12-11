@@ -10,6 +10,8 @@
 	import { Button, EmptyState, IconButton, Sheet } from '../ui/index.js';
 	import NoticeRow from './NoticeRow.svelte';
 	import { postQuietly } from './send.js';
+	import { NETWORK_WORDS, ROLLBACK_WORDS } from '#lib/forms/enhance.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { listFlip, rise } from '#lib/motion.js';
 	import { whenQuiet } from '#lib/quiet.js';
 	import { byPriority, noticeLink, sortForBell, type NoticeItem } from '#lib/notices.js';
@@ -17,8 +19,8 @@
 	import { badgeCount, bellLabel } from '#lib/top-rail.js';
 
 	let {
-		count,
-		items,
+		count: stored,
+		items: given,
 		current = false,
 		pending = false
 	}: {
@@ -35,6 +37,17 @@
 	let anchor = $state<HTMLElement>();
 	let pos = $state({ top: 56, right: 12 });
 	let marking = $state(false);
+	// "Mark all read" shows at once (DESIGN.md "Saves that show at once"): the rows lose their
+	// New and the badge drops the unread heads-ups before the hub answers; a refusal puts them back.
+	let allRead = $state(false);
+	const items = $derived(
+		allRead ? given.map((i) => (i.unread ? { ...i, unread: false } : i)) : given
+	);
+	const count = $derived(
+		allRead
+			? Math.max(0, stored - given.filter((i) => i.priority === 'heads' && i.unread).length)
+			: stored
+	);
 	const groups = $derived(byPriority(sortForBell(items, viewTeam(page.data, page.url.pathname))));
 
 	// The count is re-read when the window comes back and after moving around, at most every
@@ -129,10 +142,18 @@
 
 	async function readAll() {
 		marking = true;
+		allRead = true;
 		try {
-			await postQuietly('/my/for-you?/readAll', {});
+			const r = await postQuietly('/my/for-you?/readAll', {});
+			if (r.type !== 'success') throw new Error(ROLLBACK_WORDS);
 			await invalidate('hub:notices');
+		} catch (e) {
+			toast.show({
+				message: e instanceof TypeError ? NETWORK_WORDS : ROLLBACK_WORDS,
+				tone: 'error'
+			});
 		} finally {
+			allRead = false;
 			marking = false;
 		}
 	}
