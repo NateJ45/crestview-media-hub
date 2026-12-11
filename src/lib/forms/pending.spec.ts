@@ -31,7 +31,8 @@ describe('the frame wires it once', () => {
 	it('AppShell watches submits and settles them when the page answers', () => {
 		const shell = readFileSync('src/lib/components/AppShell.svelte', 'utf8');
 		expect(shell).toContain('watchSubmits(document)');
-		expect(shell).toContain('settlePending()');
+		// untrack: settling reads the pending set; tracked, it would clear each mark at once.
+		expect(shell).toContain('untrack(settlePending)');
 	});
 
 	it('busyEnhance marks its forms so they keep their own Button busy', () => {
