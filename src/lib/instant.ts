@@ -531,6 +531,35 @@ export function createInstantFetch(deps: InstantDeps) {
 		},
 		clear,
 		seed,
+		/** Something the pages read changed on the server (the rota room says so, 2026-12-11):
+		 *  bring every copy whose data depends on `dep` up to date, quietly, one at a time, so the
+		 *  next tap is current as well as fast. `skip` is the page on screen, which reloads itself. */
+		async refreshCopies(dep: string, skip?: string, gapMs = 300) {
+			const needle = JSON.stringify(dep);
+			const targets = [...back.entries()]
+				.filter(([key, list]) => key !== skip && list.some((e) => e.body.includes(needle)))
+				.map(([key, list]) => ({ key, mask: list[list.length - 1].mask }));
+			for (const t of targets) {
+				const url = new URL(t.key, deps.origin);
+				if (t.mask) url.searchParams.set(INVALIDATED, t.mask);
+				try {
+					const res = await deps.fetch(url.href, { headers: { [FRESH_HEADER]: '1' } });
+					note(res);
+					const body = await res.text();
+					// Older patterns of this page are out of date too: only the fresh one stays.
+					back.set(
+						t.key,
+						(back.get(t.key) ?? []).filter((e) => e.mask === t.mask)
+					);
+					if (cacheable(res, body)) putBack(url, res, body);
+					else back.delete(t.key);
+				} catch {
+					// Offline: the copy stays, and the check behind the next visit corrects it.
+				}
+				if (gapMs) await new Promise((r) => setTimeout(r, gapMs));
+			}
+			return targets.length;
+		},
 		/** Copies kept from an earlier visit: used once a response confirms the same person. */
 		restore(copies: KeptCopy[]) {
 			if (!copies.length || shared) return;
