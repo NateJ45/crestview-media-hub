@@ -30,6 +30,9 @@ export const ANALYTICS_PATHS: ReadonlySet<string> = new Set([
 	'/privacy'
 ]);
 
+/** The hub's starter that adds the beacon once the page is shown (never while prerendered). */
+export const BEACON_STARTER = '/cf-beacon.js';
+
 /** The placeholder in src/app.html that the beacon replaces (or that is removed). */
 export const ANALYTICS_MARK = '%analytics%';
 
@@ -45,7 +48,9 @@ export function analyticsTag(url: URL, on: boolean): string {
 	const path = url.pathname.replace(/\/+$/, '') || '/';
 	if (!token || !ANALYTICS_PATHS.has(path)) return '';
 	const config = JSON.stringify({ token, spa: false });
-	return `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${config}'></script>`;
+	// A small starter of the hub's own (static/cf-beacon.js) adds Cloudflare's beacon once the page
+	// is shown, so a prerendered page nobody opens is never counted (src/lib/speculation.ts).
+	return `<script defer src="${BEACON_STARTER}" data-cf-beacon='${config}'></script>`;
 }
 
 /** Fills or clears the placeholder in a page chunk. */

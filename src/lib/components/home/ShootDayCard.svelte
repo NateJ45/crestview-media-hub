@@ -15,7 +15,8 @@
 	import ShotList from '#lib/components/shoots/ShotList.svelte';
 	import TrickyBits from '#lib/components/shoots/TrickyBits.svelte';
 	import { postAction } from '#lib/forms/enhance.js';
-	import { toast } from '#lib/toast.svelte.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
+	import { shownTicks } from '#lib/components/shoots/shot-marks.js';
 	import { fieldCardPath } from '#lib/field-cards.js';
 	import { EVE_REMINDERS, shootDayWords, type ShootDayData } from '#lib/home/shoot-day.js';
 	import { spotsListHref } from '#lib/shot-spots.js';
@@ -43,19 +44,16 @@
 	);
 	const pictures = $derived(uploadByWords(day, day.today, fmtDay));
 
-	let busy = $state<string | null>(null);
-	async function tick(key: string, on: boolean) {
-		busy = key;
-		try {
-			await postAction(`/my/shoots?/tick&id=${encodeURIComponent(day.id)}`, {
+	// A tick shows at once and goes back with an error toast if the hub refuses it.
+	const marks = new Overlay<boolean>();
+	const ticks = $derived(shownTicks(day.ticks, marks));
+	function tick(key: string, on: boolean) {
+		void marks.run(key, on, () =>
+			postAction(`/my/shoots?/tick&id=${encodeURIComponent(day.id)}`, {
 				key,
 				on: on ? '1' : '0'
-			});
-		} catch (e) {
-			toast.show({ message: e instanceof Error ? e.message : 'That did not save.' });
-		} finally {
-			busy = null;
-		}
+			})
+		);
 	}
 </script>
 
@@ -103,10 +101,9 @@
 			<ShotList
 				brief={day.brief}
 				job={day.job}
-				ticks={day.ticks}
+				{ticks}
 				canTick={!preview}
 				onTick={tick}
-				busyKey={busy}
 				now={day.at}
 				label="Shot list for {day.title}"
 			/>

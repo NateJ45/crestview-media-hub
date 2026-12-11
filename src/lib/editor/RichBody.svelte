@@ -26,26 +26,12 @@
 <script lang="ts">
 	// The formatted body editor: the guide as it will look, typed into directly. The stored
 	// format stays Markdown (value): each change is written back with saveMarkdown, which keeps
-	// every untouched block exactly as it was. ProseMirror itself (view.ts) loads only here.
+	// every untouched block exactly as it was. ProseMirror itself (rich/kit.ts) loads only here, after the page is up.
 	import { onMount, tick } from 'svelte';
 	import type { Command } from 'prosemirror-state';
 	import type { EditorView } from 'prosemirror-view';
-	import {
-		boxKind,
-		headingLevel,
-		inTable,
-		linkAt,
-		listKind,
-		markActive
-	} from '#lib/editor/rich/commands.js';
-	import {
-		loadMarkdown,
-		saveMarkdown,
-		savesFaithfully,
-		type Loaded
-	} from '#lib/editor/rich/roundtrip.js';
-	import { schema } from '#lib/editor/rich/schema.js';
-	import type { SlashState } from '#lib/editor/rich/view.js';
+	// Types only: ProseMirror itself comes in with the kit, on demand (rich/kit.ts).
+	import type { Kit, Loaded, SlashState } from '#lib/editor/rich/kit.js';
 	import ToolIcon from './ToolIcon.svelte';
 
 	let {
@@ -72,7 +58,7 @@
 
 	let host = $state<HTMLDivElement>();
 	let view: EditorView | null = null;
-	let mod: typeof import('#lib/editor/rich/view.js') | null = null;
+	let mod: Kit | null = null;
 	let loaded: Loaded | null = null;
 	/** The Markdown the editor last loaded or wrote, to tell our own changes from outside ones. */
 	let last: string | null = null;
@@ -90,16 +76,17 @@
 
 	/** What is on under the cursor; nothing while the writing area does not have the keyboard. */
 	function readActive(v: EditorView): RichActive {
-		if (!v.hasFocus()) return NONE;
+		const k = mod;
+		if (!k || !v.hasFocus()) return NONE;
 		const s = v.state;
 		return {
-			bold: markActive(s, schema.marks.strong),
-			italic: markActive(s, schema.marks.em),
-			heading: headingLevel(s),
-			list: listKind(s),
-			box: boxKind(s),
-			link: linkAt(s)?.href ?? null,
-			table: inTable(s)
+			bold: k.markActive(s, k.schema.marks.strong),
+			italic: k.markActive(s, k.schema.marks.em),
+			heading: k.headingLevel(s),
+			list: k.listKind(s),
+			box: k.boxKind(s),
+			link: k.linkAt(s)?.href ?? null,
+			table: k.inTable(s)
 		};
 	}
 
@@ -107,7 +94,7 @@
 
 	function build(md: string) {
 		if (!mod || !host) return;
-		const l = loadMarkdown(md);
+		const l = mod.loadMarkdown(md);
 		view?.destroy();
 		view = null;
 		last = md;
@@ -127,13 +114,13 @@
 				onChange(v, changed) {
 					active = readActive(v);
 					if (!changed || !loaded) return;
-					const md = saveMarkdown(loaded, v.state.doc);
+					const md = mod!.saveMarkdown(loaded, v.state.doc);
 					last = md;
 					value = md;
 					// A moment later, prove the Markdown reads like what is on screen.
 					clearTimeout(checkTimer);
 					checkTimer = setTimeout(() => {
-						if (view && !savesFaithfully(view.state.doc, md) && last === md) {
+						if (view && !mod!.savesFaithfully(view.state.doc, md) && last === md) {
 							onunsafe(
 								'That change could not be kept formatted exactly, so the editor has switched to Markdown. Nothing was lost.'
 							);
@@ -161,7 +148,7 @@
 
 	onMount(() => {
 		let gone = false;
-		void import('#lib/editor/rich/view.js').then((m) => {
+		void import('#lib/editor/rich/kit.js').then((m) => {
 			if (gone) return;
 			mod = m;
 			build(value);
@@ -180,9 +167,13 @@
 		if (mod && last !== null && v !== last) build(v);
 	});
 
-	/** Run a command on the editor and give it the keyboard back. */
-	export function run(cmd: Command) {
-		if (!view) return false;
+	/**
+	 * Run a command on the editor and give it the keyboard back. A command is named through the
+	 * kit (`(k) => k.toggleBold`), so the toolbar never imports ProseMirror itself.
+	 */
+	export function run(pick: (k: Kit) => Command) {
+		if (!view || !mod) return false;
+		const cmd = pick(mod);
 		const done = cmd(view.state, view.dispatch, view);
 		view.focus();
 		return done;

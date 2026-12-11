@@ -2,24 +2,27 @@
 	// The format's checklist: one tick form per step, submitted as you tick, with a thin bar for
 	// how far it has got. From 1024px it sits open in the aside; on a phone (where the aside
 	// comes before the form) it starts folded to its header, "Checklist 3 of 8", so the form is
-	// one scroll away, and opens with a press (`transition:expand`).
+	// one scroll away, and opens with a press (`transition:expand`). A tick moves the count and
+	// the bar at once (DESIGN.md "Saves that show at once") and goes back with an error toast if
+	// the hub refuses it.
 	import { onMount } from 'svelte';
-	import { enhance, type SubmitFunction } from '$app/forms';
+	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import Icon from '../Icon.svelte';
 	import { Card, Hidden } from '#lib/components/ui/index.js';
 	import { expand } from '#lib/motion.js';
 
 	let {
 		steps,
-		ticks,
-		run
+		ticks
 	}: {
 		steps: { id: string; text: string; hint?: string | null }[];
 		ticks: string[];
-		run: SubmitFunction;
 	} = $props();
 
-	const ticked = (id: string) => ticks.includes(id);
+	const now = new Overlay<boolean>();
+	const ticked = (id: string) => now.shown(id, ticks.includes(id));
+	const isOn = (f: FormData) => f.get('on') === 'on';
 	const tickCount = $derived(steps.filter((s) => ticked(s.id)).length);
 	const pct = $derived(Math.round((tickCount / Math.max(1, steps.length)) * 100));
 	let open = $state(true);
@@ -46,7 +49,11 @@
 		<ul class="steps" id="sp-check-list" aria-labelledby="sp-check" transition:expand>
 			{#each steps as s (s.id)}
 				<li>
-					<form method="POST" action="?/tick" use:enhance={run}>
+					<form
+						method="POST"
+						action="?/tick"
+						use:busyEnhance={now.enhance(s.id, isOn, { reset: false, offline: true })}
+					>
 						<Hidden fields={{ step: s.id }} />
 						<label class="step">
 							<input

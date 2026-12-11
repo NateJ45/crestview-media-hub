@@ -16,6 +16,8 @@
 	import NoticeRow from './NoticeRow.svelte';
 	import DayGroups from '../team/DayGroups.svelte';
 	import { postQuietly } from './send.js';
+	import { ROLLBACK_WORDS } from '#lib/forms/enhance.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import { listFlip, rise } from '#lib/motion.js';
 	import { FILTERS, inFilter, isFilter, sortForBell, type NoticeItem } from '#lib/notices.js';
 	import { viewTeam } from '#lib/team-focus.js';
@@ -23,10 +25,17 @@
 	import type { ComingItem } from '#lib/coming-up.js';
 
 	let {
-		items,
+		items: given,
 		coming,
 		today
 	}: { items: NoticeItem[]; coming: Promise<ComingItem[]>; today: string } = $props();
+
+	// Read marks show at once (DESIGN.md "Saves that show at once"): the row loses its New
+	// before the hub answers; a refusal puts it back (with an error toast from the row's menu).
+	const reads = new Overlay<boolean>();
+	const items = $derived(
+		given.map((i) => (i.unread && reads.has(i.key) ? { ...i, unread: false } : i))
+	);
 
 	// The workspace's own team first (order only).
 	const team = $derived(viewTeam(page.data, page.url.pathname));
@@ -78,9 +87,11 @@
 		const k = picked.key;
 		sent.add(k);
 		kept.add(k);
+		reads.pending[k] = true;
 		postQuietly('/my/for-you?/read', { item: k })
 			.then(() => invalidate('hub:notices'))
-			.catch(() => sent.delete(k));
+			.catch(() => sent.delete(k))
+			.finally(() => delete reads.pending[k]);
 	});
 
 	// "Mark as read" from the row's menu: it stays where it is until the page is opened again.
@@ -88,9 +99,13 @@
 		if (sent.has(k)) return;
 		sent.add(k);
 		kept.add(k);
-		postQuietly('/my/for-you?/read', { item: k })
-			.then(() => invalidate('hub:notices'))
-			.catch(() => sent.delete(k));
+		void reads
+			.run(k, true, async () => {
+				const r = await postQuietly('/my/for-you?/read', { item: k });
+				if (r.type !== 'success') throw new Error(ROLLBACK_WORDS);
+				await invalidate('hub:notices');
+			})
+			.then((ok) => ok || sent.delete(k));
 	}
 
 	function href(next: { g?: string; item?: string | null }) {

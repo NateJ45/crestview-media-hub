@@ -16,8 +16,11 @@
 					var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 					if (calm) c.add('calm');
 					var nav = performance.getEntriesByType('navigation')[0];
+					// Never on a prerendered home page (src/lib/speculation.ts): HeroFilm decides at mount,
+					// which runs before the page is shown, and the visitor is already moving between pages.
 					if (
 						!calm &&
+						!document.prerendering &&
 						location.pathname === '/' &&
 						!location.hash &&
 						!scrollY &&

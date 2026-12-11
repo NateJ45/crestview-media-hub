@@ -35,7 +35,8 @@
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import PathPicker from '#lib/components/academy/PathPicker.svelte';
 	import AcademyHeader from '#lib/components/academy/AcademyHeader.svelte';
-	import { STEP_INFO, leaderNextNote, leaderWords } from '#lib/training-paths.js';
+	import { STEP_INFO, leaderNextNote, leaderWords, pathProgress } from '#lib/training-paths.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import PhoneToolbar from '#lib/components/ui/PhoneToolbar.svelte';
 	import type { PageProps } from './$types';
 
@@ -45,10 +46,40 @@
 	$effect.pre(() => {
 		if (!job) job = data.job;
 	});
-	const path = $derived(data.paths.find((p) => p.job === job) ?? data.paths[0]);
+	// A tick shows at once (DESIGN.md "Saves that show at once"): the step's mark, the count and
+	// the next step move before the hub answers, and go back with an error toast if it refuses.
+	const ticks = new Overlay<boolean>();
+	const path = $derived.by(() => {
+		const p = data.paths.find((x) => x.job === job) ?? data.paths[0];
+		if (!p || !p.steps.some((s) => ticks.has(`${p.job}|${s.id}`))) return p;
+		const steps = p.steps.map((s) => {
+			const k = `${p.job}|${s.id}`;
+			if (!ticks.has(k)) return s;
+			if (!ticks.shown(k, !!s.mark)) return { ...s, mark: null };
+			// A stand-in mark until the reloaded data brings the stored one.
+			const at = new Date().toISOString();
+			const mark = s.mark ?? {
+				id: `pending-${s.id}`,
+				person: '',
+				job: p.job,
+				kind: s.kind,
+				note: '',
+				sheet: null,
+				stepId: s.id,
+				sunday: null,
+				doneAt: at,
+				doneBy: ''
+			};
+			return { ...s, mark };
+		});
+		const prog = pathProgress(
+			steps,
+			steps.filter((s) => s.mark).map((s) => ({ stepId: s.id }))
+		);
+		return { ...p, steps, done: prog.done, nextId: prog.next?.id ?? null };
+	});
 	const guideTitle = (slug: string) =>
 		data.guides.find((g) => g.slug === slug)?.title ?? 'the guide';
-	let busy = $state<string | null>(null);
 	let ticking = false;
 	// Setup C10's first names, for every "a leader signs this off" sentence on the page.
 	const leaders = $derived(leaderWords(page.data.coordinators));
@@ -208,31 +239,25 @@
 						<form
 							method="POST"
 							action="?/tick"
-							use:busyEnhance={{
-								busy: (b) => (busy = b ? s.id : null),
+							use:busyEnhance={ticks.enhance(`${path.job}|${s.id}`, !s.mark, {
 								reset: false,
+								offline: true,
 								before: () => {
 									ticking = !s.mark;
 								},
-								after: (r) => {
+								optimistic: () => {
 									// Only a tick counts as earned, not taking one off.
-									if (r.type === 'success' && ticking) {
-										haptic('tap');
-									}
+									if (ticking) haptic('tap');
 								}
-							}}
+							})}
 						>
 							<input type="hidden" name="job" value={path.job} />
 							<input type="hidden" name="step" value={s.id} />
 							<input type="hidden" name="done" value={s.mark ? '0' : '1'} />
 							{#if s.mark}
-								<Button type="submit" variant="quiet" busy={busy === s.id}>
-									Take the tick off
-								</Button>
+								<Button type="submit" variant="quiet">Take the tick off</Button>
 							{:else}
-								<Button type="submit" variant="secondary" icon="check" busy={busy === s.id}>
-									I've done this
-								</Button>
+								<Button type="submit" variant="secondary" icon="check">I've done this</Button>
 							{/if}
 						</form>
 					{/if}

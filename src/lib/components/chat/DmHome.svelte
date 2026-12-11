@@ -18,10 +18,13 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import { expand } from '#lib/motion.js';
 	import RoomActions from './RoomActions.svelte';
+	import { withMarks } from '#lib/chat-marks.svelte.js';
 	import { contextMenu } from '../ui/context-menu.svelte.js';
 
 	const dms = $derived(
-		((page.data.chatRooms as { dms?: DmItem[] | null } | undefined)?.dms ?? []) as DmItem[]
+		withMarks(
+			((page.data.chatRooms as { dms?: DmItem[] | null } | undefined)?.dms ?? []) as DmItem[]
+		)
 	);
 	const now = new Date().toISOString();
 	let startOpen = $state(false);

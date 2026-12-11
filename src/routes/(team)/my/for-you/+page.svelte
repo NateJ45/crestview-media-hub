@@ -5,6 +5,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { postQuietly } from '#lib/components/notices/send.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import { NETWORK_WORDS, ROLLBACK_WORDS } from '#lib/forms/enhance.js';
 	import Inbox from '#lib/components/notices/Inbox.svelte';
 	import { PageHeader, type MenuItem } from '#lib/components/ui/index.js';
 	import { can } from '#lib/capabilities.js';
@@ -12,14 +13,23 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	// "Mark all read" shows at once (DESIGN.md "Saves that show at once"): every row loses its
+	// New before the hub answers, and gets it back with an error toast if the hub refuses.
+	let allRead = $state(false);
+	const items = $derived(
+		allRead ? data.items.map((i) => (i.unread ? { ...i, unread: false } : i)) : data.items
+	);
+	const unread = $derived(allRead ? 0 : data.unread);
 	async function readAll() {
+		allRead = true;
 		const r = await postQuietly('/my/for-you?/readAll', {}).catch(() => null);
 		if (r?.type === 'success') toast.show({ message: 'All marked read.', tone: 'ok' });
-		else toast.show({ message: 'That did not save. Try again.', tone: 'error' });
+		else toast.show({ message: r ? ROLLBACK_WORDS : NETWORK_WORDS, tone: 'error' });
 		await invalidateAll();
+		allRead = false;
 	}
 	const menu = $derived<MenuItem[]>([
-		...(data.unread ? [{ label: 'Mark all read', icon: 'check' as const, onselect: readAll }] : []),
+		...(unread ? [{ label: 'Mark all read', icon: 'check' as const, onselect: readAll }] : []),
 		...(can(page.data.myRoles, 'team.enter')
 			? [
 					{
@@ -30,10 +40,10 @@
 				]
 			: [])
 	]);
-	const waiting = $derived(data.items.filter((i) => i.priority === 'answer').length);
+	const waiting = $derived(items.filter((i) => i.priority === 'answer').length);
 	const status = $derived(
-		waiting || data.unread
-			? `${waiting} ${waiting === 1 ? 'needs' : 'need'} an answer, ${data.unread} not read yet.`
+		waiting || unread
+			? `${waiting} ${waiting === 1 ? 'needs' : 'need'} an answer, ${unread} not read yet.`
 			: 'Nothing waiting, nothing unread.'
 	);
 </script>
@@ -48,5 +58,5 @@
 		menu={menu.length ? menu : undefined}
 	/>
 
-	<Inbox items={data.items} coming={data.coming} today={data.today} />
+	<Inbox {items} coming={data.coming} today={data.today} />
 </div>

@@ -7,6 +7,7 @@
 	// first, then the rota's own record.
 	import { untrack } from 'svelte';
 	import { busyEnhance, menuAction } from '#lib/forms/enhance.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import {
 		ActionBar,
@@ -60,6 +61,9 @@
 		/** Tiles picked and not saved yet, for the page header. */
 		changed?: number;
 	} = $props();
+	// "Take back" on a marked date shows at once (DESIGN.md "Saves that show at once"): the row
+	// goes before the hub answers and comes back with an error toast if it refuses.
+	const takenBack = new Overlay<boolean>();
 
 	let picked = $state<string[]>([]);
 	let backs = $state<string[]>([]);
@@ -170,6 +174,7 @@
 					<ul class="mine">
 						{#each data.mine as m (m.id)}
 							<li
+								hidden={takenBack.shown(String(m.id), false)}
 								use:contextMenu={() => ({
 									label: m.what,
 									groups: [
@@ -177,7 +182,10 @@
 											{
 												label: 'Take back',
 												icon: 'close',
-												onselect: () => menuAction('?/end', { id: String(m.id) })
+												onselect: () =>
+													void takenBack.run(String(m.id), true, () =>
+														menuAction('?/end', { id: String(m.id) })
+													)
 											}
 										]
 									]
@@ -187,7 +195,11 @@
 									<strong>{m.what}</strong>
 									{#if m.waiting}<small>Not on the rota yet</small>{/if}
 								</span>
-								<form method="POST" action="?/end" use:busyEnhance={{ toast: true }}>
+								<form
+									method="POST"
+									action="?/end"
+									use:busyEnhance={takenBack.enhance(String(m.id), true, { toast: true })}
+								>
 									<input type="hidden" name="id" value={m.id} />
 									<Button type="submit" size="sm" variant="quiet" icon="close">Take back</Button>
 								</form>

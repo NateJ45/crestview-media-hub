@@ -1,4 +1,5 @@
-// A media library file (src/lib/server/media.ts): a picture's web size /media/<id>/<width>.jpg,
+// A media library file (src/lib/server/media.ts): a picture's web size /media/<id>/<width>.jpg
+// or small WebP copy /media/<id>/<width>.webp,
 // a video /media/<id>/video.mp4, or the poster stored with a video /media/<id>/poster.jpg.
 // Anyone may load one that is ready for public pages (release on file); anything else only
 // people who manage media (the library's own previews). Released ones are cached for a day and
@@ -15,6 +16,7 @@ import {
 	mediaKey,
 	OWN_POSTER,
 	posterKey,
+	smallKey,
 	videoKey
 } from '#lib/server/media.js';
 import { isGearPhoto } from '#lib/server/gear.js';
@@ -40,6 +42,12 @@ export const GET: RequestHandler = async ({ params, locals, request }) => {
 	} else {
 		const width = /^(\d{2,5})\.jpg$/.exec(params.file)?.[1];
 		if (width && m.sizes.includes(Number(width))) key = mediaKey(m.id, Number(width));
+		// A small copy is the same picture, so the same rules below decide who may load it.
+		const small = /^(\d{2,5})\.webp$/.exec(params.file)?.[1];
+		if (small && m.small.includes(Number(small))) {
+			key = smallKey(m.id, Number(small));
+			type = 'image/webp';
+		}
 	}
 	if (!key) error(404, 'Not found');
 	const open = isPublicReady(m);

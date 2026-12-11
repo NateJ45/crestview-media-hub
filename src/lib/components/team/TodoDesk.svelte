@@ -45,6 +45,8 @@
 	} from '#lib/todos.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import { toast } from '#lib/toast.svelte.js';
+	import { busyEnhance, type BusyEnhanceOptions } from '#lib/forms/enhance.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
 
 	type Data = import('../../../routes/(team)/my/todos/$types.js').PageData;
 	type Form = import('../../../routes/(team)/my/todos/$types.js').ActionData;
@@ -59,9 +61,27 @@
 
 	type Row = (typeof data.mine)[number];
 	type RoutineRow = (typeof data.routines)[number];
-	const shown = $derived(tab === 'routines' ? [] : (data[tab] as Row[]));
-	const days = $derived(byDay(data.month));
-	const everything = $derived([...data.everyone, ...data.done]);
+	// Ticking and taking show at once (DESIGN.md "Saves that show at once"; D1 only, nothing
+	// emailed): the row wears the change until the reloaded lists arrive, or goes back with an
+	// error toast if the hub refuses. The row stays where it is until then.
+	const patches = new Overlay<Partial<Row>>();
+	const patched = (rows: Row[]) =>
+		rows.map((t) => (patches.has(t.id) ? { ...t, ...patches.pending[t.id] } : t));
+	const shown = $derived(tab === 'routines' ? [] : patched(data[tab] as Row[]));
+	const days = $derived(byDay(patched(data.month)));
+	const everything = $derived(patched([...data.everyone, ...data.done]));
+	/** busyEnhance options for a tick or a take: the patch at once, the thanks as a toast. */
+	const now = (id: string, patch: Partial<Row>, thanks: string, close?: () => void) =>
+		patches.enhance(id, patch, {
+			reset: false,
+			// A tick may wait on the phone for signal (forms/outbox.ts); taking one never does.
+			offline: patch === TICKED,
+			toast: true,
+			success: thanks,
+			optimistic: () => close?.()
+		} satisfies BusyEnhanceOptions);
+	const TICKED: Partial<Row> = { status: 'done' };
+	const TAKEN: Partial<Row> = { mine: true, who: 'You' };
 
 	const views = $derived([
 		{ tab: 'mine', href: '/my/todos', label: 'Mine', count: data.mine.length },
@@ -89,7 +109,7 @@
 	// Table filters (from 1024px).
 	let q = $state('');
 	const tableRows = $derived.by(() => {
-		const base = tab === 'month' ? [...data.month] : [...shown];
+		const base = tab === 'month' ? patched(data.month) : [...shown];
 		if (tab === 'month') base.sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''));
 		const w = q.trim().toLowerCase();
 		return base.filter((t) => !w || t.title.toLowerCase().includes(w));
@@ -248,7 +268,7 @@
 	];
 	// On Mine, the open ones sit beside your own list, so "take one that is open" is one press
 	// away instead of a view away.
-	const toTake = $derived(tab === 'mine' && data.onRota ? data.open.slice(0, 6) : []);
+	const toTake = $derived(tab === 'mine' && data.onRota ? patched(data.open.slice(0, 6)) : []);
 	const status = $derived(
 		[
 			data.mine.length ? `${data.mine.length} yours` : '',
@@ -374,7 +394,11 @@
 					{#snippet actions(t)}
 						<span class="acts">
 							{#if canTake(t)}
-								<form method="POST" action="?/take&id={t.id}" use:enhance={run('It is yours.')}>
+								<form
+									method="POST"
+									action="?/take&id={t.id}"
+									use:busyEnhance={now(t.id, TAKEN, 'It is yours.')}
+								>
 									<Button type="submit" size="sm" aria-label="Take it: {t.title}" disabled={busy}>
 										Take it
 									</Button>
@@ -473,7 +497,11 @@
 					menu={() => ({ label: t.title, groups: rowGroups(t) })}
 				>
 					{#snippet trailing()}
-						<form method="POST" action="?/take&id={t.id}" use:enhance={run('It is yours.')}>
+						<form
+							method="POST"
+							action="?/take&id={t.id}"
+							use:busyEnhance={now(t.id, TAKEN, 'It is yours.')}
+						>
 							<Button
 								type="submit"
 								size="sm"
@@ -492,9 +520,17 @@
 {/snippet}
 
 {#snippet tick(t: Row)}
-	{#if canTick(t)}
-		<form method="POST" action="?/done&id={t.id}" use:enhance={run('Ticked off. Thank you.')}>
-			<TickButton label="Mark {t.title} done" disabled={busy} />
+	{#if canTick(t) || patches.has(t.id)}
+		<form
+			method="POST"
+			action="?/done&id={t.id}"
+			use:busyEnhance={now(t.id, TICKED, 'Ticked off. Thank you.')}
+		>
+			<TickButton
+				label="Mark {t.title} done"
+				state={t.status === 'done' ? 'on' : 'off'}
+				disabled={busy}
+			/>
 		</form>
 	{:else}
 		<TickButton label="" state={t.status === 'done' ? 'on' : 'wait'} />
@@ -588,7 +624,11 @@
 		{#snippet trailing()}
 			<span class="acts">
 				{#if canTake(t)}
-					<form method="POST" action="?/take&id={t.id}" use:enhance={run('It is yours.')}>
+					<form
+						method="POST"
+						action="?/take&id={t.id}"
+						use:busyEnhance={now(t.id, TAKEN, 'It is yours.')}
+					>
 						<Button type="submit" size="sm" aria-label="Take it: {t.title}" disabled={busy}>
 							Take it
 						</Button>
@@ -652,7 +692,7 @@
 					<form
 						method="POST"
 						action="?/take&id={selected.id}"
-						use:enhance={run('It is yours.', () => (detail = false))}
+						use:busyEnhance={now(selected.id, TAKEN, 'It is yours.', () => (detail = false))}
 					>
 						<Button type="submit" disabled={busy}>Take it</Button>
 					</form>
@@ -661,7 +701,12 @@
 					<form
 						method="POST"
 						action="?/done&id={selected.id}"
-						use:enhance={run('Ticked off. Thank you.', () => (detail = false))}
+						use:busyEnhance={now(
+							selected.id,
+							TICKED,
+							'Ticked off. Thank you.',
+							() => (detail = false)
+						)}
 					>
 						<Button type="submit" disabled={busy}>Mark done</Button>
 					</form>

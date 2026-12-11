@@ -4,6 +4,7 @@ import {
 	ANALYTICS_SITES,
 	analyticsOn,
 	analyticsTag,
+	BEACON_STARTER,
 	applyAnalyticsToHtml
 } from './web-analytics.js';
 
@@ -14,7 +15,9 @@ describe('web analytics beacon', () => {
 	it('loads on the public pages, deferred, with in-app moves not counted', () => {
 		for (const p of ['/', '/creative', '/watch/', '/learn', '/try', '/privacy']) {
 			const tag = at(p);
-			expect(tag).toContain('static.cloudflareinsights.com/beacon.min.js');
+			// Through the starter, which waits for a prerendered page to be shown (static/cf-beacon.js).
+			expect(tag).toContain(`src="${BEACON_STARTER}"`);
+			expect(tag).not.toContain('beacon.min.js');
 			expect(tag).toContain(' defer ');
 			expect(tag).toContain('"spa":false');
 		}
