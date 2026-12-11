@@ -1148,6 +1148,33 @@ spans a page asks for share one read (the live rows are few).
 Left: the hook's five rounds before the load (about 280 ms with the simulation) are now more than
 half of `/my`; the home reads still wait for the teams and live run before starting (one round).
 
+## Worker startup, 2026-12-10
+
+A cold isolate runs every top-level import before it answers, so the first tap after a quiet
+spell waited on it (deploy log: 132 ms startup, upload 17,762 KiB / 3,775 KiB gzip). Measured
+locally with `npx wrangler check startup` (a CPU profile of the built Worker; the figure differs
+from Cloudflare's, so compare only like with like).
+
+Finding: `hooks.server.ts` imported Better Auth (2.2 MB of the bundle with kysely, zod,
+simplewebauthn and the certificate readers) for every request. Three.js and the Anthropic SDK
+were already behind dynamic `import()`.
+
+Change: `src/lib/server/auth-lazy.ts` loads `auth-instance.ts` only for `/api/auth` routes and for
+a request that carries a `better-auth.` cookie; a signed-out request has no viewer and never
+loads it. `shared-session.ts` holds the two shared-computer helpers `viewer.ts` needs, so the
+hook's static imports no longer reach `better-auth`. Keep `auth-lazy.ts` and `hooks.server.ts`
+free of static imports of `auth.ts`, `auth-instance.ts` and `better-auth`.
+
+| Local profile                       | Before                 | After                  |
+| ----------------------------------- | ---------------------- | ---------------------- |
+| Active startup                      | 163 ms                 | 58 ms                  |
+| Server code loaded at start (hooks) | 3.17 MB                | 0.63 MB                |
+| Upload / gzip                       | 17,783 KiB / 3,804 KiB | 17,783 KiB / 3,803 KiB |
+
+The upload size does not change (the code is still shipped); only what runs at start does. A
+signed-in first request still loads Better Auth during that request. Still loaded at start: `marked`
+(about 8 ms), the rota and chat modules the hook reads.
+
 ## Smart Placement (tried 2026-12-03, off)
 
 Smart Placement (`placement: { mode: "smart" }`) lets Cloudflare run the Worker somewhere other
