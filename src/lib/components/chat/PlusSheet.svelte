@@ -13,6 +13,7 @@
 	import { recentPictures, type PlusPicture } from '#lib/chat-me.js';
 	import Icon from '../Icon.svelte';
 	import Sheet from '../ui/Sheet.svelte';
+	import { FORMATS, type FormatKey } from '#lib/chat-format.js';
 
 	let {
 		open = $bindable(false),
@@ -21,7 +22,8 @@
 		onthread,
 		onfiles,
 		onpoll,
-		oncard
+		oncard,
+		onformat
 	}: {
 		open?: boolean;
 		/** The + button (wide screens): the popover sits above it. */
@@ -36,6 +38,8 @@
 		onpoll?: () => void;
 		/** Open the event and shoot picker (build A2). */
 		oncard?: () => void;
+		/** Touch: the formatting row (the floating one over selected words is for a mouse). */
+		onformat?: (f: FormatKey) => void;
 	} = $props();
 
 	let wide = $state(false);
@@ -188,6 +192,29 @@
 				</button>
 			{/if}
 		</div>
+		{#if touch && onformat}
+			<div class="fmt" role="group" aria-label="Format">
+				<span class="fmt-h">Format</span>
+				{#each FORMATS as f (f.key)}
+					<button
+						type="button"
+						class="fb"
+						aria-label={f.label}
+						onclick={() => {
+							close();
+							onformat?.(f.key);
+						}}
+					>
+						{#if f.icon}<Icon name={f.icon} size={18} />{:else}<span
+								class="fg {f.key}"
+								aria-hidden="true"
+							>
+								{f.glyph}
+							</span>{/if}
+					</button>
+				{/each}
+			</div>
+		{/if}
 		<input
 			bind:this={device}
 			class="visually-hidden"
@@ -328,6 +355,49 @@
 		font-weight: var(--w-semi);
 	}
 	/* The action row: one soft tray, icon over word, every action the same width. */
+	.fmt {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1);
+		margin-top: var(--s-3);
+	}
+	.fmt-h {
+		flex-basis: 100%;
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+	}
+	.fb {
+		display: grid;
+		place-items: center;
+		width: var(--tap);
+		height: var(--tap);
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-sm);
+		background: var(--sf2);
+		color: var(--ink);
+		font: inherit;
+		cursor: pointer;
+	}
+	.fg.bold {
+		font-weight: var(--w-bold);
+	}
+	.fg.italic {
+		font-style: italic;
+	}
+	.fg.strike {
+		text-decoration: line-through;
+	}
+	.fg.code {
+		font-family: var(--mono);
+		font-size: var(--t-sm);
+	}
+	.fb:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: 1px; /* raw-ok: the ring sits just outside the control */
+	}
 	.acts {
 		display: grid;
 		grid-auto-flow: column;

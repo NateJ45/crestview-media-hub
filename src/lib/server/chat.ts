@@ -3664,6 +3664,7 @@ interface PrefsRow {
 	room_level: string;
 	dm_level: string;
 	sounds: number;
+	enter_new_line: number;
 }
 
 /** Anyone's chat choices, defaults when they never saved any. Server side only. */
@@ -3671,7 +3672,7 @@ export async function chatPrefsOf(db: D1Database, person: string): Promise<ChatP
 	if (!person) return { ...DEFAULT_PREFS };
 	const r = await db
 		.prepare(
-			`SELECT density, avatars, clock24, gif_autoplay, spacing, dm_from, room_level, dm_level, sounds
+			`SELECT density, avatars, clock24, gif_autoplay, spacing, dm_from, room_level, dm_level, sounds, enter_new_line
 			 FROM chat_prefs WHERE person = ?`
 		)
 		.bind(person)
@@ -3686,7 +3687,8 @@ export async function chatPrefsOf(db: D1Database, person: string): Promise<ChatP
 		dmFrom: r.dm_from,
 		roomLevel: r.room_level,
 		dmLevel: r.dm_level,
-		sounds: !!r.sounds
+		sounds: !!r.sounds,
+		enterNewLine: !!r.enter_new_line
 	});
 }
 
@@ -3701,10 +3703,10 @@ export async function saveChatPrefs(
 	const p = cleanPrefs(raw, await chatPrefsOf(db, v.key));
 	await db
 		.prepare(
-			`INSERT INTO chat_prefs (person, density, avatars, clock24, gif_autoplay, spacing, dm_from, room_level, dm_level, updated_at, sounds)
-			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+			`INSERT INTO chat_prefs (person, density, avatars, clock24, gif_autoplay, spacing, dm_from, room_level, dm_level, updated_at, sounds, enter_new_line)
+			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
 			 ON CONFLICT (person) DO UPDATE SET density = ?2, avatars = ?3, clock24 = ?4, gif_autoplay = ?5,
-			   spacing = ?6, dm_from = ?7, room_level = ?8, dm_level = ?9, updated_at = ?10, sounds = ?11`
+			   spacing = ?6, dm_from = ?7, room_level = ?8, dm_level = ?9, updated_at = ?10, sounds = ?11, enter_new_line = ?12`
 		)
 		.bind(
 			v.key,
@@ -3717,7 +3719,8 @@ export async function saveChatPrefs(
 			p.roomLevel,
 			p.dmLevel,
 			now.toISOString(),
-			p.sounds ? 1 : 0
+			p.sounds ? 1 : 0,
+			p.enterNewLine ? 1 : 0
 		)
 		.run();
 	return p;

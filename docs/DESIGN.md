@@ -5351,6 +5351,17 @@ Nathan's Discord phone screenshots, the Slack attach sheet on Mobbin (camera til
 - **The + sheet and the picker** are popovers over the bar from 1024px and the one bottom sheet (drag handle) below. The + sheet is a grid of square picture tiles (three across, four in the popover, a "Library" tag on library pictures) over one soft tray of equal actions, icon over word. The picker has segmented tabs (a raised pill on a soft track; arrow keys, Home and End), one search box per tab, GIF category tiles in two columns with a dark scrim label (AA on any picture), and a round star in a GIF's corner (gold, with the state in its label, never colour alone).
 - **In messages:** a reply starts its own run with a small curved connector (`.elbow`, a hairline) and one line naming the first name and the first words; quote lines have a `--ln2` bar; inline code is `--mono` on `--sf2`; a spoiler is a solid pill "Spoiler, tap to show" that keeps the words' width. Compact density tightens rows and hides faces, Roomy adds a little space, and faces can be turned off (`data-chat-density`, `data-chat-avatars`, `data-chat-spacing` on the frame).
 
+### Chat: composer and keys (chat parity, package 1, 2026-12-11)
+
+References (patterns only): Slack's web composer (formatting row, helper row), Discord's autocomplete card (photo, name, role, one row highlighted, Tab or Enter accepts) and the UI catalogue's command-palette lists; the hub keeps its tokens, Geist and motion.
+
+- **Suggestion card** (`SuggestList`): one card over the field (`--card`, ring, `--e-3`, `--z-menu`), up to 8 rows (`--input-h`, `--tap` under a coarse pointer), a quiet heading ("People in this room", "Rooms", "Emoji", "Commands"), the highlighted row on `--accbg` with an Enter hint (mouse only). People wear `ChatAvatar` with its presence dot and a role chip; rooms an `IconTile` and their team; emoji the glyph and `:name:`; commands `/name`, a mono hint and one line. It rises in with `rise` and never moves the field.
+- **Format row:** a floating toolbar of eight 32px buttons over selected words (B, I, S struck, code, link, quote, bullets, numbered), `--card` with a ring; every button has a label and its key; mouse only (`display: none` under `pointer: coarse`, where the + sheet gets a "Format" row of 44px buttons).
+- **Reply bar:** the "Mention them" switch is a small pill button (`aria-pressed`): @ and On or Off, accent wash when on.
+- **Edit in place:** a field with an accent ring where the words were, "Enter to save, Esc to cancel" in `--t-xs` under it; Save and Cancel buttons only under a coarse pointer.
+- **In messages:** code blocks are a `--sf2` box with a ring, mono, scrolling sideways inside itself, Copy at the corner (on hover and focus, always on touch); lists indent `--s-6`; room links are accent pills; one to three emoji alone use `--t-xl`. The focused message shows its toolbar and a 3px focus ring inside the row.
+- **Drop overlay:** one `--card` veil inset `--s-2` over the message area with an accent ring and the words "Drop to add to #room"; it ignores the pointer so the drop lands on the room.
+
 ### Chat: notifications and people (build B, 2026-12-05)
 
 - **Chips** carry a word always: a leader tag, the team, a trained job (filled) or a learning job (outlined, "Sound, learning"), "New" (outlined). Hues come from the shared `data-hue` tokens through `hueOf`; never red or green, and the member list shows only the top chip. A name takes that chip's hue.

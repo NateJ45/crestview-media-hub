@@ -148,10 +148,10 @@ try {
 	// A room with messages (the seed's AV room): a message menu, and selected text.
 	// (A room keeps a connection open, so it never goes network-idle: wait for its words.)
 	await page.goto(`${base}${href}`, { waitUntil: 'load' });
-	await page.waitForSelector('.bubble p.body', { timeout: 15000 }).catch(() => {});
+	await page.waitForSelector('.bubble .body', { timeout: 15000 }).catch(() => {});
 	await page.waitForTimeout(500);
 	const words = page
-		.locator('.bubble p.body')
+		.locator('.bubble .body')
 		.filter({ hasText: /\w{4,}/ })
 		.first();
 	if (await words.count()) {

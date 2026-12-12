@@ -11,11 +11,13 @@
 	// stays in the kit, drawn by nothing); an old `?area=` link just opens the list.
 	import { page } from '$app/state';
 	import { onMount, untrack, type Snippet } from 'svelte';
-	import { preloadCode } from '$app/navigation';
+	import { goto, invalidate, preloadCode } from '$app/navigation';
+	import { markRoom, readAll } from '#lib/chat-me.js';
+	import { roomMarks } from '#lib/chat-marks.svelte.js';
 	import { roomExtras, roomMemory, roomOfLink, roomOnScreen } from '#lib/chat-instant-client.js';
 	import { WARM_AGAIN_MS, warmPlan } from '#lib/chat-instant.js';
 	import { railHold } from '#lib/chat-seen.svelte.js';
-	import type { DmItem, RoomItem } from '#lib/chat-ui.js';
+	import { groupRooms, roomHref, type DmItem, type RoomItem } from '#lib/chat-ui.js';
 	import type { TeamId } from '#lib/teams.js';
 	import JumpTo from './JumpTo.svelte';
 	import RoomRail from './RoomRail.svelte';
@@ -79,7 +81,81 @@
 	});
 
 	let keysOpen = $state(false);
+
+	// Rooms in the order the rail draws them, for Alt+Up and Alt+Down.
+	const order = $derived.by(() => {
+		const g = groupRooms(rooms);
+		return [
+			...g.groups.flatMap((x) => x.rooms),
+			...(g.ask ? [g.ask] : []),
+			...g.other,
+			...(directs ?? [])
+		];
+	});
+	function stepRoom(dir: 1 | -1, unreadOnly: boolean) {
+		const n = order.length;
+		if (!n) return;
+		const here = order.findIndex((r) => r.id === page.params.room);
+		const from = here < 0 ? (dir > 0 ? -1 : n) : here;
+		for (let i = 1; i <= n; i++) {
+			const r = order[(((from + dir * i) % n) + n) % n];
+			if (r.id !== page.params.room && (!unreadOnly || r.unread > 0)) {
+				void goto(roomHref(r.id));
+				return;
+			}
+		}
+	}
+	const OVERLAY =
+		'dialog[open], [aria-modal="true"], [role="dialog"], [role="menu"], [role="listbox"], [popover]:popover-open';
+	async function markHere() {
+		const id = page.params.room;
+		if (!id) return;
+		roomMarks.pending[id] = 0;
+		try {
+			await markRoom(id, true);
+			await invalidate('chat:rooms');
+		} finally {
+			delete roomMarks.pending[id];
+		}
+	}
+	/** Keys that run after the room's own (a field, a message, a menu get theirs first). */
+	function late(e: KeyboardEvent) {
+		if (e.defaultPrevented || e.isComposing || jumpOpen || keysOpen) return;
+		const t = e.target as HTMLElement | null;
+		const typing = !!t?.closest('input, textarea, select, [contenteditable="true"]');
+		if (e.key === 'Escape') {
+			if (document.querySelector(OVERLAY)) return;
+			e.preventDefault();
+			if (e.shiftKey) void readAll().then((ok) => (ok ? invalidate('chat:rooms') : undefined));
+			else void markHere();
+			return;
+		}
+		// Type anywhere: a letter with nothing to type into goes to the message bar.
+		if (
+			!typing &&
+			e.key.length === 1 &&
+			e.key !== ' ' &&
+			!e.ctrlKey &&
+			!e.metaKey &&
+			!e.altKey &&
+			!t?.closest('button, a, summary, [role="button"], [role="menuitem"], [role="tab"]') &&
+			!document.querySelector(OVERLAY)
+		) {
+			document.querySelector<HTMLTextAreaElement>('[data-tour="chat-composer"] textarea')?.focus();
+		}
+	}
+
 	function key(e: KeyboardEvent) {
+		if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+			e.preventDefault();
+			stepRoom(e.key === 'ArrowDown' ? 1 : -1, e.shiftKey);
+			return;
+		}
+		if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === '/') {
+			e.preventDefault();
+			keysOpen = true;
+			return;
+		}
 		if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
 			e.preventDefault();
 			e.stopImmediatePropagation();
@@ -183,7 +259,7 @@
 	});
 </script>
 
-<svelte:window onkeydowncapture={key} />
+<svelte:window onkeydowncapture={key} onkeydown={late} />
 <svelte:head><title>Chat</title></svelte:head>
 
 <div
