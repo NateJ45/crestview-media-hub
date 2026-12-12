@@ -63,7 +63,7 @@
 </div>
 
 <FaultForm
-	today={data.today}
+	today={data.todayServices}
 	bind:open={reporting}
 	itemName={data.item.name}
 	onsent={(message) => {

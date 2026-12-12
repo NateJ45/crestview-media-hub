@@ -33,7 +33,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		? await openLoanFor(env.DB, item.id, mayTakeKit(locals.roles) ? (locals.rota ?? '') : '')
 		: null;
 	const day = todayIso();
-	const [faults, pages, deck, photos, maps, impact, upkeep, ports, today] = await Promise.all([
+	const [faults, pages, deck, photos, maps, impact, upkeep, ports, todayServices] = await Promise.all([
 		openFaultsFor(env.DB, item.id),
 		listPages(env.DB),
 		loadPanicDeck(env.DB),
@@ -72,7 +72,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			if (t.guide && !viaCards.has(t.guide.slug)) viaCards.set(t.guide.slug, t.guide.title);
 	return {
 		item,
-		today,
+		todayServices,
 		/** The kit bag panel: only for photo and video kit. */
 		kit: isKitJob(item.job)
 			? {
