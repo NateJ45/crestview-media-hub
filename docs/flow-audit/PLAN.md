@@ -65,7 +65,7 @@ staff, the pastor.
       page to what every signed-in person may open. Today they bounce to the landing page for
       everyone off the Roster, which also breaks the rule that Large text must always work.
       (Worship 2, Creative 1, Admin 3)
-- [x] (to-dos left closed) **Add** the team pages that are not AV kit to Creative and Worship people off the Roster:
+- [x] (to-dos opened 2026-12-12, PR 831) **Add** the team pages that are not AV kit to Creative and Worship people off the Roster:
       chat, news, to-dos, requests, series, own numbers, the directory. (Creative 1)
 - [x] **Change** shoots so a Creative member can take a spot, and fix the false "All the spots are
       taken" line. **Change** their Academy to show the Photo and Video shelves, not Sound.
@@ -396,7 +396,10 @@ with the page's own "Edit setlists" button. Still open: worship documents and th
 editor in the worship Lead group with "Add a file" (a structure change, Worship 7); to-dos for
 people off the Roster (they are keyed by rota name, so a change of key comes first, left from
 package 1); the pastor's frame still offers the Worship workspace in the switcher and phone bar
-(which frame a pastor should have is Nathan's call, left from package 1).
+(which frame a pastor should have is Nathan's call, left from package 1). Closed 2026-12-12: the
+worship documents (PR 828) and the to-dos (PR 831); see Round 2, "Into package 1". The pastor's
+frame is still Nathan's call. The "Ask the team" button noted under packages 2 and 7 is built
+(PR 828).
 
 ## Remove
 
@@ -464,6 +467,29 @@ Into package 1 (let everyone in the door; the package itself is done in PR 794, 
   before PR 794), and **Change** the chip to call the role "Youth social leader" on the chip as the menu does. (Round 2, 13)
 - Decide (Nathan): how a church member on no team asks the media team for something. They
   cannot sign in, so the request form is out of reach. (Round 2, 10)
+
+**Done** (PR 828 access and views, PR 831 to-do keys, 2026-12-12). The clip OK, the parent's view
+of the child's Sundays and the youth role words are built, with what the packages left open:
+worship documents in the Worship Lead group, "Ask the team" on the Creative cover picker, and
+to-dos for people off the Roster (no migration: a Roster person's key is their rota name, so no
+stored row changed). Not built: the two "Decide (Nathan)" items (the pastor's frame, and requests
+from someone on no team).
+
+Decided, check:
+
+- Worship documents left the AV Plan Sundays tabs for an "Order of worship" destination in the
+  Worship Lead group. Church staff keep it in their sidebar; AV leaders reach it from All leader
+  pages or Needs you. The usual order editor stays an All content editor, reached by a "Usual
+  order" button. The song log stays under Licensing.
+- The Worship leader got `worship.manage` (add, move, archive and re-read files, plus the order
+  alerts and the worship order chat room). `worship.desk` is new and only decides who gets the
+  menu entry.
+- The pastor's one write is the clip OK; the social desk gives the pastor no OK button.
+- A parent sees the child's own days only, without worship documents or help cards.
+- "Ask the team" lists the free Creative members and asks one at a time; no broadcast.
+- Youth social members open Settings; My details stays closed to them (no menu offers it).
+- Church staff, the pastor and the youth account hold no to-dos. A leader can give one to someone
+  off the Roster only after they have signed in once.
 
 Into package 3 (leader pages on a phone):
 

@@ -526,8 +526,17 @@ export const CAPABILITIES = {
 	'gear.manage': ['coordinator', 'admin'],
 	/** The fault list: who reported what, states and archive (/admin/faults). */
 	'faults.manage': ['coordinator', 'admin'],
-	/** The team's to-dos (/my/todos): add one, take an open one, tick your own, give one back. */
-	'todos.read': ['volunteer', 'coordinator', 'admin'],
+	/** The team's to-dos (/my/todos): add one, take an open one, tick your own, give one back.
+	 *  The Creative and Worship teams off the Roster too: a to-do is keyed by personKey. */
+	'todos.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'creative:member',
+		'creative:lead',
+		'worship:member',
+		'worship:lead'
+	],
 	/** Hand a to-do to a person, edit or archive any, and run routines (the Routines tab). */
 	'todos.manage': ['coordinator', 'admin'],
 	/** Write the "Something's wrong" cards (/admin/panic). */

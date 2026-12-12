@@ -321,7 +321,7 @@ describe('what stays shut off the rota', () => {
 				'rota.edit',
 				'roster.edit',
 				'minors.read',
-				'todos.read'
+				'todos.manage'
 			] as const)
 				if (!(label === 'pastor' && cap === 'minors.read'))
 					expect(() => requireCan(who, cap, url('/admin')), `${label} ${cap}`).toThrow();
@@ -330,7 +330,6 @@ describe('what stays shut off the rota', () => {
 				// The full rota only for a leader who plans it (the Creative leader, below).
 				...(roles.includes('creative:lead') ? [] : ['/my/rota']),
 				'/my/gear',
-				'/my/todos',
 				'/my/availability',
 				'/my/this-sunday'
 			])
