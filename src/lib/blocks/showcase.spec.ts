@@ -2,6 +2,7 @@
 // maths behind them (src/lib/blocks/moments.ts, manifesto.ts, fly.ts).
 import { describe, expect, it } from 'vitest';
 import { mediaRefs, emptyBlock } from './edit';
+import { momentItems } from '../content/pages/av';
 import {
 	FLY,
 	canFly,
@@ -273,27 +274,21 @@ describe('moments block', () => {
 		}
 	});
 
-	it('home shows one moments section, with every picture and clip', () => {
-		const blocks = defaultPage('home').blocks;
-		expect(blocks.filter((b) => b.type === 'moments')).toHaveLength(1);
-		const m = blocks.find((b) => b.type === 'moments');
+	it('home no longer shows the year section (Nathan, 2026-12-12); its pictures stay as a list', () => {
+		expect(defaultPage('home').blocks.some((b) => b.type === 'moments')).toBe(false);
+		const m = { type: 'moments' as const, items: momentItems() };
 		// Exactly what the gallery layout shows: nothing is stored that never appears.
-		expect(m?.type === 'moments' && m.items.length).toBe(GALLERY_MAX);
+		expect(m.items.length).toBe(GALLERY_MAX);
 		// A year, not one weekend: at least eight different services and events.
 		const events = new Set(
-			m?.type === 'moments'
-				? m.items.map((i) => i.media.match(/^media:life-([a-z]+)-\d/)?.[1]).filter(Boolean)
-				: []
+			m.items.map((i) => i.media.match(/^media:life-([a-z]+)-\d/)?.[1]).filter(Boolean)
 		);
 		expect(events.size).toBeGreaterThanOrEqual(8);
-		expect(m?.type === 'moments' && m.items.filter((i) => i.media.includes('clip')).length).toBe(
-			10
-		);
+		expect(m.items.filter((i) => i.media.includes('clip')).length).toBe(10);
 		// Every third item is a clip.
-		expect(
-			m?.type === 'moments' &&
-				m.items.slice(0, 30).every((i, k) => i.media.includes('clip') === (k % 3 === 2))
-		).toBe(true);
+		expect(m.items.slice(0, 30).every((i, k) => i.media.includes('clip') === (k % 3 === 2))).toBe(
+			true
+		);
 	});
 });
 
