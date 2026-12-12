@@ -1049,6 +1049,12 @@
 		flex: 1;
 		min-width: 0;
 	}
+	/* On a phone the suggestion card anchors to the whole bar, not just the field. */
+	@media (max-width: 639.98px) {
+		.entry {
+			position: static;
+		}
+	}
 	textarea {
 		display: block;
 		width: 100%;
