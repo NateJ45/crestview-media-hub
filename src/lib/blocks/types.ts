@@ -412,14 +412,14 @@ export type HubPreviewBlock = Base & {
 	note: string;
 };
 
-/** One volunteer quote: the words and a job with how long ("On Sound for two years"), never a name. */
+/** One volunteer quote: the words (up to QUOTE_MAX) and the credit under them, shown exactly as typed: a first name, or a job and how long ("Sound, joined this year"). May be empty. */
 export type VoiceItem = { quote: string; role: string };
 
 export type VoicesBlock = Base & {
 	type: 'voices';
 	title: string;
 	photo?: PhotoRef;
-	/** Up to 4. */
+	/** Up to VOICES_MAX (voices.ts); shown one at a time. */
 	items: VoiceItem[];
 };
 

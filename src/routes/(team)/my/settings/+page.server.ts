@@ -1,7 +1,10 @@
 // Settings (/my/settings): appearance and text size (the shared ThemeChoice and TextSizeChoice),
 // the calendar feed, the devices this person is signed in on with "Sign out other devices", and
-// "Show Get set up again", the passkey row. Gated like the team area (team.enter); the person is always
-// locals.rota and locals.user, never a form field.
+// "Show Get set up again", the passkey row. Open to everyone signed in (flow audit 2026-12-11: text
+// size and theme must always work). Someone off the rota (role guest) gets what is keyed to them:
+// appearance, notifications, phones, devices, passkeys and, on the band, a feed of their band seats;
+// the parts keyed by a Roster name (emails, Get set up) are hidden for them, never borrowed from a
+// Roster person with the same name. The person is always locals, never a form field.
 import { error, fail } from '@sveltejs/kit';
 import {
 	EMAIL_SETTINGS,
@@ -25,7 +28,8 @@ import { teamFocusOnFor } from '#lib/server/hub-settings.js';
 import { setShowEverything } from '#lib/server/nav-prefs.js';
 import { devicesFor, pushStatus, removeOtherSessions } from '#lib/server/push.js';
 import { defaultPrefs, groupCanPush, GROUPS } from '#lib/notices.js';
-import { requireCan } from '#lib/server/guards.js';
+import { requireCan, requireRole } from '#lib/server/guards.js';
+import { isBandMember } from '#lib/server/band-rota.js';
 import { can } from '#lib/capabilities.js';
 import { setShootReminders, shootRemindersOn } from '#lib/server/shoot-reminders.js';
 import { showFirstRun } from '#lib/first-run.js';
@@ -73,15 +77,22 @@ function emailSettingsOpen(roles: App.Locals['roles'], onChoir = false): EmailSe
 }
 
 export const load: PageServerLoad = async ({ locals, url, request }) => {
-	const { rota } = requireCan(locals, 'team.enter', url);
-	const userId = locals.user?.id ?? '';
+	requireRole(locals, 'guest', url);
+	const onRota = can(locals.roles, 'team.enter');
+	// Off the rota the key is guest:<sign-in id>: never their typed name (personKey).
 	const person = personKey(locals);
+	const rota = onRota ? locals.rota! : person;
+	const userId = locals.user?.id ?? '';
+	// A feed is worth offering off the rota only to someone on the band (their seats are all it has).
+	const feed = onRota || (can(locals.roles, 'band.read') && (await isBandMember(env.DB, person)));
 	// One step (docs/PERFORMANCE.md): every read starts now; the device list chains onto the
 	// session id it marks as "this device" instead of waiting for the rest.
 	const [links, firstRun, devices, passkeys, notices, push, pushDevices, shootReminders] =
 		await Promise.all([
-			feedLinks(env, env.DB, rota, url),
-			firstRunFor(env.DB, rota).catch(() => ({ done: [], dismissed: false })),
+			feed ? feedLinks(env, env.DB, rota, url) : null,
+			onRota
+				? firstRunFor(env.DB, rota).catch(() => ({ done: [], dismissed: false }))
+				: { done: [], dismissed: true },
 			userId
 				? currentSessionId(url.origin, request.headers).then((current) =>
 						listDevices(env.DB, userId, current).catch(() => [])
@@ -99,10 +110,11 @@ export const load: PageServerLoad = async ({ locals, url, request }) => {
 			pushStatus(env.DB, env, person),
 			devicesFor(env.DB, person),
 			// The shoot reminders switch (docs/SHOOT-DAY-PLAN.md part 7): only for people who can hold a spot.
-			can(locals.roles, 'shoots.read') ? shootRemindersOn(env.DB, rota) : null
+			can(locals.roles, 'shoots.read') ? shootRemindersOn(env.DB, person) : null
 		]);
 	const onChoir = env.BAND_EMAILS === 'on' && (await isOnChoir(env.DB, person));
-	const open = emailSettingsOpen(locals.roles, onChoir);
+	// The member emails are keyed by the Roster name: none for someone off the rota.
+	const open = onRota ? emailSettingsOpen(locals.roles, onChoir) : [];
 	const chosen = open.length ? await choicesFor(env.DB, rota) : null;
 	return {
 		emails: open.map((id) => ({
@@ -120,13 +132,16 @@ export const load: PageServerLoad = async ({ locals, url, request }) => {
 		push,
 		pushDevices,
 		shared: locals.shared,
-		setupShowing: showFirstRun(firstRun, !!links)
+		onRota,
+		canNotices: can(locals.roles, 'notices.read'),
+		setupShowing: onRota && showFirstRun(firstRun, !!links)
 	};
 };
 
 export const actions: Actions = {
 	signOutOthers: async ({ locals, url, request }) => {
-		const { rota } = requireCan(locals, 'team.enter', url);
+		requireRole(locals, 'guest', url);
+		const rota = personKey(locals);
 		try {
 			const current = await currentSessionId(url.origin, request.headers);
 			await getAuth(url.origin).api.revokeOtherSessions({ headers: request.headers });
@@ -142,9 +157,10 @@ export const actions: Actions = {
 	// Shoot reminders on or off for this person (D1, never localStorage); the person is the
 	// signed-in rota name, never a form field.
 	shootReminders: async ({ locals, url, request }) => {
-		const { rota } = requireCan(locals, 'shoots.read', url);
+		requireCan(locals, 'shoots.read', url);
 		const on = (await request.formData()).get('shoot') === 'on';
-		await setShootReminders(env.DB, rota, on);
+		// The claim's key: the rota name, or guest:<sign-in id> off the rota (shoots page).
+		await setShootReminders(env.DB, personKey(locals), on);
 		return { message: on ? 'Shoot reminders are on.' : 'Shoot reminders are off.' };
 	},
 	// One email setting on or off, for the signed-in person only.
@@ -178,7 +194,7 @@ export const actions: Actions = {
 	// "Show everything" (docs/TEAMS-PLAN.md step 3): per person in D1, read only while the hub
 	// setting teamFocus is on (a plain 404 while it is off). The person is personKey(locals).
 	navFocus: async ({ locals, url, request }) => {
-		requireCan(locals, 'team.enter', url);
+		requireRole(locals, 'guest', url);
 		if (!(await teamFocusOnFor(env.DB))) error(404, 'Not found');
 		const f = await request.formData();
 		const everything = f.get('menu') === 'everything';

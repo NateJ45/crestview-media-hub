@@ -52,7 +52,9 @@ const PASTOR_READS: readonly Capability[] = [
 	'chat.read',
 	'chat.post',
 	'chat.react',
-	'chat.voice'
+	'chat.voice',
+	// Team news (flow audit 2026-12-11): a read.
+	'news.read'
 ];
 
 const pastor: AnyRole[] = ['guest', 'pastor'];

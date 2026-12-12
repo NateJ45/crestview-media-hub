@@ -10,7 +10,8 @@
 // "Reset the link" (a new salt) turns off every older link at once. The "cal1." domain keeps
 // a feed token from ever passing as a /go token and the other way round.
 import { bandCalendarEvents } from './band-member.js';
-import { bandOn } from './band-rota.js';
+import { bandOn, isBandMember } from './band-rota.js';
+import { isGuestKey } from '#lib/worship-access.js';
 import { getHubSettings } from './hub-settings.js';
 import type { Checklist, Setup } from '#lib/rota-types.js';
 import { calendarEvents } from '#lib/team.js';
@@ -425,6 +426,9 @@ export async function buildFeed(
 	today: string,
 	now = new Date()
 ): Promise<string | null> {
+	// Someone off the Roster (`guest:<sign-in id>`, flow audit 2026-12-11): their band seats only,
+	// and only while they are a live band member and the band rota is on. Nothing from the rota.
+	if (isGuestKey(rota)) return guestFeed(db, rota, today, now);
 	const people = await listPeople(db);
 	if (!people.some((p) => p.rota === rota)) return null;
 	const [meta, lists, rows, shoots, meetings] = await Promise.all([
@@ -452,6 +456,22 @@ export async function buildFeed(
 		...mine,
 		...band
 	]);
+}
+
+/** A band member off the Roster: their own band seats, else null (404). */
+async function guestFeed(
+	db: D1Database,
+	key: string,
+	today: string,
+	now: Date
+): Promise<string | null> {
+	if (!bandOn(await getHubSettings(db))) return null;
+	if (!(await isBandMember(db, key))) return null;
+	const stamp = stampOf(now);
+	const band = await bandCalendarEvents(db, key, today, addDays(today, 8 * 7 - 1), stamp).catch(
+		() => []
+	);
+	return feedCalendar([], key, null, [], today, now, [], [], band);
 }
 
 /** One person's jobs on one Sunday as a calendar file (the Friday reminder's attachment), or

@@ -49,7 +49,6 @@ describe('leader destinations and view tabs', () => {
 			// The rest of the Creative desk (step 2).
 			'/admin/creative/schedule': 'rota.read',
 			'/admin/creative/people': 'rota.read',
-			'/admin/creative/enquiries': 'enquiries.read',
 			'/admin/creative/health': 'health.read',
 			'/admin/creative/emails': 'shoots.manage',
 			'/admin/all': 'admin.enter',
@@ -69,7 +68,6 @@ describe('leader destinations and view tabs', () => {
 			'/admin/licences': 'licences.manage',
 			'/admin/meetings': 'meetings.edit',
 			'/admin/people': 'rota.read',
-			'/admin/away': 'rota.read',
 			'/admin/enquiries': 'enquiries.read',
 			'/admin/people/roles': 'roles.manage',
 			'/admin/people/team': 'teams.lead',
@@ -152,21 +150,10 @@ describe('leader destinations and view tabs', () => {
 			'Team news',
 			'Emails'
 		]);
-		expect(tabs('schedule')).toEqual([
-			'Sundays',
-			'Sundays',
-			'Draft rota',
-			'Worship documents',
-			'Events'
-		]);
-		expect(tabs('people')).toEqual([
-			'Everyone',
-			'Creative rota',
-			'New people',
-			'Enquiries',
-			'Enquiries',
-			'Roles and teams'
-		]);
+		// The Sundays are the full rota's Edit switch (docs/LEADER-PAGES-PLAN.md step 2).
+		expect(tabs('schedule')).toEqual(['Draft rota', 'Worship documents', 'Events']);
+		// New people is a view of People; one Enquiries board for both desks (step 3).
+		expect(tabs('people')).toEqual(['People', 'Creative rota', 'Enquiries', 'Roles and teams']);
 		// The band desk is its own destination, led from the Worship workspace (2026-12-10).
 		expect(tabs('band')).toEqual(['Schedule', 'People', 'Choir', 'Sign-ups', 'Setup']);
 		expect(adminGroupsAll.find((g) => g.key === 'band')?.space).toBe('worship');
@@ -183,7 +170,7 @@ describe('leader destinations and view tabs', () => {
 		expect(tabs('setup')).toEqual(['Rota setup', 'Switches', 'Gear', 'Faults', 'Help cards']);
 		const more = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.overflow.map((t) => t.label);
-		expect(more('schedule')).toEqual(['Meetings', 'Away check']);
+		expect(more('schedule')).toEqual([]);
 		expect(more('people')).toEqual(['Safeguarding', 'Your team']);
 		expect(more('insights')).toEqual(['Feedback', 'Search', 'Speed']);
 		expect(more('setup')).toEqual(['Licensing']);
@@ -210,7 +197,7 @@ describe('leader destinations and view tabs', () => {
 		expect(adminPagesFor(roles).map((p) => p.href)).toContain('/admin/staff');
 		const opens = Object.fromEntries(adminGroupsFor(roles).map((g) => [g.key, g.href]));
 		expect(opens.today).toBe('/admin');
-		expect(opens.schedule).toBe('/admin/schedule');
+		expect(opens.schedule).toBe('/admin/draft');
 		expect(opens.academy).toBe('/admin/training');
 		// The phone bar is the first three: what a coordinator reaches for on a Sunday.
 		const bar = adminGroupsFor(roles).slice(0, 3);
@@ -266,7 +253,7 @@ describe('leader destinations and view tabs', () => {
 		expect(creative?.href).toBe('/admin/creative/people');
 		expect(creative?.tabs.map((t) => t.href)).toEqual([
 			'/admin/creative/people',
-			'/admin/creative/enquiries'
+			'/admin/enquiries'
 		]);
 		expect(creative?.overflow.map((t) => t.href)).toEqual(['/admin/people/team']);
 		for (const roles of [
@@ -305,7 +292,7 @@ describe('leader destinations and view tabs', () => {
 		expect(adminGroupOf('/admin/wiki/12')).toBe('academy');
 		expect(adminGroupOf('/admin/emails/history')).toBe('content');
 		// Pages that are not tabs still light their destination.
-		expect(adminGroupOf('/admin/first-sunday')).toBe('people');
+		expect(adminGroupOf('/admin/first-sunday')).toBe('content');
 		expect(adminGroupOf('/admin/content/settings')).toBe('content');
 		expect(adminGroupOf('/admin/content/jobs/sound')).toBe('content');
 		expect(adminGroupOf('/admin/content')).toBe('content');
@@ -381,7 +368,7 @@ describe('what a leader page shows over its content (audit H6)', () => {
 		expect(adminViews(coord, '/admin/content/social/clips').back?.href).toBe(
 			'/admin/content/social'
 		);
-		expect(adminViews(coord, '/admin/first-sunday').back?.href).toBe('/admin/new-people');
+		expect(adminViews(coord, '/admin/first-sunday').back?.href).toBe('/admin/content');
 		expect(adminViews(coord, '/admin/courses/review').back?.href).toBe('/admin/courses');
 	});
 
@@ -436,5 +423,25 @@ describe('Team health', () => {
 			adminGroupsFor(admin, { team }).find((g) => g.key === 'insights')?.href;
 		expect(insights('av')).toBe('/admin/health');
 		expect(insights('creative')).toBe('/admin/creative/health');
+	});
+});
+
+describe('Schedule after step 2 (docs/LEADER-PAGES-PLAN.md)', () => {
+	it('holds Events, Shoots and Meetings as one place, and no Away check', () => {
+		const events = adminGroupsAll
+			.find((g) => g.key === 'schedule')!
+			.tabs.find((t) => t.href === '/admin/events')!;
+		expect(events.children?.map((c) => c.href)).toEqual([
+			'/admin/events',
+			'/admin/shoots',
+			'/admin/meetings'
+		]);
+		expect(adminPages.some((p) => p.href === '/admin/away')).toBe(false);
+	});
+
+	it('leaves the moved Schedule pages off All leader pages for anyone with the team area', () => {
+		const hrefs = (roles: AnyRole[]) =>
+			adminIndex(roles, { team: 'av' }).flatMap((g) => g.rows.map((r) => r.href));
+		expect(hrefs(['volunteer', 'coordinator'] as AnyRole[])).not.toContain('/admin/schedule');
 	});
 });

@@ -68,6 +68,7 @@ describe('public page defaults', () => {
 			['hero', 'hero'],
 			['teams', 'teams'],
 			['numbers', 'figures'],
+			['voices', 'voices'],
 			['heart', 'statement'],
 			['pictures', 'moments'],
 			['first', 'steps'],

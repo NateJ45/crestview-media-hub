@@ -119,10 +119,6 @@
 			live = false;
 		};
 	});
-	// The leaders' page for the same desk: its tabs hold the draft, events and the rest.
-	const planHref = $derived(
-		desk?.desk === 'creative' ? '/admin/creative/schedule' : '/admin/schedule'
-	);
 </script>
 
 <svelte:head><title>Full rota · Crestview Media &amp; Worship</title></svelte:head>
@@ -186,8 +182,15 @@
 	{#if editing}
 		{#if desk}
 			<ScheduleDesk data={desk} layoutParam="layout" />
+			<!-- This is the Schedule desk (the leaders' Schedule pages moved here, 2026-12-11); the
+			     rest of planning is the leaders' Schedule destination. -->
 			<p class="fine">
-				The draft, events, meetings and away check are in <a href={planHref}>Plan Sundays</a>.
+				{#if desk.desk === 'creative'}
+					Shoots and Creative events are in <a href="/admin/events">Events</a>.
+				{:else}
+					The draft is in <a href="/admin/draft">Draft rota</a>, and events and meetings in
+					<a href="/admin/events">Events</a>.
+				{/if}
 			</p>
 		{:else}
 			<Skeleton variant="rows" lines={8} label="Getting the Schedule ready" />

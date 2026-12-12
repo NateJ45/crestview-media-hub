@@ -19,6 +19,7 @@ import { myUpcomingEvents } from '#lib/server/events.js';
 import { eventTimeWords } from '#lib/events.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
+import { bandWho } from '#lib/server/band-route.js';
 import { buildTree, listPages } from '#lib/server/wiki.js';
 import { firstName, loadWorshipSunday } from '#lib/server/worship-view.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
@@ -72,12 +73,14 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		.filter((d) => d.playlistUrl)
 		.map((d) => ({ label: d.label, url: d.playlistUrl }));
 	// The person's own band Sundays and the first one's songs (titles and keys only), while the band
-	// rota is on. A person off the Roster has no rota name, so the lookup is skipped, never guessed.
+	// rota is on. The key is `bandWho`: the rota name, or `guest:<sign-in id>` for someone off the
+	// Roster, never their display name (flow audit 2026-12-11, Worship 1).
+	const bandKey = bandWho(locals);
 	const mineBand =
-		can(locals.roles, 'band.read') && locals.rota && bandOn(await getHubSettings(env.DB))
-			? await mySundays(env.DB, locals.rota, today, addDays(today, 27)).then(async (seats) => {
+		can(locals.roles, 'band.read') && bandKey && bandOn(await getHubSettings(env.DB))
+			? await mySundays(env.DB, bandKey, today, addDays(today, 27)).then(async (seats) => {
 					const next = seats.find((s) => !s.declined);
-					const songs = next ? await listSetlist(env.DB, next.serviceKey, locals.rota ?? '') : [];
+					const songs = next ? await listSetlist(env.DB, next.serviceKey, bandKey) : [];
 					return {
 						seats: seats.slice(0, 3).map((s) => ({
 							serviceKey: s.serviceKey,

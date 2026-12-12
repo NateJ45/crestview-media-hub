@@ -25,11 +25,23 @@
 		{ href: tryHref, label: 'Try a Sunday' },
 		{ href: '/sign-in', label: 'Team sign in' }
 	];
-	const hubPlaces: Place[] = [
-		{ href: '/my', label: 'My Sundays', blurb: 'Your jobs and checklist' },
-		{ href: '/my/this-sunday', label: 'This Sunday', blurb: "Who's on and the order" },
-		{ href: '/wiki', label: 'Guides', blurb: 'How to do each job' }
-	];
+	// The person's real home (hub-home.ts): My Sundays on the rota, their own page off it (the
+	// Worship workspace, Church overview, the social desk...), never a page that bounces them.
+	const home = $derived((page.data.hubHome as string | null | undefined) ?? '/my');
+	const onRota = $derived(home === '/my');
+	const homeLabel = $derived(onRota ? 'Back to your Sundays' : 'Back to your page');
+	const hubPlaces = $derived<Place[]>(
+		onRota
+			? [
+					{ href: '/my', label: 'My Sundays', blurb: 'Your jobs and checklist' },
+					{ href: '/my/this-sunday', label: 'This Sunday', blurb: "Who's on and the order" },
+					{ href: '/wiki', label: 'Guides', blurb: 'How to do each job' }
+				]
+			: [
+					{ href: home, label: 'Your page', blurb: 'Where you land when you sign in' },
+					{ href: '/wiki', label: 'Guides', blurb: 'How to do each job' }
+				]
+	);
 	const places = $derived(page.status === 404 ? (signedIn ? hubPlaces : publicPlaces) : []);
 
 	const words = $derived(
@@ -73,7 +85,7 @@
 		{#if words.body}<p class="body">{words.body}</p>{/if}
 		<div class="acts">
 			{#if page.status === 403}
-				<Button href="/my" size="lg">Back to your Sundays</Button>
+				<Button href={home} size="lg">{homeLabel}</Button>
 				<Button href="/" variant="secondary" size="lg">Back to home</Button>
 			{:else if page.status === 404 && signedIn}
 				<Button icon="search" size="lg" onclick={() => openSearch()}>Search the hub</Button>

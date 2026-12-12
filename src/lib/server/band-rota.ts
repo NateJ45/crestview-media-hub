@@ -67,6 +67,17 @@ export async function readBand(db: D1Database): Promise<BandState> {
 	return { members, memberRows };
 }
 
+/** Is this key (a rota name or `guest:<sign-in id>`) a live band member? Never throws. */
+export async function isBandMember(db: D1Database, key: string): Promise<boolean> {
+	if (!key) return false;
+	const r = await db
+		.prepare(`SELECT 1 AS x FROM band_members WHERE rota = ? AND archived_at IS NULL`)
+		.bind(key)
+		.first<{ x: number }>()
+		.catch(() => null);
+	return !!r;
+}
+
 /** Live members, oldest first. */
 export async function listBandMembers(db: D1Database): Promise<BandMember[]> {
 	const r = await db

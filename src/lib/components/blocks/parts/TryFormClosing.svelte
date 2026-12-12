@@ -150,33 +150,60 @@
 		color: var(--pub-on-stage);
 		transition: background-color var(--dur-2) var(--press);
 	}
-	/* The picture: a little taller than the panel so it can drift a few percent with the scroll
-	   (CSS scroll timeline where the browser has one; still otherwise and under reduced motion). */
-	.back {
+	/* The picture has room of its own (2026-12-11): the panel opens with a clear strip of it
+	   (`--strip`, 28svh on a phone, 40svh from 1024px) under only a faint wash, and the words and
+	   the form start below it, where the scrim has risen to a strength that passes AA. Under the
+	   strip the picture melts into the stage colour, so nothing reads as a hard edge. The picture
+	   is a little taller than its box so it can drift a few percent with the scroll (CSS scroll
+	   timeline where the browser has one; still otherwise and under reduced motion). */
+	.panel {
+		--strip: 28svh;
+		--fade: 4rem; /* from the clear strip to the strength the words need */
+	}
+	.back,
+	.scrim {
 		position: absolute;
-		inset: -5% 0;
+		inset: 0 0 auto 0;
+		height: calc(var(--strip) + var(--fade) + 8rem);
+	}
+	.back {
+		overflow: hidden;
 	}
 	.back img,
 	.back video {
 		display: block;
 		width: 100%;
-		height: 100%;
+		height: 112%;
+		margin-block: -6%;
 		object-fit: cover;
 	}
-	/* The scrim keeps every word at AA contrast in both themes: the stage colour at 88% over the
-	   whole picture, a little lighter toward the right edge where the picture shows through. The
-	   form's fields are solid, so nothing under them can be seen. */
+	/* The scrim: faint over the strip, up to 84% by the time the words begin, then solid stage.
+	   The stage is dark in both themes. The form has its own solid card (`.pic .form`), so its
+	   fields stay AA however bright the photo is. Contrast of the words is measured against the
+	   lightest part of the picture behind them (DESIGN.md). */
 	.scrim {
-		position: absolute;
-		inset: 0;
 		background: linear-gradient(
-			100deg,
-			color-mix(in srgb, var(--pub-stage) 94%, transparent) 0%,
-			color-mix(in srgb, var(--pub-stage) 86%, transparent) 100%
+			180deg,
+			color-mix(in srgb, var(--pub-stage) 6%, transparent) 0,
+			color-mix(in srgb, var(--pub-stage) 12%, transparent) var(--strip),
+			color-mix(in srgb, var(--pub-stage) 84%, transparent) calc(var(--strip) + var(--fade)),
+			var(--pub-stage) 100%
 		);
+	}
+	/* Over a picture the quiet words are full strength: more contrast than the plain panel needs. */
+	.pic .lede,
+	.pic .facts dd {
+		color: var(--pub-on-stage);
+	}
+	.pic .form {
+		padding: var(--pub-panel-pad);
+		border-radius: var(--r-xl);
+		background: color-mix(in srgb, var(--pub-stage) 92%, var(--pub-on-stage));
+		box-shadow: var(--e-3);
 	}
 	.pic {
 		background: var(--pub-stage);
+		padding-top: calc(var(--strip) + var(--fade));
 	}
 	.pause {
 		--icon-btn: max(44px, var(--tap));
@@ -271,6 +298,9 @@
 		color: var(--pub-quiet-on-stage);
 	}
 	@media (min-width: 1024px) {
+		.panel {
+			--strip: 40svh;
+		}
 		.panel {
 			min-height: 90vh;
 		}
