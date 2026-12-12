@@ -661,8 +661,8 @@ export const adminPages: AdminPage[] = [
 		cap: 'panic.edit',
 		teams: ['av'],
 		icon: 'book',
-		label: 'Help cards',
-		title: 'Help cards',
+		label: "Something's wrong cards",
+		title: "Something's wrong cards",
 		lede: 'The cards operators open mid-service when something breaks. Keep each step to one short line.'
 	},
 	{

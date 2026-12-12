@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Something's wrong" on the home during a service when nobody is calling it from the hub:
+	// "Something's wrong?" on the home during a service when nobody is calling it from the hub:
 	// the panic cards in a Sheet, one press away, your job's cards first (the same deck LiveHelp
 	// opens, from /live/help). With a run being called, LiveHelp is used instead: it also lets
 	// you tell the caller you have a problem. docs/DESIGN.md "Sunday mode".
@@ -39,14 +39,14 @@
 
 {#if preview}
 	<!-- A previewed home draws no write control: the same look, but a plain link. -->
-	<a class="help" href="/my/help"><Icon name="alert" size={20} stroke={2.3} />Something's wrong</a>
+	<a class="help" href="/my/help"><Icon name="alert" size={20} stroke={2.3} />Something's wrong?</a>
 {:else}
 	<button type="button" class="help" onclick={show}>
-		<Icon name="alert" size={20} stroke={2.3} />Something's wrong
+		<Icon name="alert" size={20} stroke={2.3} />Something's wrong?
 	</button>
 {/if}
 
-<Sheet bind:open title="Something's wrong">
+<Sheet bind:open title="Something's wrong?">
 	{#if shown}
 		{#if deck && deck.jobs.length}
 			<div>

@@ -53,8 +53,12 @@
 <article class="pc" style:--jobc={card.job ? `var(--${card.job}solid)` : 'var(--sky)'}>
 	<header>
 		<span class="tags">
-			<Badge tone={card.job || 'neutral'} dot>{jobWords(card.job)}</Badge>
-			{#if card.draft}<StatusChip state="state-draft-to-check" />{/if}
+			<!-- No "Any job" badge on a card for every job, and "Draft to check" only for the people
+			     who write the cards (and the editor's preview): flow audit 2026-12-11. -->
+			{#if card.job}<Badge tone={card.job} dot>{jobWords(card.job)}</Badge>{/if}
+			{#if card.draft && (!ontry || can(page.data.myRoles, 'panic.edit'))}
+				<StatusChip state="state-draft-to-check" />
+			{/if}
 			<!-- Only on the card people read (not the editor's live preview, which has no ontry). -->
 			{#if ontry && can(page.data.myRoles, 'panic.edit')}
 				<EditThis href="/admin/panic/{card.slug}" />

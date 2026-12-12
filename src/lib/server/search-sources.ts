@@ -824,7 +824,7 @@ const gearSource: SearchSource = {
 				key: `panic:${c.slug}`,
 				href: `/my/help?card=${c.slug}`,
 				title: c.title,
-				where: `Something's wrong, ${jobWords(c.job)}`,
+				where: c.job ? `${jobWords(c.job)} help card` : 'Help card',
 				text: c.tries.map((t) => t.text).join(' '),
 				...(c.job ? { job: c.job } : {}),
 				keywords: ['broken', 'help', 'problem', 'wrong', jobWords(c.job)]
@@ -833,7 +833,7 @@ const gearSource: SearchSource = {
 				kind: 'screen' as const,
 				key: 'screen:/my/help',
 				href: '/my/help',
-				title: "Something's wrong",
+				title: "Something's wrong?",
 				where: 'Academy',
 				text: 'What to try when something breaks during a service.',
 				keywords: ['panic', 'broken', 'help', 'emergency', 'fault']
