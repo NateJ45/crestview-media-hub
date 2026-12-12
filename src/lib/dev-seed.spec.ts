@@ -164,7 +164,8 @@ describe('dev seed', () => {
 	it('fills chat: four rooms, a reply thread, a mention and reactions', () => {
 		const db = freshDb();
 		db.exec(seedSql(new Date('2026-12-01T10:00:00Z')).join('\n'));
-		expect(col(db, 'SELECT id FROM chat_rooms ORDER BY id')).toEqual([
+		// The ready-made All teams room (migration 0215) is not seed data.
+		expect(col(db, "SELECT id FROM chat_rooms WHERE id != 'room:allteams' ORDER BY id")).toEqual([
 			'leaders',
 			SEED_ROOM,
 			'team:av',

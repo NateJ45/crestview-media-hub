@@ -258,6 +258,6 @@ describe('search follows accessForRoom exactly', () => {
 		await takeDown(db, sam, b);
 		const rows = await chatIndexRows(db);
 		expect(rows.map((r) => r.id)).toEqual([a]);
-		expect(rows[0]).toMatchObject({ room: 'team:av', title: 'AV' });
+		expect(rows[0]).toMatchObject({ room: 'team:av', title: 'AV team' });
 	});
 });
