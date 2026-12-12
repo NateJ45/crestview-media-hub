@@ -217,7 +217,7 @@ Who it helps: the Creative lead and members.
 - **Add** the art due date to the member's series page, a Creative chip on News, and a menu
   route to the loop slides for Creative people. (Creative 11, 12)
 
-**Done** (PR NUMBER_TBD, 2026-12-11). "Post a shoot" is the Creative desk's header action and the
+**Done** (PR 806, 2026-12-11). "Post a shoot" is the Creative desk's header action and the
 Shoots page's leader button (both open the shoot form through `/admin/shoots?new=1`); the Schedule
 header is the leader-pages session's, asked by message. "Ask someone" on a shoot (migration 0211
 `shoot_asks`): a leader picks someone from the Creative rota, they get a Yes or No in For you and
