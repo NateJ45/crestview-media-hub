@@ -8,17 +8,17 @@ Earlier decisions that still hold: no knockout words, zoom runway, pin or snap o
 
 Each session updates its own row in its own pull request.
 
-| Step | What                           | PR        | State       |
-| ---- | ------------------------------ | --------- | ----------- |
-| 1    | Home hero team strip           | in review | built       |
-| 2    | Closing and footer             |           | not started |
-| 3    | Numbers band on home           |           | not started |
-| 4    | Voices on home                 |           | not started |
-| 5    | Teams block in colour          |           | not started |
-| 6    | "Why it matters" with pictures |           | not started |
-| 7    | A year, indexed                |           | not started |
-| 8    | Watch and Learn first screens  |           | not started |
-| 9    | Shorter `/av`                  |           | not started |
+| Step | What                           | PR                                                              | State       |
+| ---- | ------------------------------ | --------------------------------------------------------------- | ----------- |
+| 1    | Home hero team strip           | [#784](https://github.com/NateJ45/crestview-media-hub/pull/784) | done        |
+| 2    | Closing and footer             |                                                                 | not started |
+| 3    | Numbers band on home           |                                                                 | not started |
+| 4    | Voices on home                 |                                                                 | not started |
+| 5    | Teams block in colour          |                                                                 | not started |
+| 6    | "Why it matters" with pictures |                                                                 | not started |
+| 7    | A year, indexed                |                                                                 | not started |
+| 8    | Watch and Learn first screens  |                                                                 | not started |
+| 9    | Shorter `/av`                  |                                                                 | not started |
 
 ## Rules for every step
 
