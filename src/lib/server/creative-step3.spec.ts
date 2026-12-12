@@ -35,6 +35,8 @@ const facts: CreativeFacts = {
 	posts: 0,
 	reviews: 0,
 	kit: [],
+	given: 0,
+	asks: 0,
 	cards: [],
 	date: '',
 	may: { shoots: true, social: true }

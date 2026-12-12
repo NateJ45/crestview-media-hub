@@ -13,6 +13,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		kit: mine.map((k) => ({ id: k.gearId, name: k.name })),
 		guides: can(locals.roles, 'guides.read'),
-		booth: can(locals.roles, 'gear.read')
+		booth: can(locals.roles, 'gear.read'),
+		// What the Creative team makes for Sundays: the series (art due dates) and the loop slides.
+		series: can(locals.roles, 'prep.read'),
+		loop: can(locals.roles, 'loop.view')
 	};
 };

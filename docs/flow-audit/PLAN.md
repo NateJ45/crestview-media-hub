@@ -209,6 +209,25 @@ Who it helps: the Creative lead and members.
 - **Add** the art due date to the member's series page, a Creative chip on News, and a menu
   route to the loop slides for Creative people. (Creative 11, 12)
 
+**Done** (PR NUMBER_TBD, 2026-12-11). "Post a shoot" is the Creative desk's header action and the
+Shoots page's leader button (both open the shoot form through `/admin/shoots?new=1`); the Schedule
+header is the leader-pages session's, asked by message. "Ask someone" on a shoot (migration 0211
+`shoot_asks`): a leader picks someone from the Creative rota, they get a Yes or No in For you and
+on the Shoots page, a yes is their own guarded claim, a no or no answer in 48 hours tells the
+leader who asked. Media requests: "Given to me" on `/my/requests`, a For you item and a Creative
+home row when a leader gives someone a request (only when the person changes), and the person
+who has it can open the brief's pictures. "Accept it" (and the other step buttons) now saves a
+person or note picked in the same sheet. Approve with open comments asks once. `/my/series` shows
+the art line to Creative people, News always shows a Creative chip to them, and `loop.view` now
+includes `creative:member` and `creative:lead` (capability tests changed on purpose).
+Decided overnight, check: (1) the loop slides "menu route" is a "For Sundays" card on Creative
+help (`/my/help/creative`: Sermon series, Loop slides) and "Play the loop slides" in the Series
+page's More menu, not a new sidebar item, because Series is shelved and new items were cut on
+2026-12-06; (2) the shoot ask and the request notice are hub only, never pushed, like the other
+Creative kinds; (3) the Creative lead also got `loop.view` (an off-rota lead could manage the loop
+but not open the player). Not built: an "Ask the team" button beside the rota picker's warning
+(package 2's note) and the Creative brief link from the booth page (finding 11, not in this package).
+
 ## 8. Where weekly work lives, and what things are called
 
 Who it helps: everyone who has asked "which one?".

@@ -151,6 +151,8 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'courses.creative',
 			'galleries.read',
 			'guides.read',
+			// The Creative team makes the loop slides (flow audit package 7, 2026-12-11).
+			'loop.view',
 			'prep.read',
 			'social.read',
 			'shoots.read',
@@ -176,6 +178,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'fieldcards.edit',
 			'guides.read',
 			'loop.manage',
+			'loop.view',
 			'news.write',
 			'prep.manage',
 			'prep.read',

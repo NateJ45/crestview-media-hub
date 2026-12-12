@@ -13,6 +13,7 @@
 	import { enhance } from '$app/forms';
 	import {
 		Button,
+		Card,
 		EmptyState,
 		Field,
 		Hidden,
@@ -42,6 +43,7 @@
 	import TalkButton from '#lib/components/chat/TalkButton.svelte';
 	import WhatIHave from '#lib/components/gear/WhatIHave.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
+	import NoticeActions from '#lib/components/notices/NoticeActions.svelte';
 	import ShootCard from '#lib/components/creative/ShootCard.svelte';
 	import OnTheDay from '#lib/components/creative/OnTheDay.svelte';
 
@@ -196,11 +198,32 @@
 		lede="Photo and video shoots for the Creative team. Take a spot, and say when your pictures are up."
 		{status}
 		primary={data.canManage
-			? { label: 'Post a shoot', icon: 'plus', href: '/admin/shoots' }
+			? { label: 'Post a shoot', icon: 'plus', href: '/admin/shoots?new=1' }
 			: undefined}
 	/>
 
 	<Tabs items={tabs} current={currentHref} label="Shoot views" phone="chips" />
+
+	{#if data.asks.length}
+		<!-- A leader asked this person to take a spot ("Ask someone"): Yes takes it through the
+		     same guarded claim, No hands it back. The same buttons as the For you item. -->
+		<section class="asks" aria-label="Asked of you">
+			{#each data.asks as a (a.id)}
+				<Card tone="tint">
+					<div class="ask">
+						<p class="ask-words">
+							<strong>{a.by} asked you to do {a.job}</strong>
+							<span>{a.title}, {fmtDay(a.date)}, {a.when}</span>
+						</p>
+						<NoticeActions
+							action={{ type: 'shoot-ask', askId: a.id }}
+							title="{a.job} at {a.title}"
+						/>
+					</div>
+				</Card>
+			{/each}
+		</section>
+	{/if}
 
 	<div class="today-cols">
 		<div class="stack">
@@ -507,6 +530,27 @@
 {/if}
 
 <style>
+	.asks {
+		display: grid;
+		gap: var(--s-2);
+	}
+	.ask {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.ask-words {
+		display: grid;
+		gap: var(--s-1);
+		margin: 0;
+		min-width: 0;
+	}
+	.ask-words span {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
 	.detail h3 {
 		margin: 0;
 		font-size: var(--t-base);

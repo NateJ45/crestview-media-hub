@@ -3,7 +3,7 @@
 	// answer to a meeting (the chosen one stays marked and can be changed).
 	import { Button } from '../ui/index.js';
 	import type { NoticeAction } from '#lib/notices.js';
-	import { runAction } from './send.js';
+	import { noWords, runAction, yesWords } from './send.js';
 
 	let {
 		action,
@@ -40,11 +40,7 @@
 			disabled={!!busy}
 			onclick={() => go('yes')}
 		>
-			{action.type === 'cover'
-				? 'Yes, I can'
-				: action.type === 'swap'
-					? 'Yes, swap'
-					: "I'll be there"}
+			{yesWords(action)}
 		</Button>
 		<Button
 			variant="secondary"
@@ -54,7 +50,7 @@
 			disabled={!!busy}
 			onclick={() => go('no')}
 		>
-			{action.type === 'cover' || action.type === 'swap' ? 'No' : "Can't"}
+			{noWords(action)}
 		</Button>
 	{/if}
 </span>

@@ -15,7 +15,8 @@ import { KIND_TEAM } from '#lib/notices.js';
 import { slotTeam } from '#lib/rota-teams.js';
 import { jobTeam } from '#lib/rota-teams.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
-import { deliveredFor } from './media-requests.js';
+import { deliveredFor, givenFor } from './media-requests.js';
+import { askAnswersFor, askWords, openAsksFor } from './shoot-asks.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
 import {
 	badgeFor,
@@ -1295,6 +1296,71 @@ const requestDelivered: ForYouSource = {
 	}
 };
 
+/**
+ * A leader gave you a media request ("Given to me" on /my/requests). Hub only, never pushed.
+ * Keyed by the request and the moment it was given, so being given it again is a new item.
+ */
+const requestGiven: ForYouSource = {
+	kind: 'request-given',
+	cap: 'requests.send',
+	async load(db, v) {
+		if (!can(v.roles, 'team.enter')) return [];
+		const rows = await givenFor(db, v.rota, daysAgo(v.now, RECENT_DAYS));
+		return rows.map((r) => ({
+			kind: 'request-given' as const,
+			key: `request-given:${r.id}:${r.at}`,
+			at: r.at,
+			title: `A leader gave you a request: ${r.title}`,
+			detail: 'It is under "Given to me" on your Requests page.',
+			href: '/my/requests#given'
+		}));
+	}
+};
+
+/**
+ * A leader asked you to take a spot on a shoot (shoot-asks.ts): Yes takes the spot through the
+ * shoot board's own claim, No goes back to the leader. Hub only, never pushed.
+ */
+const shootAsksForMe: ForYouSource = {
+	kind: 'shoot-ask',
+	cap: 'shoots.read',
+	async load(db, v) {
+		if (!can(v.roles, 'team.enter')) return [];
+		const rows = await openAsksFor(db, v.rota, v.today, new Date(v.now));
+		return rows.map((a) => ({
+			kind: 'shoot-ask' as const,
+			key: `shoot-ask:${a.id}`,
+			at: a.askedAt,
+			when: day(a.date),
+			title: `Can you do ${a.job} at ${a.title} on ${day(a.date)}?`,
+			detail: `${a.askedBy.split(/\s+/)[0]} asked you.`,
+			href: '/my/shoots',
+			action: { type: 'shoot-ask', askId: a.id },
+			lines: ['Yes takes the spot. No hands it back to the leader.']
+		}));
+	}
+};
+
+/** The answer to a shoot ask you made, for the leader who asked. First name only. */
+const shootAskNews: ForYouSource = {
+	kind: 'shoot-ask-news',
+	cap: 'shoots.manage',
+	async load(db, v) {
+		const rows = await askAnswersFor(db, v.rota, daysAgo(v.now, RECENT_DAYS), new Date(v.now));
+		return rows.map((a) => ({
+			kind: 'shoot-ask-news' as const,
+			key: `shoot-ask-news:${a.id}`,
+			at: a.answeredAt ?? a.askedAt,
+			title: `${askWords(a)}: ${a.title}`,
+			detail:
+				a.status === 'yes'
+					? 'They have the spot now.'
+					: 'The spot is still open. Ask someone else from the shoot list.',
+			href: '/admin/shoots'
+		}));
+	}
+};
+
 /** Every kind, each with the capability it needs. */
 /**
  * The coming day's order of worship has not come in, or did not read well: the overview's
@@ -1433,6 +1499,9 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	faultsStopping,
 	myFaultFixed,
 	requestDelivered,
+	requestGiven,
+	shootAsksForMe,
+	shootAskNews,
 	myKitDue,
 	orderWatch,
 	youthChecks,

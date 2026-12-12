@@ -29,5 +29,5 @@
 			: undefined}
 	/>
 
-	<NewsFeed items={data.items} today={data.today} showMine={data.showMine} />
+	<NewsFeed items={data.items} today={data.today} showMine={data.showMine} myTeams={data.myTeams} />
 </div>

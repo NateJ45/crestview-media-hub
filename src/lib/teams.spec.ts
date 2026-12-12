@@ -95,7 +95,16 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 		'creativeLead'
 	],
 	'prep.manage': ['coordinator', 'admin', 'creative:lead', 'creativeLead'],
-	'loop.view': ['volunteer', 'coordinator', 'admin'],
+	// Flow audit package 7 (2026-12-11): the Creative team makes the loop slides, so its members and
+	// leads (an off-rota lead included, through the old creativeLead grant) may open the player too.
+	'loop.view': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'creative:member',
+		'creative:lead',
+		'creativeLead'
+	],
 	'loop.manage': ['coordinator', 'admin', 'creative:lead', 'creativeLead'],
 	// The brand kit and galleries (2026-12-04): nothing opened them before.
 	'brand.read': ['coordinator', 'admin', 'editor', 'viewer'],
@@ -271,6 +280,8 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 					'galleries.read',
 					'reviews.read',
 					'prep.read',
+					// The loop slides the team makes (flow audit package 7, 2026-12-11).
+					'loop.view',
 					// Swaps between Creative rota holders (step 2 of docs/CREATIVE-SPLIT-PLAN.md).
 					'swaps.use'
 				].includes(cap);

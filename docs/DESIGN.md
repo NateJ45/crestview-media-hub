@@ -3094,6 +3094,8 @@ queries on `.colours`), and Voice and Do and don't items keep to the top of thei
 
 **Your requests, redrawn (2026-12-05, `requests/MyRequests`).** The list is two headed groups, "In hand" and "Finished", each a flush `Card` of rows. A row is the title and its facts, "Take it back" at the right while a leader has not opened it, then a track of the four steps (New, Accepted, In progress, Delivered): a bar and a word per step, the steps behind and the current one in the accent, the current word bold, with "Step 2 of 4: Accepted" as its name for a screen reader. "Not this time" leaves the track and is a neutral chip. Under it the sentence for that stage, the leader's note in a tinted block, and the details behind `Clamp` ("Show more"). On the team page (`rail`) a rail from 1024px, "Ask for", lists the five kinds of work as rows (the kind and its hint); a press opens the form with that kind picked, and one paragraph says what happens next. A row's context menu holds only what the row offers (Take it back, Open a picture); a row with neither keeps the browser's menu.
 
+**Given to me (2026-12-11).** On `/my/requests` a third group leads the list, "Given to me" (anchor `#given`), counting only the ones still to do: the same rows, with "From Casey" in the facts and the stage said to the doer (`STAGE_GIVEN_WORDS`). No Take it back; a finished one stays in the group.
+
 Request intake and a triage board, one page two ways (redrawn 2026-12-05). "Ask for something"
 is the header's one button on both pages. A leader's two views (Board, My requests) are a
 `ChipRow kind="views"` of link chips kept in the address (`?view=mine`); they are not `ui/Tabs`,
