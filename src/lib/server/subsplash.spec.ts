@@ -139,7 +139,8 @@ describe('/watch', () => {
 			read: fakeReader({ ok: true, sermons: [sermon(1)], live: [] }).read
 		});
 		const blocks = watchPage().blocks;
-		expect(blocks.some((b) => b.type === 'sermons')).toBe(true);
+		// The live stage carries the recent services (step 8 of the public lift), so it asks for the feed.
+		expect(blocks.some((b) => b.type === 'liveStage')).toBe(true);
 		const on = await loadPublicLive(db, blocks, '2026-12-04', { subsplash: KEYS, now: NOW });
 		expect(on.subsplash?.sermons).toHaveLength(1);
 		// No env passed (every other page), the keys gone, or the setting off: nothing.

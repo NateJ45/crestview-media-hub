@@ -23,16 +23,9 @@ export function watchPage(): PageMeta {
 					{ label: 'Past services and sermons', href: subsplash.mediaUrl },
 					{ label: 'Crestview on YouTube', href: youtubeChannelUrl }
 				],
+				recentTitle: 'Recent services',
+				recentText: 'Pick one to see it on the screen, then open it on Subsplash.',
 				note: 'No sound? Check the volume on the player itself, then on your phone or computer. You can also watch in the Crestview app on your phone or TV.'
-			},
-			// Live from Subsplash (subsplash.ts): draws nothing until the feed is on and has read.
-			{
-				id: 'sermons',
-				type: 'sermons',
-				title: 'Latest sermons',
-				lede: 'Missed a Sunday? Catch up on the most recent messages.',
-				count: 4,
-				link: { label: 'Every sermon on Subsplash', href: subsplash.mediaUrl }
 			},
 			cta({
 				emphasis: 'secondary',

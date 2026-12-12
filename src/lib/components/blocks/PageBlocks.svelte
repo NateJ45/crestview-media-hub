@@ -57,6 +57,8 @@
 		})
 	);
 
+	const stageHasRecent = $derived(blocks.some((b) => b.type === 'liveStage' && !b.hidden));
+
 	type Run = { kind: 'one'; block: Block } | { kind: 'dash'; blocks: Block[] };
 	type Segment = { kind: 'bleed'; block: Block } | { kind: 'wrap'; runs: Run[]; flush?: boolean };
 
@@ -105,6 +107,9 @@
 			if (b.hidden || (b.type === 'voices' && !b.items.some((v) => v.quote.trim()))) continue;
 			// Subsplash's sermons draw only while the feed is on and has read something: no gap otherwise.
 			if (b.type === 'sermons' && !live.subsplash) continue;
+			// With the feed on, the live stage already carries the recent services as its selector
+			// (step 8 of the public lift), so a stored page's separate sermons block would repeat it.
+			if (b.type === 'sermons' && live.subsplash?.sermons.length && stageHasRecent) continue;
 			// The numbers band needs a row it can fill; with nothing loaded it leaves no gap.
 			if (b.type === 'figures' && !figureRows(b, live).length) continue;
 			if (handedOver.has(b.id)) continue;
@@ -186,7 +191,7 @@
 	{:else if block.type === 'perks'}
 		<PerksBlock {block} />
 	{:else if block.type === 'liveStage'}
-		<LiveStageBlock {block} />
+		<LiveStageBlock {block} feed={live.subsplash} />
 	{:else if block.type === 'teams'}
 		<TeamsBlock {block} />
 	{:else if block.type === 'sermons' && live.subsplash}

@@ -441,9 +441,9 @@ describe('guides fly variant', () => {
 		expect(problems([{ ...guide, variant: 'swoop' }]).length).toBe(1);
 	});
 
-	it('/learn no longer uses it (one starter video per job since 2026-11-30); the variant stays for stored pages', () => {
-		const b = defaultPage('learn').blocks.find((x) => x.id === 'start');
-		expect(b?.type === 'guides' && b.variant).toBe('startHere');
+	it('/learn no longer uses it (the lesson index since 2026-12-12); the variants stay for stored pages', () => {
+		const b = defaultPage('learn').blocks.find((x) => x.id === 'lessons');
+		expect(b?.type === 'guides' && b.variant).toBe('index');
 	});
 
 	it('orders cards from the centre top, then its neighbours, outward', () => {

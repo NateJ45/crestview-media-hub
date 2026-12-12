@@ -2,6 +2,7 @@
 // only through loadMotion(), inside gsap.matchMedia() so reduced motion gets nothing at all
 // (the actions do not even load GSAP) and everything is reverted on destroy. Public pages only.
 import { loadMotion, type Motion } from './gsap.js';
+import { settleInView } from './motion-safety.js';
 import { LINE_RISE, LINE_SPLIT } from './scroll-reveal.js';
 
 const calm = () =>
@@ -41,11 +42,14 @@ export function lineReveal(node: HTMLElement, opts: { delay?: number; skip?: boo
 			...LINE_SPLIT,
 			autoSplit: true,
 			onSplit(self) {
-				return gsap.from(self.lines, {
-					...LINE_RISE,
-					delay: opts.delay ?? 0,
-					scrollTrigger: { trigger: node, start: 'top 92%', once: true }
-				});
+				return settleInView(
+					gsap.from(self.lines, {
+						...LINE_RISE,
+						delay: opts.delay ?? 0,
+						scrollTrigger: { trigger: node, start: 'top 92%', once: true }
+					}),
+					node
+				);
 			}
 		});
 	});
@@ -63,14 +67,17 @@ export function clipReveal(
 	if (opts.skip) return {};
 	return withMotion(({ gsap }) => {
 		if (opts.clip !== false)
-			gsap.from(node, {
-				clipPath: 'inset(100% 0% 0% 0%)',
-				duration: 1.1,
-				delay: opts.delay ?? 0,
-				ease: 'power3.inOut',
-				clearProps: 'clipPath',
-				scrollTrigger: { trigger: node, start: 'top 90%', once: true }
-			});
+			settleInView(
+				gsap.from(node, {
+					clipPath: 'inset(100% 0% 0% 0%)',
+					duration: 1.1,
+					delay: opts.delay ?? 0,
+					ease: 'power3.inOut',
+					clearProps: 'clipPath',
+					scrollTrigger: { trigger: node, start: 'top 90%', once: true }
+				}),
+				node
+			);
 		const media = node.querySelector('img, .ph');
 		if (media && opts.parallax !== false) {
 			gsap.fromTo(
@@ -106,14 +113,17 @@ export function timelineMotion(node: HTMLElement) {
 			);
 		}
 		for (const step of node.querySelectorAll<HTMLElement>('.step')) {
-			gsap.from(step, {
-				y: 48,
-				opacity: 0,
-				duration: 0.8,
-				ease: 'power3.out',
-				clearProps: 'opacity,transform',
-				scrollTrigger: { trigger: step, start: 'top 90%', once: true }
-			});
+			settleInView(
+				gsap.from(step, {
+					y: 48,
+					opacity: 0,
+					duration: 0.8,
+					ease: 'power3.out',
+					clearProps: 'opacity,transform',
+					scrollTrigger: { trigger: step, start: 'top 90%', once: true }
+				}),
+				step
+			);
 			ScrollTrigger.create({
 				trigger: step,
 				start: 'top 55%',

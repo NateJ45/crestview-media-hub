@@ -145,20 +145,18 @@ describe('public page defaults', () => {
 		expect(join?.type === 'tryForm' && join.variant).toBe('closing');
 	});
 
-	it('keeps Learn short: our desk tour, one starter row, then every deeper block a browse row', () => {
+	it('keeps Learn short: one lesson index, our desk tour, then the photo and video lessons as a browse row', () => {
 		const blocks = defaultPage('learn').blocks;
 		expect(blocks.map((b) => b.id)).toEqual([
 			'top',
+			'lessons',
 			'desk',
-			'start',
-			'deep',
 			'creative',
-			'room',
 			'credit',
 			'join'
 		]);
 		const rows = blocks.filter((b) => 'fold' in b && b.fold === 'browse').map((b) => b.id);
-		expect(rows).toEqual(['deep', 'creative', 'room']);
+		expect(rows).toEqual(['creative']);
 	});
 
 	it('uses the closing band for /try, the same as home', () => {

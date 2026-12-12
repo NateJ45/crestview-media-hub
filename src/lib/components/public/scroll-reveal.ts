@@ -6,6 +6,7 @@
 // GSAP). The hero (h1, its own sequence), headings that lineReveal owns (data-lr) and anything
 // marked data-no-reveal are left alone.
 import { loadMotion } from './gsap.js';
+import { settleInView } from './motion-safety.js';
 
 /**
  * One line rise for every display heading: about 600ms, 50ms between lines. 125% rather than
@@ -49,25 +50,31 @@ export function scrollReveal(node: HTMLElement) {
 						...LINE_SPLIT,
 						autoSplit: true,
 						onSplit(self) {
-							return gsap.from(self.lines, {
-								...LINE_RISE,
-								scrollTrigger: { trigger: h, start: 'top 90%', once: true }
-							});
+							return settleInView(
+								gsap.from(self.lines, {
+									...LINE_RISE,
+									scrollTrigger: { trigger: h, start: 'top 90%', once: true }
+								}),
+								h
+							);
 						}
 					});
 					h.setAttribute('data-lr', 'done');
 					const sec = h.closest('section, article');
 					if (sec && node.contains(sec) && !sections.has(sec)) {
 						sections.add(sec);
-						gsap.from(sec, {
-							opacity: 0,
-							y: 24,
-							duration: 0.7,
-							delay: 0.12,
-							ease: 'power2.out',
-							clearProps: 'opacity,transform',
-							scrollTrigger: { trigger: sec, start: 'top 92%', once: true }
-						});
+						settleInView(
+							gsap.from(sec, {
+								opacity: 0,
+								y: 24,
+								duration: 0.7,
+								delay: 0.12,
+								ease: 'power2.out',
+								clearProps: 'opacity,transform',
+								scrollTrigger: { trigger: sec, start: 'top 92%', once: true }
+							}),
+							sec
+						);
 					}
 				}
 				ScrollTrigger.refresh();

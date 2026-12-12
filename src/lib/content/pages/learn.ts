@@ -1,7 +1,8 @@
 // "Learn the jobs", as blocks. The guides themselves stay in learn.ts. The page is short on
-// purpose (redesign 2026-11-30): our own desk tour first (a peek at the booth before any outbound link, 2026-12-02), one starter video per Sunday job, then everything else is a
-// browse row (round 2): a picture beside the heading, the list behind one button (`fold: 'browse'`),
-// so it never reads as homework.
+// purpose (redesign 2026-11-30). Since step 8 of the public lift (2026-12-12) the lesson index leads:
+// every free video and course numbered and grouped by job in large type, a picture that follows
+// the row you point at; our own desk tour (first before any outbound link from 2026-12-02 to
+// 2026-12-12) now follows it. The photo and video lessons stay a browse row (round 2) so it never reads as homework.
 import type { PageMeta } from '#lib/blocks/types.js';
 import { churchfrontChannel, churchfrontCourses } from '../learn';
 import { cta, pageHero } from './shared';
@@ -20,29 +21,19 @@ export function learnPage(): PageMeta {
 				"Curious what it's like in the booth? Watch one video before you decide. Everything here is free and optional: watch at home, whenever suits you."
 			),
 			{
-				id: 'desk',
-				type: 'deskTour',
-				title: 'Start with our own desk tour',
-				lede: 'Before any videos: the three things on the booth table, drawn simply. Tap a number to see what each one does.'
-			},
-			{
-				id: 'start',
+				id: 'lessons',
 				type: 'guides',
-				variant: 'startHere',
-				title: 'Start here',
-				lede: 'One video for each Sunday job. No account needed: press play and see.',
+				variant: 'index',
+				title: 'Every lesson, by job',
+				lede: 'Free, and in order from the best place to start. Videos come first in each job. The Churchfront courses need a free account, made with just your email.',
 				figure: '',
 				link: null
 			},
 			{
-				id: 'deep',
-				type: 'guides',
-				variant: 'byJob',
-				title: 'Go deeper, job by job',
-				lede: "Next steps for each job. Churchfront's courses need a free account, made with just your email.",
-				figure: '',
-				link: null,
-				fold: 'browse'
+				id: 'desk',
+				type: 'deskTour',
+				title: 'Not sure what you are looking at? Our own desk tour',
+				lede: 'The three things on the booth table, drawn simply, so the videos make sense. Tap a number to see what each one does.'
 			},
 			{
 				id: 'creative',
@@ -50,16 +41,6 @@ export function learnPage(): PageMeta {
 				variant: 'creative',
 				title: 'Photo and video',
 				lede: 'Never shot in a church before? Start here. These lessons go deeper than we can on a Sunday.',
-				figure: '',
-				link: null,
-				fold: 'browse'
-			},
-			{
-				id: 'room',
-				type: 'guides',
-				variant: 'general',
-				title: 'How the room fits together',
-				lede: 'For anyone who likes to know where the cables go.',
 				figure: '',
 				link: null,
 				fold: 'browse'

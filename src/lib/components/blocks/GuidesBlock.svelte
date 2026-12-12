@@ -9,6 +9,7 @@
 	import GuidesByJob from './parts/GuidesByJob.svelte';
 	import GuidesCreative from './parts/GuidesCreative.svelte';
 	import GuidesGeneral from './parts/GuidesGeneral.svelte';
+	import GuidesIndex from './parts/GuidesIndex.svelte';
 	import GuidesStartHere from './parts/GuidesStartHere.svelte';
 	import GuidesStarters from './parts/GuidesStarters.svelte';
 
@@ -20,6 +21,8 @@
 		<GuidesFly {block} />
 	{:else if block.variant === 'starters'}
 		<GuidesStarters {block} />
+	{:else if block.variant === 'index'}
+		<GuidesIndex {block} />
 	{:else if block.variant === 'startHere'}
 		<GuidesStartHere {block} />
 	{:else if block.variant === 'byJob'}
