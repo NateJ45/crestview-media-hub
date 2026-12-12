@@ -56,7 +56,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/stream': 'stream.read',
 			'/admin/schedule': 'rota.read',
 			'/admin/draft': 'rota.read',
-			'/admin/worship': 'staff.overview',
+			'/admin/worship': 'worship.desk',
 			'/admin/worship/band': 'band.read',
 			'/admin/worship/band/people': 'band.people',
 			'/admin/worship/band/choir': 'choir.manage',
@@ -113,7 +113,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/content/shoot-templates': 'shoots.manage',
 			'/admin/content/shoot-reminders': 'shoots.manage',
 			'/admin/content/social': 'social.manage',
-			'/admin/content/social/clips': 'clips.approve',
+			'/admin/clips': 'clips.approve',
 			'/admin/content/brand': 'brand.edit',
 			'/admin/content/jobs': 'pages.edit',
 			'/admin/content/note': 'news.edit',
@@ -127,7 +127,7 @@ describe('leader destinations and view tabs', () => {
 		expect(adminPages).toHaveLength(Object.keys(caps).length);
 	});
 
-	it('has nine destinations, none holding more than five tabs', () => {
+	it('has ten destinations, none holding more than five tabs', () => {
 		expect(adminGroupsAll.map((g) => g.label)).toEqual([
 			'Today',
 			'Schedule',
@@ -135,6 +135,7 @@ describe('leader destinations and view tabs', () => {
 			'Academy',
 			'Booth',
 			'Band',
+			'Order of worship',
 			'Content',
 			'Insights',
 			'Setup'
@@ -152,7 +153,7 @@ describe('leader destinations and view tabs', () => {
 			'Emails'
 		]);
 		// The Sundays are the full rota's Edit switch (docs/LEADER-PAGES-PLAN.md step 2).
-		expect(tabs('schedule')).toEqual(['Draft rota', 'Worship documents', 'Events']);
+		expect(tabs('schedule')).toEqual(['Draft rota', 'Events']);
 		// New people is a view of People; one Enquiries board for both desks (step 3).
 		expect(tabs('people')).toEqual(['People', 'Creative rota', 'Enquiries', 'Roles and teams']);
 		// The band desk is its own destination, led from the Worship workspace (2026-12-10).
@@ -205,7 +206,7 @@ describe('leader destinations and view tabs', () => {
 	it('gives each narrow grant only its pages, with no empty destination', () => {
 		expect(shape(['guest', 'viewer'])).toEqual({
 			Today: ['/admin/staff', '/admin/requests'],
-			Schedule: ['/admin/worship'],
+			'Order of worship': ['/admin/worship'],
 			Insights: ['/admin/report']
 		});
 		expect(shape(['volunteer', 'editor'])).toEqual({
@@ -223,6 +224,7 @@ describe('leader destinations and view tabs', () => {
 			People: [],
 			Academy: ['/admin/wiki'],
 			Band: ['/admin/worship/band', '/admin/worship/band/people'],
+			'Order of worship': ['/admin/worship'],
 			Content: ['/admin/content'],
 			// Chat oversight: a Worship leader is a chat leader (2026-12-05).
 			Insights: ['/admin/chat']
@@ -353,9 +355,8 @@ describe('what a leader page shows over its content (audit H6)', () => {
 		const v = adminViews(coord, '/admin/content/links');
 		expect(v.current).toBe('');
 		expect(v.back).toEqual({ href: '/admin/content', label: 'All content' });
-		expect(adminViews(coord, '/admin/content/social/clips').back?.href).toBe(
-			'/admin/content/social'
-		);
+		// The clip OK sits under Today: it needs only clips.approve, never Content.
+		expect(adminViews(coord, '/admin/clips').back?.href).toBe('/admin');
 		expect(adminViews(coord, '/admin/first-sunday').back?.href).toBe('/admin/content');
 		expect(adminViews(coord, '/admin/courses/review').back?.href).toBe('/admin/courses');
 	});

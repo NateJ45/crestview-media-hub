@@ -96,7 +96,8 @@
 		const next = live;
 		if (next) untrack(() => lr.apply(next));
 	});
-	onMount(() => lr.start());
+	// A guardian viewing as their child may not read the live run, so never ask for it.
+	onMount(() => (page.data.acting ? undefined : lr.start()));
 	/** The run being called, or null. */
 	const run = $derived(lr.state.run?.state === 'live' ? lr.state.run : null);
 	/** A follower looking at another item stops following until "Back to now". */

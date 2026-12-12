@@ -34,7 +34,8 @@
 	const runOn = $derived(!!frameValue<{ live?: unknown }>(page.data, 'rail')?.live || !!view?.live);
 
 	function decide(present: (key: string) => boolean): Offer | null {
-		if (!server) return null;
+		// No invitations in a child's hub: they are the guardian's to take in their own.
+		if (!server || page.data.acting) return null;
 		if (browser && !promptAllowed(Date.now(), page.url.pathname, tourStore.last)) return null;
 		const now = tourStore.view(server);
 		return offerFor(

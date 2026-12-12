@@ -55,8 +55,8 @@
 		worship: 'Worship team (old role)',
 		worshipLead: 'Worship leader (old role)',
 		creativeLead: 'Creative leader (old role)',
-		youthCreator: 'Youth creator',
-		youthApprover: 'Youth approver'
+		youthCreator: 'Youth social member',
+		youthApprover: 'Youth social leader'
 	};
 	const PLACE_WORDS: Record<Place, string> = {
 		none: 'Not on it',

@@ -58,7 +58,7 @@ describe('the overview queue', () => {
 		expect(by.clips).toEqual(['later', 'Clip']);
 		expect(items.find((i) => i.key === 'clips')).toMatchObject({
 			title: "3 sermon clips waiting for the preacher's OK",
-			href: '/admin/content/social/clips'
+			href: '/admin/clips'
 		});
 		// A caller with only counts gets one row for the soonest Sunday, which carries its date.
 		expect(items.find((i) => i.key === 'open')?.date).toBe('2026-11-29');

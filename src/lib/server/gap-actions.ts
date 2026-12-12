@@ -54,7 +54,7 @@ export function gapActions(deps: (rota: string) => EditDeps, desk: LeaderTeam = 
 					serviceId,
 					slot,
 					asked: field(f, 'person'),
-					candidates: await askableFor(env.DB, today, serviceId, slot)
+					candidates: await askableFor(env.DB, today, serviceId, slot, true)
 				},
 				today
 			);

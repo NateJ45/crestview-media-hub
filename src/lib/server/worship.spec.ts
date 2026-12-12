@@ -180,8 +180,7 @@ describe('the two roles', () => {
 				'guides.edit',
 				'pages.edit',
 				'media.upload',
-				'roles.manage',
-				'worship.manage'
+				'roles.manage'
 			] as const)
 				expect(can(['guest', r], cap), `${r} ${cap}`).toBe(false);
 		expect(CAPABILITY_NAMES).toContain('worship.enter');

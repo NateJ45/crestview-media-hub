@@ -84,13 +84,15 @@ describe('leaders lead from their own workspace', () => {
 		expect(frameSpace(admin, '/admin/worship/band/setup')).toBe('worship');
 		expect(frameSpace(coordinator, '/admin/worship/band')).toBe('worship');
 		expect(frameSpace(worshipLead, '/admin/worship/band/people')).toBe('worship');
-		// Worship documents stays the AV desk's (the crew reads the order from it).
-		expect(frameSpace(admin, '/admin/worship')).toBe('team');
+		// Worship documents and the way to the usual order are led from Worship too (2026-12-12).
+		expect(frameSpace(admin, '/admin/worship')).toBe('worship');
+		expect(leadGroups(admin, 'av').some((g) => g.key === 'order')).toBe(false);
+		expect(worshipLeadGroups(worshipLead).some((g) => g.key === 'order')).toBe(true);
 		expect(inLead('/admin/worship/band')).toBe(true);
 		// AV's Lead group has no band; Worship's leads with it, every view as a tab.
 		expect(leadGroups(admin, 'av').some((g) => g.key === 'band')).toBe(false);
 		const w = worshipLeadGroups(admin);
-		expect(w.map((g) => g.label)).toEqual(['Band rota']);
+		expect(w.map((g) => g.label)).toEqual(['Band rota', 'Order of worship']);
 		// Two places, each with its views (docs/LEADER-PAGES-PLAN.md step 4).
 		expect(w[0].tabs.map((t) => t.label)).toEqual(['Band rota', 'Band people']);
 		expect(w[0].tabs[1].children?.map((c) => c.label)).toEqual(['People', 'Choir', 'Sign-ups']);
@@ -98,6 +100,7 @@ describe('leaders lead from their own workspace', () => {
 		const off = worshipLeadGroups(['guest', 'worshipLead', 'worship:lead'] as AnyRole[]);
 		expect(off.map((g) => g.label)).toEqual([
 			'Band rota',
+			'Order of worship',
 			// Today holds only the news for them, so it wears that name, never "Needs you".
 			'Team news',
 			'Events',

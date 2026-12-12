@@ -128,8 +128,8 @@ export const ROLE_SAID = {
 	worship: 'on the Worship team',
 	worshipLead: 'the worship leader',
 	creativeLead: 'the Creative leader',
-	youthCreator: 'a youth creator',
-	youthApprover: 'a youth approver'
+	youthCreator: 'a youth social member',
+	youthApprover: 'a youth social leader'
 } as const;
 export const YOUTH_OFF_WORDS =
 	'The youth account is switched off. Turn it on in Hub settings first, after church leadership has approved it.';

@@ -325,8 +325,7 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/worship',
-		cap: 'staff.overview',
-		teams: ['av'],
+		cap: 'worship.desk',
 		icon: 'book',
 		label: 'Worship documents',
 		title: 'Worship documents',
@@ -481,7 +480,7 @@ export const adminPages: AdminPage[] = [
 		lede: 'The logos, colours, fonts, templates and voice notes everyone who makes graphics opens.'
 	},
 	{
-		href: '/admin/content/social/clips',
+		href: '/admin/clips',
 		cap: 'clips.approve',
 		icon: 'list',
 		label: 'Clip approvals',
@@ -813,7 +812,16 @@ export function currentAdminPage(pathname: string): AdminPage {
 // The order matters: the phone bar takes the first three destinations the viewer may open.
 
 export type AdminGroupKey =
-	'today' | 'schedule' | 'band' | 'people' | 'academy' | 'booth' | 'content' | 'insights' | 'setup';
+	| 'today'
+	| 'schedule'
+	| 'band'
+	| 'order'
+	| 'people'
+	| 'academy'
+	| 'booth'
+	| 'content'
+	| 'insights'
+	| 'setup';
 
 type GroupIcon = AdminIcon | 'wrench' | 'music';
 
@@ -892,7 +900,6 @@ const CONTENT_PAGES = [
 	'/admin/content/shoot-templates',
 	'/admin/content/shoot-reminders',
 	'/admin/content/social',
-	'/admin/content/social/clips',
 	'/admin/content/brand',
 	'/admin/content/order',
 	'/admin/content/jobs',
@@ -945,7 +952,9 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/creative/emails', label: 'Emails' }
 		],
 		// The index of every leader page: a sub-page of Today, linked from the sidebar foot and More.
-		also: ['/admin/all'],
+		// The clip OK is a sub-page too (it needs only clips.approve); its header's way back is the
+		// person's own Overview.
+		also: ['/admin/all', '/admin/clips'],
 		parents: { '/admin/all': '/admin' }
 	},
 	{
@@ -961,7 +970,6 @@ const GROUPS: GroupDef[] = [
 		// sub-pages here only for someone off the Roster (docs/LEADER-PAGES-PLAN.md step 2).
 		tabs: [
 			{ href: '/admin/draft' },
-			{ href: '/admin/worship' },
 			{
 				href: '/admin/events',
 				children: [
@@ -1089,6 +1097,18 @@ const GROUPS: GroupDef[] = [
 			}
 		]
 	},
+	// The planner's files and the way to the usual order: the worship side's weekly work, so they sit
+	// in the Worship Lead group beside the band (flow audit 2026-12-11, Worship 7), not in AV's
+	// Plan Sundays. Everyone else finds the page on All leader pages and from its Needs you row.
+	{
+		key: 'order',
+		label: 'Order of worship',
+		blurb: "This Sunday's files and the usual order",
+		icon: 'book',
+		section: 'run',
+		space: 'worship',
+		tabs: [{ href: '/admin/worship' }]
+	},
 	{
 		key: 'content',
 		label: 'Content',
@@ -1103,15 +1123,7 @@ const GROUPS: GroupDef[] = [
 		],
 		// The edit pages All content lists: each is a sub-page with a way back to that list.
 		also: CONTENT_PAGES,
-		parents: {
-			'/admin/content/social/clips': '/admin/content/social',
-			...Object.fromEntries(
-				CONTENT_PAGES.filter((h) => h !== '/admin/content/social/clips').map((h) => [
-					h,
-					'/admin/content'
-				])
-			)
-		}
+		parents: Object.fromEntries(CONTENT_PAGES.map((h) => [h, '/admin/content']))
 	},
 	{
 		key: 'insights',
@@ -1290,7 +1302,10 @@ function openable(
  */
 export function adminGroupsFor(roles: Parameters<typeof can>[0], flags?: AdminFlags): AdminGroup[] {
 	const worship = can(roles, 'worship.enter');
-	return groupsOpenable(roles, flags).filter((g) => worship || g.space !== 'worship');
+	// The order of worship is a read for church staff, who have no Worship workspace: kept.
+	return groupsOpenable(roles, flags).filter(
+		(g) => worship || g.space !== 'worship' || g.key === 'order'
+	);
 }
 
 /** Every destination with the tabs this person may open, Band included. */

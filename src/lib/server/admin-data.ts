@@ -90,7 +90,10 @@ export async function askableFor(
 	db: D1Database,
 	today: string,
 	serviceId: string,
-	slot: string
+	slot: string,
+	/** "Ask" by a leader: with nobody trained and free on a Creative job, anyone on the team who
+	 *  is free may be asked. "Ask in turn" leaves it off. */
+	wholeTeam = false
 ): Promise<string[]> {
 	const [services, people, training, progress, creativeRoles] = await Promise.all([
 		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)),
@@ -113,9 +116,9 @@ export async function askableFor(
 			? new Set(creativeTeam(people, training, creativeRoles, today).rota)
 			: undefined
 	);
-	return (
-		all.find((s) => s.id === serviceId && s.slot === slot)?.candidates.map((c) => c.name) ?? []
-	);
+	const found = all.find((s) => s.id === serviceId && s.slot === slot);
+	const trained = found?.candidates.map((c) => c.name) ?? [];
+	return !trained.length && wholeTeam ? (found?.teamFree ?? []) : trained;
 }
 
 function byDate(slots: GapSlot[]): WeekGroup[] {

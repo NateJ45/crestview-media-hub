@@ -7,7 +7,7 @@
 // can ask for a shoot (the one door: the Creative leader may not have shoots.manage).
 import { env } from 'cloudflare:workers';
 import { error, fail, redirect } from '@sveltejs/kit';
-import { can } from '#lib/capabilities.js';
+import { can, isPastorOnly } from '#lib/capabilities.js';
 import { requireCan } from '#lib/server/guards.js';
 import { requireYouthOn, youthAccountOn } from '#lib/server/hub-settings.js';
 import { gateCard } from '#lib/server/social-gate.js';
@@ -152,7 +152,8 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 					link: sermon?.link ?? null
 				}
 			: null,
-		canApprove: can(locals.roles, 'clips.approve'),
+		// A pastor gives the OK at /admin/clips: the hook refuses their posts here.
+		canApprove: can(locals.roles, 'clips.approve') && !isPastorOnly(locals.roles),
 		shoot: shoot ? { id: shoot.id, title: shoot.title, date: shoot.date } : null,
 		/** What the "Ask for a shoot" sheet starts with (a coordinator may change any of it). */
 		shootDraft: {

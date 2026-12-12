@@ -1,6 +1,6 @@
 // Worship documents: what came in from the planner's Wednesday email over the last five weeks,
-// per Sunday. Church staff and the team may read (worship.read); coordinators fix a wrong file
-// (worship.manage): archive or bring back, move to another Sunday, service or kind, read again,
+// per Sunday. Church staff and the team may read (worship.read); coordinators and the worship leader
+// fix a wrong file (worship.manage): archive or bring back, move to another Sunday, service or kind, read again,
 // read every file again, and add a file by hand (the week the email did not arrive).
 // Every action checks the capability itself (layout guards do not cover form actions).
 import { env } from 'cloudflare:workers';

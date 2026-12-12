@@ -67,6 +67,7 @@ describe('previewFor: the personas', () => {
 		const lead = view(p, 'worship').sections.find((s) => s.label === 'Lead')!;
 		expect(labels(lead.items)).toEqual([
 			'Band rota',
+			'Order of worship',
 			'Team news',
 			'Events',
 			'Guides',

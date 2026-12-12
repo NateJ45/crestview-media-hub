@@ -1,6 +1,6 @@
 <script lang="ts">
-	// Clips waiting for the preacher's OK, for whoever may give it (church staff, coordinators,
-	// the Creative leader). Each row: the line that hooks, the time range, who marked it (first
+	// Clips waiting for the preacher's OK, for whoever may give it (the pastor, church staff,
+	// coordinators, the Creative leader). Each row: the line that hooks, the time range, who marked it (first
 	// name), "Open at 12:34" on the sermon, and Give OK. Below, the clips that have the OK, each
 	// with Take back (a post made from it that is Ready to post goes back to Being made). Calm
 	// words: waiting is neutral, never red; nothing here emails anyone.
@@ -15,7 +15,7 @@
 	} from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import { formatTime, lengthWords, okLamp, rangeWords } from '#lib/social-clips.js';
-	import AdminHeader from '../../../AdminHeader.svelte';
+	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -40,6 +40,7 @@
 </script>
 
 <AdminHeader
+	back={data.back}
 	status={data.waiting.length
 		? `${data.waiting.length} waiting for the preacher's OK`
 		: "Nothing waiting for the preacher's OK"}

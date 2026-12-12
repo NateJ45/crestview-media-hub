@@ -19,10 +19,11 @@ import { arrivalsOn } from '#lib/arrivals.js';
 import { hereState } from '#lib/server/arrivals.js';
 import { dueUpkeep } from '#lib/server/gear-upkeep.js';
 import { requireCan } from '#lib/server/guards.js';
-import { can } from '#lib/capabilities.js';
+import { ACTING_ROLE, can } from '#lib/capabilities.js';
 import { loadServiceDays } from '#lib/server/live-board.js';
 import { liveTeamDay, loadLivePage } from '#lib/server/live-page.js';
 import { crewLinksFor, viewerOf } from '#lib/server/chat.js';
+import { childDay } from '#lib/server/child-day.js';
 import type { PageServerLoad } from './$types';
 
 /** A booth job of the person's own on their next rota row. */
@@ -51,9 +52,13 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		const asked = url.searchParams.get('date');
 		redirect(303, `/my/this-sunday/brief${asked ? `?date=${encodeURIComponent(asked)}` : ''}`);
 	}
-	const { rota } = requireCan(locals, 'live.follow', url);
-	depends('rota:data', 'live:data');
 	const today = todayIso();
+	// A guardian looking at their child's hub: the child's own days only (child-day.ts).
+	const acting = locals.roles.includes(ACTING_ROLE);
+	const wanted = url.searchParams.get('date') ?? '';
+	const own = acting ? await childDay(env.DB, locals.rota!, wanted, today) : null;
+	const { rota } = requireCan(locals, own ? 'team.enter' : 'live.follow', url);
+	depends('rota:data', 'live:data');
 	const viewer = { rota, roles: locals.roles };
 	// Each read starts as soon as what it needs is known (docs/PERFORMANCE.md); the only true
 	// chain is the day, then its team, then the day's boards.
@@ -72,17 +77,20 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	// The crew rooms of the day on screen (team chat step 3): empty while teamChat is off.
 	const crewP = crewLinksFor(env.DB, viewerOf(locals));
 	const [day, ahead] = await Promise.all([dayP, aheadP]);
-	const toSunday = !!ahead && url.searchParams.get('day') === 'sunday';
+	const toSunday = !acting && !!ahead && url.searchParams.get('day') === 'sunday';
 	// `?date=` (the ways in on My Sundays' ticket) opens that later day's team instead.
 	const asked = url.searchParams.get('date') ?? '';
 	// Only when a service comes before it: the day the page opens on anyway is not "ahead".
-	const picked =
-		/^\d{4}-\d{2}-\d{2}$/.test(asked) &&
-		asked > day &&
-		(await servicesInRange(env.DB, day, addDays(asked, -1))).length > 0
+	const picked = own
+		? wanted && own > day
+			? own
+			: null
+		: /^\d{4}-\d{2}-\d{2}$/.test(asked) &&
+			  asked > day &&
+			  (await servicesInRange(env.DB, day, addDays(asked, -1))).length > 0
 			? asked
 			: null;
-	const from = picked ?? (toSunday ? ahead.regular : day);
+	const from = own ?? picked ?? (toSunday ? ahead.regular : day);
 	// Who is away by name is for rota.read only; everyone else's page data carries a count.
 	const teamP = loadThisSunday(env.DB, locals.rota!, from, {
 		awayNames: can(locals.roles, 'rota.read')
@@ -166,7 +174,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const upkeepDue = upkeep ? upkeep.length : 0;
 	return {
 		here,
-		help,
+		// Help cards and the worship documents sit behind capabilities the acting view lacks.
+		help: own ? [] : help,
 		// How your job works: one entry per job you hold that day (two at most).
 		jobGuides: guides,
 		// The band's setlist for the day, read only (empty while the band rota is off).
@@ -186,7 +195,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		team,
 		day: days.day,
 		...live,
-		worship,
+		worship: own ? null : worship,
 		usual,
 		// A special service comes first: the Sunday after it, whose documents the aside shows.
 		sundayAfter: sunday,
@@ -195,7 +204,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		// Today's services are over and this is the next Sunday: the recap of today stays one tap away.
 		afterToday: !picked && day !== today ? today : null,
 		// The usual Sunday after the special service on screen, for its big button.
-		nextSunday: ahead && !toSunday && !picked ? ahead.regular : null,
+		nextSunday: ahead && !toSunday && !picked && !own ? ahead.regular : null,
 		// Viewing that Sunday: the special service that comes first, for the way back.
 		specialFirst: toSunday ? ahead.special : null
 	};

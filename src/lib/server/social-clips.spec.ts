@@ -34,7 +34,7 @@ const env: { DB: ReturnType<typeof memoryD1>; MEDIA: R2Bucket; PUBLIC_ORIGIN: st
 };
 const boardPage = await import('../../routes/(team)/my/social/+page.server.js');
 const postPage = await import('../../routes/(team)/my/social/[id]/+page.server.js');
-const clipsPage = await import('../../routes/(admin)/admin/content/social/clips/+page.server.js');
+const clipsPage = await import('../../routes/(admin)/admin/clips/+page.server.js');
 
 // The loads return data or (for a redirect) nothing: read them as data.
 type Loaded<F extends (...a: never[]) => unknown> = Exclude<Awaited<ReturnType<F>>, void>;
@@ -557,7 +557,7 @@ describe('who may do what with clips', () => {
 	});
 });
 
-describe('the approve screen (/admin/content/social/clips)', () => {
+describe('the approve screen (/admin/clips)', () => {
 	it('opens for clips.approve and no one else (403)', async () => {
 		await mark();
 		for (const roles of [

@@ -96,7 +96,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'band.enquiries': ['worship:lead', 'admin'],
 	'choir.manage': ['worship:lead', 'admin'],
 	'worship.guides': ['worship:lead', 'coordinator', 'admin', 'editor'],
-	'worship.manage': ['coordinator', 'admin'],
+	'worship.manage': ['coordinator', 'admin', 'worship:lead'],
+	'worship.desk': ['coordinator', 'admin', 'worship:lead', 'viewer', 'pastor'],
 	'worship.ai': ['admin'],
 	'worship.planning': ['admin'],
 	'news.edit': ['coordinator', 'admin', 'editor'],
@@ -212,7 +213,7 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'social.youth.make': ['youth:member', 'youth:lead', 'coordinator', 'admin'],
 	'social.youth.approve': ['youth:lead', 'admin'],
 	'social.youth.oversee': ['youth:lead', 'coordinator', 'admin'],
-	'clips.approve': ['coordinator', 'admin', 'creative:lead', 'viewer'],
+	'clips.approve': ['coordinator', 'admin', 'creative:lead', 'viewer', 'pastor'],
 	'team.directory': [
 		'volunteer',
 		'coordinator',
@@ -557,7 +558,7 @@ describe('the leaders area sub-navigation', () => {
 			'/admin/staff',
 			'/admin/requests',
 			'/admin/worship',
-			'/admin/content/social/clips',
+			'/admin/clips',
 			'/admin/report'
 		];
 		expect(hrefs(['volunteer', 'viewer'])).toEqual(staff);
@@ -574,7 +575,7 @@ describe('the leaders area sub-navigation', () => {
 		const groups = adminGroupsFor(['guest', 'viewer']);
 		expect(groups.map((g) => [g.label, g.href])).toEqual([
 			['Today', '/admin/staff'],
-			['Schedule', '/admin/worship'],
+			['Order of worship', '/admin/worship'],
 			['Insights', '/admin/report']
 		]);
 		for (const g of groups) expect(g.tabs.length).toBeGreaterThan(0);

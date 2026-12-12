@@ -19,6 +19,7 @@
 	import type { GapSlot } from '#lib/server/admin-data.js';
 	import type { AdminOffer } from '#lib/server/slot-offers.js';
 	import { fmtAgo, fmtDay } from '../../../routes/(admin)/admin/format.js';
+	import { expand } from '#lib/motion.js';
 	import InTurn from './InTurn.svelte';
 
 	let {
@@ -121,6 +122,7 @@
 	);
 	const SHOWN = 4;
 	let all = $state(false);
+	let asking = $state(false);
 	const shown = $derived(all ? people : people.slice(0, SHOWN));
 	const canTurn = $derived(canEdit && inTurn && !running && !open && gap.candidates.length > 0);
 
@@ -334,7 +336,53 @@
 				</p>
 			{/if}
 		{:else if !suggested && !offered.length && !freeInPicker}
+			{@const team = gap.teamFree ?? []}
 			<p class="none">Nobody free and trained. Ask around, or train someone.</p>
+			{#if canEdit && team.length && !open}
+				<p class="morep">
+					<Button
+						size="sm"
+						variant="secondary"
+						aria-expanded={asking}
+						onclick={() => (asking = !asking)}
+					>
+						Ask the team
+					</Button>
+				</p>
+				{#if asking}
+					<div transition:expand>
+						<p class="sub">
+							Free that day, not trained for it yet. Ask sends a request in the hub; nobody is
+							emailed.
+						</p>
+						<ul class="people" aria-label="Creative team free that day">
+							{#each team as name (name)}
+								<li class="who">
+									<div class="txt"><strong>{name}</strong></div>
+									<div class="act">
+										<form
+											method="POST"
+											action="?/ask"
+											use:busyEnhance={settle(
+												'asked',
+												() => `Asked ${name}. Nobody was emailed.`,
+												takeBack
+											)}
+										>
+											<input type="hidden" name="id" value={gap.id} />
+											<input type="hidden" name="slot" value={gap.slot} />
+											<input type="hidden" name="person" value={name} />
+											<Button type="submit" size="sm" variant="secondary" disabled={busy}>
+												Ask<span class="visually-hidden"> {name}</span>
+											</Button>
+										</form>
+									</div>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
+			{/if}
 		{/if}
 	{/if}
 	{#if problem && sheet}

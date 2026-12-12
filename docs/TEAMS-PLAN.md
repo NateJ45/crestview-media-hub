@@ -461,7 +461,7 @@ future lead view could use.
 | `/admin/wiki`, `/admin/wiki/library`                                              | Everyone        | Lock | `worship.guides`, `library.manage`                               |
 | `/admin/content`, `/admin/pages`, `/admin/media`                                  | Everyone        | Lock | `content.list`, `pages.edit`, `media.upload`                     |
 | `/admin/news`, `/admin/emails`                                                    | Everyone        | Lock | `worship.news`, `emails.edit`                                    |
-| `/admin/content/social`, `/admin/content/social/clips`                            | Creative        | Lock | `social.manage`, `clips.approve`                                 |
+| `/admin/content/social`, `/admin/clips`                                           | Creative        | Lock | `social.manage`, `clips.approve`                                 |
 | `/admin/content/settings`, `/admin/content/jobs`, `/admin/content/order`          | Everyone        | Lock | `settings.edit`, `pages.edit`, `order.edit`                      |
 | `/admin/report`, `/admin/health`, `/admin/feedback`, `/admin/search`              | Everyone        | Lock | `report.read`, `health.read`, `feedback.triage`, `search.manage` |
 | `/admin/gear`, `/admin/faults`, `/admin/panic`, `/admin/setup/booth-code`         | AV              | Lock | `gear.manage`, `faults.manage`, `panic.edit`, `rota.read`        |
