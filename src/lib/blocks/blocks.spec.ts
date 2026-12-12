@@ -524,6 +524,54 @@ describe('public redesign, second schema stage', () => {
 		expect(ok({ ...shadow, count: 12 })).toBe(false);
 		expect(ok({ ...shadow, count: 1 })).toBe(false);
 
+		const job = {
+			key: 'sound',
+			name: 'Sound',
+			text: 'What it is.',
+			time: 'One service',
+			when: '',
+			need: '',
+			cta: '',
+			photo: null
+		};
+		const room = {
+			id: 'cr',
+			type: 'controlRoom',
+			title: 'How a Sunday goes out',
+			lede: 'A path.',
+			stages: [
+				{ label: 'Mics', text: 'In.', lane: 'Sound' },
+				{ label: 'Desk', text: 'Mixed.', job: 'sound', lane: 'Sound' }
+			],
+			jobs: [job]
+		};
+		expect(ok(room)).toBe(true);
+		// The eyebrow, a stage's job and lane, and the wanted word may all be missing (stored pages).
+		expect(ok({ ...room, stages: [{ label: 'Mics', text: 'In.' }] })).toBe(true);
+		expect(ok({ ...room, stages: [{ label: 'Mics', text: 'In.', job: 'organ' }] })).toBe(false);
+		expect(ok({ ...room, jobs: [{ ...job, key: 'organ' }] })).toBe(false);
+		expect(ok({ ...room, stages: Array.from({ length: 13 }, () => room.stages[0]) })).toBe(false);
+
+		const first = {
+			id: 'sunday',
+			type: 'firstSunday',
+			title: 'Your first Sunday',
+			lede: '',
+			steps: [{ title: 'Before', text: 'Send the form.' }],
+			datesTitle: 'Sundays you could shadow',
+			emptyText: 'No dates yet.',
+			button: { label: 'Any Sunday', href: '/try' },
+			pathTitle: 'Then your path',
+			path: [{ title: 'Watch', when: 'At home', text: 'Short lessons.' }]
+		};
+		expect(ok(first)).toBe(true);
+		expect(
+			ok({ ...first, count: 6, steps: [{ ...first.steps[0], points: ['a'], meta: 'b' }] })
+		).toBe(true);
+		expect(ok({ ...first, count: 12 })).toBe(false);
+		expect(ok({ ...first, button: { label: 'x', href: 'javascript:alert(1)' } })).toBe(false);
+		expect(ok({ ...first, steps: Array.from({ length: 5 }, () => first.steps[0]) })).toBe(false);
+
 		const perks = {
 			id: 'p',
 			type: 'perks',
@@ -580,6 +628,8 @@ describe('public redesign, second schema stage', () => {
 			'bench',
 			'figures',
 			'shadowSundays',
+			'controlRoom',
+			'firstSunday',
 			'perks',
 			'liveStage'
 		] as const)

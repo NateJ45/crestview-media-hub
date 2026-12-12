@@ -14,7 +14,7 @@ export function benchPhotoRefs(blocks: readonly Block[] | undefined): Record<str
 		if (ref) out[j.key] = ref;
 	}
 	for (const b of blocks ?? []) {
-		if (b.type !== 'jobCards' || b.hidden) continue;
+		if ((b.type !== 'jobCards' && b.type !== 'controlRoom') || b.hidden) continue;
 		for (const j of b.jobs) if (j.photo) out[j.key] = j.photo;
 	}
 	return out;

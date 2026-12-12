@@ -18,6 +18,8 @@
 	import BenchBlock from './BenchBlock.svelte';
 	import FiguresBlock from './FiguresBlock.svelte';
 	import CtaBlock from './CtaBlock.svelte';
+	import ControlRoomBlock from './ControlRoomBlock.svelte';
+	import FirstSundayBlock from './FirstSundayBlock.svelte';
 	import LiveStageBlock from './LiveStageBlock.svelte';
 	import SermonsBlock from './SermonsBlock.svelte';
 	import TeamsBlock from './TeamsBlock.svelte';
@@ -77,6 +79,7 @@
 		(b.type === 'statement' && !!b.photos?.length) ||
 		(b.type === 'jobCards' && (b.variant === 'story' || b.variant === 'carousel')) ||
 		b.type === 'hubPreview' ||
+		b.type === 'controlRoom' ||
 		b.type === 'teams' ||
 		b.type === 'figures' ||
 		b.type === 'voices' ||
@@ -188,6 +191,10 @@
 		<FiguresBlock {block} {live} />
 	{:else if block.type === 'shadowSundays'}
 		<ShadowSundaysBlock {block} sundays={live.sundays ?? []} />
+	{:else if block.type === 'controlRoom'}
+		<ControlRoomBlock {block} bench={live.bench ?? []} />
+	{:else if block.type === 'firstSunday'}
+		<FirstSundayBlock {block} sundays={live.sundays ?? []} />
 	{:else if block.type === 'perks'}
 		<PerksBlock {block} />
 	{:else if block.type === 'liveStage'}

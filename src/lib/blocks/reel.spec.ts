@@ -133,16 +133,16 @@ describe('video refs', () => {
 });
 
 describe('the home default', () => {
-	it('uses the film hero (2026-11-30) and the carousel jobs (2026-12-02), and validates', () => {
+	it('uses the film hero (2026-11-30) and, since 2026-12-12, the control room on the AV page, and validates', () => {
 		const home = defaultPage('av');
 		const h = home.blocks.find((b) => b.type === 'hero');
-		const j = home.blocks.find((b) => b.type === 'jobCards');
+		const j = home.blocks.find((b) => b.type === 'controlRoom');
 		expect(h).toMatchObject({ variant: 'film', title: 'Help Sunday happen' });
 		expect(h).toMatchObject({
 			video: 'media:hub-hero-16x9-v2',
 			videoTall: 'media:hub-hero-9x16-v2'
 		});
-		expect(j).toMatchObject({ variant: 'carousel' });
+		expect(j).toMatchObject({ type: 'controlRoom' });
 		expect(validatePageMeta(home).ok).toBe(true);
 	});
 

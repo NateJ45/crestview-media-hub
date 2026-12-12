@@ -1,8 +1,10 @@
-// The AV Team page (/av), as blocks: what home was until the three-team front door (2026-12-09),
-// in the same story: the hero, why it matters (#why), the four AV jobs (#jobs), the hub's path
-// (#path), a first Sunday (#sunday), pictures (#moments), voices (#team, hidden until there are
-// quotes), questions (#questions), open roles (#roles) and the sign-up form (#join). The block ids
-// are the page's anchors and old home addresses land on them (moved.ts AV_HASHES): keep them.
+// The AV Team page (/av), as blocks, a control room since public lift step 9 (2026-12-12): the hero,
+// why it matters (#why), the control room (#jobs: a signal path and the four AV jobs in a deck, whose
+// live counts are the old #bench), one first-Sunday section (#sunday: the first Sunday, the dates to
+// shadow as #shadow, the path that follows as #path, and #moments, which lands at its top), voices
+// (#team, hidden until there are quotes), perks, questions (#questions), open roles (#roles) and the
+// sign-up form (#join). The block ids and those inner ids are the page's anchors and old home
+// addresses land on them (moved.ts AV_HASHES): keep them. `momentItems` stays for home's gallery.
 import { mediaRef } from '#lib/blocks/photos.js';
 import type { PageMeta } from '#lib/blocks/types.js';
 import { tryHref } from '../involved';
@@ -104,125 +106,69 @@ export function avPage(): PageMeta {
 				photos: [photos.sound, photos.pp, photos.stream].map((p) => ({ photo: mediaRef(p) }))
 			},
 			{
+				// The control room (public lift step 9, 2026-12-12): the signal path and the jobs deck. The
+				// old #bench lands on the deck inside it. Counts are live (counts only).
 				id: 'jobs',
-				type: 'jobCards',
-				variant: 'carousel',
-				title: 'Four jobs. Pick the one that sounds like you.',
-				lede: 'What each job is, why it matters and how long it takes to learn.',
-				link: { label: 'Photos or video instead? Meet the Creative team', href: '/creative' },
-				timeNote: '',
-				// The story cards draw name, text, why, learn, time and picture only; the fan and tab
-				// fields stay empty so the stored page stays small.
-				jobs: storyJobItems(['av']).map((j) => ({ ...j, when: '', need: '', cta: '' }))
+				type: 'controlRoom',
+				eyebrow: 'The control room',
+				title: 'How a Sunday goes out',
+				lede: 'Four jobs sit on the path from the platform to the room and to the people at home. Pick a station to see what the job is like.',
+				stages: [
+					{
+						lane: 'Sound',
+						label: 'Microphones and instruments',
+						text: 'Voices, band and choir go in.'
+					},
+					{
+						lane: 'Sound',
+						label: 'Sound desk',
+						text: 'Mixed by ear, level by level.',
+						job: 'sound'
+					},
+					{ lane: 'Sound', label: 'The room', text: 'Speakers carry it to every seat.' },
+					{
+						lane: 'Words',
+						label: 'Words and songs',
+						text: 'Lyrics, verses and slides, ready ahead.'
+					},
+					{ lane: 'Words', label: 'ProPresenter', text: 'Cued one slide at a time.', job: 'pp' },
+					{ lane: 'Words', label: 'The screens', text: 'The words reach every screen.' },
+					{ lane: 'Picture', label: 'Cameras', text: 'Wide, close and side views.' },
+					{ lane: 'Picture', label: 'Camera', text: 'Framed and switched live.', job: 'cam' },
+					{
+						lane: 'Picture',
+						label: 'Stream',
+						text: 'Picture and the desk mix go out together.',
+						job: 'stream'
+					},
+					{
+						lane: 'Picture',
+						label: 'People at home',
+						text: 'The service, live, wherever they are.'
+					}
+				],
+				jobs: storyJobItems(['av']).map((j) => ({ ...j, when: '', need: '', cta: '' })),
+				wantedText: 'Help wanted'
 			},
 			{
-				id: 'bench',
-				type: 'bench',
-				title: 'Who does each job',
-				lede: 'How many people can do each Sunday job, counted from our rota. Where it says **help wanted**, one more person makes a real difference.',
-				wantedText: 'Help wanted',
-				roomText: 'Room for more',
-				// No link: the hero and the closing form carry "Try a Sunday".
-				button: null
-			},
-			{
-				id: 'path',
-				type: 'hubPreview',
-				variant: 'cards',
+				// Your first Sunday, one section (public lift step 9): the old first Sunday, "Sundays you
+				// could shadow" and the path. #sunday is the section, #shadow the dates, #path the strip.
+				id: 'sunday',
+				type: 'firstSunday',
+				eyebrow: 'Your first Sunday',
 				title: 'You will never be guessing.',
-				lede: 'There is a path for every job, and the team has its own app that walks you through it.',
+				lede: 'Send the form, pick a Sunday, and sit beside someone who knows the job. The team has its own app that walks you through the rest.',
 				steps: [
 					{
-						title: 'Watch',
-						when: 'At home, any time',
-						text: 'A short lesson at home, whenever suits you.',
-						points: [
-							'Lessons of a few minutes, one idea each',
-							'A quick question to check it stuck',
-							'Go back to any lesson whenever you like'
-						]
-					},
-					{
-						title: 'Shadow',
-						when: 'A few Sundays',
-						text: 'A few Sundays beside someone who knows the job.',
-						points: [
-							'Your path shows what comes next',
-							'A leader signs off each Sunday step',
-							'No rush: shadow until you feel ready'
-						]
-					},
-					{
-						title: 'Run it',
-						when: 'When you are ready',
-						text: 'Your turn, with everything you need on your phone.',
-						points: [
-							'Your job, your time and who is on with you',
-							'A checklist you tick as you go',
-							'Quick help on your phone if something goes wrong'
-						]
-					}
-				],
-				screens: [
-					{ screen: 'path', caption: 'Your path lights up as you go.' },
-					{
-						screen: 'lesson',
-						caption: 'Short lessons, one idea each, with a quick question at the end.'
-					},
-					// The cards style takes lesson and path by name, then the third by position: keep
-					// live third so "Run it" shows the order of service.
-					{ screen: 'live', caption: 'On the day: the order of service on your phone.' },
-					{ screen: 'badges', caption: 'Badges for what you have learned. Nobody is ranked.' }
-				],
-				tourTitle: 'Inside the app',
-				tour: [
-					{
-						screen: 'sundays',
-						title: 'Your Sundays',
-						text: "Every Sunday you are on, in one list. Tap I'll be there so the leaders know."
-					},
-					{
-						screen: 'cover',
-						title: "Can't make it?",
-						text: 'Say so in the app. It shows who could cover, and a leader asks them for you.'
-					},
-					{
-						screen: 'help',
-						title: "Something's wrong?",
-						text: 'Quick cards for the usual problems, step by step, and who to grab if it is still stuck.'
-					},
-					{
-						screen: 'practice',
-						title: 'Practice',
-						text: 'Short drills on a drawn copy of the desk. Find the right control before you touch the real one.'
-					},
-					{
-						screen: 'badges',
-						title: 'Levels and badges',
-						text: 'Badges for what you have learned. You only ever see your own, and nobody is ranked.'
-					}
-				],
-				note: "What you see here is the team's own hub, shown with made-up names."
-				// No photos: the cards style falls back to CARD_PHOTOS (keeps home's default small).
-			},
-			{
-				id: 'sunday',
-				type: 'steps',
-				variant: 'stack',
-				title: 'Your first Sunday',
-				items: [
-					step({
 						title: 'Before',
 						text: 'Send the form. A leader replies, and you pick a Sunday that suits you.',
 						points: [
 							'A leader writes back to you',
 							'You choose the Sunday and the job to watch',
 							'You get a short welcome: when to arrive and who meets you'
-						],
-						screen: 'welcome',
-						photo: 'media:life-easter-05'
-					}),
-					step({
+						]
+					},
+					{
 						title: 'On the day',
 						text: 'Sit beside the person doing the job. Watch, ask anything, and try one small thing.',
 						points: [
@@ -230,40 +176,41 @@ export function avPage(): PageMeta {
 							'You see their checklist on their phone as they work',
 							'Nobody hands you the desk on day one'
 						],
-						time: '{streamTimes}',
-						place: '{rooms}',
-						photo: 'media:life-ash-02'
-					}),
-					step({
+						meta: '{streamTimes}. Room: {rooms}'
+					},
+					{
 						title: 'After',
 						text: 'No pressure. If you liked it, you get your own sign-in and your path.',
 						points: [
 							'Not for you? That is fine, nobody chases you',
 							'If you want more, your path starts with short lessons',
 							'Shadow again whenever it suits you'
-						],
-						photo: 'media:life-easter-07'
-					})
+						]
+					}
 				],
-				...stepsExtras
-			},
-			{
-				id: 'shadow',
-				type: 'shadowSundays',
-				title: 'Sundays you could shadow',
-				lede: 'The next open dates. Pick one in the form, or tell us another.',
+				datesTitle: 'Sundays you could shadow',
 				count: 4,
 				emptyText:
 					'The next dates are not on the rota yet. Send the form and a leader will find a Sunday that suits you.',
-				button: { label: 'Any Sunday works too', href: tryHref }
-			},
-			{
-				id: 'moments',
-				type: 'moments',
-				title: 'Sundays at Crestview',
-				items: momentItems(),
-				featured: 8,
-				layout: 'gallery'
+				button: { label: 'Any Sunday works too', href: tryHref },
+				pathTitle: 'Then your path',
+				path: [
+					{
+						title: 'Watch',
+						when: 'At home, any time',
+						text: 'Short lessons of a few minutes, one idea each, with a quick question to check it stuck.'
+					},
+					{
+						title: 'Shadow',
+						when: 'A few Sundays',
+						text: 'A few Sundays beside someone who knows the job. A leader signs off each step; no rush.'
+					},
+					{
+						title: 'Run it',
+						when: 'When you are ready',
+						text: 'Your turn, with the job, the time and a checklist on your phone, and quick help if something goes wrong.'
+					}
+				]
 			},
 			{
 				id: 'team',

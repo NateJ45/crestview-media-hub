@@ -454,6 +454,48 @@ export type FiguresBlock = Base & {
 	note: string;
 };
 
+/**
+ * The AV page's control room (public lift step 9): a signal path of how a Sunday flows through the
+ * team (stages in order, the ones with a `job` are stations that bring that job into focus), and
+ * under it the jobs in a framed deck, one in focus at a time, with the live trained and learning
+ * counts for that job (counts only). The path and the deck share one selection.
+ */
+export type ControlRoomBlock = Base & {
+	type: 'controlRoom';
+	eyebrow?: string;
+	title: string;
+	lede: string;
+	/** The path's stages in order, grouped in lanes by `lane` (a stage with none joins the lane before it). A stage with a job is a station; one with none is a source or an output. */
+	stages: { label: string; text: string; job?: JobKey | ''; lane?: string }[];
+	/** The jobs in the deck (the story fields: why, learn, time, picture, clip). */
+	jobs: JobItem[];
+	/** The word beside a job with fewer than three trained people ("Help wanted"). */
+	wantedText?: string;
+};
+
+/** One line of the first-Sunday section's three parts and the path after it. */
+export type FirstSundayStep = { title: string; text: string; points?: string[]; meta?: string };
+
+/**
+ * Your first Sunday, one section (public lift step 9): what happens before, on the day and after, the
+ * next open Sundays from the rota (dates and times only, live) and the path that follows (watch, shadow,
+ * run it). It merges the old path, first Sunday and "Sundays you could shadow" sections.
+ */
+export type FirstSundayBlock = Base & {
+	type: 'firstSunday';
+	eyebrow?: string;
+	title: string;
+	lede: string;
+	steps: FirstSundayStep[];
+	datesTitle: string;
+	/** How many Sundays to show, 2 to 8. Missing = 4. */
+	count?: number;
+	emptyText: string;
+	button: Link;
+	pathTitle: string;
+	path: { title: string; when: string; text: string }[];
+};
+
 /** The next Sundays a newcomer could shadow (live, dates and times only). Tiles open TryDialog. */
 export type ShadowSundaysBlock = Base & {
 	type: 'shadowSundays';
@@ -563,6 +605,8 @@ export type Block =
 	| BenchBlock
 	| FiguresBlock
 	| ShadowSundaysBlock
+	| ControlRoomBlock
+	| FirstSundayBlock
 	| PerksBlock
 	| LiveStageBlock
 	| SermonsBlock

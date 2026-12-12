@@ -98,16 +98,12 @@ describe('public page defaults', () => {
 		}
 	});
 
-	it('keeps the AV Team page as the old home story, each section with its anchor', () => {
+	it('lays the AV Team page out as a control room, each section with its anchor', () => {
 		expect(defaultPage('av').blocks.map((b) => [b.id, b.type])).toEqual([
 			['hero', 'hero'],
 			['why', 'statement'],
-			['jobs', 'jobCards'],
-			['bench', 'bench'],
-			['path', 'hubPreview'],
-			['sunday', 'steps'],
-			['shadow', 'shadowSundays'],
-			['moments', 'moments'],
+			['jobs', 'controlRoom'],
+			['sunday', 'firstSunday'],
 			['team', 'voices'],
 			['perks', 'perks'],
 			['questions', 'steps'],

@@ -40,6 +40,18 @@ export const AV_HASHES = [
 	'roles'
 ] as const;
 
+/**
+ * Old AV ids that are no longer a block of their own (public lift step 9, 2026-12-12): the section whose
+ * element carries the id now, so the link still lands sensibly. `bench` is the jobs deck, `path`, `shadow`
+ * and `moments` sit in the first-Sunday section (ControlRoomBlock, FirstSundayBlock).
+ */
+export const AV_INSIDE: Readonly<Record<string, string>> = {
+	bench: 'jobs',
+	path: 'sunday',
+	shadow: 'sunday',
+	moments: 'sunday'
+};
+
 /** Where an old home hash now lives, or null when home still has it. */
 export function avHashTo(hash: string, search = ''): string | null {
 	const id = hash.replace(/^#/, '');

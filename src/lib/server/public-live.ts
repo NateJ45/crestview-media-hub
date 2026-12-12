@@ -1,5 +1,5 @@
 // The live values a public page's blocks need, loaded only for the blocks it has: open roles
-// and bench depth for `openRoles` and `bench`, the next Sundays for `shadowSundays`, Subsplash's
+// and bench depth for `openRoles`, `bench` and `controlRoom`, the next Sundays for `shadowSundays` and `firstSunday`, Subsplash's
 // latest sermons for `sermons` (only with `subsplash`, the Worker env, and the feed on). Counts,
 // dates and public titles only, never a name. Every loader here never throws (an empty list
 // draws a calm fallback) and only reads: a public request never writes to D1.
@@ -23,8 +23,8 @@ export async function loadPublicLive(
 		(b) =>
 			b.type === 'figures' && b.items.some((i) => i.figure === 'trained' || i.figure === 'learning')
 	);
-	const wantBench = wantRoles || has('bench') || wantFigures;
-	const shadow = shown.find((b) => b.type === 'shadowSundays');
+	const wantBench = wantRoles || has('bench') || has('controlRoom') || wantFigures;
+	const shadow = shown.find((b) => b.type === 'shadowSundays' || b.type === 'firstSunday');
 	// The sermons block and the live stage (whose selector lists the recent services) both want it.
 	const sermons = shown.find((b) => b.type === 'sermons' || b.type === 'liveStage');
 	const [roles, bench, sundays, subsplash] = await Promise.all([

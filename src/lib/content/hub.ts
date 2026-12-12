@@ -130,16 +130,16 @@ export const pageDocks: Readonly<Record<string, PageDock>> = {
 		sections: ['teams', 'heart', 'pictures', 'first', 'questions', 'join'],
 		owner: { heart: 'teams', questions: 'join' }
 	},
-	// The AV Team page: the old home, sections and ids unchanged (moved.ts forwards old home hashes here).
+	// The AV Team page (a control room since public lift step 9): the signal path and jobs deck (#jobs, #bench),
+	// one first-Sunday section (#sunday, #shadow, #path, #moments). moved.ts forwards old home hashes here.
 	'/av': {
 		items: [
 			{ href: '#jobs', label: 'Jobs', icon: 'jobs', section: 'jobs' },
-			{ href: '#path', label: 'Path', icon: 'route', section: 'path' },
 			{ href: '#sunday', label: 'Sunday', icon: 'calendar', section: 'sunday' },
 			{ href: '#join', label: 'Join', icon: 'plus', section: 'join' }
 		],
-		sections: ['why', 'jobs', 'path', 'sunday', 'moments', 'team', 'questions', 'roles', 'join'],
-		owner: { why: '', moments: 'sunday', team: 'sunday', questions: 'join', roles: 'join' }
+		sections: ['why', 'jobs', 'sunday', 'team', 'questions', 'roles', 'join'],
+		owner: { why: '', team: 'sunday', questions: 'join', roles: 'join' }
 	},
 	'/creative': {
 		items: [

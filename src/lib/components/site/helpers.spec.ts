@@ -105,22 +105,20 @@ describe('currentSection', () => {
 
 describe('dockOwner (the AV Team page)', () => {
 	const AV = pageDocks['/av'].owner;
-	it('gives the pictures to Sunday and the open roles to Join, so only one item is marked', () => {
-		expect(dockOwner('moments', AV)).toBe('sunday');
+	it('gives the voices to Sunday and the open roles to Join, so only one item is marked', () => {
 		expect(dockOwner('roles', AV)).toBe('join');
 		expect(dockOwner('team', AV)).toBe('sunday');
 		expect(dockOwner('questions', AV)).toBe('join');
 		expect(dockOwner('why', AV)).toBe('');
-		expect(dockOwner('path', AV)).toBe('path');
 		expect(dockOwner('jobs', AV)).toBe('jobs');
 		expect(dockOwner('', AV)).toBe('');
 	});
 	it('marks Join, not Sunday, while the questions and the open roles are in view', () => {
-		const ids = ['why', 'jobs', 'path', 'sunday', 'moments', 'team', 'questions', 'roles', 'join'];
+		const ids = ['why', 'jobs', 'sunday', 'team', 'questions', 'roles', 'join'];
 		const at = (here: string) => ids.map((id, i) => ({ id, top: (i - ids.indexOf(here)) * 400 }));
 		expect(dockOwner(currentSection(at('questions'), 1000), AV)).toBe('join');
 		expect(dockOwner(currentSection(at('roles'), 1000), AV)).toBe('join');
-		expect(dockOwner(currentSection(at('moments'), 1000), AV)).toBe('sunday');
+		expect(dockOwner(currentSection(at('sunday'), 1000), AV)).toBe('sunday');
 	});
 });
 

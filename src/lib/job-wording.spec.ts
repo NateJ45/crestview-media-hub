@@ -2,7 +2,7 @@
 // the form sent, and laying published words over a page's job cards. Placeholder words only.
 import { describe, expect, it } from 'vitest';
 import { defaultPage } from '#lib/content/pages/index.js';
-import type { JobCardsBlock } from '#lib/blocks/types.js';
+import type { ControlRoomBlock } from '#lib/blocks/types.js';
 import {
 	JOB_FIELDS,
 	JOB_FIELD_INFO,
@@ -99,7 +99,7 @@ describe('validateJobWording', () => {
 
 describe('applyJobWording', () => {
 	const cards = (m: ReturnType<typeof defaultPage>) =>
-		m.blocks.filter((b): b is JobCardsBlock => b.type === 'jobCards');
+		m.blocks.filter((b): b is ControlRoomBlock => b.type === 'controlRoom');
 
 	it('lays published fields over every job card and leaves name, key and photo alone', () => {
 		const base = defaultPage('av');

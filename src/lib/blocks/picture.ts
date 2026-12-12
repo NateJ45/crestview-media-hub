@@ -292,6 +292,31 @@ export const BLOCK_PICTURES: Record<BlockType, { group: PictureGroup; shapes: Sh
 			['head', 35, 10, 6, 4]
 		]
 	},
+	controlRoom: {
+		group: 'rota',
+		shapes: [
+			['dot', 5, 7, 3, 3],
+			['line', 10, 8, 8, 1],
+			['box', 20, 5, 8, 7],
+			['line', 30, 8, 8, 1],
+			['dot', 40, 7, 3, 3],
+			['box', 5, 16, 38, 12],
+			['line', 9, 20, 14, 2],
+			['line', 9, 24, 24, 2]
+		]
+	},
+	firstSunday: {
+		group: 'rota',
+		shapes: [
+			['head', 5, 5, 12, 3],
+			['line', 5, 11, 20, 2],
+			['line', 5, 16, 18, 2],
+			['line', 5, 21, 20, 2],
+			['box', 30, 5, 13, 6],
+			['box', 30, 13, 13, 6],
+			['box', 30, 21, 13, 6]
+		]
+	},
 	guides: {
 		group: 'rota',
 		shapes: [
