@@ -362,19 +362,34 @@ async function withAway(db: D1Database, rows: ServiceRow[]): Promise<Service[]> 
 }
 
 /**
- * The Sheet's own Away column for these rows, never joined with the hub's away dates: what a
- * hub save compares with to decide what the Sheet still needs to hear.
+ * The rota's own Away record for these rows, never joined with the hub's away dates: what a hub
+ * save compares with to decide what `setAway` still has to say. Read from the rota master
+ * (`av_sundays.away`), not the mirror: the mirror can lag a write, and a take-back that read it
+ * once skipped the `setAway` and left the day away for good (flow audit 2026-12-11, package 2).
+ * A row the master does not hold (an older test fixture) falls back to the mirror's `away`.
  */
 export async function sheetAwayOf(db: D1Database, ids: string[]): Promise<Map<string, string[]>> {
 	const by = new Map<string, string[]>();
 	if (!ids.length) return by;
-	const { results } = await db
-		.prepare(
-			`SELECT service_id, person FROM away WHERE service_id IN (SELECT value FROM json_each(?))`
-		)
-		.bind(JSON.stringify(ids))
-		.all<{ service_id: string; person: string }>();
-	for (const a of results) by.set(a.service_id, [...(by.get(a.service_id) ?? []), a.person]);
+	const list = JSON.stringify(ids);
+	const [master, mirror] = await Promise.all([
+		db
+			.prepare(
+				`SELECT service_id, away FROM av_sundays WHERE service_id IN (SELECT value FROM json_each(?))`
+			)
+			.bind(list)
+			.all<{ service_id: string; away: string }>(),
+		db
+			.prepare(
+				`SELECT service_id, person FROM away WHERE service_id IN (SELECT value FROM json_each(?))`
+			)
+			.bind(list)
+			.all<{ service_id: string; person: string }>()
+	]);
+	for (const r of master.results) by.set(r.service_id, r.away ? r.away.split(', ') : []);
+	for (const a of mirror.results)
+		if (!master.results.some((r) => r.service_id === a.service_id))
+			by.set(a.service_id, [...(by.get(a.service_id) ?? []), a.person]);
 	return by;
 }
 

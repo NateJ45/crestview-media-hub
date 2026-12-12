@@ -167,6 +167,19 @@ const dayCount = (a: string, b: string) =>
 export type HubResult =
 	{ ok: true; message: string; refused: number } | { ok: false; message: string };
 
+/**
+ * After an away save: rebuild the mirror (the `refresh` the page gives, `requestPull`), so the
+ * tiles, the leaders' Schedule and the cover lists show it on the next load. These saves never
+ * called it before 2026-12-11, so only the 5-minute pull caught them up. A failure only logs.
+ */
+async function rebuilt(d: { refresh?: () => Promise<unknown> }) {
+	try {
+		await d.refresh?.();
+	} catch (e) {
+		console.error('refresh after an away save failed', e);
+	}
+}
+
 /** One `setAway` per row; gives how many the rota refused and the first refusal. */
 async function sendRows(
 	d: { sheet: SheetEnv; fetcher?: typeof fetch },
@@ -245,6 +258,7 @@ export async function saveDaysHub(
 		}
 	}
 	await audit(d.db, rota, 'away:days', { away: away.length, back: back.length, refused });
+	await rebuilt(d);
 	const words =
 		inside > 0
 			? ' A day inside a longer time away stays away: take back the whole stretch below.'
@@ -317,6 +331,7 @@ export async function saveStretch(
 	const r = await sendRows(d, rota, send, true);
 	await sheetAnswer(d.db, [id], r, now);
 	await audit(d.db, rota, 'away:stretch', { days: inside.length, ok: r.ok });
+	await rebuilt(d);
 	const jobWordsNote = jobs.length
 		? ` You still have a job on ${jobs.length === 1 ? 'one of those days' : `${jobs.length} of those days`}: use "I can't make it" for ${jobs.length === 1 ? 'it' : 'each'}.`
 		: '';
@@ -354,6 +369,7 @@ export async function endMine(
 	const r = await sendRows(d, rota, back, false);
 	await sheetAnswer(d.db, [id], r, now);
 	await audit(d.db, rota, 'away:end-own', { rows: back.length, ok: r.ok });
+	await rebuilt(d);
 	return { ok: true, refused: r.ok ? 0 : 1, message: `Taken back.${sheetWords(r, 2)}` };
 }
 
