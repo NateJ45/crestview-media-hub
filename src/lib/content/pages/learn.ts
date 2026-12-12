@@ -33,7 +33,7 @@ export function learnPage(): PageMeta {
 				id: 'desk',
 				type: 'deskTour',
 				title: 'Not sure what you are looking at? Our own desk tour',
-				lede: 'The three things on the booth table, drawn simply, so the videos make sense. Tap a number to see what each one does.'
+				lede: "The three things on the booth table, drawn from the makers' manuals, so the videos make sense. Tap a number to see what each one does."
 			},
 			{
 				id: 'creative',

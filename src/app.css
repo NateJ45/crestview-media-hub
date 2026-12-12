@@ -92,6 +92,32 @@
 	--next: #1a7340;
 	--nextink: #ffffff;
 
+	/* Hardware (the desk tour's drawings, components/desk/Desk*.svelte): the real gear's own
+	   colours, the same in both themes because the desks look the same in a dark or light room.
+	   Lit buttons are drawings of the gear's lamps, never the hub's status; the words beside
+	   each drawing say what a colour means. DESIGN.md "Hardware tokens". */
+	--hw-body: #2a2c30; /* sound board surface, software window */
+	--hw-face: #34363b; /* raised panels, toolbars */
+	--hw-well: #1d1e21; /* fader slots, screens off, recesses */
+	--hw-key: #4a4d54; /* an unlit dark button */
+	--hw-print: #c9ccd2; /* the words printed on dark gear */
+	--hw-dim: #8a8f98; /* quieter print, scale marks */
+	--hw-cap: #d9dbdf; /* fader caps, light buttons */
+	--hw-metal: #c7c9cc; /* the switcher's light grey case */
+	--hw-metal-edge: #9ea2a8;
+	--hw-ink: #17181b; /* print on light gear */
+	--hw-red: #e0352b; /* a lit red lamp: mute, on air, program */
+	--hw-green: #2fbf62; /* a lit green lamp: preview, meters */
+	--hw-amber: #f2b33d; /* a lit amber lamp: transition picked, meter top */
+	--hw-white: #f4f5f7; /* a lit white lamp */
+	--hw-lcd-1: #39c6e6; /* name screen colours, as set on the board */
+	--hw-lcd-2: #b07cf2;
+	--hw-lcd-3: #eef0f3;
+	--hw-grp-1: #3b82f6; /* ProPresenter group labels: verse, chorus, bridge */
+	--hw-grp-2: #e0457b;
+	--hw-grp-3: #9b6cf0;
+	--hw-select: #f2a33a; /* the slide on the screens, outlined */
+
 	/* Sidebar (sits on --chrome) */
 	--side-ink: #c5d2e8;
 	--side-ink-strong: #ffffff;
