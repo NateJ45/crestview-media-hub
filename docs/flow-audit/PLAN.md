@@ -316,7 +316,7 @@ Decided (Nathan, 2026-12-11): yes. This partly reverses the 2026-12-09 "Lead gro
 settings" split: weekly work moves to each team's Lead group, and Hub settings keeps what
 changes once a year.
 
-**Done, the wording and removals half (PR XXX, 2026-12-12).** No leader or member screen points at
+**Done, the wording and removals half (PR 810, 2026-12-12).** No leader or member screen points at
 the Sheet any more: People, Roles, Switches, Events ("Special service"), Logs, Training, Report,
 Health, the draft helper, swaps, cover asks, Needs you and the error messages now say what is
 true in the hub (sentences in pkg 6's files went to that session). The "Rota sync" lamp is gone:
@@ -341,7 +341,7 @@ per Sunday for the band, one away screen, the editor's landing, page saves, My j
 
 Gathered from the packages above, so the list of things to take away is in one place.
 
-- [x] (PR XXX) Every leader-facing line that points at the retired Sheet (People, Add someone, Roles,
+- [x] (PR 810) Every leader-facing line that points at the retired Sheet (People, Add someone, Roles,
       Switches, Events, Logs, the enquiry card, the Care tab), and the Roles page's "Before
       everyone can sign in" warnings that cannot be followed now. (AV leader 5, Admin 7)
 - The "Away check" page and its Needs you row, once the two away stores are settled.
@@ -349,14 +349,14 @@ Gathered from the packages above, so the list of things to take away is in one p
 - The "Go to" grid on the phone home page. (AV member 9)
 - Band from a Creative-only leader's destinations. (Creative 10)
 - Live runs and Sunday recap from All leader pages while they are shelved. (AV leader 10)
-- [x] (PR XXX) Checklists' "Bring them in from the Sheet" button and its "From the Sheet" chips. First check
+- [x] (PR 810) Checklists' "Bring them in from the Sheet" button and its "From the Sheet" chips. First check
       whether any checklist still lives only in the old copy; bring those in once, then remove the
       button, the chips and the import path. (Consistency audit, 2026-12-11)
-- [x] (PR XXX) The "Rota sync" lamp in the top rail (`SyncState`) and on Overview (`SystemsStrip`): the hub
+- [x] (PR 810) The "Rota sync" lamp in the top rail (`SyncState`) and on Overview (`SystemsStrip`): the hub
       is the rota master and there is no sync to report. Replace it with something true (when the
       rota last changed) or remove it. (Consistency audit, 2026-12-11)
-- [x] (PR XXX) "Draft to check" on help cards as volunteers see them. (AV member 12)
-- [x] (PR XXX) The "Any job" chip on every Help row. (Worship 11)
+- [x] (PR 810) "Draft to check" on help cards as volunteers see them. (AV member 12)
+- [x] (PR 810) The "Any job" chip on every Help row. (Worship 11)
 - The band's "This week" tab and the second away screen, once merged.
 
 ## Keep as it is
@@ -429,7 +429,7 @@ Into package 5 (one week, across teams):
 
 Into Remove:
 
-- [x] (PR XXX) "Save to the Sheet" on Setup, and "Phone numbers stay in the Sheet" and "Saved to the Roster"
+- [x] (PR 810) "Save to the Sheet" on Setup, and "Phone numbers stay in the Sheet" and "Saved to the Roster"
       in the Roster edit sheet. (Round 2, 2 and 14)
 
 ## 9. Arriving from outside, and leaving
