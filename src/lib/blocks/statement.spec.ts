@@ -1,20 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseInline } from './inline.js';
-import {
-	inkPercent,
-	litLevel,
-	lineWords,
-	quantize,
-	clamp,
-	columnRise,
-	handoff,
-	scrollVh,
-	sentenceLevel,
-	stageBeat,
-	trackProgress,
-	trackVh,
-	SLOT_VH
-} from './statement.js';
+import { inkPercent, litLevel, lineWords, quantize, clamp, growLevel } from './statement.js';
 
 const H = 1000;
 const w = (top: number, extra = {}) => litLevel({ top, height: H, index: 0, count: 1, ...extra });
@@ -79,66 +65,25 @@ describe('lineWords', () => {
 	});
 });
 
-describe('staged statement maths', () => {
-	it('sizes the track at 0.6 viewports per sentence plus 1.5', () => {
-		for (const n of [1, 2, 3, 4]) {
-			expect(scrollVh(n)).toBeCloseTo(0.6 * n + 0.5);
-			expect(trackVh(n)).toBeCloseTo(0.6 * n + 1.5);
-			expect(trackVh(n)).toBeLessThanOrEqual(3.9);
+describe('growLevel', () => {
+	it('is a card while the picture is below the fold', () => {
+		expect(growLevel(1000, 1000)).toBe(0);
+		expect(growLevel(960, 1000)).toBe(0);
+	});
+	it('is fully grown once its top is above the upper middle', () => {
+		expect(growLevel(400, 1000)).toBe(1);
+		expect(growLevel(-300, 1000)).toBe(1);
+	});
+	it('grows steadily between and never decreases as it scrolls up', () => {
+		let last = -1;
+		for (let top = 1000; top >= 300; top -= 20) {
+			const g = growLevel(top, 1000);
+			expect(g).toBeGreaterThanOrEqual(last);
+			last = g;
 		}
+		expect(growLevel(675, 1000)).toBeCloseTo(0.5, 1);
 	});
-	it('reads progress from the track rect', () => {
-		expect(trackProgress(0, 3000, 1000)).toBe(0);
-		expect(trackProgress(-1000, 3000, 1000)).toBe(0.5);
-		expect(trackProgress(-5000, 3000, 1000)).toBe(1);
-		expect(trackProgress(400, 3000, 1000)).toBe(0);
-		expect(trackProgress(0, 900, 1000)).toBe(1);
-	});
-	it('picks the sentence from progress, then the closing line', () => {
-		const n = 4;
-		const at = (slots: number) => (slots * SLOT_VH) / scrollVh(n); // progress at a slot
-		expect(stageBeat(0, n)).toBe(0);
-		expect(stageBeat(at(1.01), n)).toBe(1);
-		expect(stageBeat(at(2.5), n)).toBe(2);
-		expect(stageBeat(at(3.6), n)).toBe(3);
-		expect(stageBeat(at(3.7), n)).toBe(4);
-		expect(stageBeat(1, n)).toBe(4);
-		expect(stageBeat(-1, n)).toBe(0);
-		expect(stageBeat(0.5, 0)).toBe(0);
-	});
-	it('never skips a sentence while scrolling down', () => {
-		let last = 0;
-		for (let p = 0; p <= 1; p += 0.01) {
-			const b = stageBeat(p, 3);
-			expect(b - last).toBeLessThanOrEqual(1);
-			expect(b).toBeGreaterThanOrEqual(last);
-			last = b;
-		}
-	});
-	it('lights a sentence word by word as its slot is scrolled', () => {
-		const n = 3;
-		const at = (p: number, idx: number) => sentenceLevel(p, n, 1, idx, 5);
-		expect(at(0.2, 0)).toBe(0); // before its slot
-		const p = ((1 + 0.2) * SLOT_VH) / scrollVh(n);
-		expect(at(p, 0)).toBeGreaterThanOrEqual(at(p, 4));
-		expect(at(((1 + 0.5) * SLOT_VH) / scrollVh(n), 4)).toBe(1);
-		for (let q = 0; q <= 1; q += 0.03) expect([0, 0.25, 0.5, 0.75, 1]).toContain(at(q, 2));
-	});
-	it('starts the hand-off after the closing line and finishes at the end', () => {
-		expect(handoff(0, 4)).toBe(0);
-		expect(handoff((4 * SLOT_VH) / scrollVh(4), 4)).toBe(0);
-		expect(handoff(1, 4)).toBe(1);
-		expect(handoff(((4 + 0.5) * SLOT_VH) / scrollVh(4), 4)).toBeGreaterThan(0);
-		expect(handoff(((4 + 0.5) * SLOT_VH) / scrollVh(4), 4)).toBeLessThan(1);
-	});
-	it('staggers the columns left to right and covers them all at the end', () => {
-		for (const cols of [3, 5]) {
-			expect(columnRise(0, 0, cols)).toBe(0);
-			for (let c = 0; c < cols; c++) expect(columnRise(1, c, cols)).toBe(1);
-			const mid = Array.from({ length: cols }, (_, c) => columnRise(0.5, c, cols));
-			for (let c = 1; c < cols; c++) expect(mid[c]).toBeLessThanOrEqual(mid[c - 1]);
-			expect(mid[0]).toBeGreaterThan(mid[cols - 1]);
-		}
-		expect(columnRise(0.5, 0, 1)).toBeGreaterThan(0);
+	it('is grown when there is no viewport to measure', () => {
+		expect(growLevel(500, 0)).toBe(1);
 	});
 });

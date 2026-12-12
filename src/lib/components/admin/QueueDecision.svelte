@@ -47,6 +47,7 @@
 	import { busyEnhance, postAction, toastFor } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { agoWords, type QueueItem } from '#lib/admin-queue.js';
+	import { contactHref } from '#lib/contact-link.js';
 	import { StatusChip } from '#lib/components/ui/index.js';
 	import type { Action } from '#lib/components/ui/action.js';
 	import type { WeekGroup } from '#lib/server/admin-data.js';
@@ -108,6 +109,8 @@
 	const enquiry = $derived(
 		item.decide === 'enquiry' ? (enquiries.find((e) => e.id === item.ref) ?? null) : null
 	);
+	// The same tappable link as the board (EnquiryPanel): mailto or tel, from the bare contact.
+	const reach = $derived(enquiry ? contactHref(enquiry.contact) : null);
 
 	let busy = $state(false);
 	let problem = $state('');
@@ -309,7 +312,9 @@
 			</div>
 			<div>
 				<dt>Reach them</dt>
-				<dd>{enquiry.contact}</dd>
+				<dd>
+					{#if reach}<a href={reach}>{enquiry.contact}</a>{:else}{enquiry.contact}{/if}
+				</dd>
 			</div>
 			{#if enquiry.question}
 				<div>

@@ -7,9 +7,21 @@
 	// when two or more groups have rows. On a phone "Catch up" is docked above the tab bar and
 	// walks the list in that same sheet, one thing at a time, with Skip. A settled row leaves the
 	// list and focus moves to the next one. Nothing waiting at all is a calm "All clear".
+	// Package 5 of the flow audit (2026-12-11): the card opens with the one "is Sunday covered?"
+	// line (`cover`, sunday-cover.ts), people who are waiting come first in each group and are
+	// never folded away on a phone, and someone who leads two or more teams gets "All teams"
+	// beside their own desk (`allTeams`, team-queue.ts), each row wearing its team.
 	// DESIGN.md "Coordinator overview" and "Filling a gap, Needs you and the long lists".
 	import { onMount, tick } from 'svelte';
-	import { QUEUE_WHEN, type QueueItem, type QueueWhen } from '#lib/admin-queue.js';
+	import {
+		QUEUE_TEAM_LABELS,
+		QUEUE_WHEN,
+		type QueueItem,
+		type QueueTeam,
+		type QueueWhen
+	} from '#lib/admin-queue.js';
+	import { teamWords, type TeamQueueItem } from '#lib/team-queue.js';
+	import type { SundayCover } from '#lib/sunday-cover.js';
 	import type { WeekGroup } from '#lib/server/admin-data.js';
 	import type { AdminOffer } from '#lib/server/slot-offers.js';
 	import type { AdminSwap } from '#lib/server/swaps.js';
@@ -34,7 +46,12 @@
 	} from './QueueDecision.svelte';
 
 	let {
-		items,
+		items: ownItems,
+		allTeams = null,
+		here = 'av',
+		cover = null,
+		coverHref = '',
+		clear = 'Every job for the next eight weeks has a name, and nobody is waiting on you.',
 		weeks = [],
 		offers = [],
 		swaps = [],
@@ -48,6 +65,16 @@
 		class: extra = ''
 	}: {
 		items: QueueItem[];
+		/** Every team's rows, for someone who leads two or more (mergeDesks); null = one team. */
+		allTeams?: TeamQueueItem[] | null;
+		/** The page's own desk: the "only this team" chip's name. */
+		here?: QueueTeam;
+		/** The next service day's cover: the card's first line. */
+		cover?: SundayCover | null;
+		/** Where "See who" opens (that Sunday on the Schedule). */
+		coverHref?: string;
+		/** The calm line when nothing waits (the Worship workspace says it for the band). */
+		clear?: string;
 		weeks?: WeekGroup[];
 		offers?: AdminOffer[];
 		swaps?: AdminSwap[];
@@ -62,6 +89,12 @@
 		class?: string;
 	} = $props();
 
+	/** All teams (the default for someone who leads several) or only this desk. */
+	let scope = $state<'all' | 'here'>('all');
+	const multi = $derived(!!allTeams);
+	const items = $derived<(QueueItem & { teams?: QueueTeam[] })[]>(
+		multi && scope === 'all' ? allTeams! : ownItems
+	);
 	let only = $state<QueueWhen | null>(null);
 	let opened = $state<QueueWhen[]>([]);
 	/** The row whose decision is showing: in the sheet (phone) or the pane (desktop). */
@@ -122,12 +155,16 @@
 	const live = $derived(counts.filter((c) => c.n > 0));
 	const shown = $derived(only ? items.filter((i) => i.when === only) : items);
 	// A phone shows the first three of each group (the lead stays one screen); a desk shows eight.
+	// A person who is waiting is never folded away: only checks are (flow audit package 5).
 	const SHOWN = $derived(wide ? 8 : 3);
 	const isOpen = (w: QueueWhen) => opened.includes(w);
 	const groups = $derived(
 		QUEUE_WHEN.map((g) => {
 			const rows = shown.filter((i) => i.when === g.when);
-			return { ...g, rows, list: isOpen(g.when) ? rows : rows.slice(0, SHOWN) };
+			const room = Math.max(0, SHOWN - rows.filter((r) => r.waiting).length);
+			let checks = 0;
+			const list = isOpen(g.when) ? rows : rows.filter((r) => r.waiting || checks++ < room);
+			return { ...g, rows, list };
 		}).filter((g) => g.rows.length > 0)
 	);
 	/** The rows on screen, in order: what the arrow keys and "the next row" walk. */
@@ -216,11 +253,12 @@
 
 	/** For the page's `snapshot`: the filter, the opened groups and the open row survive Back. */
 	export function capture() {
-		return { only, opened, picked, sheet: sheetOpen && !catching };
+		return { only, opened, picked, scope, sheet: sheetOpen && !catching };
 	}
 	export function restore(s: ReturnType<typeof capture> | undefined) {
 		if (!s) return;
 		only = s.only;
+		scope = s.scope ?? 'all';
 		opened = s.opened ?? [];
 		picked = s.picked;
 		if (s.sheet && items.some((i) => i.id === s.picked)) sheetOpen = true;
@@ -260,6 +298,34 @@
 	{/each}
 {/snippet}
 
+{#snippet teamFilter()}
+	<ChipRow label="Teams">
+		<Chip
+			label="All teams"
+			count={allTeams?.length ?? 0}
+			selected={scope === 'all'}
+			onclick={() => ((scope = 'all'), (only = null))}
+		/>
+		<Chip
+			label={QUEUE_TEAM_LABELS[here]}
+			count={ownItems.length}
+			selected={scope === 'here'}
+			onclick={() => ((scope = 'here'), (only = null))}
+		/>
+	</ChipRow>
+{/snippet}
+
+{#snippet coverLine()}
+	{#if cover}
+		<!-- "Is Sunday covered?" in the same words as the Coverage lamp, the Schedule and This
+		     Sunday (sunday-cover.ts). -->
+		<p class="cover" class:short={cover.open > 0}>
+			<span class="cl">{cover.line}</span>
+			{#if coverHref}<a href={coverHref}>See who</a>{/if}
+		</p>
+	{/if}
+{/snippet}
+
 {#snippet filter()}
 	<ChipRow label="Show">
 		<Chip label="All" count={items.length} selected={only === null} onclick={() => (only = null)} />
@@ -286,9 +352,13 @@
 	pad="flush"
 	action={wide && live.length >= 2 ? filter : undefined}
 >
+	{@render coverLine()}
+	{#if multi}
+		<div class="filter teams">{@render teamFilter()}</div>
+	{/if}
 	{#if items.length === 0}
 		<EmptyState kind="done" title="All clear" icon="check" compact>
-			Every job for the next eight weeks has a name, and nobody is waiting on you.
+			{clear}
 		</EmptyState>
 	{:else}
 		{#if !wide && live.length >= 2}
@@ -317,6 +387,9 @@
 											<span class="title">{q.title}</span>
 											<span class="meta">
 												<span class="k" class:now={q.when === 'today'}>{q.kind}</span>
+												{#if multi && scope === 'all' && q.teams?.length}<span class="team">
+														{teamWords(q.teams)}
+													</span>{/if}
 												{q.detail}
 											</span>
 										</span>
@@ -408,9 +481,39 @@
 {/if}
 
 <style>
+	/* When the card leads a page that has no grid gap (the Worship home), it keeps one gutter. */
+	:global(.needs-first) {
+		margin-bottom: var(--gutter);
+	}
 	.filter {
 		padding: var(--s-3) var(--card-pad);
 		border-bottom: 1px solid var(--ln);
+	}
+	/* The one "is Sunday covered?" line: plain words, a link to who is on. */
+	.cover {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-1) var(--s-3);
+		margin: 0;
+		padding: var(--s-3) var(--card-pad);
+		border-bottom: 1px solid var(--ln);
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	.cover .cl {
+		font-weight: var(--w-semi);
+		color: var(--ink);
+	}
+	.cover.short .cl {
+		color: var(--warn);
+	}
+	.team {
+		color: var(--ink);
+	}
+	.team::after {
+		content: ' ·';
+		color: var(--ink3);
 	}
 	.gh {
 		display: flex;
@@ -579,6 +682,10 @@
 	@media (max-width: 639.98px) {
 		.filter {
 			display: none;
+		}
+		/* The team scope is a real choice (it sets the count), so it stays on a phone. */
+		.filter.teams {
+			display: block;
 		}
 		.gh {
 			padding-top: var(--s-4);

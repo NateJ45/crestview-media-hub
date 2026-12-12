@@ -12,6 +12,8 @@ import {
 	ensureBandServices,
 	listBandPeople,
 	listBandServices,
+	bandSeatStates,
+	seatsForShort,
 	listPositions,
 	memberMax,
 	rosterMaxes,
@@ -47,6 +49,11 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		skills: m.skills
 	}));
 	const mine = new Set(members.map((m) => m.rota));
+	// Each filled seat's answer (yes, not answered, can't make it): everyone who opens the desk
+	// sees the same marks the worship leader is told about (flow audit package 5, Worship 4).
+	const states = await bandSeatStates(env.DB, services).catch(
+		() => ({}) as Awaited<ReturnType<typeof bandSeatStates>>
+	);
 	// A worship person off the Roster has no Roster name: first name and last initial from their sign-in.
 	const guests = [
 		...new Set([...services.flatMap((s) => s.seats.map((x) => x.person)), ...mine])
@@ -65,12 +72,12 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 			.map((a) => ({ person: a.person, kind: a.kind, from: a.from, to: a.to, week: a.week })),
 		services: services.map((s) => ({
 			...s,
-			warnings: s.needed
-				? serviceWarnings(
-						s.seats.map((x) => ({ positionId: x.positionId, person: x.person })),
-						positions
-					)
-				: []
+			seats: s.seats.map((x) => ({
+				...x,
+				state: x.person ? (states[`${s.key}|${x.positionId}|${x.seat}`] ?? 'not-yet') : null
+			})),
+			// "Short:" counts a "can't make it" as an open seat.
+			warnings: s.needed ? serviceWarnings(seatsForShort(s, states), positions) : []
 		}))
 	};
 };
