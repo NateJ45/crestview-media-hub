@@ -231,7 +231,9 @@ export function focusNav(input: FocusInput): FocusNav {
 	const build = (shown: NavItem[]): FocusSection[] =>
 		NAV_SECTIONS.map((s) => ({
 			id: s.id,
-			label: canTeam ? s.label : 'Read',
+			// Off the rota too, the areas keep their names (flow audit 2026-12-11): a guest now has Team
+			// pages (Chat, Requests, the directory), so two "Read" headings would say nothing.
+			label: s.label,
 			items: shown.filter((i) => i.section === s.id)
 		}))
 			.filter((s) => s.items.length)

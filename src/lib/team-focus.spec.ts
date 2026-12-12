@@ -49,7 +49,7 @@ function today(r: AnyRole[], youthOn = false) {
 	return {
 		sections: NAV_SECTIONS.map((s) => ({
 			id: s.id,
-			label: canTeam ? s.label : 'Read',
+			label: s.label,
 			items: hrefs(items.filter((i) => i.section === s.id))
 		})).filter((s) => s.items.length),
 		bar: hrefs(items.filter((i) => i.bar)),
@@ -173,10 +173,11 @@ describe('focusNav with focus on', () => {
 		expect(sidebar(n)).toContain('/my/for-you');
 		expect(n.other).toEqual([]);
 		expect(everything(n)).toEqual(everything(all(creativeLeadOff)));
-		// With focus off a guest sees exactly what they did before step 5.
-		expect(hrefs(focusNav({ roles: creativeLeadOff, focusOn: false }).bar)).not.toContain(
-			'/my/learn'
-		);
+		// With focus off the Academy is in the frame too (flow audit 2026-12-11): it is where a
+		// Creative person off the rota lands. The bell stays focus only.
+		const off = focusNav({ roles: creativeLeadOff, focusOn: false });
+		expect(off.sections.flatMap((s) => hrefs(s.items))).toContain('/my/learn');
+		expect(off.sections.flatMap((s) => hrefs(s.items))).not.toContain('/my/for-you');
 	});
 
 	it('AV plus Creative: the AV Team workspace first, Creative places a switch away', () => {

@@ -389,17 +389,18 @@ export const guestWorkspace: readonly NavItem[] = [
 		teams: ['youth']
 	},
 	// Off the rota, since step 5 (docs/TEAMS-PLAN.md): the Academy for the Creative team and for a
-	// youth creator (only while the switch is on), the shoot board and the bell. In the frame only
-	// while teamFocus is on, so with it off a guest sees exactly what they did.
+	// youth creator (only while the switch is on), the shoot board and the bell. The Academy and
+	// Shoots are in the frame with focus off too since the flow audit (2026-12-11): a Creative
+	// member lands on the Academy, so it must be in their menu; the bell stays focus only.
 	{
 		href: '/my/learn',
 		label: 'Academy',
 		short: 'Academy',
 		icon: 'book',
 		section: 'academy',
-		bar: true,
-		anyCap: ['academy.guest', 'social.youth.make'],
-		focusOnly: true
+		// Not a bar place with focus off: Overview, Guides and the team's own place keep the three.
+		bar: false,
+		anyCap: ['academy.guest', 'social.youth.make']
 	},
 	{
 		href: '/my/shoots',
@@ -409,8 +410,7 @@ export const guestWorkspace: readonly NavItem[] = [
 		group: 'work',
 		bar: false,
 		cap: 'shoots.read',
-		teams: ['creative'],
-		focusOnly: true
+		teams: ['creative']
 	},
 	{
 		href: '/my/brand',

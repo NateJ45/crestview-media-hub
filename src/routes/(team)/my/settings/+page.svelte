@@ -110,7 +110,9 @@
 		title="Settings"
 		status="Changes save as you make them."
 		lede="Only for you: nothing here changes the hub for anyone else."
-		back={{ href: '/my', label: 'My Sundays' }}
+		back={data.onRota
+			? { href: '/my', label: 'My Sundays' }
+			: { href: data.hubHome ?? '/my', label: 'Your page' }}
 	/>
 
 	<SettingsPage {sections}>
@@ -191,7 +193,11 @@
 			help="Anything that needs an answer from you always shows in the hub. These choose the rest."
 		>
 			{#if data.canNotices}
-				<NotificationSettings prefs={data.notices} pushOn={data.push.on} />
+				<NotificationSettings
+					prefs={data.notices}
+					pushOn={data.push.on}
+					hide={data.onRota ? [] : data.links ? ['requests'] : ['schedule', 'requests']}
+				/>
 			{/if}
 			{#if data.shootReminders !== null}
 				<SettingRow

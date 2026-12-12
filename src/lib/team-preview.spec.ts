@@ -94,6 +94,8 @@ describe('previewFor: the personas', () => {
 		// Galleries is shelved (SHELVED_NAV): no item, the page still opens.
 		// The shared team pages that are not AV kit, then the foot (flow audit 2026-12-11).
 		expect(labels(view(p, 'guest').more)).toEqual([
+			'Academy',
+			'Shoots',
 			'Brand kit',
 			'News',
 			'Requests',
@@ -116,7 +118,8 @@ describe('previewFor: the personas', () => {
 		const yes = previewFor(roles, on);
 		expect(ids(yes)).toEqual(['guest']);
 		expect(labels(view(yes, 'guest').bar)).toEqual(['Youth']);
-		expect(view(yes, 'guest').sections[0].label).toBe('Read');
+		// The area keeps its name off the rota (flow audit 2026-12-11), never a bare "Read".
+		expect(view(yes, 'guest').sections.map((s) => s.label)).toEqual(['Learn', 'Team']);
 		expect(yes.who).toEqual(['Youth social member']);
 		const no = previewFor(roles, off);
 		expect(no.views).toEqual([]);
