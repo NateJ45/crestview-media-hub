@@ -43,7 +43,7 @@
 						]}
 						href={m.kind === 'shots' ? spotEditHref(m.id) : mapEditHref(m.id)}
 					>
-						{#snippet trailing()}
+						{#snippet action()}
 							<MapArchiveButton id={m.id} action="archive" label="Archive" />
 						{/snippet}
 					</ListRow>

@@ -20,6 +20,7 @@ import {
 	type MailBlock
 } from './email-kit.js';
 import type { MyJob } from './team-sundays.js';
+import { DIGEST_PATH, kitPath, SWAP_PATH, sundayPath, YEAR_PATH } from './hub-paths.js';
 
 export const THANKS = {
 	rota: 'Thanks for checking. Sundays work because people like you keep an eye on them.',
@@ -65,7 +66,7 @@ export function rotaChangeBlocks(i: {
 		...i.changes.map((c) => para(c)),
 		...(i.jobs.length ? [para('You are now on:')] : []),
 		day(i.date, i.jobs, i.origin),
-		button('See my Sundays', hub(i.origin, '/my')),
+		button('See that Sunday', hub(i.origin, sundayPath(i.date))),
 		thanks(THANKS.rota)
 	];
 }
@@ -93,7 +94,7 @@ export function coveredBlocks(i: { origin: string; date: string; job: string }):
 			['Day', monthDay(i.date)],
 			['Job', i.job]
 		]),
-		button('See my Sundays', hub(i.origin, '/my')),
+		button('See that Sunday', hub(i.origin, sundayPath(i.date))),
 		thanks(THANKS.covered)
 	];
 }
@@ -107,7 +108,7 @@ export function swapBlocks(i: {
 	return [
 		para(i.line),
 		...(i.jobs.length ? [sundayCard(i.date, i.jobs, i.origin)] : []),
-		button('Open my Sundays', hub(i.origin, '/my')),
+		button('Open my swaps', hub(i.origin, SWAP_PATH)),
 		thanks(THANKS.swap)
 	];
 }
@@ -124,7 +125,7 @@ export function extraBlocks(i: {
 			['Day', monthDay(i.date)],
 			['You are', i.kind === 'standby' ? 'On standby' : 'Learning alongside']
 		]),
-		button('Open this Sunday', hub(i.origin, '/my/this-sunday')),
+		button('Open that Sunday', hub(i.origin, sundayPath(i.date))),
 		thanks(i.kind === 'standby' ? THANKS.standby : THANKS.learning)
 	];
 }
@@ -228,14 +229,19 @@ export function faultBlocks(i: { origin: string }): MailBlock[] {
 	];
 }
 
-export function kitBlocks(i: { origin: string; item: string; due: string }): MailBlock[] {
+export function kitBlocks(i: {
+	origin: string;
+	item: string;
+	due: string;
+	itemId?: string;
+}): MailBlock[] {
 	return [
-		para('When it is back, mark it returned on the kit page.'),
+		para('When it is back, mark it returned.'),
 		details([
 			['Item', i.item],
 			['Due back', monthDay(i.due)]
 		]),
-		button('Open the kit page', hub(i.origin, '/my/kit')),
+		button('Mark it returned', hub(i.origin, kitPath(i.itemId))),
 		thanks(THANKS.kit)
 	];
 }
@@ -317,7 +323,7 @@ export function digestBlocks(i: {
 		para('Here is what happened, all in one place.'),
 		details(i.rows.map((r) => [r.line || 'Update', r.title])),
 		...(i.waiting.length ? [para(`Still here when you have time: ${i.waiting.join(', ')}.`)] : []),
-		button('Open the hub', hub(i.origin, '/my')),
+		button('See what is new', hub(i.origin, DIGEST_PATH)),
 		thanks(THANKS.digest)
 	];
 }
@@ -409,7 +415,7 @@ export function yearBlocks(i: { origin: string; year: string; served: number }):
 			}
 		]),
 		para('Every one of those was a morning people could see, hear and join from home. Thank you.'),
-		button('Open the hub', hub(i.origin, '/my'))
+		button('See your year', hub(i.origin, YEAR_PATH))
 	];
 }
 

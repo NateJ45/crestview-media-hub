@@ -300,6 +300,27 @@
 						state="Not switched on"
 					/>
 				{/if}
+				{#if data.links}
+					<SettingRow
+						inline
+						label="Remind me the evening before"
+						hint="At 7pm the day before, from your calendar app. Some apps, Google Calendar among them, ignore this on a subscribed calendar."
+					>
+						<form
+							method="POST"
+							action="?/calendarReminder"
+							use:busyEnhance={{ toast: true, reset: false }}
+						>
+							<Switch
+								checked={data.reminder}
+								label="Remind me the evening before"
+								name="remind"
+								onValue="on"
+								offValue="off"
+							/>
+						</form>
+					</SettingRow>
+				{/if}
 			</SettingsGroup>
 		{/if}
 

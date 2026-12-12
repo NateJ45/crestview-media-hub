@@ -33,12 +33,12 @@ function inOrder(hay: string, needles: string[]) {
 }
 
 const facts = joinFacts.flatMap((f) => [f.label, f.text]);
-// The Creative page shows the two Creative jobs in full.
+// The Creative page shows the two Creative jobs in full, as "What you'd do" (step 10): the words, then the facts.
 const copyOf = (team: 'av' | 'creative') => {
 	const keys: string[] = jobsByTeam(team).map((j) => j.key);
 	return jobDetails
 		.filter((j) => keys.includes(j.key))
-		.flatMap((j) => [j.name, j.text, jobTime[j.key], j.when, j.need, j.cta]);
+		.flatMap((j) => [j.text, j.when, j.need, jobTime[j.key], j.cta]);
 };
 const creativeCopy = copyOf('creative');
 // The AV Team page tells its four jobs as a story: name, text, time, why and what you learn.
@@ -110,29 +110,29 @@ describe('public page defaults', () => {
 		]);
 	});
 
-	it('leads Creative with pictures: hero, the gallery, jobs, a year of pictures, one process, questions, the closing form', () => {
+	it('lays Creative out as a portfolio: a plate cover, selected work, a contact sheet of clips, what you would do, one process, questions, the closing form', () => {
 		const blocks = defaultPage('creative').blocks;
-		expect(blocks.map((b) => b.id)).toEqual([
-			'top',
-			'gallery',
-			'jobs',
-			'year',
-			'how',
-			'faq',
-			'join'
+		expect(blocks.map((b) => [b.id, b.type])).toEqual([
+			['top', 'hero'],
+			['gallery', 'portfolio'],
+			['year', 'filmStrip'],
+			['jobs', 'jobPair'],
+			['how', 'steps'],
+			['faq', 'steps'],
+			['join', 'tryForm']
 		]);
-		// The film hero (2026-12-03): library-only videos with the still as poster and fallback.
+		// The plate cover (step 10): one picture, the two jobs named in their colours, no film.
 		const top = blocks.find((b) => b.id === 'top');
 		expect(top).toMatchObject({
 			type: 'hero',
-			variant: 'film',
-			photo: 'media:creative-hero-kickball',
-			video: 'media:creative-hero-16x9-v2',
-			videoTall: 'media:creative-hero-9x16-v2'
+			variant: 'plate',
+			photo: 'media:creative-hero-kickball'
 		});
-		const year = blocks.find((b) => b.id === 'year');
-		expect(year?.type === 'moments' && year.layout).toBe('strip');
-		expect(year?.type === 'moments' && year.items.length).toBe(24);
+		expect(top?.type === 'hero' && top.marks?.map((m) => m.job)).toEqual(['photo', 'video']);
+		const work = blocks.find((b) => b.id === 'gallery');
+		expect(work?.type === 'portfolio' && work.items.length).toBe(14);
+		const sheet = blocks.find((b) => b.id === 'year');
+		expect(sheet?.type === 'filmStrip' && sheet.items.length).toBe(8);
 		const how = blocks.find((b) => b.id === 'how');
 		expect(how?.type === 'steps' && how.variant).toBe('process');
 		const join = blocks.find((b) => b.id === 'join');

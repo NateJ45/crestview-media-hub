@@ -6,18 +6,12 @@
 	// once with Undo in a toast. Above the board: how many are joined or closed (a meter with
 	// words) and an All or Mine choice (Mine = cards you last moved; a card has no other owner).
 	import EnquiryCard from '#lib/components/admin/EnquiryCard.svelte';
-	import JoinLink from '#lib/components/admin/JoinLink.svelte';
+	import JoinLink, { copyJoinLink } from '#lib/components/admin/JoinLink.svelte';
 	import { onMount } from 'svelte';
 	import EnquiryPanel from '#lib/components/admin/EnquiryPanel.svelte';
 	import SignupSteps from '#lib/components/admin/SignupSteps.svelte';
 	import BoardBar from '#lib/components/admin/BoardBar.svelte';
-	import {
-		Button,
-		EmptyState,
-		IconButton,
-		Segmented,
-		StageBoard
-	} from '#lib/components/ui/index.js';
+	import { Button, EmptyState, Menu, Segmented, StageBoard } from '#lib/components/ui/index.js';
 	import { invalidateAll } from '$app/navigation';
 	import { postMove } from '#lib/stage-board-client.js';
 	import type { Stage } from '#lib/stage-board.js';
@@ -105,12 +99,17 @@
 <AdminHeader>
 	{#snippet actions()}
 		{#if narrow}
-			<IconButton
-				icon="info"
-				label="What happens when someone signs up"
-				onclick={() => (stepsOpen = true)}
-			/>
-			<JoinLink menu />
+			<!-- One menu on a phone: an info button's tip covered the words above it. -->
+			<span data-tour="join-link">
+				<Menu
+					icon="more"
+					label="More"
+					items={[
+						{ label: 'What happens when someone signs up', onselect: () => (stepsOpen = true) },
+						{ label: 'Copy join link', onselect: copyJoinLink }
+					]}
+				/>
+			</span>
 		{:else}
 			<Button variant="quiet" size="sm" icon="info" onclick={() => (stepsOpen = true)}>
 				What happens when someone signs up

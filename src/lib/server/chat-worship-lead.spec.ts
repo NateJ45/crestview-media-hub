@@ -97,17 +97,21 @@ describe('the capability map', () => {
 });
 
 describe('a Worship leader off the Roster, keyed guest:<id>', () => {
-	it('opens the Leaders room and a team room and posts', async () => {
+	it('opens the Worship leaders room and a team room and posts', async () => {
 		const g = guestLead('u1');
-		const leaders = await room(g, 'leaders');
+		const leaders = await room(g, 'leaders:worship');
 		expect(leaders.mayPost).toBe(true);
 		expect((await postMessage(db, g, leaders, 'Good morning leaders')).ok).toBe(true);
 		const t = await room(g, 'team:worship');
 		expect((await postMessage(db, g, t, 'Band, please arrive early')).ok).toBe(true);
-		// Sam (AV) reads neither the Leaders room nor the Worship room; the coordinator reads both.
-		expect((await accessForRoom(db, sam, 'leaders')).ok).toBe(false);
-		expect((await accessForRoom(db, jordan, 'leaders')).ok).toBe(true);
-		const seen = await readMessages(db, jordan, await room(jordan, 'leaders'));
+		// Worship leads no longer read AV's Leaders room (2026-12-12), and an AV coordinator does not
+		// read the Worship one; Sam (AV) reads neither; an admin reads both.
+		expect((await accessForRoom(db, g, 'leaders')).ok).toBe(false);
+		expect((await accessForRoom(db, jordan, 'leaders:worship')).ok).toBe(false);
+		expect((await accessForRoom(db, sam, 'leaders:worship')).ok).toBe(false);
+		const admin: ChatViewer = { key: 'Casey', rota: 'Casey', roles: ['volunteer', 'admin'] };
+		expect((await accessForRoom(db, admin, 'leaders')).ok).toBe(true);
+		const seen = await readMessages(db, admin, await room(admin, 'leaders:worship'));
 		expect(seen.messages.map((m) => m.body)).toContain('Good morning leaders');
 	});
 
@@ -188,7 +192,7 @@ describe('chat people for a Worship leader off the Roster', () => {
 	it('sits under Leaders in the Leaders room and the team rooms people column', async () => {
 		await offRoster('u1', 'pastor.placeholder@example.org', 'worshipLead', 'Pat Placeholder');
 		const people = await chatPeople(db, { roles: ['volunteer', 'coordinator'] }, SALT);
-		const a = await room(jordan, 'leaders');
+		const a = await room(jordan, 'team:worship');
 		const groups = roomPeople(people, a, 'Jordan');
 		const leaders = groups.find((g) => g.key === 'leaders');
 		expect(leaders?.people.map((x) => x.name)).toContain('Pat P.');
@@ -198,7 +202,7 @@ describe('chat people for a Worship leader off the Roster', () => {
 	it('is mentioned by first name and finds the mention under their own key', async () => {
 		await offRoster('u1', 'pastor.placeholder@example.org', 'worshipLead', 'Pat Placeholder');
 		const g = guestLead('u1');
-		const a = await room(jordan, 'leaders');
+		const a = await room(jordan, 'team:worship');
 		expect((await postMessage(db, jordan, a, '@Pat can you look at this?')).ok).toBe(true);
 		const got = await mentionsAndReplies(db, g, { mentionsOnly: true });
 		expect(got.map((m) => m.body)).toEqual(['@Pat can you look at this?']);

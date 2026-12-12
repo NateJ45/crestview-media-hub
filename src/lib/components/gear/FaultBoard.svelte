@@ -160,7 +160,7 @@
 								<span>{f.gearName ?? 'No item named'}</span>
 							{/if}
 							<span>{faultWhen(f.happenedAt)}</span>
-							{#if f.service}<span>{f.service}</span>{/if}
+							{#if f.special || f.service}<span>{f.special || f.service}</span>{/if}
 							<span>From {f.person}</span>
 							{#if f.card}<a href="/admin/panic/{f.card}">
 									Help card{f.step ? `, step ${f.step}` : ''}

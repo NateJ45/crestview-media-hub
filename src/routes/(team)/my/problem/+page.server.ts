@@ -1,5 +1,6 @@
 // In-app problem report ("something went wrong on Sunday").
 // Off (404) unless FORMS_IN_APP is "on". Any rota person may send one; `by` is the session.
+import { currentService, dayServices, specialName } from '#lib/day-services.js';
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { addDays, getMeta, servicesInRange, todayIso } from '#lib/server/db.js';
@@ -25,20 +26,36 @@ async function context() {
 		getMeta(env.DB),
 		servicesInRange(env.DB, addDays(today, -PROBLEM_DAYS_BACK), addDays(today, PROBLEM_DAYS_AHEAD))
 	]);
-	return { days: problemDays(rows, today), services: problemServices(meta?.setup) };
+	// A report on the day itself starts with today and the service on now (flow audit round 2).
+	const todays = rows.filter((r) => r.date === today);
+	const now = currentService(new Date(), dayServices(todays, meta?.setup));
+	const row = todays.find((r) => dayServices([r], meta?.setup).some((s) => s.name === now?.name));
+	return {
+		days: problemDays(rows, today),
+		services: problemServices(
+			meta?.setup,
+			todays.filter((r) => r.special).map((r) => specialName(r.note))
+		),
+		today:
+			now && row ? { day: row.id, service: now.special ? now.name : `${now.name} service` } : null
+	};
 }
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireFormsOn();
 	depends('rota:data');
 	const ctx = await context();
-	// ?id= (from a Sunday's checklist) pre-selects that day when it is on the list.
+	// ?id= (from a Sunday's checklist) pre-selects that day when it is on the list; with none,
+	// today's service day is picked, and today's service with it.
 	const id = url.searchParams.get('id') ?? '';
+	const day = ctx.days.some((d) => d.id === id) ? id : (ctx.today?.day ?? '');
 	return {
-		...ctx,
+		days: ctx.days,
+		services: ctx.services,
 		otherDay: OTHER_DAY,
 		streamAnswers: [...STREAM_ANSWERS],
-		day: ctx.days.some((d) => d.id === id) ? id : '',
+		day,
+		service: day && day === ctx.today?.day ? ctx.today.service : '',
 		// A chat message's "Report a fault": its words for "What happened?" (chat-prefill.ts).
 		prefill: await prefillFor(locals, url)
 	};

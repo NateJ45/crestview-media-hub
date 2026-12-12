@@ -98,7 +98,7 @@ export type HeroBlock = Base & {
 	type: 'hero';
 	/** photo: the full-bleed home hero; page: the plain page header; reel: the cinematic video hero;
 	 * film: the dark full-screen film hero (public redesign; uses title, lede, buttons, photo, video, videoTall). */
-	variant: 'photo' | 'page' | 'reel' | 'film';
+	variant: 'photo' | 'page' | 'reel' | 'film' | 'plate';
 	title: string;
 	lede: string;
 	photo: PhotoRef;
@@ -126,7 +126,12 @@ export type HeroBlock = Base & {
 	chapterAv?: VideoRef;
 	chapterCreative?: VideoRef;
 	chapterWorship?: VideoRef;
+	/** plate variant: the jobs named under the title, each in its colour (public lift step 10: the Creative page cover). */
+	marks?: HeroMark[];
 };
+
+/** One job named on the plate hero: its key (name and colour come from the job), one short line, a link. */
+export type HeroMark = { job: JobKey; text: string; href: string };
 
 export type JobCardsBlock = Base & {
 	type: 'jobCards';
@@ -473,6 +478,55 @@ export type ControlRoomBlock = Base & {
 	wantedText?: string;
 };
 
+/** One picture of the Creative page's selected work: a library picture, its plain caption (what) and when (an event and season, never who). */
+export type WorkItem = { photo: PhotoRef; caption: string; when?: string };
+
+/**
+ * The Creative page's "Selected work" (public lift step 10): the team's photographs on an uneven two-column
+ * grid (one column on phones) with generous blank space, a small figure number and a plain caption each.
+ * Choosing one opens it large in a dialog with Previous and Next. Pictures that do not resolve are skipped.
+ */
+export type PortfolioBlock = Base & {
+	type: 'portfolio';
+	eyebrow?: string;
+	title: string;
+	lede: string;
+	items: WorkItem[];
+};
+
+/** One frame of the contact sheet: a clip from the library and its plain caption. */
+export type FrameItem = { media: string; caption: string };
+
+/**
+ * A contact sheet of short clips (public lift step 10): one large frame, a row of frames under it, one playing
+ * at a time with a Pause. Stills under reduced motion and Save-Data. Clips that do not resolve are skipped.
+ */
+export type FilmStripBlock = Base & {
+	type: 'filmStrip';
+	eyebrow?: string;
+	title: string;
+	lede: string;
+	items: FrameItem[];
+};
+
+/** One column of "What you'd do": a job, its words, a few short facts and a button. */
+export type DoColumn = {
+	job: JobKey;
+	heading: string;
+	text: string;
+	facts: { label: string; text: string }[];
+	cta: string;
+};
+
+/** "What you'd do" (public lift step 10): two jobs facing each other in their colours, each with a Try link that opens the form with the team and the job picked. */
+export type JobPairBlock = Base & {
+	type: 'jobPair';
+	eyebrow?: string;
+	title: string;
+	lede: string;
+	columns: DoColumn[];
+};
+
 /** One line of the first-Sunday section's three parts and the path after it. */
 export type FirstSundayStep = { title: string; text: string; points?: string[]; meta?: string };
 
@@ -607,6 +661,9 @@ export type Block =
 	| ShadowSundaysBlock
 	| ControlRoomBlock
 	| FirstSundayBlock
+	| PortfolioBlock
+	| FilmStripBlock
+	| JobPairBlock
 	| PerksBlock
 	| LiveStageBlock
 	| SermonsBlock

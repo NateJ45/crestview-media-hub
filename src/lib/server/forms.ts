@@ -292,10 +292,14 @@ export function problemDays(
 }
 
 /** The service choices: the two Setup names first, then the fixed ones. */
-export function problemServices(setup: Setup | null | undefined): string[] {
+export function problemServices(
+	setup: Setup | null | undefined,
+	/** Special services today, offered by their own names. */
+	specials: string[] = []
+): string[] {
 	const names = setup?.services.map((s) => `${s.name} service`) ?? [];
 	const [a, b] = [names[0] ?? 'Traditional service', names[1] ?? 'Contemporary service'];
-	return [a, b, 'Both services', 'A special service', 'Not sure'];
+	return [a, b, 'Both services', ...specials, 'A special service', 'Not sure'];
 }
 
 export interface ProblemInput {

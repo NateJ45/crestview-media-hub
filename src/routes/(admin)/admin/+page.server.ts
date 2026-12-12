@@ -10,7 +10,8 @@ import { backupStatus } from '#lib/server/backup.js';
 import { enquiryJobLine, listEnquiries, setEnquiryStatus } from '#lib/server/enquiries.js';
 import { stoppingFaults } from '#lib/server/faults.js';
 import { loadOrderAlerts } from '#lib/server/worship-watch.js';
-import { addDays, todayIso } from '#lib/server/db.js';
+import { addDays, getMeta, servicesInRange, todayIso } from '#lib/server/db.js';
+import { dayOver, dayServices } from '#lib/day-services.js';
 import { bandForQueue } from '#lib/server/band-rota.js';
 import { withoutGuardian } from '#lib/server/minors.js';
 import { withSupervision } from '#lib/server/cover-cascade-view.js';
@@ -87,6 +88,13 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	);
 	// "Here at the booth" (ARRIVALS = on, and today a service day): names, rota.read only.
 	const arrivalsP = arrivalsOn(env) ? arrivalBoard(env.DB, today).catch(() => null) : null;
+	// A service day, until its last service is over: "Here at the booth" leads and Needs you
+	// keeps to today (flow audit round 2).
+	const dayP = Promise.all([servicesInRange(env.DB, today, today), getMeta(env.DB)])
+		.then(([rows, meta]) =>
+			rows.length && !dayOver(new Date(), today, dayServices(rows, meta?.setup)) ? today : null
+		)
+		.catch(() => null);
 	// "Your first week as a coordinator" (null once done or put away).
 	const weekP = coordinatorWeek(env.DB, personKey(locals), locals.rota ?? '').catch(() => null);
 	// If the list below fails first, this is still awaited nowhere: keep that quiet.
@@ -205,7 +213,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	}));
 	// "Ask in turn": the calm "Check supervision" prompt when the person being asked is under 18
 	// (minors.read only; the cascade skips nobody).
-	const [weeks, served, arrivals, week, others] = await Promise.all([
+	const [weeks, served, arrivals, week, others, dayOf] = await Promise.all([
 		can(locals.roles, 'minors.read')
 			? Promise.all(
 					overview.weeks.map(async (w) => ({
@@ -217,10 +225,12 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		servedP,
 		arrivalsP,
 		weekP,
-		othersP.catch(() => [])
+		othersP.catch(() => []),
+		dayP
 	]);
 	return {
 		others,
+		dayOf,
 		coverHref: overview.cover ? scheduleWeek(overview.cover.date) : '',
 		arrivals,
 		week,

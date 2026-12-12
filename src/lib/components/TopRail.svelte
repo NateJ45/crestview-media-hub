@@ -60,7 +60,7 @@
 		data.sunday
 			? data.sunday.shadow
 				? { text: 'Watching', tone: 'neutral' as const }
-				: beThereWords(data.sunday.confirmed)
+				: beThereWords(data.sunday.confirmed, data.sunday.here)
 			: null
 	);
 	const adminSide = $derived(workspace === 'admin');

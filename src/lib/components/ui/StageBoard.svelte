@@ -835,6 +835,11 @@
 			padding: 0 var(--s-3);
 			white-space: nowrap;
 		}
+		/* Large text: the stages take a second row and none is cut. */
+		:global(:root[data-text='large']) .sb.fit .strip :global(.seg) {
+			flex-wrap: wrap;
+			width: auto;
+		}
 		.sb.fit .board {
 			display: block;
 			overflow: visible;

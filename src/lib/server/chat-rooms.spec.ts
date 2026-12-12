@@ -175,14 +175,15 @@ describe('the room list', () => {
 		await post(pat, 'team:av', 'Spare HDMI is in the drawer');
 		await post(sam, 'team:av', 'Thanks');
 		const list = await listRooms(db, sam);
-		expect(list?.rooms.map((r) => r.id)).toEqual(['team:av']);
-		expect(list?.rooms[0]).toMatchObject({ label: 'AV', unread: 1, overseen: false });
+		expect(list?.rooms.map((r) => r.id)).toEqual(['team:av', 'room:allteams']);
+		expect(list?.rooms[0]).toMatchObject({ label: 'AV team', unread: 1, overseen: false });
 		const lead = await listRooms(db, jordan);
 		expect(lead?.rooms.map((r) => r.id)).toEqual([
 			'team:av',
 			'team:creative',
 			'team:worship',
-			'leaders'
+			'leaders',
+			'room:allteams'
 		]);
 		expect(lead?.rooms.find((r) => r.id === 'team:creative')?.overseen).toBe(true);
 		expect(lead?.mayCreate).toContain('everyone');
@@ -219,7 +220,7 @@ describe('mentions', () => {
 		expect(r.mentioned).toBe(1);
 		const items = await mentionsAndReplies(db, sam, { mentionsOnly: true });
 		expect(items).toHaveLength(1);
-		expect(items[0]).toMatchObject({ who: 'Pat', place: 'in AV', roomLabel: 'AV' });
+		expect(items[0]).toMatchObject({ who: 'Pat', place: 'in AV', roomLabel: 'AV team' });
 		expect(await mentionsAndReplies(db, casey, { mentionsOnly: true })).toEqual([]);
 	});
 

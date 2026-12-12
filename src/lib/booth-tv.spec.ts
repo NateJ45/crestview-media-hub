@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { tvCrew, tvDate } from './booth-tv';
+import { tvCrew, tvDate, tvOrders } from './booth-tv';
+import { defaultOrders } from './order-doc.js';
 
 const team = {
 	date: '2026-12-06',
@@ -53,11 +54,41 @@ describe('booth TV route', () => {
 		expect(server).toContain("requireCan(locals, 'booth.status', url)");
 		expect(server).toContain("requireCan(locals, 'live.follow', url)");
 		expect(server).not.toContain('awayNames: true');
-		expect(server).toContain('tvCrew(team)');
+		expect(server).toContain('tvCrew(team, arrived)');
 	});
 	it('the screen has nothing to press and never beats for the caller', () => {
 		const tv = readFileSync('src/lib/components/live/BoothTv.svelte', 'utf8');
 		expect(tv).toContain('watchOnly: true');
 		expect(tv).not.toMatch(/<button|<form|lr\.call\(/);
+	});
+});
+
+describe('the booth screen on the day', () => {
+	it('says who is here by job, only while arrivals are counted', () => {
+		const [svc] = tvCrew(team, new Set(['Sam Placeholder'])).services;
+		expect(svc.crew.map((m) => m.here)).toEqual([true, undefined]);
+		expect(tvCrew(team).services[0].crew[0]).not.toHaveProperty('here');
+	});
+
+	it('names a special service by its note, with its time', () => {
+		const special = {
+			date: '2026-12-11',
+			rows: [{ special: true, note: 'Late carol service, 10:30 pm', groups: team.rows[0].groups }]
+		};
+		const [svc] = tvCrew(special).services;
+		expect([svc.title, svc.time]).toEqual(['Late carol service', '10:30 pm']);
+	});
+
+	it('lists the usual order for a Sunday and none for a special service with none', () => {
+		const orders = tvOrders(
+			[
+				{ name: 'Traditional', time: '11:00', special: false },
+				{ name: 'Late carol service', time: '10:30 pm', special: true }
+			],
+			{},
+			defaultOrders()
+		);
+		expect(orders[0].items?.length).toBeGreaterThan(3);
+		expect(orders[1].items).toBeNull();
 	});
 });

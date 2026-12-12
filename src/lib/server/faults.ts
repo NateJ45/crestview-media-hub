@@ -27,6 +27,7 @@ interface FaultRow {
 	what: string;
 	happened_at: string;
 	service: string;
+	special: string;
 	stopping: number;
 	person: string;
 	state: string;
@@ -46,6 +47,7 @@ const toFault = (r: FaultRow): Fault => ({
 	what: r.what,
 	happenedAt: r.happened_at,
 	service: r.service as FaultService,
+	special: r.special ?? '',
 	stopping: r.stopping === 1,
 	person: r.person,
 	state: r.state as FaultState,
@@ -101,8 +103,8 @@ export async function reportFault(
 	const done = await db
 		.prepare(
 			`INSERT INTO faults (id, gear_id, card, step, what, happened_at, service, stopping, person,
-			 state, created_at, updated_at, updated_by)
-			 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?9
+			 state, created_at, updated_at, updated_by, special)
+			 SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?9, ?16
 			 WHERE (SELECT COUNT(*) FROM faults WHERE person = ?9 AND created_at > ?12) < ?13
 			   AND (SELECT COUNT(*) FROM faults WHERE person = ?9 AND created_at > ?14) < ?15`
 		)
@@ -121,7 +123,8 @@ export async function reportFault(
 			since(3600),
 			FAULT_LIMITS.perHour,
 			since(86400),
-			FAULT_LIMITS.perDay
+			FAULT_LIMITS.perDay,
+			v.special
 		)
 		.run();
 	if (!done.meta?.changes) return { ok: false, reason: 'limited' };
