@@ -1,6 +1,6 @@
 # Public pages lift plan (2026-12-11)
 
-Nathan asked for the public pages (home, `/av`, `/creative`, `/worship`, `/watch`, `/learn`, `/try`) to feel premium and alive, so people want to join a team. On 2026-12-11 the live pages were reviewed at 1440px in the dark theme beside Details references, and nine changes were agreed. This plan is nine steps: one session and one pull request each, in order, each merged and checked live before the next starts (the steps share `src/lib/blocks/registry.ts`, `types.ts`, the page defaults in `src/lib/content/pages/` and `docs/DESIGN.md`).
+Nathan asked for the public pages (home, `/av`, `/creative`, `/worship`, `/watch`, `/learn`, `/try`) to feel premium and alive, so people want to join a team. On 2026-12-11 the live pages were reviewed at 1440px in the dark theme beside Details references, and nine changes were agreed. This plan is eleven steps (nine at first; on 2026-12-12 Nathan asked for each public page to feel distinct and like its own job, not a repeat of home with the same photo gallery section, which reshaped steps 8 and 9 and added 10 and 11): one session and one pull request each, in order, each merged and checked live before the next starts (the steps share `src/lib/blocks/registry.ts`, `types.ts`, the page defaults in `src/lib/content/pages/` and `docs/DESIGN.md`).
 
 Earlier decisions that still hold: no knockout words, zoom runway, pin or snap on the home hero (retired 2026-11-30 for the calmer `film` hero); no tilted pictures (2026-12-05); usable first, effect second.
 
@@ -8,17 +8,19 @@ Earlier decisions that still hold: no knockout words, zoom runway, pin or snap o
 
 Each session updates its own row in its own pull request.
 
-| Step | What                           | PR                                                              | State       |
-| ---- | ------------------------------ | --------------------------------------------------------------- | ----------- |
-| 1    | Home hero team strip           | [#784](https://github.com/NateJ45/crestview-media-hub/pull/784) | done        |
-| 2    | Closing and footer             | [#786](https://github.com/NateJ45/crestview-media-hub/pull/786) | done        |
-| 3    | Numbers band on home           | [#790](https://github.com/NateJ45/crestview-media-hub/pull/790) | done        |
-| 4    | Voices on home                 | [#797](https://github.com/NateJ45/crestview-media-hub/pull/797) | done        |
-| 5    | Teams block in colour          |                                                                 | not started |
-| 6    | "Why it matters" with pictures |                                                                 | not started |
-| 7    | A year, indexed                |                                                                 | not started |
-| 8    | Watch and Learn first screens  |                                                                 | not started |
-| 9    | Shorter `/av`                  |                                                                 | not started |
+| Step | What                               | PR                                                              | State       |
+| ---- | ---------------------------------- | --------------------------------------------------------------- | ----------- |
+| 1    | Home hero team strip               | [#784](https://github.com/NateJ45/crestview-media-hub/pull/784) | done        |
+| 2    | Closing and footer                 | [#786](https://github.com/NateJ45/crestview-media-hub/pull/786) | done        |
+| 3    | Numbers band on home               | [#790](https://github.com/NateJ45/crestview-media-hub/pull/790) | done        |
+| 4    | Voices on home                     | [#797](https://github.com/NateJ45/crestview-media-hub/pull/797) | done        |
+| 5    | Teams block in colour              |                                                                 | not started |
+| 6    | "Why it matters" with pictures     |                                                                 | not started |
+| 7    | A year, indexed                    |                                                                 | not started |
+| 8    | Watch and Learn as their own pages |                                                                 | not started |
+| 9    | AV page as a control room          |                                                                 | not started |
+| 10   | Creative page as a portfolio       |                                                                 | not started |
+| 11   | Worship page as a music programme  |                                                                 | not started |
 
 ## Rules for every step
 
@@ -27,6 +29,7 @@ Each session updates its own row in its own pull request.
 - Usable first: every word is in the server render, nothing is hidden until a script runs, no pin, no snap, no zoom runway. Reduced motion and Save-Data get the still version. Every playing clip has a 44px Pause.
 - Only `--pub-*` spacing and tokens from `src/app.css`. No new hues; team colours come from `TEAM_INFO`; red and green stay status only. No tilted pictures. Captions and counts never name a person.
 - Check 320 to 400px (no sideways scroll), 1440px, both themes, Standard and Large text. Run every gate in the repo `CLAUDE.md` as its own command, including `ui:tokens`, `ui:space`, `ui:a11y` and `ui:walk` against a local preview, and stop every server you start.
+- Steps 8 to 11: each page gets its own centrepiece and its own rhythm. Search Details widely for that page's job (many free searches from different angles: hero, centrepiece, list, transition, footer lead-in), then `get_inspiration` on the picks. Home keeps the photo gallery; a team page uses it only if nothing better fits, and no two pages share the same sequence of section types. Shared parts stay shared: the corners, the Dock, the closing form, the footer and the tokens.
 - Open the PR from an app worktree, turn Auto-fix on, merge when `build` and `test` are green, watch the deploy, open the live page yourself, then update the Status table here and the vault note.
 
 ## Steps
@@ -69,20 +72,36 @@ Each session updates its own row in its own pull request.
 
 ### 7. A year, indexed
 
+- Home only.
 - Now: the photo wall has no structure.
 - Change: a numbered list of the year's events in large type before the wall (`life-<event>` groups), each with a thumbnail; choosing one opens its pictures in the existing dialog. Keep the spread test.
 - Reference: Harvest Hall `9091c9778ee54bc59e0069e3a6a2dc9f`.
 
-### 8. Watch and Learn first screens
+### 8. Watch and Learn as their own pages
 
 - Now: a title and one line on an empty dark screen. A possible fault: the h1 line and `.stage-wrap` stay hidden until an animation runs (seen in a background tab; not confirmed on a real screen).
-- Change: first confirm or rule out the fault on a visible tab and a throttled phone, and make the content visible without the animation. Then lead Watch with the stage itself and recent services as thumbnails, and Learn with its videos.
-- Reference: 108 Supply `0ec00d205dd24794a28ebee51fc9a377`.
+- Change, first screens: confirm or rule out the fault on a visible tab and a throttled phone, and make the content visible without the animation. Then lead Watch with the stage itself and recent services as thumbnails, and Learn with its videos.
+- Change, the whole page: Watch reads as a broadcast page (the stage first, recent services as a selector along the foot or in a side rail, and a schedule line). Learn reads as a lesson index (numbered lessons by job in large type, each with its length and a thumbnail that follows the active row).
+- References: 108 Supply `0ec00d205dd24794a28ebee51fc9a377`. Further starting points: Electra Filmworks `vv6RCiVeskBADYBiCxPz7D`, Robot `VFSLvsLzQXoQpXyfirf30t`, Studio X `ad70a34ccbef4559ab74b332917ca381`, EverWonder Studio `08491176c8774263b343e939c2709fc9`, MyHealthPrac `YiJjpuxhw3jTg9w6J8oqKy`.
 
-### 9. Shorter `/av`
+### 9. AV page as a control room
 
-- Now: about 17,700px tall, ten sections.
-- Change: merge the path, first Sunday and "Sundays you could shadow" sections into one, trim the statement, and re-measure. Aim for under 12,000px at 1440 with nothing a newcomer needs removed.
+- Now: about 17,700px tall, ten sections, with the same photo gallery section as home.
+- Change: the page takes the look of its job. A signal path section (microphone to desk to screens to stream to cameras) replaces the shared photo gallery as the page's centrepiece. The four jobs sit in a framed "deck" with one job in focus at a time. Thin guide lines, corner marks and small readout labels.
+- Still under 12,000px at 1440px, merging the path, first Sunday and "Sundays you could shadow" sections, with nothing a newcomer needs removed.
+- An original look, never a copy of a film or TV interface. Red and green stay status only.
+- Starting points: Studio Alphonse `vv6RCiVeskBADYBiCwnjng`, TTM `bcae94937bc148d5aba5513a38c94f7d`, The Art of Documentary `47a847a035fc4834aef7ce25ae9e0309`, First Frame `YiJjpuxhw3jTg9w6J8vUcG`.
+
+### 10. Creative page as a portfolio
+
+- Change: the pictures are the page. An uneven two-column grid of the team's photographs and film stills with plain captions (what and when, never who), a film strip or contact-sheet section for clips, numbered figures and generous blank space. The sliding three-row gallery is not used here.
+- Starting points: Oliver Bernotat `d42aebebb88f4fe1829557f7c55d8e5d`, Internalities `udH085BpXpcmHhiDl6fgqi`, 'kin `P1Z7m8fgwpF7BuhejjA5AQ`, M. Fisher `WR96wyZF2DPfiVq1Y6PI6D`.
+
+### 11. Worship page as a music programme
+
+- Change: laid out like a concert programme. Band and choir as two billed line-ups of parts (instruments and voices, never names). The week's rhythm (rehearsal, sound check, Sunday) as a dated running order on ruled rows. Warm and typographic, in the worship colour. The "Three ways in" plain boxes go, and there is no shared photo gallery section.
+- `/worship` stays always public.
+- Starting points: No Art `605dd7fe3a404f7ca114cdbdbe23ef76`, Radical Face `YiJjpuxhw3jTg9w6J4r6hI`, Pacôme Pertant `d58d9ab559864605a9fcae1311ee4997`, Paul Kalkbrenner `c49ce6d11a77496c9976bf460e79664d`.
 
 ## Waiting on Nathan
 
