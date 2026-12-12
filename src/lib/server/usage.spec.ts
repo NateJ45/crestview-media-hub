@@ -107,7 +107,8 @@ describe('the usual order page load', () => {
 			week: {},
 			blocking: null,
 			unread: [],
-			docs: { Traditional: [], Contemporary: [] }
+			docs: { Traditional: [], Contemporary: [] },
+			changed: {}
 		});
 	});
 
