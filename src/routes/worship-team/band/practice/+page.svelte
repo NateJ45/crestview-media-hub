@@ -1,10 +1,20 @@
 <script lang="ts">
-	// This week's songs: the band's practice page. One card per Sunday, the playlist as the one lead
+	// Setlists: the band's one page per Sunday (flow audit 8 merged "This week" into it). One card per Sunday, the playlist as the one lead
 	// action (a pattern from Suno's and YouTube Music's playlist screens), then the songs in order
-	// with key, tempo and links on a quiet line under the title. Links only: never lyrics or charts.
+	// with key, tempo and links on a quiet line under the title, and "My key" for a singer on that
+	// service. Links only: never lyrics or charts. Leaders change the list on Plan setlists.
+	import { enhance } from '$app/forms';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Overlay } from '#lib/forms/overlay.svelte.js';
-	import { Badge, Button, Card, EmptyState, Hidden, PageHeader } from '#lib/components/ui/index.js';
+	import {
+		Badge,
+		Button,
+		Card,
+		EmptyState,
+		Field,
+		Hidden,
+		PageHeader
+	} from '#lib/components/ui/index.js';
 	import BandPage from '#lib/components/band/BandPage.svelte';
 	import BandTabs from '#lib/components/band/BandTabs.svelte';
 	import RehearsalBlock from '#lib/components/band/RehearsalBlock.svelte';
@@ -12,19 +22,14 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
-	// "Learned the set" and the choir answer show at once (DESIGN.md "Saves that show at once").
+	// "Learned the set" shows at once (DESIGN.md "Saves that show at once").
 	const learned = new Overlay<boolean>();
-	const choir = new Overlay<string | null>();
-	const choirAnswer = (f: FormData) => {
-		const a = f.get('answer');
-		return a === 'yes' || a === 'no' ? a : null;
-	};
 </script>
 
-<svelte:head><title>Band · This week's songs · Crestview Media &amp; Worship</title></svelte:head>
+<svelte:head><title>Band · Setlists · Crestview Media &amp; Worship</title></svelte:head>
 
 <BandPage>
-	<PageHeader title="Band" lede="This week's songs, the playlist and what to practise." />
+	<PageHeader title="Band" lede="Each Sunday's setlist, the playlist and what to practise." />
 	<BandTabs />
 	{#if form?.message}<p class="adm-meta" role="status">{form.message}</p>{/if}
 
@@ -115,6 +120,19 @@
 								{#if song.notes}
 									<p class="band-note band-dim">{song.notes}</p>
 								{/if}
+								{#if d.mySeat}
+									<form method="POST" action="?/myKey" use:enhance class="cluster">
+										<Hidden fields={{ id: String(song.id) }} />
+										<Field
+											id={`key-${d.key}-${song.id}`}
+											name="songKey"
+											label="My key"
+											value={song.myKey}
+											max={3}
+										/>
+										<Button type="submit" variant="secondary" size="sm">Save my key</Button>
+									</form>
+								{/if}
 							</div>
 						</li>
 					{/each}
@@ -133,40 +151,6 @@
 					<Button type="submit" variant={mine ? 'secondary' : 'primary'}>
 						{mine ? 'Take back "I\'ve learned the set"' : "I've learned the set"}
 					</Button>
-				</form>
-			{/if}
-
-			{#if data.onChoir}
-				{@const sang = choir.shown(d.date, d.choirAnswer ?? null)}
-				<form
-					method="POST"
-					action="?/sing"
-					use:busyEnhance={choir.enhance(d.date, choirAnswer)}
-					class="band-sheet"
-				>
-					<Hidden fields={{ date: d.date }} />
-					<p class="band-note">Can you sing with the choir this Sunday?</p>
-					<div class="band-inline">
-						<Button
-							type="submit"
-							name="answer"
-							value="yes"
-							variant={sang === 'yes' ? 'primary' : 'secondary'}
-						>
-							Yes, I can
-						</Button>
-						<Button
-							type="submit"
-							name="answer"
-							value="no"
-							variant={sang === 'no' ? 'primary' : 'secondary'}
-						>
-							I can't
-						</Button>
-						{#if sang}
-							<Button type="submit" name="answer" value="clear" variant="quiet">Take back</Button>
-						{/if}
-					</div>
 				</form>
 			{/if}
 		</Card>

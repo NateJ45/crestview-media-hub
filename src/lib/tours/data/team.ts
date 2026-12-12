@@ -54,8 +54,8 @@ export const teamTours: Tour[] = [
 			},
 			{
 				target: 'my-more',
-				title: 'Your calendar',
-				body: 'Your calendar is in My details.',
+				title: 'Your away days',
+				body: "Your away days are in When I can't serve.",
 				place: 'top'
 			}
 		]
@@ -504,9 +504,9 @@ export const teamTours: Tour[] = [
 				narrow: { place: 'bottom' }
 			},
 			{
-				target: 'away-dates',
+				target: 'details-dates',
 				title: 'Days away',
-				body: 'Sundays you have said you cannot serve.',
+				body: "How many Sundays you're away; When I can't serve is where you change them.",
 				place: 'left'
 			},
 			{

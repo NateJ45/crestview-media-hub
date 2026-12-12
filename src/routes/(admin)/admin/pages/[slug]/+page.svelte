@@ -206,9 +206,17 @@
 		edit(Math.min(after + 1, meta.blocks.length - 1));
 	}
 
-	function ask(next: Then) {
+	// "What did you change?" is asked on Publish only (flow audit 8): a draft or a preview is
+	// private, so it saves at once.
+	let saveForm = $state<HTMLFormElement>();
+	async function ask(next: Then) {
 		then = next;
-		saveOpen = true;
+		if (next === 'publish') {
+			saveOpen = true;
+			return;
+		}
+		await tick();
+		saveForm?.requestSubmit();
 	}
 
 	const submit: SubmitFunction = ({ action, cancel }) => {
@@ -643,7 +651,13 @@
 	</PageWorkbench>
 
 	<!-- Out of the flow: it holds only hidden fields and the sheet, so it must add no row. -->
-	<form method="POST" action="?/save" style="position: absolute" use:enhance={submit}>
+	<form
+		method="POST"
+		action="?/save"
+		style="position: absolute"
+		use:enhance={submit}
+		bind:this={saveForm}
+	>
 		<input type="hidden" name="meta" value={json} />
 		<input type="hidden" name="baseUpdatedAt" value={base} />
 		<input type="hidden" name="then" value={then} />

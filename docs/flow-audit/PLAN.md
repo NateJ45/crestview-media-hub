@@ -378,6 +378,26 @@ everyone can sign in" stays, because an AV leader with no email still cannot sig
 points at People instead of the Sheet. Left for PR B: the three names for "the order", one page
 per Sunday for the band, one away screen, the editor's landing, page saves, My jobs.
 
+**Done, the second half (PR 815, 2026-12-12).** My jobs opens on the soonest job you are rostered
+for in the next six weeks and not Trained on yet, then what you are learning, then the job you are
+next on. One away screen: My details shows how many Sundays you are away and links to When I
+can't serve; its own away list is gone, and the home footer says "Your away days are in When I
+can't serve" ("calendar" now means the feed or adding a Sunday to your own calendar). The order's
+names are "The usual order" (the template), "This Sunday's order" (once the planner's files are
+in) and the setlist; the worship view of the order shows no booth cues. The band's "This week"
+and "Setlists" are one page per Sunday, "Setlists", with "My key" added; the list page is "Plan
+setlists", a tab only band leaders see. The choir's "Can you sing?" moved off the band's service
+cards to a "Choir this Sunday" card on Worship Overview, named for the Traditional service.
+Editors off the rota land on All content with one line on what they look after. Page saves ask
+"What did you change?" on Publish only; a failed save already opened the first flagged section.
+Decided overnight, check: the choir's service is one constant (`CHOIR_SERVICE`, Traditional, as
+the public Worship page says); the leaders' tab is "Plan setlists" so it does not share a name
+with the page's own "Edit setlists" button. Still open: worship documents and the usual order
+editor in the worship Lead group with "Add a file" (a structure change, Worship 7); to-dos for
+people off the Roster (they are keyed by rota name, so a change of key comes first, left from
+package 1); the pastor's frame still offers the Worship workspace in the switcher and phone bar
+(which frame a pastor should have is Nathan's call, left from package 1).
+
 ## Remove
 
 Gathered from the packages above, so the list of things to take away is in one place.
@@ -398,7 +418,7 @@ Gathered from the packages above, so the list of things to take away is in one p
       rota last changed) or remove it. (Consistency audit, 2026-12-11)
 - [x] (PR 810) "Draft to check" on help cards as volunteers see them. (AV member 12)
 - [x] (PR 810) The "Any job" chip on every Help row. (Worship 11)
-- The band's "This week" tab and the second away screen, once merged.
+- [x] (PR 815) The band's "This week" tab and the second away screen, once merged.
 
 ## Keep as it is
 

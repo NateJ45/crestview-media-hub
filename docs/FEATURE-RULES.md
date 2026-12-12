@@ -68,6 +68,7 @@ point here by name.
 
 ## Accounts (built 2026-11-21)
 
+- An editor off the rota lands on All content (`guestLanding`, flow audit 8), which tells an editor-only person in one line what they look after.
 - Better Auth on D1 (`src/lib/server/auth.ts`, built per origin in `auth-instance.ts`). docs/REFERENCE.md "Accounts" has the flow.
 - Sign-in copy says "on a Crestview team or church staff" (2026-12-11), never only "team". The session hook settles a waiting worship "Bring them in" (`settleBringIn`); it never blocks or fails a sign-in.
 - Eligibility, roles and guards are pure functions in `src/lib/server/access.ts`; `(team)` calls `requireRole(locals, 'volunteer', url)`. Pages read `locals.rota` / layout data `rota`, `role`, `myRoles`.
@@ -106,6 +107,7 @@ point here by name.
 
 ## Learning paths and people (built 2026-11-22)
 
+- My jobs opens on the soonest rostered job (next six weeks, never an away day) the person is not Trained on (`firstJob`'s `ahead`, flow audit 8); keep the order in `training-paths.spec.ts`.
 - One path per job: `documents` kind `path`, slug = job, steps in `meta.steps` (`src/lib/training-paths.ts`, `src/lib/server/training-paths.ts`). Progress is `training_progress` (app-owned, undone never deleted); coordinators sign off the Sunday steps on `/admin/people/<rota name>`. docs/REFERENCE.md "Learning paths and people".
 - A sign-off writes the Training tab ONLY through `setTraining`, only up (`Training` or `Trained`, never `Not trained`), with `expected`. Keep `matrixAfterSignOff` and its tests when touching this. The Training board (`/admin/training?view=board`) is no second path: `boardMove` picks the step and runs this same `signOff`, up only, and refuses a downward move on the server.
 - A leader's step on a volunteer's path names the leaders by first name from Setup C10 (`leaderWords` in `training-paths.ts`, "A leader" when the list is empty) and says "You're ready ... have been told" only when every earlier step is done, which is when `signOffsWaiting` already lists it for them: never send anything new for it, never red, amber or a padlock.
@@ -123,6 +125,7 @@ point here by name.
 ## Public page editor (built 2026-11-22)
 
 - `/admin/pages/<slug>` edits the page document's working copy (DESIGN.md "Page editor"); forms come from the block registry, so a new block type needs no editor code. Every save runs `validatePageMeta` and the picture check on the server; problems go back next to their field (`fieldProblems`).
+- Only Publish asks "What did you change?" (flow audit 8, 2026-12-12): Save draft and Save and preview save at once with no note, and the server refuses only a publish without one.
 - Publishing needs `pages.publish`, and home also `pages.publish.home` (`publishCapsFor`): check it in every action, never by role name. `/preview/<slug>` (pages.edit, no-store, noindex) is the only place a working copy is drawn.
 - "Publish later" (`page_schedule`, `page-schedule.ts`) stores the saved copy as it was; only the 5-minute `/api/pull` publishes it (`runDuePageSchedules`, never throws, re-checks the content and the planner's capability). Public requests never write to D1.
 
@@ -234,6 +237,7 @@ point here by name.
 - Band emails and push (step 5, `server/band-mail.ts`, docs/REFERENCE.md "Worship band rota"): dark unless `bandRota` AND the Worker secret `BAND_EMAILS` is exactly `on` (never create or set it without Nathan); the week, the Friday nudge and leader alerts go only through `sendToMember`, first names only, once each, no backlog on switch-on; the phone notice is the For you kind `band-seat` with fixed words (the place only, never a name). `band_mail` is named only by `band-mail.ts`.
 - Band tours, learning path and help cards (step 7, docs/REFERENCE.md "Worship band rota"): page tours only (never a second welcome tour), a read-only path that never touches `TRAINING_JOBS` or the Training tab, help cards that log no fault, and the setlist fold on This Sunday shows titles and keys only and only while `bandRota` is on.
 - **Shows at once** (2026-12-11, DESIGN.md "Saves that show at once"): on the band pages "I'll be there", "Take back my yes", "I can't make it" (Tell the worship leader), "I can make it after all", "I can do this" on an open seat, the rehearsal answer (`RehearsalBlock`), "I've learned the set", the choir answer, a Sunday marked on Me and an away date taken off all draw before the hub answers and go back with an error toast on a refusal. All are D1 only and email nobody; swaps and Save buttons on Me still wait.
+- **One page per Sunday, the choir on Overview** (flow audit 8, 2026-12-12): Setlists (`/worship-team/band/practice`) is the band's one page per Sunday, with "My key" for a singer on that service (`setSingerKey`, the person is `bandWho(locals)`); the list editor `/worship-team/band/sets` is "Plan setlists" for `band.manage` only and sends everyone else to Setlists. The choir's "Can you sing?" lives only on Worship Overview's "Choir this Sunday" card, named for `CHOIR_SERVICE`; never ask it under a band service again. The worship view of the order (`OrderSheet worship`) never shows booth cues.
 
 ## Worship team (built 2026-11-23)
 
@@ -244,6 +248,7 @@ point here by name.
 
 ## Profiles and team directory
 
+- One away screen (flow audit 8, 2026-12-12): away days are marked only on When I can't serve (`/my/availability`); My details shows the count and links there, and never gets its own away list back. "Calendar" in copy means the feed or adding a Sunday to your own calendar, never away days.
 - docs/REFERENCE.md "Profiles and team directory". `/my/team` and avatars are signed-in team only (`team.directory`, Creative members and leaders too since 2026-12-11): never public, never in a public page block, never for church staff. `/my/details` opens for every `team.directory` holder; off the rota it is their own profile only. The worship team (band and choir, on the Roster or off it) is in it since 2026-12-09: off-Roster people are listed by first name and last initial only, no contacts or words, and never a youth guest (`offRosterTeam`).
 - Leaders see one person once (2026-12-09): the directory panel's "For leaders" (`LeaderGlance`, GET `/my/team/leader`, `rota.read`, `leaderGlance`) is read only, keeps a locked under-18's email off (`sharingIsLocked`), says "Under 18" only to `minors.read` and never reads the guardian; writes stay on `/admin/people/<name>`.
 - The person edited is always `personKey(locals)`, never a form field (the hide action's `person` is the one moderation target, `profiles.moderate`, audited, nothing deleted: some members are minors).
