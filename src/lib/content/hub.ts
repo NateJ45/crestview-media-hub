@@ -84,7 +84,6 @@ export const verse = {
  */
 export const dockItems = [
 	{ href: '/#teams', label: 'Teams', icon: 'layers', section: 'teams' },
-	{ href: '/#pictures', label: 'Pictures', icon: 'image', section: 'pictures' },
 	{ href: '/#first', label: 'Sunday', icon: 'calendar', section: 'first' },
 	{ href: '/#join', label: 'Join', icon: 'plus', section: 'join' }
 ] as const;
@@ -127,7 +126,7 @@ export interface PageDock {
 export const pageDocks: Readonly<Record<string, PageDock>> = {
 	'/': {
 		items: dockItems,
-		sections: ['teams', 'heart', 'pictures', 'first', 'questions', 'join'],
+		sections: ['teams', 'heart', 'first', 'questions', 'join'],
 		owner: { heart: 'teams', questions: 'join' }
 	},
 	// The AV Team page (a control room since public lift step 9): the signal path and jobs deck (#jobs, #bench),

@@ -52,10 +52,25 @@ export const AV_INSIDE: Readonly<Record<string, string>> = {
 	moments: 'sunday'
 };
 
-/** Where an old home hash now lives, or null when home still has it. */
+/**
+ * Home sections taken off the page on 2026-12-12 ("A year at Crestview" and the figures band):
+ * where an old link to one now lands. Used only when the page has no element with that id, so a
+ * stored copy of home that still carries the block keeps it. `pictures` goes to the Creative
+ * page's gallery; `numbers` has no other home, so it is simply dropped (the page stays put).
+ */
+export const HOME_GONE_HASHES: Readonly<Record<string, string | null>> = {
+	pictures: '/creative#gallery',
+	numbers: null
+};
+
+/** Where an old home hash now lives, or null when home still has it (or it has no new place). */
 export function avHashTo(hash: string, search = ''): string | null {
 	const id = hash.replace(/^#/, '');
-	return (AV_HASHES as readonly string[]).includes(id) ? `/av${search}#${id}` : null;
+	if ((AV_HASHES as readonly string[]).includes(id)) return `/av${search}#${id}`;
+	const gone = HOME_GONE_HASHES[id];
+	if (!gone) return null;
+	const [path, section] = gone.split('#');
+	return `${path}${search}#${section}`;
 }
 
 // The Worship workspace moved from /worship to /worship-team (decided 2026-12-09) so /worship is
