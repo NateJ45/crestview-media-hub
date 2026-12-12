@@ -20,6 +20,7 @@ import {
 	archiveCanvas,
 	cancelScheduled,
 	doneReminder,
+	remindOnMessage,
 	editHistory,
 	editMessage,
 	forwardMessages,
@@ -141,6 +142,10 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 			return (await cancelScheduled(env.DB, viewer, b.id))
 				? ok()
 				: bad('That has already gone or been cancelled.');
+		case 'remindmsg': {
+			const r = await remindOnMessage(env.DB, viewer, access, b.id, b.when);
+			return r.ok ? ok({ at: r.at }) : bad(r.message);
+		}
 		case 'reminderdone':
 			await doneReminder(env.DB, viewer, b.id);
 			return ok();

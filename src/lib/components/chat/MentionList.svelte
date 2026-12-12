@@ -2,11 +2,15 @@
 	// "Mentions and replies": the messages that name you, or answer yours, newest first. Each row
 	// says which kind it is in words, where it is, who wrote it (first name) and shows the words as
 	// tokens (never {@html}); the whole row opens the message in its room or thread.
+	import { invalidate } from '$app/navigation';
 	import { tokensOf } from '#lib/chat.js';
+	import { saveMentionRead } from '#lib/chat-me.js';
 	import { shortWhen, toneOf } from '#lib/chat-ui.js';
 	import IconTile from '../ui/IconTile.svelte';
 	import Icon from '../Icon.svelte';
 	import BackLink from '../ui/BackLink.svelte';
+	import Button from '../ui/Button.svelte';
+	import IconButton from '../ui/IconButton.svelte';
 	import EmojiGlyph from './EmojiGlyph.svelte';
 
 	interface Row {
@@ -20,6 +24,7 @@
 		root: number | null;
 		place: string;
 		href: string;
+		read?: boolean;
 	}
 
 	let {
@@ -32,6 +37,22 @@
 	} = $props();
 
 	const now = new Date().toISOString();
+	// Ticks answer at once; the list is read again once the hub has kept them.
+	let ticked = $state<Record<number, boolean>>({});
+	const isRead = (it: Row) => ticked[it.id] ?? !!it.read;
+	const unread = $derived(items.filter((i) => !(ticked[i.id] ?? !!i.read)).length);
+	async function tick(it: Row) {
+		const on = !isRead(it);
+		if (!on) return; // A tick is one way: reading again is what the message itself is for.
+		ticked[it.id] = true;
+		if (await saveMentionRead(it.id)) await invalidate('chat:rooms');
+		else ticked[it.id] = false;
+	}
+	async function tickAll() {
+		for (const i of items) ticked[i.id] = true;
+		if (await saveMentionRead('all')) await invalidate('chat:rooms');
+		else ticked = {};
+	}
 </script>
 
 <section class="mentions" aria-labelledby="mentions-h">
@@ -42,11 +63,14 @@
 			<h1 id="mentions-h">Mentions and replies</h1>
 			<p class="sub">Messages that name you or answer yours, newest first</p>
 		</div>
+		{#if unread > 0}
+			<Button variant="secondary" size="sm" onclick={tickAll}>Mark all as read</Button>
+		{/if}
 	</header>
 	{#if items.length}
 		<ul class="rows">
 			{#each items as it (`${it.id}-${it.kind}`)}
-				<li>
+				<li class="item" class:done={isRead(it)}>
 					<a class="row" href={it.href}>
 						<span class="av" data-hue={toneOf(it.who)} aria-hidden="true">
 							{it.who.slice(0, 1)}
@@ -67,6 +91,11 @@
 						</span>
 						<time class="when" datetime={it.at}>{shortWhen(it.at, now)}</time>
 					</a>
+					{#if isRead(it)}
+						<span class="was">Read</span>
+					{:else}
+						<IconButton icon="check" label="Mark as read" onclick={() => tick(it)} />
+					{/if}
 				</li>
 			{/each}
 		</ul>
@@ -118,7 +147,24 @@
 		list-style: none;
 	}
 	/* One message per row: the writer's initial, what happened and where, then the words. */
+	.item {
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+	}
+	.item.done .row {
+		opacity: 0.7; /* raw-ok: a read row rests, its words stay AA */
+	}
+	.was {
+		flex: none;
+		min-width: var(--s-10);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		text-align: center;
+	}
 	.row {
+		flex: 1;
+		min-width: 0;
 		display: grid;
 		grid-template-columns: auto auto minmax(0, 1fr) auto;
 		grid-template-areas:

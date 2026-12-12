@@ -20,7 +20,8 @@
 
 <script lang="ts">
 	// The room's people column: the people who can read the room (served by /my/chat/people from
-	// the team directory), grouped Leaders first, then each team, each heading with a count. Each
+	// the team directory), grouped Leaders, Online, then Offline, each heading with a count, each group
+	// in name order and nothing else (never ranked). A find field narrows the list by first name. Each
 	// row is the person's face, first name and last initial, a chip, and presence (online, idle or
 	// offline, always in words too). No contact details, never a full name.
 	import { badgeById } from '#lib/badges.js';
@@ -29,6 +30,8 @@
 	import ChatAvatar from './ChatAvatar.svelte';
 	import { contextMenu, type CtxSpec } from '../ui/context-menu.svelte.js';
 	import { rove } from '#lib/chat-keys.js';
+	import { groupMembers } from '#lib/chat-members.js';
+	import Field from '../ui/Field.svelte';
 
 	let {
 		groups,
@@ -40,12 +43,29 @@
 		/** Right-click on a person: what can be done with them (DESIGN.md "Context menus"). */
 		personmenu?: (name: string, pid: string | undefined, el: HTMLElement) => CtxSpec | null;
 	} = $props();
+
+	const uid = $props.id();
+	let find = $state('');
+
+	const sections = $derived(groupMembers(groups, find));
 </script>
 
 <div class="members" data-chat-region="members" use:rove={{ items: 'button.person' }}>
-	{#each groups as g (g.key)}
+	{#if groups.some((g) => g.people.length > 1)}
+		<div class="find">
+			<Field
+				id="{uid}-find"
+				label="Find a member"
+				type="search"
+				hideLabel
+				bind:value={find}
+				placeholder="Find a member"
+			/>
+		</div>
+	{/if}
+	{#each sections as g (g.key)}
 		<section aria-labelledby="mg-{g.key}">
-			<h2 id="mg-{g.key}">{g.label}: {g.people.length}</h2>
+			<h2 id="mg-{g.key}">{g.label}, {g.people.length}</h2>
 			<ul>
 				{#each g.people as p (p.pid || p.name)}
 					<li>
@@ -94,7 +114,11 @@
 			</ul>
 		</section>
 	{:else}
-		<p class="none">People show here once they write in this room.</p>
+		<p class="none" role="status">
+			{find.trim()
+				? 'No one here has that first name.'
+				: 'People show here once they write in this room.'}
+		</p>
 	{/each}
 </div>
 
@@ -104,6 +128,9 @@
 		align-content: start;
 		gap: var(--s-4);
 		padding: var(--s-3) var(--s-2);
+	}
+	.find {
+		padding-inline: var(--s-2);
 	}
 	h2 {
 		margin: 0 0 var(--s-1);

@@ -41,6 +41,7 @@ import {
 	votePoll,
 	listPins,
 	markRead,
+	markThreadRead,
 	markUnreadFrom,
 	movePictureToLibrary,
 	notifyChat,
@@ -49,6 +50,7 @@ import {
 	react,
 	readMessages,
 	reportMessage,
+	setFollow,
 	setHidden,
 	setPinned,
 	takeDown,
@@ -160,7 +162,25 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 					})
 				);
 			}
+			// "Also send to <room>" in a thread: the reply is copied into the room, as an inline reply
+			// to the thread's first message. Same door, same checks, its own rate count.
+			const root = Number(b.replyTo);
+			if (b.alsoSend === true && Number.isSafeInteger(root) && root > 0) {
+				const copy = await postMessage(env.DB, viewer, access, b.body, new Date(), {
+					ref: root,
+					adminEmails: env.ADMIN_EMAILS
+				});
+				if (copy.ok) waitUntil(notifyChat(env, access.roomId, copy.rev));
+			}
 			return json({ ok: true, id: r.id }, { headers: noStore });
+		}
+		case 'follow': {
+			const ok = await setFollow(env.DB, viewer, access, Number(b.root), b.on !== false);
+			return ok ? json({ ok: true }, { headers: noStore }) : bad(POST_WORDS.gone, 400);
+		}
+		case 'threadread': {
+			await markThreadRead(env.DB, viewer, access, Number(b.root), Number(b.last));
+			return json({ ok: true }, { headers: noStore });
 		}
 		case 'vote': {
 			const option = b.option === null || b.option === undefined ? null : Number(b.option);

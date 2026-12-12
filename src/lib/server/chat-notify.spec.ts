@@ -361,12 +361,12 @@ describe('status', () => {
 	});
 	it('is saved for the person only and cleared with empty words', async () => {
 		await setStatus(db, sam, 'Learning the desk', NOW);
-		expect((await statusesFor(db, ['Sam Lee', 'Pat Kim'])).get('Sam Lee')).toBe(
+		expect((await statusesFor(db, ['Sam Lee', 'Pat Kim'], NOW)).get('Sam Lee')).toBe(
 			'Learning the desk'
 		);
-		expect((await statusesFor(db, ['Pat Kim'])).size).toBe(0);
+		expect((await statusesFor(db, ['Pat Kim'], NOW)).size).toBe(0);
 		await setStatus(db, sam, '', NOW);
-		expect((await statusesFor(db, ['Sam Lee'])).size).toBe(0);
+		expect((await statusesFor(db, ['Sam Lee'], NOW)).size).toBe(0);
 	});
 });
 

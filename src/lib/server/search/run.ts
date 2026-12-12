@@ -31,7 +31,9 @@ export async function runSearch(
 	const typed = parseFilters(q);
 	if (hasChatFilters(typed.f)) {
 		const { ranked: _r, ...rest } = await searchChatFiltered(db, scope, typed.words, typed.f, {
-			perGroup: opts.perGroup
+			perGroup: opts.perGroup,
+			// `is:saved` is about the asker's own list: their chat key, never a typed name.
+			person: viewer.chat?.key ?? viewer.rota ?? ''
 		});
 		return { ...rest, q, structured: null, ms: Math.round((performance.now() - start) * 10) / 10 };
 	}

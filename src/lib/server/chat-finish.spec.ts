@@ -8,6 +8,7 @@ import { sundayStatus } from '#lib/chat-crew.js';
 import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { accessForRoom, postMessage, readMessages, type ChatViewer, type OkAccess } from './chat';
+import { saveMessage } from './chat-notify';
 import { archiveCanvas, getCanvas, messageWords, saveCanvas } from './chat-hub';
 import {
 	checklistLine,
@@ -95,6 +96,27 @@ describe('chat search filters', () => {
 		expect(
 			(await db.prepare('SELECT COUNT(*) AS n FROM chat_messages').first<{ n: number }>())?.n
 		).toBeGreaterThan(0);
+	});
+});
+
+describe('chat search modifiers (chat parity package 4)', () => {
+	it("is:saved keeps only the asker's own saved messages, never a typed name", async () => {
+		const jordan = v('Jordan', ['volunteer', 'av:member']);
+		const saved = await saveMessage(db, jordan, linkId);
+		expect(saved.ok).toBe(true);
+		expect(await refs('volunteer', 'is:saved cable')).toEqual([`chat:${linkId}`]);
+		// Someone with nothing saved gets nothing, however it is asked.
+		expect(await refs('coordinator', 'is:saved cable')).toEqual([]);
+		expect(await refs('volunteer', 'is:saved from:robin cable')).toEqual([]);
+	});
+	it('a trailing * matches word starts, as a bound term, and a star alone is plain', async () => {
+		expect((await refs('volunteer', 'cab* has:link')).length).toBeGreaterThan(0);
+		expect(await refs('volunteer', 'zzzq* from:casey')).toEqual([]);
+	});
+	it('every modifier together is still one fixed predicate over rows the person may read', async () => {
+		const r = await refs('volunteer', 'in:team:av from:casey has:link before:2999-01-01 cable*');
+		expect(r).toEqual([`chat:${linkId}`]);
+		expect(await refs('staff', 'in:team:av from:casey has:link cable*')).toEqual([]);
 	});
 });
 

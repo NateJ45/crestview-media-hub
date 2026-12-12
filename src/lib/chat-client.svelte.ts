@@ -29,6 +29,8 @@ export interface Reply {
 	older?: boolean;
 	/** Later messages than the last one are on the hub (this is a page around an old message). */
 	newer?: boolean;
+	/** A reply thread only: the viewer follows it. */
+	following?: boolean;
 }
 
 /** A message on its way: shown at once, dimmed, with Try again if it fails. */
@@ -38,6 +40,8 @@ export interface Pending {
 	replyTo: number | null;
 	/** An inline reply (build A1): the room message this answers. */
 	ref?: number | null;
+	/** A thread reply that is also copied into the room ("Also send to <room>"). */
+	alsoSend?: boolean;
 	failed: boolean;
 	/** A picture on its way (step 5): the prepared file and a local preview of it. */
 	picture?: { blob: Blob; name: string; preview: string; alt?: string; spoiler?: boolean };
@@ -97,6 +101,8 @@ export class Feed {
 	loaded = $state(false);
 	gone = $state(false);
 	mayPost = $state(false);
+	/** A reply thread: does the viewer follow it? Null until the first read. */
+	following = $state<boolean | null>(null);
 	react = $state(false);
 	moderate = $state(false);
 	/** chat.oversee: leaders read what was muted or hidden (a muted person still folds for no one here). */
@@ -242,6 +248,7 @@ export class Feed {
 			}
 			this.unread = d.unread;
 			this.mayPost = d.mayPost;
+			if (this.thread && typeof d.following === 'boolean') this.following = d.following;
 			this.react = d.react;
 			this.moderate = d.moderate;
 			this.oversee = !!d.oversee;
@@ -467,9 +474,16 @@ export class Feed {
 		}
 	}
 
+	/** Settings "mark a room read when I reach the end": set by the room, read by `markRead`. */
+	readAtEnd = false;
+	/** The list is scrolled to its newest message (set by `MessageList`). */
+	atEnd = true;
+
 	/** Tell the hub how far this person has read, and refresh the rail's counts at most every 10s. */
 	markRead() {
 		if (this.thread || this.holdRead || document.visibilityState !== 'visible') return;
+		// "Mark a room read: at the end" (Settings): wait until the reader is at the newest message.
+		if (this.readAtEnd && !this.atEnd) return;
 		const last = untrack(() => this.messages.at(-1)?.id);
 		if (!last) return;
 		// The room's count goes from the list at once; the list itself is read again only once
@@ -479,6 +493,27 @@ export class Feed {
 		void this.post({ op: 'read', last })
 			.then((res) => res.ok && roomRead(this.room))
 			.catch(() => {});
+	}
+
+	/** Follow or unfollow this reply thread (the person's own mark). True when the hub kept it. */
+	async follow(on: boolean): Promise<boolean> {
+		const root = this.thread;
+		if (!root) return false;
+		try {
+			const res = await this.post({ op: 'follow', root, on });
+			if (res.ok) this.following = on;
+			return res.ok;
+		} catch {
+			return false;
+		}
+	}
+
+	/** This person has seen the thread up to its newest reply (their own mark; threads only). */
+	markThreadRead() {
+		const root = this.thread;
+		const last = untrack(() => this.messages.at(-1)?.id);
+		if (!root || !last || document.visibilityState !== 'visible') return;
+		void this.post({ op: 'threadread', root, last }).catch(() => {});
 	}
 
 	/** A reaction or emoji pick counts toward "Recent". Fire and forget. */
@@ -491,9 +526,10 @@ export class Feed {
 	async send(
 		body: string,
 		replyTo: number | null = null,
-		ref: number | null = null
+		ref: number | null = null,
+		alsoSend = false
 	): Promise<SendResult> {
-		this.pending.push({ key: this.nextKey++, body, replyTo, ref, failed: false });
+		this.pending.push({ key: this.nextKey++, body, replyTo, ref, alsoSend, failed: false });
 		const p = this.pending[this.pending.length - 1];
 		return this.deliver(p);
 	}
@@ -608,6 +644,7 @@ export class Feed {
 						body: p.body,
 						...(p.replyTo ? { replyTo: p.replyTo } : {}),
 						...(p.ref ? { ref: p.ref } : {}),
+						...(p.alsoSend ? { alsoSend: true } : {}),
 						...(p.extra ?? {})
 					});
 			if (res.ok) {

@@ -24,7 +24,17 @@ export interface ChatPrefs {
 	sounds: boolean;
 	/** Enter makes a new line and Ctrl+Enter sends (mouse and keyboard; touch is unchanged). */
 	enterNewLine: boolean;
+	/** Emoji skin tone for the picker and reactions: 0 is the plain yellow, 1 to 5 the five tones. */
+	skinTone: number;
+	/** Draw link previews under messages. Off hides the card, never the link. */
+	linkPreviews: boolean;
+	/** When a room counts as read: as soon as it opens, or once the person reaches the end. */
+	readWhen: ReadWhen;
+	/** The member list beside a room is open (the toggle, remembered per person). */
+	membersOpen: boolean;
 }
+
+export type ReadWhen = 'open' | 'end';
 
 export const DEFAULT_PREFS: ChatPrefs = {
 	density: 'cozy',
@@ -36,7 +46,11 @@ export const DEFAULT_PREFS: ChatPrefs = {
 	roomLevel: 'mentions',
 	dmLevel: 'all',
 	sounds: false,
-	enterNewLine: false
+	enterNewLine: false,
+	skinTone: 0,
+	linkPreviews: true,
+	readWhen: 'open',
+	membersOpen: true
 };
 
 const DENSITIES: readonly Density[] = ['cozy', 'compact'];
@@ -71,6 +85,11 @@ export function cleanPrefs(
 	if ('clock24' in raw) out.clock24 = onOff(raw.clock24, out.clock24);
 	if ('sounds' in raw) out.sounds = onOff(raw.sounds, out.sounds);
 	if ('enterNewLine' in raw) out.enterNewLine = onOff(raw.enterNewLine, out.enterNewLine);
+	if (typeof raw.skinTone === 'number' && Number.isInteger(raw.skinTone))
+		out.skinTone = raw.skinTone >= 0 && raw.skinTone <= 5 ? raw.skinTone : out.skinTone;
+	if ('linkPreviews' in raw) out.linkPreviews = onOff(raw.linkPreviews, out.linkPreviews);
+	if (raw.readWhen === 'open' || raw.readWhen === 'end') out.readWhen = raw.readWhen;
+	if ('membersOpen' in raw) out.membersOpen = onOff(raw.membersOpen, out.membersOpen);
 	if ('gifAutoplay' in raw) out.gifAutoplay = onOff(raw.gifAutoplay, out.gifAutoplay);
 	return out;
 }
@@ -124,7 +143,9 @@ export type ChatReach = 'mention' | 'reply' | 'announcement' | 'pinned' | 'plain
  * Highlights adds announcements and pinned messages; All adds every plain message. A mute holds
  * all of it back while it lasts (the caller checks `muted()` first). Pure.
  */
-export function levelPasses(level: Level, reach: ChatReach): boolean {
+export function levelPasses(level: Level, reach: ChatReach, quiet = false): boolean {
+	// Paused or Do not disturb (chat parity package 4): nothing lands, whatever the level says.
+	if (quiet) return false;
 	if (level === 'nothing') return false;
 	if (reach === 'mention' || reach === 'reply') return true;
 	if (reach === 'announcement' || reach === 'pinned')
@@ -281,6 +302,11 @@ export const KEYBINDS: readonly { keys: string[]; does: string; group?: string }
 	},
 	{ keys: ['Esc'], does: 'Mark this room as read (when nothing is open)', group: 'Moving around' },
 	{ keys: ['Shift', 'Esc'], does: 'Mark every room as read', group: 'Moving around' },
+	{
+		keys: ['Ctrl', 'F'],
+		does: 'Search this room and the others you can read (from:, in:, has:file, has:link, before:, after:, is:saved, mic*)',
+		group: 'Moving around'
+	},
 	{ keys: ['Ctrl', '/'], does: 'Show these keys (also ?)', group: 'Moving around' },
 	{ keys: ['?'], does: 'Show these keys (outside the message field)', group: 'Moving around' },
 	{ keys: ['Enter'], does: 'Send (with a mouse and keyboard)', group: 'Writing' },

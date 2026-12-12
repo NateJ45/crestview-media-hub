@@ -81,8 +81,26 @@ async function refusal(res: Response | null): Promise<string | null> {
 }
 
 /** The person's own status words ('' clears it). Null when saved, else the reason. */
-export async function saveStatus(status: string): Promise<string | null> {
-	return refusal(await post({ op: 'status', status }));
+export async function saveStatus(
+	status: string,
+	extra: { emoji?: string; clear?: string } = {}
+): Promise<string | null> {
+	return refusal(await post({ op: 'status', status, ...extra }));
+}
+
+/** Pause notifications ('30m', '1h', '2h', 'tomorrow') or end the pause ('off'). */
+export async function savePause(length: string): Promise<boolean> {
+	return !!(await post({ op: 'pause', for: length }))?.ok;
+}
+
+/** Tick one mention or reply as read on the Mentions page, or all of them. */
+export async function saveMentionRead(id: number | 'all'): Promise<boolean> {
+	return !!(await post({ op: 'mentionread', id }))?.ok;
+}
+
+/** Do not disturb on or off. */
+export async function saveDnd(on: boolean): Promise<boolean> {
+	return !!(await post({ op: 'dnd', on }))?.ok;
 }
 
 /** Save or take back a message on the person's own list. Null when done, else the reason. */

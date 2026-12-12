@@ -9,21 +9,40 @@
 	import { presence } from '#lib/chat-presence.svelte.js';
 	import IconButton from '../ui/IconButton.svelte';
 	import ChatAvatar from './ChatAvatar.svelte';
+	import OwnPanelSheet from './OwnPanelSheet.svelte';
 	const mine = $derived(
-		(page.data.chatMe as { pid?: string; chip?: string; invisible?: boolean } | undefined) ?? {}
+		(page.data.chatMe as
+			| {
+					pid?: string;
+					chip?: string;
+					invisible?: boolean;
+					quiet?: { pausedUntil: string | null; dnd: boolean };
+			  }
+			| undefined) ?? {}
 	);
+	let panel = $state(false);
 	const me = $derived(
 		typeof page.data.rota === 'string' && page.data.rota ? firstNameOf(page.data.rota) : ''
 	);
 	const status = $derived<Presence>(
 		mine.invisible ? 'offline' : mine.pid && presence.map[mine.pid] === 'idle' ? 'idle' : 'online'
 	);
-	const word = $derived(mine.invisible ? 'Invisible' : status === 'idle' ? 'Idle' : 'Online');
+	const word = $derived(
+		mine.quiet?.dnd
+			? 'Do not disturb'
+			: mine.quiet?.pausedUntil
+				? 'Paused'
+				: mine.invisible
+					? 'Invisible'
+					: status === 'idle'
+						? 'Idle'
+						: 'Online'
+	);
 </script>
 
 {#if me}
 	<div class="you">
-		<a class="who" href="/my/chat/settings/profile">
+		<button type="button" class="who" aria-haspopup="dialog" onclick={() => (panel = true)}>
 			<ChatAvatar name={me} pid={mine.pid} presence={status} />
 			<span class="me">
 				<span class="mn">
@@ -32,8 +51,8 @@
 				</span>
 				<span class="ms">{word}</span>
 			</span>
-			<span class="visually-hidden">, chat settings</span>
-		</a>
+			<span class="visually-hidden">, status and notifications</span>
+		</button>
 		<IconButton icon="bell" label="Mentions and replies" href={MENTIONS_HREF} />
 		<IconButton
 			icon="cog"
@@ -42,6 +61,7 @@
 			data-tour="chat-settings"
 		/>
 	</div>
+	<OwnPanelSheet bind:open={panel} />
 {/if}
 
 <style>
