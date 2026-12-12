@@ -84,7 +84,7 @@
 		margin: 0;
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
-		color: var(--pub-accent);
+		color: var(--pub-quiet);
 	}
 	h2 {
 		margin: 0;
