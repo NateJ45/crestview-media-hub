@@ -22,7 +22,13 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { posterFor } from '#lib/poster.js';
 
-	let { id, title, tiles }: { id: string; title: string; tiles: Moment[] } = $props();
+	// `joined`: the band under this one is the same tint and carries on from it (ui:space reads it).
+	let {
+		id,
+		title,
+		tiles,
+		joined = false
+	}: { id: string; title: string; tiles: Moment[]; joined?: boolean } = $props();
 	const headId = $derived(`${id}-h`);
 	const rows = $derived(galleryRows(tiles.length));
 
@@ -142,7 +148,7 @@
 	</button>
 {/snippet}
 
-<section class="mg" {id} aria-labelledby={headId}>
+<section class="mg" {id} aria-labelledby={headId} data-joined={joined ? '' : undefined}>
 	<div class="track" bind:this={track}>
 		<div class="stage" bind:this={stage}>
 			<div class="head">

@@ -31,7 +31,8 @@
 	import { photos } from '#lib/content/photos.js';
 	import { reveal } from '#lib/motion.js';
 
-	let { block }: { block: MomentsBlock } = $props();
+	// `joined` (gallery only): the next band is the same tint and carries on from this one.
+	let { block, joined = false }: { block: MomentsBlock; joined?: boolean } = $props();
 	const headId = $derived(`${block.id}-h`);
 
 	const plan = $derived(
@@ -162,7 +163,7 @@
 
 {#if block.layout === 'gallery'}
 	{@const tiles = galleryMoments(plan.moments)}
-	{#if tiles.length}<MomentsGallery id={block.id} title={block.title} {tiles} />{/if}
+	{#if tiles.length}<MomentsGallery id={block.id} title={block.title} {tiles} {joined} />{/if}
 {:else if block.layout === 'strip'}
 	{#if strip.length}
 		<section

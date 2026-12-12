@@ -15,6 +15,7 @@ import {
 	type BlockType
 } from './types';
 import { FORM_TEAMS, PUBLIC_TEAMS } from '#lib/content/teams.js';
+import { CREDIT_MAX, QUOTE_MAX, VOICES_MAX } from './voices';
 
 export type FieldKind =
 	| 'text'
@@ -574,22 +575,32 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 	},
 	voices: {
 		label: 'What volunteers say',
-		help: 'Up to four short quotes from people on the team. Never a name, never a child.',
+		help: 'Real quotes from people on the team, shown one at a time in large type with Previous and Next. The section stays off the page until there is at least one quote. Only words someone really said, with their say-so; never a child.',
 		fields: [
-			t('title', 'Heading'),
-			later(photo('photo', 'Picture')),
+			t('title', 'Small heading over the quotes'),
+			later(photo('photo', 'Picture beside the quotes (optional)')),
 			items(
 				'items',
-				'Quotes (up to 4)',
+				`Quotes (up to ${VOICES_MAX})`,
 				[
-					long('quote', 'Quote'),
-					t(
-						'role',
-						'Their job and how long',
-						'A job and how long, for example "On Sound for two years". Never a name, never a child.'
-					)
+					{
+						...long(
+							'quote',
+							'What they said',
+							'Their own words, one or two sentences. Leave out the quote marks: the page adds them.'
+						),
+						max: QUOTE_MAX
+					},
+					{
+						...t(
+							'role',
+							'Who said it',
+							'Shown under the quote exactly as you type it: a first name, or a job and how long, for example "Sound, joined this year". Never a surname, never a child. Leave empty to show the quote alone.'
+						),
+						max: CREDIT_MAX
+					}
 				],
-				4
+				VOICES_MAX
 			)
 		]
 	},
