@@ -155,9 +155,9 @@ describe('leader destinations and view tabs', () => {
 		// New people is a view of People; one Enquiries board for both desks (step 3).
 		expect(tabs('people')).toEqual(['People', 'Creative rota', 'Enquiries', 'Roles and teams']);
 		// The band desk is its own destination, led from the Worship workspace (2026-12-10).
-		expect(tabs('band')).toEqual(['Schedule', 'People', 'Choir', 'Sign-ups', 'Setup']);
+		expect(tabs('band')).toEqual(['Band rota', 'Band people']);
 		expect(adminGroupsAll.find((g) => g.key === 'band')?.space).toBe('worship');
-		expect(tabs('academy')).toEqual(['Training', 'Job paths', 'Courses', 'Guides', 'Checklists']);
+		expect(tabs('academy')).toEqual(['Training', 'Courses', 'Guides']);
 		expect(tabs('content')).toEqual(['All content', 'Public pages', 'Pictures', 'Email words']);
 		expect(tabs('insights')).toEqual([
 			'Rota health',
@@ -216,7 +216,7 @@ describe('leader destinations and view tabs', () => {
 		expect(shape(['volunteer', 'editor'])).toEqual({
 			// Team news is weekly work, so it sits in Today (docs/LEADER-PAGES-PLAN.md).
 			Today: ['/admin/news'],
-			Academy: ['/admin/paths', '/admin/courses', '/admin/wiki', '/admin/checklists'],
+			Academy: ['/admin/courses', '/admin/wiki'],
 			Content: ['/admin/content', '/admin/pages', '/admin/media']
 		});
 		// A worship leader also leads a team: People opens on Your team (the destination's door),
@@ -227,13 +227,7 @@ describe('leader destinations and view tabs', () => {
 			Schedule: ['/admin/events'],
 			People: [],
 			Academy: ['/admin/wiki'],
-			Band: [
-				'/admin/worship/band',
-				'/admin/worship/band/people',
-				'/admin/worship/band/choir',
-				'/admin/worship/band/enquiries',
-				'/admin/worship/band/setup'
-			],
+			Band: ['/admin/worship/band', '/admin/worship/band/people'],
 			Content: ['/admin/content'],
 			// Chat oversight: a Worship leader is a chat leader (2026-12-05).
 			Insights: ['/admin/chat']

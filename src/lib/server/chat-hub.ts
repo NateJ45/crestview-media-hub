@@ -1060,6 +1060,13 @@ export async function storeGroupMentions(
 			else if (g === 'this-sunday-crew') {
 				const crews = a.crew ? [a.crew] : await crewRoomsNow(db, now);
 				for (const c of crews) for (const n of c.crew) viaGroup.add(n);
+			} else if (g === 'room') {
+				// Only a leader may ping the whole room; the room's own door still filters below.
+				if (!can(v.roles, 'chat.oversee')) continue;
+				const { results } = await db
+					.prepare(`SELECT rota FROM people WHERE email != '' LIMIT 200`)
+					.all<{ rota: string }>();
+				for (const p of results) viaGroup.add(p.rota);
 			} else if (g === 'leaders') {
 				const { results } = await db
 					.prepare(`SELECT rota FROM people WHERE email != '' LIMIT 200`)
