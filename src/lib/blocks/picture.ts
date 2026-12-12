@@ -269,6 +269,17 @@ export const BLOCK_PICTURES: Record<BlockType, { group: PictureGroup; shapes: Sh
 			['line', 6, 24, 34, 1]
 		]
 	},
+	figures: {
+		group: 'rota',
+		shapes: [
+			['head', 4, 5, 12, 5],
+			['line', 24, 7, 18, 2],
+			['line', 4, 14, 40, 1],
+			['head', 4, 16, 12, 5],
+			['line', 24, 18, 18, 2],
+			['line', 4, 25, 40, 1]
+		]
+	},
 	shadowSundays: {
 		group: 'rota',
 		shapes: [

@@ -163,17 +163,33 @@
 		height: 100%;
 		object-fit: cover;
 	}
-	/* The scrim keeps every word at AA contrast in both themes: the stage colour at 88% over the
-	   whole picture, a little lighter toward the right edge where the picture shows through. The
-	   form's fields are solid, so nothing under them can be seen. */
+	/* The scrim is strong only where words sit straight on the picture: the words column (the left
+	   side from 1024px, the top on a phone). Elsewhere it is light, so the photo plainly reads as a
+	   photo. The form is not on the picture at all: it has its own solid card (`.pic .form`), so its
+	   fields stay AA however bright the photo is. The stage is dark in both themes. Contrast of the
+	   words is measured against the lightest part of the picture behind them (DESIGN.md). */
 	.scrim {
 		position: absolute;
 		inset: 0;
 		background: linear-gradient(
-			100deg,
-			color-mix(in srgb, var(--pub-stage) 94%, transparent) 0%,
-			color-mix(in srgb, var(--pub-stage) 86%, transparent) 100%
+			180deg,
+			color-mix(in srgb, var(--pub-stage) 66%, transparent) 0%,
+			color-mix(in srgb, var(--pub-stage) 64%, transparent) 30%,
+			color-mix(in srgb, var(--pub-stage) 26%, transparent) 55%,
+			color-mix(in srgb, var(--pub-stage) 64%, transparent) 80%,
+			color-mix(in srgb, var(--pub-stage) 68%, transparent) 100%
 		);
+	}
+	/* Over a picture the quiet words are full strength: more contrast than the plain panel needs. */
+	.pic .lede,
+	.pic .facts dd {
+		color: var(--pub-on-stage);
+	}
+	.pic .form {
+		padding: var(--pub-panel-pad);
+		border-radius: var(--r-xl);
+		background: color-mix(in srgb, var(--pub-stage) 92%, var(--pub-on-stage));
+		box-shadow: var(--e-3);
 	}
 	.pic {
 		background: var(--pub-stage);
@@ -271,6 +287,15 @@
 		color: var(--pub-quiet-on-stage);
 	}
 	@media (min-width: 1024px) {
+		.scrim {
+			background: linear-gradient(
+				90deg,
+				color-mix(in srgb, var(--pub-stage) 85%, transparent) 0%,
+				color-mix(in srgb, var(--pub-stage) 80%, transparent) 42%,
+				color-mix(in srgb, var(--pub-stage) 14%, transparent) 70%,
+				color-mix(in srgb, var(--pub-stage) 8%, transparent) 100%
+			);
+		}
 		.panel {
 			min-height: 90vh;
 		}

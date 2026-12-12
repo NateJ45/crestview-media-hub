@@ -437,6 +437,21 @@ export type BenchBlock = Base & {
 	button: Link | null;
 };
 
+/** The counts a figures row can show: two are read live from the bench, two are fixed facts. */
+export const FIGURE_KEYS = ['trained', 'learning', 'jobs', 'teamCount'] as const;
+export type FigureKey = (typeof FIGURE_KEYS)[number];
+
+/** A band of very large totals on ruled rows (home). Counts only, never a name. */
+export type FiguresBlock = Base & {
+	type: 'figures';
+	eyebrow: string;
+	title: string;
+	/** Up to 4. A live count with nothing loaded leaves its row out; no rows leaves the band out. */
+	items: { figure: FigureKey; label: string }[];
+	/** One line under the rows. */
+	note: string;
+};
+
 /** The next Sundays a newcomer could shadow (live, dates and times only). Tiles open TryDialog. */
 export type ShadowSundaysBlock = Base & {
 	type: 'shadowSundays';
@@ -540,6 +555,7 @@ export type Block =
 	| HubPreviewBlock
 	| VoicesBlock
 	| BenchBlock
+	| FiguresBlock
 	| ShadowSundaysBlock
 	| PerksBlock
 	| LiveStageBlock
@@ -559,6 +575,8 @@ export type LiveData = {
 	roles?: { key: JobKey; job: string; sundays: number }[];
 	/** How many people can do each AV job, at the end of the open-roles window (counts only). */
 	bench?: { key: JobKey; job: string; trained: number; learning: number }[];
+	/** Totals behind the bench, for the figures band (counts only). */
+	figures?: { trained: number; learning: number };
 	/** The next Sundays a newcomer could shadow (dates and service times only). */
 	sundays?: {
 		isoDate: string;

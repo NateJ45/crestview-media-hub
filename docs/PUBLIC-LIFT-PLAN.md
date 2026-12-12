@@ -12,7 +12,7 @@ Each session updates its own row in its own pull request.
 | ---- | ------------------------------ | --------------------------------------------------------------- | ----------- |
 | 1    | Home hero team strip           | [#784](https://github.com/NateJ45/crestview-media-hub/pull/784) | done        |
 | 2    | Closing and footer             | [#786](https://github.com/NateJ45/crestview-media-hub/pull/786) | done        |
-| 3    | Numbers band on home           |                                                                 | not started |
+| 3    | Numbers band on home           | [#790](https://github.com/NateJ45/crestview-media-hub/pull/790) | in review   |
 | 4    | Voices on home                 |                                                                 | not started |
 | 5    | Teams block in colour          |                                                                 | not started |
 | 6    | "Why it matters" with pictures |                                                                 | not started |
@@ -87,5 +87,5 @@ Each session updates its own row in its own pull request.
 ## Waiting on Nathan
 
 - Four to six real volunteer quotes, and how each person wants to be credited (step 4).
-- Which extra counts may be shown on home (step 3).
+- Which extra counts may be shown on home (step 3). Shown now: trainings complete and under way (totals behind `/av`'s bench) and the jobs to try. Held back, each needing a new query over people: Sundays served this year, people who started in the last year, people who came back after a first Sunday.
 - Whether to cut a purpose-made three-chapter hero film (step 1 works without it, using the clips already in the library).

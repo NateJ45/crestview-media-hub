@@ -256,6 +256,10 @@ export const CHOICE_WORDS: Record<string, string> = {
 	's-5 m-12': 'Just under half',
 	's-7 m-12': 'Just over half',
 	's-12 m-12': 'The whole width',
+	trained: 'Trainings complete (live)',
+	learning: 'Trainings under way (live)',
+	jobs: 'Jobs to try',
+	teamCount: 'Teams',
 	coordinators: 'The AV leaders',
 	creativeLeads: 'The Creative team leads',
 	worshipLeads: 'The worship leaders'
