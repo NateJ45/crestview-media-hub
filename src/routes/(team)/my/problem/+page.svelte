@@ -2,6 +2,8 @@
 	// Report a problem (Form template with an aside): which day, which service, what happened,
 	// was the livestream affected. The leaders are emailed. Two groups ("When it was", "What happened"), aligned choice tiles, and beside the
 	// form what sending does and the quicker doors (DESIGN.md "Volunteer forms").
+	import { page } from '$app/state';
+	import { clearDraft, keepDraft } from '#lib/form-draft.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { untrack } from 'svelte';
 	import {
@@ -82,6 +84,7 @@
 							id="problem-form"
 							method="POST"
 							use:busyEnhance={{ busy: (b) => (busy = b), reset: false }}
+							use:keepDraft={{ name: 'problem', owner: page.data.draftOwner }}
 						>
 							<FormLayout>
 								<FieldGroup label="When it was">

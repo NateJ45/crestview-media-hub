@@ -82,7 +82,8 @@ can be half in it.
 
 Needs this repo, `npm install`, and `npx wrangler login` (or an API token) for the account.
 
-1. **Pick the date.** `/admin` shows the last good one. Dates are church time.
+1. **Pick the date.** The last good one is on the "Backup" lamp on `/admin` (Today, Overview),
+   and again in the System part of Logs (`/admin/logs`, under Insights). Dates are church time.
 2. **Rehearse on your machine** (nothing live is touched; the backup is only read):
 
 ```powershell
@@ -160,13 +161,11 @@ planner's email), or use your outside copy.
 - **2026-12-10** (before the whole team starts using the hub): the previous night's backup (2026-12-10), read from the real R2 bucket, every table (259 tables, 4,110 rows, migrations to `0205_band_practice.sql`), restored into a scratch local D1 with `--all --apply --persist-to` after applying the migrations to it. The manifest's checksums and row counts matched, and a second dry run compared every row: nothing missing, changed or extra, in every table. The live database was not touched (the bucket was only read). The scratch database and the downloaded files, which hold real names, were deleted afterwards. Slowest part: downloading the 442 files and the migrations. The tables with no rows that day (the band rota, chat extras, events, galleries, shot spots, gear upkeep, songs, todos and so on) restored as empty, as the manifest said.
 
 ```powershell
-npx wrangler d1 migrations apply crestview-media-hub --local --persist-to $env:TEMP
-estore-scratch
+npx wrangler d1 migrations apply crestview-media-hub --local --persist-to $env:TEMP\restore-scratch
 ```
 
 ```powershell
-node scripts/restore-backup.mjs 2026-12-08 --all --apply --persist-to $env:TEMP
-estore-scratch
+node scripts/restore-backup.mjs 2026-12-08 --all --apply --persist-to $env:TEMP\restore-scratch
 ```
 
 ## Steps for Nathan (not done by this change)

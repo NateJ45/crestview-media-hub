@@ -12,6 +12,7 @@ import { leaderFaces } from '#lib/server/leader-faces.js';
 import { getTrainingLinks } from '#lib/server/training-links.js';
 import { getGlossary } from '#lib/server/glossary.js';
 import { publicOrigin } from '#lib/server/origin.js';
+import { ownerMark } from '#lib/server/owner-mark.js';
 import { loadPublicSunday } from '#lib/server/public-sunday.js';
 import type { LayoutServerLoad } from './$types';
 
@@ -26,6 +27,12 @@ export const load: LayoutServerLoad = async ({ depends, locals, url }) => {
 	]);
 	// Reads the library only once a leader photo has been chosen in Hub settings.
 	const faces = await leaderFaces(env.DB, settings.leaderPhotos);
+	// Whose unsent words a long form may keep on this device (form-draft.ts): an opaque mark,
+	// and none on a shared or booth computer. A leader looking as someone has their own.
+	const draftOwner =
+		locals.user && !locals.shared
+			? await ownerMark(locals.actor ? `${locals.user.id}:${locals.rota}` : locals.user.id)
+			: null;
 	return {
 		/** The hub address from PUBLIC_ORIGIN, for canonical and Open Graph tags. */
 		origin: publicOrigin(env, url),
@@ -44,6 +51,7 @@ export const load: LayoutServerLoad = async ({ depends, locals, url }) => {
 		terms,
 		/** Someone on the team is signed in. */
 		signedIn: Boolean(locals.user && locals.rota),
+		draftOwner,
 		/** May edit public pages: the public corner shows "Edit this page". */
 		canEditPages: Boolean(locals.user) && can(locals.roles, 'pages.edit'),
 		/** Their workspace home (church staff included), for the public pages' "Back to the hub". */

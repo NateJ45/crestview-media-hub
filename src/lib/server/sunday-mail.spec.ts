@@ -81,6 +81,11 @@ describe('rota change emails', () => {
 		expect(sent().map((m) => m.to)).toEqual([['sam@example.org']]);
 		expect(sent()[0].text).toContain('/my/settings#email');
 	});
+	it('says nothing to someone taken off the rota', async () => {
+		db.raw.prepare(`UPDATE people SET status = 'Not on rota' WHERE rota = 'Sam'`).run();
+		change('Sam');
+		expect(await run()).toBe(0);
+	});
 	it('waits while the Sunday is still being edited, and never replays old changes', async () => {
 		change('Sam', '2027-03-01T14:55:00.000Z');
 		change('Pat', '2027-02-27T10:00:00.000Z');

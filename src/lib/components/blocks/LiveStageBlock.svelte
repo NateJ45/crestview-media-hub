@@ -20,17 +20,17 @@
 	import { page } from '$app/state';
 	import type { LiveStageBlock } from '#lib/blocks/types.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import StreamProblem from '#lib/components/public/StreamProblem.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import StatusLamp from '#lib/components/ui/StatusLamp.svelte';
 	import { liveEmbedUrl, thisSunday } from '#lib/content/hub.js';
 	import { inWords, serviceMinutes, serviceStatus } from '#lib/service-status.js';
+	import { inStreamWindow } from '#lib/stream-problem.js';
 	import { SERMONS_MAX, type SubsplashLive } from '#lib/subsplash.js';
 	import { withAmPm } from '#lib/team.js';
 
 	let { block, feed }: { block: LiveStageBlock; feed?: SubsplashLive } = $props();
 
-	/** The player shows from this many minutes before a service. */
-	const OPEN_BEFORE = 45;
 	const day = $derived(page.data.sunday ?? thisSunday);
 	const src = $derived(page.data.settings?.liveEmbedUrl ?? liveEmbedUrl);
 
@@ -53,9 +53,7 @@
 	});
 
 	const status = $derived(serviceStatus(now, day));
-	const on = $derived(
-		status.state === 'live' || (status.state === 'next' && status.minutes <= OPEN_BEFORE)
-	);
+	const on = $derived(inStreamWindow(now, day));
 	const live = $derived(!!src && (on || forced));
 	const recent = $derived(feed?.sermons.slice(0, SERMONS_MAX) ?? []);
 	// Picking a recent service puts it on the screen in place of the live player.
@@ -297,6 +295,7 @@
 			</div>
 		</div>
 	{/if}
+	{#if hydrated && on}<StreamProblem />{/if}
 	{#if block.note}<p class="note">{block.note}</p>{/if}
 </section>
 

@@ -18,7 +18,7 @@
 		asking = $bindable(false),
 		stuck = $bindable(false)
 	}: {
-		action: 'signup' | 'signin';
+		action: 'signup' | 'signin' | 'stream';
 		eager?: boolean;
 		/** True while Cloudflare waits for the visitor to tick the box: the form's button says so. */
 		asking?: boolean;
