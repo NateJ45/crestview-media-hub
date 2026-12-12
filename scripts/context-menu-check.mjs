@@ -145,9 +145,10 @@ try {
 	ok(!(await page.locator(MENU).count()), 'and ours stays shut');
 	await page.keyboard.press('Escape');
 
-	// A room with messages (the seed's AV room): a message menu, and selected text.
+	// A room with messages (the seed's AV room, named: the first row is now the empty All teams room):
+	// a message menu, and selected text.
 	// (A room keeps a connection open, so it never goes network-idle: wait for its words.)
-	await page.goto(`${base}${href}`, { waitUntil: 'load' });
+	await page.goto(`${base}/my/chat/r/team%3Aav`, { waitUntil: 'load' });
 	await page.waitForSelector('.bubble .body', { timeout: 15000 }).catch(() => {});
 	await page.waitForTimeout(500);
 	const words = page
