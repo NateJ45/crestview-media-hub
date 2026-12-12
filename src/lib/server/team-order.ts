@@ -4,6 +4,7 @@
 // the template for that service, with the template's cues matched per item (#lib/worship.ts).
 // A Planning Center plan for that Sunday and service (planning-center.ts, only while switched
 // on) wins over the planner's document; the document stays the fallback and is still shown.
+import { specialName } from '#lib/day-services.js';
 import type { JobTone, ServiceName } from '#lib/team.js';
 import { loadThisSunday, type ThisSundayData, type TeamMember } from './team-sundays.js';
 import { docsForSunday, pageDocs, weekDocs, type PageDoc } from './worship-docs.js';
@@ -55,6 +56,13 @@ export interface OrderPageData {
 	unread: ServiceName[];
 	/** The leader's words from a recent publish of the usual order, per service ("Changed: ..."). */
 	changed: Partial<Record<ServiceName, { note: string; at: string }>>;
+	/**
+	 * The special service's name when the day holds nothing else: it has its own order (from
+	 * its documents) or none, never the usual Sunday's. Null on an ordinary day.
+	 */
+	special: string | null;
+	/** The usual Sunday within a week after a special one, to open its order; null otherwise. */
+	regular: string | null;
 }
 
 /**
@@ -157,5 +165,21 @@ export async function loadOrder(
 			};
 		}
 	}
-	return { date: t.date, teams, served, mine, usual, week, blocking, unread, docs, changed };
+	const special =
+		t.rows.length && t.rows.every((r) => r.special) ? specialName(t.rows[0].note) : null;
+	const regular = special && t.date ? ((await regularDayAfter(db, t.date))?.regular ?? null) : null;
+	return {
+		date: t.date,
+		teams,
+		served,
+		mine,
+		usual,
+		week,
+		blocking,
+		unread,
+		docs,
+		changed,
+		special,
+		regular
+	};
 }

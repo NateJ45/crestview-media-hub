@@ -207,6 +207,7 @@ describe('problem form', () => {
 			'Not sure'
 		]);
 		expect(problemServices(null)[0]).toBe('Traditional service');
+		expect(problemServices(null, ['Late carol service'])).toContain('Late carol service');
 	});
 	it('builds an id payload, or other: true for another day; anonymous only when ticked', () => {
 		const a = problemPayload('Sam', good, { days, services });

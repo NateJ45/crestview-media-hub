@@ -18,23 +18,31 @@
 		FAULT_SERVICES,
 		FAULT_WHAT_MAX,
 		serviceChoiceWords,
-		type FaultProblems,
-		type FaultService
+		SPECIAL_CHOICE,
+		type FaultProblems
 	} from '#lib/faults.js';
+	import { currentService, type DayService } from '#lib/day-services.js';
 	import { expand, rise } from '#lib/motion.js';
-	import { serviceStatus } from '#lib/service-status.js';
 
 	let {
 		open = $bindable(false),
 		itemName,
+		today = [],
 		onsent
-	}: { open?: boolean; itemName: string; onsent: (message: string) => void } = $props();
+	}: {
+		open?: boolean;
+		itemName: string;
+		/** Today's services (empty on any other day): the one on now is picked. */
+		today?: DayService[];
+		onsent: (message: string) => void;
+	} = $props();
 
 	const formId = 'fault-form';
 
 	let what = $state('');
 	let happenedAt = $state('');
-	let service = $state<FaultService>('');
+	/** '', 'Traditional', 'Contemporary' or "special:<name>". */
+	let service = $state('');
 	let stopping = $state('');
 	let busy = $state(false);
 	let problems = $state<FaultProblems>({});
@@ -44,13 +52,18 @@
 	/** Set once the report is in: the sheet then shows it instead of the form. */
 	let receipt = $state<{ message: string; said: string } | null>(null);
 
-	// The service on now, else the next one today, from the church clock; none otherwise.
-	function guessService(): FaultService {
-		const sunday = page.data.sunday;
-		if (!sunday) return '';
-		const s = serviceStatus(new Date(), { isoDate: sunday.isoDate, services: sunday.services });
-		if (!s.service || s.days !== 0 || s.state === 'off') return '';
-		return FAULT_SERVICES.find((x) => x === s.service?.name) ?? '';
+	const choiceFor = (s: DayService) => (s.special ? `${SPECIAL_CHOICE}${s.name}` : s.name);
+	const specials = $derived(today.filter((s) => s.special));
+	const choices = $derived([
+		...FAULT_SERVICES.filter(Boolean).map((s) => ({ value: s, label: serviceChoiceWords[s] })),
+		...specials.map((s) => ({ value: choiceFor(s), label: s.name })),
+		{ value: '', label: serviceChoiceWords[''] }
+	]);
+
+	// The service on now, else the next one today, else the last; none on any other day.
+	function guessService(): string {
+		const s = currentService(new Date(), today);
+		return s ? choiceFor(s) : '';
 	}
 
 	// "Now" and the service guess are filled in each time the sheet opens. Closing (the Done
@@ -92,9 +105,10 @@
 		});
 		return `${day} ${time}`;
 	}
-	function serviceWords(s: FaultService): string {
+	function serviceWords(s: string): string {
 		if (!s) return 'no service';
-		const time = page.data.sunday?.services.find((x) => x.name === s)?.time;
+		if (s.startsWith(SPECIAL_CHOICE)) return s.slice(SPECIAL_CHOICE.length);
+		const time = today.find((x) => x.name === s)?.time;
 		return `${time ?? s} service`;
 	}
 	const summary = $derived(`${whenWords(happenedAt)}, ${serviceWords(service)}`);
@@ -207,14 +221,14 @@
 					/>
 					<fieldset id="fault-service">
 						<legend>Which service?</legend>
-						{#each FAULT_SERVICES as s (s)}
+						{#each choices as c (c.value)}
 							<ChoiceChip
 								type="radio"
 								name="service"
-								value={s}
-								label={serviceChoiceWords[s]}
-								checked={service === s}
-								onchange={() => (service = s)}
+								value={c.value}
+								label={c.label}
+								checked={service === c.value}
+								onchange={() => (service = c.value)}
 							/>
 						{/each}
 						{#if problems.service}<p class="err">{problems.service}</p>{/if}

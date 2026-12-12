@@ -152,6 +152,17 @@ describe('faults', () => {
 			]);
 	});
 
+	it('keeps a special service by its name, and stores it', async () => {
+		const clean = cleanFaultInput(
+			{ what: 'x', stopping: 'no', service: 'special:Late carol service' },
+			NOW
+		);
+		expect(clean).toMatchObject({ value: { service: '', special: 'Late carol service' } });
+		const mic = await addMic();
+		await report(mic, { service: 'special:Late carol service' });
+		expect((await listFaults(db))[0]).toMatchObject({ service: '', special: 'Late carol service' });
+	});
+
 	it('counts per item so repeat offenders come first', async () => {
 		const a = await addMic();
 		const b = await addMic({ name: 'Camera 1', kind: 'camera' });

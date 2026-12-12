@@ -4,12 +4,18 @@
 // in a room may show: first names and jobs only, never contacts, away dates, confirmations,
 // standby, learning or "you". Tested in booth-tv.spec.ts.
 import { firstName } from '#lib/recap.js';
+import { timeIn } from '#lib/special-services.js';
+import { specialName } from '#lib/day-services.js';
+import type { DayService } from '#lib/day-services.js';
+import { numbered, type ServiceOrder } from '#lib/content/order.js';
 import type { JobTone } from '#lib/team.js';
 
 /** The part of This Sunday's team data (`loadThisSunday`) the TV reads. */
 interface TeamDay {
 	date: string | null;
 	rows: {
+		special?: boolean;
+		note?: string;
 		groups: {
 			title: string;
 			time: string | null;
@@ -25,6 +31,8 @@ export interface TvCrewMember {
 	tone: JobTone;
 	/** First name; '' while the job is still needed. */
 	first: string;
+	/** Has tapped "I'm here"; left out when arrivals are not being counted today. */
+	here?: boolean;
 }
 
 export interface TvService {
@@ -42,20 +50,49 @@ export interface TvCrew {
 }
 
 /** The day's team as the TV shows it: first names and jobs, nothing else. */
-export function tvCrew(team: TeamDay): TvCrew {
+export function tvCrew(team: TeamDay, arrived?: ReadonlySet<string> | null): TvCrew {
 	const services = team.rows.flatMap((row) =>
 		row.groups.map((g) => ({
-			title: g.title,
-			time: g.time,
+			// A special service is named by its own note, never as one of the usual two.
+			title: row.special ? specialName(row.note ?? '') : g.title,
+			time: row.special ? timeIn(row.note ?? '') || g.time : g.time,
 			room: g.room,
 			crew: g.members.map((m) => ({
 				role: m.role,
 				tone: m.tone,
-				first: m.needed ? '' : firstName(m.name)
+				first: m.needed ? '' : firstName(m.name),
+				...(arrived && !m.needed ? { here: arrived.has(m.name) } : {})
 			}))
 		}))
 	);
 	return { date: team.date, services };
+}
+
+/** One service's order as the screen lists it; `items` null = a special service with none. */
+export interface TvOrder extends DayService {
+	items: { n: number; title: string; section: string }[] | null;
+}
+
+/**
+ * The day's orders, while there is no run of service to follow: this week's when its order of
+ * worship came in, else the usual one. A special service shows its own or nothing.
+ */
+export function tvOrders(
+	services: DayService[],
+	week: Partial<Record<string, { order: ServiceOrder }>>,
+	usual: Record<string, ServiceOrder>
+): TvOrder[] {
+	return services.map((s) => {
+		const order = s.special
+			? (week.Traditional ?? week.Contemporary)?.order
+			: (week[s.name]?.order ?? usual[s.name]);
+		return {
+			...s,
+			items: order
+				? numbered(order).map((i) => ({ n: i.n, title: i.title, section: i.section }))
+				: null
+		};
+	});
 }
 
 /** "Sunday, December 6" for the header, from an ISO date (no time zone shift). */
@@ -72,3 +109,6 @@ export function tvDate(iso: string | null): string {
 
 /** How often the TV reloads the crew and lamps while nothing is live (the run polls itself). */
 export const TV_REFRESH_MS = 5 * 60_000;
+
+/** How often it reloads on the day, so someone's "I'm here" shows soon. */
+export const TV_ARRIVALS_MS = 30_000;

@@ -99,6 +99,8 @@ describe('the usual order page load', () => {
 	it('has no date and no teams when the rota is empty', async () => {
 		const o = await loadOrder(db, 'Sam', '2099-01-01');
 		expect(o).toEqual({
+			special: null,
+			regular: null,
 			date: null,
 			teams: { Traditional: null, Contemporary: null },
 			served: [],

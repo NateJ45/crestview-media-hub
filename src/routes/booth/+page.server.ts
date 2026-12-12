@@ -9,7 +9,13 @@ import { todayIso } from '#lib/server/db.js';
 import { liveState } from '#lib/server/live-view.js';
 import { liveTeamDay } from '#lib/server/live-page.js';
 import { loadThisSunday } from '#lib/server/team-sundays.js';
-import { tvCrew } from '#lib/booth-tv.js';
+import { tvCrew, tvOrders } from '#lib/booth-tv.js';
+import { arrivalsOn } from '#lib/arrivals.js';
+import { dayServices } from '#lib/day-services.js';
+import { arrivalsOnDate } from '#lib/server/arrivals.js';
+import { getMeta, servicesInRange } from '#lib/server/db.js';
+import { loadOrder } from '#lib/server/team-order.js';
+import { sundayShelved } from '#lib/sunday-shelf.js';
 import type { PageServerLoad } from './$types';
 
 export const prerender = false;
@@ -27,5 +33,20 @@ export const load: PageServerLoad = async ({ locals, url, depends, setHeaders })
 	]);
 	// No awayNames: a TV in a room shows nobody's away dates.
 	const team = await loadThisSunday(env.DB, locals.rota ?? '', day);
-	return { live, crew: tvCrew(team) };
+	const date = team.date;
+	const today = todayIso();
+	const [arrivals, rows, meta, order] = await Promise.all([
+		arrivalsOn(env) && date === today ? arrivalsOnDate(env.DB, today) : null,
+		date ? servicesInRange(env.DB, date, date) : [],
+		getMeta(env.DB),
+		// While live run is shelved there is no run to follow: the screen lists the order.
+		sundayShelved('live-run') && date ? loadOrder(env.DB, '', today, team) : null
+	]);
+	const arrived = arrivals ? new Set(arrivals.map((a) => a.person)) : null;
+	return {
+		live,
+		crew: tvCrew(team, arrived),
+		counting: !!arrivals,
+		orders: order ? tvOrders(dayServices(rows, meta?.setup), order.week, order.usual) : null
+	};
 };

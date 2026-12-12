@@ -25,6 +25,8 @@ export interface RailSunday {
 	confirmed: boolean;
 	/** A newcomer's planned first Sunday: they are watching the job, there is nothing to confirm. */
 	shadow?: boolean;
+	/** Today only: they have tapped "I'm here". */
+	here?: boolean;
 }
 
 /** A live run right now (live-run.ts), cut down for the rail: the run, not the schedule. */
@@ -177,7 +179,11 @@ export function sundayChip(s: RailSunday): Chip {
 }
 
 /** The "I'll be there" mark beside the chip. "Not answered yet" is calm and neutral, never red. */
-export function beThereWords(confirmed: boolean): { text: string; tone: 'ok' | 'neutral' } {
+export function beThereWords(
+	confirmed: boolean,
+	here = false
+): { text: string; tone: 'ok' | 'neutral' } {
+	if (here) return { text: "You're here", tone: 'ok' };
 	return confirmed
 		? { text: "I'll be there", tone: 'ok' }
 		: { text: 'Not answered yet', tone: 'neutral' };

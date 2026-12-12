@@ -23,10 +23,13 @@ export interface ServiceStatus<S extends ServiceLike = ServiceLike> {
 	days: number;
 }
 
-/** Sheet times are a 12-hour clock without am/pm; services run 7:00 to 6:59. */
+/** Sheet times are a 12-hour clock without am/pm; services run 7:00 to 6:59. A special
+ *  service's time comes from its note and says which ("10:30 pm"), so that wins. */
 export function serviceMinutes(time: string): number {
-	const [h, m] = time.split(':').map(Number);
-	return (h < 7 ? h + 12 : h) * 60 + (m || 0);
+	const [h, m] = time.split(':').map((part) => parseInt(part, 10));
+	const half = /([ap])\.?m/i.exec(time)?.[1].toLowerCase();
+	const hour = half ? (h % 12) + (half === 'p' ? 12 : 0) : h < 7 ? h + 12 : h;
+	return hour * 60 + (m || 0);
 }
 
 /** The church's date (YYYY-MM-DD) and minutes past midnight for a moment. */

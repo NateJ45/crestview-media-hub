@@ -470,6 +470,10 @@ Into package 3 (leader pages on a phone):
 - **Change** the leader phone bar to wrap its labels in Large text, and fix the enquiry stage
   strip, news chips and "What happens" tip, which are cut or overlap there. (Round 2, 15)
 
+Done (round 2 session A, 2026-12-12). Decided, check: on a phone the enquiries "What happens" info
+button moved into the header's More menu, because its tip covered the words above it; list views
+of up to four chips wrap at every size.
+
 Into package 4 (Sunday morning):
 
 - **Move** "Here at the booth" to the top of `/admin` on a service day, and keep Needs you to
@@ -482,6 +486,25 @@ Into package 4 (Sunday morning):
   Sunday's, and show an empty job as "Open" rather than "?". (Round 2, 11)
 - **Change** the top rail to update with "I'm here". (Round 2, 15)
 - **Add** a quiet "Started" state to the member's Sunday card and the booth screen once the service time passes; today nothing on any screen changes when the service begins. (Round 2, 6)
+
+Done (round 2 session A, 2026-12-12). Decided, check:
+
+- "That morning" runs from midnight until the day's last service is over.
+- Needs you folds every row that is not today's, including ones where someone is waiting; the
+  Later line says how many of those are waiting.
+- The booth screen shows first names with "Here" or "Not yet" to anyone who may open it, only
+  while arrivals are counted.
+- The member's card keeps its red Live lamp for the usual services and adds the quiet "Started"
+  only where it had no lamp (a special service).
+- "Open" replaces "?" and "Someone needed" on chips, faces and the order page; longer text on
+  `/go` and the worship tiles still says "Someone needed".
+- A special service with no order offers "See Sunday's usual order"; This Sunday hides the usual
+  order strip that day.
+- After the last service, the problem and fault forms still pick that last one.
+
+Not walked in a browser: a local signed-in server was not available in that session (the settings
+file it needs was blocked). The booth screen was drawn on its own at six sizes; the rest rests on
+tests and CI's walk.
 
 Into package 5 (one week, across teams):
 

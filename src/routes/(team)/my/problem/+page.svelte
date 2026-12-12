@@ -25,11 +25,20 @@
 
 	const typed = untrack(() => (form && 'values' in form ? form.values : null));
 	let day = $state(untrack(() => typed?.day ?? data.day));
-	let service = $state(typed?.service ?? '');
+	let service = $state(untrack(() => typed?.service ?? data.service));
+	// Today's service was picked for them: it goes if they move to an earlier day.
+	let chose = $state(!!typed);
 	let what = $state(typed?.what ?? untrack(() => data.prefill));
 	let stream = $state(typed?.stream ?? '');
 	let anonymous = $state(typed?.anonymous ?? false);
 	let busy = $state(false);
+
+	$effect(() => {
+		const d = day;
+		untrack(() => {
+			if (!chose && data.service) service = d === data.day ? data.service : '';
+		});
+	});
 
 	const failed = $derived(form?.state ? { message: form.message ?? '' } : null);
 	const sent = $derived(!!form && 'sent' in form);
@@ -94,7 +103,10 @@
 												label={o}
 												shape="tile"
 												checked={service === o}
-												onchange={() => (service = o)}
+												onchange={() => {
+													service = o;
+													chose = true;
+												}}
 											/>
 										{/each}
 									</ChoiceGroup>
