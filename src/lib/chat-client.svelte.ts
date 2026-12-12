@@ -416,6 +416,24 @@ export class Feed {
 		return (await messageOf(res)) ?? 'That did not work. Try again.';
 	}
 
+	/** Edit your own words in place (the same door as the Edit sheet: the hub keeps the earlier words). */
+	async edit(id: number, body: string): Promise<string | null> {
+		try {
+			const res = await fetch('/my/chat/hub', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ op: 'edit', room: this.room, id, body })
+			});
+			if (res.ok) {
+				await this.load();
+				return null;
+			}
+			return (await messageOf(res)) ?? 'That did not work. Try again.';
+		} catch {
+			return 'That did not work. Check your connection and try again.';
+		}
+	}
+
 	/** A leader copies a picture into the media library as a draft. The answer is words. */
 	async movePicture(id: string): Promise<string> {
 		try {

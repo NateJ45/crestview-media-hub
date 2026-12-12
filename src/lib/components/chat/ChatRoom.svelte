@@ -199,6 +199,34 @@
 
 	// ---------- people and cards ----------
 
+	// One drop overlay for the whole room: a file dragged anywhere over it is added to the bar.
+	let dropping = $state(false);
+	let dragDepth = 0;
+	const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
+	function dragIn(e: DragEvent) {
+		if (!hasFiles(e) || !composer?.acceptsFiles()) return;
+		e.preventDefault();
+		dragDepth++;
+		dropping = true;
+	}
+	function dragOver(e: DragEvent) {
+		if (!hasFiles(e) || !composer?.acceptsFiles()) return;
+		e.preventDefault();
+	}
+	function dragOut(e: DragEvent) {
+		if (!hasFiles(e)) return;
+		dragDepth = Math.max(0, dragDepth - 1);
+		if (!dragDepth) dropping = false;
+	}
+	function dropIn(e: DragEvent) {
+		dragDepth = 0;
+		dropping = false;
+		const list = [...(e.dataTransfer?.files ?? [])];
+		if (!list.length || !composer?.acceptsFiles()) return;
+		e.preventDefault();
+		composer.takeFiles(list);
+	}
+
 	// The people who can read this room, from /my/chat/people (the team directory, grouped Leaders
 	// first, then each team). Until that answers (or offline), the first names already seen here.
 	const people = $derived(
@@ -260,6 +288,22 @@
 				}))
 			: [{ key: 'here', label: 'In this room', people: people.map((name) => ({ name })) }]
 	);
+	// The bar's `@` list: everyone who can read this room, and who wrote here lately (newest first).
+	const suggestPeople = $derived(
+		groups
+			.flatMap((g) => g.people)
+			.filter((p) => !!p.name)
+			.map((p) => ({ name: p.name, pid: p.pid, chip: p.chip, presence: p.presence }))
+	);
+	const recentWriters = $derived([
+		...new Set(
+			feed.messages
+				.slice()
+				.reverse()
+				.map((m) => m.who)
+		)
+	]);
+
 	// Direct messages: on while chatDirect is on and this person may have them (the layout says).
 	// A room with a voice call keeps Join voice in the bar's voice slot; any other room records
 	// voice messages there instead (build A2).
@@ -651,7 +695,19 @@
 	{/if}
 
 	<div class="panes">
-		<div class="main">
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div
+			class="main"
+			ondragenter={dragIn}
+			ondragover={dragOver}
+			ondragleave={dragOut}
+			ondrop={dropIn}
+		>
+			{#if dropping}
+				<div class="dropveil" aria-hidden="true" in:rise>
+					<p>Drop to add to {room.dm ? room.label : `#${room.label}`}</p>
+				</div>
+			{/if}
 			{#if feed.gone}
 				<p class="closed">This room is not available.</p>
 			{:else}
@@ -737,6 +793,13 @@
 										? `Message ${room.label}`
 										: `Message #${room.label}`}
 							{names}
+							people={suggestPeople}
+							recent={recentWriters}
+							{me}
+							mayRoom={feed.oversee}
+							commands={!embedded}
+							ownDrop={false}
+							onedit={() => list?.editLast() ?? false}
 							voice={embedded || !voiceRoom ? undefined : composerVoice}
 							voiceNotes={!voiceRoom}
 							onextra={(body, extra, words, ref) => posted(feed.sendWith(body, extra, words, ref))}
@@ -1091,11 +1154,33 @@
 		display: flex;
 	}
 	.main {
+		position: relative;
 		flex: 1;
 		min-width: 0;
 		min-height: 0;
 		display: flex;
 		flex-direction: column;
+	}
+	/* One overlay over the message area while a file is dragged over the room. */
+	.dropveil {
+		position: absolute;
+		inset: var(--s-2);
+		z-index: var(--z-menu);
+		display: grid;
+		place-items: center;
+		border-radius: var(--r-lg);
+		background: color-mix(in srgb, var(--card) 88%, transparent);
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--acc);
+		pointer-events: none;
+	}
+	.dropveil p {
+		margin: 0;
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-sm);
+		background: var(--accbg);
+		color: var(--ink);
+		font-size: var(--t-md);
+		font-weight: var(--w-semi);
 	}
 	.crew {
 		flex: none;
