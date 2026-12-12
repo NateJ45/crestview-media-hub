@@ -377,7 +377,7 @@
 			{/if}
 		{/if}
 		<p class="hint">
-			Seen by leaders and admins only. Kept in the hub, not the Sheet.
+			Seen by leaders and admins only. Kept in the hub.
 			<a href="/admin/people/under-18">What the hub does for under 18s</a>
 		</p>
 	</Card>
