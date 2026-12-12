@@ -308,6 +308,8 @@ export type MomentsBlock = Base & {
 	featured?: number;
 	/** band: a lead picture and two beside it; strip: a swipe strip; gallery: rows that slide as you scroll, each picture opens bigger. Missing = band. */
 	layout?: 'band' | 'strip' | 'gallery';
+	/** gallery only: show = a numbered index of the year's events (ruled rows, a thumbnail each) before the wall; each row opens that event's pictures. Missing = hide. */
+	index?: 'show' | 'hide';
 };
 
 export type ManifestoBlock = Base & {

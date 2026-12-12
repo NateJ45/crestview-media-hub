@@ -447,7 +447,8 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				12,
 				'The first few items. Leave empty for 8.'
 			),
-			later(sel('layout', 'How it looks', ['band', 'strip', 'gallery'], true))
+			later(sel('layout', 'How it looks', ['band', 'strip', 'gallery'], true)),
+			later(sel('index', 'Index of the year (gallery only)', ['hide', 'show'], true))
 		]
 	},
 	manifesto: {

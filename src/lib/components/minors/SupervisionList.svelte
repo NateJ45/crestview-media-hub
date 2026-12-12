@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { scheduleWeek } from '#lib/schedule-link.js';
+	import { firstSundayHref } from '#lib/first-sunday.js';
 	// "Check supervision" (the heading): a prompt for a person to decide about. Calm (never red), no policy
 	// words, and each line links to where the day is looked after.
 	import { IconTile, ListRow } from '../ui/index.js';
@@ -9,7 +10,7 @@
 
 	const hrefOf = (f: SupervisionFlag) =>
 		f.kind === 'pair'
-			? `/admin/people/${encodeURIComponent(f.people[0])}#first-sunday`
+			? firstSundayHref(f.people[0])
 			: f.kind === 'event'
 				? `/admin/events?crew=${encodeURIComponent(f.event ?? '')}`
 				: scheduleWeek(f.date);

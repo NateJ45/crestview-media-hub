@@ -148,15 +148,28 @@
 		);
 
 	const FREE = 'Trained and free';
+	const TEAM = 'Creative team';
 	const OTHERS = 'Everyone else';
+	// Photo and Video list the Creative team first (the one list, rota-teams.ts creativeTeam), trained
+	// and free first; the rest of the Roster waits behind "Show everyone" (flow audit package 6).
+	const team = $derived(new Set(data.creativeTeam ?? []));
+	let everyone = $state(false);
 	/** One name as a choice for a job on a Sunday: its group, and the reason in its label. */
 	function nameOption(s: Svc, slot: SlotKey, v: string, label: string) {
 		if (v === NOT_NEEDED || !data.facts[v]) return { value: v, label };
+		const creative = isCreativeSlot(slot);
+		const outside = creative && !team.has(v);
+		const rest = creative && !outside ? TEAM : OTHERS;
 		const w = warnings(s, slot, v);
 		if (w.length)
-			return { value: v, label: `${label}, ${WARNING_SHORT[w[0]]}`, group: OTHERS, plain: label };
+			return {
+				value: v,
+				label: `${label}, ${WARNING_SHORT[w[0]]}`,
+				group: outside ? OTHERS : rest,
+				plain: label
+			};
 		const trained = data.facts[v].levels[SLOT_TRAINING[slot]] === 'Trained';
-		return { value: v, label, group: trained ? FREE : OTHERS };
+		return { value: v, label, group: trained && !outside ? FREE : rest };
 	}
 	/** The Sheet's list stays the allowed set; trained and free names come first in their group. */
 	function slotOptions(s: Svc, slot: SlotKey) {
@@ -169,8 +182,13 @@
 				: [NOT_NEEDED, ...data.names];
 		const named = list
 			.filter((v) => v !== '' && !(creative && v === NOT_NEEDED))
+			// Off the Creative team: only with "Show everyone", or when already in the cell.
+			.filter(
+				(v) => !creative || everyone || !team.size || team.has(v) || v === (s.slots[slot] ?? '')
+			)
 			.map((v) => nameOption(s, slot, v, creative ? v : shown(v)));
-		const rank = (o: { group?: string }) => (o.group === FREE ? 1 : o.group === OTHERS ? 2 : 0);
+		const rank = (o: { group?: string }) =>
+			o.group === FREE ? 1 : o.group === TEAM ? 2 : o.group === OTHERS ? 3 : 0;
 		return [
 			{ value: '', label: creative ? 'Nobody' : 'Needed' },
 			...named.toSorted((a, b) => rank(a) - rank(b))
@@ -576,6 +594,14 @@
 							onsaved={(wrote, was) => savedSlot(sel, k, wrote, was)}
 							autosave={creativeDesk}
 						/>
+						{#if isCreativeSlot(k) && data.canEdit}
+							<Field
+								type="checkbox"
+								id="everyone-{k}"
+								label="Show everyone, not only the Creative team"
+								bind:checked={everyone}
+							/>
+						{/if}
 						{#if warnWords(sel, k, pick).length}
 							<span class="tags">
 								{#each warnWords(sel, k, pick) as word (word)}

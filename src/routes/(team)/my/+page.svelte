@@ -33,7 +33,6 @@
 	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
 	import PasskeyOffer from '#lib/components/team/PasskeyOffer.svelte';
 	import InstallHint from '#lib/components/pwa/InstallHint.svelte';
-	import WelcomePanel from '#lib/components/team/WelcomePanel.svelte';
 	import FirstSundayNotes from '#lib/components/team/FirstSundayNotes.svelte';
 	import NextShift from '#lib/components/team/NextShift.svelte';
 	import ShadowHero from '#lib/components/team/ShadowHero.svelte';
@@ -330,10 +329,10 @@
 {/snippet}
 
 {#snippet welcomeCard()}
-	{#if welcome && !data.preview}<WelcomePanel
-			{welcome}
-			plan={data.newcomer.plan}
-			firstRun={data.firstRun}
+	{#if welcome && !data.preview}<FirstRunCard
+			state={data.firstRun}
+			calendar={data.calendar}
+			newcomer={{ plan: data.newcomer.plan, job: welcome.jobs[0] ?? null }}
 		/>{/if}
 {/snippet}
 
@@ -427,10 +426,14 @@
 					{/if}
 				</div>
 
-				<!-- Getting started comes second on a phone: the hero (your next Sunday and "I'll be
+				<!-- Get set up (fitted to someone new) comes second on a phone: the hero (your next Sunday and "I'll be
 			     there") is always the first thing. -->
 				{#if welcome}<div class="b-welcome">
-						<WelcomePanel {welcome} plan={data.newcomer.plan} firstRun={data.firstRun} />
+						<FirstRunCard
+							state={data.firstRun}
+							calendar={data.calendar}
+							newcomer={{ plan: data.newcomer.plan, job: welcome.jobs[0] ?? null }}
+						/>
 					</div>{/if}
 
 				{#if !bare}<div class="b-sundays">

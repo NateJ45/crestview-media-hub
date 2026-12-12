@@ -1,8 +1,8 @@
 <script lang="ts">
 	// "What happens when someone signs up": the real steps of the Try a Sunday form, read-only,
 	// in a Sheet from the enquiries page. It names no address and no person. `emailOn` is
-	// whether the Sheet is connected, which is what sends the coordinators' email (with no
-	// Sheet, as on a local copy, the enquiry is stored and nothing is emailed).
+	// whether the hub has a mail sender (docs/REFERENCE.md "Hub mail"); with none, as on a local
+	// copy, the enquiry is stored and nothing is emailed.
 	import { Badge, Sheet } from '#lib/components/ui/index.js';
 
 	let { open = $bindable(false), emailOn }: { open?: boolean; emailOn: boolean } = $props();
@@ -20,9 +20,9 @@
 			page straight away and never waits for anything else.
 		</li>
 		<li>
-			<strong>The leaders are emailed, in the background.</strong> The rota Sheet's script sends it
-			to the leaders' own addresses. Only a newly stored enquiry can cause an email. If it cannot be
-			sent the card says "Email not sent" and it is not retried.
+			<strong>The leaders are emailed, in the background.</strong> The hub sends it through its own
+			sender to the leaders' addresses. Only a newly stored enquiry can cause an email. If it cannot
+			be sent the card says "Email not sent" and the hub tries again later.
 			<span class="state">
 				<Badge tone={emailOn ? 'ok' : 'neutral'} dot>
 					{emailOn ? 'Email step: switched on' : 'Email step: not switched on here'}
@@ -36,7 +36,7 @@
 	</ol>
 	{#if !emailOn}
 		<p class="note">
-			No Sheet is connected to this copy of the hub, so enquiries are stored and shown but nobody is
+			This copy of the hub has no mail sender, so enquiries are stored and shown but nobody is
 			emailed.
 		</p>
 	{/if}

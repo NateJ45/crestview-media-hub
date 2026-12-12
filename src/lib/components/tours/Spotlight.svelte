@@ -311,7 +311,8 @@
 		const all = untrack(() => stepsFor(run.tour, narrow));
 		let invited = false;
 		steps = all.filter((s) => {
-			const keep = !s.target || invited || !!findTarget(s.target);
+			const keep =
+				(!s.target || invited || !!findTarget(s.target)) && (!s.needs || !!findTarget(s.needs));
 			invited ||= s.advance === 'click';
 			return keep;
 		});

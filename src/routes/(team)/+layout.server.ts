@@ -1,6 +1,7 @@
 // The team area: anyone signed in from the rota (church staff off the rota: guides only). Not prerendered; never cached.
 // `version` lets the layout's live connection notice a rota change it missed.
 import { env } from 'cloudflare:workers';
+import { waitingChildren } from '#lib/server/child-ready.js';
 import { redirect } from '@sveltejs/kit';
 import { landingFor } from '#lib/server/access.js';
 import { guestMayOpen, shutTo } from '#lib/server/guest-pages.js';
@@ -88,7 +89,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	const faces = can(locals.roles, 'team.directory')
 		? streamedLater(() => loadFaces(env.DB), {} as Awaited<ReturnType<typeof loadFaces>>)
 		: ({} as Awaited<ReturnType<typeof loadFaces>>);
-	const [meta, sunday, hasCourses, tours, frameNav] = await Promise.all([
+	const [meta, sunday, hasCourses, tours, frameNav, linkedWaiting] = await Promise.all([
 		getMeta(env.DB),
 		railSunday,
 		// Is there a course this person can open? The Academy hides its Courses tab until there is.
@@ -98,7 +99,9 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		loadTourState(env.DB, personKey(locals)),
 		// The frame's navigation (frame-nav.ts): team focus, the team switch, folded groups, chat's
 		// unread count and the sidebar card. Shared with the leaders' layout (lead-nav.ts).
-		loadFrameNav(locals, who.rota)
+		loadFrameNav(locals, who.rota),
+		// A linked child on no rota yet has no hub: the switch greys them (child-ready.ts).
+		waitingChildren(env.DB, locals.children ?? [], env.ADMIN_EMAILS)
 	]);
 	return {
 		...who,
@@ -107,6 +110,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		// a hub of their own to go back to.
 		acting: locals.actor ? who.rota : null,
 		linkedChildren: locals.children ?? [],
+		linkedWaiting,
 		guardianOnly: !!locals.guardianOnly,
 		...frameNav,
 		hasCourses,

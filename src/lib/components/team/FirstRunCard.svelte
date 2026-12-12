@@ -19,9 +19,11 @@
 	import { postAction } from '#lib/forms/enhance.js';
 	import { appear } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import { shortDate } from '#lib/team.js';
 	import {
 		FIRST_RUN_GROUPS,
 		firstRunSteps,
+		type FirstRunGroup,
 		minutesWord,
 		type FirstRunState,
 		type FirstRunStep
@@ -32,16 +34,47 @@
 	let {
 		state: initial,
 		calendar,
-		inline = false
+		inline = false,
+		newcomer = null
 	}: {
 		state: FirstRunState;
 		calendar: FeedLinks | null;
 		/** Inside the Welcome card: the steps are tiles of its grid, with no card or ring of their own. */
 		inline?: boolean;
+		/**
+		 * Someone new (newcomer.ts): the same one list, fitted to them (flow audit package 6). The
+		 * First Sunday pack joins "Start here" and the path names their job; "Not now" also hides
+		 * the welcome. There is no second card called "Getting started" any more.
+		 */
+		newcomer?: {
+			plan: { date: string; buddy: string } | null;
+			job: { job: string; label: string; done: number; total: number } | null;
+		} | null;
 	} = $props();
 
+	type Step = { id: FirstRunStep; title: string; group: FirstRunGroup; minutes: number };
 	// Inside the welcome panel the tour is its own first tile, so it is not listed twice.
-	const steps = $derived(firstRunSteps(!!calendar).filter((s) => !inline || s.id !== 'tour'));
+	const steps = $derived.by<Step[]>(() => {
+		const base: Step[] = firstRunSteps(!!calendar)
+			.filter((s) => !inline || s.id !== 'tour')
+			.map((s) => ({ ...s }));
+		if (!newcomer) return base;
+		const out: Step[] = [];
+		for (const s of base) {
+			if (s.id === 'learn')
+				out.push({
+					...s,
+					title: newcomer.job ? `Open the ${newcomer.job.label} path` : 'Pick a job path'
+				});
+			else out.push(s);
+			if (s.id === 'profile')
+				out.push({ id: 'pack', title: 'Read the First Sunday pack', group: 'start', minutes: 3 });
+		}
+		return out;
+	});
+	const pathHref = $derived(
+		newcomer?.job ? `/my/learn/paths?job=${newcomer.job.job}` : '/my/learn'
+	);
 	// svelte-ignore state_referenced_locally
 	let done = $state<FirstRunStep[]>([...initial.done]);
 	// What the server ticks while the page is open (finishing the welcome tour).
@@ -82,6 +115,8 @@
 		away = true;
 		try {
 			await postAction('/my/get-set-up?/dismiss', {});
+			// Someone new: the welcome goes too, as its old "Hide" did.
+			if (newcomer) await postAction('/my/first-sunday?/hide', {});
 			toast.show({ message: 'Put away. Your calendar and settings are in More.', tone: 'ok' });
 		} catch (e) {
 			away = false;
@@ -127,10 +162,24 @@
 				That suits me
 			</Button>
 		</p>
+	{:else if id === 'pack'}
+		<p class="how">
+			{newcomer?.plan
+				? `What your first morning is like. Your day is ${shortDate(newcomer.plan.date)}${newcomer.plan.buddy ? ` with ${newcomer.plan.buddy}` : ''}.`
+				: 'What the morning is like, and who to ask.'}
+		</p>
+		<form method="POST" action="/my/get-set-up?/step">
+			<input type="hidden" name="step" value="pack" />
+			<input type="hidden" name="next" value="/my/first-sunday" />
+			<Button type="submit" size="sm" variant="secondary" icon="route">Read the pack</Button>
+		</form>
 	{:else if id === 'learn'}
+		{#if newcomer?.job}
+			<p class="how">{newcomer.job.done} of {newcomer.job.total} steps done.</p>
+		{/if}
 		<form method="POST" action="/my/get-set-up?/step">
 			<input type="hidden" name="step" value="learn" />
-			<input type="hidden" name="next" value="/my/learn" />
+			<input type="hidden" name="next" value={pathHref} />
 			<Button type="submit" size="sm" variant="secondary" icon="route">
 				Open my learning path
 			</Button>

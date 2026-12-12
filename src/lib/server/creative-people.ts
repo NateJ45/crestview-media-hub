@@ -10,7 +10,8 @@
 import { CREATIVE_ROTA_YES, ROSTER_FIELD_WORDS } from '#lib/roster-edit.js';
 import { TRAINING_INFO, isSheetTrainingJob, type TrainingJob } from '#lib/admin-info.js';
 import { pathProgress, signedOff } from '#lib/training-paths.js';
-import { CREATIVE_TRAINING_JOBS, creativeRotaNames } from '#lib/rota-teams.js';
+import { CREATIVE_TRAINING_JOBS, creativeTeam } from '#lib/rota-teams.js';
+import { creativeRoleRows } from './creative-team.js';
 import { trainingRow } from '#lib/training-row.js';
 import { CREATIVE_SLOT_KEYS, type Person } from '#lib/rota-types.js';
 import { addDays, getMeta, listPeople, listTraining, servicesInRange } from './db.js';
@@ -39,6 +40,10 @@ export interface CreativePerson {
 	maxPerMonth: string;
 	/** Also on the AV rota: services and the monthly limit are the AV desk's cells then. */
 	onAv: boolean;
+	/** On Roster S, the Creative rota itself (the others are on the team through Roles or a mark). */
+	onRota: boolean;
+	/** Why they are on the Creative team ("Creative rota", "Roles", "Photo mark"): creativeTeam. */
+	why: string[];
 	marks: CreativeMark[];
 	/** Photo and Video Sundays in the last year and in the next eight weeks. */
 	served: number;
@@ -48,23 +53,28 @@ export interface CreativePerson {
 
 export interface CreativePeople {
 	people: CreativePerson[];
-	/** Roster people not on the Creative rota (rota names only), for "Add to the Creative rota". */
+	/** Roster people not on the Creative team (rota names only), for "Add to the Creative rota". */
 	others: string[];
+	/** Roles members with no Roster row: on the team, shown so the leader can add them to the Roster. */
+	offRoster: { name: string }[];
 	/** Photo and Video marks the Sheet's Training tab has columns for (contract 1.7). */
 	sheetJobs: TrainingJob[];
 	choices: { services: string[]; maxPerMonth: string[]; training: string[] };
 }
 
 export async function creativePeople(db: D1Database, today: string): Promise<CreativePeople> {
-	const [people, training, meta, paths, marks, rows] = await Promise.all([
+	const [people, training, meta, paths, marks, rows, roles] = await Promise.all([
 		listPeople(db),
 		listTraining(db),
 		getMeta(db),
 		livePaths(db),
 		progressFor(db),
-		servicesInRange(db, addDays(today, -364), addDays(today, 8 * 7 - 1))
+		servicesInRange(db, addDays(today, -364), addDays(today, 8 * 7 - 1)),
+		creativeRoleRows(db)
 	]);
-	const members = new Set(creativeRotaNames(people));
+	// The one Creative team list (rota-teams.ts creativeTeam), as the picker and health read it.
+	const team = creativeTeam(people, training, roles, today);
+	const members = new Set(team.rota);
 	const served = new Map<string, string[]>();
 	for (const s of rows)
 		for (const k of CREATIVE_SLOT_KEYS) {
@@ -84,6 +94,8 @@ export async function creativePeople(db: D1Database, today: string): Promise<Cre
 			services: p.services,
 			maxPerMonth: p.maxPerMonth,
 			onAv: p.status === 'On rota',
+			onRota: !!p.creativeRota,
+			why: team.why[p.rota] ?? [],
 			marks: creativePaths.map((path) => {
 				const mine = marks.filter((m) => m.person === p.rota && m.job === path.job);
 				const prog = pathProgress(path.steps, mine);
@@ -109,6 +121,7 @@ export async function creativePeople(db: D1Database, today: string): Promise<Cre
 	return {
 		people: people.filter((p) => members.has(p.rota)).map(toPerson),
 		others: people.filter((p) => !members.has(p.rota)).map((p) => p.rota),
+		offRoster: team.offRoster,
 		sheetJobs: CREATIVE_TRAINING_JOBS.filter((j) => isSheetTrainingJob(j, meta?.trainingJobs)),
 		choices: {
 			services: meta?.choices?.services ?? ['Both'],

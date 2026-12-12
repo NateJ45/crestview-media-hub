@@ -142,6 +142,19 @@ export async function addChoirMember(
 	if (!can(i.roles, 'choir.manage')) return { ok: false, reason: 'forbidden' };
 	const person = await resolve(db, i.salt, i.key);
 	if (!person) return { ok: false, reason: 'unknown' };
+	return putOnChoir(db, { person, salt: i.salt, by: i.by, now: i.now });
+}
+
+/**
+ * The list write itself, for a person already resolved (a rota name or `guest:<sign-in id>`): the
+ * leader's Add above, and a worship leader's "Bring them in" once the person has signed in
+ * (bring-in.ts). The caller has checked `choir.manage`.
+ */
+export async function putOnChoir(
+	db: D1Database,
+	i: { person: string; salt: string; by: string; now?: Date }
+): Promise<ChoirResult> {
+	const person = i.person;
 	const now = (i.now ?? new Date()).toISOString();
 	const had = await db
 		.prepare(`SELECT archived_at FROM choir_members WHERE person = ?`)

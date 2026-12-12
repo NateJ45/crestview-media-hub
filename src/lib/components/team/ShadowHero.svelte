@@ -2,7 +2,7 @@
 	// The lead of My Sundays for someone whose planned first Sunday comes before any Sunday of
 	// their own on the rota: "shadowing". No answer to give (the day is planned with them), who
 	// they are with, and the way into the First Sunday pack. One "next" Sunday everywhere: this
-	// is the same date the Getting started panel and the pack name.
+	// is the same date Get set up and the pack name.
 	import Avatar from '../ui/Avatar.svelte';
 	import Button from '../ui/Button.svelte';
 	import Card from '../ui/Card.svelte';

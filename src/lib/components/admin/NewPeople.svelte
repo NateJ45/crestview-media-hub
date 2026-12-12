@@ -3,7 +3,7 @@
 	// buddy, how far along their job paths, and their "How was it?". Cards fill the width.
 	import Icon from '../Icon.svelte';
 	import { Avatar, Button, Card, EmptyState, ProgressBar, StatusChip } from '../ui/index.js';
-	import { feelWords } from '#lib/first-sunday.js';
+	import { feelWords, firstSundayHref } from '#lib/first-sunday.js';
 	import { reveal } from '#lib/motion.js';
 	import { contextMenu, linkMenu } from '../ui/context-menu.svelte.js';
 	import { longDate } from '#lib/team.js';
@@ -19,13 +19,13 @@
 		planned: 'state-day-set',
 		served: 'state-been-along'
 	};
-	const href = (name: string) => `/admin/people/${encodeURIComponent(name)}#first-sunday`;
+	const href = (name: string) => firstSundayHref(name);
 </script>
 
 {#if people.length === 0}
 	<Card>
 		<EmptyState title="Nobody new right now" icon="team">
-			Add someone to the Roster tab in the Sheet and they appear here after the next sync.
+			People added on the People page, or from a Try a Sunday card, appear here.
 		</EmptyState>
 	</Card>
 {:else}

@@ -283,3 +283,51 @@ export function galleryEcho(rowLength: number, count: number, r: number, min = 8
 	for (let k = 0; out.length < min - rowLength; k++) out.push((r * 2 + 1 + k) % count);
 	return out;
 }
+
+/**
+ * The year's events for home's numbered index (2026-12-12): every `life-<event>-NN` picture
+ * belongs to one event, named here in plain words. `when` is a season or a point in the church
+ * year, never a date or a person; left off where it is not certain. Events with no pictures in the
+ * wall do not show, and an id that is not `life-<event>-NN` (a clip, `moment-04`) belongs to none.
+ */
+export const EVENT_INFO: Record<string, { name: string; when?: string }> = {
+	ash: { name: 'Ash Wednesday', when: 'Lent' },
+	souper: { name: 'Souper supper' },
+	maundy: { name: 'Maundy Thursday', when: 'Holy Week' },
+	easter: { name: 'Easter morning', when: 'Spring' },
+	fair: { name: 'The craft fair' },
+	vbs: { name: 'Vacation Bible School', when: 'Summer' },
+	sunday: { name: 'An ordinary Sunday', when: 'All year' },
+	shoebox: { name: 'Shoebox gifts', when: 'Autumn' }
+};
+
+/** The order the index reads in: the church year, Lent first, then the rest. */
+const EVENT_ORDER = ['ash', 'souper', 'maundy', 'easter', 'fair', 'vbs', 'shoebox', 'sunday'];
+
+export type YearEvent = {
+	key: string;
+	name: string;
+	when?: string;
+	/** Indexes into the wall's tiles, in tile order; the first is the row's thumbnail. */
+	tiles: number[];
+};
+
+/** The event a moment id belongs to (`media:life-easter-04` gives `easter`), or null. */
+export const eventKey = (id: string): string | null =>
+	/^media:life-([a-z]+)-\d+$/.exec(id)?.[1] ?? null;
+
+/** The index's rows from the wall's tiles: only known events with at least one picture. */
+export function yearEvents(tiles: readonly Moment[]): YearEvent[] {
+	const by = new Map<string, number[]>();
+	tiles.forEach((m, i) => {
+		const k = eventKey(m.id);
+		if (k && EVENT_INFO[k]) by.set(k, [...(by.get(k) ?? []), i]);
+	});
+	const rank = (k: string) => {
+		const r = EVENT_ORDER.indexOf(k);
+		return r < 0 ? EVENT_ORDER.length : r;
+	};
+	return [...by.keys()]
+		.sort((a, b) => rank(a) - rank(b))
+		.map((key) => ({ key, ...EVENT_INFO[key], tiles: by.get(key)! }));
+}

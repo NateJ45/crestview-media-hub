@@ -167,6 +167,54 @@ export function enquiryJobLine(e: {
 	return e.sunday ? `${words}, to shadow ${sundayWords(e.sunday)}` : words;
 }
 
+/** The form's job keys as the Training tab's (`TRAINING_JOBS`); band jobs and "Not sure yet" have none. */
+const TRAINING_OF: Partial<Record<EnquiryJob, string>> = {
+	sound: 'sound',
+	pp: 'pro',
+	stream: 'stream',
+	cam: 'camera',
+	photo: 'photo',
+	video: 'video'
+};
+
+/** The first ticked job the hub trains for, as a training key ("camera"), or null. */
+export function enquiryTrainingJob(e: { job: string; jobs?: readonly string[] }): string | null {
+	const jobs = e.jobs?.length ? e.jobs : [e.job];
+	for (const j of jobs) {
+		const t = TRAINING_OF[j as EnquiryJob];
+		if (t) return t;
+	}
+	return null;
+}
+
+/**
+ * What "Add <name> to the Roster" fills in from an enquiry (package 6 of docs/flow-audit/PLAN.md):
+ * the name, the address when the contact is an email (never a phone: the Roster's phone stays
+ * out of the hub), the jobs in words, and whether they asked for Photo or Video (the Creative
+ * rota box starts ticked). For a page that checked `enquiries.read`.
+ */
+export interface EnquiryPrefill {
+	id: string;
+	name: string;
+	email: string;
+	jobs: string;
+	creative: boolean;
+	/** Tried or joined: the person is ready for "On rota", so the box starts ticked. */
+	ready: boolean;
+}
+
+export function enquiryPrefill(e: Enquiry): EnquiryPrefill {
+	const jobs = e.jobs?.length ? e.jobs : [e.job];
+	return {
+		id: String(e.id),
+		name: e.name.trim(),
+		email: contactKind(e.contact) === 'email' ? e.contact.trim() : '',
+		jobs: jobListWords(jobs),
+		creative: jobs.some((j) => j === 'photo' || j === 'video'),
+		ready: e.stage === 'tried' || e.stage === 'joined'
+	};
+}
+
 export type EnquiryErrors = Partial<Record<'name' | 'contact' | 'job' | 'question', string>>;
 
 /** One sender may post this many times an hour; the whole form this many times a day. */

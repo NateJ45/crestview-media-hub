@@ -58,7 +58,10 @@
 				const rail = frameValue<{ live?: unknown }>(page.data, 'rail');
 				if (!rail && 'rail' in page.data) return later();
 				if (state.off || state.live || rail?.live) return;
-				const welcome = autoWelcome(here, workspace, roles, state);
+				// On a phone the welcome tour never starts by itself over the Sunday card (flow audit
+				// package 6): "Take the tour" is the first step of Get set up instead.
+				const phone = window.innerWidth < 1024;
+				const welcome = phone ? null : autoWelcome(here, workspace, roles, state);
 				if (welcome) {
 					// Wait for a moment card, a toast or a dialog to go.
 					if (busyScreen() || onAir() || tourStore.helpOpen) return later();

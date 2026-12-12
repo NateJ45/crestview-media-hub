@@ -17,6 +17,7 @@
 		galleryRows,
 		galleryShape,
 		galleryZoom,
+		yearEvents,
 		type Moment
 	} from '#lib/blocks/moments.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -27,8 +28,9 @@
 		id,
 		title,
 		tiles,
-		joined = false
-	}: { id: string; title: string; tiles: Moment[]; joined?: boolean } = $props();
+		joined = false,
+		indexed = false
+	}: { id: string; title: string; tiles: Moment[]; joined?: boolean; indexed?: boolean } = $props();
 	const headId = $derived(`${id}-h`);
 	const rows = $derived(galleryRows(tiles.length));
 
@@ -40,6 +42,22 @@
 	const buttons: HTMLButtonElement[] = [];
 	const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const cur = $derived(open >= 0 ? tiles[open] : undefined);
+
+	// The year's index (home): one row per event; choosing one opens that event's pictures in the
+	// same dialog, and Previous and Next stay inside it. `scope` = the tile indexes the dialog steps
+	// through (null = the whole wall).
+	const events = $derived(indexed ? yearEvents(tiles) : []);
+	let scope = $state<number[] | null>(null);
+	let active = $state(0);
+	let returnTo: HTMLElement | undefined;
+	const places = $derived(scope ?? tiles.map((_, i) => i));
+	const at = $derived(places.indexOf(open));
+	const pad = (n: number) => String(n).padStart(2, '0');
+	function openEvent(e: (typeof events)[number], from: HTMLElement) {
+		scope = e.tiles;
+		returnTo = from;
+		void show(e.tiles[0], from);
+	}
 
 	onMount(() => {
 		const desk = matchMedia('(min-width: 1024px)');
@@ -81,8 +99,9 @@
 	});
 
 	// The picture grows from its tile into the dialog (transform only).
-	async function show(i: number) {
-		const from = buttons[i]?.getBoundingClientRect();
+	async function show(i: number, origin?: HTMLElement) {
+		if (!origin) scope = null;
+		const from = (origin ?? buttons[i])?.getBoundingClientRect();
 		open = i;
 		if (!dlg) return;
 		if (!dlg.open) dlg.showModal();
@@ -103,8 +122,9 @@
 		);
 	}
 	function step(by: number) {
-		if (!tiles.length) return;
-		open = (open + by + tiles.length) % tiles.length;
+		if (!places.length) return;
+		const n = places.length;
+		open = places[(Math.max(0, at) + by + n) % n];
 	}
 	function close() {
 		dlg?.close();
@@ -112,7 +132,9 @@
 	function onClosed() {
 		const i = open;
 		open = -1;
-		buttons[i]?.focus({ preventScroll: true });
+		const back = scope ? returnTo : buttons[i];
+		scope = null;
+		back?.focus({ preventScroll: true });
 	}
 	function onKey(e: KeyboardEvent) {
 		if (e.key === 'ArrowRight') step(1);
@@ -148,12 +170,73 @@
 	</button>
 {/snippet}
 
-<section class="mg" {id} aria-labelledby={headId} data-joined={joined ? '' : undefined}>
+<section
+	class="mg"
+	class:indexed={events.length > 0}
+	{id}
+	aria-labelledby={headId}
+	data-joined={joined ? '' : undefined}
+>
+	{#if events.length}
+		<div class="yi">
+			<h2 id={headId} class="pub-display-2">{title}</h2>
+			<div class="yi-body">
+				<ol class="yi-list">
+					{#each events as e, n (e.key)}
+						<li class:on={n === active}>
+							<button
+								type="button"
+								class="yi-row"
+								aria-label="{e.name}{e.when ? `, ${e.when}` : ''}: open its pictures"
+								onmouseenter={() => (active = n)}
+								onfocus={() => (active = n)}
+								onclick={(ev) => openEvent(e, ev.currentTarget)}
+							>
+								<span class="yi-n" aria-hidden="true">{pad(n + 1)}</span>
+								<span class="yi-name">{e.name}</span>
+								<span class="yi-when" aria-hidden="true">{e.when ?? ''}</span>
+								<span class="yi-thumb" aria-hidden="true">
+									<img
+										src={tiles[e.tiles[0]].still!.src}
+										srcset={tiles[e.tiles[0]].still!.srcset}
+										sizes="96px"
+										alt=""
+										loading="lazy"
+										decoding="async"
+										style:object-position={tiles[e.tiles[0]].still!.position}
+									/>
+								</span>
+							</button>
+						</li>
+					{/each}
+				</ol>
+				<!-- From 1024px one big thumbnail follows the active row; phones use the row's own. -->
+				<div class="yi-peek" aria-hidden="true">
+					{#each events as e, n (e.key)}
+						<img
+							class:on={n === active}
+							src={tiles[e.tiles[0]].still!.src}
+							srcset={tiles[e.tiles[0]].still!.srcset}
+							sizes="(min-width: 1024px) 36vw, 1px"
+							alt=""
+							loading="lazy"
+							decoding="async"
+							style:object-position={tiles[e.tiles[0]].still!.position}
+						/>
+					{/each}
+				</div>
+			</div>
+		</div>
+	{/if}
 	<div class="track" bind:this={track}>
 		<div class="stage" bind:this={stage}>
-			<div class="head">
-				<h2 id={headId} class="pub-display-2">{title}</h2>
-			</div>
+			{#if events.length}
+				<div class="head"><p class="wall-label">All the pictures</p></div>
+			{:else}
+				<div class="head">
+					<h2 id={headId} class="pub-display-2">{title}</h2>
+				</div>
+			{/if}
 			<!-- One list for every layout: rows on the wide stage, a plain grid otherwise. -->
 			<div class="canvas" role="group" aria-label="{title}, pictures and clips" bind:this={canvas}>
 				{#each rows as row, r (r)}
@@ -216,7 +299,7 @@
 				<button type="button" class="ctl" aria-label="Previous" onclick={() => step(-1)}>
 					<Icon name="arrow-left" size={20} />
 				</button>
-				<span class="count" aria-live="polite">{open + 1} / {tiles.length}</span>
+				<span class="count" aria-live="polite">{Math.max(0, at) + 1} / {places.length}</span>
 				<button type="button" class="ctl" aria-label="Next" onclick={() => step(1)}>
 					<Icon name="arrow-right" size={20} />
 				</button>
@@ -403,6 +486,160 @@
 			width: auto;
 			height: 100%;
 			aspect-ratio: var(--shape);
+		}
+	}
+
+	/* ---------- The year's index (home) ---------- */
+	.yi {
+		display: grid;
+		gap: var(--pub-stack-2);
+		padding: var(--pub-section) var(--pub-gutter) 0;
+		max-width: var(--pub-max);
+		margin-inline: auto;
+	}
+	.yi h2,
+	.wall-label {
+		margin: 0;
+	}
+	.wall-label {
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
+		color: var(--ink2);
+	}
+	.yi-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--ln);
+	}
+	.yi-list li {
+		border-bottom: 1px solid var(--ln);
+	}
+	.yi-row {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		column-gap: var(--s-4);
+		width: 100%;
+		min-height: var(--tap);
+		padding: var(--s-4) 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
+		transition: padding var(--dur-2) var(--ease-out);
+	}
+	.yi-n {
+		grid-row: 1 / span 2;
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		font-variant-numeric: tabular-nums;
+		color: var(--ink2);
+	}
+	.yi-name {
+		grid-column: 2;
+		font-size: var(--t-xl);
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight);
+		letter-spacing: var(--track-tight);
+		text-wrap: balance;
+	}
+	.yi-when {
+		grid-column: 2;
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	.yi-when:empty {
+		display: none;
+	}
+	.yi-thumb {
+		grid-column: 3;
+		grid-row: 1 / span 2;
+		width: 56px;
+		height: 56px;
+		overflow: hidden;
+		border-radius: var(--r-lg);
+		background: var(--sf);
+	}
+	.yi-thumb img,
+	.yi-peek img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.yi-row:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: 2px;
+	}
+	.yi-peek {
+		display: none;
+	}
+	@media (min-width: 1024px) {
+		.yi-body {
+			display: grid;
+			grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+			gap: var(--pub-grid-gap);
+			align-items: start;
+		}
+		.yi-name {
+			font-size: var(--t-display);
+		}
+		.yi-n {
+			width: 3ch;
+		}
+		.yi-thumb {
+			display: none;
+		}
+		.yi-row {
+			padding-block: var(--s-5);
+			min-height: 5.5rem;
+		}
+		li.on .yi-row {
+			padding-inline-start: var(--s-4);
+		}
+		li:not(.on) .yi-name,
+		li:not(.on) .yi-n,
+		li:not(.on) .yi-when {
+			color: var(--ink2);
+		}
+		li.on .yi-name,
+		li.on .yi-n {
+			color: var(--ink);
+		}
+		.yi-peek {
+			display: block;
+			position: sticky;
+			top: calc(var(--topline-h) + var(--s-5));
+			aspect-ratio: 4 / 5;
+			overflow: hidden;
+			border-radius: var(--r-xl);
+			background: var(--sf);
+		}
+		.yi-peek img {
+			position: absolute;
+			inset: 0;
+			opacity: 0;
+			transition: opacity var(--dur-2) var(--ease-out);
+		}
+		.yi-peek img.on {
+			opacity: 1;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.yi-row,
+		.yi-peek img {
+			transition: none;
+		}
+	}
+	/* With the index above, the wall is the proof and runs shorter. */
+	@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+		:global(html.js:not(.calm)) .mg.indexed .track {
+			height: 200svh;
 		}
 	}
 
