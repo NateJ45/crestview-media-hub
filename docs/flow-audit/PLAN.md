@@ -48,33 +48,39 @@ hub (or a quiet local database) before any code changes.
 
 ## 1. Let everyone in the door (off-Roster people)
 
+**Done 2026-12-11 (PR PRNUM), with Nathan's yes to the capability change.** Every item below
+shipped except two parts: to-dos stay closed off the Roster (they are keyed and assigned by rota
+name, so opening them needs a change of key first), and the pastor's frame starts at Church
+overview as their home, but the Worship workspace's band desk is still in their switcher.
+docs/REFERENCE.md "Accounts" (Guest reach) lists what each person off the Roster now opens.
+
 Who it helps: Creative members and leaders, band and choir, the worship leader, editors, church
 staff, the pastor.
 
-- **Change** the band page's lookup so a band member off the Roster sees their own seats and
-  can answer. Confirmed in code: `bandWho` in `src/lib/server/band-route.ts` uses the person's
-  display name first, but the seat is stored under `guest:<sign-in id>`. The choir does it the
-  right way. Add a test with a signed-in person who is off the Roster. (Worship 1)
-- **Add** Settings (text size, theme, notifications, calendar feed, install) and the profile
-  page to what every signed-in person may open. Today they bounce to the landing page for
-  everyone off the Roster, which also breaks the rule that Large text must always work.
-  (Worship 2, Creative 1, Admin 3)
-- **Add** the team pages that are not AV kit to Creative and Worship people off the Roster:
-  chat, news, to-dos, requests, series, own numbers, the directory. (Creative 1)
-- **Change** shoots so a Creative member can take a spot, and fix the false "All the spots are
-  taken" line. **Change** their Academy to show the Photo and Video shelves, not Sound.
-  (Creative 2)
-- **Change** every silent bounce to a one-line reason ("That page is for people on the rota").
-  **Change** the 403 and 404 pages so "Back to your Sundays" goes to the person's real home.
-  (Creative 1, Worship 11)
-- **Change** an off-Roster Creative leader's landing: today they loop on the welcome page and
-  lose the Creative workspace on leader pages. (Creative 5)
-- **Change** rows nobody can open: the staff viewer's only "Waiting for you" row links to a
-  page they may not open; the directory offers "Set up my profile" to people who cannot open
-  it. (Admin 3, Worship 2)
-- **Change** the pastor's access so the series and prep pages open (the role is meant to read
-  them) and give the pastor a frame that starts with Church overview, not the band desk.
-  (Worship 10)
+- [x] **Change** the band page's lookup so a band member off the Roster sees their own seats and
+      can answer. Confirmed in code: `bandWho` in `src/lib/server/band-route.ts` uses the person's
+      display name first, but the seat is stored under `guest:<sign-in id>`. The choir does it the
+      right way. Add a test with a signed-in person who is off the Roster. (Worship 1)
+- [x] **Add** Settings (text size, theme, notifications, calendar feed, install) and the profile
+      page to what every signed-in person may open. Today they bounce to the landing page for
+      everyone off the Roster, which also breaks the rule that Large text must always work.
+      (Worship 2, Creative 1, Admin 3)
+- [x] (to-dos left closed) **Add** the team pages that are not AV kit to Creative and Worship people off the Roster:
+      chat, news, to-dos, requests, series, own numbers, the directory. (Creative 1)
+- [x] **Change** shoots so a Creative member can take a spot, and fix the false "All the spots are
+      taken" line. **Change** their Academy to show the Photo and Video shelves, not Sound.
+      (Creative 2)
+- [x] **Change** every silent bounce to a one-line reason ("That page is for people on the rota").
+      **Change** the 403 and 404 pages so "Back to your Sundays" goes to the person's real home.
+      (Creative 1, Worship 11)
+- [x] **Change** an off-Roster Creative leader's landing: today they loop on the welcome page and
+      lose the Creative workspace on leader pages. (Creative 5)
+- [x] **Change** rows nobody can open: the staff viewer's only "Waiting for you" row links to a
+      page they may not open; the directory offers "Set up my profile" to people who cannot open
+      it. (Admin 3, Worship 2)
+- [x] (frame partly) **Change** the pastor's access so the series and prep pages open (the role is meant to read
+      them) and give the pastor a frame that starts with Church overview, not the band desk.
+      (Worship 10)
 
 Decision for Nathan: this widens what Creative and Worship people off the Roster can open. I
 think that is what was always meant, but it is a capability change, so it wants a yes.

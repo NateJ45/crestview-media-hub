@@ -37,6 +37,11 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'todos.read': { area: 'Sundays and the team', words: 'Use the team to-do list' },
 	'todos.manage': { area: 'Sundays and the team', words: 'Hand out to-dos and set up routines' },
 	'team.directory': { area: 'Sundays and the team', words: 'Open the team directory' },
+	'news.read': { area: 'Sundays and the team', words: 'Read team news' },
+	'insights.read': {
+		area: 'Sundays and the team',
+		words: 'See your own numbers and the team year'
+	},
 	'notices.read': { area: 'Sundays and the team', words: 'Get notifications in the bell' },
 	'tours.use': { area: 'Sundays and the team', words: 'Be shown tours and tips' },
 	'feedback.send': { area: 'Sundays and the team', words: 'Send feedback about the hub' },
@@ -72,7 +77,8 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'worship.planning': { area: 'Worship', words: 'Switch Planning Center plans on or off' },
 	'order.edit': { area: 'Worship', words: 'Edit the usual order of service' },
 
-	'shoots.read': { area: 'Creative and social', words: 'See the shoot board and claim a spot' },
+	'shoots.read': { area: 'Creative and social', words: 'See the shoot board' },
+	'shoots.claim': { area: 'Creative and social', words: 'Take a spot on a shoot' },
 	'shoots.manage': { area: 'Creative and social', words: 'Post and edit shoots' },
 	'prep.read': { area: 'Creative and social', words: 'See the sermon series calendar' },
 	'prep.manage': {
@@ -341,6 +347,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'emails.edit': { sees: ['the words of the short emails'], group: 'content' },
 	'emails.manage': { sees: ['the email controls'], group: 'content' },
 	'shoots.read': { sees: ['the shoot board'], group: 'team' },
+	'shoots.claim': { sees: ['taking a spot on a shoot'], group: 'team' },
 	'shoots.manage': { sees: ['posting shoots'], group: 'schedule' },
 	'prep.read': { sees: ['the sermon series calendar'], group: 'team' },
 	'prep.manage': { sees: ['Sunday prep'], group: 'schedule' },
@@ -389,6 +396,8 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'gear.read': { sees: ['the gear list'], group: 'team' },
 	'faults.report': { sees: ['reporting a fault'], group: 'team' },
 	'todos.read': { sees: ['the team to-do list'], group: 'team' },
+	'news.read': { sees: ['team news'], group: 'team' },
+	'insights.read': { sees: ['your own numbers'], group: 'team' },
 	'todos.manage': { sees: ['handing out to-dos'], group: 'schedule' },
 	'gear.manage': { sees: ['gear records'], group: 'setup' },
 	'faults.manage': { sees: ['the fault list'], group: 'setup' },

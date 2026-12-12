@@ -438,6 +438,92 @@ export const guestWorkspace: readonly NavItem[] = [
 		bar: false,
 		cap: 'notices.read',
 		focusOnly: true
+	},
+	// The shared team pages that are not AV kit, for the Creative team off the rota (flow audit
+	// 2026-12-11, package 1). Each page checks its own capability again.
+	{
+		href: '/my/chat',
+		label: 'Chat',
+		icon: 'chat',
+		section: 'team',
+		group: 'talk',
+		bar: false,
+		cap: 'chat.read',
+		chat: true
+	},
+	{
+		href: '/my/news',
+		label: 'News',
+		icon: 'mail',
+		section: 'team',
+		group: 'talk',
+		bar: false,
+		cap: 'news.read'
+	},
+	{
+		href: '/my/requests',
+		label: 'Requests',
+		icon: 'mail',
+		section: 'team',
+		group: 'work',
+		bar: false,
+		cap: 'requests.send'
+	},
+	{
+		href: '/my/series',
+		label: 'Series',
+		icon: 'calendar',
+		section: 'team',
+		group: 'people',
+		bar: false,
+		cap: 'prep.read'
+	},
+	{
+		href: '/my/team',
+		label: 'Team directory',
+		icon: 'user',
+		section: 'team',
+		group: 'people',
+		bar: false,
+		cap: 'team.directory'
+	},
+	{
+		href: '/my/insights',
+		label: 'Insights',
+		icon: 'chart',
+		section: 'team',
+		group: 'people',
+		bar: false,
+		cap: 'insights.read'
+	},
+	// Your own profile and settings (flow audit 2026-12-11, package 1): everyone signed in has
+	// Settings (text size and theme must always work); the profile is the directory's.
+	{
+		href: '/my/details',
+		label: 'My details',
+		icon: 'user',
+		section: 'team',
+		bar: false,
+		foot: true,
+		cap: 'team.directory'
+	},
+	{
+		href: '/my/settings',
+		label: 'Settings',
+		icon: 'wrench',
+		section: 'team',
+		bar: false,
+		foot: true,
+		// Only beside another page here: a bare guest holds nothing and lands on /welcome.
+		anyCap: [
+			'notices.read',
+			'academy.guest',
+			'social.read',
+			'social.youth.make',
+			'shoots.read',
+			'team.directory',
+			'guides.read'
+		]
 	}
 ];
 
@@ -497,7 +583,35 @@ export const worshipWorkspace: readonly NavItem[] = [
 		bar: false,
 		cap: 'team.directory'
 	},
-	{ href: '/worship-team/help', label: 'Help', icon: 'wrench', section: 'team', bar: false }
+	{ href: '/worship-team/help', label: 'Help', icon: 'wrench', section: 'team', bar: false },
+	// Media requests (flow audit 2026-12-11): ask the Media Team for something, as the rota can.
+	{
+		href: '/my/requests',
+		label: 'Requests',
+		icon: 'mail',
+		section: 'team',
+		bar: false,
+		cap: 'requests.send'
+	},
+	// Your own profile and settings (flow audit 2026-12-11, package 1): everyone signed in has
+	// Settings (text size and theme must always work); the profile is the directory's.
+	{
+		href: '/my/details',
+		label: 'My details',
+		icon: 'user',
+		section: 'team',
+		bar: false,
+		foot: true,
+		cap: 'team.directory'
+	},
+	{
+		href: '/my/settings',
+		label: 'Settings',
+		icon: 'wrench',
+		section: 'team',
+		bar: false,
+		foot: true
+	}
 ];
 
 /** The Worship workspace's items for these roles: the Chat item only with chat.read and chat on. */

@@ -21,8 +21,9 @@ describe('frame loads stay off the click', () => {
 		const gate = src.indexOf("if (locals.role === 'guest') {");
 		expect(gate).toBeGreaterThan(0);
 		const hits = [...src.matchAll(TRACKED)];
-		expect(hits.map((h) => h[0])).toEqual(['url.pathname', 'url.pathname']);
-		// Both sit in a branch only a guest reaches: the gate, and the choice of guard under it.
+		expect(hits.map((h) => h[0])).toEqual(['url.pathname', 'url.pathname', 'url.pathname']);
+		// All sit in a branch only a guest reaches: the gate (and its "/my carries no reason" check),
+		// and the choice of guard under it.
 		for (const h of hits) expect(h.index).toBeGreaterThan(gate);
 	});
 

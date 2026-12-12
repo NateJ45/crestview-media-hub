@@ -192,7 +192,8 @@ describe('focusNav with focus on', () => {
 		const n = on(teen, { youthOn: true });
 		expect(hrefs(n.bar)).toEqual(['/my/social?account=youth', '/my/learn', '/my/for-you']);
 		expect(sidebar(n).sort()).toEqual(
-			['/my/for-you', '/my/learn', '/my/social?account=youth'].sort()
+			// Settings at the foot (flow audit 2026-12-11): text size and theme always reach.
+			['/my/for-you', '/my/learn', '/my/settings', '/my/social?account=youth'].sort()
 		);
 		expect(n.other).toEqual([]); // no social.read: the adult desk is not theirs to open
 		expect(sidebar(n)).not.toContain('/my');
@@ -292,7 +293,14 @@ describe('focusNav with focus on', () => {
 				'/wiki',
 				'/my/brand',
 				'/my/galleries',
-				'/my/for-you'
+				'/my/for-you',
+				// The shared team pages that are not AV kit (flow audit 2026-12-11), then the foot.
+				'/my/news',
+				'/my/requests',
+				'/my/team',
+				'/my/insights',
+				'/my/details',
+				'/my/settings'
 			].filter((h) => sidebar(lead).includes(h))
 		);
 		const t = on(teen, { youthOn: true });
@@ -300,7 +308,8 @@ describe('focusNav with focus on', () => {
 		expect(hrefs(t.sections[0].items)).toEqual([
 			'/my/social?account=youth',
 			'/my/learn',
-			'/my/for-you'
+			'/my/for-you',
+			'/my/settings'
 		]);
 	});
 

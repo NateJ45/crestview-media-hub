@@ -57,6 +57,12 @@ export function isHubPage(pathname: string): boolean {
 	return inAdmin(pathname) && HUB_GROUPS.includes(adminGroupOf(pathname));
 }
 
+/** A Creative leader off the rota: no Sundays and no Worship workspace, but a Creative frame. */
+export function guestCreativeLead(roles: Roles): boolean {
+	const r = roles ?? [];
+	return r.includes('creative:lead') && !can(r, 'team.enter') && !can(r, 'worship.enter');
+}
+
 /** The two workspaces a person with Sundays and a worship role moves between. */
 export type HomeSpace = 'team' | 'worship';
 
@@ -85,6 +91,9 @@ export function pageSpace(roles: Roles, pathname: string): FrameSpace | null {
 	const team = can(r, 'team.enter');
 	const worship = can(r, 'worship.enter');
 	if (inAdmin(pathname)) {
+		// A Creative leader off the rota leads from their own (off-rota) Creative frame, like a
+		// leader on the rota does (flow audit 2026-12-11, Creative 5): never the hub frame.
+		if (!isHubPage(pathname) && guestCreativeLead(r)) return 'team';
 		if (isHubPage(pathname) || (!team && !worship)) return 'hub';
 		// The band desk is led from the Worship workspace (2026-12-10), whoever opens it.
 		if (worship && isWorshipLeadPage(pathname)) return 'worship';
@@ -145,6 +154,8 @@ export function leadGroups(
 	flags?: AdminFlags
 ): AdminGroup[] {
 	if (!can(roles ?? [], 'admin.enter')) return [];
+	// Off the rota there is no team switch: the Creative leader's Lead group is Creative's.
+	if (!team && guestCreativeLead(roles)) team = 'creative';
 	return adminGroupsFor(roles ?? [], { ...(flags ?? {}), team })
 		.filter((g) => !HUB_GROUPS.includes(g.key) && g.space !== 'worship')
 		.map((g) => ({
@@ -185,6 +196,8 @@ export function worshipLeadGroups(roles: Roles, flags?: AdminFlags): AdminGroup[
 
 /** Where the Lead group's Plan Sundays opens: the full rota with its Edit switch on. */
 export const PLAN_SUNDAYS = '/my/rota?edit=1';
+/** The Creative team's own schedule (the leaders' desk), for a Creative leader off the rota. */
+export const CREATIVE_SCHEDULE = '/admin/creative/schedule';
 
 function mayEditRota(roles: Roles, team: LeaderTeam | undefined): boolean {
 	const r = roles ?? [];
@@ -201,6 +214,10 @@ function mayEditRota(roles: Roles, team: LeaderTeam | undefined): boolean {
  * (/admin/training); /admin/training keeps working and Team training links to it.
  */
 function leadHref(roles: Roles, team: LeaderTeam | undefined, g: AdminGroup): string {
+	// The full rota is the team area's: a Creative leader off the rota plans on the Creative
+	// schedule instead (flow audit 2026-12-11, Creative 5).
+	if (g.key === 'schedule' && team === 'creative' && guestCreativeLead(roles))
+		return CREATIVE_SCHEDULE;
 	if (g.key === 'schedule' && mayEditRota(roles, team)) return PLAN_SUNDAYS;
 	if (g.key === 'academy' && g.href === '/admin/training' && leadsTraining(roles))
 		return TEAM_TRAINING;

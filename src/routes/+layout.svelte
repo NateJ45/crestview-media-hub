@@ -1,7 +1,9 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
+	import { afterNavigate, beforeNavigate, onNavigate, replaceState } from '$app/navigation';
+	import { toast } from '#lib/toast.svelte.js';
+	import { shutWords } from '#lib/shut.js';
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import UpdateNotice from '#lib/components/pwa/UpdateNotice.svelte';
@@ -44,6 +46,15 @@
 	// it reloads the data of a saved screen it opened on (`cv:started`).
 	afterNavigate((nav) => {
 		if (nav.type === 'enter') window.dispatchEvent(new Event('cv:started'));
+		// Sent home from a page that is not open to them (`?shut=`, src/lib/shut.ts): say why once,
+		// then take the reason off the address so a reload or a share does not say it again.
+		const why = shutWords(page.url.searchParams.get('shut'));
+		if (why) {
+			toast.show({ message: why, tone: 'info' });
+			const clean = new URL(page.url.href);
+			clean.searchParams.delete('shut');
+			replaceState(clean, page.state);
+		}
 	});
 
 	// Speed on real devices, one session in four, signed-in pages only (#lib/vitals.ts; the leaders'
