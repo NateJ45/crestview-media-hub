@@ -494,16 +494,11 @@ describe('who may do what', () => {
 		expect(coordinator).not.toContain('/admin/worship/band/people');
 		expect(coordinator).not.toContain('/admin/worship/band/choir');
 		expect(coordinator).not.toContain('/admin/worship/band/setup');
-		// Its own Band destination since 2026-12-10, every view a tab (led from the Worship workspace).
+		// Its own Band destination since 2026-12-10 (led from the Worship workspace): two places since
+		// docs/LEADER-PAGES-PLAN.md step 4, Band rota and Band people, each with its views.
 		const band = adminGroupsFor(['guest', 'worship:lead']).find((g) => g.key === 'band');
 		expect(band?.href).toBe('/admin/worship/band');
-		expect(band?.tabs.map((c) => c.label)).toEqual([
-			'Schedule',
-			'People',
-			'Choir',
-			'Sign-ups',
-			'Setup'
-		]);
+		expect(band?.tabs.map((c) => c.label)).toEqual(['Band rota', 'Band people']);
 	});
 
 	it('every page is a plain 404 while the setting is off', async () => {

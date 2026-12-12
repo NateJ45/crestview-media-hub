@@ -84,13 +84,9 @@ describe('leaders lead from their own workspace', () => {
 		expect(leadGroups(admin, 'av').some((g) => g.key === 'band')).toBe(false);
 		const w = worshipLeadGroups(admin);
 		expect(w.map((g) => g.label)).toEqual(['Band rota']);
-		expect(w[0].tabs.map((t) => t.label)).toEqual([
-			'Schedule',
-			'People',
-			'Choir',
-			'Sign-ups',
-			'Setup'
-		]);
+		// Two places, each with its views (docs/LEADER-PAGES-PLAN.md step 4).
+		expect(w[0].tabs.map((t) => t.label)).toEqual(['Band rota', 'Band people']);
+		expect(w[0].tabs[1].children?.map((c) => c.label)).toEqual(['People', 'Choir', 'Sign-ups']);
 		// A worship leader with no Sundays also leads their other pages from here, in worship words.
 		const off = worshipLeadGroups(['guest', 'worshipLead', 'worship:lead'] as AnyRole[]);
 		expect(off.map((g) => g.label)).toEqual([

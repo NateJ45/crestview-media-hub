@@ -179,7 +179,7 @@ export const WORSHIP_LEAD_LABELS: Partial<Record<AdminGroupKey, string>> = {
 
 /**
  * The Worship workspace's Lead group (2026-12-10, docs/DESIGN.md "Lead group and Hub settings"):
- * the band desk first (Schedule, People, Choir, Sign-ups, Setup, each by its own capability), so
+ * the band desk first (Band rota and Band people, each view by its own capability), so
  * an admin or a coordinator who stands in Worship leads it from there. Someone whose only
  * workspace is Worship (a worship leader off the rota) also gets the other leader pages their
  * role opens (Events, Your team, Guides, chat oversight), as before; someone with Sundays keeps
