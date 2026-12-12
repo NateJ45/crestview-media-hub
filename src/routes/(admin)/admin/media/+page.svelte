@@ -259,7 +259,7 @@
 <ContentHeader {status}>
 	{#snippet primary()}
 		<Button icon="plus" onclick={() => (bulk = true)}>Add pictures or videos</Button>
-		<Menu items={headMenu} label="More" />
+		<Menu items={headMenu} label="Actions" />
 	{/snippet}
 </ContentHeader>
 
