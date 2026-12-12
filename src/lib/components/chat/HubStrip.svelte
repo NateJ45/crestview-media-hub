@@ -13,7 +13,7 @@
 	import { page } from '$app/state';
 	import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 	import { FORUM_TAGS, HANDOFF_FIELDS, SLOW_STEPS, slowWords } from '#lib/chat-hub.js';
-	import type { ChatMessage } from '#lib/chat.js';
+	import { FORWARD_MAX, type ChatMessage } from '#lib/chat.js';
 	import { clock } from '#lib/chat-ui.js';
 	import { expand, rise } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
@@ -73,7 +73,7 @@
 	let problem = $state('');
 	// A refusal goes as soon as the words it was about are changed.
 	$effect(() => {
-		void [editBody, bmLabel, bmHref, schedBody, schedAt, fwdNote, fwdTo, tag];
+		void [editBody, bmLabel, bmHref, schedBody, schedAt, fwdNote, fwdRooms, tag];
 		problem = '';
 	});
 	let busy = $state(false);
@@ -87,7 +87,7 @@
 	let schedAt = $state('');
 	let hand = $state<Record<string, string>>({ left: '', away: '', broken: '' });
 	let editBody = $state('');
-	let fwdTo = $state('');
+	let fwdRooms = $state<string[]>([]);
 	let fwdNote = $state('');
 	let tag = $state('');
 	let history = $state<{ body: string; at: string }[]>([]);
@@ -201,7 +201,7 @@
 				label: 'Forward',
 				onselect: () => {
 					target = m;
-					fwdTo = forwardRooms[0]?.value ?? '';
+					fwdRooms = [];
 					fwdNote = '';
 					show('forward');
 				}
@@ -260,11 +260,17 @@
 			if (j?.broken) note = 'Posted. Something is still broken: report it on the help page.';
 		} else if (mode === 'edit' && target) j = await call('edit', { id: target.id, body: editBody });
 		else if (mode === 'forward' && target)
-			j = await call('forward', { id: target.id, to: fwdTo, note: fwdNote });
+			j = await call('forward', { id: target.id, rooms: fwdRooms, note: fwdNote });
 		else if (mode === 'tag' && target) j = await call('tag', { id: target.id, tag });
 		if (!j) return;
 		// An edit shows itself on the message ("edited"), so it adds no line above the room.
-		if (!note && mode !== 'edit') note = mode === 'forward' ? 'Forwarded.' : 'Saved.';
+		if (!note && mode !== 'edit')
+			note =
+				mode === 'forward'
+					? fwdRooms.length === 1
+						? 'Forwarded.'
+						: `Forwarded to ${Number(j.sent ?? fwdRooms.length)} rooms.`
+					: 'Saved.';
 		shut();
 		bmLabel = bmHref = schedBody = schedAt = '';
 		hand = { left: '', away: '', broken: '' };
@@ -464,8 +470,26 @@
 		</div>
 	{:else if mode === 'forward'}
 		<div class="form">
-			<Field label="Room" id="hb-fwd" type="select" options={forwardRooms} bind:value={fwdTo} />
+			<fieldset class="rooms">
+				<legend>Rooms, up to {FORWARD_MAX}</legend>
+				{#each forwardRooms as r (r.value)}
+					{@const on = fwdRooms.includes(r.value)}
+					<label class="tick">
+						<input
+							type="checkbox"
+							checked={on}
+							disabled={!on && fwdRooms.length >= FORWARD_MAX}
+							onchange={() =>
+								(fwdRooms = on ? fwdRooms.filter((x) => x !== r.value) : [...fwdRooms, r.value])}
+						/>
+						{r.label}
+					</label>
+				{/each}
+			</fieldset>
 			<Field label="Add a note" id="hb-fwd-note" bind:value={fwdNote} max={280} />
+			<p class="hint">
+				It goes as a copy marked Forwarded. Editing the original later does not change it.
+			</p>
 		</div>
 	{:else if mode === 'tag'}
 		<div class="form">
@@ -493,7 +517,10 @@
 	{#snippet footer()}
 		{#if mode !== 'history'}
 			<Button variant="secondary" onclick={shut}>Cancel</Button>
-			<Button disabled={busy} onclick={() => void save()}>
+			<Button
+				disabled={busy || (mode === 'forward' && !fwdRooms.length)}
+				onclick={() => void save()}
+			>
 				{mode === 'forward' ? 'Forward' : mode === 'handoff' ? 'Post the note' : 'Save'}
 			</Button>
 		{:else}
@@ -630,6 +657,22 @@
 	.form {
 		display: grid;
 		gap: var(--s-3);
+	}
+	.rooms {
+		display: grid;
+		gap: var(--s-1);
+		max-height: 40vh;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		overflow-y: auto;
+	}
+	.rooms legend {
+		padding: 0;
+		margin-bottom: var(--s-1);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
 	}
 	.tick {
 		display: flex;

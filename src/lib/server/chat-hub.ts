@@ -56,6 +56,8 @@ import {
 	type WorkflowInput
 } from '#lib/chat-hub.js';
 import {
+	FORWARD_MAX,
+	MAX_BODY,
 	LEADERS_ROOM,
 	leadersRoomTeam,
 	cleanBody,
@@ -672,9 +674,75 @@ const staysPut = (a: OkAccess) =>
 	['dm', 'ask', 'leaders', 'first'].includes(a.kind) || isPrivateHubRoom(a.roomId);
 
 /**
- * Forward or quote a shown message into another room this person may post in. The source and the
- * target are each opened by their own door; private rooms never forward out.
+ * Forward a shown message to up to FORWARD_MAX other rooms this person may post in, with an
+ * optional note. Each copy is a snapshot (the words, who wrote them, where and when, and the note,
+ * in `fwd`): a later edit of the original never changes it. The source and every target are each
+ * opened by their own door; private rooms never forward out. Rooms that refuse are counted, not named.
  */
+export async function forwardMessages(
+	db: D1Database,
+	v: ChatViewer,
+	from: OkAccess,
+	id: number,
+	toRooms: unknown,
+	note: unknown,
+	adminEmails: string | undefined,
+	now = new Date()
+): Promise<
+	| { ok: true; sent: { roomId: string; rev: number }[]; refused: number }
+	| { ok: false; message: string }
+> {
+	if (staysPut(from)) return { ok: false, message: 'Messages in this room stay here.' };
+	const wanted = [...new Set(Array.isArray(toRooms) ? toRooms : [toRooms])].filter(
+		(r): r is string => isRoomId(r) && r !== from.roomId
+	);
+	if (!wanted.length) return { ok: false, message: 'Pick another room.' };
+	if (wanted.length > FORWARD_MAX)
+		return { ok: false, message: `Forward to ${FORWARD_MAX} rooms at most.` };
+	const m = await db
+		.prepare(
+			`SELECT id, author, body, at, reply_to FROM chat_messages WHERE id = ? AND room_id = ?
+			   AND taken_down_at IS NULL AND hidden_at IS NULL`
+		)
+		.bind(id, from.roomId)
+		.first<{ id: number; author: string; body: string; at: string; reply_to: number | null }>();
+	if (!m || !m.body) return { ok: false, message: 'That is not available now.' };
+	const who = m.author === HUB_AUTHOR ? 'Hub' : firstNameOf(m.author);
+	const extra = typeof note === 'string' ? note.replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+	const fwd = JSON.stringify({
+		who,
+		room: roomLabel(from).slice(0, 60),
+		at: m.at,
+		...(extra ? { note: extra } : {})
+	});
+	const sent: { roomId: string; rev: number }[] = [];
+	let refused = 0;
+	for (const toRoom of wanted) {
+		const to = await accessForRoom(db, v, toRoom, now);
+		if (!to.ok || !to.mayPost || staysPutInto(to)) {
+			refused++;
+			continue;
+		}
+		const r = await postMessage(db, v, to, snippetOf(m.body, MAX_BODY), now, { adminEmails });
+		if (!r.ok) {
+			refused++;
+			continue;
+		}
+		await db
+			.prepare(`UPDATE chat_messages SET fwd = ? WHERE id = ? AND author = ?`)
+			.bind(fwd, r.id, v.key)
+			.run();
+		sent.push({ roomId: to.roomId, rev: r.rev });
+	}
+	if (!sent.length) return { ok: false, message: 'That could not be sent. Try again in a minute.' };
+	return { ok: true, sent, refused };
+}
+
+/** Ask rooms, First Sundays and private hub rooms (prayer) never receive a forward. */
+const staysPutInto = (a: OkAccess) =>
+	['ask', 'first'].includes(a.kind) || isPrivateHubRoom(a.roomId);
+
+/** The older single-room form, kept for callers and specs: one room, the first result. */
 export async function forwardMessage(
 	db: D1Database,
 	v: ChatViewer,
@@ -685,27 +753,9 @@ export async function forwardMessage(
 	adminEmails: string | undefined,
 	now = new Date()
 ): Promise<Change> {
-	if (staysPut(from)) return { ok: false, message: 'Messages in this room stay here.' };
-	if (!isRoomId(toRoom) || toRoom === from.roomId)
-		return { ok: false, message: 'Pick another room.' };
-	const to = await accessForRoom(db, v, toRoom, now);
-	if (!to.ok || !to.mayPost) return { ok: false, message: 'You cannot post in that room.' };
-	const m = await db
-		.prepare(
-			`SELECT id, author, body, reply_to FROM chat_messages WHERE id = ? AND room_id = ?
-			   AND taken_down_at IS NULL AND hidden_at IS NULL`
-		)
-		.bind(id, from.roomId)
-		.first<{ id: number; author: string; body: string; reply_to: number | null }>();
-	if (!m || !m.body) return { ok: false, message: 'That is not available now.' };
-	const who = m.author === HUB_AUTHOR ? 'Hub' : firstNameOf(m.author);
-	const extra = typeof note === 'string' ? note.trim().slice(0, 300) : '';
-	const quote = `${who} in #${roomLabel(from)}: "${snippetOf(m.body, 300)}"`;
-	const r = await postMessage(db, v, to, `${extra ? `${extra}\n` : ''}${quote}`, now, {
-		adminEmails
-	});
-	if (!r.ok) return { ok: false, message: 'That could not be sent. Try again in a minute.' };
-	return { ok: true, roomId: to.roomId, rev: r.rev };
+	const r = await forwardMessages(db, v, from, id, [toRoom], note, adminEmails, now);
+	if (!r.ok) return r;
+	return { ok: true, roomId: r.sent[0].roomId, rev: r.sent[0].rev };
 }
 
 // ---------- scheduled send ----------

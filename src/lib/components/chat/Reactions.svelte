@@ -2,6 +2,7 @@
 	// The reactions under a message: one pill per emoji with its count (yours is tinted and
 	// `aria-pressed`), then a trailing add chip. Names are first names, shown in a tooltip on hover
 	// and focus and read out in each chip's label. Tapping a chip toggles yours.
+	import { onMount } from 'svelte';
 	import type { Reaction } from '#lib/chat.js';
 	import { namesWords } from '#lib/chat-ui.js';
 	import Icon from '../Icon.svelte';
@@ -21,6 +22,14 @@
 		onadd: (anchor: HTMLElement) => void;
 	} = $props();
 
+	// A count rolls to its new number and your own chip pops once, but only after the list has
+	// been drawn: opening a room never animates what was already there.
+	let ready = $state(false);
+	onMount(() => {
+		const t = setTimeout(() => (ready = true), 80); // raw-ok: ms, so the first paint is not animated
+		return () => clearTimeout(t);
+	});
+
 	const nameOf = (r: Reaction) => {
 		const e = /^:([a-z0-9_]{2,24}):$/.exec(r.emoji);
 		return e ? `${e[1].replace(/_/g, ' ')} emoji` : r.emoji;
@@ -28,7 +37,7 @@
 </script>
 
 {#if reactions.length}
-	<ul class="chips" aria-label="Reactions">
+	<ul class="chips" class:ready aria-label="Reactions">
 		{#each reactions as r (r.emoji)}
 			{@const who = namesWords(r.names, r.count)}
 			<li>
@@ -43,7 +52,7 @@
 						onclick={() => ontoggle(r.emoji)}
 					>
 						<EmojiGlyph value={r.emoji} />
-						<span class="n">{r.count}</span>
+						{#key r.count}<span class="n">{r.count}</span>{/key}
 					</button>
 				</Tooltip>
 			</li>
@@ -120,6 +129,33 @@
 	.n {
 		font-variant-numeric: tabular-nums;
 	}
+	.ready .n {
+		animation: roll var(--dur-2) var(--ease-out);
+	}
+	.ready .chip.mine {
+		animation: pop var(--dur-2) var(--ease-spring);
+	}
+	@keyframes roll {
+		from {
+			opacity: 0;
+			transform: translateY(var(--s-1h));
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	@keyframes pop {
+		0% {
+			transform: scale(0.88);
+		}
+		60% {
+			transform: scale(1.08);
+		}
+		100% {
+			transform: none;
+		}
+	}
 	@media (pointer: coarse) {
 		.chip {
 			min-width: var(--tap);
@@ -127,6 +163,10 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.ready .n,
+		.ready .chip.mine {
+			animation: none;
+		}
 		.chip {
 			transition: none;
 		}

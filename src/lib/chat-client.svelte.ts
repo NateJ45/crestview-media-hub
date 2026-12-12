@@ -22,6 +22,10 @@ export interface Reply {
 	oversee: boolean;
 	pin: boolean;
 	ticket: string | null;
+	/** Earlier messages than the first one are on the hub (scroll up for them). */
+	older?: boolean;
+	/** Later messages than the last one are on the hub (this is a page around an old message). */
+	newer?: boolean;
 }
 
 /** A message on its way: shown at once, dimmed, with Try again if it fails. */
@@ -99,6 +103,20 @@ export class Feed {
 	unread = $state(0);
 	/** Counts every successful load, so a thread panel can follow its room. */
 	loads = $state(0);
+	/** History: earlier messages wait on the hub, one is being fetched, and the last try failed. */
+	older = $state(false);
+	loadingOlder = $state(false);
+	olderFailed = $state(false);
+	/**
+	 * Reading an old spot (a link to an old message, Jump to date): the window is not the present,
+	 * so a refresh leaves the messages alone, and "Jump to present" comes back to the latest page.
+	 * `newer` is true while later messages are still on the hub.
+	 */
+	away = $state(false);
+	newer = $state(false);
+	loadingNewer = $state(false);
+	/** "Mark unread from here" was used: this visit stops moving the read marker forward. */
+	holdRead = $state(false);
 
 	private rev = -1;
 	private nextKey = 1;
@@ -118,6 +136,7 @@ export class Feed {
 		const seen = thread ? null : (roomMemory?.messages(room) ?? null);
 		if (seen) {
 			this.messages = seen.messages;
+			this.older = !!seen.older;
 			this.mayPost = seen.mayPost;
 			this.react = seen.react;
 			this.moderate = seen.moderate;
@@ -125,6 +144,15 @@ export class Feed {
 			this.pin = seen.pin;
 			this.loaded = true;
 		}
+	}
+
+	/** Earlier pages already read stay above the latest page, with no gap and no repeat. */
+	private paged = false;
+	private withEarlier(latest: ChatMessage[]): ChatMessage[] {
+		const first = latest[0]?.id;
+		if (!first || !this.messages.length) return latest;
+		const kept = this.messages.filter((m) => m.id < first);
+		return kept.length ? [...kept, ...latest] : latest;
 	}
 
 	private get query() {
@@ -180,7 +208,12 @@ export class Feed {
 				d = (await res.json()) as Reply;
 				if (!this.thread) roomMemory?.remember(this.room, d);
 			}
-			this.messages = d.messages;
+			if (this.away) {
+				// An old spot stays as it is; only what is true of the room as a whole is kept fresh.
+			} else {
+				this.messages = this.thread ? d.messages : this.withEarlier(d.messages);
+				if (!this.thread && !this.paged) this.older = !!d.older;
+			}
 			this.unread = d.unread;
 			this.mayPost = d.mayPost;
 			this.react = d.react;
@@ -229,9 +262,117 @@ export class Feed {
 		});
 	}
 
+	/** One GET of a page of history from the room's door. Null when the hub says no. */
+	private async page(extra: Record<string, string>): Promise<Reply | null> {
+		try {
+			const q = new URLSearchParams({ room: this.room, ...extra });
+			const res = await fetch(`${API}?${q}`, { headers: { accept: 'application/json' } });
+			if (!res.ok) return null;
+			return (await res.json()) as Reply;
+		} catch {
+			return null;
+		}
+	}
+
+	/** Scroll up: the 50 messages before the oldest one shown. Returns how many were added. */
+	async loadOlder(): Promise<number> {
+		const first = this.messages[0]?.id;
+		if (this.thread || !first || !this.older || this.loadingOlder) return 0;
+		this.loadingOlder = true;
+		this.olderFailed = false;
+		try {
+			const d = await this.page({ before: String(first) });
+			if (!d) {
+				this.olderFailed = true;
+				return 0;
+			}
+			const have = new Set(this.messages.map((m) => m.id));
+			const add = d.messages.filter((m) => !have.has(m.id));
+			this.messages = [...add, ...this.messages];
+			this.older = !!d.older && add.length > 0;
+			this.paged = true;
+			return add.length;
+		} finally {
+			this.loadingOlder = false;
+		}
+	}
+
+	/** Open the page around one message (a link to an old one). False if the hub has no such message. */
+	async loadAround(id: number): Promise<boolean> {
+		if (this.thread) return false;
+		const d = await this.page({ around: String(id) });
+		if (!d || !d.messages.some((m) => m.id === id)) return false;
+		this.messages = d.messages;
+		this.older = !!d.older;
+		this.paged = true;
+		this.newer = !!d.newer;
+		this.away = !!d.newer;
+		return true;
+	}
+
+	/** The first page from a church day on (Jump to date), read as an old spot. */
+	async loadFromDay(day: string): Promise<boolean> {
+		if (this.thread) return false;
+		const d = await this.page({ from: day });
+		if (!d || !d.messages.length) return false;
+		this.messages = d.messages;
+		this.older = !!d.older;
+		this.paged = true;
+		this.newer = !!d.newer;
+		this.away = !!d.newer;
+		return true;
+	}
+
+	/** Reading an old spot, scroll down: the 50 after the last one shown. */
+	async loadNewer(): Promise<number> {
+		const last = this.messages.at(-1)?.id;
+		if (this.thread || !last || !this.away || this.loadingNewer) return 0;
+		this.loadingNewer = true;
+		try {
+			const d = await this.page({ next: String(last) });
+			if (!d) return 0;
+			const have = new Set(this.messages.map((m) => m.id));
+			const add = d.messages.filter((m) => !have.has(m.id));
+			this.messages = [...this.messages, ...add];
+			this.newer = !!d.newer;
+			if (!d.newer) {
+				// Reached the present: from here the latest page keeps it fresh again.
+				this.away = false;
+				await this.load();
+			}
+			return add.length;
+		} finally {
+			this.loadingNewer = false;
+		}
+	}
+
+	/** "Jump to present": drop the old spot and read the latest page again. */
+	async toPresent(): Promise<void> {
+		this.away = false;
+		this.newer = false;
+		this.messages = [];
+		this.older = false;
+		this.paged = false;
+		await this.load();
+	}
+
+	/** Mark unread from this message: the marker goes back, and this visit stops moving it forward. */
+	async markUnreadFrom(id: number): Promise<boolean> {
+		if (this.thread) return false;
+		try {
+			const res = await this.post({ op: 'unread', id });
+			if (!res.ok) return false;
+			this.holdRead = true;
+			this.openedAt = id - 1;
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
 	/** Tell the hub how far this person has read, and refresh the rail's counts at most every 10s. */
 	markRead() {
-		if (this.thread || document.visibilityState !== 'visible') return;
+		if (this.thread || this.holdRead || document.visibilityState !== 'visible') return;
 		const last = untrack(() => this.messages.at(-1)?.id);
 		if (!last) return;
 		// The room's count goes from the list at once; the list itself is read again only once

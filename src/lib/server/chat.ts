@@ -36,6 +36,8 @@ import {
 	MAX_REACTIONS,
 	MAX_RECENT,
 	PAGE_SIZE,
+	HISTORY_PAGE,
+	AROUND_SPAN,
 	RATE_PER_MINUTE,
 	RATE_WINDOW_MS,
 	ROOM_TEAMS,
@@ -1057,9 +1059,13 @@ export interface ThreadView {
 	unread: number;
 	/** The newest message this person has read (0: none). The screen draws a "New" line after it. */
 	readUpTo: number;
+	/** There are earlier messages than the first one here (scroll up for more). */
+	older?: boolean;
+	/** There are later messages than the last one here (a page around an old message). */
+	newer?: boolean;
 }
 
-const ROW_COLS = `id, author, body, at, taken_down_at, hidden_at, reply_to, pinned_at, ref_id, edited_at`;
+const ROW_COLS = `id, author, body, at, taken_down_at, hidden_at, reply_to, pinned_at, ref_id, edited_at, fwd`;
 
 /** What a message may carry about its writer: an opaque id and a chip (chat-people.ts makes them). */
 export interface MessagePerson {
@@ -1088,7 +1094,17 @@ export async function readMessages(
 	v: ChatViewer,
 	a: OkAccess,
 	afterId = 0,
-	opts: { root?: number; people?: ReadonlyMap<string, MessagePerson>; fromDay?: string } = {}
+	opts: {
+		root?: number;
+		people?: ReadonlyMap<string, MessagePerson>;
+		fromDay?: string;
+		/** History: up to HISTORY_PAGE messages just before this id, oldest first. */
+		before?: number;
+		/** Up to HISTORY_PAGE messages just after this id, oldest first (paging down from an old spot). */
+		next?: number;
+		/** The page around one message: AROUND_SPAN either side, or nothing if it is not in this room. */
+		around?: number;
+	} = {}
 ): Promise<ThreadView> {
 	const room = await db
 		.prepare(`SELECT rev FROM chat_rooms WHERE id = ?`)
@@ -1104,20 +1120,64 @@ export async function readMessages(
 	// "Jump to date" (build E): the first page of messages from the start of a church day, oldest
 	// first, instead of the latest page. Same room, same door; the day is a checked calendar day.
 	const from = opts.fromDay && !root ? churchTimeToUtc(opts.fromDay, '00:00') : null;
+	const pick = (n: unknown) => (Number.isSafeInteger(n) && (n as number) > 0 ? (n as number) : 0);
+	const before = root ? 0 : pick(opts.before);
+	const next = root ? 0 : pick(opts.next);
+	const around = root ? 0 : pick(opts.around);
+	let sql: string;
+	let binds: (string | number)[];
+	if (before) {
+		sql = `SELECT ${ROW_COLS} FROM (
+			   SELECT ${ROW_COLS} FROM chat_messages WHERE ${where} AND id < ?2 ORDER BY id DESC LIMIT ?3
+			 ) ORDER BY id`;
+		binds = [a.roomId, before, HISTORY_PAGE, root];
+	} else if (next) {
+		sql = `SELECT ${ROW_COLS} FROM chat_messages WHERE ${where} AND id > ?2 ORDER BY id ASC LIMIT ?3`;
+		binds = [a.roomId, next, HISTORY_PAGE, root];
+	} else if (around) {
+		// Nothing at all unless the message is in this room (the same door, the same checks).
+		sql = `SELECT ${ROW_COLS} FROM chat_messages
+			   WHERE ${where} AND EXISTS (SELECT 1 FROM chat_messages t WHERE t.id = ?2 AND t.room_id = ?1)
+			     AND id >= COALESCE((SELECT MIN(id) FROM (
+			       SELECT id FROM chat_messages WHERE ${where} AND id <= ?2 ORDER BY id DESC LIMIT ?3
+			     )), 0)
+			     AND id <= COALESCE((SELECT MAX(id) FROM (
+			       SELECT id FROM chat_messages WHERE ${where} AND id >= ?2 ORDER BY id ASC LIMIT ?3
+			     )), 0)
+			   ORDER BY id`;
+		binds = [a.roomId, around, AROUND_SPAN + 1, root];
+	} else if (from) {
+		sql = `SELECT ${ROW_COLS} FROM (
+			   SELECT ${ROW_COLS} FROM chat_messages
+			   WHERE ${where} AND id > ?2 AND at >= ?5 ORDER BY id ASC LIMIT ?3
+			 ) ORDER BY id`;
+		binds = [a.roomId, afterId, PAGE_SIZE, root, from.toISOString()];
+	} else {
+		sql = `SELECT ${ROW_COLS} FROM (
+			   SELECT ${ROW_COLS} FROM chat_messages
+			   WHERE ${where} AND id > ?2 AND ?5 = '' ORDER BY id DESC LIMIT ?3
+			 ) ORDER BY id`;
+		binds = [a.roomId, afterId, PAGE_SIZE, root, ''];
+	}
 	const { results } = await db
-		.prepare(
-			from
-				? `SELECT ${ROW_COLS} FROM (
-				   SELECT ${ROW_COLS} FROM chat_messages
-				   WHERE ${where} AND id > ?2 AND at >= ?5 ORDER BY id ASC LIMIT ?3
-				 ) ORDER BY id`
-				: `SELECT ${ROW_COLS} FROM (
-				   SELECT ${ROW_COLS} FROM chat_messages
-				   WHERE ${where} AND id > ?2 AND ?5 = '' ORDER BY id DESC LIMIT ?3
-				 ) ORDER BY id`
-		)
-		.bind(a.roomId, afterId, PAGE_SIZE, root, from ? from.toISOString() : '')
+		.prepare(sql)
+		.bind(...binds)
 		.all<MessageRow>();
+	// Is there more either side of this page? (Only the room's own list pages; a thread is short.)
+	let older = false;
+	let newer = false;
+	if (!root && results.length) {
+		const edge = await db
+			.prepare(
+				`SELECT
+				   EXISTS (SELECT 1 FROM chat_messages WHERE ${where} AND id < ?2) AS o,
+				   EXISTS (SELECT 1 FROM chat_messages WHERE ${where} AND id > ?3) AS n`
+			)
+			.bind(a.roomId, results[0].id, results[results.length - 1].id, 0)
+			.first<{ o: number; n: number }>();
+		older = !!edge?.o;
+		newer = !!edge?.n;
+	}
 	const read = await db
 		.prepare(`SELECT last_id FROM chat_reads WHERE room_id = ? AND person = ?`)
 		.bind(a.roomId, v.key)
@@ -1137,6 +1197,8 @@ export async function readMessages(
 		messages,
 		rev: room.rev,
 		readUpTo: marker,
+		older,
+		newer,
 		unread: results.filter(
 			(m) => m.id > marker && m.author !== v.key && !m.taken_down_at && !m.hidden_at && !m.reply_to
 		).length
@@ -1257,6 +1319,34 @@ export async function markRead(
 		)
 		.bind(a.roomId, v.key, lastId, now.toISOString())
 		.run();
+}
+
+/**
+ * "Mark unread from here": the person's read marker goes back to just before this message, so it
+ * and everything after it count as unread again (an exact set, unlike `markRead`, which never goes
+ * back). The message must be one of this room's own; the person's own marker is the only thing written.
+ */
+export async function markUnreadFrom(
+	db: D1Database,
+	v: ChatViewer,
+	a: OkAccess,
+	messageId: number,
+	now = new Date()
+): Promise<boolean> {
+	if (!Number.isSafeInteger(messageId) || messageId <= 0) return false;
+	const m = await db
+		.prepare(`SELECT id FROM chat_messages WHERE id = ? AND room_id = ?`)
+		.bind(messageId, a.roomId)
+		.first<{ id: number }>();
+	if (!m) return false;
+	await db
+		.prepare(
+			`INSERT INTO chat_reads (room_id, person, last_id, at) VALUES (?1, ?2, ?3, ?4)
+			 ON CONFLICT (room_id, person) DO UPDATE SET last_id = ?3, at = ?4`
+		)
+		.bind(a.roomId, v.key, messageId - 1, now.toISOString())
+		.run();
+	return true;
 }
 
 /** A room's pinned messages, newest pin first. Only shown ones: a taken-down pin drops off. */

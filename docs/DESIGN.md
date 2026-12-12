@@ -5396,6 +5396,22 @@ References (patterns only): Slack's web composer (formatting row, helper row), D
 - **In messages:** code blocks are a `--sf2` box with a ring, mono, scrolling sideways inside itself, Copy at the corner (on hover and focus, always on touch); lists indent `--s-6`; room links are accent pills; one to three emoji alone use `--t-xl`. The focused message shows its toolbar and a 3px focus ring inside the row.
 - **Drop overlay:** one `--card` veil inset `--s-2` over the message area with an accent ring and the words "Drop to add to #room"; it ignores the pointer so the drop lands on the room.
 
+### Chat: the message list (chat parity, package 2, 2026-12-11)
+
+Copied behaviour (keys, order, timing, feedback), never either product's look.
+
+- **History:** the list opens on the latest 60; scrolling near the top, or the "Show earlier messages" button, adds pages of 50 above. A skeleton floats over the top while a page loads (it never moves a row) and the scroll position is held by the height added. The first message shows "This is the start of #room" (`RoomStart`: tile, topic, who can read it; a direct message shows the person's face and a profile button). A link to an old message loads the page around it; while you are away from the present a bar says "You're viewing older messages" with "Jump to present", and the list pages down as you scroll.
+- **Unread furniture:** "N new messages since 10:14" with Jump to first unread and Mark as read; "Jump to the latest" carries a count and an @ mark when a new message mentions you. A sticky day pill (the day of the top message) and every day line open Jump to date.
+- **Hover bar:** three quick reactions are the person's own most used (`frequentEmoji`, else the fixed three), add reaction, reply, thread, save, more. Hold Shift and the reactions swap for Copy link, Mark unread from here and (own) Take down now. Message hover keys count for 1.5 seconds after the pointer last moved, so a key never lands on a message the pointer only passed over.
+- **Right-click menu and phone sheet:** six quick reactions and "more" in one row, then Reply, Reply in thread, Forward; Copy text, Copy link; Save, Pin, Mark unread from here; Edit; the room's other items; Report; danger items last (`chat-menu.ts`). The phone sheet shows the reaction row first and Reply, Forward and Save as three large buttons. A swipe left replies (the glyph follows the finger); a double tap reacts with the first quick reaction.
+- **Take down asks first,** with the words in view; Shift+click and Shift+Delete skip the question. Unpin asks the same way.
+- **Mentions:** a person's @name is a button that opens their card, a small card shows on a half-second hover, and a message that mentions you gets a tinted wash, a left bar and an @ mark (never colour alone).
+- **Times:** "Today at 10:14am", "Yesterday at ...", then dates; the full date and time on hover; "(edited)" shows the edit time on hover.
+- **Reactions:** a changing count rolls, your own reaction pops once (neither on first paint, both off under reduced motion); Shift+click in the picker keeps it open.
+- **System lines** (hub lines) are a quiet centred line with an icon, never a bubble. Reply quotes only the selected words when some are selected.
+- **Forwarded** messages are drawn with a "Forwarded" label (who, room, time) and a note above; the copy is a snapshot.
+- **Screen readers:** the list is `role="log"`; a new message at the end is said once, politely.
+
 ### Chat: notifications and people (build B, 2026-12-05)
 
 - **Chips** carry a word always: a leader tag, the team, a trained job (filled) or a learning job (outlined, "Sound, learning"), "New" (outlined). Hues come from the shared `data-hue` tokens through `hueOf`; never red or green, and the member list shows only the top chip. A name takes that chip's hue.

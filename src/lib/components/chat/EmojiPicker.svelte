@@ -137,9 +137,10 @@
 		if (opener instanceof HTMLElement) opener.focus();
 	}
 
-	function pick(v: string) {
+	// Shift+click keeps the picker open, to add several reactions in a row.
+	function pick(v: string, keep = false) {
 		onpick(v);
-		if (inline) return;
+		if (inline || keep) return;
 		open = false;
 		if (opener instanceof HTMLElement) opener.focus();
 	}
@@ -234,7 +235,7 @@
 									class="e"
 									aria-label={it.label}
 									tabindex={n === 0 && s === sections[0] ? 0 : -1}
-									onclick={() => pick(it.value)}
+									onclick={(e) => pick(it.value, e.shiftKey)}
 								>
 									<EmojiGlyph value={it.value} />
 								</button>

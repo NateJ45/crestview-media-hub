@@ -431,6 +431,14 @@ docs/REFERENCE.md "Team chat", DESIGN.md "Chat", SWITCH.md.
 
 - **Composer and keys** (2026-12-11, docs/REFERENCE.md "Composer and keys", DESIGN.md "Chat: composer and keys"): the bar's four suggestion triggers answer from `src/lib/chat-suggest.ts` only (`@` people, `#` rooms from the person's own list, `:` emoji, `/` from the one `COMMANDS` list); never a second list. `@room` pings only when the writer is a leader (`chat.oversee`), `@leaders` is open to everyone, both stored only for people `accessForRoom` lets in and delivered through `levelPasses`; typed without the right they are plain words. A `[room:id]` token is written only for a `#room` the person picked from their own list. Formatting stays Svelte elements (`formatSpans`, `blocksOf`), links only through `safeHref`. Every key is in `KEYBINDS`; a field, menu or dialog keeps its own keys, and a resting mouse never steals letters. "Enter makes a new line" is `chat_prefs.enter_new_line` through `POST /my/chat/me`, never localStorage.
 
+### Team chat: the message list (chat parity, package 2)
+
+- History comes through the one door with `before`, `next` and `around`; the room page still has no server `load`, and a poll never throws away pages already read.
+- A forward is a snapshot with a `fwd` label, at most 5 rooms, never into ask, first-day or private hub rooms; the note rides in `fwd`, so it never pings anyone.
+- Mark unread from here writes only the person's own read marker; a read marker itself never invalidates the room list, this action does.
+- Take down and Unpin ask first with the words in view; Shift skips. Every menu item is still an action offered another way.
+- Hub lines are drawn as system lines. No new pin or rename lines are written (that needs new line kinds, and hub lines name nobody).
+
 ## Tours and tips (built 2026-11-29)
 
 docs/REFERENCE.md "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules and how to add a tour).
