@@ -3,7 +3,7 @@
 	// Who reads it is said first, in plain words; the chips only fill the field. Sending makes the
 	// thread and opens it. Nothing is emailed or pushed: leaders see it in the hub ("Needs you" and the rail).
 	import { enhance } from '$app/forms';
-	import { ASK_SEEN_BY, MAX_BODY } from '#lib/chat.js';
+	import { ASK_SEEN_BY, MAX_BODY, promptDraft } from '#lib/chat.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -58,7 +58,9 @@
 
 			<ul class="ideas" aria-label="Ways to start">
 				{#each prompts as p (p)}
-					<li><button type="button" class="idea" onclick={() => fill(p)}>{p}</button></li>
+					<li>
+						<button type="button" class="idea" onclick={() => fill(promptDraft(p))}>{p}</button>
+					</li>
 				{/each}
 			</ul>
 
