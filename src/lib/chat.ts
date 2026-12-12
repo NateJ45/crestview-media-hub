@@ -7,13 +7,7 @@
 // A thread is readable by whoever can read the thing it is about, decided by that thing's own
 // check (`shoots.read`, `readableTeams`, `mayManageEvent`).
 import { HUB_AUTHOR, HUB_NAME, hubDef } from '#lib/chat-hub.js';
-import {
-	can,
-	LEADER_TEAM_LABELS,
-	LEADER_TEAMS,
-	type AnyRole,
-	type LeaderTeam
-} from '#lib/capabilities.js';
+import { can, type AnyRole } from '#lib/capabilities.js';
 import { safeHref } from '#lib/blocks/inline.js';
 import type { ChatFileView } from '#lib/chat-attach.js';
 import type { CardView, PollView } from '#lib/chat-poll.js';
@@ -130,15 +124,27 @@ export const ROOM_TEAMS = [
 export const teamRoomId = (team: TeamId) => `team:${team}`;
 export const LEADERS_ROOM = 'leaders';
 /**
- * One Leaders room per team with leaders (decision 7, docs/CREATIVE-SPLIT-PLAN.md): AV's keeps the
- * old id, so its history stays; every other team's is `leaders:<team>`.
+ * The teams that have a Leaders room in chat, in rail order, with the words for each. Chat only:
+ * `LEADER_TEAMS` (capabilities.ts) means "has a Leaders desk" and stays AV and Creative, while
+ * Worship's leads (`mayLead(roles, 'worship')`) have a room too (Nathan, 2026-12-12).
  */
-export const leadersRoomId = (team: LeaderTeam) =>
+export const CHAT_LEADER_TEAMS = ['av', 'creative', 'worship'] as const;
+export type ChatLeaderTeam = (typeof CHAT_LEADER_TEAMS)[number];
+export const CHAT_LEADER_LABELS: Record<ChatLeaderTeam, string> = {
+	av: 'AV',
+	creative: 'Creative',
+	worship: 'Worship'
+};
+/**
+ * One Leaders room per team (decision 7, docs/CREATIVE-SPLIT-PLAN.md): AV's keeps the old id, so
+ * its history stays; every other team's is `leaders:<team>`.
+ */
+export const leadersRoomId = (team: ChatLeaderTeam) =>
 	team === 'av' ? LEADERS_ROOM : `${LEADERS_ROOM}:${team}`;
-export const LEADERS_ROOMS: readonly string[] = LEADER_TEAMS.map(leadersRoomId);
+export const LEADERS_ROOMS: readonly string[] = CHAT_LEADER_TEAMS.map(leadersRoomId);
 /** The team a Leaders room is for, or null when the id is not a Leaders room. */
-export const leadersRoomTeam = (id: string): LeaderTeam | null =>
-	LEADER_TEAMS.find((t) => leadersRoomId(t) === id) ?? null;
+export const leadersRoomTeam = (id: string): ChatLeaderTeam | null =>
+	CHAT_LEADER_TEAMS.find((t) => leadersRoomId(t) === id) ?? null;
 
 /** A room id as the pages and the JSON door pass it. Anything else is refused before D1. */
 export const isRoomId = (v: unknown): v is string =>
@@ -197,16 +203,28 @@ export function cleanRoomTitle(raw: unknown): string | null {
 	return t;
 }
 
+/** A team room's name: the team carries the word "team" because Jump to, notices and search show only this. */
+const TEAM_ROOM_NAMES: Record<TeamId, string> = {
+	av: 'AV team',
+	creative: 'Creative team',
+	worship: 'Worship team',
+	youth: 'Youth team'
+};
+
 /** What a room is called in the sidebar and its header. */
 export function roomLabel(r: {
 	kind: string;
 	team: TeamId | null;
 	title: string;
+	/** The room's id, or `roomId` (what an access object carries): a Leaders room is named from it. */
 	id?: string;
+	roomId?: string;
 }): string {
-	if (r.kind === 'team' && r.team) return TEAM_LABELS[r.team];
-	if (r.kind === 'leaders')
-		return `${LEADER_TEAM_LABELS[leadersRoomTeam(r.id ?? LEADERS_ROOM) ?? 'av']} leaders`;
+	if (r.kind === 'team' && r.team) return TEAM_ROOM_NAMES[r.team];
+	if (r.kind === 'leaders') {
+		const team = leadersRoomTeam(r.id ?? r.roomId ?? LEADERS_ROOM);
+		return team ? `${CHAT_LEADER_LABELS[team]} leaders` : 'Leaders';
+	}
 	if (r.kind === 'thread') return r.title.startsWith('shoot:') ? 'A shoot' : 'An event';
 	if (r.kind === 'sunday') return r.title || 'Sunday crew';
 	if (r.kind === 'ask') return r.title || ASK_LABEL;
@@ -214,6 +232,22 @@ export function roomLabel(r: {
 	if (r.kind === 'first') return 'first-sunday';
 	return r.title || 'Room';
 }
+
+/**
+ * The topic line a ready-made room shows while no leader has set one (the stored topic is empty):
+ * a team room, a Leaders room. A stored topic always wins, and clearing it brings this back.
+ * Under `MAX_TOPIC` characters; "All teams" has its topic stored by migration 0215 instead.
+ */
+const DEFAULT_TOPICS: Record<string, string> = {
+	'team:av': 'Sundays in the booth: camera, sound, slides and stream. Swaps, questions and fixes.',
+	'team:creative': 'Photo and video: shoots, edits, uploads and social posts.',
+	'team:worship': 'Band and choir: setlists, rehearsals, parts and Sunday plans.',
+	'team:youth': 'Learning the kit and serving on Sundays, with a leader alongside.',
+	leaders: 'Rota gaps, new enquiries and plans for the AV team. Leaders only.',
+	'leaders:creative': 'Shoot requests, enquiries and plans for the Creative team. Leaders only.',
+	'leaders:worship': 'Setlists, the band rota and plans for the Worship team. Leaders only.'
+};
+export const defaultTopic = (roomId: string): string => DEFAULT_TOPICS[roomId] ?? '';
 
 /**
  * Where a mention happened, in words a phone may show: from the room's kind and team only,
@@ -289,17 +323,31 @@ export function welcomePrompts(r: {
 			"Who's bringing the spare cable?",
 			'Anything to know before we start?'
 		];
+	if (r.roomId === 'room:allteams')
+		return [
+			'Say hello to the other teams',
+			'Share news for everyone',
+			'Ask a question any team can answer'
+		];
 	switch (r.team) {
 		case 'av':
-			return ['Ask who has the spare HDMI', 'Share a tip from Sunday', 'Say thanks to the crew'];
+			return [
+				'Ask who can swap this Sunday',
+				'Share a fix for the stream',
+				'Post a photo of the booth set up'
+			];
 		case 'creative':
 			return [
-				'Share a favourite shot from Sunday',
-				'Ask who is free for a shoot',
-				'Swap an editing tip'
+				"Share this week's shoot plan",
+				'Ask for feedback on an edit',
+				'Post a picture for social'
 			];
 		case 'worship':
-			return ['Share the set list', 'Ask about a cue for Sunday', 'Say what went well'];
+			return [
+				"Share this Sunday's setlist",
+				'Ask who can make rehearsal',
+				'Post a chart or a recording'
+			];
 		case 'youth':
 			return ['Share an idea for a post', 'Ask what to film next', 'Say hello'];
 		default:
