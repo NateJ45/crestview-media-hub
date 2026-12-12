@@ -3,7 +3,7 @@
 	// the words in the shared block editor (pictures and links included). Publish puts it on
 	// My Sundays and Team news; "Save as a draft" and Archive are in More. Archive takes it
 	// down without losing it; history can bring any version back.
-	import { tick, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { Button, Card, Field, FormLayout } from '#lib/components/ui/index.js';
@@ -23,6 +23,7 @@
 	import { page } from '$app/state';
 	import { backLink } from '#lib/back-link.js';
 	import { newsPublishLabel } from '#lib/news-view.js';
+	import { DRAFT_BACK_WORDS, clearDraft, loadDraft, saveDraft } from '#lib/form-draft.js';
 
 	type Values = {
 		title: string;
@@ -128,6 +129,25 @@
 		}
 		saveOpen = true;
 	}
+
+	// Unsaved title and words are also kept on this device (form-draft.ts), so a sign-in that
+	// runs out mid-item does not lose them. Only onto the version they were typed against.
+	const draftName = untrack(() => `news:${page.params.slug}`);
+	let drafting = $state(false);
+	onMount(() => {
+		const kept = loadDraft(page.data.draftOwner, draftName);
+		if (kept?.base === data.doc.updatedAt) {
+			title = kept.title ?? title;
+			body = kept.body ?? body;
+			toast.show({ message: DRAFT_BACK_WORDS, tone: 'info' });
+		}
+		drafting = true;
+	});
+	$effect(() => {
+		if (!drafting) return;
+		if (title === saved.title && body === saved.body) clearDraft(page.data.draftOwner, draftName);
+		else saveDraft(page.data.draftOwner, draftName, { title, body, base });
+	});
 
 	const submit: SubmitFunction = ({ action, cancel }) => {
 		// Archive and restore would drop or replace the typed words: wait until they are saved or undone.

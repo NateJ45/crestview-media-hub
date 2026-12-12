@@ -88,6 +88,7 @@
 					title={j.job}
 					facts={factsOf(j)}
 					size="dense"
+					metaLines={2}
 					menu={() => ({
 						label: j.job,
 						groups: [

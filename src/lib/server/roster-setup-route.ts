@@ -2,7 +2,9 @@
 // SvelteKit, so each action checks its capability again before anything reaches the Sheet.
 import { fail } from '@sveltejs/kit';
 import { mayLead, type Capability } from '#lib/capabilities.js';
+import { isCreativeSlot } from '#lib/rota-types.js';
 import { requireCan } from './guards.js';
+import { openFutureJobs } from './leaving.js';
 import {
 	runAddPerson,
 	runAddSpecial,
@@ -49,13 +51,40 @@ function avPerson(deps: (rota: string) => RosterDeps) {
 				message: "The Creative rota is changed on the Creative team's Leaders desk.",
 				field: 'creativeRota'
 			});
-		const outcome = await runPersonEdit(form, rota, deps(rota));
+		const d = deps(rota);
+		const outcome = await runPersonEdit(form, rota, d);
 		if (!outcome.ok) {
 			const { status, ...data } = outcome;
 			return fail(status, data);
 		}
-		return outcome;
+		// "Open these for cover" (leaving.ts), ticked in the same sheet, after the Roster change
+		// is saved. What to open is worked out here, never read from the form.
+		const after = leavingAfter(form);
+		if (after === null || !form.has('openJobs')) return outcome;
+		const r = await openFutureJobs(d, rota, String(form.get('name') ?? ''), {
+			after,
+			mayOpen: (slot) => !isCreativeSlot(slot) || mayLead(locals, 'creative')
+		});
+		const jobs = (n: number) => `${n} ${n === 1 ? 'job' : 'jobs'}`;
+		const said = [
+			r.opened ? `${jobs(r.opened)} now open for cover.` : '',
+			r.failed ? `${jobs(r.failed)} could not be opened: check the Schedule.` : ''
+		];
+		return { ...outcome, message: [outcome.message, ...said].filter(Boolean).join(' ') };
 	};
+}
+
+/**
+ * The day after which this save leaves their jobs without them: '' (every job from today) when
+ * they are set Not on rota, their last Sunday when one is set, else null (they are not leaving).
+ */
+function leavingAfter(form: FormData): string | null {
+	const changed = (k: string) =>
+		form.has(k) &&
+		String(form.get(k) ?? '').trim() !== String(form.get(`expected_${k}`) ?? '').trim();
+	if (changed('status') && form.get('status') === 'Not on rota') return '';
+	const until = String(form.get('until') ?? '').trim();
+	return changed('until') && until ? until : null;
 }
 
 export const rosterActions = (deps: (rota: string) => RosterDeps) => ({

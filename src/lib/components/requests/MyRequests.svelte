@@ -12,6 +12,8 @@
 	// offers: take it back, open a picture.
 	import { applyAction, deserialize, enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
+	import { clearDraft, keepDraft } from '#lib/form-draft.js';
 	import {
 		Button,
 		Card,
@@ -290,11 +292,13 @@
 		action="?/send"
 		enctype="multipart/form-data"
 		class="stack"
+		use:keepDraft={{ name: 'request', owner: page.data.draftOwner }}
 		use:enhance={() => {
 			busy = true;
 			return async ({ update, result }) => {
 				await update({ reset: false });
 				if (result.type === 'success') {
+					clearDraft(page.data.draftOwner, 'request');
 					open = false;
 					reset();
 					toast.show({ message: 'Sent. A leader will look at it.', tone: 'ok' });
