@@ -1,6 +1,6 @@
 <script lang="ts">
 	// "Can you cover?": a coordinator's in-app ask, at the top of My Sundays. Yes puts you on
-	// the rota through the Sheet (refused if someone else took it first); No hands it back.
+	// the rota (refused if someone else took it first); No hands it back.
 	// Nothing here is emailed. Each ask carries what someone needs to decide (service and time,
 	// arrive by, the room, who is already on), the day it runs until (a fixed date, never time
 	// left), and two equal answers side by side (stacked where they cannot share a line).
@@ -81,7 +81,7 @@
 						{/if}
 						{#if !a}
 							<p class="sub">
-								Answer when you can. After {dayDate(r.answerBy)}, {r.askedBy} will ask someone else.
+								If you haven't answered by {dayDate(r.answerBy)}, {r.askedBy} will ask someone else.
 							</p>
 						{/if}
 					</div>

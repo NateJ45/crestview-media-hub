@@ -183,8 +183,8 @@
 {:else if pick.view === 'courses'}
 	<!-- The grid is on its way (see the effect above): nothing else is drawn in its place. -->
 {:else if data.training.length === 0}
-	<EmptyState title="The Training tab is empty in the rota copy" icon="route">
-		Add people to the Training tab of the Sheet to track who can do each job.
+	<EmptyState title="No training marks yet" icon="route">
+		Everyone on the rota gets a row here when the hub tidies the rota on Monday.
 	</EmptyState>
 {:else}
 	<div class="stack">

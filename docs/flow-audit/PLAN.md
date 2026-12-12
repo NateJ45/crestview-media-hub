@@ -316,26 +316,47 @@ Decided (Nathan, 2026-12-11): yes. This partly reverses the 2026-12-09 "Lead gro
 settings" split: weekly work moves to each team's Lead group, and Hub settings keeps what
 changes once a year.
 
+**Done, the wording and removals half (PR 810, 2026-12-12).** No leader or member screen points at
+the Sheet any more: People, Roles, Switches, Events ("Special service"), Logs, Training, Report,
+Health, the draft helper, swaps, cover asks, Needs you and the error messages now say what is
+true in the hub (sentences in pkg 6's files went to that session). The "Rota sync" lamp is gone:
+the top rail says when the rota last changed ("Rota changed 3 minutes ago") and whether this
+screen gets changes as they happen ("Offline, trying again"); Overview's lamp is "Rota" (Up to
+date, Offline, No rota); the five-minute pull's health is "Five-minute jobs" on Logs. Help cards
+have one pair of names (DESIGN.md "Names for help"): "Something's wrong?" for the door people
+open, "help card" for one card, "Something's wrong cards" for the leader page. "Not yet" is a
+dashed chip in ink, never a colour, so it reads apart from a plain chip at 375px. Search says
+"Pages" and drops a page row another group already shows. The news button says "Publish and
+email 22" or "Publish, no email". Small wording: "Not answered yet" on the top rail, "Handed back"
+on a handed-back Sunday, "If you haven't answered by ..." on cover asks, the team's next Sunday
+on the leaders' rail chip, "All events" in the Events strip, and the push page no longer
+promises what it cannot do. Decided overnight, check: the Checklists page lists only the
+checklists that are hub documents (all six live ones were, checked read-only on the live
+database), so the import button, its chips and the import code are gone; the Roles card "Before
+everyone can sign in" stays, because an AV leader with no email still cannot sign in, but it now
+points at People instead of the Sheet. Left for PR B: the three names for "the order", one page
+per Sunday for the band, one away screen, the editor's landing, page saves, My jobs.
+
 ## Remove
 
 Gathered from the packages above, so the list of things to take away is in one place.
 
-- Every leader-facing line that points at the retired Sheet (People, Add someone, Roles,
-  Switches, Events, Logs, the enquiry card, the Care tab), and the Roles page's "Before
-  everyone can sign in" warnings that cannot be followed now. (AV leader 5, Admin 7)
+- [x] (PR 810) Every leader-facing line that points at the retired Sheet (People, Add someone, Roles,
+      Switches, Events, Logs, the enquiry card, the Care tab), and the Roles page's "Before
+      everyone can sign in" warnings that cannot be followed now. (AV leader 5, Admin 7)
 - The "Away check" page and its Needs you row, once the two away stores are settled.
   (AV leader 5)
 - The "Go to" grid on the phone home page. (AV member 9)
 - Band from a Creative-only leader's destinations. (Creative 10)
 - Live runs and Sunday recap from All leader pages while they are shelved. (AV leader 10)
-- Checklists' "Bring them in from the Sheet" button and its "From the Sheet" chips. First check
-  whether any checklist still lives only in the old copy; bring those in once, then remove the
-  button, the chips and the import path. (Consistency audit, 2026-12-11)
-- The "Rota sync" lamp in the top rail (`SyncState`) and on Overview (`SystemsStrip`): the hub
-  is the rota master and there is no sync to report. Replace it with something true (when the
-  rota last changed) or remove it. (Consistency audit, 2026-12-11)
-- "Draft to check" on help cards as volunteers see them. (AV member 12)
-- The "Any job" chip on every Help row. (Worship 11)
+- [x] (PR 810) Checklists' "Bring them in from the Sheet" button and its "From the Sheet" chips. First check
+      whether any checklist still lives only in the old copy; bring those in once, then remove the
+      button, the chips and the import path. (Consistency audit, 2026-12-11)
+- [x] (PR 810) The "Rota sync" lamp in the top rail (`SyncState`) and on Overview (`SystemsStrip`): the hub
+      is the rota master and there is no sync to report. Replace it with something true (when the
+      rota last changed) or remove it. (Consistency audit, 2026-12-11)
+- [x] (PR 810) "Draft to check" on help cards as volunteers see them. (AV member 12)
+- [x] (PR 810) The "Any job" chip on every Help row. (Worship 11)
 - The band's "This week" tab and the second away screen, once merged.
 
 ## Keep as it is
@@ -408,8 +429,8 @@ Into package 5 (one week, across teams):
 
 Into Remove:
 
-- "Save to the Sheet" on Setup, and "Phone numbers stay in the Sheet" and "Saved to the Roster"
-  in the Roster edit sheet. (Round 2, 2 and 14)
+- [x] (PR 810) "Save to the Sheet" on Setup, and "Phone numbers stay in the Sheet" and "Saved to the Roster"
+      in the Roster edit sheet. (Round 2, 2 and 14)
 
 ## 9. Arriving from outside, and leaving
 

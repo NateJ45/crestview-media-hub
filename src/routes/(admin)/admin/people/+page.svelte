@@ -1,6 +1,6 @@
 <script lang="ts">
 	// People: the whole Roster as one table (it was two pages, People and Roster, until 2026-12-10): who, status, how to reach them, what they like. Contact details
-	// show here only (rota.read). Phone numbers stay in the Sheet. Coordinators (roster.edit) add
+	// show here only (rota.read). The hub never keeps phone numbers. Coordinators (roster.edit) add
 	// someone and edit status, last Sunday, email, services and the monthly limit in a sheet: a
 	// Save button, never a write on a keystroke; a stale or refused answer shows beside its field.
 	import { deserialize, enhance } from '$app/forms';
@@ -376,8 +376,8 @@
 <!-- The one filled primary: docks by the thumb on a phone, at the right of the title from 640px. -->
 <AdminHeader
 	status={data.people.length
-		? `${plural(data.people.length, 'person', 'people')} on the Roster. Phone numbers stay in the Sheet.`
-		: 'Phone numbers stay in the Sheet.'}
+		? `${plural(data.people.length, 'person', 'people')} on the Roster. The hub never keeps phone numbers.`
+		: 'The hub never keeps phone numbers.'}
 	primary={data.canEdit ? { label: 'Add someone', icon: 'plus', onclick: openAdd } : undefined}
 >
 	{#snippet actions()}
@@ -522,9 +522,7 @@
 		side="right"
 		size="tall"
 		title="Edit {who}"
-		subtitle={whoFull && whoFull !== who
-			? `${whoFull}. Saved to the Roster.`
-			: 'Saved to the Roster.'}
+		subtitle={whoFull && whoFull !== who ? whoFull : undefined}
 		dirty={changed.length > 0}
 		note={busy
 			? 'Saving. This can take a few seconds.'
@@ -615,7 +613,7 @@
 					bind:value={vals.email}
 					error={err('email')}
 					onblur={() => (emailTouched = true)}
-					hint="The weekly email goes here, and it is how they sign in to the hub. Phone numbers stay in the Sheet."
+					hint="The weekly email goes here, and it is how they sign in to the hub. The hub never keeps phone numbers."
 				/>
 				{@render stale('email')}
 			</FieldGroup>

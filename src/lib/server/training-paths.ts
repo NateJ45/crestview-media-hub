@@ -323,7 +323,7 @@ export async function signOff(
 	let words = '';
 	if (target && !row) {
 		sheet = 'failed';
-		words = ' The Training tab has no row for them, so add one in the Sheet.';
+		words = ' They have no training marks yet; the hub adds them on Monday.';
 	} else if (target && row && sheetJob) {
 		const res = await deps.callAction({
 			action: 'setTraining',
@@ -340,7 +340,7 @@ export async function signOff(
 			sheet = 'failed';
 			words =
 				res.reason === 'stale'
-					? ' The Training tab changed in the Sheet a moment ago, so it was left as it is. Check it on the Training page.'
+					? ' Someone changed their mark a moment ago, so it was left as it is. Check it on the Training page.'
 					: ' The Training tab could not be updated just now. Change it on the Training page.';
 		}
 	}

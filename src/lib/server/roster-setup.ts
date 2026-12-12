@@ -65,24 +65,24 @@ function refusal(
 		case 'stale':
 			return `Someone changed ${label} while you were editing. It now says "${current || 'blank'}". Your choice is still showing: save again to replace theirs.`;
 		case 'invalid':
-			return `${label}: ${message && !message.includes('"by"') ? message : 'the Sheet does not allow that value'}.`;
+			return `${label}: ${message && !message.includes('"by"') ? message : 'that value is not allowed'}.`;
 		case 'full':
-			return `${message ?? 'There is no free row'}. Ask an admin to make room in the Sheet.`;
+			return `${message ?? 'There is no free row'}. Ask an admin.`;
 		case 'forbidden':
 			return fixture
-				? 'No rota Sheet is connected here, so nothing can be saved.'
-				: 'The rota Sheet says you cannot change this. Only leaders named in Setup can.';
+				? 'This copy of the hub has no rota to save to, so nothing was saved.'
+				: 'You cannot change this. Only AV leaders can.';
 		case 'not_found':
-			return 'That person or row is no longer in the Sheet. The page now shows the latest copy.';
+			return 'That person or row is no longer in the rota. The page now shows the latest copy.';
 		case 'unknown_action':
-			return 'The rota Sheet’s script has not been updated for this yet, so nothing was changed.';
+			return 'The hub cannot do this yet, so nothing was changed.';
 		case 'locked':
-			return 'The Sheet is busy with another change. Please try again in a moment.';
+			return 'The rota is busy with another change. Please try again in a moment.';
 		case 'moved':
 			// Contract 1.15: the script stopped keeping this Creative cell; the hub switch is off.
 			return "The Creative rota is kept in the hub now, and the hub's switch for it is off, so nothing was changed. Ask an admin.";
 		default:
-			return 'Could not reach the rota Sheet, so nothing was changed. Please try again.';
+			return 'The rota could not be saved just now, so nothing was changed. Please try again.';
 	}
 }
 

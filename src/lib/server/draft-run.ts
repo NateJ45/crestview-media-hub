@@ -26,20 +26,19 @@ const STATUS: Record<string, number> = {
 function refusal(reason: string, message: string | undefined): string {
 	switch (reason) {
 		case 'invalid':
-			return `The Sheet did not accept that: ${message ?? 'check the dates'}.`;
+			return `The rota did not accept that: ${message ?? 'check the dates'}.`;
 		case 'forbidden':
 			return message?.includes('fixture')
-				? 'No rota Sheet is connected here, so nothing can run.'
-				: 'The rota Sheet says you cannot do this. Only leaders named in Setup can.';
+				? 'This copy of the hub has no rota, so nothing can run.'
+				: 'You cannot do this. Only AV leaders can.';
 		case 'not_found':
 			return 'There is no saved draft yet.';
 		case 'unknown_action':
-			return 'The rota Sheet’s script has not been updated for this yet, so nothing ran.';
+			return 'The hub cannot do this yet, so nothing ran.';
 		case 'locked':
-			return 'The Sheet is busy with another change. Please try again in a moment.';
+			return 'The rota is busy with another change. Please try again in a moment.';
 		default:
-			// A long draft can outlast the connection; the Sheet still finishes and tells the hub.
-			return 'No answer from the rota Sheet. If it was still working, the draft below updates by itself within a minute or two; otherwise try again.';
+			return 'The draft could not be copied just now, so nothing ran. Please try again.';
 	}
 }
 
@@ -85,7 +84,7 @@ export async function runApplyDraft(
 		deps,
 		by,
 		{ action: 'applyDraft', by, ...(until ? { until } : {}) },
-		{ until: until || 'apply until in the Sheet' },
+		{ until: until || 'no end date' },
 		'Copied into the Schedule: only empty jobs were filled, and nobody away or already on that service was put in. Each change is in the Change Log.'
 	);
 }

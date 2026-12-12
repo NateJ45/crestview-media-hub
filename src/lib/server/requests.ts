@@ -590,7 +590,7 @@ export async function answerRequest(
 			d.db,
 			id,
 			'failed',
-			`${rota} said yes, but the Sheet did not take it (${res.reason})`,
+			`${rota} said yes, but the rota did not take it (${res.reason})`,
 			now
 		);
 		return {

@@ -7,6 +7,8 @@
 	// Two props are the help door's only (`/my/help`): `foldOthers` (the cards for other jobs
 	// fold under one row) and `dockOutcome` (under 1024px the outcome lives in the docked bar).
 	import { tick } from 'svelte';
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
 	import { ActionBar, Button, EmptyState } from '#lib/components/ui/index.js';
 	import { jobWords } from '#lib/gear.js';
 	import { expand, rise } from '#lib/motion.js';
@@ -65,7 +67,10 @@
 	});
 
 	const card = $derived<PanicCardView | null>(deck.cards.find((c) => c.slug === picked) ?? null);
-	const anyDraft = $derived(deck.cards.some((c) => c.draft));
+	// Only the people who write the cards hear that some are drafts (flow audit 2026-12-11).
+	const anyDraft = $derived(
+		can(page.data.myRoles ?? [], 'panic.edit') && deck.cards.some((c) => c.draft)
+	);
 	const mine = $derived(deck.cards.filter((c) => c.job && deck.jobs.includes(c.job)));
 	// Folding: "Any job" cards ride with your own; only a viewer who has jobs folds the rest.
 	const folding = $derived(foldOthers && deck.jobs.length > 0);
@@ -152,7 +157,7 @@
 		>
 			<span class="words">
 				<span class="t">{c.title}</span>
-				<span class="j">{jobWords(c.job)}</span>
+				{#if c.job}<span class="j">{jobWords(c.job)}</span>{/if}
 			</span>
 			<Icon name="chevron" size={22} />
 		</button>
@@ -162,7 +167,7 @@
 <div class="deck">
 	{#if deck.cards.length === 0}
 		<EmptyState title="No help cards yet" icon="bulb">
-			A leader adds them under Setup. Until then, grab the leader on duty.
+			A leader writes them. Until then, grab the leader on duty.
 		</EmptyState>
 	{:else}
 		<div class="cols" class:open={!!card}>

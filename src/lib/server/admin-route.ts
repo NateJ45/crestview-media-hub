@@ -20,9 +20,9 @@ interface ActionEvent {
 /** The words when a desk is asked to change another team's cell. */
 export const OTHER_DESK =
 	"That job belongs to the other team's Leaders desk, so nothing was changed.";
-/** The words when the Sheet has no Setup C10 name to carry a Creative write (sheet-by.ts). */
+/** The words when there is no AV leader (Setup C10) name to carry a Creative write (sheet-by.ts). */
 export const NO_SHEET_BY =
-	'The Sheet names no leaders in Setup yet, so it cannot take this change. Ask an admin.';
+	'No AV leaders are named yet, so this change cannot be made. Ask an admin to add one on Roles.';
 
 /**
  * The desk's guard: AV pages as before (`requireCan`, no team), another desk through `requireLead`.

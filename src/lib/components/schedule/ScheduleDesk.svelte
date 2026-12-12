@@ -335,7 +335,7 @@
 {#if data.services.length === 0}
 	<Card>
 		<EmptyState title="No Sundays in the rota copy for the next eight weeks" icon="calendar">
-			Add the Sundays in the Schedule tab of the Sheet; they show up here a few seconds later.
+			The hub adds a row for every Sunday each Monday, to the end of next year.
 		</EmptyState>
 	</Card>
 {:else}

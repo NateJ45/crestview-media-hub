@@ -101,7 +101,11 @@ describe('system chips', () => {
 			backup: { state: 'ok', lastOk: iso(60 * 9) },
 			now
 		});
-		expect(rota).toMatchObject({ word: 'Up to date', words: 'Rota last checked 4 minutes ago' });
+		expect(rota).toMatchObject({
+			word: 'Up to date',
+			words: 'Last ran 4 minutes ago',
+			label: 'Five-minute jobs'
+		});
 		expect(backup).toMatchObject({ word: 'Up to date', words: 'Last backup 9 hours ago' });
 	});
 	it('is amber at most, never red', () => {
@@ -124,6 +128,6 @@ describe('system chips', () => {
 		expect(chips.map((c) => c.word)).toEqual(['Checking', 'Checking']);
 	});
 	it('has the grey line', () => {
-		expect(LOGS_NOT_HERE).toBe('Phone numbers stay in the Sheet.');
+		expect(LOGS_NOT_HERE).toBe('The hub never keeps phone numbers.');
 	});
 });

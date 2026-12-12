@@ -146,7 +146,7 @@ describe('Training jobs on the Sheet', () => {
 	it('setTraining for Photo is refused until the Sheet has the column', () => {
 		const f = form({ name: 'Casey Example', job: 'photo', value: 'Trained', expected: 'Training' });
 		expect(parseEdit('training', f, 'Jordan')).toMatchObject({
-			error: 'That training cell is not one the Sheet has.'
+			error: 'That training mark is not one the rota has.'
 		});
 		expect(parseEdit('training', f, 'Jordan', [])).toHaveProperty('error');
 		const ok = parseEdit('training', f, 'Jordan', ['photo']);

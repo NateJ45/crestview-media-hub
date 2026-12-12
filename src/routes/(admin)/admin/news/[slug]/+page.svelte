@@ -22,6 +22,7 @@
 	import type { PageProps } from './$types';
 	import { page } from '$app/state';
 	import { backLink } from '#lib/back-link.js';
+	import { newsPublishLabel } from '#lib/news-view.js';
 
 	type Values = {
 		title: string;
@@ -76,6 +77,7 @@
 
 	const sizeOf = (a: string) => data.sizes[a as keyof typeof data.sizes] ?? 0;
 	const reach = $derived(sizeOf(audience));
+	const publishLabel = $derived(newsPublishLabel({ send: sendIt, sent: !!data.sent, reach }));
 	const audienceOptions = $derived(
 		data.audiences.map((a) => ({ value: a.value, label: `${a.label} (${sizeOf(a.value)})` }))
 	);
@@ -183,6 +185,7 @@
 		actions: acts,
 		saved: dirty ? '' : savedLine,
 		onSaveDraft: () => openSave(false),
+		publishLabel,
 		onPublish: () => (dirty ? openSave(true) : sendForm('pub-form')),
 		preview: { onclick: () => (tab = 'preview') },
 		archived: { label: 'Bring it back', onclick: () => sendForm('unarchive-form') },
@@ -310,7 +313,7 @@
 				error={f?.field === 'note' ? f.message : null}
 				id="news-note"
 				kind="news"
-				submitLabel={goLive ? 'Publish' : 'Save the draft'}
+				submitLabel={goLive ? publishLabel : 'Save the draft'}
 			/>
 		</form>
 		{#if data.canUpload}<NewsCoverUpload bind:open={coverAdding} bind:cover />{/if}

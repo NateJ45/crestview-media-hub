@@ -118,7 +118,7 @@
 {#if !setup}
 	<Card>
 		<EmptyState title="No rota copy yet" icon="clock" kind="first">
-			Service times and special services appear here after the first sync from the Sheet.
+			Service times and special services appear here once the rota has them.
 		</EmptyState>
 	</Card>
 {:else}
@@ -221,7 +221,7 @@
 						<SplitRow term="Leaders">{leaders.join(', ')}</SplitRow>
 					</SplitList>
 				{:else}
-					<p class="quiet">Nobody is named in the Setup tab yet.</p>
+					<p class="quiet">No AV leaders yet. An admin adds them on Roles.</p>
 				{/if}
 			</SettingsGroup>
 		</div>
@@ -339,7 +339,7 @@
 					busyLabel="Saving"
 					icon="check"
 				>
-					Save to the Sheet
+					Save
 				</Button>
 			{/snippet}
 		</Sheet>
