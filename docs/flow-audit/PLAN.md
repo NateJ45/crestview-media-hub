@@ -518,6 +518,18 @@ Into Remove:
 
 ## 9. Arriving from outside, and leaving
 
+**Done (2026-12-12, PRs 823 and 829).** Every member email's button opens the page that answers
+it (a test walks each one), calendar entries link back with an optional evening-before reminder,
+taking someone off the rota offers their jobs for cover, the long forms keep unsent words, Watch
+has "Stream not working?", and the restore command is fixed. The Decide and Later lines below are
+not built.
+
+Decided, check: the swap ask opens Swap (not a one-tap answer); the reminder is 7 pm church time
+the evening before, and Google Calendar ignores it; the Monday summary opens For you and the
+year-end email Your year; the cover offer also shows for a future last Sunday; someone set Not on
+rota gets no "your Sunday changed" email; only a Creative leader opens Photo and Video jobs;
+standby, learning and band seats are not touched; drafts keep words only, for seven days.
+
 Who it helps: everyone who opens the hub from an email or a calendar, and leaders when someone
 steps back. Sized as one session; the backup runbook fix can ride along with any docs PR.
 
