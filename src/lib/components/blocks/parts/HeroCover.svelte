@@ -151,11 +151,12 @@
 		margin: var(--s-2) 0 0;
 		padding: 0;
 		display: grid;
+		gap: var(--s-2);
 		width: 100%;
 		max-width: 34rem;
-		border-top: var(--ring-w-1) solid color-mix(in srgb, var(--pub-on-stage) 30%, transparent);
 	}
 	.ways li {
+		border-top: var(--ring-w-1) solid color-mix(in srgb, var(--pub-on-stage) 30%, transparent);
 		border-bottom: var(--ring-w-1) solid color-mix(in srgb, var(--pub-on-stage) 30%, transparent);
 	}
 	.way {
