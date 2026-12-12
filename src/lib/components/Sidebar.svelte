@@ -157,7 +157,7 @@
 		...(teamSpaces.length > 1
 			? teamSpaces.map((t) => ({
 					id: `team:${t}`,
-					href: workspaceLanding(t, roles),
+					href: workspaceLanding(t, roles, page.data.focus?.on === true),
 					label: WORKSPACE_LABELS[t],
 					team: t
 				}))

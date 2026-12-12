@@ -8,7 +8,7 @@
 		date,
 		tone = 'none',
 		size = 'md'
-	}: { date: string; tone?: JobTone | 'none'; size?: 'md' | 'lg' } = $props();
+	}: { date: string; tone?: JobTone | 'worship' | 'none'; size?: 'md' | 'lg' } = $props();
 
 	const t = $derived(dateTile(date));
 </script>
@@ -73,6 +73,10 @@
 	.tone-cam {
 		background: var(--cambg);
 		color: var(--cam);
+	}
+	.tone-worship {
+		background: var(--worshipbg);
+		color: var(--worship);
 	}
 	[class*='tone-'] .m {
 		color: inherit;

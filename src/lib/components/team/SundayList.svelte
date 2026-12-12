@@ -9,6 +9,7 @@
 	// it in words) and standby is the title, never a chip as well.
 	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
 	import {
+		Badge,
 		Button,
 		ConfirmSheet,
 		JobCell,
@@ -26,16 +27,20 @@
 	import type { HandedBack, SundayCard } from '#lib/server/team-sundays.js';
 	import type { Answers } from './answers.svelte.js';
 	import DateTile from './DateTile.svelte';
+	import { bandDays, type BandSeatIn } from '#lib/coming-up.js';
 
 	let {
 		sundays,
 		handed = [],
+		band = [],
 		answers,
 		oncant
 	}: {
 		sundays: SundayCard[];
 		/** Jobs you told us you can't make ("Handed back"): the last group, nothing to answer. */
 		handed?: HandedBack[];
+		/** The person's band seats (flow audit package 5): one row a day beside the AV ones. */
+		band?: BandSeatIn[];
 		answers: Answers;
 		/** Open the "I can't make it" sheet for a Sunday. */
 		oncant: (c: SundayCard) => void;
@@ -43,12 +48,30 @@
 
 	const yes = (c: SundayCard) => answers.isYes(c.id, c.confirmed);
 	const holds = (c: SundayCard) => c.jobs.length > 0 && !c.away;
+	// A band seat still to confirm is Pending like an AV job with no yes; a confirmed one is
+	// Confirmed. Each band row is a link to the band page, where the answer is given.
+	const days = $derived(bandDays(band));
 	const groups = $derived(
 		[
-			{ key: 'pending', title: 'Pending', rows: sundays.filter((c) => holds(c) && !yes(c)) },
-			{ key: 'confirmed', title: 'Confirmed', rows: sundays.filter((c) => holds(c) && yes(c)) },
-			{ key: 'other', title: 'Standby and away', rows: sundays.filter((c) => !holds(c)) }
-		].filter((g) => g.rows.length)
+			{
+				key: 'pending',
+				title: 'Pending',
+				rows: sundays.filter((c) => holds(c) && !yes(c)),
+				seats: days.filter((d) => d.toAnswer)
+			},
+			{
+				key: 'confirmed',
+				title: 'Confirmed',
+				rows: sundays.filter((c) => holds(c) && yes(c)),
+				seats: days.filter((d) => !d.toAnswer)
+			},
+			{
+				key: 'other',
+				title: 'Standby and away',
+				rows: sundays.filter((c) => !holds(c)),
+				seats: []
+			}
+		].filter((g) => g.rows.length || g.seats.length)
 	);
 
 	const uid = $props.id();
@@ -115,7 +138,7 @@
 {#each groups as g (g.key)}
 	<section class="grp" aria-labelledby="sl-{uid}-{g.key}">
 		<h3 class="gh" id="sl-{uid}-{g.key}">
-			{g.title}<span class="n">{g.rows.length}</span>
+			{g.title}<span class="n">{g.rows.length + g.seats.length}</span>
 		</h3>
 		<ul class="sl">
 			{#each g.rows as c (c.id)}
@@ -160,6 +183,36 @@
 						>
 							<Icon name="chevron" size={20} />
 						</button>
+					</span>
+				</li>
+			{/each}
+			{#each g.seats as d (d.key)}
+				<!-- A band Sunday, in the Worship colour beside its name (package 5). -->
+				<li in:appear class="li">
+					<a class="row" href="/worship-team/band">
+						<DateTile date={d.date} tone="worship" />
+						<span class="text">
+							<strong>Band, {d.services}</strong>
+							<span class="meta quiet">
+								<span class="visually-hidden">{longDate(d.date)}.</span>
+								{d.seats}
+							</span>
+						</span>
+						<span class="jobs"><Badge tone="worship">Worship</Badge></span>
+					</a>
+					<!-- The same answer column as an AV row (Confirm or Confirmed, then the chevron), so the
+					     jobs column lines up down the list; the answer itself is given on the band page. -->
+					<span class="act">
+						{#if d.toAnswer}
+							<Button href="/worship-team/band" size="sm" variant="quiet" icon="check">
+								Confirm<span class="visually-hidden"> the band on {longDate(d.date)}</span>
+							</Button>
+						{:else}
+							<StatusMark>Confirmed</StatusMark>
+						{/if}
+						<a class="chev" href="/worship-team/band" aria-label="The band on {longDate(d.date)}">
+							<Icon name="chevron" size={20} />
+						</a>
 					</span>
 				</li>
 			{/each}
@@ -350,6 +403,7 @@
 		font: inherit;
 		text-align: left;
 		cursor: pointer;
+		text-decoration: none;
 		transition: background-color var(--dur-1) var(--press);
 	}
 	.row:hover {

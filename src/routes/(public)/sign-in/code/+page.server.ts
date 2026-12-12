@@ -20,7 +20,7 @@ export const prerender = false;
 
 function pendingOf(cookies: RequestEvent['cookies']): Pending | null {
 	const p = decodePending(cookies.get(PENDING_COOKIE));
-	return p ? { ...p, next: safeNext(p.next) } : null;
+	return p ? { ...p, next: safeNext(p.next, '/start') } : null;
 }
 
 function ipOf(getClientAddress: () => string) {
@@ -34,7 +34,7 @@ function ipOf(getClientAddress: () => string) {
 export const load: PageServerLoad = ({ locals, cookies, setHeaders }) => {
 	setHeaders({ 'cache-control': 'private, no-store' });
 	const p = pendingOf(cookies);
-	if (locals.user) redirect(303, p?.next ?? '/my');
+	if (locals.user) redirect(303, p?.next ?? '/start');
 	if (!p) redirect(303, '/sign-in');
 	// A linked child's address is never shown (it is synthetic); the screen words it for a guardian.
 	return {

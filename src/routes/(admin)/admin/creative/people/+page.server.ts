@@ -113,7 +113,7 @@ export const actions: Actions = {
 			return fail(400, { message: 'A mark here is Training or Trained.' });
 		if (rankOf(value) <= rankOf(expected))
 			return fail(400, {
-				message: 'Marks only go up here. Ask an admin to lower one in the Sheet.'
+				message: 'Marks only go up here. Ask an admin to lower one.'
 			});
 		if (!sheetBy) return fail(409, { message: NO_SHEET_BY });
 		const r = await runEdit('training', f, rota, { ...deps(rota), sheetBy });
