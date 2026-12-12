@@ -233,7 +233,7 @@
 		position: relative;
 		width: 100vw;
 		margin-inline: calc(50% - 50vw);
-		padding-block: var(--s-16) var(--s-12);
+		padding-block: var(--s-12) var(--pub-section);
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
 		font-family: var(--sans);
@@ -261,7 +261,7 @@
 	.chap {
 		display: grid;
 		gap: var(--s-6);
-		margin-bottom: var(--s-12);
+		margin-bottom: var(--s-8);
 		min-width: 0;
 	}
 	.sentence {
@@ -324,16 +324,13 @@
 		will-change: transform;
 	}
 	.staged .closing {
-		padding-inline: var(--pub-gutter);
+		margin-inline: var(--pub-gutter);
 		color: var(--pub-on-stage);
 		max-width: 14em;
 		text-align: left;
 	}
 
 	@media (min-width: 1024px) {
-		.staged .track {
-			padding-block: var(--s-16) var(--s-16);
-		}
 		.staged .eyebrow {
 			text-align: center;
 		}
@@ -347,7 +344,7 @@
 			max-width: 16em;
 		}
 		.pic {
-			--pic-h: clamp(16rem, 34svh, 22rem);
+			--pic-h: clamp(16rem, 32svh, 22rem);
 		}
 	}
 </style>
