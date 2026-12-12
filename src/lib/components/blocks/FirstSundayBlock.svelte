@@ -235,6 +235,7 @@
 	}
 	.meta {
 		justify-self: start;
+		max-inline-size: 60ch;
 		margin: 0;
 		padding: var(--s-1) var(--s-3);
 		border-radius: var(--r-xs);

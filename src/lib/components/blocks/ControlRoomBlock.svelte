@@ -161,12 +161,12 @@
 		{#each lanes as lane, li (li)}
 			<div class="lane">
 				{#if lane.name}<p class="lane-name">{lane.name}</p>{/if}
-				<ol class="nodes">
+				<ol class="nodes" style:--n={lane.nodes.length}>
 					{#each lane.nodes as n, i (i)}
 						{@const job = n.stage.job || undefined}
 						{@const first = i === 0}
 						{@const last = i === lane.nodes.length - 1}
-						<li class="node-cell" style:--col={n.col}>
+						<li class="node-cell">
 							{#if job}
 								<a
 									class="node station"
@@ -813,7 +813,7 @@
 	/* ---------- From 720px: the path runs left to right, the deck gets a rail ---------- */
 	@media (min-width: 720px) {
 		.nodes {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
+			grid-template-columns: repeat(var(--n), minmax(0, 1fr));
 			gap: var(--pub-grid-gap);
 			align-items: stretch;
 		}
@@ -827,7 +827,6 @@
 			border-top: var(--ring-w-1) solid var(--pub-rule);
 		}
 		.node-cell {
-			grid-column: var(--col);
 			padding-left: 0;
 		}
 		.node-cell::before {
