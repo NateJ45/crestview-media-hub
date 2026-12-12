@@ -181,6 +181,34 @@ away, and the one-line "Sunday covered" readout sits at the top of Needs you.
 
 Who it helps: leaders of all three teams, and the newcomer.
 
+**Done 2026-12-11 (PR NNN).** All eight items shipped. "Add <first name> to the Roster" opens Add
+someone filled from the enquiry; the day and buddy are set on the card itself, and every other
+first-Sunday link opens the Care tab at the block; the Sheet sentence is gone. A Joined worship
+sign-up has "Bring them in" (role now, band or choir place at once or at their first sign-in);
+new sign-ups show on the worship Overview and in For you, and the board is "Sign-ups". One
+Creative team list feeds the Schedule desk, cover lists, Creative People and Creative rota
+health (Roles already counted the same sources). A child on no rota is greyed in the parent's
+switch. "Get set up" is the one onboarding list, the tour waits on a phone and skips "your
+Sundays" for someone with none. Sign-in names church staff; the Try card asks jobs first.
+
+Decided overnight, check:
+
+- Add someone starts with "On rota" ticked when the enquiry is at Tried or Joined and has an
+  email, and "Put them on the Creative rota" ticked for a Photo or Video pick.
+- The card's day and buddy pickers post to the person page's own action, so there is still one
+  writer of a first-Sunday plan.
+- "Bring them in" waits in a small table (`bring_ins`) when the person has never signed in, and
+  places them at their first sign-in or the next time the board loads. Someone who ticked band
+  and choir gets both.
+- Who is on the Creative team: Roster S, Creative on Roles, or On rota with a Photo or Video mark.
+  A Roles member with no Roster row is listed on Creative People ("On the team, not on the
+  Roster yet") but cannot be put on a Sunday until they are added.
+- For the parent's switch I chose the greyed child over putting the child on a rota by itself:
+  the leaders' OK already offers "put them on the rota", and its hint now says what the parent
+  will see.
+- The welcome tour of every workspace no longer starts by itself under 1024px wide; on a phone it
+  is the first step of Get set up and stays in Help.
+
 - **Change** the enquiry card's "Add them on the Roster page" to open Add someone already
   filled with the name, email and the job they ticked. Today both are retyped, about 14 taps on
   a phone. (AV leader 1)

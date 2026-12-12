@@ -25,7 +25,7 @@
 {#if people.length === 0}
 	<Card>
 		<EmptyState title="Nobody new right now" icon="team">
-			Add someone to the Roster tab in the Sheet and they appear here after the next sync.
+			People added on the People page, or from a Try a Sunday card, appear here.
 		</EmptyState>
 	</Card>
 {:else}
