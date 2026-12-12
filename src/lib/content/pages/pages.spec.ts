@@ -110,6 +110,27 @@ describe('public page defaults', () => {
 		]);
 	});
 
+	it('lays Worship out as a programme: a cover, two line-ups of parts, the week in order, one clips strip, the steps, the questions, the closing form', () => {
+		const blocks = defaultPage('worship').blocks;
+		expect(blocks.map((b) => [b.id, b.type])).toEqual([
+			['hero', 'hero'],
+			['ways', 'lineups'],
+			['sundays', 'runningOrder'],
+			['sound', 'moments'],
+			['first', 'steps'],
+			['faq', 'steps'],
+			['join', 'tryForm']
+		]);
+		expect(blocks[0]).toMatchObject({ variant: 'cover' });
+		const bill = blocks[1];
+		expect(bill.type === 'lineups' && bill.items.map((i) => i.job)).toEqual(['band', 'choir']);
+		// Parts, never people: no part carries a name of its own beyond an instrument or a voice.
+		const choir = bill.type === 'lineups' ? bill.items[1].parts.map((p) => p.name) : [];
+		expect(choir).toEqual(['Soprano', 'Alto', 'Tenor', 'Bass']);
+		// No gallery and no "three ways in" boxes on this page.
+		expect(blocks.some((b) => b.type === 'gallery' || b.type === 'perks')).toBe(false);
+	});
+
 	it('lays Creative out as a portfolio: a plate cover, selected work, a contact sheet of clips, what you would do, one process, questions, the closing form', () => {
 		const blocks = defaultPage('creative').blocks;
 		expect(blocks.map((b) => [b.id, b.type])).toEqual([

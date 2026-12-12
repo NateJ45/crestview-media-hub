@@ -22,6 +22,8 @@
 	import FirstSundayBlock from './FirstSundayBlock.svelte';
 	import FilmStripBlock from './FilmStripBlock.svelte';
 	import JobPairBlock from './JobPairBlock.svelte';
+	import LineupsBlock from './LineupsBlock.svelte';
+	import RunningOrderBlock from './RunningOrderBlock.svelte';
 	import PortfolioBlock from './PortfolioBlock.svelte';
 	import LiveStageBlock from './LiveStageBlock.svelte';
 	import SermonsBlock from './SermonsBlock.svelte';
@@ -86,6 +88,8 @@
 		b.type === 'portfolio' ||
 		b.type === 'filmStrip' ||
 		b.type === 'jobPair' ||
+		b.type === 'lineups' ||
+		b.type === 'runningOrder' ||
 		b.type === 'teams' ||
 		b.type === 'figures' ||
 		b.type === 'voices' ||
@@ -207,6 +211,10 @@
 		<FilmStripBlock {block} />
 	{:else if block.type === 'jobPair'}
 		<JobPairBlock {block} />
+	{:else if block.type === 'lineups'}
+		<LineupsBlock {block} />
+	{:else if block.type === 'runningOrder'}
+		<RunningOrderBlock {block} />
 	{:else if block.type === 'perks'}
 		<PerksBlock {block} />
 	{:else if block.type === 'liveStage'}

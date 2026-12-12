@@ -5,6 +5,7 @@
 	import { fillTokens } from '#lib/blocks/tokens.js';
 	import type { HeroBlock } from '#lib/blocks/types.js';
 	import { thisSunday as fallbackSunday } from '#lib/content/hub.js';
+	import HeroCover from './parts/HeroCover.svelte';
 	import HeroFilm from './parts/HeroFilm.svelte';
 	import HeroPage from './parts/HeroPage.svelte';
 	import HeroPhoto from './parts/HeroPhoto.svelte';
@@ -23,6 +24,8 @@
 	<HeroReel block={{ ...block, lede }} />
 {:else if block.variant === 'film'}
 	<HeroFilm block={{ ...block, lede }} />
+{:else if block.variant === 'cover'}
+	<HeroCover block={{ ...block, lede }} />
 {:else if block.variant === 'plate'}
 	<HeroPlate block={{ ...block, lede }} />
 {:else if block.variant === 'photo'}

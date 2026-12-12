@@ -2,6 +2,7 @@
 // the screen and the tests share them: a new section with today's empty fields, moving and
 // removing, a row's first words, every picture a page uses, and validatePageMeta's problems
 // turned into plain words next to the field they belong to. DESIGN.md "Page editor".
+import { BAND_JOB_WORDS, isBandJob } from '#lib/band-jobs.js';
 import { inlinePlain } from './inline';
 import { BLOCKS, type Field } from './registry';
 import type { Block, BlockType, PageMeta } from './types';
@@ -204,6 +205,11 @@ export const CHOICE_WORDS: Record<string, string> = {
 	page: 'Plain header',
 	reel: 'Video with giant words',
 	film: 'Full-screen film',
+	plate: 'Plate beside the words',
+	cover: 'Picture across the page, words on a dark side',
+	wanted: 'Wanted',
+	first: 'The earlier service',
+	second: 'The later service',
 	teams: 'Three team names',
 	none: 'None',
 	card: 'Boxed card',
@@ -268,7 +274,10 @@ export const CHOICE_WORDS: Record<string, string> = {
 
 /** A job key that is also a Style word (photo): the job reads "Photo" everywhere but in a Style select. */
 export const choiceWords = (v: string, field = '') =>
-	(v === 'photo' && field !== 'variant' ? 'Photo' : undefined) ?? CHOICE_WORDS[v] ?? v;
+	(v === 'photo' && field !== 'variant' ? 'Photo' : undefined) ??
+	(field === 'job' && isBandJob(v) ? BAND_JOB_WORDS[v] : undefined) ??
+	CHOICE_WORDS[v] ??
+	v;
 
 /** What the shared editor offers in an inline field: only what InlineText draws. */
 export const INLINE_BLOCKS = ['bold', 'italic', 'link', 'undo', 'redo'] as const;

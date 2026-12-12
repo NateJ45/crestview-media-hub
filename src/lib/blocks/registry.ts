@@ -14,6 +14,7 @@ import {
 	SPANS,
 	type BlockType
 } from './types';
+import { BAND_JOBS } from '#lib/band-jobs.js';
 import { FORM_TEAMS, PUBLIC_TEAMS } from '#lib/content/teams.js';
 import { CREDIT_MAX, QUOTE_MAX, VOICES_MAX } from './voices';
 
@@ -130,15 +131,15 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'Page top',
 		help: 'The title and opening words. "Photo" is the big home picture; "Page" is a plain header.',
 		fields: [
-			sel('variant', 'Style', ['photo', 'page', 'reel', 'film', 'plate']),
+			sel('variant', 'Style', ['photo', 'page', 'reel', 'film', 'plate', 'cover']),
 			t('title', 'Title'),
 			long(
 				'lede',
 				'Opening words',
 				'Leave {streamTimes} where the service times go: they fill in by themselves.'
 			),
-			styled(['photo', 'page', 'film', 'plate'], photo('photo', 'Picture')),
-			styled(['photo', 'reel', 'film', 'plate'], {
+			styled(['photo', 'page', 'film', 'plate', 'cover'], photo('photo', 'Picture')),
+			styled(['photo', 'reel', 'film', 'plate', 'cover'], {
 				name: 'buttons',
 				label: 'Button, then a plain link',
 				kind: 'links'
@@ -195,6 +196,21 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 							{ ...t('href', 'Link'), address: true }
 						],
 						4
+					)
+				)
+			),
+			styled(
+				['cover'],
+				later(
+					items(
+						'ways',
+						'Ways in named under the title (up to 3)',
+						[
+							t('label', 'Name'),
+							t('text', 'One short line'),
+							{ ...t('href', 'Link'), address: true }
+						],
+						3
 					)
 				)
 			)
@@ -817,6 +833,59 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				],
 				3
 			)
+		]
+	},
+	lineups: {
+		label: 'Line-ups (band and choir)',
+		help: 'Two billed line-ups side by side, like a concert programme: the parts (instruments and voices, never people), what each asks, and a Try link that opens the form with the Worship team and that choice picked.',
+		fields: [
+			later(t('eyebrow', 'Small label')),
+			t('title', 'Heading'),
+			inline('lede', 'Words under the heading'),
+			later(t('wantedText', 'The word beside a part that is wanted', 'Usually "Wanted".')),
+			items(
+				'items',
+				'Line-ups (two)',
+				[
+					t('title', 'Name'),
+					t('kicker', 'Which service it plays in'),
+					long('text', 'What it asks'),
+					items(
+						'parts',
+						'Parts (up to 10)',
+						[
+							t('name', 'Instrument or voice'),
+							t('text', 'One short line'),
+							later(sel('wanted', 'Say "Wanted" beside it', ['wanted'], true))
+						],
+						10
+					),
+					sel('job', 'Choice the form opens with', [...BAND_JOBS]),
+					t('cta', 'Button')
+				],
+				3
+			)
+		]
+	},
+	runningOrder: {
+		label: 'Running order of the week',
+		help: 'The week as the order of a programme: a time or a moment on the left, what happens on the right, on ruled rows. Name a Sunday service and its time and room fill in by themselves from the rota.',
+		fields: [
+			later(t('eyebrow', 'Small label')),
+			t('title', 'Heading'),
+			inline('lede', 'Words under the heading'),
+			items(
+				'items',
+				'Rows (up to 8)',
+				[
+					t('when', 'When (shown when no service is named)'),
+					later(sel('service', 'A Sunday service', ['first', 'second'], true)),
+					t('title', 'What'),
+					long('text', 'A line about it')
+				],
+				8
+			),
+			later(inline('note', 'One line under the rows'))
 		]
 	},
 	teams: {
