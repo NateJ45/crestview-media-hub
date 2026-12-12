@@ -163,7 +163,11 @@ export async function chatPeople(
 			leader: isLeader(d),
 			leads: leadsOf(d),
 			teams: d.teams.filter((t) => t !== 'youth' || s.youthAccount),
-			chips: directory ? all : top ? [top] : [],
+			// Everyone sees the teams a person is on (the member list shows them); the rest of the
+			// chips (jobs, "New") stay for directory viewers.
+			chips: directory
+				? all
+				: [...(top ? [top] : []), ...all.filter((c) => c.kind === 'team' && c !== top)],
 			tone: nameTone(all),
 			status: b.statuses.get(d.rota) ?? '',
 			face: directory ? (b.faces[faceKey(d.rota)] ?? null) : null,

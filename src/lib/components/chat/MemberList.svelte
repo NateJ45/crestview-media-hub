@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	import type { Presence } from '#lib/chat.js';
-	import type { GameCard, RoleChip } from '#lib/chat-roles.js';
+	import type { RoleChip } from '#lib/chat-roles.js';
 	export interface MemberGroup {
 		key: string;
 		label: string;
@@ -12,7 +12,6 @@
 			chips?: RoleChip[];
 			tone?: string | null;
 			status?: string;
-			badges?: GameCard['badges'];
 			presence?: Presence | null;
 		}[];
 	}
@@ -22,11 +21,10 @@
 	// The room's people column: the people who can read the room (served by /my/chat/people from
 	// the team directory), grouped Leaders, Online, then Offline, each heading with a count, each group
 	// in name order and nothing else (never ranked). A find field narrows the list by first name. Each
-	// row is the person's face, first name and last initial, a chip, and presence (online, idle or
-	// offline, always in words too). No contact details, never a full name.
-	import { badgeById } from '#lib/badges.js';
+	// row is the person's face, first name and last initial, a leader's tag, the teams they are on
+	// (Nathan, 2026-12-12: teams, not reward badges), and presence (online, idle or offline, always in
+	// words too). No contact details, never a full name.
 	import { hueOf } from '#lib/chat-roles.js';
-	import BadgeEmblem from '../game/BadgeEmblem.svelte';
 	import ChatAvatar from './ChatAvatar.svelte';
 	import { contextMenu, type CtxSpec } from '../ui/context-menu.svelte.js';
 	import { rove } from '#lib/chat-keys.js';
@@ -48,6 +46,9 @@
 	let find = $state('');
 
 	const sections = $derived(groupMembers(groups, find));
+	const leaderOf = (p: MemberGroup['people'][number]) => p.chips?.find((c) => c.kind === 'leader');
+	const teamsOf = (p: MemberGroup['people'][number]) =>
+		p.chips?.filter((c) => c.kind === 'team') ?? [];
 </script>
 
 <div class="members" data-chat-region="members" use:rove={{ items: 'button.person' }}>
@@ -68,6 +69,8 @@
 			<h2 id="mg-{g.key}">{g.label}, {g.people.length}</h2>
 			<ul>
 				{#each g.people as p (p.pid || p.name)}
+					{@const lead = leaderOf(p)}
+					{@const teams = teamsOf(p)}
 					<li>
 						<button
 							type="button"
@@ -82,28 +85,17 @@
 									<span class="nm" style:color={p.tone ? `var(--${p.tone})` : undefined}>
 										{p.name}
 									</span>
-									{#if p.chips?.[0] && p.chips[0].label !== g.label}
-										<span
-											class="chip"
-											class:filled={p.chips[0].filled}
-											data-hue={hueOf(p.chips[0].tone)}
-										>
-											{p.chips[0].label}
-										</span>
-									{:else if p.chip && p.chip !== g.label}
+									{#if lead}
+										<span class="chip filled" data-hue={hueOf(lead.tone)}>{lead.label}</span>
+									{:else if !p.chips && p.chip && p.chip !== g.label}
 										<span class="chip">{p.chip}</span>
 									{/if}
 								</span>
 								{#if p.status}<span class="sub">{p.status}</span>{/if}
-								{#if p.badges?.length}
-									<span
-										class="embs"
-										role="img"
-										aria-label="Badges: {p.badges.map((b) => b.name).join(', ')}"
-									>
-										{#each p.badges as b (b.id)}
-											{@const def = badgeById(b.id)}
-											{#if def}<BadgeEmblem badge={def} size={20} />{/if}
+								{#if teams.length}
+									<span class="teams">
+										{#each teams as t (t.label)}
+											<span class="chip" data-hue={hueOf(t.tone)}>{t.label}</span>
 										{/each}
 									</span>
 								{/if}
@@ -214,9 +206,10 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.embs {
+	.teams {
 		display: flex;
-		gap: var(--s-h);
+		flex-wrap: wrap;
+		gap: var(--s-1);
 	}
 	.nm {
 		min-width: 0;
