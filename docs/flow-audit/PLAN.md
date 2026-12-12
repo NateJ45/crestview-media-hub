@@ -216,7 +216,7 @@ layout of the Schedule desk (`/my/rota?edit=1&layout=away`). Decided overnight, 
 
 Who it helps: leaders of all three teams, and the newcomer.
 
-**Done 2026-12-11 (PR NNN).** All eight items shipped. "Add <first name> to the Roster" opens Add
+**Done 2026-12-11 (PR 812).** All eight items shipped. "Add <first name> to the Roster" opens Add
 someone filled from the enquiry; the day and buddy are set on the card itself, and every other
 first-Sunday link opens the Care tab at the block; the Sheet sentence is gone. A Joined worship
 sign-up has "Bring them in" (role now, band or choir place at once or at their first sign-in);
