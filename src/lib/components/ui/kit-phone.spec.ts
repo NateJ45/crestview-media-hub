@@ -144,6 +144,48 @@ describe('ChipRow and Tabs', () => {
 		expect(plain).not.toContain('as-chips');
 		expect(count(plain, 'Roster')).toBe(1);
 	});
+	it('Tabs keeps every tab in the row on a phone: no folded "More", only real overflow', () => {
+		const items = [
+			{ href: '/a', label: 'Sundays' },
+			{ href: '/b', label: 'Draft rota' },
+			{ href: '/c', label: 'Events' },
+			{ href: '/d', label: 'Plan' }
+		];
+		const four = render(Tabs, { props: { items, current: '/a', label: 'Views' } }).body;
+		expect(four).not.toContain('menu-slot');
+		expect(four).not.toContain('foldable');
+		for (const i of items) expect(four).toContain(`href="${i.href}"`);
+		const more = render(Tabs, {
+			props: { items, current: '/a', overflow: [{ href: '/e', label: 'Away check' }] }
+		}).body;
+		expect(count(more, 'menu-slot')).toBe(1);
+	});
+	it('Tabs draws a two-view tab as its two views on a phone, lit by viewCurrent', () => {
+		const items = [
+			{ href: '/a', label: 'Sundays' },
+			{
+				href: '/ev',
+				label: 'Events',
+				views: [
+					{ href: '/ev', label: 'Events' },
+					{ href: '/sh', label: 'Shoots' }
+				]
+			}
+		];
+		const { body } = render(Tabs, { props: { items, current: '/ev', viewCurrent: '/sh' } });
+		expect(body).toContain('split');
+		expect(body).toContain('wide-tab');
+		expect(count(body, 'phone-tab')).toBe(2);
+		expect(body).toMatch(/href="\/sh"[^>]*class="[^"]*phone-tab[^"]*on/);
+		// Three views keep the chip row (no split).
+		const three = render(Tabs, {
+			props: {
+				items: [{ ...items[1], views: [...items[1].views!, { href: '/x', label: 'X' }] }],
+				current: '/ev'
+			}
+		}).body;
+		expect(three).not.toContain('phone-tab"');
+	});
 });
 
 describe('Sheet and ConfirmSheet', () => {

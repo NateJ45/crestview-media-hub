@@ -146,7 +146,7 @@
 			<h1 class:serif={useSerif}>{title}</h1>
 			<TourSlot part="help" />
 			{#if phoneItems.length}
-				<span class="more-phone"><Menu icon="more" label="More" items={phoneItems} /></span>
+				<span class="more-phone"><Menu icon="more" label="Actions" items={phoneItems} /></span>
 			{/if}
 		</div>
 		{#if hasMeta}
@@ -174,7 +174,7 @@
 			>
 				{#if actions}{@render actions()}{/if}
 				{#if menuItems.length}
-					<span class="wide-only"><Menu label="More" items={menuItems} /></span>
+					<span class="wide-only"><Menu label="Actions" items={menuItems} /></span>
 				{/if}
 				{#if primary}<span class="wide-only"><ActionButton action={primary} /></span>{/if}
 			</div>
