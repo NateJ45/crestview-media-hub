@@ -271,7 +271,7 @@ export async function runEdit(
 		value,
 		message:
 			refusal(res.reason, current, res.message, kind, who) +
-			(hubIds ? ' It is kept in the hub and listed on the Away check.' : ''),
+			(hubIds ? ' It is kept in the hub.' : ''),
 		current
 	};
 }
