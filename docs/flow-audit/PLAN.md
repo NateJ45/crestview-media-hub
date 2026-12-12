@@ -195,6 +195,23 @@ Who it helps: people on two teams, every leader, and the admin most of all.
 Decided (Nathan, 2026-12-11): yes, a leader lands on Needs you. Their own Sundays stay one tap
 away, and the one-line "Sunday covered" readout sits at the top of Needs you.
 
+Done (PR 808, the leaders half): one "is Sunday covered?" line (`sundayCover`) at the top
+of Needs you, in the Overview's Coverage lamp, the Schedule desk and This Sunday; people waiting
+rank above checks in every group and the phone fold never hides one; a new enquiry sits in Today
+for its first days and its decision sheet has a tappable contact; an "All teams" filter on Needs
+you (AV, Creative, Worship merged, one row per shared item, the phone bar count follows it); a
+Worship Needs you first on the worship leader's home; seat answers on the band desk, a "can't
+make it" counted as open, and "Open the Schedule" landing on that Sunday; "Who's away" as a
+layout of the Schedule desk (`/my/rota?edit=1&layout=away`). Decided overnight, check:
+
+- a new enquiry counts as Today for 3 days (`FRESH_ENQUIRY_DAYS`);
+- "All teams" is the default scope for someone who leads two or more teams;
+- a row from another team's desk opens that desk's page instead of deciding in place;
+- the Worship Needs you sits on the Worship home (`/worship-team`) with no new nav item;
+- "Who's away" is on the AV desk only (Creative has two jobs and its own picker);
+- a band seat counts as "confirmed" when the Sunday's band confirmation is in (there is no
+  per-seat yes yet).
+
 ## 6. Bringing a new person in
 
 Who it helps: leaders of all three teams, and the newcomer.

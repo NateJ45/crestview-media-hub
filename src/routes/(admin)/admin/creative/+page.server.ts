@@ -17,17 +17,32 @@ import { deskDeps, NO_SHEET_BY, OTHER_DESK, requireDesk } from '#lib/server/admi
 import { approveSwap, refuseSwap, reopenSwap, swapTeamOf } from '#lib/server/swaps.js';
 import { requestPull } from '#lib/server/sync.js';
 import { fmtDay } from '../format.js';
+import { otherDesks } from '#lib/server/all-needs.js';
+import { needsItems, overviewOnce } from '#lib/server/rail.js';
+import { scheduleWeek } from '#lib/schedule-link.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireLead(locals, 'creative', url, 'rota.read');
 	depends('rota:data');
-	const [desk, inTurn] = await Promise.all([
-		creativeDesk(env.DB, locals.roles, viewerOf(locals), todayIso(), fmtDay),
-		cascadeOn(env.DB)
+	const today = todayIso();
+	const [desk, inTurn, others, cover] = await Promise.all([
+		creativeDesk(env.DB, locals.roles, viewerOf(locals), today, fmtDay),
+		cascadeOn(env.DB),
+		// "All teams" (flow audit package 5): the other desks this person leads; [] for one team.
+		otherDesks(env.DB, locals.roles, viewerOf(locals), today, 'creative', () =>
+			needsItems(locals, env.DB, locals.roles, today)
+		).catch(() => []),
+		// "Is Sunday covered?", the same line as the AV Today's (sunday-cover.ts).
+		overviewOnce(locals, env.DB, today)
+			.then((o) => o.cover)
+			.catch(() => null)
 	]);
 	return {
 		...desk,
+		others,
+		cover,
+		coverHref: cover ? scheduleWeek(cover.date) : '',
 		inTurn,
 		canEdit: can(locals.roles, 'rota.edit', 'creative'),
 		canApprove: can(locals.roles, 'swaps.approve', 'creative'),

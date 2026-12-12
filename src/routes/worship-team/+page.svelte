@@ -4,6 +4,7 @@
 	// guides and course. One lead element per screen: the services. Read only.
 	import WorshipDocs from '#lib/components/WorshipDocs.svelte';
 	import WorshipServices from '#lib/components/team/WorshipServices.svelte';
+	import NeedsYou from '#lib/components/admin/NeedsYou.svelte';
 	import {
 		Badge,
 		Button,
@@ -55,6 +56,17 @@
 			{/if}
 		{/snippet}
 	</PageHeader>
+
+	{#if data.needs}
+		<!-- The Worship workspace's Needs you (flow audit package 5): first on the page for the
+		     worship leader, on a phone too, before the band and the booth crew. -->
+		<NeedsYou
+			class="needs-first"
+			items={data.needs}
+			here="worship"
+			clear="Every band Sunday in the next three weeks has what it needs, and nobody is waiting on you."
+		/>
+	{/if}
 
 	<div class="col-rail">
 		<div class="stack">
@@ -133,55 +145,6 @@
 		</div>
 
 		<div class="rail">
-			{#if data.bandLead}
-				{@const bl = data.bandLead}
-				{@const waiting = bl.short.length + bl.declines + bl.offers + bl.swaps}
-				<!-- The leaders' band card: what is waiting, each row a link to the band desk, and the
-				     desk itself in the header (one link, no dotted run). Calm when nothing waits. -->
-				<Card
-					title={waiting ? 'Band needs you' : 'Band rota'}
-					label="What the band rota needs"
-					link={{ href: '/admin/worship/band', label: 'Band desk' }}
-				>
-					{#if waiting}
-						<ul class="ui-list">
-							{#each bl.short as r (r.date + r.kind + r.name)}
-								<ListRow
-									title={shortDay(r.date)}
-									meta={r.needs.length ? `Needs: ${r.needs.join(', ')}` : r.words.join('. ')}
-									href={`/admin/worship/band?day=${r.date}`}
-								/>
-							{/each}
-							{#if bl.declines}
-								<ListRow
-									title={`${bl.declines} ${bl.declines === 1 ? 'person cannot' : 'people cannot'} make a Sunday`}
-									href="/admin/worship/band"
-								/>
-							{/if}
-							{#if bl.offers}
-								<ListRow
-									title={`${bl.offers} offered to fill an open seat`}
-									href="/admin/worship/band"
-								/>
-							{/if}
-							{#if bl.swaps}
-								<ListRow
-									title={`${bl.swaps} swap${bl.swaps === 1 ? '' : 's'} to answer`}
-									href="/admin/worship/band"
-								/>
-							{/if}
-						</ul>
-						{#if bl.short.length}
-							<p class="calm-note more">
-								A Sunday needs a worship leader (or lead vocal), a voice and a rhythm instrument
-								(keys, acoustic guitar or organ) to count as a band.
-							</p>
-						{/if}
-					{:else}
-						<p class="calm-note">Every band Sunday in the next eight weeks has what it needs.</p>
-					{/if}
-				</Card>
-			{/if}
 			<Card
 				title="Worship news"
 				figure={data.news.unread ? `${data.news.unread} new` : undefined}

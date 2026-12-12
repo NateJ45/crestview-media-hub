@@ -275,6 +275,12 @@ export const SEMANTICS = {
 	'need-upkeep': s('wrench', 'cyan', 'Gear upkeep'),
 	'need-youth': s('shield', 'indigo', 'Youth post'),
 	'need-youth-ended': s('shield', 'slate', 'Youth list'),
+	// The Worship workspace's Needs you (team-queue.ts worshipQueue): the band's own hue.
+	'need-band': s('mic', 'purple', 'Band services'),
+	'need-band-cant': s('user-x', 'orange', "Can't make it"),
+	'need-band-offers': s('hand', 'cyan', 'Offers to play'),
+	'need-band-swaps': s('sync', 'orange', 'Band swaps'),
+	'need-band-signups': s('user-plus', 'pink', 'Band sign-ups'),
 	// A run of service the AI fallback picked out of the planner's document (worship-ai.ts)
 	'read-by-ai': s('alert', 'warn', 'Read by AI, check it'),
 	// Under 18s: calm hues, never red

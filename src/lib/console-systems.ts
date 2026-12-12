@@ -87,7 +87,15 @@ export function systemLamps(input: {
 	sync: 'ok' | 'offline' | 'empty' | 'stale' | 'unchecked';
 	/** syncWords(): when it was checked and when the Sheet changed. */
 	syncedWords: string;
-	next: { date: string; needed: number; filled: number; open: number } | null;
+	/** The next service day's cover (sunday-cover.ts): its words are the lamp's words. */
+	next: {
+		date: string;
+		needed: number;
+		filled: number;
+		open: number;
+		words?: string;
+		teams?: string;
+	} | null;
 	day: string;
 	confirm: { confirmed: number; notYet: number; cant: number } | null;
 	backup?: BackupInput;
@@ -119,10 +127,18 @@ export function systemLamps(input: {
 	const n = input.next;
 	out.push({
 		key: 'cover',
-		label: n ? `Coverage, ${input.day}` : 'Coverage',
+		label: n
+			? `Coverage, ${input.day}${n.teams && n.teams !== 'AV' ? `, ${n.teams}` : ''}`
+			: 'Coverage',
 		tone: !n ? 'quiet' : n.open > 0 ? 'warn' : 'ok',
 		readout: n ? `${n.filled}/${n.needed}` : 'None',
-		words: !n ? 'No service day coming up' : n.open > 0 ? `${n.open} open` : 'Every job filled',
+		words: !n
+			? 'No service day coming up'
+			: n.words
+				? n.words.charAt(0).toUpperCase() + n.words.slice(1)
+				: n.open > 0
+					? `${n.open} open`
+					: 'Every job filled',
 		gauge: n && n.needed > 0 ? { value: n.filled, max: n.needed } : null,
 		href: n ? scheduleWeek(n.date) : null
 	});

@@ -32,6 +32,7 @@
 		warningWord
 	} from '#lib/slot-warnings.js';
 	import { fmtDay, rowLabel } from '#lib/admin-format.js';
+	import { coversByDate, sundayCover } from '#lib/sunday-cover.js';
 	import {
 		Badge,
 		Button,
@@ -50,6 +51,7 @@
 	import EditCell from '#lib/components/admin/EditCell.svelte';
 	import GapCover from '#lib/components/admin/GapCover.svelte';
 	import ScheduleBoard from './ScheduleBoard.svelte';
+	import WhosAway from './WhosAway.svelte';
 	import type { ScheduleDeskData } from '#lib/server/schedule-desk.js';
 
 	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
@@ -71,11 +73,15 @@
 
 	const edits = new CellEdits();
 	let filter = $state('all');
-	// Grid or board lives in the URL (?view=board), so the server draws the right one.
-	const layout = $derived(page.url.searchParams.get(layoutParam) === 'board' ? 'board' : 'grid');
+	// Grid, board or "Who's away" lives in the URL (?view=board, ?view=away), so the server draws
+	// the right one. "Who's away" is the AV desk's: away dates are AV's (flow audit package 5).
+	const layout = $derived.by(() => {
+		const v = page.url.searchParams.get(layoutParam);
+		return v === 'board' ? 'board' : v === 'away' && !creativeDesk ? 'away' : 'grid';
+	});
 	function setLayout(v: string) {
 		const u = new URL(page.url.href);
-		if (v === 'board') u.searchParams.set(layoutParam, 'board');
+		if (v === 'board' || v === 'away') u.searchParams.set(layoutParam, v);
 		else u.searchParams.delete(layoutParam);
 		goto(u.search || u.pathname, { replace: true, reset: false });
 	}
@@ -202,26 +208,19 @@
 		new Set(all.filter((s, i) => all.findIndex((x) => x.date === s.date) === i).map((s) => s.id))
 	);
 
-	/** How the Sunday's filled jobs stand: said "I'll be there", not yet, and still needed. */
-	function tally(s: Svc) {
-		const st = Object.values(data.states[s.id] ?? {});
-		return {
-			confirmed: st.filter((x) => x?.status === 'confirmed').length,
-			notYet: st.filter((x) => x?.status === 'not-yet').length,
-			needed: gapsIn(s)
-		};
-	}
-
 	/** The one quiet line under a Sunday's date: how its filled jobs stand. Standby, learning,
 	 *  away and the note are in the Sunday's panel, not here. */
 	function summary(s: Svc): string {
-		const t = tally(s);
+		// Who said yes, counted as every screen counts it (sunday-cover.ts): the same jobs, the
+		// same words as Needs you's top line and This Sunday.
+		const c = sundayCover(s.date.slice(0, 10), [s], data.states);
 		const out: string[] = [];
 		if (s.special) out.push('Special');
-		if (t.confirmed) out.push(`${t.confirmed} confirmed`);
-		if (t.notYet) out.push(`${t.notYet} not yet`);
+		if (c?.filled) out.push(`${c.yes} of ${c.filled} said yes`);
 		return out.join(', ');
 	}
+	/** "Is Sunday covered?" for the first Sunday on the desk, in the one set of words. */
+	const nextCover = $derived(coversByDate(data.services, data.states)[0] ?? null);
 	/** Open a Sunday's panel, and bring one of its jobs into view when a count sent us there. */
 	async function open(id: string, slot?: SlotKey) {
 		selId = id;
@@ -327,6 +326,10 @@
 	</div>
 {/if}
 
+{#if nextCover}
+	<p class="desk-cover">{nextCover.line}</p>
+{/if}
+
 <SupervisionCard flags={data.supervision} />
 
 {#if data.services.length === 0}
@@ -360,7 +363,8 @@
 					onchange={setLayout}
 					options={[
 						{ value: 'grid', label: 'Grid' },
-						{ value: 'board', label: 'Board' }
+						{ value: 'board', label: 'Board' },
+						...(creativeDesk ? [] : [{ value: 'away', label: "Who's away" }])
 					]}
 				/>
 				{#if data.earlier.length && filter === 'all'}
@@ -409,6 +413,8 @@
 					Every job has a name. Show all Sundays to change one.
 				</EmptyState>
 			</Card>
+		{:else if layout === 'away'}
+			<WhosAway services={all} />
 		{:else if layout === 'board'}
 			<ScheduleBoard
 				services={shownServices}
@@ -708,6 +714,13 @@
 {/if}
 
 <style>
+	/* The one "is Sunday covered?" line (sunday-cover.ts), quiet above the grid. */
+	.desk-cover {
+		margin: 0 0 var(--s-3);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		color: var(--ink);
+	}
 	.desk-bar {
 		display: flex;
 		flex-wrap: wrap;

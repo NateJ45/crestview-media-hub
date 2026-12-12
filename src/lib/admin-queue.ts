@@ -52,7 +52,12 @@ export type QueueKey =
 	| 'mail'
 	| 'misses'
 	| 'gaps'
-	| 'sync';
+	| 'sync'
+	// The Worship workspace's own Needs you (worship-queue.ts): its rows never reach a Leaders desk.
+	| 'band-cant'
+	| 'band-offers'
+	| 'band-swaps'
+	| 'band-signups';
 
 /** When a thing needs settling: now, for the next Sunday, or later. */
 export type QueueWhen = 'today' | 'sunday' | 'later';
@@ -101,7 +106,11 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	safeguarding: { kind: 'Training', when: 'later' },
 	mail: { kind: 'Email', when: 'later' },
 	misses: { kind: 'Search', when: 'later' },
-	gaps: { kind: 'Guide', when: 'later' }
+	gaps: { kind: 'Guide', when: 'later' },
+	'band-cant': { kind: 'Cover', when: 'sunday' },
+	'band-offers': { kind: 'Offer', when: 'sunday' },
+	'band-swaps': { kind: 'Swap', when: 'sunday' },
+	'band-signups': { kind: 'Enquiry', when: 'later' }
 };
 
 /**
@@ -111,7 +120,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
  * desk's enquiries and events. Cover, swaps, offers and sign-offs are on both desks, each desk's
  * input cut to its own team's jobs (`queueInputFrom` `desk`, step 2): Photo and Video on Creative.
  */
-export const QUEUE_DESK: Record<QueueKey, LeaderTeam[] | null> = {
+export const QUEUE_DESK: Record<QueueKey, QueueTeam[] | null> = {
 	sync: ['av'],
 	faults: ['av'],
 	chat: null,
@@ -150,14 +159,23 @@ export const QUEUE_DESK: Record<QueueKey, LeaderTeam[] | null> = {
 	safeguarding: ['av'],
 	mail: ['av'],
 	misses: null,
-	gaps: null
+	gaps: null,
+	'band-cant': ['worship'],
+	'band-offers': ['worship'],
+	'band-swaps': ['worship'],
+	'band-signups': ['worship']
+};
+
+/** The three teams a Needs you can be about: the two Leaders desks and the Worship workspace. */
+export type QueueTeam = LeaderTeam | 'worship';
+export const QUEUE_TEAM_LABELS: Record<QueueTeam, string> = {
+	av: 'AV',
+	creative: 'Creative',
+	worship: 'Worship'
 };
 
 /** The rows for one Leaders desk. No desk (someone who leads no team): every row, as before. */
-export function forDesk<T extends { key: QueueKey }>(
-	items: T[],
-	desk: LeaderTeam | undefined
-): T[] {
+export function forDesk<T extends { key: QueueKey }>(items: T[], desk: QueueTeam | undefined): T[] {
 	if (!desk) return items;
 	return items.filter((i) => {
 		const teams = QUEUE_DESK[i.key];
@@ -176,6 +194,8 @@ export interface QueueItem {
 	kind: string;
 	/** Today, this Sunday or later (the groups in Needs you). */
 	when: QueueWhen;
+	/** A person is waiting on a leader (PEOPLE_WAITING): first in its group, never folded away. */
+	waiting: boolean;
 	/** What the decision is about: a swap id, an offer id, a fault id, an enquiry id, a report id. */
 	ref?: string;
 	/** A gap decision: the open job, `serviceId:slot` (the key of its `GapSlot`). */
@@ -409,7 +429,7 @@ export function agoWords(iso: string | null | undefined, now: number): string {
 const askLine = (a?: OpenAsk | null) =>
 	a ? ` ${a.asked} asked, ${n(a.hoursLeft, 'hour')} left.` : '';
 
-type Pushed = Omit<QueueItem, 'kind' | 'when' | 'id' | 'decide'> & {
+type Pushed = Omit<QueueItem, 'kind' | 'when' | 'id' | 'decide' | 'waiting'> & {
 	decide?: QueueDecide | null;
 	when?: QueueWhen;
 };
@@ -779,6 +799,9 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				ref: e.id,
 				decide: 'enquiry',
 				ago: shortAge(e.when, now),
+				// A stranger's interest cools fast: a new enquiry sits in the top group for its
+				// first days (flow audit package 5), then waits under Later.
+				when: freshEnquiry(e.when, now) ? 'today' : undefined,
 				title: `${e.name} asked to try a Sunday`,
 				// The job and the age only: contact details stay off the row.
 				detail: [e.job, age ? age.charAt(0).toUpperCase() + age.slice(1) : '']
@@ -1018,7 +1041,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 	// A dated row is this Sunday's up to the next service day, and waits after it.
 	const DATED: QueueKey[] = ['cant', 'offers', 'open', 'inturn', 'inturn-out', 'events', 'prep'];
 	const seen = new Map<string, number>();
-	return out.map((i) => {
+	const rows = out.map((i) => {
 		const base = KIND[i.key];
 		const when =
 			i.when ??
@@ -1036,9 +1059,56 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			id: dup ? `${raw}#${dup}` : raw,
 			decide: i.decide ?? null,
 			kind: base.kind,
-			when
+			when,
+			waiting: PEOPLE_WAITING.has(i.key)
 		};
 	});
+	return rankWaiting(rows);
+}
+
+/**
+ * Rows where a person is waiting on a leader: someone who can't make it, a swap or an offer to
+ * answer, someone back after all, a cover ask that ran out, a new enquiry, an Ask the leaders
+ * thread, someone who said they are interested, a parent's ask. Everything else is a check
+ * (the order of worship, upkeep, training dates, a licence...).
+ */
+export const PEOPLE_WAITING: ReadonlySet<QueueKey> = new Set<QueueKey>([
+	'cant',
+	'swaps',
+	'offers',
+	'back',
+	'inturn-out',
+	'enquiries',
+	'ask',
+	'interests',
+	'children',
+	'band-cant',
+	'band-offers',
+	'band-swaps',
+	'band-signups'
+]);
+
+/** How long a new enquiry sits in the top group (flow audit package 5: decided overnight). */
+export const FRESH_ENQUIRY_DAYS = 3;
+
+export function freshEnquiry(iso: string | null | undefined, now: number): boolean {
+	const t = iso ? Date.parse(iso) : NaN;
+	return Number.isFinite(t) && now - t < FRESH_ENQUIRY_DAYS * 86_400_000;
+}
+
+/**
+ * Inside each group, people who are waiting come before checks; otherwise the order is kept
+ * (most urgent first). Stable, so two waiting rows keep their order.
+ */
+export function rankWaiting<T extends { when: QueueWhen; waiting: boolean }>(rows: T[]): T[] {
+	const order = (w: QueueWhen) => QUEUE_WHEN.findIndex((g) => g.when === w);
+	return rows
+		.map((r, i) => ({ r, i }))
+		.sort(
+			(a, b) =>
+				order(a.r.when) - order(b.r.when) || Number(b.r.waiting) - Number(a.r.waiting) || a.i - b.i
+		)
+		.map((x) => x.r);
 }
 
 /** "Sound" for a slot key (the opened row shows the service). */

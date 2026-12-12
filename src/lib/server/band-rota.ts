@@ -434,6 +434,68 @@ async function syncSeats(db: D1Database, from: string, to: string, by: string, a
 }
 
 /** The band services in a span, each with its live seats in position order. */
+/** A filled seat's answer: said yes, not answered yet, or can't make it (semantics.ts words). */
+export type BandSeatState = 'confirmed' | 'not-yet' | 'cant';
+
+/**
+ * Each filled seat's state on these services (flow audit package 5, Worship 4), keyed
+ * `serviceKey|positionId|seat`. Yes is the person's confirmation of the service (the rule
+ * `mySundays` uses); "can't make it" is a decline of that very seat not taken back. Open seats are
+ * left out.
+ */
+export async function bandSeatStates(
+	db: D1Database,
+	services: Pick<BandServiceView, 'key' | 'seats'>[]
+): Promise<Record<string, BandSeatState>> {
+	const keys = services.map((s) => s.key);
+	if (!keys.length) return {};
+	const marks = keys.map(() => '?').join(',');
+	const [conf, dec] = await Promise.all([
+		db
+			.prepare(
+				`SELECT service_key, rota FROM band_confirmations
+				 WHERE archived_at IS NULL AND service_key IN (${marks})`
+			)
+			.bind(...keys)
+			.all<{ service_key: string; rota: string }>(),
+		db
+			.prepare(
+				`SELECT service_key, rota, position_id, seat FROM band_declines
+				 WHERE archived_at IS NULL AND returned_at IS NULL AND service_key IN (${marks})`
+			)
+			.bind(...keys)
+			.all<{ service_key: string; rota: string; position_id: string; seat: number }>()
+	]);
+	const yes = new Set((conf.results ?? []).map((r) => `${r.service_key}|${r.rota}`));
+	const no = new Set(
+		(dec.results ?? []).map((r) => `${r.service_key}|${r.position_id}|${r.seat}|${r.rota}`)
+	);
+	const out: Record<string, BandSeatState> = {};
+	for (const s of services) {
+		for (const x of s.seats) {
+			if (!x.person) continue;
+			const seat = `${s.key}|${x.positionId}|${x.seat}`;
+			out[seat] = no.has(`${seat}|${x.person}`)
+				? 'cant'
+				: yes.has(`${s.key}|${x.person}`)
+					? 'confirmed'
+					: 'not-yet';
+		}
+	}
+	return out;
+}
+
+/** The seats as the "Short:" count sees them: a "can't make it" seat is an open seat. */
+export function seatsForShort(
+	s: Pick<BandServiceView, 'key' | 'seats'>,
+	states: Record<string, BandSeatState>
+): { positionId: string; person: string }[] {
+	return s.seats.map((x) => ({
+		positionId: x.positionId,
+		person: states[`${s.key}|${x.positionId}|${x.seat}`] === 'cant' ? '' : x.person
+	}));
+}
+
 export async function listBandServices(
 	db: D1Database,
 	from: string,
@@ -1044,12 +1106,14 @@ export async function bandForQueue(
 	]);
 	const out: BandQueueRow[] = [];
 	const have = new Set(stored.map((s) => s.key));
+	// A "can't make it" counts as an open seat (flow audit package 5), as on the band desk.
+	const states = await bandSeatStates(
+		db,
+		stored.filter((s) => s.needed)
+	).catch(() => ({}) as Record<string, BandSeatState>);
 	for (const s of stored) {
 		if (!s.needed) continue;
-		const w = serviceWarnings(
-			s.seats.map((x) => ({ positionId: x.positionId, person: x.person })),
-			positions
-		);
+		const w = serviceWarnings(seatsForShort(s, states), positions);
 		if (w.length)
 			out.push({ date: s.date, kind: s.kind, name: s.name, words: w.map((x) => x.word) });
 	}
