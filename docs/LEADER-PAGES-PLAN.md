@@ -77,13 +77,13 @@ Counts are places in the AV workspace, with Creative and Worship after a slash w
 
 ### Today (4 / 5 / 3)
 
-| Place     | What it holds                                                                  |
-| --------- | ------------------------------------------------------------------------------ |
-| Needs you | `/admin` (AV) or `/admin/creative` (Creative): one per workspace, as now       |
-| Prep      | Views: Needed, Series, Loop                                                    |
-| Requests  | As now                                                                         |
-| Team news | Moves in from Content; each workspace posts its own team's news                |
-| Emails    | Creative only: the Creative emails (shoot week, leader alerts), out of Content |
+| Place     | What it holds                                                                              |
+| --------- | ------------------------------------------------------------------------------------------ |
+| Needs you | `/admin` (AV) or `/admin/creative` (Creative): one per workspace, as now                   |
+| Prep      | Views: Needed, Series, Loop                                                                |
+| Requests  | As now                                                                                     |
+| Team news | Moves in from Content (the page itself is unchanged: who reads a post is its own audience) |
+| Emails    | Creative only: the Creative emails (shoot week, leader alerts), out of Content             |
 
 Live runs and the Sunday recap are both shelved (`sunday-shelf.ts`); they become one page with two
 views and drop out of All leader pages while shelved, as they already have no tab.
@@ -269,9 +269,10 @@ Brand kit, Job wording, Leaders note, Under-18 consent words and Invitations.
   like every tab strip, and leave out shelved pages (`SHELVED_ADMIN`) and tabs hidden from the
   person (`hideFrom`). Where someone with no workspace still sees per-team rows, each row names
   its team (flow audit).
-- **A tab opens the first view the person may open.** Today a tab needs its first view's
-  capability, so Hub use would vanish for a worship leader who may open Chat oversight but not
-  Feedback. `openable` should fall back to the first openable child.
+- **A tab opens the first view the person may open** (step 5, with Hub use). Today a tab needs
+  its first view's capability, so Hub use would vanish for a worship leader who may open Chat
+  oversight but not Feedback. Only the tabs that need it opt in: a blanket fallback would give a
+  team lead a second way to Your team (Roles and teams already offers it as the door).
 - **One row per place on All leader pages.** A tab and its views are one row, its views named in
   the line under it.
 - **Lead groups by workspace.** Team news, Gear (AV), Creative emails (Creative) and Order and
@@ -307,8 +308,9 @@ and Hub settings", and the feature's section in `docs/FEATURE-RULES.md`, adds th
 addresses, and runs the gates in `CLAUDE.md` before pushing. Merging deploys; check the live hub
 after each one.
 
-1. **Plumbing and Today.** The nav code changes above; Team news and Creative emails into Today;
-   Live runs and the recap one shelved page; the flow audit's index and Lead group fixes.
+1. **Plumbing and Today.** All leader pages (workspace, team names, one row per place, no shelved
+   rows); Team news and Creative emails into Today; Live runs and the recap one shelved page; Band
+   out of a Creative-only leader's destinations; Team health on each desk's own numbers.
 2. **Schedule.** The two Schedule desks merge into the rota's Edit switch; Meetings a view of
    Events; Away check removed with its Needs you row (after checking the two away stores agree).
 3. **People.** One Enquiries board for all three teams (the biggest code change: one load, the
@@ -326,4 +328,5 @@ after each one.
 
 ## Status
 
-- 2026-12-11: plan written; flow audit package 8's structural items folded in. No page moved yet.
+- 2026-12-11: plan written; flow audit package 8's structural items folded in (PR 787).
+- 2026-12-11: step 1 built (Today and the index); the first-openable-view fallback moved to step 5.
