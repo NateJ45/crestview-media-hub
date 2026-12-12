@@ -3,6 +3,10 @@
 	// The glyph, hue and default word come from `semantics.ts` (`state-*` keys); a word with no
 	// key takes a `label` and a `tone`. The word always carries the meaning: the glyph is
 	// decoration (aria-hidden) and the colour is extra. Red only for `state-cant`.
+	// `short` (Nathan, 2026-12-11): on a phone, in a long list where the word would push rows onto a
+	// second line, the chip shows its glyph alone. The word stays for screen readers and as the
+	// tooltip, and the list carries a `StatusKey` above it. Only with a glyph; DESIGN.md "Icon-only
+	// status on phones".
 	import type { ComponentProps, Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import { changed } from '#lib/motion.js';
@@ -18,6 +22,7 @@
 		icon,
 		variant = 'chip',
 		detail,
+		short = false,
 		children
 	}: {
 		/** A `state-*` key from `semantics.ts`. */
@@ -32,6 +37,8 @@
 		variant?: 'chip' | 'text' | 'dashed';
 		/** A second small line under the word. */
 		detail?: string;
+		/** Glyph alone under 480px, the word kept for screen readers and the tooltip. */
+		short?: boolean;
 		/** Words as markup; wins over `label` and the key's word. */
 		children?: Snippet;
 	} = $props();
@@ -51,6 +58,8 @@
 	class:bad
 	class:outline
 	class:detailed={!!detail}
+	class:short={short && !!glyph && !detail}
+	title={short && glyph && !detail ? word || undefined : undefined}
 	data-hue={hue}
 	data-state={state}
 	use:changed
@@ -139,5 +148,23 @@
 		color: var(--ink2);
 		font-weight: var(--w-medium);
 		overflow-wrap: anywhere;
+	}
+	/* Icon-only on a phone (`short`): the word leaves the line but not the page. */
+	@media (max-width: 479.98px) {
+		.short {
+			gap: 0;
+		}
+		.short.chip,
+		.short.dashed {
+			padding-inline: var(--s-1h);
+		}
+		.short .words {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
 	}
 </style>

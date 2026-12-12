@@ -5,7 +5,7 @@
 	// columns, so names and choices line up down the card; on a phone the choices drop under
 	// the name. DESIGN.md "Swap a Sunday".
 	import type { Snippet } from 'svelte';
-	import { Avatar, StatusChip } from '#lib/components/ui/index.js';
+	import { Avatar, TrainingChip } from '#lib/components/ui/index.js';
 
 	let { name, level, children }: { name: string; level: string; children: Snippet } = $props();
 </script>
@@ -15,10 +15,7 @@
 		<Avatar {name} size={40} />
 		<span class="nm">
 			<strong>{name}</strong>
-			<StatusChip
-				label={level === 'Trained' ? 'Trained' : 'Learning'}
-				tone={level === 'Trained' ? 'ok' : 'info'}
-			/>
+			<TrainingChip level={level === 'Trained' ? 'trained' : 'learning'} short />
 		</span>
 	</span>
 	<div class="give">{@render children()}</div>

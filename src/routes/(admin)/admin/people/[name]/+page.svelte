@@ -285,7 +285,7 @@
 				<dl class="facts">
 					<dt>Email</dt>
 					<dd>
-						{#if data.person.email}<a href={`mailto:${data.person.email}`}>
+						{#if data.person.email}<a class="tap-hit" href={`mailto:${data.person.email}`}>
 								{data.person.email}
 							</a>{:else}Not on the Roster{/if}
 					</dd>

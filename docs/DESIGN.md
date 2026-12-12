@@ -90,8 +90,9 @@ only colours, shadows, the faces and the two heading trackings, never a size or 
 **When to use each step**
 
 - **Weight.** `--w-regular` body and meta. `--w-medium` public headlines and a value that should
-  stand a little above its label. `--w-semi` labels, card and form-group titles, buttons, row
-  names, chips. `--w-bold` page titles, headings, big numbers. `--w-heavy` public display type
+  stand a little above its label. `--w-semi` labels, buttons, row names, chips. `--w-bold` page
+  titles, section headings, card and form-group titles (`Card`, `SettingsGroup`; one weight for
+  both since the 2026-12-11 consistency audit), group labels, big numbers. `--w-heavy` public display type
   only, never in the signed-in areas. One clear step between a thing and the thing it sits over;
   no in-between weights.
 - **Line height.** `--lh-none` one-line labels, numerals, icon rows. `--lh-tight` display type and
@@ -479,20 +480,23 @@ font's own tables; `JetBrains Mono Fallback`: Courier New at 100%), so a line ke
 when the real face arrives. The app's pages preload Geist (`applyLookToHtml`); public pages do
 not load it at all unless a person moves into the app.
 
-| Token         | Compact    | Standard   | Large      | Use                                   |
-| ------------- | ---------- | ---------- | ---------- | ------------------------------------- |
-| `--t-display` | 36 to 56px | 36 to 56px | 38 to 56px | Public story hero only                |
-| `--t-2xl`     | 22 to 26px | 28 to 32px | 32 to 40px | Page title (`PageHeader`)             |
-| `--t-xl`      | 22px       | 26px       | 30px       | Big numbers in hero cards             |
-| `--t-lg`      | 18px       | 20px       | 24px       | Section and card titles               |
-| `--t-md`      | 16px       | 18px       | 20px       | Ledes, card titles on wide screens    |
-| `--t-base`    | 14px       | 16px       | 18px       | Body and controls                     |
-| `--t-sm`      | 13px       | 14px       | 16px       | Secondary text, labels, hints         |
-| `--t-xs`      | 12px       | 13px       | 14px       | Table meta, chips, timestamps only    |
-| `--tab-label` | 12px       | 13px       | 13px       | Tab bar labels (icon above, ellipsis) |
+| Token         | Compact    | Standard   | Large      | Use                                    |
+| ------------- | ---------- | ---------- | ---------- | -------------------------------------- |
+| `--t-display` | 36 to 56px | 36 to 56px | 38 to 56px | Public story hero only                 |
+| `--t-2xl`     | 22 to 26px | 28 to 32px | 32 to 40px | Home greeting, public page titles      |
+| `--t-xl`      | 22px       | 26px       | 30px       | Page title (`PageHeader`), big numbers |
+| `--t-lg`      | 18px       | 20px       | 24px       | Section and card titles                |
+| `--t-md`      | 16px       | 18px       | 20px       | Ledes, card titles on wide screens     |
+| `--t-base`    | 14px       | 16px       | 18px       | Body and controls                      |
+| `--t-sm`      | 13px       | 14px       | 16px       | Secondary text, labels, hints          |
+| `--t-xs`      | 12px       | 13px       | 14px       | Table meta, chips, timestamps only     |
+| `--tab-label` | 12px       | 13px       | 13px       | Tab bar labels (icon above, ellipsis)  |
 
-Hierarchy is weight and colour, one clear step each: page title `--w-bold` `--ink` at `--t-2xl`;
-card and form-group titles and labels `--w-semi`; body `--w-regular` `--ink` at `--t-base`; meta
+Hierarchy is weight and colour, one clear step each: page title `--w-bold` `--ink` at `--t-xl`
+(`PageHeader`'s compact title, every signed-in page); a section heading `--w-bold` `--ink` at
+`--t-lg` (`SectionHeader`, the global `.band`, an explorer's detail title, a library shelf); card
+and form-group titles `--w-bold` `--ink` at `--t-md`; a group label over rows `--w-bold` `--ink2`
+at `--t-sm` (or the uppercase `--t-xs` `--track-caps` eyebrow inside a card); labels `--w-semi`; body `--w-regular` `--ink` at `--t-base`; meta
 (dates, counts, status lines, hints) `--w-regular` or `--w-medium` `--ink3` at `--t-sm` or
 `--t-xs`. Line height `--lh-body` 1.45 (1.5 Large, 1.4 Compact), `--lh-head` 1.2; the full
 weight, line-height and tracking scales are in "The scales at a glance". Tabular numerals
@@ -1850,7 +1854,7 @@ with less room the inspector wraps under the form instead of squeezing it. A lis
 Global helpers in `app.css`: `.measure` (`--measure-form`) and `.measure-wide` (`--measure-wide`) for
 forms, detail and reading pages only, `.page-wrap`, `.dash` (the 12-column dashboard grid, below), `.dash-col`, `.stack`,
 `.grid-2`, `.grid-3`, `.grid-main` (2fr/1fr, side column from 1280px), `.grid-auto`, `.grid-stats`,
-`.ui-list`, `.input`, `.tap`, `.visually-hidden`. Older page classes (`.acct-*`, `.btn-main`,
+`.ui-list`, `.input`, `.tap`, `.tap-hit` (a 44px touch hit area, "2.5.8 Target size"), `.visually-hidden`. A stack of cards (`.stack`, `.rail`, `AutoGrid gap="var(--gutter)"`) is spaced by `--gutter`, the same gap `.dash` puts between its cards, never a hand-picked `--s-3` or `--s-4` (2026-12-11 audit). Older page classes (`.acct-*`, `.btn-main`,
 `.btn-quiet`, `.field-input`, `.note-*`, `admin.css`) still work, restyled to the tokens.
 
 **Keyboard shortcuts** (`src/lib/shortcuts.ts`, the one registry, tested in `shortcuts.spec.ts`):
@@ -2155,7 +2159,23 @@ The browsable version of the command palette: a search field, then every leader 
 
 Every state word in the hub: `state` (a `state-*` key in `semantics.ts`, which gives the icon,
 the hue and the default word), `label?`, `tone?`, `icon?`, `variant? chip|text|dashed`, `detail?`
-(a second, quieter part), children. 24px (`--chip-status`, 28px Large), always an icon AND a word.
+(a second, quieter part), `short?`, children. 24px (`--chip-status`, 28px Large), always an icon
+AND a word, except `short` on a phone (next section).
+
+### Icon-only status on phones
+
+Nathan, 2026-12-11 (the consistency audit): in a long list where a status word pushes rows onto a
+second line on a phone, the chip may show its glyph alone under 480px. `StatusChip short` (and
+`TrainingChip short`) moves the word out of sight, never out of the page: screen readers still hear
+it, it is the chip's tooltip, and the list carries `ui/StatusKey` above it, which shows each glyph
+once with its word, on phones only (`aria-hidden`, since every chip already says its word). From
+480px nothing changes. The keys live in `src/lib/status-keys.ts` (`TRAINING_KEY`, `CONTENT_KEY`,
+`MEDIA_KEY`, `ROTA_KEY`, `DRAFT_KEY`) so key and chips never disagree. `DataTable` does it by
+itself: when a table's chip columns come from at most six distinct words (state keys or ok, warn
+and info tones), its chips go short and it draws the key over its rows; varied words ("2 of 5
+steps") keep their words. Only for repeated status in lists (Trained and Learning, Live and
+Built-in, a release, on or off the rota, draft to check): never a single status on a detail page,
+never a chip whose word is the only place a fact is shown, never without a glyph.
 
 - Keys: confirmed, done, notyet, waiting, needed, cant, on, off, saved, saving, onphone,
   unsynced, next, signedoff, checking, live, draft, scheduled, unpublished, needs-details,
@@ -4238,7 +4258,11 @@ judge are met by design, and a change must keep them:
   the framing drill has a button pad, the 3D view has buttons, and carousels and galleries
   have Previous and Next.
 - **2.5.8 Target size.** Controls are 40px (44px under `pointer: coarse`) from the density
-  tokens; inline words such as `ui/Term` use the inline exception.
+  tokens; inline words such as `ui/Term` use the inline exception. A small link or button that
+  must stay one line high (a name in a row, "Open shelf" beside a heading, the chat header's room
+  name, a sender's name) wears the global `.tap-hit`: under a coarse pointer an invisible 44px
+  hit area centred on it, the layout untouched. Only where neighbours are a line or more apart;
+  a stack of small targets gets real rows instead.
 - **3.2.6 Consistent help** (A). Help sits in one place per area: in the team area `/my/help`,
   pinned to the sidebar foot (in More on a phone); in the Leaders area the "Tours and help"
   sheet; public pages name the leaders in the same block each time.

@@ -31,8 +31,10 @@
 		Field,
 		KpiStrip,
 		Segmented,
-		Toolbar
+		Toolbar,
+		StatusKey
 	} from '#lib/components/ui/index.js';
+	import { TRAINING_KEY } from '#lib/status-keys.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import AdminHeader from '../AdminHeader.svelte';
 	import TrainingCell from '#lib/components/admin/TrainingCell.svelte';
@@ -200,6 +202,7 @@
 					<p class="adm-meta">
 						Choose a level, then Save. Trained can do it alone; Training is learning.
 					</p>
+					<StatusKey items={TRAINING_KEY} />
 
 					<div data-tour="training-main">
 						<DataTable {columns} rows={list} rowKey={(t) => t.name} caption="Training matrix">

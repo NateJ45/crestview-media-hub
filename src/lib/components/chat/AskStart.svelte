@@ -116,7 +116,7 @@
 	h1 {
 		margin: 0;
 		font-size: var(--t-lg);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
 		letter-spacing: var(--track-head);
 		line-height: var(--lh-head);
 	}

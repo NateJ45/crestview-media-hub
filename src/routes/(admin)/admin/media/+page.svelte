@@ -25,8 +25,10 @@
 		Menu,
 		Sheet,
 		StatusChip,
-		Toolbar
+		Toolbar,
+		StatusKey
 	} from '#lib/components/ui/index.js';
+	import { MEDIA_KEY } from '#lib/status-keys.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
@@ -333,11 +335,13 @@
 {/if}
 
 {#if tiles.length}
+	<StatusKey items={MEDIA_KEY} />
 	<PictureGrid items={tiles} selectable bind:selected bind:selecting tilemenu={tileActions}>
 		{#snippet chip(t)}
 			{@const m = byId.get(t.id)!}
 			<StatusChip
 				variant="text"
+				short
 				state={m.archived
 					? 'state-archived'
 					: m.held

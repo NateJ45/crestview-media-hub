@@ -25,7 +25,7 @@
 <div class="tc">
 	<div class="who">
 		<Avatar {name} size={32} />
-		{#if rota}<a class="adm-rowname" href={`/admin/people/${encodeURIComponent(rota)}`}>
+		{#if rota}<a class="adm-rowname tap-hit" href={`/admin/people/${encodeURIComponent(rota)}`}>
 				{name}
 			</a>{:else}<span class="adm-rowname">{name}</span>{/if}
 	</div>
