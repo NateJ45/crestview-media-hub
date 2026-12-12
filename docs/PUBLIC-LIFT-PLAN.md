@@ -20,7 +20,7 @@ Each session updates its own row in its own pull request.
 | 8    | Watch and Learn as their own pages | [#817](https://github.com/NateJ45/crestview-media-hub/pull/817) | done  |
 | 9    | AV page as a control room          | [#818](https://github.com/NateJ45/crestview-media-hub/pull/818) | done  |
 | 10   | Creative page as a portfolio       | [#826](https://github.com/NateJ45/crestview-media-hub/pull/826) | done  |
-| 11   | Worship page as a music programme  | PR_PLACEHOLDER                                                  | done  |
+| 11   | Worship page as a music programme  | [#833](https://github.com/NateJ45/crestview-media-hub/pull/833) | done  |
 
 **Reversed by Nathan on 2026-12-12 (do not bring these back).** After looking at the live home page he asked for four rollbacks: step 3's numbers band is off home (the `figures` block type stays in code), step 6's growing pictures are gone and "Why it matters" is back to its earlier look (the sticky stage with dimmed photos and the column hand-off), step 7's year section ("A year at Crestview", with its index) is off home (block type, `index` option and `EVENT_INFO` stay for other pages), and step 2's clear strip of photo above the closing words is gone: the photograph covers the whole closing band again with the dark gradient on the left and the form on its card on the right. The footer wordmark stays as step 2 left it. Later steps must not re-add any of these to home.
 
