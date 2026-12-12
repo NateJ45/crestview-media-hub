@@ -8,6 +8,7 @@
 	import { page } from '$app/state';
 	import { Button, Chip, ChipRow, Field, Sheet } from '../ui/index.js';
 	import { DOING_MAX, FEEDBACK_KINDS, MESSAGE_MAX, isFeedbackKind } from '#lib/feedback.js';
+	import { clearDraft, keepDraft } from '#lib/form-draft.js';
 	import { NETWORK_WORDS } from '#lib/forms/enhance.js';
 	import { rise } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -51,6 +52,7 @@
 				return;
 			}
 			toast.show({ message: data.message ?? 'Sent.', tone: 'ok' });
+			clearDraft(page.data.draftOwner, 'feedback');
 			doing = message = kind = '';
 			sunday = false;
 			feedback.open = false;
@@ -63,7 +65,13 @@
 </script>
 
 <Sheet bind:open={feedback.open} title="Feedback">
-	<form class="fb" id="feedback-form" onsubmit={send} novalidate>
+	<form
+		class="fb"
+		id="feedback-form"
+		onsubmit={send}
+		use:keepDraft={{ name: 'feedback', owner: page.data.draftOwner }}
+		novalidate
+	>
 		<p class="intro">About the hub. Nothing here is emailed.</p>
 		<fieldset>
 			<legend>What kind?</legend>
@@ -80,6 +88,7 @@
 		</fieldset>
 		<Field
 			id="fb-doing"
+			name="doing"
 			label="What were you doing?"
 			bind:value={doing}
 			maxlength={DOING_MAX}
@@ -89,6 +98,7 @@
 			type="textarea"
 			rows={4}
 			id="fb-message"
+			name="message"
 			label="What happened or what would help?"
 			bind:value={message}
 			maxlength={MESSAGE_MAX}

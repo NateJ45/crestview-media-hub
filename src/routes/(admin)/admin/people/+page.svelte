@@ -26,6 +26,7 @@
 	import { page } from '$app/state';
 	import { can as may } from '#lib/capabilities.js';
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
+	import LeftBehind from '#lib/components/admin/LeftBehind.svelte';
 	import MailLink from '#lib/components/admin/MailLink.svelte';
 	import JoinLink from '#lib/components/admin/JoinLink.svelte';
 	import PeopleChips from '#lib/components/minors/PeopleChips.svelte';
@@ -205,6 +206,12 @@
 	async function quick(p: Person, field: Quick, value: string) {
 		const before = shownVal(p, field);
 		if (value === before) return;
+		// Leaving with jobs still to their name: the sheet asks what to do with them before saving.
+		if (field === 'status' && value === 'Not on rota' && jobsAhead(p.rota).length) {
+			openEdit(p);
+			vals.status = value;
+			return;
+		}
 		const k = keyOf(p, field);
 		savingKey = k;
 		pending[k] = value;
@@ -320,7 +327,20 @@
 							? (getsOptions.find((o) => o.value === v)?.label ?? v)
 							: v;
 
+	// Jobs they still hold that this save would leave without them (leaving.ts): all of them when
+	// set Not on rota, those after a new last Sunday.
+	let openThem = $state(true);
+	const jobsAhead = (name: string) => data.future[name.trim().toLowerCase()] ?? [];
+	const leftBehind = $derived.by(() => {
+		if (vals.status === 'Not on rota' && was.status !== 'Not on rota') return jobsAhead(who);
+		if (vals.until && vals.until !== was.until)
+			return jobsAhead(who).filter((j) => j.date > vals.until);
+		return [];
+	});
+	const toOpen = $derived(leftBehind.filter((j) => j.mine));
+
 	function openEdit(p: Person) {
+		openThem = true;
 		who = p.rota;
 		whoFull = p.full ?? '';
 		theirs = null;
@@ -623,6 +643,14 @@
 				/>
 				{@render stale('until')}
 			</FieldGroup>
+			{#if leftBehind.length}
+				<LeftBehind
+					{who}
+					jobs={leftBehind}
+					off={vals.status === 'Not on rota'}
+					bind:open={openThem}
+				/>
+			{/if}
 			<FieldGroup label="How to reach them">
 				<Field
 					label="Email"
@@ -693,7 +721,11 @@
 				busyLabel="Saving"
 				disabled={changed.length === 0 || !!emailSlip(vals.email)}
 			>
-				{theirs ? 'Save again' : 'Save changes'}
+				{theirs
+					? 'Save again'
+					: openThem && toOpen.length
+						? `Save and open ${toOpen.length} ${toOpen.length === 1 ? 'job' : 'jobs'}`
+						: 'Save changes'}
 			</Button>
 		{/snippet}
 	</Sheet>

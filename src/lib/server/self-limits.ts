@@ -11,7 +11,9 @@ export const SELF_LIMITS = {
 	/** Feature-use counter posts (the order page and the help cards). */
 	usage: 300,
 	/** Speed timing sends (`/vitals`, #lib/server/speed.ts): a phone sends a few an hour. */
-	vitals: 200
+	vitals: 200,
+	/** "Stream not working?" taps from one address (stream-problem.ts). */
+	stream: 6
 } as const;
 export type SelfLimitKind = keyof typeof SELF_LIMITS;
 

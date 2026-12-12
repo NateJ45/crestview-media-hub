@@ -273,7 +273,15 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'feedback.triage': ['coordinator', 'admin', 'creative:lead'],
 	'gear.read': ['av:member', 'coordinator', 'admin', 'pastor'],
 	'faults.report': ['av:member', 'coordinator', 'admin'],
-	'todos.read': ['volunteer', 'coordinator', 'admin'],
+	'todos.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'creative:member',
+		'creative:lead',
+		'worship:member',
+		'worship:lead'
+	],
 	'todos.manage': ['coordinator', 'admin'],
 	'gear.manage': ['coordinator', 'admin'],
 	'faults.manage': ['coordinator', 'admin'],

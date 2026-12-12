@@ -1,5 +1,6 @@
-// Cloudflare Turnstile for the two public forms that can cause an email: "Try a Sunday"
-// (/try, action `signup`) and the sign-in email form (/sign-in, action `signin`). docs/REFERENCE.md
+// Cloudflare Turnstile for the public posts: "Try a Sunday" (/try, action `signup`) and the
+// sign-in email form (/sign-in, action `signin`), which can cause an email, and "Stream not
+// working?" on /watch (action `stream`), which lands on the booth's fault list. docs/REFERENCE.md
 // "Bot check (Turnstile)". The browser gets a token from the widget; this checks it with
 // Siteverify BEFORE the form's own limits, storage or email. Off (every check answers 'off')
 // while either Worker secret is unset, so local dev, fixture mode and CI need nothing.
@@ -10,7 +11,7 @@ export interface TurnstileEnv extends OriginEnv {
 	TURNSTILE_SITE_KEY?: string;
 }
 
-export type TurnstileAction = 'signup' | 'signin';
+export type TurnstileAction = 'signup' | 'signin' | 'stream';
 
 /**
  * ok: a fresh token for this form on one of the hub's addresses. off: switched off.

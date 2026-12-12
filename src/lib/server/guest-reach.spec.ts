@@ -145,6 +145,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'swaps.use'
 		],
 		'creative:member': [
+			'todos.read',
 			...COMMON,
 			'academy.guest',
 			'brand.read',
@@ -172,6 +173,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'team.directory'
 		],
 		'creative:lead': [
+			'todos.read',
 			...COMMON,
 			'academy.guest',
 			'admin.enter',
@@ -235,6 +237,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'teams.lead'
 		],
 		'worship:member': [
+			'todos.read',
 			...COMMON,
 			'academy.guest',
 			'band.read',
@@ -258,6 +261,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'requests.send'
 		],
 		'worship:lead': [
+			'todos.read',
 			...COMMON,
 			'academy.guest',
 			'admin.enter',
@@ -373,7 +377,6 @@ describe('the team layout allow list for people off the rota', () => {
 		'/my/check-in',
 		'/my/rota',
 		'/my/this-sunday',
-		'/my/todos',
 		'/my/availability'
 	];
 	// The shared team pages that are not AV kit (flow audit 2026-12-11, package 1).
@@ -385,7 +388,9 @@ describe('the team layout allow list for people off the rota', () => {
 		'/my/requests',
 		'/my/series',
 		'/my/insights',
-		'/my/team'
+		'/my/team',
+		// To-dos too, since they are keyed by person (round 2 of the flow audit).
+		'/my/todos'
 	];
 
 	it('a Creative member gets the Academy, For you, the shoot board and the shared team pages', async () => {
