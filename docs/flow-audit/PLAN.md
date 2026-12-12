@@ -105,6 +105,8 @@ proved, so start by confirming it.
 - **Change** the Creative rota picker's red "Nobody free and trained" so it shows only when
   that is true, and save on pick with Undo. (Creative 8)
 
+**Done** (PR 791, 2026-12-11). All three reports were real, none was shared-database noise. Two causes: a hub write only asked the realtime room to rebuild the mirror (about 12 s live, never in local dev), and away saves never rebuilt it and decided what to undo from the mirror, so a take-back after a lagging mark sent nothing and the day stayed away. Now `requestPull` rebuilds the mirror inside the write (`pullNow`), away saves rebuild and read `av_sundays.away`, the button says "Take back 1 day", and the Creative picker saves on pick with Undo and drops the red line while it lists someone trained and free. The "keep the last action" fallback was not needed. Left for package 6: why the picker and the cover list disagree about who is on the Creative team. Not built: an "Ask the team" button beside the warning.
+
 ## 3. Leader pages on a phone
 
 Who it helps: every leader and the admin, on the device the hub is built for.

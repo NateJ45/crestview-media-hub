@@ -2,7 +2,7 @@
 	// "When I can't serve", the hub holding away dates (docs/REFERENCE.md "Away dates in the hub"). Two views (the page's chips): "Days away" (tiles to mark or take back, then two
 	// summary rows, "Away for a while" and "Never these weeks", each opening a sheet with Clear
 	// and Save, then "My times away", always shown) and "How often" (the check-in answers, which
-	// still need FORMS_IN_APP). One docked save per view: "Save 2 days" for the tiles, "Send to
+	// still need FORMS_IN_APP). One docked save per view: "Mark 2 days away" or "Take back 1 day" for the tiles, "Send to
 	// the rota" for how often. Same actions and fields as before; the server saves to the hub
 	// first, then the rota's own record.
 	import { untrack } from 'svelte';
@@ -111,10 +111,14 @@
 			? `Never: ${data.never.map((w) => `${w} Sundays`).join(', ')}`
 			: 'No weeks ruled out'
 	);
-	// Marked and taken back both count: the button says how many tiles the save will change.
+	// The button says what the save does: mark days away, take days back, or both (flow audit
+	// 2026-12-11: "Save 1 day" for a take-back read like adding a day).
 	const dayCount = $derived.by(() => {
-		const n = picked.length + backs.length;
-		return n ? `Save ${n} ${n === 1 ? 'day' : 'days'}` : 'Save these days';
+		const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
+		if (picked.length && backs.length) return `Save ${days(picked.length + backs.length)}`;
+		if (backs.length) return `Take back ${days(backs.length)}`;
+		if (picked.length) return `Mark ${days(picked.length)} away`;
+		return 'Save these days';
 	});
 	const showOften = $derived(view === 'often' && data.on);
 	const serviceWords = (v: string) =>

@@ -3,6 +3,7 @@
 // block type (DESIGN.md "How to add a block").
 import {
 	CREWS,
+	FIGURE_KEYS,
 	FOLDS,
 	GALLERY_SIZES,
 	GUIDE_FOLDS,
@@ -601,6 +602,21 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			t('wantedText', 'Beside a job with fewer than three people', 'For example "Help wanted".'),
 			t('roomText', 'Beside every other job', 'For example "Room for more".'),
 			link('button', 'Link under the list', true)
+		]
+	},
+	figures: {
+		label: 'Numbers',
+		help: 'Three or four very large totals on ruled rows. Two are live from the rota (trainings complete and under way, added up across the AV jobs); two are fixed (jobs to try, teams). Counts only, never a name.',
+		fields: [
+			t('eyebrow', 'Small label'),
+			t('title', 'Heading'),
+			items(
+				'items',
+				'Numbers (up to 4)',
+				[sel('figure', 'Which number', FIGURE_KEYS), t('label', 'Words beside it')],
+				4
+			),
+			t('note', 'Small note under the rows')
 		]
 	},
 	shadowSundays: {
