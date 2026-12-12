@@ -70,7 +70,7 @@ export const QUEUE_WHEN: { when: QueueWhen; label: string }[] = [
 
 /** The kind chip on a row, and when each kind usually needs settling. */
 const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
-	sync: { kind: 'Sheet', when: 'today' },
+	sync: { kind: 'Rota copy', when: 'today' },
 	faults: { kind: 'Fault', when: 'today' },
 	chat: { kind: 'Report', when: 'today' },
 	ask: { kind: 'Ask', when: 'today' },
@@ -314,7 +314,7 @@ export interface QueueInput {
 	shoots?: { id: string; title: string; waiting: string; open?: number }[];
 	/** The next service day, so gap rows and cover asks on it count as "this Sunday". */
 	nextDate?: string;
-	/** The live connection to the Sheet's copy is down, or there is no copy yet. */
+	/** The rota copy the screens read is not being rebuilt, or there is none yet. */
 	sync: 'ok' | 'offline' | 'empty' | 'stale';
 	/**
 	 * New faults that are stopping someone: the item's name ('' when none) and the words; with an
@@ -442,14 +442,14 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			key: 'sync',
 			title:
 				q.sync === 'empty'
-					? 'No rota copy from the Sheet yet'
+					? 'No rota copy yet'
 					: q.sync === 'stale'
-						? 'The Sheet has not been checked lately'
+						? 'The rota copy has not been rebuilt lately'
 						: 'Not hearing from the rota copy',
 			detail:
 				q.sync === 'empty'
 					? 'Nothing below is real until the first sync.'
-					: 'Changes in the Sheet may be missing. It keeps trying.',
+					: "The screens' copy of the rota could not be rebuilt. It keeps trying.",
 			href: '/admin/setup',
 			icon: 'clock'
 		});
@@ -857,7 +857,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				? `${first.person.split(' ')[0]} sent ${what(first.kind)}`
 				: `${q.creativeForms.length} answers from the Creative rota`,
 			detail: one
-				? 'Kept in the hub, not the Sheet. Read it on Creative People.'
+				? 'Kept in the hub. Read it on Creative People.'
 				: `Starting with ${first.person.split(' ')[0]}. Read them on Creative People.`,
 			href: '/admin/creative/people#answers',
 			icon: 'mail'

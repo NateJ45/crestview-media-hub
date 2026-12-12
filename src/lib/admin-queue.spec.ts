@@ -50,7 +50,7 @@ describe('the overview queue', () => {
 			clips: 3
 		});
 		const by = Object.fromEntries(items.map((i) => [i.key, [i.when, i.kind]]));
-		expect(by.sync).toEqual(['today', 'Sheet']);
+		expect(by.sync).toEqual(['today', 'Rota copy']);
 		expect(by.cant).toEqual(['sunday', 'Cover']);
 		expect(by.open).toEqual(['sunday', 'Gap']);
 		expect(by.enquiries).toEqual(['later', 'Enquiry']);
