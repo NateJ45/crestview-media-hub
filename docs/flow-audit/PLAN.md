@@ -212,7 +212,7 @@ layout of the Schedule desk (`/my/rota?edit=1&layout=away`). Decided overnight, 
 - a band seat counts as "confirmed" when the Sunday's band confirmation is in (there is no
   per-seat yes yet).
 
-Done (PR MEMBERS_PR, the members half): band seats sit beside AV and Creative Sundays in "Your
+Done (PR 813, the members half): band seats sit beside AV and Creative Sundays in "Your
 next Sundays" and For you's Coming up, each in its team's colour and name, a seat to confirm in
 Pending; a leader lands on their Needs you after signing in (`/start`); the workspace switch
 lands on the Creative home; the Creative home's empty line names the next AV Sunday and the
