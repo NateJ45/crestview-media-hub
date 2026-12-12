@@ -120,12 +120,13 @@ export const BLOCK_PICTURES: Record<BlockType, { group: PictureGroup; shapes: Sh
 	voices: {
 		group: 'words',
 		shapes: [
-			['box', 4, 6, 19, 20],
-			['line', 7, 10, 13, 2],
-			['line', 7, 14, 10, 2],
-			['box', 25, 6, 19, 20],
-			['line', 28, 10, 13, 2],
-			['line', 28, 14, 10, 2]
+			['line', 4, 7, 8, 2],
+			['box', 4, 21, 3, 3],
+			['box', 8, 21, 3, 3],
+			['head', 16, 6, 28, 4],
+			['head', 16, 12, 24, 4],
+			['head', 16, 18, 16, 4],
+			['line', 16, 25, 10, 2]
 		]
 	},
 	news: {

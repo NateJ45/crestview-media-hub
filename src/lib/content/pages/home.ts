@@ -1,5 +1,6 @@
 // The public front door (/), as blocks (Nathan, 2026-12-09): "Crestview Media & Worship", three
-// teams as equals. The hero film, the three teams (#teams), why it matters (#heart), a year of
+// teams as equals. The hero film, the three teams (#teams), the numbers (#numbers), what
+// volunteers say (#voices, off the page until leaders enter quotes), why it matters (#heart), a year of
 // pictures (#pictures), a first Sunday on any team (#first), questions (#questions) and the one
 // form that asks which team first (#join). The AV story that was home lives at /av (av.ts); its
 // old addresses (/#jobs, /#sunday...) are forwarded there, so no block here may take one of the
@@ -101,6 +102,13 @@ export function homePage(): PageMeta {
 					{ figure: 'jobs', label: 'Jobs you could try across the teams' }
 				],
 				note: 'Counted from the rota, never a name. There is room for one more.'
+			},
+			// Off the page until a leader enters real quotes in the page editor: never write one here.
+			{
+				id: 'voices',
+				type: 'voices',
+				title: 'In their own words',
+				items: []
 			},
 			{
 				id: 'heart',

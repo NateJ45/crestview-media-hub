@@ -150,6 +150,7 @@
 					type={f.kind === 'number' ? 'number' : undefined}
 					min={f.kind === 'number' ? f.min : undefined}
 					max={f.kind === 'number' ? f.max : undefined}
+					maxlength={f.kind === 'text' ? f.max : undefined}
 					value={(obj[f.name] as string | number | null | undefined) ?? ''}
 					oninput={(ev) => {
 						const raw = ev.currentTarget.value;
@@ -163,6 +164,10 @@
 					aria-describedby={describe(id, !!hint, !!shown)}
 					inputmode={f.address ? 'url' : undefined}
 				/>
+				{#if f.max !== undefined && f.kind === 'text'}
+					{@const used = String(obj[f.name] ?? '').length}
+					<p class="hint">{used} of {f.max} characters</p>
+				{/if}
 				{#if shown}<p class="err" id="{id}-err" in:rise={{ duration: 160, y: 4 }}>{shown}</p>{/if}
 			</div>
 		{:else if f.kind === 'longtext'}
@@ -173,10 +178,15 @@
 					class="input"
 					{id}
 					rows="4"
+					maxlength={f.max}
 					value={obj[f.name] as string}
 					oninput={(ev) => (obj[f.name] = ev.currentTarget.value)}
 					aria-invalid={e ? 'true' : undefined}
 					aria-describedby={describe(id, !!f.help, !!e)}></textarea>
+				{#if f.max !== undefined}
+					{@const used = String(obj[f.name] ?? '').length}
+					<p class="hint">{used} of {f.max} characters</p>
+				{/if}
 				{#if e}<p class="err" id="{id}-err">{e}</p>{/if}
 			</div>
 		{:else if f.kind === 'select'}
