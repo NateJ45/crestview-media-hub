@@ -183,6 +183,13 @@
 	{/snippet}
 </AdminHeader>
 
+<!-- On a service day who is at the booth is the first thing on the page (flow audit round 2). -->
+{#snippet booth()}
+	{#if data.arrivals}
+		<ArrivalsCard board={data.arrivals} day={fmtDay(data.arrivals.date)} />
+	{/if}
+{/snippet}
+
 {#snippet whoConfirmed()}
 	<ConfirmCard card={data.confirmCard} day={fmtDay(data.confirmCard.date ?? '')} />
 {/snippet}
@@ -192,6 +199,9 @@
      confirmations lamp opens who has confirmed), the rest of the to-do work beside the slim
      first-week widget and recent changes, then the numbers under their own heading. -->
 <div class="dash today">
+	{#if data.dayOf && data.arrivals}
+		<div class="s-12">{@render booth()}</div>
+	{/if}
 	<NeedsYou
 		bind:this={needs}
 		class="s-12"
@@ -209,6 +219,7 @@
 		canEdit={data.canEdit}
 		canApprove={data.canApprove}
 		inTurn={data.inTurn}
+		dayOf={data.dayOf}
 		{now}
 	/>
 	{#if data.canEdit}
@@ -296,12 +307,12 @@
 				<CoordinatorWeekCard week={data.week} />
 			{/if}
 
-			{#if data.arrivals}
+			{#if data.arrivals && !data.dayOf}
 				<Fold
 					title="Here at the booth"
 					figure="{data.arrivals.checkedIn} of {data.arrivals.expected}"
 				>
-					<ArrivalsCard board={data.arrivals} day={fmtDay(data.arrivals.date)} />
+					{@render booth()}
 				</Fold>
 			{/if}
 

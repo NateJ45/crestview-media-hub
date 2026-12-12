@@ -894,6 +894,16 @@
 		white-space: nowrap;
 		text-overflow: ellipsis;
 	}
+	/* Large text: a long label takes a second line instead of being cut. */
+	:global(:root[data-text='large']) .lbl {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		white-space: normal;
+		overflow-wrap: anywhere;
+		padding: 0;
+	}
 	.item.on {
 		color: var(--ink);
 		font-weight: var(--w-bold);

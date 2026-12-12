@@ -14,17 +14,20 @@
 		size = 40,
 		label,
 		face,
+		open = false,
 		photoSrc = avatarSrc
 	}: {
 		name: string;
 		size?: 24 | 32 | 40 | 56 | 96;
 		label?: string;
 		face?: Face | null;
+		/** An empty job: a dashed disc with a dash, read as "Open" (never a "?"). */
+		open?: boolean;
 		/** Where a photo face loads from (default: team avatars; church staff pass their own). */
 		photoSrc?: (id: string, size: number) => string;
 	} = $props();
 
-	const shown = $derived(face === undefined ? faceFor(name) : face);
+	const shown = $derived(open ? null : face === undefined ? faceFor(name) : face);
 	const tone = $derived(
 		shown && shown.kind !== 'photo' && shown.kind !== 'staff' ? shown.tone : ''
 	);
@@ -38,13 +41,16 @@
 <span
 	class="av s{size}"
 	class:toned={tone}
+	class:open
 	style:--avbg={tone ? `var(--${tone}bg)` : null}
 	style:--avink={tone ? `var(--${tone})` : null}
-	role={label ? 'img' : undefined}
-	aria-label={label}
-	aria-hidden={label ? undefined : 'true'}
+	role={label || open ? 'img' : undefined}
+	aria-label={label ?? (open ? 'Open' : undefined)}
+	aria-hidden={label || open ? undefined : 'true'}
 >
-	{#if photo}
+	{#if open}
+		<span aria-hidden="true">–</span>
+	{:else if photo}
 		<!-- The initial sits under the picture: a slow or failed load never shows a blank disc. -->
 		<span class="ini">{initialOf(name)}</span>
 		<img
@@ -79,6 +85,11 @@
 	}
 	.toned {
 		box-shadow: inset 0 0 0 var(--ring-w-1h) var(--avink);
+	}
+	.open {
+		background: transparent;
+		color: var(--ink2);
+		border: var(--ring-w-1h) dashed var(--ln2, var(--ln));
 	}
 	.ini {
 		grid-area: 1 / 1;

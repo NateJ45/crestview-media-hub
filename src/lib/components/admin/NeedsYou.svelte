@@ -16,6 +16,7 @@
 	import {
 		QUEUE_TEAM_LABELS,
 		QUEUE_WHEN,
+		dayQueue,
 		type QueueItem,
 		type QueueTeam,
 		type QueueWhen
@@ -61,6 +62,7 @@
 		canEdit = false,
 		canApprove = false,
 		inTurn = false,
+		dayOf = null,
 		now = 0,
 		class: extra = ''
 	}: {
@@ -85,6 +87,8 @@
 		canApprove?: boolean;
 		/** "Ask in turn" is switched on (hub setting). */
 		inTurn?: boolean;
+		/** Today (yyyy-mm-dd) on a service day: only today's rows until "Later" is opened. */
+		dayOf?: string | null;
 		now?: number;
 		class?: string;
 	} = $props();
@@ -149,11 +153,19 @@
 		return () => mq.removeEventListener('change', set);
 	});
 
+	// On a service day the list keeps to today; the rest folds under one "Later" line until
+	// it is asked for (`dayQueue`).
+	const split = $derived(dayOf ? dayQueue(items, dayOf) : null);
+	let showLater = $state(false);
+	const waitingLater = $derived(split?.later.filter((i) => i.waiting).length ?? 0);
+	const inPlay = $derived(
+		split ? (showLater ? [...split.today, ...split.later] : split.today) : items
+	);
 	const counts = $derived(
-		QUEUE_WHEN.map((g) => ({ ...g, n: items.filter((i) => i.when === g.when).length }))
+		QUEUE_WHEN.map((g) => ({ ...g, n: inPlay.filter((i) => i.when === g.when).length }))
 	);
 	const live = $derived(counts.filter((c) => c.n > 0));
-	const shown = $derived(only ? items.filter((i) => i.when === only) : items);
+	const shown = $derived(only ? inPlay.filter((i) => i.when === only) : inPlay);
 	// A phone shows the first three of each group (the lead stays one screen); a desk shows eight.
 	// A person who is waiting is never folded away: only checks are (flow audit package 5).
 	const SHOWN = $derived(wide ? 8 : 3);
@@ -328,7 +340,12 @@
 
 {#snippet filter()}
 	<ChipRow label="Show">
-		<Chip label="All" count={items.length} selected={only === null} onclick={() => (only = null)} />
+		<Chip
+			label="All"
+			count={inPlay.length}
+			selected={only === null}
+			onclick={() => (only = null)}
+		/>
 		{#each live as c (c.when)}
 			<Chip
 				label={c.label}
@@ -412,6 +429,24 @@
 						{/if}
 					</section>
 				{/each}
+				{#if split && split.later.length && only === null}
+					{#if !split.today.length && !showLater}
+						<p class="nothing">Nothing for today.</p>
+					{/if}
+					<p class="later">
+						<span>
+							Later: {thing(split.later.length)}{#if waitingLater}, {waitingLater} with someone waiting{/if}
+						</span>
+						<Button
+							size="sm"
+							variant="quiet"
+							aria-expanded={showLater}
+							onclick={() => (showLater = !showLater)}
+						>
+							{showLater ? 'Hide' : 'Show'}<span class="visually-hidden"> later things</span>
+						</Button>
+					</p>
+				{/if}
 				{#if wide && below > 0}
 					<button type="button" class="below" bind:this={moreEl} onclick={showBelow}>
 						{below} more below
@@ -444,9 +479,9 @@
 </Card>
 
 {#if !wide}
-	{#if items.length}
+	{#if inPlay.length}
 		<ActionBar
-			primary={{ label: `Catch up, ${thing(items.length)}`, icon: 'check', onclick: catchUp }}
+			primary={{ label: `Catch up, ${thing(inPlay.length)}`, icon: 'check', onclick: catchUp }}
 			desktop="hide"
 			hidden={sheetOpen}
 			label="Needs you"
@@ -700,6 +735,21 @@
 		.moreline {
 			padding-bottom: var(--s-3);
 		}
+	}
+	.later,
+	.nothing {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-1) var(--s-3);
+		margin: 0;
+		padding: var(--s-2) var(--s-4);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.later {
+		border-top: 1px solid var(--ln);
 	}
 	.wide .meta {
 		-webkit-line-clamp: 1;

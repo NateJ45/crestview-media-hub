@@ -16,7 +16,7 @@
 		<ul class="crew">
 			{#each g.members as m (m.role)}
 				<li class="mate" class:needed={m.needed}>
-					<Avatar name={m.needed ? '?' : m.first} size={40} />
+					<Avatar name={m.first} size={40} open={m.needed} />
 					<span class="who">
 						<span class="name">{m.needed ? 'Someone needed' : m.first}</span>
 						<JobCell job={m.tone} name={m.role} />

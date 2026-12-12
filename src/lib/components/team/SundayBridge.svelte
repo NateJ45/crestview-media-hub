@@ -215,8 +215,8 @@
 			: ''
 	);
 	const orderLabel = $derived(
-		kind.notSunday && kind.special
-			? "Sunday's order"
+		kind.special
+			? 'Order of service'
 			: data.worship?.ordered.length
 				? "This Sunday's order"
 				: 'The usual order'
@@ -575,7 +575,7 @@
 
 					<!-- The schedule strip is Sunday's order: under a concert on another day it would read as
 					     the concert's, so it stays off (the inspector keeps "Sunday's order"). -->
-					{#if !(kind.special && kind.notSunday)}
+					{#if !kind.special}
 						<ScheduleStrip
 							service={stripService}
 							order={data.usual[stripService]}

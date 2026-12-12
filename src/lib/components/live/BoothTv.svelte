@@ -20,9 +20,29 @@
 	import { sem } from '#lib/semantics.js';
 	import { JOB_NAMES } from '#lib/cue-grid.js';
 	import type { JobTone } from '#lib/team.js';
-	import { TV_REFRESH_MS, tvDate, type TvCrew } from '#lib/booth-tv.js';
+	import {
+		TV_ARRIVALS_MS,
+		TV_REFRESH_MS,
+		tvDate,
+		type TvCrew,
+		type TvOrder
+	} from '#lib/booth-tv.js';
+	import { currentService, hasStarted } from '#lib/day-services.js';
+	import { timeWords } from '#lib/team.js';
 
-	let { live, crew }: { live: LiveState; crew: TvCrew } = $props();
+	let {
+		live,
+		crew,
+		orders = null,
+		counting = false
+	}: {
+		live: LiveState;
+		crew: TvCrew;
+		/** The day's orders while live run is shelved; null = the screen follows a called run. */
+		orders?: TvOrder[] | null;
+		/** Arrivals are being counted today, so each name says whether they are here. */
+		counting?: boolean;
+	} = $props();
 
 	// svelte-ignore state_referenced_locally
 	const lr = new LiveRunClient(live, undefined, undefined, { watchOnly: true });
@@ -36,7 +56,10 @@
 		const stop = lr.start();
 		const tick = setInterval(() => (now = Date.now()), 1000);
 		// Crew and lamps while nothing is live; the run reads itself.
-		const fresh = setInterval(() => void invalidate('rota:data'), TV_REFRESH_MS);
+		const fresh = setInterval(
+			() => void invalidate('rota:data'),
+			counting ? TV_ARRIVALS_MS : TV_REFRESH_MS
+		);
 		return () => {
 			stop();
 			clearInterval(tick);
@@ -69,6 +92,14 @@
 	const lamps = $derived(lr.state.booth);
 	const firstLine = (s: string | undefined) => (s ?? '').split('\n')[0];
 	const booth = sem('booth');
+	// With no run to follow: the service on now or next, its order, and which have started.
+	const sheet = $derived(orders && !isLive ? currentService(new Date(now), orders) : null);
+	const started = $derived(sheet && crew.date && hasStarted(new Date(now), crew.date, sheet.time));
+	const begun = (time: string | null) => !!crew.date && hasStarted(new Date(now), crew.date, time);
+	const hereCount = $derived.by(() => {
+		const all = crew.services.flatMap((s) => s.crew).filter((m) => m.here !== undefined);
+		return { here: all.filter((m) => m.here).length, of: all.length };
+	});
 	// The church season of the service day, from the church-year code (the same word everywhere).
 	const season = $derived(crew.date ? seasonOf(crew.date.slice(0, 10)) : null);
 </script>
@@ -95,6 +126,14 @@
 				<span class="statewords">
 					<strong>{run.service}</strong> called by {run.caller}{#if run.callerAway}, reconnecting{/if}
 				</span>
+			{:else if orders}
+				{#if sheet}
+					{#if started}<span class="quietlamp">Started</span>{/if}
+					<span class="statewords">
+						<strong>{sheet.name}</strong>{#if sheet.time}{' '}{started ? 'from' : 'at'}
+							{timeWords(sheet.time)}{/if}
+					</span>
+				{/if}
 			{:else if run?.state === 'ended'}
 				<span class="quietlamp">Ended</span>
 				<span class="statewords">{run.service} has finished</span>
@@ -163,6 +202,27 @@
 						{/each}
 					</ol>
 				{/if}
+			{:else if orders}
+				<article class="now idle sheet">
+					<p class="bar">
+						<span class="tag quiet">Order of service</span>
+						{#if sheet}<span class="count">{sheet.name}</span>{/if}
+					</p>
+					{#if sheet?.items?.length}
+						<ol class="items" class:long={sheet.items.length > 24}>
+							{#each sheet.items as item, i (item.n)}
+								<li>
+									{#if item.section !== sheet.items[i - 1]?.section}
+										<span class="sec-h">{item.section}</span>
+									{/if}
+									<span class="row"><span class="n readout">{item.n}</span>{item.title}</span>
+								</li>
+							{/each}
+						</ol>
+					{:else}
+						<h1 class="nowtitle">{sheet ? 'No order for this service' : 'No service ahead'}</h1>
+					{/if}
+				</article>
 			{:else}
 				<article class="now idle">
 					<p class="bar"><span class="tag quiet">Run of service</span></p>
@@ -190,11 +250,16 @@
 		</section>
 
 		<section class="crew" aria-label="Who is on">
+			{#if counting && hereCount.of}
+				<p class="arrived">{hereCount.here} of {hereCount.of} jobs have their person here</p>
+			{/if}
 			{#each crew.services as s (s.title)}
 				<div class="svc">
 					<h2>
 						<span>{s.title}</span>
-						<span class="svcmeta readout">{s.time ?? ''}</span>
+						<span class="svcmeta readout">
+							{s.time ? timeWords(s.time) : ''}{#if begun(s.time)}, started{/if}
+						</span>
 					</h2>
 					<ul>
 						{#each s.crew as m (m.role)}
@@ -203,9 +268,14 @@
 								<span class="jobicon" aria-hidden="true"><Icon name={j.icon} size={22} /></span>
 								<span class="role">{m.role}</span>
 								{#if m.first}
-									<span class="who">{m.first}</span>
+									<span class="who">
+										{m.first}
+										{#if m.here !== undefined}
+											<span class="arr" class:in={m.here}>{m.here ? 'Here' : 'Not yet'}</span>
+										{/if}
+									</span>
 								{:else}
-									<span class="who needed">Needed</span>
+									<span class="who needed">Open</span>
 								{/if}
 							</li>
 						{/each}
@@ -580,6 +650,58 @@
 		color: var(--faceink);
 	}
 
+	/* While live run is shelved: the order, in columns, read from across the room. */
+	.sheet {
+		min-height: 0;
+		overflow: hidden;
+	}
+	.items {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		columns: 2;
+		column-gap: var(--s-8);
+		font-size: var(--t-tv-md);
+		line-height: var(--lh-tight);
+	}
+	.items.long {
+		columns: 3;
+		font-size: var(--t-tv-sm);
+	}
+	.items li {
+		break-inside: avoid;
+		padding-block: var(--s-1h);
+	}
+	.items .row {
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-4);
+	}
+	.sec-h {
+		display: block;
+		padding-block: var(--s-2) var(--s-1);
+		font-size: var(--t-tv-sm);
+		font-weight: var(--w-bold);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
+		color: var(--tvink2);
+	}
+	.arrived {
+		margin: 0;
+		font-size: var(--t-tv-sm);
+		color: var(--tvink2);
+	}
+	.arr {
+		margin-left: var(--s-3);
+		font-size: var(--t-tv-sm);
+		font-weight: var(--w-medium);
+		color: var(--tvink2);
+	}
+	.arr.in {
+		font-weight: var(--w-bold);
+		color: var(--faceink);
+	}
+
 	/* The crew: who is on, by first name and job. */
 	.crew {
 		display: grid;
@@ -768,6 +890,43 @@
 		}
 	}
 
+	/* The booth tablet held upright, or a phone: one column that scrolls. */
+	@media (max-width: 1023.98px) {
+		.tv {
+			display: flex;
+			flex-direction: column;
+			overflow-y: auto;
+			padding: var(--s-5);
+			gap: var(--s-4);
+		}
+		.top {
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: var(--s-3);
+		}
+		.state {
+			grid-column: 1 / -1;
+			grid-row: 2;
+			justify-content: flex-start;
+		}
+		.statewords {
+			white-space: normal;
+		}
+		.body {
+			grid-template-columns: minmax(0, 1fr);
+			flex: none;
+		}
+		.items,
+		.items.long {
+			columns: 1;
+		}
+		.crew,
+		.sheet {
+			overflow: visible;
+		}
+		.lamps {
+			grid-auto-flow: row;
+		}
+	}
 	@media (prefers-reduced-motion: reduce) {
 		.track span {
 			transition: none;

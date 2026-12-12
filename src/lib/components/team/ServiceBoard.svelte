@@ -169,7 +169,7 @@
 					lit={lit.includes(m.role)}
 				>
 					<span class="who">
-						<Avatar name={m.needed ? '?' : m.name} size={32} />
+						<Avatar name={m.name} size={32} open={m.needed} />
 						<span class="nm">
 							{m.needed ? (done ? 'Nobody' : 'Open') : m.you ? `You (${m.name})` : m.name}
 						</span>
