@@ -52,8 +52,8 @@ export type ScheduleDeskData = Awaited<ReturnType<typeof scheduleDesk>>;
 export const deskDeps = (rota: string) => ({
 	env,
 	db: env.DB,
-	// Queue a pull in the realtime room (a real snapshot takes 10 to 20 s); the page shows the
-	// saved value until the copy catches up.
+	// Rebuild the mirror in the request, then queue the room's pull (requestPull, sync.ts), so the
+	// next load of the Schedule shows the save.
 	refresh: () => requestPull(env, true, rota)
 });
 

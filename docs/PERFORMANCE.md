@@ -1504,3 +1504,23 @@ times itself on the devices people actually use and shows leaders the result on 
   bare 204 back (signed in, so the usual Server-Timing only), and no read on any other page.
 - **Next**: compare phones with these PC numbers once two weeks are in, and chase the slowest pages
   on phones first (the per-page tables sort by any column).
+
+## A rota write rebuilds the mirror, 2026-12-11
+
+Flow audit package 2 (`docs/flow-audit/PLAN.md`): screens read the rota mirror, and a hub write
+only asked the realtime room to rebuild it. Live the room's pull landed about 12 s after a Photo
+slot save (the audit log, the two saves in the ten days to 2026-12-11); in local dev, with no
+sidecar, it never landed. So a leader's Needs you and Schedule, a member's away tiles and the
+Creative grid showed the old rota on the next load.
+
+`requestPull` (`src/lib/server/sync.ts`) now rebuilds the mirror inside the write's own request
+(`pullNow`: `refreshMirror` without telling open screens), then asks the room as before. No read
+path changed and no per-item query was added: the rebuild is the same handful of reads and one
+batched write the pull always made. It writes through `env.DB`, so `data_version` moves and the
+shared cache drops its copy of the mirror by itself.
+
+Measured locally (`wrangler dev`, fixture hub, one request each): "I can't make it" 134 to 141 ms
+before, 148 ms after, and the rebuild's own `sync` audit row lands about 40 ms after the write's.
+An away save went from 58 ms to 126 ms and a Creative slot save from 51 ms to 118 ms (those two
+never rebuilt before). Live D1 round trips are slower than local, so expect a few hundred ms on a
+write, never on a read.
