@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { scheduleWeek } from '#lib/schedule-link.js';
 	import { churchDay } from '#lib/church-clock.js';
 	// One agreed swap as a decision (docs/REFERENCE.md "Swaps"): what approving writes, how long it has
 	// waited and when it lapses, then Approve and "Keep as it is" in the foot (`actions`, drawn by
@@ -119,7 +120,7 @@
 	{#if half}
 		<p class="links">
 			{#each sundays as d (d)}
-				<Button size="sm" variant="secondary" href="/admin/schedule#week-{d}">
+				<Button size="sm" variant="secondary" href={scheduleWeek(d)}>
 					Open {fmtDay(d)} in the Schedule
 				</Button>
 			{/each}

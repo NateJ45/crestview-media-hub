@@ -4,6 +4,7 @@
 // job, a contact or an away date.
 import { CREATIVE_SLOT_KEYS, type Service } from '#lib/rota-types.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
+import { scheduleWeek } from '#lib/schedule-link.js';
 
 export type CalendarKind = 'sunday' | 'shoot' | 'event';
 
@@ -64,7 +65,7 @@ export function creativeCalendar(
 			title: s.special ? 'Special service' : 'Sunday',
 			detail: parts.join(', '),
 			open: keys.some((k) => s.slots[k] === ''),
-			href: `/admin/creative/schedule#week-${s.date}`
+			href: scheduleWeek(s.date)
 		});
 	}
 	for (const sh of shoots) {

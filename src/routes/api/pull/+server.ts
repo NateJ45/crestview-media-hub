@@ -13,7 +13,6 @@ import { maybeSweepAdults } from '#lib/server/minors.js';
 import { runDuePageSchedules } from '#lib/server/page-schedule.js';
 import { queuePush } from '#lib/server/push-run.js';
 import { arrivalsOn } from '#lib/arrivals.js';
-import { maybeCheckAway } from '#lib/server/away-dates.js';
 import { maybeRecordDailyStats } from '#lib/server/stats.js';
 import { runHubEvents } from '#lib/server/hub-run.js';
 import { runPullLines } from '#lib/server/chat-lines.js';
@@ -114,9 +113,6 @@ export const POST: RequestHandler = async ({ request }) => {
 		waitUntil(runPlacesMail(env.DB, env));
 		waitUntil(runLaterMail(env.DB, env));
 		waitUntil(runSendNow(env.DB, env));
-		// Away dates, hub first: once a day, count where the hub and the rota's own record
-		// differ. Changes nothing on either side, never throws.
-		waitUntil(maybeCheckAway(env.DB));
 		// The daily verse in the NIV (BIBLE_API_KEY set only): today's and tomorrow's, at most
 		// once an hour. Never throws; unset key = no request.
 		if (env.BIBLE_API_KEY) waitUntil(refreshTodaysVerses());

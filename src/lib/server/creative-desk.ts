@@ -202,8 +202,6 @@ function creativeWeeks(gaps: GapSlot[]): WeekGroup[] {
  * Creative ones (Schedule, People, Enquiries), never an AV page a Creative-only lead cannot open.
  */
 export function creativeHref(i: Pick<QueueItem, 'key' | 'href'>): string {
-	if (i.href.startsWith('/admin/schedule'))
-		return i.href.replace('/admin/schedule', '/admin/creative/schedule');
 	if (i.href.startsWith('/admin/enquiries')) return '/admin/creative/enquiries';
 	if (i.key === 'signoffs') {
 		const m = /^\/admin\/people\/([^/#?]+)/.exec(i.href);

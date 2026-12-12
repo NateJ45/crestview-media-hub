@@ -1,3 +1,4 @@
+import { scheduleWeek } from '#lib/schedule-link.js';
 // The coordinators' "systems" strip on Today (docs/DESIGN.md "Console feel"): lamps made
 // from numbers the page already loads. Pure, tested in console-systems.spec.ts.
 
@@ -123,7 +124,7 @@ export function systemLamps(input: {
 		readout: n ? `${n.filled}/${n.needed}` : 'None',
 		words: !n ? 'No service day coming up' : n.open > 0 ? `${n.open} open` : 'Every job filled',
 		gauge: n && n.needed > 0 ? { value: n.filled, max: n.needed } : null,
-		href: n ? `/admin/schedule#week-${n.date}` : null
+		href: n ? scheduleWeek(n.date) : null
 	});
 	const c = input.confirm;
 	const total = c ? c.confirmed + c.notYet : 0;

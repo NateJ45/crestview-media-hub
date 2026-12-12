@@ -194,7 +194,6 @@
 		feedback: 'Open feedback',
 		licences: 'Open licences',
 		children: 'Open linked children',
-		away: 'Open away dates',
 		signoffs: 'Open sign-offs',
 		milestones: 'Open People',
 		misses: 'See the searches',

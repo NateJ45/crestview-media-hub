@@ -52,7 +52,7 @@ const personPage = await import('../../routes/(admin)/admin/people/[name]/+page.
 const listPage = await import('../../routes/(admin)/admin/people/under-18/+page.server.js');
 const peoplePage = await import('../../routes/(admin)/admin/people/+page.server.js');
 const mediaPage = await import('../../routes/(admin)/admin/media/[id]/+page.server.js');
-const schedulePage = await import('../../routes/(admin)/admin/schedule/+page.server.js');
+const { scheduleDesk } = await import('./schedule-desk.js');
 const teamPage = await import('../../routes/(team)/my/team/+page.server.js');
 const detailsPage = await import('../../routes/(team)/my/details/+page.server.js');
 
@@ -458,7 +458,8 @@ describe('only leaders and admins see or change under-18 records', () => {
 		expect(list.minors).toMatchObject([{ person: 'Jordan', guardianOnFile: true }]);
 		expect(leaks(list)).toEqual([]);
 		expect((await call(peoplePage.load, { locals: who })).under18).toBe(1);
-		expect(leaks(await call(schedulePage.load, { locals: who }))).toEqual([]);
+		// The Schedule desk (now the full rota's Edit switch, docs/LEADER-PAGES-PLAN.md step 2).
+		expect(leaks(await scheduleDesk(db, who.roles, TODAY, 'av'))).toEqual([]);
 	});
 
 	it('edits the person named in the address, whatever the form says', async () => {

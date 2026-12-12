@@ -69,7 +69,6 @@ describe('leader destinations and view tabs', () => {
 			'/admin/licences': 'licences.manage',
 			'/admin/meetings': 'meetings.edit',
 			'/admin/people': 'rota.read',
-			'/admin/away': 'rota.read',
 			'/admin/enquiries': 'enquiries.read',
 			'/admin/people/roles': 'roles.manage',
 			'/admin/people/team': 'teams.lead',
@@ -152,13 +151,8 @@ describe('leader destinations and view tabs', () => {
 			'Team news',
 			'Emails'
 		]);
-		expect(tabs('schedule')).toEqual([
-			'Sundays',
-			'Sundays',
-			'Draft rota',
-			'Worship documents',
-			'Events'
-		]);
+		// The Sundays are the full rota's Edit switch (docs/LEADER-PAGES-PLAN.md step 2).
+		expect(tabs('schedule')).toEqual(['Draft rota', 'Worship documents', 'Events']);
 		expect(tabs('people')).toEqual([
 			'Everyone',
 			'Creative rota',
@@ -183,7 +177,7 @@ describe('leader destinations and view tabs', () => {
 		expect(tabs('setup')).toEqual(['Rota setup', 'Switches', 'Gear', 'Faults', 'Help cards']);
 		const more = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.overflow.map((t) => t.label);
-		expect(more('schedule')).toEqual(['Meetings', 'Away check']);
+		expect(more('schedule')).toEqual([]);
 		expect(more('people')).toEqual(['Safeguarding', 'Your team']);
 		expect(more('insights')).toEqual(['Feedback', 'Search', 'Speed']);
 		expect(more('setup')).toEqual(['Licensing']);
@@ -210,7 +204,7 @@ describe('leader destinations and view tabs', () => {
 		expect(adminPagesFor(roles).map((p) => p.href)).toContain('/admin/staff');
 		const opens = Object.fromEntries(adminGroupsFor(roles).map((g) => [g.key, g.href]));
 		expect(opens.today).toBe('/admin');
-		expect(opens.schedule).toBe('/admin/schedule');
+		expect(opens.schedule).toBe('/admin/draft');
 		expect(opens.academy).toBe('/admin/training');
 		// The phone bar is the first three: what a coordinator reaches for on a Sunday.
 		const bar = adminGroupsFor(roles).slice(0, 3);
@@ -436,5 +430,25 @@ describe('Team health', () => {
 			adminGroupsFor(admin, { team }).find((g) => g.key === 'insights')?.href;
 		expect(insights('av')).toBe('/admin/health');
 		expect(insights('creative')).toBe('/admin/creative/health');
+	});
+});
+
+describe('Schedule after step 2 (docs/LEADER-PAGES-PLAN.md)', () => {
+	it('holds Events, Shoots and Meetings as one place, and no Away check', () => {
+		const events = adminGroupsAll
+			.find((g) => g.key === 'schedule')!
+			.tabs.find((t) => t.href === '/admin/events')!;
+		expect(events.children?.map((c) => c.href)).toEqual([
+			'/admin/events',
+			'/admin/shoots',
+			'/admin/meetings'
+		]);
+		expect(adminPages.some((p) => p.href === '/admin/away')).toBe(false);
+	});
+
+	it('leaves the moved Schedule pages off All leader pages for anyone with the team area', () => {
+		const hrefs = (roles: AnyRole[]) =>
+			adminIndex(roles, { team: 'av' }).flatMap((g) => g.rows.map((r) => r.href));
+		expect(hrefs(['volunteer', 'coordinator'] as AnyRole[])).not.toContain('/admin/schedule');
 	});
 });

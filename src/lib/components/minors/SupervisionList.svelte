@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { scheduleWeek } from '#lib/schedule-link.js';
 	// "Check supervision" (the heading): a prompt for a person to decide about. Calm (never red), no policy
 	// words, and each line links to where the day is looked after.
 	import { IconTile, ListRow } from '../ui/index.js';
@@ -11,7 +12,7 @@
 			? `/admin/people/${encodeURIComponent(f.people[0])}#first-sunday`
 			: f.kind === 'event'
 				? `/admin/events?crew=${encodeURIComponent(f.event ?? '')}`
-				: `/admin/schedule#week-${f.date}`;
+				: scheduleWeek(f.date);
 	const titleOf = (f: SupervisionFlag) =>
 		f.kind === 'pair' ? 'First Sunday pairing' : f.kind === 'event' ? 'On an event' : 'On the rota';
 </script>

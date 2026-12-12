@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SCHEDULE_DESK } from '#lib/schedule-link.js';
 	import Quiet from '#lib/components/admin/Quiet.svelte';
 	// Events as a list template (DESIGN.md "Events rota"): one row per date off the Sunday grid.
 	// Hub events (team, crew filled, Edit, Crew, Archive) sit beside two read-only kinds so the
@@ -342,7 +343,7 @@
 			</Button>
 			<Menu label="More" items={[{ label: 'Copy this event', onselect: () => openCopy(r.ev) }]} />
 		{:else}
-			<Button href="/admin/schedule" variant="quiet" size="sm" aria-label="Open Sundays">
+			<Button href={SCHEDULE_DESK} variant="quiet" size="sm" aria-label="Open Sundays">
 				Sundays
 			</Button>
 		{/if}
