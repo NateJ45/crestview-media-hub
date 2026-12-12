@@ -51,6 +51,7 @@ import { oneClickLink, stopKey, stopLink, stoppedFor } from './mail-optout.js';
 import type { Shoot } from '#lib/shoots.js';
 import { listShoots } from './shoots.js';
 import { accessByEmail, accessForChild } from './sign-in-access.js';
+import { SCHEDULE_DESK } from '#lib/schedule-link.js';
 
 export const CREATIVE_FROM_NAME = 'Crestview Creative team';
 export const WEEK_WEEKDAY = 3; // Wednesday, as the AV Wednesday email
@@ -436,7 +437,8 @@ export interface Alert {
 	path: string;
 }
 
-const SCHEDULE = '/admin/creative/schedule';
+// The Schedule desk (the full rota's Edit switch; the old Creative Schedule page answers 308 there).
+const SCHEDULE = SCHEDULE_DESK;
 
 /** Photo or Video holders marked away: a state, not an event. */
 async function awayClashes(db: D1Database, today: string): Promise<Alert[]> {

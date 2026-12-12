@@ -37,7 +37,6 @@ import { childAsksForQueue } from './guardians.js';
 import { peopleQueueExtras } from './people-queue.js';
 import { daysUntil } from '#lib/licensing.js';
 import { backForQueue } from './back-after-all.js';
-import { awayForQueue } from './away-dates.js';
 import { eventsForQueue } from './events.js';
 import { needsForQueue } from './prep.js';
 import { shootsForQueue } from './shoot-pipeline.js';
@@ -211,7 +210,6 @@ export async function needsItems(
 		orderAlerts,
 		interests,
 		youthQ,
-		away,
 		events,
 		requests,
 		back,
@@ -237,7 +235,6 @@ export async function needsItems(
 		can(roles, 'worship.manage') ? loadOrderAlerts(db) : [],
 		can(roles, 'rota.read') ? interestsForQueue(db) : [],
 		youthQueueFor(db, roles),
-		can(roles, 'rota.read') ? awayForQueue(db) : 0,
 		eventsForQueue(db, roles, today),
 		can(roles, 'requests.manage') ? newRequestsForQueue(db).catch(() => []) : [],
 		can(roles, 'rota.read') ? backForQueue(db, today).catch(() => []) : [],
@@ -273,7 +270,6 @@ export async function needsItems(
 					clips,
 					orderAlerts,
 					interests,
-					away,
 					events: events.filter((e) => eventDesk(e.team) === 'av'),
 					requests,
 					back,

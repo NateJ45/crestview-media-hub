@@ -50,7 +50,7 @@ describe('leaders lead from their own workspace', () => {
 		expect(av[0].label).toBe(LEAD_LABELS.today);
 		// One rota page: Plan Sundays opens the full rota in edit mode; its tabs stay in /admin.
 		expect(av.find((g) => g.key === 'schedule')?.href).toBe(PLAN_SUNDAYS);
-		expect(av.find((g) => g.key === 'schedule')?.tabs[0]?.href).toBe('/admin/schedule');
+		expect(av.find((g) => g.key === 'schedule')?.tabs[0]?.href).toBe('/admin/draft');
 		// Lead's Training opens the Academy's Team training (DESIGN.md "Team training").
 		expect(av.find((g) => g.key === 'academy')?.href).toBe('/my/learn/team');
 	});
@@ -59,7 +59,7 @@ describe('leaders lead from their own workspace', () => {
 		const g = leadGroups(creativeLead, 'creative');
 		expect(g[0].href).toBe('/admin/creative');
 		expect(g.find((x) => x.key === 'schedule')?.href).toBe(PLAN_SUNDAYS);
-		expect(g.find((x) => x.key === 'schedule')?.tabs[0]?.href).toBe('/admin/creative/schedule');
+		expect(g.find((x) => x.key === 'schedule')?.tabs[0]?.href).toBe('/admin/events');
 		expect(g.every((x) => !x.href.startsWith('/admin/schedule'))).toBe(true);
 	});
 

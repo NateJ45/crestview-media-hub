@@ -14,7 +14,7 @@ describe('systemLamps', () => {
 		expect(sync).toMatchObject({ tone: 'ok', readout: 'Up to date', words: '3 minutes ago' });
 		expect(cover).toMatchObject({ tone: 'warn', readout: '4/6', words: '2 open' });
 		expect(cover.gauge).toEqual({ value: 4, max: 6 });
-		expect(cover.href).toBe('/admin/schedule#week-2026-12-06');
+		expect(cover.href).toBe('/my/rota?edit=1#week-2026-12-06');
 		// Not yet is calm: neutral, never amber or red.
 		expect(confirm).toMatchObject({ tone: 'quiet', readout: '2/5', words: '3 not yet' });
 	});

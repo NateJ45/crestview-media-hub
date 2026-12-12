@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SCHEDULE_DESK } from '#lib/schedule-link.js';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { dashBuild } from '#lib/dash-build.js';
 	// Report template (docs/DESIGN.md "Report"): five headline numbers each with the change
@@ -309,7 +310,7 @@
 					class="s-7 m-12"
 					sem="coverage"
 					title="Jobs filled over time"
-					link={{ href: '/admin/schedule', label: 'Schedule' }}
+					link={{ href: SCHEDULE_DESK, label: 'Schedule' }}
 					figure={rateWords(data.current.weeks8.rate)}
 					figureTone="sky"
 				>

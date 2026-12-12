@@ -49,7 +49,7 @@ function today(r: AnyRole[], youthOn = false) {
 	return {
 		sections: NAV_SECTIONS.map((s) => ({
 			id: s.id,
-			label: canTeam ? s.label : 'Read',
+			label: s.label,
 			items: hrefs(items.filter((i) => i.section === s.id))
 		})).filter((s) => s.items.length),
 		bar: hrefs(items.filter((i) => i.bar)),
@@ -173,10 +173,11 @@ describe('focusNav with focus on', () => {
 		expect(sidebar(n)).toContain('/my/for-you');
 		expect(n.other).toEqual([]);
 		expect(everything(n)).toEqual(everything(all(creativeLeadOff)));
-		// With focus off a guest sees exactly what they did before step 5.
-		expect(hrefs(focusNav({ roles: creativeLeadOff, focusOn: false }).bar)).not.toContain(
-			'/my/learn'
-		);
+		// With focus off the Academy is in the frame too (flow audit 2026-12-11): it is where a
+		// Creative person off the rota lands. The bell stays focus only.
+		const off = focusNav({ roles: creativeLeadOff, focusOn: false });
+		expect(off.sections.flatMap((s) => hrefs(s.items))).toContain('/my/learn');
+		expect(off.sections.flatMap((s) => hrefs(s.items))).not.toContain('/my/for-you');
 	});
 
 	it('AV plus Creative: the AV Team workspace first, Creative places a switch away', () => {
@@ -192,7 +193,8 @@ describe('focusNav with focus on', () => {
 		const n = on(teen, { youthOn: true });
 		expect(hrefs(n.bar)).toEqual(['/my/social?account=youth', '/my/learn', '/my/for-you']);
 		expect(sidebar(n).sort()).toEqual(
-			['/my/for-you', '/my/learn', '/my/social?account=youth'].sort()
+			// Settings at the foot (flow audit 2026-12-11): text size and theme always reach.
+			['/my/for-you', '/my/learn', '/my/settings', '/my/social?account=youth'].sort()
 		);
 		expect(n.other).toEqual([]); // no social.read: the adult desk is not theirs to open
 		expect(sidebar(n)).not.toContain('/my');
@@ -292,7 +294,14 @@ describe('focusNav with focus on', () => {
 				'/wiki',
 				'/my/brand',
 				'/my/galleries',
-				'/my/for-you'
+				'/my/for-you',
+				// The shared team pages that are not AV kit (flow audit 2026-12-11), then the foot.
+				'/my/news',
+				'/my/requests',
+				'/my/team',
+				'/my/insights',
+				'/my/details',
+				'/my/settings'
 			].filter((h) => sidebar(lead).includes(h))
 		);
 		const t = on(teen, { youthOn: true });
@@ -300,7 +309,8 @@ describe('focusNav with focus on', () => {
 		expect(hrefs(t.sections[0].items)).toEqual([
 			'/my/social?account=youth',
 			'/my/learn',
-			'/my/for-you'
+			'/my/for-you',
+			'/my/settings'
 		]);
 	});
 

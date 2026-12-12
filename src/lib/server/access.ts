@@ -22,6 +22,7 @@ import {
 	type Role
 } from '#lib/capabilities.js';
 export * from '#lib/capabilities.js';
+import { guestLanding } from '#lib/landing.js';
 
 /** Higher includes lower: an admin can do everything a coordinator can. */
 /** A guest (off the rota, in by a grant only) ranks below a volunteer: no team area. */
@@ -271,20 +272,7 @@ export function landingFor(access: Pick<Access, 'role' | 'roles'>): string {
 	)
 		return '/worship-team';
 	if (access.role !== 'guest') return '/my';
-	if (can(access.roles, 'staff.overview')) return '/admin/staff';
-	// The worship team (and the worship leader, who can also open the editors) land here.
-	if (can(access.roles, 'worship.enter')) return '/worship-team';
-	// The Creative leader off the rota: the social desk is their place.
-	if (can(access.roles, 'social.manage')) return '/my/social';
-	// A youth creator or approver off the rota: the Youth board (the layout sends them to
-	// /welcome instead while the youth switch is off).
-	if (can(access.roles, 'social.youth.make')) return '/my/social?account=youth';
-	// A Creative member off the rota (no desk of their own yet): the Academy.
-	if (can(access.roles, 'academy.guest')) return '/my/learn';
-	if (can(access.roles, 'admin.enter')) return '/admin';
-	if (can(access.roles, 'guides.read')) return '/wiki';
-	// Nothing opens for them (an old youth grant while the switch is off): the welcome page.
-	return '/welcome';
+	return guestLanding(access.roles);
 }
 
 /** Normalise what someone typed into the email box; null if it is not an email. */

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { scheduleWeek } from '#lib/schedule-link.js';
 	// Who could cover one open job, ranked, with the reason for each name and what putting them
 	// in would mean ("Pat would then be on 3 Sundays this month"), so a leader decides at the
 	// gap. "Ask" is the in-app request (nobody is emailed; Undo takes it back); "Put in" is the
@@ -137,7 +138,7 @@
 						}
 					]
 				: []),
-			{ label: 'Open in the Schedule', href: `/admin/schedule#week-${gap.date}` }
+			{ label: 'Open in the Schedule', href: scheduleWeek(gap.date) }
 		];
 	});
 
