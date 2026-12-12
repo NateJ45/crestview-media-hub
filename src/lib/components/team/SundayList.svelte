@@ -200,12 +200,19 @@
 						</span>
 						<span class="jobs"><Badge tone="worship">Worship</Badge></span>
 					</a>
+					<!-- The same answer column as an AV row (Confirm or Confirmed, then the chevron), so the
+					     jobs column lines up down the list; the answer itself is given on the band page. -->
 					<span class="act">
 						{#if d.toAnswer}
-							<StatusMark tone="neutral">To confirm</StatusMark>
+							<Button href="/worship-team/band" size="sm" variant="quiet" icon="check">
+								Confirm<span class="visually-hidden"> the band on {longDate(d.date)}</span>
+							</Button>
 						{:else}
 							<StatusMark>Confirmed</StatusMark>
 						{/if}
+						<a class="chev" href="/worship-team/band" aria-label="The band on {longDate(d.date)}">
+							<Icon name="chevron" size={20} />
+						</a>
 					</span>
 				</li>
 			{/each}

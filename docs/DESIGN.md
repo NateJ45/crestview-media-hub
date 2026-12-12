@@ -698,7 +698,7 @@ to the same tabs, closed until a person opens it (Nathan, 2026-12-10).
     for someone who leads several), never on their own Sundays, which stay one tap away.
     "Your next Sundays" and For you's Coming up show AV, Creative and band Sundays side by
     side, each row in its team's colour beside the team's name (DateTile and Badge
-    `worship` tone for the band), and a band seat to confirm reads "To confirm", never red. Pages follow the same answer through
+    `worship` tone for the band), and a band seat to confirm reads "To confirm" in Coming up and wears the AV row's quiet Confirm on "Your next Sundays", never red. Pages follow the same answer through
     `workspaceFor` (`src/lib/server/nav-team.ts`): home drops the other team's membership
     before picking its modules, the Library puts the other team's shelves under "Other teams",
     and Team news lists the other team's items under "For Creative" or "For AV Team" after
