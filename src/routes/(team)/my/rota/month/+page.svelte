@@ -7,4 +7,6 @@
 
 <svelte:head><title>Rota for the month</title></svelte:head>
 
-<MonthSheet month={data.month} days={data.days} />
+<div class="page-wrap page-col">
+	<MonthSheet month={data.month} days={data.days} />
+</div>
