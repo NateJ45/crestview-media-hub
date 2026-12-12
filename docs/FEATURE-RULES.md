@@ -23,6 +23,8 @@ point here by name.
 
 - docs/REFERENCE.md "Member emails", docs/EMAIL-PLAN.md. Every one goes through `sendToMember` (`server/member-mail.ts`): setting, quiet hours, shared daily cap, guardian rule, once-only claim, stop links. Sends only from the pull (a page action only records the ask, as news "Email now" does); counts-only logs; never another person's name, contacts, away dates, under-18 detail or who declined; test sends to `MAIL_TEST_TO` only; a script email switches on in the hub only after its trigger is gone. Never create or set a `MAIL_*` secret without Nathan. Leader alerts (`MAIL_ALERTS`, `leader-alerts.ts`) send at once from the action, never silencing the script in test mode.
 
+- Every button or tile in an email names the page that answers it, built from `server/hub-paths.ts` (never `/my` for a particular thing, never an anchor). A new email or link goes in `member-links.spec.ts` (who reads it, what the page asks). Every calendar entry goes through `linkEvent` (`calendar-links.ts`).
+
 ## Leaders desks (built 2026-12-06)
 
 - Per-team leaders (docs/REFERENCE.md "Leaders desks"): `av:lead` is derived from Setup C10, `creative:lead` is a Roles team row, admins lead all. A team-scoped row in `CAPABILITIES` holds `lead` and the page or action passes its team (`can(roles, cap, team)`, `requireLead`: another team's lead gets a 404); hub-wide rows hold `leader`. A new leader page gets `teams`, a new queue kind a `QUEUE_DESK` entry. The Creative Today (`creative-desk.ts`) never reads the AV rota, contacts, under-18 detail, Roster or training.

@@ -2,6 +2,7 @@
 // preheader, html, text } out. /admin/emails previews them and the hub's own Friday reminder (friday-mail.ts) sends the Friday one. They are
 // drawn with the one email design system (email-kit.ts, docs/DESIGN.md "Emails"), so a preview
 // looks exactly like what is sent.
+import { OPEN_JOBS_PATH } from './hub-paths.js';
 import type { MyJob } from './team-sundays.js';
 import {
 	EMAIL_DEFAULTS,
@@ -231,7 +232,7 @@ export function buildWednesday(i: WednesdayInput): EmailPreview {
 						icon: 'team',
 						label: 'Open jobs',
 						hint: 'Say "I can do this"',
-						href: hub(i.origin, '/my#open-jobs')
+						href: hub(i.origin, OPEN_JOBS_PATH)
 					},
 					{
 						icon: 'book',
