@@ -238,6 +238,13 @@ Who it helps: everyone who has asked "which one?".
   flagged section when a save fails. **Check live** first: the failed save may be a local
   quirk. (Admin 10)
 - **Change** My jobs to open on the job you are next on. (AV member 8)
+- **Change** the help cards to one name everywhere. Volunteers see "Something's wrong?", live
+  mode says "Something's wrong" and the leader nav says "Help cards". Pick one (suggested:
+  "Something's wrong?" for what people read, "Something's wrong cards" for the leader page)
+  and use it in the nav, page titles, search and live mode. (Consistency audit, 2026-12-11)
+- **Change** the dashed "Not yet" chip so it reads differently from a plain chip at phone
+  width: today the outline is the only difference and it is hard to see at 375px. Change it in
+  `StatusChip` or `semantics.ts`, never per page. (Consistency audit, 2026-12-11)
 - Small wording fixes are listed at the end of each report (AV member 12, AV leader 10,
   Worship 11).
 
@@ -257,6 +264,12 @@ Gathered from the packages above, so the list of things to take away is in one p
 - The "Go to" grid on the phone home page. (AV member 9)
 - Band from a Creative-only leader's destinations. (Creative 10)
 - Live runs and Sunday recap from All leader pages while they are shelved. (AV leader 10)
+- Checklists' "Bring them in from the Sheet" button and its "From the Sheet" chips. First check
+  whether any checklist still lives only in the old copy; bring those in once, then remove the
+  button, the chips and the import path. (Consistency audit, 2026-12-11)
+- The "Rota sync" lamp in the top rail (`SyncState`) and on Overview (`SystemsStrip`): the hub
+  is the rota master and there is no sync to report. Replace it with something true (when the
+  rota last changed) or remove it. (Consistency audit, 2026-12-11)
 - "Draft to check" on help cards as volunteers see them. (AV member 12)
 - The "Any job" chip on every Help row. (Worship 11)
 - The band's "This week" tab and the second away screen, once merged.

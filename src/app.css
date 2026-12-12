@@ -2079,6 +2079,24 @@ a {
 	clip-path: inset(50%);
 	white-space: nowrap;
 }
+/* A small link or button that must stay one line high (a name in a row, a "See all" beside a
+   heading) still takes a 44px finger on a touch screen: the hit area grows, the layout does
+   not. Use it only where neighbours are at least a line apart; a stack of small targets gets
+   real rows instead. DESIGN.md "Touch targets". */
+@media (pointer: coarse) {
+	.tap-hit {
+		position: relative;
+	}
+	.tap-hit::after {
+		content: '';
+		position: absolute;
+		inset-block-start: 50%;
+		inset-inline-start: 50%;
+		inline-size: max(100%, var(--tap));
+		block-size: max(100%, var(--tap));
+		transform: translate(-50%, -50%);
+	}
+}
 /* Keyboard-only hints ("Enter saves, Esc puts it back") mean nothing on a touch screen. */
 @media (pointer: coarse) {
 	.kbd-only {
@@ -2192,7 +2210,7 @@ a {
 .rail {
 	display: flex;
 	flex-direction: column;
-	gap: var(--s-4);
+	gap: var(--gutter);
 	min-width: 0;
 }
 @media (min-width: 1024px) {
@@ -2277,7 +2295,7 @@ a {
 .band {
 	margin: var(--s-4) 0 calc(var(--s-2) * -1);
 	font-size: var(--t-lg);
-	font-weight: var(--w-semi);
+	font-weight: var(--w-bold);
 	color: var(--ink);
 }
 
@@ -2405,7 +2423,7 @@ html[data-build='in'] :where(.dash, .build):not(:where(.dash, .build) *) > :nth-
 .stack {
 	display: flex;
 	flex-direction: column;
-	gap: var(--s-4);
+	gap: var(--gutter);
 	min-width: 0;
 }
 /* A sticky scrolling side column keeps every card whole (they scroll, they never squash). */

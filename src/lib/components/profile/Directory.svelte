@@ -221,7 +221,7 @@
 						<span class="names">
 							<span class="name">
 								<a
-									class="nm"
+									class="nm tap-hit"
 									href={hrefFor(p)}
 									aria-current={selected?.rota === p.rota ? 'true' : undefined}
 									onclick={(e) => openPerson(e, p)}

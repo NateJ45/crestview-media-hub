@@ -16,8 +16,10 @@
 		EmptyState,
 		Hidden,
 		PageHeader,
-		StatusChip
+		StatusChip,
+		StatusKey
 	} from '#lib/components/ui/index.js';
+	import { TRAINING_KEY } from '#lib/status-keys.js';
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
 	import ChoiceGroup from '#lib/components/ChoiceGroup.svelte';
 	import SwapDayPick from '#lib/components/team/SwapDayPick.svelte';
@@ -209,6 +211,7 @@
 								<li class="fine">Nobody else is trained for this job and free that day.</li>
 							</RowList>
 						{:else}
+							<StatusKey items={TRAINING_KEY} />
 							<ul class="ui-list" aria-label="Who could take {j.words}">
 								{#each j.partners as p, pi (p.name)}
 									{@const formId = `swap-${j.slot}-${pi}`}

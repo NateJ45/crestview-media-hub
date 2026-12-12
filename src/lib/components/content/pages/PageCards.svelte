@@ -42,7 +42,7 @@
 			</div>
 			<div class="what">
 				<h2>
-					<a class="open" href="/admin/pages/{p.slug}">
+					<a class="open tap-hit" href="/admin/pages/{p.slug}">
 						{p.label}<span class="visually-hidden">. Edit this page.</span>
 					</a>
 				</h2>

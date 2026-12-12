@@ -682,7 +682,7 @@
 		margin: 0 0 var(--s-1);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
 	}
 	ul {
 		display: grid;

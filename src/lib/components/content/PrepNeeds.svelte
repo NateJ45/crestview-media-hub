@@ -493,7 +493,7 @@
 		overflow: hidden;
 	}
 	.pick {
-		min-height: var(--control-h, 40px);
+		min-height: var(--btn-h);
 		padding-inline: var(--s-3);
 		font: inherit;
 		font-size: var(--t-sm);

@@ -80,7 +80,7 @@
 							])}
 					>
 						<div>
-							<a href={brandFileHref(f.id)}>{f.name}</a>
+							<a class="tap-hit" href={brandFileHref(f.id)}>{f.name}</a>
 							<span class="muted"> · {size(f.bytes)}</span>
 						</div>
 						<form method="POST" action="?/archive" use:enhance={submit}>

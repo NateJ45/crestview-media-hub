@@ -71,7 +71,7 @@
 				<span class="visually-hidden">Not trained</span>
 				<span aria-hidden="true"><TrainingChip {level} words="–" /></span>
 			{:else}
-				<TrainingChip {level} />
+				<TrainingChip {level} short />
 			{/if}
 			<span class="visually-hidden">. Change</span>
 			<span class="chev" aria-hidden="true"><Icon name="chevron" size={14} stroke={2.4} /></span>

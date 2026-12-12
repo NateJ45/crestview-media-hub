@@ -11,4 +11,6 @@
 	}
 </script>
 
+<svelte:head><title>Saved · Chat</title></svelte:head>
+
 <SavedList items={data.saved} back={{ href: '/my/chat', label: 'Rooms' }} onremove={remove} />

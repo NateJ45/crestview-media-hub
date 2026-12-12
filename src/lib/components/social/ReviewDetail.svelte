@@ -509,7 +509,7 @@
 	.rhead h2 {
 		margin: 0;
 		font-size: var(--t-md);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
 	}
 	.scroll {
 		padding: var(--s-2) var(--s-2);

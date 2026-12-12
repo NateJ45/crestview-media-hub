@@ -31,6 +31,7 @@
 	import Avatar from './Avatar.svelte';
 	import Badge from './Badge.svelte';
 	import StatusChip from './StatusChip.svelte';
+	import StatusKey from './StatusKey.svelte';
 	import Button from './Button.svelte';
 	import Withheld from './Withheld.svelte';
 	import Icon from '../Icon.svelte';
@@ -137,6 +138,31 @@
 				)
 			: [...rows]
 	);
+
+	// Status chips on a phone (Nathan, 2026-12-11; DESIGN.md "Icon-only status on phones"): when a
+	// table's chips come from a few words (at most six), each chip shows its glyph alone under
+	// 480px and the table draws the key once above its rows. Varied words ("2 of 5 steps") keep them.
+	const chipKey = $derived.by(() => {
+		const seen = new Map<
+			string,
+			{ state?: string; label: string; tone?: 'ok' | 'warn' | 'info'; icon?: string }
+		>();
+		for (const col of columns) {
+			if (col.type !== 'chip') continue;
+			for (const r of sorted) {
+				const t = cellText(r, col);
+				if (!t) continue;
+				const k = col.state?.(r);
+				const tone = col.tone?.(r) ?? 'neutral';
+				if (k) seen.set(`${k}|${t}`, { state: k, label: t });
+				else if (tone === 'ok' || tone === 'warn' || tone === 'info')
+					seen.set(`${tone}|${t}`, { label: t, tone, icon: STATUS_GLYPH[tone] });
+				else return [];
+			}
+		}
+		return seen.size <= 6 ? [...seen.values()] : [];
+	});
+	const shortChips = $derived(chipKey.length > 0);
 
 	// The marked (else first non-actions) column carries the row's link or button.
 	const primary = $derived(primaryKey(columns));
@@ -285,9 +311,14 @@
 			{@const key = col.state?.(row)}
 			{@const tone = col.tone?.(row) ?? 'neutral'}
 			{#if key}
-				<StatusChip state={key} label={cellText(row, col)} />
+				<StatusChip state={key} label={cellText(row, col)} short={shortChips} />
 			{:else if tone === 'ok' || tone === 'warn' || tone === 'info'}
-				<StatusChip label={cellText(row, col)} {tone} icon={STATUS_GLYPH[tone]} />
+				<StatusChip
+					label={cellText(row, col)}
+					{tone}
+					icon={STATUS_GLYPH[tone]}
+					short={shortChips}
+				/>
 			{:else}
 				<Badge {tone}>{cellText(row, col)}</Badge>
 			{/if}
@@ -327,6 +358,7 @@
 			{/if}
 		</div>
 	{/if}
+	{#if shortChips && sorted.length > 1}<StatusKey items={chipKey} />{/if}
 	<div class="frame">
 		<!-- A labelled region that takes focus only matters while it scrolls; it is harmless when it does not. -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->

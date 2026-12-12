@@ -90,8 +90,9 @@ only colours, shadows, the faces and the two heading trackings, never a size or 
 **When to use each step**
 
 - **Weight.** `--w-regular` body and meta. `--w-medium` public headlines and a value that should
-  stand a little above its label. `--w-semi` labels, card and form-group titles, buttons, row
-  names, chips. `--w-bold` page titles, headings, big numbers. `--w-heavy` public display type
+  stand a little above its label. `--w-semi` labels, buttons, row names, chips. `--w-bold` page
+  titles, section headings, card and form-group titles (`Card`, `SettingsGroup`; one weight for
+  both since the 2026-12-11 consistency audit), group labels, big numbers. `--w-heavy` public display type
   only, never in the signed-in areas. One clear step between a thing and the thing it sits over;
   no in-between weights.
 - **Line height.** `--lh-none` one-line labels, numerals, icon rows. `--lh-tight` display type and
@@ -479,20 +480,23 @@ font's own tables; `JetBrains Mono Fallback`: Courier New at 100%), so a line ke
 when the real face arrives. The app's pages preload Geist (`applyLookToHtml`); public pages do
 not load it at all unless a person moves into the app.
 
-| Token         | Compact    | Standard   | Large      | Use                                   |
-| ------------- | ---------- | ---------- | ---------- | ------------------------------------- |
-| `--t-display` | 36 to 56px | 36 to 56px | 38 to 56px | Public story hero only                |
-| `--t-2xl`     | 22 to 26px | 28 to 32px | 32 to 40px | Page title (`PageHeader`)             |
-| `--t-xl`      | 22px       | 26px       | 30px       | Big numbers in hero cards             |
-| `--t-lg`      | 18px       | 20px       | 24px       | Section and card titles               |
-| `--t-md`      | 16px       | 18px       | 20px       | Ledes, card titles on wide screens    |
-| `--t-base`    | 14px       | 16px       | 18px       | Body and controls                     |
-| `--t-sm`      | 13px       | 14px       | 16px       | Secondary text, labels, hints         |
-| `--t-xs`      | 12px       | 13px       | 14px       | Table meta, chips, timestamps only    |
-| `--tab-label` | 12px       | 13px       | 13px       | Tab bar labels (icon above, ellipsis) |
+| Token         | Compact    | Standard   | Large      | Use                                    |
+| ------------- | ---------- | ---------- | ---------- | -------------------------------------- |
+| `--t-display` | 36 to 56px | 36 to 56px | 38 to 56px | Public story hero only                 |
+| `--t-2xl`     | 22 to 26px | 28 to 32px | 32 to 40px | Home greeting, public page titles      |
+| `--t-xl`      | 22px       | 26px       | 30px       | Page title (`PageHeader`), big numbers |
+| `--t-lg`      | 18px       | 20px       | 24px       | Section and card titles                |
+| `--t-md`      | 16px       | 18px       | 20px       | Ledes, card titles on wide screens     |
+| `--t-base`    | 14px       | 16px       | 18px       | Body and controls                      |
+| `--t-sm`      | 13px       | 14px       | 16px       | Secondary text, labels, hints          |
+| `--t-xs`      | 12px       | 13px       | 14px       | Table meta, chips, timestamps only     |
+| `--tab-label` | 12px       | 13px       | 13px       | Tab bar labels (icon above, ellipsis)  |
 
-Hierarchy is weight and colour, one clear step each: page title `--w-bold` `--ink` at `--t-2xl`;
-card and form-group titles and labels `--w-semi`; body `--w-regular` `--ink` at `--t-base`; meta
+Hierarchy is weight and colour, one clear step each: page title `--w-bold` `--ink` at `--t-xl`
+(`PageHeader`'s compact title, every signed-in page); a section heading `--w-bold` `--ink` at
+`--t-lg` (`SectionHeader`, the global `.band`, an explorer's detail title, a library shelf); card
+and form-group titles `--w-bold` `--ink` at `--t-md`; a group label over rows `--w-bold` `--ink2`
+at `--t-sm` (or the uppercase `--t-xs` `--track-caps` eyebrow inside a card); labels `--w-semi`; body `--w-regular` `--ink` at `--t-base`; meta
 (dates, counts, status lines, hints) `--w-regular` or `--w-medium` `--ink3` at `--t-sm` or
 `--t-xs`. Line height `--lh-body` 1.45 (1.5 Large, 1.4 Compact), `--lh-head` 1.2; the full
 weight, line-height and tracking scales are in "The scales at a glance". Tabular numerals
@@ -1061,7 +1065,7 @@ none`) and come back on hover, on keyboard focus and, from 720px, with the other
   aside (opacity 0, `inert`) while a field in the closing form has focus and returns on blur.
   A shared gallery link (`/gs/<token>`) has the Menu alone: its readers may not be from the church.
 - **Menu panel:** part of the Dock (it grows into it; see "The Dock grows into the menu" below), a native modal `<dialog>` (Esc closes, focus is trapped and returns to the Menu button, the page behind is held still). It holds the pages: Creative team, Watch live, Learn the jobs (`morePages`), with Home (`homePage`) first on every page but home, since there the Dock holds that page's sections, each a row with a small 4:3 picture beside its name and blurb (Round 2, after the UI catalogue's `kinfolk` full-screen menu: `MENU_PHOTO` in `Dock.svelte`, approved photos only through `resolvePhoto`, `alt=""` and never captioned, a tinted panel when the photo is not public-ready; 72px wide on a phone, 96px from 720px; it zooms 8% on hover or focus, not under reduced motion), then "Team sign in" (or "Back to the hub"), "Try a Sunday", Appearance and Text size. Any link closes it.
-- **`Closing`** (the `<footer>`, rebuilt 2026-12-02 after the Details Vault "Footer 1", no smooth-scroll library; its giant drifting "Crestview Media" line came out the same day as too loud for the last thing on the page): on `--pub-tint` and quiet, so it repeats neither the Dock nor the Menu. Top band: a statement line (who the team is), then "Team sign in" (or "Back to the hub") and the church's own site, whose hover draws a line and nudges the link while the other dims. Bottom band: a `--pub-rule` hairline, the Media Team logo (`Logo`, not a link) on the left, Appearance and Text size on the right, then the maker's credit as a last full row ("Studio credit"); its bottom padding clears the Dock. As the footer arrives the page above shrinks a little and rounds its bottom corners (`footPose` in `src/lib/blocks/footer.ts`: scale and radius on `main`, which is `overflow: clip`, `z-index: 1`, `--bg`) and the two bands rise at different speeds (`data-depth`). Reduced motion or Save-Data: nothing moves, nothing is hidden. No giant type or marquee in the footer. The last big thing a visitor reads is still the sign-up panel.
+- **`Closing`** (the `<footer>`, rebuilt 2026-12-02 after the Details Vault "Footer 1", no smooth-scroll library; its giant drifting "Crestview Media" line came out the same day as too loud for the last thing on the page): on `--pub-tint` and quiet, so it repeats neither the Dock nor the Menu. Top band: a statement line (who the team is), then "Team sign in" (or "Back to the hub") and the church's own site, whose hover draws a line and nudges the link while the other dims. Bottom band: a `--pub-rule` hairline, the Media Team logo (`Logo`, not a link) on the left, Appearance and Text size on the right, then the maker's credit as a last full row ("Studio credit"); then (public lift step 2, 2026-12-11) the church's name as a very large "Crestview" wordmark spanning the gutters, the last thing on the page: real text, `aria-hidden` (the name is read in the statement and the logo), sized in container units (`22.8cqi`) so it fits at every width and in Large text, and carrying the Dock clearance (`--dock-clear`) as its bottom padding. As the footer arrives the page above shrinks a little and rounds its bottom corners (`footPose` in `src/lib/blocks/footer.ts`: scale and radius on `main`, which is `overflow: clip`, `z-index: 1`, `--bg`) and the two bands rise at different speeds (`data-depth`). Reduced motion or Save-Data: nothing moves, nothing is hidden. No marquee and no drifting type in the footer; the wordmark is still. The last thing a visitor reads is still the sign-up panel.
 - **Back to the hub** (`site/hub-return.ts`): anyone signed in, church staff included, gets it in
   the corner, the Menu and the footer instead of "Team sign in". It returns to the hub page they
   came from (`/my`, `/admin`, `/worship-team`, `/wiki`; kept for this tab), else their workspace home
@@ -1104,6 +1108,7 @@ Stage 8 of `docs/PUBLIC-REDESIGN-PLAN.md` (sections 5.9, 5.10).
   entry), `min-height: 100svh` (90vh from 1024px), padding `--pub-section`, bottom padding
   clear of the Dock. `block.title` is an `h2.pub-display-1` (rises by lines), `block.lede` at
   `--pub-lede` in `--pub-quiet-on-stage`; `items` are not drawn. From 1024px words 5fr, form 7fr.
+- **Picture behind the panel** (public lift step 2, 2026-12-11; `src/lib/blocks/closing.ts`): the closing panel sits over a full-bleed approved library photo or muted clip of church life. The block's optional `backdrop` field (`media:<id>`, a photo or a clip, "Picture or clip behind the closing form" in the page editor) wins; with none, `CLOSING_BACKDROP` (a `life-*` picture) is used, fetched by the loader through `closingDefaults` (never through `mediaRefs`, which the editor checks on save, so a stored page needs no republish). It is drawn only when `resolvePhoto` / `pickVideo` say it is public ready; otherwise the plain navy panel. The picture is `aria-hidden`, a `.scrim` of `--pub-stage` at 94% to 86% keeps every word at AA contrast in both themes (the stage is dark in both), and the form's fields stay solid. Parallax: the picture is 5% taller than the panel and drifts about 3% with a CSS `animation-timeline: view()` (only where supported and not under reduced motion; no script). A clip is muted, looped, `preload="none"`, held paused under reduced motion and Save-Data, with a 44px Pause. References: Build Australia, Casa Momo footer, Joinvoy (patterns only). Nothing about the form's behaviour changed.
 - **Several jobs** (2026-12-04): the job tiles and chips are tick boxes ("Pick as many as you like." under the question); ticking "Not sure yet" clears the others and ticking a job clears it. The thanks receipt says "Jobs" and lists them ("Sound and Camera").
 - **The question box** (2026-12-04): both layouts end the details with an optional `Field` textarea, "Anything you'd like to ask?" (500, counted), so the FAQ notes' "ask in the form" has somewhere to go. It is the last field before Send, never required, and keeps its words on an error.
 - **`TryForm` `layout` prop** (`'card'` default, `'closing'`): `card` is the white form as
@@ -1850,7 +1855,7 @@ with less room the inspector wraps under the form instead of squeezing it. A lis
 Global helpers in `app.css`: `.measure` (`--measure-form`) and `.measure-wide` (`--measure-wide`) for
 forms, detail and reading pages only, `.page-wrap`, `.dash` (the 12-column dashboard grid, below), `.dash-col`, `.stack`,
 `.grid-2`, `.grid-3`, `.grid-main` (2fr/1fr, side column from 1280px), `.grid-auto`, `.grid-stats`,
-`.ui-list`, `.input`, `.tap`, `.visually-hidden`. Older page classes (`.acct-*`, `.btn-main`,
+`.ui-list`, `.input`, `.tap`, `.tap-hit` (a 44px touch hit area, "2.5.8 Target size"), `.visually-hidden`. A stack of cards (`.stack`, `.rail`, `AutoGrid gap="var(--gutter)"`) is spaced by `--gutter`, the same gap `.dash` puts between its cards, never a hand-picked `--s-3` or `--s-4` (2026-12-11 audit). Older page classes (`.acct-*`, `.btn-main`,
 `.btn-quiet`, `.field-input`, `.note-*`, `admin.css`) still work, restyled to the tokens.
 
 **Keyboard shortcuts** (`src/lib/shortcuts.ts`, the one registry, tested in `shortcuts.spec.ts`):
@@ -2155,7 +2160,23 @@ The browsable version of the command palette: a search field, then every leader 
 
 Every state word in the hub: `state` (a `state-*` key in `semantics.ts`, which gives the icon,
 the hue and the default word), `label?`, `tone?`, `icon?`, `variant? chip|text|dashed`, `detail?`
-(a second, quieter part), children. 24px (`--chip-status`, 28px Large), always an icon AND a word.
+(a second, quieter part), `short?`, children. 24px (`--chip-status`, 28px Large), always an icon
+AND a word, except `short` on a phone (next section).
+
+### Icon-only status on phones
+
+Nathan, 2026-12-11 (the consistency audit): in a long list where a status word pushes rows onto a
+second line on a phone, the chip may show its glyph alone under 480px. `StatusChip short` (and
+`TrainingChip short`) moves the word out of sight, never out of the page: screen readers still hear
+it, it is the chip's tooltip, and the list carries `ui/StatusKey` above it, which shows each glyph
+once with its word, on phones only (`aria-hidden`, since every chip already says its word). From
+480px nothing changes. The keys live in `src/lib/status-keys.ts` (`TRAINING_KEY`, `CONTENT_KEY`,
+`MEDIA_KEY`, `ROTA_KEY`, `DRAFT_KEY`) so key and chips never disagree. `DataTable` does it by
+itself: when a table's chip columns come from at most six distinct words (state keys or ok, warn
+and info tones), its chips go short and it draws the key over its rows; varied words ("2 of 5
+steps") keep their words. Only for repeated status in lists (Trained and Learning, Live and
+Built-in, a release, on or off the rota, draft to check): never a single status on a detail page,
+never a chip whose word is the only place a fact is shown, never without a glyph.
 
 - Keys: confirmed, done, notyet, waiting, needed, cant, on, off, saved, saving, onphone,
   unsynced, next, signedoff, checking, live, draft, scheduled, unpublished, needs-details,
@@ -3389,6 +3410,7 @@ The five public pages (home, learn, watch, try, creative) are built from a list 
 - **Words** (server-rendered, never hidden): bottom left, `h1` in `.pub-display-1`, lede at `--pub-lede` (max 34em; under 720px only the first sentence shows, `splitLede`, the rest stays for screen readers), then one row: a filled white button, a plain underlined link, and the Pause/Play `IconButton` (44px) at the end of the same row. On phones the button is full width and the link and Pause share the next line. Content clears the top corners (`--topline-h`) and the Dock (`--dock-clear`). A bottom-up scrim of `--pub-stage` sits behind the words, and a light one behind the corners.
 - **Motion**: the words rise 16px and fade in once on load (CSS, 560ms, only under `prefers-reduced-motion: no-preference`). On scroll the media scales 1 to 0.96 and gains `--r-xl` over the first 60% of the hero's scroll out (GSAP ScrollTrigger via `loadMotion()` in `onMount`, `gsap.matchMedia()`, `scrub`, reverted on destroy; no pin, no snap). If GSAP fails to load nothing changes.
 - **Video**: muted, `playsinline`, `loop`, `preload="metadata"`, started after mount. Under reduced motion or Save-Data it does not play (poster plus Play). It pauses when the hero is off screen (IntersectionObserver) and resumes on return unless the visitor paused it. The Pause/Play button is drawn only when a video resolves.
+- **Team strip and chapters** (2026-12-11, step 1 of `docs/PUBLIC-LIFT-PLAN.md`): optional hero fields `chapters: 'teams'` plus `chapterAv`, `chapterCreative`, `chapterWorship` (library videos, `media:<id>`; all optional, a stored page without them shows no strip; home's default sets them, so a stored copy of home needs a leader to pick "Team strip at the foot" and the three chapter clips in the page editor). With `chapters` the last child of `.content` is a `nav` of three cells from `TEAM_INFO` (name, colour dot, 2px rule), above the Dock's `--dock-clear`. All three clips ready: one `video` (no `loop`) swaps its `src` per chapter, each chapter plays up to 12 s (`CHAPTER_MAX`) then the next starts, the last returns to the first. The names are buttons (`aria-current` on the playing one; click or Enter jumps; Arrow keys, Home and End move between the three), the playing chapter's rule fills with its team colour, and only that cell shows an "About the team" link to `/av`, `/creative` or `/worship`. Any clip missing (and always in fixture mode and CI, where videos resolve to null): today's single film, or the still, and the names are plain links with an empty rule, no progress. The still stays the LCP (no second high-priority picture); one Pause/Play covers every chapter; the film pauses off screen; reduced motion and Save-Data start paused, so nothing advances. The first screen's layout (headline, lede, button) is unchanged; the strip only adds a row under the buttons, and under 480px the colour dot sits above the name so three names fit 320px. References for the pattern: Electra Filmworks, Casa Momo hero and Freshman (Details), chaptered like a film menu, not copied.
 
 - **`jobCards` variant `fan`** (`parts/JobCardsFan.svelte`, polished 2026-11-29; the name is kept so stored pages still validate): home's `#jobs` section. The figures (`panels`: a big numeral and a short phrase, defaults in `DEFAULT_PANELS` in `src/lib/blocks/fan.ts`) have their OWN row of three white cards above the jobs; then the four AV jobs as plain cards, one column, two from 640px, four from 1024px: photo (4:3), colour bar, name, ALL of the words (never clamped), the time it asks and "What it involves". No tilt, no overlap, no GSAP (the old fan overlapped its cards and cut their text). A card opens a quick look (`Sheet`): what it involves, what a Sunday asks, what you need to start, the time, "Try <job>" to `/try?job=<key>` and "Watch a video first" to `/learn`. The section's link goes to `/creative` for the two Creative jobs. The reel hero's film strip links to `#jobs`. `fanCards`, `aside` and `portionIndex` in `fan.ts` are no longer drawn (kept, with their tests, for stored fan pages).
 
@@ -4238,7 +4260,11 @@ judge are met by design, and a change must keep them:
   the framing drill has a button pad, the 3D view has buttons, and carousels and galleries
   have Previous and Next.
 - **2.5.8 Target size.** Controls are 40px (44px under `pointer: coarse`) from the density
-  tokens; inline words such as `ui/Term` use the inline exception.
+  tokens; inline words such as `ui/Term` use the inline exception. A small link or button that
+  must stay one line high (a name in a row, "Open shelf" beside a heading, the chat header's room
+  name, a sender's name) wears the global `.tap-hit`: under a coarse pointer an invisible 44px
+  hit area centred on it, the layout untouched. Only where neighbours are a line or more apart;
+  a stack of small targets gets real rows instead.
 - **3.2.6 Consistent help** (A). Help sits in one place per area: in the team area `/my/help`,
   pinned to the sidebar foot (in More on a phone); in the Leaders area the "Tours and help"
   sheet; public pages name the leaders in the same block each time.

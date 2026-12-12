@@ -346,6 +346,7 @@ export const SEMANTICS = {
 	'state-being-checked': s('search', 'neutral', 'Being checked'),
 	'state-live': s('live', 'ok', 'Live'),
 	'state-draft': s('edit', 'neutral', 'Draft'),
+	'state-built-in': s('doc', 'neutral', 'Built-in', { outline: true }),
 	'state-scheduled': s('calendar', 'blue', 'Scheduled'),
 	'state-unpublished': s('alert', 'warn', 'Changes not published'),
 	'state-needs-details': s('info', 'neutral', 'Needs details'),

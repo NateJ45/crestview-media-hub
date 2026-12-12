@@ -37,12 +37,12 @@
 	const problemHref = $derived(data.formsInApp ? '/my/problem' : '');
 </script>
 
-<svelte:head><title>Something's wrong · Crestview Media &amp; Worship</title></svelte:head>
+<svelte:head><title>Something's wrong? · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col stack">
 	<div class="panic-head" class:away={!!open}>
 		<PageHeader
-			title="Something's wrong"
+			title="Something's wrong?"
 			lede="Pick what you see. Each card is a few steps to try, then who to grab."
 		/>
 	</div>

@@ -73,6 +73,7 @@ export { default as ActionButton } from './ActionButton.svelte';
 export { default as BulkBar } from './BulkBar.svelte';
 export { default as ConfirmSheet } from './ConfirmSheet.svelte';
 export { default as StatusChip } from './StatusChip.svelte';
+export { default as StatusKey } from './StatusKey.svelte';
 export { default as Withheld } from './Withheld.svelte';
 export { default as SettingsGroup } from './SettingsGroup.svelte';
 export { default as SettingRow } from './SettingRow.svelte';
