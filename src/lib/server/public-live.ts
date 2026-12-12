@@ -5,6 +5,7 @@
 // draws a calm fallback) and only reads: a public request never writes to D1.
 import type { Block, LiveData } from '#lib/blocks/types.js';
 import type { SubsplashEnv } from '#lib/subsplash.js';
+import { figuresFrom } from '#lib/blocks/figures.js';
 import { loadBench, loadOpenRoles, loadShadowSundays } from './public-sunday';
 import { loadSubsplash } from './subsplash';
 
@@ -13,11 +14,16 @@ export async function loadPublicLive(
 	blocks: Block[],
 	today: string,
 	opts: { subsplash?: SubsplashEnv; now?: Date } = {}
-): Promise<Pick<LiveData, 'roles' | 'bench' | 'sundays' | 'subsplash'>> {
+): Promise<Pick<LiveData, 'roles' | 'bench' | 'figures' | 'sundays' | 'subsplash'>> {
 	const shown = blocks.filter((b) => !b.hidden);
 	const has = (t: Block['type']) => shown.some((b) => b.type === t);
 	const wantRoles = has('openRoles');
-	const wantBench = wantRoles || has('bench');
+	// The figures band reads the same bench rows (totals only), and only when a live row is asked for.
+	const wantFigures = shown.some(
+		(b) =>
+			b.type === 'figures' && b.items.some((i) => i.figure === 'trained' || i.figure === 'learning')
+	);
+	const wantBench = wantRoles || has('bench') || wantFigures;
 	const shadow = shown.find((b) => b.type === 'shadowSundays');
 	const sermons = shown.find((b) => b.type === 'sermons');
 	const [roles, bench, sundays, subsplash] = await Promise.all([
@@ -33,6 +39,7 @@ export async function loadPublicLive(
 	return {
 		...(roles ? { roles } : {}),
 		...(bench ? { bench } : {}),
+		...(wantFigures && bench?.length ? { figures: figuresFrom(bench) } : {}),
 		...(sundays ? { sundays } : {}),
 		...(subsplash ? { subsplash } : {})
 	};

@@ -3,6 +3,7 @@
 	// strip of moments and the join band sit outside the page frame; everything else goes in `.page-wrap` (the hub preview, voices and closing band draw their own full-width band from a pseudo-element, so they need no bleed here), and a run of blocks with a `span` shares one `.dash` grid (the home dashboard).
 	import { page } from '$app/state';
 	import { benchPhotoRefs } from '#lib/blocks/bench.js';
+	import { figureRows } from '#lib/blocks/figures.js';
 	import { faqLines } from '#lib/blocks/faq-line.js';
 	import { fillPageTokens } from '#lib/blocks/tokens.js';
 	import {
@@ -15,6 +16,7 @@
 	import type { Block, LiveData } from '#lib/blocks/types.js';
 	import { scrollReveal } from '#lib/components/public/scroll-reveal.js';
 	import BenchBlock from './BenchBlock.svelte';
+	import FiguresBlock from './FiguresBlock.svelte';
 	import CtaBlock from './CtaBlock.svelte';
 	import LiveStageBlock from './LiveStageBlock.svelte';
 	import SermonsBlock from './SermonsBlock.svelte';
@@ -74,6 +76,7 @@
 		(b.type === 'jobCards' && (b.variant === 'story' || b.variant === 'carousel')) ||
 		b.type === 'hubPreview' ||
 		b.type === 'teams' ||
+		b.type === 'figures' ||
 		(b.type === 'steps' && b.variant === 'stack');
 
 	// A roles line right after the questions is drawn under their heading (round 2), not alone.
@@ -87,6 +90,8 @@
 			if (b.hidden || (b.type === 'voices' && !b.items.some((v) => v.quote.trim()))) continue;
 			// Subsplash's sermons draw only while the feed is on and has read something: no gap otherwise.
 			if (b.type === 'sermons' && !live.subsplash) continue;
+			// The numbers band needs a row it can fill; with nothing loaded it leaves no gap.
+			if (b.type === 'figures' && !figureRows(b, live).length) continue;
 			if (handedOver.has(b.id)) continue;
 			if (bleeds(b)) {
 				out.push({ kind: 'bleed', block: b });
@@ -159,6 +164,8 @@
 		<VoicesBlock {block} />
 	{:else if block.type === 'bench'}
 		<BenchBlock {block} bench={live.bench ?? []} photos={benchPhotos} />
+	{:else if block.type === 'figures'}
+		<FiguresBlock {block} {live} />
 	{:else if block.type === 'shadowSundays'}
 		<ShadowSundaysBlock {block} sundays={live.sundays ?? []} />
 	{:else if block.type === 'perks'}
