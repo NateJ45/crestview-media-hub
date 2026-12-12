@@ -48,7 +48,7 @@ hub (or a quiet local database) before any code changes.
 
 ## 1. Let everyone in the door (off-Roster people)
 
-**Done 2026-12-11 (PR PRNUM), with Nathan's yes to the capability change.** Every item below
+**Done 2026-12-11 (PR 794), with Nathan's yes to the capability change.** Every item below
 shipped except two parts: to-dos stay closed off the Roster (they are keyed and assigned by rota
 name, so opening them needs a change of key first), and the pastor's frame starts at Church
 overview as their home, but the Worship workspace's band desk is still in their switcher.
