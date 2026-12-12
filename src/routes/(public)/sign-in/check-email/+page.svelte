@@ -20,7 +20,7 @@
 <SignInStage
 	step={2}
 	title="Check your email"
-	lede="If that email is on a team rota, a sign-in email is on its way. Use its link or its code."
+	lede="If that email is on a Crestview team or church staff, a sign-in email is on its way. Use its link or its code."
 >
 	<div class="what">
 		<ol class="steps">
