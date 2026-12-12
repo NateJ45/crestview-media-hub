@@ -22,6 +22,8 @@ Each session updates its own row in its own pull request.
 | 10   | Creative page as a portfolio       | [#PRNUM](https://github.com/NateJ45/crestview-media-hub/pull/PRNUM) | done        |
 | 11   | Worship page as a music programme  |                                                                 | not started |
 
+**Reversed by Nathan on 2026-12-12 (do not bring these back).** After looking at the live home page he asked for four rollbacks: step 3's numbers band is off home (the `figures` block type stays in code), step 6's growing pictures are gone and "Why it matters" is back to its earlier look (the sticky stage with dimmed photos and the column hand-off), step 7's year section ("A year at Crestview", with its index) is off home (block type, `index` option and `EVENT_INFO` stay for other pages), and step 2's clear strip of photo above the closing words is gone: the photograph covers the whole closing band again with the dark gradient on the left and the form on its card on the right. The footer wordmark stays as step 2 left it. Later steps must not re-add any of these to home.
+
 ## Rules for every step
 
 - Search the local UI reference library first, then Details (`get_inspiration` on the ids named in the step; read `instructions.md` and the evidence before building) and the Mobbin MCP. Take patterns from several sources, never a copy; record the picks in the PR and in DESIGN.md.

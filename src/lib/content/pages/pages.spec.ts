@@ -67,10 +67,8 @@ describe('public page defaults', () => {
 		expect(blocks.map((b) => [b.id, b.type])).toEqual([
 			['hero', 'hero'],
 			['teams', 'teams'],
-			['numbers', 'figures'],
 			['voices', 'voices'],
 			['heart', 'statement'],
-			['pictures', 'moments'],
 			['first', 'steps'],
 			['questions', 'steps'],
 			['join', 'tryForm']
