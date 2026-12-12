@@ -263,7 +263,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 	},
 	{
 		id: 'settings',
-		name: 'Hub settings',
+		name: 'Links and checks',
 		hint: 'The Watch page player, and which trainers still say "Being checked".',
 		group: 'settings',
 		href: '/admin/content/settings',

@@ -12,3 +12,16 @@ describe('the Schedule desk address', () => {
 		expect(scheduleDeskFrom('?layout=board')).toBe('/my/rota?layout=board&edit=1');
 	});
 });
+
+describe('who the old Schedule pages send to the rota', () => {
+	it('is everyone /my/rota opens for, and nobody it would turn away', async () => {
+		const { opensScheduleDesk } = await import('./schedule-link');
+		const { rolesOf } = await import('#lib/capabilities.js');
+		expect(opensScheduleDesk(rolesOf('coordinator'))).toBe(true);
+		// A Creative leader off the Roster (flow audit package 1).
+		expect(opensScheduleDesk(rolesOf('guest', [], ['creative:member', 'creative:lead']))).toBe(
+			true
+		);
+		expect(opensScheduleDesk(rolesOf('guest'))).toBe(false);
+	});
+});

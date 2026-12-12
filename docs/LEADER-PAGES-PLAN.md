@@ -321,10 +321,24 @@ after each one.
 5. **Booth, Content, Insights and Setup.** Gear with Faults and Help cards into the AV Lead group;
    Report with Stream; Hub use; Licences out of "More"; the Hub settings editor renamed.
 
-## Open question for Nathan
+## Overnight summary for Nathan (2026-12-11)
 
-- The two Schedule desks merge into the full rota's Edit switch: is there anything on
-  `/admin/schedule` you still use that `/my/rota?edit=1` does not show?
+All five steps are built: PRs 789 (Today), 793 (Schedule), 796 (People), 799 (Academy and Band)
+and the step 5 PR (Booth, Insights, Setup). An AV leader now sees about 26 places instead of 73:
+Today 4, Schedule 3, People 4, Academy 3, Booth 1, Content 4, Insights 4, Setup 3. Old addresses
+answer 308 to their new home.
+
+Decided by Claude overnight, please check:
+
+- **Order and songs was not built.** Worship documents, the usual order and the song log stay in
+  Schedule, All content and Licensing. Church staff (`viewer`) and editors open them but have no
+  Worship workspace, so a Worship-only destination would have taken them out of their menus.
+- **Band sign-ups stay on the band desk** (now a view of Band people) instead of joining the one
+  Enquiries board, so a worship leader still reaches them from the Worship Lead group.
+- **The old Schedule pages still draw the desk for someone `/my/rota` turns away** (a pastor who may
+  read the rota), so that view stays reachable; everyone else is redirected.
+- **A `?team=creative` link** (the Creative leaders' email) opens Creative's cards inside whatever
+  frame the person is in.
 
 ## Status
 
@@ -333,3 +347,4 @@ after each one.
 - 2026-12-11: step 2 built (Schedule). Nathan confirmed the rota's Edit switch covers `/admin/schedule`. Until the flow audit's package 1 lets someone off the Roster open `/my/rota`, the two Schedule pages still draw the desk for them (no `team.enter`); drop that fallback when package 1 lands. Step 2 merged as PR 793 and deployed.
 - 2026-12-11 (overnight, Nathan asleep): step 3 built (People). Decided by Claude overnight, check: the band Sign-ups board stays on the band desk instead of joining the one Enquiries board, because a worship leader reaches the band desk only through the Worship Lead group, which does not show People; step 4 makes Sign-ups a view of Band people so the Worship count still drops. A `?team=creative` link opens Creative's cards inside whatever frame the person is in (the frame follows the workspace, not the address).
 - 2026-12-11 (overnight): step 4 built (Academy and Band). Academy is Training, Courses (with Job paths) and Guides (with Checklists); Band is Band rota (Schedule, Setup) and Band people (People, Choir, Sign-ups). Decided by Claude overnight, check: Order and songs is not built. Worship documents, the usual order and the song log stay where they are (Schedule, All content, Licensing), because church staff (the `viewer` role) and editors open them but have no Worship workspace, so a Worship-only destination would take them out of their menus. Moving them needs a way to show one destination in two workspaces; left for a later step.
+- 2026-12-11 (overnight): step 5 built. Booth (Gear, Faults, Help cards) is the AV desk's own destination in the AV Lead group; Report holds Stream; Hub use holds Feedback, Search, Speed and Chat oversight and opens on the first view a person may open (`firstOpenable`, opt-in on that tab only); Setup is Rota setup, Switches and Licensing, with nothing behind "More"; the "Hub settings" editor is now "Links and checks" (the stored document's own title is unchanged). Decided by Claude overnight, check: Licensing keeps the song log beside the licences because Order and songs was not built (step 4 note), and the help cards keep the name "Help cards" (the name they already had in the nav). The flow audit's package 1 merged (PR 794), so the old Schedule pages now redirect everyone `/my/rota` opens for (`opensScheduleDesk`); they draw the desk only for someone the rota turns away (a pastor who may read the rota), which keeps that view reachable.
