@@ -10,18 +10,31 @@
 	// the answered person's first name and first words (or "Picture"); it jumps to the original.
 	// "Reply" quotes a message into the field (`onquote`); "Reply in thread" still opens a thread.
 	import { onDestroy, tick, untrack, type Snippet } from 'svelte';
+	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { announce, saveMessageMark } from '#lib/chat-me.js';
 	import { prefersReducedMotion, rise } from '#lib/motion.js';
-	import { QUICK_REACTIONS, STATE_WORDS, place, type ChatMessage } from '#lib/chat.js';
+	import {
+		STATE_WORDS,
+		dayKey,
+		dayWords,
+		mentionsPerson,
+		place,
+		quickReactions,
+		type ChatMessage
+	} from '#lib/chat.js';
+	import { roomMarks } from '#lib/chat-marks.svelte.js';
+	import { messageMenuGroups } from '#lib/chat-menu.js';
 	import type { ChatPrefs } from '#lib/chat-prefs.js';
-	import { clock, coarsePointer, fullTime, toneOf } from '#lib/chat-ui.js';
+	import { clock, coarsePointer, fullTime, headStamp, toneOf } from '#lib/chat-ui.js';
 	import Skeleton from '../ui/Skeleton.svelte';
 	import type { Feed } from '#lib/chat-client.svelte.js';
 	import Icon from '../Icon.svelte';
 	import Button from '../ui/Button.svelte';
 	import IconButton from '../ui/IconButton.svelte';
 	import Menu from '../ui/Menu.svelte';
+	import Tooltip from '../ui/Tooltip.svelte';
+	import ConfirmSheet from '../ui/ConfirmSheet.svelte';
 	import Sheet from '../ui/Sheet.svelte';
 	import ChatAvatar from './ChatAvatar.svelte';
 	import EmojiGlyph from './EmojiGlyph.svelte';
@@ -45,6 +58,8 @@
 		onedit,
 		onquote,
 		empty,
+		start,
+		canJumpDate = false,
 		label = 'Messages',
 		moveToLibrary = false,
 		onperson,
@@ -74,7 +89,11 @@
 		/** Opens a thread (rooms only). */
 		onreply?: (id: number) => void;
 		/** An inline reply to this message (rooms only): the composer shows "Replying to ...". */
-		onquote?: (m: ChatMessage) => void;
+		onquote?: (m: ChatMessage, words?: string) => void;
+		/** The top of the room's history: shown once every earlier message has been read. */
+		start?: Snippet;
+		/** The day line and the sticky day pill open Jump to date (rooms with the room tools). */
+		canJumpDate?: boolean;
 		/** A message the person chose to edit or that was refused: its words go back to the field. */
 		onedit: (body: string) => void;
 		empty?: Snippet;
@@ -85,6 +104,15 @@
 	const pics = $derived(viewerPics(feed.messages));
 	let viewer = $state<ReturnType<typeof PictureViewer>>();
 	const replyCount = $derived(Math.max(0, feed.messages.length - 1));
+	// "Today at 10:14" in a head; the full day and time stay on hover. Re-read once a minute.
+	let nowIso = $state(new Date().toISOString());
+	const tick60 = setInterval(() => (nowIso = new Date().toISOString()), 60_000); // raw-ok: a minute in ms
+	onDestroy(() => clearInterval(tick60));
+	// The person's own most used reactions lead the hover bar and the menus (D1, never localStorage).
+	const frequent = $derived((page.data as { frequentEmoji?: string[] }).frequentEmoji);
+	const quick3 = $derived(quickReactions(frequent, 3));
+	const quick6 = $derived(quickReactions(frequent, 6));
+	const roomSelf = $derived(!!feed.me);
 
 	let list = $state<HTMLDivElement>();
 	// Near the end: new messages keep the end in view, and the "Jump to the latest" button hides.
@@ -130,8 +158,71 @@
 		list?.scrollTo({ top: list.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
 	}
 
+	// Messages that came in while the reader was scrolled up: a count and a mention mark on the
+	// "Jump to the latest" button (the ones from them, not their own).
+	let awayFrom = $state<number | null>(null);
+	const arrived = $derived(
+		awayFrom === null
+			? []
+			: feed.messages.filter((m) => m.id > awayFrom! && !m.mine && m.state === 'shown')
+	);
+	const arrivedMention = $derived(
+		arrived.some((m) => mentionsPerson(m.body, feed.me, feed.oversee))
+	);
+
+	// The sticky day pill: while scrolling, the day of the message at the top, fading when still.
+	let pill = $state<{ day: string; key: string } | null>(null);
+	let pillTimer: ReturnType<typeof setTimeout> | undefined;
+	function dayPill() {
+		if (!list || !canJumpDate) return;
+		const top = list.getBoundingClientRect().top + 8; // raw-ok: px of slack under the top edge
+		const row = [...list.querySelectorAll<HTMLElement>('li.msg[data-at]')].find(
+			(li) => li.getBoundingClientRect().bottom > top
+		);
+		const at = row?.dataset.at;
+		if (!at) return;
+		pill = { day: dayWords(at, nowIso), key: dayKey(at) };
+		clearTimeout(pillTimer);
+		pillTimer = setTimeout(() => (pill = null), 1600); // raw-ok: how long the pill stays, in ms
+	}
+	function jumpDate(day: string) {
+		pill = null;
+		window.dispatchEvent(new CustomEvent('chat-jumpdate', { detail: { day } }));
+	}
+	onDestroy(() => clearTimeout(pillTimer));
+
+	// History: scrolling to the top asks for 50 more and keeps the reader's place (the list grows
+	// above them, so the scroll position moves by exactly what was added).
+	async function earlier() {
+		if (!list || feed.loadingOlder || !feed.older) return;
+		const h = list.scrollHeight;
+		const t = list.scrollTop;
+		const n = await feed.loadOlder();
+		if (!n) return;
+		await tick();
+		if (list) list.scrollTop = t + (list.scrollHeight - h);
+	}
+	async function later() {
+		if (feed.loadingNewer || !feed.away) return;
+		await feed.loadNewer();
+	}
+	async function toPresent() {
+		near = true;
+		awayFrom = null;
+		await feed.toPresent();
+		await tick();
+		toEnd();
+	}
+
 	function onscroll() {
-		if (list) near = list.scrollHeight - list.scrollTop - list.clientHeight < 96; // raw-ok: "near the end" in px, not a style
+		if (!list) return;
+		const was = near;
+		near = list.scrollHeight - list.scrollTop - list.clientHeight < 96; // raw-ok: "near the end" in px, not a style
+		if (was && !near) awayFrom = untrack(() => feed.messages.at(-1)?.id ?? null);
+		else if (near && !feed.away) awayFrom = null;
+		if (list.scrollTop < 240 && feed.older && !feed.olderFailed) void earlier(); // raw-ok: px from the top that asks for more
+		if (feed.away && list.scrollHeight - list.scrollTop - list.clientHeight < 400) void later(); // raw-ok: px from the foot that asks for more
+		dayPill();
 	}
 
 	// The reply line, a second line of typing or a phone keyboard makes the list shorter: a reader
@@ -139,7 +230,7 @@
 	function keepEnd(el: HTMLElement) {
 		if (typeof ResizeObserver === 'undefined') return;
 		const seen = new ResizeObserver(() => {
-			if (near) toEnd();
+			if (near && !feed.away) toEnd();
 		});
 		seen.observe(el);
 		return { destroy: () => seen.disconnect() };
@@ -157,8 +248,10 @@
 		row.style.setProperty('--bar-drop', `${Math.max(0, over + was)}px`);
 	}
 
-	// New messages keep the end in view if the reader is near it; a #m<id> link opens at that one.
+	// New messages keep the end in view if the reader is near it; a #m<id> link opens at that one,
+	// and if that message is further back, the page around it is loaded first.
 	let lastHighlight: number | null = null;
+	const aroundTried = new Set<number>();
 	$effect(() => {
 		if (highlight !== lastHighlight) {
 			lastHighlight = highlight;
@@ -171,7 +264,7 @@
 		void feed.loaded;
 		void highlight;
 		untrack(() => {
-			void tick().then(() => {
+			void tick().then(async () => {
 				if (!handled && highlight && feed.loaded) {
 					const el = document.getElementById(`${idPrefix}${highlight}`);
 					if (el) {
@@ -182,8 +275,25 @@
 						flashTimer = setTimeout(() => (flash = null), 2200);
 						return;
 					}
+					if (!aroundTried.has(highlight) && !rootId) {
+						aroundTried.add(highlight);
+						near = false;
+						if (await feed.loadAround(highlight)) return; // the effect runs again with the page
+						handled = true;
+						note = 'That message is no longer shown.';
+						return;
+					}
 				}
-				if (near) toEnd();
+				// A room too short to scroll still has earlier messages to bring in.
+				if (
+					list &&
+					feed.older &&
+					!feed.loadingOlder &&
+					!feed.olderFailed &&
+					list.scrollHeight <= list.clientHeight + 240 // raw-ok: px of slack, not a style
+				)
+					void earlier();
+				if (near && !feed.away) toEnd();
 			});
 		});
 	});
@@ -199,7 +309,7 @@
 		!!(page.data.chatMe as { prefs?: ChatPrefs } | undefined)?.prefs?.enterNewLine
 	);
 	const mayEdit = (m: ChatMessage) =>
-		m.mine && m.state === 'shown' && !!m.body && !m.bot && !m.poll && !m.card;
+		m.mine && m.state === 'shown' && !!m.body && !m.bot && !m.poll && !m.card && !m.fwd;
 
 	function startEdit(m: ChatMessage) {
 		if (!mayEdit(m)) return;
@@ -265,12 +375,34 @@
 
 	// ---------- keys on a message ----------
 	// On the focused message (or the one the pointer just moved over): E edit, R reply, T thread,
-	// P pin, S save, + react, Delete take down (asks once), Ctrl+C copy. Up and Down move the focus
+	// P pin, S save, + react, Delete take down (asks first; Shift+Delete does not), Ctrl+C copy. Up and Down move the focus
 	// from message to message. A field, an open menu or a dialog gets its own keys instead.
 	let cur = $state<number | null>(null);
 	let hover: { id: number; at: number } | null = null;
-	let pendingDown = $state<number | null>(null);
+	let shiftHeld = $state(false);
 	const lastId = $derived(feed.messages.at(-1)?.id ?? null);
+	// A new message at the end of the room is said once, politely (the list itself is quiet).
+	let said = $state('');
+	let saidUpTo: number | null = null;
+	$effect(() => {
+		const last = feed.messages.at(-1);
+		const id = last?.id ?? null;
+		untrack(() => {
+			if (id === null || !feed.loaded) return;
+			if (
+				saidUpTo !== null &&
+				id > saidUpTo &&
+				last &&
+				!last.mine &&
+				last.state === 'shown' &&
+				!feed.away
+			) {
+				const words = last.body.replace(/\s+/g, ' ').trim().slice(0, 140);
+				said = `New message from ${last.who}: ${words || 'a picture or file'}`;
+			}
+			saidUpTo = Math.max(saidUpTo ?? 0, id);
+		});
+	});
 	const rowId = (li: Element | null) => {
 		const m = li ? new RegExp(`^${idPrefix}(\\d+)$`).exec(li.id) : null;
 		return m ? Number(m[1]) : null;
@@ -296,11 +428,6 @@
 		)
 			return;
 		if (document.querySelector('dialog[open], [aria-modal="true"], [role="dialog"]')) return;
-		if (e.key === 'Escape' && pendingDown !== null) {
-			pendingDown = null;
-			note = '';
-			return;
-		}
 		const hit = keyTarget();
 		if (!hit) return;
 		const { m, li, focused } = hit;
@@ -311,6 +438,13 @@
 			if (next) {
 				e.preventDefault();
 				next.focus();
+			} else if (e.key === 'ArrowUp' && feed.older) {
+				// The top of what is loaded: bring in the next 50 and keep the place.
+				e.preventDefault();
+				void earlier();
+			} else if (e.key === 'ArrowDown' && feed.away) {
+				e.preventDefault();
+				void later();
 			}
 			return;
 		}
@@ -324,26 +458,39 @@
 		if (e.shiftKey && e.key.length === 1 && e.key !== '+') return;
 		const k = e.key.toLowerCase();
 		if (k === 'e' && mayEdit(m) && !coarsePointer()) startEdit(m);
-		else if (k === 'r' && canQuote(m)) onquote?.(m);
+		else if (k === 'r' && canQuote(m)) quote(m);
 		else if (k === 't' && canReply(m)) onreply?.(m.id);
 		else if (k === 'p' && feed.pin && m.state === 'shown') void run(feed.setPin(m.id, !m.pinned));
 		else if (k === 's' && m.state === 'shown') void toggleSaved(m);
 		else if ((e.key === '+' || e.key === '=') && feed.react && m.state === 'shown')
 			openPicker(m.id, li.querySelector<HTMLElement>('.bubble'));
-		else if (e.key === 'Delete' && m.mine && m.state === 'shown') {
-			if (pendingDown === m.id) {
-				pendingDown = null;
-				void run(feed.act('takedown', m.id));
-			} else {
-				pendingDown = m.id;
-				note = 'Press Delete again to take this message down. Esc keeps it.';
-			}
-		} else return;
+		else if (e.key === 'Delete' && m.mine && m.state === 'shown') takeDown(m, e.shiftKey);
+		else return;
 		e.preventDefault();
 	}
 
 	async function run(job: Promise<string | null>) {
 		note = (await job) ?? '';
+	}
+
+	/** Quote a message into the field: only the words selected in it, when some are. */
+	let lastSel: { id: number; text: string; at: number } | null = null;
+	function noteSelection() {
+		const sel = getSelection();
+		if (!sel || sel.isCollapsed || !sel.anchorNode) return;
+		const el = sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode.parentElement;
+		const li = el?.closest('li.msg') ?? null;
+		const id = rowId(li);
+		const text = sel.toString().replace(/\s+/g, ' ').trim();
+		if (id === null || !text || !li?.contains(sel.focusNode)) return;
+		lastSel = { id, text: text.slice(0, 160), at: Date.now() };
+	}
+	function quote(m: ChatMessage) {
+		noteSelection();
+		const words =
+			lastSel && lastSel.id === m.id && Date.now() - lastSel.at < 10_000 ? lastSel.text : undefined; // raw-ok: ms a selection stays the quote
+		lastSel = null;
+		onquote?.(m, words);
 	}
 
 	function toggle(id: number, emoji: string) {
@@ -364,24 +511,92 @@
 		}
 	}
 
-	// ---------- long press (touch) ----------
+	// ---------- touch: long press, swipe left to reply, double tap to react ----------
 
 	let pressTimer: ReturnType<typeof setTimeout> | undefined;
 	let pressAt = { x: 0, y: 0 };
+	let swiping = false;
+	let swipe = $state<{ id: number; dx: number } | null>(null);
+	let tapped: { id: number; at: number } | null = null;
+	const SWIPE_REPLY = 64; // raw-ok: px of leftward drag that replies
 	function pressStart(e: PointerEvent, m: ChatMessage) {
-		if (e.pointerType !== 'touch' || !canAct(m)) return;
+		if (e.pointerType !== 'touch') return;
 		pressAt = { x: e.clientX, y: e.clientY };
+		swiping = false;
 		clearTimeout(pressTimer);
-		pressTimer = setTimeout(() => openMenu(m), 500); // raw-ok: the long-press delay in ms, not a style
+		if (canAct(m)) pressTimer = setTimeout(() => openMenu(m), 500); // raw-ok: the long-press delay in ms, not a style
 	}
-	function pressMove(e: PointerEvent) {
-		if (Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) > 8) clearTimeout(pressTimer); // raw-ok: drag tolerance in px, not a style
+	function pressMove(e: PointerEvent, m: ChatMessage) {
+		if (e.pointerType !== 'touch') return;
+		const dx = e.clientX - pressAt.x;
+		const dy = e.clientY - pressAt.y;
+		if (Math.hypot(dx, dy) > 8) clearTimeout(pressTimer); // raw-ok: drag tolerance in px, not a style
+		if (canQuote(m) && (swiping || (dx < -14 && Math.abs(dy) < Math.abs(dx) / 2))) {
+			// raw-ok: px before a drag counts as a swipe
+			swiping = true;
+			swipe = { id: m.id, dx: Math.max(-96, Math.min(0, dx)) }; // raw-ok: how far a row follows the finger
+		}
 	}
-	const pressEnd = () => clearTimeout(pressTimer);
+	function pressEnd(e: PointerEvent, m: ChatMessage) {
+		clearTimeout(pressTimer);
+		if (e.pointerType !== 'touch') return;
+		const s = swipe;
+		swipe = null;
+		if (swiping) {
+			swiping = false;
+			if (e.type === 'pointerup' && s && s.dx <= -SWIPE_REPLY) quote(m);
+			return;
+		}
+		// Two quick taps on the words react with the person's first quick reaction.
+		const still = Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) < 10; // raw-ok: tap tolerance in px
+		const onControl = (e.target as Element | null)?.closest(
+			'a, button, input, textarea, [role="button"]'
+		);
+		if (e.type !== 'pointerup' || !still || onControl || !feed.react || m.state !== 'shown') return;
+		const now = Date.now();
+		if (tapped && tapped.id === m.id && now - tapped.at < 320) {
+			// raw-ok: double-tap window in ms
+			tapped = null;
+			toggle(m.id, quick6[0]);
+		} else tapped = { id: m.id, at: now };
+	}
 
 	function openMenu(m: ChatMessage) {
 		menu = m;
 		menuOpen = true;
+	}
+
+	// Mark unread from here: the marker goes back, the "New" line moves to this message at once, and
+	// the room's count shows through the same overlay as the rail's own "Mark unread".
+	async function markUnread(m: ChatMessage) {
+		const ok = await feed.markUnreadFrom(m.id);
+		if (!ok) {
+			note = 'That did not work. Try again.';
+			return;
+		}
+		const room = feed.room;
+		roomMarks.pending[room] = Math.max(
+			1,
+			feed.messages.filter((x) => x.id >= m.id && !x.mine && x.state === 'shown').length
+		);
+		note = 'Marked unread from here.';
+		try {
+			await invalidate('chat:rooms');
+		} finally {
+			delete roomMarks.pending[room];
+		}
+	}
+
+	// Take down asks first, with the words in view; Shift (held, or on Delete) skips the question.
+	let asking = $state<ChatMessage | null>(null);
+	let askOpen = $state(false);
+	function takeDown(m: ChatMessage, skip = false) {
+		if (skip || shiftHeld) {
+			void run(feed.act('takedown', m.id));
+			return;
+		}
+		asking = m;
+		askOpen = true;
 	}
 
 	let reporting = $state<ChatMessage | null>(null);
@@ -417,6 +632,8 @@
 			note = 'That could not be copied.';
 		}
 	}
+	// Mark unread from here is for a room's own messages (a thread has no read marker of its own).
+	const markable = (m: ChatMessage) => m.root == null && !rootId && !!feed.room;
 	// The ••• menu on a message: everything beyond react and reply, the danger ones last.
 	function overflow(m: ChatMessage) {
 		if (m.state !== 'shown') return [];
@@ -433,6 +650,8 @@
 			label: savedSet.has(m.id) ? 'Remove from saved' : 'Save message',
 			onselect: () => void toggleSaved(m)
 		});
+		if (markable(m))
+			items.push({ label: 'Mark unread from here', onselect: () => void markUnread(m) });
 		if (feed.pin && m.root == null)
 			items.push({
 				label: 'Mark as announcement',
@@ -452,13 +671,16 @@
 		if (m.mine)
 			items.push({
 				label: 'Take down',
-				onselect: () => void run(feed.act('takedown', m.id)),
+				onselect: () => takeDown(m),
 				danger: true
 			});
 		return items;
 	}
-	// Right-click on a message (DESIGN.md "Context menus"): the pill's actions and the ••• list
-	// in one menu. Nothing here that the pill does not already offer; touch keeps its long press.
+	// Right-click on a message (DESIGN.md "Context menus"): the hover bar's actions and the •••
+	// list in one menu, in Discord's order: a row of quick reactions first, then Reply, Reply in
+	// thread and Forward; Copy text and Copy link; Save, Pin and Mark unread; Edit; the leaders'
+	// items; Report; and the danger items last. Nothing here that the bar does not also offer;
+	// touch keeps its long press.
 	const MENU_ICONS: Record<string, CtxItem['icon']> = {
 		'Pin to the room': 'pushpin',
 		Unpin: 'pushpin',
@@ -466,6 +688,7 @@
 		'Copy link to message': 'link',
 		'Save message': 'star',
 		'Remove from saved': 'star',
+		'Mark unread from here': 'bell',
 		'Mark as announcement': 'megaphone',
 		'Report to the leaders': 'flag',
 		Hide: 'eye-off',
@@ -481,29 +704,81 @@
 	};
 	function messageMenu(m: ChatMessage, el: HTMLElement): CtxSpec | null {
 		if (m.state !== 'shown' || !canAct(m)) return null;
-		const rest: CtxItem[] = overflow(m).map((i) => ({ ...i, icon: MENU_ICONS[i.label] }));
-		const report = (i: CtxItem) => i.label === 'Report to the leaders';
+		const all: CtxItem[] = overflow(m).map((i) => ({ ...i, icon: MENU_ICONS[i.label] }));
+		const g = messageMenuGroups(all);
 		return {
 			label: m.mine ? 'Your message' : `Message from ${m.who}`,
 			groups: [
-				[
-					canQuote(m) && { label: 'Reply', icon: 'reply', onselect: () => onquote?.(m) },
-					canReply(m) && {
-						label: 'Reply in thread',
-						icon: 'thread',
-						onselect: () => onreply?.(m.id)
-					},
-					feed.react && {
-						label: 'Add a reaction',
-						icon: 'smile',
+				feed.react && [
+					...quick6.map((q) => ({
+						label: `React with ${q}`,
+						emoji: q,
+						onselect: () => toggle(m.id, q)
+					})),
+					{
+						label: 'More reactions',
+						icon: 'smile' as const,
+						row: true,
 						onselect: () => openPicker(m.id, el.querySelector<HTMLElement>('.bubble'))
 					}
 				],
-				rest.filter((i) => !report(i)),
-				rest.filter(report)
+				[
+					canQuote(m) && { label: 'Reply', icon: 'reply', hint: 'R', onselect: () => quote(m) },
+					canReply(m) && {
+						label: 'Reply in thread',
+						icon: 'thread',
+						hint: 'T',
+						onselect: () => onreply?.(m.id)
+					},
+					...g.forward
+				],
+				g.copies,
+				g.keep,
+				g.edits,
+				g.rest,
+				g.report
 			]
 		};
 	}
+	// ---------- mentions: the pill opens the person's card; hovering shows a small one ----------
+	type Lite = { name: string; first?: string; chip?: string; status?: string };
+	const roster = $derived((page.data as { chatPeople?: Record<string, Lite> }).chatPeople ?? {});
+	function personByFirst(raw: string): { pid: string; p: Lite } | null {
+		const n = raw.replace(/^@/, '').toLowerCase();
+		for (const [pid, p] of Object.entries(roster))
+			if ((p.first ?? p.name.split(' ')[0]).toLowerCase() === n) return { pid, p };
+		return null;
+	}
+	const isPerson = (raw: string) => !!onperson && !!personByFirst(raw);
+	function openMention(raw: string, el: HTMLElement) {
+		const hit = personByFirst(raw);
+		onperson?.(hit?.p.name ?? raw.replace(/^@/, ''), el, hit?.pid);
+	}
+	let mentionCard = $state<{ pid: string; p: Lite; x: number; y: number } | null>(null);
+	let mentionTimer: ReturnType<typeof setTimeout> | undefined;
+	function overMention(e: PointerEvent) {
+		if (e.pointerType !== 'mouse') return;
+		const el = (e.target as Element).closest<HTMLElement>('.mention[data-first]');
+		clearTimeout(mentionTimer);
+		if (!el) {
+			mentionCard = null;
+			return;
+		}
+		mentionTimer = setTimeout(() => {
+			const hit = personByFirst(el.dataset.first ?? '');
+			if (!hit) return;
+			const r = el.getBoundingClientRect();
+			mentionCard = {
+				...hit,
+				x: Math.max(8, Math.min(r.left, window.innerWidth - 248)),
+				y: r.bottom + 6
+			}; // raw-ok: px offsets of a small floating card
+		}, 500); // raw-ok: how long a pointer rests before the card shows, in ms
+	}
+	onDestroy(() => clearTimeout(mentionTimer));
+	const mentioned = (m: ChatMessage) =>
+		!m.mine && m.state === 'shown' && mentionsPerson(m.body, feed.me, feed.oversee);
+
 	async function toggleSaved(m: ChatMessage) {
 		const on = !savedSet.has(m.id);
 		const why = await saveMessageMark(m.id, on);
@@ -517,11 +792,23 @@
 	const canReply = (m: ChatMessage) => !!onreply && m.root == null && m.state === 'shown';
 	const canQuote = (m: ChatMessage) => !!onquote && m.root == null && m.state === 'shown';
 
-	/** The reply line was pressed: bring the original into view and mark it, if it is loaded. */
-	function jumpTo(id: number) {
-		const el = document.getElementById(`${idPrefix}${id}`);
+	/** Bring a message into view and mark it, loading the page around it if it is further back. */
+	export function reveal(id: number) {
+		return jumpTo(id);
+	}
+
+	/** The reply line was pressed: bring the original into view and mark it, loading its page if needed. */
+	async function jumpTo(id: number) {
+		let el = document.getElementById(`${idPrefix}${id}`);
+		if (!el && !rootId) {
+			near = false;
+			if (await feed.loadAround(id)) {
+				await tick();
+				el = document.getElementById(`${idPrefix}${id}`);
+			}
+		}
 		if (!el) {
-			note = 'That message is further up the room.';
+			note = 'That message is no longer shown.';
 			return;
 		}
 		near = false;
@@ -532,7 +819,19 @@
 	}
 </script>
 
-<svelte:window onkeydown={messageKey} />
+<svelte:window
+	onkeydown={(e) => {
+		shiftHeld = e.shiftKey;
+		messageKey(e);
+	}}
+	onkeyup={(e) => (shiftHeld = e.shiftKey)}
+	onblur={() => (shiftHeld = false)}
+/>
+<svelte:document onselectionchange={noteSelection} />
+
+<!-- New messages are said once, politely, from here: the list itself stays quiet so that paging
+     back through history never reads fifty old messages aloud. -->
+<p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{said}</p>
 
 <div class="frame">
 	<div
@@ -544,18 +843,42 @@
 		onfocusin={barInView}
 		role="presentation"
 	>
+		{#if feed.older && feed.loaded && !rootId}
+			<div class="earlier">
+				<button type="button" onclick={() => void earlier()} disabled={feed.loadingOlder}>
+					{feed.olderFailed ? 'Earlier messages did not load. Try again' : 'Show earlier messages'}
+				</button>
+			</div>
+		{/if}
+		{#if start && feed.loaded && !feed.older && !rootId && feed.messages.length}
+			<div class="start">{@render start()}</div>
+		{/if}
 		{#if !feed.loaded && !feed.gone}
 			<div class="loading"><Skeleton variant="rows" lines={4} label="Loading messages" /></div>
 		{/if}
 		{#if feed.loaded && !feed.messages.length && !feed.pending.length}
 			{@render empty?.()}
 		{/if}
-		<ol class="msgs" aria-live="polite" aria-label={label}>
+		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+		<ol class="msgs" role="log" aria-live="off" aria-label={label} onpointerover={overMention}>
 			{#each placed as p (p.m.id)}
 				{@const m = p.m}
 				{@const starts = p.startsRun || !!m.ref}
 				{#if p.day}
-					<li class="day"><span>{p.day}</span></li>
+					<li class="day">
+						{#if canJumpDate}
+							<button
+								type="button"
+								onclick={() => jumpDate(dayKey(m.at))}
+								aria-label="{p.day}. Jump to date"
+								title="Jump to date"
+							>
+								{p.day}
+							</button>
+						{:else}
+							<span>{p.day}</span>
+						{/if}
+					</li>
 				{/if}
 				{#if p.isNew}
 					<li class="new" id="{idPrefix}new" in:rise><span>New messages</span></li>
@@ -568,212 +891,294 @@
 						</button>
 					</li>
 				{/if}
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-				<li
-					id="{idPrefix}{m.id}"
-					in:rise
-					class="msg"
-					class:mine={m.mine}
-					class:run={!starts}
-					class:has-ref={!!m.ref}
-					class:end={p.endsRun}
-					class:quiet={m.state !== 'shown'}
-					class:flash={flash === m.id}
-					class:root={rootId === m.id}
-					class:muted-away={folded(m)}
-					tabindex={(cur ?? lastId) === m.id ? 0 : -1}
-					onfocusin={() => (cur = m.id)}
-					onpointermove={(e) => e.pointerType === 'mouse' && (hover = { id: m.id, at: Date.now() })}
-					onpointerleave={() => hover?.id === m.id && (hover = null)}
-				>
-					{#if m.ref}
-						{@const r = m.ref}
-						<button
-							type="button"
-							class="ref"
-							disabled={r.gone}
-							onclick={() => jumpTo(r.id)}
-							aria-label={r.gone
-								? `Reply to ${r.who}. That message is no longer shown.`
-								: `Reply to ${r.who}: ${r.words || 'Picture'}. Go to the message.`}
-						>
-							<span class="elbow" aria-hidden="true"></span>
-							<span class="rw" data-hue={toneOf(r.who)}>{r.who}</span>
-							{#if r.gone}
-								<span class="rt gone-words">No longer shown</span>
-							{:else}
-								{#if r.picture}<Icon name="image" size={14} />{/if}
-								<span class="rt">{r.words || 'Picture'}</span>
-							{/if}
-						</button>
-					{/if}
-					{#if starts}
-						<span class="gutter" use:contextMenu={(el) => personmenu?.(m.who, m.pid, el)}>
-							<ChatAvatar name={m.who} pid={m.pid} />
-						</span>
-					{:else}
-						<time class="gutter hover-time" datetime={m.at} title={fullTime(m.at)}>
-							{clock(m.at)}
-						</time>
-					{/if}
-					<div class="col">
-						{#if starts}
-							<p class="meta">
-								{#if onperson}
-									<button
-										type="button"
-										class="who tap-hit"
-										data-hue={toneOf(m.who)}
-										style:color={roleTone(m.pid)}
-										onclick={(e) => onperson(m.who, e.currentTarget, m.pid)}
-										use:contextMenu={(el) => personmenu?.(m.who, m.pid, el)}
-									>
-										{m.who}
-									</button>
-								{:else}
-									<span class="who" data-hue={toneOf(m.who)} style:color={roleTone(m.pid)}>
-										{m.who}
-									</span>
-								{/if}
-								{#if m.chip}<span class="chip">{m.chip}</span>{/if}
-								{#if m.bot}<span class="chip">Hub line</span>{/if}
-								{#if m.forum}
-									<span class="chip">
-										{m.forum.tag || 'Question'}{m.forum.answered ? ' · Answered' : ''}
-									</span>
-								{/if}
-								<time datetime={m.at} title={fullTime(m.at)}>{clock(m.at)}</time>
-							</p>
-						{/if}
-						<div class="wrap" use:contextMenu={{ items: (el) => messageMenu(m, el), touch: false }}>
-							<div
-								class="bubble"
-								class:pic={!!m.picture && m.state === 'shown'}
-								role="presentation"
-								onpointerdown={(e) => pressStart(e, m)}
-								onpointermove={pressMove}
-								onpointerup={pressEnd}
-								onpointercancel={pressEnd}
-								oncontextmenu={(e) => coarsePointer() && e.preventDefault()}
+				{#if m.bot && m.state === 'shown' && !m.ref}
+					<li id="{idPrefix}{m.id}" in:rise class="sys" class:flash={flash === m.id}>
+						<Icon name="info" size={14} />
+						<span class="st"><MessageBody body={m.body} me={feed.me} /></span>
+						{#if m.bot.href}<a class="botlink" href={m.bot.href}>Open</a>{/if}
+						<time datetime={m.at} title={fullTime(m.at)}>{headStamp(m.at, nowIso)}</time>
+					</li>
+				{:else}
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<li
+						id="{idPrefix}{m.id}"
+						in:rise
+						class="msg"
+						class:mine={m.mine}
+						class:run={!starts}
+						class:has-ref={!!m.ref}
+						class:end={p.endsRun}
+						class:quiet={m.state !== 'shown'}
+						class:flash={flash === m.id}
+						class:root={rootId === m.id}
+						class:muted-away={folded(m)}
+						class:mentioned={mentioned(m)}
+						class:swiping={swipe?.id === m.id}
+						data-at={m.at}
+						style:transform={swipe?.id === m.id ? `translateX(${swipe.dx}px)` : undefined}
+						tabindex={(cur ?? lastId) === m.id ? 0 : -1}
+						onfocusin={() => (cur = m.id)}
+						onpointermove={(e) =>
+							e.pointerType === 'mouse' && (hover = { id: m.id, at: Date.now() })}
+						onpointerleave={() => hover?.id === m.id && (hover = null)}
+					>
+						{#if m.ref}
+							{@const r = m.ref}
+							<button
+								type="button"
+								class="ref"
+								disabled={r.gone}
+								onclick={() => jumpTo(r.id)}
+								aria-label={r.gone
+									? `Reply to ${r.who}. That message is no longer shown.`
+									: `Reply to ${r.who}: ${r.words || 'Picture'}. Go to the message.`}
 							>
-								{#if m.state !== 'shown' && !m.record}
-									<p class="gone">{STATE_WORDS[m.state]}</p>
+								<span class="elbow" aria-hidden="true"></span>
+								<span class="rw" data-hue={toneOf(r.who)}>{r.who}</span>
+								{#if r.gone}
+									<span class="rt gone-words">No longer shown</span>
 								{:else}
-									{#if m.record}
-										<p class="gone mark">
-											{STATE_WORDS[m.state as 'down' | 'hidden']}. Leaders can still read it.
-										</p>
-									{/if}
-									{#if m.pinned}
-										<span class="pinned"><Icon name="pushpin" size={12} /> Pinned</span>
-									{/if}
-									{#if editing?.id === m.id}
-										<div class="editor">
-											<textarea
-												bind:this={editField}
-												bind:value={editing.text}
-												rows="1"
-												aria-label="Edit your message"
-												aria-describedby="{idPrefix}{m.id}-eh"
-												onkeydown={editKey}
-												disabled={saving}></textarea>
-											<p class="edit-hint" id="{idPrefix}{m.id}-eh">
-												{editing.ask
-													? 'This takes the message down. Enter to confirm, Esc to go back.'
-													: 'Enter to save, Esc to cancel'}
-											</p>
-											<div class="edit-btns">
-												<button type="button" class="eb" onclick={stopEdit}>Cancel</button>
-												<button
-													type="button"
-													class="eb on"
-													disabled={saving}
-													onclick={() => void saveEdit()}
-												>
-													{editing.ask ? 'Take down' : 'Save'}
-												</button>
-											</div>
-										</div>
-									{:else if m.body}<MessageBody body={m.body} me={feed.me} />{/if}
-									{#if m.edited}<span class="edited">(edited)</span>{/if}
-									{#if m.bot?.href}<a class="botlink" href={m.bot.href}>Open</a>{/if}
-									{#if m.picture}
-										{@const pic = m.picture}
-										<PictureTile picture={pic} onopen={(el) => viewer?.open(pic.id, el)} />
-									{/if}
-									<MessageExtras {m} {feed} onopen={(id, el) => viewer?.open(id, el)} />
+									{#if r.picture}<Icon name="image" size={14} />{/if}
+									<span class="rt">{r.words || 'Picture'}</span>
 								{/if}
-							</div>
-							{#if canAct(m)}
-								<div class="pill" role="toolbar" aria-label="Message actions">
-									{#if m.state === 'shown'}
-										{#if feed.react}
-											<span class="quickrow">
-												{#each QUICK_REACTIONS.slice(0, 3) as q (q)}
+							</button>
+						{/if}
+						{#if starts}
+							<span class="gutter" use:contextMenu={(el) => personmenu?.(m.who, m.pid, el)}>
+								<ChatAvatar name={m.who} pid={m.pid} />
+							</span>
+						{:else}
+							<time class="gutter hover-time" datetime={m.at} title={fullTime(m.at)}>
+								{clock(m.at)}
+							</time>
+						{/if}
+						<div class="col">
+							{#if starts}
+								<p class="meta">
+									{#if onperson}
+										<button
+											type="button"
+											class="who tap-hit"
+											data-hue={toneOf(m.who)}
+											style:color={roleTone(m.pid)}
+											onclick={(e) => onperson(m.who, e.currentTarget, m.pid)}
+											use:contextMenu={(el) => personmenu?.(m.who, m.pid, el)}
+										>
+											{m.who}
+										</button>
+									{:else}
+										<span class="who" data-hue={toneOf(m.who)} style:color={roleTone(m.pid)}>
+											{m.who}
+										</span>
+									{/if}
+									{#if m.chip}<span class="chip">{m.chip}</span>{/if}
+									{#if m.bot}<span class="chip">Hub line</span>{/if}
+									{#if m.forum}
+										<span class="chip">
+											{m.forum.tag || 'Question'}{m.forum.answered ? ' · Answered' : ''}
+										</span>
+									{/if}
+									<time datetime={m.at} title={fullTime(m.at)}>{clock(m.at)}</time>
+								</p>
+							{/if}
+							<div
+								class="wrap"
+								use:contextMenu={{ items: (el) => messageMenu(m, el), touch: false }}
+							>
+								<div
+									class="bubble"
+									class:pic={!!m.picture && m.state === 'shown'}
+									role="presentation"
+									onpointerdown={(e) => pressStart(e, m)}
+									onpointermove={(e) => pressMove(e, m)}
+									onpointerup={(e) => pressEnd(e, m)}
+									onpointercancel={(e) => pressEnd(e, m)}
+									oncontextmenu={(e) => coarsePointer() && e.preventDefault()}
+								>
+									{#if m.state !== 'shown' && !m.record}
+										<p class="gone">{STATE_WORDS[m.state]}</p>
+									{:else}
+										{#if m.record}
+											<p class="gone mark">
+												{STATE_WORDS[m.state as 'down' | 'hidden']}. Leaders can still read it.
+											</p>
+										{/if}
+										{#if mentioned(m)}
+											<span class="atmark" title="Mentions you">
+												<span class="atg" aria-hidden="true">@</span><span class="visually-hidden">
+													Mentions you
+												</span>
+											</span>
+										{/if}
+										{#if m.pinned}
+											<span class="pinned"><Icon name="pushpin" size={12} /> Pinned</span>
+										{/if}
+										{#if editing?.id === m.id}
+											<div class="editor">
+												<textarea
+													bind:this={editField}
+													bind:value={editing.text}
+													rows="1"
+													aria-label="Edit your message"
+													aria-describedby="{idPrefix}{m.id}-eh"
+													onkeydown={editKey}
+													disabled={saving}></textarea>
+												<p class="edit-hint" id="{idPrefix}{m.id}-eh">
+													{editing.ask
+														? 'This takes the message down. Enter to confirm, Esc to go back.'
+														: 'Enter to save, Esc to cancel'}
+												</p>
+												<div class="edit-btns">
+													<button type="button" class="eb" onclick={stopEdit}>Cancel</button>
 													<button
 														type="button"
-														class="qr"
-														aria-label="React with {q}"
-														onclick={() => toggle(m.id, q)}
+														class="eb on"
+														disabled={saving}
+														onclick={() => void saveEdit()}
 													>
-														<EmojiGlyph value={q} />
+														{editing.ask ? 'Take down' : 'Save'}
 													</button>
-												{/each}
-											</span>
-											<IconButton
-												icon="smile"
-												label="More reactions"
-												onclick={(e) => openPicker(m.id, e.currentTarget)}
-											/>
-											<span class="sep" aria-hidden="true"></span>
+												</div>
+											</div>
+										{:else if m.fwd}
+											{#if m.fwd.note}<p class="fnote">{m.fwd.note}</p>{/if}
+											<div class="fwd">
+												<p class="fwd-from">
+													<Icon name="share-up" size={12} />
+													<span>Forwarded</span>
+													<span class="fwd-where">
+														{m.fwd.who} in #{m.fwd.room}, {headStamp(m.fwd.at, nowIso)}
+													</span>
+												</p>
+												{#if m.body}<MessageBody body={m.body} me={feed.me} />{/if}
+											</div>
+										{:else if m.body}<MessageBody
+												body={m.body}
+												me={feed.me}
+												onmention={openMention}
+												{isPerson}
+											/>{/if}
+										{#if m.edited}
+											<Tooltip text="Edited {fullTime(m.editedAt ?? m.at)}">
+												<span
+													class="edited"
+													tabindex="0"
+													role="note"
+													aria-label="Edited {fullTime(m.editedAt ?? m.at)}"
+												>
+													(edited)
+												</span>
+											</Tooltip>
 										{/if}
-										{#if canQuote(m)}
-											<IconButton icon="reply" label="Reply" onclick={() => onquote?.(m)} />
+										{#if m.bot?.href}<a class="botlink" href={m.bot.href}>Open</a>{/if}
+										{#if m.picture}
+											{@const pic = m.picture}
+											<PictureTile picture={pic} onopen={(el) => viewer?.open(pic.id, el)} />
 										{/if}
-										{#if canReply(m)}
-											<IconButton
-												icon="thread"
-												label="Reply in thread"
-												onclick={() => onreply?.(m.id)}
-											/>
-										{/if}
-										{#if overflow(m).length}
-											<Menu icon="more" label="More actions" items={overflow(m)} />
-										{/if}
-									{:else}
-										<IconButton
-											icon="check"
-											label="Show again"
-											onclick={() => run(feed.act('unhide', m.id))}
-										/>
+										<MessageExtras {m} {feed} onopen={(id, el) => viewer?.open(id, el)} />
 									{/if}
+								</div>
+								{#if canAct(m)}
+									<div class="pill" role="toolbar" aria-label="Message actions">
+										{#if m.state === 'shown'}
+											{#if shiftHeld}
+												{#if linkable(m)}
+													<IconButton
+														icon="link"
+														label="Copy link to message"
+														onclick={() => void copyLink(m)}
+													/>
+												{/if}
+												{#if markable(m)}
+													<IconButton
+														icon="bell"
+														label="Mark unread from here"
+														onclick={() => void markUnread(m)}
+													/>
+												{/if}
+												{#if m.mine}
+													<IconButton
+														icon="trash"
+														label="Take down now"
+														onclick={() => takeDown(m, true)}
+													/>
+												{/if}
+												<span class="sep" aria-hidden="true"></span>
+											{:else if feed.react}
+												<span class="quickrow">
+													{#each quick3 as q (q)}
+														<button
+															type="button"
+															class="qr"
+															aria-label="React with {q}"
+															onclick={() => toggle(m.id, q)}
+														>
+															<EmojiGlyph value={q} />
+														</button>
+													{/each}
+												</span>
+												<IconButton
+													icon="smile"
+													label="Add a reaction"
+													onclick={(e) => openPicker(m.id, e.currentTarget)}
+												/>
+												<span class="sep" aria-hidden="true"></span>
+											{/if}
+											{#if canQuote(m)}
+												<IconButton icon="reply" label="Reply" onclick={() => quote(m)} />
+											{/if}
+											{#if canReply(m)}
+												<IconButton
+													icon="thread"
+													label="Reply in thread"
+													onclick={() => onreply?.(m.id)}
+												/>
+											{/if}
+											<IconButton
+												icon="star"
+												label={savedSet.has(m.id) ? 'Remove from saved' : 'Save message'}
+												onclick={() => void toggleSaved(m)}
+											/>
+											{#if overflow(m).length}
+												<Menu icon="more" label="More actions" items={overflow(m)} />
+											{/if}
+										{:else}
+											<IconButton
+												icon="check"
+												label="Show again"
+												onclick={() => run(feed.act('unhide', m.id))}
+											/>
+										{/if}
+									</div>
+								{/if}
+							</div>
+							{#if m.state === 'shown' && (m.reactions?.length ?? 0) > 0}
+								<Reactions
+									reactions={m.reactions ?? []}
+									canReact={feed.react}
+									ontoggle={(e) => toggle(m.id, e)}
+									onadd={(el) => openPicker(m.id, el)}
+								/>
+							{/if}
+							{#if canReply(m) && (m.replies ?? 0) > 0}
+								<button type="button" class="replies" onclick={() => onreply?.(m.id)}>
+									<Icon name="chat" size={14} />
+									<span class="rn">{m.replies} {m.replies === 1 ? 'reply' : 'replies'}</span>
+									{#if m.lastReplyAt}<span class="last">
+											Last reply {clock(m.lastReplyAt)}
+										</span>{/if}
+									<span class="go" aria-hidden="true"><Icon name="chevron" size={14} /></span>
+								</button>
+							{/if}
+							{#if p.endsRun && canAct(m)}
+								<!-- Touch: the run's actions, also by a long press on any message. -->
+								<div class="foot">
+									<IconButton icon="more" label="More" onclick={() => openMenu(m)} />
 								</div>
 							{/if}
 						</div>
-						{#if m.state === 'shown' && (m.reactions?.length ?? 0) > 0}
-							<Reactions
-								reactions={m.reactions ?? []}
-								canReact={feed.react}
-								ontoggle={(e) => toggle(m.id, e)}
-								onadd={(el) => openPicker(m.id, el)}
-							/>
-						{/if}
-						{#if canReply(m) && (m.replies ?? 0) > 0}
-							<button type="button" class="replies" onclick={() => onreply?.(m.id)}>
-								<Icon name="chat" size={14} />
-								<span class="rn">{m.replies} {m.replies === 1 ? 'reply' : 'replies'}</span>
-								{#if m.lastReplyAt}<span class="last">Last reply {clock(m.lastReplyAt)}</span>{/if}
-								<span class="go" aria-hidden="true"><Icon name="chevron" size={14} /></span>
-							</button>
-						{/if}
-						{#if p.endsRun && canAct(m)}
-							<!-- Touch: the run's actions, also by a long press on any message. -->
-							<div class="foot">
-								<IconButton icon="more" label="More" onclick={() => openMenu(m)} />
-							</div>
-						{/if}
-					</div>
-				</li>
+					</li>
+				{/if}
 				{#if rootId && m.id === rootId}
 					<li class="count">
 						<span>
@@ -828,19 +1233,67 @@
 			<p class="note" role="status">{note}</p>
 		{/if}
 	</div>
-	{#if !near && feed.loaded && feed.messages.length}
+	{#if feed.loadingOlder}
+		<div class="oskel" aria-hidden="true"><Skeleton variant="rows" lines={2} label="" /></div>
+	{/if}
+	{#if feed.away}
+		<div class="present" role="status" transition:rise={{ y: 6 }}>
+			<span>You're viewing older messages</span>
+			<button type="button" onclick={() => void toPresent()}>
+				<Icon name="arrow-down" size={16} />
+				<span>Jump to present</span>
+			</button>
+		</div>
+	{:else if !near && feed.loaded && feed.messages.length}
 		<button
 			type="button"
 			class="latest"
 			transition:rise={{ y: 6 }}
+			aria-label="Jump to the latest{arrived.length
+				? `, ${arrived.length} new${arrivedMention ? ', one mentions you' : ''}`
+				: ''}"
 			onclick={() => {
 				near = true;
+				awayFrom = null;
 				toEnd(true);
 			}}
 		>
 			<Icon name="arrow-down" size={16} />
 			<span>Jump to the latest</span>
+			{#if arrived.length}
+				<span class="cnt" aria-hidden="true">
+					{arrived.length > 99 ? '99+' : arrived.length}
+					{#if arrivedMention}<span class="atg" aria-hidden="true">@</span>{/if}
+				</span>
+			{/if}
 		</button>
+	{/if}
+	{#if pill && canJumpDate}
+		<button
+			type="button"
+			class="daypill"
+			transition:rise={{ y: -6 }}
+			aria-label="{pill.day}. Jump to date"
+			onclick={() => jumpDate(pill!.key)}
+		>
+			<Icon name="calendar" size={14} />
+			<span>{pill.day}</span>
+		</button>
+	{/if}
+	{#if mentionCard}
+		<div
+			class="mcard"
+			aria-hidden="true"
+			style:left="{mentionCard.x}px"
+			style:top="{mentionCard.y}px"
+		>
+			<ChatAvatar name={mentionCard.p.name} pid={mentionCard.pid} />
+			<div class="mc-t">
+				<strong>{mentionCard.p.name}</strong>
+				{#if mentionCard.p.chip}<span>{mentionCard.p.chip}</span>{/if}
+				{#if mentionCard.p.status}<span>{mentionCard.p.status}</span>{/if}
+			</div>
+		</div>
 	{/if}
 </div>
 
@@ -865,9 +1318,12 @@
 <Sheet bind:open={menuOpen} title="Message" closeLabel="Close">
 	{#if menu}
 		{@const m = menu}
+		{@const items = overflow(m)}
+		{@const fwd = items.find((i) => i.label === 'Forward')}
+		{@const save = items.find((i) => i.label === 'Save message' || i.label === 'Remove from saved')}
 		{#if m.state === 'shown' && feed.react}
 			<div class="quick" role="group" aria-label="Quick reactions">
-				{#each QUICK_REACTIONS as q (q)}
+				{#each quick6 as q (q)}
 					<button
 						type="button"
 						class="q"
@@ -880,38 +1336,63 @@
 						<EmojiGlyph value={q} />
 					</button>
 				{/each}
+				<button
+					type="button"
+					class="q"
+					aria-label="More reactions"
+					onclick={() => {
+						menuOpen = false;
+						openPicker(m.id, null);
+					}}
+				>
+					<Icon name="smile" size={20} />
+				</button>
 			</div>
 		{/if}
-		<div class="acts">
-			{#if m.state === 'shown'}
-				{#if feed.react}
-					<Button
-						variant="quiet"
-						icon="smile"
-						onclick={() => {
-							menuOpen = false;
-							openPicker(m.id, null);
-						}}
-					>
-						More emoji
-					</Button>
-				{/if}
+		{#if m.state === 'shown'}
+			<div class="big">
 				{#if canQuote(m)}
 					<Button
-						variant="quiet"
+						variant="secondary"
 						icon="reply"
 						onclick={() => {
 							menuOpen = false;
-							onquote?.(m);
+							quote(m);
 						}}
 					>
 						Reply
 					</Button>
 				{/if}
+				{#if fwd}
+					<Button
+						variant="secondary"
+						icon="share-up"
+						onclick={() => {
+							menuOpen = false;
+							fwd.onselect();
+						}}
+					>
+						Forward
+					</Button>
+				{/if}
+				{#if save}
+					<Button
+						variant="secondary"
+						icon="star"
+						onclick={() => {
+							menuOpen = false;
+							save.onselect();
+						}}
+					>
+						{savedSet.has(m.id) ? 'Unsave' : 'Save'}
+					</Button>
+				{/if}
+			</div>
+			<div class="acts">
 				{#if canReply(m)}
 					<Button
 						variant="quiet"
-						icon="chat"
+						icon="thread"
 						onclick={() => {
 							menuOpen = false;
 							onreply?.(m.id);
@@ -920,67 +1401,45 @@
 						Reply in thread
 					</Button>
 				{/if}
-				{#if feed.pin}
+				{#each items.filter((i) => i !== fwd && i !== save && !i.danger && i.label !== 'Report to the leaders') as it (it.label)}
 					<Button
 						variant="quiet"
-						icon="pushpin"
+						icon={MENU_ICONS[it.label]}
 						onclick={() => {
 							menuOpen = false;
-							void run(feed.setPin(m.id, !m.pinned));
+							it.onselect();
 						}}
 					>
-						{m.pinned ? 'Unpin' : 'Pin to the room'}
+						{it.label}
 					</Button>
-				{/if}
-				{#if m.body}
-					<Button
-						variant="quiet"
-						icon="copy"
-						onclick={() => {
-							menuOpen = false;
-							void copy(m);
-						}}
-					>
-						Copy text
-					</Button>
-				{/if}
-				{#if m.mine}
-					<Button
-						variant="quiet"
-						icon="close"
-						onclick={() => {
-							menuOpen = false;
-							void run(feed.act('takedown', m.id));
-						}}
-					>
-						Take down
-					</Button>
-				{/if}
-				{#if feed.moderate}
-					<Button
-						variant="quiet"
-						icon="minus-circle"
-						onclick={() => {
-							menuOpen = false;
-							void run(feed.act('hide', m.id));
-						}}
-					>
-						Hide
-					</Button>
-				{/if}
-				{#if canReport(m)}
+				{/each}
+				{#each items.filter((i) => i.label === 'Report to the leaders') as it (it.label)}
 					<Button
 						variant="quiet"
 						icon="flag"
 						onclick={() => {
 							menuOpen = false;
-							openReport(m);
+							it.onselect();
 						}}
 					>
-						Report to the leaders
+						{it.label}
 					</Button>
-				{/if}
-			{:else if feed.moderate && m.state === 'hidden'}
+				{/each}
+				{#each items.filter((i) => i.danger) as it (it.label)}
+					<Button
+						variant="quiet"
+						icon={MENU_ICONS[it.label]}
+						onclick={() => {
+							menuOpen = false;
+							it.onselect();
+						}}
+					>
+						{it.label}
+					</Button>
+				{/each}
+			</div>
+		{:else if feed.moderate && m.state === 'hidden'}
+			<div class="acts">
 				<Button
 					variant="quiet"
 					icon="check"
@@ -991,10 +1450,31 @@
 				>
 					Show again
 				</Button>
-			{/if}
-		</div>
+			</div>
+		{/if}
 	{/if}
 </Sheet>
+
+<ConfirmSheet
+	bind:open={askOpen}
+	title="Take this message down?"
+	confirmLabel="Take down"
+	onconfirm={() => {
+		const m = asking;
+		askOpen = false;
+		if (m) void run(feed.act('takedown', m.id));
+	}}
+>
+	{#if asking}
+		<blockquote class="ask-words">
+			{asking.body ? asking.body.slice(0, 280) : asking.picture ? 'Your picture' : 'Your message'}
+		</blockquote>
+	{/if}
+	<p>
+		It reads "Taken down by the writer" for everyone. Leaders can still read the words. Hold Shift
+		to skip this question.
+	</p>
+</ConfirmSheet>
 
 <style>
 	/* The list fills its column; "Jump to the latest" floats over its foot. */
@@ -1015,6 +1495,8 @@
 		overscroll-behavior: contain;
 		padding: var(--s-3) var(--s-4) var(--s-4);
 		scroll-padding-block: var(--s-6);
+		/* History grows above the reader: the list moves the scroll itself, by what was added. */
+		overflow-anchor: none;
 	}
 	.loading {
 		margin-top: auto;
@@ -1665,6 +2147,7 @@
 		.pill,
 		.bubble,
 		.msg,
+		.msg.swiping,
 		.qr,
 		.q,
 		.go,
@@ -1689,5 +2172,248 @@
 		margin-top: var(--s-1);
 		color: var(--acc);
 		font-size: var(--t-sm);
+	}
+	/* ---------- history, the start of the room, an old spot ---------- */
+	.earlier {
+		display: flex;
+		justify-content: center;
+		padding-block: var(--s-2);
+	}
+	.earlier button,
+	.present button {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--icon-btn);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--card);
+		box-shadow: var(--ring-firm);
+		color: var(--acc);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		cursor: pointer;
+	}
+	.earlier button:hover:not(:disabled),
+	.present button:hover {
+		background: var(--sf2);
+	}
+	.earlier button:focus-visible,
+	.present button:focus-visible,
+	.daypill:focus-visible,
+	.day button:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: 1px; /* raw-ok: the ring sits just outside the control */
+	}
+	.start {
+		padding-block: var(--s-4) var(--s-2);
+	}
+	/* The skeleton floats over the top, so loading older messages never moves what is being read. */
+	.oskel {
+		position: absolute;
+		inset-inline: var(--s-4);
+		top: var(--s-2);
+		z-index: var(--z-sticky);
+		pointer-events: none;
+		opacity: 0.85;
+	}
+	.present {
+		position: absolute;
+		inset-inline: var(--s-3);
+		bottom: var(--s-3);
+		z-index: var(--z-sticky);
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2) var(--s-3);
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--card);
+		box-shadow: var(--ring-firm), var(--e-2);
+		color: var(--ink);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
+	.cnt {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-width: var(--s-5);
+		padding: 0 var(--s-1h);
+		border-radius: var(--r-pill);
+		background: var(--btn);
+		color: var(--btnink);
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
+		line-height: var(--lh-body);
+		justify-content: center;
+		font-variant-numeric: tabular-nums;
+	}
+	/* The sticky day pill: the day of the message at the top while scrolling; it opens Jump to date. */
+	.daypill {
+		position: absolute;
+		top: var(--s-2);
+		left: 50%;
+		translate: -50% 0;
+		z-index: var(--z-sticky);
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1h);
+		min-height: var(--icon-btn);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--card);
+		box-shadow: var(--ring-firm), var(--e-2);
+		color: var(--ink2);
+		font: inherit;
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		cursor: pointer;
+	}
+	.day button {
+		position: relative;
+		padding: var(--s-h) var(--s-3);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		box-shadow: var(--ring);
+		color: var(--ink2);
+		font: inherit;
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
+		cursor: pointer;
+		pointer-events: auto;
+	}
+	.day button:hover {
+		color: var(--ink);
+		background: var(--sf2);
+	}
+
+	/* ---------- a quiet system line ---------- */
+	.sys {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-1h) var(--s-2);
+		margin: var(--s-3) 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		text-align: center;
+	}
+	.sys .st {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.sys .st :global(.body) {
+		display: inline;
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	.sys time {
+		font-size: var(--t-xs);
+		font-variant-numeric: tabular-nums;
+	}
+	.sys.flash {
+		background: var(--accbg);
+		border-radius: var(--r-sm);
+	}
+
+	/* ---------- a message that mentions you, a forward, a swipe ---------- */
+	.msg.mentioned {
+		background: color-mix(in srgb, var(--accbg) 55%, transparent);
+		box-shadow: inset var(--s-1) 0 0 var(--acc); /* raw-ok: a left bar drawn as an inset shadow, width a token */
+	}
+	.msg.mentioned:hover,
+	.msg.mentioned:focus-within {
+		background: var(--accbg);
+	}
+	.atg {
+		font-weight: var(--w-bold);
+		line-height: var(--lh-none);
+	}
+	.atmark {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		margin-inline-end: var(--s-1h);
+		color: var(--acc);
+		vertical-align: baseline;
+	}
+	.fnote {
+		margin: 0 0 var(--s-1h);
+		overflow-wrap: anywhere;
+	}
+	.fwd {
+		display: grid;
+		gap: var(--s-1);
+		padding: var(--s-1) var(--s-3);
+		border-inline-start: var(--ring-w-3) solid var(--ln2);
+	}
+	.fwd-from {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-xs);
+	}
+	.fwd-from > span:first-of-type {
+		font-weight: var(--w-semi);
+	}
+	.bubble {
+		touch-action: pan-y;
+	}
+	.msg {
+		transition:
+			background var(--dur-1) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+	.msg.swiping {
+		transition: background var(--dur-1) var(--ease-out);
+	}
+	.mcard {
+		position: fixed;
+		z-index: var(--z-menu);
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		width: min(15rem, calc(100vw - var(--s-4)));
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--card);
+		box-shadow: var(--ring-firm), var(--e-3);
+		pointer-events: none;
+	}
+	.mc-t {
+		display: grid;
+		min-width: 0;
+		font-size: var(--t-sm);
+	}
+	.mc-t span {
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		overflow-wrap: anywhere;
+	}
+	.big {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+		gap: var(--s-2);
+		margin-bottom: var(--s-3);
+	}
+	.ask-words {
+		margin: 0 0 var(--s-3);
+		padding: var(--s-2) var(--s-3);
+		border-inline-start: var(--ring-w-3) solid var(--ln2);
+		color: var(--ink2);
+		overflow-wrap: anywhere;
+		max-height: 8rem;
+		overflow: auto;
 	}
 </style>

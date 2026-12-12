@@ -31,6 +31,12 @@ export const RATE_PER_MINUTE = 8;
 export const RATE_WINDOW_MS = 60_000;
 /** Messages a screen asks for at once. */
 export const PAGE_SIZE = 60;
+/** Older messages a scroll up asks for at once (chat parity package 2). */
+export const HISTORY_PAGE = 50;
+/** Messages either side of a linked message when the page loads around it. */
+export const AROUND_SPAN = 25;
+/** Rooms one forward may go to at once. */
+export const FORWARD_MAX = 5;
 
 // ---------- reports (step 4) ----------
 
@@ -688,6 +694,60 @@ export interface MessageRow {
 	ref_id?: number | null;
 	/** Build C: when the writer last edited it (the words before stay for chat.oversee). */
 	edited_at?: string | null;
+	/** A forward's snapshot (who wrote it, where, when): JSON, written only by the forward door. */
+	fwd?: string | null;
+}
+
+/** What a forwarded message says about where it came from: a snapshot, never a live link. */
+export interface ForwardedFrom {
+	who: string;
+	room: string;
+	at: string;
+	/** What the forwarder said above it (plain words; never mentions anyone). */
+	note?: string;
+}
+
+/** Read a stored forward snapshot; anything malformed is no label at all. */
+export function parseForwarded(raw: string | null | undefined): ForwardedFrom | null {
+	if (!raw) return null;
+	try {
+		const v = JSON.parse(raw) as Partial<ForwardedFrom>;
+		return typeof v.who === 'string' && typeof v.room === 'string' && typeof v.at === 'string'
+			? {
+					who: v.who.slice(0, 40),
+					room: v.room.slice(0, 60),
+					at: v.at,
+					...(typeof v.note === 'string' && v.note ? { note: v.note.slice(0, 300) } : {})
+				}
+			: null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * The quick reactions for one person: their own most used first (unicode or team emoji), then the
+ * fixed ones to fill `n` places. Pure: the layout passes the D1 list.
+ */
+export function quickReactions(frequent: readonly string[] | undefined, n: number): string[] {
+	const out: string[] = [];
+	for (const e of [...(frequent ?? []), ...QUICK_REACTIONS]) {
+		if (e && !out.includes(e)) out.push(e);
+		if (out.length >= n) break;
+	}
+	return out;
+}
+
+/** Does this message mention the reader: by first name, @room, or @leaders when they lead. */
+export function mentionsPerson(body: string, me: string, leader = false): boolean {
+	if (!body.includes('@')) return false;
+	const names = mentionNames(body);
+	const first = me.trim().split(/\s+/)[0]?.toLowerCase();
+	return (
+		(!!first && names.includes(first)) ||
+		names.includes('room') ||
+		(leader && names.includes('leaders'))
+	);
 }
 
 /** One message as a screen gets it. First names only; the author key never leaves the server. */
@@ -727,6 +787,10 @@ export interface ChatMessage {
 	bot?: { href: string; kind: string };
 	/** Build C: the writer edited it (an "edited" mark). */
 	edited?: boolean;
+	/** When it was last edited (the mark's hover words). */
+	editedAt?: string;
+	/** A forwarded snapshot: where it came from. An edit of the original never changes this copy. */
+	fwd?: ForwardedFrom;
 	/** Build C, help-desk: the question's tag and whether it is answered. */
 	forum?: { tag: string; answered: boolean; mayMark: boolean };
 }
@@ -759,7 +823,8 @@ export function viewMessage(
 		root: m.reply_to ?? null,
 		pinned: !!m.pinned_at && state === 'shown',
 		...(m.author === HUB_AUTHOR ? { who: HUB_NAME, bot: { href: '', kind: '' } } : {}),
-		...(m.edited_at && keep ? { edited: true } : {})
+		...(m.edited_at && keep ? { edited: true, editedAt: m.edited_at } : {}),
+		...(keep && parseForwarded(m.fwd) ? { fwd: parseForwarded(m.fwd)! } : {})
 	};
 }
 

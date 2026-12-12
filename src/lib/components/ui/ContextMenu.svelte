@@ -11,6 +11,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { TYPEAHEAD_MS, placeAt, stepIndex, typeahead, type CtxItem } from '#lib/context-menu.js';
 	import Icon from '../Icon.svelte';
+	import EmojiGlyph from '../chat/EmojiGlyph.svelte';
 	import Sheet from './Sheet.svelte';
 	import { ctx, linkFallback } from './context-menu.svelte.js';
 
@@ -138,40 +139,63 @@
 {#snippet rows()}
 	{#each menu?.groups ?? [] as group, gi (gi)}
 		{#if gi > 0}<div class="sep" role="separator"></div>{/if}
-		{#each group as it (it.label)}
-			{@const role = it.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
-			<svelte:element
-				this={it.href && !it.disabled ? 'a' : 'button'}
+		{#snippet one(it: CtxItem, role: string)}
+			<button
 				{role}
-				class="it"
-				class:danger={it.danger}
-				class:off={!!it.disabled}
-				type={it.href && !it.disabled ? undefined : 'button'}
-				href={it.disabled ? undefined : it.href}
-				target={it.newTab ? '_blank' : undefined}
-				rel={it.newTab ? 'noopener' : undefined}
-				aria-checked={it.checked === undefined ? undefined : it.checked}
-				aria-disabled={it.disabled ? 'true' : undefined}
+				class="it rx"
+				type="button"
+				aria-label={it.label}
+				title={it.label}
 				data-label={it.label}
 				tabindex="-1"
 				onclick={(e: Event) => pick(e, it)}
 			>
-				{#if icons}
-					<span class="ic" aria-hidden="true">
-						{#if it.checked}
-							<Icon name="check" size={16} stroke={2.6} />
-						{:else if it.icon}
-							<Icon name={it.icon} size={16} />
-						{/if}
+				{#if it.emoji}<EmojiGlyph value={it.emoji} />{:else if it.icon}<Icon
+						name={it.icon}
+						size={18}
+					/>{/if}
+			</button>
+		{/snippet}
+		{#if group.every((i) => i.emoji || i.row)}
+			<div class="rxrow" role="presentation">
+				{#each group as it (it.label)}{@render one(it, 'menuitem')}{/each}
+			</div>
+		{:else}
+			{#each group as it (it.label)}
+				{@const role = it.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+				<svelte:element
+					this={it.href && !it.disabled ? 'a' : 'button'}
+					{role}
+					class="it"
+					class:danger={it.danger}
+					class:off={!!it.disabled}
+					type={it.href && !it.disabled ? undefined : 'button'}
+					href={it.disabled ? undefined : it.href}
+					target={it.newTab ? '_blank' : undefined}
+					rel={it.newTab ? 'noopener' : undefined}
+					aria-checked={it.checked === undefined ? undefined : it.checked}
+					aria-disabled={it.disabled ? 'true' : undefined}
+					data-label={it.label}
+					tabindex="-1"
+					onclick={(e: Event) => pick(e, it)}
+				>
+					{#if icons}
+						<span class="ic" aria-hidden="true">
+							{#if it.checked}
+								<Icon name="check" size={16} stroke={2.6} />
+							{:else if it.icon}
+								<Icon name={it.icon} size={16} />
+							{/if}
+						</span>
+					{/if}
+					<span class="txt">
+						{it.label}
+						{#if it.disabled}<span class="why">{it.disabled}</span>{/if}
 					</span>
-				{/if}
-				<span class="txt">
-					{it.label}
-					{#if it.disabled}<span class="why">{it.disabled}</span>{/if}
-				</span>
-				{#if it.hint && !menu?.sheet}<kbd class="hint">{it.hint}</kbd>{/if}
-			</svelte:element>
-		{/each}
+					{#if it.hint && !menu?.sheet}<kbd class="hint">{it.hint}</kbd>{/if}
+				</svelte:element>
+			{/each}
+		{/if}
 	{/each}
 {/snippet}
 
@@ -280,6 +304,25 @@
 	.sheet-list .it {
 		min-height: var(--btn-h-lg);
 		padding-inline: var(--s-4);
+	}
+	/* A row of quick reactions: the emoji alone, one tap each, and the whole row one tab stop away. */
+	.rxrow {
+		display: flex;
+		gap: var(--s-1);
+		padding: var(--s-1);
+	}
+	.it.rx {
+		display: grid;
+		place-items: center;
+		flex: 1 1 0;
+		min-width: 0;
+		height: var(--btn-h);
+		padding: 0;
+		font-size: var(--t-lg);
+	}
+	.sheet-list .it.rx {
+		min-height: var(--tap);
+		padding: 0;
 	}
 	.ic {
 		display: inline-flex;

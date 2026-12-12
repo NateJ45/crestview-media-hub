@@ -3,6 +3,9 @@
 //         pins), first names only, what this person may do, and a short signed socket ticket.
 //         &from=YYYY-MM-DD  "Jump to date": the first page of the room's messages from that church
 //         day, oldest first, read only through the same door (build E).
+//         &before=<id> history: up to 50 messages just before that one (a scroll up); &next=<id> the
+//         50 after it; &around=<id> the page around one message (a link to an old one). The answer
+//         says whether more (`older`, `newer`) lies either side. Same door, same checks.
 //         &info=1  also what the room's page shows (name, what this person may do, draft, crew
 //         ticket: server/chat-room-page.ts), so a room opens with one request; 404 for a thread
 //         that has no page of its own.
@@ -38,6 +41,7 @@ import {
 	votePoll,
 	listPins,
 	markRead,
+	markUnreadFrom,
 	movePictureToLibrary,
 	notifyChat,
 	postMessage,
@@ -84,11 +88,18 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 		return json({ pins: await listPins(env.DB, viewer, access, people) }, { headers: noStore });
 	const root = Number(url.searchParams.get('thread') ?? 0);
 	const day = url.searchParams.get('from');
+	const num = (k: string) => {
+		const n = Number(url.searchParams.get(k) ?? 0);
+		return Number.isSafeInteger(n) && n > 0 ? n : undefined;
+	};
 	const [view, info] = await Promise.all([
 		readMessages(env.DB, viewer, access, 0, {
 			root: Number.isSafeInteger(root) && root > 0 ? root : undefined,
 			people,
-			fromDay: isDay(day) ? day : undefined
+			fromDay: isDay(day) ? day : undefined,
+			before: num('before'),
+			next: num('next'),
+			around: num('around')
 		}),
 		url.searchParams.get('info') === '1'
 			? roomPageData(env.DB, env.BETTER_AUTH_SECRET ?? '', locals, viewer, access)
@@ -225,6 +236,11 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 				{ ok: true, message: 'Added to the media library as a draft. Fill in its details there.' },
 				{ headers: noStore }
 			);
+		}
+		case 'unread': {
+			// Mark unread from here: only this person's own read marker moves.
+			const done = await markUnreadFrom(env.DB, viewer, access, Number(b.id));
+			return done ? json({ ok: true }, { headers: noStore }) : bad(POST_WORDS.gone);
 		}
 		case 'read':
 			await markRead(env.DB, viewer, access, Number(b.last));

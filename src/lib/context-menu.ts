@@ -24,6 +24,11 @@ export interface CtxItem {
 	danger?: boolean;
 	/** A switch that is on now (Muted, Saved): ticked and said aloud. */
 	checked?: boolean;
+	/** A quick reaction: drawn as the emoji alone, in a row with the other items of its group
+	 *  (every item of a group has `emoji` or `row`). `label` is still its name ("React with 👍"). */
+	emoji?: string;
+	/** With `emoji`: an icon-only button in the same row (the "more reactions" one). */
+	row?: boolean;
 }
 
 type Maybe<T> = T | null | false | undefined;

@@ -288,7 +288,13 @@ export const KEYBINDS: readonly { keys: string[]; does: string; group?: string }
 	{ keys: ['S'], does: 'Save for later', group: 'On a message' },
 	{ keys: ['+'], does: 'Add a reaction', group: 'On a message' },
 	{ keys: ['Ctrl', 'C'], does: 'Copy the message words (nothing selected)', group: 'On a message' },
-	{ keys: ['Delete'], does: 'Take down your message', group: 'On a message' },
+	{ keys: ['Delete'], does: 'Take down your message (asks first)', group: 'On a message' },
+	{ keys: ['Shift', 'Delete'], does: 'Take down without asking', group: 'On a message' },
+	{
+		keys: ['Shift', 'click'],
+		does: 'Skip the question (take down, unpin) or keep the picker open',
+		group: 'On a message'
+	},
 	{ keys: ['Esc'], does: 'Close a picker, sheet or reply, or stop editing', group: 'Anywhere' }
 ];
 
