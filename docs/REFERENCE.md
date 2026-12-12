@@ -528,7 +528,7 @@ Three screens that call the actions `checkIn`, `trainingUpdate` and `reportProbl
 - On: the routes exist, "Report a problem" opens `/my/problem`, and `/my` gains "Check in" and "My training" rows.
 - `by` is always the signed-in rota name; the app never sends `name` or `silent`. Values are checked in `src/lib/server/forms.ts` (lengths, allowed lists, dates) and again by the hub action. A refusal keeps what was typed.
 - Check-in away dates: every Sunday from today to `CHECK_IN_LAST_DAY` (2027-03-31) plus special services on other weekdays from D1. Problem days: rows from 5 weeks back to 6 days ahead, or "Another day".
-- The problem form and the gear fault form pick today and the service on now or next by themselves (a special service by name; the fault is stored in `faults.special`, migration 0215, since `faults.service` takes only the two usual names). Change the day and the service it picked clears.
+- The problem form and the gear fault form pick today and the service on now or next by themselves (a special service by name; the fault is stored in `faults.special`, migration 0216, since `faults.service` takes only the two usual names). Change the day and the service it picked clears.
 - Tests: `src/lib/server/forms.spec.ts`.
 
 ## One-tap email links (`/go`, dormant)
