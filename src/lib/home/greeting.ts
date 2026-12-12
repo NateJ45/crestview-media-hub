@@ -59,6 +59,14 @@ export function greetingLine(i: HomeInput, persona: Persona): string {
 	if (persona === 'coordinator' && (i.phase === 'arrive' || i.phase === 'during')) {
 		return "You're coordinating today.";
 	}
+	// The Creative workspace speaks for Creative: no Photo or Video Sunday, and when the next AV
+	// one is (flow audit package 5, Creative 4).
+	if (person.workspace === 'creative') {
+		const other = data.otherNext;
+		return other
+			? `No Photo or Video Sunday yet. Your next AV Sunday is ${dayDate(other.date)}.`
+			: 'No Photo or Video Sunday yet.';
+	}
 	return 'Nothing on the rota for you right now.';
 }
 

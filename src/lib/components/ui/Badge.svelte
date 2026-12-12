@@ -16,7 +16,8 @@
 		| 'photo'
 		| 'video'
 		| 'svcC'
-		| 'svcT';
+		| 'svcT'
+		| 'worship';
 
 	let {
 		tone = 'neutral',
@@ -37,7 +38,8 @@
 		photo: ['var(--photo)', 'var(--photobg)'],
 		video: ['var(--video)', 'var(--videobg)'],
 		svcC: ['var(--svcC)', 'var(--svcCbg)'],
-		svcT: ['var(--svcT)', 'var(--svcTbg)']
+		svcT: ['var(--svcT)', 'var(--svcTbg)'],
+		worship: ['var(--worship)', 'var(--worshipbg)']
 	};
 </script>
 

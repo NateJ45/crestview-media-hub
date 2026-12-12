@@ -475,6 +475,11 @@ describe('team workspaces (AV Team and Creative in the switcher)', () => {
 		expect(workspaceLanding('av', avCreative)).toBe('/my');
 		expect(workspaceLanding('creative', avCreative)).toBe('/my/shoots');
 	});
+
+	it('with the home base on, a switch to Creative lands on the Creative home', () => {
+		expect(workspaceLanding('creative', avCreative, true)).toBe('/my');
+		expect(workspaceLanding('worship', avCreative, true)).toBe('/worship-team');
+	});
 });
 
 describe('shelved places (SHELVED_NAV)', () => {

@@ -42,6 +42,7 @@ import {
 } from '#lib/server/home-data.js';
 import { inCreativeWorkspace, workspaceFor } from '#lib/server/nav-team.js';
 import { creativeOnly } from '#lib/home/creative.js';
+import { myBandSeats } from '#lib/server/band-sundays.js';
 import { loadCreativeFacts } from '#lib/server/home-creative.js';
 import { modulesFor, type HomeModule } from '#lib/home/index.js';
 import { previewFor } from '#lib/home/preview.js';
@@ -96,6 +97,10 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 			coverForPerson(env.DB, rota, from),
 			openJobsFor(env.DB, rota, from)
 		])
+	);
+	// The person's band seats beside their AV and Creative Sundays (flow audit package 5).
+	const bandP = myBandSeats({ roles: locals.roles, key: personKey(locals), rota, today }, 27).catch(
+		() => []
 	);
 	const orderInP = rotaP.then(([sundays]) => orderArrived(env.DB, sundays.next?.date ?? null));
 	// The home base's own inputs, started once the switch answers (homeFor waits for them). Off,
@@ -249,7 +254,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 				path,
 				firstRun,
 				calendar: !!calendar,
-				creative: creativeHome
+				creative: creativeHome,
+				all: sundays
 			})
 		: null;
 	// While a service is being called the home follows it (the same state This Sunday uses).
@@ -275,6 +281,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		today,
 		// A newcomer's planned first Sunday also shows in "Your next Sundays".
 		sundays: withFirst,
+		// Band seats join "Your next Sundays" (not in the Creative workspace, which shows its own).
+		band: creativeHome ? [] : await bandP,
 		team,
 		requests,
 		cover,
@@ -313,6 +321,8 @@ async function homeFor(
 		firstRun: FirstRunState;
 		calendar: boolean;
 		creative: boolean;
+		/** Every Sunday of the person's, before the Creative workspace's filter. */
+		all: MySundaysData;
 	}
 ): Promise<{ modules: HomeModule[]; installHint: boolean; phase: HomePhase } | null> {
 	try {
@@ -369,6 +379,8 @@ async function homeFor(
 				started ?? undefined
 			)
 		]);
+		// The person's next Sunday on any rota (the unfiltered list), for the empty Creative line.
+		if (i.creative) data.otherNext = homeNext(i.all, null, i.today);
 		if (i.creative)
 			data.creative = await loadCreativeFacts(
 				env.DB,

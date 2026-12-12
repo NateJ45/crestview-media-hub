@@ -289,6 +289,17 @@ describe('what each module says', () => {
 		expect(g?.kind === 'greeting' && g.line).not.toMatch(/nothing/i);
 	});
 
+	it('in the Creative workspace, speaks for Creative and names the next AV Sunday', () => {
+		const p = {
+			...person([team('av', true), team('creative', true)]),
+			workspace: 'creative' as const
+		};
+		expect(greetingLine(run(p, data({ otherNext: { date: '2026-12-13' } })), 'av')).toBe(
+			'No Photo or Video Sunday yet. Your next AV Sunday is Sun, Dec 13.'
+		);
+		expect(greetingLine(run(p, data()), 'av')).toBe('No Photo or Video Sunday yet.');
+	});
+
 	it('has a calm line for a quiet week', () => {
 		const g = view(run(person([team('av', true)]), data()), 'greeting');
 		expect(g?.kind === 'greeting' && g.line).toBe('Nothing on the rota for you right now.');
