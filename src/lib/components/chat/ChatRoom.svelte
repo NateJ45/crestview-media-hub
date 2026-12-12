@@ -42,6 +42,7 @@
 	import PictureTile from './PictureTile.svelte';
 	import ThreadPanel from './ThreadPanel.svelte';
 	import WelcomeCard from './WelcomeCard.svelte';
+	import RoomStart from './RoomStart.svelte';
 	import CoverLines from './CoverLines.svelte';
 	import CrewTicket from './CrewTicket.svelte';
 	import CrewStatus from './CrewStatus.svelte';
@@ -475,6 +476,26 @@
 		if (embedded || waiting || barDone || !feed.loaded) return;
 		if (feed.unread > 0 && feed.openedAt !== null) waiting = feed.unread;
 	});
+	// "N new messages since 10:14": the time of the first message this person had not read, when
+	// that message is in view. After "Mark unread from here" the bar comes back from that message.
+	const sinceWords = $derived.by(() => {
+		const from = feed.openedAt ?? Number.MAX_SAFE_INTEGER;
+		const first = feed.messages.find((m) => m.id > from && !m.mine && m.state === 'shown');
+		return first ? clock(first.at) : '';
+	});
+	let heldFor: number | null = null;
+	$effect(() => {
+		// "Mark unread from here" moved the marker back: show the bar again, from that message.
+		if (feed.holdRead && feed.openedAt !== null && !embedded && feed.openedAt !== heldFor) {
+			const from = feed.openedAt;
+			heldFor = from;
+			const n = feed.messages.filter((m) => m.id > from && !m.mine && m.state === 'shown').length;
+			untrack(() => {
+				waiting = n;
+				barDone = n === 0;
+			});
+		}
+	});
 	// Posting here means the room has been read: the bar goes.
 	const posted = <T,>(sent: T): T => {
 		barDone = true;
@@ -573,11 +594,22 @@
 		await feed.setPin(id, false);
 		await loadPins();
 	}
+	// Unpin asks first, with the words in view; Shift+click skips the question.
+	let unpinning = $state<ChatMessage | null>(null);
+	let unpinOpen = $state(false);
+	function askUnpin(m: ChatMessage, e: MouseEvent) {
+		if (e.shiftKey) {
+			void unpin(m.id);
+			return;
+		}
+		unpinning = m;
+		unpinOpen = true;
+	}
 
 	function jumpTo(id: number) {
 		pinsOpen = false;
-		const el = document.getElementById(`m${id}`);
-		el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+		// The list loads the page around an old pin first, then flashes it.
+		void list?.reveal(id);
 		const u = new URL(page.url.href);
 		u.hash = `m${id}`;
 		replaceState(u, {});
@@ -586,11 +618,11 @@
 	// ---------- threads ----------
 
 	/** Reply (build A1): the bar names the person and the first words, the send carries the id. */
-	function quote(m: ChatMessage) {
+	function quote(m: ChatMessage, words?: string) {
 		composer?.quote({
 			id: m.id,
 			who: m.who.split(' ')[0],
-			words: plainWords(m.body).slice(0, 80),
+			words: (words ?? plainWords(m.body)).slice(0, 80),
 			picture: !!m.picture
 		});
 	}
@@ -734,7 +766,8 @@
 				{#if waiting > 0 && !barDone && !embedded}
 					<div class="unreadbar" role="status">
 						<span class="uw">
-							{waiting} new {waiting === 1 ? 'message' : 'messages'} since you were last here
+							{waiting} new {waiting === 1 ? 'message' : 'messages'}
+							{sinceWords ? `since ${sinceWords}` : 'since you were last here'}
 						</span>
 						<button type="button" onclick={jumpUnread}>Jump to first unread</button>
 						<button type="button" onclick={() => void markAll()}>Mark all as read</button>
@@ -748,6 +781,7 @@
 					label="{room.label} messages"
 					onreply={embedded ? undefined : openThread}
 					onquote={feed.mayPost ? quote : undefined}
+					canJumpDate={!embedded}
 					moveToLibrary={room.moveToLibrary}
 					onedit={(body) => composer?.fill(body)}
 					extra={aiOn ? aiItems : undefined}
@@ -755,6 +789,16 @@
 					personmenu={embedded ? undefined : personMenu}
 					more={hub ? (m) => hub?.actionsFor(m) ?? [] : undefined}
 				>
+					{#snippet start()}
+						<RoomStart
+							label={room.dm ? room.label : `#${heading}`}
+							sem={roomSem({ id: room.id, kind: room.kind ?? 'custom', team: room.team ?? null })}
+							seenBy={room.seenBy}
+							topic={room.topic}
+							person={room.dm && !room.dm.group && room.dm.people[0] ? room.dm.people[0] : null}
+							onperson={embedded ? undefined : openCard}
+						/>
+					{/snippet}
 					{#snippet empty()}
 						<WelcomeCard
 							label={heading}
@@ -933,6 +977,22 @@
 	</ConfirmSheet>
 {/if}
 
+<ConfirmSheet
+	bind:open={unpinOpen}
+	title="Unpin this message?"
+	confirmLabel="Unpin"
+	onconfirm={() => {
+		const m = unpinning;
+		unpinOpen = false;
+		if (m) void unpin(m.id);
+	}}
+>
+	{#if unpinning}
+		<blockquote class="pin-words">{unpinning.body.slice(0, 280)}</blockquote>
+	{/if}
+	<p>It stays in the room; it just leaves the pins. Hold Shift to skip this question.</p>
+</ConfirmSheet>
+
 <Sheet bind:open={pinsOpen} title="Pinned messages" side="right" size="tall" closeLabel="Close">
 	{#if pins.length}
 		<ul class="pinlist">
@@ -946,9 +1006,9 @@
 					{#if m.body}<MessageBody body={m.body} {me} />{/if}
 					{#if m.picture}<PictureTile picture={m.picture} />{/if}
 					<div class="acts">
-						<Button variant="quiet" size="sm" onclick={() => jumpTo(m.id)}>Show in the room</Button>
+						<Button variant="quiet" size="sm" onclick={() => jumpTo(m.id)}>Jump</Button>
 						{#if room.pin}
-							<Button variant="quiet" size="sm" onclick={() => unpin(m.id)}>Unpin</Button>
+							<Button variant="quiet" size="sm" onclick={(e) => askUnpin(m, e)}>Unpin</Button>
 						{/if}
 					</div>
 				</li>
@@ -1269,6 +1329,13 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 		text-align: center;
+	}
+	.pin-words {
+		margin: 0 0 var(--s-3);
+		padding: var(--s-2) var(--s-3);
+		border-inline-start: var(--ring-w-3) solid var(--ln2);
+		color: var(--ink2);
+		overflow-wrap: anywhere;
 	}
 	.pinlist {
 		display: grid;

@@ -1,7 +1,7 @@
 // Small pure helpers for the chat screens (components under src/lib/components/chat): church-time
 // words, the room groups of the rail and the quick switcher, and the shapes the layout hands over.
 // Nothing here talks to the server. First names only, as the server gives them.
-import { ROOM_TEAMS, type ShelfGif, type TeamEmoji } from '#lib/chat.js';
+import { ROOM_TEAMS, dayWords, type ShelfGif, type TeamEmoji } from '#lib/chat.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { HUB_CATEGORIES, hubDef } from '#lib/chat-hub.js';
 
@@ -199,6 +199,25 @@ export const fullTime = (iso: string) =>
 		hour: 'numeric',
 		minute: '2-digit'
 	});
+
+/**
+ * A message head's time: "Today at 10:14", "Yesterday at 6:02pm", then the date ("Dec 8", with the
+ * year once it is not this one). The full day and time stay in the hover title (`fullTime`).
+ */
+export function headStamp(iso: string, nowIso: string): string {
+	const day = dayWords(iso, nowIso);
+	if (day === 'Today' || day === 'Yesterday') return `${day} at ${clock(iso)}`;
+	const d = new Date(iso);
+	const sameYear =
+		d.toLocaleDateString('en-US', { timeZone: 'America/New_York', year: 'numeric' }) ===
+		new Date(nowIso).toLocaleDateString('en-US', { timeZone: 'America/New_York', year: 'numeric' });
+	return d.toLocaleDateString('en-US', {
+		timeZone: 'America/New_York',
+		month: 'short',
+		day: 'numeric',
+		...(sameYear ? {} : { year: 'numeric' })
+	});
+}
 
 /** Short "Dec 8" for a mention row older than today, else the clock. */
 export function shortWhen(iso: string, nowIso: string): string {

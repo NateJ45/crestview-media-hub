@@ -40,6 +40,19 @@
 			busy = false;
 		}
 	}
+	// The message list's day line and sticky day pill open this same sheet, on their day.
+	$effect(() => {
+		const onJump = (e: Event) => {
+			const d = (e as CustomEvent<{ day?: string }>).detail?.day;
+			messages = null;
+			problem = '';
+			day = isDay(d) ? d : '';
+			open = true;
+			if (isDay(d)) void go();
+		};
+		window.addEventListener('chat-jumpdate', onJump);
+		return () => window.removeEventListener('chat-jumpdate', onJump);
+	});
 	function show() {
 		messages = null;
 		problem = '';

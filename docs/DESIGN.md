@@ -3544,8 +3544,8 @@ The five story renderers below are built and home uses them (2026-11-30). `PageB
 - Default (no script, reduced motion): every word is `--pub-ink`. With motion and script, `.live` is added and each word is `--pub-quiet` (AA on paper, grey not invisible) until it crosses 65% of the viewport height, then eases to ink over 6% of a screen; words in a line light left to right (a 10% of a screen stagger); strong phrases light at 85%. It reverses on scroll up because it only reads the position.
 - One rAF-coalesced scroll handler, no GSAP, no pin. `litLevel` is quantised to quarters, so a word's `--lit` (0 to 100, mixed with `color-mix`) is written only when it changes.
 - Accessibility: each sentence is one visually hidden text plus `aria-hidden` word spans. A line holding a link is drawn whole through `InlineText` (no splitting, always ink) so the link stays focusable.
-- Layout: phone left aligned with 40vh after each line, so a sentence reads per screen. From 1024px a 16em centred column, 30vh between lines, and `block.photos[i]` sits behind sentence i at opacity 0.12 (`resolvePhoto`, decorative `alt=""`, `display: none` below 1024px so it never loads on phones); a missing photo draws nothing.
-- Staged hand-off (2026-12-02): the staged section has a -50svh bottom margin and the section after it (`position: relative`, `z-index: 5`, `--pub-tint`) rides up over the stage's last half screen, so the next heading arrives as the columns finish instead of after a screen of plain colour. Only under `html.js:not(.calm)`.
+- Layout: phone left aligned with 40vh after each line, so a sentence reads per screen. From 1024px a 16em centred column, 30vh between lines. The old faint photo behind each sentence (opacity 0.12) is gone (2026-12-12): with no photo that resolves this light layout is words only; with one the picture layout below takes over.
+- Staged hand-off (2026-12-02): removed 2026-12-12 with the column hand-off; the section after the statement now simply follows it (see "Statement with growing pictures").
 
 #### Jobs story (jobCards variant story)
 
@@ -3633,14 +3633,13 @@ Draws on the Dobre nav (a small dark panel that grows into a bigger one) and the
 - Phones use the same window (percent insets), so it is a wide strip across the 390px screen.
 - Pattern: Kaleida (a brief opening, then full-screen footage revealed, headline low on the frame) and Studio Alphonse (a narrow media strip that grows into a wide video).
 
-##### Statement over film with the column hand-off (2026-11-30)
+##### Statement with growing pictures (public lift step 6, 2026-12-12; replaces the column hand-off of 2026-11-30)
 
-- `statement` with at least one `photos` entry that resolves becomes a dark, full-bleed, media-backed section (it draws its own 100vw track inside the page frame). With no resolving photo it keeps the light layout unchanged. Layout: a CSS-sticky `100svh` stage in a track of (0.6 x sentences + 1.5) viewports, never pinned or snapped; one beat at a time (each sentence over its own photo, then the closing line in `pub-display-2` over the last photo), cross-fading in 500ms (the inactive beats are `inert`). Eyebrow is a plain sentence-case line at the top of the stage.
-- Words keep the word-by-word lighting, now by scroll through the sentence's slot (`sentenceLevel`): unlit `--pub-quiet-on-stage`, lit `--pub-on-stage`, over an 84% `--pub-stage` scrim (quiet text is above 4.5:1 on it even over a white pixel, in all three themes).
-- Hand-off: after the closing line, 5 columns (3 under 720px) of `--pub-tint`, the next section's colour, rise from the bottom, stepped left to right with a cubic ease-out, scrubbed by scroll (`columnRise`, `handoff`), until they cover the stage, so the jobs section seems to grow up over the photo.
-- Maths in `statement.ts` (`stageBeat`, `sentenceLevel`, `handoff`, `columnRise`, `trackProgress`), tested. One rAF-coalesced scroll handler, quantised writes, no GSAP.
-- No script or reduced motion: a plain dark section, each sentence stacked on its dimmed photo band, all words lit, no sticky, no columns.
-- Pattern: PrimeAsia Leather (large white text over a dimmed full-width photograph, then a stepped off-white field rising in columns to reveal the next section) and NRG (a dark overlay under large text blocks that appear over the image).
+- `statement` with at least one `photos` entry that resolves becomes a dark, full-bleed band on `--pub-stage` (it draws its own 100vw track inside the page frame, with the rounded top that rises over the film). With no resolving photo it keeps the light layout unchanged. Layout: the eyebrow, then for each sentence the sentence (`--pub-statement`, centred from 1024px, words lit as they cross the screen) followed by its own picture, then the closing line in `pub-display-2`. No sticky stage, no pin, no snap, no scroll runway, and no column hand-off: the section is about 1,880px tall at 1440 x 900 on home and 1,810px on `/av` (it was about 2,500 and 3,000), and about 1,740px at 375px.
+- The picture: a frame of fixed height (`--pic-h`: `clamp(15rem, 44svh, 24rem)`, `clamp(16rem, 34svh, 22rem)` from 1024px), so growing it moves nothing around it. It starts as a card (`clip-path: inset(10% 12% round --r-xl)`) and grows to the full band, corners flattening, while the picture inside settles from 1.1 to 1 scale. One rAF-coalesced scroll handler writes `--g` (0 to 1) per picture from `growLevel` in `statement.ts` (starts when the picture's top is 95% down the screen, done at 40%; eased, quantised to 1/40); CSS turns `--g` into the inset, radius and scale. No GSAP, no scrim: pictures are the real picture at full strength, nothing sits on them (the sentence is above, never over, the picture). Captions are left out; if one is added it says what and when, never who.
+- No script, reduced motion or Save-Data (`html.calm`): sentence, picture, sentence, picture at rest, every word lit, every picture full width. The card state and the lit-word colours live only under `html.js:not(.calm)`, so every sentence is in the server render at full contrast. A slot with no approved photo draws `PhotoPlaceholder`'s drawn panel; photos come only through `resolvePhoto`. Fields are unchanged (`lines`, `closing`, `photos`); `id={block.id}` stays for the Dock (`heart` on home, `why` on `/av`).
+- Maths in `statement.ts` (`litLevel`, `growLevel`), tested.
+- Patterns (step 6 references): Casa Momo "text and picture" (the words brighten, then a rounded photograph grows from half width to full bleed with its corners flattening and the picture settling inside the crop; the pattern taken), The Art of Documentary (pictures arriving around a short statement; read for pacing only, not used), Details searches "image grows to full width on scroll between text sections" (Gini, Praxis Leandra Isler: centred crop that widens between text) and "text to media transition" (Iceberg, Steven). Local UI library: `designs.jsonl` holds many expanding-image scroll sections; none copied. No new Mobbin pull: the pattern is a scroll behaviour, not a screen.
 
 ##### Jobs story: one stage, thumbnails that open (2026-11-30)
 
@@ -3689,7 +3688,7 @@ A tiny synchronous script in `src/app.html` `<head>` runs before first paint and
 
 - Hero: under `hero-open` the film is clipped to the window in CSS and the words wait; `HeroFilm` takes the same state inline in `onMount`, removes the class, and the opening plays. The poster stays in the DOM (the LCP).
 - Jobs story: the sticky stage rules key on `html.js:not(.calm)` at 1024px and up; the plain stacked chapters show otherwise.
-- "Why" statement: the sticky stage, quiet words and columns key on the same classes; the first sentence is server rendered as current.
+- "Why" statement: the growing pictures, card state and quiet words key on the same classes (`html.js:not(.calm)`); every sentence is server rendered lit.
 - Path preview: the desktop stage, the phone controls and the four small frames are all in the markup and CSS shows exactly one.
 
 ##### Rounded hand-offs between sections (2026-11-30)
@@ -5416,6 +5415,22 @@ References (patterns only): Slack's web composer (formatting row, helper row), D
 - **Edit in place:** a field with an accent ring where the words were, "Enter to save, Esc to cancel" in `--t-xs` under it; Save and Cancel buttons only under a coarse pointer.
 - **In messages:** code blocks are a `--sf2` box with a ring, mono, scrolling sideways inside itself, Copy at the corner (on hover and focus, always on touch); lists indent `--s-6`; room links are accent pills; one to three emoji alone use `--t-xl`. The focused message shows its toolbar and a 3px focus ring inside the row.
 - **Drop overlay:** one `--card` veil inset `--s-2` over the message area with an accent ring and the words "Drop to add to #room"; it ignores the pointer so the drop lands on the room.
+
+### Chat: the message list (chat parity, package 2, 2026-12-11)
+
+Copied behaviour (keys, order, timing, feedback), never either product's look.
+
+- **History:** the list opens on the latest 60; scrolling near the top, or the "Show earlier messages" button, adds pages of 50 above. A skeleton floats over the top while a page loads (it never moves a row) and the scroll position is held by the height added. The first message shows "This is the start of #room" (`RoomStart`: tile, topic, who can read it; a direct message shows the person's face and a profile button). A link to an old message loads the page around it; while you are away from the present a bar says "You're viewing older messages" with "Jump to present", and the list pages down as you scroll.
+- **Unread furniture:** "N new messages since 10:14" with Jump to first unread and Mark as read; "Jump to the latest" carries a count and an @ mark when a new message mentions you. A sticky day pill (the day of the top message) and every day line open Jump to date.
+- **Hover bar:** three quick reactions are the person's own most used (`frequentEmoji`, else the fixed three), add reaction, reply, thread, save, more. Hold Shift and the reactions swap for Copy link, Mark unread from here and (own) Take down now. Message hover keys count for 1.5 seconds after the pointer last moved, so a key never lands on a message the pointer only passed over.
+- **Right-click menu and phone sheet:** six quick reactions and "more" in one row, then Reply, Reply in thread, Forward; Copy text, Copy link; Save, Pin, Mark unread from here; Edit; the room's other items; Report; danger items last (`chat-menu.ts`). The phone sheet shows the reaction row first and Reply, Forward and Save as three large buttons. A swipe left replies (the glyph follows the finger); a double tap reacts with the first quick reaction.
+- **Take down asks first,** with the words in view; Shift+click and Shift+Delete skip the question. Unpin asks the same way.
+- **Mentions:** a person's @name is a button that opens their card, a small card shows on a half-second hover, and a message that mentions you gets a tinted wash, a left bar and an @ mark (never colour alone).
+- **Times:** "Today at 10:14am", "Yesterday at ...", then dates; the full date and time on hover; "(edited)" shows the edit time on hover.
+- **Reactions:** a changing count rolls, your own reaction pops once (neither on first paint, both off under reduced motion); Shift+click in the picker keeps it open.
+- **System lines** (hub lines) are a quiet centred line with an icon, never a bubble. Reply quotes only the selected words when some are selected.
+- **Forwarded** messages are drawn with a "Forwarded" label (who, room, time) and a note above; the copy is a snapshot.
+- **Screen readers:** the list is `role="log"`; a new message at the end is said once, politely.
 
 ### Chat: notifications and people (build B, 2026-12-05)
 
