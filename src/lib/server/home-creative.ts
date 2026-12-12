@@ -7,6 +7,8 @@ import { slotTeam } from '#lib/rota-teams.js';
 import type { CreativeFacts } from '#lib/home/creative.js';
 import { myKit } from './gear-loans.js';
 import { listShoots } from './shoots.js';
+import { listGivenTo } from './media-requests.js';
+import { openAsksFor } from './shoot-asks.js';
 import { listWeek } from './social.js';
 import { listReviews, reviewStanding } from './video-review.js';
 import type { MySundaysData } from './team-sundays.js';
@@ -29,7 +31,8 @@ export async function loadCreativeFacts(
 ): Promise<CreativeFacts> {
 	const may = { shoots: can(who.roles, 'shoots.read'), social: can(who.roles, 'social.read') };
 	const quiet = <T>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
-	const [shoots, posts, reviews, kit] = await Promise.all([
+	const onRota = !!who.rota && can(who.roles, 'team.enter');
+	const [shoots, posts, reviews, kit, given, asks] = await Promise.all([
 		may.shoots
 			? quiet(
 					listShoots(db).then(
@@ -52,7 +55,21 @@ export async function loadCreativeFacts(
 					myKit(db, who.rota).then((l) => l.map((k) => k.name)),
 					[]
 				)
-			: []
+			: [],
+		onRota && can(who.roles, 'requests.send')
+			? quiet(
+					listGivenTo(db, who.rota).then(
+						(l) => l.filter((r) => r.stage !== 'delivered' && r.stage !== 'declined').length
+					),
+					0
+				)
+			: 0,
+		onRota && may.shoots
+			? quiet(
+					openAsksFor(db, who.rota, today).then((l) => l.length),
+					0
+				)
+			: 0
 	]);
 	const jobs = new Set(
 		(sundays.next?.jobs ?? []).filter((j) => slotTeam(j.slot) === 'creative').map((j) => j.slot)
@@ -62,6 +79,8 @@ export async function loadCreativeFacts(
 		posts,
 		reviews,
 		kit,
+		given,
+		asks,
 		cards: may.shoots ? (['photo', 'video'] as const).filter((j) => jobs.has(j)) : [],
 		date: sundays.next?.date.slice(0, 10) ?? '',
 		may

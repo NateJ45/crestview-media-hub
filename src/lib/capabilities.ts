@@ -277,8 +277,9 @@ export const CAPABILITIES = {
 	'prep.read': ['volunteer', 'coordinator', 'admin', 'creative:member', 'creative:lead', 'pastor'],
 	/** Edit series, tick off what we need for a Sunday (/admin/prep). */
 	'prep.manage': ['coordinator', 'admin', 'creative:lead'],
-	/** Open the announcement loop on the projector machine (/loop). */
-	'loop.view': ['volunteer', 'coordinator', 'admin', 'pastor'],
+	/** Open the announcement loop on the projector machine (/loop). The Creative team makes the
+	 *  slides, so its members and leads see them too (flow audit package 7, 2026-12-11). */
+	'loop.view': ['volunteer', 'coordinator', 'admin', 'pastor', 'creative:member', 'creative:lead'],
 	/** Add, order and end announcement slides; download the ZIP (/admin/prep/loop). */
 	'loop.manage': ['coordinator', 'admin', 'creative:lead'],
 	/** The brand kit (/my/brand): logos, colours, fonts, templates, do and don't, voice. */

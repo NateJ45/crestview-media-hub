@@ -65,6 +65,12 @@ export type ForYouKind =
 	| 'fault-fixed'
 	// A media request you sent was delivered: hub only, never pushed.
 	| 'request-delivered'
+	// A leader gave you a media request ("Given to me" on /my/requests): hub only, never pushed.
+	| 'request-given'
+	// A leader asked you to take a spot on a shoot (Yes or No), and the answer back to the leader
+	// who asked (shoot-asks.ts). Hub only, never pushed.
+	| 'shoot-ask'
+	| 'shoot-ask-news'
 	// Borrowed kit is past its due day: a calm heads-up to the borrower, hub only, never pushed.
 	| 'kit-due'
 	| 'worship-order'
@@ -184,6 +190,9 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	fault: coord('requests', 'answer', 'alert', 'warn', 'Fault', true),
 	'fault-fixed': meta('updates', 'heads', 'check', 'acc', 'Fault fixed'),
 	'request-delivered': meta('updates', 'heads', 'check', 'acc', 'Request done'),
+	'request-given': meta('requests', 'heads', 'mail', 'photo', 'Given to you'),
+	'shoot-ask': meta('requests', 'answer', 'camera', 'photo', 'Shoot ask'),
+	'shoot-ask-news': meta('requests', 'heads', 'camera', 'photo', 'Shoot answer'),
 	'kit-due': meta('updates', 'heads', 'clock', 'acc', 'Kit due back'),
 	// The coming day's order has not come in or did not read well (worship-watch.ts): a
 	// heads-up, in the hub only, never pushed.
@@ -229,6 +238,7 @@ export function kindMeta(kind: string): KindMeta {
 export type NoticeAction =
 	| { type: 'confirm'; serviceId: string }
 	| { type: 'cover'; requestId: string }
+	| { type: 'shoot-ask'; askId: string }
 	| { type: 'swap'; swapId: string }
 	| { type: 'rsvp'; meeting: string; answer: 'yes' | 'no' | null };
 
@@ -259,6 +269,9 @@ export type NoticeTeam = 'av' | 'creative' | 'worship';
 export const KIND_TEAM: Partial<Record<ForYouKind, NoticeTeam>> = {
 	shoot: 'creative',
 	'shoot-reminder': 'creative',
+	'shoot-ask': 'creative',
+	'shoot-ask-news': 'creative',
+	'request-given': 'creative',
 	'band-seat': 'worship',
 	'band-cover': 'worship',
 	review: 'creative',

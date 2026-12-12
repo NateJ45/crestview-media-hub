@@ -13,6 +13,7 @@ import {
 	SEND_WORDS,
 	archiveRequest,
 	assignRequest,
+	listGivenTo,
 	listMine,
 	listRequests,
 	makeDraftEvent,
@@ -51,11 +52,27 @@ export const mineView = (r: MediaRequest, today: string) => ({
 	canWithdraw: r.stage === 'new'
 });
 
+/** A request a leader gave to this person: what they need to do it, the asker's first name. */
+export const givenView = (r: MediaRequest, today: string) => ({
+	...mineView(r, today),
+	from: firstName(r.requesterName),
+	canWithdraw: false
+});
+
 export async function loadMineData(locals: App.Locals, url: URL) {
 	requireCan(locals, 'requests.send', url);
 	const today = todayIso();
-	const mine = await listMine(env.DB, personKey(locals));
-	return { today, mine: mine.map((r) => mineView(r, today)) };
+	// "Given to me": a guest's typed name must never match an assignee, so rota people only.
+	const rota = can(locals.roles, 'team.enter') ? (locals.rota ?? '') : '';
+	const [mine, given] = await Promise.all([
+		listMine(env.DB, personKey(locals)),
+		listGivenTo(env.DB, rota)
+	]);
+	return {
+		today,
+		mine: mine.map((r) => mineView(r, today)),
+		given: given.map((r) => givenView(r, today))
+	};
 }
 
 /** The leaders' board: first names only, nothing from a requester's key. */

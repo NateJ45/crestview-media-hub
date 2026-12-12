@@ -4,8 +4,14 @@
 	// photo or video, spots, who has a spot and the album. A row opens the one sheet that also
 	// posts a new shoot; Archive sits in the row from 720px and at the foot of the sheet, so a
 	// phone row is the shoot and nothing else. Nothing is ever deleted.
+	// "Ask someone" (docs/REFERENCE.md "Shoot board"): an upcoming open shoot with a spot left
+	// leads its sheet with a picker of the Creative rota; the person answers Yes or No in For you
+	// and a yes is their own guarded claim. "Post a shoot" from another page links here with
+	// ?new=1, read in the page (never the load), which opens the empty sheet once.
 	import { enhance } from '$app/forms';
 	import { untrack, type ComponentProps } from 'svelte';
+	import { page } from '$app/state';
+	import { afterNavigate, replaceState } from '$app/navigation';
 	import ShotListEditor from '#lib/components/shoots/ShotListEditor.svelte';
 	import type { ShootTemplate } from '#lib/shoot-templates.js';
 	import { SITUATIONS, cleanSituations, type SituationKey } from '#lib/shot-list.js';
@@ -48,6 +54,9 @@
 			prefill?: string | null;
 			/** "Start from a template": the published list, else the built-in ones. */
 			templates?: ShootTemplate[];
+			/** "Ask someone": the Creative rota's names, and each upcoming shoot's asks. */
+			askable?: string[];
+			asks?: Record<string, { id: string; person: string; open: boolean; words: string }[]>;
 		};
 		form?: { message?: string } | null;
 	} = $props();
@@ -212,6 +221,39 @@
 		open = true;
 	}
 	const editing = $derived(data.shoots.find((s) => s.id === id));
+	// "Ask someone" shows for an open shoot still to come with a spot left.
+	const askHere = $derived(
+		!!editing &&
+			editing.status === 'open' &&
+			editing.date >= data.today &&
+			editing.claims.length < editing.needs &&
+			!!data.askable
+	);
+	const shootAsks = $derived((id && data.asks?.[id]) || []);
+	const askOptions = $derived.by(() => {
+		const holds = new Set(editing?.claims.map((c) => c.person) ?? []);
+		const waiting = new Set(shootAsks.filter((a) => a.open).map((a) => a.person));
+		return [
+			{ value: '', label: 'Pick someone' },
+			...(data.askable ?? [])
+				.filter((n) => !holds.has(n) && !waiting.has(n))
+				.map((n) => ({ value: n, label: n }))
+		];
+	});
+	let askPerson = $state('');
+	let askJob = $state('photo');
+	let asking = $state(false);
+	// "Post a shoot" from the Creative desk or the Shoots page: ?new=1 opens the empty sheet once,
+	// then leaves the address so a reload does not open it again. It waits for the page's own
+	// transition to finish first: opening the sheet mid-transition aborts it (a console error).
+	afterNavigate(async () => {
+		if (page.url.searchParams.get('new') !== '1') return;
+		await document.activeViewTransition?.finished.catch(() => {});
+		openNew();
+		const u = new URL(page.url.href);
+		u.searchParams.delete('new');
+		replaceState(u, page.state);
+	});
 	const kinds = (Object.keys(KIND_WORDS) as ShootKind[]).map((k) => ({
 		value: k,
 		label: KIND_WORDS[k]
@@ -263,6 +305,10 @@
 	rowmenu={(s) => [
 		[
 			{ label: 'Edit', icon: 'edit', onselect: () => openEdit(s) },
+			s.status === 'open' &&
+				s.date >= data.today &&
+				s.claims.length < s.needs &&
+				!!data.askable && { label: 'Ask someone', icon: 'user-plus', onselect: () => openEdit(s) },
 			!!s.albumUrl && { label: 'Open the album', icon: 'external', href: s.albumUrl, newTab: true },
 			{
 				label: s.status === 'archived' ? 'Bring back' : 'Archive',
@@ -282,6 +328,9 @@
 		{:else if col.key === 'spots'}
 			<span class="nw">{spotsWords(s)}</span>
 		{:else if col.key === 'who'}
+			{#each data.asks?.[s.id] ?? [] as a (a.id)}
+				<span class="ask-note">{a.words}</span>
+			{/each}
 			{#if s.claims.length}
 				<MarkedNames
 					under18={data.under18}
@@ -351,6 +400,74 @@
 </DataTable>
 
 <Sheet bind:open title={id ? 'Edit the shoot' : 'Post a shoot'}>
+	{#if askHere}
+		<section class="ask-someone" aria-labelledby="ask-h">
+			<h3 id="ask-h" class="ask-h">Ask someone</h3>
+			<p class="ask-hint">
+				They get a Yes or No in For you. Yes gives them the spot; No comes back to you.
+			</p>
+			{#if shootAsks.length}
+				<ul class="asked">
+					{#each shootAsks as a (a.id)}
+						<li>
+							<span>{a.words}</span>
+							{#if a.open}
+								<form method="POST" action="?/withdrawAsk" use:enhance>
+									<input type="hidden" name="ask" value={a.id} />
+									<Button
+										type="submit"
+										variant="quiet"
+										size="sm"
+										aria-label="Take back the ask to {a.person}"
+									>
+										Take back
+									</Button>
+								</form>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			<form
+				method="POST"
+				action="?/ask&id={id}"
+				class="ask-row"
+				use:enhance={() => {
+					asking = true;
+					return async ({ update, result }) => {
+						await update({ reset: false });
+						if (result.type === 'success') askPerson = '';
+						asking = false;
+					};
+				}}
+			>
+				<Field
+					label="Who"
+					id="ask-person"
+					name="person"
+					type="select"
+					options={askOptions}
+					bind:value={askPerson}
+				/>
+				{#if editing?.kind === 'both'}
+					<Field
+						label="Doing"
+						id="ask-job"
+						name="job"
+						type="select"
+						options={[
+							{ value: 'photo', label: 'Photo' },
+							{ value: 'video', label: 'Video' }
+						]}
+						bind:value={askJob}
+					/>
+				{/if}
+				<Button type="submit" variant="secondary" disabled={!askPerson || asking}>
+					{asking ? 'Asking...' : 'Ask'}
+				</Button>
+			</form>
+		</section>
+	{/if}
 	<form
 		id="shoot-form"
 		method="POST"
@@ -478,6 +595,51 @@
 </Sheet>
 
 <style>
+	.ask-someone {
+		display: grid;
+		gap: var(--s-2);
+		padding-bottom: var(--s-4);
+		margin-bottom: var(--s-4);
+		border-bottom: 1px solid var(--ln);
+	}
+	.ask-h {
+		margin: 0;
+		font-size: var(--t-md);
+		font-weight: var(--w-semi);
+	}
+	.ask-hint {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.asked {
+		display: grid;
+		gap: var(--s-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.asked li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+	}
+	.ask-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: var(--s-3);
+	}
+	.ask-row > :global(*:first-child) {
+		flex: 1 1 12rem;
+		min-width: 0;
+	}
+	.ask-note {
+		display: block;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
 	.when {
 		display: grid;
 		white-space: nowrap;

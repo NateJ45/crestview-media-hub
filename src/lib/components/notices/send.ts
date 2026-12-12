@@ -13,6 +13,8 @@ export function actionRequest(
 ): { url: string; fields: Record<string, string> } {
 	if (a.type === 'confirm') return { url: '/my?/confirm', fields: { id: a.serviceId } };
 	if (a.type === 'cover') return { url: '/my?/answer', fields: { request: a.requestId, answer } };
+	if (a.type === 'shoot-ask')
+		return { url: '/my/shoots?/answerAsk', fields: { ask: a.askId, answer } };
 	if (a.type === 'swap') return { url: '/my/swap?/answer', fields: { swap: a.swapId, answer } };
 	return { url: '/my/for-you?/rsvp', fields: { meeting: a.meeting, answer } };
 }
@@ -28,6 +30,16 @@ export async function postQuietly(url: string, fields: Record<string, string | s
 	});
 	return deserialize(await res.text());
 }
+
+/** The words on a notice's two buttons (and its menu), one place for every kind. */
+export const yesWords = (a: NoticeAction) =>
+	a.type === 'cover' || a.type === 'shoot-ask'
+		? 'Yes, I can'
+		: a.type === 'swap'
+			? 'Yes, swap'
+			: "I'll be there";
+export const noWords = (a: NoticeAction) =>
+	a.type === 'cover' || a.type === 'swap' || a.type === 'shoot-ask' ? 'No' : "Can't";
 
 /** What the row shows for a few seconds after a one-tap answer went through. */
 export function answeredWords(a: NoticeAction, answer: 'yes' | 'no'): string {

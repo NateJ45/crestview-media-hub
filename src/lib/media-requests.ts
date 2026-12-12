@@ -57,6 +57,15 @@ export const STAGE_REQUESTER_WORDS: Record<RequestStage, string> = {
 	declined: 'A leader could not take this one on.'
 };
 
+/** The same stages, said to the person a leader gave the request to ("Given to me"). */
+export const STAGE_GIVEN_WORDS: Record<RequestStage, string> = {
+	new: 'A leader gave you this. Tell them if you cannot do it.',
+	accepted: 'Yours to do. A leader moves it along as you go.',
+	doing: 'You are working on it.',
+	delivered: 'Done and handed over. Thank you.',
+	declined: 'A leader stopped this one. Nothing more to do.'
+};
+
 export const MAX_FILES = 3;
 export const FILE_BYTES = 3_000_000;
 export const LIMITS = { title: 120, details: 2000, room: 80, answer: 600 } as const;
@@ -214,3 +223,23 @@ export const canMakeEvent = (r: Pick<MediaRequest, 'kind' | 'eventId' | 'eventDa
 	r.kind === 'av' && !r.eventId && !!r.eventDate && r.stage !== 'declined';
 export const canMakeShoot = (r: Pick<MediaRequest, 'kind' | 'shootId' | 'eventDate' | 'stage'>) =>
 	r.kind === 'photos' && !r.shootId && !!r.eventDate && r.stage !== 'declined';
+
+/**
+ * The sheet's one-step button ("Accept it", "Start work", "Mark delivered"). When the person or
+ * the note in the same sheet was changed, the step saves them too (the sheet's own Save action),
+ * so nothing typed is dropped; otherwise it is a plain move. Pure, so the choice is tested.
+ */
+export function stepFields(
+	card: { id: string; answer: string; assigneeKey: string },
+	picked: { assignee: string; answer: string },
+	to: RequestStage
+): { action: '?/move' | '?/update'; fields: Record<string, string> } {
+	const changed =
+		picked.assignee !== card.assigneeKey || picked.answer.trim() !== card.answer.trim();
+	return changed
+		? {
+				action: '?/update',
+				fields: { id: card.id, stage: to, assignee: picked.assignee, answer: picked.answer }
+			}
+		: { action: '?/move', fields: { id: card.id, stage: to } };
+}

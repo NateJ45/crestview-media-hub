@@ -203,3 +203,16 @@ export const PLAYER_KEYS = [
 	{ key: 'C', does: 'Comment at this moment' },
 	{ key: '[ and ]', does: 'Jump to the previous or next comment' }
 ] as const;
+
+/**
+ * Approve with comments still open asks once (flow audit package 7): the question, or null when
+ * nothing is open and Approve goes straight through. Counts only, never who wrote them.
+ */
+export function approvePrompt(openComments: number): { title: string; body: string } | null {
+	if (openComments <= 0) return null;
+	const n = openComments === 1 ? '1 comment' : `${openComments} comments`;
+	return {
+		title: `${n} still open: approve anyway?`,
+		body: 'Approving keeps the comments. You can still resolve them, or take the approval back.'
+	};
+}

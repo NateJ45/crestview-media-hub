@@ -29,6 +29,7 @@
 		KIND_WORDS,
 		REQUEST_STAGES,
 		STAGE_WORDS,
+		stepFields,
 		type RequestKind,
 		type RequestStage
 	} from '#lib/media-requests.js';
@@ -98,7 +99,9 @@
 	async function step(c: Card, to: RequestStage) {
 		stepping = true;
 		try {
-			await save(c, to);
+			// Keeps a person or note picked in this sheet (stepFields): never dropped without a word.
+			const s = stepFields(c, { assignee, answer }, to);
+			await postMove(s.action, s.fields);
 			panel = false;
 			await invalidateAll();
 			toast.show({ message: `${c.title} moved to ${STAGE_WORDS[to]}.`, tone: 'ok' });

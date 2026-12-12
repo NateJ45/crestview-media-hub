@@ -76,8 +76,13 @@ export interface NewsRowData {
 }
 
 /** The team pills worth showing: only teams with at least one post, in a fixed order. */
-export function teamsWithPosts(items: readonly Pick<NewsRowData, 'audience'>[]): NewsTeam[] {
-	const have = new Set(items.map((n) => newsTeamOf(n.audience)));
+export function teamsWithPosts(
+	items: readonly Pick<NewsRowData, 'audience'>[],
+	always: readonly NewsTeam[] = []
+): NewsTeam[] {
+	// `always`: the reader's own teams keep their chip with no posts yet (a Creative person sees
+	// "Creative" even before the first Creative post: flow audit package 7).
+	const have = new Set<NewsTeam | null>([...items.map((n) => newsTeamOf(n.audience)), ...always]);
 	return NEWS_TEAMS.filter((t) => have.has(t));
 }
 
