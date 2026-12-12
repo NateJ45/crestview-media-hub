@@ -180,8 +180,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 		'pastor'
 	],
 	'chat.rooms.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
-	'chat.moderate': ['coordinator', 'admin', 'worship:lead'],
-	'chat.oversee': ['coordinator', 'admin', 'worship:lead'],
+	'chat.moderate': ['coordinator', 'admin', 'worship:lead', 'creative:lead'],
+	'chat.oversee': ['coordinator', 'admin', 'worship:lead', 'creative:lead'],
 	'chat.voice': [
 		'volunteer',
 		'coordinator',

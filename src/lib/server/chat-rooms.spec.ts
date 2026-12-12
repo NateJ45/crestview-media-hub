@@ -137,14 +137,13 @@ describe('who may open a team room', () => {
 });
 
 describe('custom rooms', () => {
-	it('lets a team lead make a room in their own team only, and leaders an Everyone room', async () => {
-		expect(await createRoom(db, lead, { team: 'av', title: 'Camera crew' })).toMatchObject({
-			ok: false
-		});
-		expect(await createRoom(db, lead, { team: 'everyone', title: 'All of us' })).toMatchObject({
-			ok: false
-		});
+	it('lets leaders make rooms anywhere (a Creative lead too, since 2026-12-12), never a volunteer', async () => {
+		expect((await createRoom(db, lead, { team: 'av', title: 'Camera crew' })).ok).toBe(true);
+		expect((await createRoom(db, lead, { team: 'everyone', title: 'All of us' })).ok).toBe(true);
 		expect(await createRoom(db, sam, { team: 'av', title: 'Mine' })).toMatchObject({ ok: false });
+		expect(await createRoom(db, casey, { team: 'creative', title: 'Mine' })).toMatchObject({
+			ok: false
+		});
 		const r = await createRoom(db, lead, { team: 'creative', title: 'Edit night' });
 		expect(r.ok).toBe(true);
 		if (!r.ok) return;

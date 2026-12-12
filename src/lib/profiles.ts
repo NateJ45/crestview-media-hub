@@ -217,6 +217,8 @@ export interface DirectoryPerson {
 	hidden: { picture: boolean; text: boolean } | null;
 	/** For coordinators only: there is something that could be hidden. */
 	has: { picture: boolean; text: boolean } | null;
+	/** Listed from a team row or grant, with no Roster row: `rota` is only their shown name. */
+	offRoster?: true;
 }
 
 export type DirectoryFilter = 'all' | 'coordinators' | `team:${TeamId}` | keyof typeof JOB_ICONS;

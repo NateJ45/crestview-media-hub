@@ -11,8 +11,8 @@
 //    jobs, role tags) and the contact details the directory itself would show, plus the link;
 //  - while chatMinors is off, a young person is in no room, so they are left out entirely. With
 //    it on, they look like anyone else (the directory already shows nothing that tells age).
-import { can, type AnyRole } from '#lib/capabilities.js';
-import { ROOM_TEAMS } from '#lib/chat.js';
+import { can, mayLead, type AnyRole } from '#lib/capabilities.js';
+import { ROOM_TEAMS, leadersRoomTeam } from '#lib/chat.js';
 import { faceKey, type DirectoryPerson, type Face, type Faces } from '#lib/profiles.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { getHubSettings } from './hub-settings.js';
@@ -36,6 +36,8 @@ export interface ChatPerson {
 	first: string;
 	chip: string;
 	leader: boolean;
+	/** The teams they lead (a coordinator leads AV): a Leaders room lists its own team's leads. */
+	leads: TeamId[];
 	teams: TeamId[];
 	/** Role chips (docs/REFERENCE.md "Team chat"): directory viewers get them all, others the top one. */
 	chips: RoleChip[];
@@ -110,11 +112,15 @@ export function forgetChatPeople(): void {
 }
 
 /**
- * A chat leader: a Setup C10 coordinator, or someone whose team lead role gives chat.oversee (a
- * Worship leader). Asked of the capability map, never of a role name.
+ * A chat leader: a Setup C10 coordinator, or someone whose team lead role gives chat.oversee (every
+ * team's lead: Worship and Creative). Asked of the capability map, never of a role name.
  */
 const isLeader = (d: DirectoryPerson) =>
 	d.coordinator || d.leads.some((t) => can([`${t}:lead` as AnyRole], 'chat.oversee'));
+
+/** The teams someone leads (a coordinator leads AV, whatever the directory's team rows say). */
+const leadsOf = (d: DirectoryPerson): TeamId[] =>
+	d.coordinator && !d.leads.includes('av') ? ['av', ...d.leads] : [...d.leads];
 
 const chipOf = (d: DirectoryPerson) => {
 	if (isLeader(d)) return 'Leader';
@@ -135,8 +141,12 @@ export async function chatPeople(
 	const [b, s] = await Promise.all([base(db, salt, now), getHubSettings(db)]);
 	const directory = can(viewer.roles, 'team.directory');
 	const out = new Map<string, ChatPerson>();
+	// A leader off the Roster is drawn once, under their own sign-in key (below), never also under the
+	// directory's shown name, which no presence, mention or message could ever reach.
+	const guestNames = new Set(b.guests.map((g) => shortLabel(g.name)));
 	for (const d of b.dir) {
 		if (!s.chatMinors && b.minors.has(minorKey(d.rota))) continue;
+		if (d.offRoster && guestNames.has(shortLabel(d.name))) continue;
 		const name = shortLabel(d.name);
 		const all = chipsFor({
 			leaderTags: isLeader(d) ? (d.tags.length ? d.tags : ['Leader']) : [],
@@ -151,6 +161,7 @@ export async function chatPeople(
 			first: name.split(' ')[0] ?? name,
 			chip: chipOf(d),
 			leader: isLeader(d),
+			leads: leadsOf(d),
 			teams: d.teams.filter((t) => t !== 'youth' || s.youthAccount),
 			chips: directory ? all : top ? [top] : [],
 			tone: nameTone(all),
@@ -183,6 +194,7 @@ export async function chatPeople(
 			first: name.split(' ')[0] ?? name,
 			chip: 'Leader',
 			leader: true,
+			leads: (['worship', 'creative'] as const).filter((t) => mayLead(g.roles, t)),
 			teams: [],
 			chips: [{ kind: 'leader', label: 'Leader', tone: 'acc', filled: true }],
 			tone: 'acc',
@@ -223,7 +235,7 @@ export function resolvePid(people: ReadonlyMap<string, ChatPerson>, pid: unknown
 }
 
 /** One person as a page gets them (no Roster name). */
-export type PagePerson = Omit<ChatPerson, 'teams' | 'leader'> & { group: string };
+export type PagePerson = Omit<ChatPerson, 'teams' | 'leader' | 'leads'> & { group: string };
 
 export interface PeopleGroup {
 	key: string;
@@ -289,8 +301,11 @@ export function roomKeys(
 	let keys: string[];
 	if (a.kind === 'dm') keys = a.dm?.members ?? [];
 	else if (a.kind === 'sunday') keys = [...(a.crew?.crew ?? []), ...leaderKeys(people)];
-	else if (a.kind === 'leaders' || a.kind === 'ask')
-		keys = [...leaderKeys(people), ...(a.kind === 'ask' && a.ask?.mine ? [viewerKey] : [])];
+	else if (a.kind === 'leaders') {
+		// Each Leaders room is its own team's leads (`mayLead`), so its list is too.
+		const t = leadersRoomTeam(a.roomId);
+		keys = [...people].filter(([, p]) => t !== null && p.leads.includes(t)).map(([k]) => k);
+	} else if (a.kind === 'ask') keys = [...leaderKeys(people), ...(a.ask?.mine ? [viewerKey] : [])];
 	else if (a.kind === 'thread') keys = [];
 	else if (a.team) {
 		const t = a.team;

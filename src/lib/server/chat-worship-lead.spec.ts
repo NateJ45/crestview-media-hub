@@ -199,6 +199,24 @@ describe('chat people for a Worship leader off the Roster', () => {
 		expect(leaders?.people.find((x) => x.name === 'Pat P.')?.chip).toBe('Leader');
 	});
 
+	it('a Creative lead is a Leader too, and each Leaders room lists its own team only (2026-12-12)', async () => {
+		await offRoster('u1', 'pastor.placeholder@example.org', 'worshipLead', 'Pat Placeholder');
+		await offRoster('u3', 'lens.placeholder@example.org', 'creativeLead', 'Casey Example');
+		expect((await guestLeaders(db)).map((g) => g.key).sort()).toEqual(['guest:u1', 'guest:u3']);
+		const people = await chatPeople(db, { roles: ['volunteer', 'coordinator'] }, SALT);
+		expect(people.get('guest:u3')).toMatchObject({
+			chip: 'Leader',
+			leader: true,
+			leads: ['creative']
+		});
+		const names = (a: OkAccess, key: string) =>
+			roomPeople(people, a, key).flatMap((g) => g.people.map((x) => x.name));
+		const creative = await room(guestLead('u3', ['guest', 'creative:lead']), 'leaders:creative');
+		expect(names(creative, 'guest:u3')).toEqual(['Casey E.']);
+		const worship = await room(guestLead('u1'), 'leaders:worship');
+		expect(names(worship, 'guest:u1')).toEqual(['Pat P.']);
+	});
+
 	it('is mentioned by first name and finds the mention under their own key', async () => {
 		await offRoster('u1', 'pastor.placeholder@example.org', 'worshipLead', 'Pat Placeholder');
 		const g = guestLead('u1');

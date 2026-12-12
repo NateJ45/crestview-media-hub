@@ -336,7 +336,7 @@ export const CAPABILITIES = {
 	'fieldcards.edit': ['coordinator', 'admin', 'creative:lead'],
 	// Team chat (docs/REFERENCE.md "Team chat", docs/CHAT-PLAN.md): read and write in the rooms and threads a
 	// person may be in. Which room is the room's own check (the thing a thread is about); these only
-	// say who may use chat at all. Behind the hub setting teamChat (off: 404). The Worship leader is a chat leader like a coordinator (2026-12-05); the worship team (on the Roster or off it) has chat since 2026-12-09, in its own team room.
+	// say who may use chat at all. Behind the hub setting teamChat (off: 404). Every team's leader is a chat leader like a coordinator (Worship 2026-12-05, Creative 2026-12-12); the worship team (on the Roster or off it) has chat since 2026-12-09, in its own team room.
 	// The Creative team (on the rota or off it) has chat since 2026-12-11 (flow audit, package 1), in
 	// its own team room, like the worship team; direct messages stay Roster adults only.
 	/** Chat: read. */
@@ -375,9 +375,9 @@ export const CAPABILITIES = {
 	/** Chat: rooms.manage. */
 	'chat.rooms.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
 	/** Chat: moderate. */
-	'chat.moderate': ['coordinator', 'admin', 'worship:lead'],
+	'chat.moderate': ['coordinator', 'admin', 'worship:lead', 'creative:lead'],
 	/** Chat: oversee. */
-	'chat.oversee': ['coordinator', 'admin', 'worship:lead'],
+	'chat.oversee': ['coordinator', 'admin', 'worship:lead', 'creative:lead'],
 	/** Chat: join a room's voice call (team rooms, Leaders, Sunday crew; behind chatVoice). */
 	'chat.voice': [
 		'volunteer',
