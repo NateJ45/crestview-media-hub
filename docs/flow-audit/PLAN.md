@@ -1,0 +1,287 @@
+# Flow audit plan (2026-12-11)
+
+Five walkthroughs acted as the people who use the hub and did their jobs for real, on a local
+fixture hub with placeholder people, at phone size (375 wide) and desktop size (1440 wide). Each
+counted taps, how far down the page the thing was, and whether a first-timer would know where
+they are within about three seconds. This file merges them into one plan. The detail, with
+routes and numbers for every job, is in the five reports beside it:
+
+- [AV member](av-member.md): 46 jobs, plus a newcomer, an under 18 and a parent.
+- [AV leader](av-leader.md): 33 jobs, as a leader who is not an admin.
+- [Creative](creative.md): 45 jobs, member and leader, on and off the AV Roster.
+- [Worship](worship.md): 34 jobs, band, choir, worship leader, pastor and a visitor.
+- [Admin, editor, staff and visitor](admin-visitor.md): 47 jobs.
+
+205 jobs in all, 59 findings. The earlier audits (`docs/UI-AUDIT.md`,
+`docs/HUB-AUDIT-2026-12-05.md`) were about spacing and styling; this one is about flow.
+
+## The short version
+
+1. **The weekly core is good and should not be touched.** "I'll be there" is one tap from the
+   landing page. "I can't make it" is two or three. A leader settles a drop-out in three taps
+   and the person covering answers in two. A stranger sends "I want to help with sound" in five
+   taps from `/av`.
+2. **Anyone who is not on the AV Roster gets half a hub.** Creative members and leaders added
+   on the Roles screen, most band and choir people, the worship leader, editors, church staff
+   and the pastor are bounced, with no message, from settings, their profile, chat, news and
+   more. A band member off the Roster cannot even see the Sunday they were seated on. This is
+   the biggest single problem and most of it is one allow list and one lookup.
+3. **The phone hides leader pages.** Most leader tab strips fold to "this tab plus More" at
+   phone width, so leader and admin jobs cost 4 to 6 taps on a phone against 2 or 3 at a desk.
+4. **The hub answers per team, people live across teams.** Someone in AV and the band sees only
+   AV Sundays where they land. An admin checks three queues that share rows. "Is Sunday
+   covered?" has three answers with three numbers.
+5. **Hand-offs between two people have gaps.** A new enquiry is retyped onto the Roster. A
+   worship sign-up stops at "Joined". A media request given to a member reaches them nowhere.
+   A leader cannot put anyone on a shoot.
+6. **Names collide.** "Hub settings" is two things, "the order" three, "calendar" three, and
+   away dates, onboarding lists and the band's week each live in two places.
+
+## How to read the work packages
+
+Each package below is sized to be one session and one pull request. They are in the order I
+would do them: broken things first, then the changes that help the most people each week.
+Every item says Change, Add, Merge, Move or Remove, and which report has the evidence.
+
+Items marked **check live** were seen only on the local copy and need confirming on the live
+hub (or a quiet local database) before any code changes.
+
+## 1. Let everyone in the door (off-Roster people)
+
+Who it helps: Creative members and leaders, band and choir, the worship leader, editors, church
+staff, the pastor.
+
+- **Change** the band page's lookup so a band member off the Roster sees their own seats and
+  can answer. Confirmed in code: `bandWho` in `src/lib/server/band-route.ts` uses the person's
+  display name first, but the seat is stored under `guest:<sign-in id>`. The choir does it the
+  right way. Add a test with a signed-in person who is off the Roster. (Worship 1)
+- **Add** Settings (text size, theme, notifications, calendar feed, install) and the profile
+  page to what every signed-in person may open. Today they bounce to the landing page for
+  everyone off the Roster, which also breaks the rule that Large text must always work.
+  (Worship 2, Creative 1, Admin 3)
+- **Add** the team pages that are not AV kit to Creative and Worship people off the Roster:
+  chat, news, to-dos, requests, series, own numbers, the directory. (Creative 1)
+- **Change** shoots so a Creative member can take a spot, and fix the false "All the spots are
+  taken" line. **Change** their Academy to show the Photo and Video shelves, not Sound.
+  (Creative 2)
+- **Change** every silent bounce to a one-line reason ("That page is for people on the rota").
+  **Change** the 403 and 404 pages so "Back to your Sundays" goes to the person's real home.
+  (Creative 1, Worship 11)
+- **Change** an off-Roster Creative leader's landing: today they loop on the welcome page and
+  lose the Creative workspace on leader pages. (Creative 5)
+- **Change** rows nobody can open: the staff viewer's only "Waiting for you" row links to a
+  page they may not open; the directory offers "Set up my profile" to people who cannot open
+  it. (Admin 3, Worship 2)
+- **Change** the pastor's access so the series and prep pages open (the role is meant to read
+  them) and give the pastor a frame that starts with Church overview, not the band desk.
+  (Worship 10)
+
+Decision for Nathan: this widens what Creative and Worship people off the Roster can open. I
+think that is what was always meant, but it is a capability change, so it wants a yes.
+
+## 2. Screens that show old rota data
+
+Who it helps: leaders on a Saturday night, anyone who takes back an away day.
+
+Three sessions each saw a rota write reach the database while the screens kept showing the old
+state. My reading is that these share one cause: the screens read the rota mirror, and the
+mirror only refreshes on the five-minute sync. That is an inference, not something a session
+proved, so start by confirming it.
+
+- **Change** a hub rota write to refresh the mirror for that Sunday at once. Until then, keep a
+  row's last action on it ("Riley said yes, the rota catches up in a few minutes") so a settled
+  cover does not drop back to "Find cover". (AV leader 4)
+- **Check live**, then fix: taking back an away day does not stick. The hub's away record ends
+  but the rota's away list keeps the day. Also **Change** the button from "Save 1 day" to
+  "Take back 1 day". (AV member 2)
+- **Check on a quiet database**: a Creative leader's slot save for a Sunday did not show on the
+  grid after reload. The shared test database may have caused this. (Creative, last section)
+- **Change** the Creative rota picker's red "Nobody free and trained" so it shows only when
+  that is true, and save on pick with Undo. (Creative 8)
+
+## 3. Leader pages on a phone
+
+Who it helps: every leader and the admin, on the device the hub is built for.
+
+- **Change** the folded tab strip ("this tab plus More") to the sideways-scrolling strip that
+  Overview, Requests and Prep already use, so the next tab's name peeks in. Keep "More" for
+  real overflow only. (AV leader 3, Admin 4)
+- **Merge** second rows of chips into the strip where a tab has only two children (Events and
+  Shoots, Training dates and Under 18s), so a phone page has at most two rows of navigation.
+  (AV leader 3, Creative 7)
+- **Change** the page-actions button to "Actions" so two "More" buttons never sit together
+  (seen on Emails). (Admin 4)
+- **Add** a visible "Back to AV Team" (or whichever team) at the top of the Hub settings frame
+  on a phone. Today the logo is the only way out. (AV leader 2)
+- **Change** the Emails list to fold its preview: it is 12 screens long on a phone. (Admin 11)
+
+Decision for Nathan: the house rule says at most five tabs, the rest in overflow. This keeps
+that rule at desktop and changes only how the strip folds on a phone.
+
+## 4. Sunday morning and the member's phone
+
+Who it helps: every volunteer, at the moment the hub matters most.
+
+- **Add** a row of three actions to the phone This Sunday page on your own Sunday: Checklist,
+  Something's wrong?, Save for no signal. Today help is three taps and a scroll inside the More
+  sheet, and the no-signal copy has no phone link at all. (AV member 1)
+- **Move** "Something's wrong?" to the top of the More sheet. (AV member 1)
+- **Add** the Creative brief link on the booth This Sunday page for people with a Photo or
+  Video job that day. (Creative 11)
+- **Change** the More button's badge to say what is waiting ("Chat 10"). Chat is two taps deep
+  with ten unread behind an unlabelled dot. (AV member 5)
+- **Remove** the "Go to" grid from the phone home page. It repeats the More sheet and pushes
+  "New since your last visit" and chat two screens down. (AV member 9)
+- **Change** the Worship phone bar to Overview, Band, Academy, More. Today a slot goes to the
+  order template and the band sits behind More. (Worship 6)
+- **Change** the Creative phone bar to Home, Shoots, Social. (Creative 10)
+- **Add** a short "Thanks, the leader will ask someone else" after saying No to a cover ask,
+  and never show a level-up straight after a decline. (AV member 6)
+
+Could not be judged: the live Sunday screens, "I'm here" and the problem form are switched off
+locally or shelved. Sunday morning needs one more walk on a Sunday, on the live hub.
+
+## 5. One week, across teams
+
+Who it helps: people on two teams, every leader, and the admin most of all.
+
+- **Add** band and Creative Sundays to "Your next Sundays" on the landing page and to For you,
+  with the team's colour and name. Today someone in AV and the band needs three taps to learn
+  they are singing this week. (Worship 3, Creative 4)
+- **Add** one line that answers "is Sunday covered?" at the top of Needs you, in the same words
+  and from the same count everywhere: "Sun, Dec 13: every job filled, 0 of 6 said yes".
+  Today three screens give 5/5, "6 not yet" and "5 serving". (AV leader 6)
+- **Change** the order inside Needs you so a person who is waiting (a drop-out, a new enquiry,
+  a cover ask that ran out) comes before a system check, and is never folded away on a phone.
+  A new enquiry arrived as row 8 of 9, hidden behind "Show 5 more". (AV leader 7, Admin 5)
+- **Add** an "All teams" view of Needs you for someone who leads two or more teams, each row
+  wearing its team, shared rows counted once. (Admin 1)
+- **Add** a Needs you to the Worship workspace (open seats, drop-outs, new sign-ups), at the
+  top of the worship leader's phone Overview. Worship has no queue today. (Admin 1, Worship 9)
+- **Add** yes, not answered and "can't make it" marks to seats on the band desk, and count a
+  "can't make it" as an open seat. (Worship 4)
+- **Add** a "Who's away" view for a month (Sundays down, names across). (AV leader 9)
+- **Change** the workspace switch to land on that team's home, and the Creative home and
+  Academy home to talk about Creative, not AV. (Creative 4)
+
+Decision for Nathan: should a leader land on Needs you instead of their own Sundays? The AV
+leader session thinks so. A lighter option is the one-line "Sunday covered" readout at the top
+of a leader's own landing page.
+
+## 6. Bringing a new person in
+
+Who it helps: leaders of all three teams, and the newcomer.
+
+- **Change** the enquiry card's "Add them on the Roster page" to open Add someone already
+  filled with the name, email and the job they ticked. Today both are retyped, about 14 taps on
+  a phone. (AV leader 1)
+- **Change** "Set the day and buddy" to open the Care tab, where the First Sunday block lives.
+  Confirmed in code: the link goes to `#first-sunday`, which is only on the page when that tab
+  is open. Better, put the day, job and buddy pickers on the card itself. (AV leader 1)
+- **Add** a "Bring them in" action on a Joined worship sign-up that gives the worship role and
+  then the band or choir place. Today that is three pages. **Change** the board name from "Band
+  sign-ups" to "Sign-ups": it holds the choir too. (Worship 5)
+- **Merge** the three lists of "who is on the Creative team" (the Roles team, the Creative rota
+  page, the Photo and Video training marks) into one that the grid, People, Rota health and
+  Roles all read. Today the leader cannot put their own new members on a Sunday. (Creative 3)
+- **Change** the leader's "Say yes" to a parent's link so a child added to the Roster is also
+  put on a rota, or the parent's switch says "Not on a rota yet". Today the parent's tap does
+  nothing and says nothing. (AV member 3)
+- **Merge** "Get set up" and "Getting started" into one list with one name. **Change** the tour
+  so it does not start by itself over the Sunday card. (AV member 4)
+- **Change** the sign-in page's "For people on a Crestview team rota" to include church staff.
+  (Admin 14)
+- **Change** the two public Try forms to ask in the same order, jobs first. (Admin 12)
+
+## 7. Jobs that pass between two people (Creative)
+
+Who it helps: the Creative lead and members.
+
+- **Add** "Post a shoot" to the Creative desk and the Schedule header. It is five clicks down
+  today. **Add** "Ask someone" on a shoot, like a cover ask, so a leader can fill a shoot
+  nobody has claimed. (Creative 7)
+- **Add** a "Given to me" list on the requests page and a For you item when a leader gives
+  someone a request. (Creative 6)
+- **Change** "Accept it" on a request so it keeps the person and note picked in the same sheet.
+  Today both are dropped without a word. (Creative 9)
+- **Change** Approve on a video with open comments to ask once. (Creative 9)
+- **Add** the art due date to the member's series page, a Creative chip on News, and a menu
+  route to the loop slides for Creative people. (Creative 11, 12)
+
+## 8. Where weekly work lives, and what things are called
+
+Who it helps: everyone who has asked "which one?".
+
+- **Move** weekly leader work out of "Hub settings" and into each team's Lead group: Team news,
+  Gear, Faults, Help cards (AV); Creative news and Creative emails (Creative); the song log,
+  this week's worship documents and the usual order editor (Worship). Keep Hub settings for
+  what changes once a year. Posting news from a phone is 9 taps today. (AV leader 2, Creative
+  10, Worship 7, Admin 13)
+- **Change** "Hub settings": the sidebar item with that name opens All content, and the page
+  with that name is a row near the bottom of it. One name, one place. (Admin 2)
+- **Change** "the order" to three clear names: the usual order (template), this Sunday's order
+  (files), the setlist. Hide the AV cue marks for worship people. (Worship 7)
+- **Merge** the band's "This week" and "Setlists" tabs into one page per Sunday. **Add** a
+  choir card on Overview, named for the service the choir sings. (Worship 8)
+- **Merge** the two away screens (keep "When I can't serve", link it from My details).
+  **Change** "calendar" to mean the feed only. (AV member 4, Worship)
+- **Change** the search group "Screens" to "Pages" and drop a result already shown in another
+  group. (AV member 7)
+- **Change** "Team health" in the Creative workspace to open Creative's own numbers, not AV's.
+  (Admin 8)
+- **Change** All leader pages to put the team on rows that exist per team (two "Overview", two
+  "Enquiries", two "Emails"). (Admin 6)
+- **Change** the news Publish button to say what it will do ("Publish and email 22").
+  (AV leader 8)
+- **Change** the editor's landing to All content with one line on what an editor looks after.
+  (Admin 9)
+- **Change** page saves to ask "What did you change?" on Publish only, and open the first
+  flagged section when a save fails. **Check live** first: the failed save may be a local
+  quirk. (Admin 10)
+- **Change** My jobs to open on the job you are next on. (AV member 8)
+- Small wording fixes are listed at the end of each report (AV member 12, AV leader 10,
+  Worship 11).
+
+Decision for Nathan: moving news, gear and faults out of Hub settings partly reverses the
+2026-12-09 "Lead group and Hub settings" split. Three of the five sessions ran into it
+independently, which is why I am recommending it.
+
+## Remove
+
+Gathered from the packages above, so the list of things to take away is in one place.
+
+- Every leader-facing line that points at the retired Sheet (People, Add someone, Roles,
+  Switches, Events, Logs, the enquiry card, the Care tab), and the Roles page's "Before
+  everyone can sign in" warnings that cannot be followed now. (AV leader 5, Admin 7)
+- The "Away check" page and its Needs you row, once the two away stores are settled.
+  (AV leader 5)
+- The "Go to" grid on the phone home page. (AV member 9)
+- Band from a Creative-only leader's destinations. (Creative 10)
+- Live runs and Sunday recap from All leader pages while they are shelved. (AV leader 10)
+- "Draft to check" on help cards as volunteers see them. (AV member 12)
+- The "Any job" chip on every Help row. (Worship 11)
+- The band's "This week" tab and the second away screen, once merged.
+
+## Keep as it is
+
+Each report ends with a "What works" list. The ones more than one session named:
+
+- The landing page for a volunteer: next Sunday, time, job and both answers on the first screen.
+- The Needs you decision sheet and pane, and "Fill the next gap" with reasons beside each name.
+- The shoot board and sheet, video review, and the brand kit.
+- The band desk's six Sundays across, saving on pick.
+- The public pages: every first screen says what it is, Team sign in is always in the corner,
+  and "Edit this page" is one tap for an editor.
+- Workspace switching: two taps, one place, and the frame holds on shared pages.
+- Search: it finds leader pages, help cards and gear by plain words.
+
+## What this audit did not cover
+
+- Sunday morning itself: live mode is shelved, arrivals and the problem form are off locally,
+  and the walk was on a Friday evening.
+- Email and push: there is no mail sender locally, so no email was seen.
+- The live hub: everything here is from a local copy with placeholder data. Items marked
+  "check live" need confirming there.
+- Picture and video uploads, planned publish, removing someone's access, and worship courses
+  (not seeded locally).
+- Dark theme and Large text were not walked; the automated checks cover those.
