@@ -6,6 +6,9 @@ import { untrack } from 'svelte';
 import { roomRead, roomReading } from '#lib/chat-seen.svelte.js';
 import type { ChatMessage, Reaction } from '#lib/chat.js';
 import { roomMemory } from '#lib/chat-instant-client.js';
+import { connection } from '#lib/chat-connection.svelte.js';
+import { drainQueue, type Sent } from '#lib/chat-queue.js';
+import { TYPING_CLEAR_MS, shouldSendTyping, typingFrame } from '#lib/chat-typing.js';
 
 const API = '/my/chat/api';
 const PICTURES = '/my/chat/pictures';
@@ -42,6 +45,8 @@ export interface Pending {
 	extra?: Extra;
 	/** What the pending line says about the extra ("2 files", "Poll", "Event card"). */
 	extraWords?: string;
+	/** Held in memory because the connection was down: it goes out, in order, when it is back. */
+	queued?: boolean;
 }
 
 /** What a message may carry besides words (build A2). Files are uploaded first; these are ids. */
@@ -117,6 +122,8 @@ export class Feed {
 	loadingNewer = $state(false);
 	/** "Mark unread from here" was used: this visit stops moving the read marker forward. */
 	holdRead = $state(false);
+	/** First names of the other people typing here now (the hub's answer; see `typingAsk`). */
+	typers = $state<string[]>([]);
 
 	private rev = -1;
 	private nextKey = 1;
@@ -124,6 +131,13 @@ export class Feed {
 	private timer: ReturnType<typeof setInterval> | undefined;
 	private base: string | undefined;
 	private watching = false;
+	private stopBack: (() => void) | null = null;
+	private retryTimer: ReturnType<typeof setTimeout> | undefined;
+	private retries = 0;
+	private flushing = false;
+	private typingSentAt: number | null = null;
+	private typingClear: ReturnType<typeof setTimeout> | undefined;
+	private typingAskedAt = 0;
 
 	constructor(
 		readonly room: string,
@@ -167,6 +181,10 @@ export class Feed {
 		this.watching = watch;
 		void this.load(true);
 		if (watch) {
+			// The connection is back (the browser or the socket): read once more, send what waited.
+			this.stopBack = connection.onBack(() => {
+				void this.load().then(() => this.flush());
+			});
 			this.timer = setInterval(
 				() => document.visibilityState === 'visible' && void this.load(),
 				POLL_MS
@@ -175,11 +193,19 @@ export class Feed {
 	}
 
 	stop() {
+		this.stopped = true;
+		this.stopTyping();
 		this.ws?.close(1000, 'bye');
 		this.ws = null;
 		clearInterval(this.timer);
+		clearTimeout(this.retryTimer);
+		clearTimeout(this.typingClear);
 		this.timer = undefined;
+		this.stopBack?.();
+		this.stopBack = null;
+		if (this.watching) connection.leave();
 	}
+	private stopped = false;
 
 	async load(first = false): Promise<Reply | null> {
 		try {
@@ -221,12 +247,13 @@ export class Feed {
 			this.oversee = !!d.oversee;
 			this.pin = d.pin;
 			this.loaded = true;
-			if (first) {
-				this.openedAt = d.readUpTo;
-				if (this.watching) this.connect(d.ticket);
-			}
+			if (first) this.openedAt = d.readUpTo;
+			// Every read may carry a fresh ticket: a dropped socket is opened again from it.
+			if (this.watching) this.connect(d.ticket);
 			this.rev = d.rev;
 			this.loads += 1;
+			// The hub answered, so the connection is up: whatever waited can go.
+			if (this.pending.some((p) => p.queued)) void this.flush();
 			return d;
 		} catch {
 			// Offline: the next nudge or poll tries again.
@@ -243,15 +270,85 @@ export class Feed {
 		} catch {
 			return;
 		}
-		this.ws.onmessage = (e) => {
+		const ws = this.ws;
+		ws.onopen = () => {
+			this.retries = 0;
+			connection.socket(true);
+		};
+		ws.onmessage = (e) => {
 			try {
 				const m = JSON.parse(String(e.data));
-				if (m.type === 'chat' && typeof m.rev === 'number' && m.rev !== this.rev) void this.load();
+				if (m.type === 'chat' && typeof m.rev === 'number' && m.rev !== this.rev) {
+					void this.load();
+					// A message landed: whoever was typing has sent it (or stopped).
+					if (this.typers.length) void this.typingAsk();
+				}
+				// Someone is typing here. No person comes with the signal: ask the hub who.
+				if (m.type === 'typing' && m.room === this.room) void this.typingAsk();
 			} catch {
 				// Not ours.
 			}
 		};
-		this.ws.onclose = () => (this.ws = null);
+		ws.onclose = () => {
+			if (this.ws === ws) this.ws = null;
+			if (this.stopped || !this.watching) return;
+			connection.socket(false);
+			// Try again soon (2, 4, 8 then every 15 seconds): the next read brings a fresh ticket.
+			clearTimeout(this.retryTimer);
+			const wait = Math.min(2_000 * 2 ** this.retries, 15_000);
+			this.retries += 1;
+			this.retryTimer = setTimeout(() => void this.load(), wait);
+		};
+	}
+
+	// ---------- the typing indicator ----------
+
+	private async typingCall(mode: 'on' | 'off' | 'read'): Promise<string[] | null> {
+		try {
+			const res = await fetch('/my/chat/presence', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ op: 'typing', room: this.room, mode })
+			});
+			if (!res.ok) return null;
+			return ((await res.json()) as { typing?: string[] }).typing ?? [];
+		} catch {
+			return null;
+		}
+	}
+	private sayTyping() {
+		if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(typingFrame(this.room));
+	}
+	/** Ask the hub who is typing (at most about every second) and clear the line after 8 seconds. */
+	async typingAsk() {
+		const now = Date.now();
+		if (now - this.typingAskedAt < 1_000) return;
+		this.typingAskedAt = now;
+		const names = await this.typingCall('read');
+		if (names) this.setTypers(names);
+	}
+	setTypers(names: string[]) {
+		this.typers = names;
+		clearTimeout(this.typingClear);
+		if (names.length) this.typingClear = setTimeout(() => (this.typers = []), TYPING_CLEAR_MS);
+	}
+	/** A key was pressed in the field: say so at most every 5 seconds. Nothing but the room goes out. */
+	typing() {
+		if (this.thread || !this.watching || this.stopped) return;
+		const now = Date.now();
+		if (!shouldSendTyping(this.typingSentAt, now)) return;
+		this.typingSentAt = now;
+		void this.typingCall('on').then((names) => {
+			if (names === null) return;
+			this.sayTyping();
+			this.setTypers(names);
+		});
+	}
+	/** The field emptied or the message went: clear it for the others at once. */
+	stopTyping() {
+		if (this.typingSentAt === null) return;
+		this.typingSentAt = null;
+		void this.typingCall('off').then((names) => names && this.sayTyping());
 	}
 
 	post(body: Record<string, unknown>) {
@@ -444,6 +541,26 @@ export class Feed {
 		return p ? this.deliver(p) : null;
 	}
 
+	/** Send what waited for the connection, oldest first; one at a time, never overtaking. */
+	async flush(): Promise<void> {
+		if (this.flushing || connection.offline) return;
+		this.flushing = true;
+		try {
+			await drainQueue(this.pending, async (p) => {
+				const a = await this.attempt(p);
+				if (a.r === 'refused') {
+					// Nobody is looking at the field now: keep the words on the page to try again or edit.
+					p.queued = false;
+					p.failed = true;
+					return 'refused';
+				}
+				return a.r;
+			});
+		} finally {
+			this.flushing = false;
+		}
+	}
+
 	/** Drop a pending line (the person chose Edit); its words go back to the field. */
 	discard(key: number) {
 		const p = this.pending.find((x) => x.key === key);
@@ -465,7 +582,24 @@ export class Feed {
 	}
 
 	private async deliver(p: Pending): Promise<SendResult> {
+		const a = await this.attempt(p);
+		if (a.r === 'sent') return { ok: true, ...(typeof a.id === 'number' ? { id: a.id } : {}) };
+		// Held for the connection: the line stays on the page and goes out, in order, when it is back.
+		if (a.r === 'queued') return { ok: true };
+		// A refusal the person can fix (too long, going quickly) goes back into the field.
+		this.discard(p.key);
+		return { ok: false, message: a.message, keep: false };
+	}
+
+	/** One try at sending a pending line: sent, held for the connection, or refused with words. */
+	private async attempt(
+		p: Pending
+	): Promise<{ r: 'sent'; id?: number } | { r: 'queued' } | { r: 'refused'; message: string }> {
 		p.failed = false;
+		if (connection.offline) {
+			p.queued = true;
+			return { r: 'queued' };
+		}
 		try {
 			const res = p.picture
 				? await this.postPicture(p as Pending & { picture: NonNullable<Pending['picture']> })
@@ -478,21 +612,17 @@ export class Feed {
 					});
 			if (res.ok) {
 				const sent = (await res.json().catch(() => null)) as { id?: number } | null;
+				p.queued = false;
 				await this.load();
 				this.discard(p.key);
-				return { ok: true, ...(typeof sent?.id === 'number' ? { id: sent.id } : {}) };
+				this.stopTyping();
+				return { r: 'sent', ...(typeof sent?.id === 'number' ? { id: sent.id } : {}) };
 			}
-			const why = await messageOf(res);
-			// A refusal the person can fix (too long, going quickly) goes back into the field.
-			this.discard(p.key);
-			return { ok: false, message: why ?? 'That did not send. Try again.', keep: false };
+			return { r: 'refused', message: (await messageOf(res)) ?? 'That did not send. Try again.' };
 		} catch {
-			p.failed = true;
-			return {
-				ok: false,
-				message: 'That did not send. Check your connection, then try again.',
-				keep: true
-			};
+			// No answer at all: hold it for the connection rather than lose it.
+			p.queued = true;
+			return { r: 'queued' };
 		}
 	}
 

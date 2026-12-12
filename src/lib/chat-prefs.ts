@@ -84,9 +84,10 @@ export const LEVEL_WORDS: Record<Level, string> = {
 
 /** Mute lengths offered beside a room. `forever` is "until I turn it back on". */
 export const MUTES = [
+	{ value: '15m', label: 'For 15 minutes' },
 	{ value: '1h', label: 'For 1 hour' },
 	{ value: '8h', label: 'For 8 hours' },
-	{ value: 'tomorrow', label: 'Until tomorrow' },
+	{ value: '24h', label: 'For 24 hours' },
 	{ value: 'forever', label: 'Until I turn it back on' }
 ] as const;
 export type MuteChoice = (typeof MUTES)[number]['value'] | 'off';
@@ -95,8 +96,11 @@ export type MuteChoice = (typeof MUTES)[number]['value'] | 'off';
 export function muteUntil(choice: unknown, now = new Date()): string | null | undefined {
 	if (choice === 'off') return null;
 	if (choice === 'forever') return 'forever';
+	if (choice === '15m') return new Date(now.getTime() + 15 * 60_000).toISOString();
 	if (choice === '1h') return new Date(now.getTime() + 3_600_000).toISOString();
 	if (choice === '8h') return new Date(now.getTime() + 8 * 3_600_000).toISOString();
+	if (choice === '24h') return new Date(now.getTime() + 24 * 3_600_000).toISOString();
+	// "Until tomorrow" stays understood for an older screen; the lists no longer offer it.
 	if (choice === 'tomorrow') {
 		const t = new Date(now);
 		t.setUTCDate(t.getUTCDate() + 1);
@@ -248,7 +252,27 @@ export const sectionOf = (key: string | undefined): SettingsSection | undefined 
 
 /** Keys that work in chat, shown on Keybinds and in the "?" sheet. */
 export const KEYBINDS: readonly { keys: string[]; does: string; group?: string }[] = [
-	{ keys: ['Ctrl', 'K'], does: 'Jump to a room or person', group: 'Moving around' },
+	{
+		keys: ['Ctrl', 'K'],
+		does: 'Jump to a room or person (@ for people, # for rooms; Enter at once goes back)',
+		group: 'Moving around'
+	},
+	{
+		keys: ['F6'],
+		does: 'Move between the room list, messages, message bar and people',
+		group: 'Moving around'
+	},
+	{ keys: ['Shift', 'F6'], does: 'Move back between those parts', group: 'Moving around' },
+	{
+		keys: ['↑ / ↓'],
+		does: 'In the room list or the people list, move to the next row',
+		group: 'Moving around'
+	},
+	{
+		keys: ['→ / ←'],
+		does: "In the room list, reach a row's own button and come back",
+		group: 'Moving around'
+	},
 	{ keys: ['Alt', '↑ / ↓'], does: 'Go to the room above or below', group: 'Moving around' },
 	{
 		keys: ['Alt', 'Shift', '↑ / ↓'],

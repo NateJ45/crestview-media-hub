@@ -88,9 +88,13 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 					preview: d.preview,
 					...(d.pinned ? { pinned: true } : {}),
 					...(d.hidden ? { hidden: true } : {}),
+					...(d.muteUntil ? { muteUntil: d.muteUntil } : {}),
+					...(d.draft ? { draft: true } : {}),
 					people: d.others.flatMap((k) => {
 						const p = people.get(k);
-						return p ? [{ pid: p.pid, name: p.name, first: p.first, face: p.face }] : [];
+						return p
+							? [{ pid: p.pid, name: p.name, first: p.first, face: p.face, status: p.status }]
+							: [];
 					})
 				})) ?? null
 		},

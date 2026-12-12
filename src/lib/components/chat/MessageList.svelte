@@ -860,7 +860,14 @@
 			{@render empty?.()}
 		{/if}
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-		<div class="logbox" role="log" aria-live="off" aria-label={label} onpointerover={overMention}>
+		<div
+			class="logbox"
+			role="log"
+			aria-live="off"
+			aria-label={label}
+			data-chat-region="messages"
+			onpointerover={overMention}
+		>
 			<ol class="msgs">
 				{#each placed as p (p.m.id)}
 					{@const m = p.m}
@@ -1213,6 +1220,19 @@
 									<Icon name="alert" size={14} />
 									<span>Not sent</span>
 									<button type="button" class="link" onclick={() => retry(p.key)}>Try again</button>
+									<button
+										type="button"
+										class="link"
+										onclick={() => {
+											onedit(p.body);
+											feed.discard(p.key);
+										}}
+									>
+										Edit
+									</button>
+								{:else if p.queued}
+									<Icon name="clock" size={14} />
+									<span>Waiting for the connection</span>
 									<button
 										type="button"
 										class="link"

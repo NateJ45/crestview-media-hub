@@ -5437,6 +5437,19 @@ Copied behaviour (keys, order, timing, feedback), never either product's look.
 - **Forwarded** messages are drawn with a "Forwarded" label (who, room, time) and a note above; the copy is a snapshot.
 - **Screen readers:** the list is `role="log"`; a new message at the end is said once, politely.
 
+### Chat: the room list, switcher and connection (chat parity, package 3, 2026-12-12)
+
+Copied behaviour (keys, order, timing, feedback), never either product's look.
+
+- **Rail rows:** the name goes bold with a dot for plain unread; unread that names you is an @ count in the button colours, apart from it (never red: red is status only). A pencil beside a room with a draft, a struck bell and the lightest ink the kit allows (`--ink3`, never opacity) for a muted room, so contrast stays AA. A fold (chevron) is remembered per person.
+- **"New mentions" and "New unreads":** a pill over the top or bottom edge of the list while such a room is scrolled out of view, mentions first; it fades in with `expand` and scrolls smoothly (instantly under reduced motion).
+- **Direct message rows:** 32px face, or two 24px faces overlapped for a group, then name and one quiet line (people count, last words). The hide button replaces the dot on hover and focus and is always there under a finger, where the row keeps a 44px gap for it.
+- **Jump to:** one field, one list; the first row after opening is the room you came from, tagged "Back to this one". An @ count or unread pill ends each row. Hint line: up, down, Enter, @ people, # rooms, Esc.
+- **Typing line:** one line high (`--s-5`), always there so the list never moves; words only, no animation; `aria-live="polite"`.
+- **Connection bar:** a slim neutral row (`--sf2`, ink words, a clock glyph) spanning the whole Chat frame under the top, in at `expand` pace; on a phone it sits over the room list or the room. Not red.
+- **Waiting messages:** a line you sent while offline stays in the list dimmed with "Waiting for the connection" and Edit.
+- **Keyboard:** one Tab press shows the focus ring; each of the three lists is one Tab stop; F6 moves between the four parts.
+
 ### Chat: notifications and people (build B, 2026-12-05)
 
 - **Chips** carry a word always: a leader tag, the team, a trained job (filled) or a learning job (outlined, "Sound, learning"), "New" (outlined). Hues come from the shared `data-hue` tokens through `hueOf`; never red or green, and the member list shows only the top chip. A name takes that chip's hue.

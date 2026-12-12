@@ -3,6 +3,11 @@
 //        with the presence of the people this person may see: the room's people when `room` is
 //        given and `accessForRoom` opens it, and the other people in their direct messages.
 //   POST {op: 'invisible', on}  the person's own Invisible choice (shows them as offline).
+//   POST {op: 'typing', room, mode}  the typing indicator (chat parity, package 3). mode 'on' says
+//        "I am typing here" (the moment is kept on the heartbeat row), 'off' clears it, 'read' only
+//        asks. Every mode answers with the first names of the OTHER people typing in that room, for
+//        people this person may already see there (`accessForRoom`, never someone they muted).
+//        The socket's own typing signal carries no person: it only tells screens to ask here.
 // The person is always `locals`. The answer is keyed by opaque ids, never names.
 import { error, json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
@@ -14,9 +19,12 @@ import {
 	heartbeat,
 	presenceFor,
 	setInvisible,
+	setTyping,
+	typingKeys,
 	viewerOf
 } from '#lib/server/chat.js';
 import { chatPeople, roomKeys } from '#lib/server/chat-people.js';
+import { mutedKeys } from '#lib/server/chat-notify.js';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
@@ -31,6 +39,25 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 	if (b?.op === 'invisible') {
 		if (!(await setInvisible(env.DB, viewer, b.on === true))) error(404, 'Not found');
 		return json({ ok: true, invisible: b.on === true }, { headers: noStore });
+	}
+	if (b?.op === 'typing') {
+		if (!isRoomId(b.room)) error(400, 'Unknown request');
+		const a = await accessForRoom(env.DB, viewer, b.room);
+		if (!a.ok) error(404, 'Not found');
+		if (b.mode === 'on' || b.mode === 'off') {
+			// A refusal (a room they may read but not post in) is the same quiet empty answer.
+			await setTyping(env.DB, viewer, b.room, b.mode === 'on');
+		}
+		const [people, muted, typing] = await Promise.all([
+			chatPeople(env.DB, viewer, env.BETTER_AUTH_SECRET ?? ''),
+			mutedKeys(env.DB, viewer).catch(() => new Set<string>()),
+			typingKeys(env.DB, viewer, a.roomId)
+		]);
+		const seen = new Set(roomKeys(people, a, viewer.key));
+		const names = typing
+			.filter((k) => seen.has(k) && !muted.has(k))
+			.flatMap((k) => (people.get(k)?.first ? [people.get(k)!.first] : []));
+		return json({ typing: names }, { headers: noStore });
 	}
 	if (b?.op !== 'beat') error(400, 'Unknown request');
 	if (!(await heartbeat(env.DB, viewer, b.active === true))) error(404, 'Not found');
