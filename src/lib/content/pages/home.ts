@@ -137,7 +137,7 @@ export function homePage(): PageMeta {
 							'Ask anything, as often as you like'
 						],
 						time: '{streamTimes}',
-						photo: 'media:creative-worship-side-profile'
+						photo: 'media:life-souper-02'
 					}),
 					step({
 						title: 'After',
