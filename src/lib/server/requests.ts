@@ -519,7 +519,7 @@ export async function answerRequest(
 	if (answer === 'no') {
 		await close(d.db, id, 'no', `${rota} said no`, now);
 		await audit(d.db, rota, 'requestNo', { id });
-		return { ok: true, message: `Thanks for letting us know. ${r.askedBy} will ask someone else.` };
+		return { ok: true, message: `Thanks. ${r.askedBy} will ask someone else.` };
 	}
 
 	const s = await getService(d.db, r.serviceId);

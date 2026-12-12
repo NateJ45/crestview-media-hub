@@ -25,6 +25,7 @@ import { isKitLeader } from '#lib/server/kit-access.js';
 import { shootViews, timeWords } from '#lib/shoots.js';
 import { loadPipelines } from '#lib/server/shoot-pipeline.js';
 import { spotsForShoots } from '#lib/server/shot-spots.js';
+import { ANSWER_WORDS, answerShootAsk, openAsksFor } from '#lib/server/shoot-asks.js';
 import { TICK_WORDS, setShotTick, tickView, ticksForShoots } from '#lib/server/shot-ticks.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -46,7 +47,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			[...v0.upcoming, ...v0.mine].map((s) => s.id)
 		);
 	});
-	const [all, kit, where, chat, tickRows] = await Promise.all([
+	const [all, kit, where, chat, tickRows, asks] = await Promise.all([
 		allP,
 		kitBoard(env.DB, rota, isKitLeader(locals.roles)),
 		// The spots a leader chose for each open shoot (places only, one query).
@@ -60,7 +61,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		// "Talk about this": only when team chat is on and this person may use it. The thread's
 		// own JSON door re-checks the shoot itself.
 		chatAvailable(env.DB, viewerOf(locals)),
-		ticksP
+		ticksP,
+		// A leader asked this person to take a spot ("Ask someone"): answered at the top.
+		openAsksFor(env.DB, rota, today)
 	]);
 	const v = shootViews(all, rota, today);
 	// Only first names of the people who hold a spot; the full rota name, and an off-rota person's
@@ -110,7 +113,16 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		pipelines,
 		canManage: can(locals.roles, 'shoots.manage'),
 		canClaim,
-		chat
+		chat,
+		asks: asks.map((a) => ({
+			id: a.id,
+			shootId: a.shootId,
+			title: a.title,
+			date: a.date,
+			when: timeWords({ start: a.start, endTime: null }),
+			job: a.job,
+			by: a.askedBy.split(/\s+/)[0] ?? ''
+		}))
 	};
 };
 
@@ -124,6 +136,22 @@ export const actions: Actions = {
 		const r = await claimShoot(env.DB, id, rota, String(f.get('job') ?? '') || null, todayIso());
 		if (!r.ok) return fail(400, { id, message: CLAIM_WORDS[r.reason] });
 		return { id, done: 'claimed' as const };
+	},
+	/** Yes or No to a leader's ask (For you and the top of this page). The person is locals.rota. */
+	answerAsk: async ({ request, locals, url }) => {
+		requireCan(locals, 'shoots.read', url);
+		const { rota } = requireCan(locals, 'team.enter', url);
+		const f = await request.formData();
+		const yes = String(f.get('answer') ?? '') === 'yes';
+		const r = await answerShootAsk(env.DB, String(f.get('ask') ?? ''), rota, yes, todayIso());
+		if (!r.ok) return fail(400, { message: ANSWER_WORDS[r.reason] });
+		return {
+			done: 'answered' as const,
+			message:
+				r.status === 'yes'
+					? 'You have the spot. It is under Mine.'
+					: 'Thanks for saying. The leader will ask someone else.'
+		};
 	},
 	unclaim: async ({ locals, url }) => {
 		requireCan(locals, 'shoots.read', url);

@@ -21,5 +21,5 @@
 			<Button icon="plus" onclick={() => (asking = true)}>Ask for something</Button>
 		{/snippet}
 	</PageHeader>
-	<MyRequests mine={data.mine} {form} bind:open={asking} rail />
+	<MyRequests mine={data.mine} given={data.given} {form} bind:open={asking} rail />
 </div>

@@ -128,6 +128,38 @@ export async function listMine(db: D1Database, key: string): Promise<MediaReques
 	return withFiles(db, results);
 }
 
+/** Live requests a leader gave to this person (their rota name), newest given first. */
+export async function listGivenTo(db: D1Database, rota: string): Promise<MediaRequest[]> {
+	if (!rota) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT * FROM media_requests WHERE assignee = ? AND archived_at IS NULL
+			 ORDER BY COALESCE(assigned_at, created_at) DESC LIMIT 100`
+		)
+		.bind(rota)
+		.all<Row>();
+	return withFiles(db, results);
+}
+
+/** Requests given to this person since `since` and not finished yet: For you items (hub only). */
+export async function givenFor(
+	db: D1Database,
+	rota: string,
+	since: string
+): Promise<{ id: string; title: string; at: string }[]> {
+	if (!rota) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT id, title, assigned_at AS at FROM media_requests
+			 WHERE assignee = ? AND assigned_at >= ? AND archived_at IS NULL
+			   AND stage NOT IN ('delivered', 'declined')
+			 ORDER BY assigned_at DESC LIMIT 10`
+		)
+		.bind(rota, since)
+		.all<{ id: string; title: string; at: string }>();
+	return results;
+}
+
 export async function getRequest(db: D1Database, id: string): Promise<MediaRequest | null> {
 	const r = await db.prepare(`SELECT * FROM media_requests WHERE id = ?`).bind(id).first<Row>();
 	return r ? (await withFiles(db, [r]))[0] : null;
@@ -238,15 +270,17 @@ export async function requestFile(
 	file: RequestFile;
 	requestId: string;
 	requesterKey: string;
+	/** Who has it (a rota name), so they can open the brief's pictures too. */
+	assignee: string | null;
 	body: ReadableStream;
 } | null> {
 	const f = await db
 		.prepare(
-			`SELECT f.id, f.request_id, f.name, f.mime, f.bytes, r.requester_key AS rk
+			`SELECT f.id, f.request_id, f.name, f.mime, f.bytes, r.requester_key AS rk, r.assignee AS who
 			 FROM media_request_files f JOIN media_requests r ON r.id = f.request_id WHERE f.id = ?`
 		)
 		.bind(fileId)
-		.first<FileRow & { rk: string }>();
+		.first<FileRow & { rk: string; who: string | null }>();
 	if (!f) return null;
 	const obj = await bucket.get(`requests/${f.request_id}/${f.id}`);
 	if (!obj) return null;
@@ -254,6 +288,7 @@ export async function requestFile(
 		file: { id: f.id, name: f.name, mime: f.mime, bytes: f.bytes },
 		requestId: f.request_id,
 		requesterKey: f.rk,
+		assignee: f.who,
 		body: obj.body
 	};
 }
@@ -331,9 +366,14 @@ export async function assignRequest(
 	const who = person.trim();
 	if (who && !candidates.includes(who))
 		return { ok: false, message: 'Pick someone from the list.' };
+	// assigned_at moves only when the person changes ("Given to me" and its For you item), so a
+	// Save that leaves them alone does not tell them again.
 	const r = await db
 		.prepare(
-			`UPDATE media_requests SET assignee = ?, updated_at = ? WHERE id = ? AND archived_at IS NULL`
+			`UPDATE media_requests SET
+			   assigned_at = CASE WHEN ?1 IS NULL THEN NULL WHEN assignee IS ?1 THEN assigned_at ELSE ?2 END,
+			   assignee = ?1, updated_at = ?2
+			 WHERE id = ?3 AND archived_at IS NULL`
 		)
 		.bind(who || null, now.toISOString(), id)
 		.run();

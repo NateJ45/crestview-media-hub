@@ -157,6 +157,9 @@
 							I can't make it
 						</Button>
 					{/if}
+					<!-- The order is reached from each band Sunday since it left the phone bar (flow audit
+					     2026-12-11): the usual order, the same page as Overview's header button. -->
+					<Button variant="quiet" icon="list" href="/worship-team/order">Order of service</Button>
 				</div>
 				{#if asking === s.serviceKey && !declined}
 					<div class="band-sheet">

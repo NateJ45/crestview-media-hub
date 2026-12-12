@@ -46,6 +46,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		inTurn,
 		canEdit: can(locals.roles, 'rota.edit', 'creative'),
 		canApprove: can(locals.roles, 'swaps.approve', 'creative'),
+		// "Post a shoot" in the header: the shoot board's own form (/admin/shoots?new=1).
+		canPostShoot: can(locals.roles, 'shoots.manage'),
 		loadedAt: Date.now()
 	};
 };

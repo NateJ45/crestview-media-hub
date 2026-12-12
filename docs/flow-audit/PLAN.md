@@ -132,6 +132,24 @@ Done (PR 803, the component half): the strip scrolls sideways on a phone with ev
 
 Who it helps: every volunteer, at the moment the hub matters most.
 
+**Done 2026-12-11 (PR 804).** Everything listed shipped. This Sunday's lead card on a phone has
+the row of three (Checklist with its count, Something's wrong?, Save for no signal); the dock that was
+only the checklist is gone, so nothing shows twice. "Something's wrong?" is the first row of More. A
+booth page with a Photo or Video job that day shows "Creative brief" beside "My field card" (the field
+card was missing there too: the booth boards hold only booth seats, so the job is now read from the
+person's own jobs). More's badge reads "Chat 10" and its spoken label names each thing; For you no
+longer counts on More in the team frame, where it is the bell. The cover No says "Thanks. Pat will ask
+someone else." in a toast, and `overlays.declined()` holds every moment back for a minute after any no
+(wired to the cover ask; a swap's "Not for me" and a rehearsal's "Can't make it" can call it too).
+Bars: Worship is Overview, Band, Academy (Order under More, on Overview's button and on each band
+Sunday card; it takes the slot back for anyone with no Band item); Creative with Sundays is My Sundays,
+Shoots, Social. Decided overnight, check: (a) the Creative "Home" slot is `/my`, which keeps its menu
+name "My Sundays" in the bar rather than a second name for one page; (b) "Go to" is kept from 1024px,
+moved after the personal blocks, and never drawn under 1024px, where the phone bar and More list every
+place. Taps on a phone, before and after: checklist from This Sunday 2 (via My Sundays) to 1;
+"Something's wrong?" 3 and a scroll to 1 on This Sunday, 2 from anywhere; chat with unread 2 to 2, now
+named ("Chat 10"); a band member's next Sunday 2 (More, Band) to 1.
+
 - **Add** a row of three actions to the phone This Sunday page on your own Sunday: Checklist,
   Something's wrong?, Save for no signal. Today help is three taps and a scroll inside the More
   sheet, and the no-signal copy has no phone link at all. (AV member 1)
@@ -233,6 +251,25 @@ Who it helps: the Creative lead and members.
 - **Change** Approve on a video with open comments to ask once. (Creative 9)
 - **Add** the art due date to the member's series page, a Creative chip on News, and a menu
   route to the loop slides for Creative people. (Creative 11, 12)
+
+**Done** (PR 806, 2026-12-11). "Post a shoot" is the Creative desk's header action and the
+Shoots page's leader button (both open the shoot form through `/admin/shoots?new=1`); the Schedule
+header is the leader-pages session's, asked by message. "Ask someone" on a shoot (migration 0211
+`shoot_asks`): a leader picks someone from the Creative rota, they get a Yes or No in For you and
+on the Shoots page, a yes is their own guarded claim, a no or no answer in 48 hours tells the
+leader who asked. Media requests: "Given to me" on `/my/requests`, a For you item and a Creative
+home row when a leader gives someone a request (only when the person changes), and the person
+who has it can open the brief's pictures. "Accept it" (and the other step buttons) now saves a
+person or note picked in the same sheet. Approve with open comments asks once. `/my/series` shows
+the art line to Creative people, News always shows a Creative chip to them, and `loop.view` now
+includes `creative:member` and `creative:lead` (capability tests changed on purpose).
+Decided overnight, check: (1) the loop slides "menu route" is a "For Sundays" card on Creative
+help (`/my/help/creative`: Sermon series, Loop slides) and "Play the loop slides" in the Series
+page's More menu, not a new sidebar item, because Series is shelved and new items were cut on
+2026-12-06; (2) the shoot ask and the request notice are hub only, never pushed, like the other
+Creative kinds; (3) the Creative lead also got `loop.view` (an off-rota lead could manage the loop
+but not open the player). Not built: an "Ask the team" button beside the rota picker's warning
+(package 2's note) and the Creative brief link from the booth page (finding 11, not in this package).
 
 ## 8. Where weekly work lives, and what things are called
 

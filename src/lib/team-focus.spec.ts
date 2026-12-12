@@ -152,9 +152,11 @@ describe('focusNav with focus on', () => {
 		expect(everything(n)).toEqual(everything(all(av)));
 	});
 
-	it('Creative with Sundays: My Sundays, Shoots, Academy; no Gear or This Sunday (AV only, slice 5)', () => {
+	it('Creative with Sundays: Home (My Sundays), Shoots, Social; no Gear or This Sunday (AV only, slice 5)', () => {
 		const n = on(photo, { creativeSundays: true });
-		expect(hrefs(n.bar)).toEqual(['/my', '/my/shoots', '/my/learn']);
+		expect(hrefs(n.bar)).toEqual(['/my', '/my/shoots', '/my/social']);
+		// The Academy leads the rest, under More.
+		expect(hrefs(n.more)).toContain('/my/learn');
 		expect(hrefs(n.other)).toEqual([]);
 		expect(sidebar(n)).toContain('/my/social');
 	});
@@ -438,7 +440,7 @@ describe('team workspaces (AV Team and Creative in the switcher)', () => {
 			expect(sidebar(a)).toContain(h);
 			expect(sidebar(c)).toContain(h);
 		}
-		expect(hrefs(c.bar)).toEqual(['/my', '/my/shoots', '/my/learn']);
+		expect(hrefs(c.bar)).toEqual(['/my', '/my/shoots', '/my/social']);
 		expect([...a.bar, ...a.more].map((i) => i.href).sort()).toEqual(sidebar(a).sort());
 	});
 

@@ -51,7 +51,13 @@
 <svelte:head><title>Series · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
-	<PageHeader title="Series" lede="What we are preaching and when." />
+	<PageHeader
+		title="Series"
+		lede="What we are preaching and when."
+		menu={data.loop
+			? [{ label: 'Play the loop slides', icon: 'slides', href: '/loop' }]
+			: undefined}
+	/>
 
 	{#if data.series.length}
 		{#each now as s (s.id)}
@@ -74,6 +80,7 @@
 						<p class="line">
 							<span>Sunday {n} of {run.length}</span>
 							<span>{s.preachers ? `Preaching: ${s.preachers}` : 'Preachers not set yet'}</span>
+							{#if s.artLine}<span>{s.artLine}</span>{/if}
 						</p>
 						<ol class="run" aria-label="The Sundays of this series">
 							{#each run as d, i (d.date)}
@@ -109,6 +116,7 @@
 								<span class="meta">
 									{s.preachers ? `Preaching: ${s.preachers}` : 'Preachers not set yet'}
 								</span>
+								{#if s.artLine}<span class="meta">{s.artLine}</span>{/if}
 							</span>
 						</li>
 					{/each}
