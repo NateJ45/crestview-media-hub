@@ -11,7 +11,7 @@ Each session updates its own row in its own pull request.
 | Step | What                           | PR                                                              | State       |
 | ---- | ------------------------------ | --------------------------------------------------------------- | ----------- |
 | 1    | Home hero team strip           | [#784](https://github.com/NateJ45/crestview-media-hub/pull/784) | done        |
-| 2    | Closing and footer             |                                                                 | not started |
+| 2    | Closing and footer             | [#785](https://github.com/NateJ45/crestview-media-hub/pull/785) | in review   |
 | 3    | Numbers band on home           |                                                                 | not started |
 | 4    | Voices on home                 |                                                                 | not started |
 | 5    | Teams block in colour          |                                                                 | not started |

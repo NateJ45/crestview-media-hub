@@ -375,7 +375,15 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			long('lede', 'Words under the heading'),
 			items('items', 'Facts (home) or steps (page)', fact),
 			photo('photo', 'Picture (page)'),
-			t('formTitle', 'Form heading (page)')
+			t('formTitle', 'Form heading (page)'),
+			{
+				...media(
+					'backdrop',
+					'Picture or clip behind the closing form',
+					'Closing style only. Leave empty for a picture of church life; one without its release shows the plain panel.'
+				),
+				leaveOut: true
+			}
 		]
 	},
 	video: {
