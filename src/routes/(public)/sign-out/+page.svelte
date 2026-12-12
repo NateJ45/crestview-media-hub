@@ -1,12 +1,17 @@
 <script lang="ts">
 	import Seo from '#lib/components/Seo.svelte';
 	import { Button, Card, PageHeader } from '#lib/components/ui/index.js';
+	import { clearAllDrafts } from '#lib/form-draft.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	// A plain post on purpose: signing out reloads the page, so nothing signed-in stays in
 	// memory. The button still shows busy and cannot be pressed twice.
 	let leaving = $state(false);
+	// Unsent words kept on this device go with the sign-in (form-draft.ts).
+	$effect(() => {
+		if (!data.signedIn) clearAllDrafts();
+	});
 </script>
 
 <Seo title="Sign out" noindex />

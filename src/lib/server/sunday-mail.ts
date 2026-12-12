@@ -104,6 +104,11 @@ async function rotaChanges(run: Run): Promise<number> {
 	let sent = 0;
 	for (const rows of groups.values()) {
 		const { person, date } = rows[0];
+		// Taken off the rota: their jobs opening up is not news to send them (leaving.ts).
+		const onRoster = run.people.find(
+			(p) => p.rota.trim().toLowerCase() === person.trim().toLowerCase()
+		);
+		if (onRoster?.status === 'Not on rota') continue;
 		// Still being edited: wait for the next run.
 		if (rows[rows.length - 1].created_at > ago(now, SETTLE_MINUTES)) continue;
 		const last = await db

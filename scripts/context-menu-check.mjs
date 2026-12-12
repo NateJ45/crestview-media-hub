@@ -145,9 +145,10 @@ try {
 	ok(!(await page.locator(MENU).count()), 'and ours stays shut');
 	await page.keyboard.press('Escape');
 
-	// A room with messages (the seed's AV room): a message menu, and selected text.
+	// A room with messages (the seed's AV room, by name: the first row is the empty All teams room
+	// since PR 827): a message menu, and selected text.
 	// (A room keeps a connection open, so it never goes network-idle: wait for its words.)
-	await page.goto(`${base}${href}`, { waitUntil: 'load' });
+	await page.goto(`${base}/my/chat/r/${encodeURIComponent('team:av')}`, { waitUntil: 'load' });
 	await page.waitForSelector('.bubble .body', { timeout: 15000 }).catch(() => {});
 	await page.waitForTimeout(500);
 	const words = page
@@ -299,7 +300,7 @@ try {
 	// A person's avatar in a room: a face is a picture, but it stands for the person, so a long
 	// press on it opens their menu, not the browser's "Save image". The fixture has no faces, so
 	// one is drawn over the avatar the way `ui/Avatar` marks its own.
-	await small.goto(`${base}${href}`, { waitUntil: 'load' });
+	await small.goto(`${base}/my/chat/r/${encodeURIComponent('team:av')}`, { waitUntil: 'load' });
 	const gutter = small.locator('.gutter[data-ctx]:visible').first();
 	await gutter.waitFor({ timeout: 15000 }).catch(() => {});
 	if (await gutter.count()) {
