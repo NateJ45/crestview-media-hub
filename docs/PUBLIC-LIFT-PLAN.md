@@ -18,7 +18,7 @@ Each session updates its own row in its own pull request.
 | 6    | "Why it matters" with pictures     | [#807](https://github.com/NateJ45/crestview-media-hub/pull/807) | done        |
 | 7    | A year, indexed                    | [#811](https://github.com/NateJ45/crestview-media-hub/pull/811) | done        |
 | 8    | Watch and Learn as their own pages | [#817](https://github.com/NateJ45/crestview-media-hub/pull/817) | done        |
-| 9    | AV page as a control room          |                                                                 | not started |
+| 9    | AV page as a control room          | [#818](https://github.com/NateJ45/crestview-media-hub/pull/818) | done        |
 | 10   | Creative page as a portfolio       |                                                                 | not started |
 | 11   | Worship page as a music programme  |                                                                 | not started |
 

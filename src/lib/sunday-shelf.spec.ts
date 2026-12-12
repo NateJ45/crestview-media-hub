@@ -2,6 +2,7 @@
 // the recap keep their code and their own specs (run with the shelf lifted); this one checks the
 // entry points that are gone while they are on the list. Placeholder names only.
 import { describe, expect, it } from 'vitest';
+import type { ControlRoomBlock } from '#lib/blocks/types.js';
 import type { AnyRole } from './capabilities';
 import { adminGroupsFor, adminIndex, adminPagesFor, adminViews } from './admin-nav';
 import { SHELVED_ADMIN, SHELVED_SUNDAY, sundayShelved } from './sunday-shelf';
@@ -81,7 +82,7 @@ describe('tips for a job (This Sunday)', () => {
 	it('never lays the tips over a public job card', () => {
 		const page = defaultPage('av');
 		const out = applyJobWording(page, { sound: { text: 'Changed words.', tips: 'A tip.' } });
-		const cards = out.blocks.filter((b) => b.type === 'jobCards');
+		const cards = out.blocks.filter((b): b is ControlRoomBlock => b.type === 'controlRoom');
 		for (const b of cards) {
 			const sound = b.jobs.find((j) => j.key === 'sound')!;
 			expect(sound.text).toBe('Changed words.');

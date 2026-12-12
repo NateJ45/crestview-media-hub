@@ -650,6 +650,102 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 			link('button', 'Link under the dates')
 		]
 	},
+	controlRoom: {
+		label: 'Signal path and job deck',
+		help: 'How a Sunday flows through the team, drawn as a path, with the jobs in a framed deck under it: one job in focus at a time, its words, picture and the live counts of people trained and learning (counts only, never a name). Pressing a station on the path brings that job into focus.',
+		fields: [
+			later(t('eyebrow', 'Small label')),
+			t('title', 'Heading'),
+			inline('lede', 'Words under the heading'),
+			items(
+				'stages',
+				'Stages of the path, in order (up to 12)',
+				[
+					t('label', 'Name'),
+					t('text', 'Short readout line'),
+					later(
+						sel(
+							'job',
+							'Which job it is (leave empty for a source or an output)',
+							['', ...JOB_KEYS],
+							true
+						)
+					),
+					later(t('lane', 'Lane (stages in a row share one name, for example Sound)'))
+				],
+				12
+			),
+			items(
+				'jobs',
+				'Jobs in the deck',
+				[
+					sel('key', 'Job', JOB_KEYS),
+					t('name', 'Name'),
+					long('text', 'What it is'),
+					t('time', 'Time it asks'),
+					long('when', 'On a Sunday'),
+					long('need', 'What you need to know'),
+					t('cta', 'Button'),
+					photo('photo', 'Picture'),
+					later(long('why', 'Why people do it', 'One or two sentences.')),
+					later(long('learn', 'What you learn', 'One or two sentences.')),
+					later(
+						media(
+							'clip',
+							'Short clip over the picture',
+							'A video from Pictures with its release. Leave out to show the picture.'
+						)
+					)
+				],
+				undefined,
+				'Job words are edited under Content > Job wording, and they win over this copy.'
+			),
+			later(
+				t(
+					'wantedText',
+					'Beside a job with fewer than three trained people',
+					'For example "Help wanted".'
+				)
+			)
+		]
+	},
+	firstSunday: {
+		label: 'Your first Sunday',
+		help: 'One section: what happens before, on the day and after, the next open Sundays from the rota (dates and times only, live), and the path that follows. Each date opens the "Try a Sunday" form.',
+		fields: [
+			later(t('eyebrow', 'Small label')),
+			t('title', 'Heading'),
+			inline('lede', 'Words under the heading'),
+			items(
+				'steps',
+				'The parts of the first Sunday (up to 4)',
+				[
+					t('title', 'Name'),
+					long('text', 'Words'),
+					later({ name: 'points', label: 'Short lines (up to 4)', kind: 'lines', max: 4 }),
+					later(
+						t(
+							'meta',
+							'Small line of facts',
+							'Leave {streamTimes} and {rooms} where the times and rooms go: they fill in by themselves.'
+						)
+					)
+				],
+				4
+			),
+			t('datesTitle', 'Heading over the dates'),
+			num('count', 'How many Sundays', 2, 8),
+			t('emptyText', 'When the rota has no dates yet'),
+			link('button', 'Link under the dates'),
+			t('pathTitle', 'Heading over the path that follows'),
+			items(
+				'path',
+				'The path that follows (up to 4)',
+				[t('title', 'Name'), t('when', 'When'), long('text', 'Words')],
+				4
+			)
+		]
+	},
 	teams: {
 		label: 'The three teams',
 		help: 'The AV Team, the Creative team and Worship side by side, each with a picture, a short clip, its jobs and a link to its page. Wide screens open the one you point at.',

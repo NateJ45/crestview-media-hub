@@ -145,7 +145,7 @@ describe('library pictures on a page', () => {
 		const meta = defaultPage('av');
 		(meta.blocks.find((b) => b.type === 'hero') as { photo: string | null }).photo =
 			'media:not-yet';
-		const steps = meta.blocks.find((b) => b.type === 'jobCards') as {
+		const steps = meta.blocks.find((b) => b.type === 'controlRoom') as {
 			jobs: { photo: string | null }[];
 		};
 		steps.jobs[0].photo = 'media:gone-away';

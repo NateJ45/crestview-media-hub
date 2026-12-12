@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { isHttpError } from '@sveltejs/kit';
 import type { AnyRole } from '#lib/capabilities.js';
-import type { JobCardsBlock } from '#lib/blocks/types.js';
+import type { ControlRoomBlock } from '#lib/blocks/types.js';
 import { defaultPage } from '#lib/content/pages/index.js';
 import { JOB_KIND, JOB_KEYS_ALL, defaultJobWording } from '#lib/job-wording.js';
 import { memoryD1 } from './d1-sqlite.testutil';
@@ -127,7 +127,7 @@ describe('getJobWording', () => {
 describe('loadPage', () => {
 	const soundOf = (meta: ReturnType<typeof defaultPage>) =>
 		meta.blocks
-			.filter((b): b is JobCardsBlock => b.type === 'jobCards')
+			.filter((b): b is ControlRoomBlock => b.type === 'controlRoom')
 			.flatMap((b) => b.jobs)
 			.filter((j) => j.key === 'sound');
 
@@ -147,7 +147,7 @@ describe('loadPage', () => {
 	it('wins over a page the people have edited, field by field, and never over the name', async () => {
 		const meta = structuredClone(defaultPage('av'));
 		for (const b of meta.blocks)
-			if (b.type === 'jobCards')
+			if (b.type === 'controlRoom')
 				for (const j of b.jobs) {
 					j.text = 'Words typed into the page.';
 					j.when = 'Page words for Sunday.';
@@ -175,7 +175,7 @@ describe('loadPage', () => {
 			expect(j.name).toBe('Sound');
 		}
 		for (const b of page.meta.blocks)
-			if (b.type === 'jobCards')
+			if (b.type === 'controlRoom')
 				for (const j of b.jobs.filter((x) => x.key !== 'sound'))
 					expect(j.text).toBe('Words typed into the page.');
 	});

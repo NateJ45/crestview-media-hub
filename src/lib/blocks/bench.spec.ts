@@ -11,7 +11,7 @@ describe('bench photos', () => {
 
 	it("takes the page's own jobs block pick first", () => {
 		const blocks = defaultPage('av').blocks.map((b) =>
-			b.type === 'jobCards'
+			b.type === 'controlRoom'
 				? {
 						...b,
 						jobs: b.jobs.map((j) => (j.key === 'sound' ? { ...j, photo: 'media:picked' } : j))
@@ -23,7 +23,7 @@ describe('bench photos', () => {
 
 	it('ignores a hidden jobs block', () => {
 		const blocks = defaultPage('av').blocks.map((b) =>
-			b.type === 'jobCards'
+			b.type === 'controlRoom'
 				? { ...b, hidden: true, jobs: b.jobs.map((j) => ({ ...j, photo: 'media:picked' })) }
 				: b
 		);

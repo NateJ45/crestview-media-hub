@@ -9,7 +9,7 @@ import { GET as choir } from '../../routes/(public)/choir/+server';
 import { GET as worshipOrder } from '../../routes/(public)/worship/order/+server';
 import { GET as worshipNews } from '../../routes/(public)/worship/news/+server';
 import { GET as worshipFile } from '../../routes/(public)/worship/[id]/+server';
-import { AV_HASHES, MOVED, avHashTo, movedTo, type MovedPath } from './moved';
+import { AV_HASHES, AV_INSIDE, MOVED, avHashTo, movedTo, type MovedPath } from './moved';
 import { defaultPage } from './pages';
 
 const handlers = {
@@ -53,7 +53,7 @@ describe('moved public pages', () => {
 		const av = defaultPage('av').blocks.map((b) => b.id);
 		const home = defaultPage('home').blocks.map((b) => b.id);
 		for (const id of AV_HASHES) {
-			expect(av).toContain(id);
+			expect(av).toContain(AV_INSIDE[id] ?? id);
 			expect(home).not.toContain(id);
 			expect(avHashTo(id)).toBe(`/av#${id}`);
 		}

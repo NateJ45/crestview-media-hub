@@ -206,7 +206,7 @@ export function validateJobWording(meta: unknown): JobValidation {
 }
 
 /**
- * The page with the published job words laid over every `jobCards` job: only the fields a
+ * The page with the published job words laid over every `jobCards` and `controlRoom` job: only the fields a
  * published document has a value for; name, key, picture and clip always stay the block's.
  * Returns the same object when nothing applies.
  */
@@ -217,7 +217,7 @@ export function applyJobWording(
 	if (!Object.keys(published).length) return meta;
 	let changed = false;
 	const blocks = meta.blocks.map((b) => {
-		if (b.type !== 'jobCards') return b;
+		if (b.type !== 'jobCards' && b.type !== 'controlRoom') return b;
 		changed = true;
 		return {
 			...b,
