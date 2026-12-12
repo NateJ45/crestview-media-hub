@@ -143,13 +143,13 @@ export const pageDocks: Readonly<Record<string, PageDock>> = {
 	},
 	'/creative': {
 		items: [
-			{ href: '#gallery', label: 'Pictures', icon: 'image', section: 'gallery' },
+			{ href: '#gallery', label: 'Work', icon: 'image', section: 'gallery' },
+			{ href: '#year', label: 'Clips', icon: 'play', section: 'year' },
 			{ href: '#jobs', label: 'Jobs', icon: 'camera', section: 'jobs' },
-			{ href: '#how', label: 'How', icon: 'route', section: 'how' },
 			{ href: '#join', label: 'Join', icon: 'plus', section: 'join' }
 		],
-		sections: ['gallery', 'jobs', 'year', 'how', 'faq', 'join'],
-		owner: { year: 'jobs', faq: 'join' }
+		sections: ['gallery', 'year', 'jobs', 'how', 'faq', 'join'],
+		owner: { how: 'jobs', faq: 'join' }
 	},
 	'/learn': {
 		items: [

@@ -130,15 +130,15 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'Page top',
 		help: 'The title and opening words. "Photo" is the big home picture; "Page" is a plain header.',
 		fields: [
-			sel('variant', 'Style', ['photo', 'page', 'reel', 'film']),
+			sel('variant', 'Style', ['photo', 'page', 'reel', 'film', 'plate']),
 			t('title', 'Title'),
 			long(
 				'lede',
 				'Opening words',
 				'Leave {streamTimes} where the service times go: they fill in by themselves.'
 			),
-			styled(['photo', 'page', 'film'], photo('photo', 'Picture')),
-			styled(['photo', 'reel', 'film'], {
+			styled(['photo', 'page', 'film', 'plate'], photo('photo', 'Picture')),
+			styled(['photo', 'reel', 'film', 'plate'], {
 				name: 'buttons',
 				label: 'Button, then a plain link',
 				kind: 'links'
@@ -182,7 +182,22 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				)
 			),
 			styled(['film'], video('chapterCreative', 'Chapter clip, Creative team')),
-			styled(['film'], video('chapterWorship', 'Chapter clip, Worship'))
+			styled(['film'], video('chapterWorship', 'Chapter clip, Worship')),
+			styled(
+				['plate'],
+				later(
+					items(
+						'marks',
+						'Jobs named under the title (up to 4)',
+						[
+							sel('job', 'Job', JOB_KEYS),
+							t('text', 'One short line'),
+							{ ...t('href', 'Link'), address: true }
+						],
+						4
+					)
+				)
+			)
 		]
 	},
 	jobCards: {
@@ -743,6 +758,64 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				'The path that follows (up to 4)',
 				[t('title', 'Name'), t('when', 'When'), long('text', 'Words')],
 				4
+			)
+		]
+	},
+	portfolio: {
+		label: 'Selected work',
+		help: "The team's photographs on an uneven grid, each with a small number and a plain caption. Choosing one opens it large with Previous and Next. A caption says what it is and when (an event and the season), never who is in it. Pictures come from the library and only ones that are ready to show appear.",
+		fields: [
+			later(t('eyebrow', 'Small label')),
+			t('title', 'Heading'),
+			inline('lede', 'Words under the heading'),
+			items(
+				'items',
+				'Pictures (up to 24)',
+				[
+					photo('photo', 'Picture'),
+					t('caption', 'What it is'),
+					later(t('when', 'When (the event and the season)'))
+				],
+				24
+			)
+		]
+	},
+	filmStrip: {
+		label: 'Contact sheet of clips',
+		help: 'A row of short clips: one large frame plays at a time with a Pause button, the rest wait as stills. Nothing plays with sound, and nothing plays by itself for people who asked for less motion or to save data.',
+		fields: [
+			later(t('eyebrow', 'Small label')),
+			t('title', 'Heading'),
+			inline('lede', 'Words under the heading'),
+			items(
+				'items',
+				'Clips (up to 12)',
+				[
+					media('media', 'Clip', 'A video from Pictures with its release.'),
+					t('caption', 'What it is (leave empty to use its own description)')
+				],
+				12
+			)
+		]
+	},
+	jobPair: {
+		label: "What you'd do (two jobs facing)",
+		help: 'Two jobs side by side in their colours: what a shoot is like, the kit, what you learn, the time it asks, and a Try link that opens the form with the team and that job picked.',
+		fields: [
+			later(t('eyebrow', 'Small label')),
+			t('title', 'Heading'),
+			inline('lede', 'Words under the heading'),
+			items(
+				'columns',
+				'The jobs (two)',
+				[
+					sel('job', 'Job', JOB_KEYS),
+					t('heading', 'Heading'),
+					long('text', 'What it is'),
+					items('facts', 'Short facts (up to 4)', [t('label', 'Label'), long('text', 'Words')], 4),
+					t('cta', 'Button')
+				],
+				3
 			)
 		]
 	},

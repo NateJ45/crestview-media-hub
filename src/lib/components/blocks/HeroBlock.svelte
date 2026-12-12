@@ -8,6 +8,7 @@
 	import HeroFilm from './parts/HeroFilm.svelte';
 	import HeroPage from './parts/HeroPage.svelte';
 	import HeroPhoto from './parts/HeroPhoto.svelte';
+	import HeroPlate from './parts/HeroPlate.svelte';
 	import HeroReel from './parts/HeroReel.svelte';
 
 	let { block }: { block: HeroBlock } = $props();
@@ -22,6 +23,8 @@
 	<HeroReel block={{ ...block, lede }} />
 {:else if block.variant === 'film'}
 	<HeroFilm block={{ ...block, lede }} />
+{:else if block.variant === 'plate'}
+	<HeroPlate block={{ ...block, lede }} />
 {:else if block.variant === 'photo'}
 	<HeroPhoto block={{ ...block, lede }} />
 {:else}
