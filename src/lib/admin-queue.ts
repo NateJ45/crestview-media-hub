@@ -182,6 +182,24 @@ export function forDesk<T extends { key: QueueKey }>(items: T[], desk: QueueTeam
 		return !teams || teams.includes(desk);
 	});
 }
+/**
+ * Needs you on a service day (flow audit round 2): what is about today (urgent rows, and rows
+ * dated today, which move under Today), and everything else, which folds under one "Later"
+ * line. Nothing is dropped.
+ */
+export function dayQueue<T extends { when: QueueWhen; date?: string }>(
+	items: T[],
+	day: string
+): { today: T[]; later: T[] } {
+	const today: T[] = [];
+	const later: T[] = [];
+	for (const i of items) {
+		if (i.date?.slice(0, 10) === day) today.push({ ...i, when: 'today' });
+		else if (i.when === 'today') today.push(i);
+		else later.push(i);
+	}
+	return { today, later };
+}
 
 /** The decision a row opens in place (a sheet on a phone, the pane on a desktop). */
 export type QueueDecide = 'gap' | 'swap' | 'fault' | 'enquiry' | 'report';

@@ -54,7 +54,7 @@ describe('order sheet job picker', () => {
 		expect(body).not.toContain('(your job)');
 		expect(body).toContain('aria-label="Sound: Pat, Jordan"');
 		expect(body).toContain('aria-label="Stream: you"');
-		expect(body).toContain('aria-label="Camera: someone needed"');
+		expect(body).toContain('aria-label="Camera: open"');
 	});
 
 	it('names them in the card and links each to their profile, never an empty slot', () => {
@@ -62,7 +62,8 @@ describe('order sheet job picker', () => {
 		expect(body).toContain('href="/my/team?who=Pat"');
 		expect(body).toContain('href="/my/team?who=Jordan"');
 		expect(body).toContain('href="/my/team?who=Sam"');
-		expect(body).toContain('Someone needed');
+		expect(body).toContain('Open');
+		expect(body).not.toContain('>?<');
 		expect(body).not.toContain('href="/my/team?who="');
 	});
 });

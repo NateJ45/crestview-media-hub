@@ -21,6 +21,10 @@ export const serviceChoiceWords: Record<FaultService, string> = {
 	'': 'Another time'
 };
 
+/** A special service today is picked by name: the form's value is "special:<its name>". */
+export const SPECIAL_CHOICE = 'special:';
+export const FAULT_SPECIAL_MAX = 60;
+
 export const FAULT_WHAT_MAX = 280;
 
 export interface Fault {
@@ -34,6 +38,8 @@ export interface Fault {
 	/** The church's wall-clock time, "2026-11-29T10:42". */
 	happenedAt: string;
 	service: FaultService;
+	/** The special service's name, '' for any other time. */
+	special: string;
 	stopping: boolean;
 	person: string;
 	state: FaultState;
@@ -61,6 +67,7 @@ export interface FaultClean {
 	what: string;
 	happenedAt: string;
 	service: FaultService;
+	special: string;
 	stopping: boolean;
 }
 
@@ -102,7 +109,11 @@ export function cleanFaultInput(
 	else if (gap > DAY) problems.happenedAt = 'That is in the future.';
 	else if (gap < -60 * DAY) problems.happenedAt = 'That is more than two months ago.';
 
-	const service = (input.service ?? '') as FaultService;
+	const picked = input.service ?? '';
+	const special = picked.startsWith(SPECIAL_CHOICE)
+		? picked.slice(SPECIAL_CHOICE.length).replace(/\s+/g, ' ').trim().slice(0, FAULT_SPECIAL_MAX)
+		: '';
+	const service = (special ? '' : picked) as FaultService;
 	if (!FAULT_SERVICES.includes(service)) problems.service = 'Pick a service.';
 	if (input.stopping !== 'yes' && input.stopping !== 'no')
 		problems.stopping = 'Say whether it is stopping you.';
@@ -118,6 +129,7 @@ export function cleanFaultInput(
 			what,
 			happenedAt,
 			service,
+			special,
 			stopping: input.stopping === 'yes'
 		}
 	};

@@ -19,24 +19,11 @@
 <script lang="ts">
 	// "Copy join link": leaders paste the address of /try into their own email or text.
 	// Nothing is sent from here.
-	import { Button, Menu } from '#lib/components/ui/index.js';
+	import { Button } from '#lib/components/ui/index.js';
 
-	let {
-		variant = 'secondary',
-		menu = false
-	}: {
-		variant?: 'primary' | 'secondary';
-		/** A phone header: the link sits in a More menu instead of a worded button. */
-		menu?: boolean;
-	} = $props();
+	let { variant = 'secondary' }: { variant?: 'primary' | 'secondary' } = $props();
 </script>
 
-{#if menu}
-	<span data-tour="join-link">
-		<Menu icon="more" label="More" items={[{ label: 'Copy join link', onselect: copyJoinLink }]} />
-	</span>
-{:else}
-	<Button data-tour="join-link" {variant} size="sm" icon="link" onclick={copyJoinLink}>
-		Copy join link
-	</Button>
-{/if}
+<Button data-tour="join-link" {variant} size="sm" icon="link" onclick={copyJoinLink}>
+	Copy join link
+</Button>

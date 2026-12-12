@@ -106,7 +106,8 @@
 {#snippet lead()}
 	{#if start}{@render start()}{/if}
 	{#if views}
-		<ChipRow label={viewLegend}>
+		<!-- A few views wrap, so none is cut in Large text on a phone. -->
+		<ChipRow label={viewLegend} wrap={views.length <= 4}>
 			{#each views as v (v.value)}
 				<Chip
 					label={v.label}

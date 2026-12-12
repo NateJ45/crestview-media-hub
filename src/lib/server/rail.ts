@@ -2,6 +2,7 @@
 // whole with the page (no layout shift). Only existing helpers: the person is always
 // `locals.rota`; "I'll be there" is `isConfirmed`; the bell's list and count are `forYou`;
 // "Needs you" is the overview's own queue (`queueInputFrom`). docs/DESIGN.md "Top rail".
+import { liveArrival } from './arrivals.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { adminQueue, forDesk, queueInputFrom } from '#lib/admin-queue.js';
 import { mergeDesks } from '#lib/team-queue.js';
@@ -109,13 +110,16 @@ export async function railSunday(
 	);
 	const [first] = card.jobs;
 	if (!first) return null;
+	// "I'm here" changes the chip at once: the tap reloads the frame (flow audit round 2).
+	const here = card.date.slice(0, 10) === today && !!(await liveArrival(db, rota, today));
 	return {
 		id: card.id,
 		date: card.date,
 		role: first.role,
 		more: card.jobs.length - 1,
 		time: first.time,
-		confirmed: card.confirmed
+		confirmed: card.confirmed,
+		...(here ? { here } : {})
 	};
 }
 

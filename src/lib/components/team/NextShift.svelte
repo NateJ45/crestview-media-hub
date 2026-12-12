@@ -40,6 +40,7 @@
 		daysTo,
 		arrive,
 		lamp = null,
+		started = false,
 		live = false,
 		ready,
 		phase,
@@ -60,6 +61,8 @@
 		arrive: string | null;
 		/** Today's service state, on a day you serve. */
 		lamp?: { state: LampState; text: string } | null;
+		/** A service with no lamp (a special one) has begun: a calm word, never red. */
+		started?: boolean;
 		/** Your service is on air: the checklist replaces the answer. */
 		live?: boolean;
 		ready: ReadyCard | null;
@@ -138,6 +141,10 @@
 			<p class="lamp" role="status">
 				<StatusLamp state={lamp.state} />
 				<span>{lamp.text}</span>
+			</p>
+		{:else if started}
+			<p class="lamp" role="status" in:rise={{ duration: 160 }}>
+				<StatusChip state="state-started" />
 			</p>
 		{/if}
 

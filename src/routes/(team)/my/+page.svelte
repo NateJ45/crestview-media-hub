@@ -22,6 +22,8 @@
 	import { serviceState } from '#lib/service-day.js';
 	import { jobWords } from '#lib/team.js';
 	import { inWords, serviceStatus } from '#lib/service-status.js';
+	import { hasStarted } from '#lib/day-services.js';
+	import { timeIn } from '#lib/special-services.js';
 	import { arriveBy, servingToday } from '#lib/team-morning.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 	import CantMakeItSheet from './CantMakeItSheet.svelte';
@@ -204,6 +206,14 @@
 			: null
 	);
 	// Mon to Wed: what's coming; Thu to Sat: arrive by and the checklist; the day: This Sunday.
+	// A special service's time is in its note, so it has no lamp: once it passes, the card says
+	// "Started" quietly (flow audit round 2).
+	const started = $derived(
+		!lamp &&
+			daysTo === 0 &&
+			!!next?.special &&
+			hasStarted(now, next.date.slice(0, 10), timeIn(next.note))
+	);
 	const phase = $derived(weekPhase(data.today, next?.date));
 	const offerResult = $derived(
 		form && 'offerKey' in form ? (form as { offerKey?: string; message?: string }) : null
@@ -243,6 +253,7 @@
 			{daysTo}
 			{arrive}
 			{lamp}
+			{started}
 			{live}
 			{ready}
 			{phase}

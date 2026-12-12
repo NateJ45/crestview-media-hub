@@ -1,11 +1,12 @@
 // One item: what it is, its guides, its open faults, and "Report a fault". The person on a
 // report is always `locals.rota`. A fault goes to the hub's list only: nothing to the Sheet,
 // no email.
+import { dayServices } from '#lib/day-services.js';
+import { getMeta, servicesInRange, todayIso } from '#lib/server/db.js';
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
 import { isKitJob } from '#lib/kit.js';
-import { todayIso } from '#lib/server/db.js';
 import { openLoanFor } from '#lib/server/gear-loans.js';
 import { isKitLeader, mayOpenGear, mayTakeKit } from '#lib/server/kit-access.js';
 import { can } from '#lib/capabilities.js';
@@ -31,7 +32,8 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const loan = isKitJob(item.job)
 		? await openLoanFor(env.DB, item.id, mayTakeKit(locals.roles) ? (locals.rota ?? '') : '')
 		: null;
-	const [faults, pages, deck, photos, maps, impact, upkeep, ports] = await Promise.all([
+	const day = todayIso();
+	const [faults, pages, deck, photos, maps, impact, upkeep, ports, today] = await Promise.all([
 		openFaultsFor(env.DB, item.id),
 		listPages(env.DB),
 		loadPanicDeck(env.DB),
@@ -40,7 +42,11 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		impactForGear(env.DB, item.id),
 		// Upkeep is the booths' own: a Creative-only reader gets none.
 		can(locals.roles, 'gear.read') ? listUpkeep(env.DB) : [],
-		portsFor(env.DB, item.id)
+		portsFor(env.DB, item.id),
+		// Today's services, so a fault reported on the day picks its service by itself.
+		Promise.all([servicesInRange(env.DB, day, day), getMeta(env.DB)]).then(([rows, meta]) =>
+			dayServices(rows, meta?.setup)
+		)
 	]);
 	const titles = new Map(pages.map((p) => [p.slug, p.title]));
 	// Help cards: the ones that name this item. With none, the cards for the same job (or, for
@@ -66,6 +72,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			if (t.guide && !viaCards.has(t.guide.slug)) viaCards.set(t.guide.slug, t.guide.title);
 	return {
 		item,
+		today,
 		/** The kit bag panel: only for photo and video kit. */
 		kit: isKitJob(item.job)
 			? {

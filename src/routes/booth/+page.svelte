@@ -8,4 +8,4 @@
 </script>
 
 <Seo title="Booth TV" noindex />
-<BoothTv live={data.live} crew={data.crew} />
+<BoothTv live={data.live} crew={data.crew} orders={data.orders} counting={data.counting} />

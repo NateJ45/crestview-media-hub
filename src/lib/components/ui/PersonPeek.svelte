@@ -4,7 +4,7 @@
 		name: string;
 		/** The reader themself: drawn with a ring, and named "You". */
 		you?: boolean;
-		/** An empty slot: "Someone needed", no link. */
+		/** An empty slot: "Open", no link. */
 		needed?: boolean;
 	}
 </script>
@@ -46,9 +46,9 @@
 	let openTimer: ReturnType<typeof setTimeout> | undefined;
 	let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
-	const label = (p: Peeked) => (p.needed ? 'Someone needed' : p.you ? `You (${p.name})` : p.name);
+	const label = (p: Peeked) => (p.needed ? 'Open' : p.you ? `You (${p.name})` : p.name);
 	const spoken = $derived(
-		`${role}: ${people.map((p) => (p.needed ? 'someone needed' : p.you ? 'you' : p.name)).join(', ')}`
+		`${role}: ${people.map((p) => (p.needed ? 'open' : p.you ? 'you' : p.name)).join(', ')}`
 	);
 	const isOpen = () => !!card?.matches(':popover-open');
 
@@ -130,7 +130,7 @@
 	>
 		{#each people.slice(0, SHOWN) as p, i (i)}
 			<span class="face" class:you={p.you} class:needed={p.needed}>
-				<Avatar name={p.needed ? '?' : p.name} size={24} face={p.needed ? null : undefined} />
+				<Avatar name={p.name} size={24} open={p.needed} />
 			</span>
 		{/each}
 		{#if people.length > SHOWN}<span class="more">+{people.length - SHOWN}</span>{/if}
@@ -156,7 +156,7 @@
 		<span class="rows">
 			{#each people as p, i (i)}
 				<span class="row">
-					<Avatar name={p.needed ? '?' : p.name} size={32} face={p.needed ? null : undefined} />
+					<Avatar name={p.name} size={32} open={p.needed} />
 					<span class="who">{label(p)}</span>
 					{#if link && !p.needed}
 						<a class="go" href="/my/team?who={encodeURIComponent(p.name)}">
