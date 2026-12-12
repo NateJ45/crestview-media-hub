@@ -145,6 +145,47 @@ describe('the home default', () => {
 		expect(j).toMatchObject({ variant: 'carousel' });
 		expect(validatePageMeta(home).ok).toBe(true);
 	});
+
+	it('home asks for the team strip with one ready-made clip per team (step 1 of the lift plan)', () => {
+		const h = defaultPage('home').blocks.find((b) => b.type === 'hero');
+		expect(h).toMatchObject({
+			chapters: 'teams',
+			chapterAv: 'media:hub-hero-16x9-v2',
+			chapterCreative: 'media:creative-hero-16x9-v2',
+			chapterWorship: 'media:life-clip-choir-row'
+		});
+	});
+
+	it('the chapter clips are videos the loader resolves, and a bad one is refused', () => {
+		const home = defaultPage('home');
+		const refs = videoRefs(home).map((r) => r.ref);
+		expect(refs).toEqual(
+			expect.arrayContaining([
+				'media:hub-hero-16x9-v2',
+				'media:creative-hero-16x9-v2',
+				'media:life-clip-choir-row'
+			])
+		);
+		const bad = {
+			...home,
+			blocks: home.blocks.map((b) => (b.type === 'hero' ? { ...b, chapterAv: 'clip' } : b))
+		};
+		expect(validatePageMeta(bad as typeof home).ok).toBe(false);
+	});
+
+	it('stored home pages without the new fields still validate (they show no strip)', () => {
+		const home = defaultPage('home');
+		const old = {
+			...home,
+			blocks: home.blocks.map((b) => {
+				if (b.type !== 'hero') return b;
+				const { chapters, chapterAv, chapterCreative, chapterWorship, ...rest } = b;
+				void [chapters, chapterAv, chapterCreative, chapterWorship];
+				return rest;
+			})
+		};
+		expect(validatePageMeta(old as typeof home).ok).toBe(true);
+	});
 });
 
 describe('fan helpers', () => {
