@@ -293,6 +293,14 @@
 	.preview {
 		display: none;
 	}
+	/* Cropped to the frame at every width, even while the aside is hidden (a picture whose box
+	   does not match its file ratio without object-fit costs Lighthouse's image-aspect-ratio). */
+	.frame img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
 
 	@media (min-width: 640px) {
 		.row {
