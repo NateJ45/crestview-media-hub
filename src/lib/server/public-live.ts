@@ -25,7 +25,8 @@ export async function loadPublicLive(
 	);
 	const wantBench = wantRoles || has('bench') || wantFigures;
 	const shadow = shown.find((b) => b.type === 'shadowSundays');
-	const sermons = shown.find((b) => b.type === 'sermons');
+	// The sermons block and the live stage (whose selector lists the recent services) both want it.
+	const sermons = shown.find((b) => b.type === 'sermons' || b.type === 'liveStage');
 	const [roles, bench, sundays, subsplash] = await Promise.all([
 		wantRoles ? loadOpenRoles(db, today) : Promise.resolve(undefined),
 		wantBench ? loadBench(db, today) : Promise.resolve(undefined),

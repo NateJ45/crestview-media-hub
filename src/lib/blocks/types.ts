@@ -282,8 +282,8 @@ export type GuideFold = (typeof GUIDE_FOLDS)[number];
 
 export type GuidesBlock = Base & {
 	type: 'guides';
-	/** starters: a home card; startHere: one video per job; byJob: filtered by job chips; general: the room; creative: the free photo and video lessons (links only). */
-	variant: 'starters' | 'startHere' | 'byJob' | 'general' | 'fly' | 'creative';
+	/** starters: a home card; startHere: one video per job; byJob: filtered by job chips; general: the room; creative: the free photo and video lessons (links only); index: every lesson on one numbered list grouped by job (Learn, step 8 of the public lift). */
+	variant: 'starters' | 'startHere' | 'byJob' | 'general' | 'fly' | 'creative' | 'index';
 	title: string;
 	lede: string;
 	figure: string;
@@ -487,6 +487,10 @@ export type LiveStageBlock = Base & {
 	/** Up to 3 links: the first is the main one (past services). */
 	buttons: Link[];
 	note: string;
+	/** The heading over the recent-services selector. Missing = "Recent services". */
+	recentTitle?: string;
+	/** One line under that heading. Missing = none. */
+	recentText?: string;
 };
 
 /**

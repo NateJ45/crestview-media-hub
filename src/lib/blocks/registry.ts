@@ -409,7 +409,15 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 		label: 'Guides',
 		help: 'Free videos and courses from the guides list.',
 		fields: [
-			sel('variant', 'Which', ['starters', 'startHere', 'byJob', 'general', 'fly', 'creative']),
+			sel('variant', 'Which', [
+				'starters',
+				'startHere',
+				'byJob',
+				'general',
+				'fly',
+				'creative',
+				'index'
+			]),
 			t('title', 'Heading'),
 			long('lede', 'Words under the heading'),
 			t('figure', 'Beside the heading (starters)'),
@@ -694,7 +702,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 	},
 	liveStage: {
 		label: 'Live player',
-		help: 'The live stream player while a service is on or about to start, and a clear "off air" panel the rest of the week. The player address is in Hub settings.',
+		help: 'The live stream player while a service is on or about to start. The rest of the week the stage shows the picked recent service, with the recent services beside it (read from Subsplash when that feed is on), or a clear "off air" panel when it is not. The player address is in Hub settings.',
 		fields: [
 			t('liveTitle', 'Over the player while a service is on'),
 			t('offTitle', 'Off air: heading'),
@@ -705,7 +713,9 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				kind: 'links',
 				max: 3
 			},
-			long('note', 'Small print')
+			long('note', 'Small print'),
+			later(t('recentTitle', 'Recent services: heading')),
+			later(long('recentText', 'Recent services: words under the heading'))
 		]
 	},
 	signIn: {

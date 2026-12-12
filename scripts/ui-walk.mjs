@@ -287,6 +287,7 @@ const allow = crawl ? [] : JSON.parse(readFileSync(join(here, 'ui-walk-allow.jso
 for (const a of allow)
 	if (!a.route || !a.finding || !a.reason)
 		throw new Error('every ui-walk-allow entry needs route, finding and reason');
+const PUBLIC_FIRST = new Set(['/watch', '/learn', '/creative']);
 const problems = [];
 const known = [];
 const fail = (w, role, path, what) => {
@@ -363,6 +364,33 @@ for (const [role, listed] of people) {
 		(routesSeen[pat] = routesSeen[pat] || []).push(role);
 		await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
 		await page.evaluate(() => document.fonts.ready);
+		// Entrances may only add to what is readable (PUBLIC-LIFT-PLAN step 8, motion-safety.ts): a few
+		// seconds after load nothing on a public page's first screen may still be held back. Seen
+		// 2026-12-11: the h1 line at translateY(140px) and the stage at opacity 0 on /watch and /learn.
+		if (!crawl && PUBLIC_FIRST.has(path)) {
+			await page.waitForTimeout(3300);
+			const held = await page.evaluate(() => {
+				const vh = window.innerHeight;
+				const bad = [];
+				const h1 = document.querySelector('h1');
+				if (h1) {
+					for (const n of [h1, ...h1.querySelectorAll('*')]) {
+						const s = getComputedStyle(n);
+						if (Number(s.opacity) < 0.95) bad.push('the h1 is at opacity ' + s.opacity);
+						if (s.transform !== 'none' && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(s.transform))
+							bad.push('the h1 is moved (' + s.transform + ')');
+					}
+				}
+				for (const sec of document.querySelectorAll('.page-wrap section')) {
+					const r = sec.getBoundingClientRect();
+					if (r.top > vh * 0.9 || r.bottom < 0 || r.height < 40) continue;
+					if (Number(getComputedStyle(sec).opacity) < 0.95)
+						bad.push('a first-screen section is at opacity ' + getComputedStyle(sec).opacity);
+				}
+				return [...new Set(bad)].slice(0, 3);
+			});
+			for (const w of held) fail(1280, role, path, `held back after 3s: ${w}`);
+		}
 		if (crawl) {
 			const links = await page.evaluate(() =>
 				[...document.querySelectorAll('a[href]')]

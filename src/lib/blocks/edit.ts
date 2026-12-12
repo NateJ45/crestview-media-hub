@@ -242,6 +242,7 @@ export const CHOICE_WORDS: Record<string, string> = {
 	home: 'Home page style',
 	starters: 'Good first videos',
 	startHere: 'Start here',
+	index: 'Lesson index (numbered, by job)',
 	byJob: 'By job',
 	general: 'General',
 	sound: 'Sound',
