@@ -195,7 +195,7 @@ Who it helps: people on two teams, every leader, and the admin most of all.
 Decided (Nathan, 2026-12-11): yes, a leader lands on Needs you. Their own Sundays stay one tap
 away, and the one-line "Sunday covered" readout sits at the top of Needs you.
 
-Done (PR LEADERS_PR, the leaders half): one "is Sunday covered?" line (`sundayCover`) at the top
+Done (PR 808, the leaders half): one "is Sunday covered?" line (`sundayCover`) at the top
 of Needs you, in the Overview's Coverage lamp, the Schedule desk and This Sunday; people waiting
 rank above checks in every group and the phone fold never hides one; a new enquiry sits in Today
 for its first days and its decision sheet has a tappable contact; an "All teams" filter on Needs
