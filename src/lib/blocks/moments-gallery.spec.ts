@@ -7,6 +7,8 @@ import {
 	galleryRows,
 	galleryShape,
 	galleryZoom,
+	eventKey,
+	yearEvents,
 	type Moment
 } from './moments';
 
@@ -64,5 +66,28 @@ describe('galleryEcho', () => {
 	});
 	it('works with a single tile', () => {
 		expect(galleryEcho(1, 1, 2, 3)).toEqual([0, 0]);
+	});
+});
+
+describe('the year index', () => {
+	const at = (id: string): Moment => ({ ...m(0), id });
+	it('groups life-<event>-NN pictures, in church-year order, and skips clips and unknowns', () => {
+		const tiles = [
+			'media:life-vbs-02',
+			'media:life-easter-04',
+			'media:life-clip-violin',
+			'media:moment-04',
+			'media:life-vbs-23',
+			'media:life-nothing-01',
+			'media:life-ash-01'
+		].map(at);
+		const ev = yearEvents(tiles);
+		expect(ev.map((e) => e.key)).toEqual(['ash', 'easter', 'vbs']);
+		expect(ev[2].tiles).toEqual([0, 4]);
+		expect(ev.every((e) => !/[0-9]/.test(e.name))).toBe(true);
+	});
+	it('is empty with no known events', () => {
+		expect(yearEvents([at('media:moment-04')])).toEqual([]);
+		expect(eventKey('media:life-sunday-03')).toBe('sunday');
 	});
 });

@@ -98,7 +98,8 @@ describe('moments block', () => {
 			'title',
 			'items',
 			'featured',
-			'layout'
+			'layout',
+			'index'
 		]);
 		const b = emptyBlock('moments', []);
 		expect(b).toMatchObject({ type: 'moments', title: '', items: [] });
