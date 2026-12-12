@@ -8,9 +8,14 @@ import { NAV_GROUP_IDS } from '#lib/team.js';
 
 const TREE_IDS: readonly string[] = ['learn', ...adminGroupsAll.map((g) => g.key)];
 
-/** A group id the sidebar may store: a Team group, or `tree:` plus a tree id. */
+/**
+ * A group id the sidebar may store: a Team group, `tree:` plus a tree id, or (chat parity,
+ * package 3) `chat:` plus the key of a folded category in the chat room list ("sunday", a team,
+ * "dm", "other"): lowercase letters, digits, dash and underscore only.
+ */
 export function isNavGroupId(group: string): boolean {
 	if ((NAV_GROUP_IDS as readonly string[]).includes(group)) return true;
+	if (/^chat:[a-z0-9_-]{1,32}$/.test(group)) return true;
 	return group.startsWith('tree:') && TREE_IDS.includes(group.slice(5));
 }
 

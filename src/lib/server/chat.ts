@@ -96,6 +96,7 @@ import {
 	type Presence
 } from '#lib/chat.js';
 import { imageSize } from '#lib/editor/image-size.js';
+import { stillTyping } from '#lib/chat-typing.js';
 import {
 	DEFAULT_PREFS,
 	MAX_DRAFT,
@@ -669,6 +670,12 @@ export interface RoomSummary {
 	category?: string;
 	/** This person pinned it to the top of their own rail. */
 	pinned?: boolean;
+	/** Unread messages that name this person (a part of `unread`, never more). */
+	mentions?: number;
+	/** The person's own mute: an ISO time or 'forever'. Only sent while it still holds. */
+	muteUntil?: string;
+	/** This person has unsent words saved for the room (their own draft; never shown to anyone else). */
+	draft?: boolean;
 }
 
 export interface RoomList {
@@ -697,6 +704,45 @@ export interface DmSummary {
 	pinned?: boolean;
 	/** This person hid it and nothing has been said in it since: off their list, never left. */
 	hidden?: boolean;
+	/** The person's own mute: an ISO time or 'forever'. Only sent while it still holds. */
+	muteUntil?: string;
+	/** This person has unsent words saved for it. */
+	draft?: boolean;
+}
+
+/** Unread messages that name this person, per room (a part of the unread count). */
+async function mentionsIn(
+	db: D1Database,
+	v: ChatViewer,
+	roomIds: string[]
+): Promise<Map<string, number>> {
+	const out = new Map<string, number>();
+	if (!roomIds.length || !v.key) return out;
+	const { results } = await db
+		.prepare(
+			`SELECT m.room_id AS room, COUNT(*) AS n
+			 FROM chat_mentions x
+			 JOIN chat_messages m ON m.id = x.message_id
+			 LEFT JOIN chat_reads r ON r.room_id = m.room_id AND r.person = x.person
+			 WHERE x.person = ?1 AND m.room_id IN (SELECT value FROM json_each(?2))
+			   AND m.id > COALESCE(r.last_id, 0) AND m.author != ?1 AND m.reply_to IS NULL
+			   AND m.taken_down_at IS NULL AND m.hidden_at IS NULL
+			 GROUP BY m.room_id`
+		)
+		.bind(v.key, JSON.stringify(roomIds))
+		.all<{ room: string; n: number }>();
+	for (const r of results) out.set(r.room, Number(r.n) || 0);
+	return out;
+}
+
+/** The rooms where this person has unsent words saved (their own drafts only). */
+async function draftRooms(db: D1Database, v: ChatViewer): Promise<Set<string>> {
+	if (!v.key) return new Set();
+	const { results } = await db
+		.prepare(`SELECT room_id FROM chat_drafts WHERE person = ? AND body != ''`)
+		.bind(v.key)
+		.all<{ room_id: string }>();
+	return new Set(results.map((r) => r.room_id));
 }
 
 /** The newest shown message of each direct message, as one short line. */
@@ -786,8 +832,11 @@ export async function listRooms(
 	const asksP = askRooms(db, v);
 	const dmsP = dmViewer(v, gate) ? listDms(db, v) : Promise.resolve(null);
 	const placesP = roomPlacesFor(db, v);
+	// The rail's marks (parity package 3): the person's own mutes and drafts. Both are theirs alone.
+	const prefsP = roomPrefsFor(db, v).catch(() => ({}) as Record<string, RoomPref>);
+	const draftsP = draftRooms(db, v).catch(() => new Set<string>());
 	// A promise nobody awaits (an earlier step threw) must not be an unhandled rejection.
-	for (const p of [customP, asksP, dmsP, placesP]) p.catch(() => {});
+	for (const p of [customP, asksP, dmsP, placesP, prefsP, draftsP]) p.catch(() => {});
 	// This Sunday's crew rooms first: each one's own door decides (crew or leader, its phase).
 	const crews: OkAccess[] = [];
 	for (const f of shelf.includes('sunday') ? [] : await crewRoomsNow(db, now)) {
@@ -849,11 +898,18 @@ export async function listRooms(
 		const a = askRoom(v, r.id, { kind: 'ask', created_by: r.created_by });
 		if (a.ok) shown.push(a);
 	}
-	const counts = await unreadIn(
-		db,
-		v,
-		shown.map((a) => a.roomId)
-	);
+	const [counts, mentions] = await Promise.all([
+		unreadIn(
+			db,
+			v,
+			shown.map((a) => a.roomId)
+		),
+		mentionsIn(
+			db,
+			v,
+			shown.map((a) => a.roomId)
+		)
+	]);
 	const mine = new Set<string>(
 		ROOM_TEAMS.filter((t) => (v.roles as readonly string[]).some((r) => r.startsWith(`${t}:`)))
 	);
@@ -861,9 +917,18 @@ export async function listRooms(
 		(t) => (t !== 'youth' || gate.youthOn) && mayManageRoom(v.roles, t)
 	);
 	if (mayManageRoom(v.roles, null)) mayCreate.push('everyone');
-	const [dms, places] = await Promise.all([dmsP, placesP]);
+	const [dms, places, prefs, drafts] = await Promise.all([dmsP, placesP, prefsP, draftsP]);
+	const holding = (id: string) => {
+		const until = prefs[id]?.muteUntil;
+		return until && muted(until, now) ? { muteUntil: until } : {};
+	};
 	return {
-		dms,
+		dms:
+			dms?.map((d) => ({
+				...d,
+				...holding(d.id),
+				...(drafts.has(d.id) ? { draft: true } : {})
+			})) ?? null,
 		youthOn: gate.youthOn,
 		mayCreate,
 		mayAsk: !isAskLeader(v.roles),
@@ -873,6 +938,9 @@ export async function listRooms(
 			team: a.team,
 			label: labels.get(a.roomId) ?? roomLabel(a),
 			unread: counts.get(a.roomId)?.n ?? 0,
+			...(mentions.get(a.roomId) ? { mentions: mentions.get(a.roomId) } : {}),
+			...holding(a.roomId),
+			...(drafts.has(a.roomId) ? { draft: true } : {}),
 			...(a.made ? { category: a.made.category } : {}),
 			lastAt: counts.get(a.roomId)?.last ?? null,
 			overseen: !!a.team && !mine.has(a.team),
@@ -1031,6 +1099,17 @@ async function unreadIn(
 
 /** The number beside Chat in the sidebar and More: unread room messages, a neutral count. */
 export async function chatUnreadTotal(db: D1Database, v: ChatViewer): Promise<number | null> {
+	return (await chatCounts(db, v))?.unread ?? null;
+}
+
+/**
+ * Unread messages, and how many of them name this person, over every room they may open and
+ * have not muted or set to Nothing. The tab's favicon mark reads the second number.
+ */
+export async function chatCounts(
+	db: D1Database,
+	v: ChatViewer
+): Promise<{ unread: number; mentions: number } | null> {
 	try {
 		const list = await listRooms(db, v);
 		if (!list) return null;
@@ -1040,10 +1119,14 @@ export async function chatUnreadTotal(db: D1Database, v: ChatViewer): Promise<nu
 			const p = rp[id];
 			return !muted(p?.muteUntil) && levelFor(prefs, p, dm) !== 'nothing';
 		};
-		return (
-			list.rooms.filter((r) => counts(r.id, false)).reduce((n, r) => n + r.unread, 0) +
-			(list.dms ?? []).filter((r) => counts(r.id, true)).reduce((n, r) => n + r.unread, 0)
-		);
+		const rooms = list.rooms.filter((r) => counts(r.id, false));
+		const dms = (list.dms ?? []).filter((r) => counts(r.id, true));
+		return {
+			unread: rooms.reduce((n, r) => n + r.unread, 0) + dms.reduce((n, r) => n + r.unread, 0),
+			// A message in a direct message is always meant for the person, so it counts here too.
+			mentions:
+				rooms.reduce((n, r) => n + (r.mentions ?? 0), 0) + dms.reduce((n, r) => n + r.unread, 0)
+		};
 	} catch {
 		return null;
 	}
@@ -2325,6 +2408,54 @@ export async function presenceFor(
 	const rows = new Map(results.map((r) => [r.person, r]));
 	for (const k of keys) out.set(k, presenceOf(rows.get(k), now));
 	return out;
+}
+
+// ---------- the typing indicator (chat parity, package 3) ----------
+
+/**
+ * "This person is typing in this room": the room and the moment, on their heartbeat row. Only for a
+ * room the door lets them post in; the person is the viewer, never a field. Nothing is written for
+ * anyone else, and the moment is never shown (the answer is first names while it is fresh).
+ */
+export async function setTyping(
+	db: D1Database,
+	v: ChatViewer,
+	roomId: unknown,
+	on: boolean,
+	now = new Date()
+): Promise<boolean> {
+	if (!isRoomId(roomId) || !v.key) return false;
+	const a = await accessForRoom(db, v, roomId, now);
+	if (!a.ok || !a.mayPost) return false;
+	await db
+		.prepare(
+			`INSERT INTO chat_presence (person, typing_room, typing_at) VALUES (?1, ?2, ?3)
+			 ON CONFLICT (person) DO UPDATE SET typing_room = excluded.typing_room, typing_at = excluded.typing_at`
+		)
+		.bind(v.key, on ? a.roomId : null, on ? now.toISOString() : null)
+		.run();
+	return true;
+}
+
+/**
+ * Who, besides the viewer, is typing in this room right now: person keys, fresh moments only. The
+ * caller has already passed the room through `accessForRoom` and turns keys into first names for
+ * the people the viewer may see there (and drops anyone the viewer muted).
+ */
+export async function typingKeys(
+	db: D1Database,
+	v: ChatViewer,
+	roomId: string,
+	now = new Date()
+): Promise<string[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT person, typing_at FROM chat_presence
+			 WHERE typing_room = ?1 AND person != ?2 AND typing_at IS NOT NULL AND invisible = 0`
+		)
+		.bind(roomId, v.key)
+		.all<{ person: string; typing_at: string }>();
+	return results.filter((r) => stillTyping(r.typing_at, now)).map((r) => r.person);
 }
 
 // ---------- mentions and replies ----------

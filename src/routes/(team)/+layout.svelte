@@ -40,6 +40,7 @@
 		frameValue<typeof data.newThanks extends Promise<infer T> ? T : never>(data, 'newThanks') ?? []
 	);
 	const chatUnread = $derived(Number(frameValue<number>(data, 'chatUnread') ?? 0));
+	const chatMentions = $derived(Number(frameValue<number>(data, 'chatMentions') ?? 0));
 
 	// A level or badge you have not been shown yet appears once, anywhere but the pages used in
 	// the booth on Sunday morning (they stay uncluttered; it shows on the next page you open).
@@ -65,5 +66,8 @@
 		<ThanksMoment thanks={newThanks} />
 	{/if}
 	<!-- Presence (docs/REFERENCE.md "Team chat"): a heartbeat while chat is open to this person. -->
-	{#if data.chatOn && !previewing}<PresenceBeat /><ChatToaster unread={chatUnread} />{/if}
+	{#if data.chatOn && !previewing}<PresenceBeat /><ChatToaster
+			unread={chatUnread}
+			mentions={chatMentions}
+		/>{/if}
 </AppShell>

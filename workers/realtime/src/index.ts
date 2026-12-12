@@ -34,7 +34,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { admit, ipTag } from './limits';
 import { liveMessage } from './messages';
-import { chatNudge, isRoomId, verifyChatTicket } from './chat';
+import { TYPING_MIN_GAP_MS, chatNudge, isRoomId, typingFromScreen, verifyChatTicket } from './chat';
 import {
 	applyVoiceOp,
 	parseVoiceOp,
@@ -174,9 +174,16 @@ export class ChatRoom extends DurableObject<Env> {
 		}
 		const { 0: client, 1: server } = new WebSocketPair();
 		this.ctx.acceptWebSocket(server);
+		// The room this socket's ticket was minted for (the Worker verified it): the only room a
+		// typing signal from this screen may name.
+		const room = new URL(request.url).searchParams.get('room');
+		server.serializeAttachment({ room: isRoomId(room) ? room : null });
 		server.send(JSON.stringify({ type: 'hello' }));
 		return new Response(null, { status: 101, webSocket: client });
 	}
+
+	/** When each open screen last sent a typing signal (best effort; gone with the isolate). */
+	private lastTyping = new WeakMap<WebSocket, number>();
 
 	/**
 	 * RPC: one voice op (voice.ts). Members live in this room's storage only while they are in the
@@ -226,8 +233,23 @@ export class ChatRoom extends DurableObject<Env> {
 		return sent;
 	}
 
-	async webSocketMessage(): Promise<void> {
-		// Screens only listen. Anything other than the auto-answered "ping" is ignored.
+	async webSocketMessage(ws: WebSocket, frame: string | ArrayBuffer): Promise<void> {
+		// Screens listen. The one thing they may say is {type:'typing', room} for their own room: it
+		// goes to every OTHER open screen of the room, with no person in it. All else is ignored.
+		const room = (ws.deserializeAttachment() as { room?: string | null } | null)?.room ?? null;
+		const message = typingFromScreen(frame, room);
+		if (!message) return;
+		const now = Date.now();
+		if (now - (this.lastTyping.get(ws) ?? 0) < TYPING_MIN_GAP_MS) return;
+		this.lastTyping.set(ws, now);
+		for (const other of this.ctx.getWebSockets()) {
+			if (other === ws) continue;
+			try {
+				other.send(message);
+			} catch {
+				// Socket already gone; the runtime cleans it up.
+			}
+		}
 	}
 
 	async webSocketClose(ws: WebSocket, code: number, reason: string): Promise<void> {
@@ -307,7 +329,11 @@ export default {
 			// No ticket, a bad one or an old one: nothing is opened and the answer never says which.
 			const t = await verifyChatTicket(env.NOTIFY_SECRET, url.searchParams.get('ticket') ?? '');
 			if (!t.ok) return new Response('Not allowed', { status: 403 });
-			return env.CHAT.get(env.CHAT.idFromName(t.room)).fetch(request);
+			// The room travels to the screen's socket as a query value only the Worker sets.
+			const to = new URL(request.url);
+			to.searchParams.delete('ticket');
+			to.searchParams.set('room', t.room);
+			return env.CHAT.get(env.CHAT.idFromName(t.room)).fetch(new Request(to, request));
 		}
 		if (url.pathname === '/chat' && request.method === 'POST') {
 			if (!(await bearerMatches(request.headers.get('authorization'), env.NOTIFY_SECRET))) {

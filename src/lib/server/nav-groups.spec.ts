@@ -42,6 +42,17 @@ describe('nav_groups', () => {
 		expect(await getNavGroups(db, 'Sam')).toEqual({ 'tree:learn': true, 'tree:people': true });
 	});
 
+	it('keeps a folded chat category per person, and only well-formed keys', async () => {
+		expect(await setNavGroup(db, 'Sam', 'chat:other', true)).toBe(true);
+		expect(await setNavGroup(db, 'Sam', 'chat:av', false)).toBe(true);
+		expect(await setNavGroup(db, 'Pat', 'chat:av', true)).toBe(true);
+		expect(await setNavGroup(db, 'Sam', 'chat:', true)).toBe(false);
+		expect(await setNavGroup(db, 'Sam', 'chat:Has Space', true)).toBe(false);
+		expect(await setNavGroup(db, 'Sam', 'chat:' + 'x'.repeat(40), true)).toBe(false);
+		expect(await getNavGroups(db, 'Sam')).toEqual({ 'chat:other': true, 'chat:av': false });
+		expect(await getNavGroups(db, 'Pat')).toEqual({ 'chat:av': true });
+	});
+
 	it('keys guests by their own key', async () => {
 		await setNavGroup(db, 'guest:abc', 'work', true);
 		expect(await getNavGroups(db, 'guest:abc')).toEqual({ work: true });
