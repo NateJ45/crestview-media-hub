@@ -104,7 +104,7 @@
 			<div class="pace">
 				<p>{year.pace.text}</p>
 				{#if year.pace.over}
-					<Button variant="secondary" href="/my/details#away">Tell us days you'll be away</Button>
+					<Button variant="secondary" href="/my/availability">Tell us days you'll be away</Button>
 				{/if}
 			</div>
 		{/if}

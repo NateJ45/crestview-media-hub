@@ -1,8 +1,8 @@
 <script lang="ts">
 	// My details, two views. Profile: picture, about me and what teammates see, one Save. Availability: away
-	// dates, wishes (how often, which service, who with) and learning. Both save to the rota Sheet; a refusal shows what the Sheet says now. Marking a
-	// day away asks once in a Sheet (it tells the coordinators); clearing it is one tap.
-	import { busyEnhance, type BusyEnhanceOptions } from '#lib/forms/enhance.js';
+	// count (marked on When I can't serve, the one away screen), wishes (how often, which service,
+	// who with) and the dates links. A refusal shows what the rota says now.
+	import { busyEnhance } from '#lib/forms/enhance.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
 		Button,
@@ -12,13 +12,10 @@
 		FormLayout,
 		ListRow,
 		PageHeader,
-		Sheet,
 		Tabs
 	} from '#lib/components/ui/index.js';
 	import { page } from '$app/state';
 	import { rise } from '#lib/motion.js';
-	import { dayDate, longDate } from '#lib/team.js';
-	import DateTile from '#lib/components/team/DateTile.svelte';
 	import ProfileCards from '#lib/components/profile/ProfileCards.svelte';
 	import SettingsGroup from '#lib/components/ui/SettingsGroup.svelte';
 	import OwnRecord from '#lib/components/minors/OwnRecord.svelte';
@@ -38,7 +35,7 @@
 	];
 	const opts = (a: string[]) => a.map((v) => ({ value: v, label: v }));
 
-	// Form fields start from the Sheet's values and stay as typed (bind:, not value=).
+	// Form fields start from the rota's values and stay as typed (bind:, not value=).
 	let services = $state('');
 	let maxPerMonth = $state('');
 	let best = $state('');
@@ -64,23 +61,10 @@
 	});
 
 	let saving = $state(false);
-	let awayBusy = $state<string | null>(null);
-	// A saved change shows at once; the rota copy catches up a few seconds later.
-	let pendingAway = $state<Record<string, boolean>>({});
-	$effect(() => {
-		// Once the copy agrees, let later changes (from the Sheet too) show again.
-		const caught = data.away.filter((a) => pendingAway[a.id] === a.away).map((a) => a.id);
-		if (caught.length) {
-			const next = { ...pendingAway };
-			for (const id of caught) delete next[id];
-			pendingAway = next;
-		}
-	});
-	const awayRows = $derived(data.away.map((a) => ({ ...a, away: pendingAway[a.id] ?? a.away })));
-	const awayCount = $derived(awayRows.filter((a) => a.away).length);
+	// The count only: away days are marked on When I can't serve (flow audit 8, one away screen).
+	const awayCount = $derived(data.away.filter((a) => a.away).length);
 
 	const wishMsg = $derived(form?.form === 'wishes' ? form : null);
-	const awayMsg = $derived(form?.form === 'away' ? form : null);
 	const ordinal = {
 		'1st': 'First',
 		'2nd': 'Second',
@@ -88,28 +72,6 @@
 		'4th': 'Fourth',
 		'5th': 'Fifth'
 	};
-
-	// The "Mark away" sheet.
-	type AwayRow = (typeof awayRows)[number];
-	let askOpen = $state(false);
-	let asking = $state<AwayRow | null>(null);
-	function ask(a: AwayRow, e: MouseEvent) {
-		e.preventDefault();
-		asking = a;
-		askOpen = true;
-	}
-
-	// Marking away tells the coordinators, so it has no Undo; clearing it is one more tap.
-	function awayEnhance(a: AwayRow, want: boolean): BusyEnhanceOptions {
-		return {
-			busy: (b) => (awayBusy = b ? a.id : null),
-			reset: false,
-			after: (result) => {
-				if (result.type === 'success') pendingAway = { ...pendingAway, [a.id]: want };
-				askOpen = false;
-			}
-		};
-	}
 </script>
 
 <svelte:head><title>My details · Crestview Media &amp; Worship</title></svelte:head>
@@ -179,77 +141,6 @@
 	{:else}
 		<div class="split-wrap">
 			<div class="split">
-				<div class="settings">
-					<SettingsGroup
-						id="away"
-						tour="away-dates"
-						title="Sundays I'm away"
-						help="Mark the days you can't serve. On a day you already have a job, use &quot;I can't make it&quot; so the leaders find cover."
-						state={awayCount ? `${awayCount} away` : 'None marked'}
-					>
-						{#if awayMsg}<div class="hint">{@render note(awayMsg)}</div>{/if}
-						{#if awayRows.length}
-							<ul class="ui-list">
-								{#each awayRows as a (a.id)}
-									<ListRow
-										title={dayDate(a.date)}
-										metaLines={2}
-										meta={a.note ||
-											(a.jobs ? `You're on ${a.jobs}` : a.away ? "You're away" : 'Free')}
-									>
-										{#snippet leading()}<DateTile date={a.date} />{/snippet}
-										{#snippet trailing()}
-											{#if a.jobs && !a.away}
-												<Button
-													variant="quiet"
-													href="/my/cant-make-it?id={encodeURIComponent(a.id)}"
-													aria-label="I can't make it on {longDate(a.date)}"
-												>
-													I can't make it
-												</Button>
-											{:else}
-												<form
-													method="POST"
-													action="?/away&view=availability"
-													use:busyEnhance={awayEnhance(a, !a.away)}
-												>
-													<input type="hidden" name="id" value={a.id} />
-													<input type="hidden" name="away" value={a.away ? '0' : '1'} />
-													{#if a.away}
-														<Button
-															variant="secondary"
-															type="submit"
-															icon="check"
-															aria-pressed="true"
-															aria-label="Away on {longDate(a.date)}. Tap if you're free after all"
-															busy={awayBusy === a.id}
-														>
-															Away
-														</Button>
-													{:else}
-														<Button
-															variant="quiet"
-															type="submit"
-															aria-pressed="false"
-															aria-label="Mark away on {longDate(a.date)}"
-															busy={awayBusy === a.id}
-															onclick={(e: MouseEvent) => ask(a, e)}
-														>
-															Mark away
-														</Button>
-													{/if}
-												</form>
-											{/if}
-										{/snippet}
-									</ListRow>
-								{/each}
-							</ul>
-						{:else}
-							<p class="hint">No Sundays on the rota yet.</p>
-						{/if}
-					</SettingsGroup>
-				</div>
-
 				<div class="settings">
 					<SettingsGroup
 						id="wishes"
@@ -399,7 +290,9 @@
 						<ul class="ui-list">
 							<ListRow
 								title="When I can't serve"
-								meta="A longer stretch, or weeks you never serve"
+								meta={awayCount
+									? `Away ${awayCount} ${awayCount === 1 ? 'Sunday' : 'Sundays'}. Change it here`
+									: "Tap the Sundays you can't do, or a longer stretch"}
 								href="/my/availability"
 							/>
 							{#if data.formsInApp}
@@ -422,38 +315,7 @@
 	{/if}
 </div>
 
-<Sheet bind:open={askOpen} title="Away that Sunday?">
-	{#if asking}
-		{@const a = asking}
-		<div class="stack">
-			<p class="ask-date">{longDate(a.date)}</p>
-			<p class="hint">
-				The leaders will see you're away and won't put you on. You can change it back here any time.
-			</p>
-			<form
-				method="POST"
-				action="?/away&view=availability"
-				class="stack"
-				use:busyEnhance={awayEnhance(a, true)}
-			>
-				<input type="hidden" name="id" value={a.id} />
-				<input type="hidden" name="away" value="1" />
-				<Button type="submit" size="lg" full busy={awayBusy === a.id}>
-					Yes, I'm away that day
-				</Button>
-				<Button variant="quiet" full onclick={() => (askOpen = false)}>Not now</Button>
-			</form>
-		</div>
-	{/if}
-</Sheet>
-
 <style>
-	.hint {
-		margin: 0;
-		padding: var(--s-3) var(--s-5);
-		color: var(--ink3);
-		font-size: var(--t-sm);
-	}
 	.chips {
 		display: flex;
 		flex-wrap: wrap;
@@ -466,10 +328,5 @@
 		display: grid;
 		gap: var(--s-2);
 		min-width: 0;
-	}
-	.ask-date {
-		margin: 0;
-		font-size: var(--t-lg);
-		font-weight: var(--w-bold);
 	}
 </style>

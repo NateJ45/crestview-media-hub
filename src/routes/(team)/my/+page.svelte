@@ -374,7 +374,7 @@
 		/>
 		{#if data.passkeyOffer}<PasskeyOffer />{/if}
 		<p class="more-link" data-tour="my-more">
-			Your calendar is in <a href="/my/details?view=availability">My details</a>.
+			Your away days are in <a href="/my/availability">When I can't serve</a>.
 			{#if can(data.myRoles, 'rota.read')}Leader pages are under Lead in the menu.{/if}
 			Questions? Ask {s.coordinators || 'the leaders'}.
 		</p>
@@ -500,7 +500,7 @@
 		</div>
 
 		<p class="more-link" data-tour="my-more">
-			Your calendar is in <a href="/my/details?view=availability">My details</a>.
+			Your away days are in <a href="/my/availability">When I can't serve</a>.
 			{#if can(data.myRoles, 'rota.read')}Leader pages are under Lead in the menu.{/if}
 			Questions? Ask {s.coordinators || 'the leaders'}.
 		</p>

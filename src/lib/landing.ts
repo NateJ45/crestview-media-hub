@@ -15,6 +15,8 @@ export function guestLanding(roles: readonly AnyRole[]): string {
 	if (can(roles, 'social.youth.make')) return '/my/social?account=youth';
 	// A Creative member off the rota (no desk of their own yet): the Academy.
 	if (can(roles, 'academy.guest')) return '/my/learn';
+	// An editor off the rota (flow audit 8, Admin 9): All content lists everything they may change.
+	if (can(roles, 'content.list') && can(roles, 'pages.edit')) return '/admin/content';
 	if (can(roles, 'admin.enter')) return '/admin';
 	if (can(roles, 'guides.read')) return '/wiki';
 	// Nothing opens for them (an old youth grant while the switch is off): the welcome page.

@@ -219,7 +219,7 @@ describe('the two roles', () => {
 		expect(landingFor(a!)).toBe('/worship-team');
 		// Church staff and editors keep theirs.
 		expect(landingFor({ role: 'guest', roles: ['guest', 'viewer'] })).toBe('/admin/staff');
-		expect(landingFor({ role: 'guest', roles: ['guest', 'editor'] })).toBe('/admin');
+		expect(landingFor({ role: 'guest', roles: ['guest', 'editor'] })).toBe('/admin/content');
 		expect(
 			await redirectOf(Promise.resolve().then(() => requireRole(band(), 'volunteer', url('/my'))))
 		).toBe('/worship-team');

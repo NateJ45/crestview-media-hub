@@ -178,10 +178,13 @@ describe('/admin/pages/[slug]', () => {
 		});
 	});
 
-	it('needs a note', async () => {
-		const r = await save('learn', editorPat, changed('learn', 'x'), { note: '' });
+	it('needs a note to publish, never to save a draft (flow audit 8)', async () => {
+		const r = await save('learn', editorPat, changed('learn', 'x'), { note: '', then: 'publish' });
 		expect(r.status).toBe(400);
 		expect(r.data.field).toBe('note');
+		const draft = await save('learn', editorPat, changed('learn', 'Draft title'), { note: '' });
+		expect(draft.message).toMatch(/Saved/);
+		expect(await working('learn')).toBe('Draft title');
 	});
 
 	it('refuses an unsafe link and says where, in plain words', async () => {

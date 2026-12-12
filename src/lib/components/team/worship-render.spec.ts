@@ -159,7 +159,10 @@ describe('order sheet for the worship team', () => {
 			props: { data, back: { href: '/worship-team', label: 'Overview' }, worship: true } as never
 		});
 		expect(body).toContain('The usual order');
-		expect(body).toContain('what each booth job does');
+		expect(body).toContain('How each service usually runs.');
+		// No booth cues in the worship view (flow audit 8).
+		expect(body).not.toContain('what each booth job does');
+		expect(body).not.toContain('Cue for');
 		expect(body).toContain('href="/worship-team"');
 		expect(body).toContain('Pat');
 		expect(body).not.toContain('your job');

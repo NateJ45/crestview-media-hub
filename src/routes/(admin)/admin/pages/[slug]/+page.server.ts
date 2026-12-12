@@ -212,7 +212,9 @@ export const actions: Actions = {
 		const note = text(f, 'note').replace(/\s+/g, ' ').trim().slice(0, DOC_LIMITS.note);
 		const then = text(f, 'then');
 		if (then === 'publish' && !mayPublish(locals, slug)) requirePublish(locals, slug, url);
-		if (!note) return fail(400, { message: 'Say in a few words what you changed.', field: 'note' });
+		// The note is asked on Publish only (flow audit 8, Admin 10): a draft is private.
+		if (!note && then === 'publish')
+			return fail(400, { message: 'Say in a few words what you changed.', field: 'note' });
 
 		const raw = readMeta(text(f, 'meta'));
 		const checked = validatePageMeta(raw);
