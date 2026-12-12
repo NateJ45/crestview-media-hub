@@ -60,7 +60,7 @@
 	<DateTile date={s.date} tone={tone as 'none'} />
 	<div class="body">
 		<h3 class="name">
-			<button type="button" class="open" onclick={onopen}>{s.title}</button>
+			<button type="button" class="open tap-hit" onclick={onopen}>{s.title}</button>
 		</h3>
 		<p class="facts">
 			<span><Icon name="clock" size={14} />{timeWords(s)}</span>

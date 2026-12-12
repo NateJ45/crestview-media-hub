@@ -15,8 +15,10 @@
 		EmptyState,
 		Field,
 		StatusChip,
-		Toolbar
+		Toolbar,
+		StatusKey
 	} from '#lib/components/ui/index.js';
+	import { DRAFT_KEY } from '#lib/status-keys.js';
 	import { jobWords, type GearJob } from '#lib/gear.js';
 	import { listFlip, prefersReducedMotion } from '#lib/motion.js';
 	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
@@ -131,6 +133,7 @@
 		{/if}
 	</Card>
 {:else}
+	{#if shown.some((c) => c.draft)}<StatusKey items={DRAFT_KEY} />{/if}
 	<ul data-tour="panic-list">
 		{#each shown as c (c.slug)}
 			<li
@@ -168,7 +171,7 @@
 						<Badge tone={c.job || 'neutral'} dot>{jobWords(c.job)}</Badge>
 						<span>{c.steps} {c.steps === 1 ? 'step' : 'steps'}</span>
 						{#if c.draft}
-							<StatusChip state="state-draft-to-check" />
+							<StatusChip state="state-draft-to-check" short />
 						{:else if c.updatedBy}
 							<span>Checked by {c.updatedBy}</span>
 						{/if}

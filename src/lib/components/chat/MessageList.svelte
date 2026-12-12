@@ -456,7 +456,7 @@
 								{#if onperson}
 									<button
 										type="button"
-										class="who"
+										class="who tap-hit"
 										data-hue={toneOf(m.who)}
 										style:color={roleTone(m.pid)}
 										onclick={(e) => onperson(m.who, e.currentTarget, m.pid)}

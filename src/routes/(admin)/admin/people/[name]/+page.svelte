@@ -285,7 +285,7 @@
 				<dl class="facts">
 					<dt>Email</dt>
 					<dd>
-						{#if data.person.email}<a href={`mailto:${data.person.email}`}>
+						{#if data.person.email}<a class="tap-hit" href={`mailto:${data.person.email}`}>
 								{data.person.email}
 							</a>{:else}Not on the Roster{/if}
 					</dd>
@@ -349,7 +349,7 @@
 					</dd>
 					<dt>Next on</dt>
 					<dd>
-						{#if nextOn}<a href={hrefFor('sundays')} data-sveltekit-reset="false">
+						{#if nextOn}<a class="tap-hit" href={hrefFor('sundays')} data-sveltekit-reset="false">
 								{longDate(nextOn.date)}
 							</a>{:else}Nothing on the rota yet{/if}
 					</dd>

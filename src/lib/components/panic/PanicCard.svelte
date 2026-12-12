@@ -161,9 +161,9 @@
 	}
 	.symptom {
 		margin: 0;
-		font-size: var(--t-2xl);
+		font-size: var(--t-xl);
 		font-weight: var(--w-bold);
-		line-height: var(--lh-tight);
+		line-height: var(--lh-head);
 	}
 	.symptom:focus {
 		outline: none;

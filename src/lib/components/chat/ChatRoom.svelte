@@ -583,7 +583,7 @@
 				<h1>
 					<button
 						type="button"
-						class="nm"
+						class="nm tap-hit"
 						aria-haspopup="dialog"
 						onclick={() => (membersSheet = true)}
 					>

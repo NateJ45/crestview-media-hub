@@ -72,7 +72,7 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: var(--t-base);
+		font-size: var(--t-lg);
 		font-weight: var(--w-bold);
 		line-height: var(--lh-head);
 	}

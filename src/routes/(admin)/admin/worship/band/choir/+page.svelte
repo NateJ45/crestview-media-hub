@@ -72,7 +72,7 @@
 </Card>
 
 {#if data.members.length}
-	<AutoGrid>
+	<AutoGrid gap="var(--gutter)">
 		{#each data.sundays as s (s.date)}
 			<Card title={fmtDay(s.date)}>
 				<p>Can sing: {s.yes.length ? s.yes.join(', ') : 'no one yet'}</p>

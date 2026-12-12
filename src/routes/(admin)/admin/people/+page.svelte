@@ -17,8 +17,10 @@
 		Hidden,
 		Sheet,
 		StaleNote,
-		StatusChip
+		StatusChip,
+		StatusKey
 	} from '#lib/components/ui/index.js';
+	import { ROTA_KEY } from '#lib/status-keys.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import RowSelect from '#lib/components/admin/RowSelect.svelte';
 	import { page } from '$app/state';
@@ -395,6 +397,7 @@
 		People added to the Roster tab show up here a few seconds later.
 	</EmptyState>
 {:else}
+	<StatusKey items={ROTA_KEY} />
 	<DataTable
 		{columns}
 		rows={list}
@@ -476,6 +479,7 @@
 				/>
 			{:else if col.key === 'status'}
 				<StatusChip
+					short
 					state={p.status === 'On rota' ? 'state-on-rota' : 'state-off-rota'}
 					label={p.status}
 				/>

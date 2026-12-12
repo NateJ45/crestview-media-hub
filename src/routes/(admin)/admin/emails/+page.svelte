@@ -74,7 +74,7 @@
 	{#snippet before()}
 		{#if data.mayManage}
 			<!-- Every email the hub sends, a card to each group: its own controls open from its row. -->
-			<AutoGrid min="18rem" align="start">
+			<AutoGrid min="18rem" gap="var(--gutter)" align="start">
 				{#each [...new Set(data.emails.map((e) => e.group))] as group (group)}
 					<Card title={group} label="{group} emails">
 						<ul class="ui-list">
