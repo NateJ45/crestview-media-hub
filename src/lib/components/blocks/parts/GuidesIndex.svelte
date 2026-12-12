@@ -190,7 +190,10 @@
 		font-weight: var(--w-medium);
 		color: var(--pub-quiet);
 	}
+	/* One gap between rows so two links are never closer than 8px (ui:space); the rule sits on each row. */
 	.rows {
+		display: grid;
+		gap: var(--s-2);
 		list-style: none;
 		margin: 0;
 		padding: 0;
