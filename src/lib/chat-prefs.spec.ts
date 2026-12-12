@@ -11,8 +11,12 @@ import {
 	SECTIONS,
 	cleanAlt,
 	cleanPrefs,
+	blocksOf,
 	formatSpans,
 	isFavRef,
+	linkSelection,
+	pastedUrl,
+	prefixLines,
 	muteUntil,
 	muted,
 	plainWords,
@@ -31,6 +35,7 @@ describe('cleanPrefs', () => {
 			avatars: 'off',
 			clock24: true,
 			gifAutoplay: 0,
+			enterNewLine: 'on',
 			evil: '<script>'
 		});
 		expect(p).toEqual({
@@ -40,7 +45,8 @@ describe('cleanPrefs', () => {
 			roomLevel: 'all',
 			avatars: false,
 			clock24: true,
-			gifAutoplay: false
+			gifAutoplay: false,
+			enterNewLine: true
 		});
 		expect(p).not.toHaveProperty('evil');
 	});
@@ -93,6 +99,82 @@ describe('formatSpans', () => {
 				.map((x) => x.v)
 				.join('')
 		).toBe('2 * 3');
+	});
+});
+
+describe('the newer marks', () => {
+	it('reads ~~strike~~ and [words](https://link), nothing unsafe', () => {
+		expect(formatSpans('a ~~b~~ c')).toEqual([{ v: 'a ' }, { v: 'b', strike: true }, { v: ' c' }]);
+		expect(formatSpans('see [the guide](https://example.test/x) now')).toEqual([
+			{ v: 'see ' },
+			{ v: 'the guide', href: 'https://example.test/x' },
+			{ v: ' now' }
+		]);
+		// An address safeHref refuses (or that is not http) stays as typed.
+		const bad = formatSpans('[x](javascript:alert(1)) [y](ftp://z.test)');
+		expect(bad.every((s) => !s.href)).toBe(true);
+		expect(bad.map((s) => s.v).join('')).toContain('[x](javascript');
+	});
+	it('keeps a mark inside a link label plain and a lone tilde as typed', () => {
+		expect(
+			formatSpans('~ 5 ~')
+				.map((s) => s.v)
+				.join('')
+		).toBe('~ 5 ~');
+	});
+});
+
+describe('blocksOf', () => {
+	it('cuts a fenced code block, bullet and numbered lists and quotes', () => {
+		const b = blocksOf(
+			'hi\n```\nlet a = 1;\n**x**\n```\n- one\n- two\n1. first\n2. second\n> said'
+		);
+		expect(b).toEqual([
+			{ k: 'lines', lines: [{ quote: false, text: 'hi' }] },
+			{ k: 'code', text: 'let a = 1;\n**x**' },
+			{ k: 'ul', items: ['one', 'two'] },
+			{ k: 'ol', items: ['first', 'second'] },
+			{ k: 'lines', lines: [{ quote: true, text: 'said' }] }
+		]);
+	});
+	it('leaves an unclosed fence and a star followed by words as plain lines', () => {
+		expect(blocksOf('```\nno end')).toEqual([
+			{
+				k: 'lines',
+				lines: [
+					{ quote: false, text: '```' },
+					{ quote: false, text: 'no end' }
+				]
+			}
+		]);
+		expect(blocksOf('*not a list*')).toEqual([
+			{ k: 'lines', lines: [{ quote: false, text: '*not a list*' }] }
+		]);
+	});
+	it('reads code, lists and room links in plain previews', () => {
+		expect(plainWords('```\nrun it\n```\n- a\n- b see [room:team:av]')).toBe(
+			'run it a b see #room'
+		);
+	});
+});
+
+describe('composer helpers', () => {
+	it('wraps selected words as a link only for one safe web address', () => {
+		expect(pastedUrl(' https://example.test/a ')).toBe('https://example.test/a');
+		expect(pastedUrl('javascript:alert(1)')).toBeNull();
+		expect(pastedUrl('two words https://x.test')).toBeNull();
+		expect(linkSelection('read the guide now', 5, 14, 'https://x.test')).toEqual({
+			text: 'read [the guide](https://x.test) now',
+			start: 32,
+			end: 32
+		});
+	});
+	it('starts and takes off lists and quotes on every touched line', () => {
+		const a = prefixLines('one\ntwo', 0, 7, 'ul');
+		expect(a.text).toBe('- one\n- two');
+		expect(prefixLines(a.text, 0, a.text.length, 'ul').text).toBe('one\ntwo');
+		expect(prefixLines('one\ntwo', 0, 7, 'ol').text).toBe('1. one\n2. two');
+		expect(prefixLines('one', 0, 0, 'quote').text).toBe('> one');
 	});
 });
 

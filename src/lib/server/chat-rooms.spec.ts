@@ -8,6 +8,7 @@ import { HUB_SETTINGS_DEFAULTS, type HubSettings } from '#lib/hub-settings.js';
 import { isReaction, mentionNames, placeWords, tokensOf } from '#lib/chat.js';
 import { messageFor } from '#lib/push-rules.js';
 import type { NoticeItem } from '#lib/notices.js';
+import { storeGroupMentions } from './chat-hub';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { gpsJpeg } from './gps-jpeg.testutil';
 import {
@@ -248,6 +249,23 @@ describe('mentions', () => {
 		expect(placeWords({ kind: 'custom', team: 'creative', title: "Sam's birthday" })).toBe(
 			'in a Creative room'
 		);
+	});
+
+	it('lets only a leader ping the whole room with @room; @leaders is open to all', async () => {
+		person('Jordan Bell', 'jordan@example.test');
+		const send = async (who: ChatViewer, words: string) => {
+			const r = await post(who, 'team:av', words);
+			return storeGroupMentions(db, who, await open(who, 'team:av'), r.id, words, '');
+		};
+		// A volunteer typing @room pings nobody: plain words.
+		expect(await send(pat, 'Heads up @room')).toBe(0);
+		expect(await mentionsAndReplies(db, sam, { mentionsOnly: true })).toEqual([]);
+		// A leader's @room reaches the people who can open the room, never the writer, never an outsider.
+		expect(await send(jordan, 'Everyone: @room')).toBeGreaterThan(0);
+		const got = await mentionsAndReplies(db, sam, { mentionsOnly: true });
+		expect(got).toHaveLength(1);
+		expect(await mentionsAndReplies(db, casey, { mentionsOnly: true })).toEqual([]);
+		expect(await mentionsAndReplies(db, jordan, { mentionsOnly: true })).toEqual([]);
 	});
 
 	it('reads @First names, at most five, once each', () => {
