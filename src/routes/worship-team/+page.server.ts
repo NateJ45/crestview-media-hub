@@ -3,10 +3,10 @@
 // Never contact details, away dates, the Roster, enquiries or health: only what the Worship
 // workspace's helpers (worship-view.ts) cut down for it.
 import { getHubSettings } from '#lib/server/hub-settings.js';
-import { bandForQueue, bandOn, listBandServices, listPositions } from '#lib/server/band-rota.js';
-import { needsShort, SERVICE_KIND_LABELS } from '#lib/band.js';
+import { bandOn, listBandServices, listPositions } from '#lib/server/band-rota.js';
+import { SERVICE_KIND_LABELS } from '#lib/band.js';
 import { bandSetlistFor } from '#lib/server/band-this-sunday.js';
-import { leaderInbox, mySundays } from '#lib/server/band-member.js';
+import { mySundays } from '#lib/server/band-member.js';
 import { listSetlist } from '#lib/server/band-setlist.js';
 import { addDays } from '#lib/server/db.js';
 import { env } from 'cloudflare:workers';
@@ -26,6 +26,7 @@ import { worshipWeek } from '#lib/server/worship-docs.js';
 import { orderDay } from '#lib/server/team-order.js';
 import { flattenTree } from '#lib/wiki/reader.js';
 import { WORSHIP_AREA } from '#lib/worship-access.js';
+import { worshipItems } from '#lib/server/all-needs.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
@@ -48,26 +49,11 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		// The person's own places on events (personKey: a band member off the rota is guest:<id>).
 		myUpcomingEvents(env.DB, personKey(locals), today)
 	]);
-	// A worship lead has no /admin Needs you page, so the band's open work shows here instead:
-	// services short of a leader or the minimum band, and what the band has asked of them.
+	// The Worship workspace's Needs you (flow audit package 5): band services still short, people
+	// who can't make a Sunday, offers and swaps to answer, new band sign-ups. The worship leader's
+	// first block on this page; one row each, in the same shape as the Leaders desks' queue.
 	const canBand = can(locals.roles, 'band.manage') && bandOn(await getHubSettings(env.DB));
-	const bandLead = canBand
-		? await Promise.all([
-				bandForQueue(env.DB, true, today, addDays(today, 21)),
-				leaderInbox(env.DB, today)
-			]).then(([short, inbox]) => ({
-				short: short.map((r) => ({
-					date: r.date,
-					kind: r.kind,
-					name: r.name,
-					words: r.words,
-					needs: needsShort(r.words)
-				})),
-				declines: inbox.declines.length,
-				offers: inbox.offers.length,
-				swaps: inbox.swaps.length
-			}))
-		: null;
+	const needs = canBand ? await worshipItems(env.DB, locals.roles, today) : null;
 	// The week's Spotify playlist, for worship and AV people alike (empty while the band rota is off).
 	const playlists = (await bandSetlistFor(env.DB, sunday.date))
 		.filter((d) => d.playlistUrl)
@@ -122,7 +108,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const guides = flattenTree(buildTree(pages.filter((p) => p.area === WORSHIP_AREA)));
 	return {
 		// Not `sunday`: the root layout already carries that name (the public Sunday card).
-		bandLead,
+		needs,
 		bandWeek,
 		playlists,
 		mineBand,

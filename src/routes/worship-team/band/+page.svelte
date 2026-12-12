@@ -36,7 +36,7 @@
 						<span>
 							{d.first} cannot make {fmtDay(d.date)} ({positionName(data.positions, d.positionId)}).
 						</span>
-						<Button href="/admin/worship/band" variant="secondary" size="sm">
+						<Button href="/admin/worship/band?day={d.date}" variant="secondary" size="sm">
 							Open the Schedule
 						</Button>
 					</li>
@@ -46,7 +46,7 @@
 						<span>
 							{o.first} can do {positionName(data.positions, o.positionId)} on {fmtDay(o.date)}.
 						</span>
-						<Button href="/admin/worship/band" variant="secondary" size="sm">
+						<Button href="/admin/worship/band?day={o.date}" variant="secondary" size="sm">
 							Open the Schedule
 						</Button>
 					</li>

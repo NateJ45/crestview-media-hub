@@ -20,6 +20,8 @@ import { countNewFeedback } from '#lib/server/feedback.js';
 import { requireCan } from '#lib/server/guards.js';
 import { acceptOffer, offersForAdmin } from '#lib/server/slot-offers.js';
 import { overviewOnce } from '#lib/server/rail.js';
+import { otherDesks } from '#lib/server/all-needs.js';
+import { scheduleWeek } from '#lib/schedule-link.js';
 import {
 	approveSwap,
 	refuseSwap,
@@ -103,6 +105,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const chatP = reportsForQueue(env.DB, viewerOf(locals));
 	// "Ask the leaders" threads waiting on a reply (step 5; never throws).
 	const asksP = asksForQueue(env.DB, viewerOf(locals));
+	// "All teams" (flow audit package 5): the other desks this person leads, merged in the page.
+	// Empty for someone who leads one team, so nothing extra is read for them.
+	const othersP = otherDesks(env.DB, locals.roles, viewerOf(locals), today, 'av', async () => []);
 	const [
 		overview,
 		waiting,
@@ -200,7 +205,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	}));
 	// "Ask in turn": the calm "Check supervision" prompt when the person being asked is under 18
 	// (minors.read only; the cascade skips nobody).
-	const [weeks, served, arrivals, week] = await Promise.all([
+	const [weeks, served, arrivals, week, others] = await Promise.all([
 		can(locals.roles, 'minors.read')
 			? Promise.all(
 					overview.weeks.map(async (w) => ({
@@ -211,9 +216,12 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 			: overview.weeks,
 		servedP,
 		arrivalsP,
-		weekP
+		weekP,
+		othersP.catch(() => [])
 	]);
 	return {
+		others,
+		coverHref: overview.cover ? scheduleWeek(overview.cover.date) : '',
 		arrivals,
 		week,
 		served,

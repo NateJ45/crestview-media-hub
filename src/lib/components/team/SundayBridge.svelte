@@ -46,6 +46,7 @@
 	import { callTime, changedStations, stationState, type StationState } from '#lib/console.js';
 	import { checklistRing } from '#lib/page-aside.js';
 	import { vtName } from '#lib/motion.js';
+	import { coverWords } from '#lib/sunday-cover.js';
 	import { roomHref } from '#lib/chat-ui.js';
 	import { longDate, withAmPm } from '#lib/team.js';
 	import { dayKind, noteHasTime } from '#lib/special-day.js';
@@ -86,7 +87,6 @@
 	const days = $derived(Object.values(data.day));
 	const allDone = $derived(days.length > 0 && days.every((d) => d.phase === 'done'));
 	const preflight = $derived(!runOff && days.some((d) => d.phase === 'preflight'));
-	const serving = $derived(t.people.length);
 	const groups = $derived(t.rows.flatMap((r) => r.groups));
 	const gaps = $derived(groups.reduce((n, g) => n + g.members.filter((m) => m.needed).length, 0));
 
@@ -286,14 +286,16 @@
 		t.date
 			? [
 					longDate(t.date),
-					serving ? `${serving} serving` : '',
+					// "Is Sunday covered?" in the words Needs you and the Schedule use (sunday-cover.ts).
 					run
 						? `${run.service} is live`
 						: allDone
 							? 'Done'
-							: gaps
-								? `${gaps} ${gaps === 1 ? 'job' : 'jobs'} still needed`
-								: ''
+							: t.cover
+								? coverWords(t.cover)
+								: gaps
+									? `${gaps} ${gaps === 1 ? 'job' : 'jobs'} still needed`
+									: ''
 				]
 					.filter(Boolean)
 					.join(', ')

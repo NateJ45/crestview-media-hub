@@ -4,6 +4,7 @@
 	// below it one Sunday at a time as a list. A seat opens a pick list: people who play that
 	// position first, each with neutral warning words that never block the save. Every save is one
 	// guarded write; Undo is the same write the other way round.
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import {
 		Button,
@@ -46,6 +47,16 @@
 	let day = $state(page.url.searchParams.get('day') ?? '');
 	const shownDay = $derived(dates.includes(day) ? day : (dates[0] ?? ''));
 	const dayIdx = $derived(dates.indexOf(shownDay));
+	// The wide grid shows every Sunday: `?day=` (a notice's "Open the Schedule") brings that
+	// Sunday's column into view and puts focus on its heading (flow audit package 5).
+	onMount(() => {
+		if (!day) return;
+		const th = document.getElementById(`band-day-${day}`);
+		if (!th || !th.offsetParent) return;
+		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		th.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm ? 'auto' : 'smooth' });
+		th.focus({ preventScroll: true });
+	});
 
 	const factServices: FactService[] = $derived(
 		data.services.map((s) => ({ key: s.key, date: s.date, seats: s.seats }))
@@ -208,6 +219,10 @@
 					onpick={(v) => pickSeat(s, seat, v)}
 				/>
 			{/key}
+			{#if seat.state}
+				<!-- The person's answer, in the lamp words (semantics.ts): Confirmed, Not yet, Can't make it. -->
+				<StatusChip state="state-{seat.state}" />
+			{/if}
 			{#each ws.filter((w) => w.kind !== 'position') as w (w.kind)}
 				<StatusChip state="state-check" label={w.word} />
 			{/each}
@@ -216,6 +231,7 @@
 		<div class="band-seat held">
 			{#if seat.person}
 				<span class="band-who">{nameOf(seat.person)}</span>
+				{#if seat.state}<StatusChip state="state-{seat.state}" />{/if}
 			{:else}
 				<StatusChip
 					state="state-needed"
@@ -267,7 +283,12 @@
 					<tr>
 						<th scope="col">Seat</th>
 						{#each needed as s (s.key)}
-							<th scope="col">
+							<th
+								scope="col"
+								id={needed.find((x) => x.date === s.date) === s ? `band-day-${s.date}` : undefined}
+								tabindex="-1"
+								class:picked={s.date === day}
+							>
 								<span class="band-head">{fmtDay(s.date)}</span>
 								<span class="band-sub">{label(s)}</span>
 								{#if s.warnings.length}

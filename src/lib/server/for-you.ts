@@ -881,7 +881,8 @@ const bandCover: ForYouSource = {
 			at: '',
 			title: `${d.first} can't make ${shortDay(d.date)}`,
 			detail: 'A band seat needs a leader to fill it.',
-			href: '/admin/worship/band'
+			// Lands on that Sunday on the band desk (flow audit package 5).
+			href: `/admin/worship/band?day=${d.date}`
 		}));
 	}
 };

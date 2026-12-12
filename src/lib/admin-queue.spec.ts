@@ -348,23 +348,25 @@ describe('one row per piece of work', () => {
 			},
 			[{ id: '7', name: 'Jordan', job: 'Camera', when: ago(60 * 26) }]
 		);
+		// A new enquiry is a person waiting, in the top group for its first days (flow audit
+		// package 5): first in Today, before the faults.
 		expect(items.map((i) => [i.key, i.ref, i.decide, i.when])).toEqual([
+			['enquiries', '7', 'enquiry', 'today'],
 			['faults', 'f1', 'fault', 'today'],
 			['faults', 'f2', 'fault', 'today'],
 			['swaps', 's1', 'swap', 'sunday'],
-			['swaps', 's2', 'swap', 'sunday'],
-			['enquiries', '7', 'enquiry', 'later']
+			['swaps', 's2', 'swap', 'sunday']
 		]);
-		expect(items[0]).toMatchObject({
+		expect(items[1]).toMatchObject({
 			title: 'Camera 2 is stopping someone',
 			detail: 'No picture. From Sam, 20 minutes ago.',
 			ago: '20m'
 		});
-		expect(items[1].title).toBe('A fault is stopping someone');
-		expect(items[2].detail).toBe('Agreed 2 days ago. Lapses 2026-12-05.');
-		expect(items[3].detail).toBe('Approve it to change the rota.');
+		expect(items[2].title).toBe('A fault is stopping someone');
+		expect(items[3].detail).toBe('Agreed 2 days ago. Lapses 2026-12-05.');
+		expect(items[4].detail).toBe('Approve it to change the rota.');
 		// The job and the age only: no contact on the row.
-		expect(items[4]).toMatchObject({
+		expect(items[0]).toMatchObject({
 			title: 'Jordan asked to try a Sunday',
 			detail: 'Camera. Yesterday.',
 			ago: '1d'

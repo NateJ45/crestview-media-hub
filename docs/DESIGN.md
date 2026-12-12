@@ -2323,7 +2323,22 @@ order is priority order, so a phone reads it the same way: (1) **Needs you** (`N
 an offer, a swap, an open job on the next Sunday, a fault, an enquiry), most urgent first, under
 Today, This Sunday and Later; a row is decided in one sheet on a phone and in the pane beside the
 list from 1024px (wave 2.5, 2026-12-03; "Filling a gap, Needs you and the long lists"). The
-filter chips show only when two or more groups have rows. Nothing at all is "All clear". On a
+filter chips show only when two or more groups have rows. Nothing at all is "All clear". Since
+the flow audit (package 5, 2026-12-11): the card's first line answers "is Sunday covered?" in
+the one set of words (`sundayCover`: "Sun, Dec 13: every job filled, 0 of 6 said yes", plus
+"AV and Photo" when Photo is counted, then "See who"); the Coverage lamp, the Schedule desk's
+line and This Sunday's status say exactly the same. Inside each group a person who is waiting
+comes before a check, and the phone fold hides only checks. Someone who leads two or more teams
+gets an "All teams" chip row above the groups (on by default, kept on a phone, where the
+when-chips fold away): each row wears its team in words, a shared row shows once, and another
+desk's row opens its own page. The Worship workspace draws the same card (band rows) first on
+`/worship-team`. The Schedule desk's third layout, "Who's away" (`WhosAway`, `?layout=away` on
+`/my/rota?edit=1`, AV desk only), puts Sundays down and names across from the pickers' own
+`away` lists, the word "Away" in each marked cell, one line a Sunday under 640px. Pattern picks
+(patterns only): Plain's support inbox (local UI library), whose views split "Waiting" from the
+rest so the people waiting are seen first; incident.io's team schedule (Mobbin), with cover
+requests and upcoming time off beside the rota; Square's Staff Availability (Mobbin), a plain
+grid of people against days. On a
 phone "Copy join link" sits in the header's More menu (`JoinLink menu`), worded from 720px. (2)
 **Four lamps** (`SystemsStrip`): sync, the next Sunday's coverage, confirmations, backup. A lamp
 given a `details` snippet is a button that opens its detail under the strip: the confirmations
@@ -5438,6 +5453,7 @@ message words (`src/lib/push-rules.ts`).
 
 - The Band destination (its own since 2026-12-10, led from the Worship workspace: "Lead group and Hub settings"), two tabs since 2026-12-11, Band rota (Schedule, Setup) and Band people (People, Choir, Sign-ups), in `admin-nav.ts` (caps `band.read`, `band.people`, `band.manage`). Built from `ui` parts only (`Table`, `Card`, `Sheet`, `Field`, `StatusChip`, `Button`, `AutoGrid`) and tokens; no new raw values.
 - Schedule from 1024px: the `Table` grid with services across and seats down, the seat column sticky, a seat a 40px button (`--ctl`, so 44px on touch) holding a name, or a dashed "Open" chip. Below 1024px: one Sunday at a time (a Sunday select with Earlier and Later), a `Card` per service listing its seats. Services that do not need the band sit in one card beneath with a "Needs a band" button; Details (call time, rehearsal, notes, needed) is a `Sheet`.
+- Each filled seat wears the person's answer beside the name (flow audit package 5, 2026-12-11): `StatusChip` with `state-confirmed`, `state-not-yet` or `state-cant`, the lamp words from `semantics.ts`, never colour alone. A "can't make it" seat counts as open in the column's "Short:" chip. `?day=` (a notice's "Open the Schedule") picks that Sunday below 1024px and, in the grid, scrolls its column into view, tints its heading (`--accbg`) and puts focus there.
 - The seat's pick list is a `Sheet`: people who play the position first with their level in words, then the rest; warning words are `StatusChip state="state-check"` beside the name (amber, never red), shown on a held seat too. Nothing blocks a save. After a save a receipt line carries Undo, the same guarded write the other way.
 - Colour is always beside a word. "Open", "Not marked as playing this" and the rest are plain sentences; no red for an empty seat. Picks from references: Square's schedule (people against days with an open-shifts row), incident.io's schedule (a cover row above the grid), Mobbin; the local catalogue held nothing for rotas.
 
