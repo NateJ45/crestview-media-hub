@@ -5,6 +5,7 @@ import { BLOCKS, BLOCK_TYPES } from './registry';
 import { HUB_SCREENS } from './types';
 import { fillPageTokens, fillTokens } from './tokens';
 import { validatePageMeta } from './validate';
+import { CREDIT_MAX, QUOTE_MAX, VOICES_MAX, stepVoice, voiceItems } from './voices';
 import { photos } from '#lib/content/photos.js';
 
 const page = (blocks: unknown[]) => ({
@@ -441,15 +442,42 @@ describe('public redesign, second schema stage', () => {
 			type: 'voices',
 			title: 'From the team',
 			photo: null,
-			items: [{ quote: 'I was nervous at first.', role: 'On Sound for two years' }]
+			items: [{ quote: 'Placeholder quote one.', role: 'Sam' }]
 		};
 		expect(ok(voices)).toBe(true);
 		const { photo: _p, ...bare } = voices;
 		expect(ok(bare)).toBe(true);
-		const five = Array.from({ length: 5 }, () => voices.items[0]);
-		expect(ok({ ...voices, items: five })).toBe(false);
+		const full = Array.from({ length: VOICES_MAX }, () => voices.items[0]);
+		expect(ok({ ...voices, items: full })).toBe(true);
+		expect(ok({ ...voices, items: [...full, voices.items[0]] })).toBe(false);
+		// A quote and its credit are kept to what the layout holds.
+		const quote = 'x'.repeat(QUOTE_MAX);
+		const role = 'y'.repeat(CREDIT_MAX);
+		expect(ok({ ...voices, items: [{ quote, role }] })).toBe(true);
+		expect(ok({ ...voices, items: [{ quote: quote + 'x', role }] })).toBe(false);
+		expect(ok({ ...voices, items: [{ quote, role: role + 'y' }] })).toBe(false);
+		expect(ok({ ...voices, items: [{ quote: 'Placeholder.', role: '' }] })).toBe(true);
 		expect(ok({ ...voices, items: [{ quote: 'Hi' }] })).toBe(false);
 		expect(ok({ ...voices, photo: '/x.jpg' })).toBe(false);
+	});
+
+	it('draws only the quotes with words, and steps round them', () => {
+		const items = [
+			{ quote: '  Placeholder one. ', role: ' Sam ' },
+			{ quote: '   ', role: 'Pat' },
+			{ quote: 'Placeholder two.', role: '' }
+		];
+		expect(voiceItems(items)).toEqual([
+			{ quote: 'Placeholder one.', role: 'Sam' },
+			{ quote: 'Placeholder two.', role: '' }
+		]);
+		const many = Array.from({ length: VOICES_MAX + 2 }, (_, i) => ({ quote: `Q${i}`, role: '' }));
+		expect(voiceItems(many)).toHaveLength(VOICES_MAX);
+		expect(stepVoice(0, 1, 5)).toBe(1);
+		expect(stepVoice(4, 1, 5)).toBe(0);
+		expect(stepVoice(0, -1, 5)).toBe(4);
+		expect(stepVoice(0, 1, 1)).toBe(0);
+		expect(stepVoice(0, 1, 0)).toBe(0);
 	});
 
 	it('accepts the recruiting blocks and rejects bad fields', () => {

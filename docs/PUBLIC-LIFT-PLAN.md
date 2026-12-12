@@ -12,7 +12,7 @@ Each session updates its own row in its own pull request.
 | ---- | ------------------------------ | --------------------------------------------------------------- | ----------- |
 | 1    | Home hero team strip           | [#784](https://github.com/NateJ45/crestview-media-hub/pull/784) | done        |
 | 2    | Closing and footer             | [#786](https://github.com/NateJ45/crestview-media-hub/pull/786) | done        |
-| 3    | Numbers band on home           | [#790](https://github.com/NateJ45/crestview-media-hub/pull/790) | in review   |
+| 3    | Numbers band on home           | [#790](https://github.com/NateJ45/crestview-media-hub/pull/790) | done        |
 | 4    | Voices on home                 |                                                                 | not started |
 | 5    | Teams block in colour          |                                                                 | not started |
 | 6    | "Why it matters" with pictures |                                                                 | not started |
