@@ -3,9 +3,16 @@
 Fewer leader pages, so a leader finds the thing they came for in one or two steps. Started
 2026-12-11 after the visual consistency audit (PRs 782 and 783). The rules this plan works inside
 are `docs/DESIGN.md` "Leader tabs and More" and "Lead group and Hub settings": one navigation,
-five tabs at most per destination (more go behind "More"), never a page with no way back, and
-"leader" (never "coordinator") in anything people see. This file is the plan, the map and the
-status.
+five tabs at most per destination at desktop (more go behind "More"), never a page with no way
+back, and "leader" (never "coordinator") in anything people see. This file is the plan, the map
+and the status.
+
+This plan owns the structure of the leaders area: which leader pages exist, which merge or become
+views, and where each sits in `src/lib/admin-nav.ts` and `src/lib/lead-nav.ts`. It also carries
+the structural items of the flow audit's package 8 (`docs/flow-audit/PLAN.md`, decided by Nathan
+on 2026-12-11; see "From the flow audit" below). How a strip draws on a phone (package 3) and the
+Needs you ranking and landing (package 5) belong to the flow audit's own work and follow this
+plan.
 
 ## Why
 
@@ -18,68 +25,82 @@ list (PR 782), so All leader pages lists 63 rows. Many of those rows are one job
 another's page (three enquiry boards).
 
 The goal Nathan approved is about 25. Usage is not measured yet, so the grouping below goes by
-what each page is for, not by traffic.
+what each page is for, not by traffic; the flow audit's tap counts (`docs/flow-audit/*.md`) back
+up where weekly work should live.
 
 ## How we count
 
 A **place** is a tab or a "More" item in a destination: something a leader sees in the menus.
-Views of one page (the quiet chip row under the tab, `children`) and the editors beside All
-content are part of their page, not places of their own. Sub-pages reached from a button on
-their parent (with a back link) are listed separately below, because they add no menu entry.
+Views of one page (`children`) and the editors beside All content are part of their page, not
+places of their own. Sub-pages reached from a button on their parent (with a back link) are
+listed separately below, because they add no menu entry.
 
-| Workspace (admin)  | Addresses today | Places after |
-| ------------------ | --------------: | -----------: |
-| AV Team            |              73 |           25 |
-| Creative           |              50 |           18 |
-| Worship            |              44 |           17 |
-| No workspace (all) |              79 |  28 (note 1) |
+| Workspace (admin)  | Addresses today |      Places after |
+| ------------------ | --------------: | ----------------: |
+| AV Team            |              73 |                25 |
+| Creative           |              50 |                18 |
+| Worship            |              44 |                17 |
+| No workspace (all) |              79 | about 30 (note 1) |
 
 Note 1: someone with no workspace of their own (church staff, an editor off the rota) keeps one
-frame of everything; they see the AV places plus the Creative copies of Needs you, People and
-Rota health.
+frame of everything; they see the AV places plus the Creative and Worship ones, each per-team row
+named for its team.
 
 Sub-pages after (no menu entry, each opened from its parent with a back link): Assigned learning
 (from Training), Questions to check (from Courses), Booth links (from Switches), Church overview
 (church staff's landing page only) and the Sunday record (shelved, opens by address).
 
-## The three ways a page goes
+## The ways a page goes
 
 - **Keep**: it stays a place.
-- **View of X**: it keeps its address and its own `requireCan`, and becomes a view in X's chip
-  row (`children` in `GROUPS`). Nothing redirects. Per DESIGN.md, a page that has a view switch of
+- **View of X**: it keeps its address and its own `requireCan`, and becomes a view of X
+  (`children` in `GROUPS`). Nothing redirects. Per DESIGN.md, a page that has a view switch of
   its own never gets `children`; it becomes a sub-page of X instead (`also` plus `parents`).
+  Whether a page's views draw as a chip row or join the strip on a phone is a drawing rule in
+  `ui/Tabs` (the flow audit's package 3: a page with only two views puts them in the strip), not
+  a structure change.
 - **Merge into X**: its route answers 308 to X with the query kept, so emails, bookmarks and
   links in stored pages still land. X does the job for every team the old pages covered.
+- **Remove**: the page and its entry points go (only where Nathan decided it).
+
+## Weekly work in the team, once-a-year work in Hub settings
+
+Nathan, 2026-12-11 (flow audit package 8), partly reversing the 2026-12-09 split: work a leader
+does every week lives in their team's Lead group; Hub settings (Content and Setup) keeps what
+changes once a year. So Team news, Gear, Faults and Help cards move to the AV Lead group; Creative
+news and Creative emails to the Creative one; this Sunday's worship documents, the usual order
+and the song log to Worship's.
 
 ## The target, destination by destination
 
 Counts are places in the AV workspace, with Creative and Worship after a slash where they differ.
 
-### Today (3 / 3 / 2)
+### Today (4 / 5 / 3)
 
-| Place     | What it holds                                                            |
-| --------- | ------------------------------------------------------------------------ |
-| Needs you | `/admin` (AV) or `/admin/creative` (Creative): one per workspace, as now |
-| Prep      | Views: Needed, Orders (Worship documents moves in), Series, Loop         |
-| Requests  | As now                                                                   |
+| Place     | What it holds                                                                  |
+| --------- | ------------------------------------------------------------------------------ |
+| Needs you | `/admin` (AV) or `/admin/creative` (Creative): one per workspace, as now       |
+| Prep      | Views: Needed, Series, Loop                                                    |
+| Requests  | As now                                                                         |
+| Team news | Moves in from Content; each workspace posts its own team's news                |
+| Emails    | Creative only: the Creative emails (shoot week, leader alerts), out of Content |
 
-Worship documents is the planner's orders of worship per Sunday: the same "what we need for
-Sunday" job as Prep, so it becomes Prep's Orders view. Live runs and the Sunday recap are both
-shelved (`sunday-shelf.ts`); they become one page with two views and drop out of All leader pages
-while shelved, as they already have no tab.
+Live runs and the Sunday recap are both shelved (`sunday-shelf.ts`); they become one page with two
+views and drop out of All leader pages while shelved, as they already have no tab.
 
 ### Schedule (2 / 1 / 1)
 
 | Place      | What it holds                                       |
 | ---------- | --------------------------------------------------- |
-| Draft rota | Views: Suggestions, Away check                      |
+| Draft rota | As now                                              |
 | Events     | Views: Events, Shoots, Meetings (Meetings moves in) |
 
 The AV Schedule desk and the Creative one already draw the same `ScheduleDesk` as the full rota's
 Edit switch (`/my/rota?edit=1`, which the Lead group's Plan Sundays opens since 2026-12-09). Both
 merge into it (308). The Creative desk's "Coming up" list is the shoots and Creative events, which
 Events and its Shoots view already show. Meetings are team meetings and rehearsals: events with a
-yes or no, so they join Events.
+yes or no, so they join Events. Away check is removed (Nathan, flow audit), with its Needs you
+row, once the two away stores are settled.
 
 ### People (4 / 3 / 2)
 
@@ -91,12 +112,12 @@ yes or no, so they join Events.
 | Safeguarding    | Views: Training dates, Under 18s, Linked children                            |
 
 The three enquiry boards (`/admin/enquiries`, `/admin/creative/enquiries`,
-`/admin/worship/band/enquiries`) read the same `enquiries` table. They merge into
-`/admin/enquiries`, which becomes hub-wide (no `teams`): the workspace picks the team
-(`workspaceFor`), and each card still checks `enquiries.read` or `band.enquiries` for its own
-team. The other two addresses answer 308 with `?team=` so a leaders' email still opens the right
-column. Linked children (guardians of under 18s) joins Safeguarding. The First Sunday pack is
-words a newcomer reads, so it becomes an editor in All content.
+`/admin/worship/band/enquiries`) already share `enquiry-board.ts` and the `enquiries` table. They
+merge into `/admin/enquiries`, which becomes hub-wide (no `teams`): the workspace picks the desk
+(`workspaceFor`), and each move still checks `enquiries.read` or `band.enquiries` for its own
+desk. The other two addresses answer 308 with `?team=` so a leaders' email still opens the right
+board. Linked children (guardians of under 18s) joins Safeguarding. The First Sunday pack is words
+a newcomer reads, so it becomes an editor in All content.
 
 ### Academy (3 / 2 / 2)
 
@@ -109,24 +130,41 @@ words a newcomer reads, so it becomes an editor in All content.
 Job paths and courses are the lessons someone works through; guides and checklists are what they
 read on the day.
 
-### Band, Worship workspace only (2)
+### Booth, AV workspace only (1)
 
-| Place       | What it holds          |
-| ----------- | ---------------------- |
-| Band rota   | Views: Schedule, Setup |
-| Band people | Views: People, Choir   |
+| Place | What it holds                                                    |
+| ----- | ---------------------------------------------------------------- |
+| Gear  | Views: Gear, Faults, Help cards (out of Setup, into the AV Lead) |
 
-Sign-ups leaves the band desk for the one Enquiries board (Worship column).
+Faults are gear that is broken; Help cards are what an operator opens when it breaks. The help
+cards get one name everywhere (flow audit package 8); the rename rides with this step.
 
-### Content (5)
+### Band and Sundays, Worship workspace only (3)
 
-| Place        | What it holds                                                            |
-| ------------ | ------------------------------------------------------------------------ |
-| All content  | As now, its 16 editors plus First Sunday                                 |
-| Public pages | As now                                                                   |
-| Pictures     | As now                                                                   |
-| Team news    | As now                                                                   |
-| Emails       | Views: Email words, Creative emails (the Creative previews leave "More") |
+| Place           | What it holds                                                         |
+| --------------- | --------------------------------------------------------------------- |
+| Band rota       | Views: Schedule, Setup                                                |
+| Band people     | Views: People, Choir                                                  |
+| Order and songs | Views: This Sunday's order (Worship documents), Usual order, Song log |
+
+Sign-ups leaves the band desk for the one Enquiries board. Worship documents leaves AV's Plan
+Sundays, the usual order editor leaves All content and the song log leaves Licensing: all three
+are the worship side's weekly work. Their capabilities do not change, so the AV crew can still
+open the order (a link from This Sunday). Band leaves the destinations of a Creative-only leader
+(flow audit).
+
+### Content (4 / 3 / 3), Hub settings
+
+| Place        | What it holds                                   |
+| ------------ | ----------------------------------------------- |
+| All content  | As now, its editors plus First Sunday           |
+| Public pages | As now                                          |
+| Pictures     | As now                                          |
+| Email words  | As now (AV's emails; Creative's moved to Today) |
+
+The sidebar's "Hub settings" link and the editor called "Hub settings" stop sharing a name (flow
+audit): the editor is renamed for what it holds (the links people are sent to and the "Being
+checked" marks).
 
 ### Insights (4 / 3 / 2)
 
@@ -138,131 +176,154 @@ Sign-ups leaves the band desk for the one Enquiries board (Worship column).
 | Hub use     | Views: Feedback, Search, Speed, Chat oversight                      |
 
 The stream report is a report. Feedback, Search, Speed and Chat oversight are all "how the hub is
-working for people", read now and then; together they empty the "More" menu.
+working for people", read now and then; together they empty the "More" menu. "Team health" in the
+Creative workspace opens Creative's own numbers (flow audit).
 
-### Setup (4 / 1 / 1)
+### Setup (3 / 1 / 1), Hub settings
 
-| Place      | What it holds                             |
-| ---------- | ----------------------------------------- |
-| Rota setup | As now                                    |
-| Switches   | As now, with Booth links as its sub-page  |
-| Gear       | Views: Gear, Faults, Help cards           |
-| Licensing  | Views: Song log, Licences (out of "More") |
-
-Faults are gear that is broken; Help cards are what an operator opens when it breaks.
+| Place      | What it holds                            |
+| ---------- | ---------------------------------------- |
+| Rota setup | As now                                   |
+| Switches   | As now, with Booth links as its sub-page |
+| Licences   | As now, out of "More"                    |
 
 ## Every address
 
-| Address                                                  | Today                   | After                                       |
-| -------------------------------------------------------- | ----------------------- | ------------------------------------------- |
-| `/admin`                                                 | Today tab (AV)          | Keep: Needs you                             |
-| `/admin/creative`                                        | Today tab (Creative)    | Keep: Needs you (Creative)                  |
-| `/admin/staff`                                           | Today, staff only       | Sub-page: church staff's landing only       |
-| `/admin/live`                                            | Today, shelved          | View of the Sunday record (shelved)         |
-| `/admin/recap`                                           | Today, shelved          | Keep as the Sunday record (shelved)         |
-| `/admin/requests`                                        | Today tab               | Keep: Requests                              |
-| `/admin/prep`                                            | Today tab               | Keep: Prep                                  |
-| `/admin/prep/series`                                     | View of Prep            | View of Prep                                |
-| `/admin/prep/loop`                                       | View of Prep            | View of Prep                                |
-| `/admin/worship`                                         | Schedule tab            | View of Prep (Orders)                       |
-| `/admin/all`                                             | Index                   | Keep (the index, not counted)               |
-| `/admin/schedule`                                        | Schedule tab (AV)       | Merge into `/my/rota?edit=1`                |
-| `/admin/creative/schedule`                               | Schedule tab (Creative) | Merge into `/my/rota?edit=1`                |
-| `/admin/draft`                                           | Schedule tab            | Keep: Draft rota                            |
-| `/admin/away`                                            | Schedule, More          | View of Draft rota                          |
-| `/admin/events`                                          | Schedule tab            | Keep: Events                                |
-| `/admin/shoots`                                          | View of Events          | View of Events                              |
-| `/admin/meetings`                                        | Schedule, More          | View of Events                              |
-| `/admin/people`                                          | People tab              | Keep: People                                |
-| `/admin/new-people`                                      | People tab              | View of People                              |
-| `/admin/creative/people`                                 | People tab (Creative)   | Keep: People (Creative)                     |
-| `/admin/enquiries`                                       | People tab (AV)         | Keep: Enquiries, all three teams            |
-| `/admin/creative/enquiries`                              | People tab (Creative)   | Merge into `/admin/enquiries?team=creative` |
-| `/admin/worship/band/enquiries`                          | Band tab                | Merge into `/admin/enquiries?team=worship`  |
-| `/admin/people/roles`                                    | People tab              | Keep: Roles and teams                       |
-| `/admin/people/team`                                     | View of Roles, door     | View of Roles and teams, door               |
-| `/admin/people/safeguarding`                             | People, More            | Keep: Safeguarding                          |
-| `/admin/people/under-18`                                 | View of Safeguarding    | View of Safeguarding                        |
-| `/admin/people/children`                                 | Sub-page of People      | View of Safeguarding                        |
-| `/admin/first-sunday`                                    | Sub-page of New people  | Editor in All content                       |
-| `/admin/training`                                        | Academy tab             | Keep: Training                              |
-| `/admin/training/assigned`                               | Sub-page of Training    | Sub-page of Training                        |
-| `/admin/courses`                                         | Academy tab             | Keep: Courses                               |
-| `/admin/paths`                                           | Academy tab             | View of Courses                             |
-| `/admin/courses/review`                                  | Sub-page of Courses     | Sub-page of Courses                         |
-| `/admin/wiki`                                            | Academy tab             | Keep: Guides                                |
-| `/admin/checklists`                                      | Academy tab             | View of Guides                              |
-| `/admin/worship/band`                                    | Band tab                | Keep: Band rota                             |
-| `/admin/worship/band/setup`                              | Band tab                | View of Band rota                           |
-| `/admin/worship/band/people`                             | Band tab                | Keep: Band people                           |
-| `/admin/worship/band/choir`                              | Band tab                | View of Band people                         |
-| `/admin/content`                                         | Content tab             | Keep: All content                           |
-| `/admin/content/*` (16 editors, list in `CONTENT_PAGES`) | Editors in All content  | Editors in All content (no change)          |
-| `/admin/pages`                                           | Content tab             | Keep: Public pages                          |
-| `/admin/media`                                           | Content tab             | Keep: Pictures                              |
-| `/admin/news`                                            | Content tab             | Keep: Team news                             |
-| `/admin/emails`                                          | Content tab             | Keep: Emails                                |
-| `/admin/creative/emails`                                 | Content, More           | View of Emails                              |
-| `/admin/report`                                          | Insights tab            | Keep: Report                                |
-| `/admin/stream`                                          | Insights tab            | View of Report                              |
-| `/admin/health`                                          | Insights tab (AV)       | Keep: Rota health                           |
-| `/admin/creative/health`                                 | Insights tab (Creative) | Keep: Rota health (Creative)                |
-| `/admin/logs`                                            | Insights tab            | Keep: Logs                                  |
-| `/admin/feedback`                                        | Insights, More          | Keep: Hub use                               |
-| `/admin/search`                                          | Insights, More          | View of Hub use                             |
-| `/admin/speed`                                           | Insights, More          | View of Hub use                             |
-| `/admin/chat`                                            | Insights tab            | View of Hub use                             |
-| `/admin/setup`                                           | Setup tab               | Keep: Rota setup                            |
-| `/admin/switches`                                        | Setup tab               | Keep: Switches                              |
-| `/admin/setup/integrations`                              | Sub-page of Switches    | Sub-page of Switches                        |
-| `/admin/gear`                                            | Setup tab               | Keep: Gear                                  |
-| `/admin/faults`                                          | Setup tab               | View of Gear                                |
-| `/admin/panic`                                           | Setup tab               | View of Gear                                |
-| `/admin/songs`                                           | Setup, More             | Keep: Licensing                             |
-| `/admin/licences`                                        | View of Licensing       | View of Licensing                           |
+| Address                                                    | Today                   | After                                         |
+| ---------------------------------------------------------- | ----------------------- | --------------------------------------------- |
+| `/admin`                                                   | Today tab (AV)          | Keep: Needs you                               |
+| `/admin/creative`                                          | Today tab (Creative)    | Keep: Needs you (Creative)                    |
+| `/admin/staff`                                             | Today, staff only       | Sub-page: church staff's landing only         |
+| `/admin/live`                                              | Today, shelved          | View of the Sunday record (shelved)           |
+| `/admin/recap`                                             | Today, shelved          | Keep as the Sunday record (shelved)           |
+| `/admin/requests`                                          | Today tab               | Keep: Requests                                |
+| `/admin/prep`                                              | Today tab               | Keep: Prep                                    |
+| `/admin/prep/series`                                       | View of Prep            | View of Prep                                  |
+| `/admin/prep/loop`                                         | View of Prep            | View of Prep                                  |
+| `/admin/news`                                              | Content tab             | Keep: Team news, in Today                     |
+| `/admin/creative/emails`                                   | Content, More           | Keep: Emails, in Creative's Today             |
+| `/admin/all`                                               | Index                   | Keep (the index, not counted)                 |
+| `/admin/schedule`                                          | Schedule tab (AV)       | Merge into `/my/rota?edit=1`                  |
+| `/admin/creative/schedule`                                 | Schedule tab (Creative) | Merge into `/my/rota?edit=1`                  |
+| `/admin/draft`                                             | Schedule tab            | Keep: Draft rota                              |
+| `/admin/away`                                              | Schedule, More          | Remove, with its Needs you row                |
+| `/admin/events`                                            | Schedule tab            | Keep: Events                                  |
+| `/admin/shoots`                                            | View of Events          | View of Events                                |
+| `/admin/meetings`                                          | Schedule, More          | View of Events                                |
+| `/admin/worship`                                           | Schedule tab            | View of Order and songs (Worship)             |
+| `/admin/people`                                            | People tab              | Keep: People                                  |
+| `/admin/new-people`                                        | People tab              | View of People                                |
+| `/admin/creative/people`                                   | People tab (Creative)   | Keep: People (Creative)                       |
+| `/admin/enquiries`                                         | People tab (AV)         | Keep: Enquiries, all three teams              |
+| `/admin/creative/enquiries`                                | People tab (Creative)   | Merge into `/admin/enquiries?team=creative`   |
+| `/admin/worship/band/enquiries`                            | Band tab                | Merge into `/admin/enquiries?team=worship`    |
+| `/admin/people/roles`                                      | People tab              | Keep: Roles and teams                         |
+| `/admin/people/team`                                       | View of Roles, door     | View of Roles and teams, door                 |
+| `/admin/people/safeguarding`                               | People, More            | Keep: Safeguarding                            |
+| `/admin/people/under-18`                                   | View of Safeguarding    | View of Safeguarding                          |
+| `/admin/people/children`                                   | Sub-page of People      | View of Safeguarding                          |
+| `/admin/first-sunday`                                      | Sub-page of New people  | Editor in All content                         |
+| `/admin/training`                                          | Academy tab             | Keep: Training                                |
+| `/admin/training/assigned`                                 | Sub-page of Training    | Sub-page of Training                          |
+| `/admin/courses`                                           | Academy tab             | Keep: Courses                                 |
+| `/admin/paths`                                             | Academy tab             | View of Courses                               |
+| `/admin/courses/review`                                    | Sub-page of Courses     | Sub-page of Courses                           |
+| `/admin/wiki`                                              | Academy tab             | Keep: Guides                                  |
+| `/admin/checklists`                                        | Academy tab             | View of Guides                                |
+| `/admin/gear`                                              | Setup tab               | Keep: Gear, in the AV Lead group              |
+| `/admin/faults`                                            | Setup tab               | View of Gear                                  |
+| `/admin/panic`                                             | Setup tab               | View of Gear                                  |
+| `/admin/worship/band`                                      | Band tab                | Keep: Band rota                               |
+| `/admin/worship/band/setup`                                | Band tab                | View of Band rota                             |
+| `/admin/worship/band/people`                               | Band tab                | Keep: Band people                             |
+| `/admin/worship/band/choir`                                | Band tab                | View of Band people                           |
+| `/admin/content/order`                                     | Editor in All content   | View of Order and songs (Usual order)         |
+| `/admin/songs`                                             | Setup, More             | View of Order and songs (Song log)            |
+| `/admin/content`                                           | Content tab             | Keep: All content                             |
+| `/admin/content/*` (the other 15 editors, `CONTENT_PAGES`) | Editors in All content  | Editors in All content (Hub settings renamed) |
+| `/admin/pages`                                             | Content tab             | Keep: Public pages                            |
+| `/admin/media`                                             | Content tab             | Keep: Pictures                                |
+| `/admin/emails`                                            | Content tab             | Keep: Email words                             |
+| `/admin/report`                                            | Insights tab            | Keep: Report                                  |
+| `/admin/stream`                                            | Insights tab            | View of Report                                |
+| `/admin/health`                                            | Insights tab (AV)       | Keep: Rota health                             |
+| `/admin/creative/health`                                   | Insights tab (Creative) | Keep: Rota health (Creative)                  |
+| `/admin/logs`                                              | Insights tab            | Keep: Logs                                    |
+| `/admin/feedback`                                          | Insights, More          | Keep: Hub use                                 |
+| `/admin/search`                                            | Insights, More          | View of Hub use                               |
+| `/admin/speed`                                             | Insights, More          | View of Hub use                               |
+| `/admin/chat`                                              | Insights tab            | View of Hub use                               |
+| `/admin/setup`                                             | Setup tab               | Keep: Rota setup                              |
+| `/admin/switches`                                          | Setup tab               | Keep: Switches                                |
+| `/admin/setup/integrations`                                | Sub-page of Switches    | Sub-page of Switches                          |
+| `/admin/licences`                                          | View of Licensing       | Keep: Licences                                |
 
-The 16 content editors: Hub settings, Training links, Glossary terms, Daily verse, Field cards,
-Church staff, Shoot templates, Shoot reminders, Social lists, Clip approvals, Brand kit, Usual
-order, Job wording, Leaders note, Under-18 consent words and Invitations.
+The other 15 content editors: Hub settings (to be renamed), Training links, Glossary terms, Daily
+verse, Field cards, Church staff, Shoot templates, Shoot reminders, Social lists, Clip approvals,
+Brand kit, Job wording, Leaders note, Under-18 consent words and Invitations.
 
 ## Nav code changes the steps need
 
 - **All leader pages follows the workspace.** `/admin/all` passes `adminFlags` without the desk,
   so an admin sees both teams' copies (the two "Overview" rows). It should pass `flagsWithDesk`,
   like every tab strip, and leave out shelved pages (`SHELVED_ADMIN`) and tabs hidden from the
-  person (`hideFrom`).
+  person (`hideFrom`). Where someone with no workspace still sees per-team rows, each row names
+  its team (flow audit).
 - **A tab opens the first view the person may open.** Today a tab needs its first view's
   capability, so Hub use would vanish for a worship leader who may open Chat oversight but not
   Feedback. `openable` should fall back to the first openable child.
 - **One row per place on All leader pages.** A tab and its views are one row, its views named in
   the line under it.
+- **Lead groups by workspace.** Team news, Gear (AV), Creative emails (Creative) and Order and
+  songs (Worship) sit in their team's Lead group, not in `HUB_GROUPS`; a destination can be
+  limited to workspaces (Band and Order and songs to Worship, Gear to AV), so Band leaves a
+  Creative-only leader's list.
+
+## From the flow audit (package 8, structural items)
+
+Taken into this plan from `docs/flow-audit/PLAN.md` (Nathan, 2026-12-11), with where each lands:
+
+| Item                                                                                      | Step                  |
+| ----------------------------------------------------------------------------------------- | --------------------- |
+| Shelved Live runs and Sunday recap out of All leader pages                                | 1                     |
+| Team names on per-team rows of All leader pages                                           | 1                     |
+| Band out of a Creative-only leader's destinations                                         | 1                     |
+| Creative's "Team health" opens Creative's numbers                                         | 1                     |
+| Team news and Creative emails into the team's Today                                       | 1                     |
+| Away check removed, with its Needs you row                                                | 2                     |
+| Worship documents, usual order and song log into Worship's Lead                           | 4                     |
+| Gear, Faults and Help cards into the AV Lead group                                        | 5                     |
+| "Hub settings" link and editor stop sharing a name                                        | 5                     |
+| Two-view rows join the strip on a phone (Events and Shoots, Training dates and Under 18s) | package 3 (`ui/Tabs`) |
+
+Events gains Meetings and Safeguarding gains Linked children here, so both have three views; the
+two-view rule then applies to pages such as Courses, Guides and Report.
 
 ## Steps (one PR each, one destination at a time)
 
-Each PR updates `admin-nav.ts` and its spec, `docs/REFERENCE.md` (the feature's section and
-"Coordinator area"), `docs/DESIGN.md` "Leader tabs and More" and the feature's section in
-`docs/FEATURE-RULES.md`, adds the 308s for merged addresses, and runs the gates in `CLAUDE.md`
-before pushing. Merging deploys; check the live hub after each one.
+Each PR updates `admin-nav.ts` and `lead-nav.ts` and their specs, `docs/REFERENCE.md` (the
+feature's section and "Coordinator area"), `docs/DESIGN.md` "Leader tabs and More" and "Lead group
+and Hub settings", and the feature's section in `docs/FEATURE-RULES.md`, adds the 308s for merged
+addresses, and runs the gates in `CLAUDE.md` before pushing. Merging deploys; check the live hub
+after each one.
 
-1. **Plumbing and Today.** The three nav code changes above; Worship documents becomes Prep's
-   Orders view; Live runs and the recap become one shelved page.
-2. **Schedule.** The two Schedule desks merge into the rota's Edit switch; Away check becomes a
-   view of Draft rota; Meetings a view of Events.
+1. **Plumbing and Today.** The nav code changes above; Team news and Creative emails into Today;
+   Live runs and the recap one shelved page; the flow audit's index and Lead group fixes.
+2. **Schedule.** The two Schedule desks merge into the rota's Edit switch; Meetings a view of
+   Events; Away check removed with its Needs you row (after checking the two away stores agree).
 3. **People.** One Enquiries board for all three teams (the biggest code change: one load, the
-   team from the workspace, two 308s, the leaders' email links checked); New people a view of
+   desk from the workspace, two 308s, the leaders' email links checked); New people a view of
    People; Linked children into Safeguarding; First Sunday into All content.
-4. **Academy and Band.** Courses (with Job paths), Guides (with Checklists); Band rota and Band
-   people.
-5. **Content, Insights and Setup.** Emails with its Creative view; Report with Stream; Hub use;
-   Gear with Faults and Help cards; Licensing out of "More".
+4. **Academy and Worship.** Courses (with Job paths), Guides (with Checklists); Band rota, Band
+   people and Order and songs.
+5. **Booth, Content, Insights and Setup.** Gear with Faults and Help cards into the AV Lead group;
+   Report with Stream; Hub use; Licences out of "More"; the Hub settings editor renamed.
 
-## Open questions for Nathan
+## Open question for Nathan
 
 - The two Schedule desks merge into the full rota's Edit switch: is there anything on
   `/admin/schedule` you still use that `/my/rota?edit=1` does not show?
-- Away check compares the hub's away dates with the rota's own away record. Since the Sheet
-  retired (2026-12-09) both live in the hub: keep it as a view of Draft rota, or retire it?
 
 ## Status
 
-- 2026-12-11: plan written. No page moved yet.
+- 2026-12-11: plan written; flow audit package 8's structural items folded in. No page moved yet.
