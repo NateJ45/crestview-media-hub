@@ -386,6 +386,11 @@
 		nOn = prefill.ready && !!prefill.email;
 		nCreative = prefill.creative;
 	});
+	const fromNote = $derived(
+		prefill && prefilled === prefill.id
+			? `From their Try a Sunday form: ${prefill.jobs}.${prefill.email ? '' : ' They gave a phone number, so add their email to let them sign in.'}`
+			: undefined
+	);
 </script>
 
 <!-- The one filled primary: docks by the thumb on a phone, at the right of the title from 640px. -->
@@ -634,14 +639,7 @@
 				/>
 				{@render stale('email')}
 			</FieldGroup>
-			{#if prefill && prefilled === prefill.id}
-				<p class="from">
-					From their Try a Sunday form: {prefill.jobs}.{prefill.email
-						? ''
-						: ' They gave a phone number, so add their email to let them sign in.'}
-				</p>
-			{/if}
-			<FieldGroup label="What they serve on">
+			<FieldGroup label="What they serve on" hint={fromNote}>
 				<FieldRow>
 					<Field
 						label="Services"
@@ -762,14 +760,7 @@
 					hint="For the weekly email, and how they sign in to the hub. Phone numbers are added in the Sheet."
 				/>
 			</FieldGroup>
-			{#if prefill && prefilled === prefill.id}
-				<p class="from">
-					From their Try a Sunday form: {prefill.jobs}.{prefill.email
-						? ''
-						: ' They gave a phone number, so add their email to let them sign in.'}
-				</p>
-			{/if}
-			<FieldGroup label="What they serve on">
+			<FieldGroup label="What they serve on" hint={fromNote}>
 				<Field
 					label="Services"
 					id="ra-services"
@@ -821,10 +812,5 @@
 	.line {
 		display: block;
 		font-size: var(--t-sm);
-	}
-	.from {
-		margin: 0;
-		font-size: var(--t-sm);
-		color: var(--ink2);
 	}
 </style>

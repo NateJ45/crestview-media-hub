@@ -133,9 +133,9 @@
 		</div>
 
 		<div class="rail">
-			{#if data.bandLead || data.signups.length}
+			{#if data.bandLead || (data.signups ?? []).length}
 				{@const bl = data.bandLead ?? { short: [], declines: 0, offers: 0, swaps: 0 }}
-				{@const fresh = data.signups.length}
+				{@const fresh = (data.signups ?? []).length}
 				{@const waiting = bl.short.length + bl.declines + bl.offers + bl.swaps + fresh}
 				<!-- The leaders' band card: what is waiting, each row a link to the band desk, and the
 				     desk itself in the header (one link, no dotted run). Calm when nothing waits. -->
@@ -151,7 +151,7 @@
 							{#if fresh}
 								<ListRow
 									title={`${fresh} new sign-up${fresh === 1 ? '' : 's'}`}
-									meta={[...new Set(data.signups.map((x) => x.jobs))].join('. ')}
+									meta={[...new Set((data.signups ?? []).map((x) => x.jobs))].join('. ')}
 									href="/admin/worship/band/enquiries"
 								/>
 							{/if}
