@@ -452,6 +452,13 @@
 			min-height: 0;
 			overflow: hidden;
 		}
+		/* The folded words fade as well as the wrapper, so nothing in a closed panel counts as shown
+		   content hanging below it (ui:space measures each element's own opacity). */
+		.panel:not(.on) .more * {
+			opacity: 0;
+			/* flips only after the wrapper has faded, so closing still fades */
+			transition: opacity 0s linear var(--dur-2);
+		}
 		.panel.on .more {
 			grid-template-rows: 1fr;
 			opacity: 1;
@@ -467,6 +474,9 @@
 	@media (min-width: 1024px) and (hover: none) {
 		.panel .more {
 			grid-template-rows: 1fr;
+			opacity: 1;
+		}
+		.panel:not(.on) .more * {
 			opacity: 1;
 		}
 		.panel.on {
