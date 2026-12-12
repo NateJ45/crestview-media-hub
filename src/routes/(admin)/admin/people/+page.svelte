@@ -755,7 +755,7 @@
 					bind:value={nEmail}
 					error={addErr('email')}
 					onblur={() => (addTouched = true)}
-					hint="For the weekly email, and how they sign in to the hub. Phone numbers are added in the Sheet."
+					hint="For the weekly email, and how they sign in to the hub. The hub never keeps phone numbers."
 				/>
 			</FieldGroup>
 			<FieldGroup label="What they serve on" hint={fromNote}>

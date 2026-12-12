@@ -44,26 +44,37 @@ export const PLACE_WORDS: Record<BringPlace, string> = {
 export interface WorshipSignup {
 	id: number;
 	at: string;
-	/** The jobs in words ("Keys and The choir"). Never a name or contact. */
+	/** The jobs in words ("Keys and The choir"). Never a contact. */
 	jobs: string;
+	/** Their name, only when a leaders-only reader asks for it (`names`); never in a count. */
+	name?: string;
 }
 
 /** New worship sign-ups (stage New), newest first. No names or contact details leave here. */
-export async function worshipSignups(db: D1Database, limit = 20): Promise<WorshipSignup[]> {
+export async function worshipSignups(
+	db: D1Database,
+	limit = 20,
+	opts: { names?: boolean } = {}
+): Promise<WorshipSignup[]> {
 	const { results } = await db
 		.prepare(
-			`SELECT id, created_at, job, jobs FROM enquiries WHERE stage = 'new'
+			`SELECT id, created_at, name, job, jobs FROM enquiries WHERE stage = 'new'
 			 ORDER BY created_at DESC, id DESC LIMIT 60`
 		)
-		.all<{ id: number; created_at: string; job: string; jobs: string | null }>()
+		.all<{ id: number; created_at: string; name: string; job: string; jobs: string | null }>()
 		.catch(() => ({
-			results: [] as { id: number; created_at: string; job: string; jobs: null }[]
+			results: [] as { id: number; created_at: string; name: string; job: string; jobs: null }[]
 		}));
 	return results
 		.map((r) => ({ ...r, list: (r.jobs ? r.jobs.split(',') : [r.job]) as EnquiryJob[] }))
 		.filter((r) => enquiryIsBand({ job: r.job, jobs: r.list }))
 		.slice(0, limit)
-		.map((r) => ({ id: r.id, at: r.created_at, jobs: jobListWords(r.list.filter(isBandJob)) }));
+		.map((r) => ({
+			id: r.id,
+			at: r.created_at,
+			jobs: jobListWords(r.list.filter(isBandJob)),
+			...(opts.names ? { name: r.name } : {})
+		}));
 }
 
 export interface BringState {
