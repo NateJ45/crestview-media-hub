@@ -29,6 +29,7 @@
 	import { hubRoomId } from '#lib/chat-hub.js';
 	import { officeAtNow } from '#lib/faith/pray-now.js';
 	import type { ChatMessage } from '#lib/chat.js';
+	import { promptDraft } from '#lib/chat.js';
 	import IconButton from '../ui/IconButton.svelte';
 	import Button from '../ui/Button.svelte';
 	import Sheet from '../ui/Sheet.svelte';
@@ -822,7 +823,7 @@
 							sem={roomSem({ id: room.id, kind: room.kind ?? 'custom', team: room.team ?? null })}
 							seenBy={room.seenBy}
 							prompts={room.prompts}
-							onprompt={mayPostFirst ? (words) => composer?.fill(words) : undefined}
+							onprompt={mayPostFirst ? (words) => composer?.fill(promptDraft(words)) : undefined}
 						/>
 					{/snippet}
 				</MessageList>

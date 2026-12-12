@@ -45,7 +45,7 @@ export interface HubRoomDef {
 	sem: string;
 }
 
-const EVERYONE = 'Everyone in chat can read this room. Leaders can read this room.';
+const EVERYONE = 'Everyone in chat can read this room.';
 
 export const HUB_ROOMS: readonly HubRoomDef[] = [
 	{
@@ -98,7 +98,7 @@ export const HUB_ROOMS: readonly HubRoomDef[] = [
 		category: 'sunday',
 		read: ['team.enter'],
 		post: 'all',
-		seenBy: 'Everyone on the Sunday rota can read this room. Leaders can read this room.',
+		seenBy: 'Everyone on the Sunday rota and the leaders can read this room.',
 		rules: [
 			'Open jobs and swaps show up here. It never says who dropped out.',
 			'"I can do this" goes through My Sundays, and a leader puts you in.'
@@ -112,7 +112,7 @@ export const HUB_ROOMS: readonly HubRoomDef[] = [
 		category: 'projects',
 		read: ['shoots.read'],
 		post: 'all',
-		seenBy: 'The Creative team can read this room. Leaders can read this room.',
+		seenBy: 'The Creative team and the leaders can read this room.',
 		rules: ['New shoots arrive as lines. Claim a spot on the shoot board.'],
 		prompts: ['Who is free for a shoot this month?'],
 		sem: 'chat-room-creative'
@@ -123,7 +123,7 @@ export const HUB_ROOMS: readonly HubRoomDef[] = [
 		category: 'projects',
 		read: ['social.read'],
 		post: 'all',
-		seenBy: 'The social desk can read this room. Leaders can read this room.',
+		seenBy: 'The social desk and the leaders can read this room.',
 		rules: ['Talk about posts in progress here. The youth account never shows here.'],
 		prompts: ['Which post should go out this week?'],
 		sem: 'chat-room-creative'
@@ -156,7 +156,7 @@ export const HUB_ROOMS: readonly HubRoomDef[] = [
 		category: 'kit',
 		read: ['gear.read'],
 		post: 'all',
-		seenBy: 'Everyone who can see the gear list can read this room. Leaders can read this room.',
+		seenBy: 'Everyone who can see the gear list, and the leaders, can read this room.',
 		rules: [
 			'New faults and upkeep that comes due arrive as lines.',
 			'To report a fault, use "Report a fault" on a message or the Gear page.'
@@ -170,7 +170,7 @@ export const HUB_ROOMS: readonly HubRoomDef[] = [
 		category: 'kit',
 		read: ['gear.read'],
 		post: 'all',
-		seenBy: 'Everyone who can see the gear list can read this room. Leaders can read this room.',
+		seenBy: 'Everyone who can see the gear list, and the leaders, can read this room.',
 		rules: ['New wishes arrive as lines. Vote on the Gear page.'],
 		prompts: ['What would make Sundays easier?'],
 		sem: 'chat-room-kit'

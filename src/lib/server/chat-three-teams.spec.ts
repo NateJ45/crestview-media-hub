@@ -5,7 +5,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { AnyRole } from '#lib/capabilities.js';
 import { HUB_SETTINGS_DEFAULTS, type HubSettings } from '#lib/hub-settings.js';
-import { defaultTopic, leadersRoomId, roomLabel, welcomePrompts } from '#lib/chat.js';
+import {
+	defaultTopic,
+	leadersRoomId,
+	promptDraft,
+	roomLabel,
+	seenByWords,
+	welcomePrompts
+} from '#lib/chat.js';
 import { groupRooms, type RoomItem } from '#lib/chat-ui.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { accessForRoom, listRooms, setRoomTopic, type ChatViewer } from './chat';
@@ -201,6 +208,28 @@ describe('ready-made names, topics and first lines', () => {
 		]);
 		expect(welcomePrompts({ kind: 'custom', team: null, roomId: 'room:allteams' })[0]).toBe(
 			'Say hello to the other teams'
+		);
+	});
+
+	it('turns a prompt into a draft to finish, never the bare instruction', () => {
+		expect(promptDraft('Ask a question any team can answer')).toBe('Quick question for any team: ');
+		expect(promptDraft('Running late?')).toBe('Running late?');
+		for (const kind of ['leaders', 'ask', 'dm', 'job', 'first'])
+			for (const p of welcomePrompts({ kind, team: null }))
+				if (!p.endsWith('?')) expect(promptDraft(p)).not.toBe(p);
+		for (const team of ['av', 'creative', 'worship', 'youth'] as const)
+			for (const p of welcomePrompts({ kind: 'team', team }))
+				if (!p.endsWith('?')) expect(promptDraft(p)).not.toBe(p);
+		for (const p of welcomePrompts({ kind: 'custom', team: null, roomId: 'room:allteams' }))
+			expect(promptDraft(p)).not.toBe(p);
+	});
+
+	it('says who can read a room once, without repeating the leaders', () => {
+		expect(seenByWords({ kind: 'custom', team: null })).toBe(
+			'Everyone on the team can read this room.'
+		);
+		expect(seenByWords({ kind: 'team', team: 'av' })).toBe(
+			'Everyone on the AV team and the leaders can read this room.'
 		);
 	});
 });

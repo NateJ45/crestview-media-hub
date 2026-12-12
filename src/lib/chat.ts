@@ -279,17 +279,15 @@ export function seenByWords(r: { kind: string; team: TeamId | null; roomId?: str
 	if (r.kind === 'ask') return ASK_SEEN_BY;
 	if (r.kind === 'dm') return DM_SEEN_BY;
 	if (r.kind === 'job')
-		return 'People trained or learning this job can read this room. Leaders can read this room.';
+		return 'People trained or learning this job, and the leaders, can read this room.';
 	if (r.kind === 'first')
 		return 'The newcomer, their buddy and the leaders can read this room. It is open for their first two weeks.';
-	if (r.kind === 'sunday')
-		return 'The crew on this service can read this room. Leaders can read this room.';
+	if (r.kind === 'sunday') return 'The crew on this service and the leaders can read this room.';
 	if (r.kind === 'team' && r.team)
-		return `Everyone on the ${TEAM_LABELS[r.team]} team can read this room. Leaders can read this room.`;
+		return `Everyone on the ${TEAM_LABELS[r.team]} team and the leaders can read this room.`;
 	if (r.kind === 'custom' && r.team)
-		return `The ${TEAM_LABELS[r.team]} team can read this room. Leaders can read this room.`;
-	if (r.kind === 'custom')
-		return 'Everyone on the team can read this room. Leaders can read this room.';
+		return `The ${TEAM_LABELS[r.team]} team and the leaders can read this room.`;
+	if (r.kind === 'custom') return 'Everyone on the team can read this room.';
 	return LEADERS_READ_WORDS;
 }
 
@@ -353,6 +351,51 @@ export function welcomePrompts(r: {
 		default:
 			return ['Say hello', 'Share what this room is for', 'Ask a quick question'];
 	}
+}
+
+/**
+ * What a welcome prompt puts in the message box. A prompt's label tells the person what to do
+ * ("Share news for everyone"); sending that label as a message makes no sense, so a label that is
+ * an instruction opens a draft to finish instead. A label that already reads as a message
+ * ("Running late?") goes in as it is.
+ */
+const PROMPT_DRAFTS: Record<string, string> = {
+	'Say hello to the other teams': 'Hi everyone, ',
+	'Share news for everyone': 'News for everyone: ',
+	'Ask a question any team can answer': 'Quick question for any team: ',
+	'Say hello': 'Hi! ',
+	'Ask a quick question': 'Quick question: ',
+	'Say thanks for Sunday': 'Thanks for Sunday, ',
+	'Share what this room is for': 'This room is for ',
+	'Share what is coming up this month': 'Coming up this month: ',
+	'Ask who can follow up a new enquiry': 'Can someone follow up a new enquiry? ',
+	'Note a gap on the rota': 'Gap on the rota: ',
+	'I have a question about Sunday': 'I have a question about Sunday: ',
+	'Something has been on my mind': 'Something has been on my mind. ',
+	'I need a break from the rota for a while': 'I need a break from the rota for a while. ',
+	'Share a tip for this job': 'Tip: ',
+	'Ask about a setting': 'Question about a setting: ',
+	'Where to meet on the day': 'On the day, meet ',
+	'Ask who can swap this Sunday': 'Can anyone swap with me this Sunday? ',
+	'Share a fix for the stream': 'Fix for the stream: ',
+	'Post a photo of the booth set up': 'Booth set up this week: ',
+	"Share this week's shoot plan": "This week's shoot plan: ",
+	'Ask for feedback on an edit': 'Could I get feedback on this edit? ',
+	'Post a picture for social': 'For social: ',
+	"Share this Sunday's setlist": "This Sunday's setlist: ",
+	'Ask who can make rehearsal': 'Who can make rehearsal? ',
+	'Post a chart or a recording': 'Chart / recording: ',
+	'Share an idea for a post': 'Idea for a post: ',
+	'Ask what to film next': 'What should we film next? ',
+	'Pin the guide everyone should read first': 'Read this first: ',
+	'Something from today’s reading that stayed with me':
+		'Something from today’s reading that stayed with me: ',
+	'Please pray for': 'Please pray for '
+};
+
+/** The words a welcome prompt puts in the message box: a draft to finish, never the bare label. */
+export function promptDraft(label: string): string {
+	return PROMPT_DRAFTS[label] ?? label;
 }
 
 // ---------- Ask the leaders (step 5) ----------
