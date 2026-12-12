@@ -61,6 +61,7 @@ import type { SearchUnit } from './units.js';
 import { library, libraryNow } from './library.js';
 import { chatFileIndexRows, chatIndexRows, chatIndexStamp } from '../chat.js';
 import { snippetOf } from '#lib/chat.js';
+import { scheduleWeek } from '#lib/schedule-link.js';
 
 export interface IndexContext {
 	today: string;
@@ -613,7 +614,7 @@ const sundays: Indexer = {
 				body: who
 					.map((k) => `${JOBS[k].role}, ${serviceWords(JOBS[k].service)}: ${s.slots[k]}`)
 					.join('. '),
-				href: `/admin/schedule#week-${s.date}`,
+				href: scheduleWeek(s.date),
 				cap: 'rota.read'
 			});
 			for (const name of new Set(who.map((k) => s.slots[k] as string))) {

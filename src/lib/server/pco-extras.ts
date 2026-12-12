@@ -23,6 +23,7 @@ import {
 import { readPlans, readServiceTypes, serviceOfType } from '#lib/planning-center.js';
 import { recently, setState, type Producer, type ProducerCtx } from './hub-events.js';
 import { readCapped } from './read-capped.js';
+import { SCHEDULE_DESK } from '#lib/schedule-link.js';
 
 const SERVICES = 'https://api.planningcenteronline.com/services/v2';
 const CALENDAR = 'https://api.planningcenteronline.com/calendar/v2';
@@ -113,7 +114,7 @@ async function plansPart(ctx: ProducerCtx): Promise<HubEvent[]> {
 					kind: 'pco-decline',
 					room: 'leaders',
 					text: declineLine(position, day),
-					href: '/admin/schedule',
+					href: SCHEDULE_DESK,
 					at
 				});
 			}

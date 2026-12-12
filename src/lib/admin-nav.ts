@@ -125,16 +125,6 @@ export const adminPages: AdminPage[] = [
 		lede: 'Pick a name for any job and press Save. It goes straight into the rota.'
 	},
 	{
-		// Reached from "Needs you" and the Schedule.
-		href: '/admin/away',
-		cap: 'rota.read',
-		teams: ['av'],
-		icon: 'calendar',
-		label: 'Away check',
-		title: 'Away check',
-		lede: 'Where the hub and the rota Sheet disagree about who is away. Nothing changes on its own.'
-	},
-	{
 		href: '/admin/enquiries',
 		cap: 'enquiries.read',
 		teams: ['av'],
@@ -885,6 +875,12 @@ interface GroupDef {
 	door?: string;
 }
 
+/**
+ * The leaders' Schedule pages, moved to the full rota's Edit switch (2026-12-11): each answers 308
+ * there for anyone who may open the team area, so All leader pages leaves them out for them.
+ */
+const MOVED_TO_ROTA = ['/admin/schedule', '/admin/creative/schedule'];
+
 const CONTENT_PAGES = [
 	'/admin/content/settings',
 	'/admin/content/links',
@@ -955,19 +951,25 @@ const GROUPS: GroupDef[] = [
 		blurb: 'Sundays, the draft and away dates',
 		icon: 'calendar',
 		section: 'run',
-		// Events and the shoot board are views of "what is on off the Sunday grid" (the shoot board
-		// gave its tab to Events, Nathan 2026-12-03; now it is Events' second view).
+		// Events, the shoot board and meetings are views of "what is on off the Sunday grid" (the
+		// shoot board gave its tab to Events, Nathan 2026-12-03; meetings joined 2026-12-11). The
+		// Sundays themselves are the full rota's Edit switch (SCHEDULE_DESK, the Lead group's Plan
+		// Sundays): the old Schedule pages answer 308 there for anyone with the team area, and stay
+		// sub-pages here only for someone off the Roster (docs/LEADER-PAGES-PLAN.md step 2).
 		tabs: [
-			{ href: '/admin/schedule', label: 'Sundays' },
-			{ href: '/admin/creative/schedule', label: 'Sundays' },
 			{ href: '/admin/draft' },
 			{ href: '/admin/worship' },
 			{
 				href: '/admin/events',
-				children: [{ href: '/admin/events' }, { href: '/admin/shoots' }]
+				children: [
+					{ href: '/admin/events' },
+					{ href: '/admin/shoots' },
+					{ href: '/admin/meetings' }
+				]
 			}
 		],
-		overflow: [{ href: '/admin/meetings' }, { href: '/admin/away' }]
+		also: [...MOVED_TO_ROTA],
+		parents: { '/admin/schedule': '/admin/draft', '/admin/creative/schedule': '/admin/events' }
 	},
 	{
 		key: 'people',
@@ -1376,7 +1378,12 @@ export function adminIndex(
 	roles: Parameters<typeof can>[0],
 	flags?: AdminFlags
 ): AdminIndexGroup[] {
-	const seen = new Set<string>(['/admin/all', ...CONTENT_PAGES, ...SHELVED_ADMIN]);
+	const seen = new Set<string>([
+		'/admin/all',
+		...CONTENT_PAGES,
+		...SHELVED_ADMIN,
+		...(can(roles, 'team.enter') ? MOVED_TO_ROTA : [])
+	]);
 	const off = (needs?: AdminSwitch) => !!needs && flags?.[needs] === false;
 	const open = (href: string) => {
 		if (seen.has(href) || !mayOpenPage(pageOf(href), roles, flags?.team)) return false;
