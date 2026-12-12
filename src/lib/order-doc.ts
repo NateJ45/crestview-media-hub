@@ -218,3 +218,22 @@ export type UsualOrders = Record<ServiceName, ServiceOrder>;
 export function defaultOrders(): UsualOrders {
 	return { Traditional: defaultOrder('Traditional'), Contemporary: defaultOrder('Contemporary') };
 }
+
+/** How long the order page keeps saying what changed after a publish. */
+export const ORDER_CHANGE_DAYS = 7;
+
+/**
+ * The "Changed: ..." line on the AV order page (flow audit package 5, Round 2 finding 16): the
+ * words the leader gave when publishing the usual order, for a week after. A publish with no
+ * words, or an older one, says nothing.
+ */
+export function orderChange(
+	rev: { note: string; at: string } | null,
+	today: string,
+	days = ORDER_CHANGE_DAYS
+): { note: string; at: string } | null {
+	const note = rev?.note.trim() ?? '';
+	if (!rev || !note) return null;
+	const age = (Date.parse(`${today}T12:00:00Z`) - Date.parse(rev.at)) / 86_400_000;
+	return age <= days ? { note, at: rev.at } : null;
+}

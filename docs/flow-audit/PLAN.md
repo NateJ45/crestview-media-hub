@@ -212,6 +212,19 @@ layout of the Schedule desk (`/my/rota?edit=1&layout=away`). Decided overnight, 
 - a band seat counts as "confirmed" when the Sunday's band confirmation is in (there is no
   per-seat yes yet).
 
+Done (PR 813, the members half): band seats sit beside AV and Creative Sundays in "Your
+next Sundays" and For you's Coming up, each in its team's colour and name, a seat to confirm in
+Pending; a leader lands on their Needs you after signing in (`/start`); the workspace switch
+lands on the Creative home; the Creative home's empty line names the next AV Sunday and the
+Academy's next step follows the workspace; the AV order page says "Changed: ..." from the
+leader's publish words (Round 2, 16). Decided overnight, check:
+
+- the landing applies only when sign-in had no page to go back to; a link to a page still wins;
+- band seats on "Your next Sundays" look four weeks ahead (the Worship home's window);
+- the "Changed:" line shows for a week after the publish;
+- the This Sunday "Creative brief" tile was the "Go to" grid's, which package 4 removed, so
+  nothing to change there.
+
 ## 6. Bringing a new person in
 
 Who it helps: leaders of all three teams, and the newcomer.

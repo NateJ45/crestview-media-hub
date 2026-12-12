@@ -7,6 +7,7 @@ import { env } from 'cloudflare:workers';
 import { error, redirect } from '@sveltejs/kit';
 import { requireRole } from '#lib/server/guards.js';
 import { setNavTeam } from '#lib/server/nav-team.js';
+import { teamFocusOnFor } from '#lib/server/hub-settings.js';
 import { setNavLead } from '#lib/server/nav-lead.js';
 import { personKey } from '#lib/server/person-key.js';
 import { workspaceLanding, workspaceTeams } from '#lib/team-focus.js';
@@ -45,6 +46,6 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 			? leadDeskLanding(desk)
 			: worshipLead && form?.get('lead') === '1'
 				? worshipLead
-				: workspaceLanding(team, locals.roles)
+				: workspaceLanding(team, locals.roles, await teamFocusOnFor(env.DB).catch(() => false))
 	);
 };

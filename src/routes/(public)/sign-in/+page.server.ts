@@ -16,7 +16,7 @@ import type { Actions, PageServerLoad } from './$types';
 export const prerender = false;
 
 export const load: PageServerLoad = ({ locals, url }) => {
-	const next = safeNext(url.searchParams.get('next'));
+	const next = safeNext(url.searchParams.get('next'), '/start');
 	if (locals.user) redirect(303, next);
 	return { next, linkProblem: url.searchParams.has('error') };
 };
@@ -25,7 +25,7 @@ export const actions: Actions = {
 	default: async ({ request, url, cookies, getClientAddress }) => {
 		const form = await request.formData();
 		const typed = String(form.get('email') ?? '');
-		const next = safeNext(String(form.get('next') ?? ''));
+		const next = safeNext(String(form.get('next') ?? ''), '/start');
 		const shared = form.get('shared') === 'yes';
 		// "My guardian gets my emails": the email field holds the guardian's address and the `child` field (its presence marks this way in) the
 		// child's first name. Only the shape is checked here; a match is never revealed.

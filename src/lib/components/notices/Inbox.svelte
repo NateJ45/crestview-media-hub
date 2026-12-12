@@ -22,7 +22,12 @@
 	import { FILTERS, inFilter, isFilter, sortForBell, type NoticeItem } from '#lib/notices.js';
 	import { viewTeam } from '#lib/team-focus.js';
 	import { answerWords } from '#lib/meetings.js';
-	import type { ComingItem } from '#lib/coming-up.js';
+	import { SUNDAY_TEAM_WORDS, type ComingItem, type SundayTeam } from '#lib/coming-up.js';
+	const TEAM_TONE: Record<SundayTeam, 'info' | 'photo' | 'worship'> = {
+		av: 'info',
+		creative: 'photo',
+		worship: 'worship'
+	};
 
 	let {
 		items: given,
@@ -238,6 +243,10 @@
 										<Badge tone={c.answer === 'yes' ? 'ok' : 'neutral'}>
 											{c.answer ? answerWords(c.answer) : 'Not yet'}
 										</Badge>
+									{:else if c.kind === 'sunday' && c.team}
+										<!-- Whose Sunday it is, in the team's colour beside its name (package 5). -->
+										<Badge tone={TEAM_TONE[c.team]}>{SUNDAY_TEAM_WORDS[c.team]}</Badge>
+										{#if c.toAnswer}<Badge tone="warn">To confirm</Badge>{/if}
 									{:else}
 										<Badge tone="info">{c.kind === 'sunday' ? 'Sunday' : 'Shoot'}</Badge>
 									{/if}

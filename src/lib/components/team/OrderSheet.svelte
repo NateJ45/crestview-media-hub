@@ -687,6 +687,11 @@
 				</p>
 			{/if}
 
+			{#if !run && data.changed?.[service]}
+				<!-- What the leader said when they published the usual order (package 5, Round 2). -->
+				<p class="note"><strong>Changed:</strong> {data.changed[service]?.note}</p>
+			{/if}
+
 			{#if view === 'grid'}
 				{#key service}
 					<div

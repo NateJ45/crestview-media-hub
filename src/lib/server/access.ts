@@ -14,6 +14,7 @@ import {
 
 import {
 	can,
+	mayLead,
 	isGrantRole,
 	rolesOf,
 	type AnyRole,
@@ -273,6 +274,28 @@ export function landingFor(access: Pick<Access, 'role' | 'roles'>): string {
 		return '/worship-team';
 	if (access.role !== 'guest') return '/my';
 	return guestLanding(access.roles);
+}
+
+/**
+ * Where a leader lands after signing in (flow audit package 5, decided 2026-12-11): their team's
+ * Needs you. AV leaders (and admins) land on the Leaders overview, which shows All teams when
+ * they lead more than one; a Creative-only leader on the Creative desk; a worship-only leader on
+ * the Worship home, whose first block is the Worship Needs you. Null for everyone else, and for
+ * people off the rota (role guest), whose door stays `landingFor`. Their own Sundays stay one
+ * tap away on /my.
+ */
+export function leaderLandingFor(access: Pick<Access, 'role' | 'roles'>): string | null {
+	if (access.role === 'guest') return null;
+	if (mayLead(access.roles, 'av') && can(access.roles, 'rota.read', 'av')) return '/admin';
+	if (mayLead(access.roles, 'creative') && can(access.roles, 'rota.read', 'creative'))
+		return '/admin/creative';
+	if (mayLead(access.roles, 'worship') && can(access.roles, 'band.manage')) return '/worship-team';
+	return null;
+}
+
+/** The door after sign-in when no page was asked for (`/start`): a leader's Needs you, else home. */
+export function startFor(access: Pick<Access, 'role' | 'roles'>): string {
+	return leaderLandingFor(access) ?? landingFor(access);
 }
 
 /** Normalise what someone typed into the email box; null if it is not an email. */
