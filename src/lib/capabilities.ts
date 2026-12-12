@@ -270,6 +270,9 @@ export const CAPABILITIES = {
 	'shoots.read': ['creative:member', 'creative:lead', 'coordinator', 'admin', 'pastor'],
 	/** Post, edit and archive shoots (/admin/shoots). */
 	'shoots.manage': ['coordinator', 'admin', 'creative:lead'],
+	/** Take, give back, tick and mark uploaded a spot on a shoot (with shoots.read). The Creative team
+	 *  on or off the rota (flow audit 2026-12-11): an off-rota claim is keyed `guest:<sign-in id>`. */
+	'shoots.claim': ['creative:member', 'creative:lead', 'coordinator', 'admin'],
 	/** Sunday prep (docs/REFERENCE.md "Sunday prep"): read the sermon series calendar (/my/series). */
 	'prep.read': ['volunteer', 'coordinator', 'admin', 'creative:member', 'creative:lead', 'pastor'],
 	/** Edit series, tick off what we need for a Sunday (/admin/prep). */
@@ -308,19 +311,60 @@ export const CAPABILITIES = {
 	'galleries.manage': ['coordinator', 'admin', 'creative:lead'],
 	/** Ask the Media Team for work (media requests) and follow your own requests. */
 	/** Run the media requests board (/admin/requests): accept, assign, deliver, decline. */
-	'requests.send': ['volunteer', 'coordinator', 'admin', 'editor', 'viewer', 'creative:lead'],
+	// The Creative and Worship teams off the Roster too (flow audit 2026-12-11, package 1): the
+	// requester is always personKey, so a guest never borrows a Roster name.
+	'requests.send': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'editor',
+		'viewer',
+		'creative:member',
+		'creative:lead',
+		'worship:member',
+		'worship:lead'
+	],
 	'requests.manage': ['coordinator', 'admin', 'creative:lead'],
 	/** Edit the Photo and Video field cards (/admin/content/field-cards; read with shoots.read). */
 	'fieldcards.edit': ['coordinator', 'admin', 'creative:lead'],
 	// Team chat (docs/REFERENCE.md "Team chat", docs/CHAT-PLAN.md): read and write in the rooms and threads a
 	// person may be in. Which room is the room's own check (the thing a thread is about); these only
 	// say who may use chat at all. Behind the hub setting teamChat (off: 404). The Worship leader is a chat leader like a coordinator (2026-12-05); the worship team (on the Roster or off it) has chat since 2026-12-09, in its own team room.
+	// The Creative team (on the rota or off it) has chat since 2026-12-11 (flow audit, package 1), in
+	// its own team room, like the worship team; direct messages stay Roster adults only.
 	/** Chat: read. */
-	'chat.read': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead', 'pastor'],
+	'chat.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'worship:member',
+		'worship:lead',
+		'creative:member',
+		'creative:lead',
+		'pastor'
+	],
 	/** Chat: post. */
-	'chat.post': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead', 'pastor'],
+	'chat.post': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'worship:member',
+		'worship:lead',
+		'creative:member',
+		'creative:lead',
+		'pastor'
+	],
 	/** Chat: react. */
-	'chat.react': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead', 'pastor'],
+	'chat.react': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'worship:member',
+		'worship:lead',
+		'creative:member',
+		'creative:lead',
+		'pastor'
+	],
 	/** Chat: rooms.manage. */
 	'chat.rooms.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
 	/** Chat: moderate. */
@@ -328,9 +372,26 @@ export const CAPABILITIES = {
 	/** Chat: oversee. */
 	'chat.oversee': ['coordinator', 'admin', 'worship:lead'],
 	/** Chat: join a room's voice call (team rooms, Leaders, Sunday crew; behind chatVoice). */
-	'chat.voice': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead', 'pastor'],
+	'chat.voice': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'worship:member',
+		'worship:lead',
+		'creative:member',
+		'creative:lead',
+		'pastor'
+	],
 	/** Chat AI (server/chat-ai.ts, behind chatAi): ask @Hub, Catch me up, find a panic card. Runs only when the person asks. */
-	'chat.ai': ['volunteer', 'coordinator', 'admin', 'worship:member', 'worship:lead'],
+	'chat.ai': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'worship:member',
+		'worship:lead',
+		'creative:member',
+		'creative:lead'
+	],
 	/** Chat AI for leaders: turn a thread into a draft guide (never published by AI) and draft a brief for an event or shoot. */
 	'chat.ai.draft': ['coordinator', 'admin'],
 	// The events rota (docs/REFERENCE.md "Events rota", src/lib/events.ts). A reader sees only the events of
@@ -370,14 +431,41 @@ export const CAPABILITIES = {
 	'social.youth.oversee': ['youth:lead', 'coordinator', 'admin'],
 	/** Give the preacher's OK on a sermon clip (not used yet: the clip picker comes later). */
 	'clips.approve': ['coordinator', 'admin', 'creative:lead', 'viewer'],
-	/** The team directory (/my/team), member profiles and their pictures: the team only. */
+	/** The team directory (/my/team), member profiles and their pictures: the team only. The
+	 *  Creative team off the rota since 2026-12-11 (flow audit, package 1). */
 	'team.directory': [
 		'volunteer',
 		'coordinator',
 		'admin',
 		'worship:member',
 		'worship:lead',
+		'creative:member',
+		'creative:lead',
 		'pastor'
+	],
+	/** Team news (/my/news): everyone on a team, on the rota or off it (flow audit 2026-12-11). What
+	 *  each person sees is still `readerFor`; a guest's jobs are never looked up. */
+	'news.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'editor',
+		'worship:member',
+		'worship:lead',
+		'creative:member',
+		'creative:lead',
+		'pastor'
+	],
+	/** Your own numbers (/my/insights): a guest sees the team's counts and their own Academy numbers,
+	 *  never a rota row (they have none). Flow audit 2026-12-11. */
+	'insights.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'worship:member',
+		'worship:lead',
+		'creative:member',
+		'creative:lead'
 	],
 	/** Hide a member's picture or words (archive style, audited), or show them again. */
 	'profiles.moderate': ['coordinator', 'admin'],

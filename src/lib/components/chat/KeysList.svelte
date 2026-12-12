@@ -5,7 +5,8 @@
 </script>
 
 <dl class="keys">
-	{#each KEYBINDS as k (k.does)}
+	{#each KEYBINDS as k, i (k.does)}
+		{#if k.group && k.group !== KEYBINDS[i - 1]?.group}<h3 class="group">{k.group}</h3>{/if}
 		<div class="row">
 			<dt>
 				{#each k.keys as key, i (key)}{#if i}<span class="plus" aria-hidden="true">
@@ -21,6 +22,16 @@
 	.keys {
 		display: grid;
 		margin: 0;
+	}
+	.group {
+		margin: var(--s-4) 0 var(--s-1);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-head);
+	}
+	.group:first-child {
+		margin-top: 0;
 	}
 	.row {
 		display: flex;

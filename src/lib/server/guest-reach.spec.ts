@@ -158,7 +158,18 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'shoots.read',
 			'reviews.read',
 			// Swaps between Creative rota holders (docs/CREATIVE-SPLIT-PLAN.md step 2).
-			'swaps.use'
+			'swaps.use',
+			// Flow audit package 1 (2026-12-11, Nathan's yes): the shared team pages that are not AV kit.
+			'chat.ai',
+			'chat.post',
+			'chat.react',
+			'chat.read',
+			'chat.voice',
+			'insights.read',
+			'news.read',
+			'requests.send',
+			'shoots.claim',
+			'team.directory'
 		],
 		'creative:lead': [
 			...COMMON,
@@ -192,6 +203,16 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'social.read',
 			'teams.lead',
 			'swaps.use',
+			// Flow audit package 1 (2026-12-11, Nathan's yes): the shared team pages that are not AV kit.
+			'chat.ai',
+			'chat.post',
+			'chat.react',
+			'chat.read',
+			'chat.voice',
+			'insights.read',
+			'news.read',
+			'shoots.claim',
+			'team.directory',
 			// The hub-wide pages every team lead keeps (docs/CREATIVE-SPLIT-PLAN.md answer 15, the
 			// `leader` rows). Never an AV rota, roster, training or under-18 read.
 			'feedback.triage',
@@ -230,7 +251,11 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'guides.read',
 			'live.follow',
 			'worship.enter',
-			'worship.read'
+			'worship.read',
+			// Flow audit package 1 (2026-12-11): news, own numbers and media requests.
+			'insights.read',
+			'news.read',
+			'requests.send'
 		],
 		'worship:lead': [
 			...COMMON,
@@ -254,7 +279,10 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'courses.review',
 			'events.manage',
 			'feedback.send',
+			'insights.read',
 			'library.read',
+			'news.read',
+			'requests.send',
 			'team.directory',
 			'galleries.read',
 			'guides.read',
@@ -303,7 +331,9 @@ describe('what each team role holds on its own (the whole list, written out)', (
 					// Photo and Video swaps inside the Creative rota (step 2): swaps.ts keeps them in team.
 					!(role.startsWith('creative:') && cap === 'swaps.use') &&
 					// The worship team has the directory and the library (2026-12-09).
-					!(role.startsWith('worship:') && (cap === 'team.directory' || cap === 'library.read'))
+					!(role.startsWith('worship:') && (cap === 'team.directory' || cap === 'library.read')) &&
+					// The Creative team has the directory too (flow audit 2026-12-11, package 1).
+					!(role.startsWith('creative:') && cap === 'team.directory')
 				)
 					expect(can([role], cap), `${role} ${cap}`).toBe(false);
 	});
@@ -328,29 +358,46 @@ describe('the team layout allow list for people off the rota', () => {
 		'/my/learn/c/photo-basics',
 		'/my/for-you'
 	];
+	// The AV kit and the Roster's own pages stay shut off the rota.
 	const CLOSED = [
 		'/my',
-		'/my/team',
 		'/my/gear',
 		'/my/help',
 		'/my/learn/paths',
 		'/my/learn/practice',
-		'/my/news',
 		'/my/swap',
 		'/my/checklist',
-		'/my/check-in'
+		'/my/check-in',
+		'/my/rota',
+		'/my/this-sunday',
+		'/my/todos',
+		'/my/availability'
+	];
+	// The shared team pages that are not AV kit (flow audit 2026-12-11, package 1).
+	const SHARED = [
+		'/my/settings',
+		'/my/details',
+		'/my/chat',
+		'/my/news',
+		'/my/requests',
+		'/my/series',
+		'/my/insights',
+		'/my/team'
 	];
 
-	it('a Creative member gets the Academy, For you and the shoot board (step 7), nothing else', async () => {
-		for (const p of [...ACADEMY, '/my/shoots'])
+	it('a Creative member gets the Academy, For you, the shoot board and the shared team pages', async () => {
+		for (const p of [...ACADEMY, '/my/shoots', ...SHARED])
 			expect(await open(creativeMember(), p), p).toBe('ok');
 		for (const p of CLOSED) expect(await open(creativeMember(), p), p).toBe('redirect');
 	});
 
 	it('a Creative leader also gets the shoot board and the social desk', async () => {
-		for (const p of [...ACADEMY, '/my/shoots', '/my/social'])
+		for (const p of [...ACADEMY, '/my/shoots', '/my/social', ...SHARED])
 			expect(await open(creativeLead(), p), p).toBe('ok');
-		for (const p of CLOSED) expect(await open(creativeLead(), p), p).toBe('redirect');
+		// The full rota opens to plan Creative Sundays (flow audit 2026-12-11: the Schedule desks live there).
+		expect(await open(creativeLead(), '/my/rota')).toBe('ok');
+		for (const p of CLOSED.filter((p) => p !== '/my/rota'))
+			expect(await open(creativeLead(), p), p).toBe('redirect');
 	});
 
 	it('a teen (youth member or lead) gets the youth desk, the Academy and For you only while the switch is on', async () => {
@@ -506,29 +553,54 @@ describe('the shoot board for the Creative leader', () => {
 			url: url('/my/shoots')
 		});
 		expect(offRota.canManage).toBe(false);
-		expect(offRota.canClaim).toBe(false);
+		// Off the rota too since the flow audit (2026-12-11), under their own key (below).
+		expect(offRota.canClaim).toBe(true);
 		for (const who of [volunteer(), youthMember(), youthLead(), guest(['worship'], [])])
 			expect(await status(call(shootsPage.load, { locals: who, url: url('/my/shoots') }))).toBe(
 				403
 			);
 	});
 
-	it('a guest Creative leader sees shoots but never holds a spot under a typed name', async () => {
-		await make();
-		const r = await call(shootsPage.load, { locals: creativeLead(), url: url('/my/shoots') });
-		expect(r.canClaim).toBe(false);
-		const req = () =>
-			new Request('https://hub.example/my/shoots', { method: 'POST', body: new FormData() });
-		for (const action of ['claim', 'unclaim', 'uploaded'] as const)
+	it('a Creative member off the rota takes a spot under their own key, never a typed name', async () => {
+		const s = await make();
+		env.DB.raw
+			.prepare(
+				`INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt)
+				 VALUES ('u-guest', 'Riley Guest', 'someone@example.org', 1, '2026-11-01', '2026-11-01')`
+			)
+			.run();
+		const body = new FormData();
+		body.set('job', 'photo');
+		const done = await call(shootsPage.actions.claim, {
+			locals: creativeMember(),
+			request: new Request('https://hub.example/my/shoots', { method: 'POST', body }),
+			url: url(`/my/shoots?id=${s.id}`)
+		});
+		expect(done).toEqual({ id: s.id, done: 'claimed' });
+		const rows = env.DB.raw
+			.prepare(`SELECT person FROM shoot_claims WHERE shoot_id = ? AND archived_at IS NULL`)
+			.all(s.id) as { person: string }[];
+		expect(rows.map((r) => r.person)).toEqual(['guest:u-guest']);
+		// They see it as theirs; a Roster Creative member sees the first name, never the key.
+		const mine = await call(shootsPage.load, { locals: creativeMember(), url: url('/my/shoots') });
+		expect(mine.mine[0].claims[0]).toMatchObject({ who: 'Riley', mine: true });
+		const theirs = await call(shootsPage.load, {
+			locals: creativeVolunteer(),
+			url: url('/my/shoots')
+		});
+		const shown = JSON.stringify(theirs.upcoming);
+		expect(shown).toContain('"who":"Riley"');
+		expect(shown).not.toContain('guest:');
+		// The worship team and a teen still cannot take one.
+		for (const who of [guest(['worship'], []), youthMember()])
 			expect(
 				await status(
-					call(shootsPage.actions[action], {
-						locals: creativeLead(),
-						request: req(),
-						url: url('/my/shoots?id=x')
+					call(shootsPage.actions.claim, {
+						locals: who,
+						request: new Request('https://hub.example/my/shoots', { method: 'POST', body }),
+						url: url(`/my/shoots?id=${s.id}`)
 					})
-				),
-				action
+				)
 			).not.toBe('ok');
 	});
 

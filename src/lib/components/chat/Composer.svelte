@@ -13,12 +13,35 @@
 	// pill with their progress and go with the next Send; a poll and an event card come from the +
 	// sheet; in a room with no voice call the voice slot records a voice message.
 	import { onDestroy, untrack, type Snippet } from 'svelte';
+	import { page } from '$app/state';
 	import { MAX_BODY, PICTURE_WORDS } from '#lib/chat.js';
-	import { MAX_ALT, MAX_DRAFT, wrapSelection, type RefView } from '#lib/chat-prefs.js';
+	import {
+		MAX_ALT,
+		MAX_DRAFT,
+		pastedUrl,
+		linkSelection,
+		type ChatPrefs,
+		type RefView
+	} from '#lib/chat-prefs.js';
+	import { FORMATS, applyFormat, type FormatKey } from '#lib/chat-format.js';
+	import {
+		firstOf,
+		roomTokens,
+		suggestCommands,
+		suggestEmoji,
+		suggestPeople,
+		suggestRooms,
+		triggerAt,
+		turnEmoticon,
+		type Row,
+		type SuggestPerson,
+		type Turned
+	} from '#lib/chat-suggest.js';
+	import type { RoomItem, Shelf } from '#lib/chat-ui.js';
 	import { saveDraft } from '#lib/chat-me.js';
 	import { roomMemory } from '#lib/chat-instant-client.js';
 	import { preparePicture } from '#lib/chat-picture.js';
-	import { coarsePointer, toneOf } from '#lib/chat-ui.js';
+	import { coarsePointer } from '#lib/chat-ui.js';
 	import type { Extra, OutPicture, SendResult } from '#lib/chat-client.svelte.js';
 	import {
 		FILE_KIND_WORDS,
@@ -34,6 +57,7 @@
 	import { expand, rise } from '#lib/motion.js';
 	import ChatPicker, { type PickerTab } from './ChatPicker.svelte';
 	import PlusSheet from './PlusSheet.svelte';
+	import SuggestList from './SuggestList.svelte';
 	import PollMaker from './PollMaker.svelte';
 	import CardPicker from './CardPicker.svelte';
 	import VoiceRecorder from './VoiceRecorder.svelte';
@@ -52,7 +76,14 @@
 		draft = '',
 		voice,
 		onextra,
-		voiceNotes = false
+		voiceNotes = false,
+		people = [],
+		recent = [],
+		me = '',
+		mayRoom = false,
+		commands = false,
+		ownDrop = true,
+		onedit
 	}: {
 		/** Send words, as a reply to `ref` when the person picked Reply on a message. */
 		onsend: (body: string, ref: number | null) => Promise<SendResult>;
@@ -85,6 +116,20 @@
 		) => Promise<SendResult>;
 		/** Record voice messages in the voice slot (rooms without a voice call). */
 		voiceNotes?: boolean;
+		/** Everyone who can read this room, for `@` (name, id, role chip, presence). */
+		people?: SuggestPerson[];
+		/** First names of people who wrote here lately, newest first: they lead the `@` list. */
+		recent?: string[];
+		/** The writer's own first name: never offered, never pinged by a reply. */
+		me?: string;
+		/** Leaders only: `@room` pings everyone who can read the room. */
+		mayRoom?: boolean;
+		/** A room (not a thread panel): `/` at the start lists the commands. */
+		commands?: boolean;
+		/** The bar takes dropped files itself; a room that shows one overlay for the whole room says no. */
+		ownDrop?: boolean;
+		/** Up arrow in an empty bar: open the person's last message for editing; true when it did. */
+		onedit?: () => boolean;
 	} = $props();
 
 	const uid = $props.id();
@@ -101,6 +146,7 @@
 	let active = $state(0);
 	let dismissed = $state(false);
 	let reply = $state<Reply | null>(null);
+	let mention = $state(true);
 
 	const left = $derived(MAX_BODY - [...text].length);
 	const hasPlus = $derived(!!onpicture || !!onthread || (!!onextra && !!room));
@@ -161,6 +207,21 @@
 
 	// A picture pasted into the field is attached the same way (the + sheet stays the main way).
 	function paste(e: ClipboardEvent) {
+		// A web address pasted over selected words makes them a link.
+		const url = pastedUrl(e.clipboardData?.getData('text/plain') ?? '');
+		if (url && field && field.selectionEnd > field.selectionStart) {
+			const r = linkSelection(text, field.selectionStart, field.selectionEnd, url);
+			if ([...r.text].length <= MAX_BODY) {
+				e.preventDefault();
+				text = r.text;
+				queueMicrotask(() => {
+					field?.setSelectionRange(r.end, r.end);
+					sync();
+					resize();
+				});
+				return;
+			}
+		}
 		// Other files (a document copied in the file manager) go to the tray.
 		const other = [...(e.clipboardData?.files ?? [])].filter((f) => !f.type.startsWith('image/'));
 		if (other.length && canFiles) {
@@ -284,26 +345,98 @@
 		return r;
 	}
 
-	// ---------- mentions ----------
-	const query = $derived.by(() => {
-		const m = /(^|[\s(])@([A-Za-z'-]{0,30})$/.exec(text.slice(0, caret));
-		return m ? m[2] : null;
-	});
-	const options = $derived(
-		query === null || dismissed
-			? []
-			: names.filter((n) => n.toLowerCase().startsWith(query.toLowerCase())).slice(0, 6)
+	// ---------- suggestions: @ people, # rooms, : emoji, / commands ----------
+	const enterNew = $derived(
+		!!(page.data.chatMe as { prefs?: ChatPrefs } | undefined)?.prefs?.enterNewLine
 	);
-	const listOpen = $derived(options.length > 0);
+	const roomList = $derived(
+		(page.data.chatRooms as { rooms?: RoomItem[] } | undefined)?.rooms ?? []
+	);
+	const shelf = $derived(page.data.shelf as Shelf | undefined);
+	const frequent = $derived((page.data.frequentEmoji as string[] | undefined) ?? []);
+	const pool = $derived<SuggestPerson[]>(people.length ? people : names.map((name) => ({ name })));
+	/** `#Label` picks waiting to become `[room:id]` tokens when the message goes. */
+	const picked = new Map<string, string>();
+
+	const trigger = $derived(dismissed ? null : triggerAt(text, caret));
+	const rows = $derived.by<Row[]>(() => {
+		const t = trigger;
+		if (!t) return [];
+		if (t.kind === '@') return suggestPeople(pool, t.query, { recent, me, mayRoom });
+		if (t.kind === '#') return suggestRooms(roomList, t.query);
+		if (t.kind === ':')
+			return suggestEmoji(t.query, {
+				team: (shelf?.emoji ?? []).map((e) => ({ code: e.code, label: e.label, url: e.url })),
+				frequent
+			});
+		return commands && room ? suggestCommands(t.query) : [];
+	});
+	const listOpen = $derived(rows.length > 0 && !!trigger);
 
 	$effect(() => {
 		// A new query starts at the top of the list and shows it again after Esc.
-		void query;
+		void trigger?.kind;
+		void trigger?.query;
 		untrack(() => {
 			active = 0;
 			dismissed = false;
 		});
 	});
+
+	function accept(i: number) {
+		const t = trigger;
+		const r = rows[i];
+		if (!t || !r) return;
+		let add = '';
+		if (r.kind === 'person' || r.kind === 'group') add = `@${r.insert} `;
+		else if (r.kind === 'room') {
+			add = `#${r.room.label} `;
+			picked.set(r.room.label, r.room.id);
+		} else if (r.kind === 'emoji') {
+			add = `${r.value} `;
+			onemoji?.(r.value);
+		} else add = `/${r.name} `;
+		text = `${text.slice(0, t.start)}${add}${text.slice(caret)}`;
+		const at = t.start + add.length;
+		queueMicrotask(() => {
+			field?.focus();
+			field?.setSelectionRange(at, at);
+			caret = at;
+			resize();
+		});
+	}
+
+	// Emoticons turn into emoji when a space follows; Ctrl+Z or Backspace straight after undoes it.
+	let turned: Turned | null = null;
+	function typed(e: Event) {
+		resize();
+		sync();
+		const ie = e as InputEvent;
+		if (field && ie.inputType === 'insertText' && ie.data === ' ') {
+			const t = turnEmoticon(field.value, field.selectionStart);
+			if (t) {
+				turned = t;
+				text = t.text;
+				queueMicrotask(() => {
+					field?.setSelectionRange(t.caret, t.caret);
+					sync();
+				});
+				return;
+			}
+		}
+		turned = null;
+	}
+	function undoTurn(): boolean {
+		if (!turned || !field || field.value !== turned.text) return false;
+		const u = turned.undo;
+		turned = null;
+		text = u.text;
+		queueMicrotask(() => {
+			field?.setSelectionRange(u.caret, u.caret);
+			sync();
+		});
+		return true;
+	}
 
 	// ---------- what the room can ask of the bar ----------
 	export function fill(words: string) {
@@ -323,6 +456,7 @@
 	/** Reply to one message: the line over the pill names them, and the send carries its id. */
 	export function quote(m: Reply) {
 		reply = m;
+		mention = true;
 		queueMicrotask(() => field?.focus());
 	}
 
@@ -338,13 +472,52 @@
 		if (field) untrack(resize);
 	});
 
+	let selStart = $state(0);
+	let selEnd = $state(0);
+	let focused = $state(false);
 	function sync() {
 		caret = field?.selectionStart ?? text.length;
+		selStart = field?.selectionStart ?? 0;
+		selEnd = field?.selectionEnd ?? 0;
+	}
+	/** The floating format row: over selected words while the bar has focus (a mouse; touch uses +). */
+	const showFormat = $derived(focused && selEnd > selStart);
+
+	export function formatAs(key: FormatKey) {
+		if (!field) return;
+		const r = applyFormat(key, text, field.selectionStart, field.selectionEnd);
+		if ([...r.text].length > MAX_BODY) return;
+		text = r.text;
+		queueMicrotask(() => {
+			field?.focus();
+			field?.setSelectionRange(r.start, r.end);
+			sync();
+			resize();
+		});
+	}
+	/** Whether files can be added here (a bar with files switched on). */
+	export function acceptsFiles(): boolean {
+		return canFiles;
+	}
+	/** Files dropped on the room (it shows one overlay for the whole room). */
+	export function takeFiles(list: File[]) {
+		void addFiles(list);
 	}
 
 	async function submit(raw: string, restore: boolean) {
-		const body = raw.trim();
+		let body = roomTokens(raw.trim(), picked);
 		const ref = reply?.id ?? null;
+		// "Mention them" (on by default) puts the first name of who is answered in front of the words.
+		if (
+			body &&
+			reply &&
+			mention &&
+			firstOf(reply.who) &&
+			firstOf(reply.who).toLowerCase() !== me.toLowerCase() &&
+			!new RegExp(`(^|[^\\w@])@${firstOf(reply.who)}(?![\\w'-])`, 'i').test(body)
+		)
+			body = `@${firstOf(reply.who)} ${body}`.trim();
+		picked.clear();
 		if (picture && restore && onpicture) {
 			// The picture leaves the bar at once; it shows as "Sending" in the list.
 			const pic: OutPicture = {
@@ -442,44 +615,24 @@
 		await onthread(body);
 	}
 
-	function pickName(name: string) {
-		const start = caret - (query?.length ?? 0) - 1;
-		text = `${text.slice(0, start)}@${name} ${text.slice(caret)}`;
-		const at = start + name.length + 2;
-		queueMicrotask(() => {
-			field?.focus();
-			field?.setSelectionRange(at, at);
-			caret = at;
-			resize();
-		});
-	}
-
-	function mark(m: '**' | '*') {
-		if (!field) return;
-		const r = wrapSelection(text, field.selectionStart, field.selectionEnd, m);
-		if ([...r.text].length > MAX_BODY) return;
-		text = r.text;
-		queueMicrotask(() => {
-			field?.setSelectionRange(r.start, r.end);
-			sync();
-		});
-	}
-
 	function keydown(e: KeyboardEvent) {
 		if (listOpen) {
 			if (e.key === 'ArrowDown') {
 				e.preventDefault();
-				active = (active + 1) % options.length;
+				active = (active + 1) % rows.length;
 				return;
 			}
 			if (e.key === 'ArrowUp') {
 				e.preventDefault();
-				active = (active - 1 + options.length) % options.length;
+				active = (active - 1 + rows.length) % rows.length;
 				return;
 			}
-			if (e.key === 'Enter' || e.key === 'Tab') {
+			const row = rows[active];
+			// A command typed out in full and then Enter sends it: the list steps aside.
+			const exact = row?.kind === 'command' && trigger?.query.toLowerCase() === row.name;
+			if ((e.key === 'Enter' && !exact && !e.shiftKey && !e.isComposing) || e.key === 'Tab') {
 				e.preventDefault();
-				pickName(options[active]);
+				accept(active);
 				return;
 			}
 			if (e.key === 'Escape') {
@@ -495,17 +648,43 @@
 			reply = null;
 			return;
 		}
-		if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
-			const k = e.key.toLowerCase();
-			if (k === 'b' || k === 'i') {
+		// An emoticon that just turned into an emoji turns back with Backspace or Ctrl+Z.
+		if (
+			turned &&
+			((e.key === 'Backspace' && !e.ctrlKey && !e.metaKey) ||
+				((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z')) &&
+			undoTurn()
+		) {
+			e.preventDefault();
+			return;
+		}
+		if (e.key === 'ArrowUp' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+			if (!text && !picture && !tray.length && onedit?.()) {
 				e.preventDefault();
-				mark(k === 'b' ? '**' : '*');
+				return;
+			}
+		}
+		if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+			const k = e.key.toLowerCase();
+			let f: FormatKey | null = null;
+			if (!e.shiftKey && k === 'b') f = 'bold';
+			else if (!e.shiftKey && k === 'i') f = 'italic';
+			else if (!e.shiftKey && k === 'e') f = 'code';
+			else if (e.shiftKey && k === 'x') f = 'strike';
+			else if (e.shiftKey && e.code === 'Digit7') f = 'ol';
+			else if (e.shiftKey && e.code === 'Digit8') f = 'ul';
+			else if (e.shiftKey && e.code === 'Digit9') f = 'quote';
+			if (f) {
+				e.preventDefault();
+				formatAs(f);
 				return;
 			}
 		}
 		if (e.key !== 'Enter' || e.isComposing) return;
 		const modified = e.metaKey || e.ctrlKey;
-		if (modified || (!e.shiftKey && !coarsePointer())) {
+		// Enter sends (a mouse and keyboard), or makes a new line when the person chose that; touch
+		// always makes a new line and sends with the button.
+		if (modified || (!e.shiftKey && !enterNew && !coarsePointer())) {
 			e.preventDefault();
 			void submit(text, true);
 		}
@@ -548,9 +727,13 @@
 	class:dragging
 	onsubmit={send}
 	data-tour="chat-composer"
-	ondragover={dragover}
-	ondragleave={() => (dragging = false)}
-	ondrop={dropped}
+	ondragover={ownDrop ? dragover : undefined}
+	ondragleave={ownDrop ? () => (dragging = false) : undefined}
+	ondrop={ownDrop ? dropped : undefined}
+	onfocusin={() => (focused = true)}
+	onfocusout={(e) => {
+		if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focused = false;
+	}}
 >
 	{#if reply}
 		<div class="reply" transition:expand>
@@ -559,6 +742,22 @@
 				Replying to <strong>{reply.who}</strong>
 				<span class="reply-say">{reply.picture && !reply.words ? 'Picture' : reply.words}</span>
 			</p>
+			{#if reply.who && firstOf(reply.who).toLowerCase() !== me.toLowerCase()}
+				<button
+					type="button"
+					class="tog"
+					aria-pressed={mention}
+					aria-label="Mention them"
+					title={mention ? 'They will be mentioned: press to turn off' : 'Press to mention them'}
+					onclick={() => {
+						mention = !mention;
+						field?.focus();
+					}}
+				>
+					<span aria-hidden="true">@</span>
+					<span class="tog-state">{mention ? 'On' : 'Off'}</span>
+				</button>
+			{/if}
 			<button
 				type="button"
 				class="x"
@@ -638,7 +837,7 @@
 			{/each}
 		</ul>
 	{/if}
-	{#if dragging}<p class="drop-here" aria-hidden="true">Drop files to add them</p>{/if}
+	{#if dragging && ownDrop}<p class="drop-here" aria-hidden="true">Drop files to add them</p>{/if}
 	<label class="visually-hidden" for="{uid}-f">Message</label>
 	<div class="pill" bind:this={pill} class:filled={!!text.trim() || !!picture || !!tray.length}>
 		{#if hasPlus}
@@ -661,27 +860,35 @@
 			</button>
 		{/if}
 		<div class="entry">
-			{#if listOpen}
-				<div class="suggest" in:rise={{ y: 4 }}>
-					<p class="suggest-h" aria-hidden="true">People in this room</p>
-					<ul id="{uid}-s" role="listbox" aria-label="People to mention">
-						{#each options as n, i (n)}
-							<li
-								id="{uid}-o{i}"
-								role="option"
-								aria-selected={i === active}
-								class:on={i === active}
-								onpointerdown={(e) => {
-									e.preventDefault();
-									pickName(n);
-								}}
-							>
-								<span class="ini" data-hue={toneOf(n)} aria-hidden="true">{n.slice(0, 1)}</span>
-								<span class="nm">{n}</span>
-								{#if i === active}<kbd class="kbd-only" aria-hidden="true">Enter</kbd>{/if}
-							</li>
-						{/each}
-					</ul>
+			{#if listOpen && trigger}
+				<SuggestList
+					{rows}
+					{active}
+					kind={trigger.kind}
+					id="{uid}-s"
+					onpick={accept}
+					onhover={(i) => (active = i)}
+				/>
+			{/if}
+			{#if showFormat}
+				<div class="fmtrow" role="toolbar" aria-label="Format the selected words">
+					{#each FORMATS as f (f.key)}
+						<button
+							type="button"
+							class="fb"
+							aria-label="{f.label} ({f.keys})"
+							title="{f.label} ({f.keys})"
+							onmousedown={(e) => e.preventDefault()}
+							onclick={() => formatAs(f.key)}
+						>
+							{#if f.icon}<Icon name={f.icon} size={16} />{:else}<span
+									class="fg {f.key}"
+									aria-hidden="true"
+								>
+									{f.glyph}
+								</span>{/if}
+						</button>
+					{/each}
 				</div>
 			{/if}
 			<textarea
@@ -695,13 +902,11 @@
 				aria-autocomplete="list"
 				aria-expanded={listOpen}
 				aria-controls={listOpen ? `${uid}-s` : undefined}
-				aria-activedescendant={listOpen ? `${uid}-o${active}` : undefined}
-				oninput={() => {
-					resize();
-					sync();
-				}}
+				aria-activedescendant={listOpen ? `${uid}-s-o${active}` : undefined}
+				oninput={typed}
 				onkeyup={sync}
 				onclick={sync}
+				onselect={sync}
 				onpaste={paste}
 				onkeydown={keydown}></textarea>
 		</div>
@@ -768,6 +973,7 @@
 		onfiles={canFiles ? (list) => void addFiles(list) : undefined}
 		onpoll={canFiles ? () => (pollOpen = true) : undefined}
 		oncard={canFiles ? () => (cardOpen = true) : undefined}
+		onformat={(k) => queueMicrotask(() => formatAs(k))}
 	/>
 {/if}
 {#if canFiles}
@@ -842,6 +1048,12 @@
 		position: relative;
 		flex: 1;
 		min-width: 0;
+	}
+	/* On a phone the suggestion card anchors to the whole bar, not just the field. */
+	@media (max-width: 639.98px) {
+		.entry {
+			position: static;
+		}
 	}
 	textarea {
 		display: block;
@@ -1134,70 +1346,79 @@
 		outline: 0;
 		box-shadow: inset 0 0 0 var(--ring-w-2) var(--acc);
 	}
-	/* Mentions: a small card over the field, first names with their tinted initials. */
-	.suggest {
+	/* The floating format row over selected words: a mouse only, touch has the + sheet's Format row. */
+	.fmtrow {
 		position: absolute;
-		inset-inline: 0;
-		bottom: calc(100% + var(--s-3));
+		inset-inline-start: 0;
+		bottom: calc(100% + var(--s-2));
 		z-index: var(--z-menu);
-		max-width: 20rem;
+		display: flex;
+		gap: var(--s-h);
 		padding: var(--s-1);
 		border-radius: var(--r-sm);
 		background: var(--card);
 		box-shadow: var(--ring), var(--e-3);
 	}
-	.suggest-h {
-		margin: 0;
-		padding: var(--s-1) var(--s-2);
+	.fb {
+		display: grid;
+		place-items: center;
+		min-width: var(--s-8);
+		height: var(--s-8);
+		padding: 0 var(--s-1);
+		border: 0;
+		border-radius: var(--r-xs);
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-sm);
+		cursor: pointer;
+		transition: background var(--dur-1) var(--ease-out);
+	}
+	.fb:hover {
+		background: var(--sf2);
+	}
+	.fb:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: -1px; /* raw-ok: the ring sits inside the small button */
+	}
+	.fg.bold {
+		font-weight: var(--w-bold);
+	}
+	.fg.italic {
+		font-style: italic;
+	}
+	.fg.strike {
+		text-decoration: line-through;
+	}
+	.fg.code {
+		font-family: var(--mono);
+		font-size: var(--t-xs);
+	}
+	/* "Mention them" in the reply bar: @ and its state, a switch that is a button. */
+	.tog {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: var(--s-8);
+		padding: 0 var(--s-2);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--card);
 		color: var(--ink2);
+		box-shadow: var(--ring);
+		font: inherit;
 		font-size: var(--t-xs);
 		font-weight: var(--w-semi);
-	}
-	.suggest ul {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.suggest li {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: var(--input-h);
-		padding: 0 var(--s-2);
-		border-radius: var(--r-xs);
-		color: var(--ink);
-		font-size: var(--t-base);
 		cursor: pointer;
 	}
-	.suggest li.on {
+	.tog[aria-pressed='true'] {
 		background: var(--accbg);
 		color: var(--acc);
 	}
-	.ini {
-		display: grid;
-		place-items: center;
-		width: var(--s-6);
-		height: var(--s-6);
-		border-radius: var(--r-pill);
-		background: var(--huebg);
-		color: var(--hue);
-		font-size: var(--t-xs);
-		font-weight: var(--w-bold);
-		text-transform: uppercase;
-	}
-	.nm {
-		flex: 1;
-		min-width: 0;
-		font-weight: var(--w-medium);
-	}
-	kbd {
-		padding: 0 var(--s-1);
-		border-radius: var(--r-xs);
-		background: var(--card);
-		box-shadow: var(--ring-firm);
-		color: var(--ink2);
-		font: inherit;
-		font-size: var(--t-xs);
+	.tog:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: 1px; /* raw-ok: the ring sits just outside the control */
 	}
 	.under {
 		display: flex;
@@ -1227,10 +1448,15 @@
 			min-height: var(--tap);
 			padding-block: var(--s-2h);
 		}
+		.fmtrow {
+			display: none;
+		}
+		.tog {
+			min-height: var(--tap);
+		}
 		.drop::after {
 			inset: calc(var(--s-3) * -1);
 		}
-		.suggest li,
 		.alt,
 		.spoil {
 			min-height: var(--tap);

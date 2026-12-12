@@ -83,6 +83,7 @@ describe('group mentions', () => {
 		expect(groupMentions('@camera and @camera, @leaders please')).toEqual(['camera', 'leaders']);
 		expect(groupMentions('mail pat@camera.example')).toEqual([]);
 		expect(groupMentions('@this-sunday-crew ready?')).toEqual(['this-sunday-crew']);
+		expect(groupMentions('@room and @leaders')).toEqual(['room', 'leaders']);
 	});
 });
 

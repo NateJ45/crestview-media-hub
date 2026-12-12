@@ -71,6 +71,12 @@ export function isHubPage(pathname: string): boolean {
 	return inAdmin(pathname) && HUB_GROUPS.includes(adminGroupOf(pathname));
 }
 
+/** A Creative leader off the rota: no Sundays and no Worship workspace, but a Creative frame. */
+export function guestCreativeLead(roles: Roles): boolean {
+	const r = roles ?? [];
+	return r.includes('creative:lead') && !can(r, 'team.enter') && !can(r, 'worship.enter');
+}
+
 /** The two workspaces a person with Sundays and a worship role moves between. */
 export type HomeSpace = 'team' | 'worship';
 
@@ -99,6 +105,9 @@ export function pageSpace(roles: Roles, pathname: string): FrameSpace | null {
 	const team = can(r, 'team.enter');
 	const worship = can(r, 'worship.enter');
 	if (inAdmin(pathname)) {
+		// A Creative leader off the rota leads from their own (off-rota) Creative frame, like a
+		// leader on the rota does (flow audit 2026-12-11, Creative 5): never the hub frame.
+		if (!isHubPage(pathname) && guestCreativeLead(r)) return 'team';
 		if (isHubPage(pathname) || (!team && !worship)) return 'hub';
 		// The band desk is led from the Worship workspace (2026-12-10), whoever opens it.
 		if (worship && isWorshipLeadPage(pathname)) return 'worship';
@@ -159,6 +168,8 @@ export function leadGroups(
 	flags?: AdminFlags
 ): AdminGroup[] {
 	if (!can(roles ?? [], 'admin.enter')) return [];
+	// Off the rota there is no team switch: the Creative leader's Lead group is Creative's.
+	if (!team && guestCreativeLead(roles)) team = 'creative';
 	return adminGroupsFor(roles ?? [], { ...(flags ?? {}), team })
 		.filter((g) => !HUB_GROUPS.includes(g.key) && g.space !== 'worship')
 		.map((g) => ({
@@ -179,7 +190,7 @@ export const WORSHIP_LEAD_LABELS: Partial<Record<AdminGroupKey, string>> = {
 
 /**
  * The Worship workspace's Lead group (2026-12-10, docs/DESIGN.md "Lead group and Hub settings"):
- * the band desk first (Schedule, People, Choir, Sign-ups, Setup, each by its own capability), so
+ * the band desk first (Band rota and Band people, each view by its own capability), so
  * an admin or a coordinator who stands in Worship leads it from there. Someone whose only
  * workspace is Worship (a worship leader off the rota) also gets the other leader pages their
  * role opens (Events, Your team, Guides, chat oversight), as before; someone with Sundays keeps

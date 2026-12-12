@@ -72,15 +72,6 @@ export const adminPages: AdminPage[] = [
 		lede: 'Who is on the Creative rota, their Photo and Video marks and sign-offs.'
 	},
 	{
-		href: '/admin/creative/enquiries',
-		cap: 'enquiries.read',
-		teams: ['creative'],
-		icon: 'mail',
-		label: 'Enquiries',
-		title: 'Enquiries',
-		lede: 'People who would like to try Photo or Video, or are not sure yet.'
-	},
-	{
 		href: '/admin/creative/health',
 		cap: 'health.read',
 		teams: ['creative'],
@@ -125,9 +116,10 @@ export const adminPages: AdminPage[] = [
 		lede: 'Pick a name for any job and press Save. It goes straight into the rota.'
 	},
 	{
+		// One board for both desks (2026-12-11): the workspace picks whose cards it shows.
 		href: '/admin/enquiries',
 		cap: 'enquiries.read',
-		teams: ['av'],
+		teams: ['av', 'creative'],
 		icon: 'mail',
 		label: 'Enquiries',
 		title: 'Enquiries',
@@ -742,6 +734,8 @@ export function mayOpenPage(
 	roles: Parameters<typeof can>[0],
 	desk?: LeaderTeam
 ): boolean {
+	// A page on two desks (the one Enquiries board) with no desk known opens for a lead of either.
+	if (!desk && p.teams && p.teams.length > 1) return p.teams.some((t) => can(roles, p.cap, t));
 	const scope = deskScope(p.teams, desk);
 	return scope !== null && can(roles, p.cap, scope);
 }
@@ -897,7 +891,9 @@ const CONTENT_PAGES = [
 	'/admin/content/jobs',
 	'/admin/content/note',
 	'/admin/content/minor-words',
-	'/admin/content/invites'
+	'/admin/content/invites',
+	// The pack a newcomer reads before their first Sunday: words, so an editor here (2026-12-11).
+	'/admin/first-sunday'
 ];
 
 const GROUPS: GroupDef[] = [
@@ -977,12 +973,16 @@ const GROUPS: GroupDef[] = [
 		blurb: 'The roster, new people and roles',
 		icon: 'team',
 		section: 'run',
+		// New people is a view of People; one Enquiries board serves both desks, the workspace
+		// picking whose cards it shows (docs/LEADER-PAGES-PLAN.md step 3).
 		tabs: [
-			{ href: '/admin/people', label: 'Everyone' },
+			{
+				href: '/admin/people',
+				label: 'People',
+				children: [{ href: '/admin/people', label: 'Everyone' }, { href: '/admin/new-people' }]
+			},
 			{ href: '/admin/creative/people' },
-			{ href: '/admin/new-people' },
 			{ href: '/admin/enquiries' },
-			{ href: '/admin/creative/enquiries' },
 			// Your team is the team lead's way in: a lead has no Roles tab but opens this one.
 			{
 				href: '/admin/people/roles',
@@ -996,19 +996,14 @@ const GROUPS: GroupDef[] = [
 				label: 'Safeguarding',
 				children: [
 					{ href: '/admin/people/safeguarding', label: 'Training dates' },
-					{ href: '/admin/people/under-18', label: 'Under 18s' }
+					{ href: '/admin/people/under-18', label: 'Under 18s' },
+					{ href: '/admin/people/children' }
 				]
 			},
 			// Your team for a lead who also has tabs here (a Creative lead: Creative rota, Enquiries).
 			// Admins reach it beside Roles; a lead with no tab here gets it as the door, as before.
 			{ href: '/admin/people/team', hideFrom: 'roles.manage' }
 		],
-		// The pack a newcomer reads is made from New people, so it is a sub-page of it.
-		also: ['/admin/first-sunday', '/admin/people/children'],
-		parents: {
-			'/admin/first-sunday': '/admin/new-people',
-			'/admin/people/children': '/admin/people'
-		},
 		door: '/admin/people/team'
 	},
 	{
@@ -1017,12 +1012,18 @@ const GROUPS: GroupDef[] = [
 		blurb: 'Training, paths and courses',
 		icon: 'route',
 		section: 'run',
+		// Courses and Job paths are the lessons someone works through; Guides and Checklists what
+		// they read on the day: two places of two views each (docs/LEADER-PAGES-PLAN.md step 4).
 		tabs: [
 			{ href: '/admin/training' },
-			{ href: '/admin/paths', label: 'Job paths' },
-			{ href: '/admin/courses' },
-			{ href: '/admin/wiki' },
-			{ href: '/admin/checklists' }
+			{
+				href: '/admin/courses',
+				children: [{ href: '/admin/courses' }, { href: '/admin/paths', label: 'Job paths' }]
+			},
+			{
+				href: '/admin/wiki',
+				children: [{ href: '/admin/wiki' }, { href: '/admin/checklists' }]
+			}
 		],
 		// The reviewers' list is reached from Courses; worship leaders may open it without Courses.
 		// Assigned learning is a sub-page of Training (a header button there, a back link here):
@@ -1043,12 +1044,26 @@ const GROUPS: GroupDef[] = [
 		icon: 'music',
 		section: 'run',
 		space: 'worship',
+		// Two places (docs/LEADER-PAGES-PLAN.md step 4): the band rota (its Sundays and setup) and the
+		// band's people (players and singers, the choir list, sign-ups from the Try a Sunday form).
 		tabs: [
-			{ href: '/admin/worship/band', label: 'Schedule' },
-			{ href: '/admin/worship/band/people', label: 'People' },
-			{ href: '/admin/worship/band/choir', label: 'Choir' },
-			{ href: '/admin/worship/band/enquiries', label: 'Sign-ups' },
-			{ href: '/admin/worship/band/setup', label: 'Setup' }
+			{
+				href: '/admin/worship/band',
+				label: 'Band rota',
+				children: [
+					{ href: '/admin/worship/band', label: 'Schedule' },
+					{ href: '/admin/worship/band/setup', label: 'Setup' }
+				]
+			},
+			{
+				href: '/admin/worship/band/people',
+				label: 'Band people',
+				children: [
+					{ href: '/admin/worship/band/people', label: 'People' },
+					{ href: '/admin/worship/band/choir', label: 'Choir' },
+					{ href: '/admin/worship/band/enquiries', label: 'Sign-ups' }
+				]
+			}
 		]
 	},
 	{

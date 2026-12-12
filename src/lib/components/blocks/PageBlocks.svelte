@@ -69,7 +69,7 @@
 		(b.type === 'tryForm' && b.variant === 'closing');
 	const spans = (b: Block) => 'span' in b && !!b.span;
 	// Sections that draw their own band and space (the dark staged statement, the jobs story, the
-	// hub preview): a frame holding one adds no padding or gap of its own, so no light strip shows
+	// hub preview, the voices band): a frame holding one adds no padding or gap of its own, so no light strip shows
 	// above, below or between them and the spacing is never doubled.
 	const selfSpaced = (b: Block) =>
 		(b.type === 'statement' && !!b.photos?.length) ||
@@ -77,12 +77,27 @@
 		b.type === 'hubPreview' ||
 		b.type === 'teams' ||
 		b.type === 'figures' ||
+		b.type === 'voices' ||
 		(b.type === 'steps' && b.variant === 'stack');
 
 	// A roles line right after the questions is drawn under their heading (round 2), not alone.
 	const faqLine = $derived(faqLines(blocks));
 	const benchPhotos = $derived(benchPhotoRefs(blocks));
 	const handedOver = $derived(new Set([...faqLine.values()].map((b) => b.id)));
+
+	// A voices band right under the gallery of moments (the same tint, as on /av) joins it: the
+	// gallery is marked `data-joined` and the voices band adds no top space (both ids are here).
+	const voicesJoined = $derived.by(() => {
+		const ids = new Set<string>();
+		let prev: Block | undefined;
+		for (const b of blocks) {
+			if (b.hidden || (b.type === 'voices' && !b.items.some((v) => v.quote.trim()))) continue;
+			if (b.type === 'voices' && prev?.type === 'moments' && prev.layout === 'gallery')
+				ids.add(b.id).add(prev.id);
+			prev = b;
+		}
+		return ids;
+	});
 
 	const segments = $derived.by(() => {
 		const out: Segment[] = [];
@@ -153,7 +168,7 @@
 	{:else if block.type === 'signIn'}
 		<SignInBlock {block} />
 	{:else if block.type === 'moments'}
-		<MomentsBlock {block} />
+		<MomentsBlock {block} joined={voicesJoined.has(block.id)} />
 	{:else if block.type === 'manifesto'}
 		<ManifestoBlock {block} />
 	{:else if block.type === 'statement'}
@@ -161,7 +176,7 @@
 	{:else if block.type === 'hubPreview'}
 		<HubPreviewBlock {block} />
 	{:else if block.type === 'voices'}
-		<VoicesBlock {block} />
+		<VoicesBlock {block} joined={voicesJoined.has(block.id)} />
 	{:else if block.type === 'bench'}
 		<BenchBlock {block} bench={live.bench ?? []} photos={benchPhotos} />
 	{:else if block.type === 'figures'}

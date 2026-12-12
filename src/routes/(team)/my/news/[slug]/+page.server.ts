@@ -10,11 +10,15 @@ import { markSeen, newsFor, readerFor } from '#lib/server/announcements.js';
 import { neighbours } from '#lib/news-view.js';
 import { coverViews } from '#lib/server/news-cover.js';
 import { todayIso } from '#lib/server/db.js';
-import { requireRole } from '#lib/server/guards.js';
+import { requireCan } from '#lib/server/guards.js';
+import { personKey } from '#lib/server/person-key.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
-	const { rota } = requireRole(locals, 'volunteer', url);
+	// Everyone on a team, on the rota or off it (news.read, flow audit 2026-12-11). The "seen" marker
+	// and unread are keyed by personKey: off the rota that is guest:<sign-in id>, never a typed name.
+	requireCan(locals, 'news.read', url);
+	const rota = personKey(locals);
 	const today = todayIso();
 	const reader = await readerFor(env.DB, rota, locals.roles, today);
 	const all = await newsFor(env.DB, reader, rota, today);

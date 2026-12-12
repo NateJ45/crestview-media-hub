@@ -119,7 +119,7 @@ export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Ma
 	const byEmail = isBareEmail(contact);
 	const subject = oneLine(`Try a Sunday: ${name} (${what})`).slice(0, 150);
 	const board = origin
-		? `${origin}${band ? '/admin/worship/band/enquiries' : '/admin/enquiries'}`
+		? `${origin}${band ? '/admin/worship/band/enquiries' : team === 'Creative team' ? '/admin/enquiries?team=creative' : '/admin/enquiries'}`
 		: '';
 	const blocks: MailBlock[] = [
 		eyebrow('Try a Sunday'),

@@ -28,7 +28,10 @@
 
 	let { data, form }: PageProps = $props();
 	// Two views of one page: who I am to the team (one Save), and when I can serve.
-	const availability = $derived(page.url.searchParams.get('view') === 'availability');
+	// Off the rota there is only the profile: no Sundays to be away from (flow audit 2026-12-11).
+	const availability = $derived(
+		data.onRota && page.url.searchParams.get('view') === 'availability'
+	);
 	const viewTabs = [
 		{ href: '/my/details', label: 'Profile' },
 		{ href: '/my/details?view=availability', label: 'Availability' }
@@ -135,13 +138,15 @@
 				: undefined}
 		>
 			{#snippet tabs()}
-				<Tabs
-					items={viewTabs}
-					current={availability ? '/my/details?view=availability' : '/my/details'}
-					label="My details"
-					phone="chips"
-					tour="details-tabs"
-				/>
+				{#if data.onRota}
+					<Tabs
+						items={viewTabs}
+						current={availability ? '/my/details?view=availability' : '/my/details'}
+						label="My details"
+						phone="chips"
+						tour="details-tabs"
+					/>
+				{/if}
 			{/snippet}
 		</PageHeader>
 	</div>

@@ -280,7 +280,8 @@ describe('the emails', () => {
 		expect(m.html).toContain('&lt;script&gt;');
 		expect(m.text).toContain('Creative team');
 		expect(m.fromName).toBe('Crestview Media & Worship');
-		expect(m.text).toContain('https://hub.example.org/admin/enquiries');
+		// A Creative-only email opens the one board on Creative's cards (LEADER-PAGES-PLAN step 3).
+		expect(m.text).toContain('https://hub.example.org/admin/enquiries?team=creative');
 	});
 });
 

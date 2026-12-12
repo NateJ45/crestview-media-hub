@@ -15,6 +15,7 @@ import {
 import { requireCan } from '#lib/server/guards.js';
 import { can } from '#lib/capabilities.js';
 import { minorsNow } from '#lib/server/minors.js';
+import { guestFirstNames } from '#lib/server/guest-names.js';
 import { createShoot, listShoots, setShootStatus, updateShoot } from '#lib/server/shoots.js';
 import { prefillFor } from '#lib/server/chat-prefill.js';
 import { readShootTemplates } from '#lib/server/shoot-templates.js';
@@ -33,12 +34,28 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		// "Start from a template": the published list, else the built-in ones.
 		readShootTemplates(env.DB)
 	]);
+	// A spot held off the rota is keyed guest:<sign-in id>: leaders see the first name, never the key.
 	// "Ask someone": the Creative rota, and who was asked about each shoot still to come (one query).
 	const coming = shoots.filter((s) => s.status === 'open' && s.date >= today).map((s) => s.id);
-	const [people, asks] = await Promise.all([listPeople(env.DB), asksForShoots(env.DB, coming)]);
+	const [names, people, asks] = await Promise.all([
+		guestFirstNames(
+			env.DB,
+			shoots.flatMap((s) => s.claims.map((c) => c.person))
+		),
+		listPeople(env.DB),
+		asksForShoots(env.DB, coming)
+	]);
+	const shown = names.size
+		? shoots.map((s) => ({
+				...s,
+				claims: s.claims.map((c) =>
+					names.has(c.person) ? { ...c, person: `${names.get(c.person)} (off the rota)` } : c
+				)
+			}))
+		: shoots;
 	return {
 		prefill,
-		shoots,
+		shoots: shown,
 		today,
 		templates,
 		under18: minors ? [...minors.keys()] : [],

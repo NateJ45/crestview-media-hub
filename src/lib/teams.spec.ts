@@ -155,7 +155,37 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 	'captions.switch': ['admin'],
 	'captions.transcripts': ['coordinator', 'admin'],
 	// Safeguarding training dates: a new capability, leaders and admins only.
-	'safeguarding.manage': ['coordinator', 'admin']
+	'safeguarding.manage': ['coordinator', 'admin'],
+	// Flow audit package 1 (2026-12-11, Nathan's yes): three new rows that split what the base role
+	// used to open. News and own numbers were the team area's (volunteers); taking a shoot spot was
+	// shoots.read plus team.enter. Each now also reaches the Creative and Worship teams off the rota.
+	'news.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'editor',
+		'worship',
+		'worshipLead',
+		'worship:member',
+		'worship:lead',
+		'creativeLead',
+		'creative:member',
+		'creative:lead',
+		'pastor'
+	],
+	'insights.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'worship',
+		'worshipLead',
+		'worship:member',
+		'worship:lead',
+		'creativeLead',
+		'creative:member',
+		'creative:lead'
+	],
+	'shoots.claim': ['creative:member', 'creative:lead', 'creativeLead', 'coordinator', 'admin']
 };
 // The one gain slice 5 meant: the Creative lead writes news for the Creative team.
 const GAINED_BY_SLICE5: Record<string, readonly string[]> = {
@@ -199,9 +229,21 @@ const frozenCan = (roles: readonly string[], cap: string) =>
 		(r) =>
 			(FROZEN_CAPABILITIES[cap] ?? NEW_SINCE_FROZEN[cap]).includes(r) ||
 			(GAINED_BY_SLICE5[cap] ?? []).includes(r) ||
-			(GAINED_BY_WORSHIP[cap] ?? []).includes(r)
+			(GAINED_BY_WORSHIP[cap] ?? []).includes(r) ||
+			(GAINED_BY_FLOW_AUDIT[cap] ?? []).includes(r)
 	);
 /** The rows slice 5 moved from the base volunteer to the AV team (av:member). */
+// Flow audit package 1 (2026-12-11, Nathan's yes): the Creative team off the rota gained chat and the
+// directory, and the worship team the media requests, the same as a Roster volunteer has.
+const GAINED_BY_FLOW_AUDIT: Record<string, readonly string[]> = {
+	...Object.fromEntries(
+		['chat.read', 'chat.post', 'chat.react', 'chat.voice', 'chat.ai', 'team.directory'].map((c) => [
+			c,
+			['creativeLead']
+		])
+	),
+	'requests.send': ['worship', 'worshipLead']
+};
 const AV_TEAM_CAPS: readonly string[] = [
 	'gear.read',
 	'faults.report',
@@ -283,7 +325,18 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 					// The loop slides the team makes (flow audit package 7, 2026-12-11).
 					'loop.view',
 					// Swaps between Creative rota holders (step 2 of docs/CREATIVE-SPLIT-PLAN.md).
-					'swaps.use'
+					'swaps.use',
+					// Flow audit package 1 (2026-12-11): the shared team pages that are not AV kit.
+					'chat.read',
+					'chat.post',
+					'chat.react',
+					'chat.voice',
+					'chat.ai',
+					'team.directory',
+					'news.read',
+					'insights.read',
+					'requests.send',
+					'shoots.claim'
 				].includes(cap);
 				expect(can([...base, 'creative:member'], cap), `${base} creative:member ${cap}`).toBe(
 					can(base, cap) || added

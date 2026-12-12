@@ -6,9 +6,17 @@
 	// along hidden, so nothing a person chose earlier is lost. Sits bare in a `SettingsGroup`.
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Button, Switch } from '../ui/index.js';
-	import { groupCanPush, GROUPS, type NoticePrefs } from '#lib/notices.js';
+	import { groupCanPush, GROUPS, type NoticeGroup, type NoticePrefs } from '#lib/notices.js';
 
-	let { prefs, pushOn = false }: { prefs: NoticePrefs; pushOn?: boolean } = $props();
+	// `hide`: rows that are not this person's (flow audit 2026-12-11: cover asks off the AV rota).
+	// Their saved choices still post as hidden fields, so saving the others never resets them.
+	let {
+		prefs,
+		pushOn = false,
+		hide = []
+	}: { prefs: NoticePrefs; pushOn?: boolean; hide?: readonly NoticeGroup[] } = $props();
+	const groups = $derived(GROUPS.filter((g) => !hide.includes(g.id)));
+	const kept = $derived(GROUPS.filter((g) => hide.includes(g.id)));
 	let form = $state<HTMLFormElement>();
 	// A press while the last one is still saving is never lost: the grid posts again when it lands.
 	let saving = false;
@@ -41,6 +49,11 @@
 	bind:this={form}
 	use:busyEnhance={{ busy, toast: true, reset: false }}
 >
+	{#each kept as g (g.id)}
+		{#each ['hub', 'email', 'push'] as const as k (k)}
+			{#if prefs[g.id][k]}<input type="hidden" name="{k}:{g.id}" value="on" />{/if}
+		{/each}
+	{/each}
 	<table class:one={shown.length === 1}>
 		<caption class="visually-hidden">How you are told about each kind of notice</caption>
 		<thead>
@@ -52,7 +65,7 @@
 			</tr>
 		</thead>
 		<tbody>
-			{#each GROUPS as g (g.id)}
+			{#each groups as g (g.id)}
 				<tr>
 					<th scope="row">
 						<span class="name">{g.label}</span>

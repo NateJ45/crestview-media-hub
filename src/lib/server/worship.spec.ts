@@ -225,7 +225,8 @@ describe('the two roles', () => {
 		).toBe('/worship-team');
 		expect(
 			await redirectOf(call(teamLayout.load, { locals: band(), url: url('/my/checklist') }))
-		).toBe('/worship-team');
+			// With the one line saying why (flow audit 2026-12-11): never a silent bounce.
+		).toBe('/worship-team?shut=rota');
 		// /admin itself: the worship leader has no rota overview.
 		expect(await redirectOf(call(adminHome.load, { locals: lead() }))).toBe('/worship-team');
 	});
@@ -751,7 +752,8 @@ describe('worship courses', () => {
 			'/my/for-you'
 		])
 			expect(await status(call(teamLayout.load, { locals: band(), url: url(p) })), p).toBe('ok');
-		for (const p of ['/my/learn/paths', '/my/learn/c', '/my', '/my/news'])
+		// Team news opens for them since the flow audit (2026-12-11, news.read); the rest stays shut.
+		for (const p of ['/my/learn/paths', '/my/learn/c', '/my', '/my/rota'])
 			expect(await status(call(teamLayout.load, { locals: band(), url: url(p) })), p).toBe(
 				'redirect'
 			);

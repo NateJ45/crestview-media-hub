@@ -440,8 +440,25 @@ export const isEmojiCode = (v: unknown): v is string =>
 	typeof v === 'string' && /^[a-z0-9_]{2,24}$/.test(v);
 
 const PICTO = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
-const EMOJI_ONLY =
+export const EMOJI_ONLY =
 	/^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|[‍️⃣#*0-9])+$/u;
+
+/**
+ * One to three Unicode emoji and nothing else (spaces between are fine): the message draws them
+ * large, as Discord and Slack do. Team emoji and GIFs are never "emoji only".
+ */
+export function emojiOnly(body: string): boolean {
+	const t = body.trim();
+	if (!t || t.length > 80) return false;
+	const parts = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(t)]
+		.map((x) => x.segment)
+		.filter((g) => g.trim());
+	return (
+		parts.length >= 1 &&
+		parts.length <= 3 &&
+		parts.every((g) => EMOJI_ONLY.test(g) && PICTO.test(g))
+	);
+}
 
 /** A reaction is one Unicode emoji (a short sequence) or a team emoji written `:code:`. */
 export function isReaction(v: unknown): v is string {
@@ -614,10 +631,12 @@ export type Token =
 	| { t: 'emoji'; v: string; code: string }
 	| { t: 'mention'; v: string }
 	| { t: 'gif'; v: string; id: string }
-	| { t: 'giphy'; v: string; ref: string };
+	| { t: 'giphy'; v: string; ref: string }
+	/** A `[room:team:av]` link the composer wrote for a picked `#room`: drawn as a pill that opens it. */
+	| { t: 'room'; v: string; id: string };
 
 const TOKEN_RE =
-	/\[gif:(g_[a-z0-9]{6,24})\]|:([a-z0-9_]{2,24}):|(^|[^\w@])(@[A-Za-z][A-Za-z'-]{0,30})|\[giphy:([m0-4]\/[A-Za-z0-9._=~/-]{3,300}@\d{1,4}x\d{1,4})\]/g;
+	/\[gif:(g_[a-z0-9]{6,24})\]|:([a-z0-9_]{2,24}):|(^|[^\w@])(@[A-Za-z][A-Za-z'-]{0,30})|\[giphy:([m0-4]\/[A-Za-z0-9._=~/-]{3,300}@\d{1,4}x\d{1,4})\]|\[room:([a-z0-9:_-]{2,60})\]/g;
 
 /**
  * Cut plain text into tokens. Each token keeps the exact characters typed in `v`, so a reader
@@ -635,11 +654,12 @@ function tokens(text: string): Token[] {
 		let start = m.index ?? 0;
 		if (m[4]) start += m[3].length;
 		if (start > at) push({ t: 'text', v: text.slice(at, start) });
-		if (m[5]) push({ t: 'giphy', v: m[0], ref: m[5] });
+		if (m[6]) push({ t: 'room', v: m[0], id: m[6] });
+		else if (m[5]) push({ t: 'giphy', v: m[0], ref: m[5] });
 		else if (m[1]) push({ t: 'gif', v: m[0], id: m[1] });
 		else if (m[2]) push({ t: 'emoji', v: m[0], code: m[2] });
 		else push({ t: 'mention', v: m[4] });
-		at = start + (m[1] || m[2] || m[5] ? m[0].length : m[4].length);
+		at = start + (m[1] || m[2] || m[5] || m[6] ? m[0].length : m[4].length);
 	}
 	if (at < text.length) push({ t: 'text', v: text.slice(at) });
 	return out;

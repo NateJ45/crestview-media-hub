@@ -48,33 +48,39 @@ hub (or a quiet local database) before any code changes.
 
 ## 1. Let everyone in the door (off-Roster people)
 
+**Done 2026-12-11 (PR 794), with Nathan's yes to the capability change.** Every item below
+shipped except two parts: to-dos stay closed off the Roster (they are keyed and assigned by rota
+name, so opening them needs a change of key first), and the pastor's frame starts at Church
+overview as their home, but the Worship workspace's band desk is still in their switcher.
+docs/REFERENCE.md "Accounts" (Guest reach) lists what each person off the Roster now opens.
+
 Who it helps: Creative members and leaders, band and choir, the worship leader, editors, church
 staff, the pastor.
 
-- **Change** the band page's lookup so a band member off the Roster sees their own seats and
-  can answer. Confirmed in code: `bandWho` in `src/lib/server/band-route.ts` uses the person's
-  display name first, but the seat is stored under `guest:<sign-in id>`. The choir does it the
-  right way. Add a test with a signed-in person who is off the Roster. (Worship 1)
-- **Add** Settings (text size, theme, notifications, calendar feed, install) and the profile
-  page to what every signed-in person may open. Today they bounce to the landing page for
-  everyone off the Roster, which also breaks the rule that Large text must always work.
-  (Worship 2, Creative 1, Admin 3)
-- **Add** the team pages that are not AV kit to Creative and Worship people off the Roster:
-  chat, news, to-dos, requests, series, own numbers, the directory. (Creative 1)
-- **Change** shoots so a Creative member can take a spot, and fix the false "All the spots are
-  taken" line. **Change** their Academy to show the Photo and Video shelves, not Sound.
-  (Creative 2)
-- **Change** every silent bounce to a one-line reason ("That page is for people on the rota").
-  **Change** the 403 and 404 pages so "Back to your Sundays" goes to the person's real home.
-  (Creative 1, Worship 11)
-- **Change** an off-Roster Creative leader's landing: today they loop on the welcome page and
-  lose the Creative workspace on leader pages. (Creative 5)
-- **Change** rows nobody can open: the staff viewer's only "Waiting for you" row links to a
-  page they may not open; the directory offers "Set up my profile" to people who cannot open
-  it. (Admin 3, Worship 2)
-- **Change** the pastor's access so the series and prep pages open (the role is meant to read
-  them) and give the pastor a frame that starts with Church overview, not the band desk.
-  (Worship 10)
+- [x] **Change** the band page's lookup so a band member off the Roster sees their own seats and
+      can answer. Confirmed in code: `bandWho` in `src/lib/server/band-route.ts` uses the person's
+      display name first, but the seat is stored under `guest:<sign-in id>`. The choir does it the
+      right way. Add a test with a signed-in person who is off the Roster. (Worship 1)
+- [x] **Add** Settings (text size, theme, notifications, calendar feed, install) and the profile
+      page to what every signed-in person may open. Today they bounce to the landing page for
+      everyone off the Roster, which also breaks the rule that Large text must always work.
+      (Worship 2, Creative 1, Admin 3)
+- [x] (to-dos left closed) **Add** the team pages that are not AV kit to Creative and Worship people off the Roster:
+      chat, news, to-dos, requests, series, own numbers, the directory. (Creative 1)
+- [x] **Change** shoots so a Creative member can take a spot, and fix the false "All the spots are
+      taken" line. **Change** their Academy to show the Photo and Video shelves, not Sound.
+      (Creative 2)
+- [x] **Change** every silent bounce to a one-line reason ("That page is for people on the rota").
+      **Change** the 403 and 404 pages so "Back to your Sundays" goes to the person's real home.
+      (Creative 1, Worship 11)
+- [x] **Change** an off-Roster Creative leader's landing: today they loop on the welcome page and
+      lose the Creative workspace on leader pages. (Creative 5)
+- [x] **Change** rows nobody can open: the staff viewer's only "Waiting for you" row links to a
+      page they may not open; the directory offers "Set up my profile" to people who cannot open
+      it. (Admin 3, Worship 2)
+- [x] (frame partly) **Change** the pastor's access so the series and prep pages open (the role is meant to read
+      them) and give the pastor a frame that starts with Church overview, not the band desk.
+      (Worship 10)
 
 Decided (Nathan, 2026-12-11): yes. This widens what Creative and Worship people off the Roster
 can open, and that is what was always meant.
@@ -318,3 +324,77 @@ Each report ends with a "What works" list. The ones more than one session named:
 - Picture and video uploads, planned publish, removing someone's access, and worship courses
   (not seeded locally).
 - Dark theme and Large text were not walked; the automated checks cover those.
+
+## Round 2 (2026-12-11)
+
+A second walk covered what round 1 left out: flows that start outside the hub (emails, one-tap
+links, calendar, share cards), Sunday morning played live on a special service, shared and booth
+devices, people round 1 never played (pastor, church staff, youth social, a parent, someone
+leaving, someone in all three teams), rare leader jobs, recovery, keyboard and Large text, and
+hand-offs between teams. 64 jobs, 16 findings: [round2.md](round2.md). Each finding is
+filed below under the package that should carry it; the ones that fit nowhere make package 9.
+
+Into package 1 (let everyone in the door; the package itself is done in PR 794, so these are a follow-up):
+
+- **Add** `clips.approve` to the pastor, and **Move** the clip OK to a page that only needs that
+  capability, so the preacher can give the OK staff are told to wait for. Today staff and the
+  pastor both get "Not open to you". (Round 2, 1)
+- **Change** the Sunday page so a parent looking as their child can open the child's own
+  Sundays (today "For leaders only"), and do not start the tour in the child's hub. (Round 2, 5)
+- Check that youth social members now open Settings and My details (they bounced to `/welcome`
+  before PR 794), and **Change** the chip to call the role "Youth social leader" on the chip as the menu does. (Round 2, 13)
+- Decide (Nathan): how a church member on no team asks the media team for something. They
+  cannot sign in, so the request form is out of reach. (Round 2, 10)
+
+Into package 3 (leader pages on a phone):
+
+- **Change** the leader phone bar to wrap its labels in Large text, and fix the enquiry stage
+  strip, news chips and "What happens" tip, which are cut or overlap there. (Round 2, 15)
+
+Into package 4 (Sunday morning):
+
+- **Move** "Here at the booth" to the top of `/admin` on a service day, and keep Needs you to
+  today's rows that morning. (Round 2, 6)
+- **Change** the booth screen, while live run is shelved, to the order, who is on and who has
+  arrived, without "waiting for a leader to call it". (Round 2, 6)
+- **Change** the problem form and the gear fault form to pick today and today's service (by
+  name, for a special service). (Round 2, 7)
+- **Change** a special service to have its own order (or say it has none), never the regular
+  Sunday's, and show an empty job as "Open" rather than "?". (Round 2, 11)
+- **Change** the top rail to update with "I'm here". (Round 2, 15)
+- **Add** a quiet "Started" state to the member's Sunday card and the booth screen once the service time passes; today nothing on any screen changes when the service begins. (Round 2, 6)
+
+Into package 5 (one week, across teams):
+
+- **Add** a "Changed: ..." line on the AV order page from the words the worship leader gives on
+  publish. (Round 2, 16)
+
+Into Remove:
+
+- "Save to the Sheet" on Setup, and "Phone numbers stay in the Sheet" and "Saved to the Roster"
+  in the Roster edit sheet. (Round 2, 2 and 14)
+
+## 9. Arriving from outside, and leaving
+
+Who it helps: everyone who opens the hub from an email or a calendar, and leaders when someone
+steps back. Sized as one session; the backup runbook fix can ride along with any docs PR.
+
+- **Add** a step to "Not on rota": list the person's future Sundays and offer to open them for
+  cover, with a Needs you row each. Today they stay filled and Schedule says "All filled".
+  Pattern: Jobber's deactivate dialog, which says upcoming work is unassigned and history kept.
+  (Round 2, 2)
+- **Change** every member email's button to the page that answers it: the swap ask to Swap (or a
+  one-tap Yes or No, as the cover ask has), a rota change to that Sunday, open jobs to a real
+  page instead of an anchor, kit due to a page the member can open. **Add** a test that each
+  email button's path loads for the person it goes to. (Round 2, 3)
+- **Add** a link and a one-line description to every calendar event, and an optional evening
+  reminder set in Settings. (Round 2, 4)
+- **Add** a local draft to the long free-text forms so a sign-in that runs out mid-form does not
+  lose the words. (Round 2, 8)
+- **Add** "Stream not working?" under the Watch player: three fixed choices, Turnstile first,
+  rate limited, live window only, landing on the booth's fault list. Pattern: the playback
+  report in Twitch and Tubi. (Round 2, 9)
+- **Change** `docs/BACKUPS.md`: the restore command lost its `\r` (`$env:TEMP\restore-scratch`),
+  and the last backup date is in Logs, System, not on `/admin`. (Round 2, 12)
+- Decide (Nathan): whether Setup needs more than one swap date a year. (Round 2, 14)
+- Later: Insights has no last year; add a year choice once there is a second year. (Round 2, 15)
