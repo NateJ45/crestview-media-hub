@@ -1,6 +1,7 @@
 <script lang="ts">
-	// The three teams as equals (home, 2026-12-09; DESIGN.md "Teams block"). From 1024px three tall
-	// panels sit side by side and the one you point at or focus opens wider, shows its jobs and
+	// The three teams as equals (home, 2026-12-09; colour faces 2026-12-12; DESIGN.md "Teams block").
+	// Each panel is its team's colour with a very large name and the picture inset in a frame. From
+	// 1024px three tall panels sit side by side, staggered down, and the one you point at or focus opens wider, shows its jobs and
 	// plays its clip; below that they stack as full cards and each clip plays while its card is
 	// half on screen. Clips are muted and looped with a Pause button; reduced motion and Save-Data
 	// start them paused, and with no clip, no script or no ready video the picture simply shows.
@@ -147,69 +148,65 @@
 				onfocusin={() => open(i)}
 			>
 				<article aria-labelledby="{block.id}-t-{i}">
-					<div class="media" aria-hidden="true">
-						{#if photo}
-							<img
-								class="pic"
-								src={photoSrc(photo)}
-								srcset={photoSrcset(photo)}
-								sizes="(min-width: 1024px) 50vw, 100vw"
-								alt=""
-								width={photo.width}
-								height={photo.height}
-								loading="lazy"
-								decoding="async"
-							/>
-						{:else}
-							<span class="blank"><Icon name={info.icon} size={64} /></span>
-						{/if}
+					<h3 id="{block.id}-t-{i}">{item.title}</h3>
+					<div class="frame">
+						<div class="media" aria-hidden="true">
+							{#if photo}
+								<img
+									class="pic"
+									src={photoSrc(photo)}
+									srcset={photoSrcset(photo)}
+									sizes="(min-width: 1024px) 40vw, 100vw"
+									alt=""
+									width={photo.width}
+									height={photo.height}
+									loading="lazy"
+									decoding="async"
+								/>
+							{:else}
+								<span class="blank"><Icon name={info.icon} size={64} /></span>
+							{/if}
+							{#if photo && clip}
+								<video
+									class="pic clip"
+									data-i={i}
+									muted
+									playsinline
+									loop
+									preload="none"
+									tabindex="-1"
+									data-poster={clip.poster ?? undefined}
+									data-poster-set={clip.posterSet ?? undefined}
+								>
+									<source src={clip.src} type="video/mp4" />
+								</video>
+							{/if}
+						</div>
 						{#if photo && clip}
-							<video
-								class="pic clip"
-								data-i={i}
-								muted
-								playsinline
-								loop
-								preload="none"
-								tabindex="-1"
-								data-poster={clip.poster ?? undefined}
-								data-poster-set={clip.posterSet ?? undefined}
+							<button
+								type="button"
+								class="pp"
+								aria-label={isPaused(i)
+									? `Play the ${item.title} clip`
+									: `Pause the ${item.title} clip`}
+								onclick={() => toggle(i)}
 							>
-								<source src={clip.src} type="video/mp4" />
-							</video>
+								<Icon name={isPaused(i) ? 'play' : 'pause'} size={18} />
+							</button>
 						{/if}
-						<span class="scrim"></span>
 					</div>
-					{#if photo && clip}
-						<button
-							type="button"
-							class="pp"
-							aria-label={isPaused(i)
-								? `Play the ${item.title} clip`
-								: `Pause the ${item.title} clip`}
-							onclick={() => toggle(i)}
-						>
-							<Icon name={isPaused(i) ? 'play' : 'pause'} size={18} />
-						</button>
-					{/if}
-					<div class="body">
-						<h3 id="{block.id}-t-{i}">
-							<span class="ic" aria-hidden="true"><Icon name={info.icon} size={22} /></span>
-							{item.title}
-						</h3>
-						<div class="more">
-							<div class="inner">
-								<p class="text">{item.text}</p>
-								{#if item.points.length}
-									<ul class="jobs" role="list" aria-label="Jobs on the {info.name}">
-										{#each item.points as p (p)}<li>{p}</li>{/each}
-									</ul>
-								{/if}
-								{#if item.time}<p class="time"><Icon name="clock" size={16} />{item.time}</p>{/if}
-								<a class="go" href={item.link.href}>
-									{item.link.label}<Icon name="arrow-right" size={18} />
-								</a>
-							</div>
+					<div class="more">
+						<div class="inner">
+							<p class="text">{item.text}</p>
+							{#if item.points.length}
+								<ul class="jobs" role="list" aria-label="Jobs on the {info.name}">
+									{#each item.points as p (p)}<li>{p}</li>{/each}
+								</ul>
+							{/if}
+							{#if item.time}<p class="time"><Icon name="clock" size={16} />{item.time}</p>{/if}
+							<a class="go" href={item.link.href}>
+								{item.link.label}<Icon name="arrow-right" size={18} />
+							</a>
 						</div>
 					</div>
 				</article>
@@ -269,23 +266,43 @@
 	.panel {
 		position: relative;
 		min-width: 0;
+		/* The panel's width is its container, so the name scales with it as the open panel grows. */
+		container-type: inline-size;
 	}
+	/* The team's colour is the face of the panel; its words take the page colour, which is the
+	   dark ink in the light theme and the light ink in the dark theme, the pair the tone tokens
+	   were chosen against (measured in DESIGN.md "Teams block"). */
 	.panel article {
 		position: relative;
 		border-radius: var(--r-xl);
+		background: var(--tone);
+		color: var(--pub-paper);
+		display: grid;
+		align-content: start;
+		gap: var(--s-4);
+		padding: var(--pub-card-pad);
+		height: 100%;
+	}
+	h3 {
+		margin: 0;
+		font-size: clamp(2.25rem, 17cqi, 5rem); /* raw-ok: scales with its panel (container width) */
+		font-weight: var(--w-heavy);
+		line-height: 0.95; /* raw-ok: display line height tighter than --lh-tight */
+		letter-spacing: var(--track-tight);
+		text-wrap: balance;
+		overflow-wrap: anywhere;
+	}
+	.frame {
+		position: relative;
+		border-radius: var(--r-lg);
 		overflow: hidden;
 		background: var(--pub-stage);
-		color: var(--pub-on-stage);
+		aspect-ratio: 4 / 3;
 		isolation: isolate;
-		display: grid;
-		align-content: end;
-		min-height: 34rem;
-		height: 100%;
 	}
 	.media {
 		position: absolute;
 		inset: 0;
-		z-index: -1;
 		overflow: hidden;
 	}
 	.pic {
@@ -300,74 +317,28 @@
 		position: absolute;
 		inset: 0;
 		display: grid;
-		place-items: start end;
-		padding: var(--pub-card-pad);
+		place-items: center;
 		background: color-mix(in srgb, var(--tone) 40%, var(--pub-stage));
 		color: var(--pub-on-stage);
 	}
-	.scrim {
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(
-			180deg,
-			color-mix(in srgb, var(--pub-stage) 8%, transparent) 0%,
-			color-mix(in srgb, var(--pub-stage) 30%, transparent) 40%,
-			color-mix(in srgb, var(--pub-stage) 94%, transparent) 100%
-		);
-	}
-	/* The team's colour runs up the panel's edge, always beside its name. */
-	.panel article::before {
-		content: '';
-		position: absolute;
-		inset: 0 auto 0 0;
-		width: var(--s-1);
-		background: var(--tone);
-		z-index: 1;
-	}
 	.pp {
 		position: absolute;
-		top: var(--s-4);
-		right: var(--s-4);
+		top: var(--s-3);
+		right: var(--s-3);
 		display: grid;
 		place-items: center;
 		width: var(--tap);
 		height: var(--tap);
 		border: 0;
 		border-radius: var(--r-pill);
-		background: color-mix(in srgb, var(--pub-stage) 60%, transparent);
+		background: color-mix(in srgb, var(--pub-stage) 70%, transparent);
 		color: var(--pub-on-stage);
 		cursor: pointer;
 	}
 	.pp:focus-visible,
 	.go:focus-visible {
-		outline: 3px solid var(--pub-on-stage);
+		outline: 3px solid var(--pub-paper);
 		outline-offset: 2px;
-	}
-	.body {
-		display: grid;
-		gap: var(--s-3);
-		padding: var(--pub-card-pad);
-	}
-	.ic {
-		display: grid;
-		place-items: center;
-		flex: none;
-		width: 2.5rem;
-		height: 2.5rem;
-		border-radius: var(--r-pill);
-		background: var(--tone);
-		color: var(--pub-stage);
-	}
-	h3 {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		margin: 0;
-		font-size: var(--t-display);
-		font-weight: var(--w-heavy);
-		line-height: var(--lh-tight);
-		letter-spacing: var(--track-tight);
-		text-wrap: balance;
 	}
 	.more {
 		display: grid;
@@ -382,7 +353,6 @@
 		max-width: 34rem;
 		font-size: var(--t-md);
 		line-height: var(--lh-body);
-		color: var(--pub-quiet-on-stage);
 	}
 	.jobs {
 		list-style: none;
@@ -395,7 +365,7 @@
 	.jobs li {
 		padding: var(--s-1) var(--s-3);
 		border-radius: var(--r-pill);
-		box-shadow: inset 0 0 0 var(--ring-w-1) color-mix(in srgb, var(--pub-on-stage) 40%, transparent);
+		box-shadow: inset 0 0 0 var(--ring-w-1) var(--pub-paper);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 	}
@@ -405,7 +375,6 @@
 		gap: var(--s-2);
 		margin: 0;
 		font-size: var(--t-sm);
-		color: var(--pub-quiet-on-stage);
 	}
 	.go {
 		display: inline-flex;
@@ -415,8 +384,8 @@
 		min-height: var(--tap);
 		padding: 0 var(--s-5);
 		border-radius: var(--r-btn);
-		background: var(--pub-on-stage);
-		color: var(--pub-stage);
+		background: var(--pub-paper);
+		color: var(--tone);
 		font-weight: var(--w-bold);
 		text-decoration: none;
 		transition: transform var(--dur-1) var(--press);
@@ -433,23 +402,41 @@
 		transition: transform var(--dur-2) var(--ease-out);
 	}
 
-	/* From 1024px: three panels in a row; the open one is wider and shows its jobs. */
+	/* From 1024px: three panels in a row, staggered down (never tilted); the open one is wider and
+	   shows its words. With no hover (touch) every panel stays open. */
 	@media (min-width: 1024px) {
 		.panels {
 			display: flex;
-			height: clamp(34rem, 74vh, 46rem);
+			align-items: stretch;
+			/* A floor, not a fixed height: if the open panel's words need more room the row grows to fit
+			   and never spills into the next block. */
+			min-height: clamp(44rem, 88vh, 54rem);
 		}
 		.panel {
 			flex: 1 1 0;
+			display: flex;
 			transition: flex-grow var(--dur-scene) var(--ease-in-out);
+		}
+		.panel:nth-child(2) {
+			margin-top: var(--s-16);
+		}
+		.panel:nth-child(3) {
+			margin-top: var(--s-8);
 		}
 		.panel.on {
 			flex-grow: 2.3;
 		}
 		.panel article {
+			flex: 1;
+			height: auto;
+			grid-template-rows: auto minmax(11rem, 1fr) auto;
+			align-content: stretch;
+		}
+		.frame {
+			aspect-ratio: auto;
 			min-height: 0;
 		}
-		/* A closed panel keeps its jobs in the page (and in reach of a keyboard: focusing a link
+		/* A closed panel keeps its words in the page (and in reach of a keyboard: focusing a link
 		   inside opens the panel) but folded away; the open one unfolds them. */
 		.more {
 			grid-template-rows: 0fr;
@@ -458,29 +445,45 @@
 				opacity var(--dur-2) var(--ease-out),
 				grid-template-rows var(--dur-scene) var(--ease-in-out);
 		}
-		/* Folded text is anchored to the bottom, so while closed it sits inside the panel (clipped) and
-		   opening lifts it into view instead of dropping it in from below. */
 		.inner {
 			display: flex;
 			flex-direction: column;
-			justify-content: flex-end;
 			align-items: flex-start;
 			min-height: 0;
 			overflow: hidden;
+		}
+		/* The folded words fade as well as the wrapper, so nothing in a closed panel counts as shown
+		   content hanging below it (ui:space measures each element's own opacity). */
+		.panel:not(.on) .more * {
+			opacity: 0;
+			/* flips only after the wrapper has faded, so closing still fades */
+			transition: opacity 0s linear var(--dur-2);
 		}
 		.panel.on .more {
 			grid-template-rows: 1fr;
 			opacity: 1;
 			transition-delay: var(--dur-2), 0s;
 		}
-		.panel:not(.on) h3 {
-			font-size: var(--t-2xl);
-		}
 		.panel:not(.on) .clip {
 			opacity: 0;
 		}
 		.clip {
 			transition: opacity var(--dur-2) var(--ease-out);
+		}
+	}
+	@media (min-width: 1024px) and (hover: none) {
+		.panel .more {
+			grid-template-rows: 1fr;
+			opacity: 1;
+		}
+		.panel:not(.on) .more * {
+			opacity: 1;
+		}
+		.panel.on {
+			flex-grow: 1;
+		}
+		.panel:not(.on) .clip {
+			opacity: 1;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

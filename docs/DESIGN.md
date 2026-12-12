@@ -3849,15 +3849,24 @@ Cal.com and Luma on Mobbin (patterns only).
   References: Mobbin and Details (expanding media panels and team cards on church, agency and
   festival sites), the patterns only.
 - **Teams block** (`teams`, `TeamsBlock.svelte`): exactly three items (`team`, title, text,
-  `points` drawn as chips, `time`, a photo, an optional `clip`, a link to the team page). From
-  1024px three tall panels sit in a row; the one pointed at or focused grows (`flex-grow`, the
-  `--dur-scene` ease) and unfolds its words, chips and link (`grid-template-rows` 0fr to 1fr), and
-  only it plays its clip. Below 1024px they stack as full cards, each clip playing while half on
-  screen. Clips are muted and looped with a Pause button per panel (WCAG 2.2.2); reduced motion
-  and Save-Data start paused. GSAP (`loadMotion`, `matchMedia`, reverted on destroy) rises the
-  panels in and eases each picture from 1.14 to 1 as it scrolls; reduced motion gets neither.
-  The team colour is a stripe up the panel's edge and the icon disc, always beside the team's
-  name.
+  `points` drawn as chips, `time`, a photo, an optional `clip`, a link to the team page). Colour
+  faces (2026-12-12, lift plan step 5): each panel is its team's colour (`TEAM_INFO` tone) with a
+  very large name (`clamp(2.25rem, 17cqi, 5rem)`, scaled by the panel's own width so the open
+  panel's name grows as it opens) and the photo or clip inset as a framed picture (`--r-lg`),
+  never filling the panel. Text on the colour is `--pub-paper` (the page colour: near-white on the
+  light theme's deep tones, near-black on the dark theme's light tones), so no new hue. Measured:
+  light 6.25 (AV), 5.58 (Creative), 7.41 (Worship); dark 11.17, 10.88, 10.63 (AA is 4.5). From 1024px
+  three tall panels sit in a row, staggered down (the second 64px lower, the third 32px, bottoms
+  aligned, no tilt); the one pointed at or focused grows (`flex-grow`, the `--dur-scene` ease) and
+  unfolds its words, chips and link below the picture (`grid-template-rows` 0fr to 1fr), and only it
+  plays its clip. With no hover (`hover: none`, touch) every panel stays open at equal width, so
+  nothing needs hover. Below 1024px they stack as full colour cards (picture at 4:3, words always
+  shown), each clip playing while half on screen. Picks: Details Emblematica (colour face, big name,
+  inset picture, staggered row; its tilt and flip left out), Form&Fun (a tinted column per service),
+  Jitter (saturated stacked cards). Clips are muted and looped with a Pause button per panel
+  (WCAG 2.2.2); reduced motion and Save-Data start paused. GSAP (`loadMotion`, `matchMedia`,
+  reverted on destroy) rises the panels in and eases each picture from 1.14 to 1 as it scrolls;
+  reduced motion gets neither.
 - **Team colour**: AV `--sound`, Creative `--video`, Worship `--worship` (indigo, `--worshipbg`,
   `--worshipsolid` in the app look; kept apart from the AV and Creative job hues and never red or
   green). `TEAM_INFO` in `src/lib/content/teams.ts` is the one place that pairs a team with its
