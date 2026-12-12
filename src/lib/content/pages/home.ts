@@ -130,7 +130,8 @@ export function homePage(): PageMeta {
 				title: 'A year at Crestview',
 				items: momentItems(),
 				featured: 8,
-				layout: 'gallery'
+				layout: 'gallery',
+				index: 'show'
 			},
 			{
 				id: 'first',

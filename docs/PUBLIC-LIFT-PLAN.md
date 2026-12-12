@@ -16,7 +16,7 @@ Each session updates its own row in its own pull request.
 | 4    | Voices on home                     | [#797](https://github.com/NateJ45/crestview-media-hub/pull/797) | done        |
 | 5    | Teams block in colour              | [#802](https://github.com/NateJ45/crestview-media-hub/pull/802) | done        |
 | 6    | "Why it matters" with pictures     | [#807](https://github.com/NateJ45/crestview-media-hub/pull/807) | done        |
-| 7    | A year, indexed                    |                                                                 | not started |
+| 7    | A year, indexed                    | PR_PENDING                                                      | done        |
 | 8    | Watch and Learn as their own pages |                                                                 | not started |
 | 9    | AV page as a control room          |                                                                 | not started |
 | 10   | Creative page as a portfolio       |                                                                 | not started |
