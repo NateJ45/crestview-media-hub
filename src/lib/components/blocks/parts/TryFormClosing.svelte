@@ -150,34 +150,44 @@
 		color: var(--pub-on-stage);
 		transition: background-color var(--dur-2) var(--press);
 	}
-	/* The picture: a little taller than the panel so it can drift a few percent with the scroll
-	   (CSS scroll timeline where the browser has one; still otherwise and under reduced motion). */
-	.back {
+	/* The picture has room of its own (2026-12-11): the panel opens with a clear strip of it
+	   (`--strip`, 28svh on a phone, 40svh from 1024px) under only a faint wash, and the words and
+	   the form start below it, where the scrim has risen to a strength that passes AA. Under the
+	   strip the picture melts into the stage colour, so nothing reads as a hard edge. The picture
+	   is a little taller than its box so it can drift a few percent with the scroll (CSS scroll
+	   timeline where the browser has one; still otherwise and under reduced motion). */
+	.panel {
+		--strip: 28svh;
+		--fade: 4rem; /* from the clear strip to the strength the words need */
+	}
+	.back,
+	.scrim {
 		position: absolute;
-		inset: -5% 0;
+		inset: 0 0 auto 0;
+		height: calc(var(--strip) + var(--fade) + 8rem);
+	}
+	.back {
+		overflow: hidden;
 	}
 	.back img,
 	.back video {
 		display: block;
 		width: 100%;
-		height: 100%;
+		height: 112%;
+		margin-block: -6%;
 		object-fit: cover;
 	}
-	/* The scrim is strong only where words sit straight on the picture: the words column (the left
-	   side from 1024px, the top on a phone). Elsewhere it is light, so the photo plainly reads as a
-	   photo. The form is not on the picture at all: it has its own solid card (`.pic .form`), so its
-	   fields stay AA however bright the photo is. The stage is dark in both themes. Contrast of the
-	   words is measured against the lightest part of the picture behind them (DESIGN.md). */
+	/* The scrim: faint over the strip, up to 84% by the time the words begin, then solid stage.
+	   The stage is dark in both themes. The form has its own solid card (`.pic .form`), so its
+	   fields stay AA however bright the photo is. Contrast of the words is measured against the
+	   lightest part of the picture behind them (DESIGN.md). */
 	.scrim {
-		position: absolute;
-		inset: 0;
 		background: linear-gradient(
 			180deg,
-			color-mix(in srgb, var(--pub-stage) 66%, transparent) 0%,
-			color-mix(in srgb, var(--pub-stage) 64%, transparent) 30%,
-			color-mix(in srgb, var(--pub-stage) 26%, transparent) 55%,
-			color-mix(in srgb, var(--pub-stage) 64%, transparent) 80%,
-			color-mix(in srgb, var(--pub-stage) 68%, transparent) 100%
+			color-mix(in srgb, var(--pub-stage) 6%, transparent) 0,
+			color-mix(in srgb, var(--pub-stage) 12%, transparent) var(--strip),
+			color-mix(in srgb, var(--pub-stage) 84%, transparent) calc(var(--strip) + var(--fade)),
+			var(--pub-stage) 100%
 		);
 	}
 	/* Over a picture the quiet words are full strength: more contrast than the plain panel needs. */
@@ -193,6 +203,7 @@
 	}
 	.pic {
 		background: var(--pub-stage);
+		padding-top: calc(var(--strip) + var(--fade));
 	}
 	.pause {
 		--icon-btn: max(44px, var(--tap));
@@ -287,14 +298,8 @@
 		color: var(--pub-quiet-on-stage);
 	}
 	@media (min-width: 1024px) {
-		.scrim {
-			background: linear-gradient(
-				90deg,
-				color-mix(in srgb, var(--pub-stage) 85%, transparent) 0%,
-				color-mix(in srgb, var(--pub-stage) 80%, transparent) 42%,
-				color-mix(in srgb, var(--pub-stage) 14%, transparent) 70%,
-				color-mix(in srgb, var(--pub-stage) 8%, transparent) 100%
-			);
+		.panel {
+			--strip: 40svh;
 		}
 		.panel {
 			min-height: 90vh;

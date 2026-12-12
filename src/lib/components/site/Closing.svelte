@@ -83,6 +83,9 @@
 </script>
 
 <footer class="foot" bind:this={foot}>
+	<!-- The church's name, very large, a faint backdrop behind the footer's words. Decoration: the name is
+	     already read in the description and the logo. -->
+	<div class="word" aria-hidden="true"><span>Crestview</span></div>
 	<div class="inner" data-depth="0.3">
 		<p class="say">
 			The AV, Creative and Worship teams at Crestview Presbyterian Church: the volunteers behind the
@@ -123,9 +126,6 @@
 		<div class="choices"><ThemeChoice /><TextSizeChoice /></div>
 		<div class="made"><StudioCredit tone="pub" /></div>
 	</div>
-	<!-- The church's name, very large, as the last thing on the page. Decoration: the name is
-	     already read in the description and the logo above. -->
-	<div class="word" aria-hidden="true" data-depth="0.05"><span>Crestview</span></div>
 </footer>
 
 <style>
@@ -240,21 +240,25 @@
 		gap: var(--s-6) var(--pub-grid-gap);
 		width: min(100% - 2 * var(--pub-gutter), var(--pub-max) - 2 * var(--pub-gutter));
 		margin-inline: auto;
-		padding: var(--s-6) 0 var(--pub-stack-2);
+		padding: var(--s-6) 0 var(--dock-clear);
 		border-top: 1px solid var(--pub-rule);
 	}
 	/* The maker's credit: the last line of the page, a full row under the wordmark. */
 	.made {
 		flex-basis: 100%;
 	}
-	/* The wordmark spans the page between the gutters: its size is a share of its own width
-	   (container units), so it fits at every width and in Large text. Its bottom padding is at
-	   least the Dock's clearance, so the fixed Dock never covers anything, even at the very end. */
+	/* The wordmark is a faint backdrop behind the footer's words (Nathan, 2026-12-11: the solid row
+	   under the footer did not work): very large, spanning the gutters, at 5% of the text colour in
+	   both themes, set into the foot of the footer. Decoration only: no pointer events, never in
+	   the tab order, `aria-hidden`. Its size is a share of its own width (container units), so it
+	   fits at every width and in Large text; the footer clips what overflows. The footer's own
+	   content sits above it, and the Dock clearance is the base's bottom padding. */
 	.word {
 		container-type: inline-size;
-		width: min(100% - 2 * var(--pub-gutter), 120rem);
-		margin-inline: auto;
-		padding-bottom: var(--dock-clear);
+		position: absolute;
+		/* On a phone the Dock would sit over it: lift it clear of the Dock. */
+		inset: auto var(--pub-gutter) calc(var(--dock-clear) - var(--s-4));
+		pointer-events: none;
 		user-select: none;
 	}
 	.word span {
@@ -264,9 +268,12 @@
 		line-height: 0.8; /* raw-ok: a display wordmark set solid, no token that tight */
 		letter-spacing: -0.045em; /* raw-ok: display wordmark tracking, tighter than --track-tight */
 		white-space: nowrap;
-		color: var(--pub-ink);
-		/* Cropped a little at the foot, as a wordmark set into the edge of the page. */
+		color: color-mix(in srgb, var(--pub-ink) 5%, transparent);
 		padding-bottom: 0.04em;
+	}
+	.inner,
+	.base {
+		position: relative;
 	}
 	.mark {
 		display: flex;
@@ -277,6 +284,9 @@
 	}
 
 	@media (min-width: 1024px) {
+		.word {
+			bottom: 0;
+		}
 		.inner {
 			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
 			align-items: start;
