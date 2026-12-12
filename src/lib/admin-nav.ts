@@ -1012,12 +1012,18 @@ const GROUPS: GroupDef[] = [
 		blurb: 'Training, paths and courses',
 		icon: 'route',
 		section: 'run',
+		// Courses and Job paths are the lessons someone works through; Guides and Checklists what
+		// they read on the day: two places of two views each (docs/LEADER-PAGES-PLAN.md step 4).
 		tabs: [
 			{ href: '/admin/training' },
-			{ href: '/admin/paths', label: 'Job paths' },
-			{ href: '/admin/courses' },
-			{ href: '/admin/wiki' },
-			{ href: '/admin/checklists' }
+			{
+				href: '/admin/courses',
+				children: [{ href: '/admin/courses' }, { href: '/admin/paths', label: 'Job paths' }]
+			},
+			{
+				href: '/admin/wiki',
+				children: [{ href: '/admin/wiki' }, { href: '/admin/checklists' }]
+			}
 		],
 		// The reviewers' list is reached from Courses; worship leaders may open it without Courses.
 		// Assigned learning is a sub-page of Training (a header button there, a back link here):
@@ -1038,12 +1044,26 @@ const GROUPS: GroupDef[] = [
 		icon: 'music',
 		section: 'run',
 		space: 'worship',
+		// Two places (docs/LEADER-PAGES-PLAN.md step 4): the band rota (its Sundays and setup) and the
+		// band's people (players and singers, the choir list, sign-ups from the Try a Sunday form).
 		tabs: [
-			{ href: '/admin/worship/band', label: 'Schedule' },
-			{ href: '/admin/worship/band/people', label: 'People' },
-			{ href: '/admin/worship/band/choir', label: 'Choir' },
-			{ href: '/admin/worship/band/enquiries', label: 'Sign-ups' },
-			{ href: '/admin/worship/band/setup', label: 'Setup' }
+			{
+				href: '/admin/worship/band',
+				label: 'Band rota',
+				children: [
+					{ href: '/admin/worship/band', label: 'Schedule' },
+					{ href: '/admin/worship/band/setup', label: 'Setup' }
+				]
+			},
+			{
+				href: '/admin/worship/band/people',
+				label: 'Band people',
+				children: [
+					{ href: '/admin/worship/band/people', label: 'People' },
+					{ href: '/admin/worship/band/choir', label: 'Choir' },
+					{ href: '/admin/worship/band/enquiries', label: 'Sign-ups' }
+				]
+			}
 		]
 	},
 	{
