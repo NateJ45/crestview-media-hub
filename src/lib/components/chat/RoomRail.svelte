@@ -1,8 +1,8 @@
 <script lang="ts">
 	// The Chat place's room list, laid out as a channel list: "Browse rooms" (the quick switcher),
 	// "Mentions and replies" and "Ask the leaders" pinned at the top, a slot for direct messages
-	// (a later step), then collapsible categories (This Sunday, each team, Leaders, Everyone, and a
-	// closed "Other teams" for rooms a leader may read without being on that team). A row is a glyph
+	// (a later step), then collapsible categories (Everyone, then each team with its locked Leaders
+	// room inside it, and a closed "Other teams" for rooms read only by oversight). A row is a glyph
 	// (# for a room, a lock for leaders only, a calendar for a Sunday crew), the name, and a neutral
 	// mark when unread (never red, never the only signal: the name goes bold with a small notch and a
 	// dot, and the words are read out). Chat parity, package 3 (2026-12-12): a name with an
@@ -461,10 +461,7 @@
 			{#each grouped.groups as g (g.key)}
 				{@render category(g.key, g.label, g.rooms)}
 			{/each}
-			<!-- Everyone has no rooms yet, but this person may start one: an empty heading with its +. -->
-			{#if placeOf('everyone') && !grouped.groups.some((g) => g.key === 'everyone')}
-				{@render category('everyone', 'Everyone', [])}
-			{/if}
+			<!-- No empty Everyone heading: with every Everyone room archived it is gone (Manage rooms makes one). -->
 			{#if grouped.other.length}
 				{@render category('other', 'Other teams', grouped.other, 'Leaders can read these.')}
 			{/if}

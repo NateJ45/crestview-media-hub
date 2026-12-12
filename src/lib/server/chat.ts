@@ -22,8 +22,10 @@
 // Pictures (step 5): `chat_pictures`, one per message, bytes in R2 under `chat/` after
 // `stripLocation`; served only by `chatPicture` through `accessForRoom`, and a hidden or taken
 // down message's picture only to `chat.oversee`. Never public, never search.
-import { can, LEADER_TEAM_LABELS, mayLead, type AnyRole } from '#lib/capabilities.js';
+import { can, mayLead, type AnyRole } from '#lib/capabilities.js';
 import {
+	CHAT_LEADER_LABELS,
+	defaultTopic,
 	LEADERS_ROOMS,
 	leadersRoomTeam,
 	MAX_CUSTOM_ROOMS,
@@ -375,23 +377,21 @@ function teamRoom(v: ChatViewer, roomId: string, team: TeamId, gate: Gate): Room
 	);
 }
 
-/** The Leaders room: coordinators and admins (`chat.oversee`), and never a young person. */
 /**
- * A Leaders room, one per team with leaders (`leadersRoomId`): that team's leads (`mayLead`;
- * admins lead every team). AV's room also keeps everyone who read it before per-team leaders
- * (`chat.oversee`: the Worship leaders since 2026-12-05). An under-18 never gets in.
+ * A Leaders room, one per team (`leadersRoomId`: AV, Creative, Worship): that team's leads only
+ * (`mayLead`; admins lead every team, coordinators are AV leads). Worship leads no longer read
+ * AV's room (2026-12-12), though they keep `chat.oversee` for moderation. An under-18 never gets in.
  */
 function leadersRoom(v: ChatViewer, gate: Gate, roomId: string): RoomAccess {
 	const team = leadersRoomTeam(roomId);
 	if (!team || gate.minor) return no('forbidden');
-	const may = mayLead(v.roles, team) || (team === 'av' && can(v.roles, 'chat.oversee'));
-	if (!may) return no('forbidden');
+	if (!mayLead(v.roles, team)) return no('forbidden');
 	return grant(
 		v,
 		{
 			id: roomId,
 			kind: 'leaders',
-			title: `${LEADER_TEAM_LABELS[team]} leaders`,
+			title: `${CHAT_LEADER_LABELS[team]} leaders`,
 			pin: mayManageRoom(v.roles, team === 'av' ? null : team)
 		},
 		true
@@ -646,7 +646,11 @@ export async function accessForRoom(
 		} else if (row?.kind === 'custom') a = customRoom(v, roomId, row, gate);
 		else return no('missing');
 	}
-	if (a.ok && row?.topic && a.kind !== 'dm') a = { ...a, topic: row.topic };
+	// A stored topic wins; with none, a ready-made room shows its default (defaultTopic).
+	if (a.ok && a.kind !== 'dm') {
+		const topic = row?.topic || defaultTopic(roomId);
+		if (topic) a = { ...a, topic };
+	}
 	if (a.ok) a = withRules(a, await rulesOf(db, roomId));
 	return a.ok && row?.archived_at ? { ...a, mayPost: false, pin: false } : a;
 }
@@ -912,7 +916,13 @@ export async function listRooms(
 		)
 	]);
 	const mine = new Set<string>(
-		ROOM_TEAMS.filter((t) => (v.roles as readonly string[]).some((r) => r.startsWith(`${t}:`)))
+		// A team the person is in or leads (an admin leads every team) is their own category, never
+		// "Other teams": that is only for rooms they read by oversight (2026-12-12).
+		ROOM_TEAMS.filter(
+			(t) =>
+				(v.roles as readonly string[]).some((r) => r.startsWith(`${t}:`)) ||
+				(t === 'youth' ? (v.roles as readonly string[]).includes('admin') : mayLead(v.roles, t))
+		)
 	);
 	const mayCreate: RoomList['mayCreate'] = ROOM_TEAMS.filter(
 		(t) => (t !== 'youth' || gate.youthOn) && mayManageRoom(v.roles, t)

@@ -186,10 +186,13 @@ describe('room order', () => {
 		if (!a.ok || !b.ok) throw new Error('rooms');
 		const order = async () =>
 			(await listRooms(db, jordan))!.rooms.filter((r) => r.kind === 'custom').map((r) => r.label);
-		expect(await order()).toEqual(['Alpha', 'Bravo']);
+		expect(await order()).toEqual(['All teams', 'Alpha', 'Bravo']);
 		expect(await moveRoom(db, sam, b.id, 'up')).toBe(false);
 		expect(await moveRoom(db, jordan, b.id, 'up')).toBe(true);
-		expect(await order()).toEqual(['Bravo', 'Alpha']);
+		expect(await order()).toEqual(['All teams', 'Bravo', 'Alpha']);
+		// The ready-made "All teams" room is an ordinary room in the order too.
+		expect(await moveRoom(db, jordan, b.id, 'up')).toBe(true);
+		expect(await order()).toEqual(['Bravo', 'All teams', 'Alpha']);
 		expect(await moveRoom(db, jordan, b.id, 'up')).toBe(false);
 	});
 });

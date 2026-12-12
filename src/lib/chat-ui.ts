@@ -1,7 +1,7 @@
 // Small pure helpers for the chat screens (components under src/lib/components/chat): church-time
 // words, the room groups of the rail and the quick switcher, and the shapes the layout hands over.
 // Nothing here talks to the server. First names only, as the server gives them.
-import { ROOM_TEAMS, dayWords, type ShelfGif, type TeamEmoji } from '#lib/chat.js';
+import { ROOM_TEAMS, dayWords, leadersRoomTeam, type ShelfGif, type TeamEmoji } from '#lib/chat.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { HUB_CATEGORIES, hubDef } from '#lib/chat-hub.js';
 
@@ -140,8 +140,8 @@ export interface RoomGroup {
 
 /**
  * The rail's groups: the Sunday crew rooms first ("This Sunday", or "Last Sunday" once they are
- * all read only), one per team (its room first, then its custom rooms), Leaders, Everyone, and
- * `other` for rooms a leader may read without being on that team.
+ * all read only), Everyone, then one per team (its room first, its custom rooms, then its locked
+ * Leaders room), and `other` for rooms a leader reads only by oversight, not as a member or lead.
  */
 export function groupRooms(rooms: readonly RoomItem[]): {
 	groups: RoomGroup[];
@@ -162,15 +162,19 @@ export function groupRooms(rooms: readonly RoomItem[]): {
 			crews.some((r) => r.kind === 'sunday');
 		groups.push({ key: 'sunday', label: past ? 'Last Sunday' : 'This Sunday', rooms: crews });
 	}
-	for (const t of ROOM_TEAMS) {
-		const inTeam = mine.filter((r) => r.team === t && (r.kind === 'team' || r.kind === 'custom'));
-		inTeam.sort((a, b) => Number(b.kind === 'team') - Number(a.kind === 'team'));
-		if (inTeam.length) groups.push({ key: t, label: TEAM_LABELS[t], rooms: inTeam });
-	}
-	const leaders = mine.filter((r) => r.kind === 'leaders');
-	if (leaders.length) groups.push({ key: 'leaders', label: 'Leaders', rooms: leaders });
+	// Everyone leads, then each team: its channel, its custom rooms, its locked Leaders room last.
 	const everyone = mine.filter((r) => r.kind === 'custom' && r.team === null);
 	if (everyone.length) groups.push({ key: 'everyone', label: 'Everyone', rooms: everyone });
+	for (const t of ROOM_TEAMS) {
+		const rank = (r: RoomItem) => (r.kind === 'team' ? 0 : r.kind === 'leaders' ? 2 : 1);
+		const inTeam = mine.filter(
+			(r) =>
+				(r.team === t && (r.kind === 'team' || r.kind === 'custom')) ||
+				(r.kind === 'leaders' && leadersRoomTeam(r.id) === t)
+		);
+		inTeam.sort((a, b) => rank(a) - rank(b));
+		if (inTeam.length) groups.push({ key: t, label: TEAM_LABELS[t], rooms: inTeam });
+	}
 	// Build C: rooms that make themselves, one group per category, in `HUB_CATEGORIES` order.
 	for (const c of HUB_CATEGORIES) {
 		const inCat = mine.filter((r) => r.category === c.key);
