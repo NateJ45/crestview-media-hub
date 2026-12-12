@@ -9,7 +9,15 @@ import { GET as choir } from '../../routes/(public)/choir/+server';
 import { GET as worshipOrder } from '../../routes/(public)/worship/order/+server';
 import { GET as worshipNews } from '../../routes/(public)/worship/news/+server';
 import { GET as worshipFile } from '../../routes/(public)/worship/[id]/+server';
-import { AV_HASHES, AV_INSIDE, MOVED, avHashTo, movedTo, type MovedPath } from './moved';
+import {
+	AV_HASHES,
+	AV_INSIDE,
+	HOME_GONE_HASHES,
+	MOVED,
+	avHashTo,
+	movedTo,
+	type MovedPath
+} from './moved';
 import { defaultPage } from './pages';
 
 const handlers = {
@@ -60,6 +68,14 @@ describe('moved public pages', () => {
 		expect(avHashTo('jobs', '?from=email')).toBe('/av?from=email#jobs');
 		expect(avHashTo('join')).toBeNull();
 		expect(avHashTo('teams')).toBeNull();
+	});
+
+	it('sends the removed home sections somewhere sensible', () => {
+		expect(avHashTo('pictures')).toBe('/creative#gallery');
+		expect(avHashTo('pictures', '?from=email')).toBe('/creative?from=email#gallery');
+		expect(avHashTo('numbers')).toBeNull();
+		const home = defaultPage('home').blocks.map((b) => b.id);
+		for (const id of Object.keys(HOME_GONE_HASHES)) expect(home).not.toContain(id);
 	});
 
 	describe('the Worship workspace moved to /worship-team', () => {
