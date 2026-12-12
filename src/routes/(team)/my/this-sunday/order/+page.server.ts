@@ -8,23 +8,31 @@ import { requireCan } from '#lib/server/guards.js';
 import { emptyLiveState } from '#lib/live-run.js';
 import { loadOrder, orderDay } from '#lib/server/team-order.js';
 import { loadThisSunday } from '#lib/server/team-sundays.js';
+import { ACTING_ROLE } from '#lib/capabilities.js';
+import { childDay } from '#lib/server/child-day.js';
 import type { PageServerLoad } from './$types';
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
-	const { rota } = requireCan(locals, 'live.follow', url);
-	depends('rota:data', 'live:data');
 	const today = todayIso();
+	// A guardian looking at their child's hub: the order of the child's own days only, read only.
+	const acting = locals.roles.includes(ACTING_ROLE);
+	const wanted = url.searchParams.get('date') ?? '';
+	const own = acting ? await childDay(env.DB, locals.rota!, wanted, today) : null;
+	const { rota } = requireCan(locals, own ? 'team.enter' : 'live.follow', url);
+	depends('rota:data', 'live:data');
 	// The same day as This Sunday: today until every service is over, then the next Sunday.
 	const from = await liveTeamDay(env.DB, today);
-	const asked = url.searchParams.get('date') ?? '';
-	if (ISO_DAY.test(asked) && asked !== from) {
+	const asked = own ?? wanted;
+	if (own || (ISO_DAY.test(asked) && asked !== from)) {
 		const team = await loadThisSunday(env.DB, rota, asked);
 		// loadThisSunday finds the first day on or after the one asked; only that day counts.
 		const exact = team.date === asked ? team : { ...team, date: asked, rows: [] };
 		const order = await loadOrder(env.DB, rota, today, exact);
-		return { ...order, picked: asked, live: emptyLiveState(), starts: [] };
+		// The planner's Word file is a worship document: not part of the acting view.
+		const shown = own ? { ...order, blocking: null } : order;
+		return { ...shown, picked: own && !wanted ? null : asked, live: emptyLiveState(), starts: [] };
 	}
 	// One step from here: the team and the document day start together, and the order and the
 	// live state each chain onto what they need.

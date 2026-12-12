@@ -155,7 +155,13 @@
 	menu={manage && total
 		? [{ label: 'Read every file again', onselect: () => send('rereadAll') }]
 		: undefined}
-/>
+>
+	{#snippet actions()}
+		{#if can(page.data.myRoles, 'order.edit')}
+			<Button variant="secondary" href="/admin/content/order">Usual order</Button>
+		{/if}
+	{/snippet}
+</AdminHeader>
 
 {#if form?.done}<p class="adm-saved" role="status">{form.done}</p>{/if}
 {#if form?.problem && !addOpen}<p

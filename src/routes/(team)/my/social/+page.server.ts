@@ -8,7 +8,7 @@
 // away its own marks (social.manage anyone's); clips.approve gives or takes back the preacher's OK.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
-import { can } from '#lib/capabilities.js';
+import { can, isPastorOnly } from '#lib/capabilities.js';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import { gateBoard, gateCard, gateNew } from '#lib/server/social-gate.js';
@@ -103,7 +103,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		mix: weekMix(posts),
 		formats: FORMATS.map((f) => ({ key: f.key, label: f.label, hint: f.hint })),
 		canManage: youth ? gate.canYouthApprove : can(locals.roles, 'social.manage'),
-		canApprove: can(locals.roles, 'clips.approve'),
+		// A pastor gives the OK at /admin/clips: the hook refuses their posts here.
+		canApprove: can(locals.roles, 'clips.approve') && !isPastorOnly(locals.roles),
 		// The youth account (docs/REFERENCE.md "Social desk"): which board this is and what this person may do.
 		account,
 		youthOn: gate.youthOn,

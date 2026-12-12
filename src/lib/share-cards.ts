@@ -312,6 +312,7 @@ const ADMIN: Record<AdminGroupKey, ShareCardKey> = {
 	schedule: 'admin-schedule',
 	// The band desk shares the Worship card (it is led from the Worship workspace).
 	band: 'worship',
+	order: 'worship',
 	people: 'admin-people',
 	academy: 'admin-academy',
 	// The booth shares the gear card (its pages are the AV team's kit).

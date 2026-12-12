@@ -24,6 +24,7 @@ const PASTOR_READS: readonly Capability[] = [
 	'admin.enter',
 	'worship.enter',
 	'worship.read',
+	'worship.desk',
 	'rota.read',
 	'enquiries.read',
 	'report.read',
@@ -54,7 +55,9 @@ const PASTOR_READS: readonly Capability[] = [
 	'chat.react',
 	'chat.voice',
 	// Team news (flow audit 2026-12-11): a read.
-	'news.read'
+	'news.read',
+	// The one write (flow audit round 2): the preacher's OK on a sermon clip.
+	'clips.approve'
 ];
 
 const pastor: AnyRole[] = ['guest', 'pastor'];
@@ -79,7 +82,7 @@ async function outcome(p: () => unknown): Promise<number | string> {
 }
 
 describe('the Pastor role', () => {
-	it('holds exactly the read capabilities, never a write one', () => {
+	it('holds the read capabilities and the clip OK, no other write', () => {
 		const held = (Object.keys(CAPABILITIES) as Capability[]).filter((c) => can(pastor, c));
 		expect(held.sort()).toEqual([...PASTOR_READS].sort());
 	});

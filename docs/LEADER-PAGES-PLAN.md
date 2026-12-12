@@ -330,9 +330,10 @@ answer 308 to their new home.
 
 Decided by Claude overnight, please check:
 
-- **Order and songs was not built.** Worship documents, the usual order and the song log stay in
-  Schedule, All content and Licensing. Church staff (`viewer`) and editors open them but have no
-  Worship workspace, so a Worship-only destination would have taken them out of their menus.
+- **Order of worship built 2026-12-12** (flow audit round 2 follow-up). Worship documents is its own
+  destination in the Worship Lead group, with a "Usual order" button to the editor (which stays an
+  All content editor, so editors keep it). Church staff, who have no Worship workspace, keep the page
+  in their own sidebar. The song log stays in Licensing.
 - **Band sign-ups stay on the band desk** (now a view of Band people) instead of joining the one
   Enquiries board, so a worship leader still reaches them from the Worship Lead group.
 - **The old Schedule pages still draw the desk for someone `/my/rota` turns away** (a pastor who may

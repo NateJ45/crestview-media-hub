@@ -171,7 +171,12 @@ export function leadGroups(
 	// Off the rota there is no team switch: the Creative leader's Lead group is Creative's.
 	if (!team && guestCreativeLead(roles)) team = 'creative';
 	return adminGroupsFor(roles ?? [], { ...(flags ?? {}), team })
-		.filter((g) => !HUB_GROUPS.includes(g.key) && g.space !== 'worship')
+		.filter(
+			(g) =>
+				!HUB_GROUPS.includes(g.key) &&
+				// Worship-space pages are led from that workspace; someone without one keeps them here.
+				(g.space !== 'worship' || !can(roles ?? [], 'worship.enter'))
+		)
 		.map((g) => ({
 			...g,
 			label: leadLabel(g, LEAD_LABELS),

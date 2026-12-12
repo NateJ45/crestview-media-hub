@@ -69,6 +69,9 @@ export interface FillSlot {
 	special: boolean;
 	slot: SlotKey;
 	candidates: Candidate[];
+	/** A Photo or Video job nobody free is trained for: the Creative team free that day, any
+	 *  training, for "Ask the team" (flow audit round 2). Empty otherwise. */
+	teamFree?: string[];
 }
 
 /** How a person's "Services" answer fits a service: 'yes', 'backup' or 'no'. */
@@ -167,7 +170,19 @@ export function fillCandidates(
 				date: s.date,
 				special: s.special,
 				slot: k,
-				candidates: candidates.slice(0, max)
+				candidates: candidates.slice(0, max),
+				...(isCreativeSlot(k) && !candidates.length
+					? {
+							teamFree: pools.creative
+								.filter(
+									(p) =>
+										!isBusy(s, p.rota) &&
+										!isAway(s, p.rota) &&
+										!p.prefs.never.toLowerCase().includes(job)
+								)
+								.map((p) => p.rota)
+						}
+					: {})
 			});
 		}
 	}

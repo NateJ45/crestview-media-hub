@@ -936,7 +936,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				"sermon clips waiting for the preacher's OK"
 			),
 			detail: 'The Creative team marked them. A post from a clip cannot be ready without the OK.',
-			href: '/admin/content/social/clips',
+			href: '/admin/clips',
 			icon: 'clock'
 		});
 	}

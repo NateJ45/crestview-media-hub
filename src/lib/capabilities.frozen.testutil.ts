@@ -121,6 +121,8 @@ export const FROZEN_CAPABILITIES: Record<string, readonly string[]> = {
 	 * Switch the AI reader for worship orders on or off (/admin/worship; server/worship-ai.ts).
 	 * Its own switch: nothing to do with the search AI features (search.ai).
 	 */
+	// Added on purpose 2026-12-12 (flow audit, Worship 7): the leader page's place in menus.
+	'worship.desk': ['coordinator', 'admin', 'worshipLead', 'worship:lead', 'viewer', 'pastor'],
 	'worship.ai': ['admin'],
 	/**
 	 * Post, edit and archive news for the worship audience only. The wider news.edit holders
@@ -133,7 +135,8 @@ export const FROZEN_CAPABILITIES: Record<string, readonly string[]> = {
 	 */
 	'worship.guides': ['worshipLead', 'worship:lead', 'coordinator', 'admin', 'editor'],
 	/** Archive, move or read again a worship document that came in wrong. */
-	'worship.manage': ['coordinator', 'admin'],
+	// worship:lead added on purpose 2026-12-12 (flow audit, Worship 7): their own week's files.
+	'worship.manage': ['coordinator', 'admin', 'worshipLead', 'worship:lead'],
 	/** Post, change and archive Team news (/admin/news). */
 	'news.edit': ['coordinator', 'admin', 'editor'],
 	/** Change the words of the short emails and see their send history (/admin/emails). */
@@ -187,7 +190,8 @@ export const FROZEN_CAPABILITIES: Record<string, readonly string[]> = {
 	],
 	'events.all': ['coordinator', 'admin'],
 	/** Give the preacher's OK on a sermon clip (not used yet: the clip picker comes later). */
-	'clips.approve': ['coordinator', 'admin', 'creativeLead', 'creative:lead', 'viewer'],
+	// pastor added on purpose 2026-12-12 (flow audit round 2, finding 1): the preacher gives the OK.
+	'clips.approve': ['coordinator', 'admin', 'creativeLead', 'creative:lead', 'viewer', 'pastor'],
 	/** The team directory (/my/team), member profiles and their pictures: the team only. */
 	'team.directory': ['volunteer', 'coordinator', 'admin'],
 	/** Hide a member's picture or words (archive style, audited), or show them again. */

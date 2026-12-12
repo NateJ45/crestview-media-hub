@@ -57,7 +57,9 @@
 				// The rail streams (frame-stream.svelte.ts): until it is in, wait as for a busy screen.
 				const rail = frameValue<{ live?: unknown }>(page.data, 'rail');
 				if (!rail && 'rail' in page.data) return later();
-				if (state.off || state.live || rail?.live) return;
+				// Never in a child's hub: the tour is the guardian's, and this screen is the child's
+				// (flow audit round 2, finding 5).
+				if (state.off || state.live || rail?.live || page.data.acting) return;
 				// On a phone the welcome tour never starts by itself over the Sunday card (flow audit
 				// package 6): "Take the tour" is the first step of Get set up instead.
 				const phone = window.innerWidth < 1024;

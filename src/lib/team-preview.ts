@@ -105,8 +105,8 @@ const BASE_WORDS: Partial<Record<AnyRole, string>> = {
 	worship: 'Worship team',
 	worshipLead: 'Worship leader',
 	creativeLead: 'Creative leader',
-	youthCreator: 'Youth creator',
-	youthApprover: 'Youth approver'
+	youthCreator: 'Youth social member',
+	youthApprover: 'Youth social leader'
 };
 
 /** Role words for the header of a preview: the base role, extra grants and one line per team. */

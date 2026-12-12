@@ -19,8 +19,8 @@ export type Role = 'guest' | 'volunteer' | 'coordinator' | 'admin';
 // editor (writes and publishes content, no rota) and viewer (church staff: reads the report
 // and the guides). Grants only ever add; they never take away what the Sheet gives.
 // pastor (2026-12-10, docs/REFERENCE.md "Accounts"): reads every team's pages, leader pages
-// included (`mayView`), and writes nothing but chat and their own settings. It is only ever in
-// READ rows (pastor.spec.ts checks), and the hook refuses every other write from someone whose
+// included (`mayView`), and writes nothing but chat, their own settings and the preacher's OK on a
+// sermon clip. It is otherwise only ever in READ rows (pastor.spec.ts checks), and the hook refuses every other write from someone whose
 // only role it is (`isPastorOnly`, `pastorMayWrite`).
 
 // Teams (docs/TEAMS-PLAN.md, src/lib/teams.ts): seven team roles of the form team:level ride beside
@@ -215,6 +215,11 @@ export const CAPABILITIES = {
 	 * Switch the AI reader for worship orders on or off (/admin/worship; server/worship-ai.ts).
 	 * Its own switch: nothing to do with the search AI features (search.ai).
 	 */
+	/**
+	 * Find the worship documents page among the leader pages (the page itself reads with
+	 * worship.read, which every volunteer holds, so the menu and search need a row of their own).
+	 */
+	'worship.desk': ['coordinator', 'admin', 'worship:lead', 'viewer', 'pastor'],
 	'worship.ai': ['admin'],
 	/**
 	 * Switch reading Planning Center Services plans on or off and pick which service type is
@@ -249,7 +254,9 @@ export const CAPABILITIES = {
 	 */
 	'worship.guides': ['worship:lead', 'coordinator', 'admin', 'editor'],
 	/** Archive, move or read again a worship document that came in wrong. */
-	'worship.manage': ['coordinator', 'admin'],
+	// The worship leader since 2026-12-12 (flow audit, Worship 7): the planner emails them, so they
+	// add the week's file and fix a wrong one.
+	'worship.manage': ['coordinator', 'admin', 'worship:lead'],
 	/**
 	 * Post news for the Creative audience only (the Creative lead). Like worship.news: every load
 	 * and action also checks the item's audience (canEditNewsFor in worship-access.ts).
@@ -429,8 +436,11 @@ export const CAPABILITIES = {
 	 * /my/social/term). Changing the list is social.youth.approve. Never a youth creator.
 	 */
 	'social.youth.oversee': ['youth:lead', 'coordinator', 'admin'],
-	/** Give the preacher's OK on a sermon clip (not used yet: the clip picker comes later). */
-	'clips.approve': ['coordinator', 'admin', 'creative:lead', 'viewer'],
+	/**
+	 * Give or take back the preacher's OK on a sermon clip (/admin/clips). The pastor is the
+	 * preacher, so this is the one write on the pastor's row (flow audit round 2, finding 1).
+	 */
+	'clips.approve': ['coordinator', 'admin', 'creative:lead', 'viewer', 'pastor'],
 	/** The team directory (/my/team), member profiles and their pictures: the team only. The
 	 *  Creative team off the rota since 2026-12-11 (flow audit, package 1). */
 	'team.directory': [
@@ -750,6 +760,8 @@ export function isPastorOnly(roles: readonly AnyRole[] | null | undefined): bool
  * data. Paths, matched whole or as a prefix with a slash; anything else is refused in the hook.
  */
 export const PASTOR_WRITES: readonly string[] = [
+	// The preacher's OK on a sermon clip (the page checks clips.approve itself).
+	'/admin/clips',
 	'/my/chat',
 	'/my/settings',
 	'/my/nav',

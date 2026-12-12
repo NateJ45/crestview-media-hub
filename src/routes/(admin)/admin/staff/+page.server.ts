@@ -23,12 +23,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	]);
 	return {
 		clipsWaiting,
-		// The list lives under Content (content.list): church staff without it get the count as
-		// information, never a link that sends them back here (flow audit 2026-12-11, Admin 3).
-		clipsHref:
-			can(locals.roles, 'clips.approve') && can(locals.roles, 'content.list')
-				? '/admin/content/social/clips'
-				: null,
+		// The page needs only clips.approve, which is what counted them.
+		clipsHref: can(locals.roles, 'clips.approve') ? '/admin/clips' : null,
 		overview,
 		health,
 		decisions: decisions.map((d) => ({ id: d.id, title: d.title, by: d.by, status: d.status }))

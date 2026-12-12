@@ -289,7 +289,10 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'live.follow',
 			'news.write',
 			'order.edit',
+			'worship.desk',
 			'worship.enter',
+			// Their own week's files (flow audit, Worship 7).
+			'worship.manage',
 			'worship.guides',
 			'teams.lead',
 			'worship.news',

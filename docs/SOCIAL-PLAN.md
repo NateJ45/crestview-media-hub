@@ -125,7 +125,7 @@ preacher's OK (question 2). Never the worship-only roles or church staff unless 
 ## Build order
 
 1. Planner, post cards, safe-to-post check, checklists and hook bank (one session). **Built 2026-12-02:** `/my/social`, `/my/social/<id>`, `/admin/content/social`, the Creative lead grant, `social.read`, `social.manage` and `clips.approve`. Cards already carry `clip_id` and `format_key` for steps 2 and 3.
-2. Sermon clip picker and the shoot-board link (one session, after 1). **Built 2026-12-02:** the Sermon panel on `/my/social`, clip marks, the preacher's OK (`clips.approve`, guarding Ready), "Make a post", "Ask for a shoot" on the post card, and `/admin/content/social/clips` for church staff (migration 0114).
+2. Sermon clip picker and the shoot-board link (one session, after 1). **Built 2026-12-02:** the Sermon panel on `/my/social`, clip marks, the preacher's OK (`clips.approve`, guarding Ready), "Make a post", "Ask for a shoot" on the post card, and `/admin/content/social/clips` for church staff (migration 0114; `/admin/clips` since 2026-12-12).
 3. Format library, playbook, month look-back (one session, after 1). **Built 2026-12-02:** `/my/social/formats`, `/my/social/playbook`, `/my/social/look-back` (migration 0115), the "Worth reposting" panel on the board, the social courses on the Creative shelf.
 4. Social media course track and drills (content session in parallel with 1; drills in the hub).
 

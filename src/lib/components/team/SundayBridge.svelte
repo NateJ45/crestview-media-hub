@@ -65,8 +65,9 @@
 	});
 	// Shelved: no run can start, so the page does not listen for one.
 	const runOff = sundayShelved('live-run');
+	// Not for a guardian viewing as their child: the live run is closed to them.
 	onMount(() => {
-		if (!runOff) lr.start();
+		if (!runOff && !page.data.acting) lr.start();
 	});
 	const run = $derived(lr.state.run?.state === 'live' ? lr.state.run : null);
 	// A run that starts or ends changes the boards.
