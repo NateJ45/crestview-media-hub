@@ -46,82 +46,84 @@
 
 <Seo title="Team training" noindex />
 
-<AcademyHeader
-	current={TEAM_TRAINING}
-	title="Team training"
-	lede="Sign people off after a Sunday and give learning. Each person sees only their own."
->
-	{#snippet actions()}
-		{#if view === 'assigned' && data.assigned}
-			<Button icon="plus" onclick={give}>Give learning</Button>
-		{/if}
-		{#if can(page.data.myRoles, 'rota.read')}
-			<Button variant="secondary" icon="route" href="/admin/training">All training pages</Button>
-		{/if}
+<div class="page-wrap page-col">
+	<AcademyHeader
+		current={TEAM_TRAINING}
+		title="Team training"
+		lede="Sign people off after a Sunday and give learning. Each person sees only their own."
+	>
+		{#snippet actions()}
+			{#if view === 'assigned' && data.assigned}
+				<Button icon="plus" onclick={give}>Give learning</Button>
+			{/if}
+			{#if can(page.data.myRoles, 'rota.read')}
+				<Button variant="secondary" icon="route" href="/admin/training">All training pages</Button>
+			{/if}
+		{/snippet}
+	</AcademyHeader>
+
+	{#snippet viewSwitch()}
+		<Segmented
+			name="team-training-view"
+			legend="What to show"
+			options={[
+				{ value: 'board', label: 'Sign off' },
+				{ value: 'assigned', label: 'Assigned' }
+			]}
+			bind:value={viewPick}
+			onchange={(v) => go(v, jobPick)}
+		/>
 	{/snippet}
-</AcademyHeader>
+	{#snippet jobPicker()}
+		<Segmented
+			name="team-training-job"
+			legend="Job to show"
+			options={SHEET_TRAINING_JOBS.map((j) => ({ value: j, label: TRAINING_INFO[j].job }))}
+			bind:value={jobPick}
+			onchange={(v) => go('board', v)}
+		/>
+	{/snippet}
 
-{#snippet viewSwitch()}
-	<Segmented
-		name="team-training-view"
-		legend="What to show"
-		options={[
-			{ value: 'board', label: 'Sign off' },
-			{ value: 'assigned', label: 'Assigned' }
-		]}
-		bind:value={viewPick}
-		onchange={(v) => go(v, jobPick)}
-	/>
-{/snippet}
-{#snippet jobPicker()}
-	<Segmented
-		name="team-training-job"
-		legend="Job to show"
-		options={SHEET_TRAINING_JOBS.map((j) => ({ value: j, label: TRAINING_INFO[j].job }))}
-		bind:value={jobPick}
-		onchange={(v) => go('board', v)}
-	/>
-{/snippet}
-
-<div class="stack">
-	{#if views.length > 1 || (view === 'board' && data.board?.training.length)}
-		<div>
-			<Toolbar
-				label="Team training view"
-				sheetTitle="Job to show"
-				start={views.length > 1 ? viewSwitch : undefined}
-				end={view === 'board' && data.board?.training.length ? jobPicker : undefined}
-				active={view === 'board' ? 1 : 0}
-			/>
-		</div>
-	{/if}
-
-	{#if view === 'board' && data.board}
-		{#if data.board.training.length === 0}
-			<EmptyState title="Nobody is on the Training list yet" icon="route">
-				People show here once they are on the rota's Training list.
-			</EmptyState>
-		{:else}
-			<div class="stack">
-				<TrainingBoard
-					{job}
-					tour="team-training"
-					action="/admin/training?/board"
-					training={data.board.training}
-					profiles={data.board.profiles}
-					progress={data.board.progress}
-					signOffSunday={data.board.signOffSunday}
+	<div class="stack">
+		{#if views.length > 1 || (view === 'board' && data.board?.training.length)}
+			<div>
+				<Toolbar
+					label="Team training view"
+					sheetTitle="Job to show"
+					start={views.length > 1 ? viewSwitch : undefined}
+					end={view === 'board' && data.board?.training.length ? jobPicker : undefined}
+					active={view === 'board' ? 1 : 0}
 				/>
 			</div>
 		{/if}
-	{:else if view === 'assigned' && data.assigned && data.things}
-		<AssignBoard board={data.assigned} today={data.today} ongive={give} base={ASSIGNED} />
-		<AssignGive
-			bind:open={giving}
-			base={ASSIGNED}
-			things={data.things}
-			people={data.assigned.map((p) => p.person)}
-			today={data.today}
-		/>
-	{/if}
+
+		{#if view === 'board' && data.board}
+			{#if data.board.training.length === 0}
+				<EmptyState title="Nobody is on the Training list yet" icon="route">
+					People show here once they are on the rota's Training list.
+				</EmptyState>
+			{:else}
+				<div class="stack">
+					<TrainingBoard
+						{job}
+						tour="team-training"
+						action="/admin/training?/board"
+						training={data.board.training}
+						profiles={data.board.profiles}
+						progress={data.board.progress}
+						signOffSunday={data.board.signOffSunday}
+					/>
+				</div>
+			{/if}
+		{:else if view === 'assigned' && data.assigned && data.things}
+			<AssignBoard board={data.assigned} today={data.today} ongive={give} base={ASSIGNED} />
+			<AssignGive
+				bind:open={giving}
+				base={ASSIGNED}
+				things={data.things}
+				people={data.assigned.map((p) => p.person)}
+				today={data.today}
+			/>
+		{/if}
+	</div>
 </div>
