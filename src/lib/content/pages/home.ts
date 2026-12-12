@@ -65,7 +65,7 @@ export function homePage(): PageMeta {
 						points: ['Sound', 'Slides', 'Live stream', 'Camera'],
 						time: 'A few Sundays a quarter, one service each time',
 						photo: mediaRef(photos.pp),
-						clip: 'media:hub-hero-9x16-v2',
+						clip: 'media:hub-hero-16x9-v2',
 						link: { label: 'Meet the AV Team', href: '/av' }
 					},
 					{
@@ -75,7 +75,7 @@ export function homePage(): PageMeta {
 						points: ['Photography', 'Video'],
 						time: 'The shoots you pick, when they suit you',
 						photo: 'media:life-vbs-19',
-						clip: 'media:creative-hero-9x16-v2',
+						clip: 'media:creative-hero-16x9-v2',
 						link: { label: 'Meet the Creative team', href: '/creative' }
 					},
 					{

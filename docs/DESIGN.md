@@ -3930,7 +3930,10 @@ Cal.com and Luma on Mobbin (patterns only).
   unfolds its words, chips and link below the picture (`grid-template-rows` 0fr to 1fr), and only it
   plays its clip. With no hover (`hover: none`, touch) every panel stays open at equal width, so
   nothing needs hover. Below 1024px they stack as full colour cards (picture at 4:3, words always
-  shown), each clip playing while half on screen. Picks: Details Emblematica (colour face, big name,
+  shown), each clip playing while half on screen. The frame is landscape or near square at every
+  width (4:3 stacked, wider than tall in the open panel), so a clip here is always a 16:9 cut, never a
+  9:16 one: a tall cut showed a hand and an ear on phones (2026-12-12; home uses `hub-hero-16x9-v2`,
+  `creative-hero-16x9-v2`, `life-clip-choir-row`). Picks: Details Emblematica (colour face, big name,
   inset picture, staggered row; its tilt and flip left out), Form&Fun (a tinted column per service),
   Jitter (saturated stacked cards). Clips are muted and looped with a Pause button per panel
   (WCAG 2.2.2); reduced motion and Save-Data start paused. GSAP (`loadMotion`, `matchMedia`,
