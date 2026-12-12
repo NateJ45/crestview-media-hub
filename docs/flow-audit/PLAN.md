@@ -315,15 +315,15 @@ leaving, someone in all three teams), rare leader jobs, recovery, keyboard and L
 hand-offs between teams. 64 jobs, 16 findings: [round2.md](round2.md). Each finding is
 filed below under the package that should carry it; the ones that fit nowhere make package 9.
 
-Into package 1 (let everyone in the door):
+Into package 1 (let everyone in the door; the package itself is done in PR 794, so these are a follow-up):
 
 - **Add** `clips.approve` to the pastor, and **Move** the clip OK to a page that only needs that
   capability, so the preacher can give the OK staff are told to wait for. Today staff and the
   pastor both get "Not open to you". (Round 2, 1)
 - **Change** the Sunday page so a parent looking as their child can open the child's own
   Sundays (today "For leaders only"), and do not start the tour in the child's hub. (Round 2, 5)
-- **Change** the settings fix to include youth social members, who also bounce to `/welcome`,
-  and call the role "Youth social leader" on the chip as the menu does. (Round 2, 13)
+- Check that youth social members now open Settings and My details (they bounced to `/welcome`
+  before PR 794), and **Change** the chip to call the role "Youth social leader" on the chip as the menu does. (Round 2, 13)
 - Decide (Nathan): how a church member on no team asks the media team for something. They
   cannot sign in, so the request form is out of reach. (Round 2, 10)
 

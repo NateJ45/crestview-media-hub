@@ -59,7 +59,7 @@ Taps count from where the person lands (their workspace home, an email, or the s
 | Staff asks the media team for something                         | Monthly          | 2                                                              | 2              | 0                               | Clear         | None                                                                                                    |
 | Church member off every team asks for media help                | Rare             | not possible                                                   | not possible   | n/a                             | Lost          | Cannot sign in (finding 10)                                                                             |
 | Youth member adds an idea                                       | Weekly           | 2 (Add an idea, Add)                                           | 2              | 0                               | Clear         | None                                                                                                    |
-| Youth member changes text size or theme                         | Rare             | not possible                                                   | not possible   | n/a                             | Lost          | Settings bounce to `/welcome` (finding 13)                                                              |
+| Youth member changes text size or theme                         | Rare             | not possible                                                   | not possible   | n/a                             | Lost          | Settings bounced to `/welcome`; package 1 should have fixed it, check (finding 13)                      |
 | Parent asks to add their child                                  | Once             | 3                                                              | 3              | 2.8                             | Needs reading | Deep in My details                                                                                      |
 | Leader says yes to a child link                                 | Rare             | 2                                                              | 2              | 0                               | Clear         | None                                                                                                    |
 | Parent looks at the child's hub and answers                     | Monthly          | 2 (More, child) + 1                                            | 2 + 1          | 0                               | Clear         | Tour starts again in the child's hub (finding 5)                                                        |
@@ -193,11 +193,11 @@ Suggestion: **Change** the command back to `$env:TEMP\restore-scratch` and step 
 
 ### 13. Youth social: settings bounce and the role has two names
 
-What happens: Yara (Youth social member) lands on `/welcome` with a passkey prompt, and the nav offers Youth social, Academy and For you. Settings and My details both bounce back to `/welcome`, so text size and theme cannot be changed (round 1's off-Roster settings problem, package 1, also hits youth). The board works: Add an idea is one sheet (title, format, day, platform). The Roles menu says "Youth social leader" but the chip on the person says "Youth approver".
+What happens: Yara (Youth social member) lands on `/welcome` with a passkey prompt, and the nav offers Youth social, Academy and For you. Settings and My details both bounced back to `/welcome` on this walk, so text size and theme could not be changed; package 1 (PR 794, merged while this walk ran) now opens Settings to everyone signed in, so this needs one check on the merged code. The board works: Add an idea is one sheet (title, format, day, platform). The Roles menu says "Youth social leader" but the chip on the person says "Youth approver".
 
 Evidence: `p-youth-landing`, `p-youth-_my_settings`, `p-youth-_my_details`, `p-youth-idea-sheet`, `p-youth-card`.
 
-Suggestion: **Change** package 1's settings fix to include youth members. **Change** the chip to "Youth social leader" to match the menu.
+Suggestion: Check Settings and My details for a youth member on the merged package 1. **Change** the chip to "Youth social leader" to match the menu.
 
 ### 14. Swap date is one date and one way
 
