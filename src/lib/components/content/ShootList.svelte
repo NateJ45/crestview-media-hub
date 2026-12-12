@@ -9,9 +9,9 @@
 	// and a yes is their own guarded claim. "Post a shoot" from another page links here with
 	// ?new=1, read in the page (never the load), which opens the empty sheet once.
 	import { enhance } from '$app/forms';
-	import { onMount, untrack, type ComponentProps } from 'svelte';
+	import { untrack, type ComponentProps } from 'svelte';
 	import { page } from '$app/state';
-	import { replaceState } from '$app/navigation';
+	import { afterNavigate, replaceState } from '$app/navigation';
 	import ShotListEditor from '#lib/components/shoots/ShotListEditor.svelte';
 	import type { ShootTemplate } from '#lib/shoot-templates.js';
 	import { SITUATIONS, cleanSituations, type SituationKey } from '#lib/shot-list.js';
@@ -244,9 +244,11 @@
 	let askJob = $state('photo');
 	let asking = $state(false);
 	// "Post a shoot" from the Creative desk or the Shoots page: ?new=1 opens the empty sheet once,
-	// then leaves the address so a reload does not open it again.
-	onMount(() => {
+	// then leaves the address so a reload does not open it again. It waits for the page's own
+	// transition to finish first: opening the sheet mid-transition aborts it (a console error).
+	afterNavigate(async () => {
 		if (page.url.searchParams.get('new') !== '1') return;
+		await document.activeViewTransition?.finished.catch(() => {});
 		openNew();
 		const u = new URL(page.url.href);
 		u.searchParams.delete('new');
