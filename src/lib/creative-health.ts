@@ -57,9 +57,13 @@ export function creativeHealth(
 	people: readonly Person[],
 	training: readonly Training[],
 	today: string,
-	since: string
+	since: string,
+	/** The Creative team's rota names (rota-teams.ts creativeTeam); without it, Roster S only. */
+	members?: ReadonlySet<string>
 ): CreativeHealth {
-	const team = people.filter((p) => p.creativeRota && !(p.until && p.until < today));
+	const team = people.filter(
+		(p) => (members ? members.has(p.rota) : p.creativeRota) && !(p.until && p.until < today)
+	);
 	const days = [
 		...new Set(
 			services.filter((s) => !s.special && s.date >= since && s.date < today).map((s) => s.date)

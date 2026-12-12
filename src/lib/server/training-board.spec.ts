@@ -178,6 +178,6 @@ describe('boardMove', () => {
 		const stale = sheet({ ok: false, reason: 'stale' });
 		const r = await boardMove({ db, callAction: stale.callAction }, input());
 		expect(r).toMatchObject({ ok: false });
-		if (!r.ok) expect(r.message).toContain('changed in the Sheet');
+		if (!r.ok) expect(r.message).toContain('changed this mark a moment ago');
 	});
 });

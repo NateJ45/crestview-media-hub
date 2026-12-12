@@ -8,6 +8,7 @@ import type { AnyRole } from '#lib/capabilities.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { listChecklists, upsertSnapshot } from './db';
 import { getBySlug } from './documents';
+import { seedChecklists } from './checklists.testutil';
 
 // The adapter's `cloudflare:workers` reads its env from this global when the module loads,
 // so set it before the routes are imported.
@@ -43,7 +44,7 @@ beforeEach(async () => {
 
 describe('/admin/checklists', () => {
 	it('is closed to a volunteer, load and actions alike', async () => {
-		for (const fn of [list.load, list.actions.import]) {
+		for (const fn of [list.load]) {
 			try {
 				await call(fn, { locals: locals(['volunteer']), request: form({}) });
 				expect.unreachable();
@@ -52,19 +53,16 @@ describe('/admin/checklists', () => {
 			}
 		}
 	});
-	it('lets an editor bring the Sheet in once, then lists them live', async () => {
+	it('lists only the checklists that are documents, with where each stands', async () => {
 		const ed = locals(['volunteer', 'editor']);
 		const before = await call(list.load, { locals: ed });
-		expect(before.canImport).toBe(true);
-		expect(before.slots.every((s: { state: string }) => s.state === 'sheet')).toBe(true);
-		const r = await call(list.actions.import, { locals: ed, request: form({}) });
-		expect(r.message).toMatch(/Brought in \d+ checklists/);
+		expect(before.slots).toEqual([]);
+		await seedChecklists(env.DB);
 		const after = await call(list.load, { locals: ed });
-		expect(after.canImport).toBe(false);
+		expect(after.slots.length).toBeGreaterThan(0);
 		const ts = after.slots.find((s: { slug: string }) => s.slug === 'traditional-sound');
-		expect(ts).toMatchObject({ state: 'live', editedBy: 'Pat' });
-		const again = await call(list.actions.import, { locals: ed, request: form({}) });
-		expect(again.status).toBe(400);
+		expect(ts).toMatchObject({ state: 'live', editedBy: 'Import' });
+		expect('actions' in list).toBe(false);
 	});
 });
 
@@ -91,7 +89,7 @@ describe('/admin/checklists/[slug]', () => {
 
 	it('saves a draft readers do not see, then publishes, then restores', async () => {
 		const co = locals(['coordinator']);
-		await call(list.actions.import, { locals: co, request: form({}) });
+		await seedChecklists(env.DB);
 		const loaded = await call(editor.load, { params, locals: co });
 		const sheetSteps = (await listChecklists(env.DB)).find(
 			(c) => c.service === 'Traditional' && c.role === 'Sound'

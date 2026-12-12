@@ -218,3 +218,14 @@ export function neighbours<T extends Pick<NewsRowData, 'publishedAt' | 'slug'>>(
 	if (i < 0) return { newer: null, older: null };
 	return { newer: list[i - 1] ?? null, older: list[i + 1] ?? null };
 }
+
+/**
+ * The news editor's Publish button says what it will do (flow audit 2026-12-11): "Publish and
+ * email 22" while the send box is ticked and the post has never gone out, "Publish, no email"
+ * when it is unticked or nobody would get it, and plain "Publish" once it has been sent (later
+ * edits never send again).
+ */
+export function newsPublishLabel(o: { send: boolean; sent: boolean; reach: number }): string {
+	if (o.sent) return 'Publish';
+	return o.send && o.reach > 0 ? `Publish and email ${o.reach}` : 'Publish, no email';
+}

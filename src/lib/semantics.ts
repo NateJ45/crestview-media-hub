@@ -74,13 +74,16 @@ export interface Semantic {
 	bad?: boolean;
 	/** Drawn as an outline, never a fill ("Not yet", "Off"). */
 	outline?: boolean;
+	/** Still waiting on an answer ("Not yet"): a firm dashed edge in the ink colour, so it reads
+	 *  apart from a plain chip at phone width (flow audit 2026-12-11). Calm, never red. */
+	waiting?: boolean;
 }
 
 const s = (
 	icon: SemIcon,
 	hue: Hue,
 	label: string,
-	look?: { bad?: boolean; outline?: boolean }
+	look?: { bad?: boolean; outline?: boolean; waiting?: boolean }
 ): Semantic => ({ icon, hue, label, ...look });
 
 export const SEMANTICS = {
@@ -250,7 +253,7 @@ export const SEMANTICS = {
 	'need-inturn-out': s('user-x', 'orange', 'Nobody left to ask'),
 	'need-enquiries': s('user-plus', 'pink', 'New enquiries'),
 	'need-signoffs': s('medal', 'purple', 'Sign-offs'),
-	'need-sync': s('sync', 'warn', 'Rota sync'),
+	'need-sync': s('sync', 'warn', 'Rota'),
 	'need-misses': s('search', 'slate', 'Searches'),
 	'need-gaps': s('book', 'indigo', 'Guide gaps'),
 	'need-guardian': s('shield', 'indigo', 'Guardian contact'),
@@ -324,7 +327,7 @@ export const SEMANTICS = {
 	// Services, system lamps, states, headline numbers and actions
 	'service-contemporary': s('mic', 'cyan', 'Contemporary'),
 	'service-traditional': s('book', 'indigo', 'Traditional'),
-	'lamp-sync': s('sync', 'cyan', 'Rota sync'),
+	'lamp-sync': s('sync', 'cyan', 'Rota'),
 	'lamp-coverage': s('jobs', 'blue', 'Coverage'),
 	'lamp-confirm': s('user-check', 'indigo', 'Confirmations'),
 	// Booth lamps (#lib/booth.ts): the gear each job runs, so the job's hue and icon.
@@ -334,7 +337,7 @@ export const SEMANTICS = {
 	'booth-desk': s('mic', 'sound', 'Sound desk'),
 	'state-confirmed': s('check', 'ok', 'Confirmed'),
 	'state-done': s('check', 'ok', 'Done'),
-	'state-not-yet': s('circle-dashed', 'neutral', 'Not yet', { outline: true }),
+	'state-not-yet': s('circle-dashed', 'neutral', 'Not yet', { outline: true, waiting: true }),
 	'state-waiting': s('circle-half', 'neutral', 'Waiting'),
 	'state-needed': s('alert', 'warn', 'Needed'),
 	'state-cant': s('user-x', 'neutral', "Can't make it", { bad: true }),
@@ -364,7 +367,6 @@ export const SEMANTICS = {
 	'state-archived': s('archive', 'neutral', 'Archived', { outline: true }),
 	'state-held': s('shield', 'warn', 'Held'),
 	'state-release-on-file': s('check', 'ok', 'Release on file'),
-	'state-from-sheet': s('layers', 'neutral', 'From the Sheet'),
 	'state-on-rota': s('user-check', 'ok', 'On rota'),
 	'state-off-rota': s('minus', 'neutral', 'Off rota', { outline: true }),
 	'state-draft-to-check': s('edit', 'neutral', 'Draft to check'),
@@ -413,7 +415,7 @@ export const SEMANTICS = {
 	'find-video': s('video', 'slate', 'Videos to learn from'),
 	'find-term': s('info', 'indigo', 'Glossary'),
 	'find-page': s('globe', 'cyan', 'Public pages'),
-	'find-screen': s('home', 'slate', 'Screens'),
+	'find-screen': s('home', 'slate', 'Pages'),
 	'find-chat': s('chat', 'indigo', 'Chat messages'),
 	// Team chat step 4: reports and the leaders' oversight view. Attention words, never red.
 	'chat-oversight': s('shield', 'indigo', 'Chat oversight'),
@@ -471,8 +473,7 @@ export const CONTENT_STATE = {
 	live: 'state-live',
 	changes: 'state-unpublished',
 	draft: 'state-draft',
-	archived: 'state-archived',
-	sheet: 'state-from-sheet'
+	archived: 'state-archived'
 } as const;
 
 /** Look a key up. A key nobody has mapped yet gets the plain fallback. */

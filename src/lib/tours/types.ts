@@ -19,6 +19,8 @@ export interface TourStep extends StepWords {
 	advance?: 'click';
 	/** What changes below 1024px (the tab bar and More in place of the sidebar). */
 	narrow?: Partial<StepWords>;
+	/** Shown only while this `data-tour` key is on screen (a step about your Sundays needs one). */
+	needs?: string;
 }
 
 export interface Tour {

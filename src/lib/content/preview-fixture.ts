@@ -46,7 +46,7 @@ export const previewFixture = {
 		sundays: 'Your Sundays',
 		cover: "Can't make it",
 		live: 'Live Sunday',
-		help: "Something's wrong",
+		help: "Something's wrong?",
 		practice: 'Practice',
 		welcome: 'Your first Sunday'
 	},

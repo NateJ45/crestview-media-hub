@@ -20,6 +20,7 @@ import { eventTimeWords } from '#lib/events.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { bandWho } from '#lib/server/band-route.js';
+import { worshipSignups } from '#lib/server/bring-in.js';
 import { buildTree, listPages } from '#lib/server/wiki.js';
 import { firstName, loadWorshipSunday } from '#lib/server/worship-view.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
@@ -54,6 +55,13 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	// first block on this page; one row each, in the same shape as the Leaders desks' queue.
 	const canBand = can(locals.roles, 'band.manage') && bandOn(await getHubSettings(env.DB));
 	const needs = canBand ? await worshipItems(env.DB, locals.roles, today) : null;
+	// New band and choir sign-ups for a leader who answers them but gets no Worship Needs you
+	// (no band.manage, or the band rota is off: sign-ups are always public). A count and jobs only
+	// (flow audit package 6); the Needs you above lists them for everyone else.
+	const signups =
+		!needs && can(locals.roles, 'band.enquiries')
+			? (await worshipSignups(env.DB)).map((r) => ({ id: r.id, jobs: r.jobs }))
+			: [];
 	// The week's Spotify playlist, for worship and AV people alike (empty while the band rota is off).
 	const playlists = (await bandSetlistFor(env.DB, sunday.date))
 		.filter((d) => d.playlistUrl)
@@ -109,6 +117,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	return {
 		// Not `sunday`: the root layout already carries that name (the public Sunday card).
 		needs,
+		signups,
 		bandWeek,
 		playlists,
 		mineBand,

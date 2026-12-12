@@ -17,7 +17,9 @@ export const welcomeTours: Tour[] = [
 				title: 'Your Sundays',
 				body: 'This is home. Every Sunday you are down for is listed here.',
 				place: 'right',
-				narrow: { place: 'top' }
+				narrow: { place: 'top' },
+				// Not for someone with no Sunday yet (flow audit package 6): it would promise a list.
+				needs: 'next-sunday'
 			},
 			{
 				target: 'next-sunday',
@@ -116,7 +118,7 @@ export const welcomeTours: Tour[] = [
 			{
 				target: 'systems',
 				title: 'Is it all working?',
-				body: 'Rota sync, coverage, confirmations and backup, at a glance.',
+				body: 'The rota, coverage, confirmations and backup, at a glance.',
 				place: 'bottom'
 			},
 			{
@@ -127,8 +129,8 @@ export const welcomeTours: Tour[] = [
 			},
 			{
 				target: 'sync-state',
-				title: 'The Sheet is the master',
-				body: 'The rota lives in the Google Sheet and the hub reads it. Replay this from Tours and help.',
+				title: 'The rota at a glance',
+				body: 'When the rota last changed; changes show here at once. Replay this from Tours and help.',
 				place: 'bottom'
 			}
 		]

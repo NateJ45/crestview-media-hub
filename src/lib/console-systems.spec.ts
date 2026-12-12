@@ -34,8 +34,13 @@ describe('systemLamps', () => {
 	});
 	it('says so when the copy is missing or the live link is down, and when nothing is coming', () => {
 		expect(systemLamps({ ...base, sync: 'empty' })[0]).toMatchObject({
-			tone: 'warn',
-			readout: 'No copy'
+			tone: 'quiet',
+			readout: 'No rota'
+		});
+		// A late five-minute check is not a stale rota: every write refreshes screens itself.
+		expect(systemLamps({ ...base, sync: 'stale' })[0]).toMatchObject({
+			tone: 'ok',
+			readout: 'Up to date'
 		});
 		expect(systemLamps({ ...base, sync: 'offline' })[0].readout).toBe('Offline');
 		const none = systemLamps({ ...base, next: null, confirm: null });

@@ -86,7 +86,7 @@ export function changeSentence(r: Record<string, string | undefined>): string {
 }
 
 /** The grey line under the logs: what is deliberately not here. */
-export const LOGS_NOT_HERE = 'Phone numbers stay in the Sheet.';
+export const LOGS_NOT_HERE = 'The hub never keeps phone numbers.';
 
 export type SystemWord = 'Up to date' | 'Checking' | 'Late';
 export interface SystemChip {
@@ -125,24 +125,24 @@ export function systemChips(input: {
 		sync === 'ok' && !Number.isNaN(checked)
 			? {
 					key: 'rota',
-					label: 'Rota',
+					label: 'Five-minute jobs',
 					word: 'Up to date',
-					words: `Rota last checked ${ago(checked, now)}`,
+					words: `Last ran ${ago(checked, now)}`,
 					tone: 'ok'
 				}
 			: sync === 'stale' && !Number.isNaN(checked)
 				? {
 						key: 'rota',
-						label: 'Rota',
+						label: 'Five-minute jobs',
 						word: 'Late',
-						words: `Rota last checked ${ago(checked, now)}`,
+						words: `Last ran ${ago(checked, now)}`,
 						tone: 'warn'
 					}
 				: {
 						key: 'rota',
-						label: 'Rota',
+						label: 'Five-minute jobs',
 						word: 'Checking',
-						words: 'Rota not checked yet',
+						words: 'Not run yet',
 						tone: 'neutral'
 					};
 	const last = backup.lastOk ? `Last backup ${ago(Date.parse(backup.lastOk), now)}` : '';

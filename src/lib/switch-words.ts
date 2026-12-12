@@ -9,7 +9,7 @@ export type SwitchKey = (typeof SWITCH_KEYS)[number];
 
 export const SWITCH_TAGS = [
 	'Sends to phones',
-	'Writes to the Sheet',
+	'Writes to the rota',
 	'Sends emails',
 	'Sends to an outside service',
 	'Stays in the hub'
@@ -33,18 +33,17 @@ export const SWITCH_WORDS: Record<SwitchKey, SwitchWords> = {
 			'If you turn this on: people who choose it in Settings get a buzz for things that need them, quiet from 9pm to 8am.'
 	},
 	forms: {
-		tag: 'Writes to the Sheet',
+		tag: 'Writes to the rota',
 		whenOn:
 			'If you turn this off: the check-in, training and problem forms leave the hub, and people tell a leader instead. Nothing already sent is lost.',
 		whenOff:
-			'If you turn this on: people fill in those forms inside the hub, and the answers go to the Sheet.'
+			'If you turn this on: people fill in those forms inside the hub, and the answers go into the rota.'
 	},
 	emails: {
 		tag: 'Sends emails',
 		whenOn:
-			'If you turn this off: the rota emails go back to the longer ones the Sheet sent before. Nothing is deleted.',
-		whenOff:
-			'If you turn this on: the Sheet sends the short emails with one-tap links instead of the longer ones.'
+			'If you turn this off: the hub stops sending the short rota emails. Nothing is deleted.',
+		whenOff: 'If you turn this on: the hub sends the short rota emails with one-tap links.'
 	},
 	ask: {
 		tag: 'Sends to an outside service',
@@ -72,7 +71,7 @@ export const SWITCH_WORDS: Record<SwitchKey, SwitchWords> = {
 		whenOn:
 			'If you turn this off: people lose the I\u2019m here button; nothing is deleted and nobody is emailed.',
 		whenOff:
-			'If you turn this on: people get an I\u2019m here button at the booth. It records in the hub only; the Sheet is not touched.'
+			'If you turn this on: people get an I\u2019m here button at the booth. It records in the hub only.'
 	}
 };
 

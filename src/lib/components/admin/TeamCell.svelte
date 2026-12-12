@@ -1,7 +1,7 @@
 <script lang="ts">
 	// One person on one team, as a cell of the Teams matrix or a line in a person's sheet. Empty
-	// when they are not on it. Otherwise a level chip (Member or Lead) with a small "Sheet" mark
-	// when the Sheet puts them there, which is read only: the matrix header says once that the
+	// when they are not on it. Otherwise a level chip (Member or Lead) with a small "Rota" mark
+	// when the rota puts them there, which is read only: the matrix header says once that the
 	// Sheet changes those. A team the hub stores shows a level picker (admins only) and a
 	// "Remove" that asks once in place, then archives. Posts to the page's own `?/teamLevel`
 	// and `?/teamRemove`; nothing is deleted. Controls are the density tokens (44px on touch).
@@ -68,7 +68,7 @@
 		{/if}
 		{#if chip.derivedFrom.length}
 			<span class="src">
-				Sheet<span class="visually-hidden">: {chip.derivedFrom.join(' and ')}</span>
+				Rota<span class="visually-hidden">: {chip.derivedFrom.join(' and ')}</span>
 			</span>
 		{/if}
 		{#if chip.stored && removable}

@@ -176,9 +176,11 @@ export function sundayChip(s: RailSunday): Chip {
 	};
 }
 
-/** The "I'll be there" mark beside the chip. "Not yet" is calm and neutral, never red. */
+/** The "I'll be there" mark beside the chip. "Not answered yet" is calm and neutral, never red. */
 export function beThereWords(confirmed: boolean): { text: string; tone: 'ok' | 'neutral' } {
-	return confirmed ? { text: "I'll be there", tone: 'ok' } : { text: 'Not yet', tone: 'neutral' };
+	return confirmed
+		? { text: "I'll be there", tone: 'ok' }
+		: { text: 'Not answered yet', tone: 'neutral' };
 }
 
 export interface SwitchOption {

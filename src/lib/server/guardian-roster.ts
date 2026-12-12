@@ -69,7 +69,13 @@ export async function addChildToRoster(
 	);
 	if (!r.ok) return r;
 	await deps.refresh?.().catch(() => {});
-	return { ok: true, rota: r.rota ?? name, message: 'Added to the Roster.' };
+	return {
+		ok: true,
+		rota: r.rota ?? name,
+		message: onRota
+			? 'Added to the Roster and the rota.'
+			: 'Added to the Roster. Not on a rota yet, so their parent sees them greyed until a leader puts them on one.'
+	};
 }
 
 /**

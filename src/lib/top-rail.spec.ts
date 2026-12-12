@@ -48,7 +48,7 @@ describe('the next-Sunday chip words', () => {
 		expect(c.label).toBe('Your next Sunday: Sun, Dec 6, Sound +1');
 	});
 	it('says "Not yet" calmly and "I\'ll be there" when confirmed', () => {
-		expect(beThereWords(false)).toEqual({ text: 'Not yet', tone: 'neutral' });
+		expect(beThereWords(false)).toEqual({ text: 'Not answered yet', tone: 'neutral' });
 		expect(beThereWords(true).text).toBe("I'll be there");
 	});
 	it('links the quick action to the one Sunday, and only navigates', () => {

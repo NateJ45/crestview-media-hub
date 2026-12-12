@@ -156,7 +156,7 @@ async function sweepSwaps(db: D1Database, now: Date): Promise<void> {
 		db
 			.prepare(
 				`UPDATE swaps SET status = 'half', decided_at = ?1,
-				 outcome = 'The approval did not finish. Check both Sundays in the Sheet.'
+				 outcome = 'The approval did not finish. Check both Sundays in the Schedule.'
 				 WHERE status = 'approving' AND decided_at <= ?2`
 			)
 			.bind(iso, stuck)
@@ -606,17 +606,17 @@ export async function approveSwap(
 	};
 
 	if (wrote.result === 'half') {
-		await settle('half', 'Only part of this reached the Sheet. Check both Sundays there.');
+		await settle('half', 'Only part of this was saved. Check both Sundays in the Schedule.');
 		await audit(db, by, 'swap:half', { swap: id });
 		await refresh();
 		return no(
-			'Only part of this reached the Sheet and it could not be put back. Check both Sundays there.'
+			'Only part of this was saved and it could not be put back. Check both Sundays in the Schedule.'
 		);
 	}
 	if (wrote.result === 'none') {
 		await audit(db, by, 'swap:not-applied', { swap: id, reason: wrote.reason });
 		if (wrote.reason === 'stale' || wrote.reason === 'not_found' || wrote.reason === 'invalid') {
-			await settle('stale', 'The rota changed in the Sheet before it could be saved.');
+			await settle('stale', 'The rota changed before it could be saved.');
 			await refresh();
 			return no('The rota had changed, so neither job was moved. Both of them can see that.');
 		}
@@ -630,8 +630,8 @@ export async function approveSwap(
 			.run();
 		return no(
 			wrote.reason === 'forbidden'
-				? 'The rota Sheet did not allow it, so nothing was changed.'
-				: 'The rota Sheet did not answer, so nothing was changed. Please try again.'
+				? 'The rota did not allow it, so nothing was changed.'
+				: 'The rota could not be saved just now, so nothing was changed. Please try again.'
 		);
 	}
 

@@ -252,7 +252,7 @@ describe('ticks and sign-offs', () => {
 				training: [row()]
 			}
 		);
-		expect(r.ok && r.message).toMatch(/changed in the Sheet/);
+		expect(r.ok && r.message).toMatch(/changed their mark a moment ago/);
 		expect((await progressFor(db, 'Sam'))[0].sheet).toBe('failed');
 	});
 
@@ -270,7 +270,7 @@ describe('ticks and sign-offs', () => {
 				training: []
 			}
 		);
-		expect(r.ok && r.message).toMatch(/no row/);
+		expect(r.ok && r.message).toMatch(/no training marks yet/);
 		expect(s.sent).toHaveLength(0);
 	});
 

@@ -12,7 +12,7 @@ import { fmtDay } from '#lib/admin-format.js';
 import { getHubSettings } from './hub-settings.js';
 import { bandForQueue, bandOn, listPositions } from './band-rota.js';
 import { leaderInbox } from './band-member.js';
-import { bandEnquiries, enquiryJobLine, listEnquiries } from './enquiries.js';
+import { worshipSignups } from './bring-in.js';
 import { addDays, servicesInRange } from './db.js';
 import { creativeDesk } from './creative-desk.js';
 import type { ChatViewer } from './chat.js';
@@ -44,7 +44,8 @@ export async function worshipItems(
 			bandForQueue(db, true, today, addDays(today, 20)),
 			leaderInbox(db, today),
 			listPositions(db),
-			listEnquiries(db, { status: 'new', limit: 50 }).then(bandEnquiries),
+			// The one read of new worship sign-ups (bring-in.ts), with names: Needs you is leaders only.
+			worshipSignups(db, 50, { names: true }),
 			servicesInRange(db, today, addDays(today, 13)).catch(() => [])
 		]);
 		// bandForQueue answers [] while the band rota is off; so does everything here then.
@@ -81,9 +82,9 @@ export async function worshipItems(
 			})),
 			signups: signups.map((e) => ({
 				id: String(e.id),
-				name: e.name,
-				job: enquiryJobLine(e),
-				when: e.createdAt
+				name: e.name ?? '',
+				job: e.jobs,
+				when: e.at
 			})),
 			now
 		});

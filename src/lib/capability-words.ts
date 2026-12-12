@@ -70,7 +70,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'band.read': { area: 'Worship', words: 'See the band rota' },
 	'band.manage': { area: 'Worship', words: 'Run the band rota' },
 	'band.people': { area: 'Worship', words: 'Add and change band people' },
-	'band.enquiries': { area: 'Worship', words: 'Read the band sign-ups' },
+	'band.enquiries': {
+		area: 'Worship',
+		words: 'Read the band and choir sign-ups, and bring them in'
+	},
 	'choir.manage': { area: 'Worship', words: 'Keep the choir list' },
 	'worship.manage': { area: 'Worship', words: 'Move, archive or re-read worship documents' },
 	'worship.ai': { area: 'Worship', words: 'Switch the AI reader for orders on or off' },
@@ -338,7 +341,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 		private: true,
 		cannot: ['band people']
 	},
-	'band.enquiries': { sees: ['band sign-ups'], group: 'people' },
+	'band.enquiries': { sees: ['band and choir sign-ups'], group: 'people' },
 	'choir.manage': { sees: ['the choir list'], group: 'people' },
 	'worship.manage': { sees: ['moving worship documents'], group: 'schedule' },
 	'creative.news': { sees: ['Creative news'], group: 'content' },

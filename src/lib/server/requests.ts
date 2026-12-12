@@ -6,6 +6,8 @@
 //    expected '' (so a slot filled meanwhile is refused, never overwritten); a no, or no answer
 //    in 48 hours, hands it back to the coordinator.
 // No email or text is sent from here. App-owned tables; the Sheet stays the master for the slot.
+import { creativeTeam } from '#lib/rota-teams.js';
+import { creativeRoleRows } from './creative-team.js';
 import {
 	NOT_NEEDED,
 	SLOT_KEYS,
@@ -122,7 +124,9 @@ export function coverFor(
 	serviceId: string,
 	leaving: string,
 	sundaySteps: Map<string, number> = new Map(),
-	max = 4
+	max = 4,
+	/** The Creative team (`creativeTeam`, rota-teams.ts), for a freed Photo or Video. */
+	creativePool?: ReadonlySet<string>
 ): Partial<Record<SlotKey, Candidate[]>> {
 	const row = services.find((s) => s.id === serviceId);
 	if (!row) return {};
@@ -138,7 +142,16 @@ export function coverFor(
 	const out: Partial<Record<SlotKey, Candidate[]>> = {};
 	// A freed Photo or Video is not a normal gap: name it so the cover search treats it as open.
 	const alsoOpen = new Set(mine.filter(isCreativeSlot).map((k) => `${serviceId}:${k}`));
-	for (const f of fillCandidates(rows, people, training, max, sundaySteps, alsoOpen)) {
+	for (const f of fillCandidates(
+		rows,
+		people,
+		training,
+		max,
+		sundaySteps,
+		alsoOpen,
+		undefined,
+		creativePool
+	)) {
 		if (f.id === serviceId && mine.includes(f.slot)) out[f.slot] = f.candidates;
 	}
 	return out;
@@ -590,7 +603,7 @@ export async function answerRequest(
 			d.db,
 			id,
 			'failed',
-			`${rota} said yes, but the Sheet did not take it (${res.reason})`,
+			`${rota} said yes, but the rota did not take it (${res.reason})`,
 			now
 		);
 		return {
@@ -732,17 +745,19 @@ export async function coverForPerson(
 	weeks = 8,
 	max = 4
 ): Promise<CoverMap> {
-	const [services, people, training, progress] = await Promise.all([
+	const [services, people, training, progress, creativeRoles] = await Promise.all([
 		servicesInRange(db, today, addDays(today, weeks * 7 - 1)),
 		listPeople(db),
 		listTraining(db),
-		progressFor(db)
+		progressFor(db),
+		creativeRoleRows(db)
 	]);
 	const steps = sundayStepCounts(progress);
+	const pool = new Set(creativeTeam(people, training, creativeRoles, today).rota);
 	const out: CoverMap = {};
 	for (const s of services) {
 		if (!SLOT_KEYS.some((k) => s.slots[k] === rota)) continue;
-		const cover = coverFor(services, people, training, s.id, rota, steps, max);
+		const cover = coverFor(services, people, training, s.id, rota, steps, max, pool);
 		out[s.id] = Object.fromEntries(
 			Object.entries(cover).map(([k, cs]) => [
 				k,

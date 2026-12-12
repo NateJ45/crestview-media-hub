@@ -372,8 +372,8 @@ export const adminPages: AdminPage[] = [
 		cap: 'band.enquiries',
 		icon: 'mail',
 		label: 'Sign-ups',
-		title: 'Band sign-ups',
-		lede: 'People who said they would like to play or sing, from the Try a Sunday form.'
+		title: 'Sign-ups',
+		lede: 'People who would like to play in the band or sing in the choir, from the Try a Sunday form. Bring them in once they join.'
 	},
 	{
 		href: '/admin/wiki',
@@ -654,15 +654,15 @@ export const adminPages: AdminPage[] = [
 		icon: 'clock',
 		label: 'Faults',
 		title: 'Faults',
-		lede: 'What the team has reported as broken or playing up. Nothing here emails anyone or touches the Sheet.'
+		lede: 'What the team has reported as broken or playing up. Nothing here emails anyone.'
 	},
 	{
 		href: '/admin/panic',
 		cap: 'panic.edit',
 		teams: ['av'],
 		icon: 'book',
-		label: 'Help cards',
-		title: 'Help cards',
+		label: "Something's wrong cards",
+		title: "Something's wrong cards",
 		lede: 'The cards operators open mid-service when something breaks. Keep each step to one short line.'
 	},
 	{
@@ -965,7 +965,7 @@ const GROUPS: GroupDef[] = [
 			{
 				href: '/admin/events',
 				children: [
-					{ href: '/admin/events' },
+					{ href: '/admin/events', label: 'All events' },
 					{ href: '/admin/shoots' },
 					{ href: '/admin/meetings' }
 				]

@@ -29,6 +29,7 @@
 		needsLabel,
 		railPlan,
 		railWorkspace,
+		chipDay,
 		sundayChip,
 		type RailData
 	} from '#lib/top-rail.js';
@@ -130,7 +131,14 @@
 			</span>
 		</a>
 	{:else if plan.chip === 'none'}
-		<span class="chip quiet wide-only"><span class="when">No Sundays coming up</span></span>
+		<!-- A leader with no job of their own still plans the team's next Sunday (flow audit). -->
+		<span class="chip quiet wide-only">
+			<span class="when">
+				{adminSide && page.data.sunday?.isoDate
+					? `Team's next Sunday: ${chipDay(page.data.sunday.isoDate)}`
+					: 'No Sundays coming up'}
+			</span>
+		</span>
 	{/if}
 
 	<!-- The page title, once the page header has scrolled under the rail (scroll-driven, app.css

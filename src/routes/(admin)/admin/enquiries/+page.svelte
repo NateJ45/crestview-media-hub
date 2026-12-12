@@ -186,6 +186,10 @@
 			: ''}
 		emailed={selected.emailed}
 		todo={selected.stage === 'tried' || selected.stage === 'joined' ? selected.todo : null}
+		plan={selected.plan}
+		suggested={selected.suggested}
+		firstSunday={data.firstSunday}
+		bring={selected.stage === 'joined' ? selected.bring : null}
 		next={selected.stage === 'joined' || selected.stage === 'closed'
 			? null
 			: nextOf(selected.stage)}

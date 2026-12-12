@@ -97,13 +97,17 @@ export function fillCandidates(
 	sundaySteps: Map<string, number> = new Map(),
 	/** `serviceId:slot` of Photo / Video cells to treat as open (a cover search for one that was just freed). */
 	alsoOpen: ReadonlySet<string> = new Set(),
-	history: CoverHistory = { lastServed: new Map(), offers: new Map() }
+	history: CoverHistory = { lastServed: new Map(), offers: new Map() },
+	/** The Creative team's rota names (`creativeTeam`, rota-teams.ts); without it, Roster S only. */
+	creativePool?: ReadonlySet<string>
 ): FillSlot[] {
 	// Each slot's own team (rota-teams.ts): AV jobs from Roster C "On rota", Photo and Video from
-	// Roster S "Creative rota" only, so a Creative-only person is never offered an AV job.
+	// the Creative team (the one list), so a Creative-only person is never offered an AV job.
 	const pools = {
 		av: people.filter((p) => onRotaFor(p, 'tradSound')),
-		creative: people.filter((p) => onRotaFor(p, 'photo'))
+		creative: people.filter((p) =>
+			creativePool ? creativePool.has(p.rota) : onRotaFor(p, 'photo')
+		)
 	};
 	const trainingFor = (p: Person) =>
 		training.find((t) => t.name === p.full) ?? training.find((t) => t.name === p.rota);

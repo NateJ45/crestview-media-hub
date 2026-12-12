@@ -280,6 +280,20 @@ export function buildAuth(deps: AuthDeps) {
 							.bind(session.userId)
 							.first<{ email: string }>();
 						return (await allowed(row?.email)) ? undefined : false;
+					},
+					// A worship leader's "Bring them in" waits for this first sign-in to make the band or
+					// choir place (bring-in.ts). One small read when nothing waits; never stops a sign-in.
+					after: async (session) => {
+						const work = (async () => {
+							const row = await rotaDb
+								.prepare(`SELECT email FROM "user" WHERE id = ?`)
+								.bind(session.userId)
+								.first<{ email: string }>();
+							const { settleBringIn } = await import('./bring-in.js');
+							await settleBringIn(rotaDb, row?.email, deps.secret);
+						})().catch(() => {});
+						if (deps.background) deps.background(work);
+						else await work;
 					}
 				}
 			}
