@@ -47,7 +47,10 @@ export function guestMayOpen(p: string, roles: readonly AnyRole[], youthOn: bool
 		(may('news.read') && under(p, '/my/news')) ||
 		(may('requests.send') && p === '/my/requests') ||
 		(may('prep.read') && p === '/my/series') ||
-		(may('insights.read') && p === '/my/insights')
+		(may('insights.read') && p === '/my/insights') ||
+		// The full rota with its Edit switch is where every leader plans Sundays: a Creative leader
+		// off the rota opens it to plan theirs (flow audit 2026-12-11; the Schedule desks moved here).
+		(can(roles, 'rota.edit', 'creative') && p === '/my/rota')
 	);
 }
 

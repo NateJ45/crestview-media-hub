@@ -14,6 +14,7 @@ import { addDays, getMeta, servicesInRange } from '#lib/server/db.js';
 import { currentTeamDay } from '#lib/server/team-sundays.js';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
+import { personKey } from '#lib/server/person-key.js';
 import { workspaceFor } from '#lib/server/nav-team.js';
 import { bothDesksActions, scheduleDesk } from '#lib/server/schedule-desk.js';
 import type { PageServerLoad } from './$types';
@@ -22,7 +23,11 @@ import type { PageServerLoad } from './$types';
 const WEEKS = 53;
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
-	const { rota } = requireCan(locals, 'team.enter', url);
+	// A Creative leader off the rota plans Creative Sundays here too (flow audit 2026-12-11): they
+	// see the rota keyed by their sign-in id (no Sundays of their own) and the Creative edit desk.
+	const offRotaLead =
+		!can(locals.roles, 'team.enter') && can(locals.roles, 'rota.edit', 'creative');
+	const rota = offRotaLead ? personKey(locals) : requireCan(locals, 'team.enter', url).rota;
 	depends('rota:data');
 	const today = todayIso();
 	// A Sunday whose services are over moves on, as on This Sunday.

@@ -210,8 +210,6 @@ export function worshipLeadGroups(roles: Roles, flags?: AdminFlags): AdminGroup[
 
 /** Where the Lead group's Plan Sundays opens: the full rota with its Edit switch on. */
 export const PLAN_SUNDAYS = SCHEDULE_DESK;
-/** The Creative team's own schedule (the leaders' desk), for a Creative leader off the rota. */
-export const CREATIVE_SCHEDULE = '/admin/creative/schedule';
 
 function mayEditRota(roles: Roles, team: LeaderTeam | undefined): boolean {
 	const r = roles ?? [];
@@ -229,10 +227,6 @@ function mayEditRota(roles: Roles, team: LeaderTeam | undefined): boolean {
  * (/admin/training); /admin/training keeps working and Team training links to it.
  */
 function leadHref(roles: Roles, team: LeaderTeam | undefined, g: AdminGroup): string {
-	// The full rota is the team area's: a Creative leader off the rota plans on the Creative
-	// schedule instead (flow audit 2026-12-11, Creative 5).
-	if (g.key === 'schedule' && team === 'creative' && guestCreativeLead(roles))
-		return CREATIVE_SCHEDULE;
 	if (g.key === 'schedule' && mayEditRota(roles, team)) return PLAN_SUNDAYS;
 	if (g.key === 'academy' && g.href === '/admin/training' && leadsTraining(roles))
 		return TEAM_TRAINING;

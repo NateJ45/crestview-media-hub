@@ -391,7 +391,10 @@ describe('the team layout allow list for people off the rota', () => {
 	it('a Creative leader also gets the shoot board and the social desk', async () => {
 		for (const p of [...ACADEMY, '/my/shoots', '/my/social', ...SHARED])
 			expect(await open(creativeLead(), p), p).toBe('ok');
-		for (const p of CLOSED) expect(await open(creativeLead(), p), p).toBe('redirect');
+		// The full rota opens to plan Creative Sundays (flow audit 2026-12-11: the Schedule desks live there).
+		expect(await open(creativeLead(), '/my/rota')).toBe('ok');
+		for (const p of CLOSED.filter((p) => p !== '/my/rota'))
+			expect(await open(creativeLead(), p), p).toBe('redirect');
 	});
 
 	it('a teen (youth member or lead) gets the youth desk, the Academy and For you only while the switch is on', async () => {
