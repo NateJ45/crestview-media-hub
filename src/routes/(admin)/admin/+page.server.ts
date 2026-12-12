@@ -40,7 +40,6 @@ import { childAsksForQueue } from '#lib/server/guardians.js';
 import { peopleQueueExtras } from '#lib/server/people-queue.js';
 import { daysUntil } from '#lib/licensing.js';
 import { backForQueue } from '#lib/server/back-after-all.js';
-import { awayForQueue } from '#lib/server/away-dates.js';
 import { eventsForQueue } from '#lib/server/events.js';
 import { needsForQueue } from '#lib/server/prep.js';
 import { shootsForQueue } from '#lib/server/shoot-pipeline.js';
@@ -85,10 +84,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const arrivalsP = arrivalsOn(env) ? arrivalBoard(env.DB, today).catch(() => null) : null;
 	// "Your first week as a coordinator" (null once done or put away).
 	const weekP = coordinatorWeek(env.DB, personKey(locals), locals.rota ?? '').catch(() => null);
-	// Away dates the hub and the rota's own record disagree on: a count from the nightly check.
-	const awayP = awayForQueue(env.DB);
-	// If the list below fails first, these are still awaited nowhere: keep that quiet.
-	for (const p of [servedP, awayP]) p.catch(() => {});
+	// If the list below fails first, this is still awaited nowhere: keep that quiet.
+	servedP.catch(() => {});
 	// Serving milestones next Sunday (thanks.give) and training dates to renew
 	// (safeguarding.manage): first names and counts only. Kept out of the list below so it merges alone.
 	const peopleP = peopleQueueExtras(env.DB, locals.roles, today);
@@ -200,7 +197,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	}));
 	// "Ask in turn": the calm "Check supervision" prompt when the person being asked is under 18
 	// (minors.read only; the cascade skips nobody).
-	const [weeks, served, arrivals, week, away] = await Promise.all([
+	const [weeks, served, arrivals, week] = await Promise.all([
 		can(locals.roles, 'minors.read')
 			? Promise.all(
 					overview.weeks.map(async (w) => ({
@@ -211,8 +208,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 			: overview.weeks,
 		servedP,
 		arrivalsP,
-		weekP,
-		awayP
+		weekP
 	]);
 	return {
 		arrivals,
@@ -249,7 +245,6 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		upkeep,
 		prep,
 		band,
-		away,
 		orderAlerts: orderAlerts.map((a) => ({ title: a.title, detail: a.detail })),
 		// First names and counts only.
 		youth: { waiting: youthQ.waiting.map((w) => w.from), endedPosted: youthQ.endedPosted },

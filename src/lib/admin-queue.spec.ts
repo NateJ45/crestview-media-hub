@@ -139,7 +139,7 @@ describe('the overview queue', () => {
 		expect(items[3]).toMatchObject({
 			title: '1 open job on Sun, Nov 29',
 			detail: '3 more on later Sundays. Open the schedule.',
-			href: '/admin/schedule#week-2026-11-29'
+			href: '/my/rota?edit=1#week-2026-11-29'
 		});
 		expect(items[5].href).toBe('/admin/people/Sam');
 	});
@@ -306,7 +306,7 @@ describe('one row per piece of work', () => {
 		expect(row).toMatchObject({
 			key: 'cant',
 			decide: null,
-			href: '/admin/schedule#week-2026-11-29',
+			href: '/my/rota?edit=1#week-2026-11-29',
 			detail: 'Sound, Traditional. Find cover in the Schedule.'
 		});
 	});

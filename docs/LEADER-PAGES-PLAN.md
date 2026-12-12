@@ -329,4 +329,5 @@ after each one.
 ## Status
 
 - 2026-12-11: plan written; flow audit package 8's structural items folded in (PR 787).
-- 2026-12-11: step 1 built (Today and the index); the first-openable-view fallback moved to step 5.
+- 2026-12-11: step 1 built (Today and the index), PR 789; the first-openable-view fallback moved to step 5.
+- 2026-12-11: step 2 built (Schedule). Nathan confirmed the rota's Edit switch covers `/admin/schedule`. Until the flow audit's package 1 lets someone off the Roster open `/my/rota`, the two Schedule pages still draw the desk for them (no `team.enter`); drop that fallback when package 1 lands.
