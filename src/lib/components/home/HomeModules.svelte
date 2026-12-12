@@ -212,7 +212,13 @@
 					{/each}
 				</div>
 			{:else}
-				<div class="dash-col cell" style="--d:{g[0].d}; --t:{g[0].t}">{@render body(g[0])}</div>
+				<div
+					class="dash-col cell"
+					class:wide-only={g[0].key === 'places'}
+					style="--d:{g[0].d}; --t:{g[0].t}"
+				>
+					{@render body(g[0])}
+				</div>
 			{/if}
 		{/each}
 	</div>
@@ -551,6 +557,13 @@
 	.stack > .in {
 		grid-column: span 12;
 		min-width: 0;
+	}
+	/* "Go to" repeats the phone bar and its More sheet, so a phone never draws it (flow audit
+	   2026-12-11, persona.ts `withPlaces`). */
+	@media (max-width: 1023.98px) {
+		.home > .wide-only {
+			display: none;
+		}
 	}
 	/* Below 1280px a tucked column dissolves: its cards are grid cells in DOM order. */
 	.home > .stack {

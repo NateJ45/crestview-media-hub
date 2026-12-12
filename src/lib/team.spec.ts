@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+	worshipBar,
+	worshipItemsFor,
 	namesAreMany,
 	inDays,
 	jobWords,
@@ -140,7 +142,19 @@ describe('the three areas', () => {
 
 	it('keeps three places in each phone bar', () => {
 		expect(bar(teamWorkspace)).toEqual(['/my', '/my/this-sunday', '/my/learn']);
-		expect(bar(worshipWorkspace)).toEqual(['/worship-team', '/worship-team/order', '/my/learn']);
+		expect(bar(worshipWorkspace)).toEqual(['/worship-team', '/worship-team/band', '/my/learn']);
+	});
+
+	it('gives the Worship bar Overview, Band, Academy, and Order back to someone with no Band', () => {
+		const hrefs = (items: readonly { href: string }[]) => items.map((i) => i.href);
+		const band = worshipItemsFor(['worship:member'] as never, false, true);
+		expect(hrefs(worshipBar(band))).toEqual(['/worship-team', '/worship-team/band', '/my/learn']);
+		const noBand = worshipItemsFor(['worship:member'] as never, false, false);
+		expect(hrefs(worshipBar(noBand))).toEqual([
+			'/worship-team',
+			'/worship-team/order',
+			'/my/learn'
+		]);
 	});
 
 	it('keeps Social lit on the formats, playbook and look-back views', () => {
