@@ -700,8 +700,9 @@
 		z-index: 1;
 		white-space: nowrap;
 	}
-	/* A link or button of its own inside a cell stays pressable above the row's link. */
-	td:not(.primary) :global(:is(a, button)) {
+	/* A control of its own inside a cell stays pressable above the row's link: the same list
+	   `rowPress` leaves alone, so a dropdown or field in a row never opens the row instead. */
+	td:not(.primary) :global(:is(a, button, input, select, textarea, label, summary)) {
 		position: relative;
 		z-index: 1;
 	}
