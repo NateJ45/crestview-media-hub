@@ -7,10 +7,18 @@
 	import FilterBar from '#lib/components/ui/FilterBar.svelte';
 	import ListRow from '#lib/components/ui/ListRow.svelte';
 	import { semKeyForPath } from '#lib/semantics.js';
+	import { WORKSPACE_LABELS } from '#lib/team-focus.js';
 	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	// A per-team row names its team when the index shows more than one (DESIGN.md "Leaders' index").
+	const title = (r: (typeof data.groups)[number]['rows'][number]) =>
+		r.team ? `${r.label}, ${WORKSPACE_LABELS[r.team]}` : r.label;
+	// A place with several views says so under its lede: "Also: Series, Loop".
+	const meta = (r: (typeof data.groups)[number]['rows'][number]) =>
+		r.views.length ? `${r.lede} Also: ${r.views.join(', ')}.` : r.lede;
 
 	let q = $state('');
 	const needle = $derived(q.trim().toLowerCase());
@@ -19,7 +27,7 @@
 			.map((g) => ({
 				...g,
 				rows: needle
-					? g.rows.filter((r) => `${r.label} ${r.lede} ${g.label}`.toLowerCase().includes(needle))
+					? g.rows.filter((r) => `${title(r)} ${meta(r)} ${g.label}`.toLowerCase().includes(needle))
 					: g.rows
 			}))
 			.filter((g) => g.rows.length)
@@ -52,8 +60,8 @@
 						<!-- ListRow is the <li>: a second one here breaks the page when it wakes up. -->
 						<ListRow
 							href={r.href}
-							title={r.label}
-							meta={r.lede}
+							title={title(r)}
+							meta={meta(r)}
 							metaLines={2}
 							sem={semKeyForPath(r.href) ?? undefined}
 						/>

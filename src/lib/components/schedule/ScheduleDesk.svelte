@@ -395,7 +395,11 @@
 			{/snippet}
 		</PhoneToolbar>
 		<p class="adm-meta" data-tour="schedule-legend">
-			Open a Sunday to change it.{' '}<span class="kbd-only">Enter saves, Esc puts it back.</span>
+			Open a Sunday to change it.{' '}{#if creativeDesk}A pick saves at once, with Undo.{:else}<span
+					class="kbd-only"
+				>
+					Enter saves, Esc puts it back.
+				</span>{/if}
 			<StatusMark>Confirmed</StatusMark> means they said "I'll be there"; a name alone is not yet.
 		</p>
 
@@ -564,6 +568,7 @@
 							needed={!isCreativeSlot(k)}
 							shownValue={isCreativeSlot(k) ? (v) => v || 'Nobody' : shown}
 							onsaved={(wrote, was) => savedSlot(sel, k, wrote, was)}
+							autosave={creativeDesk}
 						/>
 						{#if warnWords(sel, k, pick).length}
 							<span class="tags">
@@ -580,6 +585,7 @@
 								showJob={false}
 								{now}
 								lead
+								freeInPicker={options[k].some((o) => 'group' in o && o.group === FREE)}
 								onfilled={(person) => edits.keep(cellKey.slot(sel.id, k), person, '')}
 							/>
 						{/if}

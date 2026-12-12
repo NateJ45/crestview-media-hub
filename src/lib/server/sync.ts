@@ -100,7 +100,7 @@ export async function notifyRealtime(env: SyncEnv, version: string): Promise<boo
  */
 export async function refreshMirror(
 	env: SyncEnv,
-	opts: { force?: boolean; who?: string } = {}
+	opts: { force?: boolean; who?: string; notify?: boolean } = {}
 ): Promise<SyncResult> {
 	const snap = await pullBase(env);
 	if (!snap) {
@@ -156,7 +156,8 @@ export async function refreshMirror(
 		people: diff.people,
 		slots: diff.slots.slice(0, 50)
 	});
-	const notified = await notifyRealtime(env, snap.version);
+	// The rebuild inside a write (`pullNow`) leaves the telling to the room's pull that follows it.
+	const notified = opts.notify === false ? false : await notifyRealtime(env, snap.version);
 	return { changed: true, version: snap.version, notified, slots: diff.slots.length };
 }
 
@@ -179,11 +180,33 @@ export async function pullBase(env: SyncEnv, now = new Date()): Promise<Snapshot
 }
 
 /**
- * Ask the realtime room to pull soon. The room runs the pull in a Durable Object alarm,
- * which has minutes of wall time (waitUntil has about 30 s, and a real snapshot takes
- * 10 to 20 s), retries on failure, and folds a burst of hooks into one pull.
+ * After a hub rota write: rebuild the mirror now, inside the request, so the next load of any
+ * screen (the leader's Schedule and Needs you, the member's Sundays and away days, the Creative
+ * grid) reads the new state (flow audit 2026-12-11, package 2: live, the room's pull landed
+ * about 12 s after a write, and with no realtime sidecar, as in local dev, never). It does not
+ * tell open screens, and a failure only logs: the write itself was already answered by
+ * `callAction`. The room's pull that follows still does everything a pull does (tells open
+ * screens, clears the public edge copy, cascades, mail) and heals a rebuild that raced another
+ * write.
+ */
+export async function pullNow(env: SyncEnv, who: string): Promise<SyncResult | null> {
+	if (!env.DB) return null;
+	try {
+		return await refreshMirror(env, { who, notify: false });
+	} catch (e) {
+		console.error('mirror rebuild after a write failed', e);
+		return null;
+	}
+}
+
+/**
+ * Called after every hub rota write (the `refresh` each write path is given): rebuild the
+ * mirror now (`pullNow`), then ask the realtime room to pull too. The room runs its pull in a
+ * Durable Object alarm, which has minutes of wall time (waitUntil has about 30 s), retries on
+ * failure, and folds a burst of writes into one pull.
  */
 export async function requestPull(env: SyncEnv, force: boolean, who: string): Promise<boolean> {
+	await pullNow(env, who);
 	if (!env.REALTIME || !env.NOTIFY_SECRET) return false;
 	try {
 		const res = await env.REALTIME.fetch('https://realtime/pull', {

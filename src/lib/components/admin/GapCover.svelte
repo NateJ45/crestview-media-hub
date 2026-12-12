@@ -31,8 +31,14 @@
 		sheet = false,
 		actions = $bindable([]),
 		ondone,
-		onfilled
+		onfilled,
+		freeInPicker = false
 	}: {
+		/** The Schedule desk's picker above already lists someone trained and free: then an empty
+		 *  cover list says nothing, rather than a red "Nobody free and trained" over that list
+		 *  (flow audit 2026-12-11). The two lists differ while who is on the Creative team is
+		 *  settled elsewhere. */
+		freeInPicker?: boolean;
 		gap: GapSlot;
 		canEdit: boolean;
 		now: number;
@@ -326,7 +332,7 @@
 					</Button>
 				</p>
 			{/if}
-		{:else if !suggested && !offered.length}
+		{:else if !suggested && !offered.length && !freeInPicker}
 			<p class="none">Nobody free and trained. Ask around, or train someone.</p>
 		{/if}
 	{/if}
