@@ -4,11 +4,17 @@
 	// (a later step), then collapsible categories (This Sunday, each team, Leaders, Everyone, and a
 	// closed "Other teams" for rooms a leader may read without being on that team). A row is a glyph
 	// (# for a room, a lock for leaders only, a calendar for a Sunday crew), the name, and a neutral
-	// count when unread (never red, never the only signal: the name goes bold with a small notch and
-	// the words are read out). A collapsed category still shows its open and unread rooms.
+	// mark when unread (never red, never the only signal: the name goes bold with a small notch and a
+	// dot, and the words are read out). Chat parity, package 3 (2026-12-12): a name with an
+	// @ count is separate from plain unread; a pencil marks a room with a draft; a muted room reads
+	// quieter with a struck bell; folded categories are the person's own in D1 (nav_groups); "New
+	// mentions" and "New unreads" pills appear at the top or bottom of the rail when such a room is
+	// out of view; a direct message shows its last words and a hide button; and the whole list is
+	// one Tab stop that arrow keys move through (chat-keys.ts). A collapsed category still shows
+	// its open and unread rooms.
 	// A + on a category heading opens "Create a room", only where this person may make one (the
 	// server's `mayCreate`; `createRoom` re-checks). The person's own panel sits at the foot.
-	import type { Snippet } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
 	import {
@@ -33,7 +39,9 @@
 	import { presence } from '#lib/chat-presence.svelte.js';
 	import type { DmItem } from '#lib/chat-ui.js';
 	import RoomActions from './RoomActions.svelte';
-	import { withMarks } from '#lib/chat-marks.svelte.js';
+	import { hasDraft, withMarks } from '#lib/chat-marks.svelte.js';
+	import { rove } from '#lib/chat-keys.js';
+	import { muted } from '#lib/chat-prefs.js';
 	import { contextMenu, linkMenu } from '../ui/context-menu.svelte.js';
 
 	type Place = TeamId | 'everyone';
@@ -72,12 +80,25 @@
 	const path = $derived(page.url.pathname);
 	const current = (id: string) => page.params.room === id;
 
-	// Categories start open; "Other teams" starts shut. Kept for this visit only.
-	let shut = $state<Record<string, boolean>>({ other: true });
-	const toggle = (k: string) => (shut = { ...shut, [k]: !shut[k] });
+	// Categories start open; "Other teams" starts shut. A fold is the person's own choice, kept in D1
+	// (nav_groups, "chat:<key>"), never in this browser; `folded` is what they changed this visit.
+	const stored = $derived((page.data as { navGroups?: Record<string, boolean> }).navGroups ?? {});
+	let folded = $state<Record<string, boolean>>({});
+	const isShut = (k: string) =>
+		k in folded ? folded[k] : `chat:${k}` in stored ? !stored[`chat:${k}`] : k === 'other';
+	function toggle(k: string) {
+		const shutNow = !isShut(k);
+		folded = { ...folded, [k]: shutNow };
+		void fetch('/my/nav/group', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ group: `chat:${k}`, open: !shutNow })
+		}).catch(() => {});
+	}
 	const visible = (k: string, list: RoomItem[]) =>
-		shut[k] ? list.filter((r) => r.unread > 0 || current(r.id)) : list;
-	const unreadIn = (list: RoomItem[]) => list.reduce((n, r) => n + r.unread, 0);
+		isShut(k) ? list.filter((r) => (r.unread > 0 && !muted(r.muteUntil)) || current(r.id)) : list;
+	const unreadIn = (list: RoomItem[]) =>
+		list.reduce((n, r) => n + (muted(r.muteUntil) ? 0 : r.unread), 0);
 
 	// Where a category's + makes a room: its own team, or Everyone.
 	const placeOf = (key: string): Place | null =>
@@ -92,10 +113,70 @@
 	// Right-click or a long press on a room or a person (DESIGN.md "Context menus"): the one
 	// conversation menu, shared with the Messages list (`RoomActions`).
 	let acts = $state<RoomActions>();
-	type Row = { id: string; unread: number; pinned?: boolean };
+	type Row = { id: string; unread: number; pinned?: boolean; muteUntil?: string };
 	const roomMenu = (r: Row, label: string, dm = false) => acts?.menu(r, label, dm) ?? null;
 
 	// "9:30 am · Sun, Dec 6", and "Read only" once its pack down is over.
+	/** A direct message's second line: who is in a group, then its last words (this person's own view). */
+	const dmLine = (d: DmItem) =>
+		[
+			d.group ? `${d.people.length + 1} people` : '',
+			d.preview || (!d.group ? (d.people[0]?.status ?? '') : '')
+		]
+			.filter(Boolean)
+			.join(' · ');
+	// "New mentions" and "New unreads": a pill at the top or bottom of the list while a room that
+	// names you (or has something new) is scrolled out of view; pressing it scrolls to the nearest.
+	let scroller = $state<HTMLElement>();
+	const none = { unread: false, mention: false };
+	let above = $state({ ...none });
+	let below = $state({ ...none });
+	function measure() {
+		const box = scroller;
+		if (!box) return;
+		const view = box.getBoundingClientRect();
+		const up = { ...none };
+		const down = { ...none };
+		for (const el of box.querySelectorAll<HTMLElement>('[data-rail-unread], [data-rail-mention]')) {
+			const r = el.getBoundingClientRect();
+			if (!r.height) continue; // folded away: not on screen
+			const side = r.bottom <= view.top + 4 ? up : r.top >= view.bottom - 4 ? down : null;
+			if (!side) continue;
+			side.unread = true;
+			if (el.hasAttribute('data-rail-mention')) side.mention = true;
+		}
+		if (up.unread !== above.unread || up.mention !== above.mention) above = up;
+		if (down.unread !== below.unread || down.mention !== below.mention) below = down;
+	}
+	function reach(edge: 'up' | 'down', kind: 'mention' | 'unread') {
+		const box = scroller;
+		if (!box) return;
+		const view = box.getBoundingClientRect();
+		const rows = [...box.querySelectorAll<HTMLElement>(`[data-rail-${kind}]`)].filter((el) => {
+			const r = el.getBoundingClientRect();
+			return r.height && (edge === 'up' ? r.bottom <= view.top + 4 : r.top >= view.bottom - 4);
+		});
+		const to = edge === 'up' ? rows.at(-1) : rows[0];
+		const calm =
+			typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+		to?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+		to?.focus({ preventScroll: true });
+	}
+	$effect(() => {
+		void grouped;
+		void listed;
+		void folded;
+		void stored;
+		void tick().then(measure);
+	});
+	$effect(() => {
+		const box = scroller;
+		if (!box || typeof ResizeObserver === 'undefined') return;
+		const watch = new ResizeObserver(measure);
+		watch.observe(box);
+		return () => watch.disconnect();
+	});
+
 	const crewWhen = (s: NonNullable<RoomItem['sunday']>) =>
 		[s.time ? withAmPm(s.time) : null, dayDate(s.date), s.phase === 'over' ? 'Read only' : null]
 			.filter(Boolean)
@@ -112,10 +193,45 @@
 	<span class="count">{n}<span class="visually-hidden"> unread</span></span>
 {/snippet}
 
+<!-- Plain unread: a dot beside the bold name (the number is for screen readers and the tooltip). -->
+{#snippet fresh(n: number)}
+	<span class="fresh" title="{n} unread">
+		<span class="fdot" aria-hidden="true"></span><span class="visually-hidden">{n} unread</span>
+	</span>
+{/snippet}
+
+<!-- Unread that names this person: its own accent count, apart from plain unread. -->
+{#snippet ment(n: number)}
+	<span class="ment">
+		<span aria-hidden="true">@</span>{n}<span class="visually-hidden">
+			{n === 1 ? 'mention' : 'mentions'}
+		</span>
+	</span>
+{/snippet}
+
+{#snippet marks(r: { id: string; draft?: boolean; muteUntil?: string })}
+	{#if hasDraft(r) && !current(r.id)}
+		<span class="mark" title="You have a draft here">
+			<Icon name="edit" size={14} /><span class="visually-hidden">Draft</span>
+		</span>
+	{/if}
+	{#if muted(r.muteUntil)}
+		<span class="mark" title="Muted">
+			<Icon name="bell-off" size={14} /><span class="visually-hidden">Muted</span>
+		</span>
+	{/if}
+{/snippet}
+
 {#snippet row(r: RoomItem)}
+	{@const mut = muted(r.muteUntil)}
+	{@const news = r.unread > 0 && !mut}
+	{@const at = mut ? 0 : (r.mentions ?? 0)}
 	<a
 		class="item"
-		class:unread={r.unread > 0}
+		class:unread={news}
+		class:mut
+		data-rail-unread={news ? '' : undefined}
+		data-rail-mention={at > 0 ? '' : undefined}
 		href={roomHref(r.id)}
 		aria-current={current(r.id) ? 'page' : undefined}
 		use:contextMenu={() => roomMenu(r, r.sunday?.service ?? r.ask?.who ?? r.label)}
@@ -134,7 +250,8 @@
 		{:else}
 			<span class="name">{r.label}</span>
 		{/if}
-		{#if r.unread > 0}{@render count(r.unread)}{/if}
+		{@render marks(r)}
+		{#if at > 0}{@render ment(at)}{:else if news}{@render fresh(r.unread)}{/if}
 	</a>
 	{#if page.data.voice}<VoicePeople room={r.id} />{/if}
 {/snippet}
@@ -151,13 +268,13 @@
 			<button
 				type="button"
 				class="disc"
-				aria-expanded={!shut[key]}
+				aria-expanded={!isShut(key)}
 				aria-controls={shown.length ? `rg-${key}` : undefined}
 				onclick={() => toggle(key)}
 			>
-				<span class="chev" class:open={!shut[key]}><Icon name="chevron" size={12} /></span>
+				<span class="chev" class:open={!isShut(key)}><Icon name="chevron" size={12} /></span>
 				<span class="dl">{label}</span>
-				{#if shut[key] && unreadIn(list) > shown.reduce((n, r) => n + r.unread, 0)}
+				{#if isShut(key) && unreadIn(list) > shown.reduce((n, r) => n + (muted(r.muteUntil) ? 0 : r.unread), 0)}
 					{@render count(unreadIn(list))}
 				{/if}
 			</button>
@@ -167,7 +284,7 @@
 				</span>
 			{/if}
 		</div>
-		{#if !shut[key] && note}<p class="quiet">{note}</p>{/if}
+		{#if !isShut(key) && note}<p class="quiet">{note}</p>{/if}
 		{#if shown.length}
 			<ul id="rg-{key}" transition:expand>
 				{#each shown as r (r.id)}
@@ -179,162 +296,205 @@
 {/snippet}
 
 <nav class="rail" aria-label="Chat rooms" data-tour="chat-rail">
-	<div class="scroll">
-		<div class="top" class:ph-off={area !== null}>
-			<h1 class="title">Chat</h1>
-			<button type="button" class="jump" onclick={onjump}>
-				<Icon name="search" size={16} />
-				<span class="jw">Browse rooms</span>
-				<kbd class="kbd-only">Ctrl K</kbd>
-			</button>
-		</div>
+	<div class="body">
+		<div
+			class="scroll"
+			bind:this={scroller}
+			onscroll={measure}
+			use:rove={{ items: '.jump, a.item, button.disc', extra: '.add button, .rowhide button' }}
+		>
+			<div class="top" class:ph-off={area !== null}>
+				<h1 class="title">Chat</h1>
+				<button type="button" class="jump" onclick={onjump}>
+					<Icon name="search" size={16} />
+					<span class="jw">Browse rooms</span>
+					<kbd class="kbd-only">Ctrl K</kbd>
+				</button>
+			</div>
 
-		<ul class="fixed" class:ph-off={off('you')}>
-			<li>
-				<a
-					class="item"
-					href={MENTIONS_HREF}
-					aria-current={path === MENTIONS_HREF ? 'page' : undefined}
-					use:contextMenu={() => linkMenu('Mentions and replies', MENTIONS_HREF)}
-				>
-					<span class="glyph" aria-hidden="true"><Icon name="bell" size={18} /></span>
-					<span class="name">Mentions and replies</span>
-				</a>
-			</li>
-			<li>
-				<a
-					class="item"
-					href={SAVED_HREF}
-					aria-current={path === SAVED_HREF ? 'page' : undefined}
-					use:contextMenu={() => linkMenu('Saved messages', SAVED_HREF)}
-				>
-					<span class="glyph" aria-hidden="true"><Icon name="star" size={18} /></span>
-					<span class="name">Saved messages</span>
-				</a>
-			</li>
-			{#if mayAsk}
+			<ul class="fixed" class:ph-off={off('you')}>
 				<li>
 					<a
 						class="item"
-						class:unread={(grouped.ask?.unread ?? 0) > 0}
-						href={grouped.ask ? roomHref(grouped.ask.id) : ASK_HREF}
-						aria-current={(grouped.ask && current(grouped.ask.id)) || path === ASK_HREF
-							? 'page'
-							: undefined}
-						data-tour="chat-ask"
+						href={MENTIONS_HREF}
+						aria-current={path === MENTIONS_HREF ? 'page' : undefined}
+						use:contextMenu={() => linkMenu('Mentions and replies', MENTIONS_HREF)}
 					>
-						<span class="glyph" aria-hidden="true"><Icon name="shield" size={18} /></span>
-						<span class="name two">
-							<span class="svc">Ask the leaders</span>
-							<span class="when">Only the leaders can read it</span>
-						</span>
-						{#if (grouped.ask?.unread ?? 0) > 0}{@render count(grouped.ask?.unread ?? 0)}{/if}
+						<span class="glyph" aria-hidden="true"><Icon name="bell" size={18} /></span>
+						<span class="name">Mentions and replies</span>
 					</a>
 				</li>
-			{/if}
-		</ul>
-
-		{@render dms?.()}
-
-		{#if directs}
-			<section class="group" class:ph-off={area !== null} aria-labelledby="rg-dm-h">
-				<div class="cat">
-					<button
-						type="button"
-						class="disc"
-						aria-expanded={!shut.dm}
-						aria-controls="rg-dm"
-						onclick={() => toggle('dm')}
+				<li>
+					<a
+						class="item"
+						href={SAVED_HREF}
+						aria-current={path === SAVED_HREF ? 'page' : undefined}
+						use:contextMenu={() => linkMenu('Saved messages', SAVED_HREF)}
 					>
-						<span class="chev" class:open={!shut.dm}><Icon name="chevron" size={12} /></span>
-						<span class="dl" id="rg-dm-h">Direct messages</span>
-					</button>
-					<span class="add">
-						<IconButton icon="plus" label="New message" onclick={() => (startOpen = true)} />
-					</span>
-				</div>
-				<ul id="rg-dm">
+						<span class="glyph" aria-hidden="true"><Icon name="star" size={18} /></span>
+						<span class="name">Saved messages</span>
+					</a>
+				</li>
+				{#if mayAsk}
 					<li>
 						<a
 							class="item"
-							href={dmPath}
-							aria-current={path === dmPath ? 'page' : undefined}
-							use:contextMenu={() => linkMenu('All conversations', dmPath)}
+							class:unread={(grouped.ask?.unread ?? 0) > 0}
+							href={grouped.ask ? roomHref(grouped.ask.id) : ASK_HREF}
+							aria-current={(grouped.ask && current(grouped.ask.id)) || path === ASK_HREF
+								? 'page'
+								: undefined}
+							data-tour="chat-ask"
 						>
-							<span class="glyph" aria-hidden="true"><Icon name="chat" size={18} /></span>
-							<span class="name">All conversations</span>
-						</a>
-					</li>
-					{#each shut.dm ? listed.filter((d) => d.unread > 0 || current(d.id)) : listed as d (d.id)}
-						{@const one = !d.group ? d.people[0] : null}
-						<li transition:expand>
-							<a
-								class="item dm"
-								class:unread={d.unread > 0}
-								href={roomHref(d.id)}
-								aria-current={current(d.id) ? 'page' : undefined}
-								use:contextMenu={() => roomMenu(d, d.label, true)}
-							>
-								{#if one}
-									<ChatAvatar
-										name={one.first}
-										pid={one.pid}
-										size="sm"
-										presence={presence.of(one.pid)}
-									/>
-								{:else}
-									<span class="glyph grp" aria-hidden="true"><Icon name="team" size={18} /></span>
-								{/if}
-								<span class="name two">
-									<span class="svc">{d.label}</span>
-									{#if d.group}<span class="when">{d.people.length + 1} people</span>{/if}
-								</span>
-								{#if d.unread > 0}{@render count(d.unread)}{/if}
-							</a>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-
-		{#each grouped.groups as g (g.key)}
-			{@render category(g.key, g.label, g.rooms)}
-		{/each}
-		<!-- Everyone has no rooms yet, but this person may start one: an empty heading with its +. -->
-		{#if placeOf('everyone') && !grouped.groups.some((g) => g.key === 'everyone')}
-			{@render category('everyone', 'Everyone', [])}
-		{/if}
-		{#if grouped.other.length}
-			{@render category('other', 'Other teams', grouped.other, 'Leaders can read these.')}
-		{/if}
-
-		{#if manage || can(page.data.myRoles, 'chat.oversee')}
-			<ul class="tail" class:ph-off={off('you')}>
-				{#if manage}
-					<li>
-						<a
-							class="item"
-							href="/my/chat/settings/rooms"
-							aria-current={path.startsWith('/my/chat/settings') ? 'page' : undefined}
-						>
-							<span class="glyph" aria-hidden="true"><Icon name="sliders" size={18} /></span>
-							<span class="name two">
-								<span class="svc">Manage rooms</span>
-								<span class="when">Make a room or archive one</span>
-							</span>
-						</a>
-					</li>
-				{/if}
-				{#if can(page.data.myRoles, 'chat.oversee')}
-					<li>
-						<a class="item" href="/admin/chat">
 							<span class="glyph" aria-hidden="true"><Icon name="shield" size={18} /></span>
-							<span class="name">Chat oversight</span>
+							<span class="name two">
+								<span class="svc">Ask the leaders</span>
+								<span class="when">Only the leaders can read it</span>
+							</span>
+							{#if (grouped.ask?.unread ?? 0) > 0}{@render count(grouped.ask?.unread ?? 0)}{/if}
 						</a>
 					</li>
 				{/if}
 			</ul>
-		{/if}
+
+			{@render dms?.()}
+
+			{#if directs}
+				<section class="group" class:ph-off={area !== null} aria-labelledby="rg-dm-h">
+					<div class="cat">
+						<button
+							type="button"
+							class="disc"
+							aria-expanded={!isShut('dm')}
+							aria-controls="rg-dm"
+							onclick={() => toggle('dm')}
+						>
+							<span class="chev" class:open={!isShut('dm')}><Icon name="chevron" size={12} /></span>
+							<span class="dl" id="rg-dm-h">Direct messages</span>
+						</button>
+						<span class="add">
+							<IconButton icon="plus" label="New message" onclick={() => (startOpen = true)} />
+						</span>
+					</div>
+					<ul id="rg-dm">
+						<li>
+							<a
+								class="item"
+								href={dmPath}
+								aria-current={path === dmPath ? 'page' : undefined}
+								use:contextMenu={() => linkMenu('All conversations', dmPath)}
+							>
+								<span class="glyph" aria-hidden="true"><Icon name="chat" size={18} /></span>
+								<span class="name">All conversations</span>
+							</a>
+						</li>
+						{#each isShut('dm') ? listed.filter((d) => (d.unread > 0 && !muted(d.muteUntil)) || current(d.id)) : listed as d (d.id)}
+							{@const one = !d.group ? d.people[0] : null}
+							{@const mut = muted(d.muteUntil)}
+							{@const news = d.unread > 0 && !mut}
+							{@const line = dmLine(d)}
+							<li class="dmli" transition:expand>
+								<a
+									class="item dm"
+									class:unread={news}
+									class:mut
+									data-rail-unread={news ? '' : undefined}
+									href={roomHref(d.id)}
+									aria-current={current(d.id) ? 'page' : undefined}
+									use:contextMenu={() => roomMenu(d, d.label, true)}
+								>
+									{#if one}
+										<ChatAvatar
+											name={one.first}
+											pid={one.pid}
+											size="sm"
+											presence={presence.of(one.pid)}
+										/>
+									{:else}
+										<span class="faces" aria-hidden="true">
+											{#each d.people.slice(0, 2) as p, i (p.pid)}
+												<span class="face f{i}">
+													<ChatAvatar name={p.first} pid={p.pid} size="xs" />
+												</span>
+											{:else}
+												<span class="glyph grp"><Icon name="team" size={18} /></span>
+											{/each}
+										</span>
+									{/if}
+									<span class="name two">
+										<span class="svc">{d.label}</span>
+										{#if line}<span class="when">{line}</span>{/if}
+									</span>
+									{@render marks(d)}
+									{#if news}{@render fresh(d.unread)}{/if}
+								</a>
+								<span class="rowhide">
+									<IconButton
+										icon="eye-off"
+										label="Hide the conversation with {d.label}"
+										onclick={() => acts?.hide(d.id)}
+									/>
+								</span>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
+
+			{#each grouped.groups as g (g.key)}
+				{@render category(g.key, g.label, g.rooms)}
+			{/each}
+			<!-- Everyone has no rooms yet, but this person may start one: an empty heading with its +. -->
+			{#if placeOf('everyone') && !grouped.groups.some((g) => g.key === 'everyone')}
+				{@render category('everyone', 'Everyone', [])}
+			{/if}
+			{#if grouped.other.length}
+				{@render category('other', 'Other teams', grouped.other, 'Leaders can read these.')}
+			{/if}
+
+			{#if manage || can(page.data.myRoles, 'chat.oversee')}
+				<ul class="tail" class:ph-off={off('you')}>
+					{#if manage}
+						<li>
+							<a
+								class="item"
+								href="/my/chat/settings/rooms"
+								aria-current={path.startsWith('/my/chat/settings') ? 'page' : undefined}
+							>
+								<span class="glyph" aria-hidden="true"><Icon name="sliders" size={18} /></span>
+								<span class="name two">
+									<span class="svc">Manage rooms</span>
+									<span class="when">Make a room or archive one</span>
+								</span>
+							</a>
+						</li>
+					{/if}
+					{#if can(page.data.myRoles, 'chat.oversee')}
+						<li>
+							<a class="item" href="/admin/chat">
+								<span class="glyph" aria-hidden="true"><Icon name="shield" size={18} /></span>
+								<span class="name">Chat oversight</span>
+							</a>
+						</li>
+					{/if}
+				</ul>
+			{/if}
+		</div>
+		{#each ['up', 'down'] as edge (edge)}
+			{@const p = edge === 'up' ? above : below}
+			{#if p.unread}
+				<button
+					type="button"
+					class="pill {edge}"
+					class:ment={p.mention}
+					onclick={() => reach(edge as 'up' | 'down', p.mention ? 'mention' : 'unread')}
+					transition:expand
+				>
+					<Icon name={edge === 'up' ? 'arrow-up' : 'arrow-down'} size={14} />
+					{p.mention ? 'New mentions' : 'New unreads'}
+				</button>
+			{/if}
+		{/each}
 	</div>
 
 	{#if page.data.voice}<VoiceBar />{/if}
@@ -350,6 +510,13 @@
 		display: flex;
 		flex-direction: column;
 		flex: 1;
+		min-height: 0;
+	}
+	.body {
+		position: relative;
+		flex: 1;
+		display: flex;
+		flex-direction: column;
 		min-height: 0;
 	}
 	.scroll {
@@ -571,6 +738,98 @@
 		font-size: var(--t-xs);
 		font-weight: var(--w-semi);
 	}
+	/* A muted room reads quieter (the lightest text the kit allows) with its struck bell. */
+	.item.mut,
+	.item.mut .glyph {
+		color: var(--ink3);
+	}
+	.item.mut:hover,
+	.item.mut[aria-current='page'] {
+		color: var(--ink);
+	}
+	.mark {
+		flex: none;
+		display: inline-grid;
+		color: var(--ink2);
+	}
+	.fresh {
+		flex: none;
+		display: inline-grid;
+		place-items: center;
+		width: var(--s-3);
+		height: var(--s-3);
+	}
+	.fdot {
+		width: var(--s-2);
+		height: var(--s-2);
+		border-radius: var(--r-pill);
+		background: var(--ink);
+	}
+	/* Unread that names you: a count of its own, in the button colours (never red: red is status). */
+	.ment {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		min-width: var(--s-5);
+		height: var(--s-5);
+		padding: 0 var(--s-1h);
+		border-radius: var(--r-pill);
+		background: var(--btn);
+		color: var(--btnink);
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
+		font-variant-numeric: tabular-nums;
+		line-height: var(--lh-none);
+		letter-spacing: normal;
+		text-transform: none;
+	}
+	.dmli {
+		position: relative;
+	}
+	/* A direct message's hide button shows on hover and keyboard focus, and always under a finger. */
+	.rowhide {
+		position: absolute;
+		inset-inline-end: var(--s-1);
+		top: 50%;
+		display: inline-grid;
+		color: var(--ink2);
+		opacity: 0;
+		transform: translateY(-50%);
+		transition: opacity var(--dur-1) var(--ease-out);
+	}
+	.dmli:hover .rowhide,
+	.dmli:focus-within .rowhide {
+		opacity: 1;
+	}
+	.dmli:hover .fresh,
+	.dmli:hover .ment,
+	.dmli:focus-within .fresh {
+		visibility: hidden;
+	}
+	/* Two faces overlapped for a group, in the one 32px square a single face takes. */
+	.faces {
+		position: relative;
+		flex: none;
+		width: var(--s-8);
+		height: var(--s-8);
+	}
+	.face {
+		position: absolute;
+		display: inline-grid;
+		border-radius: var(--r-pill);
+		box-shadow: 0 0 0 var(--ring-w-2) var(--page);
+	}
+	.face.f0 {
+		inset-block-start: 0;
+		inset-inline-start: 0;
+	}
+	.face.f1 {
+		inset-block-end: 0;
+		inset-inline-end: 0;
+	}
+	.faces .glyph.grp {
+		width: var(--s-8);
+	}
 	.count {
 		flex: none;
 		display: grid;
@@ -588,6 +847,42 @@
 		letter-spacing: normal;
 		text-transform: none;
 	}
+	/* "New mentions" and "New unreads": a pill over the list's edge while one is out of view. */
+	.pill {
+		position: absolute;
+		inset-inline: 0;
+		z-index: var(--z-sticky);
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		width: max-content;
+		margin-inline: auto;
+		min-height: var(--s-8);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--ink);
+		color: var(--card);
+		box-shadow: var(--shadow);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		cursor: pointer;
+	}
+	.pill.ment {
+		background: var(--btn);
+		color: var(--btnink);
+	}
+	.pill.up {
+		top: var(--s-2);
+	}
+	.pill.down {
+		bottom: var(--s-2);
+	}
+	.pill:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: 2px; /* raw-ok: the ring clears the pill */
+	}
 	.quiet {
 		margin: 0;
 		padding: 0 var(--s-2);
@@ -603,6 +898,16 @@
 		.disc,
 		.jump {
 			min-height: var(--tap);
+		}
+		.rowhide {
+			opacity: 1;
+		}
+		.item.dm {
+			padding-inline-end: var(--tap);
+		}
+		.dmli:hover .fresh,
+		.dmli:hover .ment {
+			visibility: visible;
 		}
 	}
 	/* A phone: the list is the whole screen, so rows grow and the heading shows. */
@@ -630,7 +935,8 @@
 	@media (prefers-reduced-motion: reduce) {
 		.chev,
 		.item,
-		.jump {
+		.jump,
+		.rowhide {
 			transition: none;
 		}
 	}

@@ -11,8 +11,9 @@
 	import { toast } from '#lib/toast.svelte.js';
 	import { toastsAfter } from '#lib/chat-me.js';
 	import { tabTitle } from '#lib/chat-tab-title.js';
+	import { setMentionMark } from '#lib/chat-favicon.js';
 
-	let { unread = 0 }: { unread?: number } = $props();
+	let { unread = 0, mentions = 0 }: { unread?: number; mentions?: number } = $props();
 
 	const POLL_MS = 45_000;
 	const QUIET = ['/my/live', '/my/here', '/my/checklist', '/my/chat'];
@@ -85,5 +86,11 @@
 	$effect(() => {
 		const base = document.title.replace(/^\(\d+\+?\)\s+/, '');
 		document.title = tabTitle(base, unread);
+	});
+
+	// The tab's icon wears a dot while something names this person (beside the title's count).
+	$effect(() => {
+		void setMentionMark(mentions > 0);
+		return () => void setMentionMark(false);
 	});
 </script>

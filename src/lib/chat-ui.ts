@@ -15,11 +15,15 @@ export interface DmItem {
 	lastAt?: string | null;
 	/** "You: ..." or "Pat: ..." for the newest message; empty before the first. */
 	preview?: string;
-	people: { pid: string; name: string; first: string }[];
+	people: { pid: string; name: string; first: string; status?: string }[];
 	/** This person pinned it to the top of their own list. */
 	pinned?: boolean;
 	/** This person hid it and nobody has written in it since. */
 	hidden?: boolean;
+	/** The person's own mute: an ISO time or 'forever' (sent only while it holds). */
+	muteUntil?: string;
+	/** Unsent words are saved for it (the person's own draft). */
+	draft?: boolean;
 }
 
 /** One round tile in the phone's places strip (`PlacesStrip`). */
@@ -53,6 +57,12 @@ export interface RoomItem {
 	ask?: { mine: boolean; waiting: boolean; who: string };
 	/** This person pinned it: it leads their rail in a "Pinned" group. */
 	pinned?: boolean;
+	/** Unread messages that name this person: a part of `unread`. */
+	mentions?: number;
+	/** The person's own mute: an ISO time or 'forever' (sent only while it holds). */
+	muteUntil?: string;
+	/** Unsent words are saved for it (the person's own draft). */
+	draft?: boolean;
 }
 
 /** One picture in the viewer (step 5): the room's pictures in order, first names only. */

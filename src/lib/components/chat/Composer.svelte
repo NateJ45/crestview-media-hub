@@ -39,6 +39,7 @@
 	} from '#lib/chat-suggest.js';
 	import type { RoomItem, Shelf } from '#lib/chat-ui.js';
 	import { saveDraft } from '#lib/chat-me.js';
+	import { draftMarks } from '#lib/chat-marks.svelte.js';
 	import { roomMemory } from '#lib/chat-instant-client.js';
 	import { preparePicture } from '#lib/chat-picture.js';
 	import { coarsePointer } from '#lib/chat-ui.js';
@@ -83,7 +84,8 @@
 		mayRoom = false,
 		commands = false,
 		ownDrop = true,
-		onedit
+		onedit,
+		ontype
 	}: {
 		/** Send words, as a reply to `ref` when the person picked Reply on a message. */
 		onsend: (body: string, ref: number | null) => Promise<SendResult>;
@@ -130,6 +132,8 @@
 		ownDrop?: boolean;
 		/** Up arrow in an empty bar: open the person's last message for editing; true when it did. */
 		onedit?: () => boolean;
+		/** The field holds words (true) or was emptied (false): the typing indicator's signal. */
+		ontype?: (typing: boolean) => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -161,6 +165,7 @@
 		// The tab's room memory shows this room again from a copy (chat-instant.ts): tell it what
 		// the field holds now, so coming back never puts older words in it.
 		roomMemory?.draft(room, now);
+		draftMarks.set(room, now.trim() !== '');
 		untrack(() => {
 			clearTimeout(timer);
 			if (now === saved) return;
@@ -411,6 +416,8 @@
 	function typed(e: Event) {
 		resize();
 		sync();
+		// A command ("/...") is not a message being written: it says nothing to the room.
+		ontype?.(!!field && field.value.trim() !== '' && !field.value.startsWith('/'));
 		const ie = e as InputEvent;
 		if (field && ie.inputType === 'insertText' && ie.data === ' ') {
 			const t = turnEmoticon(field.value, field.selectionStart);
