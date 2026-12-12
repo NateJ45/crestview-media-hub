@@ -37,6 +37,10 @@ export function homePage(): PageMeta {
 				knockout: 'Make Sunday happen',
 				video: 'media:hub-hero-16x9-v2',
 				videoTall: 'media:hub-hero-9x16-v2',
+				chapters: 'teams',
+				chapterAv: 'media:hub-hero-16x9-v2',
+				chapterCreative: 'media:creative-hero-16x9-v2',
+				chapterWorship: 'media:life-clip-choir-row',
 				stills: [
 					mediaRef(photos.hero),
 					'media:creative-lowlight-band',

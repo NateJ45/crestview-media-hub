@@ -169,7 +169,18 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 				['reel'],
 				later(items('stills', 'Pictures for the reel (up to 8)', [photo('photo', 'Picture')], 8))
 			),
-			styled(['reel'], later(sel('jobs', 'Strip of the AV jobs under it', ['show', 'hide'])))
+			styled(['reel'], later(sel('jobs', 'Strip of the AV jobs under it', ['show', 'hide']))),
+			styled(['film'], later(sel('chapters', 'Team strip at the foot', ['teams', 'none'], true))),
+			styled(
+				['film'],
+				video(
+					'chapterAv',
+					'Chapter clip, AV Team',
+					'A wide clip from Pictures. The chapters need all three clips; otherwise the single film plays.'
+				)
+			),
+			styled(['film'], video('chapterCreative', 'Chapter clip, Creative team')),
+			styled(['film'], video('chapterWorship', 'Chapter clip, Worship'))
 		]
 	},
 	jobCards: {
