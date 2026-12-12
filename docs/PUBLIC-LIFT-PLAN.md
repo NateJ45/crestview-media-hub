@@ -8,19 +8,19 @@ Earlier decisions that still hold: no knockout words, zoom runway, pin or snap o
 
 Each session updates its own row in its own pull request.
 
-| Step | What                               | PR                                                              | State       |
-| ---- | ---------------------------------- | --------------------------------------------------------------- | ----------- |
-| 1    | Home hero team strip               | [#784](https://github.com/NateJ45/crestview-media-hub/pull/784) | done        |
-| 2    | Closing and footer                 | [#786](https://github.com/NateJ45/crestview-media-hub/pull/786) | done        |
-| 3    | Numbers band on home               | [#790](https://github.com/NateJ45/crestview-media-hub/pull/790) | done        |
-| 4    | Voices on home                     | [#797](https://github.com/NateJ45/crestview-media-hub/pull/797) | done        |
-| 5    | Teams block in colour              | [#802](https://github.com/NateJ45/crestview-media-hub/pull/802) | done        |
-| 6    | "Why it matters" with pictures     | [#807](https://github.com/NateJ45/crestview-media-hub/pull/807) | done        |
-| 7    | A year, indexed                    | [#811](https://github.com/NateJ45/crestview-media-hub/pull/811) | done        |
-| 8    | Watch and Learn as their own pages | [#817](https://github.com/NateJ45/crestview-media-hub/pull/817) | done        |
-| 9    | AV page as a control room          | [#818](https://github.com/NateJ45/crestview-media-hub/pull/818) | done        |
-| 10   | Creative page as a portfolio       | [#826](https://github.com/NateJ45/crestview-media-hub/pull/826) | done        |
-| 11   | Worship page as a music programme  |                                                                 | not started |
+| Step | What                               | PR                                                              | State |
+| ---- | ---------------------------------- | --------------------------------------------------------------- | ----- |
+| 1    | Home hero team strip               | [#784](https://github.com/NateJ45/crestview-media-hub/pull/784) | done  |
+| 2    | Closing and footer                 | [#786](https://github.com/NateJ45/crestview-media-hub/pull/786) | done  |
+| 3    | Numbers band on home               | [#790](https://github.com/NateJ45/crestview-media-hub/pull/790) | done  |
+| 4    | Voices on home                     | [#797](https://github.com/NateJ45/crestview-media-hub/pull/797) | done  |
+| 5    | Teams block in colour              | [#802](https://github.com/NateJ45/crestview-media-hub/pull/802) | done  |
+| 6    | "Why it matters" with pictures     | [#807](https://github.com/NateJ45/crestview-media-hub/pull/807) | done  |
+| 7    | A year, indexed                    | [#811](https://github.com/NateJ45/crestview-media-hub/pull/811) | done  |
+| 8    | Watch and Learn as their own pages | [#817](https://github.com/NateJ45/crestview-media-hub/pull/817) | done  |
+| 9    | AV page as a control room          | [#818](https://github.com/NateJ45/crestview-media-hub/pull/818) | done  |
+| 10   | Creative page as a portfolio       | [#826](https://github.com/NateJ45/crestview-media-hub/pull/826) | done  |
+| 11   | Worship page as a music programme  | [#833](https://github.com/NateJ45/crestview-media-hub/pull/833) | done  |
 
 **Reversed by Nathan on 2026-12-12 (do not bring these back).** After looking at the live home page he asked for four rollbacks: step 3's numbers band is off home (the `figures` block type stays in code), step 6's growing pictures are gone and "Why it matters" is back to its earlier look (the sticky stage with dimmed photos and the column hand-off), step 7's year section ("A year at Crestview", with its index) is off home (block type, `index` option and `EVENT_INFO` stay for other pages), and step 2's clear strip of photo above the closing words is gone: the photograph covers the whole closing band again with the dark gradient on the left and the form on its card on the right. The footer wordmark stays as step 2 left it. Later steps must not re-add any of these to home.
 
@@ -104,6 +104,7 @@ Each session updates its own row in its own pull request.
 
 - Change: laid out like a concert programme. Band and choir as two billed line-ups of parts (instruments and voices, never names). The week's rhythm (rehearsal, sound check, Sunday) as a dated running order on ruled rows. Warm and typographic, in the worship colour. The "Three ways in" plain boxes go, and there is no shared photo gallery section.
 - `/worship` stays always public.
+- Built 2026-12-12: a cover hero (photograph across the section, dark gradient on the left, the band and the choir named at once), `lineups` (two billed line-ups of parts), `runningOrder` (the week on ruled rows, service times from the rota), one clips strip; no gallery, no numbered index, no giant figures. DESIGN.md "Worship programme page".
 - Starting points: No Art `605dd7fe3a404f7ca114cdbdbe23ef76`, Radical Face `YiJjpuxhw3jTg9w6J4r6hI`, Pacôme Pertant `d58d9ab559864605a9fcae1311ee4997`, Paul Kalkbrenner `c49ce6d11a77496c9976bf460e79664d`.
 
 ## Waiting on Nathan

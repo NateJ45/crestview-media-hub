@@ -195,6 +195,30 @@ export const BLOCK_PICTURES: Record<BlockType, { group: PictureGroup; shapes: Sh
 			['line', 28, 9, 12, 2]
 		]
 	},
+	lineups: {
+		group: 'words',
+		shapes: [
+			['head', 4, 4, 14, 3],
+			['line', 4, 11, 17, 2],
+			['line', 4, 16, 17, 2],
+			['line', 4, 21, 17, 2],
+			['head', 27, 4, 14, 3],
+			['line', 27, 11, 17, 2],
+			['line', 27, 16, 17, 2],
+			['line', 27, 21, 17, 2]
+		]
+	},
+	runningOrder: {
+		group: 'words',
+		shapes: [
+			['head', 4, 5, 6, 2],
+			['line', 14, 5, 28, 2],
+			['head', 4, 13, 6, 2],
+			['line', 14, 13, 24, 2],
+			['head', 4, 21, 6, 2],
+			['line', 14, 21, 26, 2]
+		]
+	},
 	moments: {
 		group: 'pictures',
 		shapes: [

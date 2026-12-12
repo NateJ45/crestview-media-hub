@@ -1,32 +1,14 @@
 // The public worship page (/worship): an invitation to sing or play with the worship team, as
 // blocks. Starting words only: EVERY specific here (which service, rehearsal rhythm, "no
 // audition") is a guess for the Worship Director to check (docs/WORSHIP-PUBLIC-PLAN.md section
-// 2). The page is always public (Nathan, 2026-12-09: never behind `bandRota` again), with the
-// same film hero as home and the other team pages. Words are edited at /admin/pages/worship; this
+// 2). The page is always public (Nathan, 2026-12-09: never behind `bandRota` again). Since public
+// lift step 11 (2026-12-12) it reads like a concert programme: a cover photograph, the band and
+// the choir as two line-ups of parts, and the week as a running order (DESIGN.md "Worship
+// programme page"). Words are edited at /admin/pages/worship; this
 // is only the default. No song titles, lyrics, names, contacts or counts of members, ever.
-import type { GalleryItem, PageMeta } from '#lib/blocks/types.js';
+import type { PageMeta } from '#lib/blocks/types.js';
 import { tryHref } from '../involved';
 import { step, stepsExtras } from './shared';
-
-const pic = (id: string, caption: string, size: GalleryItem['size'] = 'normal'): GalleryItem => ({
-	photo: `media:${id}`,
-	caption,
-	size
-});
-
-/**
- * Pictures already live on the other public pages (library ids, released, checked by eye
- * 2026-12-09): the choir and the band, Sundays and services through the year. Captions never name
- * anyone. A slot with no ready picture draws the panel.
- */
-export const worshipGallery: GalleryItem[] = [
-	pic('life-ash-02', 'The band leads a quiet evening service.', 'wide'),
-	pic('life-souper-01', 'The choir, mid-song.'),
-	pic('life-sunday-01', 'Strings and a voice on a Sunday.'),
-	pic('life-easter-04', 'The choir with brass and timpani on Easter morning.', 'wide'),
-	pic('life-ash-01', 'A singer and a guitar.'),
-	pic('life-maundy-03', 'The choir on Maundy Thursday.')
-];
 
 export function worshipPage(): PageMeta {
 	return {
@@ -40,85 +22,107 @@ export function worshipPage(): PageMeta {
 			{
 				id: 'hero',
 				type: 'hero',
-				variant: 'film',
+				variant: 'cover',
 				title: 'Come and sing or play with us',
 				lede: 'The worship team leads our singing on Sunday, and there is room for more voices and more instruments. If you sing in the car or play in your bedroom, we would love to hear from you.',
 				photo: 'media:creative-lowlight-band',
-				// No worship film yet: the stills play as the hero's reel (a cut is a follow-up).
-				stills: [
-					'creative-lowlight-band',
-					'creative-lowlight-singer',
-					'creative-worship-from-back',
-					'creative-lowlight-violin',
-					'creative-worship-pews-glass',
-					'creative-worship-side-profile'
-				].map((id) => ({ photo: `media:${id}` })),
-				buttons: [
-					{ label: 'Try a Sunday', href: tryHref },
-					{ label: 'See the three ways in', href: '#ways' }
-				],
+				buttons: [{ label: 'Try a Sunday', href: tryHref }],
 				badges: [],
-				sunday: 'hide'
+				sunday: 'hide',
+				// The two ways in, named on the first screen and linking to their line-ups.
+				ways: [
+					{
+						label: 'The band',
+						text: 'Vocals, keys, guitar, bass, drums and more.',
+						href: '#band'
+					},
+					{
+						label: 'The choir',
+						text: 'Sing in the Traditional service. No need to read music.',
+						href: '#choir'
+					}
+				]
 			},
 			{
+				// Kept id: the Dock and old links point at #ways.
 				id: 'ways',
-				type: 'perks',
-				title: 'Three ways in',
+				type: 'lineups',
+				eyebrow: 'Two ways in',
+				title: 'The band and the choir',
 				lede: 'Pick the one that sounds like you. {worshipLeads} will help you find the right fit.',
+				wantedText: 'Wanted',
 				items: [
 					{
-						title: 'Sing in the choir',
-						text: 'The choir sings in our Traditional service and rehearses once a week. You do not need to read music.'
+						title: 'The band',
+						kicker: 'Contemporary service',
+						text: 'Lead vocals, harmonies and instruments. Tell us what you sing or play, and for how long, and we will talk it through.',
+						parts: [
+							{ name: 'Vocals', text: 'Lead or harmony. Tell us what you sing.' },
+							{ name: 'Keys', text: 'Piano or keyboard.' },
+							{ name: 'Acoustic guitar', text: 'Rhythm and chords under the singing.' },
+							{ name: 'Electric guitar', text: 'Lines and texture around the tune.' },
+							{ name: 'Bass', text: 'Bass guitar.' },
+							{ name: 'Drums', text: 'Kit or cajon.' },
+							{ name: 'And more', text: 'Strings, brass, anything else you play.' }
+						],
+						job: 'band',
+						cta: 'Try the band'
 					},
 					{
-						title: 'Sing with the band',
-						text: 'Lead vocals and harmonies in our Contemporary service. Tell us what you sing and we will find a spot.'
+						title: 'The choir',
+						kicker: 'Traditional service',
+						text: 'The choir rehearses once a week and sings in our Traditional service. You do not need to read music.',
+						parts: [
+							{ name: 'Soprano', text: 'The highest part.' },
+							{ name: 'Alto', text: 'The part under the tune.' },
+							{ name: 'Tenor', text: 'The part above the bass.' },
+							{ name: 'Bass', text: 'The lowest part.' }
+						],
+						job: 'choir',
+						cta: 'Try the choir'
+					}
+				]
+			},
+			{
+				// Kept id: the Dock and old links point at #sundays.
+				id: 'sundays',
+				type: 'runningOrder',
+				eyebrow: 'The week',
+				title: 'A week, in order',
+				lede: 'Rehearsal, a run-through and the two Sunday services.',
+				items: [
+					{
+						when: 'Through the week',
+						title: 'Rehearsal',
+						text: 'A weekly rehearsal with the music in front of you. Nobody asks you to perform.'
 					},
 					{
-						title: 'Play with the band',
-						text: 'Guitar, keys, bass, drums or something else. Tell us what you play and for how long, and we will talk it through.'
+						when: 'Before the service',
+						title: 'Sound check',
+						text: 'A short run-through with the sound and screen team, so nothing is a surprise.'
+					},
+					{
+						when: '',
+						service: 'first',
+						title: 'Contemporary service',
+						text: 'The band leads the singing.'
+					},
+					{
+						when: '',
+						service: 'second',
+						title: 'Traditional service',
+						text: 'The choir sings, with the congregation.'
+					},
+					{
+						when: 'After',
+						title: 'Pack up and go',
+						text: 'Put things away, a quick thank you, and you are free.'
 					}
 				],
-				link: null
-			},
-			{
-				id: 'moments',
-				type: 'gallery',
-				title: 'What it looks like',
-				lede: 'A few frames from our own Sundays.',
-				items: worshipGallery
-			},
-			{
-				id: 'sundays',
-				type: 'steps',
-				variant: 'day',
-				title: 'What a Sunday looks like',
-				items: [
-					step({
-						title: 'Arrive and settle in',
-						meta: 'Early',
-						text: 'Say hello, plug in or find your seat.'
-					}),
-					step({
-						title: 'A short run-through',
-						meta: 'Before the service',
-						text: 'In the room with the sound and screen team, so nothing is a surprise.'
-					}),
-					step({
-						title: 'Lead the singing',
-						meta: 'In the service',
-						text: 'You help the whole church sing together.'
-					}),
-					step({
-						title: 'Pack up and go',
-						meta: 'After',
-						text: 'Put things away, a quick thank you, and you are free.'
-					})
-				],
-				...stepsExtras,
 				note: 'The details change with the service. A leader walks you through your first one.'
 			},
 			{
+				// The one picture section besides the cover: four short clips of the room.
 				id: 'sound',
 				type: 'moments',
 				title: 'Hear it in the room',

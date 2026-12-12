@@ -162,13 +162,13 @@ export const pageDocks: Readonly<Record<string, PageDock>> = {
 	},
 	'/worship': {
 		items: [
-			{ href: '#ways', label: 'Ways', icon: 'layers', section: 'ways' },
-			{ href: '#sundays', label: 'Sunday', icon: 'calendar', section: 'sundays' },
+			{ href: '#ways', label: 'Line-ups', icon: 'layers', section: 'ways' },
+			{ href: '#sundays', label: 'Week', icon: 'calendar', section: 'sundays' },
 			{ href: '#first', label: 'How', icon: 'route', section: 'first' },
 			{ href: '#join', label: 'Join', icon: 'plus', section: 'join' }
 		],
-		sections: ['ways', 'moments', 'sundays', 'first', 'faq', 'join'],
-		owner: { moments: 'ways', faq: 'join' }
+		sections: ['ways', 'sundays', 'sound', 'first', 'faq', 'join'],
+		owner: { sound: 'sundays', faq: 'join' }
 	},
 	'/watch': {
 		items: [

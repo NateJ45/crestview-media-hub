@@ -98,7 +98,7 @@ export type HeroBlock = Base & {
 	type: 'hero';
 	/** photo: the full-bleed home hero; page: the plain page header; reel: the cinematic video hero;
 	 * film: the dark full-screen film hero (public redesign; uses title, lede, buttons, photo, video, videoTall). */
-	variant: 'photo' | 'page' | 'reel' | 'film' | 'plate';
+	variant: 'photo' | 'page' | 'reel' | 'film' | 'plate' | 'cover';
 	title: string;
 	lede: string;
 	photo: PhotoRef;
@@ -128,7 +128,12 @@ export type HeroBlock = Base & {
 	chapterWorship?: VideoRef;
 	/** plate variant: the jobs named under the title, each in its colour (public lift step 10: the Creative page cover). */
 	marks?: HeroMark[];
+	/** cover variant: the ways in named on the first screen (a label, one short line, a link), up to 3 (public lift step 11: the Worship page). */
+	ways?: HeroWay[];
 };
+
+/** One way in named on the cover hero: the choice, one short line, and where it goes. */
+export type HeroWay = { label: string; text: string; href: string };
 
 /** One job named on the plate hero: its key (name and colour come from the job), one short line, a link. */
 export type HeroMark = { job: JobKey; text: string; href: string };
@@ -527,6 +532,55 @@ export type JobPairBlock = Base & {
 	columns: DoColumn[];
 };
 
+/** One part of a line-up: an instrument or a voice, never a person. `wanted` puts the word "Wanted" beside it. */
+export type LineupPart = { name: string; text: string; wanted?: 'wanted' };
+
+/** One billed line-up: its heading, the service it plays in, a line on what it asks, its parts and a Try link. */
+export type Lineup = {
+	title: string;
+	kicker: string;
+	text: string;
+	parts: LineupPart[];
+	/** The band choice the Try link opens the form with: `band`, `choir` or one instrument. */
+	job: 'band' | 'choir' | 'vocals' | 'keys' | 'guitar' | 'bass' | 'drums';
+	cta: string;
+};
+
+/**
+ * The Worship page's programme (public lift step 11): the band and the choir as two billed
+ * line-ups, each a ruled list of PARTS (never people) with what it asks and a Try link that opens
+ * the form with the Worship team and that choice picked. `wanted` on a part is set by a leader.
+ */
+export type LineupsBlock = Base & {
+	type: 'lineups';
+	eyebrow?: string;
+	title: string;
+	lede: string;
+	items: Lineup[];
+	/** The word beside a part marked wanted ("Wanted"). */
+	wantedText?: string;
+};
+
+/** One row of the running order: when, what, and which service it is (its time and room are read live). */
+export type OrderRow = {
+	/** Shown when no service is named ("Midweek", "Before the service"). */
+	when: string;
+	/** The earlier or the later Sunday service: its time and room come from the rota, never typed. */
+	service?: 'first' | 'second';
+	title: string;
+	text: string;
+};
+
+/** The Worship page's week as a programme's running order: time on the left on ruled rows (public lift step 11). */
+export type RunningOrderBlock = Base & {
+	type: 'runningOrder';
+	eyebrow?: string;
+	title: string;
+	lede: string;
+	items: OrderRow[];
+	note?: string;
+};
+
 /** One line of the first-Sunday section's three parts and the path after it. */
 export type FirstSundayStep = { title: string; text: string; points?: string[]; meta?: string };
 
@@ -664,6 +718,8 @@ export type Block =
 	| PortfolioBlock
 	| FilmStripBlock
 	| JobPairBlock
+	| LineupsBlock
+	| RunningOrderBlock
 	| PerksBlock
 	| LiveStageBlock
 	| SermonsBlock
