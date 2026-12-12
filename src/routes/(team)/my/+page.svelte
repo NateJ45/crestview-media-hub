@@ -116,6 +116,9 @@
 	const shown = $derived(showAll ? later : later.slice(0, FIRST));
 	// Jobs you told us you can't make: kept in the list as "Handed back" (never the lead's day).
 	const handed = $derived(s.handedBack ?? []);
+	// Band seats for the next four weeks, beside the AV and Creative Sundays (package 5).
+	const band = $derived(data.band ?? []);
+	const bandCount = $derived(new Set(band.filter((b) => !b.declined).map((b) => b.date)).size);
 	onMount(() => {
 		now = new Date();
 		const h = now.getHours();
@@ -287,14 +290,14 @@
 		sem="next-sundays"
 		title="Your next Sundays"
 		titleId="next-sundays"
-		figure={later.length ? `${later.length}` : undefined}
+		figure={later.length + bandCount ? `${later.length + bandCount}` : undefined}
 		link={next && (shadow || !next.jobs.length)
 			? { href: '/my/swap', label: 'Offer a swap' }
 			: undefined}
 		pad="flush"
 	>
-		{#if later.length || handed.length}
-			<SundayList sundays={shown} {handed} {answers} oncant={(c2) => (sheetFor = c2)} />
+		{#if later.length || handed.length || bandCount}
+			<SundayList sundays={shown} {handed} {band} {answers} oncant={(c2) => (sheetFor = c2)} />
 			{#if later.length > FIRST}
 				<p class="hint later-hint">
 					<Button

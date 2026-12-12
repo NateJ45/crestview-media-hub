@@ -11,6 +11,7 @@ import { firstRunFor } from '#lib/server/first-run.js';
 import { requireAcademy } from '#lib/server/guards.js';
 import { nextLearningStep, nextStepFrom } from '#lib/server/my-dashboard.js';
 import { personKey } from '#lib/server/person-key.js';
+import { inCreativeWorkspace } from '#lib/server/nav-team.js';
 import { loadXp } from '#lib/server/xp.js';
 import { listPages } from '#lib/server/wiki.js';
 import { readingFor } from '#lib/server/reading.js';
@@ -29,15 +30,24 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const pages = rota || guidesOn ? listPages(env.DB) : null;
 	// Your own reading, for "Hop back in" on a guide you were part way through.
 	const reading = guidesOn ? readingFor(env.DB, person).catch(() => null) : null;
-	const [xpFull, firstRun] = await Promise.all([
+	// The Academy speaks for the workspace you are in (flow audit package 5, Creative 4): in the
+	// Creative frame the next step is a Photo or Video one, never the Sound path.
+	const creativeP = inCreativeWorkspace(
+		env.DB,
+		{ roles: locals.roles, person },
+		url.pathname
+	).catch(() => false);
+	const [xpFull, firstRun, creative] = await Promise.all([
 		loadXp(locals, env.DB, {
 			person,
 			rota: locals.rota ?? null,
 			roles: locals.roles,
 			today: todayIso()
 		}).catch(() => null),
-		rota ? firstRunFor(env.DB, rota).catch(() => null) : Promise.resolve(null)
+		rota ? firstRunFor(env.DB, rota).catch(() => null) : Promise.resolve(null),
+		creativeP
 	]);
+	const prefer = creative ? ('creative' as const) : undefined;
 	// The courses are the ones the XP read already loaded (the layout asked for it too); only if
 	// that read failed are they read here.
 	const courses = xpFull?.courseRead ?? (await loadCourses(env.DB, locals.roles, person));
@@ -46,8 +56,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const step = !rota
 		? null
 		: xpFull
-			? nextStepFrom(xpFull.paths)
-			: await nextLearningStep(env.DB, rota);
+			? nextStepFrom(xpFull.paths, prefer)
+			: await nextLearningStep(env.DB, rota, prefer);
 	const live = pages ? await pages : undefined;
 	const read = reading ? await reading : null;
 	const guide =

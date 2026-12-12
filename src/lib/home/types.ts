@@ -126,6 +126,11 @@ export interface HomeData {
 	toursOff?: boolean;
 	/** Module 11: what is waiting in Chat, counts and one announcement (null: nothing to say). */
 	chat?: ChatHomeFacts | null;
+	/**
+	 * The Creative workspace only: the person's next Sunday on the AV rota, so an empty Creative
+	 * home can say when it is (flow audit package 5). Absent elsewhere.
+	 */
+	otherNext?: { date: string } | null;
 	/** The Creative workspace's counts (absent elsewhere). */
 	creative?: CreativeFacts | null;
 	/** The day's faith: public-domain texts and the person's opt-ins (src/lib/server/faith.ts). */

@@ -10,7 +10,7 @@ import { docsForSunday, pageDocs, weekDocs, type PageDoc } from './worship-docs.
 import { weekOrder, type ParsedBlocking, type ParsedOrder } from '#lib/worship.js';
 import type { ServiceOrder } from '#lib/content/order.js';
 import type { UsualOrders } from '#lib/order-doc.js';
-import { getUsualOrders } from './order-docs.js';
+import { getUsualOrders, recentOrderChanges } from './order-docs.js';
 import { addDays, servicesInRange } from './db.js';
 import { pcoPlansFor } from './planning-center.js';
 import { planToOrder } from '#lib/planning-center.js';
@@ -53,6 +53,8 @@ export interface OrderPageData {
 	blocking: { chart: ParsedBlocking; receivedAt: string; id: string } | null;
 	/** Services whose order of worship came in for that Sunday but could not be read. */
 	unread: ServiceName[];
+	/** The leader's words from a recent publish of the usual order, per service ("Changed: ..."). */
+	changed: Partial<Record<ServiceName, { note: string; at: string }>>;
 }
 
 /**
@@ -96,9 +98,10 @@ export async function loadOrder(
 	/** The team for that day, when the page has already loaded it. */
 	team?: ThisSundayData
 ): Promise<OrderPageData> {
-	const [t, usual] = await Promise.all([
+	const [t, usual, changed] = await Promise.all([
 		team ?? orderDay(db, today).then((day) => loadThisSunday(db, rota, day)),
-		getUsualOrders(db)
+		getUsualOrders(db),
+		recentOrderChanges(db, today)
 	]);
 	const teams: OrderPageData['teams'] = { Traditional: null, Contemporary: null };
 	for (const row of t.rows) {
@@ -154,5 +157,5 @@ export async function loadOrder(
 			};
 		}
 	}
-	return { date: t.date, teams, served, mine, usual, week, blocking, unread, docs };
+	return { date: t.date, teams, served, mine, usual, week, blocking, unread, docs, changed };
 }
