@@ -17,6 +17,7 @@ import {
 	type AdminGroup,
 	type AdminGroupKey
 } from '#lib/admin-nav.js';
+import { SCHEDULE_DESK } from '#lib/schedule-link.js';
 import {
 	inWorship,
 	leadsTraining,
@@ -197,7 +198,7 @@ export function worshipLeadGroups(roles: Roles, flags?: AdminFlags): AdminGroup[
 }
 
 /** Where the Lead group's Plan Sundays opens: the full rota with its Edit switch on. */
-export const PLAN_SUNDAYS = '/my/rota?edit=1';
+export const PLAN_SUNDAYS = SCHEDULE_DESK;
 
 function mayEditRota(roles: Roles, team: LeaderTeam | undefined): boolean {
 	const r = roles ?? [];
@@ -209,7 +210,8 @@ function mayEditRota(roles: Roles, team: LeaderTeam | undefined): boolean {
 /**
  * Where a Lead item opens when it is not its destination's first tab. One rota page
  * (2026-12-09): Plan Sundays opens the full rota in edit mode for someone who may change it; its
- * tabs (draft, events, meetings) stay at /admin/schedule. Training opens the Academy's Team
+ * tabs (draft, events, meetings) are the leaders' Schedule destination; the old /admin/schedule
+ * pages answer 308 to the rota (docs/LEADER-PAGES-PLAN.md step 2). Training opens the Academy's Team
  * training (DESIGN.md "Team training") for someone who may open it, on the AV desk
  * (/admin/training); /admin/training keeps working and Team training links to it.
  */

@@ -23,6 +23,7 @@ import { enquiryMail, signInMail } from './hub-mail.js';
 import type { Mail } from './mail.js';
 import { MEMBER_SAMPLES, memberSample, type MemberSampleKind } from './member-samples.js';
 import type { MyJob } from './team-sundays.js';
+import { SCHEDULE_DESK } from '#lib/schedule-link.js';
 
 /** Placeholder names only: this Sunday and the next four, for the Wednesday sample. */
 const SAMPLE_WEEKS = ['2027-03-07', '2027-03-14', '2027-03-21', '2027-03-28', '2027-04-04'].map(
@@ -357,7 +358,7 @@ function drawSample(
 					ref: 'sample',
 					subject: `Cover needed: Photo, ${new Date(`${sunday}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })}`,
 					text: "Sam can't make Photo that Sunday.",
-					path: '/admin/creative/schedule'
+					path: SCHEDULE_DESK
 				},
 				to,
 				origin,

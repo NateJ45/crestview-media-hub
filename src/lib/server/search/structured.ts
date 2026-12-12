@@ -13,6 +13,7 @@ import { listPeople, listTraining, servicesInRange, sundaysFor } from '../db.js'
 import { meetingsFor, personalReader } from '../meetings.js';
 import { listFaults } from '../faults.js';
 import type { Scope } from './viewer.js';
+import { scheduleWeek } from '#lib/schedule-link.js';
 
 const first = (name: string) => name.trim().split(/\s+/)[0] ?? '';
 
@@ -55,7 +56,7 @@ async function whoOn(
 	const date = rows[0]?.date ?? intent.date;
 	const day = rows.filter((r) => r.date === date);
 	const link = can(s.roles, 'rota.read')
-		? { label: 'Open the schedule', href: `/admin/schedule#week-${date}` }
+		? { label: 'Open the schedule', href: scheduleWeek(date) }
 		: can(s.roles, 'team.enter')
 			? { label: 'Open This Sunday', href: '/my/this-sunday' }
 			: can(s.roles, 'worship.enter')

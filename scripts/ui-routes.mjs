@@ -82,7 +82,8 @@ export const SIGNED_IN_ROUTES = {
 		'/worship-team/band/me',
 		'/admin',
 		'/admin/all',
-		'/admin/schedule',
+		// The Schedule desk (the leaders' Schedule pages answer 308 here since 2026-12-11).
+		'/my/rota?edit=1',
 		'/admin/people',
 		'/admin/people/Pat',
 		'/admin/people/roles',
@@ -105,7 +106,6 @@ export const SIGNED_IN_ROUTES = {
 		'/admin/draft',
 		'/admin/events',
 		'/admin/checklists',
-		'/admin/away',
 		'/admin/staff',
 		'/admin/search',
 		'/admin/speed',
@@ -148,7 +148,6 @@ export const SIGNED_IN_ROUTES = {
 		'/admin/setup/integrations',
 		// The Creative split (docs/CREATIVE-SPLIT-PLAN.md): Pat is an admin, so leads Creative too.
 		'/admin/creative',
-		'/admin/creative/schedule',
 		'/admin/creative/people',
 		'/admin/creative/enquiries',
 		'/admin/creative/health',

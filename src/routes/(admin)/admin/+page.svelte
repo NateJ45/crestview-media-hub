@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { scheduleWeek, SCHEDULE_DESK } from '#lib/schedule-link.js';
 	import { dashBuild } from '#lib/dash-build.js';
 	import LastSunday from '#lib/components/recap/LastSunday.svelte';
 	// Coordinator overview, "needs you first" (docs/DESIGN.md "Coordinator overview"): the
@@ -244,7 +245,7 @@
 														Special service
 													</Badge>{/if}
 											</h3>
-											<Button size="sm" variant="quiet" href="/admin/schedule#week-{w.date}">
+											<Button size="sm" variant="quiet" href={scheduleWeek(w.date)}>
 												Fill<span class="visually-hidden"> {fmtDay(w.date)} in the Schedule</span>
 											</Button>
 										</div>
@@ -340,7 +341,7 @@
 				sem: 'kpi-open',
 				value: data.openCount,
 				tone: data.openCount > 0 ? 'warn' : needed ? 'ok' : undefined,
-				href: '/admin/schedule',
+				href: SCHEDULE_DESK,
 				hint:
 					data.openCount > 0
 						? `Next 8 weeks, on ${data.weeks.length} ${data.weeks.length === 1 ? 'Sunday' : 'Sundays'}`

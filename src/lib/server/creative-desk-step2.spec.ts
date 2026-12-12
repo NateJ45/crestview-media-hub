@@ -312,10 +312,13 @@ describe('the Creative pages', () => {
 	it('an AV-only lead gets a plain 404 on each, a Creative lead and an admin get in', async () => {
 		for (const [path, load] of pages) {
 			expect(await outcome(() => call(load, locals(avLead), path)), path).toBe(404);
+			// The Creative Schedule sends anyone with the team area on to the full rota's Edit switch
+			// (docs/LEADER-PAGES-PLAN.md step 2); its own guard still runs first.
+			const inside = path === '/admin/creative/schedule' ? 'redirect /my/rota?edit=1' : 'ok';
 			expect(await outcome(() => call(load, locals(creativeLead, 'Robin Ash'), path)), path).toBe(
-				'ok'
+				inside
 			);
-			expect(await outcome(() => call(load, locals(admin), path)), path).toBe('ok');
+			expect(await outcome(() => call(load, locals(admin), path)), path).toBe(inside);
 		}
 	});
 });

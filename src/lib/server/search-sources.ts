@@ -46,6 +46,7 @@ import { listGear } from './gear.js';
 import { gearHref, GEAR_KIND_WORDS, jobWords } from '#lib/gear.js';
 import { libraryForSearch, seesPrivate } from './library.js';
 import { datedWords, libraryHref, LIBRARY_KIND_WORDS, LIBRARY_STATUS_WORDS } from '#lib/library.js';
+import { scheduleWeek } from '#lib/schedule-link.js';
 
 export interface SearchViewer {
 	roles: readonly AnyRole[];
@@ -290,7 +291,7 @@ const sundaysSource: SearchSource = {
 			return {
 				kind: 'sunday' as const,
 				key: `sunday:${s.id}`,
-				href: `/admin/schedule#week-${s.date}`,
+				href: scheduleWeek(s.date),
 				title: s.special && s.note ? `${shortDay(s.date)}, ${s.note}` : shortDay(s.date),
 				where: open ? `${open} job${open === 1 ? '' : 's'} open` : 'Every job filled',
 				text: who.join('. '),
@@ -584,7 +585,7 @@ const actionsSource: SearchSource = {
 				{
 					kind: 'action',
 					key: 'action:schedule',
-					href: `/admin/schedule#week-${sunday}`,
+					href: scheduleWeek(sunday),
 					title: "Open this Sunday's schedule",
 					where: shortDay(sunday),
 					text: '',

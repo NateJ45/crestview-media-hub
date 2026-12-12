@@ -83,7 +83,7 @@ describe('buildSearchIndex', () => {
 		const nov22 = items.find((i) => i.kind === 'sunday' && i.date === '2026-11-22')!;
 		expect(nov22.text).toContain('Sound, Traditional: Pat');
 		expect(nov22.text).not.toContain('—');
-		expect(nov22.href).toBe('/admin/schedule#week-2026-11-22');
+		expect(nov22.href).toBe('/my/rota?edit=1#week-2026-11-22');
 		expect(items.some((i) => i.href === '/admin/schedule')).toBe(true);
 		expect(items.some((i) => i.key === 'action:schedule')).toBe(true);
 	});

@@ -70,7 +70,7 @@ describe('producePcoExtras', () => {
 		expect(times.text).toBe('Planning Center has Traditional at 9:30 and rehearsal at 8:45');
 		const dec = a.find((e) => e.kind === 'pco-decline')!;
 		expect(dec.room).toBe('leaders');
-		expect(dec.href).toBe('/admin/schedule');
+		expect(dec.href).toBe('/my/rota?edit=1');
 		expect(dec.text).toContain('Camera 2');
 		for (const e of a) {
 			expect(e.text).not.toMatch(/Sam|Placeholder/);

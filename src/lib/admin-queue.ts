@@ -13,6 +13,7 @@ import type { SlotKey } from './rota-types.js';
 import { shortHandedWords } from './shoot-reminders.js';
 import type { LeaderTeam } from './capabilities.js';
 import { jobWordTeam, slotTeam } from './rota-teams.js';
+import { scheduleWeek, SCHEDULE_DESK } from '#lib/schedule-link.js';
 
 export type QueueKey =
 	| 'faults'
@@ -36,7 +37,6 @@ export type QueueKey =
 	| 'signoffs'
 	| 'interests'
 	| 'creative-forms'
-	| 'away'
 	| 'feedback'
 	| 'flags'
 	| 'clips'
@@ -87,7 +87,6 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	signoffs: { kind: 'Sign-off', when: 'later' },
 	interests: { kind: 'Interest', when: 'later' },
 	'creative-forms': { kind: 'Answers', when: 'later' },
-	away: { kind: 'Away', when: 'later' },
 	feedback: { kind: 'Feedback', when: 'later' },
 	flags: { kind: 'Document', when: 'later' },
 	clips: { kind: 'Clip', when: 'later' },
@@ -137,7 +136,6 @@ export const QUEUE_DESK: Record<QueueKey, LeaderTeam[] | null> = {
 	signoffs: ['av', 'creative'],
 	interests: ['av'],
 	'creative-forms': ['creative'],
-	away: ['av'],
 	feedback: null,
 	flags: null,
 	clips: ['creative'],
@@ -349,8 +347,7 @@ export interface QueueInput {
 	 * first name, the Roster name for the link (null off the Roster), the job or team in words.
 	 */
 	interests?: { person: string; rota: string | null; job: string }[];
-	/** Away dates the hub and the rota's own record disagree on (rota.read): a count, no names. */
-	away?: number;
+
 	/**
 	 * People who sent "I can't make it" and then took the job back while it was open ("I can make
 	 * it after all", rota.read): nothing to do unless a leader had lined someone else up.
@@ -573,7 +570,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: c.gap
 				? `${where ? `${where}. ` : ''}Find cover.${agreed}${askLine(c.ask)}`
 				: `${where ? `${where}. ` : ''}Find cover in the Schedule.`,
-			href: c.date ? `/admin/schedule#week-${c.date}` : '/admin/schedule',
+			href: c.date ? scheduleWeek(c.date) : SCHEDULE_DESK,
 			date: c.date ?? q.nextDate ?? q.weeks[0]?.date,
 			icon: 'user'
 		});
@@ -603,7 +600,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			ago: shortAge(o.at, now),
 			title: `${o.person} offered to do ${o.job}`,
 			detail: `${o.day}, ${o.service}. Offered ${agoWords(o.at, now)}.`,
-			href: `/admin/schedule#week-${o.date}`,
+			href: scheduleWeek(o.date),
 			date: o.date,
 			icon: 'plus'
 		});
@@ -619,7 +616,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: one
 				? `Back on ${first.job}. Nobody was emailed. Tell anyone you had asked to cover.`
 				: `Starting with ${first.person}, ${first.day}. Nobody was emailed.`,
-			href: `/admin/schedule#week-${first.date}`,
+			href: scheduleWeek(first.date),
 			date: first.date,
 			icon: 'user'
 		});
@@ -632,7 +629,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			decide: t.gap ? 'gap' : null,
 			title: `Nobody said yes to ${t.job} on ${t.day}`,
 			detail: 'Everyone who could cover was asked. Find someone by hand.',
-			href: `/admin/schedule#week-${t.date}`,
+			href: scheduleWeek(t.date),
 			date: t.date,
 			icon: 'user'
 		});
@@ -647,7 +644,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: t.asking
 				? `${t.asking} is being asked now. Open it to see who else, or stop.`
 				: 'The next person is asked in the morning. Open it to see who, or stop.',
-			href: `/admin/schedule#week-${t.date}`,
+			href: scheduleWeek(t.date),
 			date: t.date,
 			icon: 'clock'
 		});
@@ -661,7 +658,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				decide: 'gap',
 				title: `${g.job} is open on ${g.day}`,
 				detail: `${g.best}.${askLine(g.ask)}`,
-				href: `/admin/schedule#week-${g.date}`,
+				href: scheduleWeek(g.date),
 				date: g.date,
 				icon: 'calendar'
 			});
@@ -687,7 +684,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: later
 				? `${later} more on later Sundays. Open the schedule.`
 				: 'Open the schedule to fill it.',
-			href: `/admin/schedule#week-${soonest.date}`,
+			href: scheduleWeek(soonest.date),
 			date: soonest.date,
 			icon: 'calendar'
 		});
@@ -885,15 +882,6 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: "Pick the child's row on the Roster, then say yes. Nobody is emailed.",
 			href: '/admin/people/children',
 			icon: 'user'
-		});
-	}
-	if (q.away) {
-		out.push({
-			key: 'away',
-			title: `${n(q.away, 'away date differs', 'away dates differ')} between the hub and the rota`,
-			detail: 'Nothing changes on its own. Settle each one on the Away check.',
-			href: '/admin/away',
-			icon: 'calendar'
 		});
 	}
 	if (q.feedback) {
@@ -1182,8 +1170,7 @@ export interface QueueSource {
 	requests?: { id: string; title: string; kind: string }[];
 	/** Only read for people with `rota.read`. */
 	interests?: { person: string; rota: string | null; job: string }[];
-	/** Away dates the hub and the rota's own record disagree on (rota.read): a count, no names. */
-	away?: number;
+
 	/** Only read for people with `rota.read`: "I can make it after all" in the last week. */
 	back?: { person: string; date: string; job: string }[];
 	/** Only read for people with `social.youth.approve` while the youth switch is on. */
@@ -1336,7 +1323,6 @@ export function queueInputFrom(
 		})),
 		orderAlerts: d.orderAlerts ?? [],
 		interests: d.interests ?? [],
-		away: d.away ?? 0,
 		back: (d.back ?? [])
 			.filter((b) => jobWordTeam(b.job) === desk)
 			.map((b) => ({ ...b, day: o.day(b.date) })),
