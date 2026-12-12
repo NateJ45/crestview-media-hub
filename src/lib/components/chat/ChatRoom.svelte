@@ -59,7 +59,7 @@
 	import { presence } from '#lib/chat-presence.svelte.js';
 	import { startDm } from '#lib/chat-dm.js';
 	import type { MemberGroup } from './MemberList.svelte';
-	import type { GameCard, RoleChip } from '#lib/chat-roles.js';
+	import type { RoleChip } from '#lib/chat-roles.js';
 	import type { ComponentProps } from 'svelte';
 	import type { CtxSpec } from '../ui/context-menu.svelte.js';
 	import type { CrewTicket as CrewTicketInfo } from '#lib/chat-crew.js';
@@ -266,17 +266,9 @@
 			if (!d) return;
 			presence.merge(d.presence);
 			served = d.groups;
-			void loadCards(d.groups.flatMap((g) => g.people.map((p) => p.pid)));
 		} catch {
 			// Offline: the names already seen stay.
 		}
-	}
-	// Level and up to three badges beside each name, in chunks of twelve (derived, never ranked).
-	let cards = $state<Record<string, GameCard>>(roomExtras?.cards<GameCard>() ?? {});
-	async function loadCards(pids: string[]) {
-		if (!roomExtras) return;
-		await roomExtras.ensureCards(pids);
-		cards = roomExtras.cards<GameCard>();
 	}
 	onMount(() => {
 		if (embedded) return;
@@ -292,8 +284,7 @@
 					...g,
 					people: g.people.map((p) => ({
 						...p,
-						presence: presence.of(p.pid),
-						badges: p.pid ? cards[p.pid]?.badges : undefined
+						presence: presence.of(p.pid)
 					}))
 				}))
 			: [{ key: 'here', label: 'In this room', people: people.map((name) => ({ name })) }]

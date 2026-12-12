@@ -625,7 +625,10 @@ function offRosterTeam(
 				name: shown,
 				you: false,
 				coordinator: false,
-				tags: e.leads.has('worship') ? ['Worship leader'] : [],
+				tags: [
+					...(e.leads.has('worship') ? ['Worship leader'] : []),
+					...(e.leads.has('creative') ? ['Creative leader'] : [])
+				],
 				teams: TEAM_ORDER.filter((t) => e.teams.has(t)),
 				leads: TEAM_ORDER.filter((t) => e.leads.has(t)),
 				jobs: [],
@@ -635,7 +638,8 @@ function offRosterTeam(
 				email: '',
 				phone: '',
 				hidden: null,
-				has: null
+				has: null,
+				offRoster: true
 			};
 		});
 }

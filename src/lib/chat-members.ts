@@ -2,7 +2,7 @@
 // name order and nothing else (never ranked), narrowed by a find field on first names. With no
 // presence at all (the offline fallback list) the served groups stay as they came. Pure.
 import type { Presence } from './chat.js';
-import type { GameCard, RoleChip } from './chat-roles.js';
+import type { RoleChip } from './chat-roles.js';
 
 export interface MemberPerson {
 	name: string;
@@ -11,7 +11,6 @@ export interface MemberPerson {
 	chips?: RoleChip[];
 	tone?: string | null;
 	status?: string;
-	badges?: GameCard['badges'];
 	presence?: Presence | null;
 }
 export interface MemberGroupOf {

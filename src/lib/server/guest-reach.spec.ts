@@ -180,6 +180,8 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'band.read',
 			'brand.edit',
 			'brand.read',
+			'chat.moderate',
+			'chat.oversee',
 			'chat.rooms.manage',
 			'clips.approve',
 			'content.list',

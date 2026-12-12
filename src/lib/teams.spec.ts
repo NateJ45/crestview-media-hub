@@ -138,8 +138,22 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 		'creativeLead',
 		'worshipLead'
 	],
-	'chat.moderate': ['coordinator', 'admin', 'worship:lead', 'worshipLead'],
-	'chat.oversee': ['coordinator', 'admin', 'worship:lead', 'worshipLead'],
+	'chat.moderate': [
+		'coordinator',
+		'admin',
+		'worship:lead',
+		'worshipLead',
+		'creative:lead',
+		'creativeLead'
+	],
+	'chat.oversee': [
+		'coordinator',
+		'admin',
+		'worship:lead',
+		'worshipLead',
+		'creative:lead',
+		'creativeLead'
+	],
 	// Voice rooms in chat (2026-12-05): new, nothing opened it before.
 	'chat.voice': ['volunteer', 'coordinator', 'admin', 'worship:lead', 'worshipLead'],
 	'chat.ai': ['volunteer', 'coordinator', 'admin', 'worship:lead', 'worshipLead'],
