@@ -56,7 +56,7 @@ describe('a rota write shows on the next load', () => {
 		const mine = await loadMySundays(db, 'Sam', TODAY);
 		const card = [mine.next, ...mine.upcoming].find((c) => c?.id === id);
 		expect(card?.jobs ?? []).toEqual([]);
-		expect(mine.handedBack.map((h) => h.id)).toContain(id);
+		expect((mine.handedBack ?? []).map((h) => h.id)).toContain(id);
 
 		// A leader asks someone on the cover list, and they say yes.
 		const candidates = await askableFor(db, TODAY, id, 'tradCamera');
