@@ -5,6 +5,12 @@
 	// (the Dock hides while a field inside has focus); the panel settles as it comes into view.
 	import { page } from '$app/state';
 	import type { LiveData, TryFormBlock } from '#lib/blocks/types.js';
+	import { onMount } from 'svelte';
+	import { backdropRef } from '#lib/blocks/closing.js';
+	import { resolvePhoto } from '#lib/blocks/photos.js';
+	import { pickVideo } from '#lib/blocks/videos.js';
+	import IconButton from '#lib/components/ui/IconButton.svelte';
+	import { photoSrc, photoSrcset } from '#lib/content/photos.js';
 	import TryForm from '#lib/components/public/TryForm.svelte';
 	import { lineReveal } from '#lib/components/public/page-motion.js';
 	import { panelSettle } from '#lib/components/public/panel-settle.js';
@@ -28,11 +34,58 @@
 	// The block's facts (what it is, the time it asks, how to start; on /try, what happens next):
 	// a quiet ruled list under the words from 1024px, so the column beside the form is never an
 	// empty slab, and after the form on a phone, where the form comes first.
+	// The picture behind the panel: the block's own photo or muted clip, else a picture of church
+	// life (src/lib/blocks/closing.ts). Only what the library says is public ready; none = plain navy.
+	const ref = $derived(backdropRef(block));
+	const clip = $derived(pickVideo(ref, page.data.libraryVideos));
+	const still = $derived(clip ? null : resolvePhoto(ref, page.data.libraryPhotos));
+	let paused = $state(true); // starts paused: the script lets it play unless reduced motion / Save-Data
+	let video = $state<HTMLVideoElement>();
+	onMount(() => {
+		const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+		const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || nav.connection?.saveData;
+		paused = !!calm;
+	});
+	$effect(() => {
+		if (!video) return;
+		if (paused) video.pause();
+		else video.play().catch(() => {});
+	});
 	const facts = $derived(block.items.filter((f) => f.title.trim() && f.text.trim()).slice(0, 3));
 </script>
 
 <section class="band pub-closing-band" id={block.id} aria-labelledby={headId}>
-	<div class="panel" use:panelSettle>
+	<div class="panel" class:pic={!!(clip || still)} use:panelSettle>
+		{#if clip || still}
+			<div class="back" aria-hidden="true">
+				{#if still}
+					<img
+						src={photoSrc(still, 2400)}
+						srcset={photoSrcset(still)}
+						sizes="100vw"
+						alt=""
+						width={still.width}
+						height={still.height}
+						loading="lazy"
+						decoding="async"
+						style:object-position={still.position}
+					/>
+				{:else if clip}
+					<video
+						bind:this={video}
+						src={clip.src}
+						poster={clip.poster ?? undefined}
+						muted
+						loop
+						playsinline
+						preload="none"
+						tabindex="-1"
+						style:object-position={clip.objectPosition}
+					></video>
+				{/if}
+			</div>
+			<div class="scrim" aria-hidden="true"></div>
+		{/if}
 		<div class="in">
 			<div class="words">
 				<svelte:element this={level} id={headId} class="pub-display-2" use:lineReveal>
@@ -52,6 +105,16 @@
 					sunday={shadowSunday}
 				/>
 			</div>
+			{#if clip}
+				<span class="pause">
+					<IconButton
+						icon={paused ? 'resume' : 'pause'}
+						label={paused ? 'Play the background clip' : 'Pause the background clip'}
+						aria-pressed={paused}
+						onclick={() => (paused = !paused)}
+					/>
+				</span>
+			{/if}
 			{#if facts.length}
 				<dl class="facts">
 					{#each facts as f (f.title)}
@@ -75,6 +138,9 @@
 	/* /try: the panel is the page and starts below the corner controls (PublicShell sets the
 	   first block's top padding). */
 	.panel {
+		position: relative;
+		isolation: isolate;
+		overflow: hidden;
 		display: flex;
 		align-items: center;
 		min-height: calc(100svh - 2 * var(--pub-panel-inset));
@@ -83,6 +149,66 @@
 		background: var(--pub-stage);
 		color: var(--pub-on-stage);
 		transition: background-color var(--dur-2) var(--press);
+	}
+	/* The picture: a little taller than the panel so it can drift a few percent with the scroll
+	   (CSS scroll timeline where the browser has one; still otherwise and under reduced motion). */
+	.back {
+		position: absolute;
+		inset: -5% 0;
+	}
+	.back img,
+	.back video {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	/* The scrim keeps every word at AA contrast in both themes: the stage colour at 88% over the
+	   whole picture, a little lighter toward the right edge where the picture shows through. The
+	   form's fields are solid, so nothing under them can be seen. */
+	.scrim {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			100deg,
+			color-mix(in srgb, var(--pub-stage) 94%, transparent) 0%,
+			color-mix(in srgb, var(--pub-stage) 86%, transparent) 100%
+		);
+	}
+	.pic {
+		background: var(--pub-stage);
+	}
+	.pause {
+		--icon-btn: max(44px, var(--tap));
+		display: inline-flex;
+		justify-self: start;
+	}
+	.pause :global(.ib) {
+		border-radius: var(--r-pill);
+		background: color-mix(in srgb, var(--pub-stage) 70%, transparent);
+		color: var(--pub-on-stage);
+		box-shadow: 0 0 0 var(--ring-w-1) var(--pub-quiet-on-stage);
+	}
+	.pause :global(.ib:focus-visible) {
+		outline-color: var(--pub-on-stage);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		@supports (animation-timeline: view()) {
+			.back img,
+			.back video {
+				animation: drift linear both;
+				animation-timeline: view();
+				animation-range: entry 0% exit 100%;
+			}
+			@keyframes drift {
+				from {
+					transform: translateY(-3%);
+				}
+				to {
+					transform: translateY(3%);
+				}
+			}
+		}
 	}
 	/* A touch lighter while a pointer is over it or a field inside has focus. */
 	@media (hover: hover) {
@@ -94,6 +220,7 @@
 		background: color-mix(in srgb, var(--pub-stage) 93%, var(--pub-on-stage));
 	}
 	.in {
+		position: relative;
 		display: grid;
 		gap: var(--pub-stack-2);
 		width: 100%;
