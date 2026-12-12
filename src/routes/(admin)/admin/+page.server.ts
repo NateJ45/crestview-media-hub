@@ -62,13 +62,16 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	// This is the AV desk's Today (docs/CREATIVE-SPLIT-PLAN.md step 1). Someone who leads Creative
 	// and not AV has their own Today; nothing below is read for them.
-	if (!mayLead(locals, 'av') && mayLead(locals, 'creative')) redirect(303, '/admin/creative');
+	// A bounce's reason (`?shut=`, flow audit 2026-12-11) rides along to the page they land on.
+	const shut = url.searchParams.get('shut');
+	const on = (to: string) => (shut ? `${to}?shut=${encodeURIComponent(shut)}` : to);
+	if (!mayLead(locals, 'av') && mayLead(locals, 'creative')) redirect(303, on('/admin/creative'));
 	if (!can(locals.roles, 'rota.read')) {
-		if (can(locals.roles, 'guides.edit')) redirect(303, '/admin/wiki');
-		if (can(locals.roles, 'staff.overview')) redirect(303, '/admin/staff');
-		if (can(locals.roles, 'report.read')) redirect(303, '/admin/report');
-		if (can(locals.roles, 'worship.enter')) redirect(303, '/worship-team');
-		if (can(locals.roles, 'worship.guides')) redirect(303, '/admin/wiki');
+		if (can(locals.roles, 'guides.edit')) redirect(303, on('/admin/wiki'));
+		if (can(locals.roles, 'staff.overview')) redirect(303, on('/admin/staff'));
+		if (can(locals.roles, 'report.read')) redirect(303, on('/admin/report'));
+		if (can(locals.roles, 'worship.enter')) redirect(303, on('/worship-team'));
+		if (can(locals.roles, 'worship.guides')) redirect(303, on('/admin/wiki'));
 	}
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');

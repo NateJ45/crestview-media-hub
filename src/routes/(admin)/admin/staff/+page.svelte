@@ -147,8 +147,10 @@
 					title="{data.clipsWaiting} sermon {data.clipsWaiting === 1
 						? 'clip is'
 						: 'clips are'} waiting for the preacher's OK"
-					meta="The Creative team marked them. Open the list to give the OK."
-					href="/admin/content/social/clips"
+					meta={data.clipsHref
+						? 'The Creative team marked them. Open the list to give the OK.'
+						: 'The Creative team marked them. A leader can open the list with you.'}
+					href={data.clipsHref ?? undefined}
 				/>
 			</ul>
 		</Card>
