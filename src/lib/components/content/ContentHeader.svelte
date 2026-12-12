@@ -6,6 +6,7 @@
 	import { page } from '$app/state';
 	import { PageHeader } from '#lib/components/ui/index.js';
 	import AdminViewTabs from '../AdminViewTabs.svelte';
+	import HubBack from '../HubBack.svelte';
 	import { adminViews, currentAdminPage, flagsWithDesk } from '#lib/admin-nav.js';
 	type DeskData = Parameters<typeof flagsWithDesk>[2];
 
@@ -36,6 +37,7 @@
 	<title>{current.title} · Hub settings · Crestview Media &amp; Worship</title>
 </svelte:head>
 
+{#if !views.back}<HubBack />{/if}
 <PageHeader
 	title={title ?? current.title}
 	lede={lede ?? current.lede}

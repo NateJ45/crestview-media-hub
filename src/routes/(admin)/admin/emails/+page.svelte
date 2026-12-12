@@ -1,10 +1,19 @@
 <script lang="ts">
 	// Email previews on the list template: the three future "slim" emails (a Segmented choice)
 	// for a chosen person, built from the real rota copy. Nothing is sent. "Change the words" is
-	// the page's one action; send history is in the More menu. Picking a person is a plain GET
-	// form (the Show button), so it works without JavaScript.
+	// the page's one action; send history is in the Actions menu. Picking a person is a plain GET
+	// form (the Show button), so it works without JavaScript. Below 640px the full preview (a dozen
+	// screens of email) folds behind "Show the preview" (flow audit 2026-12-11, package 3).
 	import { goto } from '$app/navigation';
-	import { AutoGrid, Button, Card, Field, ListRow, Menu } from '#lib/components/ui/index.js';
+	import {
+		AutoGrid,
+		Button,
+		Card,
+		Field,
+		ListRow,
+		Menu,
+		PhoneFold
+	} from '#lib/components/ui/index.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
 	import EmailPreview from '#lib/components/content/EmailPreview.svelte';
@@ -52,7 +61,7 @@
 		<Button href="/admin/emails/{data.kind}?person={encodeURIComponent(data.person)}" icon="edit">
 			Change the words
 		</Button>
-		<Menu label="More" items={[{ label: 'Send history', href: '/admin/emails/history' }]} />
+		<Menu label="Actions" items={[{ label: 'Send history', href: '/admin/emails/history' }]} />
 	{/snippet}
 	{#snippet start()}
 		<form
@@ -140,15 +149,17 @@
 		{:else if data.noEmail}
 			<Card label="No email"><p>{data.noEmail}</p></Card>
 		{:else if data.preview}
-			<Card title="What {data.person} would see" label="Email preview">
-				<EmailPreview
-					subject={data.preview.subject}
-					preheader={data.preview.preheader}
-					html={data.preview.html}
-					text={data.preview.text}
-					frameTitle="The {data.kind} email as {data.person} would see it"
-				/>
-			</Card>
+			<PhoneFold id="em-preview" show="Show the preview" hide="Hide the preview">
+				<Card title="What {data.person} would see" label="Email preview">
+					<EmailPreview
+						subject={data.preview.subject}
+						preheader={data.preview.preheader}
+						html={data.preview.html}
+						text={data.preview.text}
+						frameTitle="The {data.kind} email as {data.person} would see it"
+					/>
+				</Card>
+			</PhoneFold>
 		{/if}
 	{/snippet}
 </ContentList>

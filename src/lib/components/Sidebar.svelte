@@ -47,6 +47,7 @@
 		worshipLeadGroups
 	} from '#lib/lead-nav.js';
 	import { hubHome } from '#lib/hub-home.js';
+	import { hubBack } from '#lib/hub-back.js';
 	import { shownWorkspace } from '#lib/shown-workspace.js';
 	import {
 		focusNav,
@@ -139,14 +140,9 @@
 			items: groups.filter((g) => g.section === 'manage')
 		}
 	]);
-	// Hub settings has a way back to the workspace the person leads from.
-	const back = $derived(
-		workspace === 'admin' && homeSpace
-			? canTeam && !(canWorship && prefer === 'worship')
-				? { href: '/my', label: `Back to ${WORKSPACE_LABELS[team ?? 'av']}` }
-				: { href: '/worship-team', label: 'Back to Worship' }
-			: null
-	);
+	// Hub settings has a way back to the workspace the person leads from (hub-back.ts, shared
+	// with the phone's HubBack).
+	const back = $derived(hubBack(roles, path, prefer, navData.navTeam));
 	// A team workspace is switched with a small form (POST /my/nav/team, which stores the choice);
 	// with one team and no Worship there is nothing to store, so it is a link. Someone with Sundays
 	// and Worship stores that choice too (`worship`), so a shared page keeps the right frame.
