@@ -78,7 +78,7 @@ describe('previewFor: the personas', () => {
 		expect(labels(view(p, 'worship').more)).toEqual([
 			'News',
 			'Team',
-			'Help',
+			"Something's wrong?",
 			'Requests',
 			'My details',
 			'Settings'

@@ -128,7 +128,7 @@ export const welcomeTours: Tour[] = [
 			{
 				target: 'sync-state',
 				title: 'The rota at a glance',
-				body: 'When the rota last changed. A change anyone makes shows here at once. Replay this from Tours and help.',
+				body: 'When the rota last changed; changes show here at once. Replay this from Tours and help.',
 				place: 'bottom'
 			}
 		]

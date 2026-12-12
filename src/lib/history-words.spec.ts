@@ -128,6 +128,6 @@ describe('system chips', () => {
 		expect(chips.map((c) => c.word)).toEqual(['Checking', 'Checking']);
 	});
 	it('has the grey line', () => {
-		expect(LOGS_NOT_HERE).toBe('Phone numbers stay in the Sheet.');
+		expect(LOGS_NOT_HERE).toBe('The hub never keeps phone numbers.');
 	});
 });
