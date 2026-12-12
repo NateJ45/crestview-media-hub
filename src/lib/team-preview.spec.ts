@@ -46,7 +46,7 @@ describe('previewFor: the personas', () => {
 		expect(admin.sections.map((s) => s.label)).toEqual(['Run the team', 'Manage']);
 		// People says its tabs as a quiet line, and Roles is not among them for a coordinator.
 		const people = admin.sections[0].items.find((i) => i.label === 'People')!;
-		expect(people.detail).toContain('Everyone');
+		expect(people.detail).toContain('Enquiries');
 		expect(people.detail).not.toContain('Roles');
 	});
 

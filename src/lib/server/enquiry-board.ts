@@ -3,7 +3,7 @@
 // Photo or Video or "Not sure yet" (`enquiriesFor`). A move is checked against the desk too, so a
 // lead of one team never moves the other team's card. D1 and the audit log only; nobody is emailed.
 import { env } from 'cloudflare:workers';
-import { can, type LeaderTeam } from '#lib/capabilities.js';
+import { can, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
 import {
 	bandEnquiries,
 	enquiryIsBand,
@@ -56,6 +56,37 @@ export async function enquiryBoard(locals: App.Locals, desk: LeaderTeam | 'band'
 			movedAt: e.stageChangedAt
 		}))
 	};
+}
+
+/**
+ * Which desk the one board (`/admin/enquiries`, docs/LEADER-PAGES-PLAN.md step 3) shows: the one an
+ * old address or a leaders' email asked for (`?team=`) when this person may read it, else the
+ * workspace they are in, else the first desk they may read. Null: no desk at all.
+ */
+export function boardDesk(
+	roles: readonly AnyRole[],
+	asked: string | null,
+	workspace: LeaderTeam | undefined
+): LeaderTeam | null {
+	const may = (['av', 'creative'] as const).filter((t) => can(roles, 'enquiries.read', t));
+	const pick = [asked, workspace].find((t): t is LeaderTeam => may.includes(t as LeaderTeam));
+	return pick ?? may[0] ?? null;
+}
+
+/**
+ * Move a card on whichever of these desks holds it. The board posts to `?/move` (no `?team=`), so
+ * the move is checked against every desk the person may read, never a desk they may not.
+ */
+export async function moveOnDesks(
+	desks: readonly LeaderTeam[],
+	f: FormData,
+	by: string
+): Promise<{ ok: true } | { ok: false; status: number; message: string }> {
+	const id = Number(f.get('id'));
+	const e = Number.isInteger(id) && id > 0 ? await getEnquiry(env.DB, id) : null;
+	if (!e || !desks.some((d) => enquiriesFor([e], d).length > 0))
+		return { ok: false, status: 404, message: 'That enquiry is not there any more.' };
+	return moveEnquiry(env.DB, { id: f.get('id'), stage: f.get('stage') }, by);
 }
 
 /** Move a card across this desk's board: refused (404, like a missing card) for another desk's. */

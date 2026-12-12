@@ -330,4 +330,5 @@ after each one.
 
 - 2026-12-11: plan written; flow audit package 8's structural items folded in (PR 787).
 - 2026-12-11: step 1 built (Today and the index), PR 789; the first-openable-view fallback moved to step 5.
-- 2026-12-11: step 2 built (Schedule). Nathan confirmed the rota's Edit switch covers `/admin/schedule`. Until the flow audit's package 1 lets someone off the Roster open `/my/rota`, the two Schedule pages still draw the desk for them (no `team.enter`); drop that fallback when package 1 lands.
+- 2026-12-11: step 2 built (Schedule). Nathan confirmed the rota's Edit switch covers `/admin/schedule`. Until the flow audit's package 1 lets someone off the Roster open `/my/rota`, the two Schedule pages still draw the desk for them (no `team.enter`); drop that fallback when package 1 lands. Step 2 merged as PR 793 and deployed.
+- 2026-12-11 (overnight, Nathan asleep): step 3 built (People). Decided by Claude overnight, check: the band Sign-ups board stays on the band desk instead of joining the one Enquiries board, because a worship leader reaches the band desk only through the Worship Lead group, which does not show People; step 4 makes Sign-ups a view of Band people so the Worship count still drops. A `?team=creative` link opens Creative's cards inside whatever frame the person is in (the frame follows the workspace, not the address).

@@ -25,6 +25,7 @@ point here by name.
 ## Leaders desks (built 2026-12-06)
 
 - Per-team leaders (docs/REFERENCE.md "Leaders desks"): `av:lead` is derived from Setup C10, `creative:lead` is a Roles team row, admins lead all. A team-scoped row in `CAPABILITIES` holds `lead` and the page or action passes its team (`can(roles, cap, team)`, `requireLead`: another team's lead gets a 404); hub-wide rows hold `leader`. A new leader page gets `teams`, a new queue kind a `QUEUE_DESK` entry. The Creative Today (`creative-desk.ts`) never reads the AV rota, contacts, under-18 detail, Roster or training.
+- One Enquiries board (2026-12-11, docs/LEADER-PAGES-PLAN.md step 3): `/admin/enquiries` sits on both desks; `boardDesk` picks the desk from `?team=`, then the workspace, and never shows a desk the person may not read, and `moveOnDesks` checks a move against the desks they may read. Never bring back a per-desk board page.
 
 ## Creative emails (built 2026-12-06, ON since 2026-12-08)
 
