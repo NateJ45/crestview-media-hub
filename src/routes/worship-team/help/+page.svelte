@@ -15,7 +15,9 @@
 	});
 </script>
 
-<svelte:head><title>Something's wrong? · Worship · Crestview Media &amp; Worship</title></svelte:head>
+<svelte:head>
+	<title>Something's wrong? · Worship · Crestview Media &amp; Worship</title>
+</svelte:head>
 
 <div class="page-wrap page-col">
 	<PageHeader

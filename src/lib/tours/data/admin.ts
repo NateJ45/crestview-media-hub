@@ -343,7 +343,12 @@ export const adminTours: Tour[] = [
 				'Table or board',
 				'Two ways to look at who can do what. Courses are on their own tab.'
 			),
-			at('training-main', 'Who can do what', 'Who is trained for each job, person by person.', 'top'),
+			at(
+				'training-main',
+				'Who can do what',
+				'Who is trained for each job, person by person.',
+				'top'
+			),
 			at(
 				null,
 				'The board only goes up',
@@ -488,11 +493,7 @@ export const adminTours: Tour[] = [
 		[
 			at('page-head', 'One per job and service', 'The steps people tick on a Sunday.'),
 			at('data-table', 'The lists', 'Open one to change its steps.', 'top'),
-			at(
-				null,
-				'Published is what people see',
-				'Edits stay a draft until you publish them.'
-			),
+			at(null, 'Published is what people see', 'Edits stay a draft until you publish them.'),
 			at(null, 'Who sees them', 'Whoever is on that job, in "My checklist".'),
 			at('page-tabs', 'Next door', 'Job paths, courses and guides.')
 		]
@@ -934,12 +935,7 @@ export const adminTours: Tour[] = [
 			'rota.read',
 			['/admin/setup'],
 			[
-				at(
-					'setup-services',
-					'Service times',
-					'The names and times every Sunday uses.',
-					'right'
-				),
+				at('setup-services', 'Service times', 'The names and times every Sunday uses.', 'right'),
 				at('setup-swap', 'Swap date', 'The Sunday the two services trade times.', 'right'),
 				at(
 					'setup-coordinators',

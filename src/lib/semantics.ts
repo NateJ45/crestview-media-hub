@@ -409,7 +409,7 @@ export const SEMANTICS = {
 	'find-video': s('video', 'slate', 'Videos to learn from'),
 	'find-term': s('info', 'indigo', 'Glossary'),
 	'find-page': s('globe', 'cyan', 'Public pages'),
-	'find-screen': s('home', 'slate', 'Screens'),
+	'find-screen': s('home', 'slate', 'Pages'),
 	'find-chat': s('chat', 'indigo', 'Chat messages'),
 	// Team chat step 4: reports and the leaders' oversight view. Attention words, never red.
 	'chat-oversight': s('shield', 'indigo', 'Chat oversight'),

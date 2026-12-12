@@ -364,7 +364,7 @@ export async function runPullLines(db: D1Database, env: Env, now = new Date()): 
 					'sync',
 					[last],
 					LEADERS_ROOM,
-					'The hub\'s five-minute jobs have not run for over an hour.',
+					"The hub's five-minute jobs have not run for over an hour.",
 					'/admin'
 				)
 			);

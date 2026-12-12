@@ -101,7 +101,11 @@ describe('system chips', () => {
 			backup: { state: 'ok', lastOk: iso(60 * 9) },
 			now
 		});
-		expect(rota).toMatchObject({ word: 'Up to date', words: 'Last ran 4 minutes ago', label: 'Five-minute jobs' });
+		expect(rota).toMatchObject({
+			word: 'Up to date',
+			words: 'Last ran 4 minutes ago',
+			label: 'Five-minute jobs'
+		});
 		expect(backup).toMatchObject({ word: 'Up to date', words: 'Last backup 9 hours ago' });
 	});
 	it('is amber at most, never red', () => {

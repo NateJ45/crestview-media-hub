@@ -134,7 +134,8 @@
 		{#if !hasRows}
 			<Card class="s-12" label="Rota health">
 				<EmptyState title="No rota rows yet" icon="calendar">
-					Once there are Sundays on the rota, each person's Sundays, the bench and the runs show here.
+					Once there are Sundays on the rota, each person's Sundays, the bench and the runs show
+					here.
 				</EmptyState>
 			</Card>
 		{:else}

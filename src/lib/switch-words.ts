@@ -43,8 +43,7 @@ export const SWITCH_WORDS: Record<SwitchKey, SwitchWords> = {
 		tag: 'Sends emails',
 		whenOn:
 			'If you turn this off: the hub stops sending the short rota emails. Nothing is deleted.',
-		whenOff:
-			'If you turn this on: the hub sends the short rota emails with one-tap links.'
+		whenOff: 'If you turn this on: the hub sends the short rota emails with one-tap links.'
 	},
 	ask: {
 		tag: 'Sends to an outside service',

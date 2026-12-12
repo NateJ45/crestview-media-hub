@@ -127,8 +127,8 @@
 		</p>
 	{:else if canApprove}
 		<p class="note">
-			Approving changes both Sundays on the rota. Nobody is emailed. Both of them see your
-			answer in the hub.
+			Approving changes both Sundays on the rota. Nobody is emailed. Both of them see your answer in
+			the hub.
 		</p>
 	{/if}
 	{#if problem}

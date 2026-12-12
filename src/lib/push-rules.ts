@@ -312,7 +312,8 @@ export function allowedEndpoint(endpoint: unknown): endpoint is string {
 
 export type PushMode = 'off' | 'test' | 'on';
 export const isPushMode = (v: unknown): v is PushMode => v === 'off' || v === 'test' || v === 'on';
-export const NOT_ON_WORDS = 'Notifications to phones are not switched on yet.';
+export const NOT_ON_WORDS =
+	'Notifications to phones are coming. There is nothing you need to do yet.';
 
 /** Made-up items, one for every kind that may be pushed (the admin's "one of each" test). */
 const SAMPLES: Partial<Record<ForYouKind, { key?: string; title?: string; detail?: string }>> = {

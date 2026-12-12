@@ -100,7 +100,8 @@
 
 	function title(c: SundayCard): string {
 		const first = c.jobs[0];
-		if (c.away) return 'Away, you told us';
+		// "I can't make it" also marks the day away: say what it was (flow audit 2026-12-11).
+		if (c.away) return handed.some((h) => h.date === c.date) ? 'Handed back' : 'Away, you told us';
 		if (first) {
 			if (c.special && c.note) return c.note;
 			return `${first.service}${first.time ? ` ${nbTime(first.time)}` : ''}`;

@@ -965,7 +965,7 @@ const GROUPS: GroupDef[] = [
 			{
 				href: '/admin/events',
 				children: [
-					{ href: '/admin/events' },
+					{ href: '/admin/events', label: 'All events' },
 					{ href: '/admin/shoots' },
 					{ href: '/admin/meetings' }
 				]

@@ -61,7 +61,34 @@ const named = (title: string, query: string) => {
 	return queryWords(query).every((q) => words.some((w) => w.startsWith(q)));
 };
 
+/** A link without its #part: two rows going to the same page and place are one thing. */
+const samePlace = (href: string) => href.replace(/#.*$/, '').replace(/\/$/, '');
+
+/**
+ * A "Pages" row that another group already shows (the same page as an action, a gear item as
+ * Gear) is left out, so nothing is listed twice (flow audit 2026-12-11). Only the Pages group
+ * gives way: the other group says more about what the thing is.
+ */
+export function withoutRepeats(groups: ViewGroup[]): ViewGroup[] {
+	const elsewhere = new Set(
+		groups.filter((g) => g.kind !== 'screen').flatMap((g) => g.hits.map((h) => samePlace(h.href)))
+	);
+	return groups
+		.map((g) => {
+			if (g.kind !== 'screen') return g;
+			const hits = g.hits.filter((h) => !elsewhere.has(samePlace(h.href)));
+			return hits.length === g.hits.length
+				? g
+				: { ...g, hits, count: Math.max(0, g.count - (g.hits.length - hits.length)) };
+		})
+		.filter((g) => g.hits.length);
+}
+
 export function viewGroups(server: HitGroup[] | null, local: Group[], query: string): ViewGroup[] {
+	return withoutRepeats(mergedGroups(server, local, query));
+}
+
+function mergedGroups(server: HitGroup[] | null, local: Group[], query: string): ViewGroup[] {
 	// No server answer: everything the saved list has.
 	if (!server) return local.map(localGroup);
 	const out: ViewGroup[] = server

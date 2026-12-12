@@ -430,8 +430,8 @@
 					link={{ href: '/admin/enquiries', label: 'Enquiries' }}
 				>
 					<p class="reading">
-						Sign-ups from the Try a Sunday form, and swaps from the old Swap Log (frozen when the Sheet
-						retired, its newest 50).
+						Sign-ups from the Try a Sunday form, and swaps from the old Swap Log (frozen when the
+						Sheet retired, its newest 50).
 					</p>
 					<div class="pair">
 						<div>
