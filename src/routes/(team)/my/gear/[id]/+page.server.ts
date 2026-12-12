@@ -33,21 +33,22 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 		? await openLoanFor(env.DB, item.id, mayTakeKit(locals.roles) ? (locals.rota ?? '') : '')
 		: null;
 	const day = todayIso();
-	const [faults, pages, deck, photos, maps, impact, upkeep, ports, todayServices] = await Promise.all([
-		openFaultsFor(env.DB, item.id),
-		listPages(env.DB),
-		loadPanicDeck(env.DB),
-		gearPhotos(env.DB, [item]),
-		mapsForGear(env.DB, item.id),
-		impactForGear(env.DB, item.id),
-		// Upkeep is the booths' own: a Creative-only reader gets none.
-		can(locals.roles, 'gear.read') ? listUpkeep(env.DB) : [],
-		portsFor(env.DB, item.id),
-		// Today's services, so a fault reported on the day picks its service by itself.
-		Promise.all([servicesInRange(env.DB, day, day), getMeta(env.DB)]).then(([rows, meta]) =>
-			dayServices(rows, meta?.setup)
-		)
-	]);
+	const [faults, pages, deck, photos, maps, impact, upkeep, ports, todayServices] =
+		await Promise.all([
+			openFaultsFor(env.DB, item.id),
+			listPages(env.DB),
+			loadPanicDeck(env.DB),
+			gearPhotos(env.DB, [item]),
+			mapsForGear(env.DB, item.id),
+			impactForGear(env.DB, item.id),
+			// Upkeep is the booths' own: a Creative-only reader gets none.
+			can(locals.roles, 'gear.read') ? listUpkeep(env.DB) : [],
+			portsFor(env.DB, item.id),
+			// Today's services, so a fault reported on the day picks its service by itself.
+			Promise.all([servicesInRange(env.DB, day, day), getMeta(env.DB)]).then(([rows, meta]) =>
+				dayServices(rows, meta?.setup)
+			)
+		]);
 	const titles = new Map(pages.map((p) => [p.slug, p.title]));
 	// Help cards: the ones that name this item. With none, the cards for the same job (or, for
 	// an any-job item, in the same room), so the page a panicking volunteer lands on from a
