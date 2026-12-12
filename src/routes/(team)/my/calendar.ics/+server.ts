@@ -1,7 +1,9 @@
 // A calendar file for one of my Sundays (?id=), arrival to after the service.
 import { error } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
+import { linkCalendar } from '#lib/server/calendar-links.js';
 import { requireRole } from '#lib/server/guards.js';
+import { publicOrigin } from '#lib/server/origin.js';
 import { getMeta, getService, listChecklists, todayIso } from '#lib/server/db.js';
 import { toCard } from '#lib/server/team-sundays.js';
 import { myCalendar } from '#lib/team.js';
@@ -16,7 +18,8 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	const [meta, lists] = await Promise.all([getMeta(env.DB), listChecklists(env.DB)]);
 	const card = toCard(row, rota, meta?.setup ?? null, lists, todayIso());
 	if (!card.jobs.length) error(404, 'You are not on a job that day.');
-	return new Response(myCalendar(card), {
+	const origin = publicOrigin(env, url) ?? '';
+	return new Response(linkCalendar(myCalendar(card), { origin }), {
 		headers: {
 			'content-type': 'text/calendar; charset=utf-8',
 			'content-disposition': `attachment; filename="crestview-${row.date}.ics"`,

@@ -1,9 +1,12 @@
 // The kit bag's form actions (docs/REFERENCE.md "Gear, faults and panic cards"): "Take it", "Take kit for
 // this shoot" and "Bring it back", posted from the gear item page and the "What I have" block on
-// the shoot board. No page of its own: a GET goes to the board. The person is ALWAYS locals.rota
+// the shoot board. No page of its own: a GET goes to the board, or, for someone without it (an AV
+// volunteer following a "kit is due" email), to the item named by ?item= or the gear list. The person is ALWAYS locals.rota
 // (never a form field); layout guards do not cover form actions, so each one checks again.
 import { env } from 'cloudflare:workers';
 import { fail, redirect } from '@sveltejs/kit';
+import { can } from '#lib/capabilities.js';
+import { gearHref } from '#lib/gear.js';
 import { TAKE_WORDS } from '#lib/kit.js';
 import { todayIso } from '#lib/server/db.js';
 import { returnItem, takeKit } from '#lib/server/gear-loans.js';
@@ -11,7 +14,12 @@ import { requireCan } from '#lib/server/guards.js';
 import { isKitLeader } from '#lib/server/kit-access.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = () => redirect(303, '/my/shoots');
+export const load: PageServerLoad = ({ locals, url }) => {
+	requireCan(locals, 'team.enter', url);
+	if (can(locals.roles, 'shoots.read')) redirect(303, '/my/shoots');
+	const item = url.searchParams.get('item');
+	redirect(303, item ? gearHref(item) : '/my/gear');
+};
 
 export const actions: Actions = {
 	take: async ({ request, locals, url }) => {

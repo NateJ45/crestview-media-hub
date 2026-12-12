@@ -2,6 +2,8 @@
 // `?date=YYYY-MM-DD` (from the Full rota) shows another day's order and team instead, past or
 // coming, read only: no live run is offered for it.
 import { env } from 'cloudflare:workers';
+import { redirect } from '@sveltejs/kit';
+import { can } from '#lib/capabilities.js';
 import { todayIso } from '#lib/server/db.js';
 import { liveTeamDay, loadLivePage } from '#lib/server/live-page.js';
 import { requireCan } from '#lib/server/guards.js';
@@ -13,6 +15,12 @@ import type { PageServerLoad } from './$types';
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
+	// A Creative person follows no booth order: a link to it (the Friday and Wednesday emails'
+	// "Order of service") opens their Sunday brief, as This Sunday does.
+	if (can(locals.roles, 'shoots.read') && !can(locals.roles, 'live.follow')) {
+		const day = url.searchParams.get('date');
+		redirect(303, `/my/this-sunday/brief${day ? `?date=${encodeURIComponent(day)}` : ''}`);
+	}
 	const { rota } = requireCan(locals, 'live.follow', url);
 	depends('rota:data', 'live:data');
 	const today = todayIso();

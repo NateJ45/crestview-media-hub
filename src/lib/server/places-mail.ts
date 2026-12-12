@@ -1,6 +1,7 @@
 // Gear, shoot, event and welcome emails (docs/REFERENCE.md "Member emails"). Called only from the
 // 5-minute pull, each behind its own switch, everything through sendToMember. Never another
 // person's name, except a first Sunday's buddy by first name.
+import { kitPath } from './hub-paths.js';
 import {
 	faultBlocks,
 	firstSundayBlocks,
@@ -112,11 +113,11 @@ async function gear(run: Run): Promise<number> {
 			.all<{ id: string; person: string; name: string | null }>(),
 		db
 			.prepare(
-				`SELECT l.id, l.person, l.due_on, g.name FROM gear_loans l JOIN gear g ON g.id = l.gear_id
+				`SELECT l.id, l.person, l.due_on, l.gear_id, g.name FROM gear_loans l JOIN gear g ON g.id = l.gear_id
 				 WHERE l.returned_at IS NULL AND l.archived_at IS NULL AND l.due_on IN (?, ?)`
 			)
 			.bind(today, addDays(today, 1))
-			.all<{ id: string; person: string; due_on: string; name: string }>()
+			.all<{ id: string; person: string; due_on: string; gear_id: string; name: string }>()
 	]);
 	let sent = 0;
 	for (const f of fixed.results)
@@ -140,10 +141,10 @@ async function gear(run: Run): Promise<number> {
 			setting: 'gear',
 			essential: true,
 			subject: `${l.name} is due back ${l.due_on === today ? 'today' : 'tomorrow'}`,
-			line: 'When it is back, mark it returned on the kit page.',
-			path: '/my/kit',
+			line: 'When it is back, mark it returned in the hub.',
+			path: kitPath(l.gear_id),
 			label: 'Kit',
-			blocks: (origin) => kitBlocks({ origin, item: l.name, due: l.due_on }),
+			blocks: (origin) => kitBlocks({ origin, item: l.name, itemId: l.gear_id, due: l.due_on }),
 			why: 'You get this about kit you have out.'
 		});
 	return sent;

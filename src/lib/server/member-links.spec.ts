@@ -1,0 +1,198 @@
+// Every email's buttons land on a page that is there and that its reader may open, and signing
+// in comes back to it (flow audit package 9, round 2 finding 3). The emails are drawn from the
+// samples, which use the senders' own blocks, so the links are the real ones. Nothing is sent.
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
+import { guardCan, safeNext } from './access';
+import { SAMPLE_KINDS, sampleMail, type SampleKind } from './email-samples';
+import { guestMayOpen } from './guest-pages';
+
+const ORIGIN = 'https://hub.example';
+
+interface Reader {
+	who: string;
+	role: 'guest' | 'volunteer' | 'coordinator';
+	roles: AnyRole[];
+}
+const AV: Reader = { who: 'AV volunteer', role: 'volunteer', roles: ['volunteer', 'av:member'] };
+const PHOTO: Reader = {
+	who: 'Creative volunteer',
+	role: 'volunteer',
+	roles: ['volunteer', 'creative:member']
+};
+const LEADER: Reader = {
+	who: 'leader',
+	role: 'coordinator',
+	roles: ['coordinator', 'volunteer', 'av:member']
+};
+const CREATIVE_LEAD: Reader = {
+	who: 'Creative leader off the Roster',
+	role: 'guest',
+	roles: ['creative:member', 'creative:lead']
+};
+const BAND: Reader = {
+	who: 'band member off the Roster',
+	role: 'guest',
+	roles: ['worship:member']
+};
+const WORSHIP_LEAD: Reader = {
+	who: 'worship leader off the Roster',
+	role: 'guest',
+	roles: ['worship:lead', 'worship:member']
+};
+
+const ROTA = [AV, PHOTO];
+/** Who each email goes to. A new email has to say, or this does not compile. */
+const READERS: Record<SampleKind, Reader[]> = {
+	// The sign-in and enquiry emails carry their own one-use links, checked in their own specs.
+	'sign-in': [],
+	'sign-in-child': [],
+	enquiry: [LEADER],
+	friday: ROTA,
+	special: ROTA,
+	wednesday: ROTA,
+	monthly: ROTA,
+	'rota-change': ROTA,
+	'cover-ask': ROTA,
+	covered: ROTA,
+	swap: ROTA,
+	standby: ROTA,
+	news: ROTA,
+	academy: ROTA,
+	meeting: ROTA,
+	'fault-fixed': ROTA,
+	'kit-due': ROTA,
+	welcome: ROTA,
+	'first-sunday': ROTA,
+	digest: ROTA,
+	dates: ROTA,
+	away: ROTA,
+	'year-end': ROTA,
+	'shoot-week': [PHOTO],
+	'shoot-new': [PHOTO],
+	'shoot-tomorrow': [PHOTO],
+	'event-new': ROTA,
+	'event-tomorrow': ROTA,
+	'creative-alert': [CREATIVE_LEAD],
+	'leaders-cant': [LEADER],
+	leaders: [LEADER],
+	'band-week': [BAND],
+	'band-friday': [BAND],
+	'band-welcome': [BAND],
+	'band-monthly': [BAND],
+	'choir-welcome': [BAND],
+	'choir-week': [BAND],
+	'choir-monthly': [BAND],
+	'band-alert': [WORSHIP_LEAD]
+};
+
+/**
+ * What each page's load asks of its reader: null = any signed-in volunteer. A page an email
+ * links to and that is not here fails the test. `or` = the load sends people without the first
+ * capability to another page they have (kit to the gear list, This Sunday to the brief).
+ */
+const PAGES: Record<string, { cap: Capability | null; or?: Capability; team?: 'creative' }> = {
+	'/my': { cap: null },
+	'/my/this-sunday': { cap: 'live.follow', or: 'shoots.read' },
+	'/my/this-sunday/order': { cap: 'live.follow', or: 'shoots.read' },
+	'/my/swap': { cap: 'swaps.use' },
+	'/my/open-jobs': { cap: null },
+	'/my/story': { cap: null },
+	'/my/for-you': { cap: 'notices.read' },
+	'/my/kit': { cap: 'team.enter' },
+	'/my/shoots': { cap: 'shoots.read' },
+	'/my/events': { cap: 'events.read' },
+	'/my/help': { cap: 'gear.read', or: 'shoots.read' },
+	'/my/first-sunday': { cap: 'team.enter' },
+	'/my/learn': { cap: null },
+	'/my/learn/progress': { cap: null },
+	'/my/news': { cap: 'news.read' },
+	'/my/calendar': { cap: 'team.enter' },
+	// A Creative leader off the Roster opens it to plan theirs.
+	'/my/rota': { cap: 'team.enter', or: 'rota.edit', team: 'creative' },
+	'/my/rota/month': { cap: 'team.enter' },
+	'/my/availability': { cap: 'team.enter' },
+	'/my/settings': { cap: null },
+	'/admin': { cap: 'rota.read' },
+	'/admin/enquiries': { cap: 'enquiries.read' },
+	// Public pages: each one gates its own private parts.
+	'/worship-team': { cap: null },
+	'/worship-team/band': { cap: null },
+	// The band desk is for leaders off the Roster too; its own load checks band.manage.
+	'/admin/worship/band': { cap: 'band.manage' }
+};
+
+/** Every page address under src/routes, groups dropped, `[x]` as a wildcard. */
+function routes(dir = 'src/routes', prefix = ''): RegExp[] {
+	const out: RegExp[] = [];
+	if (existsSync(join(dir, '+page.server.ts')) || existsSync(join(dir, '+page.svelte')))
+		out.push(new RegExp(`^${prefix.replace(/\[[^\]]+\]/g, '[^/]+') || '/'}$`));
+	for (const name of readdirSync(dir)) {
+		const child = join(dir, name);
+		if (statSync(child).isDirectory())
+			out.push(...routes(child, /^\(.*\)$/.test(name) ? prefix : `${prefix}/${name}`));
+	}
+	return out;
+}
+const ROUTES = routes();
+
+/** The hub addresses an email's buttons and tiles go to (not pictures, not the one-tap links). */
+function links(kind: SampleKind): string[] {
+	const html = sampleMail(kind, 'sam@example.com', ORIGIN).html;
+	const found = [...html.matchAll(/href="https:\/\/hub\.example(\/[^"]*)?"/g)].map((m) =>
+		(m[1] ?? '/').replaceAll('&amp;', '&')
+	);
+	return [...new Set(found)].filter((p) => p !== '/' && !p.startsWith('/go/'));
+}
+
+describe('email links', () => {
+	it.each(SAMPLE_KINDS.filter((k) => READERS[k].length))('%s', (kind) => {
+		for (const link of links(kind)) {
+			const url = new URL(link, ORIGIN);
+			const path = url.pathname;
+			expect(
+				ROUTES.some((r) => r.test(path)),
+				`${kind}: ${path} is not a page`
+			).toBe(true);
+			const page = PAGES[path];
+			expect(page, `${kind}: ${path} is not in PAGES`).toBeDefined();
+			// An anchor is dropped by sign-in: only Settings, whose page is the point either way.
+			if (path !== '/my/settings') expect(url.hash, `${kind}: ${link}`).toBe('');
+
+			// Signed out: to sign-in, and back to the very same address.
+			const out = guardCan({ role: null, roles: [] }, page.cap ?? 'team.enter', url);
+			expect(out.ok).toBe(false);
+			const back = !out.ok && out.status === 303 ? new URL(out.location, ORIGIN) : null;
+			expect(safeNext(back?.searchParams.get('next'))).toBe(path + url.search);
+
+			for (const reader of READERS[kind]) {
+				// The settings link is left off the emails of people who have no settings to show.
+				if (path === '/my/settings') continue;
+				const may = page.cap === null || can(reader.roles, page.cap);
+				const or = !!page.or && can(reader.roles, page.or, page.team);
+				expect(may || or, `${kind}: the ${reader.who} may not open ${path}`).toBe(true);
+				if (reader.role === 'guest' && path.startsWith('/my'))
+					expect(
+						guestMayOpen(path, reader.roles, false),
+						`${kind}: ${path} is shut to the ${reader.who}`
+					).toBe(true);
+			}
+		}
+	});
+
+	// PAGES is a copy of the loads' checks: this keeps it honest.
+	it('asks what each load asks', () => {
+		const files = (p: string) =>
+			['(team)', '(admin)']
+				.map((g) => `src/routes/${g}${p}/+page.server.ts`)
+				.find((f) => existsSync(f));
+		for (const [path, { cap }] of Object.entries(PAGES)) {
+			const file = files(path);
+			// Guarded by the group's layout, or public.
+			if (!cap || !file || path === '/my/help' || path === '/admin/worship/band') continue;
+			expect(readFileSync(file, 'utf8'), path).toContain(`'${cap}'`);
+		}
+	});
+});

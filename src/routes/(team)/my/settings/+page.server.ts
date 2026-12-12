@@ -17,7 +17,7 @@ import { choicesFor, setChoice } from '#lib/server/mail-optout.js';
 import { kindOnUnlessOff } from '#lib/server/member-mail.js';
 import { env } from 'cloudflare:workers';
 import { getAuth } from '#lib/server/auth-instance.js';
-import { feedLinks } from '#lib/server/calendar-feed.js';
+import { feedLinks, feedReminder, setFeedReminder } from '#lib/server/calendar-feed.js';
 import { isOnChoir } from '#lib/server/choir.js';
 import { audit } from '#lib/server/db.js';
 import { listDevices } from '#lib/server/devices.js';
@@ -126,6 +126,8 @@ export const load: PageServerLoad = async ({ locals, url, request }) => {
 		})),
 		passkeys,
 		links,
+		// Only beside a feed: there is nothing to remind from without one.
+		reminder: links ? await feedReminder(env.DB, rota) : false,
 		devices,
 		notices,
 		shootReminders,
@@ -162,6 +164,14 @@ export const actions: Actions = {
 		// The claim's key: the rota name, or guest:<sign-in id> off the rota (shoots page).
 		await setShootReminders(env.DB, personKey(locals), on);
 		return { message: on ? 'Shoot reminders are on.' : 'Shoot reminders are off.' };
+	},
+	// The evening-before reminder in their own calendar feed; keyed as the feed is, never a field.
+	calendarReminder: async ({ locals, url, request }) => {
+		requireRole(locals, 'guest', url);
+		const rota = can(locals.roles, 'team.enter') ? locals.rota! : personKey(locals);
+		const on = (await request.formData()).get('remind') === 'on';
+		await setFeedReminder(env.DB, rota, on);
+		return { message: on ? 'Calendar reminders are on.' : 'Calendar reminders are off.' };
 	},
 	// One email setting on or off, for the signed-in person only.
 	email: async ({ locals, url, request }) => {

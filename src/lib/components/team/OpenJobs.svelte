@@ -15,16 +15,19 @@
 
 	let {
 		jobs,
-		result = null
+		result = null,
+		all: every = false
 	}: {
 		jobs: OpenJob[];
 		/** The offer action's result, when it came back for one of these rows. */
 		result?: { offerKey?: string; message?: string } | null;
+		/** Every row from the start (the Open jobs page), not the first two and a "Show all". */
+		all?: boolean;
 	} = $props();
 
 	const FIRST = 2;
-	let all = $state(false);
-	const shown = $derived(all ? jobs : jobs.slice(0, FIRST));
+	let more = $state(false);
+	const shown = $derived(every || more ? jobs : jobs.slice(0, FIRST));
 	const keyOf = (j: OpenJob) => `${j.serviceId}:${j.slot}`;
 	// An offer (and taking it back) shows at once (DESIGN.md "Saves that show at once"): D1
 	// only, nobody is emailed. A refusal puts the row back with an error toast.
@@ -155,10 +158,10 @@
 				</ListRow>
 			{/each}
 		</ul>
-		{#if jobs.length > FIRST}
+		{#if !every && jobs.length > FIRST}
 			<p class="more">
-				<Button variant="quiet" aria-expanded={all} onclick={() => (all = !all)}>
-					{all ? 'Show fewer' : `Show all ${jobs.length}`}
+				<Button variant="quiet" aria-expanded={more} onclick={() => (more = !more)}>
+					{more ? 'Show fewer' : `Show all ${jobs.length}`}
 				</Button>
 			</p>
 		{/if}
