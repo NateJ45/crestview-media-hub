@@ -76,8 +76,9 @@ export const desks: Desk[] = [
 			},
 			{
 				n: 3,
-				x: 78,
-				y: 21,
+				x: 76,
+				y: 62,
+				at: [79.6, 24],
 				title: 'What the room sees',
 				text: 'A live copy of the screens, top right, so you can check without turning round.'
 			},
@@ -126,7 +127,7 @@ export const desks: Desk[] = [
 			{
 				n: 3,
 				x: 10.8,
-				y: 43,
+				y: 45,
 				title: 'Name screen',
 				text: 'A small lit screen in the middle of each strip that says which microphone it is, so you never have to guess.'
 			},

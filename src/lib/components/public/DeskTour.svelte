@@ -85,6 +85,18 @@
 						>
 							{s.n}
 						</button>
+						<!-- Under 480px a drawing is too small for 44px targets: the numbers become
+						     labels and the list rows below (44px) are the way in. -->
+						<span
+							class="spot tag"
+							class:key={s.key}
+							class:picked={picked === s.n}
+							style:left="{s.x}%"
+							style:top="{s.y}%"
+							aria-hidden="true"
+						>
+							{s.n}
+						</span>
 					{/each}
 				</div>
 				<figcaption>
@@ -297,11 +309,25 @@
 			transform var(--dur-1) var(--press),
 			box-shadow var(--dur-2) var(--ease-out);
 	}
+	.tag {
+		display: none;
+	}
 	@media (max-width: 479.98px) {
-		.spot {
-			width: var(--s-8);
-			height: var(--s-8);
-			font-size: var(--t-sm);
+		button.spot {
+			display: none;
+		}
+		.tag {
+			display: grid;
+			width: var(--s-6);
+			height: var(--s-6);
+			font-size: var(--t-xs);
+			pointer-events: none;
+		}
+		.tag.key {
+			animation: none;
+			box-shadow: /* raw-ok: ring or edge in a per-element colour or width; no ring token takes a colour (reported for wave 2) */
+				0 0 0 2px var(--sf),
+				0 0 0 4px var(--warn);
 		}
 	}
 	.spot:active {
@@ -413,6 +439,7 @@
 		box-shadow: 0 0 0 var(--ring-w-2) var(--warn);
 	}
 	.txt {
+		max-width: var(--measure-read);
 		padding-left: calc(var(--s-8) + var(--s-3));
 		color: var(--ink2);
 	}
