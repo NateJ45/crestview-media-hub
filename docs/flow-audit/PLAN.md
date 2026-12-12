@@ -130,7 +130,7 @@ stays at desktop; only how the strip folds on a phone changes.
 
 Who it helps: every volunteer, at the moment the hub matters most.
 
-**Done 2026-12-11 (PR, see below).** Everything listed shipped. This Sunday's lead card on a phone has
+**Done 2026-12-11 (PR 804).** Everything listed shipped. This Sunday's lead card on a phone has
 the row of three (Checklist with its count, Something's wrong?, Save for no signal); the dock that was
 only the checklist is gone, so nothing shows twice. "Something's wrong?" is the first row of More. A
 booth page with a Photo or Video job that day shows "Creative brief" beside "My field card" (the field
