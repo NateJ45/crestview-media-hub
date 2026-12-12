@@ -31,9 +31,10 @@ describe('the Sunday shelf', () => {
 		);
 		for (const href of SHELVED_ADMIN) {
 			expect(tabs).not.toContain(href);
-			// Still a page a leader may open (by address, search or the index of every page).
+			// Still a page a leader may open (by address or search), but no row on All leader pages
+			// while shelved (flow audit, 2026-12-11).
 			expect(adminPagesFor(leader).map((p) => p.href)).toContain(href);
-			expect(adminIndex(leader).flatMap((g) => g.rows.map((r) => r.href))).toContain(href);
+			expect(adminIndex(leader).flatMap((g) => g.rows.map((r) => r.href))).not.toContain(href);
 			const v = adminViews(leader, href);
 			expect(v.tabs).toEqual([]);
 			expect(v.back).toEqual({ href: '/admin', label: 'Overview' });
@@ -41,7 +42,13 @@ describe('the Sunday shelf', () => {
 		// Today still opens on the overview and keeps its other tabs.
 		const today = adminGroupsFor(leader).find((g) => g.key === 'today')!;
 		expect(today.href).toBe('/admin');
-		expect(today.tabs.map((t) => t.href)).toEqual(['/admin', '/admin/requests', '/admin/prep']);
+		expect(today.tabs.map((t) => t.href)).toEqual([
+			'/admin',
+			'/admin/requests',
+			'/admin/prep',
+			'/admin/news',
+			'/admin/creative/emails'
+		]);
 	});
 
 	it('stops the rail asking about a run that cannot start, and still follows one that is on', () => {
