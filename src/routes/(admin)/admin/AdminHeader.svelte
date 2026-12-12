@@ -7,6 +7,7 @@
 	import { page } from '$app/state';
 	import { PageHeader } from '#lib/components/ui/index.js';
 	import AdminViewTabs from '#lib/components/AdminViewTabs.svelte';
+	import HubBack from '#lib/components/HubBack.svelte';
 	import type { Action, MenuItem } from '#lib/components/ui/action.js';
 	import { adminViews, currentAdminPage } from './nav.js';
 	import { flagsWithDesk, pageTeam } from '#lib/admin-nav.js';
@@ -82,6 +83,7 @@
 	>
 </svelte:head>
 
+{#if !(back ?? views.back)}<HubBack />{/if}
 <PageHeader
 	title={title ?? current.title}
 	lede={lede ?? current.lede}

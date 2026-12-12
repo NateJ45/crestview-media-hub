@@ -633,6 +633,7 @@ export const GROUP_SEM = {
 	band: 'band-schedule',
 	people: 'people',
 	academy: 'academy',
+	booth: 'gear',
 	content: 'content',
 	insights: 'insights',
 	setup: 'setup'

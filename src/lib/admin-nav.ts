@@ -492,8 +492,9 @@ export const adminPages: AdminPage[] = [
 		href: '/admin/content/settings',
 		cap: 'settings.edit',
 		icon: 'list',
-		label: 'Hub settings',
-		title: 'Hub settings',
+		// Not "Hub settings": that is the sidebar's name for Content and Setup (flow audit, 2026-12-11).
+		label: 'Links and checks',
+		title: 'Links and checks',
 		lede: 'The links people are sent to, and which trainers and orders still say "Being checked".'
 	},
 	{
@@ -812,7 +813,7 @@ export function currentAdminPage(pathname: string): AdminPage {
 // The order matters: the phone bar takes the first three destinations the viewer may open.
 
 export type AdminGroupKey =
-	'today' | 'schedule' | 'band' | 'people' | 'academy' | 'content' | 'insights' | 'setup';
+	'today' | 'schedule' | 'band' | 'people' | 'academy' | 'booth' | 'content' | 'insights' | 'setup';
 
 type GroupIcon = AdminIcon | 'wrench' | 'music';
 
@@ -839,6 +840,12 @@ interface TabDef {
 	needs?: AdminSwitch;
 	/** Views of one page: the tab opens the first one the viewer may open. */
 	children?: { href: string; label?: string; needs?: AdminSwitch }[];
+	/**
+	 * Opens on the first view this person may open when they may not open the first one (Hub use:
+	 * a worship leader has Chat oversight but not Feedback). Opt-in only: a blanket fallback would
+	 * give a team lead a second way to Your team (docs/LEADER-PAGES-PLAN.md "Nav code changes").
+	 */
+	firstOpenable?: true;
 }
 
 interface GroupDef {
@@ -1034,6 +1041,22 @@ const GROUPS: GroupDef[] = [
 			'/admin/training/assigned': '/admin/training'
 		}
 	},
+	// The booth (2026-12-11, docs/LEADER-PAGES-PLAN.md step 5): gear, what is broken and the help
+	// card an operator opens when it breaks are the AV team's weekly kit, so they sit in the AV Lead
+	// group instead of Hub settings. One place of three views; every page is on the AV desk only.
+	{
+		key: 'booth',
+		label: 'Booth',
+		blurb: 'Gear, faults and help cards',
+		icon: 'wrench',
+		section: 'run',
+		tabs: [
+			{
+				href: '/admin/gear',
+				children: [{ href: '/admin/gear' }, { href: '/admin/faults' }, { href: '/admin/panic' }]
+			}
+		]
+	},
 	// The band desk (2026-12-10): its own destination, led from the Worship workspace, so a worship
 	// leader finds it under Worship's Lead group instead of inside AV's Plan Sundays. Five views as
 	// tabs (they were a second strip under one "Band" tab: three rows of navigation).
@@ -1098,44 +1121,52 @@ const GROUPS: GroupDef[] = [
 		section: 'manage',
 		// Rota health leads, so the Lead group's "Team health" opens the team's own numbers on each
 		// desk (Creative's on Creative, flow audit 2026-12-11); the report is hub-wide and AV's.
+		// Step 5 of docs/LEADER-PAGES-PLAN.md: the stream report is a report, and Feedback, Search,
+		// Speed and Chat oversight are all "how the hub is working for people" (Hub use), which
+		// empties "More".
 		tabs: [
 			{ href: '/admin/health' },
 			{ href: '/admin/creative/health' },
-			{ href: '/admin/report' },
-			{ href: '/admin/stream' },
-			// Team chat oversight: a 404 while teamChat is off, so no tab then.
-			{ href: '/admin/chat', needs: 'chat' },
+			{
+				href: '/admin/report',
+				children: [{ href: '/admin/report' }, { href: '/admin/stream' }]
+			},
+			{
+				href: '/admin/feedback',
+				label: 'Hub use',
+				firstOpenable: true,
+				children: [
+					{ href: '/admin/feedback' },
+					{ href: '/admin/search' },
+					{ href: '/admin/speed' },
+					// Team chat oversight: a 404 while teamChat is off, so no view then.
+					{ href: '/admin/chat', needs: 'chat' }
+				]
+			},
 			// Logs moved here from Setup (2026-12-02): it is a record of what happened.
 			{ href: '/admin/logs' }
-		],
-		// Search, Feedback and Speed are for now and then, so they sit behind "More".
-		overflow: [{ href: '/admin/feedback' }, { href: '/admin/search' }, { href: '/admin/speed' }]
+		]
 	},
 	{
 		key: 'setup',
 		label: 'Setup',
-		blurb: 'Rota setup, switches, gear and licensing',
+		blurb: 'Rota setup, switches and licensing',
 		icon: 'wrench',
 		section: 'manage',
+		// Gear, Faults and Help cards moved to the AV team's Booth (2026-12-11); Licensing is a tab.
 		tabs: [
 			{ href: '/admin/setup' },
 			{ href: '/admin/switches' },
-			{ href: '/admin/gear' },
-			{ href: '/admin/faults' },
-			{ href: '/admin/panic' }
-		],
-		// Booth links is a sub-page of Switches (its Booth group opens it), with a way back: a
-		// chip row under the tabs made three layers of navigation on one page (2026-12-05).
-		also: ['/admin/setup/integrations'],
-		parents: { '/admin/setup/integrations': '/admin/switches' },
-		// Licensing is one page with two views: the song log and the licences it must be covered by.
-		overflow: [
 			{
 				href: '/admin/songs',
 				label: 'Licensing',
 				children: [{ href: '/admin/songs' }, { href: '/admin/licences' }]
 			}
-		]
+		],
+		// Booth links is a sub-page of Switches (its Booth group opens it), with a way back: a
+		// chip row under the tabs made three layers of navigation on one page (2026-12-05).
+		also: ['/admin/setup/integrations'],
+		parents: { '/admin/setup/integrations': '/admin/switches' }
 	}
 ];
 
@@ -1148,6 +1179,8 @@ export interface AdminTab {
 	/** Not a tab for anyone who has this capability (they have a better way in). */
 	hideFrom?: Capability;
 	needs?: AdminSwitch;
+	/** Opens on the first view the person may open (the group definition's firstOpenable). */
+	firstOpenable?: true;
 	/** Views of one page, when this tab holds more than one (all of them, whoever is looking). */
 	children?: AdminTab[];
 }
@@ -1193,6 +1226,7 @@ function makeTab(t: TabDef): AdminTab {
 		teams: own.teams,
 		hideFrom: t.hideFrom,
 		needs: t.needs,
+		firstOpenable: t.firstOpenable,
 		children: kids && kids.length > 1 ? kids : undefined
 	};
 }
@@ -1234,11 +1268,16 @@ function openable(
 	if (t.needs && flags && flags[t.needs] === false) return null;
 	// A tab needs its own page's capability (its first view), for the desk's team when the page
 	// sits on desks; a tab of another desk is left out. The other views are extras.
-	if (!mayOpenPage(t, roles, flags?.team)) return null;
-	if (!t.children) return t;
-	const kids = t.children.filter(
+	const kids = t.children?.filter(
 		(c) => mayOpenPage(c, roles, flags?.team) && !(c.needs && flags && flags[c.needs] === false)
 	);
+	if (!mayOpenPage(t, roles, flags?.team)) {
+		// Opt-in: open on the first view this person may open (Hub use), keeping the tab's name.
+		if (!t.firstOpenable || !kids?.length) return null;
+		const [first] = kids;
+		return { ...t, href: first.href, cap: first.cap, children: kids.length > 1 ? kids : undefined };
+	}
+	if (!kids) return t;
 	return { ...t, children: kids.length > 1 ? kids : undefined };
 }
 

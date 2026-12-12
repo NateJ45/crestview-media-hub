@@ -126,6 +126,8 @@ Who it helps: every leader and the admin, on the device the hub is built for.
 Decided (Nathan, 2026-12-11): yes. The rule of at most five tabs with the rest in overflow
 stays at desktop; only how the strip folds on a phone changes.
 
+Done (PR 803, the component half): the strip scrolls sideways on a phone with every tab in it and More only for declared overflow; a tab with exactly two views draws them in the strip on a phone (no chip row); page menus read "Actions"; Hub settings shows "Back to AV Team" at the top on a phone; the Emails list folds its preview (12.0 to 5.4 screens). Switches from Setup went from 2 taps to 1. Safeguarding stays behind People's More (declared overflow), and Schedule now opens the full rota, which has no strip (leader pages plan).
+
 ## 4. Sunday morning and the member's phone
 
 Who it helps: every volunteer, at the moment the hub matters most.

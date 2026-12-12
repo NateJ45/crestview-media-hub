@@ -5,8 +5,12 @@
 	// element, so a reduced-motion visitor just sees it appear). The row never wraps: on a
 	// narrow screen it scrolls sideways, with a fade at the edge that has more behind it,
 	// and the active tab is brought into view. Every tab is a link, so nothing is swipe-only.
-	// A chevron button sits on each edge that has more (a pointer and touch aid: the tabs
-	// themselves are the keyboard route, so Tab skips the chevrons).
+	// With a mouse, from 640px, a chevron button sits on each edge that has more (the tabs themselves are the
+	// keyboard route, so Tab skips the chevrons; on touch the fade and the cut label are the hint).
+	// Arrow keys, Home and End move between the tabs. On a phone the row keeps every tab and
+	// scrolls (flow audit 2026-12-11, package 3): it never folds to "this tab plus More".
+	// `views` on an item: a tab that is one page with exactly two views (Events and Shoots) draws
+	// those two views in its place below 640px, so a phone has one row, not a strip and chips.
 	// `phone="chips"`: below 1024px the same items show as a `ChipRow kind="views"` instead of
 	// the underline row. Opt in, page by page (DESIGN.md "Phone kit", "Chips and views").
 	// `overflow`: views that do not fit the row go behind one "More" menu at its end (a `Menu`: arrow
@@ -29,10 +33,12 @@
 		tour,
 		stay = false,
 		phone = 'underline',
-		overflow: extra = []
+		overflow: extra = [],
+		viewCurrent: ownView = ''
 	}: {
-		/** Views behind a "More" menu at the end of the row. */
-		overflow?: { href: string; label: string }[];
+		/** Views behind a "More" menu at the end of the row. One with two `views`, while lit, draws
+		 * them at the row's end below 640px. */
+		overflow?: { href: string; label: string; views?: { href: string; label: string }[] }[];
 		/** Below 1024px: the underline row (default) or a row of view chips. */
 		phone?: 'underline' | 'chips';
 		/** Views of one page (?mode=): keep the scroll place and replace the history entry. */
@@ -40,7 +46,17 @@
 		/** A `data-tour` key for the whole row; an item may carry its own `tour`. */
 		tour?: string;
 		/** `sem`: a key in #lib/semantics.ts; default, the entry for the tab's own page. */
-		items: { href: string; label: string; sem?: string; name?: string; tour?: string }[];
+		items: {
+			href: string;
+			label: string;
+			sem?: string;
+			name?: string;
+			tour?: string;
+			/** Exactly two views of this tab's one page: drawn in its place below 640px. */
+			views?: { href: string; label: string }[];
+		}[];
+		/** The lit view among the items' `views` (the page's own href). */
+		viewCurrent?: string;
 		/** The href of the active tab. */
 		current: string;
 		/** Accessible name of the navigation. */
@@ -62,29 +78,47 @@
 		)
 	);
 	const overflowOn = $derived(overflow.find((o) => o.href === current));
-	// Below 640px a row of more than three views cannot fit, and a scrolling row cuts a label in
-	// half. So it folds (CSS only, no flash): the current tab stays in the row and every other
-	// view sits in one "More" menu at its end. Views of one page (`stay`) are short and keep
-	// the row.
-	const foldable = $derived(!stay && items.length + (overflow.length ? 1 : 0) > 3);
-	const folded = $derived([...items, ...overflow].filter((i) => i.href !== current));
+	const splits = (i: { views?: unknown[] }) => i.views?.length === 2;
+	// A lit "More" page with two views (Safeguarding: Training dates, Under 18s) puts them in the
+	// row on a phone, so it needs no chip row under the strip.
+	const overflowSplit = $derived(overflowOn && splits(overflowOn) ? overflowOn : undefined);
+	const viewOn = $derived(
+		shownTab(
+			[...items, ...(overflowSplit ? [overflowSplit] : [])].flatMap((i) =>
+				splits(i) ? i.views!.map((v) => v.href) : []
+			),
+			ownView,
+			page.url,
+			navigating.to?.url
+		)
+	);
+	const anySplit = $derived(items.some(splits) || !!overflowSplit);
 	let scroller = $state<HTMLElement>();
 	let slot = $state<HTMLElement>();
+	let slotPhone = $state<HTMLElement>();
 	let menuW = $state(0);
 	let more = $state({ left: false, right: false });
 
 	function measure() {
-		menuW = slot?.offsetWidth ?? 0;
+		menuW = Math.max(slot?.offsetWidth ?? 0, slotPhone?.offsetWidth ?? 0);
 		if (!scroller) return;
 		const max = scroller.scrollWidth - scroller.clientWidth;
 		more = { left: scroller.scrollLeft > 2, right: scroller.scrollLeft < max - 2 };
 	}
 
+	// The tabs drawn at this width (a split tab draws either itself or its two views).
+	const shown = () =>
+		[...(scroller?.querySelectorAll<HTMLElement>('a.tab') ?? [])].filter(
+			(a) => a.offsetParent !== null
+		);
+
 	// Bring the active tab into view inside the row only (never scrolls the page).
 	function reveal() {
-		const el = scroller?.querySelector<HTMLElement>('[aria-current="page"]');
+		const el = shown().find((a) => a.getAttribute('aria-current') === 'page');
 		if (!scroller || !el) return;
-		const pad = 32;
+		// Room on each side for the edge fade, less when the row is barely wider than the tab (320px
+		// with Large text and a "More" menu), so the lit tab is always whole.
+		const pad = Math.min(32, Math.max(0, (scroller.clientWidth - el.offsetWidth) / 2));
 		if (el.offsetLeft < scroller.scrollLeft + pad) {
 			scroller.scrollLeft = Math.max(0, el.offsetLeft - pad);
 		} else if (el.offsetLeft + el.offsetWidth > scroller.scrollLeft + scroller.clientWidth - pad) {
@@ -102,6 +136,27 @@
 			return paths.indexOf(paths[n]) === paths.lastIndexOf(paths[n]) ? semKeyForPath(i.href) : null;
 		});
 	});
+
+	// Arrow keys, Home and End move focus along the tabs (Tab still leaves the row).
+	function onKeys(e: KeyboardEvent) {
+		const list = shown();
+		const at = list.indexOf(e.target as HTMLElement);
+		if (at < 0) return;
+		const to =
+			e.key === 'ArrowRight'
+				? Math.min(list.length - 1, at + 1)
+				: e.key === 'ArrowLeft'
+					? Math.max(0, at - 1)
+					: e.key === 'Home'
+						? 0
+						: e.key === 'End'
+							? list.length - 1
+							: -1;
+		if (to < 0) return;
+		e.preventDefault();
+		list[to].focus({ preventScroll: true });
+		list[to].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+	}
 
 	// Move the row by most of its width (never the page).
 	function nudge(dir: -1 | 1) {
@@ -130,6 +185,7 @@
 
 	$effect(() => {
 		void current;
+		void viewOn;
 		reveal();
 	});
 </script>
@@ -158,17 +214,19 @@
 	class:more-left={more.left}
 	class:more-right={more.right}
 	class:has-menu={overflow.length > 0}
-	class:foldable
+	class:split={anySplit}
 	data-tour={tour}
 	style:--menu-w="{menuW}px"
 >
-	<div class="row" bind:this={scroller} onscroll={measure}>
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div class="row" bind:this={scroller} onscroll={measure} onkeydown={onKeys}>
 		{#each items as item, n (item.href)}
 			{@const on = item.href === current}
 			{@const k = keys[n]}
 			<a
 				href={item.href}
 				class="tab press"
+				class:wide-tab={splits(item)}
 				class:on
 				aria-current={on ? 'page' : undefined}
 				aria-label={item.name}
@@ -183,10 +241,45 @@
 				{item.label}
 				{#if on}<span class="mark" aria-hidden="true"></span>{/if}
 			</a>
+			{#if splits(item)}
+				{#each item.views! as v (v.href)}
+					{@const vOn = on && v.href === viewOn}
+					<a
+						href={v.href}
+						class="tab press phone-tab"
+						class:on={vOn}
+						aria-current={vOn ? 'page' : undefined}
+						data-vt-tab
+					>
+						{v.label}
+						{#if vOn}<span class="mark" aria-hidden="true"></span>{/if}
+					</a>
+				{/each}
+			{/if}
 		{/each}
+		{#if overflowSplit}
+			{#each overflowSplit.views! as v (v.href)}
+				{@const vOn = v.href === viewOn}
+				<a
+					href={v.href}
+					class="tab press phone-tab"
+					class:on={vOn}
+					aria-current={vOn ? 'page' : undefined}
+					data-vt-tab
+				>
+					{v.label}
+					{#if vOn}<span class="mark" aria-hidden="true"></span>{/if}
+				</a>
+			{/each}
+		{/if}
 	</div>
 	{#if overflow.length}
-		<div class="menu-slot wide" class:on={!!overflowOn} bind:this={slot}>
+		<div
+			class="menu-slot wide"
+			class:wide-tab={!!overflowSplit}
+			class:on={!!overflowOn}
+			bind:this={slot}
+		>
 			<Menu
 				label="More"
 				value={overflowOn?.label}
@@ -198,16 +291,12 @@
 			/>
 			{#if overflowOn}<span class="mark" aria-hidden="true"></span>{/if}
 		</div>
-	{/if}
-	{#if foldable}
-		<div class="menu-slot narrow" class:on={!!overflowOn}>
-			<Menu
-				label="More"
-				value={overflowOn?.label}
-				items={folded.map((o) => ({ label: o.label, href: o.href }))}
-			/>
-			{#if overflowOn}<span class="mark" aria-hidden="true"></span>{/if}
-		</div>
+		{#if overflowSplit}
+			<!-- Below 640px its two views are lit in the row, so this "More" only lists the pages. -->
+			<div class="menu-slot phone-tab" bind:this={slotPhone}>
+				<Menu label="More" items={overflow.map((o) => ({ label: o.label, href: o.href }))} />
+			</div>
+		{/if}
 	{/if}
 	{#if more.left}
 		<button
@@ -244,9 +333,7 @@
 		}
 	}
 	@media (max-width: 1023.98px) {
-		/* Also beats the folded row below (`.tabs.foldable`), or a phone shows chips AND the fold. */
-		.tabs.wide-only,
-		.tabs.wide-only.foldable {
+		.tabs.wide-only {
 			display: none;
 		}
 	}
@@ -274,28 +361,23 @@
 	.menu-slot.on {
 		color: var(--acc);
 	}
-	/* The folded row (see `foldable`): one tab and the menu of the rest, below 640px only. */
-	.menu-slot.narrow {
+	/* A tab with two views (`views`): the tab from 640px, its two views in its place below. */
+	.phone-tab {
 		display: none;
 	}
 	@media (max-width: 639.98px) {
-		.tabs.foldable {
-			display: flex;
-			align-items: stretch;
-			justify-content: space-between;
-		}
-		.tabs.foldable .row {
-			flex: 1 1 auto;
-			min-width: 0;
-			mask-image: none;
-		}
-		.tabs.foldable .tab:not(.on),
-		.tabs.foldable .menu-slot.wide,
-		.tabs.foldable .nudge {
+		.tabs.split .wide-tab {
 			display: none;
 		}
-		.tabs.foldable .menu-slot.narrow {
+		.tabs.split .phone-tab {
 			display: flex;
+		}
+	}
+	/* Touch and phones scroll the row itself: no chevrons, the fade and the cut label say there is
+	   more (a chevron would cover the label that peeks in). */
+	@media (pointer: coarse), (max-width: 639.98px) {
+		.tabs .nudge {
+			display: none;
 		}
 	}
 	.row {
@@ -304,6 +386,7 @@
 		overflow-x: auto;
 		overscroll-behavior-x: contain;
 		scrollbar-width: none;
+		scroll-padding-inline: var(--tap);
 	}
 	.row::-webkit-scrollbar {
 		display: none;
@@ -338,6 +421,15 @@
 		text-decoration: none;
 		white-space: nowrap;
 		transition: color var(--dur-1) var(--press);
+	}
+	/* Where the browser can, the lit tab is in view at first paint: no jump once scripts run. */
+	.tab[aria-current='page'] {
+		scroll-initial-target: nearest;
+	}
+	@media (pointer: coarse) {
+		.tab {
+			min-height: var(--tap);
+		}
 	}
 	@media (hover: hover) {
 		.tab:hover:not(.on) {
