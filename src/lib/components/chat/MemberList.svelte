@@ -28,6 +28,7 @@
 	import BadgeEmblem from '../game/BadgeEmblem.svelte';
 	import ChatAvatar from './ChatAvatar.svelte';
 	import { contextMenu, type CtxSpec } from '../ui/context-menu.svelte.js';
+	import { rove } from '#lib/chat-keys.js';
 
 	let {
 		groups,
@@ -41,7 +42,7 @@
 	} = $props();
 </script>
 
-<div class="members">
+<div class="members" data-chat-region="members" use:rove={{ items: 'button.person' }}>
 	{#each groups as g (g.key)}
 		<section aria-labelledby="mg-{g.key}">
 			<h2 id="mg-{g.key}">{g.label}: {g.people.length}</h2>

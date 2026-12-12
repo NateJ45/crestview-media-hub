@@ -17,7 +17,7 @@ import { personKey } from '#lib/server/person-key.js';
 import { firstRunFor } from '#lib/server/first-run.js';
 import { nextLearningStep } from '#lib/server/my-dashboard.js';
 import { sideCardFrom, type SideCard } from '#lib/side-card.js';
-import { chatOpenFor, chatUnreadTotal, viewerOf } from '#lib/server/chat.js';
+import { chatOpenFor, chatCounts, viewerOf } from '#lib/server/chat.js';
 import { streamedLater } from '#lib/server/stream.js';
 
 /**
@@ -106,6 +106,9 @@ export async function loadSideCard(locals: App.Locals): Promise<SideCard | null>
  */
 export async function loadFrameNav(locals: App.Locals, rota: string | null | undefined) {
 	const viewer = viewerOf(locals);
+	// One read of the room list serves both counts.
+	let once: ReturnType<typeof chatCounts> | null = null;
+	const counts = () => (once ??= chatCounts(env.DB, viewer));
 	const [focus, youthOn, chatOn, navGroups, teamSwitch, band] = await Promise.all([
 		loadFocus(locals, rota),
 		youthAccountOn(env.DB),
@@ -124,9 +127,9 @@ export async function loadFrameNav(locals: App.Locals, rota: string | null | und
 		youthOn,
 		chatOn,
 		/** Streamed: unread chat messages (0 while chat is closed to this person). */
-		chatUnread: chatOn
-			? streamedLater(() => chatUnreadTotal(env.DB, viewer).then((n) => n ?? 0), 0)
-			: 0,
+		chatUnread: chatOn ? streamedLater(() => counts().then((c) => c?.unread ?? 0), 0) : 0,
+		/** Streamed: unread messages that name this person (the tab's favicon mark). */
+		chatMentions: chatOn ? streamedLater(() => counts().then((c) => c?.mentions ?? 0), 0) : 0,
 		bandOn: band,
 		navGroups,
 		...teamSwitch,

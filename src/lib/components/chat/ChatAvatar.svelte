@@ -24,12 +24,12 @@
 		pid?: string;
 		/** A face given directly (wins over the lookup). */
 		face?: Face | null;
-		/** sm 32px (rail, people column), md 40px (message rows), lg 96px (the card). */
-		size?: 'sm' | 'md' | 'lg';
+		/** xs 24px (a group's stacked faces), sm 32px (rail, people column), md 40px (message rows), lg 96px (the card). */
+		size?: 'xs' | 'sm' | 'md' | 'lg';
 		presence?: Presence | null;
 	} = $props();
 
-	const PX = { sm: 32, md: 40, lg: 96 } as const;
+	const PX = { xs: 24, sm: 32, md: 40, lg: 96 } as const;
 	const shown = $derived.by(() => {
 		if (face !== undefined) return face;
 		if (!pid) return null;
@@ -75,6 +75,11 @@
 	}
 	.av > :global(.av) {
 		grid-area: 1 / 1;
+	}
+	.xs {
+		width: var(--s-6);
+		height: var(--s-6);
+		font-size: var(--t-xs);
 	}
 	.sm {
 		width: var(--s-8);

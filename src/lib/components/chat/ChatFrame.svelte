@@ -26,6 +26,10 @@
 	import { clockStyle } from '#lib/chat-ui.js';
 	import { DEFAULT_PREFS, type ChatPrefs } from '#lib/chat-prefs.js';
 	import KeysSheet from './KeysSheet.svelte';
+	import ConnectionBar from './ConnectionBar.svelte';
+	import { connection } from '#lib/chat-connection.svelte.js';
+	import { noteVisit } from '#lib/chat-jump.js';
+	import { nextRegion, REGIONS, type Region } from '#lib/chat-keys.js';
 
 	let {
 		rooms,
@@ -58,6 +62,23 @@
 	const path = $derived(page.url.pathname.replace(/\/$/, ''));
 	const isIndex = $derived(path === '/my/chat');
 	let jumpOpen = $state(false);
+
+	// The connection (docs/REFERENCE.md "Team chat", "Connection"): the browser's own online and
+	// offline events feed the slim bar; when the connection comes back the room list is read once
+	// more (each open room reads itself and sends what waited: chat-client.svelte.ts).
+	$effect(() => connection.start());
+	$effect(() => connection.onBack(() => void invalidate('chat:rooms')));
+
+	// The rooms this tab has been in, newest first (memory only), for the switcher's "back".
+	let visited = $state<string[]>([]);
+	$effect(() => {
+		const r = page.params.room;
+		if (r)
+			visited = noteVisit(
+				untrack(() => visited),
+				r
+			);
+	});
 
 	// Below 1024px the phone header scrolls with the page and its height changes with the text
 	// size, so the frame measures where it starts and fills the rest above the tab bar.
@@ -145,7 +166,41 @@
 		}
 	}
 
+	// F6 and Shift+F6 move between the parts of Chat: the room list, the messages, the message bar
+	// and the people. Each part is one Tab stop moved through with the arrow keys (chat-keys.ts).
+	const showing = (el: HTMLElement | null) => (el && el.getClientRects().length ? el : null);
+	function regionTarget(r: Region): HTMLElement | null {
+		const q = (s: string) => document.querySelector<HTMLElement>(s);
+		if (r === 'rail')
+			return (
+				showing(q('[data-chat-region="rail"] [tabindex="0"]')) ??
+				showing(q('[data-chat-region="rail"] a.item'))
+			);
+		if (r === 'messages') return showing(q('[data-chat-region="messages"] li[tabindex="0"]'));
+		if (r === 'composer') return showing(q('[data-tour="chat-composer"] textarea'));
+		return (
+			showing(q('[data-chat-region="members"] button.person[tabindex="0"]')) ??
+			showing(q('[data-chat-region="members"] button.person'))
+		);
+	}
+	function regionOf(el: Element | null): Region | null {
+		if (el?.closest('[data-tour="chat-composer"]')) return 'composer';
+		const r = el?.closest('[data-chat-region]')?.getAttribute('data-chat-region') ?? null;
+		return (REGIONS as readonly string[]).includes(r ?? '') ? (r as Region) : null;
+	}
+	function moveRegion(dir: 1 | -1) {
+		const here = regionOf(document.activeElement);
+		const available = REGIONS.filter((r) => regionTarget(r));
+		const to = nextRegion(here, dir, available);
+		if (to) regionTarget(to)?.focus();
+	}
+
 	function key(e: KeyboardEvent) {
+		if (e.key === 'F6' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+			e.preventDefault();
+			moveRegion(e.shiftKey ? -1 : 1);
+			return;
+		}
 		if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
 			e.preventDefault();
 			stepRoom(e.key === 'ArrowDown' ? 1 : -1, e.shiftKey);
@@ -265,13 +320,15 @@
 <div
 	class="chat"
 	class:index={isIndex}
+	class:bar={!!connection.bar}
 	data-chat-density={prefs.density}
 	data-chat-avatars={prefs.avatars ? 'on' : 'off'}
 	data-chat-spacing={prefs.spacing}
 	use:fill
 	use:warmLinks
 >
-	<aside class="side">
+	<ConnectionBar />
+	<aside class="side" data-chat-region="rail">
 		<RoomRail {rooms} {mayCreate} {mayAsk} {directs} onjump={() => (jumpOpen = true)} />
 	</aside>
 	<div class="main">
@@ -280,7 +337,7 @@
 	</div>
 </div>
 
-<JumpTo bind:open={jumpOpen} {rooms} />
+<JumpTo bind:open={jumpOpen} {rooms} {directs} {visited} current={page.params.room ?? null} />
 <KeysSheet bind:open={keysOpen} />
 
 <style>
@@ -322,6 +379,9 @@
 		.chat.index .main,
 		.chat:not(.index) .side {
 			display: flex;
+		}
+		.chat.bar {
+			grid-template-rows: auto minmax(0, 1fr);
 		}
 		.side {
 			border-inline-end: 1px solid var(--ln); /* raw-ok: a hairline between the rail and the room */
