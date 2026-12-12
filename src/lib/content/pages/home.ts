@@ -91,6 +91,18 @@ export function homePage(): PageMeta {
 				]
 			},
 			{
+				id: 'numbers',
+				type: 'figures',
+				eyebrow: 'Room for you',
+				title: 'A team that keeps growing',
+				items: [
+					{ figure: 'trained', label: 'Trainings complete on the AV jobs' },
+					{ figure: 'learning', label: 'Trainings under way right now' },
+					{ figure: 'jobs', label: 'Jobs you could try across the teams' }
+				],
+				note: 'Counted from the rota, never a name. There is room for one more.'
+			},
+			{
 				id: 'heart',
 				type: 'statement',
 				eyebrow: 'Why it matters',

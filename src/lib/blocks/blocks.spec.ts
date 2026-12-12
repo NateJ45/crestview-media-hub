@@ -467,6 +467,20 @@ describe('public redesign, second schema stage', () => {
 		const { roomText: _r, ...noRoom } = bench;
 		expect(ok(noRoom)).toBe(false);
 
+		const figures = {
+			id: 'n',
+			type: 'figures',
+			eyebrow: 'Room for you',
+			title: 'Numbers',
+			items: [{ figure: 'trained', label: 'Trainings complete' }],
+			note: ''
+		};
+		expect(ok(figures)).toBe(true);
+		expect(ok({ ...figures, items: [{ figure: 'people', label: 'x' }] })).toBe(false);
+		expect(ok({ ...figures, items: Array.from({ length: 5 }, () => figures.items[0]) })).toBe(
+			false
+		);
+
 		const shadow = {
 			id: 's',
 			type: 'shadowSundays',
@@ -536,6 +550,7 @@ describe('public redesign, second schema stage', () => {
 			'hubPreview',
 			'voices',
 			'bench',
+			'figures',
 			'shadowSundays',
 			'perks',
 			'liveStage'
