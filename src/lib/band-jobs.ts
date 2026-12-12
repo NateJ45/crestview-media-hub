@@ -27,5 +27,8 @@ export const BAND_JOB_HINTS: Record<BandJob, string> = {
 	choir: 'Sing in the Traditional service'
 };
 
+/** The service the choir sings in (the public Worship page says the same). */
+export const CHOIR_SERVICE = 'Traditional';
+
 export const isBandJob = (j: unknown): j is BandJob =>
 	typeof j === 'string' && (BAND_JOBS as readonly string[]).includes(j);

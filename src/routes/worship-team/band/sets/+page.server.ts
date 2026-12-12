@@ -3,7 +3,7 @@
 // `band.read` reads; a band member writes only their own key and tick (`bandWho(locals)`); `band.manage`
 // writes the list. Every load AND action goes through `requireBand`. Dark behind `bandRota`.
 import { env } from 'cloudflare:workers';
-import { fail } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { parseServiceKey } from '#lib/band.js';
 import { addDays, todayIso } from '#lib/server/db.js';
@@ -42,6 +42,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const to = addDays(today, WEEKS * 7 - 1);
 	const rota = bandWho(locals);
 	const manage = can(locals.roles, 'band.manage');
+	// Everyone else reads the songs on Setlists, the one page per Sunday (flow audit 8).
+	if (!manage) redirect(307, '/worship-team/band/practice');
 	const [services, positions] = await Promise.all([
 		listBandServices(env.DB, today, to),
 		listPositions(env.DB)

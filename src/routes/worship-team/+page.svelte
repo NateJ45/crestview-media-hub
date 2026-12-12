@@ -10,15 +10,25 @@
 		Button,
 		Card,
 		EmptyState,
+		Hidden,
 		ListRow,
 		PageHeader,
 		SectionHeader
 	} from '#lib/components/ui/index.js';
 	import { longDate, withAmPm } from '#lib/team.js';
 	import { shortDay } from '#lib/search/dates.js';
+	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
+	import { CHOIR_SERVICE } from '#lib/band-jobs.js';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
+	// The choir answer shows at once (DESIGN.md "Saves that show at once").
+	const choir = new Overlay<string | null>();
+	const choirAnswer = (f: FormData) => {
+		const a = f.get('answer');
+		return a === 'yes' || a === 'no' ? a : null;
+	};
 	const s = $derived(data.week);
 	const time = (v: string | null) => (v ? withAmPm(v) : 'Time in the note');
 	const day = (iso: string) =>
@@ -70,6 +80,43 @@
 
 	<div class="col-rail">
 		<div class="stack">
+			{#if data.choir}
+				{@const c = data.choir}
+				{@const sang = choir.shown(c.date, c.answer || null)}
+				<Card title="Choir this Sunday" figure="{CHOIR_SERVICE} service">
+					<form
+						method="POST"
+						action="?/sing"
+						use:busyEnhance={choir.enhance(c.date, choirAnswer)}
+						class="stack"
+					>
+						<Hidden fields={{ date: c.date }} />
+						<p>Can you sing with the choir in the {CHOIR_SERVICE} service on {longDate(c.date)}?</p>
+						<div class="cluster">
+							<Button
+								type="submit"
+								name="answer"
+								value="yes"
+								variant={sang === 'yes' ? 'primary' : 'secondary'}
+							>
+								Yes, I can
+							</Button>
+							<Button
+								type="submit"
+								name="answer"
+								value="no"
+								variant={sang === 'no' ? 'primary' : 'secondary'}
+							>
+								I can't
+							</Button>
+							{#if sang}
+								<Button type="submit" name="answer" value="clear" variant="quiet">Take back</Button>
+							{/if}
+						</div>
+						{#if form?.message}<p role="status">{form.message}</p>{/if}
+					</form>
+				</Card>
+			{/if}
 			{#if data.mineBand?.seats.length}
 				<Card
 					title="Your next Sundays"
@@ -104,7 +151,7 @@
 						title="The songs"
 						figure={data.mineBand.songs.length}
 						pad="flush"
-						link={{ href: '/worship-team/band/sets', label: 'All the songs' }}
+						link={{ href: '/worship-team/band/practice', label: 'All the songs' }}
 					>
 						<ul class="ui-list">
 							{#each data.mineBand.songs as song (song.id)}

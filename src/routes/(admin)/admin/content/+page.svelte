@@ -9,10 +9,16 @@
 	import { CHIP, narrow, STATUS_OPTIONS, type RowState } from '#lib/content-list.js';
 	import ContentMap from '#lib/components/content/ContentMap.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
+	import { page } from '$app/state';
 	import { fmtAgo } from '../format.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	// An editor (a grant, not a leader) gets one line on what they look after (flow audit 8).
+	const editorOnly = $derived(
+		(page.data.myRoles ?? []).includes('editor') &&
+			!(page.data.myRoles ?? []).some((r: string) => r === 'coordinator' || r === 'admin')
+	);
 
 	let q = $state('');
 	let status = $state<RowState | ''>('');
@@ -54,6 +60,11 @@
 />
 
 <div class="stack">
+	{#if editorOnly}
+		<p class="adm-meta">
+			You look after the public site, its pictures and the guides. Pick anything below to change it.
+		</p>
+	{/if}
 	<FilterBar
 		label="Search and filter the content"
 		searchLabel="Search all content"

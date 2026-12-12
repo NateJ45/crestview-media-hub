@@ -269,10 +269,10 @@
 	const lede = $derived(
 		anyWeek
 			? worship
-				? "This week's running order from the order of worship, with what each booth job does at each point. On the day, the person leading wins."
+				? "This week's running order from the order of worship. On the day, the person leading wins."
 				: "This week's running order from the order of worship, with what your job does at each point. On the day, the person leading wins."
 			: worship
-				? "How each service usually runs, and what each booth job does at each point. It is the usual order, not this week's: on the day, the bulletin and the person leading win."
+				? "How each service usually runs. It is the usual order, not this week's: on the day, the bulletin and the person leading win."
 				: "How each service usually runs, and what your job does at each point. It is the usual order, not this week's: on the day, the bulletin and the person leading win."
 	);
 	const status = $derived(
@@ -458,7 +458,8 @@
 </svelte:head>
 
 {#snippet cueRows(compact: boolean)}
-	{#if cur}
+	<!-- Booth cues are for the booth: the worship view leaves them out (flow audit 8, Worship 7). -->
+	{#if cur && !worship}
 		<!-- Jobs with a cue (and your own job, always) get a row; the rest share one quiet line. -->
 		{@const busy = jobsHere.filter((x) => x.yours || cur.cues[x.job])}
 		{@const quiet = jobsHere.filter((x) => !x.yours && !cur.cues[x.job])}
@@ -811,8 +812,8 @@
 												selected={at === idx}
 												mark={markOf(idx)}
 												past={onService && idx < run!.current}
-												tag={cue ? `Cue for ${JOB_NAMES[job]}` : undefined}
-												tagIcon={cue ? JOB_ICON[job] : undefined}
+												tag={cue && !worship ? `Cue for ${JOB_NAMES[job]}` : undefined}
+												tagIcon={cue && !worship ? JOB_ICON[job] : undefined}
 												tagColor="var(--{job})"
 												tagCompact
 												tabindex={at === idx ? 0 : -1}
@@ -851,7 +852,7 @@
 											{#if cur.who || cur.where}
 												<p class="ins-meta">{[cur.who, cur.where].filter(Boolean).join(' · ')}</p>
 											{/if}
-											<h3 class="ins-h">What each job does here</h3>
+											{#if !worship}<h3 class="ins-h">What each job does here</h3>{/if}
 											{@render cueRows(false)}
 											<ItemWords words={cur.words} chart={cur.chart} bind:open={wordsOpen} panel />
 										</div>
@@ -989,7 +990,9 @@
 															{#if i.who || i.where}
 																<p class="meta">{[i.who, i.where].filter(Boolean).join(' · ')}</p>
 															{/if}
-															{#if cue}
+															{#if worship}
+																<!-- No booth cues in the worship view. -->
+															{:else if cue}
 																<p class="cue-line" style:--jc="var(--{job})">
 																	<span class="jtag">
 																		<Icon name={JOB_ICON[job]} size={16} stroke={2.4} />{JOB_NAMES[

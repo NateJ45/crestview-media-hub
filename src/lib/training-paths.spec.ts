@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	firstJob,
 	leaderNextNote,
 	leaderStepHint,
 	leaderWords,
@@ -81,5 +82,30 @@ describe('waitingForSignOff (the leaders queue and the "have been told" line)', 
 		expect(
 			waitingForSignOff(steps, [{ stepId: 'read' }, { stepId: 'shadow' }, { stepId: 'solo' }], '')
 		).toBe(false);
+	});
+});
+
+describe('firstJob: where My jobs opens (flow audit 8)', () => {
+	const p = (job: string, level = '', done = 0) => ({ job, level, done, total: 5 });
+	const list = [p('camera'), p('sound', 'Trained'), p('pro', 'Training', 2), p('stream')];
+	it('opens on the soonest rostered job not trained yet, before the one being learned', () => {
+		expect(firstJob(list, false, false, ['camera', 'pro'])).toBe('camera');
+	});
+	it('skips a rostered job already trained', () => {
+		expect(firstJob(list, false, false, ['sound', 'stream'])).toBe('stream');
+	});
+	it('keeps the old order when every job ahead is trained, or there are none', () => {
+		expect(firstJob(list, false, false, ['sound'])).toBe('pro');
+		expect(firstJob(list, false, false, [])).toBe('pro');
+	});
+	it('falls back to the job they are next on when nothing else says', () => {
+		const fresh = [p('camera'), p('sound', 'Trained'), p('pro', 'Trained')];
+		expect(firstJob(fresh, false, false, ['pro'])).toBe('pro');
+		expect(firstJob([p('camera', 'Trained'), p('pro', 'Trained')], false, false, ['pro'])).toBe(
+			'pro'
+		);
+	});
+	it('in the Creative workspace, AV jobs ahead do not pull it away from Photo and Video', () => {
+		expect(firstJob([p('camera'), p('photo'), p('video')], true, true, ['camera'])).toBe('photo');
 	});
 });

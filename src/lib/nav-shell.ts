@@ -126,6 +126,7 @@ export const SHELL_ROUTES: readonly (readonly [string, ShellTemplate])[] = [
 	['/worship-team/band/rota', 'list'],
 	['/worship-team/band/crew', 'list'],
 	['/worship-team/band/sets', 'list'],
+	['/worship-team/band/practice', 'list'],
 	['/search', 'list'],
 
 	// One record: a person, a piece of kit, a gallery, a course.

@@ -110,7 +110,7 @@ describe('accessFor (the one sign-in rule)', () => {
 
 	it('sends church staff to the overview, editors to the leaders area, the team to /my', () => {
 		expect(landingFor({ role: 'guest', roles: ['guest', 'viewer'] })).toBe('/admin/staff');
-		expect(landingFor({ role: 'guest', roles: ['guest', 'editor'] })).toBe('/admin');
+		expect(landingFor({ role: 'guest', roles: ['guest', 'editor'] })).toBe('/admin/content');
 		expect(landingFor({ role: 'volunteer', roles: ['volunteer', 'viewer'] })).toBe('/my');
 	});
 });

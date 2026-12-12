@@ -1,11 +1,11 @@
 // My details: the profile (picture, about me, what teammates see: D1 and R2 only, docs/REFERENCE.md
 // "Profiles and team directory"), wishes (Roster K:R through setMyWishes) and away dates
-// (Schedule H through setAway). The person is always the viewer, never a form field.
+// (a count only: they are marked on When I can't serve). The person is always the viewer, never a form field.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { addDays, getMeta, listPeople, servicesInRange, todayIso } from '#lib/server/db.js';
-import { FAV_JOBS, NEVER_WEEKS, saveWishes, setAway, wishesOf } from '#lib/server/team-actions.js';
+import { FAV_JOBS, NEVER_WEEKS, saveWishes, wishesOf } from '#lib/server/team-actions.js';
 import { finishedToday } from '#lib/service-day.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import { jobsOf, jobWords } from '#lib/team.js';
@@ -364,14 +364,5 @@ export const actions: Actions = {
 		});
 		if (!r.ok) return fail(409, { form: 'wishes', message: r.message, current: r.current ?? null });
 		return { form: 'wishes', message: r.message };
-	},
-	away: async ({ locals, url, request }) => {
-		requireCan(locals, 'team.enter', url);
-		const f = await request.formData();
-		const id = String(f.get('id') ?? '');
-		const r = await setAway(teamDeps(), locals.rota!, id, f.get('away') === '1', todayIso());
-		if (!r.ok)
-			return fail(409, { form: 'away', id, message: r.message, current: r.current ?? null });
-		return { form: 'away', id, message: r.message };
 	}
 };

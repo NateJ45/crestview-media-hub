@@ -8,7 +8,7 @@ import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { TRAINING_JOBS } from '#lib/admin-info.js';
 import { parseWiki } from '#lib/editor/index.js';
-import { listPeople, listTraining } from '#lib/server/db.js';
+import { listPeople, listTraining, sundaysFor, todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import { jobPaths } from '#lib/server/people-profile.js';
 import {
@@ -43,7 +43,11 @@ import {
 } from '#lib/server/creative-forms.js';
 import { can } from '#lib/capabilities.js';
 import { personKey } from '#lib/server/person-key.js';
+import { JOBS } from '#lib/team.js';
 import type { Actions, PageServerLoad } from './$types';
+
+/** A rota job's name as My jobs keys it ('ProPresenter' is the "pro" path). */
+const pathJob = (role: string) => (role === 'ProPresenter' ? 'pro' : role.toLowerCase());
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'guides.read', url);
@@ -52,14 +56,16 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	// A guest's name is only what an admin typed: never match it to a Roster row.
 	const rota = locals.role === 'guest' ? null : locals.rota;
 	const formsOn = formsInApp(env) && !!rota;
-	const [people, training, paths, marks, pages, deck] = await Promise.all([
+	const [people, training, paths, marks, pages, deck, coming] = await Promise.all([
 		listPeople(env.DB),
 		listTraining(env.DB),
 		livePaths(env.DB),
 		progressFor(env.DB, key),
 		listPages(env.DB),
 		// The cards only (title and job); they open on the one help page.
-		can(locals.roles, 'gear.read') ? loadPanicDeck(env.DB).catch(() => null) : null
+		can(locals.roles, 'gear.read') ? loadPanicDeck(env.DB).catch(() => null) : null,
+		// The rows they are on in the next six weeks, for the job My jobs opens on.
+		rota ? sundaysFor(env.DB, rota, todayIso(), 6) : []
 	]);
 	const me = rota ? people.find((p) => p.rota === rota) : undefined;
 	const row = me ? trainingRow(training, me) : undefined;
@@ -73,9 +79,13 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		{ roles: locals.roles, person: key },
 		'/my/learn/paths'
 	);
+	// The jobs they are rostered for in the next six weeks, soonest first (never away days).
+	const ahead = coming
+		.filter((s) => !s.away)
+		.flatMap((s) => s.jobs.map((k) => pathJob(JOBS[k].role)));
 	const pick =
 		(isTrainingJob(asked) && asked) ||
-		firstJob(list, creative, creative || me?.creativeRota === true);
+		firstJob(list, creative, creative || me?.creativeRota === true, ahead);
 	// Jobs where the leaders' queue already lists you for a sign-off (the same test as
 	// `signOffsWaiting`): only there may the path say they "have been told". Nothing is sent.
 	// Each job on its own team's rota (a Creative-only person is told about Photo and Video).

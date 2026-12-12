@@ -27,7 +27,9 @@ import { orderDay } from '#lib/server/team-order.js';
 import { flattenTree } from '#lib/wiki/reader.js';
 import { WORSHIP_AREA } from '#lib/worship-access.js';
 import { worshipItems } from '#lib/server/all-needs.js';
-import type { PageServerLoad } from './$types';
+import { isOnChoir, myChoirAnswers, setChoirSunday } from '#lib/server/choir.js';
+import { fail } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'worship.enter', url);
@@ -35,6 +37,21 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const today = todayIso();
 	// Every read starts at once; each waits only for what it needs (docs/PERFORMANCE.md).
 	const sundayP = loadWorshipSunday(env.DB, today);
+	// A choir member's own answer for this Sunday (flow audit 8, Worship 8): the choir sings in one
+	// service, so the card is named for it, not filed under a band Sunday.
+	const me = personKey(locals);
+	const choirP = isOnChoir(env.DB, me).then((on) =>
+		on
+			? sundayP.then(async (s) =>
+					s.date
+						? {
+								date: s.date,
+								answer: (await myChoirAnswers(env.DB, me, [s.date])).get(s.date) ?? ''
+							}
+						: null
+				)
+			: null
+	);
 	const [sunday, worship, news, pages, courses, mine] = await Promise.all([
 		sundayP,
 		// The documents are Sunday's even while a special service (a concert) comes first.
@@ -106,7 +123,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 				})
 			: [];
 	const guides = flattenTree(buildTree(pages.filter((p) => p.area === WORSHIP_AREA)));
+	const choir = await choirP;
 	return {
+		choir,
 		// Not `sunday`: the root layout already carries that name (the public Sunday card).
 		needs,
 		bandWeek,
@@ -157,3 +176,22 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		canEditGuides: can(locals.roles, 'worship.guides')
 	};
 };
+
+export const actions: Actions = {
+	// The choir member's own answer for one Sunday ('clear' takes it back); the person is
+	// `personKey(locals)`, never a form field, and only someone on the choir list may answer.
+	sing: async ({ request, locals, url }) => {
+		requireCan(locals, 'worship.enter', url);
+		const f = await request.formData();
+		const a = String(f.get('answer') ?? '');
+		const ok = await setChoirSunday(env.DB, {
+			person: personKey(locals),
+			date: String(f.get('date') ?? ''),
+			answer: a === 'yes' || a === 'no' ? a : null
+		});
+		if (!ok) return fail(409, { message: 'You are not on the choir list.' });
+		return {
+			message: a === 'yes' ? 'Thanks, see you there.' : a === 'no' ? 'Noted.' : 'Taken back.'
+		};
+	}
+} satisfies Actions;

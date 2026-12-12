@@ -254,20 +254,27 @@ export function siteName(url: string): string | null {
 }
 
 /**
- * The path a person's "My jobs" opens on: learning, then begun, then a job they hold, within the
- * workspace's own jobs first; with nothing to go on, the workspace's first job (Photo in Creative,
- * Sound for the booth).
+ * The path a person's "My jobs" opens on (flow audit 8, AV member 8): the first job they are
+ * rostered for in the coming weeks that they are not Trained on yet (`ahead`, soonest first,
+ * the workspace's own jobs only); then learning, then begun, then the job they are next on, then
+ * a job they hold, within the workspace's own jobs first; with nothing to go on, the
+ * workspace's first job (Photo in Creative, Sound for the booth).
  */
 export function firstJob<J extends string>(
 	list: readonly { job: J; level: string; done: number; total: number }[],
 	creative: boolean,
-	creativeRota = false
+	creativeRota = false,
+	ahead: readonly J[] = []
 ): J {
 	const mine = (job: string) => (job === 'photo' || job === 'video') === creative;
 	const ordered = [...list.filter((p) => mine(p.job)), ...list.filter((p) => !mine(p.job))];
+	const coming = ahead.filter((j) => mine(j) && list.some((p) => p.job === j));
+	const untrained = coming.find((j) => list.find((p) => p.job === j)?.level !== 'Trained');
+	if (untrained) return untrained;
 	const pick =
-		ordered.find((p) => p.level === 'Training') ??
-		ordered.find((p) => p.done > 0 && p.done < p.total) ??
-		ordered.find((p) => mine(p.job) && p.level === 'Trained');
-	return pick?.job ?? ((creative || creativeRota ? 'photo' : 'sound') as J);
+		ordered.find((p) => p.level === 'Training')?.job ??
+		ordered.find((p) => p.done > 0 && p.done < p.total)?.job ??
+		coming[0] ??
+		ordered.find((p) => mine(p.job) && p.level === 'Trained')?.job;
+	return pick ?? ((creative || creativeRota ? 'photo' : 'sound') as J);
 }
