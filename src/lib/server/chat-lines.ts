@@ -43,6 +43,33 @@ const line = (
 	href?: string
 ): HubLine => ({ kind, key: lineKey(kind, ...key), room, text, href });
 
+/**
+ * "A message was pinned" (chat parity package 4): one quiet centred line, never pushed, naming
+ * nobody. Once per message per room, so pinning it again later adds nothing.
+ */
+export async function pinLine(db: D1Database, room: string, messageId: number, now = new Date()) {
+	return hubLine(
+		db,
+		line(
+			'pin',
+			[messageId],
+			room,
+			'A message was pinned.',
+			`/my/chat/r/${encodeURIComponent(room)}#m${messageId}`
+		),
+		now
+	);
+}
+
+/** "The room is now called #name": the name is already on screen in the header. */
+export async function renameLine(db: D1Database, room: string, title: string, now = new Date()) {
+	return hubLine(
+		db,
+		line('rename', [room, title, now.getTime()], room, `The room is now called #${title}.`),
+		now
+	);
+}
+
 /** An order of worship came in (or was re-read): #worship-order and that Sunday's crew rooms. */
 export async function worshipOrderLine(
 	db: D1Database,

@@ -492,6 +492,8 @@ export interface Reaction {
 
 /** One "Mentions and replies" row. */
 export interface MentionItem {
+	/** The person ticked it off on the Mentions page (their own mark; it changes no count). */
+	read?: boolean;
 	kind: 'mention' | 'reply';
 	room: string;
 	roomLabel: string;
@@ -765,6 +767,10 @@ export interface ChatMessage {
 	root?: number | null;
 	replies?: number;
 	lastReplyAt?: string | null;
+	/** Up to three recent repliers' faces for the parent's footer: first name and opaque id. */
+	repliers?: { name: string; pid?: string }[];
+	/** The viewer follows this thread (they started it or replied, or chose to), unless they left it. */
+	following?: boolean;
 	reactions?: Reaction[];
 	pinned?: boolean;
 	/** Step 5: one picture, or none. A taken-down or hidden message shows the team none. */

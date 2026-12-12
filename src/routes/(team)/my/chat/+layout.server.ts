@@ -24,10 +24,11 @@ import {
 	listRooms,
 	listShelf,
 	recentEmoji,
+	threadsUnreadCount,
 	viewerOf
 } from '#lib/server/chat.js';
 import { chatPeople } from '#lib/server/chat-people.js';
-import { mutedKeys, savedIds } from '#lib/server/chat-notify.js';
+import { mutedKeys, myStatus, quietOf, savedIds } from '#lib/server/chat-notify.js';
 import { RESTING_WORDS, isVoiceKind, voiceStatus } from '#lib/server/chat-voice.js';
 import type { LayoutServerLoad } from './$types';
 
@@ -44,20 +45,40 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 	const viewer = viewerOf(locals);
 	const list = await listRooms(env.DB, viewer);
 	if (!list) error(404, 'Not found');
-	const [shelf, recent, settings, people, invisible, vs, prefs, favs, frequent, mutes, saved] =
-		await Promise.all([
-			listShelf(env.DB),
-			recentEmoji(env.DB, viewer),
-			getHubSettings(env.DB),
-			chatPeople(env.DB, viewer, env.BETTER_AUTH_SECRET ?? '').catch(() => new Map()),
-			isInvisible(env.DB, viewer),
-			voiceStatus(env.DB, env, viewer),
-			chatPrefsOf(env.DB, viewer.key),
-			gifFavs(env.DB, viewer),
-			frequentEmoji(env.DB, viewer),
-			mutedKeys(env.DB, viewer).catch(() => new Set<string>()),
-			savedIds(env.DB, viewer).catch(() => [] as number[])
-		]);
+	const [
+		shelf,
+		recent,
+		settings,
+		people,
+		invisible,
+		vs,
+		prefs,
+		favs,
+		frequent,
+		mutes,
+		saved,
+		statusEdit,
+		quiet,
+		threadsUnread
+	] = await Promise.all([
+		listShelf(env.DB),
+		recentEmoji(env.DB, viewer),
+		getHubSettings(env.DB),
+		chatPeople(env.DB, viewer, env.BETTER_AUTH_SECRET ?? '').catch(() => new Map()),
+		isInvisible(env.DB, viewer),
+		voiceStatus(env.DB, env, viewer),
+		chatPrefsOf(env.DB, viewer.key),
+		gifFavs(env.DB, viewer),
+		frequentEmoji(env.DB, viewer),
+		mutedKeys(env.DB, viewer).catch(() => new Set<string>()),
+		savedIds(env.DB, viewer).catch(() => [] as number[]),
+		myStatus(env.DB, viewer.key),
+		quietOf(env.DB, viewer.key),
+		threadsUnreadCount(env.DB, viewer, [
+			...list.rooms.map((r) => r.id),
+			...(list.dms ?? []).map((d) => d.id)
+		])
+	]);
 	// GIF search shows only with the switch on AND the Giphy key set (the endpoint checks both too).
 	const gifSearch = !!env.GIPHY_API_KEY && gifSearchOn(settings);
 	// The AI helpers (server/chat-ai.ts) show their buttons only with the switch on, the key set and
@@ -78,6 +99,7 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 	return {
 		chatRooms: {
 			...rest,
+			threadsUnread,
 			dms:
 				dms?.map((d) => ({
 					id: d.id,
@@ -120,6 +142,9 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 			pid: people.get(viewer.key)?.pid || '',
 			chip: people.get(viewer.key)?.chip || '',
 			invisible,
+			// Package 4: their own status editor values, a running pause and Do not disturb.
+			statusEdit,
+			quiet,
 			// Build B: their own status words, and the people they muted for themselves (opaque ids).
 			status: people.get(viewer.key)?.status ?? '',
 			// Build A1: the person's own chat choices (D1, chat_prefs), never localStorage.

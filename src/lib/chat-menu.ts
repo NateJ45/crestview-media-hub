@@ -9,6 +9,7 @@ export const MENU_COPIES = ['Copy text', 'Copy link to message'] as const;
 export const MENU_KEEP = [
 	'Save message',
 	'Remove from saved',
+	'Remind me',
 	'Pin to the room',
 	'Unpin',
 	'Mark unread from here'

@@ -445,7 +445,17 @@ docs/REFERENCE.md "Team chat", DESIGN.md "Chat", SWITCH.md.
 - A forward is a snapshot with a `fwd` label, at most 5 rooms, never into ask, first-day or private hub rooms; the note rides in `fwd`, so it never pings anyone.
 - Mark unread from here writes only the person's own read marker; a read marker itself never invalidates the room list, this action does.
 - Take down and Unpin ask first with the words in view; Shift skips. Every menu item is still an action offered another way.
-- Hub lines are drawn as system lines. No new pin or rename lines are written (that needs new line kinds, and hub lines name nobody).
+- Hub lines are drawn as system lines. Pin and rename lines exist since package 4 (kinds `pin` and `rename`, below); they name nobody.
+
+### Team chat: threads, status, search and the viewer (chat parity, package 4)
+
+- A thread follow, a skin tone, link previews, when a room reads, the members toggle, a status emoji and its end time, a pause and Do not disturb are the person's own and live in D1 (migration 0214), saved through `POST /my/chat/me`; never localStorage. Pause and Do not disturb are honoured in one place, `levelPasses(level, reach, quiet)` called from `compute()`; never add a second gate.
+- Do not disturb is private: the notice stops, other people still see the usual presence. A status takes an emoji and words only, still no links or dates, and clears itself (default one day).
+- "Also send to the room" is a second room message answering the thread's first one; the thread keeps its replies. Thread unread marks and the Mentions ticks change no room count and nothing is deleted.
+- Send later stays leaders only (`a.oversee && a.mayPost`); the button is drawn for them and the server still refuses everyone else.
+- Chat search never builds SQL from typed words: chips and `in:`, `from:`, `has:file`, `has:link`, `before:`, `after:`, `is:saved` and a trailing `*` become bound values of the one fixed predicate (`CHAT_FILTER_EXISTS`), rows through `visibleUnit`. Ctrl or Cmd F opens it only while a room is on screen; the browser keeps its find bar elsewhere. Keep `chat-finish.spec.ts` and `chat-hub.spec.ts`.
+- Pin and rename lines are hub lines of kind `pin` and `rename`: centred, quiet, never pushed, naming nobody. Switch them off with the other line kinds.
+- Remind me reuses `/remind` (`chat_reminders`, private to the person, 9:00 church time when no time is given).
 
 ## Tours and tips (built 2026-11-29)
 

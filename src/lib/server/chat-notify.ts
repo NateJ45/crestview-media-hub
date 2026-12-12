@@ -18,6 +18,7 @@ import { firstNameOf, placeWords, snippetOf } from '#lib/chat.js';
 import { isPrivateHubRoom } from '#lib/chat-hub.js';
 import type { TeamId } from '#lib/teams.js';
 import { levelFor, levelPasses, muted, type ChatReach } from '#lib/chat-prefs.js';
+import { cleanStatusEmoji, pauseUntil, paused, statusLive, statusUntil } from '#lib/chat-quiet.js';
 import { churchTime } from '#lib/push-rules.js';
 import { MAX_STATUS, STATUS_WORDS, cleanStatus } from '#lib/chat-status.js';
 import { audit } from './db.js';
@@ -144,10 +145,11 @@ async function compute(db: D1Database, v: ChatViewer, now: Date): Promise<Unread
 		rooms.set(d.id, { id: d.id, kind: 'dm', team: null, label: d.label });
 	if (!rooms.size) return EMPTY;
 	const since = new Date(now.getTime() - NOTIFY_DAYS * DAY_MS).toISOString();
-	const [prefs, roomPrefs, mutes, rows] = await Promise.all([
+	const [prefs, roomPrefs, mutes, quiet, rows] = await Promise.all([
 		chatPrefsOf(db, v.key),
 		roomPrefsFor(db, v),
 		mutedKeys(db, v),
+		isQuiet(db, v.key, now),
 		db
 			.prepare(
 				`SELECT m.id, m.room_id, m.author, m.body, m.at, m.reply_to, m.pinned_at, m.announced_at,
@@ -176,7 +178,7 @@ async function compute(db: D1Database, v: ChatViewer, now: Date): Promise<Unread
 		let reach = reachOf(m, v.key);
 		// A plain answer in an ask thread or a direct message is a reply to you.
 		if (reach === 'plain' && conversational(room.kind)) reach = dm ? 'plain' : 'reply';
-		if (!levelPasses(level, reach)) continue;
+		if (!levelPasses(level, reach, quiet)) continue;
 		landed.push({
 			id: m.id,
 			room: m.room_id,
@@ -699,41 +701,124 @@ export async function listSaved(
 
 export { MAX_STATUS, STATUS_WORDS, cleanStatus };
 
-/** Save the viewer's own status ('' clears it). */
+/**
+ * Save the viewer's own status ('' clears it): words, an optional emoji and a "clear after"
+ * (a day unless another is picked). Still no links and no dates in the words.
+ */
 export async function setStatus(
 	db: D1Database,
 	v: ChatViewer,
 	raw: unknown,
-	now = new Date()
+	now = new Date(),
+	extra: { emoji?: unknown; clear?: unknown } = {}
 ): Promise<{ ok: true; status: string } | { ok: false; message: string }> {
 	if (!v.key) return { ok: false, message: 'Sign in again to set a status.' };
 	const c = cleanStatus(raw);
 	if (!c.ok) return c;
+	const emoji = cleanStatusEmoji(extra.emoji);
+	const until = c.status || emoji ? statusUntil(extra.clear, now) : null;
 	await db
 		.prepare(
-			`INSERT INTO chat_prefs (person, status, status_at, updated_at) VALUES (?1, ?2, ?3, ?3)
-			 ON CONFLICT (person) DO UPDATE SET status = ?2, status_at = ?3`
+			`INSERT INTO chat_prefs (person, status, status_at, updated_at, status_emoji, status_until)
+			 VALUES (?1, ?2, ?3, ?3, ?4, ?5)
+			 ON CONFLICT (person) DO UPDATE SET status = ?2, status_at = ?3, status_emoji = ?4, status_until = ?5`
 		)
-		.bind(v.key, c.status, now.toISOString())
+		.bind(v.key, c.status, now.toISOString(), emoji, until)
 		.run();
 	return c;
+}
+
+/** The viewer's own status, emoji and when it clears, for the editor. Cleared ones read as empty. */
+export async function myStatus(
+	db: D1Database,
+	key: string,
+	now = new Date()
+): Promise<{ text: string; emoji: string; until: string | null }> {
+	const r = await db
+		.prepare(`SELECT status, status_emoji, status_until FROM chat_prefs WHERE person = ?`)
+		.bind(key)
+		.first<{ status: string; status_emoji: string; status_until: string | null }>();
+	if (!r || !statusLive(r.status_until, now)) return { text: '', emoji: '', until: null };
+	return { text: r.status, emoji: r.status_emoji, until: r.status_until };
+}
+
+// ---------- pause notifications and Do not disturb ----------
+
+/** Pause every chat notice for a while ('off' ends it). Their own choice, never shown to anyone. */
+export async function setPause(
+	db: D1Database,
+	v: ChatViewer,
+	choice: unknown,
+	now = new Date()
+): Promise<string | null | undefined> {
+	if (!v.key) return undefined;
+	const until = pauseUntil(choice, now);
+	if (until === undefined) return undefined;
+	await db
+		.prepare(
+			`INSERT INTO chat_prefs (person, paused_until, updated_at) VALUES (?1, ?2, ?3)
+			 ON CONFLICT (person) DO UPDATE SET paused_until = ?2`
+		)
+		.bind(v.key, until, now.toISOString())
+		.run();
+	return until;
+}
+
+/** Do not disturb: a presence choice that holds every notice back, like a pause with no end. */
+export async function setDnd(db: D1Database, v: ChatViewer, on: boolean): Promise<boolean> {
+	if (!v.key) return false;
+	await db
+		.prepare(
+			`INSERT INTO chat_presence (person, dnd) VALUES (?, ?)
+			 ON CONFLICT (person) DO UPDATE SET dnd = excluded.dnd`
+		)
+		.bind(v.key, on ? 1 : 0)
+		.run();
+	return true;
+}
+
+/** The person's own quiet state (a running pause, Do not disturb), for their own panel. */
+export async function quietOf(
+	db: D1Database,
+	key: string,
+	now = new Date()
+): Promise<{ pausedUntil: string | null; dnd: boolean }> {
+	const [p, d] = await Promise.all([
+		db
+			.prepare(`SELECT paused_until FROM chat_prefs WHERE person = ?`)
+			.bind(key)
+			.first<{ paused_until: string | null }>(),
+		db.prepare(`SELECT dnd FROM chat_presence WHERE person = ?`).bind(key).first<{ dnd: number }>()
+	]);
+	return {
+		pausedUntil: paused(p?.paused_until, now) ? p!.paused_until : null,
+		dnd: !!d?.dnd
+	};
+}
+
+/** Does anything reach this person right now? False while paused or in Do not disturb. */
+export async function isQuiet(db: D1Database, key: string, now = new Date()): Promise<boolean> {
+	const q = await quietOf(db, key, now);
+	return !!q.pausedUntil || q.dnd;
 }
 
 /** Statuses by person key, for the people a page is about to draw (only ones that have one). */
 export async function statusesFor(
 	db: D1Database,
-	keys: readonly string[]
+	keys: readonly string[],
+	now = new Date()
 ): Promise<Map<string, string>> {
 	const out = new Map<string, string>();
 	if (!keys.length) return out;
 	const { results } = await db
 		.prepare(
-			`SELECT person, status FROM chat_prefs
-			 WHERE status != '' AND person IN (SELECT value FROM json_each(?))`
+			`SELECT person, status, status_emoji, status_until FROM chat_prefs
+			 WHERE (status != '' OR status_emoji != '') AND person IN (SELECT value FROM json_each(?))`
 		)
 		.bind(JSON.stringify(keys))
-		.all<{ person: string; status: string }>();
-	for (const r of results) out.set(r.person, r.status);
+		.all<{ person: string; status: string; status_emoji: string; status_until: string | null }>();
+	for (const r of results)
+		if (statusLive(r.status_until, now)) out.set(r.person, `${r.status_emoji} ${r.status}`.trim());
 	return out;
 }
 

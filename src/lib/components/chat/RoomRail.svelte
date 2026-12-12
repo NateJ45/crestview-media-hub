@@ -21,6 +21,7 @@
 		ASK_HREF,
 		MENTIONS_HREF,
 		SAVED_HREF,
+		THREADS_HREF,
 		groupRooms,
 		roomHref,
 		type RoomItem
@@ -78,6 +79,9 @@
 	const listed = $derived(withMarks(directs ?? []).filter((d) => !d.hidden || current(d.id)));
 	const manage = $derived(mayCreate.length > 0 || can(page.data.myRoles, 'chat.moderate'));
 	const path = $derived(page.url.pathname);
+	const threadsUnread = $derived(
+		Number((page.data.chatRooms as { threadsUnread?: number } | undefined)?.threadsUnread ?? 0)
+	);
 	const current = (id: string) => page.params.room === id;
 
 	// Categories start open; "Other teams" starts shut. A fold is the person's own choice, kept in D1
@@ -322,6 +326,19 @@
 					>
 						<span class="glyph" aria-hidden="true"><Icon name="bell" size={18} /></span>
 						<span class="name">Mentions and replies</span>
+					</a>
+				</li>
+				<li>
+					<a
+						class="item"
+						class:unread={threadsUnread > 0}
+						href={THREADS_HREF}
+						aria-current={path === THREADS_HREF ? 'page' : undefined}
+						use:contextMenu={() => linkMenu('Threads', THREADS_HREF)}
+					>
+						<span class="glyph" aria-hidden="true"><Icon name="chat" size={18} /></span>
+						<span class="name">Threads</span>
+						{#if threadsUnread > 0}{@render count(threadsUnread)}{/if}
 					</a>
 				</li>
 				<li>

@@ -261,7 +261,9 @@ export const LINE_KINDS = [
 	{ kind: 'outside', label: 'Outside services (Planning Center, YouTube, booth checks...)' },
 	{ kind: 'webhook', label: 'Lines from incoming webhooks' },
 	{ kind: 'workflow', label: 'Lines from workflows' },
-	{ kind: 'stream', label: 'Booth stream status in crew rooms' }
+	{ kind: 'stream', label: 'Booth stream status in crew rooms' },
+	{ kind: 'pin', label: 'A message is pinned in a room (no name)' },
+	{ kind: 'rename', label: 'A room is renamed' }
 ] as const;
 export type LineKind = (typeof LINE_KINDS)[number]['kind'];
 export const isLineKind = (v: unknown): v is LineKind =>
@@ -630,6 +632,10 @@ export interface ChatFilters {
 	hasPicture: boolean;
 	after: string;
 	before: string;
+	/** `is:saved`: only messages this person saved (bound to their own key by the server). */
+	saved: boolean;
+	/** A trailing `*` on a word (`mic*`): every word may match as the start of a longer word. */
+	prefix: boolean;
 }
 
 /** `from:pat in:help-desk has:file has:link has:picture after:2026-12-01 before:2026-12-31 words` */
@@ -641,13 +647,19 @@ export function parseFilters(q: string): { words: string; f: ChatFilters } {
 		hasLink: false,
 		hasPicture: false,
 		after: '',
-		before: ''
+		before: '',
+		saved: false,
+		prefix: false
 	};
 	const words: string[] = [];
 	for (const t of q.trim().split(/\s+/)) {
-		const m = /^(from|in|has|after|before|on):(.+)$/i.exec(t);
+		const m = /^(from|in|has|after|before|on|is):(.+)$/i.exec(t);
 		if (!m) {
-			if (t) words.push(t);
+			// A trailing * is "starts with": the star itself is never part of the match.
+			if (/^[^*]+\*$/.test(t)) {
+				f.prefix = true;
+				words.push(t.slice(0, -1));
+			} else if (t) words.push(t);
 			continue;
 		}
 		const [k, v] = [m[1].toLowerCase(), m[2]];
@@ -656,6 +668,7 @@ export function parseFilters(q: string): { words: string; f: ChatFilters } {
 		const room = v.replace(/^#/, '').toLowerCase();
 		if (k === 'from' && /^[a-z0-9'-]{1,30}$/.test(person)) f.from = person;
 		else if (k === 'in' && /^[a-z0-9:_-]{1,40}$/.test(room)) f.room = room;
+		else if (k === 'is' && /^saved$/i.test(v)) f.saved = true;
 		else if (k === 'has' && /^files?$/i.test(v)) f.hasFile = true;
 		else if (k === 'has' && /^links?$/i.test(v)) f.hasLink = true;
 		else if (k === 'has' && /^(pictures?|photos?|images?)$/i.test(v)) f.hasPicture = true;
@@ -678,7 +691,7 @@ export function isDay(v: unknown): v is string {
 
 /** Whether any filter was typed. */
 export const hasChatFilters = (f: ChatFilters): boolean =>
-	!!(f.from || f.room || f.hasFile || f.hasLink || f.hasPicture || f.after || f.before);
+	!!(f.from || f.room || f.hasFile || f.hasLink || f.hasPicture || f.after || f.before || f.saved);
 
 export interface FilterChip {
 	/** The words a chip says. */
@@ -699,6 +712,7 @@ export function filterChips(f: ChatFilters): FilterChip[] {
 	if (f.hasFile) out.push({ label: 'Has a file', token: 'has:file' });
 	if (f.hasPicture) out.push({ label: 'Has a picture', token: 'has:picture' });
 	if (f.hasLink) out.push({ label: 'Has a link', token: 'has:link' });
+	if (f.saved) out.push({ label: 'Saved by you', token: 'is:saved' });
 	if (f.after && f.after === f.before) out.push({ label: `On ${f.after}`, token: `on:${f.after}` });
 	else {
 		if (f.after) out.push({ label: `After ${f.after}`, token: `after:${f.after}` });

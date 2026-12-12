@@ -5,6 +5,7 @@
 	// the room when it changed (a reply was sent), so the "N replies" link stays true.
 	import { onDestroy, onMount, untrack } from 'svelte';
 	import { Feed } from '#lib/chat-client.svelte.js';
+	import Button from '../ui/Button.svelte';
 	import IconButton from '../ui/IconButton.svelte';
 	import Sheet from '../ui/Sheet.svelte';
 	import Composer from './Composer.svelte';
@@ -67,11 +68,27 @@
 		].filter((n) => n && n !== me)
 	);
 
+	// "Also send to <room>": ticked per reply, off again after each send (Slack's way).
+	let alsoSend = $state(false);
 	async function send(body: string) {
-		const r = await feed.send(body, rootId);
+		const r = await feed.send(body, rootId, null, alsoSend);
+		if (r.ok) alsoSend = false;
 		onchange();
 		return r;
 	}
+	let followNote = $state('');
+	async function toggleFollow() {
+		const want = !feed.following;
+		followNote = (await feed.follow(want))
+			? want
+				? 'You will see this thread under Threads.'
+				: 'You left this thread. New replies will not mark Threads.'
+			: 'That did not save. Try again in a moment.';
+	}
+	// Opening a thread (or a new reply landing in it while open) is seeing it.
+	$effect(() => {
+		if (feed.loads) untrack(() => feed.markThreadRead());
+	});
 </script>
 
 {#snippet content()}
@@ -89,8 +106,23 @@
 	{/if}
 {/snippet}
 
+{#snippet followBar()}
+	{#if !feed.gone && feed.following !== null}
+		<div class="follow">
+			<Button type="button" variant="quiet" size="sm" onclick={toggleFollow}>
+				{feed.following ? 'Unfollow thread' : 'Follow thread'}
+			</Button>
+			{#if followNote}<span class="fnote" role="status">{followNote}</span>{/if}
+		</div>
+	{/if}
+{/snippet}
+
 {#snippet foot()}
 	{#if !feed.gone && feed.mayPost}
+		<label class="also">
+			<input type="checkbox" bind:checked={alsoSend} />
+			<span>Also send to {roomLabel ? `#${roomLabel}` : 'the room'}</span>
+		</label>
 		<Composer
 			bind:this={composer}
 			onsend={send}
@@ -113,11 +145,13 @@
 			</div>
 			<IconButton icon="close" label="Close thread" onclick={onclose} />
 		</header>
+		{@render followBar()}
 		{@render content()}
 		<div class="foot">{@render foot()}</div>
 	</aside>
 {:else}
 	<Sheet bind:open title="Thread" side="right" size="tall" closeLabel="Close">
+		{@render followBar()}
 		{@render content()}
 		{#snippet footer()}{@render foot()}{/snippet}
 	</Sheet>
@@ -176,6 +210,38 @@
 	.foot {
 		flex: none;
 		padding: var(--s-1) var(--s-3) var(--s-3);
+	}
+	.follow {
+		flex: none;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: var(--s-1) var(--s-3);
+		border-bottom: 1px solid var(--ln); /* raw-ok: a hairline under the follow bar */
+	}
+	.fnote {
+		color: var(--ink2);
+		font-size: var(--t-xs);
+	}
+	.also {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--s-10);
+		padding: 0 var(--s-1);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		cursor: pointer;
+	}
+	.also input {
+		inline-size: var(--s-5);
+		block-size: var(--s-5);
+		accent-color: var(--acc);
+	}
+	@media (pointer: coarse) {
+		.also {
+			min-height: var(--tap);
+		}
 	}
 	.aside {
 		margin: var(--s-3) var(--s-4);

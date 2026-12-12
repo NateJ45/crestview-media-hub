@@ -5439,6 +5439,19 @@ Copied behaviour (keys, order, timing, feedback), never either product's look.
 - **Waiting messages:** a line you sent while offline stays in the list dimmed with "Waiting for the connection" and Edit.
 - **Keyboard:** one Tab press shows the focus ring; each of the three lists is one Tab stop; F6 moves between the four parts.
 
+### Chat: threads, status, search and the viewer (chat parity, package 4, 2026-12-12)
+
+Copied behaviour, never either product's look. Everything below uses tokens and the shared `Sheet`, `Button`, `Field`, `IconButton`.
+
+- **Thread footer:** up to three overlapped `xs` faces, then "N replies" in the button colour, then "Last reply 2 hours ago" in `--t-xs` quiet ink; it wraps under 480px rather than clipping. "Not following" shows beside it when you unfollowed.
+- **Thread panel:** a quiet bar with Follow or Unfollow thread and the "Also send to #room" tick above the composer; the tick is a real checkbox with a label.
+- **Threads row:** after Mentions in the rail, a count pill when followed threads have unread replies; the page is one plain list (a dot and the word "new" on those with news, never colour alone). On a phone it is a row in the one list, never a second column.
+- **Own panel** (`OwnPanelSheet`, from the rail's name): status emoji row, words, "Clear after" select, Presence (Online, Invisible, Do not disturb) behind one row, Pause notifications buttons. A paused or Do not disturb word replaces "Online" on the rail.
+- **Search panel** (`ChatSearchPanel`, `data-chat-region="search"`): beside the room from 1024px (it takes the people column's place, one column at a time), a `Sheet` below; chips are toggles with a text state; results are one plain list, matched words in `<mark>`; Escape or the Close button leaves it. F6 reaches it like the other regions.
+- **Picture viewer:** the zoom controls are labelled buttons as well as wheel, pinch and double-click; it honours reduced motion.
+- **People column:** headings read "Leaders, 2", "Online, 3", "Offline, 8"; the find field is quiet and sits above the first heading.
+- **Quiet lines:** `pin` and `rename` hub lines use the existing centred system-line style.
+
 ### Chat: notifications and people (build B, 2026-12-05)
 
 - **Chips** carry a word always: a leader tag, the team, a trained job (filled) or a learning job (outlined, "Sound, learning"), "New" (outlined). Hues come from the shared `data-hue` tokens through `hueOf`; never red or green, and the member list shows only the top chip. A name takes that chip's hue.

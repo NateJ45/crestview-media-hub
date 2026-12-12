@@ -17,6 +17,7 @@
 //  - Webhook tokens are shown once and kept as a salted hash; a token is checked before any D1
 //    write. Nothing is deleted: hooks are revoked, workflows archived, sends cancelled.
 import { can } from '#lib/capabilities.js';
+import { remindAt } from '#lib/chat-quiet.js';
 import {
 	COMMANDS,
 	FORUM_TAGS,
@@ -183,6 +184,9 @@ function roomRow(roomId: string): {
 		return { kind: 'leaders', title: 'Leaders', team: null, subjectKind: null, subjectId: null };
 	if (roomId.startsWith('team:'))
 		return { kind: 'team', title: '', team: roomId.slice(5), subjectKind: null, subjectId: null };
+	// A made room (`room:<id>`) already exists; its row is only here so a pin or rename line can land.
+	if (roomId.startsWith('room:'))
+		return { kind: 'custom', title: '', team: null, subjectKind: null, subjectId: null };
 	if (roomId.startsWith('thread:')) {
 		const [, k, id] = roomId.split(':');
 		return { kind: 'thread', title: `${k}:${id}`, team: null, subjectKind: k, subjectId: id };
@@ -912,6 +916,47 @@ export async function dueReminders(
 		.all<Reminder>()
 		.catch(() => ({ results: [] as Reminder[] }));
 	return results;
+}
+
+/**
+ * "Remind me" on one message (20 minutes, 1 hour, tomorrow 9:00, next Sunday 8:00): a row in the
+ * same private store as `/remind`, only this person's, drawn in this room's strip. The message
+ * must be a shown one of the room the door opened; its first words are the reminder.
+ */
+export async function remindOnMessage(
+	db: D1Database,
+	v: ChatViewer,
+	a: OkAccess,
+	messageId: unknown,
+	when: unknown,
+	now = new Date()
+): Promise<{ ok: true; at: string } | { ok: false; message: string }> {
+	const at = remindAt(when, now);
+	if (!at) return { ok: false, message: 'Pick one of the times offered.' };
+	const id = Number(messageId);
+	if (!Number.isSafeInteger(id) || id <= 0)
+		return { ok: false, message: 'That is not available now.' };
+	const m = await db
+		.prepare(
+			`SELECT body FROM chat_messages WHERE id = ? AND room_id = ? AND taken_down_at IS NULL AND hidden_at IS NULL`
+		)
+		.bind(id, a.roomId)
+		.first<{ body: string }>();
+	if (!m) return { ok: false, message: 'That is not available now.' };
+	const open = await db
+		.prepare(`SELECT COUNT(*) AS n FROM chat_reminders WHERE person = ? AND done_at IS NULL`)
+		.bind(v.key)
+		.first<{ n: number }>();
+	if ((open?.n ?? 0) >= 20)
+		return { ok: false, message: 'You have 20 reminders waiting. Tick some off first.' };
+	const words = cleanLine(snippetOf(m.body, 120)) || 'a message';
+	await db
+		.prepare(
+			`INSERT INTO chat_reminders (id, person, room_id, body, due_at, created_at) VALUES (?, ?, ?, ?, ?, ?)`
+		)
+		.bind(`r_${hex(8)}`, v.key, a.roomId, `Look at: ${words}`, at, now.toISOString())
+		.run();
+	return { ok: true, at };
 }
 
 export async function doneReminder(db: D1Database, v: ChatViewer, id: unknown, now = new Date()) {
@@ -1670,9 +1715,14 @@ export const CHAT_FILTER_EXISTS = `EXISTS (
 		    AND (?9 = 0 OR EXISTS (SELECT 1 FROM chat_pictures cp WHERE cp.message_id = m.id)
 		         OR EXISTS (SELECT 1 FROM chat_files cf WHERE cf.message_id = m.id AND cf.archived_at IS NULL AND cf.kind = 'picture'))
 		    AND (?10 = 0 OR m.body LIKE '%http://%' OR m.body LIKE '%https://%')
+		    AND (?13 = '' OR EXISTS (SELECT 1 FROM chat_saved sv
+		         WHERE sv.message_id = m.id AND sv.person = ?13 AND sv.removed_at IS NULL))
 		)`;
 
-/** The values for ?6 to ?10 of `CHAT_FILTER_EXISTS`, in order. */
+/**
+ * The values for ?6 to ?10 of `CHAT_FILTER_EXISTS`, in order (?11 and ?12 are the day bounds and
+ * ?13 is `savedBy`, which the caller appends): `is:saved` binds the asker's own key, never a typed one.
+ */
 export const chatFilterBinds = (f: ChatFilters): (string | number)[] => [
 	f.from,
 	f.room,

@@ -164,6 +164,7 @@ import { claimShoot, getShoot, listShoots } from './shoots.js';
 import { transcribe } from './captions.js';
 import type { AiBinding } from './worship-ai.js';
 import { fetchPreview } from './chat-link-fetch.js';
+import { pinLine, renameLine } from './chat-lines.js';
 import {
 	FORUM_TAGS,
 	HUB_AUTHOR,
@@ -1146,6 +1147,8 @@ export interface ThreadView {
 	older?: boolean;
 	/** There are later messages than the last one here (a page around an old message). */
 	newer?: boolean;
+	/** One reply thread only: does the viewer follow it (started it, replied, or chose to)? */
+	following?: boolean;
 }
 
 const ROW_COLS = `id, author, body, at, taken_down_at, hidden_at, reply_to, pinned_at, ref_id, edited_at, fwd`;
@@ -1270,18 +1273,20 @@ export async function readMessages(
 	const messages = results.map((m) =>
 		withPerson(viewMessage(m, viewer, firstNameOf), m.author, opts.people)
 	);
-	await decorate(db, v, messages, a.kind !== 'thread' && !root);
+	await decorate(db, v, messages, a.kind !== 'thread' && !root, opts.people);
 	await withPictures(db, messages, a.oversee);
 	await withExtras(db, v, a, messages);
 	await withRefs(db, a, results, messages);
 	await withHubLines(db, messages);
 	if (a.made?.forum) await withForum(db, v, a, results, messages);
+	const following = root ? await followState(db, v, root) : undefined;
 	return {
 		messages,
 		rev: room.rev,
 		readUpTo: marker,
 		older,
 		newer,
+		...(following === undefined ? {} : { following }),
 		unread: results.filter(
 			(m) => m.id > marker && m.author !== v.key && !m.taken_down_at && !m.hidden_at && !m.reply_to
 		).length
@@ -1293,7 +1298,8 @@ async function decorate(
 	db: D1Database,
 	v: ChatViewer,
 	messages: ChatMessage[],
-	withReplies: boolean
+	withReplies: boolean,
+	people?: ReadonlyMap<string, MessagePerson>
 ): Promise<void> {
 	const ids = messages.filter((m) => m.state === 'shown').map((m) => m.id);
 	if (!ids.length) return;
@@ -1327,11 +1333,48 @@ async function decorate(
 			.all<{ id: number; n: number; last: string }>();
 		replies = new Map(results.map((r) => [r.id, { n: Number(r.n), last: r.last }]));
 	}
+	// Parent footers: the newest three repliers' faces, and whether the viewer follows the thread.
+	const repliers = new Map<number, { author: string; mid: number }[]>();
+	const follows = new Map<number, boolean>();
+	const withThreads = withReplies ? ids.filter((id) => (replies.get(id)?.n ?? 0) > 0) : [];
+	if (withThreads.length) {
+		const tm = withThreads.map(() => '?').join(', ');
+		const [rp, fl] = await Promise.all([
+			db
+				.prepare(
+					`SELECT reply_to AS id, author, MAX(id) AS mid FROM chat_messages
+					 WHERE reply_to IN (${tm}) AND taken_down_at IS NULL AND hidden_at IS NULL
+					 GROUP BY reply_to, author ORDER BY mid DESC`
+				)
+				.bind(...withThreads)
+				.all<{ id: number; author: string; mid: number }>(),
+			db
+				.prepare(
+					`SELECT root_id, following FROM chat_thread_follows WHERE person = ? AND root_id IN (${tm})`
+				)
+				.bind(v.key, ...withThreads)
+				.all<{ root_id: number; following: number }>()
+		]);
+		for (const r of rp.results) {
+			const list = repliers.get(r.id) ?? [];
+			list.push({ author: r.author, mid: r.mid });
+			repliers.set(r.id, list);
+		}
+		for (const f of fl.results) follows.set(f.root_id, !!f.following);
+	}
 	for (const m of messages) {
 		m.reactions = byMessage.get(m.id) ?? [];
 		if (withReplies) {
 			m.replies = replies.get(m.id)?.n ?? 0;
 			m.lastReplyAt = replies.get(m.id)?.last ?? null;
+			const rs = repliers.get(m.id);
+			if (rs) {
+				m.repliers = rs.slice(0, 3).map((r) => ({
+					name: firstNameOf(r.author),
+					...(people?.get(r.author)?.pid ? { pid: people.get(r.author)!.pid } : {})
+				}));
+				m.following = follows.get(m.id) ?? (m.mine || rs.some((r) => r.author === v.key));
+			}
 		}
 	}
 }
@@ -2053,6 +2096,8 @@ export async function setPinned(
 				.run();
 	if (!r.meta?.changes) return { ok: false };
 	await audit(db, v.key, pin ? 'chat.pin' : 'chat.unpin', { message: messageId, room: roomId });
+	// A quiet line in the room ("A message was pinned."), never pushed, naming nobody.
+	if (pin) await pinLine(db, roomId, messageId, now);
 	return { ok: true, roomId, rev: await bump(db, roomId) };
 }
 
@@ -2195,6 +2240,7 @@ export async function renameRoom(
 		.bind(title, a.roomId)
 		.run();
 	await audit(db, v.key, 'chat.room.rename', { room: a.roomId });
+	await renameLine(db, a.roomId, title, now);
 	return { ok: true, id: a.roomId, rev: await bump(db, a.roomId) };
 }
 
@@ -2523,7 +2569,220 @@ export async function mentionsAndReplies(
 			root: m.reply_to ?? null
 		});
 	}
-	return out.sort((x, y) => y.id - x.id).slice(0, limit);
+	const sorted = out.sort((x, y) => y.id - x.id).slice(0, limit);
+	if (sorted.length) {
+		const { results } = await db
+			.prepare(
+				`SELECT message_id FROM chat_mention_reads
+				 WHERE person = ? AND message_id IN (SELECT value FROM json_each(?))`
+			)
+			.bind(v.key, JSON.stringify(sorted.map((i) => i.id)))
+			.all<{ message_id: number }>();
+		const read = new Set(results.map((r) => r.message_id));
+		for (const i of sorted) i.read = read.has(i.id);
+	}
+	return sorted;
+}
+
+// ---------- following a reply thread (chat parity package 4) ----------
+
+/**
+ * Does the viewer follow this thread? Their own choice when they made one; else yes when they
+ * wrote the root or any reply. Their own view only: nobody else can see who follows what.
+ */
+async function followState(db: D1Database, v: ChatViewer, rootId: number): Promise<boolean> {
+	const r = await db
+		.prepare(
+			`SELECT
+			   (SELECT following FROM chat_thread_follows WHERE person = ?1 AND root_id = ?2) AS f,
+			   EXISTS (SELECT 1 FROM chat_messages WHERE (id = ?2 OR reply_to = ?2) AND author = ?1) AS mine`
+		)
+		.bind(v.key, rootId)
+		.first<{ f: number | null; mine: number }>();
+	return r?.f === null || r?.f === undefined ? !!r?.mine : !!r.f;
+}
+
+/** The room's own root message `rootId` (not a reply), shown, in this room. */
+async function rootIn(db: D1Database, a: OkAccess, rootId: number): Promise<boolean> {
+	if (!Number.isSafeInteger(rootId) || rootId <= 0) return false;
+	const r = await db
+		.prepare(
+			`SELECT 1 AS x FROM chat_messages WHERE id = ? AND room_id = ? AND reply_to IS NULL
+			   AND taken_down_at IS NULL AND hidden_at IS NULL`
+		)
+		.bind(rootId, a.roomId)
+		.first();
+	return !!r;
+}
+
+/** Follow or unfollow one thread of this room. The person's own mark only. */
+export async function setFollow(
+	db: D1Database,
+	v: ChatViewer,
+	a: OkAccess,
+	rootId: number,
+	on: boolean
+): Promise<boolean> {
+	if (!v.key || !(await rootIn(db, a, rootId))) return false;
+	await db
+		.prepare(
+			`INSERT INTO chat_thread_follows (person, root_id, following) VALUES (?1, ?2, ?3)
+			 ON CONFLICT (person, root_id) DO UPDATE SET following = ?3`
+		)
+		.bind(v.key, rootId, on ? 1 : 0)
+		.run();
+	return true;
+}
+
+/** The person has read this thread up to `lastId`; never goes back. */
+export async function markThreadRead(
+	db: D1Database,
+	v: ChatViewer,
+	a: OkAccess,
+	rootId: number,
+	lastId: number
+): Promise<boolean> {
+	if (!v.key || !Number.isSafeInteger(lastId) || lastId <= 0 || !(await rootIn(db, a, rootId)))
+		return false;
+	const implicit = await followState(db, v, rootId);
+	await db
+		.prepare(
+			`INSERT INTO chat_thread_follows (person, root_id, following, read_id) VALUES (?1, ?2, ?3, ?4)
+			 ON CONFLICT (person, root_id) DO UPDATE SET read_id = MAX(read_id, ?4)`
+		)
+		.bind(v.key, rootId, implicit ? 1 : 0, lastId)
+		.run();
+	return true;
+}
+
+export interface FollowedThread {
+	root: number;
+	room: string;
+	roomLabel: string;
+	place: string;
+	/** The root message's first words and who wrote it. */
+	who: string;
+	body: string;
+	replies: number;
+	lastAt: string;
+	/** Replies from other people since this person last opened the thread. */
+	unread: number;
+	href: string;
+}
+
+/**
+ * The threads the person follows, newest activity first, each room re-checked by its own door
+ * (a room they left drops out). With `countOnly`, just how many have unread replies, restricted to
+ * the room ids the caller already holds (the rail's layout), so a count never names a closed room.
+ */
+export async function followedThreads(
+	db: D1Database,
+	v: ChatViewer,
+	opts: { limit?: number } = {}
+): Promise<FollowedThread[]> {
+	if (!v.key || typeof (await entry(db, v)) === 'string') return [];
+	const limit = Math.min(opts.limit ?? 40, 60);
+	const { results } = await db
+		.prepare(
+			`SELECT r.id, r.room_id, r.author, r.body,
+			   (SELECT COUNT(*) FROM chat_messages c WHERE c.reply_to = r.id AND c.taken_down_at IS NULL AND c.hidden_at IS NULL) AS n,
+			   (SELECT MAX(c.at) FROM chat_messages c WHERE c.reply_to = r.id AND c.taken_down_at IS NULL AND c.hidden_at IS NULL) AS last_at,
+			   (SELECT COUNT(*) FROM chat_messages c WHERE c.reply_to = r.id AND c.author != ?1
+			      AND c.taken_down_at IS NULL AND c.hidden_at IS NULL
+			      AND c.id > COALESCE(f.read_id, 0)) AS unread
+			 FROM chat_messages r
+			 LEFT JOIN chat_thread_follows f ON f.root_id = r.id AND f.person = ?1
+			 WHERE r.reply_to IS NULL AND r.taken_down_at IS NULL AND r.hidden_at IS NULL
+			   AND EXISTS (SELECT 1 FROM chat_messages c WHERE c.reply_to = r.id)
+			   AND COALESCE(f.following, CASE WHEN r.author = ?1
+			         OR EXISTS (SELECT 1 FROM chat_messages x WHERE x.reply_to = r.id AND x.author = ?1)
+			         THEN 1 ELSE 0 END) = 1
+			 ORDER BY last_at DESC LIMIT ?2`
+		)
+		.bind(v.key, limit * 2)
+		.all<{
+			id: number;
+			room_id: string;
+			author: string;
+			body: string;
+			n: number;
+			last_at: string | null;
+			unread: number;
+		}>();
+	const rooms = new Map<string, RoomAccess>();
+	const out: FollowedThread[] = [];
+	for (const t of results) {
+		if (out.length >= limit) break;
+		if (!rooms.has(t.room_id)) rooms.set(t.room_id, await accessForRoom(db, v, t.room_id));
+		const a = rooms.get(t.room_id)!;
+		if (!a.ok || a.kind === 'thread') continue;
+		out.push({
+			root: t.id,
+			room: t.room_id,
+			roomLabel: roomLabel(a),
+			place: placeWords(a),
+			who: firstNameOf(t.author),
+			body: clipBody(t.body),
+			replies: Number(t.n),
+			lastAt: t.last_at ?? '',
+			unread: Number(t.unread),
+			href: mentionHref({ room: t.room_id, id: t.id, root: t.id })
+		});
+	}
+	return out;
+}
+
+/** How many followed threads have replies this person has not opened, among rooms they hold. */
+export async function threadsUnreadCount(
+	db: D1Database,
+	v: ChatViewer,
+	roomIds: readonly string[]
+): Promise<number> {
+	if (!v.key || !roomIds.length) return 0;
+	const r = await db
+		.prepare(
+			`SELECT COUNT(*) AS n FROM chat_messages r
+			 LEFT JOIN chat_thread_follows f ON f.root_id = r.id AND f.person = ?1
+			 WHERE r.room_id IN (SELECT value FROM json_each(?2)) AND r.reply_to IS NULL
+			   AND r.taken_down_at IS NULL AND r.hidden_at IS NULL
+			   AND COALESCE(f.following, CASE WHEN r.author = ?1
+			         OR EXISTS (SELECT 1 FROM chat_messages x WHERE x.reply_to = r.id AND x.author = ?1)
+			         THEN 1 ELSE 0 END) = 1
+			   AND EXISTS (SELECT 1 FROM chat_messages c WHERE c.reply_to = r.id AND c.author != ?1
+			         AND c.taken_down_at IS NULL AND c.hidden_at IS NULL AND c.id > COALESCE(f.read_id, 0))`
+		)
+		.bind(v.key, JSON.stringify(roomIds))
+		.first<{ n: number }>()
+		.catch(() => null);
+	return Number(r?.n ?? 0);
+}
+
+/**
+ * Tick one mention or reply as read on the Mentions page, or all of them. Their own mark only; it
+ * changes no room's count. Only messages the person's own list would show can be marked.
+ */
+export async function markMentionsRead(
+	db: D1Database,
+	v: ChatViewer,
+	which: number | 'all',
+	now = new Date()
+): Promise<boolean> {
+	if (!v.key || typeof (await entry(db, v)) === 'string') return false;
+	const items = await mentionsAndReplies(db, v, { limit: 80 });
+	const ids =
+		which === 'all' ? items.map((i) => i.id) : items.filter((i) => i.id === which).map((i) => i.id);
+	if (!ids.length) return which === 'all';
+	await db.batch(
+		ids.map((id) =>
+			db
+				.prepare(
+					`INSERT INTO chat_mention_reads (person, message_id, at) VALUES (?, ?, ?)
+					 ON CONFLICT (person, message_id) DO NOTHING`
+				)
+				.bind(v.key, id, now.toISOString())
+		)
+	);
+	return true;
 }
 
 /** Where a mention or reply opens: its room, and its thread when it is a reply. */
@@ -3886,6 +4145,10 @@ interface PrefsRow {
 	dm_level: string;
 	sounds: number;
 	enter_new_line: number;
+	skin_tone: number;
+	link_previews: number;
+	read_when: string;
+	members_open: number;
 }
 
 /** Anyone's chat choices, defaults when they never saved any. Server side only. */
@@ -3893,7 +4156,8 @@ export async function chatPrefsOf(db: D1Database, person: string): Promise<ChatP
 	if (!person) return { ...DEFAULT_PREFS };
 	const r = await db
 		.prepare(
-			`SELECT density, avatars, clock24, gif_autoplay, spacing, dm_from, room_level, dm_level, sounds, enter_new_line
+			`SELECT density, avatars, clock24, gif_autoplay, spacing, dm_from, room_level, dm_level, sounds, enter_new_line,
+			   skin_tone, link_previews, read_when, members_open
 			 FROM chat_prefs WHERE person = ?`
 		)
 		.bind(person)
@@ -3909,7 +4173,11 @@ export async function chatPrefsOf(db: D1Database, person: string): Promise<ChatP
 		roomLevel: r.room_level,
 		dmLevel: r.dm_level,
 		sounds: !!r.sounds,
-		enterNewLine: !!r.enter_new_line
+		enterNewLine: !!r.enter_new_line,
+		skinTone: r.skin_tone,
+		linkPreviews: !!r.link_previews,
+		readWhen: r.read_when,
+		membersOpen: !!r.members_open
 	});
 }
 
@@ -3924,10 +4192,11 @@ export async function saveChatPrefs(
 	const p = cleanPrefs(raw, await chatPrefsOf(db, v.key));
 	await db
 		.prepare(
-			`INSERT INTO chat_prefs (person, density, avatars, clock24, gif_autoplay, spacing, dm_from, room_level, dm_level, updated_at, sounds, enter_new_line)
-			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+			`INSERT INTO chat_prefs (person, density, avatars, clock24, gif_autoplay, spacing, dm_from, room_level, dm_level, updated_at, sounds, enter_new_line, skin_tone, link_previews, read_when, members_open)
+			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
 			 ON CONFLICT (person) DO UPDATE SET density = ?2, avatars = ?3, clock24 = ?4, gif_autoplay = ?5,
-			   spacing = ?6, dm_from = ?7, room_level = ?8, dm_level = ?9, updated_at = ?10, sounds = ?11, enter_new_line = ?12`
+			   spacing = ?6, dm_from = ?7, room_level = ?8, dm_level = ?9, updated_at = ?10, sounds = ?11, enter_new_line = ?12,
+			   skin_tone = ?13, link_previews = ?14, read_when = ?15, members_open = ?16`
 		)
 		.bind(
 			v.key,
@@ -3941,7 +4210,11 @@ export async function saveChatPrefs(
 			p.dmLevel,
 			now.toISOString(),
 			p.sounds ? 1 : 0,
-			p.enterNewLine ? 1 : 0
+			p.enterNewLine ? 1 : 0,
+			p.skinTone,
+			p.linkPreviews ? 1 : 0,
+			p.readWhen,
+			p.membersOpen ? 1 : 0
 		)
 		.run();
 	return p;

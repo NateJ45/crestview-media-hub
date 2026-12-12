@@ -9,7 +9,9 @@
 	// A pick there leaves the picker open so several emoji can go in.
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
-	import { EMOJI_GROUPS } from '#lib/chat-emoji-data.js';
+	import { EMOJI_GROUPS, TONE_NAMES, takesTone, withTone } from '#lib/chat-emoji-data.js';
+	import type { ChatPrefs } from '#lib/chat-prefs.js';
+	import { savePrefs } from '#lib/chat-me.js';
 	import type { Shelf } from '#lib/chat-ui.js';
 	import { prefersReducedMotion } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
@@ -45,6 +47,29 @@
 		id: string;
 		label: string;
 		items: Item[];
+	}
+
+	// Skin tone (0 plain, 1 to 5): the saved choice, shown at once while the save is in flight.
+	let toneNow = $state<number | null>(null);
+	const tone = $derived(
+		toneNow ?? (page.data.chatMe as { prefs?: ChatPrefs } | undefined)?.prefs?.skinTone ?? 0
+	);
+	function setTone(n: number) {
+		toneNow = n;
+		void savePrefs({ skinTone: n });
+	}
+	const TONE_SWATCH = ['#ffc83d', '#f7d8bd', '#e6b98f', '#c18e63', '#8d5a3a', '#5a3a28']; // raw-ok: skin tone swatches, data
+	// The emoji under the pointer or focus, shown large at the foot.
+	let hot = $state<Item | null>(null);
+	const hotName = $derived(
+		hot
+			? /^:.+:$/.test(hot.value)
+				? hot.value
+				: `:${hot.label.toLowerCase().replace(/[^a-z0-9]+/g, '_')}:`
+			: ''
+	);
+	function toned(ch: string) {
+		return withTone(ch, tone);
 	}
 
 	let q = $state('');
@@ -84,7 +109,7 @@
 			for (const t of teamItems) if (t.label.toLowerCase().includes(needle)) out.push(t);
 			for (const g of EMOJI_GROUPS)
 				for (const [ch, name, words] of g.items)
-					if (`${name} ${words}`.includes(needle)) out.push({ value: ch, label: name });
+					if (`${name} ${words}`.includes(needle)) out.push({ value: toned(ch), label: name });
 			return [{ id: 'results', label: 'Results', items: out }];
 		}
 		const s: Section[] = [];
@@ -100,7 +125,7 @@
 			s.push({
 				id: g.id,
 				label: g.label,
-				items: g.items.map(([ch, name]) => ({ value: ch, label: name }))
+				items: g.items.map(([ch, name]) => ({ value: toned(ch), label: name }))
 			});
 		return s;
 	});
@@ -223,6 +248,22 @@
 				{/each}
 			</div>
 		{/if}
+		<div class="tones" role="radiogroup" aria-label="Skin tone">
+			<span class="tl" aria-hidden="true">Skin tone</span>
+			{#each TONE_NAMES as tn, n (tn)}
+				<button
+					type="button"
+					class="tone"
+					role="radio"
+					aria-checked={tone === n}
+					aria-label={tn}
+					title={tn}
+					onclick={() => setTone(n)}
+				>
+					<span class="sw" style:background={TONE_SWATCH[n]}></span>
+				</button>
+			{/each}
+		</div>
 		<div class="scroll" bind:this={scroller}>
 			{#each sections as s (s.id)}
 				<section data-sec={s.id} aria-label={s.label}>
@@ -236,6 +277,8 @@
 									aria-label={it.label}
 									tabindex={n === 0 && s === sections[0] ? 0 : -1}
 									onclick={(e) => pick(it.value, e.shiftKey)}
+									onpointerenter={() => (hot = it)}
+									onfocus={() => (hot = it)}
 								>
 									<EmojiGlyph value={it.value} />
 								</button>
@@ -246,6 +289,14 @@
 					{/if}
 				</section>
 			{/each}
+		</div>
+		<div class="preview" aria-hidden="true">
+			{#if hot}
+				<span class="big"><EmojiGlyph value={hot.value} /></span>
+				<span class="pn">{hotName}</span>
+			{:else}
+				<span class="pn">Point at an emoji to see its name.</span>
+			{/if}
 		</div>
 		{#if cat.length && inline}
 			<div class="cats foot" role="group" aria-label="Jump to a group">
@@ -344,6 +395,65 @@
 	.cat:hover {
 		background: var(--sf2);
 	}
+	.tones {
+		flex: none;
+		display: flex;
+		align-items: center;
+		gap: var(--s-h);
+		padding: var(--s-1) 0;
+	}
+	.tl {
+		margin-inline-end: var(--s-1);
+		color: var(--ink2);
+		font-size: var(--t-xs);
+	}
+	.tone {
+		display: grid;
+		place-items: center;
+		width: var(--icon-btn);
+		height: var(--icon-btn);
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: transparent;
+		cursor: pointer;
+	}
+	.sw {
+		width: var(--s-5);
+		height: var(--s-5);
+		border-radius: var(--r-pill);
+		border: 1px solid var(--ln); /* raw-ok: a hairline around the swatch */
+	}
+	.tone[aria-checked='true'] .sw {
+		box-shadow:
+			0 0 0 2px var(--sf),
+			0 0 0 4px var(--acc); /* raw-ok: the chosen ring, drawn off the swatch */
+	}
+	.tone:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: 1px; /* raw-ok: ring just outside the swatch */
+	}
+	.preview {
+		flex: none;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--s-10);
+		padding: var(--s-1) var(--s-1) 0;
+		border-top: 1px solid var(--ln); /* raw-ok: a hairline over the preview strip */
+	}
+	.big {
+		font-size: var(--t-2xl);
+		line-height: 1; /* raw-ok: one glyph tall, not text */
+	}
+	.pn {
+		min-width: 0;
+		overflow: hidden;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
 	.scroll {
 		flex: 1;
 		min-height: 0;
@@ -395,6 +505,10 @@
 	}
 	@media (pointer: coarse) {
 		.e {
+			height: var(--tap);
+		}
+		.tone {
+			width: var(--tap);
 			height: var(--tap);
 		}
 		.cat {

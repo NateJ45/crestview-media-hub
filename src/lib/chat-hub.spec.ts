@@ -164,6 +164,19 @@ describe('pack-down note, filters and pairing', () => {
 		expect(hasChatFilters(b.f)).toBe(false);
 		expect(b.words).toBe("after:2026-13-45 from:x';drop in:a%b");
 	});
+	it('reads is:saved and a trailing star as bound flags, never as SQL', () => {
+		const a = parseFilters('is:saved mic* from:Pat');
+		expect(a.f).toMatchObject({ saved: true, prefix: true, from: 'pat' });
+		expect(a.words).toBe('mic');
+		expect(filterChips(a.f).map((c) => c.label)).toContain('Saved by you');
+		expect(hasChatFilters(parseFilters('is:saved').f)).toBe(true);
+		// Not a known state, and a star in the middle: both stay plain words.
+		const b = parseFilters('is:starred a*b');
+		expect(b.f.saved).toBe(false);
+		expect(b.f.prefix).toBe(false);
+		expect(b.words).toBe('is:starred a*b');
+		expect(withoutFilter('mic is:saved has:file', 'is:saved')).toBe('mic has:file');
+	});
 	it('pairs people across teams, each once, the same way for the same month', () => {
 		const people = [
 			{ key: 'Sam', team: 'av' },

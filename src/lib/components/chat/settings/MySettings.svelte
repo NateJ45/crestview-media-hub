@@ -81,7 +81,9 @@
 	async function saveStatusWords(e: Event) {
 		e.preventDefault();
 		statusProblem = '';
-		const why = await saveStatus(status);
+		const why = await saveStatus(status, {
+			emoji: (mine as { statusEdit?: { emoji?: string } }).statusEdit?.emoji ?? ''
+		});
 		if (why) {
 			statusProblem = why;
 			return;
@@ -278,6 +280,42 @@
 					{ value: 'line', label: 'New line' }
 				]}
 				onchange={(v) => void change('enterNewLine', v === 'line')}
+			/>
+		</SettingRow>
+		<SettingRow
+			label="Link previews"
+			hint={prefs.linkPreviews
+				? 'On: a link shows a small card with its title and picture.'
+				: 'Off: links stay plain links, with no card under the message.'}
+			saved={saved === 'linkPreviews'}
+		>
+			<Segmented
+				name="{uid}-lp"
+				legend="Link previews"
+				value={prefs.linkPreviews ? 'on' : 'off'}
+				options={[
+					{ value: 'on', label: 'Show' },
+					{ value: 'off', label: 'Hide' }
+				]}
+				onchange={(v) => void change('linkPreviews', v === 'on')}
+			/>
+		</SettingRow>
+		<SettingRow
+			label="Mark a room read"
+			hint={prefs.readWhen === 'end'
+				? 'When you reach the newest message. Until then the room keeps its unread count.'
+				: 'As soon as you open the room.'}
+			saved={saved === 'readWhen'}
+		>
+			<Segmented
+				name="{uid}-rw"
+				legend="Mark a room read"
+				value={prefs.readWhen}
+				options={[
+					{ value: 'open', label: 'When I open it' },
+					{ value: 'end', label: 'At the end' }
+				]}
+				onchange={(v) => void change('readWhen', v as ChatPrefs['readWhen'])}
 			/>
 		</SettingRow>
 		<SettingRow
