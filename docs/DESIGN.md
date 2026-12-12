@@ -2339,7 +2339,22 @@ order is priority order, so a phone reads it the same way: (1) **Needs you** (`N
 an offer, a swap, an open job on the next Sunday, a fault, an enquiry), most urgent first, under
 Today, This Sunday and Later; a row is decided in one sheet on a phone and in the pane beside the
 list from 1024px (wave 2.5, 2026-12-03; "Filling a gap, Needs you and the long lists"). The
-filter chips show only when two or more groups have rows. Nothing at all is "All clear". On a
+filter chips show only when two or more groups have rows. Nothing at all is "All clear". Since
+the flow audit (package 5, 2026-12-11): the card's first line answers "is Sunday covered?" in
+the one set of words (`sundayCover`: "Sun, Dec 13: every job filled, 0 of 6 said yes", plus
+"AV and Photo" when Photo is counted, then "See who"); the Coverage lamp, the Schedule desk's
+line and This Sunday's status say exactly the same. Inside each group a person who is waiting
+comes before a check, and the phone fold hides only checks. Someone who leads two or more teams
+gets an "All teams" chip row above the groups (on by default, kept on a phone, where the
+when-chips fold away): each row wears its team in words, a shared row shows once, and another
+desk's row opens its own page. The Worship workspace draws the same card (band rows) first on
+`/worship-team`. The Schedule desk's third layout, "Who's away" (`WhosAway`, `?layout=away` on
+`/my/rota?edit=1`, AV desk only), puts Sundays down and names across from the pickers' own
+`away` lists, the word "Away" in each marked cell, one line a Sunday under 640px. Pattern picks
+(patterns only): Plain's support inbox (local UI library), whose views split "Waiting" from the
+rest so the people waiting are seen first; incident.io's team schedule (Mobbin), with cover
+requests and upcoming time off beside the rota; Square's Staff Availability (Mobbin), a plain
+grid of people against days. On a
 phone "Copy join link" sits in the header's More menu (`JoinLink menu`), worded from 720px. (2)
 **Four lamps** (`SystemsStrip`): sync, the next Sunday's coverage, confirmations, backup. A lamp
 given a `details` snippet is a button that opens its detail under the strip: the confirmations
@@ -3534,8 +3549,8 @@ The five story renderers below are built and home uses them (2026-11-30). `PageB
 - Default (no script, reduced motion): every word is `--pub-ink`. With motion and script, `.live` is added and each word is `--pub-quiet` (AA on paper, grey not invisible) until it crosses 65% of the viewport height, then eases to ink over 6% of a screen; words in a line light left to right (a 10% of a screen stagger); strong phrases light at 85%. It reverses on scroll up because it only reads the position.
 - One rAF-coalesced scroll handler, no GSAP, no pin. `litLevel` is quantised to quarters, so a word's `--lit` (0 to 100, mixed with `color-mix`) is written only when it changes.
 - Accessibility: each sentence is one visually hidden text plus `aria-hidden` word spans. A line holding a link is drawn whole through `InlineText` (no splitting, always ink) so the link stays focusable.
-- Layout: phone left aligned with 40vh after each line, so a sentence reads per screen. From 1024px a 16em centred column, 30vh between lines, and `block.photos[i]` sits behind sentence i at opacity 0.12 (`resolvePhoto`, decorative `alt=""`, `display: none` below 1024px so it never loads on phones); a missing photo draws nothing.
-- Staged hand-off (2026-12-02): the staged section has a -50svh bottom margin and the section after it (`position: relative`, `z-index: 5`, `--pub-tint`) rides up over the stage's last half screen, so the next heading arrives as the columns finish instead of after a screen of plain colour. Only under `html.js:not(.calm)`.
+- Layout: phone left aligned with 40vh after each line, so a sentence reads per screen. From 1024px a 16em centred column, 30vh between lines. The old faint photo behind each sentence (opacity 0.12) is gone (2026-12-12): with no photo that resolves this light layout is words only; with one the picture layout below takes over.
+- Staged hand-off (2026-12-02): removed 2026-12-12 with the column hand-off; the section after the statement now simply follows it (see "Statement with growing pictures").
 
 #### Jobs story (jobCards variant story)
 
@@ -3623,14 +3638,13 @@ Draws on the Dobre nav (a small dark panel that grows into a bigger one) and the
 - Phones use the same window (percent insets), so it is a wide strip across the 390px screen.
 - Pattern: Kaleida (a brief opening, then full-screen footage revealed, headline low on the frame) and Studio Alphonse (a narrow media strip that grows into a wide video).
 
-##### Statement over film with the column hand-off (2026-11-30)
+##### Statement with growing pictures (public lift step 6, 2026-12-12; replaces the column hand-off of 2026-11-30)
 
-- `statement` with at least one `photos` entry that resolves becomes a dark, full-bleed, media-backed section (it draws its own 100vw track inside the page frame). With no resolving photo it keeps the light layout unchanged. Layout: a CSS-sticky `100svh` stage in a track of (0.6 x sentences + 1.5) viewports, never pinned or snapped; one beat at a time (each sentence over its own photo, then the closing line in `pub-display-2` over the last photo), cross-fading in 500ms (the inactive beats are `inert`). Eyebrow is a plain sentence-case line at the top of the stage.
-- Words keep the word-by-word lighting, now by scroll through the sentence's slot (`sentenceLevel`): unlit `--pub-quiet-on-stage`, lit `--pub-on-stage`, over an 84% `--pub-stage` scrim (quiet text is above 4.5:1 on it even over a white pixel, in all three themes).
-- Hand-off: after the closing line, 5 columns (3 under 720px) of `--pub-tint`, the next section's colour, rise from the bottom, stepped left to right with a cubic ease-out, scrubbed by scroll (`columnRise`, `handoff`), until they cover the stage, so the jobs section seems to grow up over the photo.
-- Maths in `statement.ts` (`stageBeat`, `sentenceLevel`, `handoff`, `columnRise`, `trackProgress`), tested. One rAF-coalesced scroll handler, quantised writes, no GSAP.
-- No script or reduced motion: a plain dark section, each sentence stacked on its dimmed photo band, all words lit, no sticky, no columns.
-- Pattern: PrimeAsia Leather (large white text over a dimmed full-width photograph, then a stepped off-white field rising in columns to reveal the next section) and NRG (a dark overlay under large text blocks that appear over the image).
+- `statement` with at least one `photos` entry that resolves becomes a dark, full-bleed band on `--pub-stage` (it draws its own 100vw track inside the page frame, with the rounded top that rises over the film). With no resolving photo it keeps the light layout unchanged. Layout: the eyebrow, then for each sentence the sentence (`--pub-statement`, centred from 1024px, words lit as they cross the screen) followed by its own picture, then the closing line in `pub-display-2`. No sticky stage, no pin, no snap, no scroll runway, and no column hand-off: the section is about 1,880px tall at 1440 x 900 on home and 1,810px on `/av` (it was about 2,500 and 3,000), and about 1,740px at 375px.
+- The picture: a frame of fixed height (`--pic-h`: `clamp(15rem, 44svh, 24rem)`, `clamp(16rem, 34svh, 22rem)` from 1024px), so growing it moves nothing around it. It starts as a card (`clip-path: inset(10% 12% round --r-xl)`) and grows to the full band, corners flattening, while the picture inside settles from 1.1 to 1 scale. One rAF-coalesced scroll handler writes `--g` (0 to 1) per picture from `growLevel` in `statement.ts` (starts when the picture's top is 95% down the screen, done at 40%; eased, quantised to 1/40); CSS turns `--g` into the inset, radius and scale. No GSAP, no scrim: pictures are the real picture at full strength, nothing sits on them (the sentence is above, never over, the picture). Captions are left out; if one is added it says what and when, never who.
+- No script, reduced motion or Save-Data (`html.calm`): sentence, picture, sentence, picture at rest, every word lit, every picture full width. The card state and the lit-word colours live only under `html.js:not(.calm)`, so every sentence is in the server render at full contrast. A slot with no approved photo draws `PhotoPlaceholder`'s drawn panel; photos come only through `resolvePhoto`. Fields are unchanged (`lines`, `closing`, `photos`); `id={block.id}` stays for the Dock (`heart` on home, `why` on `/av`).
+- Maths in `statement.ts` (`litLevel`, `growLevel`), tested.
+- Patterns (step 6 references): Casa Momo "text and picture" (the words brighten, then a rounded photograph grows from half width to full bleed with its corners flattening and the picture settling inside the crop; the pattern taken), The Art of Documentary (pictures arriving around a short statement; read for pacing only, not used), Details searches "image grows to full width on scroll between text sections" (Gini, Praxis Leandra Isler: centred crop that widens between text) and "text to media transition" (Iceberg, Steven). Local UI library: `designs.jsonl` holds many expanding-image scroll sections; none copied. No new Mobbin pull: the pattern is a scroll behaviour, not a screen.
 
 ##### Jobs story: one stage, thumbnails that open (2026-11-30)
 
@@ -3679,7 +3693,7 @@ A tiny synchronous script in `src/app.html` `<head>` runs before first paint and
 
 - Hero: under `hero-open` the film is clipped to the window in CSS and the words wait; `HeroFilm` takes the same state inline in `onMount`, removes the class, and the opening plays. The poster stays in the DOM (the LCP).
 - Jobs story: the sticky stage rules key on `html.js:not(.calm)` at 1024px and up; the plain stacked chapters show otherwise.
-- "Why" statement: the sticky stage, quiet words and columns key on the same classes; the first sentence is server rendered as current.
+- "Why" statement: the growing pictures, card state and quiet words key on the same classes (`html.js:not(.calm)`); every sentence is server rendered lit.
 - Path preview: the desktop stage, the phone controls and the four small frames are all in the markup and CSS shows exactly one.
 
 ##### Rounded hand-offs between sections (2026-11-30)
@@ -5491,6 +5505,7 @@ message words (`src/lib/push-rules.ts`).
 
 - The Band destination (its own since 2026-12-10, led from the Worship workspace: "Lead group and Hub settings"), two tabs since 2026-12-11, Band rota (Schedule, Setup) and Band people (People, Choir, Sign-ups), in `admin-nav.ts` (caps `band.read`, `band.people`, `band.manage`). Built from `ui` parts only (`Table`, `Card`, `Sheet`, `Field`, `StatusChip`, `Button`, `AutoGrid`) and tokens; no new raw values.
 - Schedule from 1024px: the `Table` grid with services across and seats down, the seat column sticky, a seat a 40px button (`--ctl`, so 44px on touch) holding a name, or a dashed "Open" chip. Below 1024px: one Sunday at a time (a Sunday select with Earlier and Later), a `Card` per service listing its seats. Services that do not need the band sit in one card beneath with a "Needs a band" button; Details (call time, rehearsal, notes, needed) is a `Sheet`.
+- Each filled seat wears the person's answer beside the name (flow audit package 5, 2026-12-11): `StatusChip` with `state-confirmed`, `state-not-yet` or `state-cant`, the lamp words from `semantics.ts`, never colour alone. A "can't make it" seat counts as open in the column's "Short:" chip. `?day=` (a notice's "Open the Schedule") picks that Sunday below 1024px and, in the grid, scrolls its column into view, tints its heading (`--accbg`) and puts focus there.
 - The seat's pick list is a `Sheet`: people who play the position first with their level in words, then the rest; warning words are `StatusChip state="state-check"` beside the name (amber, never red), shown on a held seat too. Nothing blocks a save. After a save a receipt line carries Undo, the same guarded write the other way.
 - Colour is always beside a word. "Open", "Not marked as playing this" and the rest are plain sentences; no red for an empty seat. Picks from references: Square's schedule (people against days with an open-shifts row), incident.io's schedule (a cover row above the grid), Mobbin; the local catalogue held nothing for rotas.
 

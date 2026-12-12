@@ -506,6 +506,14 @@ a.adm-rowname:focus-visible {
 	display: block;
 	font-weight: var(--w-semi);
 }
+/* The Sunday a notice sent the leader to (`?day=`): marked, and where focus lands. */
+.band-wide th.picked {
+	background: var(--accbg);
+}
+.band-wide th:focus-visible {
+	outline: 3px solid var(--acc);
+	outline-offset: -3px;
+}
 .band-sub {
 	display: block;
 	color: var(--ink3);

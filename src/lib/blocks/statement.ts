@@ -78,73 +78,19 @@ export function lineWords(nodes: InlineNode[]): LineWords {
 	return { words, hasLink, plain: words.map((w) => w.segs.map((s) => s.text).join('')).join(' ') };
 }
 
-// ---- The staged version (photos present): a sticky stage inside a tall track ----
-// Progress runs 0 to 1 over the track's scroll (track height minus one viewport). One sentence is
-// shown at a time; the closing line follows; then columns of the next section's colour rise to
-// cover the stage. The beats are measured in "slots": one slot is the scroll one sentence gets.
+// ---- The staged version (photos present): each sentence, then its own picture that grows ----
+// A picture's growth runs from the moment its top enters the lower part of the screen to the moment
+// it reaches the upper middle: 0 is a rounded card inset from the page edges, 1 is nearly full bleed.
 
-/** Viewports of scroll one sentence gets. */
-export const SLOT_VH = 0.6;
-/** Viewports of scroll the closing line and the column hand-off share. */
-export const TAIL_VH = 0.5;
-/** The same tail in slots. */
-export const TAIL_SLOTS = TAIL_VH / SLOT_VH;
-/** The closing line takes over this many slots before the last sentence's slot ends. */
-export const CLOSING_LEAD = 0.35;
-/** Slots a sentence takes to light, word by word (fully lit by the middle of its share). */
-export const SENTENCE_RAMP = 0.5;
-/** The columns start rising this many slots past the last sentence, and finish with the scroll. */
-export const HAND_START = 0.25;
-export const HAND_LEN = TAIL_SLOTS - HAND_START;
-/** Share of the hand-off by which the columns' starts are spread (left to right). */
-export const COLUMN_SPREAD = 0.5;
+/** The picture starts to grow when its top is this share of the viewport down the screen. */
+export const GROW_FROM = 0.95;
+/** It is fully grown when its top has risen to this share. */
+export const GROW_TO = 0.4;
 
-/** Viewports of scroll the stage is held for, with `n` sentences. */
-export const scrollVh = (n: number): number => Math.max(1, n) * SLOT_VH + TAIL_VH;
-/** The track's height in viewports (one more than the scroll it gives the stage): 0.6 n + 1.5. */
-export const trackVh = (n: number): number => scrollVh(n) + 1;
-
-/** Scroll position in slots at a progress (a sentence is one slot). */
-export const stageUnits = (progress: number, n: number): number =>
-	(clamp(progress) * scrollVh(n)) / SLOT_VH;
-
-/** Progress through a track from its rect: 0 when its top meets the viewport top, 1 when its bottom meets the viewport bottom. */
-export function trackProgress(top: number, height: number, viewport: number): number {
-	const run = height - viewport;
-	return run <= 0 ? 1 : clamp(-top / run);
-}
-
-/** Which beat is on screen: 0 to n-1 are the sentences, n is the closing line. */
-export function stageBeat(progress: number, n: number): number {
-	if (n <= 0) return 0;
-	const u = stageUnits(progress, n);
-	if (u >= n - CLOSING_LEAD) return n;
-	return Math.min(n - 1, Math.floor(u));
-}
-
-/** How lit word `index` of `count` is (0 to 1, quantised) in sentence `i`, which lights over SENTENCE_RAMP. */
-export function sentenceLevel(
-	progress: number,
-	n: number,
-	i: number,
-	index: number,
-	count: number
-): number {
-	const q = clamp((stageUnits(progress, n) - i) / SENTENCE_RAMP);
-	const start = count > 1 ? 0.6 * (index / (count - 1)) : 0;
-	return quantize(clamp((q - start) / 0.4));
-}
-
-/** The hand-off's progress: 0 until the closing line has been read, 1 when the columns cover the stage. */
-export function handoff(progress: number, n: number): number {
-	const t = (stageUnits(progress, n) - (Math.max(1, n) + HAND_START)) / HAND_LEN;
-	// Rounded so the columns cover the stage exactly at the end of the track.
-	return clamp(Math.round(t * 1e6) / 1e6);
-}
-
-/** How far column `col` of `cols` has risen (0 hidden below, 1 covering), stepped left to right with an ease-out. */
-export function columnRise(t: number, col: number, cols: number, spread = COLUMN_SPREAD): number {
-	const start = cols > 1 ? (spread * col) / (cols - 1) : 0;
-	const local = clamp((t - start) / (1 - (cols > 1 ? spread : 0)));
-	return 1 - (1 - local) ** 3;
+/** How grown a picture is (0 to 1, eased, quantised to 1/40) from its top edge and the viewport height. */
+export function growLevel(top: number, viewport: number): number {
+	if (viewport <= 0) return 1;
+	const t = clamp((GROW_FROM * viewport - top) / ((GROW_FROM - GROW_TO) * viewport));
+	const eased = t * t * (3 - 2 * t);
+	return Math.round(eased * 40) / 40;
 }
