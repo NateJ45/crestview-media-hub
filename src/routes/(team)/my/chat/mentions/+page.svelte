@@ -5,4 +5,6 @@
 	let { data }: PageProps = $props();
 </script>
 
+<svelte:head><title>Mentions · Chat</title></svelte:head>
+
 <MentionList items={data.items} back={{ href: '/my/chat', label: 'Rooms' }} />

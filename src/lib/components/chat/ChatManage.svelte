@@ -336,7 +336,7 @@
 	h2 {
 		margin: 0;
 		font-size: var(--t-md);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
 		line-height: var(--lh-head);
 	}
 	.form {

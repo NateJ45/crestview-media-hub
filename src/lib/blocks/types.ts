@@ -118,6 +118,14 @@ export type HeroBlock = Base & {
 	stills?: StillItem[];
 	/** reel variant: the film strip of the AV jobs under the hero. */
 	jobs?: 'show' | 'hide';
+	/** film variant: 'teams' draws the team strip at the foot (three names, the footage in three
+	 * chapters). Missing or 'none' = no strip. */
+	chapters?: 'teams' | 'none';
+	/** film variant with chapters: one clip per team, played in order (AV, Creative, Worship). If
+	 * any is not ready the single film plays and the strip is plain links. */
+	chapterAv?: VideoRef;
+	chapterCreative?: VideoRef;
+	chapterWorship?: VideoRef;
 };
 
 export type JobCardsBlock = Base & {
@@ -240,6 +248,8 @@ export type TryFormBlock = Base & {
 	items: Fact[];
 	photo: PhotoRef;
 	formTitle: string;
+	/** closing: a library photo or muted clip (`media:<id>`) behind the panel; empty = CLOSING_BACKDROP. Only shown when public ready. */
+	backdrop?: string;
 };
 
 export type VideoBlock = Base & {

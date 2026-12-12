@@ -123,6 +123,9 @@
 		<div class="choices"><ThemeChoice /><TextSizeChoice /></div>
 		<div class="made"><StudioCredit tone="pub" /></div>
 	</div>
+	<!-- The church's name, very large, as the last thing on the page. Decoration: the name is
+	     already read in the description and the logo above. -->
+	<div class="word" aria-hidden="true" data-depth="0.05"><span>Crestview</span></div>
 </footer>
 
 <style>
@@ -237,12 +240,33 @@
 		gap: var(--s-6) var(--pub-grid-gap);
 		width: min(100% - 2 * var(--pub-gutter), var(--pub-max) - 2 * var(--pub-gutter));
 		margin-inline: auto;
-		padding: var(--s-6) 0 var(--dock-clear);
+		padding: var(--s-6) 0 var(--pub-stack-2);
 		border-top: 1px solid var(--pub-rule);
 	}
 	/* The maker's credit: the last line of the page, a full row under the wordmark. */
 	.made {
 		flex-basis: 100%;
+	}
+	/* The wordmark spans the page between the gutters: its size is a share of its own width
+	   (container units), so it fits at every width and in Large text. Its bottom padding is at
+	   least the Dock's clearance, so the fixed Dock never covers anything, even at the very end. */
+	.word {
+		container-type: inline-size;
+		width: min(100% - 2 * var(--pub-gutter), 120rem);
+		margin-inline: auto;
+		padding-bottom: var(--dock-clear);
+		user-select: none;
+	}
+	.word span {
+		display: block;
+		font-size: 22.8cqi;
+		font-weight: var(--w-bold);
+		line-height: 0.8; /* raw-ok: a display wordmark set solid, no token that tight */
+		letter-spacing: -0.045em; /* raw-ok: display wordmark tracking, tighter than --track-tight */
+		white-space: nowrap;
+		color: var(--pub-ink);
+		/* Cropped a little at the foot, as a wordmark set into the edge of the page. */
+		padding-bottom: 0.04em;
 	}
 	.mark {
 		display: flex;

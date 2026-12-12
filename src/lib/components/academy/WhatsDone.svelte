@@ -71,7 +71,7 @@
 	.next-h {
 		margin: 0 0 var(--s-2);
 		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
 		color: var(--ink2);
 	}
 	.next-list a {

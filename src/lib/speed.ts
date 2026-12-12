@@ -77,7 +77,7 @@ export function percentile(counts: readonly number[], q: number): number | null 
 	return SPEED_MAX_MS;
 }
 
-/** Fewer timings than this and the page says "Too few to judge" instead of a verdict. */
+/** Fewer timings than this and the page says "Too few" instead of a verdict. */
 export const SPEED_MIN_JUDGE = 5;
 
 export type SpeedVerdict = 'quick' | 'fine' | 'slow' | 'few';
@@ -101,7 +101,7 @@ export const VERDICT_WORDS: Record<SpeedVerdict, string> = {
 	quick: 'Quick',
 	fine: 'Fine',
 	slow: 'Slow',
-	few: 'Too few to judge'
+	few: 'Too few'
 };
 export const VERDICT_TONE = {
 	quick: 'info',

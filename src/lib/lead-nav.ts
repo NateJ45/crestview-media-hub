@@ -45,6 +45,19 @@ export const LEAD_LABELS: Partial<Record<AdminGroupKey, string>> = {
 
 export const HUB_SETTINGS = 'Hub settings';
 
+/** The Needs you pages, one per team desk (admin-nav.ts `leadDeskLanding`). */
+const NEEDS_YOU = ['/admin', '/admin/creative'];
+
+/**
+ * The word a destination wears in a Lead group. Today is "Needs you" only when it opens on Needs
+ * you: someone who may open none of it (an editor, a worship leader off the rota) has Today for the
+ * Team news it now holds (docs/LEADER-PAGES-PLAN.md), so it wears that tab's own name.
+ */
+function leadLabel(g: AdminGroup, words: Partial<Record<AdminGroupKey, string>>): string {
+	if (g.key === 'today' && g.tabs[0] && !NEEDS_YOU.includes(g.tabs[0].href)) return g.tabs[0].label;
+	return words[g.key] ?? g.label;
+}
+
 type Roles = readonly AnyRole[] | null | undefined;
 
 /** Has a workspace of their own to lead from (Sundays or the Worship workspace). */
@@ -160,7 +173,7 @@ export function leadGroups(
 		.filter((g) => !HUB_GROUPS.includes(g.key) && g.space !== 'worship')
 		.map((g) => ({
 			...g,
-			label: LEAD_LABELS[g.key] ?? g.label,
+			label: leadLabel(g, LEAD_LABELS),
 			href: leadHref(roles, team, g)
 		}));
 }
@@ -190,7 +203,7 @@ export function worshipLeadGroups(roles: Roles, flags?: AdminFlags): AdminGroup[
 	const rest = can(r, 'team.enter') ? [] : all.filter((g) => g.space !== 'worship');
 	return [...own, ...rest].map((g) => ({
 		...g,
-		label: WORSHIP_LEAD_LABELS[g.key] ?? LEAD_LABELS[g.key] ?? g.label
+		label: leadLabel(g, { ...LEAD_LABELS, ...WORSHIP_LEAD_LABELS })
 	}));
 }
 

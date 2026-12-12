@@ -68,13 +68,16 @@
 	const team = $derived(
 		workspaceTeams(page.data.myRoles).length > 1 ? pageTeam(page.url.pathname) : null
 	);
+	// The tab says what the screen says: a page that names its own title (a person, a checklist, a
+	// list) puts that name in the tab too. The overview keeps its plain name, not the greeting.
+	const tabName = $derived(title ?? current.title);
 </script>
 
 <svelte:head>
 	<title
 		>{current.href === '/admin'
 			? current.title
-			: `${current.title} · ${team ? `${WORKSPACE_LABELS[team]} ` : ''}${isHubPage(page.url.pathname) ? 'Hub settings' : 'Lead'}`}
+			: `${tabName} · ${team ? `${WORKSPACE_LABELS[team]} ` : ''}${isHubPage(page.url.pathname) ? 'Hub settings' : 'Lead'}`}
 		· Crestview Media &amp; Worship</title
 	>
 </svelte:head>

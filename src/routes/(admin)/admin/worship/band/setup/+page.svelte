@@ -47,7 +47,7 @@
 	</form>
 </Card>
 
-<AutoGrid>
+<AutoGrid gap="var(--gutter)">
 	{#each SERVICE_KINDS as kind (kind)}
 		<Card title={SERVICE_KIND_LABELS[kind]}>
 			<form method="POST" action="?/saveKind" use:enhance={submit} class="stack">

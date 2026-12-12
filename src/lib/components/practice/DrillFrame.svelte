@@ -266,7 +266,7 @@
 	.fold-in {
 		display: flex;
 		flex-direction: column;
-		gap: var(--s-4);
+		gap: var(--gutter);
 		min-width: 0;
 		min-height: 0;
 	}

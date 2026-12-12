@@ -24,6 +24,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import IconButton from '#lib/components/ui/IconButton.svelte';
 	import { photos, photoSrc, photoSrcset } from '#lib/content/photos.js';
+	import { PUBLIC_TEAMS, TEAM_INFO } from '#lib/content/teams.js';
 	import '../../public/round-edge.css';
 
 	const OPEN_KEY = 'hub-film-open';
@@ -35,7 +36,17 @@
 
 	const wide = $derived(pickVideo(block.video, page.data.libraryVideos));
 	const tall = $derived(pickVideo(block.videoTall, page.data.libraryVideos));
-	const hasVideo = $derived(!!(wide ?? tall));
+	// The team strip (chapters: 'teams'): three names along the foot. With all three team clips ready
+	// the film plays in three chapters (AV, Creative, Worship) and the names are buttons; otherwise it
+	// is today's single film (or just the still) and the names are plain links to the team pages.
+	const strip = $derived(block.chapters === 'teams');
+	const chapterClips = $derived([
+		pickVideo(block.chapterAv, page.data.libraryVideos),
+		pickVideo(block.chapterCreative, page.data.libraryVideos),
+		pickVideo(block.chapterWorship, page.data.libraryVideos)
+	]);
+	const chapterReady = $derived(strip && chapterClips.every((c) => c !== null));
+	const hasVideo = $derived(chapterReady || !!(wide ?? tall));
 	// The still: the block's own photo, else the hub's first approved still.
 	const still = $derived(
 		resolvePhoto(block.photo, page.data.libraryPhotos) ??
@@ -59,6 +70,9 @@
 	let ledeEl = $state<HTMLElement>();
 	let actionsEl = $state<HTMLElement>();
 	let video = $state<HTMLVideoElement>();
+	let active = $state(0); // the playing chapter
+	let progress = $state(0); // 0 to 1 through the playing chapter
+	let stripEl = $state<HTMLElement>();
 	let paused = $state(false); // the visitor's choice (or reduced motion / Save-Data): stays paused
 	let onScreen = true;
 
@@ -70,6 +84,44 @@
 	function toggle() {
 		paused = !paused;
 		sync();
+	}
+	// Jump to a chapter: swap the clip, start it unless the visitor paused (or reduced motion /
+	// Save-Data holds it paused: then nothing plays and nothing advances).
+	function pick(i: number) {
+		const n = (i + PUBLIC_TEAMS.length) % PUBLIC_TEAMS.length;
+		active = n;
+		progress = 0;
+		const clip = chapterClips[n];
+		if (video && clip) {
+			video.src = clip.src;
+			video.load();
+			sync();
+		}
+	}
+	const onEnded = () => pick(active + 1);
+	// A chapter ends after CHAPTER_MAX seconds (the library clips run about half a minute each), or
+	// when its clip ends if that is sooner.
+	const CHAPTER_MAX = 12;
+	const onTime = () => {
+		if (!video || !(video.duration > 0)) return;
+		const len = Math.min(video.duration, CHAPTER_MAX);
+		progress = Math.min(1, video.currentTime / len);
+		if (video.currentTime >= len) onEnded();
+	};
+	function onKey(e: KeyboardEvent) {
+		const step =
+			e.key === 'ArrowRight' || e.key === 'ArrowDown'
+				? 1
+				: e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+					? -1
+					: 0;
+		const to =
+			e.key === 'Home' ? 0 : e.key === 'End' ? PUBLIC_TEAMS.length - 1 : step ? active + step : -1;
+		if (to < 0) return;
+		e.preventDefault();
+		pick(to);
+		const n = (to + PUBLIC_TEAMS.length) % PUBLIC_TEAMS.length;
+		stripEl?.querySelectorAll<HTMLElement>('button.name')[n]?.focus();
 	}
 
 	onMount(() => {
@@ -265,7 +317,19 @@
 					/>
 				</picture>
 			{/if}
-			{#if hasVideo}
+			{#if chapterReady}
+				<video
+					class="fill"
+					bind:this={video}
+					src={chapterClips[0]!.src}
+					muted
+					playsinline
+					preload="metadata"
+					tabindex="-1"
+					onended={onEnded}
+					ontimeupdate={onTime}
+				></video>
+			{:else if hasVideo}
 				<video
 					class="fill"
 					bind:this={video}
@@ -312,6 +376,44 @@
 					</span>
 				{/if}
 			</div>
+			{#if strip}
+				<nav class="strip" aria-label="The three teams" bind:this={stripEl}>
+					<ul role="list">
+						{#each PUBLIC_TEAMS as team, i (team)}
+							{@const info = TEAM_INFO[team]}
+							<li
+								class="chapter"
+								class:on={chapterReady && active === i}
+								style:--tone="var(--{info.tone})"
+							>
+								{#if chapterReady}
+									<button
+										type="button"
+										class="name tap"
+										aria-current={active === i ? 'true' : undefined}
+										onclick={() => pick(i)}
+										onkeydown={onKey}
+									>
+										<span class="dot" aria-hidden="true"></span>{info.name}
+									</button>
+									<span class="rule" aria-hidden="true">
+										<span class="fillbar" style:transform="scaleX({active === i ? progress : 0})"
+										></span>
+									</span>
+									{#if active === i}
+										<a class="visit" href={info.path}>About the team</a>
+									{/if}
+								{:else}
+									<a class="name tap" href={info.path}>
+										<span class="dot" aria-hidden="true"></span>{info.name}
+									</a>
+									<span class="rule" aria-hidden="true"></span>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				</nav>
+			{/if}
 		</div>
 		<div class="dim" bind:this={dim} aria-hidden="true"></div>
 	</section>
@@ -483,6 +585,95 @@
 	.pause :global(.ib:hover) {
 		background: color-mix(in srgb, var(--pub-stage) 70%, transparent);
 		color: var(--pub-on-stage);
+	}
+
+	/* The team strip: three names on a hairline, the playing one lit with its team colour and a
+	   progress rule. Colour sits beside a word, never alone. */
+	.strip ul {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.chapter {
+		display: grid;
+		align-content: start;
+		gap: var(--s-1);
+	}
+	.name {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--tap);
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--pub-quiet-on-stage);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		line-height: var(--lh-tight, 1.2);
+		text-align: start;
+		text-decoration: none;
+		cursor: pointer;
+		transition: color var(--dur-2) var(--ease-out);
+	}
+	.name:hover,
+	.chapter.on .name {
+		color: var(--pub-on-stage);
+	}
+	.name:focus-visible,
+	.visit:focus-visible {
+		outline: var(--ring-w-2, 2px) solid var(--pub-on-stage);
+		outline-offset: 2px;
+	}
+	.dot {
+		flex: none;
+		width: 10px; /* raw-ok: a colour chip */
+		height: 10px; /* raw-ok: a colour chip */
+		border-radius: var(--r-pill);
+		background: var(--tone);
+	}
+	.rule {
+		position: relative;
+		display: block;
+		height: 2px; /* raw-ok: a hairline progress rule */
+		overflow: hidden;
+		background: color-mix(in srgb, var(--pub-on-stage) 28%, transparent);
+	}
+	.fillbar {
+		position: absolute;
+		inset: 0;
+		background: var(--tone);
+		transform-origin: 0 50%;
+		transform: scaleX(0);
+	}
+	.chapter.on .rule {
+		background: color-mix(in srgb, var(--pub-on-stage) 40%, transparent);
+	}
+	.visit {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		color: var(--pub-on-stage);
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+	@media (max-width: 479.98px) {
+		.strip ul {
+			gap: var(--s-2);
+			align-items: end; /* the rules line up when a name wraps */
+		}
+		.name {
+			align-items: flex-start;
+			flex-direction: column;
+			gap: var(--s-1);
+			padding-block: var(--s-2);
+		}
 	}
 
 	/* Phones: the first sentence only (the rest is still read out); the button is full width and

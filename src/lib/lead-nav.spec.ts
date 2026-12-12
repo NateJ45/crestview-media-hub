@@ -95,6 +95,8 @@ describe('leaders lead from their own workspace', () => {
 		const off = worshipLeadGroups(['guest', 'worshipLead', 'worship:lead'] as AnyRole[]);
 		expect(off.map((g) => g.label)).toEqual([
 			'Band rota',
+			// Today holds only the news for them, so it wears that name, never "Needs you".
+			'Team news',
 			'Events',
 			'Guides',
 			'Team health',

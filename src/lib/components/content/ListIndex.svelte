@@ -4,7 +4,8 @@
 	// button). One chip says where it stands; the muted line says what it is and where it
 	// shows. "Built-in" is said by the chip, once, never as a sentence in every row. With more
 	// than one group the cards flow into columns (`ContentMap`). DESIGN.md "List index pages".
-	import { Badge, Card, ListRow } from '#lib/components/ui/index.js';
+	import { Card, ListRow, StatusChip, StatusKey } from '#lib/components/ui/index.js';
+	import { CONTENT_KEY } from '#lib/status-keys.js';
 	import ContentMap from './ContentMap.svelte';
 
 	export type IndexRow = {
@@ -26,10 +27,10 @@
 
 	const chip = (r: IndexRow) =>
 		r.unpublished
-			? ({ label: 'Changes not live', tone: 'warn' } as const)
+			? ({ state: 'state-unpublished', label: 'Changes not live' } as const)
 			: r.live
-				? ({ label: 'Live', tone: 'ok' } as const)
-				: ({ label: 'Built-in', tone: 'neutral' } as const);
+				? ({ state: 'state-live', label: 'Live' } as const)
+				: ({ state: 'state-built-in', label: 'Built-in' } as const);
 	// Non-breaking spaces: the fact wraps whole, never "Edited / by Pat".
 	const editedBy = (r: IndexRow) => (r.edited ? `Edited by ${r.edited}`.replace(/ /g, ' ') : '');
 	const shown = (w?: string) => (w ? `Where: ${w.charAt(0).toLowerCase()}${w.slice(1)}` : '');
@@ -47,7 +48,7 @@
 					metaLines={2}
 				>
 					{#snippet trailing()}
-						<Badge tone={c.tone}>{c.label}</Badge>
+						<StatusChip state={c.state} label={c.label} short />
 					{/snippet}
 				</ListRow>
 			{/each}
@@ -55,6 +56,7 @@
 	</Card>
 {/snippet}
 
+{#if groups.length}<StatusKey items={CONTENT_KEY} />{/if}
 {#if groups.length > 1}
 	<ContentMap>
 		{#each groups as g (g.key)}{@render card(g)}{/each}

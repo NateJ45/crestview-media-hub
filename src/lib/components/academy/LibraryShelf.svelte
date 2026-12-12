@@ -87,7 +87,7 @@
 		<span class="count">{shelf.count}</span>
 		{#if shelf.mine}<Badge tone="info">Your job</Badge>{/if}
 		{#if cap && job}
-			<a class="all" href={libraryHref({ job })}>
+			<a class="all tap-hit" href={libraryHref({ job })}>
 				Open <span class="visually-hidden">the {shelf.label}</span> shelf
 				<Icon name="chevron" size={16} stroke={2.4} />
 			</a>
@@ -130,7 +130,7 @@
 							<IconTile sem={l.sem} size="sm" />
 							<h3>{l.title}</h3>
 							<span class="count">{l.items.length}</span>
-							{#if l.link}<a class="more" href={l.link.href}>{l.link.label}</a>{/if}
+							{#if l.link}<a class="more tap-hit" href={l.link.href}>{l.link.label}</a>{/if}
 						</div>
 						<ul class="ui-list rows" data-vt-cards>
 							{#each cut(l.items) as i (i.id)}
@@ -173,7 +173,7 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: var(--t-xl);
+		font-size: var(--t-lg);
 	}
 	.count {
 		color: var(--ink2);

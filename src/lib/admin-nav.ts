@@ -920,8 +920,16 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin' },
 			{ href: '/admin/creative' },
 			{ href: '/admin/staff', hideFrom: 'rota.read' },
-			{ href: '/admin/live' },
-			{ href: '/admin/recap', label: 'Recap' },
+			// The Sunday record: the recap and the live runs it is made from, two views of one page.
+			// Both are shelved (sunday-shelf.ts), so no tab and no row on All leader pages for now.
+			{
+				href: '/admin/recap',
+				label: 'Recap',
+				children: [
+					{ href: '/admin/recap', label: 'Recap' },
+					{ href: '/admin/live', label: 'Live runs' }
+				]
+			},
 			{ href: '/admin/requests', label: 'Requests' },
 			{
 				href: '/admin/prep',
@@ -931,7 +939,11 @@ const GROUPS: GroupDef[] = [
 					{ href: '/admin/prep/series', label: 'Series' },
 					{ href: '/admin/prep/loop', label: 'Loop' }
 				]
-			}
+			},
+			// Weekly leader work lives in the team's own Lead group, not Hub settings (flow audit,
+			// Nathan 2026-12-11, docs/LEADER-PAGES-PLAN.md): the news, and Creative's own emails.
+			{ href: '/admin/news', label: 'Team news' },
+			{ href: '/admin/creative/emails', label: 'Emails' }
 		],
 		// The index of every leader page: a sub-page of Today, linked from the sidebar foot and More.
 		also: ['/admin/all'],
@@ -1047,11 +1059,8 @@ const GROUPS: GroupDef[] = [
 			{ href: '/admin/content' },
 			{ href: '/admin/pages' },
 			{ href: '/admin/media' },
-			{ href: '/admin/news' },
 			{ href: '/admin/emails', label: 'Email words' }
 		],
-		// The Creative leads' previews sit behind "More": the strip already has five.
-		overflow: [{ href: '/admin/creative/emails' }],
 		// The edit pages All content lists: each is a sub-page with a way back to that list.
 		also: CONTENT_PAGES,
 		parents: {
@@ -1070,10 +1079,12 @@ const GROUPS: GroupDef[] = [
 		blurb: 'Reports, rota health and the stream',
 		icon: 'chart',
 		section: 'manage',
+		// Rota health leads, so the Lead group's "Team health" opens the team's own numbers on each
+		// desk (Creative's on Creative, flow audit 2026-12-11); the report is hub-wide and AV's.
 		tabs: [
-			{ href: '/admin/report' },
 			{ href: '/admin/health' },
 			{ href: '/admin/creative/health' },
+			{ href: '/admin/report' },
 			{ href: '/admin/stream' },
 			// Team chat oversight: a 404 while teamChat is off, so no tab then.
 			{ href: '/admin/chat', needs: 'chat' },
@@ -1217,9 +1228,17 @@ function openable(
 /**
  * The destinations someone with these roles may open, each with only the tabs they may open.
  * `flags` says which hub switches are on (layout data `adminFlags`); left out, nothing is hidden
- * for being off (tests, the index).
+ * for being off (tests, the index). A destination led from the Worship workspace (Band) is left
+ * out for someone who cannot enter Worship (a Creative-only leader reads the band but does not
+ * lead it: flow audit, 2026-12-11); All leader pages still lists it (`adminIndex`).
  */
 export function adminGroupsFor(roles: Parameters<typeof can>[0], flags?: AdminFlags): AdminGroup[] {
+	const worship = can(roles, 'worship.enter');
+	return groupsOpenable(roles, flags).filter((g) => worship || g.space !== 'worship');
+}
+
+/** Every destination with the tabs this person may open, Band included. */
+function groupsOpenable(roles: Parameters<typeof can>[0], flags?: AdminFlags): AdminGroup[] {
 	return (
 		adminGroupsAll
 			.map((g) => {
@@ -1281,7 +1300,7 @@ export function adminViews(
 	flags?: AdminFlags
 ): AdminViews {
 	const href = currentAdminPage(pathname).href;
-	const g = adminGroupsFor(roles, flags).find((x) => x.key === adminGroupOf(pathname));
+	const g = groupsOpenable(roles, flags).find((x) => x.key === adminGroupOf(pathname));
 	const none: AdminViews = {
 		tabs: [],
 		overflow: [],
@@ -1329,37 +1348,69 @@ export interface AdminIndexGroup {
 	key: AdminGroupKey;
 	label: string;
 	blurb?: string;
-	rows: { href: string; label: string; lede: string }[];
+	rows: AdminIndexRow[];
+}
+
+export interface AdminIndexRow {
+	href: string;
+	label: string;
+	lede: string;
+	/** The other views of the same page, by name ("Series", "Loop"). */
+	views: string[];
+	/**
+	 * The team a per-team page is for, named on its row when the index shows more than one team
+	 * (someone with no workspace of their own): "Overview" twice must say which is which.
+	 */
+	team: 'av' | 'creative' | 'worship' | null;
 }
 
 /**
- * Every leader page someone may open, by destination (the /admin/all index). Order: the
- * destination's tabs and their views, then the ones behind "More", then its sub-pages. A page
- * is listed once, under the destination that owns it; the index itself is left out.
+ * Every leader place someone may open, by destination (the /admin/all index; docs/LEADER-PAGES-PLAN.md
+ * "How we count"). One row per place: a tab and its views are one row, the views named under it;
+ * then the ones behind "More", then the destination's sub-pages. A page is listed once, under the
+ * destination that owns it; the index itself, the content editors (beside All content) and the
+ * shelved pages (sunday-shelf.ts) are left out. Pass the frame's desk (`flagsWithDesk`) so the
+ * index shows the workspace the person stands in, like every tab strip.
  */
 export function adminIndex(
 	roles: Parameters<typeof can>[0],
 	flags?: AdminFlags
 ): AdminIndexGroup[] {
-	// The content editors are not pages of their own here: each opens beside All content's list
-	// (DESIGN.md "All content and its editors"), so the index lists All content once.
-	const seen = new Set<string>(['/admin/all', ...CONTENT_PAGES]);
+	const seen = new Set<string>(['/admin/all', ...CONTENT_PAGES, ...SHELVED_ADMIN]);
+	const off = (needs?: AdminSwitch) => !!needs && flags?.[needs] === false;
+	const open = (href: string) => {
+		if (seen.has(href) || !mayOpenPage(pageOf(href), roles, flags?.team)) return false;
+		seen.add(href);
+		return true;
+	};
+	const row = (href: string, label: string, views: string[]): AdminIndexRow => ({
+		href,
+		label,
+		lede: pageOf(href).lede,
+		views,
+		team: flags?.team ? null : pageTeam(href)
+	});
 	const out: AdminIndexGroup[] = [];
 	for (const g of adminGroupsAll) {
-		const hrefs = [...g.tabs, ...g.overflow].flatMap((t) => [
-			t.href,
-			...(t.children ?? []).map((c) => c.href)
-		]);
-		const rows = [...hrefs, ...g.also]
-			.filter((h) => {
-				if (seen.has(h)) return false;
-				seen.add(h);
-				return true;
-			})
-			.map((h) => pageOf(h))
-			.filter((p) => mayOpenPage(p, roles, flags?.team))
-			.filter((p) => !(p.href === '/admin/chat' && flags?.chat === false))
-			.map((p) => ({ href: p.href, label: p.label, lede: p.lede }));
+		const rows: AdminIndexRow[] = [];
+		for (const t of [...g.tabs, ...g.overflow]) {
+			if (off(t.needs)) continue;
+			// A tab stands for its own page and its views: the first one the person may open leads.
+			const views = [
+				{ href: t.href, label: t.label },
+				...(t.children ?? []).filter((c) => !off(c.needs) && c.href !== t.href)
+			].filter((v) => open(v.href));
+			if (!views.length) continue;
+			const [lead, ...rest] = views;
+			rows.push(
+				row(
+					lead.href,
+					lead.href === t.href ? t.label : (lead.label ?? pageOf(lead.href).label),
+					rest.map((v) => v.label ?? pageOf(v.href).label)
+				)
+			);
+		}
+		for (const h of g.also) if (open(h)) rows.push(row(h, pageOf(h).label, []));
 		if (rows.length) out.push({ key: g.key, label: g.label, blurb: g.blurb, rows });
 	}
 	return out;

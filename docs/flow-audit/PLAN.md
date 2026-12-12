@@ -82,8 +82,8 @@ staff, the pastor.
       them) and give the pastor a frame that starts with Church overview, not the band desk.
       (Worship 10)
 
-Decision for Nathan: this widens what Creative and Worship people off the Roster can open. I
-think that is what was always meant, but it is a capability change, so it wants a yes.
+Decided (Nathan, 2026-12-11): yes. This widens what Creative and Worship people off the Roster
+can open, and that is what was always meant.
 
 ## 2. Screens that show old rota data
 
@@ -121,8 +121,8 @@ Who it helps: every leader and the admin, on the device the hub is built for.
   on a phone. Today the logo is the only way out. (AV leader 2)
 - **Change** the Emails list to fold its preview: it is 12 screens long on a phone. (Admin 11)
 
-Decision for Nathan: the house rule says at most five tabs, the rest in overflow. This keeps
-that rule at desktop and changes only how the strip folds on a phone.
+Decided (Nathan, 2026-12-11): yes. The rule of at most five tabs with the rest in overflow
+stays at desktop; only how the strip folds on a phone changes.
 
 ## 4. Sunday morning and the member's phone
 
@@ -170,9 +170,8 @@ Who it helps: people on two teams, every leader, and the admin most of all.
 - **Change** the workspace switch to land on that team's home, and the Creative home and
   Academy home to talk about Creative, not AV. (Creative 4)
 
-Decision for Nathan: should a leader land on Needs you instead of their own Sundays? The AV
-leader session thinks so. A lighter option is the one-line "Sunday covered" readout at the top
-of a leader's own landing page.
+Decided (Nathan, 2026-12-11): yes, a leader lands on Needs you. Their own Sundays stay one tap
+away, and the one-line "Sunday covered" readout sits at the top of Needs you.
 
 ## 6. Bringing a new person in
 
@@ -245,12 +244,19 @@ Who it helps: everyone who has asked "which one?".
   flagged section when a save fails. **Check live** first: the failed save may be a local
   quirk. (Admin 10)
 - **Change** My jobs to open on the job you are next on. (AV member 8)
+- **Change** the help cards to one name everywhere. Volunteers see "Something's wrong?", live
+  mode says "Something's wrong" and the leader nav says "Help cards". Pick one (suggested:
+  "Something's wrong?" for what people read, "Something's wrong cards" for the leader page)
+  and use it in the nav, page titles, search and live mode. (Consistency audit, 2026-12-11)
+- **Change** the dashed "Not yet" chip so it reads differently from a plain chip at phone
+  width: today the outline is the only difference and it is hard to see at 375px. Change it in
+  `StatusChip` or `semantics.ts`, never per page. (Consistency audit, 2026-12-11)
 - Small wording fixes are listed at the end of each report (AV member 12, AV leader 10,
   Worship 11).
 
-Decision for Nathan: moving news, gear and faults out of Hub settings partly reverses the
-2026-12-09 "Lead group and Hub settings" split. Three of the five sessions ran into it
-independently, which is why I am recommending it.
+Decided (Nathan, 2026-12-11): yes. This partly reverses the 2026-12-09 "Lead group and Hub
+settings" split: weekly work moves to each team's Lead group, and Hub settings keeps what
+changes once a year.
 
 ## Remove
 
@@ -264,6 +270,12 @@ Gathered from the packages above, so the list of things to take away is in one p
 - The "Go to" grid on the phone home page. (AV member 9)
 - Band from a Creative-only leader's destinations. (Creative 10)
 - Live runs and Sunday recap from All leader pages while they are shelved. (AV leader 10)
+- Checklists' "Bring them in from the Sheet" button and its "From the Sheet" chips. First check
+  whether any checklist still lives only in the old copy; bring those in once, then remove the
+  button, the chips and the import path. (Consistency audit, 2026-12-11)
+- The "Rota sync" lamp in the top rail (`SyncState`) and on Overview (`SystemsStrip`): the hub
+  is the rota master and there is no sync to report. Replace it with something true (when the
+  rota last changed) or remove it. (Consistency audit, 2026-12-11)
 - "Draft to check" on help cards as volunteers see them. (AV member 12)
 - The "Any job" chip on every Help row. (Worship 11)
 - The band's "This week" tab and the second away screen, once merged.

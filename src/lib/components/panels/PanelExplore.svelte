@@ -165,7 +165,7 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: var(--t-xl);
+		font-size: var(--t-lg);
 		line-height: var(--lh-head);
 	}
 	dl {

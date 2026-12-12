@@ -204,6 +204,8 @@ export const CHOICE_WORDS: Record<string, string> = {
 	page: 'Plain header',
 	reel: 'Video with giant words',
 	film: 'Full-screen film',
+	teams: 'Three team names',
+	none: 'None',
 	card: 'Boxed card',
 	line: 'One quiet line',
 	closing: 'Dark closing form',
