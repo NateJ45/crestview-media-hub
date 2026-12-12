@@ -14,7 +14,7 @@ Each session updates its own row in its own pull request.
 | 2    | Closing and footer                 | [#786](https://github.com/NateJ45/crestview-media-hub/pull/786) | done        |
 | 3    | Numbers band on home               | [#790](https://github.com/NateJ45/crestview-media-hub/pull/790) | done        |
 | 4    | Voices on home                     | [#797](https://github.com/NateJ45/crestview-media-hub/pull/797) | done        |
-| 5    | Teams block in colour              |                                                                 | not started |
+| 5    | Teams block in colour              | PR_TBD                                                          | done        |
 | 6    | "Why it matters" with pictures     |                                                                 | not started |
 | 7    | A year, indexed                    |                                                                 | not started |
 | 8    | Watch and Learn as their own pages |                                                                 | not started |
