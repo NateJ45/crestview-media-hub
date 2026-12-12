@@ -352,6 +352,7 @@
 	let nEmail = $state('');
 	let nServices = $state('Both');
 	let nOn = $state(false);
+	let nCreative = $state(false);
 	let addProblem = $state<{ field?: string; message: string } | null>(null);
 	let addTouched = $state(false);
 	const addErr = (f: string) =>
@@ -368,9 +369,28 @@
 		nName = nEmail = '';
 		nServices = 'Both';
 		nOn = false;
+		nCreative = false;
 		addProblem = null;
 		adding = true;
 	}
+	// "Add <name> to the Roster" on an enquiry card (?from=<number>): the sheet opens once, filled
+	// with what the enquiry already holds, so nothing is retyped (package 6 of the flow audit).
+	const prefill = $derived(data.canEdit ? data.prefill : null);
+	let prefilled = $state('');
+	$effect(() => {
+		if (!prefill || prefilled === prefill.id) return;
+		prefilled = prefill.id;
+		openAdd();
+		nName = prefill.name;
+		nEmail = prefill.email;
+		nOn = prefill.ready && !!prefill.email;
+		nCreative = prefill.creative;
+	});
+	const fromNote = $derived(
+		prefill && prefilled === prefill.id
+			? `From their Try a Sunday form: ${prefill.jobs}.${prefill.email ? '' : ' They gave a phone number, so add their email to let them sign in.'}`
+			: undefined
+	);
 </script>
 
 <!-- The one filled primary: docks by the thumb on a phone, at the right of the title from 640px. -->
@@ -617,7 +637,7 @@
 				/>
 				{@render stale('email')}
 			</FieldGroup>
-			<FieldGroup label="What they serve on">
+			<FieldGroup label="What they serve on" hint={fromNote}>
 				<FieldRow>
 					<Field
 						label="Services"
@@ -738,7 +758,7 @@
 					hint="For the weekly email, and how they sign in to the hub. Phone numbers are added in the Sheet."
 				/>
 			</FieldGroup>
-			<FieldGroup label="What they serve on">
+			<FieldGroup label="What they serve on" hint={fromNote}>
 				<Field
 					label="Services"
 					id="ra-services"
@@ -755,6 +775,16 @@
 					bind:checked={nOn}
 					hint="Leave this off and they are added as Not on rota: on the Roster, but not scheduled or emailed yet."
 				/>
+				{#if nCreative || prefill?.creative}
+					<Field
+						label="Put them on the Creative rota"
+						id="ra-creative"
+						name="creativeRota"
+						type="checkbox"
+						bind:checked={nCreative}
+						hint="For Photo and Video Sundays. They show on the Creative team list straight away."
+					/>
+				{/if}
 			</FieldGroup>
 		</form>
 		{#snippet footer()}

@@ -372,8 +372,8 @@ export const adminPages: AdminPage[] = [
 		cap: 'band.enquiries',
 		icon: 'mail',
 		label: 'Sign-ups',
-		title: 'Band sign-ups',
-		lede: 'People who said they would like to play or sing, from the Try a Sunday form.'
+		title: 'Sign-ups',
+		lede: 'People who would like to play in the band or sing in the choir, from the Try a Sunday form. Bring them in once they join.'
 	},
 	{
 		href: '/admin/wiki',

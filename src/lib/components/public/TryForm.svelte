@@ -297,30 +297,8 @@
 			<p class="problem" role="alert"><Icon name="clock" size={20} />{problem ?? CHECK_STUCK}</p>
 		{/if}
 
-		<Field
-			label="Your name"
-			id="{idPrefix}-name"
-			name="name"
-			autocomplete="name"
-			maxlength={80}
-			required
-			bind:value={name}
-			error={errors.name}
-		/>
-		<Field
-			label="Email or phone"
-			id="{idPrefix}-contact"
-			name="contact"
-			hint="Whichever you would rather we use."
-			autocomplete="email"
-			inputmode="email"
-			autocapitalize="off"
-			maxlength={120}
-			required
-			bind:value={contact}
-			error={errors.contact}
-		/>
-
+		<!-- Jobs first, then who you are (flow audit package 6): the same order as the closing band's
+		     two steps, so the home form, /try and the dialog ask the same way. -->
 		<fieldset class="jobs" aria-describedby={errors.job ? `${idPrefix}-job-err` : undefined}>
 			<legend>
 				Which jobs would you like to try? <span class="many">Pick as many as you like.</span>
@@ -346,6 +324,30 @@
 			{#if team !== 'all'}{@render teamStep()}{/if}
 			{#if errors.job}<p class="err" id="{idPrefix}-job-err">{errors.job}</p>{/if}
 		</fieldset>
+
+		<Field
+			label="Your name"
+			id="{idPrefix}-name"
+			name="name"
+			autocomplete="name"
+			maxlength={80}
+			required
+			bind:value={name}
+			error={errors.name}
+		/>
+		<Field
+			label="Email or phone"
+			id="{idPrefix}-contact"
+			name="contact"
+			hint="Whichever you would rather we use."
+			autocomplete="email"
+			inputmode="email"
+			autocapitalize="off"
+			maxlength={120}
+			required
+			bind:value={contact}
+			error={errors.contact}
+		/>
 
 		<Field
 			label="Anything you'd like to ask?"

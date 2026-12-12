@@ -6,6 +6,7 @@ import { env } from 'cloudflare:workers';
 import { creativeHealth } from '#lib/creative-health.js';
 import { addDays, listPeople, listTraining, servicesInRange, todayIso } from '#lib/server/db.js';
 import { requireLead } from '#lib/server/guards.js';
+import { readCreativeTeam } from '#lib/server/creative-team.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
@@ -18,5 +19,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		listPeople(env.DB),
 		listTraining(env.DB)
 	]);
-	return creativeHealth(services, people, training, today, since);
+	// The one Creative team list (flow audit package 6), as the picker and People read it.
+	const team = await readCreativeTeam(env.DB, today, { people, training });
+	return creativeHealth(services, people, training, today, since, new Set(team.rota));
 };

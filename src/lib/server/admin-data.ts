@@ -55,7 +55,8 @@ import {
 	type SlotState
 } from './confirmations.js';
 import { sundayCover } from '#lib/sunday-cover.js';
-import { creativeRotaNames, onAnyRota, slotTeam } from '#lib/rota-teams.js';
+import { creativeTeam, onAnyRota, slotTeam } from '#lib/rota-teams.js';
+import { creativeRoleRows } from './creative-team.js';
 import type { LeaderTeam } from '#lib/capabilities.js';
 export { SLOT_INFO, TRAINING_JOBS, type TrainingJob } from '#lib/admin-info.js';
 
@@ -91,20 +92,26 @@ export async function askableFor(
 	serviceId: string,
 	slot: string
 ): Promise<string[]> {
-	const [services, people, training, progress] = await Promise.all([
+	const [services, people, training, progress, creativeRoles] = await Promise.all([
 		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)),
 		listPeople(db),
 		listTraining(db),
-		progressFor(db)
+		progressFor(db),
+		isCreativeSlot(slot) ? creativeRoleRows(db) : []
 	]);
-	// A Photo or Video slot is open only when a cover search names it (fillCandidates `alsoOpen`).
+	// A Photo or Video slot is open only when a cover search names it (fillCandidates `alsoOpen`),
+	// and its people are the Creative team, as on the Schedule's cover list.
 	const all = fillCandidates(
 		services,
 		people,
 		training,
 		99,
 		sundayStepCounts(progress),
-		isCreativeSlot(slot) ? new Set([`${serviceId}:${slot}`]) : undefined
+		isCreativeSlot(slot) ? new Set([`${serviceId}:${slot}`]) : undefined,
+		undefined,
+		isCreativeSlot(slot)
+			? new Set(creativeTeam(people, training, creativeRoles, today).rota)
+			: undefined
 	);
 	return (
 		all.find((s) => s.id === serviceId && s.slot === slot)?.candidates.map((c) => c.name) ?? []
@@ -454,15 +461,21 @@ export async function scheduleData(
 ) {
 	// Two rounds of reads, not three (docs/PERFORMANCE.md "Leaders area, 2026-12-05"): swaps need
 	// nothing from the services, and the cover lists need only the first round.
-	const [rows, people, meta, training, progress, history, swaps] = await Promise.all([
-		servicesInRange(db, addDays(today, -SCHEDULE_BACK_DAYS), addDays(today, weeks * 7 - 1)),
-		listPeople(db),
-		getMeta(db),
-		listTraining(db),
-		progressFor(db),
-		coverHistory(db, today),
-		swapEntries(db)
-	]);
+	const [rows, people, meta, training, progress, history, swaps, creativeRoles] = await Promise.all(
+		[
+			servicesInRange(db, addDays(today, -SCHEDULE_BACK_DAYS), addDays(today, weeks * 7 - 1)),
+			listPeople(db),
+			getMeta(db),
+			listTraining(db),
+			progressFor(db),
+			coverHistory(db, today),
+			swapEntries(db),
+			creativeRoleRows(db)
+		]
+	);
+	// Who is on the Creative team: the one list the picker, the cover list, People, Rota health and
+	// Roles all read (flow audit package 6).
+	const team = creativeTeam(people, training, creativeRoles, today);
 	// The grid leads with what is still to come: a Sunday whose services are over goes to
 	// "earlier" (service-day.ts).
 	const past = (s: (typeof rows)[number]) =>
@@ -486,7 +499,8 @@ export async function scheduleData(
 		99,
 		sundayStepCounts(progress),
 		creativeOpen,
-		history
+		history,
+		new Set(team.rota)
 	).filter((g) => slotTeam(g.slot) === desk);
 	const [confs, gapList] = await Promise.all([
 		confirmationsFor(
@@ -514,7 +528,9 @@ export async function scheduleData(
 		gaps,
 		desk,
 		/** The names a pick list falls back to: this desk's rota (rota-teams.ts). */
-		names: desk === 'creative' ? creativeRotaNames(people) : onRota(people),
+		names: desk === 'creative' ? team.rota : onRota(people),
+		/** The Creative team (rota names): their Photo and Video picker lists them first. */
+		creativeTeam: team.rota,
 		/** What the Schedule's warnings need per person (slot-warnings.ts): maximum and Training. */
 		facts: fillFacts(people, training),
 		choices: meta?.choices ?? EMPTY_CHOICES,

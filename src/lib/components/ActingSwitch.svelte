@@ -9,8 +9,11 @@
 	let {
 		children,
 		acting,
-		guardianOnly = false
+		guardianOnly = false,
+		waiting = []
 	}: {
+		/** Children on no rota yet (child-ready.ts): shown greyed, never a tap that does nothing. */
+		waiting?: string[];
 		/** The guardian's live linked children (rota names). */
 		children: string[];
 		/** The child being looked at now, or null for the guardian's own hub. */
@@ -34,18 +37,26 @@
 			</li>
 		{/if}
 		{#each children as c (c)}
+			{@const later = waiting.some((w) => w.toLowerCase() === c.toLowerCase())}
 			<li>
-				<form method="POST" action="/my/acting">
-					<input type="hidden" name="child" value={c} />
-					<button
-						type="submit"
-						class="row"
-						aria-current={acting?.toLowerCase() === c.toLowerCase() ? 'true' : undefined}
-					>
-						<Icon name="user" size={20} /><span class="n">{c}</span>
-						{#if acting?.toLowerCase() === c.toLowerCase()}<span class="here">Now</span>{/if}
-					</button>
-				</form>
+				{#if later}
+					<div class="row off" aria-disabled="true">
+						<Icon name="user" size={20} />
+						<span class="n">{c}<small>Not on a rota yet: a leader adds them</small></span>
+					</div>
+				{:else}
+					<form method="POST" action="/my/acting">
+						<input type="hidden" name="child" value={c} />
+						<button
+							type="submit"
+							class="row"
+							aria-current={acting?.toLowerCase() === c.toLowerCase() ? 'true' : undefined}
+						>
+							<Icon name="user" size={20} /><span class="n">{c}</span>
+							{#if acting?.toLowerCase() === c.toLowerCase()}<span class="here">Now</span>{/if}
+						</button>
+					</form>
+				{/if}
 			</li>
 		{/each}
 	</ul>
@@ -93,6 +104,21 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.off {
+		cursor: default;
+		color: var(--ink2);
+	}
+	.off:hover {
+		background: transparent;
+	}
+	.off .n {
+		display: grid;
+		white-space: normal;
+	}
+	.off small {
+		font-size: var(--t-sm);
+		font-weight: var(--w-regular);
 	}
 	.here {
 		font-size: var(--t-sm);

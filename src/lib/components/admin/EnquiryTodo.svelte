@@ -16,23 +16,39 @@
 </script>
 
 <script lang="ts">
-	// What a coordinator still has to do by hand once someone has tried or joined: add them to
-	// the Roster, set their first Sunday, pick a buddy. Each ticks itself when the
-	// hub can see it (newcomer.ts enquiryTodos). Words and icons, never colour alone. Nothing
-	// here writes the Roster or sends anything: the link opens the Roster page. `links` (the panel) adds the
-	// way to each step.
+	// What a leader still has to do once someone has tried or joined: add them to the Roster, set
+	// their first Sunday, pick a buddy. Each ticks itself when the hub can see it (newcomer.ts
+	// enquiryTodos). Words and icons, never colour alone. `links` (the panel) adds the way to each
+	// step: "Add <name> to the Roster" opens Add someone already filled from this enquiry (only its
+	// number is in the address), and once they are on the Roster the day, job and buddy pickers open
+	// here, posting to the person page's own action (package 6 of docs/flow-audit/PLAN.md).
 	import Icon from '../Icon.svelte';
-	import { rise } from '#lib/motion.js';
-	import type { EnquiryTodo } from '#lib/server/newcomer.js';
+	import { Button } from '../ui/index.js';
+	import FirstSundayPlan from './FirstSundayPlan.svelte';
+	import { expand, rise } from '#lib/motion.js';
+	import { firstSundayHref } from '#lib/first-sunday.js';
+	import type { EnquiryTodo, ShadowPlan } from '#lib/server/newcomer.js';
 
 	let {
 		todo,
 		links = false,
-		enquiryId = ''
-	}: { todo: EnquiryTodo; links?: boolean; enquiryId?: string } = $props();
+		enquiryId = '',
+		name = '',
+		plan = null,
+		suggested = null,
+		firstSunday = null
+	}: {
+		todo: EnquiryTodo;
+		links?: boolean;
+		enquiryId?: string;
+		/** Their name as they typed it; the link uses the first word. */
+		name?: string;
+		plan?: ShadowPlan | null;
+		suggested?: string | null;
+		firstSunday?: { days: string[]; onRota: string[] } | null;
+	} = $props();
 
-	// The hub's Roster page opens ready to add this person; only the enquiry's number is in the
-	// address, never a name, email or phone.
+	const first = $derived(name.trim().split(/\s+/)[0] || 'them');
 	const rosterHref = $derived(
 		enquiryId ? `/admin/people?from=${encodeURIComponent(enquiryId)}` : '/admin/people'
 	);
@@ -44,6 +60,9 @@
 		{ key: 'buddy', label: 'Buddy picked', done: todo.buddy }
 	]);
 	const left = $derived(steps.filter((s) => !s.done).length);
+	const pickers = $derived(!!(links && todo.rota && firstSunday));
+	let picking = $state(false);
+	const panelId = $derived(`fs-here-${enquiryId || 'x'}`);
 </script>
 
 <div class="todo" in:rise={{ duration: 180 }}>
@@ -61,15 +80,43 @@
 	{#if links}
 		<p class="how">
 			{#if !todo.rota}
-				<a href={rosterHref}>Add them on the Roster page</a> with "On rota" and their email, so they can
-				sign in. It can also be done in the Sheet's Roster tab. This ticks itself after the next sync.
+				<a href={rosterHref}>Add {first} to the Roster</a>: their name, email and the job they
+				ticked are filled in for you. This ticks itself once they are on the rota with an email.
 			{:else}
 				Matched to <a href={person}>{todo.rota}</a>{todo.byName
 					? ' by name only, so check it is the same person'
-					: ''}. <a href="{person}#first-sunday">Set the day and buddy</a>.
+					: ''}.
 				{#if !todo.roster}Their Roster row needs "On rota" and an email.{/if}
+				{#if !pickers}<a href={firstSundayHref(todo.rota)}>Set the day and buddy</a>.{/if}
 			{/if}
 		</p>
+		{#if pickers && todo.rota && firstSunday}
+			<div class="go">
+				<Button
+					variant="secondary"
+					size="sm"
+					icon="calendar"
+					aria-expanded={picking}
+					aria-controls={panelId}
+					onclick={() => (picking = !picking)}
+				>
+					{todo.date && todo.buddy ? 'Change the first Sunday' : 'Set the day and buddy'}
+				</Button>
+			</div>
+			{#if picking}
+				<div class="here" id={panelId} transition:expand>
+					<FirstSundayPlan
+						person={todo.rota}
+						base={person}
+						plain
+						{plan}
+						days={firstSunday.days}
+						buddies={firstSunday.onRota.filter((b) => b !== todo.rota)}
+						suggested={suggested ?? undefined}
+					/>
+				</div>
+			{/if}
+		{/if}
 	{/if}
 </div>
 
@@ -124,6 +171,12 @@
 	}
 	li {
 		position: relative;
+	}
+	.go {
+		margin-top: var(--s-2);
+	}
+	.here {
+		padding-top: var(--s-2);
 	}
 	.how {
 		margin-top: var(--s-2);
