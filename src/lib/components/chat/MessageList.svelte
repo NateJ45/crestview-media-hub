@@ -14,6 +14,7 @@
 	import { announce, saveMessageMark } from '#lib/chat-me.js';
 	import { prefersReducedMotion, rise } from '#lib/motion.js';
 	import { QUICK_REACTIONS, STATE_WORDS, place, type ChatMessage } from '#lib/chat.js';
+	import type { ChatPrefs } from '#lib/chat-prefs.js';
 	import { clock, coarsePointer, fullTime, toneOf } from '#lib/chat-ui.js';
 	import Skeleton from '../ui/Skeleton.svelte';
 	import type { Feed } from '#lib/chat-client.svelte.js';
@@ -188,6 +189,159 @@
 	});
 	onDestroy(() => clearTimeout(flashTimer));
 
+	// ---------- edit in place (Up in an empty bar, E on a message, Edit in the menu) ----------
+	// The words become a small field right in the message: Enter saves, Esc cancels. Emptying it and
+	// pressing Enter asks, once, to take the message down. Touch keeps the Edit sheet (HubStrip).
+	let editing = $state<{ id: number; text: string; ask: boolean } | null>(null);
+	let editField = $state<HTMLTextAreaElement>();
+	let saving = $state(false);
+	const enterNew = $derived(
+		!!(page.data.chatMe as { prefs?: ChatPrefs } | undefined)?.prefs?.enterNewLine
+	);
+	const mayEdit = (m: ChatMessage) =>
+		m.mine && m.state === 'shown' && !!m.body && !m.bot && !m.poll && !m.card;
+
+	function startEdit(m: ChatMessage) {
+		if (!mayEdit(m)) return;
+		editing = { id: m.id, text: m.body, ask: false };
+		void tick().then(() => {
+			editField?.focus();
+			editField?.setSelectionRange(m.body.length, m.body.length);
+			document.getElementById(`${idPrefix}${m.id}`)?.scrollIntoView({ block: 'nearest' });
+		});
+	}
+	/** Up arrow in an empty bar: your last message opens for editing. True when there was one. */
+	export function editLast(): boolean {
+		if (coarsePointer()) return false;
+		const m = [...feed.messages].reverse().find(mayEdit);
+		if (!m) return false;
+		startEdit(m);
+		return true;
+	}
+	function stopEdit() {
+		editing = null;
+		saving = false;
+	}
+	async function saveEdit() {
+		const e = editing;
+		if (!e || saving) return;
+		const was = feed.messages.find((x) => x.id === e.id);
+		const text = e.text.trim();
+		if (!text) {
+			if (!e.ask) {
+				editing = { ...e, ask: true };
+				return;
+			}
+			saving = true;
+			const why = await feed.act('takedown', e.id);
+			note = why ?? 'Taken down.';
+			stopEdit();
+			return;
+		}
+		if (text === was?.body) return stopEdit();
+		saving = true;
+		const why = await feed.edit(e.id, text);
+		if (why) {
+			saving = false;
+			note = why;
+			return;
+		}
+		stopEdit();
+	}
+	function editKey(e: KeyboardEvent) {
+		if (e.key === 'Escape') {
+			e.preventDefault();
+			e.stopPropagation();
+			if (editing?.ask) editing = { ...editing, ask: false };
+			else stopEdit();
+			return;
+		}
+		if (e.key !== 'Enter' || e.isComposing) return;
+		if (e.ctrlKey || e.metaKey || (!e.shiftKey && !enterNew && !coarsePointer())) {
+			e.preventDefault();
+			void saveEdit();
+		}
+	}
+
+	// ---------- keys on a message ----------
+	// On the focused message (or the one the pointer just moved over): E edit, R reply, T thread,
+	// P pin, S save, + react, Delete take down (asks once), Ctrl+C copy. Up and Down move the focus
+	// from message to message. A field, an open menu or a dialog gets its own keys instead.
+	let cur = $state<number | null>(null);
+	let hover: { id: number; at: number } | null = null;
+	let pendingDown = $state<number | null>(null);
+	const lastId = $derived(feed.messages.at(-1)?.id ?? null);
+	const rowId = (li: Element | null) => {
+		const m = li ? new RegExp(`^${idPrefix}(\\d+)$`).exec(li.id) : null;
+		return m ? Number(m[1]) : null;
+	};
+	function keyTarget(): { m: ChatMessage; li: HTMLElement; focused: boolean } | null {
+		const at = document.activeElement;
+		const fli = at && list?.contains(at) ? (at.closest('li.msg') as HTMLElement | null) : null;
+		let id = rowId(fli);
+		let focused = id !== null;
+		// A hover counts only while the pointer has just moved: a mouse resting there never steals keys.
+		if (id === null && hover && Date.now() - hover.at < 1500) id = hover.id; // raw-ok: ms, not a style
+		const m = id === null ? null : feed.messages.find((x) => x.id === id);
+		const li = m ? document.getElementById(`${idPrefix}${m.id}`) : null;
+		return m && li ? { m, li, focused } : null;
+	}
+	function messageKey(e: KeyboardEvent) {
+		if (e.defaultPrevented || e.isComposing || e.altKey || !feed.loaded) return;
+		const t = e.target as HTMLElement | null;
+		if (
+			t?.closest(
+				'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"]'
+			)
+		)
+			return;
+		if (document.querySelector('dialog[open], [aria-modal="true"], [role="dialog"]')) return;
+		if (e.key === 'Escape' && pendingDown !== null) {
+			pendingDown = null;
+			note = '';
+			return;
+		}
+		const hit = keyTarget();
+		if (!hit) return;
+		const { m, li, focused } = hit;
+		const ctrl = e.ctrlKey || e.metaKey;
+		if (!ctrl && focused && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+			const all = [...(list?.querySelectorAll<HTMLElement>('li.msg') ?? [])];
+			const next = all[all.indexOf(li) + (e.key === 'ArrowDown' ? 1 : -1)];
+			if (next) {
+				e.preventDefault();
+				next.focus();
+			}
+			return;
+		}
+		if (ctrl) {
+			if (e.key.toLowerCase() === 'c' && m.body && getSelection()?.isCollapsed !== false) {
+				e.preventDefault();
+				void copy(m);
+			}
+			return;
+		}
+		if (e.shiftKey && e.key.length === 1 && e.key !== '+') return;
+		const k = e.key.toLowerCase();
+		if (k === 'e' && mayEdit(m) && !coarsePointer()) startEdit(m);
+		else if (k === 'r' && canQuote(m)) onquote?.(m);
+		else if (k === 't' && canReply(m)) onreply?.(m.id);
+		else if (k === 'p' && feed.pin && m.state === 'shown') void run(feed.setPin(m.id, !m.pinned));
+		else if (k === 's' && m.state === 'shown') void toggleSaved(m);
+		else if ((e.key === '+' || e.key === '=') && feed.react && m.state === 'shown')
+			openPicker(m.id, li.querySelector<HTMLElement>('.bubble'));
+		else if (e.key === 'Delete' && m.mine && m.state === 'shown') {
+			if (pendingDown === m.id) {
+				pendingDown = null;
+				void run(feed.act('takedown', m.id));
+			} else {
+				pendingDown = m.id;
+				note = 'Press Delete again to take this message down. Esc keeps it.';
+			}
+		} else return;
+		e.preventDefault();
+	}
+
 	async function run(job: Promise<string | null>) {
 		note = (await job) ?? '';
 	}
@@ -285,7 +439,12 @@
 				onselect: () =>
 					void announce(m.id).then((why) => (note = why ?? 'Marked as an announcement.'))
 			});
-		if (more) items.push(...more(m));
+		if (more)
+			items.push(
+				...more(m).map((i) =>
+					i.label === 'Edit' && !coarsePointer() ? { ...i, onselect: () => startEdit(m) } : i
+				)
+			);
 		for (const x of extra?.(m) ?? []) items.push(x);
 		if (canReport(m)) items.push({ label: 'Report to the leaders', onselect: () => openReport(m) });
 		if (feed.moderate)
@@ -373,6 +532,8 @@
 	}
 </script>
 
+<svelte:window onkeydown={messageKey} />
+
 <div class="frame">
 	<div
 		class="scroll"
@@ -407,6 +568,7 @@
 						</button>
 					</li>
 				{/if}
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<li
 					id="{idPrefix}{m.id}"
 					in:rise
@@ -419,6 +581,10 @@
 					class:flash={flash === m.id}
 					class:root={rootId === m.id}
 					class:muted-away={folded(m)}
+					tabindex={(cur ?? lastId) === m.id ? 0 : -1}
+					onfocusin={() => (cur = m.id)}
+					onpointermove={(e) => e.pointerType === 'mouse' && (hover = { id: m.id, at: Date.now() })}
+					onpointerleave={() => hover?.id === m.id && (hover = null)}
 				>
 					{#if m.ref}
 						{@const r = m.ref}
@@ -501,7 +667,34 @@
 									{#if m.pinned}
 										<span class="pinned"><Icon name="pushpin" size={12} /> Pinned</span>
 									{/if}
-									{#if m.body}<MessageBody body={m.body} me={feed.me} />{/if}
+									{#if editing?.id === m.id}
+										<div class="editor">
+											<textarea
+												bind:this={editField}
+												bind:value={editing.text}
+												rows="1"
+												aria-label="Edit your message"
+												aria-describedby="{idPrefix}{m.id}-eh"
+												onkeydown={editKey}
+												disabled={saving}></textarea>
+											<p class="edit-hint" id="{idPrefix}{m.id}-eh">
+												{editing.ask
+													? 'This takes the message down. Enter to confirm, Esc to go back.'
+													: 'Enter to save, Esc to cancel'}
+											</p>
+											<div class="edit-btns">
+												<button type="button" class="eb" onclick={stopEdit}>Cancel</button>
+												<button
+													type="button"
+													class="eb on"
+													disabled={saving}
+													onclick={() => void saveEdit()}
+												>
+													{editing.ask ? 'Take down' : 'Save'}
+												</button>
+											</div>
+										</div>
+									{:else if m.body}<MessageBody body={m.body} me={feed.me} />{/if}
 									{#if m.edited}<span class="edited">(edited)</span>{/if}
 									{#if m.bot?.href}<a class="botlink" href={m.bot.href}>Open</a>{/if}
 									{#if m.picture}
@@ -957,6 +1150,65 @@
 	}
 	.msg.flash {
 		background: var(--accbg);
+	}
+	.msg:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: -3px; /* raw-ok: the ring sits inside the row */
+	}
+	/* Edit in place: a small field where the words were, a hint line, two buttons for touch. */
+	.editor {
+		display: grid;
+		gap: var(--s-1);
+		min-width: min(100%, 18rem);
+	}
+	.editor textarea {
+		box-sizing: border-box;
+		width: 100%;
+		min-height: var(--input-h);
+		max-height: 10rem;
+		padding: var(--s-2) var(--s-3);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: var(--card);
+		color: var(--ink);
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--acc);
+		font: inherit;
+		font-size: var(--chat-text, var(--t-base));
+		line-height: var(--lh-snug);
+		field-sizing: content;
+		resize: none;
+		outline: 0;
+	}
+	.edit-hint {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-xs);
+	}
+	.edit-btns {
+		display: flex;
+		gap: var(--s-2);
+	}
+	.eb {
+		min-height: var(--input-h);
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: var(--card);
+		color: var(--ink);
+		box-shadow: var(--ring);
+		font: inherit;
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		cursor: pointer;
+	}
+	.eb.on {
+		background: var(--btn);
+		color: var(--btnink);
+	}
+	@media (pointer: fine) {
+		.edit-btns {
+			display: none;
+		}
 	}
 	/* ---------- an inline reply's line (build A1) ---------- */
 	.msg.has-ref {

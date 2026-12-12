@@ -127,12 +127,13 @@ describe('leader destinations and view tabs', () => {
 		expect(adminPages).toHaveLength(Object.keys(caps).length);
 	});
 
-	it('has eight destinations, none holding more than five tabs', () => {
+	it('has nine destinations, none holding more than five tabs', () => {
 		expect(adminGroupsAll.map((g) => g.label)).toEqual([
 			'Today',
 			'Schedule',
 			'People',
 			'Academy',
+			'Booth',
 			'Band',
 			'Content',
 			'Insights',
@@ -155,25 +156,19 @@ describe('leader destinations and view tabs', () => {
 		// New people is a view of People; one Enquiries board for both desks (step 3).
 		expect(tabs('people')).toEqual(['People', 'Creative rota', 'Enquiries', 'Roles and teams']);
 		// The band desk is its own destination, led from the Worship workspace (2026-12-10).
-		expect(tabs('band')).toEqual(['Schedule', 'People', 'Choir', 'Sign-ups', 'Setup']);
+		expect(tabs('band')).toEqual(['Band rota', 'Band people']);
 		expect(adminGroupsAll.find((g) => g.key === 'band')?.space).toBe('worship');
-		expect(tabs('academy')).toEqual(['Training', 'Job paths', 'Courses', 'Guides', 'Checklists']);
+		expect(tabs('academy')).toEqual(['Training', 'Courses', 'Guides']);
 		expect(tabs('content')).toEqual(['All content', 'Public pages', 'Pictures', 'Email words']);
-		expect(tabs('insights')).toEqual([
-			'Rota health',
-			'Rota health',
-			'Report',
-			'Stream',
-			'Chat',
-			'Logs'
-		]);
-		expect(tabs('setup')).toEqual(['Rota setup', 'Switches', 'Gear', 'Faults', 'Help cards']);
+		expect(tabs('insights')).toEqual(['Rota health', 'Rota health', 'Report', 'Hub use', 'Logs']);
+		expect(tabs('booth')).toEqual(['Gear']);
+		expect(tabs('setup')).toEqual(['Rota setup', 'Switches', 'Licensing']);
 		const more = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.overflow.map((t) => t.label);
 		expect(more('schedule')).toEqual([]);
 		expect(more('people')).toEqual(['Safeguarding', 'Your team']);
-		expect(more('insights')).toEqual(['Feedback', 'Search', 'Speed']);
-		expect(more('setup')).toEqual(['Licensing']);
+		expect(more('insights')).toEqual([]);
+		expect(more('setup')).toEqual([]);
 		// Church overview is hidden from anyone who can read the rota, and a desk shows only its own
 		// tabs (the AV and Creative Todays never show together), so five show at most on any desk.
 		for (const g of adminGroupsAll)
@@ -216,7 +211,7 @@ describe('leader destinations and view tabs', () => {
 		expect(shape(['volunteer', 'editor'])).toEqual({
 			// Team news is weekly work, so it sits in Today (docs/LEADER-PAGES-PLAN.md).
 			Today: ['/admin/news'],
-			Academy: ['/admin/paths', '/admin/courses', '/admin/wiki', '/admin/checklists'],
+			Academy: ['/admin/courses', '/admin/wiki'],
 			Content: ['/admin/content', '/admin/pages', '/admin/media']
 		});
 		// A worship leader also leads a team: People opens on Your team (the destination's door),
@@ -227,13 +222,7 @@ describe('leader destinations and view tabs', () => {
 			Schedule: ['/admin/events'],
 			People: [],
 			Academy: ['/admin/wiki'],
-			Band: [
-				'/admin/worship/band',
-				'/admin/worship/band/people',
-				'/admin/worship/band/choir',
-				'/admin/worship/band/enquiries',
-				'/admin/worship/band/setup'
-			],
+			Band: ['/admin/worship/band', '/admin/worship/band/people'],
 			Content: ['/admin/content'],
 			// Chat oversight: a Worship leader is a chat leader (2026-12-05).
 			Insights: ['/admin/chat']
@@ -353,12 +342,11 @@ describe('what a leader page shows over its content (audit H6)', () => {
 			'Licences'
 		]);
 		expect(adminViews(coord, '/admin/people/under-18').current).toBe('/admin/people/safeguarding');
-		expect(adminViews(coord, '/admin/search').overflow.map((t) => t.label)).toEqual([
-			'Feedback',
-			'Search',
-			'Speed'
-		]);
-		expect(adminViews(coord, '/admin/search').current).toBe('/admin/search');
+		// Hub use holds them as views since step 5 (docs/LEADER-PAGES-PLAN.md): no More menu.
+		const use = adminViews(coord, '/admin/search');
+		expect(use.overflow).toEqual([]);
+		expect(use.current).toBe('/admin/feedback');
+		expect(use.children.map((c) => c.label)).toEqual(['Feedback', 'Search', 'Speed', 'Chat']);
 	});
 
 	it('gives a sub-page a way back instead of a strip', () => {
@@ -374,7 +362,7 @@ describe('what a leader page shows over its content (audit H6)', () => {
 
 	it('hides a tab while its hub switch is off, and not for tests that pass no flags', () => {
 		const labels = (flags?: { chat?: boolean }) =>
-			adminViews(coord, '/admin/report', flags).tabs.map((t) => t.label);
+			adminViews(coord, '/admin/feedback', flags).children.map((t) => t.label);
 		expect(labels()).toContain('Chat');
 		expect(labels({ chat: false })).not.toContain('Chat');
 	});
@@ -443,5 +431,18 @@ describe('Schedule after step 2 (docs/LEADER-PAGES-PLAN.md)', () => {
 		const hrefs = (roles: AnyRole[]) =>
 			adminIndex(roles, { team: 'av' }).flatMap((g) => g.rows.map((r) => r.href));
 		expect(hrefs(['volunteer', 'coordinator'] as AnyRole[])).not.toContain('/admin/schedule');
+	});
+});
+
+describe('Hub use opens on the first view a person may open (docs/LEADER-PAGES-PLAN.md step 5)', () => {
+	it('gives a worship leader Hub use on Chat oversight, and keeps the name', () => {
+		const lead = ['guest', 'worshipLead', 'worship:lead'] as AnyRole[];
+		const use = adminGroupsFor(lead)
+			.find((g) => g.key === 'insights')
+			?.tabs.find((t) => t.label === 'Hub use');
+		expect(use?.href).toBe('/admin/chat');
+		// Off with team chat off: nothing left to open, so no tab.
+		const off = adminGroupsFor(lead, { chat: false }).find((g) => g.key === 'insights');
+		expect(off?.tabs.some((t) => t.label === 'Hub use') ?? false).toBe(false);
 	});
 });

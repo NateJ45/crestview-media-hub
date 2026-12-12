@@ -263,6 +263,24 @@
 			/>
 		</SettingRow>
 		<SettingRow
+			label="Enter key"
+			hint={prefs.enterNewLine
+				? 'Enter makes a new line; Ctrl+Enter (or Cmd+Enter) sends. On a touch screen Enter is always a new line.'
+				: 'Enter sends; Shift+Enter makes a new line. On a touch screen Enter is always a new line.'}
+			saved={saved === 'enterNewLine'}
+		>
+			<Segmented
+				name="{uid}-enter"
+				legend="Enter key"
+				value={prefs.enterNewLine ? 'line' : 'send'}
+				options={[
+					{ value: 'send', label: 'Sends' },
+					{ value: 'line', label: 'New line' }
+				]}
+				onchange={(v) => void change('enterNewLine', v === 'line')}
+			/>
+		</SettingRow>
+		<SettingRow
 			label="Saved messages"
 			hint="The messages you saved to come back to. Only you see them."
 		>

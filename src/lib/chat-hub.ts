@@ -412,7 +412,11 @@ export function parseRemind(
 
 // ---------- group mentions (section 7) ----------
 
-/** The groups a message may @mention, each worked out at send time from the Training tab and mirror. */
+/**
+ * The groups a message may @mention, each worked out at send time from the Training tab and mirror.
+ * `@room` (everyone who can read this room) pings only when the writer is a leader (`chat.oversee`);
+ * typed by anyone else it is plain words. `@leaders` is open to everyone.
+ */
 export const GROUP_MENTIONS = [
 	'camera',
 	'sound',
@@ -421,7 +425,8 @@ export const GROUP_MENTIONS = [
 	'photo',
 	'video',
 	'this-sunday-crew',
-	'leaders'
+	'leaders',
+	'room'
 ] as const;
 export type GroupMention = (typeof GROUP_MENTIONS)[number];
 
@@ -438,7 +443,7 @@ export function groupMentions(body: string): GroupMention[] {
 export const groupJob = (g: GroupMention): JobRoomKey | null =>
 	g === 'propresenter'
 		? 'pro'
-		: g === 'this-sunday-crew' || g === 'leaders'
+		: g === 'this-sunday-crew' || g === 'leaders' || g === 'room'
 			? null
 			: (g as JobRoomKey);
 

@@ -307,3 +307,77 @@ Each report ends with a "What works" list. The ones more than one session named:
 - Picture and video uploads, planned publish, removing someone's access, and worship courses
   (not seeded locally).
 - Dark theme and Large text were not walked; the automated checks cover those.
+
+## Round 2 (2026-12-11)
+
+A second walk covered what round 1 left out: flows that start outside the hub (emails, one-tap
+links, calendar, share cards), Sunday morning played live on a special service, shared and booth
+devices, people round 1 never played (pastor, church staff, youth social, a parent, someone
+leaving, someone in all three teams), rare leader jobs, recovery, keyboard and Large text, and
+hand-offs between teams. 64 jobs, 16 findings: [round2.md](round2.md). Each finding is
+filed below under the package that should carry it; the ones that fit nowhere make package 9.
+
+Into package 1 (let everyone in the door; the package itself is done in PR 794, so these are a follow-up):
+
+- **Add** `clips.approve` to the pastor, and **Move** the clip OK to a page that only needs that
+  capability, so the preacher can give the OK staff are told to wait for. Today staff and the
+  pastor both get "Not open to you". (Round 2, 1)
+- **Change** the Sunday page so a parent looking as their child can open the child's own
+  Sundays (today "For leaders only"), and do not start the tour in the child's hub. (Round 2, 5)
+- Check that youth social members now open Settings and My details (they bounced to `/welcome`
+  before PR 794), and **Change** the chip to call the role "Youth social leader" on the chip as the menu does. (Round 2, 13)
+- Decide (Nathan): how a church member on no team asks the media team for something. They
+  cannot sign in, so the request form is out of reach. (Round 2, 10)
+
+Into package 3 (leader pages on a phone):
+
+- **Change** the leader phone bar to wrap its labels in Large text, and fix the enquiry stage
+  strip, news chips and "What happens" tip, which are cut or overlap there. (Round 2, 15)
+
+Into package 4 (Sunday morning):
+
+- **Move** "Here at the booth" to the top of `/admin` on a service day, and keep Needs you to
+  today's rows that morning. (Round 2, 6)
+- **Change** the booth screen, while live run is shelved, to the order, who is on and who has
+  arrived, without "waiting for a leader to call it". (Round 2, 6)
+- **Change** the problem form and the gear fault form to pick today and today's service (by
+  name, for a special service). (Round 2, 7)
+- **Change** a special service to have its own order (or say it has none), never the regular
+  Sunday's, and show an empty job as "Open" rather than "?". (Round 2, 11)
+- **Change** the top rail to update with "I'm here". (Round 2, 15)
+- **Add** a quiet "Started" state to the member's Sunday card and the booth screen once the service time passes; today nothing on any screen changes when the service begins. (Round 2, 6)
+
+Into package 5 (one week, across teams):
+
+- **Add** a "Changed: ..." line on the AV order page from the words the worship leader gives on
+  publish. (Round 2, 16)
+
+Into Remove:
+
+- "Save to the Sheet" on Setup, and "Phone numbers stay in the Sheet" and "Saved to the Roster"
+  in the Roster edit sheet. (Round 2, 2 and 14)
+
+## 9. Arriving from outside, and leaving
+
+Who it helps: everyone who opens the hub from an email or a calendar, and leaders when someone
+steps back. Sized as one session; the backup runbook fix can ride along with any docs PR.
+
+- **Add** a step to "Not on rota": list the person's future Sundays and offer to open them for
+  cover, with a Needs you row each. Today they stay filled and Schedule says "All filled".
+  Pattern: Jobber's deactivate dialog, which says upcoming work is unassigned and history kept.
+  (Round 2, 2)
+- **Change** every member email's button to the page that answers it: the swap ask to Swap (or a
+  one-tap Yes or No, as the cover ask has), a rota change to that Sunday, open jobs to a real
+  page instead of an anchor, kit due to a page the member can open. **Add** a test that each
+  email button's path loads for the person it goes to. (Round 2, 3)
+- **Add** a link and a one-line description to every calendar event, and an optional evening
+  reminder set in Settings. (Round 2, 4)
+- **Add** a local draft to the long free-text forms so a sign-in that runs out mid-form does not
+  lose the words. (Round 2, 8)
+- **Add** "Stream not working?" under the Watch player: three fixed choices, Turnstile first,
+  rate limited, live window only, landing on the booth's fault list. Pattern: the playback
+  report in Twitch and Tubi. (Round 2, 9)
+- **Change** `docs/BACKUPS.md`: the restore command lost its `\r` (`$env:TEMP\restore-scratch`),
+  and the last backup date is in Logs, System, not on `/admin`. (Round 2, 12)
+- Decide (Nathan): whether Setup needs more than one swap date a year. (Round 2, 14)
+- Later: Insights has no last year; add a year choice once there is a second year. (Round 2, 15)
