@@ -8,6 +8,7 @@
 // absent: otherwise it would hide every later change to the defaults. "Touched" comes from the
 // history (document_revisions), which every save, restore and publish in the app writes; a
 // copy made by Import, or written straight into the database, has no such entry.
+import { closingDefaults } from '#lib/blocks/closing.js';
 import { mediaRefs, photoRefs, videoRefs } from '#lib/blocks/edit.js';
 import { builtInFromLibrary, isBuiltInPhoto, type LibraryPhotos } from '#lib/blocks/photos.js';
 import type { LibraryVideos } from '#lib/blocks/videos.js';
@@ -104,6 +105,7 @@ function pageMediaIds(meta: PageMeta): string[] {
 	const refs = [
 		...photoRefs({ ...meta, seo: { ...meta.seo, image: null } }),
 		...mediaRefs(meta),
+		...closingDefaults(meta),
 		...videoRefs(meta)
 	].map(({ ref }) => ref);
 	if (meta.seo.image) refs.push(meta.seo.image);
@@ -158,9 +160,11 @@ export async function libraryPhotosFor(
 ): Promise<LibraryPhotos> {
 	const ids = [
 		...new Set(
-			[...photoRefs({ ...meta, seo: { ...meta.seo, image: null } }), ...mediaRefs(meta)].map(
-				({ ref }) => ref.slice('media:'.length)
-			)
+			[
+				...photoRefs({ ...meta, seo: { ...meta.seo, image: null } }),
+				...mediaRefs(meta),
+				...closingDefaults(meta)
+			].map(({ ref }) => ref.slice('media:'.length))
 		)
 	];
 	const out: LibraryPhotos = {};
@@ -212,7 +216,11 @@ export async function libraryVideosFor(
 	known?: Map<string, Media>
 ): Promise<LibraryVideos> {
 	// A moments item may be a video as well as a photo: a photo ref resolves to null here.
-	const refs = [...new Set([...videoRefs(meta), ...mediaRefs(meta)].map(({ ref }) => ref))];
+	const refs = [
+		...new Set(
+			[...videoRefs(meta), ...mediaRefs(meta), ...closingDefaults(meta)].map(({ ref }) => ref)
+		)
+	];
 	const out: LibraryVideos = {};
 	let lib = known;
 	if (!lib) {

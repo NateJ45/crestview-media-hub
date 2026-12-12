@@ -248,6 +248,8 @@ export type TryFormBlock = Base & {
 	items: Fact[];
 	photo: PhotoRef;
 	formTitle: string;
+	/** closing: a library photo or muted clip (`media:<id>`) behind the panel; empty = CLOSING_BACKDROP. Only shown when public ready. */
+	backdrop?: string;
 };
 
 export type VideoBlock = Base & {
