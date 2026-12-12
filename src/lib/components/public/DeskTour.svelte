@@ -1,10 +1,14 @@
 <script lang="ts">
-	// Learn: "A tour of the desk". A simplified drawing of each tool (drawn here, no product
-	// screenshots or logos) with numbered spots, and the same spots as a numbered list, so
-	// it reads without tapping. The one button that matters wears a ring. Phone first: the
-	// drawing, then the list; from 900px the list sits beside the drawing.
+	// Learn: "A tour of the desk". A detailed drawing of each tool, laid out from the makers'
+	// manuals (components/desk/DeskPro, DeskX32, DeskAtem; no screenshots or logos), with
+	// numbered spots, and the same spots as a numbered list, so it reads without tapping. The
+	// one button that matters wears a ring. Under the drawing, a freely licensed photo of the
+	// same model where one exists (desk-tour.ts `photo`, credited). Phone first: the drawing,
+	// then the list; from 1024px the list sits beside the drawing.
 	import Badge from '#lib/components/ui/Badge.svelte';
-	import DeskSketch from '#lib/components/desk/DeskSketch.svelte';
+	import DeskAtem from '#lib/components/desk/DeskAtem.svelte';
+	import DeskPro from '#lib/components/desk/DeskPro.svelte';
+	import DeskX32 from '#lib/components/desk/DeskX32.svelte';
 	import { desks, deskTourChecked, type DeskKey } from '#lib/content/desk-tour.js';
 
 	let current = $state<DeskKey>('pp');
@@ -40,122 +44,83 @@
 	</div>
 
 	<div class="body">
-		<figure class="art" aria-label="{desk.name}, drawn simply, with numbered parts">
-			<div class="frame" class:tall>
-				{#if current === 'pp'}
-					<svg viewBox="0 0 400 250" aria-hidden="true">
-						<rect x="1" y="1" width="398" height="248" rx="12" class="case" />
-						<rect x="1" y="1" width="398" height="20" rx="12" class="bar" />
-						<!-- playlist -->
-						<rect x="10" y="30" width="78" height="182" rx="6" class="well" />
-						{#each [0, 1, 2, 3, 4, 5, 6] as i (i)}
-							<rect
-								x="16"
-								y={40 + i * 24}
-								width="66"
-								height="16"
-								rx="4"
-								class={i === 2 ? 'row on' : 'row'}
-							/>
-						{/each}
-						<!-- slide grid with group bars -->
-						{#each [0, 1, 2] as r (r)}
-							{#each [0, 1, 2] as c (c)}
-								<rect
-									x={98 + c * 66}
-									y={32 + r * 60}
-									width="58"
-									height="40"
-									rx="4"
-									class={r === 1 && c === 0 ? 'slide live' : 'slide'}
-								/>
-								<rect x={106 + c * 66} y={44 + r * 60} width="40" height="4" rx="2" class="words" />
-								<rect x={110 + c * 66} y={54 + r * 60} width="32" height="4" rx="2" class="words" />
-								<rect
-									x={98 + c * 66}
-									y={74 + r * 60}
-									width="58"
-									height="6"
-									rx="2"
-									class={['g1', 'g2', 'g3'][(r + c) % 3]}
-								/>
-							{/each}
-						{/each}
-						<!-- preview and output switches -->
-						<rect x="304" y="30" width="86" height="54" rx="6" class="slide" />
-						<rect x="316" y="48" width="60" height="4" rx="2" class="words" />
-						<rect x="322" y="58" width="48" height="4" rx="2" class="words" />
-						<rect x="304" y="112" width="86" height="20" rx="5" class="onsw" />
-						<rect x="304" y="140" width="86" height="20" rx="5" class="onsw" />
-						<!-- bottom bar: clear -->
-						<rect x="1" y="214" width="398" height="35" class="bar" />
-						<rect x="170" y="218" width="60" height="26" rx="6" class="btn" />
-						<rect x="320" y="218" width="64" height="26" rx="6" class="btn" />
-					</svg>
-				{:else if current === 'x32'}
-					<DeskSketch />
-				{:else}
-					<svg viewBox="0 0 400 250" aria-hidden="true">
-						<rect x="1" y="1" width="398" height="248" rx="12" class="case" />
-						<!-- live row (red) and next row (green), as on the switcher -->
-						{#each [0, 1, 2, 3] as i (i)}
-							<rect
-								x={20 + i * 55}
-								y="40"
-								width="45"
-								height="30"
-								rx="5"
-								class={i === 0 ? 'btn live' : 'btn'}
-							/>
-							<rect
-								x={20 + i * 55}
-								y="120"
-								width="45"
-								height="30"
-								rx="5"
-								class={i === 2 ? 'btn next' : 'btn'}
-							/>
-						{/each}
-						<!-- cut and auto -->
-						<rect x="296" y="30" width="88" height="50" rx="8" class="btn" />
-						<rect x="296" y="110" width="88" height="50" rx="8" class="btn" />
-						<!-- stream sound level -->
-						<rect x="20" y="198" width="210" height="34" rx="6" class="well" />
-						{#each Array.from({ length: 12 }, (_, i) => i) as i (i)}
-							<rect
-								x={28 + i * 16}
-								y="206"
-								width="12"
-								height="18"
-								rx="2"
-								class={i < 8 ? 'seg' : 'seg off'}
-							/>
-						{/each}
-					</svg>
-				{/if}
+		<div class="stack" class:with-photo={!!desk.photo}>
+			<figure
+				class="art"
+				aria-label="{desk.name}, drawn from the maker's manual, with numbered parts"
+			>
+				<div class="frame" style:aspect-ratio={desk.ratio} class:tall>
+					{#if current === 'pp'}
+						<DeskPro />
+					{:else if current === 'x32'}
+						<DeskX32 />
+					{:else}
+						<DeskAtem />
+					{/if}
 
-				{#each desk.spots as s (s.n)}
-					<button
-						type="button"
-						class="spot"
-						class:key={s.key}
-						class:picked={picked === s.n}
-						style:left="{s.x}%"
-						style:top="{s.y}%"
-						aria-label="{s.n}. {s.title}"
-						aria-controls="desk-spot-{desk.key}-{s.n}"
-						aria-expanded={picked === s.n}
-						onclick={() => pick(s.n)}
-					>
-						{s.n}
-					</button>
-				{/each}
-			</div>
-			<figcaption>
-				{#if !deskTourChecked}<Badge tone="warn">Being checked</Badge>{/if}
-				<span>Drawn simply from the makers' guides. Ours may look a little different.</span>
-			</figcaption>
-		</figure>
+					<!-- A spot with `at` sits beside a small part and points at it, so it never hides it. -->
+					<svg class="leads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+						{#each desk.spots.filter((s) => s.at) as s (s.n)}
+							<line x1={s.x} y1={s.y} x2={s.at![0]} y2={s.at![1]} class="halo" />
+							<line x1={s.x} y1={s.y} x2={s.at![0]} y2={s.at![1]} class="lead" />
+						{/each}
+					</svg>
+					{#each desk.spots.filter((s) => s.at) as s (s.n)}
+						<span class="dot" style:left="{s.at![0]}%" style:top="{s.at![1]}%" aria-hidden="true"
+						></span>
+					{/each}
+
+					{#each desk.spots as s (s.n)}
+						<button
+							type="button"
+							class="spot"
+							class:key={s.key}
+							class:picked={picked === s.n}
+							style:left="{s.x}%"
+							style:top="{s.y}%"
+							aria-label="{s.n}. {s.title}"
+							aria-controls="desk-spot-{desk.key}-{s.n}"
+							aria-expanded={picked === s.n}
+							onclick={() => pick(s.n)}
+						>
+							{s.n}
+						</button>
+					{/each}
+				</div>
+				<figcaption>
+					{#if !deskTourChecked}<Badge tone="warn">Being checked</Badge>{/if}
+					<span>{desk.from}</span>
+				</figcaption>
+			</figure>
+			{#if desk.photo}
+				{@const p = desk.photo}
+				<!-- The real thing: a freely licensed photo of the same model, credited. Eager: lazy
+				     loading does not fire inside the folded section on /learn. -->
+				<figure class="photo">
+					<img
+						src="/desk/{p.name}-800.webp"
+						srcset="/desk/{p.name}-800.webp 800w, /desk/{p.name}-1600.webp 1600w"
+						sizes="(min-width: 1024px) 45vw, 100vw"
+						width={p.width}
+						height={p.height}
+						alt={p.alt}
+						loading="eager"
+						decoding="async"
+					/>
+					<figcaption>
+						<span><strong>The real thing.</strong> The same model, photographed elsewhere.</span>
+						<span class="credit">
+							Photo: <a href={p.source} target="_blank" rel="noopener">
+								{p.author}<span class="visually-hidden"> (opens in a new tab)</span>
+							</a>,
+							<a href={p.licenceUrl} target="_blank" rel="noopener">
+								{p.licence}<span class="visually-hidden"> (opens in a new tab)</span>
+							</a>, cropped.
+						</span>
+					</figcaption>
+				</figure>
+			{/if}
+		</div>
 
 		<div class="side">
 			<h3 class="name">{desk.name}</h3>
@@ -226,105 +191,90 @@
 		display: grid;
 		gap: var(--s-6);
 	}
+	/* From 1024px the drawing takes the full width (its small parts need the size) and the
+	   words sit under it: the name and the one button on the left, the numbered list beside. */
 	@media (min-width: 1024px) {
-		.body {
-			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		.stack.with-photo {
+			grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
 			align-items: start;
+		}
+		.side {
+			display: grid;
+			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+			grid-template-rows: auto auto 1fr;
+			column-gap: var(--s-8);
+			align-items: start;
+		}
+		.side > :not(.spots) {
+			grid-column: 1;
+		}
+		.spots {
+			grid-column: 2;
+			grid-row: 1 / span 3;
+			margin-top: 0;
 		}
 	}
 	figure {
 		margin: 0;
 	}
-	.frame {
-		position: relative;
-		aspect-ratio: 400 / 250;
+	.stack {
+		display: grid;
+		gap: var(--s-6);
+		min-width: 0;
 	}
-	.frame.tall {
-		aspect-ratio: 400 / 320;
-		max-width: 520px;
-	}
-	svg {
+	.photo img {
 		display: block;
 		width: 100%;
+		height: auto;
+		border-radius: var(--r-sm);
+		background: var(--hw-body);
+	}
+	.photo figcaption {
+		margin-top: var(--s-3);
+	}
+	.credit {
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
+	.credit a {
+		color: inherit;
+	}
+	.frame {
+		position: relative;
+	}
+	.frame.tall {
+		max-width: 560px;
+	}
+	.leads {
+		position: absolute;
+		inset: 0;
+		width: 100%;
 		height: 100%;
+		overflow: visible;
+		pointer-events: none;
 	}
-	.case {
-		fill: var(--sf);
-		stroke: var(--ln2);
+	.leads line {
+		vector-effect: non-scaling-stroke;
+		stroke-linecap: round;
 	}
-	.bar {
-		fill: var(--sf2);
+	.halo {
+		stroke: var(--sf);
+		stroke-width: 5;
 	}
-	.well {
-		fill: var(--sf2);
-		stroke: var(--ln);
+	.lead {
+		stroke: var(--acc);
+		stroke-width: 2;
 	}
-	.row {
-		fill: var(--ln);
+	.dot {
+		position: absolute;
+		translate: -50% -50%;
+		width: var(--s-3);
+		height: var(--s-3);
+		border-radius: 50%;
+		background: var(--acc);
+		box-shadow: 0 0 0 var(--ring-w-2) var(--sf);
+		pointer-events: none;
 	}
-	.row.on {
-		fill: var(--pp);
-	}
-	.slide {
-		fill: var(--chrome);
-	}
-	.slide.live {
-		stroke: var(--sky);
-		stroke-width: 3;
-	}
-	.words {
-		fill: var(--side-ink-strong);
-		opacity: 0.75;
-	}
-	.g1 {
-		fill: var(--ppsolid);
-	}
-	.g2 {
-		fill: var(--camsolid);
-	}
-	.g3 {
-		fill: var(--ink3);
-	}
-	.onsw {
-		fill: var(--ok);
-	}
-	.btn {
-		fill: var(--sf2);
-		stroke: var(--ln2);
-	}
-	.btn.live,
-	.mute {
-		fill: var(--live);
-		stroke: none;
-	}
-	.btn.next {
-		fill: var(--next);
-		stroke: none;
-	}
-	.solo {
-		fill: var(--warnbg);
-		stroke: var(--warn);
-	}
-	.scribble {
-		fill: var(--soundsolid);
-	}
-	.track {
-		fill: var(--ink3);
-	}
-	.cap {
-		fill: var(--ink2);
-	}
-	.ghost {
-		fill: var(--sf2);
-		opacity: 0.6;
-	}
-	.seg {
-		fill: var(--soundsolid);
-	}
-	.seg.off {
-		fill: var(--ln);
-	}
-
 	/* The numbered spots: 44px targets over the drawing. */
 	.spot {
 		position: absolute;
@@ -346,6 +296,13 @@
 		transition:
 			transform var(--dur-1) var(--press),
 			box-shadow var(--dur-2) var(--ease-out);
+	}
+	@media (max-width: 479.98px) {
+		.spot {
+			width: var(--s-8);
+			height: var(--s-8);
+			font-size: var(--t-sm);
+		}
 	}
 	.spot:active {
 		transform: scale(0.94);
