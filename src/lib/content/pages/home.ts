@@ -1,7 +1,7 @@
 // The public front door (/), as blocks (Nathan, 2026-12-09): "Crestview Media & Worship", three
-// teams as equals. The hero film, the three teams (#teams), the numbers (#numbers), what
-// volunteers say (#voices, off the page until leaders enter quotes), why it matters (#heart), a year of
-// pictures (#pictures), a first Sunday on any team (#first), questions (#questions) and the one
+// teams as equals. The hero film, the three teams (#teams), what
+// volunteers say (#voices, off the page until leaders enter quotes), why it matters (#heart), a
+// first Sunday on any team (#first), questions (#questions) and the one
 // form that asks which team first (#join). The AV story that was home lives at /av (av.ts); its
 // old addresses (/#jobs, /#sunday...) are forwarded there, so no block here may take one of the
 // ids in moved.ts AV_HASHES.
@@ -10,7 +10,6 @@ import type { PageMeta } from '#lib/blocks/types.js';
 import { BAND_JOBS, BAND_JOB_WORDS } from '../../band-jobs';
 import { tryHref } from '../involved';
 import { photos } from '../photos';
-import { momentItems } from './av';
 import { facts, step, stepsExtras } from './shared';
 
 export function homePage(): PageMeta {
@@ -91,18 +90,6 @@ export function homePage(): PageMeta {
 					}
 				]
 			},
-			{
-				id: 'numbers',
-				type: 'figures',
-				eyebrow: 'Room for you',
-				title: 'A team that keeps growing',
-				items: [
-					{ figure: 'trained', label: 'Trainings complete on the AV jobs' },
-					{ figure: 'learning', label: 'Trainings under way right now' },
-					{ figure: 'jobs', label: 'Jobs you could try across the teams' }
-				],
-				note: 'Counted from the rota, never a name. There is room for one more.'
-			},
 			// Off the page until a leader enters real quotes in the page editor: never write one here.
 			{
 				id: 'voices',
@@ -123,15 +110,6 @@ export function homePage(): PageMeta {
 				photos: [mediaRef(photos.sound), 'media:creative-lowlight-singer', 'media:life-vbs-23'].map(
 					(photo) => ({ photo })
 				)
-			},
-			{
-				id: 'pictures',
-				type: 'moments',
-				title: 'A year at Crestview',
-				items: momentItems(),
-				featured: 8,
-				layout: 'gallery',
-				index: 'show'
 			},
 			{
 				id: 'first',
