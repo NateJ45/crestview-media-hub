@@ -109,7 +109,7 @@
 		padding-inline: var(--s-2);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
 		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
 	}

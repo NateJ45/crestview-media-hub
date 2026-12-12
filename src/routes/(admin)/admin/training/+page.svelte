@@ -210,7 +210,7 @@
 								{#if col.key === 'name'}
 									{@const rota = data.profiles[t.name]}
 									{#if rota}<a
-											class="adm-rowname"
+											class="adm-rowname tap-hit"
 											href={`/admin/people/${encodeURIComponent(rota)}`}
 										>
 											{t.name}

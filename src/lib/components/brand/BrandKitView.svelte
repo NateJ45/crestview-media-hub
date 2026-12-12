@@ -672,7 +672,7 @@
 		padding-bottom: var(--s-2);
 		border-bottom: var(--ring-w-2) solid var(--ink);
 		font-size: var(--t-base);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-bold);
 	}
 	.eg ul,
 	.voice {

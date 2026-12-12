@@ -349,7 +349,7 @@
 					</dd>
 					<dt>Next on</dt>
 					<dd>
-						{#if nextOn}<a href={hrefFor('sundays')} data-sveltekit-reset="false">
+						{#if nextOn}<a class="tap-hit" href={hrefFor('sundays')} data-sveltekit-reset="false">
 								{longDate(nextOn.date)}
 							</a>{:else}Nothing on the rota yet{/if}
 					</dd>
