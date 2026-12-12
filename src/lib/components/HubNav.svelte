@@ -549,6 +549,7 @@
 		<ActingSwitch
 			children={page.data.linkedChildren}
 			acting={page.data.acting ?? null}
+			waiting={page.data.linkedWaiting ?? []}
 			guardianOnly={page.data.guardianOnly}
 		/>
 	{/if}

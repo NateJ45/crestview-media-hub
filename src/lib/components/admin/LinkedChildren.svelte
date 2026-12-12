@@ -76,6 +76,7 @@
 									id="gl-on-{a.id}"
 									name="onRota"
 									type="checkbox"
+									hint="Leave this off and their parent sees them greyed, Not on a rota yet, until a leader puts them on one."
 								/>
 							{/if}
 							<div class="btns">

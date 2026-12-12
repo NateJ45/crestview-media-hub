@@ -7,15 +7,18 @@ import { can, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
 import {
 	bandEnquiries,
 	enquiryIsBand,
+	contactKind,
 	enquiryJobLine,
+	enquiryTrainingJob,
 	getEnquiry,
 	listEnquiries,
 	moveEnquiry
 } from './enquiries.js';
+import { bringStates, placeOf, settleAllBringIns } from './bring-in.js';
 import { enquiriesFor } from './creative-desk.js';
 import { hubSends } from './mail.js';
-import { listPeople } from './db.js';
-import { enquiryTodos, livePlans } from './newcomer.js';
+import { listPeople, todayIso } from './db.js';
+import { enquiryTodos, livePlans, planDays } from './newcomer.js';
 
 /**
  * The board's data for this desk. The caller has checked `enquiries.read` for the desk, or
@@ -26,19 +29,46 @@ export async function enquiryBoard(locals: App.Locals, desk: LeaderTeam | 'band'
 	// What is still to do by hand. Matching an enquiry to the Roster needs rota.read as well.
 	// The three reads start together (docs/PERFORMANCE.md "Leaders area, 2026-12-05").
 	const matching = desk !== 'band' && can(locals.roles, 'rota.read', desk);
-	const [all, people, plans] = await Promise.all([
+	// The first Sunday's day, job and buddy pickers sit on the card itself (package 6 of the flow
+	// audit) for a leader who may plan one; they post to the person page's own `?/plan`.
+	const planning = matching && can(locals.roles, 'newcomers.manage');
+	// The worship board: catch up any waiting band or choir place first (someone brought in has
+	// signed in since), then read what "Bring them in" has done for each card.
+	const brings =
+		desk === 'band'
+			? settleAllBringIns(env.DB, env.BETTER_AUTH_SECRET ?? '').then(() => bringStates(env.DB))
+			: null;
+	const [all, people, plans, days, brought] = await Promise.all([
 		listEnquiries(env.DB, { limit: 200 }),
 		matching ? listPeople(env.DB) : null,
-		matching ? livePlans(env.DB) : null
+		matching ? livePlans(env.DB) : null,
+		planning ? planDays(env.DB, todayIso()) : null,
+		brings
 	]);
 	const rows = desk === 'band' ? bandEnquiries(all) : enquiriesFor(all, desk);
 	const todos = people && plans ? enquiryTodos(rows, people, plans) : null;
+	const onRota = (people ?? [])
+		.filter((p) => p.status === 'On rota')
+		.map((p) => p.rota)
+		.sort((x, y) => x.localeCompare(y));
 	return {
 		desk,
+		firstSunday: days ? { days, onRota } : null,
 		// The email to the leaders needs the hub's sender (mail.ts).
 		emailOn: hubSends(env),
 		enquiries: rows.map((e) => ({
 			todo: todos?.get(e.id) ?? null,
+			plan: plans?.find((p) => p.person === todos?.get(e.id)?.rota) ?? null,
+			suggested: enquiryTrainingJob(e),
+			// The worship board's "Bring them in": where they asked to go, what is done, and whether
+			// the leader must add an address (a phone sign-up). Null on the AV and Creative boards.
+			bring: brought
+				? {
+						place: placeOf(e),
+						done: brought.get(e.id) ?? null,
+						needsEmail: contactKind(e.contact) !== 'email'
+					}
+				: null,
 			id: String(e.id),
 			stage: e.stage,
 			name: e.name,

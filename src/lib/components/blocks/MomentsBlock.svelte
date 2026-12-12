@@ -163,7 +163,13 @@
 
 {#if block.layout === 'gallery'}
 	{@const tiles = galleryMoments(plan.moments)}
-	{#if tiles.length}<MomentsGallery id={block.id} title={block.title} {tiles} {joined} />{/if}
+	{#if tiles.length}<MomentsGallery
+			id={block.id}
+			title={block.title}
+			{tiles}
+			{joined}
+			indexed={block.index === 'show'}
+		/>{/if}
 {:else if block.layout === 'strip'}
 	{#if strip.length}
 		<section

@@ -106,3 +106,10 @@ export const HOW_NOTE_MAX = 500;
 export const HOW_ASK_DAYS = 28;
 /** The coordinators' "New people" view covers this many days. */
 export const NEW_DAYS = 56;
+
+/**
+ * Where a person's First Sunday block is: the Care tab of their page. The block renders only on
+ * that tab, so a bare `#first-sunday` opened Overview and found nothing (flow audit, AV leader 1).
+ */
+export const firstSundayHref = (rota: string) =>
+	`/admin/people/${encodeURIComponent(rota)}?tab=care#first-sunday`;

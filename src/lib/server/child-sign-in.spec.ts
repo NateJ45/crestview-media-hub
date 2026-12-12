@@ -295,3 +295,25 @@ describe('a live link counts as under 18 for chat', () => {
 		expect(await isMinorNow(db, 'Sam Lee')).toBe(false);
 	});
 });
+
+describe('an outside guardian whose first child is on no rota yet (flow audit package 6)', () => {
+	it('lands on the child who has a hub, and the waiting child does not lock them out', async () => {
+		person('Ash Lee', 'Not on rota', '', 'outside@example.test');
+		await link('email', 'Ash Lee');
+		await link('email', 'Sam Lee');
+		const r = await requestSignIn(deps(), {
+			email: 'outside@example.test',
+			next: '/my',
+			shared: false
+		});
+		expect(r.ok).toBe(true);
+		const h = await signedIn('outside@example.test');
+		const v = await resolveViewer(auth, db, h, '');
+		expect(v).toMatchObject({ rota: 'Sam Lee', guardianOnly: true });
+		for (const t of ['people', 'av_people'])
+			db.raw.prepare(`UPDATE ${t} SET status = 'Not on rota' WHERE rota = 'Sam Lee'`).run();
+		const none = await resolveViewer(auth, db, h, '');
+		expect(none?.rota).not.toBe('Sam Lee');
+		expect(none?.rota).not.toBe('Ash Lee');
+	});
+});

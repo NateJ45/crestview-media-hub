@@ -69,9 +69,18 @@ export async function resolveViewer(
 	let child: string | null = null;
 	const chosen = await actingFor(db, session.session.id);
 	if (chosen) child = children.find((c) => c.toLowerCase() === chosen.toLowerCase()) ?? null;
-	if (!child && who.guardianOnly) child = children[0];
-	if (!child) return own;
-	const theirs = await accessForChild(db, child, adminEmails);
+	let theirs = child ? await accessForChild(db, child, adminEmails) : null;
+	// A guardian-only sign-in with no usable choice looks at the first child who has a hub: a child
+	// on no rota yet is greyed in the switch, never the reason a parent cannot get in at all
+	// (package 6 of the flow audit).
+	if (!theirs && who.guardianOnly) {
+		for (const c of children) {
+			if (c === child) continue;
+			theirs = await accessForChild(db, c, adminEmails);
+			if (theirs) break;
+		}
+	}
+	if (!child && !theirs) return own;
 	if (!theirs) {
 		// The child is off the Roster or off every rota: nothing to look at.
 		return who.guardianOnly ? null : own;

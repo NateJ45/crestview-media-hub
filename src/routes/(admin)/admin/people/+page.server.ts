@@ -8,6 +8,7 @@ import { rosterData } from '#lib/server/admin-data.js';
 import { minorsNow } from '#lib/server/minors.js';
 import { peopleList } from '#lib/server/people-profile.js';
 import { getMeta } from '#lib/server/db.js';
+import { enquiryPrefill, getEnquiry } from '#lib/server/enquiries.js';
 import { requireCan } from '#lib/server/guards.js';
 import { rosterActions } from '#lib/server/roster-setup-route.js';
 import { requestPull } from '#lib/server/sync.js';
@@ -16,15 +17,27 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
-	const [roster, meta, training, minors] = await Promise.all([
+	// "Add <name> to the Roster" from an enquiry card: only its number is in the address; the name,
+	// email and jobs are read here, for a leader who may read enquiries (package 6 of the flow audit).
+	const fromId = Number(url.searchParams.get('from') ?? '');
+	const fromEnquiry =
+		Number.isInteger(fromId) &&
+		fromId > 0 &&
+		can(locals.roles, 'roster.edit') &&
+		(can(locals.roles, 'enquiries.read', 'av') || can(locals.roles, 'enquiries.read', 'creative'))
+			? getEnquiry(env.DB, fromId).then((e) => (e ? enquiryPrefill(e) : null))
+			: null;
+	const [roster, meta, training, minors, prefill] = await Promise.all([
 		rosterData(env.DB),
 		getMeta(env.DB),
 		peopleList(env.DB, { all: true }),
 		// How many are under 18, for the chip (minors.read only; null hides it).
-		can(locals.roles, 'minors.read') ? minorsNow(env.DB) : null
+		can(locals.roles, 'minors.read') ? minorsNow(env.DB) : null,
+		fromEnquiry
 	]);
 	return {
 		...roster,
+		prefill,
 		training,
 		under18: minors ? minors.size : null,
 		canEdit: can(locals.roles, 'roster.edit'),

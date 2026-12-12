@@ -2,8 +2,9 @@
 	// The enquiry's record beside the board: the only place its contact details appear.
 	import { Button, DetailPanel } from '../ui/index.js';
 	import EnquiryTodo from './EnquiryTodo.svelte';
+	import BringIn from './BringIn.svelte';
 	import { contactHref } from '#lib/contact-link.js';
-	import type { EnquiryTodo as Todo } from '#lib/server/newcomer.js';
+	import type { EnquiryTodo as Todo, ShadowPlan } from '#lib/server/newcomer.js';
 
 	let {
 		open = $bindable(false),
@@ -17,6 +18,10 @@
 		emailed,
 		question = null,
 		todo = null,
+		plan = null,
+		suggested = null,
+		firstSunday = null,
+		bring = null,
 		next = null,
 		closed = false,
 		busy = false,
@@ -32,6 +37,18 @@
 		problem?: string;
 		onmove?: (to: string) => void;
 		todo?: Todo | null;
+		/** Their first Sunday, once they are on the Roster and one is planned. */
+		plan?: ShadowPlan | null;
+		/** The training job they ticked first ("camera"), to start the Watching picker on. */
+		suggested?: string | null;
+		/** The days and buddies to pick from; null when this leader may not plan a first Sunday. */
+		firstSunday?: { days: string[]; onRota: string[] } | null;
+		/** The worship board's "Bring them in" (Joined cards only); null elsewhere. */
+		bring?: {
+			place: 'band' | 'choir' | 'both';
+			done: { place: 'band' | 'choir' | 'both'; placed: boolean } | null;
+			needsEmail: boolean;
+		} | null;
 		/** The enquiry's number, for the Roster link only. */
 		id?: string;
 		open?: boolean;
@@ -91,7 +108,10 @@
 		<dd>{emailed === 'sent' ? 'Sent' : emailed === 'failed' ? 'Not sent' : 'Not tried'}</dd>
 	</dl>
 	{#if problem}<p class="adm-problem" role="alert">{problem}</p>{/if}
-	{#if todo}<EnquiryTodo {todo} links enquiryId={id} />{/if}
+	{#if bring}<BringIn {id} {name} {...bring} />{/if}
+	{#if todo}
+		<EnquiryTodo {todo} links enquiryId={id} {name} {plan} {suggested} {firstSunday} />
+	{/if}
 </DetailPanel>
 
 <style>

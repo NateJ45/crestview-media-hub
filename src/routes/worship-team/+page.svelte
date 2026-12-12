@@ -145,6 +145,23 @@
 		</div>
 
 		<div class="rail">
+			{#if (data.signups ?? []).length}
+				{@const fresh = (data.signups ?? []).length}
+				<!-- Sign-ups for a leader with no Worship Needs you (flow audit package 6). -->
+				<Card
+					title="Band needs you"
+					label="New band and choir sign-ups"
+					link={{ href: '/admin/worship/band/enquiries', label: 'Sign-ups' }}
+				>
+					<ul class="ui-list">
+						<ListRow
+							title={`${fresh} new sign-up${fresh === 1 ? '' : 's'}`}
+							meta={[...new Set((data.signups ?? []).map((x) => x.jobs))].join('. ')}
+							href="/admin/worship/band/enquiries"
+						/>
+					</ul>
+				</Card>
+			{/if}
 			<Card
 				title="Worship news"
 				figure={data.news.unread ? `${data.news.unread} new` : undefined}

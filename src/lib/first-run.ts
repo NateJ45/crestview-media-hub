@@ -26,7 +26,7 @@ export const minutesWord = (n: number) => `${n} min`;
 /** Remembered the same way but shown on their own card, not on Get set up: `churchfront` is
  *  the Churchfront card on My Sundays (gone once the person says they have joined), and
  *  `install-hint` is the one line about putting the hub on your phone, once put away, and
- *  `pack` is "Read the First Sunday pack" on the newcomer's Getting started card, and the
+ *  `pack` is "Read the First Sunday pack" on a newcomer's Get set up card, and the
  *  `setup-*` ids are the coordinator "Switching it on" cards put away with "Not now"
  *  (src/lib/setup-steps.ts). */
 export const EXTRA_STEPS = ['churchfront', 'install-hint', 'pack', ...SETUP_CARD_IDS] as const;

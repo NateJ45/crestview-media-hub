@@ -17,7 +17,9 @@ export const welcomeTours: Tour[] = [
 				title: 'Your Sundays',
 				body: 'This is home. Every Sunday you are down for is listed here.',
 				place: 'right',
-				narrow: { place: 'top' }
+				narrow: { place: 'top' },
+				// Not for someone with no Sunday yet (flow audit package 6): it would promise a list.
+				needs: 'next-sunday'
 			},
 			{
 				target: 'next-sunday',

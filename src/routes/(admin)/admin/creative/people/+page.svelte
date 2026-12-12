@@ -14,6 +14,7 @@
 		DataTable,
 		EmptyState,
 		Field,
+		ListRow,
 		Sheet,
 		TrainingChip,
 		type Column
@@ -81,6 +82,16 @@
 			);
 		});
 
+	// On the team through Roles or a mark but not on Roster S: the same write "Add someone" makes.
+	const putOn = (p: Person) =>
+		say(async () => {
+			await bandPost(BASE, 'rota', { name: p.rota, on: 'yes' });
+			ok(
+				`${p.rota} is on the Creative rota.`,
+				async () => void (await bandPost(BASE, 'rota', { name: p.rota, on: 'no' }))
+			);
+		});
+
 	const levelOf = (v: string): 'trained' | 'learning' | 'none' => {
 		const t = v.trim().toLowerCase();
 		return t === 'trained' ? 'trained' : t.startsWith('training') ? 'learning' : 'none';
@@ -105,7 +116,9 @@
 		[
 			`${p.served} Sundays in the last year, ${p.ahead} ahead`,
 			p.lastServed ? `last ${fmtDay(p.lastServed)}` : '',
-			p.onAv ? 'also on the AV rota' : ''
+			p.onAv ? 'also on the AV rota' : '',
+			// On the team through Roles or a Photo or Video mark, not the Creative rota itself.
+			p.onRota ? '' : `on the team by ${p.why.map((w) => w.toLowerCase()).join(' and ')}`
 		]
 			.filter(Boolean)
 			.join(', ');
@@ -192,7 +205,7 @@
 
 <AdminHeader>
 	{#snippet meta()}
-		<span class="adm-meta">{data.people.length} on the Creative rota</span>
+		<span class="adm-meta">{data.people.length} on the Creative team</span>
 	{/snippet}
 	{#snippet actions()}
 		{#if data.canRoster}
@@ -243,13 +256,13 @@
 		{columns}
 		rows={data.people}
 		rowKey={(p) => p.rota}
-		caption="The Creative rota"
+		caption="The Creative team"
 		rowmenu={(p) => [
 			[
 				...(canSign(p)
 					? [{ label: 'Sign off a step', icon: 'check' as const, onselect: () => openSign(p) }]
 					: []),
-				...(data.canRoster
+				...(data.canRoster && p.onRota
 					? [
 							{
 								label: 'Take off the Creative rota',
@@ -257,6 +270,9 @@
 								onselect: () => takeOff(p)
 							}
 						]
+					: []),
+				...(data.canRoster && !p.onRota
+					? [{ label: 'Add to the Creative rota', icon: 'plus' as const, onselect: () => putOn(p) }]
 					: [])
 			]
 		]}
@@ -305,16 +321,20 @@
 					Sign off<span class="visually-hidden">, {p.rota}</span>
 				</Button>
 			{/if}
-			{#if data.canRoster}
+			{#if data.canRoster && p.onRota}
 				<Button type="button" variant="quiet" size="sm" onclick={() => takeOff(p)}>
 					Take off<span class="visually-hidden">, {p.rota}, off the Creative rota</span>
+				</Button>
+			{:else if data.canRoster}
+				<Button type="button" variant="quiet" size="sm" onclick={() => putOn(p)}>
+					Add to the rota<span class="visually-hidden">, {p.rota}, the Creative rota</span>
 				</Button>
 			{/if}
 		{/snippet}
 	</DataTable>
 {:else}
-	<Card title="The Creative rota">
-		<EmptyState title="Nobody is on the Creative rota yet" icon="team" kind="first">
+	<Card title="The Creative team">
+		<EmptyState title="Nobody is on the Creative team yet" icon="team" kind="first">
 			Add someone from the AV Roster, or someone new for Creative only.
 			{#snippet action()}
 				{#if data.canRoster}
@@ -324,6 +344,20 @@
 				{/if}
 			{/snippet}
 		</EmptyState>
+	</Card>
+{/if}
+
+{#if data.offRoster.length}
+	<Card title="On the team, not on the Roster yet">
+		<p class="adm-meta">
+			Added to Creative on Roles but with no Roster row, so they cannot be put on a Sunday yet. Add
+			them with "Add someone" (someone new for Creative only).
+		</p>
+		<ul class="ui-list">
+			{#each data.offRoster as o, i (o.name + i)}
+				<ListRow title={o.name} meta="Creative team on Roles" />
+			{/each}
+		</ul>
 	</Card>
 {/if}
 
