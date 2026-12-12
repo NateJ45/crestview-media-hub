@@ -46,7 +46,14 @@ describe('leaders lead from their own workspace', () => {
 
 	it('gives the Lead group only the destinations that run a team, in their own words', () => {
 		const av = leadGroups(coordinator, 'av');
-		expect(av.map((g) => g.key)).toEqual(['today', 'schedule', 'people', 'academy', 'insights']);
+		expect(av.map((g) => g.key)).toEqual([
+			'today',
+			'schedule',
+			'people',
+			'academy',
+			'booth',
+			'insights'
+		]);
 		expect(av[0].label).toBe(LEAD_LABELS.today);
 		// One rota page: Plan Sundays opens the full rota in edit mode; its tabs stay in /admin.
 		expect(av.find((g) => g.key === 'schedule')?.href).toBe(PLAN_SUNDAYS);
