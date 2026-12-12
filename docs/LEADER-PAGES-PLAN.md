@@ -321,10 +321,24 @@ after each one.
 5. **Booth, Content, Insights and Setup.** Gear with Faults and Help cards into the AV Lead group;
    Report with Stream; Hub use; Licences out of "More"; the Hub settings editor renamed.
 
-## Open question for Nathan
+## Overnight summary for Nathan (2026-12-11)
 
-- The two Schedule desks merge into the full rota's Edit switch: is there anything on
-  `/admin/schedule` you still use that `/my/rota?edit=1` does not show?
+All five steps are built: PRs 789 (Today), 793 (Schedule), 796 (People), 799 (Academy and Band)
+and the step 5 PR (Booth, Insights, Setup). An AV leader now sees about 26 places instead of 73:
+Today 4, Schedule 3, People 4, Academy 3, Booth 1, Content 4, Insights 4, Setup 3. Old addresses
+answer 308 to their new home.
+
+Decided by Claude overnight, please check:
+
+- **Order and songs was not built.** Worship documents, the usual order and the song log stay in
+  Schedule, All content and Licensing. Church staff (`viewer`) and editors open them but have no
+  Worship workspace, so a Worship-only destination would have taken them out of their menus.
+- **Band sign-ups stay on the band desk** (now a view of Band people) instead of joining the one
+  Enquiries board, so a worship leader still reaches them from the Worship Lead group.
+- **The old Schedule pages still draw the desk for someone `/my/rota` turns away** (a pastor who may
+  read the rota), so that view stays reachable; everyone else is redirected.
+- **A `?team=creative` link** (the Creative leaders' email) opens Creative's cards inside whatever
+  frame the person is in.
 
 ## Status
 
