@@ -202,14 +202,38 @@ export async function runAddPerson(
 		'name'
 	);
 	if (!r.ok) return r;
-	await refreshQuietly(deps);
 	const shown = r.rota ?? name;
+	// "Put them on the Creative rota" (an enquiry that asked for Photo or Video): Roster S, the
+	// same write the Creative People page makes, with `expected` empty as a new row has it.
+	let creative = '';
+	if (form.has('creativeRota') && r.rota) {
+		const c = await send(
+			deps,
+			by,
+			{
+				action: 'setRosterField',
+				by,
+				name: r.rota,
+				field: 'creativeRota',
+				value: CREATIVE_ROTA_YES,
+				expected: ''
+			},
+			{ name: r.rota, field: 'creativeRota', value: CREATIVE_ROTA_YES },
+			ROSTER_FIELD_WORDS.creativeRota,
+			'creativeRota'
+		);
+		creative = c.ok
+			? ' They are on the Creative rota too.'
+			: ' The Creative rota did not take them: add them on the Creative People page.';
+	}
+	await refreshQuietly(deps);
 	return {
 		ok: true,
 		rota: shown,
-		message: onRota
-			? `${shown} is on the Roster and on the rota. Their Training row is ready.`
-			: `${shown} is on the Roster, not on the rota yet. Open Edit to put them on it.`
+		message:
+			(onRota
+				? `${shown} is on the Roster and on the rota. Their Training row is ready.`
+				: `${shown} is on the Roster, not on the rota yet. Open Edit to put them on it.`) + creative
 	};
 }
 

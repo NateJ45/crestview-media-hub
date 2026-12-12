@@ -51,6 +51,8 @@ export type ForYouKind =
 	| 'cant'
 	| 'open-jobs'
 	| 'enquiry'
+	// A new band or choir sign-up, for the worship leaders (band.enquiries). Not a coordinator mark.
+	| 'band-signup'
 	| 'email-failed'
 	| 'signoff'
 	| 'open-offer'
@@ -173,6 +175,7 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	cant: coord('requests', 'answer', 'user', 'warn', 'Needs cover', true),
 	'open-jobs': coord('schedule', 'heads', 'calendar', 'warn', 'Open jobs'),
 	enquiry: coord('requests', 'answer', 'user', 'sound', 'Enquiry'),
+	'band-signup': meta('requests', 'answer', 'user', 'pp', 'Sign-up'),
 	'email-failed': coord('requests', 'answer', 'alert', 'warn', 'Email not sent', true),
 	signoff: coord('requests', 'answer', 'route', 'cam', 'Sign-off due'),
 	'open-offer': coord('requests', 'answer', 'plus', 'acc', 'Offer'),
@@ -313,6 +316,7 @@ const URGENT: readonly ForYouKind[] = [
 	'swap-approve',
 	'email-failed',
 	'enquiry',
+	'band-signup',
 	'open-offer',
 	'signoff'
 ];

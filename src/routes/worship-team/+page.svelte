@@ -133,18 +133,28 @@
 		</div>
 
 		<div class="rail">
-			{#if data.bandLead}
-				{@const bl = data.bandLead}
-				{@const waiting = bl.short.length + bl.declines + bl.offers + bl.swaps}
+			{#if data.bandLead || data.signups.length}
+				{@const bl = data.bandLead ?? { short: [], declines: 0, offers: 0, swaps: 0 }}
+				{@const fresh = data.signups.length}
+				{@const waiting = bl.short.length + bl.declines + bl.offers + bl.swaps + fresh}
 				<!-- The leaders' band card: what is waiting, each row a link to the band desk, and the
 				     desk itself in the header (one link, no dotted run). Calm when nothing waits. -->
 				<Card
 					title={waiting ? 'Band needs you' : 'Band rota'}
 					label="What the band rota needs"
-					link={{ href: '/admin/worship/band', label: 'Band desk' }}
+					link={data.bandLead
+						? { href: '/admin/worship/band', label: 'Band desk' }
+						: { href: '/admin/worship/band/enquiries', label: 'Sign-ups' }}
 				>
 					{#if waiting}
 						<ul class="ui-list">
+							{#if fresh}
+								<ListRow
+									title={`${fresh} new sign-up${fresh === 1 ? '' : 's'}`}
+									meta={[...new Set(data.signups.map((x) => x.jobs))].join('. ')}
+									href="/admin/worship/band/enquiries"
+								/>
+							{/if}
 							{#each bl.short as r (r.date + r.kind + r.name)}
 								<ListRow
 									title={shortDay(r.date)}
@@ -177,7 +187,7 @@
 								(keys, acoustic guitar or organ) to count as a band.
 							</p>
 						{/if}
-					{:else}
+					{:else if data.bandLead}
 						<p class="calm-note">Every band Sunday in the next eight weeks has what it needs.</p>
 					{/if}
 				</Card>

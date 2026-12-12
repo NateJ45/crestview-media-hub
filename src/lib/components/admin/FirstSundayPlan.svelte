@@ -16,8 +16,14 @@
 		plan,
 		days,
 		buddies,
-		suggested = 'sound'
+		suggested = 'sound',
+		base = '',
+		plain = false
 	}: {
+		/** The person page the form posts to, when it sits elsewhere (an enquiry card): `/admin/people/Avery`. */
+		base?: string;
+		/** No card around it: the day, job and buddy pickers alone, for inside a detail panel. */
+		plain?: boolean;
 		person: string;
 		plan: ShadowPlan | null;
 		days: string[];
@@ -48,88 +54,100 @@
 	let offBusy = $state(false);
 </script>
 
-<div id="first-sunday" class="anchor">
-	<Card tour="person-first-sunday" title="First Sunday">
-		{#snippet action()}
-			{#if plan}
-				<Badge tone={plan.buddy ? 'ok' : 'warn'} dot>
-					{plan.buddy ? 'Day and buddy set' : 'Needs a buddy'}
-				</Badge>
-			{:else}
-				<Badge tone="neutral" dot>No day yet</Badge>
-			{/if}
-		{/snippet}
-		{#if plan}
-			<p class="now" in:rise>
-				<Icon name="calendar" size={20} />
-				<span>
-					<strong>{longDate(plan.date)}</strong>, watching {TRAINING_INFO[plan.job].job}{plan.buddy
-						? `, with ${plan.buddy}`
-						: ''}.
-				</span>
+{#snippet body()}
+	{#if plan}
+		<p class="now" in:rise>
+			<Icon name="calendar" size={20} />
+			<span>
+				<strong>{longDate(plan.date)}</strong>, watching {TRAINING_INFO[plan.job].job}{plan.buddy
+					? `, with ${plan.buddy}`
+					: ''}.
+			</span>
+		</p>
+	{/if}
+	{#if plan?.howAt && plan.feel}
+		<div class="how" in:rise>
+			<p>
+				<Icon name="heart" size={20} /><strong>
+					How was it? {plan.feel} of 5, {feelWords(plan.feel)}
+				</strong>
 			</p>
-		{/if}
-		{#if plan?.howAt && plan.feel}
-			<div class="how" in:rise>
-				<p>
-					<Icon name="heart" size={20} /><strong>
-						How was it? {plan.feel} of 5, {feelWords(plan.feel)}
-					</strong>
-				</p>
-				{#if plan.howNote}<p class="note">{plan.howNote}</p>{/if}
-			</div>
-		{/if}
+			{#if plan.howNote}<p class="note">{plan.howNote}</p>{/if}
+		</div>
+	{/if}
+	<form
+		class="form"
+		method="POST"
+		action="{base}?/plan"
+		use:busyEnhance={{ toast: true, reset: false, busy: (b) => (busy = b) }}
+	>
+		<Field
+			type="select"
+			id="fs-date"
+			name="date"
+			label="Day"
+			bind:value={date}
+			options={dayOptions}
+		/>
+		<Field
+			type="select"
+			id="fs-job"
+			name="job"
+			label="Watching"
+			bind:value={job}
+			options={TRAINING_JOBS.map((j) => ({ value: j, label: TRAINING_INFO[j].job }))}
+		/>
+		<Field
+			type="select"
+			id="fs-buddy"
+			name="buddy"
+			label="Buddy"
+			bind:value={buddy}
+			options={[
+				{ value: '', label: 'Not picked yet' },
+				...buddies.map((b) => ({ value: b, label: b }))
+			]}
+		/>
+		<div class="go"><Button type="submit" icon="check" {busy}>Save the day</Button></div>
+	</form>
+	{#if plan}
 		<form
-			class="form"
 			method="POST"
-			action="?/plan"
-			use:busyEnhance={{ toast: true, reset: false, busy: (b) => (busy = b) }}
+			action="{base}?/cancelPlan"
+			use:busyEnhance={{ toast: true, busy: (b) => (offBusy = b) }}
 		>
-			<Field
-				type="select"
-				id="fs-date"
-				name="date"
-				label="Day"
-				bind:value={date}
-				options={dayOptions}
-			/>
-			<Field
-				type="select"
-				id="fs-job"
-				name="job"
-				label="Watching"
-				bind:value={job}
-				options={TRAINING_JOBS.map((j) => ({ value: j, label: TRAINING_INFO[j].job }))}
-			/>
-			<Field
-				type="select"
-				id="fs-buddy"
-				name="buddy"
-				label="Buddy"
-				bind:value={buddy}
-				options={[
-					{ value: '', label: 'Not picked yet' },
-					...buddies.map((b) => ({ value: b, label: b }))
-				]}
-			/>
-			<div class="go"><Button type="submit" icon="check" {busy}>Save the day</Button></div>
+			<Button type="submit" variant="quiet" busy={offBusy}>
+				Take {person}'s day off the plan
+			</Button>
 		</form>
-		{#if plan}
-			<form
-				method="POST"
-				action="?/cancelPlan"
-				use:busyEnhance={{ toast: true, busy: (b) => (offBusy = b) }}
-			>
-				<Button type="submit" variant="quiet" busy={offBusy}>
-					Take {person}'s day off the plan
-				</Button>
-			</form>
-		{/if}
-		<p class="hint">Kept in the hub only. Nobody is emailed and the Sheet does not change.</p>
-	</Card>
-</div>
+	{/if}
+	<p class="hint">Kept in the hub only. Nobody is emailed and the Sheet does not change.</p>
+{/snippet}
+
+{#if plain}
+	<div class="plain">{@render body()}</div>
+{:else}
+	<div id="first-sunday" class="anchor">
+		<Card tour="person-first-sunday" title="First Sunday">
+			{#snippet action()}
+				{#if plan}
+					<Badge tone={plan.buddy ? 'ok' : 'warn'} dot>
+						{plan.buddy ? 'Day and buddy set' : 'Needs a buddy'}
+					</Badge>
+				{:else}
+					<Badge tone="neutral" dot>No day yet</Badge>
+				{/if}
+			{/snippet}
+			{@render body()}
+		</Card>
+	</div>
+{/if}
 
 <style>
+	.plain {
+		display: grid;
+		gap: var(--s-3);
+	}
 	.anchor {
 		scroll-margin-top: calc(var(--rail-top, 0px) + var(--gutter));
 	}

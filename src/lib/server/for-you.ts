@@ -46,6 +46,7 @@ import { creativeCants } from './creative-desk.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { courseVisibleTo, liveCourses } from './courses.js';
 import { ENQUIRY_JOB_WORDS, enquiryTeams, type EnquiryJob } from './enquiries.js';
+import { worshipSignups } from './bring-in.js';
 import { meetingsFor, personalReader, rsvpsFor } from './meetings.js';
 import { listShoots } from './shoots.js';
 import { shootReminderRows } from './shoot-reminders.js';
@@ -990,6 +991,23 @@ const newEnquiries: ForYouSource = {
 	}
 };
 
+// A new worship sign-up (band or choir), for the worship leaders: the board they answer it on.
+// Counts and jobs only, never the name or contact (bring-in.ts worshipSignups).
+const newSignups: ForYouSource = {
+	kind: 'band-signup',
+	cap: 'band.enquiries',
+	async load(db) {
+		return (await worshipSignups(db)).map((r) => ({
+			kind: 'band-signup' as const,
+			key: `band-signup:${r.id}`,
+			at: r.at,
+			title: 'Someone would like to join the worship team',
+			detail: `Interested in: ${r.jobs}`,
+			href: '/admin/worship/band/enquiries'
+		}));
+	}
+};
+
 const emailFailed: ForYouSource = {
 	kind: 'email-failed',
 	cap: 'enquiries.read',
@@ -1423,6 +1441,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	openJobs,
 	signOffsDue,
 	newEnquiries,
+	newSignups,
 	emailFailed,
 	openOffers,
 	openAsks,

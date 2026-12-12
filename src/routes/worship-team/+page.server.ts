@@ -20,6 +20,7 @@ import { eventTimeWords } from '#lib/events.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { bandWho } from '#lib/server/band-route.js';
+import { worshipSignups } from '#lib/server/bring-in.js';
 import { buildTree, listPages } from '#lib/server/wiki.js';
 import { firstName, loadWorshipSunday } from '#lib/server/worship-view.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
@@ -51,6 +52,11 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	// A worship lead has no /admin Needs you page, so the band's open work shows here instead:
 	// services short of a leader or the minimum band, and what the band has asked of them.
 	const canBand = can(locals.roles, 'band.manage') && bandOn(await getHubSettings(env.DB));
+	// New band and choir sign-ups (always public, so never behind `bandRota`): a count and their
+	// jobs only, for the leaders who answer them (flow audit package 6).
+	const signups = can(locals.roles, 'band.enquiries')
+		? (await worshipSignups(env.DB)).map((r) => ({ id: r.id, jobs: r.jobs }))
+		: [];
 	const bandLead = canBand
 		? await Promise.all([
 				bandForQueue(env.DB, true, today, addDays(today, 21)),
@@ -123,6 +129,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	return {
 		// Not `sunday`: the root layout already carries that name (the public Sunday card).
 		bandLead,
+		signups,
 		bandWeek,
 		playlists,
 		mineBand,

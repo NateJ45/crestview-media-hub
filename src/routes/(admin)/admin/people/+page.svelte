@@ -352,6 +352,7 @@
 	let nEmail = $state('');
 	let nServices = $state('Both');
 	let nOn = $state(false);
+	let nCreative = $state(false);
 	let addProblem = $state<{ field?: string; message: string } | null>(null);
 	let addTouched = $state(false);
 	const addErr = (f: string) =>
@@ -368,9 +369,23 @@
 		nName = nEmail = '';
 		nServices = 'Both';
 		nOn = false;
+		nCreative = false;
 		addProblem = null;
 		adding = true;
 	}
+	// "Add <name> to the Roster" on an enquiry card (?from=<number>): the sheet opens once, filled
+	// with what the enquiry already holds, so nothing is retyped (package 6 of the flow audit).
+	const prefill = $derived(data.canEdit ? data.prefill : null);
+	let prefilled = $state('');
+	$effect(() => {
+		if (!prefill || prefilled === prefill.id) return;
+		prefilled = prefill.id;
+		openAdd();
+		nName = prefill.name;
+		nEmail = prefill.email;
+		nOn = prefill.ready && !!prefill.email;
+		nCreative = prefill.creative;
+	});
 </script>
 
 <!-- The one filled primary: docks by the thumb on a phone, at the right of the title from 640px. -->
@@ -619,6 +634,13 @@
 				/>
 				{@render stale('email')}
 			</FieldGroup>
+			{#if prefill && prefilled === prefill.id}
+				<p class="from">
+					From their Try a Sunday form: {prefill.jobs}.{prefill.email
+						? ''
+						: ' They gave a phone number, so add their email to let them sign in.'}
+				</p>
+			{/if}
 			<FieldGroup label="What they serve on">
 				<FieldRow>
 					<Field
@@ -740,6 +762,13 @@
 					hint="For the weekly email, and how they sign in to the hub. Phone numbers are added in the Sheet."
 				/>
 			</FieldGroup>
+			{#if prefill && prefilled === prefill.id}
+				<p class="from">
+					From their Try a Sunday form: {prefill.jobs}.{prefill.email
+						? ''
+						: ' They gave a phone number, so add their email to let them sign in.'}
+				</p>
+			{/if}
 			<FieldGroup label="What they serve on">
 				<Field
 					label="Services"
@@ -757,6 +786,16 @@
 					bind:checked={nOn}
 					hint="Leave this off and they are added as Not on rota: on the Roster, but not scheduled or emailed yet."
 				/>
+				{#if nCreative || prefill?.creative}
+					<Field
+						label="Put them on the Creative rota"
+						id="ra-creative"
+						name="creativeRota"
+						type="checkbox"
+						bind:checked={nCreative}
+						hint="For Photo and Video Sundays. They show on the Creative team list straight away."
+					/>
+				{/if}
 			</FieldGroup>
 		</form>
 		{#snippet footer()}
@@ -782,5 +821,10 @@
 	.line {
 		display: block;
 		font-size: var(--t-sm);
+	}
+	.from {
+		margin: 0;
+		font-size: var(--t-sm);
+		color: var(--ink2);
 	}
 </style>
