@@ -692,3 +692,72 @@ export const EMOJI_GROUPS: readonly EmojiGroup[] = [
 		]
 	}
 ];
+
+/** Base emoji that take a skin tone modifier: hands, gestures and people (single code points). */
+const TONE_BASES = new Set(
+	[
+		'👋',
+		'🤚',
+		'🖐',
+		'✋',
+		'👌',
+		'🤌',
+		'✌',
+		'🤞',
+		'🤘',
+		'🤙',
+		'👉',
+		'👆',
+		'☝',
+		'👍',
+		'👎',
+		'👊',
+		'🤛',
+		'👏',
+		'🙌',
+		'👐',
+		'🤲',
+		'🙏',
+		'💅',
+		'🤳',
+		'💪',
+		'🦶',
+		'👂',
+		'👶',
+		'🧒',
+		'👧',
+		'🧑',
+		'👨',
+		'🧔',
+		'🧓',
+		'👵',
+		'🙍',
+		'🙅',
+		'🙆',
+		'🙋',
+		'🧏',
+		'🤦',
+		'🤷'
+	] // raw-ok: data list
+);
+
+/** Whether this emoji can wear a skin tone. */
+export function takesTone(ch: string): boolean {
+	return TONE_BASES.has(ch.replace(/\uFE0F/g, ''));
+}
+
+/** The emoji with skin tone 1 to 5 applied (0, or an emoji that takes none, comes back as is). */
+export function withTone(ch: string, tone: number): string {
+	if (tone < 1 || tone > 5 || !takesTone(ch)) return ch;
+	return ch.replace(/\uFE0F/g, '') + String.fromCodePoint(0x1f3fa + tone);
+}
+
+/** Swatch colours for the six tone choices, in order (0 is the plain yellow). */
+export const TONE_NAMES = [
+	'Default',
+	'Light',
+	'Medium light',
+	'Medium',
+	'Medium dark',
+	'Dark'
+] as const;

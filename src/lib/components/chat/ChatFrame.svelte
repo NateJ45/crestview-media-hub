@@ -30,6 +30,7 @@
 	import { connection } from '#lib/chat-connection.svelte.js';
 	import { noteVisit } from '#lib/chat-jump.js';
 	import { nextRegion, REGIONS, type Region } from '#lib/chat-keys.js';
+	import { chatSearch } from '#lib/chat-search.svelte.js';
 
 	let {
 		rooms,
@@ -209,6 +210,19 @@
 		if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === '/') {
 			e.preventDefault();
 			keysOpen = true;
+			return;
+		}
+		// Ctrl+F in a room opens the room's search panel instead of the browser's find bar; anywhere
+		// else in Chat (the room list, Mentions) the browser keeps its own.
+		if (
+			(e.ctrlKey || e.metaKey) &&
+			!e.altKey &&
+			!e.shiftKey &&
+			e.key.toLowerCase() === 'f' &&
+			page.params.room
+		) {
+			e.preventDefault();
+			chatSearch.show();
 			return;
 		}
 		if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {

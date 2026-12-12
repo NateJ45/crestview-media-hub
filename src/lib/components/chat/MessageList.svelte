@@ -26,7 +26,8 @@
 	import { roomMarks } from '#lib/chat-marks.svelte.js';
 	import { messageMenuGroups } from '#lib/chat-menu.js';
 	import type { ChatPrefs } from '#lib/chat-prefs.js';
-	import { clock, coarsePointer, fullTime, headStamp, toneOf } from '#lib/chat-ui.js';
+	import { REMINDS } from '#lib/chat-quiet.js';
+	import { agoShort, clock, coarsePointer, fullTime, headStamp, toneOf } from '#lib/chat-ui.js';
 	import Skeleton from '../ui/Skeleton.svelte';
 	import type { Feed } from '#lib/chat-client.svelte.js';
 	import Icon from '../Icon.svelte';
@@ -220,6 +221,8 @@
 		near = list.scrollHeight - list.scrollTop - list.clientHeight < 96; // raw-ok: "near the end" in px, not a style
 		if (was && !near) awayFrom = untrack(() => feed.messages.at(-1)?.id ?? null);
 		else if (near && !feed.away) awayFrom = null;
+		feed.atEnd = near && !feed.away;
+		if (!was && feed.atEnd && feed.readAtEnd) feed.markRead();
 		if (list.scrollTop < 240 && feed.older && !feed.olderFailed) void earlier(); // raw-ok: px from the top that asks for more
 		if (feed.away && list.scrollHeight - list.scrollTop - list.clientHeight < 400) void later(); // raw-ok: px from the foot that asks for more
 		dayPill();
@@ -587,6 +590,32 @@
 		}
 	}
 
+	// Remind me: four times, a private reminder in this room's strip (the /remind store).
+	let reminding = $state<ChatMessage | null>(null);
+	let remindOpen = $state(false);
+	function openRemind(m: ChatMessage) {
+		reminding = m;
+		remindOpen = true;
+	}
+	async function remind(when: string) {
+		const m = reminding;
+		remindOpen = false;
+		if (!m) return;
+		try {
+			const res = await fetch('/my/chat/hub', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ op: 'remindmsg', room: feed.room, id: m.id, when })
+			});
+			note = res.ok
+				? 'Reminder set. It shows here, only to you.'
+				: (((await res.json().catch(() => null)) as { message?: string } | null)?.message ??
+					'That did not work. Try again.');
+		} catch {
+			note = 'That did not work. Try again.';
+		}
+	}
+
 	// Take down asks first, with the words in view; Shift (held, or on Delete) skips the question.
 	let asking = $state<ChatMessage | null>(null);
 	let askOpen = $state(false);
@@ -650,6 +679,7 @@
 			label: savedSet.has(m.id) ? 'Remove from saved' : 'Save message',
 			onselect: () => void toggleSaved(m)
 		});
+		if (!rootId && !feed.thread) items.push({ label: 'Remind me', onselect: () => openRemind(m) });
 		if (markable(m))
 			items.push({ label: 'Mark unread from here', onselect: () => void markUnread(m) });
 		if (feed.pin && m.root == null)
@@ -689,6 +719,7 @@
 		'Save message': 'star',
 		'Remove from saved': 'star',
 		'Mark unread from here': 'bell',
+		'Remind me': 'clock',
 		'Mark as announcement': 'megaphone',
 		'Report to the leaders': 'flag',
 		Hide: 'eye-off',
@@ -1172,10 +1203,19 @@
 								{/if}
 								{#if canReply(m) && (m.replies ?? 0) > 0}
 									<button type="button" class="replies" onclick={() => onreply?.(m.id)}>
-										<Icon name="chat" size={14} />
+										{#if m.repliers?.length}
+											<span class="faces" aria-hidden="true">
+												{#each m.repliers as r (r.name + (r.pid ?? ''))}
+													<ChatAvatar name={r.name} pid={r.pid} size="xs" />
+												{/each}
+											</span>
+										{:else}
+											<Icon name="chat" size={14} />
+										{/if}
 										<span class="rn">{m.replies} {m.replies === 1 ? 'reply' : 'replies'}</span>
+										{#if m.following === false}<span class="last">Not following</span>{/if}
 										{#if m.lastReplyAt}<span class="last">
-												Last reply {clock(m.lastReplyAt)}
+												Last reply {agoShort(m.lastReplyAt, new Date().toISOString()).words}
 											</span>{/if}
 										<span class="go" aria-hidden="true"><Icon name="chevron" size={14} /></span>
 									</button>
@@ -1479,6 +1519,20 @@
 	{/if}
 </Sheet>
 
+<Sheet bind:open={remindOpen} title="Remind me" closeLabel="Close">
+	{#if reminding}
+		<blockquote class="ask-words">{reminding.body.slice(0, 140)}</blockquote>
+	{/if}
+	<div class="remind-list">
+		{#each REMINDS as r (r.value)}
+			<Button type="button" variant="secondary" onclick={() => void remind(r.value)}>
+				{r.label}
+			</Button>
+		{/each}
+	</div>
+	<p class="remind-note">Only you see the reminder, here in this room.</p>
+</Sheet>
+
 <ConfirmSheet
 	bind:open={askOpen}
 	title="Take this message down?"
@@ -1501,6 +1555,16 @@
 </ConfirmSheet>
 
 <style>
+	.remind-list {
+		display: grid;
+		gap: var(--s-2);
+		margin-top: var(--s-3);
+	}
+	.remind-note {
+		margin: var(--s-3) 0 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
 	/* The list fills its column; "Jump to the latest" floats over its foot. */
 	.frame {
 		position: relative;
@@ -2009,6 +2073,12 @@
 		transition:
 			background var(--dur-1) var(--ease-out),
 			box-shadow var(--dur-1) var(--ease-out);
+	}
+	.faces {
+		display: inline-flex;
+	}
+	.faces > :global(* + *) {
+		margin-inline-start: calc(var(--s-1) * -1);
 	}
 	.rn {
 		font-weight: var(--w-semi);

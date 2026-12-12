@@ -505,16 +505,21 @@ export async function searchChatFiltered(
 	scope: Scope,
 	words: string,
 	f: ChatFilters,
-	opts: { perGroup?: number } = {}
+	opts: { perGroup?: number; person?: string } = {}
 ): Promise<Found> {
 	const q = words.trim().slice(0, 200);
 	const limit = Math.min(opts.perGroup ?? 50, 100);
 	const slots = contentWords(q).length ? slotsFor(q, await synonymGroups(db)) : [];
-	const match = slots.length ? matchFor(slots) : '';
+	// `mic*`: each word also matches as the start of a longer one, whatever its length.
+	const starts = (s: Slot) =>
+		`(${s.alts.map((a) => `"${a.term.replace(/"/g, '')}" *`).join(' OR ')})`;
+	const match = slots.length ? (f.prefix ? slots.map(starts).join(' AND ') : matchFor(slots)) : '';
 	const where = `u.kind = 'chat' AND ${visibleUnit('u')}
 		AND ${CHAT_FILTER_EXISTS}
 		AND (?11 = '' OR u.date >= ?11) AND (?12 = '' OR u.date <= ?12)`;
-	const tail = [...chatFilterBinds(f), f.after, f.before];
+	// `is:saved` asks about the asker's own list only; with no key it can match nothing.
+	const savedBy = f.saved ? (opts.person ? opts.person : '\u0000none') : '';
+	const tail = [...chatFilterBinds(f), f.after, f.before, savedBy];
 	const { results } = match
 		? await db
 				.prepare(

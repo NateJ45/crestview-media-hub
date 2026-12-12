@@ -85,8 +85,14 @@
 		commands = false,
 		ownDrop = true,
 		onedit,
-		ontype
+		ontype,
+		onlater
 	}: {
+		/**
+		 * Leaders only (the hub checks again): "Send later" beside Send hands the typed words to
+		 * the room's schedule form. Absent for everyone else, so no caret is drawn.
+		 */
+		onlater?: (body: string) => void;
 		/** Send words, as a reply to `ref` when the person picked Reply on a message. */
 		onsend: (body: string, ref: number | null) => Promise<SendResult>;
 		/**
@@ -944,6 +950,17 @@
 				/>
 			{/if}
 		{/if}
+		{#if onlater && text.trim() && !picture && !tray.length}
+			<button
+				type="button"
+				class="later"
+				aria-label="Send later"
+				title="Send later"
+				onclick={() => onlater(text)}
+			>
+				<Icon name="clock" size={18} />
+			</button>
+		{/if}
 		<button
 			type="submit"
 			class="send"
@@ -1106,6 +1123,27 @@
 		}
 	}
 	/* Send: a round button in the button colour once there is something to send. */
+	.later {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: var(--icon-btn);
+		height: var(--icon-btn);
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: transparent;
+		color: var(--ink2);
+		cursor: pointer;
+	}
+	.later:hover {
+		background: var(--sf2);
+		color: var(--ink);
+	}
+	.later:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: 1px; /* raw-ok: the ring sits just outside the control */
+	}
 	.send {
 		flex: none;
 		display: grid;

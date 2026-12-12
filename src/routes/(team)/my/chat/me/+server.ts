@@ -21,6 +21,7 @@ import {
 	setGifFav,
 	setRoomPref,
 	setRoomPlace,
+	markMentionsRead,
 	markRoom,
 	viewerOf
 } from '#lib/server/chat.js';
@@ -31,6 +32,8 @@ import {
 	listSaved,
 	markAllRead,
 	saveMessage,
+	setDnd,
+	setPause,
 	setPersonMuted,
 	setStatus,
 	unsaveMessage
@@ -119,11 +122,25 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 		case 'fav':
 			return answer(await setGifFav(env.DB, viewer, b.ref, b.on !== false));
 		case 'status': {
-			const r = await setStatus(env.DB, viewer, b.status);
+			const r = await setStatus(env.DB, viewer, b.status, new Date(), {
+				emoji: b.emoji,
+				clear: b.clear
+			});
 			return r.ok
 				? json({ ok: true, status: r.status }, { headers: noStore })
 				: json({ message: r.message }, { status: 400, headers: noStore });
 		}
+		// Pause notifications for a while, or Do not disturb: the person's own, held in D1.
+		case 'pause': {
+			const until = await setPause(env.DB, viewer, b.for);
+			return until === undefined
+				? json({ message: 'That is not a length I offer.' }, { status: 400, headers: noStore })
+				: json({ ok: true, pausedUntil: until }, { headers: noStore });
+		}
+		case 'mentionread':
+			return answer(await markMentionsRead(env.DB, viewer, b.id === 'all' ? 'all' : Number(b.id)));
+		case 'dnd':
+			return answer(await setDnd(env.DB, viewer, b.on === true));
 		case 'save':
 		case 'unsave': {
 			const id = Number(b.id);

@@ -44,8 +44,11 @@
 	let {
 		room,
 		label,
-		onchange
+		onchange,
+		onscheduled
 	}: {
+		/** A message was scheduled from the form: the composer's words are spoken for. */
+		onscheduled?: () => void;
 		room: string;
 		label: string;
 		/** Something in the room changed (an edit, a forward here, a rule): reload the messages. */
@@ -69,6 +72,30 @@
 		sheetOpen = true;
 	}
 	const shut = () => (sheetOpen = false);
+	/** Leaders: the schedule form with the typed words in it (the composer's "Send later"). */
+	export function openSchedule(body = '') {
+		if (body) schedBody = body;
+		show('schedule');
+	}
+	/** The leader's own waiting messages for this room, for the line above the composer. */
+	export function scheduledList() {
+		return info?.scheduled ?? [];
+	}
+	export async function cancelScheduled(id: string) {
+		await call('unschedule', { id });
+		await load();
+	}
+	/** A quick time for the form: minutes from now, or the next church morning at 9:00. */
+	function soonAt(kind: '1h' | 'tomorrow') {
+		const d = new Date();
+		if (kind === '1h') d.setMinutes(d.getMinutes() + 60);
+		else {
+			d.setDate(d.getDate() + 1);
+			d.setHours(9, 0, 0, 0);
+		}
+		const p = (n: number) => String(n).padStart(2, '0');
+		schedAt = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+	}
 	let target = $state<ChatMessage | null>(null);
 	let problem = $state('');
 	// A refusal goes as soon as the words it was about are changed.
@@ -272,6 +299,7 @@
 						: `Forwarded to ${Number(j.sent ?? fwdRooms.length)} rooms.`
 					: 'Saved.';
 		shut();
+		if (mode === 'schedule') onscheduled?.();
 		bmLabel = bmHref = schedBody = schedAt = '';
 		hand = { left: '', away: '', broken: '' };
 		await load();
@@ -449,6 +477,12 @@
 				</ul>
 			{/if}
 			<Field label="Message" id="hb-sched" type="textarea" bind:value={schedBody} max={2000} />
+			<div class="quick" role="group" aria-label="Quick times">
+				<button type="button" class="tool" onclick={() => soonAt('1h')}>In 1 hour</button>
+				<button type="button" class="tool" onclick={() => soonAt('tomorrow')}>
+					Tomorrow at 9:00
+				</button>
+			</div>
 			<Field label="Send at" id="hb-at" type="datetime-local" bind:value={schedAt} />
 		</div>
 	{:else if mode === 'handoff'}
@@ -599,6 +633,11 @@
 		flex-wrap: wrap;
 		gap: var(--s-1);
 		margin-left: auto;
+	}
+	.quick {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
 	}
 	.tool {
 		min-height: var(--input-h);

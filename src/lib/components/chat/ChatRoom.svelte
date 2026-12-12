@@ -12,7 +12,7 @@
 	import { goto, invalidate, replaceState } from '$app/navigation';
 	import { deserialize } from '$app/forms';
 	import { Feed } from '#lib/chat-client.svelte.js';
-	import { clock, roomSem, toneOf, type RoomItem, coarsePointer } from '#lib/chat-ui.js';
+	import { clock, headStamp, roomSem, toneOf, type RoomItem, coarsePointer } from '#lib/chat-ui.js';
 	import {
 		LEVELS,
 		LEVEL_WORDS,
@@ -22,7 +22,7 @@
 		plainWords,
 		type Level
 	} from '#lib/chat-prefs.js';
-	import { readAll, saveRoomPlace, saveRoomPref } from '#lib/chat-me.js';
+	import { readAll, savePrefs, saveRoomPlace, saveRoomPref } from '#lib/chat-me.js';
 	import { rise } from '#lib/motion.js';
 	import Icon from '../Icon.svelte';
 	import PrayerBand from '../faith/PrayerBand.svelte';
@@ -48,6 +48,8 @@
 	import CrewTicket from './CrewTicket.svelte';
 	import CrewStatus from './CrewStatus.svelte';
 	import HubStrip from './HubStrip.svelte';
+	import ChatSearchPanel from './ChatSearchPanel.svelte';
+	import { chatSearch } from '#lib/chat-search.svelte.js';
 	import ChatAiPanel from './ChatAiPanel.svelte';
 	import VoiceJoin from './VoiceJoin.svelte';
 	import VoiceBar from './VoiceBar.svelte';
@@ -188,6 +190,11 @@
 
 	// Every load marks the room read (the server moves it forward only).
 	$effect(() => {
+		feed.readAtEnd =
+			(page.data.chatMe as { prefs?: { readWhen?: string } } | undefined)?.prefs?.readWhen ===
+			'end';
+	});
+	$effect(() => {
 		if (feed.loads) untrack(() => feed.markRead());
 	});
 
@@ -321,22 +328,29 @@
 	const online = $derived(
 		groups.reduce((n, g) => n + g.people.filter((p) => p.presence === 'online').length, 0)
 	);
-	let membersOpen = $state(false);
+	// The people column's open or closed state is the person's saved choice (prefs.membersOpen).
+	let membersNow = $state<boolean | null>(null);
+	const membersOpen = $derived(
+		membersNow ??
+			(page.data.chatMe as { prefs?: { membersOpen?: boolean } } | undefined)?.prefs?.membersOpen ??
+			true
+	);
 	let membersSheet = $state(false);
 	let wide = $state(false);
 	onMount(() => {
 		const q = window.matchMedia('(min-width: 1280px)');
 		const set = () => {
 			wide = q.matches;
-			membersOpen = q.matches;
 		};
 		set();
 		q.addEventListener('change', set);
 		return () => q.removeEventListener('change', set);
 	});
 	function toggleMembers() {
-		if (wide) membersOpen = !membersOpen;
-		else membersSheet = true;
+		if (wide) {
+			membersNow = !membersOpen;
+			void savePrefs({ membersOpen: membersNow });
+		} else membersSheet = true;
 	}
 	let card = $state('');
 	let cardPid = $state('');
@@ -762,6 +776,7 @@
 						room={room.id}
 						label={room.label}
 						onchange={() => void feed.load()}
+						onscheduled={() => composer?.fill('')}
 					/>
 				{/if}
 				{#if waiting > 0 && !barDone && !embedded}
@@ -817,6 +832,24 @@
 					{/if}
 					{#if !embedded && feed.mayPost}<TypingLine names={feed.typers} />{/if}
 					{#if aiOn}<ChatAiPanel bind:this={ai} room={room.id} />{/if}
+					{#if !embedded && hub && hub.scheduledList().length}
+						{@const nextUp = hub.scheduledList()[0]}
+						<p class="later-line" role="status">
+							<Icon name="clock" size={14} />
+							<span>
+								Scheduled for {headStamp(
+									nextUp.sendAt,
+									new Date().toISOString()
+								)}{hub.scheduledList().length > 1
+									? `, and ${hub.scheduledList().length - 1} more`
+									: ''}
+							</span>
+							<button type="button" onclick={() => hub?.openSchedule()}>See all</button>
+							<button type="button" onclick={() => void hub?.cancelScheduled(nextUp.id)}>
+								Cancel
+							</button>
+						</p>
+					{/if}
 					{#if feed.mayPost}
 						{#snippet composerVoice()}
 							<VoiceJoin variant="composer" room={room.id} label={heading} />
@@ -847,6 +880,7 @@
 							ownDrop={false}
 							onedit={() => list?.editLast() ?? false}
 							ontype={embedded ? undefined : (on) => (on ? feed.typing() : feed.stopTyping())}
+							onlater={!embedded && feed.oversee ? (b) => hub?.openSchedule(b) : undefined}
 							voice={embedded || !voiceRoom ? undefined : composerVoice}
 							voiceNotes={!voiceRoom}
 							onextra={(body, extra, words, ref) => posted(feed.sendWith(body, extra, words, ref))}
@@ -863,7 +897,14 @@
 				</div>
 			{/if}
 		</div>
-		{#if !threadId && !embedded && membersOpen && wide}
+		{#if chatSearch.open && !embedded}
+			<ChatSearchPanel
+				room={room.id}
+				roomLabel={room.label}
+				onjump={(id) => void list?.reveal(id)}
+				onclose={() => chatSearch.hide()}
+			/>
+		{:else if !threadId && !embedded && membersOpen && wide}
 			<aside class="people" aria-label="People in this room" data-chat-region="members">
 				<MemberList {groups} onperson={openCard} personmenu={personMenu} />
 			</aside>
@@ -1255,6 +1296,33 @@
 		padding: var(--s-3) var(--s-3) 0;
 	}
 	/* The field docks at the foot, a soft fade above it so words slide under, not into, it. */
+	.later-line {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: 0;
+		padding: var(--s-1) var(--s-3);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.later-line span {
+		flex: 1;
+		min-width: 0;
+	}
+	.later-line button {
+		min-height: var(--s-8);
+		padding: 0 var(--s-2);
+		border: 0;
+		border-radius: var(--r-sm);
+		background: none;
+		color: var(--acc);
+		font: inherit;
+		font-weight: var(--w-semi);
+		cursor: pointer;
+	}
+	.later-line button:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+	}
 	.dock {
 		position: relative;
 		flex: none;
