@@ -121,7 +121,7 @@
 			</Button>
 		</form>
 	{/if}
-	<p class="hint">Kept in the hub only. Nobody is emailed and the Sheet does not change.</p>
+	<p class="hint">Kept in the hub only. Nobody is emailed.</p>
 {/snippet}
 
 {#if plain}
