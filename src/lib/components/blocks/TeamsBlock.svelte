@@ -408,10 +408,13 @@
 		.panels {
 			display: flex;
 			align-items: stretch;
-			height: clamp(40rem, 84vh, 52rem);
+			/* A floor, not a fixed height: if the open panel's words need more room the row grows to fit
+			   and never spills into the next block. */
+			min-height: clamp(44rem, 88vh, 54rem);
 		}
 		.panel {
 			flex: 1 1 0;
+			display: flex;
 			transition: flex-grow var(--dur-scene) var(--ease-in-out);
 		}
 		.panel:nth-child(2) {
@@ -424,7 +427,9 @@
 			flex-grow: 2.3;
 		}
 		.panel article {
-			grid-template-rows: auto minmax(0, 1fr) auto;
+			flex: 1;
+			height: auto;
+			grid-template-rows: auto minmax(11rem, 1fr) auto;
 			align-content: stretch;
 		}
 		.frame {
