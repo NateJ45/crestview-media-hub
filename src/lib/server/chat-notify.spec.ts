@@ -309,7 +309,7 @@ describe('highlights and the digest', () => {
 		await setPinned(db, jordan, m.id, true, NOW);
 		const [d] = await chatDraftsOf('chat-digest', db, sam, NOW);
 		expect(d.key).toBe('chat-digest:2026-12-07');
-		expect(d.detail).toContain('AV 1');
+		expect(d.detail).toContain('AV team 1');
 		expect(d.detail).toContain('1 pinned');
 		expect(await chatDraftsOf('chat-digest', db, sam, new Date('2026-12-10T15:00:00Z'))).toEqual(
 			[]

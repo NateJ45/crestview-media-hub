@@ -19,11 +19,10 @@ import { arrivalsOn } from '#lib/arrivals.js';
 import { hereState } from '#lib/server/arrivals.js';
 import { dueUpkeep } from '#lib/server/gear-upkeep.js';
 import { requireCan } from '#lib/server/guards.js';
-import { can } from '#lib/capabilities.js';
+import { ACTING_ROLE, can } from '#lib/capabilities.js';
 import { loadServiceDays } from '#lib/server/live-board.js';
 import { liveTeamDay, loadLivePage } from '#lib/server/live-page.js';
 import { crewLinksFor, viewerOf } from '#lib/server/chat.js';
-import { ACTING_ROLE } from '#lib/capabilities.js';
 import { childDay } from '#lib/server/child-day.js';
 import type { PageServerLoad } from './$types';
 

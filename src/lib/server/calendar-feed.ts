@@ -10,6 +10,7 @@
 // "Reset the link" (a new salt) turns off every older link at once. The "cal1." domain keeps
 // a feed token from ever passing as a /go token and the other way round.
 import { bandCalendarEvents } from './band-member.js';
+import { fold, linkEvent } from './calendar-links.js';
 import { bandOn, isBandMember } from './band-rota.js';
 import { isGuestKey } from '#lib/worship-access.js';
 import { getHubSettings } from './hub-settings.js';
@@ -68,6 +69,23 @@ export async function ensureSalt(db: D1Database, rota: string, now = new Date())
 		.bind(rota, newSalt(), now.toISOString())
 		.run();
 	return (await feedSalt(db, rota))!;
+}
+
+/** Whether this person's feed reminds them the evening before (Settings; off to start). */
+export async function feedReminder(db: D1Database, rota: string): Promise<boolean> {
+	const r = await db
+		.prepare(`SELECT remind FROM calendar_feeds WHERE rota = ?`)
+		.bind(rota)
+		.first<{ remind: number }>();
+	return !!r?.remind;
+}
+
+export async function setFeedReminder(db: D1Database, rota: string, on: boolean): Promise<void> {
+	await ensureSalt(db, rota);
+	await db
+		.prepare(`UPDATE calendar_feeds SET remind = ? WHERE rota = ?`)
+		.bind(on ? 1 : 0, rota)
+		.run();
 }
 
 /** "Reset the link": a new salt, so every older link answers 404 from now on. */
@@ -174,27 +192,6 @@ export async function feedLinks(
 }
 
 // ---------- the calendar ----------
-
-/** One ICS line folded at 75 octets (RFC 5545 3.1). */
-function fold(line: string): string {
-	const bytes = enc.encode(line);
-	if (bytes.length <= 75) return line;
-	const out: string[] = [];
-	let cur = '';
-	let size = 0;
-	for (const ch of line) {
-		const n = enc.encode(ch).length;
-		if (size + n > (out.length ? 74 : 75)) {
-			out.push(cur);
-			cur = '';
-			size = 0;
-		}
-		cur += ch;
-		size += n;
-	}
-	out.push(cur);
-	return out.join('\r\n ');
-}
 
 /** New York's rules since 2007, so the TZID in each event has its definition beside it. */
 const NEW_YORK = [
@@ -385,7 +382,9 @@ export function feedCalendar(
 	shoots: Shoot[] = [],
 	meetings: Meeting[] = [],
 	/** Ready-made VEVENTs from other parts of the hub (a planned first Sunday: newcomer.ts). */
-	extra: string[] = []
+	extra: string[] = [],
+	/** The hub's address and their reminder choice: every entry's link (calendar-links.ts). */
+	link: { origin: string; remind?: boolean } = { origin: '' }
 ): string {
 	const stamp = stampOf(now);
 	const events = rows
@@ -411,7 +410,7 @@ export function feedCalendar(
 			...shootEvents,
 			...meetings.map((m) => meetingEvent(m, stamp)),
 			...extra
-		].flatMap((e) => e.split('\r\n')),
+		].flatMap((e) => linkEvent(e, link).split('\r\n')),
 		'END:VCALENDAR',
 		''
 	]
@@ -424,11 +423,13 @@ export async function buildFeed(
 	db: D1Database,
 	rota: string,
 	today: string,
-	now = new Date()
+	now = new Date(),
+	origin = ''
 ): Promise<string | null> {
+	const link = { origin, remind: await feedReminder(db, rota) };
 	// Someone off the Roster (`guest:<sign-in id>`, flow audit 2026-12-11): their band seats only,
 	// and only while they are a live band member and the band rota is on. Nothing from the rota.
-	if (isGuestKey(rota)) return guestFeed(db, rota, today, now);
+	if (isGuestKey(rota)) return guestFeed(db, rota, today, now, link);
 	const people = await listPeople(db);
 	if (!people.some((p) => p.rota === rota)) return null;
 	const [meta, lists, rows, shoots, meetings] = await Promise.all([
@@ -451,11 +452,18 @@ export async function buildFeed(
 	const band = bandOn(await getHubSettings(db))
 		? await bandCalendarEvents(db, rota, today, addDays(today, 8 * 7 - 1), stamp).catch(() => [])
 		: [];
-	return feedCalendar(rows, rota, meta?.setup ?? null, lists, today, now, shoots, meetings, [
-		...first,
-		...mine,
-		...band
-	]);
+	return feedCalendar(
+		rows,
+		rota,
+		meta?.setup ?? null,
+		lists,
+		today,
+		now,
+		shoots,
+		meetings,
+		[...first, ...mine, ...band],
+		link
+	);
 }
 
 /** A band member off the Roster: their own band seats, else null (404). */
@@ -463,7 +471,8 @@ async function guestFeed(
 	db: D1Database,
 	key: string,
 	today: string,
-	now: Date
+	now: Date,
+	link: { origin: string; remind?: boolean }
 ): Promise<string | null> {
 	if (!bandOn(await getHubSettings(db))) return null;
 	if (!(await isBandMember(db, key))) return null;
@@ -471,7 +480,7 @@ async function guestFeed(
 	const band = await bandCalendarEvents(db, key, today, addDays(today, 8 * 7 - 1), stamp).catch(
 		() => []
 	);
-	return feedCalendar([], key, null, [], today, now, [], [], band);
+	return feedCalendar([], key, null, [], today, now, [], [], band, link);
 }
 
 /** One person's jobs on one Sunday as a calendar file (the Friday reminder's attachment), or

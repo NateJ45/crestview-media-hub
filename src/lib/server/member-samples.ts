@@ -158,7 +158,7 @@ export const MEMBER_SAMPLES = {
 		(origin) =>
 			b.meetingBlocks({
 				origin,
-				path: '/my',
+				path: '/my/for-you?item=meeting%3Asample',
 				card: {
 					date: '2027-03-10',
 					start: '19:00',

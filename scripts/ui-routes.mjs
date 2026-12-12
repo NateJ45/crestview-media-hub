@@ -51,6 +51,7 @@ export const SIGNED_IN_ROUTES = {
 		'/my/learn/practice/screens-on-cue',
 		'/my/learn/practice/stream-check',
 		'/my/swap',
+		'/my/open-jobs',
 		'/my/availability',
 		'/search?q=microphone',
 		// The 4 and 5 December build (docs/HUB-AUDIT-2026-12-05.md, H1).
