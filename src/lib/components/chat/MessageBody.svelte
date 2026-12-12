@@ -334,6 +334,7 @@
 	/* Your own name: a stronger wash and a firmer weight, so it catches the eye in a long room. */
 	.me {
 		background: color-mix(in srgb, var(--acc) 22%, transparent);
+		color: var(--ink); /* the wash behind a message that mentions you is tinted too: ink keeps AA */
 		font-weight: var(--w-semi);
 	}
 	.gif {

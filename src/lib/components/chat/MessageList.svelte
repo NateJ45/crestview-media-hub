@@ -860,375 +860,379 @@
 			{@render empty?.()}
 		{/if}
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-		<ol class="msgs" role="log" aria-live="off" aria-label={label} onpointerover={overMention}>
-			{#each placed as p (p.m.id)}
-				{@const m = p.m}
-				{@const starts = p.startsRun || !!m.ref}
-				{#if p.day}
-					<li class="day">
-						{#if canJumpDate}
-							<button
-								type="button"
-								onclick={() => jumpDate(dayKey(m.at))}
-								aria-label="{p.day}. Jump to date"
-								title="Jump to date"
-							>
-								{p.day}
-							</button>
-						{:else}
-							<span>{p.day}</span>
-						{/if}
-					</li>
-				{/if}
-				{#if p.isNew}
-					<li class="new" id="{idPrefix}new" in:rise><span>New messages</span></li>
-				{/if}
-				{#if folded(m)}
-					<li class="folded">
-						<span>A message from someone you muted.</span>
-						<button type="button" onclick={() => (shownMuted = new Set([...shownMuted, m.id]))}>
-							Show it
-						</button>
-					</li>
-				{/if}
-				{#if m.bot && m.state === 'shown' && !m.ref}
-					<li id="{idPrefix}{m.id}" in:rise class="sys" class:flash={flash === m.id}>
-						<Icon name="info" size={14} />
-						<span class="st"><MessageBody body={m.body} me={feed.me} /></span>
-						{#if m.bot.href}<a class="botlink" href={m.bot.href}>Open</a>{/if}
-						<time datetime={m.at} title={fullTime(m.at)}>{headStamp(m.at, nowIso)}</time>
-					</li>
-				{:else}
-					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-					<li
-						id="{idPrefix}{m.id}"
-						in:rise
-						class="msg"
-						class:mine={m.mine}
-						class:run={!starts}
-						class:has-ref={!!m.ref}
-						class:end={p.endsRun}
-						class:quiet={m.state !== 'shown'}
-						class:flash={flash === m.id}
-						class:root={rootId === m.id}
-						class:muted-away={folded(m)}
-						class:mentioned={mentioned(m)}
-						class:swiping={swipe?.id === m.id}
-						data-at={m.at}
-						style:transform={swipe?.id === m.id ? `translateX(${swipe.dx}px)` : undefined}
-						tabindex={(cur ?? lastId) === m.id ? 0 : -1}
-						onfocusin={() => (cur = m.id)}
-						onpointermove={(e) =>
-							e.pointerType === 'mouse' && (hover = { id: m.id, at: Date.now() })}
-						onpointerleave={() => hover?.id === m.id && (hover = null)}
-					>
-						{#if m.ref}
-							{@const r = m.ref}
-							<button
-								type="button"
-								class="ref"
-								disabled={r.gone}
-								onclick={() => jumpTo(r.id)}
-								aria-label={r.gone
-									? `Reply to ${r.who}. That message is no longer shown.`
-									: `Reply to ${r.who}: ${r.words || 'Picture'}. Go to the message.`}
-							>
-								<span class="elbow" aria-hidden="true"></span>
-								<span class="rw" data-hue={toneOf(r.who)}>{r.who}</span>
-								{#if r.gone}
-									<span class="rt gone-words">No longer shown</span>
-								{:else}
-									{#if r.picture}<Icon name="image" size={14} />{/if}
-									<span class="rt">{r.words || 'Picture'}</span>
-								{/if}
-							</button>
-						{/if}
-						{#if starts}
-							<span class="gutter" use:contextMenu={(el) => personmenu?.(m.who, m.pid, el)}>
-								<ChatAvatar name={m.who} pid={m.pid} />
-							</span>
-						{:else}
-							<time class="gutter hover-time" datetime={m.at} title={fullTime(m.at)}>
-								{clock(m.at)}
-							</time>
-						{/if}
-						<div class="col">
-							{#if starts}
-								<p class="meta">
-									{#if onperson}
-										<button
-											type="button"
-											class="who tap-hit"
-											data-hue={toneOf(m.who)}
-											style:color={roleTone(m.pid)}
-											onclick={(e) => onperson(m.who, e.currentTarget, m.pid)}
-											use:contextMenu={(el) => personmenu?.(m.who, m.pid, el)}
-										>
-											{m.who}
-										</button>
-									{:else}
-										<span class="who" data-hue={toneOf(m.who)} style:color={roleTone(m.pid)}>
-											{m.who}
-										</span>
-									{/if}
-									{#if m.chip}<span class="chip">{m.chip}</span>{/if}
-									{#if m.bot}<span class="chip">Hub line</span>{/if}
-									{#if m.forum}
-										<span class="chip">
-											{m.forum.tag || 'Question'}{m.forum.answered ? ' · Answered' : ''}
-										</span>
-									{/if}
-									<time datetime={m.at} title={fullTime(m.at)}>{clock(m.at)}</time>
-								</p>
-							{/if}
-							<div
-								class="wrap"
-								use:contextMenu={{ items: (el) => messageMenu(m, el), touch: false }}
-							>
-								<div
-									class="bubble"
-									class:pic={!!m.picture && m.state === 'shown'}
-									role="presentation"
-									onpointerdown={(e) => pressStart(e, m)}
-									onpointermove={(e) => pressMove(e, m)}
-									onpointerup={(e) => pressEnd(e, m)}
-									onpointercancel={(e) => pressEnd(e, m)}
-									oncontextmenu={(e) => coarsePointer() && e.preventDefault()}
+		<div class="logbox" role="log" aria-live="off" aria-label={label} onpointerover={overMention}>
+			<ol class="msgs">
+				{#each placed as p (p.m.id)}
+					{@const m = p.m}
+					{@const starts = p.startsRun || !!m.ref}
+					{#if p.day}
+						<li class="day">
+							{#if canJumpDate}
+								<button
+									type="button"
+									onclick={() => jumpDate(dayKey(m.at))}
+									aria-label="{p.day}. Jump to date"
+									title="Jump to date"
 								>
-									{#if m.state !== 'shown' && !m.record}
-										<p class="gone">{STATE_WORDS[m.state]}</p>
+									{p.day}
+								</button>
+							{:else}
+								<span>{p.day}</span>
+							{/if}
+						</li>
+					{/if}
+					{#if p.isNew}
+						<li class="new" id="{idPrefix}new" in:rise><span>New messages</span></li>
+					{/if}
+					{#if folded(m)}
+						<li class="folded">
+							<span>A message from someone you muted.</span>
+							<button type="button" onclick={() => (shownMuted = new Set([...shownMuted, m.id]))}>
+								Show it
+							</button>
+						</li>
+					{/if}
+					{#if m.bot && m.state === 'shown' && !m.ref}
+						<li id="{idPrefix}{m.id}" in:rise class="sys" class:flash={flash === m.id}>
+							<Icon name="info" size={14} />
+							<span class="st"><MessageBody body={m.body} me={feed.me} /></span>
+							{#if m.bot.href}<a class="botlink" href={m.bot.href}>Open</a>{/if}
+							<time datetime={m.at} title={fullTime(m.at)}>{headStamp(m.at, nowIso)}</time>
+						</li>
+					{:else}
+						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+						<li
+							id="{idPrefix}{m.id}"
+							in:rise
+							class="msg"
+							class:mine={m.mine}
+							class:run={!starts}
+							class:has-ref={!!m.ref}
+							class:end={p.endsRun}
+							class:quiet={m.state !== 'shown'}
+							class:flash={flash === m.id}
+							class:root={rootId === m.id}
+							class:muted-away={folded(m)}
+							class:mentioned={mentioned(m)}
+							class:swiping={swipe?.id === m.id}
+							data-at={m.at}
+							style:transform={swipe?.id === m.id ? `translateX(${swipe.dx}px)` : undefined}
+							tabindex={(cur ?? lastId) === m.id ? 0 : -1}
+							onfocusin={() => (cur = m.id)}
+							onpointermove={(e) =>
+								e.pointerType === 'mouse' && (hover = { id: m.id, at: Date.now() })}
+							onpointerleave={() => hover?.id === m.id && (hover = null)}
+						>
+							{#if m.ref}
+								{@const r = m.ref}
+								<button
+									type="button"
+									class="ref"
+									disabled={r.gone}
+									onclick={() => jumpTo(r.id)}
+									aria-label={r.gone
+										? `Reply to ${r.who}. That message is no longer shown.`
+										: `Reply to ${r.who}: ${r.words || 'Picture'}. Go to the message.`}
+								>
+									<span class="elbow" aria-hidden="true"></span>
+									<span class="rw" data-hue={toneOf(r.who)}>{r.who}</span>
+									{#if r.gone}
+										<span class="rt gone-words">No longer shown</span>
 									{:else}
-										{#if m.record}
-											<p class="gone mark">
-												{STATE_WORDS[m.state as 'down' | 'hidden']}. Leaders can still read it.
-											</p>
-										{/if}
-										{#if mentioned(m)}
-											<span class="atmark" title="Mentions you">
-												<span class="atg" aria-hidden="true">@</span><span class="visually-hidden">
-													Mentions you
-												</span>
+										{#if r.picture}<Icon name="image" size={14} />{/if}
+										<span class="rt">{r.words || 'Picture'}</span>
+									{/if}
+								</button>
+							{/if}
+							{#if starts}
+								<span class="gutter" use:contextMenu={(el) => personmenu?.(m.who, m.pid, el)}>
+									<ChatAvatar name={m.who} pid={m.pid} />
+								</span>
+							{:else}
+								<time class="gutter hover-time" datetime={m.at} title={fullTime(m.at)}>
+									{clock(m.at)}
+								</time>
+							{/if}
+							<div class="col">
+								{#if starts}
+									<p class="meta">
+										{#if onperson}
+											<button
+												type="button"
+												class="who tap-hit"
+												data-hue={toneOf(m.who)}
+												style:color={roleTone(m.pid)}
+												onclick={(e) => onperson(m.who, e.currentTarget, m.pid)}
+												use:contextMenu={(el) => personmenu?.(m.who, m.pid, el)}
+											>
+												{m.who}
+											</button>
+										{:else}
+											<span class="who" data-hue={toneOf(m.who)} style:color={roleTone(m.pid)}>
+												{m.who}
 											</span>
 										{/if}
-										{#if m.pinned}
-											<span class="pinned"><Icon name="pushpin" size={12} /> Pinned</span>
+										{#if m.chip}<span class="chip">{m.chip}</span>{/if}
+										{#if m.bot}<span class="chip">Hub line</span>{/if}
+										{#if m.forum}
+											<span class="chip">
+												{m.forum.tag || 'Question'}{m.forum.answered ? ' · Answered' : ''}
+											</span>
 										{/if}
-										{#if editing?.id === m.id}
-											<div class="editor">
-												<textarea
-													bind:this={editField}
-													bind:value={editing.text}
-													rows="1"
-													aria-label="Edit your message"
-													aria-describedby="{idPrefix}{m.id}-eh"
-													onkeydown={editKey}
-													disabled={saving}></textarea>
-												<p class="edit-hint" id="{idPrefix}{m.id}-eh">
-													{editing.ask
-														? 'This takes the message down. Enter to confirm, Esc to go back.'
-														: 'Enter to save, Esc to cancel'}
+										<time datetime={m.at} title={fullTime(m.at)}>{clock(m.at)}</time>
+									</p>
+								{/if}
+								<div
+									class="wrap"
+									use:contextMenu={{ items: (el) => messageMenu(m, el), touch: false }}
+								>
+									<div
+										class="bubble"
+										class:pic={!!m.picture && m.state === 'shown'}
+										role="presentation"
+										onpointerdown={(e) => pressStart(e, m)}
+										onpointermove={(e) => pressMove(e, m)}
+										onpointerup={(e) => pressEnd(e, m)}
+										onpointercancel={(e) => pressEnd(e, m)}
+										oncontextmenu={(e) => coarsePointer() && e.preventDefault()}
+									>
+										{#if m.state !== 'shown' && !m.record}
+											<p class="gone">{STATE_WORDS[m.state]}</p>
+										{:else}
+											{#if m.record}
+												<p class="gone mark">
+													{STATE_WORDS[m.state as 'down' | 'hidden']}. Leaders can still read it.
 												</p>
-												<div class="edit-btns">
-													<button type="button" class="eb" onclick={stopEdit}>Cancel</button>
-													<button
-														type="button"
-														class="eb on"
-														disabled={saving}
-														onclick={() => void saveEdit()}
+											{/if}
+											{#if mentioned(m)}
+												<span class="atmark" title="Mentions you">
+													<span class="atg" aria-hidden="true">@</span><span
+														class="visually-hidden"
 													>
-														{editing.ask ? 'Take down' : 'Save'}
-													</button>
-												</div>
-											</div>
-										{:else if m.fwd}
-											{#if m.fwd.note}<p class="fnote">{m.fwd.note}</p>{/if}
-											<div class="fwd">
-												<p class="fwd-from">
-													<Icon name="share-up" size={12} />
-													<span>Forwarded</span>
-													<span class="fwd-where">
-														{m.fwd.who} in #{m.fwd.room}, {headStamp(m.fwd.at, nowIso)}
+														Mentions you
 													</span>
-												</p>
-												{#if m.body}<MessageBody body={m.body} me={feed.me} />{/if}
-											</div>
-										{:else if m.body}<MessageBody
-												body={m.body}
-												me={feed.me}
-												onmention={openMention}
-												{isPerson}
-											/>{/if}
-										{#if m.edited}
-											<Tooltip text="Edited {fullTime(m.editedAt ?? m.at)}">
-												<span
-													class="edited"
-													tabindex="0"
-													role="note"
-													aria-label="Edited {fullTime(m.editedAt ?? m.at)}"
-												>
-													(edited)
 												</span>
-											</Tooltip>
-										{/if}
-										{#if m.bot?.href}<a class="botlink" href={m.bot.href}>Open</a>{/if}
-										{#if m.picture}
-											{@const pic = m.picture}
-											<PictureTile picture={pic} onopen={(el) => viewer?.open(pic.id, el)} />
-										{/if}
-										<MessageExtras {m} {feed} onopen={(id, el) => viewer?.open(id, el)} />
-									{/if}
-								</div>
-								{#if canAct(m)}
-									<div class="pill" role="toolbar" aria-label="Message actions">
-										{#if m.state === 'shown'}
-											{#if shiftHeld}
-												{#if linkable(m)}
-													<IconButton
-														icon="link"
-														label="Copy link to message"
-														onclick={() => void copyLink(m)}
-													/>
-												{/if}
-												{#if markable(m)}
-													<IconButton
-														icon="bell"
-														label="Mark unread from here"
-														onclick={() => void markUnread(m)}
-													/>
-												{/if}
-												{#if m.mine}
-													<IconButton
-														icon="trash"
-														label="Take down now"
-														onclick={() => takeDown(m, true)}
-													/>
-												{/if}
-												<span class="sep" aria-hidden="true"></span>
-											{:else if feed.react}
-												<span class="quickrow">
-													{#each quick3 as q (q)}
+											{/if}
+											{#if m.pinned}
+												<span class="pinned"><Icon name="pushpin" size={12} /> Pinned</span>
+											{/if}
+											{#if editing?.id === m.id}
+												<div class="editor">
+													<textarea
+														bind:this={editField}
+														bind:value={editing.text}
+														rows="1"
+														aria-label="Edit your message"
+														aria-describedby="{idPrefix}{m.id}-eh"
+														onkeydown={editKey}
+														disabled={saving}></textarea>
+													<p class="edit-hint" id="{idPrefix}{m.id}-eh">
+														{editing.ask
+															? 'This takes the message down. Enter to confirm, Esc to go back.'
+															: 'Enter to save, Esc to cancel'}
+													</p>
+													<div class="edit-btns">
+														<button type="button" class="eb" onclick={stopEdit}>Cancel</button>
 														<button
 															type="button"
-															class="qr"
-															aria-label="React with {q}"
-															onclick={() => toggle(m.id, q)}
+															class="eb on"
+															disabled={saving}
+															onclick={() => void saveEdit()}
 														>
-															<EmojiGlyph value={q} />
+															{editing.ask ? 'Take down' : 'Save'}
 														</button>
-													{/each}
-												</span>
-												<IconButton
-													icon="smile"
-													label="Add a reaction"
-													onclick={(e) => openPicker(m.id, e.currentTarget)}
-												/>
-												<span class="sep" aria-hidden="true"></span>
+													</div>
+												</div>
+											{:else if m.fwd}
+												{#if m.fwd.note}<p class="fnote">{m.fwd.note}</p>{/if}
+												<div class="fwd">
+													<p class="fwd-from">
+														<Icon name="share-up" size={12} />
+														<span>Forwarded</span>
+														<span class="fwd-where">
+															{m.fwd.who} in #{m.fwd.room}, {headStamp(m.fwd.at, nowIso)}
+														</span>
+													</p>
+													{#if m.body}<MessageBody body={m.body} me={feed.me} />{/if}
+												</div>
+											{:else if m.body}<MessageBody
+													body={m.body}
+													me={feed.me}
+													onmention={openMention}
+													{isPerson}
+												/>{/if}
+											{#if m.edited}
+												<Tooltip text="Edited {fullTime(m.editedAt ?? m.at)}">
+													<span
+														class="edited"
+														tabindex="0"
+														role="note"
+														aria-label="Edited {fullTime(m.editedAt ?? m.at)}"
+													>
+														(edited)
+													</span>
+												</Tooltip>
 											{/if}
-											{#if canQuote(m)}
-												<IconButton icon="reply" label="Reply" onclick={() => quote(m)} />
+											{#if m.bot?.href}<a class="botlink" href={m.bot.href}>Open</a>{/if}
+											{#if m.picture}
+												{@const pic = m.picture}
+												<PictureTile picture={pic} onopen={(el) => viewer?.open(pic.id, el)} />
 											{/if}
-											{#if canReply(m)}
-												<IconButton
-													icon="thread"
-													label="Reply in thread"
-													onclick={() => onreply?.(m.id)}
-												/>
-											{/if}
-											<IconButton
-												icon="star"
-												label={savedSet.has(m.id) ? 'Remove from saved' : 'Save message'}
-												onclick={() => void toggleSaved(m)}
-											/>
-											{#if overflow(m).length}
-												<Menu icon="more" label="More actions" items={overflow(m)} />
-											{/if}
-										{:else}
-											<IconButton
-												icon="check"
-												label="Show again"
-												onclick={() => run(feed.act('unhide', m.id))}
-											/>
+											<MessageExtras {m} {feed} onopen={(id, el) => viewer?.open(id, el)} />
 										{/if}
+									</div>
+									{#if canAct(m)}
+										<div class="pill" role="toolbar" aria-label="Message actions">
+											{#if m.state === 'shown'}
+												{#if shiftHeld}
+													{#if linkable(m)}
+														<IconButton
+															icon="link"
+															label="Copy link to message"
+															onclick={() => void copyLink(m)}
+														/>
+													{/if}
+													{#if markable(m)}
+														<IconButton
+															icon="bell"
+															label="Mark unread from here"
+															onclick={() => void markUnread(m)}
+														/>
+													{/if}
+													{#if m.mine}
+														<IconButton
+															icon="trash"
+															label="Take down now"
+															onclick={() => takeDown(m, true)}
+														/>
+													{/if}
+													<span class="sep" aria-hidden="true"></span>
+												{:else if feed.react}
+													<span class="quickrow">
+														{#each quick3 as q (q)}
+															<button
+																type="button"
+																class="qr"
+																aria-label="React with {q}"
+																onclick={() => toggle(m.id, q)}
+															>
+																<EmojiGlyph value={q} />
+															</button>
+														{/each}
+													</span>
+													<IconButton
+														icon="smile"
+														label="Add a reaction"
+														onclick={(e) => openPicker(m.id, e.currentTarget)}
+													/>
+													<span class="sep" aria-hidden="true"></span>
+												{/if}
+												{#if canQuote(m)}
+													<IconButton icon="reply" label="Reply" onclick={() => quote(m)} />
+												{/if}
+												{#if canReply(m)}
+													<IconButton
+														icon="thread"
+														label="Reply in thread"
+														onclick={() => onreply?.(m.id)}
+													/>
+												{/if}
+												<IconButton
+													icon="star"
+													label={savedSet.has(m.id) ? 'Remove from saved' : 'Save message'}
+													onclick={() => void toggleSaved(m)}
+												/>
+												{#if overflow(m).length}
+													<Menu icon="more" label="More actions" items={overflow(m)} />
+												{/if}
+											{:else}
+												<IconButton
+													icon="check"
+													label="Show again"
+													onclick={() => run(feed.act('unhide', m.id))}
+												/>
+											{/if}
+										</div>
+									{/if}
+								</div>
+								{#if m.state === 'shown' && (m.reactions?.length ?? 0) > 0}
+									<Reactions
+										reactions={m.reactions ?? []}
+										canReact={feed.react}
+										ontoggle={(e) => toggle(m.id, e)}
+										onadd={(el) => openPicker(m.id, el)}
+									/>
+								{/if}
+								{#if canReply(m) && (m.replies ?? 0) > 0}
+									<button type="button" class="replies" onclick={() => onreply?.(m.id)}>
+										<Icon name="chat" size={14} />
+										<span class="rn">{m.replies} {m.replies === 1 ? 'reply' : 'replies'}</span>
+										{#if m.lastReplyAt}<span class="last">
+												Last reply {clock(m.lastReplyAt)}
+											</span>{/if}
+										<span class="go" aria-hidden="true"><Icon name="chevron" size={14} /></span>
+									</button>
+								{/if}
+								{#if p.endsRun && canAct(m)}
+									<!-- Touch: the run's actions, also by a long press on any message. -->
+									<div class="foot">
+										<IconButton icon="more" label="More" onclick={() => openMenu(m)} />
 									</div>
 								{/if}
 							</div>
-							{#if m.state === 'shown' && (m.reactions?.length ?? 0) > 0}
-								<Reactions
-									reactions={m.reactions ?? []}
-									canReact={feed.react}
-									ontoggle={(e) => toggle(m.id, e)}
-									onadd={(el) => openPicker(m.id, el)}
-								/>
-							{/if}
-							{#if canReply(m) && (m.replies ?? 0) > 0}
-								<button type="button" class="replies" onclick={() => onreply?.(m.id)}>
-									<Icon name="chat" size={14} />
-									<span class="rn">{m.replies} {m.replies === 1 ? 'reply' : 'replies'}</span>
-									{#if m.lastReplyAt}<span class="last">
-											Last reply {clock(m.lastReplyAt)}
-										</span>{/if}
-									<span class="go" aria-hidden="true"><Icon name="chevron" size={14} /></span>
-								</button>
-							{/if}
-							{#if p.endsRun && canAct(m)}
-								<!-- Touch: the run's actions, also by a long press on any message. -->
-								<div class="foot">
-									<IconButton icon="more" label="More" onclick={() => openMenu(m)} />
-								</div>
-							{/if}
+						</li>
+					{/if}
+					{#if rootId && m.id === rootId}
+						<li class="count">
+							<span>
+								{replyCount === 1
+									? '1 reply'
+									: replyCount
+										? `${replyCount} replies`
+										: 'No replies yet'}
+							</span>
+						</li>
+					{/if}
+				{/each}
+				{#each feed.pending as p (p.key)}
+					<li in:rise class="msg mine run end sending" class:failed={p.failed}>
+						<span class="gutter" aria-hidden="true"></span>
+						<div class="col">
+							<div class="bubble">
+								{#if p.body}<MessageBody body={p.body} me={feed.me} />{/if}
+								{#if p.picture}
+									<PictureTile
+										pending
+										picture={{ url: p.picture.preview, alt: 'Your picture', width: 0, height: 0 }}
+									/>
+								{/if}
+								{#if p.extraWords}<p class="extra-words">{p.extraWords}</p>{/if}
+							</div>
+							<div class="state" role="status">
+								{#if p.failed}
+									<Icon name="alert" size={14} />
+									<span>Not sent</span>
+									<button type="button" class="link" onclick={() => retry(p.key)}>Try again</button>
+									<button
+										type="button"
+										class="link"
+										onclick={() => {
+											onedit(p.body);
+											feed.discard(p.key);
+										}}
+									>
+										Edit
+									</button>
+								{:else}
+									<span class="dot" aria-hidden="true"></span>
+									<span>Sending</span>
+								{/if}
+							</div>
 						</div>
 					</li>
-				{/if}
-				{#if rootId && m.id === rootId}
-					<li class="count">
-						<span>
-							{replyCount === 1
-								? '1 reply'
-								: replyCount
-									? `${replyCount} replies`
-									: 'No replies yet'}
-						</span>
-					</li>
-				{/if}
-			{/each}
-			{#each feed.pending as p (p.key)}
-				<li in:rise class="msg mine run end sending" class:failed={p.failed}>
-					<span class="gutter" aria-hidden="true"></span>
-					<div class="col">
-						<div class="bubble">
-							{#if p.body}<MessageBody body={p.body} me={feed.me} />{/if}
-							{#if p.picture}
-								<PictureTile
-									pending
-									picture={{ url: p.picture.preview, alt: 'Your picture', width: 0, height: 0 }}
-								/>
-							{/if}
-							{#if p.extraWords}<p class="extra-words">{p.extraWords}</p>{/if}
-						</div>
-						<div class="state" role="status">
-							{#if p.failed}
-								<Icon name="alert" size={14} />
-								<span>Not sent</span>
-								<button type="button" class="link" onclick={() => retry(p.key)}>Try again</button>
-								<button
-									type="button"
-									class="link"
-									onclick={() => {
-										onedit(p.body);
-										feed.discard(p.key);
-									}}
-								>
-									Edit
-								</button>
-							{:else}
-								<span class="dot" aria-hidden="true"></span>
-								<span>Sending</span>
-							{/if}
-						</div>
-					</div>
-				</li>
-			{/each}
-		</ol>
+				{/each}
+			</ol>
+		</div>
 		{#if note}
 			<p class="note" role="status">{note}</p>
 		{/if}
@@ -1500,6 +1504,10 @@
 	}
 	.loading {
 		margin-top: auto;
+	}
+	/* The log role sits on a box that draws nothing, so the list inside stays a list. */
+	.logbox {
+		display: contents;
 	}
 	.msgs {
 		list-style: none;
