@@ -221,9 +221,8 @@
 		form && 'message' in form && 'id' in form && form.id === selectedId ? form.message : null
 	);
 
-	const canTick = (t: Row) =>
-		data.onRota && t.status === 'open' && (t.mine || (data.canManage && !!t.who));
-	const canTake = (t: Row) => data.onRota && t.status === 'open' && !t.who;
+	const canTick = (t: Row) => t.status === 'open' && (t.mine || (data.canManage && !!t.who));
+	const canTake = (t: Row) => t.status === 'open' && !t.who;
 	const whoWords = (t: Row) => (t.who ? (t.mine ? 'You' : t.who) : 'Nobody yet');
 	const dueLine = (t: Row) => (t.status === 'done' ? 'Done' : dueWords(t.due, data.today));
 
@@ -232,12 +231,12 @@
 		const items: MenuItem[] = [{ label: 'Details', onselect: () => show(t) }];
 		if (data.canManage && t.status === 'open')
 			items.push({ label: 'Edit or hand to someone', onselect: () => show(t) });
-		if (data.onRota && t.mine && t.status === 'open')
+		if (t.mine && t.status === 'open')
 			items.push({
 				label: "I can't do this one",
 				onselect: () => act('release', t.id, 'Back on the open list.')
 			});
-		if (data.onRota && t.status === 'done' && (t.mine || data.canManage))
+		if (t.status === 'done' && (t.mine || data.canManage))
 			items.push({ label: 'Open it again', onselect: () => act('reopen', t.id, 'Open again.') });
 		if (data.canManage && t.status === 'open')
 			items.push({
@@ -268,7 +267,7 @@
 	];
 	// On Mine, the open ones sit beside your own list, so "take one that is open" is one press
 	// away instead of a view away.
-	const toTake = $derived(tab === 'mine' && data.onRota ? patched(data.open.slice(0, 6)) : []);
+	const toTake = $derived(tab === 'mine' ? patched(data.open.slice(0, 6)) : []);
 	const status = $derived(
 		[
 			data.mine.length ? `${data.mine.length} yours` : '',
@@ -314,11 +313,9 @@
 		title="To-dos"
 		{status}
 		lede="The small jobs between Sundays. Take one that is open, tick yours when it is done."
-		primary={data.onRota
-			? tab === 'routines'
-				? { label: 'New routine', icon: 'plus', onclick: () => (routineOpen = true) }
-				: { label: 'Add a to-do', icon: 'plus', onclick: openAdd }
-			: undefined}
+		primary={tab === 'routines'
+			? { label: 'New routine', icon: 'plus', onclick: () => (routineOpen = true) }
+			: { label: 'Add a to-do', icon: 'plus', onclick: openAdd }}
 	/>
 
 	<!-- From 1024px: one table, the view chips in its toolbar. -->
@@ -572,7 +569,7 @@
 			}}
 		/>
 	{:else if tab === 'mine'}
-		<EmptyState icon="check" title="Nothing on your list" kind={data.onRota ? 'first' : 'done'}>
+		<EmptyState icon="check" title="Nothing on your list" kind="first">
 			Have a look at Open for something to take, or add one of your own.
 			{#snippet action()}
 				<Button icon="plus" onclick={openAdd}>Add a to-do</Button>
@@ -583,11 +580,7 @@
 			To-dos that have a due day, and routines, show up here by day.
 		</EmptyState>
 	{:else if tab === 'open'}
-		<EmptyState
-			icon="check"
-			title="Nothing waiting for someone"
-			kind={data.onRota ? 'first' : 'done'}
-		>
+		<EmptyState icon="check" title="Nothing waiting for someone" kind="first">
 			Every to-do has a person. Add one that anyone can take.
 			{#snippet action()}
 				<Button icon="plus" onclick={openAdd}>Add a to-do</Button>
@@ -598,7 +591,7 @@
 			Ticked-off to-dos stay here for 30 days.
 		</EmptyState>
 	{:else}
-		<EmptyState icon="check" title="No to-dos yet" kind={data.onRota ? 'first' : 'done'}>
+		<EmptyState icon="check" title="No to-dos yet" kind="first">
 			Add the first one, like "relabel the rack" or "update the lyrics folder".
 			{#snippet action()}
 				<Button icon="plus" onclick={openAdd}>Add a to-do</Button>
@@ -688,7 +681,7 @@
 			{#if detailProblem}<Notice bad>{detailProblem}</Notice>{/if}
 
 			<div class="cluster">
-				{#if data.onRota && selected.status === 'open' && !selected.who}
+				{#if selected.status === 'open' && !selected.who}
 					<form
 						method="POST"
 						action="?/take&id={selected.id}"
@@ -697,7 +690,7 @@
 						<Button type="submit" disabled={busy}>Take it</Button>
 					</form>
 				{/if}
-				{#if data.onRota && selected.status === 'open' && (selected.mine || (data.canManage && selected.who))}
+				{#if selected.status === 'open' && (selected.mine || (data.canManage && selected.who))}
 					<form
 						method="POST"
 						action="?/done&id={selected.id}"
@@ -720,7 +713,7 @@
 						<Button type="submit" variant="secondary" disabled={busy}>I can't do this one</Button>
 					</form>
 				{/if}
-				{#if data.onRota && selected.status === 'done' && (selected.mine || data.canManage)}
+				{#if selected.status === 'done' && (selected.mine || data.canManage)}
 					<form
 						method="POST"
 						action="?/reopen&id={selected.id}"

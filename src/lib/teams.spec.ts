@@ -242,7 +242,9 @@ const GAINED_BY_FLOW_AUDIT: Record<string, readonly string[]> = {
 			['creativeLead']
 		])
 	),
-	'requests.send': ['worship', 'worshipLead']
+	'requests.send': ['worship', 'worshipLead'],
+	// Round 2: to-dos are keyed by person, so both teams off the rota hold them too.
+	'todos.read': ['creativeLead', 'worship', 'worshipLead']
 };
 const AV_TEAM_CAPS: readonly string[] = [
 	'gear.read',
@@ -336,6 +338,8 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 					'news.read',
 					'insights.read',
 					'requests.send',
+					// Round 2: to-dos are keyed by person.
+					'todos.read',
 					'shoots.claim'
 				].includes(cap);
 				expect(can([...base, 'creative:member'], cap), `${base} creative:member ${cap}`).toBe(

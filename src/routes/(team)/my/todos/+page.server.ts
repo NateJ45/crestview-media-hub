@@ -1,6 +1,6 @@
-// The team's to-dos for everyone on the rota: Mine, Open, Everyone, Done; leaders also get Routines.
+// The team's to-dos for every team: Mine, Open, Everyone, Done; leaders also get Routines.
 // App-owned in D1 (src/lib/server/todos.ts); nothing goes to the Sheet and nobody is emailed.
-// The person is ALWAYS locals.rota, never a form field; a leader's "give it to" pick is an opaque
+// The person is ALWAYS personKey(locals), never a form field (a rota name, or guest:<id>); a leader's "give it to" pick is an opaque
 // key resolved here (resolvePersonKey). Layout guards do not cover form actions, so every action
 // checks its capability again. Only first names leave the server.
 import { env } from 'cloudflare:workers';
@@ -9,7 +9,9 @@ import { can } from '#lib/capabilities.js';
 import { listPeople, todayIso } from '#lib/server/db.js';
 import { isEligible } from '#lib/server/access.js';
 import { prefillFor } from '#lib/server/chat-prefill.js';
+import { guestFirstNames, holderFirst, teamGuests } from '#lib/server/guest-names.js';
 import { requireCan } from '#lib/server/guards.js';
+import { personKey } from '#lib/server/person-key.js';
 import { personKeyOf, resolvePersonKey, shortLabel } from '#lib/server/teams-screen.js';
 import {
 	TAKE_WORDS,
@@ -29,15 +31,13 @@ import { TODO_PROBLEM_WORDS, todoViews, type Todo } from '#lib/todos.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const salt = () => env.BETTER_AUTH_SECRET ?? '';
-const first = (n: string) => n.split(/\s+/)[0] ?? n;
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
-	const { rota: name } = requireCan(locals, 'todos.read', url);
+	requireCan(locals, 'todos.read', url);
 	const manage = can(locals.roles, 'todos.manage');
-	// Only people on the rota hold to-dos: a guest's name is typed, so it must never match one.
-	const onRota = can(locals.roles, 'team.enter');
-	const me = onRota ? name : '';
+	// A guest is guest:<id>, so their typed name never matches a Roster person's to-do.
+	const me = personKey(locals);
 	const today = todayIso();
 	// Every read starts together. The list is read beside the routines check, and read again only
 	// when that check made a to-do (once a period per routine).
@@ -46,6 +46,11 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const prefillP = prefillFor(locals, url);
 	const [made, listed] = await Promise.all([runRoutines(env.DB, today), listTodos(env.DB)]);
 	const all = made ? await listTodos(env.DB) : listed;
+	const names = await guestFirstNames(
+		env.DB,
+		all.flatMap((t) => (t.assignee ? [t.assignee] : []))
+	);
+	const first = (n: string) => holderFirst(n, names);
 	const v = todoViews(all, me, today);
 	const view = (t: Todo) => ({
 		id: t.id,
@@ -64,22 +69,41 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	let picks: { value: string; label: string }[] = [];
 	let keyOf: Record<string, string> = {};
 	let routines: Awaited<ReturnType<typeof listRoutines>> = [];
+	let whoKeys = new Map<string, string>();
 	if (peopleP && routinesP) {
-		const people = (await peopleP).filter((p) => isEligible(p));
-		picks = (
-			await Promise.all(
-				people.map(async (p) => ({
-					value: await personKeyOf(salt(), p.rota),
-					label: shortLabel(p.rota)
-				}))
+		const everyone = await peopleP;
+		const [guests, own] = await Promise.all([
+			teamGuests(env.DB, everyone, env.ADMIN_EMAILS),
+			guestFirstNames(
+				env.DB,
+				(await routinesP).flatMap((r) => (r.assignee ? [r.assignee] : []))
 			)
-		).sort((a, b) => a.label.localeCompare(b.label));
-		const byName = new Map(
-			people.map((p) => [p.rota, picks.find((k) => k.label === shortLabel(p.rota))?.value])
-		);
-		for (const t of all)
-			if (t.assignee && byName.get(t.assignee)) keyOf[t.id] = byName.get(t.assignee)!;
+		]);
+		for (const [k, v] of own) names.set(k, v);
+		// Who can be given one: On rota people, then the Creative and Worship teams off the Roster.
+		const holders = [
+			...everyone
+				.filter((p) => isEligible(p))
+				.map((p) => ({ key: p.rota, label: shortLabel(p.rota) })),
+			...guests.map((g) => ({ key: g.key, label: g.name }))
+		];
+		const valueOf = new Map<string, string>();
+		const seen = new Map<string, number>();
+		for (const h of holders) {
+			const twins = holders.filter((x) => x.label === h.label).length;
+			const nth = (seen.get(h.label) ?? 0) + 1;
+			seen.set(h.label, nth);
+			const value = await personKeyOf(salt(), h.key);
+			valueOf.set(h.key, value);
+			picks.push({ value, label: twins > 1 ? `${h.label} (${nth})` : h.label });
+		}
+		picks.sort((a, b) => a.label.localeCompare(b.label));
+		for (const t of all) {
+			const value = t.assignee ? valueOf.get(t.assignee) : undefined;
+			if (value) keyOf[t.id] = value;
+		}
 		routines = await routinesP;
+		whoKeys = valueOf;
 	}
 	return {
 		// A chat message's "Make a to-do": its words for the Add sheet (chat-prefill.ts).
@@ -91,15 +115,12 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		month: v.everyone.filter((t) => t.due).map(view),
 		done: v.done.map(view),
 		canManage: manage,
-		onRota,
 		picks,
 		keyOf,
 		routines: routines.map((r) => ({
 			...r,
 			who: r.assignee ? first(r.assignee) : null,
-			whoKey: r.assignee
-				? (picks.find((k) => k.label === shortLabel(r.assignee!))?.value ?? '')
-				: ''
+			whoKey: r.assignee ? (whoKeys.get(r.assignee) ?? '') : ''
 		}))
 	};
 };
@@ -107,16 +128,19 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 /** The assignee a form asks for: nobody, the person themself, or (leaders only) a picked person. */
 async function whoFrom(
 	value: unknown,
-	rota: string,
+	me: string,
 	manage: boolean
 ): Promise<{ ok: true; who: string | null } | { ok: false }> {
 	const v = String(value ?? 'open');
 	if (v === 'open') return { ok: true, who: null };
-	if (v === 'me') return { ok: true, who: rota };
+	if (v === 'me') return { ok: true, who: me };
 	if (!manage) return { ok: false };
-	const people = (await listPeople(env.DB)).filter((p) => isEligible(p));
+	const people = await listPeople(env.DB);
 	const name = await resolvePersonKey(people, salt(), v);
-	return name ? { ok: true, who: name } : { ok: false };
+	if (name) return { ok: true, who: name };
+	for (const g of await teamGuests(env.DB, people, env.ADMIN_EMAILS))
+		if ((await personKeyOf(salt(), g.key)) === v) return { ok: true, who: g.key };
+	return { ok: false };
 }
 
 const raw = (f: FormData) => Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v)]));
@@ -125,12 +149,12 @@ const gone = 'That to-do is not on the list any more.';
 export const actions: Actions = {
 	add: async ({ request, locals, url }) => {
 		requireCan(locals, 'todos.read', url);
-		const { rota } = requireCan(locals, 'team.enter', url);
+		const me = personKey(locals);
 		const manage = can(locals.roles, 'todos.manage');
 		const f = await request.formData();
-		const who = await whoFrom(f.get('who'), rota, manage);
+		const who = await whoFrom(f.get('who'), me, manage);
 		if (!who.ok) return fail(400, { message: 'Choose someone from the list.', values: raw(f) });
-		const r = await createTodo(env.DB, raw(f), who.who, rota);
+		const r = await createTodo(env.DB, raw(f), who.who, me);
 		if (!r.ok)
 			return fail(400, {
 				message: TODO_PROBLEM_WORDS[r.problem as keyof typeof TODO_PROBLEM_WORDS],
@@ -139,12 +163,13 @@ export const actions: Actions = {
 		return { added: r.todo.id };
 	},
 	edit: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'todos.manage', url);
+		requireCan(locals, 'todos.manage', url);
+		const me = personKey(locals);
 		const f = await request.formData();
 		const id = url.searchParams.get('id') ?? '';
-		const who = await whoFrom(f.get('who'), rota, true);
+		const who = await whoFrom(f.get('who'), me, true);
 		if (!who.ok) return fail(400, { id, message: 'Choose someone from the list.' });
-		const r = await updateTodo(env.DB, id, raw(f), who.who, rota);
+		const r = await updateTodo(env.DB, id, raw(f), who.who, me);
 		if (!r.ok)
 			return fail(400, {
 				id,
@@ -154,58 +179,61 @@ export const actions: Actions = {
 	},
 	take: async ({ locals, url }) => {
 		requireCan(locals, 'todos.read', url);
-		const { rota } = requireCan(locals, 'team.enter', url);
+		const me = personKey(locals);
 		const id = url.searchParams.get('id') ?? '';
-		const r = await takeTodo(env.DB, id, rota);
+		const r = await takeTodo(env.DB, id, me);
 		if (!r.ok) return fail(400, { id, message: TAKE_WORDS[r.reason] });
 		return { id, done: 'taken' as const };
 	},
 	release: async ({ locals, url }) => {
 		requireCan(locals, 'todos.read', url);
-		const { rota } = requireCan(locals, 'team.enter', url);
+		const me = personKey(locals);
 		const id = url.searchParams.get('id') ?? '';
-		if (!(await releaseTodo(env.DB, id, rota)))
+		if (!(await releaseTodo(env.DB, id, me)))
 			return fail(400, { id, message: 'There was no to-do of yours to give back.' });
 		return { id, done: 'released' as const };
 	},
 	done: async ({ locals, url }) => {
 		requireCan(locals, 'todos.read', url);
-		const { rota } = requireCan(locals, 'team.enter', url);
+		const me = personKey(locals);
 		const id = url.searchParams.get('id') ?? '';
-		if (!(await setDone(env.DB, id, rota, true, can(locals.roles, 'todos.manage'))))
+		if (!(await setDone(env.DB, id, me, true, can(locals.roles, 'todos.manage'))))
 			return fail(400, { id, message: 'That one is not yours to tick, or it is already done.' });
 		return { id, done: 'done' as const };
 	},
 	reopen: async ({ locals, url }) => {
 		requireCan(locals, 'todos.read', url);
-		const { rota } = requireCan(locals, 'team.enter', url);
+		const me = personKey(locals);
 		const id = url.searchParams.get('id') ?? '';
-		if (!(await setDone(env.DB, id, rota, false, can(locals.roles, 'todos.manage'))))
+		if (!(await setDone(env.DB, id, me, false, can(locals.roles, 'todos.manage'))))
 			return fail(400, { id, message: 'That one cannot be opened again.' });
 		return { id, done: 'reopened' as const };
 	},
 	archive: async ({ locals, url }) => {
-		const { rota } = requireCan(locals, 'todos.manage', url);
+		requireCan(locals, 'todos.manage', url);
+		const me = personKey(locals);
 		const id = url.searchParams.get('id') ?? '';
-		if (!(await archiveTodo(env.DB, id, rota))) return fail(404, { id, message: gone });
+		if (!(await archiveTodo(env.DB, id, me))) return fail(404, { id, message: gone });
 		return { id, done: 'archived' as const };
 	},
 	routine: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'todos.manage', url);
+		requireCan(locals, 'todos.manage', url);
+		const me = personKey(locals);
 		const f = await request.formData();
-		const who = await whoFrom(f.get('who'), rota, true);
+		const who = await whoFrom(f.get('who'), me, true);
 		if (!who.ok) return fail(400, { message: 'Choose someone from the list.', values: raw(f) });
-		const r = await createRoutine(env.DB, raw(f), who.who, rota);
+		const r = await createRoutine(env.DB, raw(f), who.who, me);
 		if (!r.ok) return fail(400, { message: TODO_PROBLEM_WORDS[r.problem], values: raw(f) });
 		await runRoutines(env.DB, todayIso());
 		return { routineAdded: r.routine.id };
 	},
 	routineState: async ({ locals, url }) => {
-		const { rota } = requireCan(locals, 'todos.manage', url);
+		requireCan(locals, 'todos.manage', url);
+		const me = personKey(locals);
 		const to = url.searchParams.get('to');
 		if (to !== 'pause' && to !== 'resume' && to !== 'archive')
 			return fail(400, { message: 'Pick pause, resume or archive.' });
-		if (!(await setRoutineState(env.DB, url.searchParams.get('id') ?? '', to, rota)))
+		if (!(await setRoutineState(env.DB, url.searchParams.get('id') ?? '', to, me)))
 			return fail(404, { message: 'That routine is not on the list any more.' });
 		return { routineChanged: to };
 	}

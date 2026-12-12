@@ -427,7 +427,7 @@ const newShoots: ForYouSource = {
 					s.status === 'open' &&
 					s.date >= v.today &&
 					spotsLeft(s) > 0 &&
-					!s.claims.some((c) => c.person === v.rota)
+					!s.claims.some((c) => c.person === (v.key ?? v.rota))
 			)
 			.map((s) => ({
 				kind: 'shoot' as const,
@@ -449,8 +449,8 @@ const myShootReminders: ForYouSource = {
 	kind: 'shoot-reminder',
 	cap: 'shoots.read',
 	async load(db, v) {
-		if (!can(v.roles, 'team.enter')) return [];
-		const rows = await shootReminderRows(db, v.rota, v.today);
+		// Keyed like the shoot spot itself (personKey), so someone off the Roster gets theirs.
+		const rows = await shootReminderRows(db, v.key ?? v.rota, v.today);
 		return rows.map((r) => ({
 			kind: 'shoot-reminder' as const,
 			key: `shoot-reminder:${r.id}`,
