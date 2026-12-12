@@ -82,7 +82,7 @@
 			<ul class="ui-list">
 				{#each over as p (p.id)}
 					<ListRow title={p.name} facts={facts(p)} href="/admin/gear/plans/{p.id}">
-						{#snippet trailing()}
+						{#snippet action()}
 							<MapArchiveButton id={p.id} action="archive" label="Archive" />
 						{/snippet}
 					</ListRow>

@@ -11,6 +11,8 @@
 	// `onclick` (or `as="button"`) makes the row one button instead of a link.
 	// `variant="sentence"`: a history row. The title is a plain sentence that may take two
 	// lines, and `trailing` (the time) sits at the top right.
+	// `action`: a control of the row's own beside a link or button row (Archive), drawn outside
+	// the link so it never sits inside it (a button in a link is invalid and reads as its name).
 	import type { Snippet } from 'svelte';
 	import Icon from '../Icon.svelte';
 	import IconTile from './IconTile.svelte';
@@ -33,6 +35,7 @@
 		leading,
 		trailing,
 		status,
+		action,
 		menu
 	}: {
 		title: string;
@@ -59,6 +62,8 @@
 		leading?: Snippet;
 		trailing?: Snippet;
 		status?: Snippet;
+		/** A control beside the row, outside its link or button (DESIGN.md "List row"). */
+		action?: Snippet;
 		/** The row's own right-click menu (DESIGN.md "Context menus"): its items, the link's
 		 *  open, new tab and copy link first. Without it a link row gets the hub's link menu. */
 		menu?: () => CtxSpec | null;
@@ -69,7 +74,14 @@
 	const shownFacts = $derived((facts ?? []).filter((f): f is string => !!f));
 </script>
 
-<li class="li {size} {variant}" class:current class:selected in:appear out:leave>
+<li
+	class="li {size} {variant}"
+	class:current
+	class:selected
+	class:has-action={!!action}
+	in:appear
+	out:leave
+>
 	<!-- svelte-ignore a11y_no_static_element_interactions (a link or a button whenever it has onclick) -->
 	<svelte:element
 		this={tag}
@@ -101,6 +113,7 @@
 			<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
 		{/if}
 	</svelte:element>
+	{#if action}<span class="act">{@render action()}</span>{/if}
 </li>
 
 <style>
@@ -127,6 +140,25 @@
 	}
 	.link {
 		transition: background-color var(--dur-1) var(--press);
+	}
+	/* A row with a control of its own: the link fills the row, the control sits after it, and
+	   the hover tint covers both so it still reads as one row. */
+	.has-action {
+		display: flex;
+		align-items: center;
+	}
+	.has-action > .row {
+		flex: 1;
+		min-width: 0;
+	}
+	.has-action:has(.link:hover) {
+		background: var(--sf2);
+	}
+	.act {
+		flex: none;
+		display: flex;
+		align-items: center;
+		padding-right: var(--card-pad);
 	}
 	/* The record open beside the list. */
 	.selected .row {
