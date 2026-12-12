@@ -365,7 +365,7 @@ everyone can sign in" stays, because an AV leader with no email still cannot sig
 points at People instead of the Sheet. Left for PR B: the three names for "the order", one page
 per Sunday for the band, one away screen, the editor's landing, page saves, My jobs.
 
-**Done, the second half (PR YYY, 2026-12-12).** My jobs opens on the soonest job you are rostered
+**Done, the second half (PR 815, 2026-12-12).** My jobs opens on the soonest job you are rostered
 for in the next six weeks and not Trained on yet, then what you are learning, then the job you are
 next on. One away screen: My details shows how many Sundays you are away and links to When I
 can't serve; its own away list is gone, and the home footer says "Your away days are in When I
@@ -405,7 +405,7 @@ Gathered from the packages above, so the list of things to take away is in one p
       rota last changed) or remove it. (Consistency audit, 2026-12-11)
 - [x] (PR 810) "Draft to check" on help cards as volunteers see them. (AV member 12)
 - [x] (PR 810) The "Any job" chip on every Help row. (Worship 11)
-- [x] (PR YYY) The band's "This week" tab and the second away screen, once merged.
+- [x] (PR 815) The band's "This week" tab and the second away screen, once merged.
 
 ## Keep as it is
 
