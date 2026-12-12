@@ -76,8 +76,8 @@ staff, the pastor.
   them) and give the pastor a frame that starts with Church overview, not the band desk.
   (Worship 10)
 
-Decision for Nathan: this widens what Creative and Worship people off the Roster can open. I
-think that is what was always meant, but it is a capability change, so it wants a yes.
+Decided (Nathan, 2026-12-11): yes. This widens what Creative and Worship people off the Roster
+can open, and that is what was always meant.
 
 ## 2. Screens that show old rota data
 
@@ -115,8 +115,8 @@ Who it helps: every leader and the admin, on the device the hub is built for.
   on a phone. Today the logo is the only way out. (AV leader 2)
 - **Change** the Emails list to fold its preview: it is 12 screens long on a phone. (Admin 11)
 
-Decision for Nathan: the house rule says at most five tabs, the rest in overflow. This keeps
-that rule at desktop and changes only how the strip folds on a phone.
+Decided (Nathan, 2026-12-11): yes. The rule of at most five tabs with the rest in overflow
+stays at desktop; only how the strip folds on a phone changes.
 
 ## 4. Sunday morning and the member's phone
 
@@ -164,9 +164,8 @@ Who it helps: people on two teams, every leader, and the admin most of all.
 - **Change** the workspace switch to land on that team's home, and the Creative home and
   Academy home to talk about Creative, not AV. (Creative 4)
 
-Decision for Nathan: should a leader land on Needs you instead of their own Sundays? The AV
-leader session thinks so. A lighter option is the one-line "Sunday covered" readout at the top
-of a leader's own landing page.
+Decided (Nathan, 2026-12-11): yes, a leader lands on Needs you. Their own Sundays stay one tap
+away, and the one-line "Sunday covered" readout sits at the top of Needs you.
 
 ## 6. Bringing a new person in
 
@@ -242,9 +241,9 @@ Who it helps: everyone who has asked "which one?".
 - Small wording fixes are listed at the end of each report (AV member 12, AV leader 10,
   Worship 11).
 
-Decision for Nathan: moving news, gear and faults out of Hub settings partly reverses the
-2026-12-09 "Lead group and Hub settings" split. Three of the five sessions ran into it
-independently, which is why I am recommending it.
+Decided (Nathan, 2026-12-11): yes. This partly reverses the 2026-12-09 "Lead group and Hub
+settings" split: weekly work moves to each team's Lead group, and Hub settings keeps what
+changes once a year.
 
 ## Remove
 
