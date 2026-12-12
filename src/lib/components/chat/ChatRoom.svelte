@@ -35,6 +35,7 @@
 	import Menu from '../ui/Menu.svelte';
 	import ConfirmSheet from '../ui/ConfirmSheet.svelte';
 	import MemberList from './MemberList.svelte';
+	import TypingLine from './TypingLine.svelte';
 	import ProfileCard from './ProfileCard.svelte';
 	import Composer from './Composer.svelte';
 	import MessageBody from './MessageBody.svelte';
@@ -814,6 +815,7 @@
 					{#if !embedded && voice.room === room.id}
 						<div class="vdock"><VoiceBar compact /></div>
 					{/if}
+					{#if !embedded && feed.mayPost}<TypingLine names={feed.typers} />{/if}
 					{#if aiOn}<ChatAiPanel bind:this={ai} room={room.id} />{/if}
 					{#if feed.mayPost}
 						{#snippet composerVoice()}
@@ -844,6 +846,7 @@
 							commands={!embedded}
 							ownDrop={false}
 							onedit={() => list?.editLast() ?? false}
+							ontype={embedded ? undefined : (on) => (on ? feed.typing() : feed.stopTyping())}
 							voice={embedded || !voiceRoom ? undefined : composerVoice}
 							voiceNotes={!voiceRoom}
 							onextra={(body, extra, words, ref) => posted(feed.sendWith(body, extra, words, ref))}
@@ -861,7 +864,7 @@
 			{/if}
 		</div>
 		{#if !threadId && !embedded && membersOpen && wide}
-			<aside class="people" aria-label="People in this room">
+			<aside class="people" aria-label="People in this room" data-chat-region="members">
 				<MemberList {groups} onperson={openCard} personmenu={personMenu} />
 			</aside>
 		{/if}

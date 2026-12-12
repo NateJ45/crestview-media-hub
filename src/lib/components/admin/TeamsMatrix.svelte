@@ -127,7 +127,7 @@
 				</Badge>
 				{#if chip.derivedFrom.length}
 					<span class="src">
-						Sheet<span class="visually-hidden">: {chip.derivedFrom.join(' and ')}</span>
+						Rota<span class="visually-hidden">: {chip.derivedFrom.join(' and ')}</span>
 					</span>
 				{/if}
 			</span>

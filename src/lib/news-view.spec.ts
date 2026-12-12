@@ -6,6 +6,7 @@ import {
 	filterNews,
 	groupByDate,
 	matchesQuery,
+	newsPublishLabel,
 	neighbours,
 	newsTeamOf,
 	pinnedOf,
@@ -150,5 +151,15 @@ describe('excerpt and neighbours', () => {
 		expect(neighbours(items, 'c').newer).toBeNull();
 		expect(neighbours(items, 'a').older).toBeNull();
 		expect(neighbours(items, 'zzz')).toEqual({ newer: null, older: null });
+	});
+});
+
+describe('newsPublishLabel', () => {
+	it('says whether publishing emails anyone, and how many', () => {
+		expect(newsPublishLabel({ send: true, sent: false, reach: 22 })).toBe('Publish and email 22');
+		expect(newsPublishLabel({ send: false, sent: false, reach: 22 })).toBe('Publish, no email');
+		expect(newsPublishLabel({ send: true, sent: false, reach: 0 })).toBe('Publish, no email');
+		// Already sent once: later publishes never send again.
+		expect(newsPublishLabel({ send: true, sent: true, reach: 22 })).toBe('Publish');
 	});
 });

@@ -76,7 +76,7 @@
 	<SettingsGroup
 		id="sheet"
 		title="Emails and forms"
-		help="These two are switched on in the rota Sheet, not here, because the Sheet does the sending. This is how they stand today."
+		help="These two are set when the hub is set up, not on this page. This is how they stand today."
 		state="{sheetOn} of 2 on"
 	>
 		<SettingRow

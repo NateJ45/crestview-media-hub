@@ -30,7 +30,7 @@
 <Card tour="person-training" sem="training" title="Training at a glance" pad="flush">
 	<p class="key">
 		<span>Path: steps ticked here</span>
-		<span>Sheet: the Training tab</span>
+		<span>Mark: the training mark</span>
 	</p>
 	<ul class="ui-list glance">
 		{#each paths as p (p.job)}
@@ -44,7 +44,7 @@
 					<JobCell job={p.tone as Tone} name={p.label} />
 					<span class="gn">Path: {p.done} of {p.total} steps</span>
 					<span class="lv">
-						<span class="visually-hidden">Sheet says </span><Badge tone={levelTone(p.level)}>
+						<span class="visually-hidden">Training mark </span><Badge tone={levelTone(p.level)}>
 							{p.level === 'Training' ? 'Learning' : p.level || 'Not filled in'}
 						</Badge>
 					</span>

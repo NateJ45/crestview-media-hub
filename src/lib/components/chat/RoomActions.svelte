@@ -9,7 +9,14 @@
 	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { markRoom, saveRoomPlace, saveRoomPref } from '#lib/chat-me.js';
-	import { LEVELS, LEVEL_WORDS, type Level } from '#lib/chat-prefs.js';
+	import {
+		LEVELS,
+		LEVEL_WORDS,
+		MUTES,
+		muted,
+		type Level,
+		type MuteChoice
+	} from '#lib/chat-prefs.js';
 	import { roomHref } from '#lib/chat-ui.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { roomMarks } from '#lib/chat-marks.svelte.js';
@@ -20,15 +27,26 @@
 	const dmPath = '/my/chat/dm';
 	const current = (id: string) => page.params.room === id;
 
-	function mute(id: string, label: string, choice: '8h' | 'forever') {
-		const words = choice === '8h' ? 'for 8 hours' : 'until you turn it back on';
-		void saveRoomPref(id, { mute: choice }).then((ok) =>
+	// Mute for 15 minutes, 1 hour, 8 hours, 24 hours or until the person turns it back on (the same
+	// `saveRoomPref` as the bell in the room); "Unmute" takes it off. The person's own view only.
+	function mute(id: string, label: string, choice: MuteChoice) {
+		const words =
+			choice === 'off'
+				? ''
+				: choice === 'forever'
+					? 'until you turn it back on'
+					: (MUTES.find((m) => m.value === choice)?.label.toLowerCase() ?? '');
+		void saveRoomPref(id, { mute: choice }).then(async (ok) => {
+			if (ok) await invalidate('chat:rooms');
 			toast.show(
 				ok
-					? { message: `${label} is muted ${words}. Its bell turns it back on.`, tone: 'ok' }
+					? {
+							message: choice === 'off' ? `${label} is unmuted.` : `${label} is muted ${words}.`,
+							tone: 'ok'
+						}
 					: { message: 'That could not be saved. Please try again.', tone: 'error' }
-			)
-		);
+			);
+		});
 	}
 	// What this room tells you about: the four levels of the room's own bell, by the same save.
 	function notify(id: string, label: string, level: Level) {
@@ -87,23 +105,28 @@
 		if (current(id)) await goto(dmPath);
 	}
 
-	type Row = { id: string; unread: number; pinned?: boolean };
-	const roomNotify = (id: string, label: string) => [
+	type Row = { id: string; unread: number; pinned?: boolean; muteUntil?: string };
+	const roomNotify = (id: string, label: string, until?: string) => [
 		!current(id) &&
 			LEVELS.map((l) => ({
 				label: `Tell me about: ${LEVEL_WORDS[l].toLowerCase()}`,
 				icon: 'bell' as const,
 				onselect: () => notify(id, label, l)
 			})),
-		!current(id) && [
-			{ label: 'Mute for 8 hours', icon: 'bell' as const, onselect: () => mute(id, label, '8h') },
-			{
-				label: 'Mute until I turn it back on',
-				icon: 'bell' as const,
-				onselect: () => mute(id, label, 'forever')
-			}
-		]
+		!current(id) &&
+			(muted(until)
+				? [{ label: 'Unmute', icon: 'bell' as const, onselect: () => mute(id, label, 'off') }]
+				: MUTES.map((m) => ({
+						label: `Mute ${m.label.toLowerCase()}`,
+						icon: 'bell' as const,
+						onselect: () => mute(id, label, m.value)
+					})))
 	];
+
+	/** Hide a direct message until someone writes in it (the row's own hide button, and the menu). */
+	export function hide(id: string) {
+		void place(id, { hide: true }, 'Hidden. It comes back when someone writes in it.');
+	}
 
 	/** The menu of one conversation row; `dm` adds Hide and Leave. */
 	export function menu(r: Row, label: string, dm = false) {
@@ -133,7 +156,7 @@
 						)
 				}
 			],
-			...roomNotify(r.id, label),
+			...roomNotify(r.id, label, r.muteUntil),
 			dm && [
 				{
 					label: 'Hide conversation',

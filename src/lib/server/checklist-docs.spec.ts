@@ -15,13 +15,8 @@ import {
 import { memoryD1 } from './d1-sqlite.testutil';
 import { listChecklists, stepKey, upsertSnapshot } from './db';
 import { getBySlug, publish, restore, listRevisions } from './documents';
-import {
-	createChecklist,
-	guideSlugFromLink,
-	importFromSheet,
-	saveChecklist,
-	sheetChecklists
-} from './checklist-docs';
+import { createChecklist, saveChecklist } from './checklist-docs';
+import { guideSlugFromLink, importFromSheet, sheetChecklists } from './checklists.testutil';
 import { applyTicks, cleanOp, loadChecklist } from './team-ticks';
 
 describe('parseChecklist', () => {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Something's wrong" during a live run: the panic cards in a sheet over the live view, your
+	// "Something's wrong?" during a live run: the panic cards in a sheet over the live view, your
 	// job's cards (and the general ones) first, and a button that tells the caller you have a
 	// problem. A fault logged from a card is listed with the run, against the item that was on.
 	// docs/DESIGN.md "Live Sunday".
@@ -52,7 +52,7 @@
 </script>
 
 {#if cards || canTell}
-	<Button variant="secondary" size="lg" full icon="alert" onclick={show}>Something's wrong</Button>
+	<Button variant="secondary" size="lg" full icon="alert" onclick={show}>Something's wrong?</Button>
 {/if}
 
 <!-- The tell (and its "It's sorted") sits in the sheet's pinned footer, so it stays under the
@@ -76,7 +76,7 @@
 	{/if}
 {/snippet}
 
-<Sheet bind:open title="Something's wrong" footer={canTell ? tell : undefined}>
+<Sheet bind:open title="Something's wrong?" footer={canTell ? tell : undefined}>
 	{#if canTell && lr.message}<p role="alert">{lr.message}</p>{/if}
 	{#if cards}
 		{#if shown}

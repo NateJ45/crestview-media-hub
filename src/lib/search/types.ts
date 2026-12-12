@@ -32,7 +32,7 @@ export const KIND_LABEL: Record<SearchKind, string> = {
 	person: 'People',
 	video: 'Videos to learn from',
 	page: 'Public pages',
-	screen: 'Screens'
+	screen: 'Pages'
 };
 
 export interface SearchItem {

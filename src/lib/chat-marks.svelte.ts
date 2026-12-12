@@ -12,3 +12,26 @@ export function withMarks<T extends { id: string; unread: number }>(rows: readon
 		roomMarks.has(r.id) ? { ...r, unread: roomMarks.shown(r.id, r.unread) } : r
 	);
 }
+
+/**
+ * Rooms with unsent words in this tab's message bar, shown on the rail as a pencil at once (the
+ * rail otherwise knows only what the hub said when it last listed the rooms). Memory only: the
+ * words themselves are the person's draft in D1 (`saveDraft`), never here.
+ */
+class DraftMarks {
+	private map = $state<Record<string, boolean>>({});
+	set(room: string, on: boolean) {
+		if (this.map[room] !== on) this.map[room] = on;
+	}
+	has(room: string) {
+		return room in this.map;
+	}
+	get(room: string) {
+		return !!this.map[room];
+	}
+}
+export const draftMarks = new DraftMarks();
+
+/** Does this room hold a draft: this tab's own view first, else what the hub listed. */
+export const hasDraft = (row: { id: string; draft?: boolean }): boolean =>
+	draftMarks.has(row.id) ? draftMarks.get(row.id) : !!row.draft;

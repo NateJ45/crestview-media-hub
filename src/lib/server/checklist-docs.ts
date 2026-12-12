@@ -1,7 +1,7 @@
 // Checklists edited in the hub: documents of kind 'checklist' (src/lib/checklists.ts has the
-// shape). Readers see published checklist documents only (listChecklists in db.ts); the
-// Sheet's Checklists tab is no longer read for them (2026-12-09). Its frozen copy in the
-// mirror is kept only for the one-time import below ("Bring them in from the Sheet").
+// shape). Readers see published checklist documents only (listChecklists in db.ts). The
+// one-time copy from the Sheet is gone (2026-12-11; every live checklist was already a
+// document): tests seed the same way from the fixture (checklists.testutil.ts).
 //
 // These helpers do not check who is asking: routes call requireCan(locals, 'checklists.edit').
 import type { Checklist } from '#lib/rota-types.js';
@@ -34,14 +34,6 @@ const ROLE_TONE: Record<string, string> = {
 	Stream: 'stream',
 	Camera: 'cam'
 };
-
-/** The Sheet's frozen copy (the rota mirror): read only by the one-time import. */
-export async function sheetChecklists(db: D1Database): Promise<Checklist[]> {
-	const { results } = await db
-		.prepare(`SELECT service, role, minutes, steps, link FROM checklists ORDER BY sort`)
-		.all<Omit<Checklist, 'steps'> & { steps: string }>();
-	return results.map((c) => ({ ...c, steps: JSON.parse(c.steps) as string[] }));
-}
 
 /** A published checklist document as the Checklist every reader uses. */
 export function fromPublished(
@@ -93,82 +85,6 @@ export function checklistMetaOf(d: Doc): ChecklistMeta | null {
 	return readChecklistMeta(d.meta);
 }
 
-export interface ImportResult {
-	made: string[];
-	skipped: string[];
-}
-
-/**
- * Brings the Sheet's checklists in as published documents, once per slot: a slot that
- * already has a document is left alone. Wording and order are kept exactly; each step's
- * id is its old position, so ticks saved before keep working.
- */
-export async function importFromSheet(
-	db: D1Database,
-	by: string,
-	now = new Date()
-): Promise<ImportResult> {
-	const [sheet, pages] = await Promise.all([sheetChecklists(db), listPages(db)]);
-	const made: string[] = [];
-	const skipped: string[] = [];
-	for (const c of sheet) {
-		const slot = slotFromSlug(checklistSlug(c.service, c.role));
-		if (!slot) continue;
-		const slug = checklistSlug(slot.service, slot.role);
-		if (await getBySlug(db, CHECKLIST_KIND, slug)) {
-			skipped.push(slug);
-			continue;
-		}
-		const body = stepsToMarkdown(c.steps);
-		const parsed = parseChecklist(body);
-		// Refuse rather than change anyone's words.
-		const same =
-			parsed.steps.length === c.steps.length &&
-			parsed.steps.every((s, i) => s.text === c.steps[i].replace(/\s+/g, ' ').trim());
-		if (!same) {
-			skipped.push(slug);
-			continue;
-		}
-		const meta: ChecklistMeta = {
-			service: slot.service,
-			role: slot.role,
-			minutes: c.minutes ?? null,
-			// A hub guide link in the Sheet wins; otherwise the job's usual guide, the same one
-			// My checklist already links to (the Sheet's old Drive links are not carried over).
-			guide:
-				guideSlugFromLink(c.link) ||
-				(guideForJob(pages, ROLE_TONE[slot.role], slot.service)?.slug ?? ''),
-			stepIds: c.steps.map((_, i) => String(i))
-		};
-		const r = await createDocument(
-			db,
-			{
-				kind: CHECKLIST_KIND,
-				slug,
-				title: `${slot.service} ${slot.role}`,
-				body,
-				meta: { ...meta }
-			},
-			by,
-			now
-		);
-		if (!r.ok) {
-			skipped.push(slug);
-			continue;
-		}
-		await publish(db, r.doc.id, by, 'Brought in from the Sheet', now);
-		made.push(slug);
-	}
-	return { made, skipped };
-}
-
-/** "/wiki/sound/desk" or a full hub link to a guide gives "sound/desk"; anything else ''. */
-export function guideSlugFromLink(link: string): string {
-	const m = /(?:^|\/\/[^/]+)\/wiki\/([a-z0-9/-]+)\/?(?:[#?].*)?$/.exec(link.trim());
-	return m ? m[1] : '';
-}
-
-/** A new, empty checklist for a slot with nothing yet. */
 export async function createChecklist(db: D1Database, slug: string, by: string, now = new Date()) {
 	const slot = slotFromSlug(slug);
 	if (!slot) return { ok: false as const, problem: 'not-found' as const };

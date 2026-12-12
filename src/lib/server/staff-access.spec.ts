@@ -140,8 +140,8 @@ describe('a leader named in Setup C10 but not On rota (a staff leader such as Le
 		});
 		const screen = rolesScreen(await listPeople(db), 'Pat, Drew and Quinn', ADMINS, []);
 		expect(screen.problems).toEqual([
-			expect.stringContaining('Drew is a leader but has no email on the Roster tab'),
-			expect.stringContaining('Quinn is named as a leader in Setup, but nobody')
+			expect.stringContaining('Drew is an AV leader but has no email'),
+			expect.stringContaining('Quinn is an AV leader, but nobody')
 		]);
 	});
 });

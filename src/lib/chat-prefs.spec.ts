@@ -59,8 +59,10 @@ describe('cleanPrefs', () => {
 describe('mutes', () => {
 	const now = new Date('2026-12-06T10:00:00Z');
 	it('end when they say', () => {
+		expect(muteUntil('15m', now)).toBe('2026-12-06T10:15:00.000Z');
 		expect(muteUntil('1h', now)).toBe('2026-12-06T11:00:00.000Z');
 		expect(muteUntil('8h', now)).toBe('2026-12-06T18:00:00.000Z');
+		expect(muteUntil('24h', now)).toBe('2026-12-07T10:00:00.000Z');
 		expect(muteUntil('tomorrow', now)).toBe('2026-12-07T08:00:00.000Z');
 		expect(muteUntil('forever', now)).toBe('forever');
 		expect(muteUntil('off', now)).toBeNull();

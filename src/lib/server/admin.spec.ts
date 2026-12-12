@@ -306,12 +306,12 @@ describe('runEdit', () => {
 			[
 				{ id: '2026-11-29', slot: 'tradSound', value: 'Nobody', expected: 'Jordan' },
 				400,
-				'does not allow'
+				'not allowed here'
 			],
 			[
 				{ id: 'no-such-day', slot: 'tradSound', value: 'Pat', expected: '' },
 				404,
-				'no longer in the Sheet'
+				'no longer in the rota'
 			]
 		];
 		for (const [fields, status, words] of cases) {

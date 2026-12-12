@@ -3,6 +3,10 @@
 //
 //  1. The nudge: {type:'chat', room, rev}. A room id and a counter, nothing else. No names, no
 //     words: a screen that hears it asks the hub (which runs every read check) for the messages.
+//     The typing signal (chat parity, package 3) is the one frame a screen may send:
+//     {type:'typing', room}. A room id and nothing else: no person, no words. The room must be the
+//     one the socket's ticket was minted for. Every other open screen of the room hears it and asks
+//     the hub who is typing (first names, through the hub's own access check).
 //  2. The ticket: a short signed pass the hub mints for a person who may read one room, so only
 //     allowed people can even watch that room's counter. It names the room and an expiry, never a
 //     person. token = base64url(JSON [1, room, expUnixSeconds]) + "." + base64url(HMAC-SHA256 over
@@ -28,6 +32,34 @@ export function chatNudge(body: unknown): string | null {
 	if (typeof b.rev !== 'number' || !Number.isSafeInteger(b.rev) || b.rev < 0) return null;
 	return JSON.stringify({ type: 'chat', room: b.room, rev: b.rev });
 }
+
+/** The typing frame for a room: the same words in both directions, no person in it. */
+export const typingNudge = (room: string): string => JSON.stringify({ type: 'typing', room });
+
+/** The longest frame a screen may send us; a typing signal is far shorter. */
+const MAX_FRAME = 120;
+
+/**
+ * A screen's frame, if it is a typing signal for `room` (the room its ticket named): the frame to
+ * pass on, else null. Anything else, any extra key and any other room are dropped.
+ */
+export function typingFromScreen(raw: unknown, room: string | null): string | null {
+	if (typeof raw !== 'string' || raw.length > MAX_FRAME || !room) return null;
+	let v: unknown;
+	try {
+		v = JSON.parse(raw);
+	} catch {
+		return null;
+	}
+	const o = v as Record<string, unknown> | null;
+	if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+	const keys = Object.keys(o);
+	if (keys.length !== 2 || o.type !== 'typing' || o.room !== room) return null;
+	return typingNudge(room);
+}
+
+/** A screen may send a typing signal at most this often (a ticket-holder cannot flood the room). */
+export const TYPING_MIN_GAP_MS = 2_000;
 
 function toB64(bytes: Uint8Array): string {
 	let s = '';

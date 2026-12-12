@@ -587,7 +587,14 @@ export const worshipWorkspace: readonly NavItem[] = [
 		bar: false,
 		cap: 'team.directory'
 	},
-	{ href: '/worship-team/help', label: 'Help', icon: 'wrench', section: 'team', bar: false },
+	{
+		href: '/worship-team/help',
+		label: "Something's wrong?",
+		short: 'Help',
+		icon: 'wrench',
+		section: 'team',
+		bar: false
+	},
 	// Media requests (flow audit 2026-12-11): ask the Media Team for something, as the rota can.
 	{
 		href: '/my/requests',

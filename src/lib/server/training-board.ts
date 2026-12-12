@@ -85,8 +85,8 @@ export async function boardMove(deps: SignOffDeps, input: BoardMoveInput): Promi
 			status: 502,
 			message:
 				res.reason === 'stale'
-					? 'The Training tab changed in the Sheet a moment ago, so nothing was changed. Reload and try again.'
-					: 'The rota Sheet could not be updated just now, so nothing was changed. Please try again.'
+					? 'Someone changed this mark a moment ago, so nothing was changed. Reload and try again.'
+					: 'The training marks could not be saved just now, so nothing was changed. Please try again.'
 		};
 	}
 	return r;

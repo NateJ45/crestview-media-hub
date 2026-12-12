@@ -188,7 +188,7 @@ export function avPage(): PageMeta {
 					},
 					{
 						screen: 'help',
-						title: "Something's wrong",
+						title: "Something's wrong?",
 						text: 'Quick cards for the usual problems, step by step, and who to grab if it is still stuck.'
 					},
 					{

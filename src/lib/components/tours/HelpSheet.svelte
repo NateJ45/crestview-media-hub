@@ -61,7 +61,7 @@
 			<li>
 				<a class="row" href="/my/help" onclick={() => (tourStore.helpOpen = false)}>
 					<Icon name="alert" size={20} />
-					<span>Something's wrong<small>Quick help cards for gear</small></span>
+					<span>Something's wrong?<small>Quick help cards for gear</small></span>
 				</a>
 			</li>
 		{/if}

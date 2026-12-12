@@ -90,7 +90,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 	},
 	{
 		id: 'panic',
-		name: 'Help cards',
+		name: "Something's wrong cards",
 		hint: 'What an operator opens mid-service when something breaks.',
 		group: 'booth',
 		href: '/admin/panic',

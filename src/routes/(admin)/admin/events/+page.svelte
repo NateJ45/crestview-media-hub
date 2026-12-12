@@ -4,7 +4,7 @@
 	// Events as a list template (DESIGN.md "Events rota"): one row per date off the Sunday grid.
 	// Hub events (team, crew filled, Edit, Crew, Archive) sit beside two read-only kinds so the
 	// dates are in one place without copying anything: the shoot board's shoots (they open the
-	// board) and the Sheet's special services (they open Sundays; their crew is the Sheet's).
+	// board) and the special services (they open Sundays; their crew is the AV rota's).
 	// A draft is "not shown to the team yet" (neutral Draft chip, Publish button). A row the viewer
 	// may not change says "View only". "Copy this event" asks for a new day and saves a draft.
 	// "Add an event" and "Edit" open one sheet; "Crew" opens another with each role, who is on
@@ -100,7 +100,7 @@
 		openEvents.filter((e) => e.roles.some((r) => r.places.length < r.needs)).length
 	);
 	const status = $derived(
-		`${openEvents.length ? `${openEvents.length} coming up, ${short} still looking for crew` : data.specials.length ? 'Only special services from the Sheet coming up' : 'No events coming up'}${drafts ? `, ${drafts} not shown to the team yet` : ''}. Nothing here goes to the Sheet or emails anyone.`
+		`${openEvents.length ? `${openEvents.length} coming up, ${short} still looking for crew` : data.specials.length ? 'Only special services coming up' : 'No events coming up'}${drafts ? `, ${drafts} not shown to the team yet` : ''}. Nothing here emails anyone.`
 	);
 
 	const title = (r: Row) =>
@@ -124,7 +124,7 @@
 			label: 'Team',
 			type: 'text',
 			role: 'meta',
-			value: (r) => (r.kind === 'event' ? TEAM_LABELS[r.ev.team] : 'From the Sheet')
+			value: (r) => (r.kind === 'event' ? TEAM_LABELS[r.ev.team] : 'Special service')
 		},
 		{
 			key: 'crew',

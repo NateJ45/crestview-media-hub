@@ -15,11 +15,13 @@
 	});
 </script>
 
-<svelte:head><title>Help · Worship · Crestview Media &amp; Worship</title></svelte:head>
+<svelte:head>
+	<title>Something's wrong? · Worship · Crestview Media &amp; Worship</title>
+</svelte:head>
 
 <div class="page-wrap page-col">
 	<PageHeader
-		title="Help"
+		title="Something's wrong?"
 		lede="Start with a card. If the hub itself is wrong or confusing, tell us from here."
 	>
 		{#snippet actions()}
@@ -30,7 +32,7 @@
 			{/if}
 		{/snippet}
 	</PageHeader>
-	<Card title="Something not right?">
+	<Card title="Band and choir help cards">
 		<PanicCards deck={help} report={told} />
 	</Card>
 </div>

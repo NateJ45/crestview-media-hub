@@ -1,33 +1,33 @@
 <script lang="ts">
-	// The rota sync state, once, in the shell (the top rail) instead of in every coordinator page
-	// header. Words always; the dot is extra. Drawn for the navy chrome, or `onLight` on the page
-	// surface (the rail from 1024px).
-	// "Up to date", not "Live": red Live means a service on air (StatusLamp). This is the
-	// connection to the Sheet's copy.
+	// The rota's state, once, in the shell (the top rail) instead of in every leader page header.
+	// Words always; the dot is extra. Drawn for the navy chrome, or `onLight` on the page surface
+	// (the rail from 1024px). Two true things (flow audit 2026-12-11; the Sheet sync is gone): when
+	// the rota last changed, and whether this screen gets changes as they happen (the realtime
+	// link). Never "Live": red Live means a service on air (StatusLamp).
 	import { page } from '$app/state';
 	import { adminLive } from '#lib/live-context.js';
 	import type { LiveStatus } from '#lib/live.svelte.js';
-	import { syncCheck, syncWords } from '#lib/sync-words.js';
+	import { changedWords, syncWords } from '#lib/sync-words.js';
 
 	let { compact = false, onLight = false }: { compact?: boolean; onLight?: boolean } = $props();
 
 	const live = adminLive();
 	const status = $derived<LiveStatus>(live?.status ?? 'idle');
-	const words: Record<LiveStatus, string> = {
-		idle: 'Connecting',
-		connecting: 'Connecting',
-		live: 'Up to date',
-		offline: 'Offline, trying again'
-	};
-	// The (admin) layout load carries both times, judged at the moment it loaded.
-	const times = $derived({
-		checkedAt: String(page.data.checkedAt ?? ''),
-		changedAt: String(page.data.syncedAt ?? '')
-	});
+	// The (admin) layout load carries the last change, judged at the moment it loaded.
+	const changedAt = $derived(String(page.data.syncedAt ?? ''));
 	const loadedAt = $derived(Number(page.data.loadedAt ?? 0));
-	const stale = $derived(status === 'live' && syncCheck(times, loadedAt) === 'stale');
-	const word = $derived(stale ? 'Not checked lately' : words[status]);
-	const detail = $derived(times.changedAt ? syncWords(times, loadedAt) : '');
+	const word = $derived(
+		status === 'offline'
+			? 'Offline, trying again'
+			: status === 'live'
+				? changedWords(changedAt, loadedAt)
+				: 'Connecting'
+	);
+	const detail = $derived(
+		status === 'offline'
+			? 'This screen is not getting changes as they happen. It catches up when it reconnects.'
+			: `${changedAt ? `${syncWords({ checkedAt: '', changedAt }, loadedAt)} ` : ''}Changes anyone makes show here at once.`
+	);
 </script>
 
 <div
@@ -36,13 +36,12 @@
 	data-tour="sync-state"
 	class:compact
 	class:light={onLight}
-	data-state={stale ? 'offline' : status}
-	title={detail || 'Changes in the Sheet show up here at once'}
+	data-state={status}
+	title={detail}
 >
 	<span class="dot" aria-hidden="true"></span>
 	<span class="text">
 		<span class="word">{word}</span>
-		{#if detail && !compact}<span class="when">{detail}</span>{/if}
 	</span>
 </div>
 
@@ -64,10 +63,6 @@
 	.word {
 		font-weight: var(--w-semi);
 		color: var(--side-ink-strong);
-	}
-	.when {
-		font-family: var(--font-num);
-		font-variant-numeric: tabular-nums;
 	}
 	.dot {
 		flex: none;
