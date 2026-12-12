@@ -20,6 +20,9 @@
 	import CtaBlock from './CtaBlock.svelte';
 	import ControlRoomBlock from './ControlRoomBlock.svelte';
 	import FirstSundayBlock from './FirstSundayBlock.svelte';
+	import FilmStripBlock from './FilmStripBlock.svelte';
+	import JobPairBlock from './JobPairBlock.svelte';
+	import PortfolioBlock from './PortfolioBlock.svelte';
 	import LiveStageBlock from './LiveStageBlock.svelte';
 	import SermonsBlock from './SermonsBlock.svelte';
 	import TeamsBlock from './TeamsBlock.svelte';
@@ -80,6 +83,9 @@
 		(b.type === 'jobCards' && (b.variant === 'story' || b.variant === 'carousel')) ||
 		b.type === 'hubPreview' ||
 		b.type === 'controlRoom' ||
+		b.type === 'portfolio' ||
+		b.type === 'filmStrip' ||
+		b.type === 'jobPair' ||
 		b.type === 'teams' ||
 		b.type === 'figures' ||
 		b.type === 'voices' ||
@@ -195,6 +201,12 @@
 		<ControlRoomBlock {block} bench={live.bench ?? []} />
 	{:else if block.type === 'firstSunday'}
 		<FirstSundayBlock {block} sundays={live.sundays ?? []} />
+	{:else if block.type === 'portfolio'}
+		<PortfolioBlock {block} />
+	{:else if block.type === 'filmStrip'}
+		<FilmStripBlock {block} />
+	{:else if block.type === 'jobPair'}
+		<JobPairBlock {block} />
 	{:else if block.type === 'perks'}
 		<PerksBlock {block} />
 	{:else if block.type === 'liveStage'}

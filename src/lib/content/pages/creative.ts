@@ -1,9 +1,10 @@
 // The Creative team page (/creative), as blocks. The pictures are `media:<id>` refs into the
 // media library (scripts/creative-media-import.mjs puts them there); until the library has a
 // ready picture its slot draws the panel, never a broken image. Captions never name anyone.
-import type { GalleryItem, PageMeta } from '#lib/blocks/types.js';
+import type { FrameItem, GalleryItem, PageMeta, WorkItem } from '#lib/blocks/types.js';
 import { tryHref } from '../involved';
-import { jobItems, step, stepsExtras } from './shared';
+import { jobDetails, jobLearn, jobTime } from '../jobs';
+import { step, stepsExtras } from './shared';
 
 const pic = (id: string, caption: string, size: GalleryItem['size'] = 'normal'): GalleryItem => ({
 	photo: `media:${id}`,
@@ -11,6 +12,7 @@ const pic = (id: string, caption: string, size: GalleryItem['size'] = 'normal'):
 	size
 });
 
+/** The old sliding gallery's pictures. The page no longer draws that gallery (step 10 replaced it with the portfolio grid); the list stays for its test. */
 export const creativeGallery: GalleryItem[] = [
 	pic('life-vbs-15', 'Events are loud. Your pictures can be too.'),
 	pic('life-ash-04', 'Look for the small thing.'),
@@ -24,47 +26,61 @@ export const creativeGallery: GalleryItem[] = [
 ];
 
 /**
- * "A year of things to shoot": the strip under the jobs, 24 photos and clips (STRIP_MAX, all it shows)
- * from across the year, the first Creative set (`creative-*`) mixed with the 2026-12-03 one
- * (`life-*`). A clip is every third item. Captions stay empty: the library's alt text is read.
+ * "Selected work" (public lift step 10): the team's photographs for the portfolio grid, fourteen
+ * from across the year so it reads as a year and not one weekend (the `life-*` set mixed with the
+ * first Creative set). A caption says what it is; `when` is the event and season. Never who.
+ * A picture that is not public ready is simply left out, so the grid never shows a hole.
  */
-const YEAR_PHOTOS = [
-	'creative-action-kickball-catch',
-	'life-fair-01',
-	'life-souper-02',
-	'creative-detail-candle-hand',
-	'life-vbs-08',
-	'life-maundy-01',
-	'creative-action-vbs-hoop',
-	'life-shoebox-01',
-	'life-ash-07',
-	'creative-hero-easter-sanctuary',
-	'life-fair-04',
-	'life-vbs-18',
-	'creative-detail-coffee-table',
-	'life-easter-07',
-	'life-vbs-22',
-	'life-sunday-02'
+const work = (id: string, caption: string, when: string): WorkItem => ({
+	photo: `media:${id}`,
+	caption,
+	when
+});
+export const selectedWork: WorkItem[] = [
+	work('creative-hero-easter-sanctuary', 'The sanctuary before the service', 'Easter, spring'),
+	work('life-vbs-15', 'Games on the lawn', 'Vacation Bible School, summer'),
+	work('life-ash-04', 'A small detail', 'Ash Wednesday, late winter'),
+	work('life-souper-05', 'Around the table', 'Souper Bowl, winter'),
+	work('life-maundy-02', 'Seen from the side', 'Maundy Thursday, spring'),
+	work('creative-action-kickball-catch', 'A catch, mid-air', 'Kickball, outdoors'),
+	work('life-shoebox-03', 'Hands at work', 'Shoebox packing, autumn'),
+	work('life-sunday-03', 'The whole room from the back', 'A Sunday service'),
+	work('creative-detail-candle-hand', 'Candlelight', 'An evening service'),
+	work('life-vbs-27', 'A fast shutter', 'Vacation Bible School, summer'),
+	work('life-ash-02', 'A dim room', 'Ash Wednesday, late winter'),
+	work('life-fair-01', 'Booths and tables', 'The church fair'),
+	work('creative-detail-coffee-table', 'Before the service starts', 'A Sunday morning'),
+	work('life-vbs-34', 'The day in one wide frame', 'Vacation Bible School, summer')
 ];
-const YEAR_CLIPS = [
-	'life-clip-helper-laugh',
-	'creative-clip-stained-glass',
-	'life-clip-craft-marker',
-	'life-clip-church-sign',
-	'life-clip-water-cooler',
-	'life-clip-winter-hats',
-	'life-clip-tree-lights',
-	'life-clip-organ'
+
+/** The contact sheet's clips: the library's short clips, each captioned plainly (what, never who). */
+const frame = (id: string, caption: string): FrameItem => ({ media: `media:${id}`, caption });
+export const contactSheet: FrameItem[] = [
+	frame('creative-clip-stained-glass', 'Light through the stained glass'),
+	frame('life-clip-helper-laugh', 'A helper laughing'),
+	frame('life-clip-craft-marker', 'Colouring at the craft table'),
+	frame('life-clip-church-sign', 'The church sign'),
+	frame('life-clip-water-cooler', 'The water cooler'),
+	frame('life-clip-winter-hats', 'Winter hats on the rack'),
+	frame('life-clip-tree-lights', 'Tree lights'),
+	frame('life-clip-organ', 'The organ')
 ];
-export function yearItems() {
-	const items: { media: string; caption: string }[] = [];
-	YEAR_PHOTOS.forEach((id, i) => {
-		items.push({ media: `media:${id}`, caption: '' });
-		if (i % 2 === 1 && YEAR_CLIPS[(i - 1) / 2])
-			items.push({ media: `media:${YEAR_CLIPS[(i - 1) / 2]}`, caption: '' });
-	});
-	return items;
-}
+
+const doColumn = (key: 'photo' | 'video', heading: string, cta?: string) => {
+	const j = jobDetails.find((d) => d.key === key)!;
+	return {
+		job: key,
+		heading,
+		text: j.text,
+		facts: [
+			{ label: 'A shoot', text: j.when },
+			{ label: 'The kit', text: j.need },
+			{ label: 'What you learn', text: jobLearn[key] },
+			{ label: 'Time it asks', text: jobTime[key] }
+		],
+		cta: cta ?? j.cta
+	};
+};
 
 export function creativePage(): PageMeta {
 	return {
@@ -78,46 +94,44 @@ export function creativePage(): PageMeta {
 			{
 				id: 'top',
 				type: 'hero',
-				variant: 'film',
+				variant: 'plate',
 				title: 'Help people see what happens at Crestview',
 				lede: 'The Creative team takes the photos and films the short clips that show our church to the people who could not be there, and to the people who have not come yet. No camera needed, no experience needed, and your phone is fine. Anyone from 14 up.',
 				photo: 'media:creative-hero-kickball',
-				// A fast cut of the year, VBS first (2026-12-03), in the live library only: a recut always
-				// gets new ids, because media files are cached for a year. In fixture mode they resolve
-				// to null and the still is the hero; it is also the poster and the reduced-motion view.
-				video: 'media:creative-hero-16x9-v2',
-				videoTall: 'media:creative-hero-9x16-v2',
 				buttons: [
 					{ label: 'Try a Sunday', href: tryHref },
-					{ label: 'See the two jobs', href: '#jobs' }
+					{ label: 'See the work', href: '#gallery' }
 				],
 				badges: [],
-				sunday: 'hide'
+				sunday: 'hide',
+				marks: [
+					{ job: 'photo', text: 'Catch the moments', href: '#jobs' },
+					{ job: 'video', text: 'Gather the short clips', href: '#jobs' }
+				]
 			},
 			{
 				id: 'gallery',
-				type: 'gallery',
-				title: 'What it looks like',
-				lede: 'A few frames from our own Sundays and events.',
-				items: creativeGallery
-			},
-			{
-				id: 'jobs',
-				type: 'jobCards',
-				variant: 'cards',
-				title: 'Two jobs, and you can start either',
-				lede: 'Photo catches the moments. Video gathers short clips the team cuts into a recap or a Reel.',
-				link: { label: 'The AV jobs', href: '/av#jobs' },
-				timeNote: '',
-				jobs: jobItems(['creative'])
+				type: 'portfolio',
+				eyebrow: 'Selected work',
+				title: 'Pictures from our own year',
+				lede: 'Taken by people on the team, most of them new to it when they started. Choose any picture to see it larger.',
+				items: selectedWork
 			},
 			{
 				id: 'year',
-				type: 'moments',
-				title: 'A year of things to shoot',
-				items: yearItems(),
-				featured: 8,
-				layout: 'strip'
+				type: 'filmStrip',
+				eyebrow: 'Contact sheet',
+				title: 'And a few seconds of film',
+				lede: 'Short clips from Sundays and events. One plays at a time, without sound, and you can pause it.',
+				items: contactSheet
+			},
+			{
+				id: 'jobs',
+				type: 'jobPair',
+				eyebrow: 'What you would do',
+				title: 'Two jobs, and you can start either',
+				lede: 'Photo catches the moments. Video gathers short clips the team cuts into a recap or a Reel. You can try one Sunday of either, or both.',
+				columns: [doColumn('photo', 'Catch the moment'), doColumn('video', 'Gather the clips')]
 			},
 			{
 				id: 'how',

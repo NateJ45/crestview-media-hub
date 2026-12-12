@@ -168,6 +168,33 @@ export const BLOCK_PICTURES: Record<BlockType, { group: PictureGroup; shapes: Sh
 			['img', 24, 17, 20, 10]
 		]
 	},
+	portfolio: {
+		group: 'pictures',
+		shapes: [
+			['img', 3, 4, 24, 16],
+			['img', 30, 10, 14, 17],
+			['line', 3, 23, 14, 2]
+		]
+	},
+	filmStrip: {
+		group: 'pictures',
+		shapes: [
+			['img', 4, 3, 40, 16],
+			['img', 4, 22, 9, 6],
+			['img', 15, 22, 9, 6],
+			['img', 26, 22, 9, 6],
+			['img', 37, 22, 7, 6]
+		]
+	},
+	jobPair: {
+		group: 'words',
+		shapes: [
+			['box', 4, 4, 19, 24],
+			['box', 25, 4, 19, 24],
+			['line', 7, 9, 12, 2],
+			['line', 28, 9, 12, 2]
+		]
+	},
 	moments: {
 		group: 'pictures',
 		shapes: [

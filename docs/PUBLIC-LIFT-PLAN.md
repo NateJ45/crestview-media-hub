@@ -19,7 +19,7 @@ Each session updates its own row in its own pull request.
 | 7    | A year, indexed                    | [#811](https://github.com/NateJ45/crestview-media-hub/pull/811) | done        |
 | 8    | Watch and Learn as their own pages | [#817](https://github.com/NateJ45/crestview-media-hub/pull/817) | done        |
 | 9    | AV page as a control room          | [#818](https://github.com/NateJ45/crestview-media-hub/pull/818) | done        |
-| 10   | Creative page as a portfolio       |                                                                 | not started |
+| 10   | Creative page as a portfolio       | [#826](https://github.com/NateJ45/crestview-media-hub/pull/826) | done        |
 | 11   | Worship page as a music programme  |                                                                 | not started |
 
 **Reversed by Nathan on 2026-12-12 (do not bring these back).** After looking at the live home page he asked for four rollbacks: step 3's numbers band is off home (the `figures` block type stays in code), step 6's growing pictures are gone and "Why it matters" is back to its earlier look (the sticky stage with dimmed photos and the column hand-off), step 7's year section ("A year at Crestview", with its index) is off home (block type, `index` option and `EVENT_INFO` stay for other pages), and step 2's clear strip of photo above the closing words is gone: the photograph covers the whole closing band again with the dark gradient on the left and the form on its card on the right. The footer wordmark stays as step 2 left it. Later steps must not re-add any of these to home.
@@ -97,6 +97,7 @@ Each session updates its own row in its own pull request.
 ### 10. Creative page as a portfolio
 
 - Change: the pictures are the page. An uneven two-column grid of the team's photographs and film stills with plain captions (what and when, never who), a film strip or contact-sheet section for clips, numbered figures and generous blank space. The sliding three-row gallery is not used here.
+- Built 2026-12-12: a plate cover, `portfolio` (selected work), `filmStrip` (contact sheet), `jobPair` (what you would do); no index, no band of figures, no picture after every sentence (Nathan's reversal of the same day). DESIGN.md "Portfolio page".
 - Starting points: Oliver Bernotat `d42aebebb88f4fe1829557f7c55d8e5d`, Internalities `udH085BpXpcmHhiDl6fgqi`, 'kin `P1Z7m8fgwpF7BuhejjA5AQ`, M. Fisher `WR96wyZF2DPfiVq1Y6PI6D`.
 
 ### 11. Worship page as a music programme
