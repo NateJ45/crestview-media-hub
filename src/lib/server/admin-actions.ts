@@ -122,20 +122,20 @@ function refusal(
 					: 'Someone changed this while you were choosing.'
 			} It now says "${now}". Your choice is still showing: save it again to replace theirs, or use theirs.`;
 		case 'invalid':
-			return 'The Sheet does not allow that value here. Pick one from the list.';
+			return 'That value is not allowed here. Pick one from the list.';
 		case 'forbidden':
 			return fallback?.includes('fixture')
-				? 'No rota Sheet is connected here, so nothing can be saved.'
-				: 'The rota Sheet says you cannot change this. Only leaders named in Setup can.';
+				? 'This copy of the hub has no rota to save to, so nothing was saved.'
+				: 'You cannot change this. Only AV leaders can.';
 		case 'not_found':
-			return 'That row is no longer in the Sheet. The page now shows the latest copy.';
+			return 'That row is no longer in the rota. The page now shows the latest copy.';
 		case 'locked':
-			return 'The Sheet is busy with another change. Please try again in a moment.';
+			return 'The rota is busy with another change. Please try again in a moment.';
 		case 'moved':
 			// Contract 1.15: the script stopped keeping this Creative cell; the hub switch is off.
 			return "The Creative rota is kept in the hub now, and the hub's switch for it is off, so nothing was changed. Ask an admin.";
 		default:
-			return 'Could not reach the rota Sheet, so nothing was changed. Please try again.';
+			return 'The rota could not be saved just now, so nothing was changed. Please try again.';
 	}
 }
 
@@ -171,7 +171,7 @@ export function parseEdit(
 		const key = cellKey.training(name, job);
 		// Photo and Video go to the Sheet only when its Training tab has those columns (contract 1.7).
 		if (!name || !isSheetTrainingJob(job, extraTrainingJobs)) {
-			return bad('That training cell is not one the Sheet has.', key);
+			return bad('That training mark is not one the rota has.', key);
 		}
 		return {
 			action: { action: 'setTraining', by, name, job, value, expected },

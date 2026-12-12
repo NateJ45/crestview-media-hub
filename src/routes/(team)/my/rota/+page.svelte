@@ -200,11 +200,11 @@
 		{#if services === 0}
 			{#if past}
 				<EmptyState title="No earlier Sundays in the rota copy" icon="calendar">
-					The rota copy holds only the Sundays the Sheet still has.
+					The rota starts with the Sundays it was given when the hub took it over.
 				</EmptyState>
 			{:else}
 				<EmptyState title="No Sundays in the rota copy yet" icon="calendar">
-					The rota comes from the Sheet. Check back after the next update.
+					The hub adds the Sundays every Monday. Check back then.
 				</EmptyState>
 			{/if}
 		{:else}

@@ -250,7 +250,7 @@ export const SEMANTICS = {
 	'need-inturn-out': s('user-x', 'orange', 'Nobody left to ask'),
 	'need-enquiries': s('user-plus', 'pink', 'New enquiries'),
 	'need-signoffs': s('medal', 'purple', 'Sign-offs'),
-	'need-sync': s('sync', 'warn', 'Rota sync'),
+	'need-sync': s('sync', 'warn', 'Rota'),
 	'need-misses': s('search', 'slate', 'Searches'),
 	'need-gaps': s('book', 'indigo', 'Guide gaps'),
 	'need-guardian': s('shield', 'indigo', 'Guardian contact'),
@@ -318,7 +318,7 @@ export const SEMANTICS = {
 	// Services, system lamps, states, headline numbers and actions
 	'service-contemporary': s('mic', 'cyan', 'Contemporary'),
 	'service-traditional': s('book', 'indigo', 'Traditional'),
-	'lamp-sync': s('sync', 'cyan', 'Rota sync'),
+	'lamp-sync': s('sync', 'cyan', 'Rota'),
 	'lamp-coverage': s('jobs', 'blue', 'Coverage'),
 	'lamp-confirm': s('user-check', 'indigo', 'Confirmations'),
 	// Booth lamps (#lib/booth.ts): the gear each job runs, so the job's hue and icon.
@@ -358,7 +358,6 @@ export const SEMANTICS = {
 	'state-archived': s('archive', 'neutral', 'Archived', { outline: true }),
 	'state-held': s('shield', 'warn', 'Held'),
 	'state-release-on-file': s('check', 'ok', 'Release on file'),
-	'state-from-sheet': s('layers', 'neutral', 'From the Sheet'),
 	'state-on-rota': s('user-check', 'ok', 'On rota'),
 	'state-off-rota': s('minus', 'neutral', 'Off rota', { outline: true }),
 	'state-draft-to-check': s('edit', 'neutral', 'Draft to check'),
@@ -465,8 +464,7 @@ export const CONTENT_STATE = {
 	live: 'state-live',
 	changes: 'state-unpublished',
 	draft: 'state-draft',
-	archived: 'state-archived',
-	sheet: 'state-from-sheet'
+	archived: 'state-archived'
 } as const;
 
 /** Look a key up. A key nobody has mapped yet gets the plain fallback. */

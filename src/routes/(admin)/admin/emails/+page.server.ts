@@ -40,7 +40,7 @@ export const load: PageServerLoad = async ({ url, locals, depends }) => {
 		label: c.label,
 		group: c.group,
 		state: !c.secrets.length
-			? 'Sheet'
+			? 'Always on'
 			: !switchOn(c, (s) => (env as unknown as Record<string, string>)[s])
 				? 'Not switched on'
 				: controls[key as ControlKey].enabled

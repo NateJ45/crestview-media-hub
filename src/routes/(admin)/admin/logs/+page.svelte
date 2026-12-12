@@ -213,7 +213,7 @@
 			/>
 		{:else}
 			<EmptyState title="No {current.title.toLowerCase()} yet" icon="list" kind="nobody">
-				New entries show up here as soon as the Sheet has them.
+				New entries show up here as soon as they happen.
 			</EmptyState>
 		{/if}
 	{/snippet}

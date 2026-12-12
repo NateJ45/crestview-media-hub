@@ -1,13 +1,16 @@
-// The rota sync in words (docs/REFERENCE.md "Rota sync"). Two different times, never mixed up: when the hub
-// last CHECKED the Sheet successfully (pull_checks, every 5-minute pull), and when the Sheet's
-// data last CHANGED (meta.syncedAt, only when something is different). Pure.
+// The rota's freshness in words (docs/REFERENCE.md "Rota sync"). Two different times, never mixed
+// up: when the hub's five-minute jobs last RAN (pull_checks, every 5-minute pull: housekeeping,
+// planned publishes, cover asks running out), and when the rota last CHANGED (meta.syncedAt, set
+// when a write or the pull finds something different). Since every rota write rebuilds what
+// screens read in its own request (PR 791), the five-minute run says nothing about whether the
+// rota on screen is current; it is only a health check for those jobs (Logs, System). Pure.
 import { CHURCH_TZ, churchClock } from './service-status.js';
 
 /** The pull runs every 5 minutes: half an hour without a good one is worth saying. */
 export const STALE_MINUTES = 30;
 
 export type SyncCheck =
-	/** No copy of the Sheet at all. */
+	/** No rota copy at all. */
 	| 'empty'
 	/** A copy, but no check recorded yet (just after the upgrade, or fixture mode). */
 	| 'unchecked'
@@ -49,13 +52,17 @@ function agoWords(at: number, now: number): string {
 	return d === 1 ? 'a day ago' : `${d} days ago`;
 }
 
-/** "Checked 3 minutes ago. Rota last changed Nov 23." */
+/** "Rota last changed Nov 23." */
 export function syncWords(t: SyncTimes, now: number): string {
 	const changed = Date.parse(t.changedAt);
-	if (Number.isNaN(changed)) return 'The hub has no copy of the rota yet';
-	const checked = Date.parse(t.checkedAt);
-	const first = Number.isNaN(checked)
-		? 'No check recorded yet'
-		: `Checked ${agoWords(checked, now)}`;
-	return `${first}. Rota last changed ${dayWords(changed, now)}.`;
+	if (Number.isNaN(changed)) return 'The hub has no rota yet';
+	return `Rota last changed ${dayWords(changed, now)}.`;
+}
+
+/** The top rail's word: "Rota changed 3 minutes ago", "Rota changed yesterday", "Rota changed Nov 23". */
+export function changedWords(changedAt: string, now: number): string {
+	const changed = Date.parse(changedAt);
+	if (Number.isNaN(changed)) return 'No rota yet';
+	const when = now - changed < 864e5 ? agoWords(changed, now) : dayWords(changed, now);
+	return `Rota changed ${when}`;
 }

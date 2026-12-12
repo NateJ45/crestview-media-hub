@@ -75,7 +75,7 @@
 			fill
 			title={names}
 			count={data.teamRows.length}
-			lede="Members marked Sheet come from the Training tab or the schedule, so they change in the Sheet. Everyone else you can take off."
+			lede="Members marked Rota come from their training marks or the schedule, so they change there. Everyone else you can take off."
 		/>
 		<TeamsMatrix
 			rows={data.teamRows}

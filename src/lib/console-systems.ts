@@ -85,7 +85,7 @@ interface BackupInput {
  */
 export function systemLamps(input: {
 	sync: 'ok' | 'offline' | 'empty' | 'stale' | 'unchecked';
-	/** syncWords(): when it was checked and when the Sheet changed. */
+	/** syncWords(): when the rota last changed. */
 	syncedWords: string;
 	next: { date: string; needed: number; filled: number; open: number } | null;
 	day: string;
@@ -94,25 +94,22 @@ export function systemLamps(input: {
 	now?: Date;
 }): SystemLamp[] {
 	const out: SystemLamp[] = [];
+	// The rota (flow audit 2026-12-11): there is no Sheet sync any more, and every rota write
+	// rebuilds what screens read in its own request, so a late five-minute check does not make the
+	// rota out of date (Logs, System shows that check). What is left to say: is there a rota, does
+	// this screen get changes as they happen, and when did the rota last change.
 	out.push({
 		key: 'sync',
-		label: 'Rota sync',
-		// "Up to date" means a recent check succeeded, not that this screen has a live link.
-		tone: input.sync === 'ok' ? 'ok' : input.sync === 'unchecked' ? 'quiet' : 'warn',
-		readout: {
-			ok: 'Up to date',
-			offline: 'Offline',
-			empty: 'No copy',
-			stale: 'Not checked',
-			unchecked: 'No check yet'
-		}[input.sync],
+		label: 'Rota',
+		tone: input.sync === 'offline' ? 'warn' : input.sync === 'empty' ? 'quiet' : 'ok',
+		readout:
+			input.sync === 'offline' ? 'Offline' : input.sync === 'empty' ? 'No rota' : 'Up to date',
 		words:
 			input.sync === 'empty'
-				? 'The hub has no copy of the Sheet yet'
-				: input.syncedWords ||
-					(input.sync === 'offline'
-						? 'Not following the Sheet live right now'
-						: 'Following the Sheet live'),
+				? 'The hub has no rota yet'
+				: input.sync === 'offline'
+					? 'This screen is not getting changes as they happen right now'
+					: input.syncedWords || 'Changes show here at once',
 		gauge: null,
 		href: null
 	});

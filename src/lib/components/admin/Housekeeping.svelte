@@ -45,9 +45,7 @@
 
 <Card class="s-12" title="Weekly housekeeping" sem="av-diffs">
 	<p>
-		{hub
-			? 'The hub does this on Mondays.'
-			: 'The Sheet still does this on Mondays. The hub only counts what it would do.'}
+		{hub ? 'The hub does this on Mondays.' : 'The hub counts what it would do on Monday.'}
 	</p>
 	{#if !counts}
 		<p>This could not be worked out just now.</p>

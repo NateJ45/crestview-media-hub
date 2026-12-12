@@ -7,8 +7,8 @@ export const TOKENS = {
 		'Both services and their times, e.g. "Contemporary at 9:00 and Traditional at 11:00"',
 	liveTime: 'The time of the streamed service',
 	rooms:
-		'The rooms the services are in, e.g. "Main Sanctuary" (they come from the Sheet, never typed here)',
-	coordinators: 'The leaders, e.g. "Nathan, Josh or Leslie" (names come from the Sheet)',
+		'The rooms the services are in, e.g. "Main Sanctuary" (they come from Rota setup, never typed here)',
+	coordinators: 'The leaders, e.g. "Nathan, Josh or Leslie" (names come from the AV leaders list)',
 	creativeLeads: 'The Creative team leads, e.g. "Jess or Nathan" (names come from Hub settings)',
 	worshipLeads: 'The worship leaders, e.g. "Leslie" (names come from Hub settings)',
 	job: 'A job name: the one that needs the most help, or the open tab'

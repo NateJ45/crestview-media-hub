@@ -654,7 +654,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'clock',
 		label: 'Faults',
 		title: 'Faults',
-		lede: 'What the team has reported as broken or playing up. Nothing here emails anyone or touches the Sheet.'
+		lede: 'What the team has reported as broken or playing up. Nothing here emails anyone.'
 	},
 	{
 		href: '/admin/panic',

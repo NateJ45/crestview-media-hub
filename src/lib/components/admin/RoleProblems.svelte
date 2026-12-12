@@ -1,6 +1,7 @@
 <script lang="ts">
-	// The calm "Before everyone can sign in" card on the Roles screen: what is wrong with the
-	// Roster or Setup tabs of the Sheet, as a short list. Draws nothing when there are none.
+	// The calm "Before everyone can sign in" card on the Roles screen: an AV leader who cannot sign
+	// in yet (no Roster person by that name, or no email), as a short list. Draws nothing when
+	// there are none.
 	import { Card } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 
@@ -15,7 +16,7 @@
 			{/each}
 		</ul>
 		<p class="adm-muted problems-note">
-			These clear themselves once the Roster and Setup tabs of the Sheet are fixed.
+			These clear themselves once the name or email is fixed on People.
 		</p>
 	</Card>
 {/if}

@@ -77,7 +77,7 @@ export const adminTours: Tour[] = [
 					'Who has said "I\'ll be there". "Not yet" is not a no.',
 					'left'
 				),
-				at('systems', 'Is everything working?', 'Rota sync, coverage, confirmations and backup.'),
+				at('systems', 'Is everything working?', 'The rota, coverage, confirmations and backup.'),
 				at('admin-next-up', 'The next Sunday', 'Who is on and what is still open.', 'right'),
 				at('team-numbers', 'How the team is doing', 'The headline numbers.', 'top')
 			]
@@ -140,8 +140,8 @@ export const adminTours: Tour[] = [
 			),
 			at(
 				null,
-				'The Sheet keeps its own draft',
-				'The Draft Rota tab is shown further down. The helper does not change it.'
+				'Nothing changes by itself',
+				'The helper only suggests. A job changes when you accept it.'
 			)
 		]
 	),
@@ -343,7 +343,7 @@ export const adminTours: Tour[] = [
 				'Table or board',
 				'Two ways to look at who can do what. Courses are on their own tab.'
 			),
-			at('training-main', 'Who can do what', 'This is the Training tab of the rota Sheet.', 'top'),
+			at('training-main', 'Who can do what', 'Who is trained for each job, person by person.', 'top'),
 			at(
 				null,
 				'The board only goes up',
@@ -490,8 +490,8 @@ export const adminTours: Tour[] = [
 			at('data-table', 'The lists', 'Open one to change its steps.', 'top'),
 			at(
 				null,
-				'The Sheet is a copy',
-				'Once published here, the hub list wins over the Checklists tab.'
+				'Published is what people see',
+				'Edits stay a draft until you publish them.'
 			),
 			at(null, 'Who sees them', 'Whoever is on that job, in "My checklist".'),
 			at('page-tabs', 'Next door', 'Job paths, courses and guides.')
@@ -937,7 +937,7 @@ export const adminTours: Tour[] = [
 				at(
 					'setup-services',
 					'Service times',
-					'The names and times every Sunday uses, as the Sheet holds them now.',
+					'The names and times every Sunday uses.',
 					'right'
 				),
 				at('setup-swap', 'Swap date', 'The Sunday the two services trade times.', 'right'),
