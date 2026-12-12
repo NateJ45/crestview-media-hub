@@ -83,7 +83,10 @@
 			label: 'Signing in',
 			summary: data.devices.length > 1 ? `${data.devices.length} devices` : '1 device'
 		},
-		{ id: 'calendar', label: 'Calendar', summary: data.links ? 'Ready' : 'Not switched on' },
+		// Off the rota there is a calendar only for a band member (their band seats).
+		...(data.onRota || data.links
+			? [{ id: 'calendar', label: 'Calendar', summary: data.links ? 'Ready' : 'Not switched on' }]
+			: []),
 		{ id: 'tips', label: 'Tips and first steps', summary: toursOff ? 'Tips off' : 'Tips on' }
 	]);
 
@@ -107,7 +110,9 @@
 		title="Settings"
 		status="Changes save as you make them."
 		lede="Only for you: nothing here changes the hub for anyone else."
-		back={{ href: '/my', label: 'My Sundays' }}
+		back={data.onRota
+			? { href: '/my', label: 'My Sundays' }
+			: { href: data.hubHome ?? '/my', label: 'Your page' }}
 	/>
 
 	<SettingsPage {sections}>
@@ -187,7 +192,13 @@
 			title="Notifications"
 			help="Anything that needs an answer from you always shows in the hub. These choose the rest."
 		>
-			<NotificationSettings prefs={data.notices} pushOn={data.push.on} />
+			{#if data.canNotices}
+				<NotificationSettings
+					prefs={data.notices}
+					pushOn={data.push.on}
+					hide={data.onRota ? [] : data.links ? ['requests'] : ['schedule', 'requests']}
+				/>
+			{/if}
 			{#if data.shootReminders !== null}
 				<SettingRow
 					inline
@@ -252,32 +263,44 @@
 			{/if}
 		</SettingsGroup>
 
-		<SettingsGroup
-			id="calendar"
-			title="Calendar"
-			help="Your own Sundays in the calendar app you already use."
-		>
-			{#if data.links}
-				<SettingRow
-					label="Your Sundays in your calendar"
-					hint="Your job and when to arrive. It updates by itself when the rota changes."
-				>
-					<Button size="sm" variant="secondary" icon="link" onclick={copyLink}>Copy link</Button>
-					<Button size="sm" href={data.links.webcal} icon="calendar">Subscribe</Button>
-				</SettingRow>
-				<SettingRow
-					href="/my/calendar"
-					label="Help, or reset the link"
-					hint="Steps for Google, Apple and Outlook, and a new link if yours got out."
-				/>
-			{:else}
-				<SettingRow
-					label="Your Sundays in your calendar"
-					hint={'Until it is, use "Add this Sunday to my calendar" on My Sundays.'}
-					state="Not switched on"
-				/>
-			{/if}
-		</SettingsGroup>
+		{#if data.onRota || data.links}
+			<SettingsGroup
+				id="calendar"
+				title="Calendar"
+				help={data.onRota
+					? 'Your own Sundays in the calendar app you already use.'
+					: 'Your band Sundays in the calendar app you already use.'}
+			>
+				{#if data.links && !data.onRota}
+					<SettingRow
+						label="Your band Sundays in your calendar"
+						hint="Where you play and when. It updates by itself when the band rota changes."
+					>
+						<Button size="sm" variant="secondary" icon="link" onclick={copyLink}>Copy link</Button>
+						<Button size="sm" href={data.links.webcal} icon="calendar">Subscribe</Button>
+					</SettingRow>
+				{:else if data.links}
+					<SettingRow
+						label="Your Sundays in your calendar"
+						hint="Your job and when to arrive. It updates by itself when the rota changes."
+					>
+						<Button size="sm" variant="secondary" icon="link" onclick={copyLink}>Copy link</Button>
+						<Button size="sm" href={data.links.webcal} icon="calendar">Subscribe</Button>
+					</SettingRow>
+					<SettingRow
+						href="/my/calendar"
+						label="Help, or reset the link"
+						hint="Steps for Google, Apple and Outlook, and a new link if yours got out."
+					/>
+				{:else}
+					<SettingRow
+						label="Your Sundays in your calendar"
+						hint={'Until it is, use "Add this Sunday to my calendar" on My Sundays.'}
+						state="Not switched on"
+					/>
+				{/if}
+			</SettingsGroup>
+		{/if}
 
 		<SettingsGroup id="tips" title="Tips and first steps" help="Help the hub offers as you go.">
 			<SettingRow
@@ -306,24 +329,28 @@
 					See the tours
 				</Button>
 			</SettingRow>
-			<SettingRow
-				label="Get set up"
-				hint={data.setupShowing
-					? 'Your first steps are on My Sundays now.'
-					: 'Puts the first steps back on My Sundays, none of them ticked.'}
-				state={data.setupShowing ? 'On My Sundays' : 'Put away'}
-				stateTone={data.setupShowing ? 'on' : 'off'}
-			>
-				{#if !data.setupShowing}
-					<form
-						method="POST"
-						action="?/resetSetup"
-						use:busyEnhance={{ busy: (b) => (resetting = b), toast: true }}
-					>
-						<Button type="submit" size="sm" variant="secondary" busy={resetting}>Show again</Button>
-					</form>
-				{/if}
-			</SettingRow>
+			{#if data.onRota}
+				<SettingRow
+					label="Get set up"
+					hint={data.setupShowing
+						? 'Your first steps are on My Sundays now.'
+						: 'Puts the first steps back on My Sundays, none of them ticked.'}
+					state={data.setupShowing ? 'On My Sundays' : 'Put away'}
+					stateTone={data.setupShowing ? 'on' : 'off'}
+				>
+					{#if !data.setupShowing}
+						<form
+							method="POST"
+							action="?/resetSetup"
+							use:busyEnhance={{ busy: (b) => (resetting = b), toast: true }}
+						>
+							<Button type="submit" size="sm" variant="secondary" busy={resetting}>
+								Show again
+							</Button>
+						</form>
+					{/if}
+				</SettingRow>
+			{/if}
 		</SettingsGroup>
 	</SettingsPage>
 	<StudioCredit align="center" space />

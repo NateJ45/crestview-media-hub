@@ -11,11 +11,22 @@
 	/** `admin`: drawn inside the leaders' frame (the layout brings the page width). */
 	let { admin = false }: { admin?: boolean } = $props();
 
-	const likely = [
-		{ title: 'My Sundays', meta: 'Your jobs and checklist', href: '/my' },
-		{ title: 'This Sunday', meta: "Who's on and the order", href: '/my/this-sunday' },
-		{ title: 'Guides', meta: 'How to do each job', href: '/wiki' }
-	];
+	// The person's real home (hub-home.ts): My Sundays on the rota, their own page off it, never a
+	// page that would bounce them (flow audit 2026-12-11, Worship 11).
+	const home = $derived((page.data.hubHome as string | null | undefined) ?? '/my');
+	const onRota = $derived(home === '/my');
+	const likely = $derived(
+		onRota
+			? [
+					{ title: 'My Sundays', meta: 'Your jobs and checklist', href: '/my' },
+					{ title: 'This Sunday', meta: "Who's on and the order", href: '/my/this-sunday' },
+					{ title: 'Guides', meta: 'How to do each job', href: '/wiki' }
+				]
+			: [
+					{ title: 'Your page', meta: 'Where you land when you sign in', href: home },
+					{ title: 'Guides', meta: 'How to do each job', href: '/wiki' }
+				]
+	);
 
 	const words = $derived(
 		page.status === 403
@@ -57,8 +68,8 @@
 				{#if page.status === 404}
 					<Button icon="search" size="lg" full onclick={() => openSearch()}>Search the hub</Button>
 				{/if}
-				<Button href="/my" variant={page.status === 404 ? 'secondary' : 'primary'} size="lg" full>
-					{admin ? 'Back to your Sundays' : 'Back to My Sundays'}
+				<Button href={home} variant={page.status === 404 ? 'secondary' : 'primary'} size="lg" full>
+					{!onRota ? 'Back to your page' : admin ? 'Back to your Sundays' : 'Back to My Sundays'}
 				</Button>
 				{#if admin}<Button href="/" variant="secondary" size="lg" full>Back to home</Button>{/if}
 			</div>

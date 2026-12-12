@@ -1,6 +1,7 @@
 // The Creative team's shoot board for volunteers: Upcoming, Mine and Past. Claim a spot, give it
 // back, say you have uploaded. App-owned in D1 (src/lib/server/shoots.ts); nothing goes to the
-// Sheet and nobody is emailed. The person is ALWAYS locals.rota, never a form field.
+// Sheet and nobody is emailed. The person is ALWAYS personKey(locals) (the rota name, or
+// guest:<sign-in id> for the Creative team off the rota), never a form field or a typed name.
 // Layout guards do not cover form actions, so every action checks 'shoots.read' again.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
@@ -8,6 +9,8 @@ import { can } from '#lib/capabilities.js';
 import { todayIso } from '#lib/server/db.js';
 import { chatAvailable, viewerOf } from '#lib/server/chat.js';
 import { requireCan } from '#lib/server/guards.js';
+import { personKey } from '#lib/server/person-key.js';
+import { guestFirstNames, holderFirst } from '#lib/server/guest-names.js';
 import { streamed } from '#lib/server/stream.js';
 import {
 	CLAIM_WORDS,
@@ -27,10 +30,11 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
-	const { rota: name } = requireCan(locals, 'shoots.read', url);
-	// Only people on the rota hold spots: a guest's name is typed, so it must never match a claim.
-	const canClaim = can(locals.roles, 'team.enter');
-	const rota = canClaim ? name : '';
+	requireCan(locals, 'shoots.read', url);
+	// The Creative team holds spots, on the rota or off it (shoots.claim, flow audit 2026-12-11). Off
+	// the rota the key is guest:<sign-in id>, so a typed name never matches a Roster person's claim.
+	const canClaim = can(locals.roles, 'shoots.claim');
+	const rota = canClaim ? personKey(locals) : '';
 	const today = todayIso();
 	// One step: "where to stand" chains onto the list it needs instead of waiting for the rest.
 	const allP = listShoots(env.DB);
@@ -59,8 +63,13 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		ticksP
 	]);
 	const v = shootViews(all, rota, today);
-	// Only first names of the people who hold a spot; the full rota name stays on the server.
-	const first = (n: string) => n.split(/\s+/)[0] ?? n;
+	// Only first names of the people who hold a spot; the full rota name, and an off-rota person's
+	// key, stay on the server (one query for every guest holder and ticker).
+	const names = await guestFirstNames(env.DB, [
+		...all.flatMap((s) => s.claims.map((c) => c.person)),
+		...[...tickRows.values()].flatMap((t) => (t ?? []).map((x) => x.person))
+	]);
+	const first = (n: string) => holderFirst(n, names);
 	const view = (s: (typeof all)[number]) => ({
 		...s,
 		claims: s.claims.map((c) => ({
@@ -92,7 +101,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		today,
 		where,
 		/** Shot key to who got it, per shoot (first names only). */
-		ticks: Object.fromEntries([...tickRows].map(([id, t]) => [id, tickView(t, rota)])),
+		ticks: Object.fromEntries([...tickRows].map(([id, t]) => [id, tickView(t, rota, names)])),
 		upcoming: v.upcoming.map(view),
 		mine: v.mine.map(view),
 		past: v.past.map(view),
@@ -108,7 +117,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 export const actions: Actions = {
 	claim: async ({ request, locals, url }) => {
 		requireCan(locals, 'shoots.read', url);
-		const { rota } = requireCan(locals, 'team.enter', url);
+		requireCan(locals, 'shoots.claim', url);
+		const rota = personKey(locals);
 		const f = await request.formData();
 		const id = url.searchParams.get('id') ?? '';
 		const r = await claimShoot(env.DB, id, rota, String(f.get('job') ?? '') || null, todayIso());
@@ -117,7 +127,8 @@ export const actions: Actions = {
 	},
 	unclaim: async ({ locals, url }) => {
 		requireCan(locals, 'shoots.read', url);
-		const { rota } = requireCan(locals, 'team.enter', url);
+		requireCan(locals, 'shoots.claim', url);
+		const rota = personKey(locals);
 		const id = url.searchParams.get('id') ?? '';
 		const ok = await unclaimShoot(env.DB, id, rota);
 		if (!ok) return fail(400, { id, message: 'There was no open spot of yours to give back.' });
@@ -126,7 +137,8 @@ export const actions: Actions = {
 	/** Tick or untick one shot (a live spot on the shoot is needed; the person is locals.rota). */
 	tick: async ({ request, locals, url }) => {
 		requireCan(locals, 'shoots.read', url);
-		const { rota } = requireCan(locals, 'team.enter', url);
+		requireCan(locals, 'shoots.claim', url);
+		const rota = personKey(locals);
 		const f = await request.formData();
 		const id = url.searchParams.get('id') ?? '';
 		const r = await setShotTick(
@@ -141,14 +153,15 @@ export const actions: Actions = {
 				id,
 				message:
 					r.reason === 'taken' && r.by
-						? `${TICK_WORDS.taken} It was ${r.by.split(/\s+/)[0]}.`
+						? `${TICK_WORDS.taken} It was ${holderFirst(r.by, await guestFirstNames(env.DB, [r.by]))}.`
 						: TICK_WORDS[r.reason]
 			});
 		return { id, done: 'ticked' as const };
 	},
 	uploaded: async ({ request, locals, url }) => {
 		requireCan(locals, 'shoots.read', url);
-		const { rota } = requireCan(locals, 'team.enter', url);
+		requireCan(locals, 'shoots.claim', url);
+		const rota = personKey(locals);
 		const f = await request.formData();
 		const id = url.searchParams.get('id') ?? '';
 		const r = await markUploaded(

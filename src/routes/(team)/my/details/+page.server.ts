@@ -78,6 +78,24 @@ async function myProfile(locals: App.Locals, people: Awaited<ReturnType<typeof l
 }
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
+	// Off the rota (flow audit 2026-12-11): the directory's own profile only, keyed by personKey.
+	// Wishes, away days, learning paths and the guardian card are the Roster's and stay out.
+	if (!can(locals.roles, 'team.enter')) {
+		requireCan(locals, 'team.directory', url);
+		const profile = await myProfile(locals, []);
+		return {
+			onRota: false,
+			profile,
+			under18: null,
+			guardian: null,
+			actingDevices: null,
+			learning: [],
+			wishes: null,
+			choices: { services: [], maxPerMonth: [], contact: [], never: [], fav: [] },
+			others: [] as string[],
+			away: [] as { id: string; date: string; note: string; away: boolean; jobs: string }[]
+		};
+	}
 	requireCan(locals, 'team.enter', url);
 	depends('rota:data');
 	const rota = locals.rota!;
@@ -118,6 +136,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		};
 	});
 	return {
+		onRota: true,
 		profile,
 		under18,
 		guardian,

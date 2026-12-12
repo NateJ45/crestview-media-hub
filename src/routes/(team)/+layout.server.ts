@@ -3,6 +3,7 @@
 import { env } from 'cloudflare:workers';
 import { redirect } from '@sveltejs/kit';
 import { landingFor } from '#lib/server/access.js';
+import { guestMayOpen, shutTo } from '#lib/server/guest-pages.js';
 import { requireCan, requireRole } from '#lib/server/guards.js';
 import { getMeta } from '#lib/server/db.js';
 import { can } from '#lib/capabilities.js';
@@ -23,60 +24,27 @@ export const prerender = false;
 
 export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends }) => {
 	setHeaders({ 'cache-control': 'private, no-store' });
-	// Church staff and editors off the rota (role 'guest') have no Sundays: they may read the
-	// guides and see the welcome page; anything else sends them to their own landing page.
+	// People off the rota (role 'guest': the Creative and Worship teams added on Roles, church staff,
+	// editors, the pastor) have no Sundays: they get the pages `guestMayOpen` lists (each page still
+	// checks its own capability). Anything else sends them to their own landing page with one line
+	// saying why (`?shut=`, drawn by the root layout), never a silent bounce.
 	if (locals.role === 'guest') {
-		const p = url.pathname;
-		// A youth creator or approver off the rota gets the social desk's two pages, the Academy
-		// and For you, only while the youth switch is on (each page checks the capability and the
-		// switch again).
-		const youth = can(locals.roles, 'social.youth.make') && (await youthAccountOn(env.DB));
-		// The worship team and the Creative team also read the courses (`academy.guest`), and a
-		// teen their youth social ones: the course pages filter by team (courseVisibleTo).
-		const learn =
-			(can(locals.roles, 'academy.guest') || youth) &&
-			(p === '/my/learn' ||
-				p === '/my/learn/library' ||
-				p === '/my/learn/courses' ||
-				p === '/my/learn/churchfront' ||
-				p === '/my/learn/progress' ||
-				p === '/my/learn/xp' ||
-				p === '/my/learn/terms' ||
-				p.startsWith('/my/learn/c/'));
-		// And their own notifications (only the kinds their capabilities allow).
-		const notices = can(locals.roles, 'notices.read') && p.startsWith('/my/for-you');
-		// The Creative leader off the rota also gets the shoot board (shoots.read; each page and
-		// action checks it again).
-		const shoots = can(locals.roles, 'shoots.read') && p === '/my/shoots';
-		const brand = can(locals.roles, 'brand.read') && p === '/my/brand';
-		const galleries =
-			can(locals.roles, 'galleries.read') &&
-			(p === '/my/galleries' || p.startsWith('/my/galleries/'));
-		const social =
-			(can(locals.roles, 'social.read') || youth) &&
-			(p === '/my/social' || p.startsWith('/my/social/'));
-		// A Worship leader off the Roster is a chat leader (2026-12-05): the chat pages open on chat.read
-		// (each door checks the switch and the room again).
-		const chat = can(locals.roles, 'chat.read') && (p === '/my/chat' || p.startsWith('/my/chat/'));
-		// The worship team (off the Roster) reads the team directory (2026-12-09).
-		const directory = can(locals.roles, 'team.directory') && p === '/my/team';
-		const open =
-			p === '/welcome' ||
-			directory ||
-			chat ||
-			social ||
-			p === '/wiki' ||
-			p.startsWith('/wiki/') ||
-			p === '/search' ||
-			learn ||
-			notices ||
-			shoots ||
-			brand ||
-			galleries;
-		if (!open) {
+		const youthOn = can(locals.roles, 'social.youth.make') && (await youthAccountOn(env.DB));
+		if (!guestMayOpen(url.pathname, locals.roles, youthOn)) {
 			const to = landingFor({ role: locals.role, roles: locals.roles });
-			// No redirect loop: a landing page this person is not let into goes to /welcome.
-			redirect(303, to.startsWith('/my/social') ? '/welcome' : to);
+			// No redirect loop: a landing page this person is not let into goes to /welcome (a teen's
+			// youth desk while the switch is off). A Creative leader's social desk is open to them, so
+			// they land there, never on /welcome (flow audit 2026-12-11, Creative 5).
+			const landing = to.split('?')[0];
+			redirect(
+				303,
+				landing.startsWith('/my') && !guestMayOpen(landing, locals.roles, youthOn)
+					? '/welcome'
+					: // `/my` is everyone's door after sign-in, not a page they picked: no reason line.
+						url.pathname === '/my' || to === '/welcome'
+						? to
+						: shutTo(to)
+			);
 		}
 	}
 	// A youth-only guest has no guides: the frame lets them in on their youth capability (the

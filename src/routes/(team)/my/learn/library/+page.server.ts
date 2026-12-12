@@ -53,11 +53,11 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			? workspaceFor(env.DB, { roles: locals.roles, person: personKey(locals) }, HERE)
 			: undefined
 	]);
+	// Off the rota too (flow audit 2026-12-11, Creative 2): a Creative member's Photo and Video
+	// shelves come first, never another team's.
 	const myTeams: ShelfTeam[] = workspace
 		? [workspace]
-		: team
-			? TEAM_IDS.filter((t): t is ShelfTeam => t !== 'youth' && held.has(t))
-			: [];
+		: TEAM_IDS.filter((t): t is ShelfTeam => t !== 'youth' && held.has(t));
 	return {
 		mine,
 		myTeams,

@@ -8,6 +8,7 @@
 // only. Nothing goes to the Sheet and nobody is emailed.
 import { parseShotList, allShots } from '#lib/shot-list.js';
 import { audit } from './db.js';
+import { holderFirst } from './guest-names.js';
 
 export interface ShotTick {
 	shootId: string;
@@ -62,11 +63,13 @@ export async function ticksForShoots(
 /** What a page may hold: the shot key to the first name who got it, and whether it was this person. */
 export function tickView(
 	ticks: readonly ShotTick[] | undefined,
-	me: string
+	me: string,
+	/** First names for people off the rota (guest-names.ts), so their key never leaves the server. */
+	names: ReadonlyMap<string, string> = new Map()
 ): Record<string, { who: string; mine: boolean }> {
 	const out: Record<string, { who: string; mine: boolean }> = {};
 	for (const t of ticks ?? [])
-		out[t.key] = { who: t.person.split(/\s+/)[0] || t.person, mine: !!me && t.person === me };
+		out[t.key] = { who: holderFirst(t.person, names), mine: !!me && t.person === me };
 	return out;
 }
 

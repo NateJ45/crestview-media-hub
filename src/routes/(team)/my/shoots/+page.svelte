@@ -430,8 +430,10 @@
 						<Hidden fields={{ job: jobsFor(selected.kind)[0] }} />
 					{/if}
 				</form>
-			{:else if !m && !closed}
+			{:else if !m && !closed && spotsLeft(selected) <= 0}
 				<p class="quiet">All the spots are taken. Check back: people sometimes give one back.</p>
+			{:else if !m && !closed && !data.canClaim}
+				<p class="quiet">Spots are taken by the Photo and Video team. Ask a leader to join it.</p>
 			{/if}
 
 			{#if m && !closed}

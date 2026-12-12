@@ -74,7 +74,15 @@ describe('previewFor: the personas', () => {
 			'Your team'
 		]);
 		expect(lead.items[0].href).toBe('/admin/worship/band');
-		expect(labels(view(p, 'worship').more)).toEqual(['News', 'Team', 'Help']);
+		// Requests, then the person's own profile and Settings (flow audit 2026-12-11).
+		expect(labels(view(p, 'worship').more)).toEqual([
+			'News',
+			'Team',
+			'Help',
+			'Requests',
+			'My details',
+			'Settings'
+		]);
 		expect(view(p, 'admin').title).toBe('Editing');
 		expect(p.who).toEqual(['Worship leader']);
 	});
@@ -84,7 +92,18 @@ describe('previewFor: the personas', () => {
 		expect(ids(p)).toEqual(['guest', 'admin']);
 		expect(labels(view(p, 'guest').bar)).toEqual(['Overview', 'Guides', 'Social']);
 		// Galleries is shelved (SHELVED_NAV): no item, the page still opens.
-		expect(view(p, 'guest').more).toEqual([{ href: '/my/brand', label: 'Brand kit' }]);
+		// The shared team pages that are not AV kit, then the foot (flow audit 2026-12-11).
+		expect(labels(view(p, 'guest').more)).toEqual([
+			'Academy',
+			'Shoots',
+			'Brand kit',
+			'News',
+			'Requests',
+			'Team directory',
+			'Insights',
+			'My details',
+			'Settings'
+		]);
 		const people = view(p, 'admin')
 			.sections.flatMap((s) => s.items)
 			.find((i) => i.label === 'People')!;
@@ -99,7 +118,8 @@ describe('previewFor: the personas', () => {
 		const yes = previewFor(roles, on);
 		expect(ids(yes)).toEqual(['guest']);
 		expect(labels(view(yes, 'guest').bar)).toEqual(['Youth']);
-		expect(view(yes, 'guest').sections[0].label).toBe('Read');
+		// The area keeps its name off the rota (flow audit 2026-12-11), never a bare "Read".
+		expect(view(yes, 'guest').sections.map((s) => s.label)).toEqual(['Learn', 'Team']);
 		expect(yes.who).toEqual(['Youth social member']);
 		const no = previewFor(roles, off);
 		expect(no.views).toEqual([]);

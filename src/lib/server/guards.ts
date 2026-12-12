@@ -14,6 +14,7 @@ import {
 	type LeaderTeam,
 	type Role
 } from './access.js';
+import { shutTo } from './guest-pages.js';
 
 function who(locals: App.Locals) {
 	return {
@@ -42,7 +43,10 @@ export function requireNotActing(locals: App.Locals): void {
 export function requireRole(locals: App.Locals, needed: Role, url: URL) {
 	// Church staff and editors off the rota have no Sundays: send them to their own page.
 	if (locals.role === 'guest' && needed !== 'guest') {
-		redirect(303, landingFor({ role: locals.role, roles: locals.roles }));
+		// With one line saying why on the page they land on (`?shut=`), never a silent bounce; `/my`
+		// is everyone's door after sign-in, so it carries no reason.
+		const to = landingFor({ role: locals.role, roles: locals.roles });
+		redirect(303, url.pathname === '/my' || to === '/welcome' ? to : shutTo(to));
 	}
 	const g = guard({ role: locals.role }, needed, url);
 	if (!g.ok) {
