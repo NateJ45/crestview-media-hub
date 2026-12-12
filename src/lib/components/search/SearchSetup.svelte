@@ -73,7 +73,9 @@
 			reach
 			hint={AI_WORDS[s.feature].says}
 			consequence={s.wanted && !s.ready
-				? `Switched on, but not working yet: it needs ${AI_WORDS[s.feature].needs}, which is not set up.`
+				? s.feature === 'web'
+					? 'On by default, and waiting: it works once "Ask the hub" is switched on and set up.'
+					: `Switched on, but not working yet: it needs ${AI_WORDS[s.feature].needs}, which is not set up.`
 				: undefined}
 			state={canSwitch ? undefined : s.on ? 'On' : s.wanted ? 'Not set up' : 'Off'}
 			stateTone={s.on ? 'on' : s.wanted ? 'wait' : 'off'}

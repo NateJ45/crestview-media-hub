@@ -1,13 +1,17 @@
-// "Ask the hub": a short answer built ONLY from index rows the person may see, every sentence
-// with a numbered link to its source. Retrieval comes first, with the viewer's own scope, so a
-// model is never shown anything they could not open. No passages, no sources, a refusal or a
-// failure all end the same way: "I could not find that in the hub". Only a count is kept.
+// "Ask the hub": an answer in three kinds of source (docs/SEARCH.md "Answer first"). Anything
+// about the church comes ONLY from index rows the person may see, each line with a numbered link
+// to its guide; a general explanation may rest on a web page the API itself cited (shown as a
+// link) or on general knowledge (shown with a mark). Retrieval comes first, with the viewer's own
+// scope, so a model is never shown anything they could not open. A refusal, a failure or nothing
+// to say from any source ends with "I could not find that in the hub". Only a count is kept.
 //
-// The answer streams (`askHubStream`): a sentence is let out only once it is finished AND its
-// source numbers are passages this asker was given, so an unsourced sentence is never shown,
+// The answer streams (`askHubStream`): a line is let out only once it is finished AND it has a
+// source of some kind: passage numbers this asker was given, a web page the API cited, or the
+// general-knowledge mark. A line that claims a passage this asker was not given is never shown,
 // not even for a moment. Follow-ups carry the earlier turns (memory only, in the browser), are
 // retrieved again with the asker's own scope, and are counted like any question.
-import type { Answerer, DraftSentence, Passage, Turn } from './provider.js';
+import type { AnswerItem, Answerer, DraftSentence, Passage, Turn, WebSource } from './provider.js';
+import type { LineKind, WebRef } from '#lib/search/answer-text.js';
 import { countUse } from './settings.js';
 import { NOT_SENT } from './meaning.js';
 import { searchUnits, followingUnits, type SearchOptions } from '../query.js';
@@ -15,9 +19,12 @@ import type { Scope } from '../viewer.js';
 
 export const ASK_PER_DAY = 100;
 export const NOT_FOUND = 'I could not find that in the hub.';
-/** Earlier turns a follow-up may carry: a question plus two follow-ups at most. */
-export const MAX_FOLLOW_UPS = 2;
-const MAX_SENTENCES = 5;
+/** Earlier turns a follow-up may carry: a question plus six follow-ups at most. */
+export const MAX_FOLLOW_UPS = 6;
+/** Lines of one answer (headings and bullets count), a ceiling and not a target. */
+const MAX_LINES = 40;
+/** Suggested next questions shown under an answer. */
+const MAX_SUGGESTED = 3;
 const PASSAGES = 6;
 
 export interface AskSource {
@@ -26,10 +33,26 @@ export interface AskSource {
 	href: string;
 }
 
+/** One line as it is shown: words, guide numbers and, only when they apply, the rest. */
+export interface AskLine {
+	text: string;
+	sources: number[];
+	kind?: LineKind;
+	/** Numbers of the web sources it rests on (`AskAnswer.web`). */
+	web?: number[];
+	general?: boolean;
+}
+
 export interface AskAnswer {
 	found: boolean;
-	sentences: { text: string; sources: number[] }[];
+	sentences: AskLine[];
 	sources: AskSource[];
+	/** The web pages the answer cited, numbered in the order they were first cited. */
+	web?: WebRef[];
+	/** Questions the person might ask next. */
+	follow?: string[];
+	/** Found, but no line rests on a guide: only the web or general knowledge (a guide gap). */
+	outside?: boolean;
 	/** A help card matches: the page shows it above the answer. */
 	helpCard: boolean;
 	message?: string;
@@ -41,7 +64,8 @@ export interface AskAnswer {
 export type AskEvent =
 	/** First line, from the route: may this browser keep the answer for offline (not a shared computer)? */
 	| { t: 'start'; keep: boolean }
-	| { t: 'sentence'; text: string; sources: number[]; cite: AskSource[] }
+	| ({ t: 'sentence'; cite: AskSource[]; webCite?: WebRef[] } & AskLine)
+	| { t: 'follow'; questions: string[] }
 	| { t: 'end'; answer: AskAnswer };
 
 const nothing = (message = NOT_FOUND, helpCard = false): AskAnswer => ({
@@ -127,40 +151,74 @@ export function cleanHistory(raw: unknown): Turn[] | null {
 	const turns: Turn[] = [];
 	for (const t of raw) {
 		const q = typeof t?.q === 'string' ? t.q.trim().slice(0, 300) : '';
-		const a = typeof t?.a === 'string' ? t.a.trim().slice(0, 800) : '';
+		const a = typeof t?.a === 'string' ? t.a.trim().slice(0, 1500) : '';
 		if (!q) return null;
 		turns.push({ q, a });
 	}
 	return turns;
 }
 
-/** One checked sentence, or null: words, and only numbers of passages this asker was given. */
+/**
+ * One checked line, or null. A line may name guide passages (only those this asker was given
+ * count; a line that names passages and none of them is real is dropped, whatever else it
+ * says), web pages (only real http or https addresses), or be marked general knowledge. A
+ * heading needs none. A line with no source of any kind is never shown.
+ */
 export function checkSentence(s: DraftSentence, known: Set<number>) {
 	const text = String(s?.text ?? '').trim();
-	const sources = [...new Set((s?.sources ?? []).filter((n) => known.has(n)))];
-	return text && sources.length ? { text, sources } : null;
+	if (!text) return null;
+	const claimed = (s?.sources ?? []).filter((n) => Number.isInteger(n));
+	const sources = [...new Set(claimed.filter((n) => known.has(n)))];
+	if (claimed.length && !sources.length) return null;
+	const kind = s?.kind === 'h' || s?.kind === 'li' || s?.kind === 'ol' ? s.kind : undefined;
+	const web = (s?.web ?? []).filter(
+		(w) => /^https?:\/\//i.test(String(w?.url ?? '')) && String(w.url).length <= 600
+	);
+	const general = s?.general === true;
+	if (kind !== 'h' && !sources.length && !web.length && !general) return null;
+	return { text, sources, kind, web, general };
+}
+
+/** Suggested next questions: plain, short, new, at most three. */
+export function cleanFollow(raw: unknown, asked: string): string[] {
+	if (!Array.isArray(raw)) return [];
+	const seen = new Set([asked.trim().toLowerCase()]);
+	const out: string[] = [];
+	for (const r of raw) {
+		const q = typeof r === 'string' ? r.replaceAll('**', '').replace(/\s+/g, ' ').trim() : '';
+		if (q.length < 3 || q.length > 120 || seen.has(q.toLowerCase())) continue;
+		seen.add(q.toLowerCase());
+		out.push(q);
+		if (out.length >= MAX_SUGGESTED) break;
+	}
+	return out;
 }
 
 async function* draftOf(
 	answerer: Answerer,
 	q: string,
 	passages: Passage[],
-	history: Turn[]
-): AsyncGenerator<DraftSentence> {
+	history: Turn[],
+	web: boolean
+): AsyncGenerator<AnswerItem> {
 	if (answerer.stream) {
-		yield* answerer.stream(q, passages, history);
+		yield* answerer.stream(q, passages, history, { web });
 		return;
 	}
-	const draft = await answerer.answer(q, passages, history);
+	const draft = await answerer.answer(q, passages, history, { web });
 	if (draft.found) yield* draft.sentences;
+	if (draft.follow?.length) yield { follow: draft.follow };
 }
+
+/** The options of one ask. `web`: the web search tool may be used (the `ai.web` switch). */
+export type AskOptions = SearchOptions & { perDay?: number; history?: Turn[]; web?: boolean };
 
 export async function* askHubStream(
 	db: D1Database,
 	scope: Scope,
 	question: string,
 	answerer: Answerer,
-	opts: SearchOptions & { perDay?: number; history?: Turn[] } = {}
+	opts: AskOptions = {}
 ): AsyncGenerator<AskEvent> {
 	const end = (answer: AskAnswer): AskEvent => ({ t: 'end', answer });
 	const q = question.trim().slice(0, 300);
@@ -176,22 +234,46 @@ export async function* askHubStream(
 	if (before && got.passages.length < PASSAGES)
 		got = merge(got, await retrieve(db, scope, before, { ...opts, meaning: undefined }));
 	const { passages, sources, helpCard } = got;
-	if (!passages.length) return yield end(nothing(NOT_FOUND, helpCard));
+	// No passage is no reason to stop: a general idea can still be explained from the web or
+	// general knowledge, and the model is told plainly that the guides had nothing.
 	if (!(await countUse(db, 'ask', scope.today, opts.perDay ?? ASK_PER_DAY)))
 		return yield end(nothing("Today's questions are used up. Search still works.", helpCard));
 	const known = new Set(passages.map((p) => p.n));
 	const shown: AskAnswer['sentences'] = [];
 	const cited = new Set<number>();
+	const web: WebRef[] = [];
+	let follow: string[] = [];
 	try {
-		for await (const draft of draftOf(answerer, q, passages, history)) {
+		for await (const draft of draftOf(answerer, q, passages, history, opts.web ?? false)) {
+			if ('follow' in draft) {
+				follow = cleanFollow(draft.follow, q);
+				if (follow.length) yield { t: 'follow', questions: follow };
+				continue;
+			}
 			const s = checkSentence(draft, known);
-			// A sentence with no real source is not shown.
+			// A line with no real source is not shown.
 			if (!s) continue;
-			shown.push(s);
+			// Number each web page the first time it is cited, so the card can list them once.
+			const refs: number[] = [];
+			const fresh: WebRef[] = [];
+			for (const w of s.web) {
+				let ref = web.find((r) => r.url === w.url);
+				if (!ref) {
+					ref = { n: web.length + 1, url: w.url, title: w.title.slice(0, 160), site: w.site };
+					web.push(ref);
+					fresh.push(ref);
+				}
+				refs.push(ref.n);
+			}
+			const line: AskLine = { text: s.text, sources: s.sources };
+			if (s.kind) line.kind = s.kind;
+			if (refs.length) line.web = refs;
+			if (s.general) line.general = true;
+			shown.push(line);
 			const cite = sources.filter((x) => s.sources.includes(x.n) && !cited.has(x.n));
 			for (const c of cite) cited.add(c.n);
-			yield { t: 'sentence', ...s, cite };
-			if (shown.length >= MAX_SENTENCES) break;
+			yield { t: 'sentence', ...line, cite, ...(fresh.length ? { webCite: fresh } : {}) };
+			if (shown.length >= MAX_LINES) break;
 		}
 	} catch (e) {
 		console.error('ask the hub failed', (e as Error).message);
@@ -201,12 +283,16 @@ export async function* askHubStream(
 				nothing('The answer service did not reply. The search results still work.', helpCard)
 			);
 	}
-	if (!shown.length) return yield end(nothing(NOT_FOUND, helpCard));
+	// A heading on its own is not an answer.
+	if (!shown.some((l) => l.kind !== 'h')) return yield end(nothing(NOT_FOUND, helpCard));
 	yield end({
 		found: true,
 		sentences: shown,
 		sources: sources.filter((s) => cited.has(s.n)),
-		helpCard
+		helpCard,
+		...(web.length ? { web } : {}),
+		...(follow.length ? { follow } : {}),
+		...(shown.some((l) => l.sources.length) ? {} : { outside: true })
 	});
 }
 
@@ -216,7 +302,7 @@ export async function askHub(
 	scope: Scope,
 	question: string,
 	answerer: Answerer,
-	opts: SearchOptions & { perDay?: number; history?: Turn[] } = {}
+	opts: AskOptions = {}
 ): Promise<AskAnswer> {
 	let last: AskAnswer = nothing();
 	for await (const e of askHubStream(db, scope, question, answerer, opts))

@@ -6,15 +6,17 @@
 // second card asking while the first is still streaming gets the same sentences. Memory only:
 // a reload or sign out forgets it. Follow-ups are never shared or kept: each is its own ask.
 // Offline, a first question falls back to the copy this person's device kept (sw/answers.ts).
-import type { AskAnswer, AskEvent, AskSource } from '#lib/server/search/ai/ask.js';
+import type { AskAnswer, AskEvent, AskLine, AskSource } from '#lib/server/search/ai/ask.js';
+import type { WebRef } from '#lib/search/answer-text.js';
+import { answerText } from '#lib/search/answer-text.js';
 import type { Turn } from '#lib/server/search/ai/provider.js';
 import { OWNER_HEADER, type CachesLike } from '#lib/sw/cache.js';
 import { recentAnswers, saveAnswer, savedAnswer } from '#lib/sw/answers.js';
 
-export interface StreamedSentence {
-	text: string;
-	sources: number[];
+/** One line as it streams in: the words, where each came from, and the sources new with it. */
+export interface StreamedSentence extends AskLine {
 	cite: AskSource[];
+	webCite: WebRef[];
 }
 
 export interface AskResult extends AskAnswer {
@@ -59,15 +61,18 @@ async function stream(
 	let keep = false;
 	let answer: AskAnswer | null = null;
 	const shown: StreamedSentence[] = [];
+	let follow: string[] = [];
 	const take = (line: string) => {
 		if (!line.trim()) return;
 		const e = JSON.parse(line) as AskEvent;
 		if (e.t === 'start') keep = e.keep;
 		else if (e.t === 'sentence') {
-			const s = { text: e.text, sources: e.sources, cite: e.cite };
+			const { t: _t, cite, webCite, ...said } = e;
+			const s: StreamedSentence = { ...said, cite, webCite: webCite ?? [] };
 			shown.push(s);
 			onSentence(s);
-		} else if (e.t === 'end') answer = e.answer;
+		} else if (e.t === 'follow') follow = e.questions;
+		else if (e.t === 'end') answer = e.answer;
 	};
 	for (;;) {
 		const { value, done } = await reader.read();
@@ -86,8 +91,10 @@ async function stream(
 	return {
 		answer: {
 			found: true,
-			sentences: shown.map(({ text, sources }) => ({ text, sources })),
+			sentences: shown.map(({ cite: _c, webCite: _w, ...line }) => line),
 			sources: shown.flatMap((s) => s.cite),
+			web: shown.flatMap((s) => s.webCite),
+			follow,
 			helpCard: false
 		},
 		keep: false,
@@ -176,4 +183,4 @@ export async function askFollowUp(
 }
 
 /** Plain words of an answer, for the next follow-up's context. */
-export const answerWords = (a: AskAnswer) => a.sentences.map((s) => s.text).join(' ');
+export const answerWords = (a: AskAnswer) => answerText(a.sentences);

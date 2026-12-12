@@ -1,11 +1,14 @@
 <script lang="ts">
-	// "Ask the hub" as part of the search, not a second box: a few sentences built only from
-	// pages the person may already open, a numbered source on every sentence. `auto` asks at
-	// once (a question, or nothing found); otherwise one press does. `delay` waits for typing to
-	// pause (the palette). Never above a help card: the pages place it below for a symptom.
-	// The words stream in a sentence at a time (each checked on the server before it is sent);
-	// steps can be ticked, the answer shared, asked about further (two follow-ups, memory only)
-	// and marked "Did this help?" (words and counts only). docs/SEARCH.md "Answer first".
+	// "Ask the hub" as part of the search, not a second box: a direct answer first, then short
+	// sections, bullets and steps with key terms in bold, drawn as Svelte elements (never
+	// `{@html}`). Anything about the church rests on pages the person may already open (a
+	// numbered link on the line); a general explanation may rest on a web page (a linked chip with
+	// the site's name) or carry the mark "General knowledge". `auto` asks at once (a question, or
+	// nothing found); otherwise one press does. `delay` waits for typing to pause (the palette).
+	// Never above a help card: the pages place it below for a symptom. The lines stream in one at
+	// a time (each checked on the server before it is sent); steps can be ticked, the answer
+	// shared, asked about further (six follow-ups, memory only, or one of the suggested next
+	// questions) and marked "Did this help?" (words and counts only). docs/SEARCH.md "Answer first".
 	import { fade, type TransitionConfig } from 'svelte/transition';
 	import { DUR, prefersReducedMotion, rise } from '#lib/motion.js';
 	import { sem } from '#lib/semantics.js';
@@ -18,6 +21,8 @@
 		type AskResult,
 		type StreamedSentence
 	} from './ask-cache.js';
+	import { blocksOf, inlineParts, type WebRef } from '#lib/search/answer-text.js';
+	import type { AskLine } from '#lib/server/search/ai/ask.js';
 	import { sendVote } from './answer-feedback.js';
 	import { landing } from './landing.js';
 
@@ -39,8 +44,8 @@
 		onfollow?: () => void;
 	} = $props();
 
-	/** Follow-ups after the first question (the server refuses a third). */
-	const FOLLOW_UPS = 2;
+	/** Follow-ups after the first question (the server refuses a seventh, MAX_FOLLOW_UPS). */
+	const FOLLOW_UPS = 6;
 
 	interface Turn {
 		q: string;
@@ -48,7 +53,7 @@
 		answer: AskResult | null;
 		failed: boolean;
 		busy: boolean;
-		ticked: number[];
+		ticked: string[];
 		vote: 'up' | 'down' | 'told' | null;
 	}
 
@@ -81,8 +86,9 @@
 			});
 			if (mine !== run) return;
 			t.answer = got;
-			// Nothing in the hub answers it: a guide gap, counted as words only.
-			if (got.unanswered) sendVote(question, 'none');
+			// Nothing in the guides answers it, or only the web or general knowledge did: a guide
+			// gap, counted as words only.
+			if (got.unanswered || got.outside) sendVote(question, 'none');
 		} catch {
 			if (mine !== run) return;
 			t.failed = true;
@@ -90,9 +96,14 @@
 		t.busy = false;
 	}
 
-	async function askMore(e: SubmitEvent) {
+	function askMore(e: SubmitEvent) {
 		e.preventDefault();
-		const question = follow.trim();
+		return askNext(follow);
+	}
+
+	/** A follow-up, typed or picked from the suggested ones. */
+	async function askNext(text: string) {
+		const question = text.trim();
 		if (question.length < 3 || busy || turns.length > FOLLOW_UPS) return;
 		const mine = run;
 		const thread = turns
@@ -143,6 +154,19 @@
 			? t.answer.sources
 			: t.sentences.flatMap((s) => s.cite).sort((a, b) => a.n - b.n);
 
+	/** The web pages a turn cites, in the order they were first cited. */
+	const webOf = (t: Turn): WebRef[] =>
+		t.answer?.found ? (t.answer.web ?? []) : t.sentences.flatMap((s) => s.webCite);
+
+	/** The lines shown so far (streaming), or the whole kept answer. */
+	const linesOf = (t: Turn): AskLine[] => (t.answer?.found ? t.answer.sentences : t.sentences);
+
+	/** Suggested next questions, from the last turn only and only once it is finished. */
+	const suggested = $derived.by(() => {
+		const last = turns.at(-1);
+		return last && !last.busy && last.answer?.found ? (last.answer.follow ?? []) : [];
+	});
+
 	/** "From 2 guides": the distinct pages behind an answer. */
 	function provenance(t: Turn) {
 		const pages = new Set(citesOf(t).map((s) => s.href.split('#')[0]));
@@ -159,6 +183,7 @@
 	});
 
 	const guideOf = (t: Turn) => citesOf(t)[0]?.href;
+	const hasGuides = (t: Turn) => citesOf(t).length > 0;
 
 	function vote(t: Turn, v: 'up' | 'down') {
 		t.vote = v;
@@ -170,8 +195,8 @@
 		sendVote(t.q, 'tell', guideOf(t));
 	}
 
-	function tick(t: Turn, i: number) {
-		t.ticked = t.ticked.includes(i) ? t.ticked.filter((n) => n !== i) : [...t.ticked, i];
+	function tick(t: Turn, key: string) {
+		t.ticked = t.ticked.includes(key) ? t.ticked.filter((n) => n !== key) : [...t.ticked, key];
 	}
 
 	async function share() {
@@ -219,9 +244,18 @@
 
 	const yes = sem('answer-yes');
 	const no = sem('answer-no');
+	const fromWeb = sem('answer-web');
+	const general = sem('answer-general');
+	const next = sem('answer-next');
 </script>
 
-{#snippet cites(s: { sources: number[] }, t: Turn)}
+{#snippet bits(text: string)}
+	{#each inlineParts(text) as part, i (i)}
+		{#if part.bold}<strong>{part.text}</strong>{:else}{part.text}{/if}
+	{/each}
+{/snippet}
+
+{#snippet marks(s: AskLine, t: Turn)}
 	{#each s.sources as n (n)}
 		{@const src = citesOf(t).find((x) => x.n === n)}
 		{#if src}
@@ -230,46 +264,96 @@
 			</a>
 		{/if}
 	{/each}
+	{#each s.web ?? [] as n (n)}
+		{@const page = webOf(t).find((x) => x.n === n)}
+		{#if page}
+			<a
+				class="chip web"
+				href={page.url}
+				target="_blank"
+				rel="noopener noreferrer"
+				aria-label="{fromWeb.label}: {page.title}, {page.site} (opens in a new tab)"
+			>
+				<Icon name={fromWeb.icon} size={12} />
+				<span>{page.site}</span>
+			</a>
+		{/if}
+	{/each}
+	{#if s.general}
+		<span class="chip general"><Icon name={general.icon} size={12} />{general.label}</span>
+	{/if}
 {/snippet}
 
 {#snippet said(t: Turn, ti: number)}
-	{@const lines = t.answer?.found ? t.answer.sentences : t.sentences}
-	{#if lines.length > 1}
-		<ol class="steps" aria-label="Steps">
-			{#each lines as s, i (i)}
-				{@const done = t.ticked.includes(i)}
-				<li class:done in:settle>
-					<button
-						type="button"
-						class="tick"
-						aria-pressed={done}
-						aria-label="Step {i + 1} done"
-						onclick={() => tick(t, i)}
-					>
-						{#if done}<Icon name="check" size={16} stroke={2.6} />{:else}{i + 1}{/if}
-					</button>
-					<span class="line">{s.text} {@render cites(s, t)}</span>
-				</li>
-			{/each}
-		</ol>
-	{:else if lines.length}
-		<p class="said" in:settle>{lines[0].text} {@render cites(lines[0], t)}</p>
-	{/if}
+	{@const lines = linesOf(t)}
+	{#each blocksOf(lines) as block, bi (bi)}
+		{#if block.type === 'h'}
+			<h3 class="sec" in:settle>{block.lines[0].text}</h3>
+		{:else if block.type === 'p'}
+			<p class="said" in:settle>
+				{@render bits(block.lines[0].text)}
+				{@render marks(block.lines[0], t)}
+			</p>
+		{:else if block.type === 'ul'}
+			<ul class="bullets">
+				{#each block.lines as s, i (i)}
+					<li in:settle><span class="line">{@render bits(s.text)} {@render marks(s, t)}</span></li>
+				{/each}
+			</ul>
+		{:else}
+			<ol class="steps" aria-label="Steps">
+				{#each block.lines as s, i (i)}
+					{@const key = `${bi}.${i}`}
+					{@const done = t.ticked.includes(key)}
+					<li class:done in:settle>
+						<button
+							type="button"
+							class="tick"
+							aria-pressed={done}
+							aria-label="Step {i + 1} done"
+							onclick={() => tick(t, key)}
+						>
+							{#if done}<Icon name="check" size={16} stroke={2.6} />{:else}{i + 1}{/if}
+						</button>
+						<span class="line">{@render bits(s.text)} {@render marks(s, t)}</span>
+					</li>
+				{/each}
+			</ol>
+		{/if}
+	{/each}
 	{#if t.busy && !lines.length}
-		<p class="wait">{ti === 0 ? `Reading the guides for "${t.q}"...` : 'Reading the guides...'}</p>
+		<p class="wait">{ti === 0 ? `Reading the guides for "${t.q}"...` : 'Working on it...'}</p>
 	{:else if t.busy}
 		<p class="wait small" aria-hidden="true">Still writing...</p>
 	{/if}
 	{#if !t.busy && t.answer?.found}
 		{@const from = provenance(t)}
-		<details class="sources">
-			<summary>{from ? 'Show the sources' : 'Sources'}</summary>
-			<ol>
-				{#each citesOf(t) as s (s.n)}
-					<li value={s.n}><a href={s.href} onclick={linkFollowed}>{s.title}</a></li>
-				{/each}
-			</ol>
-		</details>
+		{#if hasGuides(t)}
+			<details class="sources">
+				<summary>{from ? 'Show the sources' : 'Sources'}</summary>
+				<ol>
+					{#each citesOf(t) as s (s.n)}
+						<li value={s.n}><a href={s.href} onclick={linkFollowed}>{s.title}</a></li>
+					{/each}
+				</ol>
+			</details>
+		{/if}
+		{#if webOf(t).length}
+			<div class="webs">
+				<p class="ask">{fromWeb.label}</p>
+				<ul>
+					{#each webOf(t) as w (w.n)}
+						<li>
+							<a href={w.url} target="_blank" rel="noopener noreferrer">
+								<span class="t">{w.title}</span>
+								<span class="s">{w.site}</span>
+								<span class="visually-hidden">(opens in a new tab)</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
 		<div class="helped" role="group" aria-label="Did this help?">
 			{#if t.vote === 'up'}
 				<p class="thanks" in:settle>Thanks. Glad it helped.</p>
@@ -353,6 +437,21 @@
 			{#if shared}<p class="thanks">{shared}</p>{/if}
 			{#if !busy && first.answer?.found && !first.answer.savedAt}
 				{#if turns.length <= FOLLOW_UPS}
+					{#if suggested.length}
+						<div class="next" role="group" aria-label={next.label}>
+							<p class="ask">{next.label}</p>
+							<ul>
+								{#each suggested as question (question)}
+									<li>
+										<button type="button" class="pick" onclick={() => askNext(question)}>
+											<Icon name={next.icon} size={14} />
+											<span>{question}</span>
+										</button>
+									</li>
+								{/each}
+							</ul>
+						</div>
+					{/if}
 					<form class="follow" onsubmit={askMore}>
 						<label for="{uid}-more">{sem('answer-follow').label}</label>
 						<div class="field">
@@ -381,7 +480,9 @@
 				{/if}
 			{/if}
 			{#if !busy && first.answer?.found}
-				<p class="small">Written by a computer from those pages. Check them if it matters.</p>
+				<p class="small">
+					Written by a computer from the guides and the web. Check them if it matters.
+				</p>
 			{/if}
 		{:else if !auto}
 			<Button variant="secondary" icon="search" onclick={() => ask(q)}>
@@ -463,6 +564,115 @@
 		font-weight: var(--w-bold);
 		text-decoration: none;
 		vertical-align: baseline;
+	}
+	.sec {
+		margin: var(--s-2) 0 0;
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		color: var(--ink2);
+	}
+	strong {
+		font-weight: var(--w-bold);
+	}
+	.bullets {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-1);
+		margin: 0;
+		padding-left: var(--s-5);
+	}
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		max-width: 12rem;
+		min-height: 1.5rem;
+		margin-left: var(--s-h);
+		padding: 0 var(--s-2);
+		border-radius: var(--r-pill);
+		background: var(--accbg);
+		color: var(--acc);
+		font-size: var(--t-xs);
+		font-weight: var(--w-bold);
+		text-decoration: none;
+		vertical-align: baseline;
+		white-space: nowrap;
+	}
+	.chip span {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.chip.general {
+		background: var(--sf2);
+		color: var(--ink2);
+	}
+	.webs,
+	.next {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-1);
+	}
+	.webs ul,
+	.next ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.webs a {
+		display: flex;
+		flex-direction: column;
+		min-height: var(--btn-h);
+		max-width: 16rem;
+		padding: var(--s-1) var(--s-3);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-sm);
+		background: var(--sf);
+		color: var(--ink);
+		text-decoration: none;
+	}
+	.webs a:hover {
+		border-color: var(--acc);
+	}
+	.webs .t {
+		overflow: hidden;
+		font-size: var(--t-sm);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.webs .s {
+		font-size: var(--t-xs);
+		color: var(--ink2);
+	}
+	.pick {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: var(--btn-h);
+		max-width: 100%;
+		padding: var(--s-1) var(--s-3);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-pill);
+		background: var(--sf);
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-sm);
+		text-align: left;
+		cursor: pointer;
+		transition:
+			border-color var(--dur-1),
+			color var(--dur-1),
+			transform var(--dur-1);
+	}
+	.pick:hover {
+		border-color: var(--acc);
+		color: var(--acc);
+	}
+	.pick:active {
+		transform: scale(0.97);
 	}
 	.steps {
 		display: flex;
@@ -578,7 +788,8 @@
 		outline-offset: 1px;
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.tick {
+		.tick,
+		.pick {
 			transition: none;
 		}
 	}

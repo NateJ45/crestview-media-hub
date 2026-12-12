@@ -36,7 +36,7 @@ import { getShoot } from './shoots.js';
 import { loadPanicDeck } from './panic-cards.js';
 import { createPage, saveDraft } from './wiki.js';
 import { retrieve } from './search/ai/ask.js';
-import { parseLine, STREAM_RULES } from './search/ai/provider.js';
+import { parseLine, HUB_ONLY_STREAM_RULES } from './search/ai/provider.js';
 import type { Scope } from './search/viewer.js';
 
 export const AI_LABEL = 'From Hub (AI), check it';
@@ -276,7 +276,7 @@ export interface HubAnswer {
 	sources: { n: number; title: string; href: string }[];
 }
 
-const ASK_SYSTEM = `${COMMON} ${STREAM_RULES}`;
+const ASK_SYSTEM = `${COMMON} ${HUB_ONLY_STREAM_RULES}`;
 const QUESTION_MAX = 300;
 
 /**

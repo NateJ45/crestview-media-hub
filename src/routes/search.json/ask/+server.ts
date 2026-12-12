@@ -3,12 +3,13 @@
 // The reply streams one JSON object a line (AskEvent): `start`, then each checked sentence as
 // it is finished, then `end` with the whole answer. `thread` is the earlier turns of a
 // follow-up, kept only in the asker's browser; each follow-up is retrieved and counted again.
+// `web` (the `ai.web` switch, on by default) lets the answer search the web.
 import { env } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
 import { askHubStream, cleanHistory, type AskEvent } from '#lib/server/search/ai/ask.js';
 import { refreshIndex } from '#lib/server/search/refresh.js';
-import { liveProviders, viewerOf } from '#lib/server/search/request.js';
+import { liveProviders, viewerOf, webSearchOn } from '#lib/server/search/request.js';
 import { scopeFor } from '#lib/server/search/viewer.js';
 import { nearest } from '#lib/server/search/ai/meaning.js';
 import type { RequestHandler } from './$types';
@@ -35,6 +36,7 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 		? await nearest(env.DB, scope, providers.embed, q).catch(() => undefined)
 		: undefined;
 	const answerer = providers.answer;
+	const web = await webSearchOn(providers);
 	const encoder = new TextEncoder();
 	const line = (e: AskEvent) => encoder.encode(`${JSON.stringify(e)}\n`);
 	const stream = new ReadableStream<Uint8Array>({
@@ -42,7 +44,7 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 			// A shared computer never keeps an answer for offline reading.
 			controller.enqueue(line({ t: 'start', keep: !locals.shared }));
 			try {
-				for await (const e of askHubStream(env.DB, scope, q, answerer, { meaning, history }))
+				for await (const e of askHubStream(env.DB, scope, q, answerer, { meaning, history, web }))
 					controller.enqueue(line(e));
 			} catch (e) {
 				console.error('ask stream failed', (e as Error).message);

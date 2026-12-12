@@ -28,6 +28,7 @@ export type BaseIcon =
 	| 'check'
 	| 'book'
 	| 'chart'
+	| 'external'
 	| 'search'
 	| 'edit'
 	| 'info'
@@ -244,6 +245,9 @@ export const SEMANTICS = {
 	'answer-share': s('share-up', 'cyan', 'Send to a teammate'),
 	'answer-saved': s('history', 'slate', 'Saved on this device'),
 	'answer-follow': s('question', 'indigo', 'Ask a follow-up'),
+	'answer-web': s('external', 'cyan', 'From the web'),
+	'answer-general': s('info', 'slate', 'General knowledge'),
+	'answer-next': s('search', 'indigo', 'People also ask'),
 	'guide-gaps': s('book', 'indigo', 'Guide gaps'),
 	// "Needs you" rows, by kind (admin-queue.ts QueueKey)
 	'need-cant': s('user-x', 'orange', "Can't make it"),

@@ -306,7 +306,12 @@ describe('what the AI step is given', () => {
 		const scope = await scopeFor(db, AS.volunteer);
 		const good = await askHub(db, scope, 'how do I change the batteries', fakeProviders().answer!);
 		expect(good.found).toBe(true);
-		expect(good.sentences.every((s) => s.sources.length)).toBe(true);
+		// Every line has a source of some kind: a guide, a web page, the general-knowledge mark,
+		// or it is a heading.
+		expect(
+			good.sentences.every((s) => s.sources.length || s.web?.length || s.general || s.kind === 'h')
+		).toBe(true);
+		expect(good.sentences.some((s) => s.sources.length)).toBe(true);
 		expect(good.sources.every((s) => s.href.startsWith('/'))).toBe(true);
 
 		const liar = {
@@ -323,19 +328,24 @@ describe('what the AI step is given', () => {
 		expect(bad).toMatchObject({ found: false, message: 'I could not find that in the hub.' });
 	});
 
-	it('refuses without calling the model when nothing matches, and respects the daily limit', async () => {
+	it('says so when nothing at all answers, and respects the daily limit', async () => {
 		const scope = await scopeFor(db, AS.volunteer);
 		let calls = 0;
 		const spy = {
 			model: 'x',
 			answer: async (_q: string, p: Passage[]) => {
 				calls++;
-				return { found: true, sentences: [{ text: 'Yes.', sources: [p[0].n] }] };
+				return p.length
+					? { found: true, sentences: [{ text: 'Yes.', sources: [p[0].n] }] }
+					: { found: false, sentences: [] };
 			}
 		};
-		const none = await askHub(db, scope, 'quantum zeppelin recipes', spy);
-		expect(none.found).toBe(false);
-		expect(calls).toBe(0);
+		// Nothing matches: the model is still asked (a web or general answer is possible), it is
+		// given no passage, and when it has nothing either the person is told so.
+		const none = await askHub(db, scope, 'quantum zeppelin recipes', spy, { perDay: 50 });
+		expect(none).toMatchObject({ found: false, unanswered: true });
+		expect(calls).toBe(1);
+		await db.raw.prepare(`DELETE FROM search_ai_counts`).run();
 		await askHub(db, scope, 'batteries', spy, { perDay: 1 });
 		const over = await askHub(db, scope, 'batteries', spy, { perDay: 1 });
 		expect(over.found).toBe(false);
