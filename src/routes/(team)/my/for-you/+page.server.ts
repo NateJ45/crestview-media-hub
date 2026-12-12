@@ -4,13 +4,14 @@
 // one (locals), never a form field.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
-import { mergeComing, type ComingItem } from '#lib/coming-up.js';
+import { mergeComing, teamSundays, type ComingItem } from '#lib/coming-up.js';
 import { can } from '#lib/capabilities.js';
 import { timeRange } from '#lib/meetings.js';
 import { timeWords } from '#lib/shoots.js';
 import { JOBS } from '#lib/team.js';
 import { sundaysFor } from '#lib/server/db.js';
 import { myUpcomingShoots } from '#lib/server/shoots.js';
+import { myBandSeats, SUNDAY_HREF } from '#lib/server/band-sundays.js';
 import { forYou, markAllRead, markRead } from '#lib/server/for-you.js';
 import { streamed } from '#lib/server/stream.js';
 import { requireCan } from '#lib/server/guards.js';
@@ -36,7 +37,8 @@ async function comingUp(v: Awaited<ReturnType<typeof noticeViewer>>): Promise<Co
 		v.rota && can(v.roles, 'team.enter') ? sundaysFor(env.DB, v.rota, v.today, 8) : [];
 	const shootsP =
 		v.rota && can(v.roles, 'shoots.read') ? myUpcomingShoots(env.DB, v.rota, v.today) : [];
-	for (const p of [sundaysP, shootsP]) Promise.resolve(p).catch(() => {});
+	const bandP = myBandSeats(v);
+	for (const p of [sundaysP, shootsP, bandP]) Promise.resolve(p).catch(() => {});
 	const [reader, answers] = await Promise.all([
 		personalReader(env.DB, v.rota, v.roles, v.today),
 		rsvpsFor(env.DB, v.key)
@@ -51,25 +53,24 @@ async function comingUp(v: Awaited<ReturnType<typeof noticeViewer>>): Promise<Co
 		meta: [timeRange(m), m.place].filter(Boolean).join(', '),
 		answer: answers.get(m.slug) ?? null
 	}));
-	// Your own Sundays and shoots join them, so the list reads as one week-by-week agenda.
+	// Your own Sundays and shoots join them, so the list reads as one week-by-week agenda: one
+	// row per team per Sunday, AV, Creative and band side by side (flow audit package 5).
 	// Only people with Sundays: a guest's typed name must never borrow a Roster person's rota.
-	if (v.rota && can(v.roles, 'team.enter')) {
-		for (const r of await sundaysP) {
-			if (!r.jobs.length || r.away) continue;
-			const roles = r.jobs.map((slot) => JOBS[slot].role);
-			const at = items.find((i) => i.kind === 'sunday' && i.date === r.service.date);
-			if (at) at.meta = [...new Set([...at.meta.split(', '), ...roles])].join(', ');
-			else
-				items.push({
-					kind: 'sunday',
-					key: `sunday:${r.service.date}`,
-					date: r.service.date,
-					title: 'Your Sunday',
-					meta: [...new Set(roles)].join(', '),
-					href: '/my'
-				});
-		}
-	}
+	const rota =
+		v.rota && can(v.roles, 'team.enter')
+			? (await sundaysP)
+					.filter((r) => r.jobs.length && !r.away)
+					.map((r) => ({
+						date: r.service.date,
+						jobs: r.jobs.map((slot) => ({ slot, role: JOBS[slot].role }))
+					}))
+			: [];
+	items.push(
+		...teamSundays(rota, await bandP, SUNDAY_HREF).map((r) => ({
+			...r,
+			toAnswer: r.team === 'worship' && r.toAnswer
+		}))
+	);
 	if (v.rota && can(v.roles, 'shoots.read')) {
 		for (const sh of await shootsP)
 			items.push({

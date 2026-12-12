@@ -12,6 +12,7 @@ import {
 	defaultOrder,
 	defaultOrders,
 	metaFromOrder,
+	orderChange,
 	orderFromMeta,
 	orderSlug,
 	orderTitle,
@@ -163,4 +164,35 @@ export async function unarchiveOrder(
 	const doc = await getOrderDoc(db, service);
 	if (!doc) return { ok: false, problem: 'not-found' };
 	return unarchive(db, doc.id, by);
+}
+
+/**
+ * Each usual order's last publish note while it is recent (`orderChange`): the AV order page
+ * says "Changed: Welcome moved up". One read per service; a failure says nothing.
+ */
+export async function recentOrderChanges(
+	db: D1Database,
+	today: string
+): Promise<Partial<Record<ServiceName, { note: string; at: string }>>> {
+	const out: Partial<Record<ServiceName, { note: string; at: string }>> = {};
+	await Promise.all(
+		ORDER_SERVICES.map(async (s) => {
+			try {
+				const r = await db
+					.prepare(
+						`SELECT r.note, r.edited_at AS at FROM document_revisions r
+						 JOIN documents d ON d.id = r.document_id
+						 WHERE d.kind = ? AND d.slug = ? AND d.status = 'published' AND r.action = 'publish'
+						 ORDER BY r.id DESC LIMIT 1`
+					)
+					.bind(ORDER_KIND, orderSlug(s))
+					.first<{ note: string; at: string }>();
+				const c = orderChange(r ?? null, today);
+				if (c) out[s] = c;
+			} catch {
+				// Nothing to say.
+			}
+		})
+	);
+	return out;
 }

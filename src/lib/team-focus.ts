@@ -138,13 +138,19 @@ export function workspaceTeams(roles: readonly AnyRole[] | undefined): Workspace
 	return WORKSPACE_TEAMS.filter((t) => (t === 'av' ? av : t === 'creative' ? creative : worship));
 }
 
-/** Where a switch to a team workspace lands. */
+/**
+ * Where a switch to a team workspace lands: that team's home (flow audit package 5, Creative 4).
+ * With the home base on (`homeBase`, hub setting teamFocus) the Creative home is /my in the
+ * Creative frame; without it there is no Creative home, so Shoots (or Social without it).
+ */
 export function workspaceLanding(
 	team: WorkspaceTeam,
-	roles: readonly AnyRole[] | undefined
+	roles: readonly AnyRole[] | undefined,
+	homeBase = false
 ): string {
 	if (team === 'av') return '/my';
 	if (team === 'worship') return '/worship-team';
+	if (homeBase) return '/my';
 	return can(roles ?? [], 'shoots.read') ? '/my/shoots' : '/my/social';
 }
 
