@@ -314,7 +314,11 @@ describe('the Creative pages', () => {
 			expect(await outcome(() => call(load, locals(avLead), path)), path).toBe(404);
 			// The Creative Schedule sends anyone with the team area on to the full rota's Edit switch
 			// (docs/LEADER-PAGES-PLAN.md step 2); its own guard still runs first.
-			const inside = path === '/admin/creative/schedule' ? 'redirect /my/rota?edit=1' : 'ok';
+			const inside =
+				{
+					'/admin/creative/schedule': 'redirect /my/rota?edit=1',
+					'/admin/creative/enquiries': 'redirect /admin/enquiries?team=creative'
+				}[path as string] ?? 'ok';
 			expect(await outcome(() => call(load, locals(creativeLead, 'Robin Ash'), path)), path).toBe(
 				inside
 			);
@@ -476,5 +480,18 @@ describe('the full rota edits through the desks', () => {
 		expect(await send(creativeLead, 'Robin Ash', 'tradSound')).toBe(403);
 		// An AV lead's Photo cell goes to the Creative desk, which is a 404 for them.
 		expect(await send(avLead, 'Pat Kim', 'photo')).toBe(404);
+	});
+});
+
+describe('the one Enquiries board (docs/LEADER-PAGES-PLAN.md step 3)', () => {
+	it('shows the desk asked for when allowed, else the workspace, else the first desk', async () => {
+		const { boardDesk } = await import('./enquiry-board');
+		expect(boardDesk(admin, 'creative', 'av')).toBe('creative');
+		expect(boardDesk(admin, null, 'creative')).toBe('creative');
+		expect(boardDesk(admin, null, undefined)).toBe('av');
+		// Nobody reads a desk they may not, whatever the address asks.
+		expect(boardDesk(avLead, 'creative', undefined)).toBe('av');
+		expect(boardDesk(creativeLead, 'av', undefined)).toBe('creative');
+		expect(boardDesk(rolesOf('volunteer'), 'av', undefined)).toBeNull();
 	});
 });
