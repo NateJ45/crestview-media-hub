@@ -2,7 +2,7 @@
 // content. Nothing here calls a network: the Claude test answers its own request.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { recordMiss } from '../search-misses';
-import { claudeAnswerer, claudeReader, CLAUDE_MODEL } from './ai/claude';
+import { ANSWER_MODEL, claudeAnswerer, claudeReader, CLAUDE_MODEL } from './ai/claude';
 import { fakeProviders } from './ai/fake';
 import { providersFor } from './ai/providers';
 import { queueGuidePictures, runReads, settleRead, wikiFetcher } from './ai/ocr';
@@ -145,6 +145,11 @@ describe('the AI switches', () => {
 		await setAi(db, 'ask', true, 'Sam');
 		const states = await aiStates(db, none);
 		expect(states.find((s) => s.feature === 'ask')).toMatchObject({ wanted: true, on: false });
+		// Web search for answers is on unless switched off, and only while Ask is on.
+		expect((await aiStates(db, fakeProviders())).filter((s) => s.on).map((s) => s.feature)).toEqual(
+			['ask', 'web']
+		);
+		await setAi(db, 'web', false, 'Sam');
 		expect((await aiStates(db, fakeProviders())).filter((s) => s.on).map((s) => s.feature)).toEqual(
 			['ask']
 		);
@@ -154,7 +159,7 @@ describe('the AI switches', () => {
 describe('the Claude requests (answered here, never sent)', () => {
 	afterEach(() => vi.unstubAllGlobals());
 
-	function stub(text: string, stop = 'end_turn') {
+	function stub(text: string | unknown[], stop = 'end_turn') {
 		const sent: Record<string, unknown>[] = [];
 		vi.stubGlobal('fetch', async (_url: unknown, init: { body: string }) => {
 			sent.push(JSON.parse(init.body));
@@ -164,7 +169,7 @@ describe('the Claude requests (answered here, never sent)', () => {
 					type: 'message',
 					role: 'assistant',
 					model: CLAUDE_MODEL,
-					content: [{ type: 'text', text }],
+					content: typeof text === 'string' ? [{ type: 'text', text }] : text,
 					stop_reason: stop,
 					usage: { input_tokens: 1, output_tokens: 1 }
 				}),
@@ -174,19 +179,102 @@ describe('the Claude requests (answered here, never sent)', () => {
 		return sent;
 	}
 
-	it('asks with the rules, the passages and a schema, and reads the sentences back', async () => {
-		const reply = { found: true, sentences: [{ text: 'Change them.', sources: [1] }] };
-		const sent = stub(JSON.stringify(reply));
-		const out = await claudeAnswerer('test-key').answer('batteries?', [
-			{ n: 1, title: 'Mics', text: 'Fresh batteries each service.' }
+	const mics = [{ n: 1, title: 'Mics', text: 'Fresh batteries each service.' }];
+
+	it('asks Sonnet with the rules, the passages and the web tool, and reads the lines back', async () => {
+		const page = {
+			type: 'web_search_result_location',
+			url: 'https://example.com/compressors',
+			title: 'Compressors explained',
+			cited_text: 'Attack is how fast it reacts.',
+			encrypted_index: 'x'
+		};
+		const sent = stub([
+			{
+				type: 'server_tool_use',
+				id: 's1',
+				name: 'web_search',
+				input: { query: 'compressor attack' }
+			},
+			{ type: 'web_search_tool_result', tool_use_id: 's1', content: [] },
+			{ type: 'text', text: 'Change them each week. [1]\n' },
+			{ type: 'text', text: '- **Attack**: how fast it reacts. [web]\n', citations: [page] },
+			{ type: 'text', text: 'Follow-up: What is release?' }
 		]);
-		expect(out).toEqual(reply);
+		const out = await claudeAnswerer('test-key').answer('batteries?', mics, [], { web: true });
+		expect(out.found).toBe(true);
+		expect(out.sentences).toEqual([
+			{ text: 'Change them each week.', sources: [1] },
+			{
+				text: '**Attack**: how fast it reacts.',
+				sources: [],
+				kind: 'li',
+				web: [
+					{
+						url: 'https://example.com/compressors',
+						title: 'Compressors explained',
+						site: 'example.com'
+					}
+				]
+			}
+		]);
+		expect(out.follow).toEqual(['What is release?']);
 		expect(sent[0]).toMatchObject({
-			model: 'claude-haiku-5-5',
-			output_config: { effort: 'low', format: { type: 'json_schema' } }
+			model: 'claude-sonnet-5-5',
+			output_config: { effort: 'low' },
+			tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 3 }]
 		});
-		expect(String(sent[0].system)).toContain('nothing else');
+		expect(ANSWER_MODEL).toBe('claude-sonnet-5-5');
+		// Sonnet 5.5 takes no sampling knobs and no switched-off thinking.
+		for (const key of ['temperature', 'top_p', 'thinking']) expect(sent[0]).not.toHaveProperty(key);
+		const rules = String(sent[0].system);
+		expect(rules).toContain('ONLY allowed source for anything about this church');
+		expect(rules).toContain('[general]');
 		expect(JSON.stringify(sent[0].messages)).toContain('[1] Mics');
+		// Only the question and the passages go: nothing else.
+		expect(JSON.stringify(sent[0].messages)).toContain('Question: batteries?');
+	});
+
+	it('sends no web tool when web search is off', async () => {
+		const sent = stub('Change them. [1]');
+		const out = await claudeAnswerer('test-key').answer('batteries?', mics, [], { web: false });
+		expect(out.sentences).toEqual([{ text: 'Change them.', sources: [1] }]);
+		expect(sent[0]).not.toHaveProperty('tools');
+		expect(String(sent[0].system)).toContain('web search tool is not available');
+		// Left out, it is off too.
+		const none = stub('Change them. [1]');
+		await claudeAnswerer('test-key').answer('batteries?', mics);
+		expect(none[0]).not.toHaveProperty('tools');
+	});
+
+	it('shows a line that says web but has no page behind it as general knowledge', async () => {
+		stub('- **Ratio**: how much it squeezes. [web]');
+		const out = await claudeAnswerer('test-key').answer('what is ratio', [], [], { web: true });
+		expect(out.sentences).toEqual([
+			{ text: '**Ratio**: how much it squeezes.', sources: [], kind: 'li', general: true }
+		]);
+	});
+
+	it('never keeps a web citation that is not an http or https page', async () => {
+		stub([
+			{
+				type: 'text',
+				text: 'It squeezes loud parts. [web]\n',
+				citations: [
+					{
+						type: 'web_search_result_location',
+						url: 'javascript:alert(1)',
+						title: 'x',
+						cited_text: '',
+						encrypted_index: ''
+					}
+				]
+			}
+		]);
+		const out = await claudeAnswerer('test-key').answer('ratio', [], [], { web: true });
+		expect(out.sentences).toEqual([
+			{ text: 'It squeezes loud parts.', sources: [], general: true }
+		]);
 	});
 
 	it('treats a refusal as not found, and sends a picture as an image', async () => {

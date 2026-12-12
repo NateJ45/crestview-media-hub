@@ -212,23 +212,59 @@ still leaves with an answer. When "Ask the hub" is on:
   `gear.read`), every guide, and telling the coordinators what is missing.
 
 The same guard rails apply (retrieval with the asker's own capabilities, a source on every
-sentence, 100 questions a day for the team). Asking on its own is the one thing that spends,
+line, 100 questions a day for the team). Asking on its own is the one thing that spends,
 so `isQuestion` leans towards short, plain rules; `question.spec.ts` holds the examples.
+
+**Three kinds of source, like Google's AI answers** (Nathan, 2026-12-12). The answer used to be
+guides only, four sentences, two follow-ups, and "what does attack mean" after a compressor
+answer got "Nothing in the guides answers that yet". Now every line says where it came from:
+
+- **The guides** (the numbered passages, retrieved with the asker's own scope): the ONLY allowed
+  source for anything about this church, its kit, settings, rota, people, rooms, buttons and
+  cables. Cited `[n]` and checked against the passages this asker was given, as before.
+- **The web**: Anthropic's server tool `web_search_20260318` (`max_uses` 3), only while the
+  `ai.web` switch is on. Sentences tie to pages through the API's own citations
+  (`web_search_result_location`: url, title); the card shows each as a chip with the site's name
+  and lists the pages under the answer ("From the web"), opening in a new tab. A link is never
+  written by the model: only an http or https address the API cited is kept.
+- **General knowledge** with no source: for general ideas (what "attack" means), shown with a
+  small "General knowledge" mark, never for a fact about the church.
+
+**Shape.** A short direct answer first, then, where it helps, short headed sections, bullets and
+numbered steps with key terms in bold; the length fits the question. The model writes plain
+lines (`## Heading`, `- bullet`, `1. step`, `**bold**`), each ending in its mark (`[n]`, `[web]` or
+`[general]`), and `src/lib/search/answer-text.ts` turns them into blocks the card draws as Svelte
+elements: never `{@html}`. A line with no mark, or one that names a passage this asker was not
+given, is never shown, not even for a moment. A `[web]` line waits for the end of its text block
+(the API sends a block's citations after its words), every other line is let out at once; a
+`[web]` line with no page behind it is shown as general knowledge. The last lines are up to
+three `Follow-up:` questions, stripped from the text and shown as "People also ask" chips that
+ask when pressed.
+
+**Guide gaps.** An answer with no line from a guide (only the web or general knowledge) is
+counted like an unanswered one (`outside`, voted `none`, words and counts only, never who), so
+leaders see what the guides are missing. Nothing found in the guides no longer stops the
+question: the model is asked with no passages, and "Nothing in the guides answers that yet"
+shows only when neither the guides, the web nor general knowledge can.
+
+Under 18s use search too (Nathan, 2026-12-12): there is no separate gate for the web.
 
 ### Round two (built 2026-12-02)
 
 - **Streaming.** `/search.json/ask` answers with one JSON object a line (`AskEvent` in
   `ai/ask.ts`): `start` (`keep`: not a shared computer), each `sentence`, then `end` with the
-  whole answer. Claude writes plain lines ending in `[n]` (`STREAM_RULES`); `sentencesFrom`
+  whole answer, with a `follow` event for the suggested questions. Claude writes plain lines
+  ending in `[n]`, `[web]` or `[general]` (`ANSWER_RULES`); `sentencesFrom`
   lets a line out only once it is finished, and `askHubStream` drops any line whose numbers
-  are not passages this asker was given, so an unsourced sentence is never on screen, not
-  even for a moment. A stream that breaks keeps what was already shown. The fake answerer
+  are not passages this asker was given or that has no source of any kind, so an unsourced
+  line is never on screen, not even for a moment. A stream that breaks keeps what was already shown. The fake answerer
   streams the same way (`SEARCH_AI_FAKE=on`, a short pause between pieces in dev).
 - **Follow-ups.** "Ask a follow-up" sends the earlier turns (question and the words shown)
   from the browser's memory only; nothing about a thread is stored. Each follow-up is
   retrieved again with the asker's own scope (its own words, then the question before, merged
-  and renumbered) and counted against the 100 a day. Two follow-ups at most (`MAX_FOLLOW_UPS`);
-  a third is refused before anything is retrieved or counted.
+  and renumbered) and counted against the 100 a day. Six follow-ups at most (`MAX_FOLLOW_UPS`,
+  raised from two on 2026-12-12); a seventh is refused before anything is retrieved or counted.
+  The suggested questions under an answer ask the same way.
 - **Booth helpers.** Steps tick (memory only). "Send to a teammate" shares `/search?q=` (Web
   Share, else the clipboard); the teammate's own search asks again with their own scope.
   Recently opened answers are readable offline: up to 10 first answers are kept in the service
@@ -334,11 +370,11 @@ documents"); the Claude key is a Worker secret. They sit behind the
 interface in `ai/provider.ts`, so a model can be swapped in one file. `SEARCH_AI_FAKE=on`
 in local development uses a stand-in with no network.
 
-| Feature             | Choice                                                | Why                                                                                                       |
-| ------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Words from pictures | Claude Haiku 5.5 (`claude-haiku-5-5`), vision and PDF | Reads photos and scanned PDFs in one call. Not benchmarked against Workers AI on our scans                |
-| Search by meaning   | Workers AI `@cf/baai/bge-small-en-v1.5` (384 numbers) | Cheap, inside the Worker, short English passages. Vectors in D1, kept 5 min in the Worker, compared there |
-| Ask the hub         | Claude Haiku 5.5, structured output, official SDK     | Follows "only from these passages" with a source on every sentence                                        |
+| Feature             | Choice                                                                                 | Why                                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Words from pictures | Claude Haiku 5.5 (`claude-haiku-5-5`), vision and PDF                                  | Reads photos and scanned PDFs in one call. Not benchmarked against Workers AI on our scans                |
+| Search by meaning   | Workers AI `@cf/baai/bge-small-en-v1.5` (384 numbers)                                  | Cheap, inside the Worker, short English passages. Vectors in D1, kept 5 min in the Worker, compared there |
+| Ask the hub         | Claude Sonnet 5.5 (`claude-sonnet-5-5`), streamed lines, web search tool, official SDK | Explains as well as it cites; follows "hub facts only from these passages" with a source on every line    |
 
 Considered: Vectorize (not needed for a few thousand rows, and filtering by capability in
 SQL is exact; revisit past about 10,000 rows) and a Workers AI text model for answers
@@ -348,16 +384,27 @@ comparison is fine on a paid Workers plan; the free plan's 10 ms CPU limit may n
 **What each sends.** Pictures: the file, to Anthropic. Meaning: the text of index rows and
 each search, to Cloudflare. Ask: the question and up to six passages the asker may already
 read (plus, for a follow-up, the earlier questions and the answer words already shown), to
-Anthropic. Rows about a person, a Sunday or a fault are never sent.
+Anthropic. Rows about a person, a Sunday or a fault are never sent. Web search (`ai.web`, on by
+default since 2026-12-12, only while Ask is on): the model may search the web through
+Anthropic's tool, told to use plain words from the question and never words copied from the
+passages; nothing else leaves the hub, and the browser loads nothing new (links are plain
+anchors, no favicons, so the CSP is unchanged). If the Claude key's organisation has not
+enabled web search in the Claude Console, the request is refused: the answerer then logs
+"web search was refused" and answers without it.
 
-**Guard rails for "Ask".** Retrieval first, with the asker's own capabilities; a sentence
-without a real source is dropped; nothing found, a refusal or an error says so; a help
-card is shown above it for a symptom; 100 questions a day for the whole team; only the
-count is kept.
+**Guard rails for "Ask".** Retrieval first, with the asker's own capabilities; a line
+without a real source of some kind is dropped, and so is one that names a passage the asker
+was not given; a refusal (`stop_reason: refusal`) or an error says the service did not reply;
+a help card is shown above it for a symptom; 100 questions a day for the whole team (each
+follow-up counts); only the count is kept. Sonnet 5.5 takes no `temperature` or `top_p`, and
+`thinking: disabled` is refused, so the request sets only `output_config.effort: low`.
 
 **Cost per month, about 30 people** (list prices checked 2026-11-29: Haiku 5.5 $0.10 in,
 $0.50 out per million tokens; bge-small $0.020 per million, with 10,000 free neurons a
-day on Workers AI). These are estimates from assumed volumes, not measurements.
+day on Workers AI). These are estimates from assumed volumes, not measurements. **Ask moved
+to Sonnet 5.5 with web search on 2026-12-12, so its row below is out of date and low**: longer
+answers on a dearer model, plus a charge per web search. The 100 a day cap is still the
+ceiling; check the current list prices before switching it on and replace the row.
 
 | Feature  | Assumed use                                   | Typical        | Ceiling           |
 | -------- | --------------------------------------------- | -------------- | ----------------- |

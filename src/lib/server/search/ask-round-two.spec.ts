@@ -54,7 +54,8 @@ describe('streamed sentences', () => {
 
 	it('never yields a half-written line', async () => {
 		const got: string[] = [];
-		for await (const s of sentencesFrom(pieces('First step. [1]\nSecond st', 2))) got.push(s.text);
+		for await (const s of sentencesFrom(pieces('First step. [1]\nSecond st', 2)))
+			if ('text' in s) got.push(s.text);
 		// "Second st" has no numbers yet and the stream ended: never shown.
 		expect(got).toEqual(['First step.']);
 	});
@@ -162,10 +163,12 @@ describe('follow-ups', () => {
 
 	it('a follow-up never widens what someone may read', async () => {
 		let calls = 0;
+		let given: Passage[] | undefined;
 		const spy: Answerer = {
 			model: 'x',
-			answer: async () => {
+			answer: async (_q, passages) => {
 				calls++;
+				given = passages;
 				return { found: true, sentences: [{ text: 'Yes.', sources: [1] }] };
 			}
 		};
@@ -174,25 +177,34 @@ describe('follow-ups', () => {
 			history: [{ q: 'batteries', a: 'Words the browser says were shown.' }],
 			perDay: 50
 		});
+		// The model may still be asked (a general idea needs no guide), but it is given nothing
+		// this person cannot open, and a line that names a passage it was not given is not shown.
 		expect(r.found).toBe(false);
-		expect(calls).toBe(0);
+		expect(calls).toBe(1);
+		expect(given).toEqual([]);
 	});
 
-	it('counts each follow-up and stops the thread after two', async () => {
+	it('counts each follow-up and stops the thread after six', async () => {
 		const scope = await scopeFor(db, AS.volunteer);
 		const fake = fakeProviders().answer!;
+		expect(MAX_FOLLOW_UPS).toBe(6);
 		await askHub(db, scope, 'batteries', fake, { perDay: 50 });
-		const t1 = [{ q: 'batteries', a: 'Change them.' }];
-		await askHub(db, scope, 'which batteries', fake, { perDay: 50, history: t1 });
-		const t2 = [...t1, { q: 'which batteries', a: 'AA ones.' }];
-		await askHub(db, scope, 'where are the batteries', fake, { perDay: 50, history: t2 });
-		expect(count()).toBe(3);
-		expect(t2.length).toBe(MAX_FOLLOW_UPS);
-		const t3 = [...t2, { q: 'where are the batteries', a: 'In the box.' }];
-		const over = await askHub(db, scope, 'batteries again', fake, { perDay: 50, history: t3 });
+		const thread = [{ q: 'batteries', a: 'Change them.' }];
+		while (thread.length < MAX_FOLLOW_UPS) {
+			await askHub(db, scope, 'which batteries', fake, { perDay: 50, history: [...thread] });
+			thread.push({ q: 'which batteries', a: 'AA ones.' });
+		}
+		// The question plus a follow-up for every turn but the last one asked so far.
+		expect(count()).toBe(MAX_FOLLOW_UPS);
+		await askHub(db, scope, 'where are the batteries', fake, { perDay: 50, history: thread });
+		expect(count()).toBe(MAX_FOLLOW_UPS + 1);
+		const over = await askHub(db, scope, 'batteries again', fake, {
+			perDay: 50,
+			history: [...thread, { q: 'where are the batteries', a: 'In the box.' }]
+		});
 		expect(over.found).toBe(false);
 		expect(over.message).toContain('new search');
-		expect(count()).toBe(3);
+		expect(count()).toBe(MAX_FOLLOW_UPS + 1);
 	});
 });
 

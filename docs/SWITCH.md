@@ -546,8 +546,11 @@ No key is set up. The Workers AI binding has been in `wrangler.jsonc` since 2026
 the worship-order reader above, so "Search by meaning" shows as ready on Setup, but it stays
 off until its own switch is pressed: do not press it without Nathan. `docs/SEARCH.md` says
 what each feature sends and the estimate (under $1 a month typical, about $2 at the ceiling,
-for about 30 people). Turn on only what is wanted. Reading pictures and "Ask the hub" need
-the Claude key; "Search by meaning" needs the Workers AI binding.
+for about 30 people; the Ask figure is out of date since it moved to Sonnet 5.5 with web search). Turn on only what is wanted. Reading pictures and "Ask the hub" need
+the Claude key; "Search by meaning" needs the Workers AI binding. "Let answers search the web"
+(`ai.web`) is on by default but only works while "Ask the hub" is on, and needs web search enabled
+for the key's organisation in the Claude Console (if it is not, answers fall back to the guides
+and general knowledge and the Worker log says "web search was refused").
 
 1. Decide who is billed. For Claude: an Anthropic account with a spend limit set.
 2. Claude key: `npx wrangler secret put ANTHROPIC_API_KEY`.

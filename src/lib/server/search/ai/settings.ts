@@ -1,5 +1,6 @@
-// The three AI switches. Each is off until an admin turns it on (search.ai), and does
-// nothing unless its provider exists. The sentences are what the admin reads before turning
+// The four AI switches. Each is off until an admin turns it on (search.ai), and does
+// nothing unless its provider exists. The exception is web search for answers (`ai.web`): it is
+// ON until an admin turns it off (Nathan, 2026-12-12), but only ever works while Ask is on. The sentences are what the admin reads before turning
 // it on: what is sent where, and that it may cost money.
 import { audit } from '../../db.js';
 import { AI_FEATURES, AI_WORDS, type AiFeature, type AiState } from '#lib/search/ai-words.js';
@@ -10,7 +11,8 @@ export { AI_FEATURES, AI_WORDS, type AiFeature, type AiState };
 const providerFor: Record<AiFeature, keyof Providers> = {
 	ocr: 'read',
 	meaning: 'embed',
-	ask: 'answer'
+	ask: 'answer',
+	web: 'answer'
 };
 
 export async function aiStates(db: D1Database, providers: Providers): Promise<AiState[]> {
@@ -19,8 +21,11 @@ export async function aiStates(db: D1Database, providers: Providers): Promise<Ai
 		.all<{ key: string; value: string }>();
 	const set = new Map(results.map((r) => [r.key, r.value]));
 	return AI_FEATURES.map((feature) => {
-		const wanted = set.get(`ai.${feature}`) === 'on';
-		const ready = !!providers[providerFor[feature]];
+		// Web search is on unless an admin switched it off; it needs Ask to be on as well.
+		const wanted =
+			feature === 'web' ? set.get('ai.web') !== 'off' : set.get(`ai.${feature}`) === 'on';
+		const ready =
+			!!providers[providerFor[feature]] && (feature !== 'web' || set.get('ai.ask') === 'on');
 		return { feature, wanted, ready, on: wanted && ready };
 	});
 }

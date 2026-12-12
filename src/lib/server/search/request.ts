@@ -4,7 +4,7 @@ import { env } from 'cloudflare:workers';
 import { dev } from '$app/env';
 import { todayIso } from '../db.js';
 import { providersFor, type AiEnv } from './ai/providers.js';
-import { aiStates } from './ai/settings.js';
+import { aiOn, aiStates } from './ai/settings.js';
 import type { Providers } from './ai/provider.js';
 import type { QueryViewer } from './viewer.js';
 import { viewerOf as chatViewerOf } from '../chat.js';
@@ -19,6 +19,9 @@ export const viewerOf = (locals: App.Locals): QueryViewer => {
 		chat: { key: chat.key, rota: chat.rota }
 	};
 };
+
+/** May answers search the web? On by default; an admin can switch it off (`ai.web`). */
+export const webSearchOn = (providers: Providers) => aiOn(env.DB, providers, 'web');
 
 /** The providers, with only the features an admin has switched on left in. */
 export async function liveProviders(): Promise<Providers> {
