@@ -74,13 +74,16 @@ export interface Semantic {
 	bad?: boolean;
 	/** Drawn as an outline, never a fill ("Not yet", "Off"). */
 	outline?: boolean;
+	/** Still waiting on an answer ("Not yet"): a firm dashed edge in the ink colour, so it reads
+	 *  apart from a plain chip at phone width (flow audit 2026-12-11). Calm, never red. */
+	waiting?: boolean;
 }
 
 const s = (
 	icon: SemIcon,
 	hue: Hue,
 	label: string,
-	look?: { bad?: boolean; outline?: boolean }
+	look?: { bad?: boolean; outline?: boolean; waiting?: boolean }
 ): Semantic => ({ icon, hue, label, ...look });
 
 export const SEMANTICS = {
@@ -328,7 +331,7 @@ export const SEMANTICS = {
 	'booth-desk': s('mic', 'sound', 'Sound desk'),
 	'state-confirmed': s('check', 'ok', 'Confirmed'),
 	'state-done': s('check', 'ok', 'Done'),
-	'state-not-yet': s('circle-dashed', 'neutral', 'Not yet', { outline: true }),
+	'state-not-yet': s('circle-dashed', 'neutral', 'Not yet', { outline: true, waiting: true }),
 	'state-waiting': s('circle-half', 'neutral', 'Waiting'),
 	'state-needed': s('alert', 'warn', 'Needed'),
 	'state-cant': s('user-x', 'neutral', "Can't make it", { bad: true }),

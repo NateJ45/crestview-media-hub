@@ -51,12 +51,14 @@
 	const word = $derived(label ?? s?.label ?? '');
 	const bad = $derived(s?.bad === true);
 	const outline = $derived(s?.outline === true);
+	const waiting = $derived(s?.waiting === true);
 </script>
 
 <span
 	class="sc {variant}"
 	class:bad
 	class:outline
+	class:waiting
 	class:detailed={!!detail}
 	class:short={short && !!glyph && !detail}
 	title={short && glyph && !detail ? word || undefined : undefined}
@@ -108,6 +110,16 @@
 	.dashed {
 		background: none;
 		border: 1px dashed var(--ln2); /* raw-ok: a one pixel dashed edge, no border-width token */
+	}
+	/* "Not yet" (`waiting`): a 2px dashed edge in the text's own ink, so at 375px it reads apart
+	   from a filled chip and from the faint ring of "Off" or "Archived". Neutral, never red. */
+	.chip.waiting {
+		box-shadow: none;
+		border: var(--ring-w-2) dashed currentColor;
+		color: var(--ink);
+	}
+	.text.waiting {
+		color: var(--ink);
 	}
 	.chip.bad {
 		background: var(--badbg);
