@@ -14,6 +14,7 @@
 		navBlurb,
 		type NavItem,
 		workspaceCurrent,
+		worshipBar,
 		worshipCurrent,
 		worshipItemsFor
 	} from '#lib/team.js';
@@ -173,7 +174,7 @@
 		items.map((i) => ({ ...i, blurb: navBlurb(i), on: workspaceCurrent(path, i.href) }));
 	const mine = $derived<Item[]>(lit(focus.bar));
 
-	// Worship workspace: Overview, Order of service and the Academy in the bar, News in More.
+	// Worship workspace: Overview, Band and the Academy in the bar (`worshipBar`), the rest in More.
 	// Someone with only a worship role has no Sundays, so every page outside the editors is this one.
 	const canWorship = $derived(can(roles, 'worship.enter'));
 	const worship = $derived(space === 'worship');
@@ -253,7 +254,7 @@
 	const bar = $derived<Item[]>(
 		admin || staffOnly
 			? groups.slice(0, 3)
-			: [...(worship ? worshipItems.filter((i) => i.bar) : mine), ...leadTab]
+			: [...(worship ? worshipBar(worshipItems) : mine), ...leadTab]
 	);
 	const rest = $derived<Item[]>(
 		staffOnly
@@ -261,7 +262,7 @@
 			: admin
 				? groups.slice(3)
 				: worship
-					? worshipItems.filter((i) => !i.bar)
+					? worshipItems.filter((i) => !worshipBar(worshipItems).includes(i))
 					: lit(focus.more)
 	);
 	// The Team area's headed groups (Talk, Work, Kit, People) in the More sheet, as in the sidebar:
@@ -274,11 +275,17 @@
 		const k = NAV_SECTIONS.findIndex((s) => s.id === i.section);
 		return k < 0 ? NAV_SECTIONS.length : k;
 	};
+	// "Something's wrong?" is the first row of the sheet (flow audit 2026-12-11): the one row a
+	// stressed person reaches for there, so it never waits under a scroll in the You group.
+	const helpRow = $derived<Item | null>(
+		admin || worship ? null : (rest.find((i) => i.href === '/my/help') ?? null)
+	);
 	const grouped = $derived.by<Item[]>(() => {
-		if (admin || worship || staffOnly || !canTeam) return rest;
-		const head = rest.slice(0, lead);
+		if (admin || worship || staffOnly || !canTeam) return rest.filter((i) => i !== helpRow);
+		const head = rest.slice(0, lead).filter((i) => i !== helpRow);
 		const tail = rest
 			.slice(lead)
+			.filter((i) => i !== helpRow)
 			.map((it, n) => ({ it, n }))
 			.sort((a, b) => areaRank(a.it) - areaRank(b.it) || rankOf(a.it) - rankOf(b.it) || a.n - b.n)
 			.map((x) => x.it);
@@ -351,10 +358,23 @@
 	const chatUnread = $derived(
 		!admin ? Number(frameValue<number>(page.data, 'chatUnread') ?? 0) : 0
 	);
-	// The count sits on For you where it is a place in the bar; More shows it only when For you is inside.
-	const moreDot = $derived(
-		(forYou > 0 && !bar.some((b) => b.href === '/my/for-you')) ||
-			(chatUnread > 0 && !bar.some((b) => b.href === '/my/chat'))
+	// What waits behind More, counted only where its row really is inside the sheet: For you is the
+	// bell in the team frame (shelved from the menu), so its count no longer rides on More there.
+	const inMore = (href: string) =>
+		!bar.some((b) => b.href === href) &&
+		(rest.some((r) => r.href === href) || otherTeams.some((r) => r.href === href));
+	const moreChat = $derived(inMore('/my/chat') ? chatUnread : 0);
+	const moreForYou = $derived(inMore('/my/for-you') ? forYou : 0);
+	const moreDot = $derived(moreChat > 0 || moreForYou > 0);
+	// The badge names what is waiting (flow audit 2026-12-11): "Chat 10" for unread chat, the
+	// commonest thing behind More; a plain dot for For you items. Read out in words either way.
+	const moreSays = $derived(
+		[
+			moreChat > 0 ? `${moreChat} unread in Chat` : '',
+			moreForYou > 0 ? `${moreForYou} new for you` : ''
+		]
+			.filter(Boolean)
+			.join(', ')
 	);
 	// Things waiting on a leader: a quiet number on the Today item, never red.
 	const today = $derived(
@@ -467,13 +487,14 @@
 			<span class="icon">
 				{#if moreOn}<span class="pill" aria-hidden="true"></span>{/if}
 				<Icon name="menu" />
-				{#if moreDot && !rest.some((r) => r.on) && !otherTeams.some((r) => r.on)}<span
-						class="dot"
-						aria-hidden="true"
-					></span>{/if}
+				{#if moreDot && !rest.some((r) => r.on) && !otherTeams.some((r) => r.on)}
+					{#if moreChat > 0}<span class="num word" aria-hidden="true">
+							Chat {moreChat > 99 ? '99+' : moreChat}
+						</span>{:else}<span class="dot" aria-hidden="true"></span>{/if}
+				{/if}
 			</span>
 			<span class="lbl">
-				More{#if moreDot}<span class="visually-hidden">, {forYou} new for you</span>{/if}
+				More{#if moreDot}<span class="visually-hidden">, {moreSays}</span>{/if}
 			</span>
 		</button>
 	</div>
@@ -532,6 +553,7 @@
 		/>
 	{/if}
 	<ul class="more-list">
+		{#if helpRow && hit(helpRow)}{@render navRow(helpRow)}{/if}
 		{#if quick === 'cant' && rail?.sunday}
 			<li class="narrow-only">
 				<a href={cantHref(rail.sunday.id)} class="row">
@@ -803,6 +825,11 @@
 		box-shadow: 0 0 0 var(--ring-w-2) var(--bar);
 	}
 	/* Things waiting on a leader, on the Today item: a quiet number, never red. */
+	/* More's badge in words ("Chat 10"): it grows leftwards over the icon, never off the bar. */
+	.num.word {
+		padding: 0 var(--s-2);
+		white-space: nowrap;
+	}
 	.num {
 		position: absolute;
 		top: 0;

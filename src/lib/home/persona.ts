@@ -115,13 +115,15 @@ const QUIET_LAST: readonly ModuleId[] = ['faith', 'help'];
 
 /**
  * "Go to" (2026-12-06, Nathan: home is the front door to the whole hub): the tiles for every
- * place in the person's menu sit straight under the next Sunday (under the greeting for someone
- * with no Sundays), in every persona's home.
+ * place in the person's menu, in every persona's home. Since the flow audit (2026-12-11) they
+ * come after the personal blocks (the next Sunday, the Creative rows, New since, chat), just
+ * above the quiet rows, so they never push what is new for you down the page; and they are not
+ * drawn under 1024px at all, where the phone bar and its More sheet already list every place
+ * (HomeModules, `wide-only`).
  */
 function withPlaces(ids: ModuleId[]): ModuleId[] {
-	// The Creative rows sit with the lead, so the tiles come after them.
-	const at = Math.max(ids.indexOf('creative'), ids.indexOf('next'), ids.indexOf('greeting'));
-	return [...ids.slice(0, at + 1), 'places', ...ids.slice(at + 1)];
+	const at = ids.findIndex((id) => QUIET_LAST.includes(id) || id === 'set-up');
+	return at < 0 ? [...ids, 'places'] : [...ids.slice(0, at), 'places', ...ids.slice(at)];
 }
 
 function withFaith(ids: readonly ModuleId[]): ModuleId[] {

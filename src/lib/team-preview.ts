@@ -14,7 +14,7 @@ import { adminGroupsFor } from '#lib/admin-nav.js';
 import { worshipLeadGroups } from '#lib/lead-nav.js';
 import { can, isYouthGrantRole, roleLabel, type AnyRole } from '#lib/capabilities.js';
 import { canWords, type CanGroup } from '#lib/capability-words.js';
-import { NAV_SECTIONS, worshipItemsFor, type NavItem } from '#lib/team.js';
+import { NAV_SECTIONS, worshipBar, worshipItemsFor, type NavItem } from '#lib/team.js';
 import { focusNav, showEverythingFor } from '#lib/team-focus.js';
 import { ORDERS, personaOf } from '#lib/home/persona.js';
 import { defOf } from '#lib/home/registry.js';
@@ -241,13 +241,14 @@ export function framesFor(
 				{ label: 'Lead', items: lead }
 			].filter((s) => s.items.length),
 			bar: [
-				...items(
-					worshipItemsFor(roles, false).filter((i) => i.bar),
-					true
-				),
+				...items(worshipBar(worshipItemsFor(roles, false)), true),
 				...(lead.length ? [{ href: lead[0].href, label: 'Lead' }] : [])
 			],
-			more: items(worshipItemsFor(roles, false).filter((i) => !i.bar)),
+			more: items(
+				worshipItemsFor(roles, false).filter(
+					(i) => !worshipBar(worshipItemsFor(roles, false)).includes(i)
+				)
+			),
 			other: [],
 			focused: false
 		});

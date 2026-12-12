@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
 	MOMENT_DELAY_MS,
 	MOMENT_FIRST_VISIT_DELAY_MS,
+	MOMENT_QUIET_AFTER_DECLINE_MS,
 	OVERLAY_PRIORITY,
 	momentReady,
+	quietAfterDecline,
 	pickVisible,
 	type OverlayKind
 } from './overlay-rules.js';
@@ -65,5 +67,14 @@ describe('the leaders note is page content, not an overlay', () => {
 		// A moment is the only thing shown when nothing else wants the screen, and it sits in the
 		// MomentDock beside the page: the open note card stays where it is.
 		expect(pickVisible({ moment: true })).toBe('moment');
+	});
+});
+
+describe('no celebration straight after a decline', () => {
+	it('holds a moment back for the quiet after a no, then lets it through', () => {
+		expect(quietAfterDecline(1000, null)).toBe(false);
+		expect(quietAfterDecline(1000, 1000)).toBe(true);
+		expect(quietAfterDecline(1000 + MOMENT_QUIET_AFTER_DECLINE_MS - 1, 1000)).toBe(true);
+		expect(quietAfterDecline(1000 + MOMENT_QUIET_AFTER_DECLINE_MS, 1000)).toBe(false);
 	});
 });

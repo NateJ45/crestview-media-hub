@@ -132,6 +132,24 @@ Done (PR 803, the component half): the strip scrolls sideways on a phone with ev
 
 Who it helps: every volunteer, at the moment the hub matters most.
 
+**Done 2026-12-11 (PR 804).** Everything listed shipped. This Sunday's lead card on a phone has
+the row of three (Checklist with its count, Something's wrong?, Save for no signal); the dock that was
+only the checklist is gone, so nothing shows twice. "Something's wrong?" is the first row of More. A
+booth page with a Photo or Video job that day shows "Creative brief" beside "My field card" (the field
+card was missing there too: the booth boards hold only booth seats, so the job is now read from the
+person's own jobs). More's badge reads "Chat 10" and its spoken label names each thing; For you no
+longer counts on More in the team frame, where it is the bell. The cover No says "Thanks. Pat will ask
+someone else." in a toast, and `overlays.declined()` holds every moment back for a minute after any no
+(wired to the cover ask; a swap's "Not for me" and a rehearsal's "Can't make it" can call it too).
+Bars: Worship is Overview, Band, Academy (Order under More, on Overview's button and on each band
+Sunday card; it takes the slot back for anyone with no Band item); Creative with Sundays is My Sundays,
+Shoots, Social. Decided overnight, check: (a) the Creative "Home" slot is `/my`, which keeps its menu
+name "My Sundays" in the bar rather than a second name for one page; (b) "Go to" is kept from 1024px,
+moved after the personal blocks, and never drawn under 1024px, where the phone bar and More list every
+place. Taps on a phone, before and after: checklist from This Sunday 2 (via My Sundays) to 1;
+"Something's wrong?" 3 and a scroll to 1 on This Sunday, 2 from anywhere; chat with unread 2 to 2, now
+named ("Chat 10"); a band member's next Sunday 2 (More, Band) to 1.
+
 - **Add** a row of three actions to the phone This Sunday page on your own Sunday: Checklist,
   Something's wrong?, Save for no signal. Today help is three taps and a scroll inside the More
   sheet, and the no-signal copy has no phone link at all. (AV member 1)

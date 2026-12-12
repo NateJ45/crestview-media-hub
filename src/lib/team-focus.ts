@@ -203,11 +203,16 @@ export function creativeHasSundays(i: TeamsInput): boolean {
 	return teamsFor(i).some((m) => m.team === 'creative' && m.derived);
 }
 
-/** The places each team puts first in the phone bar (never more than two). */
+/**
+ * The places each team puts first in the phone bar; the Academy fills a free slot. The Creative
+ * bar is Home, Shoots, Social for someone with Photo or Video Sundays (flow audit 2026-12-11:
+ * "posts due this week" leads the Creative home, so Social earns the slot the Academy had; the
+ * Academy is the first row under More). A social poster has no Sundays: Social, Shoots, Academy.
+ */
 function places(team: TeamId, creativeSundays: boolean): string[] {
 	if (team === 'av') return ['/my', '/my/this-sunday'];
 	if (team === 'creative')
-		return creativeSundays ? ['/my', '/my/shoots'] : ['/my/social', '/my/shoots'];
+		return creativeSundays ? ['/my', '/my/shoots', '/my/social'] : ['/my/social', '/my/shoots'];
 	return [YOUTH_SOCIAL];
 }
 

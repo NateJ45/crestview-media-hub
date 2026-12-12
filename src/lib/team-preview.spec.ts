@@ -6,7 +6,7 @@ import { can, rolesOf, type AnyRole } from './capabilities';
 import { CAPABILITY_NAMES } from './capabilities';
 import { CAPABILITY_WORDS, canWords } from './capability-words';
 import { previewFor, whoWords } from './team-preview';
-import { worshipItemsFor } from './team';
+import { worshipBar, worshipItemsFor } from './team';
 import { worshipLeadGroups } from './lead-nav';
 import { focusNav } from './team-focus';
 import { ORDERS } from './home/persona';
@@ -175,14 +175,12 @@ describe('previewFor: the same functions as the real frame', () => {
 			if (w) {
 				const lead = worshipLeadGroups(roles);
 				expect(w.bar.map((i) => i.href)).toEqual([
-					...worshipItemsFor(roles, false)
-						.filter((i) => i.bar)
-						.map((i) => i.href),
+					...worshipBar(worshipItemsFor(roles, false)).map((i) => i.href),
 					...(lead.length ? [lead[0].href] : [])
 				]);
 				expect(w.more.map((i) => i.href)).toEqual(
 					worshipItemsFor(roles, false)
-						.filter((i) => !i.bar)
+						.filter((i) => !worshipBar(worshipItemsFor(roles, false)).includes(i))
 						.map((i) => i.href)
 				);
 			}
