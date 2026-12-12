@@ -17,7 +17,19 @@
 	import Spoiler from './Spoiler.svelte';
 	import { giphyPicture } from '#lib/giphy.js';
 
-	let { body, me = '' }: { body: string; me?: string } = $props();
+	let {
+		body,
+		me = '',
+		onmention,
+		isPerson
+	}: {
+		body: string;
+		me?: string;
+		/** A @name that is a person opens their card (a button, so keys reach it); omitted: plain words. */
+		onmention?: (name: string, el: HTMLElement) => void;
+		/** Which @names are people (not @room or @leaders). */
+		isPerson?: (name: string) => boolean;
+	} = $props();
 
 	const shelf = $derived(page.data.shelf as Shelf | undefined);
 	const rooms = $derived((page.data.chatRooms as { rooms?: RoomItem[] } | undefined)?.rooms ?? []);
@@ -83,7 +95,19 @@
 					</a>
 				{:else}<span class="roompill off">a room</span>{/if}
 			{:else if t.t === 'mention'}
-				<span class="mention" class:me={t.v.slice(1).toLowerCase() === mine}>{t.v}</span>
+				{#if onmention && isPerson?.(t.v)}
+					<button
+						type="button"
+						class="mention pill"
+						class:me={t.v.slice(1).toLowerCase() === mine}
+						data-first={t.v.slice(1)}
+						onclick={(e) => onmention(t.v, e.currentTarget)}
+					>
+						{t.v}
+					</button>
+				{:else}
+					<span class="mention" class:me={t.v.slice(1).toLowerCase() === mine}>{t.v}</span>
+				{/if}
 			{:else if t.t === 'gif'}
 				<span class="gif"><ChatGif id={t.id} {still} /></span>
 			{:else if t.t === 'giphy'}
@@ -292,9 +316,25 @@
 		color: var(--acc);
 		font-weight: var(--w-medium);
 	}
+	/* A person's mention is a button: it opens their card, and hovering shows a small one. */
+	button.mention {
+		border: 0;
+		font: inherit;
+		font-weight: var(--w-medium);
+		cursor: pointer;
+	}
+	button.mention:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.15em; /* raw-ok: underline gap, a type detail */
+	}
+	button.mention:focus-visible {
+		outline: 3px solid var(--acc); /* raw-ok: the focus ring's width, as every kit control */
+		outline-offset: 1px; /* raw-ok: the ring sits just outside the control */
+	}
 	/* Your own name: a stronger wash and a firmer weight, so it catches the eye in a long room. */
 	.me {
 		background: color-mix(in srgb, var(--acc) 22%, transparent);
+		color: var(--ink); /* the wash behind a message that mentions you is tinted too: ink keeps AA */
 		font-weight: var(--w-semi);
 	}
 	.gif {

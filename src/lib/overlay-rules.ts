@@ -21,6 +21,18 @@ export const MOMENT_DELAY_MS = 3000;
 /** ...and on a first-ever visit (no tour or tip recorded yet) it waits longer still. */
 export const MOMENT_FIRST_VISIT_DELAY_MS = 12000;
 
+/**
+ * After the person says no to something (a cover ask, a swap), a moment waits this long: a
+ * "Level up" straight after declining reads as being rewarded for it (flow audit 2026-12-11).
+ * The moment is not lost: it shows once the quiet has passed, or on a later page.
+ */
+export const MOMENT_QUIET_AFTER_DECLINE_MS = 60000;
+
+/** Is a moment still held back by a recent "no"? `declinedAt` is when it was said, or null. */
+export function quietAfterDecline(nowMs: number, declinedAt: number | null): boolean {
+	return declinedAt !== null && nowMs - declinedAt < MOMENT_QUIET_AFTER_DECLINE_MS;
+}
+
 export const momentDelay = (firstEver: boolean) =>
 	firstEver ? MOMENT_FIRST_VISIT_DELAY_MS : MOMENT_DELAY_MS;
 

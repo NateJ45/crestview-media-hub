@@ -54,6 +54,7 @@ import {
 	type DayConfirmation,
 	type SlotState
 } from './confirmations.js';
+import { sundayCover } from '#lib/sunday-cover.js';
 import { creativeTeam, onAnyRota, slotTeam } from '#lib/rota-teams.js';
 import { creativeRoleRows } from './creative-team.js';
 import type { LeaderTeam } from '#lib/capabilities.js';
@@ -388,12 +389,22 @@ export async function overviewData(db: D1Database, today: string, now = new Date
 		...dc,
 		total: dc.confirmed.length + dc.notYet.length
 	};
+	// "Is Sunday covered?" for the same day, from the one function every screen uses
+	// (sunday-cover.ts): Needs you's top line and the Coverage lamp both read it.
+	const cover = dayDate
+		? sundayCover(
+				dayDate.slice(0, 10),
+				day,
+				Object.fromEntries(day.map((s) => [s.id, slotStates(s, confs, swaps)]))
+			)
+		: null;
 	// Sessions are stored in UTC; the month starts at midnight UTC on the 1st, close enough.
 	const monthStart = `${today.slice(0, 7)}-01T00:00:00.000Z`;
 	return {
 		today,
 		weeks: byDate(open),
 		confirmCard,
+		cover,
 		openCount: open.length,
 		onRotaCount: onRota(people).length,
 		signIns: signIns.slice(0, 8),

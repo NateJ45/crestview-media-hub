@@ -31,6 +31,7 @@
 		KIND_WORDS,
 		MAX_FILES,
 		REQUEST_KINDS,
+		STAGE_GIVEN_WORDS,
 		STAGE_REQUESTER_WORDS,
 		STAGE_WORDS,
 		type RequestKind,
@@ -51,9 +52,12 @@
 		event: string;
 		due: string;
 		canWithdraw: boolean;
+		/** "Given to me" rows: the asker's first name. */
+		from?: string;
 	};
 	let {
 		mine,
+		given = [],
 		form,
 		open = $bindable(false),
 		showList = true,
@@ -65,6 +69,8 @@
 		 *  list here. */
 		showList?: boolean;
 		mine: Mine[];
+		/** Requests a leader gave to this person (/my/requests only), listed first. */
+		given?: Mine[];
 		form?: { message?: string; values?: Record<string, string> } | null;
 		open?: boolean;
 	} = $props();
@@ -85,6 +91,10 @@
 	const STEPS: RequestStage[] = ['new', 'accepted', 'doing', 'delivered'];
 	const inHand = $derived(mine.filter((r) => r.stage !== 'delivered' && r.stage !== 'declined'));
 	const finished = $derived(mine.filter((r) => r.stage === 'delivered' || r.stage === 'declined'));
+	// Given to me counts only the ones still to do; a finished one stays in the list.
+	const givenOpen = $derived(
+		given.filter((r) => r.stage !== 'delivered' && r.stage !== 'declined').length
+	);
 
 	async function withdraw(id: string) {
 		busy = true;
@@ -136,7 +146,7 @@
 	};
 </script>
 
-{#snippet rows(list: Mine[], label: string)}
+{#snippet rows(list: Mine[], label: string, toDo = false)}
 	<Card as="div" pad="flush">
 		<ul class="list" aria-label={label}>
 			{#each list as r (r.id)}
@@ -145,7 +155,13 @@
 					<div class="head">
 						<h3>{r.title}</h3>
 						<p class="meta">
-							{[KIND_WORDS[r.kind], r.event ? `Event: ${r.event}` : '', r.due, `Asked ${r.asked}`]
+							{[
+								KIND_WORDS[r.kind],
+								r.from ? `From ${r.from}` : '',
+								r.event ? `Event: ${r.event}` : '',
+								r.due,
+								`Asked ${r.asked}`
+							]
 								.filter(Boolean)
 								.join(' · ')}
 						</p>
@@ -180,7 +196,9 @@
 								{/each}
 							</ol>
 						{/if}
-						<p class="stage">{STAGE_REQUESTER_WORDS[r.stage]}</p>
+						<p class="stage">
+							{toDo ? STAGE_GIVEN_WORDS[r.stage] : STAGE_REQUESTER_WORDS[r.stage]}
+						</p>
 						{#if r.answer}
 							<p class="answer"><span class="lbl">From a leader</span>{r.answer}</p>
 						{/if}
@@ -202,8 +220,14 @@
 {/snippet}
 
 {#snippet list()}
-	{#if mine.length}
+	{#if mine.length || given.length}
 		<div class="groups">
+			{#if given.length}
+				<section class="group" id="given">
+					<SectionHeader title="Given to me" count={givenOpen} />
+					{@render rows(given, 'Requests a leader gave you', true)}
+				</section>
+			{/if}
 			{#if inHand.length}
 				<section class="group">
 					<SectionHeader title="In hand" count={inHand.length} />

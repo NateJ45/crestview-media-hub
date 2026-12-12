@@ -9,6 +9,7 @@ import { markSeen, newsFor, readerFor } from '#lib/server/announcements.js';
 import { listRow } from '#lib/server/news-page.js';
 import { coverViews } from '#lib/server/news-cover.js';
 import { todayIso } from '#lib/server/db.js';
+import type { NewsTeam } from '#lib/news-view.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import type { PageServerLoad } from './$types';
@@ -29,6 +30,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		today,
 		/** "For me" means a job or service of yours; leaders who see everything have none. */
 		showMine: !reader.seesAll,
+		/** Creative people keep a Creative chip even before the first Creative post. */
+		myTeams: (can(locals.roles, 'shoots.read') ? ['creative'] : []) as NewsTeam[],
 		items: found.map((n) => listRow(n, reader, covers.get(n.slug) ?? null))
 	};
 };

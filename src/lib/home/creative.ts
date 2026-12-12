@@ -17,6 +17,10 @@ export interface CreativeFacts {
 	reviews: number;
 	/** Names of the kit the person has out. */
 	kit: string[];
+	/** Media requests a leader gave this person that are not finished ("Given to me"). */
+	given: number;
+	/** Shoots a leader asked this person to take a spot on, not answered yet. */
+	asks: number;
 	/** The Photo and Video jobs on the next Sunday, for its field cards. */
 	cards: ('photo' | 'video')[];
 	/** The next Sunday those cards are for (yyyy-MM-dd), or ''. */
@@ -26,7 +30,7 @@ export interface CreativeFacts {
 
 export interface CreativeRow {
 	key: string;
-	sem: 'shoots' | 'social' | 'gear';
+	sem: 'shoots' | 'social' | 'gear' | 'requests';
 	title: string;
 	meta: string;
 	href: string;
@@ -81,7 +85,28 @@ export function creativeRows(f: CreativeFacts, sundays: boolean): CreativeRow[] 
 		meta: f.date ? `For ${shortDate(f.date)}` : 'For Sunday',
 		href: `/my/shoots/card/${job}`
 	}));
-	const list = sundays ? [shoots, posts, reviews, kit, ...cards] : [posts, shoots, reviews, kit];
+	// Things that wait on the person (a leader asked, a leader gave) come first, whatever else shows.
+	const asks: CreativeRow | null = f.asks
+		? {
+				key: 'asks',
+				sem: 'shoots',
+				title: count(f.asks, 'shoot ask to answer', 'shoot asks to answer'),
+				meta: 'A leader asked you to take a spot',
+				href: '/my/shoots'
+			}
+		: null;
+	const given: CreativeRow | null = f.given
+		? {
+				key: 'given',
+				sem: 'requests',
+				title: count(f.given, 'request given to you', 'requests given to you'),
+				meta: 'Under Given to me',
+				href: '/my/requests#given'
+			}
+		: null;
+	const list = sundays
+		? [asks, given, shoots, posts, reviews, kit, ...cards]
+		: [asks, given, posts, shoots, reviews, kit];
 	return list.filter((r): r is CreativeRow => !!r);
 }
 

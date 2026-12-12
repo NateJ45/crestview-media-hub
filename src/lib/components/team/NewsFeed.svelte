@@ -26,6 +26,7 @@
 		teamsWithPosts,
 		type NewsRowData,
 		type NewsSort,
+		type NewsTeam,
 		type NewsView
 	} from '#lib/news-view.js';
 	import type { Audience } from '#lib/announcements.js';
@@ -44,12 +45,20 @@
 		items,
 		today,
 		showMine,
-		base = '/my/news'
-	}: { items: Row[]; today: string; showMine: boolean; base?: string } = $props();
+		base = '/my/news',
+		myTeams = []
+	}: {
+		items: Row[];
+		today: string;
+		showMine: boolean;
+		base?: string;
+		/** The reader's own teams: their chips show even before that team has a post. */
+		myTeams?: NewsTeam[];
+	} = $props();
 
 	const view = $derived(viewParam(page.url, 'view', NEWS_VIEWS, 'all') as NewsView);
 	const sort = $derived(viewParam(page.url, 'sort', NEWS_SORTS, 'new') as NewsSort);
-	const teams = $derived(teamsWithPosts(items));
+	const teams = $derived(teamsWithPosts(items, myTeams));
 
 	// The search box: typed words go to the address (replace, no history entry, no request).
 	let q = $state(page.url.searchParams.get('q') ?? '');

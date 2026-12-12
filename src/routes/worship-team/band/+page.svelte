@@ -36,7 +36,7 @@
 						<span>
 							{d.first} cannot make {fmtDay(d.date)} ({positionName(data.positions, d.positionId)}).
 						</span>
-						<Button href="/admin/worship/band" variant="secondary" size="sm">
+						<Button href="/admin/worship/band?day={d.date}" variant="secondary" size="sm">
 							Open the Schedule
 						</Button>
 					</li>
@@ -46,7 +46,7 @@
 						<span>
 							{o.first} can do {positionName(data.positions, o.positionId)} on {fmtDay(o.date)}.
 						</span>
-						<Button href="/admin/worship/band" variant="secondary" size="sm">
+						<Button href="/admin/worship/band?day={o.date}" variant="secondary" size="sm">
 							Open the Schedule
 						</Button>
 					</li>
@@ -157,6 +157,9 @@
 							I can't make it
 						</Button>
 					{/if}
+					<!-- The order is reached from each band Sunday since it left the phone bar (flow audit
+					     2026-12-11): the usual order, the same page as Overview's header button. -->
+					<Button variant="quiet" icon="list" href="/worship-team/order">Order of service</Button>
 				</div>
 				{#if asking === s.serviceKey && !declined}
 					<div class="band-sheet">

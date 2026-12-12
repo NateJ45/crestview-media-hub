@@ -3,7 +3,15 @@
 // Layout guards do not cover form actions, so every action checks 'shoots.manage' again.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
-import { todayIso } from '#lib/server/db.js';
+import { listPeople, todayIso } from '#lib/server/db.js';
+import { creativeRotaNames } from '#lib/rota-teams.js';
+import {
+	ASK_WORDS,
+	askForShoot,
+	askWords,
+	asksForShoots,
+	withdrawShootAsk
+} from '#lib/server/shoot-asks.js';
 import { requireCan } from '#lib/server/guards.js';
 import { can } from '#lib/capabilities.js';
 import { minorsNow } from '#lib/server/minors.js';
@@ -27,10 +35,16 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		readShootTemplates(env.DB)
 	]);
 	// A spot held off the rota is keyed guest:<sign-in id>: leaders see the first name, never the key.
-	const names = await guestFirstNames(
-		env.DB,
-		shoots.flatMap((s) => s.claims.map((c) => c.person))
-	);
+	// "Ask someone": the Creative rota, and who was asked about each shoot still to come (one query).
+	const coming = shoots.filter((s) => s.status === 'open' && s.date >= today).map((s) => s.id);
+	const [names, people, asks] = await Promise.all([
+		guestFirstNames(
+			env.DB,
+			shoots.flatMap((s) => s.claims.map((c) => c.person))
+		),
+		listPeople(env.DB),
+		asksForShoots(env.DB, coming)
+	]);
 	const shown = names.size
 		? shoots.map((s) => ({
 				...s,
@@ -44,7 +58,19 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		shoots: shown,
 		today,
 		templates,
-		under18: minors ? [...minors.keys()] : []
+		under18: minors ? [...minors.keys()] : [],
+		askable: creativeRotaNames(people).toSorted((a, b) => a.localeCompare(b)),
+		asks: Object.fromEntries(
+			[...asks].map(([id, list]) => [
+				id,
+				list.map((a) => ({
+					id: a.id,
+					person: a.asked,
+					open: a.status === 'open',
+					words: askWords(a)
+				}))
+			])
+		)
 	};
 };
 
@@ -66,6 +92,30 @@ export const actions: Actions = {
 				values: raw
 			});
 		return { saved: r.shoot.id };
+	},
+	/** "Ask someone": one Creative person, one shoot. The yes is the person's own claim. */
+	ask: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'shoots.manage', url);
+		const f = await request.formData();
+		const people = await listPeople(env.DB);
+		const r = await askForShoot(
+			env.DB,
+			url.searchParams.get('id') ?? '',
+			String(f.get('person') ?? ''),
+			String(f.get('job') ?? '') || null,
+			creativeRotaNames(people),
+			rota,
+			todayIso()
+		);
+		if (!r.ok) return fail(400, { message: ASK_WORDS[r.reason], ask: true });
+		return { asked: r.id };
+	},
+	withdrawAsk: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'shoots.manage', url);
+		const f = await request.formData();
+		const ok = await withdrawShootAsk(env.DB, String(f.get('ask') ?? ''), rota);
+		if (!ok) return fail(400, { message: 'That ask has already been answered.', ask: true });
+		return { withdrawn: true };
 	},
 	status: async ({ locals, url }) => {
 		const { rota } = requireCan(locals, 'shoots.manage', url);

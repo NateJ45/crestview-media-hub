@@ -534,22 +534,26 @@ export const guestWorkspace: readonly NavItem[] = [
  */
 export const worshipWorkspace: readonly NavItem[] = [
 	{ href: '/worship-team', label: 'Overview', icon: 'home', section: 'schedule', bar: true },
+	// The order sits under More (flow audit 2026-12-11): it is reached from Overview's header
+	// button and from each band Sunday, and takes the bar slot back only for someone who has no
+	// Band item (`worshipBar`).
 	{
 		href: '/worship-team/order',
 		label: 'Order of service',
 		short: 'Order',
 		icon: 'list',
 		section: 'schedule',
-		bar: true
+		bar: false
 	},
 	// The band's own pages (step 3 of the worship band rota): My Sundays, the band rota, the AV crew
 	// and "Me". Drawn only while bandRota is on and the person may read the band (`worshipItemsFor`).
+	// In the phone bar: a band member's own Sundays are one tap from anywhere.
 	{
 		href: '/worship-team/band',
 		label: 'Band',
 		icon: 'team',
 		section: 'schedule',
-		bar: false,
+		bar: true,
 		cap: 'band.read',
 		band: true
 	},
@@ -623,6 +627,19 @@ export function worshipItemsFor(
 	return worshipWorkspace.filter(
 		(i) => (!i.cap || can(roles ?? [], i.cap)) && (!i.chat || !!chatOn) && (!i.band || !!bandOn)
 	);
+}
+
+/**
+ * The Worship phone bar: Overview, Band, Academy (flow audit 2026-12-11). Someone with no Band
+ * item (the band rota off, or no band.read) gets the first other places in their menu order, so
+ * the bar never shows fewer than three places when the menu has them (Order of service first).
+ */
+export function worshipBar<T extends { bar?: boolean; foot?: boolean }>(items: readonly T[]): T[] {
+	const picked = items.filter((i) => i.bar);
+	for (const i of items) {
+		if (picked.length < 3 && !picked.includes(i) && !i.foot) picked.push(i);
+	}
+	return items.filter((i) => picked.includes(i));
 }
 
 /** The pathname is inside the Worship workspace's own pages. */

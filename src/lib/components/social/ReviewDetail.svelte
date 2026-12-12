@@ -17,6 +17,7 @@
 		Button,
 		Chip,
 		ChipRow,
+		ConfirmSheet,
 		EmptyState,
 		Field,
 		PageHeader,
@@ -28,6 +29,7 @@
 	import {
 		DECISION_CHIP,
 		DECISION_WORDS,
+		approvePrompt,
 		currentThread,
 		parseTimecode,
 		threadsOf,
@@ -64,6 +66,16 @@
 
 	const threads = $derived(threadsOf(data.comments));
 	const openCount = $derived(threads.filter((t) => !t.top.resolved).length);
+	// Approve with open comments asks once (approvePrompt); a yes sends the same form.
+	const ask = $derived(approvePrompt(openCount));
+	let askApprove = $state(false);
+	let decideForm = $state<HTMLFormElement>();
+	let approving = false;
+	function approveAnyway() {
+		askApprove = false;
+		const b = decideForm?.querySelector<HTMLButtonElement>('button[value="approved"]');
+		if (b) decideForm?.requestSubmit(b);
+	}
 	const shown = $derived(showFilter === 'open' ? threads.filter((t) => !t.top.resolved) : threads);
 	const now = $derived(currentThread(threads, currentMs));
 	const marks = $derived(data.comments.filter((c) => !c.parentId));
@@ -226,7 +238,22 @@
 			</ChipRow>
 		</nav>
 		{#if data.canApprove && data.isLatest}
-			<form method="POST" action="?/decide" use:enhance={run} class="decide">
+			<form
+				method="POST"
+				action="?/decide"
+				use:enhance={run}
+				class="decide"
+				bind:this={decideForm}
+				onsubmit={(e) => {
+					const by = (e.submitter as HTMLButtonElement | null)?.value;
+					if (by === 'approved' && ask && !approving) {
+						e.preventDefault();
+						e.stopImmediatePropagation();
+						askApprove = true;
+					}
+					approving = false;
+				}}
+			>
 				<input type="hidden" name="version" value={data.version.id} />
 				{#if data.version.decision !== 'pending'}
 					<Button type="submit" name="to" value="pending" variant="quiet" size="sm">
@@ -440,6 +467,20 @@
 		</div>
 	</form>
 </Sheet>
+
+{#if data.canApprove && ask}
+	<ConfirmSheet
+		bind:open={askApprove}
+		title={ask.title}
+		body={ask.body}
+		confirmLabel="Approve anyway"
+		cancelLabel="Not yet"
+		onconfirm={() => {
+			approving = true;
+			approveAnyway();
+		}}
+	/>
+{/if}
 
 {#if data.canApprove}
 	<form method="POST" action="?/archive" use:enhance={run} bind:this={archiveForm} hidden></form>

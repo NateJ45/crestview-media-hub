@@ -9,6 +9,8 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { Badge, Button, Card } from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
+	import { overlays } from '#lib/overlays.svelte.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { dayDate, longDate, withAmPm } from '#lib/team.js';
 	import type { MyRequest } from '#lib/server/requests.js';
 
@@ -22,7 +24,8 @@
 	} = $props();
 
 	// Answers given here, kept after the ask leaves the list so the thank-you stays in view.
-	let answered = $state<Record<string, { ok: boolean; message: string }>>({});
+	// `toasted`: a no, whose words the toast already reads out (the line here stays silent).
+	let answered = $state<Record<string, { ok: boolean; message: string; toasted?: boolean }>>({});
 	// Which answer is being saved for each ask, so only that button spins.
 	let busy = $state<Record<string, 'yes' | 'no' | ''>>({});
 	// Asks answered on this screen stay shown with the answer after the list reloads.
@@ -83,7 +86,7 @@
 						{/if}
 					</div>
 					{#if a}
-						<p class="done" class:ok={a.ok} role="status" in:rise>
+						<p class="done" class:ok={a.ok} role={a.toasted ? undefined : 'status'} in:rise>
 							{#if a.ok}<Icon name="check" size={22} stroke={2.6} />{/if}
 							{a.message}
 						</p>
@@ -114,6 +117,15 @@
 											ok: res.type === 'success' && (yes ? !!d.filled : true),
 											message: d.message ?? 'Saved.'
 										};
+										// A no: say it was heard where it cannot vanish with the card (the list may reload
+										// without this ask), and hold any level up back (DESIGN.md "One overlay at a time").
+										if (res.type === 'success' && !yes) {
+											answered[r.id].toasted = true;
+											overlays.declined();
+											toast.show({
+												message: d.message ?? 'Thanks. A leader will ask someone else.'
+											});
+										}
 										if (res.type === 'failure') await invalidate('rota:data');
 									} else {
 										answered[r.id] = {

@@ -7,7 +7,7 @@
 //         unless it is meant to post, like /poll), welcome (I've read this), tag (id, tag) and
 //         answered (id, on) on #help-desk, bookmark (label, href) / unbookmark (id) / movebookmark
 //         (id, dir), canvas (title, body, rev: the pinned page, chat.moderate) / uncanvas, rules (slow, leadersOnly, frozen), edit (id, body), history (id: the old
-//         words, chat.oversee only), forward (id, to, note), schedule (body, at) / unschedule
+//         words, chat.oversee only), forward (id, to or rooms (up to 5), note), schedule (body, at) / unschedule
 //         (id), reminderdone (id), handoff (crew rooms: the pack-down note), leavequiet, meet (on).
 // The person is always `locals`. Every call re-derives access through `accessForRoom`; every
 // refusal of the room itself is the same plain 404.
@@ -22,7 +22,7 @@ import {
 	doneReminder,
 	editHistory,
 	editMessage,
-	forwardMessage,
+	forwardMessages,
 	leaveQuietRooms,
 	markWelcome,
 	moveBookmark,
@@ -118,10 +118,21 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 			if (!list) return bad('That is not available now.', 404);
 			return ok({ history: list });
 		}
-		case 'forward':
-			return change(
-				await forwardMessage(env.DB, viewer, access, Number(b.id), b.to, b.note, env.ADMIN_EMAILS)
+		case 'forward': {
+			// One room (`to`) or up to five (`rooms`), each a snapshot with its own live nudge.
+			const r = await forwardMessages(
+				env.DB,
+				viewer,
+				access,
+				Number(b.id),
+				Array.isArray(b.rooms) ? b.rooms : b.to,
+				b.note,
+				env.ADMIN_EMAILS
 			);
+			if (!r.ok) return bad(r.message);
+			for (const x of r.sent) waitUntil(notifyChat(env, x.roomId, x.rev));
+			return ok({ sent: r.sent.length, refused: r.refused });
+		}
 		case 'schedule': {
 			const r = await scheduleMessage(env.DB, viewer, access, b.body, b.at);
 			return r.ok ? ok({ id: r.id }) : bad(r.message);

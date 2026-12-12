@@ -46,6 +46,7 @@
 	import { callTime, changedStations, stationState, type StationState } from '#lib/console.js';
 	import { checklistRing } from '#lib/page-aside.js';
 	import { vtName } from '#lib/motion.js';
+	import { coverWords } from '#lib/sunday-cover.js';
 	import { roomHref } from '#lib/chat-ui.js';
 	import { longDate, withAmPm } from '#lib/team.js';
 	import { dayKind, noteHasTime } from '#lib/special-day.js';
@@ -86,7 +87,6 @@
 	const days = $derived(Object.values(data.day));
 	const allDone = $derived(days.length > 0 && days.every((d) => d.phase === 'done'));
 	const preflight = $derived(!runOff && days.some((d) => d.phase === 'preflight'));
-	const serving = $derived(t.people.length);
 	const groups = $derived(t.rows.flatMap((r) => r.groups));
 	const gaps = $derived(groups.reduce((n, g) => n + g.members.filter((m) => m.needed).length, 0));
 
@@ -96,15 +96,25 @@
 		mine.flatMap((g) => g.members.filter((m) => !m.you && !m.needed).map((m) => ({ ...m, g })))
 	);
 	// A Photo or Video slot gets its field card beside the checklist (docs/REFERENCE.md "Field cards").
+	// The booth's boards hold the booth's seats only, so a Photo or Video job that day is read from
+	// your own jobs too (flow audit 2026-12-11: someone with a booth job and Photo got neither the
+	// field card nor the brief).
 	const cardJob = $derived(
-		mine
-			.flatMap((g) => g.members.filter((m) => m.you))
-			.find((m) => m.tone === 'photo' || m.tone === 'video')?.tone ?? null
+		[...mine.flatMap((g) => g.members.filter((m) => m.you)), ...(data.myJobs ?? [])].find(
+			(m) => m.tone === 'photo' || m.tone === 'video'
+		)?.tone ?? null
 	);
 	const ring = $derived(checklistRing(data.ready));
 	// A later day opened from My Sundays keeps its own order page too.
 	const orderHref = $derived(
 		data.picked ? `/my/this-sunday/order?date=${data.picked}&back=ahead` : '/my/this-sunday/order'
+	);
+	const briefHref = $derived(
+		data.picked ? `/my/this-sunday/brief?date=${data.picked}` : '/my/this-sunday/brief'
+	);
+	// "Something's wrong?" opens the help cards (gear.read; shoots.read lands on Creative help).
+	const canHelp = $derived(
+		can(page.data.myRoles, 'gear.read') || can(page.data.myRoles, 'shoots.read')
 	);
 	const checklistHref = $derived(
 		data.mineId ? `/my/checklist?id=${encodeURIComponent(data.mineId)}` : '/my/checklist'
@@ -187,13 +197,9 @@
 				},
 				secondary: barChecklist
 			};
-		return {
-			primary: {
-				label: ticks ? `Open my checklist, ${ticks}` : 'Open my checklist',
-				icon: 'check',
-				href: checklistHref
-			}
-		};
+		// Otherwise no dock: the lead card's row of three (Checklist first) holds the checklist on a
+		// phone, near the top, so it is never on screen twice (flow audit 2026-12-11).
+		return null;
 	});
 	// A special service (a concert) on its own day: named by its day, its boards compact, and
 	// Sunday's order and documents labelled as Sunday's so nobody mixes the two up.
@@ -286,14 +292,16 @@
 		t.date
 			? [
 					longDate(t.date),
-					serving ? `${serving} serving` : '',
+					// "Is Sunday covered?" in the words Needs you and the Schedule use (sunday-cover.ts).
 					run
 						? `${run.service} is live`
 						: allDone
 							? 'Done'
-							: gaps
-								? `${gaps} ${gaps === 1 ? 'job' : 'jobs'} still needed`
-								: ''
+							: t.cover
+								? coverWords(t.cover)
+								: gaps
+									? `${gaps} ${gaps === 1 ? 'job' : 'jobs'} still needed`
+									: ''
 				]
 					.filter(Boolean)
 					.join(', ')
@@ -413,7 +421,36 @@
 									</span>
 								</p>
 							{/if}
-							<div class="lead-check">
+							<!-- The morning's three doors, under 1024px only (the aside holds them beside the page):
+							     your checklist, help when something breaks, and the copy that works with no signal.
+							     Never in a live run (this card is not drawn then) or once the day is done. -->
+							{#if !allDone}
+								<ul class="lead-acts" aria-label="On the morning">
+									<li>
+										<a class="tap" href={checklistHref}>
+											<Icon name="check" size={22} stroke={2.3} />
+											<span>
+												Checklist{#if ticks}<small>{ticks}</small>{/if}
+											</span>
+										</a>
+									</li>
+									{#if canHelp}
+										<li>
+											<a class="tap" href="/my/help">
+												<Icon name="alert" size={22} stroke={2.3} />
+												<span>Something's wrong?</span>
+											</a>
+										</li>
+									{/if}
+									<li>
+										<a class="tap" href="/my/next-sunday">
+											<Icon name="arrow-down" size={22} stroke={2.3} />
+											<span>Save for no signal</span>
+										</a>
+									</li>
+								</ul>
+							{/if}
+							<div class="lead-check" class:folded={!allDone}>
 								{#if ring}
 									<Ring
 										value={ring.value}
@@ -451,6 +488,11 @@
 										href="/my/shoots/card/{cardJob}"
 									>
 										My field card
+									</Button>
+									<!-- A Photo or Video job that day: the Creative Sunday brief (times, who shoots, field
+									     cards) is a tap away from the booth page too (flow audit, Creative 11). -->
+									<Button variant="secondary" size="sm" icon="doc" href={briefHref}>
+										Creative brief
 									</Button>
 								{/if}
 								{#if data.mineId && !allDone}
@@ -595,6 +637,11 @@
 										href="/my/shoots/card/{cardJob}"
 									>
 										My field card
+									</Button>
+									<!-- A Photo or Video job that day: the Creative Sunday brief (times, who shoots, field
+									     cards) is a tap away from the booth page too (flow audit, Creative 11). -->
+									<Button variant="secondary" full icon="doc" href={briefHref}>
+										Creative brief
 									</Button>
 								{/if}
 								<Button variant="secondary" full icon="list" href={orderHref}>
@@ -894,6 +941,52 @@
 	.lead-arrive strong {
 		color: var(--ink);
 	}
+	/* The morning's three doors: equal tiles, icon over the words, phone and tablet only. */
+	.lead-acts {
+		display: grid;
+		grid-template-columns: repeat(
+			auto-fit,
+			minmax(min(100%, 5.5rem), 1fr)
+		); /* raw-ok: tile floor, three fit at 320px */
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	@media (min-width: 1024px) {
+		.lead-acts {
+			display: none;
+		}
+	}
+	.lead-acts a {
+		display: grid;
+		justify-items: center;
+		align-content: center;
+		gap: var(--s-1);
+		height: 100%;
+		min-height: calc(var(--tap) * 1.75);
+		padding: var(--s-2);
+		border: 1px solid var(--bd);
+		border-radius: var(--r-lg);
+		background: var(--sf2);
+		color: var(--ink);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		line-height: var(--lh-snug);
+		text-align: center;
+		text-decoration: none;
+	}
+	.lead-acts a span {
+		display: grid;
+	}
+	.lead-acts small {
+		color: var(--ink2);
+		font-size: var(--t-xs);
+		font-weight: var(--w-medium);
+	}
+	.lead-acts a:hover {
+		background: var(--sf);
+	}
 	.lead-check {
 		display: flex;
 		flex-wrap: wrap;
@@ -901,6 +994,12 @@
 		gap: var(--s-3) var(--s-4);
 		padding-top: var(--s-4);
 		border-top: 1px solid var(--ln);
+	}
+	/* Under 1024px the row of three carries the checklist and its count: the block is not drawn twice. */
+	@media (max-width: 1023.98px) {
+		.lead-check.folded {
+			display: none;
+		}
 	}
 	.lead-words {
 		display: grid;

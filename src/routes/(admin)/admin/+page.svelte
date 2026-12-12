@@ -15,6 +15,7 @@
 	import { syncCheck, syncWords } from '#lib/sync-words.js';
 	import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
 	import { adminQueue, forDesk, queueInputFrom } from '#lib/admin-queue.js';
+	import { mergeDesks } from '#lib/team-queue.js';
 	import { adminLive } from '#lib/live-context.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import PrayerBand from '#lib/components/faith/PrayerBand.svelte';
@@ -84,6 +85,10 @@
 			'av'
 		)
 	);
+	// Someone who leads two or more teams: every desk's rows, each once (team-queue.ts).
+	const allTeams = $derived(
+		data.others.length ? mergeDesks('av', [{ team: 'av', items: queue }, ...data.others]) : null
+	);
 	// Open jobs with a queue row of their own are decided there; this card keeps the rest.
 	const queued = $derived(new Set(queue.map((q) => q.gap).filter(Boolean)));
 	const laterWeeks = $derived(
@@ -127,8 +132,9 @@
 		systemLamps({
 			sync: check !== 'empty' && live?.status === 'offline' ? 'offline' : check,
 			syncedWords: syncWords(syncTimes, data.loadedAt),
-			next,
-			day: next ? fmtDay(next.date) : '',
+			// The same cover, in the same words, as Needs you's top line (sunday-cover.ts).
+			next: data.cover ?? next,
+			day: data.cover ? fmtDay(data.cover.date) : next ? fmtDay(next.date) : '',
 			confirm: data.confirmCard.date
 				? {
 						confirmed: data.confirmCard.confirmed.length,
@@ -190,6 +196,10 @@
 		bind:this={needs}
 		class="s-12"
 		items={queue}
+		{allTeams}
+		here="av"
+		cover={data.cover}
+		coverHref={data.coverHref}
 		weeks={data.weeks}
 		offers={data.offers}
 		swaps={data.swaps}

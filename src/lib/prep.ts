@@ -300,6 +300,8 @@ export interface PrepLoopData {
 
 export interface SeriesCardsData {
 	today: string;
+	/** May open the loop player (loop.view): the header's "Play the loop slides". */
+	loop?: boolean;
 	series: {
 		id: string;
 		title: string;
@@ -308,6 +310,8 @@ export interface SeriesCardsData {
 		preachers: string;
 		state: 'ahead' | 'now' | 'past';
 		art: { src: string; alt: string; width: number; height: number } | null;
+		/** Creative people only: where the series art has got to (artWords). */
+		artLine?: string;
 	}[];
 }
 
@@ -416,4 +420,16 @@ export function dueWords(due: string): string {
 		hour: 'numeric',
 		minute: '2-digit'
 	}).format(d);
+}
+
+/**
+ * The art line Creative people read on /my/series ("Art: In progress, due Mon, Dec 21"; flow
+ * audit package 7). '' once the art is done (the picture shows instead). A passed due date is a
+ * calm "was due", never a warning.
+ */
+export function artWords(s: Pick<Series, 'artDue' | 'artStatus'>, today: string): string {
+	if (s.artStatus === 'done') return '';
+	const label = ART_STATUSES.find((x) => x.key === s.artStatus)?.label ?? 'Not started';
+	if (!s.artDue) return `Art: ${label}`;
+	return `Art: ${label}, ${s.artDue < today ? 'was due' : 'due'} ${dayWords(s.artDue)}`;
 }

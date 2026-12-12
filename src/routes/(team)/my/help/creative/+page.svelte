@@ -63,4 +63,28 @@
 			{/if}
 		</ul>
 	</Card>
+	{#if data.series || data.loop}
+		<!-- What the team makes for Sundays (flow audit package 7): the series and its art due dates,
+		     and the loop slides as they play before the service. -->
+		<Card title="For Sundays" pad="flush">
+			<ul class="ui-list">
+				{#if data.series}
+					<ListRow
+						sem="series"
+						title="Sermon series"
+						meta="What we are preaching, and when the art is due"
+						href="/my/series"
+					/>
+				{/if}
+				{#if data.loop}
+					<ListRow
+						sem="loop"
+						title="Loop slides"
+						meta="The announcement loop, full screen"
+						href="/loop"
+					/>
+				{/if}
+			</ul>
+		</Card>
+	{/if}
 </div>

@@ -42,6 +42,7 @@
 	import TalkButton from '#lib/components/chat/TalkButton.svelte';
 	import WhatIHave from '#lib/components/gear/WhatIHave.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
+	import ShootAsks from '#lib/components/creative/ShootAsks.svelte';
 	import ShootCard from '#lib/components/creative/ShootCard.svelte';
 	import OnTheDay from '#lib/components/creative/OnTheDay.svelte';
 
@@ -196,11 +197,14 @@
 		lede="Photo and video shoots for the Creative team. Take a spot, and say when your pictures are up."
 		{status}
 		primary={data.canManage
-			? { label: 'Post a shoot', icon: 'plus', href: '/admin/shoots' }
+			? { label: 'Post a shoot', icon: 'plus', href: '/admin/shoots?new=1' }
 			: undefined}
 	/>
 
 	<Tabs items={tabs} current={currentHref} label="Shoot views" phone="chips" />
+
+	<!-- A leader asked this person to take a spot ("Ask someone"). -->
+	<ShootAsks asks={data.asks} />
 
 	<div class="today-cols">
 		<div class="stack">

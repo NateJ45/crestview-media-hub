@@ -4,6 +4,8 @@
 // "Needs you" is the overview's own queue (`queueInputFrom`). docs/DESIGN.md "Top rail".
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { adminQueue, forDesk, queueInputFrom } from '#lib/admin-queue.js';
+import { mergeDesks } from '#lib/team-queue.js';
+import { deskItems, ledTeams } from './all-needs.js';
 import { creativeDesk, enquiriesFor, eventDesk } from './creative-desk.js';
 import { leadDeskFor } from './nav-lead.js';
 import type { LeaderTeam } from '#lib/capabilities.js';
@@ -173,6 +175,30 @@ export function needsCount(
 	return shortCached(db, `needs:${today}:${sig}`, () =>
 		needsItems(owner, db, roles, today).then((items) => items.length)
 	);
+}
+
+/**
+ * The All teams count (flow audit package 5) for someone who leads two or more teams: every desk's
+ * rows, each once, the same merge the page draws. Null for someone who leads one team, so the
+ * caller keeps the desk's own count.
+ */
+export async function allNeedsCount(
+	owner: object,
+	db: D1Database,
+	roles: readonly AnyRole[],
+	today: string
+): Promise<number | null> {
+	const teams = await ledTeams(db, roles);
+	if (teams.length < 2) return null;
+	const sig = NEEDS_CAPS.filter((c) => can(roles, c)).join(',');
+	return shortCached(db, `needs:all:${teams.join('+')}:${today}:${sig}`, async () => {
+		const viewer = { key: 'needs-count', rota: null, roles };
+		const av = () => needsItems(owner, db, roles, today);
+		const lists = await Promise.all(
+			teams.map(async (t) => ({ team: t, items: await deskItems(db, roles, viewer, today, t, av) }))
+		);
+		return mergeDesks(teams[0], lists).length;
+	});
 }
 
 /** The AV desk's "Needs you" rows. Also the leaders' summary email's counts (later-mail.ts). */
@@ -347,7 +373,12 @@ export async function loadRail(
 						})
 				).catch(() => null)
 			: null,
-		wantsNeeds ? needsCount(owner, db, who.roles, today, desk).catch(() => null) : null,
+		// Someone who leads two or more teams sees the All teams count, as Needs you opens on it.
+		wantsNeeds
+			? allNeedsCount(owner, db, who.roles, today)
+					.then((all) => all ?? needsCount(owner, db, who.roles, today, desk))
+					.catch(() => null)
+			: null,
 		// Only people the clock shows for (the same rule as the rail's lamp), so a page load for
 		// anyone else never touches the run table.
 		sundays || wantsNeeds || can(who.roles, 'worship.enter') ? railLive(db).catch(() => null) : null

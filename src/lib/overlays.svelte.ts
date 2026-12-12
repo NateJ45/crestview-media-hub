@@ -7,7 +7,9 @@ import { browser } from '$app/env';
 import {
 	MOMENT_DELAY_MS,
 	MOMENT_FIRST_VISIT_DELAY_MS,
+	MOMENT_QUIET_AFTER_DECLINE_MS,
 	pickVisible,
+	quietAfterDecline,
 	type OverlayKind
 } from './overlay-rules.js';
 import { toast } from './toast.svelte.js';
@@ -23,6 +25,9 @@ class Overlays {
 	#short = $state(!browser);
 	#long = $state(!browser);
 	#next = 1;
+	/** When a "no" was just said (`declined()`): moments hold back until the quiet passes. */
+	#declinedAt = $state<number | null>(null);
+	#hushTimer: ReturnType<typeof setTimeout> | undefined;
 
 	constructor() {
 		if (!browser) return;
@@ -32,7 +37,21 @@ class Overlays {
 
 	/** Has a moment waited long enough since the app opened? */
 	get momentReady() {
-		return this.firstEver ? this.#long : this.#short;
+		return (
+			!quietAfterDecline(Date.now(), this.#declinedAt) &&
+			(this.firstEver ? this.#long : this.#short)
+		);
+	}
+
+	/**
+	 * The person has just declined something (a cover ask, a swap): no level up or badge straight
+	 * after it (overlay-rules.ts `MOMENT_QUIET_AFTER_DECLINE_MS`). Call it from the answer, any page.
+	 */
+	declined() {
+		if (!browser) return;
+		this.#declinedAt = Date.now();
+		clearTimeout(this.#hushTimer);
+		this.#hushTimer = setTimeout(() => (this.#declinedAt = null), MOMENT_QUIET_AFTER_DECLINE_MS);
 	}
 
 	/** Ask for a place. Returns the release function (call it when the thing goes). */

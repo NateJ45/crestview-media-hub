@@ -31,8 +31,10 @@ import {
 	confirmationsBetween,
 	confirmationsOfFrom,
 	isConfirmed,
+	slotStates,
 	type ConfirmationRow
 } from './confirmations.js';
+import { sundayCover, type SundayCover } from '#lib/sunday-cover.js';
 
 export interface MyJob {
 	slot: SlotKey;
@@ -372,6 +374,8 @@ export interface ThisSundayData {
 	rows: TeamRow[];
 	/** Everyone serving that day (jobs, standby, learning), first appearance order. */
 	people: { name: string; tone: JobTone | 'none'; you: boolean }[];
+	/** "Is Sunday covered?" for the day, in the words every screen uses (sunday-cover.ts). */
+	cover: SundayCover | null;
 	version: string;
 }
 
@@ -477,5 +481,13 @@ export async function loadThisSunday(
 			if (n && !seen.has(n)) seen.set(n, { name: n, tone: 'none', you: n === rota });
 		}
 	}
-	return { date, rows, people: [...seen.values()], version: meta?.version ?? '' };
+	// Filled jobs only need the confirmations (a swap only explains an open one), so no swaps here.
+	const cover = date
+		? sundayCover(
+				date.slice(0, 10),
+				day,
+				Object.fromEntries(day.map((s) => [s.id, slotStates(s, mine(s), [])]))
+			)
+		: null;
+	return { date, rows, people: [...seen.values()], cover, version: meta?.version ?? '' };
 }
