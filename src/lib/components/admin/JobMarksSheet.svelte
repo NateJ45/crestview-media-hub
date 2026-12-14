@@ -71,7 +71,7 @@
 					id="mark-{i}"
 					type="select"
 					options={VALUES.map((v) => ({ value: v, label: v }))}
-					bind:value={now[p]}
+					bind:value={() => now[p] ?? VALUES[0], (v) => (now[p] = String(v))}
 				/>
 			{:else}
 				<p class="quiet">Nobody is on the rota yet.</p>
