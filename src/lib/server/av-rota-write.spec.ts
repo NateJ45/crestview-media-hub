@@ -310,7 +310,7 @@ describe('hubAvAction: each write, switch on', () => {
 			date: '2026-12-31',
 			name: 'Watchnight',
 			times: '7 pm, 11 pm',
-			service: 0 as const
+			type: 'trad' as const
 		};
 		expect(await run(db, special)).toMatchObject({ ok: true });
 		expect(await run(db, special)).toMatchObject({ ok: true }); // the same again adds nothing

@@ -1,6 +1,6 @@
 # Plan: services, jobs and places are data leaders change
 
-**Status: agreed 2026-12-14; steps 1 and 2 shipped 2026-12-14, step 3 next.** Each step updates this line when it ships.
+**Status: agreed 2026-12-14; steps 1 to 3 shipped 2026-12-14, step 4 next.** Each step updates this line when it ships.
 
 ## 1. The idea in plain words
 
@@ -111,6 +111,12 @@ jobs; each team's leaders rename, reorder and retime theirs at Rota setup > Jobs
 ones (not on the Sunday rota until service types). Screens, emails, search and calendar read the
 names from it (docs/REFERENCE.md "Jobs"). The six rota jobs cannot be stopped yet and keep their
 colour and icon. The band's seats stay in `band_positions` (already edited in Band setup).
+
+**Shipped, step 3 (2026-12-14).** A `type_jobs` table (migration 0221): for each service type, which
+jobs and how many, edited per team in Rota setup > Service types. New Sundays and special services
+open their jobs from it; dates already on the rota do not change. The rota still holds one person
+per column, so a higher number, or a job with no column, is stored and said so until step 4
+(docs/REFERENCE.md "Service types").
 
 Steps 1 to 3 are worth doing even if the rest waits: they make every label, room and job name
 editable without touching the rota's storage. Step 4 is the one hard move; after it, 5 to 9 are

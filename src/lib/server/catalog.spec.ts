@@ -174,7 +174,7 @@ describe('a special service’s place', () => {
 		date: '2026-12-31',
 		name: 'Watch night',
 		times: '7 pm',
-		service: 0 as const
+		type: 'trad' as const
 	};
 	const row = async (db: Db) =>
 		overlayAv(snap(), await readAv(db), '2026-12-08').services.find((s) =>

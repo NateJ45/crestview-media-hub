@@ -324,7 +324,7 @@ describe('runSetupEdit', () => {
 describe('runAddSpecial', () => {
 	it('adds the day, name and time as a Schedule row for the chosen service', async () => {
 		const out = await runAddSpecial(
-			form({ date: '2027-12-23', name: 'Prayer night', times: '7 pm', service: '1' }),
+			form({ date: '2027-12-23', name: 'Prayer night', times: '7 pm', type: 'cont' }),
 			'Jess',
 			deps()
 		);

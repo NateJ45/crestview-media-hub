@@ -5,7 +5,9 @@ import {
 	DEFAULT_CATALOG,
 	JOB_ICON_CHOICES,
 	TEAM_HUES,
+	TYPE_JOB_MAX,
 	jobNamed,
+	needOf,
 	onSundayRota,
 	setCatalog,
 	type Catalog,
@@ -14,7 +16,8 @@ import {
 	type JobIconName,
 	type Place,
 	type ServiceKey,
-	type ServiceType
+	type ServiceType,
+	type TypeJob
 } from '#lib/catalog.js';
 import type { Action, ActionResult } from '#lib/rota-types.js';
 
@@ -25,13 +28,26 @@ const SERVICE_NAME = /^[\p{L}\d '&.-]{1,30}$/u;
 type Row = Record<string, unknown>;
 const text = (v: unknown) => (v == null ? '' : String(v));
 
+export async function readTypeJobs(db: D1Database): Promise<TypeJob[]> {
+	const { results } = await db
+		.prepare(`SELECT * FROM type_jobs ORDER BY type, sort, job`)
+		.all<Row>();
+	return results.map((r): TypeJob => ({
+		type: text(r.type) as ServiceKey,
+		job: text(r.job),
+		need: Number(r.need)
+	}));
+}
+
 export async function readCatalog(db: D1Database): Promise<Catalog> {
-	const [places, types, jobs] = await Promise.all([
+	const [places, types, jobs, typeJobs] = await Promise.all([
 		db.prepare(`SELECT * FROM places ORDER BY sort, name`).all<Row>(),
 		db.prepare(`SELECT * FROM service_types ORDER BY sort, key`).all<Row>(),
-		db.prepare(`SELECT * FROM jobs ORDER BY team, sort, name`).all<Row>()
+		db.prepare(`SELECT * FROM jobs ORDER BY team, sort, name`).all<Row>(),
+		readTypeJobs(db)
 	]);
 	return {
+		typeJobs,
 		places: places.results.map((r): Place => ({
 			id: text(r.id),
 			name: text(r.name),
@@ -80,6 +96,7 @@ type CatalogAction = Extract<
 			| 'movePlace'
 			| 'retirePlace'
 			| 'setServiceType'
+			| 'setTypeJobs'
 			| 'addJob'
 			| 'setJob'
 			| 'moveJob'
@@ -92,6 +109,7 @@ const ACTIONS = new Set([
 	'movePlace',
 	'retirePlace',
 	'setServiceType',
+	'setTypeJobs',
 	'addJob',
 	'setJob',
 	'moveJob',
@@ -269,6 +287,46 @@ async function setServiceType(
 		.run();
 	if (!res.meta.changes) return stale(t.name);
 	await c.db.batch(changes.map(([f, was, is]) => history(c, 'types', t.key, f, was, is)));
+	return ok();
+}
+
+/**
+ * How many of each of one team's jobs a service type needs. Only new dates read it: rows already
+ * on the rota never change. `expected` is what the form showed; rows are never deleted.
+ */
+async function setTypeJobs(
+	c: Ctx,
+	cat: Catalog,
+	a: Extract<Action, { action: 'setTypeJobs' }>
+): Promise<ActionResult> {
+	const t = cat.types.find((x) => x.key === a.type);
+	if (!t) return gone('That service is not in the hub.');
+	const changes: { job: string; was: number; is: number }[] = [];
+	for (const [key, need] of Object.entries(a.counts ?? {})) {
+		const j = cat.jobs.find((x) => x.key === key);
+		if (!j || j.team !== a.team) return gone('That job is not in the list.');
+		if (j.retired) return invalid(`${j.name} is no longer used.`);
+		if (j.dayWide) return invalid(`${j.name} is one for the whole Sunday, not for one service.`);
+		if (!Number.isInteger(need) || need < 0 || need > TYPE_JOB_MAX)
+			return invalid(`${j.name} needs 0 to ${TYPE_JOB_MAX} people.`);
+		const was = needOf(cat.typeJobs, t.key, key);
+		if (a.expected?.[key] !== was) return stale(`${j.name} ${was}`);
+		if (need !== was) changes.push({ job: key, was, is: need });
+	}
+	if (!changes.length) return ok();
+	await c.db.batch(
+		changes.flatMap(({ job, was, is }) => [
+			c.db
+				.prepare(
+					`INSERT INTO type_jobs (type, job, need, sort, changed_at, changed_by)
+					 VALUES (?1, ?2, ?3, (SELECT ifnull(max(sort), -1) + 1 FROM type_jobs WHERE type = ?1),
+					   ?4, ?5)
+					 ON CONFLICT (type, job) DO UPDATE SET need = ?3, changed_at = ?4, changed_by = ?5`
+				)
+				.bind(t.key, job, is, c.at, c.by),
+			history(c, 'types', t.key, `job:${job}`, String(was), String(is))
+		])
+	);
 	return ok();
 }
 
@@ -483,6 +541,9 @@ export async function hubCatalogAction(
 				break;
 			case 'setServiceType':
 				result = await setServiceType(c, cat, a);
+				break;
+			case 'setTypeJobs':
+				result = await setTypeJobs(c, cat, a);
 				break;
 			case 'addJob':
 				result = await addJob(c, cat, a);

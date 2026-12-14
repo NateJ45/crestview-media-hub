@@ -569,12 +569,12 @@ Coordinators and admins (`roster.edit`, `setup.edit`) change the Roster and the 
 
 - **`/admin/roster`:** "Add someone" (full name, email, services, and a tick to put them on the rota now; otherwise Not on rota) and "Edit" on each row (status, last Sunday on the rota, email, services, most a month, and "Gets the rota email": Yes, No or "While on a rota", Roster D, `av_people.gets_rota`). One Save per sheet; only changed fields are sent; a refusal (stale, duplicate email) shows beside its field.
 - **Taking someone off the rota** (`server/leaving.ts`, 2026-12-12): when a save sets Not on rota, or gives a new last Sunday, the sheet lists the jobs they still hold (from today, or after that day) with "Open them for cover", ticked. Saving changes the Roster first, then empties each job with one ordinary `setSlot` through `callAction`, guarded on the name it held, so each reaches Needs you as an open job. Past Sundays are never touched and nothing is deleted. Photo and Video jobs are opened only by someone who leads Creative; standby and learning names and band seats are not touched. A row's status select set to Not on rota opens the sheet first when there are jobs. Someone Not on rota gets no "your Sunday changed" email (`sunday-mail.ts`); someone only given a last Sunday may.
-- **`/admin/setup`:** the two services' times before and after the swap and the swap date (`setup.edit`), and "Add a special service" (day, name, times, which service's jobs are open, and where: that service's room, a saved place, or words typed once; `services.edit`).
+- **`/admin/setup`:** the two services' times before and after the swap and the swap date (`setup.edit`), and "Add a special service" (day, name, times, which service type's jobs are open, and where: that service's room, a saved place, or words typed once; `services.edit`).
 - **Never from the hub:** phone numbers and notes, deleting a row, the coordinators (Setup C10, who may sign in: admins change them on Roles) and extra recipients (C12, who gets coordinator emails). Code: `src/lib/server/roster-setup.ts` (what is sent, the words for a refusal, the audit rows without emails or full names), `roster-setup-route.ts` (the capability check on every action), `src/lib/roster-edit.ts` (the lists the pages share).
 
 ## Places and services (2026-12-14, `docs/FLEXIBLE-SERVICES-PLAN.md` step 1)
 
-The rooms and the two services' own words are data leaders change, not constants. Rota setup (`/admin/setup`) has a **Sunday services** group (each service's name, usual place, "Livestreamed") and a **Places** group (add, rename, move up or down, retire, bring back).
+The rooms and the two services' own words are data leaders change, not constants. Rota setup (`/admin/setup`) has a **Service types** group (each service's name, usual place, "Livestreamed" and jobs: "Service types" below) and a **Places** group (add, rename, move up or down, retire, bring back).
 
 - **Who:** `services.edit` is every team's leaders (AV, Creative, Worship, admins); `services.read` adds the pastor and opens the page. Times and the swap date stay `setup.edit`. The band Schedule links to "Add a special service" (`/admin/setup?add=special`).
 - **Tables** (migration 0219): `places` (id, name, sort, retired_at), `service_types` (permanent `key` `trad` or `cont`, name, place_id, streamed), `catalogue_history` (one row per changed field). Both catalogue tables are shared-cached and hold no person's rows. A special's own place is `av_sundays.place_id` or `place_other` (and the same two columns on the `services` mirror).
@@ -591,6 +591,16 @@ Each team's jobs are rows leaders change at `/admin/setup/jobs` (opened from the
 - **The key, never the name.** Slot keys, training columns, colour stems and the stored words (`ProPresenter`, `Camera`...) stay for good; what people read goes through `jobName()` (`src/lib/catalog.ts`), arrival times through `jobArrive()` (a checklist's own minutes still win).
 - **The six rota jobs** can be renamed, reordered and retimed. Their colour, icon and whole-day rule are still drawn from code, and they cannot be stopped: the Sunday rota has a column for each. **A new job is not on the Sunday rota yet** (that comes with service types, steps 3 to 5); it can be stopped and brought back.
 - **The band's seats** stay in `band_positions`, edited in Band setup; they were not moved.
+
+## Service types (2026-12-14, `docs/FLEXIBLE-SERVICES-PLAN.md` step 3)
+
+Each service is a type with its own jobs and how many people each needs. Rota setup (`/admin/setup`), group **Service types**: one row per type; it opens one sheet with the shared words (name, usual place, "Livestreamed") and a section per team with a number for each job.
+
+- **Who:** the shared words are `services.edit` (any leader). A team's numbers also need that team's `jobs.av` or `jobs.creative`; the route checks before anything is saved, and other leaders see them as text.
+- **Table** (migration 0221): `type_jobs` (type `trad` or `cont`, job key, need 0 to 9, sort), shared-cached. Seeded with one each of `stream`, `sound`, `pro`, `camera` for `trad` and `sound`, `pro` for `cont`. Rows are never deleted: 0 means not on this type. Whole-day jobs (Photo, Video) belong to the Sunday and have no row.
+- **Writes:** `setTypeJobs` through `callAction` (`server/catalog.ts`), with `expected` for each number and one `catalogue_history` row per changed job (field `job:<key>`).
+- **What reads it:** a new date (the weekly housekeeping's Sundays and specials, "Add a special service") leaves a rota column open only when its type needs that job; with no borrowed type, every type's. Dates already on the rota never change.
+- **Not rostered yet:** the rota holds one person per column, so a need above 1 fills only one, and a job with no column (for example Camera on Contemporary) is stored but not on the rota. The sheet says so beside the job.
 
 ## Coordinator area (`/admin`)
 

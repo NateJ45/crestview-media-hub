@@ -24,6 +24,7 @@
 	catalog={data.catalog}
 	canEdit={data.canEdit}
 	canShare={data.canShare}
+	mine={data.mine}
 	flash={form as { ok?: boolean; message?: string } | null}
 	swapWords={data.setup?.swapDate ? fmtDay(data.setup.swapDate) : ''}
 	bind:adding

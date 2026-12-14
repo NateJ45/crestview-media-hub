@@ -18,7 +18,8 @@ export const SHARED_TABLES = [
 	// Places and services (catalog.ts): church settings, no person's own rows.
 	'places',
 	'service_types',
-	'jobs'
+	'jobs',
+	'type_jobs'
 ];
 
 /** One statement per table: raises its data_version counter, creating the row the first time. */

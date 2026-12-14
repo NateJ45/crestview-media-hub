@@ -275,7 +275,8 @@ export type Action =
 			date: string;
 			name: string;
 			times?: string;
-			service?: 0 | 1;
+			/** The service type whose jobs are open; absent: every type's. */
+			type?: 'trad' | 'cont';
 			/** Its own place: a saved place's id, or words typed once. Neither: the service's. */
 			place?: string;
 			placeOther?: string;
@@ -293,6 +294,15 @@ export type Action =
 			name: string;
 			placeId: string;
 			streamed: boolean;
+	  }
+	| {
+			/** How many of each of one team's jobs a service type needs; `expected` is what the form showed. */
+			action: 'setTypeJobs';
+			by: string;
+			type: 'trad' | 'cont';
+			team: string;
+			counts: Record<string, number>;
+			expected: Record<string, number>;
 	  }
 	| {
 			/** A new job for a team (the job catalogue). It is not on the Sunday rota yet. */
