@@ -102,7 +102,7 @@ export const HUB_ROOMS: readonly HubRoomDef[] = [
 		seenBy: 'Everyone on the Sunday rota and the leaders can read this room.',
 		rules: [
 			'Open jobs and swaps show up here. It never says who dropped out.',
-			'"I can do this" goes through My Sundays, and a leader puts you in.'
+			'"I\'ll do it" puts you straight on the rota, if you are trained and free.'
 		],
 		prompts: ['Anyone free to cover next Sunday?'],
 		sem: 'chat-room-crew'

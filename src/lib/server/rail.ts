@@ -33,6 +33,7 @@ import { stoppingFaults } from './faults.js';
 import { asksForQueue, reportsForQueue } from './chat.js';
 import { withoutGuardian } from './minors.js';
 import { offersForAdmin } from './slot-offers.js';
+import { learnForAdmin } from './learn-requests.js';
 import { signOffsWaiting } from './training-paths.js';
 import { interestsForQueue } from './interests.js';
 import { licencesDue } from './licensing.js';
@@ -248,7 +249,8 @@ export async function needsItems(
 		upkeep,
 		prep,
 		childAsks,
-		band
+		band,
+		learn
 	] = await Promise.all([
 		overviewOnce(owner, db, today),
 		listEnquiries(db, { status: 'new', limit: 20 }),
@@ -273,7 +275,8 @@ export async function needsItems(
 		upkeepForQueue(db, roles, today),
 		can(roles, 'prep.manage') ? needsForQueue(db, new Date(), today) : [],
 		can(roles, 'guardians.manage') ? childAsksForQueue(db) : [],
-		bandForQueue(db, can(roles, 'band.manage'), today, addDays(today, 20)).catch(() => [])
+		bandForQueue(db, can(roles, 'band.manage'), today, addDays(today, 20)).catch(() => []),
+		can(roles, 'rota.edit') ? learnForAdmin(db, today).catch(() => []) : []
 	]);
 	const people = await peoplePromise;
 	const chatReports = await chatPromise;
@@ -288,6 +291,7 @@ export async function needsItems(
 					mailProblems: people.mailProblems,
 					offers,
 					signOffs,
+					learn,
 					feedback,
 					faults,
 					chatReports,

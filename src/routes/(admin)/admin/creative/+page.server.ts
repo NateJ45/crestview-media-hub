@@ -13,6 +13,7 @@ import { personKey } from '#lib/server/person-key.js';
 import { can } from '#lib/capabilities.js';
 import { cascadeOn } from '#lib/server/hub-settings.js';
 import { gapActions } from '#lib/server/gap-actions.js';
+import { learnActions } from '#lib/server/learn-actions.js';
 import { deskDeps, NO_SHEET_BY, OTHER_DESK, requireDesk } from '#lib/server/admin-route.js';
 import { approveSwap, refuseSwap, reopenSwap, swapTeamOf } from '#lib/server/swaps.js';
 import { requestPull } from '#lib/server/sync.js';
@@ -78,6 +79,8 @@ export const actions: Actions = {
 	// Cover for a Photo or Video job (Ask, Ask in turn, Put in): the AV desk's actions, checked
 	// for this desk and for a Creative job on the server (gap-actions.ts).
 	...gapActions(deps, 'creative'),
+	// Approve or "Not this time" on an ask to learn Photo or Video (learn-actions.ts).
+	...learnActions('creative'),
 	// Agreed Photo and Video swaps: two guarded setSlot writes, under a Setup C10 name (sheet-by.ts).
 	approveSwap: async ({ request, locals, url }) => {
 		const { rota, id, mine } = await creativeSwap(locals, url, request);

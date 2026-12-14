@@ -5,10 +5,9 @@
 // and again in every action here: the same plain 404 for a room that does not exist and one this
 // person may not open.
 //
-// "I can do this" on a crew room's cover line is the existing D1 offer (`offerSlot`,
+// "I'll do it" on a crew room's cover line is the same take as on My Sundays (`takeSlot`,
 // slot-offers.ts): the service and the job are re-derived from the room here, never taken from
-// the form, and a leader still puts the person in through `fillOpenSlot`. Nothing is emailed or
-// pushed.
+// the form. Nothing is emailed or pushed.
 import { error, fail, redirect } from '@sveltejs/kit';
 import { env, waitUntil } from 'cloudflare:workers';
 import { serviceJobs } from '#lib/chat-crew.js';
@@ -23,7 +22,8 @@ import {
 } from '#lib/server/chat.js';
 import { requireCan } from '#lib/server/guards.js';
 import { todayIso } from '#lib/server/db.js';
-import { offerSlot } from '#lib/server/slot-offers.js';
+import { teamDeps } from '#lib/server/team-env.js';
+import { takeSlot } from '#lib/server/slot-offers.js';
 import type { Actions } from './$types';
 
 export const actions: Actions = {
@@ -59,16 +59,16 @@ export const actions: Actions = {
 		waitUntil(notifyChat(env, r.roomId, r.rev));
 		redirect(303, '/my/chat/dm');
 	},
-	// "I can do this" from a crew room's cover line: the same D1 offer as on My Sundays.
-	offer: async ({ locals, params, request, url }) => {
+	// "I'll do it" from a crew room's cover line: the same take as on My Sundays.
+	take: async ({ locals, params, request, url }) => {
 		requireCan(locals, 'chat.read', url);
 		const a = await accessForRoom(env.DB, viewerOf(locals), params.room);
 		if (!a.ok || !a.crew || !locals.rota) error(404, 'Not found');
 		const slot = String((await request.formData()).get('slot') ?? '');
 		if (a.crew.phase !== 'open' || !(serviceJobs(a.crew.service) as string[]).includes(slot))
-			return fail(409, { slot, message: 'That job is not one you can offer for any more.' });
-		const r = await offerSlot(
-			env.DB,
+			return fail(409, { slot, message: 'That job is not one you can take any more.' });
+		const r = await takeSlot(
+			teamDeps(),
 			locals.rota,
 			{ serviceId: a.crew.serviceId, slot },
 			todayIso()

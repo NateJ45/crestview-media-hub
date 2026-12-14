@@ -1,6 +1,6 @@
 # Plan: services, jobs and places are data leaders change
 
-**Status: agreed 2026-12-14; steps 1 to 4 and the first half of step 5 (any jobs and seats) shipped 2026-12-14; volunteers taking places is next.** Each step updates this line when it ships.
+**Status: agreed 2026-12-14; steps 1 to 5 shipped 2026-12-14.** Each step updates this line when it ships.
 
 ## 1. The idea in plain words
 
@@ -134,6 +134,11 @@ Schedule, a new job has its own "Who can do it" list, and screens, emails, searc
 and swaps read any seat (migration 0223, additions only). The old six columns and their triggers
 are **kept**: step 4's one-release safety net had not run its week. Part 2 is volunteers taking an
 open place and asking to learn a job on a date.
+
+**Shipped, step 5 part 2 (2026-12-14).** A volunteer takes an open place themselves ("I'll do it",
+with a ten-minute Undo; no more offers for a leader to accept), and asks to learn a job on a Sunday
+from the Academy, which that job's team leader approves (migration 0224, `learn_requests`).
+docs/REFERENCE.md "Finding cover" and "Asking to learn a job".
 
 Steps 1 to 3 are worth doing even if the rest waits: they make every label, room and job name
 editable without touching the rota's storage. Step 4 is the one hard move; after it, 5 to 9 are

@@ -232,7 +232,7 @@ export function buildWednesday(i: WednesdayInput): EmailPreview {
 					{
 						icon: 'team',
 						label: 'Open jobs',
-						hint: 'Say "I can do this"',
+						hint: 'Take one that suits you',
 						href: hub(i.origin, OPEN_JOBS_PATH)
 					},
 					{

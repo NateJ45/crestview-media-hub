@@ -8,8 +8,8 @@
 // (src/lib/chat-instant.ts). A thread that is not an event's room has no page: null.
 //
 // A Sunday crew room gets its ticket (service, date, time, room, phase) and its cover lines, both
-// worked out from the rota mirror on this read. "I can do this" on a line is the existing D1
-// offer (`offerSlot`, slot-offers.ts), through the page's own action.
+// worked out from the rota mirror on this read. "I'll do it" on a line takes the place
+// (`takeSlot`, slot-offers.ts), through the page's own action.
 import { can } from '#lib/capabilities.js';
 import { mayManageRoom, roomLabel, seenByWords, welcomePrompts } from '#lib/chat.js';
 import { crewTicket, sundayStatus } from '#lib/chat-crew.js';
@@ -53,7 +53,7 @@ export async function roomPageData(
 		const live = f.phase === 'open';
 		const [lines, open] = await Promise.all([
 			crewCoverLines(db, f),
-			// Offers only while the room is open, only for jobs the person could take anyway.
+			// Taking a place only while the room is open, only for jobs the person could take anyway.
 			live && locals.rota ? openJobsFor(db, locals.rota, todayIso()) : Promise.resolve([])
 		]);
 		// The Sunday status line: the phase and the service's own state, both from service-day.ts.
@@ -74,13 +74,9 @@ export async function roomPageData(
 			ticket: crewTicket(f.service, f.date, f.time, f.phase),
 			lines: lines.map((l) => {
 				const job = open.find((j) => j.serviceId === f.serviceId && j.slot === l.slot);
-				const offer: 'can' | 'made' | 'none' | null =
-					l.state !== 'open' || !live ? null : job ? (job.offer ? 'made' : 'can') : 'none';
-				return {
-					...l,
-					offer,
-					offerId: job?.offer?.id ?? null
-				};
+				const offer: 'can' | 'none' | null =
+					l.state !== 'open' || !live ? null : job ? 'can' : 'none';
+				return { ...l, offer, serviceId: f.serviceId };
 			}),
 			// Leaders find cover from Today on /admin (the existing GapCover); never from here.
 			findCover: live && can(locals.roles, 'rota.edit')

@@ -2,8 +2,8 @@
 // and the whole team for the next service day. Also "I'll be there" and its undo, which
 // live in D1 only (nothing goes to the Sheet, nobody is emailed), and "Can you cover?":
 // a coordinator's in-app ask, answered Yes (fills the slot through the Sheet) or No.
-// Below the lead: open jobs you are trained for ("I can do this" stores an offer in D1; a
-// coordinator puts you in) and one line for your path. Your year is on Progress and news in For
+// Below the lead: open jobs you are trained for ("I'll do it" puts you on at once, with Undo)
+// and one line for your path. Your year is on Progress and news in For
 // you (ACADEMY-PLAN phase 5). Learning is on /my/learn.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
@@ -22,7 +22,7 @@ import {
 	withFirstSunday
 } from '#lib/server/team-sundays.js';
 import { learningPaths, nextStepFrom, orderArrived } from '#lib/server/my-dashboard.js';
-import { offerSlot, openJobsFor, withdrawOffer } from '#lib/server/slot-offers.js';
+import { giveBack, openJobsFor, takeSlot } from '#lib/server/slot-offers.js';
 import { arrivalsOn } from '#lib/arrivals.js';
 import { hereState } from '#lib/server/arrivals.js';
 import { feedLinks } from '#lib/server/calendar-feed.js';
@@ -444,14 +444,22 @@ export const actions: Actions = {
 		const data = { request: request_, answer, filled: !!r.filled, message: r.message };
 		return r.ok ? data : fail(409, data);
 	},
-	// "I can do this": an offer in D1 only. Nothing goes to the Sheet, nobody is emailed.
-	offer: async ({ locals, request, url }) => {
+	// "I'll do it": on the rota at once (slot-offers.ts). The chat room and /my/open-jobs post
+	// their Undo here too. Nobody is emailed.
+	take: async ({ locals, request, url }) => {
 		const { rota } = requireRole(locals, 'volunteer', url);
 		const f = await request.formData();
 		const input = { serviceId: String(f.get('id') ?? ''), slot: String(f.get('slot') ?? '') };
-		const r = await offerSlot(env.DB, rota, input, todayIso());
+		const r = await takeSlot(teamDeps(), rota, input, todayIso());
 		const data = { offerKey: `${input.serviceId}:${input.slot}`, message: r.message };
 		return r.ok ? data : fail(409, data);
+	},
+	giveBack: async ({ locals, request, url }) => {
+		const { rota } = requireRole(locals, 'volunteer', url);
+		const f = await request.formData();
+		const input = { serviceId: String(f.get('id') ?? ''), slot: String(f.get('slot') ?? '') };
+		const r = await giveBack(teamDeps(), rota, input, todayIso());
+		return r.ok ? { message: r.message } : fail(409, { message: r.message });
 	},
 	// "I can make it after all" (back-after-all.ts): takes a handed-back job back while it is still
 	// open. setSlot with expected '' only; the leaders get a "Needs you" row, nobody is emailed.
@@ -460,13 +468,6 @@ export const actions: Actions = {
 		const id = String((await request.formData()).get('id') ?? '');
 		const r = await backAfterAll(teamDeps(), rota, id, todayIso());
 		const data = { back: id, message: r.message };
-		return r.ok ? data : fail(409, data);
-	},
-	withdrawOffer: async ({ locals, request, url }) => {
-		const { rota } = requireRole(locals, 'volunteer', url);
-		const f = await request.formData();
-		const r = await withdrawOffer(env.DB, rota, String(f.get('offer') ?? ''));
-		const data = { offerKey: String(f.get('key') ?? ''), message: r.message };
 		return r.ok ? data : fail(409, data);
 	}
 };

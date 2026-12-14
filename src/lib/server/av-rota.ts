@@ -836,7 +836,12 @@ const serving = (c: Ctx, p: Row) => p.status === ON_ROTA && (!p.until || p.until
 /** The Sheet's choices for a Schedule cell, worked out from the tables. */
 async function allowedFor(c: Ctx, cell: string): Promise<string[]> {
 	const people = (await livePeople(c)).filter((p) => serving(c, p));
-	if (cell === 'standby' || cell === 'learning') return [NOT_NEEDED, ...people.map((p) => p.rota)];
+	if (cell === 'standby') return [NOT_NEEDED, ...people.map((p) => p.rota)];
+	if (cell === 'learning') {
+		// Someone on the Creative rota only may learn a job too.
+		const creative = (await listPeople(c.db)).filter((p) => p.creativeRota).map((p) => p.rota);
+		return [NOT_NEEDED, ...new Set([...people.map((p) => p.rota), ...creative])];
+	}
 	if (slotTeam(cell) === 'creative') {
 		// A second Photo, or a Creative job added in the hub, follows Photo's rule, not the AV one.
 		const [all, marked] = await Promise.all([listPeople(c.db), listTraining(c.db)]);

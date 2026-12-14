@@ -1,15 +1,17 @@
-// "Open jobs you're trained for" on My Sundays, and the offers that come from it.
+// "Open jobs you're trained for" on My Sundays, and taking one.
 //
 // A volunteer sees open slots (value '') in the next eight weeks on days they are not already
-// on and not away, only for jobs their Training row says Trained. "I can do this" stores an
-// offer in D1 (slot_offers, migration 0026); nothing goes to the Sheet, because setSlot is a
-// coordinator action. A coordinator puts them in from /admin through the same path as
-// "Put them in" for a decline (fillOpenSlot: setSlot with expected '', so a slot filled
-// meanwhile is refused, never overwritten). Nobody is emailed by any of this.
+// on and not away, only for jobs their Training row says Trained. "I'll do it" puts them on it
+// at once, with no leader's approval: setSlot with expected '' (callAction), so a place filled
+// meanwhile is refused, never overwritten. "Undo" (giveBack) empties it again, only for the
+// person who took it and only for UNDO_MINUTES. Nobody is emailed by any of this.
+//
+// Offers (slot_offers, migration 0026) were how this worked before 2026-12-14. No new ones are
+// made; old open ones still reach the leaders' queue and `acceptOffer` still puts the person in.
 import type { SlotKey } from '#lib/rota-types.js';
-import { isSlotKey, serviceSlots, slotsHeld } from '#lib/slots.js';
+import { isSlotKey, serviceSlots, slotsHeld, slotTeam } from '#lib/slots.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
-import type { JobService, JobTone } from '#lib/team.js';
+import { longDate, type JobService, type JobTone } from '#lib/team.js';
 import { fillOpenSlot, type EditDeps } from './admin-actions.js';
 import { SLOT_TRAINING } from './admin-fill.js';
 import {
@@ -22,11 +24,16 @@ import {
 	listTraining,
 	servicesInRange
 } from './db.js';
-import { heldSlots, storeConfirmation } from './confirmations.js';
+import { heldSlots, storeConfirmation, unconfirm } from './confirmations.js';
 import { toCard } from './team-sundays.js';
 import { trainingRow } from './training-paths.js';
+import { callAction } from './sheet.js';
+import { sheetByFor } from './sheet-by.js';
+import { refusalWords, type Deps } from './team-actions.js';
 
 export const OFFER_WEEKS = 8;
+/** How long after taking a place "Undo" still empties it. */
+export const UNDO_MINUTES = 10;
 
 export type OfferStatus = 'open' | 'accepted' | 'withdrawn' | 'stale';
 
@@ -76,13 +83,11 @@ export interface OpenJob {
 	time: string | null;
 	/** When to arrive for it (the ticket's own rule), or null with no time. */
 	arrive: string | null;
-	/** This person's open offer for it, if they made one. */
-	offer: { id: string; createdAt: string } | null;
 }
 
 /**
  * Open slots this person could take: next `weeks` weeks, a day they hold no job on and are not
- * away for, a job their Training row says Trained. Their own open offers ride along.
+ * away for, a job their Training row says Trained.
  */
 export async function openJobsFor(
 	db: D1Database,
@@ -91,11 +96,10 @@ export async function openJobsFor(
 	weeks = OFFER_WEEKS
 ): Promise<OpenJob[]> {
 	if (!rota) return [];
-	const [services, people, training, offers, meta, lists] = await Promise.all([
+	const [services, people, training, meta, lists] = await Promise.all([
 		servicesInRange(db, today, addDays(today, weeks * 7 - 1)),
 		listPeople(db),
 		listTraining(db),
-		offersBy(db, rota),
 		getMeta(db),
 		listChecklists(db)
 	]);
@@ -120,7 +124,6 @@ export async function openJobsFor(
 		for (const k of serviceSlots(s.slots)) {
 			if (s.slots[k] !== '' || !trained(k)) continue;
 			const info = SLOT_INFO[k];
-			const mine = offers.find((o) => o.serviceId === s.id && o.slot === k);
 			// The job as it would be theirs: the same time and arrive-by the ticket would show.
 			const as = toCard(
 				{ ...s, slots: { ...s.slots, [k]: rota } },
@@ -139,20 +142,11 @@ export async function openJobsFor(
 				service: info.service as OpenJob['service'],
 				tone: info.tone as OpenJob['tone'],
 				time: as?.time ?? null,
-				arrive: as?.arrive ?? null,
-				offer: mine ? { id: mine.id, createdAt: mine.createdAt } : null
+				arrive: as?.arrive ?? null
 			});
 		}
 	}
 	return out;
-}
-
-async function offersBy(db: D1Database, person: string): Promise<SlotOffer[]> {
-	const { results } = await db
-		.prepare(`SELECT * FROM slot_offers WHERE person = ? AND status = 'open' ORDER BY created_at`)
-		.bind(person)
-		.all<Row>();
-	return results.map(toOffer);
 }
 
 async function getOffer(db: D1Database, id: string): Promise<SlotOffer | null> {
@@ -176,64 +170,116 @@ async function setStatus(
 	return (r.meta?.changes ?? 0) > 0;
 }
 
-export type OfferOutcome =
-	{ ok: true; message: string; id: string } | { ok: false; message: string };
+export type TakeOutcome = { ok: true; message: string } | { ok: false; message: string };
 
-/** "I can do this". The person is always the signed-in one (locals.rota). */
-export async function offerSlot(
-	db: D1Database,
+const TAKEN = 'Someone has that job now.';
+
+/** The `by` of a volunteer's own write: a Creative seat goes under a leader's name (sheet-by.ts). */
+const byFor = async (db: D1Database, rota: string, slot: SlotKey) =>
+	slotTeam(slot) === 'creative' ? ((await sheetByFor(db, rota)) ?? rota) : rota;
+
+async function refresh(d: Deps) {
+	try {
+		await d.refresh?.();
+	} catch (e) {
+		console.error('[take] refresh failed', (e as Error).message);
+	}
+}
+
+/**
+ * "I'll do it": the signed-in person (locals.rota) goes on an open place at once. The same rule
+ * as the list (`openJobsFor`); the write is guarded, so the first tap wins.
+ */
+export async function takeSlot(
+	d: Deps,
 	rota: string,
 	input: { serviceId: string; slot: string },
 	today: string,
 	now = new Date().toISOString()
-): Promise<OfferOutcome> {
+): Promise<TakeOutcome> {
 	const { serviceId, slot } = input;
 	if (!isSlotKey(slot)) return { ok: false, message: 'That job is not one the Schedule has.' };
-	const jobs = await openJobsFor(db, rota, today);
+	const jobs = await openJobsFor(d.db, rota, today);
 	const job = jobs.find((j) => j.serviceId === serviceId && j.slot === slot);
 	if (!job) {
-		const s = await getService(db, serviceId);
-		if (s && s.slots[slot] !== '') return { ok: false, message: 'Someone has that job now.' };
-		return { ok: false, message: 'That job is not one you can offer for any more.' };
+		const holder = (await getService(d.db, serviceId))?.slots[slot];
+		// A double tap: the first one already put them on it.
+		if (holder === rota) return { ok: true, message: 'You are already on it.' };
+		if (holder) return { ok: false, message: TAKEN };
+		return { ok: false, message: 'That job is not one you can take any more.' };
 	}
-	if (job.offer) return { ok: true, id: job.offer.id, message: 'You have already offered.' };
-	const id = crypto.randomUUID();
+	const res = await callAction(d.sheet, {
+		action: 'setSlot',
+		by: await byFor(d.db, rota, slot),
+		id: serviceId,
+		slot,
+		value: rota,
+		expected: ''
+	});
+	if (!res.ok) {
+		if (res.reason !== 'stale') return { ok: false, message: refusalWords(res) };
+		if (res.current !== rota) return { ok: false, message: TAKEN };
+		return { ok: true, message: 'You are already on it.' };
+	}
+	await audit(d.db, rota, 'takeSlot', { serviceId, slot });
+	// Taking it is "I'll be there". They held no job that day, so this is their only one.
 	try {
-		await db
-			.prepare(
-				`INSERT INTO slot_offers (id, service_id, slot, person, created_at) VALUES (?, ?, ?, ?, ?)`
-			)
-			.bind(id, serviceId, slot, rota, now)
-			.run();
+		await storeConfirmation(d.db, rota, serviceId, slot);
 	} catch (e) {
-		// A double tap: the unique index lets only the first in.
-		const again = (await offersBy(db, rota)).find(
-			(o) => o.serviceId === serviceId && o.slot === slot
-		);
-		if (again) return { ok: true, id: again.id, message: 'You have already offered.' };
-		throw e;
+		console.error('[take] confirmation failed', (e as Error).message);
 	}
-	await audit(db, rota, 'offerSlot', { id, serviceId, slot });
-	return {
-		ok: true,
-		id,
-		message: 'Thank you. The leaders will see your offer and put you in. Nobody is emailed.'
-	};
+	// Old offers for this place are settled: the taker's own is withdrawn, anyone else's is stale.
+	await d.db
+		.prepare(
+			`UPDATE slot_offers SET status = CASE WHEN person = ?1 THEN 'withdrawn' ELSE 'stale' END,
+			 decided_at = ?2, decided_by = ?1 WHERE service_id = ?3 AND slot = ?4 AND status = 'open'`
+		)
+		.bind(rota, now, serviceId, slot)
+		.run();
+	await refresh(d);
+	return { ok: true, message: `Thank you! You're on ${job.job} on ${longDate(job.date)}.` };
 }
 
-/** Take your own open offer back. */
-export async function withdrawOffer(
-	db: D1Database,
+/**
+ * "Undo": the place goes back to open. Only when the audit log says this person took it in the
+ * last UNDO_MINUTES and has not undone it since, and only while they still hold it.
+ */
+export async function giveBack(
+	d: Deps,
 	rota: string,
-	id: string,
-	now = new Date().toISOString()
-): Promise<{ ok: boolean; message: string }> {
-	const o = await getOffer(db, id);
-	if (!o || o.person !== rota) return { ok: false, message: 'That offer is not there any more.' };
-	if (o.status !== 'open') return { ok: false, message: 'That offer is already closed.' };
-	await setStatus(db, id, 'withdrawn', rota, now);
-	await audit(db, rota, 'withdrawOffer', { id });
-	return { ok: true, message: 'Offer taken back.' };
+	input: { serviceId: string; slot: string },
+	today: string,
+	now = new Date()
+): Promise<TakeOutcome> {
+	const { serviceId, slot } = input;
+	const late = {
+		ok: false as const,
+		message: 'It is too late to undo that. Use "I can\'t make it" on your Sunday instead.'
+	};
+	if (!isSlotKey(slot) || serviceId.slice(0, 10) < today) return late;
+	const last = await d.db
+		.prepare(
+			`SELECT action, at FROM audit WHERE who = ? AND action IN ('takeSlot', 'giveBackSlot')
+			 AND json_extract(detail, '$.serviceId') = ? AND json_extract(detail, '$.slot') = ?
+			 ORDER BY id DESC LIMIT 1`
+		)
+		.bind(rota, serviceId, slot)
+		.first<{ action: string; at: string }>();
+	if (last?.action !== 'takeSlot' || now.getTime() - Date.parse(last.at) > UNDO_MINUTES * 60_000)
+		return late;
+	const res = await callAction(d.sheet, {
+		action: 'setSlot',
+		by: await byFor(d.db, rota, slot),
+		id: serviceId,
+		slot,
+		value: '',
+		expected: rota
+	});
+	if (!res.ok) return { ok: false, message: refusalWords(res) };
+	await audit(d.db, rota, 'giveBackSlot', { serviceId, slot });
+	await unconfirm(d.db, rota, serviceId);
+	await refresh(d);
+	return { ok: true, message: 'Undone. The job is open again.' };
 }
 
 export interface AdminOffer extends SlotOffer {

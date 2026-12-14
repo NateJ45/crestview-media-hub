@@ -20,6 +20,8 @@ import { sundayTeam } from '#lib/server/thanks.js';
 import { countNewFeedback } from '#lib/server/feedback.js';
 import { requireCan } from '#lib/server/guards.js';
 import { acceptOffer, offersForAdmin } from '#lib/server/slot-offers.js';
+import { learnForAdmin } from '#lib/server/learn-requests.js';
+import { learnActions } from '#lib/server/learn-actions.js';
 import { overviewOnce } from '#lib/server/rail.js';
 import { otherDesks } from '#lib/server/all-needs.js';
 import { scheduleWeek } from '#lib/schedule-link.js';
@@ -141,7 +143,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		shoots,
 		upkeep,
 		prep,
-		band
+		band,
+		learn
 	] = await Promise.all([
 		overviewOnce(locals, env.DB, today, { fresh: true }),
 		// "Try a Sunday" sign-ups nobody has answered yet (rota.read, checked above).
@@ -193,7 +196,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// Band services in the next three weeks still short (band.manage, switch on; never throws).
 		bandForQueue(env.DB, can(locals.roles, 'band.manage'), today, addDays(today, 20)).catch(
 			() => []
-		)
+		),
+		// "Learn a job" asks; the queue cuts them to the AV jobs (rota.edit).
+		can(locals.roles, 'rota.edit') ? learnForAdmin(env.DB, today).catch(() => []) : []
 	]);
 	const people = await peopleP;
 	const chatReports = await chatP;
@@ -242,6 +247,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		weeks,
 		enquiries,
 		offers,
+		learn,
 		signOffs,
 		signOffPicks: picks,
 		feedback,
@@ -342,6 +348,8 @@ export const actions: Actions = {
 	},
 	// Ask, take back the ask, and put someone in: shared with the Schedule (gap-actions.ts).
 	...gapActions(editDeps),
+	// Approve or "Not this time" on an ask to learn an AV job (learn-actions.ts).
+	...learnActions('av'),
 	// A volunteer's "I can do this": the same fill (setSlot, expected ''), then the offer is
 	// marked accepted. A slot filled meanwhile is refused and the offer goes stale.
 	acceptOffer: async ({ request, locals, url }) => {

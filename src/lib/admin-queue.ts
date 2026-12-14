@@ -13,7 +13,7 @@ const bandKindLabel = (k: string) => (isServiceKind(k) ? SERVICE_KIND_LABELS[k] 
 import type { SlotKey } from './rota-types.js';
 import { shortHandedWords } from './shoot-reminders.js';
 import type { LeaderTeam } from './capabilities.js';
-import { jobWordTeam, slotTeam } from './rota-teams.js';
+import { jobTeam, jobWordTeam, slotTeam } from './rota-teams.js';
 import { scheduleWeek, SCHEDULE_DESK } from '#lib/schedule-link.js';
 
 export type QueueKey =
@@ -25,6 +25,7 @@ export type QueueKey =
 	| 'cant'
 	| 'swaps'
 	| 'offers'
+	| 'learn'
 	| 'back'
 	| 'open'
 	| 'inturn'
@@ -80,6 +81,7 @@ const KIND: Record<QueueKey, { kind: string; when: QueueWhen }> = {
 	cant: { kind: 'Cover', when: 'sunday' },
 	swaps: { kind: 'Swap', when: 'sunday' },
 	offers: { kind: 'Offer', when: 'sunday' },
+	learn: { kind: 'Learn', when: 'sunday' },
 	back: { kind: 'Cover', when: 'sunday' },
 	open: { kind: 'Gap', when: 'sunday' },
 	inturn: { kind: 'In turn', when: 'sunday' },
@@ -131,6 +133,7 @@ export const QUEUE_DESK: Record<QueueKey, QueueTeam[] | null> = {
 	cant: ['av', 'creative'],
 	swaps: ['av', 'creative'],
 	offers: ['av', 'creative'],
+	learn: ['av', 'creative'],
 	back: ['av', 'creative'],
 	open: ['av', 'creative'],
 	inturn: ['av', 'creative'],
@@ -203,7 +206,7 @@ export function dayQueue<T extends { when: QueueWhen; date?: string }>(
 }
 
 /** The decision a row opens in place (a sheet on a phone, the pane on a desktop). */
-export type QueueDecide = 'gap' | 'swap' | 'fault' | 'enquiry' | 'report';
+export type QueueDecide = 'gap' | 'swap' | 'fault' | 'enquiry' | 'report' | 'learn';
 
 export interface QueueItem {
 	key: QueueKey;
@@ -269,6 +272,11 @@ export interface QueueInput {
 		gap: string;
 		at: string;
 	}[];
+	/**
+	 * People asking to learn a job on a date, one row each, for leaders of the job's team who may
+	 * change its rota (rota.edit).
+	 */
+	learn?: { id: string; person: string; job: string; date: string; day: string; at: string }[];
 	/**
 	 * "Ask in turn" (hub setting): open jobs with a cascade running, and those whose cascade ran
 	 * out with the job still open. Soonest first; names for rota.read only.
@@ -644,6 +652,19 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			href: scheduleWeek(o.date),
 			date: o.date,
 			icon: 'plus'
+		});
+	}
+	for (const l of q.learn ?? []) {
+		out.push({
+			key: 'learn',
+			ref: l.id,
+			decide: 'learn',
+			ago: shortAge(l.at, now),
+			title: `${l.person} asked to learn ${l.job}`,
+			detail: `${l.day}. Asked ${agoWords(l.at, now)}.`,
+			href: jobWordTeam(l.job) === 'creative' ? '/admin/creative#queue' : '/admin#queue',
+			date: l.date,
+			icon: 'book'
 		});
 	}
 	if (q.back?.length) {
@@ -1060,7 +1081,16 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 		});
 	}
 	// A dated row is this Sunday's up to the next service day, and waits after it.
-	const DATED: QueueKey[] = ['cant', 'offers', 'open', 'inturn', 'inturn-out', 'events', 'prep'];
+	const DATED: QueueKey[] = [
+		'cant',
+		'offers',
+		'learn',
+		'open',
+		'inturn',
+		'inturn-out',
+		'events',
+		'prep'
+	];
 	const seen = new Map<string, number>();
 	const rows = out.map((i) => {
 		const base = KIND[i.key];
@@ -1088,8 +1118,8 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 }
 
 /**
- * Rows where a person is waiting on a leader: someone who can't make it, a swap or an offer to
- * answer, someone back after all, a cover ask that ran out, a new enquiry, an Ask the leaders
+ * Rows where a person is waiting on a leader: someone who can't make it, a swap, an offer or an
+ * ask to learn to answer, someone back after all, a cover ask that ran out, a new enquiry, an Ask the leaders
  * thread, someone who said they are interested, a parent's ask. Everything else is a check
  * (the order of worship, upkeep, training dates, a licence...).
  */
@@ -1097,6 +1127,7 @@ export const PEOPLE_WAITING: ReadonlySet<QueueKey> = new Set<QueueKey>([
 	'cant',
 	'swaps',
 	'offers',
+	'learn',
 	'back',
 	'inturn-out',
 	'enquiries',
@@ -1221,6 +1252,15 @@ export interface QueueSource {
 		createdAt?: string;
 	}[];
 	signOffs: { person: string; job: string }[];
+	/** Only read for people with `rota.edit`: open asks to learn a job (`learnForAdmin`). */
+	learn?: {
+		id: string;
+		person: string;
+		job: string;
+		jobName: string;
+		date: string;
+		createdAt: string;
+	}[];
 	/** New feedback to sort. */
 	feedback?: number;
 	/** Only read for people with `library.manage`. */
@@ -1389,6 +1429,17 @@ export function queueInputFrom(
 			words: b.words
 		})),
 		enquiries: o.enquiries,
+		// One desk's asks to learn: by the job's team.
+		learn: (d.learn ?? [])
+			.filter((l) => jobTeam(l.job) === desk)
+			.map((l) => ({
+				id: l.id,
+				person: l.person,
+				job: l.jobName,
+				date: l.date,
+				day: o.day(l.date),
+				at: l.createdAt
+			})),
 		// One desk's sign-offs: Photo and Video on the Creative desk.
 		signOffs: d.signOffs.filter((x) => jobWordTeam(x.job) === desk),
 		requests: d.requests ?? [],

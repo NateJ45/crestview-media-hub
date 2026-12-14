@@ -11,6 +11,7 @@
 	import { Button, Card, IconButton, ListRow } from '#lib/components/ui/index.js';
 	import { page } from '$app/state';
 	import AssignedList from '#lib/components/learning/AssignedList.svelte';
+	import LearnSunday from '#lib/components/learning/LearnSunday.svelte';
 	import { openSearch } from '#lib/components/wiki/search-state.svelte.js';
 	import { can } from '#lib/capabilities.js';
 	import { mayOpenTrainers } from '#lib/trainers.js';
@@ -191,6 +192,12 @@
 				>
 					<JobProgress jobs={shownJobs} others={otherJobs} {practice} />
 				</Card>
+			</div>
+		{/if}
+
+		{#if data.learn}
+			<div class="s-12">
+				<LearnSunday learn={data.learn} />
 			</div>
 		{/if}
 
