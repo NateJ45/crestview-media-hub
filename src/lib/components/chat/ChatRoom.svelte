@@ -5,6 +5,7 @@
 	// (shown by default from 1280px, a sheet below that). A name opens that person's card. Messages come from the
 	// hub's JSON door; the socket only nudges, the 20 second poll covers a dropped one. Marking a
 	// room read refreshes the rail's counts at most every 10 seconds (in `Feed.markRead`).
+	import { serviceName } from '#lib/catalog.js';
 	import { extrasUrls } from '#lib/chat-extras.js';
 	import { roomExtras } from '#lib/chat-instant-client.js';
 	import { onDestroy, onMount, untrack } from 'svelte';
@@ -114,7 +115,7 @@
 		embedded = false
 	}: { room: RoomInfo; sunday?: Crew | null; shared?: Feed | null; embedded?: boolean } = $props();
 	// The ticket carries the date, so a crew room's heading is the crew itself.
-	const heading = $derived(sunday ? `${sunday.ticket.service} crew` : room.label);
+	const heading = $derived(sunday ? `${serviceName(sunday.ticket.service)} crew` : room.label);
 	/** The header's search: the hub search with this room already filtered (`in:`). */
 	const searchHref = $derived.by(() => {
 		const named = room.label.toLowerCase().replaceAll(' ', '-');

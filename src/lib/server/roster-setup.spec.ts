@@ -405,16 +405,28 @@ describe('the route actions: who may reach the hub', () => {
 			['guest', ['editor']],
 			['guest', ['viewer']],
 			['guest', ['worship']],
-			['guest', ['worshipLead']],
 			['volunteer', ['volunteer']]
 		];
+		const all = [
+			roster.add,
+			roster.person,
+			setupA.setup,
+			setupA.special,
+			setupA.service,
+			setupA.place
+		];
 		for (const [role, roles] of others) {
-			for (const act of [roster.add, roster.person, setupA.setup, setupA.special]) {
+			for (const act of all) {
 				await expect(
 					act({ request: req(), locals: locals(role, roles), url })
 				).rejects.toMatchObject({ status: 403 });
 			}
 		}
+		// A worship leader keeps the shared parts, never the Roster or the times.
+		for (const act of [roster.add, roster.person, setupA.setup])
+			await expect(
+				act({ request: req(), locals: locals('guest', ['worshipLead']), url })
+			).rejects.toMatchObject({ status: 403 });
 		await expect(
 			roster.add({ request: req(), locals: locals(null, undefined, null), url })
 		).rejects.toMatchObject({ status: 303 });

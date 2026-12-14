@@ -1,4 +1,5 @@
 // Labels and keys the coordinator pages and their server code share.
+import { serviceName } from './catalog.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 
 /** What each Schedule column is, for labels and the job colour beside it. */
@@ -24,7 +25,7 @@ export const SLOT_INFO: Record<
 
 /** "Both services" reads in a sentence as "both services": the service words for a job line. */
 export function serviceWords(service: string): string {
-	return service === 'Both services' ? 'both services' : service;
+	return service === 'Both services' ? 'both services' : serviceName(service);
 }
 
 export const TRAINING_JOBS = ['camera', 'sound', 'pro', 'stream', 'photo', 'video'] as const;

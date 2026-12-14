@@ -1,6 +1,7 @@
 // Licensing, the pure part (docs/REFERENCE.md "Licensing"): the song use log for CCLI reporting and the list
 // of the team's licences. No lyrics, no prices, no account numbers, logins or keys are ever held
 // (this repo is public and so is the rule: see `looksPrivate`). Nothing here reads the database.
+import { serviceName } from './catalog.js';
 import type { ServiceName } from './team.js';
 
 export const SONG_LIMITS = { title: 120, writers: 160, ccli: 9 } as const;
@@ -292,7 +293,7 @@ export function usesCsv(
 			const s = byId.get(u.songId)!;
 			return [
 				u.date,
-				u.service,
+				serviceName(u.service),
 				s.title,
 				s.ccli,
 				u.streamed ? 'Yes' : 'No',

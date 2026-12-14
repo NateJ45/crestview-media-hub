@@ -8,6 +8,7 @@
 	// On the day (Live Sunday): during pre-flight the lamps say Not here, Here and Ready, with a
 	// go or no-go line and your own station to tap; a finished service reads as done ("Served",
 	// or "Was needed"), never "Not yet".
+	import { serviceName } from '#lib/catalog.js';
 	import Icon from '../Icon.svelte';
 	import Avatar from '../ui/Avatar.svelte';
 	import CueTile from '../ui/CueTile.svelte';
@@ -117,11 +118,11 @@
 	style:--cols={cols}
 	style:--span-wide={lastSpan(members.length, cols)}
 	style:--span-narrow={lastSpan(members.length, 2)}
-	aria-label={[title, time, room].filter(Boolean).join(', ')}
+	aria-label={[serviceName(title), time, room].filter(Boolean).join(', ')}
 >
 	<header class="bh" data-tour="station-board">
 		<div class="l1">
-			<h2>{title}</h2>
+			<h2>{serviceName(title)}</h2>
 			{#if time}<p class="time"><Icon name="clock" size={16} stroke={2.3} />{time}</p>{/if}
 		</div>
 		<p class="room">{room}</p>

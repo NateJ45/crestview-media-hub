@@ -1,6 +1,7 @@
 <script lang="ts">
 	// "I'll be there" from an email link. One lead card: the thanks (or the big yes button
 	// when a robot fetched the link), the job, and a quiet "Change answer".
+	import { serviceName } from '#lib/catalog.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import GoNotice from '#lib/components/go/GoNotice.svelte';
 	import GoPage from '#lib/components/go/GoPage.svelte';
@@ -72,7 +73,7 @@
 						<div>
 							<dt>Service</dt>
 							<dd>
-								{c.special && c.note ? c.note : job.service}{job.time
+								{c.special && c.note ? c.note : serviceName(job.service)}{job.time
 									? `, ${withAmPm(job.time)}`
 									: ''}
 							</dd>

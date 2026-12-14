@@ -4,6 +4,7 @@
 // "Being checked" marks), so no page reads them from a code constant.
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
+import { catalog } from '#lib/catalog.js';
 import { hubHome } from '#lib/hub-home.js';
 import { getCoordinatorNames } from '#lib/server/coordinator-names.js';
 import { todayIso } from '#lib/server/db.js';
@@ -39,6 +40,8 @@ export const load: LayoutServerLoad = async ({ depends, locals, url }) => {
 		/** The realtime sidecar WebSocket address (REALTIME_URL), used by the signed-in areas. */
 		realtimeUrl: env.REALTIME_URL,
 		sunday,
+		/** Places and each service's name, room and livestream (Rota setup). */
+		catalog: catalog(),
 		/** Coordinators' first names from Setup C10 (fixture fallback in content/involved.ts). */
 		coordinators,
 		/** Hub settings: the published `settings`/`hub` document over the code defaults. */

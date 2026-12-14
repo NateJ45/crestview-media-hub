@@ -8,6 +8,7 @@
 	// The strip's two-line chips (weekday over day) are drawn here: the kit's `Chip` is one line.
 	// Only what `full-rota.ts` lets through reaches this: names, jobs, standby, learning, notes.
 	// docs/DESIGN.md "Full rota on a phone".
+	import { serviceName } from '#lib/catalog.js';
 	import { cubicOut } from 'svelte/easing';
 	import type { TransitionConfig } from 'svelte/transition';
 	import { page } from '$app/state';
@@ -385,7 +386,7 @@
 							{#each myJobs as j (j.key)}
 								<li class="jrow">
 									<JobCell job={j.tone as Job} name={j.job} href={jobHref(j.tone)} />
-									<span class="svc">{j.service}</span>
+									<span class="svc">{serviceName(j.service)}</span>
 								</li>
 							{/each}
 							{#each myExtras as x (x)}
@@ -396,7 +397,7 @@
 				{/if}
 
 				{#each groups as g (g.service)}
-					<h3 class="gh">{g.service}</h3>
+					<h3 class="gh">{serviceName(g.service)}</h3>
 					<ul class="ui-list">
 						{#each g.jobs as j (j.key)}
 							<li class="jrow">

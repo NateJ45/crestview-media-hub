@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { serviceName } from '#lib/catalog.js';
 	import { sundayShelved } from '#lib/sunday-shelf.js';
 	// The two-minute show report, for whoever can call: what went well, what did not, anything
 	// to fix, each optional, with the faults logged during the run already listed. Opens by
@@ -105,15 +106,15 @@
 
 {#if !sundayShelved('problem-report') && lr.state.canCall && run?.state === 'ended'}
 	<Button data-tour="show-report" variant="secondary" icon="clipboard" onclick={show}>
-		{run.service} show report
+		{serviceName(run.service)} show report
 	</Button>
 {/if}
 
 <Sheet bind:open title="Show report">
 	{#if summary}
 		<p>
-			{summary.service}: {summary.minutes} min, {summary.reached} of {summary.planned} items. Every box
-			is optional.
+			{serviceName(summary.service)}: {summary.minutes} min, {summary.reached} of {summary.planned} items.
+			Every box is optional.
 		</p>
 		<div>
 			<h3>Faults logged during the service</h3>

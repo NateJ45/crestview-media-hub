@@ -38,7 +38,7 @@ export async function reportStreamProblem(
 	// The booth already has it.
 	if (open) return 'sent';
 
-	const name = serviceStatus(now, day).service?.name ?? '';
+	const name = serviceStatus(now, day).service?.key ?? '';
 	const service = (FAULT_SERVICES as readonly string[]).includes(name)
 		? (name as FaultService)
 		: '';

@@ -6,6 +6,7 @@
 	// the leaders are stays in the Sheet (it decides who may sign in), so that group is read only.
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
+	import { expand } from '#lib/motion.js';
 	import {
 		Button,
 		Card,
@@ -24,16 +25,24 @@
 	import { splitCoordinators } from '#lib/coordinators.js';
 	import { SETUP_KEYS } from '#lib/roster-edit.js';
 	import type { Setup, SetupKey } from '#lib/rota-types.js';
+	import { serviceName, type Catalog } from '#lib/catalog.js';
+	import ServicesPlaces from './ServicesPlaces.svelte';
 
 	let {
 		setup,
+		catalog,
 		canEdit,
+		canShare,
 		flash,
 		swapWords,
 		adding = $bindable(false)
 	}: {
 		setup: Setup | null;
+		catalog: Catalog;
+		/** Times and the swap date (setup.edit). */
 		canEdit: boolean;
+		/** Services, places and special services (services.edit). */
+		canShare: boolean;
 		flash: { ok?: boolean; message?: string } | null;
 		/** The swap date in the church's words ("Sun, Nov 29"), '' when none is set. */
 		swapWords: string;
@@ -43,10 +52,8 @@
 
 	// What the Sheet holds, as the form's fields.
 	const base = $derived<Record<SetupKey, string>>({
-		service1Name: setup?.services[0]?.name ?? '',
 		service1Before: setup?.services[0]?.before ?? '',
 		service1After: setup?.services[0]?.after ?? '',
-		service2Name: setup?.services[1]?.name ?? '',
 		service2Before: setup?.services[1]?.before ?? '',
 		service2After: setup?.services[1]?.after ?? '',
 		swapDate: setup?.swapDate ?? ''
@@ -68,10 +75,8 @@
 	});
 
 	const WORDS: Record<SetupKey, string> = {
-		service1Name: 'First service name',
 		service1Before: 'First service before the swap',
 		service1After: 'First service after the swap',
-		service2Name: 'Second service name',
 		service2Before: 'Second service before the swap',
 		service2After: 'Second service after the swap',
 		swapDate: 'Swap date'
@@ -94,7 +99,10 @@
 		editing = false;
 	}
 
-	const names = $derived(setup?.services.map((s) => s.name) ?? []);
+	const names = $derived(catalog.types.map((t) => t.name));
+	const places = $derived(catalog.places.filter((p) => !p.retired));
+	let sPlace = $state('');
+	let sOther = $state('');
 	let sBusy = $state(false);
 	let sDate = $state('');
 	let sName = $state('');
@@ -102,7 +110,7 @@
 	let sService = $state('0');
 	let sProblem = $state<{ field?: string; message: string } | null>(null);
 	const sErr = (f: string) => (sProblem?.field === f ? sProblem.message : null);
-	const sReady = $derived(!!(sDate && sName.trim()));
+	const sReady = $derived(!!(sDate && sName.trim() && (sPlace !== 'other' || sOther.trim())));
 
 	const leaders = $derived(splitCoordinators(setup?.coordinators));
 	const timesOf = (s: { before: string; after: string }) =>
@@ -124,31 +132,13 @@
 {:else}
 	<div class="dash">
 		<div class="s-6 m-12 col">
-			<SettingsGroup
-				id="services"
-				title="Sunday services"
-				sem="services"
-				tour="setup-services"
-				help="The names and times every Sunday on the Schedule uses."
-			>
-				{#snippet action()}
-					{#if canEdit}
-						<Button variant="secondary" size="sm" icon="edit" onclick={() => (editing = true)}>
-							Edit
-						</Button>
-					{/if}
-				{/snippet}
-				<SplitList flush label="Sunday services">
-					{#each setup.services as s, i (i)}
-						<SplitRow
-							term={s.name || 'No name yet'}
-							sub={i === 0 ? 'First service' : 'Second service'}
-						>
-							{timesOf(s)}
-						</SplitRow>
-					{/each}
-				</SplitList>
-			</SettingsGroup>
+			<ServicesPlaces
+				{setup}
+				{catalog}
+				{canShare}
+				canTimes={canEdit}
+				ontimes={() => (editing = true)}
+			/>
 
 			<SettingsGroup
 				id="swap"
@@ -186,18 +176,18 @@
 				{#if setup.specials.length}
 					<SplitList flush label="Special services">
 						{#each setup.specials as s (`${s.service}${s.when}${s.times}`)}
-							<SplitRow term={s.when} sub={s.service}>{s.times || 'No time given'}</SplitRow>
+							<SplitRow term={s.when} sub={serviceName(s.service)}>{s.times || 'No time given'}</SplitRow>
 						{/each}
 					</SplitList>
 				{:else}
 					<EmptyState title="No special services yet" icon="calendar" kind="first">
-						{#if canEdit}
+						{#if canShare}
 							Add one and it shows on the Schedule with its jobs open.
 						{:else}
 							A leader adds these here.
 						{/if}
 						{#snippet action()}
-							{#if canEdit}
+							{#if canShare}
 								<Button variant="secondary" icon="plus" onclick={() => (adding = true)}>
 									Add a special service
 								</Button>
@@ -230,7 +220,7 @@
 	{#if canEdit}
 		<Sheet
 			bind:open={editing}
-			title="Edit services and swap date"
+			title="Edit times and swap date"
 			subtitle="Nobody is emailed."
 			side="right"
 			size="tall"
@@ -265,16 +255,9 @@
 				/>
 				{#if problem && !problem.field}<Notice bad>{problem.message}</Notice>{/if}
 				<FieldGroup
-					label="First service"
-					hint="Times like 9:30 or 11:00 am. A name people on the Roster still serve under cannot be changed until they are moved."
+					label={setup.services[0]?.name}
+					hint="Times like 9:30 or 11:00 am."
 				>
-					<Field
-						label="Name"
-						id="su-name1"
-						name="service1Name"
-						bind:value={vals.service1Name}
-						error={err('service1Name')}
-					/>
 					<FieldRow>
 						<Field
 							label="Before the swap"
@@ -292,14 +275,7 @@
 						/>
 					</FieldRow>
 				</FieldGroup>
-				<FieldGroup label="Second service">
-					<Field
-						label="Name"
-						id="su-name2"
-						name="service2Name"
-						bind:value={vals.service2Name}
-						error={err('service2Name')}
-					/>
+				<FieldGroup label={setup.services[1]?.name ?? 'Second service'}>
 					<FieldRow>
 						<Field
 							label="Before the swap"
@@ -343,7 +319,9 @@
 				</Button>
 			{/snippet}
 		</Sheet>
+	{/if}
 
+	{#if canShare}
 		<Sheet
 			bind:open={adding}
 			title="Add a special service"
@@ -367,7 +345,7 @@
 					return async ({ update, result }) => {
 						await update({ reset: false });
 						if (result.type === 'success') {
-							sDate = sName = sTimes = '';
+							sDate = sName = sTimes = sPlace = sOther = '';
 							adding = false;
 						}
 						if (result.type === 'failure') {
@@ -416,6 +394,33 @@
 						bind:value={sService}
 						hint="The special service uses this service's jobs and checklists."
 					/>
+				</FieldGroup>
+				<FieldGroup label="Where">
+					<Field
+						label="Place"
+						id="sp-place"
+						name="place"
+						type="select"
+						options={[
+							{ value: '', label: 'Where that service meets' },
+							...places.map((p) => ({ value: p.id, label: p.name })),
+							{ value: 'other', label: 'Somewhere else' }
+						]}
+						bind:value={sPlace}
+						error={sErr('place')}
+					/>
+					{#if sPlace === 'other'}
+						<div transition:expand>
+							<Field
+								label="Where"
+								id="sp-other"
+								name="placeOther"
+								maxlength={40}
+								bind:value={sOther}
+								error={sErr('placeOther')}
+							/>
+						</div>
+					{/if}
 				</FieldGroup>
 			</form>
 			{#snippet footer()}

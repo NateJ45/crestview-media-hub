@@ -6,6 +6,7 @@
 	// column stays put while the dates scroll sideways in their own box (right edge fades,
 	// "More columns" from 720px). Read only. Each name has its avatar and, with `profiles`
 	// (team.directory), opens the person's profile. docs/DESIGN.md "Full rota grid".
+	import { serviceName } from '#lib/catalog.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { MoreColumns, PersonLink, StatusMark } from '#lib/components/ui/index.js';
 	import { edgeFade } from '#lib/edge-fade.js';
@@ -68,7 +69,9 @@
 	const JOB_TONES = ['sound', 'pp', 'stream', 'cam', 'photo', 'video'];
 	const SHORT: Record<string, string> = { ProPresenter: 'PP' };
 	const isJob = (p: RotaPart) => JOB_TONES.includes(p.tone);
-	const svcLetter = (s: string) => (s === 'Traditional' ? 'T' : s === 'Contemporary' ? 'C' : '');
+	// The first letter of the service's name today.
+	const svcLetter = (s: string) =>
+		s === 'Traditional' || s === 'Contemporary' ? serviceName(s).charAt(0).toUpperCase() : '';
 
 	// Only the jobs that appear get a legend chip.
 	const legendJobs = $derived(
@@ -98,7 +101,11 @@
 				<span class="gl" aria-hidden="true"><Icon name="book" size={14} /></span>Learning
 			</span>
 		{/if}
-		<span class="key"><b>T</b> Traditional <b>C</b> Contemporary</span>
+		<span class="key">
+			<b>{svcLetter('Traditional')}</b>
+			{serviceName('Traditional')} <b>{svcLetter('Contemporary')}</b>
+			{serviceName('Contemporary')}
+		</span>
 	</div>
 
 	<div class="wrap">
@@ -182,7 +189,7 @@
 														{#if svcLetter(x.service)}<b class="sv" aria-hidden="true">
 																{svcLetter(x.service)}
 															</b>{/if}
-														<span class="visually-hidden">{x.service}</span>
+														<span class="visually-hidden">{serviceName(x.service)}</span>
 														{SHORT[x.job] ?? x.job}
 														{#if SHORT[x.job]}<span class="visually-hidden">({x.job})</span>{/if}
 													</span>

@@ -2,6 +2,7 @@
 // Each one goes through `callAction`, which the hub answers itself (av-rota.ts). `by` is always
 // the signed-in rota name, never a form field. Pure builders validate first, so obvious junk is
 // never stored; the submit functions never throw.
+import { serviceName } from '#lib/catalog.js';
 import type { Action, ActionResult, Person, Service, Setup, Training } from '#lib/rota-types.js';
 import { longDate } from '#lib/team.js';
 import { addDays, audit } from './db.js';
@@ -298,7 +299,10 @@ export function problemServices(
 	specials: string[] = []
 ): string[] {
 	const names = setup?.services.map((s) => `${s.name} service`) ?? [];
-	const [a, b] = [names[0] ?? 'Traditional service', names[1] ?? 'Contemporary service'];
+	const [a, b] = [
+		names[0] ?? `${serviceName('Traditional')} service`,
+		names[1] ?? `${serviceName('Contemporary')} service`
+	];
 	return [a, b, 'Both services', ...specials, 'A special service', 'Not sure'];
 }
 

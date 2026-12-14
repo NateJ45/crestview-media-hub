@@ -4,6 +4,7 @@
 	// the usual order's first items; when this week's order of worship has come in, the tiles
 	// would be a guess, so it says so and leaves the items to the order page.
 	// docs/DESIGN.md "Cue grid and station tiles".
+	import { serviceName } from '#lib/catalog.js';
 	import Icon from '../Icon.svelte';
 	import CueTile from '../ui/CueTile.svelte';
 	import Button from '../ui/Button.svelte';
@@ -36,7 +37,7 @@
 	<header class="sh">
 		<h2><Icon name="list" size={18} stroke={2.3} />Schedule of service</h2>
 		<p class="svc">
-			{service}, {weekIn ? "this week's order is in" : 'the usual order'}
+			{serviceName(service)}, {weekIn ? "this week's order is in" : 'the usual order'}
 		</p>
 		<div class="go">
 			<Button variant="secondary" size="sm" {href} iconEnd="arrow-right">Full order</Button>

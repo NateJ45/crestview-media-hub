@@ -43,10 +43,16 @@ point here by name.
 
 ## Roster and Setup from the hub (built 2026-12-02)
 
-- Coordinators change the Roster and a few Setup cells: `/admin/roster` ("Add someone", and Edit per person: On rota status, last Sunday, email, services, most a month, gets the rota email) and `/admin/setup` (service names and times, the swap date, "Add a special service"). Capabilities `roster.edit` and `setup.edit` (coordinators and admins, never editors, church staff or worship roles). docs/REFERENCE.md "Roster and Setup edits".
+- Coordinators change the Roster and a few Setup cells: `/admin/roster` ("Add someone", and Edit per person: On rota status, last Sunday, email, services, most a month, gets the rota email) and `/admin/setup` (service times and the swap date; "Add a special service"). Capabilities `roster.edit` and `setup.edit` (coordinators and admins, never editors, church staff or worship roles); special services, service names and places are `services.edit` ("Places and services"). docs/REFERENCE.md "Roster and Setup edits".
 - Every change goes through `callAction` (`setRosterField`, `addRosterPerson`, `setSetupValue`, `addSpecialService`, `server/roster-setup.ts`), which `av-rota.ts` answers with one guarded write on `expected`. **Never write** a phone, the Roster notes, Setup C9 or C12 from here, and C10 (the AV leaders: who may sign in) changes only on Roles (`av-access.ts`, admins). The person is always `locals.rota`.
 - Taking someone off the rota asks about their jobs in the same sheet (`server/leaving.ts`): what to open is worked out on the server, each job is one `setSlot` through `callAction`, nothing is deleted, past Sundays stay. A new long free-text form uses `keepDraft` (`form-draft.ts`, docs/REFERENCE.md "Unsent words"), which never stores on a shared computer.
 - Nothing writes on a keystroke: one Save per sheet, only changed fields are sent, a stale or refused answer shows beside its field and "Save again" expects what the hub holds now. The audit log never keeps an email address or a full name. Tests use placeholder names only.
+
+## Places and services (built 2026-12-14)
+
+- A service is found by its permanent key, never its name: code and stored rows say `Traditional` / `Contemporary` (`trad`, `cont`); **everything a person reads** goes through `serviceName()` (`src/lib/catalog.ts`). Never print the code word, and never compare a display name.
+- Rooms come from the catalogue (`roomOf`, `roomFor`, `jobRoom`, `placeNames`): never a room name typed in code or copy (public copy uses `{rooms}`).
+- Places are retired, never deleted; writes only through `callAction` (`server/catalog.ts`) with a `catalogue_history` row. Every team's leaders may change them (`services.edit`). docs/REFERENCE.md "Places and services".
 
 ## Rota sync (built 2026-11-21)
 

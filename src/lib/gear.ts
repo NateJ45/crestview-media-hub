@@ -56,8 +56,6 @@ export const GEAR_STATE_WORDS: Record<GearState, string> = {
 	out: 'Out of action'
 };
 
-/** Rooms offered as suggestions; any short words are allowed. */
-export const GEAR_ROOMS = ['Main Sanctuary', 'Middle Sanctuary'] as const;
 
 export const GEAR_LIMITS = {
 	name: 60,

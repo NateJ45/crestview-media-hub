@@ -6,6 +6,7 @@
 	// tile). Layers so nothing blends into the wash: DESIGN.md "/my" next-shift card. The
 	// ways are there all week and after today's services end, when they point at the next Sunday.
 	// The answer is shared with the rows of "Your next Sundays" (`Answers`).
+	import { serviceName } from '#lib/catalog.js';
 	import { tick } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { busyEnhance } from '#lib/forms/enhance.js';
@@ -90,7 +91,7 @@
 		daysTo !== null && daysTo > 1 ? `In ${daysTo} days` : daysTo === 0 ? 'Today' : 'Tomorrow'
 	);
 	const jobLine = (j: MyJob) =>
-		`${j.service}${j.time ? ` ${nbTime(j.time)}` : ''}${j.also ? ` and ${nbTime(j.also)}` : ''}, ${j.room}`;
+		`${serviceName(j.service)}${j.time ? ` ${nbTime(j.time)}` : ''}${j.also ? ` and ${nbTime(j.also)}` : ''}, ${j.room}`;
 
 	// The answer swaps one button for another, so focus would fall to the top of the page: it
 	// moves to the replacement, and the toast's live region says what happened. Only when focus

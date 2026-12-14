@@ -2,6 +2,7 @@
 // for the JSON:API answers and the calm sentences built from them. Kept: position names, times,
 // room names and counts. Never a person's name, notes or giving. Tested in pco-extras.spec.ts.
 
+import { serviceName } from './catalog.js';
 type Row = {
 	id: string;
 	attributes: Record<string, unknown>;
@@ -153,7 +154,7 @@ export function planTimesLine(service: string, times: PlanTime[]): string {
 	const svc = times.filter((t) => t.kind === 'service').map((t) => clockOf(t.startsAt));
 	const reh = times.filter((t) => t.kind === 'rehearsal').map((t) => clockOf(t.startsAt));
 	const parts = [
-		...(svc.length ? [`${service} at ${svc.join(' and ')}`] : []),
+		...(svc.length ? [`${serviceName(service)} at ${svc.join(' and ')}`] : []),
 		...(reh.length ? [`rehearsal at ${reh.join(' and ')}`] : [])
 	];
 	return parts.length ? `Planning Center has ${parts.join(' and ')}` : '';

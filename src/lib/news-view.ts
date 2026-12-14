@@ -2,6 +2,7 @@
 // the filter, search and sort, the date groups ("This week", "Earlier this month", then months)
 // and a post's neighbours. The page reads ?view=, ?q= and ?sort= itself (viewParam), so none of
 // this runs on the server. No bindings.
+import { serviceName } from './catalog.js';
 import { audienceTeam, type Audience } from '#lib/announcements.js';
 
 export const NEWS_TZ = 'America/New_York';
@@ -29,7 +30,7 @@ export function audienceShort(a: Audience): string {
 	if (a === 'all') return 'Everyone';
 	if (a === 'worship') return 'Worship';
 	if (a === 'creative') return 'Creative';
-	if (a === 'Traditional' || a === 'Contemporary') return `${a} service`;
+	if (a === 'Traditional' || a === 'Contemporary') return `${serviceName(a)} service`;
 	return a;
 }
 

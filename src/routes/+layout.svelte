@@ -4,6 +4,7 @@
 	import { afterNavigate, beforeNavigate, onNavigate, replaceState } from '$app/navigation';
 	import { toast } from '#lib/toast.svelte.js';
 	import { shutWords } from '#lib/shut.js';
+	import { setCatalog } from '#lib/catalog.js';
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import UpdateNotice from '#lib/components/pwa/UpdateNotice.svelte';
@@ -27,7 +28,11 @@
 	import { setQuietBusy } from '#lib/quiet.js';
 	import type { LayoutProps } from './$types';
 
-	let { children }: LayoutProps = $props();
+	let { data, children }: LayoutProps = $props();
+	// The places and services' own words, set before anything below draws them (catalog.ts).
+	// svelte-ignore state_referenced_locally
+	setCatalog(data.catalog);
+	$effect.pre(() => setCatalog(data.catalog));
 
 	// Background refreshes of the frame hold off while a page is on its way (#lib/quiet.ts).
 	setQuietBusy(() => !!navigating.to);

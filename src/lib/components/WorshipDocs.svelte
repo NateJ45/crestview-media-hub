@@ -1,6 +1,7 @@
 <script lang="ts">
 	// "This week's worship documents" (CMS 9): the planner's files for one Sunday, per service.
 	// A PDF opens in the browser; a Word file downloads. A quiet note when none have come yet.
+	import { serviceName } from '#lib/catalog.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Badge, Card } from '#lib/components/ui/index.js';
 	import { kindName, receivedLabel, WORSHIP_SERVICES, type WorshipWeek } from '#lib/worship.js';
@@ -25,7 +26,9 @@
 	{#if any}
 		{#each WORSHIP_SERVICES.filter((s) => week.files[s].length) as s (s)}
 			<div class="svc">
-				<h3 class="svc-h"><Badge tone={s === 'Contemporary' ? 'svcC' : 'svcT'}>{s}</Badge></h3>
+				<h3 class="svc-h">
+					<Badge tone={s === 'Contemporary' ? 'svcC' : 'svcT'}>{serviceName(s)}</Badge>
+				</h3>
 				<ul class="files">
 					{#each week.files[s] as f (f.id)}
 						<li>

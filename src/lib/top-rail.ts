@@ -2,6 +2,7 @@
 // never a second menu. Everything it needs to decide lives here as pure functions so the words
 // and the per-role rules have tests. The server fills `RailData` once per layout load
 // (`#lib/server/rail.ts`), so the rail never changes shape after the page paints.
+import { serviceName } from './catalog.js';
 import { sundayShelved } from '#lib/sunday-shelf.js';
 import { can, type AnyRole } from './capabilities.js';
 import { inAdmin } from './admin-nav.js';
@@ -42,7 +43,7 @@ export function liveRailWords(l: RailLive): { word: string; readout: string; ari
 	return {
 		word: 'Live',
 		readout: `${l.item} of ${l.count}`,
-		aria: `${l.service} is live, item ${l.item} of ${l.count}`
+		aria: `${serviceName(l.service)} is live, item ${l.item} of ${l.count}`
 	};
 }
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// A checklist to read, opened from a search result for one of its steps. Ticking stays on
 	// your own checklist below. Each step has the id a result points at.
+	import { serviceName } from '#lib/catalog.js';
 	import type { Checklist } from '#lib/rota-types.js';
 	import Button from '../ui/Button.svelte';
 	import Card from '../ui/Card.svelte';
@@ -8,7 +9,7 @@
 	let { list }: { list: Checklist } = $props();
 </script>
 
-<Card title="{list.service} {list.role} checklist" sem="checklists" level={2}>
+<Card title="{serviceName(list.service)} {list.role} checklist" sem="checklists" level={2}>
 	<p>To read. Your own ticks are on your checklist below.</p>
 	<ol>
 		{#each list.steps as step, i (i)}

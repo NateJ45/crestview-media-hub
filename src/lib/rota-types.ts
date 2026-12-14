@@ -50,6 +50,8 @@ export const NOT_NEEDED = '—';
 export type Slots = Record<ServiceSlotKey, string> & Partial<Record<CreativeSlotKey, string>>;
 
 export interface SetupService {
+	/** Which service this is, whatever it is called; absent on a copy never renamed. */
+	key?: 'Traditional' | 'Contemporary';
 	name: string;
 	short: string;
 	before: string;
@@ -96,6 +98,9 @@ export interface Service {
 	id: string;
 	date: string;
 	special: boolean;
+	/** A special service's own place (saved id, or typed words); absent on a regular row. */
+	placeId?: string;
+	placeOther?: string;
 	note: string;
 	slots: Slots;
 	away: string[];
@@ -271,6 +276,23 @@ export type Action =
 			name: string;
 			times?: string;
 			service?: 0 | 1;
+			/** Its own place: a saved place's id, or words typed once. Neither: the service's. */
+			place?: string;
+			placeOther?: string;
+	  }
+	| { action: 'addPlace'; by: string; name: string }
+	| { action: 'renamePlace'; by: string; id: string; name: string; expected?: string }
+	| { action: 'movePlace'; by: string; id: string; dir: -1 | 1 }
+	| { action: 'retirePlace'; by: string; id: string; retired: boolean }
+	| {
+			/** A service's name, usual place and livestream; `version` is what the form showed. */
+			action: 'setServiceType';
+			by: string;
+			key: string;
+			version: number;
+			name: string;
+			placeId: string;
+			streamed: boolean;
 	  }
 	| {
 			/** Contract 1.9: one Draft Rota cell (a service job, standby or learning). */
@@ -342,10 +364,8 @@ export type ActionReason =
 
 /** The Setup values setSetupValue may change (contract 1.8). */
 export type SetupKey =
-	| 'service1Name'
 	| 'service1Before'
 	| 'service1After'
-	| 'service2Name'
 	| 'service2Before'
 	| 'service2After'
 	| 'swapDate';

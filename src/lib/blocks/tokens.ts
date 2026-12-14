@@ -2,9 +2,11 @@
 // request (times from the rota, which job needs people): it holds a token like
 // {streamTimes}, replaced at render time from page data. Only these names are tokens;
 // any other {braces} are left as they are.
+import { serviceName } from '#lib/catalog.js';
 export const TOKENS = {
-	streamTimes:
-		'Both services and their times, e.g. "Contemporary at 9:00 and Traditional at 11:00"',
+	get streamTimes() {
+		return `Both services and their times, e.g. "${serviceName('Contemporary')} at 9:00 and ${serviceName('Traditional')} at 11:00"`;
+	},
 	liveTime: 'The time of the streamed service',
 	rooms:
 		'The rooms the services are in, e.g. "Main Sanctuary" (they come from Rota setup, never typed here)',

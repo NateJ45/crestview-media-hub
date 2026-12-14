@@ -3,6 +3,7 @@
 // fix a wrong file (worship.manage): archive or bring back, move to another Sunday, service or kind, read again,
 // read every file again, and add a file by hand (the week the email did not arrive).
 // Every action checks the capability itself (layout guards do not cover form actions).
+import { serviceName } from '#lib/catalog.js';
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
@@ -178,7 +179,7 @@ export const actions: Actions = {
 			});
 		const what = r.parsed ? 'Its items were read.' : r.text ? 'Its words were read.' : '';
 		return {
-			done: `${r.replaced ? 'Replaced' : 'Added'} for ${longDate(r.sunday)}, ${r.service}. ${
+			done: `${r.replaced ? 'Replaced' : 'Added'} for ${longDate(r.sunday)}, ${serviceName(r.service)}. ${
 				what || 'Its words could not be read, so the order page shows the file itself.'
 			}`
 		};

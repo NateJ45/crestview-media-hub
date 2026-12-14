@@ -5,6 +5,7 @@
 // guarded on the name it held, so an open job reaches Needs you like any other. Only jobs are
 // emptied: nothing is deleted, past Sundays are never touched, and what they did stays. The
 // person taken off is not emailed about it (sunday-mail.ts).
+import { serviceName } from '#lib/catalog.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { SLOT_KEYS, type SlotKey } from '#lib/rota-types.js';
 import { addDays, audit, servicesInRange, todayIso } from './db.js';
@@ -42,7 +43,7 @@ export async function futureJobs(
 				id: s.id,
 				date: s.date,
 				slot,
-				job: `${info.job}, ${info.service}`,
+				job: `${info.job}, ${serviceName(info.service)}`,
 				held
 			});
 		}

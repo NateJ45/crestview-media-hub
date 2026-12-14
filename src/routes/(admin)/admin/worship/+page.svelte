@@ -3,6 +3,7 @@
 	// move a file to another Sunday, service or kind (side panel), or archive or re-read it
 	// (the "More" menu). Archive and Read again are plain form actions sent from the menu.
 	// "Add a file" (side panel) stores a file by hand through the same import as the email.
+	import { serviceName } from '#lib/catalog.js';
 	import { applyAction, deserialize, enhance } from '$app/forms';
 	import { rise } from '#lib/motion.js';
 	import { invalidateAll } from '$app/navigation';
@@ -49,6 +50,7 @@
 			key: 'service',
 			label: 'Service',
 			type: 'chip',
+			value: (f) => serviceName(f.service),
 			tone: (f) => (f.service === 'Contemporary' ? 'svcC' : 'svcT')
 		},
 		{
@@ -246,7 +248,7 @@
 				type="select"
 				name="service"
 				bind:value={moveService}
-				options={WORSHIP_SERVICES.map((s) => ({ value: s, label: s }))}
+				options={WORSHIP_SERVICES.map((s) => ({ value: s, label: serviceName(s) }))}
 			/>
 			<Field
 				id="mv-kind"
@@ -301,7 +303,7 @@
 				type="select"
 				name="service"
 				bind:value={addService}
-				options={[FROM_FILE, ...WORSHIP_SERVICES.map((s) => ({ value: s, label: s }))]}
+				options={[FROM_FILE, ...WORSHIP_SERVICES.map((s) => ({ value: s, label: serviceName(s) }))]}
 			/>
 			<Field
 				id="add-kind"

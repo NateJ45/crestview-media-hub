@@ -1,6 +1,7 @@
 // The stream report, pure parts (docs/REFERENCE.md "Stream report"): the platforms, how a row reads, the
 // sentences and the weekly trend. Counts and words only. Never a viewer name or comment text.
 
+import { serviceName } from './catalog.js';
 export const PLATFORMS = ['youtube', 'subsplash', 'facebook', 'other'] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
@@ -92,7 +93,7 @@ export function streamSentence(rows: readonly StreamRow[]): string {
 		if (r.views7d !== null) bits.push(`${r.views7d} after a week`);
 		if (r.avgWatchSeconds !== null) bits.push(`${watchWords(r.avgWatchSeconds)} average watch`);
 		if (!bits.length) continue;
-		const who = [r.service, PLATFORM_WORDS[r.platform]].filter(Boolean).join(', ');
+		const who = [serviceName(r.service), PLATFORM_WORDS[r.platform]].filter(Boolean).join(', ');
 		parts.push(`${who}: ${bits.join(', ')}.`);
 	}
 	return parts.join(' ');

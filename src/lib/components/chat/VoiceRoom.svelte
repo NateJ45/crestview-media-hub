@@ -3,6 +3,7 @@
 	// rooms"): the call's tiles and dock, with the room's messages beside them from 1024px (the
 	// room itself, embedded). On a phone the call fills the screen and "Messages" folds back to the
 	// room, whose bar over the composer brings the call back. Otherwise it is the room as always.
+	import { serviceName } from '#lib/catalog.js';
 	import { onMount, type ComponentProps } from 'svelte';
 	import ChatRoom from './ChatRoom.svelte';
 	import VoiceStage from './VoiceStage.svelte';
@@ -12,7 +13,7 @@
 	let { room, sunday = null }: { room: Props['room']; sunday?: Props['sunday'] } = $props();
 
 	const stage = $derived(voice.room === room.id && voice.stageOpen);
-	const label = $derived(sunday ? `${sunday.ticket.service} crew` : room.label);
+	const label = $derived(sunday ? `${serviceName(sunday.ticket.service)} crew` : room.label);
 	let wide = $state(false);
 	onMount(() => {
 		const q = window.matchMedia('(min-width: 1024px)');

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { serviceName } from '#lib/catalog.js';
 	// Me: availability, away dates and the quarterly check-in. One Save per card; nothing writes on a
 	// keystroke. "Check-in due" is a calm note, never red.
 	import { enhance } from '$app/forms';
@@ -56,7 +57,7 @@
 					id="me-services"
 					name="services"
 					label="Which services"
-					hint="For example: Contemporary only."
+					hint="For example: {serviceName('Contemporary')} only."
 					value={data.me?.services ?? ''}
 					max={30}
 				/>

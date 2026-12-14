@@ -1,5 +1,6 @@
 // In-app problem report ("something went wrong on Sunday").
 // Off (404) unless FORMS_IN_APP is "on". Any rota person may send one; `by` is the session.
+import { serviceName } from '#lib/catalog.js';
 import { currentService, dayServices, specialName } from '#lib/day-services.js';
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
@@ -37,7 +38,9 @@ async function context() {
 			todays.filter((r) => r.special).map((r) => specialName(r.note))
 		),
 		today:
-			now && row ? { day: row.id, service: now.special ? now.name : `${now.name} service` } : null
+			now && row
+				? { day: row.id, service: now.special ? now.name : `${serviceName(now.name)} service` }
+				: null
 	};
 }
 

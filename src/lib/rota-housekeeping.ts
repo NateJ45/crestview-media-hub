@@ -1,6 +1,7 @@
 // The Sheet's Monday jobs (`mondayHousekeeping_`), worked out from the hub's copy of the rota
 // (docs/REFERENCE.md "Housekeeping", AV rota step A6). Pure: it plans and never writes.
 // server/av-housekeeping.ts runs it; av-rota.ts does the writing.
+import { serviceName } from './catalog.js';
 import { pastLeavers } from '#lib/leavers.js';
 import { fits } from '#lib/rota-draft.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
@@ -156,9 +157,9 @@ export function planHousekeeping(state: HkState, today: string): HkPlan {
 			const mark = (state.marks.get(`${p.full.trim()}|${JOB_KEY[info.job]}`) ?? '').trim();
 			const why =
 				fit === 'backup'
-					? `${service} is only an emergency backup for them`
+					? `${serviceName(service)} is only an emergency backup for them`
 					: fit === 'no'
-						? `they do not serve at ${service}`
+						? `they do not serve at ${serviceName(service)}`
 						: /^train/i.test(mark)
 							? ''
 							: `they are not trained for ${info.job}`;

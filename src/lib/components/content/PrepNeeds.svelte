@@ -10,6 +10,7 @@
 	// "Add what we need" in the header opens the sheet for any coming Sunday. "Add the usual
 	// four" is offered while a Sunday has fewer than four things, so a full week keeps one add.
 	// On a phone a thing's status and Edit share one line, and Remove waits in the sheet.
+	import { serviceName } from '#lib/catalog.js';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { postAction } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -215,7 +216,7 @@
 												<strong>{n.what}</strong>
 												<span class="meta">
 													{n.from ? `From ${n.from}` : 'From anyone'}{n.service
-														? `, ${n.service}`
+														? `, ${serviceName(n.service)}`
 														: ''}, due {dueWords(n.dueAt)}
 													{#if soon}<StatusChip
 															label="Within a day"
@@ -225,7 +226,7 @@
 												</span>
 											</div>
 											<span class="cell">{n.from || 'Anyone'}</span>
-											<span class="cell">{n.service || 'Every service'}</span>
+											<span class="cell">{serviceName(n.service) || 'Every service'}</span>
 											<span class="cell due">
 												{dueWords(n.dueAt)}
 												{#if soon}<StatusChip
@@ -348,7 +349,7 @@
 				type="select"
 				options={[
 					{ value: '', label: 'Every service' },
-					...serviceChoices.map((c) => ({ value: c, label: c }))
+					...serviceChoices.map((c) => ({ value: c, label: serviceName(c) }))
 				]}
 				bind:value={service}
 			/>

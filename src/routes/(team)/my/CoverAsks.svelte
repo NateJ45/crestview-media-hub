@@ -4,6 +4,7 @@
 	// Nothing here is emailed. Each ask carries what someone needs to decide (service and time,
 	// arrive by, the room, who is already on), the day it runs until (a fixed date, never time
 	// left), and two equal answers side by side (stacked where they cannot share a line).
+	import { serviceName } from '#lib/catalog.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { invalidate } from '$app/navigation';
 	import Icon from '#lib/components/Icon.svelte';
@@ -46,7 +47,7 @@
 		[
 			r.special && r.note
 				? r.note
-				: `${r.service}${r.time ? `, ${r.service === 'Both services' ? 'from ' : ''}${nb(r.time)}` : ''}`,
+				: `${serviceName(r.service)}${r.time ? `, ${r.service === 'Both services' ? 'from ' : ''}${nb(r.time)}` : ''}`,
 			r.arrive ? `Arrive by ${nb(r.arrive)}` : '',
 			r.room
 		].filter(Boolean);

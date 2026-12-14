@@ -14,6 +14,7 @@
 	// its open and unread rooms.
 	// A + on a category heading opens "Create a room", only where this person may make one (the
 	// server's `mayCreate`; `createRoom` re-checks). The person's own panel sits at the foot.
+	import { serviceName } from '#lib/catalog.js';
 	import { tick, type Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
@@ -238,12 +239,12 @@
 		data-rail-mention={at > 0 ? '' : undefined}
 		href={roomHref(r.id)}
 		aria-current={current(r.id) ? 'page' : undefined}
-		use:contextMenu={() => roomMenu(r, r.sunday?.service ?? r.ask?.who ?? r.label)}
+		use:contextMenu={() => roomMenu(r, serviceName(r.sunday?.service ?? r.ask?.who ?? r.label))}
 	>
 		<span class="glyph" aria-hidden="true"><Icon name={glyph(r)} size={18} /></span>
 		{#if r.sunday}
 			<span class="name two">
-				<span class="svc">{r.sunday.service}</span>
+				<span class="svc">{serviceName(r.sunday.service)}</span>
 				<span class="when">{crewWhen(r.sunday)}</span>
 			</span>
 		{:else if r.ask}

@@ -2,6 +2,7 @@
 // the screen and the tests share them: a new section with today's empty fields, moving and
 // removing, a row's first words, every picture a page uses, and validatePageMeta's problems
 // turned into plain words next to the field they belong to. DESIGN.md "Page editor".
+import { serviceName } from '#lib/catalog.js';
 import { BAND_JOB_WORDS, isBandJob } from '#lib/band-jobs.js';
 import { inlinePlain } from './inline';
 import { BLOCKS, type Field } from './registry';
@@ -257,7 +258,9 @@ export const CHOICE_WORDS: Record<string, string> = {
 	cam: 'Camera',
 	video: 'Video',
 	team: 'The whole team',
-	svcC: 'Blue (the Contemporary colour)',
+	get svcC() {
+		return `Blue (the ${serviceName('Contemporary')} colour)`;
+	},
 	's-3 m-6': 'A quarter of the width',
 	's-4 m-6': 'A third of the width',
 	's-5 m-12': 'Just under half',

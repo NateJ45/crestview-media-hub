@@ -6,6 +6,7 @@
 	// messages: never a pulse, never a sound, never red. The feed is ours, so the count follows the
 	// socket nudge while the sheet is shut; the room inside reuses it (`shared`). Threads stay in
 	// the full room, so the sheet never opens a second overlay.
+	import { serviceName } from '#lib/catalog.js';
 	import { onDestroy, onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { Feed } from '#lib/chat-client.svelte.js';
@@ -73,7 +74,13 @@
 		</Button>
 	</span>
 
-	<Sheet bind:open title="{crew} crew" side="right" size="tall" closeLabel="Back to the cues">
+	<Sheet
+		bind:open
+		title="{serviceName(crew)} crew"
+		side="right"
+		size="tall"
+		closeLabel="Back to the cues"
+	>
 		<div class="room" data-hold-moments>
 			<ChatRoom {room} shared={feed} embedded />
 		</div>

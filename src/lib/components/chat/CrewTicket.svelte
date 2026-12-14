@@ -5,6 +5,7 @@
 	// fault or a live state, so the lamp is the accent while open and the quiet grey after.
 	// The phase comes from `crewRoomPhase` (service-day.ts) through the page; nothing here reads
 	// a clock.
+	import { serviceName } from '#lib/catalog.js';
 	import type { CrewTicket } from '#lib/chat-crew.js';
 	import { PHASE_WORDS } from '#lib/chat-crew.js';
 	import { changed } from '#lib/motion.js';
@@ -17,14 +18,18 @@
 	const phase = $derived(ticket.phase === 'early' ? 'open' : ticket.phase);
 </script>
 
-<div class="ticket" role="group" aria-label="{ticket.service} service, {ticket.dateWords}">
+<div
+	class="ticket"
+	role="group"
+	aria-label="{serviceName(ticket.service)} service, {ticket.dateWords}"
+>
 	<div class="stub" aria-hidden="true">
 		<span class="mon">{tile.month}</span>
 		<span class="day">{tile.day}</span>
 	</div>
 	<div class="body">
 		<div class="top">
-			<p class="svc">{ticket.service}</p>
+			<p class="svc">{serviceName(ticket.service)}</p>
 			<span class="lamp {phase}" use:changed>
 				<span class="mark" aria-hidden="true"></span>{PHASE_WORDS[phase]}
 			</span>

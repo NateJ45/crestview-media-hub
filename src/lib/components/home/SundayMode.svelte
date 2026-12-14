@@ -6,6 +6,7 @@
 	// service lamp, the live Now panel and the help sheet. The blocks and their order come from
 	// `sundayBlocks` (src/lib/home/sunday/blocks.ts); this only draws them. Lamps carry a word,
 	// only live things pulse, "Not here yet" is neutral, and nothing here uses GSAP.
+	import { serviceName } from '#lib/catalog.js';
 	import { invalidate } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
 	import Icon from '../Icon.svelte';
@@ -107,7 +108,7 @@
 										>
 											<span class="time">{j.time ? timeWords(j.time) : 'See the notes'}</span>
 											<span class="sub">{j.room}</span>
-											<span class="sub">{j.service}</span>
+											<span class="sub">{serviceName(j.service)}</span>
 										</CueTile>
 									</li>
 								{/each}
@@ -190,9 +191,9 @@
 						<Card label="Who is on" title="Who's on today" pad="md">
 							<div class="svcs">
 								{#each b.services as s (s.name)}
-									<section aria-label={s.name}>
+									<section aria-label={serviceName(s.name)}>
 										<h3 class="sub">
-											{s.name}{s.time ? `, ${timeWords(s.time)}` : ''}
+											{serviceName(s.name)}{s.time ? `, ${timeWords(s.time)}` : ''}
 										</h3>
 										<p class="names">
 											{s.people.map((p) => `${p.name} (${p.role})`).join(', ') || 'Nobody yet'}
@@ -213,7 +214,7 @@
 									<Avatar name={p.name} size={32} />
 									<span class="with-words">
 										<span class="with-name">{p.name}</span>
-										<span class="with-role">{p.role}, {p.service}</span>
+										<span class="with-role">{p.role}, {serviceName(p.service)}</span>
 									</span>
 								</li>
 							{/each}
@@ -302,7 +303,7 @@
 							<Button variant="secondary" href="/admin" icon="list">Open Today</Button>
 							{#if !sundayShelved('live-run')}
 								<Button variant="secondary" href="/admin/live" icon="live">
-									{b.run ? `Calling ${b.run.service}` : 'Call the service'}
+									{b.run ? `Calling ${serviceName(b.run.service)}` : 'Call the service'}
 								</Button>
 							{/if}
 						</div>

@@ -5,6 +5,7 @@
 //
 // Never invent items: every item here is a heading found in the document. Cues come from the
 // usual order's matching item, and an item with no match simply has none.
+import { serviceNamed } from './catalog.js';
 import { ORDERS, type Cues, type ItemKind, type ServiceOrder } from './content/order.js';
 import { defaultOrder } from './order-doc.js';
 import type { Setup } from './rota-types.js';
@@ -203,7 +204,7 @@ function timeIn(name: string): string | null {
 function serviceWord(text: string): ServiceName | null {
 	if (/contemporary/i.test(text)) return 'Contemporary';
 	if (/traditional/i.test(text)) return 'Traditional';
-	return null;
+	return serviceNamed(text);
 }
 
 /**

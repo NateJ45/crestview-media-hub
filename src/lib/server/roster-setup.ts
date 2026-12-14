@@ -270,7 +270,63 @@ export async function runSetupEdit(
 	return { ok: true, message: `Saved: ${sent.join(', ').toLowerCase()}.` };
 }
 
-/** "Add a special service": a day, a name, times; `service` is 0 or 1 (whose room). */
+/** One service's name, usual place and livestream (Rota setup, "Services"). */
+export async function runServiceType(
+	form: FormData,
+	by: string,
+	deps: RosterDeps
+): Promise<RosterOutcome> {
+	const key = text(form, 'key');
+	const version = Number(text(form, 'version'));
+	const name = text(form, 'name');
+	const placeId = text(form, 'place');
+	const streamed = form.has('streamed');
+	if (!name) return bad('Give the service a name.', 'name');
+	const r = await send(
+		deps,
+		by,
+		{ action: 'setServiceType', by, key, version, name, placeId, streamed },
+		{ key, name, place: placeId, streamed },
+		'This service',
+		'name'
+	);
+	if (!r.ok) return r;
+	await refreshQuietly(deps);
+	return { ok: true, message: `Saved ${name}.` };
+}
+
+/** The places list: `op` is add, rename, up, down, retire or restore. */
+export async function runPlace(
+	form: FormData,
+	by: string,
+	deps: RosterDeps
+): Promise<RosterOutcome> {
+	const op = text(form, 'op');
+	const id = text(form, 'id');
+	const name = text(form, 'name');
+	const expected = text(form, 'expected');
+	let action: Action;
+	let done: string;
+	if (op === 'add') {
+		action = { action: 'addPlace', by, name };
+		done = `${name} is in the list.`;
+	} else if (op === 'rename') {
+		action = { action: 'renamePlace', by, id, name, expected };
+		done = `Renamed to ${name}.`;
+	} else if (op === 'up' || op === 'down') {
+		action = { action: 'movePlace', by, id, dir: op === 'up' ? -1 : 1 };
+		done = 'Moved.';
+	} else if (op === 'retire' || op === 'restore') {
+		action = { action: 'retirePlace', by, id, retired: op === 'retire' };
+		done = op === 'retire' ? 'No longer used. Older entries keep it.' : 'Back in the list.';
+	} else return bad('Nothing to do.');
+	const r = await send(deps, by, action, { op, id, name }, 'This place', 'name');
+	if (!r.ok) return r;
+	await refreshQuietly(deps);
+	return { ok: true, message: done };
+}
+
+/** "Add a special service": a day, a name, times; `service` is 0 or 1 (whose jobs). */
 export async function runAddSpecial(
 	form: FormData,
 	by: string,
@@ -280,14 +336,28 @@ export async function runAddSpecial(
 	const name = text(form, 'name');
 	const times = text(form, 'times');
 	const service = text(form, 'service') === '1' ? 1 : 0;
+	// '' = where that service meets, `other` = words typed here, anything else a saved place.
+	const picked = text(form, 'place');
+	const placeOther = picked === 'other' ? text(form, 'placeOther') : '';
+	const place = picked === 'other' ? '' : picked;
+	if (picked === 'other' && !placeOther) return bad('Say where it is.', 'placeOther');
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return bad('Pick the day.', 'date');
 	if (name.length < 2) return bad('Add a name for the service.', 'name');
 	if (name.length > 40 || times.length > 80) return bad('That is too long.', 'name');
 	const r = await send(
 		deps,
 		by,
-		{ action: 'addSpecialService', by, date, name, ...(times ? { times } : {}), service },
-		{ date, name, times, service },
+		{
+			action: 'addSpecialService',
+			by,
+			date,
+			name,
+			...(times ? { times } : {}),
+			service,
+			...(place ? { place } : {}),
+			...(placeOther ? { placeOther } : {})
+		},
+		{ date, name, times, service, ...(picked ? { place: placeOther || place } : {}) },
 		'Special service',
 		'name'
 	);

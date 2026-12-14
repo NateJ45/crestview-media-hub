@@ -2,6 +2,7 @@
 // preheader, html, text } out. /admin/emails previews them and the hub's own Friday reminder (friday-mail.ts) sends the Friday one. They are
 // drawn with the one email design system (email-kit.ts, docs/DESIGN.md "Emails"), so a preview
 // looks exactly like what is sent.
+import { serviceName } from '#lib/catalog.js';
 import { OPEN_JOBS_PATH } from './hub-paths.js';
 import type { MyJob } from './team-sundays.js';
 import {
@@ -92,7 +93,7 @@ export interface PreviewRow {
 function timesLine(row: PreviewRow): string {
 	return row.times
 		.filter((x) => x.time)
-		.map((x) => `${x.service} ${clock(x.time)}`)
+		.map((x) => `${serviceName(x.service)} ${clock(x.time)}`)
 		.join(', ');
 }
 

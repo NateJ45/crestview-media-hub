@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The coordinator's recap of one Sunday: the gathered facts on a board, then their own words,
 	// the viewer number they type, and the choice to publish it as team news or keep it private.
+	import { serviceName } from '#lib/catalog.js';
 	import { enhance } from '$app/forms';
 	import Icon from '../Icon.svelte';
 	import ThanksButton from '../thanks/ThanksButton.svelte';
@@ -118,7 +119,7 @@
 					{#each d.served as p (p.person)}
 						<li>
 							<strong>{firstName(p.person)}</strong>
-							<span>{p.jobs.map((j) => `${j.role}, ${j.service}`).join('; ')}</span>
+							<span>{p.jobs.map((j) => `${j.role}, ${serviceName(j.service)}`).join('; ')}</span>
 							{#if p.confirmed}<Badge tone="info">Confirmed</Badge>{:else}<Badge tone="neutral">
 									No reply
 								</Badge>{/if}

@@ -13,6 +13,7 @@
 	// for them only) gets an Edit switch (?edit=1, read here, never in the load) that swaps the
 	// read-only views for the Schedule desk (ScheduleDesk: cells, gaps, warnings, Undo), posting
 	// to this page's own actions. Outside edit mode the page is exactly the volunteers' view.
+	import { serviceName } from '#lib/catalog.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { shortDate } from '#lib/team.js';
@@ -95,7 +96,7 @@
 		if (!mine.length) return '';
 		const one = (d: (typeof mine)[number]) =>
 			`${shortDate(d.date)} (${d.parts
-				.map((p) => (p.service ? `${p.job}, ${p.service}` : p.job))
+				.map((p) => (p.service ? `${p.job}, ${serviceName(p.service)}` : p.job))
 				.join('; ')})`;
 		return `You're next on ${mine.map(one).join(' and ')}.`;
 	});

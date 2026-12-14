@@ -60,7 +60,6 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 				}))
 			])
 		),
-		serviceNames: meta?.setup?.services.map((s) => s.name) ?? [],
 		choices: {
 			services: meta?.choices?.services ?? ['Both'],
 			maxPerMonth: meta?.choices?.maxPerMonth ?? ['1', '2', '3', '4', '5']

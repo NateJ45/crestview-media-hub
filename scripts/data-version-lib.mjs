@@ -14,7 +14,10 @@ export const SHARED_TABLES = [
 	'checklists',
 	'meta',
 	'av_leaders',
-	'av_access'
+	'av_access',
+	// Places and services (catalog.ts): church settings, no person's own rows.
+	'places',
+	'service_types'
 ];
 
 /** One statement per table: raises its data_version counter, creating the row the first time. */

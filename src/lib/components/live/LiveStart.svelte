@@ -1,6 +1,7 @@
 <script lang="ts">
 	// "Call the service", for whoever holds `live.call`, on the day: one button per service not
 	// finished, behind a confirm, with the pre-flight line as a reminder (never a block).
+	import { serviceName } from '#lib/catalog.js';
 	import Button from '../ui/Button.svelte';
 	import Sheet from '../ui/Sheet.svelte';
 	import { withAmPm } from '#lib/team.js';
@@ -20,7 +21,7 @@
 	let open = $state(false);
 
 	const name = (s: (typeof services)[number]) =>
-		s.time ? `${withAmPm(s.time)} ${s.service}` : s.service;
+		s.time ? `${withAmPm(s.time)} ${serviceName(s.service)}` : serviceName(s.service);
 
 	async function start() {
 		if (!asking) return;

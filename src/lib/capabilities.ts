@@ -137,8 +137,16 @@ export const CAPABILITIES = {
 	'rota.edit': ['lead', 'admin'],
 	/** Add people to the Roster and change their status, last date, email, services and monthly limit (contract 1.8). Never phones. */
 	'roster.edit': ['lead', 'admin'],
-	/** Change the services' names and times, the swap date, and add a special service (contract 1.8). Never the coordinators. */
+	/** Change the services' times and the swap date (contract 1.8). Never the coordinators. */
 	'setup.edit': ['coordinator', 'admin'],
+	/** Open Rota setup for the parts every team shares (services and places), read only. */
+	'services.read': ['leader', 'worship:lead', 'admin', 'pastor'],
+	/**
+	 * The shared service details (docs/FLEXIBLE-SERVICES-PLAN.md decision 3): the places, each
+	 * service's name, usual place and livestream, and adding a special service. Every team's
+	 * leaders. Times and the swap date stay setup.edit.
+	 */
+	'services.edit': ['leader', 'worship:lead', 'admin'],
 	/** The "Try a Sunday" enquiries (real contact details). */
 	'enquiries.read': ['lead', 'admin', 'pastor'],
 	'report.read': ['coordinator', 'admin', 'viewer', 'pastor'],

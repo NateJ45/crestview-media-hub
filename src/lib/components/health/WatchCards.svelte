@@ -2,6 +2,7 @@
 	// Three things worth a look (docs/REFERENCE.md "Rota health"): jobs with fewer than three people able to
 	// do them alone, anyone down for more Sundays than is fair or than they asked, and what the
 	// draft rota helper could not fill. Coordinators only (health.read).
+	import { serviceName } from '#lib/catalog.js';
 	import { Button, Card, JobCell, ListRow, Sheet } from '#lib/components/ui/index.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import DecisionForm from './DecisionForm.svelte';
@@ -144,13 +145,16 @@
 	{:else}
 		<ul class="ui-list">
 			{#each unfilled.slice(0, SHOWN) as u (u.date + u.service + u.job)}
-				<ListRow title="{fmtDay(u.date)}: {u.service} {u.job}" meta={u.why}>
+				<ListRow title="{fmtDay(u.date)}: {serviceName(u.service)} {u.job}" meta={u.why}>
 					{#snippet trailing()}
 						<Button
 							variant="quiet"
 							size="sm"
 							onclick={() =>
-								note(`${fmtDay(u.date)}: ${u.service} ${u.job} has nobody who fits`, u.why)}
+								note(
+									`${fmtDay(u.date)}: ${serviceName(u.service)} ${u.job} has nobody who fits`,
+									u.why
+								)}
 						>
 							Note a decision<span class="visually-hidden">: {fmtDay(u.date)} {u.job}</span>
 						</Button>

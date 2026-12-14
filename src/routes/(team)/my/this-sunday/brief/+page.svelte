@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Creative Sunday brief: times and who is on, the shoots and their shot spots, the field
 	// cards, where to upload and by when. DESIGN.md "Creative home and Sunday brief".
+	import { serviceName } from '#lib/catalog.js';
 	import { Card, EmptyState, ListRow, PageHeader } from '#lib/components/ui/index.js';
 	import { shortDate } from '#lib/team.js';
 	import { spotMapHref } from '#lib/shot-spots.js';
@@ -30,7 +31,7 @@
 		<Card title="Times and who is on" pad="flush">
 			<ul class="ui-list">
 				{#each b.times as t (t.name)}
-					<ListRow sem="services" title={`${t.name} service`} meta={t.time} />
+					<ListRow sem="services" title={`${serviceName(t.name)} service`} meta={t.time} />
 				{/each}
 				{#if b.note}<ListRow sem="services" title="Special service" meta={b.note} />{/if}
 				{#each crew as c (c.job)}

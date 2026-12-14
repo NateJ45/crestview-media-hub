@@ -3,6 +3,7 @@
 	// It posts to /my/cant-make-it (works without scripts); with scripts it stays in place.
 	// In the Sheet the Sheet owns the heading and Close; on the page the page owns the h1.
 	// It emails the coordinators, so it never offers an Undo.
+	import { serviceName } from '#lib/catalog.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, Field, FormLayout } from '#lib/components/ui/index.js';
@@ -60,7 +61,7 @@
 		card.special && card.note
 			? card.note
 			: card.jobs
-					.map((j) => `${j.service}${j.time ? `, ${withAmPm(j.time)}` : ''}`)
+					.map((j) => `${serviceName(j.service)}${j.time ? `, ${withAmPm(j.time)}` : ''}`)
 					.filter((v, i, a) => a.indexOf(v) === i)
 					.join('; ')
 	);

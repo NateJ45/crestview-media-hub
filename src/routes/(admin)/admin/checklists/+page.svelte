@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { serviceName } from '#lib/catalog.js';
 	import { CONTENT_STATE } from '#lib/semantics.js';
 	// Checklists: one toolbar (the services as counted views, then a search) over a table with
 	// one row per service and job: where it stands (live, unpublished changes or draft), its
@@ -34,7 +35,7 @@
 		data.slots.filter(
 			(c) =>
 				(view === 'all' || c.service === view) &&
-				(!q || `${c.service} ${c.role}`.toLowerCase().includes(q))
+				(!q || `${serviceName(c.service)} ${c.role}`.toLowerCase().includes(q))
 		)
 	);
 	function clear() {
@@ -43,7 +44,7 @@
 	}
 	const columns: Column<Row>[] = [
 		{ key: 'role', label: 'Job', type: 'job', job: (c) => jobs[c.role as keyof typeof jobs] },
-		{ key: 'service', label: 'Service', role: 'secondary' },
+		{ key: 'service', label: 'Service', role: 'secondary', value: (c) => serviceName(c.service) },
 		{
 			key: 'state',
 			label: 'For volunteers',
@@ -85,7 +86,7 @@
 			/>
 			{#each services as sv (sv)}
 				<Chip
-					label={sv}
+					label={serviceName(sv)}
 					count={data.slots.filter((c) => c.service === sv).length}
 					selected={view === sv}
 					onclick={() => (view = sv)}

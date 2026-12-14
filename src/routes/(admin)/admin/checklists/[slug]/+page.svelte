@@ -4,6 +4,7 @@
 	// an "If this goes wrong" box with a guide link) shows under that step on the volunteer's
 	// checklist. Publish makes it what volunteers see; "Save as a draft" (in More) keeps a
 	// draft. Earlier versions can be brought back from the history.
+	import { serviceName } from '#lib/catalog.js';
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
@@ -36,7 +37,7 @@
 
 	let { data, form }: PageProps = $props();
 	const f = $derived(form as FormShape);
-	const name = $derived(`${data.slot.service} ${data.slot.role}`);
+	const name = $derived(`${serviceName(data.slot.service)} ${data.slot.role}`);
 
 	const fromData = () => ({
 		body: data.doc?.body ?? stepsToMarkdown(['']),

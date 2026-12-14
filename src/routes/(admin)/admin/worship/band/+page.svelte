@@ -258,6 +258,11 @@
 				Suggest people
 			</Button>
 		{/if}
+		{#if data.canAddSpecial}
+			<Button variant="secondary" href="/admin/setup?add=special" icon="plus">
+				Add a special service
+			</Button>
+		{/if}
 	{/snippet}
 </AdminHeader>
 

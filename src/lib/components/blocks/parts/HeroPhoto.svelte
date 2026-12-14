@@ -18,7 +18,7 @@
 	const primary = $derived(block.buttons[0]);
 	const second = $derived(block.buttons[1]);
 	const live = $derived(streamedService(thisSunday.services));
-	const toneOf = (name: string) => (name === 'Traditional' ? 'svcT' : 'svcC');
+	const toneOf = (key: string) => (key === 'Traditional' ? 'svcT' : 'svcC');
 </script>
 
 <section class="hero" aria-labelledby="hero-h">
@@ -62,7 +62,7 @@
 						<li>
 							<span class="svc-time">{s.time}</span>
 							<span class="svc-text">
-								<Badge tone={toneOf(s.name)} dot>{s.name}</Badge>
+								<Badge tone={toneOf(s.key)} dot>{s.name}</Badge>
 								<span class="svc-room">{s.room}{s.streamed ? ', live stream too' : ''}</span>
 							</span>
 						</li>

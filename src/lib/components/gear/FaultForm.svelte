@@ -7,6 +7,7 @@
 	// pinned footer; afterwards the sheet stays open on a receipt and `onsent` is called once,
 	// when it closes. Posts to the gear page's `report` action; who reported it is always the
 	// signed-in person, never a field here.
+	import { serviceName } from '#lib/catalog.js';
 	import { tick, untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
@@ -56,7 +57,7 @@
 	const specials = $derived(today.filter((s) => s.special));
 	const choices = $derived([
 		...FAULT_SERVICES.filter(Boolean).map((s) => ({ value: s, label: serviceChoiceWords[s] })),
-		...specials.map((s) => ({ value: choiceFor(s), label: s.name })),
+		...specials.map((s) => ({ value: choiceFor(s), label: serviceName(s.name) })),
 		{ value: '', label: serviceChoiceWords[''] }
 	]);
 
@@ -109,7 +110,7 @@
 		if (!s) return 'no service';
 		if (s.startsWith(SPECIAL_CHOICE)) return s.slice(SPECIAL_CHOICE.length);
 		const time = today.find((x) => x.name === s)?.time;
-		return `${time ?? s} service`;
+		return `${time ?? serviceName(s)} service`;
 	}
 	const summary = $derived(`${whenWords(happenedAt)}, ${serviceWords(service)}`);
 

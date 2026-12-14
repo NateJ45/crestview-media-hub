@@ -13,6 +13,7 @@
 // The last four rest once a coordinator presses "Looks right" on the file (/admin/worship);
 // reading, moving or replacing the file wakes them again. Wording is neutral: "not yet" is not
 // a fault, and none of this is ever red.
+import { serviceName } from './catalog.js';
 import { churchClock } from './service-status.js';
 import type { ServiceName } from './team.js';
 
@@ -116,7 +117,7 @@ export function orderAlerts(input: WatchInput): OrderAlert[] {
 				out.push({
 					...base,
 					type: 'missing',
-					title: `No ${service} order of worship yet for ${dayWords(day)}`,
+					title: `No ${serviceName(service)} order of worship yet for ${dayWords(day)}`,
 					detail: `${last} Add the file here if you have it; the team sees the usual order until then.`
 				});
 				continue;
@@ -126,7 +127,7 @@ export function orderAlerts(input: WatchInput): OrderAlert[] {
 				out.push({
 					...base,
 					type: 'unread',
-					title: `The ${service} order came in but its items could not be read`,
+					title: `The ${serviceName(service)} order came in but its items could not be read`,
 					detail:
 						'The team sees the whole document and the usual order. Read it again, or mark it as looked at.'
 				});
@@ -135,21 +136,21 @@ export function orderAlerts(input: WatchInput): OrderAlert[] {
 				out.push({
 					...base,
 					type: 'thin',
-					title: `The ${service} order read as only ${n} ${n === 1 ? 'item' : 'items'}`,
+					title: `The ${serviceName(service)} order read as only ${n} ${n === 1 ? 'item' : 'items'}`,
 					detail: 'Check it against the document. It may be another sheet filed as the order.'
 				});
 			} else if (read.byAi) {
 				out.push({
 					...base,
 					type: 'ai',
-					title: `The ${service} order was read by AI`,
+					title: `The ${serviceName(service)} order was read by AI`,
 					detail: `${read.items} items. Check them against the document, then mark it as looked at.`
 				});
 			} else if (read.unplaced >= ORDER_WATCH.unplaced) {
 				out.push({
 					...base,
 					type: 'unplaced',
-					title: `${read.unplaced} lines of the ${service} order were left out of the run`,
+					title: `${read.unplaced} lines of the ${serviceName(service)} order were left out of the run`,
 					detail: 'They are in the Document view. Check nothing that matters is missing.'
 				});
 			}

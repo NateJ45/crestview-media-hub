@@ -4,6 +4,7 @@
 	// two to four across, instead of rows with an empty middle. A job still needed is a calm
 	// dashed "Someone needed" tile, never red. First names only, already cut down
 	// by worship-view.ts; nothing here reads the rota.
+	import { serviceName } from '#lib/catalog.js';
 	import { Avatar, Card, JobCell } from '../ui/index.js';
 	import type { WorshipService } from '#lib/server/worship-view.js';
 
@@ -12,7 +13,7 @@
 </script>
 
 {#each services as g (g.title)}
-	<Card title={g.title} figure="{time(g.time)}, {g.room}">
+	<Card title={serviceName(g.title)} figure="{time(g.time)}, {g.room}">
 		<ul class="crew">
 			{#each g.members as m (m.role)}
 				<li class="mate" class:needed={m.needed}>

@@ -14,6 +14,7 @@ import {
 	type Snapshot
 } from '#lib/rota-types.js';
 import { hubAvAction } from './av-rota.js';
+import { hubCatalogAction } from './catalog.js';
 import { cantMakeItSplit, hubCreativeAction } from './creative-rota.js';
 
 export interface SheetEnv {
@@ -102,6 +103,8 @@ export async function callAction(env: SheetEnv, action: Action): Promise<ActionR
 	if (!db) return { ok: false, reason: 'forbidden', message: 'No database' };
 	if (action.action === 'cantMakeIt')
 		return cantMakeItSplit(db, action, async (a) => (await hubAvAction(db, a))!);
+	const catalogue = await hubCatalogAction(db, action);
+	if (catalogue) return catalogue;
 	const av = await hubAvAction(db, action);
 	if (av) return av;
 	const creative = await hubCreativeAction(db, action);

@@ -2,6 +2,7 @@
 // with the whole team, read only. It is cut down here, the one place: rota names, jobs,
 // standby, learning and the service note, and nothing else. Never away dates (the Schedule's
 // Away column), contacts, training, under-18 detail or anything a coordinator sees.
+import { serviceName } from './catalog.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import {
 	NOT_NEEDED,
@@ -131,7 +132,7 @@ export function fullRota(
 	};
 	for (const d of days) {
 		for (const j of d.jobs) {
-			const where = j.service === 'Both services' ? '' : `${j.service} `;
+			const where = j.service === 'Both services' ? '' : `${serviceName(j.service)} `;
 			const service = j.service === 'Both services' ? '' : j.service;
 			add(j.name, d, `${where}${j.job}`, { tone: j.tone, job: j.job, service });
 		}

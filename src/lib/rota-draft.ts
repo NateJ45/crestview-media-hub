@@ -22,6 +22,7 @@
 // trade jobs when that evens out who has done which. Who serves never changes, nobody already on
 // the rota moves, and nobody is traded off a favourite job, into a backup service or into a job
 // they are still learning.
+import { serviceName } from './catalog.js';
 import {
 	SERVICE_SLOT_KEYS,
 	SLOT_KEYS,
@@ -257,7 +258,8 @@ function explain(c: Candidate, row: Service, slot: SlotKey): string[] {
 		out.push(
 			`Asked for up to ${max} a month, this makes ${c.monthAfter} in ${monthName(row.date)}`
 		);
-	if (c.backup) out.push(`${SLOT_INFO[slot].service} is their backup service: check with them`);
+	if (c.backup)
+		out.push(`${serviceName(SLOT_INFO[slot].service)} is their backup service: check with them`);
 	if (c.never) out.push(`Asked not to serve ${weekOf(row.date)} Sundays`);
 	if (c.rest)
 		out.push(c.rest > 1 ? 'Two weeks running, which they asked to avoid' : 'Two weeks running');

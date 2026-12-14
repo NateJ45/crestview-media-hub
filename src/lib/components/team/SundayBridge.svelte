@@ -6,6 +6,7 @@
 	// grid), the "Schedule of service" strip and the aside (with you, more help, also this week).
 	// Calling a service, the pre-flight taps and the problem report are shelved (sunday-shelf.ts):
 	// their components are still here and draw nothing while their feature is on that list.
+	import { serviceName } from '#lib/catalog.js';
 	import { onMount, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -295,7 +296,7 @@
 					longDate(t.date),
 					// "Is Sunday covered?" in the words Needs you and the Schedule use (sunday-cover.ts).
 					run
-						? `${run.service} is live`
+						? `${serviceName(run.service)} is live`
 						: allDone
 							? 'Done'
 							: t.cover
@@ -407,7 +408,9 @@
 										<li>
 											<span class="lead-job"><JobCell job={m.tone} name={m.role} /></span>
 											<span class="lead-sub">
-												{[g.title, time(g.time, g.title), g.room].filter(Boolean).join(', ')}
+												{[serviceName(g.title), time(g.time, g.title), g.room]
+													.filter(Boolean)
+													.join(', ')}
 											</span>
 										</li>
 									{/each}
@@ -603,7 +606,9 @@
 										<li>
 											<JobCell job={m.tone} name={m.role} />
 											<span class="pa-sub">
-												{[g.title, time(g.time, g.title), g.room].filter(Boolean).join(', ')}
+												{[serviceName(g.title), time(g.time, g.title), g.room]
+													.filter(Boolean)
+													.join(', ')}
 											</span>
 										</li>
 									{/each}
@@ -708,7 +713,7 @@
 							<div class="acts">
 								{#each data.crew as c (c.id)}
 									<Button variant="secondary" full icon="chat" href={roomHref(c.id)}>
-										{c.service} crew{c.phase === 'over' ? ', read only' : ''}
+										{serviceName(c.service)} crew{c.phase === 'over' ? ', read only' : ''}
 									</Button>
 								{/each}
 							</div>

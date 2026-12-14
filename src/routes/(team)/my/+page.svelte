@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { serviceName } from '#lib/catalog.js';
 	import { dashBuild } from '#lib/dash-build.js';
 	import { can } from '#lib/capabilities.js';
 	// My Sundays: one lead, the next shift (NextShift: when, arrive by, job, the answer, how ready
@@ -200,8 +201,8 @@
 					state: onDay.state,
 					text:
 						onDay.state === 'live'
-							? `${onDay.service.name} should be on air now`
-							: `${onDay.service.name} in ${inWords(onDay.minutes)}`
+							? `${onDay.service.name.replace(/^[^,]+/, serviceName)} should be on air now`
+							: `${onDay.service.name.replace(/^[^,]+/, serviceName)} in ${inWords(onDay.minutes)}`
 				}
 			: null
 	);

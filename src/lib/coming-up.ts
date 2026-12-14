@@ -1,6 +1,7 @@
 // "Coming up" on For you: the person's own Sundays, the meetings meant for them and the shoots
 // they hold a spot on, in one list by day (grouped under day headings, src/lib/day-groups.ts).
 // Pure. Each kind knows where it opens; a meeting opens in the inbox pane, so it has no href.
+import { serviceName } from './catalog.js';
 import type { RsvpAnswer } from './meetings.js';
 import { slotTeam } from './rota-teams.js';
 
@@ -138,7 +139,7 @@ export function bandDays(band: BandSeatIn[]): BandDay[] {
 		.map(([date, d]) => ({
 			key: `band:${date}`,
 			date,
-			services: and(d.names),
+			services: and(d.names.map(serviceName)),
 			seats: d.seats.join(', '),
 			toAnswer: d.toAnswer
 		}));

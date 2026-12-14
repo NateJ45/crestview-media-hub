@@ -5,6 +5,7 @@
 //
 // Never here: who said "I can't make it", a time compared by hand, a name beyond the crew's own
 // slots. Server side: src/lib/server/chat-crew.ts (reads the mirror, never a chat table).
+import { roomOf, serviceName } from './catalog.js';
 import {
 	CREATIVE_SLOT_KEYS,
 	NOT_NEEDED,
@@ -13,7 +14,7 @@ import {
 	type SlotKey,
 	type Slots
 } from '#lib/rota-types.js';
-import { JOBS, ROOMS, dayDate, shortDate, type JobTone, type ServiceName } from '#lib/team.js';
+import { JOBS, dayDate, shortDate, type JobTone, type ServiceName } from '#lib/team.js';
 import type { CrewPhase } from '#lib/service-day.js';
 
 export const CREW_SERVICES = ['traditional', 'contemporary'] as const;
@@ -118,7 +119,7 @@ export function crewTicket(
 	time: string | null,
 	phase: CrewPhase
 ): CrewTicket {
-	return { service, date, dateWords: dayDate(date), time, room: ROOMS[service], phase };
+	return { service, date, dateWords: dayDate(date), time, room: roomOf(service), phase };
 }
 
 /**
@@ -132,15 +133,17 @@ export function sundayStatus(
 	service: ServiceName
 ): string {
 	if (phase === 'archived') return 'This Sunday is done and the room is archived.';
-	if (phase === 'early') return `Setting up for ${service}: the room opens a few days before.`;
+	if (phase === 'early')
+		return `Setting up for ${serviceName(service)}: the room opens a few days before.`;
 	if (phase === 'over' || state === 'over')
-		return `The ${service} service is over. Pack down, then this room goes read only.`;
-	if (state === 'on') return `The ${service} service is on.`;
-	return `Getting ready for ${service}: check your station and tell the room what you need.`;
+		return `The ${serviceName(service)} service is over. Pack down, then this room goes read only.`;
+	if (state === 'on') return `The ${serviceName(service)} service is on.`;
+	return `Getting ready for ${serviceName(service)}: check your station and tell the room what you need.`;
 }
 
 /** The room's name in the rail and its header: "Traditional, Dec 6". */
-export const crewTitle = (service: ServiceName, date: string) => `${service}, ${shortDate(date)}`;
+export const crewTitle = (service: ServiceName, date: string) =>
+	`${serviceName(service)}, ${shortDate(date)}`;
 
 /** What the ticket's lamp says, a word for every phase. Never red: none of these is a fault. */
 export const PHASE_WORDS: Record<Exclude<CrewPhase, 'early'>, string> = {

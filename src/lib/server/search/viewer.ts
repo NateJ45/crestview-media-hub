@@ -2,7 +2,8 @@
 // on in SQL, plus what ranking boosts (their jobs, the room they serve next).
 import { CAPABILITY_NAMES, can, type AnyRole } from '#lib/capabilities.js';
 import { AUDIENCES, fitsReader } from '#lib/announcements.js';
-import { ROOMS, jobsOf } from '#lib/team.js';
+import { roomFor } from '#lib/catalog.js';
+import { jobsOf } from '#lib/team.js';
 import { listPeople, listTraining, sundaysFor } from '../db.js';
 import { readerFor } from '../announcements.js';
 import { personalReader } from '../meetings.js';
@@ -101,7 +102,7 @@ export async function scopeFor(db: D1Database, v: QueryViewer): Promise<Scope> {
 			for (const j of jobsOf(row.service, rota)) {
 				nextJobs.push(jobKey(j.role));
 				jobs.add(jobKey(j.role));
-				const room = j.service === 'Both services' ? '' : ROOMS[j.service];
+				const room = j.service === 'Both services' ? '' : roomFor(j.service, row.service);
 				if (room) nextRooms.push(room);
 			}
 	}

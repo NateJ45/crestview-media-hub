@@ -1,6 +1,6 @@
 // The words that mean the same (search_synonyms), edited on /admin/search. Archive, never
 // delete; every change is audited.
-import { GEAR_ROOMS } from '#lib/gear.js';
+import { catalog } from '#lib/catalog.js';
 import { queryWords, splitWords } from '#lib/search/text.js';
 import { audit } from '../db.js';
 
@@ -41,7 +41,8 @@ export function checkWords(input: {
 		return { ok: false, message: `Keep it to ${WORD_LIMITS.words} words in one line.` };
 	if (list.some((w) => w.length > WORD_LIMITS.each || queryWords(w).length > 3))
 		return { ok: false, message: 'Each entry is a word or a short phrase of up to three words.' };
-	const room = (GEAR_ROOMS as readonly string[]).includes(input.room) ? input.room : '';
+	// Retired places too: older things still sit in them.
+	const room = catalog().places.some((p) => p.name === input.room) ? input.room : '';
 	const job = (WORD_JOBS as readonly string[]).includes(input.job) ? input.job : '';
 	return { ok: true, words: list.join(', '), room, job };
 }

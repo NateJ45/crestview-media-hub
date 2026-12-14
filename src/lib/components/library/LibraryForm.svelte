@@ -12,7 +12,6 @@
 		LIBRARY_KINDS,
 		LIBRARY_KIND_WORDS,
 		LIBRARY_LIMITS,
-		LIBRARY_ROOMS,
 		LIBRARY_STATUSES,
 		LIBRARY_STATUS_WORDS,
 		LIBRARY_VISIBILITIES,
@@ -21,6 +20,7 @@
 		type LibraryItem,
 		type LibraryProblems
 	} from '#lib/library.js';
+	import { placeNames } from '#lib/catalog.js';
 
 	let {
 		item = null,
@@ -185,7 +185,7 @@
 				<fieldset>
 					<legend>Room</legend>
 					<div class="chips">
-						{#each ['', ...LIBRARY_ROOMS] as r (r)}
+						{#each [...new Set(['', ...placeNames(), v.room])] as r (r)}
 							<ChoiceChip
 								type="radio"
 								name="room"

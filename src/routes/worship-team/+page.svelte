@@ -2,6 +2,7 @@
 	// Worship overview: who is on the booth this Sunday for each service (first names), the
 	// order of service and this week's worship documents, worship news, and the Band and booth
 	// guides and course. One lead element per screen: the services. Read only.
+	import { serviceName } from '#lib/catalog.js';
 	import WorshipDocs from '#lib/components/WorshipDocs.svelte';
 	import WorshipServices from '#lib/components/team/WorshipServices.svelte';
 	import NeedsYou from '#lib/components/admin/NeedsYou.svelte';
@@ -83,7 +84,7 @@
 			{#if data.choir}
 				{@const c = data.choir}
 				{@const sang = choir.shown(c.date, c.answer || null)}
-				<Card title="Choir this Sunday" figure="{CHOIR_SERVICE} service">
+				<Card title="Choir this Sunday" figure="{serviceName(CHOIR_SERVICE)} service">
 					<form
 						method="POST"
 						action="?/sing"
@@ -91,7 +92,11 @@
 						class="stack"
 					>
 						<Hidden fields={{ date: c.date }} />
-						<p>Can you sing with the choir in the {CHOIR_SERVICE} service on {longDate(c.date)}?</p>
+						<p>
+							Can you sing with the choir in the {serviceName(CHOIR_SERVICE)} service on {longDate(
+								c.date
+							)}?
+						</p>
 						<div class="cluster">
 							<Button
 								type="submit"

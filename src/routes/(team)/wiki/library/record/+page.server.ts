@@ -6,7 +6,7 @@ import { can } from '#lib/capabilities.js';
 import { listFaults } from '#lib/server/faults.js';
 import { listGear } from '#lib/server/gear.js';
 import { listLibrary, seesPrivate } from '#lib/server/library.js';
-import { LIBRARY_ROOMS } from '#lib/library.js';
+import { placeNames } from '#lib/catalog.js';
 import { recordEntries } from '#lib/library-record.js';
 import type { PageServerLoad } from './$types';
 
@@ -18,7 +18,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		can(locals.roles, 'gear.read') ? listFaults(env.DB) : []
 	]);
 	const item = gear.find((g) => g.id === url.searchParams.get('gear')) ?? null;
-	const rooms = [...new Set([...LIBRARY_ROOMS, ...gear.map((g) => g.room).filter(Boolean)])];
+	const rooms = [...new Set([...placeNames(), ...gear.map((g) => g.room).filter(Boolean)])];
 	const room = item ? '' : (rooms.find((r) => r === url.searchParams.get('room')) ?? rooms[0]);
 
 	const about = new Set(item ? [item.id] : gear.filter((g) => g.room === room).map((g) => g.id));

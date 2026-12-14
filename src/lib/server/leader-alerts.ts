@@ -2,6 +2,7 @@
 // that needs a look, training answers, a Sunday problem (docs/REFERENCE.md "Leader alerts"). Off
 // unless the Worker secret MAIL_ALERTS is exactly "on" with the mail service; in test mode they go
 // to the test address. No contacts, away dates or who cannot come.
+import { serviceName } from '#lib/catalog.js';
 import { isBareEmail } from '#lib/contact-link.js';
 import { button, monthDay, para } from './email-kit.js';
 import { parseCoordinators } from './access.js';
@@ -27,7 +28,7 @@ export interface Alert {
 const first = (rota: string) => rota.trim().split(/\s+/)[0] ?? '';
 
 export function cantAlert(date: string, jobs: { role: string; service: string }[]): Alert {
-	const what = jobs.map((j) => `${j.role}, ${j.service}`).join(' and ');
+	const what = jobs.map((j) => `${j.role}, ${serviceName(j.service)}`).join(' and ');
 	return {
 		subject: `A job is open on ${monthDay(date)}`,
 		lines: [`${what} is open on ${monthDay(date)}. The leaders area lists who could cover.`],

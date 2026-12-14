@@ -2,6 +2,7 @@
 // sendFridayReminders (docs/EMAIL-PLAN.md): Schedule J and K may hold several names; a learner is
 // paired with the first job on the row they are Training in whose holder is not also learning it.
 // Pure but for `traineesFor`. A partner appears by first name only (it is the reader's own Sunday).
+import { serviceName } from '#lib/catalog.js';
 import { SERVICE_SLOT_KEYS, type Service } from '#lib/rota-types.js';
 import { JOBS, serviceTime } from '#lib/team.js';
 import type { Setup } from '#lib/rota-types.js';
@@ -42,7 +43,7 @@ export function learningLine(
 	const learning = (name: string, role: string) => trainees.has(`${key(name)}|${role}`);
 	const at = (service: 'Traditional' | 'Contemporary') => {
 		const time = serviceTime(setup, service, row.date, row.special);
-		return `${service} service${time ? ` at ${time}` : ''}`;
+		return `${serviceName(service)} service${time ? ` at ${time}` : ''}`;
 	};
 	for (const k of SERVICE_SLOT_KEYS) {
 		const holder = (row.slots[k] ?? '').trim();

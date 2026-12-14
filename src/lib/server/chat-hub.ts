@@ -16,6 +16,7 @@
 //    /poll, which posts.
 //  - Webhook tokens are shown once and kept as a salted hash; a token is checked before any D1
 //    write. Nothing is deleted: hooks are revoked, workflows archived, sends cancelled.
+import { serviceName } from '#lib/catalog.js';
 import { can } from '#lib/capabilities.js';
 import { remindAt } from '#lib/chat-quiet.js';
 import {
@@ -1028,7 +1029,7 @@ export async function runCommand(
 				.filter((k) => isSet(a.crew!.slots[k]))
 				.map((k) => `${JOBS[k].role}: ${firstNameOf(a.crew!.slots[k] as string)}`);
 			return {
-				words: `${a.crew.service} crew${a.crew.time ? ` at ${a.crew.time}` : ''}.`,
+				words: `${serviceName(a.crew.service)} crew${a.crew.time ? ` at ${a.crew.time}` : ''}.`,
 				rows: rows.length ? rows : ['Nobody is on the rota for this service yet.']
 			};
 		}

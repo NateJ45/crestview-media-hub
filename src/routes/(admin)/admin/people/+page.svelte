@@ -247,11 +247,11 @@
 	const rowServiceOptions = $derived(
 		data.choices.services.map((v) => ({
 			value: v,
-			label: servicesLabel(v, data.serviceNames).replace(/ only in an emergency$/, ' backup')
+			label: servicesLabel(v).replace(/ only in an emergency$/, ' backup')
 		}))
 	);
 	const serviceOptions = $derived([
-		...data.choices.services.map((v) => ({ value: v, label: servicesLabel(v, data.serviceNames) }))
+		...data.choices.services.map((v) => ({ value: v, label: servicesLabel(v) }))
 	]);
 	const maxOptions = $derived([
 		{ value: '', label: 'No limit' },
@@ -318,7 +318,7 @@
 		!v
 			? 'blank'
 			: f === 'services'
-				? servicesLabel(v, data.serviceNames)
+				? servicesLabel(v)
 				: f === 'until'
 					? fmtDay(v)
 					: f === 'creativeRota'

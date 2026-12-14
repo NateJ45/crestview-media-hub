@@ -1,4 +1,5 @@
 // The "Get ready for Sunday" steps on My Sundays, as plain data so they can be tested.
+import { serviceName } from './catalog.js';
 import { jobWords, withAmPm } from './team.js';
 
 export type ReadyKey = 'rota' | 'time' | 'confirm' | 'calendar' | 'checklist';
@@ -33,7 +34,7 @@ export function readySteps(
 	const times = next.jobs
 		.map(
 			(j) =>
-				`${j.service}${j.time ? ` ${withAmPm(j.time)}` : ''}${j.arrive ? `, arrive ${j.arrive}` : ''}`
+				`${serviceName(j.service)}${j.time ? ` ${withAmPm(j.time)}` : ''}${j.arrive ? `, arrive ${j.arrive}` : ''}`
 		)
 		.join('; ');
 	return [

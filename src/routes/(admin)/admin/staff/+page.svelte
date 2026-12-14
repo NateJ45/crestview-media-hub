@@ -3,6 +3,7 @@
 	// Lead card: is this Sunday covered? Then who is serving, the open jobs in the next eight
 	// weeks, training per job, a few counts and the guides, as tables. No buttons that change
 	// anything, no contact details, and "Not heard yet" is a calm neutral state, never red.
+	import { serviceName } from '#lib/catalog.js';
 	import {
 		Badge,
 		Card,
@@ -40,7 +41,7 @@
 
 	type Slot = (typeof s.slots)[number];
 	const slotCols: Column<Slot>[] = [
-		{ key: 'service', label: 'Service', value: (x) => x.service, role: 'meta' },
+		{ key: 'service', label: 'Service', value: (x) => serviceName(x.service), role: 'meta' },
 		{ key: 'job', label: 'Job', type: 'job', job: (x) => x.tone as Job, role: 'primary' },
 		{
 			key: 'who',
@@ -74,7 +75,8 @@
 			key: 'which',
 			label: 'Which',
 			role: 'meta',
-			value: (w) => w.openJobs.map((j) => `${j.job}, ${j.service.toLowerCase()}`).join('; ')
+			value: (w) =>
+				w.openJobs.map((j) => `${j.job}, ${serviceName(j.service).toLowerCase()}`).join('; ')
 		}
 	];
 

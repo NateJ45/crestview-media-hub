@@ -836,12 +836,6 @@ export function workspaceCurrent(pathname: string, href: string): boolean {
 	);
 }
 
-/** Where each service meets (matches the public hub). */
-export const ROOMS: Record<ServiceName, string> = {
-	Traditional: 'Main Sanctuary',
-	Contemporary: 'Middle Sanctuary'
-};
-
 /**
  * Start time ("9:00") of a service on a date. Setup holds the times before and after the
  * swap date (Setup C7); a special row has no regular time, so null.
@@ -853,7 +847,8 @@ export function serviceTime(
 	special = false
 ): string | null {
 	if (special || !setup) return null;
-	const s = setup.services.find((x) => x.name === name);
+	// By the permanent key, so a rename changes nothing; a copy without keys still has the old words.
+	const s = setup.services.find((x) => (x.key ?? x.name) === name);
 	if (!s) return null;
 	return setup.swapDate && date >= setup.swapDate ? s.after : s.before;
 }

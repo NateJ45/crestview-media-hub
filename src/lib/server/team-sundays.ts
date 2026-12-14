@@ -1,13 +1,13 @@
 // Reads for the team area: a volunteer's Sundays (with the get-ready card) and the whole
 // team for the next service day. Everything comes from the D1 mirror of the Sheet.
 import type { Checklist, Service, Setup, SlotKey } from '#lib/rota-types.js';
+import { jobRoom, roomFor, serviceName } from '#lib/catalog.js';
 import { NOT_NEEDED } from '#lib/rota-types.js';
 import { ARRIVE_MINUTES } from '#lib/arrival.js';
 import { finishedToday, serviceDayFor } from '#lib/service-day.js';
 import { serviceMinutes } from '#lib/service-status.js';
 import {
 	JOBS,
-	ROOMS,
 	inDays,
 	jobsOf,
 	minusMinutes,
@@ -123,7 +123,7 @@ export function toCard(
 			tone: j.tone,
 			time,
 			arrive: time && minutes ? minusMinutes(time, minutes) : null,
-			room: ROOMS[j.service]
+			room: jobRoom(j.service, s)
 		};
 	});
 	return {
@@ -253,7 +253,10 @@ export async function handedBackFor(
 			role: job.role,
 			service: job.service,
 			tone: job.tone,
-			when: s.special && s.note ? s.note : `${job.service}${time ? `, ${withAmPm(time)}` : ''}`,
+			when:
+				s.special && s.note
+					? s.note
+					: `${serviceName(job.service)}${time ? `, ${withAmPm(time)}` : ''}`,
 			coveredBy: holder ? firstName(holder) : null
 		});
 	}
@@ -411,7 +414,7 @@ function group(
 		title,
 		kind: service === 'Contemporary' ? 'svcC' : 'svcT',
 		time: serviceTime(setup, service, s.date, s.special),
-		room: ROOMS[service],
+		room: roomFor(service, s),
 		members
 	};
 }
