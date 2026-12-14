@@ -12,12 +12,20 @@ export interface EventGuest {
 	key: string;
 	/** First name, or "Worship team" when nobody typed one. */
 	name: string;
+	/** Full name for leaders' pickers and lists, or "Worship team" (Nathan, 2026-12-14). */
+	full?: string;
 }
 
 const norm = (s: string) => s.trim().toLowerCase();
 export const GUEST_WORDS = 'Worship team';
 
 /** "Sam" from "Sam Jones"; an address or a blank is never a name. */
+/** The whole name as typed, or "Worship team" when there is none (never an address). */
+export const guestFull = (name: string | null | undefined): string => {
+	const n = (name ?? '').trim().replace(/\s+/g, ' ');
+	return !n || n.includes('@') ? GUEST_WORDS : n;
+};
+
 export const guestFirst = (name: string | null | undefined): string => {
 	const n = (name ?? '').trim();
 	return !n || n.includes('@') ? GUEST_WORDS : (n.split(/\s+/)[0] ?? GUEST_WORDS);
@@ -53,7 +61,7 @@ export async function worshipGuests(
 		const key = `guest:${r.id}`;
 		const had = byKey.get(key);
 		const name = guestFirst(r.name);
-		if (!had || had.name === GUEST_WORDS) byKey.set(key, { key, name });
+		if (!had || had.name === GUEST_WORDS) byKey.set(key, { key, name, full: guestFull(r.name) });
 	}
 	return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

@@ -100,7 +100,7 @@
 			name="person"
 			label="Who"
 			value=""
-			hint="Anyone on the Roster, or a worship person who has signed in. They get the choir emails at the address they sign in with."
+			hint="Anyone on the Roster, or anyone on the Worship team. They get the choir emails at the address they were added with."
 			options={[
 				{ value: '', label: 'Pick a name' },
 				...data.picks.map((p) => ({ value: p.key, label: p.label }))

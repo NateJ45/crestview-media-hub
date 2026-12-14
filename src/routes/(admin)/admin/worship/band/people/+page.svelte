@@ -268,7 +268,7 @@
 			type="select"
 			id="band-add"
 			label="Someone already here"
-			hint="From the Roster, or a worship team person who has signed in."
+			hint="From the Roster, or anyone on the Worship team, signed in yet or not."
 			value={pickWho}
 			options={whoOptions}
 			onchange={(e: Event) => (pickWho = (e.currentTarget as HTMLSelectElement).value)}
