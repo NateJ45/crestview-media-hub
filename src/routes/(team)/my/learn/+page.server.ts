@@ -7,6 +7,7 @@ import { assignedFor, tickLink } from '#lib/server/learning-assign.js';
 import { can } from '#lib/capabilities.js';
 import { academyGuides, academyJobs, jobsFrom, loadCourses } from '#lib/server/academy.js';
 import { todayIso } from '#lib/server/db.js';
+import { askToLearn, learnOptions, withdrawLearn } from '#lib/server/learn-requests.js';
 import { firstRunFor } from '#lib/server/first-run.js';
 import { requireAcademy } from '#lib/server/guards.js';
 import { nextLearningStep, nextStepFrom } from '#lib/server/my-dashboard.js';
@@ -74,17 +75,20 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	// The trouble guide and what leaders gave this person (docs/REFERENCE.md "Assigned
 	// learning": their own list only, rota people only, never a failure for the page) are read
 	// together.
-	const [guides, assigned] = await Promise.all([
+	const [guides, assigned, learn] = await Promise.all([
 		academyGuides(
 			env.DB,
 			jobs.filter((j) => j.mine).map((j) => j.tone),
 			live
 		),
-		rota ? assignedFor(env.DB, rota).catch(() => []) : []
+		rota ? assignedFor(env.DB, rota).catch(() => []) : [],
+		// "Learn a job on a Sunday": only for someone on a rota (learn-requests.ts).
+		rota ? learnOptions(env.DB, rota, todayIso()).catch(() => null) : null
 	]);
 	const fresh = courses.list.find((c) => c.progress.state === 'not-started') ?? null;
 	return {
 		assigned,
+		learn,
 		name: locals.rota ?? '',
 		resume: courses.resume,
 		// The guide you were part way through, only when it is newer than the course on the go.
@@ -99,8 +103,32 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	};
 };
 
-// A person ticks (or takes back) a link they were given. Only their own, only a link.
+// A person ticks (or takes back) a link they were given (only their own, only a link), and asks to
+// learn a job on a Sunday (or takes the ask back). The person is always locals.rota.
+const learner = (locals: App.Locals) => (can(locals.roles, 'team.enter') ? locals.rota : null);
+
 export const actions: Actions = {
+	askLearn: async ({ locals, request, url }) => {
+		requireAcademy(locals, url);
+		const rota = learner(locals);
+		if (!rota) return fail(403, { message: 'Not for you.' });
+		const f = await request.formData();
+		const r = await askToLearn(
+			env.DB,
+			rota,
+			{ serviceId: String(f.get('service') ?? ''), job: String(f.get('job') ?? '') },
+			todayIso()
+		);
+		return r.ok ? { message: r.message } : fail(409, { message: r.message });
+	},
+	withdrawLearn: async ({ locals, request, url }) => {
+		requireAcademy(locals, url);
+		const rota = learner(locals);
+		if (!rota) return fail(403, { message: 'Not for you.' });
+		const id = String((await request.formData()).get('id') ?? '');
+		const r = await withdrawLearn(env.DB, rota, id);
+		return r.ok ? { message: r.message } : fail(409, { message: r.message });
+	},
 	tick: async ({ locals, request, url }) => {
 		requireAcademy(locals, url);
 		const rota = can(locals.roles, 'team.enter') ? locals.rota : null;

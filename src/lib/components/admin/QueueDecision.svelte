@@ -179,6 +179,17 @@
 				{ label: 'Answered', icon: 'check', type: 'submit', form: `${uid}-answered`, busy },
 				{ label: 'Open the board', href: '/admin/enquiries' }
 			];
+		else if (item.decide === 'learn' && item.ref)
+			actions = [
+				{ label: 'Approve', icon: 'check', type: 'submit', form: `${uid}-approve`, busy },
+				{
+					label: 'Not this time',
+					icon: 'minus-circle',
+					type: 'submit',
+					form: `${uid}-decline`,
+					busy
+				}
+			];
 		else actions = [{ label: OPENS[item.key] ?? 'Go to it', href: item.href }];
 	});
 	/** A row settled on its own page: the button names the page (a verb and the thing). */
@@ -341,6 +352,21 @@
 		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 		<form id="{uid}-answered" method="POST" action="?/enquiryDone" use:busyEnhance={answered}>
 			<input type="hidden" name="id" value={enquiry.id} />
+		</form>
+	</div>
+{:else if item.decide === 'learn' && item.ref}
+	<div class="body">
+		<p class="words">{item.detail}</p>
+		<p class="sub">
+			Approve puts them down as learning that day. Nobody is emailed; their Academy page shows your
+			answer.
+		</p>
+		{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+		<form id="{uid}-approve" method="POST" action="?/approveLearn" use:busyEnhance={settled}>
+			<input type="hidden" name="learn" value={item.ref} />
+		</form>
+		<form id="{uid}-decline" method="POST" action="?/declineLearn" use:busyEnhance={settled}>
+			<input type="hidden" name="learn" value={item.ref} />
 		</form>
 	</div>
 {:else}

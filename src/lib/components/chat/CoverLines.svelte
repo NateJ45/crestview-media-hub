@@ -2,10 +2,10 @@
 	// The calm system lines of a Sunday crew room (DESIGN.md "Chat", "Crew rooms"): one row per
 	// open job ("A camera spot is open on Sunday") and per handed-back job that is held again
 	// ("Camera is covered"). Rows, not bubbles: a lamp in the job's colour with a word, the line,
-	// and at most one action. "I can do this" is the existing D1 offer (the page's `offer`
-	// action); a leader gets "Find cover", which opens Today on /admin. Names nobody, never red,
+	// and at most one action. "I'll do it" takes the place at once (the page's `take`
+	// action), with Undo in the toast; a leader gets "Find cover", which opens Today on /admin. Names nobody, never red,
 	// never pushed. Worked out from the rota on each load, so a filled job turns "covered" itself.
-	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
 	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import { rise } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -13,22 +13,25 @@
 	import Button from '../ui/Button.svelte';
 	import Icon from '../Icon.svelte';
 
-	type Line = CoverLine & { offer: 'can' | 'made' | 'none' | null; offerId: string | null };
+	type Line = CoverLine & { offer: 'can' | 'none' | null; serviceId: string };
 
 	let { lines, findCover = false }: { lines: Line[]; findCover?: boolean } = $props();
 
-	// The offer shows at once (DESIGN.md "Saves that show at once"): the line says "You offered"
+	// Taking it shows at once (DESIGN.md "Saves that show at once"): the line says "You're on it"
 	// before the hub answers, and goes back with an error toast if it refuses.
-	const made = new Overlay<boolean>();
-	const offerOf = (l: Line) => (made.shown(l.slot, false) ? 'made' : l.offer);
+	const taken = new Overlay<boolean>();
 
-	function opts(slot: string) {
-		return made.enhance(slot, true, {
+	function opts(l: Line) {
+		return taken.enhance(l.slot, true, {
 			update: false,
 			after: (r) => {
 				if (r.type !== 'success') return;
 				const message = String(r.data?.message ?? '');
-				toast.show({ message: message || 'Offer sent. A leader will put you in.', tone: 'ok' });
+				toast.show({
+					message: message || "Thank you! You're on it.",
+					tone: 'ok',
+					undo: () => postAction('/my?/giveBack', { id: l.serviceId, slot: l.slot })
+				});
 			}
 		});
 	}
@@ -47,15 +50,15 @@
 					<span class="tag">{l.state === 'open' ? 'Open' : 'Covered'}</span>
 					<span class="say">{l.words}</span>
 				</span>
-				{#if offerOf(l) === 'can'}
-					<form method="POST" action="?/offer" use:busyEnhance={opts(l.slot)}>
+				{#if taken.shown(l.slot, false)}
+					<span class="note">You're on it.</span>
+				{:else if l.offer === 'can'}
+					<form method="POST" action="?/take" use:busyEnhance={opts(l)}>
 						<input type="hidden" name="slot" value={l.slot} />
 						<Button type="submit" size="sm" variant="secondary">
-							I can do this<span class="visually-hidden">: {l.job}</span>
+							I'll do it<span class="visually-hidden">: {l.job}</span>
 						</Button>
 					</form>
-				{:else if offerOf(l) === 'made'}
-					<span class="note">You offered. A leader will put you in.</span>
 				{:else if l.state === 'open' && findCover}
 					<Button href="/admin" size="sm" variant="quiet" iconEnd="arrow-right">
 						Find cover<span class="visually-hidden">: {l.job}</span>

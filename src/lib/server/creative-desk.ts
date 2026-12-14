@@ -11,6 +11,7 @@ import {
 	type QueueInput,
 	type QueueItem
 } from '#lib/admin-queue.js';
+import { learnForAdmin } from './learn-requests.js';
 import { slotTeam, jobTeam } from '#lib/rota-teams.js';
 import { ADMIN_WEEKS, scheduleData, type GapSlot, type WeekGroup } from './admin-data.js';
 import { swapsForAdmin, type AdminSwap } from './swaps.js';
@@ -94,7 +95,7 @@ export async function creativeDesk(
 ): Promise<CreativeDesk> {
 	const quiet = <T>(p: Promise<T>, fallback: T) => p.catch(() => fallback);
 	const rota = can(roles, 'rota.read', 'creative');
-	const [sched, signOffs, swaps] = await Promise.all([
+	const [sched, signOffs, swaps, learn] = await Promise.all([
 		rota ? quiet(scheduleData(db, today, ADMIN_WEEKS, new Date(), 'creative'), null) : null,
 		can(roles, 'rota.edit', 'creative')
 			? quiet(
@@ -104,7 +105,8 @@ export async function creativeDesk(
 			: [],
 		can(roles, 'swaps.approve', 'creative')
 			? quiet(swapsForAdmin(db, today, new Date(), 'creative'), [])
-			: []
+			: [],
+		can(roles, 'rota.edit', 'creative') ? quiet(learnForAdmin(db, today), []) : []
 	]);
 	const weeks = sched ? creativeWeeks(Object.values(sched.gaps)) : [];
 	const next = sched?.services[0]?.date ?? null;
@@ -112,7 +114,7 @@ export async function creativeDesk(
 	const cant = creativeCantsOf(sched);
 	// The cover, swap and sign-off rows through the AV desk's own rules, cut to Creative jobs.
 	const cover = queueInputFrom(
-		{ confirmCard: { date: next, cant }, weeks, offers: [], signOffs, swaps },
+		{ confirmCard: { date: next, cant }, weeks, offers: [], signOffs, swaps, learn },
 		{ enquiries: 0, day, sync: 'ok', desk: 'creative' }
 	);
 	const [waiting, clips, shoots, requests, events, prep, feedback, chatReports, chatAsks, youthQ] =
@@ -148,6 +150,7 @@ export async function creativeDesk(
 		nextDate: cover.nextDate,
 		signOffs: cover.signOffs,
 		swaps: cover.swaps,
+		learn: cover.learn,
 		sync: 'ok',
 		enquiries: mine.map((e) => ({
 			id: String(e.id),

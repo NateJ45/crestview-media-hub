@@ -1,5 +1,5 @@
-// "I can do this" to "Put them in", over the real migrations (node:sqlite) and the fixture rota
-// (placeholder names). The hub answers the write; nobody is emailed.
+// Taking an open job ("I'll do it") and its Undo, and old offers still being put in, over the real
+// migrations (node:sqlite) and the fixture rota (placeholder names). Nobody is emailed.
 import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
@@ -7,7 +7,9 @@ import { memoryD1 } from './d1-sqlite.testutil';
 import { seedRota } from './rota-seed.testutil';
 import { refreshMirror } from './sync';
 import type { EditDeps } from './admin-actions';
-import { acceptOffer, offerSlot, offersForAdmin, openJobsFor, withdrawOffer } from './slot-offers';
+import { acceptOffer, giveBack, offersForAdmin, openJobsFor, takeSlot } from './slot-offers';
+import { offerRow } from './slot-offers.testutil';
+import type { Deps } from './team-actions';
 
 const TODAY = '2026-11-21';
 const T0 = '2026-11-21T15:00:00.000Z';
@@ -44,6 +46,12 @@ const status = (id: string) =>
 		decided_by: string;
 	}) ?? null;
 
+const take = (): Deps => ({ db, sheet: { DB: db }, refresh: hubDeps().refresh });
+const confirmed = () =>
+	db.raw
+		.prepare(`SELECT slots FROM confirmations WHERE person = 'Pat' AND service_id = ?`)
+		.all(OPEN.serviceId);
+
 async function fill(serviceId: string, slot: string, name: string) {
 	const snap = structuredClone(fixture) as Snapshot;
 	const row = snap.services.find((s) => s.id === serviceId)!;
@@ -55,7 +63,7 @@ describe('open jobs you are trained for', () => {
 	it('lists open slots for jobs the Training row says Trained, on free days only', async () => {
 		const jobs = await openJobsFor(db, 'Pat', TODAY);
 		expect(jobs.map((j) => `${j.serviceId}:${j.slot}`)).toEqual(['2026-11-29:tradCamera']);
-		expect(jobs[0]).toMatchObject({ job: 'Camera', service: 'Traditional', offer: null });
+		expect(jobs[0]).toMatchObject({ job: 'Camera', service: 'Traditional' });
 	});
 
 	it('leaves out days the person is on or away, and jobs still being learned', async () => {
@@ -75,52 +83,64 @@ describe('open jobs you are trained for', () => {
 	});
 });
 
-describe('offers', () => {
-	it('stores one open offer per slot and person, and shows it back', async () => {
-		const a = await offerSlot(db, 'Pat', OPEN, TODAY, T0);
-		expect(a.ok).toBe(true);
-		const again = await offerSlot(db, 'Pat', OPEN, TODAY, T0);
-		expect(again).toMatchObject({ ok: true, message: 'You have already offered.' });
-		if (a.ok && again.ok) expect(again.id).toBe(a.id);
-		const n = db.raw.prepare(`SELECT COUNT(*) AS n FROM slot_offers`).get() as { n: number };
-		expect(n.n).toBe(1);
-		const [job] = await openJobsFor(db, 'Pat', TODAY);
-		expect(job.offer?.id).toBe(a.ok ? a.id : '');
+describe('taking an open job', () => {
+	it('puts them on at once, says they will be there, and settles old offers', async () => {
+		const own = offerRow(db, 'Pat', OPEN, T0);
+		const theirs = offerRow(db, 'Sam', OPEN, T0);
+		const r = await takeSlot(take(), 'Pat', OPEN, TODAY);
+		expect(r).toMatchObject({ ok: true });
+		expect(holder()).toBe('Pat');
+		expect(confirmed()).toEqual([{ slots: 'tradCamera' }]);
+		expect(status(own).status).toBe('withdrawn');
+		expect(status(theirs).status).toBe('stale');
+		expect(await openJobsFor(db, 'Pat', TODAY)).toEqual([]);
+		// A double tap is not an error.
+		expect((await takeSlot(take(), 'Pat', OPEN, TODAY)).ok).toBe(true);
 	});
 
-	it('refuses a job the person is not trained for or a filled one', async () => {
-		const notTrained = await offerSlot(
-			db,
-			'Pat',
-			{ serviceId: '2026-12-06', slot: 'tradPro' },
-			TODAY
-		);
-		expect(notTrained.ok).toBe(false);
-		await fill(OPEN.serviceId, OPEN.slot, 'Casey');
-		const filled = await offerSlot(db, 'Pat', OPEN, TODAY);
-		expect(filled).toEqual({ ok: false, message: 'Someone has that job now.' });
-		expect(await offerSlot(db, 'Pat', { serviceId: OPEN.serviceId, slot: 'x' }, TODAY)).toEqual(
-			expect.objectContaining({ ok: false })
-		);
+	it('refuses a place filled meanwhile, or one they could not take', async () => {
+		expect(await takeSlot(take(), 'Sam', OPEN, TODAY)).toMatchObject({ ok: false });
+		expect(
+			(await takeSlot(take(), 'Pat', { serviceId: OPEN.serviceId, slot: 'x' }, TODAY)).ok
+		).toBe(false);
+		// The hub's own row is filled while the mirror still shows it open: the write is refused.
+		db.raw
+			.prepare(`UPDATE av_sundays SET trad_camera = 'Riley' WHERE service_id = ?`)
+			.run(OPEN.serviceId);
+		expect(await takeSlot(take(), 'Pat', OPEN, TODAY)).toEqual({
+			ok: false,
+			message: 'Someone has that job now.'
+		});
+		expect(holder()).toBe('Riley');
+		expect(confirmed()).toEqual([]);
 	});
 
-	it('lets only the person who offered take it back, then offer again', async () => {
-		const a = await offerSlot(db, 'Pat', OPEN, TODAY, T0);
-		if (!a.ok) throw new Error(a.message);
-		expect((await withdrawOffer(db, 'Sam', a.id)).ok).toBe(false);
-		expect(status(a.id).status).toBe('open');
-		expect((await withdrawOffer(db, 'Pat', a.id)).ok).toBe(true);
-		expect(status(a.id)).toEqual({ status: 'withdrawn', decided_by: 'Pat' });
-		expect((await withdrawOffer(db, 'Pat', a.id)).ok).toBe(false);
-		const b = await offerSlot(db, 'Pat', OPEN, TODAY, T0);
-		expect(b.ok && b.id !== a.id).toBe(true);
+	it('can be undone by the person who took it, for ten minutes', async () => {
+		expect((await giveBack(take(), 'Pat', OPEN, TODAY)).ok).toBe(false);
+		await takeSlot(take(), 'Pat', OPEN, TODAY);
+		expect((await giveBack(take(), 'Sam', OPEN, TODAY)).ok).toBe(false);
+		const later = new Date(Date.now() + 11 * 60_000);
+		expect((await giveBack(take(), 'Pat', OPEN, TODAY, later)).ok).toBe(false);
+		expect(holder()).toBe('Pat');
+		expect((await giveBack(take(), 'Pat', OPEN, TODAY)).ok).toBe(true);
+		expect(holder()).toBe('');
+		expect(confirmed()).toEqual([]);
+		expect((await giveBack(take(), 'Pat', OPEN, TODAY)).ok).toBe(false);
+	});
+
+	it('does not undo a place a leader has since given to someone else', async () => {
+		await takeSlot(take(), 'Pat', OPEN, TODAY);
+		db.raw
+			.prepare(`UPDATE av_sundays SET trad_camera = 'Riley' WHERE service_id = ?`)
+			.run(OPEN.serviceId);
+		expect((await giveBack(take(), 'Pat', OPEN, TODAY)).ok).toBe(false);
+		expect(holder()).toBe('Riley');
 	});
 });
 
 describe('put them in', () => {
 	it('shows the offer to leaders, fills through setSlot with expected blank, marks it accepted', async () => {
-		const a = await offerSlot(db, 'Pat', OPEN, TODAY, T0);
-		if (!a.ok) throw new Error(a.message);
+		const a = { id: offerRow(db, 'Pat', OPEN, T0) };
 		const list = await offersForAdmin(db, TODAY, T0);
 		expect(list).toHaveLength(1);
 		expect(list[0]).toMatchObject({ person: 'Pat', job: 'Camera', date: '2026-11-29' });
@@ -138,8 +158,7 @@ describe('put them in', () => {
 	});
 
 	it('marks an offer stale when the slot was filled another way, and writes nothing', async () => {
-		const a = await offerSlot(db, 'Pat', OPEN, TODAY, T0);
-		if (!a.ok) throw new Error(a.message);
+		const a = { id: offerRow(db, 'Pat', OPEN, T0) };
 		await fill(OPEN.serviceId, OPEN.slot, 'Casey');
 		const list = await offersForAdmin(db, TODAY, T0);
 		expect(list).toEqual([expect.objectContaining({ id: a.id, status: 'stale' })]);
@@ -150,8 +169,7 @@ describe('put them in', () => {
 	});
 
 	it('marks it stale when the hub says the cell is taken', async () => {
-		const a = await offerSlot(db, 'Pat', OPEN, TODAY, T0);
-		if (!a.ok) throw new Error(a.message);
+		const a = { id: offerRow(db, 'Pat', OPEN, T0) };
 		// Taken in the hub after the mirror was last rebuilt: the guarded write refuses it.
 		db.raw.exec(
 			`UPDATE av_sundays SET trad_camera = 'Casey' WHERE service_id = '${OPEN.serviceId}'`

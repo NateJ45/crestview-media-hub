@@ -1,11 +1,10 @@
 <script lang="ts">
 	// "Open jobs you're trained for" on My Sundays: open slots in the next eight weeks on days
 	// you are free, for jobs you are Trained on. Compact rows (date tile, the job, the service and
-	// arrive-by, one small pill). "I can do this" stores an offer in the hub
-	// only (no Sheet write, nobody emailed); a coordinator puts you in. You can take it back,
-	// also with Undo in the toast that thanks you.
+	// arrive-by). "I'll do it" puts you on it at once (the hub's rota, nobody emailed), with Undo
+	// in the toast.
 	import { serviceName } from '#lib/catalog.js';
-	import { busyEnhance, menuAction, postAction } from '#lib/forms/enhance.js';
+	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
 	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { Button, Card, ListRow, StatusChip } from '#lib/components/ui/index.js';
@@ -20,7 +19,7 @@
 		all: every = false
 	}: {
 		jobs: OpenJob[];
-		/** The offer action's result, when it came back for one of these rows. */
+		/** The take action's result, when it came back for one of these rows. */
 		result?: { offerKey?: string; message?: string } | null;
 		/** Every row from the start (the Open jobs page), not the first two and a "Show all". */
 		all?: boolean;
@@ -30,11 +29,9 @@
 	let more = $state(false);
 	const shown = $derived(every || more ? jobs : jobs.slice(0, FIRST));
 	const keyOf = (j: OpenJob) => `${j.serviceId}:${j.slot}`;
-	// An offer (and taking it back) shows at once (DESIGN.md "Saves that show at once"): D1
-	// only, nobody is emailed. A refusal puts the row back with an error toast.
-	const offers = new Overlay<boolean>();
-	const mine = (j: OpenJob) => offers.shown(keyOf(j), !!j.offer);
-	const offered = $derived(jobs.filter(mine).length);
+	// Taking one shows at once (DESIGN.md "Saves that show at once"): the hub's rota only, nobody
+	// is emailed. A refusal puts the row back with an error toast.
+	const taken = new Overlay<boolean>();
 	// The facts on the row: the service and its time, then when to arrive (a phone shows both).
 	const factsOf = (j: OpenJob) => [
 		j.special
@@ -49,39 +46,36 @@
 		js = true;
 	});
 
-	function go(key: string, offering: boolean) {
+	const fieldsOf = (j: OpenJob) => ({ id: j.serviceId, slot: j.slot });
+
+	/** The toast after taking one. The row leaves with the reload, so Undo posts from here. */
+	function thank(j: OpenJob) {
+		const fields = fieldsOf(j);
+		toast.show({
+			message: `Thank you! You're on ${j.job} on ${longDate(j.date)}.`,
+			tone: 'ok',
+			undo: () => postAction('/my?/giveBack', fields)
+		});
+	}
+
+	function go(j: OpenJob) {
 		// A refusal is said by busyEnhance's put back; only a success is toasted here.
-		return offers.enhance(key, offering, {
+		return taken.enhance(keyOf(j), true, {
 			reset: false,
 			after: (r) => {
-				if (r.type !== 'success') return;
-				const message = String(r.data?.message ?? '');
-				toast.show({
-					message:
-						message || (offering ? 'Offer sent. A leader will put you in.' : 'Offer taken back.'),
-					tone: 'ok',
-					// Undo an offer = take it back; the offer's id is only known after the reload.
-					undo: offering
-						? () => {
-								const id = jobs.find((j) => keyOf(j) === key)?.offer?.id;
-								if (!id) throw new Error('That offer has already gone.');
-								return postAction('/my?/withdrawOffer', { offer: id, key });
-							}
-						: undefined
-				});
+				if (r.type === 'success') thank(j);
 			}
 		});
+	}
+
+	/** The row menu's "I'll do it": the same post as the button, the same toast. */
+	async function take(j: OpenJob) {
+		if (await taken.run(keyOf(j), true, () => postAction('?/take', fieldsOf(j)))) thank(j);
 	}
 </script>
 
 {#if jobs.length}
-	<Card
-		sem="open-jobs"
-		title="Open jobs you could do"
-		figure={offered ? `${jobs.length} open, ${offered} offered` : `${jobs.length} open`}
-		pad="flush"
-	>
-		<p class="lede">Offering is not a yes: a leader puts you in.</p>
+	<Card sem="open-jobs" title="Open jobs you could do" figure={`${jobs.length} open`} pad="flush">
 		<ul class="ui-list">
 			{#each shown as j (keyOf(j))}
 				{@const key = keyOf(j)}
@@ -92,35 +86,7 @@
 					metaLines={2}
 					menu={() => ({
 						label: j.job,
-						groups: [
-							[
-								j.offer
-									? {
-											label: 'Take back',
-											icon: 'close',
-											onselect: () =>
-												void offers.run(key, false, () =>
-													menuAction(
-														'?/withdrawOffer',
-														{ offer: j.offer!.id, key },
-														'Offer taken back.'
-													)
-												)
-										}
-									: {
-											label: 'I can do this',
-											icon: 'plus',
-											onselect: () =>
-												void offers.run(key, true, () =>
-													menuAction(
-														'?/offer',
-														{ id: j.serviceId, slot: j.slot, key },
-														'Offer sent. A leader will put you in.'
-													)
-												)
-										}
-							]
-						]
+						groups: [[{ label: "I'll do it", icon: 'plus', onselect: () => void take(j) }]]
 					})}
 				>
 					{#snippet leading()}
@@ -128,29 +94,20 @@
 					{/snippet}
 					{#snippet status()}
 						<span class="visually-hidden">{longDate(j.date)}</span>
-						{#if mine(j)}<StatusChip state="state-waiting" tone="info" label="You offered" />{/if}
+						{#if taken.shown(key, false)}
+							<StatusChip state="state-waiting" tone="ok" label="Yours" />
+						{/if}
 						{#if !js && result?.offerKey === key && result.message}
 							<span class="said" role="status" in:rise>{result.message}</span>
 						{/if}
 					{/snippet}
 					{#snippet trailing()}
-						{#if mine(j)}
-							<form method="POST" action="?/withdrawOffer" use:busyEnhance={go(key, false)}>
-								<input type="hidden" name="offer" value={j.offer?.id ?? ''} />
-								<input type="hidden" name="key" value={key} />
-								<!-- Until the reload brings the new offer's id, there is nothing to take back yet. -->
-								<Button type="submit" size="sm" variant="quiet" disabled={!j.offer}>
-									Take back<span class="visually-hidden">
-										my offer, {j.job} on {longDate(j.date)}
-									</span>
-								</Button>
-							</form>
-						{:else}
-							<form method="POST" action="?/offer" use:busyEnhance={go(key, true)}>
+						{#if !taken.shown(key, false)}
+							<form method="POST" action="?/take" use:busyEnhance={go(j)}>
 								<input type="hidden" name="id" value={j.serviceId} />
 								<input type="hidden" name="slot" value={j.slot} />
 								<Button type="submit" size="sm" variant="secondary">
-									I can do this<span class="visually-hidden">
+									I'll do it<span class="visually-hidden">
 										: {j.job} on {longDate(j.date)}
 									</span>
 								</Button>
@@ -171,7 +128,6 @@
 {/if}
 
 <style>
-	.lede,
 	.more {
 		margin: 0;
 		padding: var(--s-3) var(--card-pad);

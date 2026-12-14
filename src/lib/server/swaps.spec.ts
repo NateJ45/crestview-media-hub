@@ -314,3 +314,37 @@ describe('limits', () => {
 		}
 	});
 });
+
+// Flexible services (docs/REFERENCE.md "Seats"): a seat written `part:job:number` swaps like any
+// other.
+describe('a swap of an extra seat', () => {
+	const EXTRA = 'trad:camera:2';
+	const DATE = '2026-12-06';
+
+	it('can be offered, taken by another trained person and approved', async () => {
+		const add = { action: 'addSeat', by: 'Josh', id: DATE, part: 'trad', job: 'camera' } as const;
+		expect(await hubAvAction(db, add)).toMatchObject({ ok: true });
+		const put = { action: 'setSlot', by: 'Josh', id: DATE, slot: EXTRA, value: 'Pat' } as const;
+		expect(await hubAvAction(db, put)).toMatchObject({ ok: true });
+		await refresh();
+
+		expect((await offerSwap(db, 'Pat', { serviceId: DATE, slot: EXTRA }, TODAY, NOW)).ok).toBe(
+			true
+		);
+		const id = await only();
+		const lee = (await offersFor(db, 'Lee', TODAY, NOW)).find((o) => o.swap.id === id);
+		expect(lee?.seats).toContainEqual(
+			expect.objectContaining({ serviceId: '2026-12-13', slot: 'tradSound' })
+		);
+		const pick = { wantServiceId: '2026-12-13', wantSlot: 'tradSound' };
+		expect((await acceptSwap(db, 'Lee', id, pick, TODAY, NOW)).ok).toBe(true);
+		expect(await approveSwap(hubDeps().deps, 'Josh', id, TODAY, NOW)).toMatchObject({ ok: true });
+		expect(await statusOf(id)).toBe('done');
+		expect(
+			db.raw
+				.prepare(`SELECT person FROM assignments WHERE service_id = ? AND slot = ?`)
+				.get(DATE, EXTRA)
+		).toMatchObject({ person: 'Lee' });
+		expect(cell('2026-12-13', 'trad_sound')).toBe('Pat');
+	});
+});

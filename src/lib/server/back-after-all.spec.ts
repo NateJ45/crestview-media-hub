@@ -17,7 +17,8 @@ import { refreshMirror } from './sync';
 import { seedRota } from './rota-seed.testutil';
 import { hubAvAction } from './av-rota';
 import { askToCover, myRequests } from './requests';
-import { acceptOffer, offerSlot, openJobsFor } from './slot-offers';
+import { acceptOffer, openJobsFor } from './slot-offers';
+import { offerRow } from './slot-offers.testutil';
 import { cantMakeIt, type Deps } from './team-actions';
 import { handedBackFor, loadMySundays } from './team-sundays';
 
@@ -259,8 +260,7 @@ describe('the facts on an ask and an open job', () => {
 	});
 
 	it('an accepted offer is also "I\'ll be there" for that job', async () => {
-		const o = await offerSlot(db, 'Pat', OPEN, TODAY, T0);
-		if (!o.ok) throw new Error(o.message);
+		const o = { id: offerRow(db, 'Pat', OPEN, T0) };
 		const { edit } = hubDeps();
 		expect((await acceptOffer(edit, 'Jordan', o.id, TODAY, T0)).ok).toBe(true);
 		expect(hubRow(OPEN.serviceId).trad_camera).toBe('Pat');

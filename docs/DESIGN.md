@@ -1327,8 +1327,8 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   range, when, week, account, area, team) are added to the action as it is sent; a new view
   param goes in that list.
 - **Undo over confirm.** If a step can go back, do it at once with Undo in the toast (`undo` on
-  `StageBoard`; "I'll be there" and "Change answer" undo each other; "I can do this" undoes to a
-  withdrawn offer, via `postAction`); a `Sheet` confirm only where it cannot (the Training board).
+  `StageBoard`; "I'll be there" and "Change answer" undo each other; "I'll do it" on an open job
+  undoes by giving the job back, via `postAction`); a `Sheet` confirm only where it cannot (the Training board).
   Never an Undo on anything that emails people ("I can't make it", "Mark away").
 - **Undo from the keyboard** (WCAG 2.2.1). The toast is last in the tab order, so Ctrl+Z (Cmd+Z)
   runs the newest Undo while one shows, unless focus is in a text field or the editor
@@ -1365,7 +1365,7 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
   on the page until the reload, so nothing jumps; a removed row is `hidden`, no exit animation of
   its own. Uses: the email-link checklist, a social post's checklist and the shot lists (home's
   shoot day, `/my/shoots`: `shownTicks`), to-do ticks and "Take it", the Academy path ticks and
-  assigned links' "Mark done", "I can do this" on open jobs and crew-room lines, swap answers
+  assigned links' "Mark done", "I'll do it" on open jobs and crew-room lines, swap answers
   and "Take it back", away dates' "Take back" (`/my/availability`, band Me), the band's "I'll be
   there", "I can't make it", offers, rehearsal and choir answers and "I've learned the set",
   read marks (an inbox row, the bell's and For you's "Mark all read", a chat room's "Mark as
@@ -2362,7 +2362,7 @@ without controls to the top from 1280px only, so phones keep the source order.
 join link"; rebuilt 2026-12-01, UI audit pass 3). Each card answers one question, once. Source
 order is priority order, so a phone reads it the same way: (1) **Needs you** (`NeedsYou`,
 `src/lib/admin-queue.ts`), the one lead: one row per piece of work (a person who can't make it,
-an offer, a swap, an open job on the next Sunday, a fault, an enquiry), most urgent first, under
+an offer, an ask to learn a job (Approve or Not this time), a swap, an open job on the next Sunday, a fault, an enquiry), most urgent first, under
 Today, This Sunday and Later; a row is decided in one sheet on a phone and in the pane beside the
 list from 1024px (wave 2.5, 2026-12-03; "Filling a gap, Needs you and the long lists"). The
 filter chips show only when two or more groups have rows. Nothing at all is "All clear". Since
@@ -2850,6 +2850,11 @@ The leaders' place in the Academy, `/my/learn/team`: the fifth Academy tab and s
 - **Assigned** (`learning.assign`): `AssignBoard` and `AssignGive` with `base="/admin/training/assigned"`, so End and Give post to that page's own actions.
 - One `Toolbar`: Sign off | Assigned (only when the person has both), and the job picker on the board. The view and job are `?view=` and `?job=` read in the page (`viewParam`); the load never reads the address, so a switch asks nothing of the server. The header's "All training pages" opens `/admin/training` (the table, job paths, courses, guides).
 - The Academy rules hold: nothing red, no countdowns, calm words; volunteers never see it (no tab, a refusal on the route) and keep seeing only their own numbers. It is not on `ACADEMY_PLACES` or the instant lists: a page people act on is fetched fresh.
+
+**Learn a job on a Sunday** (2026-12-14, `learning/LearnSunday.svelte`): a full-width `Card` under
+the jobs with two selects (job, Sunday) and a secondary "Ask", one row from 640px; below, the
+person's asks as dense `ListRow`s with a `StatusChip` (Waiting, Yes, Not this time) and a quiet
+"Take back". It says a leader answers.
 
 ### Academy on a phone (2026-12-03, UI unity wave 2.4)
 
@@ -4561,7 +4566,7 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
   later, Edit) and the song log. Each posts the row's own form action through `menuAction`
   (`#lib/forms/enhance.js`), with the button's own condition, so an item that does not apply
   is left out, and toasts the action's own words as the button does. A second pass the same
-  day: open jobs on My Sundays ("I can do this", "Take back"), swaps ("Not for me", "Take it
+  day: open jobs on My Sundays ("I'll do it"), swaps ("Not for me", "Take it
   back"), your times away ("Take back"), assigned learning (a link's "Mark done"; "End" for a
   leader), brand files (Put away, Bring back), the Away check's rows, a stream report row
   (Remove), library review flags and archived documents, archived courses, a Team news
@@ -5172,7 +5177,7 @@ Designed at 375px first; the desktop layout is the adaptation. These replace the
 - **After a yes** the ticket says "The leaders can see this. Nothing is sent." with "Add to calendar" beside it (the one Sunday's `.ics`). The same line is on `/go/confirm`. A yes that stopped counting because the person's jobs on that Sunday changed shows the neutral chip "Your jobs changed. Say it again?" (`SundayCard.lapsed`), never red.
 - **The rail chip lands on the answer**: while the next Sunday is unanswered the chip links to `/my#answer`.
 - **A cover ask carries what you need to decide** (`CoverAsks`): one sentence ("Sam asked if you can do Camera on Sun, Dec 14."), then a fact row (service and time, "Arrive by", the room), "On with you:" first names, and the day it runs until as a fixed date ("After Tue, Dec 9, Sam will ask someone else."), never time left. Two equal default-size buttons side by side; where both cannot keep their words on one line (320px, Large text) they stack at full width (`flex: 1 1 0; min-width: max-content` in a wrapping row). After a yes: "Add to calendar".
-- **Open jobs** are dense `ListRow`s with `facts` (service and time, arrive by) and a small "I can do this"; an offer shows the `StatusChip` "You offered" and "Take back".
+- **Open jobs** are dense `ListRow`s with `facts` (service and time, arrive by) and a small "I'll do it", which saves at once (a "Yours" `StatusChip` until the row leaves) with Undo in the toast.
 - **"Your next Sundays" ends the same way on both homes** (one `nextSundays` snippet): a "Handed back" group (the days you said you can't make: `StatusChip` "Finding cover" or "Covered by Sam", and a quiet "I can make it" while the job is still open, confirmed in a `ConfirmSheet`), then one row, "Away on a Sunday?" (`.away-row`), to `/my/availability`.
 - **"I can't make it" says which Sunday** in its title ("Can't make Sun, Dec 14?") in the sheet, on `/my/cant-make-it` and on `/go/cant`, then one compact echo row, `team/SundayEcho` (date tile, service and time, the jobs as `JobCell`s; still a description list for a screen reader). The note is folded behind "Add a note (optional)" (`team/NoteFold`, a native `details`, open when a refused send hands the note back). The foot says what sending does, "The leaders get an email with this.", over "Tell the leaders" and the quiet "I can make it after all" (which only closes). In the sheet the foot is the form's sticky actions so it still posts without scripts; on `/go/cant` and `/go/confirm` it is a real `ActionBar` (`desktop="inline"`, the button tied to its form by id), and `GoPage` pads by `--action-clear`.
 - **Get set up** (`team/FirstRunCard`): two groups, "Start here" (tour, profile, learning path) and "Make it yours" (look, calendar, phone), the second folded until the first is done ("Show" opens it anyway). A to-do row is ring, title, a small grey time ("1 min"), chevron; opened, it has its control and a quiet "Skip", which ticks the step exactly as doing it does, so nobody is left with a card that cannot finish. Done rows are greyed with a tick, no strike-through. For a newcomer it also has "Read your First Sunday pack" and names their job path (2026-12-11; the separate Welcome panel is gone). On `/welcome` the two choices are equal and stacked ("Not now" is `secondary`, not quiet).
@@ -5399,7 +5404,7 @@ person, give or take away a role. Nothing here gets a phone-only layout.
 
 - **References used** (Mobbin): Airbnb's booking chat for the event facts held under the header with one action docked beside them; Rover for a confirmed booking shown as a quiet row with one button rather than a bubble; Messenger's pinned strip under the header; ClassPass for the plain centred "this conversation has ended" read-only line. The local catalogue had no system-message screens. Patterns from several, a copy of none.
 - **The ticket** (`CrewTicket`): under the room header, a framed ticket: a date stub (month in caps, day in `--font-num`, accent ink) split from the body by a dashed tear line, then the service name, and a line of facts with small icons (date, start time, room). A lamp with a word sits beside the name and wraps under it when narrow: "Crew room open" (accent wash, solid dot), "Read only after pack-down" or "Archived" (grey, ring, outlined dot). Never red or green: none of these is a live state or a fault. The header reads "Traditional crew" (the ticket carries the date); the rail row shows the service over "11:00 am · Sun, Dec 6" (and "Read only").
-- **Cover lines** (`CoverLines`): system rows, not bubbles, in one rounded group with hairline gaps on `--sf2`. Each row: a small square lamp in the job's colour (a dot while open; an outlined lamp with a tick once covered), a caps word ("Open", "Covered"), the sentence, and at most one action at the end ("I can do this", "You offered. A leader will put you in.", or a leader's "Find cover"). Rows rise in, 44px under `pointer: coarse`, and wrap their words under the lamp at 320px and in Large text.
+- **Cover lines** (`CoverLines`): system rows, not bubbles, in one rounded group with hairline gaps on `--sf2`. Each row: a small square lamp in the job's colour (a dot while open; an outlined lamp with a tick once covered), a caps word ("Open", "Covered"), the sentence, and at most one action at the end ("I'll do it", which takes the job at once with Undo in the toast, or a leader's "Find cover"). Rows rise in, 44px under `pointer: coarse`, and wrap their words under the lamp at 320px and in Large text.
 - **Read only:** the composer gives way to one quiet line, "Read only after pack-down. The words stay here for the crew until Wednesday." (archived: "This crew room is archived. Leaders can still read it."). The composer's placeholder in a crew room is "Message the crew".
 
 ### Changing conversation (2026-12-05)
