@@ -25,6 +25,7 @@ import {
 	swapsOf,
 	withdrawSwap
 } from './swaps';
+import { dayCell, setJob } from './av-cells.testutil.js';
 
 const TODAY = '2026-11-21';
 const NOW = new Date('2026-11-21T15:00:00.000Z');
@@ -53,12 +54,7 @@ function hubDeps(dbForWrites: D1Database = db) {
 }
 
 /** What the hub's Schedule says now for one cell. */
-const cell = (id: string, col = 'cont_sound') =>
-	(
-		db.raw.prepare(`SELECT ${col} AS v FROM av_sundays WHERE service_id = ?`).get(id) as {
-			v: string;
-		}
-	).v;
+const cell = (id: string, col = 'cont_sound') => dayCell(db.raw, id, col);
 const writes = () =>
 	db.raw
 		.prepare(
@@ -193,9 +189,7 @@ describe('offer, answer, approve', () => {
 				if (prop !== 'prepare') return Reflect.get(target, prop, receiver);
 				return (sql: string) => {
 					if (/^\s*UPDATE av_sundays/.test(sql) && ++updates === 2) {
-						db.raw.exec(
-							"UPDATE av_sundays SET cont_sound = 'Alex', version = version + 1 WHERE service_id = '2026-12-06'"
-						);
+						setJob(db.raw, '2026-12-06', 'cont_sound', 'Alex', { bumpDay: true });
 					}
 					return target.prepare(sql);
 				};

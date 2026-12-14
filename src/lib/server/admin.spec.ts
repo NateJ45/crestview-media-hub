@@ -24,6 +24,7 @@ import {
 } from './admin-data';
 import { parseEdit, runEdit } from './admin-actions';
 import { editActions } from './admin-route';
+import { dayCell } from './av-cells.testutil.js';
 
 const TODAY = '2026-11-21';
 
@@ -44,12 +45,7 @@ function form(fields: Record<string, string>) {
 }
 
 const env = () => ({ DB: db });
-const trad = (id: string, col: string) =>
-	(
-		db.raw.prepare(`SELECT ${col} AS v FROM av_sundays WHERE service_id = ?`).get(id) as {
-			v: string;
-		}
-	).v;
+const trad = (id: string, col: string) => dayCell(db.raw, id, col);
 const audits = () =>
 	db.raw
 		.prepare(`SELECT who, action FROM audit WHERE action <> 'sync' ORDER BY id`)

@@ -20,7 +20,8 @@ async function setup() {
 	const id = (
 		raw
 			.prepare(
-				`SELECT service_id FROM av_sundays WHERE special = 0 AND trad_camera != '—' ORDER BY date LIMIT 1`
+				`SELECT s.service_id FROM av_sundays s JOIN assignments a ON a.service_id = s.service_id
+				 WHERE a.slot = 'tradCamera' AND s.special = 0 AND a.person != '—' ORDER BY s.date LIMIT 1`
 			)
 			.get() as {
 			service_id: string;

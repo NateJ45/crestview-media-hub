@@ -20,6 +20,7 @@ import {
 	type Deps,
 	type WishesForm
 } from './team-actions';
+import { dayCells } from './av-cells.testutil.js';
 
 const TODAY = '2026-11-21';
 const REFUSED_NOT_FOUND = refusalWords({ ok: false, reason: 'not_found' });
@@ -38,10 +39,7 @@ function hubDeps() {
 	return { deps, refreshes: () => refreshed };
 }
 
-const hubRow = (id: string) =>
-	db.raw
-		.prepare(`SELECT trad_sound, trad_stream, away FROM av_sundays WHERE service_id = ?`)
-		.get(id) as { trad_sound: string; trad_stream: string; away: string };
+const hubRow = (id: string) => dayCells(db.raw, id, 'trad_sound', 'trad_stream', 'away')!;
 const awayIn = (id: string) => hubRow(id).away.split(', ').filter(Boolean);
 const hubWrites = () =>
 	(

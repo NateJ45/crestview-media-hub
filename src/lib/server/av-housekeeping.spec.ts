@@ -5,6 +5,7 @@ import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { seedAv } from './av-rota';
 import { housekeepingPlan, recentHousekeeping, runHousekeeping } from './av-housekeeping';
+import { dayRows } from './av-cells.testutil.js';
 
 const MONDAY = new Date('2026-12-14T14:00:00Z');
 
@@ -39,7 +40,7 @@ type Db = ReturnType<typeof memoryD1>;
 const all = (db: Db, sql: string) => db.raw.prepare(sql).all() as Record<string, string>[];
 const tables = (db: Db) =>
 	JSON.stringify(
-		['av_sundays', 'av_people', 'av_training', 'av_history'].map((t) =>
+		['av_sundays', 'assignments', 'av_people', 'av_training', 'av_history'].map((t) =>
 			all(db, `SELECT * FROM ${t}`)
 		)
 	);
@@ -72,7 +73,7 @@ describe('the jobs', () => {
 		const db = await ready();
 		const first = await runHousekeeping(db, MONDAY);
 		expect(first).toMatchObject({ mode: 'write', state: 'done' });
-		const sundays = all(db, `SELECT * FROM av_sundays WHERE special = 0 ORDER BY date`);
+		const sundays = dayRows(db.raw, 'WHERE special = 0 ORDER BY date');
 		expect(sundays.at(-1)!.date).toBe('2027-12-26');
 		expect(sundays.at(-1)).toMatchObject({ trad_sound: '', changed_by: 'housekeeping' });
 		expect(new Set(sundays.map((s) => s.date)).size).toBe(sundays.length);
@@ -92,7 +93,7 @@ describe('the jobs', () => {
 	it('adds the yearly specials, and fills a time once it is known', async () => {
 		const db = await ready();
 		await runHousekeeping(db, MONDAY);
-		const maundy = () => all(db, `SELECT * FROM av_sundays WHERE note LIKE 'Maundy Thursday%'`);
+		const maundy = () => dayRows(db.raw, `WHERE note LIKE 'Maundy Thursday%'`);
 		expect(maundy()).toMatchObject([
 			{
 				date: '2027-03-25',
