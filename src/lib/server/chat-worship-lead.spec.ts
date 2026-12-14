@@ -182,11 +182,11 @@ describe('chat people for a Worship leader off the Roster', () => {
 		});
 		expect(p?.pid).toMatch(/^[0-9a-f]{20}$/);
 		expect(people.has('guest:u2')).toBe(false);
-		// The directory lists them (2026-12-09), first name and last initial, no contacts or words.
+		// The directory lists them (2026-12-09), by whole name since 2026-12-14, no contacts or words.
 		const dir = await loadDirectory(db, { person: '', moderate: false });
-		const listed = dir.find((d) => d.name === 'Pat P.');
+		const listed = dir.find((d) => d.name === 'Pat Placeholder');
 		expect(listed).toMatchObject({ email: '', phone: '', bio: '', leads: ['worship'] });
-		expect(dir.some((d) => d.name.includes('Placeholder'))).toBe(false);
+		expect(dir.some((d) => d.name.includes('@'))).toBe(false);
 	});
 
 	it('sits under Leaders in the Leaders room and the team rooms people column', async () => {

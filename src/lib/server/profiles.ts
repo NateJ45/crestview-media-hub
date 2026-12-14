@@ -580,8 +580,8 @@ export async function loadDirectory(
 
 /**
  * People on a team who are not on the Roster (a band or choir member who signs in off it: a stored
- * team row of kind 'email'). First name and last initial only, never an email, phone or profile
- * words: they have no Roster row, so nothing else about them is held here.
+ * team row of kind 'email'). Their whole name, as Roster people show (Nathan, 2026-12-14), never an
+ * email, phone or profile words: they have no Roster row, so nothing else about them is held here.
  */
 function offRosterTeam(
 	people: readonly Person[],
@@ -618,8 +618,7 @@ function offRosterTeam(
 	return [...byEmail.values()]
 		.filter((e) => e.name.trim())
 		.map((e): DirectoryPerson => {
-			const words = e.name.trim().split(/\s+/);
-			const shown = words.length > 1 ? `${words[0]} ${words[words.length - 1][0]}.` : words[0];
+			const shown = e.name.trim().replace(/\s+/g, ' ');
 			return {
 				rota: shown,
 				name: shown,

@@ -89,7 +89,7 @@ describe('putting a guest on the band', () => {
 			)
 			.run();
 		const picks = await bandGuestPicks(db, SALT);
-		expect(picks.map((p) => p.label)).toEqual(['Sam E.']);
+		expect(picks.map((p) => p.label)).toEqual(['Sam Example']);
 		expect(picks[0].key).toMatch(/^[0-9a-f]{20}$/);
 		expect(JSON.stringify(picks)).not.toContain('u-sam');
 		expect(await resolveBandPerson(db, SALT, picks[0].key)).toBe(G);

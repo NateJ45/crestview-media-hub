@@ -102,31 +102,26 @@ describe('"Bring them in" on a worship sign-up', () => {
 		expect(await bringIn(db, nobody, { id }, SALT, NOW)).toMatchObject({ ok: false, status: 403 });
 	});
 
-	it('gives the worship role now and the choir place at their first sign-in', async () => {
+	it('gives the worship role and, with the account made then, the choir place at once', async () => {
 		const id = await enquiry(['choir']);
 		expect(placeOf({ job: 'choir', jobs: ['choir'] })).toBe('choir');
 		await setEnquiryStage(db, id, 'joined', 'Wren', NOW);
 		const r = await bringIn(db, LEAD, { id }, SALT, NOW);
 		expect(r).toMatchObject({ ok: true });
-		expect(r.ok && r.message).toMatch(/when they first sign in/);
+		expect(r.ok && r.message).not.toMatch(/when they first sign in/);
 		const role = db.raw
 			.prepare(
 				`SELECT team, level, kind FROM team_members WHERE subject = ? AND revoked_at IS NULL`
 			)
 			.get('riley.new@example.org');
 		expect(role).toMatchObject({ team: 'worship', level: 'member', kind: 'email' });
-		expect(await listChoir(db)).toHaveLength(0);
-
-		// They sign in: the session hook settles the place.
-		db.raw
-			.prepare(
-				`INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt)
-				 VALUES ('u-riley', 'Riley New', 'riley.new@example.org', 1, '2026-12-06', '2026-12-06')`
-			)
-			.run();
-		expect(await settleBringIn(db, 'Riley.New@example.org', SALT, NOW)).toBe(1);
-		expect((await listChoir(db)).map((m) => m.person)).toEqual(['guest:u-riley']);
-		// Nothing left waiting: a second sign-in changes nothing.
+		// Adding them to the Worship team made their account (worship-accounts.ts), so the place is
+		// made now rather than at their first sign-in.
+		const u = db.raw
+			.prepare(`SELECT id FROM "user" WHERE email = 'riley.new@example.org'`)
+			.get() as { id: string };
+		expect((await listChoir(db)).map((m) => m.person)).toEqual([`guest:${u.id}`]);
+		// Nothing left waiting: their sign-in changes nothing.
 		expect(await settleBringIn(db, 'riley.new@example.org', SALT, NOW)).toBe(0);
 	});
 

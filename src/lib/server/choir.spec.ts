@@ -173,7 +173,7 @@ describe('the list', () => {
 		}
 	});
 
-	it('offers a worship person off the Roster by first name, keyed guest:<id>', async () => {
+	it('offers a worship person off the Roster by whole name, keyed guest:<id>', async () => {
 		user('u-gina', 'Gina Example', 'gina.choir@example.org');
 		db.raw
 			.prepare(
@@ -181,12 +181,12 @@ describe('the list', () => {
 				 VALUES ('gina.choir@example.org', 'email', 'worship', 'member', 'grant', 'Pat', '2026-11-01', 'Gina Example')`
 			)
 			.run();
-		const key = await keyOf('Gina');
+		const key = await keyOf('Gina Example');
 		expect(await addChoirMember(db, { roles: LEAD, key, salt: SALT, by: 'Pat' })).toMatchObject({
 			ok: true
 		});
 		expect((await listChoir(db)).map((m) => m.person)).toEqual(['guest:u-gina']);
-		expect((await choirLines(db, SALT)).map((l) => l.label)).toEqual(['Gina']);
+		expect((await choirLines(db, SALT)).map((l) => l.label)).toEqual(['Gina Example']);
 	});
 });
 

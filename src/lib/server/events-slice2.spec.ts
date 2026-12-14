@@ -82,8 +82,8 @@ describe('worship band members off the rota', () => {
 		signedIn('u2', 'lee@example.test');
 		const guests = await worshipGuests(db, []);
 		expect(guests).toEqual([
-			{ key: 'guest:u1', name: 'Pat' },
-			{ key: 'guest:u2', name: 'Worship team' }
+			{ key: 'guest:u1', name: 'Pat', full: 'Pat Placeholder' },
+			{ key: 'guest:u2', name: 'Worship team', full: 'Worship team' }
 		]);
 		expect(JSON.stringify(guests)).not.toContain('@');
 		expect(guestFirst('x@example.test')).toBe('Worship team');

@@ -29,7 +29,7 @@ import type { Person, Snapshot } from '#lib/rota-types.js';
 import { isGuestKey } from '#lib/worship-access.js';
 import { bandFirst, bandShort, guestExists, guestNames } from './band-names.js';
 import { audit, listPeople, servicesInRange } from './db.js';
-import { worshipGuests } from './event-guests.js';
+import { guestFull, worshipGuests } from './event-guests.js';
 import { getHubSettings } from './hub-settings.js';
 import { personKeyOf } from './teams-screen.js';
 
@@ -773,7 +773,8 @@ export async function listBandPeople(
 			const guest = isGuestKey(m.rota);
 			return {
 				rota: m.rota,
-				full: guest ? bandShort(names, m.rota) : (p?.full ?? m.rota),
+				// Leaders see the whole name (Nathan, 2026-12-14); members' pages use `first` and `label`.
+				full: guest ? guestFull(names.get(m.rota)) : (p?.full ?? m.rota),
 				label: bandShort(names, m.rota),
 				first: bandFirst(names, m.rota),
 				guest,
@@ -810,18 +811,14 @@ export interface BandGuestPick {
 	label: string;
 }
 
-/** Signed-in worship people off the Roster a leader may add to the band: opaque keys, short names. */
+/** Worship people off the Roster a leader may add to the band: opaque keys, whole names. */
 export async function bandGuestPicks(db: D1Database, salt: string): Promise<BandGuestPick[]> {
 	const [people, state] = await Promise.all([listPeople(db), readBand(db)]);
 	const guests = (await worshipGuests(db, people)).filter((g) => !state.members.has(g.key));
-	const names = await guestNames(
-		db,
-		guests.map((g) => g.key)
-	);
 	return Promise.all(
 		guests.map(async (g) => ({
 			key: await personKeyOf(salt, g.key),
-			label: bandShort(names, g.key)
+			label: g.full ?? g.name
 		}))
 	);
 }
