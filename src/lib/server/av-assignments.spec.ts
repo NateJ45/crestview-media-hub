@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
-import { insertSql } from '#lib/backup-format.js';
+import { insertSql, restoreSql } from '#lib/backup-format.js';
 import { SERVICE_SLOT_KEYS, SLOT_COLUMNS, type Snapshot } from '#lib/rota-types.js';
 import { hubAvAction, readAv } from './av-rota.js';
 import { memoryD1 } from './d1-sqlite.testutil.js';
@@ -122,6 +122,29 @@ describe('kept in step while the columns are still there', () => {
 			inStep(raw);
 			expect(both(raw).rows).toContain('2026-12-20|tradStream|Sam');
 		}
+	});
+});
+
+describe('a whole restore', () => {
+	it('brings back each row with its version and time, days first whatever order it is given', () => {
+		const { raw } = memoryD1();
+		raw.exec(DAY);
+		raw.exec(`UPDATE assignments SET version = 5, changed_at = 't5' WHERE slot = 'tradStream'`);
+		const table = (name: string, pk: string[]) => {
+			const rows = raw.prepare(`SELECT * FROM ${name} ORDER BY 1, 2`).all() as Record<
+				string,
+				string
+			>[];
+			return { name, pk, columns: Object.keys(rows[0]), parents: [], rows };
+		};
+		const backup = [
+			table('assignments', ['service_id', 'slot']),
+			table('av_sundays', ['service_id'])
+		];
+		raw.exec(`UPDATE av_sundays SET trad_stream = 'Jordan' WHERE service_id = '2026-12-20'`);
+		restoreSql(backup, true).forEach((s) => raw.exec(s));
+		expect(table('assignments', []).rows).toEqual(backup[0].rows);
+		inStep(raw);
 	});
 });
 

@@ -161,6 +161,11 @@ const wanted = values['--tables']?.split(',').map((s) => s.trim());
 const unknown = (wanted ?? []).filter((n) => !manifest.tables.some((t) => t.name === n));
 if (unknown.length) stop(`Not in this backup: ${unknown.join(', ')}`);
 if (apply && !wanted && !flags.has('--all')) stop('Say what to restore: --tables a,b or --all');
+// Emptying assignments alone would leave av_sundays' job columns saying something else (0222).
+const alone = wanted?.includes('assignments') && !wanted.includes('av_sundays');
+if (apply && alone && !flags.has('--add-missing')) {
+	stop('Restore assignments together with av_sundays: --tables av_sundays,assignments');
+}
 const chosen = manifest.tables.filter((t) => !wanted || wanted.includes(t.name));
 
 const rowsOf = new Map();
@@ -238,6 +243,17 @@ for (const t of chosen) {
 	}
 	const differs = diff.missing.length || (!addMissing && (diff.changed || diff.extra));
 	if (differs) plan.push({ ...t, rows: addMissing ? diff.missing : rows });
+}
+
+// Putting the days back remakes their assignment rows, so those go back with them.
+const seats = chosen.find((t) => t.name === 'assignments');
+if (
+	seats &&
+	!flags.has('--add-missing') &&
+	plan.some((t) => t.name === 'av_sundays') &&
+	!plan.some((t) => t.name === 'assignments')
+) {
+	plan.push({ ...here.get('assignments'), ...seats, rows: rowsOf.get('assignments') });
 }
 
 if (!apply) {
