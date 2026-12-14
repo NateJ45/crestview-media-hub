@@ -2,6 +2,7 @@
 	// Each team's jobs (the job catalogue): name, how early they arrive, order. A row opens one
 	// side sheet with one Save. A job is never deleted: "Stop using" folds it under "No longer
 	// used". The six jobs on the Sunday rota keep their colour, icon and place on it.
+	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { expand } from '#lib/motion.js';
 	import {
@@ -9,9 +10,9 @@
 		Field,
 		FieldGroup,
 		Hidden,
-		IconButton,
 		IconTile,
 		ListRow,
+		Menu,
 		SettingsGroup,
 		Sheet,
 		Switch
@@ -61,7 +62,7 @@
 	);
 	const inUse = (team: Team) => catalog.jobs.filter((j) => j.team === team && !j.retired);
 	const retired = (team: Team) => catalog.jobs.filter((j) => j.team === team && j.retired);
-	const early = (m: number) => (m ? `Arrives ${m} minutes early` : 'Arrives at the start');
+	const early = (m: number) => (m ? `${m} min early` : 'At the start');
 	const about = (j: Job) => [early(j.arriveMinutes), j.dayWide && 'All day'].filter(Boolean);
 	const hueWords = (team: string, hue: JobHue) => {
 		const first = catalog.jobs.find((j) => j.team === team && j.hue === hue && onSundayRota(j.key));
@@ -94,6 +95,22 @@
 			};
 		};
 	}
+
+	// Moving a job posts through one hidden form, so the row keeps a single button.
+	let mover = $state<HTMLFormElement>();
+	let moving = $state({ team: 'av' as Team, key: '', op: 'up' });
+	async function move(team: Team, key: string, op: 'up' | 'down') {
+		moving = { team, key, op };
+		await tick();
+		mover?.requestSubmit();
+	}
+	const rowItems = (team: Team, j: Job, i: number) => [
+		{ label: 'Edit', onselect: () => edit(team, j) },
+		...(i > 0 ? [{ label: 'Move up', onselect: () => move(team, j.key, 'up') }] : []),
+		...(i < inUse(team).length - 1
+			? [{ label: 'Move down', onselect: () => move(team, j.key, 'down') }]
+			: [])
+	];
 
 	// One job's sheet: a new one, or a change. `version` is what was opened.
 	let open = $state(false);
@@ -140,6 +157,10 @@
 	<Notice bad={!flash.ok}>{flash.message}</Notice>
 {/if}
 
+<form method="POST" action="?/job" bind:this={mover} use:enhance={send(() => {})} hidden>
+	<Hidden fields={moving} />
+</form>
+
 <div class="dash">
 	{#each teams as team (team)}
 		<div class="s-6 m-12">
@@ -171,25 +192,7 @@
 							{/snippet}
 							{#snippet action()}
 								{#if mine[team]}
-									<form method="POST" action="?/job" class="acts" use:enhance={send(() => {})}>
-										<Hidden fields={{ team, key: j.key }} />
-										<IconButton
-											icon="arrow-up"
-											label="Move {j.name} up"
-											type="submit"
-											name="op"
-											value="up"
-											disabled={busy || i === 0}
-										/>
-										<IconButton
-											icon="arrow-down"
-											label="Move {j.name} down"
-											type="submit"
-											name="op"
-											value="down"
-											disabled={busy || i === inUse(team).length - 1}
-										/>
-									</form>
+									<Menu icon="more" label="More for {j.name}" items={rowItems(team, j, i)} />
 								{/if}
 							{/snippet}
 						</ListRow>
@@ -349,10 +352,6 @@
 </Sheet>
 
 <style>
-	.acts {
-		display: flex;
-		gap: var(--s-1);
-	}
 	.old {
 		padding: var(--s-3) var(--card-pad, var(--s-4));
 	}

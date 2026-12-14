@@ -1789,9 +1789,9 @@ where each row opens its own sheet; retire instead of delete, with "Bring back")
   button, for any team's leader. "Where" offers that service's room, each saved place, or
   "Somewhere else" with a field.
 - **Jobs** (`/admin/setup/jobs`, `admin/TeamJobs`): Rota setup's "Jobs" group has one row per team
-  ("AV Team, 4 jobs"). The sub-page has a `BackLink`, your own team first, one `ListRow` a job (job
-  `IconTile`, "Arrives 30 minutes early", "All day", "Not on the rota yet"), up and down buttons, a
-  row tap for the sheet (Name, Arrives; Colour, Icon and whole day for a new job only, from the
+  ("AV Team, 4 jobs"). The sub-page has the header's way back, your own team first, one `ListRow` a
+  job (job `IconTile`, "30 min early", "All day", "Not on the rota yet"), a row menu (Edit, Move up,
+  Move down: one button, so names fit at 320px), a row tap for the sheet (Name, Arrives; Colour, Icon and whole day for a new job only, from the
   team's own job colours), "Stop using this job" (disabled with the reason for a rota job) and the
   "No longer used (n)" fold with "Bring back". "Add a job" sits on the team's heading.
 - **AV leaders are read only** and the group says why: the list decides who may sign in as a
