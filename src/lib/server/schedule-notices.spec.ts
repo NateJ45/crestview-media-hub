@@ -180,13 +180,14 @@ describe('storing', () => {
 		const future = (
 			await db
 				.prepare(
-					`SELECT service_id AS id FROM av_sundays WHERE trad_sound = 'Pat' ORDER BY date DESC LIMIT 1`
+					`SELECT s.service_id AS id FROM av_sundays s JOIN assignments a ON a.service_id = s.service_id
+					 WHERE a.slot = 'tradSound' AND a.person = 'Pat' ORDER BY s.date DESC LIMIT 1`
 				)
 				.first<{ id: string }>()
 		)?.id;
 		expect(future! >= new Date().toISOString().slice(0, 10)).toBe(true);
 		await db
-			.prepare(`UPDATE av_sundays SET trad_sound = '' WHERE service_id = ?`)
+			.prepare(`UPDATE assignments SET person = '' WHERE service_id = ? AND slot = 'tradSound'`)
 			.bind(future)
 			.run();
 		await refreshMirror(env as never, { force: true });

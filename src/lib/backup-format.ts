@@ -364,11 +364,48 @@ export interface TableRestore {
 	columns: string[];
 	parents: string[];
 	rows: Row[];
+	/** Never empty the table first: these rows are only part of it, and replace their own keys. */
+	keep?: boolean;
 }
 
-/** Parents the schema does not declare as foreign keys. The day rows go in before their
- *  assignment rows: a day's insert trigger makes rows of its own, which the backed-up ones then
- *  replace, with their versions and times. */
+/** The six job columns `av_sundays` had until migration 0225, and the seat each one was. */
+export const OLD_JOB_COLUMNS: Record<string, string> = {
+	trad_stream: 'tradStream',
+	trad_sound: 'tradSound',
+	trad_pro: 'tradPro',
+	trad_camera: 'tradCamera',
+	cont_sound: 'contSound',
+	cont_pro: 'contPro'
+};
+
+/**
+ * `av_sundays` rows from a backup made before 0225: the days without the job columns, and the
+ * `assignments` rows those columns stood for (for a backup made before 0222, which has no other).
+ */
+export function readOldSundays(rows: Row[]): { days: Row[]; seats: Row[] } {
+	const days: Row[] = [];
+	const seats: Row[] = [];
+	for (const row of rows) {
+		const day: Row = {};
+		for (const [col, value] of Object.entries(row)) {
+			const slot = OLD_JOB_COLUMNS[col];
+			if (!slot) day[col] = value;
+			else
+				seats.push({
+					service_id: row.service_id,
+					slot,
+					person: value,
+					version: 1,
+					changed_at: row.changed_at,
+					changed_by: row.changed_by
+				});
+		}
+		days.push(day);
+	}
+	return { days, seats };
+}
+
+/** Parents the schema does not declare as foreign keys. */
 const ALSO_PARENTS: Record<string, string[]> = { assignments: ['av_sundays'] };
 
 /** Parents before the tables that point at them. */
@@ -398,7 +435,8 @@ export function restoreSql(tables: TableRestore[], replace: boolean): string[] {
 	const ordered = insertOrder(tables);
 	const out = ['PRAGMA defer_foreign_keys = true;'];
 	if (replace) {
-		for (const t of [...ordered].reverse()) out.push(`DELETE FROM ${quoteName(t.name)};`);
+		for (const t of [...ordered].reverse())
+			if (!t.keep) out.push(`DELETE FROM ${quoteName(t.name)};`);
 	}
 	for (const t of ordered) {
 		for (const row of t.rows) out.push(...insertSql(t.name, t.pk, t.columns, row));

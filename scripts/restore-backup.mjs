@@ -25,7 +25,9 @@ import {
 	parseNdjson,
 	readRows,
 	restoreSql,
-	sha256
+	sha256,
+	OLD_JOB_COLUMNS,
+	readOldSundays
 } from '../src/lib/backup-format.ts';
 
 const DATABASE = 'crestview-media-hub';
@@ -161,11 +163,8 @@ const wanted = values['--tables']?.split(',').map((s) => s.trim());
 const unknown = (wanted ?? []).filter((n) => !manifest.tables.some((t) => t.name === n));
 if (unknown.length) stop(`Not in this backup: ${unknown.join(', ')}`);
 if (apply && !wanted && !flags.has('--all')) stop('Say what to restore: --tables a,b or --all');
-// Emptying assignments alone would leave av_sundays' job columns saying something else (0222).
-const alone = wanted?.includes('assignments') && !wanted.includes('av_sundays');
-if (apply && alone && !flags.has('--add-missing')) {
-	stop('Restore assignments together with av_sundays: --tables av_sundays,assignments');
-}
+// A day's jobs are its assignment rows, so asking for the days brings them too.
+if (wanted?.includes('av_sundays') && !wanted.includes('assignments')) wanted.push('assignments');
 const chosen = manifest.tables.filter((t) => !wanted || wanted.includes(t.name));
 
 const rowsOf = new Map();
@@ -181,6 +180,20 @@ for (const t of flags.has('--download-only') ? manifest.tables : chosen) {
 }
 console.log(`Checksums and row counts match. Files are in ${folder}`);
 if (flags.has('--download-only')) await done();
+
+// A backup from before 0225 keeps the six old jobs on av_sundays; before 0222, nowhere else.
+const oldDays = chosen.find((t) => t.name === 'av_sundays' && t.columns.includes('trad_stream'));
+if (oldDays) {
+	const { days, seats } = readOldSundays(rowsOf.get('av_sundays'));
+	oldDays.columns = oldDays.columns.filter((c) => !OLD_JOB_COLUMNS[c]);
+	rowsOf.set('av_sundays', days);
+	if (!manifest.tables.some((t) => t.name === 'assignments')) {
+		const columns = ['service_id', 'slot', 'person', 'version', 'changed_at', 'changed_by'];
+		const pk = ['service_id', 'slot'];
+		chosen.push({ name: 'assignments', columns, pk, parents: [], keep: true });
+		rowsOf.set('assignments', seats);
+	}
+}
 
 /** The live database, read only, through wrangler. Only whole numbers are ever bound. */
 function remoteReader() {
@@ -241,19 +254,9 @@ for (const t of chosen) {
 	if (addMissing && !t.pk.length && diff.missing.length) {
 		console.log(`  ${t.name} has no primary key: rows are compared whole.`);
 	}
-	const differs = diff.missing.length || (!addMissing && (diff.changed || diff.extra));
+	// A table that is only partly restored is not expected to match the rest of the database.
+	const differs = diff.missing.length || (!addMissing && (diff.changed || (!t.keep && diff.extra)));
 	if (differs) plan.push({ ...t, rows: addMissing ? diff.missing : rows });
-}
-
-// Putting the days back remakes their assignment rows, so those go back with them.
-const seats = chosen.find((t) => t.name === 'assignments');
-if (
-	seats &&
-	!flags.has('--add-missing') &&
-	plan.some((t) => t.name === 'av_sundays') &&
-	!plan.some((t) => t.name === 'assignments')
-) {
-	plan.push({ ...here.get('assignments'), ...seats, rows: rowsOf.get('assignments') });
 }
 
 if (!apply) {

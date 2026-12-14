@@ -10,6 +10,7 @@ import { callAction } from './sheet';
 import { refreshMirror } from './sync';
 import { hubAvAction, seedAv, seedAvDraft, readAvDraft } from './av-rota';
 import { seedRota } from './rota-seed.testutil';
+import { dayCells } from './av-cells.testutil.js';
 
 const NOW = new Date('2026-12-09T15:00:00Z');
 type Db = ReturnType<typeof memoryD1>;
@@ -173,9 +174,7 @@ describe('setDraftCell in the hub', () => {
 		expect(await run(db, { action: 'applyDraft', by: 'Sam', until: '2027-01-31' })).toMatchObject({
 			ok: true
 		});
-		const row = db.raw
-			.prepare(`SELECT trad_stream, trad_sound FROM av_sundays WHERE service_id = '2027-01-24'`)
-			.get();
+		const row = dayCells(db.raw, '2027-01-24', 'trad_stream', 'trad_sound');
 		expect({ ...row }).toEqual({ trad_stream: 'Sam', trad_sound: 'Pat' });
 	});
 });

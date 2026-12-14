@@ -7,9 +7,10 @@
 // snapshot (`overlayAv`) before the mirror is written, so no screen reads the tables directly.
 // Archive, never delete. Never a phone or Roster notes.
 //
-// Who is on which job is one `assignments` row per job per service (migration 0222). The six job
-// columns of `av_sundays` are a copy for one release, kept in step both ways by the database's own
-// triggers. Rows are read here and put under the old column names (`withSlots`).
+// Who is on which job is one `assignments` row per job per service (migration 0222); `av_sundays`
+// holds the day itself (its six job columns went in 0225). Rows are read here and put on the day
+// under field names (`withSlots`): the old column names for the six old jobs, which history rows
+// still use, else the slot key.
 //
 // The Draft Rota (`av_draft`): `setDraftCell` and `applyDraft` are answered from it here and the
 // pull lays it over the snapshot (`overlayAvDraft`).
@@ -192,16 +193,17 @@ function sheetRows(a: Area, snap: Snapshot): Map<string, Row> {
 async function hubRows(
 	db: D1Database
 ): Promise<Record<AvArea, Map<string, Record<string, unknown>>>> {
-	const results = await db.batch(
-		AV_AREAS.map((area) => db.prepare(`SELECT * FROM ${AREAS[area].table}`))
-	);
+	const results = await db.batch([
+		...AV_AREAS.map((area) => db.prepare(`SELECT * FROM ${AREAS[area].table}`)),
+		db.prepare(`SELECT service_id, slot, person FROM assignments`)
+	]);
+	const assigned = (results[AV_AREAS.length].results as Record<string, unknown>[]).map(strings);
 	return Object.fromEntries(
-		AV_AREAS.map((area, i) => [
-			area,
-			new Map(
-				(results[i].results as Record<string, unknown>[]).map((r) => [keyOf(AREAS[area], r), r])
-			)
-		])
+		AV_AREAS.map((area, i) => {
+			const rows = results[i].results as Record<string, unknown>[];
+			if (area === 'sundays') withSlots(rows as Row[], assigned);
+			return [area, new Map(rows.map((r) => [keyOf(AREAS[area], r), r]))];
+		})
 	) as Record<AvArea, Map<string, Record<string, unknown>>>;
 }
 
@@ -236,7 +238,7 @@ export async function seedAv(db: D1Database, snap: Snapshot, now = new Date()): 
 		for (const [key, row] of sheet) {
 			const was = have[area].get(key);
 			if (!was) {
-				const cols = [...a.keys, ...a.fields];
+				const cols = [...a.keys, ...a.fields].filter((c) => !seatOf(area, c));
 				const marks = cols.map((_, i) => `?${i + 1}`).join(', ');
 				counts[area]++;
 				groups.push([
@@ -245,7 +247,10 @@ export async function seedAv(db: D1Database, snap: Snapshot, now = new Date()): 
 							`INSERT INTO ${a.table} (${cols.join(', ')}, changed_at, changed_by)
 							 VALUES (${marks}, ?${cols.length + 1}, 'import')`
 						)
-						.bind(...cols.map((c) => row[c]), at)
+						.bind(...cols.map((c) => row[c]), at),
+					...a.fields
+						.filter((f) => seatOf(area, f))
+						.map((f) => seatWrite(db, row.service_id, seatOf(area, f)!, row[f], at, 'import'))
 				]);
 				continue;
 			}
@@ -253,7 +258,8 @@ export async function seedAv(db: D1Database, snap: Snapshot, now = new Date()): 
 			const back = !!was.archived_at;
 			if (!changed.length && !back) continue;
 			const n = a.keys.length;
-			const sets = changed.map((f, i) => `${f} = ?${n + i + 2}`);
+			const own = changed.filter((f) => !seatOf(area, f));
+			const sets = own.map((f, i) => `${f} = ?${n + i + 2}`);
 			counts[area]++;
 			groups.push([
 				db
@@ -262,7 +268,10 @@ export async function seedAv(db: D1Database, snap: Snapshot, now = new Date()): 
 						   version = version + 1, changed_at = ?${n + 1}, changed_by = 'import'
 						 WHERE ${where}`
 					)
-					.bind(...a.keys.map((k) => row[k]), at, ...changed.map((f) => row[f])),
+					.bind(...a.keys.map((k) => row[k]), at, ...own.map((f) => row[f])),
+				...changed
+					.filter((f) => seatOf(area, f))
+					.map((f) => seatWrite(db, row.service_id, seatOf(area, f)!, row[f], at, 'import')),
 				...(back ? [history(row, 'archived', 'yes', 'no')] : []),
 				...changed.map((f) =>
 					PRIVATE_FIELDS.has(f)
@@ -320,21 +329,13 @@ const strings = (r: Record<string, unknown>): Row =>
 
 /**
  * Put each day's assignment rows on its row (in place), which is what the rest of this file reads:
- * the six old jobs under their column names, every other seat under its slot key. A missing row
- * reads as '' for an old job and is no seat at all for any other. While the columns are kept,
- * a disagreement between the two is logged as a count, never a name.
+ * the six old jobs under their old column names, every other seat under its slot key. A missing
+ * row reads as '' for an old job and is no seat at all for any other.
  */
 function withSlots(days: Row[], assigned: Row[]): Row[] {
 	const by = new Map(assigned.map((a) => [`${a.service_id}|${a.slot}`, a.person]));
-	let differs = 0;
-	for (const d of days) {
-		for (const k of SERVICE_SLOT_KEYS) {
-			const person = by.get(`${d.service_id}|${k}`) ?? '';
-			if (d[SLOT_COLUMNS[k]] !== undefined && d[SLOT_COLUMNS[k]] !== person) differs++;
-			d[SLOT_COLUMNS[k]] = person;
-		}
-	}
-	if (differs) console.warn(`[av] job columns and assignment rows differ in ${differs} cells`);
+	for (const d of days)
+		for (const k of SERVICE_SLOT_KEYS) d[SLOT_COLUMNS[k]] = by.get(`${d.service_id}|${k}`) ?? '';
 	const byDay = new Map(days.map((d) => [d.service_id, d]));
 	for (const a of assigned) {
 		const d = byDay.get(a.service_id);
@@ -661,6 +662,26 @@ const colOf = (k: string): string =>
 const SLOT_OF_COLUMN = new Map<string, string>(SERVICE_SLOT_KEYS.map((k) => [SLOT_COLUMNS[k], k]));
 /** The seat a changed field means, or undefined for a field of the day row. */
 const slotOfField = (f: string) => SLOT_OF_COLUMN.get(f) ?? (isExtraSlot(f) ? f : undefined);
+const seatOf = (area: AvArea, f: string) => (area === 'sundays' ? slotOfField(f) : undefined);
+
+/** Put a person in a seat, making the row when the date has none yet. */
+function seatWrite(
+	db: D1Database,
+	id: string,
+	slot: string,
+	person: string,
+	at: string,
+	by: string
+): D1PreparedStatement {
+	return db
+		.prepare(
+			`INSERT INTO assignments (service_id, slot, person, changed_at, changed_by)
+			 VALUES (?1, ?2, ?3, ?4, ?5)
+			 ON CONFLICT (service_id, slot) DO UPDATE SET person = excluded.person,
+			   version = version + 1, changed_at = excluded.changed_at, changed_by = excluded.changed_by`
+		)
+		.bind(id, slot, person, at, by);
+}
 const isAvJob = (k: string): k is AvJob => (AV_JOBS as readonly string[]).includes(k);
 
 /**
@@ -753,7 +774,7 @@ async function guardedUpdate(
 	const n = keyCols.length;
 	const where = keyCols.map((k, i) => `${k} = ?${i + 1}`).join(' AND ');
 	// A Sunday's jobs are assignment rows, written under the day row's version.
-	const slotOf = (f: string) => (area === 'sundays' ? slotOfField(f) : undefined);
+	const slotOf = (f: string) => seatOf(area, f);
 	const own = fields.filter((f) => !slotOf(f));
 	const update = c.db
 		.prepare(
@@ -784,18 +805,31 @@ async function guardedUpdate(
 	return true;
 }
 
-/** A new row (with an 'added' history row), or false when the key is already there. */
+/** A new row (with an 'added' history row), or false when the key is already there. A day's
+ *  seats go in with it, in the same transaction. */
 async function insertRow(c: Ctx, area: AvArea, row: Row, keyCols: string[]): Promise<boolean> {
 	const a = AREAS[area];
-	const cols = [...keyCols, ...a.fields.filter((f) => f in row)];
-	const res = await c.db
+	const cols = [...keyCols, ...a.fields.filter((f) => f in row && !seatOf(area, f))];
+	const insert = c.db
 		.prepare(
 			`INSERT INTO ${a.table} (${cols.join(', ')}, changed_at, changed_by)
 			 VALUES (${cols.map((_, i) => `?${i + 1}`).join(', ')}, ?${cols.length + 1}, ?${cols.length + 2})
 			 ON CONFLICT DO NOTHING`
 		)
-		.bind(...cols.map((k) => row[k]), c.at, c.by)
-		.run();
+		.bind(...cols.map((k) => row[k]), c.at, c.by);
+	// A seat is written only while the day is the one this batch has just made.
+	const seats = Object.keys(row)
+		.filter((f) => seatOf(area, f))
+		.map((f) =>
+			c.db
+				.prepare(
+					`INSERT INTO assignments (service_id, slot, person, changed_at, changed_by)
+					 SELECT ?1, ?2, ?3, ?4, ?5 WHERE EXISTS (SELECT 1 FROM av_sundays
+					   WHERE service_id = ?1 AND version = 1 AND changed_at = ?4 AND changed_by = ?5)`
+				)
+				.bind(row.service_id, seatOf(area, f)!, row[f], c.at, c.by)
+		);
+	const [res] = await c.db.batch([insert, ...seats]);
 	if (!res.meta.changes) return false;
 	await c.db.batch([
 		historyRow(c, area, keyCols.map((k) => row[k]).join('|'), 'added', null, 'yes')
@@ -1192,8 +1226,8 @@ async function setSetupValueHub(c: Ctx, a: Extract<Action, { action: 'setSetupVa
 	);
 }
 
-/** A new Schedule row. `note` makes it a special service; the columns in `open` (from the service
- *  types' jobs, `openSlots`) are blank, the rest not needed. */
+/** A new Schedule row. `note` makes it a special service; the seats in `open` (from the service
+ *  types' jobs, `openSlots`) are blank, the other old jobs not needed. */
 function newSunday(
 	id: string,
 	date: string,
@@ -1209,28 +1243,18 @@ function newSunday(
 		...Object.fromEntries(
 			SERVICE_SLOT_KEYS.map((k) => [SLOT_COLUMNS[k], open.has(k) ? '' : NOT_NEEDED])
 		),
+		...Object.fromEntries(
+			[...open]
+				.filter(isExtraSlot)
+				.sort(bySlot)
+				.map((k) => [k, ''])
+		),
 		standby: '',
 		learning: '',
 		away: '',
 		place_id: place.id,
 		place_other: place.other
 	};
-}
-
-/** The seats of a new date past the six columns, empty. After its day row is in. */
-async function insertSeats(c: Ctx, id: string, open: ReadonlySet<SlotKey>): Promise<void> {
-	const extra = [...open].filter(isExtraSlot).sort(bySlot);
-	if (!extra.length) return;
-	await c.db.batch(
-		extra.map((slot) =>
-			c.db
-				.prepare(
-					`INSERT INTO assignments (service_id, slot, person, changed_at, changed_by)
-					 VALUES (?1, ?2, '', ?3, ?4) ON CONFLICT (service_id, slot) DO NOTHING`
-				)
-				.bind(id, slot, c.at, c.by)
-		)
-	);
 }
 
 /**
@@ -1278,7 +1302,6 @@ async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpe
 		while (ids.has(id)) id = `${a.date}#${++n}`;
 		const row = newSunday(id, a.date, note, open, place);
 		if (!(await insertRow(c, 'sundays', row, ['service_id']))) return busy();
-		await insertSeats(c, id, open);
 		ids.add(id);
 		notes.add(note);
 	}
@@ -1765,15 +1788,10 @@ export async function applyHousekeeping(
 	// Read once, and only when a date is to be made.
 	let typeJobs: ReturnType<typeof readTypeJobs> | undefined;
 	const open = async (type?: ServiceKey) => openSeats(await (typeJobs ??= readTypeJobs(db)), type);
-	const addDate = async (row: Row, seats: ReadonlySet<SlotKey>) => {
-		if (!(await insertRow(c, 'sundays', row, ['service_id']))) return false;
-		await insertSeats(c, row.service_id, seats);
-		return true;
-	};
+	const addDate = (row: Row) => insertRow(c, 'sundays', row, ['service_id']);
 	for (const date of plan.sundays)
 		await step('sundays', async () => {
-			const seats = await open();
-			return addDate(newSunday(date, date, '', seats), seats);
+			return addDate(newSunday(date, date, '', await open()));
 		});
 	// Before any special row is added: the rows to fill are ones that were already there.
 	for (const t of plan.times)
@@ -1796,8 +1814,7 @@ export async function applyHousekeeping(
 			let id = s.date;
 			while (ids.has(id)) id = `${s.date}#${++n}`;
 			const type = s.service === undefined ? undefined : s.service === 0 ? 'trad' : 'cont';
-			const seats = await open(type);
-			return addDate(newSunday(id, s.date, s.note, seats), seats);
+			return addDate(newSunday(id, s.date, s.note, await open(type)));
 		});
 	for (const rota of plan.leavers)
 		await step('leavers', async () => {

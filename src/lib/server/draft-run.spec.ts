@@ -10,6 +10,7 @@ import { upsertSnapshot } from './db';
 import { seedRota } from './rota-seed.testutil';
 import type { Snapshot } from '#lib/rota-types.js';
 import fixture from '../../../fixtures/snapshot.json';
+import { dayCells } from './av-cells.testutil.js';
 
 const snapWith = (extra?: (s: Snapshot) => void) => {
 	const s = structuredClone(fixture) as unknown as Snapshot;
@@ -125,12 +126,7 @@ describe('a Draft Rota cell', () => {
 });
 
 describe('copy into the Schedule', () => {
-	const sundayRow = (id: string) =>
-		({
-			...db.raw
-				.prepare(`SELECT trad_stream, trad_sound FROM av_sundays WHERE service_id = ?`)
-				.get(id)
-		}) as { trad_stream: string; trad_sound: string };
+	const sundayRow = (id: string) => dayCells(db.raw, id, 'trad_stream', 'trad_sound')!;
 
 	it('copies the hub draft into blank cells up to a date from today on, or the whole draft', async () => {
 		await seedRota(db, snapWith());

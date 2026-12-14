@@ -4,6 +4,7 @@ import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { seedAv } from './av-rota';
+import { dayCells } from './av-cells.testutil.js';
 
 const snap = () => structuredClone(fixture) as Snapshot;
 const zero = { sundays: 0, people: 0, training: 0, setup: 0, specials: 0 };
@@ -44,10 +45,7 @@ describe('seedAv', () => {
 		const was = s.services[0].slots.tradSound;
 		s.services[0].slots.tradSound = 'Alex';
 		expect(await seedAv(db, s)).toEqual({ ...zero, sundays: 1 });
-		const [row] = all<{ trad_sound: string; version: number; changed_by: string }>(
-			db,
-			`SELECT trad_sound, version, changed_by FROM av_sundays WHERE service_id = '${s.services[0].id}'`
-		);
+		const row = dayCells(db.raw, s.services[0].id, 'trad_sound', 'version', 'changed_by');
 		expect({ ...row }).toEqual({ trad_sound: 'Alex', version: 2, changed_by: 'import' });
 		expect(history(db)).toEqual([
 			{

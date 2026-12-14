@@ -21,6 +21,7 @@ import { acceptOffer, openJobsFor } from './slot-offers';
 import { offerRow } from './slot-offers.testutil';
 import { cantMakeIt, type Deps } from './team-actions';
 import { handedBackFor, loadMySundays } from './team-sundays';
+import { dayCells } from './av-cells.testutil.js';
 
 const TODAY = '2026-11-21';
 const T0 = '2026-11-21T15:00:00.000Z';
@@ -45,11 +46,7 @@ function hubDeps() {
 
 /** What the hub's Schedule row holds now. */
 const hubRow = (id: string) =>
-	db.raw
-		.prepare(
-			`SELECT trad_sound, trad_pro, trad_camera, cont_sound, away FROM av_sundays WHERE service_id = ?`
-		)
-		.get(id) as Record<string, string>;
+	dayCells(db.raw, id, 'trad_sound', 'trad_pro', 'trad_camera', 'cont_sound', 'away')!;
 const hubHistory = () =>
 	db.raw
 		.prepare(`SELECT who, field, new_value FROM av_history WHERE source = 'hub' ORDER BY id`)
