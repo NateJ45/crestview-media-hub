@@ -6,6 +6,7 @@ import { serviceName, setCatalog } from '#lib/catalog.js';
 import type { Action, Snapshot } from '#lib/rota-types.js';
 import { servicesOn } from '#lib/slots.js';
 import { serviceTime } from '#lib/team.js';
+import { hubAvAction } from './av-rota';
 import { hubCatalogAction, loadCatalog } from './catalog';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { seedRota } from './rota-seed.testutil';
@@ -111,5 +112,31 @@ describe('adding a service', () => {
 		expect(
 			await h.run({ action: 'retireService', by: 'Sam', key: 'trad', retired: true })
 		).toMatchObject({ ok: false });
+	});
+});
+
+describe('the rota write path', () => {
+	it('gives a new special the first two services only, and takes an added seat', async () => {
+		const h = await hub();
+		await h.add(h.sundays[0].date);
+		const k = await h.key();
+		await hubAvAction(
+			h.db,
+			{ action: 'addSpecialService', by: 'Sam', date: '2026-12-24', name: 'Carols', times: '7 pm' },
+			NOW
+		);
+		const special = h.db.raw
+			.prepare(`SELECT service_id FROM av_sundays WHERE date = '2026-12-24'`)
+			.get() as { service_id: string };
+		expect(Object.keys(h.seats(special.service_id)).some((s) => s.startsWith(k))).toBe(false);
+		const [first] = h.sundays;
+		expect(
+			await hubAvAction(
+				h.db,
+				{ action: 'addSeat', by: 'Sam', id: first.service_id, part: k, job: 'sound' },
+				NOW
+			)
+		).toMatchObject({ ok: true });
+		expect(Object.keys(h.seats(first.service_id))).toContain(`${k}:sound:2`);
 	});
 });
