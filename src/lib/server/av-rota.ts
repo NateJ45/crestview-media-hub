@@ -12,8 +12,8 @@
 //
 // `seedAv` and `seedAvDraft` fill the tables from a snapshot: only the dev and CI seed (sync.ts
 // `pullBase`) and tests call them, never a live pull.
-import { SERVICE_KEYS } from '#lib/catalog.js';
-import { CATALOG_LIMITS } from './catalog.js';
+import { SERVICE_KEYS, openSlots, type ServiceKey } from '#lib/catalog.js';
+import { CATALOG_LIMITS, readTypeJobs } from './catalog.js';
 import {
 	NOT_NEEDED,
 	SERVICE_SLOT_KEYS,
@@ -1023,23 +1023,23 @@ async function setSetupValueHub(c: Ctx, a: Extract<Action, { action: 'setSetupVa
 	);
 }
 
-/** A new Schedule row. `note` makes it a special service; `service` (0 or 1) leaves only that
- *  service's jobs open, absent = all six. */
+/** A new Schedule row. `note` makes it a special service; the columns in `open` (from the service
+ *  types' jobs, `openSlots`) are blank, the rest not needed. */
 function newSunday(
 	id: string,
 	date: string,
 	note: string,
-	service?: 0 | 1,
+	open: ReadonlySet<ServiceSlotKey>,
 	place: { id: string; other: string } = { id: '', other: '' }
 ): Row {
-	const open = (k: ServiceSlotKey) =>
-		service === undefined || (service === 0) === k.startsWith('trad') ? '' : NOT_NEEDED;
 	return {
 		service_id: id,
 		date,
 		special: note ? '1' : '0',
 		note,
-		...Object.fromEntries(SERVICE_SLOT_KEYS.map((k) => [SLOT_COLUMNS[k], open(k)])),
+		...Object.fromEntries(
+			SERVICE_SLOT_KEYS.map((k) => [SLOT_COLUMNS[k], open.has(k) ? '' : NOT_NEEDED])
+		),
 		standby: '',
 		learning: '',
 		away: '',
@@ -1049,9 +1049,9 @@ function newSunday(
 }
 
 /**
- * A special service: one new Schedule row per time, the jobs of the service it borrows open
- * (`service` 0 or 1; absent = all six) and the other service's marked not needed. The same date,
- * name and time again adds nothing. Ids follow the Sheet's: the date, then date#2, date#3.
+ * A special service: one new Schedule row per time, the jobs of the service type it borrows open
+ * (absent = every type's) and the rest marked not needed. The same date, name and time again adds
+ * nothing. Ids follow the Sheet's: the date, then date#2, date#3.
  */
 async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpecialService' }>) {
 	const name = String(a.name ?? '').trim();
@@ -1066,6 +1066,8 @@ async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpe
 	if (times.some((t) => !TIME.test(t))) return invalid('A time reads like 7 pm or 8:30 pm.');
 	if (new Date(`${a.date}T12:00:00Z`).getUTCDay() === 0 && !times.length)
 		return invalid('A Sunday special needs a time.');
+	if (a.type !== undefined && a.type !== 'trad' && a.type !== 'cont')
+		return invalid('Pick a service type from the list.');
 	const place = { id: (a.place ?? '').trim(), other: (a.placeOther ?? '').trim() };
 	if (place.other.length > CATALOG_LIMITS.place) return invalid('Use a shorter place name.');
 	if (place.id) {
@@ -1082,13 +1084,14 @@ async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpe
 		.all<{ service_id: string; note: string }>();
 	const ids = new Set(results.map((r) => r.service_id));
 	const notes = new Set(results.map((r) => r.note));
+	const open = openSlots(await readTypeJobs(c.db), a.type);
 	for (const time of times.length ? times : ['']) {
 		const note = time ? `${name}, ${time}` : name;
 		if (notes.has(note)) continue;
 		let n = 1;
 		let id = a.date;
 		while (ids.has(id)) id = `${a.date}#${++n}`;
-		const row = newSunday(id, a.date, note, a.service, place);
+		const row = newSunday(id, a.date, note, open, place);
 		if (!(await insertRow(c, 'sundays', row, ['service_id']))) return busy();
 		ids.add(id);
 		notes.add(note);
@@ -1557,8 +1560,13 @@ export async function applyHousekeeping(
 		}
 	};
 
+	// Read once, and only when a date is to be made.
+	let typeJobs: ReturnType<typeof readTypeJobs> | undefined;
+	const open = async (type?: ServiceKey) => openSlots(await (typeJobs ??= readTypeJobs(db)), type);
 	for (const date of plan.sundays)
-		await step('sundays', () => insertRow(c, 'sundays', newSunday(date, date, ''), ['service_id']));
+		await step('sundays', async () =>
+			insertRow(c, 'sundays', newSunday(date, date, '', await open()), ['service_id'])
+		);
 	// Before any special row is added: the rows to fill are ones that were already there.
 	for (const t of plan.times)
 		await step('times', async () => {
@@ -1579,7 +1587,9 @@ export async function applyHousekeeping(
 			let n = 1;
 			let id = s.date;
 			while (ids.has(id)) id = `${s.date}#${++n}`;
-			return insertRow(c, 'sundays', newSunday(id, s.date, s.note, s.service), ['service_id']);
+			const type = s.service === undefined ? undefined : s.service === 0 ? 'trad' : 'cont';
+			const row = newSunday(id, s.date, s.note, await open(type));
+			return insertRow(c, 'sundays', row, ['service_id']);
 		});
 	for (const rota of plan.leavers)
 		await step('leavers', async () => {

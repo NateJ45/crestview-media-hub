@@ -270,7 +270,26 @@ export async function runSetupEdit(
 	return { ok: true, message: `Saved: ${sent.join(', ').toLowerCase()}.` };
 }
 
-/** One service's name, usual place and livestream (Rota setup, "Services"). */
+/** The jobs of one team whose number was changed in a service type's sheet. */
+export function typeCounts(form: FormData, team: 'av' | 'creative') {
+	const counts: Record<string, number> = {};
+	const expected: Record<string, number> = {};
+	const prefix = `need_${team}_`;
+	for (const [field, value] of form.entries()) {
+		if (!field.startsWith(prefix)) continue;
+		const job = field.slice(prefix.length);
+		const was = text(form, `was_${team}_${job}`);
+		if (String(value).trim() === was) continue;
+		counts[job] = Number(value);
+		expected[job] = Number(was);
+	}
+	return { counts, expected };
+}
+
+/**
+ * One service type's sheet (Rota setup, "Service types"): the shared words first, then each team's
+ * numbers, each only when changed. The route checks each team's capability before this runs.
+ */
 export async function runServiceType(
 	form: FormData,
 	by: string,
@@ -282,15 +301,43 @@ export async function runServiceType(
 	const placeId = text(form, 'place');
 	const streamed = form.has('streamed');
 	if (!name) return bad('Give the service a name.', 'name');
-	const r = await send(
-		deps,
-		by,
-		{ action: 'setServiceType', by, key, version, name, placeId, streamed },
-		{ key, name, place: placeId, streamed },
-		'This service',
-		'name'
-	);
-	if (!r.ok) return r;
+	const shared =
+		!form.has('expected_name') ||
+		name !== text(form, 'expected_name') ||
+		placeId !== text(form, 'expected_place') ||
+		streamed !== (text(form, 'expected_streamed') === '1');
+	let sent = false;
+	if (shared) {
+		const r = await send(
+			deps,
+			by,
+			{ action: 'setServiceType', by, key, version, name, placeId, streamed },
+			{ key, name, place: placeId, streamed },
+			'This service',
+			'name'
+		);
+		if (!r.ok) return r;
+		sent = true;
+	}
+	const type = key === 'cont' ? 'cont' : 'trad';
+	for (const team of ['av', 'creative'] as const) {
+		const { counts, expected } = typeCounts(form, team);
+		if (!Object.keys(counts).length) continue;
+		if (key !== type) return bad('That service is not in the hub.');
+		const r = await send(
+			deps,
+			by,
+			{ action: 'setTypeJobs', by, type, team, counts, expected },
+			{ type, team, counts },
+			'These numbers'
+		);
+		if (!r.ok) {
+			if (sent) await refreshQuietly(deps);
+			return r;
+		}
+		sent = true;
+	}
+	if (!sent) return { ok: true, message: 'Nothing changed.' };
 	await refreshQuietly(deps);
 	return { ok: true, message: `Saved ${name}.` };
 }
@@ -362,7 +409,7 @@ export async function runJob(form: FormData, by: string, deps: RosterDeps): Prom
 	return { ok: true, message: done };
 }
 
-/** "Add a special service": a day, a name, times; `service` is 0 or 1 (whose jobs). */
+/** "Add a special service": a day, a name, times; `type` is the service type whose jobs open. */
 export async function runAddSpecial(
 	form: FormData,
 	by: string,
@@ -371,7 +418,7 @@ export async function runAddSpecial(
 	const date = text(form, 'date');
 	const name = text(form, 'name');
 	const times = text(form, 'times');
-	const service = text(form, 'service') === '1' ? 1 : 0;
+	const type = text(form, 'type') === 'cont' ? 'cont' : 'trad';
 	// '' = where that service meets, `other` = words typed here, anything else a saved place.
 	const picked = text(form, 'place');
 	const placeOther = picked === 'other' ? text(form, 'placeOther') : '';
@@ -389,11 +436,11 @@ export async function runAddSpecial(
 			date,
 			name,
 			...(times ? { times } : {}),
-			service,
+			type,
 			...(place ? { place } : {}),
 			...(placeOther ? { placeOther } : {})
 		},
-		{ date, name, times, service, ...(picked ? { place: placeOther || place } : {}) },
+		{ date, name, times, type, ...(picked ? { place: placeOther || place } : {}) },
 		'Special service',
 		'name'
 	);

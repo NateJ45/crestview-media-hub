@@ -1,7 +1,7 @@
 // Form actions for /admin/roster and /admin/setup. Layout loads do not guard form actions in
 // SvelteKit, so each action checks its capability again before anything reaches the Sheet.
 import { fail } from '@sveltejs/kit';
-import { mayLead, type Capability } from '#lib/capabilities.js';
+import { can, mayLead, type Capability } from '#lib/capabilities.js';
 import { isCreativeSlot } from '#lib/rota-types.js';
 import { requireCan } from './guards.js';
 import { openFutureJobs } from './leaving.js';
@@ -13,6 +13,7 @@ import {
 	runPlace,
 	runServiceType,
 	runSetupEdit,
+	typeCounts,
 	type RosterDeps,
 	type RosterOutcome
 } from './roster-setup.js';
@@ -110,10 +111,34 @@ export const jobActions = (deps: (rota: string) => RosterDeps) => ({
 	}
 });
 
+/**
+ * A service type's sheet: the shared words are any leader's; each team's numbers need that team's
+ * capability too, checked before anything is saved.
+ */
+function serviceTypeSheet(deps: (rota: string) => RosterDeps) {
+	return async ({ request, locals, url }: ActionEvent) => {
+		const { rota } = requireCan(locals, 'services.edit', url);
+		const form = await request.formData();
+		for (const team of ['av', 'creative'] as const) {
+			const changed = Object.keys(typeCounts(form, team).counts).length;
+			if (changed && !can(locals.roles, `jobs.${team}`)) {
+				const who = team === 'av' ? 'AV' : 'Creative';
+				return fail(403, { message: `${who} leaders change these.`, field: undefined });
+			}
+		}
+		const outcome = await runServiceType(form, rota, deps(rota));
+		if (!outcome.ok) {
+			const { status, ...data } = outcome;
+			return fail(status, data);
+		}
+		return outcome;
+	};
+}
+
 export const setupActions = (deps: (rota: string) => RosterDeps) => ({
 	setup: make('setup.edit', runSetupEdit, deps),
 	// Shared by every team (docs/FLEXIBLE-SERVICES-PLAN.md decision 3): any leader.
 	special: make('services.edit', runAddSpecial, deps),
-	service: make('services.edit', runServiceType, deps),
+	service: serviceTypeSheet(deps),
 	place: make('services.edit', runPlace, deps)
 });

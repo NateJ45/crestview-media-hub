@@ -17,6 +17,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		...(await setupData(env.DB)),
 		canEdit: can(locals.roles, 'setup.edit'),
 		canShare: can(locals.roles, 'services.edit'),
+		/** Which teams' job numbers this person changes on a service type. */
+		mine: { av: can(locals.roles, 'jobs.av'), creative: can(locals.roles, 'jobs.creative') },
 		/** "Add a special service" asked for by address (the band schedule's link). */
 		add: url.searchParams.get('add') === 'special'
 	};

@@ -935,7 +935,12 @@ export const adminTours: Tour[] = [
 			'rota.read',
 			['/admin/setup'],
 			[
-				at('setup-services', 'Service times', 'The names and times every Sunday uses.', 'right'),
+				at(
+					'setup-services',
+					'Service types',
+					'Each service, its place and the jobs it needs.',
+					'right'
+				),
 				at('setup-swap', 'Swap date', 'The Sunday the two services trade times.', 'right'),
 				at(
 					'setup-coordinators',

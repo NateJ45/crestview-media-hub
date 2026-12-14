@@ -34,6 +34,7 @@
 		catalog,
 		canEdit,
 		canShare,
+		mine,
 		flash,
 		swapWords,
 		adding = $bindable(false)
@@ -44,6 +45,8 @@
 		canEdit: boolean;
 		/** Services, places and special services (services.edit). */
 		canShare: boolean;
+		/** Which teams' job numbers this person changes (jobs.av, jobs.creative). */
+		mine: Record<'av' | 'creative', boolean>;
 		flash: { ok?: boolean; message?: string } | null;
 		/** The swap date in the church's words ("Sun, Nov 29"), '' when none is set. */
 		swapWords: string;
@@ -100,7 +103,6 @@
 		editing = false;
 	}
 
-	const names = $derived(catalog.types.map((t) => t.name));
 	const places = $derived(catalog.places.filter((p) => !p.retired));
 	let sPlace = $state('');
 	let sOther = $state('');
@@ -108,7 +110,7 @@
 	let sDate = $state('');
 	let sName = $state('');
 	let sTimes = $state('');
-	let sService = $state('0');
+	let sType = $state('trad');
 	let sProblem = $state<{ field?: string; message: string } | null>(null);
 	const sErr = (f: string) => (sProblem?.field === f ? sProblem.message : null);
 	const sReady = $derived(!!(sDate && sName.trim() && (sPlace !== 'other' || sOther.trim())));
@@ -137,6 +139,7 @@
 				{setup}
 				{catalog}
 				{canShare}
+				{mine}
 				canTimes={canEdit}
 				ontimes={() => (editing = true)}
 			/>
@@ -399,13 +402,13 @@
 				</FieldGroup>
 				<FieldGroup label="On the rota">
 					<Field
-						label="Whose jobs are open"
-						id="sp-service"
-						name="service"
+						label="Service type"
+						id="sp-type"
+						name="type"
 						type="select"
-						options={names.map((n, i) => ({ value: String(i), label: n }))}
-						bind:value={sService}
-						hint="The special service uses this service's jobs and checklists."
+						options={catalog.types.map((t) => ({ value: t.key, label: t.name }))}
+						bind:value={sType}
+						hint="The special service gets this type's jobs and checklists."
 					/>
 				</FieldGroup>
 				<FieldGroup label="Where">

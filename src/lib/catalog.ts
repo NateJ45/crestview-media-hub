@@ -6,6 +6,7 @@
 // One copy is current at a time: the server sets it for each request (hooks.server.ts) and the
 // root layout sets it in the browser. It is the same for everyone (church settings, no person's
 // own rows), so a module variable is safe.
+import type { ServiceSlotKey } from './rota-types.js';
 import type { ServiceName } from './team.js';
 
 export type ServiceKey = 'trad' | 'cont';
@@ -91,12 +92,47 @@ export const DEFAULT_JOBS: readonly Job[] = [
 	job('video', 'creative', 'Video', 'video', 'video', 30, true)
 ];
 
+/** How many people a service type needs on one job. No row, or 0: not on this type. */
+export interface TypeJob {
+	type: ServiceKey;
+	job: string;
+	need: number;
+}
+
+export const TYPE_JOB_MAX = 9;
+
+/** What migration 0221 seeds. Whole-day jobs belong to the Sunday, not to a type. */
+export const DEFAULT_TYPE_JOBS: readonly TypeJob[] = [
+	...['stream', 'sound', 'pro', 'camera'].map((job): TypeJob => ({ type: 'trad', job, need: 1 })),
+	...['sound', 'pro'].map((job): TypeJob => ({ type: 'cont', job, need: 1 }))
+];
+
+/** The Sunday rota's columns (one person each). Other pairs cannot be rostered yet. */
+const TYPE_SLOTS: Record<ServiceKey, Record<string, ServiceSlotKey>> = {
+	trad: { stream: 'tradStream', sound: 'tradSound', pro: 'tradPro', camera: 'tradCamera' },
+	cont: { sound: 'contSound', pro: 'contPro' }
+};
+
+export const slotFor = (type: ServiceKey, job: string): ServiceSlotKey | null =>
+	Object.hasOwn(TYPE_SLOTS[type], job) ? TYPE_SLOTS[type][job] : null;
+
+export const needOf = (list: readonly TypeJob[], type: ServiceKey, job: string): number =>
+	list.find((x) => x.type === type && x.job === job)?.need ?? 0;
+
+/** The rota columns a new date of this type opens; no type: every type's. */
+export function openSlots(list: readonly TypeJob[], type?: ServiceKey): Set<ServiceSlotKey> {
+	const wanted = list.filter((x) => x.need >= 1 && (!type || x.type === type));
+	return new Set(wanted.flatMap((x) => slotFor(x.type, x.job) ?? []));
+}
+
 export interface Catalog {
 	/** In the leaders' order, retired ones included (old rows still name them). */
 	places: Place[];
 	types: ServiceType[];
 	/** Every team's jobs in their leaders' order, retired ones included. */
 	jobs: Job[];
+	/** What each service type needs. */
+	typeJobs: TypeJob[];
 }
 
 /** The code default: what migration 0219 seeds, and what a failed read falls back to. */
@@ -109,7 +145,8 @@ export const DEFAULT_CATALOG: Catalog = {
 		{ key: 'trad', name: 'Traditional', placeId: 'main', streamed: true, version: 1 },
 		{ key: 'cont', name: 'Contemporary', placeId: 'middle', streamed: false, version: 1 }
 	],
-	jobs: [...DEFAULT_JOBS]
+	jobs: [...DEFAULT_JOBS],
+	typeJobs: [...DEFAULT_TYPE_JOBS]
 };
 
 let current: Catalog = DEFAULT_CATALOG;
