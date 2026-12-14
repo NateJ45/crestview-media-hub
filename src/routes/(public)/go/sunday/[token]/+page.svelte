@@ -1,5 +1,6 @@
 <script lang="ts">
 	// Who is on for the service day, read-only, from an email link.
+	import { serviceName } from '#lib/catalog.js';
 	import GoNotice from '#lib/components/go/GoNotice.svelte';
 	import GoPage from '#lib/components/go/GoPage.svelte';
 	import { Badge, Card, ListRow, StatusMark } from '#lib/components/ui/index.js';
@@ -36,9 +37,9 @@
 
 		{#each t.rows as row (row.id)}
 			{#each row.groups as g (g.title)}
-				<Card pad="flush" label="{g.title} team">
+				<Card pad="flush" label="{serviceName(g.title)} team">
 					<div class="svc-head">
-						<h2 class="h2"><Badge tone={g.kind}>{g.title}</Badge></h2>
+						<h2 class="h2"><Badge tone={g.kind}>{serviceName(g.title)}</Badge></h2>
 						<p class="svc-meta">{g.time ? withAmPm(g.time) : 'Time in the note'}, {g.room}</p>
 					</div>
 					<ul class="ui-list">

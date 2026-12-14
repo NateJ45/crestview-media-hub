@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The station card on the booth page (`/my/here`): who you are and what you are on today,
 	// read only (DESIGN.md "I'm here").
+	import { serviceName } from '#lib/catalog.js';
 	import { withAmPm } from '#lib/team.js';
 
 	interface Job {
@@ -20,7 +21,7 @@
 	);
 	const jobLine = (j: Job) =>
 		[
-			`${j.service}${j.time ? ` ${withAmPm(j.time)}` : ''}`,
+			`${serviceName(j.service)}${j.time ? ` ${withAmPm(j.time)}` : ''}`,
 			j.arrive ? `arrive by ${withAmPm(j.arrive)}` : null,
 			j.room
 		]

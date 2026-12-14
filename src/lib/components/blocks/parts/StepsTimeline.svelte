@@ -26,7 +26,7 @@
 		c === 'team' ? 'Whole team' : (jobs.find((j) => j.key === c)?.name ?? c);
 	const solid = (c: Crew | undefined) => (!c || c === 'team' ? 'var(--acc)' : `var(--${c}solid)`);
 	const tone = (c: Crew) => (c === 'team' ? 'info' : c);
-	const toneOf = (name: string) => (name === 'Traditional' ? 'svcT' : 'svcC');
+	const toneOf = (key: string) => (key === 'Traditional' ? 'svcT' : 'svcC');
 </script>
 
 <div class="layout">
@@ -70,7 +70,7 @@
 					<li>
 						<span class="svc-time">{s.time}</span>
 						<span class="svc-text">
-							<Badge tone={toneOf(s.name)} dot>{s.name}</Badge>
+							<Badge tone={toneOf(s.key)} dot>{s.name}</Badge>
 							<span>{s.room}</span>
 						</span>
 					</li>

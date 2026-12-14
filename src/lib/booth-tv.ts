@@ -3,6 +3,7 @@
 // by first name and job, and the booth lamps. This file cuts the day's team down to what a TV
 // in a room may show: first names and jobs only, never contacts, away dates, confirmations,
 // standby, learning or "you". Tested in booth-tv.spec.ts.
+import { serviceName } from './catalog.js';
 import { firstName } from '#lib/recap.js';
 import { timeIn } from '#lib/special-services.js';
 import { specialName } from '#lib/day-services.js';
@@ -54,7 +55,7 @@ export function tvCrew(team: TeamDay, arrived?: ReadonlySet<string> | null): TvC
 	const services = team.rows.flatMap((row) =>
 		row.groups.map((g) => ({
 			// A special service is named by its own note, never as one of the usual two.
-			title: row.special ? specialName(row.note ?? '') : g.title,
+			title: row.special ? specialName(row.note ?? '') : serviceName(g.title),
 			time: row.special ? timeIn(row.note ?? '') || g.time : g.time,
 			room: g.room,
 			crew: g.members.map((m) => ({

@@ -59,6 +59,24 @@ const NARROWED_BY_STEP7: readonly string[] = ['social.read', 'shoots.read'];
 // "before" is what opened the same thing then: the team area's volunteers ticked checklists, the
 // worship.news holders opened the news editor, and only news.edit holders wrote Creative news.
 const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
+	// Shared services and places (2026-12-14, flexible services step 1): every team's leaders.
+	'services.read': [
+		'coordinator',
+		'admin',
+		'pastor',
+		'worshipLead',
+		'worship:lead',
+		'creativeLead',
+		'creative:lead'
+	],
+	'services.edit': [
+		'coordinator',
+		'admin',
+		'worshipLead',
+		'worship:lead',
+		'creativeLead',
+		'creative:lead'
+	],
 	// The Pastor role (2026-12-10): every team's events, read only. No old grant held it.
 	'events.view.all': ['coordinator', 'admin', 'pastor'],
 	// The worship band rota (2026-12-09): new, the worship team and the Creative lead read it; the

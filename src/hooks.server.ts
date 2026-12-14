@@ -15,6 +15,7 @@ import {
 	simulateD1Latency,
 	withTiming
 } from '#lib/server/timing.js';
+import { loadCatalog } from '#lib/server/catalog.js';
 import { can, isPastorOnly, pastorMayWrite } from '#lib/capabilities.js';
 import { isPreviewWrite, previewBack } from '#lib/home/preview.js';
 import { hasAuthCookie, isAuthRoute, loadAuth } from '#lib/server/auth-lazy.js';
@@ -166,6 +167,9 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 
 	// CSP reports (src/routes/csp-report): no sign-in and no D1.
 	if (event.url.pathname === CSP_REPORT_PATH) return resolve(event);
+
+	// The places and services' own words, current for this request (catalog.ts). Shared-cached.
+	await loadCatalog(env.DB);
 
 	// One-tap email links (go-links.ts): off without LINK_SECRET, and never cached or indexed.
 	const isGo = event.url.pathname.startsWith('/go/');

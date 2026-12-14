@@ -2,6 +2,7 @@
 	// Live runs: the planned order against what happened (components/live/LiveRuns.svelte).
 	// While a service is being called the header says so and its one action opens the order,
 	// where the call is made and followed.
+	import { serviceName } from '#lib/catalog.js';
 	import LiveRuns from '#lib/components/live/LiveRuns.svelte';
 	import { plural } from '#lib/format.js';
 	import AdminHeader from '../AdminHeader.svelte';
@@ -16,7 +17,7 @@
 	status={!data.runs.length
 		? undefined
 		: live
-			? `The ${live.service} service is being called now.`
+			? `The ${serviceName(live.service)} service is being called now.`
 			: `${plural(data.runs.length, 'run')}${waiting ? `, ${waiting} with no report yet` : ', each with its report'}.`}
 	primary={live
 		? { label: 'Open the order', icon: 'arrow-right', href: '/my/this-sunday/order' }

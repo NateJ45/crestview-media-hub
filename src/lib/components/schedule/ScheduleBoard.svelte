@@ -3,6 +3,7 @@
 	// worded Earlier and Later buttons. A column holds a card per job (grouped by service), a
 	// dashed "Fill" card for a gap, and standby, learning and away at the foot. A card or the
 	// column head only opens the Sunday in the page's DetailPanel; nothing is saved here.
+	import { serviceName } from '#lib/catalog.js';
 	import { untrack } from 'svelte';
 	import { rise } from '#lib/motion.js';
 	import { SERVICE_SLOT_KEYS, NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
@@ -135,7 +136,7 @@
 										? 'svcC'
 										: 'info'}
 							>
-								{g.service}
+								{serviceName(g.service)}
 							</Badge>
 						</h3>
 						{#each g.keys as k (k)}

@@ -4,6 +4,7 @@
 	// value=). The answers sit in three groups; the choices are aligned tiles and the days a
 	// small calendar (DESIGN.md "Volunteer forms"). Beside the form: the picks so far, then what
 	// sending does.
+	import { serviceName } from '#lib/catalog.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { untrack } from 'svelte';
 	import {
@@ -44,8 +45,11 @@
 		v === 'Both'
 			? 'Both services'
 			: v.includes('backup')
-				? v.replace(/^(\w+), (\w+) backup$/, '$1, with $2 as a backup')
-				: `${v} service`;
+				? v.replace(
+						/^(\w+), (\w+) backup$/,
+						(_, a, b) => `${serviceName(a)}, with ${serviceName(b)} as a backup`
+					)
+				: `${serviceName(v)} service`;
 
 	function toggleAway(d: string) {
 		away = away.includes(d) ? away.filter((x) => x !== d) : [...away, d];

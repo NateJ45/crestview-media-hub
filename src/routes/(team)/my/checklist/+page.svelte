@@ -4,6 +4,7 @@
 	// D1. Works offline: the service worker keeps this page, ticks wait in a queue on the
 	// phone and are sent when it is back online. Built for a dim booth on a Sunday morning:
 	// whole-row tap targets, a tick that pops, and the count always in view.
+	import { serviceName } from '#lib/catalog.js';
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -223,7 +224,7 @@
 			? [
 					longDate(c.card.date),
 					job
-						? `${c.card.special && c.card.note ? c.card.note : job.service}${job.time ? ` ${withAmPm(job.time)}` : ''}, ${job.room}`
+						? `${c.card.special && c.card.note ? c.card.note : serviceName(job.service)}${job.time ? ` ${withAmPm(job.time)}` : ''}, ${job.room}`
 						: ''
 				]
 					.filter(Boolean)
@@ -249,8 +250,8 @@
 					<ChipRow label="Jump to a list">
 						{#each lists as l, i (l.role + l.service)}
 							<Chip
-								label="{l.role}, {l.service}, {l.steps.filter((s) => s.done).length} of {l.steps
-									.length}"
+								label="{l.role}, {serviceName(l.service)}, {l.steps.filter((s) => s.done)
+									.length} of {l.steps.length}"
 								onclick={() => jump(anchor(i))}
 							/>
 						{/each}
@@ -271,9 +272,9 @@
 						<Card
 							pad="flush"
 							job={l.tone}
-							title="{l.role}, {l.service}"
+							title="{l.role}, {serviceName(l.service)}"
 							figure="{l.steps.filter((s) => s.done).length} of {l.steps.length}"
-							label="{l.role} checklist, {l.service}"
+							label="{l.role} checklist, {serviceName(l.service)}"
 						>
 							{#if l.minutes || data.guides?.[l.role + l.service] || l.intro?.length}
 								<div class="intro">

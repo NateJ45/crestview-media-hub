@@ -288,12 +288,11 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/setup',
-		cap: 'rota.read',
-		teams: ['av'],
+		cap: 'services.read',
 		icon: 'clock',
 		label: 'Rota setup',
 		title: 'Rota setup',
-		lede: 'Service times, the next swap date and special services, from the Setup tab.'
+		lede: 'Services, places, times and special services.'
 	},
 	{
 		// The hub's own switches, split from Rota setup (2026-12-02). Same people as before:

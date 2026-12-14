@@ -5,6 +5,7 @@
 	// things it needs as a checklist (token, switch, optional webhook), the plans coming as
 	// readouts, then which service type is which service (dimmed until it is on). Nothing here
 	// fetches: the 5-minute pull does, and the webhook after a plan changes.
+	import { serviceName } from '#lib/catalog.js';
 	import { enhance } from '$app/forms';
 	import Icon from '../Icon.svelte';
 	import Button from '../ui/Button.svelte';
@@ -125,7 +126,7 @@
 		<dl class="readouts">
 			{#each ['Traditional', 'Contemporary'] as const as s (s)}
 				<div class="readout">
-					<dt>{s}</dt>
+					<dt>{serviceName(s)}</dt>
 					<dd>
 						<span class="n">{pco.upcoming[s]}</span>
 						{pco.upcoming[s] === 1 ? 'plan coming' : 'plans coming'}
@@ -142,7 +143,7 @@
 				<div class="row">
 					<Field
 						id="pco-trad"
-						label="Traditional"
+						label={serviceName('Traditional')}
 						type="select"
 						name="traditional"
 						bind:value={traditional}
@@ -150,7 +151,7 @@
 					/>
 					<Field
 						id="pco-cont"
-						label="Contemporary"
+						label={serviceName('Contemporary')}
 						type="select"
 						name="contemporary"
 						bind:value={contemporary}

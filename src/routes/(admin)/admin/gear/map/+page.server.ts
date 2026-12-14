@@ -4,7 +4,7 @@ import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { MAP_ID_RE } from '#lib/gear-map.js';
 import { requireCan } from '#lib/server/guards.js';
-import { GEAR_ROOMS } from '#lib/gear.js';
+import { placeNames } from '#lib/catalog.js';
 import { listGear } from '#lib/server/gear.js';
 import { listMaps, setMapArchived } from '#lib/server/gear-maps.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -20,7 +20,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		maps,
 		archived,
-		rooms: [...new Set([...GEAR_ROOMS, ...gear.map((g) => g.room).filter(Boolean)])]
+		rooms: [...new Set([...placeNames(), ...gear.map((g) => g.room).filter(Boolean)])]
 	};
 };
 

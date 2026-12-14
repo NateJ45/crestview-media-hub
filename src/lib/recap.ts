@@ -1,6 +1,7 @@
 // The Sunday recap (docs/REFERENCE.md "Sunday recap"): its shape, the team news words and one person's own
 // part. Pure. The team words carry first names, counts and fault states only: never thanks
 // (private), never who has not confirmed, never who reported a fault.
+import { serviceName } from './catalog.js';
 import { plural } from './format.js';
 import { reasonInfo } from './thanks.js';
 import { longDate } from './team.js';
@@ -106,7 +107,9 @@ export function ownPart(
 ): OwnPart | null {
 	const me = d.served.find((p) => p.person === person);
 	if (!me) return null;
-	const well = [`You served: ${me.jobs.map((j) => `${j.role}, ${j.service}`).join('; ')}.`];
+	const well = [
+		`You served: ${me.jobs.map((j) => `${j.role}, ${serviceName(j.service)}`).join('; ')}.`
+	];
 	if (me.confirmed) well.push('You said you would be there, so nobody had to wonder.');
 	for (const c of d.checklists) {
 		if (c.person !== person || !c.total) continue;

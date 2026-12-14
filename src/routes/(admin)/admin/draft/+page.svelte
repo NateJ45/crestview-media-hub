@@ -4,6 +4,7 @@
 	// Sheet's Draft Rota tab before). Coordinators change any cell (a row opens a side panel with the
 	// same EditCell as the Schedule, each save checked against what the draft holds) and copy it
 	// into the Schedule (only empty jobs, away and same-service checks kept).
+	import { serviceName } from '#lib/catalog.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { plural } from '#lib/format.js';
 	import { NOT_NEEDED, SERVICE_SLOT_KEYS, type ServiceSlotKey } from '#lib/rota-types.js';
@@ -144,7 +145,7 @@
 		},
 		...SERVICE_SLOT_KEYS.map((k): Column<Row> => ({
 			key: k,
-			label: `${SLOT_INFO[k].service} ${SLOT_INFO[k].job}`,
+			label: `${serviceName(SLOT_INFO[k].service)} ${SLOT_INFO[k].job}`,
 			type: 'custom',
 			role: 'tile',
 			phoneHide: (s) => s.slots[k] === NOT_NEEDED
@@ -265,7 +266,10 @@
 	>
 		<ul class="adm-list">
 			{#each data.draftMeta.open as o, i (i)}
-				<ListRow title={o.day} meta={[o.service, o.job, o.why].filter(Boolean).join(', ')} />
+				<ListRow
+					title={o.day}
+					meta={[serviceName(o.service), o.job, o.why].filter(Boolean).join(', ')}
+				/>
 			{/each}
 		</ul>
 	</Card>
@@ -303,14 +307,14 @@
 					<div class="stack">
 						<span class="cluster">
 							<JobCell job={SLOT_INFO[k].tone as Job} name={SLOT_INFO[k].job} />
-							<span class="adm-meta">{SLOT_INFO[k].service}</span>
+							<span class="adm-meta">{serviceName(SLOT_INFO[k].service)}</span>
 						</span>
 						<EditCell
 							{edits}
 							key={cellKey.draft(sel.id, k)}
 							server={sel.slots[k] ?? ''}
 							action="?/draft"
-							label="Draft {SLOT_INFO[k].service} {SLOT_INFO[k].job}, {day}"
+							label="Draft {serviceName(SLOT_INFO[k].service)} {SLOT_INFO[k].job}, {day}"
 							fields={{ id: sel.id, slot: k }}
 							options={options[k]}
 							needed

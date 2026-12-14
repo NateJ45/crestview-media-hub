@@ -2,6 +2,7 @@
 // Sunday is built apart (`live.ts` has `runsOn`, `live-summary.ts` has `summarise`). When both
 // files are in the build their runs feed the recap; when they are not, the glob is empty and the
 // recap works without a timeline, a show report or "next time" points.
+import { serviceName } from '#lib/catalog.js';
 import type { LiveRun } from '#lib/recap.js';
 import { CHURCH_TZ } from '#lib/service-status.js';
 
@@ -42,12 +43,18 @@ export function fromRuns(runs: readonly RunLike[]): LiveRun | null {
 	if (!done.length) return null;
 	return {
 		summary: done
-			.map((r) => `${r.service}: ${r.minutes} minutes, ${r.reached} of ${r.planned} items.`)
+			.map(
+				(r) =>
+					`${serviceName(r.service)}: ${r.minutes} minutes, ${r.reached} of ${r.planned} items.`
+			)
 			.join(' '),
 		timeline: done.flatMap((r) =>
 			r.rows
 				.filter((row) => row.firstAt)
-				.map((row) => ({ at: clock(row.firstAt!), label: `${r.service}: ${row.title}` }))
+				.map((row) => ({
+					at: clock(row.firstAt!),
+					label: `${serviceName(r.service)}: ${row.title}`
+				}))
 		),
 		report: done.flatMap((r) => [
 			...lines(r.report?.good ?? '').map((l) => `Went well: ${l}`),

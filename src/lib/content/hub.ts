@@ -23,7 +23,10 @@ export function jobsByTeam(team: TeamKey) {
 }
 
 export type Service = {
-	name: 'Contemporary' | 'Traditional';
+	/** Which service this is, whatever it is called (catalog.ts). */
+	key: 'Contemporary' | 'Traditional';
+	/** Its name in Rota setup. */
+	name: string;
 	time: string;
 	room: string;
 	/** Streamed by the booth team (Stream and Camera jobs on the rota). */
@@ -62,8 +65,20 @@ export const thisSunday: SundayCard = {
 	isoDate: '2026-11-29',
 	// From Nov 29, 2026 the earlier service (Contemporary) comes first.
 	services: [
-		{ name: 'Contemporary', time: '9:00', room: 'Middle Sanctuary', streamed: false },
-		{ name: 'Traditional', time: '11:00', room: 'Main Sanctuary', streamed: true }
+		{
+			key: 'Contemporary',
+			name: 'Contemporary',
+			time: '9:00',
+			room: 'Middle Sanctuary',
+			streamed: false
+		},
+		{
+			key: 'Traditional',
+			name: 'Traditional',
+			time: '11:00',
+			room: 'Main Sanctuary',
+			streamed: true
+		}
 	] satisfies Service[],
 	sermonPassage: null as string | null
 };
@@ -218,7 +233,7 @@ export function sundayCalendar(day: { isoDate: string; services: Service[] }): s
 	const events = day.services.map((s) =>
 		[
 			'BEGIN:VEVENT',
-			`UID:${ymd}-${s.name.toLowerCase()}@crestview-media-hub`,
+			`UID:${ymd}-${s.key.toLowerCase()}@crestview-media-hub`,
 			`DTSTAMP:${ymd}T000000Z`,
 			`DTSTART;TZID=America/New_York:${stamp(s.time)}`,
 			`DTEND;TZID=America/New_York:${stamp(s.time, 1)}`,

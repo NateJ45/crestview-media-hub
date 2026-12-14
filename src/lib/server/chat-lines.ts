@@ -5,6 +5,7 @@
 // off unless chat and "Rooms that make themselves" are on and the kind is switched on), name
 // nobody, and never throw. chat-hub.ts is loaded lazily so the work modules stay free of the chat
 // code (no import cycle), and the socket nudge is sent when the Worker env is there.
+import { serviceName } from '#lib/catalog.js';
 import type { HubLine } from './chat-hub.js';
 import { JOB_ROOMS, lineKey, hubRoomId, jobRoomId, type LineKind } from '#lib/chat-hub.js';
 import { crewRoomId } from '#lib/chat-crew.js';
@@ -78,7 +79,7 @@ export async function worshipOrderLine(
 ) {
 	const { crewRoomsOn } = await import('./chat-hub.js').catch(() => ({ crewRoomsOn: null }));
 	const crews = crewRoomsOn ? crewRoomsOn(doc.date) : [];
-	const what = doc.service ? `the ${doc.service} service` : 'Sunday';
+	const what = doc.service ? `the ${serviceName(doc.service)} service` : 'Sunday';
 	return hubLine(
 		db,
 		line(
@@ -206,8 +207,8 @@ export async function liveLine(
 			[r.id, r.what],
 			crewRoomId(r.date, r.service),
 			r.what === 'start'
-				? `The ${r.service} service is being called now.`
-				: `The ${r.service} service run has ended.`,
+				? `The ${serviceName(r.service)} service is being called now.`
+				: `The ${serviceName(r.service)} service run has ended.`,
 			'/live'
 		),
 		now
@@ -240,7 +241,7 @@ export async function socialLine(
  */
 export async function problemLine(db: D1Database, service: string, now = new Date()) {
 	const svc = ['Traditional', 'Contemporary'].includes(service)
-		? `the ${service} service`
+		? `the ${serviceName(service)} service`
 		: 'a service';
 	return hubLine(
 		db,

@@ -7,6 +7,7 @@
 	// bottom sheet on phones (a dialog on wide screens): every job's time and room, the note and
 	// that Sunday's actions. The date shows once (the tile is the date; the button's name says
 	// it in words) and standby is the title, never a chip as well.
+	import { serviceName } from '#lib/catalog.js';
 	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
 	import {
 		Badge,
@@ -127,7 +128,7 @@
 		if (c.away) return handed.some((h) => h.date === c.date) ? 'Handed back' : 'Away, you told us';
 		if (first) {
 			if (c.special && c.note) return c.note;
-			return `${first.service}${first.time ? ` ${nbTime(first.time)}` : ''}`;
+			return `${serviceName(first.service)}${first.time ? ` ${nbTime(first.time)}` : ''}`;
 		}
 		if (c.shadow) return `Your first Sunday: watching ${c.shadow.job}`;
 		if (c.learning) return 'Learning';
@@ -285,7 +286,7 @@
 				<p class="job">
 					<JobCell job={j.tone} name={j.role} />
 					<span class="meta">
-						{j.service}{j.time ? ` ${nbTime(j.time)}` : ''}, {j.room}{j.arrive
+						{serviceName(j.service)}{j.time ? ` ${nbTime(j.time)}` : ''}, {j.room}{j.arrive
 							? `. Arrive by ${nbTime(j.arrive)}`
 							: ''}
 					</span>

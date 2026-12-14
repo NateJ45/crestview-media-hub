@@ -2,6 +2,7 @@
 // Pure, no bindings, safe in the browser. The records live in D1 and are read only through
 // src/lib/server/minors.ts. A person is under 18 up to and including the month in which they
 // turn 18 (the hub holds no date of birth), and stops being so on the first of the next month.
+import { serviceName } from './catalog.js';
 import { NOT_NEEDED, type Service, type ServiceSlotKey } from '#lib/rota-types.js';
 
 /** `YYYY-MM`, the month in which the person turns 18. */
@@ -100,8 +101,18 @@ export interface SupervisionFlag {
 }
 
 const SERVICE_GROUPS: { label: string; slots: ServiceSlotKey[] }[] = [
-	{ label: 'Traditional', slots: ['tradStream', 'tradSound', 'tradPro', 'tradCamera'] },
-	{ label: 'Contemporary', slots: ['contSound', 'contPro'] }
+	{
+		get label() {
+			return serviceName('Traditional');
+		},
+		slots: ['tradStream', 'tradSound', 'tradPro', 'tradCamera']
+	},
+	{
+		get label() {
+			return serviceName('Contemporary');
+		},
+		slots: ['contSound', 'contPro']
+	}
 ];
 
 const joined = (names: string[]) =>

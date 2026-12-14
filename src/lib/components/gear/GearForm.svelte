@@ -13,7 +13,6 @@
 		GEAR_KIND_WORDS,
 		GEAR_KINDS,
 		GEAR_LIMITS,
-		GEAR_ROOMS,
 		GEAR_STATE_WORDS,
 		GEAR_STATES,
 		PANEL_IDS,
@@ -21,6 +20,7 @@
 		type GearLink,
 		type GearProblems
 	} from '#lib/gear.js';
+	import { placeNames } from '#lib/catalog.js';
 	import { panelById } from '#lib/panels/index.js';
 
 	let {
@@ -164,7 +164,7 @@
 			/>
 		</div>
 		<datalist id="gear-rooms">
-			{#each GEAR_ROOMS as r (r)}<option value={r}></option>{/each}
+			{#each placeNames() as r (r)}<option value={r}></option>{/each}
 		</datalist>
 		<Field
 			label="What is it for?"

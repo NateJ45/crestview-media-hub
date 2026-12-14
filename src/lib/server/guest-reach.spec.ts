@@ -173,6 +173,8 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'team.directory'
 		],
 		'creative:lead': [
+			'services.edit',
+			'services.read',
 			'todos.read',
 			...COMMON,
 			'academy.guest',
@@ -263,6 +265,8 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'requests.send'
 		],
 		'worship:lead': [
+			'services.edit',
+			'services.read',
 			'todos.read',
 			...COMMON,
 			'academy.guest',

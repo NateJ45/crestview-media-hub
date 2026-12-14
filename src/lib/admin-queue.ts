@@ -5,6 +5,7 @@
 // gave up is the "can't make it" row, one being asked in turn is that row, one with an offer is
 // the offer's row. Counts come from the data the overview already loads; nothing here decides
 // what an open slot or an enquiry is.
+import { serviceName } from './catalog.js';
 import { SLOT_INFO } from './admin-info.js';
 import { SERVICE_KIND_LABELS, isServiceKind } from './band.js';
 
@@ -598,7 +599,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 		});
 	}
 	for (const c of q.cant) {
-		const where = [c.job, c.service].filter(Boolean).join(', ');
+		const where = [c.job, c.service && serviceName(c.service)].filter(Boolean).join(', ');
 		const agreed = c.suggested ? ` ${c.person} says ${c.suggested} said yes.` : '';
 		out.push({
 			key: 'cant',
@@ -639,7 +640,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			decide: 'gap',
 			ago: shortAge(o.at, now),
 			title: `${o.person} offered to do ${o.job}`,
-			detail: `${o.day}, ${o.service}. Offered ${agoWords(o.at, now)}.`,
+			detail: `${o.day}, ${serviceName(o.service)}. Offered ${agoWords(o.at, now)}.`,
 			href: scheduleWeek(o.date),
 			date: o.date,
 			icon: 'plus'

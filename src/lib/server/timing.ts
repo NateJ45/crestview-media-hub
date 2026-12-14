@@ -188,7 +188,10 @@ export const SHARED_TABLES: ReadonlySet<string> = new Set([
 	'meta',
 	// Who may sign in, from the hub (av-access.ts): the leaders list and the switch, no person's own rows.
 	'av_leaders',
-	'av_access'
+	'av_access',
+	// Places and services (catalog.ts): church settings, no person's own rows.
+	'places',
+	'service_types'
 ]);
 const MAX_SHARED_ENTRIES = 300;
 /** One result may be big (the course list is about a megabyte); the whole cache has a budget. */

@@ -2,6 +2,7 @@
 // samples both draw from here, so a test looks like the real one. Pure: dates, jobs and words come
 // in. Each email gives its detail, one button or two, and one plain line of thanks. Names nobody
 // but the reader (and a first Sunday's buddy, by first name).
+import { serviceName } from '#lib/catalog.js';
 import type { Block, Inline } from '#lib/editor/types.js';
 import { parseWiki } from '#lib/editor/markdown.js';
 import {
@@ -437,7 +438,7 @@ export interface BandSeatMail {
 
 function bandSeatBlocks(seats: BandSeatMail[]): MailBlock[] {
 	return seats.flatMap((s) => [
-		sectionTitle(`${monthDay(s.date)}, ${s.service}`),
+		sectionTitle(`${monthDay(s.date)}, ${serviceName(s.service)}`),
 		details([
 			['Your seat', s.position],
 			['Call time', s.callTime || 'To be confirmed'],
@@ -515,7 +516,9 @@ export function bandMonthlyBlocks(i: {
 		...(i.seats.length
 			? [
 					sectionTitle('Your seats'),
-					details(i.seats.map((s) => [monthDay(s.date), `${s.position}, ${s.service}`]))
+					details(
+						i.seats.map((s) => [monthDay(s.date), `${s.position}, ${serviceName(s.service)}`])
+					)
 				]
 			: []),
 		sectionTitle('The band this month'),
@@ -576,7 +579,10 @@ export function choirWeekBlocks(i: {
 		...(i.services.length
 			? [details(i.services.map((s): [string, string] => [s.name, s.time]))]
 			: []),
-		...i.orders.flatMap((o) => [sectionTitle(`${o.service} order of worship`), bullets(o.titles)]),
+		...i.orders.flatMap((o) => [
+			sectionTitle(`${serviceName(o.service)} order of worship`),
+			bullets(o.titles)
+		]),
 		button('Open the worship page', hub(i.origin, '/worship-team'), { arrow: true }),
 		thanks(THANKS.band)
 	];

@@ -5,6 +5,7 @@
 	// default) with Leave beside it. Drawn only when the hub says so (/my/chat/live finds the room and
 	// /my/chat/voice lists it); otherwise nothing, and the cue screen is unchanged. It sits in the
 	// live bar, never over the cues: no pulse, no sound, no overlay of its own.
+	import { serviceName } from '#lib/catalog.js';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import Button from '../ui/Button.svelte';
@@ -33,7 +34,7 @@
 				if (!v.ok) return;
 				const vd = (await v.json()) as { rooms: Record<string, unknown> };
 				if (gone || !(d.room.id in vd.rooms)) return;
-				room = { id: d.room.id, label: `${d.service} crew` };
+				room = { id: d.room.id, label: `${serviceName(d.service)} crew` };
 				// This button controls this crew room's call only: another call is left.
 				release = voice.mount(d.room.id);
 				unwatch = voice.watch([d.room.id], page.data.realtimeUrl as string | undefined);

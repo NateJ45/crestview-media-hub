@@ -1,8 +1,7 @@
-// Rota setup: the Sheet's Setup tab. Service names and times, the swap date and "Add a special
-// service" are editable here (setup.edit, contract 1.8). Coordinators and extra recipients are
-// shown, never edited: who may sign in and who gets coordinator emails stay in the Sheet. The
-// hub's own switches (search, phone notices, the switch-on cards, the booth code) are on
-// /admin/switches.
+// Rota setup. The services (name, usual place, livestream), the places and "Add a special
+// service" are every team's leaders' (services.edit); the times and the swap date are setup.edit
+// (AV leaders). Coordinators and extra recipients are shown, never edited. The hub's own
+// switches (search, phone notices, the switch-on cards, the booth code) are on /admin/switches.
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { setupData } from '#lib/server/admin-data.js';
@@ -12,9 +11,15 @@ import { requestPull } from '#lib/server/sync.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
-	requireCan(locals, 'rota.read', url);
+	requireCan(locals, 'services.read', url);
 	depends('rota:data');
-	return { ...(await setupData(env.DB)), canEdit: can(locals.roles, 'setup.edit') };
+	return {
+		...(await setupData(env.DB)),
+		canEdit: can(locals.roles, 'setup.edit'),
+		canShare: can(locals.roles, 'services.edit'),
+		/** "Add a special service" asked for by address (the band schedule's link). */
+		add: url.searchParams.get('add') === 'special'
+	};
 };
 
 export const actions = setupActions((rota) => ({

@@ -2,6 +2,7 @@
 // service, skill levels, the minimum-band check and the service key. The tables and every write
 // are server/band-rota.ts. Words are neutral: a gap is "Not yet", never red.
 
+import { serviceName } from './catalog.js';
 import { covers, type AwayRow } from '#lib/away-dates.js';
 
 export const POSITION_KINDS = ['lead', 'voice', 'instrument'] as const;
@@ -40,8 +41,12 @@ export const isServiceKind = (v: unknown): v is ServiceKind =>
 	SERVICE_KINDS.includes(v as ServiceKind);
 
 export const SERVICE_KIND_LABELS: Record<ServiceKind, string> = {
-	cont: 'Contemporary',
-	trad: 'Traditional',
+	get cont() {
+		return serviceName('Contemporary');
+	},
+	get trad() {
+		return serviceName('Traditional');
+	},
 	special: 'Special service'
 };
 

@@ -17,6 +17,7 @@
 // width, height and alt, and sits beside a word; no tracking pixel, no script, no outside font
 // but Geist from Google Fonts (Helvetica or Arial when a mail app will not load it). Every builder
 // is pure and escapes what it is given.
+import { serviceName } from '#lib/catalog.js';
 import type { MyJob } from './team-sundays.js';
 import { withAmPm } from '#lib/team.js';
 
@@ -303,7 +304,9 @@ export function badge(origin: string | undefined, file: string, size = 32): stri
  */
 export function jobLines(j: MyJob): string[] {
 	const lines = [
-		j.time ? `${j.service}, ${clock(j.time)}${j.also ? ` and ${clock(j.also)}` : ''}` : j.service
+		j.time
+			? `${serviceName(j.service)}, ${clock(j.time)}${j.also ? ` and ${clock(j.also)}` : ''}`
+			: serviceName(j.service)
 	];
 	if (j.arrive) lines.push(`Arrive by ${clock(j.arrive)}`);
 	if (j.room) lines.push(j.room);
@@ -313,7 +316,7 @@ export function jobLines(j: MyJob): string[] {
 
 /** "Sound, Traditional, 9:30 am" */
 export function jobLine(j: MyJob, withRoom = false): string {
-	const parts = [`${j.role}, ${j.service}`];
+	const parts = [`${j.role}, ${serviceName(j.service)}`];
 	if (j.time) parts.push(clock(j.time));
 	if (withRoom) parts.push(j.room);
 	return parts.join(', ');
@@ -323,7 +326,7 @@ export function jobLine(j: MyJob, withRoom = false): string {
 function arriveLines(jobs: MyJob[]): string[] {
 	const arrive = jobs.filter((j) => j.arrive);
 	if (arrive.length === 1 && jobs.length === 1) return [`Arrive by ${clock(arrive[0].arrive)}.`];
-	return arrive.map((j) => `${j.role}, ${j.service}: arrive by ${clock(j.arrive)}.`);
+	return arrive.map((j) => `${j.role}, ${serviceName(j.service)}: arrive by ${clock(j.arrive)}.`);
 }
 
 /** The date tile and the person's jobs, each with its job badge. */
@@ -412,13 +415,13 @@ export function rotaGrid(days: GridDay[], origin?: string): MailBlock {
 		const titles = [...new Set(d.jobs.map((j) => j.service))];
 		const parts = titles.map((t) =>
 			group(
-				t,
+				serviceName(t),
 				d.jobs.filter((j) => j.service === t)
 			)
 		);
 		return `<tr><td class="k-link" style="padding:12px 0 8px 0;font-family:${FONT};font-size:13px;line-height:18px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:${C.blue};">${esc(monthDay(d.date))}</td></tr>${parts.join('')}`;
 	};
-	const label = (j: GridJob) => (SHORT[j.service] ? `${j.service} ${j.role}` : j.role);
+	const label = (j: GridJob) => (SHORT[j.service] ? `${serviceName(j.service)} ${j.role}` : j.role);
 	return {
 		html: panel(
 			`<table ${TABLE} width="100%">${days.map(block).join('')}</table>`,

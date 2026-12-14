@@ -9,6 +9,8 @@ import {
 	runAddPerson,
 	runAddSpecial,
 	runPersonEdit,
+	runPlace,
+	runServiceType,
 	runSetupEdit,
 	type RosterDeps,
 	type RosterOutcome
@@ -94,5 +96,8 @@ export const rosterActions = (deps: (rota: string) => RosterDeps) => ({
 
 export const setupActions = (deps: (rota: string) => RosterDeps) => ({
 	setup: make('setup.edit', runSetupEdit, deps),
-	special: make('setup.edit', runAddSpecial, deps)
+	// Shared by every team (docs/FLEXIBLE-SERVICES-PLAN.md decision 3): any leader.
+	special: make('services.edit', runAddSpecial, deps),
+	service: make('services.edit', runServiceType, deps),
+	place: make('services.edit', runPlace, deps)
 });

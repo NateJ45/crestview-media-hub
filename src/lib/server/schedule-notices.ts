@@ -3,6 +3,7 @@
 // app-owned `notifications` table: words about the reader's own jobs only, never another
 // name. It must never slow or break the pull: `recordScheduleNotices` never throws, a run is
 // capped, and rows older than 90 days are pruned. docs/REFERENCE.md "Notifications".
+import { serviceName } from '#lib/catalog.js';
 import { partOf, partWords } from '#lib/part-words.js';
 import type { Service, Setup, Snapshot } from '#lib/rota-types.js';
 import { shortDay } from '#lib/search/dates.js';
@@ -176,7 +177,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 				kind: 'sunday',
 				date: m.date,
 				ref: m.ref,
-				title: `${m.service} now starts at ${m.now}`,
+				title: `${serviceName(m.service)} now starts at ${m.now}`,
 				detail:
 					m.count > 1
 						? `Was ${m.was}. This changes ${m.count} of your Sundays, from ${shortDay(m.date)}.`

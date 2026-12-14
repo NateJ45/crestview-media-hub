@@ -4,6 +4,7 @@
 	// arrive-by, one small pill). "I can do this" stores an offer in the hub
 	// only (no Sheet write, nobody emailed); a coordinator puts you in. You can take it back,
 	// also with Undo in the toast that thanks you.
+	import { serviceName } from '#lib/catalog.js';
 	import { busyEnhance, menuAction, postAction } from '#lib/forms/enhance.js';
 	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import { toast } from '#lib/toast.svelte.js';
@@ -38,7 +39,7 @@
 	const factsOf = (j: OpenJob) => [
 		j.special
 			? j.note || 'Special service'
-			: `${j.service}${j.time ? `, ${withAmPm(j.time)}` : ''}`,
+			: `${serviceName(j.service)}${j.time ? `, ${withAmPm(j.time)}` : ''}`,
 		j.arrive ? `Arrive by ${withAmPm(j.arrive)}` : ''
 	];
 

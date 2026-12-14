@@ -5,6 +5,7 @@
 	// snaps). The words are the job's wording and the guide's own; nothing here is typed in the
 	// page. Read only: the steps to tick are the checklist's.
 	// docs/DESIGN.md "This Sunday: your job first".
+	import { serviceName } from '#lib/catalog.js';
 	import Icon from '../Icon.svelte';
 	import BlockBody from '#lib/editor/BlockBody.svelte';
 	import { Button, JobCell } from '../ui/index.js';
@@ -30,7 +31,7 @@
 <article class="jg" style:--jc="var(--{g.key})" aria-labelledby="jg-{uid}">
 	<header class="jg-h">
 		<p class="eyebrow">
-			<JobCell job={g.key} name={several ? `${g.name}, ${g.service}` : g.name} />
+			<JobCell job={g.key} name={several ? `${g.name}, ${serviceName(g.service)}` : g.name} />
 		</p>
 		<h2 id="jg-{uid}">How {g.name} works</h2>
 	</header>

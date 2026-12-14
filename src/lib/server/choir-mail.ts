@@ -14,6 +14,7 @@
 // pull; never throws; off does nothing. Every email goes through `sendToMember` (person setting
 // `choir`, quiet hours, daily cap, once only, stop links) as "Crestview Worship". None of them is a
 // phone notice: they are for reading, never for pushing. Never logs a name, address or body.
+import { serviceName } from '#lib/catalog.js';
 import { dueNow } from '#lib/email-controls.js';
 import { churchTime } from '#lib/push-rules.js';
 import { serviceTime, timeMinutes, withAmPm, type ServiceName } from '#lib/team.js';
@@ -58,7 +59,8 @@ function timesFor(
 	const out: (ChoirService & { key: ServiceName; at: number })[] = [];
 	for (const key of NAMES) {
 		const time = serviceTime(setup, key, date);
-		if (time) out.push({ key, name: key, time: withAmPm(time), at: timeMinutes(time) ?? 0 });
+		if (time)
+			out.push({ key, name: serviceName(key), time: withAmPm(time), at: timeMinutes(time) ?? 0 });
 	}
 	return out.sort((a, b) => a.at - b.at).map(({ at: _at, ...s }) => s);
 }

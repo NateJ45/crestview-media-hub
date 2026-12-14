@@ -14,6 +14,7 @@
 	// One page, two Leaders desks (docs/CREATIVE-SPLIT-PLAN.md step 2): `data.desk` 'av' is the six
 	// service jobs with Standby, Learning, Away and the note; 'creative' (/admin/creative/schedule)
 	// is Photo and Video only, where an empty one is open and has a Creative rota cover list.
+	import { serviceName } from '#lib/catalog.js';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import { deserialize, enhance } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
@@ -408,8 +409,8 @@
 							onchange={setService}
 							options={[
 								{ value: 'both', label: 'Both' },
-								{ value: 'Traditional', label: 'Traditional' },
-								{ value: 'Contemporary', label: 'Contemporary' }
+								{ value: 'Traditional', label: serviceName('Traditional') },
+								{ value: 'Contemporary', label: serviceName('Contemporary') }
 							]}
 						/>
 					</span>
@@ -460,7 +461,7 @@
 								{#each gridKeys as k (k)}
 									<th scope="col" class:edge={groupStart.has(k)}>
 										<JobCell job={SLOT_INFO[k].tone as Job} name={SLOT_INFO[k].job} />
-										<span class="svc">{SLOT_INFO[k].service}</span>
+										<span class="svc">{serviceName(SLOT_INFO[k].service)}</span>
 									</th>
 								{/each}
 							</tr>
@@ -509,7 +510,7 @@
 										{@const v = edits.value(key, s.slots[k] ?? '')}
 										{@const st = data.states[s.id]?.[k]}
 										<td
-											data-label="{SLOT_INFO[k].service} {SLOT_INFO[k].job}"
+											data-label="{serviceName(SLOT_INFO[k].service)} {SLOT_INFO[k].job}"
 											class:edge={groupStart.has(k)}
 											class:quiet={v === NOT_NEEDED || (v === '' && !openKeys.includes(k))}
 										>
@@ -567,7 +568,7 @@
 					<div class="slot" id="job-{k}" style:scroll-margin-block="var(--s-6)">
 						<span class="slot-head">
 							<JobCell job={SLOT_INFO[k].tone as Job} name={SLOT_INFO[k].job} />
-							<span class="adm-meta">{SLOT_INFO[k].service}</span>
+							<span class="adm-meta">{serviceName(SLOT_INFO[k].service)}</span>
 							{#if st}<span class="st">
 									{#if st.status === 'confirmed'}
 										<StatusMark>Confirmed</StatusMark>
@@ -583,7 +584,7 @@
 							key={cellKey.slot(sel.id, k)}
 							server={sel.slots[k] ?? ''}
 							action="?/slot"
-							label="{SLOT_INFO[k].service} {SLOT_INFO[k].job}, {day}"
+							label="{serviceName(SLOT_INFO[k].service)} {SLOT_INFO[k].job}, {day}"
 							fields={{ id: sel.id, slot: k }}
 							options={options[k].map((o) =>
 								// The chosen name reads plainly: its reason is the chip underneath.

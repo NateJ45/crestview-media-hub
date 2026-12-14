@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { serviceName } from '#lib/catalog.js';
 	import { Button, PageHeader } from '#lib/components/ui/index.js';
 	import type { RotaDay } from '#lib/full-rota.js';
 
@@ -32,7 +33,7 @@
 				<dl>
 					{#each day.jobs.filter((j) => j.name && j.name !== '—') as j (j.key)}
 						<div>
-							<dt>{j.service ? `${j.service} ${j.job}` : j.job}</dt>
+							<dt>{j.service ? `${serviceName(j.service)} ${j.job}` : j.job}</dt>
 							<dd>{first(j.name)}</dd>
 						</div>
 					{/each}

@@ -3,6 +3,7 @@
 	// "You" is the person's own numbers; "The team" is counts only, never a name. Every chart has
 	// a number and a word beside its colour and a table as its text version (BarChart,
 	// ProgressBar, Ring). Never red, no ranking, no streak, nothing that counts down.
+	import { serviceName } from '#lib/catalog.js';
 	import {
 		BarChart,
 		Card,
@@ -208,7 +209,7 @@
 						<h3 class="mini">Services</h3>
 						{#each you.services as s (s.name)}
 							<ProgressBar
-								label={s.name}
+								label={serviceName(s.name)}
 								value={s.count}
 								max={serviceMax}
 								count={sundaysWord(s.count)}

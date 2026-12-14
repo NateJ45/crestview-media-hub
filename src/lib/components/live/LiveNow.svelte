@@ -5,6 +5,7 @@
 	// that is next. "On now" is a word, a solid outline and first place; "Next" a word, a dashed
 	// outline and second place: never colour alone. Fixed heights, so a new item never moves the
 	// page. docs/DESIGN.md "Live Sunday".
+	import { serviceName } from '#lib/catalog.js';
 	import Icon from '../Icon.svelte';
 	import Button from '../ui/Button.svelte';
 	import Chip from '../ui/Chip.svelte';
@@ -112,7 +113,7 @@
 		<div class="top">
 			<StatusLamp state="live" />
 			<p class="who">
-				<strong>{run.service}</strong>
+				<strong>{serviceName(run.service)}</strong>
 				<span>{run.youAreCaller ? 'You are calling' : `${run.caller} is calling`}</span>
 			</p>
 			<p class="since">
@@ -435,8 +436,8 @@
 
 <Sheet bind:open={confirmTake} title="Take over the call?" width="narrow">
 	<p>
-		{run.caller} is calling the {run.service} service. If you take over, your Go moves everyone's screens
-		and theirs stops working. It is noted.
+		{run.caller} is calling the {serviceName(run.service)} service. If you take over, your Go moves everyone's
+		screens and theirs stops working. It is noted.
 	</p>
 	{#snippet footer()}
 		<Button icon="hand" busy={lr.busy} onclick={take}>Take over the call</Button>

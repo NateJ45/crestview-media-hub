@@ -3,6 +3,7 @@
 // so a double tap, a retry or a second coordinator cannot skip an item. The person is always the
 // caller's `locals.rota`; routes check `live.call` / `live.follow` before calling in here.
 // App-owned tables only: nothing here touches the rota, confirmations, training or the Sheet.
+import { serviceName } from '#lib/catalog.js';
 import { LIVE_MINUTES, serviceMinutes } from '#lib/service-status.js';
 import { PACK_MINUTES, churchSecondsOfDay } from '#lib/console.js';
 import {
@@ -285,7 +286,7 @@ export async function startRun(
 		return no(
 			'busy',
 			live
-				? `The ${live.service} service is being called. End it first.`
+				? `The ${serviceName(live.service)} service is being called. End it first.`
 				: 'Another service is being called.'
 		);
 	}

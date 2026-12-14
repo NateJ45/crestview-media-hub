@@ -3,6 +3,7 @@
 // so a destination, a card type or a kind of row looks the same everywhere. A hue never
 // carries meaning alone: the icon or tile always sits beside a word. Red and green are not
 // decoration here: `ok` is only for a finished or confirmed state.
+import { serviceName } from './catalog.js';
 import type { ExtraIcon } from './icon-paths.js';
 
 export type BaseIcon =
@@ -228,6 +229,7 @@ export const SEMANTICS = {
 	'swap-date': s('sync', 'cyan', 'Next swap date'),
 	coordinators: s('shield', 'indigo', 'Leaders'),
 	specials: s('flag', 'orange', 'Special services'),
+	places: s('pin', 'indigo', 'Places'),
 	contact: s('phone', 'cyan', 'How to reach them'),
 	'on-hub': s('key', 'slate', 'On the hub'),
 	swaps: s('sync', 'orange', 'Swaps'),
@@ -329,8 +331,18 @@ export const SEMANTICS = {
 	'shot-detail': s('search', 'neutral', 'Detail'),
 	'shot-must': s('star', 'orange', 'Must have'),
 	// Services, system lamps, states, headline numbers and actions
-	'service-contemporary': s('mic', 'cyan', 'Contemporary'),
-	'service-traditional': s('book', 'indigo', 'Traditional'),
+	'service-contemporary': {
+		...s('mic', 'cyan', 'Contemporary'),
+		get label() {
+			return serviceName('Contemporary');
+		}
+	},
+	'service-traditional': {
+		...s('book', 'indigo', 'Traditional'),
+		get label() {
+			return serviceName('Traditional');
+		}
+	},
 	'lamp-sync': s('sync', 'cyan', 'Rota'),
 	'lamp-coverage': s('jobs', 'blue', 'Coverage'),
 	'lamp-confirm': s('user-check', 'indigo', 'Confirmations'),

@@ -69,6 +69,8 @@ const SCOPED: Capability[] = [
 ];
 // The hub-wide rows every team lead keeps (`leader`, answer 15).
 const HUB_WIDE: Capability[] = [
+	'services.read',
+	'services.edit',
 	'guides.edit',
 	'guides.publish',
 	'pages.edit',

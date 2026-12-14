@@ -3,7 +3,7 @@
 	// answer card did not help with), the words that mean the same, and picture text waiting
 	// to be checked.
 	import { enhance } from '$app/forms';
-	import { GEAR_ROOMS } from '#lib/gear.js';
+	import { placeNames } from '#lib/catalog.js';
 	import { JOB_LABEL } from '#lib/search/view.js';
 	import { listFlip, rise } from '#lib/motion.js';
 	import type { Miss } from '#lib/server/search/loop.js';
@@ -50,7 +50,7 @@
 	];
 	const rooms = [
 		{ value: '', label: 'Any room' },
-		...GEAR_ROOMS.map((r) => ({ value: r, label: r }))
+		...placeNames().map((r) => ({ value: r, label: r }))
 	];
 	const guideOptions = $derived([
 		{ value: '', label: 'Choose a guide' },

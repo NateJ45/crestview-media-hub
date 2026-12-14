@@ -2,6 +2,7 @@
 // server and the specs share it. They always show (Nathan, 2026-12-09: never behind `bandRota` again),
 // and an enquiry that picked any of them is a band sign-up for the worship leaders' board.
 
+import { serviceName } from './catalog.js';
 export const BAND_JOBS = ['vocals', 'keys', 'guitar', 'bass', 'drums', 'band', 'choir'] as const;
 export type BandJob = (typeof BAND_JOBS)[number];
 
@@ -24,7 +25,9 @@ export const BAND_JOB_HINTS: Record<BandJob, string> = {
 	bass: 'Bass guitar',
 	drums: 'Kit or cajon',
 	band: 'Strings, brass, anything else',
-	choir: 'Sing in the Traditional service'
+	get choir() {
+		return `Sing in the ${serviceName('Traditional')} service`;
+	}
 };
 
 /** The service the choir sings in (the public Worship page says the same). */

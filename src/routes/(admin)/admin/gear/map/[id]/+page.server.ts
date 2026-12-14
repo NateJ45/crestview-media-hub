@@ -7,7 +7,7 @@ import { MAP_DEFAULT_SIZE, MAP_LIMITS, parseMapJson, type GearMap } from '#lib/g
 import { copyLayout, MAP_STARTERS, starterLayout, type MapStarter } from '#lib/gear-map-edit.js';
 import { doneMapSuggestion, mapSuggestions } from '#lib/server/feedback.js';
 import { requireCan } from '#lib/server/guards.js';
-import { GEAR_ROOMS } from '#lib/gear.js';
+import { placeNames } from '#lib/catalog.js';
 import { listGear } from '#lib/server/gear.js';
 import { getMap, getViewMap, listMaps, saveMap } from '#lib/server/gear-maps.js';
 import { replacementRows } from '#lib/server/gear-impact.js';
@@ -79,7 +79,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			room: g.room
 		})),
 		/** Rooms to suggest, with the ones that already have a map marked so the editor can say so. */
-		rooms: [...new Set([...GEAR_ROOMS, ...gear.map((g) => g.room).filter(Boolean)])],
+		rooms: [...new Set([...placeNames(), ...gear.map((g) => g.room).filter(Boolean)])],
 		taken: maps
 			.filter((m) => m.id !== map?.id && m.kind === (map?.kind ?? 'signal'))
 			.map((m) => m.room),

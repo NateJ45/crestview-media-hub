@@ -1,5 +1,6 @@
 // Faults: the words, shapes and checks shared by the server and the pages. Pure, no bindings.
 // A fault is a note in the hub only. It never goes to the Sheet and nobody is emailed.
+import { serviceName } from './catalog.js';
 import { CHURCH_TZ } from './service-status.js';
 import { whenText } from './format.js';
 
@@ -16,8 +17,12 @@ export const FAULT_SERVICES = ['Traditional', 'Contemporary', ''] as const;
 export type FaultService = (typeof FAULT_SERVICES)[number];
 
 export const serviceChoiceWords: Record<FaultService, string> = {
-	Traditional: 'Traditional',
-	Contemporary: 'Contemporary',
+	get Traditional() {
+		return serviceName('Traditional');
+	},
+	get Contemporary() {
+		return serviceName('Contemporary');
+	},
 	'': 'Another time'
 };
 

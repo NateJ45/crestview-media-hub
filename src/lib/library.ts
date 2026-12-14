@@ -41,7 +41,6 @@ export const LIBRARY_VISIBILITY_WORDS: Record<LibraryVisibility, string> = {
 	coordinators: 'Leaders only'
 };
 
-export const LIBRARY_ROOMS = ['Main Sanctuary', 'Middle Sanctuary'] as const;
 export const LIBRARY_JOBS = ['sound', 'pp', 'cam', 'stream', 'photo', 'video'] as const;
 
 export const LIBRARY_LIMITS = {

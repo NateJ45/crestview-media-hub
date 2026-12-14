@@ -5,7 +5,7 @@
 import { env } from 'cloudflare:workers';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { parseMapJson } from '#lib/gear-map.js';
-import { GEAR_ROOMS } from '#lib/gear.js';
+import { placeNames } from '#lib/catalog.js';
 import { requireCan } from '#lib/server/guards.js';
 import {
 	getShotMap,
@@ -44,7 +44,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	return {
 		title: map ? `Edit spots: ${map.room}` : 'Draw a spot map',
 		map: map ?? blank,
-		rooms: [...new Set([...GEAR_ROOMS, ...maps.map((m) => m.room)])],
+		rooms: [...new Set([...placeNames(), ...maps.map((m) => m.room)])],
 		taken: maps.filter((m) => m.id !== map?.id).map((m) => m.room),
 		picker: [...extra, ...picker]
 	};

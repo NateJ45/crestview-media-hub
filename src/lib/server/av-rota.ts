@@ -12,6 +12,8 @@
 //
 // `seedAv` and `seedAvDraft` fill the tables from a snapshot: only the dev and CI seed (sync.ts
 // `pullBase`) and tests call them, never a live pull.
+import { SERVICE_KEYS } from '#lib/catalog.js';
+import { CATALOG_LIMITS } from './catalog.js';
 import {
 	NOT_NEEDED,
 	SERVICE_SLOT_KEYS,
@@ -62,7 +64,9 @@ const AREAS: Record<AvArea, Area> = {
 			...SERVICE_SLOT_KEYS.map((k) => SLOT_COLUMNS[k]),
 			'standby',
 			'learning',
-			'away'
+			'away',
+			'place_id',
+			'place_other'
 		],
 		rows: (snap) =>
 			snap.services.map((s) => ({
@@ -73,7 +77,9 @@ const AREAS: Record<AvArea, Area> = {
 				...Object.fromEntries(SERVICE_SLOT_KEYS.map((k) => [SLOT_COLUMNS[k], text(s.slots?.[k])])),
 				standby: text(s.standby),
 				learning: text(s.learning),
-				away: awayText(s.away)
+				away: awayText(s.away),
+				place_id: text(s.placeId),
+				place_other: text(s.placeOther)
 			}))
 	},
 	people: {
@@ -286,6 +292,8 @@ export interface AvState {
 	training: Map<string, string>;
 	setup: Map<string, string>;
 	specials: Row[];
+	/** The two services' names from `service_types`, by key. */
+	names: Map<string, string>;
 }
 
 const strings = (r: Record<string, unknown>): Row =>
@@ -293,13 +301,14 @@ const strings = (r: Record<string, unknown>): Row =>
 
 /** Every live row of the tables, for the overlay. Archived rows are left out. */
 export async function readAv(db: D1Database): Promise<AvState> {
-	const [sundays, people, training, setup, specials] = await db.batch(
+	const [sundays, people, training, setup, specials, types] = await db.batch(
 		[
 			`SELECT * FROM av_sundays WHERE archived_at IS NULL ORDER BY date, service_id`,
 			`SELECT * FROM av_people WHERE archived_at IS NULL ORDER BY changed_at, rota`,
 			`SELECT name, job, value FROM av_training WHERE archived_at IS NULL ORDER BY changed_at, name`,
 			`SELECT key, value FROM av_setup WHERE archived_at IS NULL`,
-			`SELECT * FROM av_specials WHERE archived_at IS NULL ORDER BY changed_at, service, when_text`
+			`SELECT * FROM av_specials WHERE archived_at IS NULL ORDER BY changed_at, service, when_text`,
+			`SELECT key, name FROM service_types`
 		].map((sql) => db.prepare(sql))
 	);
 	const rows = (r: D1Result) => (r.results as Record<string, unknown>[]).map(strings);
@@ -308,7 +317,8 @@ export async function readAv(db: D1Database): Promise<AvState> {
 		people: new Map(rows(people).map((r) => [r.rota, r])),
 		training: new Map(rows(training).map((r) => [`${r.name}|${r.job}`, r.value])),
 		setup: new Map(rows(setup).map((r) => [r.key, r.value])),
-		specials: rows(specials)
+		specials: rows(specials),
+		names: new Map(rows(types).map((r) => [r.key, r.name]))
 	};
 }
 
@@ -318,7 +328,8 @@ export async function avStamp(db: D1Database): Promise<string> {
 		.prepare(
 			`SELECT ${AV_AREAS.map(
 				(a) => `(SELECT count(*) || ':' || ifnull(max(changed_at), '') FROM ${AREAS[a].table})`
-			).join(` || '|' || `)} AS stamp`
+			).join(` || '|' || `)} || '|' ||
+			(SELECT ifnull(max(changed_at), '') FROM service_types) AS stamp`
 		)
 		.first<{ stamp: string }>();
 	return `av:${r?.stamp ?? ''}`;
@@ -416,6 +427,8 @@ function applySunday(s: Service, r: Row) {
 	for (const k of SERVICE_SLOT_KEYS) set(s.slots, k, r[SLOT_COLUMNS[k]], r[SLOT_COLUMNS[k]]);
 	set(s, 'standby', r.standby, r.standby);
 	set(s, 'learning', r.learning, r.learning);
+	if (text(s.placeId) !== text(r.place_id)) s.placeId = r.place_id || undefined;
+	if (text(s.placeOther) !== text(r.place_other)) s.placeOther = r.place_other || undefined;
 	if (awayText(s.away) !== text(r.away)) s.away = awayList(text(r.away));
 }
 
@@ -517,7 +530,6 @@ export function overlayAv(snap: Snapshot, state: AvState, today: string): Snapsh
 	// Setup.
 	(snap.setup.services ?? []).forEach((s, i) => {
 		for (const [field, part] of [
-			['name', 'Name'],
 			['short', 'Short'],
 			['before', 'Before'],
 			['after', 'After']
@@ -525,6 +537,18 @@ export function overlayAv(snap: Snapshot, state: AvState, today: string): Snapsh
 			const v = state.setup.get(`service${i + 1}${part}`);
 			if (v !== undefined) setIfDifferent(s, field, v, v);
 		}
+	});
+	// The services' own words (Rota setup) win over Setup's old copy of them.
+	// Setup's own two entries say which is which by the words they were first given, in either
+	// order; the key stays with the entry from then on.
+	const [first, second] = [1, 2].map((n) => state.setup.get(`service${n}Name`));
+	const swapped = first === 'Contemporary' || second === 'Traditional';
+	(snap.setup.services ?? []).forEach((s, i) => {
+		const service = (i === 0) !== swapped ? 'Traditional' : 'Contemporary';
+		const name = state.names.get(SERVICE_KEYS[service]) || s.name;
+		if (name !== s.name) s.name = name;
+		// The key is only needed once the words are no longer the service's own.
+		if (s.key !== service && (s.key || name !== service)) s.key = service;
 	});
 	const swap = state.setup.get('swapDate');
 	if (swap !== undefined && text(snap.setup.swapDate) !== swap) snap.setup.swapDate = swap || null;
@@ -980,31 +1004,16 @@ async function addRosterPersonHub(c: Ctx, a: Extract<Action, { action: 'addRoste
 }
 
 const TIME = /^\d{1,2}(:\d{2})?\s*(am|pm)?$/i;
-const SERVICE_NAME = /^[\p{L}\d '&.-]{1,30}$/u;
 const setupRow = (c: Ctx, key: string) =>
 	readOne(c, `SELECT * FROM av_setup WHERE key = ? AND archived_at IS NULL`, key);
 
 async function setSetupValueHub(c: Ctx, a: Extract<Action, { action: 'setSetupValue' }>) {
 	const value = String(a.value ?? '').trim();
-	const m = /^service([12])(Name|Before|After)$/.exec(a.key);
+	const m = /^service([12])(Before|After)$/.exec(a.key);
 	if (a.key === 'swapDate') {
 		if (value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) return invalid('The swap date is a date.');
 	} else if (!m) return invalid('That Setup value is not changed from the hub.');
-	else if (m[2] !== 'Name') {
-		if (!TIME.test(value)) return invalid('A time reads like 9:30 or 11:00 am.');
-	} else {
-		if (!SERVICE_NAME.test(value))
-			return invalid('A service name is 1 to 30 letters or numbers, no comma.');
-		const other = (await setupRow(c, `service${m[1] === '1' ? 2 : 1}Name`))?.row.value ?? '';
-		if (other.toLowerCase() === value.toLowerCase())
-			return invalid('The two services need different names.');
-		const old = (await setupRow(c, a.key))?.row.value ?? '';
-		const inUse =
-			old &&
-			old.toLowerCase() !== value.toLowerCase() &&
-			(await livePeople(c)).some((p) => p.services.toLowerCase().includes(old.toLowerCase()));
-		if (inUse) return invalid('A Roster services value still uses the old name.');
-	}
+	else if (!TIME.test(value)) return invalid('A time reads like 9:30 or 11:00 am.');
 	return retryRow(
 		() => setupRow(c, a.key),
 		'That Setup value is not in the hub.',
@@ -1016,7 +1025,13 @@ async function setSetupValueHub(c: Ctx, a: Extract<Action, { action: 'setSetupVa
 
 /** A new Schedule row. `note` makes it a special service; `service` (0 or 1) leaves only that
  *  service's jobs open, absent = all six. */
-function newSunday(id: string, date: string, note: string, service?: 0 | 1): Row {
+function newSunday(
+	id: string,
+	date: string,
+	note: string,
+	service?: 0 | 1,
+	place: { id: string; other: string } = { id: '', other: '' }
+): Row {
 	const open = (k: ServiceSlotKey) =>
 		service === undefined || (service === 0) === k.startsWith('trad') ? '' : NOT_NEEDED;
 	return {
@@ -1027,7 +1042,9 @@ function newSunday(id: string, date: string, note: string, service?: 0 | 1): Row
 		...Object.fromEntries(SERVICE_SLOT_KEYS.map((k) => [SLOT_COLUMNS[k], open(k)])),
 		standby: '',
 		learning: '',
-		away: ''
+		away: '',
+		place_id: place.id,
+		place_other: place.other
 	};
 }
 
@@ -1049,6 +1066,16 @@ async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpe
 	if (times.some((t) => !TIME.test(t))) return invalid('A time reads like 7 pm or 8:30 pm.');
 	if (new Date(`${a.date}T12:00:00Z`).getUTCDay() === 0 && !times.length)
 		return invalid('A Sunday special needs a time.');
+	const place = { id: (a.place ?? '').trim(), other: (a.placeOther ?? '').trim() };
+	if (place.other.length > CATALOG_LIMITS.place) return invalid('Use a shorter place name.');
+	if (place.id) {
+		const saved = await c.db
+			.prepare(`SELECT id FROM places WHERE id = ? AND retired_at IS NULL`)
+			.bind(place.id)
+			.first();
+		if (!saved) return invalid('Pick a place from the list.');
+		place.other = '';
+	}
 	const { results } = await c.db
 		.prepare(`SELECT service_id, note FROM av_sundays WHERE date = ?`)
 		.bind(a.date)
@@ -1061,7 +1088,7 @@ async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpe
 		let n = 1;
 		let id = a.date;
 		while (ids.has(id)) id = `${a.date}#${++n}`;
-		const row = newSunday(id, a.date, note, a.service);
+		const row = newSunday(id, a.date, note, a.service, place);
 		if (!(await insertRow(c, 'sundays', row, ['service_id']))) return busy();
 		ids.add(id);
 		notes.add(note);

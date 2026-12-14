@@ -12,6 +12,7 @@
 // item; new items get a fresh id that can never look like a number. A live run copies the whole
 // order when it starts (live_runs.order_json) and moves by guarded index, so an edit never
 // changes a run already going: it applies from the next run.
+import { serviceName } from './catalog.js';
 import { KINDS, ORDERS, type Cues, type ItemKind, type ServiceOrder } from './content/order.js';
 import type { JobTone, ServiceName } from './team.js';
 
@@ -27,7 +28,7 @@ export function serviceFromOrderSlug(slug: string): ServiceName | null {
 	return ORDER_SERVICES.find((s) => orderSlug(s) === slug) ?? null;
 }
 
-export const orderTitle = (service: ServiceName) => `Usual order: ${service}`;
+export const orderTitle = (service: ServiceName) => `Usual order: ${serviceName(service)}`;
 
 export interface OrderMetaItem {
 	id: string;

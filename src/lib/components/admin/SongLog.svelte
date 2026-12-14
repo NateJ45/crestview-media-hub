@@ -4,6 +4,7 @@
 	// the uses themselves. A streamed song whose streaming cover is "not checked" gets a calm
 	// note, never a warning colour, with a button per song that opens it. A use can be removed
 	// on a phone too. Nothing here holds lyrics.
+	import { serviceName } from '#lib/catalog.js';
 	import { fade } from 'svelte/transition';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { toast } from '#lib/toast.svelte.js';
@@ -145,7 +146,7 @@
 
 	let saved = $state('');
 	const coveredOptions = COVERED.map((c) => ({ value: c, label: coveredWords(c as Covered) }));
-	const serviceOptions = SERVICES.map((s) => ({ value: s, label: s }));
+	const serviceOptions = SERVICES.map((s) => ({ value: s, label: serviceName(s) }));
 
 	const lineColumns: Column<SongLine>[] = [
 		{
@@ -283,7 +284,7 @@
 						<input type="hidden" name="service" value={s.service} />
 						<span class="what">
 							<strong>{s.title}</strong>
-							<span class="meta">{day(s.date)}, {s.service}</span>
+							<span class="meta">{day(s.date)}, {serviceName(s.service)}</span>
 						</span>
 						<span class="flags">
 							<Field

@@ -3,7 +3,8 @@
 // the earlier service first. Falls back to the hand-kept copy in hub.ts when the mirror
 // is empty or Setup has no times, so the public pages always render.
 import { thisSunday as fallback, type Service, type SundayCard } from '#lib/content/hub.js';
-import { ROOMS, serviceTime, type ServiceName } from '#lib/team.js';
+import { roomOf, serviceName, serviceType } from '#lib/catalog.js';
+import { serviceTime, type ServiceName } from '#lib/team.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { addDays, getMeta, listPeople, listTraining, openSlots, servicesInRange } from './db';
 
@@ -65,7 +66,19 @@ export async function loadOpenRoles(db: D1Database, today: string): Promise<Open
 }
 
 export function fallbackSunday(): PublicSunday {
-	return { ...fallback, services: [...fallback.services] };
+	// The built-in card, in today's words and rooms.
+	return {
+		...fallback,
+		services: fallback.services.map((s) => {
+			const key: ServiceName = s.key;
+			return {
+				...s,
+				name: serviceName(key),
+				room: roomOf(key),
+				streamed: serviceType(key).streamed
+			};
+		})
+	};
 }
 
 export async function loadPublicSunday(db: D1Database, today: string): Promise<PublicSunday> {
@@ -79,7 +92,14 @@ export async function loadPublicSunday(db: D1Database, today: string): Promise<P
 		const services: Service[] = [];
 		for (const name of NAMES) {
 			const time = serviceTime(meta.setup, name, next.date);
-			if (time) services.push({ name, time, room: ROOMS[name], streamed: name === 'Traditional' });
+			if (time)
+				services.push({
+					key: name,
+					name: serviceName(name),
+					time,
+					room: roomOf(name),
+					streamed: serviceType(name).streamed
+				});
 		}
 		if (services.length === 0) return fallbackSunday();
 		services.sort((a, b) => minutes(a.time) - minutes(b.time));

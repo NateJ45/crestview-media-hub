@@ -4,6 +4,7 @@
 	// the top of the card ("You're on Camera, Traditional") and bolds their row, so the header
 	// keeps the whole date. When the card is the wide last one of its month the services sit
 	// side by side (DESIGN.md "Full rota").
+	import { serviceName } from '#lib/catalog.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { dayDate } from '#lib/team.js';
 	import {
@@ -53,7 +54,7 @@
 	const mine = $derived(
 		day.jobs
 			.filter((j) => j.mine)
-			.map((j) => (j.service === 'Both services' ? j.job : `${j.job}, ${j.service}`))
+			.map((j) => (j.service === 'Both services' ? j.job : `${j.job}, ${serviceName(j.service)}`))
 			.join(' and ')
 	);
 </script>
@@ -85,7 +86,7 @@
 	<div class="services">
 		{#each groups as g (g.service)}
 			<section>
-				<h4 class="fine">{g.service}</h4>
+				<h4 class="fine">{serviceName(g.service)}</h4>
 				<ul class="pa-list rows">
 					{#each g.jobs as j (j.key)}
 						<li class:mine={j.mine}>

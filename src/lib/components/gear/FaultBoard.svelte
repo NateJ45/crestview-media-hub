@@ -3,6 +3,7 @@
 	// as one three-way control (FaultState, with an Undo toast), the other actions behind one
 	// More menu, and a count per item so repeat offenders stand out. On a phone the By item
 	// card is a fold under the list (Fold shows it whole from 1024px). Archive, never delete.
+	import { serviceName } from '#lib/catalog.js';
 	import { slide } from 'svelte/transition';
 	import { enhance } from '$app/forms';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
@@ -160,7 +161,9 @@
 								<span>{f.gearName ?? 'No item named'}</span>
 							{/if}
 							<span>{faultWhen(f.happenedAt)}</span>
-							{#if f.special || f.service}<span>{f.special || f.service}</span>{/if}
+							{#if f.special || f.service}<span>
+									{f.special || serviceName(f.service ?? '')}
+								</span>{/if}
 							<span>From {f.person}</span>
 							{#if f.card}<a href="/admin/panic/{f.card}">
 									Help card{f.step ? `, step ${f.step}` : ''}

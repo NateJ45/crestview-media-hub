@@ -4,6 +4,7 @@
 	// Publish makes it what the order page, This Sunday and the next live run use; Save draft
 	// keeps a draft. Earlier versions can be brought back from the history, and "Use the
 	// built-in list" archives the document (never deletes it).
+	import { serviceName } from '#lib/catalog.js';
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
@@ -187,15 +188,15 @@
 		unarchive: 'Brought back'
 	};
 	const tabs = [
-		{ href: '/admin/content/order/traditional', label: 'Traditional' },
-		{ href: '/admin/content/order/contemporary', label: 'Contemporary' }
+		{ href: '/admin/content/order/traditional', label: serviceName('Traditional') },
+		{ href: '/admin/content/order/contemporary', label: serviceName('Contemporary') }
 	];
 </script>
 
 <svelte:window onbeforeunload={guard.onUnload} />
 
 <ContentEditor
-	title="Usual order: {data.service}"
+	title="Usual order: {serviceName(data.service)}"
 	back={{ href: '/admin/content', label: 'All content' }}
 	bar={{
 		state: doc,

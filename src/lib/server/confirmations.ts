@@ -3,6 +3,7 @@
 //
 // A yes only COUNTS while the slots stored with it equal the slots the person holds on that
 // row now: if a coordinator moves them to another job they are "not yet" again.
+import { serviceNamed } from '#lib/catalog.js';
 import {
 	NOT_NEEDED,
 	SLOT_KEYS,
@@ -269,7 +270,7 @@ export function freedSlots(freed: unknown): SlotKey[] {
 			? 'Traditional'
 			: /\bcont(emp(orary)?)?\b/.test(p)
 				? 'Contemporary'
-				: null;
+				: serviceNamed(p);
 		for (const k of SLOT_KEYS) {
 			const j = JOBS[k];
 			const role = j.role === 'ProPresenter' ? /\b(pro ?presenter|pp|pro)\b/ : null;

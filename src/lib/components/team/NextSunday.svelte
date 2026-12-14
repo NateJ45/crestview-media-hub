@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The next Sunday for no signal: services, times, rooms and who is on each job. When the hub
 	// cannot be reached it says "Saved copy from <time>" (DESIGN.md "Next Sunday offline").
+	import { serviceName } from '#lib/catalog.js';
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { CHURCH_TZ } from '#lib/service-status.js';
@@ -75,7 +76,7 @@
 			<div class="services">
 				{#each day.groups as g (g.service)}
 					<section>
-						<h3>{g.service}</h3>
+						<h3>{serviceName(g.service)}</h3>
 						<p class="where">
 							{[g.time ? withAmPm(g.time) : '', g.room].filter(Boolean).join(', ')}
 						</p>

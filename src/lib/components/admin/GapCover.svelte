@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { serviceName } from '#lib/catalog.js';
 	import { scheduleWeek } from '#lib/schedule-link.js';
 	// Who could cover one open job, ranked, with the reason for each name and what putting them
 	// in would mean ("Pat would then be on 3 Sundays this month"), so a leader decides at the
@@ -165,7 +166,7 @@
 	{#if showJob}
 		<p class="what">
 			<Badge tone={info.tone as 'sound' | 'pp' | 'stream' | 'cam'} dot>{info.job}</Badge>
-			<span>{info.service}, {fmtDay(gap.date)}</span>
+			<span>{serviceName(info.service)}, {fmtDay(gap.date)}</span>
 		</p>
 	{/if}
 
@@ -263,7 +264,9 @@
 				<input type="hidden" name="slot" value={gap.slot} />
 				{#if !sheet}
 					<Button type="submit" size="sm" variant="secondary" icon="clock" disabled={busy}>
-						Ask in turn<span class="visually-hidden">, {info.job}, {info.service}</span>
+						Ask in turn<span class="visually-hidden">
+							, {info.job}, {serviceName(info.service)}
+						</span>
 					</Button>
 					<span class="why">The hub asks them one at a time, best first, in the hub only.</span>
 				{/if}

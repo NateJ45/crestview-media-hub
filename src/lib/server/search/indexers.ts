@@ -5,11 +5,12 @@
 // Never an email, phone number, away date, private gear note or quiz answer.
 import { adminPages } from '#lib/admin-nav.js';
 import { NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
-import { JOBS, NAV_SECTIONS, ROOMS, jobsOf, teamWorkspace } from '#lib/team.js';
+import { placeNames, roomOf, serviceNamed, serviceName } from '#lib/catalog.js';
+import { JOBS, NAV_SECTIONS, jobsOf, teamWorkspace } from '#lib/team.js';
 import { serviceWords } from '#lib/admin-info.js';
 import { checklistSlug } from '#lib/checklists.js';
 import { parseWiki, plainText, sections } from '#lib/editor/markdown.js';
-import { GEAR_ROOMS, GEAR_KIND_WORDS, gearHref, jobWords } from '#lib/gear.js';
+import { GEAR_KIND_WORDS, gearHref, jobWords } from '#lib/gear.js';
 import { KIND_WORDS, spotsWords } from '#lib/shoots.js';
 import { shotListWords } from '#lib/shot-list.js';
 import { validatePageMeta } from '#lib/blocks/validate.js';
@@ -81,13 +82,13 @@ export interface Indexer {
 /** Weeks of Sundays kept, the same window as the Schedule. */
 const WEEKS = 8;
 
-const roomIn = (s: string): string =>
-	GEAR_ROOMS.find((r) => s.toLowerCase().includes(r.toLowerCase())) ??
-	(/\bmain (sanctuary|room)\b|\btraditional\b/i.test(s)
-		? ROOMS.Traditional
-		: /\bmiddle (sanctuary|room)\b|\bcontemporary\b/i.test(s)
-			? ROOMS.Contemporary
-			: '');
+/** The room some words are about: a place named in them, else the service they mention. */
+function roomIn(s: string): string {
+	const found = placeNames().find((r) => s.toLowerCase().includes(r.toLowerCase()));
+	if (found) return found;
+	const service = serviceNamed(s);
+	return service ? roomOf(service) : '';
+}
 
 /** Job keys as the guides use them: sound, pp, stream, cam, photo, video. */
 export function jobKey(job: string): string {
@@ -241,12 +242,12 @@ const checklists: Indexer = {
 		const lists = await listChecklists(db);
 		return lists.flatMap((c) => {
 			const slug = checklistSlug(c.service, c.role);
-			const title = `${c.service} ${c.role} checklist`;
+			const title = `${serviceName(c.service)} ${c.role} checklist`;
 			const common = {
 				kind: 'checklist' as const,
 				ref: `checklist:${slug}`,
 				title,
-				keywords: `${c.role} ${c.service}`,
+				keywords: `${c.role} ${c.service} ${serviceName(c.service)}`,
 				cap: 'guides.read' as const,
 				room: roomIn(c.service),
 				jobs: jobList([c.role]),
@@ -622,7 +623,7 @@ const sundays: Indexer = {
 				out.push({
 					...common,
 					uid: `sunday:${s.id}:${name}`,
-					body: `You: ${mine.map((j) => `${j.role}, ${j.service}`).join(' and ')}`,
+					body: `You: ${mine.map((j) => `${j.role}, ${serviceName(j.service)}`).join(' and ')}`,
 					href: `/my/checklist?id=${encodeURIComponent(s.id)}`,
 					cap: 'team.enter',
 					aud: ['lacks:rota.read'],

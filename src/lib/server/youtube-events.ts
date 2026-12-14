@@ -2,6 +2,7 @@
 // the replay is up, and the peak (counts only) for Leaders when it ends. Reads through the
 // stream report's `youtubeSource`, so it is off until YOUTUBE_API_KEY and YOUTUBE_CHANNEL_ID are
 // set, rests four minutes between runs and never throws. Memory is in hub_state, one row.
+import { serviceName } from '#lib/catalog.js';
 import { eventKey, type HubEvent } from '#lib/hub-events.js';
 import { CHURCH_TZ } from '#lib/service-status.js';
 import { getState, recently, setState, type Producer } from './hub-events.js';
@@ -74,7 +75,7 @@ export const produceYoutubeEvents: Producer = async (ctx) => {
 				peakSent: false,
 				replaySent: false
 			});
-			const when = s.service ? ` (${s.service})` : '';
+			const when = s.service ? ` (${serviceName(s.service)})` : '';
 			if (s.concurrent !== null) {
 				if (!st.seen) {
 					st.seen = true;

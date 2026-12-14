@@ -5,6 +5,7 @@
 	// still need FORMS_IN_APP). One docked save per view: "Mark 2 days away" or "Take back 1 day" for the tiles, "Send to
 	// the rota" for how often. Same actions and fields as before; the server saves to the hub
 	// first, then the rota's own record.
+	import { serviceName } from '#lib/catalog.js';
 	import { untrack } from 'svelte';
 	import { busyEnhance, menuAction } from '#lib/forms/enhance.js';
 	import { Overlay } from '#lib/forms/overlay.svelte.js';
@@ -125,8 +126,11 @@
 		v === 'Both'
 			? 'Both services'
 			: v.includes('backup')
-				? v.replace(/^(\w+), (\w+) backup$/, '$1, with $2 as a backup')
-				: `${v} service`;
+				? v.replace(
+						/^(\w+), (\w+) backup$/,
+						(_, a, b) => `${serviceName(a)}, with ${serviceName(b)} as a backup`
+					)
+				: `${serviceName(v)} service`;
 </script>
 
 {#if !showOften}

@@ -29,6 +29,7 @@ import { orderChecklists, publishedChecklists } from './checklist-docs.js';
 const SLOT_COLS = SLOT_KEYS.map((k) => SLOT_COLUMNS[k]);
 const SERVICE_COLS = ['id', 'date', 'special', 'note', ...SLOT_COLS, 'standby', 'learning', 'sort'];
 const DRAFT_COLS = [...SERVICE_COLS.slice(0, -1), 'away', 'sort'];
+const PLACE_COLS = ['place_id', 'place_other'];
 const PEOPLE_COLS = [
 	'rota',
 	'full',
@@ -121,7 +122,14 @@ export async function upsertSnapshot(
 
 	let away = 0;
 	snap.services.forEach((s, i) => {
-		st.push(insert(db, 'services', SERVICE_COLS, serviceValues(s, i)));
+		st.push(
+			insert(
+				db,
+				'services',
+				[...SERVICE_COLS, ...PLACE_COLS],
+				[...serviceValues(s, i), s.placeId ?? '', s.placeOther ?? '']
+			)
+		);
 		for (const person of new Set((s.away ?? []).filter(Boolean))) {
 			st.push(insert(db, 'away', ['service_id', 'person'], [s.id, person]));
 			away++;
@@ -330,6 +338,8 @@ function rowToService(r: ServiceRow, away: string[]): Service {
 		date: r.date,
 		special: !!r.special,
 		note: r.note,
+		...(r.place_id ? { placeId: String(r.place_id) } : {}),
+		...(r.place_other ? { placeOther: String(r.place_other) } : {}),
 		slots: slots as Service['slots'],
 		away,
 		standby: r.standby,

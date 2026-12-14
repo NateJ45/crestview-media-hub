@@ -5,7 +5,8 @@ import { rotaDay } from '#lib/full-rota.js';
 import type { CreativeSlotKey, Service, Setup } from '#lib/rota-types.js';
 import { NOT_NEEDED } from '#lib/rota-types.js';
 import { serviceMinutes } from '#lib/service-status.js';
-import { ROOMS, serviceTime } from '#lib/team.js';
+import { jobRoom } from '#lib/catalog.js';
+import { serviceTime } from '#lib/team.js';
 
 export interface NextJob {
 	job: string;
@@ -69,7 +70,7 @@ export function nextSunday(
 				return {
 					service,
 					time: whole ? null : serviceTime(setup, service, d.date, d.special),
-					room: whole ? 'Both sanctuaries' : ROOMS[service],
+					room: jobRoom(service, d),
 					jobs: d.jobs
 						.filter((j) => j.service === service && j.name !== NOT_NEEDED && !(whole && !j.name))
 						.map((j) => ({ job: j.job, tone: j.tone, name: short(j.name), mine: j.mine }))

@@ -7,6 +7,7 @@
 	// their colour; every change honours reduced motion. Patterns (never a copy): broadcast
 	// lower-third label bars and tally practice, the "on call now" strip of on-call tools, and a
 	// plain clock banner.
+	import { serviceName } from '#lib/catalog.js';
 	import { onMount, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import Icon from '../Icon.svelte';
@@ -124,19 +125,20 @@
 			{#if isLive && run}
 				<StatusLamp state="live" />
 				<span class="statewords">
-					<strong>{run.service}</strong> called by {run.caller}{#if run.callerAway}, reconnecting{/if}
+					<strong>{serviceName(run.service)}</strong> called by {run.caller}{#if run.callerAway},
+						reconnecting{/if}
 				</span>
 			{:else if orders}
 				{#if sheet}
 					{#if started}<span class="quietlamp">Started</span>{/if}
 					<span class="statewords">
-						<strong>{sheet.name}</strong>{#if sheet.time}{' '}{started ? 'from' : 'at'}
+						<strong>{serviceName(sheet.name)}</strong>{#if sheet.time}{' '}{started ? 'from' : 'at'}
 							{timeWords(sheet.time)}{/if}
 					</span>
 				{/if}
 			{:else if run?.state === 'ended'}
 				<span class="quietlamp">Ended</span>
-				<span class="statewords">{run.service} has finished</span>
+				<span class="statewords">{serviceName(run.service)} has finished</span>
 			{:else}
 				<span class="quietlamp">Not started</span>
 				<span class="statewords">Waiting for a leader to call it</span>
@@ -206,7 +208,7 @@
 				<article class="now idle sheet">
 					<p class="bar">
 						<span class="tag quiet">Order of service</span>
-						{#if sheet}<span class="count">{sheet.name}</span>{/if}
+						{#if sheet}<span class="count">{serviceName(sheet.name)}</span>{/if}
 					</p>
 					{#if sheet?.items?.length}
 						<ol class="items" class:long={sheet.items.length > 24}>

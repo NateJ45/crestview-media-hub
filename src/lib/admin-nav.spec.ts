@@ -89,7 +89,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/health': 'health.read',
 			'/admin/live': 'live.call',
 			'/admin/recap': 'recap.manage',
-			'/admin/setup': 'rota.read',
+			'/admin/setup': 'services.read',
 			'/admin/switches': 'search.manage',
 			'/admin/setup/integrations': 'integrations.manage',
 			'/admin/logs': 'rota.read',
@@ -227,7 +227,9 @@ describe('leader destinations and view tabs', () => {
 			'Order of worship': ['/admin/worship'],
 			Content: ['/admin/content'],
 			// Chat oversight: a Worship leader is a chat leader (2026-12-05).
-			Insights: ['/admin/chat']
+			Insights: ['/admin/chat'],
+			// Rota setup: the services and places every team's leaders keep.
+			Setup: ['/admin/setup']
 		});
 		expect(shape(['volunteer'])).toEqual({});
 		const roles: AnyRole[] = ['volunteer', 'editor'];

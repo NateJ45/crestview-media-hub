@@ -6,6 +6,7 @@
 	// timeline an item that never went on says so once, in muted ink: "Skipped" when the call
 	// jumped past it, "Not reached" when the service ended first, "Not yet" while it is live.
 	// docs/DESIGN.md "Live Sunday".
+	import { serviceName } from '#lib/catalog.js';
 	import Button from '../ui/Button.svelte';
 	import Card from '../ui/Card.svelte';
 	import EmptyState from '../ui/EmptyState.svelte';
@@ -113,7 +114,7 @@
 				<ul class="ui-list">
 					{#each runs as r (r.id)}
 						<ListRow
-							title="{r.service}, {longDate(r.date)}"
+							title="{serviceName(r.service)}, {longDate(r.date)}"
 							meta={r.state === 'live'
 								? 'Being called now'
 								: r.reported
@@ -131,8 +132,8 @@
 				<p class="back">
 					<Button variant="quiet" size="sm" icon="arrow-left" href="/admin/live">All runs</Button>
 				</p>
-				<KpiStrip label="{summary.service} run at a glance" items={figures} />
-				<Card title="{summary.service} timeline" pad="flush">
+				<KpiStrip label="{serviceName(summary.service)} run at a glance" items={figures} />
+				<Card title="{serviceName(summary.service)} timeline" pad="flush">
 					<Table caption="Planned order against actual times" captionHidden>
 						<thead>
 							<tr>

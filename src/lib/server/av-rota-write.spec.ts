@@ -299,7 +299,7 @@ describe('hubAvAction: each write, switch on', () => {
 			await run(db, {
 				action: 'setSetupValue',
 				by: 'Sam',
-				key: 'service1Name',
+				key: 'service1Name' as never,
 				value: 'Contemporary'
 			})
 		).toMatchObject({ ok: false, reason: 'invalid' });

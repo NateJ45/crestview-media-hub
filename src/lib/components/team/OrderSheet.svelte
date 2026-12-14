@@ -10,6 +10,7 @@
 	// coordinator is calling the service (Live Sunday): then the order is the run's, the item on
 	// now and the next are marked, and the screen follows until the reader looks elsewhere.
 	// Counts (no names) go to /admin/report.
+	import { serviceName } from '#lib/catalog.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -465,7 +466,7 @@
 </script>
 
 <svelte:head>
-	<title>{run ? `Live: ${run.service}` : title} · Crestview Media &amp; Worship</title>
+	<title>{run ? `Live: ${serviceName(run.service)}` : title} · Crestview Media &amp; Worship</title>
 </svelte:head>
 
 {#snippet cueRows(compact: boolean)}
@@ -512,7 +513,7 @@
 		name="order-service"
 		legend="Service"
 		value={service}
-		options={SERVICES.map((s) => ({ value: s, label: s }))}
+		options={SERVICES.map((s) => ({ value: s, label: serviceName(s) }))}
 		onchange={pickService}
 	/>
 {/snippet}
@@ -603,7 +604,7 @@
 				{#if phone && !none}
 					<span class="optbtn">
 						<Button variant="quiet" icon="list" onclick={() => (optionsOpen = true)}>
-							Options: {service}
+							Options: {serviceName(service)}
 						</Button>
 					</span>
 				{/if}
@@ -683,8 +684,9 @@
 				{:else if !real && docs.length}
 					<div class="note withact">
 						<p>
-							This is the usual order. The items could not be picked out of this week's {service} document,
-							so read it for what is different this Sunday.
+							This is the usual order. The items could not be picked out of this week's {serviceName(
+								service
+							)} document, so read it for what is different this Sunday.
 						</p>
 						<Button variant="secondary" onclick={() => pickView('doc')}>
 							Read this week's document
@@ -1087,7 +1089,7 @@
 											{:else}
 												<p class="note pad">
 													{data.date
-														? `No ${service} service on the rota for ${longDate(data.date)}.`
+														? `No ${serviceName(service)} service on the rota for ${longDate(data.date)}.`
 														: 'Nothing on the rota in the next few weeks.'}
 												</p>
 											{/if}

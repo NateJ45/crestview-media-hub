@@ -30,7 +30,6 @@
 		LIBRARY_JOBS,
 		LIBRARY_KINDS,
 		LIBRARY_KIND_WORDS,
-		LIBRARY_ROOMS,
 		LIBRARY_STATUSES,
 		LIBRARY_STATUS_WORDS,
 		matchesFilters,
@@ -38,6 +37,7 @@
 		type LibraryFilters,
 		type LibraryHit
 	} from '#lib/library.js';
+	import { catalog } from '#lib/catalog.js';
 	import { prefersReducedMotion } from '#lib/motion.js';
 	import { phoneWidth } from '#lib/phone-width.svelte.js';
 
@@ -105,7 +105,11 @@
 			any: 'Any room',
 			value: filters.room,
 			anyHref: href('room', ''),
-			options: LIBRARY_ROOMS.map((r) => ({ value: r, label: r, href: href('room', r) }))
+			options: catalog().places.map(({ name: r }) => ({
+				value: r,
+				label: r,
+				href: href('room', r)
+			}))
 		},
 		{
 			key: 'job',

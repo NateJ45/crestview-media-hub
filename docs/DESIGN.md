@@ -1767,33 +1767,30 @@ none copied.
   number is typed. Picking another Sunday is a select, not a strip of dates.
 - **A share of Sundays is never red**: the what-if pace uses `--warn` at worst.
 
-### Rota setup (2026-12-05)
+### Rota setup (2026-12-05, services and places 2026-12-14)
 
-`/admin/setup` is `admin/RotaSetup`: the settings template for facts that live in the Sheet.
-Patterns from a listings site's saved opening hours (read rows, then edit), a till's store hours
-grid (times in columns that line up) and a help desk's office hours card (Save dimmed until a
-change); none copied.
+`/admin/setup` is `admin/RotaSetup`: the settings template for the facts every Sunday uses.
+Patterns from a listings site's saved opening hours (read rows, then edit), a help desk's office
+hours card (Save dimmed until a change), and Planning Center and Mobbin settings lists (a list
+where each row opens its own sheet; retire instead of delete, with "Bring back"); none copied.
 
-- **Read first, edit in a sheet.** Four `SettingsGroup`s in two equal `.dash` columns: Sunday
-  services and Swap date on the left, Special services and AV leaders on the right. Every row
-  says what the Sheet holds now in a sentence ("9:30 before the swap, 11:00 after it."); a form
-  is never open on the page and nothing is said twice.
-- **Aligned, not flung right** (2026-12-10): each group's rows are a `SplitList` (below, "Split
-  list"): the service name with "First service" under it, then its times; a special service's date
-  with its name under it, then its times; the leaders' first names on one row (the help already says what they can do).
-  Nothing sits alone at the far edge of the panel.
-- **One Edit, one Save.** Edit (on the Sunday services and Swap date headings) opens the record
-  form in a side sheet: "First service", "Second service", "The swap". The two times of a
-  service share a `FieldRow`; their hint sits on the `FieldGroup`, never under one of the pair,
-  so the inputs line up. The footer note reads "Change something first.", then "Changed: First
-  service before the swap." and Save is dimmed until then. Cancel puts the Sheet's values back.
-  A refusal lands beside its field and "Save again" expects what the Sheet holds now.
+- **Read first, edit in a sheet.** `SettingsGroup`s in two equal `.dash` columns: Sunday
+  services, Places and Swap date on the left, Special services and AV leaders on the right. A form
+  is never open on the page.
+- **Services and places** (`admin/ServicesPlaces`, `SplitList` rows): a service is its name, its
+  room and "Livestreamed" or "Not streamed" under it, its times beside it, and one edit button. A
+  place has move up, move down and edit buttons (44px on touch, never drag alone). Places no
+  longer used fold under "No longer used (n)" with "Bring back"; "Stop using this place" sits in
+  the place's sheet, disabled with the reason while a service meets there.
+- **One sheet, one Save.** A service's sheet: name, usual place, a `Switch box` for Livestreamed.
+  "Times" on the group heading opens the times and swap date sheet (AV leaders): the two times
+  share a `FieldRow`, the hint sits on the `FieldGroup`, and Save stays dimmed until a change.
 - **"Add a special service"** is the header's primary (docked on a phone) and the empty state's
-  button. Its sheet names what happens ("Adds a row to the Schedule in the Sheet, with its jobs
-  open. Nobody is emailed.") and its button names the service ("Add Easter sunrise").
+  button, for any team's leader. "Where" offers that service's room, each saved place, or
+  "Somewhere else" with a field.
 - **AV leaders are read only** and the group says why: the list decides who may sign in as a
-  leader, so it is changed in the Sheet.
-- Someone without `setup.edit` sees the same rows with no Edit and no primary.
+  leader.
+- Someone who may only read sees the same rows with no buttons and no primary.
 
 ## Components (`src/lib/components/ui/`)
 

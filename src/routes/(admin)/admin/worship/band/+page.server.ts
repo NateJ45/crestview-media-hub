@@ -33,6 +33,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const today = todayIso();
 	const until = addDays(today, BAND_WEEKS * 7 - 1);
 	const canManage = can(locals.roles, 'band.manage');
+	/** A special service is added in Rota setup, by any team's leader. */
+	const canAddSpecial = can(locals.roles, 'services.edit');
 	// Opening the desk is what makes the services and seats (from the usual band), once.
 	if (canManage) await ensureBandServices(env.DB, today, until, bandBy(w));
 	const [services, positions, band, roster, away] = await Promise.all([
@@ -61,6 +63,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const names = await guestNames(env.DB, guests);
 	const labels = Object.fromEntries(guests.map((g) => [g, bandShort(names, g)]));
 	return {
+		canAddSpecial,
 		today,
 		canManage,
 		labels,

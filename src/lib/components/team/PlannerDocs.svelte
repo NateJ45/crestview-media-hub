@@ -5,6 +5,7 @@
 	// order of worship is on the left and the other files stack on the right. Nothing is reworded,
 	// reordered or left out. A file with no words to read (a scan, an old Word file) shows the
 	// file itself: a PDF in a frame, anything else as a download.
+	import { serviceName } from '#lib/catalog.js';
 	import { Card } from '#lib/components/ui/index.js';
 	import { kindName, receivedLabel } from '#lib/worship.js';
 	import DocText from './DocText.svelte';
@@ -23,7 +24,7 @@
 			.sort((a, b) => Number(a.kind === 'blocking') - Number(b.kind === 'blocking'))
 	);
 	const figure = (d: PageDoc) =>
-		`${d.service !== service ? `${d.service}, received` : 'Received'} ${receivedLabel(d.receivedAt)}`;
+		`${d.service !== service ? `${serviceName(d.service)}, received` : 'Received'} ${receivedLabel(d.receivedAt)}`;
 </script>
 
 {#snippet doc(d: PageDoc)}

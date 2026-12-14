@@ -6,6 +6,7 @@
 // descriptions, details, keys, lyrics or attachments: the readers below copy named fields only.
 // Never invent an item: every line comes from a plan item, and headers only name the songs
 // under them.
+import { serviceNamed } from './catalog.js';
 import type { ServiceName } from '#lib/team.js';
 import { kindOf, type OrderLine, type ParsedOrder } from '#lib/worship.js';
 
@@ -165,7 +166,7 @@ export function serviceOfType(
 function guessService(name: string): ServiceName | null {
 	if (/tradition/i.test(name)) return 'Traditional';
 	if (/contemporary/i.test(name)) return 'Contemporary';
-	return null;
+	return serviceNamed(name);
 }
 
 /** "4:30" from seconds; "" for none. */

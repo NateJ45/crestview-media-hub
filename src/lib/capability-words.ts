@@ -178,7 +178,12 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	},
 	'setup.edit': {
 		area: 'Running the rota',
-		words: 'Change service times, the swap date and special services'
+		words: 'Change service times and the swap date'
+	},
+	'services.read': { area: 'Running the rota', words: 'See the services and places' },
+	'services.edit': {
+		area: 'Running the rota',
+		words: 'Keep places, service names and livestream, and add special services'
 	},
 	'rota.draft': { area: 'Running the rota', words: 'Use the draft rota helper' },
 	'swaps.approve': { area: 'Running the rota', words: 'Approve or turn down swaps' },
@@ -295,6 +300,8 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 		cannot: ['the roster']
 	},
 	'setup.edit': { sees: ['service times'], group: 'setup' },
+	'services.read': { sees: ['services and places'], group: 'setup' },
+	'services.edit': { sees: ['services and places'], group: 'setup', quiet: true },
 	'enquiries.read': {
 		sees: ['sign-up enquiries'],
 		group: 'people',
