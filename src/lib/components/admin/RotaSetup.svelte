@@ -176,7 +176,9 @@
 				{#if setup.specials.length}
 					<SplitList flush label="Special services">
 						{#each setup.specials as s (`${s.service}${s.when}${s.times}`)}
-							<SplitRow term={s.when} sub={serviceName(s.service)}>{s.times || 'No time given'}</SplitRow>
+							<SplitRow term={s.when} sub={serviceName(s.service)}>
+								{s.times || 'No time given'}
+							</SplitRow>
 						{/each}
 					</SplitList>
 				{:else}
@@ -254,10 +256,7 @@
 					fields={Object.fromEntries(SETUP_KEYS.map((k) => ['expected_' + k, was[k] ?? '']))}
 				/>
 				{#if problem && !problem.field}<Notice bad>{problem.message}</Notice>{/if}
-				<FieldGroup
-					label={setup.services[0]?.name}
-					hint="Times like 9:30 or 11:00 am."
-				>
+				<FieldGroup label={setup.services[0]?.name} hint="Times like 9:30 or 11:00 am.">
 					<FieldRow>
 						<Field
 							label="Before the swap"

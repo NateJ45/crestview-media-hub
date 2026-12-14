@@ -105,7 +105,11 @@
 			any: 'Any room',
 			value: filters.room,
 			anyHref: href('room', ''),
-			options: catalog().places.map(({ name: r }) => ({ value: r, label: r, href: href('room', r) }))
+			options: catalog().places.map(({ name: r }) => ({
+				value: r,
+				label: r,
+				href: href('room', r)
+			}))
 		},
 		{
 			key: 'job',

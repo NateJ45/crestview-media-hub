@@ -364,11 +364,7 @@ export type ActionReason =
 
 /** The Setup values setSetupValue may change (contract 1.8). */
 export type SetupKey =
-	| 'service1Before'
-	| 'service1After'
-	| 'service2Before'
-	| 'service2After'
-	| 'swapDate';
+	'service1Before' | 'service1After' | 'service2Before' | 'service2After' | 'swapDate';
 
 export type ActionResult =
 	/** `rota`: addRosterPerson's answer, the rota name the Sheet settled on. */

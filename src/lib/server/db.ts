@@ -123,11 +123,12 @@ export async function upsertSnapshot(
 	let away = 0;
 	snap.services.forEach((s, i) => {
 		st.push(
-			insert(db, 'services', [...SERVICE_COLS, ...PLACE_COLS], [
-				...serviceValues(s, i),
-				s.placeId ?? '',
-				s.placeOther ?? ''
-			])
+			insert(
+				db,
+				'services',
+				[...SERVICE_COLS, ...PLACE_COLS],
+				[...serviceValues(s, i), s.placeId ?? '', s.placeOther ?? '']
+			)
 		);
 		for (const person of new Set((s.away ?? []).filter(Boolean))) {
 			st.push(insert(db, 'away', ['service_id', 'person'], [s.id, person]));

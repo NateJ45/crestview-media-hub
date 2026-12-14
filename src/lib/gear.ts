@@ -56,7 +56,6 @@ export const GEAR_STATE_WORDS: Record<GearState, string> = {
 	out: 'Out of action'
 };
 
-
 export const GEAR_LIMITS = {
 	name: 60,
 	room: 40,

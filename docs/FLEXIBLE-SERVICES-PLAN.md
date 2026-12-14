@@ -1,6 +1,6 @@
 # Plan: services, jobs and places are data leaders change
 
-**Status: agreed 2026-12-14; step 1 next.** Each step updates this line when it ships.
+**Status: agreed 2026-12-14; step 1 shipped 2026-12-14, step 2 next.** Each step updates this line when it ships.
 
 ## 1. The idea in plain words
 
@@ -98,6 +98,13 @@ notes and screen references: the session notes of 2026-12-14 (patterns, data mod
 | 7   | Repeats and "this or later"     | Series, the year-ahead dates, skip and move a week, the summer change as a new series                                                                                                      | Medium                                                                         |
 | 8   | Events join                     | The events rota uses the same jobs, places and needs (it already has free roles and counts)                                                                                                | Medium                                                                         |
 | 9   | Band joins                      | Band kinds become service types (waits for the band work now in progress)                                                                                                                  | Medium                                                                         |
+
+**Shipped, step 1 (2026-12-14).** `places` and `service_types` tables (migration 0219), edited in
+Rota setup by any team's leaders (`services.edit`); a special service picks a saved place or types
+one; every screen reads the names and places from the catalogue (docs/REFERENCE.md "Places and
+services"). The words `Traditional` and `Contemporary` stay as the stored ids. Still showing the
+original words: stored checklist titles, lesson and guide prose, and the worship AI prompt. Times
+and the swap date stay where they are until step 7.
 
 Steps 1 to 3 are worth doing even if the rest waits: they make every label, room and job name
 editable without touching the rota's storage. Step 4 is the one hard move; after it, 5 to 9 are
