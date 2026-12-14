@@ -9,6 +9,7 @@ import { callAction } from './sheet';
 import { refreshMirror } from './sync';
 import { seedRota } from './rota-seed.testutil';
 import { hubAvAction, seedAv, isAvAction, overlayAv, readAv } from './av-rota';
+import { dayCell, dayCells, dayRows, setJob } from './av-cells.testutil.js';
 
 const NOW = new Date('2026-12-08T15:00:00Z');
 const TODAY = '2026-12-08';
@@ -21,12 +22,7 @@ async function ready(s = snap()) {
 	return db;
 }
 const run = (db: Db, a: Action) => hubAvAction(db, a, NOW);
-const cell = (db: Db, id: string, col: string) =>
-	(
-		db.raw.prepare(`SELECT ${col} AS v FROM av_sundays WHERE service_id = ?`).get(id) as {
-			v: string;
-		}
-	).v;
+const cell = (db: Db, id: string, col: string) => dayCell(db.raw, id, col);
 const person = (db: Db, rota: string) =>
 	db.raw.prepare(`SELECT * FROM av_people WHERE rota = ?`).get(rota) as Record<string, string>;
 const hubHistory = (db: Db) =>
@@ -100,9 +96,7 @@ describe('hubAvAction: each write, switch on', () => {
 		vi.spyOn(db, 'prepare').mockImplementation((sql: string) => {
 			if (!bumped && sql.startsWith('UPDATE av_sundays')) {
 				bumped = true;
-				raw.exec(
-					`UPDATE av_sundays SET cont_pro = 'Riley', version = version + 1 WHERE service_id = '2026-12-20'`
-				);
+				setJob(raw, '2026-12-20', 'cont_pro', 'Riley', { bumpDay: true });
 			}
 			return prepare(sql);
 		});
@@ -314,12 +308,13 @@ describe('hubAvAction: each write, switch on', () => {
 		};
 		expect(await run(db, special)).toMatchObject({ ok: true });
 		expect(await run(db, special)).toMatchObject({ ok: true }); // the same again adds nothing
-		const rows = db.raw
-			.prepare(
-				`SELECT service_id, note, special, trad_sound, cont_sound FROM av_sundays WHERE date = '2026-12-31'`
-			)
-			.all()
-			.map((r) => ({ ...r }));
+		const rows = dayRows(db.raw, `WHERE date = '2026-12-31'`).map((r) => ({
+			service_id: r.service_id,
+			note: r.note,
+			special: r.special,
+			trad_sound: r.trad_sound,
+			cont_sound: r.cont_sound
+		}));
 		expect(rows).toEqual([
 			{
 				service_id: '2026-12-31',
@@ -369,11 +364,16 @@ describe('hubAvAction: each write, switch on', () => {
 		);
 		ins.run('2027-01-24', 0, '2027-01-24', 'Sam', 'Jordan', 'Lee', '—', 'Alex', 'Riley');
 		expect(await run(db, { action: 'applyDraft', by: 'Sam' })).toMatchObject({ ok: true });
-		const row = db.raw
-			.prepare(
-				`SELECT trad_stream, trad_sound, trad_pro, trad_camera, cont_sound, cont_pro FROM av_sundays WHERE service_id = '2027-01-24'`
-			)
-			.get();
+		const row = dayCells(
+			db.raw,
+			'2027-01-24',
+			'trad_stream',
+			'trad_sound',
+			'trad_pro',
+			'trad_camera',
+			'cont_sound',
+			'cont_pro'
+		);
 		// Riley stays (not blank); Jordan is away; Riley is already on the row for cont_pro.
 		expect({ ...row }).toEqual({
 			trad_stream: 'Riley',
@@ -527,7 +527,7 @@ describe('callAction routing', () => {
 				value: 'Morgan'
 			})
 		).toEqual({ ok: true, version: 'hub' });
-		db.raw.exec(`UPDATE av_sundays SET trad_camera = 'Morgan' WHERE service_id = '2026-12-13'`);
+		setJob(db.raw, '2026-12-13', 'trad_camera', 'Morgan');
 		expect(
 			await callAction(env, {
 				action: 'cantMakeIt',

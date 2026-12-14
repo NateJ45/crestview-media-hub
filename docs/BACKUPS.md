@@ -105,8 +105,9 @@ you have finished.
 node scripts/restore-backup.mjs 2026-12-01 --tables enquiries,confirmations --apply
 ```
 
-Rota jobs live in `av_sundays` and `assignments`: restore the two together (the script refuses
-`assignments` alone unless `--add-missing`).
+Rota dates live in `av_sundays` and who is on each job in `assignments`: asking for
+`av_sundays` restores both. A backup from before 2026-12-14 keeps the jobs on
+`av_sundays`, and the script turns them into `assignments` rows.
 
 4. **Choose how.** By default each chosen table is emptied and refilled, so it becomes
    exactly what it was that day: anything newer in it is lost. `--add-missing` only puts

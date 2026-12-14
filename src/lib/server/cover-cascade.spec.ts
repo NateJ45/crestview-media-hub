@@ -23,6 +23,7 @@ import { answerRequest, askToCover, myRequests, withdrawRequest } from './reques
 import { advanceAfterAnswer, runCascades, startCascade, stopCascade } from './cover-cascade';
 import { cascadesFor, withSupervision } from './cover-cascade-view';
 import type { Deps } from './team-actions';
+import { dayCell } from './av-cells.testutil.js';
 
 // Saturday 10am church time: not quiet. The open job is eight days away.
 const T0 = new Date('2026-11-21T15:00:00.000Z');
@@ -58,12 +59,7 @@ function hubDeps() {
 	};
 	return deps;
 }
-const holder = () =>
-	(
-		db.raw
-			.prepare(`SELECT trad_camera AS v FROM av_sundays WHERE service_id = ?`)
-			.get(OPEN.serviceId) as { v: string }
-	).v;
+const holder = () => dayCell(db.raw, OPEN.serviceId, 'trad_camera');
 
 type AskRow = { id: string; asked: string; status: string; cascade_step: number; asked_by: string };
 const asks = () =>

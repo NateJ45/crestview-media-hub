@@ -64,7 +64,7 @@ point here by name.
 - Never list seats from `SLOT_KEYS`, `SERVICE_SLOT_KEYS` or `Object.keys(JOBS)` when reading a row: use `allSlots`, `serviceSlots`, `boardSlots`, `slotsHeld` (`src/lib/slots.ts`). Validate a slot string with `isSlotKey`.
 - A key is permanent. A new seat is made only by a new date (type counts) or `addSeat`; `setSlot` refuses a seat the date does not have. An extra seat is removed by marking it not needed, never by deleting its row.
 - A role past the six is the job's key: show it through `jobName()`.
-- The six `av_sundays` job columns and their triggers stay until a later release drops them; extra seats live only in `assignments`. docs/REFERENCE.md "Seats".
+- Who is on a job is an `assignments` row and nowhere else (`av_sundays` lost its job columns in migration 0225). docs/REFERENCE.md "Seats".
 
 ## Service types (built 2026-12-14)
 

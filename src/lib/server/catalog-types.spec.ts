@@ -9,6 +9,7 @@ import { applyHousekeeping, hubAvAction } from './av-rota';
 import { hubCatalogAction, readCatalog, readTypeJobs } from './catalog';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { setupActions } from './roster-setup-route';
+import { dayRows } from './av-cells.testutil.js';
 
 const NOW = new Date('2026-12-14T15:00:00Z');
 type Db = ReturnType<typeof memoryD1>;
@@ -27,11 +28,7 @@ const set = (db: Db, counts: Record<string, number>, more: Record<string, unknow
 		NOW
 	);
 const refused = (reason: string) => expect.objectContaining({ ok: false, reason });
-const rows = (db: Db, date: string) =>
-	db.raw
-		.prepare(`SELECT * FROM av_sundays WHERE date = ? ORDER BY service_id`)
-		.all(date)
-		.map((r) => ({ ...r }) as Record<string, unknown>);
+const rows = (db: Db, date: string) => dayRows(db.raw, 'WHERE date = ? ORDER BY service_id', date);
 const special = (db: Db, date: string, type?: 'trad' | 'cont') =>
 	hubAvAction(
 		db,

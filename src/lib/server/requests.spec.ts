@@ -24,6 +24,7 @@ import {
 	withdrawRequest
 } from './requests';
 import { cantMakeIt, type Deps } from './team-actions';
+import { dayCell } from './av-cells.testutil.js';
 
 const TODAY = '2026-11-21';
 const T0 = '2026-11-21T15:00:00.000Z';
@@ -51,12 +52,7 @@ function hubDeps() {
 }
 
 /** What the hub's Schedule row holds for the open Camera job, and who wrote it. */
-const camera = () =>
-	(
-		db.raw.prepare(`SELECT trad_camera AS v FROM av_sundays WHERE service_id = ?`).get(OPEN.id) as {
-			v: string;
-		}
-	).v;
+const camera = () => dayCell(db.raw, OPEN.id, 'trad_camera');
 const cameraWrites = () =>
 	db.raw
 		.prepare(

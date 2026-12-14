@@ -138,6 +138,11 @@ open place and asking to learn a job on a date.
 **Shipped, step 5 part 2 (2026-12-14).** A volunteer takes an open place themselves ("I'll do it",
 with a ten-minute Undo; no more offers for a leader to accept), and asks to learn a job on a Sunday
 from the Academy, which that job's team leader approves (migration 0224, `learn_requests`).
+
+**The end of step 4 (2026-12-14).** The six job columns of `av_sundays` and their four triggers are
+dropped (migration 0225). Nathan asked for it the same day step 4 shipped, so the planned week of
+comparing did not run; instead all 110 dates on the live tables matched just before, and the
+migration was first run on an export of them with every row unchanged.
 docs/REFERENCE.md "Finding cover" and "Asking to learn a job".
 
 **Step 6 part 1 (2026-12-14): a third regular service.** Add a service in Rota setup and it is on

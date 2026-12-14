@@ -10,6 +10,7 @@ import type { EditDeps } from './admin-actions';
 import { acceptOffer, giveBack, offersForAdmin, openJobsFor, takeSlot } from './slot-offers';
 import { offerRow } from './slot-offers.testutil';
 import type { Deps } from './team-actions';
+import { dayCell, setJob } from './av-cells.testutil.js';
 
 const TODAY = '2026-11-21';
 const T0 = '2026-11-21T15:00:00.000Z';
@@ -33,12 +34,7 @@ function hubDeps() {
 	};
 	return deps;
 }
-const holder = () =>
-	(
-		db.raw
-			.prepare(`SELECT trad_camera AS v FROM av_sundays WHERE service_id = ?`)
-			.get(OPEN.serviceId) as { v: string }
-	).v;
+const holder = () => dayCell(db.raw, OPEN.serviceId, 'trad_camera');
 
 const status = (id: string) =>
 	(db.raw.prepare(`SELECT status, decided_by FROM slot_offers WHERE id = ?`).get(id) as {
@@ -104,9 +100,7 @@ describe('taking an open job', () => {
 			(await takeSlot(take(), 'Pat', { serviceId: OPEN.serviceId, slot: 'x' }, TODAY)).ok
 		).toBe(false);
 		// The hub's own row is filled while the mirror still shows it open: the write is refused.
-		db.raw
-			.prepare(`UPDATE av_sundays SET trad_camera = 'Riley' WHERE service_id = ?`)
-			.run(OPEN.serviceId);
+		setJob(db.raw, OPEN.serviceId, 'trad_camera', 'Riley');
 		expect(await takeSlot(take(), 'Pat', OPEN, TODAY)).toEqual({
 			ok: false,
 			message: 'Someone has that job now.'
@@ -130,9 +124,7 @@ describe('taking an open job', () => {
 
 	it('does not undo a place a leader has since given to someone else', async () => {
 		await takeSlot(take(), 'Pat', OPEN, TODAY);
-		db.raw
-			.prepare(`UPDATE av_sundays SET trad_camera = 'Riley' WHERE service_id = ?`)
-			.run(OPEN.serviceId);
+		setJob(db.raw, OPEN.serviceId, 'trad_camera', 'Riley');
 		expect((await giveBack(take(), 'Pat', OPEN, TODAY)).ok).toBe(false);
 		expect(holder()).toBe('Riley');
 	});
@@ -171,9 +163,7 @@ describe('put them in', () => {
 	it('marks it stale when the hub says the cell is taken', async () => {
 		const a = { id: offerRow(db, 'Pat', OPEN, T0) };
 		// Taken in the hub after the mirror was last rebuilt: the guarded write refuses it.
-		db.raw.exec(
-			`UPDATE av_sundays SET trad_camera = 'Casey' WHERE service_id = '${OPEN.serviceId}'`
-		);
+		setJob(db.raw, OPEN.serviceId, 'trad_camera', 'Casey');
 		const r = await acceptOffer(hubDeps(), 'Jordan', a.id, TODAY, T0);
 		expect(r).toMatchObject({ ok: false, status: 409 });
 		expect(status(a.id).status).toBe('stale');
