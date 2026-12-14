@@ -1076,7 +1076,7 @@
 										>
 											{#if team}
 												<ul class="ui-list">
-													{#each team as m (m.role)}
+													{#each team as m, i (m.role + i)}
 														<li class="item team">
 															<Avatar name={m.name} size={32} open={m.needed} />
 															<span class="name">

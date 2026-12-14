@@ -33,26 +33,11 @@ export const TRAINING_COLUMN: Record<
 };
 
 /**
- * The schedule slots that can be open for each job. Photo and Video are whole-Sunday slots where
- * an empty cell is nobody doing it, never "needed" (contract 1.7), so they are never counted and
- * a coordinator's "Looking for people" flag is how they become short. Social has no slot.
+ * The jobs a Sunday can be short of. Photo and Video are whole-Sunday slots where an empty cell is
+ * nobody doing it, never "needed" (contract 1.7), so they are never counted and a coordinator's
+ * "Looking for people" flag is how they become short. Social has no slot.
  */
-export const OPEN_SLOTS: Partial<Record<InviteKey, readonly ServiceSlotKey[]>> = {
-	sound: ['tradSound', 'contSound'],
-	pp: ['tradPro', 'contPro'],
-	stream: ['tradStream'],
-	cam: ['tradCamera']
-};
-
-/** Every slot a person may hold for each job (to know they already do it). */
-export const HELD_SLOTS: Record<JobKey, readonly string[]> = {
-	sound: ['tradSound', 'contSound'],
-	pp: ['tradPro', 'contPro'],
-	stream: ['tradStream'],
-	cam: ['tradCamera'],
-	photo: ['photo'],
-	video: ['video']
-};
+export const OPEN_KEYS = ['sound', 'pp', 'stream', 'cam'] as const satisfies readonly InviteKey[];
 
 /** How far ahead "open" looks. */
 export const OPEN_WEEKS = 8;

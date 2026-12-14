@@ -18,7 +18,6 @@
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
 		needOf,
-		slotFor,
 		type Catalog,
 		type Job,
 		type ServiceKey,
@@ -113,14 +112,6 @@
 			)
 		].filter((c): c is string => !!c)
 	);
-
-	/** Where the rota cannot hold the number yet. */
-	function limit(j: Job): string {
-		const need = draft.counts[j.key] ?? 0;
-		if (!need) return '';
-		if (!slotFor(type, j.key)) return 'Not on the rota yet.';
-		return need > 1 ? 'Only the first is on the rota for now.' : '';
-	}
 </script>
 
 <Sheet
@@ -217,7 +208,6 @@
 									<span>{draft.counts[j.key] || 'Not on this one'}</span>
 								{/if}
 							</div>
-							{#if limit(j)}<p class="quiet">{limit(j)}</p>{/if}
 						</div>
 					{/if}
 				{:else}

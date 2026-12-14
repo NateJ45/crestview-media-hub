@@ -403,7 +403,7 @@
 							<p class="lead-k" id="ts-lead">Your job{myJobs.length > 1 ? 's' : ''}</p>
 							<ul class="lead-jobs">
 								{#each mine as g (g.title)}
-									{#each g.members.filter((m) => m.you) as m (m.role)}
+									{#each g.members.filter((m) => m.you) as m, i (m.role + i)}
 										<li>
 											<span class="lead-job"><JobCell job={m.tone} name={m.role} /></span>
 											<span class="lead-sub">
@@ -601,7 +601,7 @@
 							<h2 class="yp"><Icon name="user" size={18} stroke={2.3} />Your part</h2>
 							<ul class="pa-list yp">
 								{#each mine as g (g.title)}
-									{#each g.members.filter((m) => m.you) as m (m.role)}
+									{#each g.members.filter((m) => m.you) as m, i (m.role + i)}
 										<li>
 											<JobCell job={m.tone} name={m.role} />
 											<span class="pa-sub">

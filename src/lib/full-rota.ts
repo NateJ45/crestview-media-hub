@@ -4,13 +4,8 @@
 // Away column), contacts, training, under-18 detail or anything a coordinator sees.
 import { serviceName } from './catalog.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
-import {
-	NOT_NEEDED,
-	SERVICE_SLOT_KEYS,
-	type CreativeSlotKey,
-	type Service,
-	type SlotKey
-} from '#lib/rota-types.js';
+import { NOT_NEEDED, type CreativeSlotKey, type Service, type SlotKey } from '#lib/rota-types.js';
+import { bySlot, serviceSlots } from '#lib/slots.js';
 
 export interface RotaJob {
 	key: SlotKey;
@@ -69,7 +64,7 @@ export interface FullRota {
 
 /** Cut one service down to what any team member may see. */
 export function rotaDay(s: Service, me: string, creative: readonly CreativeSlotKey[]): RotaDay {
-	const keys: SlotKey[] = [...SERVICE_SLOT_KEYS, ...creative];
+	const keys: SlotKey[] = [...serviceSlots(s.slots), ...creative].sort(bySlot);
 	const jobs = keys
 		.filter((k) => s.slots[k] !== undefined)
 		.map((k): RotaJob => {
@@ -93,7 +88,7 @@ export function rotaDay(s: Service, me: string, creative: readonly CreativeSlotK
 		jobs,
 		standby: standby === NOT_NEEDED ? '' : standby,
 		learning: learning === NOT_NEEDED ? '' : learning,
-		open: SERVICE_SLOT_KEYS.filter((k) => (s.slots[k] ?? '') === '').length,
+		open: serviceSlots(s.slots).filter((k) => (s.slots[k] ?? '') === '').length,
 		mine: !!me && (jobs.some((j) => j.mine) || standby === me || learning === me)
 	};
 }

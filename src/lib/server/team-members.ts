@@ -231,7 +231,10 @@ type TeamInputs = Pick<TeamsInput, 'stored' | 'training' | 'services'> & {
 	bandRota: boolean;
 };
 
-const SLOT_MATCH = SLOT_KEYS.map((k) => `lower(trim(${SLOT_COLUMNS[k]})) = ?1`).join(' OR ');
+const SLOT_MATCH = [
+	...SLOT_KEYS.map((k) => `lower(trim(${SLOT_COLUMNS[k]})) = ?1`),
+	`EXISTS (SELECT 1 FROM json_each(services.seats) WHERE lower(trim(value)) = ?1)`
+].join(' OR ');
 
 /**
  * What `teamsFor` needs for one person: their stored rows, their Training row and the
@@ -279,7 +282,7 @@ export async function teamInputsFor(
 			rota && /^\d{4}-\d{2}-\d{2}/.test(today)
 				? db
 						.prepare(
-							`SELECT date, ${SLOT_KEYS.map((k) => SLOT_COLUMNS[k]).join(', ')} FROM services
+							`SELECT date, ${SLOT_KEYS.map((k) => SLOT_COLUMNS[k]).join(', ')}, seats FROM services
 							 WHERE date >= ?2 AND (${SLOT_MATCH})`
 						)
 						.bind(rota, derivedSince(today))
@@ -306,7 +309,10 @@ export async function teamInputsFor(
 			training: training ?? null,
 			services: (services?.results ?? []).map((r) => ({
 				date: String(r.date),
-				slots: Object.fromEntries(SLOT_KEYS.map((k) => [k, r[SLOT_COLUMNS[k]] ?? ''])) as Slots
+				slots: {
+					...(JSON.parse(r.seats || '{}') as Record<string, string>),
+					...Object.fromEntries(SLOT_KEYS.map((k) => [k, r[SLOT_COLUMNS[k]] ?? '']))
+				} as Slots
 			})) satisfies Pick<Service, 'date' | 'slots'>[]
 		};
 	} catch {

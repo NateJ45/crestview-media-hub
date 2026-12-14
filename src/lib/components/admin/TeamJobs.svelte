@@ -18,6 +18,7 @@
 		Switch
 	} from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
+	import JobMarksSheet from '#lib/components/admin/JobMarksSheet.svelte';
 	import {
 		JOB_ICON_CHOICES,
 		TEAM_HUES,
@@ -34,12 +35,17 @@
 		catalog,
 		mine,
 		canBand,
-		flash
+		flash,
+		people,
+		marks
 	}: {
 		catalog: Catalog;
 		/** Which teams' lists this person may change. */
 		mine: Record<Team, boolean>;
 		canBand: boolean;
+		/** Full names of the people on rota, and each new job's marks by job key. */
+		people: string[];
+		marks: Record<string, Record<string, string>>;
 		flash: { ok?: boolean; message?: string } | null;
 	} = $props();
 
@@ -106,11 +112,26 @@
 	}
 	const rowItems = (team: Team, j: Job, i: number) => [
 		{ label: 'Edit', onselect: () => edit(team, j) },
+		// The six rota jobs are marked on the training board.
+		...(onSundayRota(j.key)
+			? []
+			: [
+					{
+						label: 'Who can do it',
+						onselect: () => {
+							marking = j;
+							markOpen = true;
+						}
+					}
+				]),
 		...(i > 0 ? [{ label: 'Move up', onselect: () => move(team, j.key, 'up') }] : []),
 		...(i < inUse(team).length - 1
 			? [{ label: 'Move down', onselect: () => move(team, j.key, 'down') }]
 			: [])
 	];
+
+	let marking = $state<Job | null>(null);
+	let markOpen = $state(false);
 
 	// One job's sheet: a new one, or a change. `version` is what was opened.
 	let open = $state(false);
@@ -169,7 +190,7 @@
 				title={TITLES[team]}
 				sem="by-job"
 				state={String(inUse(team).length)}
-				help="A new job is not on the Sunday rota yet. Putting jobs on a Sunday comes with service types."
+				help="Put a new job on a service type, or add it to one date on the Schedule. Say who can do it from its menu."
 				pad="rows"
 			>
 				{#snippet action()}
@@ -183,7 +204,7 @@
 					{#each inUse(team) as j, i (j.key)}
 						<ListRow
 							title={j.name}
-							facts={[...about(j), !onSundayRota(j.key) && 'Not on the rota yet']}
+							facts={about(j)}
 							metaLines={2}
 							onclick={mine[team] ? () => edit(team, j) : undefined}
 						>
@@ -350,6 +371,13 @@
 		</Button>
 	{/snippet}
 </Sheet>
+
+<JobMarksSheet
+	bind:open={markOpen}
+	job={marking}
+	{people}
+	marks={marks[marking?.key ?? ''] ?? {}}
+/>
 
 <style>
 	.old {

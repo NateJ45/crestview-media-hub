@@ -1,6 +1,8 @@
 // Read side of the coordinator area: plain functions over the D1 mirror, so every
 // (admin) load stays a thin wrapper and the tests run them against node:sqlite.
-import { jobName } from '#lib/catalog.js';
+import { catalog, jobName, onSundayRota } from '#lib/catalog.js';
+import { isExtraSlot, serviceSlots, trainingJobOf } from '#lib/slots.js';
+import { avPickList } from './av-rota.js';
 import {
 	LOG_KINDS,
 	NOT_NEEDED,
@@ -96,12 +98,13 @@ export async function askableFor(
 	 *  is free may be asked. "Ask in turn" leaves it off. */
 	wholeTeam = false
 ): Promise<string[]> {
+	const creative = slotTeam(slot) === 'creative';
 	const [services, people, training, progress, creativeRoles] = await Promise.all([
 		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)),
 		listPeople(db),
 		listTraining(db),
 		progressFor(db),
-		isCreativeSlot(slot) ? creativeRoleRows(db) : []
+		creative ? creativeRoleRows(db) : []
 	]);
 	// A Photo or Video slot is open only when a cover search names it (fillCandidates `alsoOpen`),
 	// and its people are the Creative team, as on the Schedule's cover list.
@@ -113,9 +116,7 @@ export async function askableFor(
 		sundayStepCounts(progress),
 		isCreativeSlot(slot) ? new Set([`${serviceId}:${slot}`]) : undefined,
 		undefined,
-		isCreativeSlot(slot)
-			? new Set(creativeTeam(people, training, creativeRoles, today).rota)
-			: undefined
+		creative ? new Set(creativeTeam(people, training, creativeRoles, today).rota) : undefined
 	);
 	const found = all.find((s) => s.id === serviceId && s.slot === slot);
 	const trained = found?.candidates.map((c) => c.name) ?? [];
@@ -233,8 +234,8 @@ export function weekStats(services: Service[]): WeekStat[] {
 			w = { date: s.date, needed: 0, filled: 0, open: 0 };
 			out.push(w);
 		}
-		// The six service jobs: Photo and Video are never "needed" or "open".
-		for (const k of SERVICE_SLOT_KEYS) {
+		// The service seats: Photo and Video are never "needed" or "open".
+		for (const k of serviceSlots(s.slots)) {
 			const v = s.slots[k];
 			if (v === NOT_NEEDED) continue;
 			w.needed++;
@@ -247,22 +248,33 @@ export function weekStats(services: Service[]): WeekStat[] {
 
 export interface JobStat {
 	job: string;
-	tone: 'sound' | 'pp' | 'stream' | 'cam';
+	tone: 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 	needed: number;
 	filled: number;
 }
 
-const JOB_ORDER = ['sound', 'pp', 'stream', 'cam'] as const;
+const JOB_ORDER = [
+	['sound', 'sound'],
+	['pro', 'pp'],
+	['stream', 'stream'],
+	['camera', 'cam']
+] as const;
 
 /** How full each job is across the range (both services added together). */
 export function jobStats(services: Service[]): JobStat[] {
 	const by = new Map<string, JobStat>();
-	for (const tone of JOB_ORDER) by.set(tone, { job: jobName(tone), tone, needed: 0, filled: 0 });
+	for (const [key, tone] of JOB_ORDER)
+		by.set(key, { job: jobName(key), tone, needed: 0, filled: 0 });
 	for (const s of services) {
-		for (const k of SERVICE_SLOT_KEYS) {
+		for (const k of serviceSlots(s.slots)) {
 			const v = s.slots[k];
 			if (v === NOT_NEEDED) continue;
-			const st = by.get(SLOT_INFO[k].tone)!;
+			const key = trainingJobOf(k);
+			let st = by.get(key);
+			if (!st) {
+				const tone = SLOT_INFO[k].tone as JobStat['tone'];
+				by.set(key, (st = { job: jobName(key), tone, needed: 0, filled: 0 }));
+			}
 			st.needed++;
 			if (v !== '') st.filled++;
 		}
@@ -441,9 +453,33 @@ export function fillFacts(people: Person[], training: Training[]): Record<string
 		// No Training row at all reads as not trained on the four service jobs.
 		for (const j of ['camera', 'sound', 'pro', 'stream'] as const) levels[j] = t?.[j] ?? '';
 		for (const j of ['photo', 'video'] as const) if (t?.[j] !== undefined) levels[j] = t[j];
+		// Jobs added in the hub keep their marks in `job_marks`; none reads as not trained.
+		for (const j of catalog().jobs)
+			if (!onSundayRota(j.key)) levels[j.key as TrainingJob] = t?.[j.key] ?? '';
 		out[p.rota] = { max: monthMax(p.maxPerMonth), levels };
 	}
 	return out;
+}
+
+/** The Sheet's pick lists, plus one for each extra seat the dates in hand have. */
+function withSeatChoices(
+	choices: typeof EMPTY_CHOICES,
+	rows: readonly Service[],
+	people: readonly Person[],
+	training: readonly Training[],
+	today: string
+): typeof EMPTY_CHOICES {
+	const extra = new Set(rows.flatMap((s) => Object.keys(s.slots).filter(isExtraSlot)));
+	if (!extra.size) return choices;
+	const slots = { ...choices.slots };
+	for (const k of extra as Set<SlotKey>)
+		slots[k] = avPickList(
+			people,
+			training,
+			trainingJobOf(k) as Parameters<typeof avPickList>[2],
+			today
+		);
+	return { ...choices, slots };
 }
 
 /** How far back "Show earlier Sundays" reaches. */
@@ -534,7 +570,7 @@ export async function scheduleData(
 		creativeTeam: team.rota,
 		/** What the Schedule's warnings need per person (slot-warnings.ts): maximum and Training. */
 		facts: fillFacts(people, training),
-		choices: meta?.choices ?? EMPTY_CHOICES,
+		choices: withSeatChoices(meta?.choices ?? EMPTY_CHOICES, rows, people, training, today),
 		/** The whole-Sunday slots the Sheet has columns for (contract 1.7): the grid shows only these. */
 		creativeSlots: meta?.creativeSlots ?? []
 	};

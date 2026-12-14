@@ -12,7 +12,8 @@ import { dueNow } from '#lib/email-controls.js';
 import { readControls } from './email-controls.js';
 import { isBareEmail } from '#lib/contact-link.js';
 import { churchTime } from '#lib/push-rules.js';
-import { SERVICE_SLOT_KEYS, type Person } from '#lib/rota-types.js';
+import type { Person } from '#lib/rota-types.js';
+import { serviceSlots, slotTeam } from '#lib/slots.js';
 import { jobsOf } from '#lib/team.js';
 import { claim, deliver } from './creative-mail.js';
 import { listPeople, servicesInRange, addDays } from './db.js';
@@ -88,7 +89,13 @@ export async function runFridayMail(
 			const jobs = jobsOf(row, person.rota);
 			if (!jobs.length) continue;
 			// A Photo or Video only person gets no Friday email (the Creative emails are theirs).
-			if (!SERVICE_SLOT_KEYS.some((k) => key(row.slots[k] ?? '') === key(person.rota))) continue;
+			const mine = (k: string) => slotTeam(k) === 'av';
+			if (
+				!serviceSlots(row.slots).some(
+					(k) => mine(k) && key(row.slots[k] ?? '') === key(person.rota)
+				)
+			)
+				continue;
 			if (stopped.has(stopKey(person.rota))) continue;
 			const reader = fridayRecipient(person, people);
 			if (!reader) continue;

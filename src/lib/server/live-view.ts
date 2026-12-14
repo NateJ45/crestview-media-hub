@@ -6,7 +6,9 @@ import { sundayShelved } from '#lib/sunday-shelf.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { runItems, type LiveState, type LiveStation } from '#lib/live-run.js';
 import { JOBS, type JobTone, type ServiceName } from '#lib/team.js';
-import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED } from '#lib/rota-types.js';
+import { SLOT_INFO } from '#lib/admin-info.js';
+import { allSlots, parseSlot } from '#lib/slots.js';
 import { getService } from './db.js';
 import {
 	callerAway,
@@ -35,7 +37,7 @@ export async function jobsOnService(
 	if (!viewer.rota || !serviceId || !can(viewer.roles, 'team.enter')) return [];
 	const row = await getService(db, serviceId);
 	if (!row) return [];
-	return (Object.keys(row.slots) as SlotKey[])
+	return allSlots(row.slots)
 		.filter((k) => row.slots[k] === viewer.rota && JOBS[k].service === service)
 		.map((k) => ({ tone: JOBS[k].tone, role: JOBS[k].role }));
 }
@@ -129,12 +131,13 @@ async function stationsOf(
 		followingNow(db, run.id, now)
 	]);
 	if (!row) return [];
-	return (Object.keys(row.slots) as SlotKey[])
+	return allSlots(row.slots)
 		.filter((k) => JOBS[k].service === run.service && row.slots[k] !== NOT_NEEDED)
 		.map((k) => {
 			const name = row.slots[k] ?? '';
 			return {
-				role: JOBS[k].role,
+				// A later seat carries its number ("Camera 2"): the strip is keyed by these words.
+				role: (parseSlot(k)?.seat ?? 1) > 1 ? SLOT_INFO[k].job : JOBS[k].role,
 				tone: JOBS[k].tone,
 				first: firstName(name),
 				following: !!name && (name === run.caller || seen.has(name))

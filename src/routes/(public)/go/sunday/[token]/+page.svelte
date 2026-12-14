@@ -43,7 +43,7 @@
 						<p class="svc-meta">{g.time ? withAmPm(g.time) : 'Time in the note'}, {g.room}</p>
 					</div>
 					<ul class="ui-list">
-						{#each g.members as m (m.role)}
+						{#each g.members as m, i (m.role + i)}
 							<ListRow
 								title={m.needed ? 'Someone needed' : m.you ? `You (${m.name})` : m.name}
 								current={m.you}

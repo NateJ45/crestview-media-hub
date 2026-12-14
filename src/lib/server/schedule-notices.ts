@@ -8,6 +8,7 @@ import { partOf, partWords } from '#lib/part-words.js';
 import type { Service, Setup, Snapshot } from '#lib/rota-types.js';
 import { shortDay } from '#lib/search/dates.js';
 import { JOBS, serviceTime, type ServiceName } from '#lib/team.js';
+import { isSlotKey } from '#lib/slots.js';
 import { addDays, todayIso } from './db.js';
 
 /** The most rows one pull may write, and the most for one person. */
@@ -46,8 +47,6 @@ export interface RotaSide {
 	services: Service[];
 	setup: Setup | null;
 }
-
-const isSlotBit = (b: string) => b in JOBS;
 
 /**
  * A short opaque id (FNV-1a, two seeds): the same change on the same hour gives the same id,
@@ -157,8 +156,8 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 			const services = new Set(
 				now
 					.split('+')
-					.filter(isSlotBit)
-					.map((k) => JOBS[k as keyof typeof JOBS].service)
+					.filter(isSlotKey)
+					.map((k) => JOBS[k].service)
 					.filter((s): s is ServiceName => s !== 'Both services')
 			);
 			for (const service of services) {

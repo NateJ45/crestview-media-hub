@@ -7,9 +7,9 @@
 // "Put them in" for a decline (fillOpenSlot: setSlot with expected '', so a slot filled
 // meanwhile is refused, never overwritten). Nobody is emailed by any of this.
 import type { SlotKey } from '#lib/rota-types.js';
-import { SERVICE_SLOT_KEYS, SLOT_KEYS } from '#lib/rota-types.js';
+import { isSlotKey, serviceSlots, slotsHeld } from '#lib/slots.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
-import type { JobService } from '#lib/team.js';
+import type { JobService, JobTone } from '#lib/team.js';
 import { fillOpenSlot, type EditDeps } from './admin-actions.js';
 import { SLOT_TRAINING } from './admin-fill.js';
 import {
@@ -63,8 +63,6 @@ const toOffer = (r: Row): SlotOffer => ({
 	decidedBy: r.decided_by
 });
 
-const isSlot = (v: string): v is SlotKey => (SLOT_KEYS as readonly string[]).includes(v);
-
 export interface OpenJob {
 	serviceId: string;
 	date: string;
@@ -72,8 +70,8 @@ export interface OpenJob {
 	note: string;
 	slot: SlotKey;
 	job: string;
-	service: 'Traditional' | 'Contemporary';
-	tone: 'sound' | 'pp' | 'stream' | 'cam';
+	service: JobService;
+	tone: JobTone;
 	/** "9:30", or null on a special service (its note has the time). */
 	time: string | null;
 	/** When to arrive for it (the ticket's own rule), or null with no time. */
@@ -112,14 +110,14 @@ export async function openJobsFor(
 	// Days they already serve or are away: never offered anything that day.
 	const busy = new Set(
 		services
-			.filter((s) => s.away.includes(rota) || SLOT_KEYS.some((k) => s.slots[k] === rota))
+			.filter((s) => s.away.includes(rota) || slotsHeld(s.slots, rota).length)
 			.map((s) => s.date)
 	);
 	const out: OpenJob[] = [];
 	for (const s of services) {
 		if (busy.has(s.date)) continue;
-		// Only the six service jobs can be open (an empty Photo or Video is nobody doing it).
-		for (const k of SERVICE_SLOT_KEYS) {
+		// The service seats only (an empty Photo or Video is nobody doing it).
+		for (const k of serviceSlots(s.slots)) {
 			if (s.slots[k] !== '' || !trained(k)) continue;
 			const info = SLOT_INFO[k];
 			const mine = offers.find((o) => o.serviceId === s.id && o.slot === k);
@@ -190,7 +188,7 @@ export async function offerSlot(
 	now = new Date().toISOString()
 ): Promise<OfferOutcome> {
 	const { serviceId, slot } = input;
-	if (!isSlot(slot)) return { ok: false, message: 'That job is not one the Schedule has.' };
+	if (!isSlotKey(slot)) return { ok: false, message: 'That job is not one the Schedule has.' };
 	const jobs = await openJobsFor(db, rota, today);
 	const job = jobs.find((j) => j.serviceId === serviceId && j.slot === slot);
 	if (!job) {
@@ -268,7 +266,7 @@ export async function offersForAdmin(
 	const out: AdminOffer[] = [];
 	for (const r of results.map(toOffer)) {
 		const s = byId.get(r.serviceId);
-		if (!s || !isSlot(r.slot)) continue;
+		if (!s || !isSlotKey(r.slot)) continue;
 		let status = r.status;
 		if (status === 'open' && s.slots[r.slot] !== '') {
 			await setStatus(db, r.id, 'stale', 'app', now);

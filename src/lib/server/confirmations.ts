@@ -13,6 +13,7 @@ import {
 	type Service,
 	type SlotKey
 } from '#lib/rota-types.js';
+import { allSlots, isExtraSlot } from '#lib/slots.js';
 import { JOBS, jobsOf, longDate, shortDate } from '#lib/team.js';
 import { audit, getService } from './db.js';
 
@@ -313,7 +314,7 @@ export function slotStates(
 	);
 	const out: Partial<Record<SlotKey, SlotState>> = {};
 	const open: SlotKey[] = [];
-	for (const k of SLOT_KEYS) {
+	for (const k of allSlots(service.slots)) {
 		const v = service.slots[k];
 		// Photo and Video: absent (the Sheet has no column) or not needed, nothing to show.
 		if (v === undefined || v === NOT_NEEDED) continue;
@@ -326,8 +327,9 @@ export function slotStates(
 			(s) => swapDateMatches(s.date, service.date) && freedSlots(s.freed).includes(k)
 		);
 		if (e?.name) out[k] = { status: 'cant', who: e.name };
-		// An empty Photo or Video is nobody doing it, never an open job.
-		else if (!isCreativeSlot(k)) open.push(k);
+		// An empty Photo or Video is nobody doing it, never an open job. The Swap Log's old rows
+		// only ever knew the fixed jobs, so an extra seat is never put down to one of them.
+		else if (!isCreativeSlot(k) && !isExtraSlot(k)) open.push(k);
 	}
 	// The swap form's own rows only count the jobs freed. When exactly one person on this row
 	// is away and in the Swap Log for the day, the open jobs nobody else explains are theirs.
@@ -363,7 +365,7 @@ export function dayConfirmation(
 	for (const s of rows) {
 		const states = slotStates(s, confirmations, swaps);
 		const people = new Map<string, { slots: SlotKey[]; status: SlotStatus }>();
-		for (const k of SLOT_KEYS) {
+		for (const k of allSlots(s.slots)) {
 			const st = states[k];
 			if (!st) continue;
 			if (st.status === 'cant') {

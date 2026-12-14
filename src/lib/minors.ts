@@ -3,7 +3,8 @@
 // src/lib/server/minors.ts. A person is under 18 up to and including the month in which they
 // turn 18 (the hub holds no date of birth), and stops being so on the first of the next month.
 import { serviceName } from './catalog.js';
-import { NOT_NEEDED, type Service, type ServiceSlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED, type Service } from '#lib/rota-types.js';
+import { parseSlot, serviceSlots, slotTeam } from '#lib/slots.js';
 
 /** `YYYY-MM`, the month in which the person turns 18. */
 export type Turns18 = string;
@@ -100,18 +101,18 @@ export interface SupervisionFlag {
 	key: string;
 }
 
-const SERVICE_GROUPS: { label: string; slots: ServiceSlotKey[] }[] = [
+const SERVICE_GROUPS: { label: string; part: 'trad' | 'cont' }[] = [
 	{
 		get label() {
 			return serviceName('Traditional');
 		},
-		slots: ['tradStream', 'tradSound', 'tradPro', 'tradCamera']
+		part: 'trad'
 	},
 	{
 		get label() {
 			return serviceName('Contemporary');
 		},
-		slots: ['contSound', 'contPro']
+		part: 'cont'
 	}
 ];
 
@@ -145,7 +146,12 @@ export function supervisionFlags(q: SupervisionInput): SupervisionFlag[] {
 		for (const group of SERVICE_GROUPS) {
 			const there = [
 				...new Set(
-					group.slots
+					serviceSlots(s.slots)
+						// An AV seat for the whole date is in the booth at both services.
+						.filter((k) => {
+							const part = parseSlot(k)?.part;
+							return part === group.part || (part === 'day' && slotTeam(k) === 'av');
+						})
 						.map((k) => (s.slots[k] ?? '').trim())
 						.filter((n) => n && n !== NOT_NEEDED && !away.has(minorKey(n)))
 				)

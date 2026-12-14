@@ -19,7 +19,9 @@ export const SHARED_TABLES = [
 	'places',
 	'service_types',
 	'jobs',
-	'type_jobs'
+	'type_jobs',
+	// Who can do a job added in the hub: the same kind of row as `training`.
+	'job_marks'
 ];
 
 /** One statement per table: raises its data_version counter, creating the row the first time. */

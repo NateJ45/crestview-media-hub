@@ -69,9 +69,9 @@ import {
 	roomLabel,
 	snippetOf
 } from '#lib/chat.js';
-import { crewRoomId, serviceJobs } from '#lib/chat-crew.js';
+import { crewRoomId, crewSlots } from '#lib/chat-crew.js';
 import { chatHubOn } from '#lib/hub-settings.js';
-import { NOT_NEEDED, CREATIVE_SLOT_KEYS, type SlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED } from '#lib/rota-types.js';
 import { CHURCH_TZ } from '#lib/service-status.js';
 import { JOBS, type ServiceName } from '#lib/team.js';
 import type { HubEvent } from '#lib/hub-events.js';
@@ -1024,8 +1024,7 @@ export async function runCommand(
 			};
 		case 'whos-on': {
 			if (!a.crew) return { words: '/whos-on works in a Sunday crew room.' };
-			const keys: SlotKey[] = [...serviceJobs(a.crew.service), ...CREATIVE_SLOT_KEYS];
-			const rows = keys
+			const rows = crewSlots(a.crew.slots, a.crew.service)
 				.filter((k) => isSet(a.crew!.slots[k]))
 				.map((k) => `${jobName(JOBS[k].role)}: ${firstNameOf(a.crew!.slots[k] as string)}`);
 			return {

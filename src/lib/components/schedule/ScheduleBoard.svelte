@@ -6,7 +6,9 @@
 	import { serviceName } from '#lib/catalog.js';
 	import { untrack } from 'svelte';
 	import { rise } from '#lib/motion.js';
-	import { SERVICE_SLOT_KEYS, NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
+	import { NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
+	import { boardSlots, isExtraSlot } from '#lib/slots.js';
+	import { slotTeam } from '#lib/rota-teams.js';
 	import { SLOT_INFO, cellKey, shown } from '#lib/admin-info.js';
 	import type { CellEdits } from '#lib/admin-cells.svelte.js';
 	import {
@@ -29,7 +31,7 @@
 		standby: string;
 		learning: string;
 		away: string[];
-		slots: Record<string, string>;
+		slots: Partial<Record<string, string>>;
 	};
 	type State = { status: string; who?: string };
 
@@ -76,16 +78,22 @@
 	const first = $derived(Math.min(start, Math.max(0, services.length - cols)));
 	const visible = $derived(services.slice(first, first + cols));
 	const last = $derived(Math.min(first + cols, services.length));
-	const groups = $derived([
-		...(avJobs ? (['Traditional', 'Contemporary'] as const) : []).map((service) => ({
-			service: service as string,
-			keys: SERVICE_SLOT_KEYS.filter((k) => SLOT_INFO[k].service === service) as SlotKey[]
-		})),
-		...(creative.length ? [{ service: 'Both services', keys: creative }] : [])
+	// This desk's seats: its own team's, extra ones included (src/lib/slots.ts).
+	const keys = $derived<SlotKey[]>([
+		...(avJobs ? [] : creative),
+		...boardSlots(services).filter((k) => slotTeam(k) === (avJobs ? 'av' : 'creative')),
+		...(avJobs ? creative : [])
 	]);
-	// Gaps are this desk's jobs: the six on AV; on the Creative desk an empty Photo or Video is open.
-	const gapsIn = (s: Svc) =>
-		(avJobs ? [...SERVICE_SLOT_KEYS] : creative).filter((k) => s.slots[k] === '').length;
+	const groups = $derived(
+		(['Traditional', 'Contemporary', 'Both services'] as const).flatMap((service) => {
+			const mine = keys.filter((k) => SLOT_INFO[k].service === service);
+			return mine.length ? [{ service: service as string, keys: mine }] : [];
+		})
+	);
+	// A date only has the extra seats it was given.
+	const hasSeat = (s: Svc, k: SlotKey) => !isExtraSlot(k) || s.slots[k] !== undefined;
+	// Gaps are this desk's jobs: an empty Photo or Video counts on the Creative desk only.
+	const gapsIn = (s: Svc) => keys.filter((k) => s.slots[k] === '').length;
 </script>
 
 <div class="board" data-tour="schedule-board" bind:clientWidth={width}>
@@ -139,7 +147,7 @@
 								{serviceName(g.service)}
 							</Badge>
 						</h3>
-						{#each g.keys as k (k)}
+						{#each g.keys.filter((k) => hasSeat(s, k)) as k (k)}
 							{@const key = cellKey.slot(s.id, k)}
 							{@const v = edits.value(key, s.slots[k] ?? '')}
 							{@const st = states[s.id]?.[k]}

@@ -193,6 +193,8 @@ export const SHARED_TABLES: ReadonlySet<string> = new Set([
 	'places',
 	'service_types',
 	'jobs',
+	// Marks for jobs added in the hub, read with `training`.
+	'job_marks',
 	'type_jobs'
 ]);
 const MAX_SHARED_ENTRIES = 300;

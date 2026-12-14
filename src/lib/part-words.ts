@@ -1,13 +1,14 @@
 // One person's part on one Schedule row, as a short string and as words. Only ever built from
 // the viewer's own cells, so it can never carry another name. Pure.
 import { jobName } from '#lib/catalog.js';
-import { SLOT_KEYS, type Service, type SlotKey } from '#lib/rota-types.js';
+import type { Service, SlotKey } from '#lib/rota-types.js';
+import { isSlotKey, slotsHeld } from '#lib/slots.js';
 import { serviceWords } from '#lib/admin-info.js';
 import { JOBS } from '#lib/team.js';
 
 export const jobWords = (slot: SlotKey) =>
 	`${jobName(JOBS[slot].role)}, ${serviceWords(JOBS[slot].service)}`;
-export const isSlot = (v: string): v is SlotKey => (SLOT_KEYS as readonly string[]).includes(v);
+export const isSlot = (v: string): v is SlotKey => isSlotKey(v);
 
 /** "tradSound+contPro", "standby", "learning", "away", or "" (not on that row). */
 export function myPart(
@@ -26,14 +27,11 @@ export function myPart(
 
 export function partOf(row: Service | undefined, person: string): string {
 	if (!row) return '';
-	return myPart(
-		SLOT_KEYS.filter((k) => row.slots[k] === person),
-		{
-			standby: row.standby === person,
-			learning: row.learning === person,
-			away: (row.away ?? []).includes(person)
-		}
-	);
+	return myPart(slotsHeld(row.slots, person), {
+		standby: row.standby === person,
+		learning: row.learning === person,
+		away: (row.away ?? []).includes(person)
+	});
 }
 
 /** Words for one part: "Sound, Traditional and Stream, Traditional", "standing by". */

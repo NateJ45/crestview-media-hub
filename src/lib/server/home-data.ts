@@ -307,7 +307,11 @@ export function startHomeReads(
 		}),
 		// The team's month, counts only.
 		safe<HomeData['together']>({ sundays: 0, posts: 0, lessons: 0, shoots: 0 }, async () => {
-			const filled = SLOT_KEYS.map((k) => `trim(${SLOT_COLUMNS[k]}) <> ''`).join(' OR ');
+			const filled = [
+				...SLOT_KEYS.map((k) => `trim(${SLOT_COLUMNS[k]}) <> ''`),
+				// Seats past the old columns (src/lib/slots.ts).
+				`EXISTS (SELECT 1 FROM json_each(services.seats) WHERE trim(value) <> '')`
+			].join(' OR ');
 			const one = async (sql: string, ...bind: string[]) =>
 				(
 					await db

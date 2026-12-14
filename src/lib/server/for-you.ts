@@ -29,7 +29,8 @@ import {
 	type NoticePriority,
 	kindMeta
 } from '#lib/notices.js';
-import { isSlot, jobWords } from '#lib/part-words.js';
+import { jobWords } from '#lib/part-words.js';
+import { isSlotKey } from '#lib/slots.js';
 import { shortDay } from '#lib/search/dates.js';
 import { answerWords, plainNote, timeRange } from '#lib/meetings.js';
 import { audienceWords } from '#lib/announcements.js';
@@ -253,7 +254,7 @@ const asksForMe: ForYouSource = {
 			}>();
 		const out: Draft[] = [];
 		for (const r of results) {
-			if (!isSlot(r.slot)) continue;
+			if (!isSlotKey(r.slot)) continue;
 			const s = await getService(db, r.service_id);
 			if (!s || s.date < v.today || s.slots[r.slot] !== '') continue;
 			out.push({
@@ -289,7 +290,7 @@ const covered: ForYouSource = {
 			)
 			.bind(v.rota, v.today)
 			.all<{ id: string; service_id: string; slot: string }>();
-		const rows = results.filter((r) => isSlot(r.slot));
+		const rows = results.filter((r) => isSlotKey(r.slot));
 		const services = new Map(
 			await Promise.all(
 				[...new Set(rows.map((r) => r.service_id))].map(
@@ -350,7 +351,7 @@ const askClosed: ForYouSource = {
 				expires_at: string;
 				status: string;
 			}>();
-		const rows = results.filter((r) => isSlot(r.slot));
+		const rows = results.filter((r) => isSlotKey(r.slot));
 		const services = new Map(
 			await Promise.all(
 				[...new Set(rows.map((r) => r.service_id))].map(
@@ -392,7 +393,7 @@ const myOffers: ForYouSource = {
 			.bind(v.rota, daysAgo(v.now, RECENT_DAYS))
 			.all<{ id: string; service_id: string; slot: string; status: string; decided_at: string }>();
 		return results
-			.filter((r) => isSlot(r.slot) && r.service_id.slice(0, 10) >= v.today)
+			.filter((r) => isSlotKey(r.slot) && r.service_id.slice(0, 10) >= v.today)
 			.map((r) => ({
 				kind: 'offer' as const,
 				key: `offer:${r.id}`,
@@ -1037,7 +1038,7 @@ const openOffers: ForYouSource = {
 			.bind(v.today)
 			.all<{ id: string; service_id: string; slot: string; person: string; created_at: string }>();
 		return results
-			.filter((r) => isSlot(r.slot))
+			.filter((r) => isSlotKey(r.slot))
 			.map((r) => ({
 				kind: 'open-offer' as const,
 				key: `open-offer:${r.id}`,
@@ -1068,7 +1069,7 @@ const openAsks: ForYouSource = {
 				asked_at: string;
 			}>();
 		return results
-			.filter((r) => isSlot(r.slot))
+			.filter((r) => isSlotKey(r.slot))
 			.map((r) => ({
 				kind: 'open-ask' as const,
 				key: `open-ask:${r.id}`,

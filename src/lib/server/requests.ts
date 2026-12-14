@@ -6,11 +6,10 @@
 //    expected '' (so a slot filled meanwhile is refused, never overwritten); a no, or no answer
 //    in 48 hours, hands it back to the coordinator.
 // No email or text is sent from here. App-owned tables; the Sheet stays the master for the slot.
-import { creativeTeam } from '#lib/rota-teams.js';
+import { creativeTeam, slotTeam } from '#lib/rota-teams.js';
 import { creativeRoleRows } from './creative-team.js';
 import {
 	NOT_NEEDED,
-	SLOT_KEYS,
 	isCreativeSlot,
 	type Person,
 	type Service,
@@ -18,6 +17,7 @@ import {
 	type Training
 } from '#lib/rota-types.js';
 import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
+import { allSlots, isSlotKey, slotsHeld } from '#lib/slots.js';
 import { JOBS, longDate, type JobService, type JobTone } from '#lib/team.js';
 import { fillCandidates, type Candidate } from './admin-fill.js';
 import { isStepKind, signedOff } from '#lib/training-paths.js';
@@ -98,8 +98,6 @@ const toRequest = (r: RequestRow): SlotRequest => ({
 	cascadeId: r.cascade_id ?? null
 });
 
-const isSlot = (v: string): v is SlotKey => (SLOT_KEYS as readonly string[]).includes(v);
-
 /** "Sound, Traditional" ("Photo, both services"). */
 export function slotWords(slot: SlotKey): string {
 	const i = SLOT_INFO[slot];
@@ -130,7 +128,7 @@ export function coverFor(
 ): Partial<Record<SlotKey, Candidate[]>> {
 	const row = services.find((s) => s.id === serviceId);
 	if (!row) return {};
-	const mine = SLOT_KEYS.filter((k) => row.slots[k] === leaving);
+	const mine = slotsHeld(row.slots, leaving);
 	if (!mine.length) return {};
 	const freed: Service = {
 		...row,
@@ -175,7 +173,7 @@ export async function declinesFor(
 		.bind(...serviceIds)
 		.all<{ service_id: string; slot: string; person: string; suggested: string; at: string }>();
 	for (const r of results) {
-		if (!isSlot(r.slot)) continue;
+		if (!isSlotKey(r.slot)) continue;
 		out.set(`${r.service_id}:${r.slot}`, {
 			serviceId: r.service_id,
 			slot: r.slot,
@@ -196,7 +194,7 @@ export function cleanSuggestions(
 	cover: Partial<Record<SlotKey, { name: string }[]>>
 ): Partial<Record<SlotKey, string>> {
 	const out: Partial<Record<SlotKey, string>> = {};
-	for (const k of SLOT_KEYS) {
+	for (const k of Object.keys(cover) as SlotKey[]) {
 		const v = String(form.get(`suggest_${k}`) ?? '');
 		if (v && cover[k]?.some((c) => c.name === v)) out[k] = v;
 	}
@@ -300,7 +298,7 @@ export async function askToCover(
 	cascade?: CascadeAsk
 ): Promise<AskOutcome> {
 	const { serviceId, slot, asked } = input;
-	if (!isSlot(slot)) return { ok: false, message: 'That job is not one the Schedule has.' };
+	if (!isSlotKey(slot)) return { ok: false, message: 'That job is not one the Schedule has.' };
 	await expireRequests(db, now);
 	const s = await getService(db, serviceId);
 	if (!s || s.date < today) return { ok: false, message: 'That Sunday is no longer ahead.' };
@@ -453,9 +451,9 @@ export async function myRequests(
 			today
 		).jobs.find((j) => j.slot === r.slot);
 		const service = SLOT_INFO[r.slot].service;
-		const beside = Object.values(JOBS)
-			.filter((j) => j.slot !== r.slot && (j.service === service || service === 'Both services'))
-			.map((j) => s.slots[j.slot] ?? '')
+		const beside = allSlots(s.slots)
+			.filter((k) => k !== r.slot && (JOBS[k].service === service || service === 'Both services'))
+			.map((k) => s.slots[k] ?? '')
 			.filter((n) => n && n !== NOT_NEEDED && n !== rota)
 			.map(firstName);
 		out.push({
@@ -544,7 +542,7 @@ export async function answerRequest(
 		await close(d.db, id, 'taken', `Filled by ${s.slots[r.slot]}`, now);
 		return { ok: false, message: CLOSED_WORDS.taken! };
 	}
-	if (SLOT_KEYS.some((k) => s.slots[k] === rota)) {
+	if (slotsHeld(s.slots, rota).length) {
 		await close(d.db, id, 'failed', `${rota} is already on another job that day`, now);
 		return {
 			ok: false,
@@ -564,9 +562,10 @@ export async function answerRequest(
 
 	// A Photo or Video ask by a Creative lead goes to the Sheet under a Setup C10 name
 	// (sheet-by.ts); the ask keeps who asked. AV asks are the asker's own name, as before.
-	const by = isCreativeSlot(r.slot)
-		? ((await sheetByFor(d.db, r.askedBy)) ?? r.askedBy)
-		: r.askedBy;
+	const by =
+		slotTeam(r.slot) === 'creative'
+			? ((await sheetByFor(d.db, r.askedBy)) ?? r.askedBy)
+			: r.askedBy;
 	const res = await callAction(d.sheet, {
 		action: 'setSlot',
 		by,
@@ -756,7 +755,7 @@ export async function coverForPerson(
 	const pool = new Set(creativeTeam(people, training, creativeRoles, today).rota);
 	const out: CoverMap = {};
 	for (const s of services) {
-		if (!SLOT_KEYS.some((k) => s.slots[k] === rota)) continue;
+		if (!slotsHeld(s.slots, rota).length) continue;
 		const cover = coverFor(services, people, training, s.id, rota, steps, max, pool);
 		out[s.id] = Object.fromEntries(
 			Object.entries(cover).map(([k, cs]) => [

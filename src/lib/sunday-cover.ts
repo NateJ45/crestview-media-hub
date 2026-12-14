@@ -1,11 +1,13 @@
 // "Is Sunday covered?" in one place (flow audit 2026-12-11, package 5). Needs you's top line,
 // the Overview's Coverage lamp, the Schedule desk and This Sunday all answer it from this
-// function, so they count the same jobs and say the same words. The jobs counted: the six
-// service jobs that are needed that day, plus Photo and Video when someone is on them (an empty
+// function, so they count the same jobs and say the same words. The jobs counted: every seat
+// that is needed that day, plus Photo and Video when someone is on them (an empty
 // Photo or Video is nobody doing it, never an open job: rota-types.ts). "Said yes" is a filled
 // job whose person said "I'll be there".
 import { fmtDay } from './admin-format.js';
-import { CREATIVE_SLOT_KEYS, NOT_NEEDED, SERVICE_SLOT_KEYS, type SlotKey } from './rota-types.js';
+import { jobName } from './catalog.js';
+import { CREATIVE_SLOT_KEYS, isCreativeSlot, NOT_NEEDED, type SlotKey } from './rota-types.js';
+import { serviceSlots, slotTeam, trainingJobOf } from './slots.js';
 
 export interface CoverService {
 	id: string;
@@ -56,9 +58,10 @@ export function sundayCover(
 			filled++;
 			if (st[k]?.status === 'confirmed') yes++;
 		};
-		for (const k of SERVICE_SLOT_KEYS) {
+		for (const k of serviceSlots(s.slots)) {
 			const v = s.slots[k];
 			if (v === undefined || v === NOT_NEEDED) continue;
+			if (slotTeam(k) === 'creative') creative.add(trainingJobOf(k));
 			count(k);
 		}
 		for (const k of CREATIVE_SLOT_KEYS) {
@@ -72,7 +75,10 @@ export function sundayCover(
 	const open = needed - filled;
 	const teams = andList([
 		'AV',
-		...CREATIVE_SLOT_KEYS.filter((k) => creative.has(k)).map((k) => CREATIVE_NAME[k])
+		...[
+			...CREATIVE_SLOT_KEYS.filter((k) => creative.has(k)),
+			...[...creative].filter((j) => !isCreativeSlot(j))
+		].map((j) => CREATIVE_NAME[j] ?? jobName(j))
 	]);
 	const words = `${open ? `${open} ${open === 1 ? 'job' : 'jobs'} open` : 'every job filled'}, ${yes} of ${filled} said yes`;
 	return {

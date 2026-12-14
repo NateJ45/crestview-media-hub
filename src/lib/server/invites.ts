@@ -6,11 +6,10 @@
 import type { JobKey } from '#lib/content/hub.js';
 import type { InviteFacts } from '#lib/home/types.js';
 import {
-	HELD_SLOTS,
 	INVITE_KEYS,
 	INVITE_KIND,
 	NEWCOMER_QUIET_DAYS,
-	OPEN_SLOTS,
+	OPEN_KEYS,
 	OPEN_WEEKS,
 	TRAINING_COLUMN,
 	inviteMetaOf,
@@ -22,6 +21,7 @@ import {
 import { JOB_KEYS_ALL } from '#lib/job-wording.js';
 import type { Membership } from '#lib/teams.js';
 import { servicesInRange } from './db.js';
+import { allSlots, serviceSlots, trainingJobOf } from '#lib/slots.js';
 import {
 	createDocument,
 	getBySlug,
@@ -67,10 +67,14 @@ async function openSundays(
 ): Promise<Partial<Record<InviteKey, number>>> {
 	const services = await servicesInRange(db, today, addDays(today, OPEN_WEEKS * 7 - 1));
 	const out: Partial<Record<InviteKey, number>> = {};
-	for (const [key, slots] of Object.entries(OPEN_SLOTS) as [InviteKey, readonly string[]][]) {
+	for (const key of OPEN_KEYS) {
+		const job = TRAINING_COLUMN[key];
 		const days = new Set(
 			services
-				.filter((s) => slots.some((k) => (s.slots as Record<string, string>)[k] === ''))
+				// Any seat of the job, a second camera included.
+				.filter((s) =>
+					serviceSlots(s.slots).some((k) => s.slots[k] === '' && trainingJobOf(k) === job)
+				)
 				.map((s) => s.date.slice(0, 10))
 		);
 		if (days.size) out[key] = days.size;
@@ -146,8 +150,8 @@ export async function loadInviteFacts(
 			if (
 				who &&
 				inputs.services.some((s) =>
-					HELD_SLOTS[k].some(
-						(sl) => (s.slots as Record<string, string>)[sl]?.trim().toLowerCase() === who
+					allSlots(s.slots).some(
+						(sl) => trainingJobOf(sl) === col && s.slots[sl]?.trim().toLowerCase() === who
 					)
 				)
 			)

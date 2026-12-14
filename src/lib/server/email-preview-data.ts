@@ -5,7 +5,6 @@
 // sends an email. On /admin/emails real one-tap links are signed only when the chosen person
 // is the signed-in viewer (a coordinator must not be able to mint a working "I'll be there"
 // link for someone else).
-import { jobName } from '#lib/catalog.js';
 import { publishedShare } from './email-controls.js';
 import { jobHolderLines, traineesFor } from './friday-extras.js';
 import { onRota } from './admin-data.js';
@@ -51,13 +50,9 @@ import {
 } from '#lib/email-templates.js';
 import { serviceTime, type ServiceName } from '#lib/team.js';
 import { INBOX_PATH, noticeLink } from '#lib/notices.js';
-import {
-	CREATIVE_SLOT_KEYS,
-	NOT_NEEDED,
-	SERVICE_SLOT_KEYS,
-	type Service
-} from '#lib/rota-types.js';
+import { CREATIVE_SLOT_KEYS, NOT_NEEDED, type Service } from '#lib/rota-types.js';
 import { rotaDay } from '#lib/full-rota.js';
+import { serviceSlots } from '#lib/slots.js';
 
 export { EMAIL_KINDS, EMAIL_LABELS, isEmailKind, type EmailKind };
 
@@ -102,7 +97,9 @@ export async function nextRow(db: D1Database, today: string): Promise<Service | 
 
 /** Service jobs on a row that need someone (not a long dash), and how many have someone. */
 export function filledOn(row: Service): { filled: number; total: number } {
-	const slots = SERVICE_SLOT_KEYS.map((k) => (row.slots[k] ?? '').trim()).filter((v) => v !== '—');
+	const slots = serviceSlots(row.slots)
+		.map((k) => (row.slots[k] ?? '').trim())
+		.filter((v) => v !== '—');
 	return { filled: slots.filter(Boolean).length, total: slots.length };
 }
 
@@ -274,7 +271,7 @@ async function buildEmailForInner(
 				? jobHolderLines(
 						i.row,
 						i.person,
-						card.jobs.map((j) => jobName(j.role)),
+						card.jobs.map((j) => j.role),
 						await traineesFor(db),
 						setup
 					)

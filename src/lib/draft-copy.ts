@@ -4,7 +4,8 @@
 // day or already on that service. Nothing here writes anything.
 import { SLOT_INFO } from './admin-info.js';
 import { plural } from './format.js';
-import { NOT_NEEDED, SERVICE_SLOT_KEYS, type Service } from './rota-types.js';
+import { NOT_NEEDED, type Service } from './rota-types.js';
+import { serviceSlots } from './slots.js';
 
 /** The few Service fields the preview reads (the page sends no more than this). */
 export type CopyRow = Pick<Service, 'id' | 'date' | 'slots' | 'away'>;
@@ -45,13 +46,18 @@ export function copyPreview(draft: CopyRow[], schedule: CopyRow[], until: string
 		const awayHere = [...d.away, ...s.away];
 		// Names already on each service in this Schedule row, growing as the copy would add them.
 		const onService: Record<string, string[]> = {};
-		for (const k of SERVICE_SLOT_KEYS) {
+		for (const k of serviceSlots(s.slots)) {
 			const v = s.slots[k];
-			if (named(v)) (onService[SLOT_INFO[k].service] ??= []).push(v);
+			if (!named(v)) continue;
+			const { service } = SLOT_INFO[k];
+			// Someone on a whole-day seat is at both services.
+			for (const at of service === 'Both services' ? ['Traditional', 'Contemporary'] : [service])
+				(onService[at] ??= []).push(v!);
 		}
-		for (const k of SERVICE_SLOT_KEYS) {
+		// The draft holds only the six columns, so an extra seat counts as one it has no name for.
+		for (const k of serviceSlots(s.slots)) {
 			if (s.slots[k] !== '') continue;
-			const name = d.slots[k];
+			const name = d.slots[k] ?? '';
 			if (!named(name)) {
 				// A draft that says "not needed" leaves nothing to fill; a blank is a job still open.
 				if (name !== NOT_NEEDED) nobody++;
@@ -83,7 +89,7 @@ export function emptyJobs(schedule: CopyRow[], from: string, until: string): num
 	let n = 0;
 	for (const s of schedule) {
 		if (s.date < from || (until && s.date > until)) continue;
-		n += SERVICE_SLOT_KEYS.filter((k) => s.slots[k] === '').length;
+		n += serviceSlots(s.slots).filter((k) => s.slots[k] === '').length;
 	}
 	return n;
 }

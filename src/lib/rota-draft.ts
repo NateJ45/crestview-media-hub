@@ -22,32 +22,18 @@
 // trade jobs when that evens out who has done which. Who serves never changes, nobody already on
 // the rota moves, and nobody is traded off a favourite job, into a backup service or into a job
 // they are still learning.
-import { jobKeyOf, jobNamed } from '#lib/catalog.js';
+import { jobKeyOf, jobName, jobNamed } from '#lib/catalog.js';
 import { serviceName } from './catalog.js';
-import {
-	SERVICE_SLOT_KEYS,
-	SLOT_KEYS,
-	type Person,
-	type Service,
-	type SlotKey,
-	type Training
-} from '#lib/rota-types.js';
-import { SLOT_INFO, type TrainingJob } from '#lib/admin-info.js';
+import type { Person, Service, SlotKey, Training } from '#lib/rota-types.js';
+import { SLOT_INFO } from '#lib/admin-info.js';
+import { onRotaFor, slotTeam } from '#lib/rota-teams.js';
+import { allSlots, bySlot, isSlotKey, serviceSlots, trainingJobOf } from '#lib/slots.js';
 
 /** The ranges the page offers, in weeks. */
 export const DRAFT_WEEK_CHOICES = [4, 8, 12] as const;
 /** How far back "how much have they served lately" looks. */
 export const FAIR_DAYS = 91;
 const WEEKS = ['1st', '2nd', '3rd', '4th', '5th'];
-
-const JOB_OF: Record<(typeof SERVICE_SLOT_KEYS)[number], TrainingJob> = {
-	tradStream: 'stream',
-	tradSound: 'sound',
-	tradPro: 'pro',
-	tradCamera: 'camera',
-	contSound: 'sound',
-	contPro: 'pro'
-};
 
 export interface DraftInput {
 	/** Rows from a quarter back to the end of the range, any order. */
@@ -115,6 +101,17 @@ export function fits(answer: string, service: string): 'yes' | 'backup' | 'no' {
 	return part ? (part.includes('backup') ? 'backup' : 'yes') : 'no';
 }
 
+/** The seats the draft fills: the AV team's, on a row. Creative seats are their own desk's. */
+const draftSlots = (row: Service): SlotKey[] =>
+	serviceSlots(row.slots).filter((k) => slotTeam(k) === 'av');
+
+/** A whole-day seat is at both services: the poorer of the two answers. */
+function fitsSeat(answer: string, service: string): 'yes' | 'backup' | 'no' {
+	if (service !== 'Both services') return fits(answer, service);
+	const both = [fits(answer, 'Traditional'), fits(answer, 'Contemporary')];
+	return both.includes('no') ? 'no' : both.includes('backup') ? 'backup' : 'yes';
+}
+
 /** The rota as the plan fills it: who is on each row, and the days each person serves. */
 class Board {
 	readonly rows: Service[];
@@ -125,7 +122,7 @@ class Board {
 			.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
 			.map((r) => ({ ...r, slots: { ...r.slots } }));
 		for (const r of this.rows)
-			for (const k of SLOT_KEYS) if (r.slots[k]) this.mark(r.slots[k]!, r.date);
+			for (const k of allSlots(r.slots)) if (r.slots[k]) this.mark(r.slots[k]!, r.date);
 	}
 
 	private mark(name: string, date: string) {
@@ -145,7 +142,7 @@ class Board {
 
 	/** Everyone holding a job (or learning) on the row. */
 	on(row: Service): string[] {
-		return [...SLOT_KEYS.map((k) => row.slots[k] ?? ''), row.learning].filter(Boolean);
+		return [...allSlots(row.slots).map((k) => row.slots[k] ?? ''), row.learning].filter(Boolean);
 	}
 
 	away(date: string, name: string): boolean {
@@ -171,17 +168,11 @@ interface Candidate {
 
 type Judged = { ok: true; c: Candidate } | { ok: false; why: Left } | null;
 
-function judge(
-	board: Board,
-	input: DraftInput,
-	row: Service,
-	slot: (typeof SERVICE_SLOT_KEYS)[number],
-	p: Person
-): Judged {
-	if (p.status !== 'On rota') return null;
+function judge(board: Board, input: DraftInput, row: Service, slot: SlotKey, p: Person): Judged {
+	if (!onRotaFor(p, slot)) return null;
 	const t =
 		input.training.find((x) => x.name === p.full) ?? input.training.find((x) => x.name === p.rota);
-	const level = t?.[JOB_OF[slot]];
+	const level = t?.[trainingJobOf(slot)];
 	if (level !== 'Trained' && level !== 'Training') return null;
 	const no = (why: Left): Judged => ({ ok: false, why });
 	if (p.until && row.date > p.until) return no('gone');
@@ -189,7 +180,7 @@ function judge(
 	const here = board.on(row);
 	if (here.includes(p.rota)) return no('busy');
 	const info = SLOT_INFO[slot];
-	const fit = fits(p.services, info.service);
+	const fit = fitsSeat(p.services, info.service);
 	if (fit === 'no') return no('service');
 	const mine = board.days(p.rota);
 	const month = mine.filter((d) => d.slice(0, 7) === row.date.slice(0, 7) && d !== row.date);
@@ -259,8 +250,11 @@ function explain(c: Candidate, row: Service, slot: SlotKey): string[] {
 		out.push(
 			`Asked for up to ${max} a month, this makes ${c.monthAfter} in ${monthName(row.date)}`
 		);
+	const { service } = SLOT_INFO[slot];
 	if (c.backup)
-		out.push(`${serviceName(SLOT_INFO[slot].service)} is their backup service: check with them`);
+		out.push(
+			`${service === 'Both services' ? 'One of the services' : serviceName(service)} is their backup service: check with them`
+		);
 	if (c.never) out.push(`Asked not to serve ${weekOf(row.date)} Sundays`);
 	if (c.rest)
 		out.push(c.rest > 1 ? 'Two weeks running, which they asked to avoid' : 'Two weeks running');
@@ -290,7 +284,7 @@ function candidates(
 	input: DraftInput,
 	people: Person[],
 	row: Service,
-	slot: (typeof SERVICE_SLOT_KEYS)[number]
+	slot: SlotKey
 ): { fit: Candidate[]; left: Left[] } {
 	const fit: Candidate[] = [];
 	const left: Left[] = [];
@@ -331,12 +325,12 @@ function balanceJobs(
 				times(a.rota, one.slot) + times(b.rota, two.slot)
 			)
 				continue;
-			const x = one.slot as (typeof SERVICE_SLOT_KEYS)[number];
-			const y = two.slot as (typeof SERVICE_SLOT_KEYS)[number];
+			const x = one.slot;
+			const y = two.slot;
 			const favourite = (p: Person, slot: SlotKey) =>
 				jobNamed(p.prefs.fav) === jobKeyOf(SLOT_INFO[slot].word);
 			const backup = (p: Person, slot: SlotKey) =>
-				fits(p.services, SLOT_INFO[slot].service) === 'backup';
+				fitsSeat(p.services, SLOT_INFO[slot].service) === 'backup';
 			if (favourite(a, x) || favourite(b, y) || backup(a, x) || backup(b, y)) continue;
 			// Free both jobs so each can be judged for the other's.
 			row.slots[x] = '';
@@ -369,24 +363,22 @@ export function draftPlan(input: DraftInput): DraftSlot[] {
 	const out: DraftSlot[] = [];
 	const counts: JobCounts = new Map();
 	for (const row of board.rows)
-		for (const k of SLOT_KEYS) if (row.slots[k]) countJob(counts, row.slots[k]!, k);
+		for (const k of allSlots(row.slots)) if (row.slots[k]) countJob(counts, row.slots[k]!, k);
 	for (const row of board.rows) {
 		if (row.date < input.from || row.date > input.to) continue;
-		const open: (typeof SERVICE_SLOT_KEYS)[number][] = SERVICE_SLOT_KEYS.filter(
-			(k) => row.slots[k] === ''
-		);
+		const open = draftSlots(row).filter((k) => row.slots[k] === '');
 		const done: DraftSlot[] = [];
 		while (open.length) {
 			const options = open.map((slot) => ({
 				slot,
 				...candidates(board, input, people, row, slot)
 			}));
-			// Fewest choices first; Sheet column order breaks a tie.
+			// Fewest choices first; the rota's seat order breaks a tie.
 			options.sort(
 				(a, b) =>
 					a.fit.filter((c) => !c.learning).length - b.fit.filter((c) => !c.learning).length ||
 					a.fit.length - b.fit.length ||
-					SLOT_KEYS.indexOf(a.slot) - SLOT_KEYS.indexOf(b.slot)
+					bySlot(a.slot, b.slot)
 			);
 			const { slot, fit, left } = options[0];
 			const [first, second] = fit;
@@ -398,12 +390,12 @@ export function draftPlan(input: DraftInput): DraftSlot[] {
 				slot,
 				pick: first ? suggestion(first, row, slot) : null,
 				next: second ? suggestion(second, row, slot) : null,
-				gap: first ? '' : gapWords(SLOT_INFO[slot].job, left)
+				gap: first ? '' : gapWords(jobName(SLOT_INFO[slot].word), left)
 			});
 			if (first) board.place(row, slot, first.person.rota);
 			open.splice(open.indexOf(slot), 1);
 		}
-		done.sort((a, b) => SLOT_KEYS.indexOf(a.slot) - SLOT_KEYS.indexOf(b.slot));
+		done.sort((a, b) => bySlot(a.slot, b.slot));
 		balanceJobs(board, input, row, done, counts);
 		for (const d of done) if (d.pick) countJob(counts, d.pick.name, d.slot);
 		out.push(...done);
@@ -422,7 +414,7 @@ export function stillValid(
 	const board = new Board(input.rows);
 	return picks.map(({ serviceId, slot, person }) => {
 		const row = board.rows.find((r) => r.id === serviceId);
-		const k = SERVICE_SLOT_KEYS.find((x) => x === slot);
+		const k = isSlotKey(slot) && slotTeam(slot) === 'av' ? slot : undefined;
 		const p = input.people.find((x) => x.rota === person);
 		if (!row || !k || !p || row.slots[k] !== '') return false;
 		if (row.date < input.from || row.date > input.to) return false;

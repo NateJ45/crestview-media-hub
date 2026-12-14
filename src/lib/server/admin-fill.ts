@@ -1,8 +1,9 @@
 // "Who could fill it": for each open slot, the people on rota who are trained on that
 // job, free that Sunday and happy with that service. A pure function over the mirror's
 // rows, so the overview stays a thin load and the rules are tested on their own.
+import { jobName } from '#lib/catalog.js';
+import { allSlots } from '#lib/slots.js';
 import {
-	SLOT_KEYS,
 	isCreativeSlot,
 	type Person,
 	type Service,
@@ -20,7 +21,7 @@ import {
 	monthMax,
 	overMonthly
 } from '#lib/slot-warnings.js';
-import { onRotaFor } from '#lib/rota-teams.js';
+import { onRotaFor, slotTeam } from '#lib/rota-teams.js';
 
 // The rules for who is left out live in slot-warnings.ts, shared with the Schedule's warnings.
 export { SLOT_TRAINING };
@@ -56,7 +57,7 @@ export interface CoverHistory {
 export function lastServedFrom(past: Service[]): Map<string, string> {
 	const out = new Map<string, string>();
 	for (const s of past)
-		for (const k of SLOT_KEYS) {
+		for (const k of allSlots(s.slots)) {
 			const v = s.slots[k];
 			if (v && (out.get(v) ?? '') < s.date) out.set(v, s.date);
 		}
@@ -118,7 +119,7 @@ export function fillCandidates(
 	// Sundays served per person per month ("rota:yyyy-MM"), for the Roster's "up to N a month".
 	const monthDays = monthDaysOf(services);
 	for (const s of services)
-		for (const k of SLOT_KEYS) {
+		for (const k of allSlots(s.slots)) {
 			const v = s.slots[k];
 			if (v) load.set(v, (load.get(v) ?? 0) + 1);
 		}
@@ -128,16 +129,17 @@ export function fillCandidates(
 
 	const out: FillSlot[] = [];
 	for (const s of services) {
-		// Only the six service jobs can be open: an empty Photo or Video is nobody doing it, not a gap,
-		// unless a cover search names it (`alsoOpen`).
-		for (const k of SLOT_KEYS) {
+		// An empty Photo or Video is nobody doing it, not a gap, unless a cover search names it
+		// (`alsoOpen`); every other empty seat is one.
+		for (const k of allSlots(s.slots)) {
 			if (isCreativeSlot(k) && !alsoOpen.has(`${s.id}:${k}`)) continue;
 			if (s.slots[k] !== '') continue;
 			const info = SLOT_INFO[k];
 			// Typed words may use the stored word or the job's name today.
-			const words = [info.word.toLowerCase(), info.job.toLowerCase()];
+			const words = [info.word.toLowerCase(), jobName(info.word).toLowerCase()];
+			const creative = slotTeam(k) === 'creative';
 			const candidates: Candidate[] = [];
-			for (const p of isCreativeSlot(k) ? pools.creative : pools.av) {
+			for (const p of creative ? pools.creative : pools.av) {
 				if (isBusy(s, p.rota) || isAway(s, p.rota)) continue;
 				if (full(p, s.date)) continue;
 				const level = trainingFor(p)?.[SLOT_TRAINING[k]];
@@ -172,7 +174,7 @@ export function fillCandidates(
 				special: s.special,
 				slot: k,
 				candidates: candidates.slice(0, max),
-				...(isCreativeSlot(k) && !candidates.length
+				...(creative && !candidates.length
 					? {
 							teamFree: pools.creative
 								.filter(

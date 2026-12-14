@@ -4,7 +4,8 @@
 // Visibility is set HERE, per row (cap, aud, owner), and enforced in SQL by query.ts.
 // Never an email, phone number, away date, private gear note or quiz answer.
 import { adminPages } from '#lib/admin-nav.js';
-import { NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED, isCreativeSlot } from '#lib/rota-types.js';
+import { allSlots } from '#lib/slots.js';
 import { placeNames, roomOf, serviceNamed, serviceName, jobName } from '#lib/catalog.js';
 import { JOBS, NAV_SECTIONS, jobsOf, teamWorkspace } from '#lib/team.js';
 import { serviceWords } from '#lib/admin-info.js';
@@ -586,8 +587,6 @@ const paths: Indexer = {
 	}
 };
 
-const SLOT_KEYS = Object.keys(JOBS) as SlotKey[];
-
 /** Coordinators: every row ahead with who is on. Everyone else: only their own Sundays. */
 const sundays: Indexer = {
 	source: 'sundays',
@@ -598,8 +597,9 @@ const sundays: Indexer = {
 		const out: SearchUnit[] = [];
 		for (const s of rows) {
 			const title = s.special && s.note ? `${shortDay(s.date)}, ${s.note}` : shortDay(s.date);
-			const who = SLOT_KEYS.filter((k) => s.slots[k] && s.slots[k] !== NOT_NEEDED);
-			const open = SLOT_KEYS.filter((k) => !isCreativeSlot(k) && !s.slots[k]).length;
+			const seats = allSlots(s.slots);
+			const who = seats.filter((k) => s.slots[k] && s.slots[k] !== NOT_NEEDED);
+			const open = seats.filter((k) => !isCreativeSlot(k) && !s.slots[k]).length;
 			const common = {
 				kind: 'sunday' as const,
 				ref: `sunday:${s.id}`,

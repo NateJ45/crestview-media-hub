@@ -53,13 +53,17 @@ export async function sundaysServed(
 ): Promise<string[]> {
 	const name = rota.trim();
 	if (!name) return [];
-	const where = SLOT_COLUMNS.map((c) => `${c} = ?`).join(' OR ');
+	const where = [
+		...SLOT_COLUMNS.map((c) => `${c} = ?`),
+		// Seats past the old columns (src/lib/slots.ts).
+		`EXISTS (SELECT 1 FROM json_each(services.seats) WHERE value = ?)`
+	].join(' OR ');
 	const { results } = await db
 		.prepare(
 			`SELECT DISTINCT substr(date, 1, 10) AS d FROM services
 			 WHERE special = 0 AND date < ? AND (${where}) ORDER BY d`
 		)
-		.bind(today, ...SLOT_COLUMNS.map(() => name))
+		.bind(today, ...SLOT_COLUMNS.map(() => name), name)
 		.all<{ d: string }>();
 	return results.map((r) => r.d);
 }

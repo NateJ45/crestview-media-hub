@@ -19,7 +19,11 @@
 	import { deserialize, enhance } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import { SERVICE_SLOT_KEYS, NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
+	import { NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
+	import { boardSlots, coverage, isExtraSlot } from '#lib/slots.js';
+	import { jobName } from '#lib/catalog.js';
+	import AddSeat from './AddSeat.svelte';
+	import { slotTeam } from '#lib/rota-teams.js';
 	import { SLOT_INFO, cellKey, shown } from '#lib/admin-info.js';
 	import { CellEdits } from '#lib/admin-cells.svelte.js';
 	import { rise, vtName } from '#lib/motion.js';
@@ -96,12 +100,17 @@
 	let selId = $state<string | null>(null);
 	let panelOpen = $state(false);
 
-	// The AV desk: the six service jobs. The Creative desk: Photo and Video, only when the Sheet
-	// has those columns (contract 1.7).
+	// Each desk shows its own team's seats: the AV desk the service jobs, the Creative desk Photo
+	// and Video (when the rota has them), and on either any extra seat a date was given.
 	const creativeDesk = $derived(data.desk === 'creative');
-	const slotKeys = $derived<SlotKey[]>(
-		creativeDesk ? [...data.creativeSlots] : [...SERVICE_SLOT_KEYS]
-	);
+	const slotKeys = $derived<SlotKey[]>([
+		...(creativeDesk ? data.creativeSlots : []),
+		...boardSlots([...data.earlier, ...data.services]).filter(
+			(k) => slotTeam(k) === (creativeDesk ? 'creative' : 'av')
+		)
+	]);
+	/** A date only has the extra seats it was given. */
+	const hasSeat = (s: Svc, k: SlotKey) => !isExtraSlot(k) || s.slots[k] !== undefined;
 	/** The jobs that count as open when empty: every one this desk shows. */
 	const openKeys = $derived<SlotKey[]>(slotKeys);
 
@@ -123,7 +132,8 @@
 	const gridKeys = $derived<SlotKey[]>(
 		svcPick === 'both' || creativeDesk
 			? slotKeys
-			: slotKeys.filter((k) => SLOT_INFO[k].service === svcPick)
+			: // A whole-day seat belongs to both services.
+				slotKeys.filter((k) => [svcPick, 'Both services'].includes(SLOT_INFO[k].service as string))
 	);
 	/** The gaps the grid can see: all this desk's jobs, or the picked service's. */
 	const gapsShown = (s: Svc) =>
@@ -214,6 +224,14 @@
 	const all = $derived(showEarlier ? [...data.earlier, ...data.services] : data.services);
 	const shownServices = $derived(filter === 'gaps' ? withGaps : all);
 	const sel = $derived(all.find((s) => s.id === selId) ?? null);
+	/** Jobs the picked date needs more than one of, with how many are filled. */
+	const counted = $derived(
+		sel
+			? coverage(sel.slots).filter(
+					(c) => c.needed > 1 && slotTeam(`${c.part}:${c.job}:1`) === data.desk
+				)
+			: []
+	);
 	// The opened Sunday's choices: they depend on who is away and already on that day.
 	const options = $derived<Record<string, ReturnType<typeof slotOptions>>>(
 		sel ? Object.fromEntries(slotKeys.map((k) => [k, slotOptions(sel, k)])) : {}
@@ -510,11 +528,14 @@
 										{@const v = edits.value(key, s.slots[k] ?? '')}
 										{@const st = data.states[s.id]?.[k]}
 										<td
+											class:none={!hasSeat(s, k)}
 											data-label="{serviceName(SLOT_INFO[k].service)} {SLOT_INFO[k].job}"
 											class:edge={groupStart.has(k)}
 											class:quiet={v === NOT_NEEDED || (v === '' && !openKeys.includes(k))}
 										>
-											{#if v === ''}
+											{#if !hasSeat(s, k)}
+												<span class="muted">{NOT_NEEDED}</span>
+											{:else if v === ''}
 												{#if creativeDesk}
 													<span class="adm-fill">Open</span>
 												{:else if isCreativeSlot(k)}
@@ -561,7 +582,17 @@
 			{@const addKey = cellKey.away(sel.id, '')}
 			<div class="panel">
 				{#if sel.special}<p><Badge tone="info">Special service</Badge></p>{/if}
-				{#each slotKeys as k (k)}
+				{#if counted.length}
+					<p class="adm-meta">
+						{counted
+							.map(
+								(c) =>
+									`${c.part === 'day' ? '' : `${serviceName(c.part === 'trad' ? 'Traditional' : 'Contemporary')} `}${jobName(c.job)} ${c.filled} of ${c.needed}`
+							)
+							.join(', ')}
+					</p>
+				{/if}
+				{#each slotKeys.filter((k) => hasSeat(sel, k)) as k (k)}
 					{@const st = data.states[sel.id]?.[k]}
 					{@const gap = data.gaps[`${sel.id}:${k}`]}
 					{@const pick = edits.value(cellKey.slot(sel.id, k), sel.slots[k] ?? '')}
@@ -624,6 +655,10 @@
 						{/if}
 					</div>
 				{/each}
+
+				{#if data.canEdit}
+					<AddSeat date={sel.id} {day} desk={data.desk} />
+				{/if}
 
 				{#if !creativeDesk}
 					<h3>Standby, learning, away and note</h3>
