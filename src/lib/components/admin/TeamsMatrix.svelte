@@ -9,13 +9,15 @@
 	// "Sheet" mark; the section header says once that the Sheet changes those. Filter by team
 	// above the table. The person column tags "You" (a lead's own row) and "Not on the Roster"
 	// (so Alex and an Alex off the Roster are never mistaken). `onpreview` adds a Preview
-	// action on every row (admins): the page fills "What this person sees".
+	// action on every row (admins): the page fills "What this person sees". `onemails` adds an
+	// Emails action (a lead's email holds) and `held` marks rows with an email turned off.
 	import { Badge, Button, DataTable, Segmented, Sheet, Toolbar } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 	import type { TeamChip, TeamPersonRow } from '#lib/server/teams-screen.js';
 	import { onMount } from 'svelte';
 	import TeamCell from './TeamCell.svelte';
+	import { HOLD_WORDS, holdState } from '#lib/email-holds.js';
 
 	let {
 		rows,
@@ -23,6 +25,8 @@
 		levelPicker = false,
 		removable = () => true,
 		onpreview,
+		onemails,
+		held = {},
 		tagOffRoster = true,
 		caption = 'Who is on which team',
 		emptyWords = 'Nobody is on a team yet.'
@@ -36,6 +40,10 @@
 		removable?: (chip: TeamChip) => boolean;
 		/** Adds a Preview action to every row (admins): fills "What this person sees". */
 		onpreview?: (key: string) => void;
+		/** Adds an Emails action to every row: the page opens the person's email switches. */
+		onemails?: (row: TeamPersonRow) => void;
+		/** Live email holds by row key, for the row's badge. */
+		held?: Record<string, readonly string[]>;
 		/** Say "Not on the Roster" on rows of people who are not (admins only; a lead never sees it). */
 		tagOffRoster?: boolean;
 		caption?: string;
@@ -49,7 +57,11 @@
 	// A phone row says "Manage" when its Sheet has something to change (a stored team to take off,
 	// or a Preview), since the whole row is the way in and the Sheet is where Remove lives.
 	const manageable = (r: TeamPersonRow) =>
-		!!onpreview || r.teams.some((c) => c.stored && removable(c));
+		!!onpreview || !!onemails || r.teams.some((c) => c.stored && removable(c));
+	const holdWord = (r: TeamPersonRow) => {
+		const h = holdState(held[r.key] ?? []);
+		return h ? HOLD_WORDS[h] : '';
+	};
 	const chipOf = (r: TeamPersonRow, t: TeamId) => r.teams.find((c) => c.team === t);
 
 	const columns = $derived<Column<TeamPersonRow>[]>([
@@ -62,11 +74,11 @@
 			minWidth: '11rem',
 			phoneHide: (r) => !chipOf(r, t)
 		})),
-		...(onpreview
+		...(onpreview || onemails
 			? [
 					{
 						key: 'preview',
-						label: 'Preview',
+						label: onpreview ? 'Preview' : 'Emails',
 						type: 'actions',
 						role: 'hide'
 					} satisfies Column<TeamPersonRow>
@@ -104,6 +116,9 @@
 			<strong>{r.name}</strong>
 			{#if r.you}<Badge tone="info">You</Badge>{/if}
 			{#if tagOffRoster && !r.onRoster}<Badge>Not on the Roster</Badge>{/if}
+			{#if holdWord(r)}
+				<Badge tone="warn">{holdWord(r)}</Badge>
+			{/if}
 			{#if r.sub}<span class="sub">{r.sub}</span>{/if}
 			{#if manageable(r)}<span class="phone manage" aria-hidden="true">Manage</span>{/if}
 		</span>
@@ -162,9 +177,16 @@
 	toolbar={teams.length > 1 ? filters : undefined}
 >
 	{#snippet actions(r)}
-		<Button type="button" variant="quiet" onclick={() => onpreview?.(r.key)}>
-			Preview<span class="visually-hidden"> what {r.name} sees</span>
-		</Button>
+		{#if onemails}
+			<Button type="button" variant="quiet" icon="mail" onclick={() => onemails(r)}>
+				Emails<span class="visually-hidden"> for {r.name}</span>
+			</Button>
+		{/if}
+		{#if onpreview}
+			<Button type="button" variant="quiet" onclick={() => onpreview(r.key)}>
+				Preview<span class="visually-hidden"> what {r.name} sees</span>
+			</Button>
+		{/if}
 	{/snippet}
 	{#snippet empty()}
 		<p class="none">{filter === 'all' ? emptyWords : 'Nobody on that team yet.'}</p>
@@ -193,6 +215,19 @@
 					</li>
 				{/each}
 			</ul>
+			{#if onemails}
+				<Button
+					type="button"
+					variant="secondary"
+					icon="mail"
+					onclick={() => {
+						open = false;
+						onemails(active);
+					}}
+				>
+					Emails for {active.name}
+				</Button>
+			{/if}
 			{#if onpreview}
 				<Button
 					type="button"

@@ -3,8 +3,14 @@
 	// add and remove members only, never a lead and never another team. First names only. Members
 	// who come from the Sheet (the Training tab or the schedule) say so and have no button: they
 	// are changed in the Sheet. One lead element: the people on the team; the add form is the
-	// one primary action below it.
-	import { enhance } from '$app/forms';
+	// one primary action below it. Each person's Emails opens a sheet of switches: the lead turns
+	// off emails someone on their team should not get (docs/REFERENCE.md "Leader email holds").
+	import { deserialize, enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
+	import { toast } from '#lib/toast.svelte.js';
+	import EmailHolds from '#lib/components/admin/EmailHolds.svelte';
+	import type { HoldKind } from '#lib/email-holds.js';
+	import type { TeamPersonRow } from '#lib/server/teams-screen.js';
 	import {
 		Button,
 		Card,
@@ -12,7 +18,8 @@
 		Field,
 		FormLayout,
 		SectionHeader,
-		Segmented
+		Segmented,
+		Sheet
 	} from '#lib/components/ui/index.js';
 	import TeamPicker from '#lib/components/admin/TeamPicker.svelte';
 	import TeamsMatrix from '#lib/components/admin/TeamsMatrix.svelte';
@@ -54,6 +61,48 @@
 			busy = false;
 		};
 	};
+	// ---- Emails for one person: each switch saves at once, with Undo ----
+	let mailOpen = $state(false);
+	let mailKey = $state('');
+	const mailRow = $derived(data.teamRows.find((r) => r.key === mailKey));
+	let mailBusy = $state<string | null>(null);
+	const openEmails = (r: TeamPersonRow) => {
+		mailKey = r.key;
+		mailOpen = true;
+	};
+	async function holdChange(row: TeamPersonRow, kind: HoldKind, hold: boolean) {
+		mailBusy = kind;
+		try {
+			const body = new FormData();
+			body.set('who', row.key);
+			body.set('name', row.name);
+			body.set('kind', kind);
+			body.set('hold', hold ? 'on' : 'off');
+			const res = await fetch('?/emailHold', {
+				method: 'POST',
+				body,
+				headers: { 'x-sveltekit-action': 'true' }
+			});
+			const out = deserialize(await res.text());
+			const msg =
+				out.type === 'success' || out.type === 'failure'
+					? (out.data as { message?: string } | undefined)?.message
+					: undefined;
+			if (out.type !== 'success') throw new Error(msg ?? 'That did not work. Try again.');
+			await invalidateAll();
+			toast.show({
+				message: msg ?? 'Saved.',
+				tone: 'ok',
+				duration: 10000,
+				undo: () => holdChange(row, kind, !hold)
+			});
+		} catch (e) {
+			await invalidateAll();
+			toast.show({ message: (e as Error).message, tone: 'error' });
+		} finally {
+			mailBusy = null;
+		}
+	}
 	const names = $derived(data.teams.map((t) => TEAM_LABELS[t]).join(' and '));
 </script>
 
@@ -82,6 +131,8 @@
 			teams={data.teams}
 			removable={(c) => c.level === 'member'}
 			tagOffRoster={false}
+			onemails={openEmails}
+			held={data.holds}
 			emptyWords="Nobody is on your team yet. Add the first person below."
 		/>
 		{#if form?.message}
@@ -89,6 +140,26 @@
 				{form.message}
 			</p>
 		{/if}
+
+		<Sheet
+			bind:open={mailOpen}
+			title={mailRow ? `Emails for ${mailRow.name}` : 'Emails'}
+			closeLabel="Done"
+		>
+			{#if mailRow}
+				{@const r = mailRow}
+				<EmailHolds
+					who={r.name}
+					held={data.holds[r.key] ?? []}
+					kinds={data.holdKinds}
+					allowAll={data.allowAll[r.key] ?? false}
+					busy={mailBusy}
+					onchange={(kind, hold) => holdChange(r, kind, hold)}
+				/>
+			{:else}
+				<p class="adm-muted">They are not on your team any more.</p>
+			{/if}
+		</Sheet>
 
 		<Card title="Add a member">
 			<form method="POST" action="?/teamAdd" use:enhance={done}>
