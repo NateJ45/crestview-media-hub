@@ -1,6 +1,6 @@
 # Plan: services, jobs and places are data leaders change
 
-**Status: agreed 2026-12-14; steps 1 to 3 shipped 2026-12-14, step 4 next.** Each step updates this line when it ships.
+**Status: agreed 2026-12-14; steps 1 to 4 shipped 2026-12-14, step 5 next.** Each step updates this line when it ships.
 
 ## 1. The idea in plain words
 
@@ -117,6 +117,16 @@ jobs and how many, edited per team in Rota setup > Service types. New Sundays an
 open their jobs from it; dates already on the rota do not change. The rota still holds one person
 per column, so a higher number, or a job with no column, is stored and said so until step 4
 (docs/REFERENCE.md "Service types").
+
+**Shipped, step 4 (2026-12-14).** An \`assignments\` table (migration 0222): one row per job per
+service, filled from the six AV columns and read instead of them (docs/REFERENCE.md "AV rota in the
+hub"). Nothing on screen changed. The columns are kept in step both ways by database triggers for one
+release; the release after drops both. Before the deploy the migration ran on a copy of the live
+tables: 110 Sundays gave 660 rows, and the old and new reads matched on every one. Photo and Video
+already had their own rows and stayed there.
+
+Left for step 5: \`Slots\` taking any key, somewhere for extra seats in the \`services\` mirror and in the
+draft, and dropping the column triggers.
 
 Steps 1 to 3 are worth doing even if the rest waits: they make every label, room and job name
 editable without touching the rota's storage. Step 4 is the one hard move; after it, 5 to 9 are

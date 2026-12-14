@@ -366,6 +366,11 @@ export interface TableRestore {
 	rows: Row[];
 }
 
+/** Parents the schema does not declare as foreign keys. The day rows go in before their
+ *  assignment rows: a day's insert trigger makes rows of its own, which the backed-up ones then
+ *  replace, with their versions and times. */
+const ALSO_PARENTS: Record<string, string[]> = { assignments: ['av_sundays'] };
+
 /** Parents before the tables that point at them. */
 export function insertOrder<T extends { name: string; parents: string[] }>(tables: T[]): T[] {
 	const byName = new Map(tables.map((t) => [t.name, t]));
@@ -374,7 +379,7 @@ export function insertOrder<T extends { name: string; parents: string[] }>(table
 	const visit = (t: T) => {
 		if (done.has(t.name)) return;
 		done.add(t.name);
-		for (const p of t.parents) {
+		for (const p of [...t.parents, ...(ALSO_PARENTS[t.name] ?? [])]) {
 			const parent = byName.get(p);
 			if (parent) visit(parent);
 		}

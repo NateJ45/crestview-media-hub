@@ -7,6 +7,10 @@
 // snapshot (`overlayAv`) before the mirror is written, so no screen reads the tables directly.
 // Archive, never delete. Never a phone or Roster notes.
 //
+// Who is on which job is one `assignments` row per job per service (migration 0222). The six job
+// columns of `av_sundays` are a copy for one release, kept in step both ways by the database's own
+// triggers. Rows are read here and put under the old column names (`withSlots`).
+//
 // The Draft Rota (`av_draft`): `setDraftCell` and `applyDraft` are answered from it here and the
 // pull lays it over the snapshot (`overlayAvDraft`).
 //
@@ -299,21 +303,41 @@ export interface AvState {
 const strings = (r: Record<string, unknown>): Row =>
 	Object.fromEntries(Object.entries(r).map(([k, v]) => [k, text(v)]));
 
+/**
+ * Put each day's assignment rows under the six old column names (in place), which is what the rest
+ * of this file reads. A missing row reads as '' (someone is needed). While the columns are kept,
+ * a disagreement between the two is logged as a count, never a name.
+ */
+function withSlots(days: Row[], assigned: Row[]): Row[] {
+	const by = new Map(assigned.map((a) => [`${a.service_id}|${a.slot}`, a.person]));
+	let differs = 0;
+	for (const d of days) {
+		for (const k of SERVICE_SLOT_KEYS) {
+			const person = by.get(`${d.service_id}|${k}`) ?? '';
+			if (d[SLOT_COLUMNS[k]] !== undefined && d[SLOT_COLUMNS[k]] !== person) differs++;
+			d[SLOT_COLUMNS[k]] = person;
+		}
+	}
+	if (differs) console.warn(`[av] job columns and assignment rows differ in ${differs} cells`);
+	return days;
+}
+
 /** Every live row of the tables, for the overlay. Archived rows are left out. */
 export async function readAv(db: D1Database): Promise<AvState> {
-	const [sundays, people, training, setup, specials, types] = await db.batch(
+	const [sundays, people, training, setup, specials, types, assigned] = await db.batch(
 		[
 			`SELECT * FROM av_sundays WHERE archived_at IS NULL ORDER BY date, service_id`,
 			`SELECT * FROM av_people WHERE archived_at IS NULL ORDER BY changed_at, rota`,
 			`SELECT name, job, value FROM av_training WHERE archived_at IS NULL ORDER BY changed_at, name`,
 			`SELECT key, value FROM av_setup WHERE archived_at IS NULL`,
 			`SELECT * FROM av_specials WHERE archived_at IS NULL ORDER BY changed_at, service, when_text`,
-			`SELECT key, name FROM service_types`
+			`SELECT key, name FROM service_types`,
+			`SELECT service_id, slot, person FROM assignments`
 		].map((sql) => db.prepare(sql))
 	);
 	const rows = (r: D1Result) => (r.results as Record<string, unknown>[]).map(strings);
 	return {
-		sundays: new Map(rows(sundays).map((r) => [r.service_id, r])),
+		sundays: new Map(withSlots(rows(sundays), rows(assigned)).map((r) => [r.service_id, r])),
 		people: new Map(rows(people).map((r) => [r.rota, r])),
 		training: new Map(rows(training).map((r) => [`${r.name}|${r.job}`, r.value])),
 		setup: new Map(rows(setup).map((r) => [r.key, r.value])),
@@ -329,6 +353,7 @@ export async function avStamp(db: D1Database): Promise<string> {
 			`SELECT ${AV_AREAS.map(
 				(a) => `(SELECT count(*) || ':' || ifnull(max(changed_at), '') FROM ${AREAS[a].table})`
 			).join(` || '|' || `)} || '|' ||
+			(SELECT count(*) || ':' || ifnull(max(changed_at), '') FROM assignments) || '|' ||
 			(SELECT ifnull(max(changed_at), '') FROM service_types) AS stamp`
 		)
 		.first<{ stamp: string }>();
@@ -597,6 +622,7 @@ const busy = (): ActionResult => ({
 
 const isAvSlot = (k: string): k is ServiceSlotKey =>
 	(SERVICE_SLOT_KEYS as readonly string[]).includes(k);
+const SLOT_OF_COLUMN = new Map(SERVICE_SLOT_KEYS.map((k) => [SLOT_COLUMNS[k], k]));
 const isAvJob = (k: string): k is AvJob => (AV_JOBS as readonly string[]).includes(k);
 
 /**
@@ -683,15 +709,33 @@ async function guardedUpdate(
 	const keyCols = Object.keys(keys);
 	const n = keyCols.length;
 	const where = keyCols.map((k, i) => `${k} = ?${i + 1}`).join(' AND ');
-	const res = await c.db
+	// A Sunday's jobs are assignment rows, written under the day row's version.
+	const slotOf = area === 'sundays' ? SLOT_OF_COLUMN : new Map<string, ServiceSlotKey>();
+	const own = fields.filter((f) => !slotOf.has(f));
+	const update = c.db
 		.prepare(
-			`UPDATE ${a.table} SET ${fields.map((f, i) => `${f} = ?${n + 4 + i}`).join(', ')},
-			   version = version + 1, changed_at = ?${n + 2}, changed_by = ?${n + 3}
+			`UPDATE ${a.table} SET ${own.map((f, i) => `${f} = ?${n + 4 + i}, `).join('')}version = version + 1,
+			   changed_at = ?${n + 2}, changed_by = ?${n + 3}
 			 WHERE ${where} AND version = ?${n + 1} AND archived_at IS NULL`
 		)
-		.bind(...keyCols.map((k) => keys[k]), version, c.at, c.by, ...fields.map((f) => changes[f]))
-		.run();
-	if (!res.meta.changes) return false;
+		.bind(...keyCols.map((k) => keys[k]), version, c.at, c.by, ...own.map((f) => changes[f]));
+	// One batch, so one transaction: the jobs first, each only while the day is still as read, and
+	// the day's version last. All of it is written, or none.
+	const jobs = fields
+		.filter((f) => slotOf.has(f))
+		.map((f) =>
+			c.db
+				.prepare(
+					`INSERT INTO assignments (service_id, slot, person, changed_at, changed_by)
+					 SELECT ?1, ?3, ?4, ?5, ?6 WHERE EXISTS
+					   (SELECT 1 FROM av_sundays WHERE service_id = ?1 AND version = ?2 AND archived_at IS NULL)
+					 ON CONFLICT (service_id, slot) DO UPDATE SET person = excluded.person,
+					   version = version + 1, changed_at = excluded.changed_at, changed_by = excluded.changed_by`
+				)
+				.bind(keys.service_id, version, slotOf.get(f)!, changes[f], c.at, c.by)
+		);
+	const results = await c.db.batch([...jobs, update]);
+	if (!results[results.length - 1].meta.changes) return false;
 	const rowKey = keyCols.map((k) => keys[k]).join('|');
 	await c.db.batch(fields.map((f) => historyRow(c, area, rowKey, f, text(was[f]), changes[f])));
 	return true;
@@ -723,8 +767,17 @@ async function readOne(c: Ctx, sql: string, ...bind: string[]): Promise<Got> {
 		.first<Record<string, unknown>>();
 	return r ? { row: strings(r), version: Number(r.version) } : null;
 }
-const sundayRow = (c: Ctx, id: string) =>
-	readOne(c, `SELECT * FROM av_sundays WHERE service_id = ? AND archived_at IS NULL`, id);
+/** A live Sunday with its jobs, read together so the version matches them. */
+async function sundayRow(c: Ctx, id: string): Promise<Got> {
+	const [day, assigned] = await c.db.batch<Record<string, unknown>>([
+		c.db.prepare(`SELECT * FROM av_sundays WHERE service_id = ? AND archived_at IS NULL`).bind(id),
+		c.db.prepare(`SELECT service_id, slot, person FROM assignments WHERE service_id = ?`).bind(id)
+	]);
+	const r = day.results[0];
+	if (!r) return null;
+	const [row] = withSlots([strings(r)], assigned.results.map(strings));
+	return { row, version: Number(r.version) };
+}
 const personRow = (c: Ctx, rota: string) =>
 	readOne(c, `SELECT * FROM av_people WHERE rota = ? AND archived_at IS NULL`, rota);
 
@@ -1488,15 +1541,16 @@ export async function hubAvAction(
 /** The tables as the housekeeping plan reads them, taken-off Sundays included. The Creative rota
  *  flag (who also needs a Training row) is the mirror's. */
 export async function readAvHousekeeping(db: D1Database): Promise<HkState> {
-	const [state, all, trained, creative] = await Promise.all([
+	const [state, all, assigned, trained, creative] = await Promise.all([
 		readAv(db),
 		db.prepare(`SELECT * FROM av_sundays ORDER BY date, service_id`).all<Record<string, unknown>>(),
+		db.prepare(`SELECT service_id, slot, person FROM assignments`).all<Record<string, unknown>>(),
 		db.prepare(`SELECT DISTINCT name FROM av_training`).all<{ name: string }>(),
 		db.prepare(`SELECT rota FROM people WHERE creative_rota = 1`).all<{ rota: string }>()
 	]);
 	const flagged = new Set(creative.results.map((r) => r.rota));
 	return {
-		sundays: all.results.map(strings).map((r) => ({
+		sundays: withSlots(all.results.map(strings), assigned.results.map(strings)).map((r) => ({
 			id: r.service_id,
 			date: r.date,
 			special: r.special === '1',
