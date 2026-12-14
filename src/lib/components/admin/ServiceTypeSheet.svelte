@@ -162,7 +162,7 @@
 			}}
 		/>
 		{#if problem && problem.field !== 'name'}<Notice bad>{problem.message}</Notice>{/if}
-		<p class="quiet">
+		<p class="quiet lede">
 			Changes apply to dates made from now on. Dates already on the rota stay as they are.
 		</p>
 		<FieldGroup label="All teams">
@@ -257,5 +257,8 @@
 		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	.lede {
+		margin-bottom: var(--s-4);
 	}
 </style>
