@@ -80,7 +80,8 @@ async function known(db: D1Database): Promise<Known[]> {
 	};
 	for (const p of [...people].sort((a, b) => a.rota.localeCompare(b.rota)))
 		add(p.rota, shortLabel(p.rota));
-	for (const g of guests) add(g.key, g.name);
+	// Off the Roster: the whole name, for the leaders who manage the list (Nathan, 2026-12-14).
+	for (const g of guests) add(g.key, g.full ?? g.name);
 	// Two people with the same label get a number, so the picker is never ambiguous.
 	const seen = new Map<string, number>();
 	return out.map((k) => {

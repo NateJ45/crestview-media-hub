@@ -177,7 +177,7 @@ describe('This Sunday', () => {
 				 VALUES ('gina.choir@example.org', 'email', 'worship', 'member', 'grant', 'Pat', '2026-11-01', 'Gina Example')`
 			)
 			.run();
-		await join('Gina');
+		await join('Gina Example');
 		await run(at(addDays(sunday, -5)));
 		await run(thursday());
 		expect(weeks().map((m) => m.to[0])).toContain('gina.choir@example.org');

@@ -17,6 +17,7 @@ import {
 } from '#lib/teams.js';
 import { trainingRow } from '#lib/training-row.js';
 import { audit } from './db.js';
+import { ensureWorshipAccount } from './worship-accounts.js';
 
 export type TeamKind = 'rota' | 'email';
 export type TeamSource = 'grant' | 'seed' | 'migrated';
@@ -179,6 +180,10 @@ export async function addTeamMember(
 		team: input.team,
 		level: input.level
 	});
+	// Someone off the Roster on the Worship team gets their account now, so a leader can give them a
+	// band seat or choir place before they first sign in (worship-accounts.ts).
+	if (input.kind === 'email' && input.team === 'worship')
+		await ensureWorshipAccount(db, subject, name, now);
 	return { ok: true, member: toMember(row!) };
 }
 
