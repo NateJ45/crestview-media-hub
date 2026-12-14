@@ -13,7 +13,7 @@ import {
 	type Difference
 } from '#lib/away-dates.js';
 import type { ActionResult, Person } from '#lib/rota-types.js';
-import { SLOT_KEYS } from '#lib/rota-types.js';
+import { allSlots } from '#lib/slots.js';
 import { addAway, endAway, endedAway, liveAway, markSheet } from './away-store.js';
 import { audit, currentCopy, todayIso } from './db.js';
 import { callAction, type SheetEnv } from './sheet.js';
@@ -135,7 +135,9 @@ export async function awayDifferences(
 		.map((s) => ({
 			id: s.id,
 			date: s.date,
-			on: SLOT_KEYS.map((k) => s.slots[k] ?? '').filter(Boolean),
+			on: allSlots(s.slots)
+				.map((k) => s.slots[k] ?? '')
+				.filter(Boolean),
 			away: s.away
 		}));
 	const onRota = new Set(copy.people.map((p) => p.rota));

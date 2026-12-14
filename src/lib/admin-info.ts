@@ -1,8 +1,8 @@
 // Labels and keys the coordinator pages and their server code share.
 import { jobName, serviceName } from './catalog.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
-
-type SlotService = 'Traditional' | 'Contemporary' | 'Both services';
+import { parseSlot } from '#lib/slots.js';
+import { jobInfo } from '#lib/team.js';
 
 const training = (word: string, tone: string) => ({
 	word,
@@ -11,39 +11,39 @@ const training = (word: string, tone: string) => ({
 		return jobName(word);
 	}
 });
-const slot = (word: string, service: SlotService, short: string, tone: string) => ({
-	word,
-	service,
-	short,
-	tone,
-	get job() {
-		return jobName(word);
-	}
-});
+export interface SlotInfo {
+	/** The job's name today (the catalogue), with the seat number past the first: for people. */
+	job: string;
+	/** The stored word: what is saved and compared. */
+	word: string;
+	/** Photo and Video are whole-Sunday jobs: one person for both services. */
+	service: 'Traditional' | 'Contemporary' | 'Both services';
+	short: string;
+	tone: string;
+}
 
-/** What each Schedule column is, for labels and the job colour beside it. */
-export const SLOT_INFO: Record<
-	SlotKey,
-	{
-		/** The job's name today (the catalogue): for people to read. */
-		job: string;
-		/** The stored word: what is saved and compared. */
-		word: string;
-		/** Photo and Video are whole-Sunday jobs: one person for both services. */
-		service: 'Traditional' | 'Contemporary' | 'Both services';
-		short: string;
-		tone: string;
-	}
-> = {
-	tradStream: slot('Stream', 'Traditional', 'Trad', 'stream'),
-	tradSound: slot('Sound', 'Traditional', 'Trad', 'sound'),
-	tradPro: slot('ProPresenter', 'Traditional', 'Trad', 'pp'),
-	tradCamera: slot('Camera', 'Traditional', 'Trad', 'cam'),
-	contSound: slot('Sound', 'Contemporary', 'Contemp', 'sound'),
-	contPro: slot('ProPresenter', 'Contemporary', 'Contemp', 'pp'),
-	photo: slot('Photo', 'Both services', 'Both', 'photo'),
-	video: slot('Video', 'Both services', 'Both', 'video')
-};
+const SHORT = { Traditional: 'Trad', Contemporary: 'Contemp', 'Both services': 'Both' } as const;
+
+function slotInfo(key: string): SlotInfo | undefined {
+	const info = jobInfo(key);
+	const seat = parseSlot(key)?.seat ?? 1;
+	if (!info) return undefined;
+	return {
+		get job() {
+			return seat > 1 ? `${jobName(info.role)} ${seat}` : jobName(info.role);
+		},
+		word: info.role,
+		service: info.service,
+		short: SHORT[info.service],
+		tone: info.tone
+	};
+}
+
+/** What each seat is, for labels and the job colour beside it (any key, src/lib/slots.ts). */
+export const SLOT_INFO: Record<SlotKey, SlotInfo> = new Proxy({} as Record<string, SlotInfo>, {
+	get: (_, key) => (typeof key === 'string' ? slotInfo(key) : undefined),
+	has: (_, key) => typeof key === 'string' && !!parseSlot(key)
+}) as Record<SlotKey, SlotInfo>;
 
 /** "Both services" reads in a sentence as "both services": the service words for a job line. */
 export function serviceWords(service: string): string {
@@ -92,6 +92,7 @@ export const cellKey = {
 	learning: (id: string) => `learning:${id}`,
 	away: (id: string, person: string) => `away:${id}:${person}`,
 	training: (name: string, job: string) => `training:${name}:${job}`,
+	seat: (id: string, seat: string) => `seat:${id}:${seat}`,
 	/** A Draft Rota cell (contract 1.9): a service job, standby or learning. */
 	draft: (id: string, cell: string) => `draft:${id}:${cell}`
 };

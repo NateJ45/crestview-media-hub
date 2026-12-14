@@ -258,7 +258,7 @@
 				<dt>Beside you</dt>
 				<dd>
 					<ul class="people">
-						{#each beside as m (m.role)}
+						{#each beside as m, i (m.role + i)}
 							<li>
 								<Avatar name={m.name} size={40} />
 								<a href="/my/team?who={encodeURIComponent(m.name)}">{m.name}</a>

@@ -5,12 +5,8 @@ import { serviceName } from './catalog.js';
 import { pastLeavers } from '#lib/leavers.js';
 import { fits } from '#lib/rota-draft.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
-import {
-	NOT_NEEDED,
-	SERVICE_SLOT_KEYS,
-	type Person,
-	type ServiceSlotKey
-} from '#lib/rota-types.js';
+import { NOT_NEEDED, type Person, type ServiceSlotKey, type SlotKey } from '#lib/rota-types.js';
+import { serviceSlots, trainingJobOf } from '#lib/slots.js';
 import { planSpecials, timeIn, type YearlySpecial } from '#lib/special-services.js';
 
 export interface HkSunday {
@@ -20,7 +16,8 @@ export interface HkSunday {
 	note: string;
 	/** Taken off the rota: never added again, and not looked at. */
 	archived: boolean;
-	slots: Record<ServiceSlotKey, string>;
+	/** The six jobs, and any extra seat the date has. */
+	slots: Record<ServiceSlotKey, string> & Partial<Record<SlotKey, string>>;
 	away: string[];
 }
 
@@ -87,13 +84,6 @@ export function sundaysToAdd(rows: readonly HkSunday[], today: string): string[]
 }
 
 const EMAIL = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
-const JOB_KEY: Record<string, string> = {
-	Stream: 'stream',
-	Sound: 'sound',
-	ProPresenter: 'pro',
-	Camera: 'camera'
-};
-
 export function planHousekeeping(state: HkState, today: string): HkPlan {
 	const live = state.sundays.filter((r) => !r.archived);
 	const sundays = sundaysToAdd(state.sundays, today);
@@ -138,8 +128,8 @@ export function planHousekeeping(state: HkState, today: string): HkPlan {
 	let openJobs = 0;
 	for (const row of live.filter((r) => r.date >= today)) {
 		const unknown = (name: string) => names.set(`${row.date}|${name}`, { date: row.date, name });
-		for (const key of SERVICE_SLOT_KEYS) {
-			const name = row.slots[key];
+		for (const key of serviceSlots(row.slots)) {
+			const name = row.slots[key] ?? '';
 			if (name === NOT_NEEDED) continue;
 			if (!name) {
 				if (row.date < addDays(today, 28)) openJobs++;
@@ -151,10 +141,12 @@ export function planHousekeeping(state: HkState, today: string): HkPlan {
 				continue;
 			}
 			const info = SLOT_INFO[key];
-			const second = key.startsWith('cont');
+			// A whole-day seat is at both services: their services choice is not judged on it.
+			const wholeDay = info.service === 'Both services';
+			const second = info.service === 'Contemporary';
 			const service = state.serviceNames[second ? 1 : 0] || info.service;
-			const fit = fits(p.services, service);
-			const mark = (state.marks.get(`${p.full.trim()}|${JOB_KEY[info.word]}`) ?? '').trim();
+			const fit = wholeDay ? 'yes' : fits(p.services, service);
+			const mark = (state.marks.get(`${p.full.trim()}|${trainingJobOf(key)}`) ?? '').trim();
 			const why =
 				fit === 'backup'
 					? `${serviceName(service)} is only an emergency backup for them`

@@ -16,11 +16,23 @@
 //
 // `seedAv` and `seedAvDraft` fill the tables from a snapshot: only the dev and CI seed (sync.ts
 // `pullBase`) and tests call them, never a live pull.
-import { SERVICE_KEYS, openSlots, type ServiceKey } from '#lib/catalog.js';
+import { SERVICE_KEYS, jobRecord, type ServiceKey } from '#lib/catalog.js';
+import {
+	bySlot,
+	freeSeat,
+	isExtraSlot,
+	isSlotKey,
+	openSeats,
+	parseSlot,
+	serviceSlots,
+	trainingJobOf
+} from '#lib/slots.js';
 import { CATALOG_LIMITS, readTypeJobs } from './catalog.js';
 import {
 	NOT_NEEDED,
 	SERVICE_SLOT_KEYS,
+	type FixedSlotKey,
+	type CreativeSlotKey,
 	SLOT_COLUMNS,
 	type Action,
 	type ActionResult,
@@ -28,10 +40,13 @@ import {
 	type Person,
 	type Service,
 	type ServiceSlotKey,
+	type SlotKey,
 	type Snapshot,
 	type Training
 } from '#lib/rota-types.js';
-import { todayIso } from './db.js';
+import { slotTeam } from '#lib/rota-teams.js';
+import { pickList } from './creative-rota.js';
+import { listPeople, listTraining, todayIso } from './db.js';
 import type { HkPlan, HkState } from '#lib/rota-housekeeping.js';
 import { timeIn } from '#lib/special-services.js';
 
@@ -304,8 +319,9 @@ const strings = (r: Record<string, unknown>): Row =>
 	Object.fromEntries(Object.entries(r).map(([k, v]) => [k, text(v)]));
 
 /**
- * Put each day's assignment rows under the six old column names (in place), which is what the rest
- * of this file reads. A missing row reads as '' (someone is needed). While the columns are kept,
+ * Put each day's assignment rows on its row (in place), which is what the rest of this file reads:
+ * the six old jobs under their column names, every other seat under its slot key. A missing row
+ * reads as '' for an old job and is no seat at all for any other. While the columns are kept,
  * a disagreement between the two is logged as a count, never a name.
  */
 function withSlots(days: Row[], assigned: Row[]): Row[] {
@@ -319,6 +335,11 @@ function withSlots(days: Row[], assigned: Row[]): Row[] {
 		}
 	}
 	if (differs) console.warn(`[av] job columns and assignment rows differ in ${differs} cells`);
+	const byDay = new Map(days.map((d) => [d.service_id, d]));
+	for (const a of assigned) {
+		const d = byDay.get(a.service_id);
+		if (d && isExtraSlot(a.slot)) d[a.slot] = a.person;
+	}
 	return days;
 }
 
@@ -366,14 +387,17 @@ const trains = (mark: string | undefined) => /^train/i.test((mark ?? '').trim())
 
 type AvJob = (typeof AV_JOBS)[number];
 
-const JOB_OF: Record<ServiceSlotKey, AvJob> = {
-	tradStream: 'stream',
-	tradSound: 'sound',
-	tradPro: 'pro',
-	tradCamera: 'camera',
-	contSound: 'sound',
-	contPro: 'pro'
-};
+/** Every mark for one job, by full name: the four in `av_training`, Photo and Video in
+ *  `creative_marks`, a job added in the hub in `job_marks`. */
+async function marksFor(db: D1Database, job: string): Promise<Map<string, string>> {
+	const sql = (AV_JOBS as readonly string[]).includes(job)
+		? `SELECT name, value FROM av_training WHERE job = ? AND archived_at IS NULL`
+		: job === 'photo' || job === 'video'
+			? `SELECT name, value FROM creative_marks WHERE job = ?`
+			: `SELECT name, value FROM job_marks WHERE job = ?`;
+	const { results } = await db.prepare(sql).bind(job).all<{ name: string; value: string }>();
+	return new Map(results.map((r) => [r.name.trim(), r.value]));
+}
 
 /** The Sheet's Lists rule for an AV job's pick list: "—", then (Roster order) everyone On rota,
  *  not past their last Sunday, whose Training mark for that job is Training or Trained. */
@@ -450,6 +474,10 @@ function applySunday(s: Service, r: Row) {
 	if ((s.special ? '1' : '0') !== r.special) s.special = r.special === '1';
 	set(s, 'note', r.note, r.note);
 	for (const k of SERVICE_SLOT_KEYS) set(s.slots, k, r[SLOT_COLUMNS[k]], r[SLOT_COLUMNS[k]]);
+	// Every other seat the tables have; one the tables no longer have goes.
+	for (const k of Object.keys(s.slots) as SlotKey[])
+		if (isExtraSlot(k) && r[k] === undefined) delete s.slots[k];
+	for (const k of Object.keys(r).filter(isExtraSlot) as SlotKey[]) s.slots[k] = r[k];
 	set(s, 'standby', r.standby, r.standby);
 	set(s, 'learning', r.learning, r.learning);
 	if (text(s.placeId) !== text(r.place_id)) s.placeId = r.place_id || undefined;
@@ -598,7 +626,12 @@ export function overlayAv(snap: Snapshot, state: AvState, today: string): Snapsh
 	if (moved && snap.choices) {
 		snap.choices.slots = snap.choices.slots ?? {};
 		for (const k of SERVICE_SLOT_KEYS)
-			snap.choices.slots[k] = avPickList(snap.people, snap.training, JOB_OF[k], today);
+			snap.choices.slots[k] = avPickList(
+				snap.people,
+				snap.training,
+				trainingJobOf(k) as AvJob,
+				today
+			);
 	}
 	return snap;
 }
@@ -620,9 +653,14 @@ const busy = (): ActionResult => ({
 	message: 'The rota is busy, try again.'
 });
 
-const isAvSlot = (k: string): k is ServiceSlotKey =>
-	(SERVICE_SLOT_KEYS as readonly string[]).includes(k);
-const SLOT_OF_COLUMN = new Map(SERVICE_SLOT_KEYS.map((k) => [SLOT_COLUMNS[k], k]));
+/** A seat this file writes: every one but Photo and Video's own two (creative-rota.ts). */
+const isAvSlot = (k: string): k is SlotKey => isSlotKey(k) && k !== 'photo' && k !== 'video';
+/** Where a seat sits on a row read from the tables: the old column name, else the key. */
+const colOf = (k: string): string =>
+	(SERVICE_SLOT_KEYS as readonly string[]).includes(k) ? SLOT_COLUMNS[k as ServiceSlotKey] : k;
+const SLOT_OF_COLUMN = new Map<string, string>(SERVICE_SLOT_KEYS.map((k) => [SLOT_COLUMNS[k], k]));
+/** The seat a changed field means, or undefined for a field of the day row. */
+const slotOfField = (f: string) => SLOT_OF_COLUMN.get(f) ?? (isExtraSlot(f) ? f : undefined);
 const isAvJob = (k: string): k is AvJob => (AV_JOBS as readonly string[]).includes(k);
 
 /**
@@ -637,9 +675,11 @@ export function isAvAction(a: Action): boolean {
 		case 'setSlot':
 			return isAvSlot(a.slot);
 		case 'setTraining':
-			return isAvJob(a.job);
+			// Photo and Video's marks are creative-rota.ts's.
+			return a.job !== 'photo' && a.job !== 'video';
 		case 'setRosterField':
 			return a.field !== 'creativeRota';
+		case 'addSeat':
 		case 'setNote':
 		case 'setStandby':
 		case 'setLearning':
@@ -704,14 +744,17 @@ async function guardedUpdate(
 	changes: Row
 ): Promise<boolean> {
 	const a = AREAS[area];
-	const fields = Object.keys(changes).filter((f) => text(was[f]) !== changes[f]);
+	// A seat the row does not have yet is a change even when it is added empty.
+	const fields = Object.keys(changes).filter(
+		(f) => was[f] === undefined || text(was[f]) !== changes[f]
+	);
 	if (!fields.length) return true;
 	const keyCols = Object.keys(keys);
 	const n = keyCols.length;
 	const where = keyCols.map((k, i) => `${k} = ?${i + 1}`).join(' AND ');
 	// A Sunday's jobs are assignment rows, written under the day row's version.
-	const slotOf = area === 'sundays' ? SLOT_OF_COLUMN : new Map<string, ServiceSlotKey>();
-	const own = fields.filter((f) => !slotOf.has(f));
+	const slotOf = (f: string) => (area === 'sundays' ? slotOfField(f) : undefined);
+	const own = fields.filter((f) => !slotOf(f));
 	const update = c.db
 		.prepare(
 			`UPDATE ${a.table} SET ${own.map((f, i) => `${f} = ?${n + 4 + i}, `).join('')}version = version + 1,
@@ -722,7 +765,7 @@ async function guardedUpdate(
 	// One batch, so one transaction: the jobs first, each only while the day is still as read, and
 	// the day's version last. All of it is written, or none.
 	const jobs = fields
-		.filter((f) => slotOf.has(f))
+		.filter((f) => slotOf(f))
 		.map((f) =>
 			c.db
 				.prepare(
@@ -732,7 +775,7 @@ async function guardedUpdate(
 					 ON CONFLICT (service_id, slot) DO UPDATE SET person = excluded.person,
 					   version = version + 1, changed_at = excluded.changed_at, changed_by = excluded.changed_by`
 				)
-				.bind(keys.service_id, version, slotOf.get(f)!, changes[f], c.at, c.by)
+				.bind(keys.service_id, version, slotOf(f)!, changes[f], c.at, c.by)
 		);
 	const results = await c.db.batch([...jobs, update]);
 	if (!results[results.length - 1].meta.changes) return false;
@@ -791,17 +834,15 @@ async function livePeople(c: Ctx): Promise<Row[]> {
 const serving = (c: Ctx, p: Row) => p.status === ON_ROTA && (!p.until || p.until >= c.today);
 
 /** The Sheet's choices for a Schedule cell, worked out from the tables. */
-async function allowedFor(
-	c: Ctx,
-	cell: ServiceSlotKey | 'standby' | 'learning'
-): Promise<string[]> {
+async function allowedFor(c: Ctx, cell: string): Promise<string[]> {
 	const people = (await livePeople(c)).filter((p) => serving(c, p));
 	if (cell === 'standby' || cell === 'learning') return [NOT_NEEDED, ...people.map((p) => p.rota)];
-	const { results } = await c.db
-		.prepare(`SELECT name, value FROM av_training WHERE job = ? AND archived_at IS NULL`)
-		.bind(JOB_OF[cell])
-		.all<{ name: string; value: string }>();
-	const marks = new Map(results.map((r) => [r.name.trim(), r.value]));
+	if (slotTeam(cell) === 'creative') {
+		// A second Photo, or a Creative job added in the hub, follows Photo's rule, not the AV one.
+		const [all, marked] = await Promise.all([listPeople(c.db), listTraining(c.db)]);
+		return pickList(all, marked, trainingJobOf(cell) as CreativeSlotKey);
+	}
+	const marks = await marksFor(c.db, trainingJobOf(cell));
 	return [NOT_NEEDED, ...people.filter((p) => trains(marks.get(p.full.trim()))).map((p) => p.rota)];
 }
 
@@ -832,11 +873,11 @@ const sundayWrite = (c: Ctx, id: string) => (row: Row, v: number, ch: Row) =>
 async function setCell(
 	c: Ctx,
 	id: string,
-	cell: ServiceSlotKey | 'note' | 'standby' | 'learning',
+	cell: SlotKey | 'note' | 'standby' | 'learning',
 	raw: string,
 	expected: string | undefined
 ): Promise<ActionResult> {
-	const col = isAvSlot(cell) ? SLOT_COLUMNS[cell] : cell;
+	const col = isAvSlot(cell) ? colOf(cell) : cell;
 	const value = String(raw ?? '').trim();
 	if (cell === 'note') {
 		if (value.length > 300) return invalid('A note is at most 300 characters.');
@@ -845,9 +886,51 @@ async function setCell(
 	return retryRow(
 		() => sundayRow(c, id),
 		'That Sunday is not on the rota.',
-		(row) =>
-			expected !== undefined && expected.trim() !== row[col] ? stale(row[col]) : { [col]: value },
+		(row) => {
+			// Only a seat the date has can be filled; `addSeat` makes one.
+			if (row[col] === undefined) return notFound('That job is not on that date.');
+			return expected !== undefined && expected.trim() !== row[col]
+				? stale(row[col])
+				: { [col]: value };
+		},
 		sundayWrite(c, id)
+	);
+}
+
+/** One more seat of a job on one date: the lowest number it does not have, empty. */
+async function addSeatHub(
+	c: Ctx,
+	a: Extract<Action, { action: 'addSeat' }>
+): Promise<ActionResult> {
+	const job = jobRecord(a.job);
+	const known = await c.db
+		.prepare(`SELECT day_wide, retired_at FROM jobs WHERE key = ?`)
+		.bind(a.job)
+		.first<{ day_wide: number; retired_at: string | null }>();
+	if (!known || known.retired_at) return invalid('Pick a job from the list.');
+	const part = a.part;
+	if (!['trad', 'cont', 'day'].includes(part) || (part === 'day') !== Boolean(known.day_wide))
+		return invalid(
+			known.day_wide
+				? `${job?.name ?? 'That job'} is for the whole day.`
+				: 'Pick which service it is for.'
+		);
+	return retryRow(
+		() => sundayRow(c, a.id),
+		'That Sunday is not on the rota.',
+		(row) => {
+			const has = Object.fromEntries(
+				[...SERVICE_SLOT_KEYS, ...Object.keys(row).filter(isExtraSlot)].map((k) => [
+					k,
+					row[colOf(k)]
+				])
+			);
+			// Photo and Video's first seat lives with the Creative rota, so only extras are made here.
+			if (part === 'day') for (const k of ['photo', 'video']) has[k] = '';
+			const slot = freeSeat(has, part, a.job);
+			return slot ? { [colOf(slot)]: '' } : invalid('That is as many as one job can have.');
+		},
+		sundayWrite(c, a.id)
 	);
 }
 
@@ -868,9 +951,6 @@ async function setAwayHub(c: Ctx, a: Extract<Action, { action: 'setAway' }>) {
 	);
 }
 
-const bySlot = (x: string, y: string) =>
-	SERVICE_SLOT_KEYS.indexOf(x as ServiceSlotKey) - SERVICE_SLOT_KEYS.indexOf(y as ServiceSlotKey);
-
 /**
  * "I can't make it": clears the person's AV jobs on that row and adds them to Away, in one
  * guarded write. `expected` lists the jobs they hold (the Sheet's shape; Photo and Video are
@@ -887,11 +967,13 @@ async function cantMakeItHub(c: Ctx, a: Extract<Action, { action: 'cantMakeIt' }
 		() => sundayRow(c, a.id),
 		'That Sunday is not on the rota.',
 		(row) => {
-			const holds = SERVICE_SLOT_KEYS.filter((k) => row[SLOT_COLUMNS[k]] === a.by);
+			const holds = [...SERVICE_SLOT_KEYS, ...(Object.keys(row).filter(isExtraSlot) as SlotKey[])]
+				.sort(bySlot)
+				.filter((k) => row[colOf(k)] === a.by);
 			if (a.expected !== undefined && holds.join(',') !== jobs.join(','))
 				return stale(holds.join(','));
 			const out: Row = { away: awayText([...awayList(row.away), a.by]) };
-			for (const k of holds) out[SLOT_COLUMNS[k]] = '';
+			for (const k of holds) out[colOf(k)] = '';
 			return out;
 		},
 		sundayWrite(c, a.id)
@@ -928,7 +1010,8 @@ async function setTrainingHub(c: Ctx, a: Extract<Action, { action: 'setTraining'
 				.toLowerCase()
 	);
 	if (!value) return invalid('a mark is Trained, Training or Not trained');
-	const job = a.job as AvJob;
+	if (!isAvJob(a.job)) return setJobMark(c, a, value);
+	const job = a.job;
 	return retryRow(
 		() =>
 			readOne(
@@ -946,6 +1029,34 @@ async function setTrainingHub(c: Ctx, a: Extract<Action, { action: 'setTraining'
 		},
 		(row, v, ch) => guardedUpdate(c, 'training', { name: a.name, job }, v, row, ch)
 	);
+}
+
+/** A mark for a job added in the hub (`job_marks`): the row is made the first time it is set. */
+async function setJobMark(
+	c: Ctx,
+	a: Extract<Action, { action: 'setTraining' }>,
+	value: string
+): Promise<ActionResult> {
+	const known = await c.db.prepare(`SELECT 1 FROM jobs WHERE key = ?`).bind(a.job).first();
+	if (!known) return invalid('That job is not on the list.');
+	const full = a.name.trim();
+	if (!(await livePeople(c)).some((p) => p.full.trim() === full))
+		return notFound('That person is not on the Roster.');
+	const was = (await marksFor(c.db, a.job)).get(full) || NO_MARK;
+	if (a.expected !== undefined && (a.expected.trim() || NO_MARK) !== was) return stale(was);
+	if (was === value) return ok();
+	await c.db.batch([
+		c.db
+			.prepare(
+				`INSERT INTO job_marks (job, name, value, changed_at, changed_by)
+				 VALUES (?1, ?2, ?3, ?4, ?5)
+				 ON CONFLICT (job, name) DO UPDATE SET value = excluded.value,
+				   version = version + 1, changed_at = excluded.changed_at, changed_by = excluded.changed_by`
+			)
+			.bind(a.job, full, value, c.at, c.by),
+		historyRow(c, 'training', `${full}|${a.job}`, 'value', was, value)
+	]);
+	return ok();
 }
 
 /** Every job Not trained for a full name with no Training row (moving On rota, a new person). */
@@ -1082,7 +1193,7 @@ function newSunday(
 	id: string,
 	date: string,
 	note: string,
-	open: ReadonlySet<ServiceSlotKey>,
+	open: ReadonlySet<SlotKey>,
 	place: { id: string; other: string } = { id: '', other: '' }
 ): Row {
 	return {
@@ -1099,6 +1210,22 @@ function newSunday(
 		place_id: place.id,
 		place_other: place.other
 	};
+}
+
+/** The seats of a new date past the six columns, empty. After its day row is in. */
+async function insertSeats(c: Ctx, id: string, open: ReadonlySet<SlotKey>): Promise<void> {
+	const extra = [...open].filter(isExtraSlot).sort(bySlot);
+	if (!extra.length) return;
+	await c.db.batch(
+		extra.map((slot) =>
+			c.db
+				.prepare(
+					`INSERT INTO assignments (service_id, slot, person, changed_at, changed_by)
+					 VALUES (?1, ?2, '', ?3, ?4) ON CONFLICT (service_id, slot) DO NOTHING`
+				)
+				.bind(id, slot, c.at, c.by)
+		)
+	);
 }
 
 /**
@@ -1137,7 +1264,7 @@ async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpe
 		.all<{ service_id: string; note: string }>();
 	const ids = new Set(results.map((r) => r.service_id));
 	const notes = new Set(results.map((r) => r.note));
-	const open = openSlots(await readTypeJobs(c.db), a.type);
+	const open = openSeats(await readTypeJobs(c.db), a.type);
 	for (const time of times.length ? times : ['']) {
 		const note = time ? `${name}, ${time}` : name;
 		if (notes.has(note)) continue;
@@ -1146,6 +1273,7 @@ async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpe
 		while (ids.has(id)) id = `${a.date}#${++n}`;
 		const row = newSunday(id, a.date, note, open, place);
 		if (!(await insertRow(c, 'sundays', row, ['service_id']))) return busy();
+		await insertSeats(c, id, open);
 		ids.add(id);
 		notes.add(note);
 	}
@@ -1185,7 +1313,11 @@ async function applyDraftHub(c: Ctx, a: Extract<Action, { action: 'applyDraft' }
 			'That Sunday is not on the rota.',
 			(row) => {
 				const away = new Set(awayList(row.away));
-				const on = new Set(DRAFT_COLS.map((col) => row[col]).filter(Boolean));
+				const on = new Set(
+					[...DRAFT_COLS, ...Object.keys(row).filter(isExtraSlot)]
+						.map((col) => row[col])
+						.filter(Boolean)
+				);
 				const out: Row = {};
 				for (const col of DRAFT_COLS) {
 					const v = d[col] ?? '';
@@ -1375,9 +1507,11 @@ async function draftWrite(c: Ctx, id: string, version: number, was: Row, changes
  */
 async function setDraftCellHub(c: Ctx, a: Extract<Action, { action: 'setDraftCell' }>) {
 	const cell = a.slot as string;
-	if (!isAvSlot(cell) && cell !== 'standby' && cell !== 'learning')
+	// The draft holds the six columns only, never an extra seat.
+	const job = (SERVICE_SLOT_KEYS as readonly string[]).includes(cell);
+	if (!job && cell !== 'standby' && cell !== 'learning')
 		return invalid('That is not a cell the Draft Rota has.');
-	const col = isAvSlot(cell) ? SLOT_COLUMNS[cell] : cell;
+	const col = job ? SLOT_COLUMNS[cell as FixedSlotKey] : cell;
 	const id = String(a.id ?? '').trim();
 	if (!id) return invalid('id is required');
 	const value = String(a.value ?? '').trim();
@@ -1492,7 +1626,9 @@ export async function hubAvAction(
 	try {
 		switch (a.action) {
 			case 'setSlot':
-				return await setCell(c, a.id, a.slot as ServiceSlotKey, a.value, a.expected);
+				return await setCell(c, a.id, a.slot, a.value, a.expected);
+			case 'addSeat':
+				return await addSeatHub(c, a);
 			case 'setNote':
 				return await setCell(c, a.id, 'note', a.value, a.expected);
 			case 'setStandby':
@@ -1541,13 +1677,18 @@ export async function hubAvAction(
 /** The tables as the housekeeping plan reads them, taken-off Sundays included. The Creative rota
  *  flag (who also needs a Training row) is the mirror's. */
 export async function readAvHousekeeping(db: D1Database): Promise<HkState> {
-	const [state, all, assigned, trained, creative] = await Promise.all([
+	const [state, all, assigned, trained, creative, newMarks] = await Promise.all([
 		readAv(db),
 		db.prepare(`SELECT * FROM av_sundays ORDER BY date, service_id`).all<Record<string, unknown>>(),
 		db.prepare(`SELECT service_id, slot, person FROM assignments`).all<Record<string, unknown>>(),
 		db.prepare(`SELECT DISTINCT name FROM av_training`).all<{ name: string }>(),
-		db.prepare(`SELECT rota FROM people WHERE creative_rota = 1`).all<{ rota: string }>()
+		db.prepare(`SELECT rota FROM people WHERE creative_rota = 1`).all<{ rota: string }>(),
+		db
+			.prepare(`SELECT job, name, value FROM job_marks`)
+			.all<{ job: string; name: string; value: string }>()
 	]);
+	const marks = new Map(state.training);
+	for (const m of newMarks.results) marks.set(`${m.name}|${m.job}`, m.value);
 	const flagged = new Set(creative.results.map((r) => r.rota));
 	return {
 		sundays: withSlots(all.results.map(strings), assigned.results.map(strings)).map((r) => ({
@@ -1556,10 +1697,12 @@ export async function readAvHousekeeping(db: D1Database): Promise<HkState> {
 			special: r.special === '1',
 			note: r.note,
 			archived: !!r.archived_at,
-			slots: Object.fromEntries(SERVICE_SLOT_KEYS.map((k) => [k, r[SLOT_COLUMNS[k]]])) as Record<
-				ServiceSlotKey,
-				string
-			>,
+			slots: Object.fromEntries([
+				...SERVICE_SLOT_KEYS.map((k) => [k, r[SLOT_COLUMNS[k]]]),
+				...Object.keys(r)
+					.filter(isExtraSlot)
+					.map((k) => [k, r[k]])
+			]) as HkState['sundays'][number]['slots'],
 			away: awayList(r.away)
 		})),
 		people: [...state.people.values()].map((p) => ({
@@ -1572,7 +1715,7 @@ export async function readAvHousekeeping(db: D1Database): Promise<HkState> {
 			creative: flagged.has(p.rota)
 		})),
 		trainingNames: trained.results.map((r) => r.name),
-		marks: state.training,
+		marks,
 		specials: state.specials.map((s) => ({ name: s.service, when: s.when_text, times: s.times })),
 		serviceNames: [state.setup.get('service1Name') ?? '', state.setup.get('service2Name') ?? '']
 	};
@@ -1616,11 +1759,17 @@ export async function applyHousekeeping(
 
 	// Read once, and only when a date is to be made.
 	let typeJobs: ReturnType<typeof readTypeJobs> | undefined;
-	const open = async (type?: ServiceKey) => openSlots(await (typeJobs ??= readTypeJobs(db)), type);
+	const open = async (type?: ServiceKey) => openSeats(await (typeJobs ??= readTypeJobs(db)), type);
+	const addDate = async (row: Row, seats: ReadonlySet<SlotKey>) => {
+		if (!(await insertRow(c, 'sundays', row, ['service_id']))) return false;
+		await insertSeats(c, row.service_id, seats);
+		return true;
+	};
 	for (const date of plan.sundays)
-		await step('sundays', async () =>
-			insertRow(c, 'sundays', newSunday(date, date, '', await open()), ['service_id'])
-		);
+		await step('sundays', async () => {
+			const seats = await open();
+			return addDate(newSunday(date, date, '', seats), seats);
+		});
 	// Before any special row is added: the rows to fill are ones that were already there.
 	for (const t of plan.times)
 		await step('times', async () => {
@@ -1642,8 +1791,8 @@ export async function applyHousekeeping(
 			let id = s.date;
 			while (ids.has(id)) id = `${s.date}#${++n}`;
 			const type = s.service === undefined ? undefined : s.service === 0 ? 'trad' : 'cont';
-			const row = newSunday(id, s.date, s.note, await open(type));
-			return insertRow(c, 'sundays', row, ['service_id']);
+			const seats = await open(type);
+			return addDate(newSunday(id, s.date, s.note, seats), seats);
 		});
 	for (const rota of plan.leavers)
 		await step('leavers', async () => {

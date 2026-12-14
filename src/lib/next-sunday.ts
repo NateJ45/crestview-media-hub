@@ -3,7 +3,7 @@
 // never show more than the full rota does, with first names only, plus times and rooms.
 import { rotaDay } from '#lib/full-rota.js';
 import type { CreativeSlotKey, Service, Setup } from '#lib/rota-types.js';
-import { NOT_NEEDED } from '#lib/rota-types.js';
+import { isCreativeSlot, NOT_NEEDED } from '#lib/rota-types.js';
 import { serviceMinutes } from '#lib/service-status.js';
 import { jobRoom } from '#lib/catalog.js';
 import { serviceTime } from '#lib/team.js';
@@ -72,7 +72,13 @@ export function nextSunday(
 					time: whole ? null : serviceTime(setup, service, d.date, d.special),
 					room: jobRoom(service, d),
 					jobs: d.jobs
-						.filter((j) => j.service === service && j.name !== NOT_NEEDED && !(whole && !j.name))
+						.filter(
+							(j) =>
+								j.service === service &&
+								j.name !== NOT_NEEDED &&
+								// An empty Photo or Video is nobody doing it; any other empty seat is needed.
+								!(whole && !j.name && isCreativeSlot(j.key))
+						)
 						.map((j) => ({ job: j.job, tone: j.tone, name: short(j.name), mine: j.mine }))
 				};
 			})

@@ -1,7 +1,8 @@
 // Shared by the team area's server loads and its pages: what each Schedule job cell means,
 // service times, and date words. Pure, no bindings.
-import { jobName } from '#lib/catalog.js';
-import type { Service, Setup, SlotKey } from '#lib/rota-types.js';
+import { jobName, jobRecord } from '#lib/catalog.js';
+import type { FixedSlotKey, Service, Setup, SlotKey } from '#lib/rota-types.js';
+import { allSlots, parseSlot } from '#lib/slots.js';
 import { serviceWords } from '#lib/admin-info.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import type { TeamId } from '#lib/teams.js';
@@ -16,12 +17,13 @@ export type JobTone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 export interface JobInfo {
 	slot: SlotKey;
 	service: JobService;
-	/** The job's name as the Checklists tab and the Sheet write it. */
-	role: 'Stream' | 'Sound' | 'ProPresenter' | 'Camera' | 'Photo' | 'Video';
+	/** The job's stored word (as the Checklists tab writes it), or a new job's key. Show it with
+	 *  `jobName`. */
+	role: string;
 	tone: JobTone;
 }
 
-export const JOBS: Record<SlotKey, JobInfo> = {
+const FIXED_JOBS: Record<FixedSlotKey, JobInfo> = {
 	tradStream: { slot: 'tradStream', service: 'Traditional', role: 'Stream', tone: 'stream' },
 	tradSound: { slot: 'tradSound', service: 'Traditional', role: 'Sound', tone: 'sound' },
 	tradPro: { slot: 'tradPro', service: 'Traditional', role: 'ProPresenter', tone: 'pp' },
@@ -31,6 +33,39 @@ export const JOBS: Record<SlotKey, JobInfo> = {
 	photo: { slot: 'photo', service: 'Both services', role: 'Photo', tone: 'photo' },
 	video: { slot: 'video', service: 'Both services', role: 'Video', tone: 'video' }
 };
+
+const STORED_ROLE: Record<string, string> = {
+	stream: 'Stream',
+	sound: 'Sound',
+	pro: 'ProPresenter',
+	camera: 'Camera',
+	photo: 'Photo',
+	video: 'Video'
+};
+
+const PART_SERVICE = { trad: 'Traditional', cont: 'Contemporary', day: 'Both services' } as const;
+
+/** What any seat is: the old eight as written above, every other worked out from its key. */
+export function jobInfo(slot: string): JobInfo | undefined {
+	if (Object.hasOwn(FIXED_JOBS, slot)) return FIXED_JOBS[slot as FixedSlotKey];
+	const s = parseSlot(slot);
+	if (!s) return undefined;
+	return {
+		slot: s.slot,
+		service: PART_SERVICE[s.part],
+		role: STORED_ROLE[s.job] ?? s.job,
+		tone: jobRecord(s.job)?.hue ?? 'cam'
+	};
+}
+
+/**
+ * `JOBS[slot]` for any seat key. Listing it (`Object.keys`) gives only the eight old keys: code
+ * that means "every seat of a row" asks `allSlots(row.slots)` (src/lib/slots.ts).
+ */
+export const JOBS: Record<SlotKey, JobInfo> = new Proxy(FIXED_JOBS as Record<string, JobInfo>, {
+	get: (fixed, key) => (typeof key === 'string' ? (fixed[key] ?? jobInfo(key)) : undefined),
+	has: (fixed, key) => typeof key === 'string' && (key in fixed || !!parseSlot(key))
+});
 
 /** The three areas of the signed-in hub, in sidebar order. */
 export const NAV_SECTIONS = [
@@ -983,9 +1018,11 @@ export function rowLabel(s: Pick<Service, 'special' | 'note' | 'date'>): string 
 	return s.special && s.note ? s.note : '';
 }
 
-/** The jobs `rota` holds on a row, in Sheet order. */
+/** The jobs `rota` holds on a row, in rota order. */
 export function jobsOf(s: Pick<Service, 'slots'>, rota: string): JobInfo[] {
-	return (Object.keys(JOBS) as SlotKey[]).filter((k) => s.slots[k] === rota).map((k) => JOBS[k]);
+	return allSlots(s.slots)
+		.filter((k) => s.slots[k] === rota)
+		.map((k) => JOBS[k]);
 }
 
 /** "ProPresenter, Traditional" / "Sound, Contemporary and Camera, Traditional". */

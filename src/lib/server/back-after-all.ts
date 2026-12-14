@@ -12,13 +12,12 @@
 import { jobName } from '#lib/catalog.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import { JOBS, dayDate, jobWords, longDate } from '#lib/team.js';
+import { isSlotKey } from '#lib/slots.js';
 import { storeConfirmation, heldSlots } from './confirmations.js';
 import { audit, getMeta, getService, listPeople } from './db.js';
 import { coordinatorNames } from './newcomer.js';
 import { callAction } from './sheet.js';
 import { refusalWords, setAway, type Deps, type Outcome } from './team-actions.js';
-
-const isSlot = (v: string): v is SlotKey => v in JOBS;
 
 /** The jobs this person handed back on a row and has not taken back, latest decline per job. */
 async function handedBack(db: D1Database, rota: string, serviceId: string): Promise<SlotKey[]> {
@@ -31,7 +30,7 @@ async function handedBack(db: D1Database, rota: string, serviceId: string): Prom
 	const latest = new Map<string, string | null>();
 	for (const r of results) latest.set(r.slot, r.returned_at);
 	return [...latest]
-		.filter(([slot, back]) => !back && isSlot(slot))
+		.filter(([slot, back]) => !back && isSlotKey(slot))
 		.map(([slot]) => slot as SlotKey);
 }
 
@@ -169,7 +168,7 @@ export async function backForQueue(
 		.bind(since, today)
 		.all<{ person: string; slot: string; date: string }>();
 	return results
-		.filter((r) => isSlot(r.slot))
+		.filter((r) => isSlotKey(r.slot))
 		.map((r) => ({
 			person: r.person,
 			date: r.date,

@@ -119,12 +119,6 @@ export const slotFor = (type: ServiceKey, job: string): ServiceSlotKey | null =>
 export const needOf = (list: readonly TypeJob[], type: ServiceKey, job: string): number =>
 	list.find((x) => x.type === type && x.job === job)?.need ?? 0;
 
-/** The rota columns a new date of this type opens; no type: every type's. */
-export function openSlots(list: readonly TypeJob[], type?: ServiceKey): Set<ServiceSlotKey> {
-	const wanted = list.filter((x) => x.need >= 1 && (!type || x.type === type));
-	return new Set(wanted.flatMap((x) => slotFor(x.type, x.job) ?? []));
-}
-
 export interface Catalog {
 	/** In the leaders' order, retired ones included (old rows still name them). */
 	places: Place[];

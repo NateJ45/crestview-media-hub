@@ -3,7 +3,8 @@
 // calls, each with `expected` set to the current holder, `by` = the coordinator. If either is
 // refused neither is left applied. App-owned tables, nothing deleted, nobody emailed. The person
 // acting is always the signed-in rota name, never a form field. The rules are in #lib/swaps.js.
-import { SLOT_KEYS, type Service, type Setup, type SlotKey } from '#lib/rota-types.js';
+import type { Service, Setup, SlotKey } from '#lib/rota-types.js';
+import { isSlotKey, slotsHeld } from '#lib/slots.js';
 import { slotTeam } from '#lib/rota-teams.js';
 import type { LeaderTeam } from '#lib/capabilities.js';
 import {
@@ -88,8 +89,6 @@ const toSwap = (r: Row): Swap => ({
 export type Outcome = { ok: boolean; message: string };
 const yes = (message: string): Outcome => ({ ok: true, message });
 const no = (message: string): Outcome => ({ ok: false, message });
-
-const isSlotKey = (v: string): v is SlotKey => (SLOT_KEYS as readonly string[]).includes(v);
 
 /** The rota as swaps read it: the rows from today, with "already over" by the church clock. */
 export async function swapFacts(
@@ -687,7 +686,7 @@ export async function swapPage(
 	await expireSwaps(db, now);
 	const facts = await swapFacts(db, today, now);
 	const row: Service | undefined = facts.rows.find((r) => r.id === serviceId);
-	const mine = row && !facts.over!(row, rota) ? SLOT_KEYS.filter((k) => row.slots[k] === rota) : [];
+	const mine = row && !facts.over!(row, rota) ? slotsHeld(row.slots, rota) : [];
 	const jobs = [];
 	for (const slot of mine) {
 		jobs.push({

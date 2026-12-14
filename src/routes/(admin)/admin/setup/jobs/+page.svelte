@@ -14,5 +14,7 @@
 	catalog={data.catalog}
 	mine={data.mine}
 	canBand={data.canBand}
+	people={data.people}
+	marks={data.marks}
 	flash={form as { ok?: boolean; message?: string } | null}
 />

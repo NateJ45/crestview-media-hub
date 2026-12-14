@@ -1,14 +1,16 @@
 // Write side of the coordinator area. Every change goes to the Sheet as a contract
 // action (docs/sheet-contract.md) with `expected` where the contract has it; D1 is
 // only refreshed afterwards from the Sheet, never written directly.
+import { DRAFT_CELLS, type Action, type DraftCell, type SlotKey } from '#lib/rota-types.js';
 import {
-	DRAFT_CELLS,
-	SLOT_KEYS,
-	type Action,
-	type DraftCell,
-	type SlotKey
-} from '#lib/rota-types.js';
-import { SLOT_INFO, cellKey, isSheetTrainingJob, shown } from '#lib/admin-info.js';
+	SLOT_INFO,
+	cellKey,
+	isSheetTrainingJob,
+	shown,
+	type SheetTrainingJob
+} from '#lib/admin-info.js';
+import { catalog, onSundayRota } from '#lib/catalog.js';
+import { isSlotKey } from '#lib/slots.js';
 import { hubSetDay, sheetAnswer } from './away-dates.js';
 import { audit, getMeta, getService } from './db.js';
 import { callAction, type SheetEnv } from './sheet.js';
@@ -21,7 +23,9 @@ export const EDIT_KINDS = [
 	'learning',
 	'away',
 	'training',
-	'draft'
+	'draft',
+	// One more seat on one date (`addSeat`).
+	'seat'
 ] as const;
 export type EditKind = (typeof EDIT_KINDS)[number];
 
@@ -122,7 +126,10 @@ function refusal(
 					: 'Someone changed this while you were choosing.'
 			} It now says "${now}". Your choice is still showing: save it again to replace theirs, or use theirs.`;
 		case 'invalid':
-			return 'That value is not allowed here. Pick one from the list.';
+			// Adding a seat says why in its own words; a cell only says to pick from the list.
+			return kind === 'seat' && fallback
+				? fallback
+				: 'That value is not allowed here. Pick one from the list.';
 		case 'forbidden':
 			return fallback?.includes('fixture')
 				? 'This copy of the hub has no rota to save to, so nothing was saved.'
@@ -170,17 +177,35 @@ export function parseEdit(
 		const job = text(f, 'job');
 		const key = cellKey.training(name, job);
 		// Photo and Video go to the Sheet only when its Training tab has those columns (contract 1.7).
-		if (!name || !isSheetTrainingJob(job, extraTrainingJobs)) {
+		// A job added in the hub has its own marks (`job_marks`), whatever the Sheet lists.
+		const added = !onSundayRota(job) && catalog().jobs.some((j) => j.key === job);
+		if (!name || !(added || isSheetTrainingJob(job, extraTrainingJobs))) {
 			return bad('That training mark is not one the rota has.', key);
 		}
 		return {
-			action: { action: 'setTraining', by, name, job, value, expected },
+			action: {
+				action: 'setTraining',
+				by,
+				name,
+				job: job as SheetTrainingJob,
+				value,
+				expected
+			},
 			key,
 			value
 		};
 	}
 
 	if (!id) return bad('That row is missing its date.', kind);
+	if (kind === 'seat') {
+		const seat = text(f, 'seat');
+		const [part, job] = seat.split(' ');
+		const key = cellKey.seat(id, seat);
+		if (!(part === 'trad' || part === 'cont' || part === 'day') || !job) {
+			return bad('Pick a job from the list.', key);
+		}
+		return { action: { action: 'addSeat', by, id, part, job }, key, value: seat };
+	}
 	if (kind === 'draft') {
 		const slot = text(f, 'slot');
 		const key = cellKey.draft(id, slot);
@@ -196,11 +221,11 @@ export function parseEdit(
 	if (kind === 'slot') {
 		const slot = text(f, 'slot');
 		const key = cellKey.slot(id, slot);
-		if (!(SLOT_KEYS as readonly string[]).includes(slot)) {
+		if (!isSlotKey(slot)) {
 			return bad('That job is not one the Schedule has.', key);
 		}
 		return {
-			action: { action: 'setSlot', by, id, slot: slot as SlotKey, value, expected },
+			action: { action: 'setSlot', by, id, slot, value, expected },
 			key,
 			value
 		};

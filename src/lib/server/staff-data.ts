@@ -1,7 +1,8 @@
 // The church-staff overview (/admin/staff): a calm, read-only summary for the pastors.
 // Rota names of the people serving are shown (first names, as on the printed rota); never
 // an email, a phone number, an away date or who cannot make it. Counts only for enquiries.
-import { NOT_NEEDED, SERVICE_SLOT_KEYS, type Service, type SlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED, type Service, type SlotKey } from '#lib/rota-types.js';
+import { serviceSlots } from '#lib/slots.js';
 import { SLOT_INFO, sheetTrainingJobs } from '#lib/admin-info.js';
 import { onAnyRota } from '#lib/rota-teams.js';
 import { serviceDayFor } from '#lib/service-day.js';
@@ -34,9 +35,9 @@ export interface StaffWeek {
 /** Every job slot one service row needs, with who and how ready. "Can't make it" = open. */
 export function staffSlots(row: Service, states: ReturnType<typeof slotStates>): StaffSlot[] {
 	const out: StaffSlot[] = [];
-	// The six service jobs: the church overview is about what each service needs. Photo and Video
+	// The service seats: the church overview is about what each service needs. Photo and Video
 	// are whole-Sunday extras and never a gap.
-	for (const k of SERVICE_SLOT_KEYS) {
+	for (const k of serviceSlots(row.slots)) {
 		if (row.slots[k] === NOT_NEEDED) continue;
 		const st = states[k];
 		const info = SLOT_INFO[k];
@@ -60,8 +61,8 @@ export function staffWeeks(services: Service[]): StaffWeek[] {
 			out.push(w);
 		}
 		w.special ||= s.special;
-		// The six service jobs: Photo and Video are never needed or open.
-		for (const k of SERVICE_SLOT_KEYS) {
+		// The service seats: Photo and Video are never needed or open.
+		for (const k of serviceSlots(s.slots)) {
 			const v = s.slots[k];
 			if (v === NOT_NEEDED) continue;
 			w.needed++;

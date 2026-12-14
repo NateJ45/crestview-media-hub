@@ -20,7 +20,8 @@ import { areaLabel } from '#lib/wiki/types.js';
 import { addDays, comingSunday, dateWords, shortDay } from '#lib/search/dates.js';
 import type { SearchIndex, SearchItem, SearchNow } from '#lib/search/types.js';
 import { voiceOn } from './search/voice.js';
-import { NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED, isCreativeSlot } from '#lib/rota-types.js';
+import { allSlots } from '#lib/slots.js';
 import { serviceWords } from '#lib/admin-info.js';
 import { serviceDayFor } from '#lib/service-day.js';
 import {
@@ -275,8 +276,6 @@ const videosSource: SearchSource = {
 	}
 };
 
-const SLOT_WORDS = (Object.keys(JOBS) as SlotKey[]).map((k) => [k, JOBS[k]] as const);
-
 /** Coordinators: every row in the next eight weeks, with who is on each job. */
 const sundaysSource: SearchSource = {
 	name: 'sundays',
@@ -284,11 +283,12 @@ const sundaysSource: SearchSource = {
 	async load(db, viewer) {
 		const rows = await servicesInRange(db, viewer.today, addDays(viewer.today, WEEKS * 7 - 1));
 		return rows.map((s) => {
-			const who = SLOT_WORDS.filter(([k]) => s.slots[k] && s.slots[k] !== NOT_NEEDED).map(
-				([k, j]) => `${jobName(j.role)}, ${serviceWords(j.service)}: ${s.slots[k]}`
-			);
+			const seats = allSlots(s.slots);
+			const who = seats
+				.filter((k) => s.slots[k] && s.slots[k] !== NOT_NEEDED)
+				.map((k) => `${jobName(JOBS[k].role)}, ${serviceWords(JOBS[k].service)}: ${s.slots[k]}`);
 			// An empty Photo or Video is nobody doing it, not an open job.
-			const open = SLOT_WORDS.filter(([k]) => !isCreativeSlot(k) && !s.slots[k]).length;
+			const open = seats.filter((k) => !isCreativeSlot(k) && !s.slots[k]).length;
 			return {
 				kind: 'sunday' as const,
 				key: `sunday:${s.id}`,

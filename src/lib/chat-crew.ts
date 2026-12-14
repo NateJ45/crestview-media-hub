@@ -6,14 +6,8 @@
 // Never here: who said "I can't make it", a time compared by hand, a name beyond the crew's own
 // slots. Server side: src/lib/server/chat-crew.ts (reads the mirror, never a chat table).
 import { roomOf, serviceName, jobName } from './catalog.js';
-import {
-	CREATIVE_SLOT_KEYS,
-	NOT_NEEDED,
-	SERVICE_SLOT_KEYS,
-	type ServiceSlotKey,
-	type SlotKey,
-	type Slots
-} from '#lib/rota-types.js';
+import { NOT_NEEDED, type SlotKey, type Slots } from '#lib/rota-types.js';
+import { allSlots, serviceSlots } from '#lib/slots.js';
 import { JOBS, dayDate, shortDate, type JobTone, type ServiceName } from '#lib/team.js';
 import type { CrewPhase } from '#lib/service-day.js';
 
@@ -34,9 +28,16 @@ export function parseCrewRoom(id: string): { date: string; service: ServiceName 
 	return m ? { date: m[1], service: SERVICE_OF[m[2] as CrewService] } : null;
 }
 
-/** The six service jobs that belong to one service (only these can be open). */
-export function serviceJobs(service: ServiceName): ServiceSlotKey[] {
-	return SERVICE_SLOT_KEYS.filter((k) => JOBS[k].service === service);
+/** The seats that belong to one service (only these can be open): the old six, then extras. */
+export function serviceJobs(service: ServiceName, slots: Partial<Slots> = {}): SlotKey[] {
+	return serviceSlots(slots).filter((k) => JOBS[k].service === service);
+}
+
+/** A service's seats, then the date's (Photo, Video and any other seat for both services). */
+export function crewSlots(slots: Slots, service: ServiceName): SlotKey[] {
+	return allSlots(slots).filter(
+		(k) => JOBS[k].service === service || JOBS[k].service === 'Both services'
+	);
 }
 
 /** Someone actually holds this slot (not empty, not "not needed"). */
@@ -47,9 +48,8 @@ const held = (v: string | undefined): v is string => !!v && v.trim() !== '' && v
  * services). Photo and Video may be missing from an older snapshot: read as nobody.
  */
 export function crewOf(slots: Slots, service: ServiceName): string[] {
-	const keys: SlotKey[] = [...serviceJobs(service), ...CREATIVE_SLOT_KEYS];
 	const out = new Set<string>();
-	for (const k of keys) {
+	for (const k of crewSlots(slots, service)) {
 		const v = slots[k];
 		if (held(v)) out.add(v.trim());
 	}
@@ -58,7 +58,7 @@ export function crewOf(slots: Slots, service: ServiceName): string[] {
 
 /** One calm system line in a crew room. Names nobody: not who dropped out, not who took it. */
 export interface CoverLine {
-	slot: ServiceSlotKey;
+	slot: SlotKey;
 	state: 'open' | 'covered';
 	/** "Camera", "Sound", "ProPresenter", "Stream". */
 	job: string;
@@ -66,8 +66,8 @@ export interface CoverLine {
 	words: string;
 }
 
-const jobWord = (k: ServiceSlotKey) => jobName(JOBS[k].role);
-const lowerJob = (k: ServiceSlotKey) =>
+const jobWord = (k: SlotKey) => jobName(JOBS[k].role);
+const lowerJob = (k: SlotKey) =>
 	jobWord(k) === 'ProPresenter' ? 'ProPresenter' : jobWord(k).toLowerCase();
 
 /** "on Sunday", or the weekday for a service on another day. */
@@ -87,7 +87,7 @@ export function coverLines(
 	handedBack: ReadonlySet<string>
 ): CoverLine[] {
 	const out: CoverLine[] = [];
-	for (const k of serviceJobs(service)) {
+	for (const k of serviceJobs(service, slots)) {
 		const v = slots[k];
 		const base = { slot: k, job: jobWord(k), tone: JOBS[k].tone };
 		if (v === '') {

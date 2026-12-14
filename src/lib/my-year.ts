@@ -5,7 +5,8 @@
 // (Christmas Eve counts for you, and is not counted for people who are not on it). You are "on" a day when your rota
 // name is in any of its six job cells; two jobs that day still count once, and standing by or
 // learning do not count. Days before today you were on are "served", today and later "ahead".
-import { NOT_NEEDED, SLOT_KEYS, type Service } from '#lib/rota-types.js';
+import { NOT_NEEDED, type Service } from '#lib/rota-types.js';
+import { bySlot, slotsHeld } from '#lib/slots.js';
 import { JOBS, type JobTone } from '#lib/team.js';
 
 export type YearState = 'served' | 'ahead' | 'away' | 'off';
@@ -63,8 +64,7 @@ export function myYear(rows: Row[], rota: string, today: string, maxPerMonth?: s
 	const prefix = `${year}-`;
 	const byDate = new Map<string, Row[]>();
 	const name = rota.trim();
-	const isOn = (r: Row) =>
-		!!name && name !== NOT_NEEDED && SLOT_KEYS.some((k) => (r.slots[k] ?? '') === name);
+	const isOn = (r: Row) => !!name && name !== NOT_NEEDED && slotsHeld(r.slots, name).length > 0;
 	for (const r of rows) {
 		const date = r.date.slice(0, 10);
 		// A special service is a day only for the people on it.
@@ -73,15 +73,10 @@ export function myYear(rows: Row[], rota: string, today: string, maxPerMonth?: s
 	}
 	const days: YearDay[] = [...byDate.keys()].sort().map((date) => {
 		const day = byDate.get(date)!;
-		const on =
-			!!name &&
-			name !== NOT_NEEDED &&
-			day.some((r) => SLOT_KEYS.some((k) => (r.slots[k] ?? '') === name));
+		const on = day.some(isOn);
 		const away = !!name && day.some((r) => r.away.includes(name));
 		const state: YearState = on ? (date < today ? 'served' : 'ahead') : away ? 'away' : 'off';
-		const slot = on
-			? SLOT_KEYS.find((k) => day.some((r) => (r.slots[k] ?? '') === name))
-			: undefined;
+		const slot = on ? day.flatMap((r) => slotsHeld(r.slots, name)).sort(bySlot)[0] : undefined;
 		return slot ? { date, state, job: JOBS[slot].tone } : { date, state };
 	});
 

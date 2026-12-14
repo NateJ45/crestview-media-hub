@@ -10,7 +10,7 @@ import type { AnyRole, LeaderTeam } from '#lib/capabilities.js';
 import { slotTeam } from '#lib/rota-teams.js';
 import { ADMIN_WEEKS, scheduleData } from '#lib/server/admin-data.js';
 import { gapActions } from '#lib/server/gap-actions.js';
-import { editActions } from '#lib/server/admin-route.js';
+import { cellTeam, editActions } from '#lib/server/admin-route.js';
 import { supervisionFor } from '#lib/server/minors.js';
 import { withSupervision } from '#lib/server/cover-cascade-view.js';
 import { cascadeOn } from '#lib/server/hub-settings.js';
@@ -57,13 +57,13 @@ export const deskDeps = (rota: string) => ({
 	refresh: () => requestPull(env, true, rota)
 });
 
-const AV_KINDS = ['slot', 'note', 'standby', 'learning', 'away'] as const;
+const AV_KINDS = ['slot', 'note', 'standby', 'learning', 'away', 'seat'] as const;
 
-/** One desk's actions: the AV Schedule's five edit kinds and the cover list, or Creative's slot
+/** One desk's actions: the AV Schedule's edit kinds and the cover list, or Creative's slot
  *  and cover list (any other cell refused on the server). */
 export function scheduleActions(desk: LeaderTeam = 'av') {
 	return {
-		...editActions(desk === 'av' ? AV_KINDS : ['slot'], deskDeps, desk),
+		...editActions(desk === 'av' ? AV_KINDS : ['slot', 'seat'], deskDeps, desk),
 		...gapActions(deskDeps, desk)
 	};
 }
@@ -83,11 +83,11 @@ export function bothDesksActions() {
 	const out: Record<string, (e: RequestEvent) => Promise<unknown>> = {};
 	for (const name of Object.keys(av)) {
 		out[name] = async (event) => {
-			const slot = (await event.request.clone().formData()).get('slot');
-			const pick =
-				typeof slot === 'string' && slotTeam(slot) === 'creative' && creative[name]
-					? creative[name]
-					: av[name];
+			const form = await event.request.clone().formData();
+			const slot = form.get('slot');
+			const desk =
+				typeof slot === 'string' ? slotTeam(slot) : name === 'seat' ? cellTeam('seat', form) : 'av';
+			const pick = desk === 'creative' && creative[name] ? creative[name] : av[name];
 			return pick(event);
 		};
 	}

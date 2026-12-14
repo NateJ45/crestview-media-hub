@@ -5,7 +5,7 @@
 import { addDays, getMeta, sundaysFor, todayIso } from './db.js';
 import { loadPublicSunday } from './public-sunday.js';
 import { bearerMatches } from './sync.js';
-import { serviceTime } from '#lib/team.js';
+import { JOBS, serviceTime } from '#lib/team.js';
 import {
 	LIVE_MINUTES,
 	churchTimeToUtc,
@@ -31,9 +31,8 @@ const WINDOW_DAYS = 7;
 
 /** Which service a slot belongs to; Photo and Video cover the whole Sunday (earliest service). */
 function serviceForSlot(slot: SlotKey): 'Traditional' | 'Contemporary' | null {
-	if (slot.startsWith('trad')) return 'Traditional';
-	if (slot.startsWith('cont')) return 'Contemporary';
-	return null;
+	const { service } = JOBS[slot];
+	return service === 'Both services' ? null : service;
 }
 
 /** 12-hour Sheet time ("9:30", "1:00") to a 24-hour "HH:MM" on the church's clock. */

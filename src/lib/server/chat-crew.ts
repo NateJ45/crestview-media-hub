@@ -126,7 +126,7 @@ export async function crewRoomsNow(db: D1Database, now = new Date()): Promise<Cr
  * "covered" by itself. Names nobody.
  */
 export async function crewCoverLines(db: D1Database, f: CrewFacts): Promise<CoverLine[]> {
-	const keys = serviceJobs(f.service);
+	const keys = serviceJobs(f.service, f.slots);
 	const { results } = await db
 		.prepare(
 			`SELECT DISTINCT slot FROM declines

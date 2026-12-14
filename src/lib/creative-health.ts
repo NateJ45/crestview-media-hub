@@ -2,17 +2,12 @@
 // desk"): each Creative rota person's Photo and Video load and the bench for each job, through the
 // AV rota health's own definitions (rota-health.ts: `paceOf`, `shortChance`, `awayRate`,
 // `onRotaFrom`'s "until" rule). Pure. Own team only; no contacts, no away dates by name.
-import {
-	CREATIVE_SLOT_KEYS,
-	NOT_NEEDED,
-	type Person,
-	type Service,
-	type Training
-} from '#lib/rota-types.js';
+import { NOT_NEEDED, type Person, type Service, type Training } from '#lib/rota-types.js';
 import { TRAINING_INFO } from '#lib/admin-info.js';
 import { awayRate, paceOf, shortChance, type Pace } from '#lib/rota-health.js';
 import { trainingRow } from '#lib/training-row.js';
-import { CREATIVE_TRAINING_JOBS } from '#lib/rota-teams.js';
+import { CREATIVE_TRAINING_JOBS, slotTeam } from '#lib/rota-teams.js';
+import { allSlots, trainingJobOf } from '#lib/slots.js';
 
 export interface CreativeLoad {
 	rota: string;
@@ -72,14 +67,15 @@ export function creativeHealth(
 	const byPerson = new Map<string, { past: string[]; ahead: number }>();
 	const covered = new Map<string, Set<string>>();
 	for (const s of services) {
-		for (const k of CREATIVE_SLOT_KEYS) {
+		for (const k of allSlots(s.slots).filter((x) => slotTeam(x) === 'creative')) {
 			const v = s.slots[k];
+			const job = trainingJobOf(k);
 			if (!holds(v)) continue;
 			const rec = byPerson.get(v!) ?? { past: [], ahead: 0 };
 			if (s.date >= today) rec.ahead++;
 			else if (s.date >= since) {
 				rec.past.push(s.date);
-				covered.set(k, (covered.get(k) ?? new Set()).add(s.date));
+				covered.set(job, (covered.get(job) ?? new Set()).add(s.date));
 			}
 			byPerson.set(v!, rec);
 		}

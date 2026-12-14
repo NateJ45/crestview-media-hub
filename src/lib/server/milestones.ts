@@ -24,7 +24,7 @@ export async function milestonesComing(
 ): Promise<ComingMilestone[]> {
 	const { results } = await db
 		.prepare(
-			`SELECT date, ${SLOT_COLUMNS.join(', ')} FROM services WHERE special = 0 ORDER BY date`
+			`SELECT date, ${SLOT_COLUMNS.join(', ')}, seats FROM services WHERE special = 0 ORDER BY date`
 		)
 		.all<Record<string, string>>();
 	const served = new Map<string, Set<string>>();
@@ -32,9 +32,10 @@ export async function milestonesComing(
 	const nextPeople = new Set<string>();
 	for (const r of results) {
 		const day = String(r.date).slice(0, 10);
-		const names = SLOT_COLUMNS.map((c) => (r[c] ?? '').trim()).filter(
-			(n) => n && n !== '—' && n !== '-'
-		);
+		const extra = Object.values(JSON.parse(r.seats || '{}') as Record<string, string>);
+		const names = [...SLOT_COLUMNS.map((c) => r[c] ?? ''), ...extra]
+			.map((n) => n.trim())
+			.filter((n) => n && n !== '—' && n !== '-');
 		if (day < today) {
 			for (const n of names) {
 				if (!served.has(n)) served.set(n, new Set());

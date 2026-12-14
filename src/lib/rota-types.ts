@@ -25,14 +25,18 @@ export type CreativeSlotKey = (typeof CREATIVE_SLOT_KEYS)[number];
 
 /** Every slot key: the six service jobs, then Photo and Video. */
 export const SLOT_KEYS = [...SERVICE_SLOT_KEYS, ...CREATIVE_SLOT_KEYS] as const;
-export type SlotKey = ServiceSlotKey | CreativeSlotKey;
+/** The eight keys that have been here all along. */
+export type FixedSlotKey = ServiceSlotKey | CreativeSlotKey;
+/** Any other seat (src/lib/slots.ts): a second camera, a new job, a job added to one date. */
+export type SeatKey = `${'trad' | 'cont' | 'day'}:${string}:${number}`;
+export type SlotKey = FixedSlotKey | SeatKey;
 
 export function isCreativeSlot(k: string): k is CreativeSlotKey {
 	return (CREATIVE_SLOT_KEYS as readonly string[]).includes(k);
 }
 
 /** D1 column for each slot key. */
-export const SLOT_COLUMNS: Record<SlotKey, string> = {
+export const SLOT_COLUMNS: Record<FixedSlotKey, string> = {
 	tradStream: 'trad_stream',
 	tradSound: 'trad_sound',
 	tradPro: 'trad_pro',
@@ -46,8 +50,10 @@ export const SLOT_COLUMNS: Record<SlotKey, string> = {
 /** A slot holding this is not needed that day; '' means someone is needed. */
 export const NOT_NEEDED = '—';
 
-/** The six service jobs always; Photo and Video only when the Sheet has those columns. */
-export type Slots = Record<ServiceSlotKey, string> & Partial<Record<CreativeSlotKey, string>>;
+/** The six service jobs always; Photo, Video and any other seat only when the date has them. */
+export type Slots = Record<ServiceSlotKey, string> &
+	Partial<Record<CreativeSlotKey, string>> &
+	Partial<Record<SeatKey, string>>;
 
 export interface SetupService {
 	/** Which service this is, whatever it is called; absent on a copy never renamed. */
@@ -118,6 +124,8 @@ export interface Training {
 	photo?: string;
 	video?: string;
 	note: string;
+	/** Marks for jobs added in the hub, by job key (`job_marks`). */
+	[job: string]: string | undefined;
 }
 
 export interface Checklist {
@@ -202,6 +210,8 @@ export type SheetTrainingJobKey = 'camera' | 'sound' | 'pro' | 'stream' | 'photo
 /** Actions the app may send to the Sheet (POST payloads). */
 export type Action =
 	| { action: 'setSlot'; by: string; id: string; slot: SlotKey; value: string; expected?: string }
+	/** One more seat of a job on one date (`day` = one person for the whole date). */
+	| { action: 'addSeat'; by: string; id: string; part: 'trad' | 'cont' | 'day'; job: string }
 	| { action: 'setNote'; by: string; id: string; value: string; expected?: string }
 	| { action: 'setStandby'; by: string; id: string; value: string; expected?: string }
 	| { action: 'setLearning'; by: string; id: string; value: string; expected?: string }

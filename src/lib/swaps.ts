@@ -1,15 +1,10 @@
 // Volunteer swaps (docs/REFERENCE.md "Swaps"): the rules for trading one person's job for another's, and
 // the words for them. Pure, no bindings, tested in swaps.spec.ts. A swap changes nothing on the
 // rota by itself: a coordinator approves it (src/lib/server/swaps.ts).
-import {
-	SLOT_KEYS,
-	type Person,
-	type Service,
-	type SlotKey,
-	type Training
-} from '#lib/rota-types.js';
-import { SLOT_INFO, type TrainingJob } from '#lib/admin-info.js';
+import type { Person, Service, SlotKey, Training } from '#lib/rota-types.js';
+import { SLOT_INFO } from '#lib/admin-info.js';
 import { onRotaFor, slotTeam } from '#lib/rota-teams.js';
+import { allSlots, slotsHeld, trainingJobOf } from '#lib/slots.js';
 
 export type SwapStatus =
 	| 'open'
@@ -42,17 +37,6 @@ export interface RotaFacts {
 	over?: (row: Service, person: string) => boolean;
 }
 
-const JOB_OF: Record<SlotKey, TrainingJob> = {
-	tradStream: 'stream',
-	tradSound: 'sound',
-	tradPro: 'pro',
-	tradCamera: 'camera',
-	contSound: 'sound',
-	contPro: 'pro',
-	photo: 'photo',
-	video: 'video'
-};
-
 export type Level = 'Trained' | 'Training';
 
 /** Their Training tab level for the slot's job, null when they are neither. */
@@ -61,7 +45,7 @@ export function levelFor(facts: RotaFacts, name: string, slot: SlotKey): Level |
 	if (!p) return null;
 	const row =
 		facts.training.find((t) => t.name === p.full) ?? facts.training.find((t) => t.name === p.rota);
-	const level = row?.[JOB_OF[slot]];
+	const level = row?.[trainingJobOf(slot)];
 	return level === 'Trained' || level === 'Training' ? level : null;
 }
 
@@ -74,7 +58,7 @@ export function clashes(a: SlotKey, b: SlotKey): boolean {
 
 /** Would `person` be in two places on `row` if they took `take` after giving up `give`? */
 function doubled(row: Service, person: string, take: SlotKey, give: SlotKey | null): boolean {
-	return SLOT_KEYS.some(
+	return allSlots(row.slots).some(
 		(k) => k !== take && k !== give && row.slots[k] === person && clashes(k, take)
 	);
 }
@@ -117,7 +101,7 @@ export function tradeProblem(facts: RotaFacts, give: Seat, want: Seat): TradePro
 	if (facts.over?.(a, give.person) || facts.over?.(b, want.person)) return 'past';
 	if (a.slots[give.slot] !== give.person || b.slots[want.slot] !== want.person) return 'moved';
 	// One team's jobs for the same team's (rota-teams.ts): Photo and Video swap only with each
-	// other, between people on the Creative rota; the six AV jobs between people On rota.
+	// other, between people on the Creative rota; the AV jobs between people On rota.
 	if (slotTeam(give.slot) !== slotTeam(want.slot)) return 'other-team';
 	for (const name of [give.person, want.person]) {
 		const p = facts.people.find((x) => x.rota === name);
@@ -159,8 +143,7 @@ export function partners(facts: RotaFacts, give: Seat): Partner[] {
 		if (!level || row.away.includes(p.rota)) continue;
 		const seats: Partner['seats'] = [];
 		for (const r of facts.rows)
-			for (const slot of SLOT_KEYS) {
-				if (r.slots[slot] !== p.rota) continue;
+			for (const slot of slotsHeld(r.slots, p.rota)) {
 				if (!tradeProblem(facts, give, { person: p.rota, serviceId: r.id, slot }))
 					seats.push({ serviceId: r.id, date: r.date, slot });
 			}

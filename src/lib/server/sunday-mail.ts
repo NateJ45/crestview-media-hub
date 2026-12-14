@@ -4,7 +4,8 @@
 import { fillTokens, paragraphs } from '#lib/email-templates.js';
 import type { Service } from '#lib/rota-types.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
-import { SLOT_KEYS, type SlotKey } from '#lib/rota-types.js';
+import type { SlotKey } from '#lib/rota-types.js';
+import { isSlotKey } from '#lib/slots.js';
 import { jobsOf, longDate } from '#lib/team.js';
 import { signAskToken } from './ask-link.js';
 import { addDays, getMeta, listChecklists, servicesInRange } from './db.js';
@@ -160,8 +161,7 @@ async function rotaChanges(run: Run): Promise<number> {
 	return sent;
 }
 
-const slotJob = (slot: string) =>
-	(SLOT_KEYS as readonly string[]).includes(slot) ? SLOT_INFO[slot as SlotKey].job : 'a job';
+const slotJob = (slot: string) => (isSlotKey(slot) ? SLOT_INFO[slot].job : 'a job');
 
 async function coverAsks(run: Run, secret: string): Promise<number> {
 	const { db, now } = run;

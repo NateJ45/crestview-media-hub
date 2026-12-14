@@ -3,7 +3,8 @@
 // paired with the first job on the row they are Training in whose holder is not also learning it.
 // Pure but for `traineesFor`. A partner appears by first name only (it is the reader's own Sunday).
 import { serviceName, jobName } from '#lib/catalog.js';
-import { SERVICE_SLOT_KEYS, type Service } from '#lib/rota-types.js';
+import type { Service } from '#lib/rota-types.js';
+import { serviceSlots } from '#lib/slots.js';
 import { JOBS, serviceTime } from '#lib/team.js';
 import type { Setup } from '#lib/rota-types.js';
 import { listPeople, listTraining } from './db.js';
@@ -11,6 +12,8 @@ import { listPeople, listTraining } from './db.js';
 const key = (s: string) => s.trim().toLowerCase();
 const NONE = '—';
 const FIELD = { Camera: 'camera', Sound: 'sound', ProPresenter: 'pro', Stream: 'stream' } as const;
+/** Training row fields that are not a job added in the hub (those are keyed by job key). */
+const NOT_ADDED = new Set(['name', 'note', 'camera', 'sound', 'pro', 'stream', 'photo', 'video']);
 
 /** "Sam, Pat" to lower-cased names. A long dash means nobody. */
 export const namesIn = (cell: string): string[] =>
@@ -29,6 +32,9 @@ export async function traineesFor(db: D1Database): Promise<Set<string>> {
 		if (!t) continue;
 		for (const [role, field] of Object.entries(FIELD))
 			if (key(t[field] ?? '') === 'training') out.add(`${key(p.rota)}|${role}`);
+		// A job added in the hub: its stored role word is its key.
+		for (const [job, level] of Object.entries(t))
+			if (!NOT_ADDED.has(job) && key(level ?? '') === 'training') out.add(`${key(p.rota)}|${job}`);
 	}
 	return out;
 }
@@ -45,7 +51,8 @@ export function learningLine(
 		const time = serviceTime(setup, service, row.date, row.special);
 		return `${serviceName(service)} service${time ? ` at ${time}` : ''}`;
 	};
-	for (const k of SERVICE_SLOT_KEYS) {
+	const seats = serviceSlots(row.slots);
+	for (const k of seats) {
 		const holder = (row.slots[k] ?? '').trim();
 		const { role, service } = JOBS[k];
 		if (!holder || holder === NONE || key(holder) === key(rota)) continue;
@@ -53,7 +60,7 @@ export function learningLine(
 		if (learning(rota, role) && !learning(holder, role))
 			return `${at(service)}: learning ${jobName(role)} with ${holder.split(/\s+/)[0]}`;
 	}
-	const first = SERVICE_SLOT_KEYS.find((k) => (row.slots[k] ?? '').trim() !== NONE);
+	const first = seats.find((k) => (row.slots[k] ?? '').trim() !== NONE);
 	const service = first ? JOBS[first].service : 'Traditional';
 	return `${at(service === 'Contemporary' ? 'Contemporary' : 'Traditional')}: learning with the team`;
 }
@@ -70,7 +77,7 @@ export function jobHolderLines(
 	const still = [...new Set(roles.filter((r) => trainees.has(`${key(rota)}|${r}`)))];
 	if (still.length)
 		out.push(
-			`You are still learning ${still.join(' and ')}. Please arrive a little early, so an experienced person can help you.`
+			`You are still learning ${still.map(jobName).join(' and ')}. Please arrive a little early, so an experienced person can help you.`
 		);
 	if (namesIn(row.learning).includes(key(rota)))
 		out.push(`You are also down as learning: ${learningLine(row, rota, trainees, setup)}.`);

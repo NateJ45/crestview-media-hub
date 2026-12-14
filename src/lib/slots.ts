@@ -1,0 +1,187 @@
+// Seats (docs/FLEXIBLE-SERVICES-PLAN.md step 5): who can be on the rota is no longer the six fixed
+// jobs. A slot key is the permanent id of one seat on one date. The six old keys (tradStream ...
+// contPro) and Photo and Video stay as they are, and each means seat 1 of its job. Every other seat
+// is `<part>:<job key>:<number>`: `trad:camera:2`, `cont:<new job>:1`, `day:photo:2`.
+// A date has a seat only when it has a row for it: '' is needed, a name is filled, '—' is not
+// needed (a legacy seat still shows, an extra seat is hidden). Pure, no bindings.
+import { catalog, jobRecord, type ServiceKey, type TypeJob } from './catalog.js';
+import {
+	CREATIVE_SLOT_KEYS,
+	isCreativeSlot,
+	NOT_NEEDED,
+	SERVICE_SLOT_KEYS,
+	SLOT_KEYS,
+	type FixedSlotKey,
+	type SeatKey,
+	type ServiceSlotKey,
+	type SlotKey,
+	type Slots
+} from './rota-types.js';
+
+/** Which service a seat belongs to; `day` is one person for the whole date. */
+export type SeatPart = ServiceKey | 'day';
+
+/** Seats of one job on one date or type. */
+export const SEAT_MAX = 9;
+
+export interface SeatInfo {
+	slot: SlotKey;
+	part: SeatPart;
+	/** The job's permanent key in the catalogue (`sound`, `pro`, or a new job's id). */
+	job: string;
+	seat: number;
+}
+
+const FIXED: Record<FixedSlotKey, readonly [SeatPart, string]> = {
+	tradStream: ['trad', 'stream'],
+	tradSound: ['trad', 'sound'],
+	tradPro: ['trad', 'pro'],
+	tradCamera: ['trad', 'camera'],
+	contSound: ['cont', 'sound'],
+	contPro: ['cont', 'pro'],
+	photo: ['day', 'photo'],
+	video: ['day', 'video']
+};
+
+const isFixed = (k: string): k is FixedSlotKey => Object.hasOwn(FIXED, k);
+
+const SEAT = /^(trad|cont|day):([A-Za-z0-9_-]{1,40}):([1-9])$/;
+
+/** The key of seat `seat` of a job: the old key where that pair had one, else `part:job:seat`. */
+export function slotKeyFor(part: SeatPart, job: string, seat = 1): SlotKey {
+	if (seat === 1)
+		for (const k of SLOT_KEYS) {
+			if (FIXED[k][0] === part && FIXED[k][1] === job) return k;
+		}
+	return `${part}:${job}:${seat}` as SeatKey;
+}
+
+/** What a key means, or null when it is not a seat. A second spelling of an old key is refused. */
+export function parseSlot(key: string): SeatInfo | null {
+	if (isFixed(key)) return { slot: key, part: FIXED[key][0], job: FIXED[key][1], seat: 1 };
+	const m = SEAT.exec(key);
+	if (!m) return null;
+	const [, part, job, n] = m;
+	const seat = Number(n);
+	if (slotKeyFor(part as SeatPart, job, seat) !== key) return null;
+	return { slot: key as SlotKey, part: part as SeatPart, job, seat };
+}
+
+export const isSlotKey = (v: unknown): v is SlotKey => typeof v === 'string' && !!parseSlot(v);
+
+/** A seat written `part:job:seat`, so not one of the eight old keys. */
+export const isExtraSlot = (k: string): boolean => !isFixed(k) && !!parseSlot(k);
+
+/** The team whose job a seat is (`av` when the job is unknown). */
+export function slotTeam(key: string): 'av' | 'creative' {
+	const s = parseSlot(key);
+	return s && jobRecord(s.job)?.team === 'creative' ? 'creative' : 'av';
+}
+
+/** The job key a seat is trained against. */
+export const trainingJobOf = (key: string): string => parseSlot(key)?.job ?? key;
+
+/**
+ * An empty seat that means "someone is needed". Photo and Video never do (an empty one is just
+ * nobody doing it); every other seat does, a second Photo included.
+ */
+export const isGap = (key: string, value: string | undefined): boolean =>
+	value === '' && !isCreativeSlot(key);
+
+const PART_ORDER: Record<SeatPart, number> = { trad: 0, cont: 1, day: 2 };
+
+/** The old column order first (Stream, Sound, ProPresenter, Camera), then the catalogue's order. */
+function jobRank(job: string): number {
+	const old = ['stream', 'sound', 'pro', 'camera', 'photo', 'video'].indexOf(job);
+	if (old >= 0) return old;
+	const at = catalog().jobs.findIndex((j) => j.key === job);
+	return 6 + (at < 0 ? 999 : at);
+}
+
+/** Order for any list of seats: service, then job, then seat number. */
+export function bySlot(a: string, b: string): number {
+	const x = parseSlot(a);
+	const y = parseSlot(b);
+	if (!x || !y) return x ? -1 : y ? 1 : a.localeCompare(b);
+	return (
+		PART_ORDER[x.part] - PART_ORDER[y.part] ||
+		jobRank(x.job) - jobRank(y.job) ||
+		x.job.localeCompare(y.job) ||
+		x.seat - y.seat
+	);
+}
+
+type SlotsLike = Partial<Record<SlotKey, string>> | Slots;
+
+/** The extra seats a row has (not one marked not needed), in order. */
+export function extraSlots(slots: SlotsLike): SlotKey[] {
+	return (Object.keys(slots) as SlotKey[])
+		.filter((k) => isExtraSlot(k) && (slots as Record<string, string>)[k] !== NOT_NEEDED)
+		.sort(bySlot);
+}
+
+/** The seats at a service (or added to the date): the old six, then the extras, in order. */
+export function serviceSlots(slots: SlotsLike): SlotKey[] {
+	return [...SERVICE_SLOT_KEYS, ...extraSlots(slots)].sort(bySlot);
+}
+
+/** Every seat of a row, Photo and Video included. */
+export function allSlots(slots: SlotsLike): SlotKey[] {
+	return [...SERVICE_SLOT_KEYS, ...CREATIVE_SLOT_KEYS, ...extraSlots(slots)].sort(bySlot);
+}
+
+/** The columns a board of several rows needs: the old six, then any extra seat one of them has. */
+export function boardSlots(rows: readonly { slots: SlotsLike }[]): SlotKey[] {
+	const all = new Set<SlotKey>(SERVICE_SLOT_KEYS);
+	for (const r of rows) for (const k of extraSlots(r.slots)) all.add(k);
+	return [...all].sort(bySlot);
+}
+
+/** The seats a person holds on a row. */
+export const slotsHeld = (slots: SlotsLike, rota: string): SlotKey[] =>
+	rota ? allSlots(slots).filter((k) => (slots as Record<string, string>)[k] === rota) : [];
+
+/** Every seat a new date of this type opens; no type: every type's. */
+export function openSeats(list: readonly TypeJob[], type?: ServiceKey): Set<SlotKey> {
+	const out = new Set<SlotKey>();
+	for (const x of list) {
+		if (type && x.type !== type) continue;
+		for (let n = 1; n <= Math.min(x.need, SEAT_MAX); n++) out.add(slotKeyFor(x.type, x.job, n));
+	}
+	return out;
+}
+
+/** The lowest seat of a job that a date does not have (or has as not needed), or null when full. */
+export function freeSeat(slots: SlotsLike, part: SeatPart, job: string): SlotKey | null {
+	for (let n = 1; n <= SEAT_MAX; n++) {
+		const key = slotKeyFor(part, job, n);
+		const v = (slots as Record<string, string | undefined>)[key];
+		if (v === undefined || v === NOT_NEEDED) return key;
+	}
+	return null;
+}
+
+export interface Coverage {
+	part: SeatPart;
+	job: string;
+	filled: number;
+	needed: number;
+}
+
+/** "Camera 1 of 3": for each job of a row, how many of its seats have someone. */
+export function coverage(slots: SlotsLike): Coverage[] {
+	const out = new Map<string, Coverage>();
+	for (const k of allSlots(slots)) {
+		const v = (slots as Record<string, string | undefined>)[k];
+		if (v === undefined || v === NOT_NEEDED) continue;
+		const s = parseSlot(k)!;
+		const at = `${s.part}:${s.job}`;
+		const row = out.get(at) ?? { part: s.part, job: s.job, filled: 0, needed: 0 };
+		row.needed++;
+		if (v) row.filled++;
+		out.set(at, row);
+	}
+	return [...out.values()];
+}
+
+export type { ServiceSlotKey };

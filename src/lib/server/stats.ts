@@ -4,7 +4,8 @@
 // computeStats reads the figures the coordinator pages already use (admin-data.ts) and
 // recordDailyStats stores today's row. maybeRecordDailyStats is what the 5-minute pull calls,
 // and skips the write when today's row is under an hour old.
-import { NOT_NEEDED, SERVICE_SLOT_KEYS } from '#lib/rota-types.js';
+import { NOT_NEEDED } from '#lib/rota-types.js';
+import { serviceSlots, slotTeam } from '#lib/slots.js';
 import { aheadShareFor } from './rota-health.js';
 import {
 	ADMIN_WEEKS,
@@ -201,9 +202,9 @@ async function checklistUse(db: D1Database, today: string): Promise<DailyStats['
 	const holders = new Set<string>();
 	for (const s of rows) {
 		// Checklist jobs only: Photo and Video have no setup checklist.
-		for (const k of SERVICE_SLOT_KEYS) {
+		for (const k of serviceSlots(s.slots).filter((x) => slotTeam(x) === 'av')) {
 			const v = s.slots[k];
-			if (v !== '' && v !== NOT_NEEDED) holders.add(v);
+			if (v && v !== NOT_NEEDED) holders.add(v);
 		}
 	}
 	const { results } = await db

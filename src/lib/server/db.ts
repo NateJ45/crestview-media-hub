@@ -21,6 +21,7 @@ import {
 	type Snapshot,
 	type Training
 } from '#lib/rota-types.js';
+import { allSlots, extraSlots, isExtraSlot, serviceSlots, slotsHeld } from '#lib/slots.js';
 import { hubAwayByRow } from '#lib/away-dates.js';
 import { currentActor } from './actor.js';
 import { liveAway } from './away-store.js';
@@ -56,6 +57,25 @@ function insert(db: D1Database, table: string, cols: string[], values: unknown[]
 	const qs = cols.map(() => '?').join(', ');
 	return db.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${qs})`).bind(...values);
 }
+
+/** The mirror's `seats`: every seat past the fixed columns that is needed or filled. */
+const seatsText = (s: Service) =>
+	JSON.stringify(Object.fromEntries(extraSlots(s.slots).map((k) => [k, s.slots[k] ?? ''])));
+
+/** `seats` back into slot entries; a copy written before the column reads as none. */
+function seatsOf(v: unknown): [string, string][] {
+	try {
+		const out = JSON.parse(String(v || '{}')) as Record<string, unknown>;
+		return Object.entries(out).flatMap(([k, who]) =>
+			isExtraSlot(k) && typeof who === 'string' ? [[k, who] as [string, string]] : []
+		);
+	} catch {
+		return [];
+	}
+}
+
+/** Every slot key either of two rows has. */
+const slotsOfBoth = (a: Service, b: Service) => allSlots({ ...a.slots, ...b.slots }) as SlotKey[];
 
 function serviceValues(s: Service, sort: number): unknown[] {
 	return [
@@ -126,8 +146,8 @@ export async function upsertSnapshot(
 			insert(
 				db,
 				'services',
-				[...SERVICE_COLS, ...PLACE_COLS],
-				[...serviceValues(s, i), s.placeId ?? '', s.placeOther ?? '']
+				[...SERVICE_COLS, ...PLACE_COLS, 'seats'],
+				[...serviceValues(s, i), s.placeId ?? '', s.placeOther ?? '', seatsText(s)]
 			)
 		);
 		for (const person of new Set((s.away ?? []).filter(Boolean))) {
@@ -241,7 +261,9 @@ function sameService(a: Service, b: Service): boolean {
 		(a.note ?? '') === (b.note ?? '') &&
 		(a.standby ?? '') === (b.standby ?? '') &&
 		(a.learning ?? '') === (b.learning ?? '') &&
-		SLOT_KEYS.every((k) => (a.slots[k] ?? '') === (b.slots[k] ?? '')) &&
+		// A seat one side does not have is not the same as an empty one.
+		extraSlots(a.slots).join() === extraSlots(b.slots).join() &&
+		slotsOfBoth(a, b).every((k) => (a.slots[k] ?? '') === (b.slots[k] ?? '')) &&
 		[...(a.away ?? [])].sort().join(',') === [...(b.away ?? [])].sort().join(',')
 	);
 }
@@ -260,7 +282,7 @@ export function diffSnapshot(
 		if (!old) services.added.push(id);
 		else if (!sameService(old, s)) {
 			services.changed.push(id);
-			for (const k of SLOT_KEYS) {
+			for (const k of slotsOfBoth(old, s)) {
 				const was = old.slots[k] ?? '';
 				const now = s.slots[k] ?? '';
 				if (was !== now) slots.push({ id, slot: k, was, now });
@@ -333,6 +355,7 @@ function rowToService(r: ServiceRow, away: string[]): Service {
 		if (isCreativeSlot(k) && (v === null || v === undefined)) continue;
 		slots[k] = String(v ?? '');
 	}
+	for (const [k, who] of seatsOf(r.seats)) slots[k] = who;
 	return {
 		id: r.id,
 		date: r.date,
@@ -404,7 +427,10 @@ export async function sheetAwayOf(db: D1Database, ids: string[]): Promise<Map<st
 }
 
 /** Rota names holding a job on one row. */
-const holders = (s: Service) => SLOT_KEYS.map((k) => s.slots[k] ?? '').filter(Boolean);
+const holders = (s: Service) =>
+	allSlots(s.slots)
+		.map((k) => s.slots[k] ?? '')
+		.filter(Boolean);
 
 /**
  * The hub's own away dates join the rota's own record on every row a reader sees: someone away
@@ -480,6 +506,7 @@ export async function sundaysFor(
 	const { results } = await db
 		.prepare(
 			`SELECT * FROM services WHERE date >= ?2 AND (${slotMatch} OR standby = ?1 OR learning = ?1
+				OR EXISTS (SELECT 1 FROM json_each(services.seats) WHERE value = ?1)
 				OR id IN (SELECT service_id FROM away WHERE person = ?1)
 				OR id IN (SELECT value FROM json_each(?4)))
 			 ORDER BY date, sort LIMIT ?3`
@@ -489,7 +516,7 @@ export async function sundaysFor(
 	const services = await withAway(db, results);
 	return services.map((service) => ({
 		service,
-		jobs: SLOT_KEYS.filter((k) => service.slots[k] === rota),
+		jobs: slotsHeld(service.slots, rota),
 		standby: service.standby === rota,
 		learning: service.learning === rota,
 		away: service.away.includes(rota)
@@ -512,11 +539,10 @@ export async function openSlots(db: D1Database, from: string, weeks = 8): Promis
 		.all<ServiceRow>();
 	const out: OpenSlot[] = [];
 	for (const r of results) {
-		// Only the six service jobs can be open: an empty Photo or Video is nobody doing it, not a gap.
-		for (const k of SERVICE_SLOT_KEYS) {
-			const v = String(r[SLOT_COLUMNS[k]] ?? '');
-			if (v === '') out.push({ id: r.id, date: r.date, special: !!r.special, slot: k });
-		}
+		// An empty Photo or Video is nobody doing it, not a gap; every other empty seat is one.
+		const s = rowToService(r, []);
+		for (const k of serviceSlots(s.slots))
+			if (s.slots[k] === '') out.push({ id: r.id, date: r.date, special: !!r.special, slot: k });
 	}
 	return out;
 }
@@ -595,16 +621,25 @@ export async function personByEmail(db: D1Database, email: string): Promise<Pers
 export async function listTraining(db: D1Database): Promise<Training[]> {
 	// Sorted here, not by SQL: an `ORDER BY sort` on this table made the local database take ~150ms
 	// (a temp-file sort on Windows) for eleven rows, on every Academy and People page.
-	const { results } = await db
-		.prepare(`SELECT name, camera, sound, pro, stream, note, photo, video, sort FROM training`)
-		.all<Training & { photo: string | null; video: string | null; sort: number }>();
+	const [rows, marks] = await db.batch([
+		db.prepare(`SELECT name, camera, sound, pro, stream, note, photo, video, sort FROM training`),
+		// Jobs added in the hub (`job_marks`), laid onto the same rows by job key.
+		db.prepare(`SELECT job, name, value FROM job_marks`)
+	]);
+	const results = rows.results as (Record<string, string | null> & { sort: number })[];
 	results.sort((a, b) => a.sort - b.sort);
 	// Photo and Video are only on a row when the Training tab has the column (NULL otherwise).
-	return results.map(({ photo, video, sort: _sort, ...t }) => ({
+	const out = results.map(({ photo, video, sort: _sort, ...t }) => ({
 		...t,
 		...(photo === null || photo === undefined ? {} : { photo }),
 		...(video === null || video === undefined ? {} : { video })
-	}));
+	})) as unknown as Training[];
+	const byName = new Map(out.map((t) => [t.name.trim(), t]));
+	for (const m of marks.results as { job: string; name: string; value: string }[]) {
+		const row = byName.get(m.name.trim());
+		if (row) row[m.job] = m.value;
+	}
+	return out;
 }
 
 /**
@@ -753,10 +788,16 @@ export async function snapshotFromMirror(db: D1Database): Promise<Snapshot | nul
 		),
 		// Photo and Video only when the Training tab has the column (NULL otherwise), as listTraining.
 		training: (
-			t.results as (Omit<Training, 'photo' | 'video'> & {
+			t.results as unknown as {
+				name: string;
+				camera: string;
+				sound: string;
+				pro: string;
+				stream: string;
+				note: string;
 				photo: string | null;
 				video: string | null;
-			})[]
+			}[]
 		).map((r) => ({
 			name: r.name,
 			camera: r.camera,

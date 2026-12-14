@@ -94,7 +94,7 @@
 					<section class="lead" aria-label="Your station{b.jobs.length > 1 ? 's' : ''}">
 						<div class="station">
 							<ul class="tiles">
-								{#each b.jobs as j (j.role + j.service)}
+								{#each b.jobs as j, i (j.role + j.service + i)}
 									<li>
 										<CueTile
 											color="var(--{j.tone})"
@@ -146,7 +146,7 @@
 				{:else if b.type === 'tomorrow'}
 					<Card sem="next-sundays" title="Tomorrow" pad="md">
 						<ul class="plain">
-							{#each b.jobs as j (j.role + j.service)}
+							{#each b.jobs as j, i (j.role + j.service + i)}
 								<li>
 									<strong>{jobName(j.role)}</strong>
 									{j.time ? `at ${timeWords(j.time)}` : ''}, {j.room}.

@@ -44,6 +44,7 @@ export function requireDesk(
 export function cellTeam(kind: EditKind, f: FormData): LeaderTeam {
 	if (kind === 'slot') return slotTeam(String(f.get('slot') ?? ''));
 	if (kind === 'training') return jobTeam(String(f.get('job') ?? ''));
+	if (kind === 'seat') return jobTeam(String(f.get('seat') ?? '').split(' ')[1] ?? '');
 	// Standby, Learning, Away, the note and the Draft Rota are AV Schedule cells.
 	return 'av';
 }

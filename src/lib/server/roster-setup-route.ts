@@ -2,7 +2,10 @@
 // SvelteKit, so each action checks its capability again before anything reaches the Sheet.
 import { fail } from '@sveltejs/kit';
 import { can, mayLead, type Capability } from '#lib/capabilities.js';
-import { isCreativeSlot } from '#lib/rota-types.js';
+import { onSundayRota } from '#lib/catalog.js';
+import { slotTeam } from '#lib/rota-teams.js';
+import { audit } from './db.js';
+import { callAction } from './sheet.js';
 import { requireCan } from './guards.js';
 import { openFutureJobs } from './leaving.js';
 import {
@@ -67,7 +70,7 @@ function avPerson(deps: (rota: string) => RosterDeps) {
 		if (after === null || !form.has('openJobs')) return outcome;
 		const r = await openFutureJobs(d, rota, String(form.get('name') ?? ''), {
 			after,
-			mayOpen: (slot) => !isCreativeSlot(slot) || mayLead(locals, 'creative')
+			mayOpen: (slot) => slotTeam(slot) !== 'creative' || mayLead(locals, 'creative')
 		});
 		const jobs = (n: number) => `${n} ${n === 1 ? 'job' : 'jobs'}`;
 		const said = [
@@ -108,6 +111,48 @@ export const jobActions = (deps: (rota: string) => RosterDeps) => ({
 			return fail(status, data);
 		}
 		return outcome;
+	},
+	/** Who can do a job added in the hub: each changed mark, with the mark it was opened with. */
+	marks: async ({ request, locals, url }: ActionEvent) => {
+		const form = await request.formData();
+		const team = String(form.get('team') ?? '');
+		const { rota } = requireCan(locals, team === 'creative' ? 'jobs.creative' : 'jobs.av', url);
+		const job = String(form.get('job') ?? '');
+		const d = deps(rota);
+		const known = await d.db
+			.prepare(`SELECT team FROM jobs WHERE key = ?`)
+			.bind(job)
+			.first<{ team: string }>();
+		// The six rota jobs keep their marks on the training board.
+		if (known?.team !== team || onSundayRota(job))
+			return fail(400, { message: 'That job is not marked here.' });
+		for (const raw of form.getAll('mark').slice(0, 200)) {
+			let mark: unknown;
+			try {
+				mark = JSON.parse(String(raw));
+			} catch {
+				continue;
+			}
+			if (!Array.isArray(mark) || mark.length !== 3) continue;
+			const [name, expected, value] = mark.map(String);
+			const res = await callAction(d.env, {
+				action: 'setTraining',
+				by: rota,
+				job: job as 'sound',
+				name,
+				value,
+				expected
+			});
+			if (!res.ok)
+				return fail(res.reason === 'stale' ? 409 : 400, {
+					message:
+						res.reason === 'stale'
+							? `Someone changed ${name} while you were choosing. Close and open it again.`
+							: `${name} did not save.`
+				});
+			await audit(d.db, rota, 'setTraining', { job, name });
+		}
+		return { ok: true, message: 'Saved.' };
 	}
 });
 

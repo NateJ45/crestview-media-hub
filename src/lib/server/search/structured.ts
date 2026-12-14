@@ -2,10 +2,11 @@
 // can already see on a page: their own Sundays and training; who is on for the coming Sunday
 // (any day only with rota.read), by first name; their meetings; faults for coordinators.
 // Returns null when the person may not have this answer, so the words are searched instead.
-import { jobName } from '#lib/catalog.js';
+import { jobKeyOf, jobName, jobNamed, jobRecord } from '#lib/catalog.js';
 import { can } from '#lib/capabilities.js';
 import { JOBS, jobsOf } from '#lib/team.js';
-import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED, isCreativeSlot } from '#lib/rota-types.js';
+import { allSlots, trainingJobOf } from '#lib/slots.js';
 import { serviceWords } from '#lib/admin-info.js';
 import { addDays, shortDay } from '#lib/search/dates.js';
 import type { Intent } from '#lib/search/intents.js';
@@ -76,12 +77,15 @@ async function whoOn(
 				: 'There is no coming Sunday on the rota yet.',
 			link
 		};
+	// By job key, so a job added in the hub matches by its key or its name.
+	const job: string | null = intent.job;
+	const wanted = job && (jobRecord(job) ? jobKeyOf(job) : (jobNamed(job) ?? job));
 	const lines = day.flatMap((row) =>
-		(Object.keys(JOBS) as SlotKey[])
-			.filter((k) => !intent.job || JOBS[k].role === intent.job)
+		allSlots(row.slots)
+			.filter((k) => !wanted || trainingJobOf(k) === wanted)
 			.filter((k) => row.slots[k] !== NOT_NEEDED)
 			// Photo and Video are optional: an empty one is not an open job.
-			.filter((k) => row.slots[k] || (k !== 'photo' && k !== 'video'))
+			.filter((k) => row.slots[k] || !isCreativeSlot(k))
 			.map((k) => ({
 				label: `${jobName(JOBS[k].role)}, ${serviceWords(JOBS[k].service)}`,
 				value: row.slots[k] ? first(row.slots[k] as string) : 'Nobody yet'

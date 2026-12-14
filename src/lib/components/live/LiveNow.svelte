@@ -213,7 +213,7 @@
 			aria-label="Stations: {followers} of {stations.length} following"
 		>
 			<ul use:edgeFade>
-				{#each stations as x (x.role)}
+				{#each stations as x, i (x.role + i)}
 					<li class:on={x.following} class:open={!x.first}>
 						<span class="dot" aria-hidden="true"></span>
 						<strong>{jobName(x.role)}</strong>

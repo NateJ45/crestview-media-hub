@@ -5,7 +5,7 @@
 import { thisSunday as fallback, type Service, type SundayCard } from '#lib/content/hub.js';
 import { roomOf, serviceName, serviceType } from '#lib/catalog.js';
 import { serviceTime, type ServiceName } from '#lib/team.js';
-import { SLOT_INFO } from '#lib/admin-info.js';
+import { trainingJobOf } from '#lib/slots.js';
 import { addDays, getMeta, listPeople, listTraining, openSlots, servicesInRange } from './db';
 
 export type PublicSunday = SundayCard;
@@ -55,7 +55,10 @@ export async function loadOpenRoles(db: D1Database, today: string): Promise<Open
 		const open = await openSlots(db, today, OPEN_ROLE_WEEKS);
 		const dates = new Map<string, Set<string>>();
 		for (const s of open) {
-			const key = SLOT_INFO[s.slot].tone;
+			// By job, so a job added in the hub is never counted as one of these four.
+			const job = trainingJobOf(s.slot);
+			const key = order.find((k) => job === (k === 'pp' ? 'pro' : k === 'cam' ? 'camera' : k));
+			if (!key) continue;
 			if (!dates.has(key)) dates.set(key, new Set());
 			dates.get(key)!.add(s.date);
 		}

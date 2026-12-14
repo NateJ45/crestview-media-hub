@@ -7,7 +7,7 @@
 //   (`advanceSlot`), each move one guarded write that names the step it is leaving, so a retry
 //   never skips a person or asks two at once;
 // - in the hub only: no email, nothing to the Sheet, and off unless the hub setting is on.
-import { SLOT_KEYS, type SlotKey } from '#lib/rota-types.js';
+import { isSlotKey } from '#lib/slots.js';
 import { askExpiry, daysUntil, mayAskNow, waitHours } from '#lib/cover-cascade.js';
 import { rowState } from '#lib/service-day.js';
 import { longDate } from '#lib/team.js';
@@ -33,8 +33,6 @@ interface StepAsk {
 	asked: string;
 	status: string;
 }
-
-const isSlot = (v: string): v is SlotKey => (SLOT_KEYS as readonly string[]).includes(v);
 
 const runningFor = (db: D1Database, serviceId: string, slot: string) =>
 	db
@@ -86,7 +84,7 @@ export interface StepResult {
 async function step(db: D1Database, c: Row, now: Date): Promise<StepResult> {
 	const iso = now.toISOString();
 	const today = todayIso(now);
-	if (!isSlot(c.slot)) {
+	if (!isSlotKey(c.slot)) {
 		await finish(db, c, 'stopped', 'That job is not one the Schedule has', iso);
 		return { ended: 'stopped' };
 	}
@@ -282,7 +280,7 @@ export async function startCascade(
 	if (!settings.coverCascade)
 		return { ok: false, message: 'Ask in turn is not switched on. Ask one person instead.' };
 	const { serviceId, slot } = input;
-	if (!isSlot(slot)) return { ok: false, message: 'That job is not one the Schedule has.' };
+	if (!isSlotKey(slot)) return { ok: false, message: 'That job is not one the Schedule has.' };
 	const iso = now.toISOString();
 	const today = todayIso(now);
 	await expireRequests(db, iso);

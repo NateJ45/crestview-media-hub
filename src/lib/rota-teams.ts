@@ -2,7 +2,8 @@
 // step 2, docs/REFERENCE.md "Creative leaders' desk"). Still on today's data: Photo and Video are
 // Schedule L:M and Training G:H, and the Creative rota is Roster S. Every write on a Leaders desk
 // asks these first, so a desk writes only its own team's cells.
-import { jobNamed } from '#lib/catalog.js';
+import { jobNamed, jobRecord } from '#lib/catalog.js';
+import { slotTeam as seatTeam } from '#lib/slots.js';
 import { isCreativeSlot, type Person, type SlotKey, type Training } from '#lib/rota-types.js';
 import type { TrainingJob } from '#lib/admin-info.js';
 import type { LeaderTeam } from '#lib/capabilities.js';
@@ -10,20 +11,20 @@ import type { LeaderTeam } from '#lib/capabilities.js';
 /** The Creative team's training jobs (the Sheet's Training G:H when it has them). */
 export const CREATIVE_TRAINING_JOBS = ['photo', 'video'] as const satisfies readonly TrainingJob[];
 
-/** The team whose desk owns this Schedule slot: Photo and Video are Creative, the rest AV. */
+/** The team whose desk owns this seat: its job's team in the catalogue. */
 export function slotTeam(slot: string): LeaderTeam {
-	return isCreativeSlot(slot) ? 'creative' : 'av';
+	return seatTeam(slot);
 }
 
 /** The team whose leaders sign off this training job. */
 export function jobTeam(job: string): LeaderTeam {
-	return job === 'photo' || job === 'video' ? 'creative' : 'av';
+	return jobRecord(job)?.team === 'creative' ? 'creative' : 'av';
 }
 
 /** The team a job's words belong to ("Photos", "Video" are Creative), for rows that carry only words. */
 export function jobWordTeam(words: string): LeaderTeam {
 	const key = jobNamed(words) ?? words.trim().toLowerCase();
-	return /^(photo|photos|video)$/.test(key) ? 'creative' : 'av';
+	return /^(photo|photos|video)$/.test(key) ? 'creative' : jobTeam(key);
 }
 
 /**

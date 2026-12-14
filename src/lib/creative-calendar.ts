@@ -2,8 +2,10 @@
 // "Creative leaders' desk"): each Sunday's Photo and Video, the shoots and the Creative events,
 // in date order. Pure, so it is tested on its own. First names as the rota has them; never an AV
 // job, a contact or an away date.
-import { CREATIVE_SLOT_KEYS, type Service } from '#lib/rota-types.js';
+import type { Service } from '#lib/rota-types.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
+import { slotTeam } from '#lib/rota-teams.js';
+import { allSlots } from '#lib/slots.js';
 import { scheduleWeek } from '#lib/schedule-link.js';
 
 export type CalendarKind = 'sunday' | 'shoot' | 'event';
@@ -54,7 +56,9 @@ export function creativeCalendar(
 	const seen = new Set<string>();
 	for (const s of services) {
 		if (!inRange(s.date) || seen.has(s.date)) continue;
-		const keys = CREATIVE_SLOT_KEYS.filter((k) => s.slots[k] !== undefined);
+		const keys = allSlots(s.slots).filter(
+			(k) => slotTeam(k) === 'creative' && s.slots[k] !== undefined
+		);
 		if (!keys.length) continue;
 		seen.add(s.date);
 		const parts = keys.map((k) => `${SLOT_INFO[k].job}: ${s.slots[k] || 'open'}`);

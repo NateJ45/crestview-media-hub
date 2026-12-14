@@ -1,7 +1,8 @@
 // Service types (docs/REFERENCE.md "Service types"): what migration 0221 seeds, who may change a
 // type's numbers, and that only new dates read them. Placeholder names only.
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEFAULT_TYPE_JOBS, needOf, openSlots, setCatalog, slotFor } from '#lib/catalog.js';
+import { DEFAULT_TYPE_JOBS, needOf, setCatalog } from '#lib/catalog.js';
+import { openSeats, slotKeyFor } from '#lib/slots.js';
 import { NOT_NEEDED, type Action } from '#lib/rota-types.js';
 import type { HkPlan } from '#lib/rota-housekeeping.js';
 import { applyHousekeeping, hubAvAction } from './av-rota';
@@ -52,9 +53,9 @@ describe('service types', () => {
 		const sort = (list: readonly { type: string; job: string }[]) =>
 			[...list].sort((a, b) => `${a.type}${a.job}`.localeCompare(`${b.type}${b.job}`));
 		expect(sort(got)).toEqual(sort(DEFAULT_TYPE_JOBS));
-		expect(openSlots(got).size).toBe(6);
-		expect([...openSlots(got, 'cont')].sort()).toEqual(['contPro', 'contSound']);
-		expect(slotFor('cont', 'camera')).toBeNull();
+		expect(openSeats(got).size).toBe(6);
+		expect([...openSeats(got, 'cont')].sort()).toEqual(['contPro', 'contSound']);
+		expect(slotKeyFor('cont', 'camera')).toBe('cont:camera:1');
 	});
 
 	it('never deletes a row, and keeps history', async () => {

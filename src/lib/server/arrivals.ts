@@ -17,7 +17,8 @@ import {
 	type ArrivalWindow,
 	type HereState
 } from '#lib/arrivals.js';
-import { NOT_NEEDED, SLOT_KEYS, type SlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
+import { allSlots } from '#lib/slots.js';
 import { CHURCH_TZ, churchClock, churchTimeToUtc } from '#lib/service-status.js';
 import { serviceOfGroup } from '#lib/live-run.js';
 import { serviceTime, timeMinutes, withAmPm, type ServiceName } from '#lib/team.js';
@@ -316,7 +317,7 @@ export async function arrivalBoard(db: D1Database, date: string): Promise<Arriva
 	const held = new Map<string, SlotKey[]>();
 	const standby = new Set<string>();
 	for (const s of rows) {
-		for (const k of SLOT_KEYS) {
+		for (const k of allSlots(s.slots)) {
 			const who = s.slots[k];
 			if (!who || who === NOT_NEEDED || s.away.includes(who)) continue;
 			held.set(who, [...(held.get(who) ?? []), k]);

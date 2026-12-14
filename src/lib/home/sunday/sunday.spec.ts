@@ -73,7 +73,7 @@ const sunday = (over: Partial<SundayData> = {}): SundayData => ({
 			time: '9:30',
 			room: 'Sanctuary',
 			people: [
-				{ name: 'Pat', role: 'Sound', tone: 'sound' },
+				{ name: 'Pat', role: 'Sound', tone: 'sound', you: true },
 				{ name: 'Jordan', role: 'Camera', tone: 'cam' }
 			],
 			open: 1,

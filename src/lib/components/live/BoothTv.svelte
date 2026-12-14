@@ -264,7 +264,7 @@
 						</span>
 					</h2>
 					<ul>
-						{#each s.crew as m (m.role)}
+						{#each s.crew as m, i (m.role + i)}
 							{@const j = sem(`job-${m.tone}`)}
 							<li style:--job="var(--{m.tone})">
 								<span class="jobicon" aria-hidden="true"><Icon name={j.icon} size={22} /></span>

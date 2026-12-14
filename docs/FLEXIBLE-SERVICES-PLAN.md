@@ -1,6 +1,6 @@
 # Plan: services, jobs and places are data leaders change
 
-**Status: agreed 2026-12-14; steps 1 to 4 shipped 2026-12-14, step 5 next.** Each step updates this line when it ships.
+**Status: agreed 2026-12-14; steps 1 to 4 and the first half of step 5 (any jobs and seats) shipped 2026-12-14; volunteers taking places is next.** Each step updates this line when it ships.
 
 ## 1. The idea in plain words
 
@@ -127,6 +127,13 @@ already had their own rows and stayed there.
 
 Left for step 5: \`Slots\` taking any key, somewhere for extra seats in the \`services\` mirror and in the
 draft, and dropping the column triggers.
+
+**Shipped, step 5 part 1 (2026-12-14).** Any number of jobs and seats (docs/REFERENCE.md "Seats"):
+type counts above one and new jobs are now on the rota, a leader adds a job to one date on the
+Schedule, a new job has its own "Who can do it" list, and screens, emails, search, calendar, cover
+and swaps read any seat (migration 0223, additions only). The old six columns and their triggers
+are **kept**: step 4's one-release safety net had not run its week. Part 2 is volunteers taking an
+open place and asking to learn a job on a date.
 
 Steps 1 to 3 are worth doing even if the rest waits: they make every label, room and job name
 editable without touching the rota's storage. Step 4 is the one hard move; after it, 5 to 9 are

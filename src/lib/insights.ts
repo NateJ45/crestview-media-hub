@@ -8,7 +8,8 @@
 // - "The team" is counts only. No function here returns a name for it, and nothing in it can be
 //   traced back to one person (no "busiest", no shares, no per-person rows).
 // Never red, never a streak, nothing that counts down, never an away date.
-import { NOT_NEEDED, SERVICE_SLOT_KEYS, SLOT_KEYS, type Service } from '#lib/rota-types.js';
+import { NOT_NEEDED, type Service } from '#lib/rota-types.js';
+import { allSlots, serviceSlots } from '#lib/slots.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { firstNames } from '#lib/next-sunday.js';
 
@@ -19,7 +20,7 @@ const held = (v: string | undefined): string => {
 	return n && n !== NOT_NEEDED ? n : '';
 };
 const dayOf = (r: Row) => r.date.slice(0, 10);
-const isOn = (r: Row, rota: string) => SLOT_KEYS.some((k) => held(r.slots[k]) === rota);
+const isOn = (r: Row, rota: string) => allSlots(r.slots).some((k) => held(r.slots[k]) === rota);
 
 /** The past service days (any service, specials included) this person held a job on, oldest first. */
 export function servedDates(rows: readonly Row[], rota: string, today: string): string[] {
@@ -47,7 +48,7 @@ export function servicesServed(rows: readonly Row[], rota: string, today: string
 	for (const r of rows) {
 		const d = dayOf(r);
 		if (!name || !d.startsWith(year) || d >= today) continue;
-		for (const k of SLOT_KEYS) {
+		for (const k of allSlots(r.slots)) {
 			if (held(r.slots[k]) !== name) continue;
 			const s = SLOT_INFO[k].service;
 			days.set(s, (days.get(s) ?? new Set()).add(d));
@@ -73,7 +74,7 @@ export function besideYou(rows: readonly Row[], rota: string, today: string, lim
 	for (const r of past) {
 		const d = dayOf(r);
 		if (!mine.has(d)) continue;
-		for (const k of SLOT_KEYS) {
+		for (const k of allSlots(r.slots)) {
 			const who = held(r.slots[k]);
 			if (!who || who === name) continue;
 			shared.set(who, (shared.get(who) ?? new Set()).add(d));
@@ -83,7 +84,7 @@ export function besideYou(rows: readonly Row[], rota: string, today: string, lim
 		.sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0]))
 		.slice(0, limit)
 		.map(([who]) => who);
-	const label = firstNames(past.flatMap((r) => SLOT_KEYS.map((k) => held(r.slots[k]))));
+	const label = firstNames(past.flatMap((r) => allSlots(r.slots).map((k) => held(r.slots[k]))));
 	return [...new Set(picked.map(label))].filter(Boolean).sort((a, b) => a.localeCompare(b));
 }
 
@@ -140,20 +141,20 @@ export function teamYear(rows: readonly Row[], today: string): TeamYear {
 	for (const r of rows) {
 		const d = dayOf(r);
 		if (d >= today) continue;
-		for (const k of SLOT_KEYS) {
+		for (const k of allSlots(r.slots)) {
 			const who = held(r.slots[k]);
 			if (who && (!first.has(who) || d < first.get(who)!)) first.set(who, d);
 		}
 		if (r.special || !d.startsWith(year)) continue;
 		const day = days.get(d) ?? { needed: 0, open: 0 };
-		for (const k of SERVICE_SLOT_KEYS) {
+		for (const k of serviceSlots(r.slots)) {
 			const v = (r.slots[k] ?? '').trim();
 			if (v === NOT_NEEDED) continue;
 			day.needed++;
 			if (!v) day.open++;
 		}
 		days.set(d, day);
-		for (const k of SLOT_KEYS) {
+		for (const k of allSlots(r.slots)) {
 			const who = held(r.slots[k]);
 			if (!who) continue;
 			jobsDone++;

@@ -3,6 +3,7 @@
 import type { Checklist, Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { jobRoom, roomFor, serviceName, jobArrive } from '#lib/catalog.js';
 import { NOT_NEEDED } from '#lib/rota-types.js';
+import { isExtraSlot, serviceSlots } from '#lib/slots.js';
 import { finishedToday, serviceDayFor } from '#lib/service-day.js';
 import { serviceMinutes } from '#lib/service-status.js';
 import {
@@ -390,8 +391,10 @@ function group(
 	title: string = service
 ): TeamGroup {
 	const members: TeamMember[] = [];
-	for (const j of Object.values(JOBS)) {
-		if (j.service !== service) continue;
+	for (const k of serviceSlots(s.slots)) {
+		const j = JOBS[k];
+		// A whole-day seat added to the date works at both services, so it shows with both.
+		if (j.service !== service && !(j.service === 'Both services' && isExtraSlot(k))) continue;
 		const v = s.slots[j.slot] ?? '';
 		if (v === NOT_NEEDED) continue;
 		members.push({

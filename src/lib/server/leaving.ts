@@ -7,7 +7,8 @@
 // person taken off is not emailed about it (sunday-mail.ts).
 import { serviceName } from '#lib/catalog.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
-import { SLOT_KEYS, type SlotKey } from '#lib/rota-types.js';
+import type { SlotKey } from '#lib/rota-types.js';
+import { allSlots } from '#lib/slots.js';
 import { addDays, audit, servicesInRange, todayIso } from './db.js';
 import { callAction, type SheetEnv } from './sheet.js';
 import { sheetByFor } from './sheet-by.js';
@@ -35,7 +36,7 @@ export async function futureJobs(
 ): Promise<Record<string, FutureJob[]>> {
 	const out: Record<string, FutureJob[]> = {};
 	for (const s of await servicesInRange(db, today, addDays(today, AHEAD_DAYS))) {
-		for (const slot of SLOT_KEYS) {
+		for (const slot of allSlots(s.slots)) {
 			const held = s.slots[slot];
 			if (!held?.trim()) continue;
 			const info = SLOT_INFO[slot];

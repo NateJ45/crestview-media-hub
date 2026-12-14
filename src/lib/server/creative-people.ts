@@ -13,7 +13,9 @@ import { pathProgress, signedOff } from '#lib/training-paths.js';
 import { CREATIVE_TRAINING_JOBS, creativeTeam } from '#lib/rota-teams.js';
 import { creativeRoleRows } from './creative-team.js';
 import { trainingRow } from '#lib/training-row.js';
-import { CREATIVE_SLOT_KEYS, type Person } from '#lib/rota-types.js';
+import type { Person } from '#lib/rota-types.js';
+import { allSlots } from '#lib/slots.js';
+import { slotTeam } from '#lib/rota-teams.js';
 import { addDays, getMeta, listPeople, listTraining, servicesInRange } from './db.js';
 import { livePaths, progressFor } from './training-paths.js';
 import { send, type RosterDeps, type RosterOutcome } from './roster-setup.js';
@@ -77,7 +79,7 @@ export async function creativePeople(db: D1Database, today: string): Promise<Cre
 	const members = new Set(team.rota);
 	const served = new Map<string, string[]>();
 	for (const s of rows)
-		for (const k of CREATIVE_SLOT_KEYS) {
+		for (const k of allSlots(s.slots).filter((x) => slotTeam(x) === 'creative')) {
 			const v = s.slots[k];
 			if (v) served.set(v, [...(served.get(v) ?? []), s.date]);
 		}

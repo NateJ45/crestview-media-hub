@@ -22,7 +22,7 @@ export interface SundayService {
 	name: string;
 	time: string | null;
 	room: string;
-	people: { name: string; role: string; tone: JobTone }[];
+	people: { name: string; role: string; tone: JobTone; you?: boolean }[];
 	/** Slots still needing someone (counts only). */
 	open: number;
 	/** People on this service who said "I'll be there". */

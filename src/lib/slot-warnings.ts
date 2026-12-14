@@ -4,20 +4,17 @@
 // Schedule says the same thing in words beside a pick. A warning never blocks a save: the
 // Sheet decides what is allowed. (The cover list also respects "never" jobs and the services
 // a person offers; those are wishes, not warnings, so they have no word here.)
-import { SLOT_KEYS, NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import { SLOT_INFO, type TrainingJob } from '#lib/admin-info.js';
+import { allSlots, parseSlot, trainingJobOf } from '#lib/slots.js';
 
-/** Which Training column covers each Schedule slot. */
-export const SLOT_TRAINING: Record<SlotKey, TrainingJob> = {
-	tradStream: 'stream',
-	tradSound: 'sound',
-	tradPro: 'pro',
-	tradCamera: 'camera',
-	contSound: 'sound',
-	contPro: 'pro',
-	photo: 'photo',
-	video: 'video'
-};
+/**
+ * Which training mark covers each seat: the job's key. `training[job]` holds it for the old six
+ * columns and, for a job added in the hub, from `job_marks`.
+ */
+export const SLOT_TRAINING: Record<SlotKey, TrainingJob> = new Proxy({} as Record<string, string>, {
+	get: (_, k) => (typeof k === 'string' && parseSlot(k) ? trainingJobOf(k) : undefined)
+}) as Record<SlotKey, TrainingJob>;
 
 export type SlotWarning = 'away' | 'busy' | 'monthly' | 'untrained';
 
@@ -46,7 +43,7 @@ export function monthMax(answer: string): number {
 export function monthDaysOf(services: readonly WarnRow[]): Map<string, Set<string>> {
 	const out = new Map<string, Set<string>>();
 	for (const s of services)
-		for (const k of SLOT_KEYS) {
+		for (const k of allSlots(s.slots)) {
 			const v = s.slots[k];
 			if (!v) continue;
 			const key = `${v}:${s.date.slice(0, 7)}`;
@@ -63,7 +60,7 @@ export const isAway = (row: WarnRow, rota: string) => row.away.includes(rota);
 
 /** Holds a job on that row already (other than `except`, the job being looked at). */
 export function isBusy(row: WarnRow, rota: string, except?: SlotKey): boolean {
-	return SLOT_KEYS.some((k) => k !== except && row.slots[k] === rota);
+	return allSlots(row.slots).some((k) => k !== except && row.slots[k] === rota);
 }
 
 /**
@@ -108,7 +105,7 @@ export function warningWord(w: SlotWarning, row: WarnRow, person: string, slot: 
 		case 'away':
 			return 'Away that day';
 		case 'busy': {
-			const same = SLOT_KEYS.some(
+			const same = allSlots(row.slots).some(
 				(k) =>
 					k !== slot && row.slots[k] === person && SLOT_INFO[k].service === SLOT_INFO[slot].service
 			);
