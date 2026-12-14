@@ -5,6 +5,7 @@
 // An event belongs to ONE team (AV, Creative, Youth social, Worship) and needs a crew: a list of
 // roles, each a name, how many, and optionally a Training tab job. People get on it by taking an
 // open place themselves or by a lead or coordinator putting them in. Nothing here is the Sheet.
+import { liveJobNames } from '#lib/job-names.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { leadTeamsOf, parseTeamRole, TEAM_IDS, TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { validDate } from '#lib/shoots.js';
@@ -24,14 +25,14 @@ export const EVENT_JOB_KEYS: readonly EventJobKey[] = [
 ];
 
 /** The Training tab's words for each job a role may be tied to. */
-export const JOB_WORDS: Record<EventJobKey, string> = {
+export const JOB_WORDS: Record<EventJobKey, string> = liveJobNames({
 	sound: 'Sound',
 	pro: 'ProPresenter',
 	camera: 'Camera',
 	stream: 'Stream',
 	photo: 'Photo',
 	video: 'Video'
-};
+});
 
 export const MAX_ROLES = 12;
 export const MAX_NEEDS = 12;

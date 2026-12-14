@@ -1,5 +1,5 @@
 // The "Get ready for Sunday" steps on My Sundays, as plain data so they can be tested.
-import { serviceName } from './catalog.js';
+import { serviceName, jobName } from './catalog.js';
 import { jobWords, withAmPm } from './team.js';
 
 export type ReadyKey = 'rota' | 'time' | 'confirm' | 'calendar' | 'checklist';
@@ -30,7 +30,7 @@ export function readySteps(
 ): ReadyStep[] {
 	const total = ready?.checklistSteps ?? 0;
 	const ticked = ready?.checklistDone ?? 0;
-	const roles = [...new Set(next.jobs.map((j) => j.role))].join(' and ');
+	const roles = [...new Set(next.jobs.map((j) => jobName(j.role)))].join(' and ');
 	const times = next.jobs
 		.map(
 			(j) =>

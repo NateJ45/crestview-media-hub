@@ -15,6 +15,7 @@
 //
 // The room rules name places and actions only, never people or who may not appear.
 // Pure: no server imports.
+import { jobName } from '#lib/catalog.js';
 import { SITUATIONS, type SituationKey } from '#lib/shot-list.js';
 import {
 	assignIds,
@@ -31,8 +32,12 @@ export const isFieldCardJob = (v: unknown): v is FieldCardJob =>
 	typeof v === 'string' && (FIELD_CARD_JOBS as readonly string[]).includes(v);
 
 export const FIELD_CARD_TITLES: Record<FieldCardJob, string> = {
-	photo: 'Photo field card',
-	video: 'Video field card'
+	get photo() {
+		return `${jobName('photo')} field card`;
+	},
+	get video() {
+		return `${jobName('video')} field card`;
+	}
 };
 
 /** The pages a card is read on (saved for offline use by the service worker). */

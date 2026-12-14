@@ -3,6 +3,7 @@
 // saveMap); each box on it is a spot or a keep-clear area, and what makes it one lives here and in
 // `shot_spots` (migration 0149), keyed by the box id. A spot names a place and what works there,
 // never a person; a keep-clear area names a place and a reason, never who must not appear.
+import { jobName } from '#lib/catalog.js';
 import { GRID, MAP_LIMITS, snap, type MapBox, type MapInput } from './gear-map.js';
 import { newPartId } from './gear-map.js';
 
@@ -12,9 +13,15 @@ export type SpotType = (typeof SPOT_TYPES)[number];
 export const SPOT_JOBS = ['photo', 'video', 'both'] as const;
 export type SpotJob = (typeof SPOT_JOBS)[number];
 export const SPOT_JOB_WORDS: Record<SpotJob, string> = {
-	photo: 'Photo',
-	video: 'Video',
-	both: 'Photo and video'
+	get photo() {
+		return jobName('photo');
+	},
+	get video() {
+		return jobName('video');
+	},
+	get both() {
+		return `${jobName('photo')} and ${jobName('video').toLowerCase()}`;
+	}
 };
 
 /** Kinds of service or event a spot suits ("Spots for..."). Ids are permanent. */

@@ -1,5 +1,6 @@
 // Read side of the coordinator area: plain functions over the D1 mirror, so every
 // (admin) load stays a thin wrapper and the tests run them against node:sqlite.
+import { jobName } from '#lib/catalog.js';
 import {
 	LOG_KINDS,
 	NOT_NEEDED,
@@ -251,20 +252,17 @@ export interface JobStat {
 	filled: number;
 }
 
-const JOB_ORDER = ['Sound', 'ProPresenter', 'Stream', 'Camera'];
+const JOB_ORDER = ['sound', 'pp', 'stream', 'cam'] as const;
 
 /** How full each job is across the range (both services added together). */
 export function jobStats(services: Service[]): JobStat[] {
 	const by = new Map<string, JobStat>();
-	for (const name of JOB_ORDER) {
-		const tone = Object.values(SLOT_INFO).find((i) => i.job === name)!.tone as JobStat['tone'];
-		by.set(name, { job: name, tone, needed: 0, filled: 0 });
-	}
+	for (const tone of JOB_ORDER) by.set(tone, { job: jobName(tone), tone, needed: 0, filled: 0 });
 	for (const s of services) {
 		for (const k of SERVICE_SLOT_KEYS) {
 			const v = s.slots[k];
 			if (v === NOT_NEEDED) continue;
-			const st = by.get(SLOT_INFO[k].job)!;
+			const st = by.get(SLOT_INFO[k].tone)!;
 			st.needed++;
 			if (v !== '') st.filled++;
 		}

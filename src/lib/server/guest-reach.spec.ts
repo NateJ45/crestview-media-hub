@@ -173,6 +173,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'team.directory'
 		],
 		'creative:lead': [
+			'jobs.creative',
 			'services.edit',
 			'services.read',
 			'todos.read',

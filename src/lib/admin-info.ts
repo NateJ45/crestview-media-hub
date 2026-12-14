@@ -1,26 +1,48 @@
 // Labels and keys the coordinator pages and their server code share.
-import { serviceName } from './catalog.js';
+import { jobName, serviceName } from './catalog.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
+
+type SlotService = 'Traditional' | 'Contemporary' | 'Both services';
+
+const training = (word: string, tone: string) => ({
+	word,
+	tone,
+	get job() {
+		return jobName(word);
+	}
+});
+const slot = (word: string, service: SlotService, short: string, tone: string) => ({
+	word,
+	service,
+	short,
+	tone,
+	get job() {
+		return jobName(word);
+	}
+});
 
 /** What each Schedule column is, for labels and the job colour beside it. */
 export const SLOT_INFO: Record<
 	SlotKey,
 	{
+		/** The job's name today (the catalogue): for people to read. */
 		job: string;
+		/** The stored word: what is saved and compared. */
+		word: string;
 		/** Photo and Video are whole-Sunday jobs: one person for both services. */
 		service: 'Traditional' | 'Contemporary' | 'Both services';
 		short: string;
 		tone: string;
 	}
 > = {
-	tradStream: { job: 'Stream', service: 'Traditional', short: 'Trad', tone: 'stream' },
-	tradSound: { job: 'Sound', service: 'Traditional', short: 'Trad', tone: 'sound' },
-	tradPro: { job: 'ProPresenter', service: 'Traditional', short: 'Trad', tone: 'pp' },
-	tradCamera: { job: 'Camera', service: 'Traditional', short: 'Trad', tone: 'cam' },
-	contSound: { job: 'Sound', service: 'Contemporary', short: 'Contemp', tone: 'sound' },
-	contPro: { job: 'ProPresenter', service: 'Contemporary', short: 'Contemp', tone: 'pp' },
-	photo: { job: 'Photo', service: 'Both services', short: 'Both', tone: 'photo' },
-	video: { job: 'Video', service: 'Both services', short: 'Both', tone: 'video' }
+	tradStream: slot('Stream', 'Traditional', 'Trad', 'stream'),
+	tradSound: slot('Sound', 'Traditional', 'Trad', 'sound'),
+	tradPro: slot('ProPresenter', 'Traditional', 'Trad', 'pp'),
+	tradCamera: slot('Camera', 'Traditional', 'Trad', 'cam'),
+	contSound: slot('Sound', 'Contemporary', 'Contemp', 'sound'),
+	contPro: slot('ProPresenter', 'Contemporary', 'Contemp', 'pp'),
+	photo: slot('Photo', 'Both services', 'Both', 'photo'),
+	video: slot('Video', 'Both services', 'Both', 'video')
 };
 
 /** "Both services" reads in a sentence as "both services": the service words for a job line. */
@@ -53,13 +75,13 @@ export function sheetTrainingJobs(extra?: readonly string[] | null): TrainingJob
 	return [...SHEET_TRAINING_JOBS, ...more];
 }
 
-export const TRAINING_INFO: Record<TrainingJob, { job: string; tone: string }> = {
-	camera: { job: 'Camera', tone: 'cam' },
-	sound: { job: 'Sound', tone: 'sound' },
-	pro: { job: 'ProPresenter', tone: 'pp' },
-	stream: { job: 'Stream', tone: 'stream' },
-	photo: { job: 'Photo', tone: 'photo' },
-	video: { job: 'Video', tone: 'video' }
+export const TRAINING_INFO: Record<TrainingJob, { job: string; word: string; tone: string }> = {
+	camera: training('Camera', 'cam'),
+	sound: training('Sound', 'sound'),
+	pro: training('ProPresenter', 'pp'),
+	stream: training('Stream', 'stream'),
+	photo: training('Photo', 'photo'),
+	video: training('Video', 'video')
 };
 
 /** Cell keys shared by the page and the server, so a refusal lands on the right cell. */

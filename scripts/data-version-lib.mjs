@@ -17,7 +17,8 @@ export const SHARED_TABLES = [
 	'av_access',
 	// Places and services (catalog.ts): church settings, no person's own rows.
 	'places',
-	'service_types'
+	'service_types',
+	'jobs'
 ];
 
 /** One statement per table: raises its data_version counter, creating the row the first time. */

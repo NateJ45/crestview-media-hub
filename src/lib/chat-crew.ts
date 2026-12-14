@@ -5,7 +5,7 @@
 //
 // Never here: who said "I can't make it", a time compared by hand, a name beyond the crew's own
 // slots. Server side: src/lib/server/chat-crew.ts (reads the mirror, never a chat table).
-import { roomOf, serviceName } from './catalog.js';
+import { roomOf, serviceName, jobName } from './catalog.js';
 import {
 	CREATIVE_SLOT_KEYS,
 	NOT_NEEDED,
@@ -66,9 +66,9 @@ export interface CoverLine {
 	words: string;
 }
 
-const jobWord = (k: ServiceSlotKey) => JOBS[k].role;
+const jobWord = (k: ServiceSlotKey) => jobName(JOBS[k].role);
 const lowerJob = (k: ServiceSlotKey) =>
-	k.endsWith('Pro') ? 'ProPresenter' : jobWord(k).toLowerCase();
+	jobWord(k) === 'ProPresenter' ? 'ProPresenter' : jobWord(k).toLowerCase();
 
 /** "on Sunday", or the weekday for a service on another day. */
 export function onDay(date: string): string {

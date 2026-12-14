@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVE_MINUTES, weekPhase } from './arrival';
+import { jobArrive } from './catalog';
+import { weekPhase } from './arrival';
 
 describe('weekPhase', () => {
 	// 2026-11-29 is a Sunday.
@@ -17,13 +18,7 @@ describe('weekPhase', () => {
 		expect(weekPhase('2026-11-22', null)).toBe('later');
 	});
 	it('keeps the role guide offsets', () => {
-		expect(ARRIVE_MINUTES).toEqual({
-			Sound: 60,
-			ProPresenter: 45,
-			Stream: 45,
-			Camera: 30,
-			Photo: 30,
-			Video: 30
-		});
+		const roles = ['Sound', 'ProPresenter', 'Stream', 'Camera', 'Photo', 'Video'];
+		expect(roles.map((r) => jobArrive(r))).toEqual([60, 45, 45, 30, 30, 30]);
 	});
 });

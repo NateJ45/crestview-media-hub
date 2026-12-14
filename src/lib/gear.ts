@@ -1,6 +1,7 @@
 // Gear: the words, shapes and checks shared by the server and the pages. Pure, no bindings.
 // docs/REFERENCE.md "Gear, faults and panic cards". There are on purpose no fields for serial numbers,
 // passwords, IP addresses or prices.
+import { liveJobNames } from '#lib/job-names.js';
 
 export const GEAR_KINDS = [
 	'desk',
@@ -35,14 +36,14 @@ export const GEAR_KIND_WORDS: Record<GearKind, string> = {
 export const GEAR_JOBS = ['sound', 'pp', 'cam', 'stream', 'photo', 'video'] as const;
 export type GearJob = (typeof GEAR_JOBS)[number];
 
-export const GEAR_JOB_WORDS: Record<GearJob, string> = {
+export const GEAR_JOB_WORDS: Record<GearJob, string> = liveJobNames({
 	sound: 'Sound',
 	pp: 'ProPresenter',
 	cam: 'Camera',
 	stream: 'Stream',
 	photo: 'Photo',
 	video: 'Video'
-};
+});
 
 export const ANY_JOB_WORDS = 'Any job';
 export const jobWords = (job: GearJob | ''): string => (job ? GEAR_JOB_WORDS[job] : ANY_JOB_WORDS);

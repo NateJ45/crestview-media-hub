@@ -1,5 +1,6 @@
 // The few questions the hub answers outright. A small parser: anything it does not understand
 // returns null and is searched as words. Pure (intents.spec.ts).
+import { jobName } from '#lib/catalog.js';
 import { comingSunday, dateInQuery } from './dates.js';
 import { fold, queryWords } from './text.js';
 import type { SynonymGroup } from './text.js';
@@ -27,7 +28,8 @@ export function jobIn(query: string, groups: SynonymGroup[]): JobWord | null {
 	const q = ` ${queryWords(query).join(' ')} `;
 	const norm = (w: string) => queryWords(w).join(' ');
 	for (const [job, seeds] of Object.entries(JOB_SEEDS) as [JobWord, string[]][]) {
-		const all = new Set(seeds);
+		// The job's name today counts as much as the stored word's seeds.
+		const all = new Set([...seeds, norm(jobName(job))]);
 		for (const g of groups) {
 			const words = g.words.map(norm);
 			if (words.some((w) => seeds.includes(w))) words.forEach((w) => all.add(w));

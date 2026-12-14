@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	import { countLabel } from '#lib/components/ui/zero.js';
 	// Shoots: the Creative team's board. Upcoming, Mine and Past are views (chips below 1024px,
 	// tabs from there; never columns, so nothing scrolls sideways on a phone). Each shoot is a
@@ -425,8 +426,8 @@
 							name="job"
 							type="select"
 							options={[
-								{ value: 'photo', label: 'Photo' },
-								{ value: 'video', label: 'Video' }
+								{ value: 'photo', label: jobName('photo') },
+								{ value: 'video', label: jobName('video') }
 							]}
 							bind:value={pickedJob}
 						/>

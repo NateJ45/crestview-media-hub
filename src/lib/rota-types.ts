@@ -295,6 +295,32 @@ export type Action =
 			streamed: boolean;
 	  }
 	| {
+			/** A new job for a team (the job catalogue). It is not on the Sunday rota yet. */
+			action: 'addJob';
+			by: string;
+			team: string;
+			name: string;
+			hue?: string;
+			icon?: string;
+			arriveMinutes?: number;
+			dayWide?: boolean;
+	  }
+	| {
+			/** A job's words; `version` is what the form showed. `team` must be the job's own. */
+			action: 'setJob';
+			by: string;
+			team: string;
+			key: string;
+			version: number;
+			name: string;
+			hue?: string;
+			icon?: string;
+			arriveMinutes?: number;
+			dayWide?: boolean;
+	  }
+	| { action: 'moveJob'; by: string; team: string; key: string; dir: -1 | 1 }
+	| { action: 'retireJob'; by: string; team: string; key: string; retired: boolean }
+	| {
 			/** Contract 1.9: one Draft Rota cell (a service job, standby or learning). */
 			action: 'setDraftCell';
 			by: string;

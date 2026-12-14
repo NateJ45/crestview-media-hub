@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	// My details, two views. Profile: picture, about me and what teammates see, one Save. Availability: away
 	// count (marked on When I can't serve, the one away screen), wishes (how often, which service,
 	// who with) and the dates links. A refusal shows what the rota says now.
@@ -235,7 +236,10 @@
 											id="fav"
 											name="fav"
 											type="select"
-											options={[{ value: '', label: 'No favourite' }, ...opts(data.choices.fav)]}
+											options={[
+												{ value: '', label: 'No favourite' },
+												...data.choices.fav.map((v) => ({ value: v, label: jobName(v) }))
+											]}
 											bind:value={fav}
 										/>
 										<Field

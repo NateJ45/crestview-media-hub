@@ -8,6 +8,7 @@
 //    own door. Nothing here is a second list of who may read a room.
 //  - A hub line is plain text written by the hub (author `hub`), never naming a person who did not
 //    choose to be named, never a contact, away date or under-18 detail.
+import { jobName } from '#lib/catalog.js';
 import type { Capability } from './capabilities.js';
 
 // ---------- categories ----------
@@ -216,12 +217,54 @@ export const isPrivateHubRoom = (roomId: string) =>
 
 /** The Training tab's job columns (training table), each a sub-room for people trained or learning. */
 export const JOB_ROOMS = [
-	{ key: 'camera', label: 'camera', job: 'Camera' },
-	{ key: 'sound', label: 'sound', job: 'Sound' },
-	{ key: 'pro', label: 'propresenter', job: 'ProPresenter' },
-	{ key: 'stream', label: 'stream', job: 'Stream' },
-	{ key: 'photo', label: 'photo', job: 'Photo' },
-	{ key: 'video', label: 'video', job: 'Video' }
+	{
+		key: 'camera',
+		/** The job's name, lower case, as the room is titled. */
+		get label() {
+			return jobName('camera').toLowerCase();
+		},
+		job: 'Camera'
+	},
+	{
+		key: 'sound',
+		/** The job's name, lower case, as the room is titled. */
+		get label() {
+			return jobName('sound').toLowerCase();
+		},
+		job: 'Sound'
+	},
+	{
+		key: 'pro',
+		/** The job's name, lower case, as the room is titled. */
+		get label() {
+			return jobName('pro').toLowerCase();
+		},
+		job: 'ProPresenter'
+	},
+	{
+		key: 'stream',
+		/** The job's name, lower case, as the room is titled. */
+		get label() {
+			return jobName('stream').toLowerCase();
+		},
+		job: 'Stream'
+	},
+	{
+		key: 'photo',
+		/** The job's name, lower case, as the room is titled. */
+		get label() {
+			return jobName('photo').toLowerCase();
+		},
+		job: 'Photo'
+	},
+	{
+		key: 'video',
+		/** The job's name, lower case, as the room is titled. */
+		get label() {
+			return jobName('video').toLowerCase();
+		},
+		job: 'Video'
+	}
 ] as const;
 export type JobRoomKey = (typeof JOB_ROOMS)[number]['key'];
 export const jobRoomId = (key: JobRoomKey) => `job:${key}`;
@@ -564,7 +607,7 @@ export function workflowWords(w: Pick<WorkflowInput, 'trigger' | 'when' | 'actio
 				: `When the hub posts: ${LINE_KINDS.find((k) => k.kind === w.when)?.label ?? w.when}`;
 	const does =
 		w.action === 'checklist'
-			? `remind about the ${JOB_ROOMS.find((j) => j.key === w.words)?.job ?? w.words} checklist`
+			? `remind about the ${jobName(w.words)} checklist`
 			: `post "${w.words}"`;
 	return `${start}, ${does}.`;
 }

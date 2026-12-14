@@ -3,6 +3,7 @@
 //
 // A yes only COUNTS while the slots stored with it equal the slots the person holds on that
 // row now: if a coordinator moves them to another job they are "not yet" again.
+import { jobName } from '#lib/catalog.js';
 import { serviceNamed } from '#lib/catalog.js';
 import {
 	NOT_NEEDED,
@@ -278,7 +279,10 @@ export function freedSlots(freed: unknown): SlotKey[] {
 				? role.test(p)
 				: new RegExp(`\\b${j.role.toLowerCase()}\\b`).test(p) ||
 					(j.role === 'Stream' && /\blive ?stream\b/.test(p));
-			if (hit && (!svc || svc === j.service || j.service === 'Both services')) out.add(k);
+			const named = jobName(j.role).toLowerCase();
+			const byName = named !== j.role.toLowerCase() && p.includes(named);
+			if ((hit || byName) && (!svc || svc === j.service || j.service === 'Both services'))
+				out.add(k);
 		}
 	}
 	return [...out];

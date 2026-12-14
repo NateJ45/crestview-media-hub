@@ -1,0 +1,371 @@
+<script lang="ts">
+	// Each team's jobs (the job catalogue): name, how early they arrive, order. A row opens one
+	// side sheet with one Save. A job is never deleted: "Stop using" folds it under "No longer
+	// used". The six jobs on the Sunday rota keep their colour, icon and place on it.
+	import { enhance } from '$app/forms';
+	import { expand } from '#lib/motion.js';
+	import {
+		Button,
+		Field,
+		FieldGroup,
+		Hidden,
+		IconButton,
+		IconTile,
+		ListRow,
+		SettingsGroup,
+		Sheet,
+		Switch
+	} from '#lib/components/ui/index.js';
+	import Notice from '#lib/components/content/Notice.svelte';
+	import {
+		JOB_ICON_CHOICES,
+		TEAM_HUES,
+		onSundayRota,
+		type Catalog,
+		type Job,
+		type JobHue,
+		type JobIconName
+	} from '#lib/catalog.js';
+
+	type Team = 'av' | 'creative';
+
+	let {
+		catalog,
+		mine,
+		canBand,
+		flash
+	}: {
+		catalog: Catalog;
+		/** Which teams' lists this person may change. */
+		mine: Record<Team, boolean>;
+		canBand: boolean;
+		flash: { ok?: boolean; message?: string } | null;
+	} = $props();
+
+	const TITLES: Record<Team, string> = { av: 'AV Team', creative: 'Creative' };
+	const ICON_WORDS: Record<JobIconName, string> = {
+		mic: 'Microphone',
+		slides: 'Slides',
+		live: 'Broadcast',
+		camera: 'Camera',
+		image: 'Picture',
+		video: 'Video',
+		sliders: 'Sliders',
+		music: 'Music'
+	};
+	const MINUTES = [0, 15, 30, 45, 60, 75, 90];
+
+	// Your own team first.
+	const teams = $derived(
+		(['av', 'creative'] as const).toSorted((a, b) => Number(mine[b]) - Number(mine[a]))
+	);
+	const inUse = (team: Team) => catalog.jobs.filter((j) => j.team === team && !j.retired);
+	const retired = (team: Team) => catalog.jobs.filter((j) => j.team === team && j.retired);
+	const early = (m: number) => (m ? `Arrives ${m} minutes early` : 'Arrives at the start');
+	const about = (j: Job) => [early(j.arriveMinutes), j.dayWide && 'All day'].filter(Boolean);
+	const hueWords = (team: string, hue: JobHue) => {
+		const first = catalog.jobs.find((j) => j.team === team && j.hue === hue && onSundayRota(j.key));
+		return first ? `Same colour as ${first.name}` : hue;
+	};
+
+	let shown = $state<Record<Team, boolean>>({ av: false, creative: false });
+	let problem = $state<{ field?: string; message: string } | null>(null);
+	let busy = $state(false);
+	const err = (f: string) => (problem?.field === f ? problem.message : null);
+
+	function send(done: () => void) {
+		return () => {
+			busy = true;
+			problem = null;
+			return async ({
+				update,
+				result
+			}: {
+				update: (o: { reset: boolean }) => Promise<void>;
+				result: { type: string; data?: unknown };
+			}) => {
+				await update({ reset: false });
+				if (result.type === 'success') done();
+				if (result.type === 'failure') {
+					const d = result.data as { field?: string; message?: string };
+					problem = { field: d.field, message: d.message ?? 'Could not save.' };
+				}
+				busy = false;
+			};
+		};
+	}
+
+	// One job's sheet: a new one, or a change. `version` is what was opened.
+	let open = $state(false);
+	let draft = $state({
+		key: '',
+		team: 'av' as Team,
+		version: 0,
+		was: '',
+		name: '',
+		hue: 'sound' as JobHue,
+		icon: 'sliders' as JobIconName,
+		arrive: '30',
+		dayWide: false
+	});
+	let opened = $state('');
+	const now = $derived(
+		JSON.stringify([draft.name, draft.arrive, draft.hue, draft.icon, draft.dayWide])
+	);
+	const fixed = $derived(Boolean(draft.key) && onSundayRota(draft.key));
+	function edit(team: Team, j?: Job) {
+		draft = {
+			key: j?.key ?? '',
+			team,
+			version: j?.version ?? 0,
+			was: j?.name ?? '',
+			name: j?.name ?? '',
+			hue: j?.hue ?? TEAM_HUES[team][0],
+			icon: j?.icon ?? 'sliders',
+			arrive: String(j?.arriveMinutes ?? 30),
+			dayWide: j?.dayWide ?? false
+		};
+		opened = JSON.stringify([draft.name, draft.arrive, draft.hue, draft.icon, draft.dayWide]);
+		problem = null;
+		open = true;
+	}
+	const minutes = $derived(
+		[...new Set([...MINUTES, Number(draft.arrive)])]
+			.sort((a, b) => a - b)
+			.map((m) => ({ value: String(m), label: m ? `${m} minutes early` : 'At the start' }))
+	);
+</script>
+
+{#if flash?.message && !open}
+	<Notice bad={!flash.ok}>{flash.message}</Notice>
+{/if}
+
+<div class="dash">
+	{#each teams as team (team)}
+		<div class="s-6 m-12">
+			<SettingsGroup
+				id="jobs-{team}"
+				title={TITLES[team]}
+				sem="by-job"
+				state={String(inUse(team).length)}
+				help="A new job is not on the Sunday rota yet. Putting jobs on a Sunday comes with service types."
+				pad="rows"
+			>
+				{#snippet action()}
+					{#if mine[team]}
+						<Button variant="secondary" size="sm" icon="plus" onclick={() => edit(team)}>
+							Add a job
+						</Button>
+					{/if}
+				{/snippet}
+				<ul class="ui-list">
+					{#each inUse(team) as j, i (j.key)}
+						<ListRow
+							title={j.name}
+							facts={[...about(j), !onSundayRota(j.key) && 'Not on the rota yet']}
+							metaLines={2}
+							onclick={mine[team] ? () => edit(team, j) : undefined}
+						>
+							{#snippet leading()}
+								<IconTile icon={j.icon} hue={j.hue} />
+							{/snippet}
+							{#snippet action()}
+								{#if mine[team]}
+									<form method="POST" action="?/job" class="acts" use:enhance={send(() => {})}>
+										<Hidden fields={{ team, key: j.key }} />
+										<IconButton
+											icon="arrow-up"
+											label="Move {j.name} up"
+											type="submit"
+											name="op"
+											value="up"
+											disabled={busy || i === 0}
+										/>
+										<IconButton
+											icon="arrow-down"
+											label="Move {j.name} down"
+											type="submit"
+											name="op"
+											value="down"
+											disabled={busy || i === inUse(team).length - 1}
+										/>
+									</form>
+								{/if}
+							{/snippet}
+						</ListRow>
+					{/each}
+				</ul>
+				{#if retired(team).length}
+					<div class="old">
+						<Button
+							type="button"
+							variant="secondary"
+							size="sm"
+							aria-expanded={shown[team]}
+							onclick={() => (shown[team] = !shown[team])}
+						>
+							No longer used ({retired(team).length})
+						</Button>
+					</div>
+					{#if shown[team]}
+						<ul class="ui-list" transition:expand>
+							{#each retired(team) as j (j.key)}
+								<ListRow title={j.name}>
+									{#snippet leading()}
+										<IconTile icon={j.icon} hue={j.hue} />
+									{/snippet}
+									{#snippet action()}
+										{#if mine[team]}
+											<form method="POST" action="?/job" use:enhance={send(() => {})}>
+												<Hidden fields={{ team, key: j.key, op: 'restore', name: j.name }} />
+												<Button type="submit" variant="secondary" size="sm" disabled={busy}>
+													Bring back
+												</Button>
+											</form>
+										{/if}
+									{/snippet}
+								</ListRow>
+							{/each}
+						</ul>
+					{/if}
+				{/if}
+			</SettingsGroup>
+		</div>
+	{/each}
+	<p class="quiet s-12">
+		The band's seats are kept with the band.
+		{#if canBand}<a href="/admin/worship/band/setup">Change them in Band setup</a>.{/if}
+	</p>
+</div>
+
+<Sheet
+	bind:open
+	title={draft.key ? `Change ${draft.was}` : 'Add a job'}
+	subtitle={TITLES[draft.team]}
+	side="right"
+	size="tall"
+	dirty={now !== opened}
+	note={busy
+		? 'Saving'
+		: !draft.name.trim()
+			? 'Give it a name.'
+			: now === opened
+				? 'Change something first.'
+				: 'Nobody is emailed.'}
+>
+	<form id="job-form" method="POST" action="?/job" use:enhance={send(() => (open = false))}>
+		<Hidden
+			fields={{
+				team: draft.team,
+				key: draft.key,
+				version: String(draft.version),
+				op: draft.key ? 'save' : 'add'
+			}}
+		/>
+		{#if problem && !problem.field}<Notice bad>{problem.message}</Notice>{/if}
+		<FieldGroup label="The job">
+			<Field
+				label="Name"
+				id="job-name"
+				name="name"
+				maxlength={24}
+				bind:value={draft.name}
+				error={err('name')}
+				hint={draft.key ? 'Past rotas show the new name too.' : 'Like Projector.'}
+			/>
+			<Field
+				label="Arrives"
+				id="job-arrive"
+				name="arrive"
+				type="select"
+				options={minutes}
+				bind:value={draft.arrive}
+				hint="A checklist's own time still wins."
+			/>
+			{#if fixed}
+				<p class="quiet">Its colour, icon and place on the Sunday rota stay as they are for now.</p>
+			{:else}
+				<Field
+					label="Colour"
+					id="job-hue"
+					name="hue"
+					type="select"
+					options={TEAM_HUES[draft.team].map((h) => ({
+						value: h,
+						label: hueWords(draft.team, h)
+					}))}
+					bind:value={draft.hue}
+				/>
+				<Field
+					label="Icon"
+					id="job-icon"
+					name="icon"
+					type="select"
+					options={JOB_ICON_CHOICES.map((i) => ({ value: i, label: ICON_WORDS[i] }))}
+					bind:value={draft.icon}
+				/>
+				<div class="row">
+					<span>One person for the whole day</span>
+					<Switch
+						box
+						name="dayWide"
+						label="One person for the whole day"
+						bind:checked={draft.dayWide}
+					/>
+				</div>
+				<div class="row">
+					<span>How it looks</span>
+					<IconTile icon={draft.icon} hue={draft.hue} />
+				</div>
+			{/if}
+		</FieldGroup>
+	</form>
+	{#if draft.key}
+		<form method="POST" action="?/job" use:enhance={send(() => (open = false))}>
+			<Hidden fields={{ team: draft.team, key: draft.key, op: 'retire', name: draft.was }} />
+			<Button type="submit" variant="secondary" disabled={busy || fixed}>
+				Stop using this job
+			</Button>
+			<p class="quiet">
+				{fixed
+					? "It is on every Sunday's rota, so it cannot be stopped yet."
+					: 'It leaves the lists and can be brought back.'}
+			</p>
+		</form>
+	{/if}
+	{#snippet footer()}
+		<Button type="button" variant="secondary" onclick={() => (open = false)}>Cancel</Button>
+		<Button
+			type="submit"
+			form="job-form"
+			disabled={!draft.name.trim() || now === opened}
+			{busy}
+			busyLabel="Saving"
+			icon="check"
+		>
+			Save
+		</Button>
+	{/snippet}
+</Sheet>
+
+<style>
+	.acts {
+		display: flex;
+		gap: var(--s-1);
+	}
+	.old {
+		padding: var(--s-3) var(--card-pad, var(--s-4));
+	}
+	.row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: var(--icon-btn);
+	}
+	.quiet {
+		margin: var(--s-2) 0 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+</style>

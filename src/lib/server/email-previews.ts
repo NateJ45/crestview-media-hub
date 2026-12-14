@@ -2,7 +2,7 @@
 // preheader, html, text } out. /admin/emails previews them and the hub's own Friday reminder (friday-mail.ts) sends the Friday one. They are
 // drawn with the one email design system (email-kit.ts, docs/DESIGN.md "Emails"), so a preview
 // looks exactly like what is sent.
-import { serviceName } from '#lib/catalog.js';
+import { serviceName, jobName } from '#lib/catalog.js';
 import { OPEN_JOBS_PATH } from './hub-paths.js';
 import type { MyJob } from './team-sundays.js';
 import {
@@ -336,7 +336,7 @@ export function buildFriday(i: FridayInput): EmailPreview | null {
 	blocks.push(...viewLink(i.links.view), ...copyParas(i.copy?.closing, values));
 	return shell(
 		subjectOf('friday', i.copy, values),
-		`${i.jobs.map((j) => j.role).join(' and ')} on ${date}. Your checklist is one tap away.`,
+		`${i.jobs.map((j) => jobName(j.role)).join(' and ')} on ${date}. Your checklist is one tap away.`,
 		blocks,
 		{
 			origin: i.origin,
@@ -499,7 +499,7 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 		s && s.fillRate !== null
 			? `${s.fillRate}% of jobs are filled. Here is how the team is doing.`
 			: creativeOnly
-				? 'Your Sundays, and how Photo and Video look.'
+				? `Your Sundays, and how ${jobName('photo')} and ${jobName('video')} look.`
 				: 'How the team is doing, and your Sundays.',
 		blocks,
 		{

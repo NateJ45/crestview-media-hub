@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { serviceName } from '#lib/catalog.js';
+	import { serviceName, jobName } from '#lib/catalog.js';
 	import { CONTENT_STATE } from '#lib/semantics.js';
 	// Checklists: one toolbar (the services as counted views, then a search) over a table with
 	// one row per service and job: where it stands (live, unpublished changes or draft), its
@@ -35,7 +35,7 @@
 		data.slots.filter(
 			(c) =>
 				(view === 'all' || c.service === view) &&
-				(!q || `${serviceName(c.service)} ${c.role}`.toLowerCase().includes(q))
+				(!q || `${serviceName(c.service)} ${jobName(c.role)}`.toLowerCase().includes(q))
 		)
 	);
 	function clear() {
@@ -43,7 +43,13 @@
 		view = 'all';
 	}
 	const columns: Column<Row>[] = [
-		{ key: 'role', label: 'Job', type: 'job', job: (c) => jobs[c.role as keyof typeof jobs] },
+		{
+			key: 'role',
+			label: 'Job',
+			type: 'job',
+			value: (c) => jobName(c.role),
+			job: (c) => jobs[c.role as keyof typeof jobs]
+		},
 		{ key: 'service', label: 'Service', role: 'secondary', value: (c) => serviceName(c.service) },
 		{
 			key: 'state',

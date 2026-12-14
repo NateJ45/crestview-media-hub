@@ -1,11 +1,12 @@
 // One person's part on one Schedule row, as a short string and as words. Only ever built from
 // the viewer's own cells, so it can never carry another name. Pure.
+import { jobName } from '#lib/catalog.js';
 import { SLOT_KEYS, type Service, type SlotKey } from '#lib/rota-types.js';
 import { serviceWords } from '#lib/admin-info.js';
 import { JOBS } from '#lib/team.js';
 
 export const jobWords = (slot: SlotKey) =>
-	`${JOBS[slot].role}, ${serviceWords(JOBS[slot].service)}`;
+	`${jobName(JOBS[slot].role)}, ${serviceWords(JOBS[slot].service)}`;
 export const isSlot = (v: string): v is SlotKey => (SLOT_KEYS as readonly string[]).includes(v);
 
 /** "tradSound+contPro", "standby", "learning", "away", or "" (not on that row). */

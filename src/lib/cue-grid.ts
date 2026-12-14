@@ -3,6 +3,7 @@
 // go, which tile carries its section's name, which section colour a section gets, which job
 // comes first in the inspector, and the icon each kind, section and job carries beside its
 // word. No bindings; tested in cue-grid.spec.ts.
+import { liveJobNames } from '#lib/job-names.js';
 import type { ComponentProps } from 'svelte';
 import type Icon from './components/Icon.svelte';
 import type { ItemKind } from './content/order.js';
@@ -10,14 +11,14 @@ import type { JobTone } from './team.js';
 
 export type IconName = ComponentProps<typeof Icon>['name'];
 
-export const JOB_NAMES: Record<JobTone, string> = {
+export const JOB_NAMES: Record<JobTone, string> = liveJobNames({
 	sound: 'Sound',
 	pp: 'ProPresenter',
 	cam: 'Camera',
 	stream: 'Stream',
 	photo: 'Photo',
 	video: 'Video'
-};
+});
 
 /** The icon each job carries beside its name (and colour). */
 export const JOB_ICON: Record<JobTone, IconName> = {

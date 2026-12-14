@@ -1,5 +1,6 @@
 // Member profiles: the shapes and rules shared by the server and the pages. Pure, no bindings.
 // docs/REFERENCE.md "Profiles and team directory".
+import { liveJobNames } from '#lib/job-names.js';
 import type { JobTone } from '#lib/team.js';
 import type { TeamId } from '#lib/teams.js';
 
@@ -177,12 +178,15 @@ export const JOB_ICONS = {
 
 /** The short word for a job where the row is tight (the phone directory). */
 export const JOB_SHORT: Record<keyof typeof JOB_ICONS, string> = {
-	camera: 'Camera',
-	sound: 'Sound',
-	pro: 'PP',
-	stream: 'Stream',
-	photo: 'Photo',
-	video: 'Video'
+	...liveJobNames({
+		camera: 'camera',
+		sound: 'sound',
+		stream: 'stream',
+		photo: 'photo',
+		video: 'video'
+	}),
+	// "PP" is only short for the built-in name.
+	pro: 'PP'
 };
 
 export interface DirectoryJob {

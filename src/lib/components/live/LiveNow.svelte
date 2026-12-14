@@ -5,7 +5,7 @@
 	// that is next. "On now" is a word, a solid outline and first place; "Next" a word, a dashed
 	// outline and second place: never colour alone. Fixed heights, so a new item never moves the
 	// page. docs/DESIGN.md "Live Sunday".
-	import { serviceName } from '#lib/catalog.js';
+	import { serviceName, jobName } from '#lib/catalog.js';
 	import Icon from '../Icon.svelte';
 	import Button from '../ui/Button.svelte';
 	import Chip from '../ui/Chip.svelte';
@@ -216,7 +216,7 @@
 				{#each stations as x (x.role)}
 					<li class:on={x.following} class:open={!x.first}>
 						<span class="dot" aria-hidden="true"></span>
-						<strong>{x.role}</strong>
+						<strong>{jobName(x.role)}</strong>
 						{#if x.first}<span class="nm">{x.first}</span>{/if}
 						<span class="st">{!x.first ? 'Needed' : x.following ? 'Following' : 'Not on yet'}</span>
 					</li>

@@ -1,9 +1,8 @@
 // Reads for the team area: a volunteer's Sundays (with the get-ready card) and the whole
 // team for the next service day. Everything comes from the D1 mirror of the Sheet.
 import type { Checklist, Service, Setup, SlotKey } from '#lib/rota-types.js';
-import { jobRoom, roomFor, serviceName } from '#lib/catalog.js';
+import { jobRoom, roomFor, serviceName, jobArrive } from '#lib/catalog.js';
 import { NOT_NEEDED } from '#lib/rota-types.js';
-import { ARRIVE_MINUTES } from '#lib/arrival.js';
 import { finishedToday, serviceDayFor } from '#lib/service-day.js';
 import { serviceMinutes } from '#lib/service-status.js';
 import {
@@ -45,7 +44,7 @@ export interface MyJob {
 	time: string | null;
 	/** Photo and Video only (whole Sunday): the later service's time, so both are shown. */
 	also?: string | null;
-	/** When to arrive: the checklist's minutes, else ARRIVE_MINUTES; null with no time. */
+	/** When to arrive: the checklist's minutes, else the job's; null with no time. */
 	arrive: string | null;
 	room: string;
 }
@@ -87,7 +86,7 @@ function wholeSundayJob(
 		.filter((t): t is string => !!t)
 		.sort((a, b) => serviceMinutes(a) - serviceMinutes(b));
 	const time = times[0] ?? null;
-	const minutes = ARRIVE_MINUTES[j.role];
+	const minutes = jobArrive(j.role);
 	return {
 		slot: j.slot,
 		role: j.role,
@@ -115,7 +114,7 @@ export function toCard(
 		if (j.service === 'Both services') return wholeSundayJob(j, s, setup);
 		const time = serviceTime(setup, j.service, s.date, s.special);
 		// The checklist's own minutes when a coordinator set them, else the role guide's rule.
-		const minutes = checklistFor(lists, j.service, j.role)?.minutes ?? ARRIVE_MINUTES[j.role];
+		const minutes = checklistFor(lists, j.service, j.role)?.minutes ?? jobArrive(j.role);
 		return {
 			slot: j.slot,
 			role: j.role,

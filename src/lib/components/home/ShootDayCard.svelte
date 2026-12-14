@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	// The shoot-day lead (docs/SHOOT-DAY-PLAN.md part 6, DESIGN.md "Shoot day on home"): for someone
 	// holding a spot on a shoot today, or tomorrow after 5pm. One card in three parts of the day:
 	//   eve    "Tomorrow: <shoot>", arrive time, kit reminders, the field card
@@ -35,7 +36,7 @@
 	const words = $derived(shootDayWords(day.state));
 	const openHref = $derived(`/my/shoots?open=${encodeURIComponent(day.id)}`);
 	const cardHref = $derived(`${fieldCardPath(day.job)}?shoot=${encodeURIComponent(day.id)}`);
-	const jobWord = $derived(day.job === 'photo' ? 'Photo' : 'Video');
+	const jobWord = $derived(jobName(day.job));
 	const when = $derived(
 		`${clockWords(day.start)}${day.endTime ? ` to ${clockWords(day.endTime)}` : ''}`
 	);

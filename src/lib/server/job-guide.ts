@@ -3,6 +3,7 @@
 // the guide for that job and service, parsed for reading in place (the same guide the checklist
 // opens: guideForJob). Read only. Never throws: a job always keeps its words, and a guide that
 // cannot be read is simply not there.
+import { jobName } from '#lib/catalog.js';
 import type { JobKey } from '#lib/content/hub.js';
 import { parseWiki } from '#lib/editor/markdown.js';
 import type { ParsedDoc } from '#lib/editor/types.js';
@@ -85,7 +86,7 @@ export async function loadJobGuides(
 		const w = words[j.tone as JobKey];
 		return {
 			key: j.tone as JobKey,
-			name: j.role,
+			name: jobName(j.role),
 			service: j.service,
 			text: w.text,
 			when: w.when,

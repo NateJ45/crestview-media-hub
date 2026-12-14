@@ -3,6 +3,7 @@
 // here sends email and nothing is written to the Sheet: enquiry-notify.ts asks the Sheet's
 // script to email the coordinators, and records here whether that worked.
 
+import { liveJobNames } from '#lib/job-names.js';
 import { isBareEmail } from '#lib/contact-link.js';
 import { LEADER_TEAMS, type LeaderTeam } from '#lib/capabilities.js';
 import { audit } from './db.js';
@@ -40,16 +41,20 @@ export const isEnquiryStage = (v: unknown): v is EnquiryStage =>
 	typeof v === 'string' && (ENQUIRY_STAGES as readonly string[]).includes(v);
 
 /** What the form and /admin call each choice. */
-export const ENQUIRY_JOB_WORDS: Record<EnquiryJob, string> = {
-	any: 'Not sure yet',
-	sound: 'Sound',
-	pp: 'ProPresenter',
-	stream: 'Stream',
-	cam: 'Camera',
-	photo: 'Photos',
-	video: 'Video',
-	...BAND_JOB_WORDS
-};
+export const ENQUIRY_JOB_WORDS: Record<EnquiryJob, string> = liveJobNames(
+	{
+		any: 'Not sure yet',
+		sound: 'Sound',
+		pp: 'ProPresenter',
+		stream: 'Stream',
+		cam: 'Camera',
+		photo: 'Photo',
+		video: 'Video',
+		...BAND_JOB_WORDS
+	},
+	// The form's plural, while the job keeps its built-in name.
+	{ photo: 'Photos' }
+);
 
 /** Did the email to the coordinators go? null = never tried (fixture mode, or an older row). */
 export const ENQUIRY_NOTIFY = ['sent', 'failed'] as const;

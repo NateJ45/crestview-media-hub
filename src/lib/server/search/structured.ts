@@ -2,6 +2,7 @@
 // can already see on a page: their own Sundays and training; who is on for the coming Sunday
 // (any day only with rota.read), by first name; their meetings; faults for coordinators.
 // Returns null when the person may not have this answer, so the words are searched instead.
+import { jobName } from '#lib/catalog.js';
 import { can } from '#lib/capabilities.js';
 import { JOBS, jobsOf } from '#lib/team.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
@@ -25,7 +26,7 @@ async function nextSunday(db: D1Database, s: Scope): Promise<StructuredAnswer | 
 		title: next ? `Your next Sunday is ${shortDay(next.service.date)}` : 'Your next Sunday',
 		lines: next
 			? jobsOf(next.service, s.rota).map((j) => ({
-					label: j.role,
+					label: jobName(j.role),
 					value: serviceWords(j.service)
 				}))
 			: [],
@@ -62,7 +63,8 @@ async function whoOn(
 			: can(s.roles, 'worship.enter')
 				? { label: 'Open the worship page', href: '/worship-team' }
 				: { label: 'Open the church overview', href: '/admin/staff' };
-	const what = intent.job ? intent.job.toLowerCase().replace('propresenter', 'ProPresenter') : '';
+	const named = intent.job ? jobName(intent.job) : '';
+	const what = named === 'ProPresenter' ? named : named.toLowerCase();
 	const title = `${what ? `On ${what}` : 'On the team'}, ${shortDay(date)}`;
 	if (!view.any && date !== view.only)
 		return {
@@ -81,7 +83,7 @@ async function whoOn(
 			// Photo and Video are optional: an empty one is not an open job.
 			.filter((k) => row.slots[k] || (k !== 'photo' && k !== 'video'))
 			.map((k) => ({
-				label: `${JOBS[k].role}, ${serviceWords(JOBS[k].service)}`,
+				label: `${jobName(JOBS[k].role)}, ${serviceWords(JOBS[k].service)}`,
 				value: row.slots[k] ? first(row.slots[k] as string) : 'Nobody yet'
 			}))
 	);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	// Build C's room tools, under the room header (DESIGN.md "Rooms that make themselves"): the
 	// welcome and rules card on first entry ("I've read this", per person, D1), the room's links
 	// (bookmarks), this person's own due reminders, the answer to a slash command (seen only by the
@@ -533,7 +534,7 @@
 				type="select"
 				options={[
 					{ value: '', label: 'No tag' },
-					...FORUM_TAGS.map((t) => ({ value: t, label: t }))
+					...FORUM_TAGS.map((t) => ({ value: t, label: jobName(t) }))
 				]}
 				bind:value={tag}
 			/>

@@ -295,6 +295,14 @@ export const adminPages: AdminPage[] = [
 		lede: 'Services, places, times and special services.'
 	},
 	{
+		href: '/admin/setup/jobs',
+		cap: 'services.read',
+		icon: 'list',
+		label: 'Jobs',
+		title: 'Jobs',
+		lede: "Each team's jobs: names, order and arrival times."
+	},
+	{
 		// The hub's own switches, split from Rota setup (2026-12-02). Same people as before:
 		// coordinators see where things stand and reindex; only admins change the switches.
 		href: '/admin/switches',
@@ -1176,8 +1184,8 @@ const GROUPS: GroupDef[] = [
 		],
 		// Booth links is a sub-page of Switches (its Booth group opens it), with a way back: a
 		// chip row under the tabs made three layers of navigation on one page (2026-12-05).
-		also: ['/admin/setup/integrations'],
-		parents: { '/admin/setup/integrations': '/admin/switches' }
+		also: ['/admin/setup/integrations', '/admin/setup/jobs'],
+		parents: { '/admin/setup/integrations': '/admin/switches', '/admin/setup/jobs': '/admin/setup' }
 	}
 ];
 

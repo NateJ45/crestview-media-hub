@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	// "On the day" beside the shoot board: the two field cards and the shot spots as three
 	// 48px link rows with an icon, a name and one line of what it is for. These were in the
 	// header's More menu; here they are one glance away, and they are not repeated there.
@@ -9,13 +10,13 @@
 		{
 			href: '/my/shoots/card/photo',
 			icon: 'camera',
-			label: 'Photo field card',
+			label: `${jobName('photo')} field card`,
 			hint: 'Settings, what to shoot, what to skip'
 		},
 		{
 			href: '/my/shoots/card/video',
 			icon: 'video',
-			label: 'Video field card',
+			label: `${jobName('video')} field card`,
 			hint: 'Settings, sound and the shots to get'
 		},
 		{

@@ -16,6 +16,7 @@
 		FieldRow,
 		Hidden,
 		SettingRow,
+		ListRow,
 		SettingsGroup,
 		Sheet,
 		SplitList,
@@ -164,6 +165,19 @@
 		</div>
 
 		<div class="s-6 m-12 col">
+			<SettingsGroup id="jobs" title="Jobs" sem="by-job" help="What each team does on a Sunday.">
+				<ul class="ui-list">
+					{#each [{ team: 'av', title: 'AV Team' }, { team: 'creative', title: 'Creative' }] as t (t.team)}
+						{@const n = catalog.jobs.filter((j) => j.team === t.team && !j.retired).length}
+						<ListRow
+							title={t.title}
+							meta="{n} {n === 1 ? 'job' : 'jobs'}"
+							href="/admin/setup/jobs"
+						/>
+					{/each}
+				</ul>
+			</SettingsGroup>
+
 			<SettingsGroup
 				id="specials"
 				title="Special services"

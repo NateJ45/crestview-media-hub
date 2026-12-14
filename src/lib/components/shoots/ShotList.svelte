@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	// The shot list as people use it on the day (docs/DESIGN.md "Shot lists"). It draws the shoot's
 	// plain-text brief through the ONE reader (`parseShotList`, src/lib/shot-list.ts): section
 	// headings with their time in tabular figures, a fixed chip column (Photo, Video, Both, Detail:
@@ -69,8 +70,8 @@
 	};
 	const FILTERS: { value: ShotFilter; label: string }[] = [
 		{ value: 'all', label: 'All' },
-		{ value: 'photo', label: 'Photo' },
-		{ value: 'video', label: 'Video' }
+		{ value: 'photo', label: jobName('photo') },
+		{ value: 'video', label: jobName('video') }
 	];
 
 	const gotBy = (s: Shot) => ticks?.[s.key];

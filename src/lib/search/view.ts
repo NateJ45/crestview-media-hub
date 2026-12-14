@@ -1,6 +1,7 @@
 // What the palette and the results page draw: the server's groups, with the destinations and
 // actions the browser matched instantly merged in; or, with no signal, the local list alone.
 // Pure (view.spec.ts).
+import { liveJobNames } from '#lib/job-names.js';
 import { sem } from '#lib/semantics.js';
 import type { Hit, HitGroup, UnitKind } from './kinds.js';
 import type { Group } from './palette.js';
@@ -115,14 +116,14 @@ function mergedGroups(server: HitGroup[] | null, local: Group[], query: string):
 }
 
 /** The words shown for a job key on a chip. */
-export const JOB_LABEL: Record<string, string> = {
+export const JOB_LABEL: Record<string, string> = liveJobNames({
 	sound: 'Sound',
 	pp: 'ProPresenter',
 	cam: 'Camera',
 	stream: 'Stream',
 	photo: 'Photo',
 	video: 'Video'
-};
+});
 
 export const STATUS_LABEL: Record<string, string> = {
 	current: 'Current',

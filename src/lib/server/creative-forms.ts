@@ -10,6 +10,7 @@
 // Kept: services, how often, best way to reach, a note; Photo and Video levels and a note. Never a
 // phone number or away dates (Mark away and the directory own those). Audit rows carry the kind
 // only. Seen, never deleted. The person is always `locals.rota`.
+import { jobName } from '#lib/catalog.js';
 import type { Person, Training } from '#lib/rota-types.js';
 import { audit } from './db.js';
 import { OFTEN, TRAINING_LEVELS, NOTE_MAX, type FormResult } from './forms.js';
@@ -17,8 +18,18 @@ import { OFTEN, TRAINING_LEVELS, NOTE_MAX, type FormResult } from './forms.js';
 export type CreativeFormKind = 'check-in' | 'training';
 
 export const CREATIVE_FORM_JOBS = [
-	{ key: 'photo', label: 'Photo' },
-	{ key: 'video', label: 'Video' }
+	{
+		key: 'photo',
+		get label() {
+			return jobName('photo');
+		}
+	},
+	{
+		key: 'video',
+		get label() {
+			return jobName('video');
+		}
+	}
 ] as const;
 export type CreativeFormJob = (typeof CREATIVE_FORM_JOBS)[number]['key'];
 

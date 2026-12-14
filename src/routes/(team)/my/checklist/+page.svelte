@@ -4,7 +4,7 @@
 	// D1. Works offline: the service worker keeps this page, ticks wait in a queue on the
 	// phone and are sent when it is back online. Built for a dim booth on a Sunday morning:
 	// whole-row tap targets, a tick that pops, and the count always in view.
-	import { serviceName } from '#lib/catalog.js';
+	import { serviceName, jobName } from '#lib/catalog.js';
 	import { onMount } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -161,7 +161,7 @@
 		if (!now) justDone = false;
 		wasDone = now;
 	});
-	const roles = $derived([...new Set(lists.map((l) => l.role))].join(' and '));
+	const roles = $derived([...new Set(lists.map((l) => jobName(l.role)))].join(' and '));
 	const arrive = $derived(c.card?.jobs.find((j) => j.arrive)?.arrive ?? null);
 	const brush = $derived(
 		brushUpFor(c.card?.jobs.map((j) => j.role) ?? [], linksOf(page.data).brushUp)
@@ -250,7 +250,7 @@
 					<ChipRow label="Jump to a list">
 						{#each lists as l, i (l.role + l.service)}
 							<Chip
-								label="{l.role}, {serviceName(l.service)}, {l.steps.filter((s) => s.done)
+								label="{jobName(l.role)}, {serviceName(l.service)}, {l.steps.filter((s) => s.done)
 									.length} of {l.steps.length}"
 								onclick={() => jump(anchor(i))}
 							/>
@@ -272,9 +272,9 @@
 						<Card
 							pad="flush"
 							job={l.tone}
-							title="{l.role}, {serviceName(l.service)}"
+							title="{jobName(l.role)}, {serviceName(l.service)}"
 							figure="{l.steps.filter((s) => s.done).length} of {l.steps.length}"
-							label="{l.role} checklist, {serviceName(l.service)}"
+							label="{jobName(l.role)} checklist, {serviceName(l.service)}"
 						>
 							{#if l.minutes || data.guides?.[l.role + l.service] || l.intro?.length}
 								<div class="intro">
@@ -337,7 +337,7 @@
 								<div class="intro after">
 									{#if l.link && !l.doc}
 										<Button variant="quiet" href={l.link} iconEnd="arrow-right">
-											The full guide for {l.role}
+											The full guide for {jobName(l.role)}
 										</Button>
 									{/if}
 									{#if l.doc}

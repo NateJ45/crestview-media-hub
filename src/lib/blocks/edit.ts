@@ -2,6 +2,7 @@
 // the screen and the tests share them: a new section with today's empty fields, moving and
 // removing, a row's first words, every picture a page uses, and validatePageMeta's problems
 // turned into plain words next to the field they belong to. DESIGN.md "Page editor".
+import { jobName } from '#lib/catalog.js';
 import { serviceName } from '#lib/catalog.js';
 import { BAND_JOB_WORDS, isBandJob } from '#lib/band-jobs.js';
 import { inlinePlain } from './inline';
@@ -252,11 +253,19 @@ export const CHOICE_WORDS: Record<string, string> = {
 	index: 'Lesson index (numbered, by job)',
 	byJob: 'By job',
 	general: 'General',
-	sound: 'Sound',
-	pp: 'ProPresenter',
+	get sound() {
+		return jobName('sound');
+	},
+	get pp() {
+		return jobName('pro');
+	},
 	stream: 'Live stream',
-	cam: 'Camera',
-	video: 'Video',
+	get cam() {
+		return jobName('camera');
+	},
+	get video() {
+		return jobName('video');
+	},
 	team: 'The whole team',
 	get svcC() {
 		return `Blue (the ${serviceName('Contemporary')} colour)`;
@@ -277,7 +286,7 @@ export const CHOICE_WORDS: Record<string, string> = {
 
 /** A job key that is also a Style word (photo): the job reads "Photo" everywhere but in a Style select. */
 export const choiceWords = (v: string, field = '') =>
-	(v === 'photo' && field !== 'variant' ? 'Photo' : undefined) ??
+	(v === 'photo' && field !== 'variant' ? jobName('photo') : undefined) ??
 	(field === 'job' && isBandJob(v) ? BAND_JOB_WORDS[v] : undefined) ??
 	CHOICE_WORDS[v] ??
 	v;

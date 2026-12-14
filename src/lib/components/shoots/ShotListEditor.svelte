@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	// The shot list as it is typed (docs/DESIGN.md "Shot lists"). A small ProseMirror editor shows
 	// the list the way the shoot sheet will: type "Photo: " (or Video:, Both:, Detail:) at the start
 	// of a line and it becomes the chip, "! " marks a must-have, a line ending in ":" then Enter
@@ -113,7 +114,7 @@
 					},
 					{
 						id: 'photo',
-						label: 'Photo',
+						label: jobName('photo'),
 						icon: 'camera',
 						keys: 'Alt+P',
 						on: active.tag === 'photo',
@@ -121,7 +122,7 @@
 					},
 					{
 						id: 'video',
-						label: 'Video',
+						label: jobName('video'),
 						icon: 'video',
 						keys: 'Alt+V',
 						on: active.tag === 'video',

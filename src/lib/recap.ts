@@ -1,7 +1,7 @@
 // The Sunday recap (docs/REFERENCE.md "Sunday recap"): its shape, the team news words and one person's own
 // part. Pure. The team words carry first names, counts and fault states only: never thanks
 // (private), never who has not confirmed, never who reported a fault.
-import { serviceName } from './catalog.js';
+import { serviceName, jobName } from './catalog.js';
 import { plural } from './format.js';
 import { reasonInfo } from './thanks.js';
 import { longDate } from './team.js';
@@ -108,14 +108,16 @@ export function ownPart(
 	const me = d.served.find((p) => p.person === person);
 	if (!me) return null;
 	const well = [
-		`You served: ${me.jobs.map((j) => `${j.role}, ${serviceName(j.service)}`).join('; ')}.`
+		`You served: ${me.jobs.map((j) => `${jobName(j.role)}, ${serviceName(j.service)}`).join('; ')}.`
 	];
 	if (me.confirmed) well.push('You said you would be there, so nobody had to wonder.');
 	for (const c of d.checklists) {
 		if (c.person !== person || !c.total) continue;
-		if (c.done >= c.total) well.push(`Your ${c.role} checklist was complete.`);
+		if (c.done >= c.total) well.push(`Your ${jobName(c.role)} checklist was complete.`);
 		else if (c.done > 0)
-			well.push(`You ticked ${c.done} of ${plural(c.total, 'step')} on your ${c.role} checklist.`);
+			well.push(
+				`You ticked ${c.done} of ${plural(c.total, 'step')} on your ${jobName(c.role)} checklist.`
+			);
 	}
 	return {
 		date: d.date,

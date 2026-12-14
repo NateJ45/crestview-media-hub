@@ -54,6 +54,11 @@ point here by name.
 - Rooms come from the catalogue (`roomOf`, `roomFor`, `jobRoom`, `placeNames`): never a room name typed in code or copy (public copy uses `{rooms}`).
 - Places are retired, never deleted; writes only through `callAction` (`server/catalog.ts`) with a `catalogue_history` row. Every team's leaders may change them (`services.edit`). docs/REFERENCE.md "Places and services".
 
+## Jobs (built 2026-12-14)
+
+- A job is found by its permanent key; **everything a person reads** goes through `jobName()` and arrival times through `jobArrive()` (`src/lib/catalog.ts`). The stored words (`Sound`, `ProPresenter`, `Camera`...), slot keys, training columns and colour stems never change and are never printed as they are.
+- Jobs are retired, never deleted; writes only through `callAction` with a `job_history` row, and only the job's own team (`jobs.av`, `jobs.creative`). A rota job cannot be retired until a Sunday can be without it (service types). docs/REFERENCE.md "Jobs".
+
 ## Rota sync (built 2026-11-21)
 
 - The Sheet is retired (2026-12-09): `docs/sheet-contract.md` is an archived record only, and the action and snapshot shapes it defined live on in `src/lib/rota-types.ts`. docs/REFERENCE.md "Rota sync" has the flow.

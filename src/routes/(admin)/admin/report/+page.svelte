@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	import { SCHEDULE_DESK } from '#lib/schedule-link.js';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { dashBuild } from '#lib/dash-build.js';
@@ -89,12 +90,12 @@
 		stream: 'var(--streamsolid)',
 		cam: 'var(--camsolid)'
 	};
-	const JOBS = [
-		{ key: 'sound', name: 'Sound' },
-		{ key: 'pp', name: 'ProPresenter' },
-		{ key: 'stream', name: 'Stream' },
-		{ key: 'cam', name: 'Camera' }
-	] as const;
+	const JOBS = $derived([
+		{ key: 'sound', name: jobName('sound') },
+		{ key: 'pp', name: jobName('pro') },
+		{ key: 'stream', name: jobName('stream') },
+		{ key: 'cam', name: jobName('camera') }
+	] as const);
 
 	const niceMax = (v: number) => Math.max(4, Math.ceil(v / 4) * 4);
 
@@ -114,7 +115,7 @@
 	const jobBars = $derived(
 		JOBS.map((j) => ({
 			// "ProPresenter" does not fit four across at 320px; the table text says the full name.
-			label: j.key === 'pp' ? 'Pro' : j.name,
+			label: j.name === 'ProPresenter' ? 'Pro' : j.name,
 			long: j.name,
 			value: 0,
 			color: tone[j.key],

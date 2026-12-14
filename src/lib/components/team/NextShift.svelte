@@ -6,7 +6,7 @@
 	// tile). Layers so nothing blends into the wash: DESIGN.md "/my" next-shift card. The
 	// ways are there all week and after today's services end, when they point at the next Sunday.
 	// The answer is shared with the rows of "Your next Sundays" (`Answers`).
-	import { serviceName } from '#lib/catalog.js';
+	import { serviceName, jobName } from '#lib/catalog.js';
 	import { tick } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { busyEnhance } from '#lib/forms/enhance.js';
@@ -262,7 +262,7 @@
 							<li>
 								<Avatar name={m.name} size={40} />
 								<a href="/my/team?who={encodeURIComponent(m.name)}">{m.name}</a>
-								<span class="sub">{m.role}</span>
+								<span class="sub">{jobName(m.role)}</span>
 							</li>
 						{/each}
 					</ul>

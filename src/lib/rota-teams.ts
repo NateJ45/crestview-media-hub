@@ -2,6 +2,7 @@
 // step 2, docs/REFERENCE.md "Creative leaders' desk"). Still on today's data: Photo and Video are
 // Schedule L:M and Training G:H, and the Creative rota is Roster S. Every write on a Leaders desk
 // asks these first, so a desk writes only its own team's cells.
+import { jobNamed } from '#lib/catalog.js';
 import { isCreativeSlot, type Person, type SlotKey, type Training } from '#lib/rota-types.js';
 import type { TrainingJob } from '#lib/admin-info.js';
 import type { LeaderTeam } from '#lib/capabilities.js';
@@ -21,7 +22,8 @@ export function jobTeam(job: string): LeaderTeam {
 
 /** The team a job's words belong to ("Photos", "Video" are Creative), for rows that carry only words. */
 export function jobWordTeam(words: string): LeaderTeam {
-	return /^(photo|photos|video)$/i.test(words.trim()) ? 'creative' : 'av';
+	const key = jobNamed(words) ?? words.trim().toLowerCase();
+	return /^(photo|photos|video)$/.test(key) ? 'creative' : 'av';
 }
 
 /**

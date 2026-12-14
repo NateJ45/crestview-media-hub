@@ -3,7 +3,7 @@
 	// Lead card: is this Sunday covered? Then who is serving, the open jobs in the next eight
 	// weeks, training per job, a few counts and the guides, as tables. No buttons that change
 	// anything, no contact details, and "Not heard yet" is a calm neutral state, never red.
-	import { serviceName } from '#lib/catalog.js';
+	import { serviceName, jobName } from '#lib/catalog.js';
 	import {
 		Badge,
 		Card,
@@ -118,7 +118,7 @@
 		{ label: 'Above 1 Sunday in 2', value: plural(h.above2, 'person', 'people') },
 		{ label: 'On every Sunday', value: plural(h.everySunday, 'person', 'people') },
 		{
-			label: 'Trained on Sound',
+			label: `Trained on ${jobName('sound')}`,
 			value: `${h.soundTrained} of ${h.soundNeeded}`,
 			hint: 'needed for 1 Sunday in 3',
 			tone: h.soundTrained < h.soundNeeded ? 'warn' : 'ok'
@@ -270,11 +270,9 @@
 			<ProgressBar
 				value={h.goal.joined}
 				max={h.goal.target}
-				label="Joined since {fmtDay(h.goal.since)}, {h.goal.soundTarget} of them for Sound. {plural(
-					h.goal.daysLeft,
-					'day',
-					'days'
-				)} to {fmtDay(h.goal.by)}."
+				label="Joined since {fmtDay(h.goal.since)}, {h.goal.soundTarget} of them for {jobName(
+					'sound'
+				)}. {plural(h.goal.daysLeft, 'day', 'days')} to {fmtDay(h.goal.by)}."
 			/>
 		</Card>
 	{/if}

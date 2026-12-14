@@ -1,5 +1,6 @@
 // Module 1, Greeting: a time-of-day hello, the person's first name and one line of where things
 // stand. Always drawn. Pure.
+import { jobName } from '#lib/catalog.js';
 import { plural } from '#lib/format.js';
 import { CHURCH_TZ } from '#lib/service-status.js';
 import { daysBetween, dayDate, longDate, timeWords } from '#lib/team.js';
@@ -64,8 +65,8 @@ export function greetingLine(i: HomeInput, persona: Persona): string {
 	if (person.workspace === 'creative') {
 		const other = data.otherNext;
 		return other
-			? `No Photo or Video Sunday yet. Your next AV Sunday is ${dayDate(other.date)}.`
-			: 'No Photo or Video Sunday yet.';
+			? `No ${jobName('photo')} or ${jobName('video')} Sunday yet. Your next AV Sunday is ${dayDate(other.date)}.`
+			: `No ${jobName('photo')} or ${jobName('video')} Sunday yet.`;
 	}
 	return 'Nothing on the rota for you right now.';
 }

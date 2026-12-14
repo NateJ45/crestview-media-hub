@@ -2,6 +2,7 @@
 // Try a Sunday dialog, how the top corners react to scrolling, which Menu link is current and
 // which section of the page the Dock marks.
 
+import { liveJobNames } from '#lib/job-names.js';
 import { pageDocks } from '#lib/content/hub.js';
 import { BAND_JOBS, BAND_JOB_WORDS } from '#lib/band-jobs.js';
 
@@ -19,16 +20,20 @@ export const TRY_JOBS = [
 export type TryJob = (typeof TRY_JOBS)[number];
 
 /** Each choice by name, as the form's tiles and the thank-you receipt say it. */
-export const TRY_JOB_NAMES: Record<TryJob, string> = {
-	any: 'Not sure yet',
-	sound: 'Sound',
-	pp: 'ProPresenter',
-	stream: 'Stream',
-	cam: 'Camera',
-	photo: 'Photos',
-	video: 'Video',
-	...BAND_JOB_WORDS
-};
+export const TRY_JOB_NAMES: Record<TryJob, string> = liveJobNames(
+	{
+		any: 'Not sure yet',
+		sound: 'Sound',
+		pp: 'ProPresenter',
+		stream: 'Stream',
+		cam: 'Camera',
+		photo: 'Photo',
+		video: 'Video',
+		...BAND_JOB_WORDS
+	},
+	// The form's plural, while the job keeps its built-in name.
+	{ photo: 'Photos' }
+);
 
 const isSunday = (v: string) => {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;

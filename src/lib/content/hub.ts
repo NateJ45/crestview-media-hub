@@ -1,6 +1,7 @@
 // Public hub content. Static for now; "this Sunday" and the news items move to
 // the synced rota and the Sheet's Hub tab later (see TEAM-SITE-PLAN.md).
 // Placeholder names (Pat and so on) stand in for real volunteers.
+import { jobName } from '#lib/catalog.js';
 
 export type JobKey = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 
@@ -8,12 +9,48 @@ export type JobKey = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 export type TeamKey = 'av' | 'creative';
 
 export const jobs: { key: JobKey; name: string; team: TeamKey }[] = [
-	{ key: 'sound', name: 'Sound', team: 'av' },
-	{ key: 'pp', name: 'ProPresenter', team: 'av' },
-	{ key: 'stream', name: 'Stream', team: 'av' },
-	{ key: 'cam', name: 'Camera', team: 'av' },
-	{ key: 'photo', name: 'Photo', team: 'creative' },
-	{ key: 'video', name: 'Video', team: 'creative' }
+	{
+		key: 'sound',
+		get name() {
+			return jobName('sound');
+		},
+		team: 'av'
+	},
+	{
+		key: 'pp',
+		get name() {
+			return jobName('pp');
+		},
+		team: 'av'
+	},
+	{
+		key: 'stream',
+		get name() {
+			return jobName('stream');
+		},
+		team: 'av'
+	},
+	{
+		key: 'cam',
+		get name() {
+			return jobName('cam');
+		},
+		team: 'av'
+	},
+	{
+		key: 'photo',
+		get name() {
+			return jobName('photo');
+		},
+		team: 'creative'
+	},
+	{
+		key: 'video',
+		get name() {
+			return jobName('video');
+		},
+		team: 'creative'
+	}
 ];
 
 export const teamNames: Record<TeamKey, string> = { av: 'AV team', creative: 'Creative team' };

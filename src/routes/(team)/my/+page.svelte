@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { serviceName } from '#lib/catalog.js';
+	import { serviceName, jobName } from '#lib/catalog.js';
 	import { dashBuild } from '#lib/dash-build.js';
 	import { can } from '#lib/capabilities.js';
 	// My Sundays: one lead, the next shift (NextShift: when, arrive by, job, the answer, how ready
@@ -222,7 +222,7 @@
 	const arrive = $derived(next ? arriveBy(next.jobs) : null);
 	const status = $derived(
 		morning && next
-			? `Today you're on ${[...new Set(next.jobs.map((j) => j.role))].join(' and ')}.`
+			? `Today you're on ${[...new Set(next.jobs.map((j) => jobName(j.role)))].join(' and ')}.`
 			: !next
 				? 'Your Sundays, your checklist and swaps, all in one place.'
 				: answers.isYes(next.id, next.confirmed)

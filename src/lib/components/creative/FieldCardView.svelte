@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	// The field card view (DESIGN.md "Field cards"), drawn by /my/shoots/card/[job]: the recipe card for someone holding a camera for
 	// the first time. Three glance panels (settings drawn as instrument readouts, the every-shot
 	// steps with big numerals, and the "if this, do that" fix list), then folds for the shot
@@ -43,7 +44,7 @@
 	const card = $derived(data.card);
 	const job = $derived(card.job as FieldCardJob);
 	const other = $derived<FieldCardJob>(job === 'photo' ? 'video' : 'photo');
-	const jobWord = $derived(job === 'photo' ? 'Photo' : 'Video');
+	const jobWord = $derived(jobName(job));
 
 	const SECTION_SEM: Record<LineSection, string> = {
 		shots: 'card-shots',
@@ -207,7 +208,7 @@
 		status={card.cameraLabel}
 		menu={[
 			{
-				label: `Open the ${other === 'photo' ? 'Photo' : 'Video'} card`,
+				label: `Open the ${jobName(other)} card`,
 				href: fieldCardPath(other),
 				icon: other === 'photo' ? 'camera' : 'video'
 			},
@@ -302,7 +303,7 @@
 			href={fieldCardPath(other)}
 			icon={other === 'photo' ? 'camera' : 'video'}
 		>
-			{other === 'photo' ? 'Photo' : 'Video'} card
+			{jobName(other)} card
 		</Button>
 		<span class="grow"></span>
 		<p class="quiet">Something here does not match the camera? Tell a leader.</p>

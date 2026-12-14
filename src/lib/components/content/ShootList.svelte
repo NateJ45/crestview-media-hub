@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	// Shoots for leaders: one toolbar (Coming up, Past and Archived as counted views, then a
 	// search) over a table with one row per shoot: the day over its time, the title, the place,
 	// photo or video, spots, who has a spot and the album. A row opens the one sheet that also
@@ -456,8 +457,8 @@
 						name="job"
 						type="select"
 						options={[
-							{ value: 'photo', label: 'Photo' },
-							{ value: 'video', label: 'Video' }
+							{ value: 'photo', label: jobName('photo') },
+							{ value: 'video', label: jobName('video') }
 						]}
 						bind:value={askJob}
 					/>
