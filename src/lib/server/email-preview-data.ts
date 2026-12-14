@@ -38,6 +38,7 @@ import { publicOrigin } from './origin.js';
 import { listDailyStats, computeStats } from './stats.js';
 import { teamInputsFor } from './team-members.js';
 import { toCard } from './team-sundays.js';
+import { servicesOn } from '#lib/slots.js';
 import { teamsFor } from '#lib/teams.js';
 import {
 	EMAIL_KINDS,
@@ -213,7 +214,7 @@ async function buildEmailForInner(
 		date: i.row.date,
 		special: i.row.special,
 		note: i.row.note,
-		times: (['Traditional', 'Contemporary'] as ServiceName[]).map((service) => ({
+		times: servicesOn(i.row.slots).map((service) => ({
 			service,
 			time: serviceTime(setup, service, i.row.date, i.row.special)
 		}))

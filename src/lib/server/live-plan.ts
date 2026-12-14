@@ -3,7 +3,7 @@
 import type { ServiceOrder } from '#lib/content/order.js';
 import type { ServiceName } from '#lib/team.js';
 import { todayIso } from './db.js';
-import { serviceOfGroup } from '#lib/live-run.js';
+
 import { loadOrder } from './team-order.js';
 import { loadThisSunday, type TeamMember } from './team-sundays.js';
 
@@ -27,7 +27,7 @@ export async function plannedService(
 	const team = await loadThisSunday(db, rota, today);
 	if (team.date !== today) return null;
 	for (const row of team.rows) {
-		const group = row.groups.find((g) => serviceOfGroup(g.kind) === service);
+		const group = row.groups.find((g) => g.service === service);
 		if (!group) continue;
 		// Copied into the run when it starts (live_runs.order_json): editing the usual order later
 		// never changes a run already going, only the next one.

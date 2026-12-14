@@ -137,7 +137,9 @@ describe('loadThisSunday', () => {
 	});
 	it('orders groups by start time, untimed ones last', () => {
 		const g = (title: string, time: string | null) =>
-			({ title, kind: 'svcC', time, room: '', members: [] }) as Parameters<typeof byStart>[0];
+			({ title, service: title, kind: 'svcC', time, room: '', members: [] }) as Parameters<
+				typeof byStart
+			>[0];
 		const sorted = [g('C', '11:00'), g('Special', null), g('T', '9:30')].sort(byStart);
 		expect(sorted.map((x) => x.title)).toEqual(['T', 'C', 'Special']);
 		// After the swap: Contemporary at 9:00 leads.

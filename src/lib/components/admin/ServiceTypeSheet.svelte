@@ -17,6 +17,7 @@
 	} from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
+		ADDED_SERVICE_KEY,
 		needOf,
 		type Catalog,
 		type Job,
@@ -54,6 +55,8 @@
 		name: string;
 		place: string;
 		streamed: boolean;
+		/** `HH:MM` for a time field; '' for the first two, whose times are in Setup. */
+		time: string;
 		counts: Record<string, number>;
 	}
 	const saved = (): Values => {
@@ -62,6 +65,7 @@
 			name: t.name,
 			place: t.placeId,
 			streamed: t.streamed,
+			time: t.time.padStart(t.time ? 5 : 0, '0'),
 			counts: Object.fromEntries(
 				counted().map((j) => [j.key, needOf(catalog.typeJobs, t.key, j.key)])
 			)
@@ -73,6 +77,7 @@
 	let draft = $state<Values>(untrack(saved));
 	let version = $state(untrack(() => savedType().version));
 	let busy = $state(false);
+	const added = $derived(ADDED_SERVICE_KEY.test(type));
 	let problem = $state<{ field?: string; message: string } | null>(null);
 	const err = (f: string) => (problem?.field === f ? problem.message : null);
 
@@ -91,6 +96,7 @@
 		if (draft.name === was.name) draft.name = now.name;
 		if (draft.place === was.place) draft.place = now.place;
 		if (draft.streamed === was.streamed) draft.streamed = now.streamed;
+		if (draft.time === was.time) draft.time = now.time;
 		for (const [key, n] of Object.entries(now.counts)) {
 			if (draft.counts[key] === was.counts[key]) draft.counts[key] = n;
 		}
@@ -102,6 +108,7 @@
 		[
 			draft.name !== was.name && `Name from ${was.name} to ${draft.name || 'nothing'}.`,
 			draft.place !== was.place && 'Usual place changed.',
+			draft.time !== was.time && 'Start time changed.',
 			draft.streamed !== was.streamed &&
 				(draft.streamed ? 'Now livestreamed.' : 'No longer livestreamed.'),
 			...catalog.jobs.map(
@@ -149,12 +156,13 @@
 				version: String(version),
 				expected_name: was.name,
 				expected_place: was.place,
-				expected_streamed: was.streamed ? '1' : '0'
+				expected_streamed: was.streamed ? '1' : '0',
+				...(added ? { expected_time: was.time } : {})
 			}}
 		/>
 		{#if problem && problem.field !== 'name'}<Notice bad>{problem.message}</Notice>{/if}
 		<p class="quiet lede">
-			Changes apply to dates made from now on. Dates already on the rota stay as they are.
+			Job numbers apply to dates made from now on. Dates already on the rota keep their jobs.
 		</p>
 		<FieldGroup label="All teams">
 			{#if canShare}
@@ -167,6 +175,9 @@
 					error={err('name')}
 					hint="Past rotas show the new name too."
 				/>
+				{#if added}
+					<Field label="Starts" id="type-time" name="time" type="time" bind:value={draft.time} />
+				{/if}
 				<Field
 					label="Usual place"
 					id="type-place"
@@ -216,6 +227,29 @@
 			</FieldGroup>
 		{/each}
 	</form>
+	{#if added && canShare}
+		<form
+			method="POST"
+			action="?/serviceState"
+			use:enhance={() => {
+				busy = true;
+				problem = null;
+				return async ({ update, result }) => {
+					await update({ reset: false });
+					if (result.type === 'success') open = false;
+					if (result.type === 'failure') {
+						const d = result.data as { message?: string };
+						problem = { message: d.message ?? 'Could not stop it.' };
+					}
+					busy = false;
+				};
+			}}
+		>
+			<Hidden fields={{ key: type, op: 'stop', name: was.name }} />
+			<Button type="submit" variant="secondary" disabled={busy}>Stop this service</Button>
+			<p class="quiet">It comes off later Sundays. Past ones keep it.</p>
+		</form>
+	{/if}
 	{#snippet footer()}
 		<Button type="button" variant="secondary" onclick={() => (open = false)}>Cancel</Button>
 		<Button

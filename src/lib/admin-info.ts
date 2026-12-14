@@ -1,5 +1,5 @@
 // Labels and keys the coordinator pages and their server code share.
-import { jobName, serviceName } from './catalog.js';
+import { jobName, serviceIds, serviceName } from './catalog.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import { parseSlot } from '#lib/slots.js';
 import { jobInfo } from '#lib/team.js';
@@ -17,12 +17,16 @@ export interface SlotInfo {
 	/** The stored word: what is saved and compared. */
 	word: string;
 	/** Photo and Video are whole-Sunday jobs: one person for both services. */
-	service: 'Traditional' | 'Contemporary' | 'Both services';
+	service: string;
 	short: string;
 	tone: string;
 }
 
-const SHORT = { Traditional: 'Trad', Contemporary: 'Contemp', 'Both services': 'Both' } as const;
+const SHORT: Record<string, string> = {
+	Traditional: 'Trad',
+	Contemporary: 'Contemp',
+	'Both services': 'Both'
+};
 
 function slotInfo(key: string): SlotInfo | undefined {
 	const info = jobInfo(key);
@@ -34,7 +38,10 @@ function slotInfo(key: string): SlotInfo | undefined {
 		},
 		word: info.role,
 		service: info.service,
-		short: SHORT[info.service],
+		// An added service: its name's first word, short enough for a column head.
+		get short() {
+			return SHORT[info.service] ?? serviceName(info.service).split(' ')[0].slice(0, 8);
+		},
 		tone: info.tone
 	};
 }
@@ -45,9 +52,11 @@ export const SLOT_INFO: Record<SlotKey, SlotInfo> = new Proxy({} as Record<strin
 	has: (_, key) => typeof key === 'string' && !!parseSlot(key)
 }) as Record<SlotKey, SlotInfo>;
 
-/** "Both services" reads in a sentence as "both services": the service words for a job line. */
+/** `Both services` reads in a sentence as "both services" ("all services" once there are more
+ *  than two): the service words for a job line. */
 export function serviceWords(service: string): string {
-	return service === 'Both services' ? 'both services' : serviceName(service);
+	if (service !== 'Both services') return serviceName(service);
+	return serviceIds().length > 2 ? 'all services' : 'both services';
 }
 
 export const TRAINING_JOBS = ['camera', 'sound', 'pro', 'stream', 'photo', 'video'] as const;

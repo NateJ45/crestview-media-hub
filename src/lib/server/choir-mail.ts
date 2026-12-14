@@ -19,6 +19,8 @@ import { dueNow } from '#lib/email-controls.js';
 import { churchTime } from '#lib/push-rules.js';
 import { serviceTime, timeMinutes, withAmPm, type ServiceName } from '#lib/team.js';
 import { addDays, getMeta, servicesInRange } from './db.js';
+import { servicesOn } from '#lib/slots.js';
+import type { Slots } from '#lib/rota-types.js';
 import { bandEmailsOn, PER_RUN, SEND_TO_HOUR, type BandMailEnv } from './band-mail.js';
 import { bandOn } from './band-rota.js';
 import { listChoir } from './choir.js';
@@ -47,17 +49,17 @@ const MONTHS = [
 	'November',
 	'December'
 ];
-const NAMES: ServiceName[] = ['Traditional', 'Contemporary'];
 
 const isSunday = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay() === 0;
 
 /** The usual services on a date as the choir email draws them, the earlier one first. */
 function timesFor(
 	setup: Parameters<typeof serviceTime>[0],
-	date: string
+	date: string,
+	slots: Slots
 ): (ChoirService & { key: ServiceName })[] {
 	const out: (ChoirService & { key: ServiceName; at: number })[] = [];
-	for (const key of NAMES) {
+	for (const key of servicesOn(slots)) {
 		const time = serviceTime(setup, key, date);
 		if (time)
 			out.push({ key, name: serviceName(key), time: withAmPm(time), at: timeMinutes(time) ?? 0 });
@@ -132,10 +134,11 @@ async function runWeek(run: Run, people: string[], left: { n: number }): Promise
 		servicesInRange(db, today, addDays(today, 6)),
 		getMeta(db)
 	]);
-	const sunday = rows.find((r) => !r.special && isSunday(r.date))?.date;
+	const row = rows.find((r) => !r.special && isSunday(r.date));
+	const sunday = row?.date;
 	// No Sunday known, or no service times set up: there is nothing true to say, so nothing goes.
-	if (!sunday || !meta?.setup) return 0;
-	const services = timesFor(meta.setup, sunday);
+	if (!row || !sunday || !meta?.setup) return 0;
+	const services = timesFor(meta.setup, sunday, row.slots);
 	if (!services.length) return 0;
 	const order = await loadOrder(db, '', sunday);
 	const orders: { service: string; titles: string[] }[] = [];
@@ -202,7 +205,11 @@ async function runMonthly(run: Run, people: string[], left: { n: number }): Prom
 	const sundays = dates
 		.map((date) => ({
 			date,
-			services: timesFor(meta.setup, date).map(({ name, time }) => ({ name, time }))
+			services: timesFor(
+				meta.setup,
+				date,
+				rows.find((r) => !r.special && r.date === date)!.slots
+			).map(({ name, time }) => ({ name, time }))
 		}))
 		.filter((s) => s.services.length);
 	if (!sundays.length) return 0;

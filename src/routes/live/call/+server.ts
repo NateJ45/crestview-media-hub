@@ -4,6 +4,7 @@
 // Go and standby say which item the screen believed was on, so a double tap or a retry cannot
 // skip one. Nothing here touches the rota, confirmations, training or the Sheet.
 import { env } from 'cloudflare:workers';
+import { isFirstService, serviceIds } from '#lib/catalog.js';
 import { json } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
 import {
@@ -46,7 +47,10 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 			// Shelved (sunday-shelf.ts): no run can begin, so nothing downstream ever sees one.
 			if (sundayShelved('live-run'))
 				return reply(false, 'Calling a service from the hub is switched off.');
-			const service = body.service === 'Contemporary' ? 'Contemporary' : 'Traditional';
+			const service = serviceIds().find((s) => s === body.service) ?? 'Traditional';
+			// The database holds runs of the first two only.
+			if (!isFirstService(service))
+				return reply(false, 'The hub cannot call a run for that service.');
 			const plan = await plannedService(env.DB, rota, service);
 			if (!plan) return reply(false, 'There is no such service on the rota today.');
 			return done(await startRun(env.DB, rota, plan));

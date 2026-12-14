@@ -1,7 +1,8 @@
 // What a page that can follow a live run loads with it, so the first paint already shows the
 // run (no flash, no shift): the viewer's state, and for a caller the services of today that can
 // still be called, with their pre-flight line.
-import { preflightSummary, serviceOfGroup, type LiveState } from '#lib/live-run.js';
+import { isFirstService } from '#lib/catalog.js';
+import { preflightSummary, type LiveState } from '#lib/live-run.js';
 import type { ServiceName } from '#lib/team.js';
 import { todayIso } from './db.js';
 import { loadServiceDays } from './live-board.js';
@@ -33,7 +34,9 @@ export async function liveStarts(
 	const { day, byClock } = days ?? (await loadServiceDays(db, team, now));
 	return team.rows.flatMap((row) =>
 		row.groups.flatMap((g) => {
-			const service = serviceOfGroup(g.kind);
+			const service = g.service;
+			// A live run can only be one of the first two (the database holds those words).
+			if (!isFirstService(service)) return [];
 			const key = row.id + '|' + service;
 			if (byClock[key]?.phase === 'done') return [];
 			const here = day[key];

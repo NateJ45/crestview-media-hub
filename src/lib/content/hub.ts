@@ -61,7 +61,8 @@ export function jobsByTeam(team: TeamKey) {
 
 export type Service = {
 	/** Which service this is, whatever it is called (catalog.ts). */
-	key: 'Contemporary' | 'Traditional';
+	/** The service's stored id (src/lib/catalog.ts). */
+	key: string;
 	/** Its name in Rota setup. */
 	name: string;
 	time: string;

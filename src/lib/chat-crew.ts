@@ -24,8 +24,9 @@ export const crewRoomId = (date: string, service: ServiceName) =>
 
 /** `sunday:2026-12-06:traditional` into its date and service, or null. */
 export function parseCrewRoom(id: string): { date: string; service: ServiceName } | null {
-	const m = /^sunday:(\d{4}-\d{2}-\d{2}):(traditional|contemporary)$/.exec(id);
-	return m ? { date: m[1], service: SERVICE_OF[m[2] as CrewService] } : null;
+	const m = /^sunday:(\d{4}-\d{2}-\d{2}):(traditional|contemporary|svc[0-9a-f]{6})$/.exec(id);
+	// An added service's room is named by its key, which is also its id.
+	return m ? { date: m[1], service: SERVICE_OF[m[2] as CrewService] ?? m[2] } : null;
 }
 
 /** The seats that belong to one service (only these can be open): the old six, then extras. */

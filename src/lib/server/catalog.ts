@@ -2,10 +2,12 @@
 // which only `callAction` reaches (sheet.ts). Every changed field gets a `catalogue_history` row;
 // nothing is deleted. docs/REFERENCE.md "Places and services".
 import {
+	ADDED_SERVICE_KEY,
 	DEFAULT_CATALOG,
 	JOB_ICON_CHOICES,
 	TEAM_HUES,
 	TYPE_JOB_MAX,
+	hubTime,
 	jobNamed,
 	needOf,
 	onSundayRota,
@@ -20,8 +22,16 @@ import {
 	type TypeJob
 } from '#lib/catalog.js';
 import type { Action, ActionResult } from '#lib/rota-types.js';
+import { slotKeyFor } from '#lib/slots.js';
 
-export const CATALOG_LIMITS = { place: 40, places: 40, job: 24, jobs: 30, arrive: 240 } as const;
+export const CATALOG_LIMITS = {
+	place: 40,
+	places: 40,
+	job: 24,
+	jobs: 30,
+	arrive: 240,
+	services: 6
+} as const;
 
 const SERVICE_NAME = /^[\p{L}\d '&.-]{1,30}$/u;
 
@@ -30,7 +40,12 @@ const text = (v: unknown) => (v == null ? '' : String(v));
 
 export async function readTypeJobs(db: D1Database): Promise<TypeJob[]> {
 	const { results } = await db
-		.prepare(`SELECT * FROM type_jobs ORDER BY type, sort, job`)
+		// A stopped service opens nothing on a new date; its numbers are kept for "Bring back".
+		.prepare(
+			`SELECT * FROM type_jobs WHERE type NOT IN
+			   (SELECT key FROM service_types WHERE retired_at IS NOT NULL)
+			 ORDER BY type, sort, job`
+		)
 		.all<Row>();
 	return results.map((r): TypeJob => ({
 		type: text(r.type) as ServiceKey,
@@ -59,6 +74,8 @@ export async function readCatalog(db: D1Database): Promise<Catalog> {
 			name: text(r.name),
 			placeId: text(r.place_id),
 			streamed: Number(r.streamed) === 1,
+			time: text(r.time),
+			retired: r.retired_at != null,
 			version: Number(r.version)
 		})),
 		jobs: jobs.results.map((r): Job => ({
@@ -96,6 +113,8 @@ type CatalogAction = Extract<
 			| 'movePlace'
 			| 'retirePlace'
 			| 'setServiceType'
+			| 'addService'
+			| 'retireService'
 			| 'setTypeJobs'
 			| 'addJob'
 			| 'setJob'
@@ -109,6 +128,8 @@ const ACTIONS = new Set([
 	'movePlace',
 	'retirePlace',
 	'setServiceType',
+	'addService',
+	'retireService',
 	'setTypeJobs',
 	'addJob',
 	'setJob',
@@ -260,13 +281,12 @@ async function setServiceType(
 	if (!t) return gone('That service is not in the hub.');
 	if (a.version !== t.version) return stale(t.name);
 	const name = clean(a.name);
-	if (!SERVICE_NAME.test(name))
-		return invalid('A service name is 1 to 30 letters or numbers, no comma.');
-	const lower = name.toLowerCase();
-	const reserved = DEFAULT_CATALOG.types.filter((x) => x.key !== t.key);
-	const others = [...cat.types.filter((x) => x.key !== t.key), ...reserved];
-	if (lower.startsWith('both') || others.some((x) => x.name.toLowerCase() === lower))
-		return invalid('The two services need different names.');
+	const bad = serviceNameProblem(cat, name, t.key);
+	if (bad) return invalid(bad);
+	// The first two keep their times in Setup, around the swap date.
+	const added = ADDED_SERVICE_KEY.test(t.key);
+	const time = added && a.time !== undefined ? hubTime(a.time) : t.time;
+	if (time === null) return invalid('A service starts at 7:00 am or later.');
 	const place = cat.places.find((p) => p.id === a.placeId);
 	if (a.placeId && !place) return invalid('Pick a place from the list.');
 	if (place?.retired && place.id !== t.placeId) return invalid('That place is no longer used.');
@@ -274,19 +294,155 @@ async function setServiceType(
 		[
 			['name', t.name, name],
 			['place_id', t.placeId, a.placeId],
-			['streamed', t.streamed ? '1' : '0', a.streamed ? '1' : '0']
+			['streamed', t.streamed ? '1' : '0', a.streamed ? '1' : '0'],
+			['time', t.time, time]
 		] as const
 	).filter(([, was, is]) => was !== is);
 	if (!changes.length) return ok();
 	const res = await c.db
 		.prepare(
-			`UPDATE service_types SET name = ?1, place_id = ?2, streamed = ?3, version = version + 1,
-			   changed_at = ?4, changed_by = ?5 WHERE key = ?6 AND version = ?7`
+			`UPDATE service_types SET name = ?1, place_id = ?2, streamed = ?3, time = ?4,
+			   version = version + 1, changed_at = ?5, changed_by = ?6 WHERE key = ?7 AND version = ?8`
 		)
-		.bind(name, a.placeId, a.streamed ? 1 : 0, c.at, c.by, t.key, t.version)
+		.bind(name, a.placeId, a.streamed ? 1 : 0, time, c.at, c.by, t.key, t.version)
 		.run();
 	if (!res.meta.changes) return stale(t.name);
 	await c.db.batch(changes.map(([f, was, is]) => history(c, 'types', t.key, f, was, is)));
+	return ok();
+}
+
+/** The message when `name` cannot be a service's name (`key`: the service keeping its own). */
+function serviceNameProblem(cat: Catalog, name: string, key?: string): string | null {
+	if (!SERVICE_NAME.test(name)) return 'A service name is 1 to 30 letters or numbers, no comma.';
+	const lower = name.toLowerCase();
+	// The two stored words mean their own service, whatever it is called now.
+	const reserved = DEFAULT_CATALOG.types.filter((x) => x.key !== key);
+	const others = [...cat.types.filter((x) => x.key !== key), ...reserved];
+	if (lower.startsWith('both') || others.some((x) => x.name.toLowerCase() === lower))
+		return 'Each service needs a different name.';
+	return null;
+}
+
+const newServiceKey = () =>
+	`svc${[...crypto.getRandomValues(new Uint8Array(3))].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+
+/** Today on the church's clock. */
+const churchDay = (at: string) =>
+	new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+
+/** The ordinary Sundays on the rota from a date (never a past one). */
+const SUNDAYS_FROM = `SELECT service_id FROM av_sundays
+	WHERE special = 0 AND archived_at IS NULL AND date >= ?1`;
+
+/** One empty seat of a service on every ordinary Sunday from `from`; a seat already there stays. */
+function openSeat(c: Ctx, slot: string, from: string) {
+	return c.db
+		.prepare(
+			`INSERT INTO assignments (service_id, slot, person, changed_at, changed_by)
+			 SELECT service_id, ?2, '', ?3, ?4 FROM (${SUNDAYS_FROM}) WHERE true
+			 ON CONFLICT (service_id, slot) DO NOTHING`
+		)
+		.bind(from, slot, c.at, c.by);
+}
+
+async function addService(
+	c: Ctx,
+	cat: Catalog,
+	a: Extract<Action, { action: 'addService' }>
+): Promise<ActionResult> {
+	const name = clean(a.name);
+	const bad = serviceNameProblem(cat, name);
+	if (bad) return invalid(bad);
+	if (cat.types.filter((t) => !t.retired).length >= CATALOG_LIMITS.services)
+		return invalid('That is a lot of services.');
+	const time = hubTime(a.time ?? '');
+	if (!time) return invalid('A service starts at 7:00 am or later.');
+	const today = churchDay(c.at);
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(a.from) || a.from < today)
+		return invalid('Start it on a date that is not past.');
+	const place = cat.places.find((p) => p.id === a.placeId);
+	if (a.placeId && (!place || place.retired)) return invalid('Pick a place from the list.');
+	const counts: [string, number][] = [];
+	for (const [key, need] of Object.entries(a.counts ?? {})) {
+		const j = cat.jobs.find((x) => x.key === key);
+		if (!j || j.retired || j.dayWide) return gone('That job is not in the list.');
+		if (!Number.isInteger(need) || need < 0 || need > TYPE_JOB_MAX)
+			return invalid(`${j.name} needs 0 to ${TYPE_JOB_MAX} people.`);
+		if (need) counts.push([key, need]);
+	}
+	if (!counts.length) return invalid('Give it at least one job.');
+	const key = newServiceKey();
+	await c.db.batch([
+		c.db
+			.prepare(
+				`INSERT INTO service_types (key, name, place_id, streamed, time, sort, changed_at,
+				   changed_by)
+				 VALUES (?1, ?2, ?3, ?4, ?5, (SELECT ifnull(max(sort), -1) + 1 FROM service_types),
+				   ?6, ?7)`
+			)
+			.bind(key, name, a.placeId, a.streamed ? 1 : 0, time, c.at, c.by),
+		...counts.map(([job, need], sort) =>
+			c.db
+				.prepare(
+					`INSERT INTO type_jobs (type, job, need, sort, changed_at, changed_by)
+					 VALUES (?1, ?2, ?3, ?4, ?5, ?6)`
+				)
+				.bind(key, job, need, sort, c.at, c.by)
+		),
+		...counts.flatMap(([job, need]) =>
+			Array.from({ length: need }, (_, i) => openSeat(c, slotKeyFor(key, job, i + 1), a.from))
+		),
+		history(c, 'types', key, 'added', null, `${name}, from ${a.from}`)
+	]);
+	return ok();
+}
+
+/**
+ * Stopping an added service takes its empty places off later Sundays; past ones keep it. Refused
+ * while anyone is on it later, so nobody is dropped without knowing.
+ */
+async function retireService(
+	c: Ctx,
+	cat: Catalog,
+	key: string,
+	retired: boolean
+): Promise<ActionResult> {
+	const t = cat.types.find((x) => x.key === key);
+	if (!t || !ADDED_SERVICE_KEY.test(key)) return gone('That service cannot be stopped.');
+	if (t.retired === retired) return ok();
+	const today = churchDay(c.at);
+	const mine = `slot LIKE ?2 AND service_id IN (SELECT service_id FROM av_sundays
+		WHERE date >= ?1 AND archived_at IS NULL)`;
+	if (retired) {
+		const { results } = await c.db
+			.prepare(
+				`SELECT DISTINCT d.date FROM assignments a JOIN av_sundays d ON d.service_id = a.service_id
+				 WHERE d.date >= ?1 AND d.archived_at IS NULL AND a.slot LIKE ?2
+				   AND a.person NOT IN ('', '—') ORDER BY d.date LIMIT 4`
+			)
+			.bind(today, `${key}:%`)
+			.all<{ date: string }>();
+		if (results.length)
+			return invalid(
+				`People are on it on ${results.map((r) => r.date).join(', ')}. Take them off first.`
+			);
+	}
+	await c.db.batch([
+		c.db
+			.prepare(
+				`UPDATE service_types SET retired_at = ?1, version = version + 1, changed_at = ?2,
+				   changed_by = ?3 WHERE key = ?4`
+			)
+			.bind(retired ? c.at : null, c.at, c.by, key),
+		// Off: its empty places are hidden. Back: they open again, on Sundays still to come.
+		c.db
+			.prepare(
+				`UPDATE assignments SET person = ?3, version = version + 1, changed_at = ?4,
+				   changed_by = ?5 WHERE person = ?6 AND ${mine}`
+			)
+			.bind(today, `${key}:%`, retired ? '—' : '', c.at, c.by, retired ? '' : '—'),
+		history(c, 'types', key, 'retired', t.retired ? 'yes' : 'no', retired ? 'yes' : 'no')
+	]);
 	return ok();
 }
 
@@ -541,6 +697,12 @@ export async function hubCatalogAction(
 				break;
 			case 'setServiceType':
 				result = await setServiceType(c, cat, a);
+				break;
+			case 'addService':
+				result = await addService(c, cat, a);
+				break;
+			case 'retireService':
+				result = await retireService(c, cat, a.key, a.retired);
 				break;
 			case 'setTypeJobs':
 				result = await setTypeJobs(c, cat, a);

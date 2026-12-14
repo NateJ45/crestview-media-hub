@@ -2,9 +2,9 @@
 // Pure, no bindings, safe in the browser. The records live in D1 and are read only through
 // src/lib/server/minors.ts. A person is under 18 up to and including the month in which they
 // turn 18 (the hub holds no date of birth), and stops being so on the first of the next month.
-import { serviceName } from './catalog.js';
+import { serviceKeyOf, serviceName } from './catalog.js';
 import { NOT_NEEDED, type Service } from '#lib/rota-types.js';
-import { parseSlot, serviceSlots, slotTeam } from '#lib/slots.js';
+import { parseSlot, serviceSlots, servicesOn, slotTeam } from '#lib/slots.js';
 
 /** `YYYY-MM`, the month in which the person turns 18. */
 export type Turns18 = string;
@@ -101,21 +101,6 @@ export interface SupervisionFlag {
 	key: string;
 }
 
-const SERVICE_GROUPS: { label: string; part: 'trad' | 'cont' }[] = [
-	{
-		get label() {
-			return serviceName('Traditional');
-		},
-		part: 'trad'
-	},
-	{
-		get label() {
-			return serviceName('Contemporary');
-		},
-		part: 'cont'
-	}
-];
-
 const joined = (names: string[]) =>
 	names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
@@ -143,7 +128,8 @@ export function supervisionFlags(q: SupervisionInput): SupervisionFlag[] {
 	const out: SupervisionFlag[] = [];
 	for (const s of q.services) {
 		const away = new Set(s.away.map(minorKey));
-		for (const group of SERVICE_GROUPS) {
+		for (const id of servicesOn(s.slots)) {
+			const group = { label: serviceName(id), part: serviceKeyOf(id) };
 			const there = [
 				...new Set(
 					serviceSlots(s.slots)

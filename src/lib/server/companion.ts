@@ -2,6 +2,7 @@
 // for one configured member's desktop console. Counts and a time only, never a name, email or
 // any other person's detail. Read only: nothing here writes to D1 (the swap sweep that expires
 // old swaps is left to the pages; expired rows are filtered by their `expires_at` instead).
+import { servicesOn } from '#lib/slots.js';
 import { addDays, getMeta, sundaysFor, todayIso } from './db.js';
 import { loadPublicSunday } from './public-sunday.js';
 import { bearerMatches } from './sync.js';
@@ -30,7 +31,7 @@ export interface CompanionFeed {
 const WINDOW_DAYS = 7;
 
 /** Which service a slot belongs to; Photo and Video cover the whole Sunday (earliest service). */
-function serviceForSlot(slot: SlotKey): 'Traditional' | 'Contemporary' | null {
+function serviceForSlot(slot: SlotKey): string | null {
 	const { service } = JOBS[slot];
 	return service === 'Both services' ? null : service;
 }
@@ -57,7 +58,7 @@ export async function nextShiftFor(
 		if (row.service.special || row.service.date > addDays(today, WINDOW_DAYS)) continue;
 		for (const slot of row.jobs) {
 			const named = serviceForSlot(slot);
-			const times = (named ? [named] : (['Traditional', 'Contemporary'] as const))
+			const times = (named ? [named] : servicesOn(row.service.slots))
 				.map((n) => serviceTime(setup, n, row.service.date))
 				.filter((t): t is string => !!t)
 				.sort((a, b) => serviceMinutes(a) - serviceMinutes(b));

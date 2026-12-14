@@ -15,6 +15,7 @@ import {
 } from '#lib/chat-crew.js';
 import type { Service, Setup, Slots } from '#lib/rota-types.js';
 import { crewRoomPhase, crewWindow, type CrewPhase } from '#lib/service-day.js';
+import { servicesOn } from '#lib/slots.js';
 import { serviceTime, timeMinutes, type ServiceName } from '#lib/team.js';
 import { getMeta, servicesInRange } from './db.js';
 
@@ -34,8 +35,6 @@ export interface CrewFacts {
 	slots: Slots;
 }
 
-const SERVICES: ServiceName[] = ['Traditional', 'Contemporary'];
-
 function factsFor(row: Service, service: ServiceName, setup: Setup | null, now: Date): CrewFacts {
 	const date = row.date.slice(0, 10);
 	const time = serviceTime(setup, service, date, false);
@@ -52,7 +51,7 @@ function factsFor(row: Service, service: ServiceName, setup: Setup | null, now: 
 	};
 }
 
-/** The regular (not special) Schedule row on a date: crew rooms are for the two usual services. */
+/** The regular (not special) Schedule row on a date: crew rooms are for its usual services. */
 const regular = (rows: Service[], date: string) =>
 	rows.find((r) => !r.special && r.date.slice(0, 10) === date) ?? null;
 
@@ -66,7 +65,9 @@ export async function crewFacts(
 	if (!p) return null;
 	const [rows, meta] = await Promise.all([servicesInRange(db, p.date, p.date), getMeta(db)]);
 	const row = regular(rows, p.date);
-	return row ? factsFor(row, p.service, meta?.setup ?? null, now) : null;
+	return row && servicesOn(row.slots).includes(p.service)
+		? factsFor(row, p.service, meta?.setup ?? null, now)
+		: null;
 }
 
 /**
@@ -92,7 +93,8 @@ export async function crewFactsMany(
 	]);
 	for (const x of parsed) {
 		const row = regular(rows, x.date);
-		if (row) out.set(x.id, factsFor(row, x.service, meta?.setup ?? null, now));
+		if (row && servicesOn(row.slots).includes(x.service))
+			out.set(x.id, factsFor(row, x.service, meta?.setup ?? null, now));
 	}
 	return out;
 }
@@ -110,7 +112,7 @@ export async function crewRoomsNow(db: D1Database, now = new Date()): Promise<Cr
 		const date = row.date.slice(0, 10);
 		if (row.special || seen.has(date)) continue;
 		seen.add(date);
-		for (const s of SERVICES) {
+		for (const s of servicesOn(row.slots)) {
 			const f = factsFor(row, s, meta?.setup ?? null, now);
 			if (f.phase === 'open' || f.phase === 'over') out.push(f);
 		}

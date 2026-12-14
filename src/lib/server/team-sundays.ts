@@ -3,7 +3,7 @@
 import type { Checklist, Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { jobRoom, roomFor, serviceName, jobArrive } from '#lib/catalog.js';
 import { NOT_NEEDED } from '#lib/rota-types.js';
-import { isExtraSlot, serviceSlots } from '#lib/slots.js';
+import { isExtraSlot, serviceSlots, servicesOn } from '#lib/slots.js';
 import { finishedToday, serviceDayFor } from '#lib/service-day.js';
 import { serviceMinutes } from '#lib/service-status.js';
 import {
@@ -82,7 +82,8 @@ function wholeSundayJob(
 	s: Service,
 	setup: Setup | null
 ): MyJob {
-	const times = (['Traditional', 'Contemporary'] as const)
+	const on = servicesOn(s.slots);
+	const times = on
 		.map((n) => serviceTime(setup, n, s.date, s.special))
 		.filter((t): t is string => !!t)
 		.sort((a, b) => serviceMinutes(a) - serviceMinutes(b));
@@ -94,9 +95,12 @@ function wholeSundayJob(
 		service: j.service,
 		tone: j.tone,
 		time,
-		also: times[1] ?? null,
+		also: times.length > 1 ? times[times.length - 1] : null,
 		arrive: time && minutes ? minusMinutes(time, minutes) : null,
-		room: 'Both sanctuaries'
+		room:
+			on.length > 2
+				? [...new Set(on.map((n) => roomFor(n, s)).filter(Boolean))].join(' and ')
+				: 'Both sanctuaries'
 	};
 }
 
@@ -348,8 +352,10 @@ export interface TeamMember {
 }
 
 export interface TeamGroup {
-	/** "Contemporary", "Traditional", or the special service's note. */
+	/** The service's id (`serviceName` for words), or the special service's note. */
 	title: string;
+	/** Which service these seats are. */
+	service: ServiceName;
 	kind: 'svcC' | 'svcT';
 	time: string | null;
 	room: string;
@@ -414,6 +420,7 @@ function group(
 	}
 	return {
 		title,
+		service,
 		kind: service === 'Contemporary' ? 'svcC' : 'svcT',
 		time: serviceTime(setup, service, s.date, s.special),
 		room: roomFor(service, s),
@@ -454,15 +461,16 @@ export async function loadThisSunday(
 	const confirms = around.filter((c) => dayIds.has(c.serviceId));
 	const mine = (s: Service) => confirms.filter((c) => c.serviceId === s.id);
 	const rows: TeamRow[] = day.map((s) => {
+		const added = servicesOn(s.slots).slice(2);
+		const of = (service: ServiceName, title?: string) =>
+			group(s, mine(s), service, rota, setup, title);
 		const groups = s.special
 			? [
-					group(s, mine(s), 'Traditional', rota, setup, s.note || 'Special service'),
-					group(s, mine(s), 'Contemporary', rota, setup)
+					of('Traditional', s.note || 'Special service'),
+					of('Contemporary'),
+					...added.map((x) => of(x))
 				]
-			: [
-					group(s, mine(s), 'Contemporary', rota, setup),
-					group(s, mine(s), 'Traditional', rota, setup)
-				].sort(byStart);
+			: ['Contemporary', 'Traditional', ...added].map((x) => of(x)).sort(byStart);
 		return {
 			id: s.id,
 			special: s.special,

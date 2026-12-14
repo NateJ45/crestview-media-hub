@@ -1,7 +1,8 @@
 // The catalogue of places and services (docs/FLEXIBLE-SERVICES-PLAN.md step 1): what the church's
 // rooms are called, and each service's name, usual place and livestream. Leaders change it in
-// Rota setup; code means a service by its permanent key (`trad`, `cont`), which the code writes
-// as `Traditional` and `Contemporary`, never by the name. Pure, no bindings.
+// Rota setup; code means a service by its permanent key, never by the name. Stored rows write a
+// service as its id (`ServiceName`): the two first ones as `Traditional` and `Contemporary`, a
+// service added in the hub as its own key (`svc1a2b3c`). Pure, no bindings.
 //
 // One copy is current at a time: the server sets it for each request (hooks.server.ts) and the
 // root layout sets it in the browser. It is the same for everyone (church settings, no person's
@@ -9,12 +10,22 @@
 import type { ServiceSlotKey } from './rota-types.js';
 import type { ServiceName } from './team.js';
 
-export type ServiceKey = 'trad' | 'cont';
+export type ServiceKey = string;
 
-export const SERVICE_KEYS: Record<ServiceName, ServiceKey> = {
+/** The two services that have always been here: their stored word and their key. */
+export const SERVICE_KEYS: Record<'Traditional' | 'Contemporary', 'trad' | 'cont'> = {
 	Traditional: 'trad',
 	Contemporary: 'cont'
 };
+
+/** The key of a service added in the hub. */
+export const ADDED_SERVICE_KEY = /^svc[0-9a-f]{6}$/;
+
+export const serviceKeyOf = (id: string): ServiceKey =>
+	Object.hasOwn(SERVICE_KEYS, id) ? SERVICE_KEYS[id as keyof typeof SERVICE_KEYS] : id;
+
+export const serviceIdOf = (key: ServiceKey): ServiceName =>
+	key === 'trad' ? 'Traditional' : key === 'cont' ? 'Contemporary' : key;
 
 export interface Place {
 	id: string;
@@ -29,6 +40,9 @@ export interface ServiceType {
 	/** The usual place; '' when none is set. */
 	placeId: string;
 	streamed: boolean;
+	/** An added service's start time (`hubTime`); '' for the first two, whose times are in Setup. */
+	time: string;
+	retired: boolean;
 	version: number;
 }
 
@@ -107,14 +121,16 @@ export const DEFAULT_TYPE_JOBS: readonly TypeJob[] = [
 	...['sound', 'pro'].map((job): TypeJob => ({ type: 'cont', job, need: 1 }))
 ];
 
-/** The Sunday rota's columns (one person each). Other pairs cannot be rostered yet. */
-const TYPE_SLOTS: Record<ServiceKey, Record<string, ServiceSlotKey>> = {
+/** The first two services' old seat keys (one person each). Other pairs are `key:job:seat`. */
+const TYPE_SLOTS: Record<'trad' | 'cont', Record<string, ServiceSlotKey>> = {
 	trad: { stream: 'tradStream', sound: 'tradSound', pro: 'tradPro', camera: 'tradCamera' },
 	cont: { sound: 'contSound', pro: 'contPro' }
 };
 
-export const slotFor = (type: ServiceKey, job: string): ServiceSlotKey | null =>
-	Object.hasOwn(TYPE_SLOTS[type], job) ? TYPE_SLOTS[type][job] : null;
+export const slotFor = (type: ServiceKey, job: string): ServiceSlotKey | null => {
+	const old = type === 'trad' || type === 'cont' ? TYPE_SLOTS[type] : null;
+	return old && Object.hasOwn(old, job) ? old[job] : null;
+};
 
 export const needOf = (list: readonly TypeJob[], type: ServiceKey, job: string): number =>
 	list.find((x) => x.type === type && x.job === job)?.need ?? 0;
@@ -136,8 +152,24 @@ export const DEFAULT_CATALOG: Catalog = {
 		{ id: 'middle', name: 'Middle Sanctuary', retired: false, version: 1 }
 	],
 	types: [
-		{ key: 'trad', name: 'Traditional', placeId: 'main', streamed: true, version: 1 },
-		{ key: 'cont', name: 'Contemporary', placeId: 'middle', streamed: false, version: 1 }
+		{
+			key: 'trad',
+			name: 'Traditional',
+			placeId: 'main',
+			streamed: true,
+			time: '',
+			retired: false,
+			version: 1
+		},
+		{
+			key: 'cont',
+			name: 'Contemporary',
+			placeId: 'middle',
+			streamed: false,
+			time: '',
+			retired: false,
+			version: 1
+		}
 	],
 	jobs: [...DEFAULT_JOBS],
 	typeJobs: [...DEFAULT_TYPE_JOBS]
@@ -151,25 +183,60 @@ export function setCatalog(next: Catalog | null | undefined): void {
 
 export const catalog = (): Catalog => current;
 
-export function serviceType(service: ServiceName): ServiceType {
-	const key = SERVICE_KEYS[service];
+/**
+ * A start time as the hub stores it, from `HH:MM` on a 24-hour clock (what a time field gives).
+ * The same clock as Setup's times: "9:00" to "12:59" as written, afternoons on 24 hours ("17:00"),
+ * so every reader of a time takes it. Services start from 7:00 am. Null when it is not one.
+ */
+export function hubTime(value: string): string | null {
+	const m = /^(\d{1,2}):([0-5]\d)$/.exec(value.trim());
+	const h = m ? Number(m[1]) : -1;
+	return m && h >= 7 && h <= 23 ? `${h}:${m[2]}` : null;
+}
+
+/** The type behind a service id, retired ones included; undefined for words that are no service. */
+export function findService(service: string): ServiceType | undefined {
+	const key = serviceKeyOf(service);
 	return (
-		current.types.find((t) => t.key === key) ?? DEFAULT_CATALOG.types.find((t) => t.key === key)!
+		current.types.find((t) => t.key === key) ?? DEFAULT_CATALOG.types.find((t) => t.key === key)
 	);
+}
+
+export function serviceType(service: ServiceName): ServiceType {
+	return findService(service) ?? DEFAULT_CATALOG.types[0];
 }
 
 /** The words people see for a service: its name in Rota setup. Anything else comes back as is. */
 export function serviceName(service: string): string {
-	return Object.hasOwn(SERVICE_KEYS, service) ? serviceType(service as ServiceName).name : service;
+	return findService(service)?.name ?? service;
 }
+
+/** Every service id in the leaders' order; retired ones only when asked for. */
+export const serviceIds = (retired = false): ServiceName[] =>
+	current.types.filter((t) => retired || !t.retired).map((t) => serviceIdOf(t.key));
+
+/** Whether a service id is one of the two that have always been here. */
+export const isFirstService = (id: string): boolean => Object.hasOwn(SERVICE_KEYS, id);
+
+/** The services added in the hub that are still running. */
+export const addedServices = (): ServiceName[] => serviceIds().filter((id) => !isFirstService(id));
+
+/** The two first services, then the added ones: the order lists show them in. */
+export const orderedServiceIds = (retired = false): ServiceName[] => [
+	'Traditional',
+	'Contemporary',
+	...serviceIds(retired).filter((id) => !isFirstService(id))
+];
 
 /** The service a piece of typed or imported words means, by its current name or its old one. */
 export function serviceNamed(words: string): ServiceName | null {
 	const w = words.toLowerCase();
-	const all = Object.keys(SERVICE_KEYS) as ServiceName[];
+	const all = serviceIds();
+	// The longest name first: "Early Traditional" is not "Traditional".
+	const byName = [...all].sort((a, b) => serviceName(b).length - serviceName(a).length);
 	return (
-		all.find((s) => w.includes(serviceName(s).toLowerCase())) ??
-		all.find((s) => w.includes(s.toLowerCase())) ??
+		byName.find((s) => w.includes(serviceName(s).toLowerCase())) ??
+		all.find((s) => Object.hasOwn(SERVICE_KEYS, s) && w.includes(s.toLowerCase())) ??
 		null
 	);
 }
@@ -197,7 +264,7 @@ export function roomFor(service: ServiceName, row?: PlacedRow | null): string {
 /** The room of a job: one service's, or both services' rooms for a whole-Sunday job. */
 export function jobRoom(service: ServiceName | 'Both services', row?: PlacedRow | null): string {
 	if (service !== 'Both services') return roomFor(service, row);
-	const all = (Object.keys(SERVICE_KEYS) as ServiceName[]).map((s) => roomFor(s, row));
+	const all = serviceIds().map((s) => roomFor(s, row));
 	return [...new Set(all.filter(Boolean))].join(' and ');
 }
 

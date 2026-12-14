@@ -47,7 +47,7 @@ export function learningLine(
 	setup: Setup | null
 ): string {
 	const learning = (name: string, role: string) => trainees.has(`${key(name)}|${role}`);
-	const at = (service: 'Traditional' | 'Contemporary') => {
+	const at = (service: string) => {
 		const time = serviceTime(setup, service, row.date, row.special);
 		return `${serviceName(service)} service${time ? ` at ${time}` : ''}`;
 	};
@@ -62,7 +62,7 @@ export function learningLine(
 	}
 	const first = seats.find((k) => (row.slots[k] ?? '').trim() !== NONE);
 	const service = first ? JOBS[first].service : 'Traditional';
-	return `${at(service === 'Contemporary' ? 'Contemporary' : 'Traditional')}: learning with the team`;
+	return `${at(service === 'Both services' ? 'Traditional' : service)}: learning with the team`;
 }
 
 /** The extra lines on the Friday reminder of someone who has a job on the row. */
