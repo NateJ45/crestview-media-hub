@@ -73,6 +73,9 @@ export interface TeamsScreenInput {
 	today: string;
 	youthOn: boolean;
 	viewer: TeamViewer;
+	/** Filled with each row's shown key to its real one (`rota:<name>` or `email:<address>`), so a
+	 *  lead's opaque key can be resolved on the server. Never sent to the browser. */
+	refs?: Map<string, string>;
 }
 
 /**
@@ -140,9 +143,11 @@ export function teamsScreen(i: TeamsScreenInput): TeamPersonRow[] {
 			(key === meRota ||
 				key === `email:${meEmail}` ||
 				(!!byMail && key === `rota:${norm(byMail.rota)}`));
+		const shown = lead ? `person-${rows.size + 1}` : key;
+		i.refs?.set(shown, key);
 		rows.set(key, {
 			// A lead's keys carry no address or name: an off-Roster key is the email itself.
-			key: lead ? `person-${rows.size + 1}` : key,
+			key: shown,
 			// An address is never a name: an off-Roster row with no stored name is "Team member".
 			name: lead ? (name.includes('@') || !name.trim() ? 'Team member' : first(name)) : name,
 			sub: lead ? '' : sub,

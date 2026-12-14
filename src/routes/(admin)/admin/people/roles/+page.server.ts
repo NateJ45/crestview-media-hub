@@ -20,6 +20,9 @@ import { previewByEmail, teamsScreen, type PreviewResult } from '#lib/server/tea
 import { accessScreen } from '#lib/server/access-screen.js';
 import { isSetField, resolveRow, setAccess } from '#lib/server/access-set.js';
 import { derivedSince, isTeamId, isTeamLevel } from '#lib/teams.js';
+import { EMAIL_SETTINGS } from '#lib/email-settings.js';
+import { HOLD_ALL, holdKindsFor, isHoldKind } from '#lib/email-holds.js';
+import { allHolds, holdPersonOf, holdsByRow, setHold } from '#lib/server/email-holds.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const norm = (s: string) => s.trim().toLowerCase();
@@ -62,7 +65,10 @@ async function readAll() {
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'roles.manage', url);
 	depends('rota:data');
-	const { people, grants, signIns, youthOn, leaders, rows } = await readAll();
+	const [{ people, grants, signIns, youthOn, leaders, rows }, holds] = await Promise.all([
+		readAll(),
+		allHolds(env.DB)
+	]);
 	// The notices (a leader with no Roster row or no email) and the history of roles taken away.
 	const screen = rolesScreen(
 		people,
@@ -74,6 +80,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	);
 	return {
 		rows,
+		holds: holdsByRow(rows, holds),
+		holdKinds: holdKindsFor([], true),
 		youthOn,
 		problems: screen.problems,
 		ended: screen.grants.filter((g) => g.revokedAt)
@@ -128,6 +136,28 @@ export const actions: Actions = {
 				: fail(r.status, { add: true, message: r.message });
 		}
 		return fail(400, { add: true, message: 'Choose what to give them.' });
+	},
+
+	// A leader's email hold for one person (email-holds.ts): `kind` is a setting or "all", `hold`
+	// "on" turns that email off for them. The person is a row of the list.
+	emailHold: async ({ request, locals, url }) => {
+		const { rota } = requireCan(locals, 'roles.manage', url);
+		const form = await request.formData();
+		const kind = form.get('kind');
+		if (!isHoldKind(kind)) return fail(400, { message: 'Choose an email.' });
+		const { rows } = await readAll();
+		const row = rows.find((r) => r.key === norm(String(form.get('who') ?? '')));
+		const person = row ? holdPersonOf(row.key) : null;
+		if (!row || !person)
+			return fail(400, { message: 'They are not on the list any more. Reload the page.' });
+		const hold = form.get('hold') === 'on';
+		await setHold(env.DB, person, kind, hold, rota);
+		const first = row.name.trim().split(/\s+/)[0] || row.name;
+		const what = kind === HOLD_ALL ? 'automatic emails' : EMAIL_SETTINGS[kind].stop;
+		return {
+			ok: true,
+			message: hold ? `${first} will not get ${what}.` : `${first} gets ${what} again.`
+		};
 	},
 
 	// Read only: nothing is written or sent. The person is a row of the list.

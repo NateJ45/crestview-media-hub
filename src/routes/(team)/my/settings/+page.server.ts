@@ -14,6 +14,8 @@ import {
 	type EmailSetting
 } from '#lib/email-settings.js';
 import { choicesFor, setChoice } from '#lib/server/mail-optout.js';
+import { holdKeys, holdsOf } from '#lib/server/email-holds.js';
+import { HOLD_ALL } from '#lib/email-holds.js';
 import { kindOnUnlessOff } from '#lib/server/member-mail.js';
 import { env } from 'cloudflare:workers';
 import { getAuth } from '#lib/server/auth-instance.js';
@@ -115,13 +117,20 @@ export const load: PageServerLoad = async ({ locals, url, request }) => {
 	const onChoir = env.BAND_EMAILS === 'on' && (await isOnChoir(env.DB, person));
 	// The member emails are keyed by the Roster name: none for someone off the rota.
 	const open = onRota ? emailSettingsOpen(locals.roles, onChoir) : [];
-	const chosen = open.length ? await choicesFor(env.DB, rota) : null;
+	const [chosen, held] = open.length
+		? await Promise.all([
+				choicesFor(env.DB, rota),
+				holdKeys(env.DB, rota).then((keys) => holdsOf(env.DB, keys))
+			])
+		: [null, new Set<string>()];
 	return {
 		emails: open.map((id) => ({
 			id,
 			label: EMAIL_SETTINGS[id].label,
 			hint: EMAIL_SETTINGS[id].hint,
 			value: chosen![id],
+			// A leader turned it off for them (email-holds.ts): shown, not changeable here.
+			held: held.has(HOLD_ALL) || held.has(id),
 			options: EMAIL_SETTINGS[id].choices.map((c) => ({ value: c, label: CHOICE_WORDS[c] }))
 		})),
 		passkeys,

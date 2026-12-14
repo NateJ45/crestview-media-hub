@@ -29,6 +29,10 @@
 	import AccessSelect from '#lib/components/admin/AccessSelect.svelte';
 	import RoleProblems from '#lib/components/admin/RoleProblems.svelte';
 	import TeamPreview from '#lib/components/admin/TeamPreview.svelte';
+	import EmailHolds from '#lib/components/admin/EmailHolds.svelte';
+	import { HOLD_WORDS, TEAM_EMAILS, holdState, type HoldKind } from '#lib/email-holds.js';
+	import type { EmailSetting } from '#lib/email-settings.js';
+	import { tick } from 'svelte';
 	import { ROLE_HELP_FIRST } from '#lib/capability-words.js';
 	import { fmtAgo } from '#lib/admin-format.js';
 	import { TEAM_IDS, TEAM_LABELS, type TeamId } from '#lib/teams.js';
@@ -66,11 +70,17 @@
 	const teams = $derived(TEAM_IDS.filter((t) => data.youthOn || t !== 'youth'));
 	const first = (n: string) => n.trim().split(/\s+/)[0] || n;
 	const now = Date.now();
-	const seen = (r: AccessRow) =>
+	const signedIn = (r: AccessRow) =>
 		r.lastSignIn ? `Signed in ${fmtAgo(r.lastSignIn, now)}` : 'Not signed in yet';
+	// A leader's email hold shows beside the sign-in line, so it is seen without opening the row.
+	const heldOf = (r: AccessRow): HoldKind[] => data.holds[r.key] ?? [];
+	const seen = (r: AccessRow) => {
+		const h = holdState(heldOf(r));
+		return h ? `${signedIn(r)} · ${HOLD_WORDS[h]}` : signedIn(r);
+	};
 
 	// ---- Finding someone: words and one filter ----
-	type Filter = 'all' | 'leaders' | 'extra' | 'waiting' | 'off';
+	type Filter = 'all' | 'leaders' | 'extra' | 'waiting' | 'off' | 'emails';
 	let q = $state('');
 	let filter = $state<Filter>('all');
 	const leads = (r: AccessRow) => TEAM_IDS.some((t) => r.teams[t].place === 'lead');
@@ -83,7 +93,8 @@
 			test: (r) => !!(EXTRA_ROLES.some((k) => r.extras[k]) || r.legacy.length)
 		},
 		{ key: 'waiting', label: 'Not signed in yet', test: (r) => !r.lastSignIn },
-		{ key: 'off', label: 'Not on the rota', test: (r) => !r.onRota }
+		{ key: 'off', label: 'Not on the rota', test: (r) => !r.onRota },
+		{ key: 'emails', label: 'Emails off', test: (r) => heldOf(r).length > 0 }
 	];
 	const shown = $derived.by(() => {
 		const words = q.trim().toLowerCase();
@@ -147,6 +158,55 @@
 		change(row, role, on ? 'on' : 'off', row.extras[role] ? 'on' : 'off');
 	const extraWords = (r: AccessRow) =>
 		EXTRA_ROLES.filter((k) => r.extras[k]).map((k) => EXTRA_WORDS[k]);
+
+	// ---- Email holds: one switch saves at once, with Undo ----
+	async function holdChange(row: AccessRow, kind: HoldKind, hold: boolean) {
+		busy = `${row.key}|mail:${kind}`;
+		try {
+			const body = new FormData();
+			body.set('who', row.key);
+			body.set('kind', kind);
+			body.set('hold', hold ? 'on' : 'off');
+			const res = await fetch('?/emailHold', {
+				method: 'POST',
+				body,
+				headers: { 'x-sveltekit-action': 'true' }
+			});
+			const out = deserialize(await res.text());
+			const msg =
+				out.type === 'success' || out.type === 'failure'
+					? (out.data as { message?: string } | undefined)?.message
+					: undefined;
+			if (out.type !== 'success') throw new Error(msg ?? 'That did not work. Try again.');
+			await invalidateAll();
+			toast.show({
+				message: msg ?? 'Saved.',
+				tone: 'ok',
+				duration: 10000,
+				undo: () => holdChange(row, kind, !hold)
+			});
+		} catch (e) {
+			await invalidateAll();
+			toast.show({ message: (e as Error).message, tone: 'error' });
+		} finally {
+			busy = null;
+		}
+	}
+	// The emails their teams get (and leader alerts for a leader); everything for someone on no team.
+	const kindsFor = (r: AccessRow): EmailSetting[] => {
+		const on = TEAM_IDS.filter((t) => r.teams[t].place !== 'none');
+		if (!on.length) return data.holdKinds;
+		const mine = new Set<EmailSetting>(on.flatMap((t) => TEAM_EMAILS[t]));
+		if (leads(r) || r.admin) mine.add('leaders');
+		return data.holdKinds.filter((k) => mine.has(k) || heldOf(r).includes(k));
+	};
+	async function openEmails(r: AccessRow) {
+		openPerson(r);
+		await tick();
+		document.getElementById('email-holds')?.scrollIntoView({ block: 'start' });
+	}
+	const mailBusy = (r: AccessRow) =>
+		busy?.startsWith(`${r.key}|mail:`) ? busy.slice(`${r.key}|mail:`.length) : null;
 
 	// ---- One person's sheet (a phone tap, or "Open" from the row menu) ----
 	let openKey = $state<string | null>(null);
@@ -331,6 +391,7 @@
 				label="More for {r.name}"
 				items={[
 					{ label: 'Open their access', onselect: () => openPerson(r) },
+					{ label: 'Their emails', onselect: () => openEmails(r) },
 					{
 						label: 'What they see',
 						onselect: () => {
@@ -403,6 +464,7 @@
 				{#each EXTRA_ROLES as k (k)}
 					<SettingRow label={EXTRA_WORDS[k]} hint={EXTRA_HELP[k]}>
 						<Switch
+							box
 							checked={!!p.extras[k]}
 							label="{EXTRA_WORDS[k]} for {p.name}"
 							disabled={busy === `${p.key}|${k}`}
@@ -430,6 +492,14 @@
 					</SettingRow>
 				{/if}
 			</SettingsGroup>
+
+			<EmailHolds
+				who={p.name}
+				held={heldOf(p)}
+				kinds={kindsFor(p)}
+				busy={mailBusy(p)}
+				onchange={(kind, hold) => holdChange(p, kind, hold)}
+			/>
 
 			<SettingsGroup title="What {first(p.name)} sees">
 				{#if view}

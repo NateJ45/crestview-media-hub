@@ -13,6 +13,7 @@
 	import StudioCredit from '#lib/components/StudioCredit.svelte';
 	import ActingSwitch from '#lib/components/ActingSwitch.svelte';
 	import {
+		Badge,
 		Button,
 		Hidden,
 		PageHeader,
@@ -65,7 +66,7 @@
 					{
 						id: 'email',
 						label: 'Email',
-						summary: `${data.emails.filter((e) => e.value !== 'off').length} on`
+						summary: `${data.emails.filter((e) => e.value !== 'off' && !e.held).length} on`
 					}
 				]
 			: []),
@@ -167,22 +168,32 @@
 				help="Sign-in codes and being asked to cover always arrive."
 			>
 				{#each data.emails as e (e.id)}
-					<SettingRow inline label={e.label} hint={e.hint}>
-						<form
-							method="POST"
-							action="?/email"
-							bind:this={emailForms[e.id]}
-							use:busyEnhance={{ toast: true, reset: false }}
-						>
-							<Hidden fields={{ kind: e.id }} />
-							<Segmented
-								name="choice"
-								legend={e.label}
-								options={e.options}
-								value={e.value}
-								onchange={() => tick().then(() => emailForms[e.id]?.requestSubmit())}
-							/>
-						</form>
+					<SettingRow
+						inline
+						label={e.label}
+						hint={e.held
+							? 'A leader turned this off for you. Ask them if you want it back.'
+							: e.hint}
+					>
+						{#if e.held}
+							<Badge>Off</Badge>
+						{:else}
+							<form
+								method="POST"
+								action="?/email"
+								bind:this={emailForms[e.id]}
+								use:busyEnhance={{ toast: true, reset: false }}
+							>
+								<Hidden fields={{ kind: e.id }} />
+								<Segmented
+									name="choice"
+									legend={e.label}
+									options={e.options}
+									value={e.value}
+									onchange={() => tick().then(() => emailForms[e.id]?.requestSubmit())}
+								/>
+							</form>
+						{/if}
 					</SettingRow>
 				{/each}
 			</SettingsGroup>

@@ -12,6 +12,7 @@ import {
 	type EmailChoice,
 	type EmailSetting
 } from '#lib/email-settings.js';
+import { heldFor } from './email-holds.js';
 import { fromB64, hmacKey, toB64 } from './go-links.js';
 
 /** Tokens in emails sent before the settings existed named the email, not the setting. */
@@ -102,18 +103,22 @@ export function oneClickLink(
 	return `https://${new URL(live).host}/unsubscribe/${token}`;
 }
 
-/** The people (keys) who turned this setting off. One read for a send run. Never throws. */
+/**
+ * The people (keys) who turned this setting off, or whom a leader held it for (email-holds.ts).
+ * Two reads for a send run. Never throws.
+ */
 export async function stoppedFor(db: D1Database, kind: EmailSetting): Promise<Set<string>> {
+	const held = await heldFor(db, kind);
 	try {
 		const r = await db
 			.prepare(`SELECT person FROM email_prefs WHERE kind = ? AND choice = 'off'`)
 			.bind(kind)
 			.all<{ person: string }>();
-		return new Set(r.results.map((x) => x.person));
+		return new Set([...r.results.map((x) => x.person), ...held]);
 	} catch (e) {
 		console.error('[mail] stopped list not read', (e as Error).name);
 		// Unreadable reads as "stopped by nobody": the switch for the whole kind stays the brake.
-		return new Set();
+		return held;
 	}
 }
 

@@ -14,6 +14,7 @@ import { libraryHero } from './email-hero.js';
 import type { HeroPicture, ShareBlock } from './email-kit.js';
 import { fridayRecipient, forGuardian } from './friday-mail.js';
 import { guardianAddress, linksOfChild, childFirstName } from './guardians.js';
+import { holdKeys, isHeld } from './email-holds.js';
 import { choicesFor, oneClickLink, stopKey, stopLink } from './mail-optout.js';
 import { hasComplaint } from './mail-events.js';
 import { mailTransport, sendMail, type Mail, type MailDeps, type MailEnv } from './mail.js';
@@ -154,6 +155,10 @@ export async function sendToMember(run: Run, item: Outgoing): Promise<Outcome> {
 		const day = churchTime(now).day;
 		const choice = item.setting ? (await choicesFor(db, person))[item.setting] : 'instant';
 		if (choice === 'off') return 'off';
+		// A leader's hold wins over the person's own choice (email-holds.ts); a guest is checked by
+		// key and by the sign-in address they were added with.
+		if (item.setting && (await isHeld(db, await holdKeys(db, item.person), item.setting)))
+			return 'off';
 		// A spam complaint stops everything a person can turn off until a leader marks it fixed.
 		if (item.setting && (await hasComplaint(db, person))) return 'off';
 		const seen = await db
