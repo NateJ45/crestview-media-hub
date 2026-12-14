@@ -6,12 +6,11 @@
 // then finds it by address and keeps the id. It sends nothing and opens no session; "Signed in"
 // times come from sessions, so they still show "Not signed in yet".
 
-const ALNUM = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-
-/** A 32-character id like Better Auth's own. */
+/** A 32-character id like Better Auth's own (16 random bytes as hex, the same as migration 0218). */
 export function accountId(): string {
-	const bytes = crypto.getRandomValues(new Uint8Array(32));
-	return [...bytes].map((b) => ALNUM[b % ALNUM.length]).join('');
+	return [...crypto.getRandomValues(new Uint8Array(16))]
+		.map((b) => b.toString(16).padStart(2, '0'))
+		.join('');
 }
 
 /** Make the account for this address if there is none. One write at most; never throws. */

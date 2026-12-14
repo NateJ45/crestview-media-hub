@@ -17,7 +17,7 @@ const users = (db: ReturnType<typeof memoryD1>) =>
 
 describe('worship accounts before the first sign-in', () => {
 	it('makes a 32-character id like the sign-in system', () => {
-		expect(accountId()).toMatch(/^[A-Za-z0-9]{32}$/);
+		expect(accountId()).toMatch(/^[0-9a-f]{32}$/);
 	});
 
 	it('adding someone to the Worship team by email makes them pickable for the band at once', async () => {
