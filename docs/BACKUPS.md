@@ -31,7 +31,7 @@ The Google Sheet was retired on 2026-12-09. Everything it held lives in D1 and i
 | -------------------------------- | --------------------------------------------------------------------------- |
 | Roster                           | `av_people` (the master), `people` (mirror)                                 |
 | Setup cells and special services | `av_setup`, `av_specials`                                                   |
-| Schedule rows and slots          | `av_sundays` (the master), `services` (mirror)                              |
+| Schedule rows and slots          | `av_sundays`, `assignments` (the master), `services` (mirror)               |
 | Training                         | `av_training`, `training` (mirror)                                          |
 | Away                             | `away_dates` (the master), `away` (mirror)                                  |
 | Draft Rota                       | `av_draft`, `av_draft_meta`, `av_draft_history`; `draft` (mirror)           |
