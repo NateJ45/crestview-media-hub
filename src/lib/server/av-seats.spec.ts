@@ -102,6 +102,24 @@ describe('a seat added to one date', () => {
 	});
 });
 
+describe('a second Photo', () => {
+	it("follows Photo's rule, so a Creative person who is not on the AV rota may take it", async () => {
+		const { raw, mirror, seat, put } = await setup();
+		raw
+			.prepare(
+				`INSERT INTO av_people (rota, "full", status, changed_at, changed_by)
+				 VALUES ('Zed', 'Zed Placeholder', 'Not on rota', ?, 'Sam')`
+			)
+			.run(NOW.toISOString());
+		await mirror();
+		// The Creative rota's own flag, which the pull lays over the mirror.
+		raw.prepare(`UPDATE people SET creative_rota = 1 WHERE rota = 'Zed'`).run();
+		expect(await seat('day', 'photo')).toMatchObject({ ok: true });
+		expect(await put('day:photo:2', 'Nobody Known')).toMatchObject({ ok: false });
+		expect(await put('day:photo:2', 'Zed')).toMatchObject({ ok: true });
+	});
+});
+
 describe('a job added in the hub', () => {
 	it('takes marks, then only marked people', async () => {
 		const { db, raw, mirror, seat, put } = await setup();

@@ -24,7 +24,9 @@ import { can } from '#lib/capabilities.js';
 import { isBareEmail } from '#lib/contact-link.js';
 import { churchTime, isQuiet } from '#lib/push-rules.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
-import { CREATIVE_SLOT_KEYS, type CreativeSlotKey, type Person } from '#lib/rota-types.js';
+import type { Person, SlotKey, Slots } from '#lib/rota-types.js';
+import { allSlots } from '#lib/slots.js';
+import { slotTeam } from '#lib/rota-teams.js';
 import { addDays, listPeople, servicesInRange } from './db.js';
 import { creativeCover } from './email-preview-data.js';
 import { creativeLine, type CreativeCover } from './email-previews.js';
@@ -180,7 +182,7 @@ export interface WeekShoot {
 
 export interface WeekSlot {
 	date: string;
-	job: CreativeSlotKey;
+	job: SlotKey;
 	person: string;
 }
 
@@ -190,12 +192,16 @@ export interface Week {
 	/** Photo and Video holders on the Sundays of the next four weeks. */
 	slots: WeekSlot[];
 	/** Photo and Video Sundays in the next four weeks that still need someone. */
-	open?: { date: string; job: CreativeSlotKey }[];
+	open?: { date: string; job: SlotKey }[];
 	/** Photo and Video cover over the next eight weeks (counts only). */
 	cover?: CreativeCover;
 	/** The shoots as stored, for a reader's own calendar file. Absent in hand-made weeks. */
 	source?: Shoot[];
 }
+
+/** Every Creative place on a date: Photo, Video, a second of either, a Creative job added. */
+const creativeSeats = (s: { slots: Slots }) =>
+	allSlots(s.slots).filter((k) => slotTeam(k) === 'creative');
 
 /** The next Wednesday on or after `day` (YYYY-MM-DD). */
 export function weekFrom(day: string): string {
@@ -221,7 +227,7 @@ export async function loadWeek(db: D1Database, from: string): Promise<Week> {
 		open: services.flatMap((s) =>
 			s.special
 				? []
-				: CREATIVE_SLOT_KEYS.flatMap((job) => {
+				: creativeSeats(s).flatMap((job) => {
 						const v = s.slots[job];
 						return v !== undefined && !v.trim() ? [{ date: s.date, job }] : [];
 					})
@@ -239,7 +245,7 @@ export async function loadWeek(db: D1Database, from: string): Promise<Week> {
 				people: s.claims.map((c) => key(c.person))
 			})),
 		slots: services.flatMap((s) =>
-			CREATIVE_SLOT_KEYS.flatMap((job) =>
+			creativeSeats(s).flatMap((job) =>
 				s.slots[job] ? [{ date: s.date, job, person: s.slots[job] as string }] : []
 			)
 		)
@@ -445,7 +451,7 @@ const SCHEDULE = SCHEDULE_DESK;
 async function awayClashes(db: D1Database, today: string): Promise<Alert[]> {
 	const services = await servicesInRange(db, today, addDays(today, 56));
 	return services.flatMap((s) =>
-		CREATIVE_SLOT_KEYS.flatMap((job) => {
+		creativeSeats(s).flatMap((job) => {
 			const person = s.slots[job];
 			if (!person || !s.away.some((a) => key(a) === key(person))) return [];
 			const text = `${firstName(person)} is down for ${SLOT_INFO[job].job} on ${monthDay(s.date)} and is marked away.`;
@@ -472,11 +478,11 @@ export async function creativeAlerts(
 		db
 			.prepare(
 				`SELECT d.id, d.person, d.slot, s.date FROM declines d JOIN services s ON s.id = d.service_id
-				 WHERE d.slot IN ('photo','video') AND d.returned_at IS NULL AND d.at >= ? AND s.date >= ?
+				 WHERE d.returned_at IS NULL AND d.at >= ? AND s.date >= ?
 				 ORDER BY d.at`
 			)
 			.bind(since, today)
-			.all<{ id: string; person: string; slot: CreativeSlotKey; date: string }>(),
+			.all<{ id: string; person: string; slot: SlotKey; date: string }>(),
 		db
 			.prepare(
 				`SELECT f.id, g.name FROM faults f JOIN gear g ON g.id = f.gear_id

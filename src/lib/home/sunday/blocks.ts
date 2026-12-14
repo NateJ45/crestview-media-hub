@@ -40,7 +40,7 @@ function coordinatorBlock(data: SundayData): SundayBlock {
 
 /**
  * Who the viewer serves with: everyone else on the services they hold a job on (a Photo or
- * Video job covers both). Their own jobs are left out by role and service.
+ * Video job covers both). Their own rows are left out; someone else on the same job is not.
  */
 export function servingWith(data: SundayData) {
 	const out: {
@@ -53,9 +53,9 @@ export function servingWith(data: SundayData) {
 		const mine = data.jobs.filter((j) => j.service === s.name || j.service === 'Both services');
 		if (!mine.length) continue;
 		for (const p of s.people) {
-			if (mine.some((j) => j.role === p.role)) continue;
+			if (p.you) continue;
 			if (out.some((o) => o.name === p.name && o.role === p.role && o.service === s.name)) continue;
-			out.push({ ...p, service: s.name });
+			out.push({ name: p.name, role: p.role, tone: p.tone, service: s.name });
 		}
 	}
 	return out;

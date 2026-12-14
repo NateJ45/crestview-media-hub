@@ -32,6 +32,7 @@ import {
 	NOT_NEEDED,
 	SERVICE_SLOT_KEYS,
 	type FixedSlotKey,
+	type CreativeSlotKey,
 	SLOT_COLUMNS,
 	type Action,
 	type ActionResult,
@@ -43,7 +44,9 @@ import {
 	type Snapshot,
 	type Training
 } from '#lib/rota-types.js';
-import { todayIso } from './db.js';
+import { slotTeam } from '#lib/rota-teams.js';
+import { pickList } from './creative-rota.js';
+import { listPeople, listTraining, todayIso } from './db.js';
 import type { HkPlan, HkState } from '#lib/rota-housekeeping.js';
 import { timeIn } from '#lib/special-services.js';
 
@@ -834,6 +837,11 @@ const serving = (c: Ctx, p: Row) => p.status === ON_ROTA && (!p.until || p.until
 async function allowedFor(c: Ctx, cell: string): Promise<string[]> {
 	const people = (await livePeople(c)).filter((p) => serving(c, p));
 	if (cell === 'standby' || cell === 'learning') return [NOT_NEEDED, ...people.map((p) => p.rota)];
+	if (slotTeam(cell) === 'creative') {
+		// A second Photo, or a Creative job added in the hub, follows Photo's rule, not the AV one.
+		const [all, marked] = await Promise.all([listPeople(c.db), listTraining(c.db)]);
+		return pickList(all, marked, trainingJobOf(cell) as CreativeSlotKey);
+	}
 	const marks = await marksFor(c.db, trainingJobOf(cell));
 	return [NOT_NEEDED, ...people.filter((p) => trains(marks.get(p.full.trim()))).map((p) => p.rota)];
 }

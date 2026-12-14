@@ -111,7 +111,7 @@ export async function loadSundayData(db: D1Database, c: SundayCtx): Promise<Sund
 			room: g.room,
 			people: g.members
 				.filter((m) => !m.needed && m.name)
-				.map((m) => ({ name: first(m.name), role: m.role, tone: m.tone })),
+				.map((m) => ({ name: first(m.name), role: m.role, tone: m.tone, you: m.you })),
 			open: g.members.filter((m) => m.needed).length,
 			confirmed: g.members.filter((m) => !m.needed && m.confirmed).length
 		}));

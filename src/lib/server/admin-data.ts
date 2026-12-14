@@ -3,6 +3,7 @@
 import { catalog, jobName, onSundayRota } from '#lib/catalog.js';
 import { isExtraSlot, serviceSlots, trainingJobOf } from '#lib/slots.js';
 import { avPickList } from './av-rota.js';
+import { pickList } from './creative-rota.js';
 import {
 	LOG_KINDS,
 	NOT_NEEDED,
@@ -16,6 +17,7 @@ import {
 	type Person,
 	type Service,
 	type SlotKey,
+	type CreativeSlotKey,
 	type Training
 } from '#lib/rota-types.js';
 import {
@@ -472,13 +474,13 @@ function withSeatChoices(
 	const extra = new Set(rows.flatMap((s) => Object.keys(s.slots).filter(isExtraSlot)));
 	if (!extra.size) return choices;
 	const slots = { ...choices.slots };
-	for (const k of extra as Set<SlotKey>)
-		slots[k] = avPickList(
-			people,
-			training,
-			trainingJobOf(k) as Parameters<typeof avPickList>[2],
-			today
-		);
+	for (const k of extra as Set<SlotKey>) {
+		const job = trainingJobOf(k);
+		slots[k] =
+			slotTeam(k) === 'creative'
+				? pickList([...people], [...training], job as CreativeSlotKey)
+				: avPickList(people, training, job as Parameters<typeof avPickList>[2], today);
+	}
 	return { ...choices, slots };
 }
 
