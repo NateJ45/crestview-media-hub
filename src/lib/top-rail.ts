@@ -2,7 +2,7 @@
 // never a second menu. Everything it needs to decide lives here as pure functions so the words
 // and the per-role rules have tests. The server fills `RailData` once per layout load
 // (`#lib/server/rail.ts`), so the rail never changes shape after the page paints.
-import { serviceName } from './catalog.js';
+import { serviceName, jobName } from './catalog.js';
 import { sundayShelved } from '#lib/sunday-shelf.js';
 import { can, type AnyRole } from './capabilities.js';
 import { inAdmin } from './admin-nav.js';
@@ -164,12 +164,12 @@ export function sundayChip(s: RailSunday): Chip {
 	const short = chipDay(s.date);
 	if (s.shadow) {
 		return {
-			text: `${short} · Shadowing ${s.role}`,
+			text: `${short} · Shadowing ${jobName(s.role)}`,
 			short,
-			label: `Your first Sunday: ${short}, shadowing ${s.role}`
+			label: `Your first Sunday: ${short}, shadowing ${jobName(s.role)}`
 		};
 	}
-	const job = s.more > 0 ? `${s.role} +${s.more}` : s.role;
+	const job = s.more > 0 ? `${jobName(s.role)} +${s.more}` : jobName(s.role);
 	const when = s.time ? timeWords(s.time) : null;
 	const text = [short, job, when].filter(Boolean).join(' · ');
 	return {

@@ -5,7 +5,7 @@
 //
 // Adding a kind (announcements, say): write a source below (or in your own module) and add
 // it to SOURCES. Never put an email, phone number or away date in an item.
-import { serviceName } from '#lib/catalog.js';
+import { serviceName, jobName } from '#lib/catalog.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { adminPages } from '../../routes/(admin)/admin/nav.js';
 import { defaultPage, PAGE_INFO } from '#lib/content/pages/index.js';
@@ -105,10 +105,10 @@ const checklistsSource: SearchSource = {
 				key: `checklist:${c.service}|${c.role}`,
 				// Volunteers open their own next checklist; editors the one they asked for.
 				href: editor ? `/admin/checklists/${checklistSlug(c.service, c.role)}` : '/my/checklist',
-				title: `${serviceName(c.service)} ${c.role} checklist`,
+				title: `${serviceName(c.service)} ${jobName(c.role)} checklist`,
 				where: `${c.steps.length} steps${c.minutes ? `, start ${c.minutes} minutes before` : ''}`,
 				text: c.steps.join('. '),
-				keywords: [c.role, c.service, serviceName(c.service)]
+				keywords: [c.role, jobName(c.role), c.service, serviceName(c.service)]
 			}));
 	}
 };
@@ -285,7 +285,7 @@ const sundaysSource: SearchSource = {
 		const rows = await servicesInRange(db, viewer.today, addDays(viewer.today, WEEKS * 7 - 1));
 		return rows.map((s) => {
 			const who = SLOT_WORDS.filter(([k]) => s.slots[k] && s.slots[k] !== NOT_NEEDED).map(
-				([k, j]) => `${j.role}, ${serviceWords(j.service)}: ${s.slots[k]}`
+				([k, j]) => `${jobName(j.role)}, ${serviceWords(j.service)}: ${s.slots[k]}`
 			);
 			// An empty Photo or Video is nobody doing it, not an open job.
 			const open = SLOT_WORDS.filter(([k]) => !isCreativeSlot(k) && !s.slots[k]).length;
@@ -321,7 +321,7 @@ const mySundaysSource: SearchSource = {
 				where: m.away
 					? 'You are away'
 					: jobs.length
-						? `You: ${jobs.map((j) => `${j.role}, ${serviceName(j.service)}`).join(' and ')}`
+						? `You: ${jobs.map((j) => `${jobName(j.role)}, ${serviceName(j.service)}`).join(' and ')}`
 						: m.standby
 							? 'You are standing by'
 							: 'You are learning',
@@ -674,7 +674,7 @@ const myActionsSource: SearchSource = {
 				href: '/my',
 				title: 'My next Sunday',
 				where: `${shortDay(next.service.date)}, ${jobsOf(next.service, viewer.rota)
-					.map((j) => `${j.role}, ${serviceName(j.service)}`)
+					.map((j) => `${jobName(j.role)}, ${serviceName(j.service)}`)
 					.join(' and ')}`,
 				text: '',
 				keywords: ['next', 'when am i on', 'my sunday', 'shift']
@@ -701,7 +701,7 @@ const myActionsSource: SearchSource = {
 					// #answer: My Sundays puts focus on the answer buttons (+page.svelte).
 					href: '/my#answer',
 					title: 'Confirm my next Sunday',
-					where: `${shortDay(next.service.date)}, ${jobs.map((j) => `${j.role}, ${serviceName(j.service)}`).join(' and ')}`,
+					where: `${shortDay(next.service.date)}, ${jobs.map((j) => `${jobName(j.role)}, ${serviceName(j.service)}`).join(' and ')}`,
 					text: "Say you'll be there.",
 					keywords: ['confirm', "i'll be there", 'yes', 'attend']
 				});
@@ -766,7 +766,7 @@ const coverAskSource: SearchSource = {
 				kind: 'action',
 				key: 'action:ask-cover',
 				href: '/admin#attn',
-				title: `Ask someone to cover ${j.role}, ${serviceName(j.service)}`,
+				title: `Ask someone to cover ${jobName(j.role)}, ${serviceName(j.service)}`,
 				where: `${shortDay(first.date)}, the next open job`,
 				text: 'Pick who to ask from the overview. It lands on their My Sundays.',
 				keywords: ['ask', 'cover', 'gap', 'fill', 'open job']

@@ -4,6 +4,7 @@
 // nothing can drift: undo a step and it simply stops counting. There is no "lost XP" anywhere
 // and a failed quiz earns nothing and is never shown as a loss. Pure, so it is tested alone
 // (xp.spec.ts). Only a person's OWN numbers are ever built from this; there is no ranking.
+import { liveJobNames } from '#lib/job-names.js';
 import type { TrainingJob } from './admin-info.js';
 import { selfTicked, type StepKind } from './training-paths.js';
 import { reasonInfo } from './thanks.js';
@@ -236,14 +237,14 @@ export interface XpEvent {
 	job?: TrainingJob;
 }
 
-const JOB_WORD: Record<TrainingJob, string> = {
+const JOB_WORD: Record<TrainingJob, string> = liveJobNames({
 	camera: 'Camera',
 	sound: 'Sound',
 	pro: 'ProPresenter',
 	stream: 'Stream',
 	photo: 'Photo',
 	video: 'Video'
-};
+});
 
 /** The first passing attempt, and whether it was also the first attempt. */
 export function passInfo(attempts: { passed: boolean; at: string }[]) {

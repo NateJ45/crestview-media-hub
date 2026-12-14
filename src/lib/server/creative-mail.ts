@@ -14,6 +14,7 @@
 // (mail.ts): off, nothing is read, written or sent. Called only from the 5-minute pull and never
 // throws. Each email is claimed by one guarded insert first, so it goes once. Never logs a name,
 // an address or a body. Words carry first names only.
+import { jobName } from '#lib/catalog.js';
 import { publishedShare } from './email-controls.js';
 import type { ShareBlock } from './email-kit.js';
 import { dueNow, type Words } from '#lib/email-controls.js';
@@ -357,7 +358,7 @@ export function shootWeekMail(
 		title(n === 0 ? 'Your Creative week' : n === 1 ? 'A shoot this week' : `${n} shoots this week`),
 		para(
 			n === 0
-				? `${hello ? `Hi ${hello}. ` : ''}Here is what is coming up for Photo and Video.`
+				? `${hello ? `Hi ${hello}. ` : ''}Here is what is coming up for ${jobName('photo')} and ${jobName('video')}.`
 				: `${hello ? `Hi ${hello}. ` : ''}${n === 1 ? 'There is a shoot' : 'There are shoots'} this week. Claim a spot on the shoot board: find the shoot and pick Photo or Video.`
 		),
 		...week.shoots.map((s) =>
@@ -408,7 +409,7 @@ export function shootWeekMail(
 			label: 'Creative team',
 			preheader:
 				n === 0
-					? 'Your Photo and Video Sundays and what needs cover.'
+					? `Your ${jobName('photo')} and ${jobName('video')} Sundays and what needs cover.`
 					: n === 1
 						? `${week.shoots[0].title}, ${monthDay(week.shoots[0].date)}. Claim a spot on the shoot board.`
 						: 'Claim a spot on the shoot board.',
@@ -517,7 +518,7 @@ export async function creativeAlerts(
 			kind: 'form' as const,
 			ref: String(f.id),
 			subject: `${firstName(f.person)} sent ${f.kind === 'training' ? 'what they can do' : 'a check-in'}`,
-			text: `${firstName(f.person)} sent ${f.kind === 'training' ? 'their Photo and Video training' : 'a check-in'} in the hub. Read it on Creative People.`,
+			text: `${firstName(f.person)} sent ${f.kind === 'training' ? `their ${jobName('photo')} and ${jobName('video')} training` : 'a check-in'} in the hub. Read it on Creative People.`,
 			path: '/admin/creative/people#answers'
 		}))
 	];

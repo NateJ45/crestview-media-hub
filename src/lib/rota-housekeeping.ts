@@ -154,7 +154,7 @@ export function planHousekeeping(state: HkState, today: string): HkPlan {
 			const second = key.startsWith('cont');
 			const service = state.serviceNames[second ? 1 : 0] || info.service;
 			const fit = fits(p.services, service);
-			const mark = (state.marks.get(`${p.full.trim()}|${JOB_KEY[info.job]}`) ?? '').trim();
+			const mark = (state.marks.get(`${p.full.trim()}|${JOB_KEY[info.word]}`) ?? '').trim();
 			const why =
 				fit === 'backup'
 					? `${serviceName(service)} is only an emergency backup for them`

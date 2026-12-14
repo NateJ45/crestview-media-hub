@@ -3,6 +3,7 @@
 // editor; this file holds the pure parts shared by the server and the pages. Who sees an item
 // is its audience: everyone, a team (Worship, Creative), one job, or one service. Pinned items stay at the top (and go in
 // the Wednesday email) until the day after their "pin until" date. Pure, no bindings.
+import { jobName } from '#lib/catalog.js';
 import { serviceName } from './catalog.js';
 import type { Meta } from '#lib/server/documents.js';
 import type { ServiceName } from '#lib/team.js';
@@ -16,12 +17,42 @@ export const AUDIENCES: { value: Audience; label: string }[] = [
 	{ value: 'all', label: 'Everyone on the team' },
 	{ value: 'worship', label: 'The Worship team' },
 	{ value: 'creative', label: 'The Creative team' },
-	{ value: 'Sound', label: 'Sound' },
-	{ value: 'ProPresenter', label: 'ProPresenter' },
-	{ value: 'Stream', label: 'Stream' },
-	{ value: 'Camera', label: 'Camera' },
-	{ value: 'Photo', label: 'Photo' },
-	{ value: 'Video', label: 'Video' },
+	{
+		value: 'Sound',
+		get label() {
+			return jobName('sound');
+		}
+	},
+	{
+		value: 'ProPresenter',
+		get label() {
+			return jobName('pro');
+		}
+	},
+	{
+		value: 'Stream',
+		get label() {
+			return jobName('stream');
+		}
+	},
+	{
+		value: 'Camera',
+		get label() {
+			return jobName('camera');
+		}
+	},
+	{
+		value: 'Photo',
+		get label() {
+			return jobName('photo');
+		}
+	},
+	{
+		value: 'Video',
+		get label() {
+			return jobName('video');
+		}
+	},
 	{
 		value: 'Traditional',
 		get label() {

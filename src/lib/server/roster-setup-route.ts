@@ -8,6 +8,7 @@ import { openFutureJobs } from './leaving.js';
 import {
 	runAddPerson,
 	runAddSpecial,
+	runJob,
 	runPersonEdit,
 	runPlace,
 	runServiceType,
@@ -92,6 +93,21 @@ function leavingAfter(form: FormData): string | null {
 export const rosterActions = (deps: (rota: string) => RosterDeps) => ({
 	person: avPerson(deps),
 	add: make('roster.edit', runAddPerson, deps)
+});
+
+/** Rota setup > Jobs: the capability is the team's own, and the write checks the job is theirs. */
+export const jobActions = (deps: (rota: string) => RosterDeps) => ({
+	job: async ({ request, locals, url }: ActionEvent) => {
+		const form = await request.formData();
+		const team = String(form.get('team') ?? '');
+		const { rota } = requireCan(locals, team === 'creative' ? 'jobs.creative' : 'jobs.av', url);
+		const outcome = await runJob(form, rota, deps(rota));
+		if (!outcome.ok) {
+			const { status, ...data } = outcome;
+			return fail(status, data);
+		}
+		return outcome;
+	}
 });
 
 export const setupActions = (deps: (rota: string) => RosterDeps) => ({

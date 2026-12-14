@@ -7,7 +7,7 @@
 	// their colour; every change honours reduced motion. Patterns (never a copy): broadcast
 	// lower-third label bars and tally practice, the "on call now" strip of on-call tools, and a
 	// plain clock banner.
-	import { serviceName } from '#lib/catalog.js';
+	import { serviceName, jobName } from '#lib/catalog.js';
 	import { onMount, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import Icon from '../Icon.svelte';
@@ -268,7 +268,7 @@
 							{@const j = sem(`job-${m.tone}`)}
 							<li style:--job="var(--{m.tone})">
 								<span class="jobicon" aria-hidden="true"><Icon name={j.icon} size={22} /></span>
-								<span class="role">{m.role}</span>
+								<span class="role">{jobName(m.role)}</span>
 								{#if m.first}
 									<span class="who">
 										{m.first}

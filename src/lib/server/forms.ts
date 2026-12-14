@@ -2,7 +2,7 @@
 // Each one goes through `callAction`, which the hub answers itself (av-rota.ts). `by` is always
 // the signed-in rota name, never a form field. Pure builders validate first, so obvious junk is
 // never stored; the submit functions never throw.
-import { serviceName } from '#lib/catalog.js';
+import { serviceName, jobName } from '#lib/catalog.js';
 import type { Action, ActionResult, Person, Service, Setup, Training } from '#lib/rota-types.js';
 import { longDate } from '#lib/team.js';
 import { addDays, audit } from './db.js';
@@ -38,9 +38,24 @@ export const OFTEN: { value: number; label: string }[] = [
 ];
 
 export const TRAINING_JOBS = [
-	{ key: 'camera', label: 'Camera' },
-	{ key: 'sound', label: 'Sound' },
-	{ key: 'pro', label: 'ProPresenter' },
+	{
+		key: 'camera',
+		get label() {
+			return jobName('camera');
+		}
+	},
+	{
+		key: 'sound',
+		get label() {
+			return jobName('sound');
+		}
+	},
+	{
+		key: 'pro',
+		get label() {
+			return jobName('pro');
+		}
+	},
 	{ key: 'stream', label: 'Livestream' }
 ] as const;
 export type TrainingJob = (typeof TRAINING_JOBS)[number]['key'];

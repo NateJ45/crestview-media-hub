@@ -1,5 +1,6 @@
 // The palette's choices, as pure functions (tested in palette.spec.ts): what shows with
 // nothing typed, what a date query finds, the recent pages list.
+import { jobName } from '#lib/catalog.js';
 import { addDays, dateInQuery } from './dates.js';
 import { groupResults, searchItems } from './rank.js';
 import {
@@ -144,13 +145,11 @@ const JOB_ASK: Record<string, string> = {
 	photo: 'Where do my photos go after Sunday?',
 	video: 'Where do my clips go after Sunday?'
 };
-const JOB_NAME: Record<string, string> = {
-	sound: 'sound',
-	stream: 'stream',
-	pp: 'ProPresenter',
-	cam: 'camera',
-	photo: 'photo',
-	video: 'video'
+/** A job as it reads mid-sentence: the built-in words lower-case, a renamed job as written. */
+const askWords = (j: string): string | undefined => {
+	if (!['sound', 'stream', 'pp', 'cam', 'photo', 'video'].includes(j)) return undefined;
+	const name = jobName(j);
+	return ['Sound', 'Stream', 'Camera', 'Photo', 'Video'].includes(name) ? name.toLowerCase() : name;
 };
 
 /**
@@ -183,7 +182,7 @@ export function suggestionsFor(
 			.map(asResult);
 		const asks = [
 			...jobs.map((j) => JOB_ASK[j]).filter(Boolean),
-			...jobs.map((j) => JOB_NAME[j] && `Who is on ${JOB_NAME[j]} this Sunday?`).filter(Boolean),
+			...jobs.flatMap((j) => (askWords(j) ? [`Who is on ${askWords(j)} this Sunday?`] : [])),
 			'Where is the checklist for my job?'
 		];
 		return {

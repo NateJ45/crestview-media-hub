@@ -90,6 +90,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/live': 'live.call',
 			'/admin/recap': 'recap.manage',
 			'/admin/setup': 'services.read',
+			'/admin/setup/jobs': 'services.read',
 			'/admin/switches': 'search.manage',
 			'/admin/setup/integrations': 'integrations.manage',
 			'/admin/logs': 'rota.read',

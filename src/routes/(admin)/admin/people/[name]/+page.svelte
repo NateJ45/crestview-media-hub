@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	// One person, as a record: a header with the key facts as chips and ONE primary action
 	// ("Sign off the next step"), then four tabs at every width (Overview, Learning, Sundays,
 	// Care). Signing off opens one sheet (which Sunday, a note); later steps are listed, never
@@ -174,7 +175,7 @@
 			['Never on', data.person.prefs.never],
 			['Likes to serve with', data.person.prefs.with],
 			['Rather not with', data.person.prefs.notWith],
-			['Favourite job', data.person.prefs.fav]
+			['Favourite job', jobName(data.person.prefs.fav)]
 		].filter(([, v]) => v)
 	);
 	// Header chips: only the jobs they are trained on or learning, in words beside the mark.

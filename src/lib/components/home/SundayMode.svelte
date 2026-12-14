@@ -6,7 +6,7 @@
 	// service lamp, the live Now panel and the help sheet. The blocks and their order come from
 	// `sundayBlocks` (src/lib/home/sunday/blocks.ts); this only draws them. Lamps carry a word,
 	// only live things pulse, "Not here yet" is neutral, and nothing here uses GSAP.
-	import { serviceName } from '#lib/catalog.js';
+	import { serviceName, jobName } from '#lib/catalog.js';
 	import { invalidate } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
 	import Icon from '../Icon.svelte';
@@ -99,7 +99,7 @@
 										<CueTile
 											color="var(--{j.tone})"
 											icon={JOB_ICON[j.tone]}
-											label={j.role}
+											label={jobName(j.role)}
 											lamp={hereLamp?.word}
 											lampState={hereLamp?.state}
 											tag="Yours"
@@ -148,7 +148,7 @@
 						<ul class="plain">
 							{#each b.jobs as j (j.role + j.service)}
 								<li>
-									<strong>{j.role}</strong>
+									<strong>{jobName(j.role)}</strong>
 									{j.time ? `at ${timeWords(j.time)}` : ''}, {j.room}.
 									{#if j.arrive}Arrive by {timeWords(j.arrive)}.{/if}
 								</li>
@@ -196,7 +196,8 @@
 											{serviceName(s.name)}{s.time ? `, ${timeWords(s.time)}` : ''}
 										</h3>
 										<p class="names">
-											{s.people.map((p) => `${p.name} (${p.role})`).join(', ') || 'Nobody yet'}
+											{s.people.map((p) => `${p.name} (${jobName(p.role)})`).join(', ') ||
+												'Nobody yet'}
 										</p>
 										{#if s.open > 0}
 											<p class="gap">{plural(s.open, 'job')} still open.</p>
@@ -214,7 +215,7 @@
 									<Avatar name={p.name} size={32} />
 									<span class="with-words">
 										<span class="with-name">{p.name}</span>
-										<span class="with-role">{p.role}, {serviceName(p.service)}</span>
+										<span class="with-role">{jobName(p.role)}, {serviceName(p.service)}</span>
 									</span>
 								</li>
 							{/each}

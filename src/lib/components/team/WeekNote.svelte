@@ -3,7 +3,7 @@
 	// `weekPhase` in src/lib/arrival.ts): early in the week, what is coming and when the order
 	// of worship arrives; Thursday to Saturday, when to arrive for each job and the checklist;
 	// on the day, the way into This Sunday. Nothing here changes the yes / change-my-mind row.
-	import { serviceName } from '#lib/catalog.js';
+	import { serviceName, jobName } from '#lib/catalog.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, SegMeter } from '#lib/components/ui/index.js';
 	import { ORDER_ARRIVES, type WeekPhase } from '#lib/arrival.js';
@@ -57,7 +57,7 @@
 					<span class="arr">
 						{#each arrivals as j (j.slot)}
 							<span>
-								Arrive by <strong>{withAmPm(j.arrive!)}</strong> for {j.role}, {serviceName(
+								Arrive by <strong>{withAmPm(j.arrive!)}</strong> for {jobName(j.role)}, {serviceName(
 									j.service
 								)}
 							</span>

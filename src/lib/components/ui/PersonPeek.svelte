@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	// Who is on a job, as a small stack of avatars that opens a card with their names and a link
 	// to each profile in the team directory (DESIGN.md "Person peek"). Built like Term: a real
 	// button with a native popover (popover="auto"), so a tap, a click, Enter or Space opens it,
@@ -48,7 +49,7 @@
 
 	const label = (p: Peeked) => (p.needed ? 'Open' : p.you ? `You (${p.name})` : p.name);
 	const spoken = $derived(
-		`${role}: ${people.map((p) => (p.needed ? 'open' : p.you ? 'you' : p.name)).join(', ')}`
+		`${jobName(role)}: ${people.map((p) => (p.needed ? 'open' : p.you ? 'you' : p.name)).join(', ')}`
 	);
 	const isOpen = () => !!card?.matches(':popover-open');
 
@@ -152,7 +153,7 @@
 		onpointerleave={hoverOut}
 		onclick={keepOff}
 	>
-		<span class="head" id={headId}>{role}</span>
+		<span class="head" id={headId}>{jobName(role)}</span>
 		<span class="rows">
 			{#each people as p, i (i)}
 				<span class="row">

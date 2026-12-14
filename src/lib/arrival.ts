@@ -1,22 +1,6 @@
-// How long before the service each job arrives, and the week-by-day phase of My Sundays.
-// Pure, tested in arrival.spec.ts.
-import type { JobInfo } from './team.js';
-
-/**
- * Minutes before the service starts, per job. These come from the role guides; change them
- * here when the guides change. A checklist's own "arrive" minutes, when a coordinator set them, still win
- * (src/lib/server/team-sundays.ts); this is the fallback and the rule of thumb.
- */
-export const ARRIVE_MINUTES: Record<JobInfo['role'], number> = {
-	Sound: 60,
-	ProPresenter: 45,
-	Stream: 45,
-	Camera: 30,
-	// Photo and Video cover both services: the same lead time as a camera.
-	Photo: 30,
-	Video: 30
-};
-
+// The week-by-day phase of My Sundays.
+// Pure, tested in arrival.spec.ts. (How long before the service each job arrives is in the job
+// catalogue: `jobArrive`.)
 /**
  * Where the week is for your next Sunday, in church time:
  * - `day`: it is today;

@@ -1,5 +1,6 @@
 // Shared by the team area's server loads and its pages: what each Schedule job cell means,
 // service times, and date words. Pure, no bindings.
+import { jobName } from '#lib/catalog.js';
 import type { Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { serviceWords } from '#lib/admin-info.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
@@ -716,9 +717,24 @@ const LIBRARY_PAGES = [
 ];
 /** The trainers (#lib/trainers.ts): Academy pages with no tab of their own, each under its own job. */
 const TRAINER_JOBS: Record<string, { job: string; label: string }> = {
-	'/my/learn/desk': { job: 'sound', label: 'Sound' },
-	'/my/learn/slides': { job: 'pro', label: 'ProPresenter' },
-	'/my/learn/stream': { job: 'stream', label: 'Stream' }
+	'/my/learn/desk': {
+		job: 'sound',
+		get label() {
+			return jobName('sound');
+		}
+	},
+	'/my/learn/slides': {
+		job: 'pro',
+		get label() {
+			return jobName('pro');
+		}
+	},
+	'/my/learn/stream': {
+		job: 'stream',
+		get label() {
+			return jobName('stream');
+		}
+	}
 };
 
 /**
@@ -974,7 +990,7 @@ export function jobsOf(s: Pick<Service, 'slots'>, rota: string): JobInfo[] {
 
 /** "ProPresenter, Traditional" / "Sound, Contemporary and Camera, Traditional". */
 export function jobWords(jobs: { role: string; service: string }[]): string {
-	const parts = jobs.map((j) => `${j.role}, ${serviceWords(j.service)}`);
+	const parts = jobs.map((j) => `${jobName(j.role)}, ${serviceWords(j.service)}`);
 	return parts.length > 1
 		? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
 		: (parts[0] ?? '');
@@ -1042,7 +1058,7 @@ export function calendarEvents(row: CalendarRow, stamp?: string): string[] {
 		}
 		const what = row.special && row.note ? row.note : serviceWords(j.service);
 		lines.push(
-			`SUMMARY:${icsText(`Crestview: ${j.role}, ${what}`)}`,
+			`SUMMARY:${icsText(`Crestview: ${jobName(j.role)}, ${what}`)}`,
 			`LOCATION:${icsText(`${j.room}, Crestview Presbyterian Church`)}`,
 			'END:VEVENT'
 		);

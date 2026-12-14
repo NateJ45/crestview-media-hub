@@ -69,6 +69,8 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 		'creativeLead',
 		'creative:lead'
 	],
+	'jobs.av': ['coordinator', 'admin'],
+	'jobs.creative': ['admin', 'creativeLead', 'creative:lead'],
 	'services.edit': [
 		'coordinator',
 		'admin',

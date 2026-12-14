@@ -1,5 +1,6 @@
 // "Meet the jobs" copy, one entry per job in the same order as `jobs` in hub.ts.
 // Real photos where approved (see photos.ts); Camera is still a placeholder.
+import { jobName } from '#lib/catalog.js';
 import type { JobKey } from './hub';
 import { photos, type Photo } from './photos';
 
@@ -17,60 +18,84 @@ export type JobDetail = {
 export const jobDetails: JobDetail[] = [
 	{
 		key: 'sound',
-		name: 'Sound',
+		get name() {
+			return jobName('sound');
+		},
 		photoLabel: 'Photo: the sound desk mid-service',
 		photo: photos.sound,
 		text: 'You look after what everyone hears: the pastor’s mic, the singers and the band. You keep it clear and steady, and you’re the one who sorts out a mic that dies.',
 		when: 'Arrive early for a sound check, then stay at the desk until the last song.',
 		need: 'Nothing to start. You sit beside someone who knows the desk for a few Sundays first.',
-		cta: 'Try Sound'
+		get cta() {
+			return `Try ${jobName('Sound')}`;
+		}
 	},
 	{
 		key: 'pp',
-		name: 'ProPresenter',
+		get name() {
+			return jobName('pp');
+		},
 		photoLabel: 'Photo: the ProPresenter screen in the booth',
 		photo: photos.pp,
 		text: 'You put the words on the screens: songs, readings and sermon slides, each one at the moment it’s needed. If you can follow along in a hymn book, you can do this.',
 		when: 'The slides are built during the week. On Sunday you follow the service and click through them.',
 		need: 'Nothing to start. The checklist and a friendly hand get you through your first Sundays.',
-		cta: 'Try ProPresenter'
+		get cta() {
+			return `Try ${jobName('ProPresenter')}`;
+		}
 	},
 	{
 		key: 'stream',
-		name: 'Stream',
+		get name() {
+			return jobName('stream');
+		},
 		photoLabel: 'Photo: the livestream laptop and mixer',
 		photo: photos.stream,
 		text: 'You send the 11:00 service out to everyone watching from home, and keep an eye on how it looks and sounds for them.',
 		when: 'The Traditional service at 11:00, from the booth in the Main Sanctuary.',
 		need: 'Nothing to start. The checklist walks you through going live and finishing.',
-		cta: 'Try Stream'
+		get cta() {
+			return `Try ${jobName('Stream')}`;
+		}
 	},
 	{
 		key: 'cam',
-		name: 'Camera',
+		get name() {
+			return jobName('cam');
+		},
 		photoLabel: 'Photo: the camera at the back of the sanctuary',
 		text: 'You choose what people at home see: the pulpit, the choir, the font at a baptism. Slow, steady moves are the whole skill.',
 		when: 'The Traditional service at 11:00, working with whoever is on Stream.',
 		need: 'Nothing to start. A steady hand and a good eye help more than any experience.',
-		cta: 'Try Camera'
+		get cta() {
+			return `Try ${jobName('Camera')}`;
+		}
 	},
 	{
 		key: 'photo',
-		name: 'Photo',
+		get name() {
+			return jobName('photo');
+		},
 		photoLabel: 'Photo: a volunteer shooting a church event',
 		text: 'You take the pictures of Sundays and events, and pick your best 20 for the team to use.',
 		when: 'A Sunday service or an event. A few dozen good frames beat a few hundred rushed ones.',
 		need: 'Nothing to start. A phone camera is fine. We show you where to stand and what to look for.',
-		cta: 'Try Photo'
+		get cta() {
+			return `Try ${jobName('Photo')}`;
+		}
 	},
 	{
 		key: 'video',
-		name: 'Video',
+		get name() {
+			return jobName('video');
+		},
 		photoLabel: 'Photo: a volunteer filming a church event',
 		text: 'You film short clips of the room, the details and the people, for recaps and Reels.',
 		when: 'A Sunday service or an event: a wide of the room, a close-up of hands, a few seconds of someone laughing.',
 		need: 'Nothing to start. A phone and a steady hand help more than gear.',
-		cta: 'Try Video'
+		get cta() {
+			return `Try ${jobName('Video')}`;
+		}
 	}
 ];
 

@@ -326,6 +326,42 @@ export async function runPlace(
 	return { ok: true, message: done };
 }
 
+/** A team's jobs (Rota setup > Jobs): `op` is add, save, up, down, retire or restore. */
+export async function runJob(form: FormData, by: string, deps: RosterDeps): Promise<RosterOutcome> {
+	const op = text(form, 'op');
+	// The same team the route checked the capability for.
+	const team = text(form, 'team') === 'creative' ? 'creative' : 'av';
+	const key = text(form, 'key');
+	const name = text(form, 'name');
+	const words = {
+		name,
+		hue: text(form, 'hue') || undefined,
+		icon: text(form, 'icon') || undefined,
+		arriveMinutes: form.has('arrive') ? Number(text(form, 'arrive')) : undefined,
+		dayWide: form.has('dayWide')
+	};
+	let action: Action;
+	let done: string;
+	if (op === 'add') {
+		action = { action: 'addJob', by, team, ...words };
+		done = `${name} is in the list.`;
+	} else if (op === 'save') {
+		const version = Number(text(form, 'version'));
+		action = { action: 'setJob', by, team, key, version, ...words };
+		done = `Saved ${name}.`;
+	} else if (op === 'up' || op === 'down') {
+		action = { action: 'moveJob', by, team, key, dir: op === 'up' ? -1 : 1 };
+		done = 'Moved.';
+	} else if (op === 'retire' || op === 'restore') {
+		action = { action: 'retireJob', by, team, key, retired: op === 'retire' };
+		done = op === 'retire' ? 'No longer used.' : 'Back in the list.';
+	} else return bad('Nothing to do.');
+	const r = await send(deps, by, action, { op, team, key, name }, 'This job', 'name');
+	if (!r.ok) return r;
+	await refreshQuietly(deps);
+	return { ok: true, message: done };
+}
+
 /** "Add a special service": a day, a name, times; `service` is 0 or 1 (whose jobs). */
 export async function runAddSpecial(
 	form: FormData,

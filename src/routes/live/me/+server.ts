@@ -1,6 +1,7 @@
 // What each person says for themselves, behind `team.enter`: "I'm here" and "Station ready"
 // before the service, and "I have a problem" during it. D1 only: nothing to the Sheet, no
 // email. The person is always `locals.rota`, and only for a service they are on today.
+import { jobName } from '#lib/catalog.js';
 import { env } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
@@ -42,7 +43,7 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 			// Only someone with a job on this service, or a leader calling it.
 			if (!jobs.length && !can(locals.roles, 'live.call'))
 				return reply(false, 'You are not on this service.');
-			const r = await raiseFlag(env.DB, rota, jobs.map((j) => j.role).join(' and '));
+			const r = await raiseFlag(env.DB, rota, jobs.map((j) => jobName(j.role)).join(' and '));
 			if (r.ok) pushLive();
 			return reply(r.ok);
 		}

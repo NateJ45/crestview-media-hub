@@ -1,12 +1,25 @@
 // Shared types for the team wiki: pages and search. The Markdown AST types live in
 // #lib/editor/types.js. No server imports here, so the browser can use all of it.
+import { jobName } from '#lib/catalog.js';
 
 /** Which part of the Sunday setup a page is about. `tone` is the job colour token, if any. */
 export const AREAS = [
 	{ id: 'start', label: 'Start here', tone: null },
-	{ id: 'sound', label: 'Sound', tone: 'sound' },
+	{
+		id: 'sound',
+		get label() {
+			return jobName('sound');
+		},
+		tone: 'sound'
+	},
 	{ id: 'slides', label: 'Slides', tone: 'pp' },
-	{ id: 'stream', label: 'Stream', tone: 'stream' },
+	{
+		id: 'stream',
+		get label() {
+			return jobName('stream');
+		},
+		tone: 'stream'
+	},
 	{ id: 'cameras', label: 'Cameras', tone: 'cam' },
 	{ id: 'rooms', label: 'Rooms', tone: null },
 	{ id: 'troubleshooting', label: 'Troubleshooting', tone: null },
@@ -22,9 +35,21 @@ export type AreaId = (typeof AREAS)[number]['id'];
 /** Job keys match the colour tokens in app.css and the sign-up form. */
 export const JOBS = [
 	{ id: 'sound', label: 'Sound', tone: 'sound' },
-	{ id: 'pp', label: 'ProPresenter', tone: 'pp' },
+	{
+		id: 'pp',
+		get label() {
+			return jobName('pp');
+		},
+		tone: 'pp'
+	},
 	{ id: 'stream', label: 'Stream', tone: 'stream' },
-	{ id: 'cam', label: 'Camera', tone: 'cam' }
+	{
+		id: 'cam',
+		get label() {
+			return jobName('cam');
+		},
+		tone: 'cam'
+	}
 ] as const;
 export type JobId = (typeof JOBS)[number]['id'];
 

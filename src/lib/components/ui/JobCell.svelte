@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
+	import { liveJobNames } from '#lib/job-names.js';
 	// A job as data in a table or schedule: a solid stripe in the job's colour and the job's
 	// name in words. Colour never stands alone. Pass `name` for the words (default: the
 	// job's usual name). Pass `href` to make the cell a link (the job's page): it dims a touch
@@ -10,14 +12,14 @@
 
 	let { job, name, href }: { job: Job; name?: string; href?: string } = $props();
 
-	const usual: Record<Job, string> = {
+	const usual: Record<Job, string> = liveJobNames({
 		sound: 'Sound',
 		pp: 'ProPresenter',
 		stream: 'Stream',
 		cam: 'Camera',
 		photo: 'Photo',
 		video: 'Video'
-	};
+	});
 </script>
 
 <svelte:element
@@ -30,7 +32,7 @@
 >
 	<span class="bar" aria-hidden="true"></span>
 	<span class="gl" aria-hidden="true"><Icon name={sem(`job-${job}`).icon} size={17} /></span>
-	<span class="nm">{name ?? usual[job]}</span>
+	<span class="nm">{name ? jobName(name) : usual[job]}</span>
 </svelte:element>
 
 <style>

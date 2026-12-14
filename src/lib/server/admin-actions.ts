@@ -80,7 +80,7 @@ export function whoChanged(
 	current: string,
 	now = Date.now()
 ): { by: string; ago: string } | null {
-	const job = `${SLOT_INFO[slot].service} ${SLOT_INFO[slot].job}`;
+	const job = `${SLOT_INFO[slot].service} ${SLOT_INFO[slot].word}`;
 	const hit = log.find((e) => e.date === date && e.job === job && (e.now ?? '') === current);
 	const by = (hit?.by ?? '').replace(/\s*\(.*\)\s*$/, '').trim();
 	if (!hit || !by) return null;

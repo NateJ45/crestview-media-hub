@@ -7,7 +7,7 @@
 	// bottom sheet on phones (a dialog on wide screens): every job's time and room, the note and
 	// that Sunday's actions. The date shows once (the tile is the date; the button's name says
 	// it in words) and standby is the title, never a chip as well.
-	import { serviceName } from '#lib/catalog.js';
+	import { serviceName, jobName } from '#lib/catalog.js';
 	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
 	import {
 		Badge,
@@ -112,7 +112,7 @@
 		try {
 			await postAction('/my?/backAfterAll', { id: h.id });
 			toast.show({
-				message: `You're back on ${h.role} on ${dayDate(h.date)}. The leaders can see it. Nobody is emailed.`,
+				message: `You're back on ${jobName(h.role)} on ${dayDate(h.date)}. The leaders can see it. Nobody is emailed.`,
 				tone: 'ok'
 			});
 		} catch (e) {
@@ -230,7 +230,7 @@
 		<p class="gl">You told us you can't make it. Thank you.</p>
 		<ul class="ui-list">
 			{#each handed as h (h.id + h.slot)}
-				<ListRow title={h.role} facts={[h.when]} size="dense">
+				<ListRow title={jobName(h.role)} facts={[h.when]} size="dense">
 					{#snippet leading()}
 						<DateTile date={h.date} tone="none" />
 					{/snippet}
@@ -254,7 +254,7 @@
 								}}
 							>
 								I can make it<span class="visually-hidden">
-									after all: {h.role} on {longDate(h.date)}
+									after all: {jobName(h.role)} on {longDate(h.date)}
 								</span>
 							</Button>
 						{/if}
@@ -267,7 +267,9 @@
 
 <ConfirmSheet
 	bind:open={backOpen}
-	title={backFor ? `Take ${backFor.role} back on ${dayDate(backFor.date)}?` : 'Take it back?'}
+	title={backFor
+		? `Take ${jobName(backFor.role)} back on ${dayDate(backFor.date)}?`
+		: 'Take it back?'}
 	body="You go back on the rota for it. The leaders see it in the hub. Nobody is emailed."
 	confirmLabel="Yes, I can make it"
 	cancelLabel="Not now"

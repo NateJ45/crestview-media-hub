@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	// Chat settings, Hub lines and tools (build C, DESIGN.md "Hub lines and tools"): leaders switch
 	// each kind of Hub line on or off, make an incoming webhook for a room (its link is shown ONCE,
 	// the hub keeps only a salted hash), revoke one, and add or archive a workflow (a trigger and an
@@ -244,7 +245,7 @@
 				id="wf-job"
 				name="words"
 				type="select"
-				options={JOB_ROOMS.map((j) => ({ value: j.key, label: j.job }))}
+				options={JOB_ROOMS.map((j) => ({ value: j.key, label: jobName(j.job) }))}
 				bind:value={job}
 			/>
 		{:else}

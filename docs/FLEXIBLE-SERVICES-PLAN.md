@@ -1,6 +1,6 @@
 # Plan: services, jobs and places are data leaders change
 
-**Status: agreed 2026-12-14; step 1 shipped 2026-12-14, step 2 next.** Each step updates this line when it ships.
+**Status: agreed 2026-12-14; steps 1 and 2 shipped 2026-12-14, step 3 next.** Each step updates this line when it ships.
 
 ## 1. The idea in plain words
 
@@ -105,6 +105,12 @@ one; every screen reads the names and places from the catalogue (docs/REFERENCE.
 services"). The words `Traditional` and `Contemporary` stay as the stored ids. Still showing the
 original words: stored checklist titles, lesson and guide prose, and the worship AI prompt. Times
 and the swap date stay where they are until step 7.
+
+**Shipped, step 2 (2026-12-14).** A `jobs` table (migration 0220) seeded with the AV and Creative
+jobs; each team's leaders rename, reorder and retime theirs at Rota setup > Jobs, and can add new
+ones (not on the Sunday rota until service types). Screens, emails, search and calendar read the
+names from it (docs/REFERENCE.md "Jobs"). The six rota jobs cannot be stopped yet and keep their
+colour and icon. The band's seats stay in `band_positions` (already edited in Band setup).
 
 Steps 1 to 3 are worth doing even if the rest waits: they make every label, room and job name
 editable without touching the rota's storage. Step 4 is the one hard move; after it, 5 to 9 are

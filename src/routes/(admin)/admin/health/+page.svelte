@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	import { dashBuild } from '#lib/dash-build.js';
 	// Rota health (docs/DESIGN.md "Page templates", Rota health): a summary band, then one
 	// headed card per question: how many Sundays each person carries (this year against last),
@@ -81,7 +82,7 @@
 			tone: team.everySunday ? ('warn' as const) : ('neutral' as const)
 		},
 		{
-			label: 'Sound trained',
+			label: `${jobName('sound')} trained`,
 			value: sound?.trained ?? 0,
 			hint: sound ? `Of ${sound.needed} needed for about 1 Sunday in 3 each` : 'No sound rows yet',
 			tone: sound && sound.trained >= sound.needed ? ('neutral' as const) : ('warn' as const)

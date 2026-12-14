@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	// "Has someone already said yes?" (who could cover): for each job someone can't make, the people free and trained that day,
 	// as chips (fields suggest_<slot>; the server keeps a
 	// name only if it is on this list). Used by the "can't make it" form on My Sundays and by
@@ -36,8 +37,8 @@
 			{@const names = cover[j.slot] ?? []}
 			<fieldset class="pick">
 				<legend>
-					{#if jobs.length > 1}<Badge tone={j.tone}>{j.role}</Badge>{/if}
-					Who could cover {j.role}
+					{#if jobs.length > 1}<Badge tone={j.tone}>{jobName(j.role)}</Badge>{/if}
+					Who could cover {jobName(j.role)}
 				</legend>
 				<p class="hint-p">
 					These people are free that day. You don't have to ask anyone: the leaders will.
@@ -76,8 +77,8 @@
 		{/each}
 		{#each noCover as j (j.slot)}
 			<p class="hint-p">
-				{#if jobs.length > 1}<Badge tone={j.tone}>{j.role}</Badge>{/if}
-				Nobody else is free and trained for {j.role} that day. The leaders will find someone.
+				{#if jobs.length > 1}<Badge tone={j.tone}>{jobName(j.role)}</Badge>{/if}
+				Nobody else is free and trained for {jobName(j.role)} that day. The leaders will find someone.
 			</p>
 		{/each}
 	</section>

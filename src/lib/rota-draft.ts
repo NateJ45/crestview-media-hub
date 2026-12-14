@@ -22,6 +22,7 @@
 // trade jobs when that evens out who has done which. Who serves never changes, nobody already on
 // the rota moves, and nobody is traded off a favourite job, into a backup service or into a job
 // they are still learning.
+import { jobKeyOf, jobNamed } from '#lib/catalog.js';
 import { serviceName } from './catalog.js';
 import {
 	SERVICE_SLOT_KEYS,
@@ -220,7 +221,7 @@ function judge(
 			since: before.length ? days(before.at(-1)!, row.date) : null,
 			monthAfter: month.length + 1,
 			liked: names(p.prefs.with).find((n) => here.includes(n)) ?? '',
-			fav: p.prefs.fav.toLowerCase() === info.job.toLowerCase()
+			fav: jobNamed(p.prefs.fav) === jobKeyOf(info.word)
 		}
 	};
 }
@@ -333,7 +334,7 @@ function balanceJobs(
 			const x = one.slot as (typeof SERVICE_SLOT_KEYS)[number];
 			const y = two.slot as (typeof SERVICE_SLOT_KEYS)[number];
 			const favourite = (p: Person, slot: SlotKey) =>
-				p.prefs.fav.toLowerCase() === SLOT_INFO[slot].job.toLowerCase();
+				jobNamed(p.prefs.fav) === jobKeyOf(SLOT_INFO[slot].word);
 			const backup = (p: Person, slot: SlotKey) =>
 				fits(p.services, SLOT_INFO[slot].service) === 'backup';
 			if (favourite(a, x) || favourite(b, y) || backup(a, x) || backup(b, y)) continue;

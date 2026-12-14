@@ -147,6 +147,10 @@ export const CAPABILITIES = {
 	 * leaders. Times and the swap date stay setup.edit.
 	 */
 	'services.edit': ['leader', 'worship:lead', 'admin'],
+	/** Change the AV Team's job list (Rota setup > Jobs): its leaders. */
+	'jobs.av': ['av:lead', 'admin'],
+	/** Change the Creative team's job list: its leaders. */
+	'jobs.creative': ['creative:lead', 'admin'],
 	/** The "Try a Sunday" enquiries (real contact details). */
 	'enquiries.read': ['lead', 'admin', 'pastor'],
 	'report.read': ['coordinator', 'admin', 'viewer', 'pastor'],

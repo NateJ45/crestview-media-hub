@@ -5,7 +5,7 @@
 // Never an email, phone number, away date, private gear note or quiz answer.
 import { adminPages } from '#lib/admin-nav.js';
 import { NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
-import { placeNames, roomOf, serviceNamed, serviceName } from '#lib/catalog.js';
+import { placeNames, roomOf, serviceNamed, serviceName, jobName } from '#lib/catalog.js';
 import { JOBS, NAV_SECTIONS, jobsOf, teamWorkspace } from '#lib/team.js';
 import { serviceWords } from '#lib/admin-info.js';
 import { checklistSlug } from '#lib/checklists.js';
@@ -242,12 +242,12 @@ const checklists: Indexer = {
 		const lists = await listChecklists(db);
 		return lists.flatMap((c) => {
 			const slug = checklistSlug(c.service, c.role);
-			const title = `${serviceName(c.service)} ${c.role} checklist`;
+			const title = `${serviceName(c.service)} ${jobName(c.role)} checklist`;
 			const common = {
 				kind: 'checklist' as const,
 				ref: `checklist:${slug}`,
 				title,
-				keywords: `${c.role} ${c.service} ${serviceName(c.service)}`,
+				keywords: `${c.role} ${jobName(c.role)} ${c.service} ${serviceName(c.service)}`,
 				cap: 'guides.read' as const,
 				room: roomIn(c.service),
 				jobs: jobList([c.role]),
@@ -613,7 +613,7 @@ const sundays: Indexer = {
 				uid: `sunday:${s.id}`,
 				heading: open ? `${open} job${open === 1 ? '' : 's'} open` : 'Every job filled',
 				body: who
-					.map((k) => `${JOBS[k].role}, ${serviceWords(JOBS[k].service)}: ${s.slots[k]}`)
+					.map((k) => `${jobName(JOBS[k].role)}, ${serviceWords(JOBS[k].service)}: ${s.slots[k]}`)
 					.join('. '),
 				href: scheduleWeek(s.date),
 				cap: 'rota.read'
@@ -623,7 +623,7 @@ const sundays: Indexer = {
 				out.push({
 					...common,
 					uid: `sunday:${s.id}:${name}`,
-					body: `You: ${mine.map((j) => `${j.role}, ${serviceName(j.service)}`).join(' and ')}`,
+					body: `You: ${mine.map((j) => `${jobName(j.role)}, ${serviceName(j.service)}`).join(' and ')}`,
 					href: `/my/checklist?id=${encodeURIComponent(s.id)}`,
 					cap: 'team.enter',
 					aud: ['lacks:rota.read'],

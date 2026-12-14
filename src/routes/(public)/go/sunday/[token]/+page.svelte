@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Who is on for the service day, read-only, from an email link.
-	import { serviceName } from '#lib/catalog.js';
+	import { serviceName, jobName } from '#lib/catalog.js';
 	import GoNotice from '#lib/components/go/GoNotice.svelte';
 	import GoPage from '#lib/components/go/GoPage.svelte';
 	import { Badge, Card, ListRow, StatusMark } from '#lib/components/ui/index.js';
@@ -50,7 +50,7 @@
 							>
 								{#snippet trailing()}
 									{#if m.confirmed}<StatusMark>Confirmed</StatusMark>{/if}
-									<Badge tone={m.needed ? 'warn' : m.tone}>{m.role}</Badge>
+									<Badge tone={m.needed ? 'warn' : m.tone}>{jobName(m.role)}</Badge>
 								{/snippet}
 							</ListRow>
 						{/each}

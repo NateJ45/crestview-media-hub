@@ -6,7 +6,7 @@
 	// grid), the "Schedule of service" strip and the aside (with you, more help, also this week).
 	// Calling a service, the pre-flight taps and the problem report are shelved (sunday-shelf.ts):
 	// their components are still here and draw nothing while their feature is on that list.
-	import { serviceName } from '#lib/catalog.js';
+	import { serviceName, jobName, jobArrive } from '#lib/catalog.js';
 	import { onMount, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -42,7 +42,6 @@
 		Ring,
 		SlimHeader
 	} from '#lib/components/ui/index.js';
-	import { ARRIVE_MINUTES } from '#lib/arrival.js';
 	import { boardColumns } from '#lib/cue-grid.js';
 	import { callTime, changedStations, stationState, type StationState } from '#lib/console.js';
 	import { checklistRing } from '#lib/page-aside.js';
@@ -230,7 +229,7 @@
 		const g = mine[0] ?? groups.find((x) => x.time);
 		if (!g?.time) return null;
 		const m = g.members.find((x) => x.you);
-		const arrive = m ? (ARRIVE_MINUTES[m.role as keyof typeof ARRIVE_MINUTES] ?? 45) : 60;
+		const arrive = m ? jobArrive(m.role) : 60;
 		return {
 			isoDate: t.date.slice(0, 10),
 			time: g.time,
@@ -361,7 +360,7 @@
 					{:else if data.myNext}
 						<p class="after" role="note">
 							You're not on this one. You're next on {longDate(data.myNext.date)}
-							({data.myNext.roles.join(', ')}).
+							({data.myNext.roles.map(jobName).join(', ')}).
 							<a href="/my/this-sunday?date={data.myNext.date}">See that day</a>
 						</p>
 					{/if}
@@ -670,7 +669,7 @@
 										<li class="pa-who">
 											<Avatar name={m.name} size={32} />
 											<span>{m.name}</span>
-											<span class="pa-sub">{m.role}</span>
+											<span class="pa-sub">{jobName(m.role)}</span>
 										</li>
 									{/each}
 								</ul>
@@ -685,7 +684,7 @@
 										<li class="pa-who">
 											<Avatar name={m.name} size={32} />
 											<span>{m.name}</span>
-											<span class="pa-sub">{m.role}</span>
+											<span class="pa-sub">{jobName(m.role)}</span>
 										</li>
 									{/each}
 								</ul>

@@ -1,5 +1,6 @@
 // "Your Sunday": the viewer's own part of one recap. Never anyone else's, and nothing about
 // the team's faults, confirmations or checklists.
+import { jobName } from '#lib/catalog.js';
 import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
@@ -23,6 +24,6 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 	const earlier = recaps
 		.filter((r) => r.row.date !== params.date)
 		.slice(0, 4)
-		.map((r) => ({ date: r.row.date, jobs: r.part.jobs.map((j) => j.role).join(', ') }));
+		.map((r) => ({ date: r.row.date, jobs: r.part.jobs.map((j) => jobName(j.role)).join(', ') }));
 	return { part, earlier, recentThanks };
 };

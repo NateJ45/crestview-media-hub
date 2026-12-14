@@ -3,6 +3,7 @@
 // so a destination, a card type or a kind of row looks the same everywhere. A hue never
 // carries meaning alone: the icon or tile always sits beside a word. Red and green are not
 // decoration here: `ok` is only for a finished or confirmed state.
+import { jobName } from '#lib/catalog.js';
 import { serviceName } from './catalog.js';
 import type { ExtraIcon } from './icon-paths.js';
 
@@ -319,12 +320,42 @@ export const SEMANTICS = {
 	'stage-learning': s('book', 'purple', 'Learning'),
 	'stage-trained': s('medal', 'ok', 'Trained'),
 	// Jobs: their meaning and colour are fixed
-	'job-sound': s('mic', 'sound', 'Sound'),
-	'job-pp': s('slides', 'pp', 'ProPresenter'),
-	'job-cam': s('video', 'cam', 'Camera'),
-	'job-stream': s('live', 'stream', 'Stream'),
-	'job-photo': s('camera', 'photo', 'Photo'),
-	'job-video': s('video', 'video', 'Video'),
+	'job-sound': {
+		...s('mic', 'sound', ''),
+		get label() {
+			return jobName('sound');
+		}
+	},
+	'job-pp': {
+		...s('slides', 'pp', ''),
+		get label() {
+			return jobName('pp');
+		}
+	},
+	'job-cam': {
+		...s('video', 'cam', ''),
+		get label() {
+			return jobName('cam');
+		}
+	},
+	'job-stream': {
+		...s('live', 'stream', ''),
+		get label() {
+			return jobName('stream');
+		}
+	},
+	'job-photo': {
+		...s('camera', 'photo', ''),
+		get label() {
+			return jobName('photo');
+		}
+	},
+	'job-video': {
+		...s('video', 'video', ''),
+		get label() {
+			return jobName('video');
+		}
+	},
 	// Shot list tags (src/lib/shot-list.ts): Photo and Video wear their job keys; these two are
 	// neutral, and the star is the must-have mark (always beside its words).
 	'shot-both': s('layers', 'neutral', 'Both'),
@@ -623,6 +654,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/recap': 'recap',
 	'/admin/stream': 'trend',
 	'/admin/setup': 'setup',
+	'/admin/setup/jobs': 'setup',
 	'/admin/setup/integrations': 'booth',
 	'/admin/switches': 'switches',
 	'/admin/logs': 'logs',

@@ -31,10 +31,72 @@ export interface ServiceType {
 	version: number;
 }
 
+/** The colour a job wears: the job tokens in app.css. A new job picks from its team's set. */
+export type JobHue = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
+
+export const TEAM_HUES: Record<string, readonly JobHue[]> = {
+	av: ['sound', 'pp', 'stream', 'cam'],
+	creative: ['photo', 'video']
+};
+
+export const JOB_ICON_CHOICES = [
+	'mic',
+	'slides',
+	'live',
+	'camera',
+	'image',
+	'video',
+	'sliders',
+	'music'
+] as const;
+export type JobIconName = (typeof JOB_ICON_CHOICES)[number];
+
+export interface Job {
+	/** Permanent: stored rows and code mean a job by this. */
+	key: string;
+	team: string;
+	name: string;
+	hue: JobHue;
+	icon: JobIconName;
+	/** Minutes before the service starts; a checklist's own minutes still win. */
+	arriveMinutes: number;
+	/** One person for the whole day, not one per service. */
+	dayWide: boolean;
+	retired: boolean;
+	version: number;
+}
+
+/** The six jobs the Sunday rota has columns for. Any other job is not on it yet (steps 3 to 5). */
+export const ROTA_JOB_KEYS = ['sound', 'pro', 'stream', 'camera', 'photo', 'video'] as const;
+export type RotaJobKey = (typeof ROTA_JOB_KEYS)[number];
+export const onSundayRota = (key: string): boolean =>
+	(ROTA_JOB_KEYS as readonly string[]).includes(key);
+
+const job = (
+	key: RotaJobKey,
+	team: string,
+	name: string,
+	hue: JobHue,
+	icon: JobIconName,
+	arriveMinutes: number,
+	dayWide = false
+): Job => ({ key, team, name, hue, icon, arriveMinutes, dayWide, retired: false, version: 1 });
+
+export const DEFAULT_JOBS: readonly Job[] = [
+	job('sound', 'av', 'Sound', 'sound', 'mic', 60),
+	job('pro', 'av', 'ProPresenter', 'pp', 'slides', 45),
+	job('stream', 'av', 'Stream', 'stream', 'live', 45),
+	job('camera', 'av', 'Camera', 'cam', 'camera', 30),
+	job('photo', 'creative', 'Photo', 'photo', 'image', 30, true),
+	job('video', 'creative', 'Video', 'video', 'video', 30, true)
+];
+
 export interface Catalog {
 	/** In the leaders' order, retired ones included (old rows still name them). */
 	places: Place[];
 	types: ServiceType[];
+	/** Every team's jobs in their leaders' order, retired ones included. */
+	jobs: Job[];
 }
 
 /** The code default: what migration 0219 seeds, and what a failed read falls back to. */
@@ -46,7 +108,8 @@ export const DEFAULT_CATALOG: Catalog = {
 	types: [
 		{ key: 'trad', name: 'Traditional', placeId: 'main', streamed: true, version: 1 },
 		{ key: 'cont', name: 'Contemporary', placeId: 'middle', streamed: false, version: 1 }
-	]
+	],
+	jobs: [...DEFAULT_JOBS]
 };
 
 let current: Catalog = DEFAULT_CATALOG;
@@ -111,3 +174,55 @@ export function jobRoom(service: ServiceName | 'Both services', row?: PlacedRow 
 export const activePlaces = (): Place[] => current.places.filter((p) => !p.retired);
 
 export const placeNames = (): string[] => activePlaces().map((p) => p.name);
+
+/**
+ * Every way code and stored rows write one of the six rota jobs, and its key: the training
+ * column, the colour stem, and the word the Sheet and the checklists use.
+ */
+const JOB_ALIASES: Record<string, RotaJobKey> = {
+	sound: 'sound',
+	Sound: 'sound',
+	pro: 'pro',
+	pp: 'pro',
+	ProPresenter: 'pro',
+	stream: 'stream',
+	Stream: 'stream',
+	camera: 'camera',
+	cam: 'camera',
+	Camera: 'camera',
+	photo: 'photo',
+	Photo: 'photo',
+	video: 'video',
+	Video: 'video'
+};
+
+export const jobKeyOf = (id: string): string =>
+	Object.hasOwn(JOB_ALIASES, id) ? JOB_ALIASES[id] : id;
+
+export function jobRecord(id: string): Job | undefined {
+	const key = jobKeyOf(id);
+	return current.jobs?.find((j) => j.key === key) ?? DEFAULT_JOBS.find((j) => j.key === key);
+}
+
+/**
+ * The words people see for a job, given its key, its colour stem (`pp`, `cam`) or its stored
+ * word (`ProPresenter`). Anything else (a typed role, "Standby") comes back as is.
+ */
+export const jobName = (id: string): string => jobRecord(id)?.name ?? id;
+
+/** How many minutes before the start a job arrives; `fallback` for anything that is not a job. */
+export const jobArrive = (id: string, fallback = 45): number =>
+	jobRecord(id)?.arriveMinutes ?? fallback;
+
+/** The job a piece of typed or imported words means, by its current name or its stored word. */
+export function jobNamed(words: string): string | null {
+	const w = words.trim().toLowerCase();
+	const byName = (current.jobs ?? DEFAULT_JOBS).find((j) => j.name.toLowerCase() === w);
+	if (byName) return byName.key;
+	const alias = Object.keys(JOB_ALIASES).find((a) => a.toLowerCase() === w);
+	return alias ? JOB_ALIASES[alias] : null;
+}
+
+/** A team's jobs in its leaders' order; retired ones only when asked for. */
+export const jobsOfTeam = (team: string, retired = false): Job[] =>
+	(current.jobs ?? DEFAULT_JOBS).filter((j) => j.team === team && (retired || !j.retired));

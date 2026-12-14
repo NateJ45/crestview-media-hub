@@ -582,6 +582,16 @@ The rooms and the two services' own words are data leaders change, not constants
 - **The key, never the name.** Code, stored rows and links mean a service by `Traditional` / `Contemporary` (keys `trad`, `cont`): slot keys, a person's "services" value, checklist slugs, chat crew room ids, calendar UIDs and worship documents keep those words for good. What people read goes through `serviceName()` (`src/lib/catalog.ts`); rooms through `roomOf`, `roomFor` (a special's own place first) and `jobRoom`; `serviceTime` matches Setup's entry by its key.
 - **One current copy:** `loadCatalog` in `hooks.server.ts` per request (shared cache), `setCatalog` in the root layout for the browser. `{rooms}` on public pages, gear and library room lists, maps, search and emails all read it. A place rename also rewrites the room words on kit, library items, booth maps and upkeep.
 
+## Jobs (2026-12-14, `docs/FLEXIBLE-SERVICES-PLAN.md` step 2)
+
+Each team's jobs are rows leaders change at `/admin/setup/jobs` (opened from the "Jobs" group in Rota setup): name, order, how many minutes early they arrive; a new job also has a colour, an icon and "one person for the whole day".
+
+- **Who:** any leader reads (`services.read`); each team changes only its own list (`jobs.av`, `jobs.creative`, plus admins).
+- **Tables** (migration 0220): `jobs` (permanent `key`, team, name, sort, hue, icon, arrive_minutes, day_wide, retired_at) seeded `sound`, `pro`, `stream`, `camera` (AV) and `photo`, `video` (Creative); `job_history`, one row per changed field. Writes only through `callAction` (`addJob`, `setJob`, `moveJob`, `retireJob`, `server/catalog.ts`), which refuses another team's job.
+- **The key, never the name.** Slot keys, training columns, colour stems and the stored words (`ProPresenter`, `Camera`...) stay for good; what people read goes through `jobName()` (`src/lib/catalog.ts`), arrival times through `jobArrive()` (a checklist's own minutes still win).
+- **The six rota jobs** can be renamed, reordered and retimed. Their colour, icon and whole-day rule are still drawn from code, and they cannot be stopped: the Sunday rota has a column for each. **A new job is not on the Sunday rota yet** (that comes with service types, steps 3 to 5); it can be stopped and brought back.
+- **The band's seats** stay in `band_positions`, edited in Band setup; they were not moved.
+
 ## Coordinator area (`/admin`)
 
 Coordinators and admins only (the `(admin)` layout guard, and every form action checks the role again in `src/lib/server/admin-route.ts`). The sidebar shows them a "Coordinators" link. Every page follows the Sheet live (`LiveRota` in the admin layout).

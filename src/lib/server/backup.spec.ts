@@ -175,6 +175,8 @@ describe('what is backed up', () => {
 			'av_draft',
 			'places',
 			'service_types',
+			'jobs',
+			'job_history',
 			'catalogue_history',
 			'creative_slots',
 			'confirmations',

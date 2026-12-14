@@ -3,6 +3,7 @@
 // work counts on day one and nothing drifts. Only the person's own set is ever built; no
 // counts across people, no feed. A few are hidden until earned. Emblems are drawn by
 // `BadgeEmblem.svelte` from `tier` (shape) and `glyph` (an Icon name) in the badge's colour.
+import { liveJobNames } from '#lib/job-names.js';
 import { TRAINING_JOBS, type TrainingJob } from './admin-info.js';
 import { selfTicked } from './training-paths.js';
 import { yearsOnTeam } from './milestones.js';
@@ -126,14 +127,14 @@ export interface Badge {
 	rule: (f: BadgeFacts) => boolean;
 }
 
-const JOB_NAME: Record<TrainingJob, string> = {
+const JOB_NAME: Record<TrainingJob, string> = liveJobNames({
 	sound: 'Sound',
 	pro: 'ProPresenter',
 	stream: 'Stream',
 	camera: 'Camera',
 	photo: 'Photo',
 	video: 'Video'
-};
+});
 const JOB_GLYPH: Record<TrainingJob, string> = {
 	sound: 'mic',
 	pro: 'slides',
@@ -145,8 +146,12 @@ const JOB_GLYPH: Record<TrainingJob, string> = {
 
 const trainedOn = (job: TrainingJob): Badge => ({
 	id: `trained-${job}`,
-	name: `${JOB_NAME[job]} trained`,
-	how: `Be signed off as Trained on ${JOB_NAME[job]}.`,
+	get name() {
+		return `${JOB_NAME[job]} trained`;
+	},
+	get how() {
+		return `Be signed off as Trained on ${JOB_NAME[job]}.`;
+	},
 	tier: 'silver',
 	group: 'jobs',
 	glyph: JOB_GLYPH[job],

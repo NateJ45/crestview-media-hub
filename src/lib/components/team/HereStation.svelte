@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The station card on the booth page (`/my/here`): who you are and what you are on today,
 	// read only (DESIGN.md "I'm here").
-	import { serviceName } from '#lib/catalog.js';
+	import { serviceName, jobName } from '#lib/catalog.js';
 	import { withAmPm } from '#lib/team.js';
 
 	interface Job {
@@ -16,8 +16,8 @@
 
 	const roles = $derived(
 		jobs.length === 1
-			? jobs[0].role
-			: jobs.map((j) => j.role).join(jobs.length === 2 ? ' and ' : ', ')
+			? jobName(jobs[0].role)
+			: jobs.map((j) => jobName(j.role)).join(jobs.length === 2 ? ' and ' : ', ')
 	);
 	const jobLine = (j: Job) =>
 		[
@@ -34,7 +34,7 @@
 	<ul>
 		{#each jobs as j (j.slot)}
 			<li>
-				{#if jobs.length > 1}<strong>{j.role}:</strong>{/if}
+				{#if jobs.length > 1}<strong>{jobName(j.role)}:</strong>{/if}
 				{jobLine(j)}
 			</li>
 		{/each}

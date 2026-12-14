@@ -93,6 +93,7 @@ export const SIGNED_IN_ROUTES = {
 		'/admin/training',
 		'/admin/news',
 		'/admin/setup',
+		'/admin/setup/jobs',
 		'/admin/logs',
 		'/admin/report',
 		'/admin/health',

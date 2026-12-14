@@ -5,6 +5,7 @@
 // Sunday steps a coordinator signs off. Only a Sunday sign-off may move the Training tab, and
 // only up: shadowing or doing it with someone beside you makes it "Training", doing it alone
 // makes it "Trained". Nothing here ever writes "Not trained" or lowers a value.
+import { jobName } from '#lib/catalog.js';
 import type { TrainingJob } from './admin-info.js';
 
 export type StepKind = 'guide' | 'video' | 'course' | 'shadow' | 'beside' | 'alone';
@@ -126,14 +127,12 @@ export function waitingForSignOff(
 	return !!next && signedOff(next.kind);
 }
 
-const JOB_WORD: Record<TrainingJob, string> = {
-	camera: 'camera',
-	sound: 'sound desk',
-	pro: 'ProPresenter',
-	stream: 'stream',
-	photo: 'photo',
-	video: 'video'
-};
+/** A job as it reads mid-sentence: the built-in words, or a renamed job's name as written. */
+function midWords(job: TrainingJob): string {
+	const name = jobName(job);
+	if (job === 'sound' && name === 'Sound') return 'sound desk';
+	return ['Stream', 'Camera', 'Photo', 'Video'].includes(name) ? name.toLowerCase() : name;
+}
 
 const RULES = 'church-photo-rules';
 const CREATIVE_PHOTO = {
@@ -155,7 +154,7 @@ const CREATIVE_VIDEO = {
 
 /** The path a job starts with before anyone edits it. Editors change it from there. */
 export function starterSteps(job: TrainingJob): PathStep[] {
-	const w = JOB_WORD[job];
+	const w = midWords(job);
 	if (job === 'photo' || job === 'video') {
 		// The Creative team shoots a service or an event rather than running a desk: the photo
 		// rules, the 101 course for the job, two guides, then a first shoot beside a coordinator.

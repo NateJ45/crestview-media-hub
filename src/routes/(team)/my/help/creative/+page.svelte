@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { jobName } from '#lib/catalog.js';
 	// Creative help (DESIGN.md "Creative home and Sunday brief"): the kit bag first, then the field
 	// cards, the guides and who to tell.
 	import { page } from '$app/state';
@@ -35,13 +36,13 @@
 		<ul class="ui-list">
 			<ListRow
 				sem="shoots"
-				title="Photo field card"
+				title="{jobName('photo')} field card"
 				meta="Settings and quick fixes"
 				href="/my/shoots/card/photo"
 			/>
 			<ListRow
 				sem="shoots"
-				title="Video field card"
+				title="{jobName('video')} field card"
 				meta="Settings and quick fixes"
 				href="/my/shoots/card/video"
 			/>

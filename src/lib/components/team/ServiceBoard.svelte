@@ -8,7 +8,7 @@
 	// On the day (Live Sunday): during pre-flight the lamps say Not here, Here and Ready, with a
 	// go or no-go line and your own station to tap; a finished service reads as done ("Served",
 	// or "Was needed"), never "Not yet".
-	import { serviceName } from '#lib/catalog.js';
+	import { serviceName, jobName } from '#lib/catalog.js';
 	import Icon from '../Icon.svelte';
 	import Avatar from '../ui/Avatar.svelte';
 	import CueTile from '../ui/CueTile.svelte';
@@ -156,11 +156,11 @@
 					as={own ? 'button' : 'div'}
 					onclick={own ? () => onstation!(step) : undefined}
 					ariaLabel={own
-						? `Your station, ${m.role}: ${l.word}. Tap: ${stepWords[step]}`
+						? `Your station, ${jobName(m.role)}: ${l.word}. Tap: ${stepWords[step]}`
 						: undefined}
 					color="var(--{m.tone})"
 					icon={JOB_ICON[m.tone]}
-					label={m.role}
+					label={jobName(m.role)}
 					lamp={l.word}
 					lampTour={i === 0 ? 'station-lamp' : undefined}
 					lampState={l.state}

@@ -1,6 +1,7 @@
 // Shaping data for the charts on My Sundays and Today. Pure, so the rules are tested
 // (chart-data.spec.ts). Nothing here reads a table: every function takes numbers the page
 // already has, so no chart needs new stored data and none can show someone else's numbers.
+import { liveJobNames } from '#lib/job-names.js';
 import type { YearDay } from '#lib/my-year.js';
 import type { JobTone } from '#lib/team.js';
 
@@ -20,14 +21,14 @@ export const MONTHS_LONG = [
 	'December'
 ];
 
-export const JOB_WORDS: Record<JobTone, string> = {
+export const JOB_WORDS: Record<JobTone, string> = liveJobNames({
 	sound: 'Sound',
 	pp: 'ProPresenter',
 	stream: 'Stream',
 	cam: 'Camera',
 	photo: 'Photo',
 	video: 'Video'
-};
+});
 const JOB_ORDER: JobTone[] = ['sound', 'pp', 'stream', 'cam', 'photo', 'video'];
 
 export interface MonthBar {

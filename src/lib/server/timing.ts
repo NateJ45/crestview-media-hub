@@ -191,7 +191,8 @@ export const SHARED_TABLES: ReadonlySet<string> = new Set([
 	'av_access',
 	// Places and services (catalog.ts): church settings, no person's own rows.
 	'places',
-	'service_types'
+	'service_types',
+	'jobs'
 ]);
 const MAX_SHARED_ENTRIES = 300;
 /** One result may be big (the course list is about a megabyte); the whole cache has a budget. */

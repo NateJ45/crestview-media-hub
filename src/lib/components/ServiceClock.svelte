@@ -1,10 +1,10 @@
 <script lang="ts">
+	import { jobArrive } from '#lib/catalog.js';
 	// The service clock in the top rail on a service day (docs/DESIGN.md "Console feel"): a small
 	// labelled lamp and a readout. Countdown to your call time, then to going live, then "Live" with
 	// the minutes in, then "Pack down". Every phase comes from the church clock and the service
 	// times (`runClock`), never from the stream. Only Live pulses, gently; off on other days.
 	import { onMount } from 'svelte';
-	import { ARRIVE_MINUTES } from '#lib/arrival.js';
 	import { focusService, runClock, type RunInput } from '#lib/console.js';
 	import { LIVE_POLL_MS, liveRailWords, shouldPollLive, type RailLive } from '#lib/top-rail.js';
 	import { invalidate } from '$app/navigation';
@@ -32,7 +32,7 @@
 		if (!day) return null;
 		const svc = focusService(day.services, mine?.time);
 		if (!svc) return null;
-		const arrive = mine ? (ARRIVE_MINUTES[mine.role as JobInfo['role']] ?? 45) : 60;
+		const arrive = mine ? jobArrive(mine.role) : 60;
 		return { isoDate: day.isoDate, time: svc.time, arrive };
 	});
 	const scheduled = $derived(runClock(now, run));

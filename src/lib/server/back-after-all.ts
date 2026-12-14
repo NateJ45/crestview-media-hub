@@ -9,6 +9,7 @@
 // - Nobody is emailed. The leaders see a "Needs you" row (`backForQueue`).
 // - The decline is kept and stamped `returned_at` (migration 0132): nothing is deleted.
 // - It is also "I'll be there" for those jobs (D1 only).
+import { jobName } from '#lib/catalog.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import { JOBS, dayDate, jobWords, longDate } from '#lib/team.js';
 import { storeConfirmation, heldSlots } from './confirmations.js';
@@ -173,6 +174,6 @@ export async function backForQueue(
 			person: r.person,
 			date: r.date,
 			day: dayDate(r.date),
-			job: JOBS[r.slot as SlotKey].role
+			job: jobName(JOBS[r.slot as SlotKey].role)
 		}));
 }
