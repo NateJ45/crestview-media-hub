@@ -4,6 +4,7 @@
 // asks these first, so a desk writes only its own team's cells.
 import { jobNamed, jobRecord } from '#lib/catalog.js';
 import { slotTeam as seatTeam } from '#lib/slots.js';
+import { byDesk, deskOf } from '#lib/team-pick.js';
 import { isCreativeSlot, type Person, type SlotKey, type Training } from '#lib/rota-types.js';
 import type { TrainingJob } from '#lib/admin-info.js';
 import type { LeaderTeam } from '#lib/capabilities.js';
@@ -18,7 +19,9 @@ export function slotTeam(slot: string): LeaderTeam {
 
 /** The team whose leaders sign off this training job. */
 export function jobTeam(job: string): LeaderTeam {
-	return jobRecord(job)?.team === 'creative' ? 'creative' : 'av';
+	// A job the catalogue does not hold (an old key in past data) has always read as AV's.
+	const team = jobRecord(job)?.team;
+	return team === undefined ? 'av' : deskOf(team);
 }
 
 /** The team a job's words belong to ("Photos", "Video" are Creative), for rows that carry only words. */
@@ -33,7 +36,7 @@ export function jobWordTeam(words: string): LeaderTeam {
  * offered an AV job, and an AV person is never offered Photo or Video unless they are on Roster S.
  */
 export function onTeamRota(p: Pick<Person, 'status' | 'creativeRota'>, team: LeaderTeam): boolean {
-	return team === 'creative' ? !!p.creativeRota : p.status === 'On rota';
+	return byDesk(team, { av: p.status === 'On rota', creative: !!p.creativeRota });
 }
 
 /** On the rota for this slot's team. */

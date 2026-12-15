@@ -8,6 +8,7 @@ import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import type { AnyRole, LeaderTeam } from '#lib/capabilities.js';
 import { slotTeam } from '#lib/rota-teams.js';
+import { byDesk } from '#lib/team-pick.js';
 import { ADMIN_WEEKS, scheduleData } from '#lib/server/admin-data.js';
 import { gapActions } from '#lib/server/gap-actions.js';
 import { cellTeam, editActions } from '#lib/server/admin-route.js';
@@ -67,7 +68,14 @@ export function scheduleActions(
 	deps: (rota: string) => EditDeps = deskDeps
 ) {
 	return {
-		...editActions(desk === 'av' ? AV_KINDS : ['slot', 'seat'], deps, desk),
+		...editActions(
+			byDesk<readonly (typeof AV_KINDS)[number][]>(desk, {
+				av: AV_KINDS,
+				creative: ['slot', 'seat']
+			}),
+			deps,
+			desk
+		),
 		...gapActions(deps, desk)
 	};
 }
@@ -91,7 +99,7 @@ export function bothDesksActions(deps: (rota: string) => EditDeps = deskDeps) {
 			const slot = form.get('slot');
 			const desk =
 				typeof slot === 'string' ? slotTeam(slot) : name === 'seat' ? cellTeam('seat', form) : 'av';
-			const pick = desk === 'creative' && creative[name] ? creative[name] : av[name];
+			const pick = byDesk(desk, { av: av[name], creative: creative[name] ?? av[name] });
 			return pick(event);
 		};
 	}
