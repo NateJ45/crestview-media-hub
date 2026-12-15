@@ -15,6 +15,7 @@ import {
 	runPersonEdit,
 	runPlace,
 	runAddService,
+	runPutBack,
 	runRetireService,
 	runSpecialOff,
 	runStopRepeat,
@@ -218,6 +219,20 @@ function countedSheet(run: Run, deps: (rota: string) => RosterDeps) {
 	};
 }
 
+/** "Put back" on one date: any leader, for the teams whose numbers they keep. */
+function putBackRow(deps: (rota: string) => RosterDeps) {
+	return async ({ request, locals, url }: ActionEvent) => {
+		const { rota } = requireCan(locals, 'services.edit', url);
+		const teams = (['av', 'creative'] as const).filter((t) => can(locals.roles, `jobs.${t}`));
+		const outcome = await runPutBack(await request.formData(), rota, deps(rota), teams);
+		if (!outcome.ok) {
+			const { status, ...data } = outcome;
+			return fail(status, data);
+		}
+		return outcome;
+	};
+}
+
 export const setupActions = (deps: (rota: string) => RosterDeps) => ({
 	setup: make('setup.edit', runSetupEdit, deps),
 	// Shared by every team (docs/FLEXIBLE-SERVICES-PLAN.md decision 3): any leader.
@@ -225,6 +240,7 @@ export const setupActions = (deps: (rota: string) => RosterDeps) => ({
 	service: serviceTypeSheet(deps),
 	addService: countedSheet(runAddService, deps),
 	serviceState: make('services.edit', runRetireService, deps),
+	putBack: putBackRow(deps),
 	repeatStop: make('services.edit', runStopRepeat, deps),
 	specialOff: make('services.edit', runSpecialOff, deps),
 	place: make('services.edit', runPlace, deps)

@@ -24,8 +24,10 @@
 		type Catalog,
 		type Place,
 		type ServiceKey,
-		type ServiceType
+		type ServiceType,
+		valueOn
 	} from '#lib/catalog.js';
+	import type { DatedRow } from '#lib/date-changes.js';
 	import type { Setup } from '#lib/rota-types.js';
 	import { serviceTime, timeWords } from '#lib/team.js';
 	import { ruleWords } from '#lib/repeat-rule.js';
@@ -38,7 +40,8 @@
 		canShare,
 		mine,
 		canTimes,
-		ontimes
+		ontimes,
+		coming
 	}: {
 		setup: Setup;
 		catalog: Catalog;
@@ -49,19 +52,28 @@
 		/** Times and the swap date (setup.edit): their sheet lives in RotaSetup. */
 		canTimes: boolean;
 		ontimes: () => void;
+		/** The ordinary dates on the rota from today, each with its seats. */
+		coming: DatedRow[];
 	} = $props();
 
 	const inUse = $derived(catalog.places.filter((p) => !p.retired));
 	const retired = $derived(catalog.places.filter((p) => p.retired));
 	const nameOfPlace = (id: string) => catalog.places.find((p) => p.id === id)?.name ?? '';
-	const meetsAt = (id: string) => catalog.types.filter((t) => t.placeId === id).map((t) => t.name);
+	/** A service's usual place on the next Sunday (a change may have started). */
+	const placeOf = (t: ServiceType) => valueOn(catalog, t.key, 'place', nextSunday) ?? t.placeId;
+	const meetsAt = (id: string) => catalog.types.filter((t) => placeOf(t) === id).map((t) => t.name);
 
 	const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-	/** "Sundays 11:00 in the Middle Sanctuary. Livestreamed." with today's time. */
+	const nextSunday = (() => {
+		const d = new Date(`${today}T12:00:00Z`);
+		d.setUTCDate(d.getUTCDate() + ((7 - d.getUTCDay()) % 7));
+		return d.toISOString().slice(0, 10);
+	})();
+	/** "Sundays 11:00 in the Middle Sanctuary. Livestreamed." as the next Sunday has it. */
 	function about(t: ServiceType) {
-		const set = t.time ? timeWords(t.time) : serviceTime(setup, serviceIdOf(t.key), today);
-		const time = set || 'at no set time';
-		const room = nameOfPlace(t.placeId);
+		const raw = serviceTime(setup, serviceIdOf(t.key), nextSunday) || t.time;
+		const time = (raw && t.time ? timeWords(raw) : raw) || 'at no set time';
+		const room = nameOfPlace(placeOf(t));
 		const where = room ? ` in the ${room}` : ', no place set';
 		const often =
 			t.repeat && t.repeat !== 'weekly' && t.repeatFrom
@@ -264,7 +276,15 @@
 </SettingsGroup>
 
 {#if canShare}
-	<ServiceTypeSheet bind:open={typeOpen} type={typeKey} {catalog} {canShare} {mine} />
+	<ServiceTypeSheet
+		bind:open={typeOpen}
+		type={typeKey}
+		{catalog}
+		{canShare}
+		{mine}
+		{setup}
+		{coming}
+	/>
 	<AddServiceSheet bind:open={addOpen} {catalog} {mine} />
 
 	<Sheet

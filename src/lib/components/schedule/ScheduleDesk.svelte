@@ -28,7 +28,9 @@
 	import { page } from '$app/state';
 	import { NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
 	import { boardSlots, coverage, isExtraSlot } from '#lib/slots.js';
-	import { jobName } from '#lib/catalog.js';
+	import { catalog, jobName, placeName } from '#lib/catalog.js';
+	import { changedOn, isChanged } from '#lib/date-changes.js';
+	import { timeWords } from '#lib/team.js';
 	import AddSeat from './AddSeat.svelte';
 	import { slotTeam } from '#lib/rota-teams.js';
 	import { SLOT_INFO, cellKey, shown } from '#lib/admin-info.js';
@@ -229,6 +231,22 @@
 	const all = $derived(showEarlier ? [...data.earlier, ...data.services] : data.services);
 	const shownServices = $derived(filter === 'gaps' ? withGaps : all);
 	const sel = $derived(all.find((s) => s.id === selId) ?? null);
+	/** What the picked date has of its own, in words ("Camera 2, usually 1"). */
+	const ownWords = $derived(
+		sel && isChanged(catalog(), sel)
+			? changedOn(catalog(), sel).flatMap((d) => {
+					const name = serviceName(serviceIdOf(d.type));
+					return [
+						...d.own.map((x) =>
+							x.field === 'time'
+								? `${name} starts ${timeWords(x.value)}`
+								: `${name} is in ${placeName(x.value) || 'no set place'}`
+						),
+						...d.jobs.map((j) => `${name} ${jobName(j.job)} ${j.count}, usually ${j.usual}`)
+					];
+				})
+			: []
+	);
 	/** Jobs the picked date needs more than one of, with how many are filled. */
 	const counted = $derived(
 		sel
@@ -516,6 +534,9 @@
 												>
 													{rowLabel(s, all)}
 												</strong>
+												{#if isChanged(catalog(), s)}
+													<Badge>Changed</Badge>
+												{/if}
 												{#if gaps > 0}
 													<Badge tone="warn">{gaps} needed</Badge>
 												{:else}
@@ -588,6 +609,9 @@
 			{@const addKey = cellKey.away(sel.id, '')}
 			<div class="panel">
 				{#if sel.special}<p><Badge tone="info">Special service</Badge></p>{/if}
+				{#if ownWords.length}
+					<p><Badge>Changed</Badge> <span class="adm-meta">{ownWords.join('. ')}.</span></p>
+				{/if}
 				{#if counted.length}
 					<p class="adm-meta">
 						{counted

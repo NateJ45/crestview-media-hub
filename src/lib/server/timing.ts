@@ -191,6 +191,8 @@ export const SHARED_TABLES: ReadonlySet<string> = new Set([
 	'av_access',
 	// Places and services (catalog.ts): church settings, no person's own rows.
 	'places',
+	'service_changes',
+	'date_changes',
 	'service_types',
 	'jobs',
 	// Marks for jobs added in the hub, read with `training`.

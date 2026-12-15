@@ -164,15 +164,76 @@ export function runsOn(type: ServiceType | undefined, date: string): boolean {
 export const needOf = (list: readonly TypeJob[], type: ServiceKey, job: string): number =>
 	list.find((x) => x.type === type && x.job === job)?.need ?? 0;
 
+/** A service type's time, place or job number from a date on ("this and every later date"). */
+export interface TypeChange {
+	type: ServiceKey;
+	/** 'time', 'place' or 'job:<job key>'. */
+	field: string;
+	/** '' for the number a job had before its first change. */
+	from: string;
+	value: string;
+}
+
+/** One date's own time or place ("this date only"). */
+export interface DateChange {
+	date: string;
+	type: ServiceKey;
+	field: 'time' | 'place';
+	value: string;
+}
+
 export interface Catalog {
 	/** In the leaders' order, retired ones included (old rows still name them). */
 	places: Place[];
 	types: ServiceType[];
 	/** Every team's jobs in their leaders' order, retired ones included. */
 	jobs: Job[];
-	/** What each service type needs. */
+	/** What each service type needs, as it stands after every change. */
 	typeJobs: TypeJob[];
+	/** Changes that start on a date, and the dates with a time or place of their own. */
+	changes?: TypeChange[];
+	dated?: DateChange[];
 }
+
+/** What a field has been changed to by a date; null when no change covers it. */
+export function usualOn(
+	cat: Catalog,
+	type: ServiceKey,
+	field: string,
+	date: string
+): string | null {
+	let best: TypeChange | null = null;
+	for (const c of cat.changes ?? []) {
+		if (c.type !== type || c.field !== field || c.from > date) continue;
+		if (!best || c.from > best.from) best = c;
+	}
+	return best ? best.value : null;
+}
+
+/** A date's time or place where it is not the type's own: its own first, else the change's. */
+export function valueOn(
+	cat: Catalog,
+	type: ServiceKey,
+	field: 'time' | 'place',
+	date: string
+): string | null {
+	const own = cat.dated?.find((x) => x.date === date && x.type === type && x.field === field);
+	return own ? own.value : usualOn(cat, type, field, date);
+}
+
+/** How many people a service type usually needed on a job on a date. */
+export function needOn(cat: Catalog, type: ServiceKey, job: string, date: string): number {
+	const then = usualOn(cat, type, `job:${job}`, date);
+	return then === null ? needOf(cat.typeJobs, type, job) : Number(then);
+}
+
+/** Every type's numbers as they stood on a date. */
+export const typeJobsOn = (cat: Catalog, list: readonly TypeJob[], date: string): TypeJob[] =>
+	list.map((x) => ({ ...x, need: needOn(cat, x.type, x.job, date) }));
+
+/** Today on the church's clock. */
+const churchToday = (): string =>
+	new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 
 /** The code default: what migration 0219 seeds, and what a failed read falls back to. */
 export const DEFAULT_CATALOG: Catalog = {
@@ -274,11 +335,15 @@ export function placeName(id: string | null | undefined): string {
 	return (id && current.places.find((p) => p.id === id)?.name) || '';
 }
 
-/** The usual room of a service ('' when none is set). */
-export const roomOf = (service: ServiceName): string => placeName(serviceType(service).placeId);
+/** The room of a service on a date, today's when none is given ('' when none is set). */
+export function roomOf(service: ServiceName, date?: string): string {
+	const t = serviceType(service);
+	return placeName(valueOn(current, t.key, 'place', date || churchToday()) ?? t.placeId);
+}
 
 /** The row a room is asked about: a special service may meet somewhere of its own. */
 export interface PlacedRow {
+	date?: string;
 	special?: boolean;
 	placeId?: string | null;
 	placeOther?: string | null;
@@ -287,7 +352,7 @@ export interface PlacedRow {
 /** Where a service meets on one row: the special's own place first, else the usual room. */
 export function roomFor(service: ServiceName, row?: PlacedRow | null): string {
 	const own = row?.special ? row.placeOther || placeName(row.placeId) : '';
-	return own || roomOf(service);
+	return own || roomOf(service, row?.date);
 }
 
 /** The room of a job: one service's, or both services' rooms for a whole-Sunday job. */

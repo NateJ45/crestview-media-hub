@@ -78,6 +78,7 @@ point here by name.
 - The first two stay on every Sunday with their times in Setup; an added one is on a date only when the date has its seats. A special service starts from one of the first two (checklists, live run) and has its own numbers; where it has jobs at one service only, rota screens do not print that service's name.
 - Stopping a service never drops a person: it is refused while anyone is on it later.
 - Repeats (docs/REFERENCE.md "Repeating services"): the rules live in `repeat-rule.ts` and nowhere else. A repeat only adds dates through `callAction` or the Monday job, records each in `repeat_dates`, and never removes or re-makes a date someone took off. Stopping, skipping and changing a rule never take a person off: they are refused, or the date with people stays.
+- A service's time, place or number changes for one date or from a date on, never "all" (docs/REFERENCE.md "This date or every later one"). Read a time with `serviceTime(setup, name, date)` and a room with `roomFor`/`roomOf(service, date)`: always pass the date, or a date's own value is missed. "Changed" is derived (`date-changes.ts`); never add a flag for it, and never close a seat someone is on.
 - docs/REFERENCE.md "A service added in the hub" lists what still knows only the first two.
 
 ## Rota sync (built 2026-11-21)

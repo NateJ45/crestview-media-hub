@@ -300,27 +300,61 @@ export async function runServiceType(
 	const name = text(form, 'name');
 	const placeId = text(form, 'place');
 	const streamed = form.has('streamed');
-	// Only an added service's sheet has a time.
 	const time = form.has('time') ? text(form, 'time') : undefined;
 	if (!name) return bad('Give the service a name.', 'name');
+	// The sheet asks which dates a new time, place or number is for; `date` is a coming Sunday.
+	const scope = text(form, 'scope') as '' | 'date' | 'later';
+	const date = text(form, 'date');
+	const includeChanged = form.has('includeChanged');
+	const newPlace = placeId !== text(form, 'expected_place');
+	const newTime = time !== undefined && time !== text(form, 'expected_time');
 	const shared =
 		!form.has('expected_name') ||
 		name !== text(form, 'expected_name') ||
-		placeId !== text(form, 'expected_place') ||
 		streamed !== (text(form, 'expected_streamed') === '1') ||
-		(time !== undefined && time !== text(form, 'expected_time'));
+		(!scope && (newPlace || newTime));
 	let sent = false;
+	// Each write of the type raises its version.
+	let next = version;
 	if (shared) {
 		const r = await send(
 			deps,
 			by,
-			{ action: 'setServiceType', by, key, version, name, placeId, streamed, time },
+			scope
+				? { action: 'setServiceType', by, key, version, name, streamed }
+				: { action: 'setServiceType', by, key, version, name, placeId, streamed, time },
 			{ key, name, place: placeId, streamed, time },
 			'This service',
 			'name'
 		);
 		if (!r.ok) return r;
 		sent = true;
+		next++;
+	}
+	if (scope && (newPlace || newTime)) {
+		const r = await send(
+			deps,
+			by,
+			{
+				action: 'setServiceWhen',
+				by,
+				key,
+				version: next,
+				scope,
+				date,
+				includeChanged,
+				...(newTime ? { time } : {}),
+				...(newPlace ? { placeId } : {})
+			},
+			{ key, scope, date, place: newPlace ? placeId : undefined, time: newTime ? time : undefined },
+			'This service'
+		);
+		if (!r.ok) {
+			if (sent) await refreshQuietly(deps);
+			return r;
+		}
+		sent = true;
+		next++;
 	}
 	for (const team of ['av', 'creative'] as const) {
 		const { counts, expected } = typeCounts(form, team);
@@ -328,8 +362,16 @@ export async function runServiceType(
 		const r = await send(
 			deps,
 			by,
-			{ action: 'setTypeJobs', by, type: key, team, counts, expected },
-			{ type: key, team, counts },
+			{
+				action: 'setTypeJobs',
+				by,
+				type: key,
+				team,
+				counts,
+				expected,
+				...(scope ? { scope, date, includeChanged } : {})
+			},
+			{ type: key, team, counts, scope, date },
 			'These numbers'
 		);
 		if (!r.ok) {
@@ -344,12 +386,11 @@ export async function runServiceType(
 		const r = await send(
 			deps,
 			by,
-			// setServiceType raised the version when it wrote.
 			{
 				action: 'setServiceRepeat',
 				by,
 				key,
-				version: shared ? version + 1 : version,
+				version: next,
 				rule,
 				from: text(form, 'repeatFrom')
 			},
@@ -365,6 +406,27 @@ export async function runServiceType(
 	if (!sent) return { ok: true, message: 'Nothing changed.' };
 	await refreshQuietly(deps);
 	return { ok: true, message: `Saved ${name}.` };
+}
+
+/** "Put back": one date goes back to what its service usually has, for the caller's teams. */
+export async function runPutBack(
+	form: FormData,
+	by: string,
+	deps: RosterDeps,
+	teams: string[]
+): Promise<RosterOutcome> {
+	const type = text(form, 'key');
+	const date = text(form, 'date');
+	const r = await send(
+		deps,
+		by,
+		{ action: 'putBack', by, type, date, teams },
+		{ type, date },
+		'This date'
+	);
+	if (!r.ok) return r;
+	await refreshQuietly(deps);
+	return { ok: true, message: 'Put back.' };
 }
 
 /** A special's numbers as sent, zeros kept; undefined when the form carries none. */

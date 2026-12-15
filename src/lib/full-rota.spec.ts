@@ -23,7 +23,18 @@ describe('full rota', () => {
 	it('never carries the away list or anything but names, jobs, standby, learning and the note', () => {
 		const d = rotaDay(svc({ id: '2026-12-06', date: '2026-12-06' }), 'Pat', []);
 		expect(Object.keys(d).sort()).toEqual(
-			['date', 'id', 'jobs', 'learning', 'mine', 'note', 'open', 'special', 'standby'].sort()
+			[
+				'changed',
+				'date',
+				'id',
+				'jobs',
+				'learning',
+				'mine',
+				'note',
+				'open',
+				'special',
+				'standby'
+			].sort()
 		);
 		expect(JSON.stringify(fullRota([svc({ id: 'a', date: '2026-12-06' })], 'Pat'))).not.toContain(
 			'Sam'

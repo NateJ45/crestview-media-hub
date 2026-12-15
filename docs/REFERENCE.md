@@ -612,7 +612,7 @@ Each service is a type with its own jobs and how many people each needs. Rota se
 - **Who:** the shared words are `services.edit` (any leader). A team's numbers also need that team's `jobs.av` or `jobs.creative`; the route checks before anything is saved, and other leaders see them as text.
 - **Table** (migration 0221): `type_jobs` (type key, job key, need 0 to 9, sort), shared-cached. Seeded with one each of `stream`, `sound`, `pro`, `camera` for `trad` and `sound`, `pro` for `cont`. Rows are never deleted: 0 means not on this type. Whole-day jobs (Photo, Video) belong to the Sunday and have no row.
 - **Writes:** `setTypeJobs` through `callAction` (`server/catalog.ts`), with `expected` for each number and one `catalogue_history` row per changed job (field `job:<key>`).
-- **What reads it:** a new date (the weekly housekeeping's Sundays and specials, "Add a special service") leaves a rota column open only when its type needs that job; with no borrowed type, the first two's. A special added in the hub carries its own numbers over its type's (`addSpecialService.counts`, 0 takes a job off). Dates already on the rota never change.
+- **What reads it:** a new date (the weekly housekeeping's Sundays and specials, "Add a special service") leaves a rota column open only when its type needs that job; with no borrowed type, the first two's. A special added in the hub carries its own numbers over its type's (`addSpecialService.counts`, 0 takes a job off). Dates already on the rota change only when a leader says which ("This date or every later one" below); past dates never do.
 - **Every number is rostered** (step 5): a need of 2 or a job the type did not have before opens those seats on each new date ("Seats", below).
 
 ### A service added in the hub (step 6, 2026-12-14)
@@ -640,6 +640,16 @@ A service can come round on a rule and the hub adds the dates itself, as it alre
 - **Rota setup** lists the running repeats above the yearly list. A row opens the coming dates: **Skip** (`setSpecialOff`, refused while anyone is on it; "Bring back" undoes it) and **Stop repeating** (`stopRepeat`, asked first: later dates with nobody on them come off, the rest stay). Nothing is deleted.
 - **Who:** every write is `services.edit` (any leader) through `callAction`; `repeats` and `repeat_dates` hold no person's rows.
 - **Not yet:** changing a running repeat's time, place or numbers (stop it and add it again, or change each date on the Schedule).
+
+### This date or every later one (step 7, 2026-12-14)
+
+A new time, place or number on a service's sheet asks **This date only** (the default) or **This and every later one**, and a coming Sunday. There is no "all": past rotas are history.
+
+- **Time and place** (`setServiceWhen`, any leader): `date_changes` holds one date's own value; `service_changes` holds a value from a date on (migration 0228). `serviceTime` and `roomFor`/`roomOf` read a date's own first, then the latest change at or before it, then the type's (Setup's times around the swap date for the first two). So an edit to Setup's times does not move a date that has a change over it. A later change takes over any change already planned after its date.
+- **Numbers** (`setTypeJobs` with a `scope`, the team's `jobs.*`): a date's job numbers are its seats. "This date only" opens or closes that date's seats and leaves the type. "This and every later one" also changes the type (`type_jobs`, with the old number kept in `service_changes` so earlier dates still know it) and every later date still at the usual number. **Only empty seats close: nobody is ever taken off**; the sheet names the dates where people stay.
+- **Changed on its own** is worked out, never flagged (`src/lib/date-changes.ts`): a date whose seats differ from what was usual then, or that has its own time or place. A "later" change leaves those alone unless "Change those too" is on. Coming ordinary dates like that show **Changed** on the Schedule and the rota, and the service's sheet lists them with **Put back** (`putBack`: the date takes the usual time, place and numbers again; anyone on an extra seat stays).
+- **Name and Livestreamed** are not dated: they apply everywhere.
+- **Not covered:** specials and repeating specials have their own numbers and place; a date's own time or place is set from the service's sheet, not from the date's panel.
 
 ## Seats (2026-12-14, `docs/FLEXIBLE-SERVICES-PLAN.md` step 5)
 

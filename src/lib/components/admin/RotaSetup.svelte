@@ -32,6 +32,7 @@
 	import RepeatFields from './RepeatFields.svelte';
 	import Repeats from './Repeats.svelte';
 	import type { RepeatView } from '#lib/server/repeats.js';
+	import type { DatedRow } from '#lib/date-changes.js';
 
 	let {
 		setup,
@@ -40,6 +41,7 @@
 		canShare,
 		mine,
 		repeats = [],
+		coming = [],
 		flash,
 		swapWords,
 		adding = $bindable(false)
@@ -54,6 +56,8 @@
 		mine: Record<'av' | 'creative', boolean>;
 		/** The repeating special services still running. */
 		repeats?: RepeatView[];
+		/** The ordinary dates on the rota from today, each with its seats (services.edit). */
+		coming?: DatedRow[];
 		flash: { ok?: boolean; message?: string } | null;
 		/** The swap date in the church's words ("Sun, Nov 29"), '' when none is set. */
 		swapWords: string;
@@ -173,6 +177,7 @@
 				{catalog}
 				{canShare}
 				{mine}
+				{coming}
 				canTimes={canEdit}
 				ontimes={() => (editing = true)}
 			/>
