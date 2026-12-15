@@ -141,13 +141,6 @@
 			}
 		].filter((t) => t.value > 0)
 	);
-	const togetherLine = $derived(
-		`Together in ${year}: ${team.year.jobsDone} ${team.year.jobsDone === 1 ? 'job' : 'jobs'} on ${sundaysWord(team.year.sundays)}` +
-			(together.length
-				? `, ${together.map((t) => `${t.value} ${t.value === 1 ? t.one : t.many}`).join(', ')}`
-				: '') +
-			'.'
-	);
 </script>
 
 <div class="page-wrap">
@@ -193,8 +186,8 @@
 				{/if}
 			</Card>
 
-			<Card class="s-4 m-6" sem="roster" title="Jobs and services">
-				{#if chart?.jobs.length || you.services.length}
+			{#if chart?.jobs.length || you.services.length}
+				<Card class="s-4 m-6" sem="roster" title="Jobs and services">
 					<div class="rows">
 						<h3 class="mini">Jobs</h3>
 						{#each chart?.jobs ?? [] as j (j.job)}
@@ -216,18 +209,16 @@
 							/>
 						{/each}
 					</div>
-				{:else}
-					<p class="quiet">Once you have served, your jobs and services show here.</p>
-				{/if}
-			</Card>
+				</Card>
+			{/if}
 
-			<Card
-				class="s-4 m-6"
-				sem="paths"
-				title="Your training"
-				link={{ href: '/my/learn/paths', label: 'My jobs' }}
-			>
-				{#if you.paths.length}
+			{#if you.paths.length}
+				<Card
+					class="s-4 m-6"
+					sem="paths"
+					title="Your training"
+					link={{ href: '/my/learn/paths', label: 'My jobs' }}
+				>
 					<div class="rows">
 						{#each you.paths as p (p.job)}
 							{@const trained = p.level === 'Trained'}
@@ -244,30 +235,30 @@
 							/>
 						{/each}
 					</div>
-				{:else}
-					<p class="quiet">Pick a job in the Academy and its steps show here.</p>
-				{/if}
-			</Card>
+				</Card>
+			{/if}
 
-			<Card class="s-4 m-6" sem="learning" title="Reading and courses">
-				<dl class="facts">
-					<div>
-						<dt>Guides read</dt>
-						<dd class="readout">{you.learning.guides}</dd>
-					</div>
-					<div>
-						<dt>Lessons read</dt>
-						<dd class="readout">{you.learning.lessons}</dd>
-					</div>
-					<div>
-						<dt>Courses passed</dt>
-						<dd class="readout">{you.learning.courses}</dd>
-					</div>
-				</dl>
-			</Card>
+			{#if you.learning.guides || you.learning.lessons || you.learning.courses}
+				<Card class="s-4 m-6" sem="learning" title="Reading and courses">
+					<dl class="facts">
+						<div>
+							<dt>Guides read</dt>
+							<dd class="readout">{you.learning.guides}</dd>
+						</div>
+						<div>
+							<dt>Lessons read</dt>
+							<dd class="readout">{you.learning.lessons}</dd>
+						</div>
+						<div>
+							<dt>Courses passed</dt>
+							<dd class="readout">{you.learning.courses}</dd>
+						</div>
+					</dl>
+				</Card>
+			{/if}
 
-			<Card class="s-4 m-6" sem="progress" title="Milestones">
-				{#if you.milestones.first}
+			{#if you.milestones.first}
+				<Card class="s-4 m-6" sem="progress" title="Milestones">
 					<div class="ms">
 						<Ring
 							value={Math.min(you.milestones.total, 100)}
@@ -297,10 +288,8 @@
 							{/if}
 						</ul>
 					</div>
-				{:else}
-					<p class="quiet">Your first Sunday starts your milestones.</p>
-				{/if}
-			</Card>
+				</Card>
+			{/if}
 
 			{#if you.beside.length}
 				<Card class="s-4 m-6" sem="people" title="Often beside you">
@@ -355,9 +344,8 @@
 			{/if}
 		</Card>
 
-		<Card class="s-12" sem="insights" title="This year together" figure={String(year)}>
-			<p class="together">{togetherLine}</p>
-			{#if together.length}
+		{#if together.length}
+			<Card class="s-12" sem="insights" title="This year together" figure={String(year)}>
 				<dl class="facts wide">
 					{#each together as t (t.label)}
 						<div>
@@ -366,8 +354,8 @@
 						</div>
 					{/each}
 				</dl>
-			{/if}
-		</Card>
+			</Card>
+		{/if}
 	</div>
 </div>
 
@@ -474,9 +462,5 @@
 		padding: var(--s-1) var(--s-3);
 		border-radius: var(--r-pill);
 		background: var(--sf2);
-	}
-	.together {
-		margin: 0 0 var(--s-4);
-		max-inline-size: 70ch;
 	}
 </style>

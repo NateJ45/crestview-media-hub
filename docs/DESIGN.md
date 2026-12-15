@@ -2499,6 +2499,8 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`, `D
 
 ## All content and its editors (2026-12-11)
 
+Deeper-pages pass (2026-12-15): the list shows each row's name, state and who changed it last; its one-line description appears only while searching. The header carries no count sentence.
+
 All content (`/admin/content`) and the editors under it are one screen, not a page per editor
 (Nathan, 2026-12-11: the leader pages were to be condensed). `content/+layout.server.ts` loads All
 content's rows once (the registry filtered by capability, `contentGroups`, `contentTotal`), the list
@@ -5010,6 +5012,8 @@ The third pass (2026-12-05) took its structure from devotional apps (Play Store 
 - **Season**: a quiet accent only, always beside the season's name as a word, never red or green and never a state.
 
 ## Insights (2026-12-09)
+
+Deeper-pages pass (2026-12-15): a card with nothing to show (no jobs served yet, no path, no milestones, no reading or courses, no team extras) is not drawn at all, instead of a card holding one apologetic sentence; "This year together" is only its figures, never a sentence repeating them.
 
 `/my/insights` (references: AllTrails' year view, a month-initial bar axis over stat tiles; Instagram Insights, labelled horizontal bars with the number at the end; Open's lifetime summary and milestones; all on Mobbin). A `PageHeader`, then two headed bands, "You" and "The team", each a `.dash` that opens with a `KpiStrip`. You: "Your Sundays by month" (`BarChart` split by job colour, "Still ahead" hatched, key with numbers, `s-8`), "Jobs and services" and "Trained per job" as `ProgressBar` rows with the count in words, "Your training" as `ProgressBar` rows (a Trained job is full and says "Trained"), "Reading and courses" as three readouts, "Milestones" as a `Ring` towards 100 beside dated sentences (dates, never days to go), "Often beside you" as first-name pills. The team: a sentence saying nobody is named, "The next eight weeks" (`BarChart` filled with open hatched amber, never red), "Trained per job", and "This year together" (one sentence plus readouts; a zero count is left out). Phone first: one column, cards in DOM order; `m-6` pairs from 640px; 12 columns from 1280px.
 
