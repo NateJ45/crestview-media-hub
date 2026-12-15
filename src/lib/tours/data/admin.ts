@@ -313,10 +313,9 @@ export const adminTours: Tour[] = [
 				'The dots at the end of a row show the sidebar and phone bar that person gets. It only shows.'
 			),
 			at(
-				'role-add',
+				null,
 				'Someone not on the rota',
-				'Pastors, other staff and band members: a name, an email and their first place.',
-				'top'
+				'Add someone, at the top: pastors, other staff and band members get a name, an email and their first place.'
 			),
 			at(null, 'Nothing is deleted', 'Taking something away keeps it in the history at the foot.')
 		]

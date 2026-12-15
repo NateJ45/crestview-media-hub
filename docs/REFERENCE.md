@@ -576,6 +576,10 @@ This Sunday is a bridge view: a `ServiceBoard` per service of `CueTile` stations
 
 Reading pages (guides, course lessons, This Sunday, job paths) use `ui/PageAside`, a sticky right column that folds below the page under about 60rem; the person page is a record with tabs instead (DESIGN.md "Record pages"). My Sundays is two columns from 1280px (ticket and next Sundays; cover asks, news, "Your year" by month and job, "Your path" ring). Today has a coverage strip (one cell per Sunday, each a link) and a confirmed ring; the Academy home has rings per path and course; job paths have an interactive track; bar charts show exact numbers on hover, focus and tap. Pure helpers: `src/lib/page-aside.ts`, `src/lib/chart-data.ts`. DESIGN.md "Page aside and interactive charts".
 
+## People pages, quiet (2026-12-15, calmer hub step 12)
+
+`/admin/people` shows the status chip only for people who are not on the rota and has no legend strip; "Add someone" is the one solid button and "Copy join link" and "Team directory" are in the header's More menu. `/admin/people/roles` shows one Access line per person (teams, extras, Admin) with the sheet and row menu unchanged; the footnote that repeated the sheet's rules is gone. Safeguarding dates and Under 18s put their second button (Trainings, Safeguarding dates) in the header menu. Writes, capabilities and what anyone may see are unchanged.
+
 ## Roster and Setup edits (built 2026-12-02, contract 1.8)
 
 **One People list (2026-12-10).** `/admin/people` is the whole Roster in one table (the old People matrix and Roster page merged): status, services and limit on the row, a Jobs summary, a job filter, Add someone, the join link. `/admin/roster` is a 308 to it (the enquiry board's `?from=` is kept). `people/team` stays: it is the non-admin team leads' page.
@@ -1241,6 +1245,8 @@ Where to stand in each room for photos and video, and where not to. Plan: `docs/
 - Not built (yet): For you and search entries for to-dos, a month view, a calendar feed.
 
 ## Events rota (`/my/events`, `/admin/events`, 2026-12-03)
+
+**Quiet rows (2026-12-15, calmer hub step 12).** `/admin/events` rows carry a "Crew" button and a "More" menu (Edit, Publish, Copy this event, Archive or Bring back); the pickers inside the row are gone and the Crew sheet (`?/assign`) is the one place to put someone on. `/my/events` rows open the event as a whole; "I'll do X" sits beside the row from 640px and a phone takes the place in the sheet. No new action, table or capability.
 
 **One place in Schedule (2026-12-11).** The leaders' Events tab holds Events, Shoots and Meetings as views of one page (docs/LEADER-PAGES-PLAN.md step 2); each keeps its own address and capability.
 

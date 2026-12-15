@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Under 18s: the list, the supervision prompts and what the hub does. Coordinators and
 	// admins only (the load checks). The words about policy are placeholders on purpose.
-	import { Badge, Button, Card, DataTable, EmptyState } from '#lib/components/ui/index.js';
+	import { Badge, Card, DataTable, EmptyState } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import HubRules from '#lib/components/minors/HubRules.svelte';
@@ -50,15 +50,10 @@
 	back={{ href: '/admin/people', label: 'People' }}
 	title="Under 18s"
 	status="{data.minors.length} under 18{missing ? `, ${missing} with no guardian contact` : ''}"
+	menu={[{ label: 'Safeguarding dates', icon: 'shield', href: '/admin/people/safeguarding' }]}
 />
 
 <div class="stack">
-	<div>
-		<Button href="/admin/people/safeguarding" variant="secondary" icon="shield">
-			Safeguarding dates
-		</Button>
-	</div>
-
 	<DataTable
 		{columns}
 		rows={data.minors}

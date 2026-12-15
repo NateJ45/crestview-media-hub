@@ -13,7 +13,6 @@
 		Button,
 		EmptyState,
 		Hidden,
-		IconButton,
 		ListRow,
 		PageHeader,
 		SectionHeader,
@@ -201,7 +200,9 @@
 						<ListRow
 							title={e.title}
 							facts={[eventTimeWords(e), e.place, e.teamWords]}
+							metaLines={2}
 							current={!!mine.length && !closed}
+							onclick={() => show(e)}
 							menu={() => rowMenu(e)}
 						>
 							{#snippet leading()}<EventTime start={e.start} />{/snippet}
@@ -209,36 +210,24 @@
 								<EventCrew roles={e.roles} {closed} />
 								{#if closed}<StatusChip label="Over" />{/if}
 							{/snippet}
-							{#snippet trailing()}
+							{#snippet action()}
 								{#if can.length === 1}
-									<span class="cluster tight">
-										<form method="POST" action="?/take&id={e.id}" use:enhance={takeFromRow(e)}>
-											<Hidden fields={{ role: can[0].id }} />
-											<Button
-												type="submit"
-												size="sm"
-												busy={rowBusy === e.id}
-												aria-label="I'll do {can[0].name} at {e.title}"
-											>
-												I'll do {short(can[0].name)}
-											</Button>
-										</form>
-										<IconButton
-											icon="chevron"
-											label="Details for {e.title}"
-											onclick={() => show(e)}
-										/>
-									</span>
-								{:else}
-									<Button
-										type="button"
-										variant={can.length > 1 ? 'primary' : 'secondary'}
-										size="sm"
-										aria-label="{can.length > 1 ? 'See roles' : 'Details'} for {e.title}"
-										onclick={() => show(e)}
+									<form
+										class="from-640"
+										method="POST"
+										action="?/take&id={e.id}"
+										use:enhance={takeFromRow(e)}
 									>
-										{can.length > 1 ? 'See roles' : 'Details'}
-									</Button>
+										<Hidden fields={{ role: can[0].id }} />
+										<Button
+											type="submit"
+											size="sm"
+											busy={rowBusy === e.id}
+											aria-label="I'll do {can[0].name} at {e.title}"
+										>
+											I'll do {short(can[0].name)}
+										</Button>
+									</form>
 								{/if}
 							{/snippet}
 						</ListRow>

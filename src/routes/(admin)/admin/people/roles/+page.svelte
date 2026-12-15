@@ -61,11 +61,6 @@
 		youthCreator: 'Youth social member',
 		youthApprover: 'Youth social leader'
 	};
-	const PLACE_WORDS: Record<Place, string> = {
-		none: 'Not on it',
-		member: 'Member',
-		lead: 'Leader'
-	};
 	const teams = $derived(activeTeamIds().filter((t) => data.youthOn || t !== 'youth'));
 	const first = (n: string) => n.trim().split(/\s+/)[0] || n;
 	const now = Date.now();
@@ -238,6 +233,7 @@
 			...knownTeamIds()
 				.filter((t) => teams.includes(t) && r.teams[t]?.place !== 'none')
 				.map((t) => `${TEAM_LABELS[t]} ${r.teams[t].place === 'lead' ? 'leader' : 'member'}`),
+			...(r.admin ? ['Admin'] : []),
 			...extraWords(r)
 		].join(', ') || 'No team yet';
 
@@ -295,29 +291,16 @@
 			label: 'Access',
 			type: 'text',
 			role: 'secondary',
-			phoneOnly: true,
-			value: summary
-		},
-		...teams.map((t): Column<AccessRow> => ({
-			key: `team-${t}`,
-			label: TEAM_LABELS[t],
-			type: 'custom',
-			role: 'hide',
-			minWidth: '10rem'
-		})),
-		{ key: 'extra', label: 'Extra access', type: 'custom', role: 'hide', minWidth: '11rem' }
+			value: summary,
+			minWidth: '18rem'
+		}
 	]);
 </script>
 
 <AdminHeader
 	status={`${data.rows.length} ${data.rows.length === 1 ? 'person' : 'people'} can sign in`}
->
-	{#snippet actions()}
-		<span data-tour="role-add">
-			<Button icon="plus" onclick={() => (addOpen = true)}>Add someone not on the rota</Button>
-		</span>
-	{/snippet}
-</AdminHeader>
+	primary={{ label: 'Add someone', icon: 'plus', onclick: () => (addOpen = true) }}
+/>
 
 <div class="stack">
 	<RoleProblems problems={data.problems} />
@@ -354,22 +337,6 @@
 				count={filter !== 'all' || q.trim() ? `${shown.length} of ${data.rows.length}` : undefined}
 			/>
 		{/snippet}
-		{#snippet cell(r, col)}
-			{#if col.key.startsWith('team-')}
-				{@const t = col.key.slice(5) as TeamId}
-				<span class:adm-muted={r.teams[t].place === 'none'}>
-					{r.teams[t].place === 'none' ? 'Not on it' : PLACE_WORDS[r.teams[t].place]}
-				</span>
-			{:else if col.key === 'extra'}
-				<span class="extra">
-					{[
-						...(r.admin ? ['Admin'] : []),
-						...extraWords(r),
-						...r.legacy.map((g) => LEGACY_WORDS[g.role] ?? g.role)
-					].join(', ') || 'None'}
-				</span>
-			{/if}
-		{/snippet}
 		{#snippet rowActions(r)}
 			<Menu
 				icon="more"
@@ -396,12 +363,6 @@
 			</EmptyState>
 		{/snippet}
 	</DataTable>
-
-	<p class="adm-muted measure-wide">
-		Changes save straight away and can be undone. Team places from the rota (Training, the schedule,
-		the Creative and band rotas) stay at Member at least. Admins come from a secret setting, so they
-		change there. Nothing is deleted.
-	</p>
 
 	{#if data.ended.length}
 		<div>
@@ -581,9 +542,3 @@
 		</FormLayout>
 	</form>
 </Sheet>
-
-<style>
-	.extra {
-		display: grid;
-	}
-</style>
