@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import type { AnyRole } from '#lib/capabilities.js';
-import { setCatalog } from '#lib/catalog.js';
+import { jobName, setCatalog } from '#lib/catalog.js';
 import { crewOf } from '#lib/chat-crew.js';
 import { mayOpenPage, adminPages } from '#lib/admin-nav.js';
 import { NOT_NEEDED, type Action, type Snapshot, type SlotKey } from '#lib/rota-types.js';
@@ -45,6 +45,8 @@ import { swapPage } from './swaps';
 import { cantPart, confirmPart, isPartId, myTeamCards, partId, rowOf } from './team-part';
 import { teamSeatActions, teamSeatDays } from './team-seats';
 import { loadYourPart } from './service-page/your-part';
+import { render } from 'svelte/server';
+import CoverPicker from '#lib/components/CoverPicker.svelte';
 
 const NOW = new Date('2026-12-15T15:00:00Z');
 const TODAY = '2026-12-15';
@@ -331,6 +333,10 @@ describe('what the seat changes, and what it does not', () => {
 		expect(await cantPart(run(), pat, partId(id), TODAY)).toMatchObject(no);
 		expect(await cantPart(run(), sam, partId(id), '2027-06-01')).toMatchObject(no);
 		expect(await confirmPart(db, sam, partId('nope'), TODAY)).toMatchObject(no);
+		// Today, once its services are over.
+		const { date } = await first();
+		vi.setSystemTime(new Date(`${date}T23:30:00Z`));
+		expect(await cantPart(run(), sam, partId(id), date)).toMatchObject(no);
 	});
 
 	it('the AV "I can’t make it" leaves the place alone, and no swap or learner is offered for it', async () => {
@@ -362,6 +368,19 @@ describe('what the seat changes, and what it does not', () => {
 			[id, slotsHeld(row.slots, sam)],
 			[partId(id), [slot]]
 		]);
+		// The sheet prints the job as it comes: a name, never the added job's key.
+		expect(part!.rota[1].jobs.map((j) => j.job)).toEqual([jobName(door)]);
+		expect(jobName(door)).not.toBe(door);
+		// "I can't": cover is only looked up for the desks, so it says nothing of this place.
+		const shown = (r: (typeof part & object)['rota'][number]) =>
+			render(CoverPicker, {
+				props: {
+					id: r.id,
+					jobs: r.jobs.map((j) => ({ slot: j.slot, role: j.job, tone: j.tone as never }))
+				}
+			}).body;
+		expect(shown(part!.rota[0])).toContain('Has someone already said yes?');
+		expect(shown(part!.rota[1])).not.toContain('Nobody else is free');
 		const { you } = await loadPeople(db, me, await day());
 		expect(you).toHaveLength(slotsHeld(row.slots, sam).length + 1);
 	});

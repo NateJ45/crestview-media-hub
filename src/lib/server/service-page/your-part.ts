@@ -21,7 +21,7 @@ import { mySundays } from '../band-member.js';
 import { bandOn, listPositions } from '../band-rota.js';
 import { learnedFor, listSetlistMany } from '../band-setlist.js';
 import { bandServiceName } from '#lib/band.js';
-import { serviceName } from '#lib/catalog.js';
+import { jobName, serviceName } from '#lib/catalog.js';
 import { isOnChoir, myChoirAnswers } from '../choir.js';
 import { getHubSettings } from '../hub-settings.js';
 import { isPartId, teamCards } from '../team-part.js';
@@ -75,9 +75,12 @@ async function rotaPart(
 		if (!card.jobs.length && !m.away) continue;
 		add(card, { away: m.away, cover: cover[m.service.id] ?? {} });
 	}
-	// Places on a team added in the hub: a block of their own, answered on their own.
-	for (const card of await teamCards(db, day.rows, rota, day.today))
-		add(card, { away: false, cover: {} });
+	// Places on a team added in the hub: a block of their own, answered on their own. The sheet prints
+	// the job as it comes, and an added job's key is not a word.
+	for (const card of await teamCards(db, day.rows, rota, day.today)) {
+		const jobs = card.jobs.map((j) => ({ ...j, role: jobName(j.role) }));
+		add({ ...card, jobs }, { away: false, cover: {} });
+	}
 	return out;
 }
 

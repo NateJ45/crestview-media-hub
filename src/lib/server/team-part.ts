@@ -111,7 +111,10 @@ async function held(db: D1Database, rota: string, id: string, today: string) {
 	const row = await getService(db, rowOf(id));
 	const [s] = row ? await withTeamSeats(db, [row]) : [];
 	if (!s) return { ok: false as const, message: 'That date is no longer on the rota.' };
-	if (s.date < today) return { ok: false as const, message: 'That date has already happened.' };
+	const over =
+		s.date < today ||
+		(s.date === today && finishedToday(new Date(), s, (await getMeta(db))?.setup ?? null));
+	if (over) return { ok: false as const, message: 'That date has already happened.' };
 	const slots = heldFor(s, rota);
 	if (!slots.length)
 		return { ok: false as const, message: `You are not on a job on ${longDate(s.date)}.` };
