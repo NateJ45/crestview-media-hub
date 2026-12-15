@@ -10,6 +10,7 @@
 <ListPane
 	label="People on the rota"
 	noun="person"
+	stepsOnPhone={false}
 	items={data.pane}
 	current={page.params.name}
 	all={{ href: '/admin/people', label: 'Table' }}
