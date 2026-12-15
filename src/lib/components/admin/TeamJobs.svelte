@@ -2,7 +2,7 @@
 	// Each team's jobs (the job catalogue): name, how early they arrive, order. A row opens one
 	// side sheet with one Save. A job is never deleted: "Stop using" folds it under "No longer
 	// used" and its seats leave every later date (the six first jobs too); "Bring back" undoes it.
-	// The six first jobs keep their colour, icon and whole-day rule.
+	// The six first jobs keep their whole-day rule; their colour and icon are picked like any job's.
 	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { expand } from '#lib/motion.js';
@@ -21,6 +21,8 @@
 	import Notice from '#lib/components/content/Notice.svelte';
 	import JobMarksSheet from '#lib/components/admin/JobMarksSheet.svelte';
 	import {
+		FIRST_JOB_STEM,
+		HUE_WORDS,
 		JOB_ICON_CHOICES,
 		TEAM_HUES,
 		onSundayRota,
@@ -74,9 +76,19 @@
 	const retired = (team: Team) => catalog.jobs.filter((j) => j.team === team && j.retired);
 	const early = (m: number) => (m ? `${m} min early` : 'At the start');
 	const about = (j: Job) => [early(j.arriveMinutes), j.dayWide && 'All day'].filter(Boolean);
+	// A first job picks a palette colour by name, and says which other jobs wear it now. A job
+	// added in the hub takes a first job's colour family and follows it if that job's colour moves.
 	const hueWords = (team: string, hue: JobHue) => {
-		const first = catalog.jobs.find((j) => j.team === team && j.hue === hue && onSundayRota(j.key));
-		return first ? `Same colour as ${first.name}` : hue;
+		if (fixed) {
+			const also = catalog.jobs.filter(
+				(j) => j.team === team && j.key !== draft.key && !j.retired && j.hue === hue
+			);
+			return also.length
+				? `${HUE_WORDS[hue]}, also ${also.map((j) => j.name).join(', ')}`
+				: HUE_WORDS[hue];
+		}
+		const first = catalog.jobs.find((j) => j.team === team && FIRST_JOB_STEM[j.key] === hue);
+		return first ? `Same colour as ${first.name}` : HUE_WORDS[hue];
 	};
 
 	let shown = $state<Record<Team, boolean>>({ av: false, creative: false });
@@ -314,28 +326,26 @@
 				bind:value={draft.arrive}
 				hint="A checklist's own time still wins."
 			/>
-			{#if fixed}
-				<p class="quiet">Its colour, icon and place on the Sunday rota stay as they are for now.</p>
-			{:else}
-				<Field
-					label="Colour"
-					id="job-hue"
-					name="hue"
-					type="select"
-					options={TEAM_HUES[draft.team].map((h) => ({
-						value: h,
-						label: hueWords(draft.team, h)
-					}))}
-					bind:value={draft.hue}
-				/>
-				<Field
-					label="Icon"
-					id="job-icon"
-					name="icon"
-					type="select"
-					options={JOB_ICON_CHOICES.map((i) => ({ value: i, label: ICON_WORDS[i] }))}
-					bind:value={draft.icon}
-				/>
+			<Field
+				label="Colour"
+				id="job-hue"
+				name="hue"
+				type="select"
+				options={TEAM_HUES[draft.team].map((h) => ({
+					value: h,
+					label: hueWords(draft.team, h)
+				}))}
+				bind:value={draft.hue}
+			/>
+			<Field
+				label="Icon"
+				id="job-icon"
+				name="icon"
+				type="select"
+				options={JOB_ICON_CHOICES.map((i) => ({ value: i, label: ICON_WORDS[i] }))}
+				bind:value={draft.icon}
+			/>
+			{#if !fixed}
 				<div class="row">
 					<span>One person for the whole day</span>
 					<Switch
@@ -345,11 +355,13 @@
 						bind:checked={draft.dayWide}
 					/>
 				</div>
-				<div class="row">
-					<span>How it looks</span>
-					<IconTile icon={draft.icon} hue={draft.hue} />
-				</div>
 			{/if}
+			<!-- A first job's preview shows the palette colour itself (true-hues), not what its
+				     stem shows now. -->
+			<div class="row" class:true-hues={fixed}>
+				<span>How it looks</span>
+				<IconTile icon={draft.icon} hue={draft.hue} />
+			</div>
 		</FieldGroup>
 	</form>
 	{#if draft.key}

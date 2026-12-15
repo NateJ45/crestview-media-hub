@@ -1045,12 +1045,13 @@ async function setJob(
 	const j = cat.jobs.find((x) => x.key === a.key);
 	if (!j || j.team !== a.team) return gone('That job is not in the list.');
 	if (a.version !== j.version) return stale(j.name);
-	// The six rota jobs keep their colour, icon and whole-day rule: screens draw those from code.
+	// The six first jobs keep their whole-day rule (the rota's old seats); their colour and icon
+	// are a leader's to pick like any job's, from the team's palette (jobProblem).
 	const fixed = onSundayRota(j.key);
 	const words: JobWords = {
 		name: clean(a.name),
-		hue: fixed ? j.hue : a.hue || j.hue,
-		icon: fixed ? j.icon : a.icon || j.icon,
+		hue: a.hue || j.hue,
+		icon: a.icon || j.icon,
 		arriveMinutes: a.arriveMinutes ?? j.arriveMinutes,
 		dayWide: fixed ? j.dayWide : Boolean(a.dayWide)
 	};

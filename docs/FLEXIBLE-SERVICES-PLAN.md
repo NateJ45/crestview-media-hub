@@ -109,8 +109,8 @@ and the swap date stay where they are until step 7.
 **Shipped, step 2 (2026-12-14).** A `jobs` table (migration 0220) seeded with the AV and Creative
 jobs; each team's leaders rename, reorder and retime theirs at Rota setup > Jobs, and can add new
 ones (not on the Sunday rota until service types). Screens, emails, search and calendar read the
-names from it (docs/REFERENCE.md "Jobs"). The six rota jobs cannot be stopped yet and keep their
-colour and icon. The band's seats stay in `band_positions` (already edited in Band setup).
+names from it (docs/REFERENCE.md "Jobs"). The six first jobs could not be stopped or recoloured
+at first (both came later the same day, below). The band's seats stay in `band_positions` (already edited in Band setup).
 
 **Shipped, step 3 (2026-12-14).** A `type_jobs` table (migration 0221): for each service type, which
 jobs and how many, edited per team in Rota setup > Service types. New Sundays and special services
@@ -175,7 +175,8 @@ can be folded into ProPresenter when Nathan decides. Stopping changes nothing st
 read as not needed on every date after the day it was stopped, only in the rota mirror, and it
 leaves the pickers, public pages, Academy paths and rota health; past dates keep it, and "Bring
 back" restores every seat with the same people (docs/REFERENCE.md "Retiring a job"). No migration.
-Their colour and icon still come from code; changing those in the hub is the next PR.
+Their colour and icon are picked in the same sheet (2026-12-14, migration 0230), from the team's
+palette and the job icons; the whole-day rule stays in code.
 
 Steps 1 to 3 are worth doing even if the rest waits: they make every label, room and job name
 editable without touching the rota's storage. Step 4 is the one hard move; after it, 5 to 9 are
