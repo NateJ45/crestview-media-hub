@@ -180,14 +180,6 @@
 			>
 				Edit
 			</Button>
-			<Button
-				type="button"
-				variant="quiet"
-				size="sm"
-				onclick={() => takeOffBand(m.rota, nameOf(m))}
-			>
-				Take off<span class="visually-hidden">, {nameOf(m)}, off the band</span>
-			</Button>
 		{/snippet}
 	</DataTable>
 {/if}

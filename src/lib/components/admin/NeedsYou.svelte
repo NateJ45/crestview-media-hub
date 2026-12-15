@@ -362,6 +362,7 @@
 	     more teams, which team too (calmer hub step 6: never two chip rows). -->
 	<ViewMenu
 		label="Show"
+		short
 		value={only ? `when:${only}` : scope === 'here' ? 'here' : 'all'}
 		options={[
 			{

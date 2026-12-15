@@ -27,9 +27,7 @@
 <section class="start" aria-labelledby="{name}-h">
 	<div class="intro">
 		<h2 id="{name}-h">Plan this order</h2>
-		<p>
-			Start from one of these and change anything. Only leaders see it until you put it on the page.
-		</p>
+		<p>Only leaders see it until you put it on the page.</p>
 	</div>
 	<fieldset>
 		<legend class="sr">Start from</legend>

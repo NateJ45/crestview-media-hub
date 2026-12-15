@@ -153,5 +153,10 @@
 			grid-template-columns: 1fr;
 			gap: var(--s-1);
 		}
+		/* A switch keeps its words beside it, not under it. */
+		.steps li:has(.switch) {
+			grid-template-columns: auto 1fr;
+			gap: var(--s-3);
+		}
 	}
 </style>

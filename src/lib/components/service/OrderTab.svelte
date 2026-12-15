@@ -9,7 +9,7 @@
 	// in the load.
 	import { page } from '$app/state';
 	import OrderSheet from '#lib/components/team/OrderSheet.svelte';
-	import { Menu, Segmented, StatusChip } from '#lib/components/ui/index.js';
+	import { Menu, Segmented, StatusChip, ViewMenu } from '#lib/components/ui/index.js';
 	import OrderEditor from './order/OrderEditor.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { expand } from '#lib/motion.js';
@@ -60,15 +60,14 @@
 <div class="order">
 	{#if part.editor}
 		<div class="show">
-			<Segmented
-				name="order-mode"
-				legend="Order"
+			<ViewMenu
+				label="View"
 				value={mode}
 				options={[
 					{ value: 'plan', label: 'Plan' },
 					{ value: 'read', label: 'As the team sees it' }
 				]}
-				onchange={(v) => (mode = v as Mode)}
+				onpick={(v) => (mode = v as Mode)}
 			/>
 			{#if editing && services.length > 1 && current}
 				<Menu

@@ -80,10 +80,14 @@
 								</span>
 							{/if}
 							{#if n.edit && editing === n.key}
+								<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 								<form
 									class="edit"
 									method="post"
 									action="?/note"
+									onkeydown={(e) => {
+										if (e.key === 'Escape') close(n.key);
+									}}
 									transition:expand
 									use:busyEnhance={{
 										busy: (b) => (saving = b),
@@ -184,10 +188,14 @@
 							</Button>
 						</p>
 					{:else}
+						<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 						<form
 							class="edit"
 							method="post"
 							action="?/addFile"
+							onkeydown={(e) => {
+								if (e.key === 'Escape') close('file');
+							}}
 							enctype="multipart/form-data"
 							transition:expand
 							use:busyEnhance={{
@@ -447,8 +455,10 @@
 		font-size: var(--t-sm);
 		overflow-wrap: break-word;
 	}
+	/* A quiet button's own padding is --s-4: pull it out so its words meet the row's edges. */
 	.act {
 		justify-self: end;
+		margin-inline: calc(var(--s-4) * -1);
 	}
 	.edit {
 		grid-column: 1 / -1;
@@ -457,8 +467,8 @@
 		padding: var(--s-2) var(--s-3);
 	}
 	.add {
-		margin: 0;
-		padding: var(--s-2) var(--s-1);
+		margin: 0 0 0 calc(var(--s-3) - var(--s-4));
+		padding-block: var(--s-2);
 	}
 	.buttons {
 		display: flex;

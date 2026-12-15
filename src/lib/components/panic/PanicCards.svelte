@@ -406,9 +406,12 @@
 		overflow-wrap: anywhere;
 	}
 	.t {
-		font-size: var(--t-lg);
-		font-weight: var(--w-bold);
+		font-size: var(--t-base);
+		font-weight: var(--w-regular);
 		line-height: var(--lh-head);
+	}
+	.sym[aria-current='true'] .t {
+		font-weight: var(--w-semi);
 	}
 	.j {
 		font-size: var(--t-sm);
