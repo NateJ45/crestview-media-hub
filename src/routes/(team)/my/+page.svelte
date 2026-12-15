@@ -35,7 +35,8 @@
 	// Builds in on the first visit this session (DESIGN.md "Dashboards build in").
 	dashBuild();
 
-	const AWAY = '/my/availability';
+	// '' for someone on no rota: away dates are the rota's.
+	const away = $derived(data.awayHref);
 	const input = $derived<HomeIn>({
 		from: data.from,
 		cards: data.cards,
@@ -94,7 +95,7 @@
 	hasLead={!!leadRow}
 	many={cards.length >= 3}
 	quiet={[
-		...(data.awayItems.length ? [{ title: 'Away', meta: awayWords, href: AWAY }] : []),
+		...(data.awayItems.length ? [{ title: 'Away', meta: awayWords, href: away }] : []),
 		...(data.fresh
 			? [{ title: data.fresh.title, meta: data.fresh.meta, href: data.fresh.href }]
 			: [])
@@ -115,7 +116,7 @@
 	{#snippet mid()}
 		{#if rest.length}
 			<div data-tour="home-coming">
-				<ComingUp rows={rest} awayHref={AWAY} />
+				<ComingUp rows={rest} awayHref={away} />
 			</div>
 		{/if}
 		{#if data.openJobs.length}
@@ -123,7 +124,7 @@
 		{/if}
 	{/snippet}
 	{#snippet calendar()}
-		<MonthCalendar today={data.today} {marked} awayHref={AWAY} />
+		<MonthCalendar today={data.today} {marked} awayHref={away} />
 	{/snippet}
 </HomeLayout>
 

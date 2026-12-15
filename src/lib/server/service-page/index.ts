@@ -23,6 +23,8 @@ import { filesPart } from './files.js';
 import { orderPart } from './order.js';
 import { leadPart } from './lead.js';
 import { ensureBandDay, loadPeople } from './people.js';
+import { rosterName } from '../own-place.js';
+import { isGuestKey } from '#lib/worship-access.js';
 import { leadTeams } from '#lib/service-lead.js';
 import { timesPart } from './times.js';
 import { loadYourPart } from './your-part.js';
@@ -75,11 +77,15 @@ export async function liveLinkFor(
 
 export async function loadServicePage(
 	db: D1Database,
-	viewer: ServiceViewer,
+	asked: ServiceViewer,
 	date: string,
 	today: string,
 	opts: { arrivals?: boolean } = {}
 ): Promise<ServicePageData> {
+	// Off the rota the name is only what someone typed: "you" is their own Roster row, or nobody.
+	const viewer = isGuestKey(asked.person)
+		? { ...asked, rota: await rosterName(db, asked.person) }
+		: asked;
 	const roles = viewer.roles as AnyRole[];
 	const rowsP = servicesInRange(db, date, date);
 	const seriesP = can(roles, 'prep.read') ? listSeries(db).catch(() => []) : Promise.resolve([]);

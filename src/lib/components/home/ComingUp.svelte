@@ -45,7 +45,11 @@
 </script>
 
 {#if rows.length}
-	<HomeSection title="Coming up" link={{ href: awayHref, label: 'Away days' }} hideLinkFrom="lg">
+	<HomeSection
+		title="Coming up"
+		link={awayHref ? { href: awayHref, label: 'Away days' } : undefined}
+		hideLinkFrom="lg"
+	>
 		<ul class="rows">
 			{#each shown as r, n (r.key)}
 				{@const t = dateTile(r.date)}

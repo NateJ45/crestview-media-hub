@@ -3,7 +3,7 @@
 // in the account menu and under "More"). Signed out, it is the public home.
 import { adminGroupsFor, inAdmin } from '#lib/admin-nav.js';
 import { can, isPastorOnly, type AnyRole, type Capability } from '#lib/capabilities.js';
-import { guestLanding } from '#lib/landing.js';
+import { guestLanding, hasPlacesHome } from '#lib/landing.js';
 import { inWorship } from '#lib/team.js';
 
 export function hubHome(
@@ -21,7 +21,8 @@ export function hubHome(
 	// Leaders lead from their own workspace (lead-nav.ts): only someone with none stays in /admin.
 	if (inAdmin(pathname) && admin && !may('team.enter') && !worship)
 		return pastor ? guestLanding(roles ?? []) : admin;
-	if (worship && (worshipFrame || inWorship(pathname) || !may('team.enter')))
+	const places = hasPlacesHome(roles ?? []);
+	if (worship && (worshipFrame || inWorship(pathname) || (!may('team.enter') && !places)))
 		return '/worship-team';
 	if (may('team.enter')) return '/my';
 	// Off the rota: the same landing page sign-in uses (landing.ts), never the public site.

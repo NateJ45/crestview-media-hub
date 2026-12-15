@@ -13,6 +13,8 @@
 	import type { CoverName } from '#lib/server/requests.js';
 	import CoverPicker from '#lib/components/CoverPicker.svelte';
 	import { rise } from '#lib/motion.js';
+	import { slotTeam } from '#lib/slots.js';
+	import { isDesk } from '#lib/team-pick.js';
 	import { namesAreMany, withAmPm } from '#lib/team.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 
@@ -65,8 +67,11 @@
 					.filter((v, i, a) => a.indexOf(v) === i)
 					.join('; ')
 	);
-	const who = $derived(coordinators || 'The leaders');
-	const has = $derived(namesAreMany(coordinators) ? 'have' : 'has');
+	// A place on a team added in the hub goes to that team's leaders, in For you: never AV's by name,
+	// and nobody is emailed.
+	const own = $derived(card.jobs.some((j) => !isDesk(slotTeam(j.slot))));
+	const who = $derived(own ? "The team's leaders" : coordinators || 'The leaders');
+	const has = $derived(own || !coordinators || namesAreMany(coordinators) ? 'have' : 'has');
 </script>
 
 {#if sent}
@@ -75,7 +80,9 @@
 		{#if !onclose}<h2 class="lead">Thanks for telling us</h2>{/if}
 		<p class="p">
 			{who}
-			{has} it, with who could cover{#if Object.values(agreed).some(Boolean) || result?.suggested}{' '}
+			{has} it{own
+				? ''
+				: ', with who could cover'}{#if Object.values(agreed).some(Boolean) || result?.suggested}{' '}
 				and who said yes{/if}. Your job that day now shows as needed, and the rota will show who
 			takes it.
 		</p>
@@ -141,7 +148,9 @@
 			<!-- The foot of the sheet (sticky there) or of the page's form: what sending does, then
 			     the send and the gentler way out, which only closes. -->
 			{#snippet actions()}
-				<p class="sum">The leaders get an email with this.</p>
+				<p class="sum">
+					{own ? "The team's leaders see this in the hub." : 'The leaders get an email with this.'}
+				</p>
 				<Button type="submit" size="lg" {busy} disabled={!card.jobs.length}>
 					Tell the leaders
 				</Button>

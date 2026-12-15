@@ -33,8 +33,8 @@
 {:else}
 	{#if t.unseen.length}
 		<p class="note">
-			Not in the lists yet: {t.unseen.join(', ')}. They are on none of the AV, Creative or band
-			rotas, so they have no home page to see a date on. An admin can help.
+			Not in the lists yet: {t.unseen.join(', ')}. The Roster has no email for them, so they cannot
+			sign in to see a date. An admin can add one.
 		</p>
 	{:else if !t.anyone}
 		<p class="note">
