@@ -17,10 +17,9 @@
 	import {
 		Avatar,
 		Button,
-		Chip,
-		ChipRow,
 		EmptyState,
 		FilterBar,
+		ViewMenu,
 		IconButton,
 		PageHeader,
 		Sheet
@@ -156,7 +155,7 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Team directory"
-		lede="Who is who, and what everyone does. Contact details show only where someone chose to share them."
+		lede="Contact details show only where someone chose to share them."
 		status="{data.people.length} {data.people.length === 1 ? 'person' : 'people'}"
 	/>
 
@@ -179,22 +178,22 @@
 			placeholder="Find by name"
 			bind:q={query}
 		/>
-		<ChipRow label="Show" tour="directory-filters">
-			{#each chips as c (c.id)}
-				<Chip
-					label={c.label}
-					count={c.count}
-					selected={filter === c.id}
-					icon={c.id in JOB_ICONS ? JOB_ICONS[c.id as keyof typeof JOB_ICONS] : undefined}
-					tone={c.tone || 'acc'}
-					onclick={() => (filter = c.id)}
-				/>
-			{/each}
-		</ChipRow>
-		<ChipRow label="Sort">
-			<Chip label="Name A to Z" selected={sort === 'name'} onclick={() => sortBy('name')} />
-			<Chip label="By team" selected={sort === 'team'} onclick={() => sortBy('team')} />
-		</ChipRow>
+		<div class="picks" data-tour="directory-filters">
+			<ViewMenu
+				options={chips.map((c) => ({ value: c.id, label: c.label, count: c.count }))}
+				value={filter}
+				onpick={(v) => (filter = v as DirectoryFilter)}
+			/>
+			<ViewMenu
+				label="Sort"
+				options={[
+					{ value: 'name', label: 'Name' },
+					{ value: 'team', label: 'Team' }
+				]}
+				value={sort}
+				onpick={(v) => sortBy(v as DirectorySort)}
+			/>
+		</div>
 	</div>
 
 	<p class="visually-hidden" role="status">
@@ -308,6 +307,11 @@
 </Sheet>
 
 <style>
+	.picks {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
 	.tools {
 		display: grid;
 		gap: var(--s-3);

@@ -22,7 +22,6 @@
 	<PageHeader
 		title="Worship news"
 		{status}
-		lede="Short updates for the worship team. Pinned posts come first, then the newest."
 		menu={data.canEdit
 			? [{ label: 'Write worship news', href: '/admin/news', icon: 'edit' }]
 			: undefined}

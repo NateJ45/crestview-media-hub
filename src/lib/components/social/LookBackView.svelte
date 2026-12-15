@@ -84,7 +84,6 @@
 <div class="page-wrap">
 	<PageHeader
 		title="Look-back"
-		lede="A look at the month: views per day and the posts that did best, typed in from Meta's own insights."
 		status={data.isLast ? `Last month, ${data.monthWords}` : data.monthWords}
 	/>
 

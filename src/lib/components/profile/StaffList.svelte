@@ -17,7 +17,6 @@
 		title="Church staff"
 		id={preview ? undefined : 'church-staff'}
 		count={staff.length}
-		lede="The church's staff, with their work email."
 	/>
 	{#if !staff.length}
 		<p class="none">Nobody listed yet, so the directory shows no staff section.</p>

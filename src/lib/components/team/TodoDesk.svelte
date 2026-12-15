@@ -8,12 +8,10 @@
 	// note, giving it back and (leaders) editing, handing it on or taking it off the list; the
 	// row's More menu does the same. Add and edit stay in a Sheet. Nothing here emails anyone.
 	import { applyAction, deserialize, enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import {
 		Badge,
 		Button,
-		Chip,
-		ChipRow,
 		DataTable,
 		EmptyState,
 		Field,
@@ -24,6 +22,7 @@
 		SectionHeader,
 		Sheet,
 		StatusChip,
+		ViewMenu,
 		TickButton,
 		Toolbar,
 		type Column
@@ -301,18 +300,17 @@
 <svelte:head><title>To-dos · Crestview Media &amp; Worship</title></svelte:head>
 
 {#snippet viewChips()}
-	<ChipRow label="To-do views" kind="views">
-		{#each views as v (v.tab)}
-			<Chip label={v.label} count={v.count} selected={tab === v.tab} href={v.href} replace />
-		{/each}
-	</ChipRow>
+	<ViewMenu
+		options={views.map((v) => ({ value: v.tab, label: v.label, count: v.count }))}
+		value={tab}
+		onpick={(t) => goto(views.find((v) => v.tab === t)!.href, { replaceState: true })}
+	/>
 {/snippet}
 
 <div class="page-wrap page-col">
 	<PageHeader
 		title="To-dos"
 		{status}
-		lede="The small jobs between Sundays. Take one that is open, tick yours when it is done."
 		primary={tab === 'routines'
 			? { label: 'New routine', icon: 'plus', onclick: () => (routineOpen = true) }
 			: { label: 'Add a to-do', icon: 'plus', onclick: openAdd }}

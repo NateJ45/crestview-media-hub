@@ -41,7 +41,6 @@
 	<PageHeader
 		title="Reviews"
 		{status}
-		lede="Watch an edited video before it is posted. Comment on the exact moment, and a leader says when it is good to go."
 		primary={{ label: 'Add a video', icon: 'plus', onclick: () => (adding = true) }}
 	/>
 

@@ -27,7 +27,6 @@
 	<PageHeader
 		title={data.map.room}
 		status={data.map.name}
-		lede="Tap a box to see what feeds it and what it feeds."
 		primary={data.canEdit
 			? { label: 'Edit this map', icon: 'edit', href: mapEditHref(data.map.id) }
 			: undefined}

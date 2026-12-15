@@ -29,12 +29,7 @@
 <svelte:head><title>When I can't serve · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap">
-	<PageHeader
-		title="When I can't serve"
-		lede="Tap the Sundays you can't do, so nobody puts you on."
-		{status}
-		back={{ href: '/my', label: 'My Sundays' }}
-	/>
+	<PageHeader title="When I can't serve" {status} back={{ href: '/my', label: 'My Sundays' }} />
 
 	{#if data.on}
 		<ChipRow kind="views" label="When I can't serve">

@@ -179,7 +179,6 @@
 		title="Search"
 		serif={false}
 		sem="searches"
-		lede="Guides, checklists, help cards, gear, news and more, as far as you may see them."
 		status={data.q && result && !nothing
 			? `${total} ${total === 1 ? 'result' : 'results'}`
 			: undefined}
