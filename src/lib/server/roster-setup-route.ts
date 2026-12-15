@@ -247,7 +247,7 @@ function putBackRow(deps: (rota: string) => RosterDeps) {
 	return async ({ request, locals, url }: ActionEvent) => {
 		const { rota } = requireCan(locals, 'services.edit', url);
 		const teams = (['av', 'creative', 'worship'] as const).filter((t) =>
-			can(locals.roles, `jobs.${t}`)
+			can(locals.roles, 'jobs.manage', t)
 		);
 		const outcome = await runPutBack(await request.formData(), rota, deps(rota), teams);
 		if (!outcome.ok) {
