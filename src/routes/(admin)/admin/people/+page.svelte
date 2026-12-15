@@ -24,7 +24,6 @@
 	import { can as may } from '#lib/capabilities.js';
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 	import LeftBehind from '#lib/components/admin/LeftBehind.svelte';
-	import MailLink from '#lib/components/admin/MailLink.svelte';
 	import { copyJoinLink } from '#lib/components/admin/JoinLink.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
@@ -124,11 +123,20 @@
 		// person's page (global .phone-hide).
 		{
 			key: 'best',
-			label: 'Best way to reach',
+			label: 'Email',
 			type: 'custom',
 			role: 'secondary',
-			phoneHide: (p) => !p.best,
+			phoneHide: (p) => !p.email,
 			minWidth: '14rem'
+		},
+		{
+			key: 'reach',
+			label: 'Prefers',
+			type: 'text',
+			value: (p) => (p.best ? p.best.toLowerCase() : ''),
+			role: 'meta',
+			phoneHide: () => true,
+			minWidth: '9rem'
 		},
 		{
 			key: 'services',
@@ -402,12 +410,7 @@
 			{#if col.key === 'jobs'}
 				<span class="line">{jobsLine(p)}</span>
 			{:else if col.key === 'best'}
-				{#if p.email}
-					<MailLink address={p.email} />
-				{/if}
-				{#if p.best}<span class="cell-sub phone-hide">
-						Prefers {p.best.toLowerCase()}
-					</span>{/if}
+				{p.email ?? ''}
 			{:else}
 				{#each notes(p) as n (n)}<span class="line">{n}</span>{/each}
 			{/if}

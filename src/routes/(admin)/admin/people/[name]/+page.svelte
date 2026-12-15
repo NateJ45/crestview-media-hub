@@ -177,16 +177,6 @@
 			['Favourite job', jobName(data.person.prefs.fav)]
 		].filter(([, v]) => v)
 	);
-	// Header chips: only the jobs they are trained on or learning, in words beside the mark.
-	const jobChips = $derived(
-		data.paths
-			.filter((p) => p.level === 'Trained' || p.level === 'Training')
-			.map((p) => ({
-				job: p.job,
-				level: (p.level === 'Trained' ? 'trained' : 'learning') as 'trained' | 'learning',
-				words: `${p.label}, ${p.level === 'Trained' ? 'trained' : 'learning'}`
-			}))
-	);
 	// The list holds away days too: "Next on" is the next day they are actually down for.
 	const nextOn = $derived(data.upcoming.find((u) => u.jobs.length || u.standby || u.learning));
 	const upcomingMeta = (u: (typeof data.upcoming)[number]) =>
@@ -220,7 +210,7 @@
 
 <AdminHeader
 	title={data.person.rota}
-	lede={data.person.full}
+	lede={[data.person.full, data.person.email].filter(Boolean).join(' · ')}
 	back={{ href: '/admin/people', label: 'Everyone' }}
 	hideTabs
 	sem={null}
@@ -232,11 +222,6 @@
 					{nextIsSunday ? 'Sign off the next step' : 'Sign off a Sunday'}
 				</Button>
 			</span>
-		{/if}
-		{#if data.person.email}
-			<Button variant="secondary" size="sm" icon="external" href={`mailto:${data.person.email}`}>
-				Email {data.person.rota}
-			</Button>
 		{/if}
 		{#if data.thanks && data.person.rota !== page.data.rota}
 			<ThanksButton
@@ -251,7 +236,6 @@
 		<Avatar name={data.person.rota} size={40} />
 		<Badge tone={data.person.status === 'On rota' ? 'ok' : 'neutral'}>{data.person.status}</Badge>
 		{#if data.under18?.record}<Under18Mark />{/if}
-		{#each jobChips as c (c.job)}<TrainingChip level={c.level} words={c.words} />{/each}
 		<span class="seen">
 			{data.lastSignIn ? `Signed in ${fmtAgo(data.lastSignIn)}` : 'Not signed in yet'}
 		</span>
