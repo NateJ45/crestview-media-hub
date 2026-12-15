@@ -585,6 +585,12 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. Its pl
 - The header's You chip lists the viewer's seats on the date (job, time, answer in words, the job's colour on its edge); not on that date there is no chip, and "You are next on 10 January" when the person has a later job. In slice 1 the chip is not a button.
 - Tests: `src/lib/service-page.spec.ts`, `src/lib/server/service-page/people.spec.ts`, `src/lib/server/service-page/privacy.spec.ts` (the whole payload as an AV volunteer, a band guest, a Creative guest, the pastor and a guardian).
 
+### Your part (slice 5, built 2026-12-15)
+
+- Every own-part action takes the person from the session (`requireRole` for AV and Creative, `bandWho(locals)` for the band and choir), never a form field, and checks the date of what is answered (the service row, the band service, the setlist song) against today: a day that has gone is refused, and so is a guardian looking at a child's hub (`actingRefusal`). Keep the checks in the core functions, which the specs run over the real migrations.
+- A new answer goes through the function that already wrote it elsewhere; the page adds no write path.
+- Tests: `src/lib/server/service-page/own-actions.spec.ts` (answering for yourself only, a gone day, a guardian, and what the sheet's data holds).
+
 ### Order (slice 2, built 2026-12-15)
 
 - The tab and the old order page show the same run of service for the same date and person; the tab differs only by first names and by what the viewer may not read, which is cut in `order.ts` (`trimOrder`), never hidden on the page. Worship people, Creative people and a guardian get no booth cues unless `live.follow` and an AV side (a guardian: `team.enter`).
@@ -608,9 +614,12 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. Its pl
 - The form opens in place on the team's own row only, with a labelled time field (a leader sees "Change" on their team's rows and none on others').
 - Tests: `src/lib/server/service-page/times.spec.ts`.
 
-### Notes and files
+### Notes and files (slice 4, 2026-12-15)
 
-Slice 4. Not built yet: the part is null and the tab is not drawn.
+- **Cut on the server.** Files and readings need `worship.read`, the playlist `band.read` and the band switch, shoots `shoots.read`, the prep list `prep.manage`, the series `prep.read`. A Creative-only guest is told an order came and never given the file. A heading with nothing under it is not drawn.
+- **A note belongs to one team.** `service_notes` (team `av`, `creative`, `worship` for the band) is written only by `setNote`, touching only `note`; `setCallTime` touches only `call_time`. The team is checked on the server from the person's roles (`applyNote`): never a form field decides who may, and a refusal is a 404. One guarded UPDATE on `version`. The audit row carries the service id and team, never the words.
+- **Add a file** is `uploadWorshipDoc`, never a second upload path, behind `worship.manage`; the date is the page's own.
+- Tests: `src/lib/server/service-page/files.spec.ts`.
 
 ### Many weeks (slice 10, 2026-12-15)
 

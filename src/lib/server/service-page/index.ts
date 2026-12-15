@@ -20,6 +20,8 @@ import { filesPart } from './files.js';
 import { orderPart } from './order.js';
 import { loadPeople } from './people.js';
 import { timesPart } from './times.js';
+import { loadYourPart } from './your-part.js';
+import { streamed } from '../stream.js';
 
 async function neighbour(
 	db: D1Database,
@@ -48,7 +50,8 @@ export async function loadServicePage(
 	db: D1Database,
 	viewer: ServiceViewer,
 	date: string,
-	today: string
+	today: string,
+	opts: { arrivals?: boolean } = {}
 ): Promise<ServicePageData> {
 	const roles = viewer.roles as AnyRole[];
 	const rowsP = servicesInRange(db, date, date);
@@ -60,12 +63,14 @@ export async function loadServicePage(
 	const rows = await rowsP;
 	const team = PAGE_TEAM_IDS.find((t) => yourTeams(roles, []).has(t)) ?? null;
 	const day: ServiceDay = { date, today, rows, team };
+	// Your part reads the person's own rows beside everything else and never holds the page up.
+	const yours = streamed(() => loadYourPart(db, viewer, day, opts), null);
 	const [peopleRead, series, order, times, files] = await Promise.all([
 		loadPeople(db, viewer, day),
 		seriesP,
 		orderPart(db, viewer, day),
 		timesPart(db, viewer, day),
-		filesPart(db, viewer, day)
+		filesPart(db, viewer, day, seriesP)
 	]);
 	const { people, you } = peopleRead;
 	const line = rows.find((r) => r.special && r.note)?.note ?? seriesFor(series, date)?.title ?? '';
@@ -89,6 +94,7 @@ export async function loadServicePage(
 		order,
 		times,
 		files,
-		lead: null
+		lead: null,
+		yours
 	};
 }

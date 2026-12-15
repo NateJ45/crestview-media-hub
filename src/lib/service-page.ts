@@ -3,8 +3,10 @@
 // the types the loader fills and the tabs draw, the tab list, and the counting, folding, naming and
 // ordering rules, so each can be tested without a database. Nothing here reads a table.
 import type { ServiceName } from '#lib/team.js';
+import type { YourPart } from './your-part.js';
 import type { OrderPageData } from '#lib/server/team-order.js';
 
+import type { FilesPart } from './service-files.js';
 import type { TimesPart } from './service-times.js';
 
 /** The four tabs, in the order they are drawn. A tab whose part is not built yet is not drawn. */
@@ -187,8 +189,10 @@ export interface ServicePageData {
 	people: PeoplePart | null;
 	order: OrderPart | null;
 	times: TimesPart | null;
-	files: null;
+	files: FilesPart | null;
 	lead: null;
+	/** The person's own part for the date (slice 5), streamed: the sheet draws it with `{#await}`. */
+	yours: Promise<YourPart | null>;
 }
 
 /** The tabs to draw: People is always there, a later tab only once its part is not null. */

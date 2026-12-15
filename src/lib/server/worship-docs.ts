@@ -600,7 +600,12 @@ export const fileOf = (d: WorshipDoc): WorshipFile => ({
 
 /** The documents card on /my/this-sunday. */
 export async function worshipWeek(db: D1Database, sunday: string): Promise<WorshipWeek> {
-	const w = weekDocs(await docsForSunday(db, sunday));
+	return weekOf(await docsForSunday(db, sunday), sunday);
+}
+
+/** The same card from documents already read (the service page reads them once for two uses). */
+export function weekOf(docs: WorshipDoc[], sunday: string): WorshipWeek {
+	const w = weekDocs(docs);
 	const all = [...w.files.Traditional, ...w.files.Contemporary];
 	return {
 		sunday,

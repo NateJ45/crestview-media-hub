@@ -5,12 +5,14 @@
 import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
 import { ACTING_ROLE } from '#lib/capabilities.js';
+import { arrivalsOn } from '#lib/arrivals.js';
 import { isServiceDate } from '#lib/service-page.js';
 import { todayIso } from '#lib/server/db.js';
 import { childDay } from '#lib/server/child-day.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadServicePage } from '#lib/server/service-page/index.js';
+import { filesActions } from '#lib/server/service-page/files-actions.js';
 import { leadActions } from '#lib/server/service-page/lead-actions.js';
 import { ownActions } from '#lib/server/service-page/own-actions.js';
 import { timesActions } from '#lib/server/service-page/times-actions.js';
@@ -30,8 +32,9 @@ export const load: PageServerLoad = async ({ locals, params, url, depends }) => 
 		env.DB,
 		{ roles: locals.roles, rota: rota ?? '', person: personKey(locals), acting },
 		params.date,
-		today
+		today,
+		{ arrivals: arrivalsOn(env) }
 	);
 };
 
-export const actions: Actions = { ...ownActions, ...leadActions, ...timesActions };
+export const actions: Actions = { ...ownActions, ...leadActions, ...timesActions, ...filesActions };
