@@ -112,4 +112,50 @@ describe('the Teams page', () => {
 		const bad = await outcome(() => as('retire', { key: 'av' }));
 		expect(bad).toBeTruthy();
 	});
+
+	it('switches features through the team sheet, and a refused part changes nothing, name included', async () => {
+		const { actions } = await import('../../routes/(admin)/admin/content/teams/+page.server.js');
+		const as = (roles: AnyRole[], name: string, fields: Record<string, string>) =>
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			(actions as any)[name]({ url, locals: locals(roles), request: form(fields) });
+		const now = async () => ({
+			name: (await env.DB.prepare(`SELECT name FROM teams WHERE key = 'xyz'`).first<{
+				name: string;
+			}>())!.name,
+			parts: (
+				await env.DB.prepare(
+					`SELECT feature FROM team_features WHERE team = 'xyz' ORDER BY feature`
+				).all<{ feature: string }>()
+			).results.map((r) => r.feature)
+		});
+		await as(['admin'], 'add', { key: 'xyz', name: 'Welcome' });
+		const sheet = { key: 'xyz', name: 'Welcome', was_name: 'Welcome', was: 'seats' };
+		expect(
+			await as(['admin'], 'rename', { ...sheet, on_seats: 'on', on_studio: 'on' })
+		).toMatchObject({ ok: true });
+		expect(await now()).toEqual({ name: 'Welcome', parts: ['base', 'seats', 'studio'] });
+		// An AV leader may not hand out a part they do not hold, nor anybody a part that is not offered.
+		for (const [roles, part] of [
+			[['coordinator'], 'studio'],
+			[['admin'], 'youth'],
+			[['admin'], 'chatmod']
+		] as [AnyRole[], string][]) {
+			const before = await now();
+			const res = await as(roles, 'rename', {
+				...sheet,
+				name: 'Changed',
+				was: 'seats',
+				on_seats: 'on',
+				[`on_${part}`]: 'on'
+			});
+			expect(res.status, part).toBe(400);
+			expect(await now()).toEqual(before);
+		}
+		// A first team: its name changes, its parts never do, whatever is sent.
+		const count = async () =>
+			(await env.DB.prepare(`SELECT count(*) AS n FROM team_features`).first<{ n: number }>())!.n;
+		const n = await count();
+		await as(['admin'], 'rename', { key: 'creative', name: 'Creative', was: 'shoots' });
+		expect(await count()).toBe(n);
+	});
 });
