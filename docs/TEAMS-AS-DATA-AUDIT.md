@@ -376,9 +376,9 @@ What it still does not do: it borrows Traditional's or Contemporary's job list a
 
 **Looked at again 2026-12-15 (slice 11): still parked, and what is missing exactly.**
 
-- *Orders of service and other files:* `worship_docs.service` must be rebuilt without its CHECK (0020). No table points at it, so the simulator can prove this one on a restored copy. But every reader pairs a file with one of the two services (`WORSHIP_SERVICES`, `ORDER_SERVICES`: `worship-docs.ts`, `team-order.ts`, `order-docs.ts`, `OrderSheet`, `FilesTab`, `WorshipDocs`), so a third service's file would be stored and shown nowhere. The screens and the rebuild go together.
-- *Faults:* no rebuild needed. `faults.special` (0216) already holds a service by name beside an empty `service`; the form's list (`FaultForm`, `FAULT_SERVICES`) would have to offer the added services.
-- *Live runs:* `live_runs.service` must be rebuilt (0050) with three tables pointing at it (`live_run_cues`, the run notes, `live_presence`). The simulator refuses to drop it, so it cannot be proved here. It needs a throwaway D1 database in the cloud, which holds real names while it exists: a decision for the owner, not for this plan.
+- _Orders of service and other files:_ `worship_docs.service` must be rebuilt without its CHECK (0020). No table points at it, so the simulator can prove this one on a restored copy. But every reader pairs a file with one of the two services (`WORSHIP_SERVICES`, `ORDER_SERVICES`: `worship-docs.ts`, `team-order.ts`, `order-docs.ts`, `OrderSheet`, `FilesTab`, `WorshipDocs`), so a third service's file would be stored and shown nowhere. The screens and the rebuild go together.
+- _Faults:_ no rebuild needed. `faults.special` (0216) already holds a service by name beside an empty `service`; the form's list (`FaultForm`, `FAULT_SERVICES`) would have to offer the added services.
+- _Live runs:_ `live_runs.service` must be rebuilt (0050) with three tables pointing at it (`live_run_cues`, the run notes, `live_presence`). The simulator refuses to drop it, so it cannot be proved here. It needs a throwaway D1 database in the cloud, which holds real names while it exists: a decision for the owner, not for this plan.
 
 The service page, live page and gear screens belong to other work in progress, so none of this was started.
 
