@@ -50,7 +50,7 @@ export const pagePath = (pathname: string): string =>
 	pathname.endsWith(DATA) ? pathname.slice(0, -DATA.length) || '/' : pathname;
 
 /**
- * The only signed-in things kept: My Sundays, the checklist, This Sunday and its order, the
+ * The only signed-in things kept: My Sundays, the checklist, the
  * "Something's wrong" cards, the next Sunday, the guides and the search list. Not the team directory, profiles,
  * settings, notifications, the calendar link or anything under /admin.
  */
@@ -65,7 +65,6 @@ export function isSavedPath(pathname: string): boolean {
 	// The cable schedule is saved too; its CSV download is a file, never a saved page.
 	if (p.endsWith('/cables/csv')) return false;
 	if (p === '/my/gear/map' || p.startsWith('/my/gear/map/')) return true;
-	if (p === '/my/this-sunday' || p === '/my/this-sunday/order') return true;
 	// The Photo and Video field cards: camera words only, no contact details (docs/REFERENCE.md "Field cards").
 	if (p === '/my/shoots/card/photo' || p === '/my/shoots/card/video') return true;
 	return (
@@ -154,7 +153,7 @@ async function offlinePage(deps: SwDeps): Promise<Response> {
  * Writes to the saved pages run one after another, behind the answer (2026-12-10): a page gets
  * its data the moment the network has it, and the copy for offline is written after. Saving used
  * to come first, and Cache Storage reads the whole body before it resolves, so on a phone every
- * tap on a saved page (My Sundays, This Sunday, the checklist) waited for the full response and
+ * tap on a saved page (My Sundays, the checklist) waited for the full response and
  * a disk write. Keeping the writes in one queue keeps their order: a sign-out's wipe can never be
  * overtaken by a late copy of the page before it, and a read of a saved copy waits for the queue
  * (`settled`) so it never sees a person the queue is about to empty out.

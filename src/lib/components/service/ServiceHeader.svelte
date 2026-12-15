@@ -13,6 +13,7 @@
 		answerWords,
 		dayShort,
 		servicePath,
+		type LiveLink,
 		type ServiceHeader,
 		type ServiceTab
 	} from '#lib/service-page.js';
@@ -22,12 +23,15 @@
 		back,
 		tabList,
 		tab,
+		live = null,
 		yours
 	}: {
 		header: ServiceHeader;
 		back: { href: string; label: string } | null;
 		tabList: { id: ServiceTab; label: string }[];
 		tab: ServiceTab;
+		/** The live page, when there is one to go to. */
+		live?: LiveLink | null;
 		/** The person's own part for the date, streamed (null: nothing to show). */
 		yours: Promise<YourPart | null>;
 	} = $props();
@@ -57,10 +61,14 @@
 	title={header.title}
 	back={back ?? undefined}
 	sem={null}
-	phoneMenu={back ? [{ label: 'Many weeks', href: back.href }] : []}
+	phoneMenu={[
+		...(back ? [{ label: 'Many weeks', href: back.href }] : []),
+		...(live ? [{ label: live.words, href: live.href }] : [])
+	]}
 >
 	{#snippet actions()}
 		{#if back}<Button variant="secondary" size="sm" href={back.href}>Many weeks</Button>{/if}
+		{#if live}<Button variant="secondary" size="sm" href={live.href}>{live.words}</Button>{/if}
 	{/snippet}
 	{#snippet below()}
 		<div class="stack">

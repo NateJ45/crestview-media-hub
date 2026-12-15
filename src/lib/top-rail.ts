@@ -48,7 +48,7 @@ export function liveRailWords(l: RailLive): { word: string; readout: string; ari
 }
 
 /** Pages that follow the live run over the socket themselves (SundayBridge, the worship order). */
-const LIVE_BRIDGED = /^\/(my\/this-sunday|worship-team\/order)(\/|$)/;
+const LIVE_BRIDGED = /^\/(my\/schedule\/[^/]+\/live|worship-team\/order)(\/|$)/;
 
 /** How often the rail re-reads the run on pages that have no socket of their own. */
 export const LIVE_POLL_MS = 20_000;
@@ -128,7 +128,7 @@ export function railPlan(
 		quick: workspace === 'team' && sundays && data.sunday ? 'cant' : null,
 		sync: coordinator,
 		lampHref: sundays
-			? '/my/this-sunday'
+			? '/my/schedule/next'
 			: can(roles, 'worship.enter')
 				? '/worship-team'
 				: can(roles, 'rota.read')

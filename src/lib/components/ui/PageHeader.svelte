@@ -98,7 +98,7 @@
 		sem === null
 			? null
 			: (sem ??
-					(signedIn && !/^\/my\/(learn|this-sunday)/.test(page.url.pathname)
+					(signedIn && !/^\/my\/(learn|schedule\/\d)/.test(page.url.pathname)
 						? semKeyNear(page.url.pathname)
 						: null))
 	);

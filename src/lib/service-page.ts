@@ -184,6 +184,15 @@ export interface OrderPart {
 	editor: OrderEditorData | null;
 }
 
+/** The way to the live page of the date: "Live now" while a run is live, "Go live" for a caller on the day. */
+export interface LiveLink {
+	href: string;
+	words: 'Live now' | 'Go live';
+}
+
+/** The live page of one date (`/my/schedule/<date>/live`). */
+export const livePath = (date: string): string => `/my/schedule/${date}/live`;
+
 /** What the page's load returns. A later slice's part is null until it lands. */
 export interface ServicePageData {
 	date: string;
@@ -192,6 +201,8 @@ export interface ServicePageData {
 	/** Nothing at all on this date (no service, no event): "No service on this date." */
 	empty: boolean;
 	back: { href: string; label: string } | null;
+	/** Null while the live run is shelved, for anyone who cannot follow it, and off the day. */
+	live: LiveLink | null;
 	people: PeoplePart | null;
 	order: OrderPart | null;
 	times: TimesPart | null;

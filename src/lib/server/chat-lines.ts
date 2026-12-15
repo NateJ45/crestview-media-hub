@@ -89,7 +89,7 @@ export async function worshipOrderLine(
 			[doc.id, doc.version ?? 'in'],
 			[hubRoomId('worship-order'), ...crews],
 			`The order of worship for ${what} on ${doc.date} is in.`,
-			'/my/this-sunday/order'
+			`/my/schedule/${doc.date.slice(0, 10)}?tab=order`
 		),
 		now
 	);
@@ -199,7 +199,7 @@ async function dayCrewRooms(db: D1Database, date: string): Promise<string[]> {
 export async function streamDayLine(db: D1Database, date: string, text: string, now = new Date()) {
 	return hubLine(
 		db,
-		line('stream', [date], await dayCrewRooms(db, date), text, '/my/this-sunday'),
+		line('stream', [date], await dayCrewRooms(db, date), text, `/my/schedule/${date}`),
 		now
 	);
 }

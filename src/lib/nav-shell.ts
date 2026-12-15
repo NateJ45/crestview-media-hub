@@ -46,7 +46,6 @@ export const SHELL_ROUTES: readonly (readonly [string, ShellTemplate])[] = [
 	['/admin/worship/band', 'dash'],
 	['/admin/content', 'dash'],
 	['/my', 'dash'],
-	['/my/this-sunday', 'dash'],
 	['/my/insights', 'dash'],
 	['/my/learn', 'dash'],
 	['/my/learn/progress', 'dash'],

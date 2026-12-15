@@ -1,5 +1,5 @@
 // Counts for the service page's Order tab, sent as JSON { key } (same body as the old order page's
-// `/my/this-sunday/order/use`): a view when it opens, one for each service switch, cue switch or
+// `/my/schedule/next?tab=order/use`): a view when it opens, one for each service switch, cue switch or
 // playlist jump. Counts only; who sent it is never stored.
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';

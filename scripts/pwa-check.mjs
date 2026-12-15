@@ -114,13 +114,7 @@ try {
 
 	// ---------- what is kept ----------
 	const firstName = (await heading('/my')).split(', ').pop();
-	for (const p of [
-		'/my/checklist',
-		'/my/this-sunday',
-		'/my/settings',
-		'/my/team',
-		'/my/team/people'
-	]) {
+	for (const p of ['/my/checklist', '/my/settings', '/my/team', '/my/team/people']) {
 		await page.goto(base + p, { waitUntil: 'networkidle' });
 	}
 	const paths = (await pages()).map((k) => k.path);
@@ -161,7 +155,7 @@ try {
 		);
 		await context.setOffline(true);
 		check(!(await heading('/my')).includes(firstName), `${when}: offline My Sundays is not theirs`);
-		const h = await heading('/my/this-sunday');
+		const h = await heading('/my/checklist');
 		check(h === 'No signal', `${when}: a page only the first person opened shows the offline page`);
 		await context.setOffline(false);
 	};
@@ -195,7 +189,7 @@ try {
 	await context.setOffline(false);
 
 	// A silent change of session (no sign-out page): the pages themselves give it away.
-	await page.goto(`${base}/my/this-sunday`, { waitUntil: 'networkidle' });
+	await page.goto(`${base}/my/checklist`, { waitUntil: 'networkidle' });
 	const secondMarks = (await pages()).map((k) => k.who).filter(Boolean);
 	check(
 		secondMarks.length > 0 && !secondMarks.includes(firstMark),

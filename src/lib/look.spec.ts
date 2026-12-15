@@ -9,7 +9,7 @@ describe('lookFor', () => {
 	it('gives the signed-in areas the hub look', () => {
 		for (const id of [
 			'/(team)/my',
-			'/(team)/my/this-sunday',
+			'/(team)/my/schedule/next',
 			'/(team)/wiki/[...slug]',
 			'/(admin)/admin',
 			'/worship-team',

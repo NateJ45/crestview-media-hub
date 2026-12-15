@@ -46,7 +46,7 @@
 		</dl>
 		<div class="acts">
 			<Button href="/my/first-sunday" icon="route" full>Your First Sunday pack</Button>
-			<Button variant="secondary" href="/my/this-sunday/order" full>Order of service</Button>
+			<Button variant="secondary" href="/my/schedule/next?tab=order" full>Order of service</Button>
 		</div>
 	</div>
 </Card>

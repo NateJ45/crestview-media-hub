@@ -111,7 +111,7 @@
 	<PageHeader
 		title="Live captions"
 		lede="Words for the room screen, a phone and the stream, made from the booth's audio."
-		back={{ href: '/my/this-sunday', label: 'This Sunday' }}
+		back={{ href: '/my/schedule/next', label: 'This Sunday' }}
 	/>
 	<div class="measure stack">
 		<p class="honest">{CAPTION_STATUS_LINE} Nothing is recorded.</p>

@@ -2,7 +2,7 @@
 // built from the address) so the "every target exists" spec can find them.
 const NAV: readonly { href: string; tour: string }[] = [
 	{ href: '/my', tour: 'nav-my' },
-	{ href: '/my/this-sunday', tour: 'nav-this-sunday' },
+	{ href: '/my/schedule/next', tour: 'nav-this-sunday' },
 	{ href: '/my/learn', tour: 'nav-learn' },
 	{ href: '/admin', tour: 'nav-admin-today' },
 	{ href: '/admin/schedule', tour: 'nav-admin-schedule' },

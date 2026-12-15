@@ -41,7 +41,7 @@ export const producePpChecks: Producer = async ({ db, now }) => {
 					kind: 'pp-playlist-diff',
 					room: 'crew',
 					text: cleanEventText(text),
-					href: '/my/this-sunday/order',
+					href: '/my/schedule/next?tab=order',
 					at: pl.at
 				});
 		}

@@ -24,8 +24,8 @@ describe('what may show an earlier copy', () => {
 	it('never lists a page someone acts on', () => {
 		for (const p of [
 			'/my',
-			'/my/this-sunday',
-			'/my/this-sunday/order',
+			'/my/schedule/next',
+			'/my/schedule/next?tab=order',
 			'/my/checklist',
 			'/my/checklist/abc',
 			'/my/here',

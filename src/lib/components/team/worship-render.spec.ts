@@ -166,7 +166,7 @@ describe('order sheet for the worship team', () => {
 		expect(body).toContain('href="/worship-team"');
 		expect(body).toContain('Pat');
 		expect(body).not.toContain('your job');
-		expect(body).not.toContain('/my/this-sunday');
+		expect(body).not.toContain('/my/schedule/next');
 		// Who is on each job shows as avatars, but the worship team never links into the directory.
 		expect(body).toContain('aria-label="Sound: Pat"');
 		expect(body).not.toContain('/my/team');

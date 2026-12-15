@@ -19,7 +19,6 @@ const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 	env
 };
 const { sundayBrief } = await import('./sunday-brief');
-const thisSunday = await import('../../routes/(team)/my/this-sunday/+page.server.js');
 const help = await import('../../routes/(team)/my/help/+page.server.js');
 
 const roles: AnyRole[] = rolesOf('volunteer', [], ['creative:member']);
@@ -113,11 +112,8 @@ describe('Creative home', () => {
 });
 
 describe('Sunday brief', () => {
-	it('This Sunday and the booth help send a Creative person to their own pages', async () => {
-		for (const [page, path, to] of [
-			[thisSunday, '/my/this-sunday', '/my/this-sunday/brief'],
-			[help, '/my/help', '/my/help/creative']
-		] as const) {
+	it('the booth help sends a Creative person to their own page', async () => {
+		for (const [page, path, to] of [[help, '/my/help', '/my/help/creative']] as const) {
 			const e = await (page.load as (e: unknown) => Promise<unknown>)({
 				locals,
 				url: new URL(`https://hub.example${path}`),

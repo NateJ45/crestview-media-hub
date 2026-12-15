@@ -204,7 +204,9 @@
 					{#if booth}
 						<Button href={checklistHref} icon="check" full>Open the checklist</Button>
 					{:else}
-						<Button href="/my/this-sunday" icon="check" full>Open the Sunday brief</Button>
+						<Button href="/my/schedule/{next.date.slice(0, 10)}?tab=files" icon="check" full>
+							Open the Sunday brief
+						</Button>
 					{/if}
 					<Button variant="secondary" href="/my/help" full>Something's wrong?</Button>
 				{:else}

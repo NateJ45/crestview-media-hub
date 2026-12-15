@@ -34,7 +34,7 @@
 		onRota
 			? [
 					{ href: '/my', label: 'My Sundays', blurb: 'Your jobs and checklist' },
-					{ href: '/my/this-sunday', label: 'This Sunday', blurb: "Who's on and the order" },
+					{ href: '/my/schedule/next', label: 'This Sunday', blurb: "Who's on and the order" },
 					{ href: '/wiki', label: 'Guides', blurb: 'How to do each job' }
 				]
 			: [

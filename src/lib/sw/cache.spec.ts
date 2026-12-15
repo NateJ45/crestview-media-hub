@@ -90,7 +90,6 @@ const PAGES_SEEN = [
 	'/my',
 	'/my/__data.json',
 	'/my/checklist',
-	'/my/this-sunday/order',
 	'/my/next-sunday',
 	'/my/next-sunday/__data.json',
 	'/my/gear/map',
@@ -359,10 +358,10 @@ describe('instant revisits of saved pages (stale, then fresh)', () => {
 		expect((await go(q, true)).stale).toBeNull();
 	});
 
-	it('is never used for My Sundays, This Sunday, the checklist or a page that is not saved', async () => {
+	it('is never used for My Sundays, the service page, the checklist or a page that is not saved', async () => {
 		for (const p of [
 			'/my/__data.json',
-			'/my/this-sunday/__data.json',
+			'/my/schedule/2027-03-07/__data.json',
 			'/my/checklist/__data.json',
 			'/my/team/__data.json'
 		]) {

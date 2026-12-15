@@ -5,8 +5,11 @@
 // People part chains onto the rows.
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { seriesFor } from '#lib/prep.js';
+import { sundayShelved } from '#lib/sunday-shelf.js';
 import {
 	MANY_WEEKS_HREF,
+	livePath,
+	type LiveLink,
 	dayTitle,
 	yourTeams,
 	PAGE_TEAM_IDS,
@@ -24,6 +27,7 @@ import { leadTeams } from '#lib/service-lead.js';
 import { timesPart } from './times.js';
 import { loadYourPart } from './your-part.js';
 import { streamed } from '../stream.js';
+import { currentRun } from '../live.js';
 
 async function neighbour(
 	db: D1Database,
@@ -48,6 +52,27 @@ async function nextOn(db: D1Database, rota: string, date: string): Promise<strin
 	return mine.find((s) => s.jobs.length > 0 && !s.away)?.service.date.slice(0, 10) ?? null;
 }
 
+/**
+ * The way to the live page: "Live now" for anyone who can follow a run that is live on this date
+ * (the booth and the worship team), "Go live" for a caller on the day itself. Nothing while the
+ * live run is shelved, for a guardian, and for a date that has neither.
+ */
+export async function liveLinkFor(
+	db: D1Database,
+	viewer: ServiceViewer,
+	date: string,
+	today: string,
+	now = new Date()
+): Promise<LiveLink | null> {
+	const roles = viewer.roles as AnyRole[];
+	if (sundayShelved('live-run') || viewer.acting || !can(roles, 'live.follow')) return null;
+	const run = await currentRun(db, now).catch(() => null);
+	if (run?.state === 'live' && run.date.slice(0, 10) === date)
+		return { href: livePath(date), words: 'Live now' };
+	if (date === today && can(roles, 'live.call')) return { href: livePath(date), words: 'Go live' };
+	return null;
+}
+
 export async function loadServicePage(
 	db: D1Database,
 	viewer: ServiceViewer,
@@ -67,12 +92,13 @@ export async function loadServicePage(
 	const day: ServiceDay = { date, today, rows, team };
 	// Your part reads the person's own rows beside everything else and never holds the page up.
 	const yours = streamed(() => loadYourPart(db, viewer, day, opts), null);
-	const [peopleRead, series, order, times, files] = await Promise.all([
+	const [peopleRead, series, order, times, files, live] = await Promise.all([
 		loadPeople(db, viewer, day),
 		seriesP,
 		orderPart(db, viewer, day),
 		timesPart(db, viewer, day),
-		filesPart(db, viewer, day, seriesP)
+		filesPart(db, viewer, day, seriesP),
+		liveLinkFor(db, viewer, date, today)
 	]);
 	const { people, you } = peopleRead;
 	// The leader part starts now and streams: null for anyone who leads nothing, so it is never in
@@ -98,6 +124,7 @@ export async function loadServicePage(
 		header,
 		empty: !rows.length && !people.events.length,
 		back: { href: MANY_WEEKS_HREF, label: 'Schedule' },
+		live,
 		people,
 		order,
 		times,

@@ -34,7 +34,7 @@
 	// The tile PageHeader will draw beside the title (its own rule): the page's icon, except on
 	// the Academy and This Sunday, which draw their own headers.
 	const tile = $derived(
-		shown && !/^\/my\/(learn|this-sunday)/.test(shown.path) ? semKeyNear(shown.path) : null
+		shown && !/^\/my\/(learn|schedule\/\d)/.test(shown.path) ? semKeyNear(shown.path) : null
 	);
 	const label = $derived(shown?.title ? `Loading ${shown.title}` : 'Loading the page');
 </script>

@@ -282,7 +282,7 @@ const PREFIXES: ReadonlyArray<readonly [string, ShareCardKey]> = [
 	['/sign-in', 'sign-in'],
 	['/sign-out', 'sign-in'],
 	['/welcome', 'sundays'],
-	['/my/this-sunday', 'this-sunday'],
+	['/my/schedule', 'this-sunday'],
 	['/my/checklist', 'this-sunday'],
 	['/my/here', 'this-sunday'],
 	['/my/rota', 'rota'],

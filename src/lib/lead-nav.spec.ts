@@ -130,7 +130,7 @@ describe('leaders lead from their own workspace', () => {
 
 		it('names the pages that belong to one workspace and the ones both reach', () => {
 			for (const p of shared) expect(pageSpace(both, p), p).toBeNull();
-			for (const p of ['/my', '/my/rota', '/my/this-sunday', '/my/gear']) {
+			for (const p of ['/my', '/my/rota', '/my/schedule/next', '/my/gear']) {
 				expect(teamOnlyPage(p), p).toBe(true);
 				expect(pageSpace(both, p), p).toBe('team');
 			}

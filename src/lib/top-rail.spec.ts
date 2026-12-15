@@ -63,7 +63,7 @@ describe('what each role sees in the rail', () => {
 	it('gives a volunteer the bell and "I can\'t make it"', () => {
 		const p = railPlan(['volunteer'], 'team', mine);
 		expect(p).toMatchObject({ bell: true, quick: 'cant', sync: false });
-		expect(p.lampHref).toBe('/my/this-sunday');
+		expect(p.lampHref).toBe('/my/schedule/next');
 	});
 	it('gives no quick action when there is nothing to miss', () => {
 		const p = railPlan(['volunteer'], 'team', none);
@@ -130,8 +130,9 @@ describe('shouldPollLive', () => {
 	it('is quiet on other days and on pages that follow the run over the socket', () => {
 		expect(shouldPollLive('off', null, '/my')).toBe(false);
 		expect(shouldPollLive('done', null, '/admin')).toBe(false);
-		expect(shouldPollLive('live', live, '/my/this-sunday')).toBe(false);
-		expect(shouldPollLive('live', live, '/my/this-sunday/order')).toBe(false);
+		expect(shouldPollLive('live', live, '/my/schedule/2027-03-07/live')).toBe(false);
+		// The service page has no live strip of its own, so the rail keeps asking there.
+		expect(shouldPollLive('live', live, '/my/schedule/2027-03-07')).toBe(true);
 		expect(shouldPollLive('live', live, '/worship-team/order')).toBe(false);
 	});
 });

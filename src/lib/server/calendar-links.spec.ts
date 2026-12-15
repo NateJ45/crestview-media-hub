@@ -15,7 +15,7 @@ const timed = ';TZID=America/New_York:20270307T084500';
 
 describe('calendar links', () => {
 	it.each([
-		['2027-03-07-sound-traditional', '/my/this-sunday?date=2027-03-07'],
+		['2027-03-07-sound-traditional', '/my/schedule/2027-03-07'],
 		['shoot-abc', '/my/shoots'],
 		['event-abc', '/my/events'],
 		['meeting-huddle', '/my/for-you?item=meeting%3Ahuddle'],
@@ -52,6 +52,6 @@ describe('calendar links', () => {
 		);
 		for (const line of file.split('\r\n'))
 			expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
-		expect(file.replaceAll('\r\n ', '')).toContain('/my/this-sunday?date=2027-03-07');
+		expect(file.replaceAll('\r\n ', '')).toContain('/my/schedule/2027-03-07');
 	});
 });

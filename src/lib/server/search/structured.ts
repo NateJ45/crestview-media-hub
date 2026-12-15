@@ -60,7 +60,7 @@ async function whoOn(
 	const link = can(s.roles, 'rota.read')
 		? { label: 'Open the schedule', href: scheduleWeek(date) }
 		: can(s.roles, 'team.enter')
-			? { label: 'Open This Sunday', href: '/my/this-sunday' }
+			? { label: 'Open This Sunday', href: '/my/schedule/next' }
 			: can(s.roles, 'worship.enter')
 				? { label: 'Open the worship page', href: '/worship-team' }
 				: { label: 'Open the church overview', href: '/admin/staff' };

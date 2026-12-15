@@ -89,7 +89,7 @@ describe('shellTitle: the header is the pressed item', () => {
 
 	it('uses a nav item label on the team and worship side', () => {
 		expect(shellTitle('/my')).toBe('My Sundays');
-		expect(shellTitle('/my/this-sunday')).toBe('This Sunday');
+		expect(shellTitle('/my/schedule/next')).toBe('Schedule');
 		expect(shellTitle('/worship-team/order')).toBe('Order of service');
 	});
 

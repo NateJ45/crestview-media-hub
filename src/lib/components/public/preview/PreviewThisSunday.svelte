@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The This Sunday view (the hub's /my/this-sunday): your job tile, your time, who is beside
+	// The This Sunday view (the hub's /my/schedule/next): your job tile, your time, who is beside
 	// you and a four-item checklist with two ticked. A small likeness of CueTile (dark face,
 	// saturated label bar with icon and word), from placeholder data. Presentational only.
 	import Icon from '#lib/components/Icon.svelte';
