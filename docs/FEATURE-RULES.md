@@ -572,7 +572,7 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. Its pl
 - **Who may open it.** Capability `service.read` (volunteer, coordinator, admin, `av:member`, `worship:member`, `worship:lead`, `creative:member`, `creative:lead`, pastor) and `/my/schedule` in `guestMayOpen`. It opens the page only: every part asks its own question, and what a viewer may not see is not in the page data (never hidden on the page). A guardian looking at a child's hub (`service.read` is in `ACTING_ALLOWED`) opens only the child's own days (`childDay`; any other date is a 404).
 - **Addresses.** A malformed or impossible date is a 404; a date with no service is a page that says "No service on this date.". `/my/schedule/next` is a 307 with `cache-control: private, no-store` to `liveTeamDay` (the guardian's child's next day while acting) and passes the query on; an undated address never gets a permanent redirect to a date.
 - **Shared page.** It never changes a person's team (`pageSpace`, `frameSpace`) and never asks `workspaceFor`.
-- **Back link.** "Schedule" goes to `MANY_WEEKS_HREF` (`src/lib/service-page.ts`), the full rota until Many weeks (slice 10) exists; change that one line then.
+- **Back link.** "Schedule" goes to `MANY_WEEKS_HREF` (`src/lib/service-page.ts`), Many weeks at `/my/schedule` (slice 10), for everyone who can open the page.
 
 ### People
 
@@ -596,6 +596,15 @@ Slice 3. Not built yet: the part is null and the tab is not drawn.
 ### Notes and files
 
 Slice 4. Not built yet: the part is null and the tab is not drawn.
+
+### Many weeks (slice 10, 2026-12-15)
+
+- **One page, two addresses.** `/my/schedule` (and `/my/schedule/month`, the printable month) and the old `/my/rota` (`/my/rota/month`) draw the same rota from one loader, `src/lib/server/many-weeks.ts` (`loadManyWeeks`, `loadMonth`), and one component, `src/lib/components/schedule/ManyWeeks.svelte`. The old routes keep working, asking for `team.enter` as before, until they forward in slice 12; the new ones ask for `service.read`. Never fork the loader or the component: a fix goes in once.
+- **Same rules as the full rota.** Names, jobs, standby, learning and the service note only (`fullRota`); the view (`?view=`), one person (`?who=`), `?edit=1` and the team choice are read in the page, never in the load; only `?when=past` is different data. The Edit switch and the Schedule desk are as before (`rota.edit`, the desk's own actions).
+- **Dates link to the service page.** Every day's card, the day list, the by-person grid's date heads and the month sheet's day heads open `/my/schedule/<date>` (`servicePath`); the old "Order of service" link is "Open this service".
+- **First names for guests.** A viewer without `team.enter` who may not change a rota (a worship or Creative guest) gets the cut run through `firstNamesOnly` on the server (a last initial only where two share a first name), `me` is empty, there is no desk and no profile links. A Creative leader off the rota keeps full names, as before.
+- **The Band choice.** `?team=worship`, read in the page (`viewParam`). The load streams `band` (the band's next eight Sundays by first name, `bandRotaByFirst`) only with `band.read` and the `bandRota` switch on, otherwise null and no choice is drawn; asking for it without that is the usual rota. `BandWeeks.svelte` draws a card per Sunday with every seat or an "Open" chip, and its date opens the service page. Never an away date, answer or surname.
+- Tests: `src/lib/server/many-weeks.spec.ts` (both addresses give the same data, the same month, a guest's payload has first names only, the band weeks need the capability and the switch).
 
 ### Your part and leaders
 

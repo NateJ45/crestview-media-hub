@@ -2572,7 +2572,7 @@ Behaviour copied from Discord and Slack (keys, order, timing, feedback), never t
 
 ## Service page (slice 1 built 2026-12-14, `docs/SERVICE-PAGE-PLAN.md`)
 
-One page for one service date, for every team: who is on, then (in later slices) the order, the times, and notes and files. It replaces This Sunday, Who's on, the separate order and worship-document cards, the per-Sunday setlist page and the full rota as places of their own; those forward to it in slices 11 and 12, and until then the page is reachable by address only. The plan of record is `docs/CALMER-HUB-TAKE.md` "The service page" and "Decided"; the build plan is `docs/SERVICE-PAGE-PLAN.md`. Rules are in `docs/FEATURE-RULES.md` "Service page".
+One page for one service date, for every team: who is on, then (in later slices) the order, the times, and notes and files. It replaces This Sunday, Who's on, the separate order and worship-document cards, the per-Sunday setlist page and the full rota as places of their own; those forward to it in slices 11 and 12, and until then the page is reachable by address only (Many weeks, `/my/schedule`, is the list of dates it opens from). The plan of record is `docs/CALMER-HUB-TAKE.md` "The service page" and "Decided"; the build plan is `docs/SERVICE-PAGE-PLAN.md`. Rules are in `docs/FEATURE-RULES.md` "Service page".
 
 - **Routes.** `/my/schedule/<YYYY-MM-DD>` (a 404 for a malformed date, a page for a date with no service). `/my/schedule/next` is a 307 (`private, no-store`) to the current service day; `?tab=` goes on with it. The load is `src/lib/server/service-page/index.ts`; the page is `src/routes/(team)/my/schedule/[date]`.
 - **Capability.** `service.read` (see FEATURE-RULES). It opens the page; each part checks its own capability on the server.
@@ -2595,3 +2595,7 @@ Slice 3: not built yet.
 ### Notes and files
 
 Slice 4: not built yet.
+
+### Many weeks
+
+Slice 10 (2026-12-15). `/my/schedule` is the full rota moved whole (grid of service cards by Sunday or by person on a desktop, a day list on a phone, Coming up and Earlier, the leaders' Edit switch), and `/my/schedule/month` the printable month. The old `/my/rota` and `/my/rota/month` draw the same data from the same loader (`src/lib/server/many-weeks.ts`) until they forward in slice 12. Each date links to its service page. `?team=worship` shows the band's next eight Sundays (needs `band.read` and the band switch). A guest off the rota sees first names only. Rules: `docs/FEATURE-RULES.md` "Service page", "Many weeks".

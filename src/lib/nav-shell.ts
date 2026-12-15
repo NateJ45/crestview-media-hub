@@ -105,6 +105,8 @@ export const SHELL_ROUTES: readonly (readonly [string, ShellTemplate])[] = [
 	['/admin/wiki/library', 'list'],
 	['/my/rota', 'list'],
 	['/my/rota/month', 'list'],
+	['/my/schedule', 'list'],
+	['/my/schedule/month', 'list'],
 	['/my/news', 'list'],
 	['/my/events', 'list'],
 	['/my/todos', 'list'],

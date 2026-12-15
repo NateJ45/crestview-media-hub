@@ -210,6 +210,8 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'list',
 		section: 'schedule',
 		bar: false,
+		// Many weeks (slice 10 of the service page plan) is the same page at its new address.
+		also: ['/my/schedule'],
 		cap: 'team.enter',
 		teams: ['av', 'creative']
 	},
