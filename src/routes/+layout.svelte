@@ -4,7 +4,7 @@
 	import { afterNavigate, beforeNavigate, onNavigate, replaceState } from '$app/navigation';
 	import { toast } from '#lib/toast.svelte.js';
 	import { shutWords } from '#lib/shut.js';
-	import { setCatalog } from '#lib/catalog.js';
+	import { jobColourCss, setCatalog } from '#lib/catalog.js';
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import UpdateNotice from '#lib/components/pwa/UpdateNotice.svelte';
@@ -33,6 +33,8 @@
 	// svelte-ignore state_referenced_locally
 	setCatalog(data.catalog);
 	$effect.pre(() => setCatalog(data.catalog));
+	// A first job a leader gave another colour wears it everywhere (catalog.ts `jobColourCss`).
+	const jobColours = $derived(jobColourCss(data.catalog?.jobs));
 
 	// Background refreshes of the frame hold off while a page is on its way (#lib/quiet.ts).
 	setQuietBusy(() => !!navigating.to);
@@ -299,6 +301,7 @@
 <svelte:head>
 	<link rel="icon" type="image/png" href="/favicon.png" />
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+	{#if jobColours}{@html `<style>${jobColours}</style>`}{/if}
 </svelte:head>
 
 {@render children()}

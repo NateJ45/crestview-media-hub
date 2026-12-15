@@ -1,6 +1,6 @@
 // "Meet the jobs" copy, one entry per job in the same order as `jobs` in hub.ts.
 // Real photos where approved (see photos.ts); Camera is still a placeholder.
-import { jobName } from '#lib/catalog.js';
+import { jobName, stemIcon, type JobIconName } from '#lib/catalog.js';
 import type { JobKey } from './hub';
 import { photos, type Photo } from './photos';
 
@@ -173,8 +173,8 @@ export const jobTips: Record<JobKey, string[]> = {
 	]
 };
 
-/** An icon for each job (decorative; the job name always sits beside it). */
-export const jobIcon: Record<JobKey, 'mic' | 'slides' | 'live' | 'video' | 'camera'> = {
+/** Each job's first icon, worn until a leader picks another in Rota setup. */
+const FIRST_ICON: Record<JobKey, JobIconName> = {
 	sound: 'mic',
 	pp: 'slides',
 	stream: 'live',
@@ -182,6 +182,17 @@ export const jobIcon: Record<JobKey, 'mic' | 'slides' | 'live' | 'video' | 'came
 	photo: 'camera',
 	video: 'video'
 };
+
+/** An icon for each job (decorative; the job name always sits beside it): the job record's. */
+export const jobIcon = Object.defineProperties(
+	{} as Record<JobKey, JobIconName>,
+	Object.fromEntries(
+		(Object.keys(FIRST_ICON) as JobKey[]).map((k) => [
+			k,
+			{ enumerable: true, get: () => stemIcon(k) ?? FIRST_ICON[k] }
+		])
+	)
+);
 
 /** Which job tab a link like /jobs#tab-stream opens, or null for no or unknown hash. */
 export function tabFromHash(hash: string, keys: string[]): number | null {
