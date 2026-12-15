@@ -40,7 +40,7 @@ import { isLeaderTeam } from '#lib/capabilities.js';
 import { hasJobList } from '#lib/team-reach.js';
 import { bandNumbersOf, isPositionKind, usualBandNeed } from '#lib/band.js';
 import { isDay, isRule, ruleHas } from '#lib/repeat-rule.js';
-import { avSeats } from './av-seats-sql.js';
+import { avSeats, rotaSeats } from './av-seats-sql.js';
 import { bandSeatHeld, syncBandSeats } from './band-rota.js';
 import { NOT_NEEDED, type Action, type ActionResult } from '#lib/rota-types.js';
 import { parseSlot, slotKeyFor } from '#lib/slots.js';
@@ -215,7 +215,7 @@ export async function upcomingByJob(
 				`SELECT a.slot AS slot, s.date AS date FROM assignments a
 				 JOIN av_sundays s ON s.service_id = a.service_id
 				 WHERE s.date > ?1 AND s.archived_at IS NULL AND trim(a.person) NOT IN ('', '—')
-				   AND ${avSeats('a.slot')}`
+				   AND ${rotaSeats('a.slot')}`
 			)
 			.bind(today),
 		db
@@ -775,7 +775,7 @@ async function setServiceRepeat(
 			`SELECT d.service_id AS id, d.date, max(a.person NOT IN ('', '—')) AS held
 			 FROM assignments a JOIN av_sundays d ON d.service_id = a.service_id
 			 WHERE d.special = 0 AND d.archived_at IS NULL AND d.date >= ?1 AND a.slot LIKE ?2
-			   AND a.person != '—' AND ${avSeats('a.slot')} GROUP BY d.service_id`
+			   AND a.person != '—' AND ${rotaSeats('a.slot')} GROUP BY d.service_id`
 		)
 		.bind(start, `${t.key}:%`)
 		.all<{ id: string; date: string; held: number }>();
@@ -814,7 +814,7 @@ async function setServiceRepeat(
 				`UPDATE assignments SET person = '—', version = version + 1, changed_at = ?3,
 				   changed_by = ?4
 				 WHERE person = '' AND slot LIKE ?2 AND service_id IN (SELECT value FROM json_each(?1))
-				   AND ${avSeats()}`
+				   AND ${rotaSeats()}`
 			)
 			.bind(JSON.stringify(dropped.map((r) => r.id)), `${t.key}:%`, c.at, c.by),
 		c.db
@@ -822,7 +822,7 @@ async function setServiceRepeat(
 				`UPDATE assignments SET person = '', version = version + 1, changed_at = ?3,
 				   changed_by = ?4
 				 WHERE person = '—' AND slot IN (SELECT value FROM json_each(?2))
-				   AND service_id IN (SELECT value FROM json_each(?1)) AND ${avSeats()}`
+				   AND service_id IN (SELECT value FROM json_each(?1)) AND ${rotaSeats()}`
 			)
 			.bind(JSON.stringify(opened), JSON.stringify(seats), c.at, c.by),
 		...seats.map((slot) => openSeat(c, slot, onDates.get(slot)!)),
@@ -904,7 +904,7 @@ async function retireService(
 	if (!t || !ADDED_SERVICE_KEY.test(key)) return gone('That service cannot be stopped.');
 	if (t.retired === retired) return ok();
 	const today = churchDay(c.at);
-	const mine = `slot LIKE ?2 AND service_id IN (SELECT value FROM json_each(?1)) AND ${avSeats()}`;
+	const mine = `slot LIKE ?2 AND service_id IN (SELECT value FROM json_each(?1)) AND ${rotaSeats()}`;
 	// Back on: only the Sundays its rule has.
 	const later = (await sundaysFrom(c, today))
 		.filter((r) => retired || runsOn(t, r.date))
@@ -914,7 +914,7 @@ async function retireService(
 			.prepare(
 				`SELECT DISTINCT d.date FROM assignments a JOIN av_sundays d ON d.service_id = a.service_id
 				 WHERE d.date >= ?1 AND d.archived_at IS NULL AND a.slot LIKE ?2
-				   AND a.person NOT IN ('', '—') AND ${avSeats('a.slot')} ORDER BY d.date LIMIT 4`
+				   AND a.person NOT IN ('', '—') AND ${rotaSeats('a.slot')} ORDER BY d.date LIMIT 4`
 			)
 			.bind(today, `${key}:%`)
 			.all<{ date: string }>();

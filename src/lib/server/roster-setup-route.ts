@@ -80,7 +80,7 @@ function avPerson(deps: (rota: string) => RosterDeps) {
 		if (after === null || !form.has('openJobs')) return outcome;
 		const r = await openFutureJobs(d, rota, String(form.get('name') ?? ''), {
 			after,
-			mayOpen: (slot) => slotTeam(slot) !== 'creative' || mayLead(locals, 'creative')
+			mayOpen: (slot) => slotTeam(slot) === 'av' || can(locals.roles, 'rota.edit', slotTeam(slot))
 		});
 		const jobs = (n: number) => `${n} ${n === 1 ? 'job' : 'jobs'}`;
 		const said = [

@@ -7,7 +7,7 @@ import { SLOT_INFO } from '#lib/admin-info.js';
 import { NOT_NEEDED, type CreativeSlotKey, type Service, type SlotKey } from '#lib/rota-types.js';
 import { catalog } from '#lib/catalog.js';
 import { isChanged } from '#lib/date-changes.js';
-import { bySlot, serviceSlots } from '#lib/slots.js';
+import { bySlot, serviceSlots, teamSeats } from '#lib/slots.js';
 
 export interface RotaJob {
 	key: SlotKey;
@@ -68,7 +68,9 @@ export interface FullRota {
 
 /** Cut one service down to what any team member may see. */
 export function rotaDay(s: Service, me: string, creative: readonly CreativeSlotKey[]): RotaDay {
-	const keys: SlotKey[] = [...serviceSlots(s.slots), ...creative].sort(bySlot);
+	const keys: SlotKey[] = [...serviceSlots(s.slots), ...teamSeats(s.slots), ...creative].sort(
+		bySlot
+	);
 	const jobs = keys
 		.filter((k) => s.slots[k] !== undefined)
 		.map((k): RotaJob => {

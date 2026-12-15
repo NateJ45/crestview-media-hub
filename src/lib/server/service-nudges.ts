@@ -5,6 +5,7 @@
 // showing as asked, and nothing is emailed. Each of those people gets a "Can you be there?" note in
 // For you (the `nudged` source in for-you.ts) and, through the push kinds that already exist, a
 // phone notice with fixed words. Friday's reminder stays the one email.
+import { isDesk } from '#lib/team-pick.js';
 import { NOT_NEEDED, type Service } from '#lib/rota-types.js';
 import { allSlots, slotTeam } from '#lib/slots.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
@@ -32,7 +33,8 @@ export function unansweredOnRow(
 		if (!v || v === NOT_NEEDED) continue;
 		const mine = confirms.find((c) => c.person === v);
 		if (isConfirmed(row, v, mine)) continue;
-		out[slotTeam(k)].add(v);
+		const team = slotTeam(k);
+		if (isDesk(team)) out[team].add(v);
 	}
 	return { av: [...out.av], creative: [...out.creative] };
 }

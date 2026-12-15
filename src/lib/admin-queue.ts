@@ -7,7 +7,6 @@
 // what an open slot or an enquiry is.
 import { serviceName } from './catalog.js';
 import { onTeamNames, teamNameIn } from './team-names.js';
-import { byDesk } from './team-pick.js';
 import { SLOT_INFO } from './admin-info.js';
 import { SERVICE_KIND_LABELS, isServiceKind } from './band.js';
 
@@ -708,7 +707,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			ago: shortAge(l.at, now),
 			title: `${l.person} asked to learn ${l.job}`,
 			detail: `${l.day}. Asked ${agoWords(l.at, now)}.`,
-			href: byDesk(jobWordTeam(l.job), { av: '/admin#queue', creative: '/admin/creative#queue' }),
+			href: jobWordTeam(l.job) === 'creative' ? '/admin/creative#queue' : '/admin#queue',
 			date: l.date,
 			icon: 'book'
 		});

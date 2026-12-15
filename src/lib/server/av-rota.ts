@@ -38,7 +38,10 @@ import {
 	trainingJobOf
 } from '#lib/slots.js';
 import { CATALOG_LIMITS, readCatalog, readTypeJobs, retiredJob } from './catalog.js';
-import { avSeats } from './av-seats-sql.js';
+import { isDesk } from '#lib/team-pick.js';
+import { addedJobTeams } from '#lib/team-reach.js';
+import { addedTeamPeople, seatPool } from './added-team-people.js';
+import { rotaSeats } from './av-seats-sql.js';
 import { HELD_SQL, readRepeats, type RepeatRow } from './repeats.js';
 import { isDay, isRule, namedDay, planRepeat, ruleDates } from '#lib/repeat-rule.js';
 import {
@@ -209,7 +212,7 @@ async function hubRows(
 ): Promise<Record<AvArea, Map<string, Record<string, unknown>>>> {
 	const results = await db.batch([
 		...AV_AREAS.map((area) => db.prepare(`SELECT * FROM ${AREAS[area].table}`)),
-		db.prepare(`SELECT service_id, slot, person FROM assignments WHERE ${avSeats()}`)
+		db.prepare(`SELECT service_id, slot, person FROM assignments WHERE ${rotaSeats()}`)
 	]);
 	const assigned = (results[AV_AREAS.length].results as Record<string, unknown>[]).map(strings);
 	return Object.fromEntries(
@@ -368,7 +371,7 @@ export async function readAv(db: D1Database): Promise<AvState> {
 			`SELECT key, value FROM av_setup WHERE archived_at IS NULL`,
 			`SELECT * FROM av_specials WHERE archived_at IS NULL ORDER BY changed_at, service, when_text`,
 			`SELECT key, name FROM service_types`,
-			`SELECT service_id, slot, person FROM assignments WHERE ${avSeats()}`
+			`SELECT service_id, slot, person FROM assignments WHERE ${rotaSeats()}`
 		].map((sql) => db.prepare(sql))
 	);
 	const rows = (r: D1Result) => (r.results as Record<string, unknown>[]).map(strings);
@@ -389,7 +392,7 @@ export async function avStamp(db: D1Database): Promise<string> {
 			`SELECT ${AV_AREAS.map(
 				(a) => `(SELECT count(*) || ':' || ifnull(max(changed_at), '') FROM ${AREAS[a].table})`
 			).join(` || '|' || `)} || '|' ||
-			(SELECT count(*) || ':' || ifnull(max(changed_at), '') FROM assignments WHERE ${avSeats()}) || '|' ||
+			(SELECT count(*) || ':' || ifnull(max(changed_at), '') FROM assignments WHERE ${rotaSeats()}) || '|' ||
 			(SELECT ifnull(max(changed_at), '') FROM service_types) AS stamp`
 		)
 		.first<{ stamp: string }>();
@@ -872,7 +875,7 @@ async function sundayRow(c: Ctx, id: string): Promise<Got> {
 		c.db.prepare(`SELECT * FROM av_sundays WHERE service_id = ? AND archived_at IS NULL`).bind(id),
 		c.db
 			.prepare(
-				`SELECT service_id, slot, person FROM assignments WHERE service_id = ? AND ${avSeats()}`
+				`SELECT service_id, slot, person FROM assignments WHERE service_id = ? AND ${rotaSeats()}`
 			)
 			.bind(id)
 	]);
@@ -902,7 +905,19 @@ async function allowedFor(c: Ctx, cell: string): Promise<string[]> {
 		const creative = (await listPeople(c.db)).filter((p) => p.creativeRota).map((p) => p.rota);
 		return [NOT_NEEDED, ...new Set([...people.map((p) => p.rota), ...creative])];
 	}
-	if (slotTeam(cell) === 'creative') {
+	const team = slotTeam(cell);
+	if (!isDesk(team)) {
+		// A team added in the hub: its own people (Roles) who are trained for the job, whatever the
+		// Roster says of the AV or Creative rota.
+		if (!addedJobTeams().includes(team)) return [NOT_NEEDED];
+		const [members, marks, all] = await Promise.all([
+			addedTeamPeople(c.db, [team]),
+			marksFor(c.db, trainingJobOf(cell)),
+			listPeople(c.db)
+		]);
+		return [NOT_NEEDED, ...seatPool(all, members[team], marks, c.today).can.map((p) => p.rota)];
+	}
+	if (team === 'creative') {
 		// A second Photo, or a Creative job added in the hub, follows Photo's rule, not the AV one.
 		const [all, marked] = await Promise.all([listPeople(c.db), listTraining(c.db)]);
 		return pickList(all, marked, trainingJobOf(cell) as CreativeSlotKey);
@@ -972,10 +987,11 @@ async function addSeatHub(
 ): Promise<ActionResult> {
 	const job = jobRecord(a.job);
 	const known = await c.db
-		.prepare(`SELECT day_wide, retired_at FROM jobs WHERE key = ? AND team IN ('av', 'creative')`)
+		.prepare(`SELECT team, day_wide, retired_at FROM jobs WHERE key = ?`)
 		.bind(a.job)
-		.first<{ day_wide: number; retired_at: string | null }>();
-	if (!known || known.retired_at) return invalid('Pick a job from the list.');
+		.first<{ team: string; day_wide: number; retired_at: string | null }>();
+	if (!known || known.retired_at || !(isDesk(known.team) || addedJobTeams().includes(known.team)))
+		return invalid('Pick a job from the list.');
 	const part = a.part;
 	const service =
 		part === 'trad' ||
@@ -2015,7 +2031,7 @@ export async function readAvHousekeeping(db: D1Database): Promise<HkState> {
 		readAv(db),
 		db.prepare(`SELECT * FROM av_sundays ORDER BY date, service_id`).all<Record<string, unknown>>(),
 		db
-			.prepare(`SELECT service_id, slot, person FROM assignments WHERE ${avSeats()}`)
+			.prepare(`SELECT service_id, slot, person FROM assignments WHERE ${rotaSeats()}`)
 			.all<Record<string, unknown>>(),
 		db.prepare(`SELECT DISTINCT name FROM av_training`).all<{ name: string }>(),
 		db.prepare(`SELECT rota FROM people WHERE creative_rota = 1`).all<{ rota: string }>(),

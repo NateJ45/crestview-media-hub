@@ -28,7 +28,7 @@ import {
 	type Slots
 } from './rota-types.js';
 import type { ServiceName } from './team.js';
-import { deskOf } from './team-pick.js';
+import { isDesk, seatTeamOf, type SeatTeam } from './team-pick.js';
 
 /** Which service a seat belongs to (a service type's key); `day` is one person for the whole date. */
 export type SeatPart = ServiceKey | 'day';
@@ -85,14 +85,22 @@ export const isSlotKey = (v: unknown): v is SlotKey => typeof v === 'string' && 
 export const isExtraSlot = (k: string): boolean => !isFixed(k) && !!parseSlot(k);
 
 /**
- * The desk whose job a seat is. A key that is no seat, or a job the catalogue does not hold (an
- * old key in past data), has always read as AV's. A job on a team that is no team is refused.
+ * The team whose job a seat is. A key that is no seat, or a job the catalogue does not hold (an
+ * old key in past data), has always read as AV's. A seat of a team added in the hub answers with that
+ * team's key, which is neither desk.
  */
-export function slotTeam(key: string): 'av' | 'creative' {
+export function slotTeam(key: string): SeatTeam {
 	const s = parseSlot(key);
 	const team = s ? jobRecord(s.job)?.team : undefined;
-	return team === undefined ? 'av' : deskOf(team);
+	return team === undefined ? 'av' : seatTeamOf(team);
 }
+
+/**
+ * A seat of a team added in the hub. It counts for the person in it (`allSlots`: their dates, their
+ * calendar, being busy) and for that team's own page, and never as an AV or Creative job
+ * (`serviceSlots`, `boardSlots`: gaps, coverage, drafts, the weekly emails).
+ */
+export const isTeamSeat = (key: string): boolean => !isDesk(slotTeam(key));
 
 /** The job key a seat is trained against. */
 export const trainingJobOf = (key: string): string => parseSlot(key)?.job ?? key;
@@ -158,14 +166,22 @@ const retiredSeat = (key: string): boolean => {
 const oldSeatShown = (slots: SlotsLike, key: string): boolean =>
 	!retiredSeat(key) || (slots as Record<string, string | undefined>)[key] !== NOT_NEEDED;
 
-/** The seats at a service (or added to the date): the old six, then the extras, in order. */
+/**
+ * The AV and Creative seats at a service (or added to the date): the old six, then the extras, in
+ * order. A team added in the hub has its own (`teamSeats`).
+ */
 export function serviceSlots(slots: SlotsLike): SlotKey[] {
-	return [...SERVICE_SLOT_KEYS.filter((k) => oldSeatShown(slots, k)), ...extraSlots(slots)].sort(
-		bySlot
-	);
+	return [
+		...SERVICE_SLOT_KEYS.filter((k) => oldSeatShown(slots, k)),
+		...extraSlots(slots).filter((k) => !isTeamSeat(k))
+	].sort(bySlot);
 }
 
-/** Every seat of a row, Photo and Video included. */
+/** The seats a row has of the teams added in the hub, or of one of them. */
+export const teamSeats = (slots: SlotsLike, team?: string): SlotKey[] =>
+	extraSlots(slots).filter((k) => (team ? slotTeam(k) === team : isTeamSeat(k)));
+
+/** Every seat of a row, whichever team's, Photo and Video included. */
 export function allSlots(slots: SlotsLike): SlotKey[] {
 	return [
 		...[...SERVICE_SLOT_KEYS, ...CREATIVE_SLOT_KEYS].filter((k) => oldSeatShown(slots, k)),
@@ -178,7 +194,7 @@ export function boardSlots(rows: readonly { slots: SlotsLike }[]): SlotKey[] {
 	const all = new Set<SlotKey>(
 		SERVICE_SLOT_KEYS.filter((k) => !retiredSeat(k) || rows.some((r) => oldSeatShown(r.slots, k)))
 	);
-	for (const r of rows) for (const k of extraSlots(r.slots)) all.add(k);
+	for (const r of rows) for (const k of extraSlots(r.slots)) if (!isTeamSeat(k)) all.add(k);
 	return [...all].sort(bySlot);
 }
 

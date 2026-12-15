@@ -17,11 +17,13 @@ import { jobName, serviceName } from '#lib/catalog.js';
 import { covers, type AwayRow } from '#lib/away-dates.js';
 import { withAmPm } from '#lib/team.js';
 import { slotTeam } from '#lib/slots.js';
+import { isDesk, type SeatTeam } from '#lib/team-pick.js';
+import { TEAM_LABELS } from '#lib/teams.js';
 import type { BandSeatIn } from '#lib/coming-up.js';
 import type { HandedBack, SundayCard } from '#lib/server/team-sundays.js';
 import type { MyRequest } from '#lib/server/requests.js';
 
-export type Team = 'av' | 'creative' | 'worship';
+export type Team = SeatTeam | 'worship';
 
 /** The words a team wears beside a job (the workspace names; the band and choir are Worship). */
 export const TEAM_WORDS = { av: 'AV Team', creative: 'Creative', band: 'Band', choir: 'Choir' };
@@ -123,7 +125,7 @@ export function answerCards(i: HomeIn): AnswerCard[] {
 				kind: 'job',
 				team,
 				name: jobName(j.role),
-				tag: TEAM_WORDS[team],
+				tag: isDesk(team) ? TEAM_WORDS[team] : (TEAM_LABELS[team] ?? team),
 				tone: j.tone,
 				accept: { url: '/my?/confirm', fields: { id: c.id } },
 				decline: null

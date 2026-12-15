@@ -2,7 +2,7 @@
 // job, free that Sunday and happy with that service. A pure function over the mirror's
 // rows, so the overview stays a thin load and the rules are tested on their own.
 import { jobName } from '#lib/catalog.js';
-import { allSlots } from '#lib/slots.js';
+import { allSlots, isTeamSeat } from '#lib/slots.js';
 import {
 	isCreativeSlot,
 	type Person,
@@ -132,6 +132,7 @@ export function fillCandidates(
 		// An empty Photo or Video is nobody doing it, not a gap, unless a cover search names it
 		// (`alsoOpen`); every other empty seat is one.
 		for (const k of allSlots(s.slots)) {
+			if (isTeamSeat(k)) continue;
 			if (isCreativeSlot(k) && !alsoOpen.has(`${s.id}:${k}`)) continue;
 			if (s.slots[k] !== '') continue;
 			const info = SLOT_INFO[k];

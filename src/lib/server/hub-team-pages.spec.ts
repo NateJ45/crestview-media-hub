@@ -27,6 +27,7 @@ const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 const routes = {
 	'/admin/setup': await import('../../routes/(admin)/admin/setup/+page.server.js'),
 	'/admin/setup/jobs': await import('../../routes/(admin)/admin/setup/jobs/+page.server.js'),
+	'/admin/setup/places': await import('../../routes/(admin)/admin/setup/places/+page.server.js'),
 	'/admin/content': await import('../../routes/(admin)/admin/content/+layout.server.js'),
 	'/admin/events': await import('../../routes/(admin)/admin/events/+page.server.js'),
 	'/admin/news': await import('../../routes/(admin)/admin/news/+page.server.js'),

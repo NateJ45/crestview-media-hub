@@ -17,7 +17,7 @@
 import { isBareEmail } from '#lib/contact-link.js';
 import { serviceIdOf } from '#lib/catalog.js';
 import { NOT_NEEDED, type Person, type Service } from '#lib/rota-types.js';
-import { allSlots, parseSlot } from '#lib/slots.js';
+import { allSlots, parseSlot, isTeamSeat } from '#lib/slots.js';
 import { parseCoordinators } from './access.js';
 import { bandLeaders } from './band-mail.js';
 import { bandOn, bandSeatStates, listBandServices } from './band-rota.js';
@@ -89,13 +89,13 @@ async function directory(db: D1Database, people: readonly Person[]) {
 	return { roster, guests, find, keyForAddress };
 }
 
-/** The rota names on seats of this order: the service's own seats and the whole day's. */
+/** The rota names on AV and Creative seats of this order: the service's own and the whole day's. */
 export function seatPeople(row: Service, t: OrderTarget): string[] {
 	const slots = row.slots as Record<string, string | undefined>;
 	const out: string[] = [];
 	for (const k of allSlots(row.slots)) {
 		const v = (slots[k] ?? '').trim();
-		if (!v || v === NOT_NEEDED) continue;
+		if (!v || v === NOT_NEEDED || isTeamSeat(k)) continue;
 		const seat = parseSlot(k);
 		if (!seat) continue;
 		const mine = t.special || seat.part === 'day' || serviceIdOf(seat.part) === t.service;

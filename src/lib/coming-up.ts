@@ -1,6 +1,8 @@
 // "Coming up" on For you: the person's own Sundays, the meetings meant for them and the shoots
 // they hold a spot on, in one list by day (grouped under day headings, src/lib/day-groups.ts).
 // Pure. Each kind knows where it opens; a meeting opens in the inbox pane, so it has no href.
+import { TEAM_LABELS } from '#lib/teams.js';
+import type { SeatTeam } from '#lib/team-pick.js';
 import { serviceName } from './catalog.js';
 import type { RsvpAnswer } from './meetings.js';
 import { slotTeam } from './rota-teams.js';
@@ -61,6 +63,8 @@ const SUNDAY_TITLES: Record<SundayTeam, string> = {
 };
 
 const TEAM_ORDER: Record<SundayTeam, number> = { av: 0, creative: 1, worship: 2 };
+const known = (team: SeatTeam): team is SundayTeam => Object.hasOwn(TEAM_ORDER, team);
+const rank = (i: ComingItem) => (i.team ? TEAM_ORDER[i.team] : 3);
 
 /**
  * One row per team per Sunday: the person's AV jobs, their Photo or Video job and their band
@@ -72,8 +76,9 @@ export function teamSundays(
 	band: BandSeatIn[],
 	href: Record<SundayTeam, string>
 ): ComingItem[] {
-	const rows = new Map<string, ComingItem & { team: SundayTeam }>();
-	const add = (team: SundayTeam, date: string, what: string, toAnswer: boolean) => {
+	const rows = new Map<string, ComingItem>();
+	// A team added in the hub has its own row, with its own name and no team badge.
+	const add = (team: SeatTeam, date: string, what: string, toAnswer: boolean) => {
 		const key = `sunday:${team}:${date}`;
 		const at = rows.get(key);
 		if (at) {
@@ -85,18 +90,16 @@ export function teamSundays(
 			kind: 'sunday',
 			key,
 			date,
-			title: SUNDAY_TITLES[team],
+			title: known(team) ? SUNDAY_TITLES[team] : `Your ${TEAM_LABELS[team] ?? 'team'} Sunday`,
 			meta: what,
-			href: href[team],
-			team,
+			href: href[known(team) ? team : 'av'],
+			...(known(team) ? { team } : {}),
 			toAnswer
 		});
 	};
 	for (const r of rota) for (const j of r.jobs) add(slotTeam(j.slot), r.date, j.role, !r.confirmed);
 	for (const b of band) if (!b.declined) add('worship', b.date, b.position, !b.confirmed);
-	return [...rows.values()].sort(
-		(a, b) => a.date.localeCompare(b.date) || TEAM_ORDER[a.team] - TEAM_ORDER[b.team]
-	);
+	return [...rows.values()].sort((a, b) => a.date.localeCompare(b.date) || rank(a) - rank(b));
 }
 
 const ORDER: Record<ComingKind, number> = { sunday: 0, meeting: 1, shoot: 2 };

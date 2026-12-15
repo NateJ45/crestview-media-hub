@@ -28,6 +28,7 @@ import {
 } from '#lib/service-page.js';
 import { allSlots, parseSlot, servicesOn, slotTeam } from '#lib/slots.js';
 import { JOBS, serviceTime, withAmPm, type ServiceName } from '#lib/team.js';
+import { isDesk } from '#lib/team-pick.js';
 import { isGuestKey } from '#lib/worship-access.js';
 import {
 	bandSeatStates,
@@ -134,11 +135,14 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 			if (v === undefined || v === NOT_NEEDED) continue;
 			const info = parseSlot(k);
 			if (!info) continue;
+			// A team added in the hub has no card on this page yet (docs/TEAMS-AS-DATA-AUDIT.md slice 6).
+			const team = slotTeam(k);
+			if (!isDesk(team)) continue;
 			const job = JOBS[k];
 			rota.push({
 				part: info.part === 'day' ? null : serviceIdOf(info.part),
 				raw: {
-					team: slotTeam(k),
+					team,
 					seat: {
 						key: k,
 						job: jobName(job.role),
