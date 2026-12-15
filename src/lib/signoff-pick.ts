@@ -3,6 +3,8 @@
 // is the second. Finding only: the sign-off itself stays on the person's page (`signOff`,
 // `setTraining`, up only, with `expected`). Pure, so it is tested without a database.
 
+import { jobInUse } from '#lib/catalog.js';
+
 /** One job of one person, as `peopleList` gives it. */
 export interface PickJob {
 	job: string;
@@ -35,13 +37,13 @@ export const signOffHref = (person: string, job: string) =>
 /**
  * People with a job they are learning (the Training tab says Training) or whose next step on a
  * path they have started is a leader's sign-off. Ready first, then by name; a Trained job is
- * never listed (nothing is left to sign off).
+ * never listed (nothing is left to sign off), and neither is a stopped job.
  */
 export function signOffPicks(people: { rota: string; jobs: PickJob[] }[]): SignOffPick[] {
 	const out: SignOffPick[] = [];
 	for (const p of people) {
 		for (const j of p.jobs) {
-			if (trained(j.level)) continue;
+			if (trained(j.level) || !jobInUse(j.job)) continue;
 			const ready = j.waiting && j.done > 0;
 			if (!ready && !learning(j.level)) continue;
 			out.push({

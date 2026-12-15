@@ -4,6 +4,8 @@
 // standby, learning or away lists, no confirmations, and nothing about the person looking
 // (they are not on the rota as far as these pages are concerned). Never contact details, the
 // Roster, enquiries or health.
+import { SLOT_INFO } from '#lib/admin-info.js';
+import type { SlotKey } from '#lib/rota-types.js';
 import type { JobTone } from '#lib/team.js';
 import { loadOrder, type OrderPageData } from './team-order.js';
 import { loadThisSunday, type TeamMember } from './team-sundays.js';
@@ -15,9 +17,12 @@ const NOBODY = '\u0000worship';
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? '';
 
 export interface WorshipMember {
+	/** The seat: unique within a service. */
+	slot: SlotKey;
 	/** First name; '' when the job is still needed. */
 	first: string;
-	role: string;
+	/** The job's name as the rota says it, numbered past the first seat ("Sound 2"). */
+	job: string;
 	tone: JobTone;
 	needed: boolean;
 }
@@ -36,8 +41,9 @@ export interface WorshipSunday {
 }
 
 const toMember = (m: TeamMember): WorshipMember => ({
+	slot: m.slot,
 	first: m.needed ? '' : firstName(m.name),
-	role: m.role,
+	job: SLOT_INFO[m.slot].job,
 	tone: m.tone,
 	needed: m.needed
 });

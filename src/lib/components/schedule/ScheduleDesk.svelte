@@ -110,11 +110,12 @@
 	let panelOpen = $state(false);
 
 	// Each desk shows its own team's seats: the AV desk the service jobs, the Creative desk Photo
-	// and Video (when the rota has them), and on either any extra seat a date was given.
+	// and Video (when the rota has them), and on either any extra seat a date was given. A stopped
+	// job's column shows only while an earlier Sunday that still has it is on screen.
 	const creativeDesk = $derived(data.desk === 'creative');
 	const slotKeys = $derived<SlotKey[]>([
 		...(creativeDesk ? data.creativeSlots : []),
-		...boardSlots([...data.earlier, ...data.services]).filter(
+		...boardSlots(showEarlier ? [...data.earlier, ...data.services] : data.services).filter(
 			(k) => slotTeam(k) === (creativeDesk ? 'creative' : 'av')
 		)
 	]);

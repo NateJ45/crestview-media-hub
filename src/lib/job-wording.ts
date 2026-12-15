@@ -10,7 +10,7 @@
 // the server reads and saves (server/job-wording.ts), this decides what is valid.
 import type { JobKey } from '#lib/content/hub.js';
 import { jobDetails, jobLearn, jobTime, jobTips, jobWhy } from '#lib/content/jobs.js';
-import { JOB_KEYS, type PageMeta } from '#lib/blocks/types.js';
+import { JOB_KEYS, type Block, type PageMeta } from '#lib/blocks/types.js';
 
 export const JOB_KIND = 'job';
 export const JOB_KEYS_ALL: readonly JobKey[] = JOB_KEYS;
@@ -203,6 +203,44 @@ export function validateJobWording(meta: unknown): JobValidation {
 			});
 	}
 	return problems.length ? { ok: false, problems } : { ok: true, wording };
+}
+
+/**
+ * The page without the jobs a team has stopped using (`inUse` false): their cards, the control
+ * room's deck and stations (a station keeps its words, without the job), the cover's marks and the
+ * "What you'd do" columns. The stored page is never changed, so "Bring back" shows them again.
+ * Returns the same object when nothing applies.
+ */
+export function withoutRetiredJobs(meta: PageMeta, inUse: (key: string) => boolean): PageMeta {
+	let changed = false;
+	const keep = <T>(list: T[], key: (x: T) => string): T[] => {
+		const out = list.filter((x) => inUse(key(x)));
+		if (out.length !== list.length) changed = true;
+		return out;
+	};
+	const blocks = meta.blocks.map((b): Block => {
+		switch (b.type) {
+			case 'jobCards':
+				return { ...b, jobs: keep(b.jobs, (j) => j.key) };
+			case 'controlRoom':
+				return {
+					...b,
+					jobs: keep(b.jobs, (j) => j.key),
+					stages: b.stages.map((s) => {
+						if (!s.job || inUse(s.job)) return s;
+						changed = true;
+						return { ...s, job: '' };
+					})
+				};
+			case 'jobPair':
+				return { ...b, columns: keep(b.columns, (c) => c.job) };
+			case 'hero':
+				return b.marks ? { ...b, marks: keep(b.marks, (m) => m.job) } : b;
+			default:
+				return b;
+		}
+	});
+	return changed ? { ...meta, blocks } : meta;
 }
 
 /**

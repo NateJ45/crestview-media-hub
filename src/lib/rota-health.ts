@@ -14,6 +14,7 @@ import {
 	type Training
 } from './rota-types.js';
 import { allSlots, extraSlots, trainingJobOf } from './slots.js';
+import { jobInUse } from './catalog.js';
 
 export type Pace = 'sustainable' | 'strained' | 'over';
 export const PACE_WORDS: Record<Pace, string> = {
@@ -45,6 +46,8 @@ export const JOB_SLOTS: Record<SheetTrainingJob, SlotKey[]> = {
 	camera: ['tradCamera']
 };
 export const JOB_ORDER: SheetTrainingJob[] = ['sound', 'pro', 'stream', 'camera'];
+/** The bench jobs still in use: a job a team has stopped using is never short of people. */
+const jobsInUse = () => JOB_ORDER.filter((j) => jobInUse(j));
 
 const holds = (v: string | undefined) => {
 	const t = (v ?? '').trim();
@@ -365,7 +368,7 @@ export function bench(
 	from = ''
 ): BenchJob[] {
 	const rows = currentTraining(training, people, from);
-	return JOB_ORDER.map((job) => {
+	return jobsInUse().map((job) => {
 		const vals = rows.map((t) => norm(String(t[job] ?? '')));
 		const each = perSunday(services, job, days);
 		const trained = vals.filter((v) => v === 'trained').length;
@@ -413,7 +416,7 @@ export interface SoloJob {
 
 export function soloTrained(training: Training[], people: Person[], from: string): SoloJob[] {
 	const current = currentTraining(training, people, from);
-	return JOB_ORDER.map((job) => {
+	return jobsInUse().map((job) => {
 		const solo = current.filter((t) => t[job] === 'Trained').length;
 		return { job, solo, under: solo < SOLO_MIN };
 	});

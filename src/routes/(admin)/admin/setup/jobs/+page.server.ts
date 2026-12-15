@@ -3,7 +3,8 @@
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { onSundayRota } from '#lib/catalog.js';
-import { listPeople } from '#lib/server/db.js';
+import { listPeople, todayIso } from '#lib/server/db.js';
+import { upcomingByJob } from '#lib/server/catalog.js';
 import { requireCan } from '#lib/server/guards.js';
 import { jobActions } from '#lib/server/roster-setup-route.js';
 import { requestPull } from '#lib/server/sync.js';
@@ -27,6 +28,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	for (const m of rows.results) if (!onSundayRota(m.job)) (marks[m.job] ??= {})[m.name] = m.value;
 	return {
 		marks,
+		/** Dates after today with someone on each job: what stopping it takes them off. */
+		upcoming: mine.av || mine.creative ? await upcomingByJob(env.DB, todayIso()) : {},
 		/** Full names, the key the marks are kept under. */
 		people: people
 			.filter((p) => (p.status === 'On rota' || p.creativeRota) && p.full)

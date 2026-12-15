@@ -96,7 +96,7 @@ export async function loadXpFacts(db: D1Database, who: XpWho): Promise<XpBundle>
 		? Promise.all([
 				listPeople(db),
 				listTraining(db),
-				livePaths(db),
+				livePaths(db, { retired: true }),
 				progressFor(db, who.rota!),
 				passedCourses(db, who.rota!),
 				sundaysServed(db, who.rota!, who.today)
