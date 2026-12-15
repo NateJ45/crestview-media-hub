@@ -141,7 +141,7 @@
 				name="from"
 				type="date"
 				bind:value={from}
-				hint="Earlier Sundays stay as they are."
+				hint="Earlier Sundays stay as they are. For another day, like every Wednesday, add a special service that repeats."
 			/>
 			<RepeatFields id="new-service-repeat" start={from} bind:rule />
 		</FieldGroup>

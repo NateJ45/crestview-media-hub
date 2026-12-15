@@ -362,7 +362,7 @@ The emails of docs/EMAIL-PLAN.md. Every one goes through `src/lib/server/member-
 | `MAIL_COVER`   | "<date> is covered"                        | To the person who could not make it, never saying who took it. Setting "Rota changes".                                                                                                  |
 | `MAIL_ROTA`    | Swap request, and a swap moving on         | To the person asked, then to both sides. Names nobody. Setting "Rota changes".                                                                                                          |
 | `MAIL_WEEK`    | The Wednesday email, one per person        | Wednesdays from 9, to everyone on a rota except Creative-only people (they get the Creative week email, "Creative emails"), the same builder as the previews. Setting "The week ahead". |
-| `MAIL_SPECIAL` | Reminder two days before a special service | Job holders, with the calendar file. Setting "Your Sunday", ignores the cap.                                                                                                            |
+| `MAIL_SPECIAL` | Reminder two days before a special service | Job holders, with the calendar file; on any day but a Sunday it names the day ("this Wednesday") and links to that date. Setting "Your Sunday", ignores the cap.                        |
 | `MAIL_FRIDAY`  | Friday standby and learning note           | Only for someone with no job of their own; a learner's says the service, job and partner's first name. Job holders' reminder carries the same extra lines. Setting "Your Sunday".       |
 
 The snapshot does not carry the Roster's "Gets rota" column, so the hub's Wednesday goes to everyone on a rota; "The week ahead" is how a person stops it.
@@ -651,6 +651,8 @@ Rota setup, "Service types", **Add a service** (any leader with their team's `jo
 - **Not yet:** live Sunday runs, gear faults by service, the order of service and worship documents, the song log and the built-in checklists know only the first two.
 
 ### Repeating services (step 7, 2026-12-14)
+
+**A regular service on a weekday** ("Every Wednesday") is one of these, not a service type: own name, time, place and places to fill, followed the whole way by `server/weekday-service.spec.ts`. What it does not have is in docs/TEAMS-AS-DATA-AUDIT.md slice 12.
 
 A service can come round on a rule and the hub adds the dates itself, as it already adds every Sunday.
 

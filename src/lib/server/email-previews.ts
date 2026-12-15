@@ -283,15 +283,33 @@ export interface FridayInput {
 }
 
 /** Null when the person has no job on the row: nobody else gets a Friday reminder. */
+const weekdayOf = (iso: string) =>
+	new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', {
+		weekday: 'long',
+		timeZone: 'UTC'
+	});
+
 export function buildFriday(i: FridayInput): EmailPreview | null {
 	if (!i.jobs.length) return null;
 	const date = monthDay(i.row.date);
 	const values = { date, firstName: firstName(i.name) };
+	// A special on another day borrows this email: "this Sunday" becomes "this Wednesday", the
+	// leaders' own words included, and its links open that date.
+	const day = weekdayOf(i.row.date);
+	const sunday = day === 'Sunday';
+	const said = (s: string) => (sunday ? s : s.replace(/\b(this) Sunday\b/gi, `$1 ${day}`));
+	const copy = i.copy && {
+		...i.copy,
+		subject: said(i.copy.subject),
+		intro: said(i.copy.intro),
+		closing: said(i.copy.closing)
+	};
+	const page = sunday ? '/my/schedule/next' : `/my/schedule/${i.row.date}`;
 	const blocks: Block[] = [
 		...(i.forChild ? [note(`This email is for ${i.forChild}. You get it as their guardian.`)] : []),
-		eyebrow('Sunday reminder'),
-		title(`Hi ${firstName(i.name)}, you're on this Sunday`),
-		...copyParas(i.copy?.intro, values),
+		eyebrow(sunday ? 'Sunday reminder' : 'Reminder'),
+		title(`Hi ${firstName(i.name)}, you're on ${said('this Sunday')}`),
+		...copyParas(copy?.intro, values),
 		sundayCard(i.row.date, i.jobs, i.origin)
 	];
 	if (i.row.note) blocks.push(note(`Note: ${i.row.note}`));
@@ -308,13 +326,13 @@ export function buildFriday(i: FridayInput): EmailPreview | null {
 						icon: 'list',
 						label: 'Order of service',
 						hint: 'Every item and its cue',
-						href: hub(i.origin, '/my/schedule/next?tab=order')
+						href: hub(i.origin, `${page}?tab=order`)
 					},
 					{
 						icon: 'calendar',
-						label: 'This Sunday',
+						label: said('This Sunday'),
 						hint: "Who's on with you",
-						href: hub(i.origin, '/my/schedule/next')
+						href: hub(i.origin, page)
 					},
 					{
 						icon: 'book',
@@ -333,9 +351,9 @@ export function buildFriday(i: FridayInput): EmailPreview | null {
 			)
 		);
 	}
-	blocks.push(...viewLink(i.links.view), ...copyParas(i.copy?.closing, values));
+	blocks.push(...viewLink(i.links.view), ...copyParas(copy?.closing, values));
 	return shell(
-		subjectOf('friday', i.copy, values),
+		said(subjectOf('friday', copy, values)),
 		`${i.jobs.map((j) => jobName(j.role)).join(' and ')} on ${date}. Your checklist is one tap away.`,
 		blocks,
 		{
