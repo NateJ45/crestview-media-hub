@@ -321,6 +321,14 @@ appear only with the feature. Done: menus come from the person's teams and featu
 a job key. Tests: a hub-added job gets a path, a bench in rota health and can have a checklist.
 Done: `TRAINING_JOBS` is gone.
 
+**Not built 2026-12-15 (slice 10, looked at overnight and left): why, and what it needs.** The brief was to build it only if it needed no migration that alters an existing table. Marks need none (`job_marks`, migration 0223, already holds a hub-added job's marks and `db.ts` and `admin-data.ts` already read it), but three other things stop it:
+
+1. **It is not a constant swap.** `TRAINING_JOBS` has 91 lines in 33 files, `TrainingJob` is a closed union in 33 files, and `TRAINING_INFO` (a `Record<TrainingJob, ...>` of names and tones) in 30; the union indexes the fixed columns of the `Training` row, and the public form has a second list of its own (`server/forms.ts`). Every one of them has to read marks through one reader that merges `av_training`, `creative_marks` and `job_marks`, and take a job's words and colour from the jobs catalogue.
+2. **It changes what existing people see.** Badge goals such as "N of N jobs Trained" (`badges.ts`), the newcomer pack, XP, learning paths and rota-health benches all count the six jobs today; each count moves when a job is added. That needs a before-and-after pin of the six-job output (the way slice 1 pinned access) before the first edit, and a person reading the diff.
+3. **A hub-made team has no jobs to show it on.** Seats for any team wait for slice 6, which is parked. And `events.job_key` still has `CHECK (job_key IN (the six))` (migration 0128), so an event cannot carry a hub-added job until the `events` rebuild that slice 5 parked can be proved on a copy (the local D1 simulator cannot drop `events` while `event_roles` and `event_assignments` point at it).
+
+What it needs, in order: (a) pin today's badge, path, bench and newcomer output for the six jobs in a snapshot test; (b) one `marksFor(job)` reader over the three mark tables, with `TRAINING_INFO` replaced by a catalogue lookup, as its own pull request with no screen changes; (c) the surfaces one pull request each (learning paths, rota health benches, checklists, badges, the public form); (d) the `events` rebuild; (e) slice 6 for a team that is not AV or Creative; (f) only then delete `TRAINING_JOBS`. The table behind the built-in checklists is keyed by service and a free-text role with no list of jobs (migration 0001), so a checklist for a hub-added job may need no migration; a learning path was not looked at. Neither was proved.
+
 **11. Any service.** Files: `av-rota.ts`, `chat-lines.ts`, `worship.ts`, gear faults, live runs.
 Migration: rebuild `worship_docs`, `faults`, `live_runs` and the band tables so they hold a service
 type key; add the choir's service as a field. Tests: a third service has a live run, fault,
