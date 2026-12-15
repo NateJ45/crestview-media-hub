@@ -29,6 +29,9 @@
 	import type { Setup, SetupKey } from '#lib/rota-types.js';
 	import { serviceName, type Catalog } from '#lib/catalog.js';
 	import ServicesPlaces from './ServicesPlaces.svelte';
+	import RepeatFields from './RepeatFields.svelte';
+	import Repeats from './Repeats.svelte';
+	import type { RepeatView } from '#lib/server/repeats.js';
 
 	let {
 		setup,
@@ -36,6 +39,7 @@
 		canEdit,
 		canShare,
 		mine,
+		repeats = [],
 		flash,
 		swapWords,
 		adding = $bindable(false)
@@ -48,6 +52,8 @@
 		canShare: boolean;
 		/** Which teams' job numbers this person changes (jobs.av, jobs.creative). */
 		mine: Record<'av' | 'creative', boolean>;
+		/** The repeating special services still running. */
+		repeats?: RepeatView[];
 		flash: { ok?: boolean; message?: string } | null;
 		/** The swap date in the church's words ("Sun, Nov 29"), '' when none is set. */
 		swapWords: string;
@@ -112,6 +118,8 @@
 	let sName = $state('');
 	let sTimes = $state('');
 	let sType = $state('trad');
+	let sRule = $state('');
+	let sUntil = $state('');
 	let sProblem = $state<{ field?: string; message: string } | null>(null);
 	// Its own numbers, one stepper a job, filled from the service it starts from.
 	const TEAMS = { av: 'AV Team', creative: 'Creative' } as const;
@@ -211,10 +219,13 @@
 				title="Special services"
 				sem="specials"
 				tour="setup-specials"
-				state={setup.specials.length ? String(setup.specials.length) : undefined}
-				help="Christmas Eve, Easter and the like. Each one gets its own row on the Schedule."
-				pad={setup.specials.length ? 'rows' : 'body'}
+				state={setup.specials.length + repeats.length
+					? String(setup.specials.length + repeats.length)
+					: undefined}
+				help="Christmas Eve, a monthly evening and the like. Each date gets its own row on the Schedule."
+				pad={setup.specials.length || repeats.length ? 'rows' : 'body'}
 			>
+				{#if repeats.length}<Repeats {repeats} {canShare} />{/if}
 				{#if setup.specials.length}
 					<SplitList flush label="Special services">
 						{#each setup.specials as s (`${s.service}${s.when}${s.times}`)}
@@ -223,7 +234,7 @@
 							</SplitRow>
 						{/each}
 					</SplitList>
-				{:else}
+				{:else if !repeats.length}
 					<EmptyState title="No special services yet" icon="calendar" kind="first">
 						{#if canShare}
 							Add one and it shows on the Schedule with its jobs open.
@@ -369,11 +380,13 @@
 			subtitle="Adds a service to the Schedule, with its jobs open. Nobody is emailed."
 			side="right"
 			size="tall"
-			dirty={!!(sDate || sName || sTimes || sTouched)}
+			dirty={!!(sDate || sName || sTimes || sRule || sTouched)}
 			note={sBusy
 				? 'Adding'
 				: sReady
-					? 'It appears on the Schedule in a few seconds.'
+					? sRule
+						? 'The hub adds each date to the Schedule by itself.'
+						: 'It appears on the Schedule in a few seconds.'
 					: 'Pick a day and give it a name.'}
 		>
 			<form
@@ -386,7 +399,7 @@
 					return async ({ update, result }) => {
 						await update({ reset: false });
 						if (result.type === 'success') {
-							sDate = sName = sTimes = sPlace = sOther = '';
+							sDate = sName = sTimes = sPlace = sOther = sRule = sUntil = '';
 							adding = false;
 						}
 						if (result.type === 'failure') {
@@ -408,7 +421,7 @@
 						hint="Like Christmas Eve."
 					/>
 					<Field
-						label="Day"
+						label={sRule ? 'First day' : 'Day'}
 						id="sp-date"
 						name="date"
 						type="date"
@@ -424,6 +437,20 @@
 						error={sErr('times')}
 						hint="Like 7:00 pm, or 5:00 pm, 7:00 pm for two services. A Sunday needs one."
 					/>
+					<RepeatFields id="sp-repeat" start={sDate} bind:rule={sRule} until={sUntil} once yearly />
+					{#if sRule}
+						<div transition:expand>
+							<Field
+								label="Last day"
+								id="sp-until"
+								name="until"
+								type="date"
+								optional
+								bind:value={sUntil}
+								hint="Empty: it goes on."
+							/>
+						</div>
+					{/if}
 				</FieldGroup>
 				<FieldGroup label="On the rota">
 					<Field

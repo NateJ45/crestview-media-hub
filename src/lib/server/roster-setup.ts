@@ -338,6 +338,30 @@ export async function runServiceType(
 		}
 		sent = true;
 	}
+	// Which Sundays an added service is on, from a date on.
+	const rule = text(form, 'repeat');
+	if (rule && rule !== text(form, 'expected_repeat')) {
+		const r = await send(
+			deps,
+			by,
+			// setServiceType raised the version when it wrote.
+			{
+				action: 'setServiceRepeat',
+				by,
+				key,
+				version: shared ? version + 1 : version,
+				rule,
+				from: text(form, 'repeatFrom')
+			},
+			{ key, rule },
+			'This service'
+		);
+		if (!r.ok) {
+			if (sent) await refreshQuietly(deps);
+			return r;
+		}
+		sent = true;
+	}
 	if (!sent) return { ok: true, message: 'Nothing changed.' };
 	await refreshQuietly(deps);
 	return { ok: true, message: `Saved ${name}.` };
@@ -377,7 +401,8 @@ export async function runAddService(
 		placeId: text(form, 'place'),
 		streamed: form.has('streamed'),
 		from: text(form, 'from'),
-		counts: newCounts(form)
+		counts: newCounts(form),
+		...(text(form, 'repeat') ? { repeat: text(form, 'repeat') } : {})
 	};
 	const r = await send(deps, by, { action: 'addService', by, ...words }, words, 'This service');
 	if (!r.ok) return r;
@@ -495,6 +520,31 @@ export async function runAddSpecial(
 	if (name.length < 2) return bad('Add a name for the service.', 'name');
 	if (name.length > 40 || times.length > 80) return bad('That is too long.', 'name');
 	const counts = specialCounts(form);
+	const rule = text(form, 'repeat');
+	if (rule) {
+		const words = {
+			name,
+			type: type as 'trad' | 'cont',
+			from: date,
+			rule,
+			counts: counts ?? {},
+			...(times ? { times } : {}),
+			...(text(form, 'until') ? { until: text(form, 'until') } : {}),
+			...(place ? { place } : {}),
+			...(placeOther ? { placeOther } : {})
+		};
+		const made = await send(
+			deps,
+			by,
+			{ action: 'addRepeat', by, ...words },
+			words,
+			'Repeating service',
+			'name'
+		);
+		if (!made.ok) return made;
+		await refreshQuietly(deps);
+		return { ok: true, message: `${name} now repeats. Its dates are on the Schedule.` };
+	}
 	const r = await send(
 		deps,
 		by,
@@ -516,4 +566,39 @@ export async function runAddSpecial(
 	if (!r.ok) return r;
 	await refreshQuietly(deps);
 	return { ok: true, message: `${name} is on the Schedule for ${date}.` };
+}
+
+/** No more dates of a repeating special. */
+export async function runStopRepeat(
+	form: FormData,
+	by: string,
+	deps: RosterDeps
+): Promise<RosterOutcome> {
+	const id = text(form, 'id');
+	const version = Number(text(form, 'version'));
+	const name = text(form, 'name') || 'It';
+	const r = await send(deps, by, { action: 'stopRepeat', by, id, version }, { id }, 'This repeat');
+	if (!r.ok) return r;
+	await refreshQuietly(deps);
+	return { ok: true, message: `${name} no longer repeats.` };
+}
+
+/** Skip one special date, or bring it back. */
+export async function runSpecialOff(
+	form: FormData,
+	by: string,
+	deps: RosterDeps
+): Promise<RosterOutcome> {
+	const id = text(form, 'id');
+	const off = text(form, 'op') === 'off';
+	const r = await send(
+		deps,
+		by,
+		{ action: 'setSpecialOff', by, id, off },
+		{ id, off },
+		'This date'
+	);
+	if (!r.ok) return r;
+	await refreshQuietly(deps);
+	return { ok: true, message: off ? 'Taken off the Schedule.' : 'Back on the Schedule.' };
 }

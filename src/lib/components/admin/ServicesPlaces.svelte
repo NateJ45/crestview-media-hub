@@ -28,6 +28,7 @@
 	} from '#lib/catalog.js';
 	import type { Setup } from '#lib/rota-types.js';
 	import { serviceTime, timeWords } from '#lib/team.js';
+	import { ruleWords } from '#lib/repeat-rule.js';
 	import AddServiceSheet from './AddServiceSheet.svelte';
 	import ServiceTypeSheet from './ServiceTypeSheet.svelte';
 
@@ -62,7 +63,11 @@
 		const time = set || 'at no set time';
 		const room = nameOfPlace(t.placeId);
 		const where = room ? ` in the ${room}` : ', no place set';
-		return `Sundays ${time}${where}. ${t.streamed ? 'Livestreamed.' : 'Not livestreamed.'}`;
+		const often =
+			t.repeat && t.repeat !== 'weekly' && t.repeatFrom
+				? `${ruleWords(t.repeat, t.repeatFrom)},`
+				: 'Sundays';
+		return `${often} ${time}${where}. ${t.streamed ? 'Livestreamed.' : 'Not livestreamed.'}`;
 	}
 	/** "4 jobs, 4 people": what a new date of this type asks for. */
 	function needs(t: ServiceType) {

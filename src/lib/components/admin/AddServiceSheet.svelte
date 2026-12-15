@@ -14,6 +14,7 @@
 	} from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import type { Catalog } from '#lib/catalog.js';
+	import RepeatFields from './RepeatFields.svelte';
 
 	type Team = 'av' | 'creative';
 
@@ -46,6 +47,7 @@
 	let place = $state('');
 	let streamed = $state(false);
 	let from = $state(untrack(nextSunday));
+	let rule = $state('weekly');
 	let counts = $state<Record<string, number>>({});
 	let busy = $state(false);
 	let problem = $state<{ field?: string; message: string } | null>(null);
@@ -59,6 +61,7 @@
 			place = '';
 			streamed = false;
 			from = nextSunday();
+			rule = 'weekly';
 			counts = Object.fromEntries(teams.flatMap((t) => jobsOf(t).map((j) => [j.key, 0])));
 			problem = null;
 		});
@@ -81,11 +84,11 @@
 <Sheet
 	bind:open
 	title="Add a service"
-	subtitle="Every Sunday. Nobody is emailed."
+	subtitle="A regular Sunday service. Nobody is emailed."
 	side="right"
 	size="tall"
 	dirty={!!(name || time || people)}
-	note={busy ? 'Saving' : missing || `${people} ${people === 1 ? 'place' : 'places'} each Sunday.`}
+	note={busy ? 'Saving' : missing || `${people} ${people === 1 ? 'place' : 'places'} each time.`}
 >
 	<form
 		id="add-service-form"
@@ -140,6 +143,7 @@
 				bind:value={from}
 				hint="Earlier Sundays stay as they are."
 			/>
+			<RepeatFields id="new-service-repeat" start={from} bind:rule />
 		</FieldGroup>
 		{#each teams as team (team)}
 			<FieldGroup label={TITLES[team]}>

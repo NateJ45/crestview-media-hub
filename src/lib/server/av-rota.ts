@@ -22,7 +22,9 @@ import {
 	SERVICE_KEYS,
 	TYPE_JOB_MAX,
 	jobRecord,
-	type ServiceKey
+	type ServiceKey,
+	type TypeJob,
+	runsOn
 } from '#lib/catalog.js';
 import {
 	bySlot,
@@ -35,6 +37,8 @@ import {
 	trainingJobOf
 } from '#lib/slots.js';
 import { CATALOG_LIMITS, readCatalog, readTypeJobs } from './catalog.js';
+import { HELD_SQL, readRepeats, type RepeatRow } from './repeats.js';
+import { isDay, isRule, namedDay, planRepeat, ruleDates } from '#lib/repeat-rule.js';
 import {
 	NOT_NEEDED,
 	SERVICE_SLOT_KEYS,
@@ -56,6 +60,7 @@ import { pickList } from './creative-rota.js';
 import { listPeople, listTraining, todayIso } from './db.js';
 import type { HkPlan, HkState } from '#lib/rota-housekeeping.js';
 import { timeIn } from '#lib/special-services.js';
+import { endOfNextYear } from '#lib/rota-housekeeping.js';
 
 export const AV_AREAS = ['sundays', 'people', 'training', 'setup', 'specials'] as const;
 export type AvArea = (typeof AV_AREAS)[number];
@@ -716,6 +721,9 @@ export function isAvAction(a: Action): boolean {
 		case 'addRosterPerson':
 		case 'setSetupValue':
 		case 'addSpecialService':
+		case 'addRepeat':
+		case 'stopRepeat':
+		case 'setSpecialOff':
 		case 'setDraftCell':
 		case 'applyDraft':
 		case 'fillDraft':
@@ -814,6 +822,16 @@ async function guardedUpdate(
 /** A new row (with an 'added' history row), or false when the key is already there. A day's
  *  seats go in with it, in the same transaction. */
 async function insertRow(c: Ctx, area: AvArea, row: Row, keyCols: string[]): Promise<boolean> {
+	const [res] = await c.db.batch(rowStatements(c, area, row, keyCols));
+	if (!res.meta.changes) return false;
+	await c.db.batch([
+		historyRow(c, area, keyCols.map((k) => row[k]).join('|'), 'added', null, 'yes')
+	]);
+	return true;
+}
+
+/** The statements that add a row and its seats; the first one changes nothing if the key is there. */
+function rowStatements(c: Ctx, area: AvArea, row: Row, keyCols: string[]): D1PreparedStatement[] {
 	const a = AREAS[area];
 	const cols = [...keyCols, ...a.fields.filter((f) => f in row && !seatOf(area, f))];
 	const insert = c.db
@@ -835,12 +853,7 @@ async function insertRow(c: Ctx, area: AvArea, row: Row, keyCols: string[]): Pro
 				)
 				.bind(row.service_id, seatOf(area, f)!, row[f], c.at, c.by)
 		);
-	const [res] = await c.db.batch([insert, ...seats]);
-	if (!res.meta.changes) return false;
-	await c.db.batch([
-		historyRow(c, area, keyCols.map((k) => row[k]).join('|'), 'added', null, 'yes')
-	]);
-	return true;
+	return [insert, ...seats];
 }
 
 async function readOne(c: Ctx, sql: string, ...bind: string[]): Promise<Got> {
@@ -1280,11 +1293,11 @@ function borrowedSeats(list: Parameters<typeof openSeats>[0], type?: ServiceKey)
 }
 
 /** A special's own numbers laid over the type it starts from; a string says what is wrong. */
-async function specialSeats(
+async function specialList(
 	db: D1Database,
 	type: 'trad' | 'cont',
 	counts: Record<string, number>
-): Promise<Set<SlotKey> | string> {
+): Promise<TypeJob[] | string> {
 	const cat = await readCatalog(db);
 	const list = cat.typeJobs.filter((x) => x.type === type && !Object.hasOwn(counts, x.job));
 	for (const [key, need] of Object.entries(counts)) {
@@ -1294,9 +1307,41 @@ async function specialSeats(
 			return `${job.name} needs 0 to ${TYPE_JOB_MAX} people.`;
 		if (need) list.push({ type, job: key, need });
 	}
-	const open = openSeats(list, type);
-	return open.size ? open : 'Give it at least one job.';
+	return openSeats(list, type).size ? list : 'Give it at least one job.';
 }
+
+async function specialSeats(
+	db: D1Database,
+	type: 'trad' | 'cont',
+	counts: Record<string, number>
+): Promise<Set<SlotKey> | string> {
+	const list = await specialList(db, type, counts);
+	return typeof list === 'string' ? list : openSeats(list, type);
+}
+
+/** A special's own place: a saved one, or words typed once; a string says what is wrong. */
+async function specialPlace(
+	db: D1Database,
+	a: { place?: string; placeOther?: string }
+): Promise<{ id: string; other: string } | string> {
+	const place = { id: (a.place ?? '').trim(), other: (a.placeOther ?? '').trim() };
+	if (place.other.length > CATALOG_LIMITS.place) return 'Use a shorter place name.';
+	if (place.id) {
+		const saved = await db
+			.prepare(`SELECT id FROM places WHERE id = ? AND retired_at IS NULL`)
+			.bind(place.id)
+			.first();
+		if (!saved) return 'Pick a place from the list.';
+		place.other = '';
+	}
+	return place;
+}
+
+const timesOf = (times: string | undefined) =>
+	(times ?? '')
+		.split(',')
+		.map((t) => t.trim())
+		.filter(Boolean);
 
 /**
  * A special service: one new Schedule row per time, its own numbers open (or, with none, the jobs
@@ -1309,25 +1354,14 @@ async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpe
 		return invalid('A special service needs a date that is not past.');
 	if (!name || name.length > 60 || name.includes(','))
 		return invalid('A name with no comma, please.');
-	const times = (a.times ?? '')
-		.split(',')
-		.map((t) => t.trim())
-		.filter(Boolean);
+	const times = timesOf(a.times);
 	if (times.some((t) => !TIME.test(t))) return invalid('A time reads like 7 pm or 8:30 pm.');
 	if (new Date(`${a.date}T12:00:00Z`).getUTCDay() === 0 && !times.length)
 		return invalid('A Sunday special needs a time.');
 	if (a.type !== undefined && a.type !== 'trad' && a.type !== 'cont')
 		return invalid('Pick a service type from the list.');
-	const place = { id: (a.place ?? '').trim(), other: (a.placeOther ?? '').trim() };
-	if (place.other.length > CATALOG_LIMITS.place) return invalid('Use a shorter place name.');
-	if (place.id) {
-		const saved = await c.db
-			.prepare(`SELECT id FROM places WHERE id = ? AND retired_at IS NULL`)
-			.bind(place.id)
-			.first();
-		if (!saved) return invalid('Pick a place from the list.');
-		place.other = '';
-	}
+	const place = await specialPlace(c.db, a);
+	if (typeof place === 'string') return invalid(place);
 	const { results } = await c.db
 		.prepare(`SELECT service_id, note FROM av_sundays WHERE date = ?`)
 		.bind(a.date)
@@ -1349,6 +1383,210 @@ async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpe
 		ids.add(id);
 		notes.add(note);
 	}
+	return ok();
+}
+
+/** How many repeating specials may run at once. */
+const REPEATS_MAX = 40;
+
+/**
+ * Put a repeat's dates on the Schedule in one transaction: each row with its places open, its
+ * history row, and the note that this date is made (so taken off, it is never made again).
+ * `before` runs in the same transaction.
+ */
+async function writeRepeatDates(
+	c: Ctx,
+	repeat: Pick<RepeatRow, 'id' | 'type' | 'counts' | 'placeId' | 'placeOther'>,
+	dates: { date: string; note: string }[],
+	before: D1PreparedStatement[] = []
+): Promise<number> {
+	const { results } = await c.db
+		.prepare(`SELECT service_id FROM av_sundays WHERE date IN (SELECT value FROM json_each(?1))`)
+		.bind(JSON.stringify(dates.map((d) => d.date)))
+		.all<{ service_id: string }>();
+	const ids = new Set(results.map((r) => r.service_id));
+	const open = openSeats(
+		Object.entries(repeat.counts).map(([job, need]) => ({ type: repeat.type, job, need })),
+		repeat.type
+	);
+	const statements = [...before];
+	for (const { date, note } of dates) {
+		let n = 1;
+		let id = date;
+		while (ids.has(id)) id = `${date}#${++n}`;
+		ids.add(id);
+		const row = newSunday(id, date, note, open, {
+			id: repeat.placeId,
+			other: repeat.placeOther
+		});
+		statements.push(
+			...rowStatements(c, 'sundays', row, ['service_id']),
+			historyRow(c, 'sundays', id, 'added', null, 'yes'),
+			c.db
+				.prepare(`INSERT INTO repeat_dates (repeat_id, on_date, service_id) VALUES (?1, ?2, ?3)`)
+				.bind(repeat.id, date, id)
+		);
+	}
+	if (statements.length) await c.db.batch(statements);
+	return dates.length;
+}
+
+async function addRepeatHub(c: Ctx, a: Extract<Action, { action: 'addRepeat' }>) {
+	const name = String(a.name ?? '').trim();
+	if (!name || name.length > 40 || name.includes(','))
+		return invalid('A name with no comma, please.');
+	if (a.type !== 'trad' && a.type !== 'cont') return invalid('Pick a service type from the list.');
+	if (!isRule(a.rule)) return invalid('Pick how often it is.');
+	if (!isDay(a.from) || a.from < c.today) return invalid('Start it on a date that is not past.');
+	if (a.rule.startsWith('yearly:') && namedDay(a.from) !== a.rule.slice(7))
+		return invalid(`${a.from} is not ${a.rule.slice(7)}.`);
+	const until = a.until ?? '';
+	if (until && (!isDay(until) || until < a.from))
+		return invalid('The last date comes after the first.');
+	const times = timesOf(a.times);
+	if (times.length > 4 || times.some((t) => !TIME.test(t)))
+		return invalid('A time reads like 7 pm or 8:30 pm.');
+	const end = endOfNextYear(c.today);
+	const sunday = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay() === 0;
+	if (!times.length && ruleDates(a.rule, a.from, a.from, end, until).some(sunday))
+		return invalid('A Sunday special needs a time.');
+	const place = await specialPlace(c.db, a);
+	if (typeof place === 'string') return invalid(place);
+	const list = await specialList(c.db, a.type, a.counts ?? {});
+	if (typeof list === 'string') return invalid(list);
+	const running = await readRepeats(c.db);
+	if (running.length >= REPEATS_MAX) return invalid('That is a lot of repeating services.');
+	if (running.some((r) => r.name.toLowerCase() === name.toLowerCase() && r.rule === a.rule))
+		return invalid('That one already repeats like this.');
+	const repeat = {
+		id: `rep${crypto.randomUUID().replaceAll('-', '').slice(0, 10)}`,
+		name,
+		type: a.type,
+		times: times.join(', '),
+		placeId: place.id,
+		placeOther: place.other,
+		counts: Object.fromEntries(list.map((x) => [x.job, x.need])),
+		rule: a.rule,
+		start: a.from,
+		until,
+		made: []
+	};
+	const taken = await takenNotes(c.db, a.from);
+	await writeRepeatDates(c, repeat, planRepeat(repeat, taken, c.today, end), [
+		c.db
+			.prepare(
+				`INSERT INTO repeats (id, name, type, times, place_id, place_other, counts, rule,
+				   starts_on, until_on, changed_at, changed_by)
+				 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`
+			)
+			.bind(
+				repeat.id,
+				repeat.name,
+				repeat.type,
+				repeat.times,
+				repeat.placeId,
+				repeat.placeOther,
+				JSON.stringify(repeat.counts),
+				repeat.rule,
+				repeat.start,
+				repeat.until,
+				c.at,
+				c.by
+			)
+	]);
+	return ok();
+}
+
+/** `date|note` of every row from a day on, taken-off ones included. */
+async function takenNotes(db: D1Database, from: string): Promise<Set<string>> {
+	const { results } = await db
+		.prepare(`SELECT date, note FROM av_sundays WHERE date >= ?1`)
+		.bind(from)
+		.all<{ date: string; note: string }>();
+	return new Set(results.map((r) => `${r.date}|${r.note.toLowerCase()}`));
+}
+
+/** Take rows off the Schedule, each with a history row; the caller has checked nobody is on them. */
+function takeOff(c: Ctx, ids: string[]): D1PreparedStatement[] {
+	if (!ids.length) return [];
+	return [
+		c.db
+			.prepare(
+				`UPDATE av_sundays SET archived_at = ?2, version = version + 1, changed_at = ?2,
+				   changed_by = ?3
+				 WHERE archived_at IS NULL AND service_id IN (SELECT value FROM json_each(?1))`
+			)
+			.bind(JSON.stringify(ids), c.at, c.by),
+		...ids.map((id) => historyRow(c, 'sundays', id, 'archived', null, 'yes'))
+	];
+}
+
+/** Which of these rows someone is on. */
+async function heldRows(db: D1Database, ids: string[]): Promise<Set<string>> {
+	const { results } = await db
+		.prepare(HELD_SQL)
+		.bind(JSON.stringify(ids))
+		.all<{ service_id: string }>();
+	return new Set(results.map((r) => r.service_id));
+}
+
+/** No more dates: later ones with nobody on them come off, the rest stay. */
+async function stopRepeatHub(c: Ctx, a: Extract<Action, { action: 'stopRepeat' }>) {
+	const got = await c.db
+		.prepare(`SELECT version, stopped_at FROM repeats WHERE id = ?1`)
+		.bind(a.id)
+		.first<{ version: number; stopped_at: string | null }>();
+	if (!got) return notFound('That repeat is not in the hub.');
+	if (got.stopped_at) return ok();
+	if (got.version !== a.version) return stale(a.id);
+	const { results } = await c.db
+		.prepare(
+			`SELECT d.service_id FROM repeat_dates r JOIN av_sundays d ON d.service_id = r.service_id
+			 WHERE r.repeat_id = ?1 AND d.date >= ?2 AND d.archived_at IS NULL`
+		)
+		.bind(a.id, c.today)
+		.all<{ service_id: string }>();
+	const ids = results.map((r) => r.service_id);
+	const held = await heldRows(c.db, ids);
+	await c.db.batch([
+		c.db
+			.prepare(
+				`UPDATE repeats SET stopped_at = ?2, version = version + 1, changed_at = ?2,
+				   changed_by = ?3 WHERE id = ?1`
+			)
+			.bind(a.id, c.at, c.by),
+		...takeOff(
+			c,
+			ids.filter((id) => !held.has(id))
+		)
+	]);
+	return ok();
+}
+
+/** Skip one special date (refused while anyone is on it), or bring it back. */
+async function setSpecialOffHub(c: Ctx, a: Extract<Action, { action: 'setSpecialOff' }>) {
+	const row = await c.db
+		.prepare(`SELECT date, special, archived_at FROM av_sundays WHERE service_id = ?1`)
+		.bind(a.id)
+		.first<{ date: string; special: string | number; archived_at: string | null }>();
+	if (!row) return notFound('That date is not on the Schedule.');
+	if (String(row.special) !== '1' || row.date < c.today)
+		return invalid('Only a special service still to come can be taken off.');
+	if ((row.archived_at != null) === a.off) return ok();
+	if (!a.off) {
+		await c.db.batch([
+			c.db
+				.prepare(
+					`UPDATE av_sundays SET archived_at = NULL, version = version + 1, changed_at = ?2,
+					   changed_by = ?3 WHERE service_id = ?1`
+				)
+				.bind(a.id, c.at, c.by),
+			historyRow(c, 'sundays', a.id, 'archived', 'yes', 'no')
+		]);
+		return ok();
+	}
+	if ((await heldRows(c.db, [a.id])).size) return invalid('Someone is on it. Take them off first.');
+	await c.db.batch(takeOff(c, [a.id]));
 	return ok();
 }
 
@@ -1723,6 +1961,12 @@ export async function hubAvAction(
 				return await setSetupValueHub(c, a);
 			case 'addSpecialService':
 				return await addSpecialServiceHub(c, a);
+			case 'addRepeat':
+				return await addRepeatHub(c, a);
+			case 'stopRepeat':
+				return await stopRepeatHub(c, a);
+			case 'setSpecialOff':
+				return await setSpecialOffHub(c, a);
 			case 'setDraftCell':
 				return await setDraftCellHub(c, a);
 			case 'applyDraft':
@@ -1789,6 +2033,7 @@ export async function readAvHousekeeping(db: D1Database): Promise<HkState> {
 		trainingNames: trained.results.map((r) => r.name),
 		marks,
 		specials: state.specials.map((s) => ({ name: s.service, when: s.when_text, times: s.times })),
+		repeats: await readRepeats(db),
 		serviceNames: [state.setup.get('service1Name') ?? '', state.setup.get('service2Name') ?? '']
 	};
 }
@@ -1831,11 +2076,24 @@ export async function applyHousekeeping(
 
 	// Read once, and only when a date is to be made.
 	let typeJobs: ReturnType<typeof readTypeJobs> | undefined;
-	const open = async (type?: ServiceKey) => openSeats(await (typeJobs ??= readTypeJobs(db)), type);
+	// An ordinary Sunday opens every service whose repeat rule has it.
+	let types: ReturnType<typeof readCatalog> | undefined;
+	const open = async (date: string) => {
+		const list = await (typeJobs ??= readTypeJobs(db));
+		const { types: all } = await (types ??= readCatalog(db));
+		return openSeats(
+			list.filter((x) =>
+				runsOn(
+					all.find((t) => t.key === x.type),
+					date
+				)
+			)
+		);
+	};
 	const addDate = (row: Row) => insertRow(c, 'sundays', row, ['service_id']);
 	for (const date of plan.sundays)
 		await step('sundays', async () => {
-			return addDate(newSunday(date, date, '', await open()));
+			return addDate(newSunday(date, date, '', await open(date)));
 		});
 	// Before any special row is added: the rows to fill are ones that were already there.
 	for (const t of plan.times)
@@ -1846,7 +2104,19 @@ export async function applyHousekeeping(
 				note: t.note
 			});
 		});
-	for (const s of plan.specials)
+	// Repeating specials, a repeat at a time (each its own places and numbers).
+	const repeats = plan.specials.some((s) => s.repeat) ? await readRepeats(db) : [];
+	for (const repeat of repeats) {
+		const dates = plan.specials.filter((s) => s.repeat === repeat.id);
+		if (!dates.length) continue;
+		try {
+			written.specials += await writeRepeatDates(c, repeat, dates);
+		} catch (e) {
+			failed++;
+			console.error('[housekeeping] repeat write failed', (e as Error).message);
+		}
+	}
+	for (const s of plan.specials.filter((x) => !x.repeat))
 		await step('specials', async () => {
 			const { results } = await db
 				.prepare(`SELECT service_id, note FROM av_sundays WHERE date = ?`)
