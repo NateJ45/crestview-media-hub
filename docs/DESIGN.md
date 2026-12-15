@@ -1789,6 +1789,14 @@ where each row opens its own sheet; retire instead of delete, with "Bring back")
   one sheet: name, start time, place, livestreamed, first Sunday, then each of your teams' jobs as
   steppers; the note says what is missing or "n places each Sunday". Stopped services fold into
   rows under the list with "Bring back".
+- **How often** (`admin/RepeatFields`, in "Add a service", a service's sheet and "Add a special
+  service"): a select of sentences read from the first date ("Every other Sunday", "Every year on
+  Good Friday"), week chips only for "Some weeks of the month", and one line under it with the
+  next three dates and how many there are. Never a custom-rule builder or single-letter weekdays.
+- **Repeating specials** (`admin/Repeats`): a `ListRow` each above the yearly list (name, rule,
+  time, next date). Its sheet: the facts, the coming dates with "Skip" or "Bring back", and
+  "Stop repeating" behind a `ConfirmSheet` that says how many dates come off and how many with
+  people stay.
 - **Places** (`SplitList` rows): move up, move down and edit buttons (44px on touch, never drag
   alone). Places no longer used fold under "No longer used (n)" with "Bring back"; "Stop using
   this place" sits in the place's sheet, disabled with the reason while a service meets there.

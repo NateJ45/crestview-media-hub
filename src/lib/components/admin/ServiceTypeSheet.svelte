@@ -16,6 +16,8 @@
 		Switch
 	} from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
+	import { expand } from '#lib/motion.js';
+	import RepeatFields from './RepeatFields.svelte';
 	import {
 		ADDED_SERVICE_KEY,
 		needOf,
@@ -57,6 +59,8 @@
 		streamed: boolean;
 		/** `HH:MM` for a time field; '' for the first two, whose times are in Setup. */
 		time: string;
+		/** Which Sundays (an added service only). */
+		repeat: string;
 		counts: Record<string, number>;
 	}
 	const saved = (): Values => {
@@ -66,6 +70,7 @@
 			place: t.placeId,
 			streamed: t.streamed,
 			time: t.time.padStart(t.time ? 5 : 0, '0'),
+			repeat: t.repeat ?? 'weekly',
 			counts: Object.fromEntries(
 				counted().map((j) => [j.key, needOf(catalog.typeJobs, t.key, j.key)])
 			)
@@ -77,11 +82,22 @@
 	let draft = $state<Values>(untrack(saved));
 	let version = $state(untrack(() => savedType().version));
 	let busy = $state(false);
+	/** The first Sunday a changed rule counts from. */
+	let repeatFrom = $state(untrack(nextSunday));
 	const added = $derived(ADDED_SERVICE_KEY.test(type));
 	let problem = $state<{ field?: string; message: string } | null>(null);
 	const err = (f: string) => (problem?.field === f ? problem.message : null);
 
+	/** The next Sunday, today included, on the church's calendar. */
+	function nextSunday(): string {
+		const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+		const d = new Date(`${today}T12:00:00Z`);
+		d.setUTCDate(d.getUTCDate() + ((7 - d.getUTCDay()) % 7));
+		return d.toISOString().slice(0, 10);
+	}
+
 	function reset() {
+		repeatFrom = nextSunday();
 		was = saved();
 		draft = saved();
 		version = savedType().version;
@@ -97,6 +113,7 @@
 		if (draft.place === was.place) draft.place = now.place;
 		if (draft.streamed === was.streamed) draft.streamed = now.streamed;
 		if (draft.time === was.time) draft.time = now.time;
+		if (draft.repeat === was.repeat) draft.repeat = now.repeat;
 		for (const [key, n] of Object.entries(now.counts)) {
 			if (draft.counts[key] === was.counts[key]) draft.counts[key] = n;
 		}
@@ -109,6 +126,7 @@
 			draft.name !== was.name && `Name from ${was.name} to ${draft.name || 'nothing'}.`,
 			draft.place !== was.place && 'Usual place changed.',
 			draft.time !== was.time && 'Start time changed.',
+			draft.repeat !== was.repeat && 'How often changed.',
 			draft.streamed !== was.streamed &&
 				(draft.streamed ? 'Now livestreamed.' : 'No longer livestreamed.'),
 			...catalog.jobs.map(
@@ -157,7 +175,7 @@
 				expected_name: was.name,
 				expected_place: was.place,
 				expected_streamed: was.streamed ? '1' : '0',
-				...(added ? { expected_time: was.time } : {})
+				...(added ? { expected_time: was.time, expected_repeat: was.repeat } : {})
 			}}
 		/>
 		{#if problem && problem.field !== 'name'}<Notice bad>{problem.message}</Notice>{/if}
@@ -177,6 +195,19 @@
 				/>
 				{#if added}
 					<Field label="Starts" id="type-time" name="time" type="time" bind:value={draft.time} />
+					<RepeatFields id="type-repeat" start={repeatFrom} bind:rule={draft.repeat} />
+					{#if draft.repeat !== was.repeat}
+						<div transition:expand>
+							<Field
+								label="From"
+								id="type-repeat-from"
+								name="repeatFrom"
+								type="date"
+								bind:value={repeatFrom}
+								hint="Earlier Sundays stay as they are."
+							/>
+						</div>
+					{/if}
 				{/if}
 				<Field
 					label="Usual place"

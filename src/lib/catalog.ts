@@ -7,6 +7,7 @@
 // One copy is current at a time: the server sets it for each request (hooks.server.ts) and the
 // root layout sets it in the browser. It is the same for everyone (church settings, no person's
 // own rows), so a module variable is safe.
+import { ruleHas, type RepeatRule } from './repeat-rule.js';
 import type { ServiceSlotKey } from './rota-types.js';
 import type { ServiceName } from './team.js';
 
@@ -42,6 +43,10 @@ export interface ServiceType {
 	streamed: boolean;
 	/** An added service's start time (`hubTime`); '' for the first two, whose times are in Setup. */
 	time: string;
+	/** Which Sundays an added service is on (`repeat-rule.ts`); the first two are weekly. */
+	repeat?: RepeatRule;
+	/** The first Sunday that rule counts from; '' for every Sunday it has been on. */
+	repeatFrom?: string;
 	retired: boolean;
 	version: number;
 }
@@ -131,6 +136,14 @@ export const slotFor = (type: ServiceKey, job: string): ServiceSlotKey | null =>
 	const old = type === 'trad' || type === 'cont' ? TYPE_SLOTS[type] : null;
 	return old && Object.hasOwn(old, job) ? old[job] : null;
 };
+
+/** Whether a service's repeat rule puts it on a Sunday. */
+export function runsOn(type: ServiceType | undefined, date: string): boolean {
+	if (!type) return true;
+	const rule = type.repeat ?? 'weekly';
+	if (!type.repeatFrom) return true;
+	return ruleHas(rule, type.repeatFrom, date);
+}
 
 export const needOf = (list: readonly TypeJob[], type: ServiceKey, job: string): number =>
 	list.find((x) => x.type === type && x.job === job)?.need ?? 0;

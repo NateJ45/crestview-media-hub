@@ -7,6 +7,7 @@ import { fits } from '#lib/rota-draft.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { NOT_NEEDED, type Person, type ServiceSlotKey, type SlotKey } from '#lib/rota-types.js';
 import { serviceSlots, trainingJobOf } from '#lib/slots.js';
+import { planRepeat, type RepeatSpec } from '#lib/repeat-rule.js';
 import { planSpecials, timeIn, type YearlySpecial } from '#lib/special-services.js';
 
 export interface HkSunday {
@@ -39,13 +40,15 @@ export interface HkState {
 	/** `${full}|${job}` to the mark. */
 	marks: Map<string, string>;
 	specials: YearlySpecial[];
+	/** The repeating specials still running. */
+	repeats?: RepeatSpec[];
 	serviceNames: [string, string];
 }
 
 export interface HkPlan {
 	/** Ordinary Sundays to add. */
 	sundays: string[];
-	specials: { date: string; note: string; service: 0 | 1 }[];
+	specials: { date: string; note: string; service: 0 | 1; repeat?: string }[];
 	/** "Time to be confirmed" rows to give a time. */
 	times: { id: string; date: string; note: string }[];
 	/** Rota names whose last Sunday has passed. */
@@ -107,6 +110,16 @@ export function planHousekeeping(state: HkState, today: string): HkPlan {
 			return false;
 		})
 		.sort((a, b) => a.date.localeCompare(b.date));
+	// Repeating specials: nothing already on the Schedule (or taken off it) is made twice.
+	const taken = new Set(
+		[...state.sundays, ...specials].map((r) => `${r.date}|${r.note.toLowerCase()}`)
+	);
+	const repeated: HkPlan['specials'] = [];
+	for (const r of state.repeats ?? [])
+		for (const d of planRepeat(r, taken, today, endOfNextYear(today))) {
+			taken.add(`${d.date}|${d.note.toLowerCase()}`);
+			repeated.push({ ...d, service: 0, repeat: r.id });
+		}
 	const times = plan.fill.map((f) => ({
 		id: rows[f.index].id,
 		date: rows[f.index].date,
@@ -171,7 +184,7 @@ export function planHousekeeping(state: HkState, today: string): HkPlan {
 
 	return {
 		sundays,
-		specials,
+		specials: [...specials, ...repeated].sort((a, b) => a.date.localeCompare(b.date)),
 		times,
 		leavers: [...gone],
 		training,

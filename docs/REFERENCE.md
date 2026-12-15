@@ -606,7 +606,7 @@ Each service is a type with its own jobs and how many people each needs. Rota se
 
 ### A service added in the hub (step 6, 2026-12-14)
 
-Rota setup, "Service types", **Add a service** (any leader with their team's `jobs.*`): name, start time, usual place, livestreamed, the first Sunday, and how many of each job. It repeats every Sunday; other repeats are step 7.
+Rota setup, "Service types", **Add a service** (any leader with their team's `jobs.*`): name, start time, usual place, livestreamed, the first Sunday, and how many of each job. It is on every Sunday unless its "How often" says otherwise ("Repeating services" below).
 
 - **Key and stored word:** `svc` and six hex digits (`svc1a2b3c`). That key is what stored rows call the service (the first two are still `Traditional` and `Contemporary`), so renaming changes nothing stored: seat keys (`svc1a2b3c:sound:1`), calendar UIDs, crew room ids.
 - **Writes:** `addService` through `callAction` (`server/catalog.ts`): the `service_types` row (with `time`, migration 0226), its `type_jobs`, and one empty seat per job on every ordinary Sunday from the first one. Weekly housekeeping's new Sundays open them like any type.
@@ -615,6 +615,20 @@ Rota setup, "Service types", **Add a service** (any leader with their team's `jo
 - **Stopping:** `retireService` hides its empty seats on later Sundays and is refused while anyone is on it then. "Bring back" opens them again. Past Sundays keep it.
 - **Band:** each Sunday that has it gets a band row (kind `special`, key `<date id>:special-<type key>`), no band needed until a leader says so.
 - **Not yet:** live Sunday runs, gear faults by service, the order of service and worship documents, the song log and the built-in checklists know only the first two.
+
+### Repeating services (step 7, 2026-12-14)
+
+A service can come round on a rule and the hub adds the dates itself, as it already adds every Sunday.
+
+- **The rules** (`src/lib/repeat-rule.ts`, pure): `weekly`, `fortnightly`, `monthly:<weeks>` (`1` to `4` and `last`, on the first date's weekday), `yearly` (same month and day) and `yearly:<named day>` (the days of `special-services.ts`, so Easter days move). The weekday and the alternate weeks are read from the first date; no rule stores them. `ruleWords` writes the sentence people see.
+- **A regular service** (one added in the hub): its sheet and "Add a service" have **How often** (every Sunday, every other Sunday, some weeks of the month). Stored in `service_types.repeat_rule` and `repeat_from` (migration 0227). Which Sundays it is on is still only its seats: `addService` and the Monday job open seats on the Sundays `runsOn` says. The first two services are every Sunday and have no rule.
+- **Changing a regular service's rule** (`setServiceRepeat`, "From" a date): Sundays it newly has open its places; Sundays it no longer has mark their empty places `—`. Refused while anyone is on one of those, naming the dates. Earlier Sundays never change.
+- **A repeating special** ("Add a special service", "How often"; `addRepeat`): a row in `repeats` (name, the service it starts from, times, place, numbers, rule, first and last day) and one ordinary special row per date to 31 December of next year, "Name, 7:00 pm", with its places open. So every screen, email and calendar treats it as any special. A Sunday date needs a time.
+- **Never twice:** `repeat_dates` notes every date a repeat has made, and a row with the same words already on that date (from the old yearly list, or by hand) is left alone. A date taken off stays off.
+- **Topping up:** the Monday housekeeping job plans each running repeat (`planRepeat`) with the specials, and its card and email count them.
+- **Rota setup** lists the running repeats above the yearly list. A row opens the coming dates: **Skip** (`setSpecialOff`, refused while anyone is on it; "Bring back" undoes it) and **Stop repeating** (`stopRepeat`, asked first: later dates with nobody on them come off, the rest stay). Nothing is deleted.
+- **Who:** every write is `services.edit` (any leader) through `callAction`; `repeats` and `repeat_dates` hold no person's rows.
+- **Not yet:** changing a running repeat's time, place or numbers (stop it and add it again, or change each date on the Schedule).
 
 ## Seats (2026-12-14, `docs/FLEXIBLE-SERVICES-PLAN.md` step 5)
 

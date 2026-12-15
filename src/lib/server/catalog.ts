@@ -11,6 +11,7 @@ import {
 	jobNamed,
 	needOf,
 	onSundayRota,
+	runsOn,
 	setCatalog,
 	type Catalog,
 	type Job,
@@ -21,6 +22,7 @@ import {
 	type ServiceType,
 	type TypeJob
 } from '#lib/catalog.js';
+import { isDay, isRule, ruleHas } from '#lib/repeat-rule.js';
 import type { Action, ActionResult } from '#lib/rota-types.js';
 import { slotKeyFor } from '#lib/slots.js';
 
@@ -75,6 +77,8 @@ export async function readCatalog(db: D1Database): Promise<Catalog> {
 			placeId: text(r.place_id),
 			streamed: Number(r.streamed) === 1,
 			time: text(r.time),
+			repeat: text(r.repeat_rule) || 'weekly',
+			repeatFrom: text(r.repeat_from),
 			retired: r.retired_at != null,
 			version: Number(r.version)
 		})),
@@ -114,6 +118,7 @@ type CatalogAction = Extract<
 			| 'retirePlace'
 			| 'setServiceType'
 			| 'addService'
+			| 'setServiceRepeat'
 			| 'retireService'
 			| 'setTypeJobs'
 			| 'addJob'
@@ -129,6 +134,7 @@ const ACTIONS = new Set([
 	'retirePlace',
 	'setServiceType',
 	'addService',
+	'setServiceRepeat',
 	'retireService',
 	'setTypeJobs',
 	'addJob',
@@ -331,18 +337,117 @@ const churchDay = (at: string) =>
 	new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 
 /** The ordinary Sundays on the rota from a date (never a past one). */
-const SUNDAYS_FROM = `SELECT service_id FROM av_sundays
-	WHERE special = 0 AND archived_at IS NULL AND date >= ?1`;
+async function sundaysFrom(c: Ctx, from: string): Promise<{ id: string; date: string }[]> {
+	const { results } = await c.db
+		.prepare(
+			`SELECT service_id AS id, date FROM av_sundays
+			 WHERE special = 0 AND archived_at IS NULL AND date >= ?1 ORDER BY date`
+		)
+		.bind(from)
+		.all<{ id: string; date: string }>();
+	return results;
+}
 
-/** One empty seat of a service on every ordinary Sunday from `from`; a seat already there stays. */
-function openSeat(c: Ctx, slot: string, from: string) {
+/** One empty seat of a service on each of these Sundays; a seat already there stays. */
+function openSeat(c: Ctx, slot: string, ids: string[]) {
 	return c.db
 		.prepare(
 			`INSERT INTO assignments (service_id, slot, person, changed_at, changed_by)
-			 SELECT service_id, ?2, '', ?3, ?4 FROM (${SUNDAYS_FROM}) WHERE true
+			 SELECT value, ?2, '', ?3, ?4 FROM json_each(?1) WHERE true
 			 ON CONFLICT (service_id, slot) DO NOTHING`
 		)
-		.bind(from, slot, c.at, c.by);
+		.bind(JSON.stringify(ids), slot, c.at, c.by);
+}
+
+/** The Sunday on or after a day. */
+function sundayFrom(day: string): string {
+	const d = new Date(`${day}T12:00:00Z`);
+	d.setUTCDate(d.getUTCDate() + ((7 - d.getUTCDay()) % 7));
+	return d.toISOString().slice(0, 10);
+}
+
+/** A regular service's rule: every week, every other week, or some Sundays of the month. */
+const sundayRule = (rule: string): boolean => isRule(rule) && !rule.startsWith('yearly');
+
+/** The seats a service's own numbers ask for. */
+const typeSeats = (cat: Catalog, key: ServiceKey) =>
+	cat.typeJobs
+		.filter((x) => x.type === key)
+		.flatMap((x) => Array.from({ length: x.need }, (_, i) => slotKeyFor(key, x.job, i + 1)));
+
+/**
+ * Which Sundays an added service is on, from a date: Sundays it newly has open their places,
+ * Sundays it no longer has lose their empty ones. Refused while anyone is on one of those, so
+ * nobody is dropped without knowing. Earlier Sundays never change.
+ */
+async function setServiceRepeat(
+	c: Ctx,
+	cat: Catalog,
+	a: Extract<Action, { action: 'setServiceRepeat' }>
+): Promise<ActionResult> {
+	const t = cat.types.find((x) => x.key === a.key);
+	if (!t || !ADDED_SERVICE_KEY.test(t.key) || t.retired)
+		return gone('That service is every Sunday.');
+	if (a.version !== t.version) return stale(t.name);
+	if (!sundayRule(a.rule)) return invalid('Pick how often it is.');
+	const today = churchDay(c.at);
+	if (!isDay(a.from) || a.from < today) return invalid('Start it on a date that is not past.');
+	const start = sundayFrom(a.from);
+	const rows = await sundaysFrom(c, start);
+	// Every Sunday it has a place on now, from that date.
+	const { results } = await c.db
+		.prepare(
+			`SELECT d.service_id AS id, d.date, max(a.person NOT IN ('', '—')) AS held
+			 FROM assignments a JOIN av_sundays d ON d.service_id = a.service_id
+			 WHERE d.special = 0 AND d.archived_at IS NULL AND d.date >= ?1 AND a.slot LIKE ?2
+			   AND a.person != '—' GROUP BY d.service_id`
+		)
+		.bind(start, `${t.key}:%`)
+		.all<{ id: string; date: string; held: number }>();
+	const has = new Map(results.map((r) => [r.id, r]));
+	const wanted = rows.filter((r) => ruleHas(a.rule, start, r.date));
+	const keep = new Set(wanted.map((r) => r.id));
+	const dropped = results.filter((r) => !keep.has(r.id));
+	const held = dropped.filter((r) => r.held);
+	if (held.length)
+		return invalid(
+			`People are on it on ${held
+				.map((r) => r.date)
+				.sort()
+				.slice(0, 4)
+				.join(', ')}. Take them off first.`
+		);
+	const opened = wanted.filter((r) => !has.has(r.id)).map((r) => r.id);
+	const seats = typeSeats(cat, t.key);
+	const res = await c.db
+		.prepare(
+			`UPDATE service_types SET repeat_rule = ?1, repeat_from = ?2, version = version + 1,
+			   changed_at = ?3, changed_by = ?4 WHERE key = ?5 AND version = ?6`
+		)
+		.bind(a.rule, start, c.at, c.by, t.key, t.version)
+		.run();
+	if (!res.meta.changes) return stale(t.name);
+	await c.db.batch([
+		// Off: empty places are marked not needed. On again: they open.
+		c.db
+			.prepare(
+				`UPDATE assignments SET person = '—', version = version + 1, changed_at = ?3,
+				   changed_by = ?4
+				 WHERE person = '' AND slot LIKE ?2 AND service_id IN (SELECT value FROM json_each(?1))`
+			)
+			.bind(JSON.stringify(dropped.map((r) => r.id)), `${t.key}:%`, c.at, c.by),
+		c.db
+			.prepare(
+				`UPDATE assignments SET person = '', version = version + 1, changed_at = ?3,
+				   changed_by = ?4
+				 WHERE person = '—' AND slot IN (SELECT value FROM json_each(?2))
+				   AND service_id IN (SELECT value FROM json_each(?1))`
+			)
+			.bind(JSON.stringify(opened), JSON.stringify(seats), c.at, c.by),
+		...seats.map((slot) => openSeat(c, slot, opened)),
+		history(c, 'types', t.key, 'repeat', t.repeat ?? 'weekly', `${a.rule}, from ${start}`)
+	]);
+	return ok();
 }
 
 async function addService(
@@ -371,16 +476,22 @@ async function addService(
 		if (need) counts.push([key, need]);
 	}
 	if (!counts.length) return invalid('Give it at least one job.');
+	const rule = a.repeat || 'weekly';
+	if (!sundayRule(rule)) return invalid('Pick how often it is.');
+	const start = sundayFrom(a.from);
+	const dates = (await sundaysFrom(c, start))
+		.filter((r) => ruleHas(rule, start, r.date))
+		.map((r) => r.id);
 	const key = newServiceKey();
 	await c.db.batch([
 		c.db
 			.prepare(
 				`INSERT INTO service_types (key, name, place_id, streamed, time, sort, changed_at,
-				   changed_by)
+				   changed_by, repeat_rule, repeat_from)
 				 VALUES (?1, ?2, ?3, ?4, ?5, (SELECT ifnull(max(sort), -1) + 1 FROM service_types),
-				   ?6, ?7)`
+				   ?6, ?7, ?8, ?9)`
 			)
-			.bind(key, name, a.placeId, a.streamed ? 1 : 0, time, c.at, c.by),
+			.bind(key, name, a.placeId, a.streamed ? 1 : 0, time, c.at, c.by, rule, start),
 		...counts.map(([job, need], sort) =>
 			c.db
 				.prepare(
@@ -390,7 +501,7 @@ async function addService(
 				.bind(key, job, need, sort, c.at, c.by)
 		),
 		...counts.flatMap(([job, need]) =>
-			Array.from({ length: need }, (_, i) => openSeat(c, slotKeyFor(key, job, i + 1), a.from))
+			Array.from({ length: need }, (_, i) => openSeat(c, slotKeyFor(key, job, i + 1), dates))
 		),
 		history(c, 'types', key, 'added', null, `${name}, from ${a.from}`)
 	]);
@@ -411,8 +522,11 @@ async function retireService(
 	if (!t || !ADDED_SERVICE_KEY.test(key)) return gone('That service cannot be stopped.');
 	if (t.retired === retired) return ok();
 	const today = churchDay(c.at);
-	const mine = `slot LIKE ?2 AND service_id IN (SELECT service_id FROM av_sundays
-		WHERE date >= ?1 AND archived_at IS NULL)`;
+	const mine = `slot LIKE ?2 AND service_id IN (SELECT value FROM json_each(?1))`;
+	// Back on: only the Sundays its rule has.
+	const later = (await sundaysFrom(c, today))
+		.filter((r) => retired || runsOn(t, r.date))
+		.map((r) => r.id);
 	if (retired) {
 		const { results } = await c.db
 			.prepare(
@@ -440,7 +554,7 @@ async function retireService(
 				`UPDATE assignments SET person = ?3, version = version + 1, changed_at = ?4,
 				   changed_by = ?5 WHERE person = ?6 AND ${mine}`
 			)
-			.bind(today, `${key}:%`, retired ? '—' : '', c.at, c.by, retired ? '' : '—'),
+			.bind(JSON.stringify(later), `${key}:%`, retired ? '—' : '', c.at, c.by, retired ? '' : '—'),
 		history(c, 'types', key, 'retired', t.retired ? 'yes' : 'no', retired ? 'yes' : 'no')
 	]);
 	return ok();
@@ -700,6 +814,9 @@ export async function hubCatalogAction(
 				break;
 			case 'addService':
 				result = await addService(c, cat, a);
+				break;
+			case 'setServiceRepeat':
+				result = await setServiceRepeat(c, cat, a);
 				break;
 			case 'retireService':
 				result = await retireService(c, cat, a.key, a.retired);

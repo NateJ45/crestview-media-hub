@@ -1,6 +1,6 @@
 # Plan: services, jobs and places are data leaders change
 
-**Status: agreed 2026-12-14; steps 1 to 6 shipped 2026-12-14.** Each step updates this line when it ships.
+**Status: agreed 2026-12-14; steps 1 to 6 and the first half of step 7 (repeating dates) shipped 2026-12-14.** Each step updates this line when it ships.
 
 ## 1. The idea in plain words
 
@@ -156,6 +156,13 @@ documents, song log, built-in checklists.
 each job needs, starting from Traditional or Contemporary; the place was already its own (step 1).
 The special keeps that service's type underneath, so its checklists and live run work. A special
 with no service type at all waits for occurrences (step 7).
+
+**Step 7 part 1 (2026-12-14): repeating dates.** A service added in the hub can be every Sunday,
+every other Sunday or some Sundays of the month, and a special can repeat weekly, fortnightly, by
+week of the month or yearly, with skip and stop (docs/REFERENCE.md "Repeating services",
+migration 0227). No `series` or `occurrences` tables: a repeating special makes the same rows a
+special always has, and a regular service's rule decides which Sundays get its seats. The first
+two services stay every Sunday. Part 2 is "This date only" or "this and every later date".
 
 Steps 1 to 3 are worth doing even if the rest waits: they make every label, room and job name
 editable without touching the rota's storage. Step 4 is the one hard move; after it, 5 to 9 are

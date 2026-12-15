@@ -320,6 +320,47 @@ export type Action =
 			streamed: boolean;
 			from: string;
 			counts: Record<string, number>;
+			/** Which Sundays (`repeat-rule.ts`); absent: every one. */
+			repeat?: string;
+	  }
+	| {
+			/** Which Sundays an added service is on, from a date on. Earlier ones stay. */
+			action: 'setServiceRepeat';
+			by: string;
+			key: string;
+			version: number;
+			rule: string;
+			from: string;
+	  }
+	| {
+			/** A special service that comes round: its dates go on the Schedule by themselves. */
+			action: 'addRepeat';
+			by: string;
+			name: string;
+			type: 'trad' | 'cont';
+			times?: string;
+			counts: Record<string, number>;
+			place?: string;
+			placeOther?: string;
+			rule: string;
+			/** The first date; the weekday and alternate weeks are read from it. */
+			from: string;
+			/** The last day it may fall on; absent: no end. */
+			until?: string;
+	  }
+	| {
+			/** No more dates. Later ones with nobody on them come off; the rest stay. */
+			action: 'stopRepeat';
+			by: string;
+			id: string;
+			version: number;
+	  }
+	| {
+			/** Take one special date off the Schedule (nobody on it), or bring it back. */
+			action: 'setSpecialOff';
+			by: string;
+			id: string;
+			off: boolean;
 	  }
 	| {
 			/** Stop an added service (refused while anyone is on it later), or bring it back. */

@@ -16,6 +16,8 @@ import {
 	runPlace,
 	runAddService,
 	runRetireService,
+	runSpecialOff,
+	runStopRepeat,
 	runServiceType,
 	runSetupEdit,
 	typeCounts,
@@ -223,5 +225,7 @@ export const setupActions = (deps: (rota: string) => RosterDeps) => ({
 	service: serviceTypeSheet(deps),
 	addService: countedSheet(runAddService, deps),
 	serviceState: make('services.edit', runRetireService, deps),
+	repeatStop: make('services.edit', runStopRepeat, deps),
+	specialOff: make('services.edit', runSpecialOff, deps),
 	place: make('services.edit', runPlace, deps)
 });
