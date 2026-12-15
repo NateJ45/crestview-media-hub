@@ -133,6 +133,30 @@ describe('dev seed', () => {
 		expect([w.title, d.title]).toEqual(['Edited', 'Edited']);
 		expect(SEED_NAME).toBe('Dev seed');
 	});
+	it('seeds the sign-in personas the way live data holds them', () => {
+		const db = freshDb();
+		db.exec(seedSql().join('\n'));
+		db.exec(seedSql().join('\n')); // insert-only: a second run adds nothing
+		const n = (sql: string) => (db.prepare(sql).get() as { n: number }).n;
+		expect(
+			n(`SELECT count(*) AS n FROM av_leaders WHERE rota = 'Morgan' AND archived_at IS NULL`)
+		).toBe(1);
+		expect(
+			n(
+				`SELECT count(*) AS n FROM team_members WHERE subject = 'morgan' AND team = 'av' AND level = 'lead'`
+			)
+		).toBe(1);
+		expect(
+			n(
+				`SELECT count(*) AS n FROM team_members WHERE subject = 'casey' AND team = 'creative' AND level = 'member'`
+			)
+		).toBe(1);
+		expect(
+			n(
+				`SELECT count(*) AS n FROM role_grants WHERE subject = 'editor.sam@example.com' AND role = 'editor'`
+			)
+		).toBe(1);
+	});
 	it('seeds a youth sample: the switch, two grants and four youth cards', () => {
 		const db = freshDb();
 		db.exec(seedSql(new Date('2026-12-01T10:00:00Z')).join('\n'));
@@ -144,7 +168,8 @@ describe('dev seed', () => {
 			.prepare(`SELECT role FROM role_grants WHERE revoked_at IS NULL ORDER BY role`)
 			.all()
 			.map((r) => r.role);
-		expect(roles).toEqual(['youthApprover', 'youthCreator']);
+		// editor: the guest-editor persona (Sam Editor); the other two are the youth pair.
+		expect(roles).toEqual(['editor', 'youthApprover', 'youthCreator']);
 		const cards = db
 			.prepare(`SELECT id, state FROM social_posts WHERE account = 'youth' ORDER BY id`)
 			.all();
