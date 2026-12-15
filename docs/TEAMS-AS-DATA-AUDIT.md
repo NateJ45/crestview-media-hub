@@ -338,6 +338,14 @@ by permanent key); old emails (addresses that move answer 308 and confirm links 
 tokens); calendar feeds (event ids come from seat keys, so a rename never duplicates an entry);
 chat history (room ids keep `team:av` and the rest).
 
+### What a hub-added team can and cannot do today
+
+Kept up to date in each slice's pull request (last: 2026-12-15, the walk of the Teams page).
+
+**Can:** be added, renamed, retired and brought back on `/admin/content/teams` by an admin or an AV leader (a team's own leader is refused with the 403 page); have leaders and members given in Roles (the team has its own column); give its leaders the same `lead` rows as the Creative leader for THEIR team only; have a chat room (team and leaders rooms by rule from the key); appear in the event pickers; keep every row when retired, with its roles reading as no role until it is brought back.
+
+**Cannot yet:** have rota seats or jobs (slice 6 is parked); have a tab on `/my/team` or a menu entry of its own (slice 9); have a Leaders desk (`deskOf` refuses it); appear in search, For you, news, enquiries, insights, `TEAM_HUES` or the service type sheet (slice 7 left those on the four); have events (the `events.team` check rebuild is parked); have mail or push sent for it (slice 7 mail is its own pull request).
+
 ## Part 4: risks and questions
 
 ### Risks
