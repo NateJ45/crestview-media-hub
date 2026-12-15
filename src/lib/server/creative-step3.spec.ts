@@ -18,7 +18,6 @@ const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 (globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
 	env
 };
-const { sundayBrief } = await import('./sunday-brief');
 const help = await import('../../routes/(team)/my/help/+page.server.js');
 
 const roles: AnyRole[] = rolesOf('volunteer', [], ['creative:member']);
@@ -111,7 +110,7 @@ describe('Creative home', () => {
 	});
 });
 
-describe('Sunday brief', () => {
+describe('Booth help', () => {
 	it('the booth help sends a Creative person to their own page', async () => {
 		for (const [page, path, to] of [[help, '/my/help', '/my/help/creative']] as const) {
 			const e = await (page.load as (e: unknown) => Promise<unknown>)({
@@ -121,12 +120,6 @@ describe('Sunday brief', () => {
 			}).catch((x: unknown) => x);
 			expect(isRedirect(e) && e.location).toBe(to);
 		}
-	});
-	it('carries times and Photo and Video only', async () => {
-		const b = await sundayBrief(env.DB, { rota: 'Sam', names: true }, '', '2000-01-01');
-		expect(b.date).toBeTruthy();
-		expect(b.crew.map((c) => c.job)).toEqual(['photo', 'video']);
-		expect(Object.keys(b)).toEqual(['date', 'note', 'times', 'crew', 'shoots']);
 	});
 });
 

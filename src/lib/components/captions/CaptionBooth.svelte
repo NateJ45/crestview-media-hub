@@ -108,11 +108,7 @@
 <svelte:head><title>Live captions · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col narrow">
-	<PageHeader
-		title="Live captions"
-		lede="Words for the room screen, a phone and the stream, made from the booth's audio."
-		back={{ href: '/my/schedule/next', label: 'This Sunday' }}
-	/>
+	<PageHeader title="Live captions" back={{ href: '/my/schedule/next', label: 'This Sunday' }} />
 	<div class="measure stack">
 		<p class="honest">{CAPTION_STATUS_LINE} Nothing is recorded.</p>
 

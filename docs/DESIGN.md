@@ -1237,7 +1237,7 @@ ancestor of a `backdrop-filter`; write `-webkit-backdrop-filter` first.
   opt-in interface sound is unchanged), no confetti; reduced motion: the badge just appears.
 - **Lists that change:** `animate:listFlip` on the child of a keyed `{#each}`: rows glide 200ms
   to their new place; reduced motion, they jump. Used by `DataTable`, `StageBoard` (cards also
-  cross columns: `cardCrossfade`, one pair per board), `SundayList`, `ConfirmCard`, `ForYouList`.
+  cross columns: `cardCrossfade`, one pair per board), `ConfirmCard`, `ForYouList`.
 
 Phones: the tab bar's pill glides; `Sheet` and `DetailPanel` slide up with a drag handle, a Close
 button and Esc; taps show press feedback, never the grey highlight box.
@@ -1266,7 +1266,7 @@ header into the same card. The root layout does it in `onNavigate`, like the pub
 - **Sheets too.** `Sheet` takes `from` (the row that opened it): it grows out of that row and
   shrinks back into it on any close (Close, Esc, the backdrop, a drag), through `morphOpen`
   (`#lib/motion.js`, `data-nav="morph"`: the page stays put, the backdrop fades, the moving box
-  carries the sheet's surface). `SundayList` uses it.
+  carries the sheet's surface).
 - **Skips quietly.** No card on screen, a slow page already showing its `Skeleton` (the people
   profile after 300ms), reduced motion or no View Transitions: the normal page change.
 
@@ -2381,7 +2381,9 @@ entries. An icon and its hue always sit beside a word. `state-check` ("To check"
 - **Quiet by default** (2026-12-15, the calmer hub): `IconTile` draws a plain grey icon in its
   box. The tinted square stays for jobs (`job-*`, the six job hues), status (`ok`, `warn`) and
   where a caller passes `tinted`; a card, row or settings group asks with `tile`. Colour is for
-  status and job, always beside its word; the tinted tile is otherwise navigation only.
+  status and job, always beside its word; the tinted tile is otherwise navigation only. A row or
+  header that shows a job's hue with no job word beside it passes `plain` (final pass, 2026-12-15):
+  the icon stays, the square never draws.
 - **Read it through components:** `ui/IconTile` (`sem`), `Card sem` (with `tile`), `ListRow sem`, `KpiStrip`
   items' `sem`, a board stage's `sem`, `PageHeader` (its page's entry, automatically, from 480px),
   `Tabs` (each tab's page), `Sidebar`, the tab bar and More sheet, `JobCell`, `EmptyState`.
@@ -4278,7 +4280,7 @@ A finding waiting for its fix is listed, dated, in `scripts/ui-walk-allow.json` 
 Since 2026-12-11 the Welcome panel is gone: a newcomer's welcome is the one "Get set up" card (see "Get set up" in Tours and tips, and docs/REFERENCE.md "Get set up"). The pack and feedback sheet below still stand; the panel notes are history.
 
 - **Welcome panel** (`team/WelcomePanel`): leads `/my` while someone is new. Full width above the two columns. From 58rem of panel width: your day and your job paths side by side, Get set up in its own 20 to 24rem column; below that, one column in that order. Cards: first Sunday (the day, buddy, coordinators with the shared `Avatar`, and the one primary button, the pack) and one per job with its first three steps (icon, words, a "Done" / "To do" badge). With no Sunday on the rota the empty ticket, the empty list and "Your year" are not drawn. It rises in and out (fade only under reduced motion).
-- **Notes** (`team/FirstSundayNotes`): your day once the panel has gone, "Showing someone the ropes", and "How was it?" (`Segmented` 1 to 5 with words). They sit in the right column of `/my` from 1280px and after the ticket on a phone, so they never push Sunday down.
+- **Notes** (retired 2026-12-15 with the old module home: `FirstSundayNotes` is deleted; "Home, the calm page" replaced the page).
 - **First Sunday pack** (`/my/first-sunday`): a reading page, `PageAside first measure="52rem"`; the aside holds your day, buddy, who to ask and the actions. Parts are one card each with an icon and heading (`team/PackParts`), two up when there is room.
 - **Board checklist** (`admin/EnquiryTodo`): three rows on a Tried or Joined card; tick or clock icon, words, and a spoken ", done" / ", to do". On a phone (under 720px) the card shows one line instead ("Still to do: day, buddy", or "All set") and the full list is in the panel; the Roster step links to "Add them on the Roster page" (`/admin/roster?from=<enquiry id>`). The enquiries header on a phone keeps an info icon and a More menu holding "Copy join link".
 - **Feedback sheet** (`feedback/FeedbackSheet`, one in `AppShell`): a `Sheet` opened from the name menu or More. Kinds are three choice chips (`ChipRow` + `Chip`: icon, word, tick when chosen, wrapping at 320px). Under the message one 13px line says "The leaders read this. It is not shared with the team." Send (primary, tied to the form by `form="feedback-form"`) and Cancel sit in the Sheet footer, docked above the keyboard; the toast reads "Sent. A leader will see it on their board." Words stay until sent.
@@ -4290,8 +4292,7 @@ then "I'll be there" / "I can't make it" on a phone's first screen, then who is 
 week's `WeekNote` and `TicketLinks`: checklist, who's on, order of service). One column
 always (2026-11-29: a side column that appeared only when something was waiting made the ticket
 change width): `CoverAsks` sit above the ticket, being the thing that needs an answer, then
-open jobs you're trained for and, on a day you serve, one row to the help door (`/my/help`). Then "Your next Sundays" (a headed `Card`
-with `SundayList`: 64px rows of date tile, service and time, `JobCell`, "In 8 days" and
+open jobs you're trained for and, on a day you serve, one row to the help door (`/my/help`). Then "Your next Sundays" (retired with the old home, `SundayList` deleted 2026-12-15; it was a headed `Card` of 64px rows of date tile, service and time, `JobCell`, "In 8 days" and
 "Confirmed"; the row opens the details in place), "Get set up" until it is done or put away, and
 "Your path" as ONE row ("Next: <step>", the job and steps left, to the job page). A quiet line
 under the board points to My details for away dates and the calendar, and to the coordinator

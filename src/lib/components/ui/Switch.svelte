@@ -125,7 +125,8 @@
 		.sw:not(:disabled):hover .track {
 			background: color-mix(in srgb, var(--ctl) 82%, var(--ink));
 		}
-		.sw[aria-checked='true']:not(:disabled):hover .track {
+		.sw[aria-checked='true']:not(:disabled):hover .track,
+		.sw:not(:disabled):hover input:checked + .track {
 			background: color-mix(in srgb, var(--btn) 88%, var(--ink));
 		}
 	}

@@ -59,7 +59,7 @@
 </script>
 
 <div class="page-wrap next">
-	<PageHeader title="Next Sunday" lede="Kept on this phone for when there is no signal." />
+	<PageHeader title="Next Sunday" />
 	{#if saved}
 		<p class="saved" role="status" in:rise>
 			Saved copy from {stamp}. Changes made since then are not shown.

@@ -137,46 +137,6 @@ export function railPlan(
 	};
 }
 
-export interface SwitchOption {
-	href: string;
-	label: string;
-	icon: 'calendar' | 'mic' | 'music' | 'jobs';
-}
-
-/**
- * The other workspaces this person can open, for the profile menu ("Switch to ..."). The same
- * rule as the phone "More" sheet. The editors' workspace opens at its first page (`adminHref`):
- * a worship leader has no rota overview.
- */
-export function switchOptions(
-	roles: readonly AnyRole[] | null | undefined,
-	workspace: RailWorkspace,
-	adminHref: string | null
-): SwitchOption[] {
-	const team = can(roles, 'team.enter');
-	const worship = can(roles, 'worship.enter');
-	const admin = can(roles, 'admin.enter');
-	return [
-		...(team && workspace !== 'team'
-			? [{ href: '/my', label: 'Switch to My Sundays', icon: 'calendar' as const }]
-			: []),
-		...(worship && workspace !== 'worship'
-			? [{ href: '/worship-team', label: 'Switch to Worship', icon: 'music' as const }]
-			: []),
-		// Leaders with a team or worship home lead from inside it (Lead and Hub settings in their
-		// sidebar, lead-nav.ts), so the leader pages are never a workspace to switch to for them.
-		...(admin && !team && !worship && workspace !== 'admin'
-			? [
-					{
-						href: adminHref ?? '/admin',
-						label: can(roles, 'rota.read') ? 'Switch to Leaders' : 'Switch to editing',
-						icon: 'jobs' as const
-					}
-				]
-			: [])
-	];
-}
-
 /** The "I can't make it" flow for one Sunday (a form page: nothing happens until they send it). */
 export const cantHref = (id: string) => `/my/cant-make-it?id=${encodeURIComponent(id)}`;
 

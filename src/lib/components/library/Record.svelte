@@ -37,7 +37,6 @@
 
 <PageHeader
 	title="Record of changes"
-	lede="Documents, notes and faults about {subject}, newest first."
 	back={{ href: '/wiki/library', label: 'All documents' }}
 	sem="record-of-changes"
 />

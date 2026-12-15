@@ -216,13 +216,7 @@
 	</span>
 {/snippet}
 
-<AcademyHeader
-	current="/my/learn/library"
-	title="Documents"
-	lede="Manuals, wiring, procedures and the paperwork behind them, all in one place."
-	status={count}
-	{actions}
-/>
+<AcademyHeader current="/my/learn/library" title="Documents" status={count} {actions} />
 
 {#snippet switchRow()}<LibrarySwitch current="documents" inline />{/snippet}
 
