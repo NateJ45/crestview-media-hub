@@ -45,7 +45,7 @@ describe('team_members', () => {
 		expect(auditActions()).toEqual(['team.add', 'team.level', 'team.archive']);
 	});
 
-	it('refuses an AV lead in code and in the table, and one live row per person and team', async () => {
+	it('refuses an AV lead in code (the table stores AV leaders since slice 5), and one live row per person and team', async () => {
 		expect(
 			await addTeamMember(db, { subject: 'Sam', kind: 'rota', team: 'av', level: 'lead' }, 'Pat')
 		).toEqual({ ok: false, reason: 'bad-level' });
@@ -56,13 +56,15 @@ describe('team_members', () => {
 				'Pat'
 			)
 		).toEqual({ ok: false, reason: 'bad-team' });
+		// Slice 5 (migration 0240): the table no longer refuses it, because the AV leaders are stored
+		// there (av-access.ts); only addTeamMember refuses, so the Roles screen never makes one.
 		expect(() =>
 			db.raw
 				.prepare(
-					`INSERT INTO team_members (subject, kind, team, level, granted_by, granted_at) VALUES ('sam','rota','av','lead','x','now')`
+					`INSERT INTO team_members (subject, kind, team, level, granted_by, granted_at) VALUES ('zed','rota','av','lead','x','now')`
 				)
 				.run()
-		).toThrow();
+		).not.toThrow();
 		const ok = await addTeamMember(
 			db,
 			{ subject: 'Sam', kind: 'rota', team: 'av', level: 'member' },

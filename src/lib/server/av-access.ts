@@ -3,6 +3,9 @@
 //
 // Setup C10 (the AV leaders) is a hub list: only admins change it on the Roles screen, audited by
 // row id. Sign-in (sign-in-access.ts) reads it and the av_people statuses. Archive, never delete.
+// Slice 5 of docs/TEAMS-AS-DATA-AUDIT.md: every change here is also written to `team_members` (team
+// 'av', level 'lead') so leading is stored one way. `av_leaders` stays the list sign-in reads;
+// `compareAvLeaders` says whether the two still agree. av_leaders is archived only after a clean week.
 // `seedLeaders` fills it from a snapshot for the dev and CI seed and tests only.
 import { audit } from './db.js';
 import { splitCoordinators } from '#lib/coordinators.js';
@@ -19,6 +22,52 @@ export async function listLeaders(db: D1Database): Promise<AvLeader[]> {
 		.prepare(`SELECT id, rota FROM av_leaders WHERE archived_at IS NULL ORDER BY lower(rota)`)
 		.all<AvLeader>();
 	return results.map((r) => ({ id: Number(r.id), rota: String(r.rota) }));
+}
+
+const mirrorAdd = (db: D1Database, rota: string, at: string, by: string) =>
+	db
+		.prepare(
+			`INSERT INTO team_members (subject, kind, team, level, source, granted_by, granted_at)
+			 SELECT lower(?1), 'rota', 'av', 'lead', 'grant', ?3, ?2
+			 WHERE NOT EXISTS (SELECT 1 FROM team_members WHERE kind = 'rota' AND subject = lower(?1)
+			                   AND team = 'av' AND revoked_at IS NULL)`
+		)
+		.bind(rota, at, by);
+
+const mirrorRemove = (db: D1Database, rota: string, at: string, by: string) =>
+	db
+		.prepare(
+			`UPDATE team_members SET revoked_by = ?3, revoked_at = ?2
+			 WHERE kind = 'rota' AND subject = lower(?1) AND team = 'av' AND level = 'lead'
+			   AND revoked_at IS NULL`
+		)
+		.bind(rota, at, by);
+
+/**
+ * Do the hub's AV leader list (`av_leaders`) and the stored AV leader rows (`team_members`) name the
+ * same people? Lower-case rota names: those on the list with no stored row, and stored rows with no
+ * one on the list. Both empty means they agree. Read only.
+ */
+export async function compareAvLeaders(
+	db: D1Database
+): Promise<{ missing: string[]; extra: string[] }> {
+	const [a, b] = await Promise.all([
+		db
+			.prepare(`SELECT lower(rota) AS n FROM av_leaders WHERE archived_at IS NULL`)
+			.all<{ n: string }>(),
+		db
+			.prepare(
+				`SELECT subject AS n FROM team_members WHERE kind = 'rota' AND team = 'av' AND level = 'lead'
+				 AND revoked_at IS NULL`
+			)
+			.all<{ n: string }>()
+	]);
+	const have = new Set(b.results.map((r) => String(r.n)));
+	const want = new Set(a.results.map((r) => String(r.n)));
+	return {
+		missing: [...want].filter((n) => !have.has(n)).sort(),
+		extra: [...have].filter((n) => !want.has(n)).sort()
+	};
 }
 
 /** The hub list as Setup C10 text ("Nathan, Josh, Leslie"), for anything that reads C10. */
@@ -112,7 +161,8 @@ export async function seedLeaders(db: D1Database, c10: string | null | undefined
 					.prepare(
 						`UPDATE av_leaders SET archived_at = ?1, changed_at = ?1, changed_by = 'import' WHERE id = ?2`
 					)
-					.bind(at, l.id)
+					.bind(at, l.id),
+				mirrorRemove(db, l.rota, at, 'import')
 			);
 		}
 	}
@@ -124,7 +174,8 @@ export async function seedLeaders(db: D1Database, c10: string | null | undefined
 					.prepare(
 						`INSERT OR IGNORE INTO av_leaders (rota, changed_at, changed_by) VALUES (?, ?, 'import')`
 					)
-					.bind(name, at)
+					.bind(name, at),
+				mirrorAdd(db, name, at, 'import')
 			);
 		}
 	}
@@ -153,28 +204,32 @@ export async function addLeader(db: D1Database, name: string, by: string): Promi
 		.bind(name.trim())
 		.first<{ rota: string }>();
 	if (!row) return { ok: false, reason: 'not-roster' };
+	const at = new Date().toISOString();
 	const r = await db
 		.prepare(
 			`INSERT OR IGNORE INTO av_leaders (rota, changed_at, changed_by) VALUES (?, ?, 'hub')
 			 RETURNING id`
 		)
-		.bind(row.rota, new Date().toISOString())
+		.bind(row.rota, at)
 		.first<{ id: number }>();
 	if (!r) return { ok: false, reason: 'exists' };
+	await mirrorAdd(db, row.rota, at, by).run();
 	await audit(db, by, 'av.leader.add', { id: Number(r.id) });
 	return { ok: true, id: Number(r.id) };
 }
 
 /** An admin takes an AV leader off the list: archived, never deleted. Audit: the row id only. */
 export async function removeLeader(db: D1Database, id: number, by: string): Promise<LeaderEdit> {
+	const at = new Date().toISOString();
 	const r = await db
 		.prepare(
 			`UPDATE av_leaders SET archived_at = ?1, changed_at = ?1, changed_by = 'hub'
-			 WHERE id = ?2 AND archived_at IS NULL RETURNING id`
+			 WHERE id = ?2 AND archived_at IS NULL RETURNING id, rota`
 		)
-		.bind(new Date().toISOString(), id)
-		.first<{ id: number }>();
+		.bind(at, id)
+		.first<{ id: number; rota: string }>();
 	if (!r) return { ok: false, reason: 'missing' };
+	await mirrorRemove(db, String(r.rota), at, by).run();
 	await audit(db, by, 'av.leader.remove', { id });
 	return { ok: true, id };
 }

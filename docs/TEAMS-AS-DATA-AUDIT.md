@@ -266,6 +266,8 @@ person reads the diff.
 
 **Built 2026-12-15 (slice 4):** `src/lib/team-features.ts`, migration 0239 `team_features`, `jobs.manage` and `team.news`. `CAPABILITIES` still names the four teams' roles (the legacy rows, kept so every existing permission test stays unedited); `can()` adds each team's features, proved equal to those rows in `team-features.spec.ts`. So "CAPABILITIES names no team" is NOT reached yet: the rows go when slice 5 gives other teams real roles.
 
+**Built 2026-12-15 (slice 5):** migration 0240 rebuilds `team_members` (no team list, and AV may hold a stored leader row) and `nav_team` (no team list) and copies the live `av_leaders` rows into `team_members` as `av`/`lead` (source `migrated`), once. `av_leaders` is NOT archived and stays the sign-in source: `av-access.ts` writes both tables and `compareAvLeaders` names any gap. Stored AV lead rows are inert for sign-in (`isValidMembership` still refuses them) and hidden from the Roles lists. PARKED: the `events.team` CHECK rebuild, because the local D1 simulator cannot drop `events` while `event_roles` and `event_assignments` point at it, so it could not be proved safe on a copy; events for a team made later wait for it.
+
 **5. Teams in SQL, AV leaders.** Files: a migration rebuilding `team_members`, `events` and
 `nav_team` without team `CHECK`s; `team-members.ts`, `av-access.ts`, the Roles screen. Copies
 `av_leaders` into `team_members`; both are read and compared for a week, then `av_leaders` is
