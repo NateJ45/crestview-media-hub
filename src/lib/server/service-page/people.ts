@@ -32,12 +32,14 @@ import { isGuestKey } from '#lib/worship-access.js';
 import {
 	bandSeatStates,
 	bandOn,
+	ensureBandServices,
 	listBandServices,
 	listPositions,
 	type BandSeatState,
 	type BandServiceView
 } from '../band-rota.js';
 import { guestNames } from '../band-names.js';
+import { oncePerRequest } from '../timing.js';
 import { confirmationsBetween, isConfirmed, type ConfirmationRow } from '../confirmations.js';
 import { getMeta } from '../db.js';
 import { listEvents } from '../events.js';
@@ -299,6 +301,25 @@ function timeMinutes(words: string): number {
 	let h = Number(m[1]) % 12;
 	if (/pm/i.test(m[3] ?? '')) h += 12;
 	return h * 60 + Number(m[2]);
+}
+
+/**
+ * Makes the band's services for a coming date when none exist yet, so the Band card counts the
+ * same seats for every viewer. Before this only a leader opening the band desk made them, and a
+ * date nobody had opened showed a Band card of a different size (or none) depending on who had
+ * looked first. Idempotent (`ensureBandServices`), once per request, and only for a date that is
+ * not past.
+ */
+export async function ensureBandDay(db: D1Database, date: string, today: string): Promise<void> {
+	if (date < today || !bandOn(await getHubSettings(db))) return;
+	const n = await db
+		.prepare('SELECT COUNT(*) AS c FROM band_services WHERE date = ?1 AND archived_at IS NULL')
+		.bind(date)
+		.first<{ c: number }>();
+	if (n?.c) return;
+	await oncePerRequest(`band-day:${date}`, () =>
+		ensureBandServices(db, date, date, 'Service page')
+	);
 }
 
 /** Everything the People tab and the header's You chip need, read together. */

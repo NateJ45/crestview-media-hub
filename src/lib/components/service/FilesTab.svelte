@@ -4,6 +4,7 @@
 	// A heading with nothing under it is not drawn, and what a viewer may not see is not in the
 	// data. A leader gets Change on their own team's note only (the server checks the team again);
 	// someone who manages worship documents gets "Add a file" for this date.
+	import { tick } from 'svelte';
 	import { serviceName } from '#lib/catalog.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Button, Field } from '#lib/components/ui/index.js';
@@ -22,9 +23,23 @@
 	let adding = $state(false);
 	let addBusy = $state(false);
 
-	function change(n: TeamNote) {
+	async function change(n: TeamNote) {
 		editing = n.key;
 		draft = n.note;
+		await tick();
+		document.getElementById(`note-${n.key}`)?.focus();
+	}
+	/** Closes a form and puts focus back on the button that opened it. */
+	async function close(key: string) {
+		if (key === 'file') adding = false;
+		else editing = null;
+		await tick();
+		document.querySelector<HTMLElement>(`[data-edit="${key}"]`)?.focus();
+	}
+	async function startAdd() {
+		adding = true;
+		await tick();
+		document.getElementById('add-file')?.focus();
 	}
 
 	const docServices = $derived(
@@ -57,7 +72,7 @@
 							<span class="val" class:unset={!n.note}>{n.note || 'No note yet'}</span>
 							{#if n.edit && editing !== n.key}
 								<span class="act">
-									<Button variant="quiet" size="sm" onclick={() => change(n)}>
+									<Button variant="quiet" size="sm" data-edit={n.key} onclick={() => change(n)}>
 										{n.note ? 'Change' : 'Add a note'}<span class="visually-hidden">
 											{n.label}
 										</span>
@@ -74,7 +89,7 @@
 										busy: (b) => (saving = b),
 										toast: true,
 										after: (res) => {
-											if (res.type === 'success') editing = null;
+											if (res.type === 'success') close(n.key);
 										}
 									}}
 								>
@@ -94,9 +109,7 @@
 									/>
 									<div class="buttons">
 										<Button type="submit" size="sm" busy={saving}>Save</Button>
-										<Button variant="quiet" size="sm" onclick={() => (editing = null)}>
-											Cancel
-										</Button>
+										<Button variant="quiet" size="sm" onclick={() => close(n.key)}>Cancel</Button>
 									</div>
 								</form>
 							{/if}
@@ -166,7 +179,9 @@
 				{#if files.canAddFile}
 					{#if !adding}
 						<p class="add">
-							<Button variant="quiet" size="sm" onclick={() => (adding = true)}>Add a file</Button>
+							<Button variant="quiet" size="sm" data-edit="file" onclick={startAdd}>
+								Add a file
+							</Button>
 						</p>
 					{:else}
 						<form
@@ -179,7 +194,7 @@
 								busy: (b) => (addBusy = b),
 								toast: true,
 								after: (res) => {
-									if (res.type === 'success') adding = false;
+									if (res.type === 'success') close('file');
 								}
 							}}
 						>
@@ -225,7 +240,7 @@
 							/>
 							<div class="buttons">
 								<Button type="submit" size="sm" busy={addBusy}>Add the file</Button>
-								<Button variant="quiet" size="sm" onclick={() => (adding = false)}>Cancel</Button>
+								<Button variant="quiet" size="sm" onclick={() => close('file')}>Cancel</Button>
 							</div>
 						</form>
 					{/if}

@@ -19,7 +19,7 @@ import type { ServiceDay, ServiceViewer } from './context.js';
 import { filesPart } from './files.js';
 import { orderPart } from './order.js';
 import { leadPart } from './lead.js';
-import { loadPeople } from './people.js';
+import { ensureBandDay, loadPeople } from './people.js';
 import { leadTeams } from '#lib/service-lead.js';
 import { timesPart } from './times.js';
 import { loadYourPart } from './your-part.js';
@@ -65,6 +65,8 @@ export async function loadServicePage(
 	const rows = await rowsP;
 	const team = PAGE_TEAM_IDS.find((t) => yourTeams(roles, []).has(t)) ?? null;
 	const day: ServiceDay = { date, today, rows, team };
+	// The band's services for the date exist for everyone, not only after a leader opens the desk.
+	await ensureBandDay(db, date, today);
 	// Your part reads the person's own rows beside everything else and never holds the page up.
 	const yours = streamed(() => loadYourPart(db, viewer, day, opts), null);
 	const [peopleRead, series, order, times, files] = await Promise.all([

@@ -16,6 +16,7 @@
 	import { page } from '$app/state';
 	import { edgeFade } from '#lib/edge-fade.js';
 	import { fitFrame } from '#lib/fit-frame.js';
+	import { serviceFromParam } from '#lib/service-page.js';
 	import LiveNow from '#lib/components/live/LiveNow.svelte';
 	import BoothReady from '#lib/components/live/BoothReady.svelte';
 	import LiveDock from '#lib/components/live/LiveDock.svelte';
@@ -111,16 +112,20 @@
 
 	const SERVICES: ServiceName[] = ['Traditional', 'Contemporary'];
 
+	// A link can name the service (`?service=Traditional`); otherwise it opens on the person's own.
 	// svelte-ignore state_referenced_locally
-	let service = $state<ServiceName>(firstService(data.served));
+	const startService =
+		serviceFromParam(page.url.searchParams.get('service')) ?? firstService(data.served);
 	// svelte-ignore state_referenced_locally
-	let job = $state<JobTone>(firstJob(data.usual[firstService(data.served)], data.mine));
+	let service = $state<ServiceName>(startService);
+	// svelte-ignore state_referenced_locally
+	let job = $state<JobTone>(firstJob(data.usual[startService], data.mine));
 	type View = 'grid' | 'list' | 'doc';
 	/** The view a service opens on: its document when no run of service was read from it. */
 	const openOn = (s: ServiceName): View =>
 		!data.week[s] && data.docs[s].length && live?.run?.state !== 'live' ? 'doc' : 'grid';
 	// svelte-ignore state_referenced_locally
-	let view = $state<View>(openOn(firstService(data.served)));
+	let view = $state<View>(openOn(startService));
 	// The desktop grid is its own console (the strip is its last row); every other live view is a
 	// frame that ends above the strip, so the strip never covers a tile.
 	let wide = $state(false);

@@ -221,7 +221,8 @@ export async function leadPart(
 					candidates: cands,
 					others,
 					ask:
-						ask && (ask.status === 'open' || ask.status === 'answering')
+						// An ask on a place that is filled now is stale: the sheet says nothing of it.
+						ask && !v && (ask.status === 'open' || ask.status === 'answering')
 							? { id: ask.id, asked: ask.asked, status: ask.status }
 							: null,
 					pick: ''

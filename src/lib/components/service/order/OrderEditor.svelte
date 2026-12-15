@@ -288,6 +288,10 @@
 		const item = blankItem(after?.section ?? '');
 		change(insertAfter(items, afterId ?? after?.id ?? null, item));
 		openItem(item.id);
+		// The new item is named next: focus goes to its Title, not back to the menu that added it.
+		void tick().then(() =>
+			requestAnimationFrame(() => document.getElementById(`oi-${item.id}-title`)?.focus())
+		);
 	}
 
 	function remove(id: string) {
