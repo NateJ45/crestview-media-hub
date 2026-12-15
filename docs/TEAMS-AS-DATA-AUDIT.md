@@ -231,6 +231,12 @@ against every capability, stored as a snapshot; `mayLead`, `mayManageEvent`, `ma
 `chatTeamsOf` the same way; a test for the Creative seat gap. Done: any change to who can do what
 shows as a diff.
 
+**Built 2026-12-15:** `src/lib/capabilities.matrix.spec.ts` writes `src/lib/capabilities.matrix.snap.txt`. Never update that file to make a change pass; a diff means access moved.
+
+**Built 2026-12-15:** `src/lib/capabilities.matrix.spec.ts` writes
+`src/lib/capabilities.matrix.snap.txt`. Never update that file to make a change pass; a diff means
+access moved.
+
 **2. The `teams` table.** Files: a migration, `src/lib/server/teams-db.ts`, `teams.ts`, the label
 readers (`TEAM_LABELS`, `WORKSPACE_LABELS`, chat titles). Migration: create `teams`, seed four rows
 with today's words. Tests: seeded names equal today's; a missing row falls back to the code default.
