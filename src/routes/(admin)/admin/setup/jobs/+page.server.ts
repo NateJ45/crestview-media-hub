@@ -14,9 +14,9 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'services.read', url);
 	const mine = {
-		av: can(locals.roles, 'jobs.av'),
-		creative: can(locals.roles, 'jobs.creative'),
-		worship: can(locals.roles, 'jobs.worship')
+		av: can(locals.roles, 'jobs.manage', 'av'),
+		creative: can(locals.roles, 'jobs.manage', 'creative'),
+		worship: can(locals.roles, 'jobs.manage', 'worship')
 	};
 	const [people, rows] =
 		mine.av || mine.creative

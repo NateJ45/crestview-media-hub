@@ -195,7 +195,7 @@ const worshipNewsSource: SearchSource = {
 			where: shortDay(n.publishedAt.slice(0, 10)),
 			text: plainText(parseWiki(n.body)).slice(0, 1000)
 		}));
-		if (can(viewer.roles, 'worship.news'))
+		if (can(viewer.roles, 'team.news', 'worship'))
 			items.push({
 				kind: 'action',
 				key: 'action:new-worship-news',

@@ -336,7 +336,14 @@ export function guard(viewer: Viewer, needed: Role, url: URL): GuardResult {
 }
 
 /** Like `guard`, for a capability: no session = sign in; signed in without it = 403. */
-export function guardCan(viewer: Viewer, capability: Capability, url: URL): GuardResult {
+export function guardCan(
+	viewer: Viewer,
+	capability: Capability,
+	url: URL,
+	team?: string
+): GuardResult {
 	if (!viewer.role) return guard(viewer, 'volunteer', url);
-	return can(viewer.roles ?? [viewer.role], capability) ? { ok: true } : { ok: false, status: 403 };
+	return can(viewer.roles ?? [viewer.role], capability, team)
+		? { ok: true }
+		: { ok: false, status: 403 };
 }

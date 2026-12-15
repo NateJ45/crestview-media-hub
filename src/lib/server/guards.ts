@@ -57,8 +57,8 @@ export function requireRole(locals: App.Locals, needed: Role, url: URL) {
 }
 
 /** The one check for anything a capability decides (CAPABILITIES in access.ts). */
-export function requireCan(locals: App.Locals, capability: Capability, url: URL) {
-	const g = guardCan({ role: locals.role, roles: locals.roles }, capability, url);
+export function requireCan(locals: App.Locals, capability: Capability, url: URL, team?: string) {
+	const g = guardCan({ role: locals.role, roles: locals.roles }, capability, url, team);
 	if (!g.ok) {
 		if (g.status === 303) redirect(303, g.location);
 		// A guardian looking at a child's hub, and the child could do this themselves: say so calmly.
@@ -66,7 +66,8 @@ export function requireCan(locals: App.Locals, capability: Capability, url: URL)
 			const own = guardCan(
 				{ role: locals.role, roles: locals.roles.filter((r) => r !== ACTING_ROLE) },
 				capability,
-				url
+				url,
+				team
 			);
 			if (own.ok) error(403, actingRefusal(locals.rota));
 		}

@@ -181,7 +181,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		})),
 		// Off the rota there is no /my/events to open, so the rows do not link.
 		eventsLink: can(locals.roles, 'events.read'),
-		canWriteNews: can(locals.roles, 'worship.news'),
+		canWriteNews: can(locals.roles, 'team.news', 'worship'),
 		canEditGuides: can(locals.roles, 'worship.guides')
 	};
 };

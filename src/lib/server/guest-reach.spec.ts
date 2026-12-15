@@ -176,7 +176,6 @@ describe('what each team role holds on its own (the whole list, written out)', (
 		],
 		'creative:lead': [
 			'service.read',
-			'jobs.creative',
 			'services.edit',
 			'services.read',
 			'todos.read',
@@ -192,7 +191,6 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'clips.approve',
 			'content.list',
 			'courses.creative',
-			'creative.news',
 			'events.manage',
 			'galleries.manage',
 			'galleries.read',
@@ -271,7 +269,6 @@ describe('what each team role holds on its own (the whole list, written out)', (
 		],
 		'worship:lead': [
 			'service.read',
-			'jobs.worship',
 			'services.edit',
 			'services.read',
 			'todos.read',
@@ -312,7 +309,6 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'worship.manage',
 			'worship.guides',
 			'teams.lead',
-			'worship.news',
 			'worship.read'
 		]
 	};
