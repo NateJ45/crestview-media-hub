@@ -17,7 +17,6 @@
 	<PageHeader
 		title="Gear"
 		status="{data.items.length} {data.items.length === 1 ? 'item' : 'items'}"
-		lede="Where each thing is, how it is doing and what is due."
 	>
 		{#snippet actions()}
 			{#if data.av}

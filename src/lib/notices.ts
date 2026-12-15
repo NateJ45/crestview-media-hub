@@ -42,6 +42,8 @@ export type ForYouKind =
 	// The game layer: a level or badge not yet shown.
 	| 'level'
 	| 'badge'
+	// The one offer to set up a passkey.
+	| 'passkey'
 	// A coordinator's thanks, and your own part of last Sunday.
 	| 'thanks'
 	// Something a leader gave you to learn (Assigned learning). Hub only, never pushed.
@@ -175,6 +177,7 @@ export const KIND_META: Record<ForYouKind, KindMeta> = {
 	course: meta('updates', 'fyi', 'book', 'video', 'Course'),
 	level: meta('updates', 'fyi', 'medal', 'acc', 'Level up'),
 	badge: meta('updates', 'fyi', 'medal', 'acc', 'New badge'),
+	passkey: meta('updates', 'fyi', 'user', 'acc', 'Sign in'),
 	thanks: meta('updates', 'heads', 'medal', 'video', 'Thanks'),
 	assigned: meta('updates', 'heads', 'route', 'video', 'Given to you'),
 	recap: meta('updates', 'fyi', 'calendar', 'acc', 'Your Sunday'),

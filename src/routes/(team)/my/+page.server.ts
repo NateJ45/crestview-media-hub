@@ -53,7 +53,6 @@ import { loadShootDay } from '#lib/server/home-shoot-day.js';
 import type { ShootDayData } from '#lib/home/shoot-day.js';
 import type { HomePhase } from '#lib/service-day.js';
 import type { MySundaysData, ThisSundayData } from '#lib/server/team-sundays.js';
-import { passkeyLater, passkeyOfferFor } from '#lib/server/passkey-offer.js';
 import { crewLinksFor, viewerOf } from '#lib/server/chat.js';
 import { showFirstRun } from '#lib/first-run.js';
 import type { FirstRunState } from '#lib/first-run.js';
@@ -176,7 +175,6 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		firstRun,
 		newcomer,
 		here,
-		passkeyOffer,
 		crew,
 		shootDay,
 		creativeHome
@@ -205,15 +203,6 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		})),
 		// "I'm here" (ARRIVALS = on only): today's window and your own check-in, read only.
 		arrivalsOn(env) ? hereState(env.DB, rota, now).catch(() => null) : null,
-		// The calm passkey offer: no passkey yet, not a shared session, no "Not now" in the last
-		// 30 days. Never in a preview (it is the leader's own device, not the day shown).
-		at
-			? false
-			: passkeyOfferFor(
-					env.DB,
-					{ userId: locals.user?.id, person: personKey(locals), shared: !!locals.shared },
-					now
-				),
 		// The ticket's "Crew chat" way (team chat step 3): empty while teamChat is off.
 		at ? [] : crewLinksFor(env.DB, viewerOf(locals), now),
 		// A spot on a shoot today (or tomorrow after 5pm): one query, the shoot-day lead. Only
@@ -291,7 +280,6 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		orderIn,
 		calendar,
 		firstRun,
-		passkeyOffer,
 		events,
 		prayNow: await prayP.catch(() => null)
 	};
@@ -409,12 +397,6 @@ async function homeFor(
 }
 
 export const actions: Actions = {
-	// "Not now" on the passkey offer: away for 30 days, remembered per person.
-	passkeyLater: async ({ locals, url }) => {
-		requireRole(locals, 'volunteer', url);
-		await passkeyLater(env.DB, personKey(locals));
-		return { passkeyLater: true };
-	},
 	// The person is always the signed-in one, never a form field.
 	confirm: async ({ locals, request, url }) => {
 		const { rota } = requireRole(locals, 'volunteer', url);

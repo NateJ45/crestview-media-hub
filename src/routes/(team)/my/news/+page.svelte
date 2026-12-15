@@ -23,7 +23,6 @@
 	<PageHeader
 		title="Team news"
 		{status}
-		lede="Short updates from the leaders. Pinned posts come first, then the newest."
 		menu={data.canEdit
 			? [{ label: 'Write team news', href: '/admin/news', icon: 'edit' }]
 			: undefined}

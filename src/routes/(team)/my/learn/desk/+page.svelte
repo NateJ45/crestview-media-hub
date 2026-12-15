@@ -29,7 +29,6 @@
 >
 	<AcademyHeader
 		title={trainer.title}
-		lede="Look round the desk, try it, then check yourself."
 		deep
 		status={page.data.settings.checked.desk ? undefined : CHECKING_CHIP}
 	/>

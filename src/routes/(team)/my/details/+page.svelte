@@ -94,7 +94,7 @@
 		<PageHeader
 			title="My details"
 			lede={availability
-				? 'When you can serve. The leaders plan from your wishes and away days.'
+				? undefined
 				: 'Who you are to the team. Only signed-in team members see it.'}
 			status={availability && awayCount
 				? `Away ${awayCount} ${awayCount === 1 ? 'Sunday' : 'Sundays'}`

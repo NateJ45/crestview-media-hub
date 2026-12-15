@@ -32,7 +32,7 @@
 			{#snippet header(save)}
 				<PageHeader
 					title={data.title}
-					lede="Pin where to stand for photos and video, and mark the areas to keep clear. Places only: never a person's name."
+					lede="Places only: never a person's name."
 					back={{ href: '/admin/shoots', label: 'Shoots' }}
 					sem="shoots"
 					primary={save}

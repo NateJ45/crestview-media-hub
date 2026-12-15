@@ -108,7 +108,7 @@
 
 <AdminHeader
 	status={data.teams.length ? `You lead ${names}` : ''}
-	lede="You can add a member to the team you lead or take one off. Leads are set by an admin."
+	lede="Leads are set by an admin."
 />
 
 <div class="stack">

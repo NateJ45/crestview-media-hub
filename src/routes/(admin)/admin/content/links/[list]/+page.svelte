@@ -186,10 +186,7 @@
 
 		<form method="POST" action={publishing ? '?/publish' : '?/save'} use:enhance={submit}>
 			<Hidden fields={{ baseUpdatedAt: base }} />
-			<FormLayout
-				wide
-				lede="{data.list.hint} Each link opens the other site's own page: nothing is copied here."
-			>
+			<FormLayout wide>
 				<ListEditor
 					bind:items
 					fields={data.list.fields}

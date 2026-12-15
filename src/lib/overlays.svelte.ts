@@ -1,7 +1,7 @@
 // The overlay queue for every signed-in screen (rules: #lib/overlay-rules.ts, DESIGN.md "One
-// overlay at a time"). Toasts and the running tour are read from their own stores; a tour
-// invitation and a moment claim a place while they want to show, and draw only when
-// `visible` names their kind. Browser state: nothing here runs on the server.
+// overlay at a time"). Toasts and the running tour are read from their own stores; a moment
+// claims a place while it wants to show, and draws only when
+// `visible` names its kind. Browser state: nothing here runs on the server.
 import { untrack } from 'svelte';
 import { browser } from '$app/env';
 import {
@@ -17,7 +17,7 @@ import { tourStore } from './tours/store.svelte.js';
 
 class Overlays {
 	/** Claims by id, per kind that is claimed (a tour and a toast are read from their stores). */
-	#claims = $state<Record<'invite' | 'moment', string[]>>({ invite: [], moment: [] });
+	#claims = $state<Record<'moment', string[]>>({ moment: [] });
 	/** No tour or tip recorded for this person yet: the very first visit. */
 	firstEver = $state(false);
 	/** The context menu is open (`ui/context-menu.svelte.ts` sets it): the rest wait. */
@@ -55,7 +55,7 @@ class Overlays {
 	}
 
 	/** Ask for a place. Returns the release function (call it when the thing goes). */
-	claim(kind: 'invite' | 'moment'): () => void {
+	claim(kind: 'moment'): () => void {
 		const id = `${kind}-${this.#next++}`;
 		// Called from effects: reading the list here must not make the caller depend on it.
 		untrack(() => (this.#claims[kind] = [...this.#claims[kind], id]));
@@ -68,7 +68,6 @@ class Overlays {
 			menu: this.menu,
 			toast: toast.items.length > 0,
 			tour: !!tourStore.running,
-			invite: this.#claims.invite.length > 0,
 			moment: this.#claims.moment.length > 0 && this.momentReady
 		});
 	}

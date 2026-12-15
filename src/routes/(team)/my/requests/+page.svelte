@@ -13,10 +13,7 @@
 <svelte:head><title>Requests · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
-	<PageHeader
-		title="Requests"
-		lede="Ask the Media Team for a graphic, a slide, a video, photos or AV for an event."
-	>
+	<PageHeader title="Requests">
 		{#snippet actions()}
 			<Button icon="plus" onclick={() => (asking = true)}>Ask for something</Button>
 		{/snippet}

@@ -20,7 +20,6 @@
 		title="Term review"
 		sem="social-youth"
 		status={`${data.term.words}, ${day(data.term.from)} to ${day(data.term.to)}`}
-		lede="A look back at the youth account for the review with church leadership."
 		back={{ href: '/my/social?account=youth', label: 'Youth board' }}
 	/>
 

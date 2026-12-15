@@ -4,7 +4,6 @@
 	// ("Sign off the next step"), then four tabs at every width (Overview, Learning, Sundays,
 	// Care). Signing off opens one sheet (which Sunday, a note); later steps are listed, never
 	// formed. The tab is in the address (?tab=), so a link or a reload keeps it.
-	import PersonGame from '#lib/components/game/PersonGame.svelte';
 	import { rise } from '#lib/motion.js';
 	import ThanksButton from '#lib/components/thanks/ThanksButton.svelte';
 	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
@@ -396,17 +395,6 @@
 	<div class="rec side">
 		<div class="stack glance">
 			<TrainingGlance paths={data.paths} selected={job} onpick={(j) => (job = j)} {levelTone} />
-			{#await data.game}
-				<Card title="Academy level">
-					<Skeleton variant="lines" lines={3} delay={0} label="Loading their Academy level" />
-				</Card>
-			{:then game}
-				{#if game}
-					<Card title="Academy level" figure="{game.xp} XP">
-						<PersonGame level={game.level} title={game.title} earned={game.earned} />
-					</Card>
-				{/if}
-			{/await}
 		</div>
 		<div class="stack">
 			<Card

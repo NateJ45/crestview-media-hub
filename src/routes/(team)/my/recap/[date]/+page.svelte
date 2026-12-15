@@ -14,7 +14,7 @@
 	<PageHeader
 		title="Your Sunday"
 		sem="this-sunday"
-		lede="{longDate(data.part.date)}. Your part only; nobody else sees this page as you."
+		lede={longDate(data.part.date)}
 		back={{ href: '/my/for-you', label: 'For you' }}
 	/>
 	<RecapOwn part={data.part} earlier={data.earlier} recentThanks={data.recentThanks} />

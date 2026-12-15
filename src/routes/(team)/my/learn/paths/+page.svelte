@@ -158,10 +158,7 @@
 <Seo title="My jobs" noindex />
 
 <div class="page-wrap page-col">
-	<AcademyHeader
-		current="/my/learn/paths"
-		lede="One job at a time: its path, practice, guides and what to do when something goes wrong."
-	>
+	<AcademyHeader current="/my/learn/paths">
 		{#snippet actions()}
 			{#if data.tell}
 				<span class="from-1024">

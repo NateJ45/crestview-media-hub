@@ -35,7 +35,7 @@
 		/** The lit tab; by default where the page sits (`academyPlace`). */
 		current?: string;
 		title?: string;
-		lede: string;
+		lede?: string;
 		status?: string;
 		actions?: Snippet;
 		/**

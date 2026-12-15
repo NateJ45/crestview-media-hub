@@ -47,11 +47,7 @@
 <Seo title="Team training" noindex />
 
 <div class="page-wrap page-col">
-	<AcademyHeader
-		current={TEAM_TRAINING}
-		title="Team training"
-		lede="Sign people off after a Sunday and give learning. Each person sees only their own."
-	>
+	<AcademyHeader current={TEAM_TRAINING} title="Team training">
 		{#snippet actions()}
 			{#if view === 'assigned' && data.assigned}
 				<Button icon="plus" onclick={give}>Give learning</Button>

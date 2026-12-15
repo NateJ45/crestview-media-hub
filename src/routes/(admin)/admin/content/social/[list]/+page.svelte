@@ -155,11 +155,7 @@
 
 		<form method="POST" action={publishing ? '?/publish' : '?/save'} use:enhance={submit}>
 			<Hidden fields={{ baseUpdatedAt: base }} />
-			<FormLayout
-				wide
-				lede="{data.list
-					.hint} The built-in list stays as the starting point, and comes back if you choose it."
-			>
+			<FormLayout wide>
 				<ListEditor
 					bind:items
 					fields={data.list.fields}

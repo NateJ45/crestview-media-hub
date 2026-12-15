@@ -103,7 +103,6 @@
 
 <AdminHeader
 	title="Safeguarding dates"
-	lede="When each person did a training and when it runs out. The hub only keeps dates: the church's policy says what is needed."
 	status={data.dates.length
 		? `${data.dates.length} kept${attention ? `, ${attention} to renew` : ''}`
 		: 'Nothing kept yet'}

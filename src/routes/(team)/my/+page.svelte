@@ -34,7 +34,6 @@
 	import MyEvents from '#lib/components/team/MyEvents.svelte';
 	import OpenJobs from '#lib/components/team/OpenJobs.svelte';
 	import FirstRunCard from '#lib/components/team/FirstRunCard.svelte';
-	import PasskeyOffer from '#lib/components/team/PasskeyOffer.svelte';
 	import InstallHint from '#lib/components/pwa/InstallHint.svelte';
 	import FirstSundayNotes from '#lib/components/team/FirstSundayNotes.svelte';
 	import NextShift from '#lib/components/team/NextShift.svelte';
@@ -384,7 +383,6 @@
 			live={data.live}
 			preview={!!data.preview}
 		/>
-		{#if data.passkeyOffer}<PasskeyOffer />{/if}
 		<p class="more-link" data-tour="my-more">
 			Your away days are in <a href="/my/availability">When I can't serve</a>.
 			{#if can(data.myRoles, 'rota.read')}Leader pages are under Lead in the menu.{/if}
@@ -400,7 +398,7 @@
 		{#if data.shootDay}<ShootDayCard day={data.shootDay} preview={!!data.preview} />{/if}
 
 		<!-- One column on a phone, in this order: the next shift, what needs you (cover asks, open jobs),
-	     your next Sundays, fixes and news, your path, "Get set up" and the passkey offer. From
+	     your next Sundays, fixes and news, your path, and "Get set up". From
 	     1024px two columns: the shift and the Sundays on the left; what needs you, then "Get set
 	     up", fixes and your path on the right. -->
 		<div class="my">
@@ -461,7 +459,6 @@
 				{#if showFirst && !welcome}<div class="b-first" data-tour="first-run">
 						<FirstRunCard state={data.firstRun} calendar={data.calendar} />
 					</div>{:else if !welcome && installHint}<div class="b-first"><InstallHint /></div>{/if}
-				{#if data.passkeyOffer && !welcome}<div class="b-first"><PasskeyOffer /></div>{/if}
 				<div class="b-requests" id="requests">
 					<CoverAsks
 						requests={data.requests}

@@ -236,10 +236,7 @@
 			</Notice>{/if}
 
 		<form method="POST" action="?/save" use:enhance={submit}>
-			<FormLayout
-				wide
-				lede="Each item is one step of the service. The cues say what each job does at that step. Archive an item to hide it; nothing is deleted."
-			>
+			<FormLayout wide>
 				<ListEditor
 					bind:items={rows}
 					{fields}

@@ -27,7 +27,6 @@
 
 <AdminHeader
 	title="Assigned learning"
-	lede="Give a course, guide, path or link to people. Nothing on the Training tab changes."
 	primary={{ label: 'Give learning', icon: 'plus', onclick: give }}
 />
 

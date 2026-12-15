@@ -49,7 +49,6 @@
 
 <AdminHeader
 	title="Under 18s"
-	lede="Who is under 18, what is recorded for them, and what the hub does about it."
 	status="{data.minors.length} under 18{missing ? `, ${missing} with no guardian contact` : ''}"
 />
 

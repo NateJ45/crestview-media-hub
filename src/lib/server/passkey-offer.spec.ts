@@ -1,83 +1,60 @@
-// The passkey offer on My Sundays over the real migrations (node:sqlite): offered only to
-// someone with no passkey, never on a shared session, and "Not now" keeps it away 30 days,
-// per person.
+// The one passkey offer over the real migrations (node:sqlite): at the third sign-in only,
+// never on a shared computer or to someone who has a passkey, and counted per account.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { PASSKEY_LATER_DAYS, offerPasskey } from '#lib/passkey-offer.js';
+import { offerPasskey } from '#lib/passkey-offer.js';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { isHomeMarkKey } from './home-marks';
-import { passkeyLater, passkeyOfferFor } from './passkey-offer';
-
-const NOW = new Date('2026-12-06T15:00:00Z');
-const days = (n: number) => new Date(NOW.getTime() + n * 86_400_000);
+import { noteSignIn, passkeyOfferFor } from './passkey-offer';
 
 let db: ReturnType<typeof memoryD1>;
 beforeEach(async () => {
 	db = memoryD1();
-	for (const id of ['u-pat', 'u-sam']) {
-		await db
-			.prepare(
-				`INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt)
-				 VALUES (?, ?, ?, 1, ?, ?)`
-			)
-			.bind(id, id, `${id}@example.com`, NOW.toISOString(), NOW.toISOString())
-			.run();
-	}
+	await db
+		.prepare(
+			`INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt)
+			 VALUES ('u-pat', 'Pat', 'pat@example.com', 1, ?, ?)`
+		)
+		.bind('2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z')
+		.run();
 });
 
-const pat = { userId: 'u-pat', person: 'Pat', shared: false };
+const pat = { userId: 'u-pat', shared: false };
 
 describe('the rule', () => {
-	it('offers with no passkey, no mark and a session of their own', () => {
-		expect(offerPasskey({ shared: false, passkeys: 0, laterAt: null, now: NOW })).toBe(true);
+	it('offers at the third sign-in only', () => {
+		const at = (signIns: number) => offerPasskey({ shared: false, passkeys: 0, signIns });
+		expect([1, 2, 3, 4].map(at)).toEqual([false, false, true, false]);
 	});
-	it('never offers on a shared session or to someone who has one', () => {
-		expect(offerPasskey({ shared: true, passkeys: 0, laterAt: null, now: NOW })).toBe(false);
-		expect(offerPasskey({ shared: false, passkeys: 1, laterAt: null, now: NOW })).toBe(false);
-	});
-	it('stays away for 30 days after Not now, then comes back', () => {
-		const laterAt = NOW.toISOString();
-		const at = (n: number) => offerPasskey({ shared: false, passkeys: 0, laterAt, now: days(n) });
-		expect(at(0)).toBe(false);
-		expect(at(PASSKEY_LATER_DAYS - 1)).toBe(false);
-		expect(at(PASSKEY_LATER_DAYS)).toBe(true);
-	});
-	it('reads a spoiled mark as no mark', () => {
-		expect(offerPasskey({ shared: false, passkeys: 0, laterAt: 'soon', now: NOW })).toBe(true);
+	it('never offers on a shared computer or to someone who has one', () => {
+		expect(offerPasskey({ shared: true, passkeys: 0, signIns: 3 })).toBe(false);
+		expect(offerPasskey({ shared: false, passkeys: 1, signIns: 3 })).toBe(false);
 	});
 });
 
-describe('in the hub', () => {
-	it('offers to someone new, and not on a shared computer', async () => {
-		expect(await passkeyOfferFor(db, pat, NOW)).toBe(true);
-		expect(await passkeyOfferFor(db, { ...pat, shared: true }, NOW)).toBe(false);
-		expect(await passkeyOfferFor(db, { ...pat, userId: undefined }, NOW)).toBe(false);
+describe('counting sign-ins', () => {
+	const signIn = (day: number) => noteSignIn(db, 'u-pat', new Date(Date.UTC(2026, 11, day)));
+
+	it('offers after the third, dated then, and is gone at the fourth', async () => {
+		await signIn(1);
+		await signIn(2);
+		expect(await passkeyOfferFor(db, pat)).toBeNull();
+		await signIn(3);
+		expect(await passkeyOfferFor(db, pat)).toEqual({ at: '2026-12-03T00:00:00.000Z' });
+		expect(await passkeyOfferFor(db, { ...pat, shared: true })).toBeNull();
+		await signIn(4);
+		await signIn(5);
+		expect(await passkeyOfferFor(db, pat)).toBeNull();
+		const row = await db.prepare('SELECT value FROM home_marks').first<{ value: string }>();
+		expect(Number(row!.value)).toBe(4);
 	});
 
-	it('stops once they have a passkey', async () => {
+	it('says nothing to someone who already has a passkey', async () => {
+		for (const day of [1, 2, 3]) await signIn(day);
 		await db
 			.prepare(
 				`INSERT INTO passkey (id, publicKey, userId, credentialID, counter, deviceType, backedUp)
-				 VALUES ('k1', 'placeholder', 'u-pat', 'c1', 0, 'singleDevice', 0)`
+				 VALUES ('p1', 'k', 'u-pat', 'c', 0, 'singleDevice', 0)`
 			)
 			.run();
-		expect(await passkeyOfferFor(db, pat, NOW)).toBe(false);
-		expect(await passkeyOfferFor(db, { userId: 'u-sam', person: 'Sam', shared: false }, NOW)).toBe(
-			true
-		);
-	});
-
-	it('remembers Not now per person for 30 days', async () => {
-		expect(isHomeMarkKey('passkey-later')).toBe(true);
-		await passkeyLater(db, 'Pat', NOW);
-		expect(await passkeyOfferFor(db, pat, days(1))).toBe(false);
-		expect(await passkeyOfferFor(db, pat, days(29))).toBe(false);
-		expect(await passkeyOfferFor(db, pat, days(30))).toBe(true);
-		// Sam never said it.
-		expect(await passkeyOfferFor(db, { userId: 'u-sam', person: 'Sam', shared: false }, NOW)).toBe(
-			true
-		);
-		// A second "Not now" starts the 30 days again.
-		await passkeyLater(db, 'Pat', days(30));
-		expect(await passkeyOfferFor(db, pat, days(45))).toBe(false);
+		expect(await passkeyOfferFor(db, pat)).toBeNull();
 	});
 });
