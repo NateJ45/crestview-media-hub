@@ -88,6 +88,16 @@ export const EMAIL_CONTROLS = {
 		'away'
 	),
 	rota: row('Rota changed', 'Sunday', 'When someone’s own job moves', 'MAIL_ROTA', 'rota-change'),
+	// One switch for both: "You are on ..." and the reminder two days before (team-place-mail.ts).
+	'team-place': row(
+		'Added team: put on a date, and a reminder',
+		'Team',
+		'When a leader of a team added in the hub puts someone on a date, then two days before it',
+		'MAIL_ROTA',
+		'team-place',
+		// MAIL_ROTA is on already for the AV emails, so a leader has to switch this one on first.
+		{ offUntilSet: true }
+	),
 	swap: row('Swap news', 'Sunday', 'When a swap is asked or settled', 'MAIL_ROTA', 'swap'),
 	'cover-ask': row('Cover ask', 'Sunday', 'When a leader asks someone', 'MAIL_COVER', 'cover-ask'),
 	covered: row('Cover found', 'Sunday', 'When the open job is filled', 'MAIL_COVER', 'covered'),
@@ -286,6 +296,7 @@ const ALIASES: Record<string, ControlKey> = {
 	week: 'wednesday',
 	'friday-extra': 'standby',
 	'news-now': 'news',
+	'team-place-soon': 'team-place',
 	'shoot-open': 'shoot-new',
 	'event-open': 'event-new'
 };
