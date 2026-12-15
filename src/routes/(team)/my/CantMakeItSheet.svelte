@@ -10,8 +10,15 @@
 	let {
 		card = $bindable(null),
 		coordinators,
-		cover = {}
-	}: { card: SundayCard | null; coordinators: string; cover?: CoverMap } = $props();
+		cover = {},
+		onsent
+	}: {
+		card: SundayCard | null;
+		coordinators: string;
+		cover?: CoverMap;
+		/** Told once the leaders have it (the home then sends the other teams' answers). */
+		onsent?: () => void;
+	} = $props();
 
 	// Keep the last card while the sheet slides away, so its content does not vanish mid-close.
 	let shown = $state<SundayCard | null>(null);
@@ -45,7 +52,10 @@
 				{coordinators}
 				cover={cover[shown.id] ?? {}}
 				onclose={() => (open = false)}
-				onsent={() => (sent = true)}
+				onsent={() => {
+					sent = true;
+					onsent?.();
+				}}
 			/>
 		{/key}
 	{/if}

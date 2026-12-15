@@ -276,15 +276,11 @@ describe('teamFocus gate', () => {
 		expect(await teamFocusOnFor(db)).toBe(false);
 	});
 
-	it("/my builds the home only behind teamFocusOnFor, and keeps today's page as the else", () => {
+	it('/my is the one calm page for everyone: no module home, no teamFocus fork (calmer hub step 2)', () => {
 		const server = readFileSync('src/routes/(team)/my/+page.server.ts', 'utf8');
-		expect(server).toMatch(/const focusP = teamFocusOnFor\(env\.DB\);/);
-		expect(server).toMatch(/\[\s*focus,/);
-		expect(server).toMatch(/const home = focus\s*\?\s*await homeFor/);
-		expect(server).toMatch(/:\s*null;/);
+		expect(server).not.toMatch(/homeFor\(/);
+		expect(server).not.toMatch(/teamFocusOnFor/);
 		const page = readFileSync('src/routes/(team)/my/+page.svelte', 'utf8');
-		expect(page).toContain('{#if data.home}');
-		expect(page).toContain('{:else}');
-		expect(page).toContain('class="b-lead"');
+		expect(page).not.toContain('{#if data.home}');
 	});
 });
