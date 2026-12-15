@@ -2,7 +2,7 @@
 // persona.ts; each file decides for itself whether it has anything to say. To add a module
 // (3 resume, 4 note and 8 invite in steps 4b and 4c): write `src/lib/home/<name>.ts` exporting a
 // `ModuleDef`, add it here, add its view type to `ModuleView` (types.ts) and a block to
-// `HomeModules.svelte`. Its id is already in `MODULE_IDS` and in the persona orders.
+// the retired module home (no longer drawn). Its id is already in `MODULE_IDS` and in the persona orders.
 import { chat } from './chat.js';
 import { creative } from './creative.js';
 import { greeting } from './greeting.js';

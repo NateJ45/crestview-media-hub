@@ -2,7 +2,7 @@
 // is one small file in this folder that looks at a `HomeInput` and either says nothing (null:
 // the card is not drawn) or returns a plain view the page draws. `modulesFor` (index.ts) picks
 // and orders them per person. Adding module 3, 4 or 8, or Sunday mode, is: a file here, one
-// line in `registry.ts`, a view type below, and a block in `HomeModules.svelte`.
+// line in `registry.ts`, a view type below(the module home is retired and drawn by nothing).
 import type { AnyRole } from '#lib/capabilities.js';
 import type { TeamId, Membership } from '#lib/teams.js';
 import type { InviteKey, InviteWords } from '#lib/invites.js';
@@ -215,7 +215,7 @@ export interface HomeInput {
 	data: HomeData;
 	/** The home's phase on a service day (`homePhase`); absent or 'none' = an ordinary day. */
 	phase?: HomePhase;
-	/** What Sunday mode reads (src/lib/server/home-sunday.ts); absent on an ordinary day. */
+	/** What Sunday mode reads (retired with the module home); absent on an ordinary day. */
 	sunday?: SundayData | null;
 	/** The shoot the person holds a spot on today (or tomorrow after 5pm), else null. */
 	shootDay?: ShootDayData | null;
