@@ -44,6 +44,7 @@ export { default as PhoneFold } from './PhoneFold.svelte';
 export { default as PersonLink } from './PersonLink.svelte';
 export { default as FootLink } from './FootLink.svelte';
 export { default as Menu } from './Menu.svelte';
+export { default as ViewMenu } from './ViewMenu.svelte';
 export { default as IconButton } from './IconButton.svelte';
 export { default as Tooltip } from './Tooltip.svelte';
 export { default as Term } from './Term.svelte';

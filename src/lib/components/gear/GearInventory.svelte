@@ -5,7 +5,7 @@
 	// dropdowns. On a phone each row is the kit's list row: the item's tile and name, its state
 	// lamp, one muted line and a chevron. The state lamp is `GearState` (never red or green);
 	// upkeep words are neutral, amber only once a job is overdue.
-	import { DataTable, EmptyState, FilterBar, Chip, ChipRow } from '#lib/components/ui/index.js';
+	import { DataTable, EmptyState, FilterBar, ViewMenu } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/data-table.js';
 	import { upkeepState, upkeepWords } from '#lib/gear-upkeep.js';
 	import {
@@ -193,28 +193,15 @@
 			count={filtering ? `${shown.length} of ${items.length}` : undefined}
 		>
 			{#snippet lead()}
-				<ChipRow label="Which gear to show">
-					<Chip
-						label="All"
-						count={items.length}
-						selected={show === ''}
-						onclick={() => (show = '')}
-					/>
-					<Chip
-						label="Needs attention"
-						icon="alert"
-						count={needing}
-						selected={show === 'attention'}
-						onclick={() => (show = show === 'attention' ? '' : 'attention')}
-					/>
-					<Chip
-						label="Due soon"
-						icon="wrench"
-						count={coming}
-						selected={show === 'due'}
-						onclick={() => (show = show === 'due' ? '' : 'due')}
-					/>
-				</ChipRow>
+				<ViewMenu
+					options={[
+						{ value: 'all', label: 'All', count: items.length },
+						{ value: 'attention', label: 'Needs attention', count: needing },
+						{ value: 'due', label: 'Due soon', count: coming }
+					]}
+					value={show || 'all'}
+					onpick={(v) => (show = v === 'all' ? '' : (v as typeof show))}
+				/>
 			{/snippet}
 		</FilterBar>
 	{/snippet}

@@ -14,6 +14,7 @@ import { personKey } from '#lib/server/person-key.js';
 import { loadServicePage } from '#lib/server/service-page/index.js';
 import { leadActions } from '#lib/server/service-page/lead-actions.js';
 import { ownActions } from '#lib/server/service-page/own-actions.js';
+import { timesActions } from '#lib/server/service-page/times-actions.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params, url, depends }) => {
@@ -35,4 +36,4 @@ export const load: PageServerLoad = async ({ locals, params, url, depends }) => 
 	);
 };
 
-export const actions: Actions = { ...ownActions, ...leadActions };
+export const actions: Actions = { ...ownActions, ...leadActions, ...timesActions };
