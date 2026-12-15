@@ -2394,7 +2394,7 @@ list, "3 of 11" in the pane's foot. Nothing waiting is one calm line, "All clear
 (`SnoozeBar`, under the open decision in the sheet and the pane): Tomorrow, In three days, Next week, never a
 date picker; a choice that would land past the day the row is about is capped to that day, and a row about
 today cannot be put off (`snoozeOptions`, `queue-snooze.ts`). It is stored per leader in `queue_snoozes`
-(migration 0232) so another leader still sees the row; the row returns by itself on its day (and is never
+(migration 0233) so another leader still sees the row; the row returns by itself on its day (and is never
 hidden on or after its own date, `hiddenNow`); a toast says "Back in your list Thu, Dec 17" with Undo. The
 sidebar's and phone bar's Needs you count leaves out the viewer's snoozed rows. The **Snoozed** filter
 (a line at the foot of the list, "Snoozed: 2 things", Show) lists them each with "Bring back"; it is named

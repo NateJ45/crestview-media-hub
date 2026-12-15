@@ -1,4 +1,4 @@
-// "Remind me later" on a Needs you row (migration 0232, docs/CALMER-HUB-TAKE.md decision 6): one
+// "Remind me later" on a Needs you row (migration 0233, docs/CALMER-HUB-TAKE.md decision 6): one
 // leader's choice about one row, in D1 and never in the browser. The row keeps waiting for everyone
 // else; this leader's page and count leave it out until the day it comes back. Nothing about the
 // work itself is written, nobody is told. The pure parts (the three choices, the cap) are in
