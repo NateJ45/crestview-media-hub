@@ -59,6 +59,10 @@ const NARROWED_BY_STEP7: readonly string[] = ['social.read', 'shoots.read'];
 // "before" is what opened the same thing then: the team area's volunteers ticked checklists, the
 // worship.news holders opened the news editor, and only news.edit holders wrote Creative news.
 const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
+	// Slice 4 renames, read with no team named (a bare ask is AV's, so the old jobs.av and the old
+	// news rows are the ones a bare ask can match).
+	'jobs.manage': ['coordinator', 'admin'],
+	'team.news': ['coordinator', 'admin', 'editor'],
 	// Shared services and places (2026-12-14, flexible services step 1): every team's leaders.
 	'services.read': [
 		'coordinator',
@@ -314,9 +318,13 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 	});
 
 	it('the frozen copy of the old rows still names every capability the map has', () => {
-		expect([...Object.keys(FROZEN_CAPABILITIES), ...Object.keys(NEW_SINCE_FROZEN)].sort()).toEqual(
-			[...CAPABILITY_NAMES].sort()
-		);
+		// Slice 4 renamed five (jobs.* to jobs.manage, worship.news and creative.news to team.news).
+		const RENAMED = ['jobs.av', 'jobs.creative', 'jobs.worship', 'worship.news', 'creative.news'];
+		expect(
+			[...Object.keys(FROZEN_CAPABILITIES), ...Object.keys(NEW_SINCE_FROZEN)]
+				.filter((c) => !RENAMED.includes(c))
+				.sort()
+		).toEqual([...CAPABILITY_NAMES].sort());
 	});
 
 	for (const grant of GRANT_ROLES) {

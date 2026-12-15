@@ -32,14 +32,14 @@ export const CREATIVE_AUDIENCE = 'creative';
 
 /**
  * The audiences a team lead may write news for, or null when they are not limited (the wider
- * `news.edit`: coordinators, admins, editors). `worship.news` opens the Worship audience,
- * `creative.news` the Creative one; a lead never writes for everyone, a job or a service.
+ * `news.edit`: coordinators, admins, editors). `team.news` for worship opens the Worship audience,
+ * for creative the Creative one; a lead never writes for everyone, a job or a service.
  */
 export function newsAudiencesFor(roles: Roles): string[] | null {
 	if (can(roles, 'news.edit')) return null;
 	return [
-		...(can(roles, 'worship.news') ? [WORSHIP_AUDIENCE] : []),
-		...(can(roles, 'creative.news') ? [CREATIVE_AUDIENCE] : [])
+		...(can(roles, 'team.news', 'worship') ? [WORSHIP_AUDIENCE] : []),
+		...(can(roles, 'team.news', 'creative') ? [CREATIVE_AUDIENCE] : [])
 	];
 }
 
