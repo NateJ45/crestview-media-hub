@@ -94,13 +94,13 @@ describe('what may show an earlier copy', () => {
 		expect(isInstantSaved('/my/help')).toBe(true);
 		expect(isInstantSaved('/my/team')).toBe(false);
 		expect(isInstantSaved('/admin/health')).toBe(false);
-		expect(isInstantSaved('/my/rota')).toBe(false);
+		expect(isInstantSaved('/my/schedule')).toBe(false);
 	});
 
 	it('allows read pages in memory only', () => {
 		for (const p of [
 			'/my/team',
-			'/my/rota',
+			'/my/schedule',
 			'/my/learn/library',
 			'/admin/health',
 			'/admin/content',
@@ -400,14 +400,14 @@ describe('Back and Forward show the last copy', () => {
 	});
 
 	it('answers a tap from the copy too, and holds a page people act on until it is checked', async () => {
-		const h = backHarness({ '/my/details/__data.json': 'v1', '/my/rota/__data.json': 'r1' });
+		const h = backHarness({ '/my/details/__data.json': 'v1', '/my/schedule/__data.json': 'r1' });
 		await h.visit('/my/details');
-		await h.visit('/my/rota');
+		await h.visit('/my/schedule');
 		await settle();
 		h.data['/my/details/__data.json'] = 'v2';
 		expect(await (await h.visit('/my/details')).text()).toContain('v1');
 		// A read page (isInstantMemory) is shown from its copy with no hold.
-		expect(await (await h.visit('/my/rota')).text()).toContain('r1');
+		expect(await (await h.visit('/my/schedule')).text()).toContain('r1');
 		await settle();
 		await settle();
 		expect(h.events).toEqual(['held /my/details', 'fresh /my/details', 'checked /my/details true']);
@@ -455,7 +455,7 @@ describe('Back and Forward show the last copy', () => {
 			order.lastIndexOf('/my/__data.json?x-sveltekit-invalidated=001')
 		);
 		// With no check out, a write goes straight away.
-		await h.visit('/my/rota');
+		await h.visit('/my/schedule');
 		await settle();
 		let quick = false;
 		await h.inst.fetch(`${ORIGIN}/my/here`, { method: 'POST' }).then(() => (quick = true));
@@ -557,10 +557,10 @@ describe('copies that survive closing the app (2026-12-11)', () => {
 		const h = backHarness({ '/my/__data.json': 'home' }, m.store);
 		h.inst.restore(await m.store.load());
 		// Nothing confirmed yet: this goes to the network (and its answer confirms the person).
-		await h.visit('/my/rota');
+		await h.visit('/my/schedule');
 		await settle();
 		expect(h.calls).toEqual([
-			{ url: '/my/rota/__data.json?x-sveltekit-invalidated=001', fresh: false }
+			{ url: '/my/schedule/__data.json?x-sveltekit-invalidated=001', fresh: false }
 		]);
 		// Now the kept copy of /my draws at once; the only request is the check behind it.
 		await h.visit('/my');
@@ -599,7 +599,7 @@ describe('copies that survive closing the app (2026-12-11)', () => {
 		]);
 		const h = backHarness({ '/my/__data.json': 'mine' }, m.store);
 		h.inst.restore(await m.store.load());
-		await h.visit('/my/rota'); // confirms mark-a
+		await h.visit('/my/schedule'); // confirms mark-a
 		await settle();
 		expect(m.wipes()).toBeGreaterThan(0);
 		const body = await (await h.visit('/my')).text();
@@ -647,11 +647,11 @@ describe('a pushed change brings the copies up to date (2026-12-11)', () => {
 	it('refetches only the copies that read what changed, never the page on screen', async () => {
 		// A page whose data names the rota dependency, one that does not, and the page on screen.
 		const h = backHarness({
-			'/my/rota/__data.json': 'rota:data',
+			'/my/schedule/__data.json': 'rota:data',
 			'/my/todos/__data.json': 'todo list',
 			'/my/__data.json': 'rota:data'
 		});
-		await h.visit('/my/rota');
+		await h.visit('/my/schedule');
 		await h.visit('/my/todos');
 		await h.visit('/my');
 		await settle();
@@ -659,7 +659,7 @@ describe('a pushed change brings the copies up to date (2026-12-11)', () => {
 		const n = await h.inst.refreshCopies('rota:data', '/my/__data.json', 0);
 		expect(n).toBe(1);
 		expect(h.calls.slice(before)).toEqual([
-			{ url: '/my/rota/__data.json?x-sveltekit-invalidated=001', fresh: true }
+			{ url: '/my/schedule/__data.json?x-sveltekit-invalidated=001', fresh: true }
 		]);
 	});
 

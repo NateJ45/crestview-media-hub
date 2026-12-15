@@ -111,9 +111,9 @@ const PAGES: Record<string, { cap: Capability | null; or?: Capability; team?: 'c
 	'/my/learn/progress': { cap: null },
 	'/my/news': { cap: 'news.read' },
 	'/my/calendar': { cap: 'team.enter' },
-	// A Creative leader off the Roster opens it to plan theirs.
-	'/my/rota': { cap: 'team.enter', or: 'rota.edit', team: 'creative' },
-	'/my/rota/month': { cap: 'team.enter' },
+	// Many weeks and its month (the old full rota addresses forward here).
+	'/my/schedule': { cap: 'service.read' },
+	'/my/schedule/month': { cap: 'service.read' },
 	'/my/availability': { cap: 'team.enter' },
 	'/my/settings': { cap: null },
 	'/admin': { cap: 'rota.read' },

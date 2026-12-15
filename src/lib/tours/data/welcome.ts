@@ -138,9 +138,9 @@ export const welcomeTours: Tour[] = [
 				narrow: { place: 'top' }
 			},
 			{
-				target: 'nav-worship-order',
-				title: 'Order of service',
-				body: "This Sunday's order, item by item.",
+				target: 'nav-this-sunday',
+				title: 'Schedule',
+				body: "Each Sunday's order, the setlists and the rota, one page per date.",
 				place: 'right',
 				narrow: { place: 'top' }
 			},

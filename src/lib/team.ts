@@ -203,16 +203,6 @@ export const teamWorkspace: readonly NavItem[] = [
 		anyCap: ['live.follow', 'shoots.read'],
 		teams: ['av', 'creative']
 	},
-	// Everyone's Sundays, read only (the Sheet's Schedule, This Sunday and By Person tabs).
-	{
-		href: '/my/rota',
-		label: 'Full rota',
-		icon: 'list',
-		section: 'schedule',
-		bar: false,
-		cap: 'team.enter',
-		teams: ['av', 'creative']
-	},
 	// Your teams' events off the Sunday grid (docs/REFERENCE.md "Events rota"): any day, any crew shape.
 	{
 		href: '/my/events',
@@ -577,16 +567,16 @@ export const guestWorkspace: readonly NavItem[] = [
  */
 export const worshipWorkspace: readonly NavItem[] = [
 	{ href: '/worship-team', label: 'Overview', icon: 'home', section: 'schedule', bar: true },
-	// The order sits under More (flow audit 2026-12-11): it is reached from Overview's header
-	// button and from each band Sunday, and takes the bar slot back only for someone who has no
-	// Band item (`worshipBar`).
+	// The service page: one item for the order, the setlists and the rota (slice 12). It sits under
+	// More and takes the bar slot back only for someone who has no Band item (`worshipBar`).
 	{
-		href: '/worship-team/order',
-		label: 'Order of service',
-		short: 'Order',
-		icon: 'list',
+		href: '/my/schedule/next',
+		label: 'Schedule',
+		icon: 'calendar',
 		section: 'schedule',
-		bar: false
+		bar: false,
+		also: ['/my/schedule'],
+		cap: 'service.read'
 	},
 	// The band's own pages (step 3 of the worship band rota): My Sundays, the band rota, the AV crew
 	// and "Me". Drawn only while bandRota is on and the person may read the band (`worshipItemsFor`).
@@ -682,7 +672,7 @@ export function worshipItemsFor(
 /**
  * The Worship phone bar: Overview, Band, Academy (flow audit 2026-12-11). Someone with no Band
  * item (the band rota off, or no band.read) gets the first other places in their menu order, so
- * the bar never shows fewer than three places when the menu has them (Order of service first).
+ * the bar never shows fewer than three places when the menu has them (Schedule first).
  */
 export function worshipBar<T extends { bar?: boolean; foot?: boolean }>(items: readonly T[]): T[] {
 	const picked = items.filter((i) => i.bar);
@@ -849,7 +839,6 @@ export function hasAcademy(roles: readonly AnyRole[] | undefined): boolean {
 export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my': 'When you are on, and your answer',
 	'/my/schedule/next': 'Each service: who is on, the order and times',
-	'/my/rota': "Everyone's Sundays, week by week",
 	'/my/insights': "Your Sundays and the team's year in numbers",
 	'/my/events': 'Services and events off the Sunday rota',
 	'/my/for-you': 'Things waiting for you',
@@ -872,7 +861,6 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my/settings': 'Text size, alerts and this phone',
 	'/wiki': 'How to do each job, step by step',
 	'/worship-team': 'This Sunday for the band',
-	'/worship-team/order': 'The run of the service',
 	'/worship-team/news': 'What the band needs to know',
 	'/worship-team/help': 'Something wrong? Start here',
 	'/admin': 'What needs you as a leader today'

@@ -12,7 +12,7 @@ const DROPPED = ['date', 'day', 'view'];
  * service page's tab the old page maps to; the rest of the query goes on as it was.
  */
 export function sundayForward(search: string, tab?: 'order' | 'files'): string {
-	const q = new URLSearchParams(search);
+	const q = withoutActions(search);
 	const asked = q.get('date') ?? '';
 	for (const k of DROPPED) q.delete(k);
 	if (tab) q.set('tab', tab);
@@ -21,3 +21,27 @@ export function sundayForward(search: string, tab?: 'order' | 'files'): string {
 	const rest = q.toString();
 	return rest ? `${path}?${rest}` : path;
 }
+
+/** Query words that name a form action (`?/slot`): a GET never wants them. */
+const withoutActions = (search: string): URLSearchParams => {
+	const q = new URLSearchParams(search);
+	for (const k of [...q.keys()]) if (k.startsWith('/')) q.delete(k);
+	return q;
+};
+
+const withQuery = (path: string, q: URLSearchParams): string => {
+	const rest = q.toString();
+	return rest ? `${path}?${rest}` : path;
+};
+
+/** The old full rota (`/my/rota`) and its month: Many weeks, the same query (`when`, `who`, `view`, `edit`). */
+export const rotaForward = (search: string): string =>
+	withQuery('/my/schedule', withoutActions(search));
+export const rotaMonthForward = (search: string): string =>
+	withQuery('/my/schedule/month', withoutActions(search));
+
+/** The old band rota: Many weeks with the Band choice. */
+export const bandRotaForward = (): string => '/my/schedule?team=worship';
+
+/** The old band crew page: the current service day (People shows the booth). */
+export const bandCrewForward = (): string => '/my/schedule/next';

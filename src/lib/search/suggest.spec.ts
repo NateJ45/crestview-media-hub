@@ -103,13 +103,13 @@ describe('suggestionsFor', () => {
 	it('worship-only readers get their order and news, never team rows', () => {
 		const list = [
 			...team,
-			item('screen:/worship-team/order', 'screen'),
+			item('screen:/my/schedule/next', 'screen'),
 			item('screen:/worship-team/news', 'screen'),
 			item('screen:/worship-team', 'screen')
 		];
 		const s = suggestionsFor(list, { audience: 'worship', coordinator: false, next: null }, TODAY);
 		expect(keys(s)).toEqual([
-			'screen:/worship-team/order',
+			'screen:/my/schedule/next',
 			'screen:/worship-team/news',
 			'screen:/worship-team'
 		]);
