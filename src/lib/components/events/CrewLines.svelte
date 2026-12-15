@@ -1,102 +1,156 @@
 <script lang="ts" module>
-	// "The crew it needs" in the add and edit sheet (/admin/events): one line per role (name, how
-	// many, optional Training tab job), posted as parallel lists roleId, roleName, roleNeeds,
-	// roleJob that `cleanEventInput` reads. Four across, the role full width under 520px; a line
-	// comes off with an IconButton, never a drag. DESIGN.md "Events rota".
-	export type CrewLine = { id: string; name: string; needs: string; job: string };
+	// "The jobs it needs" in the add and edit sheet (/admin/events): one row per role, a name,
+	// how many as a stepper, and a take-off button. "Add a job" picks from the teams' job lists
+	// (the same ones Rota setup edits) or adds a role of its own that anyone on the team can
+	// take. A row tied to a job says so: only people trained in it can take it themselves.
+	// Posted as parallel lists roleId, roleName, roleNeeds, roleJob that `cleanEventInput` reads.
+	// A row comes off with an IconButton, never a drag. DESIGN.md "Events rota".
+	export type CrewLine = {
+		id: string;
+		name: string;
+		needs: number;
+		/** A catalogue job's key, or '' for a role anyone on the team can take. */
+		job: string;
+		/** People already on it: the number cannot go below this here. */
+		on: number;
+		/** Keeps a row's fields with it when another is taken off. */
+		key: number;
+	};
+
+	let serial = 0;
+	export const crewLine = (from: Partial<CrewLine> = {}): CrewLine => ({
+		id: '',
+		name: '',
+		needs: 1,
+		job: '',
+		on: 0,
+		...from,
+		key: ++serial
+	});
 </script>
 
 <script lang="ts">
-	import { Button, Field, Hidden, IconButton } from '#lib/components/ui/index.js';
-	import { EVENT_JOB_KEYS, JOB_WORDS, MAX_NEEDS, MAX_ROLES } from '#lib/events.js';
+	import RowSelect from '#lib/components/admin/RowSelect.svelte';
+	import {
+		Badge,
+		CountStepper,
+		Field,
+		FieldGroup,
+		Hidden,
+		IconButton
+	} from '#lib/components/ui/index.js';
+	import { catalog, jobName } from '#lib/catalog.js';
+	import { MAX_NEEDS, MAX_ROLES } from '#lib/events.js';
+	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
+	import { expand } from '#lib/motion.js';
 
-	let { lines = $bindable([]) }: { lines: CrewLine[] } = $props();
+	let {
+		lines = $bindable([]),
+		team,
+		onchange
+	}: {
+		lines: CrewLine[];
+		/** The event's team: its jobs are listed first. */
+		team: string;
+		/** A row was added, taken off or counted: the sheet asks before closing. */
+		onchange?: () => void;
+	} = $props();
 
-	const jobOptions = [
-		{ value: '', label: 'Anyone on the team' },
-		...EVENT_JOB_KEYS.map((k) => ({ value: k, label: `${JOB_WORDS[k]} trained` }))
-	];
-	const blank = (): CrewLine => ({ id: '', name: '', needs: '1', job: '' });
+	const teamWords = (t: string) => TEAM_LABELS[t as TeamId] ?? t;
+	// The jobs not yet listed: this event's team first, then the others, each named by its team.
+	const jobOptions = $derived.by(() => {
+		const used = new Set(lines.map((l) => l.job));
+		const free = catalog().jobs.filter((j) => !j.retired && !used.has(j.key));
+		return [
+			{ value: '', label: 'Add a job or a role' },
+			...free.filter((j) => j.team === team).map((j) => ({ value: j.key, label: j.name })),
+			...free
+				.filter((j) => j.team !== team)
+				.map((j) => ({ value: j.key, label: `${j.name} (${teamWords(j.team)})` })),
+			{ value: '+', label: 'Another role, anyone can take it' }
+		];
+	});
+
+	function add(value: string) {
+		if (!value) return;
+		lines = [...lines, value === '+' ? crewLine() : crewLine({ job: value, name: jobName(value) })];
+		onchange?.();
+	}
 </script>
 
-<fieldset class="roles stack">
-	<legend>The crew it needs</legend>
+<FieldGroup label="The jobs it needs">
 	<p class="quiet">
-		Name each role and how many. Tie it to a job and only people trained in it can take it
-		themselves; you can still put a learner in.
+		Only people trained in a job can take it themselves; you can still put a learner in.
 	</p>
-	{#each lines as line, i (i)}
-		<div class="role-line">
-			<Hidden fields={{ roleId: line.id }} />
-			<div class="role-name">
-				<Field label="Role" id="role-name-{i}" name="roleName" bind:value={line.name} />
+	{#each lines as line, i (line.key)}
+		<div class="role" transition:expand>
+			<Hidden fields={{ roleId: line.id, roleJob: line.job }} />
+			<div class="name">
+				<Field label="Role" id="role-name-{line.key}" name="roleName" bind:value={line.name} />
 			</div>
-			<Field
-				label="How many"
-				id="role-needs-{i}"
-				name="roleNeeds"
-				type="number"
-				min="1"
-				max={MAX_NEEDS}
-				bind:value={line.needs}
-			/>
-			<Field
-				label="Job"
-				id="role-job-{i}"
-				name="roleJob"
-				type="select"
-				options={jobOptions}
-				bind:value={line.job}
-			/>
-			<IconButton
-				icon="close"
-				label="Take off the role {line.name || i + 1}"
-				onclick={() => (lines = lines.filter((_, n) => n !== i))}
-			/>
+			<div class="meta">
+				<!-- The job is named only when the role's own name does not already say it. -->
+				<Badge>
+					{!line.job
+						? 'Anyone'
+						: line.name.trim() === jobName(line.job)
+							? 'Trained only'
+							: `${jobName(line.job)} trained`}
+				</Badge>
+				{#if line.on}<span class="quiet">{line.on} on it</span>{/if}
+			</div>
+			<div class="count">
+				<CountStepper
+					label="{line.name || `Role ${i + 1}`} needed"
+					name="roleNeeds"
+					min={Math.max(1, Math.min(line.on, line.needs))}
+					max={MAX_NEEDS}
+					bind:value={() => line.needs, (v) => ((line.needs = v), onchange?.())}
+				/>
+				<IconButton
+					icon="close"
+					label="Take off the role {line.name || i + 1}"
+					onclick={() => {
+						lines = lines.filter((l) => l !== line);
+						onchange?.();
+					}}
+				/>
+			</div>
 		</div>
 	{/each}
 	{#if lines.length < MAX_ROLES}
-		<div>
-			<Button
-				type="button"
-				variant="secondary"
-				size="sm"
-				icon="plus"
-				onclick={() => (lines = [...lines, blank()])}
-			>
-				Add a role
-			</Button>
-		</div>
+		{#key lines.length}
+			<RowSelect value="" wide label="Add a job or a role" options={jobOptions} onpick={add} />
+		{/key}
 	{/if}
-</fieldset>
+</FieldGroup>
 
 <style>
-	.roles {
-		border: 0;
-		padding: 0;
-		margin: 0;
-		min-width: 0;
-	}
-	.roles legend {
-		font-weight: var(--w-semi);
-		padding: 0;
-	}
 	.quiet {
 		margin: 0;
 		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
-	.role-line {
-		display: grid;
-		grid-template-columns: minmax(0, 4fr) minmax(0, 2fr) minmax(0, 5fr) auto;
+	.role {
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--s-2);
-		align-items: end;
+		align-items: center;
 	}
-	@media (max-width: 479.98px) {
-		.role-line {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-		}
-		.role-name {
-			grid-column: 1 / -1;
-		}
+	.name {
+		flex-basis: 100%;
+		min-width: 0;
+	}
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.count {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-left: auto;
 	}
 </style>

@@ -30,17 +30,23 @@
 	import { putIn, publish, setArchived } from '#lib/events-crew-client.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
-	import CrewLines, { type CrewLine } from '#lib/components/events/CrewLines.svelte';
+	import CrewLines, { crewLine, type CrewLine } from '#lib/components/events/CrewLines.svelte';
 	import CrewEditor from '#lib/components/events/CrewEditor.svelte';
 	import {
 		ALL_DAY,
 		DURATION_CHIPS,
 		crewWords,
 		endAfter,
+		eventRoleDrafts,
 		eventTimeWords,
 		isPast,
-		placesOpen
+		placesOpen,
+		timeField,
+		typeRoles
 	} from '#lib/events.js';
+	import { activePlaces, catalog, serviceIdOf, valueOn } from '#lib/catalog.js';
+	import { serviceTime } from '#lib/team.js';
+	import { expand } from '#lib/motion.js';
 	import { spotsWords, timeWords } from '#lib/shoots.js';
 	import { TEAM_LABELS } from '#lib/teams.js';
 	import { fmtDay } from '../format.js';
@@ -151,7 +157,6 @@
 	}
 
 	// ---- add and edit ----
-	type Line = CrewLine;
 	let editOpen = $state(false);
 	let busy = $state(false);
 	let id = $state('');
@@ -160,20 +165,42 @@
 	let date = $state('');
 	let start = $state('');
 	let endTime = $state('');
+	// The saved place's id, 'other' (typed once, in `place`) or '' for none yet.
+	let placeId = $state('');
 	let place = $state('');
 	let notes = $state('');
-	let lines = $state<Line[]>([]);
+	let lines = $state<CrewLine[]>([]);
+	// "Start from": '' blank, `type:<key>` a service, `event:<id>` an event already on the list.
+	let startFrom = $state('');
 	let message = $state<string | null>(null);
 	// The open event is a draft (Publish is the primary); a new one starts as neither.
 	let isDraft = $state(false);
 	// Something was typed since the sheet opened: closing it asks first.
 	let touched = $state(false);
 
-	const blank = (): Line => ({ id: '', name: '', needs: '1', job: '' });
+	/** The saved place behind an event: its id, one of the same name, else typed words. */
+	function placeOf(ev: { placeId: string; place: string }) {
+		if (ev.placeId) return { id: ev.placeId, words: '' };
+		if (!ev.place) return { id: '', words: '' };
+		const same = activePlaces().find((p) => p.name.toLowerCase() === ev.place.toLowerCase());
+		return same ? { id: same.id, words: '' } : { id: 'other', words: ev.place };
+	}
+	const placeOptions = $derived([
+		{ value: '', label: 'No place yet' },
+		...catalog()
+			.places.filter((p) => !p.retired || p.id === placeId)
+			.map((p) => ({ value: p.id, label: p.name })),
+		{ value: 'other', label: 'Somewhere else' }
+	]);
+
+	function blankEvent() {
+		evTitle = start = endTime = placeId = place = notes = '';
+		lines = [];
+	}
 	function openNew() {
-		id = evTitle = date = start = endTime = place = notes = '';
+		id = date = startFrom = '';
+		blankEvent();
 		team = data.teams[0] ?? '';
-		lines = [blank()];
 		message = null;
 		isDraft = false;
 		touched = false;
@@ -186,20 +213,83 @@
 		date = ev.date;
 		start = ev.start;
 		endTime = ev.endTime ?? '';
-		place = ev.place;
+		({ id: placeId, words: place } = placeOf(ev));
 		notes = ev.notes;
-		lines = ev.roles.map((r) => ({
-			id: r.id,
-			name: r.name,
-			needs: String(r.needs),
-			job: r.jobKey ?? ''
-		}));
-		if (!lines.length) lines = [blank()];
+		lines = ev.roles.map((r) =>
+			crewLine({
+				id: r.id,
+				name: r.name,
+				needs: r.needs,
+				job: r.jobKey ?? '',
+				on: r.places.length
+			})
+		);
 		message = null;
 		isDraft = ev.draft;
 		touched = false;
 		editOpen = true;
 	}
+
+	// ---- start from a service or an earlier event: jobs and counts, never people ----
+	const startOptions = $derived([
+		{ value: '', label: 'A blank event' },
+		...catalog()
+			.types.filter((t) => !t.retired)
+			.map((t) => ({ value: `type:${t.key}`, label: t.name, group: 'A service' })),
+		...data.events
+			.filter((e) => e.status === 'open')
+			.toSorted((a, b) => b.date.localeCompare(a.date))
+			.slice(0, 40)
+			.map((e) => ({
+				value: `event:${e.id}`,
+				label: `${e.title}, ${fmtDay(e.date)}`,
+				group: 'An event'
+			}))
+	]);
+	// What a service filled in, so a change of day can fill it again while it is untouched.
+	let filled = '';
+	const asFilled = () =>
+		JSON.stringify([start, placeId, lines.map((l) => [l.name, l.needs, l.job])]);
+	/** A service's time, place and jobs as they stand on `day` (no day yet: today's). */
+	function fillFrom(key: string, day: string) {
+		const type = catalog().types.find((t) => t.key === key);
+		if (!type) return;
+		const on = day || data.today;
+		placeId = valueOn(catalog(), type.key, 'place', on) ?? type.placeId;
+		start = timeField(serviceTime(data.setup, serviceIdOf(type.key), on));
+		lines = typeRoles(catalog(), type.key, on).map((r) =>
+			crewLine({ name: r.name, needs: r.needs, job: r.jobKey ?? '' })
+		);
+		filled = asFilled();
+	}
+	function pickDay(day: string) {
+		const [kind, key] = startFrom.split(':');
+		const untouched = !id && kind === 'type' && asFilled() === filled;
+		date = day;
+		if (untouched) fillFrom(key, day);
+	}
+	function pickStart(value: string) {
+		startFrom = value;
+		const [kind, key] = value.split(':');
+		const from = kind === 'event' ? data.events.find((e) => e.id === key) : undefined;
+		blankEvent();
+		if (kind === 'type') {
+			// A service's jobs are the AV Team's, so theirs when this person may add for them.
+			if (data.teams.includes('av')) team = 'av';
+			fillFrom(key, date);
+		} else if (from) {
+			team = from.team;
+			evTitle = from.title;
+			start = from.start;
+			endTime = from.endTime ?? '';
+			({ id: placeId, words: place } = placeOf(from));
+			notes = from.notes;
+			lines = eventRoleDrafts(catalog(), from.roles).map((r) =>
+				crewLine({ name: r.name, needs: r.needs, job: r.jobKey ?? '' })
+			);
+		}
+	}
+
 	// ---- the end time shortcuts ----
 	function endIn(minutes: number) {
 		const e = endAfter(start, minutes);
@@ -402,6 +492,16 @@
 		}}
 	>
 		{#if message}<Notice bad>{message}</Notice>{/if}
+		{#if !id}
+			<Field
+				label="Start from"
+				id="ev-from"
+				type="select"
+				options={startOptions}
+				bind:value={() => startFrom, pickStart}
+				hint="Copies the jobs and how many of each. Nobody is put on."
+			/>
+		{/if}
 		<Field
 			label="What is it?"
 			id="ev-title"
@@ -418,7 +518,7 @@
 				options={teamOptions}
 				bind:value={team}
 			/>
-			<Field label="Day" id="ev-date" name="date" type="date" bind:value={date} />
+			<Field label="Day" id="ev-date" name="date" type="date" bind:value={() => date, pickDay} />
 		</div>
 		<div class="form-row">
 			<Field label="Starts" id="ev-start" name="start" type="time" bind:value={start} />
@@ -439,13 +539,18 @@
 			<Button type="button" variant="secondary" size="sm" onclick={allDay}>All day</Button>
 		</Quiet>
 		<Field
-			label="Room"
-			id="ev-place"
-			name="place"
-			optional
-			bind:value={place}
-			hint="Like: Sanctuary"
+			label="Place"
+			id="ev-place-id"
+			name="placeId"
+			type="select"
+			options={placeOptions}
+			bind:value={placeId}
 		/>
+		{#if placeId === 'other'}
+			<div transition:expand>
+				<Field label="Where" id="ev-place" name="place" maxlength={120} bind:value={place} />
+			</div>
+		{/if}
 		<Field
 			label="Notes for the crew"
 			id="ev-notes"
@@ -456,7 +561,7 @@
 			bind:value={notes}
 		/>
 
-		<CrewLines bind:lines />
+		<CrewLines bind:lines {team} onchange={() => (touched = true)} />
 	</form>
 	{#snippet footer()}
 		<Button type="button" variant="quiet" onclick={() => (editOpen = false)}>Cancel</Button>

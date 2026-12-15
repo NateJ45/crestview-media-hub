@@ -16,7 +16,6 @@
 	import { toast } from '#lib/toast.svelte.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
-		JOB_WORDS,
 		eventTimeWords,
 		isClosed,
 		openWords,
@@ -24,6 +23,7 @@
 		type EventJobKey
 	} from '#lib/events.js';
 	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
+	import { jobName } from '#lib/catalog.js';
 	import { fmtDay } from '#lib/components/health/dates.js';
 
 	type Role = {
@@ -118,7 +118,7 @@
 					meta={who(r)}
 				>
 					{#snippet status()}
-						{#if r.jobKey}<Badge>{JOB_WORDS[r.jobKey]} trained</Badge>{/if}
+						{#if r.jobKey}<Badge>{jobName(r.jobKey)} trained</Badge>{/if}
 					{/snippet}
 					{#snippet trailing()}
 						{#if mayTake(r) && takeable.length > 1}
