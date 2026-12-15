@@ -149,7 +149,10 @@
 	}
 	li {
 		display: grid;
-		grid-template-columns: minmax(0, 6rem) minmax(0, 1fr) auto; /* raw-ok: job, name, action */
+		grid-template-columns: minmax(min-content, 8rem) minmax(
+				0,
+				1fr
+			) auto; /* raw-ok: job, name, action */
 		align-items: center;
 		gap: var(--s-3);
 		min-height: var(--row-list);

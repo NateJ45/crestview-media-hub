@@ -227,6 +227,7 @@
 		cursor: pointer;
 		font-size: var(--t-sm);
 		color: var(--acc);
+		white-space: nowrap;
 		padding-block: var(--s-2);
 		margin-block: calc(var(--s-2) * -1);
 	}

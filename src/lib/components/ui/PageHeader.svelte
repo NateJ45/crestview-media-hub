@@ -354,14 +354,16 @@
 		}
 	}
 	@media (min-width: 640px) {
+		/* The title keeps room for its own word: at Large text the actions wrap rather than the
+		   title breaking mid-word. */
 		.grid {
-			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-columns: minmax(min(10rem, 100%), 1fr) auto; /* raw-ok: title floor */
 			grid-template-areas:
 				'title actions'
 				'meta actions';
 		}
 		.has-tile .grid {
-			grid-template-columns: auto minmax(0, 1fr) auto;
+			grid-template-columns: auto minmax(min(10rem, 100%), 1fr) auto; /* raw-ok: title floor */
 			grid-template-areas:
 				'tile title actions'
 				'tile meta actions';
@@ -374,7 +376,7 @@
 		}
 		.actions {
 			margin-top: 0;
-			flex-wrap: nowrap;
+			flex-wrap: wrap;
 			justify-content: flex-end;
 		}
 		/* ONE meta line on a wide screen: what does not fit ends in an ellipsis (the whole line
