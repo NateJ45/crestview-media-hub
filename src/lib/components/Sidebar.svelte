@@ -192,9 +192,10 @@
 		background: var(--side-hover);
 		color: var(--side-ink-strong);
 	}
+	/* The lit row keeps its weight (its colour and the mark beside it say where you are), so a
+	   long label never grows and wraps when it lights ("Something's wrong?"). */
 	.link.on {
 		color: var(--side-mark);
-		font-weight: var(--w-semi);
 	}
 	/* A plain icon beside its word: no tile, no hue (DESIGN.md "Frame"). */
 	.ni {

@@ -71,7 +71,7 @@
 		{#if reports.length}
 			<ul class="ui-list">
 				{#each reports as r (r.id)}
-					<ListRow title={r.what} facts={[r.gear, sentOn(r.sentAt)]}>
+					<ListRow title={r.what} facts={[r.gear, sentOn(r.sentAt)]} metaLines={2}>
 						{#snippet trailing()}
 							<StatusChip
 								label={FAULT_STATE_WORDS[r.state]}

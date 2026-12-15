@@ -141,7 +141,9 @@
 		<p class="team"><StatusChip state="workspace-{team}" variant="text" /></p>
 	{/if}
 	<div class="grid" data-tour="page-head" data-vt-detail>
-		{#if tile}<span class="tile"><IconTile sem={tile} size={signedIn ? 'md' : 'lg'} /></span>{/if}
+		{#if tile}<span class="tile">
+				<IconTile sem={tile} size={signedIn ? 'md' : 'lg'} plain={signedIn} />
+			</span>{/if}
 		<div class="title" data-tuck use:tuck={title}>
 			<h1 class:serif={useSerif}>{title}</h1>
 			<TourSlot part="help" />

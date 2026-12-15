@@ -103,6 +103,9 @@
 
 	const levelWord = (j: DirectoryPerson['jobs'][number]) =>
 		j.level === 'trained' ? 'trained' : 'training';
+	// The Contact column is drawn only while someone shares an address or number: an empty column
+	// down every row says nothing.
+	const hasContact = $derived(shown.some((p) => p.email || p.phone));
 	const teamWords = (p: DirectoryPerson) => p.teams.map((t) => TEAM_LABELS[t]).join(', ');
 	const firstName = (p: DirectoryPerson) => p.name.split(' ')[0];
 
@@ -155,7 +158,7 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Team directory"
-		lede="Contact details show only where someone chose to share them."
+		lede={hasContact ? 'Contact details show only where someone chose to share them.' : undefined}
 		status="{data.people.length} {data.people.length === 1 ? 'person' : 'people'}"
 	/>
 
@@ -202,7 +205,7 @@
 	</p>
 
 	{#if shown.length}
-		<section class="team" aria-label="The team">
+		<section class="team" class:with-contact={hasContact} aria-label="The team">
 			<div class="head" aria-hidden="true">
 				<span class="h-person">Name</span>
 				<span>Teams</span>
@@ -486,7 +489,7 @@
 	   row. Header and rows share one column template, so the columns line up. */
 	@media (min-width: 720px) {
 		.team {
-			--dir-cols: minmax(11rem, 1fr) minmax(6rem, 0.5fr) minmax(0, 2.4fr);
+			--dir-cols: minmax(11rem, 1fr) minmax(7rem, 0.7fr) minmax(0, 2.4fr);
 			border-radius: var(--r-lg);
 			background: var(--sf);
 			box-shadow: var(--ring);
@@ -533,9 +536,7 @@
 			min-width: 0;
 			color: var(--ink2);
 			font-size: var(--t-sm);
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
+			overflow-wrap: anywhere;
 		}
 		.jchips {
 			display: flex;
@@ -550,14 +551,14 @@
 			grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
 			align-items: center;
 		}
-		.team {
-			--dir-cols: minmax(11rem, 1fr) minmax(6rem, 0.5fr) minmax(0, 2.4fr)
+		.team.with-contact {
+			--dir-cols: minmax(11rem, 1fr) minmax(7rem, 0.7fr) minmax(0, 2.4fr)
 				calc(var(--icon-btn) * 2 + var(--s-1));
 		}
-		.h-contact {
+		.with-contact .h-contact {
 			display: block;
 		}
-		.contact {
+		.with-contact .contact {
 			position: relative;
 			z-index: 1;
 			display: flex;

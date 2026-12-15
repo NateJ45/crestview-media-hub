@@ -355,7 +355,9 @@ export function leadRows(
 				if (QUEUE_TABS.includes(t.href)) continue;
 				const s =
 					t.href === '/admin/requests' ? waiting(counts.requests) : { value: '', alert: false };
-				rows.push({ id: `today:${t.href}`, label: t.label, href: t.href, ...s });
+				// A leader's Requests are the ones to answer: named apart from their own (Work > Requests).
+				const label = t.href === '/admin/requests' ? 'Requests to answer' : t.label;
+				rows.push({ id: `today:${t.href}`, label, href: t.href, ...s });
 			}
 			continue;
 		}

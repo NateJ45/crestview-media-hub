@@ -6,7 +6,6 @@
 	import { tokensOf } from '#lib/chat.js';
 	import { saveMentionRead } from '#lib/chat-me.js';
 	import { shortWhen, toneOf } from '#lib/chat-ui.js';
-	import IconTile from '../ui/IconTile.svelte';
 	import Icon from '../Icon.svelte';
 	import BackLink from '../ui/BackLink.svelte';
 	import Button from '../ui/Button.svelte';
@@ -58,13 +57,11 @@
 <section class="mentions" aria-labelledby="mentions-h">
 	{#if back}<div class="back"><BackLink href={back.href} label={back.label} /></div>{/if}
 	<header class="head">
-		<IconTile sem="chat-mentions" />
-		<div>
-			<h1 id="mentions-h">Mentions and replies</h1>
-			<p class="sub">Messages that name you or answer yours, newest first</p>
-		</div>
+		<h1 id="mentions-h">Mentions and replies</h1>
 		{#if unread > 0}
-			<Button variant="secondary" size="sm" onclick={tickAll}>Mark {unread} as read</Button>
+			<span class="all">
+				<Button variant="quiet" size="sm" onclick={tickAll}>Mark all read</Button>
+			</span>
 		{/if}
 	</header>
 	{#if items.length}
@@ -101,7 +98,6 @@
 		</ul>
 	{:else}
 		<div class="none">
-			<IconTile sem="chat-mentions" size="lg" />
 			<p class="lead">Nothing here yet</p>
 			<p>When someone mentions you with @, or replies to your message, it shows up here.</p>
 		</div>
@@ -118,7 +114,7 @@
 	.back {
 		padding: var(--s-3) var(--s-4) 0;
 	}
-	/* The same header as a room: tile, title, one quiet line, a hairline under it. */
+	/* The same header as a room: the title, a quiet action, a hairline under it. */
 	.head {
 		display: flex;
 		align-items: center;
@@ -134,10 +130,13 @@
 		letter-spacing: var(--track-head);
 		line-height: var(--lh-head);
 	}
-	.sub {
-		margin: var(--s-h) 0 0;
-		color: var(--ink2);
-		font-size: var(--t-xs);
+	/* Quiet, never wrapped: it keeps its words at 320 and Large text, the title wraps instead. */
+	.all {
+		flex: none;
+		margin-left: auto;
+	}
+	.all :global(button) {
+		white-space: nowrap;
 	}
 	.rows {
 		display: grid;

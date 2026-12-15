@@ -115,7 +115,6 @@
 					<svelte:element this={atList ? 'h2' : 'h1'} id="set-h" class="pane-title">
 						{shown.label}
 					</svelte:element>
-					<p class="lede">{shown.lede}</p>
 				</div>
 				<a class="close wide-only" href={back} aria-label="Close chat settings, Esc">
 					<Icon name="close" size={18} stroke={2.4} />
@@ -268,11 +267,6 @@
 		font-size: var(--t-lg);
 		font-weight: var(--w-semi);
 		line-height: var(--lh-head);
-	}
-	.lede {
-		margin: 0;
-		color: var(--ink2);
-		font-size: var(--t-base);
 	}
 	.body {
 		display: grid;
