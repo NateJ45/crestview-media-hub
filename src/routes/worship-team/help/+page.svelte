@@ -20,10 +20,7 @@
 </svelte:head>
 
 <div class="page-wrap page-col">
-	<PageHeader
-		title="Something's wrong?"
-		lede="Start with a card. If the hub itself is wrong or confusing, tell us from here."
-	>
+	<PageHeader title="Something's wrong?">
 		{#snippet actions()}
 			{#if data.canSend}
 				<Button variant="secondary" icon="mail" onclick={() => openFeedback()}>
