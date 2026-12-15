@@ -13,7 +13,7 @@
 </script>
 
 <AdminHeader
-	status={data.canShare ? 'What the rota uses now.' : 'Read only. A leader changes these here.'}
+	status={data.canShare ? undefined : 'Read only. A leader changes these here.'}
 	primary={data.canShare && data.setup
 		? { label: 'Add a special service', icon: 'plus', onclick: () => (adding = true) }
 		: undefined}

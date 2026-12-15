@@ -21,11 +21,7 @@
 	const first = (name: string) => name.trim().split(/\s+/)[0];
 </script>
 
-<PageHeader
-	title={heading}
-	lede="Who is on, ready to print."
-	back={{ href: base, label: 'Full rota' }}
-/>
+<PageHeader title={heading} back={{ href: base, label: 'Full rota' }} />
 <div class="screen-only act">
 	<Button type="button" icon="print" onclick={() => window.print()}>Print or save as PDF</Button>
 </div>

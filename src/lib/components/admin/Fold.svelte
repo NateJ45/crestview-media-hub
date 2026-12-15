@@ -109,6 +109,12 @@
 	.open .body {
 		display: block;
 	}
+	/* The bar already names the card inside it, so the card's own header (a second, same title) waits for the wide layout. */
+	@media (max-width: 1023.98px) {
+		.body > :global(.card > .ch:not(:has(.ch-link, .ch-action))) {
+			display: none;
+		}
+	}
 	/* Room for it all: no bar, always open. */
 	@media (min-width: 1024px) {
 		.bar {

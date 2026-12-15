@@ -95,7 +95,7 @@
 <svelte:head><title>Brand kit</title></svelte:head>
 
 <div class="page-wrap">
-	<PageHeader title="Brand kit" lede="Logos, colours, fonts and templates for anything you make." />
+	<PageHeader title="Brand kit" />
 
 	<PageAside compact label="On this page">
 		<div class="pa-folded-only index-chips">

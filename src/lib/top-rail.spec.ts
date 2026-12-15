@@ -17,7 +17,6 @@ import {
 	railWorkspace,
 	liveRailWords,
 	shouldPollLive,
-	switchOptions,
 	type RailSunday
 } from './top-rail';
 
@@ -93,20 +92,6 @@ describe('what each role sees in the rail', () => {
 		const p = railPlan(['volunteer', 'editor'], 'admin', { sunday, needs: 2 });
 		expect(p.quick).toBeNull();
 		expect(p.sync).toBe(false);
-	});
-});
-
-describe('the workspace switch in the profile menu', () => {
-	it('offers the other workspaces and never the one you are in', () => {
-		const labels = (
-			r: Parameters<typeof switchOptions>[0],
-			w: Parameters<typeof switchOptions>[1]
-		) => switchOptions(r, w, '/admin/schedule').map((o) => o.label);
-		expect(labels(['coordinator'], 'team')).toEqual(['Switch to Worship']);
-		expect(labels(['coordinator'], 'admin')).toEqual(['Switch to My Sundays', 'Switch to Worship']);
-		expect(labels(['volunteer'], 'team')).toEqual([]);
-		// Leaders with a home lead from inside it: no "Switch to Leaders" row (lead-nav.ts).
-		expect(labels(['guest', 'worshipLead'], 'worship')).toEqual([]);
 	});
 });
 

@@ -150,6 +150,15 @@
 		overflow-wrap: anywhere;
 		text-wrap: balance;
 	}
+	/* Five places on the narrowest phone (320): the side padding goes so "Needs you" keeps one line. */
+	@media (max-width: 479.98px) {
+		.bar {
+			padding-inline: 0;
+		}
+		.lbl {
+			padding-inline: 0;
+		}
+	}
 	.item.on {
 		color: var(--acc);
 		font-weight: var(--w-semi);

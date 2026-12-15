@@ -53,7 +53,6 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Series"
-		lede="What we are preaching and when."
 		menu={data.loop
 			? [{ label: 'Play the loop slides', icon: 'slides', href: '/loop' }]
 			: undefined}

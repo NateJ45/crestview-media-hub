@@ -13,7 +13,8 @@
 		icon,
 		hue,
 		size = 'md',
-		tinted = false
+		tinted = false,
+		plain = false
 	}: {
 		sem?: string;
 		icon?: SemIcon;
@@ -21,11 +22,13 @@
 		size?: 'sm' | 'md' | 'lg';
 		/** Draw the tinted square (a few dashboards). Jobs and status always are. */
 		tinted?: boolean;
+		/** Never draw the tinted square, even for a job colour: for a row or header with no word beside it. */
+		plain?: boolean;
 	} = $props();
 
 	const KEEP: readonly string[] = ['sound', 'pp', 'cam', 'stream', 'photo', 'video', 'ok', 'warn'];
 	const entry = $derived(lookup(sem ?? 'fallback'));
-	const colour = $derived(tinted || KEEP.includes(hue ?? entry.hue));
+	const colour = $derived(!plain && (tinted || KEEP.includes(hue ?? entry.hue)));
 	const GLYPH = { sm: 15, md: 18, lg: 24 };
 </script>
 

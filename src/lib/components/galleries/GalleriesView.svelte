@@ -70,7 +70,6 @@
 <div class="page-wrap page-col fill col">
 	<PageHeader
 		title="Galleries"
-		lede="Pictures the church has cleared for you to use."
 		status={data.galleries.length
 			? `${data.galleries.length} ${data.galleries.length === 1 ? 'gallery' : 'galleries'}`
 			: undefined}

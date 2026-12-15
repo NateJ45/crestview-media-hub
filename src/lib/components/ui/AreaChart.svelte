@@ -12,6 +12,7 @@
 		caption,
 		max = 100,
 		format = (v: number) => `${v}%`,
+		tick,
 		height = 180,
 		color = 'var(--sky)',
 		current = -1,
@@ -21,6 +22,8 @@
 		caption: string;
 		max?: number;
 		format?: (v: number) => string;
+		/** The axis numbers when they should be shorter than the written values (no unit). */
+		tick?: (v: number) => string;
 		height?: number;
 		color?: string;
 		current?: number;
@@ -58,7 +61,7 @@
 	{:else}
 		<div class="plot" aria-hidden="true">
 			{#each ticks as t (t)}
-				<div class="tick" style:bottom="{(t / max) * 100}%"><span>{format(t)}</span></div>
+				<div class="tick" style:bottom="{(t / max) * 100}%"><span>{(tick ?? format)(t)}</span></div>
 			{/each}
 			<div class="draw">
 				<svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">

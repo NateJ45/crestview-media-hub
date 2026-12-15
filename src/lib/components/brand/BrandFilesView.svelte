@@ -43,7 +43,6 @@
 <PageHeader
 	title="Brand kit files"
 	back={{ href: '/admin/content/brand/logos', label: 'Brand kit' }}
-	lede="Upload logos, templates and example pictures, then pick them in the lists."
 />
 
 <div class="stack">

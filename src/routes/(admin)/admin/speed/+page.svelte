@@ -40,6 +40,7 @@
 		return {
 			label,
 			value: speedMs(v),
+			pending: v === null,
 			hint: o
 				? `${at === 'p50' ? 'Median' : 'Three in four under this'} · ${VERDICT_WORDS[o.verdict]}`
 				: 'Nothing timed yet',
@@ -173,14 +174,14 @@
 			{#each ['phone', 'desktop'] as const as device (device)}
 				{@const rows = rowsFor(device, metric)}
 				{@const o = overall(device, metric)}
-				<Card
-					class="s-12"
-					pad="flush"
-					title="{METRIC_WORDS[metric].title}, {DEVICE_WORDS[device]}"
-					figure={o ? `${speedMs(o.p50)} median · ${VERDICT_WORDS[o.verdict]}` : undefined}
-					figureTone={o?.verdict === 'slow' ? 'warn' : 'default'}
-				>
-					{#if rows.length}
+				{#if rows.length}
+					<Card
+						class="s-12"
+						pad="flush"
+						title="{METRIC_WORDS[metric].title}, {DEVICE_WORDS[device]}"
+						figure={o ? `${speedMs(o.p50)} median · ${VERDICT_WORDS[o.verdict]}` : undefined}
+						figureTone={o?.verdict === 'slow' ? 'warn' : 'default'}
+					>
 						<DataTable
 							columns={columns(metric)}
 							{rows}
@@ -188,10 +189,8 @@
 							caption="{METRIC_WORDS[metric].title} on {DEVICE_WORDS[device]}, by page"
 							captionHidden
 						/>
-					{:else}
-						<EmptyState variant="line" title="Nothing timed on {DEVICE_WORDS[device]} yet." />
-					{/if}
-				</Card>
+					</Card>
+				{/if}
 			{/each}
 		{/each}
 	{/if}
