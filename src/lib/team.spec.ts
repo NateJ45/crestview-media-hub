@@ -105,13 +105,7 @@ describe('the three areas', () => {
 		teamWorkspace.filter((i) => i.section === section).map((i) => i.href);
 
 	it('groups the sidebar into Schedule, Academy and Team', () => {
-		expect(area('schedule')).toEqual([
-			'/my',
-			'/my/schedule/next',
-			'/my/rota',
-			'/my/events',
-			'/my/for-you'
-		]);
+		expect(area('schedule')).toEqual(['/my', '/my/schedule/next', '/my/events', '/my/for-you']);
 		expect(area('academy')).toEqual(['/my/learn']);
 		expect(area('team')).toEqual([
 			'/my/team',
@@ -145,16 +139,12 @@ describe('the three areas', () => {
 		expect(bar(worshipWorkspace)).toEqual(['/worship-team', '/worship-team/band', '/my/learn']);
 	});
 
-	it('gives the Worship bar Overview, Band, Academy, and Order back to someone with no Band', () => {
+	it('gives the Worship bar Overview, Band, Academy, and Schedule back to someone with no Band', () => {
 		const hrefs = (items: readonly { href: string }[]) => items.map((i) => i.href);
 		const band = worshipItemsFor(['worship:member'] as never, false, true);
 		expect(hrefs(worshipBar(band))).toEqual(['/worship-team', '/worship-team/band', '/my/learn']);
 		const noBand = worshipItemsFor(['worship:member'] as never, false, false);
-		expect(hrefs(worshipBar(noBand))).toEqual([
-			'/worship-team',
-			'/worship-team/order',
-			'/my/learn'
-		]);
+		expect(hrefs(worshipBar(noBand))).toEqual(['/worship-team', '/my/schedule/next', '/my/learn']);
 	});
 
 	it('keeps Social lit on the formats, playbook and look-back views', () => {
@@ -193,7 +183,7 @@ describe('the three areas', () => {
 
 	it('tells /worship-team from a public /worship by whole segment', () => {
 		expect(inWorship('/worship-team')).toBe(true);
-		expect(inWorship('/worship-team/order')).toBe(true);
+		expect(inWorship('/worship-team/news')).toBe(true);
 		expect(inWorship('/worship')).toBe(false);
 		expect(inWorship('/worship/order')).toBe(false);
 		expect(inWorship('/worship-teams')).toBe(false);

@@ -91,7 +91,7 @@ describe('moved public pages', () => {
 		it('sends the old children on for good, with the query', async () => {
 			expect(await run(worshipOrder, '/worship/order?a=1')).toMatchObject({
 				status: 308,
-				location: '/worship-team/order?a=1'
+				location: '/my/schedule/next?a=1&tab=order'
 			});
 			expect(await run(worshipNews, '/worship/news')).toMatchObject({
 				status: 308,

@@ -316,7 +316,7 @@ describe('the Creative pages', () => {
 			// (docs/LEADER-PAGES-PLAN.md step 2); its own guard still runs first.
 			const inside =
 				{
-					'/admin/creative/schedule': 'redirect /my/rota?edit=1',
+					'/admin/creative/schedule': 'redirect /my/schedule?edit=1',
 					'/admin/creative/enquiries': 'redirect /admin/enquiries?team=creative'
 				}[path as string] ?? 'ok';
 			expect(await outcome(() => call(load, locals(creativeLead, 'Robin Ash'), path)), path).toBe(
@@ -454,24 +454,24 @@ describe('the full rota edits through the desks', () => {
 	const volunteer: AnyRole[] = rolesOf('volunteer');
 
 	it('streams the Schedule desk only to someone who may change the rota', async () => {
-		const rotaPage = await import('../../routes/(team)/my/rota/+page.server.js');
-		const vol = await call(rotaPage.load, locals(volunteer, 'Sam Lee'), '/my/rota');
+		const rotaPage = await import('../../routes/(team)/my/schedule/+page.server.js');
+		const vol = await call(rotaPage.load, locals(volunteer, 'Sam Lee'), '/my/schedule');
 		expect(vol.desk).toBeNull();
-		const lead = await call(rotaPage.load, locals(avLead, 'Pat Kim'), '/my/rota');
+		const lead = await call(rotaPage.load, locals(avLead, 'Pat Kim'), '/my/schedule');
 		expect(lead.desk).toBeInstanceOf(Promise);
 		expect((await lead.desk).desk).toBe('av');
-		const creative = await call(rotaPage.load, locals(creativeLead, 'Robin Ash'), '/my/rota');
+		const creative = await call(rotaPage.load, locals(creativeLead, 'Robin Ash'), '/my/schedule');
 		expect((await creative.desk).desk).toBe('creative');
 	});
 
 	it('a volunteer is refused, and each cell goes to its own desk', async () => {
-		const { actions } = await import('../../routes/(team)/my/rota/+page.server.js');
+		const { actions } = await import('../../routes/(team)/my/schedule/+page.server.js');
 		const send = (roles: AnyRole[], who: string, slot: string) =>
 			outcome(() =>
 				actions.slot({
-					request: post('/my/rota', { id: 's1', slot, value: 'X', expected: '' }),
+					request: post('/my/schedule', { id: 's1', slot, value: 'X', expected: '' }),
 					locals: locals(roles, who),
-					url: url('/my/rota')
+					url: url('/my/schedule')
 				} as never)
 			);
 		expect(await send(volunteer, 'Sam Lee', 'tradSound')).toBe(403);

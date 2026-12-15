@@ -13,7 +13,7 @@ describe('lookFor', () => {
 			'/(team)/wiki/[...slug]',
 			'/(admin)/admin',
 			'/worship-team',
-			'/worship-team/order',
+			'/worship-team/news',
 			'/live/call',
 			'/booth'
 		])

@@ -6,7 +6,7 @@
 	// Coming up, or Earlier (?when=past, newest first). Where the viewer may open them (`links`),
 	// names go to the person's profile beside their avatar, jobs to the job's page in the Academy,
 	// and each day to its service page (`/my/schedule/<date>`, docs/SERVICE-PAGE-PLAN.md).
-	// Many weeks (slice 10): this is the one page behind `/my/schedule` and the old `/my/rota`, so
+	// Many weeks (slice 10): this is the one page behind `/my/schedule` (the old full rota address forwards to it), so
 	// both draw the same rota. A choice of "AV and Creative" or "Band" (?team=worship, read here,
 	// shown only when the load has the band's weeks) swaps in the band's next eight Sundays.
 	// Below 1024px none of that is drawn: `RotaDayList` shows one Sunday at a time and one

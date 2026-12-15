@@ -500,15 +500,6 @@ const screensSource: SearchSource = {
 				},
 				{
 					kind: 'screen',
-					key: 'screen:/worship-team/order',
-					href: '/worship-team/order',
-					title: 'Order of service',
-					where: 'Worship',
-					text: 'The running order for each service, with what each booth job does at each point.',
-					keywords: ['worship', 'order', 'run sheet', 'cues']
-				},
-				{
-					kind: 'screen',
 					key: 'screen:/worship-team/news',
 					href: '/worship-team/news',
 					title: 'Worship news',

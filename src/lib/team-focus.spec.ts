@@ -447,7 +447,7 @@ describe('team workspaces (AV Team and Creative in the switcher)', () => {
 	it('Creative has My Sundays and the rota only for people with Photo or Video Sundays', () => {
 		const c = focusNav({ roles: coordinator, focusOn: false, team: 'creative' });
 		expect(sidebar(c)).not.toContain('/my');
-		expect(sidebar(c)).not.toContain('/my/rota');
+		expect(sidebar(c)).not.toContain('/my/schedule');
 		expect(hrefs(c.bar)).toEqual(['/my/social', '/my/shoots', '/my/learn']);
 	});
 
