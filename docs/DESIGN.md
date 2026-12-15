@@ -4482,7 +4482,7 @@ judge are met by design, and a change must keep them:
   content"): `AppShell` sets `scroll-padding` so a focused field stops clear of the phone bar,
   the live strip and the sticky rail; anchored public sections carry `scroll-margin-top` clear
   of the corners. `ui:align` checks that no bottom strip covers a tile's label bar.
-- **2.5.7 Dragging movements.** Nothing needs a drag: lists move with Move up and Move down
+- **2.5.7 Dragging movements.** Nothing needs a drag (the order editor's row grip is a shortcut over the same Move buttons and Alt+arrows; its drop line is the accent, 3px): lists move with Move up and Move down
   buttons (`ListEditor`, "Put in order"), sliders and knobs take arrows, a tap on the track
   and minus and plus buttons (`DeskSlider`), the picture crop has sliders (`PictureEditor`),
   the framing drill has a button pad, the 3D view has buttons, and carousels and galleries
@@ -5143,6 +5143,11 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 - **Long phone layouts.** The desk's Check yourself folds its control list behind "Pick from the list" where it sits under the picture on a phone or tablet (below 1024px; the fold really hides it, `.groups[hidden]`); it is open when the picture is missing, once someone uses Tab, and whenever they open it. The slides Try it docks Previous, Next, Clear and Logo with the leader's line above the tab bar during a run on a phone, and folds the playlist behind a button.
 - **Stream pictures** (`stream/StreamScene`): one horizon (the floor at 62 of 90), one line weight (`--sc-line`), the scene tokens at the top of the component, a soft camera vignette and safe-frame corners on every view; wide, pulpit, choir and font are distinct enough to choose between.
 - **Don't:** add a trainer to `academyTabs`, show more than one lead trainer card, use `Segmented` or a button for a trainer mode, or word the chip or the practice note any other way.
+
+## Service page on a phone (2026-12-15)
+
+- **Order tab:** on a phone the status line has its own row, then "About this order" at the start and the service (one word, a list icon; its accessible name is still "Options: <service>") at the end of one row; they wrap only at 320px. The section chips are one row that scrolls sideways inside itself.
+- **Many weeks date strip** (`RotaDayList`): every chip is the same width (4.25rem) however long its tag ("You", "Special"), a month word sits over the first Sunday of each month, the strip scrolls sideways inside itself and chips settle on an edge (`scroll-snap-type: x proximity`); the page never scrolls sideways.
 
 ## Home, the calm page (calmer hub step 2, 2026-12-15)
 
