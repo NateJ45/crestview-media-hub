@@ -76,7 +76,7 @@
 	const insights = $derived(can(page.data.myRoles ?? [], 'health.read'));
 </script>
 
-<AdminHeader {status} phoneLede={false} />
+<AdminHeader {status} quiet />
 
 <div class="dash today">
 	<NeedsYou

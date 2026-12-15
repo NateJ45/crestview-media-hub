@@ -143,7 +143,10 @@ export function workspaceTeams(roles: readonly AnyRole[] | undefined): Workspace
 		(r.includes('worship:member') || r.includes('worship:lead')) &&
 		teamWorkspace.some((i) => i.teams?.includes('worship'));
 	const av = r.includes('av:member') || leader || (!creative && !worship);
-	return WORKSPACE_TEAMS.filter((t) => (t === 'av' ? av : t === 'creative' ? creative : worship));
+	// One answer per workspace, the record naming every one: a fourth workspace is a compile error
+	// here until its answer is written (the rule behind `byDesk`, src/lib/team-pick.ts).
+	const enters: Record<WorkspaceTeam, boolean> = { av, creative, worship };
+	return WORKSPACE_TEAMS.filter((t) => enters[t]);
 }
 
 /**
@@ -156,10 +159,12 @@ export function workspaceLanding(
 	roles: readonly AnyRole[] | undefined,
 	homeBase = false
 ): string {
-	if (team === 'av') return '/my';
-	if (team === 'worship') return '/worship-team';
-	if (homeBase) return '/my';
-	return can(roles ?? [], 'shoots.read') ? '/my/shoots' : '/my/social';
+	const landing: Record<WorkspaceTeam, string> = {
+		av: '/my',
+		worship: '/worship-team',
+		creative: homeBase ? '/my' : can(roles ?? [], 'shoots.read') ? '/my/shoots' : '/my/social'
+	};
+	return landing[team];
 }
 
 /**
@@ -224,10 +229,13 @@ export function creativeHasSundays(i: TeamsInput): boolean {
  * Academy is the first row under More). A social poster has no Sundays: Social, Shoots, Academy.
  */
 function places(team: TeamId, creativeSundays: boolean): string[] {
-	if (team === 'av') return ['/my', '/my/schedule/next'];
-	if (team === 'creative')
-		return creativeSundays ? ['/my', '/my/shoots', '/my/social'] : ['/my/social', '/my/shoots'];
-	return [YOUTH_SOCIAL];
+	const first: Record<TeamId, string[]> = {
+		av: ['/my', '/my/schedule/next'],
+		creative: creativeSundays ? ['/my', '/my/shoots', '/my/social'] : ['/my/social', '/my/shoots'],
+		youth: [YOUTH_SOCIAL],
+		worship: [YOUTH_SOCIAL]
+	};
+	return first[team];
 }
 
 export function focusNav(input: FocusInput): FocusNav {

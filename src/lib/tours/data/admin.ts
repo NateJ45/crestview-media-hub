@@ -787,10 +787,10 @@ export const adminTours: Tour[] = [
 				'Opening a page lights its tab in its destination. A sub-page has a back link instead of a tab.'
 			),
 			at(
-				'nav-admin-all',
+				'profile-menu',
 				'Always one click away',
-				'This link sits at the foot of the sidebar, and under More on a phone.',
-				'right'
+				'"All leader pages" is on the Team page and in your menu.',
+				'bottom'
 			)
 		]
 	),

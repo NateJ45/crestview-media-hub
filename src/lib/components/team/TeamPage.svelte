@@ -20,6 +20,20 @@
 	const team = $derived(viewParam(page.url, 'team', ids, data.first ?? ids[0]));
 	const view = $derived(data.views.find((v) => v.team === team) ?? data.views[0]);
 	const tabs = $derived(data.tabs.map((t) => ({ href: `?team=${t.id}`, label: t.label })));
+	// The tab last chosen is kept per person (nav_team, POST /my/nav/team), so a page that differs by
+	// team (the Roster, Gear, Social...) opens on the team they were last in. Nothing is sent for the
+	// tab the page opened on.
+	// svelte-ignore state_referenced_locally
+	let sent = data.first ?? ids[0];
+	$effect(() => {
+		if (tabs.length < 2 || team === sent) return;
+		sent = team;
+		void fetch('/my/nav/team', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ team })
+		}).catch(() => {});
+	});
 	const groups = $derived(
 		NAV_GROUPS.map((g) => ({ ...g, rows: view.rows.filter((r) => r.group === g.id) })).filter(
 			(g) => g.rows.length
@@ -27,13 +41,14 @@
 	);
 	// Chat keeps the one unread number the hub allows (a dot everywhere else).
 	const unread = $derived(Number(frameValue<number>(page.data, 'chatUnread') ?? 0));
-	// News is a column only when there is something to read; its page stays one row in Talk.
-	const showNews = $derived(!!view.newsHref && view.news.length > 0);
+	// News is one block, once: the first column from 1024px, the first block on a phone. There is no
+	// second News row in Talk (calmer hub step 6). "All news" is the block's own link.
+	const showNews = $derived(!!view.newsHref);
 	const hasLead = $derived(!!view.lead && view.lead.length > 0);
 	const columns = $derived((showNews ? 1 : 0) + 1 + (hasLead ? 1 : 0));
-	// Chat's unread number is the one number the hub shows: it replaces the grey line while there is one.
-	const chatLine = (r: { badge?: 'chat'; value: string }) =>
-		r.badge === 'chat' && unread ? `${unread} unread` : r.value;
+	// Chat's unread number is the one number the hub shows; the newest line sits beside it.
+	const factsOf = (r: { badge?: 'chat'; value: string; line?: string }) =>
+		r.badge === 'chat' ? [unread ? `${unread} unread` : '', r.line] : [r.value];
 	const dayOf = (iso: string) => shortDate(iso.slice(0, 10));
 </script>
 
@@ -44,7 +59,7 @@
 {/snippet}
 
 <div class="page-wrap page-col team">
-	<PageHeader title="Team" />
+	<PageHeader title="Team" sem={null} />
 	{#if tabs.length}
 		<Tabs items={tabs} current="?team={team}" label="Your teams" stay />
 	{/if}
@@ -52,7 +67,7 @@
 	<div class="grid" style:--cols={columns} data-tour="team-page">
 		{#if showNews && view.newsHref}
 			<div class="col">
-				<HomeSection title="News">
+				<HomeSection title="News" link={{ href: view.newsHref, label: 'All news' }}>
 					<Card pad="flush">
 						<ul class="ui-list">
 							{#each view.news as n (n.slug)}
@@ -64,10 +79,11 @@
 								>
 									{#snippet leading()}{@render mark(n.unread)}{/snippet}
 								</ListRow>
+							{:else}
+								<ListRow title="Nothing new" href={view.newsHref} size="dense">
+									{#snippet leading()}{@render mark(false)}{/snippet}
+								</ListRow>
 							{/each}
-							<ListRow title="All news" href={view.newsHref} size="dense">
-								{#snippet leading()}{@render mark(false)}{/snippet}
-							</ListRow>
 						</ul>
 					</Card>
 				</HomeSection>
@@ -80,7 +96,7 @@
 					<Card pad="flush">
 						<ul class="ui-list">
 							{#each g.rows as r (r.id)}
-								<ListRow title={r.label} meta={chatLine(r)} href={r.href} metaLines={2}>
+								<ListRow title={r.label} facts={factsOf(r)} href={r.href} metaLines={2}>
 									{#snippet leading()}{@render mark(
 											r.alert || (r.badge === 'chat' && unread > 0)
 										)}{/snippet}
@@ -102,7 +118,7 @@
 					<Card pad="flush">
 						<ul class="ui-list">
 							{#each view.lead as r (r.id)}
-								<ListRow title={r.label} meta={r.value} href={r.href} metaLines={2}>
+								<ListRow title={r.label} facts={[r.value]} href={r.href} metaLines={2}>
 									{#snippet leading()}{@render mark(r.alert)}{/snippet}
 								</ListRow>
 							{/each}

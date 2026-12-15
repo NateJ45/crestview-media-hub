@@ -13,6 +13,8 @@ import { newsFor, readerFor } from '#lib/server/announcements.js';
 import { todayIso } from '#lib/server/db.js';
 import { getNavTeam } from '#lib/server/nav-team.js';
 import { personKey } from '#lib/server/person-key.js';
+import { latestChatLine } from '#lib/server/chat-line.js';
+import { viewerOf } from '#lib/server/chat.js';
 import type { PageServerLoad } from './$types';
 
 const one = async (db: D1Database, sql: string, ...binds: unknown[]): Promise<number> => {
@@ -53,33 +55,67 @@ export const load: PageServerLoad = async ({ locals, url, parent }) => {
 	const tabs = teamTabs(roles);
 	const leads = tabs.some((t) => mayLead(roles, t)) || mayLead(roles, 'av');
 
-	const [layout, news, people, faults, todos, shoots, learning, enquiries, stored] =
-		await Promise.all([
-			parent(),
-			can(roles, 'news.read')
-				? readerFor(db, person, roles, today).then((r) => newsFor(db, r, person, today))
-				: [],
-			can(roles, 'team.directory')
-				? one(db, `SELECT COUNT(*) AS n FROM people WHERE status = 'On rota'`)
-				: 0,
-			can(roles, 'gear.read')
-				? one(db, `SELECT COUNT(*) AS n FROM faults WHERE state != 'fixed' AND archived_at IS NULL`)
-				: 0,
-			can(roles, 'todos.read')
-				? one(db, `SELECT COUNT(*) AS n FROM todos WHERE status = 'open'`)
-				: 0,
-			can(roles, 'shoots.read')
-				? one(db, `SELECT COUNT(*) AS n FROM shoots WHERE status = 'open' AND date >= ?`, today)
-				: 0,
-			leads && can(roles, 'training.edit')
+	const [
+		layout,
+		news,
+		people,
+		faults,
+		todos,
+		shoots,
+		learning,
+		enquiries,
+		stored,
+		requests,
+		socialReady
+	] = await Promise.all([
+		parent(),
+		can(roles, 'news.read')
+			? readerFor(db, person, roles, today).then((r) => newsFor(db, r, person, today))
+			: [],
+		can(roles, 'team.directory')
+			? one(db, `SELECT COUNT(*) AS n FROM people WHERE status = 'On rota'`)
+			: 0,
+		can(roles, 'gear.read')
+			? one(db, `SELECT COUNT(*) AS n FROM faults WHERE state != 'fixed' AND archived_at IS NULL`)
+			: 0,
+		can(roles, 'todos.read') ? one(db, `SELECT COUNT(*) AS n FROM todos WHERE status = 'open'`) : 0,
+		can(roles, 'shoots.read')
+			? one(db, `SELECT COUNT(*) AS n FROM shoots WHERE status = 'open' AND date >= ?`, today)
+			: 0,
+		leads && can(roles, 'training.edit')
+			? one(
+					db,
+					`SELECT COUNT(*) AS n FROM training WHERE 'Training' IN (camera, sound, pro, stream)`
+				)
+			: 0,
+		leads && can(roles, 'enquiries.read') ? enquiryCounts(db) : NO_COUNTS.enquiries,
+		tabs.length > 1 ? getNavTeam(db, person) : null,
+		// A leader reads the new requests waiting on the team; anyone else their own still open.
+		can(roles, 'requests.manage')
+			? one(
+					db,
+					`SELECT COUNT(*) AS n FROM media_requests WHERE stage = 'new' AND archived_at IS NULL`
+				)
+			: can(roles, 'requests.send')
 				? one(
 						db,
-						`SELECT COUNT(*) AS n FROM training WHERE 'Training' IN (camera, sound, pro, stream)`
+						`SELECT COUNT(*) AS n FROM media_requests
+							 WHERE requester_key = ? AND stage IN ('new', 'accepted', 'doing') AND archived_at IS NULL`,
+						person
 					)
 				: 0,
-			leads && can(roles, 'enquiries.read') ? enquiryCounts(db) : NO_COUNTS.enquiries,
-			tabs.length > 1 ? getNavTeam(db, person) : null
-		]);
+		can(roles, 'social.read')
+			? one(
+					db,
+					`SELECT COUNT(*) AS n FROM social_posts
+						 WHERE state = 'ready' AND account = 'main' AND archived_at IS NULL`
+				)
+			: 0
+	]);
+	// The newest chat line, after the layout says chat is open to this person (never read for others).
+	const chatOn = !!(layout as { chatOn?: boolean }).chatOn;
+	const chatLine =
+		chatOn && can(roles, 'chat.read') ? await latestChatLine(db, viewerOf(locals)) : null;
 
 	const counts: TeamCounts = {
 		newsUnread: news.filter((n) => n.unread).length,
@@ -88,7 +124,9 @@ export const load: PageServerLoad = async ({ locals, url, parent }) => {
 		todos,
 		shoots,
 		learning,
-		enquiries
+		enquiries,
+		requests,
+		socialReady
 	};
 	const flags = {
 		chatOn: !!(layout as { chatOn?: boolean }).chatOn,
@@ -99,6 +137,7 @@ export const load: PageServerLoad = async ({ locals, url, parent }) => {
 		roles,
 		flags,
 		counts,
+		chatLine,
 		news: news.map((n) => ({
 			slug: n.slug,
 			title: n.title,

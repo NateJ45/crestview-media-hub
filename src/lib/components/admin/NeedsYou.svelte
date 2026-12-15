@@ -7,9 +7,9 @@
 	// (calmer hub step 3: so "Remind me later" is on every row, a phone too). Each row ends in ONE plain word for
 	// what it asks of the leader (`rowAction`: Fill, Answer, Approve, Open). "Remind me later" under the open
 	// decision (SnoozeBar) puts a row away for this leader only until its day (queue-snooze.ts); the
-	// Snoozed filter lists those rows with "Bring back". Calmer hub build step 3. The filter chips appear only
-	// when two or more groups have rows. On a phone "Catch up" is docked above the tab bar and
-	// walks the list in that same sheet, one thing at a time, with Skip. A settled row leaves the
+	// Snoozed filter lists those rows with "Bring back". Calmer hub build step 3. The one "Show" menu
+	// appears only when two or more groups have rows, or the leader leads two teams (step 6: one
+	// filter menu, no chip rows, no docked button). A settled row leaves the
 	// list and focus moves to the next one. Nothing waiting at all is a calm "All clear".
 	// Package 5 of the flow audit (2026-12-11): the card opens with the one "is Sunday covered?"
 	// line (`cover`, sunday-cover.ts), people who are waiting come first in each group and are
@@ -34,15 +34,13 @@
 	import type { AdminOffer } from '#lib/server/slot-offers.js';
 	import type { AdminSwap } from '#lib/server/swaps.js';
 	import {
-		ActionBar,
 		ActionButton,
 		Button,
 		Card,
-		Chip,
-		ChipRow,
 		EmptyState,
 		IconTile,
-		Sheet
+		Sheet,
+		ViewMenu
 	} from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { appear, leave } from '#lib/motion.js';
@@ -280,10 +278,6 @@
 		// Desktop: the row leaves with the reload and the next one opens (the effect above); a row
 		// that stays (an ask sent) stays open, now showing who was asked.
 	}
-	function catchUp() {
-		passed = [];
-		sheetOpen = true;
-	}
 	function onkeydown(e: KeyboardEvent) {
 		if (!wide || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter')) return;
 		const i = flat.findIndex((r) => r.id === picked);
@@ -352,23 +346,6 @@
 	{/each}
 {/snippet}
 
-{#snippet teamFilter()}
-	<ChipRow label="Teams">
-		<Chip
-			label="All teams"
-			count={(allTeams ?? []).filter((i) => !away(i)).length}
-			selected={scope === 'all'}
-			onclick={() => ((scope = 'all'), (only = null))}
-		/>
-		<Chip
-			label={QUEUE_TEAM_LABELS[here]}
-			count={ownItems.filter((i) => !away(i)).length}
-			selected={scope === 'here'}
-			onclick={() => ((scope = 'here'), (only = null))}
-		/>
-	</ChipRow>
-{/snippet}
-
 {#snippet coverLine()}
 	{#if cover}
 		<!-- "Is Sunday covered?" in the same words as the Coverage lamp, the Schedule and This
@@ -381,22 +358,34 @@
 {/snippet}
 
 {#snippet filter()}
-	<ChipRow label="Show">
-		<Chip
-			label="All"
-			count={inPlay.length}
-			selected={only === null}
-			onclick={() => (only = null)}
-		/>
-		{#each live as c (c.when)}
-			<Chip
-				label={c.label}
-				count={c.n}
-				selected={only === c.when}
-				onclick={() => (only = only === c.when ? null : c.when)}
-			/>
-		{/each}
-	</ChipRow>
+	<!-- One filter menu: when the queue is the team's, which part of it; for someone who leads two or
+	     more teams, which team too (calmer hub step 6: never two chip rows). -->
+	<ViewMenu
+		label="Show"
+		value={only ? `when:${only}` : scope === 'here' ? 'here' : 'all'}
+		options={[
+			{
+				value: 'all',
+				label: multi ? 'Everything, all teams' : 'Everything',
+				count: multi ? (allTeams ?? []).filter((i) => !away(i)).length : inPlay.length
+			},
+			...(multi
+				? [
+						{
+							value: 'here',
+							label: QUEUE_TEAM_LABELS[here],
+							count: ownItems.filter((i) => !away(i)).length
+						}
+					]
+				: []),
+			...live.map((c) => ({ value: `when:${c.when}`, label: c.label, count: c.n }))
+		]}
+		onpick={(v) => {
+			if (v === 'all') ((scope = 'all'), (only = null));
+			else if (v === 'here') ((scope = 'here'), (only = null));
+			else only = v.slice(5) as QueueWhen;
+		}}
+	/>
 {/snippet}
 
 <Card
@@ -410,14 +399,11 @@
 	figure={!bare && items.length ? thing(items.length) : undefined}
 	figureTone="sky"
 	pad="flush"
-	action={wide && live.length >= 2 && !showSnoozed ? filter : undefined}
+	action={!bare && (multi || live.length >= 2) && !showSnoozed ? filter : undefined}
 >
 	{@render coverLine()}
-	{#if bare && wide && live.length >= 2 && !showSnoozed && items.length}
+	{#if bare && (multi || live.length >= 2) && !showSnoozed && items.length}
 		<div class="filter">{@render filter()}</div>
-	{/if}
-	{#if multi}
-		<div class="filter teams">{@render teamFilter()}</div>
 	{/if}
 	{#if showSnoozed}
 		<div class="snoozed">
@@ -457,9 +443,6 @@
 			</p>
 		{/if}
 	{:else}
-		{#if !wide && live.length >= 2}
-			<div class="filter">{@render filter()}</div>
-		{/if}
 		<div class="panes" class:wide>
 			<!-- svelte-ignore a11y_no_static_element_interactions (arrow keys move between the row buttons inside) -->
 			<div class="list" bind:this={listEl} {onkeydown}>
@@ -566,14 +549,6 @@
 </Card>
 
 {#if !wide}
-	{#if inPlay.length}
-		<ActionBar
-			primary={{ label: `Catch up, ${thing(inPlay.length)}`, icon: 'check', onclick: catchUp }}
-			desktop="hide"
-			hidden={sheetOpen}
-			label="Needs you"
-		/>
-	{/if}
 	<Sheet
 		bind:open={sheetOpen}
 		title={current?.title ?? (catching ? 'Nothing waiting' : 'Needs you')}
@@ -844,9 +819,6 @@
 			display: none;
 		}
 		/* The team scope is a real choice (it sets the count), so it stays on a phone. */
-		.filter.teams {
-			display: block;
-		}
 		.gh {
 			padding-top: var(--s-4);
 		}

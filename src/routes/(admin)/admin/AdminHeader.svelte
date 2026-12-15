@@ -21,6 +21,7 @@
 		status,
 		back,
 		hideTabs = false,
+		quiet = false,
 		meta: metaExtra,
 		actions,
 		primary,
@@ -35,6 +36,8 @@
 		back?: { href: string; label: string };
 		/** A page with tabs of its own (the person page) leaves out the destination's tabs. */
 		hideTabs?: boolean;
+		/** The queue's quiet header (Needs you): no tab strip, no intro sentence, no team line. */
+		quiet?: boolean;
 		/** No longer shown here (the shell carries the sync state); pages may still pass it. */
 		syncedAt?: string;
 		/** Overrides the title from nav.ts on screen (the overview's greeting). */
@@ -83,10 +86,10 @@
 	>
 </svelte:head>
 
-{#if !(back ?? views.back)}<HubBack />{/if}
+{#if !quiet && !(back ?? views.back)}<HubBack />{/if}
 <PageHeader
 	title={title ?? current.title}
-	lede={lede ?? current.note}
+	lede={quiet ? undefined : (lede ?? current.note)}
 	{status}
 	back={back ?? views.back ?? undefined}
 	{actions}
@@ -96,9 +99,9 @@
 	{phoneLede}
 	{sem}
 	meta={metaExtra}
-	{team}
+	team={quiet ? null : team}
 />
-{#if !hideTabs}
+{#if !hideTabs && !quiet}
 	<div class="adm-tabs">
 		<AdminViewTabs />
 	</div>
