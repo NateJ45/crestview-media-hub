@@ -47,11 +47,9 @@
 		statusWords[p.status === 'published' && p.hasChanges ? 'changes' : p.status];
 	/** One line a card: who changed it last, or that nobody has. */
 	const line = (p: Row) =>
-		p.status === 'missing'
-			? 'Visitors see the words built into the hub. Nobody has edited it yet.'
-			: p.editedBy && p.editedAt
-				? `Last changed by ${p.editedBy}, ${fmtAgo(p.editedAt)}.`
-				: '';
+		p.status !== 'missing' && p.editedBy && p.editedAt
+			? `Last changed by ${p.editedBy}, ${fmtAgo(p.editedAt)}.`
+			: '';
 	const cards: PageCard[] = $derived(
 		data.pages.map((p) => ({
 			slug: p.slug,
@@ -64,9 +62,7 @@
 		}))
 	);
 	const status = $derived(
-		`${data.pages.length} public pages. Open one to change its words, pictures and order.${
-			data.canSeed ? " Copying today's words in never overwrites a page a person has edited." : ''
-		}${data.homeNeedsAdmin ? ' Only an admin can copy in the home page.' : ''}`
+		`${data.pages.length} pages${data.homeNeedsAdmin ? '. Only an admin can copy in the home page.' : ''}`
 	);
 </script>
 

@@ -210,7 +210,7 @@
 			<Hidden fields={{ baseUpdatedAt: base }} />
 			<FormLayout
 				wide
-				lede="Short verses about serving, work, gifts and effort. The built-in ones are the Berean Standard Bible, which is free to use. To use the NIV, fill in its credit line, then paste the NIV wording into each verse (up to 500 verses are allowed with the credit)."
+				lede="The built-in verses are the Berean Standard Bible. To use the NIV, fill in its credit line, then paste the NIV wording into each verse."
 			>
 				<Field
 					label="Translation"
