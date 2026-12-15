@@ -338,7 +338,7 @@
 	{#snippet actions()}
 		<JoinLink />
 		{#if may(page.data.myRoles, 'team.directory')}
-			<Button href="/my/team" variant="secondary" icon="team">Team directory</Button>
+			<Button href="/my/team/people" variant="secondary" icon="team">Team directory</Button>
 		{/if}
 	{/snippet}
 </AdminHeader>

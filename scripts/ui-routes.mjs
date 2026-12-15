@@ -25,6 +25,7 @@ export const SIGNED_IN_ROUTES = {
 		'/my/details',
 		'/my/settings',
 		'/my/team',
+		'/my/team/people',
 		'/my/gear',
 		'/my/this-sunday',
 		'/my/schedule',

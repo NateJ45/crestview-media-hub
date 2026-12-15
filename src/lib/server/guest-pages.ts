@@ -45,7 +45,9 @@ export function guestMayOpen(p: string, roles: readonly AnyRole[], youthOn: bool
 		// The shared team pages that are not AV kit (package 1): chat, news, requests, the series,
 		// own numbers, the directory and their own profile (the directory's profile only).
 		(may('chat.read') && under(p, '/my/chat')) ||
-		(may('team.directory') && (p === '/my/team' || p === '/my/details')) ||
+		(may('team.directory') && (p === '/my/team/people' || p === '/my/details')) ||
+		// The Team page: a person's teams as rows, each left out unless they may open it.
+		((may('team.directory') || may('news.read') || may('chat.read')) && p === '/my/team') ||
 		(may('news.read') && under(p, '/my/news')) ||
 		(may('requests.send') && p === '/my/requests') ||
 		(may('todos.read') && p === '/my/todos') ||

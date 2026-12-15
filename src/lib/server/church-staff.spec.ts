@@ -16,7 +16,7 @@ const env: { DB: ReturnType<typeof memoryD1>; MEDIA: R2Bucket } = {
 	env
 };
 const route = await import('../../routes/(admin)/admin/content/staff/+page.server.js');
-const team = await import('../../routes/(team)/my/team/+page.server.js');
+const team = await import('../../routes/(team)/my/team/people/+page.server.js');
 const photoRoute = await import('../../routes/staff-photo/[id]/[size]/+server.js');
 
 const locals = (roles: AnyRole[]): App.Locals => ({
@@ -53,7 +53,7 @@ const directory = (roles: AnyRole[]): Promise<any> =>
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	(team.load as any)({
 		locals: locals(roles),
-		url: new URL('https://hub.example/my/team'),
+		url: new URL('https://hub.example/my/team/people'),
 		params: {},
 		depends: () => {}
 	});

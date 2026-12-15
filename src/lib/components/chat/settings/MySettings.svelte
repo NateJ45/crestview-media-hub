@@ -184,7 +184,7 @@
 		</form>
 		<div class="acts">
 			<Button href="/my/details">Edit your profile</Button>
-			<Button variant="secondary" href="/my/team">Open the team directory</Button>
+			<Button variant="secondary" href="/my/team/people">Open the team directory</Button>
 		</div>
 	</SettingsGroup>
 {:else if section === 'privacy'}

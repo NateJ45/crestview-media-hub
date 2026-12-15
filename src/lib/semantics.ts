@@ -577,6 +577,7 @@ const PATHS: Record<string, SemKey> = {
 	'/my/help': 'help',
 	'/worship-team/help': 'help',
 	'/my/team': 'directory',
+	'/my/team/people': 'directory',
 	'/my/insights': 'insights',
 	'/my/gear': 'gear',
 	'/my/gear/map': 'gear-map',

@@ -439,7 +439,7 @@ export const teamTours: Tour[] = [
 		kind: 'page',
 		name: 'Team directory',
 		cap: 'team.directory',
-		routes: ['/my/team'],
+		routes: ['/my/team/people'],
 		steps: [
 			{
 				target: 'directory-filters',

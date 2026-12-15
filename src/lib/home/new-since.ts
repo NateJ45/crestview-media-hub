@@ -55,7 +55,7 @@ export function newItems(d: HomeData, opts: { youth?: boolean } = {}): NewItem[]
 				kind: 'people',
 				sem: 'directory',
 				text: joinedWords(fresh.map((w) => w.name)),
-				href: '/my/team',
+				href: '/my/team/people',
 				at: fresh[0].at
 			});
 		for (const s of d.shoots.filter((s) => s.createdAt > d.since).slice(0, 1))

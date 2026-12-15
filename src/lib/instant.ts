@@ -52,6 +52,7 @@ export function isInstantMemory(path: string): boolean {
 			'/my/news',
 			'/my/rota',
 			'/my/team',
+			'/my/team/people',
 			'/my/gear',
 			// Read-only since they were built: the series cards, the brand kit (its editor is under
 			// /admin/content/brand) and the leaders' index of pages.
