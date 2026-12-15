@@ -1,13 +1,15 @@
 <script lang="ts">
 	// The leaders' index: search on top, then every leader page this person may open, in the
 	// seven destinations, one line each (docs/DESIGN.md "Leaders' index"). A browsable version of
-	// the command palette: the sidebar stays seven destinations, this lists what is behind them.
+	// the command palette: the sidebar stays seven destinations, this lists what is behind them. A row
+	// is a name alone; what the page is for (and its other views) is only searched.
 	import { Card, EmptyState } from '#lib/components/ui/index.js';
 	import AutoGrid from '#lib/components/ui/AutoGrid.svelte';
 	import FilterBar from '#lib/components/ui/FilterBar.svelte';
 	import ListRow from '#lib/components/ui/ListRow.svelte';
 	import { semKeyForPath } from '#lib/semantics.js';
 	import { WORKSPACE_LABELS } from '#lib/team-focus.js';
+	import CoordinatorWeekCard from '#lib/components/tours/CoordinatorWeekCard.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
@@ -16,7 +18,7 @@
 	// A per-team row names its team when the index shows more than one (DESIGN.md "Leaders' index").
 	const title = (r: (typeof data.groups)[number]['rows'][number]) =>
 		r.team ? `${r.label}, ${WORKSPACE_LABELS[r.team]}` : r.label;
-	// A place with several views says so under its lede: "Also: Series, Loop".
+	// What the find field also matches: the lede and the other views ("Also: Series, Loop").
 	const meta = (r: (typeof data.groups)[number]['rows'][number]) =>
 		r.views.length ? `${r.lede} Also: ${r.views.join(', ')}.` : r.lede;
 
@@ -38,9 +40,14 @@
 
 <AdminHeader
 	status="{total} {total === 1 ? 'page' : 'pages'} you can open"
-	back={{ href: '/admin', label: 'Today' }}
+	back={{ href: '/admin', label: 'Needs you' }}
 	hideTabs
 />
+
+<!-- Moved here from the Needs you page (calmer hub step 3): the first-week steps for a new leader. -->
+{#if data.week}
+	<CoordinatorWeekCard week={data.week} />
+{/if}
 
 <FilterBar
 	label="Find a leader page"
@@ -58,13 +65,7 @@
 				<ul class="ui-list">
 					{#each g.rows as r (r.href)}
 						<!-- ListRow is the <li>: a second one here breaks the page when it wakes up. -->
-						<ListRow
-							href={r.href}
-							title={title(r)}
-							meta={meta(r)}
-							metaLines={2}
-							sem={semKeyForPath(r.href) ?? undefined}
-						/>
+						<ListRow href={r.href} title={title(r)} sem={semKeyForPath(r.href) ?? undefined} />
 					{/each}
 				</ul>
 			</Card>

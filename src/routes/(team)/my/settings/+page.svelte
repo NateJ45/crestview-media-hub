@@ -110,7 +110,6 @@
 	<PageHeader
 		title="Settings"
 		status="Changes save as you make them."
-		lede="Only for you: nothing here changes the hub for anyone else."
 		back={data.onRota
 			? { href: '/my', label: 'My Sundays' }
 			: { href: data.hubHome ?? '/my', label: 'Your page' }}

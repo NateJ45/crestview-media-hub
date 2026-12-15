@@ -20,6 +20,7 @@
 	import LearningRhythm from '#lib/components/courses/LearningRhythm.svelte';
 	import Milestones from '#lib/components/courses/Milestones.svelte';
 	import ThanksList from '#lib/components/thanks/ThanksList.svelte';
+	import { onMount } from 'svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import WhatsDone from '#lib/components/academy/WhatsDone.svelte';
 	import {
@@ -79,6 +80,16 @@
 	);
 	const selGoal = $derived(sel ? (data.close.find((g) => g.id === sel.id) ?? null) : null);
 
+	// Reading the thanks list is what marks them seen (there is no card laid over a page).
+	onMount(() => {
+		if (!data.thanks?.some((t) => !t.seenAt)) return;
+		void fetch('/my/thanks/seen', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: '{}'
+		}).catch(() => {});
+	});
+
 	// Celebrations: the person's own switch. The store already knows (the moment's own link flips it).
 	const celebrating = $derived(!(xpRailStore.rail?.quiet ?? data.quiet));
 	let celBusy = $state(false);
@@ -119,7 +130,7 @@
 <Seo title="Academy progress" noindex />
 
 <div class="page-wrap page-col">
-	<AcademyHeader current="/my/learn/progress" lede="Your own numbers. Only you see them." />
+	<AcademyHeader current="/my/learn/progress" />
 
 	<div class="dash">
 		<div class="s-12"><KpiStrip items={figures} label="Your numbers so far" /></div>

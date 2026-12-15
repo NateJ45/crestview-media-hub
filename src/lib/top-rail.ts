@@ -1,16 +1,16 @@
-// The top rail of the signed-in areas (docs/DESIGN.md "Top rail"): status and quick actions,
-// never a second menu. Everything it needs to decide lives here as pure functions so the words
+// The top rail of the signed-in areas (docs/DESIGN.md "Top rail"): the corner icons and, only
+// when it matters, a status; never a second menu. Everything it needs to decide lives here as pure functions so the words
 // and the per-role rules have tests. The server fills `RailData` once per layout load
-// (`#lib/server/rail.ts`), so the rail never changes shape after the page paints.
-import { serviceName, jobName } from './catalog.js';
+// (`#lib/server/rail.ts`).
+import { serviceName } from './catalog.js';
 import { sundayShelved } from '#lib/sunday-shelf.js';
 import { can, type AnyRole } from './capabilities.js';
 import { inAdmin } from './admin-nav.js';
 import { frameSpace, type HomeSpace } from './lead-nav.js';
-import { dayDate, inWorship, timeWords } from './team.js';
+import { inWorship } from './team.js';
 import type { NoticeItem } from './notices.js';
 
-/** The signed-in person's next Sunday with a job, cut down to what the chip shows. */
+/** The signed-in person's next Sunday with a job, cut down to what the frame needs. */
 export interface RailSunday {
 	/** The service row id (links and the "I can't make it" flow use it). */
 	id: string;
@@ -100,23 +100,21 @@ export function railWorkspace(
 }
 
 export interface RailPlan {
-	/** 'sunday' = the chip; 'none' = the quiet "No Sundays coming up"; null = nothing. */
-	chip: 'sunday' | 'none' | null;
 	/** The "For you" bell. */
 	bell: boolean;
-	/** The one quick action slot. */
+	/** "I can't make it" for the next Sunday (a row in the phone's More sheet). */
 	quick: 'cant' | null;
-	/** The rota sync state (coordinators). */
+	/** The offline notice (coordinators). */
 	sync: boolean;
-	/** Where the Live or Next lamp goes on a Sunday, null = no lamp. */
+	/** Where the Live lamp goes while a service is on, null = no lamp. */
 	lampHref: string | null;
 }
 
 /**
- * What the rail shows to this person here. One place for the per-role rules:
- * - team workspace: chip, bell, "I can't make it" (only with a Sunday to miss), lamp;
- * - coordinators: chip and bell for people who also have Sundays, "Needs you", sync, lamp;
- * - worship workspace and church-staff guests: no chip and no quick action.
+ * What the frame shows this person here. One place for the per-role rules:
+ * - team workspace: bell, "I can't make it" (only with a Sunday to miss), lamp;
+ * - coordinators: bell, the offline notice, lamp;
+ * - worship workspace and church-staff guests: no quick action.
  */
 export function railPlan(
 	roles: readonly AnyRole[] | null | undefined,
@@ -125,13 +123,9 @@ export function railPlan(
 ): RailPlan {
 	const sundays = can(roles, 'team.enter');
 	const coordinator = workspace === 'admin' && can(roles, 'rota.read');
-	const chip = !sundays || workspace === 'worship' ? null : data.sunday ? 'sunday' : 'none';
 	return {
-		chip,
 		bell: can(roles, 'notices.read'),
-		// Coordinators get no third copy of the "Needs you" count: the bell and the Today card
-		// carry it (one list, admin-queue.ts) and the rail shows the sync state alone.
-		quick: workspace === 'team' && chip === 'sunday' ? 'cant' : null,
+		quick: workspace === 'team' && sundays && data.sunday ? 'cant' : null,
 		sync: coordinator,
 		lampHref: sundays
 			? '/my/this-sunday'
@@ -141,53 +135,6 @@ export function railPlan(
 					? '/admin'
 					: null
 	};
-}
-
-/** "Sun, Dec 6" from a YYYY-MM-DD date: the hub's one short day format (`dayDate` in
- *  team.ts, the same words the cards use). A calendar date, no time zone involved. */
-export function chipDay(iso: string): string {
-	const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
-	if (Number.isNaN(d.getTime())) return iso;
-	return dayDate(iso.slice(0, 10));
-}
-
-export interface Chip {
-	/** "Sun, Dec 6 · Sound · 9:30" */
-	text: string;
-	/** "Sun, Dec 6": what is left when the room is tight. */
-	short: string;
-	/** For screen readers: the whole thing in a sentence. */
-	label: string;
-}
-
-export function sundayChip(s: RailSunday): Chip {
-	const short = chipDay(s.date);
-	if (s.shadow) {
-		return {
-			text: `${short} · Shadowing ${jobName(s.role)}`,
-			short,
-			label: `Your first Sunday: ${short}, shadowing ${jobName(s.role)}`
-		};
-	}
-	const job = s.more > 0 ? `${jobName(s.role)} +${s.more}` : jobName(s.role);
-	const when = s.time ? timeWords(s.time) : null;
-	const text = [short, job, when].filter(Boolean).join(' · ');
-	return {
-		text,
-		short,
-		label: `Your next Sunday: ${short}, ${job}${when ? `, ${when}` : ''}`
-	};
-}
-
-/** The "I'll be there" mark beside the chip. "Not answered yet" is calm and neutral, never red. */
-export function beThereWords(
-	confirmed: boolean,
-	here = false
-): { text: string; tone: 'ok' | 'neutral' } {
-	if (here) return { text: "You're here", tone: 'ok' };
-	return confirmed
-		? { text: "I'll be there", tone: 'ok' }
-		: { text: 'Not answered yet', tone: 'neutral' };
 }
 
 export interface SwitchOption {
@@ -229,9 +176,6 @@ export function switchOptions(
 			: [])
 	];
 }
-
-/** Where the chip goes: that Sunday on My Sundays. */
-export const CHIP_HREF = '/my';
 
 /** The "I can't make it" flow for one Sunday (a form page: nothing happens until they send it). */
 export const cantHref = (id: string) => `/my/cant-make-it?id=${encodeURIComponent(id)}`;

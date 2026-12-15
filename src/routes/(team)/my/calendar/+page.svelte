@@ -46,11 +46,7 @@
 {/snippet}
 
 <div class="page-wrap page-col">
-	<PageHeader
-		title="Your calendar"
-		lede="Your Sundays in the calendar you already use: your job, the service, when to arrive."
-		back={{ href: '/my', label: 'My Sundays' }}
-	/>
+	<PageHeader title="Your calendar" back={{ href: '/my', label: 'My Sundays' }} />
 
 	{#if data.links}
 		<div class="dash">

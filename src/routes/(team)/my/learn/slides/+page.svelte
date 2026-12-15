@@ -24,7 +24,6 @@
 >
 	<AcademyHeader
 		title={trainer.title}
-		lede="Look round the screen, follow a service, then check yourself."
 		deep
 		status={page.data.settings.checked.slides ? undefined : CHECKING_CHIP}
 	/>

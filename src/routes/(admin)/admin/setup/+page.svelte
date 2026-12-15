@@ -25,6 +25,7 @@
 	canEdit={data.canEdit}
 	canShare={data.canShare}
 	mine={data.mine}
+	bandWords={data.bandWords}
 	repeats={data.repeats}
 	coming={data.coming}
 	flash={form as { ok?: boolean; message?: string } | null}

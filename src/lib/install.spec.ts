@@ -72,11 +72,12 @@ describe('the manifest and the offline page', () => {
 
 	it('uses the hub look chrome (the installed app opens on /my), in the manifest and the page head', () => {
 		expect(manifest.theme_color).toBe(BAR.app.light);
-		expect(manifest.background_color).toBe(BAR.app.light);
+		// The splash stays the dark launch screen (app.html).
+		expect(manifest.background_color).toBe('#111318');
 		expect(html).toContain(`content="${BAR.app.light}" media="(prefers-color-scheme: light)"`);
 		expect(html).toContain(`content="${BAR.app.dark}" media="(prefers-color-scheme: dark)"`);
-		expect(css).toContain(`--chrome: ${BAR.app.light};`);
-		expect(css).toContain(`--chrome: ${BAR.app.dark};`);
+		expect(css).toContain(`--page: ${BAR.app.light};`);
+		expect(css).toContain(`--page: ${BAR.app.dark};`);
 	});
 
 	it('draws the offline page from the same tokens in both themes, with no outside files', () => {

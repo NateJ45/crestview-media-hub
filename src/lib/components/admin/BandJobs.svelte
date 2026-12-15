@@ -111,7 +111,7 @@
 	title="Worship team"
 	sem="by-job"
 	state={String(inUse.length)}
-	help="The band's seats. Say how many each service needs on the band's Setup."
+	help="The band's seats. Say how many each service needs on the service's own sheet."
 	pad="rows"
 >
 	{#snippet action()}

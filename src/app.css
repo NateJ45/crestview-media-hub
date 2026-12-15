@@ -345,7 +345,7 @@
 	--prayer-gap: var(--s-4); /* between blocks */
 	--prayer-gap-tight: var(--s-3); /* between verses and speaker lines */
 	--t-prayer-title: var(--t-display); /* the office name in its band */
-	--frame: 10px; /* gap between chrome and the page panel from 1024px */
+	--frame: 0px; /* no gap round the page: the quiet frame, DESIGN.md "Frame" */
 	--rail-h: 3.5rem; /* the signed-in top rail, 56px (64px in Large text) */
 	--rail-top: 0px; /* how far down sticky page parts sit: the rail's height from 1024px */
 	/* The moment dock (level, badge, thanks; MomentDock): just above the tab bar on a phone, the
@@ -1344,6 +1344,29 @@
 	--side-ink-strong: #c8c8c4;
 }
 
+/* ---------- The quiet frame (docs/DESIGN.md "Frame") ----------
+   On everyday signed-in pages the sidebar and the phone header wear the page's own pale surface
+   in light, and its dark one in dark. Only the frame: `--chrome` and `--side-*` keep their values
+   elsewhere (the video player and other dark stages use them), and booth dim keeps the console's
+   dark frame. */
+:root[data-look='app']:not([data-booth]) {
+	--frame-bg: var(--page);
+}
+:root[data-look='app']:not([data-booth]) [data-quiet-chrome] {
+	--chrome: var(--page);
+	--side-ink: var(--ink2);
+	--side-ink-strong: var(--ink);
+	--side-label: var(--ink3);
+	--side-hover: var(--sf2);
+	--side-on: var(--accbg);
+	--side-line: var(--ln);
+	--side-mark: var(--acc);
+	--side-focus: var(--acc);
+	--side-count: var(--btn);
+	--side-count-ink: var(--btnink);
+	--side-edge: var(--ctl);
+}
+
 /* ---------- Base ---------- */
 
 *,
@@ -1353,7 +1376,7 @@
 }
 
 html {
-	background: var(--chrome);
+	background: var(--frame-bg, var(--chrome));
 	-webkit-text-size-adjust: 100%;
 }
 /* In-page jumps glide (a #link, a skip link, a field taking focus). Page changes jump: the root
@@ -1410,7 +1433,7 @@ body {
 
 body {
 	margin: 0;
-	background: var(--chrome);
+	background: var(--frame-bg, var(--chrome));
 	color: var(--ink);
 	font-family: var(--sans);
 	font-size: var(--t-base);
@@ -1590,15 +1613,6 @@ a {
 .app {
 	--bg: var(--page);
 }
-@media (min-width: 1024px) {
-	/* Signed-in areas: keep the navy frame around the panel while the page changes. */
-	:root:has(.app.team)::view-transition {
-		background:
-			linear-gradient(var(--page), var(--page)) var(--side-w) var(--frame) /
-				calc(100% - var(--side-w) - var(--frame)) calc(100% - 2 * var(--frame)) no-repeat,
-			var(--chrome);
-	}
-}
 @keyframes vt-out-forward {
 	to {
 		opacity: 0;
@@ -1680,7 +1694,7 @@ a {
    The Dock and the corners keep their own names (above) and hold still. Reduced motion never
    starts a transition. */
 :root[data-vt]::view-transition {
-	background: var(--chrome);
+	background: var(--frame-bg, var(--chrome));
 }
 :root[data-vt]::view-transition-group(root) {
 	animation-duration: 0s;
@@ -1924,12 +1938,6 @@ a {
 :root[data-nav-page]::view-transition-new(page) {
 	mix-blend-mode: normal;
 	animation: vt-fade-in var(--dur-swap) var(--ease-out) both;
-}
-@media (min-width: 1024px) {
-	:root[data-nav-page]::view-transition-group(page) {
-		border-radius: 0 0 var(--r-lg) var(--r-lg);
-		box-shadow: 0 0 0 var(--ring-w-1) var(--side-line);
-	}
 }
 @keyframes vt-fade-out {
 	to {

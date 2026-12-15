@@ -31,7 +31,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			{ rota: who.rota, key: personKey(locals), roles: locals.roles },
 			{ formsInApp: formsInApp(env) }
 		),
-		loadTourState(env.DB, personKey(locals)),
+		loadTourState(env.DB, personKey(locals), locals.user?.id),
 		// Team chat: null while the switch is off or chat is not open to them (no Chat item then).
 		can(locals.roles, 'chat.read') ? chatUnreadTotal(env.DB, viewerOf(locals)) : null,
 		getHubSettings(env.DB)

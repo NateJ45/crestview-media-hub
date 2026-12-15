@@ -15,7 +15,6 @@ import { personKey } from '#lib/server/person-key.js';
 import { loadFaces } from '#lib/server/profiles.js';
 import { loadRail, railSundayFor } from '#lib/server/rail.js';
 import { loadTourState } from '#lib/server/tours.js';
-import { thanksFor } from '#lib/server/thanks.js';
 import { loadFrameNav } from '#lib/server/frame-nav.js';
 import { streamedLater } from '#lib/server/stream.js';
 import type { RailData } from '#lib/top-rail.js';
@@ -66,7 +65,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	// The frame load (docs/PERFORMANCE.md "The frame load, 2026-12-10"). Awaited: only what draws
 	// the frame itself (who, the navigation, the Courses tab, tours). Streamed (`streamedLater`,
 	// started once the response is built so they never hold up the page's own reads): the rail
-	// (chip, bell, Needs you, live clock), thanks, faces, chat unread and the sidebar card. The
+	// (chip, bell, Needs you, live clock), faces, chat unread and the sidebar card. The
 	// frame draws each in place when it arrives (`frameValue`, frame-stream.svelte.ts).
 	// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the report
 	// links point at them.
@@ -77,14 +76,6 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		() => loadRail(locals, env.DB, viewer, { formsInApp: formsInApp(env), sunday: railSunday }),
 		{ hasSundays: false, sunday: null, forYou: 0, needs: null, live: null }
 	);
-	// Thanks not yet shown, for the one gentle moment. The person's own only.
-	const newThanks =
-		can(locals.roles, 'thanks.receive') && locals.rota
-			? streamedLater(
-					() => thanksFor(env.DB, locals.rota!, 10).then((t) => t.filter((x) => !x.seenAt)),
-					[] as Awaited<ReturnType<typeof thanksFor>>
-				)
-			: ([] as Awaited<ReturnType<typeof thanksFor>>);
 	// Chosen avatars, for the shared Avatar. Only for people who have the team directory.
 	const faces = can(locals.roles, 'team.directory')
 		? streamedLater(() => loadFaces(env.DB), {} as Awaited<ReturnType<typeof loadFaces>>)
@@ -96,7 +87,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		liveCourses(env.DB)
 			.then((all) => all.some((c) => courseVisibleTo(locals.roles, c)))
 			.catch(() => true),
-		loadTourState(env.DB, personKey(locals)),
+		loadTourState(env.DB, personKey(locals), locals.user?.id),
 		// The frame's navigation (frame-nav.ts): team focus, the team switch, folded groups, chat's
 		// unread count and the sidebar card. Shared with the leaders' layout (lead-nav.ts).
 		loadFrameNav(locals, who.rota),
@@ -114,10 +105,6 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		guardianOnly: !!locals.guardianOnly,
 		...frameNav,
 		hasCourses,
-		// The game layer's ring and moment are NOT read here (about 15 reads on every page): the
-		// frame fetches them after the page is drawn (`xpRailStore`, GET /my/learn/xp).
-		xpLazy: true as const,
-		newThanks,
 		version: meta?.version ?? null,
 		formsInApp: formsInApp(env),
 		/** Streamed: the bell's number, also beside For you in the sidebar and More. */

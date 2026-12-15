@@ -1,4 +1,4 @@
-// The registry is data, so it is checked as data: every target a step or tip names is on some
+// The registry is data, so it is checked as data: every target a step names is on some
 // element in the code (a renamed element cannot silently break a tour), and the copy keeps the
 // house rules.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CAPABILITY_NAMES } from '#lib/capabilities.js';
 import { adminTours } from './data/admin.js';
-import { tips, tours } from './registry.js';
+import { tours } from './registry.js';
 import type { StepWords } from './types.js';
 
 function sources(dir: string): string[] {
@@ -48,13 +48,8 @@ describe('tour registry', () => {
 		expect(missing.map((w) => `${w.id}: ${w.target}`)).toEqual([]);
 	});
 
-	it('every tip target is a data-tour key somewhere in the code', () => {
-		expect(tips.filter((t) => !inCode.has(t.target)).map((t) => t.target)).toEqual([]);
-	});
-
 	it('has one entry per id, with a real capability and one to seven steps', () => {
 		expect(new Set(tours.map((t) => t.id)).size).toBe(tours.length);
-		expect(new Set(tips.map((t) => t.id)).size).toBe(tips.length);
 		for (const t of tours) {
 			expect(CAPABILITY_NAMES, t.id).toContain(t.cap);
 			expect(t.steps.length, t.id).toBeGreaterThan(0);
@@ -63,12 +58,12 @@ describe('tour registry', () => {
 			expect(t.routes.length, t.id).toBeGreaterThan(0);
 			if (t.kind === 'welcome') expect(t.workspace, t.id).toBeTruthy();
 		}
-		for (const t of tips) expect(CAPABILITY_NAMES, t.id).toContain(t.cap);
 	});
 
 	it('gives every leader tour five to seven steps, with its own titles', () => {
 		for (const t of adminTours) {
-			expect(t.steps.length, t.id).toBeGreaterThanOrEqual(5);
+			// Needs you is the queue and nothing else (calmer hub step 3), so its tour is three steps.
+			expect(t.steps.length, t.id).toBeGreaterThanOrEqual(t.id === 'admin-today' ? 3 : 5);
 			expect(t.steps.length, t.id).toBeLessThanOrEqual(7);
 		}
 		for (const t of tours) {
@@ -86,7 +81,7 @@ describe('tour registry', () => {
 	});
 
 	it('keeps the copy short: two sentences a step at most, no long dashes', () => {
-		for (const w of [...words, ...tips]) {
+		for (const w of words) {
 			const sentences = w.body.split(/[.?!](?:\s|"|$)/).filter((s) => s.trim());
 			expect(sentences.length, `${w.id}: ${w.body}`).toBeLessThanOrEqual(2);
 			expect(w.body.length, w.body).toBeLessThanOrEqual(130);

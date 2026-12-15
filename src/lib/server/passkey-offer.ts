@@ -1,35 +1,44 @@
-// The passkey offer card on My Sundays: the facts behind `offerPasskey`
-// (src/lib/passkey-offer.ts). "Not now" is a home mark (`passkey-later`, table home_marks):
-// per person, never on the device, only ever moved forward. Reading never throws: with any
-// doubt there is no card.
-import { offerPasskey } from '#lib/passkey-offer.js';
-import { getMark, moveMarkForward } from './home-marks.js';
+// Sign-ins counted for the one passkey offer (src/lib/passkey-offer.ts). Nothing else counted
+// them: session rows go at sign-out and expiry. One home_marks row per ACCOUNT (person
+// "account:<user id>", key "sign-ins"), written by the sign-in hook (auth.ts); it stops
+// counting once past the offer, so its time stays put from then on.
+import { offerPasskey, PASSKEY_OFFER_SIGN_IN } from '#lib/passkey-offer.js';
 
-export async function passkeyOfferFor(
-	db: D1Database,
-	who: { userId: string | undefined; person: string; shared: boolean },
-	now = new Date()
-): Promise<boolean> {
-	if (who.shared || !who.userId || !who.person) return false;
-	try {
-		const [row, later] = await Promise.all([
-			db
-				.prepare(`SELECT count(*) AS n FROM passkey WHERE userId = ?`)
-				.bind(who.userId)
-				.first<{ n: number }>(),
-			getMark(db, who.person, 'passkey-later')
-		]);
-		return offerPasskey({
-			shared: who.shared,
-			passkeys: row?.n ?? 0,
-			laterAt: later?.at ?? null,
-			now
-		});
-	} catch {
-		return false;
-	}
+const account = (userId: string) => `account:${userId}`;
+
+export async function noteSignIn(db: D1Database, userId: string, now = new Date()): Promise<void> {
+	await db
+		.prepare(
+			`INSERT INTO home_marks (person, key, value, at) VALUES (?, 'sign-ins', '1', ?)
+			 ON CONFLICT (person, key) DO UPDATE
+			 SET value = CAST(value AS INTEGER) + 1, at = excluded.at
+			 WHERE CAST(value AS INTEGER) <= ?`
+		)
+		.bind(account(userId), now.toISOString(), PASSKEY_OFFER_SIGN_IN)
+		.run();
 }
 
-/** "Not now": the card stays away for 30 days from this moment. */
-export const passkeyLater = (db: D1Database, person: string, now = new Date()) =>
-	moveMarkForward(db, person, 'passkey-later', '', now);
+/** When to date the offer, or null for no offer. Reading never throws: in doubt, nothing. */
+export async function passkeyOfferFor(
+	db: D1Database,
+	who: { userId: string | undefined; shared: boolean }
+): Promise<{ at: string } | null> {
+	if (who.shared || !who.userId) return null;
+	try {
+		const mark = await db
+			.prepare(`SELECT value, at FROM home_marks WHERE person = ? AND key = 'sign-ins'`)
+			.bind(account(who.userId))
+			.first<{ value: string; at: string }>();
+		const signIns = Number(mark?.value ?? 0);
+		if (!mark || signIns !== PASSKEY_OFFER_SIGN_IN) return null;
+		const row = await db
+			.prepare(`SELECT count(*) AS n FROM passkey WHERE userId = ?`)
+			.bind(who.userId)
+			.first<{ n: number }>();
+		return offerPasskey({ shared: who.shared, passkeys: row?.n ?? 0, signIns })
+			? { at: mark.at }
+			: null;
+	} catch {
+		return null;
+	}
+}

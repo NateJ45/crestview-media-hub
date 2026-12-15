@@ -33,11 +33,7 @@
 {/snippet}
 
 <div class="page-wrap page-col narrow">
-	<PageHeader
-		title="I'm here"
-		lede="Tap once when you get to the booth so the leaders know."
-		back={{ href: '/my', label: 'My Sundays' }}
-	/>
+	<PageHeader title="I'm here" back={{ href: '/my', label: 'My Sundays' }} />
 	<div class="measure">
 		<Card pad="lg" label="Booth check-in">
 			{#if !here}

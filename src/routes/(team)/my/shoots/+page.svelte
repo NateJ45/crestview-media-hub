@@ -195,7 +195,6 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Shoots"
-		lede="Photo and video shoots for the Creative team. Take a spot, and say when your pictures are up."
 		{status}
 		primary={data.canManage
 			? { label: 'Post a shoot', icon: 'plus', href: '/admin/shoots?new=1' }

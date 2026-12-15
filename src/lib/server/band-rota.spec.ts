@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
-import { DEFAULT_POSITIONS, DEFAULT_TEMPLATES } from '#lib/band.js';
+import { DEFAULT_POSITIONS } from '#lib/band.js';
 import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
 import { can, mayLead } from '#lib/capabilities.js';
 import { landingFor } from './access';
@@ -19,7 +19,7 @@ import {
 	bandOn,
 	listBandMembers,
 	listPositions,
-	listTemplate,
+	readBandNumbers,
 	readBand,
 	setBandMember
 } from './band-rota';
@@ -157,12 +157,13 @@ describe('members', () => {
 	});
 });
 
-describe('positions and templates', () => {
-	it('use the code defaults while the tables are empty', async () => {
+describe('positions', () => {
+	it('start as the built-in list, with the built-in Contemporary band', async () => {
 		const db = memoryD1();
 		expect((await listPositions(db)).map((p) => p.id)).toEqual(DEFAULT_POSITIONS.map((p) => p.id));
-		expect(await listTemplate(db, 'cont')).toEqual([...DEFAULT_TEMPLATES.cont]);
-		expect(await listTemplate(db, 'trad')).toEqual([]);
+		const numbers = await readBandNumbers(db);
+		expect(numbers.usual.filter((u) => u.type === 'cont')).toHaveLength(8);
+		expect(numbers.usual.filter((u) => u.type !== 'cont')).toEqual([]);
 	});
 });
 

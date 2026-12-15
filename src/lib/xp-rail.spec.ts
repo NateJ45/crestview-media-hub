@@ -1,6 +1,6 @@
-// The frame's game layer is fetched after the page, and again only when XP may have moved.
+// The unseen level or badge, asked for only where a moment may show (the Academy).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { REFRESH_MS, wantsRefresh, xpRailStore } from './xp-rail.svelte.js';
+import { xpRailStore } from './xp-rail.svelte.js';
 
 const answer = {
 	level: 3,
@@ -14,17 +14,6 @@ const answer = {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('wantsRefresh', () => {
-	it('asks again on entering or leaving the Academy', () => {
-		expect(wantsRefresh('/my', '/my/learn', 1000)).toBe(true);
-		expect(wantsRefresh('/my/learn/c/x', '/my', 1000)).toBe(true);
-	});
-	it('otherwise waits REFRESH_MS between answers', () => {
-		expect(wantsRefresh('/my', '/my/rota', 1000)).toBe(false);
-		expect(wantsRefresh('/my', '/my/rota', REFRESH_MS)).toBe(true);
-	});
-});
-
 describe('xpRailStore', () => {
 	it('keeps the answer, shares one request, and clears a seen moment', async () => {
 		const fetch = vi.fn(
@@ -37,14 +26,9 @@ describe('xpRailStore', () => {
 		expect(xpRailStore.rail?.level).toBe(3);
 		xpRailStore.seen();
 		expect(xpRailStore.rail?.moment).toEqual({ level: null, badges: [] });
-		// A quiet navigation soon after does not ask again; the Academy does.
-		xpRailStore.navigated('/my', '/my/rota');
-		expect(fetch).toHaveBeenCalledTimes(1);
-		xpRailStore.navigated('/my', '/my/learn');
-		expect(fetch).toHaveBeenCalledTimes(2);
 	});
 
-	it('leaves the plain avatar when the answer is not JSON (signed out, a redirect)', async () => {
+	it('keeps what it had when the answer is not JSON (signed out, a redirect)', async () => {
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async () => new Response('<html>', { headers: { 'content-type': 'text/html' } }))

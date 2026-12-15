@@ -1,0 +1,332 @@
+# Teams as data: what is still in code, and how to move it
+
+Written 2026-12-14 from `main` at the merge of pull request 862. Nothing here is built and no app
+code changed. The aim: a church shapes its own teams, roles, services and events in the hub, with
+no developer. It feeds the last step of `docs/CALMER-HUB-TAKE.md`.
+
+## The short version
+
+- Services, service types, places, jobs, seats and repeats are already data
+  (`docs/FLEXIBLE-SERVICES-PLAN.md`). **Teams are not.** A new team cannot be added today:
+  Rota setup answers "That team has no job list."
+- Permissions are decided by team names. Of 140 rows in `CAPABILITIES`
+  (`src/lib/capabilities.ts`), 92 name a team: 68 by a team role and 24 by the words `lead` or
+  `leader`, which only mean AV and Creative.
+- The worst pattern is the quiet one: about 37 lines of the form "if Creative, else AV". A third
+  team would be treated as AV without any error.
+- The fix is small in shape: a `teams` table, a list of features each team has, and permissions
+  from **your place in a team** (member or leader) plus hub-wide roles. `can()` keeps its
+  signature and the existing role strings keep their meaning.
+
+**How counts were made.** Lines and files under `src/` (`.ts` and `.svelte`), leaving out specs,
+`testutil` files and fixtures, matched with `grep -E`. They size a job; they are not a list of
+bugs.
+
+## Part 1: the audit
+
+### Already data (12 findings)
+
+| What                                                    | Where it lives                                            |
+| ------------------------------------------------------- | --------------------------------------------------------- |
+| Rooms                                                   | `places` (migration 0219)                                 |
+| Service names, usual place, livestreamed                | `service_types` (0219)                                    |
+| AV and Creative jobs: name, order, colour, icon, arrive | `jobs` (0220, 0230)                                       |
+| How many of each job a service needs                    | `type_jobs` (0221)                                        |
+| Who is on each seat of a date                           | `assignments` (0222, 0223)                                |
+| Times and repeats of services added in the hub          | 0226 to 0228                                              |
+| An event's jobs and place, shared between teams         | 0229                                                      |
+| Stored Creative, Worship and youth members and leaders  | `team_members` (0119)                                     |
+| The AV leaders                                          | `av_leaders` (0194), changed by admins on Roles           |
+| Extra chat rooms                                        | `chat_rooms` (only for the four known teams)              |
+| Band people, parts, templates and Sundays               | `band_*` (0201). Pull request 863 moves seats into `jobs` |
+| Public job words and leader names                       | `job` documents, `{coordinators}` and `{creativeLeads}`   |
+
+### Should become data (18 findings)
+
+**Teams**
+
+| What is fixed in code                                                                                                                       | Size                               | Data it needs                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------- |
+| The team list and labels: `TEAM_IDS`, `TEAM_LABELS`, `levelsOf` (`src/lib/teams.ts`)                                                        | the root of the rest               | `teams` rows                                |
+| `LEADER_TEAMS`, `LeaderTeam`, `LEADER_TEAM_LABELS`, `WORSHIP_TEAM` (`capabilities.ts`)                                                      | `LeaderTeam`: 93 lines, 24 files   | `teams` and `team_features`                 |
+| Team roles and `lead`/`leader` rows in `CAPABILITIES`                                                                                       | 92 of 140 rows                     | place in a team plus features (Part 2)      |
+| Comparisons with `'av'`, `'creative'`, `'worship'`, for example `admin-nav.ts`, `announcements.ts`, `chat.ts`                               | 185 lines, 103 files               | a field on the team record                  |
+| Of those, "if X, else the other" picks, for example `jobTeam`, `slotTeam`, `roster-setup-route.ts`                                          | about 37 lines                     | a lookup that refuses an unknown team       |
+| Menus and workspaces: `WORKSPACE_TEAMS`, `teams:` on menu items (`team.ts`), `lead-nav.ts`, `admin-nav.ts`                                  | several hundred lines              | menu built from the person's teams          |
+| One leader desk per named team: `/admin/creative`, `leaderLandingFor`, `enquiry-board.ts`, `enquiryTeams`                                   | `'av', 'creative'` pairs: 40 lines | the team of the job asked about             |
+| Chat team rooms and Leaders rooms: `ROOM_TEAMS`, room descriptions (`src/lib/chat.ts`)                                                      | one module                         | one room and one Leaders room per team      |
+| Team news audiences: `announcements.ts` knows Worship and Creative, and treats the rest as AV                                               | one module                         | audience is a team key                      |
+| `CHECK` lists of team ids: `team_members` (0119), `events` (0128), `nav_team` (0201)                                                        | 3 tables                           | no list in SQL; code checks against `teams` |
+| Academy shelves and course teams: Worship is a special case and only Photo and Video count as Creative (`academy-library.ts`, `courses.ts`) | two modules                        | the team on the job or course               |
+
+**Jobs**
+
+| What is fixed in code                                                                                      | Size                         | Data it needs                          |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------- |
+| Photo and Video as "the Creative seats": `CREATIVE_SLOT_KEYS`, `isCreativeSlot`, `isAvSlot`, `isAvAction`  | `isCreativeSlot`: 43 uses    | the job's `team` and `day_wide`        |
+| Who counts as on a team: `AV_SLOTS`, `AV_TRAINING`, `CREATIVE_TRAINING` (`teams.ts`)                       | a new job does not count     | any seat or mark on a job of that team |
+| `TRAINING_JOBS` and the fixed slot lists: learning paths, rota health, training CHECKs, checklists, badges | 153 lines, 44 files          | the `jobs` table and `job_marks`       |
+| Colours a team may give its jobs: `TEAM_HUES` (`catalog.ts`) lists only AV and Creative                    | why a third team has no jobs | a palette per team                     |
+
+A new job added in the hub today gets a seat, but no learning path or built-in checklist, is not
+counted in rota health, and does not make its holder a member of the team. A new **Creative** job
+is also not seen as a Creative seat by `isCreativeSlot`: its empty seat counts as an AV gap. That
+is read from the code, not run; the first slice pins it with a test.
+
+**Services and the week**
+
+| What is fixed in code                                                                                                                                                                                                                                                    | Size                                                                 | Data it needs                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------------- |
+| SQL accepts only `Traditional` and `Contemporary`: `worship_docs` (0020), `faults` (0040), `live_runs` (0050). Band kinds only `cont`, `trad`, `special` (0201, 0202)                                                                                                    | 6 tables, none widened                                               | a service type key              |
+| Branches on the two: a special must start from `trad` or `cont` (`av-rota.ts`), chat lines skip others (`chat-lines.ts`), `CHECKLIST_SERVICES`, `CHOIR_SERVICE`, 11:00 means Contemporary (`src/lib/worship.ts`)                                                         | quoted names: 132 lines, 55 files; `trad`/`cont`: 88 lines, 24 files | fields on the service type      |
+| Sunday only: regular dates are made on Sundays (`rota-housekeeping.ts`), changes start on a Sunday (`catalog.ts`), the Try form takes only Sundays (`enquiries.ts`), worship files are dated to the next Sunday (`worship.ts`), weekly mail and away dates assume Sunday | day-of-week calls: 52 lines, 45 files                                | the weekday of the service type |
+
+### Fine to leave (10 findings)
+
+| What                                                                                       | Why                                                                                                               |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| The public pages `/av`, `/creative`, `/worship` and `content/teams.ts`                     | Three hand-written pages with their own words and pictures. A new team gets a Try form choice, not a crafted page |
+| Band and choir code and tables (`band_*`, `choir_*`)                                       | A different kind of rota (parts, keys, setlists, rehearsals). It becomes a feature a team switches on             |
+| Table names starting `av_`                                                                 | Internal. `av_sundays` is every team's date and about ten tables point at it                                      |
+| Stored ids: `tradSound` and the other slot keys, `team:av`, checklist slugs, `Traditional` | Permanent keys. Past rotas, links and calendar entries depend on them. People see names, never keys               |
+| File and address names such as `/worship-team`, `band-mail.ts`, `creative-mail.ts`         | Addresses are in old emails. A rename buys nothing                                                                |
+| The youth account rules                                                                    | A safeguarding fence with its own switch. It should stay hard to change                                           |
+| Booth features: gear, faults, booth links, captions, live run, panic cards                 | Real features of a tech team. Code stays; which team has them becomes data                                        |
+| Lessons, guides and stream training that name Sound or the two services                    | Written teaching, much of it editable content already                                                             |
+| Old migrations and old grant strings such as `worshipLead`                                 | History. `scripts/teams-migrate.mjs` retires the strings                                                          |
+| Default words and tiles for the first six jobs (`content/jobs.ts`, `semantics.ts`)         | Defaults only: job documents and the `jobs` table (colour, icon) already win in the hub                           |
+
+**Totals: 12 already data, 18 should become data, 10 fine to leave.**
+
+## Part 2: the target
+
+### The model
+
+| Table           | What it holds                                                                                                                                              |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `teams`         | `key` (permanent: `av`, `creative`, `worship`, `youth`, then made up once), name, one line, colour, icon, order, listed on the Try form, retired at and by |
+| `team_features` | `team`, `feature`: which parts of the hub this team has                                                                                                    |
+| `team_members`  | as now, rebuilt without the two `CHECK`s, so AV can have stored leaders                                                                                    |
+| `jobs`          | as now: already has a `team` column                                                                                                                        |
+
+A team's Team page and settings are read from these rows: news for the team, its jobs, its
+members, its rooms, its switched-on features. Adding a team makes its two rooms (team and
+leaders) by rule from the key, with nothing stored. **Retire, never delete:** a retired team
+leaves every picker and menu, gives no roles, keeps its rooms read only, and stays on every past
+date. "Bring back" undoes it.
+
+**Who may add or retire a team:** admins and hub managers (today's AV leaders). Not a team leader:
+making a team you lead would be a way to give yourself more.
+
+### Where permissions come from
+
+Hub-wide roles stay as they are: `admin`, `coordinator`, `editor`, `viewer`, `pastor`, plus
+`volunteer` (on any rota) and `guest`. In code `coordinator` stays the name; it means **hub
+manager**. Team roles stay `<key>:member` and `<key>:lead`, for any key.
+
+At sign-in, `accessFor` adds one role per feature the person's teams have, for example
+`feature:social:lead`. `CAPABILITIES` then names a place or a feature, never a team:
+
+| A row says            | Who holds it                                              |
+| --------------------- | --------------------------------------------------------- |
+| `any:member`          | a member of any team (youth excluded)                     |
+| `any:lead`            | a leader of any team (youth excluded)                     |
+| `lead`, `leader`      | as now, for any team with the `seats` feature             |
+| `feature:social:lead` | a leader of a team with that feature, today only Creative |
+
+This keeps `can()` a pure function with no database call, so buttons and guards still agree, and a
+team that fails to load gives no roles (it fails closed).
+
+### Today's roles mapped, nobody gaining or losing
+
+| Today                                              | After                                        |
+| -------------------------------------------------- | -------------------------------------------- |
+| `admin`                                            | unchanged                                    |
+| `coordinator` (on the AV leader list)              | unchanged, plus `av:lead` as now             |
+| `volunteer`, `guest`, `editor`, `viewer`, `pastor` | unchanged                                    |
+| `av:member`                                        | unchanged, plus `feature:booth:member`       |
+| `creative:member`, `creative:lead`                 | unchanged, plus the Creative features        |
+| `worship:member`, `worship:lead`                   | unchanged, plus `band`, `choir` and `orders` |
+| `youth:member`, `youth:lead`                       | unchanged                                    |
+
+`coordinator` is really two jobs in one: it leads AV, and it holds 97 of the 140 capabilities,
+most of them hub-wide (settings, safeguarding, who is under 18). A new team leader must never get
+those. Splitting the two later is question 2.
+
+### The features
+
+| Feature | Has it today         | What it carries                                                               |
+| ------- | -------------------- | ----------------------------------------------------------------------------- |
+| base    | every team but youth | chat, team rooms, news, events, to-dos, directory, Academy, galleries to view |
+| `seats` | AV, Creative         | a seat rota, jobs, training, swaps, rota health, enquiries, the leader desk   |
+| booth   | AV                   | gear, faults, checklists, booth links, live run                               |
+| social  | Creative             | social desk, video review, sermon clips                                       |
+| shoots  | Creative             | shoot board and field cards                                                   |
+| studio  | Creative             | brand kit, gallery making, series prep, announcement loop, media requests     |
+| band    | Worship              | band rota, band people, band sign-ups                                         |
+| choir   | Worship              | the choir list                                                                |
+| orders  | Worship              | orders of worship, worship documents and guides, course checking              |
+
+A new team starts with **base and `seats`**. Admins switch other features on. Members get what
+Creative and Worship members both hold, plus swaps.
+
+### What a new team's leader can do
+
+**Exactly what the Creative leader can, minus the Creative features.** That is what the code was
+built to do ("a future team is one more entry in `LEADER_TEAMS`"). It includes things that reach
+past one team: editing and publishing public pages and guides, media upload, and reading and
+moderating every chat room. Question 1 asks whether that is wanted. The worship leader has less
+today (no publishing) and stays as they are.
+
+### The separate table families
+
+| Family                                                                                       | Do                  | Why                                                                                |
+| -------------------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------- |
+| `av_sundays`, `av_people`, `av_setup`, `av_specials`, `av_history`, `av_draft*`, `av_access` | leave               | They are the shared dates, people and history. Only the names say AV               |
+| `av_leaders`                                                                                 | migrate             | Into `team_members` as `av` leaders, so leading is stored one way                  |
+| `av_training`, `creative_marks`                                                              | migrate             | Into `job_marks` (0223): the fixed `CHECK` lists cannot hold a new job             |
+| `creative_slots`                                                                             | migrate             | Into `assignments`, as AV's six columns were, so one rota writer serves every team |
+| `creative_members`                                                                           | migrate             | Into `team_members`. Being on a team's rota is membership                          |
+| `creative_contacts`                                                                          | leave for now       | Contact records for people off the AV list. Merging people records is its own job  |
+| `creative_mail`, `creative_forms`, `creative_overlap`                                        | leave               | Feature data and cutover leftovers. Nothing reads them as a team list              |
+| `band_*`, `choir_*`, `worship_*`, `youth_*`                                                  | leave, widen checks | Feature data. Only the service `CHECK`s change                                     |
+
+No views: a view over a table that still takes writes leaves two ways in.
+
+## Part 3: the order to build it
+
+One pull request each, in this order. Merge pull request 863 (band seats as jobs) first.
+
+**For every slice with a migration.** A merge to `main` deploys and applies migrations unattended.
+Before merging: (1) check the "Backup" lamp shows today and note the Time Travel bookmark
+(`npx wrangler d1 time-travel info crestview-media-hub`); (2) dry run on a copy: restore the
+affected tables into a local database with `scripts/restore-backup.mjs <date> --tables ... --apply`,
+apply the migration, and compare row counts and reads before and after (`wrangler d1 export` of the
+whole database fails because of the search index); (3) add the new tables to the restore tests;
+(4) bump `data_version` when a shared table changes. The copy holds real names: it stays outside
+the repo and is deleted after. Every existing permission test stays green and unedited, unless the
+slice says which expectation changes and why.
+
+**Safe overnight** means: a mistake shows on screen or in CI, loses nothing, and changes nobody's
+access, sign-in, rota or email.
+
+| #   | Slice                      | Overnight? |
+| --- | -------------------------- | ---------- |
+| 1   | Pin today's access         | Yes        |
+| 2   | The `teams` table          | Yes        |
+| 3   | No silent "else AV"        | Yes        |
+| 4   | Features and permissions   | **No**     |
+| 5   | Teams in SQL, AV leaders   | **No**     |
+| 6   | One rota for any team      | **No**     |
+| 7   | Readers take the team list | Partly     |
+| 8   | Add and retire a team      | **No**     |
+| 9   | Team page and menus        | Yes        |
+| 10  | Jobs everywhere            | Yes        |
+| 11  | Any service                | **No**     |
+| 12  | Any weekday                | **No**     |
+
+**1. Pin today's access.** Files: new `capabilities.matrix.spec.ts`, `access.spec.ts`. No
+migration. Tests: every sign-in shape (each base role, grant and team role, alone and in pairs)
+against every capability, stored as a snapshot; `mayLead`, `mayManageEvent`, `mayManageRoom` and
+`chatTeamsOf` the same way; a test for the Creative seat gap. Done: any change to who can do what
+shows as a diff.
+
+**2. The `teams` table.** Files: a migration, `src/lib/server/teams-db.ts`, `teams.ts`, the label
+readers (`TEAM_LABELS`, `WORKSPACE_LABELS`, chat titles). Migration: create `teams`, seed four rows
+with today's words. Tests: seeded names equal today's; a missing row falls back to the code default.
+Done: renaming a row renames the team on screen, and nothing else changes.
+
+**3. No silent "else AV".** Files: the 37 picks, `rota-teams.ts`, `slots.ts`,
+`roster-setup-route.ts`. No migration. Tests: an unknown team is refused, never read as AV; slice
+1 unchanged. Done: no two-way team ternary remains.
+
+**4. Features and permissions.** Files: `capabilities.ts`, `access.ts`, `teams.ts`,
+`capability-words.ts`, a migration creating `team_features` with today's sets. `jobs.av` and
+`jobs.creative` become `jobs.manage` with a team; `creative.news` and `worship.news` become
+`team.news`. Tests: slice 1's snapshot identical apart from the listed renames; a made-up team `x`
+with base and `seats`: its leader equals the Creative leader outside Creative features, and gets
+nothing scoped to `av` or `creative`; its member likewise. Done: `CAPABILITIES` names no team.
+**Not overnight:** a slip opens private data (enquiries, under 18s) the moment it deploys; a
+person reads the diff.
+
+**5. Teams in SQL, AV leaders.** Files: a migration rebuilding `team_members`, `events` and
+`nav_team` without team `CHECK`s; `team-members.ts`, `av-access.ts`, the Roles screen. Copies
+`av_leaders` into `team_members`; both are read and compared for a week, then `av_leaders` is
+archived. The leader list still makes someone a hub manager. Tests: rows survive the rebuild;
+sign-in gives the same answer for every row. Done: an AV leader is a `team_members` row.
+**Not overnight:** table rebuilds and who may sign in.
+
+**6. One rota for any team.** Files: `creative-rota.ts`, `av-rota.ts`, `rota-types.ts`,
+`slots.ts`, `teams.ts`, `restore-backup.mjs`. Three migrations, three pull requests: slots into
+`assignments`, marks into `job_marks`, members into `team_members`. Seat keys `photo` and `video`
+stay. Tests: old and new reads match on a copy of every date; `callAction` is still the only
+writer; calendar ids unchanged; a team `x` leader can fill, swap and train on `x` jobs only.
+Done: nothing asks "is this Creative?". **Not overnight:** the live rota's write path.
+
+**7. Readers take the team list.** Files: `search-sources.ts`, `for-you.ts`, `announcements.ts`,
+`chat.ts`, `enquiry-board.ts`, `enquiries.ts`, `events.ts`, insights, `catalog.ts` (`TEAM_HUES`),
+`serviceTypeSheet`. No migration. Tests: each with a team `x`; a retired team vanishes from
+pickers and stays on past rows. Screens and search are safe overnight. Anything that sends mail or
+push (`enquiry-notify.ts`, team news) is a separate pull request a person checks in mail test mode.
+
+**8. Add and retire a team.** Files: a new admin page under Hub settings, `team-admin.ts`, a
+`teams.manage` capability (admin, coordinator). No migration. Tests: a team leader is refused;
+retiring removes roles and keeps rows; "Bring back" restores; end to end, add a team, a job, a
+member and fill a seat. Done: no developer needed for a new team. **Not overnight:** first new
+power, and it needs a live check signed in as a new leader.
+
+**9. Team page and menus.** After step 6 of the calmer hub order (`docs/CALMER-HUB-TAKE.md`), so
+the old workspaces are not made into data and then thrown away. Files: the Team page, `team.ts`,
+`lead-nav.ts`, `admin-nav.ts`. No migration. Tests: a team `x` member sees its tab; feature items
+appear only with the feature. Done: menus come from the person's teams and features.
+
+**10. Jobs everywhere.** Files: `training-paths.ts`, `rota-health.ts`, `badges.ts`,
+`checklists.ts`, `admin-info.ts`, `learn` content. Additive migration if a path or checklist needs
+a job key. Tests: a hub-added job gets a path, a bench in rota health and can have a checklist.
+Done: `TRAINING_JOBS` is gone.
+
+**11. Any service.** Files: `av-rota.ts`, `chat-lines.ts`, `worship.ts`, gear faults, live runs.
+Migration: rebuild `worship_docs`, `faults`, `live_runs` and the band tables so they hold a service
+type key; add the choir's service as a field. Tests: a third service has a live run, fault,
+document and band list; old rows read the same. **Not overnight:** table rebuilds with history in
+them.
+
+**12. Any weekday.** Files: `catalog.ts`, `rota-housekeeping.ts`, `repeats.ts`, `enquiries.ts`,
+`away-dates.ts`, weekly mail, push quiet hours. Migration: a weekday on the service type, default
+Sunday. Tests: a Wednesday service gets dates, away clashes, reminders and calendar entries; every
+Sunday test unchanged. **Not overnight:** it writes rota rows and changes when mail goes. Needs
+question 3 first.
+
+**What must keep reading correctly, in every slice:** past rotas (seats and job names are stored
+by permanent key); old emails (addresses that move answer 308 and confirm links keep their
+tokens); calendar feeds (event ids come from seat keys, so a rename never duplicates an entry);
+chat history (room ids keep `team:av` and the rest).
+
+## Part 4: risks and questions
+
+### Risks
+
+- **A page that is scoped by name, not by data.** A leader check that passes the right team must
+  also filter the rows to that team. Enquiries, under 18s and rota health need that check page by
+  page in slice 4; this audit did not verify each one.
+- **Deploy applies migrations by itself.** A bad rebuild is live before anyone looks. Time Travel
+  undoes it but also undoes everything written since.
+- **Two ways in during a move.** Every migrate step needs a short compare period and then one
+  writer, as the AV seats did.
+- **The redesign moves the same files.** Slices 7 and 9 touch menus and pages that other work is
+  rewriting. Start them after it lands.
+- **Colours.** AV jobs use four tokens and Creative two, and red and green are status only, so a
+  new team draws from a short palette. It needs a few more tokens in `src/app.css`.
+- **Counts.** They come from pattern matching. The named findings were opened and checked; the
+  totals are sizes, not work lists.
+
+### Questions for Nathan
+
+1. **Should a new team's leader edit and publish public pages and guides, and moderate every chat
+   room, as the Creative leader does?** Suggested: no to publishing and moderating everything,
+   yes to their own team. That gives a new leader less than the Creative leader, and is a small
+   change to slice 4.
+2. **Should leading AV stop meaning running the whole hub?** Suggested: not now. Keep one list
+   doing both until a church wants an AV leader who is not a manager.
+3. **Do regular services on other weekdays matter?** Events and one-off specials may already
+   cover Wednesday. Suggested: skip slice 12 until a weekly one exists.

@@ -30,7 +30,6 @@ import { stopKey } from '#lib/server/mail-optout.js';
 import { listPages } from '#lib/server/wiki.js';
 import { thanksFor } from '#lib/server/thanks.js';
 import { interestName, interestsOf, markInterestHandled } from '#lib/server/interests.js';
-import { buildProfile, loadXpFacts } from '#lib/server/xp.js';
 import { streamed } from '#lib/server/stream.js';
 import { jobTeam } from '#lib/rota-teams.js';
 import { OTHER_DESK } from '#lib/server/admin-route.js';
@@ -46,20 +45,9 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 	if (!profile) error(404, 'Nobody on the Roster has that name.');
 	const today = todayIso();
 	const rota = profile.person.rota;
-	// Two side cards stream (docs/PERFORMANCE.md "Streaming, 2026-12-04"): the Academy level (about
-	// 15 reads, on the Learning tab) and "What they see" with the teams beside it. requireCan ran
-	// above; each is read only and falls back to null, which the page words calmly.
-	// Their level and badges, read-only (never a ranking: one person at a time).
-	const game = streamed(async () => {
-		const bundle = await loadXpFacts(env.DB, { person: rota, rota, roles: ['volunteer'], today });
-		const gp = buildProfile(bundle, null, today);
-		return {
-			level: gp.level.def.level,
-			title: gp.level.def.title,
-			xp: gp.total,
-			earned: gp.earned
-		};
-	}, null);
+	// One side card streams (docs/PERFORMANCE.md "Streaming, 2026-12-04"): "What they see" with the
+	// teams beside it. requireCan ran above; it is read only and falls back to null, which the page
+	// words calmly. Levels and badges are never shown here: they live in the Academy only.
 	// Teams and "What they see", read only (docs/TEAMS-PLAN.md, the Roles screen): the same
 	// derived and stored teams the Roles screen lists, and the frame this address would get from
 	// the real access rule. No contact detail is drawn from either.
@@ -119,7 +107,6 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		mailProblem,
 		side,
 		under18,
-		game,
 		interests: interestRows.map((i) => ({
 			id: i.id,
 			name: interestName(i.key),

@@ -39,6 +39,7 @@
 		catalog,
 		canShare,
 		mine,
+		bandWords,
 		canTimes,
 		ontimes,
 		coming
@@ -48,7 +49,9 @@
 		/** Services and places (services.edit). */
 		canShare: boolean;
 		/** Which teams' job numbers this person changes. */
-		mine: Record<'av' | 'creative', boolean>;
+		mine: Record<'av' | 'creative' | 'worship', boolean>;
+		/** The band's usual call time and rehearsal words, by service type. */
+		bandWords?: Record<string, { callTime: string; rehearsal: string }>;
 		/** Times and the swap date (setup.edit): their sheet lives in RotaSetup. */
 		canTimes: boolean;
 		ontimes: () => void;
@@ -284,6 +287,7 @@
 		{mine}
 		{setup}
 		{coming}
+		{bandWords}
 	/>
 	<AddServiceSheet bind:open={addOpen} {catalog} {mine} />
 

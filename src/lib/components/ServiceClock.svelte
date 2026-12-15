@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { jobArrive } from '#lib/catalog.js';
-	// The service clock in the top rail on a service day (docs/DESIGN.md "Console feel"): a small
-	// labelled lamp and a readout. Countdown to your call time, then to going live, then "Live" with
-	// the minutes in, then "Pack down". Every phase comes from the church clock and the service
-	// times (`runClock`), never from the stream. Only Live pulses, gently; off on other days.
+	// The live lamp in the top rail (docs/DESIGN.md "Top rail"): "Live" with a readout while a
+	// service is on, and nothing at any other time (the quiet frame: no countdown, no pack down).
+	// The phase comes from the church clock and the service times (`runClock`), and from the live
+	// run when there is one. It pulses gently.
 	import { onMount } from 'svelte';
 	import { focusService, runClock, type RunInput } from '#lib/console.js';
 	import { LIVE_POLL_MS, liveRailWords, shouldPollLive, type RailLive } from '#lib/top-rail.js';
@@ -49,7 +49,7 @@
 				}
 			: scheduled
 	);
-	const visible = $derived(!!live || (clock.phase !== 'off' && clock.phase !== 'done'));
+	const visible = $derived(clock.phase === 'live');
 
 	// Seconds while a number is changing every second, the half minute otherwise.
 	let timer: ReturnType<typeof setInterval> | undefined;
@@ -99,7 +99,7 @@
 {#if visible}
 	<!-- No aria-label: the spoken words are text inside the link, so the name comes from content
 	     and axe has no label to compare with the ticking readout (WCAG 2.5.3, label in name). -->
-	<a {href} class="clock" data-phase={clock.phase}>
+	<a {href} class="clock" data-phase="live">
 		<span class="visually-hidden">{said}</span>
 		<span class="mark" aria-hidden="true"></span>
 		<span class="word" aria-hidden="true">{clock.word}</span>
@@ -116,17 +116,16 @@
 		min-height: var(--tap);
 		padding: 0 var(--s-2);
 		border-radius: var(--r-sm);
-		color: var(--r-ink, var(--ink));
+		color: var(--ink);
 		text-decoration: none;
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 		white-space: nowrap;
-		/* A readout window: a quiet well, the same family as the search field. */
-		background: var(--r-fill, var(--sf2));
-		--mark: #ffffff;
+		background: var(--sf);
+		box-shadow: var(--ring-firm);
 	}
 	.clock:hover {
-		background: color-mix(in srgb, var(--r-fill, var(--sf2)) 70%, var(--r-ink, var(--ink)) 12%);
+		background: var(--sf2);
 	}
 	.word {
 		opacity: 0.92;
@@ -135,54 +134,21 @@
 		font-size: var(--t-sm);
 		min-width: 3ch;
 	}
-	/* The lamp: shape beside the words, so it never relies on colour. */
+	/* The lamp: a round shape beside the word, so it never relies on colour. */
 	.mark {
 		flex: none;
 		width: 10px;
 		height: 10px;
-		background: var(--mark);
-	}
-	[data-phase='wait'] .mark,
-	[data-phase='setup'] .mark {
-		width: 0;
-		height: 0;
-		background: none;
-		border-left: 10px solid var(--mark);
-		border-top: 6px solid transparent;
-		border-bottom: 6px solid transparent;
-	}
-	[data-phase='live'] .mark {
 		border-radius: 50%;
-	}
-	[data-phase='pack'] .mark {
-		border-radius: 50%;
-		background: none;
-		box-shadow: inset 0 0 0 var(--ring-w-2) var(--mark);
-	}
-	/* Wide rail: the lamp colours (state, each beside its word). The phone rail is navy, where
-	   the lamp stays white and the shape and words carry the state. */
-	@media (min-width: 1024px) {
-		.clock {
-			min-height: var(--btn-h);
-			box-shadow: var(--ring-firm);
-			background: var(--sf);
-		}
-		[data-phase='wait'],
-		[data-phase='setup'] {
-			--mark: var(--next);
-		}
-		[data-phase='live'] {
-			--mark: var(--live);
-		}
-		[data-phase='pack'] {
-			--mark: var(--ink2);
-		}
+		background: var(--live);
 	}
 	/* prettier-ignore */
 	@media (max-width: 400px) { /* raw-ok: small-phone fix for 320 to 360px (400 for the clock row); the set starts at 480 */
 		.clock {
 			padding: 0 var(--s-1);
-			gap: var(--s-1h);
+		}
+		.readout {
+			display: none;
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {

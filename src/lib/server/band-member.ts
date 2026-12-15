@@ -27,6 +27,7 @@ export interface MySeat {
 	date: string;
 	kind: BandServiceView['kind'];
 	name: string;
+	place?: string;
 	positionId: string;
 	seat: number;
 	slotId: number;
@@ -88,6 +89,7 @@ export async function mySundays(
 				date: s.date,
 				kind: s.kind,
 				name: s.name,
+				place: s.place,
 				positionId: x.positionId,
 				seat: x.seat,
 				slotId: x.slotId,
@@ -779,6 +781,7 @@ export async function bandCalendarEvents(
 				`DTSTART;TZID=America/New_York:${start}`,
 				`DTEND;TZID=America/New_York:${end}`,
 				`SUMMARY:${icsEscape(title)}`,
+				...(m.place ? [`LOCATION:${icsEscape(m.place)}`] : []),
 				...(m.rehearsalAt ? [`DESCRIPTION:${icsEscape(`Rehearsal: ${m.rehearsalAt}`)}`] : []),
 				'END:VEVENT'
 			].join('\r\n');

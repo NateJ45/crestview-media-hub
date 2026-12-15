@@ -144,7 +144,7 @@ This switch is for the band rota only. The public `/worship` page, the band and 
 
 Turns on the band's side of the hub (docs/REFERENCE.md "Worship band rota"): the leaders' Band desk under Schedule (Schedule, People, Setup), the "Band" place in the Worship workspace (My Sundays, Band rota, Setlists, AV crew, Me), the band tours, learning path and help cards, and the band's songs on This Sunday. Off, every band page is a 404 and nothing shows anywhere. It sends no email by itself ("Worship band emails" below is its own switch).
 
-1. In Hub settings, check `bandRota` is off, then get ready before turning it on: Leslie opens Band, Setup and checks the positions and the usual band for each kind of service (the Contemporary template first).
+1. In Hub settings, check `bandRota` is off, then get ready before turning it on: Leslie opens Rota setup and checks the Worship jobs and the Worship team numbers on each service (Contemporary first).
 2. Leslie adds the band on Band, People ("Add someone from the Roster", or "Add someone new"), and says what each person plays or sings.
 3. Turn `bandRota` on in Hub settings. Leslie opens Band, Schedule (this makes the next Sundays) and fills the next few Sundays, then adds songs on Setlists.
 4. Tell the band to open Band in the Worship workspace. Each page has a short tour offered under "Tours and help".

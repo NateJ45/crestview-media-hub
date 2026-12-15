@@ -18,11 +18,6 @@
 <Seo title="Panel trainers" noindex />
 
 <div class="page-wrap page-col">
-	<AcademyHeader
-		current="/my/learn/library"
-		title="Panel trainers"
-		lede="Look round the gear you touch in a service: what each control does and when you reach for it."
-		deep
-	/>
+	<AcademyHeader current="/my/learn/library" title="Panel trainers" deep />
 	<PanelCards {panels} />
 </div>

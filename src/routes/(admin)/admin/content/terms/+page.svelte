@@ -171,10 +171,7 @@
 
 		<form method="POST" action={publishing ? '?/publish' : '?/save'} use:enhance={submit}>
 			<Hidden fields={{ baseUpdatedAt: base }} />
-			<FormLayout
-				wide
-				lede="Words volunteers might not know yet. Keep the meaning to one short sentence; anything longer goes under More about it. Only the first use on a page is underlined, never headings or links."
-			>
+			<FormLayout wide>
 				<ListEditor
 					bind:items
 					fields={TERM_FIELDS}

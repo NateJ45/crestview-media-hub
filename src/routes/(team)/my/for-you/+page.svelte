@@ -51,12 +51,7 @@
 <svelte:head><title>For you · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
-	<PageHeader
-		title="For you"
-		lede="Everything that needs you or has changed."
-		{status}
-		menu={menu.length ? menu : undefined}
-	/>
+	<PageHeader title="For you" {status} menu={menu.length ? menu : undefined} />
 
 	<Inbox {items} coming={data.coming} today={data.today} />
 </div>
