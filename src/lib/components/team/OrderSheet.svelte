@@ -603,8 +603,13 @@
 	{/if}
 	{#if phone && !none}
 		<span class="optbtn">
-			<Button variant="quiet" icon="list" onclick={() => (optionsOpen = true)}>
-				Options: {serviceName(service)}
+			<Button
+				variant="quiet"
+				icon="list"
+				aria-label="Options: {serviceName(service)}"
+				onclick={() => (optionsOpen = true)}
+			>
+				{serviceName(service)}
 			</Button>
 		</span>
 	{/if}
@@ -1181,12 +1186,21 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-2) var(--s-4);
+		gap: 0 var(--s-3);
 	}
 	.barestatus {
 		margin: 0;
 		color: var(--ink3);
 		font-size: var(--t-sm);
+	}
+	/* A phone: the status line on its own, About and Options side by side under it. */
+	@media (max-width: 719.98px) {
+		.barestatus {
+			flex-basis: 100%;
+		}
+		.optbtn {
+			margin-inline-start: auto;
+		}
 	}
 	/* ---- Live: the Now panel and the control strip take their room from the console. ---- */
 	/* A live list view or phone: the content scrolls in a frame that ends above the strip. */

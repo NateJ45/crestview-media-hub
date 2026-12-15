@@ -5136,6 +5136,11 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 - **Stream pictures** (`stream/StreamScene`): one horizon (the floor at 62 of 90), one line weight (`--sc-line`), the scene tokens at the top of the component, a soft camera vignette and safe-frame corners on every view; wide, pulpit, choir and font are distinct enough to choose between.
 - **Don't:** add a trainer to `academyTabs`, show more than one lead trainer card, use `Segmented` or a button for a trainer mode, or word the chip or the practice note any other way.
 
+## Service page on a phone (2026-12-15)
+
+- **Order tab:** on a phone the status line has its own row, then "About this order" at the start and the service (one word, a list icon; its accessible name is still "Options: <service>") at the end of one row; they wrap only at 320px. The section chips are one row that scrolls sideways inside itself.
+- **Many weeks date strip** (`RotaDayList`): every chip is the same width (4.25rem) however long its tag ("You", "Special"), a month word sits over the first Sunday of each month, the strip scrolls sideways inside itself and chips settle on an edge (`scroll-snap-type: x proximity`); the page never scrolls sideways.
+
 ## Home, the calm page (calmer hub step 2, 2026-12-15)
 
 `/my` follows docs/CALMER-HUB-TAKE.md; "Home modules" and "Sunday mode" below are history, no longer drawn. References: Planning Center's My Schedule and request card, borrowed for layout and behaviour only; the hub keeps its own colours and type.
