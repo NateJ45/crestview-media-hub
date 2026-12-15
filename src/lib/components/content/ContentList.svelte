@@ -12,8 +12,7 @@
 		DataTable,
 		Button,
 		Field,
-		Chip,
-		ChipRow,
+		ViewMenu,
 		Toolbar,
 		type Column,
 		type SortState
@@ -106,21 +105,16 @@
 {#snippet lead()}
 	{#if start}{@render start()}{/if}
 	{#if views}
-		<!-- A few views wrap, so none is cut in Large text on a phone. -->
-		<ChipRow label={viewLegend} wrap={views.length <= 4}>
-			{#each views as v (v.value)}
-				<Chip
-					label={v.label}
-					count={v.count}
-					selected={view === v.value}
-					onclick={() => {
-						if (view === v.value) return;
-						view = v.value;
-						onview?.(v.value);
-					}}
-				/>
-			{/each}
-		</ChipRow>
+		<ViewMenu
+			label={viewLegend}
+			options={views}
+			value={view}
+			onpick={(v) => {
+				if (view === v) return;
+				view = v;
+				onview?.(v);
+			}}
+		/>
 	{/if}
 {/snippet}
 

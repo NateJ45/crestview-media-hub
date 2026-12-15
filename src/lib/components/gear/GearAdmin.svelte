@@ -9,12 +9,11 @@
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
 		Button,
-		Chip,
-		ChipRow,
 		DataTable,
 		EmptyState,
 		FilterBar,
-		IconButton
+		IconButton,
+		ViewMenu
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/data-table.js';
 	import { gearHref, jobWords, type GearItemPrivate, type GearState as State } from '#lib/gear.js';
@@ -158,27 +157,15 @@
 				count={query.trim() ? `${shown.length} of ${pool.length}` : undefined}
 			>
 				{#snippet lead()}
-					<ChipRow label="Which gear to show">
-						<Chip
-							label="In use"
-							count={items.length}
-							selected={view === 'live'}
-							onclick={() => (view = 'live')}
-						/>
-						<Chip
-							label="Needs attention"
-							icon="alert"
-							count={needing}
-							selected={view === 'attention'}
-							onclick={() => (view = view === 'attention' ? 'live' : 'attention')}
-						/>
-						<Chip
-							label="Archived"
-							count={archived.length}
-							selected={view === 'archived'}
-							onclick={() => (view = view === 'archived' ? 'live' : 'archived')}
-						/>
-					</ChipRow>
+					<ViewMenu
+						options={[
+							{ value: 'live', label: 'In use', count: items.length },
+							{ value: 'attention', label: 'Needs attention', count: needing },
+							{ value: 'archived', label: 'Archived', count: archived.length }
+						]}
+						value={view}
+						onpick={(v) => (view = v as typeof view)}
+					/>
 				{/snippet}
 			</FilterBar>
 		{/snippet}
