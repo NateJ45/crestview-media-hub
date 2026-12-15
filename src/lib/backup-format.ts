@@ -425,8 +425,11 @@ export function readOldSundays(rows: Row[]): { days: Row[]; seats: Row[] } {
 	return { days, seats };
 }
 
-/** Parents the schema does not declare as foreign keys. */
-const ALSO_PARENTS: Record<string, string[]> = { assignments: ['av_sundays'] };
+/** Parents the schema does not declare as foreign keys. (`creative_slots` first: a trigger of 0241
+ *  copies each of its rows to `assignments`, whose own row then replaces the copy.) */
+const ALSO_PARENTS: Record<string, string[]> = {
+	assignments: ['av_sundays', 'creative_slots']
+};
 
 /** Parents before the tables that point at them. */
 export function insertOrder<T extends { name: string; parents: string[] }>(tables: T[]): T[] {
