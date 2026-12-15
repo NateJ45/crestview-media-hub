@@ -295,10 +295,11 @@
 	.box {
 		grid-column: 1;
 		grid-row: 1;
-		width: 1.375rem;
-		height: 1.375rem;
+		/* 24px: WCAG 2.2 target size (2.5.8), in Standard and Large text (the box is in rem, so it only grows) */
+		width: 1.5rem;
+		height: 1.5rem;
 		/* centre the box on the label's first line */
-		margin: calc((1.4em - 1.375rem) / 2) 0 0; /* raw-ok: centres the 1.375rem icon on the first line */
+		margin: calc((1.4em - 1.5rem) / 2) 0 0; /* raw-ok: centres the 1.5rem box on the first line */
 		padding: 0;
 		accent-color: var(--acc);
 		cursor: pointer;

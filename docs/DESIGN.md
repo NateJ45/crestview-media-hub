@@ -567,8 +567,8 @@ applied in `ui/Card` and every component that reads `--e-1`; no page sets its ow
   Input fields are not wells ("Fields, placeholders and check rows").
 - **Header bands.** A headed `Card`'s header is the card's own fill (`--card-head` = `--sf` in the
   hub look) with no hue stripe (`--card-stripe` 0px) and no band or corner glow (`--band-k` and
-  `--glow-k` 0%). The hue lives in the icon tile beside the title, which keeps its colour and its
-  word. The base tokens (public pages and any older surface) keep the 2026-12-03 hue fade: a band
+  `--glow-k` 0%). Since 2026-12-15 (the calmer hub) a header has no icon tile either: it is a small
+  grey caps label ("Cards and section labels" below); `tile` brings the tile back. The base tokens (public pages and any older surface) keep the 2026-12-03 hue fade: a band
   from `--hue` at 20% (dark 18%) into `--sf2`, a 3px line of `--hue` along the top and a faint
   light in the body's top left corner; `Card` reads all of it through these tokens, so a look
   turns it on or off without touching the component.
@@ -2312,7 +2312,36 @@ secondary buttons and the switch knob), `--btn-light` (the top light on a primar
 (the one select chevron: `select.input` draws it, never the browser's own arrow). Inputs focus
 with a 2px `--acc` outline on the border. A `Switch` is a filled track (`--ctl` off, `--btn`
 on) with its word, "On" or "Off", before it. One primary per view; `quiet` for the third action
-in a bar (Preview). The gallery (`/dev/kit`) wears the hub look.
+in a bar (Preview); beside a primary only `secondary` or `quiet` ("Cards and section labels"). The gallery (`/dev/kit`) wears the hub look.
+
+### Cards and section labels (the calmer hub, 2026-12-15, step 1c)
+
+Plan of record `docs/CALMER-HUB-TAKE.md` ("What the plan missed" 1, the quiet pass). It overrides
+the older tile, tint and weight rules above wherever they disagree. Components and tokens only; a
+page changes with them.
+
+- **A section is a small grey caps label.** `SectionHeader`, a headed `Card`'s header and a
+  `SettingsGroup`'s title are `--t-xs`, semi, `--track-caps`, uppercase, `--ink3`, with an optional
+  count after it: plain grey words (`--t-sm`, regular, not in caps), never a pill. `display`
+  (public pages) keeps its big heading. The page's own title is the one large thing.
+- **No tinted icon tile in a header or row.** `Card`, `RowsCard` and `SettingsGroup` take `tile`
+  (default off) for the few dashboards that want it. `ListRow sem` shows a plain icon; `IconTile`
+  is plain unless it is a job, status or `tinted` (see "Icons and semantics").
+- **Rows:** a plain icon or none, a regular-weight title, one grey line, a chevron. Two weights in
+  a list: regular, and semi for the selected row only. Dividers are hairlines.
+- **Flat cards.** A card is the surface with one hairline. `tone="tint"` and `tone="sky"` are the
+  plain surface in the hub look (no tinted cards); `tone="warn"` keeps amber for "needed". A lifted
+  card is a firmer hairline (`--ln2`), no drop. Link cards do not hop on hover (`--lift` 0px in the
+  hub look); the fill steps to `--sf2`.
+- **Buttons:** ONE solid `primary` per region. `secondary` is the outline, `quiet` is plain grey
+  text (hover fill), `danger` is an outline in red words, never a solid fill. Primary has no
+  inner highlight or drop.
+- **Counts:** a `Chip` count is plain grey figures inside the chip; a neutral `Badge` is plain grey
+  words with no pill; an alert is a dot (`Badge dot`), and only chat keeps an unread number. One
+  count per region.
+- **Checkbox:** the `Field` box is 24px (1.5rem, grows with Large text), so it passes target size
+  on its own; the exception file no longer lists it.
+- Not changed here (owned elsewhere): the frame, `CueTile` and the console, live run, booth looks.
 
 ### Clamped words (`ui/Clamp`) and a toast's follow-on link
 
@@ -2331,7 +2360,11 @@ appears. Destinations, card types, "Needs you" rows (`need-*`), For you kinds (`
 stages (`stage-*`), jobs (`job-*`), system lamps (`lamp-*`), states and headline numbers all have
 entries. An icon and its hue always sit beside a word. `state-check` ("To check", neutral) marks something worth a second look, such as a rota pick that is away or not trained yet.
 
-- **Read it through components:** `ui/IconTile` (`sem`), `Card sem`, `ListRow sem`, `KpiStrip`
+- **Quiet by default** (2026-12-15, the calmer hub): `IconTile` draws a plain grey icon in its
+  box. The tinted square stays for jobs (`job-*`, the six job hues), status (`ok`, `warn`) and
+  where a caller passes `tinted`; a card, row or settings group asks with `tile`. Colour is for
+  status and job, always beside its word; the tinted tile is otherwise navigation only.
+- **Read it through components:** `ui/IconTile` (`sem`), `Card sem` (with `tile`), `ListRow sem`, `KpiStrip`
   items' `sem`, a board stage's `sem`, `PageHeader` (its page's entry, automatically, from 480px),
   `Tabs` (each tab's page), `Sidebar`, the tab bar and More sheet, `JobCell`, `EmptyState`.
 - **Add an entry:** a line in `SEMANTICS` (and in `PATHS` for a new page). A new drawing is a line
