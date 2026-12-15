@@ -26,7 +26,7 @@
 			{#if row.cardId && oncant}
 				<Button variant="quiet" onclick={() => oncant(row.cardId!)}>I can't make it</Button>
 			{/if}
-			<Button href={dateHref(row.date)}>Open this service</Button>
+			<Button variant="secondary" href={dateHref(row.date)}>Open this service</Button>
 		</div>
 	</article>
 </HomeSection>
