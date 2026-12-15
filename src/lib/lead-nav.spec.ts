@@ -125,12 +125,15 @@ describe('leaders lead from their own workspace', () => {
 			'/my/for-you',
 			'/my/settings',
 			'/my/details',
-			'/my/help'
+			'/my/help',
+			'/my/schedule',
+			'/my/schedule/next',
+			'/my/schedule/2026-12-20'
 		];
 
 		it('names the pages that belong to one workspace and the ones both reach', () => {
 			for (const p of shared) expect(pageSpace(both, p), p).toBeNull();
-			for (const p of ['/my', '/my/rota', '/my/schedule/next', '/my/gear']) {
+			for (const p of ['/my', '/my/gear']) {
 				expect(teamOnlyPage(p), p).toBe(true);
 				expect(pageSpace(both, p), p).toBe('team');
 			}
@@ -150,7 +153,10 @@ describe('leaders lead from their own workspace', () => {
 			}
 			expect(frameSpace(admin, '/admin/all', 'worship')).toBe('worship');
 			// A page of one workspace never follows the other.
-			expect(frameSpace(both, '/my/rota', 'worship')).toBe('team');
+			expect(frameSpace(both, '/my/gear', 'worship')).toBe('team');
+			// The service page and Many weeks are shared: the frame stays the one the person is in.
+			expect(frameSpace(both, '/my/schedule/next', 'worship')).toBe('worship');
+			expect(frameSpace(both, '/my/schedule', 'team')).toBe('team');
 			expect(frameSpace(both, '/worship-team', 'team')).toBe('worship');
 		});
 

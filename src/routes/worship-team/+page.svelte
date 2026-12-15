@@ -54,7 +54,7 @@
 	>
 		{#snippet actions()}
 			{#if s.date}
-				<Button href="/worship-team/order" icon="list">
+				<Button href="/my/schedule/next?tab=order" icon="list">
 					{data.hasOrder ? "This Sunday's order" : 'The usual order'}
 				</Button>
 			{/if}
@@ -152,7 +152,7 @@
 						title="The songs"
 						figure={data.mineBand.songs.length}
 						pad="flush"
-						link={{ href: '/worship-team/band/practice', label: 'All the songs' }}
+						link={{ href: '/my/schedule/next?tab=order', label: 'All the songs' }}
 					>
 						<ul class="ui-list">
 							{#each data.mineBand.songs as song (song.id)}
@@ -184,7 +184,7 @@
 				</Card>
 			{/each}
 			{#if data.worship}
-				<WorshipDocs week={data.worship} orderHref="/worship-team/order" />
+				<WorshipDocs week={data.worship} orderHref="/my/schedule/next?tab=order" />
 			{/if}
 			{#if s.date}
 				<SectionHeader title="Media booth" />

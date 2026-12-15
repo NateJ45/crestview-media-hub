@@ -392,7 +392,7 @@ export function datesBlocks(i: {
 					details(i.dates.map((d) => [monthDay(d.date), d.jobs]))
 				]
 			: [para('The month is ready to print.')]),
-		button('See the month to print', hub(i.origin, `/my/rota/month?month=${i.month}`)),
+		button('See the month to print', hub(i.origin, `/my/schedule/month?month=${i.month}`)),
 		...(i.subscribe ? [subscribeButton(i.origin)] : []),
 		thanks(THANKS.dates)
 	];

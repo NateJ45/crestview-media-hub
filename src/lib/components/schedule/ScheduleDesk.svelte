@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The Schedule desk, drawn by the full rota's Edit switch (the leaders' Schedule pages,
 	// /admin/schedule and /admin/creative/schedule, answer 308 there since 2026-12-11) and the full rota's
-	// Edit switch (/my/rota?edit=1, a bar of its own). Data from scheduleDesk and the actions from
+	// Edit switch (/my/schedule?edit=1, a bar of its own). Data from scheduleDesk and the actions from
 	// src/lib/server/schedule-desk.ts, posted to the page it is drawn on (`?/slot` and so on).
 	// The grid is the product. One row per Sunday, one column per job; each cell
 	// shows who is on, plus only the exception: "Confirmed", "<name> can't make it", or a plain

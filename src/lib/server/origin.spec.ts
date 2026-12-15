@@ -51,8 +51,8 @@ describe('oldAddressRedirect', () => {
 	};
 	const go = (u: string, m = 'GET') => oldAddressRedirect(env, new URL(u), m);
 	it('sends GET and HEAD on the old address to the same place on the new one', () => {
-		expect(go('https://old.example.workers.dev/my/rota?who=me')).toBe(
-			'https://media.example.org/my/rota?who=me'
+		expect(go('https://old.example.workers.dev/my/schedule?who=me')).toBe(
+			'https://media.example.org/my/schedule?who=me'
 		);
 		expect(go('https://old.example.workers.dev/', 'HEAD')).toBe('https://media.example.org/');
 		expect(go('https://old.example.workers.dev/go/confirm/abc')).toBe(

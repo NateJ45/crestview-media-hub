@@ -18,7 +18,7 @@
 			<EmptyState title="Nothing open for you right now" icon="calendar">
 				Every job you are trained for has someone, or is on a day you are already down for or away.
 				{#snippet action()}
-					<Button href="/my/rota" variant="secondary">See the full rota</Button>
+					<Button href="/my/schedule" variant="secondary">See the full rota</Button>
 				{/snippet}
 			</EmptyState>
 		</Card>

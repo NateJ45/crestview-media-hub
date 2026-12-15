@@ -44,7 +44,7 @@ const teamLayout = await import('../../routes/(team)/+layout.server.js');
 const bandPage = await import('../../routes/worship-team/band/+page.server.js');
 const settingsPage = await import('../../routes/(team)/my/settings/+page.server.js');
 const detailsPage = await import('../../routes/(team)/my/details/+page.server.js');
-const rotaPage = await import('../../routes/(team)/my/rota/+page.server.js');
+const rotaPage = await import('../../routes/(team)/my/schedule/+page.server.js');
 
 const SIGN_IN = 'u-wren';
 /** Off the Roster: their display name is only what an admin typed (here, a Roster person's name). */
@@ -285,20 +285,21 @@ describe('the Creative leader off the rota (Creative 5)', () => {
 		// Hub settings stay the hub frame.
 		expect(pageSpace(roles, '/admin/content')).toBe('hub');
 		const plan = leadGroups(roles, undefined).find((g) => g.key === 'schedule');
-		expect(plan?.href).toBe('/my/rota?edit=1');
+		expect(plan?.href).toBe('/my/schedule?edit=1');
 		// ...which opens for them, off the rota, with the Creative desk (never a /welcome loop).
-		expect(guestMayOpen('/my/rota', roles, false)).toBe(true);
-		expect(guestMayOpen('/my/rota', guest(['creative:member']).roles, false)).toBe(false);
+		expect(guestMayOpen('/my/schedule', roles, false)).toBe(true);
+		// Many weeks opens to every guest with service.read, with first names only (slice 12).
+		expect(guestMayOpen('/my/schedule', guest(['creative:member']).roles, false)).toBe(true);
 	});
 
-	it('opens /my/rota to the off-rota Creative leader with the Creative edit desk', async () => {
-		const r = await call(rotaPage.load, { locals: lena(), url: url('/my/rota') });
+	it('opens /my/schedule to the off-rota Creative leader with the Creative edit desk', async () => {
+		const r = await call(rotaPage.load, { locals: lena(), url: url('/my/schedule') });
 		expect(r.me).toBe('guest:u-lena');
 		expect(r.desk).not.toBeNull();
 		const quinn = guest(['creative:member'], 'u-quinn', 'Quinn');
-		// A Creative member off the rota has nothing to plan: the page refuses (the layout bounces first).
-		const no = await outcome(call(rotaPage.load, { locals: quinn, url: url('/my/rota') }));
-		expect(no.kind).not.toBe('ok');
+		// A Creative member off the rota reads it, with no desk to plan with.
+		const q = await call(rotaPage.load, { locals: quinn, url: url('/my/schedule') });
+		expect(q.desk).toBeNull();
 	});
 });
 
@@ -325,13 +326,7 @@ describe('what stays shut off the rota', () => {
 			] as const)
 				if (!(label === 'pastor' && cap === 'minors.read'))
 					expect(() => requireCan(who, cap, url('/admin')), `${label} ${cap}`).toThrow();
-			for (const p of [
-				'/my',
-				// The full rota only for a leader who plans it (the Creative leader, below).
-				...(roles.includes('creative:lead') ? [] : ['/my/rota']),
-				'/my/gear',
-				'/my/availability'
-			])
+			for (const p of ['/my', '/my/gear', '/my/availability'])
 				expect(guestMayOpen(p, roles, false), `${label} ${p}`).toBe(false);
 		}
 	});
