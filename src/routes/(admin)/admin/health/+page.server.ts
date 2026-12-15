@@ -3,6 +3,10 @@
 // only (`health.read`); church staff see the no-names numbers on /admin/staff.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
+import { can } from '#lib/capabilities.js';
+import { arrivalsOn } from '#lib/arrivals.js';
+import { arrivalBoard } from '#lib/server/arrivals.js';
+import { overviewOnce } from '#lib/server/rail.js';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import {
@@ -21,11 +25,21 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'health.read', url);
 	depends('rota:data');
 	const year = Number(url.searchParams.get('year')) || undefined;
-	const [health, decisions] = await Promise.all([
-		healthData(env.DB, todayIso(), year),
-		listDecisions(env.DB)
+	const today = todayIso();
+	const mayRota = can(locals.roles, 'rota.read');
+	const [health, decisions, confirm, arrivals] = await Promise.all([
+		healthData(env.DB, today, year),
+		listDecisions(env.DB),
+		// "Who has confirmed" and "Here at the booth" used to sit on the Needs you page; they are
+		// facts about the team, so they are here now (docs/DESIGN.md "Coordinator overview").
+		mayRota
+			? overviewOnce(locals, env.DB, today)
+					.then((o) => o.confirmCard)
+					.catch(() => null)
+			: null,
+		mayRota && arrivalsOn(env) ? arrivalBoard(env.DB, today).catch(() => null) : null
 	]);
-	return { ...health, decisions };
+	return { ...health, decisions, confirm, arrivals };
 };
 
 export const actions: Actions = {

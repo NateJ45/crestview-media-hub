@@ -1,6 +1,8 @@
 <script lang="ts">
-	// A heading for a block of cards or a card's own head: title, optional count pill,
-	// optional lede, and a link or action on the right.
+	// A heading for a block of cards or a card's own head: title, optional count, optional lede,
+	// and a link or action on the right. The calmer hub (DESIGN.md "Cards and section labels"):
+	// a small grey caps label with a plain grey count, never a pill; `display` (public pages)
+	// keeps its big heading.
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -65,12 +67,14 @@
 	}
 	.title {
 		display: flex;
-		align-items: center;
+		align-items: baseline;
 		gap: var(--s-2);
-		font-size: var(--t-lg);
-		font-weight: var(--w-bold);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
 		line-height: var(--lh-head);
-		color: var(--ink);
+		color: var(--ink3);
 	}
 	/* Public headings: heading to lede is one step (--pub-stack-1) wherever it is used. */
 	.display .text {
@@ -78,6 +82,8 @@
 	}
 	.display .title {
 		display: block;
+		text-transform: none;
+		color: var(--ink);
 		font-family: var(--sans);
 		font-size: var(--pub-display-2);
 		font-weight: var(--w-medium);
@@ -97,16 +103,18 @@
 		font-size: var(--t-base);
 	}
 	.title.small {
-		font-size: var(--t-md);
+		font-size: var(--t-xs);
 	}
 	.count {
 		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-		color: var(--ink2);
-		background: var(--sf2);
-		box-shadow: var(--ring);
-		border-radius: var(--r-pill);
-		padding: var(--s-h) var(--s-2h);
+		font-weight: var(--w-regular);
+		letter-spacing: 0;
+		text-transform: none;
+		color: var(--ink3);
+	}
+	/* The big public heading keeps its own look and a quiet count too. */
+	.display .count {
+		font-size: var(--t-base);
 	}
 	.lede {
 		color: var(--ink2);
@@ -116,7 +124,7 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: var(--tap);
-		font-weight: var(--w-bold);
+		font-weight: var(--w-medium);
 		font-size: var(--t-sm);
 	}
 </style>

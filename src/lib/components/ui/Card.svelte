@@ -5,6 +5,10 @@
 	// card with an `href` rises one level on hover and sinks on press. `job` adds a coloured top edge for that job; the job's name must still
 	// appear in the card. `flush` drops the padding for cards holding lists or tables.
 	//
+	// The calmer hub (DESIGN.md "Cards and section labels"): a header is a small grey caps label,
+	// an optional quiet count and a link, over a hairline. The tinted icon tile is off; `tile`
+	// brings it back for the few dashboards that want it. Cards are flat with a hairline.
+	//
 	// Dashboard cards: pass `title` for the card header row (title, an inline `figure`
 	// such as "12 open", and a `link` or `action` on the right, over a hairline). The
 	// children then sit in the body below it, padded by `pad`. In a `.dash` grid the card
@@ -29,6 +33,7 @@
 		wash,
 		job,
 		sem,
+		tile = false,
 		label,
 		title,
 		level = 2,
@@ -53,8 +58,10 @@
 		 *  card with none takes its header's hue. Never green, red or grey: those are status. */
 		wash?: string;
 		job?: Job;
-		/** A key in #lib/semantics.ts: the header gets that icon tile and a tint of its hue. */
+		/** A key in #lib/semantics.ts: with `tile`, the header gets that icon tile and a tint of its hue. */
 		sem?: string;
+		/** Draw the header's icon tile (default off: a section is a label, not an icon). */
+		tile?: boolean;
 		/** Accessible name for a section card without its own heading. */
 		label?: string;
 		/** Card header title (a heading at `level`). */
@@ -79,11 +86,11 @@
 	const JOBS = ['sound', 'pp', 'stream', 'cam', 'photo', 'video'];
 	const washBg = $derived.by(() => {
 		if (elev !== 'lifted') return undefined;
-		const k = wash ?? (title && signed ? lookup(tileSem).hue : undefined);
+		const k = wash ?? (title && signed && tile ? lookup(tileSem).hue : undefined);
 		if (!k || ['ok', 'warn', 'neutral', 'slate'].includes(k)) return undefined;
 		return JOBS.includes(k) ? `var(--${k}bg)` : `var(--a-${k}bg)`;
 	});
-	// Every headed card has its icon tile: the named one, else one read from the title.
+	// A headed card has its icon tile only when asked (`tile`): the named one, else one read from the title.
 	const signed = $derived(/^\/(my|admin|wiki|welcome|worship-team)(\/|$)/.test(page.url.pathname));
 	const tileSem = $derived(sem ?? (title ? semForTitle(title, page.url.pathname) : 'fallback'));
 
@@ -143,7 +150,7 @@
 		this={as}
 		data-tour={tour}
 		class="card headed tone-{tone} elev-{elev} {extra}"
-		data-hue={signed && tone === 'default' && !washBg ? lookup(tileSem).hue : undefined}
+		data-hue={tile && signed && tone === 'default' && !washBg ? lookup(tileSem).hue : undefined}
 		class:line={pad === 'line'}
 		class:job={!!job}
 		class:washed={!!washBg}
@@ -154,11 +161,11 @@
 	>
 		<header
 			class="ch"
-			class:tinted={signed}
-			data-hue={signed ? lookup(tileSem).hue : undefined}
+			class:tinted={tile && signed}
+			data-hue={tile && signed ? lookup(tileSem).hue : undefined}
 			use:fit
 		>
-			{#if signed}<span class="ch-tile"><IconTile sem={tileSem} size="sm" /></span>{/if}
+			{#if tile && signed}<span class="ch-tile"><IconTile sem={tileSem} size="sm" /></span>{/if}
 			<svelte:element this={`h${level}`} class="ch-title" id={hid}>
 				<span class="ch-text">{title}</span>
 				{#if figure !== undefined && figure !== ''}
@@ -299,10 +306,13 @@
 		gap: 0 var(--s-3);
 		flex: 1 1 auto;
 		min-width: 0;
-		font-size: var(--t-md);
-		font-weight: var(--w-bold);
+		/* A small grey caps label (the take's quiet pass); the page's own title is the one big thing. */
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
 		line-height: var(--lh-snug);
-		color: var(--ink);
+		color: var(--ink3);
 	}
 	.ch-text {
 		min-width: 0;
@@ -327,8 +337,11 @@
 	}
 	.ch-fig {
 		flex: none;
-		font-size: var(--t-base);
-		font-weight: var(--w-medium);
+		/* A quiet count: plain grey words, never a pill, and not in caps. */
+		font-size: var(--t-sm);
+		font-weight: var(--w-regular);
+		letter-spacing: 0;
+		text-transform: none;
 		color: var(--ink3);
 		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
@@ -452,6 +465,13 @@
 	:global(:root[data-look='app']) .tone-sky {
 		--card-head: transparent;
 	}
+	/* No tinted cards in the hub look (the take, "What the plan missed" 1): a quiet or lead card is
+	   the plain surface with its hairline; colour stays on `tone="warn"` ("needed", amber). */
+	:global(:root[data-look='app']) .tone-tint,
+	:global(:root[data-look='app']) .tone-sky {
+		background: var(--sf);
+		box-shadow: var(--card-elev);
+	}
 	.tone-sky {
 		background: var(--lead);
 		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
@@ -509,6 +529,7 @@
 		.link:hover {
 			box-shadow: var(--card-up);
 			transform: translateY(var(--lift));
+			background: var(--sf2);
 		}
 	}
 	/* Press sinks: back down to the rest level, no shadow growth, and a hair smaller. */

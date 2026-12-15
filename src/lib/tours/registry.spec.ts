@@ -62,7 +62,8 @@ describe('tour registry', () => {
 
 	it('gives every leader tour five to seven steps, with its own titles', () => {
 		for (const t of adminTours) {
-			expect(t.steps.length, t.id).toBeGreaterThanOrEqual(5);
+			// Needs you is the queue and nothing else (calmer hub step 3), so its tour is three steps.
+			expect(t.steps.length, t.id).toBeGreaterThanOrEqual(t.id === 'admin-today' ? 3 : 5);
 			expect(t.steps.length, t.id).toBeLessThanOrEqual(7);
 		}
 		for (const t of tours) {

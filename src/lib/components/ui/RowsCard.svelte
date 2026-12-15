@@ -8,6 +8,7 @@
 	let {
 		title,
 		sem,
+		tile = false,
 		figure,
 		figureTone = 'default',
 		help,
@@ -17,6 +18,8 @@
 	}: {
 		title: string;
 		sem?: string;
+		/** Draw the header's icon tile (default off). */
+		tile?: boolean;
 		figure?: string | number;
 		figureTone?: 'default' | 'ok' | 'warn' | 'bad' | 'sky';
 		help?: string;
@@ -27,7 +30,7 @@
 	} = $props();
 </script>
 
-<Card {title} {sem} {figure} {figureTone} {tour} {action} pad="flush">
+<Card {title} {sem} {tile} {figure} {figureTone} {tour} {action} pad="flush">
 	{#if help}<p class="help">{help}</p>{/if}
 	<div class="rows">{@render children()}</div>
 </Card>
