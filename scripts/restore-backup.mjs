@@ -195,6 +195,10 @@ if (oldDays) {
 	}
 }
 
+// A backup from before 0231 has no Worship jobs: restoring `jobs` from it keeps the band's seats.
+const oldJobs = chosen.find((t) => t.name === 'jobs' && !t.columns.includes('part'));
+if (oldJobs) oldJobs.keep = true;
+
 /** The live database, read only, through wrangler. Only whole numbers are ever bound. */
 function remoteReader() {
 	const query = (sql) => {

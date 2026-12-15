@@ -5660,9 +5660,8 @@ Band desk and Creative People, rethought (2026-12-10, `docs/ADMIN-RETHINK-PLAN.m
 
 ## Band setup list (2026-12-10)
 
-- `/admin/worship/band/setup` Positions is `components/band/PositionList.svelte`: one compact row per position (a grip, the name and kind inline, Move up and Move down `IconButton`s, a "More" `Menu` with Put away; the same items are the row's `use:contextMenu`). Dragging the grip is a shortcut only (pointer events, `touch-action: none`); the arrow buttons and the menu are the WCAG 2.5.7 way and keep focus on the moved row, with a polite live region saying where it landed. Nothing writes while you type: ONE "Save positions" sends only the changed rows (with what you saw as `was`), the new order and the ones put away to `?/savePositions`, which loops the existing guarded writers (`savePosition`, `archivePosition`, `reorderPositions`); a stale or refused row comes back by id and shows beside its own name field while the rest lands. Put away is marked in place ("will be put away when you save", Keep it) and happens on Save. Under 480px a row is three lines (name, kind, buttons), from 480px the buttons sit beside the name, from 640px it is one line.
+- The seats are edited in Rota setup > Jobs (`admin/BandJobs`, a "Worship team" card like the AV and Creative ones: rows with a "More" menu for Edit, Move up, Move down; one side sheet with Name and Part; "Stop using this job" asks first and is refused while someone holds the seat). Band setup only links there.
 - The kind-of-service cards have one Save each (`?/saveKind`: seats, then the usual call time and rehearsal), a toast on success and a refusal inline.
-- Picks from references (Mobbin, 2026-12-10): Air's Context tab (a hairline list with a quiet "more" menu per row), Remote's approval cards (a grip at the row's edge), n8n's project settings (one Save and Cancel for a whole section). No copy of any one.
 
 ## Band rehearsals (2026-12-10)
 

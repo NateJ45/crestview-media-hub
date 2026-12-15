@@ -164,31 +164,6 @@ describe('positions and templates', () => {
 		expect(await listTemplate(db, 'cont')).toEqual([...DEFAULT_TEMPLATES.cont]);
 		expect(await listTemplate(db, 'trad')).toEqual([]);
 	});
-
-	it('a stored row replaces the default of its id; archived ones drop out; new ones add', async () => {
-		const db = memoryD1();
-		const at = '2026-12-01T00:00:00.000Z';
-		const put = db.raw.prepare(
-			`INSERT INTO band_positions (id, name, kind, sort, archived_at, updated_at, updated_by)
-			 VALUES (?, ?, ?, ?, ?, ?, 'Pat')`
-		);
-		put.run('keys', 'Keys', 'instrument', 5, null, at);
-		put.run('organ', 'Organ', 'instrument', 90, at, at);
-		put.run('flute', 'Flute', 'instrument', 110, null, at);
-		const list = await listPositions(db);
-		expect(list[0]).toMatchObject({ id: 'keys', name: 'Keys' });
-		expect(list.some((p) => p.id === 'organ')).toBe(false);
-		expect(list[list.length - 1]).toMatchObject({ id: 'flute' });
-		db.raw
-			.prepare(
-				`INSERT INTO band_templates (kind, position_id, needed, optional, updated_at, updated_by)
-				 VALUES ('trad', 'organ', 1, 0, ?, 'Pat')`
-			)
-			.run(at);
-		expect(await listTemplate(db, 'trad')).toEqual([
-			{ positionId: 'organ', needed: 1, optional: false }
-		]);
-	});
 });
 
 describe('the overlay and the switch', () => {
@@ -272,6 +247,7 @@ describe('one writer', () => {
 		walk('src');
 		expect(hits.sort()).toEqual([
 			'src/lib/server/band-desk.spec.ts',
+			'src/lib/server/band-jobs.spec.ts',
 			'src/lib/server/band-mail.spec.ts',
 			'src/lib/server/band-mail.ts',
 			'src/lib/server/band-member.ts',

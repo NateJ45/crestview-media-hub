@@ -5,7 +5,7 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
-	const any = $derived(data.mine.av || data.mine.creative);
+	const any = $derived(data.mine.av || data.mine.creative || data.mine.worship);
 </script>
 
 <AdminHeader status={any ? "Each team's jobs." : 'Read only. That team changes its own list.'} />
@@ -13,7 +13,6 @@
 <TeamJobs
 	catalog={data.catalog}
 	mine={data.mine}
-	canBand={data.canBand}
 	people={data.people}
 	marks={data.marks}
 	upcoming={data.upcoming}

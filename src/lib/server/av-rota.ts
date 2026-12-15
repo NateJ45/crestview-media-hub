@@ -966,7 +966,7 @@ async function addSeatHub(
 ): Promise<ActionResult> {
 	const job = jobRecord(a.job);
 	const known = await c.db
-		.prepare(`SELECT day_wide, retired_at FROM jobs WHERE key = ?`)
+		.prepare(`SELECT day_wide, retired_at FROM jobs WHERE key = ? AND team != 'worship'`)
 		.bind(a.job)
 		.first<{ day_wide: number; retired_at: string | null }>();
 	if (!known || known.retired_at) return invalid('Pick a job from the list.');
@@ -1107,7 +1107,10 @@ async function setJobMark(
 	a: Extract<Action, { action: 'setTraining' }>,
 	value: string
 ): Promise<ActionResult> {
-	const known = await c.db.prepare(`SELECT 1 FROM jobs WHERE key = ?`).bind(a.job).first();
+	const known = await c.db
+		.prepare(`SELECT 1 FROM jobs WHERE key = ? AND team != 'worship'`)
+		.bind(a.job)
+		.first();
 	if (!known) return invalid('That job is not on the list.');
 	const full = a.name.trim();
 	if (!(await livePeople(c)).some((p) => p.full.trim() === full))

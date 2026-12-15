@@ -1,6 +1,6 @@
 # Plan: services, jobs and places are data leaders change
 
-**Status: agreed 2026-12-14; steps 1 to 8 shipped 2026-12-14.** Each step updates this line when it ships.
+**Status: agreed 2026-12-14; steps 1 to 8 shipped 2026-12-14; step 9 (the band) is being built in parts, the first (band seats are the Worship team's jobs) shipped 2026-12-14.** Each step updates this line when it ships.
 
 ## 1. The idea in plain words
 
@@ -189,6 +189,11 @@ migration 0229, additions only). An event still belongs to one team; part 2 shar
 teams whose jobs are on it (decision 3).
 
 **Step 8 part 2 (2026-12-14): an event is shared between teams.** It shows on the rota of every team with a job on it; any leader edits its name, day, time, place and notes, and each team's leaders keep and fill their own jobs. No migration: a role's team comes from its job.
+
+**Step 9 part 1 (2026-12-14): band seats are the Worship team's jobs.** Each position is a `jobs` row
+under its old id (migration 0231), edited in Rota setup > Jobs; Band setup's Positions card is gone.
+Seats, skills, offers and history point at the same ids as before. Next: the numbers come from the
+service types.
 
 ## 5. Decisions (Nathan, 2026-12-14)
 

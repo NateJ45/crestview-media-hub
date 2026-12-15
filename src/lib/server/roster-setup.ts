@@ -528,7 +528,8 @@ export async function runPlace(
 export async function runJob(form: FormData, by: string, deps: RosterDeps): Promise<RosterOutcome> {
 	const op = text(form, 'op');
 	// The same team the route checked the capability for.
-	const team = text(form, 'team') === 'creative' ? 'creative' : 'av';
+	const picked = text(form, 'team');
+	const team = picked === 'creative' || picked === 'worship' ? picked : 'av';
 	const key = text(form, 'key');
 	const name = text(form, 'name');
 	const words = {
@@ -536,7 +537,8 @@ export async function runJob(form: FormData, by: string, deps: RosterDeps): Prom
 		hue: text(form, 'hue') || undefined,
 		icon: text(form, 'icon') || undefined,
 		arriveMinutes: form.has('arrive') ? Number(text(form, 'arrive')) : undefined,
-		dayWide: form.has('dayWide')
+		dayWide: form.has('dayWide'),
+		part: text(form, 'part') || undefined
 	};
 	let action: Action;
 	let done: string;
