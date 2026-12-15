@@ -147,7 +147,7 @@
 	   odd last cell spans the row, so any count of jobs tiles with no hole. */
 	.jobs {
 		display: grid;
-		gap: var(--s-3);
+		gap: 0;
 		grid-template-columns: minmax(0, 1fr);
 		margin: 0;
 		padding: 0;
@@ -186,11 +186,9 @@
 		gap: var(--s-3);
 		min-width: 0;
 		padding: var(--s-4) var(--s-4) var(--s-2);
-		border-radius: var(--r-sm);
 		background: var(--sf);
-		box-shadow:
-			var(--ring),
-			inset 4px 0 0 var(--stripe);
+		border-bottom: 1px solid var(--ln);
+		box-shadow: inset 4px 0 0 var(--stripe);
 		transition: background var(--dur-1) var(--ease-out);
 	}
 	.cell:hover,

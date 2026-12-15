@@ -2958,6 +2958,8 @@ The **My jobs** tab (`/my/learn/paths?job=`, label "My jobs") is one page per jo
 
 **Polished (2026-12-05).** The job's drills are a two-column list from 1024px (`.ui-list.two-up` in `app.css`: a hairline between the columns, for any long list of short rows), and Guides and "If something goes wrong" sit side by side from 1280px (a nested `.dash`, 6 and 6), so the page no longer runs as four thin full-width lists beside an empty column. One progress device stays: `PathTrack`.
 
+Deeper-pages pass (2026-12-15): the My jobs Path view no longer draws the `PathTrack` stepper row above the numbered steps (it repeated them and was a third row of switching); the "N of M steps done" line and the key stay, and the numbered `PathSteps` list is the one place the steps appear. The Academy home "Your jobs" cells (`academy/JobProgress`) are flat rows on the card: a coloured stripe at the left edge and a hairline between jobs, no ring or radius of their own, so the card holds a list, not cards inside a card.
+
 - From 720px all four stack. On a phone in-page `Tabs` (`stay`, `phone="chips"`, `?view=path|practise|guides|wrong`) show one at a time (`.job-sec` and `.job-tabs` in `app.css`); every tab is a link, nothing is swipe-only.
 - The trainers sit under their job: `academyPlace` gives "Academy > My jobs > Sound" (desk), "> ProPresenter" (slides) and "> Stream" (stream), each linking to that job's page.
 - "Already know a job? Tell us" (header action from 1024px, a quiet row at the end of the Path view on phones; only while `FORMS_IN_APP` is on) opens the training form in a `Sheet` (`paths/TellUs.svelte`, action `?/training`, the Sheet's `trainingUpdate`; the person is `locals.rota`). `/my/training` is a 308 to `?tell=1`, which opens it.

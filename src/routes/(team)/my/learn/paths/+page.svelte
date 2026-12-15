@@ -9,7 +9,6 @@
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { BlockBody } from '#lib/editor/index.js';
 	import PathSteps from '#lib/components/training/PathSteps.svelte';
-	import PathTrack from '#lib/components/training/PathTrack.svelte';
 	import NextStepFab from '#lib/components/training/NextStepFab.svelte';
 	import { haptic, rise } from '#lib/motion.js';
 	import { tick } from 'svelte';
@@ -216,7 +215,6 @@
 					<strong>{needs.done} of {needs.total}</strong> steps done
 				{/if}
 			</p>
-			<PathTrack steps={path.steps} nextId={path.nextId} onpick={pick} />
 
 			<PathSteps
 				xp
