@@ -40,7 +40,7 @@
 {#if !views.back}<HubBack />{/if}
 <PageHeader
 	title={title ?? current.title}
-	lede={lede ?? current.lede}
+	lede={lede ?? current.note}
 	{status}
 	actions={primary}
 	back={views.back ?? undefined}

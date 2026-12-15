@@ -172,11 +172,8 @@
 		return 'Turn it on and the next read happens within 15 minutes.';
 	});
 
-	const status = $derived(
-		data.doc
-			? `Each change saves at once and is live straight away. ${lastSaved(data.doc.updatedAt)}${data.doc.updatedBy ? ` by ${data.doc.updatedBy.split(/\s+/)[0]}` : ''}.`
-			: 'Each change saves at once and is live straight away.'
-	);
+	// No Save button here, so say so; who saved last is in History below.
+	const status = 'Each change saves at once and is live straight away.';
 
 	// ---- History: bring an older version back ----
 	let restoring = $state(false);

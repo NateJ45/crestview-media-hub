@@ -168,10 +168,7 @@
 		<form method="POST" action="?/save" use:enhance={submit}>
 			<Hidden fields={{ baseUpdatedAt: base, publish: goLive ? '1' : '0' }} />
 
-			<FormLayout
-				wide
-				lede="Plain words only. The name, colour, icon and picture of the job stay as they are. These words win over the same job's words inside a page."
-			>
+			<FormLayout wide lede="These words win over the same job's words inside a page.">
 				{#each JOB_GROUPS as g (g.key)}
 					<FieldGroup label={g.label}>
 						{#each data.fields.filter((i) => i.group === g.key) as info (info.key)}

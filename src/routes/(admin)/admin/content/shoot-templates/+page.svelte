@@ -154,10 +154,7 @@
 
 		<form method="POST" action={publishing ? '?/publish' : '?/save'} use:enhance={submit}>
 			<Hidden fields={{ baseUpdatedAt: base }} />
-			<FormLayout
-				wide
-				lede="A starting point for a kind of shoot: a name, photo or video, a shot list and the tricky bits. Leave out names, places and dates; the leader adds them when posting."
-			>
+			<FormLayout wide lede="Leave out names, places and dates; the leader adds them when posting.">
 				<ListEditor
 					bind:items
 					fields={SHOOT_TEMPLATE_FIELDS}
