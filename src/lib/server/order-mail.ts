@@ -6,22 +6,28 @@
 // `sendToMember` (kind `order`, setting `order`, essential): the person's "off", a leader's hold
 // and a complaint still stop it, a child's guardian gets it instead, and test mode (MAIL_TEST_TO)
 // sends every one of them to the test address only and claims them apart (`order-test`). At most
-// BATCH a pull; the row is finished when nobody is left. No sender, or MAIL_ORDER "off": nothing
-// is sent and the row waits.
+// BATCH a pull; the row is finished when nobody is left.
+//
+// Off unless switched on, and fail closed (2026-12-15 review): sending needs a sender, MAIL_ORDER
+// exactly "on" AND the leaders' switch on (Emails, off until a leader turns it on). A press the pull
+// may no longer deliver is stopped for good, never kept for later: written while a switch was off,
+// not picked up within PICKUP_MINUTES, the service passed, the order changed since, a switch off at
+// delivery, or a test-mode press with test mode gone (`stopReason`). The editor then says "Not sent"
+// and why, and the leader may press again.
 //
 // The email carries the whole order in its body (start, title and key, who leads, length, each
 // team's note), the sender's own line, and one button, "Print version" (/go/order/<token>). Only
 // what was typed into the order: never the file's words, never lyrics, never cues.
 import { serviceName } from '#lib/catalog.js';
+import { churchTime } from '#lib/push-rules.js';
 import { minutesOf } from '#lib/service-order-edit.js';
-import { sentRows, totalLine } from '#lib/order-send.js';
+import { sentRows, totalLine, type OrderMail, type StopReason } from '#lib/order-send.js';
 import { SPECIAL_SERVICE, type ServiceItem } from '#lib/service-order.js';
 import { serviceTime, withAmPm, type ServiceName } from '#lib/team.js';
 import { addDays, getMeta, getService } from './db.js';
 import { button, fineprint, monthDay, orderRows, quote, type MailBlock } from './email-kit.js';
-import type { MailDeps } from './mail.js';
+import { mailTransport, type MailDeps } from './mail.js';
 import {
-	kindOnUnlessOff,
 	sendToMember,
 	startRun,
 	WORSHIP_FROM_NAME,
@@ -35,33 +41,64 @@ import {
 	finishOrderSend,
 	orderPeopleRules,
 	pendingOrderSends,
+	PICKUP_MINUTES,
 	startOrderSend,
+	stopOrderSend,
 	type OrderSend
 } from './order-sends.js';
+import { getServiceOrder, type ServiceOrderRow } from './service-orders.js';
 import { memberEmail } from './sunday-mail.js';
 import { readControls } from './email-controls.js';
 
 export type OrderMailEnv = MemberMailEnv & { MAIL_ORDER?: string };
 
-/** On with a sender unless MAIL_ORDER is exactly "off" (the master off): a leader's press is the switch. */
-export const orderMailOn = (env: OrderMailEnv): boolean => kindOnUnlessOff(env, env.MAIL_ORDER);
+/** The Worker's own switch: a sender, and MAIL_ORDER exactly "on". Unset, or anything else, is off. */
+export const orderMailOn = (env: OrderMailEnv): boolean =>
+	mailTransport(env) !== null && env.MAIL_ORDER?.trim() === 'on';
 
 /**
- * What the editor and the review sheet say about email: on only with a sender, MAIL_ORDER not
- * "off" and the leaders' switch for this email on (Email controls); test mode when MAIL_TEST_TO
- * is set (every email then goes to the test address only). Never throws: unsure reads as off.
+ * What the editor and the review sheet say about email: on only with a sender, MAIL_ORDER exactly
+ * "on" and the leaders' switch for this email on (Emails; no stored row reads as off). `off` says
+ * why not: no sender at all, or not switched on. Test mode when MAIL_TEST_TO is set (every email
+ * then goes to the test address only). Never throws: unsure reads as off.
  */
-export async function orderMailState(
-	db: D1Database,
-	env: OrderMailEnv
-): Promise<{ on: boolean; test: boolean }> {
+export async function orderMailState(db: D1Database, env: OrderMailEnv): Promise<OrderMail> {
 	const test = !!env.MAIL_TEST_TO?.trim();
-	if (!orderMailOn(env)) return { on: false, test };
+	if (mailTransport(env) === null) return { on: false, test, off: 'sender' };
+	if (!orderMailOn(env)) return { on: false, test, off: 'switch' };
 	try {
-		return { on: (await readControls(db)).order.enabled, test };
+		return (await readControls(db)).order.enabled
+			? { on: true, test, off: null }
+			: { on: false, test, off: 'switch' };
 	} catch {
-		return { on: false, test };
+		return { on: false, test, off: 'switch' };
 	}
+}
+
+/**
+ * Why the pull must never deliver this press, or null when it may. Pure: the clock, the switches,
+ * the service's date and the order as it is now are passed in. Started sends (a batch carried over)
+ * stop only for a switch, test mode or a passed service, so nobody gets half an order changed.
+ */
+export function stopReason(
+	send: OrderSend,
+	ctx: {
+		state: OrderMail;
+		now: Date;
+		/** The service's date, yyyy-MM-dd, or null when the rota row is gone. */
+		date: string | null;
+		/** The order as it is now. */
+		order: Pick<ServiceOrderRow, 'version' | 'shared' | 'archivedAt'> | null;
+	}
+): StopReason | null {
+	if (!send.mailOn || !ctx.state.on) return 'switched-off';
+	if (send.test && !ctx.state.test) return 'test-off';
+	if (!ctx.date || ctx.date < churchTime(ctx.now).day) return 'past';
+	if (send.startedAt) return null;
+	if (ctx.now.getTime() - Date.parse(send.at) > PICKUP_MINUTES * 60_000) return 'late';
+	const o = ctx.order;
+	if (!o || o.archivedAt || !o.shared || o.version !== send.orderVersion) return 'changed';
+	return null;
 }
 
 /** What the email is about, read from the rota row: the service's name, date and start time. */
@@ -205,7 +242,7 @@ async function sendOne(
 
 /**
  * The 5-minute pull's part: every press still waiting, oldest first, at most BATCH emails in all.
- * Never throws. Off (no sender, or MAIL_ORDER "off") sends nothing and leaves the rows waiting.
+ * Never throws. A press it may not deliver is stopped (`stopReason`), never left waiting.
  */
 export async function runOrderMail(
 	db: D1Database,
@@ -214,14 +251,29 @@ export async function runOrderMail(
 	deps: MailDeps = {}
 ): Promise<number> {
 	try {
-		// Off anywhere (no sender, MAIL_ORDER "off", or the leaders' switch): the presses wait.
-		if (!(await orderMailState(db, env)).on) return 0;
-		const pending = await pendingOrderSends(db, now);
+		const pending = await pendingOrderSends(db);
 		if (!pending.length) return 0;
+		// Every waiting press is checked first: one the pull may not deliver is stopped for good, so a
+		// switch coming back on later never wakes it.
+		const state = await orderMailState(db, env);
+		const facts = await Promise.all(
+			pending.map(async (send) => ({
+				send,
+				date: (await aboutOf(db, send.serviceId, send.service))?.date ?? null,
+				order: await getServiceOrder(db, send.serviceId, send.service)
+			}))
+		);
+		const live: OrderSend[] = [];
+		for (const f of facts) {
+			const why = stopReason(f.send, { state, now, date: f.date, order: f.order });
+			if (why) await stopOrderSend(db, f.send.id, why, now);
+			else live.push(f.send);
+		}
+		if (!live.length || !state.on) return 0;
 		const run = await startRun(db, env, now, deps);
 		if (!run) return 0;
 		let sent = 0;
-		for (const send of pending) {
+		for (const send of live) {
 			if (sent >= BATCH) break;
 			// Claimed for sending: "Cancel" stops working from here. A cancel that came first wins.
 			if (!(await startOrderSend(db, send.id, now))) continue;

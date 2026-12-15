@@ -118,6 +118,9 @@ export interface ReviewPerson {
 	group: RecipientGroup;
 	/** Has an email on file (their own, or a guardian's for a child). */
 	reachable: boolean;
+	/** Their copy goes to their parent or guardian only (an under 18), worked out by the same
+	 *  function the delivery uses (member-mail.ts `recipientsFor`, guardian "instead"). */
+	guardian: boolean;
 }
 
 /** What the review sheet is given when it opens (order-actions.ts `orderReview`). */
@@ -127,8 +130,10 @@ export interface OrderReview {
 	known: { key: string; name: string }[];
 	/** The email as it will look, with placeholder stop links. */
 	preview: { subject: string; preheader: string; html: string; text: string };
-	/** The hub can send email (a sender, and MAIL_ORDER not "off"). */
+	/** The hub can send the order: a sender, MAIL_ORDER exactly "on" and the leaders' switch on. */
 	on: boolean;
+	/** Why not: no sender at all, or sending the order is not switched on. Null when on. */
+	off: MailOff;
 	/** Test mode (MAIL_TEST_TO): every email goes to the test address only. */
 	test: boolean;
 	/** Emails left today for anything but sign-in. */
@@ -144,8 +149,10 @@ export interface EditorSend {
 	recipients: number;
 	/** First name of who pressed. */
 	by: string;
-	/** Waiting for the pull (Cancel works), going out, or done. */
-	state: 'waiting' | 'sending' | 'sent';
+	/** Waiting for the pull (Cancel works), going out, done, or stopped before it could go. */
+	state: 'waiting' | 'sending' | 'sent' | 'stopped';
+	/** For a stopped send: why, in words (`STOP_WORDS`). */
+	reason: string | null;
 	test: boolean;
 	/** The order was changed after this send: "Send an update" is offered. */
 	changedSince: boolean;
@@ -179,3 +186,39 @@ export const orderSig = (items: readonly ServiceItem[]) =>
 /** The order changed after it was sent: "Send an update" is offered only then. */
 export const changedSinceSent = (sent: readonly ServiceItem[], working: readonly ServiceItem[]) =>
 	orderSig(sent) !== orderSig(working);
+
+// ---------- off and stopped ----------
+
+/** Why the order cannot be sent now: no sender, or sending the order is not switched on. */
+export type MailOff = 'sender' | 'switch' | null;
+
+/** What the editor and the review know about email for the order. */
+export interface OrderMail {
+	on: boolean;
+	test: boolean;
+	off: MailOff;
+}
+
+export const OFF_WORDS: Record<'sender' | 'switch', string> = {
+	sender:
+		'Email is not set up in the hub, so this order cannot be sent. Nothing will go to anyone. "Show on the page" still puts it in front of everyone who signs in.',
+	switch:
+		'Sending the order is not switched on yet, so nothing will go to anyone. The person who runs the hub turns it on, then a leader who looks after the hub\'s emails switches on "Order of service" on the Emails page.'
+};
+
+/** A press the pull will never deliver, and why (order-mail.ts `stopReason`). */
+export const STOP_REASONS = ['late', 'past', 'changed', 'switched-off', 'test-off'] as const;
+export type StopReason = (typeof STOP_REASONS)[number];
+
+export const STOP_WORDS: Record<StopReason, string> = {
+	late: 'it was not picked up within 30 minutes',
+	past: 'the service has passed',
+	changed: 'the order changed after Send was pressed',
+	'switched-off': 'sending the order was switched off',
+	'test-off': 'it was pressed in test mode, and test mode is now off'
+};
+
+export const stopWords = (r: string | null): string =>
+	(STOP_REASONS as readonly string[]).includes(r ?? '')
+		? STOP_WORDS[r as StopReason]
+		: 'it could not go out';

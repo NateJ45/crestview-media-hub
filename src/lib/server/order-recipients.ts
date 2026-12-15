@@ -7,9 +7,11 @@
 //   Band and AV leaders: `bandLeaders` (worship leads and admins) and Setup's AV leaders.
 //   Added: "Always include" rows in `service_order_people`. "Never include" takes anyone out.
 //
-// People by key (a rota name or guest:<sign-in id>), each once, by key and by address. The
+// People by key (a rota name or guest:<sign-in id>), each once, by key and by address. Who actually
+// gets each copy is `recipientsFor` (member-mail.ts, guardian "instead"), the same function the
+// delivery uses, so an under 18 whose copy goes to a parent or guardian shows as exactly that. The
 // addresses are read here only to know who can be reached and to put one email per address; they
-// never leave this file (the review gets names, groups and a yes/no). Called only from the
+// never leave this file (the review gets names, groups and two yes/nos). Called only from the
 // leader's POST actions (order-actions.ts), so making an account ahead of a first sign-in for a
 // pastor named by address (`ensureWorshipAccount`, which sends nothing) is allowed here.
 import { isBareEmail } from '#lib/contact-link.js';
@@ -21,6 +23,7 @@ import { bandLeaders } from './band-mail.js';
 import { bandOn, bandSeatStates, listBandServices } from './band-rota.js';
 import { getMeta, listPeople } from './db.js';
 import { fridayRecipient } from './friday-mail.js';
+import { recipientsFor } from './member-mail.js';
 import { getHubSettings } from './hub-settings.js';
 import { orderPeopleRules } from './order-sends.js';
 import { ensureWorshipAccount } from './worship-accounts.js';
@@ -171,8 +174,7 @@ export async function orderRecipients(
 
 	const never = new Set(rules.filter((r) => r.mode === 'never').map((r) => low(r.person)));
 	const seenKey = new Set<string>();
-	const seenAddress = new Set<string>();
-	const list: ReviewPerson[] = [];
+	const unique: { who: Who; group: RecipientGroup }[] = [];
 	for (const c of candidates) {
 		const who = dir.find(c.key);
 		// Someone the hub does not know (a stale seat, a removed account) cannot be emailed.
@@ -180,13 +182,31 @@ export async function orderRecipients(
 		const k = low(who.key);
 		if (seenKey.has(k) || never.has(k)) continue;
 		seenKey.add(k);
-		if (who.address) {
-			// Each person once by address too: one email per address.
-			if (seenAddress.has(who.address)) continue;
-			seenAddress.add(who.address);
-		}
-		list.push({ key: who.key, name: who.name, group: c.group, reachable: !!who.address });
+		unique.push({ who, group: c.group });
 	}
+	// Who really gets each copy, by the delivery's own function (one read set, side by side).
+	const readers = await Promise.all(
+		unique.map((u) => recipientsFor({ db, people }, u.who.key, 'instead').catch(() => []))
+	);
+	const seenAddress = new Set<string>();
+	const list: ReviewPerson[] = [];
+	unique.forEach(({ who, group }, i) => {
+		const to = readers[i];
+		// Each person once by their own address: one email per address. A guardian's copy for a
+		// child is that child's own (two brothers may share a parent), so it is not folded.
+		const own = to.find((r) => !r.child)?.to;
+		if (own) {
+			if (seenAddress.has(own)) return;
+			seenAddress.add(own);
+		}
+		list.push({
+			key: who.key,
+			name: who.name,
+			group,
+			reachable: to.length > 0,
+			guardian: to.length > 0 && to.every((r) => !!r.child)
+		});
+	});
 	list.sort((a, b) => RECIPIENT_GROUPS.indexOf(a.group) - RECIPIENT_GROUPS.indexOf(b.group) || 0);
 
 	const neverList = rules

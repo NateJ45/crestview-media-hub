@@ -37,7 +37,13 @@ import { getUsualOrderFor } from '../order-docs.js';
 import { pcoPlansFor } from '../planning-center.js';
 import { lastOrderBefore, serviceOrdersFor } from '../service-orders.js';
 import { latestSendsFor, type OrderSend } from '../order-sends.js';
-import { changedSinceSent, orderSig, type EditorSend } from '#lib/order-send.js';
+import {
+	changedSinceSent,
+	orderSig,
+	stopWords,
+	type EditorSend,
+	type OrderMail
+} from '#lib/order-send.js';
 import { docsForSunday, weekDocs } from '../worship-docs.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 
@@ -252,7 +258,14 @@ function sendState(
 		at: send.at,
 		recipients: send.recipients,
 		by: send.by.trim().split(/\s+/)[0] ?? '',
-		state: send.doneAt ? 'sent' : send.startedAt ? 'sending' : 'waiting',
+		state: send.stoppedAt
+			? 'stopped'
+			: send.doneAt
+				? 'sent'
+				: send.startedAt
+					? 'sending'
+					: 'waiting',
+		reason: send.stoppedAt ? stopWords(send.stopReason) : null,
 		test: send.test,
 		changedSince: changedSinceSent(send.items, working),
 		sig: orderSig(send.items)
@@ -264,7 +277,7 @@ export async function orderEditor(
 	viewer: ServiceViewer,
 	day: ServiceDay,
 	/** Whether the hub can email the order, and test mode (order-mail.ts orderMailState). */
-	mail: { on: boolean; test: boolean } = { on: false, test: false }
+	mail: OrderMail = { on: false, test: false, off: 'sender' }
 ): Promise<OrderEditorData | null> {
 	const roles = viewer.roles as AnyRole[];
 	if (viewer.acting || !can(roles, 'worship.manage') || day.date < day.today) return null;

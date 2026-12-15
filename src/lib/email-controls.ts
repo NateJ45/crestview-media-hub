@@ -23,6 +23,8 @@ export interface EmailControl {
 	sendNow?: boolean;
 	/** On with a sender unless the secret says "off": a leader's own press is the switch (Team news). */
 	defaultOn?: boolean;
+	/** Off in the hub until a leader switches it on (no stored row reads as off), not on until switched off. */
+	offUntilSet?: boolean;
 }
 
 const row = (
@@ -102,7 +104,8 @@ export const EMAIL_CONTROLS = {
 		'Only when a worship leader presses Send on a service',
 		'MAIL_ORDER',
 		'order',
-		{ defaultOn: true, words: false }
+		// Off on a hub that has never seen it: MAIL_ORDER must be exactly "on" AND a leader must switch it on.
+		{ words: false, offUntilSet: true }
 	),
 	academy: row('Learning', 'Team', 'When something is given or passed', 'MAIL_ACADEMY', 'academy'),
 	meeting: row('Meeting', 'Team', 'When a meeting is new or moves', 'MAIL_MEETINGS', 'meeting'),
@@ -324,7 +327,7 @@ export function settingOf(
 ): Setting {
 	const c = controlOf(key);
 	return {
-		enabled: !c.toggle || stored?.enabled !== 0,
+		enabled: !c.toggle || (c.offUntilSet ? stored?.enabled === 1 : stored?.enabled !== 0),
 		day: stored?.day ?? c.schedule?.day ?? 0,
 		hour: stored?.hour ?? c.schedule?.hour ?? 9
 	};

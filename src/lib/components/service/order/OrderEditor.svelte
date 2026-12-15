@@ -412,7 +412,11 @@
 	/** The order on screen differs from what was last sent ("Send an update" only then). */
 	const sentChanged = $derived(!!service.send && orderSig(items) !== service.send.sig);
 	/** Send is the region's one solid button while it is offered. */
-	const sendOffered = $derived(!service.send || (sentChanged && service.send.state === 'sent'));
+	const sendOffered = $derived(
+		!service.send ||
+			service.send.state === 'stopped' ||
+			(sentChanged && service.send.state === 'sent')
+	);
 	const shareWords = $derived(
 		!sharedAt
 			? 'Draft: only leaders can see it.'

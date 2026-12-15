@@ -120,6 +120,7 @@ export async function reviewOrder(
 			text: mail1.text ?? ''
 		},
 		on: mail.on,
+		off: mail.off,
 		test: mail.test,
 		left,
 		version: row.version
@@ -192,13 +193,16 @@ export async function applySendAction(
 		}
 
 		case 'send': {
-			// No sender (or switched off): explain and store nothing.
+			// No sender, or not switched on: explain and store nothing, so nothing waits to go later.
 			const mail = await orderMailState(db, env);
 			if (!mail.on)
 				return {
 					ok: false,
 					status: 409,
-					message: 'Email is not set up in the hub, so nothing was sent.'
+					message:
+						mail.off === 'sender'
+							? 'Email is not set up in the hub, so nothing was sent.'
+							: 'Sending the order is not switched on yet, so nothing was sent.'
 				};
 			if (row.version !== i.version)
 				return {
@@ -209,7 +213,8 @@ export async function applySendAction(
 			const checked = checkServiceItems(row.items, { requireItems: true });
 			if (!checked.ok) return { ok: false, status: 400, message: checked.message };
 			const last = (await latestSendsFor(db, [t.serviceId])).get(`${t.serviceId}|${t.service}`);
-			if (last && !changedSinceSent(last.items, row.items))
+			// A stopped press ("Not sent") may be pressed again as it is.
+			if (last && !last.stoppedAt && !changedSinceSent(last.items, row.items))
 				return {
 					ok: false,
 					status: 409,
@@ -256,6 +261,7 @@ export async function applySendAction(
 					people,
 					note: i.note,
 					test: mail.test,
+					mailOn: mail.on,
 					by
 				},
 				now

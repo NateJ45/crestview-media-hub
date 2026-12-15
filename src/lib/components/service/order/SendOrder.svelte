@@ -5,8 +5,9 @@
 	// each with a switch), what it will look like (the email itself), and, in test mode, says plainly
 	// that it goes only to the test address. The press stores one row for the hub's pull; Cancel
 	// works until the pull starts it. After that the editor says "Sent ... to N people", and "Send an
-	// update" appears only once the order has changed, behind the same review. With no sender set up
-	// the sheet says so and has no Send button.
+	// update" appears only once the order has changed, behind the same review. With no sender, or
+	// sending the order not switched on, the sheet says which and has no Send button. A press the
+	// pull stopped reads "Not sent" with the reason, and "Send again" opens the same review.
 	import { invalidateAll } from '$app/navigation';
 	import { deserialize } from '$app/forms';
 	import EmailPreview from '#lib/components/content/EmailPreview.svelte';
@@ -15,9 +16,11 @@
 	import { toast } from '#lib/toast.svelte.js';
 	import {
 		GROUP_WORDS,
+		OFF_WORDS,
 		RECIPIENT_GROUPS,
 		peopleWords,
 		sentWords,
+		type OrderMail,
 		type OrderReview,
 		type ReviewPerson
 	} from '#lib/order-send.js';
@@ -33,7 +36,7 @@
 	}: {
 		service: EditorService;
 		date: string;
-		mail: { on: boolean; test: boolean };
+		mail: OrderMail;
 		/** The order has at least one item. */
 		hasItems: boolean;
 		/** The order on screen differs from what was last sent. */
@@ -176,8 +179,11 @@
 				? `Going to ${peopleWords(send.recipients)} in the next few minutes.`
 				: send.state === 'sending'
 					? `Going out to ${peopleWords(send.recipients)} now.`
-					: `Sent ${sentWords(send.at)} to ${peopleWords(send.recipients)}.`
+					: send.state === 'stopped'
+						? `Not sent: ${send.reason ?? 'it could not go out'}.`
+						: `Sent ${sentWords(send.at)} to ${peopleWords(send.recipients)}.`
 	);
+	const stopped = $derived(send?.state === 'stopped');
 	const menuFor = (p: ReviewPerson) => [
 		...(p.group === 'added'
 			? [{ label: 'Back to the usual list', onselect: () => person(p.key, '') }]
@@ -191,7 +197,7 @@
 		<p class="state" class:changed aria-live="polite">
 			{#if send.test}<span class="tag">Test</span>{/if}
 			{stateWords}
-			{#if changed}Changed since it was sent.{/if}
+			{#if changed && !stopped}Changed since it was sent.{/if}
 		</p>
 		{#if send.state === 'waiting'}
 			<Button variant="quiet" size="sm" busy={cancelling} busyLabel="Cancelling" onclick={cancel}>
@@ -199,9 +205,9 @@
 			</Button>
 		{/if}
 	{/if}
-	{#if !send || (changed && send.state === 'sent')}
+	{#if !send || stopped || (changed && send.state === 'sent')}
 		<Button icon="mail" disabled={!hasItems} onclick={start}>
-			{send ? 'Send an update' : 'Send'}
+			{!send ? 'Send' : stopped ? 'Send again' : 'Send an update'}
 		</Button>
 	{/if}
 </div>
@@ -216,10 +222,7 @@
 		<p class="muted">Working out who gets it.</p>
 	{:else if review}
 		{#if !review.on}
-			<p class="notice warn" role="status">
-				Email is not set up in the hub, so this order cannot be sent. Nothing will go to anyone.
-				"Show on the page" still puts it in front of everyone who signs in.
-			</p>
+			<p class="notice warn" role="status">{OFF_WORDS[review.off ?? 'sender']}</p>
 		{:else if review.test}
 			<p class="notice test" role="status">
 				<strong>Test mode: this goes only to the test address.</strong> Each of the {count} emails goes
@@ -240,7 +243,10 @@
 				<ul class="people">
 					{#each g.people as p (p.key)}
 						<li class="person" class:off={off[p.key]}>
-							<span class="name">{p.name}</span>
+							<span class="name">
+								{p.name}
+								{#if p.guardian}<span class="via">Goes to their parent or guardian</span>{/if}
+							</span>
 							<Switch
 								box
 								name="send-{p.key}"
@@ -348,6 +354,11 @@
 		.state {
 			flex: 0 1 auto;
 		}
+	}
+	.via {
+		display: block;
+		color: var(--ink3);
+		font-size: var(--t-sm);
 	}
 	.state.changed {
 		color: var(--ink);
