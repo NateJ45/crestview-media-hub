@@ -165,7 +165,7 @@ describe.each(Object.keys(READERS))('%s', (name) => {
 
 // The one reader with no team in it: a date is safe to take off only when nobody at all is on it.
 describe('repeatViews (HELD_SQL)', () => {
-	it("calls a date held when only another team's person is on it", async () => {
+	it("calls a date held when only a hub-added team's person is on it", async () => {
 		const { db, evening } = await hub();
 		const held = async () =>
 			(await repeatViews(db, FROM)).flatMap((r) => r.dates.map((d) => d.held));
