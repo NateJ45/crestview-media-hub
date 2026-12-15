@@ -11,7 +11,7 @@
 	import EnquiryPanel from '#lib/components/admin/EnquiryPanel.svelte';
 	import SignupSteps from '#lib/components/admin/SignupSteps.svelte';
 	import BoardBar from '#lib/components/admin/BoardBar.svelte';
-	import { Button, EmptyState, Menu, Segmented, StageBoard } from '#lib/components/ui/index.js';
+	import { Button, EmptyState, Menu, StageBoard, ViewMenu } from '#lib/components/ui/index.js';
 	import { invalidateAll } from '$app/navigation';
 	import { postMove } from '#lib/stage-board-client.js';
 	import type { Stage } from '#lib/stage-board.js';
@@ -127,14 +127,14 @@
 		max={shown.length || data.enquiries.length}
 		unit="joined or closed"
 	>
-		<Segmented
-			name="enquiry-who"
-			legend="Which enquiries to show"
+		<ViewMenu
+			label="Show"
 			options={[
 				{ value: 'all', label: 'All' },
 				{ value: 'mine', label: 'Mine' }
 			]}
-			bind:value={who}
+			value={who}
+			onpick={(v) => (who = v as typeof who)}
 		/>
 	</BoardBar>
 {/if}

@@ -17,8 +17,6 @@
 	import {
 		BulkBar,
 		Button,
-		Chip,
-		ChipRow,
 		ConfirmSheet,
 		EmptyState,
 		Field,
@@ -277,17 +275,17 @@
 
 <Toolbar tour="list-tools" label="Filter the library">
 	{#snippet start()}
-		<ChipRow label="Which pictures" kind="filter">
-			{#each FILTERS as f (f.value)}
-				<Chip
-					label={f.label}
-					count={data.counts[f.value]}
-					selected={pick.filter === f.value}
-					href={address(f.value)}
-					replace
-				/>
-			{/each}
-		</ChipRow>
+		<Menu
+			label="Show"
+			align="start"
+			value={FILTERS.find((f) => f.value === pick.filter)?.label}
+			items={FILTERS.map((f) => ({
+				label: f.label,
+				meta: data.counts[f.value],
+				selected: pick.filter === f.value,
+				href: address(f.value)
+			}))}
+		/>
 	{/snippet}
 	{#snippet search()}
 		<form

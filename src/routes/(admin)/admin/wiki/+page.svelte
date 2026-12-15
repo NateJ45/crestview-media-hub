@@ -12,8 +12,7 @@
 	import { page } from '$app/state';
 	import {
 		Button,
-		Chip,
-		ChipRow,
+		ViewMenu,
 		DataTable,
 		EmptyState,
 		Field,
@@ -262,36 +261,20 @@
 
 <Toolbar tour="list-tools" label="Filter the guides">
 	{#snippet start()}
-		<ChipRow label="Which guides">
-			<Chip
-				label="All"
-				count={counts.all}
-				selected={view === 'all'}
-				onclick={() => (view = 'all')}
-			/>
-			{#if counts.drafts || view === 'drafts'}
-				<Chip
-					label="Not published yet"
-					count={counts.drafts}
-					selected={view === 'drafts'}
-					onclick={() => (view = 'drafts')}
-				/>
-			{/if}
-			{#if counts.changes || view === 'changes'}
-				<Chip
-					label="Changes waiting"
-					count={counts.changes}
-					selected={view === 'changes'}
-					onclick={() => (view = 'changes')}
-				/>
-			{/if}
-			<Chip
-				label="Archived"
-				count={counts.archived}
-				selected={view === 'archived'}
-				onclick={() => (view = 'archived')}
-			/>
-		</ChipRow>
+		<ViewMenu
+			options={[
+				{ value: 'all', label: 'All', count: counts.all },
+				...(counts.drafts || view === 'drafts'
+					? [{ value: 'drafts', label: 'Not published yet', count: counts.drafts }]
+					: []),
+				...(counts.changes || view === 'changes'
+					? [{ value: 'changes', label: 'Changes waiting', count: counts.changes }]
+					: []),
+				{ value: 'archived', label: 'Archived', count: counts.archived }
+			]}
+			value={view}
+			onpick={(v) => (view = v as typeof view)}
+		/>
 	{/snippet}
 	{#snippet search()}
 		<Field

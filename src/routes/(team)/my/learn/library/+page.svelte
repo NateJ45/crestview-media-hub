@@ -12,14 +12,7 @@
 	import ChurchfrontGuide from '#lib/components/courses/ChurchfrontGuide.svelte';
 	import ResumeCard from '#lib/components/courses/ResumeCard.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import {
-		Card,
-		Chip,
-		ChipRow,
-		DataTable,
-		EmptyState,
-		FilterBar
-	} from '#lib/components/ui/index.js';
+	import { Card, DataTable, EmptyState, FilterBar } from '#lib/components/ui/index.js';
 	import type { Column, SortState } from '#lib/components/ui/index.js';
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 	import { can } from '#lib/capabilities.js';
@@ -33,7 +26,6 @@
 		libraryView,
 		type LibraryItem
 	} from '#lib/academy-library.js';
-	import { phoneWidth } from '#lib/phone-width.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -55,9 +47,7 @@
 	const kinds = $derived(
 		LIBRARY_KINDS.filter((k) => k.id === 'all' || data.items.some((i) => i.kind === k.id))
 	);
-	// The Academy tabs are a phone's one row of chips: the Kind chips become a group in the
-	// "Filter" Sheet under 640px and stay the row's lead from there up.
-	const phone = phoneWidth();
+	// The Kind choice is a filter menu at every width (calmer hub: one row of switching).
 	const kindGroup = $derived({
 		key: 'kind',
 		label: 'Kind',
@@ -118,27 +108,14 @@
 <div class="page-wrap page-col">
 	<AcademyHeader current="/my/learn/library" />
 
-	{#snippet kindRow()}
-		<ChipRow label="Kind">
-			{#each kinds as k (k.id)}
-				<Chip
-					label={k.label}
-					href={libraryHref({ kind: k.id, job: f.job })}
-					selected={f.kind === k.id}
-				/>
-			{/each}
-		</ChipRow>
-	{/snippet}
-
 	<FilterBar
 		label="Search and filter the library"
 		bind:q
 		searchLabel="Search the library"
 		placeholder="Search the library"
-		filters={phone.narrow ? [kindGroup, ...jobFilter] : jobFilter}
+		filters={[kindGroup, ...jobFilter]}
 		clearHref={f.kind !== 'all' || f.job ? libraryHref({}) : undefined}
 		tour="library-filters"
-		lead={phone.narrow ? undefined : kindRow}
 	/>
 
 	<div class="stack">
