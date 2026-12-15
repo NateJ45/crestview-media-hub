@@ -197,12 +197,7 @@
 				</div>
 			{/if}
 
-			<SettingsGroup
-				id="profile"
-				title="Your picture"
-				help="A photo or a drawn one, beside your name on the team pages. It saves as soon as you choose it."
-				pad="body"
-			>
+			<SettingsGroup id="profile" title="Your picture" pad="body">
 				<PictureEditor
 					name={profile.displayName || profile.rota}
 					face={profile.face}
@@ -224,12 +219,7 @@
 					after: afterSave
 				}}
 			>
-				<SettingsGroup
-					id="about"
-					title="About you"
-					help="Your name and a few words for the team. All of it is optional."
-					pad="body"
-				>
+				<SettingsGroup id="about" title="About you" pad="body">
 					<div class="fields">
 						{#if profile.textHidden}
 							<p class="note-bad" role="status">
