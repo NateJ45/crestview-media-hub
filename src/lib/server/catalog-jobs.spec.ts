@@ -80,10 +80,16 @@ describe('the job catalogue', () => {
 		).toMatchObject({ ok: false, reason: 'stale' });
 	});
 
-	it('keeps a first job’s colour and icon, and stops and brings it back like any other', async () => {
+	it('lets a first job take a palette colour and icon, keeps its whole-day rule, and stops it', async () => {
 		const db = memoryD1();
 		await save(db, 'sound', { name: 'Audio', hue: 'pp', icon: 'music' });
-		expect(await jobOf(db, 'sound')).toMatchObject({ hue: 'sound', icon: 'mic' });
+		expect(await jobOf(db, 'sound')).toMatchObject({ hue: 'pp', icon: 'music', dayWide: false });
+		await save(db, 'photo', { name: 'Photo', hue: 'video', icon: 'image', dayWide: false });
+		expect(await jobOf(db, 'photo')).toMatchObject({ hue: 'video', icon: 'image', dayWide: true });
+		// Only the team's own palette: never another team's colour, red, green or a hex value.
+		for (const hue of ['photo', 'red', 'green', '#ff0000'])
+			expect(await save(db, 'camera', { name: 'Camera', hue })).toEqual(invalid('colour'));
+		expect(await save(db, 'camera', { name: 'Camera', icon: 'skull' })).toEqual(invalid('icon'));
 		expect(
 			await run(db, { action: 'retireJob', by: 'Sam', team: 'av', key: 'sound', retired: true })
 		).toMatchObject({ ok: true });

@@ -17,7 +17,14 @@
 // width, height and alt, and sits beside a word; no tracking pixel, no script, no outside font
 // but Geist from Google Fonts (Helvetica or Arial when a mail app will not load it). Every builder
 // is pure and escapes what it is given.
-import { serviceName, jobName } from '#lib/catalog.js';
+import {
+	DEFAULT_JOBS,
+	FIRST_JOB_STEM,
+	jobName,
+	serviceName,
+	stemHue,
+	stemIcon
+} from '#lib/catalog.js';
 import type { MyJob } from './team-sundays.js';
 import { withAmPm } from '#lib/team.js';
 
@@ -362,7 +369,7 @@ export interface GridJob {
 	role: string;
 	/** 'Traditional', 'Contemporary' or 'Both services'. */
 	service: string;
-	/** The job badge's colour key (static/email/job-<tone>.png). */
+	/** The job badge's colour key (static/email/job-<tone>.png, or what `jobBadge` picks). */
 	tone: string;
 	who: string;
 	/** This is the reader's own job. */
@@ -372,6 +379,18 @@ export interface GridJob {
 export interface GridDay {
 	date: string;
 	jobs: GridJob[];
+}
+
+/**
+ * The badge picture for a job's tone: `job-<tone>` while its first job wears its own colour and
+ * icon, else `job-<colour>-<icon>` for what a leader picked (scripts/email-icons.mjs draws both).
+ */
+export function jobBadge(tone: string): string {
+	const first = DEFAULT_JOBS.find((j) => FIRST_JOB_STEM[j.key] === tone);
+	const hue = stemHue(tone);
+	const icon = stemIcon(tone);
+	if (!first || !icon || (hue === tone && icon === first.icon)) return `job-${tone}`;
+	return `job-${hue}-${icon}`;
 }
 
 const initial = (who: string) => oneLine(who).slice(0, 1).toUpperCase();
@@ -394,7 +413,7 @@ export function rotaGrid(days: GridDay[], origin?: string): MailBlock {
 				? circle(esc(initial(j.who)), C.blue, C.blue, '#ffffff')
 				: circle(esc(initial(j.who)), C.card, C.edge, C.navy, 'k-card k-ink');
 		const icon = origin
-			? `<img src="${esc(origin)}/email/job-${esc(j.tone)}.png" width="14" height="14" alt="" style="display:inline-block;vertical-align:-2px;margin-right:5px;border:0;width:14px;height:14px;">`
+			? `<img src="${esc(origin)}/email/${esc(jobBadge(j.tone))}.png" width="14" height="14" alt="" style="display:inline-block;vertical-align:-2px;margin-right:5px;border:0;width:14px;height:14px;">`
 			: '';
 		const name = open ? 'Open' : j.mine ? 'You' : esc(oneLine(j.who));
 		return `<table ${TABLE} width="100%"><tr><td width="38" valign="middle" style="width:38px;">${avatar}</td><td valign="middle"><div class="${open ? 'k-ink3' : 'k-ink'}" style="font-family:${FONT};font-size:15px;line-height:19px;font-weight:700;color:${open ? C.ink3 : C.ink};">${name}</div><div class="k-ink2" style="font-family:${FONT};font-size:12px;line-height:17px;color:${C.ink2};">${icon}${esc(j.role)}</div></td></tr></table>`;
