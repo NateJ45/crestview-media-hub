@@ -307,19 +307,31 @@ function timeMinutes(words: string): number {
  * Makes the band's services for a coming date when none exist yet, so the Band card counts the
  * same seats for every viewer. Before this only a leader opening the band desk made them, and a
  * date nobody had opened showed a Band card of a different size (or none) depending on who had
- * looked first. Idempotent (`ensureBandServices`), once per request, and only for a date that is
- * not past.
+ * looked first.
+ *
+ * A load that writes must be safe, so: it runs only for a signed-in team member looking at their
+ * own view (never a guest off the rota, never a guardian looking at a child's hub), never for a
+ * past day, never with the band rota switch off, and at most once per request
+ * (`oncePerRequest`). Two people opening the page at once cannot double the places:
+ * `ensureBandServices` only inserts with `INSERT OR IGNORE` against the unique service key and the
+ * unique (service, position, seat) index, so the second run finds them made.
  */
-export async function ensureBandDay(db: D1Database, date: string, today: string): Promise<void> {
-	if (date < today || !bandOn(await getHubSettings(db))) return;
-	const n = await db
-		.prepare('SELECT COUNT(*) AS c FROM band_services WHERE date = ?1 AND archived_at IS NULL')
-		.bind(date)
-		.first<{ c: number }>();
-	if (n?.c) return;
-	await oncePerRequest(`band-day:${date}`, () =>
-		ensureBandServices(db, date, date, 'Service page')
-	);
+export async function ensureBandDay(
+	db: D1Database,
+	date: string,
+	today: string,
+	viewer: Pick<ServiceViewer, 'person' | 'acting'>
+): Promise<void> {
+	if (date < today || viewer.acting || isGuestKey(viewer.person)) return;
+	await oncePerRequest(`band-day:${date}`, async () => {
+		if (!bandOn(await getHubSettings(db))) return;
+		const n = await db
+			.prepare('SELECT COUNT(*) AS c FROM band_services WHERE date = ?1 AND archived_at IS NULL')
+			.bind(date)
+			.first<{ c: number }>();
+		if (n?.c) return;
+		await ensureBandServices(db, date, date, 'Service page');
+	});
 }
 
 /** Everything the People tab and the header's You chip need, read together. */

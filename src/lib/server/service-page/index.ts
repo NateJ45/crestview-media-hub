@@ -66,7 +66,7 @@ export async function loadServicePage(
 	const team = PAGE_TEAM_IDS.find((t) => yourTeams(roles, []).has(t)) ?? null;
 	const day: ServiceDay = { date, today, rows, team };
 	// The band's services for the date exist for everyone, not only after a leader opens the desk.
-	await ensureBandDay(db, date, today);
+	await ensureBandDay(db, date, today, viewer);
 	// Your part reads the person's own rows beside everything else and never holds the page up.
 	const yours = streamed(() => loadYourPart(db, viewer, day, opts), null);
 	const [peopleRead, series, order, times, files] = await Promise.all([

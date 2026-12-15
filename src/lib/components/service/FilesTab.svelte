@@ -381,7 +381,7 @@
 		letter-spacing: var(--track-head);
 	}
 	h3 {
-		margin: var(--s-3) 0 0;
+		margin: var(--s-4) 0 0;
 		padding-inline: var(--s-3);
 		color: var(--ink2);
 		font-size: var(--t-sm);
@@ -418,6 +418,11 @@
 		padding: var(--s-1) var(--s-3);
 		color: inherit;
 		text-decoration: none;
+	}
+	/* A row that opens something reads as a link (accent, regular); a value stays bold. */
+	a.file .val {
+		color: var(--acc);
+		font-weight: var(--w-regular);
 	}
 	a.file:hover .val {
 		text-decoration: underline;
