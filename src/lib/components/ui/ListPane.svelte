@@ -50,6 +50,7 @@
 		filters = [],
 		layout = 'rows',
 		noun = 'item',
+		stepsOnPhone = true,
 		children
 	}: {
 		/** What the list is ("People on the rota"); the pane's heading. */
@@ -65,6 +66,8 @@
 		layout?: 'rows' | 'grid';
 		/** Said in the Previous / Next bar ("person", "picture"). */
 		noun?: string;
+		/** false: a phone gets no previous and next bar (the record's back link is the one control). */
+		stepsOnPhone?: boolean;
 		children: Snippet;
 	} = $props();
 
@@ -248,7 +251,12 @@
 		</section>
 		<div class="detail">
 			{#if prev || next}
-				<div class="stepper" role="group" aria-label="Step through {label.toLowerCase()}">
+				<div
+					class="stepper"
+					class:wide={!stepsOnPhone}
+					role="group"
+					aria-label="Step through {label.toLowerCase()}"
+				>
 					{#if prev}
 						<a class="stp press" href={prev.href} rel="prev">
 							<Icon name="chevron" size={18} />
@@ -555,6 +563,11 @@
 		.tile,
 		.stp {
 			transition: none;
+		}
+	}
+	@media (max-width: 719.98px) {
+		.stepper.wide {
+			display: none;
 		}
 	}
 </style>

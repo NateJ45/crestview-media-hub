@@ -28,7 +28,8 @@
 		menu,
 		phoneMenu,
 		phoneLede = true,
-		sem
+		sem,
+		noTeam = false
 	}: {
 		/** One short line of state under the title. */
 		status?: string;
@@ -55,6 +56,8 @@
 		phoneLede?: boolean;
 		/** PageHeader: the tile's key; `null` when the header carries a person's avatar instead. */
 		sem?: string | null;
+		/** A record's page leaves the team line off (the list it belongs to already says it). */
+		noTeam?: boolean;
 	} = $props();
 
 	const current = $derived(currentAdminPage(page.url.pathname));
@@ -99,7 +102,7 @@
 	{phoneLede}
 	sem={quiet ? null : sem}
 	meta={metaExtra}
-	team={quiet ? null : team}
+	team={quiet || noTeam ? null : team}
 />
 {#if !hideTabs && !quiet}
 	<div class="adm-tabs">
