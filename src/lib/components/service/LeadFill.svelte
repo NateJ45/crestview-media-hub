@@ -15,7 +15,8 @@
 		open = $bindable(false),
 		seat,
 		title,
-		who
+		who,
+		path
 	}: {
 		open?: boolean;
 		seat: LeadSeat | null;
@@ -23,6 +24,8 @@
 		title: string;
 		/** The first name the page shows for whoever holds the place now. */
 		who: string;
+		/** The service page the writes go to, when this is opened from another page (Many weeks). */
+		path?: string;
 	} = $props();
 
 	let busy = $state(false);
@@ -52,7 +55,7 @@
 		problem = '';
 		const was = s.person;
 		const [name, f] = fields(s, person, was);
-		const r = await postLead(name, f);
+		const r = await postLead(name, f, path);
 		busy = false;
 		if (!r.ok) {
 			problem = r.message;
@@ -65,15 +68,23 @@
 			// Undo is the same write the other way round, so it refuses if the place moved on.
 			undo: async () => {
 				const u = s.band
-					? await postLead('bandSlot', {
-							serviceKey: s.band.serviceKey,
-							positionId: s.band.positionId,
-							seat: String(s.band.seat),
-							person: was,
-							expected: person,
-							undo: '1'
-						})
-					: await postLead('slot', { id: s.rowId, slot: s.slot!, value: was, expected: person });
+					? await postLead(
+							'bandSlot',
+							{
+								serviceKey: s.band.serviceKey,
+								positionId: s.band.positionId,
+								seat: String(s.band.seat),
+								person: was,
+								expected: person,
+								undo: '1'
+							},
+							path
+						)
+					: await postLead(
+							'slot',
+							{ id: s.rowId, slot: s.slot!, value: was, expected: person },
+							path
+						);
 				if (!u.ok) throw new Error(u.message);
 			}
 		});
@@ -82,7 +93,7 @@
 	async function ask(s: LeadSeat, person: string) {
 		busy = true;
 		problem = '';
-		const r = await postLead('ask', { id: s.rowId, slot: s.slot!, person });
+		const r = await postLead('ask', { id: s.rowId, slot: s.slot!, person }, path);
 		busy = false;
 		if (!r.ok) problem = r.message;
 		else {
@@ -95,7 +106,7 @@
 		if (!s.ask) return;
 		busy = true;
 		problem = '';
-		const r = await postLead('withdraw', { request: s.ask.id, key: s.key });
+		const r = await postLead('withdraw', { request: s.ask.id, key: s.key }, path);
 		busy = false;
 		if (!r.ok) problem = r.message;
 		else open = false;

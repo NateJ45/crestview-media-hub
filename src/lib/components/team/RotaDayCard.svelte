@@ -7,8 +7,10 @@
 	import { orderedServiceIds, serviceName } from '#lib/catalog.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { dayDate } from '#lib/team.js';
+	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import {
 		Badge,
+		Button,
 		Card,
 		FootLink,
 		JobCell,
@@ -25,7 +27,8 @@
 		past = false,
 		profileHref,
 		jobHref,
-		dateHref
+		dateHref,
+		onplaces
 	}: {
 		day: RotaDay;
 		/** The reader's rota name. */
@@ -37,6 +40,8 @@
 		jobHref?: (tone: string) => string;
 		/** The day's service page (`/my/schedule/<date>`). */
 		dateHref?: string;
+		/** A leader who may change this date's places: opens them in a sheet (Many weeks). */
+		onplaces?: () => void;
 	} = $props();
 
 	// The jobs grouped by service, then the whole-day ones; empty groups are left out.
@@ -89,7 +94,16 @@
 			{#if day.note}<span>{day.note}</span>{/if}
 		</p>
 	{/if}
-	<div class="services">
+	<div
+		class="services"
+		use:contextMenu={() =>
+			onplaces && !past
+				? {
+						label: dayDate(day.date),
+						groups: [[{ label: 'Fill or change places', icon: 'edit', onselect: onplaces }]]
+					}
+				: null}
+	>
 		{#each groups as g (g.service)}
 			<section>
 				{#if !oneOff}<h4 class="fine">{serviceName(g.service)}</h4>{/if}
@@ -124,6 +138,13 @@
 				</span>{/if}
 		</p>
 	{/if}
+	{#if onplaces && !past}
+		<p class="edit">
+			<Button variant="quiet" size="sm" icon="edit" onclick={onplaces}>
+				Fill or change places
+			</Button>
+		</p>
+	{/if}
 	{#if dateHref}
 		<FootLink href={dateHref} label="Open this service" />
 	{/if}
@@ -155,6 +176,9 @@
 		min-width: 0;
 	}
 	h4 {
+		margin: 0;
+	}
+	.edit {
 		margin: 0;
 	}
 </style>
