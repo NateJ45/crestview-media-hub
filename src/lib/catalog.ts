@@ -127,6 +127,20 @@ export const DEFAULT_JOBS: readonly Job[] = [
 	job('video', 'creative', 'Video', 'video', 'video', 30, true)
 ];
 
+/**
+ * A Worship team job: a seat in the band (step 9). Its key is the band position's id, so seats,
+ * skills and history point at it. It has no colour, arrival time or place on the Sunday rota.
+ */
+export interface BandJob {
+	key: string;
+	name: string;
+	/** What the band needs to know about it: `lead`, `voice` or `instrument`. */
+	part: string;
+	sort: number;
+	retired: boolean;
+	version: number;
+}
+
 /** How many people a service type needs on one job. No row, or 0: not on this type. */
 export interface TypeJob {
 	type: ServiceKey;
@@ -186,8 +200,13 @@ export interface Catalog {
 	/** In the leaders' order, retired ones included (old rows still name them). */
 	places: Place[];
 	types: ServiceType[];
-	/** Every team's jobs in their leaders' order, retired ones included. */
+	/** The AV and Creative jobs in their leaders' order, retired ones included. */
 	jobs: Job[];
+	/**
+	 * The Worship team's jobs (the band's seats), kept apart so nothing that fills the Sunday rota
+	 * from `jobs` can ever open a seat for one.
+	 */
+	bandJobs?: BandJob[];
 	/** What each service type needs, as it stands after every change. */
 	typeJobs: TypeJob[];
 	/** Changes that start on a date, and the dates with a time or place of their own. */

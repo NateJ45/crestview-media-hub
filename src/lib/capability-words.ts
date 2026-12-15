@@ -183,6 +183,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'services.read': { area: 'Running the rota', words: 'See the services and places' },
 	'jobs.av': { area: 'Running the rota', words: "Change the AV Team's job list" },
 	'jobs.creative': { area: 'Running the rota', words: "Change the Creative team's job list" },
+	'jobs.worship': { area: 'Running the rota', words: "Change the Worship team's job list" },
 	'services.edit': {
 		area: 'Running the rota',
 		words: 'Keep places, service names and livestream, and add special services'
@@ -306,6 +307,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'services.edit': { sees: ['services and places'], group: 'setup', quiet: true },
 	'jobs.av': { sees: ['the job lists'], group: 'setup', quiet: true },
 	'jobs.creative': { sees: ['the job lists'], group: 'setup', quiet: true },
+	'jobs.worship': { sees: ['the job lists'], group: 'setup', quiet: true },
 	'enquiries.read': {
 		sees: ['sign-up enquiries'],
 		group: 'people',

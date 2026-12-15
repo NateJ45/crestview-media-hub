@@ -1,5 +1,6 @@
 // Rota setup > Jobs: each team's job list (the job catalogue). Every team's leaders may read it;
-// each team's leaders change their own (jobs.av, jobs.creative). The lists come with the layout.
+// each team's leaders change their own (jobs.av, jobs.creative, jobs.worship). The lists come with
+// the layout.
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { onSundayRota } from '#lib/catalog.js';
@@ -12,7 +13,11 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'services.read', url);
-	const mine = { av: can(locals.roles, 'jobs.av'), creative: can(locals.roles, 'jobs.creative') };
+	const mine = {
+		av: can(locals.roles, 'jobs.av'),
+		creative: can(locals.roles, 'jobs.creative'),
+		worship: can(locals.roles, 'jobs.worship')
+	};
 	const [people, rows] =
 		mine.av || mine.creative
 			? await Promise.all([
@@ -35,9 +40,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			.filter((p) => (p.status === 'On rota' || p.creativeRota) && p.full)
 			.map((p) => p.full)
 			.sort(),
-		mine,
-		/** The band's seats are edited in Band setup. */
-		canBand: can(locals.roles, 'worship.desk')
+		mine
 	};
 };
 

@@ -20,6 +20,7 @@
 	} from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import JobMarksSheet from '#lib/components/admin/JobMarksSheet.svelte';
+	import BandJobs from '#lib/components/admin/BandJobs.svelte';
 	import {
 		JOB_ICON_CHOICES,
 		TEAM_HUES,
@@ -35,7 +36,6 @@
 	let {
 		catalog,
 		mine,
-		canBand,
 		flash,
 		people,
 		marks,
@@ -43,8 +43,7 @@
 	}: {
 		catalog: Catalog;
 		/** Which teams' lists this person may change. */
-		mine: Record<Team, boolean>;
-		canBand: boolean;
+		mine: Record<Team | 'worship', boolean>;
 		/** Full names of the people on rota, and each new job's marks by job key. */
 		people: string[];
 		marks: Record<string, Record<string, string>>;
@@ -67,6 +66,7 @@
 	const MINUTES = [0, 15, 30, 45, 60, 75, 90];
 
 	// Your own team first.
+	const bandFirst = $derived(mine.worship && !mine.av && !mine.creative);
 	const teams = $derived(
 		(['av', 'creative'] as const).toSorted((a, b) => Number(mine[b]) - Number(mine[a]))
 	);
@@ -191,6 +191,9 @@
 </form>
 
 <div class="dash">
+	{#if bandFirst}
+		<div class="s-6 m-12"><BandJobs jobs={catalog.bandJobs ?? []} mine={mine.worship} /></div>
+	{/if}
 	{#each teams as team (team)}
 		<div class="s-6 m-12">
 			<SettingsGroup
@@ -264,10 +267,9 @@
 			</SettingsGroup>
 		</div>
 	{/each}
-	<p class="quiet s-12">
-		The band's seats are kept with the band.
-		{#if canBand}<a href="/admin/worship/band/setup">Change them in Band setup</a>.{/if}
-	</p>
+	{#if !bandFirst}
+		<div class="s-6 m-12"><BandJobs jobs={catalog.bandJobs ?? []} mine={mine.worship} /></div>
+	{/if}
 </div>
 
 <Sheet

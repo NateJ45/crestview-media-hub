@@ -105,11 +105,15 @@ export const rosterActions = (deps: (rota: string) => RosterDeps) => ({
 });
 
 /** Rota setup > Jobs: the capability is the team's own, and the write checks the job is theirs. */
+/** The capability to change a team's job list. Anything unknown asks for the AV one. */
+const jobsCap = (team: string) =>
+	team === 'creative' ? 'jobs.creative' : team === 'worship' ? 'jobs.worship' : 'jobs.av';
+
 export const jobActions = (deps: (rota: string) => RosterDeps) => ({
 	job: async ({ request, locals, url }: ActionEvent) => {
 		const form = await request.formData();
 		const team = String(form.get('team') ?? '');
-		const { rota } = requireCan(locals, team === 'creative' ? 'jobs.creative' : 'jobs.av', url);
+		const { rota } = requireCan(locals, jobsCap(team), url);
 		const outcome = await runJob(form, rota, deps(rota));
 		if (!outcome.ok) {
 			const { status, ...data } = outcome;

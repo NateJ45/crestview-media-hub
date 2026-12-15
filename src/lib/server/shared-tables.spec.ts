@@ -18,7 +18,12 @@ describe('shared tables', () => {
 		const db = memoryD1();
 		db.raw.exec(bumpSql('documents', 'people').join('\n'));
 		db.raw.exec(bumpSql('documents').join('\n'));
-		const rows = db.raw.prepare('SELECT name, v FROM data_version ORDER BY name').all();
+		const rows = db.raw
+			// Only the two tables bumped here: a migration may stamp others (0230 stamps jobs).
+			.prepare(
+				"SELECT name, v FROM data_version WHERE name IN ('documents', 'people') ORDER BY name"
+			)
+			.all();
 		expect(rows).toEqual([
 			{ name: 'documents', v: 2 },
 			{ name: 'people', v: 1 }

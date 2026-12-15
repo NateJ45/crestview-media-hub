@@ -266,6 +266,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'requests.send'
 		],
 		'worship:lead': [
+			'jobs.worship',
 			'services.edit',
 			'services.read',
 			'todos.read',

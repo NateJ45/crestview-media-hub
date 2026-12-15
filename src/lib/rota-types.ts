@@ -410,6 +410,8 @@ export type Action =
 			by: string;
 			team: string;
 			name: string;
+			/** A band job only: `lead`, `voice` or `instrument`. */
+			part?: string;
 			hue?: string;
 			icon?: string;
 			arriveMinutes?: number;
@@ -423,6 +425,7 @@ export type Action =
 			key: string;
 			version: number;
 			name: string;
+			part?: string;
 			hue?: string;
 			icon?: string;
 			arriveMinutes?: number;
