@@ -88,7 +88,8 @@ describe('checkServiceItems', () => {
 		bad({ notes: { av: 'x'.repeat(L.note + 1) } }, 'note_av');
 		bad({ cues: { sound: 'x'.repeat(L.cue + 1) } }, 'cue_sound');
 		bad({ songKey: 'H' }, 'songKey');
-		bad({ songId: 'abc' }, 'songId');
+		bad({ songId: 'not a song!' }, 'songId');
+		bad({ songId: 42 }, 'songId');
 	});
 
 	it('accepts the edges: 80 characters, 7200 seconds, a minor key', () => {
