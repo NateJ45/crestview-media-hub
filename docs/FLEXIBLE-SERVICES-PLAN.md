@@ -1,6 +1,6 @@
 # Plan: services, jobs and places are data leaders change
 
-**Status: agreed 2026-12-14; steps 1 to 7 and the first half of step 8 (events use the job lists and places) shipped 2026-12-14.** Each step updates this line when it ships.
+**Status: agreed 2026-12-14; steps 1 to 8 shipped 2026-12-14.** Each step updates this line when it ships.
 
 ## 1. The idea in plain words
 
@@ -178,6 +178,8 @@ team's list in Rota setup (a hub-added job included), its place is a saved one o
 new event can start from a service, an earlier event or blank (docs/REFERENCE.md "Events rota",
 migration 0229, additions only). An event still belongs to one team; part 2 shares it between the
 teams whose jobs are on it (decision 3).
+
+**Step 8 part 2 (2026-12-14): an event is shared between teams.** It shows on the rota of every team with a job on it; any leader edits its name, day, time, place and notes, and each team's leaders keep and fill their own jobs. No migration: a role's team comes from its job.
 
 ## 5. Decisions (Nathan, 2026-12-14)
 

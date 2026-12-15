@@ -304,7 +304,7 @@ export async function needsItems(
 					clips,
 					orderAlerts,
 					interests,
-					events: events.filter((e) => eventDesk(e.team) === 'av'),
+					events: events.filter((e) => e.teams.some((t) => eventDesk(t) === 'av')),
 					requests,
 					back,
 					licences: licences.map((l) => ({

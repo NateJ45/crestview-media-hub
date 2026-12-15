@@ -13,13 +13,21 @@ import { requireCan } from '#lib/server/guards.js';
 import { youthAccountOn } from '#lib/server/hub-settings.js';
 import {
 	PLACE_WORDS,
-	eventTeam,
+	getEvent,
 	giveBack,
 	listEvents,
 	takePlace,
 	trainedJobs
 } from '#lib/server/events.js';
-import { eventViews, mayManageEvent, readableTeams, type HubEvent } from '#lib/events.js';
+import {
+	eventViews,
+	mayEditEvent,
+	onTeams,
+	readableTeams,
+	roleTeam,
+	teamsWords,
+	type HubEvent
+} from '#lib/events.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const first = (n: string) => n.trim().split(/\s+/)[0] ?? n;
@@ -33,10 +41,12 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const rota = canTake ? (locals.rota ?? '') : '';
 	// One step: the list chains onto the youth setting it needs, and the band guests onto the
 	// list (read only when a guest holds a place), beside the reads that need neither.
-	const allP = youthAccountOn(env.DB).then((youthOn) =>
+	const youthP = youthAccountOn(env.DB);
+	const allP = youthP.then((youthOn) =>
 		listEvents(env.DB, { teams: readableTeams(locals.roles, youthOn) })
 	);
-	const [all, trained, guests, chat] = await Promise.all([
+	const [youthOn, all, trained, guests, chat] = await Promise.all([
+		youthP,
 		allP,
 		trainedJobs(env.DB, rota),
 		// A worship band member off the rota holds a place by key; shown by first name only.
@@ -50,10 +60,13 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		chatAvailable(env.DB, viewerOf(locals))
 	]);
 	const v = eventViews(all, rota, today);
+	// A shared event's roles are each their own team's: a place is taken on your own teams'.
+	const teams = readableTeams(locals.roles, youthOn);
 	// First names only for the people who hold a place; the full rota name stays on the server.
 	const view = (e: HubEvent) => ({
 		id: e.id,
 		team: e.team,
+		teamWords: teamsWords(e),
 		title: e.title,
 		date: e.date,
 		start: e.start,
@@ -61,12 +74,13 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		place: e.place,
 		notes: e.notes,
 		status: e.status,
-		canManage: mayManageEvent(locals.roles, e.team),
+		canManage: mayEditEvent(locals.roles, e.team),
 		roles: e.roles.map((r) => ({
 			id: r.id,
 			name: r.name,
 			needs: r.needs,
 			jobKey: r.jobKey,
+			join: teams.includes(roleTeam(e.team, r.jobKey)),
 			places: r.places.map((p) => ({
 				who: placeName(p.person, guests, first),
 				mine: !!rota && p.person === rota
@@ -87,10 +101,14 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	};
 };
 
-/** The event's team must be one this person reads; otherwise it is "not on the list". */
-async function readable(locals: App.Locals, id: string): Promise<boolean> {
-	const team = await eventTeam(env.DB, id);
-	return !!team && readableTeams(locals.roles, await youthAccountOn(env.DB)).includes(team);
+/**
+ * The event, when this person reads one of the teams on it, and the teams they read; otherwise it
+ * is "not on the list".
+ */
+async function readable(locals: App.Locals, id: string) {
+	const [event, youthOn] = await Promise.all([getEvent(env.DB, id), youthAccountOn(env.DB)]);
+	const teams = readableTeams(locals.roles, youthOn);
+	return event && onTeams(event, teams) ? { event, teams } : null;
 }
 
 export const actions: Actions = {
@@ -98,8 +116,13 @@ export const actions: Actions = {
 		requireCan(locals, 'events.read', url);
 		const { rota } = requireCan(locals, 'team.enter', url);
 		const id = url.searchParams.get('id') ?? '';
-		if (!(await readable(locals, id))) return fail(404, { id, message: PLACE_WORDS.missing });
+		const found = await readable(locals, id);
+		if (!found) return fail(404, { id, message: PLACE_WORDS.missing });
 		const role = String((await request.formData()).get('role') ?? '');
+		// Another team's role on a shared event is not theirs to take.
+		const picked = found.event.roles.find((r) => r.id === role);
+		if (picked && !found.teams.includes(roleTeam(found.event.team, picked.jobKey)))
+			return fail(403, { id, message: PLACE_WORDS.team });
 		const r = await takePlace(env.DB, id, role, rota, todayIso());
 		if (!r.ok) return fail(400, { id, message: PLACE_WORDS[r.reason] });
 		return { id, done: 'taken' as const };

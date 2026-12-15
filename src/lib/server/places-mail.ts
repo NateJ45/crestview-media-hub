@@ -23,7 +23,7 @@ import { coordinatorList } from '#lib/content/involved.js';
 import { getMeta } from './db.js';
 import { can } from '#lib/capabilities.js';
 import { firstName } from './email-kit.js';
-import { readableTeams } from '#lib/events.js';
+import { readableTeams, roleTeam } from '#lib/events.js';
 import { dueNow } from '#lib/email-controls.js';
 import { churchTime } from '#lib/push-rules.js';
 import { addDays } from './db.js';
@@ -295,7 +295,11 @@ async function events(run: Run, env: PlacesEnv): Promise<number> {
 	for (const p of await roles(run, env)) {
 		const teams = readableTeams(p.roles, false);
 		for (const n of news) {
-			if (!teams.includes(n.e.team)) continue;
+			// An open place on one of their own teams' roles (a shared event has several teams).
+			const open = n.e.roles.some(
+				(r) => r.places.length < r.needs && teams.includes(roleTeam(n.e.team, r.jobKey))
+			);
+			if (!open) continue;
 			if (stopKey(n.by) === stopKey(p.rota)) continue;
 			if (n.e.roles.some((r) => r.places.some((x) => stopKey(x.person) === stopKey(p.rota))))
 				continue;

@@ -157,11 +157,11 @@ import {
 } from '#lib/chat-poll.js';
 import { firstLink, isPreviewId, previewThumbUrl, videoOf } from '#lib/chat-preview.js';
 import { placesFor } from '#lib/hub-places.js';
-import { readableTeams, eventTimeWords, type HubEvent } from '#lib/events.js';
+import { eventTimeWords, onTeams, readableTeams, type HubEvent } from '#lib/events.js';
 import { jobsFor, type Shoot } from '#lib/shoots.js';
 import { dayDate } from '#lib/team.js';
 import { isGuestKey } from '#lib/worship-access.js';
-import { getEvent, listEvents, takePlace } from './events.js';
+import { eventRoleJobs, getEvent, listEvents, takePlace } from './events.js';
 import { claimShoot, getShoot, listShoots } from './shoots.js';
 import { transcribe } from './captions.js';
 import type { AiBinding } from './worship-ai.js';
@@ -302,7 +302,8 @@ async function threadAccess(
 		.first<{ team: string; draft: number; status: string }>();
 	if (!e) return { ok: false, reason: 'missing' };
 	const team = e.team as Parameters<typeof mayReadEventThread>[1]['team'];
-	if (!mayReadEventThread(v.roles, { team, draft: !!e.draft }, youthOn))
+	const roles = (await eventRoleJobs(db, [id])).get(id) ?? [];
+	if (!mayReadEventThread(v.roles, { team, draft: !!e.draft, roles }, youthOn))
 		return { ok: false, reason: 'forbidden' };
 	return { ok: true, open: e.status !== 'archived' };
 }
@@ -885,9 +886,15 @@ export async function listRooms(
 	}
 	if (gate.hub && !shelf.includes('event')) {
 		// One room per published event the person may read (its thread), never a draft.
-		for (const e of await upcomingEvents(db, todayIso(now))) {
+		const coming = await upcomingEvents(db, todayIso(now));
+		const jobs = await eventRoleJobs(
+			db,
+			coming.map((e) => e.id)
+		);
+		for (const e of coming) {
 			const team = e.team as Parameters<typeof mayReadEventThread>[1]['team'];
-			if (!mayReadEventThread(v.roles, { team, draft: false }, gate.youthOn)) continue;
+			const roles = jobs.get(e.id) ?? [];
+			if (!mayReadEventThread(v.roles, { team, draft: false, roles }, gate.youthOn)) continue;
 			const id = threadRoomId('event', e.id);
 			labels.set(id, e.title.slice(0, 40));
 			shown.push({
@@ -3680,7 +3687,7 @@ async function cardSubject(
 		const event = await getEvent(db, id);
 		if (!event || event.draft) return null;
 		const youthOn = await youthAccountOn(db).catch(() => false);
-		return readableTeams(v.roles, youthOn).includes(event.team) ? { kind, event } : null;
+		return onTeams(event, readableTeams(v.roles, youthOn)) ? { kind, event } : null;
 	}
 	if (!can(v.roles, 'shoots.read')) return null;
 	const shoot = await getShoot(db, id);
@@ -3706,7 +3713,7 @@ export async function cardChoices(
 		const youthOn = await youthAccountOn(db).catch(() => false);
 		const teams = readableTeams(v.roles, youthOn);
 		for (const e of await listEvents(db, { from: today }))
-			if (!e.draft && e.status === 'open' && e.date >= today && teams.includes(e.team))
+			if (!e.draft && e.status === 'open' && e.date >= today && onTeams(e, teams))
 				out.push({
 					kind: 'event',
 					id: e.id,
@@ -4758,6 +4765,7 @@ async function readableAmong(
 					.then((r) => new Map(r.results.map((x) => [x.id, x])))
 			: new Map<string, { id: string; team: string; draft: number; status: string }>()
 	]);
+	const eventJobs = await eventRoleJobs(db, eventIds);
 	for (const r of rooms) {
 		let a: RoomAccess = no('missing');
 		if (!isRoomId(r.id)) continue;
@@ -4771,7 +4779,8 @@ async function readableAmong(
 			} else {
 				const e = events.get(id);
 				const team = e?.team as Parameters<typeof mayReadEventThread>[1]['team'];
-				if (e && mayReadEventThread(v.roles, { team, draft: !!e.draft }, gate.youthOn))
+				const roles = eventJobs.get(id) ?? [];
+				if (e && mayReadEventThread(v.roles, { team, draft: !!e.draft, roles }, gate.youthOn))
 					open = e.status !== 'archived';
 			}
 			if (open !== null)

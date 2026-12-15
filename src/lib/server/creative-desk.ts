@@ -164,7 +164,7 @@ export async function creativeDesk(
 		shoots,
 		requests,
 		events: events
-			.filter((e) => eventDesk(e.team) === 'creative')
+			.filter((e) => e.teams.some((t) => eventDesk(t) === 'creative'))
 			.map((e) => ({ ...e, day: day(e.date) })),
 		prep: prep.map((p) => ({ ...p, day: day(p.sunday) })),
 		feedback,
