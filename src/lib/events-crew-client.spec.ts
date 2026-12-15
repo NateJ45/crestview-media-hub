@@ -6,11 +6,12 @@ import { readFileSync } from 'node:fs';
 // own guarded actions, never a new writer.
 describe('events list controls', () => {
 	const page = readFileSync('src/routes/(admin)/admin/events/+page.svelte', 'utf8');
-	it('declares the actions column and the crew cell with its pickers', () => {
+	it('declares the actions column with Crew and a More menu, and no pickers inside the row', () => {
 		expect(page).toMatch(/type: 'actions'/);
 		expect(page).toContain('{#snippet actions(');
-		expect(page).toContain('<RowSelect');
-		expect(page).toContain('Put someone on');
+		expect(page).not.toContain('<RowSelect');
+		expect(page).toContain('Crew for {r.ev.title}');
+		expect(page).toContain('More for {r.ev.title}');
 	});
 	it('the client posts only to the existing event actions', () => {
 		const src = readFileSync('src/lib/events-crew-client.ts', 'utf8');
