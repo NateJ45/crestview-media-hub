@@ -61,7 +61,7 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		/* One shrinkable column: a long title ellipses instead of pushing its word off a phone. */
+		/* One shrinkable column: a long title wraps instead of pushing its word off a phone. */
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--s-4);
 	}
@@ -92,9 +92,6 @@
 	.t {
 		flex: 1;
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 	.w {
 		font-size: var(--t-sm);

@@ -1,16 +1,15 @@
 <script lang="ts">
 	// One shelf of the Academy Library (DESIGN.md "Library"): a job (or "For everyone") with its
-	// courses as cards, easiest first, then ONE panel of up to three columns under small heads:
-	// practice, guides to learn from, and guides that fix things. A shelf with one list lays its
-	// rows out in columns, so it never becomes a thin full-width list. Rows are a title only (the
-	// shelf already names the job and the head names the kind); "For everyone" keeps the jobs.
-	// Lists are capped at `cap` rows with a link to the rest; a shelf opened on its own
-	// (`?job=`) passes no cap.
+	// courses as cards, easiest first, then ONE list under them: practice, guides to learn from and
+	// guides that fix things in one run, each row saying its kind (the Planning Center resources list:
+	// one list, a word on every row, no second layer of heads). On a job's shelf the list is capped at
+	// `cap` with the shelf's own "Open shelf" link for the rest; "For everyone" shows all of it; a
+	// shelf opened on its own (`?job=`) passes no cap.
 	import CourseCard from '#lib/components/courses/CourseCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Badge, Card, ListRow } from '#lib/components/ui/index.js';
 	import { TRAINING_INFO } from '#lib/admin-info.js';
-	import { itemMeta, libraryHref, type Shelf } from '#lib/academy-library.js';
+	import { kindWord, libraryHref, type LibraryItem, type Shelf } from '#lib/academy-library.js';
 	import type { CourseProgress } from '#lib/courses.js';
 
 	type Tone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
@@ -45,34 +44,21 @@
 	);
 	const job = $derived(shelf.id === 'everyone' || shelf.id === 'worship' ? null : shelf.id);
 	const cut = <T,>(list: T[]) => (cap ? list.slice(0, cap) : list);
-	// "All 12" goes to the table of that kind for this job.
-	const more = (n: number, kind: 'guide' | 'practice') =>
-		cap && n > cap ? { href: libraryHref({ kind, job }), label: `All ${n}` } : undefined;
-	const lists = $derived(
+	// One list: practice, then guides, then fixes. A job's shelf says the kind on each row; "For
+	// everyone" keeps the jobs after it.
+	const rows = $derived([...shelf.practice, ...shelf.learn, ...shelf.fix]);
+	const rowMeta = (i: LibraryItem) =>
 		[
-			{
-				id: 'practice',
-				title: 'Practice',
-				sem: 'practice',
-				items: shelf.practice,
-				link: more(shelf.practice.length, 'practice')
-			},
-			{
-				id: 'learn',
-				title: 'Guides',
-				sem: 'guides',
-				items: shelf.learn,
-				link: more(shelf.learn.length, 'guide')
-			},
-			{
-				id: 'fix',
-				title: 'Fix it',
-				sem: 'help',
-				items: shelf.fix,
-				link: more(shelf.fix.length, 'guide')
-			}
-		].filter((l) => l.items.length)
-	);
+			kindWord(i.kind),
+			job
+				? ''
+				: i.jobs.length > 3
+					? 'Every job'
+					: i.jobs.map((j) => TRAINING_INFO[j].job).join(', '),
+			i.state
+		]
+			.filter(Boolean)
+			.join(' · ');
 	const slug = (id: string) => id.replace(/^course:/, '');
 </script>
 
@@ -119,29 +105,13 @@
 		</a>
 	{/if}
 
-	{#if lists.length}
+	{#if rows.length}
 		<Card pad="flush" label="{shelf.label}: practice and guides">
-			<div class="cols" class:solo={lists.length === 1}>
-				{#each lists as l (l.id)}
-					<div class="col">
-						<div class="colhead">
-							<h3>{l.title}</h3>
-							<span class="count">{l.items.length}</span>
-							{#if l.link}<a class="more tap-hit" href={l.link.href}>{l.link.label}</a>{/if}
-						</div>
-						<ul class="ui-list rows" data-vt-cards>
-							{#each cut(l.items) as i (i.id)}
-								<ListRow
-									title={i.title}
-									meta={job ? undefined : itemMeta(i)}
-									href={i.href}
-									size="dense"
-								/>
-							{/each}
-						</ul>
-					</div>
+			<ul class="ui-list" data-vt-cards>
+				{#each job ? cut(rows) : rows as i (i.id)}
+					<ListRow title={i.title} meta={rowMeta(i)} href={i.href} size="dense" />
 				{/each}
-			</div>
+			</ul>
 		</Card>
 	{/if}
 </section>
@@ -213,44 +183,5 @@
 		align-items: center;
 		min-height: var(--tap);
 		font-weight: var(--w-semi);
-	}
-	/* The lists: columns in one panel, a hairline between them. */
-	.cols {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-		overflow: hidden;
-	}
-	.col {
-		min-width: 0;
-		margin-inline-start: -1px;
-		border-inline-start: 1px solid var(--ln);
-	}
-	.colhead {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		min-height: var(--row-list);
-		padding: var(--s-2) var(--card-pad) 0;
-	}
-	h3 {
-		margin: 0;
-		font-size: var(--t-xs);
-		font-weight: var(--w-semi);
-		letter-spacing: var(--track-caps);
-		text-transform: uppercase;
-		color: var(--ink3);
-	}
-	.more {
-		margin-inline-start: auto;
-		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-	}
-	/* One list alone: its rows run in columns across the panel. */
-	.solo .rows {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-	}
-	.solo .rows > :global(li) {
-		border-top: 0;
 	}
 </style>
