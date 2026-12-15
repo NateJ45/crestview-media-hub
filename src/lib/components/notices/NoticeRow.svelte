@@ -159,7 +159,7 @@
 		gap: var(--s-h);
 	}
 	.title {
-		font-weight: var(--w-semi);
+		font-weight: var(--w-regular);
 		line-height: var(--lh-snug);
 		overflow: hidden;
 		display: -webkit-box;
@@ -169,7 +169,7 @@
 		overflow-wrap: anywhere;
 	}
 	.unread .title {
-		font-weight: var(--w-bold);
+		font-weight: var(--w-semi);
 	}
 	/* Two lines before it is cut: a time or a room is never lost to the answer buttons. */
 	.detail {
@@ -189,16 +189,11 @@
 		color: var(--ink3);
 		font-size: var(--t-xs);
 	}
-	.word {
-		font-weight: var(--w-semi);
-	}
 	.need {
 		color: var(--warn);
-		font-weight: var(--w-bold);
 	}
 	.new {
 		color: var(--acc);
-		font-weight: var(--w-bold);
 	}
 	.go {
 		flex: none;

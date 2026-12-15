@@ -64,7 +64,7 @@
 			<p class="sub">Messages that name you or answer yours, newest first</p>
 		</div>
 		{#if unread > 0}
-			<Button variant="secondary" size="sm" onclick={tickAll}>Mark all as read</Button>
+			<Button variant="secondary" size="sm" onclick={tickAll}>Mark {unread} as read</Button>
 		{/if}
 	</header>
 	{#if items.length}

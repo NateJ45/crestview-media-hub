@@ -1,5 +1,5 @@
 // Sunday mode (docs/TEAMS-PLAN.md "Sunday mode"): the shapes. Plain data, first names and counts
-// only, built by src/lib/server/home-sunday.ts and turned into blocks by `./blocks.ts`. Nothing
+// only, built by the retired home-sunday read and turned into blocks by `./blocks.ts`. Nothing
 // here compares a time: the phase comes from `homePhase` (src/lib/service-day.ts).
 import type { LampState } from '#lib/service-status.js';
 import type { JobTone } from '#lib/team.js';

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A section's icon on a tinted tile (Notion's page icon, drawn from our tokens, never an
+	// A section's icon, on a tinted tile only for a job's section (drawn from our tokens, never an
 	// emoji). Decorative: the section's name always sits beside it.
 	import Icon from '../Icon.svelte';
 	import type { SectionLook, SectionTone } from '#lib/wiki/sections.js';
@@ -17,14 +17,16 @@
 		info: ['var(--acc)', 'var(--accbg)'],
 		neutral: ['var(--ink2)', 'var(--sf2)']
 	};
+	// Only a job's own section keeps its tinted tile; the rest are a plain icon (the calmer hub).
+	const QUIET = new Set<SectionTone>(['info', 'neutral', 'warn']);
 	const px = $derived(size === 'sm' ? 18 : size === 'md' ? 22 : 30);
 </script>
 
 <span
 	class="si {size}"
 	aria-hidden="true"
-	style:color={COLOURS[look.tone][0]}
-	style:background={COLOURS[look.tone][1]}
+	style:color={QUIET.has(look.tone) ? 'var(--ink2)' : COLOURS[look.tone][0]}
+	style:background={QUIET.has(look.tone) ? 'transparent' : COLOURS[look.tone][1]}
 >
 	<Icon name={look.icon} size={px} />
 </span>

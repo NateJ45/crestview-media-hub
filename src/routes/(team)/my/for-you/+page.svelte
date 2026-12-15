@@ -29,7 +29,9 @@
 		allRead = false;
 	}
 	const menu = $derived<MenuItem[]>([
-		...(unread ? [{ label: 'Mark all read', icon: 'check' as const, onselect: readAll }] : []),
+		...(unread
+			? [{ label: `Mark ${unread} read`, icon: 'check' as const, onselect: readAll }]
+			: []),
 		...(can(page.data.myRoles, 'team.enter')
 			? [
 					{

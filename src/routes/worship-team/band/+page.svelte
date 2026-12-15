@@ -23,7 +23,7 @@
 <svelte:head><title>Band · My Sundays · Crestview Media &amp; Worship</title></svelte:head>
 
 <BandPage>
-	<PageHeader title="Band" lede="Your Sundays with the worship band, and the seats still open." />
+	<PageHeader title="Band" />
 	<BandTabs />
 
 	{#if form?.message}<p class="adm-meta" role="status">{form.message}</p>{/if}

@@ -477,10 +477,7 @@
 								aria-current={path.startsWith('/my/chat/settings') ? 'page' : undefined}
 							>
 								<span class="glyph" aria-hidden="true"><Icon name="sliders" size={18} /></span>
-								<span class="name two">
-									<span class="svc">Manage rooms</span>
-									<span class="when">Make a room or archive one</span>
-								</span>
+								<span class="name">Manage rooms</span>
 							</a>
 						</li>
 					{/if}
@@ -629,9 +626,9 @@
 		border: 0;
 		border-radius: var(--r-xs);
 		background: transparent;
-		color: var(--ink2);
+		color: var(--ink3);
 		font: inherit;
-		font-size: var(--t-sm);
+		font-size: var(--t-xs);
 		font-weight: var(--w-semi);
 		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
@@ -670,7 +667,7 @@
 		border-radius: var(--r-sm);
 		color: var(--ink2);
 		font-size: var(--t-base);
-		font-weight: var(--w-medium);
+		font-weight: var(--w-regular);
 		text-decoration: none;
 		transition:
 			background var(--dur-1) var(--ease-out),

@@ -109,21 +109,17 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Settings"
-		status="Changes save as you make them."
 		back={data.onRota
 			? { href: '/my', label: 'My Sundays' }
 			: { href: data.hubHome ?? '/my', label: 'Your page' }}
 	/>
 
 	<SettingsPage {sections}>
-		<SettingsGroup id="look" title="Look" help="How the hub looks on this device.">
-			<SettingRow label="Appearance" hint="Match your device, or choose light or dark.">
+		<SettingsGroup id="look" title="Look">
+			<SettingRow label="Appearance">
 				<ThemeChoice hideLabel />
 			</SettingRow>
-			<SettingRow
-				label="Text size"
-				hint="Large makes words and buttons bigger. Compact fits more on a big screen."
-			>
+			<SettingRow label="Text size">
 				<TextSizeChoice hideLabel />
 			</SettingRow>
 			{#if focus}
@@ -234,16 +230,8 @@
 			<PhoneCard push={data.push} devices={data.pushDevices} shared={data.shared} />
 		</SettingsGroup>
 
-		<SettingsGroup
-			id="phone"
-			title="Signing in"
-			help="This device, and everywhere else you are signed in."
-		>
-			<SettingRow
-				label="On your home screen"
-				hint="Opens like any other app, straight to your Sundays."
-				stack
-			>
+		<SettingsGroup id="phone" title="Signing in">
+			<SettingRow label="On your home screen" stack>
 				<InstallSteps />
 			</SettingRow>
 			<PasskeyRow ids={data.passkeys} shared={data.shared} />
@@ -275,13 +263,7 @@
 		</SettingsGroup>
 
 		{#if data.onRota || data.links}
-			<SettingsGroup
-				id="calendar"
-				title="Calendar"
-				help={data.onRota
-					? 'Your own Sundays in the calendar app you already use.'
-					: 'Your band Sundays in the calendar app you already use.'}
-			>
+			<SettingsGroup id="calendar" title="Calendar">
 				{#if data.links && !data.onRota}
 					<SettingRow
 						label="Your band Sundays in your calendar"

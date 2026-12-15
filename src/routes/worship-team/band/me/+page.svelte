@@ -34,7 +34,7 @@
 <svelte:head><title>Band · Me · Crestview Media &amp; Worship</title></svelte:head>
 
 <BandPage>
-	<PageHeader title="Band" lede="Tell the worship leader when you can serve." />
+	<PageHeader title="Band" />
 	<BandTabs />
 	{#if form?.message}<p class="adm-meta" role="status">{form.message}</p>{/if}
 

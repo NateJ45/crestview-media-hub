@@ -2278,6 +2278,7 @@ never a chip whose word is the only place a fact is shown, never without a glyph
   (the shared `bulk` flag, `bulk.svelte.ts`: only `BulkBar` writes it). A grid that selects
   reuses `BulkBar`.
 - A bulk action that cannot be undone goes through `ConfirmSheet` with the count in its title.
+- Calmer hub (2026-12-15, step 7g): a bulk button states its count ("Archive 3", "Mark 4 read", "Clear 6 ticks"). A reversible act happens at once with the Undo toast and no confirm first (Media Archive, the checklist's clear ticks, mark read); only a send or a delete asks.
 
 ### Toasts, busy buttons, skeletons
 
@@ -2354,8 +2355,10 @@ page changes with them.
 - **Counts:** a `Chip` count is plain grey figures inside the chip; a neutral `Badge` is plain grey
   words with no pill; an alert is a dot (`Badge dot`), and only chat keeps an unread number. One
   count per region.
+- **Step 7g (2026-12-15):** the chat rail's room names are regular weight (bold only when unread), its category labels are `--t-xs` grey caps, and "Manage rooms" has no second line; the worship band pages (`/worship-team/band/*`) and the worship home carry no sentence under the title (the setlist editor keeps its one warning that each save goes live).
 - **Checkbox:** the `Field` box is 24px (1.5rem, grows with Large text), so it passes target size
   on its own; the exception file no longer lists it.
+- **Step 7g, the read-first sweep part 3 (2026-12-15):** a tab's icon is plain, in the tab's own ink (no job hue); `DataTable` card labels ("State", "Who it is for", a detail line's label) and the `KpiStrip` label are regular weight; the global `.band` heading is a small grey caps label; the For you row (`NoticeRow`) is a regular title (semi when unread), a plain `NoticeIcon` with no tinted tile, and a regular kind word; `SectionIcon` keeps a tinted tile only for a job's section and the Guides door ("Fix it now") is a plain hairline card. No sentence under the title on Settings, My details, Insights and Guides, and no `help` line under a settings group that only restates its title.
 - Not changed here (owned elsewhere): the frame, `CueTile` and the console, live run, booth looks.
 
 ### Clamped words (`ui/Clamp`) and a toast's follow-on link
@@ -5168,7 +5171,7 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 
 **Simpler home (Nathan, 2026-12-06).** The home says what a person needs for Sunday and little else. References: Zocdoc and Future (a hello, then ONE lead card for what is next, its actions on the card), Strava and Jobber (everything after it as short quiet rows). So: no daily verse beside the hello; "Your team this week", "This month together" and the Pray now band are shelved (`SHELVED_HOME` in `src/lib/home/persona.ts`: built and tested, never drawn; take an id out to bring a card back); the page closes with two quiet rows that have no heading and no counts, the day's prayer (`faith`: "Pray Morning Prayer" into the Daily Office reader, else "Today's reading") and "Something's wrong?" (`help`), six columns each from 640px; "Show this home as of" has no form on the page (the `?at=` address still works for leaders). Where the text below describes a shelved card or the old faith card, this paragraph wins.
 
-With `teamFocus` on, `/my` is a page header and a `.dash` grid of headed `Card`s from `src/lib/home` (`HomeModules.svelte`). References opened and used: Midday and Shopify (the greeting as a title with one sentence, not a card), Apple Fitness (title plus a date-style subline, two-up cards on a phone), Ultrahuman (calm text states such as "All caught up" inside a card, one lead card above the rest) and Monzo (a slim strip for help, a clear list card for activity).
+(History: `HomeModules.svelte` and its cards were deleted 2026-12-15; `/my` is the calm page, "Home, the calm page".) With `teamFocus` on, `/my` was a page header and a `.dash` grid of headed `Card`s from `src/lib/home`. References opened and used: Midday and Shopify (the greeting as a title with one sentence, not a card), Apple Fitness (title plus a date-style subline, two-up cards on a phone), Ultrahuman (calm text states such as "All caught up" inside a card, one lead card above the rest) and Monzo (a slim strip for help, a clear list card for activity).
 
 - **Header, not a card.** The hello and ONE true line sit above the grid. The line is "You're on Sound on Sun, Dec 6, 9:30 am" within a week, "Next: Stream, Thursday, December 24, 11:00 pm" further off, and "Nothing on the rota for you right now" only when nothing is ahead. Times use non-breaking spaces.
 - **Rows are planned, not dense.** `cellsFor` (`src/lib/home/layout.ts`) fills rows of 12 columns in module order, so DOM order is visual order (never `grid-auto-flow: dense`). Cards keep their own height (`align-items: start`): no hollow box beside a taller one. At 1280: ticket 7 and later Sundays 5; cover asks and open jobs a row of their own (open jobs two across so each button sits by its words); New since 5 and Your team this week 7; Pray now 5 and Today's faith 7 (module `pray`, "Faith across the hub"; the full width below 1280px); then slim full-width strips: help, the month band, Get set up. From 640 to 1279px New since and Team week sit 6 and 6, the rest 12; phones one column. Team week is one column until a block has 16rem, shows two blocks on a phone, and leaves out a joiner New since already lists.

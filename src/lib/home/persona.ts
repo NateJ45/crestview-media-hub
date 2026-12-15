@@ -119,7 +119,7 @@ const QUIET_LAST: readonly ModuleId[] = ['faith', 'help'];
  * come after the personal blocks (the next Sunday, the Creative rows, New since, chat), just
  * above the quiet rows, so they never push what is new for you down the page; and they are not
  * drawn under 1024px at all, where the phone bar and its More sheet already list every place
- * (HomeModules, `wide-only`).
+ * (the retired module home, `wide-only`).
  */
 function withPlaces(ids: ModuleId[]): ModuleId[] {
 	const at = ids.findIndex((id) => QUIET_LAST.includes(id) || id === 'set-up');

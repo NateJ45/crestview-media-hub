@@ -151,6 +151,7 @@
 			label: 'Jobs',
 			type: 'custom',
 			role: 'secondary',
+			phoneHide: () => true,
 			minWidth: '12rem'
 		},
 		{

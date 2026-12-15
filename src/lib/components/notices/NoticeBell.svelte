@@ -193,7 +193,9 @@
 	<div class="foot">
 		<Button href="/my/for-you" variant="secondary" iconEnd="chevron">Open the inbox</Button>
 		{#if items.some((i) => i.unread)}
-			<Button variant="quiet" busy={marking} onclick={readAll}>Mark all read</Button>
+			<Button variant="quiet" busy={marking} onclick={readAll}>
+				Mark {items.filter((i) => i.unread).length} read
+			</Button>
 		{/if}
 	</div>
 {/snippet}
