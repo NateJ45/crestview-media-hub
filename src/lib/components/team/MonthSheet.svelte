@@ -3,6 +3,8 @@
 	import { Button, PageHeader } from '#lib/components/ui/index.js';
 	import type { RotaDay } from '#lib/full-rota.js';
 	import { servicePath } from '#lib/service-page.js';
+	import { monthGrid, type Mark } from '#lib/home/my-home.js';
+	import { longDate } from '#lib/team.js';
 
 	let {
 		month,
@@ -18,12 +20,64 @@
 	const words = (iso: string, o: Intl.DateTimeFormatOptions) =>
 		new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { ...o, timeZone: 'UTC' });
 	const heading = $derived(words(`${month}-01`, { month: 'long', year: 'numeric' }));
+	// The month first, as a grid: a day with a service links to its page; filled is a day you are on,
+	// a dot under the number is a place still needed. Print is the list below (the grid stays on screen).
+	const byDate = $derived(new Map(days.map((d) => [d.date, d])));
+	const marked = $derived(
+		new Map<string, Mark>(days.filter((d) => d.mine).map((d) => [d.date, 'on' as Mark]))
+	);
+	const grid = $derived(monthGrid(month, marked, ''));
+	const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 	const first = (name: string) => name.trim().split(/\s+/)[0];
 </script>
 
-<PageHeader title={heading} back={{ href: base, label: 'Schedule' }} />
-<div class="screen-only act">
-	<Button type="button" icon="print" onclick={() => window.print()}>Print or save as PDF</Button>
+<PageHeader title={heading} back={{ href: base, label: 'Schedule' }}>
+	{#snippet actions()}
+		<span class="screen-only">
+			<Button type="button" variant="quiet" icon="print" onclick={() => window.print()}>
+				Print or save as PDF
+			</Button>
+		</span>
+	{/snippet}
+</PageHeader>
+
+<div class="screen-only cal">
+	<table>
+		<caption class="visually-hidden">{heading}</caption>
+		<thead>
+			<tr>
+				{#each WEEK as w, i (i)}<th scope="col">{w}</th>{/each}
+			</tr>
+		</thead>
+		<tbody>
+			{#each grid as row, r (r)}
+				<tr>
+					{#each row as c, i (i)}
+						{@const d = c.date ? byDate.get(c.date) : undefined}
+						<td>
+							{#if c.date && d}
+								<a
+									class="day has {c.mark ?? ''}"
+									class:need={d.open > 0}
+									href={servicePath(c.date)}
+								>
+									{c.day}
+									<span class="visually-hidden">
+										, {longDate(c.date)}{c.mark ? ', you are on' : ''}{d.open
+											? `, ${d.open} still needed`
+											: ''}
+									</span>
+								</a>
+							{:else if c.date}
+								<span class="day">{c.day}</span>
+							{/if}
+						</td>
+					{/each}
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+	<p class="key">Filled: you are on. Dot: a place is still needed. Tap a date to open it.</p>
 </div>
 
 {#if !days.length}
@@ -52,8 +106,67 @@
 {/if}
 
 <style>
-	.act {
+	.cal {
 		margin-block: var(--s-3);
+		padding: var(--s-3) var(--s-2);
+		max-width: 32rem; /* raw-ok: a month grid keeps a reading width */
+		background: var(--sf);
+		border-radius: var(--r-lg);
+		box-shadow: var(--ring);
+	}
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		table-layout: fixed;
+	}
+	th {
+		font-size: var(--t-xs);
+		font-weight: var(--w-regular);
+		color: var(--ink2);
+		padding-bottom: var(--s-2);
+	}
+	td {
+		text-align: center;
+		padding: var(--s-h) 0;
+	}
+	.day {
+		position: relative;
+		display: inline-grid;
+		place-items: center;
+		width: var(--s-8);
+		height: var(--s-8);
+		border-radius: var(--r-pill);
+		font-size: var(--t-sm);
+		color: var(--ink3);
+		text-decoration: none;
+	}
+	.day.has {
+		color: var(--ink);
+		font-weight: var(--w-semi);
+		box-shadow: var(--ring);
+	}
+	.day.on {
+		background: var(--btn);
+		color: var(--btnink);
+		box-shadow: none;
+	}
+	.day.need::after {
+		content: '';
+		position: absolute;
+		bottom: var(--s-h);
+		width: var(--s-1);
+		height: var(--s-1);
+		border-radius: var(--r-pill);
+		background: var(--warn);
+	}
+	.day.has:focus-visible {
+		outline: var(--ring-w-2) solid var(--acc);
+		outline-offset: var(--ring-w-2);
+	}
+	.key {
+		margin: var(--s-2) var(--s-2) 0;
+		font-size: var(--t-sm);
+		color: var(--ink2);
 	}
 	.days {
 		display: grid;
