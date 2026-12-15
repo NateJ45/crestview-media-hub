@@ -5325,6 +5325,8 @@ People, Events and Gear follow the calm test: one lead element, one list, one so
 
 **Person page head on a phone** (step 12, part 4): one back link to the list, then the name. The previous/next stepper (`ListPane stepsOnPhone={false}`) shows from 720px only, the team crumb is dropped (`AdminHeader noTeam`), and the meta line holds the status badge alone (no "+1", no signed-in time; that is in the Overview card).
 
+**Event names on a phone** (step 12, part 5): `ListRow titleLines="all"` (with `metaLines="all"`) shows a name in full instead of cutting it at two lines; `/my/events` uses it, because the name and place are the point of an event row. A crew chip (`EventCrew`) never breaks inside itself: it wraps to the next line whole.
+
 **Gear** (calmer hub step 12, part 2, 2026-12-15): a gear row says nothing when the item is Working (the tick is gone from both the phone row and the leaders' table; only Watch it and Out of action wear a lamp), "Kit out" draws only when something is out (no "all in the cupboard" line), and the leaders' header keeps Add gear as its one solid button with Booth maps, Print stickers and Plans in More. The volunteer header's "Something's wrong" button is a header button from 640px and a More item on a phone.
 
 ## Filling a gap, Needs you and the long lists (2026-11-29, journey audit fixes)
