@@ -2,8 +2,18 @@
 	import { serviceName } from '#lib/catalog.js';
 	import { Button, PageHeader } from '#lib/components/ui/index.js';
 	import type { RotaDay } from '#lib/full-rota.js';
+	import { servicePath } from '#lib/service-page.js';
 
-	let { month, days }: { month: string; days: RotaDay[] } = $props();
+	let {
+		month,
+		days,
+		base = '/my/schedule'
+	}: {
+		month: string;
+		days: RotaDay[];
+		/** The Many weeks address this month belongs to (`/my/schedule`, or the old `/my/rota`). */
+		base?: string;
+	} = $props();
 
 	const words = (iso: string, o: Intl.DateTimeFormatOptions) =>
 		new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { ...o, timeZone: 'UTC' });
@@ -14,7 +24,7 @@
 <PageHeader
 	title={heading}
 	lede="Who is on, ready to print."
-	back={{ href: '/my/rota', label: 'Full rota' }}
+	back={{ href: base, label: 'Full rota' }}
 />
 <div class="screen-only act">
 	<Button type="button" icon="print" onclick={() => window.print()}>Print or save as PDF</Button>
@@ -27,7 +37,9 @@
 		{#each days as day (day.id)}
 			<section>
 				<h2>
-					{words(day.date, { weekday: 'short', month: 'short', day: 'numeric' })}
+					<a class="dlink" href={servicePath(day.date)}>
+						{words(day.date, { weekday: 'short', month: 'short', day: 'numeric' })}
+					</a>
 					{#if day.note}<span>{day.note}</span>{/if}
 				</h2>
 				<dl>
@@ -61,6 +73,13 @@
 	h2 {
 		margin: 0 0 var(--s-2);
 		font-size: var(--t-md);
+	}
+	.dlink {
+		color: inherit;
+		text-decoration: none;
+	}
+	.dlink:hover {
+		text-decoration: underline;
 	}
 	h2 span {
 		display: block;

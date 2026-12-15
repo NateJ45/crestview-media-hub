@@ -18,12 +18,15 @@
 		months,
 		people,
 		profiles = false,
+		dateHref,
 		past = false,
 		who = null
 	}: {
 		months: RotaMonth[];
 		people: RotaPerson[];
 		profiles?: boolean;
+		/** A day's service page (`/my/schedule/<date>`): the date heads link to it. */
+		dateHref?: (date: string) => string;
 		/** Days gone by, newest first: no "Next" on the first column. */
 		past?: boolean;
 		/** A person to bring into view and ring (`?who=`), or null. */
@@ -158,10 +161,19 @@
 									.filter(Boolean)
 									.join(', ')}
 							>
-								<span class="wd" aria-hidden="true">
-									{i === 0 && !past ? 'Next' : weekday(d.date)}
-								</span>
-								<span class="dn" aria-hidden="true">{dayNum(d.date)}</span>
+								{#snippet head()}
+									<span class="wd" aria-hidden="true">
+										{i === 0 && !past ? 'Next' : weekday(d.date)}
+									</span>
+									<span class="dn" aria-hidden="true">{dayNum(d.date)}</span>
+								{/snippet}
+								{#if dateHref}
+									<a class="dlink" href={dateHref(d.date)} aria-label={longWords(d.date)}>
+										{@render head()}
+									</a>
+								{:else}
+									{@render head()}
+								{/if}
 								{#if d.special}<span class="sp" aria-hidden="true">{d.note || 'Special'}</span>{/if}
 								{#if d.changed}<span class="sp" aria-hidden="true">Changed</span>{/if}
 								<span class="visually-hidden">
@@ -333,6 +345,15 @@
 		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 		color: var(--ink);
+	}
+	.dlink {
+		display: block;
+		color: inherit;
+		text-decoration: none;
+		border-radius: var(--r-xs);
+	}
+	.dlink:hover .dn {
+		text-decoration: underline;
 	}
 	.sp {
 		display: -webkit-box;

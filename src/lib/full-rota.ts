@@ -145,3 +145,43 @@ export function fullRota(
 	);
 	return { months, people: list };
 }
+
+/**
+ * The same rota with first names only, for a worship or Creative guest who is not on the AV rota
+ * (docs/SERVICE-PAGE-PLAN.md "Many weeks"). A last initial is added only where two people share a
+ * first name ("Sam K."). The full name never leaves the server for such a viewer; `mine` is kept
+ * as it was cut.
+ */
+export function firstNamesOnly(rota: FullRota): FullRota {
+	const first = (n: string) => n.split(/\s+/)[0] ?? '';
+	const all = new Set<string>();
+	for (const m of rota.months)
+		for (const d of m.days) {
+			for (const j of d.jobs) if (isName(j.name)) all.add(j.name);
+			if (d.standby) all.add(d.standby);
+			if (d.learning) all.add(d.learning);
+		}
+	for (const p of rota.people) all.add(p.name);
+	const byFirst = new Map<string, number>();
+	for (const n of all) byFirst.set(first(n), (byFirst.get(first(n)) ?? 0) + 1);
+	const short = (name: string): string => {
+		const n = name.trim();
+		if (!isName(n)) return name;
+		const last = n.split(/\s+/).slice(1).at(-1);
+		return (byFirst.get(first(n)) ?? 0) > 1 && last
+			? `${first(n)} ${last[0].toUpperCase()}.`
+			: first(n);
+	};
+	return {
+		months: rota.months.map((m) => ({
+			...m,
+			days: m.days.map((d) => ({
+				...d,
+				jobs: d.jobs.map((j) => ({ ...j, name: short(j.name) })),
+				standby: short(d.standby),
+				learning: short(d.learning)
+			}))
+		})),
+		people: rota.people.map((p) => ({ ...p, name: short(p.name) }))
+	};
+}

@@ -23,11 +23,8 @@ export type PageTeam = (typeof PAGE_TEAMS)[number]['id'];
 export const PAGE_TEAM_IDS: readonly PageTeam[] = PAGE_TEAMS.map((t) => t.id);
 export const teamLabel = (t: PageTeam): string => PAGE_TEAMS.find((x) => x.id === t)!.label;
 
-/**
- * Where "back to Schedule" goes. Many weeks (`/my/schedule`) is a later slice; until it lands the
- * full rota is the same thing. One line to change then.
- */
-export const MANY_WEEKS_HREF = '/my/rota';
+/** Where "back to Schedule" goes: Many weeks (slice 10). */
+export const MANY_WEEKS_HREF = '/my/schedule';
 
 /** A real calendar date written yyyy-MM-dd (a malformed one is a 404, never an error page). */
 export function isServiceDate(v: string): boolean {

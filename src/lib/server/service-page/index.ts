@@ -84,7 +84,7 @@ export async function loadServicePage(
 		today,
 		header,
 		empty: !rows.length && !people.events.length,
-		back: can(roles, 'team.enter') ? { href: MANY_WEEKS_HREF, label: 'Schedule' } : null,
+		back: { href: MANY_WEEKS_HREF, label: 'Schedule' },
 		people,
 		order,
 		times,
