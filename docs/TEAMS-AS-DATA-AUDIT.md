@@ -323,6 +323,8 @@ type key; add the choir's service as a field. Tests: a third service has a live 
 document and band list; old rows read the same. **Not overnight:** table rebuilds with history in
 them.
 
+**Parked 2026-12-15 (slice 11).** Not built. `worship_docs`, `faults` and `live_runs` each carry a `CHECK (service IN ('Traditional', 'Contemporary'))`, and SQLite cannot change a CHECK, so each must be rebuilt (new table, copy, drop, rename). `live_runs` is the parent of three tables (`live_run_cues`, the run notes and `live_presence`, migrations 0050 and 0090) and holds history. The local D1 simulator cannot drop a table that other tables point at (the same wall that parked the `events` rebuild in slice 5), so the rebuild could not be proved safe on a restored copy. Next attempt: rebuild the child tables first or in one batch with the parent, prove it on a copy that has live runs in it, and do the three tables one pull request each.
+
 **12. Any weekday.** Files: `catalog.ts`, `rota-housekeeping.ts`, `repeats.ts`, `enquiries.ts`,
 `away-dates.ts`, weekly mail, push quiet hours. Migration: a weekday on the service type, default
 Sunday. Tests: a Wednesday service gets dates, away clashes, reminders and calendar entries; every
