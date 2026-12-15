@@ -1,8 +1,8 @@
 <script lang="ts">
 	// "Kit out" on the Gear list (docs/DESIGN.md "Kit bag"): Creative items only, one row each
 	// with who has it and the day it is due back, in plain words (a due day that has passed is
-	// still just words, never red). With nothing out it says so in one calm line. Hidden when
-	// there is no photo or video kit at all.
+	// still just words, never red). Hidden when nothing is out (calmer hub step 12), so a full
+	// cupboard leaves no line to read.
 	import { gearHref, type GearItem } from '#lib/gear.js';
 	import { loanWords, type KitLoan } from '#lib/kit.js';
 	import GearTile from './GearTile.svelte';
@@ -22,27 +22,25 @@
 	const home = $derived(items.length - out.length);
 </script>
 
-{#if items.length}
-	<section class="strip" class:none={!out.length} data-tour="kit-out" aria-labelledby="kit-out-h">
+{#if out.length}
+	<section class="strip" data-tour="kit-out" aria-labelledby="kit-out-h">
 		<header>
 			<h2 id="kit-out-h">Kit out</h2>
 			<p>
-				{out.length ? `${out.length} out, ${home} in the cupboard` : 'All of it is in the cupboard'}
+				{out.length} out, {home} in the cupboard
 			</p>
 		</header>
-		{#if out.length}
-			<ul>
-				{#each out as i (i.id)}
-					<li>
-						<a href={gearHref(i.id)}>
-							<GearTile plain kind={i.kind} job={i.job} size={40} />
-							<span class="name">{i.name}</span>
-							<span class="when">{loanWords(loans[i.id], today)}</span>
-						</a>
-					</li>
-				{/each}
-			</ul>
-		{/if}
+		<ul>
+			{#each out as i (i.id)}
+				<li>
+					<a href={gearHref(i.id)}>
+						<GearTile plain kind={i.kind} job={i.job} size={40} />
+						<span class="name">{i.name}</span>
+						<span class="when">{loanWords(loans[i.id], today)}</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
 	</section>
 {/if}
 
@@ -56,11 +54,6 @@
 		box-shadow: inset 0 0 0 var(--ring-w-1) var(--bd);
 	}
 	/* Nothing out: one quiet line, no card. */
-	.none {
-		padding: 0 var(--s-1);
-		background: none;
-		box-shadow: none;
-	}
 	header {
 		display: flex;
 		flex-wrap: wrap;

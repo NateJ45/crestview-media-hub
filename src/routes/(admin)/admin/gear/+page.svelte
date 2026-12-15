@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Gear for leaders: the inventory table (`GearAdmin`, DESIGN.md "Gear list"). The header holds
-	// the one job (Add gear), Booth maps beside it, and stickers and plans in a menu.
-	import { Button, Menu } from '#lib/components/ui/index.js';
+	// the one job (Add gear); Booth maps, stickers and plans are in its More menu.
+
 	import { plural } from '#lib/format.js';
 	import GearAdmin from '#lib/components/gear/GearAdmin.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
@@ -24,13 +24,8 @@
 		? `${needing} needing attention`
 		: 'all working'}."
 	primary={{ label: 'Add gear', icon: 'plus', onclick: () => list?.add() }}
-	phoneMenu={[{ label: 'Booth maps', icon: 'layers', href: '/admin/gear/map' }, ...beside]}
->
-	{#snippet actions()}
-		<Menu icon="more" label="More for gear" items={beside} />
-		<Button variant="secondary" icon="layers" href="/admin/gear/map">Booth maps</Button>
-	{/snippet}
-</AdminHeader>
+	menu={[{ label: 'Booth maps', icon: 'layers', href: '/admin/gear/map' }, ...beside]}
+/>
 
 <GearAdmin
 	bind:this={list}

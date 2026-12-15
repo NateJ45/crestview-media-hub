@@ -1425,6 +1425,8 @@ Two leader pages, `songs.manage` and `licences.manage` (coordinators and admins)
 
 ## Gear, faults and panic cards
 
+**Quiet rows (2026-12-15, calmer hub step 12).** `GearInventory` and `GearAdmin` show a state lamp only for Watch it and Out of action; `KitOutStrip` is drawn only while something is out; `/admin/gear` puts Booth maps in the header's More menu beside stickers and plans. No capability, table or action changed.
+
 **Stream not working?** (2026-12-12). Under the player on `/watch`, only while a service is on (from 45 minutes before), a viewer can tap "No picture", "No sound" or "It keeps stopping": no typing, nothing about who they are. The tap posts JSON to `/watch/report`, which checks Turnstile first (a refused or unreachable check reads and writes nothing), then the three answers and the live window on the server, six a day from one address (`self_limits` kind `stream`), and adds one stopping fault by "Viewer" ("From the Watch page: no sound."), so it shows on the fault list, the leaders' rail, Needs you and #gear-and-faults like any other. The same complaint within 20 minutes while it is still open adds nothing. Code: `lib/stream-problem.ts`, `server/stream-problem.ts`, `components/public/StreamProblem.svelte`; tests `stream-problem.spec.ts`.
 
 The team's equipment list, a QR sticker for each item, a quiet fault log, and the "Something's wrong" cards for when something breaks mid-service. Nothing here goes to the Sheet and nothing emails anyone.
