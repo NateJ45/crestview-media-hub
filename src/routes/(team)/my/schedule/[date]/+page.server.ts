@@ -5,6 +5,7 @@
 import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
 import { ACTING_ROLE } from '#lib/capabilities.js';
+import { arrivalsOn } from '#lib/arrivals.js';
 import { isServiceDate } from '#lib/service-page.js';
 import { todayIso } from '#lib/server/db.js';
 import { childDay } from '#lib/server/child-day.js';
@@ -29,7 +30,8 @@ export const load: PageServerLoad = async ({ locals, params, url, depends }) => 
 		env.DB,
 		{ roles: locals.roles, rota: rota ?? '', person: personKey(locals), acting },
 		params.date,
-		today
+		today,
+		{ arrivals: arrivalsOn(env) }
 	);
 };
 
