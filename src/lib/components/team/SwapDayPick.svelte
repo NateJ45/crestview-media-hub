@@ -63,6 +63,12 @@
 			background-color var(--dur-1) var(--press),
 			box-shadow var(--dur-1) var(--press);
 	}
+	.txt strong {
+		font-weight: var(--w-regular);
+	}
+	.on strong {
+		font-weight: var(--w-semi);
+	}
 	.on {
 		background: var(--accbg);
 		box-shadow: var(--ring-acc);
@@ -92,7 +98,6 @@
 		gap: var(--s-1);
 		color: var(--acc);
 		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
 	}
 	@media (hover: hover) {
 		.day:not(.on):hover {

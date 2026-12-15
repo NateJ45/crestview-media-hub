@@ -67,6 +67,7 @@
 <div
 	class="row"
 	class:unread={item.unread}
+	class:answer={item.priority === 'answer'}
 	class:selected
 	use:contextMenu={{
 		items: () =>
@@ -114,7 +115,7 @@
 		<div class="quick" role="status">
 			<StatusChip state="state-done" label={held} />
 		</div>
-	{:else if act}
+	{:else if act && !selected}
 		<div class="quick" data-tour="notice-actions">
 			<NoticeActions action={act} title={item.title} {onanswered} />
 		</div>
@@ -168,7 +169,7 @@
 		line-clamp: 2;
 		overflow-wrap: anywhere;
 	}
-	.unread .title {
+	.answer .title {
 		font-weight: var(--w-semi);
 	}
 	/* Two lines before it is cut: a time or a room is never lost to the answer buttons. */

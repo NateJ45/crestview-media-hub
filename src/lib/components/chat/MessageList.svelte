@@ -1043,12 +1043,8 @@
 												</p>
 											{/if}
 											{#if mentioned(m)}
-												<span class="atmark" title="Mentions you">
-													<span class="atg" aria-hidden="true">@</span><span
-														class="visually-hidden"
-													>
-														Mentions you
-													</span>
+												<span class="atmark">
+													<span class="atg" aria-hidden="true">@</span> Mentions you
 												</span>
 											{/if}
 											{#if m.pinned}
@@ -2435,13 +2431,15 @@
 		font-weight: var(--w-bold);
 		line-height: var(--lh-none);
 	}
+	/* The line over a message that names you: the same small line as "Pinned", in the accent. */
 	.atmark {
-		display: inline-flex;
+		display: flex;
 		align-items: center;
-		justify-content: center;
-		margin-inline-end: var(--s-1h);
+		gap: var(--s-1);
+		margin-bottom: var(--s-1);
 		color: var(--acc);
-		vertical-align: baseline;
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
 	}
 	.fnote {
 		margin: 0 0 var(--s-1h);

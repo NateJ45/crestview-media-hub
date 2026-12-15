@@ -60,7 +60,7 @@
 <svelte:head><title>{words.title} · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class={admin ? '' : 'page-wrap page-col'}>
-	<PageHeader title={words.title} lede={words.lede} />
+	<PageHeader title={words.title} lede={words.lede} sem={null} />
 	<div class="grid-main">
 		<Card pad="lg" label="What now">
 			<p class="help">{words.body}</p>

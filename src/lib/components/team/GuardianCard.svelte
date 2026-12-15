@@ -81,7 +81,7 @@
 			maxlength={120}
 			optional
 		/>
-		<Button type="submit" {busy}>Ask a leader to link them</Button>
+		<Button type="submit" variant="secondary" {busy}>Ask a leader to link them</Button>
 	</form>
 </Card>
 
