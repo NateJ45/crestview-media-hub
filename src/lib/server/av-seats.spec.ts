@@ -66,9 +66,14 @@ describe('a seat added to one date', () => {
 		const who = trainedOn(raw, 'camera');
 		expect(await put('trad:camera:2', who, '')).toMatchObject({ ok: true });
 		expect((await mirror()).slots['trad:camera:2']).toBe(who);
-		// The six old columns are untouched by it.
+		// The six old seats are untouched by it (Photo and Video are rows of their own since 0241).
 		expect(
-			raw.prepare(`SELECT count(*) AS n FROM assignments WHERE service_id = ?`).get(id)
+			raw
+				.prepare(
+					`SELECT count(*) AS n FROM assignments
+					 WHERE service_id = ? AND slot NOT IN ('photo', 'video')`
+				)
+				.get(id)
 		).toEqual({ n: 7 });
 	});
 

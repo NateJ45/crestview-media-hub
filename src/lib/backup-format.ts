@@ -368,6 +368,26 @@ export interface TableRestore {
 	keep?: boolean;
 }
 
+/**
+ * `assignments` rows from a backup made before 0241 hold no first Photo or Video: those were in
+ * `creative_slots`. Gives the rows to put back, with each one added. A later backup has them already
+ * and comes back as it is.
+ */
+export function withCreativeSeats(seats: Row[], creative: Row[]): Row[] {
+	if (seats.some((r) => r.slot === 'photo' || r.slot === 'video')) return seats;
+	return [
+		...seats,
+		...creative.map((r) => ({
+			service_id: r.service_id,
+			slot: r.slot,
+			person: r.person,
+			version: 1,
+			changed_at: r.updated_at,
+			changed_by: r.updated_by
+		}))
+	];
+}
+
 /** The six job columns `av_sundays` had until migration 0225, and the seat each one was. */
 export const OLD_JOB_COLUMNS: Record<string, string> = {
 	trad_stream: 'tradStream',
@@ -405,8 +425,11 @@ export function readOldSundays(rows: Row[]): { days: Row[]; seats: Row[] } {
 	return { days, seats };
 }
 
-/** Parents the schema does not declare as foreign keys. */
-const ALSO_PARENTS: Record<string, string[]> = { assignments: ['av_sundays'] };
+/** Parents the schema does not declare as foreign keys. (`creative_slots` first: a trigger of 0241
+ *  copies each of its rows to `assignments`, whose own row then replaces the copy.) */
+const ALSO_PARENTS: Record<string, string[]> = {
+	assignments: ['av_sundays', 'creative_slots']
+};
 
 /** Parents before the tables that point at them. */
 export function insertOrder<T extends { name: string; parents: string[] }>(tables: T[]): T[] {

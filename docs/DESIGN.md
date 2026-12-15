@@ -2499,6 +2499,8 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`, `D
 
 ## All content and its editors (2026-12-11)
 
+Deeper-pages pass (2026-12-15): the list shows each row's name, state and who changed it last; its one-line description appears only while searching. The header carries no count sentence.
+
 All content (`/admin/content`) and the editors under it are one screen, not a page per editor
 (Nathan, 2026-12-11: the leader pages were to be condensed). `content/+layout.server.ts` loads All
 content's rows once (the registry filtered by capability, `contentGroups`, `contentTotal`), the list
@@ -2913,6 +2915,12 @@ The leaders' place in the Academy, `/my/learn/team`: the fifth Academy tab and s
 - The Academy rules hold: nothing red, no countdowns, calm words; volunteers never see it (no tab, a refusal on the route) and keep seeing only their own numbers. It is not on `ACADEMY_PLACES` or the instant lists: a page people act on is fetched fresh.
 
 **Learn a job on a Sunday** (2026-12-14, `learning/LearnSunday.svelte`): a full-width `Card` under
+
+Deeper-pages pass (2026-12-15): the card has a title and a quiet "Ask" button, and the form opens in a
+`Sheet` only when asked; the card is not drawn at all when there is no free Sunday to ask for and no
+ask of yours to show. Progress ends with one row, "Your look and celebrations", that opens the ring and
+accent picker and the celebrations switch in a `Sheet` (they were a card of settings among the numbers).
+Practice has no "How practice works" card; its "Suggest a fix" link sits under "Your rounds".
 the jobs with two selects (job, Sunday) and a secondary "Ask", one row from 640px; below, the
 person's asks as dense `ListRow`s with a `StatusChip` (Waiting, Yes, Not this time) and a quiet
 "Take back". It says a leader answers.
@@ -5004,6 +5012,8 @@ The third pass (2026-12-05) took its structure from devotional apps (Play Store 
 - **Season**: a quiet accent only, always beside the season's name as a word, never red or green and never a state.
 
 ## Insights (2026-12-09)
+
+Deeper-pages pass (2026-12-15): a card with nothing to show (no jobs served yet, no path, no milestones, no reading or courses, no team extras) is not drawn at all, instead of a card holding one apologetic sentence; "This year together" is only its figures, never a sentence repeating them.
 
 `/my/insights` (references: AllTrails' year view, a month-initial bar axis over stat tiles; Instagram Insights, labelled horizontal bars with the number at the end; Open's lifetime summary and milestones; all on Mobbin). A `PageHeader`, then two headed bands, "You" and "The team", each a `.dash` that opens with a `KpiStrip`. You: "Your Sundays by month" (`BarChart` split by job colour, "Still ahead" hatched, key with numbers, `s-8`), "Jobs and services" and "Trained per job" as `ProgressBar` rows with the count in words, "Your training" as `ProgressBar` rows (a Trained job is full and says "Trained"), "Reading and courses" as three readouts, "Milestones" as a `Ring` towards 100 beside dated sentences (dates, never days to go), "Often beside you" as first-name pills. The team: a sentence saying nobody is named, "The next eight weeks" (`BarChart` filled with open hatched amber, never red), "Trained per job", and "This year together" (one sentence plus readouts; a zero count is left out). Phone first: one column, cards in DOM order; `m-6` pairs from 640px; 12 columns from 1280px.
 
