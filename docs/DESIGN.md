@@ -4490,7 +4490,7 @@ judge are met by design, and a change must keep them:
   content"): `AppShell` sets `scroll-padding` so a focused field stops clear of the phone bar,
   the live strip and the sticky rail; anchored public sections carry `scroll-margin-top` clear
   of the corners. `ui:align` checks that no bottom strip covers a tile's label bar.
-- **2.5.7 Dragging movements.** Nothing needs a drag: lists move with Move up and Move down
+- **2.5.7 Dragging movements.** Nothing needs a drag (the order editor's row grip is a shortcut over the same Move buttons and Alt+arrows; its drop line is the accent, 3px): lists move with Move up and Move down
   buttons (`ListEditor`, "Put in order"), sliders and knobs take arrows, a tap on the track
   and minus and plus buttons (`DeskSlider`), the picture crop has sliders (`PictureEditor`),
   the framing drill has a button pad, the 3D view has buttons, and carousels and galleries
