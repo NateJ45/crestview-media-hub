@@ -403,7 +403,7 @@
 >
 	{@render coverLine()}
 	{#if bare && (multi || live.length >= 2) && !showSnoozed && items.length}
-		<div class="filter">{@render filter()}</div>
+		<div class="filter" class:solo={!multi}>{@render filter()}</div>
 	{/if}
 	{#if showSnoozed}
 		<div class="snoozed">
@@ -815,7 +815,8 @@
 		}
 	}
 	@media (max-width: 639.98px) {
-		.filter {
+		/* One desk: the groups' own headings do the splitting. Two teams: the Show menu stays, it sets the count. */
+		.filter.solo {
 			display: none;
 		}
 		/* The team scope is a real choice (it sets the count), so it stays on a phone. */
