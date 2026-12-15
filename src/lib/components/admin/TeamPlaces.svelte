@@ -55,8 +55,8 @@
 								<span class="what">
 									<span class="job">{s.job}</span>
 									<span class="when">
-										{s.when}{s.person ? (s.yes ? ', said yes' : ', not answered') : ''}{s.away
-											? ', marked away'
+										{s.when}{s.person ? (s.yes ? ', said yes' : ', not answered') : ''}{s.busy
+											? ', busy that day'
 											: ''}
 									</span>
 								</span>
