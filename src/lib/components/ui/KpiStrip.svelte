@@ -140,7 +140,7 @@
 		align-items: center;
 		gap: var(--s-2);
 		font-size: var(--t-base);
-		font-weight: var(--w-bold);
+		font-weight: var(--w-regular);
 	}
 	/* Very narrow phones (under 360px): one figure per row, the number on the left of its words.
 		From 360px two across, so four figures are a 2 by 2 block, not four stacked rows. */

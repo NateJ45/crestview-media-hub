@@ -2346,6 +2346,7 @@ page changes with them.
 - **Step 7g (2026-12-15):** the chat rail's room names are regular weight (bold only when unread), its category labels are `--t-xs` grey caps, and "Manage rooms" has no second line; the worship band pages (`/worship-team/band/*`) and the worship home carry no sentence under the title (the setlist editor keeps its one warning that each save goes live).
 - **Checkbox:** the `Field` box is 24px (1.5rem, grows with Large text), so it passes target size
   on its own; the exception file no longer lists it.
+- **Step 7g, the read-first sweep part 3 (2026-12-15):** a tab's icon is plain, in the tab's own ink (no job hue); `DataTable` card labels ("State", "Who it is for", a detail line's label) and the `KpiStrip` label are regular weight; the global `.band` heading is a small grey caps label; the For you row (`NoticeRow`) is a regular title (semi when unread), a plain `NoticeIcon` with no tinted tile, and a regular kind word; `SectionIcon` keeps a tinted tile only for a job's section and the Guides door ("Fix it now") is a plain hairline card. No sentence under the title on Settings, My details, Insights and Guides, and no `help` line under a settings group that only restates its title.
 - Not changed here (owned elsewhere): the frame, `CueTile` and the console, live run, booth looks.
 
 ### Clamped words (`ui/Clamp`) and a toast's follow-on link

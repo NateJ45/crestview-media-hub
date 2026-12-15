@@ -2372,9 +2372,11 @@ a {
 }
 .band {
 	margin: var(--s-4) 0 calc(var(--s-2) * -1);
-	font-size: var(--t-lg);
-	font-weight: var(--w-bold);
-	color: var(--ink);
+	font-size: var(--t-xs);
+	font-weight: var(--w-semi);
+	letter-spacing: var(--track-caps);
+	text-transform: uppercase;
+	color: var(--ink3);
 }
 
 .more-link {

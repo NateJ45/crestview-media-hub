@@ -1052,7 +1052,6 @@
 			content: attr(data-label);
 			flex-shrink: 0;
 			color: var(--ink3);
-			font-weight: var(--w-semi);
 		}
 		/* Tiles: label over value, two to a line. */
 		td.tile {
@@ -1067,7 +1066,6 @@
 		td.tile::before {
 			content: attr(data-label);
 			font-size: var(--t-xs);
-			font-weight: var(--w-semi);
 			color: var(--ink3);
 		}
 		/* No roles at all: the card is label and value lines. */
@@ -1086,7 +1084,6 @@
 			content: attr(data-label);
 			flex-shrink: 0;
 			color: var(--ink3);
-			font-weight: var(--w-semi);
 			text-align: left;
 		}
 		td.primary .rowlink {

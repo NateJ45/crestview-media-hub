@@ -29,16 +29,15 @@
 			.slice(0, 3)
 	);
 	const academy = $derived(hasAcademy(data.myRoles));
-	const lede = 'Step-by-step help for Sunday mornings, written by the people who run them.';
 	const canEdit = $derived(can(data.myRoles, 'worship.guides'));
 </script>
 
 <svelte:head><title>Guides · Crestview Media &amp; Worship</title></svelte:head>
 
 {#if academy}
-	<AcademyHeader current="/my/learn/library" title="Guides" {lede} />
+	<AcademyHeader current="/my/learn/library" title="Guides" />
 {:else}
-	<PageHeader title="Guides" {lede} />
+	<PageHeader title="Guides" />
 {/if}
 
 {#if can(data.myRoles, 'library.read')}

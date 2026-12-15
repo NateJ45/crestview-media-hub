@@ -151,7 +151,7 @@
 </script>
 
 <div class="page-wrap">
-	<PageHeader title="Insights" lede="Your Sundays, and the team's year in numbers." />
+	<PageHeader title="Insights" />
 
 	{#if you}
 		<h2 class="band" id="you">You</h2>
@@ -374,8 +374,11 @@
 <style>
 	.band {
 		margin: var(--s-6) 0 var(--s-3);
-		font-size: var(--t-lg);
-		font-weight: var(--w-bold);
+		color: var(--ink3);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
 	}
 	.band + .quiet {
 		margin-block: calc(var(--s-2) * -1) var(--s-3);

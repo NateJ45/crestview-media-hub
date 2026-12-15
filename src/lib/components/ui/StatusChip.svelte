@@ -100,6 +100,7 @@
 		min-height: var(--chip-status);
 		padding: 0 var(--s-2h);
 		border-radius: var(--r-pill);
+		white-space: nowrap; /* a table cell never breaks "Live" into "Liv" and "e" */
 	}
 	.chip {
 		background: var(--huebg);

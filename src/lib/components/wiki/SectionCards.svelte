@@ -134,8 +134,11 @@
 	}
 	.secs-h {
 		margin: 0;
-		font-size: var(--t-lg);
-		font-weight: var(--w-bold);
+		color: var(--ink3);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
 	}
 	.cards {
 		display: none;

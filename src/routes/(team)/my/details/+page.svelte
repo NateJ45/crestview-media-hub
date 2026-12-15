@@ -93,9 +93,6 @@
 	<div>
 		<PageHeader
 			title="My details"
-			lede={availability
-				? undefined
-				: 'Who you are to the team. Only signed-in team members see it.'}
 			status={availability && awayCount
 				? `Away ${awayCount} ${awayCount === 1 ? 'Sunday' : 'Sundays'}`
 				: undefined}
@@ -266,7 +263,6 @@
 					<SettingsGroup
 						id="learning"
 						title="My learning"
-						help="Where you are on each job's path."
 						state={data.learning.length === 1 ? '1 job' : `${data.learning.length} jobs`}
 					>
 						<ul class="ui-list">
@@ -285,12 +281,7 @@
 
 				<!-- Moved here from My Sundays (ACADEMY-PLAN phase 5): your dates and your calendar. -->
 				<div class="settings">
-					<SettingsGroup
-						id="dates"
-						tour="details-dates"
-						title="Dates and calendar"
-						help="Your away days, check-in and a calendar feed of your Sundays."
-					>
+					<SettingsGroup id="dates" tour="details-dates" title="Dates and calendar">
 						<ul class="ui-list">
 							<ListRow
 								title="When I can't serve"

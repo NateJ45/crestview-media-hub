@@ -443,9 +443,10 @@
 		outline-offset: -3px;
 		border-radius: var(--r-sm);
 	}
+	/* A plain icon in the tab's own ink (the calmer hub: no coloured tab icons). */
 	.ti {
 		display: inline-flex;
-		color: var(--hue);
+		color: inherit;
 	}
 	.tab.on {
 		color: var(--acc);

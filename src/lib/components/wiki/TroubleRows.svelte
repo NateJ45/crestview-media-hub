@@ -41,15 +41,15 @@
 		margin: 0 var(--s-4) var(--s-2);
 		padding: var(--s-3);
 		border-radius: var(--r-sm);
-		background: var(--warnbg);
-		box-shadow: var(--ring-warn);
+		background: var(--sf);
+		box-shadow: var(--ring-firm);
 		color: var(--ink);
 		text-decoration: none;
 		transition: box-shadow var(--dur-1) var(--press);
 	}
 	@media (hover: hover) {
 		.door:hover {
-			box-shadow: var(--ring-warn), var(--elev-raised);
+			background: var(--sf2);
 		}
 	}
 	.d-ic {
@@ -90,7 +90,6 @@
 		border-radius: var(--r-sm);
 		color: var(--ink);
 		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
 		text-decoration: none;
 		transition: background-color var(--dur-1) var(--press);
 	}
