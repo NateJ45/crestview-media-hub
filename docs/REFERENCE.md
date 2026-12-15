@@ -2616,9 +2616,15 @@ One page for one service date, for every team: who is on, then (in later slices)
 - Table `service_notes` (migration 0234): `service_id` (the rota row's id), `team` (`av`, `creative`, `worship`), `note`, `call_time`, `version`, `updated_at`, `updated_by`; primary key `(service_id, team)`. Only `src/lib/server/service-notes.ts` names it. This slice writes `call_time` (stored `HH:MM`, 24 hour; blank clears it) and never the `note` column, which belongs to Notes and files. The band's call time stays in `band_services.call_time` and is written through `setBandService`; it is never copied into `service_notes`.
 - Who may change a time: `rota.edit` for that team (AV or Creative lead, admin) or `band.manage` for the band. Anyone else, another team's leader included, gets a plain 404. The write is one guarded UPDATE on the version the form saw; a stale form changes nothing and says "That changed while you were looking."
 
-### Notes and files
+### Notes and files (slice 4, built 2026-12-15)
 
-Slice 4: not built yet.
+- Part: `src/lib/server/service-page/files.ts` (`filesPart`); types, `cleanNote` and `filesEmpty` in `src/lib/service-files.ts`; tab `src/lib/components/service/FilesTab.svelte`. Writes: the `note` and `addFile` actions in `src/lib/server/service-page/files-actions.ts` (`applyNote`).
+- Headings, each drawn only when it has something: **Notes** (a note per team, yours first; a team with no words is drawn only for its own leader, who gets Add a note), **Files** (the prep series and its preachers, the planner's files per service, the readings the order names, the band's playlist links), **Creative** (the date's shoots with shot list, spots, album link and upload day, then the field cards and shot spot maps) and **Sunday prep** (that date's list and its status).
+- Left out of the data, not hidden: files and readings without `worship.read` (a Creative-only guest gets `orderCame` and no file); the playlist without `band.read` and the band switch; shoots without `shoots.read`; the prep list without `prep.manage`; the series without `prep.read`.
+- A note is 500 characters, line breaks kept, stored in `service_notes.note` by `setNote` (the same table and one writer as the call time; a write touches only its own column). Who may write: `rota.edit` for AV or Creative, `band.manage` for the band (stored as team `worship`); anyone else gets a plain 404. One guarded UPDATE on `version`; a stale form changes nothing.
+- "Add a file" (`worship.manage`) is `uploadWorshipDoc` for this date, the same checks as /admin/worship (PDF or Word, 10 MB). Not here: "Looks right" and the recap link (shelved).
+- Replaces the Creative Sunday brief: its times are on Times, its crew on People, its shoots, cards and spot maps here.
+- Tests: `src/lib/server/service-page/files.spec.ts`.
 
 ### Many weeks
 
