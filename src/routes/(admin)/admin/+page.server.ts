@@ -263,7 +263,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		clips,
 		interests,
 		// Creative events are on the Creative desk.
-		events: events.filter((e) => eventDesk(e.team) === 'av'),
+		events: events.filter((e) => e.teams.some((t) => eventDesk(t) === 'av')),
 		requests,
 		back,
 		licences: licences.map((l) => ({ name: l.name, days: daysUntil(l.renewsOn, today) ?? 0 })),

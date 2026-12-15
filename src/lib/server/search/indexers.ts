@@ -31,7 +31,7 @@ import { listMaps } from '../gear-maps.js';
 import { listFaults } from '../faults.js';
 import { listShoots } from '../shoots.js';
 import { listEvents } from '../events.js';
-import { eventTimeWords, openWords } from '#lib/events.js';
+import { eventTeams, eventTimeWords, openWords, teamsWords } from '#lib/events.js';
 import { TEAM_LABELS } from '#lib/teams.js';
 import { listDocuments } from '../documents.js';
 import { ANNOUNCEMENT_KIND, readAnnouncementMeta, audienceWords } from '#lib/announcements.js';
@@ -548,16 +548,16 @@ const events: Indexer = {
 			ref: `event:${e.id}`,
 			title: e.title,
 			body: [
-				`${shortDay(e.date)}, ${eventTimeWords(e)}${e.place ? `, ${e.place}` : ''}. ${TEAM_LABELS[e.team]}. ${openWords(e)}.`,
+				`${shortDay(e.date)}, ${eventTimeWords(e)}${e.place ? `, ${e.place}` : ''}. ${teamsWords(e)}. ${openWords(e)}.`,
 				e.roles.length ? `Crew: ${e.roles.map((r) => r.name).join(', ')}.` : '',
 				e.notes
 			]
 				.filter(Boolean)
 				.join(' '),
-			keywords: `event events crew ${TEAM_LABELS[e.team].toLowerCase()} ${dateWords(e.date).join(' ')}`,
+			keywords: `event events crew ${teamsWords(e).toLowerCase()} ${dateWords(e.date).join(' ')}`,
 			href: `/my/events?open=${e.id}`,
 			cap: 'events.read' as const,
-			aud: [`event:${e.team}`],
+			aud: eventTeams(e).map((t) => `event:${t}`),
 			date: e.date,
 			until: e.date
 		}));

@@ -47,11 +47,14 @@
 	let {
 		lines = $bindable([]),
 		team,
+		teams,
 		onchange
 	}: {
 		lines: CrewLine[];
 		/** The event's team: its jobs are listed first. */
 		team: string;
+		/** The teams whose jobs this person may add. */
+		teams: readonly string[];
 		/** A row was added, taken off or counted: the sheet asks before closing. */
 		onchange?: () => void;
 	} = $props();
@@ -60,14 +63,17 @@
 	// The jobs not yet listed: this event's team first, then the others, each named by its team.
 	const jobOptions = $derived.by(() => {
 		const used = new Set(lines.map((l) => l.job));
-		const free = catalog().jobs.filter((j) => !j.retired && !used.has(j.key));
+		const free = catalog().jobs.filter(
+			(j) => !j.retired && !used.has(j.key) && teams.includes(j.team)
+		);
 		return [
 			{ value: '', label: 'Add a job or a role' },
 			...free.filter((j) => j.team === team).map((j) => ({ value: j.key, label: j.name })),
 			...free
 				.filter((j) => j.team !== team)
 				.map((j) => ({ value: j.key, label: `${j.name} (${teamWords(j.team)})` })),
-			{ value: '+', label: 'Another role, anyone can take it' }
+			// A role of its own is the event's team's.
+			...(teams.includes(team) ? [{ value: '+', label: 'Another role, anyone can take it' }] : [])
 		];
 	});
 
@@ -118,7 +124,7 @@
 			</div>
 		</div>
 	{/each}
-	{#if lines.length < MAX_ROLES}
+	{#if lines.length < MAX_ROLES && jobOptions.length > 1}
 		{#key lines.length}
 			<RowSelect value="" wide label="Add a job or a role" options={jobOptions} onpick={add} />
 		{/key}

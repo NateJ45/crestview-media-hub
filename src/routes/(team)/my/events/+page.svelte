@@ -82,7 +82,8 @@
 		!data.canTake || isClosed(e, data.today) || myRoles(e).length
 			? []
 			: e.roles.filter(
-					(r) => r.places.length < r.needs && (!r.jobKey || data.trained.includes(r.jobKey))
+					(r) =>
+						r.join && r.places.length < r.needs && (!r.jobKey || data.trained.includes(r.jobKey))
 				);
 	const problem = $derived(
 		form && 'message' in form && form.id === selectedId ? String(form.message) : null
@@ -200,7 +201,7 @@
 						{@const can = takeable(e)}
 						<ListRow
 							title={e.title}
-							facts={[eventTimeWords(e), e.place, TEAM_LABELS[e.team]]}
+							facts={[eventTimeWords(e), e.place, e.teamWords]}
 							current={!!mine.length && !closed}
 							menu={() => rowMenu(e)}
 						>

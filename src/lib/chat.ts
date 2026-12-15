@@ -5,14 +5,14 @@
 //
 // Never here: names or emails on the wire, `{@html}`, a second list of who may read a thread.
 // A thread is readable by whoever can read the thing it is about, decided by that thing's own
-// check (`shoots.read`, `readableTeams`, `mayManageEvent`).
+// check (`shoots.read`, `readableTeams`, `mayEditEvent`).
 import { HUB_AUTHOR, HUB_NAME, hubDef } from '#lib/chat-hub.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { safeHref } from '#lib/blocks/inline.js';
 import type { ChatFileView } from '#lib/chat-attach.js';
 import type { CardView, PollView } from '#lib/chat-poll.js';
 import type { PreviewView } from '#lib/chat-preview.js';
-import { mayManageEvent, readableTeams } from '#lib/events.js';
+import { mayEditEvent, readableTeams, onTeams } from '#lib/events.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { formatSpans, type RefView } from './chat-prefs.js';
 
@@ -663,11 +663,11 @@ export function mayReadShootThread(roles: readonly AnyRole[]): boolean {
  */
 export function mayReadEventThread(
 	roles: readonly AnyRole[],
-	event: { team: TeamId; draft: boolean },
+	event: { team: TeamId; draft: boolean; roles: readonly { jobKey: string | null }[] },
 	youthOn: boolean
 ): boolean {
-	if (mayManageEvent(roles, event.team)) return true;
-	return !event.draft && readableTeams(roles, youthOn).includes(event.team);
+	if (mayEditEvent(roles, event.team)) return true;
+	return !event.draft && onTeams(event, readableTeams(roles, youthOn));
 }
 
 // ---------- what a message says ----------

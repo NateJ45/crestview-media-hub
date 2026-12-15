@@ -22,7 +22,7 @@
 		placesOpen,
 		type EventJobKey
 	} from '#lib/events.js';
-	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
+	import type { TeamId } from '#lib/teams.js';
 	import { jobName } from '#lib/catalog.js';
 	import { fmtDay } from '#lib/components/health/dates.js';
 
@@ -31,6 +31,8 @@
 		name: string;
 		needs: number;
 		jobKey: EventJobKey | null;
+		/** One of this person's teams' roles. */
+		join: boolean;
 		places: { who: string; mine: boolean }[];
 	};
 
@@ -45,6 +47,7 @@
 		event: {
 			id: string;
 			team: TeamId;
+			teamWords: string;
 			date: string;
 			start: string;
 			endTime: string | null;
@@ -82,6 +85,7 @@
 	const mine = $derived(event.roles.filter((r) => r.places.some((p) => p.mine)));
 	const mayTake = (r: Role) =>
 		canTake &&
+		r.join &&
 		!closed &&
 		!mine.length &&
 		r.places.length < r.needs &&
@@ -99,7 +103,7 @@
 		rows={[
 			{ label: 'When', value: `${fmtDay(event.date)}, ${eventTimeWords(event)}` },
 			{ label: 'Where', value: event.place },
-			{ label: 'Team', value: TEAM_LABELS[event.team] },
+			{ label: 'Team', value: event.teamWords },
 			{ label: 'Notes', value: event.notes, pre: true }
 		]}
 	/>

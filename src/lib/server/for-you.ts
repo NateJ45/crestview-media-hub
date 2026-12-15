@@ -59,7 +59,7 @@ import { getHubSettings } from './hub-settings.js';
 import { noticesFor as reviewNoticesFor } from './video-review.js';
 import { listEvents, placesGivenTo, shortEvents, SHORT_DAYS } from './events.js';
 import { youthAccountOn } from './hub-settings.js';
-import { eventTimeWords, openWords, rolesOf } from '#lib/events.js';
+import { eventTimeWords, openWords, rolesOf, roleTeam } from '#lib/events.js';
 import { parseTeamRole, type TeamId } from '#lib/teams.js';
 import { jobName, offersFor, swapSentence, swapsForAdmin, swapsOf } from './swaps.js';
 import { thanksFor } from './thanks.js';
@@ -547,7 +547,10 @@ const newEvents: ForYouSource = {
 					e.createdAt >= since &&
 					e.createdBy !== v.rota &&
 					rolesOf(e, v.rota).length === 0 &&
-					e.roles.some((r) => r.places.length < r.needs)
+					// An open place on one of their own teams' roles (a shared event has several).
+					e.roles.some(
+						(r) => r.places.length < r.needs && teams.includes(roleTeam(e.team, r.jobKey))
+					)
 			)
 			.map((e) => ({
 				kind: 'event' as const,

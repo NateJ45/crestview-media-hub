@@ -18,6 +18,9 @@
 		name: string;
 		needs: number;
 		jobKey: EventJobKey | null;
+		team: TeamId;
+		/** One of this leader's teams' roles: theirs to fill. */
+		mine: boolean;
 		places: Place[];
 	};
 
@@ -28,15 +31,15 @@
 	}: {
 		event: {
 			id: string;
-			team: TeamId;
+			teamWords: string;
 			date: string;
 			start: string;
 			endTime: string | null;
 			roles: Role[];
 		};
 		closed: boolean;
-		/** That team's people: an opaque key and first name with last initial. */
-		picks: { value: string; label: string }[];
+		/** Each team's people: an opaque key and first name with last initial. */
+		picks: Partial<Record<TeamId, { value: string; label: string }[]>>;
 	} = $props();
 
 	let busy = $state(false);
@@ -45,13 +48,14 @@
 		await run();
 		busy = false;
 	}
-	const choices = (r: Role) => picks.filter((p) => !r.places.some((x) => x.label === p.label));
+	const people = (r: Role) => picks[r.team] ?? [];
+	const choices = (r: Role) => people(r).filter((p) => !r.places.some((x) => x.label === p.label));
 </script>
 
 <div class="stack">
 	<p class="head">
 		<strong>{fmtDay(event.date)}, {eventTimeWords(event)}</strong>
-		<Badge>{TEAM_LABELS[event.team]}</Badge>
+		<Badge>{event.teamWords}</Badge>
 		<Badge>{crewWords(event)}</Badge>
 	</p>
 	{#if !event.roles.length}
@@ -72,7 +76,7 @@
 								{#if p.learning}<Badge>Learning</Badge>{/if}
 							{/snippet}
 							{#snippet trailing()}
-								{#if !closed}
+								{#if !closed && r.mine}
 									<Button
 										type="button"
 										variant="quiet"
@@ -87,7 +91,7 @@
 													p.id,
 													p.label,
 													r.name,
-													picks.find((x) => x.label === p.label)?.value ?? null
+													people(r).find((x) => x.label === p.label)?.value ?? null
 												)
 											)}
 									>
@@ -99,7 +103,9 @@
 					{/each}
 				</ul>
 			{/if}
-			{#if !closed && r.places.length < r.needs}
+			{#if !r.mine}
+				<p class="quiet">{TEAM_LABELS[r.team]}’s leaders fill this one.</p>
+			{:else if !closed && r.places.length < r.needs}
 				{@const options = choices(r)}
 				{#if options.length}
 					{#key r.places.length}

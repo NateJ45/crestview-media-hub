@@ -19,7 +19,14 @@ import type {
 	EventStatus,
 	HubEvent
 } from '#lib/events.js';
-import { copyInput, FIRST_JOBS, manageableTeams, placesOpen } from '#lib/events.js';
+import {
+	copyInput,
+	FIRST_JOBS,
+	manageableTeams,
+	onTeams,
+	placesOpen,
+	roleTeam
+} from '#lib/events.js';
 import { placeName } from '#lib/catalog.js';
 import type { AnyRole } from '#lib/capabilities.js';
 import type { TeamId } from '#lib/teams.js';
@@ -125,10 +132,6 @@ export async function listEvents(
 	if (!opts.includeArchived) where.push(`status = 'open'`);
 	// A draft is never shown unless the caller is the managers' page and says so.
 	if (!opts.includeDrafts) where.push(`draft = 0`);
-	if (opts.teams) {
-		where.push(`team IN (${opts.teams.map(() => '?').join(', ')})`);
-		binds.push(...opts.teams);
-	}
 	if (opts.from) {
 		where.push('date >= ?');
 		binds.push(opts.from);
@@ -143,7 +146,9 @@ export async function listEvents(
 		db.prepare(`${LIVE_ROLES} ORDER BY position`).all<RoleRow>(),
 		db.prepare(`${LIVE_PLACES} ORDER BY at`).all<PlaceRow>()
 	]);
-	return assemble(events.results, roles.results, places.results);
+	const all = assemble(events.results, roles.results, places.results);
+	// By every team on the event (its own, and those with a job on it), so not in SQL.
+	return opts.teams ? all.filter((e) => onTeams(e, opts.teams!)) : all;
 }
 
 export async function getEvent(db: D1Database, id: string): Promise<HubEvent | null> {
@@ -154,6 +159,24 @@ export async function getEvent(db: D1Database, id: string): Promise<HubEvent | n
 		db.prepare(`${LIVE_PLACES} AND event_id = ? ORDER BY at`).bind(id).all<PlaceRow>()
 	]);
 	return assemble([e], roles.results, places.results)[0];
+}
+
+/** The jobs on each event's roles: with its own team, what says which teams an event is shared with. */
+export async function eventRoleJobs(
+	db: D1Database,
+	ids: readonly string[]
+): Promise<Map<string, { jobKey: string | null }[]>> {
+	const out = new Map<string, { jobKey: string | null }[]>(ids.map((id) => [id, []]));
+	if (!ids.length) return out;
+	const { results } = await db
+		.prepare(
+			`SELECT event_id, COALESCE(job, job_key) AS job FROM event_roles
+			 WHERE archived_at IS NULL AND event_id IN (SELECT value FROM json_each(?))`
+		)
+		.bind(JSON.stringify(ids))
+		.all<{ event_id: string; job: string | null }>();
+	for (const r of results) out.get(r.event_id)?.push({ jobKey: r.job });
+	return out;
 }
 
 /** The team of an event, for the caller's `mayManageEvent` check (null: no such event). */
@@ -169,7 +192,10 @@ export async function eventTeam(db: D1Database, id: string): Promise<TeamId | nu
 
 export type EventWrite =
 	| { ok: true; event: HubEvent }
-	| { ok: false; problem: 'missing' | 'role-filled' | 'role-over' | 'team-moved' };
+	| {
+			ok: false;
+			problem: 'missing' | 'role-filled' | 'role-over' | 'role-team' | 'team-moved' | 'not-yours';
+	  };
 
 export const EVENT_WRITE_WORDS: Record<Exclude<EventWrite, { ok: true }>['problem'], string> = {
 	missing: 'That event is not on the list any more.',
@@ -177,7 +203,9 @@ export const EVENT_WRITE_WORDS: Record<Exclude<EventWrite, { ok: true }>['proble
 		'A role you took off still has people on it. Take them off first, or keep the role.',
 	'role-over':
 		'More people are on a role than that. Take someone off in Crew first, or keep the number.',
-	'team-moved': 'An event cannot move to another team once it has people on it.'
+	'team-moved': 'An event cannot move to another team once it has people on it.',
+	'role-team': 'Only that team’s leaders add or change its jobs.',
+	'not-yours': 'Only the team that started this event can move it to another team.'
 };
 
 /**
@@ -190,7 +218,9 @@ export async function saveEvent(
 	id: string | null,
 	input: EventInput,
 	by: string,
-	now = new Date()
+	now = new Date(),
+	/** The teams whose roles this person may change (`mayManageEvent`); every team by default. */
+	may: (team: TeamId) => boolean = () => true
 ): Promise<EventWrite> {
 	const at = now.toISOString();
 	const stmts: D1PreparedStatement[] = [];
@@ -198,6 +228,22 @@ export async function saveEvent(
 	if (id) {
 		const old = await getEvent(db, id);
 		if (!old) return { ok: false, problem: 'missing' };
+		if (old.team !== input.team && !may(old.team)) return { ok: false, problem: 'not-yours' };
+		// Another team's roles are never this person's to change or take off: they stay as they are,
+		// whatever the form held. Publishing is the starting team's too.
+		const theirs = new Map(
+			old.roles.filter((r) => !may(roleTeam(old.team, r.jobKey))).map((r) => [r.id, r])
+		);
+		// The form's order, with the others put back where they were.
+		const roles: EventInput['roles'] = input.roles.filter((r) => !theirs.has(r.id));
+		old.roles.forEach((r, i) => {
+			if (theirs.has(r.id)) roles.splice(Math.min(i, roles.length), 0, r);
+		});
+		input = { ...input, roles, draft: may(old.team) ? input.draft : undefined };
+		const wrong = input.roles.some(
+			(r) => !theirs.has(r.id) && !may(roleTeam(input.team, r.jobKey))
+		);
+		if (wrong) return { ok: false, problem: 'role-team' };
 		const kept = new Set(input.roles.map((r) => r.id).filter(Boolean));
 		const dropped = old.roles.filter((r) => !kept.has(r.id));
 		if (dropped.some((r) => r.places.length)) return { ok: false, problem: 'role-filled' };
@@ -248,6 +294,8 @@ export async function saveEvent(
 			else stmts.push(insertRole(db, id, r.name, r.needs, r.jobKey, i));
 		});
 	} else {
+		if (input.roles.some((r) => !may(roleTeam(input.team, r.jobKey))))
+			return { ok: false, problem: 'role-team' };
 		eventId = crypto.randomUUID();
 		stmts.push(
 			db
@@ -357,7 +405,16 @@ export async function copyEvent(
 // ---------- getting on an event ----------
 
 export type PlaceReason =
-	'missing' | 'closed' | 'draft' | 'past' | 'full' | 'already' | 'trained' | 'role' | 'guest';
+	| 'missing'
+	| 'closed'
+	| 'draft'
+	| 'past'
+	| 'full'
+	| 'already'
+	| 'trained'
+	| 'role'
+	| 'team'
+	| 'guest';
 export type PlaceOutcome = { ok: true; event: HubEvent } | { ok: false; reason: PlaceReason };
 
 export const PLACE_WORDS: Record<PlaceReason, string> = {
@@ -370,6 +427,7 @@ export const PLACE_WORDS: Record<PlaceReason, string> = {
 	trained:
 		'This role is for someone trained in the job. Ask your lead if you would like to learn it.',
 	role: 'Pick a role from the event.',
+	team: 'That role is for another team.',
 	guest: 'Someone off the rota can go on a Worship event only, in a role not tied to a Sunday job.'
 };
 
@@ -616,6 +674,8 @@ export interface ShortEvent {
 	title: string;
 	date: string;
 	team: TeamId;
+	/** The manager's teams with a place still open: which desk the row belongs on. */
+	teams: TeamId[];
 	/** Places still open. */
 	open: number;
 }
@@ -634,9 +694,23 @@ export async function shortEvents(
 	const teams = manageableTeams(roles, youthOn);
 	if (!teams.length) return [];
 	const list = await listEvents(db, { teams, from: today }).catch(() => [] as HubEvent[]);
-	return list
-		.filter((e) => e.date <= to && placesOpen(e) > 0)
-		.map((e) => ({ id: e.id, title: e.title, date: e.date, team: e.team, open: placesOpen(e) }));
+	// Only the places a manager's own teams are to fill.
+	return list.flatMap((e) => {
+		const short = e.roles.filter(
+			(r) => r.places.length < r.needs && teams.includes(roleTeam(e.team, r.jobKey))
+		);
+		if (e.date > to || !short.length) return [];
+		return [
+			{
+				id: e.id,
+				title: e.title,
+				date: e.date,
+				team: e.team,
+				teams: [...new Set(short.map((r) => roleTeam(e.team, r.jobKey)))],
+				open: placesOpen({ roles: short })
+			}
+		];
+	});
 }
 
 /** Who holds a place on each open event from `from` to `to`: the supervision prompts. */
@@ -693,10 +767,12 @@ export async function eventsForQueue(
 	db: D1Database,
 	roles: readonly AnyRole[],
 	today: string
-): Promise<{ id: string; title: string; date: string; open: number; team: string }[]> {
+): Promise<
+	{ id: string; title: string; date: string; open: number; team: string; teams: string[] }[]
+> {
 	if (!can(roles, 'events.manage')) return [];
 	const youthOn = await youthAccountOn(db).catch(() => false);
 	return (await shortEvents(db, roles, youthOn, today, addDays(today, SHORT_DAYS))).map(
-		({ id, title, date, open, team }) => ({ id, title, date, open, team })
+		({ id, title, date, open, team, teams }) => ({ id, title, date, open, team, teams })
 	);
 }

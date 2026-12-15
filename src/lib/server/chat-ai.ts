@@ -24,7 +24,7 @@
 import { can } from '#lib/capabilities.js';
 import type { ChatMessage } from '#lib/chat.js';
 import { chatAiOn } from '#lib/hub-settings.js';
-import { mayManageEvent } from '#lib/events.js';
+import { mayEditEvent } from '#lib/events.js';
 import { canEditGuideIn } from '#lib/worship-access.js';
 import { WIKI_LIMITS } from '#lib/wiki/types.js';
 import { todayIso } from './db.js';
@@ -654,7 +654,7 @@ export async function draftBrief(
 	let facts: string;
 	if (a.subject.kind === 'event') {
 		const team = await eventTeam(db, a.subject.id);
-		if (!team || !mayManageEvent(v.roles, team)) return no('forbidden');
+		if (!team || !mayEditEvent(v.roles, team)) return no('forbidden');
 		const e = await getEvent(db, a.subject.id);
 		if (!e) return no('nothing');
 		facts = [

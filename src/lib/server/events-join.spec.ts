@@ -5,6 +5,9 @@ import { catalog, setCatalog } from '#lib/catalog.js';
 import {
 	cleanEventInput,
 	eventRoleDrafts,
+	eventTeams,
+	mayEditEvent,
+	teamsWords,
 	timeField,
 	typeRoles,
 	type EventInput
@@ -12,7 +15,15 @@ import {
 import type { Action } from '#lib/rota-types.js';
 import { hubCatalogAction, loadCatalog } from './catalog';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { assignPlace, copyEvent, getEvent, saveEvent, takePlace, trainedJobs } from './events';
+import {
+	assignPlace,
+	copyEvent,
+	getEvent,
+	listEvents,
+	saveEvent,
+	takePlace,
+	trainedJobs
+} from './events';
 
 const NOW = new Date('2026-12-14T15:00:00Z');
 const TODAY = '2026-12-14';
@@ -200,5 +211,80 @@ describe('starting from something', () => {
 		expect(timeField('1:00')).toBe('13:00');
 		expect(timeField('17:00')).toBe('17:00');
 		expect(timeField(null)).toBe('');
+	});
+});
+
+// Part 2: an event is shared by every team; each team's leaders keep their own jobs on it.
+const SHARED: EventInput['roles'] = [
+	{ id: '', name: 'Camera', needs: 1, jobKey: 'camera' },
+	{ id: '', name: 'Photographer', needs: 1, jobKey: 'photo' }
+];
+const AV = (t: string) => t === 'av';
+const CREATIVE = (t: string) => t === 'creative';
+
+describe('an event shared between teams', () => {
+	it('shows on the rota of every team with a job on it', async () => {
+		const e = await add({ roles: SHARED });
+		expect(eventTeams(e)).toEqual(['av', 'creative']);
+		expect(teamsWords(e)).toBe('AV and Creative');
+		const creative = await listEvents(db, { teams: ['creative'] });
+		expect(creative.map((x) => x.id)).toEqual([e.id]);
+		expect(await listEvents(db, { teams: ['worship'] })).toEqual([]);
+	});
+
+	it("keeps another team's roles as they are when a leader saves the shared parts", async () => {
+		const e = await add({ roles: SHARED });
+		const camera = e.roles.find((r) => r.jobKey === 'camera')!;
+		// The Creative lead renames the event and posts only their own role.
+		const r = await saveEvent(
+			db,
+			e.id,
+			input({
+				title: 'Carol evening',
+				roles: [{ id: e.roles[1].id, name: 'Photographer', needs: 2, jobKey: 'photo' }]
+			}),
+			'Sam',
+			NOW,
+			CREATIVE
+		);
+		if (!r.ok) throw new Error(r.problem);
+		expect(r.event.title).toBe('Carol evening');
+		expect(r.event.roles.map((x) => [x.id, x.needs])).toEqual([
+			[camera.id, 1],
+			[e.roles[1].id, 2]
+		]);
+	});
+
+	it("refuses to add or change another team's role, or to move the event", async () => {
+		const e = await add({ roles: SHARED });
+		// A posted change to their role is ignored, not applied.
+		const changed = [{ id: e.roles[0].id, name: 'Camera', needs: 3, jobKey: 'camera' }];
+		const kept = { id: e.roles[1].id, name: 'Photographer', needs: 1, jobKey: 'photo' };
+		const r = await saveEvent(db, e.id, input({ roles: [...changed, kept] }), 'Sam', NOW, CREATIVE);
+		expect(r.ok && r.event.roles.map((x) => x.needs)).toEqual([1, 1]);
+		const added = [{ id: '', name: 'Stream', needs: 1, jobKey: 'stream' }];
+		expect(await saveEvent(db, e.id, input({ roles: added }), 'Sam', NOW, CREATIVE)).toEqual({
+			ok: false,
+			problem: 'role-team'
+		});
+		expect(
+			await saveEvent(db, e.id, input({ team: 'creative', roles: [] }), 'Sam', NOW, CREATIVE)
+		).toEqual({ ok: false, problem: 'not-yours' });
+		expect((await getEvent(db, e.id))!.roles).toHaveLength(2);
+	});
+
+	it("leaves a draft a draft when the leader saving it isn't the starting team's", async () => {
+		const e = await add({ roles: SHARED, draft: true });
+		const r = await saveEvent(db, e.id, input({ roles: [] }), 'Sam', NOW, CREATIVE);
+		expect(r.ok && r.event.draft).toBe(true);
+		const camera = { id: e.roles[0].id, name: 'Camera', needs: 2, jobKey: 'camera' };
+		const own = await saveEvent(db, e.id, input({ roles: [camera] }), 'Jordan', NOW, AV);
+		expect(own.ok).toBe(true);
+	});
+
+	it('lets any leader change the shared parts, but not of Youth social', async () => {
+		expect(mayEditEvent(['creative:lead'], 'av')).toBe(true);
+		expect(mayEditEvent(['creative:lead'], 'youth')).toBe(false);
+		expect(mayEditEvent(['creative:member'], 'av')).toBe(false);
 	});
 });

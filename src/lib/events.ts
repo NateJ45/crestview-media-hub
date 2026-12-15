@@ -91,6 +91,48 @@ export function readableTeams(roles: readonly AnyRole[], youthOn: boolean): Team
 	return TEAM_IDS.filter((t) => mine.has(t) && (youthOn || t !== 'youth'));
 }
 
+// ---------- an event shared between teams ----------
+
+// An event belongs to the team that started it (`team`), and is shared with every team that has a
+// job on it (docs/FLEXIBLE-SERVICES-PLAN.md decision 3): a Christmas Eve with AV's sound and
+// Creative's photographs is one event both teams see. Any leader may change the shared parts (name,
+// day, time, place, notes); each team's leaders change only their own team's roles. Youth social
+// events stay their leaders' alone.
+
+/** The team a role belongs to: its job's, else (a role of its own) the event's. */
+export function roleTeam(home: TeamId, jobKey: string | null): TeamId {
+	const team = jobKey ? jobRecord(jobKey)?.team : undefined;
+	return team && (TEAM_IDS as readonly string[]).includes(team) ? (team as TeamId) : home;
+}
+
+type Shared = { team: TeamId; roles: readonly { jobKey: string | null }[] };
+
+/** Every team on an event: the one that started it first, then those with a job on it. */
+export function eventTeams(e: Shared): TeamId[] {
+	const on = new Set(e.roles.map((r) => roleTeam(e.team, r.jobKey)));
+	return [e.team, ...TEAM_IDS.filter((t) => t !== e.team && on.has(t))];
+}
+
+/** "AV Team", "AV Team and Creative". */
+export function teamsWords(e: Shared): string {
+	const names = eventTeams(e).map((t) => TEAM_LABELS[t]);
+	return names.length < 2
+		? (names[0] ?? '')
+		: `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
+/** Whether any of these teams is on the event. */
+export const onTeams = (e: Shared, teams: readonly TeamId[]): boolean =>
+	eventTeams(e).some((t) => teams.includes(t));
+
+/**
+ * May these roles open an event among the leaders' events and change its shared parts? Any leader
+ * who manages events; a Youth social event only its own.
+ */
+export function mayEditEvent(roles: readonly AnyRole[], home: TeamId): boolean {
+	return mayManageEvent(roles, home) || (home !== 'youth' && can(roles, 'events.manage'));
+}
+
 // ---------- counts and views ----------
 
 /** Anything with roles that have needs and live places (the server event or a page copy). */
