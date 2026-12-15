@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import type { AnyRole } from '#lib/capabilities.js';
+import { SLOT_INFO } from '#lib/admin-info.js';
 import { jobName, setCatalog } from '#lib/catalog.js';
 import { crewOf } from '#lib/chat-crew.js';
 import { mayOpenPage, adminPages } from '#lib/admin-nav.js';
@@ -174,7 +175,7 @@ describe('the team’s leader', () => {
 		expect(personIn(await first(), slot)).toBe(sam);
 	});
 
-	it('sees its own places only, with who is busy or away said beside the name', async () => {
+	it('sees its own places only, with who is busy said beside the name, never why', async () => {
 		const row = await first();
 		await act({ action: 'setAway', by: 'Pat', id: row.id, person: sam, away: true });
 		await place();
@@ -185,9 +186,10 @@ describe('the team’s leader', () => {
 		expect(day.seats[0]).toMatchObject({ job: 'Door', person: '', yes: false });
 		expect(day.seats[0].options.map((o) => o.label)).toEqual([
 			'Needed',
-			`${sam} (away)`,
+			`${sam} (busy that day)`,
 			'Take this place away'
 		]);
+		expect(JSON.stringify(got)).not.toMatch(/"away"|\(away\)/);
 	});
 });
 
@@ -383,6 +385,20 @@ describe('what the seat changes, and what it does not', () => {
 		expect(shown(part!.rota[1])).not.toContain('Nobody else is free');
 		const { you } = await loadPeople(db, me, await day());
 		expect(you).toHaveLength(slotsHeld(row.slots, sam).length + 1);
+	});
+
+	it('someone on an AV job that day is busy too, and the job is not named', async () => {
+		const { id, slot, row } = await both();
+		const jobs = slotsHeld(row.slots, sam).map((k) => SLOT_INFO[k].job);
+		expect(jobs.length).toBeGreaterThan(0);
+		const day = async () =>
+			(await teamSeatDays(db, 'xyz', TODAY)).days.find((d) => d.id === id)!.seats;
+		expect((await day()).find((s) => s.slot === slot)).toMatchObject({ person: sam, busy: true });
+		expect(await post('xyz', 'slot', { id, slot, value: '', expected: sam })).toBe(200);
+		const open = (await day()).find((s) => s.slot === slot)!;
+		expect(open.busy).toBe(false);
+		expect(open.options.map((o) => o.label)).toContain(`${sam} (busy that day)`);
+		for (const job of jobs) expect(JSON.stringify(await day())).not.toContain(job);
 	});
 
 	it('a retired team’s later places ask for nothing on home', async () => {
