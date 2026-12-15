@@ -2913,6 +2913,12 @@ The leaders' place in the Academy, `/my/learn/team`: the fifth Academy tab and s
 - The Academy rules hold: nothing red, no countdowns, calm words; volunteers never see it (no tab, a refusal on the route) and keep seeing only their own numbers. It is not on `ACADEMY_PLACES` or the instant lists: a page people act on is fetched fresh.
 
 **Learn a job on a Sunday** (2026-12-14, `learning/LearnSunday.svelte`): a full-width `Card` under
+
+Deeper-pages pass (2026-12-15): the card has a title and a quiet "Ask" button, and the form opens in a
+`Sheet` only when asked; the card is not drawn at all when there is no free Sunday to ask for and no
+ask of yours to show. Progress ends with one row, "Your look and celebrations", that opens the ring and
+accent picker and the celebrations switch in a `Sheet` (they were a card of settings among the numbers).
+Practice has no "How practice works" card; its "Suggest a fix" link sits under "Your rounds".
 the jobs with two selects (job, Sunday) and a secondary "Ask", one row from 640px; below, the
 person's asks as dense `ListRow`s with a `StatusChip` (Waiting, Yes, Not this time) and a quiet
 "Take back". It says a leader answers.
