@@ -35,9 +35,9 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		canShare: can(locals.roles, 'services.edit'),
 		/** Which teams' job numbers this person changes on a service type. */
 		mine: {
-			av: can(locals.roles, 'jobs.av'),
-			creative: can(locals.roles, 'jobs.creative'),
-			worship: can(locals.roles, 'jobs.worship')
+			av: can(locals.roles, 'jobs.manage', 'av'),
+			creative: can(locals.roles, 'jobs.manage', 'creative'),
+			worship: can(locals.roles, 'jobs.manage', 'worship')
 		},
 		/** "Add a special service" asked for by address (the band schedule's link). */
 		add: url.searchParams.get('add') === 'special'

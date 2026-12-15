@@ -22,7 +22,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	await markSeen(env.DB, key);
 	const covers = await coverViews(env.DB, found);
 	return {
-		canEdit: can(locals.roles, 'worship.news'),
+		canEdit: can(locals.roles, 'team.news', 'worship'),
 		today,
 		showMine: false,
 		items: found.map((n) => listRow(n, reader, covers.get(n.slug) ?? null))

@@ -9,6 +9,7 @@ import {
 	type TeamRole
 } from '#lib/teams.js';
 import { onTeamNames, teamNameIn } from '#lib/team-names.js';
+import { featureAllows, leadsSeats } from '#lib/team-features.js';
 
 /** Base roles: from the Roster (volunteer), Setup C10 (coordinator), ADMIN_EMAILS (admin).
  *  guest = signed in only because of a grant (church staff or an editor off the rota): no
@@ -86,7 +87,15 @@ export const leadRoleOf = (team: LeaderTeam): LeadRole => `${team}:lead`;
  * - `leader`: a lead of any team (the hub-wide pages every team lead keeps, answer 15).
  */
 export type LeadToken = 'lead' | 'leader';
-export type AnyRole = Role | GrantRole | TeamRole | typeof AV_LEAD | typeof ACTING_ROLE;
+export type AnyRole =
+	| Role
+	| GrantRole
+	| TeamRole
+	| typeof AV_LEAD
+	| typeof ACTING_ROLE
+	/** A role in a team made in the hub (slice 4); only ever read through its features. */
+	| `${string}:member`
+	| `${string}:lead`;
 export const GRANT_ROLES: readonly GrantRole[] = [
 	'editor',
 	'viewer',
@@ -170,12 +179,11 @@ export const CAPABILITIES = {
 	 * leaders. Times and the swap date stay setup.edit.
 	 */
 	'services.edit': ['leader', 'worship:lead', 'admin'],
-	/** Change the AV Team's job list (Rota setup > Jobs): its leaders. */
-	'jobs.av': ['av:lead', 'admin'],
-	/** Change the Creative team's job list: its leaders. */
-	'jobs.creative': ['creative:lead', 'admin'],
-	/** Change the Worship team's job list (the band's seats): its leaders. */
-	'jobs.worship': ['worship:lead', 'admin'],
+	/**
+	 * Change a team's job list (Rota setup > Jobs; the Worship team's are the band's seats): that
+	 * team's leaders and admins. Always asked with the team the job list is about, never bare.
+	 */
+	'jobs.manage': ['lead', 'admin'],
 	/** The "Try a Sunday" enquiries (real contact details). */
 	'enquiries.read': ['lead', 'admin', 'pastor'],
 	'report.read': ['coordinator', 'admin', 'viewer', 'pastor'],
@@ -264,10 +272,11 @@ export const CAPABILITIES = {
 	 */
 	'worship.planning': ['admin'],
 	/**
-	 * Post, edit and archive news for the worship audience only. The wider news.edit holders
-	 * (editors too) pass the route check as well. Every action also checks the item itself.
+	 * Post, edit and archive news for one team's audience only (asked with that team). The wider
+	 * news.edit holders (editors too) pass the route check as well. Every action also checks the
+	 * item itself.
 	 */
-	'worship.news': ['worship:lead', 'coordinator', 'admin', 'editor'],
+	'team.news': ['lead', 'coordinator', 'admin', 'editor'],
 	/** The worship band rota (server/band-rota.ts): read the band, its Sundays and setlists. */
 	'band.read': [
 		'worship:member',
@@ -294,11 +303,6 @@ export const CAPABILITIES = {
 	// The worship leader since 2026-12-12 (flow audit, Worship 7): the planner emails them, so they
 	// add the week's file and fix a wrong one.
 	'worship.manage': ['coordinator', 'admin', 'worship:lead'],
-	/**
-	 * Post news for the Creative audience only (the Creative lead). Like worship.news: every load
-	 * and action also checks the item's audience (canEditNewsFor in worship-access.ts).
-	 */
-	'creative.news': ['creative:lead', 'coordinator', 'admin', 'editor'],
 	/**
 	 * Open the Team news editor (/admin/news) at all: anyone who may write some news. What they may
 	 * write is news.edit (anything) or their team's audience only (worship.news, creative.news).
@@ -744,15 +748,24 @@ export const ACTING_ALLOWED: readonly string[] = [
 export function can(
 	roles: readonly AnyRole[] | AnyRole | null | undefined,
 	capability: Capability,
-	team?: LeaderTeam
+	team?: string
 ): boolean {
 	if (!roles) return false;
 	const list = withTeamRoles(typeof roles === 'string' ? [roles] : roles);
 	if (list.includes(ACTING_ROLE) && !ACTING_ALLOWED.includes(capability)) return false;
 	const allowed: readonly (AnyRole | LeadToken)[] = CAPABILITIES[capability];
 	if (list.some((r) => allowed.includes(r))) return true;
-	if (allowed.includes('lead') && list.includes(leadRoleOf(team ?? 'av'))) return true;
-	return allowed.includes('leader') && LEADER_TEAMS.some((t) => list.includes(leadRoleOf(t)));
+	if (
+		allowed.includes('lead') &&
+		leadsSeats(team ?? 'av') &&
+		list.includes(`${team ?? 'av'}:lead` as AnyRole)
+	)
+		return true;
+	if (allowed.includes('leader') && LEADER_TEAMS.some((t) => list.includes(leadRoleOf(t))))
+		return true;
+	// A team's own features (slice 4): what a team added in the hub is decided by, and what the four
+	// known teams' legacy rows above already say, proved equal in team-features.spec.ts.
+	return featureAllows(list, capability);
 }
 
 /**
@@ -761,7 +774,7 @@ export function can(
  */
 export function mayLead(
 	who: { roles: readonly AnyRole[] } | readonly AnyRole[] | null | undefined,
-	team: LeaderTeam | typeof WORSHIP_TEAM
+	team: string
 ): boolean {
 	const roles = !who ? [] : Array.isArray(who) ? who : (who as { roles: readonly AnyRole[] }).roles;
 	const list = withTeamRoles(roles);

@@ -40,9 +40,9 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'setup.edit': ['coordinator', 'admin'],
 	'services.read': ['coordinator', 'admin', 'pastor', 'creative:lead', 'worship:lead'],
 	'services.edit': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
-	'jobs.av': ['coordinator', 'admin'],
-	'jobs.creative': ['admin', 'creative:lead'],
-	'jobs.worship': ['worship:lead', 'admin'],
+	// Slice 4 (docs/TEAMS-AS-DATA-AUDIT.md): jobs.av, jobs.creative and jobs.worship became one row
+	// asked with the team (a team role below is asked for its own team).
+	'jobs.manage': ['coordinator', 'admin', 'creative:lead', 'worship:lead'],
 	'enquiries.read': ['coordinator', 'admin', 'pastor'],
 	'report.read': ['coordinator', 'admin', 'viewer', 'pastor'],
 	'health.read': ['coordinator', 'admin', 'pastor'],
@@ -87,7 +87,8 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 		'worship:lead',
 		'pastor'
 	],
-	'worship.news': ['worship:lead', 'coordinator', 'admin', 'editor'],
+	// worship.news and creative.news became team.news, asked with the team.
+	'team.news': ['worship:lead', 'creative:lead', 'coordinator', 'admin', 'editor'],
 	'band.read': [
 		'worship:member',
 		'worship:lead',
@@ -107,7 +108,6 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'worship.planning': ['admin'],
 	'news.edit': ['coordinator', 'admin', 'editor'],
 	'news.write': ['worship:lead', 'creative:lead', 'coordinator', 'admin', 'editor'],
-	'creative.news': ['creative:lead', 'coordinator', 'admin', 'editor'],
 	'emails.edit': ['coordinator', 'admin'],
 	'emails.manage': ['coordinator', 'admin'],
 	'content.list': ['coordinator', 'admin', 'editor', 'worship:lead', 'creative:lead'],
@@ -370,6 +370,12 @@ const ALL: AnyRole[] = [
 	'youth:lead'
 ];
 
+// The two rows asked with the team they are about: a team lead is asked for their own team.
+const teamAsked = (role: AnyRole, cap: Capability) =>
+	(cap === 'jobs.manage' || cap === 'team.news') && String(role).endsWith(':lead')
+		? String(role).split(':')[0]
+		: undefined;
+
 describe('can', () => {
 	it('has a test row for every capability', () => {
 		expect([...CAPABILITY_NAMES].sort()).toEqual(Object.keys(EXPECTED).sort());
@@ -377,7 +383,9 @@ describe('can', () => {
 	for (const cap of Object.keys(EXPECTED) as Capability[]) {
 		it(`${cap}: only ${EXPECTED[cap].join(', ')}`, () => {
 			for (const role of ALL)
-				expect(can([role], cap), `${role} ${cap}`).toBe(EXPECTED[cap].includes(role));
+				expect(can([role], cap, teamAsked(role, cap)), `${role} ${cap}`).toBe(
+					EXPECTED[cap].includes(role)
+				);
 		});
 	}
 	it('the old team grants are in no row: a list that still carries one reaches what its team role does', () => {

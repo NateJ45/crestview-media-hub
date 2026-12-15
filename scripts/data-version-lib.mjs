@@ -24,6 +24,7 @@ export const SHARED_TABLES = [
 	'type_jobs',
 	// The teams' own words (teams-db.ts).
 	'teams',
+	'team_features',
 	// Who can do a job added in the hub: the same kind of row as `training`.
 	'job_marks'
 ];

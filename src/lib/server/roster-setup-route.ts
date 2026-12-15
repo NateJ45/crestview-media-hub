@@ -37,9 +37,9 @@ interface ActionEvent {
 
 type Run = (form: FormData, by: string, deps: RosterDeps) => Promise<RosterOutcome>;
 
-function make(cap: Capability, run: Run, deps: (rota: string) => RosterDeps) {
+function make(cap: Capability, run: Run, deps: (rota: string) => RosterDeps, team?: string) {
 	return async ({ request, locals, url }: ActionEvent) => {
-		const { rota } = requireCan(locals, cap, url);
+		const { rota } = requireCan(locals, cap, url, team);
 		const outcome = await run(await request.formData(), rota, deps(rota));
 		if (!outcome.ok) {
 			const { status, ...data } = outcome;
@@ -108,34 +108,26 @@ export const rosterActions = (deps: (rota: string) => RosterDeps) => ({
 });
 
 /** Rota setup > Jobs: the capability is the team's own, and the write checks the job is theirs. */
-/** The capability to change a team's job list, or null for a team that has none (refused, never AV's). */
-const JOBS_CAP: Record<string, Capability> = {
-	av: 'jobs.av',
-	creative: 'jobs.creative',
-	worship: 'jobs.worship'
-};
-const jobsCap = (team: string): Capability | null =>
-	Object.hasOwn(JOBS_CAP, team) ? JOBS_CAP[team] : null;
+/** The team whose leaders change this team's job list, or null for a team that has none (refused, never AV's). */
+const JOBS_TEAMS = ['av', 'creative', 'worship'] as const;
+const jobsTeam = (team: string): string | null =>
+	(JOBS_TEAMS as readonly string[]).includes(team) ? team : null;
 
 /**
  * The capability for a job's marks. Worship's marks have always asked for the AV one (kept as it
  * was); a team that is not one of the three is refused.
  */
-const MARKS_CAP: Record<string, Capability> = {
-	av: 'jobs.av',
-	creative: 'jobs.creative',
-	worship: 'jobs.av'
-};
-const marksCap = (team: string): Capability | null =>
-	Object.hasOwn(MARKS_CAP, team) ? MARKS_CAP[team] : null;
+const MARKS_TEAM: Record<string, string> = { av: 'av', creative: 'creative', worship: 'av' };
+const marksTeam = (team: string): string | null =>
+	Object.hasOwn(MARKS_TEAM, team) ? MARKS_TEAM[team] : null;
 
 export const jobActions = (deps: (rota: string) => RosterDeps) => ({
 	job: async ({ request, locals, url }: ActionEvent) => {
 		const form = await request.formData();
 		const team = String(form.get('team') ?? '');
-		const cap = jobsCap(team);
-		if (!cap) return fail(400, { message: 'That team has no job list.' });
-		const { rota } = requireCan(locals, cap, url);
+		const who = jobsTeam(team);
+		if (!who) return fail(400, { message: 'That team has no job list.' });
+		const { rota } = requireCan(locals, 'jobs.manage', url, who);
 		const outcome = await runJob(form, rota, deps(rota));
 		if (!outcome.ok) {
 			const { status, ...data } = outcome;
@@ -147,9 +139,9 @@ export const jobActions = (deps: (rota: string) => RosterDeps) => ({
 	marks: async ({ request, locals, url }: ActionEvent) => {
 		const form = await request.formData();
 		const team = String(form.get('team') ?? '');
-		const cap = marksCap(team);
-		if (!cap) return fail(400, { message: 'That team has no job list.' });
-		const { rota } = requireCan(locals, cap, url);
+		const who = marksTeam(team);
+		if (!who) return fail(400, { message: 'That team has no job list.' });
+		const { rota } = requireCan(locals, 'jobs.manage', url, who);
 		const job = String(form.get('job') ?? '');
 		const d = deps(rota);
 		const known = await d.db
@@ -199,12 +191,12 @@ function serviceTypeSheet(deps: (rota: string) => RosterDeps) {
 		const form = await request.formData();
 		for (const team of ['av', 'creative'] as const) {
 			const changed = Object.keys(typeCounts(form, team).counts).length;
-			if (changed && !can(locals.roles, `jobs.${team}`)) {
+			if (changed && !can(locals.roles, 'jobs.manage', team)) {
 				const who = byDesk(team, { av: 'AV', creative: 'Creative' });
 				return fail(403, { message: `${who} leaders change these.`, field: undefined });
 			}
 		}
-		if (bandChanged(form) && !can(locals.roles, 'jobs.worship')) {
+		if (bandChanged(form) && !can(locals.roles, 'jobs.manage', 'worship')) {
 			return fail(403, { message: 'Worship leaders change these.', field: undefined });
 		}
 		const outcome = await runServiceType(form, rota, deps(rota));
@@ -235,7 +227,7 @@ function countedSheet(run: Run, deps: (rota: string) => RosterDeps) {
 				.all<{ key: string; team: string }>();
 			for (const team of ['av', 'creative'] as const) {
 				const counted = results.some((j) => j.team === team && numbered.includes(j.key));
-				if (counted && !can(locals.roles, `jobs.${team}`)) {
+				if (counted && !can(locals.roles, 'jobs.manage', team)) {
 					const who = byDesk(team, { av: 'AV', creative: 'Creative' });
 					return fail(403, { message: `${who} leaders change these.`, field: undefined });
 				}
@@ -255,7 +247,7 @@ function putBackRow(deps: (rota: string) => RosterDeps) {
 	return async ({ request, locals, url }: ActionEvent) => {
 		const { rota } = requireCan(locals, 'services.edit', url);
 		const teams = (['av', 'creative', 'worship'] as const).filter((t) =>
-			can(locals.roles, `jobs.${t}`)
+			can(locals.roles, 'jobs.manage', t)
 		);
 		const outcome = await runPutBack(await request.formData(), rota, deps(rota), teams);
 		if (!outcome.ok) {
@@ -274,7 +266,7 @@ export const setupActions = (deps: (rota: string) => RosterDeps) => ({
 	addService: countedSheet(runAddService, deps),
 	serviceState: make('services.edit', runRetireService, deps),
 	putBack: putBackRow(deps),
-	specialBand: make('jobs.worship', runSpecialBand, deps),
+	specialBand: make('jobs.manage', runSpecialBand, deps, 'worship'),
 	repeatStop: make('services.edit', runStopRepeat, deps),
 	specialOff: make('services.edit', runSpecialOff, deps),
 	place: make('services.edit', runPlace, deps)

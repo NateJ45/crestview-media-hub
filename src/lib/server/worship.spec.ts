@@ -159,9 +159,9 @@ async function postNews(audience: string, title: string) {
 describe('the two roles', () => {
 	it('are grant roles with plain labels and the capabilities the plan names', () => {
 		expect(can(['guest', 'worship'], 'worship.enter')).toBe(true);
-		expect(can(['guest', 'worship'], 'worship.news')).toBe(false);
+		expect(can(['guest', 'worship'], 'team.news', 'worship')).toBe(false);
 		expect(can(['guest', 'worship'], 'worship.guides')).toBe(false);
-		expect(can(['guest', 'worshipLead'], 'worship.news')).toBe(true);
+		expect(can(['guest', 'worshipLead'], 'team.news', 'worship')).toBe(true);
 		expect(can(['guest', 'worshipLead'], 'worship.guides')).toBe(true);
 		// Neither may touch the rota, people, enquiries, health or the wider editors.
 		for (const r of ['worship', 'worshipLead'] as AnyRole[])

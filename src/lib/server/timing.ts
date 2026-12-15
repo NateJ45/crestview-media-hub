@@ -199,7 +199,9 @@ export const SHARED_TABLES: ReadonlySet<string> = new Set([
 	'job_marks',
 	'type_jobs',
 	// The teams' own words (teams-db.ts): church settings, no person's own rows.
-	'teams'
+	'teams',
+	// Which parts each team has (team-features.ts).
+	'team_features'
 ]);
 const MAX_SHARED_ENTRIES = 300;
 /** One result may be big (the course list is about a megabyte); the whole cache has a budget. */

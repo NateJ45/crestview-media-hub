@@ -2,6 +2,7 @@
 // now: the words on screen come from it, with the code defaults behind every one. A read that
 // fails or returns nothing changes no word, never an error.
 import { setTeamNames, type TeamNameRow } from '#lib/team-names.js';
+import { setTeamFeatures } from '#lib/team-features.js';
 
 export interface TeamRow extends TeamNameRow {
 	line: string;
@@ -61,4 +62,25 @@ export async function loadTeamNames(db: D1Database | undefined): Promise<TeamNam
 	}
 	setTeamNames(rows);
 	return rows;
+}
+
+/**
+ * Read which parts each team has (the `team_features` table) and make them current for this
+ * request. A read that fails or returns nothing keeps the code defaults, so a failure never gives
+ * more access than the defaults do (src/lib/team-features.ts).
+ */
+export async function loadTeamFeatures(db: D1Database | undefined): Promise<void> {
+	let rows: { team: string; feature: string }[] = [];
+	try {
+		if (db)
+			rows = (
+				await db.prepare(`SELECT team, feature FROM team_features`).all<{
+					team: string;
+					feature: string;
+				}>()
+			).results;
+	} catch (e) {
+		console.error('[teams] features read failed', (e as Error).message);
+	}
+	setTeamFeatures(rows);
 }

@@ -69,7 +69,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 
 	'worship.enter': { area: 'Worship', words: 'Open the Worship workspace' },
 	'worship.read': { area: 'Worship', words: 'Read the worship documents' },
-	'worship.news': { area: 'Worship', words: 'Post worship news' },
+	'team.news': { area: 'Worship', words: "Post their own team's news" },
 	'worship.guides': { area: 'Worship', words: 'Edit the Band and booth guides' },
 	'band.read': { area: 'Worship', words: 'See the band rota' },
 	'band.manage': { area: 'Worship', words: 'Run the band rota' },
@@ -185,9 +185,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 		words: 'Change service times and the swap date'
 	},
 	'services.read': { area: 'Running the rota', words: 'See the services and places' },
-	'jobs.av': { area: 'Running the rota', words: "Change the AV Team's job list" },
-	'jobs.creative': { area: 'Running the rota', words: "Change the Creative team's job list" },
-	'jobs.worship': { area: 'Running the rota', words: "Change the Worship team's job list" },
+	'jobs.manage': { area: 'Running the rota', words: "Change their own team's job list" },
 	'services.edit': {
 		area: 'Running the rota',
 		words: 'Keep places, service names and livestream, and add special services'
@@ -246,7 +244,6 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	},
 	'news.edit': { area: 'Content and pages', words: 'Post team news' },
 	'news.write': { area: 'Content and pages', words: 'Open the team news editor' },
-	'creative.news': { area: 'Creative and social', words: 'Post Creative team news' },
 	'emails.edit': { area: 'Content and pages', words: 'Change the words of the short emails' },
 	'emails.manage': {
 		area: 'Content and pages',
@@ -309,9 +306,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'setup.edit': { sees: ['service times'], group: 'setup' },
 	'services.read': { sees: ['services and places'], group: 'setup' },
 	'services.edit': { sees: ['services and places'], group: 'setup', quiet: true },
-	'jobs.av': { sees: ['the job lists'], group: 'setup', quiet: true },
-	'jobs.creative': { sees: ['the job lists'], group: 'setup', quiet: true },
-	'jobs.worship': { sees: ['the job lists'], group: 'setup', quiet: true },
+	'jobs.manage': { sees: ['the job lists'], group: 'setup', quiet: true },
 	'enquiries.read': {
 		sees: ['sign-up enquiries'],
 		group: 'people',
@@ -349,7 +344,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'worship.read': { sees: ['the worship documents'], group: 'team' },
 	'worship.ai': { sees: ['the worship AI switch'], group: 'setup' },
 	'worship.planning': { sees: ['the Planning Center switch'], group: 'setup' },
-	'worship.news': { sees: ['worship news'], group: 'content' },
+	'team.news': { sees: ['team news'], group: 'content' },
 	'worship.guides': { sees: ['the Band and booth guides'], group: 'content' },
 	'band.read': { sees: ['the band rota'], group: 'team' },
 	'band.manage': { sees: ['the band rota and setlists'], group: 'schedule' },
@@ -363,7 +358,6 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'choir.manage': { sees: ['the choir list'], group: 'people' },
 	'worship.desk': { sees: ['the worship documents page'], group: 'schedule' },
 	'worship.manage': { sees: ['moving worship documents'], group: 'schedule' },
-	'creative.news': { sees: ['Creative news'], group: 'content' },
 	'news.write': { sees: ['team news'], group: 'content' },
 	'news.edit': { sees: ['news for every team'], group: 'content' },
 	'emails.edit': { sees: ['the words of the short emails'], group: 'content' },
@@ -532,7 +526,12 @@ const unique = (xs: string[]) => [...new Set(xs)];
 export function rolePreview(role: AnyRole): RolePreview {
 	const names = Object.keys(CAPABILITIES) as Capability[];
 	// Through `can`, so the `lead` and `leader` words in a row count (a coordinator leads AV).
-	const has = (c: Capability) => can([role], c);
+	// A team lead is asked with their own team, so the rows that name "the team" (jobs.manage,
+	// team.news) read for them as they do on the page.
+	const TEAM_ASKED: Capability[] = ['jobs.manage', 'team.news'];
+	const team = /^([a-z][a-z0-9-]*):lead$/.exec(role)?.[1];
+	const has = (c: Capability) =>
+		can([role], c) || (!!team && TEAM_ASKED.includes(c) && can([role], c, team));
 	const sees = names.filter((c) => has(c) && !CAPABILITY_WORDS[c].quiet);
 	const lacks = names.filter((c) => !has(c) && CAPABILITY_WORDS[c].private);
 	return {
@@ -597,7 +596,7 @@ export const HELP_TERMS: { key: string; test: RegExp; caps: Capability[] }[] = [
 	{ key: 'youth board', test: /\byouth board\b/i, caps: ['social.youth.make'] },
 	{ key: 'approves', test: /\bapproves\b/i, caps: ['social.youth.approve'] },
 	{ key: 'worship documents', test: /\bworship documents\b/i, caps: ['worship.read'] },
-	{ key: 'worship news', test: /\bworship news\b/i, caps: ['worship.news'] },
+	{ key: 'worship news', test: /\bworship news\b/i, caps: ['news.write'] },
 	{ key: 'roster', test: /\broster\b/i, caps: ['rota.read'] },
 	{ key: 'rota changes', test: /\b(changes|edits) the rota\b/i, caps: ['rota.edit'] },
 	{ key: 'contact details', test: /\bcontact details\b/i, caps: ['rota.read', 'enquiries.read'] },

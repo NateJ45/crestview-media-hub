@@ -65,7 +65,10 @@ const SCOPED: Capability[] = [
 	'rota.draft',
 	'thanks.give',
 	// Approving a swap is the desk of the swapped jobs' team (step 2): swaps.ts, swapTeamOf.
-	'swaps.approve'
+	'swaps.approve',
+	// Renamed in slice 4 of docs/TEAMS-AS-DATA-AUDIT.md (was jobs.av, jobs.creative, jobs.worship):
+	// asked with the team the job list is about.
+	'jobs.manage'
 ];
 // The hub-wide rows every team lead keeps (`leader`, answer 15).
 const HUB_WIDE: Capability[] = [
@@ -152,7 +155,9 @@ describe('who leads which team', () => {
 		const leader = CAPABILITY_NAMES.filter((c) =>
 			(CAPABILITIES[c] as readonly string[]).includes('leader')
 		);
-		expect(lead.sort()).toEqual([...SCOPED].sort());
+		// team.news (was worship.news and creative.news) is a `lead` row that also names coordinator and
+		// editor, as those two always did, so it is not a scoped-only row: it has its own test below.
+		expect(lead.filter((c) => c !== 'team.news').sort()).toEqual([...SCOPED].sort());
 		expect(leader.sort()).toEqual([...HUB_WIDE].sort());
 		for (const c of SCOPED)
 			expect(CAPABILITIES[c] as readonly string[], c).not.toContain('coordinator');
@@ -397,5 +402,17 @@ describe('one Leaders chat room per team', () => {
 			.run('Robin Ash', 'robin@example.test');
 		expect((await markMinor(env.DB, 'Robin Ash', '2031-01', 'Pat')).ok).toBe(true);
 		expect((await accessForRoom(env.DB, robin, CREATIVE)).ok).toBe(false);
+	});
+});
+
+describe('team.news (slice 4: was worship.news and creative.news)', () => {
+	it('a team lead writes their own team news, coordinators, editors and admins any', () => {
+		expect(can(['creative:lead'], 'team.news', 'creative')).toBe(true);
+		expect(can(['creative:lead'], 'team.news', 'worship')).toBe(false);
+		expect(can(['worship:lead'], 'team.news', 'worship')).toBe(true);
+		expect(can(['worship:lead'], 'team.news', 'creative')).toBe(false);
+		for (const r of ['coordinator', 'admin', 'editor'] as const)
+			for (const t of ['av', 'creative', 'worship']) expect(can([r], 'team.news', t), r).toBe(true);
+		expect(can(['volunteer'], 'team.news', 'creative')).toBe(false);
 	});
 });
