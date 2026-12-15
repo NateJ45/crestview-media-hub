@@ -131,10 +131,13 @@
 		/* Coming up and Open to take keep a readable measure, so a date and its answer stay close
 		   (docs/DESIGN.md "Home, the calm page"); a phone is left as it is. */
 		.mid > :global(*) {
-			max-width: 34rem; /* raw-ok: reading measure for dated rows */
+			max-width: 40rem; /* raw-ok: reading measure for dated rows */
 		}
 		.grid {
-			grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
+			grid-template-columns: minmax(0, 1fr) minmax(
+					18rem,
+					26rem
+				); /* raw-ok: the month column grows with the window */
 		}
 		.wide-only {
 			display: block;
@@ -149,7 +152,7 @@
 		}
 		.main:not(.has-cards) .mid {
 			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(18rem, 34rem)); /* raw-ok: same measure */
+			grid-template-columns: repeat(auto-fit, minmax(18rem, 40rem)); /* raw-ok: same measure */
 			align-items: start;
 			gap: var(--gutter);
 		}
