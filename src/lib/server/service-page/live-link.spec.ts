@@ -5,6 +5,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const shelf = vi.hoisted(() => ({ on: false }));
+// The adapter's `cloudflare:workers` reads its env from this global when it first loads, and the
+// static imports below load it, so the platform is set before any of them (hoisted).
+const env = vi.hoisted(() => {
+	const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
+	(globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
+		env
+	};
+	return env;
+});
 vi.mock('#lib/sunday-shelf.js', () => ({
 	SHELVED_SUNDAY: [],
 	SHELVED_ADMIN: [],
@@ -22,10 +31,6 @@ import { startRun } from '../live';
 import { liveLinkFor } from './index';
 import type { ServiceViewer } from './context';
 
-const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
-(globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
-	env
-};
 const liveRoute = await import('../../../routes/(team)/my/schedule/[date]/live/+page.server.js');
 
 const DATE = '2026-11-29';
