@@ -5,7 +5,7 @@
 	// and all the time in learn mode.
 	import Icon from '../Icon.svelte';
 	import Stage from './Stage.svelte';
-	import { Button, Segmented } from '../ui/index.js';
+	import { Button } from '../ui/index.js';
 	import {
 		checkFrame,
 		clampFrame,
@@ -166,16 +166,10 @@
 
 <div class="frameit">
 	<div class="top">
-		<Segmented
-			name="frame-part"
-			legend="Which part"
-			value={part}
-			onchange={setPart}
-			options={[
-				{ value: 'frame', label: 'Frame the shot' },
-				{ value: 'pick', label: 'Pick the better' }
-			]}
-		/>
+		<!-- Play and Learn is the one switch; the other half of the drill is a quiet link. -->
+		<Button variant="quiet" size="sm" onclick={() => setPart(part === 'frame' ? 'pick' : 'frame')}>
+			{part === 'frame' ? 'Switch to Pick the better' : 'Switch to Frame the shot'}
+		</Button>
 		<span class="count">{(at % total) + 1} of {total}</span>
 	</div>
 

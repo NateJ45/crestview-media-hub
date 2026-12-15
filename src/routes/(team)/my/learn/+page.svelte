@@ -8,7 +8,7 @@
 	import JobProgress from '#lib/components/academy/JobProgress.svelte';
 	import ChurchfrontCard from '#lib/components/team/ChurchfrontCard.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { Button, Card, IconButton, ListRow } from '#lib/components/ui/index.js';
+	import { Button, Card, ListRow } from '#lib/components/ui/index.js';
 	import { page } from '$app/state';
 	import AssignedList from '#lib/components/learning/AssignedList.svelte';
 	import LearnSunday from '#lib/components/learning/LearnSunday.svelte';
@@ -156,9 +156,6 @@
 	{/if}
 	<AcademyHeader current="/my/learn">
 		{#snippet actions()}
-			<span class="below-640">
-				<IconButton icon="search" label="Search the Academy" onclick={() => openSearch()} />
-			</span>
 			<span class="from-640">
 				<Button variant="secondary" icon="search" onclick={() => openSearch()}>
 					Search the Academy
@@ -195,14 +192,14 @@
 			</div>
 		{/if}
 
+		{#if data.assigned.length}
+			<div class="{data.jobs.length ? 's-4' : 's-12'} m-12">{@render library()}</div>
+		{/if}
+
 		{#if data.learn}
 			<div class="s-12">
 				<LearnSunday learn={data.learn} />
 			</div>
-		{/if}
-
-		{#if data.assigned.length}
-			<div class="{data.jobs.length ? 's-4' : 's-12'} m-12">{@render library()}</div>
 		{/if}
 
 		<div class="s-12" data-tour="academy-help">

@@ -9,12 +9,9 @@
 	import { menuAction } from '#lib/forms/enhance.js';
 	import {
 		Button,
-		Chip,
-		ChipRow,
 		DataTable,
 		EmptyState,
-		Field,
-		Toolbar,
+		FilterBar,
 		type Column
 	} from '#lib/components/ui/index.js';
 	import Hidden from '#lib/components/ui/Hidden.svelte';
@@ -92,11 +89,6 @@
 		})
 	);
 
-	const kindOptions = [
-		{ value: '', label: 'Every kind' },
-		...ASSIGN_KINDS.map((k) => ({ value: k, label: KIND_WORDS[k] }))
-	];
-
 	const columns: Column<Row>[] = [
 		{ key: 'person', label: 'Person', role: 'primary', sortable: true },
 		{ key: 'title', label: 'Given', role: 'secondary', minWidth: '10rem', sortable: true },
@@ -153,60 +145,36 @@
 >
 	{#snippet toolbar()}
 		{#if all.length}
-			<Toolbar label="Filter what was given" active={kind ? 1 : 0}>
-				{#snippet start()}
-					<ChipRow label="Where it is">
-						<Chip
-							label="All"
-							count={counts.all}
-							selected={filter === 'all'}
-							onclick={() => (filter = 'all')}
-						/>
-						<Chip
-							label="Open"
-							count={counts.open}
-							selected={filter === 'open'}
-							onclick={() => (filter = 'open')}
-						/>
-						<Chip
-							label="Done"
-							count={counts.done}
-							selected={filter === 'done'}
-							onclick={() => (filter = 'done')}
-						/>
-						{#if counts.past}
-							<Chip
-								label="Past the date"
-								count={counts.past}
-								selected={filter === 'past'}
-								onclick={() => (filter = 'past')}
-							/>
-						{/if}
-					</ChipRow>
-				{/snippet}
-				{#snippet search()}
-					<Field
-						type="search"
-						id="al-find"
-						label="Find a person or thing"
-						hideLabel
-						icon="search"
-						placeholder="Find a person or thing"
-						autocomplete="off"
-						bind:value={q}
-					/>
-				{/snippet}
-				{#snippet end()}
-					<Field
-						type="select"
-						id="al-kind"
-						label="Kind"
-						hideLabel
-						options={kindOptions}
-						bind:value={kind}
-					/>
-				{/snippet}
-			</Toolbar>
+			<FilterBar
+				label="Filter what was given"
+				searchLabel="Find a person or thing"
+				placeholder="Search"
+				bind:q
+				filters={[
+					{
+						key: 'where',
+						label: 'Show',
+						any: `All, ${counts.all}`,
+						value: filter === 'all' ? '' : filter,
+						onpick: (v) => (filter = (v || 'all') as Filter),
+						options: [
+							{ value: 'open', label: 'Open', count: counts.open },
+							{ value: 'done', label: 'Done', count: counts.done },
+							...(counts.past
+								? [{ value: 'past', label: 'Past the date', count: counts.past }]
+								: [])
+						]
+					},
+					{
+						key: 'kind',
+						label: 'Kind',
+						any: 'Every kind',
+						value: kind,
+						onpick: (v) => (kind = v),
+						options: ASSIGN_KINDS.map((k) => ({ value: k, label: KIND_WORDS[k] }))
+					}
+				]}
+			/>
 		{/if}
 	{/snippet}
 	{#snippet actions(r)}

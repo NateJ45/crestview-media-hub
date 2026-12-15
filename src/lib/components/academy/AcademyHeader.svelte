@@ -9,6 +9,8 @@
 	import { page } from '$app/state';
 	import { warmAcademy } from '#lib/learn-preload.js';
 	import { PageHeader, Tabs } from '#lib/components/ui/index.js';
+	import TrainerModes from '#lib/components/trainers/TrainerModes.svelte';
+	import type { Trainer } from '#lib/trainers.js';
 	import { academyPlace, academyTabs } from '#lib/team.js';
 
 	// Home, Library and Progress are fetched ahead once in an idle moment, so the first tap on
@@ -30,7 +32,8 @@
 		lede,
 		status,
 		actions,
-		deep = false
+		deep = false,
+		trainer
 	}: {
 		/** The lit tab; by default where the page sits (`academyPlace`). */
 		current?: string;
@@ -44,6 +47,9 @@
 		 * changes: the breadcrumb stays and the sidebar holds the Academy's places.
 		 */
 		deep?: boolean;
+		/** A trainer page: its ways to use it (Explore, Try it, Check yourself) are the ONE row of
+		 *  switching at every width, in place of the Academy tabs; the breadcrumb leads back. */
+		trainer?: Pick<Trainer, 'title'>;
 	} = $props();
 
 	// One navigation state (DESIGN.md "Trainers"): the lit tab and the breadcrumb come from the
@@ -63,15 +69,19 @@
 	{actions}
 >
 	{#snippet tabs()}
-		<div class="acad-tabs" class:deep>
-			<Tabs
-				items={academyTabs(page.data.myRoles)}
-				current={tab}
-				label="Academy"
-				tour="academy-tabs"
-				phone="chips"
-			/>
-		</div>
+		{#if trainer}
+			<TrainerModes {trainer} />
+		{:else}
+			<div class="acad-tabs" class:deep>
+				<Tabs
+					items={academyTabs(page.data.myRoles)}
+					current={tab}
+					label="Academy"
+					tour="academy-tabs"
+					phone="chips"
+				/>
+			</div>
+		{/if}
 	{/snippet}
 </PageHeader>
 
