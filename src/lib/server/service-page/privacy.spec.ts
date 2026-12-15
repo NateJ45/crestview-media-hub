@@ -86,8 +86,8 @@ describe('the service page payload', () => {
 			expect(text).not.toContain('Rivera');
 			expect(text).not.toContain('@');
 			expect(text).toContain('Jordan');
-			// Later slices' parts are not in the data at all.
-			expect([data.files, data.lead]).toEqual([null, null]);
+			// A later slice's part (the leaders') is not in the data at all.
+			expect(data.lead).toBeNull();
 			// The away names stay with the readers of the rota.
 			if (who === 'the pastor') expect(away).toEqual({ count: 1, names: ['Sam'] });
 			else expect(away).toBeNull();

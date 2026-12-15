@@ -472,3 +472,12 @@ export async function setPlaylist(
 	});
 	return { ok: true };
 }
+
+/** The service a live setlist song belongs to, or null when the song is gone. */
+export async function setlistServiceKey(db: D1Database, id: number): Promise<string | null> {
+	const row = await db
+		.prepare(`SELECT service_key FROM band_setlist WHERE id = ? AND archived_at IS NULL`)
+		.bind(id)
+		.first<{ service_key: string }>();
+	return row?.service_key ?? null;
+}
