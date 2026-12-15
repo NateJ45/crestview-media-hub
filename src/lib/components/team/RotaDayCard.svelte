@@ -112,7 +112,19 @@
 						<li class:mine={j.mine}>
 							<JobCell job={j.tone as Job} name={j.job} href={jobHref?.(j.tone)} />
 							{#if j.name}
-								{@render who(j.name, j.mine)}
+								<span class="person">
+									{@render who(j.name, j.mine, j.yes !== undefined && !past)}
+									{#if !past && j.yes !== undefined}
+										<span class="answer">
+											<StatusChip
+												state={j.yes ? 'state-confirmed' : 'state-not-yet'}
+												label={j.yes ? 'Said yes' : 'Not answered yet'}
+												variant="text"
+												short="always"
+											/>
+										</span>
+									{/if}
+								</span>
 							{:else}
 								<span>
 									{#if past}
@@ -180,5 +192,17 @@
 	}
 	.edit {
 		margin: 0;
+	}
+	/* The name takes what the row has left (a smaller picture beside an answer); the answer sits at the end and never costs it width. */
+	.person {
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+		flex: 1 1 0;
+		min-width: 0;
+		justify-content: space-between;
+	}
+	.answer {
+		flex: none;
 	}
 </style>

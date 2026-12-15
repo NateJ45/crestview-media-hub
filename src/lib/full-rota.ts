@@ -17,6 +17,8 @@ export interface RotaJob {
 	/** The rota name, '' = still needed, '—' = not needed (Photo and Video: '' = nobody). */
 	name: string;
 	mine: boolean;
+	/** Whether the named person said yes to this place (true), or has not answered (false). Only set when the caller passes `said`. */
+	yes?: boolean;
 }
 
 export interface RotaDay {
@@ -67,7 +69,15 @@ export interface FullRota {
 }
 
 /** Cut one service down to what any team member may see. */
-export function rotaDay(s: Service, me: string, creative: readonly CreativeSlotKey[]): RotaDay {
+/** Whether this person has said yes on this service row (`isConfirmed` over the stored yeses). */
+export type SaidYes = (s: Service, name: string) => boolean;
+
+export function rotaDay(
+	s: Service,
+	me: string,
+	creative: readonly CreativeSlotKey[],
+	said?: SaidYes
+): RotaDay {
 	const keys: SlotKey[] = [...serviceSlots(s.slots), ...creative].sort(bySlot);
 	const jobs = keys
 		.filter((k) => s.slots[k] !== undefined)
@@ -79,7 +89,8 @@ export function rotaDay(s: Service, me: string, creative: readonly CreativeSlotK
 				service: SLOT_INFO[k].service,
 				tone: SLOT_INFO[k].tone,
 				name,
-				mine: !!me && name === me
+				mine: !!me && name === me,
+				...(said && name && name !== NOT_NEEDED ? { yes: said(s, name) } : {})
 			};
 		});
 	const standby = (s.standby ?? '').trim();
@@ -104,9 +115,10 @@ const isName = (n: string) => n !== '' && n !== NOT_NEEDED;
 export function fullRota(
 	services: readonly Service[],
 	me: string,
-	creative: readonly CreativeSlotKey[] = []
+	creative: readonly CreativeSlotKey[] = [],
+	said?: SaidYes
 ): FullRota {
-	const days = services.map((s) => rotaDay(s, me, creative));
+	const days = services.map((s) => rotaDay(s, me, creative, said));
 	const months: RotaMonth[] = [];
 	for (const d of days) {
 		const key = d.date.slice(0, 7);

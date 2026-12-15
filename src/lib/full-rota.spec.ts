@@ -103,3 +103,18 @@ describe('full rota', () => {
 		]);
 	});
 });
+
+describe('answers on the rota', () => {
+	it('marks a named place yes or not yet only when asked', () => {
+		const s = svc({ id: 'a', date: '2026-12-06' });
+		expect(rotaDay(s, 'Pat', []).jobs.every((j) => j.yes === undefined)).toBe(true);
+		const d = rotaDay(s, 'Pat', [], (_s, name) => name === 'Morgan');
+		const by = (n: string) => d.jobs.find((j) => j.name === n)?.yes;
+		expect(by('Morgan')).toBe(true);
+		expect(by('Lee')).toBe(false);
+		// An open place and a place not needed carry no answer at all.
+		expect(
+			d.jobs.filter((j) => j.name === '' || j.name === '—').every((j) => j.yes === undefined)
+		).toBe(true);
+	});
+});

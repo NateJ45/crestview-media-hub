@@ -251,6 +251,15 @@ export const ofWords = (filled: number, total: number): string => `${filled} of 
 export const placesWords = (filled: number, total: number): string =>
 	`${ofWords(filled, total)} place${total === 1 ? '' : 's'} filled`;
 
+/**
+ * A team's answers at a glance, in its header: "2 yes" and, when some are filled but unanswered,
+ * "2 yes, 1 waiting". A "can't" reads as an open place (`PersonSeat.mark`), so it shows in "needed".
+ */
+export function tallyWords(yes: number, filled: number): string {
+	const waiting = Math.max(0, filled - yes);
+	return waiting ? `${yes} yes, ${waiting} waiting` : `${yes} yes`;
+}
+
 /** "1 needed", "2 needed". */
 export const neededWords = (n: number): string => `${n} needed`;
 

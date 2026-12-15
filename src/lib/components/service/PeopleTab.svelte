@@ -15,6 +15,7 @@
 		teamLabel,
 		neededWords,
 		ofWords,
+		tallyWords,
 		placesWords,
 		type PeoplePart,
 		type ServiceBlock,
@@ -237,6 +238,7 @@
 											{#if c.yours}<span class="yours">your team</span>{/if}
 										</span>
 										<span class="of">{ofWords(c.filled, c.total)}</span>
+										{#if c.filled}<span class="tally">{tallyWords(c.yes, c.filled)}</span>{/if}
 										{#if openCount(c) && shut}<span class="need">
 												{neededWords(openCount(c))}
 											</span>{/if}
@@ -500,6 +502,10 @@
 		font-weight: var(--w-regular);
 	}
 	.of {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.tally {
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}

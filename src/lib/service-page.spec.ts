@@ -8,6 +8,7 @@ import {
 	dayShort,
 	dayTitle,
 	displayNames,
+	tallyWords,
 	foldedWords,
 	isServiceDate,
 	orderCards,
@@ -189,5 +190,16 @@ describe('serviceFromParam and orderPath', () => {
 			'/my/schedule/2026-12-20?tab=order&service=Traditional'
 		);
 		expect(orderPath('2026-12-20')).toBe('/my/schedule/2026-12-20?tab=order');
+	});
+});
+
+describe('tallyWords', () => {
+	it('says yes alone when everyone filled has answered', () => {
+		expect(tallyWords(3, 3)).toBe('3 yes');
+	});
+	it('adds those still waiting, and never goes negative', () => {
+		expect(tallyWords(2, 3)).toBe('2 yes, 1 waiting');
+		expect(tallyWords(0, 2)).toBe('0 yes, 2 waiting');
+		expect(tallyWords(4, 3)).toBe('4 yes');
 	});
 });
