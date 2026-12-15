@@ -20,7 +20,6 @@ import {
 	serviceKey,
 	serviceWarnings,
 	type BandPosition,
-	type PositionKind,
 	type ServiceKind,
 	type SkillLevel,
 	type TemplateRow
@@ -174,35 +173,46 @@ export async function setBandMember(
 // ---------- positions and templates ----------
 
 interface PositionRow {
-	id: string;
+	key: string;
 	name: string;
-	kind: string;
+	part: string;
 	sort: number;
-	archived_at: string | null;
+	retired_at: string | null;
 }
 
 /**
- * The positions in use: the code defaults, each replaced by a stored row of the same id (renamed,
- * reordered or archived), plus any added by a leader. Archived ones are left out. Order by `sort`.
+ * The band's seats in use: the Worship team's jobs (Rota setup > Jobs, `jobs` rows written by the
+ * catalogue), in the leaders' order. A list with no Worship job at all (a restore from before
+ * they were jobs) reads as the built-in ones.
  */
 export async function listPositions(db: D1Database): Promise<BandPosition[]> {
 	const r = await db
-		.prepare(`SELECT id, name, kind, sort, archived_at FROM band_positions`)
+		.prepare(
+			`SELECT key, name, part, sort, retired_at FROM jobs WHERE team = 'worship' ORDER BY sort, name`
+		)
 		.all<PositionRow>();
-	const stored = new Map((r.results ?? []).map((p) => [p.id, p]));
-	const out: BandPosition[] = [];
-	for (const d of DEFAULT_POSITIONS) {
-		const s = stored.get(d.id);
-		if (!s) out.push(d);
-		else if (!s.archived_at && isPositionKind(s.kind))
-			out.push({ id: s.id, name: s.name, kind: s.kind, sort: s.sort });
-		stored.delete(d.id);
-	}
-	for (const s of stored.values()) {
-		if (!s.archived_at && isPositionKind(s.kind))
-			out.push({ id: s.id, name: s.name, kind: s.kind, sort: s.sort });
-	}
-	return out.sort((a, b) => a.sort - b.sort);
+	const rows = r.results ?? [];
+	if (!rows.length) return [...DEFAULT_POSITIONS];
+	return rows.flatMap((p) =>
+		!p.retired_at && isPositionKind(p.part)
+			? [{ id: p.key, name: p.name, kind: p.part, sort: p.sort }]
+			: []
+	);
+}
+
+/** Whether anyone holds this seat on a band service from a day on. */
+export async function bandSeatHeld(
+	db: D1Database,
+	positionId: string,
+	today: string
+): Promise<boolean> {
+	return !!(await db
+		.prepare(
+			`SELECT 1 AS x FROM band_slots s JOIN band_services v ON v.service_key = s.service_key
+			 WHERE s.position_id = ?1 AND s.person != '' AND s.archived_at IS NULL AND v.date >= ?2 LIMIT 1`
+		)
+		.bind(positionId, today)
+		.first());
 }
 
 /**
@@ -946,108 +956,7 @@ export async function setBandPrefs(
 	return { ok: true };
 }
 
-// ---------- positions and templates ----------
-
-const slug = (s: string) =>
-	s
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-+|-+$/g, '')
-		.slice(0, 24);
-
-async function upsertPosition(
-	db: D1Database,
-	p: { id: string; name: string; kind: PositionKind; sort: number; archived: boolean },
-	by: string,
-	at: string
-) {
-	await db
-		.prepare(
-			`INSERT INTO band_positions (id, name, kind, sort, archived_at, updated_at, updated_by)
-			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-			 ON CONFLICT (id) DO UPDATE SET name = ?2, kind = ?3, sort = ?4, archived_at = ?5, updated_at = ?6, updated_by = ?7`
-		)
-		.bind(p.id, p.name, p.kind, p.sort, p.archived ? at : null, at, by)
-		.run();
-}
-
-export type PositionResult =
-	{ ok: true; id: string } | { ok: false; reason: 'invalid' | 'in-use' | 'not-found' };
-
-/**
- * Add a position (no `id`) or change one (rename, new kind). Ids are permanent: a new one is made
- * from the name and never reused, a default's id never changes.
- */
-export async function savePosition(
-	db: D1Database,
-	i: { id?: string; name: string; kind: string; by: string; now?: Date }
-): Promise<PositionResult> {
-	const name = clip(i.name, 40);
-	if (name.length < 2 || /[<>@]/.test(name) || !isPositionKind(i.kind))
-		return { ok: false, reason: 'invalid' };
-	const at = (i.now ?? new Date()).toISOString();
-	const live = await listPositions(db);
-	if (i.id) {
-		const cur = live.find((p) => p.id === i.id);
-		if (!cur) return { ok: false, reason: 'not-found' };
-		await upsertPosition(db, { ...cur, name, kind: i.kind, archived: false }, i.by, at);
-		await audit(db, i.by, 'band-position', { id: i.id });
-		return { ok: true, id: i.id };
-	}
-	const all = await db.prepare(`SELECT id FROM band_positions`).all<{ id: string }>();
-	const taken = new Set([
-		...(all.results ?? []).map((r) => r.id),
-		...DEFAULT_POSITIONS.map((d) => d.id)
-	]);
-	const base = slug(name) || 'position';
-	let id = base;
-	for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
-	const sort = Math.max(0, ...live.map((p) => p.sort)) + 10;
-	await upsertPosition(db, { id, name, kind: i.kind, sort, archived: false }, i.by, at);
-	await audit(db, i.by, 'band-position', { id });
-	return { ok: true, id };
-}
-
-/** Put the live positions in the order given (ids not named keep their place after them). */
-export async function reorderPositions(
-	db: D1Database,
-	ids: string[],
-	by: string,
-	now: Date = new Date()
-): Promise<void> {
-	const at = now.toISOString();
-	const live = await listPositions(db);
-	const byId = new Map(live.map((p) => [p.id, p]));
-	const order = [...new Set(ids)].filter((id) => byId.has(id));
-	for (const p of live) if (!order.includes(p.id)) order.push(p.id);
-	for (const [n, id] of order.entries()) {
-		const p = byId.get(id)!;
-		if (p.sort !== (n + 1) * 10)
-			await upsertPosition(db, { ...p, sort: (n + 1) * 10, archived: false }, by, at);
-	}
-	await audit(db, by, 'band-positions-order', { count: order.length });
-}
-
-/** Archive a position, refused while a coming seat of it is held (ids stay; seats keep their history). */
-export async function archivePosition(
-	db: D1Database,
-	i: { id: string; today: string; by: string; now?: Date }
-): Promise<PositionResult> {
-	const live = await listPositions(db);
-	const cur = live.find((p) => p.id === i.id);
-	if (!cur) return { ok: false, reason: 'not-found' };
-	const held = await db
-		.prepare(
-			`SELECT 1 AS x FROM band_slots s JOIN band_services v ON v.service_key = s.service_key
-			 WHERE s.position_id = ?1 AND s.person != '' AND s.archived_at IS NULL AND v.date >= ?2 LIMIT 1`
-		)
-		.bind(i.id, i.today)
-		.first();
-	if (held) return { ok: false, reason: 'in-use' };
-	await upsertPosition(db, { ...cur, archived: true }, i.by, (i.now ?? new Date()).toISOString());
-	await audit(db, i.by, 'band-position-archive', { id: i.id });
-	return { ok: true, id: i.id };
-}
+// ---------- templates ----------
 
 /**
  * Replace the usual band for a kind of service: one row per live position named (a count of 0 is a

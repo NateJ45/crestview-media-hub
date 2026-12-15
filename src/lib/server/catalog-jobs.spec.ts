@@ -129,7 +129,7 @@ describe('the job catalogue', () => {
 		] as Action[])
 			await run(db, a);
 		expect(await jobOf(db, 'sound')).toMatchObject({ name: 'Sound', version: 1, retired: false });
-		expect(await run(db, { action: 'addJob', by: 'Sam', team: 'worship', name: 'Flute' })).toEqual(
+		expect(await run(db, { action: 'addJob', by: 'Sam', team: 'youth', name: 'Flute' })).toEqual(
 			invalid('no job list')
 		);
 	});

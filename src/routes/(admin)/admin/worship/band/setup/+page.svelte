@@ -1,11 +1,10 @@
 <script lang="ts">
-	// The band desk's Setup (docs/DESIGN.md "Band desk"): positions, the usual band for each kind
+	// The band desk's Setup (docs/DESIGN.md "Band desk"): the usual band for each kind
 	// of service and the usual call time. Changes reach a service opened from then on; services
 	// already open keep their seats (an empty seat the template drops is put away, a held one stays).
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import PositionList from '#lib/components/band/PositionList.svelte';
 	import { afterAction } from '#lib/editor/after-action.js';
 	import { AutoGrid, Button, Card, Field, Hidden } from '#lib/components/ui/index.js';
 	import { SERVICE_KINDS, SERVICE_KIND_LABELS } from '#lib/band.js';
@@ -14,11 +13,6 @@
 
 	let { data, form }: PageProps = $props();
 
-	const kinds = [
-		{ value: 'lead', label: 'Worship leader' },
-		{ value: 'voice', label: 'Voice' },
-		{ value: 'instrument', label: 'Instrument' }
-	];
 	// Every form here comes back the same way: refresh the data, then a toast (a refusal stays inline).
 	const submit: SubmitFunction =
 		() =>
@@ -35,17 +29,10 @@
 	<p class="adm-meta" role="status">{form.message}</p>
 {/if}
 
-<Card title="Positions" figure={String(data.positions.length)}>
-	<p class="adm-meta">
-		Drag a row by its grip, or use the arrows. Nothing is saved until you press Save.
-	</p>
-	<PositionList positions={data.positions} {kinds} />
-	<form method="POST" action="?/addPosition" use:enhance={submit} class="cluster">
-		<Field id="np-name" name="name" label="New position" max={40} />
-		<Field type="select" id="np-kind" name="kind" label="Kind" value="instrument" options={kinds} />
-		<Button type="submit" variant="secondary">Add position</Button>
-	</form>
-</Card>
+<p class="adm-meta">
+	The seats themselves (add, rename, reorder, stop) are the Worship team's jobs:
+	<a href="/admin/setup/jobs">change them in Rota setup</a>.
+</p>
 
 <AutoGrid gap="var(--gutter)">
 	{#each SERVICE_KINDS as kind (kind)}
