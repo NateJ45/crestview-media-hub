@@ -69,6 +69,22 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 		'creativeLead',
 		'creative:lead'
 	],
+	// The service page (2026-12-14, docs/SERVICE-PAGE-PLAN.md): the page for every team, so every team member and the pastor.
+	'service.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'pastor',
+		'av:member',
+		'worship',
+		'worshipLead',
+		'worship:member',
+		'worship:lead',
+		'creative',
+		'creativeLead',
+		'creative:member',
+		'creative:lead'
+	],
 	'jobs.av': ['coordinator', 'admin'],
 	'jobs.creative': ['admin', 'creativeLead', 'creative:lead'],
 	'jobs.worship': ['admin', 'worshipLead', 'worship:lead'],
@@ -344,7 +360,11 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 			for (const cap of CAPABILITY_NAMES) {
 				// av:member (slice 5): gear, help cards, This Sunday and the live run, swaps, checklists.
 				expect(can([...base, 'av:member'], cap), `${base} av:member ${cap}`).toBe(
-					can(base, cap) || AV_TEAM_CAPS.includes(cap) || cap === 'galleries.read'
+					can(base, cap) ||
+						AV_TEAM_CAPS.includes(cap) ||
+						cap === 'galleries.read' ||
+						// The service page is every team's (2026-12-14).
+						cap === 'service.read'
 				);
 				// creative:member (teams plan step 5): the Academy, its courses, For you and tours.
 				const added = [
@@ -375,7 +395,9 @@ describe('old grants and their team roles (no loss, no surprise gain)', () => {
 					'requests.send',
 					// Round 2: to-dos are keyed by person.
 					'todos.read',
-					'shoots.claim'
+					'shoots.claim',
+					// The service page, every team's.
+					'service.read'
 				].includes(cap);
 				expect(can([...base, 'creative:member'], cap), `${base} creative:member ${cap}`).toBe(
 					can(base, cap) || added

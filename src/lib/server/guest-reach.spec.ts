@@ -136,6 +136,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 	const TABLE: Record<TeamRole, Capability[]> = {
 		// The booth's kit (slice 5 of docs/TEAM-AUDIENCES-PLAN.md): moved here from the base volunteer.
 		'av:member': [
+			'service.read',
 			'booth.status',
 			'checklists.use',
 			'faults.report',
@@ -145,6 +146,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'swaps.use'
 		],
 		'creative:member': [
+			'service.read',
 			'todos.read',
 			...COMMON,
 			'academy.guest',
@@ -173,6 +175,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'team.directory'
 		],
 		'creative:lead': [
+			'service.read',
 			'jobs.creative',
 			'services.edit',
 			'services.read',
@@ -242,6 +245,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'teams.lead'
 		],
 		'worship:member': [
+			'service.read',
 			'todos.read',
 			...COMMON,
 			'academy.guest',
@@ -266,6 +270,7 @@ describe('what each team role holds on its own (the whole list, written out)', (
 			'requests.send'
 		],
 		'worship:lead': [
+			'service.read',
 			'jobs.worship',
 			'services.edit',
 			'services.read',

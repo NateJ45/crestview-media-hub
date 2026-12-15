@@ -27,6 +27,7 @@ const PASTOR_READS: readonly Capability[] = [
 	'worship.desk',
 	'rota.read',
 	'services.read',
+	'service.read',
 	'enquiries.read',
 	'report.read',
 	'health.read',

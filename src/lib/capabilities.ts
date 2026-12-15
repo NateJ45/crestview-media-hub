@@ -108,6 +108,22 @@ export function isGrantRole(v: unknown): v is GrantRole {
 export const CAPABILITIES = {
 	/** The team area (My Sundays and its pages): people with Sundays, not church staff off the rota. */
 	'team.enter': ['volunteer', 'coordinator', 'admin'],
+	/**
+	 * The service page (/my/schedule/<date>, docs/REFERENCE.md "Service page"): who is on, the order,
+	 * the times, for every team. No other capability fits: team.enter leaves out guests, live.follow
+	 * leaves out Creative, band.read leaves out AV. It opens the page; each part asks its own question.
+	 */
+	'service.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'av:member',
+		'worship:member',
+		'worship:lead',
+		'creative:member',
+		'creative:lead',
+		'pastor'
+	],
 	/** Enter the coordinator area at all (its frame and sub-navigation). */
 	'admin.enter': [
 		'coordinator',

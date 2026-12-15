@@ -297,6 +297,17 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	'library.manage': ['coordinator', 'admin'],
 	'search.manage': ['coordinator', 'admin'],
 	'search.ai': ['admin'],
+	'service.read': [
+		'volunteer',
+		'coordinator',
+		'admin',
+		'av:member',
+		'worship:member',
+		'worship:lead',
+		'creative:member',
+		'creative:lead',
+		'pastor'
+	],
 	'live.follow': ['av:member', 'coordinator', 'admin', 'worship:member', 'worship:lead', 'pastor'],
 	'live.call': ['coordinator', 'admin'],
 	'stage.send': ['coordinator', 'admin'],
