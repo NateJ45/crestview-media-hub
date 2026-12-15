@@ -51,7 +51,7 @@ describe('/worship-team overview', () => {
 		expect(body).toContain('Someone needed');
 		expect(body).toContain('9:30 am');
 		expect(body).toContain('Main Sanctuary');
-		expect(body).toContain('href="/worship-team/order"');
+		expect(body).toContain('href="/my/schedule/next?tab=order"');
 		expect(body).toContain('The usual order');
 		expect(body).toContain('https://churchfront.com');
 		// Nothing to write or edit for the band.
@@ -126,7 +126,7 @@ describe('/worship-team overview', () => {
 			props: { data: home({ week: { date: null, services: [] } }) } as never
 		});
 		expect(body).toContain('No services coming up');
-		expect(body).not.toContain('/worship-team/order');
+		expect(body).not.toContain('/my/schedule/next?tab=order');
 	});
 });
 

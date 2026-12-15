@@ -262,8 +262,8 @@ export function focusNav(input: FocusInput): FocusNav {
 	if (workspaces.length > 1) {
 		const team = workspaces.find((t) => t === input.team) ?? workspaces[0];
 		const sundays = input.creativeSundays === true;
-		// The Creative workspace has My Sundays and the rota only for people with Photo or Video Sundays.
-		const sundayOnly = (i: NavItem) => i.href === '/my' || i.href === '/my/rota';
+		// The Creative workspace has My Sundays only for people with Photo or Video Sundays.
+		const sundayOnly = (i: NavItem) => i.href === '/my';
 		const inTeam = (i: NavItem) =>
 			!i.teams || (i.teams.includes(team) && (team !== 'creative' || sundays || !sundayOnly(i)));
 		// A page of a team that is not a workspace (youth): theirs if they are on it, else "Other teams".

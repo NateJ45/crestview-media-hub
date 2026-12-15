@@ -1,5 +1,5 @@
 // The Schedule desk's data and actions, shared by the leaders' Schedule pages (/admin/schedule,
-// /admin/creative/schedule) and the full rota's Edit switch (/my/rota?edit=1). One loader and one
+// /admin/creative/schedule) and the full rota's Edit switch (/my/schedule?edit=1). One loader and one
 // set of actions, so every write still goes through `editActions` / `gapActions` (admin-route.ts,
 // gap-actions.ts): `callAction` with `expected`, and each cell checked on the server against its
 // desk (`slotTeam`, OTHER_DESK). docs/REFERENCE.md "Schedule".

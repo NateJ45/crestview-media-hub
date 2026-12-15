@@ -23,9 +23,6 @@ const term = (id: string, t: string, aliases: string[] = []): GlossaryTerm =>
 
 /** The route folder for a path, in either signed-in group. */
 function routeExists(path: string) {
-	// `/my/schedule/next` is a redirect to the current service day (a +server.ts), the one undated way in.
-	if (path === '/my/schedule/next')
-		return existsSync('src/routes/(team)/my/schedule/next/+server.ts');
 	const bare = path.replace(/^\//, '');
 	return ['(team)', '(admin)', ''].some((g) =>
 		existsSync(`src/routes/${g ? g + '/' : ''}${bare}/+page.svelte`)

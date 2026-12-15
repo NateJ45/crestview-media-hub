@@ -63,7 +63,7 @@ describe('previewFor: the personas', () => {
 		expect(ids(p)).toEqual(['worship', 'admin']);
 		// The Worship workspace's own Lead group (2026-12-10): the band desk, then the leader pages
 		// a worship leader off the rota opens, each in worship words.
-		expect(labels(view(p, 'worship').bar)).toEqual(['Overview', 'Order', 'Academy', 'Lead']);
+		expect(labels(view(p, 'worship').bar)).toEqual(['Overview', 'Schedule', 'Academy', 'Lead']);
 		const lead = view(p, 'worship').sections.find((s) => s.label === 'Lead')!;
 		expect(labels(lead.items)).toEqual([
 			'Band rota',

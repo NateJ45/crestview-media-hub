@@ -133,6 +133,5 @@ describe('shouldPollLive', () => {
 		expect(shouldPollLive('live', live, '/my/schedule/2027-03-07/live')).toBe(false);
 		// The service page has no live strip of its own, so the rail keeps asking there.
 		expect(shouldPollLive('live', live, '/my/schedule/2027-03-07')).toBe(true);
-		expect(shouldPollLive('live', live, '/worship-team/order')).toBe(false);
 	});
 });

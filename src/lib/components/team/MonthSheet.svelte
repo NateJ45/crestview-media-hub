@@ -11,7 +11,7 @@
 	}: {
 		month: string;
 		days: RotaDay[];
-		/** The Many weeks address this month belongs to (`/my/schedule`, or the old `/my/rota`). */
+		/** The Many weeks address this month belongs to (`/my/schedule`). */
 		base?: string;
 	} = $props();
 
