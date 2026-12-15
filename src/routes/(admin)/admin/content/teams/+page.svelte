@@ -249,7 +249,13 @@
 	dirty={editDirty}
 >
 	{#if editing}
-		<form id="team-edit" method="POST" action="?/rename" class="stack" use:enhance={submit('Saved.')}>
+		<form
+			id="team-edit"
+			method="POST"
+			action="?/rename"
+			class="stack"
+			use:enhance={submit('Saved.')}
+		>
 			{#if problem}<Notice bad>{problem}</Notice>{/if}
 			<Hidden
 				fields={{
