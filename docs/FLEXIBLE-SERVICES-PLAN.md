@@ -1,6 +1,6 @@
 # Plan: services, jobs and places are data leaders change
 
-**Status: agreed 2026-12-14; steps 1 to 8 shipped 2026-12-14; step 9 (the band) is being built in parts, the first two (band seats are the Worship team's jobs, and their numbers are on the service types) shipped 2026-12-14.** Each step updates this line when it ships.
+**Status: agreed 2026-12-14; all nine steps shipped 2026-12-14.** Each step updates this line when it ships.
 
 ## 1. The idea in plain words
 
@@ -197,7 +197,12 @@ Seats, skills, offers and history point at the same ids as before.
 **Step 9 part 2 (2026-12-14): the band's numbers are on the service types.** Each old kind template is
 `type_jobs` rows (migration 0232), edited in a service's sheet in Rota setup, with "This date only" or
 "This and every later one"; special services have their own "Band" sheet. The Band setup page is gone.
-Next: the band's dates (the third service, specials and repeating dates).
+
+**Step 9 part 3 (2026-12-14): the band's dates follow the rota.** The third service, specials and
+repeating dates reach the band desk from the same rows as the Sunday rota; a date that goes leaves
+the desk unless somebody holds a seat on it; band pages and the calendar say where each service meets.
+Not done: one special's own band numbers (a special uses the special services' band, and "needs a
+band" is chosen on the desk).
 
 ## 5. Decisions (Nathan, 2026-12-14)
 

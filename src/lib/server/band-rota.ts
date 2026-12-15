@@ -12,6 +12,7 @@ import {
 	SERVICE_KIND_LABELS,
 	bandServiceName,
 	bandTemplateFor,
+	parseServiceKey,
 	bandTypeOf,
 	bandMonthMax,
 	isPositionKind,
@@ -30,7 +31,18 @@ import type { Person, Snapshot } from '#lib/rota-types.js';
 import { isGuestKey } from '#lib/worship-access.js';
 import { bandFirst, bandShort, guestExists, guestNames } from './band-names.js';
 import { audit, listPeople, servicesInRange } from './db.js';
-import { findService, isFirstService, serviceKeyOf, serviceName } from '#lib/catalog.js';
+import { churchDay } from '#lib/church-clock.js';
+import {
+	ADDED_SERVICE_KEY,
+	findService,
+	isFirstService,
+	placeName,
+	roomOf,
+	serviceIdOf,
+	serviceKeyOf,
+	serviceName,
+	type ServiceKey
+} from '#lib/catalog.js';
 import { servicesOn } from '#lib/slots.js';
 import { guestFull, worshipGuests } from './event-guests.js';
 import { getHubSettings } from './hub-settings.js';
@@ -317,6 +329,8 @@ export interface BandServiceView {
 	kind: ServiceKind;
 	/** A special service's name; empty for Sundays. */
 	name: string;
+	/** Where it meets (the special's own place, else the service's usual one); '' if not set. */
+	place?: string;
 	needed: boolean;
 	callTime: string;
 	rehearsalAt: string;
@@ -341,8 +355,10 @@ interface ServiceRow {
 /**
  * Make the band services for a span, lazily: one Contemporary and one Traditional service for each
  * AV Sunday, one for each special row, copied from the kind defaults, then the seats each one's
- * template makes (missing seats added, empty seats the template no longer has archived, a held
- * seat never touched). Idempotent; a leader opening the desk is what runs it.
+ * numbers make (missing seats added, empty extras archived, a held seat never touched). A coming
+ * band service whose date is gone (a stopped service, a removed special, a new repeat) leaves the
+ * desk unless somebody holds a seat on it, and comes back with its date. Idempotent; a leader
+ * opening the desk is what runs it.
  */
 export async function ensureBandServices(
 	db: D1Database,
@@ -357,11 +373,14 @@ export async function ensureBandServices(
 		getKindDefaults(db),
 		readBandNumbers(db),
 		db
-			.prepare(`SELECT service_key FROM band_services WHERE date >= ?1 AND date <= ?2`)
+			.prepare(
+				`SELECT service_key, date, archived_at FROM band_services WHERE date >= ?1 AND date <= ?2`
+			)
 			.bind(from, to)
-			.all<{ service_key: string }>()
+			.all<{ service_key: string; date: string; archived_at: string | null }>()
 	]);
 	const have = new Set((stored.results ?? []).map((s) => s.service_key));
+	const wanted = new Set<string>();
 	const make: D1PreparedStatement[] = [];
 	for (const r of rows) {
 		const kinds: { kind: ServiceKind; name: string; slug?: string }[] = r.special
@@ -380,6 +399,7 @@ export async function ensureBandServices(
 				];
 		for (const k of kinds) {
 			const key = serviceKey(r.id, k.kind, k.slug ?? k.name);
+			wanted.add(key);
 			if (have.has(key)) continue;
 			have.add(key);
 			const type = bandTypeOf(key);
@@ -408,6 +428,31 @@ export async function ensureBandServices(
 						at,
 						by
 					)
+			);
+		}
+	}
+	// No rows at all is no rota to compare with, not a rota with nothing on it.
+	if (rows.length) {
+		const today = churchDay(at);
+		for (const s of stored.results ?? []) {
+			if (s.date < today) continue;
+			if (wanted.has(s.service_key) === !s.archived_at) continue;
+			make.push(
+				wanted.has(s.service_key)
+					? db
+							.prepare(
+								`UPDATE band_services SET archived_at = NULL, version = version + 1,
+								   updated_at = ?2, updated_by = ?3 WHERE service_key = ?1`
+							)
+							.bind(s.service_key, at, by)
+					: db
+							.prepare(
+								`UPDATE band_services SET archived_at = ?2, version = version + 1,
+								   updated_at = ?2, updated_by = ?3
+								 WHERE service_key = ?1 AND NOT EXISTS (SELECT 1 FROM band_slots
+								   WHERE service_key = ?1 AND person != '' AND archived_at IS NULL)`
+							)
+							.bind(s.service_key, at, by)
 			);
 		}
 	}
@@ -567,7 +612,7 @@ export async function listBandServices(
 	from: string,
 	to: string
 ): Promise<BandServiceView[]> {
-	const [svc, slots, positions, numbers] = await Promise.all([
+	const [svc, slots, positions, numbers, days] = await Promise.all([
 		db
 			.prepare(
 				`SELECT service_key, service_id, date, kind, name, needed, call_time, rehearsal_at, notes, version
@@ -592,8 +637,21 @@ export async function listBandServices(
 				version: number;
 			}>(),
 		listPositions(db),
-		readBandNumbers(db)
+		readBandNumbers(db),
+		db
+			.prepare(`SELECT id, place_id, place_other FROM services WHERE date >= ?1 AND date <= ?2`)
+			.bind(from, to)
+			.all<{ id: string; place_id: string | null; place_other: string | null }>()
 	]);
+	const dayOf = new Map((days.results ?? []).map((d) => [d.id, d]));
+	const placeFor = (s: ServiceRow) => {
+		if (s.kind !== 'special')
+			return roomOf(s.kind === 'cont' ? 'Contemporary' : 'Traditional', s.date);
+		const slug = parseServiceKey(s.service_key)?.slug ?? '';
+		if (ADDED_SERVICE_KEY.test(slug)) return roomOf(serviceIdOf(slug as ServiceKey), s.date);
+		const own = dayOf.get(s.service_id);
+		return own?.place_other || placeName(own?.place_id);
+	};
 	const order = new Map(positions.map((p, i) => [p.id, i]));
 	const byKey = new Map<string, BandSeat[]>();
 	for (const s of slots.results ?? []) {
@@ -630,6 +688,7 @@ export async function listBandServices(
 				date: s.date,
 				kind,
 				name: bandServiceName(s.service_key, s.name),
+				place: placeFor(s),
 				needed: !!s.needed,
 				callTime: s.call_time,
 				rehearsalAt: s.rehearsal_at,
