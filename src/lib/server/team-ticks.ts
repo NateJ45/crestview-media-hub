@@ -156,7 +156,8 @@ export async function loadChecklist(
 	const out: RoleChecklist[] = [];
 	for (const j of card.jobs) {
 		const c = lists.find((x) => x.service === j.service && x.role === j.role);
-		if (!c) continue;
+		// One list per job: someone holding two seats of it has one set of ticks.
+		if (!c || out.some((l) => l.service === c.service && l.role === c.role)) continue;
 		out.push({
 			service: c.service,
 			role: c.role,
