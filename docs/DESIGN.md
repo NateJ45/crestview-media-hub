@@ -2503,7 +2503,7 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`, `D
 
 ## All content and its editors (2026-12-11)
 
-Deeper-pages pass (2026-12-15): the list shows each row's name, state and who changed it last; its one-line description appears only while searching. The header carries no count sentence.
+Deeper-pages pass (2026-12-15): the list shows each row's name, state and who changed it last; its one-line description appears only while searching. The header carries no count sentence. Every editor's History card (`content/HistoryTable`, also under checklists and meetings) is closed until asked: its title, the count and one quiet "Show" ("Hide" when open, `aria-expanded`, `transition:expand`); the address `#history` opens it. The editors were showing a table of past changes under every form.
 
 All content (`/admin/content`) and the editors under it are one screen, not a page per editor
 (Nathan, 2026-12-11: the leader pages were to be condensed). `content/+layout.server.ts` loads All
