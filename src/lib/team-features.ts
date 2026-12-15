@@ -188,6 +188,13 @@ export function setTeamFeatures(rows: readonly TeamFeatureRow[] | null | undefin
 	loaded = m;
 }
 
+/** The rows now in force, for the layout to hand to the browser (empty: the code defaults apply). */
+export function currentTeamFeatureRows(): TeamFeatureRow[] {
+	const out: TeamFeatureRow[] = [];
+	for (const [team, set] of loaded ?? []) for (const feature of set) out.push({ team, feature });
+	return out;
+}
+
 /** The features of a team now in force. Unknown and unloaded: none. */
 export function featuresOf(team: string): readonly Feature[] {
 	const own = loaded?.get(team);

@@ -6,17 +6,33 @@
 // open is never in the page data. A leader of a team also gets "Leading this team": that team's
 // leader destinations (`leadGroups`, `worshipLeadGroups`), each with its state. Hub-wide settings
 // stay under the person menu for admins and are never rows here.
-import { can, LEADER_TEAMS, mayLead, type AnyRole } from '#lib/capabilities.js';
-import { leadDeskLanding } from '#lib/admin-nav.js';
-import { leadGroups, worshipLeadGroups } from '#lib/lead-nav.js';
+//
+// A team made in the hub (slice 9 of docs/TEAMS-AS-DATA-AUDIT.md) is a tab too, for a person who
+// holds its role: its rows are the few pages a data team has today, each shown only while the team
+// has the feature that gives it (`featureCapabilities`), and its leader's "Leading this team" is
+// what `teamdesk`, `ownteam` and `services` open (Team news, Events, Your team).
+import { can, LEADER_TEAMS, mayLead, type AnyRole, type Capability } from '#lib/capabilities.js';
+import { adminGroupsFor, leadDeskLanding } from '#lib/admin-nav.js';
+import { HUB_GROUPS, leadGroups, worshipLeadGroups } from '#lib/lead-nav.js';
+import { featureCapabilities } from '#lib/team-features.js';
+import { currentTeamNames, teamNameIn } from '#lib/team-names.js';
+import { isBuiltInTeam, parseTeamRole, TEAM_LABELS } from '#lib/teams.js';
 import { hubHome } from '#lib/hub-home.js';
 import { newsTeamOf } from '#lib/news-view.js';
 import { NAV_GROUPS, guestWorkspace, teamWorkspace, worshipWorkspace } from '#lib/team.js';
 import type { NavGroupId, NavItem } from '#lib/team.js';
-import { WORKSPACE_LABELS, workspaceTeams, type WorkspaceTeam } from '#lib/team-focus.js';
+import {
+	isWorkspaceTeam,
+	WORKSPACE_LABELS,
+	workspaceTeams,
+	type WorkspaceTeam
+} from '#lib/team-focus.js';
 
-/** The tabs: a workspace team, or "guest" for someone off the rota with no team (one plain list). */
-export type PageTeam = WorkspaceTeam | 'guest';
+/**
+ * The tabs: a workspace team (`av`, `creative`, `worship`), the key of a team made in the hub, or
+ * "guest" for someone off the rota with no team (one plain list).
+ */
+export type PageTeam = string;
 
 /** The counts the load reads, one query each. Everything optional: a missing count is a calm line. */
 export interface TeamCounts {
@@ -289,6 +305,82 @@ function sourceFor(team: PageTeam, roles: readonly AnyRole[]): readonly NavItem[
 	return teamWorkspace.filter((i) => !i.teams || i.teams.includes(team));
 }
 
+/** The teams made in the hub that this person is on (a role of a team in use that is not one of the four). */
+export function dataTeamsOf(roles: readonly AnyRole[]): string[] {
+	const out: string[] = [];
+	for (const r of roles) {
+		const p = parseTeamRole(r);
+		if (p && !isBuiltInTeam(p.team) && !out.includes(p.team)) out.push(p.team);
+	}
+	return out;
+}
+
+/** The words on a tab: a workspace's own name, a hub-made team's switcher name, else its name. */
+export function teamLabel(team: PageTeam): string {
+	if (team === 'guest') return 'Your team';
+	if (isWorkspaceTeam(team)) return WORKSPACE_LABELS[team];
+	return teamNameIn(currentTeamNames(), team, 'workspaceName') ?? TEAM_LABELS[team] ?? team;
+}
+
+/** What a team made in the hub gives this person through its features (a leader also holds a member's). */
+export function dataTeamCaps(team: string, roles: readonly AnyRole[]): Set<Capability> {
+	const caps = featureCapabilities(team, 'member');
+	if (roles.includes(`${team}:lead` as AnyRole))
+		for (const c of featureCapabilities(team, 'lead')) caps.add(c);
+	return caps;
+}
+
+/**
+ * The rows a hub-made team can have, by the capability its feature gives. Only pages whose content
+ * is already the team's own or shared (the directory, chat, the galleries, and the Creative and
+ * AV pages while the team has those features). To-dos, Events and Requests read every team's rows,
+ * so they are left out until they are scoped per team.
+ */
+const DATA_TEAM_ROWS: Record<string, Capability> = {
+	chat: 'chat.read',
+	people: 'team.directory',
+	galleries: 'galleries.read',
+	gear: 'gear.read',
+	shoots: 'shoots.read',
+	social: 'social.read',
+	brand: 'brand.read'
+};
+
+function dataTeamRows(
+	team: string,
+	roles: readonly AnyRole[],
+	flags: TeamFlags,
+	counts: TeamCounts
+): TeamRow[] {
+	const caps = dataTeamCaps(team, roles);
+	const rows: { rank: number; row: TeamRow }[] = [];
+	const seen = new Set<string>();
+	for (const i of teamWorkspace) {
+		const spec = SPECS[i.href];
+		const need = spec && DATA_TEAM_ROWS[spec.id];
+		if (!spec || !need || seen.has(spec.id)) continue;
+		if (!caps.has(need) || !can(roles, need) || (i.chat && !flags.chatOn)) continue;
+		seen.add(spec.id);
+		const s = spec.say(counts);
+		rows.push({
+			rank: spec.rank,
+			row: {
+				id: spec.id,
+				label: spec.label,
+				href: spec.to ?? i.href,
+				group: spec.group,
+				value: s.value,
+				alert: s.alert,
+				...(spec.id === 'chat' ? { badge: 'chat' as const } : {})
+			}
+		});
+	}
+	const order = NAV_GROUPS.map((g) => g.id) as readonly NavGroupId[];
+	return rows
+		.sort((a, b) => order.indexOf(a.row.group) - order.indexOf(b.row.group) || a.rank - b.rank)
+		.map((r) => r.row);
+}
+
 /** The rows for one team, in group order, each a place this person may open. */
 export function teamRows(
 	team: PageTeam,
@@ -296,6 +388,7 @@ export function teamRows(
 	flags: TeamFlags,
 	counts: TeamCounts = NO_COUNTS
 ): TeamRow[] {
+	if (team !== 'guest' && !isWorkspaceTeam(team)) return dataTeamRows(team, roles, flags, counts);
 	const seen = new Set<string>();
 	const rows: { rank: number; row: TeamRow }[] = [];
 	// Events is in the AV Team and Creative menus' Schedule area (shelved since 2026-12-06); it is
@@ -344,6 +437,7 @@ export function leadRows(
 ): LeadRow[] | null {
 	if (team === 'guest' || !mayLead(roles, team)) return null;
 	const adminFlags = { chat: flags.chatOn };
+	if (!isWorkspaceTeam(team)) return dataLeadRows(team, flags);
 	const groups =
 		team === 'worship' ? worshipLeadGroups(roles, adminFlags) : leadGroups(roles, team, adminFlags);
 	const rows: LeadRow[] = [];
@@ -362,7 +456,7 @@ export function leadRows(
 			continue;
 		}
 		if (g.key === 'people') {
-			const s = count(counts.enquiries[team], 'new enquiry', 'new enquiries', '');
+			const s = count(counts.enquiries[team] ?? 0, 'new enquiry', 'new enquiries', '');
 			rows.push({ id: g.key, label: 'New people', href: g.href, ...s });
 			continue;
 		}
@@ -391,11 +485,34 @@ export function leadRows(
 	return rows;
 }
 
+/**
+ * "Leading this team" for a team made in the hub: the leader destinations a leader of that team
+ * opens today, read from a leader's own roles so an admin looking at the tab sees the team's list,
+ * not the whole hub's. Hub settings (Content, Setup) stay under the person menu.
+ */
+function dataLeadRows(team: string, flags: TeamFlags): LeadRow[] {
+	const asLeader = ['guest', `${team}:lead`, `${team}:member`] as AnyRole[];
+	const rows: LeadRow[] = [];
+	for (const g of adminGroupsFor(asLeader, { chat: flags.chatOn })) {
+		if (HUB_GROUPS.includes(g.key)) continue;
+		const first = g.tabs[0];
+		rows.push({
+			id: `lead:${g.key}`,
+			label: g.key === 'people' ? 'Your team' : (first?.label ?? g.label),
+			href: g.href,
+			value: '',
+			alert: false
+		});
+	}
+	rows.push({ id: 'all', label: 'All leader pages', href: '/admin/all', value: '', alert: false });
+	return rows;
+}
+
 /** The tabs a person gets: the team workspaces they can enter, the band when they may, else none. */
-export function teamTabs(roles: readonly AnyRole[]): WorkspaceTeam[] {
-	const tabs: WorkspaceTeam[] = workspaceTeams(roles).filter((t) => t !== 'worship');
+export function teamTabs(roles: readonly AnyRole[]): PageTeam[] {
+	const tabs: PageTeam[] = workspaceTeams(roles).filter((t) => t !== 'worship');
 	if (can(roles, 'worship.enter')) tabs.push('worship');
-	return tabs;
+	return [...tabs, ...dataTeamsOf(roles)];
 }
 
 /** Everything the page draws, for every tab at once (the tab is chosen in the page). */
@@ -411,6 +528,11 @@ export function buildTeamPage(input: {
 	const teams = teamTabs(roles);
 	const list: PageTeam[] = teams.length ? teams : ['guest'];
 	const views = list.map((team): TeamView => {
+		// A team made in the hub shows news only while its features carry it (`news.read`), and only
+		// the posts for everyone: audiences are still the four teams' (docs/TEAMS-AS-DATA-AUDIT.md).
+		const hasNews =
+			can(roles, 'news.read') &&
+			(team === 'guest' || isWorkspaceTeam(team) || dataTeamCaps(team, roles).has('news.read'));
 		const mine = news
 			.filter((n) => {
 				const t = newsTeamOf(n.audience as Parameters<typeof newsTeamOf>[0]);
@@ -423,17 +545,13 @@ export function buildTeamPage(input: {
 			}));
 		return {
 			team,
-			label: team === 'guest' ? 'Your team' : WORKSPACE_LABELS[team],
+			label: teamLabel(team),
 			rows: teamRows(team, roles, flags, counts).map((r) =>
 				r.id === 'chat' && input.chatLine ? { ...r, line: input.chatLine } : r
 			),
 			lead: leadRows(team, roles, flags, counts),
-			news: can(roles, 'news.read') ? mine : [],
-			newsHref: can(roles, 'news.read')
-				? team === 'worship'
-					? '/worship-team/news'
-					: '/my/news'
-				: null
+			news: hasNews ? mine : [],
+			newsHref: hasNews ? (team === 'worship' ? '/worship-team/news' : '/my/news') : null
 		};
 	});
 	return {
