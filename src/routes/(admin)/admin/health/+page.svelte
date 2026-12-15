@@ -8,9 +8,15 @@
 	// The card bodies live in src/lib/components/health.
 	import { goto } from '$app/navigation';
 	import { navigating, page } from '$app/state';
-	import { Card, EmptyState, KpiStrip, Segmented, Skeleton } from '#lib/components/ui/index.js';
+	import {
+		Card,
+		EmptyState,
+		KpiStrip,
+		Skeleton,
+		Toolbar,
+		ViewMenu
+	} from '#lib/components/ui/index.js';
 	import Fold from '#lib/components/admin/Fold.svelte';
-	import PhoneToolbar from '#lib/components/ui/PhoneToolbar.svelte';
 	import BenchBody from '#lib/components/health/BenchBody.svelte';
 	import Decisions from '#lib/components/health/Decisions.svelte';
 	import GoalBody from '#lib/components/health/GoalBody.svelte';
@@ -100,38 +106,23 @@
 		: undefined}
 />
 
-<div class="adm-viewpick">
-	<PhoneToolbar
-		label="What to show"
-		sheetTitle="Show"
-		active={(viewValue !== 'load' ? 1 : 0) + (report.year !== Math.max(...report.years) ? 1 : 0)}
-	>
-		{#snippet controls()}
-			<Segmented
-				name="health-view"
-				tour="health-view"
-				legend="What to show"
+<Toolbar label="What to show">
+	{#snippet start()}
+		<span data-tour="health-view">
+			<ViewMenu
 				options={[
 					{ value: 'load', label: 'Load' },
 					{ value: 'planning', label: 'Planning' }
 				]}
-				bind:value={viewValue}
-				onchange={pickView}
+				value={viewValue}
+				onpick={pickView}
 			/>
-		{/snippet}
-		{#snippet extra()}
-			{#if yearOptions.length > 1}
-				<Segmented
-					options={yearOptions}
-					value={String(report.year)}
-					name="health-year"
-					legend="Year"
-					onchange={pickYear}
-				/>
-			{/if}
-		{/snippet}
-	</PhoneToolbar>
-</div>
+		</span>
+		{#if yearOptions.length > 1}
+			<ViewMenu label="Year" options={yearOptions} value={String(report.year)} onpick={pickYear} />
+		{/if}
+	{/snippet}
+</Toolbar>
 
 <Skeleton loading={switching} variant="dash" label="Loading that year">
 	<div class="dash">
