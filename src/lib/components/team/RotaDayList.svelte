@@ -20,6 +20,7 @@
 	import type { JobTone } from '#lib/team.js';
 	import {
 		Avatar,
+		Badge,
 		Button,
 		EmptyState,
 		Field,
@@ -374,6 +375,7 @@
 				</div>
 				<div class="dmeta">
 					{#if day.note}<p class="note">{day.note}</p>{/if}
+					{#if day.changed}<Badge>Changed</Badge>{/if}
 					{#if !past}
 						{#if day.open}
 							<StatusChip state="state-needed" variant="dashed" label="{day.open} needed" />

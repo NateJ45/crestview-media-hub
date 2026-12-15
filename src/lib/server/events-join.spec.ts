@@ -181,7 +181,7 @@ describe('places', () => {
 
 describe('starting from something', () => {
 	it('takes a service type’s jobs and counts', () => {
-		expect(typeRoles(catalog(), 'cont')).toEqual([
+		expect(typeRoles(catalog(), 'cont', '2026-12-24')).toEqual([
 			{ name: 'Sound', needs: 1, jobKey: 'sound' },
 			{ name: 'ProPresenter', needs: 1, jobKey: 'pro' }
 		]);

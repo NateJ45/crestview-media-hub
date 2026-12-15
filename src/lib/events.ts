@@ -5,7 +5,7 @@
 // An event belongs to ONE team (AV, Creative, Youth social, Worship) and needs a crew: a list of
 // roles, each a name, how many, and optionally a Training tab job. People get on it by taking an
 // open place themselves or by a lead or coordinator putting them in. Nothing here is the Sheet.
-import { catalog, hubTime, jobRecord, type Catalog } from '#lib/catalog.js';
+import { catalog, hubTime, jobRecord, needOn, type Catalog } from '#lib/catalog.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { leadTeamsOf, parseTeamRole, TEAM_IDS, TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { validDate } from '#lib/shoots.js';
@@ -345,10 +345,13 @@ export interface RoleDraft {
 	jobKey: EventJobKey | null;
 }
 
-/** A service type's jobs and counts, in the catalogue's order. Jobs no longer used are left out. */
-export function typeRoles(cat: Catalog, type: string): RoleDraft[] {
+/**
+ * A service type's jobs and counts as they stand on a date, in the catalogue's order. Jobs no
+ * longer used are left out.
+ */
+export function typeRoles(cat: Catalog, type: string, date: string): RoleDraft[] {
 	return cat.jobs.flatMap((j) => {
-		const need = cat.typeJobs.find((x) => x.type === type && x.job === j.key)?.need ?? 0;
+		const need = needOn(cat, type, j.key, date);
 		return need > 0 && !j.retired
 			? [{ name: j.name, needs: Math.min(need, MAX_NEEDS), jobKey: j.key }]
 			: [];

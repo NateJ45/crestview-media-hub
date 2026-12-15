@@ -41,12 +41,9 @@ import {
 	cleanEventInput,
 	manageableTeams,
 	mayManageEvent,
-	timeField,
 	type EventJobKey,
 	type EventStatus
 } from '#lib/events.js';
-import { catalog, serviceIdOf } from '#lib/catalog.js';
-import { serviceTime } from '#lib/team.js';
 import { derivedSince, type TeamId } from '#lib/teams.js';
 import type { Training } from '#lib/rota-types.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -144,21 +141,10 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		)
 	) as Record<TeamId, { value: string; label: string; rota: string }[]>;
 
-	// "Start from" a service: its usual place and start, before and after the summer swap.
-	const starts = (id: string, date: string) => timeField(serviceTime(setup, id, date));
 	return {
 		today,
 		teams,
-		swapDate: setup?.swapDate ?? '',
-		types: catalog()
-			.types.filter((t) => !t.retired)
-			.map((t) => ({
-				key: t.key,
-				name: t.name,
-				placeId: t.placeId,
-				before: starts(serviceIdOf(t.key), '0000-01-01'),
-				after: starts(serviceIdOf(t.key), '9999-12-31')
-			})),
+		setup,
 		events: events.map((e) => ({
 			id: e.id,
 			team: e.team,

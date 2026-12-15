@@ -41,9 +41,11 @@
 		eventTimeWords,
 		isPast,
 		placesOpen,
+		timeField,
 		typeRoles
 	} from '#lib/events.js';
-	import { activePlaces, catalog } from '#lib/catalog.js';
+	import { activePlaces, catalog, serviceIdOf, valueOn } from '#lib/catalog.js';
+	import { serviceTime } from '#lib/team.js';
 	import { expand } from '#lib/motion.js';
 	import { spotsWords, timeWords } from '#lib/shoots.js';
 	import { TEAM_LABELS } from '#lib/teams.js';
@@ -231,7 +233,9 @@
 	// ---- start from a service or an earlier event: jobs and counts, never people ----
 	const startOptions = $derived([
 		{ value: '', label: 'A blank event' },
-		...data.types.map((t) => ({ value: `type:${t.key}`, label: t.name, group: 'A service' })),
+		...catalog()
+			.types.filter((t) => !t.retired)
+			.map((t) => ({ value: `type:${t.key}`, label: t.name, group: 'A service' })),
 		...data.events
 			.filter((e) => e.status === 'open')
 			.toSorted((a, b) => b.date.localeCompare(a.date))
@@ -242,23 +246,37 @@
 				group: 'An event'
 			}))
 	]);
+	// What a service filled in, so a change of day can fill it again while it is untouched.
+	let filled = '';
+	const asFilled = () =>
+		JSON.stringify([start, placeId, lines.map((l) => [l.name, l.needs, l.job])]);
+	/** A service's time, place and jobs as they stand on `day` (no day yet: today's). */
+	function fillFrom(key: string, day: string) {
+		const type = catalog().types.find((t) => t.key === key);
+		if (!type) return;
+		const on = day || data.today;
+		placeId = valueOn(catalog(), type.key, 'place', on) ?? type.placeId;
+		start = timeField(serviceTime(data.setup, serviceIdOf(type.key), on));
+		lines = typeRoles(catalog(), type.key, on).map((r) =>
+			crewLine({ name: r.name, needs: r.needs, job: r.jobKey ?? '' })
+		);
+		filled = asFilled();
+	}
+	function pickDay(day: string) {
+		const [kind, key] = startFrom.split(':');
+		const untouched = !id && kind === 'type' && asFilled() === filled;
+		date = day;
+		if (untouched) fillFrom(key, day);
+	}
 	function pickStart(value: string) {
 		startFrom = value;
 		const [kind, key] = value.split(':');
-		const type = kind === 'type' ? data.types.find((t) => t.key === key) : undefined;
 		const from = kind === 'event' ? data.events.find((e) => e.id === key) : undefined;
-		const day = date;
 		blankEvent();
-		date = day;
-		if (type) {
+		if (kind === 'type') {
 			// A service's jobs are the AV Team's, so theirs when this person may add for them.
 			if (data.teams.includes('av')) team = 'av';
-			placeId = type.placeId;
-			const after = !!data.swapDate && (day || data.today) >= data.swapDate;
-			start = after ? type.after : type.before;
-			lines = typeRoles(catalog(), type.key).map((r) =>
-				crewLine({ name: r.name, needs: r.needs, job: r.jobKey ?? '' })
-			);
+			fillFrom(key, date);
 		} else if (from) {
 			team = from.team;
 			evTitle = from.title;
@@ -500,7 +518,7 @@
 				options={teamOptions}
 				bind:value={team}
 			/>
-			<Field label="Day" id="ev-date" name="date" type="date" bind:value={date} />
+			<Field label="Day" id="ev-date" name="date" type="date" bind:value={() => date, pickDay} />
 		</div>
 		<div class="form-row">
 			<Field label="Starts" id="ev-start" name="start" type="time" bind:value={start} />

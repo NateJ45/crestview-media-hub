@@ -24,7 +24,8 @@ import {
 	jobRecord,
 	type ServiceKey,
 	type TypeJob,
-	runsOn
+	runsOn,
+	typeJobsOn
 } from '#lib/catalog.js';
 import {
 	bySlot,
@@ -1296,10 +1297,13 @@ function borrowedSeats(list: Parameters<typeof openSeats>[0], type?: ServiceKey)
 async function specialList(
 	db: D1Database,
 	type: 'trad' | 'cont',
-	counts: Record<string, number>
+	counts: Record<string, number>,
+	date: string
 ): Promise<TypeJob[] | string> {
 	const cat = await readCatalog(db);
-	const list = cat.typeJobs.filter((x) => x.type === type && !Object.hasOwn(counts, x.job));
+	const list = typeJobsOn(cat, cat.typeJobs, date).filter(
+		(x) => x.type === type && !Object.hasOwn(counts, x.job)
+	);
 	for (const [key, need] of Object.entries(counts)) {
 		const job = cat.jobs.find((j) => j.key === key);
 		if (!job || job.retired || job.dayWide) return 'That job is not in the list.';
@@ -1313,9 +1317,10 @@ async function specialList(
 async function specialSeats(
 	db: D1Database,
 	type: 'trad' | 'cont',
-	counts: Record<string, number>
+	counts: Record<string, number>,
+	date: string
 ): Promise<Set<SlotKey> | string> {
-	const list = await specialList(db, type, counts);
+	const list = await specialList(db, type, counts, date);
 	return typeof list === 'string' ? list : openSeats(list, type);
 }
 
@@ -1369,8 +1374,8 @@ async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpe
 	const ids = new Set(results.map((r) => r.service_id));
 	const notes = new Set(results.map((r) => r.note));
 	const open = a.counts
-		? await specialSeats(c.db, a.type ?? 'trad', a.counts)
-		: borrowedSeats(await readTypeJobs(c.db), a.type);
+		? await specialSeats(c.db, a.type ?? 'trad', a.counts, a.date)
+		: borrowedSeats(typeJobsOn(await readCatalog(c.db), await readTypeJobs(c.db), a.date), a.type);
 	if (typeof open === 'string') return invalid(open);
 	for (const time of times.length ? times : ['']) {
 		const note = time ? `${name}, ${time}` : name;
@@ -1452,7 +1457,7 @@ async function addRepeatHub(c: Ctx, a: Extract<Action, { action: 'addRepeat' }>)
 		return invalid('A Sunday special needs a time.');
 	const place = await specialPlace(c.db, a);
 	if (typeof place === 'string') return invalid(place);
-	const list = await specialList(c.db, a.type, a.counts ?? {});
+	const list = await specialList(c.db, a.type, a.counts ?? {}, a.from);
 	if (typeof list === 'string') return invalid(list);
 	const running = await readRepeats(c.db);
 	if (running.length >= REPEATS_MAX) return invalid('That is a lot of repeating services.');
@@ -2080,9 +2085,11 @@ export async function applyHousekeeping(
 	let types: ReturnType<typeof readCatalog> | undefined;
 	const open = async (date: string) => {
 		const list = await (typeJobs ??= readTypeJobs(db));
-		const { types: all } = await (types ??= readCatalog(db));
+		const cat = await (types ??= readCatalog(db));
+		const all = cat.types;
 		return openSeats(
-			list.filter((x) =>
+			// The numbers usual on that date (a change may start later than today).
+			typeJobsOn(cat, list, date).filter((x) =>
 				runsOn(
 					all.find((t) => t.key === x.type),
 					date
@@ -2129,7 +2136,9 @@ export async function applyHousekeeping(
 			while (ids.has(id)) id = `${s.date}#${++n}`;
 			const type = s.service === undefined ? undefined : s.service === 0 ? 'trad' : 'cont';
 			const list = await (typeJobs ??= readTypeJobs(db));
-			return addDate(newSunday(id, s.date, s.note, borrowedSeats(list, type)));
+			const cat = await (types ??= readCatalog(db));
+			const then = typeJobsOn(cat, list, s.date);
+			return addDate(newSunday(id, s.date, s.note, borrowedSeats(then, type)));
 		});
 	for (const rota of plan.leavers)
 		await step('leavers', async () => {
