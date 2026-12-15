@@ -36,9 +36,9 @@ import {
 	type DatedRow,
 	type Reshape
 } from '#lib/date-changes.js';
-import { isPositionKind } from '#lib/band.js';
+import { bandNumbersOf, isPositionKind, usualBandNeed } from '#lib/band.js';
 import { isDay, isRule, ruleHas } from '#lib/repeat-rule.js';
-import { bandSeatHeld } from './band-rota.js';
+import { bandSeatHeld, syncBandSeats } from './band-rota.js';
 import { NOT_NEEDED, type Action, type ActionResult } from '#lib/rota-types.js';
 import { parseSlot, slotKeyFor } from '#lib/slots.js';
 
@@ -86,14 +86,32 @@ export async function readTypeJobs(db: D1Database): Promise<TypeJob[]> {
 	}));
 }
 
+/** The band's numbers on each service type, kept apart from the Sunday rota's. */
+async function readBandTypeJobs(db: D1Database) {
+	const { results } = await db
+		.prepare(
+			`SELECT t.* FROM type_jobs t JOIN jobs j ON j.key = t.job AND j.team = 'worship'
+			 WHERE t.type NOT IN (SELECT key FROM service_types WHERE retired_at IS NOT NULL)
+			 ORDER BY t.type, j.sort`
+		)
+		.all<Row>();
+	return results.map((r) => ({
+		type: text(r.type) as ServiceKey,
+		job: text(r.job),
+		need: Number(r.need),
+		optional: Number(r.optional) === 1
+	}));
+}
+
 export async function readCatalog(db: D1Database): Promise<Catalog> {
-	const [places, types, jobs, typeJobs, changes, dated] = await Promise.all([
+	const [places, types, jobs, typeJobs, changes, dated, bandTypeJobs] = await Promise.all([
 		db.prepare(`SELECT * FROM places ORDER BY sort, name`).all<Row>(),
 		db.prepare(`SELECT * FROM service_types ORDER BY sort, key`).all<Row>(),
 		db.prepare(`SELECT * FROM jobs ORDER BY team, sort, name`).all<Row>(),
 		readTypeJobs(db),
 		db.prepare(`SELECT * FROM service_changes ORDER BY type, field, from_date`).all<Row>(),
-		db.prepare(`SELECT * FROM date_changes ORDER BY on_date, type, field`).all<Row>()
+		db.prepare(`SELECT * FROM date_changes ORDER BY on_date, type, field`).all<Row>(),
+		readBandTypeJobs(db)
 	]);
 	return {
 		typeJobs,
@@ -103,12 +121,24 @@ export async function readCatalog(db: D1Database): Promise<Catalog> {
 			from: text(r.from_date),
 			value: text(r.value)
 		})),
-		dated: dated.results.map((r): DateChange => ({
-			date: text(r.on_date),
-			type: text(r.type) as ServiceKey,
-			field: text(r.field) as DateChange['field'],
-			value: text(r.value)
-		})),
+		// Only the band writes a date's own job numbers; a date's own seats say it for the rota.
+		dated: dated.results
+			.filter((r) => !text(r.field).startsWith('job:'))
+			.map((r): DateChange => ({
+				date: text(r.on_date),
+				type: text(r.type) as ServiceKey,
+				field: text(r.field) as DateChange['field'],
+				value: text(r.value)
+			})),
+		bandDated: dated.results
+			.filter((r) => text(r.field).startsWith('job:'))
+			.map((r) => ({
+				date: text(r.on_date),
+				type: text(r.type),
+				job: text(r.field).slice(4),
+				need: Number(r.value)
+			})),
+		bandTypeJobs,
 		places: places.results.map((r): Place => ({
 			id: text(r.id),
 			name: text(r.name),
@@ -632,10 +662,24 @@ async function putBack(
 			if (teams.has(cat.jobs.find((j) => j.key === d.job)!.team))
 				seats.add(row.id, reshape(row, t.key, d.job, d.usual));
 	await c.db.batch([
-		c.db.prepare(`DELETE FROM date_changes WHERE on_date = ?1 AND type = ?2`).bind(date, t.key),
+		c.db
+			.prepare(
+				`DELETE FROM date_changes WHERE on_date = ?1 AND type = ?2 AND field IN ('time', 'place')`
+			)
+			.bind(date, t.key),
+		...(teams.has('worship')
+			? [
+					c.db
+						.prepare(
+							`DELETE FROM date_changes WHERE on_date = ?1 AND type = ?2 AND field LIKE 'job:%'`
+						)
+						.bind(date, t.key)
+				]
+			: []),
 		...seats.statements(c),
 		history(c, 'types', t.key, 'put back', null, date)
 	]);
+	if (teams.has('worship')) await syncBandSeats(c.db, { from: date, by: c.by, at: c.at });
 	return ok();
 }
 
@@ -894,6 +938,7 @@ async function setTypeJobs(
 	cat: Catalog,
 	a: Extract<Action, { action: 'setTypeJobs' }>
 ): Promise<ActionResult> {
+	if (a.team === 'worship') return setBandTypeJobs(c, cat, a);
 	const t = cat.types.find((x) => x.key === a.type);
 	if (!t) return gone('That service is not in the hub.');
 	const date = a.scope ? comingSunday(c, a.date) : null;
@@ -968,6 +1013,122 @@ async function setTypeJobs(
 			)
 		])
 	]);
+	return ok();
+}
+
+/**
+ * How many of each band seat a service type needs (`special`: special services, which have no
+ * date scope). "This date only" is that date's own numbers; "this and every later one" changes
+ * the type from then. The band desk's seats follow at once, and a held seat is never touched.
+ */
+async function setBandTypeJobs(
+	c: Ctx,
+	cat: Catalog,
+	a: Extract<Action, { action: 'setTypeJobs' }>
+): Promise<ActionResult> {
+	const special = a.type === 'special';
+	const t = cat.types.find((x) => x.key === a.type && !x.retired);
+	if (!special && !t) return gone('That service is not in the hub.');
+	const scope = special ? undefined : a.scope;
+	const date = scope ? comingSunday(c, a.date) : null;
+	if (scope && !date) return invalid(NOT_A_SUNDAY);
+	const shown = scope ? sundayFrom(churchDay(c.at)) : '';
+	const numbers = bandNumbersOf(cat);
+	const usual = (job: string, on: string) => usualBandNeed(numbers, a.type, job, on);
+	const now = (job: string) => cat.bandTypeJobs?.find((x) => x.type === a.type && x.job === job);
+	const changes: { job: string; was: number; is: number }[] = [];
+	for (const [key, need] of Object.entries(a.counts ?? {})) {
+		const j = (cat.bandJobs ?? []).find((x) => x.key === key);
+		if (!j) return gone('That job is not in the list.');
+		if (j.retired) return invalid(`${j.name} is no longer used.`);
+		if (!Number.isInteger(need) || need < 0 || need > TYPE_JOB_MAX)
+			return invalid(`${j.name} needs 0 to ${TYPE_JOB_MAX} people.`);
+		const was = scope ? usual(key, shown) : (now(key)?.need ?? 0);
+		if (a.expected?.[key] !== was) return stale(`${j.name} ${was}`);
+		if (need !== was) changes.push({ job: key, was, is: need });
+	}
+	const optional = Object.entries(a.optional ?? {}).filter(
+		([job, is]) => (now(job)?.optional ?? false) !== is
+	);
+	if (!changes.length && !optional.length) return ok();
+	// A service that had no band at all and now has one is one the band is needed for.
+	const startsBand =
+		!special &&
+		!(cat.bandTypeJobs ?? []).some((x) => x.type === a.type && x.need > 0) &&
+		changes.some((x) => x.is > 0);
+	const upsert = (job: string, need: number, opt: number | null) =>
+		c.db
+			.prepare(
+				`INSERT INTO type_jobs (type, job, need, optional, changed_at, changed_by)
+				 VALUES (?1, ?2, ?3, ifnull(?4, 0), ?5, ?6)
+				 ON CONFLICT (type, job) DO UPDATE SET need = ?3, optional = ifnull(?4, optional),
+				   changed_at = ?5, changed_by = ?6`
+			)
+			.bind(a.type, job, need, opt, c.at, c.by);
+	const stmts: D1PreparedStatement[] = [];
+	for (const { job, was, is } of changes) {
+		const field = `job:${job}`;
+		if (scope === 'date') {
+			// The same as usual is not a change of its own.
+			stmts.push(
+				is === usual(job, date!)
+					? c.db
+							.prepare(`DELETE FROM date_changes WHERE on_date = ?1 AND type = ?2 AND field = ?3`)
+							.bind(date, a.type, field)
+					: c.db
+							.prepare(
+								`INSERT INTO date_changes (on_date, type, field, value, changed_at, changed_by)
+								 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+								 ON CONFLICT (on_date, type, field) DO UPDATE SET value = ?4, changed_at = ?5,
+								   changed_by = ?6`
+							)
+							.bind(date, a.type, field, String(is), c.at, c.by)
+			);
+		} else {
+			if (scope === 'later') {
+				// What was usual before the first change, so earlier dates still know it.
+				stmts.push(
+					c.db
+						.prepare(
+							`INSERT INTO service_changes (type, field, from_date, value, changed_at, changed_by)
+							 VALUES (?1, ?2, '', ?3, ?4, ?5) ON CONFLICT (type, field, from_date) DO NOTHING`
+						)
+						.bind(a.type, field, String(now(job)?.need ?? 0), c.at, c.by),
+					...changeFrom(c, a.type, field, date!, String(is))
+				);
+				if (a.includeChanged)
+					stmts.push(
+						c.db
+							.prepare(`DELETE FROM date_changes WHERE type = ?1 AND field = ?2 AND on_date >= ?3`)
+							.bind(a.type, field, date)
+					);
+			}
+			stmts.push(upsert(job, is, null));
+		}
+		stmts.push(
+			history(
+				c,
+				'types',
+				a.type,
+				field,
+				String(was),
+				scope ? `${is}, ${scope === 'date' ? 'on' : 'from'} ${date}` : String(is)
+			)
+		);
+	}
+	for (const [job, is] of optional) {
+		const changed = changes.find((x) => x.job === job);
+		// A date's own number does not change the type's: keep its usual need beside the tick.
+		const need = changed && scope !== 'date' ? changed.is : (now(job)?.need ?? 0);
+		stmts.push(upsert(job, need, is ? 1 : 0));
+	}
+	await c.db.batch(stmts);
+	await syncBandSeats(c.db, {
+		from: churchDay(c.at),
+		by: c.by,
+		at: c.at,
+		...(startsBand ? { needed: { type: a.type, date: scope === 'date' ? date! : '' } } : {})
+	});
 	return ok();
 }
 

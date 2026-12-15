@@ -61,7 +61,6 @@ describe('leader destinations and view tabs', () => {
 			'/admin/worship/band/people': 'band.people',
 			'/admin/worship/band/choir': 'choir.manage',
 			'/admin/worship/band/enquiries': 'band.enquiries',
-			'/admin/worship/band/setup': 'band.manage',
 			'/admin/events': 'events.manage',
 			'/admin/shoots': 'shoots.manage',
 			'/admin/songs': 'songs.manage',

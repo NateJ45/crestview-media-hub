@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_POSITIONS,
-	DEFAULT_TEMPLATES,
 	minimumBand,
 	needsShort,
 	serviceWarnings,
 	parseServiceKey,
 	seatsOf,
+	bandTemplateFor,
+	bandTypeOf,
 	serviceKey,
 	upcomingSundays
 } from '#lib/band.js';
 
-describe('positions and templates', () => {
+describe('positions', () => {
 	it('has the ten starting positions with stable ids', () => {
 		expect(DEFAULT_POSITIONS.map((p) => p.id)).toEqual([
 			'leader',
@@ -27,20 +28,30 @@ describe('positions and templates', () => {
 		]);
 		expect(new Set(DEFAULT_POSITIONS.map((p) => p.id)).size).toBe(DEFAULT_POSITIONS.length);
 	});
+});
 
-	it('Contemporary has the usual band, Traditional and special start empty', () => {
-		const seats = seatsOf(DEFAULT_TEMPLATES.cont, DEFAULT_POSITIONS);
-		expect(seats.filter((s) => s.positionId === 'vocals')).toHaveLength(2);
-		expect(seats.find((s) => s.positionId === 'electric')?.optional).toBe(true);
-		expect(seats.map((s) => s.positionId)[0]).toBe('leader');
-		expect(DEFAULT_TEMPLATES.trad).toEqual([]);
-		expect(DEFAULT_TEMPLATES.special).toEqual([]);
+describe('the numbers on the service types', () => {
+	const n = {
+		usual: [{ type: 'cont', positionId: 'vocals', needed: 2, optional: false }],
+		changes: [
+			{ type: 'cont', positionId: 'vocals', from: '', needed: 2 },
+			{ type: 'cont', positionId: 'vocals', from: '2027-01-03', needed: 3 }
+		],
+		dated: [{ type: 'cont', positionId: 'vocals', date: '2027-01-10', needed: 0 }]
+	};
+	const need = (date: string) =>
+		bandTemplateFor(n, serviceKey(date, 'cont'), date, DEFAULT_POSITIONS)[0]?.needed ?? 0;
+
+	it('uses the number in force on the date, unless the date has its own', () => {
+		expect(need('2026-12-27')).toBe(2);
+		expect(need('2027-01-03')).toBe(3);
+		expect(need('2027-01-10')).toBe(0);
 	});
 
-	it('every template position exists', () => {
-		const ids = new Set(DEFAULT_POSITIONS.map((p) => p.id));
-		for (const rows of Object.values(DEFAULT_TEMPLATES))
-			for (const r of rows) expect(ids.has(r.positionId)).toBe(true);
+	it('keys a special service to the special band and an added service to its own', () => {
+		expect(bandTypeOf('2026-12-24:special-christmas-eve')).toBe('special');
+		expect(bandTypeOf('2026-12-27:trad')).toBe('trad');
+		expect(bandTypeOf(serviceKey('2026-12-27', 'special', 'svcab12cd'))).toBe('svcab12cd');
 	});
 });
 

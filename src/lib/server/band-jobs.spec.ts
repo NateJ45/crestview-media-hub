@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEFAULT_POSITIONS } from '#lib/band.js';
+import { DEFAULT_POSITIONS, bandNumbersOf, usualBandNeed } from '#lib/band.js';
 import { setCatalog } from '#lib/catalog.js';
 import type { Action } from '#lib/rota-types.js';
 import { listPositions } from './band-rota';
@@ -95,5 +95,97 @@ describe('the Worship job list', () => {
 		expect((await listPositions(db)).some((p) => p.id === 'drums')).toBe(false);
 		expect(await run(db, { ...retire, retired: false })).toMatchObject({ ok: true });
 		expect((await listPositions(db)).some((p) => p.id === 'drums')).toBe(true);
+	});
+});
+
+describe('the band on the service types (migration 0232)', () => {
+	const counts = { action: 'setTypeJobs', by: 'Sam', team: 'worship' } as const;
+
+	it('copies what was stored per kind of service', () => {
+		const raw = new DatabaseSync(':memory:');
+		const dir = join(process.cwd(), 'migrations');
+		const files = readdirSync(dir).sort();
+		const sql = (f: string) => readFileSync(join(dir, f), 'utf8');
+		for (const f of files.filter((f) => f < '0232')) raw.exec(sql(f));
+		raw.exec(`INSERT INTO band_templates (kind, position_id, needed, optional, archived_at,
+			updated_at, updated_by) VALUES ('trad', 'organ', 1, 0, NULL, 't', 'Pat'),
+			('cont', 'keys', 2, 1, NULL, 't', 'Pat')`);
+		raw.exec(sql(files.find((f) => f.startsWith('0232'))!));
+		const rows = raw
+			.prepare(
+				`SELECT type, job, need, optional FROM type_jobs WHERE job IN
+				(SELECT key FROM jobs WHERE team = 'worship') ORDER BY type, job`
+			)
+			.all();
+		// Contemporary was saved, so it keeps what was saved and no built-in seats.
+		expect(rows).toEqual([
+			{ type: 'cont', job: 'keys', need: 2, optional: 1 },
+			{ type: 'trad', job: 'organ', need: 1, optional: 0 }
+		]);
+	});
+
+	it('changes a service from a date on, or one date only, and never touches the Sunday rota', async () => {
+		const db = memoryD1();
+		const cat = await readCatalog(db);
+		expect(cat.typeJobs.some((x) => x.job === 'drums')).toBe(false);
+		expect(
+			await run(db, {
+				...counts,
+				type: 'cont',
+				counts: { drums: 2 },
+				expected: { drums: 1 },
+				scope: 'later',
+				date: '2027-01-03'
+			})
+		).toMatchObject({ ok: true });
+		expect(
+			await run(db, {
+				...counts,
+				type: 'cont',
+				counts: { bass: 0 },
+				expected: { bass: 1 },
+				scope: 'date',
+				date: '2027-01-10'
+			})
+		).toMatchObject({ ok: true });
+		const numbers = bandNumbersOf(await readCatalog(db));
+		expect(usualBandNeed(numbers, 'cont', 'drums', '2026-12-27')).toBe(1);
+		expect(usualBandNeed(numbers, 'cont', 'drums', '2027-01-03')).toBe(2);
+		expect(numbers.dated).toEqual([
+			{ type: 'cont', positionId: 'bass', date: '2027-01-10', needed: 0 }
+		]);
+		// A date's own numbers can be put back.
+		expect(
+			await run(db, {
+				action: 'putBack',
+				by: 'Sam',
+				type: 'cont',
+				date: '2027-01-10',
+				teams: ['worship']
+			})
+		).toMatchObject({ ok: true });
+		expect((await readCatalog(db)).bandDated).toEqual([]);
+	});
+
+	it('refuses a number somebody else changed, and marks a seat as nice to have', async () => {
+		const db = memoryD1();
+		expect(
+			await run(db, { ...counts, type: 'special', counts: { keys: 1 }, expected: { keys: 3 } })
+		).toMatchObject({ ok: false });
+		expect(
+			await run(db, {
+				...counts,
+				type: 'special',
+				counts: { keys: 1 },
+				expected: { keys: 0 },
+				optional: { keys: true }
+			})
+		).toMatchObject({ ok: true });
+		expect((await readCatalog(db)).bandTypeJobs).toContainEqual({
+			type: 'special',
+			job: 'keys',
+			need: 1,
+			optional: true
+		});
 	});
 });
