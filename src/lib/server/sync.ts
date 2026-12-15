@@ -29,6 +29,8 @@ import { getHubSettings } from './hub-settings.js';
 import { creativeStamp, overlayCreative, readCreative, seedCreative } from './creative-rota.js';
 import { fixtureSnapshot, sameData, type SheetEnv } from './sheet.js';
 import type { Snapshot } from '#lib/rota-types.js';
+import { hideRetiredSeats } from '#lib/slots.js';
+import { jobsStamp, readCatalog } from './catalog.js';
 
 export interface SyncEnv extends SheetEnv {
 	DB: D1Database;
@@ -115,6 +117,7 @@ export async function refreshMirror(
 		await bandStamp(env.DB, band),
 		await avStamp(env.DB),
 		await avDraftStamp(env.DB),
+		await jobsStamp(env.DB),
 		leaders ? `leaders:${leaders}` : ''
 	]
 		.filter(Boolean)
@@ -138,6 +141,8 @@ export async function refreshMirror(
 	if (leaders) snap.setup.coordinators = leaders;
 	overlayCreative(snap, await readCreative(env.DB));
 	overlayBand(snap, await readBand(env.DB), band);
+	// A retired job leaves every date after the day it was retired; the stored seats stay.
+	hideRetiredSeats([...snap.services, ...(snap.draft ?? [])], (await readCatalog(env.DB)).jobs);
 	const copy = await currentCopy(env.DB);
 	const diff = diffSnapshot(copy, snap);
 	const counts = await upsertSnapshot(env.DB, snap, stamp);

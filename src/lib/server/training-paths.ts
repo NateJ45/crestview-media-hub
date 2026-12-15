@@ -10,6 +10,7 @@ import {
 import type { Action, ActionResult, Training } from '#lib/rota-types.js';
 import { startHere, type Guide } from '#lib/content/learn.js';
 import type { JobKey } from '#lib/content/hub.js';
+import { jobInUse } from '#lib/catalog.js';
 import {
 	STEP_INFO,
 	isStepKind,
@@ -121,8 +122,17 @@ export async function livePath(db: D1Database, job: TrainingJob): Promise<LivePa
 	return { job, ...defaultPath(job, (await getTrainingLinks(db)).guides), published: false };
 }
 
-export async function livePaths(db: D1Database): Promise<LivePath[]> {
-	return Promise.all(TRAINING_JOBS.map((j) => livePath(db, j)));
+/**
+ * Every job's path, in use only: a job a team has stopped using leaves the Academy (its path and
+ * the steps already ticked stay stored, and come back with "Bring back"). `retired` keeps them,
+ * for what was earned before (xp).
+ */
+export async function livePaths(
+	db: D1Database,
+	opts: { retired?: boolean } = {}
+): Promise<LivePath[]> {
+	const jobs = opts.retired ? TRAINING_JOBS : TRAINING_JOBS.filter((j) => jobInUse(j));
+	return Promise.all(jobs.map((j) => livePath(db, j)));
 }
 
 /** The editor's working copy, created from the starter path the first time it is opened. */

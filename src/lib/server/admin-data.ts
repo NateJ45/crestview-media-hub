@@ -1,6 +1,6 @@
 // Read side of the coordinator area: plain functions over the D1 mirror, so every
 // (admin) load stays a thin wrapper and the tests run them against node:sqlite.
-import { catalog, jobName, onSundayRota } from '#lib/catalog.js';
+import { catalog, jobInUse, jobName, onSundayRota } from '#lib/catalog.js';
 import { isExtraSlot, serviceSlots, trainingJobOf } from '#lib/slots.js';
 import { avPickList } from './av-rota.js';
 import { pickList } from './creative-rota.js';
@@ -293,13 +293,14 @@ export interface TrainStat {
 
 /**
  * People trained (and still learning) on each job, from the Training tab. `jobs` defaults to the
- * AV desk's four; a whole-team view passes Photo and Video too (`sheetTrainingJobs`).
+ * AV desk's four; a whole-team view passes Photo and Video too (`sheetTrainingJobs`). A stopped job
+ * is left out.
  */
 export function trainStats(
 	training: Training[],
 	jobs: readonly TrainingJob[] = SHEET_TRAINING_JOBS
 ): TrainStat[] {
-	return jobs.map((key) => {
+	return jobs.filter(jobInUse).map((key) => {
 		const vals = training.map((t) =>
 			String(t[key] ?? '')
 				.trim()

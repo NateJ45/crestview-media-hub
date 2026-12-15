@@ -12,6 +12,7 @@
 	import Field from '#lib/components/ui/Field.svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import Turnstile from './Turnstile.svelte';
+	import { jobInUse } from '#lib/catalog.js';
 	import { CHECK_STUCK, waitForCheck } from './turnstile-script.js';
 	import type { ActionResult } from '$app/forms';
 	import { jobIcon } from '#lib/content/jobs.js';
@@ -219,7 +220,7 @@
 						<span class="dot" aria-hidden="true"></span>{TEAM_INFO[t].name}
 					</p>
 					<div class="tiles">
-						{#each TEAM_INFO[t].jobs as k (k)}{@render tileChip(optOf(k))}{/each}
+						{#each TEAM_INFO[t].jobs.filter(jobInUse) as k (k)}{@render tileChip(optOf(k))}{/each}
 					</div>
 				</div>
 			{/each}
@@ -316,7 +317,7 @@
 						<span class="dot" aria-hidden="true"></span>{TEAM_INFO[t].name}
 					</p>
 					<div class="opts">
-						{#each TEAM_INFO[t].jobs as k (k)}{@render optChip(optOf(k))}{/each}
+						{#each TEAM_INFO[t].jobs.filter(jobInUse) as k (k)}{@render optChip(optOf(k))}{/each}
 					</div>
 				</div>
 			{/each}

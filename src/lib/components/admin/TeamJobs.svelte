@@ -1,7 +1,8 @@
 <script lang="ts">
 	// Each team's jobs (the job catalogue): name, how early they arrive, order. A row opens one
 	// side sheet with one Save. A job is never deleted: "Stop using" folds it under "No longer
-	// used". The six jobs on the Sunday rota keep their colour, icon and place on it.
+	// used" and its seats leave every later date (the six first jobs too); "Bring back" undoes it.
+	// The six first jobs keep their colour, icon and whole-day rule.
 	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { expand } from '#lib/motion.js';
@@ -37,7 +38,8 @@
 		canBand,
 		flash,
 		people,
-		marks
+		marks,
+		upcoming = {}
 	}: {
 		catalog: Catalog;
 		/** Which teams' lists this person may change. */
@@ -46,6 +48,8 @@
 		/** Full names of the people on rota, and each new job's marks by job key. */
 		people: string[];
 		marks: Record<string, Record<string, string>>;
+		/** How many dates after today have someone on each job (asked before it is stopped). */
+		upcoming?: Record<string, number>;
 		flash: { ok?: boolean; message?: string } | null;
 	} = $props();
 
@@ -147,6 +151,9 @@
 		dayWide: false
 	});
 	let opened = $state('');
+	/** The second step of "Stop using this job": what happens, then the button that does it. */
+	let stopping = $state(false);
+	const busyDates = (key: string) => upcoming[key] ?? 0;
 	const now = $derived(
 		JSON.stringify([draft.name, draft.arrive, draft.hue, draft.icon, draft.dayWide])
 	);
@@ -165,6 +172,7 @@
 		};
 		opened = JSON.stringify([draft.name, draft.arrive, draft.hue, draft.icon, draft.dayWide]);
 		problem = null;
+		stopping = false;
 		open = true;
 	}
 	const minutes = $derived(
@@ -347,14 +355,34 @@
 	{#if draft.key}
 		<form method="POST" action="?/job" use:enhance={send(() => (open = false))}>
 			<Hidden fields={{ team: draft.team, key: draft.key, op: 'retire', name: draft.was }} />
-			<Button type="submit" variant="secondary" disabled={busy || fixed}>
-				Stop using this job
-			</Button>
-			<p class="quiet">
-				{fixed
-					? "It is on every Sunday's rota, so it cannot be stopped yet."
-					: 'It leaves the lists and can be brought back.'}
-			</p>
+			{#if !stopping}
+				<Button type="button" variant="secondary" onclick={() => (stopping = true)}>
+					Stop using this job
+				</Button>
+				<p class="quiet">It leaves the lists and the rota, and can be brought back.</p>
+			{:else}
+				<div class="stop" transition:expand>
+					<p>
+						From tomorrow {draft.was} leaves every Sunday and special on the rota, the pickers, open places,
+						emails, the public pages and the Academy's paths. Past dates keep it as it was.
+					</p>
+					{#if busyDates(draft.key)}
+						<p>
+							{busyDates(draft.key)} upcoming {busyDates(draft.key) === 1
+								? 'date has'
+								: 'dates have'}
+							someone on it. The hub tells them they are off those dates.
+						</p>
+					{/if}
+					<p class="quiet">"Bring back" puts it back on every date, with the same people.</p>
+					<div class="stop-actions">
+						<Button type="button" variant="secondary" onclick={() => (stopping = false)}>
+							Keep it
+						</Button>
+						<Button type="submit" variant="secondary" disabled={busy}>Stop using it</Button>
+					</div>
+				</div>
+			{/if}
 		</form>
 	{/if}
 	{#snippet footer()}
@@ -394,5 +422,14 @@
 		margin: var(--s-2) 0 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	.stop p {
+		margin: 0 0 var(--s-2);
+	}
+	.stop-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-3);
 	}
 </style>

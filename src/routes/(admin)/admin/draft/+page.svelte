@@ -10,6 +10,7 @@
 	import { NOT_NEEDED, SERVICE_SLOT_KEYS, type ServiceSlotKey } from '#lib/rota-types.js';
 	import { SLOT_INFO, cellKey, shown } from '#lib/admin-info.js';
 	import { CellEdits } from '#lib/admin-cells.svelte.js';
+	import { boardSlots } from '#lib/slots.js';
 	import {
 		Badge,
 		Button,
@@ -38,10 +39,16 @@
 	type Row = (typeof data.draft)[number];
 
 	const edits = new CellEdits();
-	const gaps = $derived(
-		data.draft.reduce((n, s) => n + SERVICE_SLOT_KEYS.filter((k) => s.slots[k] === '').length, 0)
+	// The six service jobs, less one a team has stopped using (its seats read as not needed).
+	const cols = $derived(
+		boardSlots(data.draft).filter((k): k is ServiceSlotKey =>
+			(SERVICE_SLOT_KEYS as readonly string[]).includes(k)
+		)
 	);
-	const neededIn = (s: Row) => SERVICE_SLOT_KEYS.filter((k) => s.slots[k] === '').length;
+	const gaps = $derived(
+		data.draft.reduce((n, s) => n + cols.filter((k) => s.slots[k] === '').length, 0)
+	);
+	const neededIn = (s: Row) => cols.filter((k) => s.slots[k] === '').length;
 
 	// The side panel: one draft row at a time.
 	let panelOpen = $state(false);
@@ -125,7 +132,7 @@
 
 	// A phone row per Sunday: the date, one chip (N needed or All filled), the jobs two to a
 	// line (Not needed left out), then standby and learning when there are any.
-	const columns: Column<Row>[] = [
+	const columns: Column<Row>[] = $derived([
 		{
 			key: 'date',
 			label: 'Sunday',
@@ -143,7 +150,7 @@
 			tone: (s) => (neededIn(s) ? 'warn' : 'ok'),
 			minWidth: '9rem'
 		},
-		...SERVICE_SLOT_KEYS.map((k): Column<Row> => ({
+		...cols.map((k): Column<Row> => ({
 			key: k,
 			label: `${serviceName(SLOT_INFO[k].service)} ${SLOT_INFO[k].job}`,
 			type: 'custom',
@@ -152,7 +159,7 @@
 		})),
 		{ key: 'standby', label: 'Standby', type: 'text', role: 'detail' },
 		{ key: 'learning', label: 'Learning', type: 'text', role: 'detail' }
-	];
+	]);
 </script>
 
 <AdminHeader
@@ -303,7 +310,7 @@
 			<div class="stack">
 				<p class="fine">Changes go into the draft only, not the Schedule.</p>
 				{#if sel.special}<p><Badge tone="info">Special service</Badge></p>{/if}
-				{#each SERVICE_SLOT_KEYS as k (k)}
+				{#each cols as k (k)}
 					<div class="stack">
 						<span class="cluster">
 							<JobCell job={SLOT_INFO[k].tone as Job} name={SLOT_INFO[k].job} />

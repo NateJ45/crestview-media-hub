@@ -591,7 +591,18 @@ Each team's jobs are rows leaders change at `/admin/setup/jobs` (opened from the
 - **Who:** any leader reads (`services.read`); each team changes only its own list (`jobs.av`, `jobs.creative`, plus admins).
 - **Tables** (migration 0220): `jobs` (permanent `key`, team, name, sort, hue, icon, arrive_minutes, day_wide, retired_at) seeded `sound`, `pro`, `stream`, `camera` (AV) and `photo`, `video` (Creative); `job_history`, one row per changed field. Writes only through `callAction` (`addJob`, `setJob`, `moveJob`, `retireJob`, `server/catalog.ts`), which refuses another team's job.
 - **The key, never the name.** Slot keys, training columns, colour stems and the stored words (`ProPresenter`, `Camera`...) stay for good; what people read goes through `jobName()` (`src/lib/catalog.ts`), arrival times through `jobArrive()` (a checklist's own minutes still win).
-- **The six rota jobs** can be renamed, reordered and retimed. Their colour, icon and whole-day rule are still drawn from code, and they cannot be stopped: every Sunday has them. A new job goes on the rota through a service type or one date ("Seats", below); it can be stopped and brought back, and past dates keep showing it.
+- **The six first jobs** (Sound, ProPresenter, Stream, Camera, Photo, Video) can be renamed, reordered, retimed, stopped and brought back like any other. Their colour, icon and whole-day rule are still drawn from code. A new job goes on the rota through a service type or one date ("Seats", below).
+- **Stopping a job** (`retireJob`, "Stop using this job") is the next section.
+
+### Retiring a job (2026-12-14)
+
+Any job, the six first ones included, can be stopped; "Bring back" undoes it completely.
+
+- **Nothing stored changes.** `jobs.retired_at` is set; no seat, `type_jobs` row, training mark, path or page is rewritten, and new dates still get the job's seats from its service types.
+- **By date, in the mirror.** `refreshMirror` (`sync.ts`) runs `hideRetiredSeats` (`src/lib/slots.ts`) last: on every date after the church day it was retired (`Job.retiredOn`, `jobOn()`), each of the job's seats reads as not needed (`—`), in the Sundays and the draft. Dates up to that day keep it as it was (past rotas, confirmations, swaps, live runs, recaps). `jobsStamp` (`server/catalog.ts`) is part of the mirror stamp, so stopping or bringing back rebuilds it at once. `serviceSlots`, `allSlots` and `boardSlots` leave out a retired job's seat that reads `—`, so no grid, card, email, count, open place or Needs you row shows it; people who held it get the usual "you are off the rota" notice (and "you are now on" when it comes back).
+- **No way back in.** `setSlot` (AV and Creative) refuses to put anyone on a retired job's seat for a date after it was retired (`retiredJob()`); clearing one still works. `addSeat` already refused a retired job.
+- **Leaves the lists.** Job pickers and the service type sheets (`!j.retired`), the public pages (`withoutRetiredJobs` in `withJobWording`: job cards, the control room's deck and stations, "What you'd do", the cover's marks; open roles and the bench in `loadPublicLive`; `jobsByTeam`; the Try form's chips; the figures band), the Academy's paths (`livePaths`, and what a leader may assign; xp still counts what was earned, `livePaths(db, { retired: true })`), the Academy home's job tiles (`jobsFrom`), "Sign someone off" (`signOffPicks`), the trained counts (`trainStats`), and rota health's bench and rule of three (`rota-health.ts`). The leaders' Schedule grid shows a stopped job's column only while "Show earlier Sundays" puts a date that still has it on screen.
+- **Asked first.** The sheet's second step says how many dates after today have someone on it (`upcomingByJob`, counts only).
 - **The band's seats** stay in `band_positions`, edited in Band setup; they were not moved.
 
 ## Service types (2026-12-14, `docs/FLEXIBLE-SERVICES-PLAN.md` step 3)

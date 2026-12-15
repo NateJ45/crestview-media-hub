@@ -12,15 +12,16 @@
 		$props();
 </script>
 
-{#each services as g (g.title)}
+<!-- Keyed by place too: two special services on a date each have a "Contemporary" card. -->
+{#each services as g, i (g.title + i)}
 	<Card title={serviceName(g.title)} figure="{time(g.time)}, {g.room}">
 		<ul class="crew">
-			{#each g.members as m (m.role)}
+			{#each g.members as m (m.slot)}
 				<li class="mate" class:needed={m.needed}>
 					<Avatar name={m.first} size={40} open={m.needed} />
 					<span class="who">
 						<span class="name">{m.needed ? 'Someone needed' : m.first}</span>
-						<JobCell job={m.tone} name={m.role} />
+						<JobCell job={m.tone} name={m.job} />
 					</span>
 				</li>
 			{/each}
