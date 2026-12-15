@@ -5,7 +5,7 @@
 // Nothing here writes; the page's `set` action resolves a row from this same list and calls
 // the existing writers (av-access.ts, team-admin.ts, role-grants.ts).
 import type { Person } from '#lib/rota-types.js';
-import { TEAM_IDS, type TeamId, type TeamLevel } from '#lib/teams.js';
+import { knownTeamIds, type TeamId, type TeamLevel } from '#lib/teams.js';
 import { isEligible, parseEmails } from './access.js';
 import type { AvLeader } from './av-access.js';
 import type { Grant } from './role-grants.js';
@@ -72,7 +72,7 @@ export function emptyTeams(): Record<TeamId, TeamPlace> {
 		storedId: null,
 		storedLevel: null
 	});
-	return { av: none(), creative: none(), youth: none(), worship: none() };
+	return Object.fromEntries(knownTeamIds().map((t) => [t, none()]));
 }
 
 export function accessScreen(i: AccessInput): AccessRow[] {
@@ -169,7 +169,9 @@ export function accessScreen(i: AccessInput): AccessRow[] {
 	}
 
 	const weight = (r: AccessRow) =>
-		r.admin || r.leaderId !== null || TEAM_IDS.some((t) => r.teams[t].place === 'lead') ? 0 : 1;
+		r.admin || r.leaderId !== null || knownTeamIds().some((t) => r.teams[t]?.place === 'lead')
+			? 0
+			: 1;
 	return [...rows.values()].sort(
 		(a, b) =>
 			weight(a) - weight(b) ||
@@ -180,4 +182,4 @@ export function accessScreen(i: AccessInput): AccessRow[] {
 
 /** True when the row leads anything: AV (the leaders list) or a team. */
 export const isLeaderRow = (r: AccessRow) =>
-	r.leaderId !== null || TEAM_IDS.some((t) => r.teams[t].place === 'lead');
+	r.leaderId !== null || knownTeamIds().some((t) => r.teams[t]?.place === 'lead');

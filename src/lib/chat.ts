@@ -13,7 +13,7 @@ import type { ChatFileView } from '#lib/chat-attach.js';
 import type { CardView, PollView } from '#lib/chat-poll.js';
 import type { PreviewView } from '#lib/chat-preview.js';
 import { mayEditEvent, readableTeams, onTeams } from '#lib/events.js';
-import { DEFAULT_TEAM_LABELS, TEAM_IDS, TEAM_LABELS, type TeamId } from '#lib/teams.js';
+import { DEFAULT_TEAM_LABELS, knownTeamIds, TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { onTeamNames, teamNameIn } from '#lib/team-names.js';
 import { formatSpans, type RefView } from './chat-prefs.js';
 
@@ -219,10 +219,12 @@ const TEAM_ROOM_NAMES: Record<TeamId, string> = {
 const DEFAULT_TEAM_ROOM_NAMES = { ...TEAM_ROOM_NAMES };
 // A renamed team's room is "<name> team"; a team still on its code default keeps today's words.
 onTeamNames((rows) => {
-	for (const t of TEAM_IDS) {
+	for (const t of knownTeamIds()) {
 		const n = teamNameIn(rows, t);
 		TEAM_ROOM_NAMES[t] =
-			n && n !== DEFAULT_TEAM_LABELS[t] ? `${n} team` : DEFAULT_TEAM_ROOM_NAMES[t];
+			n && n !== DEFAULT_TEAM_LABELS[t]
+				? `${n} team`
+				: (DEFAULT_TEAM_ROOM_NAMES[t] ?? `${n ?? t} team`);
 	}
 });
 

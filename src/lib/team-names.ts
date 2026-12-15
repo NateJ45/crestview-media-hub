@@ -11,6 +11,8 @@ export interface TeamNameRow {
 	name: string;
 	/** "AV Team", "Worship band": the workspace switcher's name; empty = use the short name. */
 	workspaceName: string;
+	/** Retired: gone from pickers, still on past rows (slice 7). Absent = not retired. */
+	retired?: boolean;
 }
 
 let current: readonly TeamNameRow[] = [];

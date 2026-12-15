@@ -34,7 +34,7 @@
 	import { tick } from 'svelte';
 	import { ROLE_HELP_FIRST } from '#lib/capability-words.js';
 	import { fmtAgo } from '#lib/admin-format.js';
-	import { TEAM_IDS, TEAM_LABELS, type TeamId } from '#lib/teams.js';
+	import { activeTeamIds, knownTeamIds, TEAM_LABELS, type TeamId } from '#lib/teams.js';
 	import type { AccessRow, ExtraRole, Place } from '#lib/server/access-screen.js';
 	import type { PreviewResult } from '#lib/server/teams-screen.js';
 	import AdminHeader from '../../AdminHeader.svelte';
@@ -66,7 +66,7 @@
 		member: 'Member',
 		lead: 'Leader'
 	};
-	const teams = $derived(TEAM_IDS.filter((t) => data.youthOn || t !== 'youth'));
+	const teams = $derived(activeTeamIds().filter((t) => data.youthOn || t !== 'youth'));
 	const first = (n: string) => n.trim().split(/\s+/)[0] || n;
 	const now = Date.now();
 	const signedIn = (r: AccessRow) =>
@@ -82,7 +82,7 @@
 	type Filter = 'all' | 'leaders' | 'extra' | 'waiting' | 'off' | 'emails';
 	let q = $state('');
 	let filter = $state<Filter>('all');
-	const leads = (r: AccessRow) => TEAM_IDS.some((t) => r.teams[t].place === 'lead');
+	const leads = (r: AccessRow) => knownTeamIds().some((t) => r.teams[t]?.place === 'lead');
 	const FILTERS: { key: Filter; label: string; test: (r: AccessRow) => boolean }[] = [
 		{ key: 'all', label: 'Everyone', test: () => true },
 		{ key: 'leaders', label: 'Leaders', test: (r) => leads(r) || r.admin },
@@ -193,7 +193,7 @@
 	}
 	// The emails their teams get (and leader alerts for a leader); everything for someone on no team.
 	const kindsFor = (r: AccessRow): EmailSetting[] => {
-		const on = TEAM_IDS.filter((t) => r.teams[t].place !== 'none');
+		const on = knownTeamIds().filter((t) => r.teams[t]?.place !== 'none');
 		if (!on.length) return data.holdKinds;
 		const mine = new Set<EmailSetting>(on.flatMap((t) => TEAM_EMAILS[t]));
 		if (leads(r) || r.admin) mine.add('leaders');
@@ -235,9 +235,9 @@
 	}
 	const summary = (r: AccessRow) =>
 		[
-			...TEAM_IDS.filter((t) => teams.includes(t) && r.teams[t].place !== 'none').map(
-				(t) => `${TEAM_LABELS[t]} ${r.teams[t].place === 'lead' ? 'leader' : 'member'}`
-			),
+			...knownTeamIds()
+				.filter((t) => teams.includes(t) && r.teams[t]?.place !== 'none')
+				.map((t) => `${TEAM_LABELS[t]} ${r.teams[t].place === 'lead' ? 'leader' : 'member'}`),
 			...extraWords(r)
 		].join(', ') || 'No team yet';
 

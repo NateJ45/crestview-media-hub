@@ -7,7 +7,14 @@
 // open place themselves or by a lead or coordinator putting them in. Nothing here is the Sheet.
 import { catalog, hubTime, jobRecord, needOn, type Catalog } from '#lib/catalog.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
-import { leadTeamsOf, parseTeamRole, TEAM_IDS, TEAM_LABELS, type TeamId } from '#lib/teams.js';
+import {
+	activeTeamIds,
+	knownTeamIds,
+	leadTeamsOf,
+	parseTeamRole,
+	TEAM_LABELS,
+	type TeamId
+} from '#lib/teams.js';
 import { validDate } from '#lib/shoots.js';
 // Lower-case am and pm, as the rail, My Sundays and Meetings write times.
 import { clockWords } from '#lib/meetings.js';
@@ -76,7 +83,7 @@ export function mayManageEvent(roles: readonly AnyRole[], team: TeamId): boolean
 
 /** The teams whose events a manager may add (Youth social only while the setting is on). */
 export function manageableTeams(roles: readonly AnyRole[], youthOn: boolean): TeamId[] {
-	return TEAM_IDS.filter((t) => (youthOn || t !== 'youth') && mayManageEvent(roles, t));
+	return activeTeamIds().filter((t) => (youthOn || t !== 'youth') && mayManageEvent(roles, t));
 }
 
 /**
@@ -85,10 +92,10 @@ export function manageableTeams(roles: readonly AnyRole[], youthOn: boolean): Te
  */
 export function readableTeams(roles: readonly AnyRole[], youthOn: boolean): TeamId[] {
 	if (can(roles, 'events.all') || can(roles, 'events.view.all'))
-		return TEAM_IDS.filter((t) => youthOn || t !== 'youth');
+		return knownTeamIds().filter((t) => youthOn || t !== 'youth');
 	if (!can(roles, 'events.read')) return [];
 	const mine = new Set(roles.map((r) => parseTeamRole(r)?.team).filter(Boolean) as TeamId[]);
-	return TEAM_IDS.filter((t) => mine.has(t) && (youthOn || t !== 'youth'));
+	return knownTeamIds().filter((t) => mine.has(t) && (youthOn || t !== 'youth'));
 }
 
 // ---------- an event shared between teams ----------
@@ -102,7 +109,7 @@ export function readableTeams(roles: readonly AnyRole[], youthOn: boolean): Team
 /** The team a role belongs to: its job's, else (a role of its own) the event's. */
 export function roleTeam(home: TeamId, jobKey: string | null): TeamId {
 	const team = jobKey ? jobRecord(jobKey)?.team : undefined;
-	return team && (TEAM_IDS as readonly string[]).includes(team) ? (team as TeamId) : home;
+	return team && knownTeamIds().includes(team) ? (team as TeamId) : home;
 }
 
 type Shared = { team: TeamId; roles: readonly { jobKey: string | null }[] };
@@ -110,7 +117,7 @@ type Shared = { team: TeamId; roles: readonly { jobKey: string | null }[] };
 /** Every team on an event: the one that started it first, then those with a job on it. */
 export function eventTeams(e: Shared): TeamId[] {
 	const on = new Set(e.roles.map((r) => roleTeam(e.team, r.jobKey)));
-	return [e.team, ...TEAM_IDS.filter((t) => t !== e.team && on.has(t))];
+	return [e.team, ...knownTeamIds().filter((t) => t !== e.team && on.has(t))];
 }
 
 /** "AV Team", "AV Team and Creative". */

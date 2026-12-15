@@ -55,7 +55,8 @@ export async function loadTeamNames(db: D1Database | undefined): Promise<TeamNam
 			rows = (await readTeams(db)).map((t) => ({
 				key: t.key,
 				name: t.name,
-				workspaceName: t.workspaceName
+				workspaceName: t.workspaceName,
+				retired: t.retiredAt !== null
 			}));
 	} catch (e) {
 		console.error('[teams] read failed', (e as Error).message);

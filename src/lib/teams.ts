@@ -7,10 +7,10 @@
 // function here still refuse to store it.
 import type { Service, Training } from '#lib/rota-types.js';
 import type { GrantRole } from '#lib/capabilities.js';
-import { onTeamNames, teamNameIn } from '#lib/team-names.js';
+import { onTeamNames, teamNameIn, type TeamNameRow } from '#lib/team-names.js';
 
 export const TEAM_IDS = ['av', 'creative', 'youth', 'worship'] as const;
-export type TeamId = (typeof TEAM_IDS)[number];
+export type TeamId = string;
 
 export const TEAM_LEVELS = ['member', 'lead'] as const;
 export type TeamLevel = (typeof TEAM_LEVELS)[number];
@@ -26,7 +26,7 @@ export const TEAM_ROLES = [
 ] as const;
 export type TeamRole = (typeof TEAM_ROLES)[number];
 
-export const TEAM_LABELS: Record<TeamId, string> = {
+export const TEAM_LABELS: Record<string, string> = {
 	av: 'AV',
 	creative: 'Creative',
 	youth: 'Youth social',
@@ -35,10 +35,38 @@ export const TEAM_LABELS: Record<TeamId, string> = {
 
 // The words come from the `teams` table (team-names.ts); the object above is the code default.
 /** The code defaults, for a table of words that must know what a team was before it was renamed. */
-export const DEFAULT_TEAM_LABELS: Record<TeamId, string> = { ...TEAM_LABELS };
+export const DEFAULT_TEAM_LABELS: Record<string, string> = { ...TEAM_LABELS };
+
+// The teams now in the `teams` table (slice 7): readers ask these instead of the four above, so a
+// team made later shows up and a retired one leaves the pickers but keeps its past rows. A team
+// that is missing from the table keeps its code default, so an unreadable table changes nothing.
+let liveRows: readonly TeamNameRow[] = [];
 onTeamNames((rows) => {
+	liveRows = rows;
+	for (const k of Object.keys(TEAM_LABELS))
+		if (!(TEAM_IDS as readonly string[]).includes(k)) delete TEAM_LABELS[k];
 	for (const t of TEAM_IDS) TEAM_LABELS[t] = teamNameIn(rows, t) ?? DEFAULT_TEAM_LABELS[t];
+	for (const r of rows) {
+		const n = teamNameIn(rows, r.key);
+		if (n && !(TEAM_IDS as readonly string[]).includes(r.key)) TEAM_LABELS[r.key] = n;
+	}
 });
+
+/** Every team that exists, retired ones too, in table order: for reading past rows. */
+export function knownTeamIds(): TeamId[] {
+	const keys = liveRows.map((r) => r.key);
+	return [...keys, ...TEAM_IDS.filter((t) => !keys.includes(t))];
+}
+
+/** The teams still in use: for pickers and for new things. A retired team is not here. */
+export function activeTeamIds(): TeamId[] {
+	const retired = new Set(liveRows.filter((r) => r.retired).map((r) => r.key));
+	return knownTeamIds().filter((t) => !retired.has(t));
+}
+
+/** Retired by a leader: its past rows stay, nothing new can start. */
+export const isRetiredTeam = (t: string): boolean =>
+	liveRows.some((r) => r.key === t && r.retired === true);
 
 export const LEVEL_LABELS: Record<TeamLevel, string> = { member: 'Member', lead: 'Leader' };
 
@@ -47,7 +75,12 @@ export function levelsOf(team: TeamId): readonly TeamLevel[] {
 	return team === 'av' ? ['member'] : TEAM_LEVELS;
 }
 
-export const isTeamId = (v: unknown): v is TeamId => TEAM_IDS.includes(v as TeamId);
+/** Any team that exists (the four, and any in the `teams` table), retired ones included. */
+export const isTeamId = (v: unknown): v is TeamId =>
+	typeof v === 'string' && knownTeamIds().includes(v);
+/** One of the four built-in teams: the only ones with a Leaders desk or a code-built menu. */
+export const isBuiltInTeam = (v: unknown): v is (typeof TEAM_IDS)[number] =>
+	(TEAM_IDS as readonly string[]).includes(v as string);
 export const isTeamLevel = (v: unknown): v is TeamLevel => TEAM_LEVELS.includes(v as TeamLevel);
 export const isTeamRole = (v: unknown): v is TeamRole => TEAM_ROLES.includes(v as TeamRole);
 

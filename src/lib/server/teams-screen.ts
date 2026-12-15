@@ -6,7 +6,7 @@
 import type { Person, Service, Training } from '#lib/rota-types.js';
 import {
 	LEVEL_LABELS,
-	TEAM_IDS,
+	knownTeamIds,
 	TEAM_LABELS,
 	derivedFrom,
 	teamsFor,
@@ -112,7 +112,7 @@ export function teamsScreen(i: TeamsScreenInput): TeamPersonRow[] {
 		mine: readonly TeamMember[]
 	): TeamChip[] => {
 		const out: TeamChip[] = [];
-		for (const team of TEAM_IDS) {
+		for (const team of knownTeamIds()) {
 			if (!visible(team)) continue;
 			const rows = mine.filter((m) => m.team === team);
 			const lead = rows.find((m) => m.level === 'lead');
