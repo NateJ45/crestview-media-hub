@@ -21,7 +21,7 @@
 <svelte:head><title>Band · AV crew · Crestview Media &amp; Worship</title></svelte:head>
 
 <BandPage>
-	<PageHeader title="Band" lede="The booth crew for the next few Sundays, by first name." />
+	<PageHeader title="Band" />
 	<BandTabs />
 	{#if data.days.length === 0}
 		<EmptyState title="No Sundays on the rota yet" icon="calendar">

@@ -23,7 +23,7 @@
 <svelte:head><title>Band · Band rota · Crestview Media &amp; Worship</title></svelte:head>
 
 <BandPage>
-	<PageHeader title="Band" lede="Who is on the band for the next eight Sundays, by first name." />
+	<PageHeader title="Band" />
 	<BandTabs />
 	{#if data.services.length === 0}
 		<EmptyState title="No band Sundays yet" icon="calendar">

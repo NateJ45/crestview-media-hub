@@ -29,7 +29,7 @@
 <svelte:head><title>Band · Setlists · Crestview Media &amp; Worship</title></svelte:head>
 
 <BandPage>
-	<PageHeader title="Band" lede="Each Sunday's setlist, the playlist and what to practise." />
+	<PageHeader title="Band" />
 	<BandTabs />
 	{#if form?.message}<p class="adm-meta" role="status">{form.message}</p>{/if}
 

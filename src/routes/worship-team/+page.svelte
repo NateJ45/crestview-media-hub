@@ -49,11 +49,7 @@
 			: s.date
 				? 'This Sunday'
 				: 'No services coming up'}
-		lede={s.date
-			? data.mineBand?.seats.length
-				? 'Your place in the band or choir, the songs, and how the morning runs. The media booth crew is further down.'
-				: 'The band and choir, the songs and how the morning runs. The media booth crew is further down.'
-			: 'The rota has nothing in the next few weeks.'}
+		lede={s.date ? undefined : 'The rota has nothing in the next few weeks.'}
 		status={s.date ? longDate(s.date) : undefined}
 	>
 		{#snippet actions()}
@@ -191,7 +187,7 @@
 				<WorshipDocs week={data.worship} orderHref="/worship-team/order" />
 			{/if}
 			{#if s.date}
-				<SectionHeader title="Media booth" lede="Who is on the booth for each service." />
+				<SectionHeader title="Media booth" />
 				<WorshipServices services={s.services} {time} />
 			{/if}
 		</div>
