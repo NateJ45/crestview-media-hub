@@ -94,7 +94,7 @@ describe('retiring one of the first jobs', () => {
 		const jobs = [
 			{ key: 'stream', retired: true, retiredOn: '2026-12-14' },
 			{ key: 'photo', retired: true, retiredOn: '2026-12-01' }
-		] as Parameters<typeof hideRetiredSeats>[1];
+		] as unknown as Parameters<typeof hideRetiredSeats>[1];
 		const rows = [
 			{ date: '2026-12-13', slots: { tradStream: 'Sam', photo: 'Casey', 'day:photo:2': 'Lee' } },
 			{ date: '2026-12-20', slots: { tradStream: 'Sam', tradSound: 'Pat' } }
