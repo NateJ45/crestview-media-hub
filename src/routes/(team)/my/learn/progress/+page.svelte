@@ -28,6 +28,7 @@
 		Button,
 		Card,
 		KpiStrip,
+		ListRow,
 		SettingRow,
 		Sheet,
 		Switch
@@ -67,6 +68,7 @@
 	]);
 
 	// Badges: the earned ones sit on the page; the whole set opens in a sheet.
+	let lookOpen = $state(false);
 	let allOpen = $state(false);
 	let picked = $state<string | null>(null);
 	const openAll = (id: string | null = null) => {
@@ -266,39 +268,49 @@
 			</Card>
 		</div>
 
-		<!-- Last, the two things that are settings, not numbers: your look and the celebrations. -->
-		<div class="s-12">
-			<Card tour="rewards" title="Your look" pad="md">
-				<Fold label="Choose your ring and accent">
-					<RewardsPicker
-						name={data.name}
-						level={lv.level}
-						accent={data.reward.accent}
-						frame={data.reward.frame}
-						message={form?.message ?? ''}
+		<!-- Last, the two things that are settings, not numbers: one row opens them in a sheet. -->
+		<div class="s-12" data-tour="rewards">
+			<Card pad="flush">
+				<ul class="ui-list">
+					<ListRow
+						title="Your look and celebrations"
+						meta="Ring, accent colour and the level and badge cards"
+						onclick={() => (lookOpen = true)}
 					/>
-				</Fold>
-				<div data-tour="celebrations">
-					<SettingRow
-						label="Celebrations"
-						hint="A small card when you reach a level or earn a badge. Turning it off never takes XP or a badge away."
-						inline
-					>
-						<form
-							method="POST"
-							action="?/celebrations"
-							use:enhance={({ cancel }) => {
-								cancel();
-								void setCel(!celebrating);
-							}}
-						>
-							<Switch checked={celebrating} label="Celebrations" disabled={celBusy} />
-						</form>
-					</SettingRow>
-				</div>
+				</ul>
 			</Card>
 		</div>
 	</div>
+
+	<Sheet bind:open={lookOpen} title="Your look and celebrations">
+		<div>
+			<RewardsPicker
+				name={data.name}
+				level={lv.level}
+				accent={data.reward.accent}
+				frame={data.reward.frame}
+				message={form?.message ?? ''}
+			/>
+		</div>
+		<div data-tour="celebrations">
+			<SettingRow
+				label="Celebrations"
+				hint="A small card when you reach a level or earn a badge. Turning it off never takes XP or a badge away."
+				inline
+			>
+				<form
+					method="POST"
+					action="?/celebrations"
+					use:enhance={({ cancel }) => {
+						cancel();
+						void setCel(!celebrating);
+					}}
+				>
+					<Switch checked={celebrating} label="Celebrations" disabled={celBusy} />
+				</form>
+			</SettingRow>
+		</div>
+	</Sheet>
 
 	<Sheet bind:open={allOpen} title="All {BADGES.length} badges">
 		{#if allOpen}

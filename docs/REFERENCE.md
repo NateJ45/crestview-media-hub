@@ -858,6 +858,8 @@ Step 3 of `docs/CREATIVE-SPLIT-PLAN.md`. No data moved, no new table or capabili
 
 "Learn a job on a Sunday" is a card on the Academy home (`/my/learn`, `learning/LearnSunday.svelte`), never on My Sundays. Someone on the AV or Creative rota picks a job they are not Trained on and a Sunday in the next eight weeks that has no learner and on which they are not away or serving, and presses Ask. Their asks are listed under it (Waiting, Yes, Not this time) with "Take back" while waiting. One open ask a person a date (`learn_requests`, migration 0224; a person's own rows, so not in the shared cache). Code: `src/lib/server/learn-requests.ts`.
 
+Since 2026-12-15 the ask form opens in a sheet from the card's "Ask" button, and the card is left out when there is nothing to ask and nothing of yours to show (same rules as before).
+
 A leader of the job's team with `rota.edit` gets a "Needs you" row ("Pat asked to learn Sound", queue key `learn`) on their desk: `/admin` for AV jobs, `/admin/creative` for Photo and Video. **Approve** writes the date's learner seat (`setLearning`, `expected ''`) and marks the ask approved; if someone is already learning that day, or the person is now away or serving, it says so and the ask stays open. **Not this time** marks it declined. The rota keeps one learner a date and no job for them; the job lives on the ask. The learner seat takes anyone on the AV or Creative rota (`allowedFor` in `av-rota.ts`). Nobody is emailed or pushed. Audit: `askLearn`, `withdrawLearn`, `approveLearn`, `declineLearn`. Tests: `learn-requests.spec.ts`.
 
 ## Learning paths and people (2026-11-22)
