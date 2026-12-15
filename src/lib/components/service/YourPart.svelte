@@ -9,7 +9,10 @@
 	// `strip`: the one quiet line People starts with on the day itself ("I'm here", "My checklist").
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Overlay } from '#lib/forms/overlay.svelte.js';
-	import { Button, Field, Hidden, StatusChip } from '#lib/components/ui/index.js';
+	import { Button, Field, Hidden, ListRow, StatusChip } from '#lib/components/ui/index.js';
+	import CoverPicker from '#lib/components/CoverPicker.svelte';
+	import JobGuide from '#lib/components/team/JobGuide.svelte';
+	import { expand } from '#lib/motion.js';
 	import { dayShort } from '#lib/service-page.js';
 	import {
 		mayAnswer,
@@ -38,6 +41,14 @@
 		return a === 'yes' || a === 'no' ? a : '';
 	};
 	let cantOpen = $state<string | null>(null);
+	/** Per row and job: the name the person says has already agreed to cover (`suggest_<slot>`). */
+	let agreed = $state<Record<string, string>>({});
+	let guideOpen = $state(false);
+	let helpOpen = $state(false);
+	const ex = $derived(part.extras);
+	const jobWord = $derived(
+		ex?.guides.length ? (ex.guides.length > 1 ? 'your jobs' : ex.guides[0].name) : ''
+	);
 	const anything = $derived(!!part.rota.length || !!part.seats.length || !!part.choir);
 </script>
 
@@ -89,6 +100,7 @@
 				</ul>
 				<p class="answer">
 					<StatusChip
+						variant="text"
 						state={yes ? 'state-confirmed' : 'state-not-yet'}
 						label={rotaAnswerWords({ ...r, confirmed: yes })}
 					/>
@@ -132,6 +144,12 @@
 							use:busyEnhance={{ toast: true, after: () => (cantOpen = null) }}
 						>
 							<Hidden fields={{ id: r.id }} />
+							<CoverPicker
+								id={r.id}
+								jobs={r.jobs.map((j) => ({ slot: j.slot, role: j.job, tone: j.tone as never }))}
+								cover={r.cover}
+								bind:agreed
+							/>
 							<Field
 								type="textarea"
 								rows={2}
@@ -152,10 +170,13 @@
 		{#each part.seats as s (s.serviceKey)}
 			{@const now = seatNow(s)}
 			<section class="block" aria-label="Your band seat, {s.name}">
-				<h3>{s.position}, {s.name}</h3>
-				{#if s.callTime}<p class="meta">Call time {s.callTime}</p>{/if}
+				<h3>{s.position}</h3>
+				<p class="meta">
+					{s.name}{s.callTime ? `. Call time ${s.callTime}` : ''}
+				</p>
 				<p class="answer">
 					<StatusChip
+						variant="text"
 						state={now === 'yes' ? 'state-confirmed' : 'state-not-yet'}
 						label={seatAnswerWords({ confirmed: now === 'yes', declined: now === 'no' })}
 					/>
@@ -368,6 +389,60 @@
 				</form>
 			</section>
 		{/if}
+
+		{#if ex}
+			<ul class="ui-list rows" aria-label="More for this day">
+				{#if ex.checklist}
+					<ListRow
+						size="dense"
+						title="My checklist"
+						meta={ex.checklist.total
+							? `${ex.checklist.done} of ${ex.checklist.total} steps ticked`
+							: undefined}
+						href={`/my/checklist?id=${encodeURIComponent(ex.checklist.id)}`}
+					/>
+				{/if}
+				{#if ex.fieldCard}
+					<ListRow size="dense" title="My field card" href={`/my/shoots/card/${ex.fieldCard}`} />
+				{/if}
+				{#if ex.guides.length}
+					<ListRow
+						size="dense"
+						as="button"
+						title={`How ${jobWord} works`}
+						onclick={() => (guideOpen = !guideOpen)}
+					/>
+				{/if}
+				{#if ex.helpLinks.length}
+					<ListRow
+						size="dense"
+						as="button"
+						title="More help"
+						onclick={() => (helpOpen = !helpOpen)}
+					/>
+				{/if}
+				{#if ex.help}
+					<ListRow size="dense" title="Something's wrong?" href="/my/help" />
+				{/if}
+				{#if ex.offline}
+					<ListRow size="dense" title="Save for no signal" href="/my/next-sunday" />
+				{/if}
+			</ul>
+			{#if guideOpen}
+				<div class="guides" transition:expand>
+					{#each ex.guides as g (g.key)}
+						<JobGuide guide={g} several={ex.guides.length > 1} />
+					{/each}
+				</div>
+			{/if}
+			{#if helpOpen}
+				<ul class="ui-list help" transition:expand>
+					{#each ex.helpLinks as l (l.href)}
+						<ListRow size="dense" title={l.title} href={l.href} />
+					{/each}
+				</ul>
+			{/if}
+		{/if}
 	</div>
 {/if}
 
@@ -438,13 +513,14 @@
 		gap: var(--s-2);
 	}
 	.key {
-		display: flex;
-		align-items: flex-end;
+		display: grid;
+		justify-items: start;
 		gap: var(--s-2);
 	}
 	.cant {
 		display: grid;
-		gap: var(--s-2);
+		gap: var(--s-3);
+		margin-top: var(--s-2);
 	}
 	.strip {
 		display: flex;

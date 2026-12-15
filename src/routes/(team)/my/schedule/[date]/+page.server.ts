@@ -20,13 +20,14 @@ import { timesActions } from '#lib/server/service-page/times-actions.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params, url, depends }) => {
-	const { rota } = requireCan(locals, 'service.read', url);
+	// A guardian looking at a child's hub holds only the capabilities in ACTING_ALLOWED: they open
+	// the page by `team.enter` and see the child's own days only (child-day.ts), like This Sunday.
+	const acting = locals.roles.includes(ACTING_ROLE);
+	const { rota } = requireCan(locals, acting ? 'team.enter' : 'service.read', url);
 	// A date that is not a date is a 404, never an error page; a date with no service is a page.
 	if (!isServiceDate(params.date)) error(404, 'Not found');
 	depends('rota:data', 'live:data');
 	const today = todayIso();
-	// A guardian looking at a child's hub: the child's own days only (child-day.ts).
-	const acting = locals.roles.includes(ACTING_ROLE);
 	if (acting && (await childDay(env.DB, rota, params.date, today)) !== params.date)
 		error(404, 'Not found');
 	return loadServicePage(

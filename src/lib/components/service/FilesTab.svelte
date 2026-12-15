@@ -395,7 +395,8 @@
 	}
 	.file {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+		/* The same first column as the note and prep rows, so every section lines up. */
+		grid-template-columns: minmax(6.25rem, 0.8fr) minmax(0, 2.2fr);
 		align-items: center;
 		gap: var(--s-1) var(--s-3);
 		min-height: var(--row-table);
@@ -437,7 +438,7 @@
 	}
 	.add {
 		margin: 0;
-		padding: var(--s-2) var(--s-3);
+		padding: var(--s-2) var(--s-1);
 	}
 	.buttons {
 		display: flex;

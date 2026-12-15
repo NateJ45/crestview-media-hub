@@ -566,6 +566,8 @@ docs/REFERENCE.md "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules 
 
 ## Service page (slice 1 built 2026-12-14, `docs/SERVICE-PAGE-PLAN.md`; reachable by address only until slices 11 and 12)
 
+- **Screen check (2026-12-15).** A guardian acting as a child opens the page with `team.enter` (not `service.read`) and sees it cut down by `childDay`. The header reads title, arrows with the day line and your chips, the next-on line, then the tabs. People shows an answer as a glyph with a legend ("Said yes", "Not answered yet") at every width, `StatusChip short="always"`; open seats are an amber "N needed" pill. Your part adds, under the answers, My checklist, My field card, "How the job works", More help, "Something's wrong?" and "Save for no signal" (same reads and links as This Sunday), and "I can't make it" offers the cover picker (names only from `coverForPerson`, a typed name is dropped).
+
 One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. Its plan, section by section, is `docs/SERVICE-PAGE-PLAN.md`; each tab below holds the rules that tab's slice added. Rules for the whole page:
 
 - **One load, parts.** `loadServicePage` (`src/lib/server/service-page/index.ts`) reads `params.date` and no search param; each tab's part is its own file (`people.ts`, `order.ts`, `times.ts`, `files.ts`, `lead.ts`), `(db, viewer, day) => part`, null until its slice lands, and a tab whose part is null is not drawn. Tabs and choices are read in the page with `viewParam`, never in the load. The route's actions spread `own-actions.ts` and `lead-actions.ts`.

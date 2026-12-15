@@ -2572,6 +2572,8 @@ Behaviour copied from Discord and Slack (keys, order, timing, feedback), never t
 
 ## Service page (slice 1 built 2026-12-14, `docs/SERVICE-PAGE-PLAN.md`)
 
+Screen check 2026-12-15: Your part's extra rows (`extras`: checklist, field card, job guide, more help, "Something's wrong?", "Save for no signal") and cover names on "I can't make it" reuse `loadMySundays`, `loadJobGuides`, `helpFor` and `coverForPerson`; no new write path (`cantRota` passes the cleaned `suggested` names to `cantMakeIt`). A guardian acting as a child opens the page by `team.enter`.
+
 One page for one service date, for every team: who is on, then (in later slices) the order, the times, and notes and files. It replaces This Sunday, Who's on, the separate order and worship-document cards, the per-Sunday setlist page and the full rota as places of their own; those forward to it in slices 11 and 12, and until then the page is reachable by address only (Many weeks, `/my/schedule`, is the list of dates it opens from). The plan of record is `docs/CALMER-HUB-TAKE.md` "The service page" and "Decided"; the build plan is `docs/SERVICE-PAGE-PLAN.md`. Rules are in `docs/FEATURE-RULES.md` "Service page".
 
 - **Routes.** `/my/schedule/<YYYY-MM-DD>` (a 404 for a malformed date, a page for a date with no service). `/my/schedule/next` is a 307 (`private, no-store`) to the current service day; `?tab=` goes on with it. The load is `src/lib/server/service-page/index.ts`; the page is `src/routes/(team)/my/schedule/[date]`.
