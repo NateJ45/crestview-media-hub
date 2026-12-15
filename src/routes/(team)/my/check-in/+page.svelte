@@ -94,7 +94,7 @@
 
 <div class="page-wrap page-col">
 	<div class="head-col by-form-aside" style:--head-m="40rem">
-		<PageHeader title="Check in" back={{ href: '/my', label: 'My Sundays' }} />
+		<PageHeader title="Check in" back={{ href: '/my', label: 'Home' }} />
 	</div>
 	<div class="split-wrap">
 		<div class="split form-aside">
@@ -106,7 +106,7 @@
 								? 'The Creative leaders will see your answers in the hub.'
 								: 'The leaders will see your answers on the Roster.'}
 							{#snippet action()}
-								<Button variant="secondary" href="/my">Back to My Sundays</Button>
+								<Button variant="secondary" href="/my">Back to Home</Button>
 							{/snippet}
 						</EmptyState>
 					{:else}

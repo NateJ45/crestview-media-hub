@@ -91,8 +91,8 @@ const s = (
 
 export const SEMANTICS = {
 	// Destinations
-	'my-sundays': s('calendar', 'blue', 'My Sundays'),
-	'this-sunday': s('team', 'cyan', 'This Sunday'),
+	'my-sundays': s('calendar', 'blue', 'Home'),
+	'this-sunday': s('team', 'cyan', 'Schedule'),
 	'for-you': s('inbox', 'pink', 'For you'),
 	academy: s('book', 'purple', 'Academy'),
 	paths: s('route', 'purple', 'Job paths'),

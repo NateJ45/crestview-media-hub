@@ -227,6 +227,6 @@ export const actions: Actions = {
 	resetSetup: async ({ locals, url }) => {
 		const { rota } = requireCan(locals, 'team.enter', url);
 		await resetFirstRun(env.DB, rota);
-		return { message: 'Get set up is back on My Sundays.' };
+		return { message: 'Get set up is back on Home.' };
 	}
 };

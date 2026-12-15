@@ -32,7 +32,7 @@ async function nextSunday(db: D1Database, s: Scope): Promise<StructuredAnswer | 
 				}))
 			: [],
 		empty: next ? undefined : 'You are not on the rota for any Sunday yet.',
-		link: { label: 'Open My Sundays', href: '/my' }
+		link: { label: 'Open Home', href: '/my' }
 	};
 }
 
@@ -60,7 +60,7 @@ async function whoOn(
 	const link = can(s.roles, 'rota.read')
 		? { label: 'Open the schedule', href: scheduleWeek(date) }
 		: can(s.roles, 'team.enter')
-			? { label: 'Open This Sunday', href: '/my/schedule/next' }
+			? { label: 'Open the service page', href: '/my/schedule/next' }
 			: can(s.roles, 'worship.enter')
 				? { label: 'Open the worship page', href: '/worship-team' }
 				: { label: 'Open the church overview', href: '/admin/staff' };

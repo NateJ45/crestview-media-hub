@@ -818,7 +818,7 @@ const screens: Indexer = {
 			screen(
 				'/worship-team',
 				'Worship overview',
-				'This Sunday for the band.',
+				'Home for the band.',
 				'worship.enter',
 				'Worship'
 			)

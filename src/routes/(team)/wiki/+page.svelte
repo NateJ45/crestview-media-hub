@@ -53,7 +53,7 @@
 					<Button href="/admin/wiki/new">Write the first guide</Button>
 				{:else}
 					<Button variant="secondary" href={academy ? '/my/learn' : '/my'}>
-						{academy ? 'Back to the Academy' : 'Back to My Sundays'}
+						{academy ? 'Back to the Academy' : 'Back to Home'}
 					</Button>
 				{/if}
 			{/snippet}

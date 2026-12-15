@@ -18,7 +18,7 @@
 
 <div class="page-wrap page-col">
 	<div class="head-col by-aside" style:--head-m="52rem">
-		<PageHeader title={data.pack.title} back={{ href: '/my', label: 'My Sundays' }}>
+		<PageHeader title={data.pack.title} back={{ href: '/my', label: 'Home' }}>
 			{#snippet tabs()}
 				<Tabs
 					label="Which team"

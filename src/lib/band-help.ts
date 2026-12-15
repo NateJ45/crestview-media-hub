@@ -14,7 +14,7 @@ export const BAND_PATH_STEPS: readonly PathStep[] = [
 	{
 		id: 'confirm',
 		kind: 'guide',
-		title: 'Confirm: press "I\'ll be there" on My Sundays. Press it again to take it back.',
+		title: 'Confirm: press "I\'ll be there" on the My seats page. Press it again to take it back.',
 		ref: ''
 	},
 	{
@@ -114,7 +114,7 @@ const DRAFTS: { slug: string; title: string; tries: string[]; grab: string; fall
 		title: 'A seat on the band is empty',
 		tries: [
 			'Look at the band rota for the Sunday: is the seat marked "Open"?',
-			'On My Sundays, see if a seat is listed under "Open seats you could fill" for you.',
+			'On the My seats page, see if a seat is listed under "Open seats you could fill" for you.',
 			'Offer for it if you play that position. The worship leader decides.',
 			'Tell the worship leader straight away if it is this Sunday.'
 		],
@@ -137,7 +137,7 @@ const DRAFTS: { slug: string; title: string; tries: string[]; grab: string; fall
 		slug: 'band-cannot-make-it',
 		title: 'I can no longer make a Sunday',
 		tries: [
-			'On My Sundays, press "I can\'t make it" for that Sunday.',
+			'On the My seats page, press "I can\'t make it" for that Sunday.',
 			'Read who plays your position. They could cover.',
 			'Press "Tell the worship leader". You do not need to ask anyone yourself.',
 			'If it is within a day or two, also tell the worship leader directly.'

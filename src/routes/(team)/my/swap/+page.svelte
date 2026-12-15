@@ -170,7 +170,7 @@
 		title="Swap a Sunday"
 		lede="The rota changes only when a leader approves."
 		{status}
-		back={{ href: '/my', label: 'My Sundays' }}
+		back={{ href: '/my', label: 'Home' }}
 	/>
 
 	<div class="swap-cols">
