@@ -17,8 +17,9 @@ import { getService, todayIso } from '../db.js';
 import { imHere, requireArrivalsOn } from '../arrivals.js';
 import { answerRehearsal } from '../band-rehearsal.js';
 import { setBandConfirm, setBandDecline } from '../band-member.js';
+import { bandServiceDate } from '../band-rota.js';
 import { bandWho, requireBand } from '../band-route.js';
-import { setLearned, setSingerKey } from '../band-setlist.js';
+import { setLearned, setSingerKey, setlistServiceKey } from '../band-setlist.js';
 import { setChoirSunday } from '../choir.js';
 import { confirm, unconfirm } from '../confirmations.js';
 import { actingRefusal, requireCan, requireRole } from '../guards.js';
@@ -60,14 +61,8 @@ function door(who: OwnWho, date: string | null, today: string): OwnOutcome | nul
 }
 
 /** The date of a band service, or null when it is not there. */
-async function bandDate(db: D1Database, serviceKey: string): Promise<string | null> {
-	if (!parseServiceKey(serviceKey)) return null;
-	const row = await db
-		.prepare(`SELECT date FROM band_services WHERE service_key = ? AND archived_at IS NULL`)
-		.bind(serviceKey)
-		.first<{ date: string }>();
-	return row?.date.slice(0, 10) ?? null;
-}
+const bandDate = (db: D1Database, serviceKey: string) =>
+	parseServiceKey(serviceKey) ? bandServiceDate(db, serviceKey) : Promise.resolve(null);
 
 const rotaDate = async (db: D1Database, id: string): Promise<string | null> =>
 	(await getService(db, id))?.date.slice(0, 10) ?? null;
@@ -187,13 +182,8 @@ export async function songKeyOwn(
 	i: { id: number; songKey: string },
 	today: string
 ): Promise<OwnOutcome> {
-	const song = Number.isInteger(i.id)
-		? await db
-				.prepare(`SELECT service_key FROM band_setlist WHERE id = ? AND archived_at IS NULL`)
-				.bind(i.id)
-				.first<{ service_key: string }>()
-		: null;
-	const refused = door(who, song ? await bandDate(db, song.service_key) : null, today);
+	const songKey = Number.isInteger(i.id) ? await setlistServiceKey(db, i.id) : null;
+	const refused = door(who, songKey ? await bandDate(db, songKey) : null, today);
 	if (refused) return refused;
 	const r = await setSingerKey(db, {
 		setlistId: i.id,
