@@ -260,6 +260,10 @@ async function renamePlace(
 	if (!res.meta.changes) return stale(p.name);
 	await c.db.batch([
 		history(c, 'places', id, 'name', p.name, name),
+		// Events in the saved place, and older ones that only have its words.
+		c.db
+			.prepare(`UPDATE events SET place = ?1 WHERE place_id = ?2 OR (place_id = '' AND place = ?3)`)
+			.bind(name, id, p.name),
 		...ROOM_TABLES.map((t) =>
 			c.db.prepare(`UPDATE OR IGNORE ${t} SET room = ?1 WHERE room = ?2`).bind(name, p.name)
 		)
@@ -309,6 +313,16 @@ async function retirePlace(
 	);
 	if (retired && used)
 		return invalid(`${used.name} meets there. Give that service another place first.`);
+	if (retired) {
+		const event = await c.db
+			.prepare(
+				`SELECT title FROM events WHERE status = 'open' AND date >= ?2
+				   AND (place_id = ?1 OR (place_id = '' AND lower(trim(place)) = ?3)) ORDER BY date LIMIT 1`
+			)
+			.bind(id, today, p.name.toLowerCase())
+			.first<{ title: string }>();
+		if (event) return invalid(`${event.title} is there. Move that event first.`);
+	}
 	await c.db.batch([
 		c.db
 			.prepare(
@@ -1000,7 +1014,17 @@ async function setJob(
 		)
 		.run();
 	if (!res.meta.changes) return stale(j.name);
-	await c.db.batch(changes.map(([f, was, is]) => jobHistory(c, j.key, f, was, is)));
+	await c.db.batch([
+		...changes.map(([f, was, is]) => jobHistory(c, j.key, f, was, is)),
+		// Events still to come that call the role by the job's name follow it; past ones and a
+		// name a leader chose ("Second camera") stay as they are.
+		c.db
+			.prepare(
+				`UPDATE event_roles SET name = ?1 WHERE COALESCE(job, job_key) = ?2 AND name = ?3
+				   AND event_id IN (SELECT id FROM events WHERE date >= ?4)`
+			)
+			.bind(words.name, j.key, j.name, churchDay(c.at))
+	]);
 	return ok();
 }
 
