@@ -353,7 +353,10 @@ const EXPECTED: Record<Capability, AnyRole[]> = {
 	// members of their OWN team only (the team and the member level are re-checked on the server
 	// by mayManageTeamMember), plus admins, who manage every team on the Roles screen. Never
 	// coordinators (AV membership comes from the Sheet), editors, church staff or any member.
-	'teams.lead': ['admin', 'creative:lead', 'youth:lead', 'worship:lead']
+	'teams.lead': ['admin', 'creative:lead', 'youth:lead', 'worship:lead'],
+	// teams.manage (slice 8): add, rename, retire and bring back a team. The hub's own leaders
+	// only; a team's own leader never holds it.
+	'teams.manage': ['admin', 'coordinator']
 };
 const ALL: AnyRole[] = [
 	'volunteer',

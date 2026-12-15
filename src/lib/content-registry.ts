@@ -253,6 +253,15 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		status: null
 	},
 	{
+		id: 'teams',
+		name: 'Teams',
+		hint: 'Add a team, rename it, retire it or bring it back. Its people and leaders are set in Roles.',
+		group: 'team',
+		href: '/admin/content/teams',
+		cap: 'teams.manage',
+		status: null
+	},
+	{
 		id: 'emails',
 		name: 'Emails',
 		hint: 'Words, picture, send time and on or off for each email the hub sends.',
