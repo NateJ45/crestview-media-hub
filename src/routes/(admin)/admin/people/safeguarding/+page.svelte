@@ -104,12 +104,9 @@
 	status={data.dates.length
 		? `${data.dates.length} kept${attention ? `, ${attention} to renew` : ''}`
 		: 'Nothing kept yet'}
->
-	{#snippet actions()}
-		<Button variant="secondary" icon="list" onclick={() => (managing = true)}>Trainings</Button>
-		<Button icon="plus" onclick={() => (adding = true)}>Add a date</Button>
-	{/snippet}
-</AdminHeader>
+	primary={{ label: 'Add a date', icon: 'plus', onclick: () => (adding = true) }}
+	menu={[{ label: 'Trainings', icon: 'list', onselect: () => (managing = true) }]}
+/>
 
 <div class="stack">
 	{#if f?.message && !adding && !managing}

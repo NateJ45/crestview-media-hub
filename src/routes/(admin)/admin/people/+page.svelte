@@ -15,11 +15,9 @@
 		FilterBar,
 		Hidden,
 		Sheet,
-		StaleNote,
-		StatusChip,
-		StatusKey
+		StaleNote
 	} from '#lib/components/ui/index.js';
-	import { ROTA_KEY } from '#lib/status-keys.js';
+
 	import type { Column } from '#lib/components/ui/index.js';
 	import RowSelect from '#lib/components/admin/RowSelect.svelte';
 	import { page } from '$app/state';
@@ -27,7 +25,7 @@
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 	import LeftBehind from '#lib/components/admin/LeftBehind.svelte';
 	import MailLink from '#lib/components/admin/MailLink.svelte';
-	import JoinLink from '#lib/components/admin/JoinLink.svelte';
+	import { copyJoinLink } from '#lib/components/admin/JoinLink.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import { plural } from '#lib/format.js';
@@ -115,11 +113,13 @@
 			key: 'rota',
 			label: 'Person',
 			type: 'person',
-			sub: (p) => p.full,
+			sub: (p) =>
+				[p.full, p.status !== 'On rota' ? p.status : '', p.until ? `until ${fmtDay(p.until)}` : '']
+					.filter(Boolean)
+					.join(' · '),
 			role: 'primary',
 			minWidth: '11rem'
 		},
-		{ key: 'status', label: 'Status', type: 'custom', role: 'status', minWidth: '12rem' },
 		// The phone row keeps the way to reach them; the address is in the table and on the
 		// person's page (global .phone-hide).
 		{
@@ -136,6 +136,7 @@
 			type: 'text',
 			value: (p) => p.services,
 			role: 'meta',
+			phoneHide: () => true,
 			minWidth: '15rem'
 		},
 		{
@@ -144,6 +145,7 @@
 			type: 'number',
 			value: (p) => p.maxPerMonth,
 			role: 'meta',
+			phoneHide: () => true,
 			minWidth: '9rem'
 		},
 		{
@@ -159,7 +161,7 @@
 			label: 'Preferences',
 			type: 'custom',
 			role: 'detail',
-			phoneHide: (p) => notes(p).length === 0,
+			phoneHide: () => true,
 			minWidth: '9rem'
 		},
 		...(data.canEdit ? [{ key: 'act', label: 'Actions', type: 'actions' } as Column<Person>] : [])
@@ -329,20 +331,17 @@
 	);
 </script>
 
-<!-- The one filled primary: docks by the thumb on a phone, at the right of the title from 640px. -->
+<!-- One solid button; the join link and the directory sit behind More. -->
 <AdminHeader
-	status={data.people.length
-		? `${plural(data.people.length, 'person', 'people')} on the Roster. The hub never keeps phone numbers.`
-		: 'The hub never keeps phone numbers.'}
+	status={plural(data.people.length, 'person', 'people')}
 	primary={data.canEdit ? { label: 'Add someone', icon: 'plus', onclick: openAdd } : undefined}
->
-	{#snippet actions()}
-		<JoinLink />
-		{#if may(page.data.myRoles, 'team.directory')}
-			<Button href="/my/team/people" variant="secondary" icon="team">Team directory</Button>
-		{/if}
-	{/snippet}
-</AdminHeader>
+	menu={[
+		{ label: 'Copy join link', icon: 'link', onselect: copyJoinLink },
+		...(may(page.data.myRoles, 'team.directory')
+			? [{ label: 'Team directory', icon: 'team' as const, href: '/my/team/people' }]
+			: [])
+	]}
+/>
 
 {#if flash?.ok && flash.message}
 	<Notice>{flash.message} The page catches up in a few seconds.</Notice>
@@ -353,7 +352,6 @@
 		People added to the Roster tab show up here a few seconds later.
 	</EmptyState>
 {:else}
-	<StatusKey items={ROTA_KEY} />
 	<DataTable
 		{columns}
 		rows={list}
@@ -401,20 +399,13 @@
 			></FilterBar>
 		{/snippet}
 		{#snippet cell(p, col)}
-			{#if col.key === 'status'}
-				<StatusChip
-					short
-					state={p.status === 'On rota' ? 'state-on-rota' : 'state-off-rota'}
-					label={p.status}
-				/>
-				{#if p.until}<span class="until adm-meta">until {fmtDay(p.until)}</span>{/if}
-			{:else if col.key === 'jobs'}
+			{#if col.key === 'jobs'}
 				<span class="line">{jobsLine(p)}</span>
 			{:else if col.key === 'best'}
 				{#if p.email}
 					<MailLink address={p.email} />
 				{/if}
-				{#if p.best}<span class="cell-sub">
+				{#if p.best}<span class="cell-sub phone-hide">
 						Prefers {p.best.toLowerCase()}
 					</span>{/if}
 			{:else}
@@ -719,10 +710,6 @@
 {/if}
 
 <style>
-	.until {
-		display: block;
-		white-space: nowrap;
-	}
 	.line {
 		display: block;
 		font-size: var(--t-sm);

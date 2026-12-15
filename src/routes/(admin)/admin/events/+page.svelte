@@ -27,7 +27,7 @@
 		StatusChip
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
-	import RowSelect from '#lib/components/admin/RowSelect.svelte';
+
 	import { putIn, publish, setArchived } from '#lib/events-crew-client.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
@@ -144,19 +144,6 @@
 		},
 		{ key: 'act', label: 'Actions', type: 'actions' }
 	];
-
-	// ---- in-row crew pickers: the same `?/assign` the Crew sheet uses, saved on the pick ----
-	const ROW_PICKERS = 2;
-	const openRoles = (ev: Ev) =>
-		ev.roles
-			.filter((r) => r.mine && r.places.length < r.needs && choices(r).length)
-			.slice(0, ROW_PICKERS);
-	const choices = (role: Ev['roles'][number]) =>
-		(data.picks[role.team] ?? []).filter((p) => !role.places.some((x) => x.label === p.label));
-	function pickOne(ev: Ev, role: Ev['roles'][number], key: string) {
-		const who = (data.picks[role.team] ?? []).find((p) => p.value === key)?.label ?? 'They';
-		void putIn(ev.id, role.id, key, who, role.name);
-	}
 
 	// ---- add and edit ----
 	let editOpen = $state(false);
@@ -388,20 +375,6 @@
 				label={r.ev.roles.length ? crewWords(r.ev) : 'Needs crew'}
 				tone={r.ev.roles.length && placesOpen(r.ev) === 0 ? 'ok' : 'neutral'}
 			/>
-			{#if r.ev.canManage && r.ev.status === 'open' && !isPast(r.ev, data.today)}
-				{#each openRoles(r.ev) as role (role.id)}
-					{#key role.places.length}
-						<RowSelect
-							value=""
-							label="Put someone on {role.name} for {r.ev.title}"
-							options={[{ value: '', label: `${role.name}: add someone` }, ...choices(role)]}
-							onpick={(v) => v && pickOne(r.ev, role, v)}
-						/>
-					{/key}
-				{/each}
-			{/if}
-		{:else}
-			<StatusChip label="The Sunday jobs" />
 		{/if}
 	{/snippet}
 	{#snippet primary()}
@@ -411,17 +384,6 @@
 		{#if r.kind === 'event' && !r.ev.canManage}
 			<Quiet kind="inline">View only</Quiet>
 		{:else if r.kind === 'event'}
-			{#if r.ev.owner && r.ev.draft && r.ev.status === 'open'}
-				<Button
-					type="button"
-					variant="secondary"
-					size="sm"
-					aria-label="Publish {r.ev.title}"
-					onclick={() => publish(r.ev.id, r.ev.title)}
-				>
-					Publish
-				</Button>
-			{/if}
 			<Button
 				type="button"
 				variant="secondary"
@@ -431,27 +393,30 @@
 			>
 				Crew
 			</Button>
-			<Button
-				type="button"
-				variant="quiet"
-				size="sm"
-				aria-label="Edit {r.ev.title}"
-				onclick={() => openEdit(r.ev)}
-			>
-				Edit
-			</Button>
-			{#if r.ev.owner}
-				<Button
-					type="button"
-					variant="quiet"
-					size="sm"
-					aria-label="{r.ev.status === 'archived' ? 'Bring back' : 'Archive'} {r.ev.title}"
-					onclick={() => setArchived(r.ev.id, r.ev.title, r.ev.status !== 'archived')}
-				>
-					{r.ev.status === 'archived' ? 'Bring back' : 'Archive'}
-				</Button>
-				<Menu label="More" items={[{ label: 'Copy this event', onselect: () => openCopy(r.ev) }]} />
-			{/if}
+			<Menu
+				icon="more"
+				label="More for {r.ev.title}"
+				items={[
+					{ label: 'Edit', onselect: () => openEdit(r.ev) },
+					...(r.ev.owner && r.ev.draft && r.ev.status === 'open'
+						? [
+								{
+									label: 'Publish',
+									onselect: () => publish(r.ev.id, r.ev.title)
+								}
+							]
+						: []),
+					...(r.ev.owner
+						? [
+								{ label: 'Copy this event', onselect: () => openCopy(r.ev) },
+								{
+									label: r.ev.status === 'archived' ? 'Bring back' : 'Archive',
+									onselect: () => setArchived(r.ev.id, r.ev.title, r.ev.status !== 'archived')
+								}
+							]
+						: [])
+				]}
+			/>
 		{:else}
 			<Button href={SCHEDULE_DESK} variant="quiet" size="sm" aria-label="Open Sundays">
 				Sundays
@@ -478,8 +443,9 @@
 				<ul class="ui-list">
 					{#each shootRows as s (s.id)}
 						<ListRow
-							title={s.place ? `${s.title}, ${s.place}` : s.title}
-							meta={`${fmtDay(s.date)}, ${timeWords(s)}`}
+							title={s.title}
+							meta={[`${fmtDay(s.date)}, ${timeWords(s)}`, s.place].filter(Boolean).join(' · ')}
+							metaLines={2}
 							href="/admin/shoots"
 						>
 							{#snippet trailing()}
