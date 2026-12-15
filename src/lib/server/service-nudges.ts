@@ -32,7 +32,7 @@ export function unansweredOnRow(
 		if (!v || v === NOT_NEEDED) continue;
 		const mine = confirms.find((c) => c.person === v);
 		if (isConfirmed(row, v, mine)) continue;
-		out[slotTeam(k) === 'creative' ? 'creative' : 'av'].add(v);
+		out[slotTeam(k)].add(v);
 	}
 	return { av: [...out.av], creative: [...out.creative] };
 }
