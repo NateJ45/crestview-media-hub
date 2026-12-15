@@ -268,7 +268,7 @@
 					<dt>Email</dt>
 					<dd>
 						{#if data.person.email}<a class="tap-hit" href={`mailto:${data.person.email}`}>
-								{data.person.email}
+								{data.person.email.split('@')[0]}<wbr />@{data.person.email.split('@')[1] ?? ''}
 							</a>{:else}Not on the Roster{/if}
 					</dd>
 					{#if data.person.best}<dt>Best way</dt>

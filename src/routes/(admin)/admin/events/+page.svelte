@@ -375,6 +375,8 @@
 				label={r.ev.roles.length ? crewWords(r.ev) : 'Needs crew'}
 				tone={r.ev.roles.length && placesOpen(r.ev) === 0 ? 'ok' : 'neutral'}
 			/>
+		{:else}
+			<a class="tap-hit" href={SCHEDULE_DESK} aria-label="Open Sundays">Sundays</a>
 		{/if}
 	{/snippet}
 	{#snippet primary()}
@@ -417,10 +419,6 @@
 						: [])
 				]}
 			/>
-		{:else}
-			<Button href={SCHEDULE_DESK} variant="quiet" size="sm" aria-label="Open Sundays">
-				Sundays
-			</Button>
 		{/if}
 	{/snippet}
 	{#snippet empty()}
