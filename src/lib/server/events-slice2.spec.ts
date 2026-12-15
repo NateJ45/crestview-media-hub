@@ -155,7 +155,9 @@ describe('short of crew (Needs you, For you)', () => {
 	const creativeLead: AnyRole[] = ['volunteer', 'creative:lead', 'creative:member'];
 
 	it('own teams only, the next two weeks, places still open', async () => {
-		await add({ team: 'creative', title: 'Soon creative' });
+		// A role with no job is the event's own team's.
+		const runner = { id: '', name: 'Runner', needs: 2, jobKey: null };
+		await add({ team: 'creative', title: 'Soon creative', roles: [runner] });
 		await add({ team: 'worship', title: 'Soon worship' });
 		await add({ team: 'creative', title: 'Far creative', date: '2027-01-30' });
 		const lead = await shortEvents(db, creativeLead, false, TODAY, '2026-12-17');

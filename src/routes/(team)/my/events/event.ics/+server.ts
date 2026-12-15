@@ -4,7 +4,7 @@
 // name and never the notes (`myEventEvent`). A GET that writes nothing.
 import { error } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
-import { readableTeams } from '#lib/events.js';
+import { onTeams, readableTeams } from '#lib/events.js';
 import { myEventEvent, oneEventCalendar } from '#lib/server/calendar-feed.js';
 import { getEvent } from '#lib/server/events.js';
 import { requireCan } from '#lib/server/guards.js';
@@ -20,8 +20,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	const { rota } = requireCan(locals, 'team.enter', url);
 	const event = await getEvent(env.DB, url.searchParams.get('id') ?? '');
 	if (!event || event.status !== 'open' || event.draft || !rota) error(404, GONE);
-	if (!readableTeams(locals.roles, await youthAccountOn(env.DB)).includes(event.team))
-		error(404, GONE);
+	if (!onTeams(event, readableTeams(locals.roles, await youthAccountOn(env.DB)))) error(404, GONE);
 	const roles = event.roles
 		.filter((r) => r.places.some((p) => p.person === rota))
 		.map((r) => r.name);

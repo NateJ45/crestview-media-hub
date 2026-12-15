@@ -20,6 +20,7 @@
 		Card,
 		EmptyState,
 		Field,
+		Hidden,
 		ListRow,
 		Menu,
 		Sheet,
@@ -37,6 +38,7 @@
 		DURATION_CHIPS,
 		crewWords,
 		endAfter,
+		roleTeam,
 		eventRoleDrafts,
 		eventTimeWords,
 		isPast,
@@ -48,7 +50,7 @@
 	import { serviceTime } from '#lib/team.js';
 	import { expand } from '#lib/motion.js';
 	import { spotsWords, timeWords } from '#lib/shoots.js';
-	import { TEAM_LABELS } from '#lib/teams.js';
+	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 	import { fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
 
@@ -130,7 +132,7 @@
 			label: 'Team',
 			type: 'text',
 			role: 'meta',
-			value: (r) => (r.kind === 'event' ? TEAM_LABELS[r.ev.team] : 'Special service')
+			value: (r) => (r.kind === 'event' ? r.ev.teamWords : 'Special service')
 		},
 		{
 			key: 'crew',
@@ -147,12 +149,12 @@
 	const ROW_PICKERS = 2;
 	const openRoles = (ev: Ev) =>
 		ev.roles
-			.filter((r) => r.places.length < r.needs && choices(ev, r).length)
+			.filter((r) => r.mine && r.places.length < r.needs && choices(r).length)
 			.slice(0, ROW_PICKERS);
-	const choices = (ev: Ev, role: Ev['roles'][number]) =>
-		(data.picks[ev.team] ?? []).filter((p) => !role.places.some((x) => x.label === p.label));
+	const choices = (role: Ev['roles'][number]) =>
+		(data.picks[role.team] ?? []).filter((p) => !role.places.some((x) => x.label === p.label));
 	function pickOne(ev: Ev, role: Ev['roles'][number], key: string) {
-		const who = (data.picks[ev.team] ?? []).find((p) => p.value === key)?.label ?? 'They';
+		const who = (data.picks[role.team] ?? []).find((p) => p.value === key)?.label ?? 'They';
 		void putIn(ev.id, role.id, key, who, role.name);
 	}
 
@@ -170,6 +172,11 @@
 	let place = $state('');
 	let notes = $state('');
 	let lines = $state<CrewLine[]>([]);
+	// Another team's event: this leader changes the shared parts and their own team's jobs.
+	let owner = $state(true);
+	/** The other teams' roles on it, shown and left as they are. */
+	let others = $state<{ name: string; needs: number; team: string }[]>([]);
+	const mayAdd = (job: string | null) => data.teams.includes(roleTeam(team as TeamId, job));
 	// "Start from": '' blank, `type:<key>` a service, `event:<id>` an event already on the list.
 	let startFrom = $state('');
 	let message = $state<string | null>(null);
@@ -196,6 +203,8 @@
 	function blankEvent() {
 		evTitle = start = endTime = placeId = place = notes = '';
 		lines = [];
+		others = [];
+		owner = true;
 	}
 	function openNew() {
 		id = date = startFrom = '';
@@ -215,15 +224,21 @@
 		endTime = ev.endTime ?? '';
 		({ id: placeId, words: place } = placeOf(ev));
 		notes = ev.notes;
-		lines = ev.roles.map((r) =>
-			crewLine({
-				id: r.id,
-				name: r.name,
-				needs: r.needs,
-				job: r.jobKey ?? '',
-				on: r.places.length
-			})
-		);
+		owner = ev.owner;
+		others = ev.roles
+			.filter((r) => !r.mine)
+			.map((r) => ({ name: r.name, needs: r.needs, team: TEAM_LABELS[r.team] }));
+		lines = ev.roles
+			.filter((r) => r.mine)
+			.map((r) =>
+				crewLine({
+					id: r.id,
+					name: r.name,
+					needs: r.needs,
+					job: r.jobKey ?? '',
+					on: r.places.length
+				})
+			);
 		message = null;
 		isDraft = ev.draft;
 		touched = false;
@@ -257,9 +272,9 @@
 		const on = day || data.today;
 		placeId = valueOn(catalog(), type.key, 'place', on) ?? type.placeId;
 		start = timeField(serviceTime(data.setup, serviceIdOf(type.key), on));
-		lines = typeRoles(catalog(), type.key, on).map((r) =>
-			crewLine({ name: r.name, needs: r.needs, job: r.jobKey ?? '' })
-		);
+		lines = typeRoles(catalog(), type.key, on)
+			.filter((r) => mayAdd(r.jobKey))
+			.map((r) => crewLine({ name: r.name, needs: r.needs, job: r.jobKey ?? '' }));
 		filled = asFilled();
 	}
 	function pickDay(day: string) {
@@ -278,15 +293,16 @@
 			if (data.teams.includes('av')) team = 'av';
 			fillFrom(key, date);
 		} else if (from) {
-			team = from.team;
+			// Another team's event is copied into one of this person's own teams.
+			team = from.owner ? from.team : (data.teams[0] ?? '');
 			evTitle = from.title;
 			start = from.start;
 			endTime = from.endTime ?? '';
 			({ id: placeId, words: place } = placeOf(from));
 			notes = from.notes;
-			lines = eventRoleDrafts(catalog(), from.roles).map((r) =>
-				crewLine({ name: r.name, needs: r.needs, job: r.jobKey ?? '' })
-			);
+			lines = eventRoleDrafts(catalog(), from.roles)
+				.filter((r) => mayAdd(r.jobKey))
+				.map((r) => crewLine({ name: r.name, needs: r.needs, job: r.jobKey ?? '' }));
 		}
 	}
 
@@ -348,7 +364,9 @@
 			[
 				{ label: 'Crew', icon: 'user', onselect: () => openCrew(r.ev) },
 				{ label: 'Edit', icon: 'edit', onselect: () => openEdit(r.ev) },
-				{ label: 'Copy this event', icon: 'copy', onselect: () => openCopy(r.ev) }
+				...(r.ev.owner
+					? [{ label: 'Copy this event', icon: 'copy' as const, onselect: () => openCopy(r.ev) }]
+					: [])
 			]
 		]}
 	searchLabel="Search events"
@@ -376,7 +394,7 @@
 						<RowSelect
 							value=""
 							label="Put someone on {role.name} for {r.ev.title}"
-							options={[{ value: '', label: `${role.name}: add someone` }, ...choices(r.ev, role)]}
+							options={[{ value: '', label: `${role.name}: add someone` }, ...choices(role)]}
 							onpick={(v) => v && pickOne(r.ev, role, v)}
 						/>
 					{/key}
@@ -393,7 +411,7 @@
 		{#if r.kind === 'event' && !r.ev.canManage}
 			<Quiet kind="inline">View only</Quiet>
 		{:else if r.kind === 'event'}
-			{#if r.ev.draft && r.ev.status === 'open'}
+			{#if r.ev.owner && r.ev.draft && r.ev.status === 'open'}
 				<Button
 					type="button"
 					variant="secondary"
@@ -422,16 +440,18 @@
 			>
 				Edit
 			</Button>
-			<Button
-				type="button"
-				variant="quiet"
-				size="sm"
-				aria-label="{r.ev.status === 'archived' ? 'Bring back' : 'Archive'} {r.ev.title}"
-				onclick={() => setArchived(r.ev.id, r.ev.title, r.ev.status !== 'archived')}
-			>
-				{r.ev.status === 'archived' ? 'Bring back' : 'Archive'}
-			</Button>
-			<Menu label="More" items={[{ label: 'Copy this event', onselect: () => openCopy(r.ev) }]} />
+			{#if r.ev.owner}
+				<Button
+					type="button"
+					variant="quiet"
+					size="sm"
+					aria-label="{r.ev.status === 'archived' ? 'Bring back' : 'Archive'} {r.ev.title}"
+					onclick={() => setArchived(r.ev.id, r.ev.title, r.ev.status !== 'archived')}
+				>
+					{r.ev.status === 'archived' ? 'Bring back' : 'Archive'}
+				</Button>
+				<Menu label="More" items={[{ label: 'Copy this event', onselect: () => openCopy(r.ev) }]} />
+			{/if}
 		{:else}
 			<Button href={SCHEDULE_DESK} variant="quiet" size="sm" aria-label="Open Sundays">
 				Sundays
@@ -510,14 +530,18 @@
 			hint="Like: Christmas Eve, or a wedding"
 		/>
 		<div class="form-row">
-			<Field
-				label="Team"
-				id="ev-team"
-				name="team"
-				type="select"
-				options={teamOptions}
-				bind:value={team}
-			/>
+			{#if owner}
+				<Field
+					label="Team"
+					id="ev-team"
+					name="team"
+					type="select"
+					options={teamOptions}
+					bind:value={team}
+				/>
+			{:else}
+				<Hidden fields={{ team }} />
+			{/if}
 			<Field label="Day" id="ev-date" name="date" type="date" bind:value={() => date, pickDay} />
 		</div>
 		<div class="form-row">
@@ -561,11 +585,17 @@
 			bind:value={notes}
 		/>
 
-		<CrewLines bind:lines {team} onchange={() => (touched = true)} />
+		<CrewLines bind:lines {team} teams={data.teams} onchange={() => (touched = true)} />
+		{#if others.length}
+			<Quiet>
+				Also on it, for their own leaders to change:
+				{others.map((o) => `${o.needs} ${o.name} (${o.team})`).join(', ')}.
+			</Quiet>
+		{/if}
 	</form>
 	{#snippet footer()}
 		<Button type="button" variant="quiet" onclick={() => (editOpen = false)}>Cancel</Button>
-		{#if !id || isDraft}
+		{#if !id || (isDraft && owner)}
 			<Button
 				type="submit"
 				form="event-form"
@@ -578,7 +608,13 @@
 			</Button>
 		{/if}
 		<Button type="submit" form="event-form" name="intent" value="publish" disabled={busy}>
-			{busy ? 'Saving...' : id && !isDraft ? 'Save changes' : id ? 'Publish' : 'Add the event'}
+			{busy
+				? 'Saving...'
+				: id && (!isDraft || !owner)
+					? 'Save changes'
+					: id
+						? 'Publish'
+						: 'Add the event'}
 		</Button>
 	{/snippet}
 </Sheet>
@@ -622,7 +658,7 @@
 		<CrewEditor
 			event={crewEv}
 			closed={crewEv.status !== 'open' || isPast(crewEv, data.today)}
-			picks={data.picks[crewEv.team] ?? []}
+			picks={data.picks}
 		/>
 	{/if}
 	{#snippet footer()}

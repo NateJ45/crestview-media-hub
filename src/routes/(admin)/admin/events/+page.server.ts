@@ -17,6 +17,7 @@ import {
 	assignPlace,
 	copyEvent,
 	eventTeam,
+	getEvent,
 	listEvents,
 	publishEvent,
 	saveEvent,
@@ -40,7 +41,10 @@ import {
 	EVENT_PROBLEM_WORDS,
 	cleanEventInput,
 	manageableTeams,
+	mayEditEvent,
 	mayManageEvent,
+	roleTeam,
+	teamsWords,
 	type EventJobKey,
 	type EventStatus
 } from '#lib/events.js';
@@ -99,7 +103,11 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const teams = manageableTeams(locals.roles, youthOn);
 	const [events, { training, byTeam, guests }, shoots, services, flags, { setup }] =
 		await Promise.all([
-			listEvents(env.DB, { teams, includeArchived: true, includeDrafts: true }),
+			// Every team's: an event is shared, and any leader may change its shared parts
+			// (Youth social only its own leaders').
+			listEvents(env.DB, { includeArchived: true, includeDrafts: true }).then((all) =>
+				all.filter((e) => mayEditEvent(locals.roles, e.team) && (youthOn || e.team !== 'youth'))
+			),
 			teamPeople(today, youthOn, teams),
 			can(locals.roles, 'shoots.manage') ? listShoots(env.DB) : Promise.resolve([]),
 			can(locals.roles, 'rota.read')
@@ -148,6 +156,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		events: events.map((e) => ({
 			id: e.id,
 			team: e.team,
+			teamWords: teamsWords(e),
+			// The starting team's leaders publish, archive and copy it.
+			owner: teams.includes(e.team),
 			title: e.title,
 			date: e.date,
 			start: e.start,
@@ -158,12 +169,15 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			status: e.status,
 			draft: e.draft,
 			// Per row, from the same check every action makes (never a role-name compare).
-			canManage: mayManageEvent(locals.roles, e.team),
+			canManage: mayEditEvent(locals.roles, e.team),
 			roles: e.roles.map((r) => ({
 				id: r.id,
 				name: r.name,
 				needs: r.needs,
 				jobKey: r.jobKey,
+				team: roleTeam(e.team, r.jobKey),
+				// Only that team's leaders change the role or fill it.
+				mine: teams.includes(roleTeam(e.team, r.jobKey)),
 				places: r.places.map((p) => ({
 					id: p.id,
 					label: placeName(p.person, guests, shortLabel),
@@ -215,12 +229,20 @@ export const actions: Actions = {
 	save: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'events.manage', url);
 		const id = url.searchParams.get('id') ?? '';
-		if (id && !(await managed(locals.roles, id)))
+		// The shared parts are any leader's; `saveEvent` keeps each role to its own team's leaders.
+		const [home, youthOn] = await Promise.all([
+			id ? eventTeam(env.DB, id) : Promise.resolve(null),
+			youthAccountOn(env.DB)
+		]);
+		if (id && !(home && mayEditEvent(locals.roles, home)))
 			return fail(404, { message: EVENT_WRITE_WORDS.missing });
-		const allowed = manageableTeams(locals.roles, await youthAccountOn(env.DB));
+		const teams = manageableTeams(locals.roles, youthOn);
+		const allowed = home && !teams.includes(home) ? [...teams, home] : teams;
 		const c = cleanEventInput(await request.formData(), allowed);
 		if (!c.ok) return fail(400, { message: EVENT_PROBLEM_WORDS[c.problem] });
-		const r = await saveEvent(env.DB, id || null, c.input, rota);
+		const r = await saveEvent(env.DB, id || null, c.input, rota, new Date(), (t) =>
+			teams.includes(t)
+		);
 		if (!r.ok) return fail(400, { message: EVENT_WRITE_WORDS[r.problem] });
 		return { saved: r.event.id };
 	},
@@ -260,15 +282,21 @@ export const actions: Actions = {
 	assign: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'events.manage', url);
 		const id = url.searchParams.get('id') ?? '';
-		const team = await managed(locals.roles, id);
-		if (!team) return fail(404, { id, message: EVENT_WRITE_WORDS.missing });
+		const [event, youthOn] = await Promise.all([getEvent(env.DB, id), youthAccountOn(env.DB)]);
+		if (!event || !mayEditEvent(locals.roles, event.team))
+			return fail(404, { id, message: EVENT_WRITE_WORDS.missing });
 		const f = await request.formData();
+		const roleId = String(f.get('role') ?? '');
+		const role = event.roles.find((x) => x.id === roleId);
+		if (!role) return fail(400, { id, message: PLACE_WORDS.role });
+		// The role's own team fills it: its leaders, its people.
+		const team = roleTeam(event.team, role.jobKey);
+		if (!mayManageEvent(locals.roles, team))
+			return fail(403, { id, message: EVENT_WRITE_WORDS['role-team'] });
 		const today = todayIso();
-		// The key must be someone on this event's team, On rota, or (Worship only) a band member
-		// off the rota; assignPlace then checks the guest rule again on the event and role.
-		const { people, byTeam, guests } = await teamPeople(today, await youthAccountOn(env.DB), [
-			team
-		]);
+		// The key must be someone on that team, On rota, or (Worship only) a band member off the
+		// rota; assignPlace then checks the guest rule again on the event and role.
+		const { people, byTeam, guests } = await teamPeople(today, youthOn, [team]);
 		const key = f.get('person');
 		const person =
 			(await resolvePersonKey(
@@ -277,19 +305,23 @@ export const actions: Actions = {
 				key
 			)) ?? (await resolveGuest(guests, key));
 		if (!person) return fail(400, { id, message: 'Choose someone from the list.' });
-		const r = await assignPlace(env.DB, id, String(f.get('role') ?? ''), person, rota, today);
+		const r = await assignPlace(env.DB, id, roleId, person, rota, today);
 		if (!r.ok) return fail(400, { id, message: PLACE_WORDS[r.reason] });
 		const placed = r.event.roles
-			.find((x) => x.id === String(f.get('role') ?? ''))
+			.find((x) => x.id === roleId)
 			?.places.find((p) => p.person === person);
 		return { id, done: 'assigned' as const, place: placed?.id ?? '' };
 	},
 	unassign: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'events.manage', url);
 		const id = url.searchParams.get('id') ?? '';
-		if (!(await managed(locals.roles, id)))
+		const event = await getEvent(env.DB, id);
+		if (!event || !mayEditEvent(locals.roles, event.team))
 			return fail(404, { id, message: EVENT_WRITE_WORDS.missing });
 		const place = String((await request.formData()).get('place') ?? '');
+		const role = event.roles.find((r) => r.places.some((p) => p.id === place));
+		if (role && !mayManageEvent(locals.roles, roleTeam(event.team, role.jobKey)))
+			return fail(403, { id, message: EVENT_WRITE_WORDS['role-team'] });
 		if (!(await unassignPlace(env.DB, id, place, rota)))
 			return fail(400, { id, message: 'That person is not on this event any more.' });
 		return { id, done: 'unassigned' as const };
