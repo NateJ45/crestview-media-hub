@@ -1,6 +1,6 @@
 # Plan: services, jobs and places are data leaders change
 
-**Status: agreed 2026-12-14; steps 1 to 5 shipped 2026-12-14.** Each step updates this line when it ships.
+**Status: agreed 2026-12-14; steps 1 to 6 shipped 2026-12-14.** Each step updates this line when it ships.
 
 ## 1. The idea in plain words
 
@@ -150,7 +150,12 @@ every Sunday from the date chosen (docs/REFERENCE.md "A service added in the hub
 No `occurrences` table yet: a date has an added service when it has its seats, and time and place
 come from the type. Occurrences arrive with step 7, when one date first needs a time or place of its
 own. Still the first two only: live runs, gear faults by service, order of service, worship
-documents, song log, built-in checklists. Part 2 is specials with their own place and jobs.
+documents, song log, built-in checklists.
+
+**Step 6 part 2 (2026-12-14): specials with their own jobs.** "Add a special service" sets how many
+each job needs, starting from Traditional or Contemporary; the place was already its own (step 1).
+The special keeps that service's type underneath, so its checklists and live run work. A special
+with no service type at all waits for occurrences (step 7).
 
 Steps 1 to 3 are worth doing even if the rest waits: they make every label, room and job name
 editable without touching the rota's storage. Step 4 is the one hard move; after it, 5 to 9 are

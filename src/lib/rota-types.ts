@@ -288,6 +288,8 @@ export type Action =
 			times?: string;
 			/** The service type whose jobs are open; absent: every type's. */
 			type?: 'trad' | 'cont';
+			/** Its own numbers over that type's, job key to people (0 takes a job off). */
+			counts?: Record<string, number>;
 			/** Its own place: a saved place's id, or words typed once. Neither: the service's. */
 			place?: string;
 			placeOther?: string;

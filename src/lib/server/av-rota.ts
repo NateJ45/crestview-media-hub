@@ -17,7 +17,13 @@
 //
 // `seedAv` and `seedAvDraft` fill the tables from a snapshot: only the dev and CI seed (sync.ts
 // `pullBase`) and tests call them, never a live pull.
-import { ADDED_SERVICE_KEY, SERVICE_KEYS, jobRecord, type ServiceKey } from '#lib/catalog.js';
+import {
+	ADDED_SERVICE_KEY,
+	SERVICE_KEYS,
+	TYPE_JOB_MAX,
+	jobRecord,
+	type ServiceKey
+} from '#lib/catalog.js';
 import {
 	bySlot,
 	freeSeat,
@@ -28,7 +34,7 @@ import {
 	serviceSlots,
 	trainingJobOf
 } from '#lib/slots.js';
-import { CATALOG_LIMITS, readTypeJobs } from './catalog.js';
+import { CATALOG_LIMITS, readCatalog, readTypeJobs } from './catalog.js';
 import {
 	NOT_NEEDED,
 	SERVICE_SLOT_KEYS,
@@ -1273,9 +1279,28 @@ function borrowedSeats(list: Parameters<typeof openSeats>[0], type?: ServiceKey)
 	);
 }
 
+/** A special's own numbers laid over the type it starts from; a string says what is wrong. */
+async function specialSeats(
+	db: D1Database,
+	type: 'trad' | 'cont',
+	counts: Record<string, number>
+): Promise<Set<SlotKey> | string> {
+	const cat = await readCatalog(db);
+	const list = cat.typeJobs.filter((x) => x.type === type && !Object.hasOwn(counts, x.job));
+	for (const [key, need] of Object.entries(counts)) {
+		const job = cat.jobs.find((j) => j.key === key);
+		if (!job || job.retired || job.dayWide) return 'That job is not in the list.';
+		if (!Number.isInteger(need) || need < 0 || need > TYPE_JOB_MAX)
+			return `${job.name} needs 0 to ${TYPE_JOB_MAX} people.`;
+		if (need) list.push({ type, job: key, need });
+	}
+	const open = openSeats(list, type);
+	return open.size ? open : 'Give it at least one job.';
+}
+
 /**
- * A special service: one new Schedule row per time, the jobs of the service type it borrows open
- * (absent = every type's) and the rest marked not needed. The same date, name and time again adds
+ * A special service: one new Schedule row per time, its own numbers open (or, with none, the jobs
+ * of the service type it borrows; absent = the first two's) and the rest marked not needed. The same date, name and time again adds
  * nothing. Ids follow the Sheet's: the date, then date#2, date#3.
  */
 async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpecialService' }>) {
@@ -1309,7 +1334,10 @@ async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpe
 		.all<{ service_id: string; note: string }>();
 	const ids = new Set(results.map((r) => r.service_id));
 	const notes = new Set(results.map((r) => r.note));
-	const open = borrowedSeats(await readTypeJobs(c.db), a.type);
+	const open = a.counts
+		? await specialSeats(c.db, a.type ?? 'trad', a.counts)
+		: borrowedSeats(await readTypeJobs(c.db), a.type);
+	if (typeof open === 'string') return invalid(open);
 	for (const time of times.length ? times : ['']) {
 		const note = time ? `${name}, ${time}` : name;
 		if (notes.has(note)) continue;
