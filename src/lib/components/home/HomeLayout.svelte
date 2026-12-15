@@ -128,6 +128,11 @@
 		overflow-wrap: anywhere;
 	}
 	@media (min-width: 1024px) {
+		/* Coming up and Open to take keep a readable measure, so a date and its answer stay close
+		   (docs/DESIGN.md "Home, the calm page"); a phone is left as it is. */
+		.mid > :global(*) {
+			max-width: 34rem; /* raw-ok: reading measure for dated rows */
+		}
 		.grid {
 			grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
 		}
@@ -144,7 +149,7 @@
 		}
 		.main:not(.has-cards) .mid {
 			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+			grid-template-columns: repeat(auto-fit, minmax(18rem, 34rem)); /* raw-ok: same measure */
 			align-items: start;
 			gap: var(--gutter);
 		}
