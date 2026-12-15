@@ -613,7 +613,6 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/worship/band/people': 'band-schedule',
 	'/admin/worship/band/choir': 'band-schedule',
 	'/admin/worship/band/enquiries': 'band-schedule',
-	'/admin/worship/band/setup': 'band-schedule',
 	'/admin/shoots': 'shoots',
 	'/admin/shoots/spots/new': 'shoots',
 	'/admin/requests': 'requests',

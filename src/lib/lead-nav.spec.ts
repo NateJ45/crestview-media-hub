@@ -81,7 +81,7 @@ describe('leaders lead from their own workspace', () => {
 		const admin = ['admin'] as AnyRole[];
 		// The band desk draws in the Worship frame for anyone who stands in Worship.
 		expect(frameSpace(admin, '/admin/worship/band')).toBe('worship');
-		expect(frameSpace(admin, '/admin/worship/band/setup')).toBe('worship');
+		expect(frameSpace(admin, '/admin/worship/band/choir')).toBe('worship');
 		expect(frameSpace(coordinator, '/admin/worship/band')).toBe('worship');
 		expect(frameSpace(worshipLead, '/admin/worship/band/people')).toBe('worship');
 		// Worship documents and the way to the usual order are led from Worship too (2026-12-12).
