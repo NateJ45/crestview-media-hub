@@ -254,7 +254,9 @@ describe('one writer', () => {
 			'src/lib/server/band-rehearsal.ts',
 			'src/lib/server/band-rota.spec.ts',
 			'src/lib/server/band-rota.ts',
-			'src/lib/server/band-setlist.ts'
+			'src/lib/server/band-setlist.ts',
+			'src/lib/server/service-page/people.spec.ts',
+			'src/lib/server/service-page/privacy.spec.ts'
 		]);
 	});
 });

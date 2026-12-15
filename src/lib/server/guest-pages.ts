@@ -36,6 +36,8 @@ export function guestMayOpen(p: string, roles: readonly AnyRole[], youthOn: bool
 		((may('academy.guest') || youth) && academyPage(p)) ||
 		// Their own notifications (only the kinds their capabilities allow).
 		(may('notices.read') && under(p, '/my/for-you')) ||
+		// The service page and Many weeks: every team's page for a date (docs/REFERENCE.md "Service page").
+		(may('service.read') && under(p, '/my/schedule')) ||
 		(may('shoots.read') && p === '/my/shoots') ||
 		(may('brand.read') && p === '/my/brand') ||
 		(may('galleries.read') && under(p, '/my/galleries')) ||

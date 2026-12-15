@@ -1,0 +1,94 @@
+// The service page's one load (docs/SERVICE-PAGE-PLAN.md section 3): the header and every part for
+// one date, started together. A part for a later slice is null, so its tab is not drawn. The load
+// reads only `params.date`: tabs and choices are read in the page (`viewParam`), so changing a tab
+// never goes to the server. The rows, the neighbouring dates and the series start at once; the
+// People part chains onto the rows.
+import { can, type AnyRole } from '#lib/capabilities.js';
+import { seriesFor } from '#lib/prep.js';
+import {
+	MANY_WEEKS_HREF,
+	dayTitle,
+	yourTeams,
+	PAGE_TEAM_IDS,
+	type ServiceHeader,
+	type ServicePageData
+} from '#lib/service-page.js';
+import { addDays, servicesInRange, sundaysFor } from '../db.js';
+import { listSeries } from '../prep.js';
+import type { ServiceDay, ServiceViewer } from './context.js';
+import { filesPart } from './files.js';
+import { orderPart } from './order.js';
+import { loadPeople } from './people.js';
+import { timesPart } from './times.js';
+
+async function neighbour(
+	db: D1Database,
+	date: string,
+	dir: 'before' | 'after'
+): Promise<string | null> {
+	const row = await db
+		.prepare(
+			dir === 'before'
+				? `SELECT date FROM services WHERE date < ? ORDER BY date DESC LIMIT 1`
+				: `SELECT date FROM services WHERE date > ? ORDER BY date ASC LIMIT 1`
+		)
+		.bind(date)
+		.first<{ date: string }>();
+	return row?.date.slice(0, 10) ?? null;
+}
+
+/** The next date (after this one) the person has a job on, for "You are next on ...". */
+async function nextOn(db: D1Database, rota: string, date: string): Promise<string | null> {
+	if (!rota) return null;
+	const mine = await sundaysFor(db, rota, addDays(date, 1), 6);
+	return mine.find((s) => s.jobs.length > 0 && !s.away)?.service.date.slice(0, 10) ?? null;
+}
+
+export async function loadServicePage(
+	db: D1Database,
+	viewer: ServiceViewer,
+	date: string,
+	today: string
+): Promise<ServicePageData> {
+	const roles = viewer.roles as AnyRole[];
+	const rowsP = servicesInRange(db, date, date);
+	const seriesP = can(roles, 'prep.read') ? listSeries(db).catch(() => []) : Promise.resolve([]);
+	const [prev, next] = await Promise.all([
+		neighbour(db, date, 'before'),
+		neighbour(db, date, 'after')
+	]);
+	const rows = await rowsP;
+	const team = PAGE_TEAM_IDS.find((t) => yourTeams(roles, []).has(t)) ?? null;
+	const day: ServiceDay = { date, today, rows, team };
+	const [peopleRead, series, order, times, files] = await Promise.all([
+		loadPeople(db, viewer, day),
+		seriesP,
+		orderPart(db, viewer, day),
+		timesPart(db, viewer, day),
+		filesPart(db, viewer, day)
+	]);
+	const { people, you } = peopleRead;
+	const line = rows.find((r) => r.special && r.note)?.note ?? seriesFor(series, date)?.title ?? '';
+	const header: ServiceHeader = {
+		date,
+		title: dayTitle(date),
+		line,
+		prev,
+		next,
+		you: you.slice(0, 2),
+		youMore: Math.max(0, you.length - 2),
+		nextOn: you.length ? null : await nextOn(db, viewer.rota, date)
+	};
+	return {
+		date,
+		today,
+		header,
+		empty: !rows.length && !people.events.length,
+		back: can(roles, 'team.enter') ? { href: MANY_WEEKS_HREF, label: 'Schedule' } : null,
+		people,
+		order,
+		times,
+		files,
+		lead: null
+	};
+}

@@ -1,0 +1,303 @@
+// The service page: one page per service date, for every team (`/my/schedule/<date>`,
+// docs/SERVICE-PAGE-PLAN.md, docs/REFERENCE.md "Service page"). This file is the shared, pure side:
+// the types the loader fills and the tabs draw, the tab list, and the counting, folding, naming and
+// ordering rules, so each can be tested without a database. Nothing here reads a table.
+
+/** The four tabs, in the order they are drawn. A tab whose part is not built yet is not drawn. */
+export const SERVICE_TABS = [
+	{ id: 'people', label: 'People' },
+	{ id: 'order', label: 'Order' },
+	{ id: 'times', label: 'Times' },
+	{ id: 'files', label: 'Notes and files' }
+] as const;
+export type ServiceTab = (typeof SERVICE_TABS)[number]['id'];
+export const SERVICE_TAB_IDS: readonly ServiceTab[] = SERVICE_TABS.map((t) => t.id);
+
+/** The teams on the page, in the fixed order they are drawn. */
+export const PAGE_TEAMS = [
+	{ id: 'av', label: 'AV Team' },
+	{ id: 'band', label: 'Band' },
+	{ id: 'creative', label: 'Creative' }
+] as const;
+export type PageTeam = (typeof PAGE_TEAMS)[number]['id'];
+export const PAGE_TEAM_IDS: readonly PageTeam[] = PAGE_TEAMS.map((t) => t.id);
+export const teamLabel = (t: PageTeam): string => PAGE_TEAMS.find((x) => x.id === t)!.label;
+
+/**
+ * Where "back to Schedule" goes. Many weeks (`/my/schedule`) is a later slice; until it lands the
+ * full rota is the same thing. One line to change then.
+ */
+export const MANY_WEEKS_HREF = '/my/rota';
+
+/** A real calendar date written yyyy-MM-dd (a malformed one is a 404, never an error page). */
+export function isServiceDate(v: string): boolean {
+	const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+	if (!m) return false;
+	const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+	return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+}
+
+/** The path of one date's page, keeping the tab when it is not the first. */
+export function servicePath(date: string, tab?: string | null): string {
+	return `/my/schedule/${date}${tab && tab !== 'people' ? `?tab=${tab}` : ''}`;
+}
+
+// ---------- the parts the page holds ----------
+
+/** Said yes, not answered yet, or a place nobody holds (a "can't" reads as open). */
+export type SeatMark = 'yes' | 'wait' | 'open';
+
+export interface PersonSeat {
+	/** Unique within a service: a slot key, or `band:<position>:<seat>`. */
+	key: string;
+	/** The job's words: "Sound", "Keys". */
+	job: string;
+	/** A first name (see `displayNames`); '' while the place is open. */
+	name: string;
+	mark: SeatMark;
+	/** This seat is the signed-in person's own. */
+	you: boolean;
+	/** The job's colour word (a semantics tone), for the stripe. */
+	tone: string | null;
+	/** An optional band seat: never counted while it is open. */
+	optional: boolean;
+}
+
+export interface TeamCard {
+	team: PageTeam;
+	label: string;
+	seats: PersonSeat[];
+	/** Places counted: every seat but an open optional one. */
+	total: number;
+	filled: number;
+	yes: number;
+	/** The viewer's own team on this page (opens first on a phone). */
+	yours: boolean;
+}
+
+export interface ServiceBlock {
+	/** `<row id>:<service id>`, or `<row id>:special`. */
+	id: string;
+	/** "Contemporary" or a special service's own name. */
+	title: string;
+	/** The start time in words ("9:00 am"), null for a special service. */
+	time: string | null;
+	room: string;
+	special: boolean;
+	cards: TeamCard[];
+	total: number;
+	filled: number;
+	yes: number;
+	/** Holds work of the viewer's own team. */
+	mine: boolean;
+	/** Full, everyone said yes, and not your own team's work today: one line. */
+	folded: boolean;
+}
+
+export interface EventPeople {
+	id: string;
+	title: string;
+	time: string;
+	place: string;
+	crew: { job: string; names: string[]; open: number }[];
+}
+
+export interface PeoplePart {
+	services: ServiceBlock[];
+	events: EventPeople[];
+	/** Standby and learning (live.follow, never a worship-only or Creative-only person). */
+	standby: string;
+	learning: string;
+	/** Away names and the count, for `rota.read` only; null for everyone else. */
+	away: { count: number; names: string[] } | null;
+}
+
+export interface YouChip {
+	job: string;
+	service: string;
+	time: string | null;
+	answer: 'yes' | 'wait';
+	tone: string | null;
+}
+
+export interface ServiceHeader {
+	date: string;
+	/** "Sunday 20 December". */
+	title: string;
+	/** The special service's name, else the prep series' title, else ''. */
+	line: string;
+	prev: string | null;
+	next: string | null;
+	you: YouChip[];
+	/** Jobs past the two chips: "and 1 more". */
+	youMore: number;
+	/** Not on this date: the next date the person is on ("You are next on ..."). */
+	nextOn: string | null;
+}
+
+/** What the page's load returns. A later slice's part is null until it lands. */
+export interface ServicePageData {
+	date: string;
+	today: string;
+	header: ServiceHeader;
+	/** Nothing at all on this date (no service, no event): "No service on this date." */
+	empty: boolean;
+	back: { href: string; label: string } | null;
+	people: PeoplePart | null;
+	order: null;
+	times: null;
+	files: null;
+	lead: null;
+}
+
+/** The tabs to draw: People is always there, a later tab only once its part is not null. */
+export function tabsFor(
+	data: Pick<ServicePageData, 'people' | 'order' | 'times' | 'files'>
+): { id: ServiceTab; label: string }[] {
+	return SERVICE_TABS.filter((t) => data[t.id] !== null).map(({ id, label }) => ({ id, label }));
+}
+
+// ---------- counting and folding ----------
+
+/** "3 of 4". */
+export const ofWords = (filled: number, total: number): string => `${filled} of ${total}`;
+
+/** "10 of 12 places filled". */
+export const placesWords = (filled: number, total: number): string =>
+	`${ofWords(filled, total)} place${total === 1 ? '' : 's'} filled`;
+
+/** "1 needed", "2 needed". */
+export const neededWords = (n: number): string => `${n} needed`;
+
+/** Counts of a list of seats. An open optional seat is not a place anyone needs. */
+export function countSeats(seats: readonly PersonSeat[]) {
+	let total = 0;
+	let filled = 0;
+	let yes = 0;
+	for (const s of seats) {
+		if (s.mark === 'open' && s.optional) continue;
+		total++;
+		if (s.mark !== 'open') filled++;
+		if (s.mark === 'yes') yes++;
+	}
+	return { total, filled, yes };
+}
+
+/**
+ * Whether a service folds to one line: every place filled, everyone said yes, and it is not the
+ * viewer's own team's work on the day itself. A service with no places never folds.
+ */
+export function blockFolded(
+	b: Pick<ServiceBlock, 'total' | 'filled' | 'yes' | 'mine'>,
+	date: string,
+	today: string
+): boolean {
+	if (b.total === 0 || b.filled < b.total || b.yes < b.total) return false;
+	return !(b.mine && date === today);
+}
+
+/** "AV Team 4 of 4, Band 5 of 5, Creative 2 of 2". */
+export function foldedWords(b: Pick<ServiceBlock, 'cards'>): string {
+	return b.cards.map((c) => `${c.label} ${ofWords(c.filled, c.total)}`).join(', ');
+}
+
+/** Your teams first, the others after, each group in the fixed order AV, Band, Creative. */
+export function orderCards<T extends { team: PageTeam; yours: boolean }>(cards: readonly T[]): T[] {
+	const rank = (t: PageTeam) => PAGE_TEAM_IDS.indexOf(t);
+	return [...cards].sort(
+		(a, b) => Number(b.yours) - Number(a.yours) || rank(a.team) - rank(b.team)
+	);
+}
+
+/**
+ * The teams that are the viewer's own, from their roles and the seats they hold that day. The
+ * pastor and anyone on no team have none: every card starts folded on a phone.
+ */
+export function yourTeams(roles: readonly string[], held: Iterable<PageTeam>): Set<PageTeam> {
+	const out = new Set<PageTeam>(held);
+	for (const r of roles) {
+		if (r === 'volunteer' || r === 'coordinator' || r === 'admin' || r === 'av:member')
+			out.add('av');
+		else if (r === 'worship:member' || r === 'worship:lead') out.add('band');
+		else if (r === 'creative:member' || r === 'creative:lead') out.add('creative');
+	}
+	return out;
+}
+
+// ---------- names ----------
+
+/** What a guest with no usable name is called (the same words the band rota uses). */
+export const UNKNOWN_NAME = 'Worship team';
+
+/**
+ * The words each person is shown by: a first name, and first name and last initial ("Sam K.") for
+ * everyone who shares a first name with someone else on the page. Full names never leave. `fullOf`
+ * gives the longest name known for a person key ('' when none); anything that looks like an
+ * address is "Worship team".
+ */
+export function displayNames(
+	people: Iterable<string>,
+	fullOf: (person: string) => string
+): Map<string, string> {
+	const words = (p: string) => {
+		const full = fullOf(p).trim();
+		return !full || full.includes('@') ? [] : full.split(/\s+/);
+	};
+	const distinct = [...new Set([...people].filter(Boolean))];
+	const firsts = new Map<string, string[]>();
+	for (const p of distinct) {
+		const w = words(p);
+		if (!w.length) continue;
+		const k = w[0].toLowerCase();
+		firsts.set(k, [...(firsts.get(k) ?? []), p]);
+	}
+	const out = new Map<string, string>();
+	for (const p of distinct) {
+		const w = words(p);
+		if (!w.length) {
+			out.set(p, UNKNOWN_NAME);
+			continue;
+		}
+		const same = firsts.get(w[0].toLowerCase()) ?? [];
+		out.set(
+			p,
+			same.length > 1 && w.length > 1 ? `${w[0]} ${w[w.length - 1][0].toUpperCase()}.` : w[0]
+		);
+	}
+	return out;
+}
+
+// ---------- the header's words ----------
+
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = [
+	'January',
+	'February',
+	'March',
+	'April',
+	'May',
+	'June',
+	'July',
+	'August',
+	'September',
+	'October',
+	'November',
+	'December'
+];
+
+/** "Sunday 20 December". */
+export function dayTitle(date: string): string {
+	const [y, m, d] = date.split('-').map(Number);
+	const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+	return `${DAYS[dow]} ${d} ${MONTHS[m - 1]}`;
+}
+
+/** "20 December", for "You are next on ...". */
+export function dayShort(date: string): string {
+	const [, m, d] = date.split('-').map(Number);
+	return `${d} ${MONTHS[m - 1]}`;
+}
+
+/** The answer in words, on the chip and in the sheet. */
+export const answerWords = (a: YouChip['answer']): string =>
+	a === 'yes' ? 'Yes' : 'Not answered yet';
