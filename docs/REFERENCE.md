@@ -2551,3 +2551,29 @@ Behaviour copied from Discord and Slack (keys, order, timing, feedback), never t
 - **Sunday status** (`sundayStatus` in `src/lib/chat-crew.ts`, `CrewStatus`): one calm sentence in a crew room from `crewRoomPhase` and `serviceState` (no time compared in chat code), plus the booth's OBS lamp as a word (read only, never red, no pulse) for people with `booth.status` while the room is open.
 - **Webhook limit** is one guarded insert (`receiveHook`): the count is part of the `INSERT ... SELECT ... WHERE (SELECT COUNT(*) ...) < limit`, so racing posts cannot both take the last place.
 - **Tests:** `src/lib/server/chat-finish.spec.ts` (filters and their doors, file names, posters, canvases, shortcut words, status), the race in `src/lib/server/chat-hub.spec.ts`, parsers in `src/lib/chat-hub.spec.ts`.
+
+## Service page (slice 1 built 2026-12-14, `docs/SERVICE-PAGE-PLAN.md`)
+
+One page for one service date, for every team: who is on, then (in later slices) the order, the times, and notes and files. It replaces This Sunday, Who's on, the separate order and worship-document cards, the per-Sunday setlist page and the full rota as places of their own; those forward to it in slices 11 and 12, and until then the page is reachable by address only. The plan of record is `docs/CALMER-HUB-TAKE.md` "The service page" and "Decided"; the build plan is `docs/SERVICE-PAGE-PLAN.md`. Rules are in `docs/FEATURE-RULES.md` "Service page".
+
+- **Routes.** `/my/schedule/<YYYY-MM-DD>` (a 404 for a malformed date, a page for a date with no service). `/my/schedule/next` is a 307 (`private, no-store`) to the current service day; `?tab=` goes on with it. The load is `src/lib/server/service-page/index.ts`; the page is `src/routes/(team)/my/schedule/[date]`.
+- **Capability.** `service.read` (see FEATURE-RULES). It opens the page; each part checks its own capability on the server.
+- **Header.** Back to Schedule, "Sunday 20 December", arrows to the previous and next date that has a service (past dates too; disabled and in place at an end; they keep the tab; left and right keys work with an arrow focused), one line (the special service's name, else the prep series title), the You chip, then tabs. A tab shows only once its part exists.
+
+### People
+
+- Part: `src/lib/server/service-page/people.ts` (`buildPeople` is pure; `loadPeople` reads the rota rows, confirmations, hub settings, band services, band positions and the date's events together). Types and rules: `src/lib/service-page.ts`. Tab: `src/lib/components/service/PeopleTab.svelte`.
+- Data per service: `cards` for AV Team, Band and Creative, each with seats (job, first name, mark `yes`, `wait` or `open`, `you`), places filled, said yes, and whether it is your team. A service folds when full and all said yes (`folded`).
+- What is left out of the data: away names (without `rota.read`), standby and learning (without `live.follow` and an AV side), a band decliner (the seat reads open), last names, addresses.
+
+### Order
+
+Slice 2: not built yet.
+
+### Times
+
+Slice 3: not built yet.
+
+### Notes and files
+
+Slice 4: not built yet.

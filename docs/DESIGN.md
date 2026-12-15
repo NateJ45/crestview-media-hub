@@ -5720,3 +5720,11 @@ of each dropping onto a line of its own.
 Away check (2026-12-10, removed 2026-12-11): each group was a `SplitList` (who, then the date and the state in words,
 then its one or two `size="sm"` buttons beside them) and every row keeps its menu; "Copy all into
 the hub" is the "Only in the rota" card's header action, with its sentence under the header.
+
+## Service page (2026-12-14, `docs/SERVICE-PAGE-PLAN.md`, slice 1)
+
+The calmer pass (`docs/CALMER-HUB-TAKE.md`) on the page for one service date. It is the quiet look, not the console look: labels instead of card headers, hairline rows, two weights, no tinted card and no card in a card; amber only for "Needed". The dark console look stays on the live run, the booth screens and the cue grid. Where this section differs from "This Sunday: your job first", "Cue grid and station tiles" and "Home, This Sunday and the day's pages", this one wins from the slice that moves that page (11); until then those pages are unchanged.
+
+- **Header** (`ServiceHeader`): the shared `PageHeader` (back link "Schedule", title "Sunday 20 December", the `Menu` of plain buttons) with, under it, two bordered arrow buttons (40px, 44px under `pointer: coarse`) and one line, then the You chip, then `Tabs` (drawn only when more than one part exists). The chip is a surface with a hairline ring and the job's colour as a 3px stripe on its inline-start edge; its answer is a `StatusChip` text variant with its word.
+- **People** (`PeopleTab`): one section per service under an `h2` with the room and "10 of 12 places filled"; hairline rows 44px (`--row-table`: Compact, Large and touch follow it) in a grid of job, first name, answer; your own row on `--accbg` with "(you)". A team that is not yours is a full-width button row with its count and, in amber, "2 needed"; it opens in place with a grid-rows ease (`--dur-move`, none under reduced motion), and the closed body is `inert`. From 1024px the teams sit in equal columns (three, four from 1280px), all open, the head not pressable. A full service where everyone said yes is one line with "Everyone said yes".
+- **Answers** are `StatusChip` text variants with their word; under 480px the word hides behind its glyph and a `StatusKey` sits over the list. "Not answered yet" is never red.

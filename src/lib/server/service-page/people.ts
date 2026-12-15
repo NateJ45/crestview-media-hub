@@ -1,0 +1,347 @@
+// The People tab's part (docs/SERVICE-PAGE-PLAN.md section 2 "People", section 3 "Who may open it").
+// Who is on each service of one date, for AV, the band and Creative, with who said yes. Read only.
+//
+// `buildPeople` is pure (rows in, blocks out) so every rule is tested without a database;
+// `loadPeople` reads what it needs together and hands it over. What a viewer may not see is left
+// out here, never hidden on the page: away names need `rota.read`, standby and learning need
+// `live.follow` and an AV side, a band seat someone declined reads as open, and every name is a
+// first name.
+import { can, type AnyRole } from '#lib/capabilities.js';
+import { jobName, roomFor, serviceIdOf, serviceName } from '#lib/catalog.js';
+import { eventTimeWords, onTeams, readableTeams, type HubEvent } from '#lib/events.js';
+import { NOT_NEEDED, type Service, type Setup } from '#lib/rota-types.js';
+import {
+	PAGE_TEAMS,
+	blockFolded,
+	countSeats,
+	displayNames,
+	orderCards,
+	teamLabel,
+	yourTeams,
+	type EventPeople,
+	type PageTeam,
+	type PeoplePart,
+	type PersonSeat,
+	type ServiceBlock,
+	type TeamCard,
+	type YouChip
+} from '#lib/service-page.js';
+import { allSlots, parseSlot, servicesOn, slotTeam } from '#lib/slots.js';
+import { JOBS, serviceTime, withAmPm, type ServiceName } from '#lib/team.js';
+import { isGuestKey } from '#lib/worship-access.js';
+import {
+	bandSeatStates,
+	bandOn,
+	listBandServices,
+	listPositions,
+	type BandSeatState,
+	type BandServiceView
+} from '../band-rota.js';
+import { guestNames } from '../band-names.js';
+import { confirmationsBetween, isConfirmed, type ConfirmationRow } from '../confirmations.js';
+import { getMeta } from '../db.js';
+import { listEvents } from '../events.js';
+import { getHubSettings, youthAccountOn } from '../hub-settings.js';
+import type { ServiceDay, ServiceViewer } from './context.js';
+
+export interface PeopleInput {
+	date: string;
+	today: string;
+	rows: Service[];
+	confirms: ConfirmationRow[];
+	setup: Setup | null;
+	/** Null while the band rota is switched off. */
+	band: {
+		services: BandServiceView[];
+		states: Record<string, BandSeatState>;
+		positions: { id: string; name: string }[];
+	} | null;
+	/** Events on the date this viewer may read (already filtered). */
+	events: HubEvent[];
+	/** Sign-in names of guest keys (`guestNames`). */
+	guests: ReadonlyMap<string, string>;
+	viewer: ServiceViewer;
+	/** Standby and learning: `live.follow` and an AV side. */
+	showStandby: boolean;
+	/** Away names: `rota.read`. */
+	showAway: boolean;
+}
+
+/** AV side: someone who holds the booth's or the rota's roles, never worship-only or Creative-only. */
+export function hasAvSide(roles: readonly AnyRole[]): boolean {
+	return ['volunteer', 'coordinator', 'admin', 'av:member', 'pastor'].some((r) =>
+		(roles as readonly string[]).includes(r)
+	);
+}
+
+interface RawSeat {
+	team: PageTeam;
+	seat: PersonSeat;
+}
+
+interface RawBlock {
+	id: string;
+	title: string;
+	time: string | null;
+	room: string;
+	special: boolean;
+	seats: RawSeat[];
+}
+
+const BAND_KIND_SERVICE: Record<string, ServiceName | undefined> = {
+	cont: 'Contemporary',
+	trad: 'Traditional'
+};
+
+/** First-name and holder words for every person on the date, from the sources the page reads. */
+function peopleOn(i: PeopleInput): string[] {
+	const out = new Set<string>();
+	for (const r of i.rows) {
+		for (const k of allSlots(r.slots)) {
+			const v = r.slots[k];
+			if (v && v !== NOT_NEEDED) out.add(v);
+		}
+		for (const n of [r.standby, r.learning, ...r.away]) if (n) out.add(n);
+	}
+	for (const s of i.band?.services ?? []) for (const x of s.seats) if (x.person) out.add(x.person);
+	for (const e of i.events)
+		for (const role of e.roles) for (const p of role.places) if (p.person) out.add(p.person);
+	return [...out];
+}
+
+export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[] } {
+	const names = displayNames(peopleOn(i), (p) => (isGuestKey(p) ? (i.guests.get(p) ?? '') : p));
+	const nameOf = (p: string) => (p ? (names.get(p) ?? '') : '');
+	const positions = new Map((i.band?.positions ?? []).map((p) => [p.id, p.name]));
+	const mineRota = i.viewer.rota;
+
+	const raw: RawBlock[] = [];
+	for (const row of i.rows) {
+		const confirmed = (person: string) =>
+			isConfirmed(
+				row,
+				person,
+				i.confirms.find((c) => c.serviceId === row.id && c.person === person)
+			);
+		// The rota's seats (AV and Creative): by the service they are at, or the whole Sunday.
+		const rota: { part: ServiceName | null; raw: RawSeat }[] = [];
+		for (const k of allSlots(row.slots)) {
+			const v = row.slots[k];
+			if (v === undefined || v === NOT_NEEDED) continue;
+			const info = parseSlot(k);
+			if (!info) continue;
+			const job = JOBS[k];
+			rota.push({
+				part: info.part === 'day' ? null : serviceIdOf(info.part),
+				raw: {
+					team: slotTeam(k),
+					seat: {
+						key: k,
+						job: jobName(job.role),
+						name: nameOf(v),
+						mark: v === '' ? 'open' : confirmed(v) ? 'yes' : 'wait',
+						you: !!mineRota && v === mineRota,
+						tone: job.tone,
+						optional: false
+					}
+				}
+			});
+		}
+		const bandFor = (match: (s: BandServiceView) => boolean): RawSeat[] =>
+			(i.band?.services ?? [])
+				.filter((s) => s.serviceId === row.id && s.needed && match(s))
+				.flatMap((s) =>
+					s.seats.map((x): RawSeat => {
+						const said = i.band!.states[`${s.key}|${x.positionId}|${x.seat}`];
+						// A seat someone said they can't take reads as open to everyone.
+						const open = !x.person || said === 'cant';
+						return {
+							team: 'band',
+							seat: {
+								key: `band:${x.slotId}`,
+								job: positions.get(x.positionId) ?? x.positionId,
+								name: open ? '' : nameOf(x.person),
+								mark: open ? 'open' : said === 'confirmed' ? 'yes' : 'wait',
+								you: !open && x.person === i.viewer.person,
+								tone: null,
+								optional: x.optional
+							}
+						};
+					})
+				);
+
+		if (row.special) {
+			raw.push({
+				id: `${row.id}:special`,
+				title: row.note || 'Special service',
+				time: null,
+				room: roomFor('Traditional', row),
+				special: true,
+				seats: [...rota.map((r) => r.raw), ...bandFor(() => true)]
+			});
+			continue;
+		}
+		const blocks: RawBlock[] = servicesOn(row.slots).map((name) => {
+			const time = serviceTime(i.setup, name, row.date, false);
+			const kind = (['cont', 'trad'] as const).find((k) => BAND_KIND_SERVICE[k] === name);
+			return {
+				id: `${row.id}:${name}`,
+				title: serviceName(name),
+				time: time ? withAmPm(time) : null,
+				room: roomFor(name, row),
+				special: false,
+				seats: [
+					...rota.filter((r) => r.part === name).map((r) => r.raw),
+					...(kind ? bandFor((s) => s.kind === kind) : [])
+				]
+			};
+		});
+		// Earliest first; a service with no time keeps its place after the timed ones.
+		const minutes = (b: RawBlock) => (b.time ? timeMinutes(b.time) : null);
+		blocks.sort((a, b) => {
+			const x = minutes(a);
+			const y = minutes(b);
+			return x === null || y === null ? (x === null ? 1 : 0) - (y === null ? 1 : 0) : x - y;
+		});
+		// Photo, Video and any whole-Sunday seat belong to the day: with the first service, once.
+		if (blocks.length)
+			blocks[0].seats.push(...rota.filter((r) => r.part === null).map((r) => r.raw));
+		raw.push(...blocks);
+	}
+
+	// The viewer's own teams: their roles, and any team they hold a seat in that day.
+	const held = new Set<PageTeam>();
+	for (const b of raw) for (const s of b.seats) if (s.seat.you) held.add(s.team);
+	const yours = yourTeams(i.viewer.roles, held);
+
+	const services: ServiceBlock[] = [];
+	const you: YouChip[] = [];
+	for (const b of raw) {
+		const cards: TeamCard[] = PAGE_TEAMS.flatMap((t) => {
+			const seats = b.seats.filter((s) => s.team === t.id).map((s) => s.seat);
+			if (!seats.length) return [];
+			const c = countSeats(seats);
+			return [
+				{
+					team: t.id,
+					label: teamLabel(t.id),
+					seats,
+					...c,
+					yours: yours.has(t.id)
+				} satisfies TeamCard
+			];
+		});
+		if (!cards.length) continue;
+		const total = cards.reduce((n, c) => n + c.total, 0);
+		const filled = cards.reduce((n, c) => n + c.filled, 0);
+		const yes = cards.reduce((n, c) => n + c.yes, 0);
+		const mine = cards.some((c) => c.yours);
+		for (const c of cards)
+			for (const s of c.seats)
+				if (s.you && s.mark !== 'open')
+					you.push({
+						job: s.job,
+						service: b.title,
+						time: b.time,
+						answer: s.mark === 'yes' ? 'yes' : 'wait',
+						tone: s.tone
+					});
+		services.push({
+			id: b.id,
+			title: b.title,
+			time: b.time,
+			room: b.room,
+			special: b.special,
+			cards: orderCards(cards),
+			total,
+			filled,
+			yes,
+			mine,
+			folded: blockFolded({ total, filled, yes, mine }, i.date, i.today)
+		});
+	}
+
+	const events: EventPeople[] = i.events.map((e) => ({
+		id: e.id,
+		title: e.title,
+		time: eventTimeWords(e),
+		place: e.place,
+		crew: e.roles.map((r) => ({
+			job: r.name,
+			names: r.places.map((p) => nameOf(p.person)).filter(Boolean),
+			open: Math.max(0, r.needs - r.places.length)
+		}))
+	}));
+
+	const first = (pick: (r: Service) => string) =>
+		[...new Set(i.rows.map(pick).filter(Boolean).map(nameOf))].join(', ');
+	const away = [...new Set(i.rows.flatMap((r) => r.away))];
+	return {
+		people: {
+			services,
+			events,
+			standby: i.showStandby ? first((r) => r.standby) : '',
+			learning: i.showStandby ? first((r) => r.learning) : '',
+			away: i.showAway ? { count: away.length, names: away.map(nameOf) } : null
+		},
+		you
+	};
+}
+
+/** "9:00 am" or "11:30 pm" to minutes after midnight, for ordering. */
+function timeMinutes(words: string): number {
+	const m = /^(\d{1,2}):(\d{2})\s*(am|pm)?$/i.exec(words.trim());
+	if (!m) return 0;
+	let h = Number(m[1]) % 12;
+	if (/pm/i.test(m[3] ?? '')) h += 12;
+	return h * 60 + Number(m[2]);
+}
+
+/** Everything the People tab and the header's You chip need, read together. */
+export async function loadPeople(
+	db: D1Database,
+	viewer: ServiceViewer,
+	day: ServiceDay
+): Promise<{ people: PeoplePart; you: YouChip[] }> {
+	const roles = viewer.roles as AnyRole[];
+	const [meta, confirms, settings, youthOn] = await Promise.all([
+		getMeta(db),
+		confirmationsBetween(db, day.date, day.date),
+		getHubSettings(db),
+		youthAccountOn(db)
+	]);
+	const teams = readableTeams(roles, youthOn);
+	const band = bandOn(settings);
+	const [bandServices, positions, events] = await Promise.all([
+		band ? listBandServices(db, day.date, day.date) : [],
+		band ? listPositions(db) : [],
+		teams.length ? listEvents(db, { teams, from: day.date }) : []
+	]);
+	const dayEvents = events.filter((e) => e.date.slice(0, 10) === day.date && onTeams(e, teams));
+	const [states, guests] = await Promise.all([
+		band ? bandSeatStates(db, bandServices) : {},
+		guestNames(db, [
+			...bandServices.flatMap((s) => s.seats.map((x) => x.person)),
+			...dayEvents.flatMap((e) => e.roles.flatMap((r) => r.places.map((p) => p.person)))
+		])
+	]);
+	return buildPeople({
+		date: day.date,
+		today: day.today,
+		rows: day.rows,
+		confirms,
+		setup: meta?.setup ?? null,
+		band: band
+			? {
+					services: bandServices,
+					states,
+					positions: positions.map((p) => ({ id: p.id, name: p.name }))
+				}
+			: null,
+		events: dayEvents,
+		guests,
+		viewer,
+		showStandby: can(roles, 'live.follow') && hasAvSide(roles),
+		showAway: can(roles, 'rota.read')
+	});
+}

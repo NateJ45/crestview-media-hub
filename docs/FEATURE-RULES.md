@@ -561,3 +561,40 @@ docs/REFERENCE.md "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules 
 - Sound desk trainer (`/my/learn/desk`, docs/REFERENCE.md "Sound desk trainer"): renders and their control map go to R2 `desk/` through `scripts/desk-import.mjs`, never into git or `static/`; words are facts in our own words, never the maker's text, and stay "Being checked" until its mark is ticked in Hub settings (`settings.checked.desk`). The booth desk runs the LATEST firmware (Nathan, 2026-11-30): routing, DCA and mute group words follow the 4.x behaviour (any input to any channel), never the desk as first released. The 3D view (`Desk3D`, `desk3d-scene.ts`, docs/REFERENCE.md "The 3D view") is the only place three.js loads, by dynamic import on "Rotate in 3D"; the model goes to R2 `desk/<version>/3d/` through `scripts/desk3d-import.mjs`, never into git, and the pictures stay the default and the fallback.
 - Check yourself (`?mode=check`) is the practice drill `find-the-control` (`src/lib/practice/find-control.ts`): original Sunday situations, every answer a taught control, any honest answer accepted, a calm line for any other pick, rounds through the practice tables (no migration). Keep the frames' 44px hit-area spec green when the control map changes.
 - Capabilities `practice.play`, `thanks.receive`, `thanks.give`, `recap.own`, `recap.manage`; never the worship-only roles.
+
+## Service page (slice 1 built 2026-12-14, `docs/SERVICE-PAGE-PLAN.md`; reachable by address only until slices 11 and 12)
+
+One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. Its plan, section by section, is `docs/SERVICE-PAGE-PLAN.md`; each tab below holds the rules that tab's slice added. Rules for the whole page:
+
+- **One load, parts.** `loadServicePage` (`src/lib/server/service-page/index.ts`) reads `params.date` and no search param; each tab's part is its own file (`people.ts`, `order.ts`, `times.ts`, `files.ts`, `lead.ts`), `(db, viewer, day) => part`, null until its slice lands, and a tab whose part is null is not drawn. Tabs and choices are read in the page with `viewParam`, never in the load. The route's actions spread `own-actions.ts` and `lead-actions.ts`.
+- **Who may open it.** Capability `service.read` (volunteer, coordinator, admin, `av:member`, `worship:member`, `worship:lead`, `creative:member`, `creative:lead`, pastor) and `/my/schedule` in `guestMayOpen`. It opens the page only: every part asks its own question, and what a viewer may not see is not in the page data (never hidden on the page). A guardian looking at a child's hub (`service.read` is in `ACTING_ALLOWED`) opens only the child's own days (`childDay`; any other date is a 404).
+- **Addresses.** A malformed or impossible date is a 404; a date with no service is a page that says "No service on this date.". `/my/schedule/next` is a 307 with `cache-control: private, no-store` to `liveTeamDay` (the guardian's child's next day while acting) and passes the query on; an undated address never gets a permanent redirect to a date.
+- **Shared page.** It never changes a person's team (`pageSpace`, `frameSpace`) and never asks `workspaceFor`.
+- **Back link.** "Schedule" goes to `MANY_WEEKS_HREF` (`src/lib/service-page.ts`), the full rota until Many weeks (slice 10) exists; change that one line then.
+
+### People
+
+- Services stack in time order (a service with no time after the timed ones), each under a plain heading with its room and "10 of 12 places filled"; never one card around the lot. Teams are AV Team, Band and Creative, in that fixed order, your own first (`yourTeams`: your roles, and any team you hold a seat in that day; the pastor has none, so every card starts closed on a phone).
+- A service that is full, where everyone said yes, folds to one line (`blockFolded`), unless it holds your own team's work and it is that day. On a phone your teams are open and the others one row that opens in place; from 1024px the cards sit side by side (three columns, four from 1280px), all open, and a long one stops at six rows with "2 more".
+- Photo, Video and any whole-Sunday seat belong to the day: they are in the Creative card of the first service and counted once there. A special service is one block under its own name with no time; an added service appears by itself (`servicesOn`, `serviceTime(date)`, `roomFor(row)`); an event on the date comes last with its crew. A date with only an event has People and nothing else.
+- Open places read "Needed" (amber and a word). A band seat someone said they can't take reads as open and unnamed for everyone; no one sees the decliner in this slice. An open optional band seat is not counted. The band card is drawn only while `bandRota` is on.
+- Names are first names, with a last initial only when two people on the page share a first name (`displayNames`); a guest is named by their sign-in name; an address is "Worship team". Full rota names never leave.
+- Standby and learning need `live.follow` and an AV side (volunteer, coordinator, admin, `av:member`, pastor), never a worship-only or Creative-only person. Away names and their count need `rota.read`; everyone else's data has `away: null`.
+- The header's You chip lists the viewer's seats on the date (job, time, answer in words, the job's colour on its edge); not on that date there is no chip, and "You are next on 10 January" when the person has a later job. In slice 1 the chip is not a button.
+- Tests: `src/lib/service-page.spec.ts`, `src/lib/server/service-page/people.spec.ts`, `src/lib/server/service-page/privacy.spec.ts` (the whole payload as an AV volunteer, a band guest, a Creative guest, the pastor and a guardian).
+
+### Order
+
+Slice 2. Not built yet: the part is null and the tab is not drawn.
+
+### Times
+
+Slice 3. Not built yet: the part is null and the tab is not drawn.
+
+### Notes and files
+
+Slice 4. Not built yet: the part is null and the tab is not drawn.
+
+### Your part and leaders
+
+Slices 5 and 6. Not built yet: the You chip is not a button, and no leader buttons are drawn.

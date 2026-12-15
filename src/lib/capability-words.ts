@@ -28,6 +28,10 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'swaps.use': { area: 'Sundays and the team', words: 'Offer a swap of their own jobs' },
 	'recap.own': { area: 'Sundays and the team', words: 'Read their own part of the Sunday recap' },
 	'thanks.receive': { area: 'Sundays and the team', words: 'See thanks sent to them' },
+	'service.read': {
+		area: 'Sundays and the team',
+		words: 'Open the service page for a date: who is on, the order, the times'
+	},
 	'live.follow': { area: 'Sundays and the team', words: 'Follow the live Sunday run' },
 	'gear.read': {
 		area: 'Sundays and the team',
@@ -426,6 +430,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'library.manage': { sees: ['library documents'], group: 'content' },
 	'search.manage': { sees: ['search words'], group: 'insights' },
 	'search.ai': { sees: ['the search AI switch'], group: 'setup' },
+	'service.read': { sees: ['the service page'], group: 'team' },
 	'live.follow': { sees: ['the live run'], group: 'team' },
 	'live.call': { sees: ['calling the live run'], group: 'today' },
 	'stage.send': { sees: ['the stage message box on the live screen'], group: 'today' },
