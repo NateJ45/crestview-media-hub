@@ -17,6 +17,7 @@ import { addChoirMember, choirLines, choirPicks, endChoirMember } from './choir'
 import { runChoirMail } from './choir-mail';
 import type { BandMailEnv } from './band-mail';
 import { importDoc } from './worship-docs';
+import { getServiceOrder, shareServiceOrder, startServiceOrder } from './service-orders';
 import { PUSH_SOURCES } from './push';
 import { saveControl } from './email-controls';
 
@@ -156,6 +157,45 @@ describe('This Sunday', () => {
 		// Titles only: nothing the planner wrote under a heading, and no one's name.
 		expect(m.text).not.toMatch(/Placeholder Anthem|Sam Example|Pat Example|Jordan Example/);
 		expect(m.text).not.toMatch(/Choir \+ ALL/);
+	});
+
+	const hubItems = [
+		{ id: 'a', section: 'Service', title: 'Placeholder Opening', kind: 'talk', who: 'Sam Example' },
+		{ id: 'b', section: 'Service', title: 'Placeholder Anthem', kind: 'song', songKey: 'D' }
+	];
+	const planHub = async (share: boolean) => {
+		const id = (await servicesInRange(db, sunday, sunday))[0].id;
+		await startServiceOrder(db, {
+			serviceId: id,
+			service: 'Traditional',
+			items: hubItems,
+			source: 'usual',
+			by: 'Pat'
+		});
+		const row = (await getServiceOrder(db, id, 'Traditional'))!;
+		if (share)
+			await shareServiceOrder(db, {
+				serviceId: id,
+				service: 'Traditional',
+				expectedVersion: row.version,
+				by: 'Pat'
+			});
+	};
+
+	it('says nothing of an order a leader has not shared', async () => {
+		await planHub(false);
+		await run(thursday());
+		expect(weeks()[0].text).not.toMatch(/order of worship|Placeholder Opening/i);
+	});
+
+	it('carries only the titles of an order a leader shared in the hub, and no names', async () => {
+		await planHub(true);
+		await run(thursday());
+		const m = weeks()[0];
+		expect(m.text).toMatch(/order of worship/i);
+		expect(m.text).toContain('Placeholder Opening');
+		expect(m.text).toContain('Placeholder Anthem');
+		expect(m.text).not.toMatch(/Sam Example/);
 	});
 
 	it('is stopped by the person, and only for them', async () => {

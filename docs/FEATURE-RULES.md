@@ -592,6 +592,13 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. Its pl
 - A setlist for several services is read with `listSetlistMany`, never one `listSetlist` each.
 - Tests: `src/lib/server/service-page/order.spec.ts`.
 
+#### The order's data (slice 7)
+
+- `service_orders` has one writer, `src/lib/server/service-orders.ts`: never `UPDATE` it anywhere else, every write is guarded by `version`, rows are archived never deleted, audit carries ids only. Readers ask only for `shared_items`: a working copy or unshared copy must never reach a reader that is not an editor, and an order a leader has not shared changes nothing for anyone.
+- Precedence is decided in `loadOrder` alone: shared hub order, Planning Center plan, file, usual order. A file that arrives after an order was shared never replaces it and is never merged by itself. The file stays on the page.
+- Never lyrics: no field holds a verse, every field is one line with a limit (`service-order.ts`), and a new field needs the same. A song's key follows `band_setlist` while the row is on the setlist; nothing writes the setlist from an order (`saveSetlistRow` stays its only writer).
+- Booth cues in a hub order are cut by `trimOrder` like the other orders'. Nothing in the data layer sends mail; the send is slice 9.
+
 ### Times
 
 Slice 3. Not built yet: the part is null and the tab is not drawn.

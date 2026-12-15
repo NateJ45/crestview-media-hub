@@ -16,6 +16,9 @@ import { addDays, servicesInRange } from './db.js';
 import { isFirstService } from '#lib/catalog.js';
 import { pcoPlansFor } from './planning-center.js';
 import { planToOrder } from '#lib/planning-center.js';
+import { orderJobs } from '#lib/order-doc.js';
+import { orderFromItems } from '#lib/service-order.js';
+import { sharedOrdersFor } from './service-orders.js';
 
 export interface OrderPageData {
 	/** The next service day, or null when the rota has nothing coming. */
@@ -40,11 +43,17 @@ export interface OrderPageData {
 				unplaced: number;
 				/** The AI fallback picked these items out (worship-ai.ts): the page says "check it". */
 				byAi: boolean;
-				/** Where the items came from: the planner's document, or a Planning Center plan. */
-				from: 'document' | 'planning-center';
+				/** Where the items came from: a shared hub order, the planner's document, or a Planning Center plan. */
+				from: 'hub' | 'document' | 'planning-center';
 			}
 		>
 	>;
+	/**
+	 * Shared hub orders (service-orders.ts) for the day's services that `week` does not carry: added
+	 * services and specials, keyed by service id and then service. Live and choir readers take
+	 * nothing from it. An order a leader has not shared is never here.
+	 */
+	hub: Record<string, Record<string, { order: ServiceOrder; sharedAt: string }>>;
 	/**
 	 * This Sunday's documents per service with their full words (the order, the blocking chart,
 	 * any other sheet), whether or not a run of service was read from them: the planner's
@@ -113,10 +122,15 @@ export async function loadOrder(
 		recentOrderChanges(db, today)
 	]);
 	const teams: OrderPageData['teams'] = { Traditional: null, Contemporary: null };
+	/** The row each of the first two services' team came from: the id a hub order is kept under. */
+	const idOf: Partial<Record<ServiceName, string>> = {};
 	for (const row of t.rows) {
 		for (const g of row.groups) {
 			// An order of service is for the first two only.
-			if (isFirstService(g.service) && !teams[g.service]) teams[g.service] = g.members;
+			if (isFirstService(g.service) && !teams[g.service]) {
+				teams[g.service] = g.members;
+				idOf[g.service] = row.id;
+			}
 		}
 	}
 	const served = (['Traditional', 'Contemporary'] as const).filter((s) =>
@@ -128,15 +142,39 @@ export async function loadOrder(
 	const week: OrderPageData['week'] = {};
 	let blocking: OrderPageData['blocking'] = null;
 	const unread: ServiceName[] = [];
+	const hub: OrderPageData['hub'] = {};
+	let shared: Awaited<ReturnType<typeof sharedOrdersFor>> = [];
 	const docs: OrderPageData['docs'] = { Traditional: [], Contemporary: [] };
 	if (t.date) {
-		const [all, plans] = await Promise.all([docsForSunday(db, t.date), pcoPlansFor(db, t.date)]);
+		const [all, plans, got] = await Promise.all([
+			docsForSunday(db, t.date),
+			pcoPlansFor(db, t.date),
+			sharedOrdersFor(
+				db,
+				t.rows.map((r) => r.id)
+			)
+		]);
+		shared = got;
 		const w = weekDocs(all);
 		for (const s of ['Traditional', 'Contemporary'] as const) docs[s] = pageDocs(w, s);
 		const chart = w.blocking?.parsed?.type === 'blocking' ? w.blocking.parsed : null;
 		if (chart && w.blocking)
 			blocking = { chart, receivedAt: w.blocking.receivedAt, id: w.blocking.id };
 		for (const s of ['Traditional', 'Contemporary'] as const) {
+			// A shared hub order is first: shared hub order, then the plan, then the file, then the
+			// usual order (docs/SERVICE-PAGE-PLAN.md section 4). A working copy never gets here.
+			const hubOrder = shared.find((o) => o.service === s && o.serviceId === idOf[s]);
+			if (hubOrder) {
+				week[s] = {
+					order: orderFromItems(s, orderJobs(s), hubOrder.items, hubOrder.setlistKeys),
+					receivedAt: hubOrder.sharedAt,
+					header: [],
+					unplaced: 0,
+					byAi: false,
+					from: 'hub'
+				};
+				continue;
+			}
 			const plan = plans[s];
 			const fromPlan = plan ? planToOrder(plan) : null;
 			if (plan && fromPlan) {
@@ -166,6 +204,13 @@ export async function loadOrder(
 			};
 		}
 	}
+	for (const o of shared) {
+		if (isFirstService(o.service) && idOf[o.service] === o.serviceId) continue;
+		(hub[o.serviceId] ??= {})[o.service] = {
+			order: orderFromItems(o.service, orderJobs(o.service), o.items, o.setlistKeys),
+			sharedAt: o.sharedAt
+		};
+	}
 	const special =
 		t.rows.length && t.rows.every((r) => r.special) ? specialName(t.rows[0].note) : null;
 	const regular = special && t.date ? ((await regularDayAfter(db, t.date))?.regular ?? null) : null;
@@ -178,6 +223,7 @@ export async function loadOrder(
 		week,
 		blocking,
 		unread,
+		hub,
 		docs,
 		changed,
 		special,

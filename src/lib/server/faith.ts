@@ -46,6 +46,7 @@ import {
 import { prayNowView, type PrayNowView } from '#lib/faith/pray-now.js';
 import { getPublished } from './documents.js';
 import { docsForSunday } from './worship-docs.js';
+import { sharedOrdersBetween } from './service-orders.js';
 
 type Meta = Record<string, unknown>;
 
@@ -156,7 +157,25 @@ const passageViews = (refs: readonly string[], got: Record<string, Cached>): Pas
  */
 export async function sundayReadingRefs(db: D1Database, today: string): Promise<string[]> {
 	try {
-		const docs = await docsForSunday(db, sundayOnOrAfter(today));
+		const sunday = sundayOnOrAfter(today);
+		// An order a leader shared in the hub comes first (the same precedence as loadOrder).
+		for (const o of await sharedOrdersBetween(db, sunday, sunday)) {
+			const refs = sundayRefs({
+				header: [],
+				items: o.items
+					.filter((i) => !i.archived)
+					.map((i) => ({
+						heading: i.section,
+						title: i.title,
+						who: '',
+						hymn: null,
+						notes: i.notes.worship ? [i.notes.worship] : [],
+						kind: i.kind
+					}))
+			});
+			if (refs.length) return refs;
+		}
+		const docs = await docsForSunday(db, sunday);
 		for (const d of docs) {
 			if (d.kind !== 'order' || d.parsed?.type !== 'order') continue;
 			const refs = sundayRefs(d.parsed);
