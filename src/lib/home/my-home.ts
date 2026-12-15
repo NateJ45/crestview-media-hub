@@ -26,8 +26,8 @@ export type Team = 'av' | 'creative' | 'worship';
 /** The words a team wears beside a job (the workspace names; the band and choir are Worship). */
 export const TEAM_WORDS = { av: 'AV Team', creative: 'Creative', band: 'Band', choir: 'Choir' };
 
-/** One place a date's page lives, so it can be switched in one line when `/my/schedule/<date>` lands. */
-export const dateHref = (date: string): string => `/my/this-sunday?date=${date.slice(0, 10)}`;
+/** One place a date's page lives: the service page, `/my/schedule/<date>` (calmer hub step 4). */
+export const dateHref = (date: string): string => `/my/schedule/${date.slice(0, 10)}`;
 
 /** A form action and its fields. The signed-in person is never one of them. */
 export interface Post {

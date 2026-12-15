@@ -11,6 +11,7 @@
 	import { PageHeader } from '#lib/components/ui/index.js';
 	import AnswerCards from '#lib/components/home/AnswerCards.svelte';
 	import ComingUp from '#lib/components/home/ComingUp.svelte';
+	import HomeLayout from '#lib/components/home/HomeLayout.svelte';
 	import MonthCalendar from '#lib/components/home/MonthCalendar.svelte';
 	import OpenPlaces from '#lib/components/home/OpenPlaces.svelte';
 	import {
@@ -72,60 +73,39 @@
 
 <svelte:head><title>Home · Crestview Media &amp; Worship</title></svelte:head>
 
-<div class="page-wrap page-col home">
-	<PageHeader title="{data.hello}, {data.name}" status={line || undefined} />
-
-	<div class="grid">
-		<div class="main" class:has-cards={cards.length > 0 && hasMid}>
-			{#if cards.length}
-				<div class="answers" data-tour="home-answers">
-					<AnswerCards {cards} {oncant} wide={cards.length > 1 && !hasMid} />
-				</div>
-			{/if}
-			<div class="mid">
-				{#if coming.length}
-					<div data-tour="home-coming">
-						<ComingUp rows={coming} awayHref={AWAY} />
-					</div>
-				{/if}
-				{#if data.openJobs.length}
-					<div data-tour="home-open"><OpenPlaces jobs={data.openJobs} /></div>
-				{/if}
-				{#if empty}
-					<p class="calm">
-						Nothing is on for you yet. When the leaders put you on the rota, it shows here.
-					</p>
-				{/if}
+<HomeLayout
+	hasCards={cards.length > 0}
+	calm={empty
+		? 'Nothing is on for you yet. When the leaders put you on the rota, it shows here.'
+		: ''}
+	{hasMid}
+	quiet={[
+		...(data.awayItems.length ? [{ title: 'Away', meta: awayWords, href: AWAY }] : []),
+		...(data.fresh
+			? [{ title: data.fresh.title, meta: data.fresh.meta, href: data.fresh.href }]
+			: [])
+	]}
+>
+	{#snippet header()}
+		<PageHeader title="{data.hello}, {data.name}" status={line || undefined} />
+	{/snippet}
+	{#snippet answers()}
+		<AnswerCards {cards} {oncant} wide={cards.length > 1 && !hasMid} />
+	{/snippet}
+	{#snippet mid()}
+		{#if coming.length}
+			<div data-tour="home-coming">
+				<ComingUp rows={coming} awayHref={AWAY} />
 			</div>
-		</div>
-
-		<div class="side">
-			<div class="wide-only" data-tour="home-calendar">
-				<MonthCalendar today={data.today} {marked} awayHref={AWAY} />
-			</div>
-			{#if data.awayItems.length || data.fresh}
-				<ul class="quiet" aria-label="Away dates and what is new">
-					{#if data.awayItems.length}
-						<li>
-							<a href={AWAY}>
-								<span class="t">Away</span>
-								<span class="m">{awayWords}</span>
-							</a>
-						</li>
-					{/if}
-					{#if data.fresh}
-						<li>
-							<a href={data.fresh.href}>
-								<span class="t">{data.fresh.title}</span>
-								<span class="m">{data.fresh.meta}</span>
-							</a>
-						</li>
-					{/if}
-				</ul>
-			{/if}
-		</div>
-	</div>
-</div>
+		{/if}
+		{#if data.openJobs.length}
+			<div data-tour="home-open"><OpenPlaces jobs={data.openJobs} /></div>
+		{/if}
+	{/snippet}
+	{#snippet calendar()}
+		<MonthCalendar today={data.today} {marked} awayHref={AWAY} />
+	{/snippet}
+</HomeLayout>
 
 <CantMakeItSheet
 	bind:card={sheetFor}
@@ -133,88 +113,3 @@
 	cover={data.cover}
 	onsent={sent}
 />
-
-<style>
-	.home {
-		gap: var(--s-4);
-	}
-	.grid {
-		display: grid;
-		gap: var(--s-6) var(--gutter);
-		grid-template-columns: minmax(0, 1fr);
-		align-items: start;
-	}
-	.main,
-	.mid,
-	.side {
-		display: flex;
-		flex-direction: column;
-		gap: var(--s-6);
-		min-width: 0;
-	}
-	.calm {
-		margin: 0;
-		padding-inline: var(--s-1);
-		color: var(--ink2);
-	}
-	/* A phone has the dates as rows; the month is for width. */
-	.wide-only {
-		display: none;
-	}
-	.quiet {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		background: var(--sf);
-		border-radius: var(--r-lg);
-		box-shadow: var(--ring);
-		overflow: hidden;
-	}
-	.quiet li + li {
-		border-top: var(--ring-w-1) solid var(--ln);
-	}
-	.quiet a {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: var(--s-3);
-		min-height: var(--btn-h-lg);
-		padding: var(--s-3) var(--s-4);
-		color: var(--ink);
-		text-decoration: none;
-	}
-	.quiet a:hover {
-		background: var(--sf2);
-	}
-	.t {
-		font-size: var(--t-base);
-	}
-	.m {
-		font-size: var(--t-sm);
-		color: var(--ink2);
-		text-align: end;
-		overflow-wrap: anywhere;
-	}
-	@media (min-width: 1024px) {
-		.grid {
-			grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
-		}
-		.wide-only {
-			display: block;
-		}
-	}
-	@media (min-width: 1280px) {
-		.main.has-cards {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-			gap: var(--gutter);
-			align-items: start;
-		}
-		.main:not(.has-cards) .mid {
-			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-			align-items: start;
-			gap: var(--gutter);
-		}
-	}
-</style>
