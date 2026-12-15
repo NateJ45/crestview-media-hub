@@ -103,6 +103,8 @@
 	}
 	.right {
 		margin-left: auto;
+		/* Wrapped, the buttons line up on the right edge at every width, not left at 320 and right at 390. */
+		justify-content: flex-end;
 	}
 	/* Alone in the row (a phone row holding only "Filter"), it starts at the left like a lead. */
 	.right:first-child {

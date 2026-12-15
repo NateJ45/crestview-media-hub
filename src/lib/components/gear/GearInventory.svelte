@@ -91,7 +91,7 @@
 			label: 'Room',
 			sortable: true,
 			role: 'hide',
-			minWidth: '9rem',
+			minWidth: '10rem',
 			wideOnly: true
 		},
 		{
@@ -208,7 +208,13 @@
 	{#snippet cell(item, col)}
 		{#if col.key === 'name'}
 			<span class="item" data-tour={item.id === shown[0]?.id ? 'gear-item' : undefined}>
-				<GearTile kind={item.kind} job={item.job} size={36} photo={photos[item.photo] ?? null} />
+				<GearTile
+					plain
+					kind={item.kind}
+					job={item.job}
+					size={36}
+					photo={photos[item.photo] ?? null}
+				/>
 				<span class="words">
 					<span class="name">{item.name}</span>
 					<!-- Tablet and small laptop: Room and Job fold into this line (their columns are wide only). -->
@@ -294,13 +300,7 @@
 	.facts {
 		display: inline-flex;
 		flex-wrap: wrap;
-		gap: 0 var(--s-2);
-	}
-	.facts span + span::before {
-		content: '·';
-		content: '·' / '';
-		margin-right: var(--s-2);
-		color: var(--ink3);
+		gap: 0 var(--s-3);
 	}
 	@media (max-width: 719.98px) {
 		.item {
@@ -308,11 +308,6 @@
 		}
 		.line {
 			display: flex;
-		}
-	}
-	@media (min-width: 1280px) {
-		.name {
-			white-space: nowrap;
 		}
 	}
 </style>

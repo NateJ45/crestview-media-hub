@@ -7,7 +7,7 @@
 	// signal to". "Show the path" lights everything upstream and downstream of the picked box.
 	// "Today / With plans" shows what is installed, or also what is planned and retiring.
 	import { untrack } from 'svelte';
-	import { Button, Field, ListRow } from '#lib/components/ui/index.js';
+	import { Button, Field, ListRow, ViewMenu } from '#lib/components/ui/index.js';
 	import {
 		boxName,
 		cableWords,
@@ -680,24 +680,15 @@
 		{/if}
 	{/if}
 	{#if hasPlans || plans.length}
-		<div class="seg" role="group" aria-label="Which map to show">
-			<Button
-				variant={mode === 'today' ? 'primary' : 'secondary'}
-				size="sm"
-				aria-pressed={mode === 'today'}
-				onclick={() => (mode = 'today')}
-			>
-				Today
-			</Button>
-			<Button
-				variant={mode === 'plans' ? 'primary' : 'secondary'}
-				size="sm"
-				aria-pressed={mode === 'plans'}
-				onclick={() => (mode = 'plans')}
-			>
-				With plans
-			</Button>
-		</div>
+		<ViewMenu
+			label="Show"
+			options={[
+				{ value: 'today', label: 'Today' },
+				{ value: 'plans', label: 'With plans' }
+			]}
+			value={mode}
+			onpick={(v) => (mode = v as typeof mode)}
+		/>
 	{/if}
 	{#if mode === 'plans' && plans.length > 1}
 		<Field
@@ -820,10 +811,6 @@
 		font-weight: var(--w-semi);
 		color: var(--ink2);
 		font-size: var(--t-sm);
-	}
-	.seg {
-		display: flex;
-		gap: var(--s-2);
 	}
 	.tracing {
 		display: flex;

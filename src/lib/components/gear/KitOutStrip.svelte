@@ -23,7 +23,7 @@
 </script>
 
 {#if items.length}
-	<section class="strip" data-tour="kit-out" aria-labelledby="kit-out-h">
+	<section class="strip" class:none={!out.length} data-tour="kit-out" aria-labelledby="kit-out-h">
 		<header>
 			<h2 id="kit-out-h">Kit out</h2>
 			<p>
@@ -35,7 +35,7 @@
 				{#each out as i (i.id)}
 					<li>
 						<a href={gearHref(i.id)}>
-							<GearTile kind={i.kind} job={i.job} size={40} />
+							<GearTile plain kind={i.kind} job={i.job} size={40} />
 							<span class="name">{i.name}</span>
 							<span class="when">{loanWords(loans[i.id], today)}</span>
 						</a>
@@ -55,6 +55,12 @@
 		background: var(--sf);
 		box-shadow: inset 0 0 0 var(--ring-w-1) var(--bd);
 	}
+	/* Nothing out: one quiet line, no card. */
+	.none {
+		padding: 0 var(--s-1);
+		background: none;
+		box-shadow: none;
+	}
 	header {
 		display: flex;
 		flex-wrap: wrap;
@@ -63,8 +69,11 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: var(--t-md);
-		font-weight: var(--w-bold);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		color: var(--ink2);
+		text-transform: uppercase;
+		letter-spacing: var(--track-caps);
 	}
 	header p {
 		margin: 0;

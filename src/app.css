@@ -3230,6 +3230,12 @@ html.js .nojs {
 		display: none !important;
 	}
 }
+/* The reverse: only on paper (a printed sheet's title block, which the screen says another way). */
+@media screen {
+	.print-only {
+		display: none !important;
+	}
+}
 
 /* A search result landed here (components/search/Landed.svelte). */
 .cv-landed {

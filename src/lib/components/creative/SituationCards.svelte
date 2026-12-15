@@ -51,7 +51,7 @@
 
 <section class="sit screen-only" aria-labelledby="fc-sit-h" data-job={job}>
 	<header class="sh">
-		<IconTile sem="card-tricky" hue={job} size="sm" />
+		<IconTile sem="card-tricky" hue={job} size="sm" plain />
 		<h2 id="fc-sit-h">How to shoot it</h2>
 		<span class="note">Tricky situations</span>
 	</header>

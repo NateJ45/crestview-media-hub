@@ -293,18 +293,25 @@
 			{:else if c.key === 'max'}
 				<span class:adm-muted={!p.maxPerMonth}>{p.maxPerMonth || 'Not said'}</span>
 			{:else if c.key === 'marks'}
-				{#each p.marks as m (m.job)}
-					{@const up = nextMark(m.level)}
-					<span class="cluster tight">
-						<span>{m.label}</span>
-						<TrainingChip level={levelOf(m.level)} />
-						{#if data.canEdit && up && data.sheetJobs.includes(m.job)}
-							<Button type="button" size="sm" variant="quiet" onclick={() => markUp(p, m, up)}>
-								Mark {up}<span class="visually-hidden">, {p.rota}, {m.label}</span>
-							</Button>
-						{/if}
-					</span>
-				{/each}
+				<span class="cluster">
+					{#each p.marks as m (m.job)}
+						{@const up = nextMark(m.level)}
+						<span class="cluster">
+							<span>{m.label}</span>
+							<TrainingChip level={levelOf(m.level)} />
+							{#if data.canEdit && up && data.sheetJobs.includes(m.job)}
+								<Button
+									type="button"
+									size="sm"
+									variant="secondary"
+									onclick={() => markUp(p, m, up)}
+								>
+									Mark {up}<span class="visually-hidden">, {p.rota}, {m.label}</span>
+								</Button>
+							{/if}
+						</span>
+					{/each}
+				</span>
 			{/if}
 		{/snippet}
 		{#snippet actions(p: Person)}
@@ -323,7 +330,7 @@
 					Take off<span class="visually-hidden">, {p.rota}, off the Creative rota</span>
 				</Button>
 			{:else if data.canRoster}
-				<Button type="button" variant="quiet" size="sm" onclick={() => putOn(p)}>
+				<Button type="button" variant="secondary" size="sm" onclick={() => putOn(p)}>
 					Add to the rota<span class="visually-hidden">, {p.rota}, the Creative rota</span>
 				</Button>
 			{/if}

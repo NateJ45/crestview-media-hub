@@ -172,7 +172,13 @@
 		{#snippet cell(item, col)}
 			{#if col.key === 'name'}
 				<span class="item">
-					<GearTile kind={item.kind} job={item.job} size={36} photo={photos[item.photo] ?? null} />
+					<GearTile
+						plain
+						kind={item.kind}
+						job={item.job}
+						size={36}
+						photo={photos[item.photo] ?? null}
+					/>
 					<span class="words">
 						<span class="name">{item.name}</span>
 						<span class="sub">
@@ -305,20 +311,15 @@
 	.facts {
 		display: inline-flex;
 		flex-wrap: wrap;
-		gap: 0 var(--s-2);
-	}
-	.facts span + span::before {
-		content: '·';
-		content: '·' / '';
-		margin-right: var(--s-2);
-		color: var(--ink3);
+		gap: 0 var(--s-3);
 	}
 	@media (max-width: 719.98px) {
 		.wide-act {
 			display: none;
 		}
+		/* The archive button sits at the row's end: the words stop short of it. */
 		.item {
-			padding: var(--s-1) 0;
+			padding: var(--s-1) calc(var(--s-10) + var(--s-2)) var(--s-1) 0;
 		}
 		.line {
 			display: flex;

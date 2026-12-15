@@ -16,7 +16,6 @@
 		<PageHeader
 			title="Plan sheet"
 			back={{ href: `/admin/gear/plans/${data.plan.id}`, label: data.plan.name }}
-			lede="One page for a meeting. Print it, or choose Save as PDF in the print window."
 		/>
 	</span>
 	<PlanSheet plan={data.plan} map={data.map} room={data.map.room} printed={data.printed} />

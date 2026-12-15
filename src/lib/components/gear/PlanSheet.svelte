@@ -42,7 +42,9 @@
 			</p>
 		</div>
 		<span class="screen-only">
-			<Button icon="print" onclick={() => window.print()}>Print or save as PDF</Button>
+			<Button icon="print" variant="secondary" onclick={() => window.print()}>
+				Print or save as PDF
+			</Button>
 		</span>
 	</header>
 
@@ -133,9 +135,14 @@
 	}
 	header {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: space-between;
 		align-items: flex-start;
 		gap: var(--s-3);
+	}
+	header > div {
+		flex: 1 1 16rem;
+		min-width: 0;
 	}
 	h1 {
 		margin: 0;

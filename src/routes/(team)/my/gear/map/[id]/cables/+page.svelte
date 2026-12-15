@@ -5,12 +5,11 @@
 	import { page } from '$app/state';
 	import {
 		Button,
-		Chip,
-		ChipRow,
 		DataTable,
 		EmptyState,
 		PageHeader,
-		Toolbar
+		Toolbar,
+		ViewMenu
 	} from '#lib/components/ui/index.js';
 	import CablePrint from '#lib/components/gear/CablePrint.svelte';
 	import GearTabs from '#lib/components/gear/GearTabs.svelte';
@@ -54,21 +53,20 @@
 
 <div class="page-wrap page-col">
 	<span class="screen-only">
-		<PageHeader
-			title={data.map.room}
-			status="Cable schedule"
-			back={{ href: mapHref(data.map.id), label: 'Map' }}
-		/>
+		<PageHeader title={data.map.room} back={{ href: mapHref(data.map.id), label: 'Map' }} />
 		<GearTabs current="cables" mapId={data.map.id} />
 	</span>
 
-	<TitleBlock
-		what="Cable schedule"
-		name={data.map.name}
-		room={data.map.room}
-		printed={data.printed}
-		saved={data.map.updatedAt}
-	/>
+	<!-- The title block is the printed sheet's heading; on screen the page title and tab say the same. -->
+	<div class="print-only">
+		<TitleBlock
+			what="Cable schedule"
+			name={data.map.name}
+			room={data.map.room}
+			printed={data.printed}
+			saved={data.map.updatedAt}
+		/>
+	</div>
 
 	{#if data.rows.length}
 		<div class="screen-only">
@@ -76,22 +74,19 @@
 				{#snippet toolbar()}
 					<Toolbar label="Filter the cables">
 						{#snippet start()}
-							<ChipRow label="Which kind of cable">
-								<Chip
-									label="All"
-									count={data.rows.length}
-									selected={kind === 'all'}
-									onclick={() => (kind = 'all')}
-								/>
-								{#each present as k (k)}
-									<Chip
-										label={LINE_KIND_INFO[k].word}
-										count={data.rows.filter((r) => r.kind === k).length}
-										selected={kind === k}
-										onclick={() => (kind = k)}
-									/>
-								{/each}
-							</ChipRow>
+							<ViewMenu
+								label="Kind"
+								options={[
+									{ value: 'all', label: 'All', count: data.rows.length },
+									...present.map((k) => ({
+										value: k,
+										label: LINE_KIND_INFO[k].word,
+										count: data.rows.filter((r) => r.kind === k).length
+									}))
+								]}
+								value={kind}
+								onpick={(v) => (kind = v as LineKind | 'all')}
+							/>
 						{/snippet}
 						{#snippet trail()}
 							<Button icon="print" variant="secondary" size="sm" onclick={() => window.print()}>

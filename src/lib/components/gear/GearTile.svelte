@@ -8,13 +8,16 @@
 		kind,
 		job,
 		size = 48,
-		photo = null
+		photo = null,
+		plain = false
 	}: {
 		kind: GearKind;
 		job: GearJob | '';
 		size?: number;
 		/** The item's library photo, when it has one: it takes the icon's place. */
 		photo?: GearPhoto | null;
+		/** No job tint: for a row with no job word beside it (the calmer hub). A photo still fills the tile. */
+		plain?: boolean;
 	} = $props();
 </script>
 
@@ -22,8 +25,9 @@
 	class="tile"
 	style:width="{size}px"
 	style:height="{size}px"
-	style:background={job ? `var(--${job}bg)` : 'var(--sf2)'}
-	style:color={job ? `var(--${job})` : 'var(--ink2)'}
+	class:plain={plain && !photo}
+	style:background={plain ? undefined : job ? `var(--${job}bg)` : 'var(--sf2)'}
+	style:color={plain ? undefined : job ? `var(--${job})` : 'var(--ink2)'}
 >
 	{#if photo}
 		<img
@@ -47,6 +51,10 @@
 		justify-content: center;
 		border-radius: var(--r-sm);
 		overflow: hidden;
+	}
+	.plain {
+		background: transparent;
+		color: var(--ink3);
 	}
 	img {
 		width: 100%;

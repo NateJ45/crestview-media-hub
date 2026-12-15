@@ -158,8 +158,16 @@
 		gap: var(--s-3);
 		min-height: 44px;
 	}
+	.plain li > div {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.plain li > form {
+		flex: none;
+	}
 	.muted {
 		color: var(--ink2);
 		font-size: var(--t-sm);
+		white-space: nowrap;
 	}
 </style>

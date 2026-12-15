@@ -158,7 +158,7 @@
 	   tile with the version in its corner, then the title, comments and day, then the state chip. */
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
 		gap: var(--gutter);
 		margin: 0;
 		padding: 0;

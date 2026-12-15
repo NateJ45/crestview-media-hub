@@ -60,7 +60,8 @@
 								type="submit"
 								name="revision"
 								value={String(r.id)}
-								variant="quiet"
+								variant="secondary"
+								size="sm"
 								disabled={busy}
 							>
 								Bring this back

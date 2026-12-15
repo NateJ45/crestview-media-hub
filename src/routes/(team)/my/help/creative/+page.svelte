@@ -36,12 +36,14 @@
 		<ul class="ui-list">
 			<ListRow
 				sem="shoots"
+				plainTile
 				title="{jobName('photo')} field card"
 				meta="Settings and quick fixes"
 				href="/my/shoots/card/photo"
 			/>
 			<ListRow
 				sem="shoots"
+				plainTile
 				title="{jobName('video')} field card"
 				meta="Settings and quick fixes"
 				href="/my/shoots/card/video"

@@ -250,8 +250,9 @@
 		display: inline-flex;
 		gap: var(--s-2);
 	}
+	/* In line with the check rows above it (they are padded --s-4). */
 	.add {
-		padding: var(--s-3);
+		padding: var(--s-3) var(--s-4) var(--s-4);
 	}
 	.parts {
 		display: grid;

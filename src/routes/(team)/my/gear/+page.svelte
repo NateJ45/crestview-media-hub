@@ -20,7 +20,9 @@
 	>
 		{#snippet actions()}
 			{#if data.av}
-				<Button data-tour="gear-wrong" href="/my/help" icon="alert">Something's wrong</Button>
+				<Button data-tour="gear-wrong" href="/my/help" icon="alert" variant="secondary">
+					Something's wrong
+				</Button>
 			{/if}
 		{/snippet}
 	</PageHeader>

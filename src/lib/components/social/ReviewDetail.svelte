@@ -8,6 +8,7 @@
 	// 0:12"). A comment's time is a chip that jumps the video there. Comments are plain text.
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import ReviewPlayer from '#lib/components/social/ReviewPlayer.svelte';
 	import SocialTabs from '#lib/components/social/SocialTabs.svelte';
@@ -22,7 +23,8 @@
 		Field,
 		PageHeader,
 		Sheet,
-		StatusChip
+		StatusChip,
+		ViewMenu
 	} from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
 	import { shortDay } from '#lib/search/dates.js';
@@ -196,7 +198,7 @@
 <div class="page-wrap">
 	<PageHeader
 		title={data.review.title}
-		lede={data.review.note || 'Watch it through, and comment on the moment you mean.'}
+		lede={data.review.note || undefined}
 		{status}
 		back={{ href: '/my/social/reviews', label: 'All reviews' }}
 		menu={[
@@ -226,16 +228,15 @@
 
 	<div class="strip">
 		<nav aria-label="Versions">
-			<ChipRow kind="views" label="Versions">
-				{#each data.review.versions as v (v.id)}
-					<Chip
-						href="?v={v.n}"
-						label={`Version ${v.n} · ${DECISION_CHIP[v.decision]}`}
-						selected={v.id === data.version.id}
-						replace
-					/>
-				{/each}
-			</ChipRow>
+			<ViewMenu
+				label="Version"
+				options={data.review.versions.map((v) => ({
+					value: String(v.n),
+					label: `Version ${v.n} · ${DECISION_CHIP[v.decision]}`
+				}))}
+				value={String(data.version.n)}
+				onpick={(v) => goto(`?v=${v}`, { replaceState: true })}
+			/>
 		</nav>
 		{#if data.canApprove && data.isLatest}
 			<form
@@ -732,7 +733,13 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--s-1);
-		margin-left: calc(var(--s-8));
+		/* The words of the first button line up with the comment text above it. */
+		margin-left: calc(var(--s-8) - var(--s-3));
+	}
+	@media (max-width: 479.98px) {
+		.acts-row {
+			margin-left: calc(var(--s-3) * -1);
+		}
 	}
 	.acts-row form,
 	.reply form {
