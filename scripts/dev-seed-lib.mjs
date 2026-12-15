@@ -663,6 +663,18 @@ export function seedSql(now = new Date()) {
 		`INSERT INTO role_grants (subject, kind, role, granted_by, granted_at, name) SELECT 'jordan@example.com', 'email', 'youthCreator', ${q(SEED_NAME)}, ${at}, 'Jordan' WHERE NOT EXISTS (SELECT 1 FROM role_grants WHERE kind = 'email' AND subject = 'jordan@example.com' AND role = 'youthCreator' AND revoked_at IS NULL);`,
 		`INSERT INTO role_grants (subject, kind, role, granted_by, granted_at, name) SELECT 'pat@example.com', 'email', 'youthApprover', ${q(SEED_NAME)}, ${at}, 'Pat' WHERE NOT EXISTS (SELECT 1 FROM role_grants WHERE kind = 'email' AND subject = 'pat@example.com' AND role = 'youthApprover' AND revoked_at IS NULL);`
 	);
+	// Sign-in personas shaped like the live data (2026-12-15 access check, src/lib/server/access-live-shapes.spec.ts):
+	// an AV-only leader (Morgan: an av_leaders row, which is Setup C10, plus its team_members copy
+	// exactly as addLeader writes both), someone in AV and Creative (Casey: Roster person plus a stored
+	// Creative member row) and a guest editor (a grant, no team, off the rota). Sign in as them with
+	// `node scripts/dev-session.mjs morgan@example.com` and so on. A placeholder person added to the
+	// fixture any other way (say, an av:lead team row) is a different shape from the live one.
+	out.push(
+		`INSERT OR IGNORE INTO av_leaders (rota, changed_at, changed_by) VALUES ('Morgan', ${at}, 'hub');`,
+		`INSERT INTO team_members (subject, kind, team, level, source, granted_by, granted_at) SELECT 'morgan', 'rota', 'av', 'lead', 'grant', ${q(SEED_NAME)}, ${at} WHERE NOT EXISTS (SELECT 1 FROM team_members WHERE kind = 'rota' AND subject = 'morgan' AND team = 'av' AND revoked_at IS NULL);`,
+		`INSERT INTO team_members (subject, kind, team, level, source, granted_by, granted_at) SELECT 'casey', 'rota', 'creative', 'member', 'grant', ${q(SEED_NAME)}, ${at} WHERE NOT EXISTS (SELECT 1 FROM team_members WHERE kind = 'rota' AND subject = 'casey' AND team = 'creative' AND revoked_at IS NULL);`,
+		`INSERT INTO role_grants (subject, kind, role, granted_by, granted_at, name) SELECT 'editor.sam@example.com', 'email', 'editor', ${q(SEED_NAME)}, ${at}, 'Sam Editor' WHERE NOT EXISTS (SELECT 1 FROM role_grants WHERE kind = 'email' AND subject = 'editor.sam@example.com' AND role = 'editor' AND revoked_at IS NULL);`
+	);
 	// The worship band desk (docs/REFERENCE.md "Worship band rota"; hub setting `bandRota` is on above).
 	// Sam and Jordan join the band with a skill each, and the next Sunday's Contemporary band service
 	// gets two filled seats. The service comes from the Sheet mirror (the fixture sync owns it), so
