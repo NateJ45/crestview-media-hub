@@ -17,7 +17,6 @@ import {
 	runAddService,
 	runRetireService,
 	runServiceType,
-	newCounts,
 	runSetupEdit,
 	typeCounts,
 	type RosterDeps,
@@ -183,20 +182,32 @@ function serviceTypeSheet(deps: (rota: string) => RosterDeps) {
 	};
 }
 
-/** A new service: any leader, with each counted team's capability, like the numbers themselves. */
-function addServiceSheet(deps: (rota: string) => RosterDeps) {
+/**
+ * A sheet that sets a new date's numbers (a new service, a special): any leader, with the
+ * capability of each team whose jobs the form numbers. The team is the job's own, never the
+ * field's word for it.
+ */
+function countedSheet(run: Run, deps: (rota: string) => RosterDeps) {
 	return async ({ request, locals, url }: ActionEvent) => {
 		const { rota } = requireCan(locals, 'services.edit', url);
 		const form = await request.formData();
-		const jobs = Object.keys(newCounts(form));
-		for (const team of ['av', 'creative'] as const) {
-			const counted = jobs.some((j) => form.has(`need_${team}_${j}`));
-			if (counted && !can(locals.roles, `jobs.${team}`)) {
-				const who = team === 'av' ? 'AV' : 'Creative';
-				return fail(403, { message: `${who} leaders change these.`, field: undefined });
+		const numbered = [...form.keys()].flatMap(
+			(k) => /^need_(?:av|creative)_(.+)$/.exec(k)?.[1] ?? []
+		);
+		const d = deps(rota);
+		if (numbered.length) {
+			const { results } = await d.db
+				.prepare(`SELECT key, team FROM jobs`)
+				.all<{ key: string; team: string }>();
+			for (const team of ['av', 'creative'] as const) {
+				const counted = results.some((j) => j.team === team && numbered.includes(j.key));
+				if (counted && !can(locals.roles, `jobs.${team}`)) {
+					const who = team === 'av' ? 'AV' : 'Creative';
+					return fail(403, { message: `${who} leaders change these.`, field: undefined });
+				}
 			}
 		}
-		const outcome = await runAddService(form, rota, deps(rota));
+		const outcome = await run(form, rota, d);
 		if (!outcome.ok) {
 			const { status, ...data } = outcome;
 			return fail(status, data);
@@ -208,9 +219,9 @@ function addServiceSheet(deps: (rota: string) => RosterDeps) {
 export const setupActions = (deps: (rota: string) => RosterDeps) => ({
 	setup: make('setup.edit', runSetupEdit, deps),
 	// Shared by every team (docs/FLEXIBLE-SERVICES-PLAN.md decision 3): any leader.
-	special: make('services.edit', runAddSpecial, deps),
+	special: countedSheet(runAddSpecial, deps),
 	service: serviceTypeSheet(deps),
-	addService: addServiceSheet(deps),
+	addService: countedSheet(runAddService, deps),
 	serviceState: make('services.edit', runRetireService, deps),
 	place: make('services.edit', runPlace, deps)
 });

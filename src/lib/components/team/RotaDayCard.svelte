@@ -51,10 +51,16 @@
 			}))
 			.filter((g) => g.jobs.length)
 	);
+	// A special with jobs at one service only is its own service, not the one it started from.
+	const oneOff = $derived(
+		day.special && groups.filter((g) => g.service !== 'Both services').length <= 1
+	);
 	const mine = $derived(
 		day.jobs
 			.filter((j) => j.mine)
-			.map((j) => (j.service === 'Both services' ? j.job : `${j.job}, ${serviceName(j.service)}`))
+			.map((j) =>
+				oneOff || j.service === 'Both services' ? j.job : `${j.job}, ${serviceName(j.service)}`
+			)
 			.join(' and ')
 	);
 </script>
@@ -86,7 +92,7 @@
 	<div class="services">
 		{#each groups as g (g.service)}
 			<section>
-				<h4 class="fine">{serviceName(g.service)}</h4>
+				{#if !oneOff}<h4 class="fine">{serviceName(g.service)}</h4>{/if}
 				<ul class="pa-list rows">
 					{#each g.jobs as j (j.key)}
 						<li class:mine={j.mine}>

@@ -343,6 +343,16 @@ export async function runServiceType(
 	return { ok: true, message: `Saved ${name}.` };
 }
 
+/** A special's numbers as sent, zeros kept; undefined when the form carries none. */
+function specialCounts(form: FormData): Record<string, number> | undefined {
+	const counts: Record<string, number> = {};
+	for (const [field, value] of form.entries()) {
+		const m = /^need_(?:av|creative)_(.+)$/.exec(field);
+		if (m) counts[m[1]] = Number(value);
+	}
+	return Object.keys(counts).length ? counts : undefined;
+}
+
 /** The job numbers of a new service's form: `need_<team>_<job>`, zeros left out. */
 export function newCounts(form: FormData): Record<string, number> {
 	const counts: Record<string, number> = {};
@@ -463,7 +473,10 @@ export async function runJob(form: FormData, by: string, deps: RosterDeps): Prom
 	return { ok: true, message: done };
 }
 
-/** "Add a special service": a day, a name, times; `type` is the service type whose jobs open. */
+/**
+ * "Add a special service": a day, a name, times; `type` is the service type it starts from, and
+ * `need_<team>_<job>` its own numbers (zeros kept: they take a job off).
+ */
 export async function runAddSpecial(
 	form: FormData,
 	by: string,
@@ -481,6 +494,7 @@ export async function runAddSpecial(
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return bad('Pick the day.', 'date');
 	if (name.length < 2) return bad('Add a name for the service.', 'name');
 	if (name.length > 40 || times.length > 80) return bad('That is too long.', 'name');
+	const counts = specialCounts(form);
 	const r = await send(
 		deps,
 		by,
@@ -491,10 +505,11 @@ export async function runAddSpecial(
 			name,
 			...(times ? { times } : {}),
 			type,
+			...(counts ? { counts } : {}),
 			...(place ? { place } : {}),
 			...(placeOther ? { placeOther } : {})
 		},
-		{ date, name, times, type, ...(picked ? { place: placeOther || place } : {}) },
+		{ date, name, times, type, counts, ...(picked ? { place: placeOther || place } : {}) },
 		'Special service',
 		'name'
 	);

@@ -157,6 +157,10 @@
 					.filter((g) => g.jobs.length)
 			: []
 	);
+	// A special with jobs at one service only is its own service, not the one it started from.
+	const oneOff = $derived(
+		!!day?.special && groups.filter((g) => g.service !== 'Both services').length <= 1
+	);
 	const myJobs = $derived(day ? day.jobs.filter((j) => j.mine) : []);
 	const myExtras = $derived(
 		day ? [day.standby === me && 'Standby', day.learning === me && 'Learning'].filter(Boolean) : []
@@ -386,7 +390,7 @@
 							{#each myJobs as j (j.key)}
 								<li class="jrow">
 									<JobCell job={j.tone as Job} name={j.job} href={jobHref(j.tone)} />
-									<span class="svc">{serviceName(j.service)}</span>
+									{#if !oneOff}<span class="svc">{serviceName(j.service)}</span>{/if}
 								</li>
 							{/each}
 							{#each myExtras as x (x)}
@@ -397,7 +401,7 @@
 				{/if}
 
 				{#each groups as g (g.service)}
-					<h3 class="gh">{serviceName(g.service)}</h3>
+					{#if !oneOff}<h3 class="gh">{serviceName(g.service)}</h3>{/if}
 					<ul class="ui-list">
 						{#each g.jobs as j (j.key)}
 							<li class="jrow">
