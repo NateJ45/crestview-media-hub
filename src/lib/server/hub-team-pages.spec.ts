@@ -1,0 +1,331 @@
+// What a leader of a team added in the hub reaches on the leader pages (docs/TEAMS-AS-DATA-AUDIT.md
+// "What a hub-added team can and cannot do today"). Made-up team `xyz`, placeholder people. Every page
+// `/admin/all` lists for them is opened here through its real load, and holds xyz's things only; a
+// write that names another team's row is refused; everyone else sees what they saw.
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { isHttpError, isRedirect } from '@sveltejs/kit';
+import { CAPABILITY_NAMES, can, type AnyRole } from '#lib/capabilities.js';
+import { adminIndex, adminPages, mayOpenPage } from '#lib/admin-nav.js';
+import { setTeamFeatures } from '#lib/team-features.js';
+import { setTeamNames } from '#lib/team-names.js';
+import { reachesAll, teamReach } from '#lib/team-reach.js';
+import { mayEditEvent } from '#lib/events.js';
+import { setCatalog } from '#lib/catalog.js';
+import { memoryD1 } from './d1-sqlite.testutil';
+import { seedRota } from './rota-seed.testutil';
+import { createTeam } from './teams-manage';
+import { loadTeamFeatures, loadTeamNames } from './teams-db';
+import { addTeamMember } from './team-members';
+import { createAnnouncement } from './announcements';
+import { getEvent, listEvents, saveEvent } from './events';
+import { loadCatalog } from './catalog';
+
+const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
+(globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
+	env
+};
+const routes = {
+	'/admin/setup': await import('../../routes/(admin)/admin/setup/+page.server.js'),
+	'/admin/setup/jobs': await import('../../routes/(admin)/admin/setup/jobs/+page.server.js'),
+	'/admin/content': await import('../../routes/(admin)/admin/content/+layout.server.js'),
+	'/admin/events': await import('../../routes/(admin)/admin/events/+page.server.js'),
+	'/admin/news': await import('../../routes/(admin)/admin/news/+page.server.js'),
+	'/admin/people/team': await import('../../routes/(admin)/admin/people/team/+page.server.js')
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+} as Record<string, any>;
+const newsItem = await import('../../routes/(admin)/admin/news/[slug]/+page.server.js');
+
+const LEAD = ['guest', 'xyz:lead'] as AnyRole[];
+const ON_ROTA = ['volunteer', 'av:member', 'xyz:lead'] as AnyRole[];
+const AV = ['volunteer', 'coordinator', 'av:member'] as AnyRole[];
+const ADMIN = ['volunteer', 'admin'] as AnyRole[];
+const CREATIVE = ['volunteer', 'creative:lead'] as AnyRole[];
+
+const locals = (roles: AnyRole[]) =>
+	({
+		user: { id: 'u1', email: 'sam@example.com', name: 'Sam' },
+		rota: 'Sam',
+		role: roles[0] === 'guest' ? 'guest' : roles.includes('admin') ? 'admin' : 'volunteer',
+		roles,
+		shared: false,
+		onRota: roles[0] !== 'guest'
+	}) as unknown as App.Locals;
+
+const at = (path: string) => new URL(`https://hub.example${path}`);
+const load = (path: string, roles: AnyRole[]) =>
+	routes[path].load({
+		locals: locals(roles),
+		url: at(path),
+		params: {},
+		depends: () => {},
+		parent: async () => ({})
+	});
+const post = (
+	path: string,
+	action: string,
+	roles: AnyRole[],
+	body: Record<string, string>,
+	q = ''
+) =>
+	routes[path].actions[action]({
+		locals: locals(roles),
+		url: at(`${path}?/${action}${q}`),
+		params: {},
+		request: new Request(at(path), { method: 'POST', body: new URLSearchParams(body) })
+	});
+/** The status of a refusal, thrown (error, redirect) or returned (fail). */
+async function statusOf(run: () => unknown): Promise<number> {
+	try {
+		const r = (await run()) as { status?: number } | undefined;
+		return r?.status ?? 200;
+	} catch (e) {
+		if (isHttpError(e) || isRedirect(e)) return e.status;
+		throw e;
+	}
+}
+
+const event = (team: string, title: string) => ({
+	team,
+	title,
+	date: '2027-03-03',
+	start: '19:00',
+	endTime: null,
+	place: '',
+	notes: '',
+	roles: [{ id: '', name: 'Door', needs: 1, jobKey: null }]
+});
+
+let ids: Record<string, string>;
+beforeEach(async () => {
+	env.DB = memoryD1();
+	await seedRota(env.DB);
+	await createTeam(env.DB, 'Pat', ['admin'], { key: 'xyz', name: 'Welcome' });
+	await loadTeamNames(env.DB);
+	await loadTeamFeatures(env.DB);
+	// The events table still refuses a fifth team; its rows are put in here the way they will be held.
+	await env.DB.prepare(`PRAGMA ignore_check_constraints = ON`).run();
+	ids = {};
+	for (const t of ['av', 'creative', 'worship', 'youth', 'xyz']) {
+		const r = await saveEvent(env.DB, null, event(t, `${t} evening`), 'Pat');
+		if (!r.ok) throw new Error(r.problem);
+		ids[t] = r.event.id;
+	}
+	await env.DB.prepare(
+		`INSERT INTO jobs (key, team, name, sort, hue, icon, arrive_minutes, changed_at, changed_by)
+		 SELECT 'xyzDoor', 'xyz', 'Door', 900, hue, icon, arrive_minutes, changed_at, changed_by FROM jobs WHERE key = 'sound'`
+	).run();
+	await env.DB.prepare(`PRAGMA ignore_check_constraints = OFF`).run();
+	await loadCatalog(env.DB);
+	await addTeamMember(
+		env.DB,
+		{ subject: 'Pat', kind: 'rota', team: 'xyz', level: 'member' },
+		'Pat'
+	);
+	await createAnnouncement(env.DB, 'For everyone', 'Pat');
+	await createAnnouncement(env.DB, 'For Creative', 'Pat', new Date(), 'creative');
+});
+afterEach(() => {
+	setTeamNames(null);
+	setTeamFeatures(null);
+	setCatalog(null);
+});
+
+describe('teamReach', () => {
+	it('is "all" for everyone who held the capability before teams were data, whatever they also lead', () => {
+		const shapes: AnyRole[][] = [
+			['guest'],
+			['volunteer'],
+			AV,
+			ADMIN,
+			CREATIVE,
+			['guest', 'worship:lead'],
+			['guest', 'worship:member'],
+			['guest', 'youth:lead'],
+			['guest', 'editor'],
+			['guest', 'viewer'],
+			['guest', 'pastor']
+		];
+		for (const roles of shapes)
+			for (const c of CAPABILITY_NAMES) {
+				expect(teamReach(roles, c), `${roles} ${c}`).toEqual(can(roles, c) ? 'all' : []);
+				if (can(roles, c)) expect(reachesAll([...roles, 'xyz:lead'], c)).toBe(true);
+			}
+	});
+
+	it('is the team alone for its leader, and nothing without the capability', () => {
+		for (const roles of [LEAD, ON_ROTA]) {
+			expect(teamReach(roles, 'services.read')).toEqual(['xyz']);
+			expect(teamReach(roles, 'content.list')).toEqual(['xyz']);
+			expect(teamReach(roles, 'rota.edit')).toEqual([]);
+		}
+		expect(teamReach(['guest', 'xyz:member'], 'services.read')).toEqual([]);
+		expect(teamReach(null, 'services.read')).toEqual([]);
+	});
+});
+
+describe('every page a hub-added team leader can open', () => {
+	it('is one this file opens', () => {
+		const open = adminPages.filter((p) => mayOpenPage(p, LEAD)).map((p) => p.href);
+		const listed = adminIndex(LEAD, {}).flatMap((g) => g.rows.map((r) => r.href));
+		expect(open.sort()).toEqual(
+			['/admin/all', ...Object.keys(routes).filter((r) => r !== '/admin/setup')].sort()
+		);
+		expect(listed.sort()).toEqual(open.filter((h) => h !== '/admin/all').sort());
+		// Rota setup itself stays where it was for the leaders who had it.
+		const setup = adminPages.find((p) => p.href === '/admin/setup')!;
+		for (const roles of [AV, ADMIN, CREATIVE, ['guest', 'worship:lead'] as AnyRole[]])
+			expect(mayOpenPage(setup, roles), String(roles)).toBe(true);
+	});
+
+	it.each([
+		['off the rota', LEAD],
+		['on the rota', ON_ROTA]
+	])('holds only their own team: %s', async (_, roles) => {
+		expect(await statusOf(() => load('/admin/setup', roles))).toBe(303);
+
+		const jobs = await load('/admin/setup/jobs', roles);
+		expect(jobs).toEqual({
+			own: [{ team: 'xyz', name: 'Welcome', jobs: [{ key: 'xyzDoor', name: 'Door' }] }],
+			marks: {},
+			upcoming: {},
+			people: [],
+			mine: { av: false, creative: false, worship: false }
+		});
+
+		const events = await load('/admin/events', roles);
+		expect(events.teams).toEqual(['xyz']);
+		expect(events.events.map((e: { id: string }) => e.id)).toEqual([ids.xyz]);
+		expect(events.specials).toEqual([]);
+		expect(events.shoots).toEqual([]);
+		expect(Object.keys(events.picks)).toEqual(['xyz']);
+
+		const news = await load('/admin/news', roles);
+		expect(news).toEqual({ canStart: false, items: [], archived: [] });
+
+		const content = await load('/admin/content', roles);
+		expect(
+			content.contentGroups.flatMap((g: { rows: { id: string; by: unknown }[] }) =>
+				g.rows.map((r) => [r.id, r.by])
+			)
+		).toEqual([['news', null]]);
+
+		const team = await load('/admin/people/team', roles);
+		expect(team.teams).toEqual(['xyz']);
+		expect(
+			team.teamRows.flatMap((r: { teams: { team: string }[] }) => r.teams.map((t) => t.team))
+		).toEqual(['xyz']);
+	});
+});
+
+describe('a write that names another team', () => {
+	it.each(['av', 'creative', 'worship', 'youth'])('is refused on an event of %s', async (t) => {
+		const q = `&id=${ids[t]}`;
+		const before = await getEvent(env.DB, ids[t]);
+		const role = before!.roles[0].id;
+		const f = { team: t, title: 'Changed', date: '2027-03-04', start: '10:00' };
+		expect(await statusOf(() => post('/admin/events', 'save', LEAD, f, q))).toBe(404);
+		expect(
+			await statusOf(() => post('/admin/events', 'status', LEAD, {}, `${q}&to=archived`))
+		).toBe(404);
+		expect(await statusOf(() => post('/admin/events', 'publish', LEAD, {}, q))).toBe(404);
+		expect(
+			await statusOf(() => post('/admin/events', 'copy', LEAD, { date: '2027-05-05' }, q))
+		).toBe(404);
+		expect(await statusOf(() => post('/admin/events', 'assign', LEAD, { role }, q))).toBe(404);
+		expect(await statusOf(() => post('/admin/events', 'unassign', LEAD, { place: 'x' }, q))).toBe(
+			404
+		);
+		expect(await getEvent(env.DB, ids[t])).toEqual(before);
+		expect(mayEditEvent(LEAD, t)).toBe(false);
+	});
+
+	it('is refused on every service, place, special and date in Rota setup', async () => {
+		const actions = Object.keys(routes['/admin/setup'].actions);
+		expect(actions.length).toBeGreaterThan(8);
+		for (const a of actions)
+			for (const roles of [LEAD, ON_ROTA])
+				expect(await statusOf(() => post('/admin/setup', a, roles, {})), a).toBe(403);
+	});
+
+	it('is refused on another team’s job', async () => {
+		for (const team of ['av', 'creative', 'worship'])
+			for (const a of ['job', 'marks'])
+				expect(
+					await statusOf(() =>
+						post('/admin/setup/jobs', a, LEAD, { team, op: 'retire', key: 'sound', job: 'sound' })
+					)
+				).toBe(403);
+	});
+
+	it('is refused on news: none is started for everyone, and no item opens', async () => {
+		const n = async () =>
+			(await env.DB.prepare(`SELECT count(*) AS n FROM documents`).first<{ n: number }>())!.n;
+		const before = await n();
+		expect(await statusOf(() => post('/admin/news', 'start', LEAD, { title: 'Hello' }))).toBe(403);
+		expect(await n()).toBe(before);
+		const { results } = await env.DB.prepare(
+			`SELECT slug FROM documents WHERE kind = 'announcement'`
+		).all<{ slug: string }>();
+		expect(results).toHaveLength(2);
+		for (const r of results)
+			expect(
+				await statusOf(() =>
+					newsItem.load({
+						params: { slug: r.slug },
+						locals: locals(LEAD),
+						url: at(`/admin/news/${r.slug}`)
+					} as never)
+				)
+			).toBe(403);
+	});
+
+	it('is refused when adding to another team', async () => {
+		for (const team of ['av', 'creative', 'worship', 'youth'])
+			expect(
+				await statusOf(() =>
+					post('/admin/people/team', 'teamAdd', LEAD, {
+						name: 'Jordan',
+						email: 'jordan@example.com',
+						team,
+						level: 'member'
+					})
+				)
+			).toBe(403);
+	});
+
+	it('an event of their own is refused in words, never a crash, until the table can hold it', async () => {
+		const f = { team: 'xyz', title: 'Tea', date: '2027-03-04', start: '10:00' };
+		const n = (await listEvents(env.DB)).length;
+		expect(await statusOf(() => post('/admin/events', 'save', LEAD, f))).toBe(400);
+		expect((await listEvents(env.DB)).length).toBe(n);
+	});
+});
+
+describe('everyone else sees what they saw', () => {
+	it.each([
+		['an AV leader', AV],
+		['an admin', ADMIN],
+		['the Creative leader', CREATIVE],
+		['an AV leader who also leads the hub-added team', [...AV, 'xyz:lead'] as AnyRole[]]
+	])('%s', async (_, roles) => {
+		const setup = await load('/admin/setup', roles);
+		expect(setup.setup).not.toBeNull();
+		expect(setup.canShare).toBe(true);
+
+		const jobs = await load('/admin/setup/jobs', roles);
+		expect(jobs.own).toBeNull();
+		expect(jobs.people.length).toBeGreaterThan(0);
+
+		const events = await load('/admin/events', roles);
+		expect(events.events.map((e: { team: string }) => e.team)).toEqual(
+			expect.arrayContaining(['av', 'creative', 'worship'])
+		);
+
+		expect((await load('/admin/news', roles)).canStart).toBe(true);
+		const rows = (await load('/admin/content', roles)).contentGroups.flatMap(
+			(g: { rows: { id: string; by: string | null }[] }) => g.rows
+		);
+		expect(rows.length).toBeGreaterThan(1);
+		expect(rows.find((r: { id: string }) => r.id === 'news').by).toBe('Pat');
+	});
+});

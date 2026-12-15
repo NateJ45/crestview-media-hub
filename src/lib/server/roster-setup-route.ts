@@ -7,7 +7,7 @@ import { slotTeam } from '#lib/rota-teams.js';
 import { byDesk } from '#lib/team-pick.js';
 import { audit } from './db.js';
 import { callAction } from './sheet.js';
-import { requireCan } from './guards.js';
+import { requireCan, requireShared } from './guards.js';
 import { openFutureJobs } from './leaving.js';
 import {
 	runAddPerson,
@@ -187,7 +187,7 @@ export const jobActions = (deps: (rota: string) => RosterDeps) => ({
  */
 function serviceTypeSheet(deps: (rota: string) => RosterDeps) {
 	return async ({ request, locals, url }: ActionEvent) => {
-		const { rota } = requireCan(locals, 'services.edit', url);
+		const { rota } = requireShared(locals, 'services.edit', url);
 		const form = await request.formData();
 		for (const team of ['av', 'creative'] as const) {
 			const changed = Object.keys(typeCounts(form, team).counts).length;
@@ -215,7 +215,7 @@ function serviceTypeSheet(deps: (rota: string) => RosterDeps) {
  */
 function countedSheet(run: Run, deps: (rota: string) => RosterDeps) {
 	return async ({ request, locals, url }: ActionEvent) => {
-		const { rota } = requireCan(locals, 'services.edit', url);
+		const { rota } = requireShared(locals, 'services.edit', url);
 		const form = await request.formData();
 		const numbered = [...form.keys()].flatMap(
 			(k) => /^need_(?:av|creative)_(.+)$/.exec(k)?.[1] ?? []
@@ -245,7 +245,7 @@ function countedSheet(run: Run, deps: (rota: string) => RosterDeps) {
 /** "Put back" on one date: any leader, for the teams whose numbers they keep. */
 function putBackRow(deps: (rota: string) => RosterDeps) {
 	return async ({ request, locals, url }: ActionEvent) => {
-		const { rota } = requireCan(locals, 'services.edit', url);
+		const { rota } = requireShared(locals, 'services.edit', url);
 		const teams = (['av', 'creative', 'worship'] as const).filter((t) =>
 			can(locals.roles, 'jobs.manage', t)
 		);
@@ -258,16 +258,25 @@ function putBackRow(deps: (rota: string) => RosterDeps) {
 	};
 }
 
+/** An action on something every team shares: never a leader of a hub-added team only (team-reach.ts). */
+function shared(run: Run, deps: (rota: string) => RosterDeps) {
+	const act = make('services.edit', run, deps);
+	return async (event: ActionEvent) => {
+		requireShared(event.locals, 'services.edit', event.url);
+		return act(event);
+	};
+}
+
 export const setupActions = (deps: (rota: string) => RosterDeps) => ({
 	setup: make('setup.edit', runSetupEdit, deps),
 	// Shared by every team (docs/FLEXIBLE-SERVICES-PLAN.md decision 3): any leader.
 	special: countedSheet(runAddSpecial, deps),
 	service: serviceTypeSheet(deps),
 	addService: countedSheet(runAddService, deps),
-	serviceState: make('services.edit', runRetireService, deps),
+	serviceState: shared(runRetireService, deps),
 	putBack: putBackRow(deps),
 	specialBand: make('jobs.manage', runSpecialBand, deps, 'worship'),
-	repeatStop: make('services.edit', runStopRepeat, deps),
-	specialOff: make('services.edit', runSpecialOff, deps),
-	place: make('services.edit', runPlace, deps)
+	repeatStop: shared(runStopRepeat, deps),
+	specialOff: shared(runSpecialOff, deps),
+	place: shared(runPlace, deps)
 });

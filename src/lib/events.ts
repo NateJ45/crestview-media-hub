@@ -16,6 +16,7 @@ import {
 	type TeamId
 } from '#lib/teams.js';
 import { validDate } from '#lib/shoots.js';
+import { reachesAll } from '#lib/team-reach.js';
 // Lower-case am and pm, as the rail, My Sundays and Meetings write times.
 import { clockWords } from '#lib/meetings.js';
 
@@ -134,10 +135,11 @@ export const onTeams = (e: Shared, teams: readonly TeamId[]): boolean =>
 
 /**
  * May these roles open an event among the leaders' events and change its shared parts? Any leader
- * who manages events; a Youth social event only its own.
+ * who manages events; a Youth social event only its own. A leader of a team added in the hub: their
+ * own team's events only (`teamReach`).
  */
 export function mayEditEvent(roles: readonly AnyRole[], home: TeamId): boolean {
-	return mayManageEvent(roles, home) || (home !== 'youth' && can(roles, 'events.manage'));
+	return mayManageEvent(roles, home) || (home !== 'youth' && reachesAll(roles, 'events.manage'));
 }
 
 // ---------- counts and views ----------

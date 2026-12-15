@@ -2,6 +2,7 @@
 // (the page's own load checks the same capability).
 import { SHELVED_ADMIN } from '#lib/sunday-shelf.js';
 import { byDesk } from '#lib/team-pick.js';
+import { reachesAll } from '#lib/team-reach.js';
 import {
 	can,
 	leadTeamsOf,
@@ -27,6 +28,12 @@ export interface AdminPage {
 	 * hub-wide page (Content, Roles, Insights), on every desk, checked with no team.
 	 */
 	teams?: LeaderTeam[];
+	/**
+	 * The page holds only things every team shares (the services, the places). A leader whose capability
+	 * comes from a team added in the hub has nothing of their own here, so it is not theirs to open
+	 * (`teamReach`, team-reach.ts); the page's load says the same.
+	 */
+	shared?: true;
 }
 
 export type AdminIcon =
@@ -295,6 +302,7 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/setup',
 		cap: 'services.read',
+		shared: true,
 		icon: 'clock',
 		label: 'Rota setup',
 		title: 'Rota setup',
@@ -749,10 +757,11 @@ function deskScope(
 
 /** May open this page on this desk (its capability, for the desk's team). */
 export function mayOpenPage(
-	p: Pick<AdminPage, 'cap' | 'teams'>,
+	p: Pick<AdminPage, 'cap' | 'teams' | 'shared'>,
 	roles: Parameters<typeof can>[0],
 	desk?: LeaderTeam
 ): boolean {
+	if (p.shared && !reachesAll(roles, p.cap)) return false;
 	// A page on two desks (the one Enquiries board) with no desk known opens for a lead of either.
 	if (!desk && p.teams && p.teams.length > 1) return p.teams.some((t) => can(roles, p.cap, t));
 	const scope = deskScope(p.teams, desk);
