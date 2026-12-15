@@ -9,6 +9,7 @@
 	import ListRow from '#lib/components/ui/ListRow.svelte';
 	import { semKeyForPath } from '#lib/semantics.js';
 	import { WORKSPACE_LABELS } from '#lib/team-focus.js';
+	import CoordinatorWeekCard from '#lib/components/tours/CoordinatorWeekCard.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
@@ -39,9 +40,14 @@
 
 <AdminHeader
 	status="{total} {total === 1 ? 'page' : 'pages'} you can open"
-	back={{ href: '/admin', label: 'Today' }}
+	back={{ href: '/admin', label: 'Needs you' }}
 	hideTabs
 />
+
+<!-- Moved here from the Needs you page (calmer hub step 3): the first-week steps for a new leader. -->
+{#if data.week}
+	<CoordinatorWeekCard week={data.week} />
+{/if}
 
 <FilterBar
 	label="Find a leader page"

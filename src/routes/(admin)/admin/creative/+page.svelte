@@ -51,6 +51,8 @@
 		canEdit={data.canEdit}
 		canApprove={data.canApprove}
 		inTurn={data.inTurn}
+		snoozes={data.snoozes}
+		today={data.today}
 		{now}
 	/>
 </div>

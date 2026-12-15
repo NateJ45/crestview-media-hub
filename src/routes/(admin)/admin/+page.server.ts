@@ -2,11 +2,8 @@ import { env } from 'cloudflare:workers';
 import { fail, redirect } from '@sveltejs/kit';
 import { can, mayLead } from '#lib/server/access.js';
 import { enquiriesFor, eventDesk } from '#lib/server/creative-desk.js';
-import { arrivalsOn } from '#lib/arrivals.js';
-import { arrivalBoard } from '#lib/server/arrivals.js';
 import { openFlagCount } from '#lib/server/library-flags.js';
 import { gapActions } from '#lib/server/gap-actions.js';
-import { backupStatus } from '#lib/server/backup.js';
 import { enquiryJobLine, listEnquiries, setEnquiryStatus } from '#lib/server/enquiries.js';
 import { stoppingFaults } from '#lib/server/faults.js';
 import { loadOrderAlerts } from '#lib/server/worship-watch.js';
@@ -15,8 +12,6 @@ import { dayOver, dayServices } from '#lib/day-services.js';
 import { bandForQueue } from '#lib/server/band-rota.js';
 import { withoutGuardian } from '#lib/server/minors.js';
 import { withSupervision } from '#lib/server/cover-cascade-view.js';
-import { recapDays } from '#lib/server/recap.js';
-import { sundayTeam } from '#lib/server/thanks.js';
 import { countNewFeedback } from '#lib/server/feedback.js';
 import { requireCan } from '#lib/server/guards.js';
 import { acceptOffer, offersForAdmin } from '#lib/server/slot-offers.js';
@@ -50,10 +45,7 @@ import { needsForQueue } from '#lib/server/prep.js';
 import { shootsForQueue } from '#lib/server/shoot-pipeline.js';
 import { upkeepForQueue } from '#lib/server/gear-upkeep.js';
 import { newRequestsForQueue } from '#lib/server/media-requests.js';
-import { coordinatorWeek } from '#lib/server/coordinator-week.js';
 import { personKey } from '#lib/server/person-key.js';
-import { peopleList } from '#lib/server/people-profile.js';
-import { signOffPicks } from '#lib/signoff-pick.js';
 import {
 	asksForQueue,
 	notifyChat,
@@ -62,6 +54,7 @@ import {
 	viewerOf
 } from '#lib/server/chat.js';
 import { waitUntil } from 'cloudflare:workers';
+import { activeSnoozes, snoozeActions } from '#lib/server/queue-snooze.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
@@ -81,15 +74,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	depends('rota:data');
 	const today = todayIso();
-	// These need nothing from the list below, so they start with it (docs/PERFORMANCE.md).
-	// The Sunday just served (or today's), for "Thank the team" and its recap.
-	const servedP = Promise.resolve(
-		can(locals.roles, 'thanks.give') ? recapDays(env.DB, today, 1) : []
-	).then(async ([servedDay]) =>
-		servedDay ? { date: servedDay, team: await sundayTeam(env.DB, servedDay) } : null
-	);
-	// "Here at the booth" (ARRIVALS = on, and today a service day): names, rota.read only.
-	const arrivalsP = arrivalsOn(env) ? arrivalBoard(env.DB, today).catch(() => null) : null;
+	// Rows this leader put off with "Remind me later" (queue-snooze.ts).
+	const snoozesP = activeSnoozes(env.DB, personKey(locals), today);
 	// A service day, until its last service is over: "Here at the booth" leads and Needs you
 	// keeps to today (flow audit round 2).
 	const dayP = Promise.all([servicesInRange(env.DB, today, today), getMeta(env.DB)])
@@ -97,21 +83,10 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 			rows.length && !dayOver(new Date(), today, dayServices(rows, meta?.setup)) ? today : null
 		)
 		.catch(() => null);
-	// "Your first week as a coordinator" (null once done or put away).
-	const weekP = coordinatorWeek(env.DB, personKey(locals), locals.rota ?? '').catch(() => null);
-	// If the list below fails first, this is still awaited nowhere: keep that quiet.
-	servedP.catch(() => {});
 	// Serving milestones next Sunday (thanks.give) and training dates to renew
 	// (safeguarding.manage): first names and counts only. Kept out of the list below so it merges alone.
 	const peopleP = peopleQueueExtras(env.DB, locals.roles, today);
 	// Open chat reports (chat.moderate, teamChat on; never throws): one Needs you row each.
-	// "Sign someone off": who is learning a job, ready first (rota.edit: the people who may sign
-	// off). It shares its reads with the queue's sign-off row; finding only, nothing is written.
-	const picksP = can(locals.roles, 'rota.edit')
-		? peopleList(env.DB)
-				.then(signOffPicks)
-				.catch(() => [])
-		: Promise.resolve([]);
 	const chatP = reportsForQueue(env.DB, viewerOf(locals));
 	// "Ask the leaders" threads waiting on a reply (step 5; never throws).
 	const asksP = asksForQueue(env.DB, viewerOf(locals));
@@ -125,7 +100,6 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		signOffs,
 		feedback,
 		faults,
-		backup,
 		misses,
 		gaps,
 		noGuardian,
@@ -157,8 +131,6 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		can(locals.roles, 'feedback.triage') ? countNewFeedback(env.DB) : 0,
 		// New faults that are stopping someone (faults.manage).
 		can(locals.roles, 'faults.manage') ? stoppingFaults(env.DB) : [],
-		// For the "Backup" lamp (rota.read, checked above).
-		backupStatus(env.DB),
 		// Searches several people made and found nothing for (search.manage).
 		can(locals.roles, 'search.manage') ? repeatedMisses(env.DB, today) : [],
 		// Questions the answer card did not help with on three or more devices (search.manage).
@@ -203,7 +175,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const people = await peopleP;
 	const chatReports = await chatP;
 	const chatAsks = await asksP;
-	const picks = await picksP;
+	const snoozes = await snoozesP;
 	// The AV desk's enquiries only: a booth job, or "Not sure yet" (decision 12).
 	const enquiries = enquiriesFor(waiting, 'av').map((e) => ({
 		id: String(e.id),
@@ -218,7 +190,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	}));
 	// "Ask in turn": the calm "Check supervision" prompt when the person being asked is under 18
 	// (minors.read only; the cascade skips nobody).
-	const [weeks, served, arrivals, week, others, dayOf] = await Promise.all([
+	const [weeks, others, dayOf] = await Promise.all([
 		can(locals.roles, 'minors.read')
 			? Promise.all(
 					overview.weeks.map(async (w) => ({
@@ -227,19 +199,14 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 					}))
 				)
 			: overview.weeks,
-		servedP,
-		arrivalsP,
-		weekP,
 		othersP.catch(() => []),
 		dayP
 	]);
 	return {
 		others,
+		snoozes,
 		dayOf,
 		coverHref: overview.cover ? scheduleWeek(overview.cover.date) : '',
-		arrivals,
-		week,
-		served,
 		...overview,
 		milestones: people.milestones,
 		safeguarding: people.safeguarding,
@@ -249,14 +216,12 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		offers,
 		learn,
 		signOffs,
-		signOffPicks: picks,
 		feedback,
 		faults,
 		chatReports,
 		chatAsks,
 		misses,
 		gaps,
-		backup,
 		noGuardian,
 		swaps,
 		flags,
@@ -288,6 +253,8 @@ const editDeps = (rota: string) => ({
 });
 
 export const actions: Actions = {
+	// "Remind me later" and "Bring back" on a Needs you row (queue-snooze.ts).
+	...snoozeActions(),
 	// The one action that writes a swap to the Sheet: two setSlot calls with `expected`.
 	approveSwap: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'swaps.approve', url);

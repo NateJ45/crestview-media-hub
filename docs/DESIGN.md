@@ -2357,40 +2357,41 @@ from 1280px (`s-3` KPI tiles, `s-4`/`s-5` side cards, `s-7`/`s-8` charts), `m-6`
 `.dash-col` stacks cards in one cell (the last grows to the row's height). `s-first` lifts a card
 without controls to the top from 1280px only, so phones keep the source order.
 
-**Coordinator overview** (`/admin`, "needs you first"; a slim `PageHeader` greeting with "Copy
-join link"; rebuilt 2026-12-01, UI audit pass 3). Each card answers one question, once. Source
-order is priority order, so a phone reads it the same way: (1) **Needs you** (`NeedsYou`,
-`src/lib/admin-queue.ts`), the one lead: one row per piece of work (a person who can't make it,
-an offer, an ask to learn a job (Approve or Not this time), a swap, an open job on the next Sunday, a fault, an enquiry), most urgent first, under
-Today, This Sunday and Later; a row is decided in one sheet on a phone and in the pane beside the
-list from 1024px (wave 2.5, 2026-12-03; "Filling a gap, Needs you and the long lists"). The
-filter chips show only when two or more groups have rows. Nothing at all is "All clear". Since
-the flow audit (package 5, 2026-12-11): the card's first line answers "is Sunday covered?" in
-the one set of words (`sundayCover`: "Sun, Dec 13: every job filled, 0 of 6 said yes", plus
-"AV and Photo" when Photo is counted, then "See who"); the Coverage lamp, the Schedule desk's
-line and This Sunday's status say exactly the same. Inside each group a person who is waiting
-comes before a check, and the phone fold hides only checks. Someone who leads two or more teams
-gets an "All teams" chip row above the groups (on by default, kept on a phone, where the
-when-chips fold away): each row wears its team in words, a shared row shows once, and another
-desk's row opens its own page. The Worship workspace draws the same card (band rows) first on
-`/worship-team`. The Schedule desk's third layout, "Who's away" (`WhosAway`, `?layout=away` on
-`/my/rota?edit=1`, AV desk only), puts Sundays down and names across from the pickers' own
-`away` lists, the word "Away" in each marked cell, one line a Sunday under 640px. Pattern picks
-(patterns only): Plain's support inbox (local UI library), whose views split "Waiting" from the
-rest so the people waiting are seen first; incident.io's team schedule (Mobbin), with cover
-requests and upcoming time off beside the rota; Square's Staff Availability (Mobbin), a plain
-grid of people against days. On a
-phone "Copy join link" sits in the header's More menu (`JoinLink menu`), worded from 720px. (2)
-**Four lamps** (`SystemsStrip`): sync, the next Sunday's coverage, confirmations, backup. A lamp
-given a `details` snippet is a button that opens its detail under the strip: the confirmations
-lamp opens "Who has confirmed" (`ConfirmCard`), so it is not a second card. There is no "Next
-up" card: the lamp and Needs you hold it. (3) Two stacks from 1280px (`.today-cols`, 2fr and
-1fr): the to-do stack (**Later Sundays**, id `later`: the open jobs with no queue row of their own, last Sunday's team) and the
-side stack (the slim **first-week** widget, the booth, **Recent changes**). With nothing to do the
-to-do stack is left out and the side cards share the width (`solo`). (4) The numbers: one `KpiStrip` of four figures (open slots, people on the rota, signed in this month, trained), each a link to the page that holds the detail (Schedule, People, Rota health, Training). No per-Sunday or per-job cards here (2026-12-10, admin rethink: the lamp, Later Sundays and the Schedule already say it, and the Report charts it). Do not repeat a fact in a second card.
+**Coordinator overview** (`/admin`, "Needs you", rebuilt 2026-12-14, calmer hub step 3, docs/CALMER-HUB-TAKE.md
+decisions 5 and 6). The page is the queue and nothing else: a `PageHeader` titled "Needs you" with one
+line under it ("6 things. Sun, Dec 20: every job filled, 21 of 23 said yes", `sundayCover` words, put-off
+rows not counted), `NeedsYou` (bare: no card heading, the header says it), and one quiet line at the foot
+linking to Insights. One row per piece of work (a person who can't make it, an offer, an ask to learn
+a job, a swap, an open job on the next Sunday, a fault, an enquiry...), most urgent first, under Today,
+This Sunday and Later; people who are waiting come before checks. Each row ends in ONE plain word that says
+what it asks (`rowAction`: Fill, Answer, Approve, Open). **Phone**: a plain list (three rows a group, then
+"Show n more"); a row opens its decision in one sheet; "Catch up" walks the list. **From 1024px**: the list
+on the left and the open decision in a pane on the right, the first row open, Up and Down moving through the
+list, "3 of 11" in the pane's foot. Nothing waiting is one calm line, "All clear". **Remind me later**
+(`SnoozeBar`, under the open decision in the sheet and the pane): Tomorrow, In three days, Next week, never a
+date picker; a choice that would land past the day the row is about is capped to that day, and a row about
+today cannot be put off (`snoozeOptions`, `queue-snooze.ts`). It is stored per leader in `queue_snoozes`
+(migration 0233) so another leader still sees the row; the row returns by itself on its day (and is never
+hidden on or after its own date, `hiddenNow`); a toast says "Back in your list Thu, Dec 17" with Undo. The
+sidebar's and phone bar's Needs you count leaves out the viewer's snoozed rows. The **Snoozed** filter
+(a line at the foot of the list, "Snoozed: 2 things", Show) lists them each with "Bring back"; it is named
+Snoozed, not Later, because Later is already a group. Someone who leads two or more teams still gets the
+"All teams" chip row. Pattern picks (patterns only): Planning Center's Tasks and Notifications lists (rows
+with one verb, the decision in a pane), Plain's support inbox, incident.io's task rows.
+
+**Where each old card went** (nothing was deleted, 2026-12-14): the four numbers (open slots, people on the
+rota, signed in, trained) are on the pages their cells always linked to (Schedule, People, Rota health,
+Training); the Coverage line stays as the line under the title and a row appears for anything short; the four
+lamps: sync is a Needs you row while it is a problem, coverage is the line under the title, confirmations is
+"Who has confirmed" on Rota health, backup is on Logs (Insights); Later
+Sundays is the open jobs on the Schedule (`/my/rota?edit=1`), and the next ones are still Needs you rows;
+"Sign someone off" is the sign-off row in the queue and the Training page; "Here at the booth" and "Who has
+confirmed" are at the top of Rota health (Insights); "Served last Sunday" and "Thank the team" are on Recap;
+Recent changes are Logs (Insights); the first-week widget is at the top of "All leader pages"
+(`/admin/all`); the prayer band is on home (`/my`); "Copy join link" is on People and Enquiries.
 
 **First-week widget** (`CoordinatorWeekCard`, pattern from Monarch's "Getting started"): a
-slim card at the top of the side stack, always folded: the next step not done with its one
+slim card at the top of "All leader pages" (`/admin/all`, moved there 2026-12-14), always folded: the next step not done with its one
 action, a thin meter and "Show all 6 steps"; open, one column with the next step marked. "Not now"
 hides it for good.
 
@@ -5213,9 +5214,9 @@ the words "Check supervision", like the Schedule's card. With the setting off, n
 ## Filling a gap, Needs you and the long lists (2026-11-29, journey audit fixes)
 
 - **Cover list** (`admin/GapCover.svelte`): who could cover one open job, best first, with the reason for each name (trained or still learning, free that day or standby, last served, offered lately) and what it would mean ("Pat would then be on 3 Sundays this month"). People who offered ("I can do this") come first in an "Offered" block with "Put Pat in" (`acceptOffer`, so the offer is marked accepted); then one line says what Ask does ("Ask sends a request in the hub. They have 48 hours to answer. Nobody is emailed."), the first four people, and "Show n more" (up to 12). "Ask" is the in-app request, and its toast has Undo (takes the ask back); "Put in" is `fillNow` (`fillOpenSlot`, setSlot with expected ''). While one form is out every button in the list waits. A refusal stays in the sheet under the list. As a decision (`sheet`) its foot actions ("Ask in turn" when the hub setting is on, "Open in the Schedule") go to the sheet's footer through `actions`. All actions come from `gap-actions.ts`, used by `/admin` and `/admin/schedule`, so there is one write path.
-- **Needs you** (`admin/NeedsYou.svelte`, rebuilt 2026-12-03, wave 2.5): one `ListRow` per piece of work, grouped Today, This Sunday, Later (`QueueItem.when`; dated rows go by their own date, so an offer for a later Sunday sits under Later), two lines of text, a kind chip and a short age ("2h") on the right. `QueueItem.decide` (gap, swap, fault, enquiry) marks a row that is settled in place: on a phone it opens ONE `Sheet` (`QueueDecision`: `GapCover`, `SwapDecision`, `gear/FaultState`, or the enquiry's "Answered"), with the main button in the sheet's footer; every other row is one link to its page. From 1024px the list sits beside a decision pane: the first row is open, Up and Down move through the list, Enter moves into the pane, and every row opens there ("Go to it" for a page row). A settled row leaves the list and focus goes to the row that took its place. Filter chips (`ChipRow`: All, Today, This Sunday, Later, each with a count) show only with two or more groups; a group over eight rows shows eight and "Show n more". On a phone "Catch up, 5 things" is the docked `ActionBar` and walks the list in that same sheet ("1 of 5", Skip), ending on "Nothing waiting"; nothing is dismissed by it and there is no snooze. One open job is one row on the page: a job someone gave up is the "can't make it" row, one being asked in turn is that row, one with an offer is the offer's row, a plain one on the next Sunday is its own row, and the rest are counted in one "N more open jobs on later Sundays" row that jumps to **Later Sundays**, where each is a plain row (`GapAsk`) opening the same cover list in a `Sheet side="right"`. The page keeps the filter and the open row across Back (`snapshot`). The phone bar's Today count (`navCounts.today`, admin layout) and the rail's count come from the same queue. A flagged library document is a row too (kind Document).
+- **Needs you** (`admin/NeedsYou.svelte`, rebuilt 2026-12-03, wave 2.5): one `ListRow` per piece of work, grouped Today, This Sunday, Later (`QueueItem.when`; dated rows go by their own date, so an offer for a later Sunday sits under Later), two lines of text, a kind chip and a short age ("2h") on the right. `QueueItem.decide` (gap, swap, fault, enquiry) marks a row that is settled in place: on a phone it opens ONE `Sheet` (`QueueDecision`: `GapCover`, `SwapDecision`, `gear/FaultState`, or the enquiry's "Answered"), with the main button in the sheet's footer; every other row opens the same sheet with one button to its page (since 2026-12-14, so "Remind me later" is on every row). From 1024px the list sits beside a decision pane: the first row is open, Up and Down move through the list, Enter moves into the pane, and every row opens there ("Go to it" for a page row). A settled row leaves the list and focus goes to the row that took its place. Filter chips (`ChipRow`: All, Today, This Sunday, Later, each with a count) show only with two or more groups; a group over eight rows shows eight and "Show n more". On a phone "Catch up, 5 things" is the docked `ActionBar` and walks the list in that same sheet ("1 of 5", Skip), ending on "Nothing waiting"; nothing is dismissed by it; "Remind me later" is the snooze (2026-12-14, see Coordinator overview). One open job is one row on the page: a job someone gave up is the "can't make it" row, one being asked in turn is that row, one with an offer is the offer's row, a plain one on the next Sunday is its own row, and the rest are counted in one "N more open jobs on later Sundays" row that jumps to **Later Sundays**, where each is a plain row (`GapAsk`) opening the same cover list in a `Sheet side="right"`. The page keeps the filter and the open row across Back (`snapshot`). The phone bar's Today count (`navCounts.today`, admin layout) and the rail's count come from the same queue. A flagged library document is a row too (kind Document).
 - **Needs you as an inbox** (polish pass, 2026-12-05; patterns from incident.io's task rows, folk's grouped tasks and Expensify's pinned-action panel on Mobbin). A row is its kind's own icon tile (`need-<key>` in `semantics.ts`: every `QueueKey` has an entry, never the grey fallback), the title on at most two lines, then ONE muted line that starts with the kind as a word ("Gap · Nobody free and trained yet."); the kind chip and, from 1024px, the chevron are gone, and the open row carries the accent edge. From 1024px the filter chips sit in the card's header (no band of their own), the list scrolls inside the card (`--cap`, so the card never runs past the window) and the pane beside it is a steady frame: tile, "KIND · WHEN", the title, the body, then a foot that always holds the buttons in the same place with "3 of 11" at its right. A page row's button names its page ("Open Sunday prep", `OPENS` in `QueueDecision`), never "Go to it" when the page is known. A decision's facts are a two-column record (label, answer, hairline) from 640px. A row must link to a page that answers a GET: the milestones row opens People, where thanks are given.
-- **Needs you on a service day** (2026-12-12): from midnight until the day's last service is over, "Here at the booth" leads `/admin`, above Needs you, and Needs you shows only today's rows. The rest sit under one line, "Later: 6 things, 2 with someone waiting", with Show and Hide; nothing is removed and the count in the nav is unchanged (`dayQueue`, `admin-queue.ts`). With nothing for today it says "Nothing for today."
+- **Needs you on a service day** (2026-12-12; "Here at the booth" moved to Rota health on 2026-12-14): from midnight until the day's last service is over Needs you shows only today's rows. The rest sit under one line, "Later: 6 things, 2 with someone waiting", with Show and Hide; nothing is removed and the count in the nav is unchanged (`dayQueue`, `admin-queue.ts`). With nothing for today it says "Nothing for today."
 - **An empty job** reads "Open" wherever it is a chip, a lamp or a face: `ui/Avatar open` draws a dashed disc with a dash, never a question mark.
 - **Recap and the leaders' index** (same pass). `/admin/recap` leads with its own subject: the Sunday chips, then that Sunday's recap; "This week" and "Worth a look" follow it. "Worth a look" never repeats a line word for word: people with the same month, count and reason share one counted row ("2 people are down for 3 in December", `heavyRows`, still never a name). "Watching online" is a short optional number field, and "Share it" is as tall as its own words and stays in view beside a long recap. `/admin/all` packs its cards down the columns (`AutoGrid pack`: CSS columns, for cards of very different heights), so a short group leaves no hole under it.
 - **Swap decision** (`admin/SwapDecision.svelte`): the two moves, "Agreed 2 days ago. Lapses Sun, Dec 13.", the note that approving changes both Sundays in the Sheet and emails nobody, then Approve and "Keep as it is" in the footer. "Keep as it is" toasts "Left as it was. Both of them can see that." with **Bring it back** (two minutes, the same leader, `reopenSwap`). A half-written swap links to both Sundays in the Schedule instead.
@@ -5238,7 +5239,7 @@ the words "Check supervision", like the Schedule's card. With the setting off, n
 
 Nathan, walking the hub on his phone: the leaders' area "feels intimidating rather than useful", the cards need more room, and it must be obvious where a leader signs someone off. Patterns from GitHub's "My Work" rows, Cursor's headed agent list and Thumbtack's inbox on Mobbin (iOS), and Todoist's and Plain's inboxes in the local catalogue: one lead list, then calm full-width rows with one muted line each, and plenty of air.
 
-- **One lead, then rows.** Under 640px `/admin` is Needs you, then one "Sign someone off" row, then one card of four status rows, then Later Sundays and the folds. Nothing new competes with the lead.
+- **One lead, nothing after it.** Under 640px `/admin` is Needs you and nothing else (2026-12-14; it was the lead, a sign-off row, status rows and folds).
 - **Room, from the tokens.** The page raises `--card-pad` to `--s-5` and `--gutter` to `--s-4` on `.today` under 640px (Compact text keeps its own values), so every card, row and fold on it follows. No new token, and no size written into a child.
 - **Needs you on a phone**: no chip band (the group headings already split the list; the chips stay from 640px), three rows a group then "Show n more" (eight from 1024px), a row is the title and ONE muted line with `--s-3` above and below. "Catch up" still walks every row.
 - **Status rows** (`SystemsStrip rows`): under 640px the four lamps are one card of rows (lamp and label over one muted line, the number at the right), not four tiles that cut their words short. The gauge repeats the number, so a phone leaves it out. The booth lamps and the crew's stream lamp do not pass `rows` and are unchanged.
