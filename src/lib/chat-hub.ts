@@ -9,6 +9,7 @@
 //  - A hub line is plain text written by the hub (author `hub`), never naming a person who did not
 //    choose to be named, never a contact, away date or under-18 detail.
 import { jobName } from '#lib/catalog.js';
+import { isTeamId, TEAM_LABELS } from '#lib/teams.js';
 import type { Capability } from './capabilities.js';
 
 // ---------- categories ----------
@@ -603,7 +604,7 @@ export function workflowWords(w: Pick<WorkflowInput, 'trigger' | 'when' | 'actio
 		w.trigger === 'weekly'
 			? `Every ${WEEKDAYS[Number(w.when[0])]} at ${w.when.slice(2)}`
 			: w.trigger === 'team-join'
-				? `When someone joins ${w.when === 'av' ? 'AV' : w.when === 'creative' ? 'Creative' : 'Worship'}`
+				? `When someone joins ${isTeamId(w.when) ? TEAM_LABELS[w.when] : w.when}`
 				: `When the hub posts: ${LINE_KINDS.find((k) => k.kind === w.when)?.label ?? w.when}`;
 	const does =
 		w.action === 'checklist'

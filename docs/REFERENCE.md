@@ -486,6 +486,8 @@ The Sheet's old Monday job, done by the hub. Plan in `src/lib/rota-housekeeping.
 
 ## Team names (the `teams` table, 2026-12-15)
 
+**Picking by team** (2026-12-15, `src/lib/team-pick.ts`): never write "if Creative, else AV". A typed desk picks with `byDesk(desk, { av, creative })`, which names every desk, so a third desk is a compile error until its answer is written. A team key from a form, a URL or a stored row goes through `deskOf`, which refuses a key that is no team (`UnknownTeamError`; the job list and its marks answer 400 "That team has no job list."). Worship and Youth social have no desk of their own and read as AV's, on purpose.
+
 The words for each team come from the `teams` table (migration 0237, seeded with `av`, `creative`, `worship`, `youth` and today's names), read by `src/lib/server/teams-db.ts` in `hooks.server.ts` and passed to the browser by the root layout (`teamNames`). Tables of team words (`TEAM_LABELS`, `WORKSPACE_LABELS`, `LEADER_TEAM_LABELS`, `QUEUE_TEAM_LABELS`, `CHAT_LEADER_LABELS`, the chat team room names) listen with `onTeamNames` (`src/lib/team-names.ts`) and keep their code default for any team whose row is missing, blank or unread; a table of team words added later does the same. Names only: nothing reads the table for access, features, sign-in, rota or mail, and `retired_at` is not read yet. The public `TEAM_INFO` words (`content/teams.ts`) are not yet read from it. `teams` is a shared table (`SHARED_TABLES`) and is in the backup like every table. `docs/TEAMS-AS-DATA-AUDIT.md` has the plan.
 
 ## Team area (signed in)

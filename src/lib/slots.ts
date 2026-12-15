@@ -28,6 +28,7 @@ import {
 	type Slots
 } from './rota-types.js';
 import type { ServiceName } from './team.js';
+import { deskOf } from './team-pick.js';
 
 /** Which service a seat belongs to (a service type's key); `day` is one person for the whole date. */
 export type SeatPart = ServiceKey | 'day';
@@ -83,10 +84,14 @@ export const isSlotKey = (v: unknown): v is SlotKey => typeof v === 'string' && 
 /** A seat written `part:job:seat`, so not one of the eight old keys. */
 export const isExtraSlot = (k: string): boolean => !isFixed(k) && !!parseSlot(k);
 
-/** The team whose job a seat is (`av` when the job is unknown). */
+/**
+ * The desk whose job a seat is. A key that is no seat, or a job the catalogue does not hold (an
+ * old key in past data), has always read as AV's. A job on a team that is no team is refused.
+ */
 export function slotTeam(key: string): 'av' | 'creative' {
 	const s = parseSlot(key);
-	return s && jobRecord(s.job)?.team === 'creative' ? 'creative' : 'av';
+	const team = s ? jobRecord(s.job)?.team : undefined;
+	return team === undefined ? 'av' : deskOf(team);
 }
 
 /** The job key a seat is trained against. */

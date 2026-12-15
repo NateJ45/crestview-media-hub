@@ -247,6 +247,14 @@ Done: renaming a row renames the team on screen, and nothing else changes.
 `roster-setup-route.ts`. No migration. Tests: an unknown team is refused, never read as AV; slice
 1 unchanged. Done: no two-way team ternary remains.
 
+**Built 2026-12-15 (slice 3):** `src/lib/team-pick.ts` (`byDesk`, `deskOf`, `UnknownTeamError`). A typed
+desk picks from a record that names every desk; a team key from outside is refused when it is no
+team (Worship and Youth social still read as AV's desk, said out loud in `deskOf`). Left on purpose
+because menus and the service page are being rebuilt: `team.ts`, `lead-nav.ts`, `Sidebar`, `HubNav`,
+`team-focus.ts`, `service-page/`, `components/service/`; also not changed: `capabilities.ts` (`team ??
+'av'` for a `lead` row, pinned by the snapshot), `hub-mail.ts` (mail), `chat.ts` Leaders room id,
+`rota-draft.ts` and `for-you.ts` (a condition on a seat's desk, not a default), `JobCardsTabs.svelte`.
+
 **4. Features and permissions.** Files: `capabilities.ts`, `access.ts`, `teams.ts`,
 `capability-words.ts`, a migration creating `team_features` with today's sets. `jobs.av` and
 `jobs.creative` become `jobs.manage` with a team; `creative.news` and `worship.news` become

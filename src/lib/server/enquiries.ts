@@ -6,6 +6,7 @@
 import { liveJobNames } from '#lib/job-names.js';
 import { isBareEmail } from '#lib/contact-link.js';
 import { LEADER_TEAMS, type LeaderTeam } from '#lib/capabilities.js';
+import { byDesk } from '#lib/team-pick.js';
 import { audit } from './db.js';
 import { enquiryLine } from './chat-lines.js';
 import { BAND_JOBS, BAND_JOB_WORDS, isBandJob } from '#lib/band-jobs.js';
@@ -149,7 +150,7 @@ export function enquiryTeams(e: { job: string; jobs?: readonly string[] }): Lead
 	// A band job is the worship leaders' (enquiryIsBand), never an AV one: a band-only sign-up is
 	// on no Leaders desk's board.
 	const av = jobs.some((j) => j !== 'photo' && j !== 'video' && !isBandJob(j));
-	return LEADER_TEAMS.filter((t) => (t === 'av' ? av : creative));
+	return LEADER_TEAMS.filter((t) => byDesk(t, { av, creative }));
 }
 
 /** Did this enquiry pick a band job (step 6 of the worship band rota)? It then goes to the worship leads. */

@@ -1,6 +1,7 @@
 // The coordinator area's pages, in sub-navigation order. `cap` decides who sees each one
 // (the page's own load checks the same capability).
 import { SHELVED_ADMIN } from '#lib/sunday-shelf.js';
+import { byDesk } from '#lib/team-pick.js';
 import {
 	can,
 	leadTeamsOf,
@@ -794,7 +795,7 @@ export function flagsWithDesk(
 
 /** Where a switch to a Leaders desk lands: that desk's Today. */
 export function leadDeskLanding(team: LeaderTeam): string {
-	return team === 'av' ? '/admin' : `/admin/${team}`;
+	return byDesk(team, { av: '/admin', creative: '/admin/creative' });
 }
 
 export function currentAdminPage(pathname: string): AdminPage {

@@ -7,6 +7,7 @@ import { jobName } from '#lib/catalog.js';
 import { serviceName } from './catalog.js';
 import type { Meta } from '#lib/server/documents.js';
 import type { ServiceName } from '#lib/team.js';
+import { UnknownTeamError } from '#lib/team-pick.js';
 
 export const ANNOUNCEMENT_KIND = 'announcement';
 
@@ -74,7 +75,10 @@ export const AUDIENCES: { value: Audience; label: string }[] = [
  */
 export function audienceTeam(a: Audience): 'av' | 'creative' | null {
 	if (a === 'all' || a === 'worship') return null;
-	return a === 'creative' || a === 'Photo' || a === 'Video' ? 'creative' : 'av';
+	if (a === 'creative' || a === 'Photo' || a === 'Video') return 'creative';
+	// The booth jobs and the two services are AV's; a value that is no audience is refused.
+	if (!isAudience(a)) throw new UnknownTeamError(a);
+	return 'av';
 }
 
 export const isAudience = (v: unknown): v is Audience => AUDIENCES.some((a) => a.value === v);

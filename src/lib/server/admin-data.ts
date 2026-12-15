@@ -63,6 +63,7 @@ import { sundayCover } from '#lib/sunday-cover.js';
 import { creativeTeam, onAnyRota, slotTeam } from '#lib/rota-teams.js';
 import { creativeRoleRows } from './creative-team.js';
 import type { LeaderTeam } from '#lib/capabilities.js';
+import { byDesk } from '#lib/team-pick.js';
 export { SLOT_INFO, TRAINING_JOBS, type TrainingJob } from '#lib/admin-info.js';
 
 export const ADMIN_WEEKS = 8;
@@ -568,7 +569,7 @@ export async function scheduleData(
 		gaps,
 		desk,
 		/** The names a pick list falls back to: this desk's rota (rota-teams.ts). */
-		names: desk === 'creative' ? team.rota : onRota(people),
+		names: byDesk(desk, { av: onRota(people), creative: team.rota }),
 		/** The Creative team (rota names): their Photo and Video picker lists them first. */
 		creativeTeam: team.rota,
 		/** What the Schedule's warnings need per person (slot-warnings.ts): maximum and Training. */
