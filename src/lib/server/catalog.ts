@@ -36,9 +36,9 @@ import {
 	type DatedRow,
 	type Reshape
 } from '#lib/date-changes.js';
-import { isPositionKind, usualBandNeed } from '#lib/band.js';
+import { bandNumbersOf, isPositionKind, usualBandNeed } from '#lib/band.js';
 import { isDay, isRule, ruleHas } from '#lib/repeat-rule.js';
-import { bandNumbersOf, bandSeatHeld, syncBandSeats } from './band-rota.js';
+import { bandSeatHeld, syncBandSeats } from './band-rota.js';
 import { NOT_NEEDED, type Action, type ActionResult } from '#lib/rota-types.js';
 import { parseSlot, slotKeyFor } from '#lib/slots.js';
 
@@ -667,9 +667,19 @@ async function putBack(
 				`DELETE FROM date_changes WHERE on_date = ?1 AND type = ?2 AND field IN ('time', 'place')`
 			)
 			.bind(date, t.key),
+		...(teams.has('worship')
+			? [
+					c.db
+						.prepare(
+							`DELETE FROM date_changes WHERE on_date = ?1 AND type = ?2 AND field LIKE 'job:%'`
+						)
+						.bind(date, t.key)
+				]
+			: []),
 		...seats.statements(c),
 		history(c, 'types', t.key, 'put back', null, date)
 	]);
+	if (teams.has('worship')) await syncBandSeats(c.db, { from: date, by: c.by, at: c.at });
 	return ok();
 }
 
@@ -1063,9 +1073,7 @@ async function setBandTypeJobs(
 			stmts.push(
 				is === usual(job, date!)
 					? c.db
-							.prepare(
-								`DELETE FROM date_changes WHERE on_date = ?1 AND type = ?2 AND field = ?3`
-							)
+							.prepare(`DELETE FROM date_changes WHERE on_date = ?1 AND type = ?2 AND field = ?3`)
 							.bind(date, a.type, field)
 					: c.db
 							.prepare(
@@ -1091,9 +1099,7 @@ async function setBandTypeJobs(
 				if (a.includeChanged)
 					stmts.push(
 						c.db
-							.prepare(
-								`DELETE FROM date_changes WHERE type = ?1 AND field = ?2 AND on_date >= ?3`
-							)
+							.prepare(`DELETE FROM date_changes WHERE type = ?1 AND field = ?2 AND on_date >= ?3`)
 							.bind(a.type, field, date)
 					);
 			}

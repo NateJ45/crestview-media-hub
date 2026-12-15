@@ -19,7 +19,9 @@ import {
 	runRetireService,
 	runSpecialOff,
 	runStopRepeat,
+	bandChanged,
 	runServiceType,
+	runSpecialBand,
 	runSetupEdit,
 	typeCounts,
 	type RosterDeps,
@@ -180,6 +182,9 @@ function serviceTypeSheet(deps: (rota: string) => RosterDeps) {
 				return fail(403, { message: `${who} leaders change these.`, field: undefined });
 			}
 		}
+		if (bandChanged(form) && !can(locals.roles, 'jobs.worship')) {
+			return fail(403, { message: 'Worship leaders change these.', field: undefined });
+		}
 		const outcome = await runServiceType(form, rota, deps(rota));
 		if (!outcome.ok) {
 			const { status, ...data } = outcome;
@@ -227,7 +232,9 @@ function countedSheet(run: Run, deps: (rota: string) => RosterDeps) {
 function putBackRow(deps: (rota: string) => RosterDeps) {
 	return async ({ request, locals, url }: ActionEvent) => {
 		const { rota } = requireCan(locals, 'services.edit', url);
-		const teams = (['av', 'creative'] as const).filter((t) => can(locals.roles, `jobs.${t}`));
+		const teams = (['av', 'creative', 'worship'] as const).filter((t) =>
+			can(locals.roles, `jobs.${t}`)
+		);
 		const outcome = await runPutBack(await request.formData(), rota, deps(rota), teams);
 		if (!outcome.ok) {
 			const { status, ...data } = outcome;
@@ -245,6 +252,7 @@ export const setupActions = (deps: (rota: string) => RosterDeps) => ({
 	addService: countedSheet(runAddService, deps),
 	serviceState: make('services.edit', runRetireService, deps),
 	putBack: putBackRow(deps),
+	specialBand: make('jobs.worship', runSpecialBand, deps),
 	repeatStop: make('services.edit', runStopRepeat, deps),
 	specialOff: make('services.edit', runSpecialOff, deps),
 	place: make('services.edit', runPlace, deps)

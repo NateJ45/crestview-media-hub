@@ -18,9 +18,7 @@ import {
 	listBandPeople,
 	listBandServices,
 	listPositions,
-	listTemplate,
 	requireBandOn,
-	saveTemplate,
 	setBandMember,
 	setBandService,
 	setBandSkill,
@@ -107,14 +105,14 @@ describe('lazy services', () => {
 			expected: '',
 			by: 'Pat'
 		});
-		const rows = (await listTemplate(db, 'cont')).map((r) =>
-			r.positionId === 'vocals'
-				? { ...r, needed: 1 }
-				: r.positionId === 'drums'
-					? { ...r, needed: 2 }
-					: r
-		);
-		expect(await saveTemplate(db, { kind: 'cont', rows, by: 'Pat' })).toEqual({ ok: true });
+		const counts = { action: 'setTypeJobs', by: 'Pat', type: 'cont', team: 'worship' } as const;
+		expect(
+			await hubCatalogAction(db, {
+				...counts,
+				counts: { vocals: 1, drums: 2 },
+				expected: { vocals: 2, drums: 1 }
+			})
+		).toMatchObject({ ok: true });
 		await ensureBandServices(db, FROM, TO, 'Pat');
 		const cont = (await listBandServices(db, FROM, TO)).find((s) => s.key === contKey)!;
 		expect(cont.seats.filter((s) => s.positionId === 'drums')).toHaveLength(2);
@@ -450,15 +448,13 @@ describe('who may do what', () => {
 			expect.arrayContaining([
 				'/admin/worship/band',
 				'/admin/worship/band/people',
-				'/admin/worship/band/choir',
-				'/admin/worship/band/setup'
+				'/admin/worship/band/choir'
 			])
 		);
 		const coordinator = adminPagesFor(['volunteer', 'coordinator']).map((p) => p.href);
 		expect(coordinator).toContain('/admin/worship/band');
 		expect(coordinator).not.toContain('/admin/worship/band/people');
 		expect(coordinator).not.toContain('/admin/worship/band/choir');
-		expect(coordinator).not.toContain('/admin/worship/band/setup');
 		// Its own Band destination since 2026-12-10 (led from the Worship workspace): two places since
 		// docs/LEADER-PAGES-PLAN.md step 4, Band rota and Band people, each with its views.
 		const band = adminGroupsFor(['guest', 'worship:lead']).find((g) => g.key === 'band');

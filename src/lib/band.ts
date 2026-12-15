@@ -2,7 +2,7 @@
 // service, skill levels, the minimum-band check and the service key. The tables and every write
 // are server/band-rota.ts. Words are neutral: a gap is "Not yet", never red.
 
-import { ADDED_SERVICE_KEY, findService, serviceName } from './catalog.js';
+import { ADDED_SERVICE_KEY, findService, serviceName, type Catalog } from './catalog.js';
 import { covers, type AwayRow } from '#lib/away-dates.js';
 
 export const POSITION_KINDS = ['lead', 'voice', 'instrument'] as const;
@@ -60,21 +60,6 @@ export interface TemplateRow {
  * The usual band for each kind of service. Traditional needs no band by default (the organ and
  * choir are not on this rota) and a special service is chosen per service, so both start empty.
  */
-export const DEFAULT_TEMPLATES: Record<ServiceKind, readonly TemplateRow[]> = {
-	cont: [
-		{ positionId: 'leader', needed: 1, optional: false },
-		{ positionId: 'lead-vocal', needed: 1, optional: false },
-		{ positionId: 'vocals', needed: 2, optional: false },
-		{ positionId: 'keys', needed: 1, optional: false },
-		{ positionId: 'acoustic', needed: 1, optional: false },
-		{ positionId: 'electric', needed: 1, optional: true },
-		{ positionId: 'bass', needed: 1, optional: false },
-		{ positionId: 'drums', needed: 1, optional: false }
-	],
-	trad: [],
-	special: []
-};
-
 export const SKILL_LEVELS = ['learning', 'plays', 'leads'] as const;
 export type SkillLevel = (typeof SKILL_LEVELS)[number];
 export const isSkillLevel = (v: unknown): v is SkillLevel => SKILL_LEVELS.includes(v as SkillLevel);
@@ -126,6 +111,32 @@ export interface BandNumbers {
 	changes: { type: string; positionId: string; from: string; needed: number }[];
 	/** One date's own numbers; `type` is a service type, or one special's service key. */
 	dated: { type: string; positionId: string; date: string; needed: number }[];
+}
+
+/** The band's numbers from the catalogue's rows (the writer and Rota setup's sheets hold a `Catalog`). */
+export function bandNumbersOf(cat: Catalog): BandNumbers {
+	return {
+		usual: (cat.bandTypeJobs ?? []).map((x) => ({
+			type: x.type,
+			positionId: x.job,
+			needed: x.need,
+			optional: x.optional
+		})),
+		changes: (cat.changes ?? [])
+			.filter((c) => c.field.startsWith('job:'))
+			.map((c) => ({
+				type: c.type,
+				positionId: c.field.slice(4),
+				from: c.from,
+				needed: Number(c.value)
+			})),
+		dated: (cat.bandDated ?? []).map((d) => ({
+			type: d.type,
+			positionId: d.job,
+			date: d.date,
+			needed: d.need
+		}))
+	};
 }
 
 /** Whose numbers a band service follows: its service type, or `special` for a special service. */

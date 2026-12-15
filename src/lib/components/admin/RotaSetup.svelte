@@ -24,6 +24,7 @@
 		SplitRow
 	} from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
+	import BandSpecialSheet from './BandSpecialSheet.svelte';
 	import { splitCoordinators } from '#lib/coordinators.js';
 	import { SETUP_KEYS } from '#lib/roster-edit.js';
 	import type { Setup, SetupKey } from '#lib/rota-types.js';
@@ -40,6 +41,7 @@
 		canEdit,
 		canShare,
 		mine,
+		bandWords = {},
 		repeats = [],
 		coming = [],
 		flash,
@@ -53,7 +55,9 @@
 		/** Services, places and special services (services.edit). */
 		canShare: boolean;
 		/** Which teams' job numbers this person changes (jobs.av, jobs.creative). */
-		mine: Record<'av' | 'creative', boolean>;
+		mine: Record<'av' | 'creative' | 'worship', boolean>;
+		/** The band's usual call time and rehearsal words, by service type. */
+		bandWords?: Record<string, { callTime: string; rehearsal: string }>;
 		/** The repeating special services still running. */
 		repeats?: RepeatView[];
 		/** The ordinary dates on the rota from today, each with its seats (services.edit). */
@@ -149,6 +153,7 @@
 			sTouched = false;
 		});
 	});
+	let bandOpen = $state(false);
 	const sErr = (f: string) => (sProblem?.field === f ? sProblem.message : null);
 	const sReady = $derived(!!(sDate && sName.trim() && (sPlace !== 'other' || sOther.trim())));
 
@@ -177,6 +182,7 @@
 				{catalog}
 				{canShare}
 				{mine}
+				{bandWords}
 				{coming}
 				canTimes={canEdit}
 				ontimes={() => (editing = true)}
@@ -233,6 +239,13 @@
 				help="Christmas Eve, a monthly evening and the like. Each date gets its own row on the Schedule."
 				pad={setup.specials.length || repeats.length ? 'rows' : 'body'}
 			>
+				{#snippet action()}
+					{#if mine.worship}
+						<Button variant="secondary" size="sm" icon="edit" onclick={() => (bandOpen = true)}>
+							Band
+						</Button>
+					{/if}
+				{/snippet}
 				{#if repeats.length}<Repeats {repeats} {canShare} />{/if}
 				{#if setup.specials.length}
 					<SplitList flush label="Special services">
@@ -279,6 +292,10 @@
 			</SettingsGroup>
 		</div>
 	</div>
+
+	{#if mine.worship}
+		<BandSpecialSheet bind:open={bandOpen} {catalog} words={bandWords.special} />
+	{/if}
 
 	{#if canEdit}
 		<Sheet

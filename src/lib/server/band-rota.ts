@@ -30,13 +30,7 @@ import type { Person, Snapshot } from '#lib/rota-types.js';
 import { isGuestKey } from '#lib/worship-access.js';
 import { bandFirst, bandShort, guestExists, guestNames } from './band-names.js';
 import { audit, listPeople, servicesInRange } from './db.js';
-import {
-	findService,
-	isFirstService,
-	serviceKeyOf,
-	serviceName,
-	type Catalog
-} from '#lib/catalog.js';
+import { findService, isFirstService, serviceKeyOf, serviceName } from '#lib/catalog.js';
 import { servicesOn } from '#lib/slots.js';
 import { guestFull, worshipGuests } from './event-guests.js';
 import { getHubSettings } from './hub-settings.js';
@@ -222,32 +216,6 @@ export async function bandSeatHeld(
 		.first());
 }
 
-/** The band's numbers from the catalogue's rows (for the writer, which holds a `Catalog`). */
-export function bandNumbersOf(cat: Catalog): BandNumbers {
-	return {
-		usual: (cat.bandTypeJobs ?? []).map((x) => ({
-			type: x.type,
-			positionId: x.job,
-			needed: x.need,
-			optional: x.optional
-		})),
-		changes: (cat.changes ?? [])
-			.filter((c) => c.field.startsWith('job:'))
-			.map((c) => ({
-				type: c.type,
-				positionId: c.field.slice(4),
-				from: c.from,
-				needed: Number(c.value)
-			})),
-		dated: (cat.bandDated ?? []).map((d) => ({
-			type: d.type,
-			positionId: d.job,
-			date: d.date,
-			needed: d.need
-		}))
-	};
-}
-
 /** What every service type needs of the band: the Worship rows of `type_jobs` and dated values. */
 export async function readBandNumbers(db: D1Database): Promise<BandNumbers> {
 	const [usual, changes, dated] = await Promise.all([
@@ -258,9 +226,7 @@ export async function readBandNumbers(db: D1Database): Promise<BandNumbers> {
 			)
 			.all<{ type: string; job: string; need: number; optional: number }>(),
 		db
-			.prepare(
-				`SELECT type, field, from_date, value FROM service_changes WHERE field LIKE 'job:%'`
-			)
+			.prepare(`SELECT type, field, from_date, value FROM service_changes WHERE field LIKE 'job:%'`)
 			.all<{ type: string; field: string; from_date: string; value: string }>(),
 		db
 			.prepare(`SELECT on_date, type, field, value FROM date_changes WHERE field LIKE 'job:%'`)
@@ -504,10 +470,7 @@ async function syncSeats(db: D1Database, from: string, to: string, by: string, a
 		live.set(`${s.service_key}|${s.position_id}|${s.seat}`, { id: s.id, person: s.person });
 	const stmts: D1PreparedStatement[] = [];
 	for (const sv of services.results ?? []) {
-		const want = seatsOf(
-			bandTemplateFor(numbers, sv.service_key, sv.date, positions),
-			positions
-		);
+		const want = seatsOf(bandTemplateFor(numbers, sv.service_key, sv.date, positions), positions);
 		const wanted = new Set<string>();
 		for (const w of want) {
 			const k = `${sv.service_key}|${w.positionId}|${w.seat}`;
