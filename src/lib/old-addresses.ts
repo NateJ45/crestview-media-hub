@@ -8,7 +8,7 @@ import { isServiceDate } from '#lib/service-page.js';
 const DROPPED = ['date', 'day', 'view'];
 
 /**
- * The new address for an old Sunday page (`/my/this-sunday`, `/order`, `/brief`). `tab` is the
+ * The new address for an old Sunday page (the This Sunday page, its order and its brief). `tab` is the
  * service page's tab the old page maps to; the rest of the query goes on as it was.
  */
 export function sundayForward(search: string, tab?: 'order' | 'files'): string {

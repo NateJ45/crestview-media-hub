@@ -1,5 +1,5 @@
 // The live page of one service date (docs/SERVICE-PAGE-PLAN.md "Go live"): the booth's boards, the
-// run strip, the pre-flight and the call controls. It is what `/my/this-sunday` was, with the day
+// run strip, the pre-flight and the call controls. It is what the This Sunday page was, with the day
 // named in the address; who is on, the order and the times are the service page's own tabs. For
 // `live.follow` (the booth and the worship team); a guardian sees only the child's own days.
 import { env } from 'cloudflare:workers';
