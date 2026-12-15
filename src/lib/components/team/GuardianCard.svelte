@@ -4,7 +4,7 @@
 	// stores an ask and nothing else (no Roster row, no email, nothing to the Sheet). Linked children
 	// are listed with a way to end the link. Never drawn for a child, or while looking at one.
 	import { busyEnhance } from '#lib/forms/enhance.js';
-	import { Button, Card, Field } from '../ui/index.js';
+	import { Button, Card, Field, ListRow, Sheet } from '../ui/index.js';
 	import ChildDevices from './ChildDevices.svelte';
 
 	let {
@@ -25,14 +25,10 @@
 	let last = $state('');
 	let jobs = $state('');
 	let busy = $state(false);
+	let adding = $state(false);
 </script>
 
-<Card sem="people" title="Your children on the rota">
-	<p class="lede">
-		A child who has no email of their own can serve through you. You get their emails, and you can
-		look at their hub to see their Sundays, confirm, swap or say they can't make it. Chat, exams and
-		leader pages stay with them.
-	</p>
+<Card sem="people" title="Your children on the rota" pad="flush">
 	{#if children.length}
 		<ul class="list">
 			{#each children as c (c.id)}
@@ -62,13 +58,32 @@
 			{/each}
 		</ul>
 	{/if}
+	<ul class="ui-list">
+		<ListRow
+			title="Add my child"
+			meta="For a child with no email of their own"
+			onclick={() => (adding = true)}
+		/>
+	</ul>
+</Card>
+
+<Sheet
+	bind:open={adding}
+	title="Add my child"
+	subtitle="You get their emails and can look at their hub to confirm, swap or say they can't make it. Chat, exams and leader pages stay with them."
+>
 	<form
 		method="POST"
 		action="?/addChild"
 		class="add"
-		use:busyEnhance={{ busy: (b) => (busy = b), toast: true }}
+		use:busyEnhance={{
+			busy: (b) => (busy = b),
+			toast: true,
+			after: (r) => {
+				if (r.type === 'success') adding = false;
+			}
+		}}
 	>
-		<h3>Add my child</h3>
 		<div class="two">
 			<Field label="First name" id="gc-first" name="first" bind:value={first} maxlength={30} />
 			<Field label="Last name" id="gc-last" name="last" bind:value={last} maxlength={30} />
@@ -83,24 +98,13 @@
 		/>
 		<Button type="submit" variant="secondary" {busy}>Ask a leader to link them</Button>
 	</form>
-</Card>
+</Sheet>
 
 <style>
-	p,
-	h3 {
-		margin: 0;
-	}
-	.lede {
-		color: var(--ink2);
-		line-height: var(--lh-body);
-	}
-	h3 {
-		font-size: var(--t-base);
-	}
 	.list {
 		list-style: none;
-		margin: var(--s-3) 0 0;
-		padding: 0;
+		margin: 0;
+		padding: var(--s-3) var(--s-4) 0;
 		display: grid;
 		gap: var(--s-2);
 	}
@@ -125,7 +129,6 @@
 	.add {
 		display: grid;
 		gap: var(--s-3);
-		margin-top: var(--s-4);
 	}
 	.two {
 		display: grid;
