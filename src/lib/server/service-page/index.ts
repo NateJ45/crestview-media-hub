@@ -65,7 +65,7 @@ export async function loadServicePage(
 		seriesP,
 		orderPart(db, viewer, day),
 		timesPart(db, viewer, day),
-		filesPart(db, viewer, day)
+		filesPart(db, viewer, day, seriesP)
 	]);
 	const { people, you } = peopleRead;
 	const line = rows.find((r) => r.special && r.note)?.note ?? seriesFor(series, date)?.title ?? '';

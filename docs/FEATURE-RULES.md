@@ -601,9 +601,12 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. Its pl
 - The form opens in place on the team's own row only, with a labelled time field (a leader sees "Change" on their team's rows and none on others').
 - Tests: `src/lib/server/service-page/times.spec.ts`.
 
-### Notes and files
+### Notes and files (slice 4, 2026-12-15)
 
-Slice 4. Not built yet: the part is null and the tab is not drawn.
+- **Cut on the server.** Files and readings need `worship.read`, the playlist `band.read` and the band switch, shoots `shoots.read`, the prep list `prep.manage`, the series `prep.read`. A Creative-only guest is told an order came and never given the file. A heading with nothing under it is not drawn.
+- **A note belongs to one team.** `service_notes` (team `av`, `creative`, `worship` for the band) is written only by `setNote`, touching only `note`; `setCallTime` touches only `call_time`. The team is checked on the server from the person's roles (`applyNote`): never a form field decides who may, and a refusal is a 404. One guarded UPDATE on `version`. The audit row carries the service id and team, never the words.
+- **Add a file** is `uploadWorshipDoc`, never a second upload path, behind `worship.manage`; the date is the page's own.
+- Tests: `src/lib/server/service-page/files.spec.ts`.
 
 ### Many weeks (slice 10, 2026-12-15)
 

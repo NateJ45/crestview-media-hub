@@ -5,6 +5,7 @@
 import type { ServiceName } from '#lib/team.js';
 import type { OrderPageData } from '#lib/server/team-order.js';
 
+import type { FilesPart } from './service-files.js';
 import type { TimesPart } from './service-times.js';
 
 /** The four tabs, in the order they are drawn. A tab whose part is not built yet is not drawn. */
@@ -187,7 +188,7 @@ export interface ServicePageData {
 	people: PeoplePart | null;
 	order: OrderPart | null;
 	times: TimesPart | null;
-	files: null;
+	files: FilesPart | null;
 	lead: null;
 }
 
