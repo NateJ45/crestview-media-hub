@@ -114,11 +114,11 @@
 		background: none;
 		border: 1px dashed var(--ln2); /* raw-ok: a one pixel dashed edge, no border-width token */
 	}
-	/* "Not yet" (`waiting`): a 2px dashed edge in the text's own ink, so at 375px it reads apart
+	/* "Not yet" (`waiting`): a dashed edge in the quiet ink, so at 375px it reads apart
 	   from a filled chip and from the faint ring of "Off" or "Archived". Neutral, never red. */
 	.chip.waiting {
 		box-shadow: none;
-		border: var(--ring-w-2) dashed currentColor;
+		border: var(--ring-w-1h) dashed var(--ink2);
 		color: var(--ink);
 	}
 	.text.waiting {

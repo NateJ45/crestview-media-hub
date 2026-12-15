@@ -259,7 +259,7 @@
 			</Button>
 		{/if}
 		{#if data.canAddSpecial}
-			<Button variant="secondary" href="/admin/setup?add=special" icon="plus">
+			<Button variant="quiet" href="/admin/setup?add=special" icon="plus">
 				Add a special service
 			</Button>
 		{/if}
@@ -278,10 +278,6 @@
 	</Card>
 {:else}
 	{#if needed.length}
-		<p class="adm-meta">
-			A Sunday is short when it has no one to lead (a worship leader or lead vocal), no voice or no
-			rhythm instrument.
-		</p>
 		<div class="band-wide" data-tour="band-schedule">
 			<Table caption="Band schedule, seat by seat">
 				<thead>

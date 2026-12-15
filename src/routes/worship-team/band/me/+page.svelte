@@ -43,145 +43,155 @@
 			The worship leader adds band people. These answers open up once you are on.
 		</EmptyState>
 	{:else}
-		<Card title="How often">
-			<form method="POST" action="?/prefs" use:enhance class="stack">
-				<Field
-					type="select"
-					id="me-max"
-					name="maxPerMonth"
-					label="Most Sundays a month"
-					value={data.me?.maxPerMonth ?? ''}
-					options={maxes}
-				/>
-				<Field
-					id="me-services"
-					name="services"
-					label="Which services"
-					hint="For example: {serviceName('Contemporary')} only."
-					value={data.me?.services ?? ''}
-					max={30}
-				/>
-				<Field
-					type="textarea"
-					id="me-note"
-					name="note"
-					label="Anything else"
-					value={data.me?.note ?? ''}
-					max={200}
-				/>
-				<Button type="submit">Save</Button>
-			</form>
-		</Card>
+		<div class="band-form-col">
+			<Card title="How often">
+				<form method="POST" action="?/prefs" use:enhance class="stack">
+					<Field
+						type="select"
+						id="me-max"
+						name="maxPerMonth"
+						label="Most Sundays a month"
+						value={data.me?.maxPerMonth ?? ''}
+						options={maxes}
+					/>
+					<Field
+						id="me-services"
+						name="services"
+						label="Which services"
+						hint="For example: {serviceName('Contemporary')} only."
+						value={data.me?.services ?? ''}
+						max={30}
+					/>
+					<Field
+						type="textarea"
+						id="me-note"
+						name="note"
+						label="Anything else"
+						value={data.me?.note ?? ''}
+						max={200}
+					/>
+					<Button type="submit">Save</Button>
+				</form>
+			</Card>
 
-		<Card title="Sundays I can't make">
-			<p class="band-note">
-				Mark a Sunday ahead of time. The worship leader sees it when planning.
-			</p>
-			<ul class="band-list">
-				{#each data.sundays as d (d.date)}
-					<li>
-						<span>{fmtDay(d.date)}</span>
-						{#if d.state === 'stretch'}
-							<StatusChip state="state-check" label="Away, in the dates below" />
-						{:else}
-							{@const isAway = marked.shown(d.date, d.state === 'marked')}
-							<form
-								method="POST"
-								action="?/sunday"
-								use:busyEnhance={marked.enhance(d.date, !isAway)}
-								class="cluster tight"
-							>
-								<Hidden fields={{ date: d.date, away: isAway ? 'no' : 'yes' }} />
-								{#if isAway}
-									<StatusChip state="state-check" label="Can't make it" />
-									<Button type="submit" variant="quiet" size="sm">
-										I can make it
-										<span class="visually-hidden"> on {fmtDay(d.date)}</span>
-									</Button>
-								{:else}
-									<Button type="submit" variant="secondary" size="sm">
-										I can't make it
-										<span class="visually-hidden"> on {fmtDay(d.date)}</span>
-									</Button>
-								{/if}
-							</form>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		</Card>
-
-		<Card title="Away dates">
-			{#if data.away.length}
+			<Card title="Sundays I can't make">
+				<p class="band-note">
+					Mark a Sunday ahead of time. The worship leader sees it when planning.
+				</p>
 				<ul class="band-list">
-					{#each data.away as a (a.id)}
-						<li hidden={takenOff.shown(String(a.id), false)}>
-							<span>
-								{a.from ? fmtDay(a.from) : ''}{a.to && a.to !== a.from ? ` to ${fmtDay(a.to)}` : ''}
-							</span>
-							<form
-								method="POST"
-								action="?/back"
-								use:busyEnhance={takenOff.enhance(String(a.id), true)}
-							>
-								<Hidden fields={{ id: String(a.id) }} />
-								<Button type="submit" variant="quiet" size="sm">Take off</Button>
-							</form>
+					{#each data.sundays as d (d.date)}
+						<li>
+							<span>{fmtDay(d.date)}</span>
+							{#if d.state === 'stretch'}
+								<StatusChip state="state-check" label="Away, in the dates below" />
+							{:else}
+								{@const isAway = marked.shown(d.date, d.state === 'marked')}
+								<form
+									method="POST"
+									action="?/sunday"
+									use:busyEnhance={marked.enhance(d.date, !isAway)}
+									class="cluster tight"
+								>
+									<Hidden fields={{ date: d.date, away: isAway ? 'no' : 'yes' }} />
+									{#if isAway}
+										<StatusChip state="state-check" label="Can't make it" />
+										<Button type="submit" variant="quiet" size="sm">
+											I can make it
+											<span class="visually-hidden"> on {fmtDay(d.date)}</span>
+										</Button>
+									{:else}
+										<Button type="submit" variant="secondary" size="sm">
+											I can't make it
+											<span class="visually-hidden"> on {fmtDay(d.date)}</span>
+										</Button>
+									{/if}
+								</form>
+							{/if}
 						</li>
 					{/each}
 				</ul>
-			{/if}
-			<form method="POST" action="?/away" use:enhance class="stack">
-				<Field type="date" id="me-from" name="from" label="First day away" min={data.today} />
-				<Field
-					type="date"
-					id="me-to"
-					name="to"
-					label="Last day away"
-					hint="Leave blank for one day."
-					min={data.today}
-				/>
-				<Button type="submit" variant="secondary">Add</Button>
-			</form>
-		</Card>
+			</Card>
 
-		<Card title="Quarterly check-in">
-			<p class="band-note">
-				{data.lastCheckIn ? `Last sent ${fmtDay(data.lastCheckIn)}.` : 'Not sent yet.'}
-				{data.checkInDue ? ' A new one is due now.' : ''}
-			</p>
-			<form method="POST" action="?/checkin" use:enhance class="stack">
-				<Field
-					type="select"
-					id="ci-max"
-					name="maxPerMonth"
-					label="Most Sundays a month, from now"
-					value={data.me?.maxPerMonth ?? ''}
-					options={maxes}
-				/>
-				<Field
-					id="ci-services"
-					name="services"
-					label="Which services"
-					value={data.me?.services ?? ''}
-					max={120}
-				/>
-				<fieldset class="band-wants">
-					<legend>Would you like to try</legend>
-					{#each data.positions as p (p.id)}
-						<Field type="checkbox" id={`want-${p.id}`} name="wants" value={p.name} label={p.name} />
-					{/each}
-				</fieldset>
-				<Field
-					type="textarea"
-					id="ci-note"
-					name="note"
-					label="Anything to tell the worship leader"
-					max={500}
-				/>
-				<Button type="submit">Send check-in</Button>
-			</form>
-		</Card>
+			<Card title="Away dates">
+				{#if data.away.length}
+					<ul class="band-list">
+						{#each data.away as a (a.id)}
+							<li hidden={takenOff.shown(String(a.id), false)}>
+								<span>
+									{a.from ? fmtDay(a.from) : ''}{a.to && a.to !== a.from
+										? ` to ${fmtDay(a.to)}`
+										: ''}
+								</span>
+								<form
+									method="POST"
+									action="?/back"
+									use:busyEnhance={takenOff.enhance(String(a.id), true)}
+								>
+									<Hidden fields={{ id: String(a.id) }} />
+									<Button type="submit" variant="quiet" size="sm">Take off</Button>
+								</form>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				<form method="POST" action="?/away" use:enhance class="stack">
+					<Field type="date" id="me-from" name="from" label="First day away" min={data.today} />
+					<Field
+						type="date"
+						id="me-to"
+						name="to"
+						label="Last day away"
+						hint="Leave blank for one day."
+						min={data.today}
+					/>
+					<Button type="submit" variant="secondary">Add</Button>
+				</form>
+			</Card>
+
+			<Card title="Quarterly check-in">
+				<p class="band-note">
+					{data.lastCheckIn ? `Last sent ${fmtDay(data.lastCheckIn)}.` : 'Not sent yet.'}
+					{data.checkInDue ? ' A new one is due now.' : ''}
+				</p>
+				<form method="POST" action="?/checkin" use:enhance class="stack">
+					<Field
+						type="select"
+						id="ci-max"
+						name="maxPerMonth"
+						label="Most Sundays a month, from now"
+						value={data.me?.maxPerMonth ?? ''}
+						options={maxes}
+					/>
+					<Field
+						id="ci-services"
+						name="services"
+						label="Which services"
+						value={data.me?.services ?? ''}
+						max={120}
+					/>
+					<fieldset class="band-wants">
+						<legend>Would you like to try</legend>
+						{#each data.positions as p (p.id)}
+							<Field
+								type="checkbox"
+								id={`want-${p.id}`}
+								name="wants"
+								value={p.name}
+								label={p.name}
+							/>
+						{/each}
+					</fieldset>
+					<Field
+						type="textarea"
+						id="ci-note"
+						name="note"
+						label="Anything to tell the worship leader"
+						max={500}
+					/>
+					<Button type="submit">Send check-in</Button>
+				</form>
+			</Card>
+		</div>
 	{/if}
 
 	<Card title={data.path.title}>

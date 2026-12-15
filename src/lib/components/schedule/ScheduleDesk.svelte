@@ -58,8 +58,10 @@
 		MoreColumns,
 		Segmented,
 		StatusChip,
-		StatusMark
+		StatusMark,
+		ViewMenu
 	} from '#lib/components/ui/index.js';
+	import { phoneWidth } from '#lib/phone-width.svelte.js';
 	import PhoneToolbar from '#lib/components/ui/PhoneToolbar.svelte';
 	import SupervisionCard from '#lib/components/minors/SupervisionCard.svelte';
 	import EditCell from '#lib/components/admin/EditCell.svelte';
@@ -87,6 +89,7 @@
 
 	const edits = new CellEdits();
 	let filter = $state('all');
+	const phone = phoneWidth();
 	// Grid, board or "Who's away" lives in the URL (?view=board, ?view=away), so the server draws
 	// the right one. "Who's away" is the AV desk's: away dates are AV's (flow audit package 5).
 	const layout = $derived.by(() => {
@@ -229,6 +232,10 @@
 	const gapsIn = (s: Svc) => openKeys.filter((k) => s.slots[k] === '').length;
 	// Gaps are only ever counted on Sundays still to come.
 	const withGaps = $derived(data.services.filter((s) => gapsIn(s) > 0));
+	const filterOptions = $derived([
+		{ value: 'all', label: `All (${data.services.length})` },
+		{ value: 'gaps', label: `With gaps (${withGaps.length})` }
+	]);
 	const all = $derived(showEarlier ? [...data.earlier, ...data.services] : data.services);
 	const shownServices = $derived(filter === 'gaps' ? withGaps : all);
 	const sel = $derived(all.find((s) => s.id === selId) ?? null);
@@ -358,7 +365,9 @@
 
 {#snippet actions()}
 	{#if withGaps.length}
-		<Button data-tour="fill-gap" icon="calendar" onclick={openFirstGap}>Fill the next gap</Button>
+		<Button data-tour="fill-gap" variant="secondary" icon="calendar" onclick={openFirstGap}>
+			Fill the next gap
+		</Button>
 	{/if}
 {/snippet}
 {#snippet meta()}
@@ -407,16 +416,24 @@
 			active={(filter !== 'all' ? 1 : 0) + (layout !== 'grid' ? 1 : 0) + (showEarlier ? 1 : 0)}
 		>
 			{#snippet controls()}
-				<Segmented
-					name="sched-view"
-					tour="schedule-view"
-					legend="Which Sundays to show"
-					bind:value={filter}
-					options={[
-						{ value: 'all', label: `All (${data.services.length})` },
-						{ value: 'gaps', label: `With gaps (${withGaps.length})` }
-					]}
-				/>
+				{#if phone.narrow}
+					<Segmented
+						name="sched-view"
+						tour="schedule-view"
+						legend="Which Sundays to show"
+						bind:value={filter}
+						options={filterOptions}
+					/>
+				{:else}
+					<span data-tour="schedule-view">
+						<ViewMenu
+							label="Show"
+							value={filter}
+							options={filterOptions}
+							onpick={(v) => (filter = v as typeof filter)}
+						/>
+					</span>
+				{/if}
 				<Segmented
 					name="sched-layout"
 					legend="How to show the Schedule"
@@ -444,11 +461,10 @@
 				{#if layout === 'grid' && !creativeDesk}
 					<!-- A phone row has no job columns to narrow (global .phone-hide). -->
 					<span class="phone-hide">
-						<Segmented
-							name="sched-service"
-							legend="Which service's jobs to show"
+						<ViewMenu
+							label="Service"
 							value={svcPick}
-							onchange={setService}
+							onpick={setService}
 							options={[
 								{ value: 'both', label: addedServices().length ? 'All' : 'Both' },
 								...orderedServiceIds().map((s) => ({ value: s, label: serviceName(s) }))
@@ -459,9 +475,7 @@
 			{/snippet}
 		</PhoneToolbar>
 		<p class="adm-meta" data-tour="schedule-legend">
-			Open a Sunday to change it.{' '}{#if creativeDesk}A pick saves at once, with Undo.{:else}<span
-					class="kbd-only"
-				>
+			{#if creativeDesk}A pick saves at once, with Undo.{:else}<span class="kbd-only">
 					Enter saves, Esc puts it back.
 				</span>{/if}
 			<StatusMark>Confirmed</StatusMark> means they said "I'll be there"; a name alone is not yet.

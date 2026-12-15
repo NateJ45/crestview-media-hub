@@ -12,6 +12,15 @@
 </div>
 
 <style>
+	/* Forms and answers keep a reading measure; lists and cards stay edge to edge. */
+	.band-page :global(.band-form-col) {
+		display: grid;
+		gap: var(--s-4);
+		max-width: var(--measure-form);
+	}
+	.band-page :global(.band-list:empty) {
+		display: none;
+	}
 	.band-page :global(.band-list),
 	.band-page :global(.band-split),
 	.band-page :global(.band-chips) {
@@ -82,6 +91,7 @@
 	.band-page :global(.band-inline) {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: flex-end;
 		gap: var(--s-3);
 	}
 	.band-page :global(.band-sheet),

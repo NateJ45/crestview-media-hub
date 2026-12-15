@@ -812,7 +812,11 @@
 	}
 	.name {
 		min-width: 0;
+		font-weight: var(--w-regular);
 		overflow-wrap: anywhere;
+	}
+	.row.open .name {
+		font-weight: var(--w-semi);
 	}
 	.name.empty {
 		color: var(--ink3);

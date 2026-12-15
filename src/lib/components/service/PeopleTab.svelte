@@ -218,7 +218,7 @@
 						<span class="chev"><Icon name="chevron" size={16} /></span>
 					</button>
 				{:else}
-					<div class="cards" in:expand>
+					<div class="cards" style:--n={b.cards.length} in:expand>
 						{#each b.cards as c (c.team)}
 							{@const shut = !open(b, c)}
 							{@const items = teamItems(b, c)}
@@ -604,7 +604,7 @@
 	}
 	@media (min-width: 1024px) {
 		.cards {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-template-columns: repeat(min(var(--n, 2), 2), minmax(0, 1fr));
 			gap: var(--s-4);
 			align-items: start;
 		}
@@ -618,7 +618,7 @@
 	}
 	@media (min-width: 1280px) {
 		.cards {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-template-columns: repeat(min(var(--n, 3), 3), minmax(0, 1fr));
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

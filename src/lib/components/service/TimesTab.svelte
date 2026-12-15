@@ -84,10 +84,14 @@
 							</span>
 						{/if}
 						{#if r.edit && editing === r.key}
+							<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 							<form
 								class="edit"
 								method="post"
 								action="?/callTime"
+								onkeydown={(e) => {
+									if (e.key === 'Escape') close(r.key);
+								}}
 								transition:expand
 								use:busyEnhance={{
 									busy: (b) => (saving = b),

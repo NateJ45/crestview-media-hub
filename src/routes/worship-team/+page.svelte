@@ -170,7 +170,7 @@
 				</Card>
 			{/if}
 			{#each data.bandWeek as b (b.label)}
-				<Card title="{b.label} band" label="Who is in the band this Sunday">
+				<Card title="{b.label} band" label="Who is in the band this Sunday" pad="flush">
 					<ul class="ui-list">
 						{#each b.seats as seat, i (seat.position + i)}
 							<ListRow title={seat.first} meta={seat.position} />

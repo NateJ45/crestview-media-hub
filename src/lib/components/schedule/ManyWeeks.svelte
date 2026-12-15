@@ -30,13 +30,12 @@
 	import type { ScheduleDeskData } from '#lib/server/schedule-desk.js';
 	import {
 		Button,
-		Chip,
-		ChipRow,
 		EmptyState,
 		Skeleton,
 		PageHeader,
 		SectionHeader,
-		Segmented
+		Segmented,
+		ViewMenu
 	} from '#lib/components/ui/index.js';
 	import BandWeeks from '#lib/components/schedule/BandWeeks.svelte';
 	import { servicePath } from '#lib/service-page.js';
@@ -71,7 +70,8 @@
 		goto(u.search || u.pathname, { replace: true, reset: false });
 	}
 	const setView = (v: string) => setParam('view', v === 'person' ? 'person' : null);
-	const setWhen = (v: string) => setParam('when', v === 'past' ? 'past' : null);
+	const setWhen = (v: string) =>
+		goto(whenHref(v === 'past' ? 'past' : 'ahead'), { replace: true, reset: false });
 
 	// Where a name, a job and a day go. Nothing links where the viewer may not go.
 	const profileHref = (name: string, mine: boolean) =>
@@ -151,20 +151,7 @@
 <svelte:head><title>Full rota · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap">
-	<PageHeader
-		title="Full rota"
-		lede={editing
-			? 'Open a Sunday to change it. Every save goes straight into the rota, with Undo.'
-			: undefined}
-	>
-		{#snippet tabs()}
-			<div class="below-wide" class:gone={editing || onBand}>
-				<ChipRow kind="views" label="Which Sundays">
-					<Chip href={whenHref('ahead')} label="Coming up" selected={!past} replace />
-					<Chip href={whenHref('past')} label="Earlier" selected={past} replace />
-				</ChipRow>
-			</div>
-		{/snippet}
+	<PageHeader title="Full rota">
 		{#snippet actions()}
 			{#if canEdit}
 				<!-- Leaders change the rota where they read it: one switch, the same page. -->
@@ -189,27 +176,27 @@
 					]}
 				/>
 			{/if}
-			<span class="cluster from-wide" class:gone={editing || onBand}>
-				<Segmented
-					name="rota-when"
-					legend="Which Sundays"
+			<span class="cluster" class:gone={editing || onBand}>
+				<ViewMenu
+					label="Show"
 					value={data.when}
-					onchange={setWhen}
+					onpick={setWhen}
 					options={[
 						{ value: 'ahead', label: 'Coming up' },
 						{ value: 'past', label: 'Earlier' }
 					]}
 				/>
-				<Segmented
-					name="rota-view"
-					legend="Show the rota"
-					value={view}
-					onchange={setView}
-					options={[
-						{ value: 'sunday', label: 'By Sunday' },
-						{ value: 'person', label: 'By person' }
-					]}
-				/>
+				<span class="from-wide">
+					<ViewMenu
+						label="View"
+						value={view}
+						onpick={setView}
+						options={[
+							{ value: 'sunday', label: 'By Sunday' },
+							{ value: 'person', label: 'By person' }
+						]}
+					/>
+				</span>
 			</span>
 		{/snippet}
 	</PageHeader>
