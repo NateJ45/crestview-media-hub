@@ -2625,6 +2625,7 @@ One page for one service date, for every team: who is on, then (in later slices)
 
 - Part: `src/lib/server/service-page/people.ts` (`buildPeople` is pure; `loadPeople` reads the rota rows, confirmations, hub settings, band services, band positions and the date's events together). Types and rules: `src/lib/service-page.ts`. Tab: `src/lib/components/service/PeopleTab.svelte`.
 - Data per service: `cards` for AV Team, Band and Creative, each with seats (job, first name, mark `yes`, `wait` or `open`, `you`), places filled, said yes, and whether it is your team. A service folds when full and all said yes (`folded`).
+- **Team header tally (2026-12-15):** beside "3 of 4" each team card header says "2 yes, 1 waiting" (`tallyWords`: yes and filled-but-not-answered). A "can't" reads as an open place, so it shows as "needed", not as a third count. No new read: the numbers were already on the card.
 - What is left out of the data: away names (without `rota.read`), standby and learning (without `live.follow` and an AV side), a band decliner (the seat reads open), last names, addresses.
 
 ### Your part (slice 5, built 2026-12-15)
@@ -2709,6 +2710,8 @@ One page for one service date, for every team: who is on, then (in later slices)
 - **Not saved offline.** The service page is not one of the pages the service worker keeps (it carries away names for leaders and leader controls); "Save for no signal" (`/my/next-sunday`) stays the offline answer, and the checklist is still kept.
 
 ### Many weeks
+
+**Each person's answer (2026-12-15):** on a wide By Sunday day card (a day that has not passed) the name carries the same mark as the People tab: a green tick for said yes, a dashed ring for not answered yet, each with its words as the accessible name. `loadManyWeeks` reads the stored yeses once for the span (`confirmationsBetween`, read only, the same rule as everywhere: `isConfirmed`) and `fullRota` passes a `said` function into `rotaDay`, which sets `RotaJob.yes` only for a named place. There is no new write path and nothing a viewer could not already see on the People tab. The phone's day list and the By person view do not show the mark.
 
 **Places from the grid (2026-12-15):** a leader with the Edit switch sees "Fill or change places" on each wide By Sunday day card (and in its context menu). It opens `PlacesSheet`, which loads that date through `preloadData('/my/schedule/<date>')` (the service page's own people part and streamed leader part) and lists its places; a row opens `LeadFill` with `path` set to that date, posting the existing `fillNow`, `slot`, `ask`, `withdraw` and `bandSlot` actions there (each with `expected`, so a place filled meanwhile is refused in words). No new action, table or capability.
 

@@ -9,6 +9,7 @@
 import { env } from 'cloudflare:workers';
 import { can, type Capability, type LeaderTeam } from '#lib/capabilities.js';
 import { firstNamesOnly, fullRota } from '#lib/full-rota.js';
+import { confirmationsBetween, isConfirmed } from '#lib/server/confirmations.js';
 import { addDays, getMeta, servicesInRange, todayIso } from '#lib/server/db.js';
 import { currentTeamDay } from '#lib/server/team-sundays.js';
 import { requireCan } from '#lib/server/guards.js';
@@ -54,7 +55,26 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 		getMeta(env.DB),
 		getHubSettings(env.DB)
 	]);
-	let cut = fullRota(rows, who.rota, meta?.creativeSlots ?? []);
+	// Each named person's answer, read only (the same yeses the People tab shows): one query over the
+	// span, none when there are no services. Past days show no answers.
+	const ahead = rows.filter((r) => r.date >= today);
+	const said = ahead.length
+		? await confirmationsBetween(env.DB, ahead[0].date, ahead[ahead.length - 1].date)
+		: [];
+	const aheadIds = new Set(ahead.map((r) => r.id));
+	let cut = fullRota(
+		rows,
+		who.rota,
+		meta?.creativeSlots ?? [],
+		(s, name) =>
+			// A past row carries no answer, so the day shows no mark at all.
+			aheadIds.has(s.id) &&
+			isConfirmed(
+				s,
+				name,
+				said.find((c) => c.serviceId === s.id && c.person === name)
+			)
+	);
 	if (who.firstOnly) cut = firstNamesOnly(cut);
 	const desk = await editDesk(locals, who.rota, url.pathname);
 	return {
