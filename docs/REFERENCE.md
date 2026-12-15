@@ -858,6 +858,8 @@ Step 3 of `docs/CREATIVE-SPLIT-PLAN.md`. No data moved, no new table or capabili
 
 "Learn a job on a Sunday" is a card on the Academy home (`/my/learn`, `learning/LearnSunday.svelte`), never on My Sundays. Someone on the AV or Creative rota picks a job they are not Trained on and a Sunday in the next eight weeks that has no learner and on which they are not away or serving, and presses Ask. Their asks are listed under it (Waiting, Yes, Not this time) with "Take back" while waiting. One open ask a person a date (`learn_requests`, migration 0224; a person's own rows, so not in the shared cache). Code: `src/lib/server/learn-requests.ts`.
 
+Since 2026-12-15 the ask form opens in a sheet from the card's "Ask" button, and the card is left out when there is nothing to ask and nothing of yours to show (same rules as before).
+
 A leader of the job's team with `rota.edit` gets a "Needs you" row ("Pat asked to learn Sound", queue key `learn`) on their desk: `/admin` for AV jobs, `/admin/creative` for Photo and Video. **Approve** writes the date's learner seat (`setLearning`, `expected ''`) and marks the ask approved; if someone is already learning that day, or the person is now away or serving, it says so and the ask stays open. **Not this time** marks it declined. The rota keeps one learner a date and no job for them; the job lives on the ask. The learner seat takes anyone on the AV or Creative rota (`allowedFor` in `av-rota.ts`). Nobody is emailed or pushed. Audit: `askLearn`, `withdrawLearn`, `approveLearn`, `declineLearn`. Tests: `learn-requests.spec.ts`.
 
 ## Learning paths and people (2026-11-22)
@@ -2694,6 +2696,8 @@ One page for one service date, for every team: who is on, then (in later slices)
 - **Not saved offline.** The service page is not one of the pages the service worker keeps (it carries away names for leaders and leader controls); "Save for no signal" (`/my/next-sunday`) stays the offline answer, and the checklist is still kept.
 
 ### Many weeks
+
+**Places from the grid (2026-12-15):** a leader with the Edit switch sees "Fill or change places" on each wide By Sunday day card (and in its context menu). It opens `PlacesSheet`, which loads that date through `preloadData('/my/schedule/<date>')` (the service page's own people part and streamed leader part) and lists its places; a row opens `LeadFill` with `path` set to that date, posting the existing `fillNow`, `slot`, `ask`, `withdraw` and `bandSlot` actions there (each with `expected`, so a place filled meanwhile is refused in words). No new action, table or capability.
 
 Slice 10 (2026-12-15). The page's title and heading say "Schedule", the same word as the menu (never "Full rota"; the old name stays a search word). `/my/schedule` is the full rota moved whole (grid of service cards by Sunday or by person on a desktop, a day list on a phone, Coming up and Earlier, the leaders' Edit switch), and `/my/schedule/month` the printable month. The old `/my/rota` and `/my/rota/month` draw the same data from the same loader (`src/lib/server/many-weeks.ts`) until they forward in slice 12. Each date links to its service page. `?team=worship` shows the band's next eight Sundays (needs `band.read` and the band switch). A guest off the rota sees first names only. Rules: `docs/FEATURE-RULES.md` "Service page", "Many weeks".
 

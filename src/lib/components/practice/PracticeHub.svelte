@@ -5,7 +5,7 @@
 	// screens (the trainers), then one shelf per job area (Sound, Slides, Stream and camera,
 	// Photo and video, For every job), each a `PracticeGrid` of that area's drills. Rail (from
 	// 1024px; under the shelves on a phone): "Your rounds", only the drills you have played, with
-	// your own best as a bar and a word; "How practice works". Nothing asks anyone to play: no
+	// your own best as a bar and a word; Nothing asks anyone to play: no
 	// "not tried yet" list, no daily goal, no streak, no count of what is left.
 	// Picks: Brilliant's practice shelves by topic, Duolingo's practice hub (the trainers first),
 	// Khan Academy's skill list with your own mastery beside it.
@@ -65,15 +65,7 @@
 				<p class="fine">Nothing yet. After a round your best shows here, and only you see it.</p>
 			{/if}
 		</Card>
-		<Card title="How practice works" sem="learning" pad="md">
-			<ul class="how">
-				<li><strong>Play</strong> is one short round with a score only you see.</li>
-				<li><strong>Learn</strong> has no clock and no score: step through at your own pace.</li>
-				<li>A round keeps your best and your last. Nothing is compared, nothing asks you back.</li>
-				<li>Every drill has the same thing in words, for a screen reader or a quiet moment.</li>
-			</ul>
-			<SuggestFix doing="Words on the Practice page" />
-		</Card>
+		<SuggestFix doing="Words on the Practice page" />
 	</aside>
 </div>
 
@@ -105,13 +97,6 @@
 		min-width: 0;
 	}
 	.bars,
-	.how {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		display: grid;
-		gap: var(--s-3);
-	}
 	.bars li {
 		display: grid;
 		grid-template-columns:
@@ -146,14 +131,6 @@
 	.w {
 		color: var(--ink2);
 		min-width: 4.5ch; /* raw-ok: "Passed" and "Tried" line up */
-	}
-	.how {
-		margin-bottom: var(--s-3);
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	.how strong {
-		color: var(--ink);
 	}
 	.fine {
 		margin: var(--s-3) 0 0;

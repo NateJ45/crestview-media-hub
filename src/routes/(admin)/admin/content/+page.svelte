@@ -4,7 +4,9 @@
 	// ("Live", "Draft", "Scheduled", "Changes not published", never red: unpublished is not a
 	// fault), its kind and who changed it last. One toolbar row above the first group (search
 	// and a Status menu) narrows rows in place across the groups; what is in force shows as
-	// removable chips with Clear and a count. DESIGN.md "Lists and tables".
+	// removable chips with Clear and a count. A row shows its one-line description only while
+	// searching (the deeper-pages pass, 2026-12-15); at rest it is the name, its state and who changed
+	// it last. DESIGN.md "Lists and tables".
 	import { Card, EmptyState, FilterBar, ListRow, StatusChip } from '#lib/components/ui/index.js';
 	import { CHIP, narrow, STATUS_OPTIONS, type RowState } from '#lib/content-list.js';
 	import ContentMap from '#lib/components/content/ContentMap.svelte';
@@ -55,9 +57,7 @@
 	};
 </script>
 
-<AdminHeader
-	status="{data.contentTotal} {data.contentTotal === 1 ? 'thing' : 'things'} you can change"
-/>
+<AdminHeader />
 
 <div class="stack">
 	{#if editorOnly}
@@ -91,7 +91,11 @@
 				<Card title={g.label} titleId="g-{g.key}" sem={sems[g.key]} pad="flush">
 					<ul class="ui-list" aria-labelledby="g-{g.key}">
 						{#each g.rows as r (r.id)}
-							<ListRow title={r.name} href={r.href} facts={[r.hint, last(r.by, r.at)]}>
+							<ListRow
+								title={r.name}
+								href={r.href}
+								facts={q.trim() ? [r.hint, last(r.by, r.at)] : [last(r.by, r.at)]}
+							>
 								{#snippet trailing()}
 									{#if r.rowState}<StatusChip state={CHIP[r.rowState]} />{/if}
 								{/snippet}
