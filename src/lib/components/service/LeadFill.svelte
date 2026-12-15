@@ -3,7 +3,8 @@
 	// 9:00 am", then the people who are free and trained, longest since they last served first,
 	// each with Ask and Put on, and under them, folded, everyone else on the team and why they are
 	// not suggested. The same panel changes or clears a filled place. Every button posts an action
-	// that already exists (`fillNow`, `slot`, `ask`, `withdraw`, `bandSlot`), with the person the
+	// that already exists (`fillNow`, `slot`, `ask`, `withdraw`, `bandSlot`; a place of a team added
+	// in the hub takes `slot` for all of it and has no Ask), with the person the
 	// page saw as `expected`, so a place filled meanwhile is refused in words, never overwritten.
 	// A success closes the panel and says what happened, with an Undo that is the same write back.
 	import { Button, Sheet } from '#lib/components/ui/index.js';
@@ -45,7 +46,7 @@
 					version: String(s.band.version)
 				}
 			];
-		return expected === '' && person !== ''
+		return expected === '' && person !== '' && !s.own
 			? ['fillNow', { id: s.rowId, slot: s.slot!, person }]
 			: ['slot', { id: s.rowId, slot: s.slot!, value: person, expected }];
 	}
@@ -137,7 +138,7 @@
 								<span class="why">{[...c.why, ...c.warnings].join(', ')}</span>
 							</div>
 							<div class="acts">
-								{#if seat.slot && !seat.person && seat.ask?.asked !== c.name}
+								{#if seat.slot && !seat.own && !seat.person && seat.ask?.asked !== c.name}
 									<Button
 										variant="quiet"
 										size="sm"
@@ -167,7 +168,9 @@
 
 			{#if seat.others.length}
 				<details class="others">
-					<summary>Everyone else on the team ({seat.others.length})</summary>
+					<summary>
+						{seat.own ? 'Also trained' : 'Everyone else on the team'} ({seat.others.length})
+					</summary>
 					<ul class="people quiet">
 						{#each seat.others as o (o.name)}
 							<li>
