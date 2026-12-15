@@ -3,9 +3,8 @@
 	// show here only (rota.read). The hub never keeps phone numbers. Coordinators (roster.edit) add
 	// someone and edit status, last Sunday, email, services and the monthly limit in a sheet: a
 	// Save button, never a write on a keystroke; a stale or refused answer shows beside its field.
-	import { deserialize, enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
-	import { toast } from '#lib/toast.svelte.js';
+	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
 	import {
 		Button,
 		DataTable,
@@ -29,7 +28,6 @@
 	import LeftBehind from '#lib/components/admin/LeftBehind.svelte';
 	import MailLink from '#lib/components/admin/MailLink.svelte';
 	import JoinLink from '#lib/components/admin/JoinLink.svelte';
-	import PeopleChips from '#lib/components/minors/PeopleChips.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import AdminHeader from '../AdminHeader.svelte';
 	import { plural } from '#lib/format.js';
@@ -135,7 +133,7 @@
 		{
 			key: 'services',
 			label: 'Services',
-			type: data.canEdit ? 'custom' : 'text',
+			type: 'text',
 			value: (p) => p.services,
 			role: 'meta',
 			minWidth: '15rem'
@@ -143,7 +141,7 @@
 		{
 			key: 'max',
 			label: 'Most a month',
-			type: data.canEdit ? 'custom' : 'number',
+			type: 'number',
 			value: (p) => p.maxPerMonth,
 			role: 'meta',
 			minWidth: '9rem'
@@ -166,90 +164,7 @@
 		...(data.canEdit ? [{ key: 'act', label: 'Actions', type: 'actions' } as Column<Person>] : [])
 	]);
 
-	// ----- Change one thing where it sits -----
-	// A select on the row saves at once (the same `?/person` action, one field, the value the row
-	// held sent as `expected`) and says so in a toast with Undo. The rota copy catches up a few
-	// seconds later, so the new value is held in `pending` until the data agrees.
-	type Quick = 'status' | 'services' | 'maxPerMonth';
-	const QUICK: Quick[] = ['status', 'services', 'maxPerMonth'];
-	let pending = $state<Record<string, string>>({});
-	const keyOf = (p: Person, f: Quick) => p.rota + '|' + f;
-	const heldVal = (p: Person, f: Quick) =>
-		f === 'maxPerMonth' ? String(p.maxPerMonth ?? '') : (p[f] ?? '');
-	const shownVal = (p: Person, f: Quick) => pending[keyOf(p, f)] ?? heldVal(p, f);
-	$effect(() => {
-		for (const p of data.people)
-			for (const f of QUICK) {
-				const k = keyOf(p, f);
-				if (k in pending && pending[k] === heldVal(p, f)) delete pending[k];
-			}
-	});
-	let savingKey = $state<string | null>(null);
-	async function postField(who: string, field: Quick, value: string, expected: string) {
-		const body = new FormData();
-		body.set('name', who);
-		body.set(field, value);
-		body.set('expected_' + field, expected);
-		const res = await fetch('?/person', {
-			method: 'POST',
-			body,
-			headers: { 'x-sveltekit-action': 'true' }
-		});
-		const out = deserialize(await res.text());
-		const msg =
-			out.type === 'success' || out.type === 'failure'
-				? (out.data as { message?: string } | undefined)?.message
-				: undefined;
-		if (out.type !== 'success') throw new Error(msg ?? 'That did not work. Try again.');
-		return msg ?? 'Saved.';
-	}
-	async function quick(p: Person, field: Quick, value: string) {
-		const before = shownVal(p, field);
-		if (value === before) return;
-		// Leaving with jobs still to their name: the sheet asks what to do with them before saving.
-		if (field === 'status' && value === 'Not on rota' && jobsAhead(p.rota).length) {
-			openEdit(p);
-			vals.status = value;
-			return;
-		}
-		const k = keyOf(p, field);
-		savingKey = k;
-		pending[k] = value;
-		try {
-			const message = await postField(p.rota, field, value, before);
-			await invalidateAll();
-			toast.show({
-				message,
-				tone: 'ok',
-				duration: 10000,
-				undo: async () => {
-					pending[k] = before;
-					try {
-						toast.show({ message: await postField(p.rota, field, before, value), tone: 'ok' });
-						await invalidateAll();
-					} catch (e) {
-						delete pending[k];
-						toast.show({ message: (e as Error).message, tone: 'error' });
-					}
-				}
-			});
-		} catch (e) {
-			delete pending[k];
-			await invalidateAll();
-			toast.show({ message: (e as Error).message, tone: 'error' });
-		} finally {
-			savingKey = null;
-		}
-	}
-
 	// ----- Edit one person -----
-	// The row's select has less room than the sheet: the long phrase for a backup reads "backup".
-	const rowServiceOptions = $derived(
-		data.choices.services.map((v) => ({
-			value: v,
-			label: servicesLabel(v).replace(/ only in an emergency$/, ' backup')
-		}))
-	);
 	const serviceOptions = $derived([
 		...data.choices.services.map((v) => ({ value: v, label: servicesLabel(v) }))
 	]);
@@ -459,10 +374,13 @@
 						label: 'Show',
 						any: `Everyone (${data.people.length})`,
 						value: show === 'all' ? '' : show,
-						onpick: (v) => (show = v || 'all'),
+						onpick: (v) => (v === 'under18' ? goto('/admin/people/under-18') : (show = v || 'all')),
 						options: [
 							{ value: 'on', label: 'On rota', count: onRota.length },
-							{ value: 'off', label: 'Not on rota', count: data.people.length - onRota.length }
+							{ value: 'off', label: 'Not on rota', count: data.people.length - onRota.length },
+							...(data.under18 !== null
+								? [{ value: 'under18', label: 'Under 18s', count: data.under18 }]
+								: [])
 						]
 					},
 					{
@@ -479,45 +397,10 @@
 				count={applied.length
 					? `${list.length} of ${plural(data.people.length, 'person', 'people')}`
 					: undefined}
-			>
-				{#snippet lead()}
-					{#if data.under18 !== null}
-						<PeopleChips on="everyone" count={data.under18} />
-					{/if}
-				{/snippet}
-			</FilterBar>
+			></FilterBar>
 		{/snippet}
 		{#snippet cell(p, col)}
-			{#if col.key === 'status' && data.canEdit}
-				<RowSelect
-					label="Status of {p.rota}"
-					value={shownVal(p, 'status')}
-					options={statusOptions}
-					on={shownVal(p, 'status') === 'On rota'}
-					busy={savingKey === keyOf(p, 'status')}
-					onpick={(v) => quick(p, 'status', v)}
-				/>
-				{#if p.until}<span class="until adm-meta">until {fmtDay(p.until)}</span>{/if}
-			{:else if col.key === 'services' && data.canEdit && !shownVal(p, 'services') && p.status !== 'On rota'}
-				<span class="adm-meta" title="Not set">—</span>
-			{:else if col.key === 'services' && data.canEdit}
-				<RowSelect
-					wide
-					label="Services for {p.rota}"
-					value={shownVal(p, 'services')}
-					options={rowServiceOptions}
-					busy={savingKey === keyOf(p, 'services')}
-					onpick={(v) => quick(p, 'services', v)}
-				/>
-			{:else if col.key === 'max' && data.canEdit}
-				<RowSelect
-					label="Most Sundays a month for {p.rota}"
-					value={shownVal(p, 'maxPerMonth')}
-					options={maxOptions}
-					busy={savingKey === keyOf(p, 'maxPerMonth')}
-					onpick={(v) => quick(p, 'maxPerMonth', v)}
-				/>
-			{:else if col.key === 'status'}
+			{#if col.key === 'status'}
 				<StatusChip
 					short
 					state={p.status === 'On rota' ? 'state-on-rota' : 'state-off-rota'}
