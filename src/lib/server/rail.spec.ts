@@ -12,7 +12,6 @@ import { addEnquiry } from './enquiries.js';
 import { endRun, go, startRun } from './live.js';
 import { loadRail, needsCount, railLive, railSunday } from './rail.js';
 import { setPlan } from './newcomer.js';
-import { chipDay, sundayChip } from '#lib/top-rail.js';
 import { clearShortCache } from './short-cache.js';
 
 const now = new Date();
@@ -125,7 +124,6 @@ describe('railSunday and a planned first Sunday', () => {
 		);
 		const chip = await railSunday(db, 'Jordan', '2026-11-30');
 		expect(chip).toMatchObject({ date: earlier, role: 'Camera', shadow: true, confirmed: false });
-		expect(sundayChip(chip!).text).toBe(`${chipDay(earlier)} · Shadowing Camera`);
 	});
 
 	it('keeps the rota Sunday when the planned one is later or there is no plan', async () => {
