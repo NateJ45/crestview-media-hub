@@ -11,6 +11,7 @@ import { slotTeam } from '#lib/rota-teams.js';
 import { ADMIN_WEEKS, scheduleData } from '#lib/server/admin-data.js';
 import { gapActions } from '#lib/server/gap-actions.js';
 import { cellTeam, editActions } from '#lib/server/admin-route.js';
+import type { EditDeps } from '#lib/server/admin-actions.js';
 import { supervisionFor } from '#lib/server/minors.js';
 import { withSupervision } from '#lib/server/cover-cascade-view.js';
 import { cascadeOn } from '#lib/server/hub-settings.js';
@@ -61,10 +62,13 @@ const AV_KINDS = ['slot', 'note', 'standby', 'learning', 'away', 'seat'] as cons
 
 /** One desk's actions: the AV Schedule's edit kinds and the cover list, or Creative's slot
  *  and cover list (any other cell refused on the server). */
-export function scheduleActions(desk: LeaderTeam = 'av') {
+export function scheduleActions(
+	desk: LeaderTeam = 'av',
+	deps: (rota: string) => EditDeps = deskDeps
+) {
 	return {
-		...editActions(desk === 'av' ? AV_KINDS : ['slot', 'seat'], deskDeps, desk),
-		...gapActions(deskDeps, desk)
+		...editActions(desk === 'av' ? AV_KINDS : ['slot', 'seat'], deps, desk),
+		...gapActions(deps, desk)
 	};
 }
 
@@ -74,9 +78,9 @@ export function scheduleActions(desk: LeaderTeam = 'av') {
  * standby, learning, away) are AV's. The desk's own action still checks the person and the cell,
  * so this only routes: it never widens who may write.
  */
-export function bothDesksActions() {
-	const av = scheduleActions('av') as Record<string, (e: RequestEvent) => Promise<unknown>>;
-	const creative = scheduleActions('creative') as Record<
+export function bothDesksActions(deps: (rota: string) => EditDeps = deskDeps) {
+	const av = scheduleActions('av', deps) as Record<string, (e: RequestEvent) => Promise<unknown>>;
+	const creative = scheduleActions('creative', deps) as Record<
 		string,
 		(e: RequestEvent) => Promise<unknown>
 	>;

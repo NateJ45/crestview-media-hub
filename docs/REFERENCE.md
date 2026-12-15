@@ -2592,6 +2592,13 @@ One page for one service date, for every team: who is on, then (in later slices)
 - Show: someone who reads both cues and songs picks "Booth cues" or "Songs" (`?show=`, read in the page). A date with no service has no Order tab.
 - Not in this slice: the "I've learned it" tick, my key edits and the live run stay on their own pages.
 
+### Leaders (slice 6, built 2026-12-15)
+
+- Part: `src/lib/server/service-page/lead.ts` (`leadPart`; pure helpers in `src/lib/service-lead.ts`). Per place: who is there, the people who could fill it (`fillCandidates`, `draftPlan` picks for AV, `draftBand` for the band), others with the reason they are not listed, an open ask, and a suggested pick. Per service and team: who has not answered, when the last nudge went, the team room and the suggestions.
+- Actions (`lead-actions.ts`, on `/my/schedule/<date>`): `slot`, `ask`, `askInTurn`, `stopInTurn`, `withdraw`, `fillNow` (the desks' own), `bandSlot`, `suggest`, `undoSuggest`, `nudge`, `message`. Guards are `requireDesk(... 'rota.edit')` and `requireBand(... 'band.manage')`.
+- Table `service_nudges` (migration 0234: service_id, team, day, by_person, at). One row per service, team and day; the key is what makes "once a day" atomic. Rows older than 7 days are ignored.
+- For you: a `nudged` source in `FOR_YOU_SOURCES` turns a recent nudge into a `confirm` notice (AV, Creative) or a `band-seat` notice, shown only while the person has not answered.
+
 ### Times
 
 Slice 3: not built yet.

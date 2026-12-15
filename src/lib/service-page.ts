@@ -4,6 +4,7 @@
 // ordering rules, so each can be tested without a database. Nothing here reads a table.
 import type { ServiceName } from '#lib/team.js';
 import type { OrderPageData } from '#lib/server/team-order.js';
+import type { LeadPart } from '#lib/service-lead.js';
 
 /** The four tabs, in the order they are drawn. A tab whose part is not built yet is not drawn. */
 export const SERVICE_TABS = [
@@ -75,6 +76,8 @@ export interface TeamCard {
 }
 
 export interface ServiceBlock {
+	/** The rota row the service sits on (`services.id`): what a leader's write names. */
+	rowId: string;
 	/** `<row id>:<service id>`, or `<row id>:special`. */
 	id: string;
 	/** "Contemporary" or a special service's own name. */
@@ -186,7 +189,8 @@ export interface ServicePageData {
 	order: OrderPart | null;
 	times: null;
 	files: null;
-	lead: null;
+	/** The leader part (slice 6): null for anyone who leads nothing here, else it streams in. */
+	lead: Promise<LeadPart | null> | null;
 }
 
 /** The tabs to draw: People is always there, a later tab only once its part is not null. */

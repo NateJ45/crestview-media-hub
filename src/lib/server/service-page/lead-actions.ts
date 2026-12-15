@@ -1,5 +1,286 @@
-// The page's actions for a leader (slice 6: Fill, ask, suggest, undo). The route spreads this
-// object and `own-actions.ts`. Every one will check the team on the server (`requireDesk`).
-import type { Actions } from '@sveltejs/kit';
+// The page's actions for a leader (slice 6, docs/SERVICE-PAGE-PLAN.md section 5): Fill, ask, suggest,
+// undo, the nudge and the message. The route spreads this object and `own-actions.ts`. Every write
+// uses a path that exists and checks the team on the server (`requireDesk`, `requireBand`): hiding a
+// button is never the check.
+//
+// AV and Creative: `callAction`, through `bothDesksActions()` (`slot`, `ask`, `askInTurn`,
+// `stopInTurn`, `withdraw`, `fillNow`), always with `expected`, and `acceptPicks` for a suggestion.
+// The band: `setBandSlot` with `expected` and `version` (the hub's own tables, never `callAction`).
+// Nothing here emails anyone; a nudge is a row and a phone notice.
+import { env } from 'cloudflare:workers';
+import { fail, redirect, type Actions } from '@sveltejs/kit';
+import { parseServiceKey } from '#lib/band.js';
+import { slotTeam } from '#lib/rota-teams.js';
+import { isSlotKey } from '#lib/slots.js';
+import {
+	ROOM_OF,
+	askedTodayWords,
+	nudgedWords,
+	putOnWords,
+	undoStopWords,
+	type PutOn
+} from '#lib/service-lead.js';
+import { PAGE_TEAM_IDS, type PageTeam } from '#lib/service-page.js';
+import { fillOpenSlot, runEdit, type EditDeps } from '../admin-actions.js';
+import { NO_SHEET_BY, OTHER_DESK, deskDeps as ownDeps, requireDesk } from '../admin-route.js';
+import { bandBy, requireBand } from '../band-route.js';
+import { setBandSlot } from '../band-rota.js';
+import { requireCan } from '../guards.js';
+import { saveDraft, viewerOf } from '../chat.js';
+import { getService, todayIso } from '../db.js';
+import { personKey } from '../person-key.js';
+import { queuePush } from '../push-run.js';
+import { acceptPicks } from '../rota-draft.js';
+import { bothDesksActions, deskDeps } from '../schedule-desk.js';
+import { clockWords, recordNudge } from '../service-nudges.js';
 
-export const leadActions: Actions = {};
+interface Event {
+	request: Request;
+	locals: App.Locals;
+	url: URL;
+}
+
+const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
+const STALE = 'Someone changed that just now. The page shows what is there now.';
+const MESSAGE_MAX = 500;
+
+/** The page's team words ('av', 'creative', 'band') or null. */
+const teamOf = (v: string): PageTeam | null =>
+	(PAGE_TEAM_IDS as readonly string[]).includes(v) ? (v as PageTeam) : null;
+
+/** The one door for a team: its desk's capability (the band: `band.manage` and the switch). */
+async function guard(locals: App.Locals, url: URL, team: PageTeam) {
+	if (team === 'band') {
+		const w = await requireBand(locals, url, 'band.manage');
+		return { by: bandBy(w), rota: w.rota ?? '' };
+	}
+	const w = requireDesk(locals, team, url, 'rota.edit');
+	return { by: w.rota, rota: w.rota };
+}
+
+function parseJson(raw: string): unknown[] {
+	try {
+		const v = JSON.parse(raw);
+		return Array.isArray(v) ? v.slice(0, 60) : [];
+	} catch {
+		return [];
+	}
+}
+
+/** The leader's list of places to fill, cut to the shape a write needs. Bad rows are dropped. */
+function parsePuts(team: PageTeam, raw: string): PutOn[] {
+	const out: PutOn[] = [];
+	for (const v of parseJson(raw)) {
+		const o = (v ?? {}) as Record<string, unknown>;
+		const rowId = String(o.rowId ?? '');
+		const person = String(o.person ?? '').trim();
+		if (!rowId || !person) continue;
+		if (team === 'band') {
+			const b = (o.band ?? {}) as Record<string, unknown>;
+			const serviceKey = String(b.serviceKey ?? '');
+			const positionId = String(b.positionId ?? '');
+			const seat = Number(b.seat);
+			if (!parseServiceKey(serviceKey) || !positionId || !(seat >= 1)) continue;
+			out.push({ team, rowId, slot: '', person, band: { serviceKey, positionId, seat } });
+		} else {
+			const slot = String(o.slot ?? '');
+			if (!isSlotKey(slot)) continue;
+			out.push({ team, rowId, slot, person });
+		}
+	}
+	return out;
+}
+
+/** Every place must be this team's own; one that is not refuses the whole press. */
+const allMine = (team: PageTeam, list: readonly PutOn[]) =>
+	list.every((p) => (team === 'band' ? !!p.band : slotTeam(p.slot) === team));
+
+export function leadActionsWith(
+	deps: (rota: string) => EditDeps = deskDeps,
+	/** Today in the church's time zone (a spec gives its own). */
+	today: () => string = todayIso
+): Actions {
+	const desks = bothDesksActions(deps) as Record<string, (e: never) => Promise<unknown>>;
+	const pick = (...names: string[]) =>
+		Object.fromEntries(names.filter((n) => desks[n]).map((n) => [n, desks[n]]));
+
+	return {
+		// Fill, Change, Clear, Ask and the in-turn asks: the Schedule desk's own writes, routed by
+		// the cell's team (`bothDesksActions`), each with `expected`. Nothing new writes the rota.
+		...pick('slot', 'ask', 'askInTurn', 'stopInTurn', 'withdraw', 'fillNow'),
+
+		// A band seat: pick a person or leave it open, guarded on the person and version the page
+		// saw. Undo is the same write the other way round (`undo` set).
+		bandSlot: async ({ request, locals, url }: Event) => {
+			const w = await requireBand(locals, url, 'band.manage');
+			const f = await request.formData();
+			const serviceKey = text(f, 'serviceKey');
+			const positionId = text(f, 'positionId');
+			const seat = Number.parseInt(text(f, 'seat'), 10);
+			if (!parseServiceKey(serviceKey) || !positionId || !(seat >= 1))
+				return fail(400, { message: 'That seat is not there.' });
+			const version = f.has('version') ? Number.parseInt(text(f, 'version'), 10) : undefined;
+			const r = await setBandSlot(env.DB, {
+				serviceKey,
+				positionId,
+				seat,
+				person: text(f, 'person'),
+				expected: text(f, 'expected'),
+				version: Number.isFinite(version) ? version : undefined,
+				by: bandBy(w),
+				undo: f.has('undo')
+			});
+			if (!r.ok) {
+				if (r.reason === 'not-member')
+					return fail(400, { message: 'That person is not on the band yet. Add them on People.' });
+				if (r.reason === 'no-seat')
+					return fail(404, { message: 'That seat is not there any more.' });
+				return fail(409, { message: STALE });
+			}
+			return { message: f.has('undo') ? 'Put back as it was.' : 'Saved.' };
+		},
+
+		// "Put on 2 people": every place of one team in one press. AV goes through `acceptPicks`
+		// (which re-checks each pick against the rota as it is now), Creative through the same
+		// guarded `fillOpenSlot` (`expected` empty), the band through `setBandSlot`. A place filled
+		// meanwhile is skipped and said so; the ones that went in are what Undo puts back.
+		suggest: async ({ request, locals, url }: Event) => {
+			const f = await request.formData();
+			const team = teamOf(text(f, 'team'));
+			if (!team) return fail(400, { message: 'That team is not on this page.' });
+			const { by, rota } = await guard(locals, url, team);
+			const list = parsePuts(team, text(f, 'picks'));
+			if (!list.length) return fail(400, { message: 'Nothing was picked.' });
+			if (!allMine(team, list)) return fail(403, { message: OTHER_DESK });
+			const done: PutOn[] = [];
+			let problem = '';
+			if (team === 'band') {
+				for (const p of list) {
+					const r = await setBandSlot(env.DB, {
+						serviceKey: p.band!.serviceKey,
+						positionId: p.band!.positionId,
+						seat: p.band!.seat,
+						person: p.person,
+						expected: '',
+						by
+					});
+					if (r.ok) done.push(p);
+					else problem ||= r.reason === 'not-member' ? 'Someone is not on the band yet.' : STALE;
+				}
+			} else {
+				const d = await ownDeps(team, rota, deps);
+				if (!d) return fail(409, { message: NO_SHEET_BY });
+				if (team === 'av') {
+					const r = await acceptPicks(
+						d,
+						rota,
+						list.map((p) => ({ serviceId: p.rowId, slot: p.slot, person: p.person })),
+						today()
+					);
+					for (const p of list) if (r.filled.includes(`${p.rowId}:${p.slot}`)) done.push(p);
+					if (!r.ok) problem = r.message;
+				} else {
+					for (const p of list) {
+						const r = await fillOpenSlot(d, rota, { id: p.rowId, slot: p.slot, person: p.person });
+						if (r.ok) done.push(p);
+						else problem ||= r.message;
+					}
+				}
+			}
+			if (!done.length) return fail(409, { message: problem || STALE });
+			return {
+				message: [putOnWords(done.length) + '.', problem].filter(Boolean).join(' '),
+				suggested: { team, done }
+			};
+		},
+
+		// Undo of a suggestion: each place goes back to open only while the person just put on is
+		// still there (`expected`). The first one that has changed stops the rest and says who is on.
+		undoSuggest: async ({ request, locals, url }: Event) => {
+			const f = await request.formData();
+			const team = teamOf(text(f, 'team'));
+			if (!team) return fail(400, { message: 'That team is not on this page.' });
+			const { by, rota } = await guard(locals, url, team);
+			const list = parsePuts(team, text(f, 'done'));
+			if (!allMine(team, list)) return fail(403, { message: OTHER_DESK });
+			const d = team === 'band' ? null : await ownDeps(team, rota, deps);
+			if (team !== 'band' && !d) return fail(409, { message: NO_SHEET_BY });
+			let undone = 0;
+			for (const p of list) {
+				if (team === 'band') {
+					const r = await setBandSlot(env.DB, {
+						serviceKey: p.band!.serviceKey,
+						positionId: p.band!.positionId,
+						seat: p.band!.seat,
+						person: '',
+						expected: p.person,
+						by,
+						undo: true
+					});
+					if (!r.ok)
+						return fail(409, {
+							message: undoStopWords(r.reason === 'stale' ? (r.now ?? '') : ''),
+							undone
+						});
+				} else {
+					const form = new FormData();
+					form.set('id', p.rowId);
+					form.set('slot', p.slot);
+					form.set('value', '');
+					form.set('expected', p.person);
+					const r = await runEdit('slot', form, rota, d!);
+					if (!r.ok) return fail(409, { message: undoStopWords(r.current ?? ''), undone });
+				}
+				undone++;
+			}
+			return { message: 'Put back as it was.', undone };
+		},
+
+		// "Ask everyone who has not answered": one row, once a day per team and service. Each
+		// person still unanswered gets the note in For you and a phone notice; no email.
+		nudge: async ({ request, locals, url }: Event) => {
+			const f = await request.formData();
+			const team = teamOf(text(f, 'team'));
+			if (!team) return fail(400, { message: 'That team is not on this page.' });
+			const { by, rota } = await guard(locals, url, team);
+			const rowId = text(f, 'id');
+			const day = today();
+			const row = await getService(env.DB, rowId);
+			if (!row || row.date.slice(0, 10) < day)
+				return fail(404, { message: 'That service is not there any more.' });
+			const r = await recordNudge(env.DB, {
+				rowId,
+				team,
+				by: rota || by || personKey(locals),
+				today: day,
+				band: team === 'band'
+			});
+			if (!r.ok)
+				return fail(r.reason === 'today' ? 409 : 404, {
+					message:
+						r.reason === 'today'
+							? askedTodayWords(clockWords(r.at))
+							: 'That service is not there any more.'
+				});
+			if (r.people.length) queuePush(r.people);
+			return { message: nudgedWords(r.people.length), asked: r.people.length };
+		},
+
+		// "Message AV Team": the team's own room with the date and names in the box, not sent. The
+		// words are kept as this person's own unsent draft (`saveDraft`, which asks the room's door),
+		// then the page opens the room. The per-Sunday crew rooms stay shelved.
+		message: async ({ request, locals, url }: Event) => {
+			requireCan(locals, 'chat.post', url);
+			const f = await request.formData();
+			const team = teamOf(text(f, 'team'));
+			if (!team) return fail(400, { message: 'That team is not on this page.' });
+			const words = String(f.get('words') ?? '').slice(0, MESSAGE_MAX);
+			const room = ROOM_OF[team];
+			if (!(await saveDraft(env.DB, viewerOf(locals), room, words)))
+				return fail(403, { message: 'You cannot post in that room.' });
+			redirect(303, `/my/chat/r/${encodeURIComponent(room)}`);
+		}
+	};
+}
+
+export const leadActions: Actions = leadActionsWith();

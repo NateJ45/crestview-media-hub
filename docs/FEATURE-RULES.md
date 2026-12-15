@@ -592,6 +592,16 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. Its pl
 - A setlist for several services is read with `listSetlistMany`, never one `listSetlist` each.
 - Tests: `src/lib/server/service-page/order.spec.ts`.
 
+### Leaders (slice 6, built 2026-12-15)
+
+- Only a leader of a team gets the `lead` part (`leadTeams`: `rota.edit` for AV Team and Creative, `band.manage` for the band), and only for today or later. It is streamed and null for everyone else, so another viewer's payload never holds full rota names, candidates or nudge times. An acting guardian gets none.
+- Every write is the desk's own. AV and Creative go through `runEdit` / `fillOpenSlot` (so `callAction` and `expected`); band seats go through `setBandSlot` with the version the page saw. A leader of one team who posts another team's place is refused (403 or 404, never a write). Never add a path that skips these.
+- Fill is one panel per place: people free and trained first (longest since they last served first, learners last), Ask and Put on, "Everyone else on the team" folded, "Leave this place open". Done is three taps on a phone: Fill, Put on, and the toast. Every change offers an Undo that is the reverse write with the holder as `expected`.
+- The team menu (the dots on a team's header, and right-click) holds: ask everyone who has not answered, Message the team, Suggest people, and a link to that team's schedule page. Nothing is written until the button; Suggest shows one switch per place and "Put on N people". The banner's Undo undoes exactly those places and stops at the first one someone has changed since, saying who is on.
+- A nudge is an in-hub notice, never an email. It lands once a day per team and service (`service_nudges`, key service, team, day), only on people with a place who have not said yes or "can't" (the band counts its own answers), and shows in For you as "Can you be there on <day>?" until they answer. It also queues a push through the existing `queuePush`.
+- "Message <team>" saves the words as the leader's own unsent chat draft and opens the team room (`team:av`, `team:creative`, `team:worship`); it posts nothing. The per-Sunday crew rooms stay shelved.
+- Tests: `src/lib/service-lead.spec.ts`, `src/lib/server/service-page/lead.spec.ts` (guards, stale write, suggest then Undo, Undo over a newer change, nudge once a day).
+
 ### Times
 
 Slice 3. Not built yet: the part is null and the tab is not drawn.

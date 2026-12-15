@@ -6,11 +6,13 @@
 	// columns sit side by side, all open, and a long one stops at six rows with "2 more". Colour is
 	// always beside a word: said yes, not answered yet, needed. Read only in this slice.
 	import { onMount } from 'svelte';
-	import { StatusChip, StatusKey } from '#lib/components/ui/index.js';
+	import { Button, Menu, StatusChip, StatusKey } from '#lib/components/ui/index.js';
+	import { contextMenu, type CtxSpec } from '#lib/components/ui/context-menu.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { expand } from '#lib/motion.js';
 	import {
 		foldedWords,
+		teamLabel,
 		neededWords,
 		ofWords,
 		placesWords,
@@ -18,8 +20,44 @@
 		type ServiceBlock,
 		type TeamCard
 	} from '#lib/service-page.js';
+	import {
+		bannerWords,
+		messageWords,
+		nudgeWords,
+		suggestWords,
+		type LeadPart,
+		type LeadSeat,
+		type PutOn,
+		type SuggestRow
+	} from '#lib/service-lead.js';
+	import { dayTitle, type PageTeam } from '#lib/service-page.js';
+	import { toast } from '#lib/toast.svelte.js';
+	import LeadFill from './LeadFill.svelte';
+	import LeadSuggest from './LeadSuggest.svelte';
+	import { postLead } from './lead-post.js';
 
-	let { people, empty }: { people: PeoplePart; empty: boolean } = $props();
+	let {
+		people,
+		empty,
+		lead = null,
+		date = ''
+	}: {
+		people: PeoplePart;
+		empty: boolean;
+		/** The streamed leader part: null for anyone who leads nothing here. */
+		lead?: Promise<LeadPart | null> | null;
+		date?: string;
+	} = $props();
+
+	// The leader part lands after the page: until then (and for everyone else) the tab is read only.
+	let leadData = $state<LeadPart | null>(null);
+	$effect(() => {
+		const p = lead;
+		leadData = null;
+		p?.then((v) => {
+			if (lead === p) leadData = v;
+		}).catch(() => {});
+	});
 
 	const ROWS_SHOWN = 6;
 	let wide = $state(false);
@@ -40,9 +78,117 @@
 	const seatsShown = (b: ServiceBlock, c: TeamCard) =>
 		wide && !all[cardKey(b, c)] ? c.seats.slice(0, ROWS_SHOWN) : c.seats;
 	const openCount = (c: TeamCard) => c.seats.filter((s) => s.mark === 'open' && !s.optional).length;
+
+	// ---------- the leader's side (slice 6): Fill, the team menu, suggestions, Undo ----------
+	const SETUP: Record<PageTeam, string> = {
+		av: '/admin/schedule',
+		creative: '/admin/creative/schedule',
+		band: '/admin/worship/band'
+	};
+	const seatOf = (b: ServiceBlock, s: { key: string }) =>
+		leadData?.seats[`${b.rowId}|${s.key}`] ?? null;
+	const cardOf = (b: ServiceBlock, c: TeamCard) => leadData?.cards[`${b.rowId}|${c.team}`] ?? null;
+	const where = (b: ServiceBlock) => `${b.title}${b.time ? `, ${b.time}` : ''}`;
+
+	let fillOpen = $state(false);
+	let fillSeat = $state<LeadSeat | null>(null);
+	let fillTitle = $state('');
+	let fillWho = $state('');
+	function fill(b: ServiceBlock, s: { key: string; job: string; name: string }) {
+		const seat = seatOf(b, s);
+		if (!seat) return;
+		fillSeat = seat;
+		fillTitle = `${s.job}, ${where(b)}`;
+		fillWho = s.name;
+		fillOpen = true;
+	}
+
+	let sugOpen = $state(false);
+	let sugTeam = $state<PageTeam>('av');
+	let sugTitle = $state('');
+	let sugRows = $state<SuggestRow[]>([]);
+	function suggest(b: ServiceBlock, c: TeamCard) {
+		sugRows = c.seats.flatMap((s) => {
+			const seat = s.mark === 'open' ? seatOf(b, s) : null;
+			return seat?.pick ? [{ seat, words: `${s.job}, ${b.title}` }] : [];
+		});
+		sugTeam = c.team;
+		sugTitle = `Suggest people, ${c.label}`;
+		sugOpen = true;
+	}
+
+	/** The banner after a suggestion: it stays until you leave the page, with Undo. */
+	let banner = $state<{ message: string; done: PutOn[]; team: PageTeam; label: string } | null>(
+		null
+	);
+	function put(done: PutOn[], team: PageTeam, label: string) {
+		banner = done.length ? { message: bannerWords(done.length, label), done, team, label } : null;
+	}
+	async function undo() {
+		if (!banner) return;
+		const r = await postLead('undoSuggest', {
+			team: banner.team,
+			done: JSON.stringify(banner.done)
+		});
+		if (r.ok) banner = null;
+		else {
+			toast.show({ message: r.message, tone: 'error' });
+			// A newer change stopped it: what is left is not ours to put back.
+			banner = null;
+		}
+	}
+
+	async function nudge(b: ServiceBlock, c: TeamCard) {
+		const r = await postLead('nudge', { id: b.rowId, team: c.team });
+		toast.show({ message: r.message, tone: r.ok ? 'ok' : 'error' });
+	}
+	async function message(b: ServiceBlock, c: TeamCard) {
+		const card = cardOf(b, c);
+		const r = await postLead('message', {
+			team: c.team,
+			words: messageWords({ team: c.label, day: dayTitle(date), names: card?.names ?? [] })
+		});
+		if (!r.ok) toast.show({ message: r.message, tone: 'error' });
+	}
+
+	/** The team menu, as the Menu's list and, the same items, the right-click menu. */
+	function teamItems(b: ServiceBlock, c: TeamCard) {
+		const card = cardOf(b, c);
+		if (!card) return [];
+		return [
+			{
+				label: nudgeWords(card.unanswered),
+				meta: card.nudgedAt ? `Asked ${card.nudgedAt}` : undefined,
+				show: card.unanswered > 0,
+				onselect: () => nudge(b, c)
+			},
+			{ label: `Message ${c.label}`, show: !!card.room, onselect: () => message(b, c) },
+			{
+				label: suggestWords(openCount(c)),
+				show: card.suggestions > 0,
+				onselect: () => suggest(b, c)
+			},
+			{ label: `Open the ${c.label} schedule`, show: true, href: SETUP[c.team] }
+		].filter((i) => i.show);
+	}
+	function teamSpec(b: ServiceBlock, c: TeamCard): CtxSpec | null {
+		const items = teamItems(b, c);
+		return items.length
+			? {
+					label: c.label,
+					groups: [items.map(({ label, onselect, href }) => ({ label, onselect, href }))]
+				}
+			: null;
+	}
 </script>
 
 <div class="people">
+	{#if banner}
+		<div class="banner" role="status">
+			<span>{banner.message}</span>
+			<Button variant="secondary" size="sm" onclick={undo}>Undo</Button>
+		</div>
+	{/if}
 	{#if empty}
 		<p class="none">No service on this date.</p>
 	{:else}
@@ -75,27 +221,34 @@
 					<div class="cards" in:expand>
 						{#each b.cards as c (c.team)}
 							{@const shut = !open(b, c)}
-							<div class="team" class:shut>
-								<button
-									type="button"
-									class="team-head"
-									aria-expanded={!shut}
-									aria-controls="seats-{b.id}-{c.team}"
-									tabindex={wide ? -1 : 0}
-									onclick={() => (opened[cardKey(b, c)] = !isOpen(b, c))}
-								>
-									<span class="label">
-										{c.label}
-										{#if c.yours}<span class="yours">your team</span>{/if}
-									</span>
-									<span class="of">{ofWords(c.filled, c.total)}</span>
-									{#if openCount(c)}<span class="need">{neededWords(openCount(c))}</span>{/if}
-									<span class="chev" class:down={!shut}><Icon name="chevron" size={16} /></span>
-								</button>
+							{@const items = teamItems(b, c)}
+							<div class="team" class:shut use:contextMenu={() => teamSpec(b, c)}>
+								<div class="team-bar">
+									<button
+										type="button"
+										class="team-head"
+										aria-expanded={!shut}
+										aria-controls="seats-{b.id}-{c.team}"
+										tabindex={wide ? -1 : 0}
+										onclick={() => (opened[cardKey(b, c)] = !isOpen(b, c))}
+									>
+										<span class="label">
+											{c.label}
+											{#if c.yours}<span class="yours">your team</span>{/if}
+										</span>
+										<span class="of">{ofWords(c.filled, c.total)}</span>
+										{#if openCount(c)}<span class="need">{neededWords(openCount(c))}</span>{/if}
+										<span class="chev" class:down={!shut}><Icon name="chevron" size={16} /></span>
+									</button>
+									{#if items.length}
+										<Menu icon="more" label={`${c.label} options`} {items} />
+									{/if}
+								</div>
 								<div class="fold" id="seats-{b.id}-{c.team}" inert={shut && !wide}>
 									<div class="fold-in">
 										<ul class="seats">
 											{#each seatsShown(b, c) as s (s.key)}
+												{@const ls = seatOf(b, s)}
 												<li
 													class="seat"
 													class:you={s.you}
@@ -104,22 +257,45 @@
 													<span class="job">{s.job}</span>
 													{#if s.mark === 'open'}
 														<span class="who"></span>
-														<StatusChip
-															state="state-needed"
-															label={s.optional ? 'Optional' : 'Needed'}
-															variant="text"
-															short
-														/>
+														<span class="end">
+															<StatusChip
+																state="state-needed"
+																label={s.optional ? 'Optional' : 'Needed'}
+																variant="text"
+																short
+															/>
+															{#if ls}
+																<Button variant="secondary" size="sm" onclick={() => fill(b, s)}>
+																	Fill
+																</Button>
+															{/if}
+														</span>
 													{:else}
 														<span class="who">
 															{s.name}{#if s.you}<em> (you)</em>{/if}
 														</span>
-														<StatusChip
-															state={s.mark === 'yes' ? 'state-confirmed' : 'state-not-yet'}
-															label={s.mark === 'yes' ? 'Said yes' : 'Not answered yet'}
-															variant="text"
-															short
-														/>
+														<span class="end">
+															<StatusChip
+																state={s.mark === 'yes' ? 'state-confirmed' : 'state-not-yet'}
+																label={s.mark === 'yes' ? 'Said yes' : 'Not answered yet'}
+																variant="text"
+																short
+															/>
+															{#if ls}
+																<Menu
+																	icon="more"
+																	label={`${s.job}: change or leave open`}
+																	items={[
+																		{ label: 'Change', onselect: () => fill(b, s) },
+																		{
+																			label: 'Leave open',
+																			danger: true,
+																			onselect: () => fill(b, s)
+																		}
+																	]}
+																/>
+															{/if}
+														</span>
 													{/if}
 												</li>
 											{/each}
@@ -174,6 +350,15 @@
 	{/if}
 </div>
 
+<LeadFill bind:open={fillOpen} seat={fillSeat} title={fillTitle} who={fillWho} />
+<LeadSuggest
+	bind:open={sugOpen}
+	team={sugTeam}
+	title={sugTitle}
+	rows={sugRows}
+	onput={(done, message) => put(done, sugTeam, teamLabel(sugTeam))}
+/>
+
 <style>
 	.people {
 		display: grid;
@@ -212,6 +397,32 @@
 	.count {
 		margin-inline-start: auto;
 		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.team-bar {
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+	}
+	.team-bar .team-head {
+		flex: 1;
+		min-width: 0;
+	}
+	.end {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		justify-self: end;
+	}
+	.banner {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		padding: var(--s-2) var(--s-3);
+		border: 1px solid var(--ln);
+		border-radius: var(--r-sm);
+		background: var(--accbg);
 		font-size: var(--t-sm);
 	}
 	.fold-line,

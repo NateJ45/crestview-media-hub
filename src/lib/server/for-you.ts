@@ -30,7 +30,7 @@ import {
 	kindMeta
 } from '#lib/notices.js';
 import { jobWords } from '#lib/part-words.js';
-import { isSlotKey } from '#lib/slots.js';
+import { allSlots, isSlotKey } from '#lib/slots.js';
 import { shortDay } from '#lib/search/dates.js';
 import { answerWords, plainNote, timeRange } from '#lib/meetings.js';
 import { audienceWords } from '#lib/announcements.js';
@@ -41,6 +41,7 @@ import { KIND_WORDS, spotsLeft, spotsWords } from '#lib/shoots.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import type { Reader } from '#lib/announcements.js';
 import { addDays, getService, listPeople, listTraining, sundaysFor } from './db.js';
+import { NUDGE_DAYS, recentNudges, unansweredFor } from './service-nudges.js';
 import { newsFor, readerFor } from './announcements.js';
 import { recentPushSlugs } from './news-send.js';
 import { overviewData } from './admin-data.js';
@@ -171,6 +172,61 @@ const confirmNext: ForYouSource = {
 				lines: ["A tap on I'll be there tells the leaders. Nothing is emailed."]
 			}
 		];
+	}
+};
+
+/**
+ * "Can you be there?": a leader pressed "Ask everyone who has not answered" on the service page
+ * (service-nudges.ts). Each person still holding an unanswered place on that service gets one
+ * note (and a phone notice, through the push kinds that exist): the AV and Creative words are the
+ * "Will you be there?" note with its answer button, the band's the band seat note. Derived from
+ * the stored press, so answering takes it away; fixed words, never who asked or who else was asked.
+ */
+const nudged: ForYouSource = {
+	kind: 'confirm',
+	cap: 'service.read',
+	async load(db, v) {
+		const rows = await recentNudges(db, v.today, daysAgo(v.now, NUDGE_DAYS));
+		if (!rows.length) return [];
+		const key = v.key ?? v.rota;
+		const band = bandOn(await getHubSettings(db));
+		const out: Draft[] = [];
+		for (const n of rows) {
+			const me = n.team === 'band' ? key : v.rota;
+			if (!me || (n.team === 'band' && !band)) continue;
+			const row = await getService(db, n.rowId);
+			if (!row) continue;
+			if (!(await unansweredFor(db, row, { band }))[n.team].includes(me)) continue;
+			if (n.team === 'band')
+				out.push({
+					kind: 'band-seat',
+					key: `nudge:${n.rowId}:band`,
+					at: n.at,
+					when: day(n.rowId),
+					title: `Can you be there on ${day(n.rowId)}?`,
+					detail: 'Your band seat.',
+					href: '/worship-team/band'
+				});
+			else {
+				const jobs = allSlots(row.slots)
+					.filter((k) => row.slots[k] === me)
+					.map(jobWords)
+					.join(' and ');
+				out.push({
+					kind: 'confirm',
+					key: `nudge:${n.rowId}:${n.team}`,
+					at: n.at,
+					title: `Can you be there on ${day(n.rowId)}?`,
+					detail: jobs ? `${jobs}.` : '',
+					href: '/my',
+					team: n.team,
+					priority: 'answer',
+					action: { type: 'confirm', serviceId: n.rowId },
+					lines: ["A tap on I'll be there tells the leaders. Nothing is emailed."]
+				});
+			}
+		}
+		return out;
 	}
 };
 
@@ -1512,6 +1568,7 @@ const chatReports: ForYouSource = {
 export const FOR_YOU_SOURCES: ForYouSource[] = [
 	asksForMe,
 	confirmNext,
+	nudged,
 	myOffers,
 	covered,
 	askClosed,
