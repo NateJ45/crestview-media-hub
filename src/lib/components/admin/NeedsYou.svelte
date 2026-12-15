@@ -3,7 +3,8 @@
 	// by when (Today, This Sunday, Later). A row a leader can settle in place (a gap, a swap, a
 	// fault, an enquiry, a chat report: `decide`) opens its decision: ONE sheet on a phone, the pane beside the
 	// list from 1024px, where the first row is already open and the arrow keys move down the
-	// list. Every other row is one link to the page that settles it. Each row ends in ONE plain word for
+	// list. Every other row opens the same sheet or pane with one button to the page that settles it
+	// (calmer hub step 3: so "Remind me later" is on every row, a phone too). Each row ends in ONE plain word for
 	// what it asks of the leader (`rowAction`: Fill, Answer, Approve, Open). "Remind me later" under the open
 	// decision (SnoozeBar) puts a row away for this leader only until its day (queue-snooze.ts); the
 	// Snoozed filter lists those rows with "Bring back". Calmer hub build step 3. The filter chips appear only
@@ -355,13 +356,13 @@
 	<ChipRow label="Teams">
 		<Chip
 			label="All teams"
-			count={allTeams?.length ?? 0}
+			count={(allTeams ?? []).filter((i) => !away(i)).length}
 			selected={scope === 'all'}
 			onclick={() => ((scope = 'all'), (only = null))}
 		/>
 		<Chip
 			label={QUEUE_TEAM_LABELS[here]}
-			count={ownItems.length}
+			count={ownItems.filter((i) => !away(i)).length}
 			selected={scope === 'here'}
 			onclick={() => ((scope = 'here'), (only = null))}
 		/>
@@ -467,15 +468,14 @@
 						<h3 class="gh">{g.label} <span class="gn">{g.rows.length}</span></h3>
 						<ul class="ui-list" aria-label={g.label}>
 							{#each g.list as q (q.id)}
-								{@const inPlace = wide || q.decide !== null}
+								<!-- Every row opens its decision in place (the pane, or the sheet on a phone), a page
+								     row too, so "Remind me later" is on every row and its button names the page. -->
 								<li class:selected={wide && picked === q.id} in:appear out:leave>
-									<svelte:element
-										this={inPlace ? 'button' : 'a'}
-										href={inPlace ? undefined : q.href}
-										type={inPlace ? 'button' : undefined}
+									<button
+										type="button"
 										class="row link"
 										aria-current={wide && picked === q.id ? 'true' : undefined}
-										onclick={inPlace ? () => pick(q) : undefined}
+										onclick={() => pick(q)}
 									>
 										<IconTile sem="need-{q.key}" />
 										<span class="text">
@@ -493,7 +493,7 @@
 										{#if !wide}
 											<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
 										{/if}
-									</svelte:element>
+									</button>
 								</li>
 							{/each}
 						</ul>

@@ -1,6 +1,7 @@
 // A row a leader can settle in place (a gap, a "can't make it", an offer) must stay a button
 // that opens its decision here, never a link to somewhere else (the audit found the open-job row
-// sent people away, with Ask 2,000px further down). Every other row is one link to its page.
+// sent people away, with Ask 2,000px further down). Since calmer hub step 3 every row is a button,
+// a page row too, so "Remind me later" is on every row; its decision's button opens the page.
 // Server-rendered markup (the phone layout: the pane only draws in a browser from 1024px),
 // placeholder people.
 import { describe, expect, it, vi } from 'vitest';
@@ -39,11 +40,10 @@ describe('Needs you rows', () => {
 		}
 	});
 
-	it('draws each of them as a button, and the rest as one link to their page', () => {
+	it('draws every row as a button that opens its decision in place, a page row too', () => {
 		const buttons = body.match(/<button[^>]*class="row[^"]*"/g) ?? [];
-		expect(buttons.length).toBe(items.filter((i) => i.decide).length);
-		expect(buttons.length).toBeGreaterThanOrEqual(3);
-		expect(body).toMatch(/<a[^>]*href="\/admin\/enquiries"[^>]*class="row/);
+		expect(buttons.length).toBe(items.length);
+		expect(body).not.toMatch(/<a[^>]*class="row/);
 	});
 
 	it('has one unique id a row', () => {
@@ -83,10 +83,10 @@ describe('Needs you rows', () => {
 				snoozes: { [enquiry.id]: '2026-12-04' }
 			}
 		});
-		expect(some.body).not.toContain(`href="${enquiry.href}"`);
+		expect(some.body).not.toContain(enquiry.title);
 		expect(some.body).toContain('Snoozed: 1 thing');
 		// Another leader (no snoozes) still sees it.
-		expect(body).toContain(`href="${enquiry.href}"`);
+		expect(body).toContain(enquiry.title);
 	});
 
 	it('comes back on its day, and never hides a row on the day it is about', () => {
@@ -100,7 +100,7 @@ describe('Needs you rows', () => {
 				snoozes: { [enquiry.id]: '2026-12-04' }
 			}
 		});
-		expect(back.body).toContain(`href="${enquiry.href}"`);
+		expect(back.body).toContain(enquiry.title);
 		expect(back.body).not.toContain('Snoozed:');
 	});
 

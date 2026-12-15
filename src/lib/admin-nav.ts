@@ -38,7 +38,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'home',
 		label: 'Overview',
 		title: 'Needs you',
-		lede: 'What needs you first, then the next Sunday and how the team is doing.'
+		lede: 'What is waiting on you, one row each, most urgent first.'
 	},
 	{
 		// Today on the Creative desk: the Creative rows of Needs you (shoots, clips, requests,
