@@ -3,7 +3,10 @@
 	// by when (Today, This Sunday, Later). A row a leader can settle in place (a gap, a swap, a
 	// fault, an enquiry, a chat report: `decide`) opens its decision: ONE sheet on a phone, the pane beside the
 	// list from 1024px, where the first row is already open and the arrow keys move down the
-	// list. Every other row is one link to the page that settles it. The filter chips appear only
+	// list. Every other row is one link to the page that settles it. Each row ends in ONE plain word for
+	// what it asks of the leader (`rowAction`: Fill, Answer, Approve, Open). "Remind me later" under the open
+	// decision (SnoozeBar) puts a row away for this leader only until its day (queue-snooze.ts); the
+	// Snoozed filter lists those rows with "Bring back". Calmer hub build step 3. The filter chips appear only
 	// when two or more groups have rows. On a phone "Catch up" is docked above the tab bar and
 	// walks the list in that same sheet, one thing at a time, with Skip. A settled row leaves the
 	// list and focus moves to the next one. Nothing waiting at all is a calm "All clear".
@@ -15,6 +18,7 @@
 	import { onMount, tick } from 'svelte';
 	import {
 		QUEUE_TEAM_LABELS,
+		rowAction,
 		QUEUE_WHEN,
 		dayQueue,
 		type QueueItem,
@@ -22,6 +26,8 @@
 		type QueueWhen
 	} from '#lib/admin-queue.js';
 	import { teamWords, type TeamQueueItem } from '#lib/team-queue.js';
+	import { hiddenNow } from '#lib/queue-snooze.js';
+	import { fmtDay } from '#lib/admin-format.js';
 	import type { SundayCover } from '#lib/sunday-cover.js';
 	import type { WeekGroup } from '#lib/server/admin-data.js';
 	import type { AdminOffer } from '#lib/server/slot-offers.js';
@@ -39,7 +45,10 @@
 	} from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { appear, leave } from '#lib/motion.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import type { Action } from '#lib/components/ui/action.js';
+	import SnoozeBar from './SnoozeBar.svelte';
+	import { postAction } from '#lib/forms/enhance.js';
 	import QueueDecision, {
 		type QueueChatReport,
 		type QueueEnquiry,
@@ -63,7 +72,10 @@
 		canApprove = false,
 		inTurn = false,
 		dayOf = null,
+		snoozes = {},
+		today = '',
 		now = 0,
+		bare = false,
 		class: extra = ''
 	}: {
 		items: QueueItem[];
@@ -89,16 +101,42 @@
 		inTurn?: boolean;
 		/** Today (yyyy-mm-dd) on a service day: only today's rows until "Later" is opened. */
 		dayOf?: string | null;
+		/** This leader's put-off rows: row id to the day it comes back (queue-snooze.ts). */
+		snoozes?: Record<string, string>;
+		/** Today, yyyy-mm-dd, the hub's own day (the server's `todayIso`). */
+		today?: string;
 		now?: number;
+		/** No card heading and no count: the page's own title and line say them (the Needs you page). */
+		bare?: boolean;
 		class?: string;
 	} = $props();
 
 	/** All teams (the default for someone who leads several) or only this desk. */
 	let scope = $state<'all' | 'here'>('all');
 	const multi = $derived(!!allTeams);
-	const items = $derived<(QueueItem & { teams?: QueueTeam[] })[]>(
+	const everyRow = $derived<(QueueItem & { teams?: QueueTeam[] })[]>(
 		multi && scope === 'all' ? allTeams! : ownItems
 	);
+	// Rows this leader put off leave the list (and the count) until their day, or the row's own day.
+	const away = (i: QueueItem) => !!today && hiddenNow(i, snoozes[i.id], today);
+	const items = $derived(everyRow.filter((i) => !away(i)));
+	const snoozed = $derived(everyRow.filter(away));
+	/** The Snoozed filter: only the put-off rows, each with "Bring back". */
+	let showSnoozed = $state(false);
+	$effect(() => {
+		if (!snoozed.length) showSnoozed = false;
+	});
+	async function bringBack(q: QueueItem) {
+		try {
+			await postAction('?/bringBack', { id: q.id });
+			toast.show({ message: 'Back in your list.', tone: 'ok' });
+		} catch (e) {
+			toast.show({
+				message: e instanceof Error ? e.message : 'That did not go through.',
+				tone: 'error'
+			});
+		}
+	}
 	let only = $state<QueueWhen | null>(null);
 	let opened = $state<QueueWhen[]>([]);
 	/** The row whose decision is showing: in the sheet (phone) or the pane (desktop). */
@@ -302,6 +340,9 @@
 		bind:actions
 		ondone={done}
 	/>
+	{#if today}
+		<SnoozeBar id={q.id} date={q.date} {today} ondone={done} />
+	{/if}
 {/snippet}
 
 {#snippet foot()}
@@ -362,21 +403,58 @@
 	class={extra}
 	sem="needs"
 	elevation="lifted"
-	title="Needs you"
+	title={bare ? undefined : 'Needs you'}
+	label={bare ? 'Needs you' : undefined}
 	titleId="queue"
-	figure={items.length ? thing(items.length) : undefined}
+	figure={!bare && items.length ? thing(items.length) : undefined}
 	figureTone="sky"
 	pad="flush"
-	action={wide && live.length >= 2 ? filter : undefined}
+	action={wide && live.length >= 2 && !showSnoozed ? filter : undefined}
 >
 	{@render coverLine()}
+	{#if bare && wide && live.length >= 2 && !showSnoozed && items.length}
+		<div class="filter">{@render filter()}</div>
+	{/if}
 	{#if multi}
 		<div class="filter teams">{@render teamFilter()}</div>
 	{/if}
-	{#if items.length === 0}
+	{#if showSnoozed}
+		<div class="snoozed">
+			<p class="sn-head">
+				<span>Snoozed: {thing(snoozed.length)}, back in your list on their day.</span>
+				<Button size="sm" variant="quiet" onclick={() => (showSnoozed = false)}>
+					Back to the list
+				</Button>
+			</p>
+			<ul class="ui-list" aria-label="Snoozed">
+				{#each snoozed as q (q.id)}
+					<li in:appear out:leave>
+						<div class="row sn-row">
+							<IconTile sem="need-{q.key}" />
+							<span class="text">
+								<span class="title">{q.title}</span>
+								<span class="meta">Back {fmtDay(snoozes[q.id] ?? '')}. {q.detail}</span>
+							</span>
+							<Button size="sm" variant="secondary" onclick={() => bringBack(q)}>
+								Bring back<span class="visually-hidden">: {q.title}</span>
+							</Button>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{:else if items.length === 0}
 		<EmptyState kind="done" title="All clear" icon="check" compact>
-			{clear}
+			{snoozed.length ? 'Nothing needs you right now.' : clear}
 		</EmptyState>
+		{#if snoozed.length}
+			<p class="putoff">
+				<span>Snoozed: {thing(snoozed.length)}</span>
+				<Button size="sm" variant="quiet" onclick={() => (showSnoozed = true)}>
+					Show<span class="visually-hidden"> snoozed things</span>
+				</Button>
+			</p>
+		{/if}
 	{:else}
 		{#if !wide && live.length >= 2}
 			<div class="filter">{@render filter()}</div>
@@ -411,6 +489,7 @@
 											</span>
 										</span>
 										{#if q.ago}<span class="ago">{q.ago}</span>{/if}
+										<span class="act">{rowAction(q)}</span>
 										{#if !wide}
 											<span class="chev" aria-hidden="true"><Icon name="chevron" size={20} /></span>
 										{/if}
@@ -444,6 +523,14 @@
 							onclick={() => (showLater = !showLater)}
 						>
 							{showLater ? 'Hide' : 'Show'}<span class="visually-hidden"> later things</span>
+						</Button>
+					</p>
+				{/if}
+				{#if snoozed.length}
+					<p class="putoff" data-tour="snoozed">
+						<span>Snoozed: {thing(snoozed.length)}</span>
+						<Button size="sm" variant="quiet" onclick={() => (showSnoozed = true)}>
+							Show<span class="visually-hidden"> snoozed things</span>
 						</Button>
 					</p>
 				{/if}
@@ -636,6 +723,36 @@
 	}
 	.k.now {
 		color: var(--warn);
+	}
+	/* The one plain word the row asks of the leader: it reads as the row's button, the whole row is the target. */
+	.act {
+		flex: none;
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		color: var(--acc);
+	}
+	.putoff,
+	.sn-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-1) var(--s-3);
+		margin: 0;
+		padding: var(--s-2) var(--card-pad);
+		border-top: 1px solid var(--ln);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.sn-head {
+		border-top: 0;
+		border-bottom: 1px solid var(--ln);
+	}
+	.sn-row {
+		cursor: default;
+	}
+	.sn-row:hover {
+		background: transparent;
 	}
 	.ago {
 		flex: none;

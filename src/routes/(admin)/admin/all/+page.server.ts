@@ -5,11 +5,18 @@
 // left out. It follows the workspace the person stands in (`flagsWithDesk`), like every tab strip,
 // so an admin never sees two "Overview" rows (docs/LEADER-PAGES-PLAN.md).
 import { requireCan } from '#lib/server/guards.js';
+import { coordinatorWeek } from '#lib/server/coordinator-week.js';
+import { personKey } from '#lib/server/person-key.js';
+import { env } from 'cloudflare:workers';
 import { adminIndex, flagsWithDesk } from '#lib/admin-nav.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, parent }) => {
 	requireCan(locals, 'admin.enter', url);
 	const data = await parent();
-	return { groups: adminIndex(locals.roles, flagsWithDesk(locals.roles, url.pathname, data)) };
+	return {
+		groups: adminIndex(locals.roles, flagsWithDesk(locals.roles, url.pathname, data)),
+		// "Your first week as a leader" used to sit on the Needs you page (null once done or put away).
+		week: await coordinatorWeek(env.DB, personKey(locals), locals.rota ?? '').catch(() => null)
+	};
 };

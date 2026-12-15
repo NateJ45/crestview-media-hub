@@ -46,43 +46,34 @@ function tour(
 }
 
 export const adminTours: Tour[] = [
-	// Today. Version 2 (2026-12-03): Needs you is one row per piece of work, decided in a sheet.
+	// Needs you. Version 3 (2026-12-14, calmer hub step 3): the page is the queue and nothing else.
 	{
 		...tour(
 			'admin-today',
-			'Today',
+			'Needs you',
 			'rota.read',
 			['/admin'],
 			[
 				at(
 					'needs-you',
 					'Work the top row',
-					'One row per thing waiting: tap one to decide it right there. On a phone, Catch up walks through them one at a time.'
+					'One row per thing waiting. Tap one to decide it right there.'
 				),
 				at(
-					'cover-gaps',
-					'Later Sundays',
-					'Open jobs further out: tap one to see who could cover. Put in goes straight into the rota.',
+					'remind-later',
+					'Not now?',
+					'"Remind me later" puts a row away for you only. It comes back by itself.',
 					'top'
 				),
 				at(
-					'cover-gaps',
-					'Asking someone',
-					'Ask sends a question in the hub, with no email. Ask in turn, if shown, asks the list one at a time until Stop.',
+					'snoozed',
+					'Put away',
+					'Snoozed rows wait here. "Bring back" returns one at once.',
 					'top'
-				),
-				at(
-					'who-confirmed',
-					'Who has confirmed',
-					'Who has said "I\'ll be there". "Not yet" is not a no.',
-					'left'
-				),
-				at('systems', 'Is everything working?', 'The rota, coverage, confirmations and backup.'),
-				at('admin-next-up', 'The next Sunday', 'Who is on and what is still open.', 'right'),
-				at('team-numbers', 'How the team is doing', 'The headline numbers.', 'top')
+				)
 			]
 		),
-		version: 2
+		version: 3
 	},
 
 	// Schedule.

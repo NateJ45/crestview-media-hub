@@ -21,6 +21,9 @@
 	import type { Answer } from '#lib/components/health/answer.js';
 	import { plural } from '#lib/components/health/dates.js';
 	import { PACE_TONE, paceOf } from '#lib/rota-health.js';
+	import ArrivalsCard from '#lib/components/admin/ArrivalsCard.svelte';
+	import ConfirmCard from '#lib/components/admin/ConfirmCard.svelte';
+	import { fmtDay } from '../format.js';
 	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
@@ -132,6 +135,14 @@
 
 <Skeleton loading={switching} variant="dash" label="Loading that year">
 	<div class="dash">
+		{#if data.arrivals}
+			<div class="s-12">
+				<ArrivalsCard board={data.arrivals} day={fmtDay(data.arrivals.date)} />
+			</div>
+		{/if}
+		{#if data.confirm?.date}
+			<ConfirmCard class="s-12" card={data.confirm} day={fmtDay(data.confirm.date)} />
+		{/if}
 		{#if !hasRows}
 			<Card class="s-12" label="Rota health">
 				<EmptyState title="No rota rows yet" icon="calendar">

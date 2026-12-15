@@ -5,7 +5,7 @@
 // placeholder people.
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
-import { adminQueue, type QueueInput } from '#lib/admin-queue.js';
+import { adminQueue, rowAction, type QueueInput } from '#lib/admin-queue.js';
 import NeedsYou from './NeedsYou.svelte';
 
 vi.mock('$app/state', () => ({
@@ -62,5 +62,58 @@ describe('Needs you rows', () => {
 		const none = render(NeedsYou, { props: { items: [], weeks: [], canEdit: true } });
 		expect(none.body).toContain('All clear');
 		expect(none.body).not.toContain('Catch up');
+	});
+
+	it('ends every row in one plain word: Fill, Answer, Approve or Open', () => {
+		for (const i of items) expect(['Fill', 'Answer', 'Approve', 'Open']).toContain(rowAction(i));
+		expect(rowAction(items.find((i) => i.key === 'open')!)).toBe('Fill');
+		expect(rowAction(items.find((i) => i.key === 'enquiries')!)).toBe('Answer');
+		expect(body).toMatch(/class="act[^"]*">Fill</);
+		expect(body).toMatch(/class="act[^"]*">Answer</);
+	});
+
+	it('leaves out a row this leader put off, and lists it under Snoozed with a way back', () => {
+		const enquiry = items.find((i) => i.key === 'enquiries')!;
+		const some = render(NeedsYou, {
+			props: {
+				items,
+				weeks: [],
+				canEdit: true,
+				today: '2026-12-01',
+				snoozes: { [enquiry.id]: '2026-12-04' }
+			}
+		});
+		expect(some.body).not.toContain(`href="${enquiry.href}"`);
+		expect(some.body).toContain('Snoozed: 1 thing');
+		// Another leader (no snoozes) still sees it.
+		expect(body).toContain(`href="${enquiry.href}"`);
+	});
+
+	it('comes back on its day, and never hides a row on the day it is about', () => {
+		const enquiry = items.find((i) => i.key === 'enquiries')!;
+		const back = render(NeedsYou, {
+			props: {
+				items,
+				weeks: [],
+				canEdit: true,
+				today: '2026-12-04',
+				snoozes: { [enquiry.id]: '2026-12-04' }
+			}
+		});
+		expect(back.body).toContain(`href="${enquiry.href}"`);
+		expect(back.body).not.toContain('Snoozed:');
+	});
+
+	it('says one calm line when everything is snoozed', () => {
+		const all = render(NeedsYou, {
+			props: {
+				items: items.slice(0, 1),
+				weeks: [],
+				today: '2026-12-01',
+				snoozes: { [items[0].id]: '2026-12-04' }
+			}
+		});
+		expect(all.body).toContain('Nothing needs you right now.');
+		expect(all.body).toContain('Snoozed: 1 thing');
 	});
 });
