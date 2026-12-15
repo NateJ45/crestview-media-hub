@@ -2584,13 +2584,21 @@ One page for one service date, for every team: who is on, then (in later slices)
 - Data per service: `cards` for AV Team, Band and Creative, each with seats (job, first name, mark `yes`, `wait` or `open`, `you`), places filled, said yes, and whether it is your team. A service folds when full and all said yes (`folded`).
 - What is left out of the data: away names (without `rota.read`), standby and learning (without `live.follow` and an AV side), a band decliner (the seat reads open), last names, addresses.
 
+### Your part (slice 5, built 2026-12-15)
+
+- Header: the You chip is a button that opens "Your part" (`Sheet`, beside the page from 1024px; it opens only when tapped). A band or choir person with no chip gets a "Your part" button. On the day itself a quiet strip under the header carries "I'm here" (only with the arrivals switch on, today, in the window) and "My checklist".
+- Data: `yours` in the page data is a streamed promise (`loadYourPart`, `src/lib/server/service-page/your-part.ts`; types `src/lib/your-part.ts`): the person's own rota row with their yes, band seats with call time, rehearsal answer, songs with their own key and "learned", the choir answer and "I'm here". It holds nobody else's answer.
+- Actions (`src/lib/server/service-page/own-actions.ts`, spread into the route): `confirmRota`, `cantRota` (ask for cover, the old form's `cantMakeIt`), `confirmSeat`, `cantSeat`, `rehearsal`, `learned`, `myKey`, `choir`, `here`. Each calls the function the lead card and the band pages call. The person is the session's (`requireRole` rota name, `bandWho`), never a field; the date is read from the thing answered; a day that has gone and a guardian looking at a child's hub are refused with nothing written.
+- The sheet shows an answer at once (`Overlay`) and puts it back with the hub's words if refused. "I can't make it" on the rota is not shown ahead (it goes through the rota's own write); on a band seat it is.
+- Not built: the field card, guide and "Something's wrong?" rows, and suggested cover names on "I can't make it" (the old page offered them).
+
 ### Order (slice 2, built 2026-12-15)
 
 - Part: `src/lib/server/service-page/order.ts` (`orderPart`, and `trimOrder`, which is pure). It reads the date through `loadThisSunday(..., { exact: true })` (one day, not 62) and `loadOrder`, so the run of service, "read by AI, check it", lines left out, a file that could not be read and "usual order changed" are exactly the old order page's. The band's setlists come from `listSetlistMany` (two reads however many services; `bandSetlistFor` uses it too). Tab: `src/lib/components/service/OrderTab.svelte`, which draws `OrderSheet` with `bare` (no page header, back link or live run) and a "Songs" block.
 - Counts: POST `/my/schedule/<date>/use`, the same body as `/my/this-sunday/order/use`, behind `service.read`.
 - Left out of the data, not hidden: booth cues, "yours" marks and the worship reading's rules (without `live.follow` and an AV side); the planner's words, documents and the Word file (without `worship.read`; a guardian never gets the Word file); a song's tempo, links, notes and keys (without `band.read`, titles and keys only). Names are first names.
 - Show: someone who reads both cues and songs picks "Booth cues" or "Songs" (`?show=`, read in the page). A date with no service has no Order tab.
-- Not in this slice: the "I've learned it" tick, my key edits and the live run stay on their own pages.
+- Not in this slice: the live run stays on its own page. The "I've learned it" tick and my key are in Your part (slice 5).
 
 #### The order's data (slice 7, built 2026-12-15, no screen yet)
 

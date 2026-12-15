@@ -5,7 +5,9 @@
 	// keep the tab you are on; at either end the arrow is disabled and stays where it is, and the
 	// left and right keys work while an arrow has focus. Never a swipe alone.
 	import { goto } from '$app/navigation';
-	import { PageHeader, StatusChip, Tabs } from '#lib/components/ui/index.js';
+	import { PageHeader, Sheet, StatusChip, Tabs } from '#lib/components/ui/index.js';
+	import YourPartView from './YourPart.svelte';
+	import type { YourPart } from '#lib/your-part.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import {
 		answerWords,
@@ -19,13 +21,25 @@
 		header,
 		back,
 		tabList,
-		tab
+		tab,
+		yours
 	}: {
 		header: ServiceHeader;
 		back: { href: string; label: string } | null;
 		tabList: { id: ServiceTab; label: string }[];
 		tab: ServiceTab;
+		/** The person's own part for the date, streamed (null: nothing to show). */
+		yours: Promise<YourPart | null>;
 	} = $props();
+
+	// The You chip opens "Your part": a sheet (beside the page from 1024px). It opens only when
+	// tapped, and grows out of the chip that opened it.
+	let partOpen = $state(false);
+	let opener = $state<HTMLElement | null>(null);
+	const openPart = (e: MouseEvent) => {
+		opener = e.currentTarget as HTMLElement;
+		partOpen = true;
+	};
 
 	const hrefFor = (date: string) => servicePath(date, tab);
 	function keys(e: KeyboardEvent) {
@@ -82,24 +96,44 @@
 		{#if header.you.length}
 			<ul class="you" aria-label="Your part on this day">
 				{#each header.you as c (c.job + c.service)}
-					<li class="chip" style:--tone={c.tone ? `var(--${c.tone})` : undefined}>
-						<span class="who">
-							You: {c.job}{c.time ? `, ${c.time}` : ''}
-						</span>
-						<StatusChip
-							state={c.answer === 'yes' ? 'state-confirmed' : 'state-not-yet'}
-							label={answerWords(c.answer)}
-							variant="text"
-						/>
+					<li style:--tone={c.tone ? `var(--${c.tone})` : undefined}>
+						<button type="button" class="chip" aria-haspopup="dialog" onclick={openPart}>
+							<span class="who">
+								You: {c.job}{c.time ? `, ${c.time}` : ''}
+							</span>
+							<StatusChip
+								state={c.answer === 'yes' ? 'state-confirmed' : 'state-not-yet'}
+								label={answerWords(c.answer)}
+								variant="text"
+							/>
+						</button>
 					</li>
 				{/each}
-				{#if header.youMore}<li class="more">and {header.youMore} more</li>{/if}
+				{#if header.youMore}
+					<li class="more">
+						<button type="button" class="link" onclick={openPart}>
+							and {header.youMore} more
+						</button>
+					</li>
+				{/if}
 			</ul>
-		{:else if header.nextOn}
+		{:else}
+			{#await yours then y}
+				{#if y && (y.seats.length || y.choir)}
+					<button type="button" class="chip alone" aria-haspopup="dialog" onclick={openPart}>
+						<span class="who">Your part</span>
+					</button>
+				{/if}
+			{/await}
+		{/if}
+		{#if !header.you.length && header.nextOn}
 			<p class="next-on">
 				You are next on <a href={servicePath(header.nextOn)}>{dayShort(header.nextOn)}</a>
 			</p>
 		{/if}
+		{#await yours then y}
+			{#if y}<YourPartView part={y} strip />{/if}
+		{/await}
 	{/snippet}
 	{#snippet tabs()}
 		{#if tabList.length > 1}
@@ -112,6 +146,24 @@
 		{/if}
 	{/snippet}
 </PageHeader>
+
+<Sheet
+	bind:open={partOpen}
+	title="Your part"
+	subtitle={dayShort(header.date)}
+	side="right"
+	veil="light"
+	from={opener}
+	closeLabel="Done"
+>
+	{#await yours}
+		<p class="quiet">Loading your part.</p>
+	{:then y}
+		{#if y}<YourPartView part={y} />{:else}<p class="quiet">
+				Your part could not be loaded. Try again in a moment.
+			</p>{/if}
+	{/await}
+</Sheet>
 
 <style>
 	.strip {
@@ -176,6 +228,12 @@
 		list-style: none;
 	}
 	.chip {
+		appearance: none;
+		border: 0;
+		font: inherit;
+		color: inherit;
+		cursor: pointer;
+		text-align: start;
 		display: inline-flex;
 		align-items: center;
 		flex-wrap: wrap;
@@ -191,6 +249,25 @@
 	.who {
 		font-weight: var(--w-semi);
 		font-size: var(--t-sm);
+	}
+	.link {
+		appearance: none;
+		border: 0;
+		background: none;
+		padding: var(--s-2) 0;
+		font: inherit;
+		color: var(--acc);
+		text-decoration: underline;
+		cursor: pointer;
+	}
+	.quiet {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.chip:focus-visible {
+		outline: var(--ring-w-2) solid var(--acc);
+		outline-offset: var(--ring-w-2);
 	}
 	.more {
 		align-self: center;
