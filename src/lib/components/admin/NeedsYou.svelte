@@ -831,6 +831,14 @@
 	}
 	/* Phones (2026-12-06, DESIGN.md "Leaders on a phone"): the group headings already split the
 	   list, so the chip band goes; a row is the title and ONE muted line, with room around it. */
+	/* Narrow phones: the row's one word says what it asks, so the age and the chevron give the
+	   title the width (a 320px screen at Large text had room for four letters of it). */
+	@media (max-width: 479.98px) {
+		.ago,
+		.chev {
+			display: none;
+		}
+	}
 	@media (max-width: 639.98px) {
 		.filter {
 			display: none;
