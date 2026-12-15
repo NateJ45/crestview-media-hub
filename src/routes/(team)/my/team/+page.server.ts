@@ -11,7 +11,7 @@ import { buildTeamPage, NO_COUNTS, teamTabs, type TeamCounts } from '#lib/team-p
 import { listEnquiries, enquiryIsBand, enquiryTeams } from '#lib/server/enquiries.js';
 import { newsFor, readerFor } from '#lib/server/announcements.js';
 import { todayIso } from '#lib/server/db.js';
-import { getNavTeam } from '#lib/server/nav-team.js';
+import { getTeamTab } from '#lib/server/nav-team.js';
 import { personKey } from '#lib/server/person-key.js';
 import { latestChatLine } from '#lib/server/chat-line.js';
 import { viewerOf } from '#lib/server/chat.js';
@@ -89,7 +89,7 @@ export const load: PageServerLoad = async ({ locals, url, parent }) => {
 				)
 			: 0,
 		leads && can(roles, 'enquiries.read') ? enquiryCounts(db) : NO_COUNTS.enquiries,
-		tabs.length > 1 ? getNavTeam(db, person) : null,
+		tabs.length > 1 ? getTeamTab(db, person) : null,
 		// A leader reads the new requests waiting on the team; anyone else their own still open.
 		can(roles, 'requests.manage')
 			? one(

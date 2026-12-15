@@ -2,7 +2,11 @@
 // never in the browser. The person is always personKey(locals). No row means the first workspace
 // they can enter (`currentTeam`, src/lib/team-focus.ts). Nothing is deleted: a switch updates the
 // row. Never throws on read.
+// A tab of a team added in the hub is stored too (2026-12-15): `getTeamTab` reads it, for the Team
+// page alone. Such a team has no workspace, so `getNavTeam` still answers only the workspaces and a
+// page that differs by team falls to the first one, as it does with no choice stored.
 import type { AnyRole } from '#lib/capabilities.js';
+import { dataTeamsOf } from '#lib/team-page.js';
 import {
 	currentTeam,
 	isWorkspaceTeam,
@@ -40,26 +44,41 @@ export async function inCreativeWorkspace(
 }
 
 export async function getNavTeam(db: D1Database, person: string): Promise<WorkspaceTeam | null> {
+	const t = await getTeamTab(db, person);
+	return isWorkspaceTeam(t) ? t : null;
+}
+
+/**
+ * The tab a person last chose on the Team page, as stored: a workspace, or a team added in the hub.
+ * Only a suggestion: the caller uses it when it is one of the tabs the person has today, so a team
+ * they left, or one since retired, is never opened.
+ */
+export async function getTeamTab(db: D1Database, person: string): Promise<string | null> {
 	if (!person) return null;
 	try {
 		const r = await db
 			.prepare(`SELECT team AS t FROM nav_team WHERE person = ?`)
 			.bind(person)
 			.first<{ t: string }>();
-		return r && isWorkspaceTeam(r.t) ? r.t : null;
+		return r?.t ?? null;
 	} catch {
 		return null;
 	}
 }
 
-/** Returns false for a team that is not a workspace (nothing is written). */
+/**
+ * Returns false, and writes nothing, for a team that is neither a workspace nor a hub-added team
+ * these roles are on (`dataTeamsOf`).
+ */
 export async function setNavTeam(
 	db: D1Database,
 	person: string,
 	team: unknown,
+	roles: readonly AnyRole[] = [],
 	now = new Date()
 ): Promise<boolean> {
-	if (!person || !isWorkspaceTeam(team)) return false;
+	if (!person || typeof team !== 'string') return false;
+	if (!isWorkspaceTeam(team) && !dataTeamsOf(roles).includes(team)) return false;
 	await db
 		.prepare(
 			`INSERT INTO nav_team (person, team, updated_at) VALUES (?1, ?2, ?3)

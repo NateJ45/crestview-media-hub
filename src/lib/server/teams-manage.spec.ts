@@ -5,12 +5,21 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { loadTeamFeatures, loadTeamNames } from './teams-db';
 import { addTeamMember, teamRowsFor } from './team-members';
-import { bringBackTeam, createTeam, renameTeam, retireTeam } from './teams-manage';
-import { can, rolesOf, type AnyRole } from '#lib/capabilities.js';
+import {
+	bringBackTeam,
+	createTeam,
+	maySwitch,
+	renameTeam,
+	retireTeam,
+	switchFeatures
+} from './teams-manage';
+import { adminPages, mayOpenPage } from '#lib/admin-nav.js';
+import { TEAM_SWITCHES } from '#lib/team-feature-words.js';
+import { CAPABILITY_NAMES, can, rolesOf, type AnyRole } from '#lib/capabilities.js';
 import { setTeamNames } from '#lib/team-names.js';
-import { setTeamFeatures } from '#lib/team-features.js';
+import { featuresOf, grantsOf, setTeamFeatures } from '#lib/team-features.js';
 import { chatTeamsOf, ROOM_TEAMS } from '#lib/chat.js';
-import { TEAM_LABELS, activeTeamIds, isTeamRole, teamRole } from '#lib/teams.js';
+import { TEAM_IDS, TEAM_LABELS, activeTeamIds, isTeamRole, teamRole } from '#lib/teams.js';
 
 const admin = ['admin'] as AnyRole[];
 const avLeader = ['coordinator'] as AnyRole[];
@@ -176,5 +185,117 @@ describe('retire and bring back', () => {
 			reason: 'forbidden'
 		});
 		expect(await retireTeam(db, 'Pat', admin, 'nope')).toEqual({ ok: false, reason: 'unknown' });
+	});
+});
+
+describe('switching the parts of a team', () => {
+	const feats = async (db: D1Database, team: string) =>
+		(
+			await db
+				.prepare(`SELECT feature FROM team_features WHERE team = ? ORDER BY feature`)
+				.bind(team)
+				.all<{ feature: string }>()
+		).results.map((r) => r.feature);
+	const held = (roles: AnyRole[]) => CAPABILITY_NAMES.filter((c) => can(roles, c));
+
+	it('on gives the team exactly that part, off takes it away, and both are written down', async () => {
+		const db = await withX();
+		const lead = ['guest', 'xyz:lead'] as AnyRole[];
+		const member = ['guest', 'xyz:member'] as AnyRole[];
+		const before = [held(lead), held(member)];
+		expect((await switchFeatures(db, 'Pat', admin, 'xyz', ['seats'], ['seats', 'shoots'])).ok).toBe(
+			true
+		);
+		await loadTeamFeatures(db);
+		expect(await feats(db, 'xyz')).toEqual(['base', 'seats', 'shoots']);
+		const added = (now: string[], was: string[]) => now.filter((c) => !was.includes(c)).sort();
+		expect(added(held(lead), before[0])).toEqual(['shoots.claim', 'shoots.manage', 'shoots.read']);
+		expect(added(held(member), before[1])).toEqual(['shoots.claim', 'shoots.read']);
+		// The Creative desk stays Creative's, though Shoots is now shared with it.
+		const pages = adminPages.filter((p) => mayOpenPage(p, lead)).map((p) => p.href);
+		expect(pages).toContain('/admin/shoots');
+		expect(pages.filter((h) => h.startsWith('/admin/creative'))).toEqual([]);
+
+		await switchFeatures(db, 'Pat', admin, 'xyz', ['seats', 'shoots'], ['seats']);
+		await loadTeamFeatures(db);
+		expect([held(lead), held(member)]).toEqual(before);
+		const log = await db
+			.prepare(`SELECT detail FROM audit WHERE action = 'team.features' ORDER BY rowid`)
+			.all<{ detail: string }>();
+		expect(log.results.map((r) => JSON.parse(r.detail))).toEqual([
+			{ team: 'xyz', on: ['shoots'], off: [] },
+			{ team: 'xyz', on: [], off: ['shoots'] }
+		]);
+	});
+
+	it('without Rota its leader is asked none of the lead rows', async () => {
+		const db = await withX();
+		const lead = ['guest', 'xyz:lead'] as AnyRole[];
+		expect(can(lead, 'enquiries.read', 'xyz')).toBe(true);
+		await switchFeatures(db, 'Pat', admin, 'xyz', ['seats'], []);
+		await loadTeamFeatures(db);
+		for (const c of ['enquiries.read', 'minors.read', 'rota.edit', 'jobs.manage'] as const)
+			expect(can(lead, c, 'xyz'), c).toBe(false);
+		expect(can(lead, 'teams.lead')).toBe(true);
+	});
+
+	it('its leader holds whatever its members do, for every part', async () => {
+		const db = await withX();
+		for (const s of TEAM_SWITCHES) {
+			await switchFeatures(db, 'Pat', admin, 'xyz', [], [s.feature]);
+			await loadTeamFeatures(db);
+			const lead = held(['guest', 'xyz:lead'] as AnyRole[]);
+			for (const c of held(['guest', 'xyz:member'] as AnyRole[])) expect(lead, c).toContain(c);
+		}
+	});
+
+	it('moves only what this person moved', async () => {
+		const db = await withX();
+		// Two leaders open the sheet with only Rota on; each switches a different part on.
+		await switchFeatures(db, 'Pat', admin, 'xyz', ['seats'], ['seats', 'live']);
+		await switchFeatures(db, 'Sam', admin, 'xyz', ['seats'], ['seats', 'booth']);
+		expect(await feats(db, 'xyz')).toEqual(['base', 'booth', 'live', 'seats']);
+	});
+
+	it('refuses the first four teams, the fixed parts, a retired or unknown team, and anyone without the power', async () => {
+		const db = await withX();
+		const all = async () =>
+			(await db.prepare(`SELECT team, feature FROM team_features ORDER BY 1, 2`).all()).results;
+		const before = await all();
+		const no = (key: string, was: string[], now: string[], roles = admin) =>
+			switchFeatures(db, 'Pat', roles, key, was, now).then((r) => (r.ok ? 'ok' : r.reason));
+		for (const k of TEAM_IDS) {
+			expect(await no(k, [...featuresOf(k)], [])).toBe('built-in');
+			expect(await no(k, [], ['shoots'])).toBe('built-in');
+		}
+		for (const f of ['youth', 'chatmod', 'base', 'band', 'choir', 'orders', 'core', 'made-up']) {
+			expect(await no('xyz', [], [f]), f).toBe('locked');
+			expect(await no('xyz', [f], []), f).toBe('locked');
+		}
+		expect(await no('nope', [], ['live'])).toBe('unknown');
+		for (const roles of [
+			['xyz:lead'],
+			['creative:lead'],
+			['worship:lead'],
+			['volunteer'],
+			['editor']
+		] as AnyRole[][])
+			expect(await no('xyz', [], ['live'], roles)).toBe('forbidden');
+		expect(await all()).toEqual(before);
+		await retireTeam(db, 'Pat', admin, 'xyz');
+		expect(await no('xyz', [], ['live'])).toBe('retired');
+	});
+
+	it('an AV leader gives only parts they hold themselves', async () => {
+		const db = await withX();
+		const open = TEAM_SWITCHES.filter((s) => maySwitch(avLeader, s.feature)).map((s) => s.feature);
+		expect(open).toEqual(['seats', 'live', 'booth', 'shoots', 'social']);
+		for (const f of open)
+			for (const c of grantsOf(f)) expect(can(avLeader, c), `${f} ${c}`).toBe(true);
+		expect(await switchFeatures(db, 'Pat', avLeader, 'xyz', [], ['studio'])).toEqual({
+			ok: false,
+			reason: 'not-yours'
+		});
+		expect(TEAM_SWITCHES.every((s) => maySwitch(admin, s.feature))).toBe(true);
 	});
 });

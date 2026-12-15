@@ -494,7 +494,7 @@
 		font-weight: var(--w-semi);
 	}
 	.yours {
-		margin-inline-start: var(--s-2);
+		display: block;
 		color: var(--ink2);
 		font-size: var(--t-xs);
 		font-weight: var(--w-regular);

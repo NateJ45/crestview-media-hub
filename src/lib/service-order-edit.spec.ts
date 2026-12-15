@@ -9,6 +9,7 @@ import {
 	lengthWords,
 	minutesOf,
 	moveItem,
+	moveItemTo,
 	moveKey,
 	parseLength,
 	runningTimes,
@@ -38,6 +39,29 @@ const order = () => {
 const titles = (items: ServiceItem[]) => items.filter((i) => !i.archived).map((i) => i.title);
 const sectionOf = (items: ServiceItem[], title: string) =>
 	items.find((i) => i.title === title)!.section;
+
+describe('dropping a row somewhere', () => {
+	it("lands before the row it is dropped on, in that row's section", () => {
+		const o = order();
+		const m = moveItemTo(o, o[3].id, o[1].id);
+		expect(titles(m)).toEqual(['Welcome', 'Sermon', 'Hymn', 'Reading']);
+		expect(sectionOf(m, 'Sermon')).toBe('Gathering');
+	});
+
+	it('goes to the end, into the last section, and keeps removed items at the back', () => {
+		const o = order();
+		const m = moveItemTo(o, o[0].id, null);
+		expect(titles(m)).toEqual(['Hymn', 'Reading', 'Sermon', 'Welcome']);
+		expect(sectionOf(m, 'Welcome')).toBe('Word');
+		expect(m[m.length - 1].archived).toBe(true);
+	});
+
+	it('does nothing when the place is its own', () => {
+		const o = order();
+		expect(moveItemTo(o, o[2].id, o[3].id).every((i, n) => i === o[n])).toBe(true);
+		expect(moveItemTo(o, o[1].id, o[1].id).every((i, n) => i === o[n])).toBe(true);
+	});
+});
 
 describe('moving a row by button', () => {
 	it('swaps with its neighbour inside a section', () => {

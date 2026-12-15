@@ -17,6 +17,10 @@ const addedTeam = (role: AnyRole): TeamId | null => {
 	return t && !isBuiltInTeam(t) ? t : null;
 };
 
+/** The roles without any from a team added in the hub: what the person held before such a team. */
+export const withoutAddedTeams = (roles: Roles): AnyRole[] =>
+	listOf(roles).filter((r) => !addedTeam(r));
+
 /**
  * 'all' when the person would hold the capability without any hub-added team (everyone it was opened
  * to before teams were data: nothing changes for them), else the hub-added teams that give it. An
@@ -24,7 +28,7 @@ const addedTeam = (role: AnyRole): TeamId | null => {
  */
 export function teamReach(roles: Roles, cap: Capability): 'all' | TeamId[] {
 	const list = listOf(roles);
-	const rest = list.filter((r) => !addedTeam(r));
+	const rest = withoutAddedTeams(roles);
 	if (rest.length && can(rest, cap)) return 'all';
 	if (!can(list, cap)) return [];
 	const own = list.flatMap((r) => {

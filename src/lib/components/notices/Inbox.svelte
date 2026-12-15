@@ -11,7 +11,7 @@
 	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
-	import { Badge, Card, Chip, ChipRow, EmptyState, Sheet, Skeleton } from '../ui/index.js';
+	import { Badge, Button, Card, Chip, ChipRow, EmptyState, Sheet, Skeleton } from '../ui/index.js';
 	import NoticeDetail from './NoticeDetail.svelte';
 	import NoticeRow from './NoticeRow.svelte';
 	import DayGroups from '../team/DayGroups.svelte';
@@ -32,8 +32,14 @@
 	let {
 		items: given,
 		coming,
-		today
-	}: { items: NoticeItem[]; coming: Promise<ComingItem[]>; today: string } = $props();
+		today,
+		onreadall
+	}: {
+		items: NoticeItem[];
+		coming: Promise<ComingItem[]>;
+		today: string;
+		onreadall?: () => void;
+	} = $props();
 
 	// Read marks show at once (DESIGN.md "Saves that show at once"): the row loses its New
 	// before the hub answers; a refusal puts it back (with an error toast from the row's menu).
@@ -171,6 +177,11 @@
 		{/if}
 		{#each sections as s (s.id)}
 			<Card pad="flush" title={s.label} figure={s.items.length}>
+				{#snippet action()}
+					{#if s.id === 'new' && onreadall && items.some((i) => i.unread)}
+						<Button variant="quiet" size="sm" onclick={onreadall}>Mark all read</Button>
+					{/if}
+				{/snippet}
 				<ul>
 					{#each s.items as item (item.key)}
 						<li animate:listFlip in:rise out:fade={{ duration: 120 }}>

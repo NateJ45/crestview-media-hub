@@ -1,6 +1,7 @@
 // Reading the repeating special services (docs/REFERENCE.md "Repeating services", migration
 // 0227). Reads only: every write is av-rota.ts's, through `callAction`. No person's own rows:
 // `held` says only that someone is on a date, never who.
+import { avSeats } from './av-seats-sql.js';
 import type { RepeatSpec } from '#lib/repeat-rule.js';
 
 export interface RepeatRow extends RepeatSpec {
@@ -73,6 +74,7 @@ export async function readRepeats(db: D1Database): Promise<RepeatRow[]> {
 /** Who-is-on-it for a list of rows (a JSON array of ids bound as ?1): any job, Standby, Learning. */
 export const HELD_SQL = `SELECT service_id FROM assignments
 	WHERE person NOT IN ('', '—') AND service_id IN (SELECT value FROM json_each(?1))
+	  AND ${avSeats()}
 	UNION SELECT service_id FROM creative_slots
 	WHERE person NOT IN ('', '—') AND service_id IN (SELECT value FROM json_each(?1))
 	UNION SELECT service_id FROM av_sundays

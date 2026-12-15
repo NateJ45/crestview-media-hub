@@ -21,16 +21,14 @@
 	const team = $derived(viewParam(page.url, 'team', ids, data.first ?? ids[0]));
 	const view = $derived(data.views.find((v) => v.team === team) ?? data.views[0]);
 	const tabs = $derived(data.tabs.map((t) => ({ href: `?team=${t.id}`, label: t.label })));
-	// The tab last chosen is kept per person (nav_team, POST /my/nav/team), so a page that differs by
-	// team (the Roster, Gear, Social...) opens on the team they were last in. Nothing is sent for the
+	// The tab last chosen is kept per person (nav_team, POST /my/nav/team), so this page, and a
+	// page that differs by team (the Roster, Gear, Social...), opens on the team they were last in. Nothing is sent for the
 	// tab the page opened on.
 	// svelte-ignore state_referenced_locally
 	let sent = data.first ?? ids[0];
 	$effect(() => {
 		if (tabs.length < 2 || team === sent) return;
 		sent = team;
-		// A team made in the hub has no workspace to remember: the address keeps its tab.
-		if (!isWorkspaceTeam(team)) return;
 		void fetch('/my/nav/team', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },

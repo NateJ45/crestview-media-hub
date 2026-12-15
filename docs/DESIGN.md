@@ -2499,6 +2499,8 @@ Hand-made, no chart library (`BarChart`, `AreaChart`, `Meter`, `ProgressBar`, `D
 
 ## All content and its editors (2026-12-11)
 
+Deeper-pages pass (2026-12-15): the list shows each row's name, state and who changed it last; its one-line description appears only while searching. The header carries no count sentence.
+
 All content (`/admin/content`) and the editors under it are one screen, not a page per editor
 (Nathan, 2026-12-11: the leader pages were to be condensed). `content/+layout.server.ts` loads All
 content's rows once (the registry filtered by capability, `contentGroups`, `contentTotal`), the list
@@ -2913,6 +2915,12 @@ The leaders' place in the Academy, `/my/learn/team`: the fifth Academy tab and s
 - The Academy rules hold: nothing red, no countdowns, calm words; volunteers never see it (no tab, a refusal on the route) and keep seeing only their own numbers. It is not on `ACADEMY_PLACES` or the instant lists: a page people act on is fetched fresh.
 
 **Learn a job on a Sunday** (2026-12-14, `learning/LearnSunday.svelte`): a full-width `Card` under
+
+Deeper-pages pass (2026-12-15): the card has a title and a quiet "Ask" button, and the form opens in a
+`Sheet` only when asked; the card is not drawn at all when there is no free Sunday to ask for and no
+ask of yours to show. Progress ends with one row, "Your look and celebrations", that opens the ring and
+accent picker and the celebrations switch in a `Sheet` (they were a card of settings among the numbers).
+Practice has no "How practice works" card; its "Suggest a fix" link sits under "Your rounds".
 the jobs with two selects (job, Sunday) and a secondary "Ask", one row from 640px; below, the
 person's asks as dense `ListRow`s with a `StatusChip` (Waiting, Yes, Not this time) and a quiet
 "Take back". It says a leader answers.
@@ -4482,7 +4490,7 @@ judge are met by design, and a change must keep them:
   content"): `AppShell` sets `scroll-padding` so a focused field stops clear of the phone bar,
   the live strip and the sticky rail; anchored public sections carry `scroll-margin-top` clear
   of the corners. `ui:align` checks that no bottom strip covers a tile's label bar.
-- **2.5.7 Dragging movements.** Nothing needs a drag: lists move with Move up and Move down
+- **2.5.7 Dragging movements.** Nothing needs a drag (the order editor's row grip is a shortcut over the same Move buttons and Alt+arrows; its drop line is the accent, 3px): lists move with Move up and Move down
   buttons (`ListEditor`, "Put in order"), sliders and knobs take arrows, a tap on the track
   and minus and plus buttons (`DeskSlider`), the picture crop has sliders (`PictureEditor`),
   the framing drill has a button pad, the 3D view has buttons, and carousels and galleries
@@ -5005,6 +5013,8 @@ The third pass (2026-12-05) took its structure from devotional apps (Play Store 
 
 ## Insights (2026-12-09)
 
+Deeper-pages pass (2026-12-15): a card with nothing to show (no jobs served yet, no path, no milestones, no reading or courses, no team extras) is not drawn at all, instead of a card holding one apologetic sentence; "This year together" is only its figures, never a sentence repeating them.
+
 `/my/insights` (references: AllTrails' year view, a month-initial bar axis over stat tiles; Instagram Insights, labelled horizontal bars with the number at the end; Open's lifetime summary and milestones; all on Mobbin). A `PageHeader`, then two headed bands, "You" and "The team", each a `.dash` that opens with a `KpiStrip`. You: "Your Sundays by month" (`BarChart` split by job colour, "Still ahead" hatched, key with numbers, `s-8`), "Jobs and services" and "Trained per job" as `ProgressBar` rows with the count in words, "Your training" as `ProgressBar` rows (a Trained job is full and says "Trained"), "Reading and courses" as three readouts, "Milestones" as a `Ring` towards 100 beside dated sentences (dates, never days to go), "Often beside you" as first-name pills. The team: a sentence saying nobody is named, "The next eight weeks" (`BarChart` filled with open hatched amber, never red), "Trained per job", and "This year together" (one sentence plus readouts; a zero count is left out). Phone first: one column, cards in DOM order; `m-6` pairs from 640px; 12 columns from 1280px.
 
 ## Your story (2026-12-05)
@@ -5144,6 +5154,12 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 - **Stream pictures** (`stream/StreamScene`): one horizon (the floor at 62 of 90), one line weight (`--sc-line`), the scene tokens at the top of the component, a soft camera vignette and safe-frame corners on every view; wide, pulpit, choir and font are distinct enough to choose between.
 - **Don't:** add a trainer to `academyTabs`, show more than one lead trainer card, use `Segmented` or a button for a trainer mode, or word the chip or the practice note any other way.
 
+## Service page on a phone (2026-12-15)
+
+- **Order tab:** on a phone the status line has its own row, then "About this order" at the start and the service (one word, a list icon; its accessible name is still "Options: <service>") at the end of one row; they wrap only at 320px. The section chips are one row that scrolls sideways inside itself.
+- **Tabs:** the service page's four tabs are People, Order, Times and Files (the Files tab holds the notes too), and below 480px every `ui/Tabs` tab has `--s-3` side padding, so the four fit at 320px with no sideways scroll. A team card's "your team" always sits under the team name, never wrapping beside it.
+- **Many weeks date strip** (`RotaDayList`): every chip is the same width (4.25rem) however long its tag ("You", "Special"), a month word sits over the first Sunday of each month, the strip scrolls sideways inside itself and chips settle on an edge (`scroll-snap-type: x proximity`); the page never scrolls sideways.
+
 ## Home, the calm page (calmer hub step 2, 2026-12-15)
 
 `/my` follows docs/CALMER-HUB-TAKE.md; "Home modules" and "Sunday mode" below are history, no longer drawn. References: Planning Center's My Schedule and request card, borrowed for layout and behaviour only; the hub keeps its own colours and type.
@@ -5152,7 +5168,7 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 - **Answer card:** the date in 600 at `--t-lg`, the service and time in `--ink2`, one row per job (a `--s-1` bar in the job's colour, never alone: the name sits beside it, then the team in `--ink2`), then "I can't" (`Button quiet`) and "I'll be there" (the one solid `Button`) at the end. "Accept all" is a text link in the section's corner from two cards. Cards leave with `expand`.
 - **Coming up and Open to take** rows: a plain date (month over day, no box), rows 56px or taller (the tokens grow them on Large text), the job and the service in two lines, and at the end a green dot with "Yes" (only a yes is green; standby, learning and watching are sky, handed back is amber, always with the word) or a small secondary "I'll do it".
 - **Month:** from 1024px only. A day is a `--s-8` circle: filled (`--btn`) is on, a `--warn` ring is waiting for an answer, a struck-through grey one is away, each also in the day's hidden text and the key line under the grid.
-- **Layout:** phone one column (answers, coming up, open, quiet rows); 1024px two columns (`minmax(0,1fr)` and `minmax(16rem,21rem)`: the answers and coming up left, the month and the quiet rows right); 1280px the left column splits in two when there are answer cards, and with none Coming up and Open to take sit side by side. From 1024px each block in that middle column holds a 34rem measure (`HomeLayout`), so a date and its answer stay close however wide the window; a phone is untouched. Never a narrow centred column.
+- **Layout:** phone one column (answers, coming up, open, quiet rows); 1024px two columns (`minmax(0,1fr)` and `minmax(16rem,21rem)`: the answers and coming up left, the month and the quiet rows right); 1280px the left column splits in two when there are answer cards, and with none Coming up and Open to take sit side by side. From 1024px each block in that middle column holds a 40rem measure (`HomeLayout`), so a date and its answer stay close however wide the window; a phone is untouched. Never a narrow centred column.
 - **Rules kept:** 16px body and 14px secondary through the tokens, controls 40px (44px coarse), Large and Compact text work because nothing is sized by hand, focus is visible on every text button, reduced motion gets the fade `expand` already gives. `ui:tokens` stays at zero for these files.
 
 ## Team page (calmer hub step 6, 2026-12-15)
