@@ -460,6 +460,15 @@ export async function ensureBandServices(
 	await syncSeats(db, from, to, by, at);
 }
 
+/** Does the band have a live (not archived) service on this date yet? */
+export async function hasBandServices(db: D1Database, date: string): Promise<boolean> {
+	const n = await db
+		.prepare('SELECT COUNT(*) AS c FROM band_services WHERE date = ?1 AND archived_at IS NULL')
+		.bind(date)
+		.first<{ c: number }>();
+	return !!n?.c;
+}
+
 /**
  * Bring the seats of every band service from a day on in line with the numbers (the catalogue
  * calls this after a leader changes them). `needed` also marks a service type that has just got a

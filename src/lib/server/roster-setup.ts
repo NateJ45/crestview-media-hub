@@ -622,7 +622,9 @@ export async function runJob(form: FormData, by: string, deps: RosterDeps): Prom
 	const op = text(form, 'op');
 	// The same team the route checked the capability for.
 	const picked = text(form, 'team');
-	const team = picked === 'creative' || picked === 'worship' ? picked : 'av';
+	// A team that has no job list is refused here, never read as AV (docs/TEAMS-AS-DATA-AUDIT.md, slice 3).
+	const team = picked === 'av' || picked === 'creative' || picked === 'worship' ? picked : null;
+	if (!team) return bad('That team has no job list.', 'team');
 	const key = text(form, 'key');
 	const name = text(form, 'name');
 	const words = {

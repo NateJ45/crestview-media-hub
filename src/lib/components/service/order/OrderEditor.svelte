@@ -104,6 +104,9 @@
 	const removed = $derived(items.filter((i) => i.archived));
 	const starts = $derived(runningTimes(items, service.startAt));
 	const total = $derived(totalLength(items));
+	// A column with nothing in it keeps its place but not its label.
+	const hasLength = $derived(live.some((i) => i.length > 0));
+	const hasWho = $derived(live.some((i) => i.who));
 	const sections = $derived(sectionsOf(items));
 	const openAt = $derived(openId ? live.findIndex((i) => i.id === openId) : -1);
 	const open = $derived(openAt >= 0 ? live[openAt] : null);
@@ -290,6 +293,10 @@
 		const item = blankItem(after?.section ?? '');
 		change(insertAfter(items, afterId ?? after?.id ?? null, item));
 		openItem(item.id);
+		// The new item is named next: focus goes to its Title, not back to the menu that added it.
+		void tick().then(() =>
+			requestAnimationFrame(() => document.getElementById(`oi-${item.id}-title`)?.focus())
+		);
 	}
 
 	function remove(id: string) {
@@ -487,7 +494,9 @@
 			<div class="list-wrap">
 				{#if live.length}
 					<div class="cols" aria-hidden="true">
-						<span>Start</span><span>Length</span><span>Item</span><span>Leads</span><span></span>
+						<span>Start</span><span>{hasLength ? 'Length' : ''}</span><span>Item</span><span>
+							{hasWho ? 'Leads' : ''}
+						</span><span></span>
 					</div>
 				{/if}
 				<ol class="list" aria-label="Order of service, {service.title}">

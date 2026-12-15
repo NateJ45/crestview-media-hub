@@ -9,6 +9,7 @@ import type { Service, Setup, Snapshot } from '#lib/rota-types.js';
 import { shortDay } from '#lib/search/dates.js';
 import { JOBS, serviceTime, type ServiceName } from '#lib/team.js';
 import { isSlotKey } from '#lib/slots.js';
+import { byDesk } from '#lib/team-pick.js';
 import { addDays, todayIso } from './db.js';
 
 /** The most rows one pull may write, and the most for one person. */
@@ -29,7 +30,10 @@ export const NEW_SERVICE_CREATIVE =
 
 /** A team-wide row's detail in the reader's team's words. Only the AV open-jobs line changes. */
 export function noticeDetailFor(detail: string, team: 'av' | 'creative'): string {
-	return team === 'creative' && detail === NEW_SERVICE_AV ? NEW_SERVICE_CREATIVE : detail;
+	return byDesk(team, {
+		av: detail,
+		creative: detail === NEW_SERVICE_AV ? NEW_SERVICE_CREATIVE : detail
+	});
 }
 
 export interface NoticeRow {

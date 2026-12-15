@@ -3,6 +3,7 @@
 	// the band's rehearsal and run order (band readers only), then "Be there by", one row per team.
 	// A leader of a team gets a Change button on that team's row only; the form opens in place and
 	// the server checks the team again. The booth lamps and clock stay off this page.
+	import { tick } from 'svelte';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { Button, Field } from '#lib/components/ui/index.js';
 	import { expand } from '#lib/motion.js';
@@ -14,9 +15,17 @@
 	let saving = $state(false);
 	let draft = $state('');
 
-	function change(r: CallTimeRow) {
+	async function change(r: CallTimeRow) {
 		editing = r.key;
 		draft = r.value;
+		await tick();
+		document.getElementById(`call-${r.key}`)?.focus();
+	}
+	/** Closes the form and puts focus back on the Change button that opened it. */
+	async function close(key: string) {
+		editing = null;
+		await tick();
+		document.querySelector<HTMLElement>(`[data-edit="${key}"]`)?.focus();
 	}
 </script>
 
@@ -69,7 +78,7 @@
 						<span class="val" class:unset={!r.words}>{r.words || 'Not set yet'}</span>
 						{#if r.edit && editing !== r.key}
 							<span class="act">
-								<Button variant="quiet" size="sm" onclick={() => change(r)}>
+								<Button variant="quiet" size="sm" data-edit={r.key} onclick={() => change(r)}>
 									Change<span class="visually-hidden"> {r.label}</span>
 								</Button>
 							</span>
@@ -84,7 +93,7 @@
 									busy: (b) => (saving = b),
 									toast: true,
 									after: (res) => {
-										if (res.type === 'success') editing = null;
+										if (res.type === 'success') close(r.key);
 									}
 								}}
 							>
@@ -106,7 +115,7 @@
 								/>
 								<div class="buttons">
 									<Button type="submit" size="sm" busy={saving}>Save</Button>
-									<Button variant="quiet" size="sm" onclick={() => (editing = null)}>Cancel</Button>
+									<Button variant="quiet" size="sm" onclick={() => close(r.key)}>Cancel</Button>
 								</div>
 							</form>
 						{/if}
@@ -195,6 +204,7 @@
 		display: grid;
 		gap: var(--s-2);
 		padding-block: var(--s-2);
+		max-width: 24rem;
 	}
 	.buttons {
 		display: flex;

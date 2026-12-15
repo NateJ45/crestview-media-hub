@@ -27,8 +27,13 @@ export function teamOfTag(tag: string | undefined): ReplyTeam | null {
 }
 
 /** An event's team as a reply team: Youth social has no leaders of its own here, so AV. */
-export const replyTeamOf = (team: TeamId): ReplyTeam =>
-	team === 'creative' || team === 'worship' ? team : 'av';
+const REPLY_TEAM: Record<TeamId, ReplyTeam> = {
+	av: 'av',
+	creative: 'creative',
+	worship: 'worship',
+	youth: 'av'
+};
+export const replyTeamOf = (team: TeamId): ReplyTeam => REPLY_TEAM[team];
 
 /**
  * The team a news post "for everyone" belongs to for one reader: AV when they do an AV job or

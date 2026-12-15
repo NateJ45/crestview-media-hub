@@ -126,7 +126,7 @@
 								<span class="why">{[...c.why, ...c.warnings].join(', ')}</span>
 							</div>
 							<div class="acts">
-								{#if seat.slot && !seat.person}
+								{#if seat.slot && !seat.person && seat.ask?.asked !== c.name}
 									<Button
 										variant="quiet"
 										size="sm"
