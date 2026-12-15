@@ -1807,9 +1807,9 @@ where each row opens its own sheet; retire instead of delete, with "Bring back")
   "Somewhere else" with a field.
 - **Who's on** (`/admin/setup/places`, 2026-12-15, only for a team added in the hub): one `Card` a date
   in an `AutoGrid`, "2 needed" in its header, one row a place (job, service and answer on the left, the
-  person's `EditCell` on the right, "Needed" while empty) and one "Add a place" menu under the list. Why
-  a person may not suit ("away", "on Camera") is said beside their name in the list, never after they are
-  picked. Reached from "Who's on" under the team's jobs.
+  person's `EditCell` on the right, "Needed" while empty) and one "Add a place" menu under the list.
+  Someone away or on another job says "busy that day", beside their name in the list and, once picked, on
+  the left. Never why: that is not this leader's to know. Reached from "Who's on" under the team's jobs.
 - **Jobs** (`/admin/setup/jobs`, `admin/TeamJobs`): Rota setup's "Jobs" group has one row per team
   ("AV Team, 4 jobs"). The sub-page has the header's way back, your own team first, one `ListRow` a
   job (job `IconTile`, "30 min early", "All day"), a row menu (Edit, Who can do it for a new job, Move up,
