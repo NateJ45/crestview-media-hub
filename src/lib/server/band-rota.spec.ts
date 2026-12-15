@@ -256,6 +256,7 @@ describe('one writer', () => {
 			'src/lib/server/band-rota.spec.ts',
 			'src/lib/server/band-rota.ts',
 			'src/lib/server/band-setlist.ts',
+			'src/lib/server/service-page/band-day.spec.ts',
 			'src/lib/server/service-page/lead.spec.ts',
 			'src/lib/server/service-page/own-actions.spec.ts',
 			'src/lib/server/service-page/people.spec.ts',
