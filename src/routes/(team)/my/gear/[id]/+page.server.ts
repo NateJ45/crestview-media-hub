@@ -1,6 +1,7 @@
 // One item: what it is, its guides, its open faults, and "Report a fault". The person on a
 // report is always `locals.rota`. A fault goes to the hub's list only: nothing to the Sheet,
 // no email.
+import { isFirstService } from '#lib/catalog.js';
 import { dayServices } from '#lib/day-services.js';
 import { getMeta, servicesInRange, todayIso } from '#lib/server/db.js';
 import { env } from 'cloudflare:workers';
@@ -46,7 +47,8 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 			portsFor(env.DB, item.id),
 			// Today's services, so a fault reported on the day picks its service by itself.
 			Promise.all([servicesInRange(env.DB, day, day), getMeta(env.DB)]).then(([rows, meta]) =>
-				dayServices(rows, meta?.setup)
+				// A fault is stored against the first two only, so an added service is not offered.
+				dayServices(rows, meta?.setup).filter((s) => s.special || isFirstService(s.name))
 			)
 		]);
 	const titles = new Map(pages.map((p) => [p.slug, p.title]));

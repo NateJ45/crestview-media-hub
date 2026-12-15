@@ -71,6 +71,13 @@ point here by name.
 - What a new date opens comes from `type_jobs` (`openSeats`, `src/lib/slots.ts`), never from a slot key's prefix. Existing rows are never changed by an edit here.
 - Rows are never deleted (need 0); whole-day jobs never get a row; writes only through `callAction` (`setTypeJobs`) with a history row, and only that team's jobs (`jobs.av`, `jobs.creative`). docs/REFERENCE.md "Service types".
 
+## Added services (built 2026-12-14)
+
+- There are not just two services. For a date use `servicesOn(row.slots)`, for the church `serviceIds()`; never a literal `['Traditional', 'Contemporary']` or a two-way `x === 'Contemporary' ? ... : 'Traditional'`. An added service's stored word is its key (`svc` and six hex digits), so never show a stored word without `serviceName()`.
+- The first two stay on every Sunday with their times in Setup; an added one is on a date only when the date has its seats. A special service borrows only the first two.
+- Stopping a service never drops a person: it is refused while anyone is on it later.
+- docs/REFERENCE.md "A service added in the hub" lists what still knows only the first two.
+
 ## Rota sync (built 2026-11-21)
 
 - The Sheet is retired (2026-12-09): `docs/sheet-contract.md` is an archived record only, and the action and snapshot shapes it defined live on in `src/lib/rota-types.ts`. docs/REFERENCE.md "Rota sync" has the flow.

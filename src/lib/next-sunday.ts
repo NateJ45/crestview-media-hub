@@ -6,6 +6,7 @@ import type { CreativeSlotKey, Service, Setup } from '#lib/rota-types.js';
 import { isCreativeSlot, NOT_NEEDED } from '#lib/rota-types.js';
 import { serviceMinutes } from '#lib/service-status.js';
 import { jobRoom } from '#lib/catalog.js';
+import { servicesOn } from '#lib/slots.js';
 import { serviceTime } from '#lib/team.js';
 
 export interface NextJob {
@@ -17,7 +18,7 @@ export interface NextJob {
 }
 
 export interface NextGroup {
-	/** 'Traditional', 'Contemporary' or 'Both services'. */
+	/** A service's id ("Traditional"...) or 'Both services'. */
 	service: string;
 	time: string | null;
 	room: string;
@@ -59,12 +60,13 @@ export function nextSunday(
 	setup: Setup | null,
 	creative: readonly CreativeSlotKey[] = []
 ): NextDay[] {
-	const days = nextRows(services).map((s) => rotaDay(s, me, creative));
+	const rows = nextRows(services);
+	const days = rows.map((s) => rotaDay(s, me, creative));
 	const short = firstNames(
 		days.flatMap((d) => [...d.jobs.map((j) => j.name), d.standby, d.learning])
 	);
-	return days.map((d) => {
-		const groups = (['Traditional', 'Contemporary', 'Both services'] as const)
+	return days.map((d, i) => {
+		const groups = [...servicesOn(rows[i].slots), 'Both services']
 			.map((service): NextGroup => {
 				const whole = service === 'Both services';
 				return {

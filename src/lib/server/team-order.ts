@@ -13,6 +13,7 @@ import type { ServiceOrder } from '#lib/content/order.js';
 import type { UsualOrders } from '#lib/order-doc.js';
 import { getUsualOrders, recentOrderChanges } from './order-docs.js';
 import { addDays, servicesInRange } from './db.js';
+import { isFirstService } from '#lib/catalog.js';
 import { pcoPlansFor } from './planning-center.js';
 import { planToOrder } from '#lib/planning-center.js';
 
@@ -114,8 +115,8 @@ export async function loadOrder(
 	const teams: OrderPageData['teams'] = { Traditional: null, Contemporary: null };
 	for (const row of t.rows) {
 		for (const g of row.groups) {
-			const service: ServiceName = g.kind === 'svcC' ? 'Contemporary' : 'Traditional';
-			if (!teams[service]) teams[service] = g.members;
+			// An order of service is for the first two only.
+			if (isFirstService(g.service) && !teams[g.service]) teams[g.service] = g.members;
 		}
 	}
 	const served = (['Traditional', 'Contemporary'] as const).filter((s) =>

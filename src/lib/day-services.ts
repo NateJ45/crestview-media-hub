@@ -4,12 +4,13 @@
 // service's time is read from its note ("Late carol service, 10:30 pm"), and it is named by the
 // words before the comma, never "Traditional" or "Contemporary".
 import { churchClock, LIVE_MINUTES, serviceMinutes } from './service-status.js';
+import { servicesOn } from './slots.js';
 import { timeIn } from './special-services.js';
 import { serviceTime } from './team.js';
-import type { Setup } from './rota-types.js';
+import type { Setup, Slots } from './rota-types.js';
 
 export interface DayService {
-	/** "Traditional", "Contemporary", or the special service's own name. */
+	/** A service's id ("Traditional"...: `serviceName` for words), or the special service's own name. */
 	name: string;
 	/** "9:30" (the Sheet's clock) or "10:30 pm"; null when no time is set. */
 	time: string | null;
@@ -23,7 +24,7 @@ export function specialName(note: string): string {
 
 /** The day's services, earliest first. A special row is one service of its own. */
 export function dayServices(
-	rows: { date: string; special: boolean; note: string }[],
+	rows: { date: string; special: boolean; note: string; slots?: Slots }[],
 	setup: Setup | null | undefined
 ): DayService[] {
 	const out: DayService[] = [];
@@ -32,7 +33,7 @@ export function dayServices(
 			out.push({ name: specialName(r.note), time: timeIn(r.note) || null, special: true });
 			continue;
 		}
-		for (const name of ['Traditional', 'Contemporary'] as const) {
+		for (const name of servicesOn(r.slots ?? {})) {
 			if (!out.some((s) => s.name === name && !s.special))
 				out.push({ name, time: serviceTime(setup, name, r.date), special: false });
 		}

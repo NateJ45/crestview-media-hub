@@ -14,7 +14,14 @@
 	// One page, two Leaders desks (docs/CREATIVE-SPLIT-PLAN.md step 2): `data.desk` 'av' is the six
 	// service jobs with Standby, Learning, Away and the note; 'creative' (/admin/creative/schedule)
 	// is Photo and Video only, where an empty one is open and has a Creative rota cover list.
-	import { serviceName } from '#lib/catalog.js';
+	import {
+		addedServices,
+		isFirstService,
+		orderedServiceIds,
+		serviceIdOf,
+		serviceKeyOf,
+		serviceName
+	} from '#lib/catalog.js';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import { deserialize, enhance } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
@@ -115,16 +122,14 @@
 	const openKeys = $derived<SlotKey[]>(slotKeys);
 
 	// Which service's columns the grid shows. In the URL, so a shared link keeps it.
-	type SvcPick = 'both' | 'Traditional' | 'Contemporary';
-	const svcPick = $derived<SvcPick>(
-		({ trad: 'Traditional', cont: 'Contemporary' } as const)[
-			page.url.searchParams.get('service') as 'trad' | 'cont'
-		] ?? 'both'
+	// 'both' is every service; anything else is a service's id.
+	const svcPick = $derived(
+		orderedServiceIds().find((s) => serviceKeyOf(s) === page.url.searchParams.get('service')) ??
+			'both'
 	);
 	function setService(v: string) {
 		const u = new URL(page.url.href);
-		if (v === 'Traditional') u.searchParams.set('service', 'trad');
-		else if (v === 'Contemporary') u.searchParams.set('service', 'cont');
+		if (orderedServiceIds().includes(v)) u.searchParams.set('service', serviceKeyOf(v));
 		else u.searchParams.delete('service');
 		goto(u.search || u.pathname, { replace: true, reset: false });
 	}
@@ -426,9 +431,8 @@
 							value={svcPick}
 							onchange={setService}
 							options={[
-								{ value: 'both', label: 'Both' },
-								{ value: 'Traditional', label: serviceName('Traditional') },
-								{ value: 'Contemporary', label: serviceName('Contemporary') }
+								{ value: 'both', label: addedServices().length ? 'All' : 'Both' },
+								...orderedServiceIds().map((s) => ({ value: s, label: serviceName(s) }))
 							]}
 						/>
 					</span>
@@ -471,7 +475,9 @@
 				<div class="adm-grid" data-tour="schedule-board" bind:this={gridBox}>
 					<table>
 						<caption class="visually-hidden">
-							Schedule, next {data.weeks} weeks{svcPick === 'both' ? '' : `, ${svcPick} service`}
+							Schedule, next {data.weeks} weeks{svcPick === 'both'
+								? ''
+								: `, ${isFirstService(svcPick) ? svcPick : serviceName(svcPick)} service`}
 						</caption>
 						<thead>
 							<tr>
@@ -587,7 +593,7 @@
 						{counted
 							.map(
 								(c) =>
-									`${c.part === 'day' ? '' : `${serviceName(c.part === 'trad' ? 'Traditional' : 'Contemporary')} `}${jobName(c.job)} ${c.filled} of ${c.needed}`
+									`${c.part === 'day' ? '' : `${serviceName(serviceIdOf(c.part))} `}${jobName(c.job)} ${c.filled} of ${c.needed}`
 							)
 							.join(', ')}
 					</p>

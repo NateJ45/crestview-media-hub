@@ -20,13 +20,15 @@
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
 		needOf,
+		serviceIdOf,
 		type Catalog,
 		type Place,
 		type ServiceKey,
 		type ServiceType
 	} from '#lib/catalog.js';
 	import type { Setup } from '#lib/rota-types.js';
-	import { serviceTime } from '#lib/team.js';
+	import { serviceTime, timeWords } from '#lib/team.js';
+	import AddServiceSheet from './AddServiceSheet.svelte';
 	import ServiceTypeSheet from './ServiceTypeSheet.svelte';
 
 	let {
@@ -56,8 +58,8 @@
 	const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 	/** "Sundays 11:00 in the Middle Sanctuary. Livestreamed." with today's time. */
 	function about(t: ServiceType) {
-		const code = t.key === 'trad' ? 'Traditional' : 'Contemporary';
-		const time = serviceTime(setup, code, today) || 'at no set time';
+		const set = t.time ? timeWords(t.time) : serviceTime(setup, serviceIdOf(t.key), today);
+		const time = set || 'at no set time';
 		const room = nameOfPlace(t.placeId);
 		const where = room ? ` in the ${room}` : ', no place set';
 		return `Sundays ${time}${where}. ${t.streamed ? 'Livestreamed.' : 'Not livestreamed.'}`;
@@ -100,6 +102,10 @@
 		};
 	}
 
+	const running = $derived(catalog.types.filter((t) => !t.retired));
+	const stopped = $derived(catalog.types.filter((t) => t.retired));
+	let addOpen = $state(false);
+
 	// One service type's sheet (its own component).
 	let typeOpen = $state(false);
 	let typeKey = $state<ServiceKey>('trad');
@@ -127,12 +133,20 @@
 	pad="rows"
 >
 	{#snippet action()}
-		{#if canTimes}
-			<Button variant="secondary" size="sm" icon="clock" onclick={ontimes}>Times</Button>
-		{/if}
+		<div class="acts">
+			{#if canTimes}
+				<Button variant="secondary" size="sm" icon="clock" onclick={ontimes}>Times</Button>
+			{/if}
+			{#if canShare && (mine.av || mine.creative)}
+				<Button variant="secondary" size="sm" icon="plus" onclick={() => (addOpen = true)}>
+					Add
+				</Button>
+			{/if}
+		</div>
 	{/snippet}
+	{#if problem && !placeOpen}<Notice bad>{problem.message}</Notice>{/if}
 	<ul class="ui-list">
-		{#each catalog.types as t (t.key)}
+		{#each running as t (t.key)}
 			<ListRow
 				title={t.name}
 				meta={about(t)}
@@ -145,6 +159,24 @@
 			</ListRow>
 		{/each}
 	</ul>
+	{#if stopped.length}
+		<SplitList flush label="Services no longer running">
+			{#each stopped as t (t.key)}
+				<SplitRow term={t.name} sub="Stopped. Past Sundays still show it.">
+					{#snippet end()}
+						{#if canShare}
+							<form method="POST" action="?/serviceState" use:enhance={send(() => {})}>
+								<Hidden fields={{ key: t.key, op: 'start', name: t.name }} />
+								<Button type="submit" variant="secondary" size="sm" disabled={busy}>
+									Bring back
+								</Button>
+							</form>
+						{/if}
+					{/snippet}
+				</SplitRow>
+			{/each}
+		</SplitList>
+	{/if}
 </SettingsGroup>
 
 <SettingsGroup
@@ -161,7 +193,6 @@
 			</Button>
 		{/if}
 	{/snippet}
-	{#if problem && !placeOpen}<Notice bad>{problem.message}</Notice>{/if}
 	<SplitList flush label="Places">
 		{#each inUse as p, i (p.id)}
 			<SplitRow term={p.name} sub={meetsAt(p.id).join(' and ') || undefined}>
@@ -229,6 +260,7 @@
 
 {#if canShare}
 	<ServiceTypeSheet bind:open={typeOpen} type={typeKey} {catalog} {canShare} {mine} />
+	<AddServiceSheet bind:open={addOpen} {catalog} {mine} />
 
 	<Sheet
 		bind:open={placeOpen}

@@ -300,35 +300,36 @@ export async function runServiceType(
 	const name = text(form, 'name');
 	const placeId = text(form, 'place');
 	const streamed = form.has('streamed');
+	// Only an added service's sheet has a time.
+	const time = form.has('time') ? text(form, 'time') : undefined;
 	if (!name) return bad('Give the service a name.', 'name');
 	const shared =
 		!form.has('expected_name') ||
 		name !== text(form, 'expected_name') ||
 		placeId !== text(form, 'expected_place') ||
-		streamed !== (text(form, 'expected_streamed') === '1');
+		streamed !== (text(form, 'expected_streamed') === '1') ||
+		(time !== undefined && time !== text(form, 'expected_time'));
 	let sent = false;
 	if (shared) {
 		const r = await send(
 			deps,
 			by,
-			{ action: 'setServiceType', by, key, version, name, placeId, streamed },
-			{ key, name, place: placeId, streamed },
+			{ action: 'setServiceType', by, key, version, name, placeId, streamed, time },
+			{ key, name, place: placeId, streamed, time },
 			'This service',
 			'name'
 		);
 		if (!r.ok) return r;
 		sent = true;
 	}
-	const type = key === 'cont' ? 'cont' : 'trad';
 	for (const team of ['av', 'creative'] as const) {
 		const { counts, expected } = typeCounts(form, team);
 		if (!Object.keys(counts).length) continue;
-		if (key !== type) return bad('That service is not in the hub.');
 		const r = await send(
 			deps,
 			by,
-			{ action: 'setTypeJobs', by, type, team, counts, expected },
-			{ type, team, counts },
+			{ action: 'setTypeJobs', by, type: key, team, counts, expected },
+			{ type: key, team, counts },
 			'These numbers'
 		);
 		if (!r.ok) {
@@ -340,6 +341,59 @@ export async function runServiceType(
 	if (!sent) return { ok: true, message: 'Nothing changed.' };
 	await refreshQuietly(deps);
 	return { ok: true, message: `Saved ${name}.` };
+}
+
+/** The job numbers of a new service's form: `need_<team>_<job>`, zeros left out. */
+export function newCounts(form: FormData): Record<string, number> {
+	const counts: Record<string, number> = {};
+	for (const [field, value] of form.entries()) {
+		const m = /^need_(?:av|creative)_(.+)$/.exec(field);
+		if (m && Number(value)) counts[m[1]] = Number(value);
+	}
+	return counts;
+}
+
+/** "Add a service": a new weekly service from a date. The route checks each team's capability. */
+export async function runAddService(
+	form: FormData,
+	by: string,
+	deps: RosterDeps
+): Promise<RosterOutcome> {
+	const name = text(form, 'name');
+	if (!name) return bad('Give the service a name.', 'name');
+	const words = {
+		name,
+		time: text(form, 'time'),
+		placeId: text(form, 'place'),
+		streamed: form.has('streamed'),
+		from: text(form, 'from'),
+		counts: newCounts(form)
+	};
+	const r = await send(deps, by, { action: 'addService', by, ...words }, words, 'This service');
+	if (!r.ok) return r;
+	await refreshQuietly(deps);
+	return { ok: true, message: `Added ${name}.` };
+}
+
+/** Stop an added service, or bring it back. */
+export async function runRetireService(
+	form: FormData,
+	by: string,
+	deps: RosterDeps
+): Promise<RosterOutcome> {
+	const key = text(form, 'key');
+	const retired = text(form, 'op') === 'stop';
+	const name = text(form, 'name') || 'the service';
+	const r = await send(
+		deps,
+		by,
+		{ action: 'retireService', by, key, retired },
+		{ key, retired },
+		'This service'
+	);
+	if (!r.ok) return r;
+	await refreshQuietly(deps);
+	return { ok: true, message: retired ? `Stopped ${name}.` : `${name} is back.` };
 }
 
 /** The places list: `op` is add, rename, up, down, retire or restore. */

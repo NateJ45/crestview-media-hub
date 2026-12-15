@@ -1,10 +1,18 @@
 // Seats (docs/FLEXIBLE-SERVICES-PLAN.md step 5): who can be on the rota is no longer the six fixed
 // jobs. A slot key is the permanent id of one seat on one date. The six old keys (tradStream ...
 // contPro) and Photo and Video stay as they are, and each means seat 1 of its job. Every other seat
-// is `<part>:<job key>:<number>`: `trad:camera:2`, `cont:<new job>:1`, `day:photo:2`.
+// is `<part>:<job key>:<number>`: `trad:camera:2`, `cont:<new job>:1`, `day:photo:2`,
+// `svc1a2b3c:sound:1` (a service added in the hub).
 // A date has a seat only when it has a row for it: '' is needed, a name is filled, '—' is not
 // needed (a legacy seat still shows, an extra seat is hidden). Pure, no bindings.
-import { catalog, jobRecord, type ServiceKey, type TypeJob } from './catalog.js';
+import {
+	addedServices,
+	catalog,
+	jobRecord,
+	serviceIdOf,
+	type ServiceKey,
+	type TypeJob
+} from './catalog.js';
 import {
 	CREATIVE_SLOT_KEYS,
 	isCreativeSlot,
@@ -17,8 +25,9 @@ import {
 	type SlotKey,
 	type Slots
 } from './rota-types.js';
+import type { ServiceName } from './team.js';
 
-/** Which service a seat belongs to; `day` is one person for the whole date. */
+/** Which service a seat belongs to (a service type's key); `day` is one person for the whole date. */
 export type SeatPart = ServiceKey | 'day';
 
 /** Seats of one job on one date or type. */
@@ -45,7 +54,7 @@ const FIXED: Record<FixedSlotKey, readonly [SeatPart, string]> = {
 
 const isFixed = (k: string): k is FixedSlotKey => Object.hasOwn(FIXED, k);
 
-const SEAT = /^(trad|cont|day):([A-Za-z0-9_-]{1,40}):([1-9])$/;
+const SEAT = /^(trad|cont|day|svc[0-9a-f]{6}):([A-Za-z0-9_-]{1,40}):([1-9])$/;
 
 /** The key of seat `seat` of a job: the old key where that pair had one, else `part:job:seat`. */
 export function slotKeyFor(part: SeatPart, job: string, seat = 1): SlotKey {
@@ -88,7 +97,14 @@ export const trainingJobOf = (key: string): string => parseSlot(key)?.job ?? key
 export const isGap = (key: string, value: string | undefined): boolean =>
 	value === '' && !isCreativeSlot(key);
 
-const PART_ORDER: Record<SeatPart, number> = { trad: 0, cont: 1, day: 2 };
+/** The first two services, then added ones in the leaders' order, then the whole date. */
+function partRank(part: SeatPart): number {
+	if (part === 'trad') return 0;
+	if (part === 'cont') return 1;
+	if (part === 'day') return 99;
+	const at = catalog().types.findIndex((t) => t.key === part);
+	return 2 + (at < 0 ? 90 : at);
+}
 
 /** The old column order first (Stream, Sound, ProPresenter, Camera), then the catalogue's order. */
 function jobRank(job: string): number {
@@ -104,7 +120,8 @@ export function bySlot(a: string, b: string): number {
 	const y = parseSlot(b);
 	if (!x || !y) return x ? -1 : y ? 1 : a.localeCompare(b);
 	return (
-		PART_ORDER[x.part] - PART_ORDER[y.part] ||
+		partRank(x.part) - partRank(y.part) ||
+		x.part.localeCompare(y.part) ||
 		jobRank(x.job) - jobRank(y.job) ||
 		x.job.localeCompare(y.job) ||
 		x.seat - y.seat
@@ -135,6 +152,16 @@ export function boardSlots(rows: readonly { slots: SlotsLike }[]): SlotKey[] {
 	const all = new Set<SlotKey>(SERVICE_SLOT_KEYS);
 	for (const r of rows) for (const k of extraSlots(r.slots)) all.add(k);
 	return [...all].sort(bySlot);
+}
+
+/**
+ * The services on a row: the first two always, and an added one when the row has a seat of it
+ * that is not marked not needed. So a date from before a service began, or after it stopped, does
+ * not have it.
+ */
+export function servicesOn(slots: SlotsLike): ServiceName[] {
+	const has = new Set<ServiceName>(extraSlots(slots).map((k) => serviceIdOf(parseSlot(k)!.part)));
+	return ['Traditional', 'Contemporary', ...addedServices().filter((id) => has.has(id))];
 }
 
 /** The seats a person holds on a row. */

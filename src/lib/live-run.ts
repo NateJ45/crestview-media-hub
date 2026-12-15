@@ -261,7 +261,3 @@ export function preflightSummary(
 		: '';
 	return { go: false, words: `${here} of ${total} here, ${ready} ready${waiting}` };
 }
-
-/** A board or station group by its service colour. */
-export const serviceOfGroup = (kind: string): ServiceName =>
-	kind === 'svcC' ? 'Contemporary' : 'Traditional';

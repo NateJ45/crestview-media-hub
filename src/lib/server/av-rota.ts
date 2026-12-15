@@ -17,7 +17,7 @@
 //
 // `seedAv` and `seedAvDraft` fill the tables from a snapshot: only the dev and CI seed (sync.ts
 // `pullBase`) and tests call them, never a live pull.
-import { SERVICE_KEYS, jobRecord, type ServiceKey } from '#lib/catalog.js';
+import { ADDED_SERVICE_KEY, SERVICE_KEYS, jobRecord, type ServiceKey } from '#lib/catalog.js';
 import {
 	bySlot,
 	freeSeat,
@@ -948,7 +948,15 @@ async function addSeatHub(
 		.first<{ day_wide: number; retired_at: string | null }>();
 	if (!known || known.retired_at) return invalid('Pick a job from the list.');
 	const part = a.part;
-	if (!['trad', 'cont', 'day'].includes(part) || (part === 'day') !== Boolean(known.day_wide))
+	const service =
+		part === 'trad' ||
+		part === 'cont' ||
+		(ADDED_SERVICE_KEY.test(part) &&
+			(await c.db
+				.prepare(`SELECT 1 FROM service_types WHERE key = ? AND retired_at IS NULL`)
+				.bind(part)
+				.first()));
+	if ((!service && part !== 'day') || (part === 'day') !== Boolean(known.day_wide))
 		return invalid(
 			known.day_wide
 				? `${job?.name ?? 'That job'} is for the whole day.`
@@ -1257,6 +1265,14 @@ function newSunday(
 	};
 }
 
+/** What a special service opens: the borrowed service's jobs, or with none named the first two's
+ *  (a service added in the hub is its own, and weekly). */
+function borrowedSeats(list: Parameters<typeof openSeats>[0], type?: ServiceKey) {
+	return openSeats(
+		list.filter((x) => (type ? x.type === type : x.type === 'trad' || x.type === 'cont'))
+	);
+}
+
 /**
  * A special service: one new Schedule row per time, the jobs of the service type it borrows open
  * (absent = every type's) and the rest marked not needed. The same date, name and time again adds
@@ -1293,7 +1309,7 @@ async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpe
 		.all<{ service_id: string; note: string }>();
 	const ids = new Set(results.map((r) => r.service_id));
 	const notes = new Set(results.map((r) => r.note));
-	const open = openSeats(await readTypeJobs(c.db), a.type);
+	const open = borrowedSeats(await readTypeJobs(c.db), a.type);
 	for (const time of times.length ? times : ['']) {
 		const note = time ? `${name}, ${time}` : name;
 		if (notes.has(note)) continue;
@@ -1814,7 +1830,8 @@ export async function applyHousekeeping(
 			let id = s.date;
 			while (ids.has(id)) id = `${s.date}#${++n}`;
 			const type = s.service === undefined ? undefined : s.service === 0 ? 'trad' : 'cont';
-			return addDate(newSunday(id, s.date, s.note, await open(type)));
+			const list = await (typeJobs ??= readTypeJobs(db));
+			return addDate(newSunday(id, s.date, s.note, borrowedSeats(list, type)));
 		});
 	for (const rota of plan.leavers)
 		await step('leavers', async () => {

@@ -28,7 +28,7 @@ export const SLOT_KEYS = [...SERVICE_SLOT_KEYS, ...CREATIVE_SLOT_KEYS] as const;
 /** The eight keys that have been here all along. */
 export type FixedSlotKey = ServiceSlotKey | CreativeSlotKey;
 /** Any other seat (src/lib/slots.ts): a second camera, a new job, a job added to one date. */
-export type SeatKey = `${'trad' | 'cont' | 'day'}:${string}:${number}`;
+export type SeatKey = `${string}:${string}:${number}`;
 export type SlotKey = FixedSlotKey | SeatKey;
 
 export function isCreativeSlot(k: string): k is CreativeSlotKey {
@@ -57,7 +57,7 @@ export type Slots = Record<ServiceSlotKey, string> &
 
 export interface SetupService {
 	/** Which service this is, whatever it is called; absent on a copy never renamed. */
-	key?: 'Traditional' | 'Contemporary';
+	key?: string;
 	name: string;
 	short: string;
 	before: string;
@@ -211,7 +211,8 @@ export type SheetTrainingJobKey = 'camera' | 'sound' | 'pro' | 'stream' | 'photo
 export type Action =
 	| { action: 'setSlot'; by: string; id: string; slot: SlotKey; value: string; expected?: string }
 	/** One more seat of a job on one date (`day` = one person for the whole date). */
-	| { action: 'addSeat'; by: string; id: string; part: 'trad' | 'cont' | 'day'; job: string }
+	/** `part`: a service type's key, or 'day' for the whole date. */
+	| { action: 'addSeat'; by: string; id: string; part: string; job: string }
 	| { action: 'setNote'; by: string; id: string; value: string; expected?: string }
 	| { action: 'setStandby'; by: string; id: string; value: string; expected?: string }
 	| { action: 'setLearning'; by: string; id: string; value: string; expected?: string }
@@ -304,12 +305,32 @@ export type Action =
 			name: string;
 			placeId: string;
 			streamed: boolean;
+			/** An added service's start time (`HH:MM`, 24 hour); ignored for the first two. */
+			time?: string;
+	  }
+	| {
+			/** A new weekly service: its jobs open on every ordinary Sunday from `from`. */
+			action: 'addService';
+			by: string;
+			name: string;
+			time: string;
+			placeId: string;
+			streamed: boolean;
+			from: string;
+			counts: Record<string, number>;
+	  }
+	| {
+			/** Stop an added service (refused while anyone is on it later), or bring it back. */
+			action: 'retireService';
+			by: string;
+			key: string;
+			retired: boolean;
 	  }
 	| {
 			/** How many of each of one team's jobs a service type needs; `expected` is what the form showed. */
 			action: 'setTypeJobs';
 			by: string;
-			type: 'trad' | 'cont';
+			type: string;
 			team: string;
 			counts: Record<string, number>;
 			expected: Record<string, number>;

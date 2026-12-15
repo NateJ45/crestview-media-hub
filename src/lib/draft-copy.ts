@@ -5,7 +5,7 @@
 import { SLOT_INFO } from './admin-info.js';
 import { plural } from './format.js';
 import { NOT_NEEDED, type Service } from './rota-types.js';
-import { serviceSlots } from './slots.js';
+import { serviceSlots, servicesOn } from './slots.js';
 
 /** The few Service fields the preview reads (the page sends no more than this). */
 export type CopyRow = Pick<Service, 'id' | 'date' | 'slots' | 'away'>;
@@ -51,7 +51,7 @@ export function copyPreview(draft: CopyRow[], schedule: CopyRow[], until: string
 			if (!named(v)) continue;
 			const { service } = SLOT_INFO[k];
 			// Someone on a whole-day seat is at both services.
-			for (const at of service === 'Both services' ? ['Traditional', 'Contemporary'] : [service])
+			for (const at of service === 'Both services' ? servicesOn(s.slots) : [service])
 				(onService[at] ??= []).push(v!);
 		}
 		// The draft holds only the six columns, so an extra seat counts as one it has no name for.

@@ -3,12 +3,7 @@
 // is. The checklist is a count only: ready is never forced by it.
 import { LIVE_MINUTES, serviceMinutes } from '#lib/service-status.js';
 import { PACK_MINUTES, churchSecondsOfDay } from '#lib/console.js';
-import {
-	PREFLIGHT_MINUTES,
-	serviceOfGroup,
-	type BoardPhase,
-	type StationCheck
-} from '#lib/live-run.js';
+import { PREFLIGHT_MINUTES, type BoardPhase, type StationCheck } from '#lib/live-run.js';
 import type { ServiceName } from '#lib/team.js';
 import { listChecklists, stepIdAt, stepKey, ticksFor } from './db.js';
 import { preflightOn, runsOn } from './live.js';
@@ -60,7 +55,7 @@ export async function loadServiceDays(
 	const ticks = new Map<string, Set<string>>();
 	for (const row of team.rows) {
 		for (const g of row.groups) {
-			const service = serviceOfGroup(g.kind);
+			const service = g.service;
 			const last = runs.filter((r) => r.service === service).at(-1);
 			const phase = phaseOf(now, team.date, g.time, last?.state ?? null);
 			const stations: Record<string, StationCheck> = {};

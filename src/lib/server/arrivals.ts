@@ -20,7 +20,7 @@ import {
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import { allSlots } from '#lib/slots.js';
 import { CHURCH_TZ, churchClock, churchTimeToUtc } from '#lib/service-status.js';
-import { serviceOfGroup } from '#lib/live-run.js';
+import { servicesOn } from '#lib/slots.js';
 import { serviceTime, timeMinutes, withAmPm, type ServiceName } from '#lib/team.js';
 import { audit, getMeta, listChecklists, servicesInRange } from './db.js';
 import { setPreflight, type PreflightStep } from './live.js';
@@ -93,7 +93,7 @@ export async function windowFor(
 		}
 		if (s.standby === rota) {
 			found = true;
-			const times = (['Traditional', 'Contemporary'] as const)
+			const times = servicesOn(s.slots)
 				.map((n) => serviceTime(setup, n, s.date, s.special))
 				.map((t) => (t ? timeMinutes(t) : null))
 				.filter((n): n is number => n !== null);
@@ -231,7 +231,7 @@ export async function imHere(
 	const services = new Set<ServiceName>();
 	for (const row of team.rows)
 		for (const g of row.groups)
-			if (g.members.some((m) => m.you && !m.needed)) services.add(serviceOfGroup(g.kind));
+			if (g.members.some((m) => m.you && !m.needed)) services.add(g.service);
 	for (const service of services)
 		await setPreflight(db, person, date, service, 'here', new Date(mine.at));
 	return r;

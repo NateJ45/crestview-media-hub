@@ -2,7 +2,7 @@
 // service, skill levels, the minimum-band check and the service key. The tables and every write
 // are server/band-rota.ts. Words are neutral: a gap is "Not yet", never red.
 
-import { serviceName } from './catalog.js';
+import { ADDED_SERVICE_KEY, findService, serviceName } from './catalog.js';
 import { covers, type AwayRow } from '#lib/away-dates.js';
 
 export const POSITION_KINDS = ['lead', 'voice', 'instrument'] as const;
@@ -93,6 +93,15 @@ export function serviceKey(serviceId: string, kind: ServiceKind, specialName = '
 		.replace(/^-+|-+$/g, '')
 		.slice(0, 40);
 	return `${serviceId}:special-${slug || 'service'}`;
+}
+
+/**
+ * The name a band service shows. An added service's row is kept as a `special` one under
+ * `<service id>:special-<type key>`, so it follows a rename in Rota setup.
+ */
+export function bandServiceName(key: string, name: string): string {
+	const slug = parseServiceKey(key)?.slug ?? '';
+	return ADDED_SERVICE_KEY.test(slug) && findService(slug) ? serviceName(slug) : name;
 }
 
 /** Take a key apart again; null for anything that is not one. */

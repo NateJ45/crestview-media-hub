@@ -3,7 +3,7 @@
 	// the service type does not usually have. Pick the job and service, press Add. To take an extra
 	// seat away again, choose "Not needed" on it and save.
 	import { enhance } from '$app/forms';
-	import { catalog, serviceName } from '#lib/catalog.js';
+	import { catalog, orderedServiceIds, serviceKeyOf, serviceName } from '#lib/catalog.js';
 	import { Button, Field } from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
 
@@ -16,8 +16,8 @@
 			.flatMap((j) =>
 				j.dayWide
 					? [{ value: `day ${j.key}`, label: `${j.name}, whole day` }]
-					: (['Traditional', 'Contemporary'] as const).map((s) => ({
-							value: `${s === 'Traditional' ? 'trad' : 'cont'} ${j.key}`,
+					: orderedServiceIds().map((s) => ({
+							value: `${serviceKeyOf(s)} ${j.key}`,
 							label: `${j.name}, ${serviceName(s)}`
 						}))
 			)

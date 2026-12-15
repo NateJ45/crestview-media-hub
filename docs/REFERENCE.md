@@ -599,10 +599,22 @@ Each team's jobs are rows leaders change at `/admin/setup/jobs` (opened from the
 Each service is a type with its own jobs and how many people each needs. Rota setup (`/admin/setup`), group **Service types**: one row per type; it opens one sheet with the shared words (name, usual place, "Livestreamed") and a section per team with a number for each job.
 
 - **Who:** the shared words are `services.edit` (any leader). A team's numbers also need that team's `jobs.av` or `jobs.creative`; the route checks before anything is saved, and other leaders see them as text.
-- **Table** (migration 0221): `type_jobs` (type `trad` or `cont`, job key, need 0 to 9, sort), shared-cached. Seeded with one each of `stream`, `sound`, `pro`, `camera` for `trad` and `sound`, `pro` for `cont`. Rows are never deleted: 0 means not on this type. Whole-day jobs (Photo, Video) belong to the Sunday and have no row.
+- **Table** (migration 0221): `type_jobs` (type key, job key, need 0 to 9, sort), shared-cached. Seeded with one each of `stream`, `sound`, `pro`, `camera` for `trad` and `sound`, `pro` for `cont`. Rows are never deleted: 0 means not on this type. Whole-day jobs (Photo, Video) belong to the Sunday and have no row.
 - **Writes:** `setTypeJobs` through `callAction` (`server/catalog.ts`), with `expected` for each number and one `catalogue_history` row per changed job (field `job:<key>`).
 - **What reads it:** a new date (the weekly housekeeping's Sundays and specials, "Add a special service") leaves a rota column open only when its type needs that job; with no borrowed type, every type's. Dates already on the rota never change.
 - **Every number is rostered** (step 5): a need of 2 or a job the type did not have before opens those seats on each new date ("Seats", below).
+
+### A service added in the hub (step 6, 2026-12-14)
+
+Rota setup, "Service types", **Add a service** (any leader with their team's `jobs.*`): name, start time, usual place, livestreamed, the first Sunday, and how many of each job. It repeats every Sunday; other repeats are step 7.
+
+- **Key and stored word:** `svc` and six hex digits (`svc1a2b3c`). That key is what stored rows call the service (the first two are still `Traditional` and `Contemporary`), so renaming changes nothing stored: seat keys (`svc1a2b3c:sound:1`), calendar UIDs, crew room ids.
+- **Writes:** `addService` through `callAction` (`server/catalog.ts`): the `service_types` row (with `time`, migration 0226), its `type_jobs`, and one empty seat per job on every ordinary Sunday from the first one. Weekly housekeeping's new Sundays open them like any type.
+- **Which dates have it:** `servicesOn(slots)` (`slots.ts`): the first two always; an added one when the date has a seat of it that is not "Not needed". So earlier Sundays never gain it. Never list services from a literal pair; use `servicesOn` for a date and `serviceIds()` for the church.
+- **Time:** its own `time` (`hubTime`, the same clock as Setup's times; 7:00 am or later), changed in its sheet. The first two keep Setup's times and swap date.
+- **Stopping:** `retireService` hides its empty seats on later Sundays and is refused while anyone is on it then. "Bring back" opens them again. Past Sundays keep it.
+- **Band:** each Sunday that has it gets a band row (kind `special`, key `<date id>:special-<type key>`), no band needed until a leader says so.
+- **Not yet:** live Sunday runs, gear faults by service, the order of service and worship documents, the song log and the built-in checklists know only the first two.
 
 ## Seats (2026-12-14, `docs/FLEXIBLE-SERVICES-PLAN.md` step 5)
 

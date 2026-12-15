@@ -1,7 +1,7 @@
 // The Sheet's Monday jobs (`mondayHousekeeping_`), worked out from the hub's copy of the rota
 // (docs/REFERENCE.md "Housekeeping", AV rota step A6). Pure: it plans and never writes.
 // server/av-housekeeping.ts runs it; av-rota.ts does the writing.
-import { serviceName } from './catalog.js';
+import { isFirstService, serviceName } from './catalog.js';
 import { pastLeavers } from '#lib/leavers.js';
 import { fits } from '#lib/rota-draft.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
@@ -144,7 +144,10 @@ export function planHousekeeping(state: HkState, today: string): HkPlan {
 			// A whole-day seat is at both services: their services choice is not judged on it.
 			const wholeDay = info.service === 'Both services';
 			const second = info.service === 'Contemporary';
-			const service = state.serviceNames[second ? 1 : 0] || info.service;
+			// The first two go by their Setup names; an added service by its id.
+			const service = isFirstService(info.service)
+				? state.serviceNames[second ? 1 : 0] || info.service
+				: info.service;
 			const fit = wholeDay ? 'yes' : fits(p.services, service);
 			const mark = (state.marks.get(`${p.full.trim()}|${trainingJobOf(key)}`) ?? '').trim();
 			const why =

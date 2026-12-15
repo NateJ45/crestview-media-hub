@@ -1,6 +1,6 @@
 // Shared by the team area's server loads and its pages: what each Schedule job cell means,
 // service times, and date words. Pure, no bindings.
-import { jobName, jobRecord } from '#lib/catalog.js';
+import { findService, jobName, jobRecord, serviceIdOf } from '#lib/catalog.js';
 import type { FixedSlotKey, Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { allSlots, parseSlot } from '#lib/slots.js';
 import { serviceWords } from '#lib/admin-info.js';
@@ -8,9 +8,10 @@ import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import type { TeamId } from '#lib/teams.js';
 import { icsText } from './ics.js';
 
-export type ServiceName = 'Traditional' | 'Contemporary';
-/** A job's service: one of the two, or `Both services` for Photo and Video (one person, whole Sunday). */
-export type JobService = ServiceName | 'Both services';
+/** A service's stored id: `Traditional`, `Contemporary`, or the key of a service added in the hub. */
+export type ServiceName = string;
+/** A job's service, or `Both services` for Photo and Video (one person, the whole Sunday). */
+export type JobService = ServiceName;
 /** The colour token stem in app.css for each job (--sound, --soundbg, --soundsolid ...). */
 export type JobTone = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 
@@ -43,8 +44,6 @@ const STORED_ROLE: Record<string, string> = {
 	video: 'Video'
 };
 
-const PART_SERVICE = { trad: 'Traditional', cont: 'Contemporary', day: 'Both services' } as const;
-
 /** What any seat is: the old eight as written above, every other worked out from its key. */
 export function jobInfo(slot: string): JobInfo | undefined {
 	if (Object.hasOwn(FIXED_JOBS, slot)) return FIXED_JOBS[slot as FixedSlotKey];
@@ -52,7 +51,7 @@ export function jobInfo(slot: string): JobInfo | undefined {
 	if (!s) return undefined;
 	return {
 		slot: s.slot,
-		service: PART_SERVICE[s.part],
+		service: s.part === 'day' ? 'Both services' : serviceIdOf(s.part),
 		role: STORED_ROLE[s.job] ?? s.job,
 		tone: jobRecord(s.job)?.hue ?? 'cam'
 	};
@@ -897,10 +896,12 @@ export function serviceTime(
 	date: string,
 	special = false
 ): string | null {
-	if (special || !setup) return null;
+	if (special) return null;
 	// By the permanent key, so a rename changes nothing; a copy without keys still has the old words.
-	const s = setup.services.find((x) => (x.key ?? x.name) === name);
-	if (!s) return null;
+	const s = setup?.services.find((x) => (x.key ?? x.name) === name);
+	// An added service keeps its own time; the first two's are in Setup, around the swap date.
+	if (!s) return findService(name)?.time || null;
+	if (!setup) return null;
 	return setup.swapDate && date >= setup.swapDate ? s.after : s.before;
 }
 

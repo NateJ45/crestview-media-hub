@@ -4,7 +4,7 @@
 // A yes only COUNTS while the slots stored with it equal the slots the person holds on that
 // row now: if a coordinator moves them to another job they are "not yet" again.
 import { jobName } from '#lib/catalog.js';
-import { serviceNamed } from '#lib/catalog.js';
+import { isFirstService, serviceKeyOf, serviceNamed } from '#lib/catalog.js';
 import {
 	NOT_NEEDED,
 	SLOT_KEYS,
@@ -13,7 +13,7 @@ import {
 	type Service,
 	type SlotKey
 } from '#lib/rota-types.js';
-import { allSlots, isExtraSlot } from '#lib/slots.js';
+import { allSlots, isExtraSlot, slotKeyFor, trainingJobOf } from '#lib/slots.js';
 import { JOBS, jobsOf, longDate, shortDate } from '#lib/team.js';
 import { audit, getService } from './db.js';
 
@@ -268,11 +268,16 @@ export function freedSlots(freed: unknown): SlotKey[] {
 	for (const part of text.split(/,|;|\band\b|&|\+|\//)) {
 		const p = part.trim();
 		if (!p) continue;
-		const svc = /\btrad(itional)?\b/.test(p)
-			? 'Traditional'
-			: /\bcont(emp(orary)?)?\b/.test(p)
-				? 'Contemporary'
-				: serviceNamed(p);
+		const byService = serviceNamed(p);
+		// An added service's name first: "Early Traditional" is not "Traditional".
+		const added = byService && !isFirstService(byService) ? byService : null;
+		const svc =
+			added ??
+			(/\btrad(itional)?\b/.test(p)
+				? 'Traditional'
+				: /\bcont(emp(orary)?)?\b/.test(p)
+					? 'Contemporary'
+					: byService);
 		for (const k of SLOT_KEYS) {
 			const j = JOBS[k];
 			const role = j.role === 'ProPresenter' ? /\b(pro ?presenter|pp|pro)\b/ : null;
@@ -282,8 +287,10 @@ export function freedSlots(freed: unknown): SlotKey[] {
 					(j.role === 'Stream' && /\blive ?stream\b/.test(p));
 			const named = jobName(j.role).toLowerCase();
 			const byName = named !== j.role.toLowerCase() && p.includes(named);
-			if ((hit || byName) && (!svc || svc === j.service || j.service === 'Both services'))
-				out.add(k);
+			if (!hit && !byName) continue;
+			if (!svc || svc === j.service || j.service === 'Both services') out.add(k);
+			// The same job at an added service is its own seat.
+			else if (added) out.add(slotKeyFor(serviceKeyOf(added), trainingJobOf(k)));
 		}
 	}
 	return [...out];

@@ -14,7 +14,10 @@ import {
 	runJob,
 	runPersonEdit,
 	runPlace,
+	runAddService,
+	runRetireService,
 	runServiceType,
+	newCounts,
 	runSetupEdit,
 	typeCounts,
 	type RosterDeps,
@@ -180,10 +183,34 @@ function serviceTypeSheet(deps: (rota: string) => RosterDeps) {
 	};
 }
 
+/** A new service: any leader, with each counted team's capability, like the numbers themselves. */
+function addServiceSheet(deps: (rota: string) => RosterDeps) {
+	return async ({ request, locals, url }: ActionEvent) => {
+		const { rota } = requireCan(locals, 'services.edit', url);
+		const form = await request.formData();
+		const jobs = Object.keys(newCounts(form));
+		for (const team of ['av', 'creative'] as const) {
+			const counted = jobs.some((j) => form.has(`need_${team}_${j}`));
+			if (counted && !can(locals.roles, `jobs.${team}`)) {
+				const who = team === 'av' ? 'AV' : 'Creative';
+				return fail(403, { message: `${who} leaders change these.`, field: undefined });
+			}
+		}
+		const outcome = await runAddService(form, rota, deps(rota));
+		if (!outcome.ok) {
+			const { status, ...data } = outcome;
+			return fail(status, data);
+		}
+		return outcome;
+	};
+}
+
 export const setupActions = (deps: (rota: string) => RosterDeps) => ({
 	setup: make('setup.edit', runSetupEdit, deps),
 	// Shared by every team (docs/FLEXIBLE-SERVICES-PLAN.md decision 3): any leader.
 	special: make('services.edit', runAddSpecial, deps),
 	service: serviceTypeSheet(deps),
+	addService: addServiceSheet(deps),
+	serviceState: make('services.edit', runRetireService, deps),
 	place: make('services.edit', runPlace, deps)
 });

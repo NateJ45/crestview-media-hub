@@ -149,7 +149,7 @@ export const leadersRoomTeam = (id: string): ChatLeaderTeam | null =>
 /** A room id as the pages and the JSON door pass it. Anything else is refused before D1. */
 export const isRoomId = (v: unknown): v is string =>
 	typeof v === 'string' &&
-	/^(team:(av|creative|worship|youth)|leaders(:[a-z]{2,16})?|room:[a-z0-9]{6,24}|ask:[a-f0-9]{12}|dm:[a-f0-9]{12}|thread:(shoot|event):[A-Za-z0-9_-]{1,64}|sunday:\d{4}-\d{2}-\d{2}:(traditional|contemporary)|hub:[a-z-]{3,24}|job:(camera|sound|pro|stream|photo|video)|first:[a-f0-9]{12})$/.test(
+	/^(team:(av|creative|worship|youth)|leaders(:[a-z]{2,16})?|room:[a-z0-9]{6,24}|ask:[a-f0-9]{12}|dm:[a-f0-9]{12}|thread:(shoot|event):[A-Za-z0-9_-]{1,64}|sunday:\d{4}-\d{2}-\d{2}:(traditional|contemporary|svc[0-9a-f]{6})|hub:[a-z-]{3,24}|job:(camera|sound|pro|stream|photo|video)|first:[a-f0-9]{12})$/.test(
 		v
 	);
 

@@ -4,18 +4,20 @@
 // is empty or Setup has no times, so the public pages always render.
 import { thisSunday as fallback, type Service, type SundayCard } from '#lib/content/hub.js';
 import { roomOf, serviceName, serviceType } from '#lib/catalog.js';
-import { serviceTime, type ServiceName } from '#lib/team.js';
-import { trainingJobOf } from '#lib/slots.js';
+import { serviceTime, timeWords, type ServiceName } from '#lib/team.js';
+import { servicesOn, trainingJobOf } from '#lib/slots.js';
+import { serviceMinutes } from '#lib/service-status.js';
 import { addDays, getMeta, listPeople, listTraining, openSlots, servicesInRange } from './db';
 
 export type PublicSunday = SundayCard;
 
-const NAMES: ServiceName[] = ['Contemporary', 'Traditional'];
-
-/** Sheet times are a 12-hour clock without am/pm; services run 7:00 to 6:59. */
-function minutes(time: string): number {
-	const [h, m] = time.split(':').map(Number);
-	return ((h < 7 ? h + 12 : h) * 60 + (m || 0)) | 0;
+/** As the card writes it: the Sheet's style, so an added service's "17:00" reads "5:00". An hour
+ *  that would read as morning that way keeps its "pm". */
+function cardTime(time: string): string {
+	const [h, m] = time.split(':');
+	const hour = Number(h);
+	if (hour >= 19) return timeWords(time);
+	return hour > 12 ? `${hour - 12}:${m}` : time;
 }
 
 function isSunday(iso: string): boolean {
@@ -93,19 +95,19 @@ export async function loadPublicSunday(db: D1Database, today: string): Promise<P
 		const next = rows.find((r) => !r.special && isSunday(r.date));
 		if (!meta?.setup || !next) return fallbackSunday();
 		const services: Service[] = [];
-		for (const name of NAMES) {
+		for (const name of servicesOn(next.slots)) {
 			const time = serviceTime(meta.setup, name, next.date);
 			if (time)
 				services.push({
 					key: name,
 					name: serviceName(name),
-					time,
+					time: cardTime(time),
 					room: roomOf(name),
 					streamed: serviceType(name).streamed
 				});
 		}
 		if (services.length === 0) return fallbackSunday();
-		services.sort((a, b) => minutes(a.time) - minutes(b.time));
+		services.sort((a, b) => serviceMinutes(a.time) - serviceMinutes(b.time));
 		return {
 			title: 'This Sunday',
 			date: monthDay(next.date),
@@ -228,12 +230,14 @@ export async function loadShadowSundays(
 		const out: ShadowSunday[] = [];
 		for (const iso of dates) {
 			const services: ShadowSunday['services'] = [];
-			for (const name of NAMES) {
+			// One ordinary Sunday row per date (specials were left out above).
+			const row = rows.find((r) => !r.special && r.date === iso)!;
+			for (const name of servicesOn(row.slots)) {
 				const time = serviceTime(meta.setup, name, iso);
-				if (time) services.push({ name, time });
+				if (time) services.push({ name, time: cardTime(time) });
 			}
 			if (!services.length) continue;
-			services.sort((a, b) => minutes(a.time) - minutes(b.time));
+			services.sort((a, b) => serviceMinutes(a.time) - serviceMinutes(b.time));
 			const d = new Date(`${iso}T12:00:00Z`);
 			out.push({
 				isoDate: iso,

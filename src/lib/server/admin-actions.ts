@@ -9,7 +9,7 @@ import {
 	shown,
 	type SheetTrainingJob
 } from '#lib/admin-info.js';
-import { catalog, onSundayRota } from '#lib/catalog.js';
+import { catalog, onSundayRota, serviceIds, serviceKeyOf } from '#lib/catalog.js';
 import { isSlotKey } from '#lib/slots.js';
 import { hubSetDay, sheetAnswer } from './away-dates.js';
 import { audit, getMeta, getService } from './db.js';
@@ -201,7 +201,7 @@ export function parseEdit(
 		const seat = text(f, 'seat');
 		const [part, job] = seat.split(' ');
 		const key = cellKey.seat(id, seat);
-		if (!(part === 'trad' || part === 'cont' || part === 'day') || !job) {
+		if (!(part === 'day' || serviceIds().map(serviceKeyOf).includes(part)) || !job) {
 			return bad('Pick a job from the list.', key);
 		}
 		return { action: { action: 'addSeat', by, id, part, job }, key, value: seat };

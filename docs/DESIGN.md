@@ -1784,7 +1784,11 @@ where each row opens its own sheet; retire instead of delete, with "Bring back")
   ("Not on this one" at 0). Another team's numbers are text with "Creative leaders change these.";
   whole-day jobs are a line. One Save,
   disabled until something changes; the sheet's note says what changed, and a line says dates
-  already on the rota stay as they are.
+  already on the rota stay as they are. An added service's sheet also has "Starts" and, below the
+  form, "Stop this service". **Add a service** (`admin/AddServiceSheet`, on the group heading) is
+  one sheet: name, start time, place, livestreamed, first Sunday, then each of your teams' jobs as
+  steppers; the note says what is missing or "n places each Sunday". Stopped services fold into
+  rows under the list with "Bring back".
 - **Places** (`SplitList` rows): move up, move down and edit buttons (44px on touch, never drag
   alone). Places no longer used fold under "No longer used (n)" with "Bring back"; "Stop using
   this place" sits in the place's sheet, disabled with the reason while a service meets there.

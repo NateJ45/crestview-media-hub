@@ -6,7 +6,7 @@
 	// grid), the "Schedule of service" strip and the aside (with you, more help, also this week).
 	// Calling a service, the pre-flight taps and the problem report are shelved (sunday-shelf.ts):
 	// their components are still here and draw nothing while their feature is on that list.
-	import { serviceName, jobName, jobArrive } from '#lib/catalog.js';
+	import { isFirstService, serviceName, jobName, jobArrive } from '#lib/catalog.js';
 	import { onMount, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -20,7 +20,7 @@
 	import BoothDim from '#lib/components/live/BoothDim.svelte';
 	import { fitFrame } from '#lib/fit-frame.js';
 	import { LiveRunClient, liveSocket } from '#lib/live-run-client.svelte.js';
-	import { serviceOfGroup } from '#lib/live-run.js';
+
 	import ServiceBoard from '#lib/components/team/ServiceBoard.svelte';
 	import ScheduleStrip from '#lib/components/team/ScheduleStrip.svelte';
 	import HelpLinks from '#lib/components/team/HelpLinks.svelte';
@@ -79,8 +79,8 @@
 	});
 	// With the run shelved there is no pre-flight (its taps are for the caller): the board reads
 	// as it does the day before.
-	const dayOf = (rowId: string, kind: string) => {
-		const d = data.day[rowId + '|' + serviceOfGroup(kind)];
+	const dayOf = (rowId: string, service: string) => {
+		const d = data.day[rowId + '|' + service];
 		return runOff && d?.phase === 'preflight'
 			? { ...d, phase: 'before' as const, stations: {} }
 			: d;
@@ -134,12 +134,12 @@
 	const myStation = $derived.by(() => {
 		for (const r of t.rows) {
 			for (const g of r.groups) {
-				const d = dayOf(r.id, g.kind);
+				const d = dayOf(r.id, g.service);
 				const m = g.members.find((x) => x.you);
 				if (!m || d?.phase !== 'preflight') continue;
 				const c = d.stations[m.role];
 				const step = !c?.here ? 'here' : !c.ready ? 'ready' : 'not-ready';
-				return { step, service: serviceOfGroup(g.kind) } as const;
+				return { step, service: g.service } as const;
 			}
 		}
 		return null;
@@ -238,14 +238,17 @@
 		};
 	});
 
-	// The schedule strip follows your service, else the first one on the page.
+	// The schedule strip follows your service, else the first one on the page. A service added in
+	// the hub has no order of service, so no strip.
 	const stripService = $derived.by(() => {
-		const g = mine[0] ?? groups[0];
-		return g?.kind === 'svcC' ? ('Contemporary' as const) : ('Traditional' as const);
+		const service = (mine[0] ?? groups[0])?.service ?? 'Traditional';
+		return isFirstService(service) ? service : null;
 	});
 	/** Station count per board, in page order, for the proportional columns. */
 	const boards = $derived(groups.map((g) => g.members.length));
-	const weekIn = $derived(data.worship?.ordered.includes(stripService) ?? false);
+	const weekIn = $derived(
+		!!stripService && (data.worship?.ordered.includes(stripService) ?? false)
+	);
 
 	// A station lamp that changes because the rota did (a person put in, a confirmation, a gap
 	// closed by the Sheet) glows once. The first load never glows.
@@ -565,9 +568,9 @@
 									kind={g.kind}
 									members={g.members}
 									lit={litRoles(row.id, g.title)}
-									day={dayOf(row.id, g.kind)}
+									day={dayOf(row.id, g.service)}
 									busy={lr.busy}
-									onstation={(step) => lr.say(step, { service: serviceOfGroup(g.kind) })}
+									onstation={(step) => lr.say(step, { service: g.service })}
 									docked={hasBar}
 								/>
 							{/each}
@@ -578,7 +581,7 @@
 
 					<!-- The schedule strip is Sunday's order: under a concert on another day it would read as
 					     the concert's, so it stays off (the inspector keeps "Sunday's order"). -->
-					{#if !kind.special}
+					{#if !kind.special && stripService}
 						<ScheduleStrip
 							service={stripService}
 							order={data.usual[stripService]}

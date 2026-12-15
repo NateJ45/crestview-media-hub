@@ -8,7 +8,7 @@
 	// The strip's two-line chips (weekday over day) are drawn here: the kit's `Chip` is one line.
 	// Only what `full-rota.ts` lets through reaches this: names, jobs, standby, learning, notes.
 	// docs/DESIGN.md "Full rota on a phone".
-	import { serviceName } from '#lib/catalog.js';
+	import { orderedServiceIds, serviceName } from '#lib/catalog.js';
 	import { cubicOut } from 'svelte/easing';
 	import type { TransitionConfig } from 'svelte/transition';
 	import { page } from '$app/state';
@@ -145,14 +145,14 @@
 		return d ? dayHref(d) : hrefFor({ date, view: null, who: null });
 	};
 
-	// The picked Sunday, grouped Traditional, Contemporary, then both services.
+	// The picked Sunday, grouped by service, then the whole-day jobs.
 	const shown = (d: RotaDay, service: string) =>
 		d.jobs.filter(
 			(j) => j.service === service && j.name !== '—' && !(service === 'Both services' && !j.name)
 		);
 	const groups = $derived(
 		day
-			? ['Traditional', 'Contemporary', 'Both services']
+			? [...orderedServiceIds(true), 'Both services']
 					.map((service) => ({ service, jobs: shown(day, service) }))
 					.filter((g) => g.jobs.length)
 			: []

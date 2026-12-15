@@ -11,6 +11,7 @@ import {
 	serviceMinutes,
 	type ServiceLike
 } from '#lib/service-status.js';
+import { servicesOn as servicesOfRow } from '#lib/slots.js';
 import { jobsOf, serviceTime, type ServiceName } from '#lib/team.js';
 
 const NAMES: ServiceName[] = ['Contemporary', 'Traditional'];
@@ -22,7 +23,7 @@ function nextDay(iso: string): string {
 }
 
 /**
- * The timed services on `date`: both services of each regular row, or with `rota` only the
+ * The timed services on `date`: every service of each regular row, or with `rota` only the
  * services that person has a job in. Special rows have no Setup time (their note has it), so
  * they add nothing and that day only moves on at midnight.
  */
@@ -35,12 +36,12 @@ export function servicesOn(
 	const out = new Map<string, string>();
 	for (const r of rows) {
 		if (r.date.slice(0, 10) !== date) continue;
-		// Photo and Video cover both services, so the day runs until the later one is over.
+		// Photo and Video cover every service, so the day runs until the last one is over.
 		const names: ServiceName[] = rota
 			? jobsOf(r, rota).flatMap((j) =>
-					j.service === 'Both services' ? (['Traditional', 'Contemporary'] as const) : [j.service]
+					j.service === 'Both services' ? servicesOfRow(r.slots) : [j.service]
 				)
-			: NAMES;
+			: [...new Set([...NAMES, ...servicesOfRow(r.slots)])];
 		for (const name of names) {
 			const time = serviceTime(setup, name, date, r.special);
 			if (time) out.set(name, time);

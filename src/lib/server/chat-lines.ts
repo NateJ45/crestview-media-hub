@@ -5,7 +5,9 @@
 // off unless chat and "Rooms that make themselves" are on and the kind is switched on), name
 // nobody, and never throw. chat-hub.ts is loaded lazily so the work modules stay free of the chat
 // code (no import cycle), and the socket nudge is sent when the Worker env is there.
-import { serviceName } from '#lib/catalog.js';
+import { addedServices, isFirstService, orderedServiceIds, serviceName } from '#lib/catalog.js';
+import { servicesOn } from '#lib/slots.js';
+import { servicesInRange } from './db.js';
 import type { HubLine } from './chat-hub.js';
 import { JOB_ROOMS, lineKey, hubRoomId, jobRoomId, type LineKind } from '#lib/chat-hub.js';
 import { crewRoomId } from '#lib/chat-crew.js';
@@ -169,13 +171,12 @@ export async function newsLine(
 
 /** The Sunday recap was made: that Sunday's crew rooms and Leaders. Never what it says. */
 export async function recapLine(db: D1Database, date: string, now = new Date()) {
-	const { crewRoomsOn } = await import('./chat-hub.js').catch(() => ({ crewRoomsOn: null }));
 	return hubLine(
 		db,
 		line(
 			'recap',
 			[date],
-			[...(crewRoomsOn ? crewRoomsOn(date) : []), LEADERS_ROOM],
+			[...(await dayCrewRooms(db, date)), LEADERS_ROOM],
 			`The recap for Sunday ${date} is ready.`,
 			'/my/recap'
 		),
@@ -183,12 +184,22 @@ export async function recapLine(db: D1Database, date: string, now = new Date()) 
 	);
 }
 
+/** The crew rooms of a date's services, an added one only when that date's rota has it. */
+async function dayCrewRooms(db: D1Database, date: string): Promise<string[]> {
+	const { crewRoomsOn } = await import('./chat-hub.js').catch(() => ({ crewRoomsOn: null }));
+	if (!crewRoomsOn) return [];
+	const rooms = crewRoomsOn(date);
+	if (!addedServices().length) return rooms;
+	const row = (await servicesInRange(db, date, date).catch(() => [])).find((r) => !r.special);
+	const added = row ? servicesOn(row.slots).filter((s) => !isFirstService(s)) : [];
+	return [...rooms, ...added.flatMap((s) => crewRoomsOn(date, s))];
+}
+
 /** How the day's stream ran (counts only, from the booth bridge): that Sunday's crew rooms. */
 export async function streamDayLine(db: D1Database, date: string, text: string, now = new Date()) {
-	const { crewRoomsOn } = await import('./chat-hub.js').catch(() => ({ crewRoomsOn: null }));
 	return hubLine(
 		db,
-		line('stream', [date], crewRoomsOn ? crewRoomsOn(date) : [], text, '/my/this-sunday'),
+		line('stream', [date], await dayCrewRooms(db, date), text, '/my/this-sunday'),
 		now
 	);
 }
@@ -240,7 +251,7 @@ export async function socialLine(
  * their words, nothing about whether it was anonymous.
  */
 export async function problemLine(db: D1Database, service: string, now = new Date()) {
-	const svc = ['Traditional', 'Contemporary'].includes(service)
+	const svc = orderedServiceIds().includes(service)
 		? `the ${serviceName(service)} service`
 		: 'a service';
 	return hubLine(

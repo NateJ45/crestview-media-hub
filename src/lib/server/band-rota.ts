@@ -11,6 +11,7 @@ import {
 	DEFAULT_POSITIONS,
 	DEFAULT_TEMPLATES,
 	SERVICE_KIND_LABELS,
+	bandServiceName,
 	bandMonthMax,
 	isPositionKind,
 	isServiceKind,
@@ -29,6 +30,8 @@ import type { Person, Snapshot } from '#lib/rota-types.js';
 import { isGuestKey } from '#lib/worship-access.js';
 import { bandFirst, bandShort, guestExists, guestNames } from './band-names.js';
 import { audit, listPeople, servicesInRange } from './db.js';
+import { isFirstService, serviceKeyOf, serviceName } from '#lib/catalog.js';
+import { servicesOn } from '#lib/slots.js';
 import { guestFull, worshipGuests } from './event-guests.js';
 import { getHubSettings } from './hub-settings.js';
 import { personKeyOf } from './teams-screen.js';
@@ -337,14 +340,22 @@ export async function ensureBandServices(
 	const have = new Set((stored.results ?? []).map((s) => s.service_key));
 	const make: D1PreparedStatement[] = [];
 	for (const r of rows) {
-		const kinds: { kind: ServiceKind; name: string }[] = r.special
+		const kinds: { kind: ServiceKind; name: string; slug?: string }[] = r.special
 			? [{ kind: 'special', name: clip(r.note || 'Special service', 60) }]
 			: [
 					{ kind: 'cont', name: '' },
-					{ kind: 'trad', name: '' }
+					{ kind: 'trad', name: '' },
+					// An added service: a special row keyed by its type, so a rename keeps it.
+					...servicesOn(r.slots)
+						.filter((s) => !isFirstService(s))
+						.map((s) => ({
+							kind: 'special' as const,
+							name: clip(serviceName(s), 60),
+							slug: serviceKeyOf(s)
+						}))
 				];
 		for (const k of kinds) {
-			const key = serviceKey(r.id, k.kind, k.name);
+			const key = serviceKey(r.id, k.kind, k.slug ?? k.name);
 			if (have.has(key)) continue;
 			have.add(key);
 			make.push(
@@ -567,7 +578,7 @@ export async function listBandServices(
 				serviceId: s.service_id,
 				date: s.date,
 				kind,
-				name: s.name,
+				name: bandServiceName(s.service_key, s.name),
 				needed: !!s.needed,
 				callTime: s.call_time,
 				rehearsalAt: s.rehearsal_at,

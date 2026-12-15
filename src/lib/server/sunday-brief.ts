@@ -2,6 +2,7 @@
 // who has Photo and Video (first names), the shoots on that day with their shot lists, spots,
 // album link and upload date. Only what the hub already stores; nothing from the booth (no
 // checklist, order, team boards or live state). Reads only.
+import { servicesOn } from '#lib/slots.js';
 import { serviceTime } from '#lib/team.js';
 import { allShots, parseShotList } from '#lib/shot-list.js';
 import { getMeta, servicesInRange, todayIso } from './db.js';
@@ -30,7 +31,7 @@ export async function sundayBrief(
 	const date = row?.date.slice(0, 10) ?? null;
 	const setup = meta?.setup ?? null;
 	const times = row
-		? (['Traditional', 'Contemporary'] as const)
+		? servicesOn(row.slots)
 				.flatMap((name) => {
 					const time = serviceTime(setup, name, row.date, row.special);
 					return time ? [{ name, time }] : [];

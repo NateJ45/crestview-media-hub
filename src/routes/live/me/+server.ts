@@ -1,7 +1,7 @@
 // What each person says for themselves, behind `team.enter`: "I'm here" and "Station ready"
 // before the service, and "I have a problem" during it. D1 only: nothing to the Sheet, no
 // email. The person is always `locals.rota`, and only for a service they are on today.
-import { jobName } from '#lib/catalog.js';
+import { jobName, serviceIds } from '#lib/catalog.js';
 import { env } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
@@ -26,7 +26,7 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 		case 'here':
 		case 'ready':
 		case 'not-ready': {
-			const service = body.service === 'Contemporary' ? 'Contemporary' : 'Traditional';
+			const service = serviceIds().find((s) => s === body.service) ?? 'Traditional';
 			const plan = await plannedService(env.DB, rota, service);
 			if (!plan?.members.some((m) => m.you))
 				return reply(false, 'You are not on that service today.');

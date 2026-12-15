@@ -145,6 +145,13 @@ comparing did not run; instead all 110 dates on the live tables matched just bef
 migration was first run on an export of them with every row unchanged.
 docs/REFERENCE.md "Finding cover" and "Asking to learn a job".
 
+**Step 6 part 1 (2026-12-14): a third regular service.** Add a service in Rota setup and it is on
+every Sunday from the date chosen (docs/REFERENCE.md "A service added in the hub", migration 0226).
+No `occurrences` table yet: a date has an added service when it has its seats, and time and place
+come from the type. Occurrences arrive with step 7, when one date first needs a time or place of its
+own. Still the first two only: live runs, gear faults by service, order of service, worship
+documents, song log, built-in checklists. Part 2 is specials with their own place and jobs.
+
 Steps 1 to 3 are worth doing even if the rest waits: they make every label, room and job name
 editable without touching the rota's storage. Step 4 is the one hard move; after it, 5 to 9 are
 mostly screens and readers.

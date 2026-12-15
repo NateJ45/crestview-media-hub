@@ -3,7 +3,7 @@
 	// worded Earlier and Later buttons. A column holds a card per job (grouped by service), a
 	// dashed "Fill" card for a gap, and standby, learning and away at the foot. A card or the
 	// column head only opens the Sunday in the page's DetailPanel; nothing is saved here.
-	import { serviceName } from '#lib/catalog.js';
+	import { isFirstService, orderedServiceIds, serviceName } from '#lib/catalog.js';
 	import { untrack } from 'svelte';
 	import { rise } from '#lib/motion.js';
 	import { NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
@@ -85,9 +85,9 @@
 		...(avJobs ? creative : [])
 	]);
 	const groups = $derived(
-		(['Traditional', 'Contemporary', 'Both services'] as const).flatMap((service) => {
+		[...orderedServiceIds(true), 'Both services'].flatMap((service) => {
 			const mine = keys.filter((k) => SLOT_INFO[k].service === service);
-			return mine.length ? [{ service: service as string, keys: mine }] : [];
+			return mine.length ? [{ service, keys: mine }] : [];
 		})
 	);
 	// A date only has the extra seats it was given.
@@ -136,17 +136,20 @@
 							</span>{/if}
 					</button>
 					{#each groups as g (g.service)}
-						<h3>
-							<Badge
-								tone={g.service === 'Traditional'
-									? 'svcT'
-									: g.service === 'Contemporary'
-										? 'svcC'
-										: 'info'}
-							>
-								{serviceName(g.service)}
-							</Badge>
-						</h3>
+						<!-- An added service's heading only on a date that has a seat of it. -->
+						{#if isFirstService(g.service) || g.service === 'Both services' || g.keys.some( (k) => hasSeat(s, k) )}
+							<h3>
+								<Badge
+									tone={g.service === 'Traditional'
+										? 'svcT'
+										: g.service === 'Contemporary'
+											? 'svcC'
+											: 'info'}
+								>
+									{serviceName(g.service)}
+								</Badge>
+							</h3>
+						{/if}
 						{#each g.keys.filter((k) => hasSeat(s, k)) as k (k)}
 							{@const key = cellKey.slot(s.id, k)}
 							{@const v = edits.value(key, s.slots[k] ?? '')}
