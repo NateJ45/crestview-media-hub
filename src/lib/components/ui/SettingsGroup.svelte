@@ -1,12 +1,12 @@
 <script lang="ts">
 	// One group on a settings page (DESIGN.md "Settings groups and rows"). The heading line is what
-	// makes the page readable at a glance: a coloured icon tile (`sem`), the title, and a state chip
-	// ("On", "5 devices") on the right. Under it ONE flat panel holds `SettingRow`s divided by
+	// makes the page readable at a glance: the title as a small grey caps label (the calmer hub,
+	// DESIGN.md "Cards and section labels"), and a quiet state ("On", "5 devices") on the right. The
+	// icon tile (`sem`) draws only with `tile`. Under it ONE flat panel holds `SettingRow`s divided by
 	// hairlines, or padded free content with `pad="body"`. One panel per topic, never a boxed card
 	// per setting.
 	import type { Snippet } from 'svelte';
 	import { setContext } from 'svelte';
-	import Badge from './Badge.svelte';
 	import IconTile from './IconTile.svelte';
 
 	let {
@@ -14,6 +14,7 @@
 		title,
 		help,
 		sem,
+		tile = false,
 		state,
 		tone = 'neutral',
 		tour,
@@ -31,6 +32,8 @@
 		help?: string;
 		/** A key of `src/lib/semantics.ts`: the coloured icon tile that says what the group is. */
 		sem?: string;
+		/** Draw the icon tile for `sem` (default off). */
+		tile?: boolean;
 		/** Where this group stands, in a word or two ("On", "5 devices"), shown as a chip on the
 		 * heading line so the page reads at a glance. */
 		state?: string;
@@ -56,15 +59,15 @@
 </script>
 
 <section class="sg" style:order {id} aria-labelledby={id ? `${id}-h` : undefined} data-tour={tour}>
-	<header class:has-icon={!!sem} class:has-help={!!help}>
-		{#if sem}<span class="icon"><IconTile {sem} size="md" /></span>{/if}
+	<header class:has-icon={!!sem && tile} class:has-help={!!help}>
+		{#if sem && tile}<span class="icon"><IconTile {sem} size="md" /></span>{/if}
 		<div class="words">
 			<h2 id={id ? `${id}-h` : undefined}>{title}</h2>
 			{#if help}<p class="help">{help}</p>{/if}
 		</div>
 		{#if state || action}
 			<div class="end">
-				{#if state}<Badge {tone}>{state}</Badge>{/if}
+				{#if state}<span class="state tone-{tone}">{state}</span>{/if}
 				{@render action?.()}
 			</div>
 		{/if}
@@ -144,6 +147,21 @@
 		gap: var(--s-2) var(--s-3);
 		flex: none;
 	}
+	/* The state is words, not a pill; colour only where it is status (on, needs a look). */
+	.state {
+		font-size: var(--t-sm);
+		color: var(--ink2);
+	}
+	.state.tone-ok {
+		color: var(--ok);
+	}
+	.state.tone-warn {
+		color: var(--warn);
+		font-weight: var(--w-semi);
+	}
+	.state.tone-info {
+		color: var(--acc);
+	}
 	/* A plain link in the header (Help and reset): the touch target grows, the look stays. */
 	.end > :global(a) {
 		position: relative;
@@ -155,11 +173,12 @@
 	}
 	h2 {
 		margin: 0;
-		font-size: var(--t-md);
-		font-weight: var(--w-bold);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
 		line-height: var(--lh-head);
-		letter-spacing: var(--track-head);
-		color: var(--ink);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
+		color: var(--ink3);
 	}
 	.help {
 		margin: 0;
