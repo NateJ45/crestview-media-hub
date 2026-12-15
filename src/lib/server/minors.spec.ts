@@ -53,7 +53,7 @@ const listPage = await import('../../routes/(admin)/admin/people/under-18/+page.
 const peoplePage = await import('../../routes/(admin)/admin/people/+page.server.js');
 const mediaPage = await import('../../routes/(admin)/admin/media/[id]/+page.server.js');
 const { scheduleDesk } = await import('./schedule-desk.js');
-const teamPage = await import('../../routes/(team)/my/team/+page.server.js');
+const teamPage = await import('../../routes/(team)/my/team/people/+page.server.js');
 const detailsPage = await import('../../routes/(team)/my/details/+page.server.js');
 
 const NOW = new Date('2026-11-29T12:00:00Z');

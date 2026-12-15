@@ -1,11 +1,9 @@
 <script lang="ts">
-	// Team directory (docs/REFERENCE.md "Profiles and team directory"): the page is profile/Directory.
-	import Directory from '#lib/components/profile/Directory.svelte';
+	// Team (calmer hub step 6, docs/REFERENCE.md "Team page"): the page is team/TeamPage.
+	import TeamPage from '#lib/components/team/TeamPage.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Team directory · Crestview Media &amp; Worship</title></svelte:head>
-
-<Directory {data} />
+<TeamPage {data} />

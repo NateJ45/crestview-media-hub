@@ -158,7 +158,7 @@ export const HUB_PLACES: readonly HubPlace[] = [
 		exact: true
 	},
 	{ id: 'news', words: ['team news'], path: '/my/news', caps: ['team.enter'] },
-	{ id: 'team', words: ['team directory'], path: '/my/team', caps: ['team.directory'] },
+	{ id: 'team', words: ['team directory'], path: '/my/team/people', caps: ['team.directory'] },
 	{
 		id: 'details',
 		words: ['My details'],

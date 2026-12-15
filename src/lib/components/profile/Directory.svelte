@@ -107,7 +107,7 @@
 	const teamWords = (p: DirectoryPerson) => p.teams.map((t) => TEAM_LABELS[t]).join(', ');
 	const firstName = (p: DirectoryPerson) => p.name.split(' ')[0];
 
-	const hrefFor = (p: DirectoryPerson) => `/my/team?who=${encodeURIComponent(p.rota)}`;
+	const hrefFor = (p: DirectoryPerson) => `/my/team/people?who=${encodeURIComponent(p.rota)}`;
 	// SvelteKit 3: `reset: false` replaces noScroll and keepFocus. Opening adds a history
 	// entry so the browser's Back button closes the profile; closing replaces it, so
 	// Back never reopens it.

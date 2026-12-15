@@ -114,7 +114,13 @@ try {
 
 	// ---------- what is kept ----------
 	const firstName = (await heading('/my')).split(', ').pop();
-	for (const p of ['/my/checklist', '/my/this-sunday', '/my/settings', '/my/team']) {
+	for (const p of [
+		'/my/checklist',
+		'/my/this-sunday',
+		'/my/settings',
+		'/my/team',
+		'/my/team/people'
+	]) {
 		await page.goto(base + p, { waitUntil: 'networkidle' });
 	}
 	const paths = (await pages()).map((k) => k.path);
