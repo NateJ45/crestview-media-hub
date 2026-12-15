@@ -653,6 +653,7 @@ const PATHS: Record<string, SemKey> = {
 	'/admin/content/social': 'social',
 	'/admin/clips': 'social',
 	'/admin/content/settings': 'hub-settings',
+	'/admin/content/teams': 'people',
 	'/admin/content/order': 'order',
 	'/admin/content/jobs': 'job-wording',
 	'/admin/content/note': 'news',
