@@ -110,7 +110,7 @@ anyone's. None of that is worth taking.
      everything else. Sizes stay as they are (16 body, 14 secondary). Their smaller text is not
      worth copying.
    - Colour only for the one action (blue), a job's bar, and "needed" (amber). No tinted cards.
-   - One count per region; unread chat and alerts are a dot, not a number.
+   - One count per region. Alerts are a dot, not a number; chat keeps its unread number.
    - No card inside a card. Rows are divided by a hairline.
    - A light sidebar on desktop holding the four or five places and the studio credit, nothing
      else. The dark console look stays where the console is real: live Sunday, the booth screens
@@ -241,23 +241,48 @@ places, four icons and the page; home in one phone screen; a volunteer can answe
 who is on with them and find the order of service without opening a menu; a leader can fill an
 open place in three taps from the alert.
 
-## Decided so far
+## Decided (Nathan, 2026-12-14)
 
-**One page per service date: yes** (Nathan, 2026-12-14, decision 2 below).
+All nine are settled. The questions as they were put are kept in the next section.
 
-- Build it, for every team from the first version: AV, Creative, band and choir, your own team
-  open and the others folded.
-- The old pages (This Sunday, Who's on, Setlists, Full rota) forward to it, so old addresses and
-  email links keep working. No period with both.
-- Work starts after flexible services step 8 has landed. Its first job is to list everything
-  today's pages hold (checklist, brief, recap links and the rest) and give each a place on the
-  new page.
+1. **Team is the fourth menu place, not Browse.** The menu is Home, Schedule, Team and Learn.
+   Team is a page of plain rows that each show their state, and search holds the full list of
+   pages.
+2. **One page per service date, for every team.** AV, Creative, band and choir are all on it from
+   the first version, your own team open and the others folded. The old pages (This Sunday, Who's
+   on, Setlists, Full rota) forward to it, so old addresses and email links keep working, with no
+   period of both. Work starts after flexible services step 8. Its first job is to list
+   everything today's pages hold (checklist, brief, recap links and the rest) and give each a
+   place on the new page.
+3. **Light, silent chrome** on everyday pages. The dark console look stays for the live run, the
+   booth screens and the cue grid.
+4. **Teams are merged from the start** on home and the service page. The team switch survives
+   only as tabs on Team.
+5. **Lead becomes "Needs you" only.** Leader tools are rows on Team and buttons on the service
+   page.
+6. **"Remind me later" in the leader queue**, with two or three fixed choices.
+7. **No switch back to the old menu.** Every old address forwards, and the change is told in
+   Team news.
+8. **Levels, points and badges live inside Learn only.**
+9. **The order of worship is planned in the hub** (added after the first eight). The Order tab of
+   the service page becomes something the worship leader edits, in place of a Word file sent by
+   email:
+   - A date starts from that service's usual order. Items have a title, a kind, who leads, a
+     length and a note per team. Songs come from the hub's song list with their key. No lyrics
+     are stored, as now.
+   - One button sends it, and says how many people it will reach. Today the document goes to the
+     pastors and to the band and AV leaders, so the send must reach people who may never sign in:
+     the email carries the whole order in its body and a clean print version, not a link alone.
+   - The band and choir weekly emails and the live run read the same order.
+   - Uploading a document stays as the fallback, and the editor starts filled in from an uploaded
+     file, so nothing has to change in one week. The Planning Center link stays built and off.
 
-**Team is the fourth menu place, not Browse: yes** (Nathan, 2026-12-14, decision 1 below). The
-menu is Home, Schedule, Team and Learn. Team is a page of plain rows that each show their state,
-and search holds the full list of pages.
+**Chat keeps a prominent place.** It leaves the menu, but it is on every screen: the chat icon in
+the top corner shows the unread number (the one exception to "a dot, not a number"), and opens
+over the page you are on. The Team page shows that team's rooms with their latest line under the
+news, and the service page has "Message the team" for the people on that date.
 
-## Decisions for Nathan
+## The questions as they were put
 
 1. **Team as the fourth place**, with search holding the full list, and no Browse page?
    (Suggested: yes.)
