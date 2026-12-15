@@ -70,7 +70,9 @@
 	viewLegend="Show"
 >
 	{#snippet primary()}
-		<Button type="button" icon="plus" onclick={() => (startOpen = true)}>Write news</Button>
+		{#if data.canStart}
+			<Button type="button" icon="plus" onclick={() => (startOpen = true)}>Write news</Button>
+		{/if}
 	{/snippet}
 	{#snippet actions(n)}
 		<RowArchive base="/admin/news" slug={n.slug} title={n.title} archived={view === 'archived'} />
@@ -82,7 +84,9 @@
 		>
 			{view === 'archived'
 				? 'Archived news waits here until you bring it back.'
-				: 'Start one with Write news. It stays a draft until you publish it.'}
+				: data.canStart
+					? 'Start one with Write news. It stays a draft until you publish it.'
+					: 'A team added in the hub cannot have news of its own yet. A leader with news for everyone can post it for you.'}
 		</EmptyState>
 	{/snippet}
 </ContentList>

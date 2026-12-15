@@ -37,8 +37,6 @@
 	let resetting = $state(false);
 
 	const others = $derived(data.devices.filter((d) => !d.current));
-	// "Show everything": only while the hub setting teamFocus is on (layout data `focus`).
-	const focus = $derived(data.focus);
 	const toursOff = $derived(
 		tourStore.off ?? (page.data.tours as TourState | undefined)?.off ?? false
 	);
@@ -109,9 +107,7 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Settings"
-		back={data.onRota
-			? { href: '/my', label: 'My Sundays' }
-			: { href: data.hubHome ?? '/my', label: 'Your page' }}
+		back={{ href: data.onRota ? '/my' : (data.hubHome ?? '/my'), label: 'Home' }}
 	/>
 
 	<SettingsPage {sections}>
@@ -122,23 +118,6 @@
 			<SettingRow label="Text size">
 				<TextSizeChoice hideLabel />
 			</SettingRow>
-			{#if focus}
-				<SettingRow
-					inline
-					label="Show every page in the menu"
-					hint="Off, your own teams lead the menu and the rest wait under Other teams. On, everything you may open is listed."
-				>
-					<form method="POST" action="?/navFocus" use:busyEnhance={{ toast: true, reset: false }}>
-						<Switch
-							checked={focus.showEverything}
-							label="Show every page in the menu"
-							name="menu"
-							onValue="everything"
-							offValue="teams"
-						/>
-					</form>
-				</SettingRow>
-			{/if}
 		</SettingsGroup>
 
 		{#if page.data.linkedChildren?.length}
@@ -194,11 +173,7 @@
 			</SettingsGroup>
 		{/if}
 
-		<SettingsGroup
-			id="notifications"
-			title="Notifications"
-			help="Anything that needs an answer from you always shows in the hub. These choose the rest."
-		>
+		<SettingsGroup id="notifications" title="Notifications">
 			{#if data.canNotices}
 				<NotificationSettings
 					prefs={data.notices}
@@ -316,13 +291,11 @@
 			</SettingsGroup>
 		{/if}
 
-		<SettingsGroup id="tips" title="Tips and first steps" help="Help the hub offers as you go.">
+		<SettingsGroup id="tips" title="Tips and first steps">
 			<SettingRow
 				inline
 				label="Tips and tours"
-				hint={toursOff
-					? 'Nothing pops up. You can still replay a tour.'
-					: 'A small prompt can show when a page has a tour. Never during a service.'}
+				hint={toursOff ? 'Nothing pops up.' : 'A small prompt on a page with a tour.'}
 			>
 				<form
 					onsubmit={(e) => {
@@ -333,7 +306,7 @@
 					<Switch checked={!toursOff} label="Tips and tours" />
 				</form>
 			</SettingRow>
-			<SettingRow label="Replay a tour" hint="Every tour stays here, whether tips are on or off.">
+			<SettingRow label="Replay a tour">
 				<Button
 					size="sm"
 					variant="secondary"

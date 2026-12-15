@@ -2290,6 +2290,14 @@ never a chip whose word is the only place a fact is shown, never without a glyph
 
 ### Settings (`SettingsGroup`, `SettingRow`)
 
+Deeper-pages pass (2026-12-15, Settings, My details and For you): a settings group has a title and
+its rows, and a `help` line only where it states a rule a person could get wrong (Email: sign-in
+codes always arrive; Children). The retired "Show every page in the menu" row is gone from the page
+(the `navFocus` action stays). The back link on Settings says "Home". My details' Availability view
+leads with "Dates and calendar" (the away screen), then the wishes form; the learning list lives on
+Learn. For you has no status sentence, filter chips carry no icons, and only "Needs an answer" shows
+a count.
+
 - `SettingRow` adds `value?` (the current choice, shown at the right), `href?` (the row opens a
   page or sheet: chevron), `saved?` (a quiet "Saved" beside the control, no toast for a switch),
   `consequence?` (one line under the control saying what the change does to other people) and
