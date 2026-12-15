@@ -8,14 +8,13 @@
 	// not two: the coordinator pages' views are tabs inside the page (ui/Tabs). See docs/DESIGN.md
 	// "Frame" and "Top rail". The person's own utilities (`foot` items: help, details, settings)
 	// and one progress card (side-card.ts) are pinned to the foot, under the scrolling links, with
-	// the church-time wall clock (SidebarClock) in every workspace: DESIGN.md "Sidebar foot".
+	// no clock and no status (DESIGN.md "Sidebar foot"): the frame is quiet.
 	import { navigating, page } from '$app/state';
 	import Icon from './Icon.svelte';
 	import Tooltip from './ui/Tooltip.svelte';
-	import SidebarClock from './SidebarClock.svelte';
+	import Logo from './site/Logo.svelte';
 	import { navTour } from '#lib/tours/nav-keys.js';
 	import { can } from '#lib/capabilities.js';
-	import logo from '#lib/assets/media-team-logo-ondark.svg';
 	import {
 		NAV_SECTIONS,
 		academyPlace,
@@ -486,6 +485,7 @@
 	class="side"
 	use:slideMark={{ key: path, mark: '.mark', glide: !!navigating.to }}
 	data-tour-chrome
+	data-quiet-chrome
 >
 	<a
 		href={hubHome(roles, path, workspace === 'worship')}
@@ -493,7 +493,7 @@
 		aria-label="Crestview Media &amp; Worship, hub home"
 		data-launch-target
 	>
-		<img src={logo} alt="Crestview Media &amp; Worship" width="200" height="48" />
+		<Logo height={44} />
 	</a>
 
 	{#if back}
@@ -754,7 +754,6 @@
 	</nav>
 
 	<div class="foot">
-		<SidebarClock />
 		{#if leadFoot.length}
 			<!-- The leaders' index (docs/REFERENCE.md "Leaders' index"): every page behind the seven destinations. -->
 			<nav aria-label="Leaders index" data-sveltekit-preload-code="viewport">
@@ -922,9 +921,7 @@
 		padding: var(--s-1);
 		border-radius: var(--r-sm);
 		background: var(--chrome);
-		box-shadow: /* raw-ok: layered ring and drop shadow with no matching token */
-			0 0 0 1px var(--side-line),
-			0 16px 32px -8px rgba(2, 16, 40, 0.55);
+		box-shadow: var(--e-3);
 		animation: ws-in var(--dur-1) var(--press);
 	}
 	.ws-menu[hidden] {
@@ -960,7 +957,7 @@
 		outline: 3px solid var(--side-focus);
 		outline-offset: -3px;
 	}
-	/* The destination's icon on a tile of its own hue, bright enough for the navy. */
+	/* A plain icon beside its word: no tile, no hue (DESIGN.md "Frame"). */
 	.ni {
 		flex: none;
 		display: grid;
@@ -968,12 +965,10 @@
 		width: 1.75rem;
 		height: 1.75rem;
 		margin-left: calc(var(--s-1) * -1);
-		border-radius: var(--r-xs);
-		background: color-mix(in srgb, var(--huenav) 18%, transparent);
-		color: var(--huenav);
+		color: var(--side-label);
 	}
 	.link.on .ni {
-		background: color-mix(in srgb, var(--huenav) 30%, transparent);
+		color: var(--side-mark);
 	}
 	/* Unread "For you" items: a number in a pill at the row's end (never colour alone). */
 	.count {
@@ -994,6 +989,7 @@
 		height: 100dvh;
 		background: var(--chrome);
 		color: var(--side-ink-strong);
+		border-right: 1px solid var(--side-line);
 		display: flex;
 		flex-direction: column;
 		padding: var(--s-5) var(--s-3) var(--s-4);
@@ -1007,12 +1003,6 @@
 		padding: var(--s-1) var(--s-3);
 		color: var(--side-ink-strong);
 		text-decoration: none;
-	}
-	.brand img {
-		display: block;
-		width: 100%;
-		max-width: 196px;
-		height: auto;
 	}
 	/* The links take the spare height and scroll if the window is short. */
 	.groups {
@@ -1165,7 +1155,7 @@
 		border-radius: var(--r-sm);
 		color: var(--side-ink);
 		font-size: var(--t-base);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-regular);
 		text-decoration: none;
 		transition:
 			background-color var(--dur-1) var(--press),
@@ -1176,8 +1166,8 @@
 		color: var(--side-ink-strong);
 	}
 	.link.on {
-		color: var(--side-ink-strong);
-		font-weight: var(--w-bold);
+		color: var(--side-mark);
+		font-weight: var(--w-semi);
 	}
 	/* The sidebar tree: an item with tabs keeps room at its end for the arrow, which sits over
 	   the row (its own button, so the row's link still opens the page). */
@@ -1232,8 +1222,8 @@
 			min-height: var(--tap);
 		}
 	}
-	/* The active marker: a lighter fill with a short sky bar at the left edge (shape, not
-	   only colour). It is one named element, so it glides to the new item on page change. */
+	/* The selected item: a soft blue pill, and the weight says it too (not colour alone). It is
+	   one named element, so it glides to the new item on page change. */
 	.mark {
 		position: absolute;
 		inset: 0;
@@ -1242,16 +1232,6 @@
 		background: var(--side-on);
 		view-transition-name: side-indicator;
 		pointer-events: none;
-	}
-	.mark::before {
-		content: '';
-		position: absolute;
-		left: 0;
-		top: var(--s-3);
-		bottom: var(--s-3);
-		width: 4px;
-		border-radius: 0 var(--r-hair) var(--r-hair) 0;
-		background: var(--side-mark);
 	}
 	a:focus-visible {
 		outline: 3px solid var(--side-focus);
@@ -1329,7 +1309,7 @@
 		display: block;
 		height: 100%;
 		border-radius: inherit;
-		background: var(--huenav);
+		background: var(--side-mark);
 		transform: scaleX(var(--p));
 		transform-origin: left;
 		transition: transform var(--dur-3) var(--press);
@@ -1346,12 +1326,12 @@
 			display: none;
 		}
 	}
-	/* The maker's credit, in line with the clock; it steps aside on a short window. */
+	/* The maker's credit; it steps aside on a short window. */
 	.made {
 		padding: 0 var(--s-3);
 	}
 	/* A 768px laptop: the foot closes up so the links above still fit without scrolling. */
-	@media (max-height: 860px) {
+	@media (max-height: 760px) {
 		.made {
 			display: none;
 		}
@@ -1380,9 +1360,6 @@
 		}
 		.group-label {
 			padding-bottom: var(--s-h);
-		}
-		.brand img {
-			max-width: 168px;
 		}
 	}
 </style>

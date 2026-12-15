@@ -17,15 +17,7 @@ export const welcomeTours: Tour[] = [
 				title: 'Your Sundays',
 				body: 'This is home. Every Sunday you are down for is listed here.',
 				place: 'right',
-				narrow: { place: 'top' },
-				// Not for someone with no Sunday yet (flow audit package 6): it would promise a list.
-				needs: 'next-sunday'
-			},
-			{
-				target: 'next-sunday',
-				title: 'Your next Sunday',
-				body: 'Your next date and job, at a glance. Say "I\'ll be there" on My Sundays so the team knows.',
-				place: 'bottom'
+				narrow: { place: 'top' }
 			},
 			{
 				target: 'nav-this-sunday',
@@ -125,12 +117,6 @@ export const welcomeTours: Tour[] = [
 				target: 'bell',
 				title: 'The bell',
 				body: 'Questions and news meant for you land here too.',
-				place: 'bottom'
-			},
-			{
-				target: 'sync-state',
-				title: 'The rota at a glance',
-				body: 'When the rota last changed; changes show here at once. Replay this from Tours and help.',
 				place: 'bottom'
 			}
 		]

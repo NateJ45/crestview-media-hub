@@ -821,7 +821,7 @@ Writes: each accepted suggestion is one `setSlot` with `expected ''` (`fillOpenS
 - **The booth page** (2026-12-03): `/my/here` also shows the person's jobs today (role, service, time, arrive-by, room) and their checklist count, read only, from `loadMySundays`; on a phone the tap is the docked bar, and after it the page offers the checklist and This Sunday. Still nothing is recorded by opening the page.
 - **One tap, two stores** (2026-11-30): "I'm here" is the same words on the arrival button and on the station control in This Sunday's pre-flight (`live_preflight`, migration 0050). With `ARRIVALS` on, `imHere` (`src/lib/server/arrivals.ts`) records the arrival and also says "here" at every station the person holds that day, so a live run now or later already counts them; `stationTap` (used by `POST /live/me` for "here" and "ready") records the station step as before and also today's arrival when there is none and the window allows it (outside it, only the station step is stored). Undo within its 5 minutes marks the arrival and removes the station "here" that tap made (same moment, not yet "ready"); leaving the live view undoes nothing. With `ARRIVALS` off the station control is exactly as before and no arrival is stored.
 - **Coordinators** (`rota.read`) see "Here at the booth" on `/admin` (who is here with the time, who is "Not here yet", neutral, never red). Volunteers see only their own check-in; the worship view shows none of it. `daily_stats.arrivals` keeps two counts, checked in and expected, never a name (written only while the switch is on). `/admin/live` is a history of called runs with no station list, so arrivals are not shown there.
-- **On a service day** (2026-12-12) that card leads `/admin` and Needs you keeps to today's rows (DESIGN.md "Needs you on a service day"). Tapping "I'm here" also turns the top rail's Sunday chip to "You're here".
+- **On a service day** (2026-12-12) that card leads `/admin` and Needs you keeps to today's rows (DESIGN.md "Needs you on a service day").
 - **Service times and "Started"** (2026-12-12): `src/lib/day-services.ts` works out the day's services (a special service by the name and time in its note); once a time passes, the booth screen and a special service's card on `/my` say "Started".
 
 ## Creative home and Sunday brief (built 2026-12-06)
@@ -1635,8 +1635,8 @@ until the two VAPID secrets exist **and** an admin switches it on (`docs/SWITCH.
   layout). Inline, no network, never in a browser tab or on a public page, gone after 8 seconds
   whatever happens, and light or dark with the theme. iPhone startup pictures (light and dark): `static/splash`, `node scripts/render-startup-images.mjs`
   (it prints the `<link>` tags for `app.html`). Preview with `?launch=1` or `?launch=hold`.
-- `static/manifest.webmanifest`: standalone, starts at `/my`, brand navy (the dark bar colour is
-  in `src/app.html`), the icons in `static/icons`, shortcuts to My Sundays, This Sunday and the order,
+- `static/manifest.webmanifest`: standalone, starts at `/my`, `theme_color` the light page surface (the splash's
+  `background_color` stays dark; the bar colour per theme is in `src/app.html`), the icons in `static/icons`, shortcuts to My Sundays, This Sunday and the order,
   each with its own icon (`static/icons/shortcut-*.png`: the sidebar's icon for that place, white on
   navy; `node scripts/render-brand-assets.mjs shortcuts` draws them), and two `screenshots` for the
   richer install dialog (`static/screenshots`, narrow 390 x 844 at 2x and wide 1440 x 900: My
