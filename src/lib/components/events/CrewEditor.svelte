@@ -7,7 +7,8 @@
 	import { putIn, takeOff } from '#lib/events-crew-client.js';
 	import { Badge, Button, ListRow } from '#lib/components/ui/index.js';
 	import RowSelect from '#lib/components/admin/RowSelect.svelte';
-	import { JOB_WORDS, crewWords, eventTimeWords, type EventJobKey } from '#lib/events.js';
+	import { jobName } from '#lib/catalog.js';
+	import { crewWords, eventTimeWords, type EventJobKey } from '#lib/events.js';
 	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 	import { fmtDay } from '#lib/components/health/dates.js';
 
@@ -61,7 +62,7 @@
 			<h3>
 				{r.name}
 				<span class="quiet">{r.places.length} of {r.needs}</span>
-				{#if r.jobKey}<Badge>{JOB_WORDS[r.jobKey]} trained</Badge>{/if}
+				{#if r.jobKey}<Badge>{jobName(r.jobKey)} trained</Badge>{/if}
 			</h3>
 			{#if r.places.length}
 				<ul class="ui-list">

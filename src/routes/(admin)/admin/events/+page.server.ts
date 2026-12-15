@@ -23,6 +23,7 @@ import {
 	setEventStatus,
 	unassignPlace
 } from '#lib/server/events.js';
+import { setupData } from '#lib/server/admin-data.js';
 import { listShoots } from '#lib/server/shoots.js';
 import { placeName, worshipGuests, type EventGuest } from '#lib/server/event-guests.js';
 import { supervisionFor } from '#lib/server/minors.js';
@@ -40,9 +41,12 @@ import {
 	cleanEventInput,
 	manageableTeams,
 	mayManageEvent,
+	timeField,
 	type EventJobKey,
 	type EventStatus
 } from '#lib/events.js';
+import { catalog, serviceIdOf } from '#lib/catalog.js';
+import { serviceTime } from '#lib/team.js';
 import { derivedSince, type TeamId } from '#lib/teams.js';
 import type { Training } from '#lib/rota-types.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -96,16 +100,19 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	const today = todayIso();
 	const youthOn = await youthAccountOn(env.DB);
 	const teams = manageableTeams(locals.roles, youthOn);
-	const [events, { training, byTeam, guests }, shoots, services, flags] = await Promise.all([
-		listEvents(env.DB, { teams, includeArchived: true, includeDrafts: true }),
-		teamPeople(today, youthOn, teams),
-		can(locals.roles, 'shoots.manage') ? listShoots(env.DB) : Promise.resolve([]),
-		can(locals.roles, 'rota.read')
-			? servicesInRange(env.DB, today, '9999-12-31')
-			: Promise.resolve([]),
-		// "Check supervision" for events: minors.read only, never a lead without it.
-		can(locals.roles, 'minors.read') ? supervisionFor(env.DB, today) : Promise.resolve([])
-	]);
+	const [events, { training, byTeam, guests }, shoots, services, flags, { setup }] =
+		await Promise.all([
+			listEvents(env.DB, { teams, includeArchived: true, includeDrafts: true }),
+			teamPeople(today, youthOn, teams),
+			can(locals.roles, 'shoots.manage') ? listShoots(env.DB) : Promise.resolve([]),
+			can(locals.roles, 'rota.read')
+				? servicesInRange(env.DB, today, '9999-12-31')
+				: Promise.resolve([]),
+			// "Check supervision" for events: minors.read only, never a lead without it.
+			can(locals.roles, 'minors.read') ? supervisionFor(env.DB, today) : Promise.resolve([]),
+			// The first two services' start times, for "Start from" a service.
+			setupData(env.DB)
+		]);
 	const mine = new Set(events.map((e) => e.id));
 
 	const picks = Object.fromEntries(
@@ -137,9 +144,21 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		)
 	) as Record<TeamId, { value: string; label: string; rota: string }[]>;
 
+	// "Start from" a service: its usual place and start, before and after the summer swap.
+	const starts = (id: string, date: string) => timeField(serviceTime(setup, id, date));
 	return {
 		today,
 		teams,
+		swapDate: setup?.swapDate ?? '',
+		types: catalog()
+			.types.filter((t) => !t.retired)
+			.map((t) => ({
+				key: t.key,
+				name: t.name,
+				placeId: t.placeId,
+				before: starts(serviceIdOf(t.key), '0000-01-01'),
+				after: starts(serviceIdOf(t.key), '9999-12-31')
+			})),
 		events: events.map((e) => ({
 			id: e.id,
 			team: e.team,
@@ -148,6 +167,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			start: e.start,
 			endTime: e.endTime,
 			place: e.place,
+			placeId: e.placeId,
 			notes: e.notes,
 			status: e.status,
 			draft: e.draft,

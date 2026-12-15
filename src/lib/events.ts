@@ -5,7 +5,7 @@
 // An event belongs to ONE team (AV, Creative, Youth social, Worship) and needs a crew: a list of
 // roles, each a name, how many, and optionally a Training tab job. People get on it by taking an
 // open place themselves or by a lead or coordinator putting them in. Nothing here is the Sheet.
-import { liveJobNames } from '#lib/job-names.js';
+import { catalog, hubTime, jobRecord, type Catalog } from '#lib/catalog.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { leadTeamsOf, parseTeamRole, TEAM_IDS, TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { validDate } from '#lib/shoots.js';
@@ -13,26 +13,11 @@ import { validDate } from '#lib/shoots.js';
 import { clockWords } from '#lib/meetings.js';
 
 export type EventStatus = 'open' | 'archived';
-export type EventJobKey = 'camera' | 'sound' | 'pro' | 'stream' | 'photo' | 'video';
+/** A job in the catalogue (`jobs.key`): the job lists Rota setup edits, the Sunday rota's and more. */
+export type EventJobKey = string;
 
-export const EVENT_JOB_KEYS: readonly EventJobKey[] = [
-	'sound',
-	'pro',
-	'camera',
-	'stream',
-	'photo',
-	'video'
-];
-
-/** The Training tab's words for each job a role may be tied to. */
-export const JOB_WORDS: Record<EventJobKey, string> = liveJobNames({
-	sound: 'Sound',
-	pro: 'ProPresenter',
-	camera: 'Camera',
-	stream: 'Stream',
-	photo: 'Photo',
-	video: 'Video'
-});
+/** The six first jobs: the only ones the old `event_roles.job_key` column can hold. */
+export const FIRST_JOBS: readonly string[] = ['sound', 'pro', 'camera', 'stream', 'photo', 'video'];
 
 export const MAX_ROLES = 12;
 export const MAX_NEEDS = 12;
@@ -62,7 +47,10 @@ export interface HubEvent {
 	date: string;
 	start: string;
 	endTime: string | null;
+	/** The room's words: a saved place's name now, or what was typed once. */
 	place: string;
+	/** The saved place, or '' for none or somewhere typed once. */
+	placeId: string;
 	notes: string;
 	status: EventStatus;
 	/** Not shown to the team yet: only people who may manage the team see it. */
@@ -184,6 +172,7 @@ export interface EventInput {
 	start: string;
 	endTime: string | null;
 	place: string;
+	placeId?: string;
 	notes: string;
 	roles: EventRoleInput[];
 	/** true: Save draft; false: Publish; undefined: a new event is published, a saved one keeps its state. */
@@ -198,6 +187,7 @@ export type EventProblem =
 	| 'start'
 	| 'end'
 	| 'place-long'
+	| 'place'
 	| 'notes-long'
 	| 'roles-many'
 	| 'role-name'
@@ -212,6 +202,7 @@ export const EVENT_PROBLEM_WORDS: Record<EventProblem, string> = {
 	start: 'Add a start time.',
 	end: 'The end time has to be after the start.',
 	'place-long': 'Keep the room under 120 letters.',
+	place: 'Pick a place from the list.',
 	'notes-long': 'Keep the notes under 2000 letters.',
 	'roles-many': `An event can have up to ${MAX_ROLES} roles.`,
 	'role-name': 'Every role needs a short name, like Sound or Keys.',
@@ -248,7 +239,16 @@ export function cleanEventInput(
 	if (!TIME.test(start)) return { ok: false, problem: 'start' };
 	const endRaw = String(raw.get('endTime') ?? '').trim();
 	if (endRaw && (!TIME.test(endRaw) || endRaw <= start)) return { ok: false, problem: 'end' };
-	const place = flat(raw.get('place'));
+	// A saved place by its id, or ("other", and any older form) the words typed once.
+	const picked = String(raw.get('placeId') ?? '').trim();
+	let placeId = '';
+	let place = flat(raw.get('place'));
+	if (picked && picked !== 'other') {
+		const saved = catalog().places.find((p) => p.id === picked);
+		if (!saved) return { ok: false, problem: 'place' };
+		placeId = saved.id;
+		place = saved.name;
+	}
 	if (place.length > 120) return { ok: false, problem: 'place-long' };
 	const notes = String(raw.get('notes') ?? '')
 		.replace(/\r\n/g, '\n')
@@ -268,9 +268,8 @@ export function cleanEventInput(
 		const n = Number(needs[i] || '1');
 		if (!Number.isInteger(n) || n < 1 || n > MAX_NEEDS) return { ok: false, problem: 'role-needs' };
 		const job = jobs[i] ?? '';
-		if (job && !EVENT_JOB_KEYS.includes(job as EventJobKey))
-			return { ok: false, problem: 'role-job' };
-		roles.push({ id, name, needs: n, jobKey: (job as EventJobKey) || null });
+		if (job && jobRecord(job)?.key !== job) return { ok: false, problem: 'role-job' };
+		roles.push({ id, name, needs: n, jobKey: job || null });
 	}
 	if (roles.length > MAX_ROLES) return { ok: false, problem: 'roles-many' };
 	return {
@@ -282,6 +281,7 @@ export function cleanEventInput(
 			start,
 			endTime: endRaw || null,
 			place,
+			placeId,
 			notes,
 			roles,
 			draft:
@@ -329,8 +329,53 @@ export function copyInput(e: HubEvent, date: string): EventInput {
 		start: e.start,
 		endTime: e.endTime,
 		place: e.place,
+		placeId: e.placeId,
 		notes: e.notes,
 		roles: e.roles.map((r) => ({ id: '', name: r.name, needs: r.needs, jobKey: r.jobKey })),
 		draft: true
 	};
+}
+
+// ---------- starting an event from something ----------
+
+/** One line of "The jobs it needs" before it is saved. */
+export interface RoleDraft {
+	name: string;
+	needs: number;
+	jobKey: EventJobKey | null;
+}
+
+/** A service type's jobs and counts, in the catalogue's order. Jobs no longer used are left out. */
+export function typeRoles(cat: Catalog, type: string): RoleDraft[] {
+	return cat.jobs.flatMap((j) => {
+		const need = cat.typeJobs.find((x) => x.type === type && x.job === j.key)?.need ?? 0;
+		return need > 0 && !j.retired
+			? [{ name: j.name, needs: Math.min(need, MAX_NEEDS), jobKey: j.key }]
+			: [];
+	});
+}
+
+/**
+ * A past event's roles for a new one. A role tied to a job no longer used keeps its name and
+ * count, open to anyone on the team.
+ */
+export function eventRoleDrafts(cat: Catalog, roles: readonly RoleDraft[]): RoleDraft[] {
+	const live = new Set(cat.jobs.filter((j) => !j.retired).map((j) => j.key));
+	return roles.map((r) => ({
+		name: r.name,
+		needs: r.needs,
+		jobKey: r.jobKey && live.has(r.jobKey) ? r.jobKey : null
+	}));
+}
+
+/**
+ * A service's start ("9:30", "1:00" or "17:00", the church's own clock) as a time field takes
+ * it; '' when it is not a time. Services start from 7 am, so an earlier hour is the afternoon.
+ */
+export function timeField(value: string | null | undefined): string {
+	const m = /^(\d{1,2}):([0-5]\d)/.exec((value ?? '').trim());
+	if (!m) return '';
+	const h = Number(m[1]) < 7 ? Number(m[1]) + 12 : Number(m[1]);
+	const at = hubTime(`${h}:${m[2]}`);
+	return at ? at.padStart(5, '0') : '';
 }
