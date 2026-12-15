@@ -14,8 +14,8 @@ export const welcomeTours: Tour[] = [
 		steps: [
 			{
 				target: 'nav-my',
-				title: 'Your Sundays',
-				body: 'This is home. Every Sunday you are down for is listed here.',
+				title: 'Home',
+				body: 'This is home. Dates waiting for your answer come first, then the days you are on.',
 				place: 'right',
 				narrow: { place: 'top' }
 			},

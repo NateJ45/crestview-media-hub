@@ -1,0 +1,434 @@
+// The volunteer home `/my` (calmer hub step 2, docs/CALMER-HUB-TAKE.md): one calm page for a person
+// across every team they are on. This file is the whole of its logic, pure, so the page only draws:
+//
+//   Needs your answer   one card per DATE that waits on the person, whichever team asked (an AV or
+//                       Creative job, a band seat, the choir's "Can you sing?", a cover ask)
+//   Coming up           the dates they are on, one row per date
+//   Open places         jobs they are trained for that nobody holds (not built here: it is the
+//                       existing OpenJob list)
+//   a month calendar    filled = on, ring = waiting for an answer, struck through = away
+//
+// Nothing here writes. An answer is a `Post`: the existing form action (`/my?/confirm`,
+// `/worship-team/band?/confirm`, `/worship-team?/sing`, `/my?/answer`) with its fields, and the
+// person is always the signed-in one on the server, never a field. "Accept all" is the unique
+// posts of every waiting card; a date before `from` (today, or tomorrow once today's services
+// are over) never waits for an answer.
+import { jobName, serviceName } from '#lib/catalog.js';
+import { covers, type AwayRow } from '#lib/away-dates.js';
+import { withAmPm } from '#lib/team.js';
+import { slotTeam } from '#lib/slots.js';
+import type { BandSeatIn } from '#lib/coming-up.js';
+import type { HandedBack, SundayCard } from '#lib/server/team-sundays.js';
+import type { MyRequest } from '#lib/server/requests.js';
+
+export type Team = 'av' | 'creative' | 'worship';
+
+/** The words a team wears beside a job (the workspace names; the band and choir are Worship). */
+export const TEAM_WORDS = { av: 'AV Team', creative: 'Creative', band: 'Band', choir: 'Choir' };
+
+/** One place a date's page lives, so it can be switched in one line when `/my/schedule/<date>` lands. */
+export const dateHref = (date: string): string => `/my/this-sunday?date=${date.slice(0, 10)}`;
+
+/** A form action and its fields. The signed-in person is never one of them. */
+export interface Post {
+	url: string;
+	fields: Record<string, string>;
+}
+
+export interface WaitItem {
+	key: string;
+	kind: 'job' | 'band' | 'choir' | 'cover';
+	team: Team;
+	/** "Sound", "Keys". */
+	name: string;
+	/** "AV Team", "Band", "Asked by Pat". */
+	tag: string;
+	/** The colour key beside the name: a job tone, or `worship`. */
+	tone: string;
+	accept: Post;
+	/** What "Can't make it" posts for this item; an AV or Creative job opens the leaders' form instead. */
+	decline: Post | null;
+}
+
+export interface AnswerCard {
+	/** yyyy-MM-dd */
+	date: string;
+	/** "Christmas Eve, 5:00 pm": the services the waiting jobs are on. */
+	when: string;
+	items: WaitItem[];
+	/** The AV or Creative row behind the card, when one of its jobs waits (opens "Can't make it"). */
+	av: SundayCard | null;
+}
+
+export interface BandSeatWithTime extends BandSeatIn {
+	/** "11:00", or null when the service has no usual time. */
+	time: string | null;
+	/** The rehearsal in words ("Thu 7:00 pm"), or '' when there is none. */
+	rehearsal?: string;
+}
+
+export interface HomeIn {
+	/** The first day that can still be answered. */
+	from: string;
+	cards: SundayCard[];
+	handed: HandedBack[];
+	band: BandSeatWithTime[];
+	/** A choir member's own answer for the Sunday the choir sings; null when not on the choir. */
+	choir: { date: string; answer: '' | 'yes' | 'no'; when: string } | null;
+	requests: MyRequest[];
+	events: { id: string; title: string; date: string; roles: string[] }[];
+}
+
+const day = (d: string) => d.slice(0, 10);
+
+function jobWhen(c: SundayCard): string {
+	if (c.special && c.note) return c.note;
+	const lines = c.jobs
+		.map((j) => `${serviceName(j.service)}${j.time ? `, ${withAmPm(j.time)}` : ''}`)
+		.filter((v, i, a) => a.indexOf(v) === i);
+	return lines.join('; ');
+}
+
+const bandWhen = (b: BandSeatWithTime) =>
+	`${serviceName(b.name)}${b.time ? `, ${withAmPm(b.time)}` : ''}`;
+
+const requestWhen = (r: MyRequest) =>
+	r.special && r.note
+		? r.note
+		: `${serviceName(r.service)}${r.time ? `, ${r.service === 'Both services' ? 'from ' : ''}${withAmPm(r.time)}` : ''}`;
+
+const joinWhen = (parts: string[]) => parts.filter((v, i, a) => v && a.indexOf(v) === i).join('; ');
+
+/** One card per date that waits on the person, soonest first. Never a date before `from`. */
+export function answerCards(i: HomeIn): AnswerCard[] {
+	const byDate = new Map<string, AnswerCard & { parts: string[] }>();
+	const card = (date: string) => {
+		let c = byDate.get(date);
+		if (!c) {
+			c = { date, when: '', items: [], av: null, parts: [] };
+			byDate.set(date, c);
+		}
+		return c;
+	};
+	for (const c of i.cards) {
+		const date = day(c.date);
+		if (date < i.from || c.away || !c.jobs.length || c.confirmed) continue;
+		const k = card(date);
+		k.av = c;
+		k.parts.push(jobWhen(c));
+		for (const j of c.jobs) {
+			const team = slotTeam(j.slot);
+			k.items.push({
+				key: `job:${c.id}:${j.slot}`,
+				kind: 'job',
+				team,
+				name: jobName(j.role),
+				tag: TEAM_WORDS[team],
+				tone: j.tone,
+				accept: { url: '/my?/confirm', fields: { id: c.id } },
+				decline: null
+			});
+		}
+	}
+	for (const b of i.band) {
+		const date = day(b.date);
+		if (date < i.from || b.declined || b.confirmed) continue;
+		const k = card(date);
+		k.parts.push(bandWhen(b));
+		k.items.push({
+			key: `band:${b.serviceKey}:${b.position}`,
+			kind: 'band',
+			team: 'worship',
+			name: b.position,
+			tag: b.rehearsal ? `${TEAM_WORDS.band}, rehearsal ${b.rehearsal}` : TEAM_WORDS.band,
+			tone: 'worship',
+			accept: { url: '/worship-team/band?/confirm', fields: { serviceKey: b.serviceKey } },
+			decline: { url: '/worship-team/band?/decline', fields: { serviceKey: b.serviceKey } }
+		});
+	}
+	const ch = i.choir;
+	if (ch && !ch.answer && day(ch.date) >= i.from) {
+		const k = card(day(ch.date));
+		k.parts.push(ch.when);
+		k.items.push({
+			key: `choir:${ch.date}`,
+			kind: 'choir',
+			team: 'worship',
+			name: 'Choir',
+			tag: 'Can you sing?',
+			tone: 'worship',
+			accept: { url: '/worship-team?/sing', fields: { date: day(ch.date), answer: 'yes' } },
+			decline: { url: '/worship-team?/sing', fields: { date: day(ch.date), answer: 'no' } }
+		});
+	}
+	for (const r of i.requests) {
+		const date = day(r.date);
+		if (date < i.from) continue;
+		const k = card(date);
+		k.parts.push(requestWhen(r));
+		k.items.push({
+			key: `cover:${r.id}`,
+			kind: 'cover',
+			team: slotTeam(r.slot),
+			name: r.job,
+			tag: `${r.askedBy} asked you to cover`,
+			tone: r.tone,
+			accept: { url: '/my?/answer', fields: { request: r.id, answer: 'yes' } },
+			decline: { url: '/my?/answer', fields: { request: r.id, answer: 'no' } }
+		});
+	}
+	return [...byDate.values()]
+		.sort((a, b) => a.date.localeCompare(b.date))
+		.map(({ parts, ...c }) => ({ ...c, when: joinWhen(parts) }));
+}
+
+/** The posts that answer yes to these cards: each distinct post once (one confirm covers a row's jobs). */
+export function acceptPlan(cards: AnswerCard[]): Post[] {
+	const seen = new Set<string>();
+	const out: Post[] = [];
+	for (const c of cards)
+		for (const it of c.items) {
+			const k = JSON.stringify([it.accept.url, it.accept.fields]);
+			if (seen.has(k)) continue;
+			seen.add(k);
+			out.push(it.accept);
+		}
+	return out;
+}
+
+/** What "Can't make it" does for one card: the leaders' form for the AV row (if any), then these posts. */
+export function declinePlan(card: AnswerCard): { sheet: SundayCard | null; posts: Post[] } {
+	const seen = new Set<string>();
+	const posts: Post[] = [];
+	for (const it of card.items) {
+		if (!it.decline) continue;
+		const k = JSON.stringify([it.decline.url, it.decline.fields]);
+		if (seen.has(k)) continue;
+		seen.add(k);
+		posts.push(it.decline);
+	}
+	return { sheet: card.av, posts };
+}
+
+// ---------- Coming up ----------
+
+export type ComingState = 'yes' | 'standby' | 'learning' | 'watching' | 'handed' | 'event';
+
+export interface ComingRow {
+	key: string;
+	date: string;
+	/** "ProPresenter, Keys" */
+	title: string;
+	/** "Contemporary, 9:00 am" */
+	sub: string;
+	state: ComingState;
+	/** The word beside the dot: "Yes", "Handed back". Empty when the title already says it. */
+	words: string;
+	/** A job handed back that is still open: "I can make it" posts this. */
+	back: string | null;
+}
+
+const STATE_ORDER: ComingState[] = ['handed', 'standby', 'learning', 'watching', 'event', 'yes'];
+const WORDS: Record<ComingState, string> = {
+	yes: 'Yes',
+	standby: '',
+	learning: '',
+	watching: 'Watching',
+	handed: 'Handed back',
+	event: 'On'
+};
+
+/** The dates the person is on (answered yes, standing by, learning, handed back), one row per date. */
+export function comingUp(i: HomeIn): ComingRow[] {
+	const rows = new Map<
+		string,
+		{ titles: string[]; subs: string[]; states: ComingState[]; back: string | null }
+	>();
+	// A job handed back is its own row, so a date that is half yes and half handed back says both.
+	const at = (date: string, handed: boolean) => {
+		const k = `${date}|${handed ? 1 : 0}`;
+		let r = rows.get(k);
+		if (!r) rows.set(k, (r = { titles: [], subs: [], states: [], back: null }));
+		return r;
+	};
+	const add = (date: string, title: string, sub: string, state: ComingState) => {
+		const r = at(date, state === 'handed');
+		if (title && !r.titles.includes(title)) r.titles.push(title);
+		if (sub && !r.subs.includes(sub)) r.subs.push(sub);
+		r.states.push(state);
+		return r;
+	};
+	for (const c of i.cards) {
+		const date = day(c.date);
+		if (date < i.from) continue;
+		if (c.shadow) {
+			add(
+				date,
+				c.shadow.job,
+				c.shadow.buddy ? `With ${c.shadow.buddy}` : 'Your first Sunday',
+				'watching'
+			);
+		} else if (c.jobs.length && !c.away) {
+			if (c.confirmed)
+				add(date, [...new Set(c.jobs.map((j) => jobName(j.role)))].join(', '), jobWhen(c), 'yes');
+		} else if (!c.away && (c.standby || c.learning)) {
+			add(
+				date,
+				c.learning ? 'Learning' : 'On standby',
+				c.when,
+				c.learning ? 'learning' : 'standby'
+			);
+		}
+	}
+	const bandByDate = new Map<string, BandSeatWithTime[]>();
+	for (const b of i.band)
+		if (day(b.date) >= i.from && !b.declined && b.confirmed)
+			bandByDate.set(day(b.date), [...(bandByDate.get(day(b.date)) ?? []), b]);
+	for (const [date, seats] of bandByDate)
+		add(
+			date,
+			[...new Set(seats.map((b) => b.position))].join(', '),
+			joinWhen(seats.map(bandWhen)),
+			'yes'
+		);
+	if (i.choir?.answer === 'yes' && day(i.choir.date) >= i.from)
+		add(day(i.choir.date), 'Choir', i.choir.when, 'yes');
+	for (const h of i.handed) {
+		if (day(h.date) < i.from) continue;
+		const r = add(day(h.date), jobName(h.role), h.when, 'handed');
+		if (h.coveredBy === null) r.back = h.id;
+	}
+	for (const e of i.events) {
+		if (day(e.date) < i.from) continue;
+		add(day(e.date), e.title, e.roles.join(', '), 'event');
+	}
+	return [...rows.entries()]
+		.sort(([a], [b]) => a.localeCompare(b))
+		.map(([k, r]) => {
+			const date = k.slice(0, 10);
+			const state = STATE_ORDER.find((s) => r.states.includes(s)) ?? 'yes';
+			return {
+				key: `coming:${k}`,
+				date,
+				title: r.titles.join(', '),
+				sub: r.subs.join('; '),
+				state,
+				words: WORDS[state],
+				back: r.back
+			};
+		});
+}
+
+// ---------- The month ----------
+
+export type Mark = 'on' | 'wait' | 'away';
+
+/** The marks for the calendar: waiting beats on; away (struck through) beats both. */
+export function marks(
+	cards: AnswerCard[],
+	coming: ComingRow[],
+	away: Pick<AwayRow, 'kind' | 'from' | 'to' | 'week'>[]
+): Map<string, Mark> {
+	const m = new Map<string, Mark>();
+	for (const c of coming) if (c.state !== 'handed') m.set(c.date, 'on');
+	for (const c of cards) m.set(c.date, 'wait');
+	// Away only matters on days a person could have been put on: mark every covered day in view.
+	return withAway(m, away);
+}
+
+function withAway(
+	m: Map<string, Mark>,
+	away: Pick<AwayRow, 'kind' | 'from' | 'to' | 'week'>[]
+): Map<string, Mark> {
+	for (const r of away) {
+		if (r.from === null || r.to === null) continue;
+		const last = new Date(`${r.to}T12:00:00Z`);
+		// A stretch is capped at a year by the form; walk it day by day (cheap).
+		for (let d = new Date(`${r.from}T12:00:00Z`); d <= last; d = new Date(d.getTime() + 864e5)) {
+			const iso = d.toISOString().slice(0, 10);
+			if (covers(r, iso)) m.set(iso, 'away');
+		}
+	}
+	return m;
+}
+
+export interface MonthCell {
+	/** yyyy-MM-dd, or null for a blank before the 1st. */
+	date: string | null;
+	day: number;
+	mark: Mark | null;
+	today: boolean;
+}
+
+/** One month as Monday-first rows of seven; `ym` is "2026-12". */
+export function monthGrid(ym: string, marked: Map<string, Mark>, today: string): MonthCell[][] {
+	const [y, mo] = ym.split('-').map(Number);
+	const first = new Date(Date.UTC(y, mo - 1, 1, 12));
+	const lead = (first.getUTCDay() + 6) % 7;
+	const days = new Date(Date.UTC(y, mo, 0, 12)).getUTCDate();
+	const cells: MonthCell[] = [];
+	for (let n = 0; n < lead; n++) cells.push({ date: null, day: 0, mark: null, today: false });
+	for (let d = 1; d <= days; d++) {
+		const iso = `${ym}-${String(d).padStart(2, '0')}`;
+		cells.push({ date: iso, day: d, mark: marked.get(iso) ?? null, today: iso === today });
+	}
+	while (cells.length % 7) cells.push({ date: null, day: 0, mark: null, today: false });
+	const rows: MonthCell[][] = [];
+	for (let n = 0; n < cells.length; n += 7) rows.push(cells.slice(n, n + 7));
+	return rows;
+}
+
+/** "2026-12" shifted by `by` months. */
+export function shiftMonth(ym: string, by: number): string {
+	const [y, m] = ym.split('-').map(Number);
+	const d = new Date(Date.UTC(y, m - 1 + by, 1, 12));
+	return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+/** "December 2026" */
+export function monthWords(ym: string): string {
+	return new Date(`${ym}-01T12:00:00Z`).toLocaleDateString('en-US', {
+		month: 'long',
+		year: 'numeric',
+		timeZone: 'UTC'
+	});
+}
+
+// ---------- Words ----------
+
+/** The one true line under the greeting. */
+export function homeLine(waiting: number, onSoon: number): string {
+	if (waiting === 1) return 'One date is waiting for your answer.';
+	if (waiting > 1) return `${waiting === 2 ? 'Two' : waiting} dates are waiting for your answer.`;
+	return onSoon ? '' : 'Nothing is waiting for you.';
+}
+
+/** "Thu 24 Dec": the date as a card heads it (weekday, day, month; no commas). */
+export function cardDate(iso: string): string {
+	const parts = new Intl.DateTimeFormat('en-US', {
+		weekday: 'short',
+		day: 'numeric',
+		month: 'short',
+		timeZone: 'UTC'
+	}).formatToParts(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
+	const get = (t: string) => parts.find((x) => x.type === t)?.value ?? '';
+	return `${get('weekday')} ${get('day')} ${get('month')}`;
+}
+
+/**
+ * The post that takes an answer back, or null when it cannot be taken back from here (a cover ask
+ * that filled the slot). The same existing actions say the other thing.
+ */
+export function undoPost(p: Post): Post | null {
+	switch (p.url) {
+		case '/my?/confirm':
+			return { url: '/my?/unconfirm', fields: p.fields };
+		case '/worship-team/band?/confirm':
+		case '/worship-team/band?/decline':
+			return { url: p.url, fields: { ...p.fields, on: 'no' } };
+		case '/worship-team?/sing':
+			return { url: p.url, fields: { ...p.fields, answer: 'clear' } };
+		default:
+			return null;
+	}
+}

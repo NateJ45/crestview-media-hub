@@ -8,7 +8,7 @@ const read = (p: string) => readFileSync(p, 'utf8');
 describe('the arrivals switch', () => {
 	it('"Here" and "Not here yet" exist only when ARRIVALS is on', () => {
 		// `here` is null unless arrivalsOn(env); the station draws a lamp and HereButton only from it.
-		expect(read('src/routes/(team)/my/+page.server.ts')).toMatch(
+		expect(read('src/routes/(team)/my/this-sunday/+page.server.ts')).toMatch(
 			/arrivalsOn\(env\)\s*\?\s*hereState\(/
 		);
 		const view = read('src/lib/components/home/SundayMode.svelte');
@@ -20,8 +20,9 @@ describe('the arrivals switch', () => {
 describe('a previewed home is read only by construction', () => {
 	it('draws no fieldset and skips every write control', () => {
 		const page = read('src/routes/(team)/my/+page.svelte');
+		// The calm home (step 2) has no preview and no fieldset; DayHelp is retired from it but keeps its guard.
 		expect(page).not.toContain('<fieldset');
-		expect(page).toContain('{#if data.preview}');
+		expect(page).not.toContain('data.preview');
 		expect(read('src/lib/components/home/DayHelp.svelte')).toContain('{#if preview}');
 	});
 	it('keeps the tour, the feedback sheet and the moments away', () => {
