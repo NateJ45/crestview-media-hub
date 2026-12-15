@@ -2,7 +2,7 @@
 // (the page's own load checks the same capability).
 import { SHELVED_ADMIN } from '#lib/sunday-shelf.js';
 import { byDesk } from '#lib/team-pick.js';
-import { reachesAll } from '#lib/team-reach.js';
+import { reachesAll, withoutAddedTeams } from '#lib/team-reach.js';
 import {
 	can,
 	leadTeamsOf,
@@ -762,6 +762,9 @@ export function mayOpenPage(
 	desk?: LeaderTeam
 ): boolean {
 	if (p.shared && !reachesAll(roles, p.cap)) return false;
+	// A desk page is its own team's: a part a hub-added team has in common with it (Shoots) never
+	// opens the Creative desk itself.
+	if (p.teams) roles = withoutAddedTeams(roles);
 	// A page on two desks (the one Enquiries board) with no desk known opens for a lead of either.
 	if (!desk && p.teams && p.teams.length > 1) return p.teams.some((t) => can(roles, p.cap, t));
 	const scope = deskScope(p.teams, desk);

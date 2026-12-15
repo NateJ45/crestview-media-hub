@@ -215,11 +215,23 @@ const LEGACY_LEAD_TEAMS = ['av', 'creative', 'worship'];
 export const leadsSeats = (team: string): boolean =>
 	LEGACY_LEAD_TEAMS.includes(team) || featuresOf(team).includes('seats');
 
-/** What a member or leader of this team may do through its features. */
+/** What one part gives a team added in the hub: to its members, and (with those) to its leader. */
+export function grantsOf(f: Feature): Set<Capability> {
+	return new Set(atoms(f).flatMap((a) => [...(GRANTS[a].member ?? []), ...(GRANTS[a].lead ?? [])]));
+}
+
+/**
+ * What a member or leader of this team may do through its features. The leader of a team added in the
+ * hub holds whatever its members do as well (a part such as `booth` names only members, because AV's
+ * leaders get it from their own rows); the four first teams read exactly what is written above.
+ */
 export function featureCapabilities(team: string, level: 'member' | 'lead'): Set<Capability> {
 	const out = new Set<Capability>();
+	const levels: readonly ('member' | 'lead')[] =
+		level === 'lead' && !Object.hasOwn(DEFAULT_TEAM_FEATURES, team) ? ['member', 'lead'] : [level];
 	for (const f of featuresOf(team))
-		for (const a of atoms(f)) for (const c of GRANTS[a][level] ?? []) out.add(c);
+		for (const a of atoms(f))
+			for (const l of levels) for (const c of GRANTS[a][l] ?? []) out.add(c);
 	return out;
 }
 

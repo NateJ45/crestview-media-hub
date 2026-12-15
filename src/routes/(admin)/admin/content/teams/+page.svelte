@@ -1,5 +1,6 @@
 <script lang="ts">
-	// Teams: the list, a sheet to add a team, a sheet to rename one, retire behind a confirm with
+	// Teams: the list, a sheet to add a team, a sheet per team with its name and
+	// the parts of the hub it has (switches; the four first teams' are listed, not switched), retire behind a confirm with
 	// Undo after, and "Bring back" for a retired team. A new team starts with a name and a room;
 	// give it leaders and members in Roles. It has no rota seats yet (docs/TEAMS-AS-DATA-AUDIT.md,
 	// "What a hub-added team can and cannot do today"), and a retired team keeps everything.
@@ -12,7 +13,10 @@
 		Field,
 		Hidden,
 		ListRow,
-		Sheet
+		SettingRow,
+		SettingsGroup,
+		Sheet,
+		Switch
 	} from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import { toast } from '#lib/toast.svelte.js';
@@ -43,6 +47,13 @@
 	let editing = $state<Team | null>(null);
 	let editName = $state('');
 	let editOpen = $state(false);
+	let on = $state<Record<string, boolean>>({});
+	const editDirty = $derived(
+		!!editing &&
+			(editName.trim() !== editing.name ||
+				(!editing.builtIn &&
+					data.switches.some((s) => !!on[s.feature] !== editing!.features.includes(s.feature))))
+	);
 	let retiring = $state<Team | null>(null);
 	let retireOpen = $state(false);
 
@@ -59,6 +70,7 @@
 	function openEdit(t: Team) {
 		editing = t;
 		editName = t.name;
+		on = Object.fromEntries(data.switches.map((s) => [s.feature, t.features.includes(s.feature)]));
 		problem = '';
 		editOpen = true;
 	}
@@ -190,8 +202,9 @@
 	{/if}
 
 	<p class="adm-meta">
-		A new team gets a chat room, and you give it leaders and members in Roles. It has no rota seats
-		yet. Retiring a team keeps all of its rows; the four built-in teams cannot be retired.
+		A new team gets a chat room, and you give it leaders and members in Roles. Open a team to rename
+		it or switch its features on. It has no rota seats yet. Retiring a team keeps all of its rows;
+		the four built-in teams cannot be retired.
 	</p>
 </div>
 
@@ -231,33 +244,69 @@
 
 <Sheet
 	bind:open={editOpen}
-	title={editing ? `Rename ${editing.name}` : 'Rename'}
+	title={editing?.name ?? 'Team'}
 	subtitle={editing ? `Short name: ${editing.key}, which never changes` : undefined}
-	dirty={!!editing && editName.trim() !== editing.name}
+	dirty={editDirty}
 >
 	{#if editing}
 		<form
-			id="team-rename"
+			id="team-edit"
 			method="POST"
 			action="?/rename"
 			class="stack"
-			use:enhance={submit('Renamed.')}
+			use:enhance={submit('Saved.')}
 		>
 			{#if problem}<Notice bad>{problem}</Notice>{/if}
-			<Hidden fields={{ key: editing.key, workspaceName: editing.workspaceName }} />
+			<Hidden
+				fields={{
+					key: editing.key,
+					workspaceName: editing.workspaceName,
+					was_name: editing.name
+				}}
+			/>
 			<Field
-				id="team-rename-name"
+				id="team-edit-name"
 				label="Name"
 				name="name"
 				bind:value={editName}
 				autocomplete="off"
 				required
-				data-autofocus
 			/>
+			{#if editing.builtIn}
+				<SettingsGroup title="Features" help="One of the four first teams: its features are fixed.">
+					{#each editing.parts as p (p)}
+						<SettingRow inline label={p} state="On" stateTone="on" />
+					{/each}
+				</SettingsGroup>
+			{:else}
+				{#each editing.features as f (f)}<Hidden fields={{ was: f }} />{/each}
+				<SettingsGroup
+					title="Features"
+					help="Every team has chat, events, people, guides and galleries. Switch on what else this one needs."
+				>
+					{#each data.switches as s (s.feature)}
+						<SettingRow
+							inline
+							label={s.label}
+							hint={s.may ? s.hint : `${s.hint} Only an admin switches this.`}
+						>
+							<!-- A switch that is not theirs posts nothing, so its state goes along as it was. -->
+							{#if !s.may && on[s.feature]}<Hidden fields={{ [`on_${s.feature}`]: 'on' }} />{/if}
+							<Switch
+								box
+								bind:checked={on[s.feature]}
+								label={s.label}
+								name="on_{s.feature}"
+								disabled={!s.may}
+							/>
+						</SettingRow>
+					{/each}
+				</SettingsGroup>
+			{/if}
 		</form>
 	{/if}
 	{#snippet footer()}
-		<Button type="submit" form="team-rename" busy={busy === 'form'}>Save</Button>
+		<Button type="submit" form="team-edit" busy={busy === 'form'}>Save</Button>
 	{/snippet}
 </Sheet>
 
