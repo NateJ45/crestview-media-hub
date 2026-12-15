@@ -34,8 +34,8 @@ export interface SeatRow {
 	person: string;
 	/** They said "I'll be there". */
 	yes: boolean;
-	/** They are marked away that day, and have not handed the place back. */
-	away: boolean;
+	/** They have something else that day, and have not handed the place back. */
+	busy: boolean;
 	options: { value: string; label: string }[];
 }
 export interface SeatDay {
@@ -48,12 +48,12 @@ export interface SeatDay {
 	add: { value: string; label: string }[];
 }
 
-/** Why someone on the list may not suit this date, said beside the name; '' when nothing does. */
-function busyWords(row: Service, rota: string, slot: string): string {
-	if (row.away.includes(rota)) return 'away';
-	const other = everySeat(row).find((k) => k !== slot && personIn(row, k) === rota);
-	return other ? `on ${SLOT_INFO[other].job}` : '';
-}
+/**
+ * Away that day, or on another place. Which of the two, and which job, is not this leader's to
+ * know: the page only ever gets yes or no.
+ */
+const isBusy = (row: Service, rota: string, slot: string): boolean =>
+	row.away.includes(rota) || everySeat(row).some((k) => k !== slot && personIn(row, k) === rota);
 
 export async function teamSeatDays(db: D1Database, team: TeamId, today: string) {
 	const jobs = catalog().jobs.filter((j) => j.team === team && !j.retired);
@@ -89,13 +89,13 @@ export async function teamSeatDays(db: D1Database, team: TeamId, today: string) 
 				when: s.part === 'day' ? 'All day' : serviceName(serviceIdOf(s.part)),
 				person,
 				yes: !!person && saidYes(confirms, r.id, person, slot),
-				away: !!person && r.away.includes(person),
+				busy: !!person && isBusy(r, person, slot),
 				options: [
 					{ value: '', label: 'Needed' },
 					...(pool.get(s.job) ?? []).map((p) => {
 						// Beside the names still to choose from, never the one already in the place.
-						const why = p.rota === person ? '' : busyWords(r, p.rota, slot);
-						return { value: p.rota, label: why ? `${p.rota} (${why})` : p.rota };
+						const busy = p.rota !== person && isBusy(r, p.rota, slot);
+						return { value: p.rota, label: busy ? `${p.rota} (busy that day)` : p.rota };
 					}),
 					{ value: NOT_NEEDED, label: 'Take this place away' }
 				]
