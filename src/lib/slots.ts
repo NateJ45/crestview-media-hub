@@ -85,15 +85,20 @@ export const isSlotKey = (v: unknown): v is SlotKey => typeof v === 'string' && 
 export const isExtraSlot = (k: string): boolean => !isFixed(k) && !!parseSlot(k);
 
 /**
- * The team whose job a seat is. A key that is no seat, or a job the catalogue does not hold (an
- * old key in past data), has always read as AV's. A seat of a team added in the hub answers with that
- * team's key, which is neither desk.
+ * The team whose job a seat is. A key that is no seat has always read as AV's. A seat of a team
+ * added in the hub answers with that team's key, which is neither desk. A job the catalogue does not
+ * hold is nobody's (`NO_TEAM`), never AV's: jobs are retired, not deleted, so it means the
+ * catalogue was not read, and the job may be another team's. Left out beats told to the wrong people.
  */
 export function slotTeam(key: string): SeatTeam {
 	const s = parseSlot(key);
-	const team = s ? jobRecord(s.job)?.team : undefined;
-	return team === undefined ? 'av' : seatTeamOf(team);
+	if (!s) return 'av';
+	const team = jobRecord(s.job)?.team;
+	return team === undefined ? NO_TEAM : seatTeamOf(team);
 }
+
+/** Not a key a team can have (`TEAM_KEY`, team-pick.ts), so no leader's access matches it. */
+export const NO_TEAM = '?';
 
 /**
  * A seat of a team added in the hub. No list below holds one: `allSlots`, `extraSlots`,

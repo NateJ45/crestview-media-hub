@@ -3,7 +3,7 @@
 // 0241). Every other seat, whichever team its job is on, is read and written by av-rota.ts: the AV
 // seats, a second Photo or Video, and the seats of a team added in the hub. Whose seat one is comes
 // from its job (`slotTeam`), never from these tests. Pure text, no bindings.
-import { catalog } from '#lib/catalog.js';
+import { catalog, DEFAULT_CATALOG } from '#lib/catalog.js';
 import { isTeamSeat } from '#lib/slots.js';
 import { TEAM_IDS } from '#lib/teams.js';
 
@@ -26,19 +26,20 @@ export const avSeats = (column: 'slot' | 'a.slot' = 'slot'): string =>
 /**
  * An AV or Creative seat in the rota mirror's `seats` (`services.seats`, every seat past the old
  * columns) that passes `test`, a test on `value`. The SQL twin of `allSlots`: a place of a team
- * added in the hub is never one. With no such team it is the plain test.
+ * added in the hub is never one.
  */
 export const seatWhere = (test: string): string =>
 	`EXISTS (SELECT 1 FROM json_each(services.seats) WHERE ${test}${notTeamSeat('json_each.key')})`;
 
-/** ` AND …`: the seat named in `column` is not an added team's. Empty when there is no such team. */
+/**
+ * ` AND …`: the seat named in `column` is AV's or Creative's. It names the jobs that are, not the
+ * ones that are not, so a job the catalogue does not hold is left out here as it is in `slotTeam`.
+ * '' is a key with no job in it (`tradCamera`, `photo`).
+ */
 export function notTeamSeat(column: string): string {
-	const added = catalog()
-		.jobs.map((j) => j.key)
-		.filter((k) => /^[A-Za-z0-9_-]+$/.test(k) && isTeamSeat(`day:${k}:1`));
-	return added.length
-		? ` AND ${jobIn(column)} NOT IN (${added.map((k) => `'${k}'`).join(', ')})`
-		: '';
+	const keys = new Set([...DEFAULT_CATALOG.jobs, ...catalog().jobs].map((j) => j.key));
+	const desks = [...keys].filter((k) => /^[A-Za-z0-9_-]+$/.test(k) && !isTeamSeat(`day:${k}:1`));
+	return ` AND ${jobIn(column)} IN (${['', ...desks].map((k) => `'${k}'`).join(', ')})`;
 }
 
 /** The Creative rota's two seats, the rows creative-rota.ts owns (`creative_slots` until 0241). */

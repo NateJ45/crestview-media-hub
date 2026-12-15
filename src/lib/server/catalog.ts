@@ -3,6 +3,7 @@
 // nothing is deleted. docs/REFERENCE.md "Places and services".
 import {
 	ADDED_SERVICE_KEY,
+	catalog,
 	DEFAULT_CATALOG,
 	JOB_ICON_CHOICES,
 	jobHues,
@@ -255,13 +256,18 @@ export async function jobsStamp(db: D1Database): Promise<string> {
 	return r?.s ? `retired:${r.s}` : '';
 }
 
-/** Read it and make it the current one. A failed read keeps the code default, never an error. */
+/**
+ * Read it and make it the current one. Never an error: a failed read keeps the last one this Worker
+ * read (an email run started by another request may be using it), or the code default when there is
+ * none, where a job added in the hub is nobody's (`slotTeam`).
+ */
 export async function loadCatalog(db: D1Database | undefined): Promise<Catalog> {
 	let next = DEFAULT_CATALOG;
 	try {
 		if (db) next = await readCatalog(db);
 	} catch (e) {
 		console.error('[catalog] read failed', (e as Error).message);
+		next = catalog();
 	}
 	setCatalog(next);
 	return next;

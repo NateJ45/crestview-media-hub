@@ -361,4 +361,19 @@ describe('with and without an added team’s places', () => {
 		expect(was.some((m) => m.to.join().startsWith('sam@'))).toBe(true);
 		expect(await mail(withSeats)).toEqual(was);
 	}, 60_000);
+
+	// No catalogue: what a Worker whose read of it failed has. An added job is nobody's, never AV's.
+	it.each(Object.keys(READERS))('%s, with no catalogue read', async (name) => {
+		setCatalog(null);
+		const was = await READERS[name](without);
+		setCatalog(null);
+		expect(await READERS[name](withSeats)).toEqual(was);
+	});
+
+	it('every email of a week, with no catalogue read', async () => {
+		setCatalog(null);
+		const was = await mail(without);
+		expect(was.some((m) => m.to.join().startsWith('sam@'))).toBe(true);
+		expect(await mail(withSeats)).toEqual(was);
+	}, 60_000);
 });
