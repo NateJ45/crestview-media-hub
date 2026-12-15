@@ -62,7 +62,7 @@
 	);
 	const unset = $derived(strip.filter((d) => !d.series).length);
 	const status = $derived(
-		`${groups.current.length} running or coming up${unset ? `, ${unset} of the next twelve Sundays with no series` : ''}. Nothing here emails anyone.`
+		`${groups.current.length} running or coming up${unset ? `, ${unset} of the next twelve Sundays with no series` : ''}.`
 	);
 
 	// The ribbon: consecutive Sundays in the same series (or in none) are one run.
@@ -178,26 +178,20 @@
 
 {#if form?.message && !open}<Notice bad>{form.message}</Notice>{/if}
 
-<ol class="ribbon" aria-label="The next twelve Sundays">
-	{#each runs as r (r.first)}
-		<li style:--n={r.n}>
-			{#if r.series}
-				{@const sr = r.series}
-				<button type="button" class="run" onclick={() => openEdit(sr)}>
-					<span class="what">{sr.title}</span>
-					<span class="span">{runWords(r)}</span>
-					<span class="visually-hidden">. Edit this series.</span>
-				</button>
-			{:else}
+<!-- Only the Sundays still without a series: the table below holds the series themselves. -->
+{#if unset}
+	<ol class="ribbon" aria-label="Sundays with no series, in the next twelve">
+		{#each runs.filter((r) => !r.series) as r (r.first)}
+			<li style:--n={r.n}>
 				<button type="button" class="run gap" onclick={() => openNew(r.first, r.last)}>
 					<span class="what">No series set</span>
 					<span class="span">{runWords(r)}</span>
 					<span class="visually-hidden">. Add a series for these Sundays.</span>
 				</button>
-			{/if}
-		</li>
-	{/each}
-</ol>
+			</li>
+		{/each}
+	</ol>
+{/if}
 
 <Toolbar tour="list-tools" label="Filter the series">
 	{#snippet start()}

@@ -1,14 +1,5 @@
 <script lang="ts">
-	import {
-		Button,
-		Card,
-		Chip,
-		ChipRow,
-		EmptyState,
-		Field,
-		ListRow,
-		Toolbar
-	} from '#lib/components/ui/index.js';
+	import { Button, Card, EmptyState, FilterBar, ListRow } from '#lib/components/ui/index.js';
 	// Every document, to open and change, under one toolbar: counted views (all, the ones a
 	// search cannot look inside yet, leaders only, the archive), then a search that filters as
 	// you type. The guides are one button away in the page header.
@@ -62,35 +53,28 @@
 			.join(' · ');
 </script>
 
-<Toolbar label="Filter the documents">
-	{#snippet start()}
-		<div data-tour="library-views">
-			<ChipRow label="Which documents">
-				{#each VIEWS as v (v.id)}
-					<Chip
-						label={v.label}
-						count={sets[v.id]?.length ?? 0}
-						href={v.id ? `/admin/wiki/library?view=${v.id}` : '/admin/wiki/library'}
-						selected={view === v.id}
-						replace
-					/>
-				{/each}
-			</ChipRow>
-		</div>
-	{/snippet}
-	{#snippet search()}
-		<Field
-			label="Search documents"
-			hideLabel
-			id="lib-search"
-			type="search"
-			icon="search"
-			placeholder="Search by title"
-			autocomplete="off"
-			bind:value={query}
-		/>
-	{/snippet}
-</Toolbar>
+<FilterBar
+	label="Filter the documents"
+	searchLabel="Search documents"
+	placeholder="Search by title"
+	bind:q={query}
+	filtersTour="library-views"
+	filters={[
+		{
+			key: 'view',
+			label: 'Show',
+			any: 'All',
+			value: view,
+			anyHref: '/admin/wiki/library',
+			options: VIEWS.filter((v) => v.id).map((v) => ({
+				value: v.id,
+				label: v.label,
+				count: sets[v.id]?.length ?? 0,
+				href: `/admin/wiki/library?view=${v.id}`
+			}))
+		}
+	]}
+/>
 
 {#if message}<Notice>{message}</Notice>{/if}
 
@@ -119,9 +103,6 @@
 			</EmptyState>
 		{:else}
 			<EmptyState title="No documents yet" icon="note">
-				{#snippet action()}
-					<Button href="/admin/wiki/library/add" icon="plus">Add to the library</Button>
-				{/snippet}
 				Photograph a page or add a file or a link, and the team can find it in a search.
 			</EmptyState>
 		{/if}

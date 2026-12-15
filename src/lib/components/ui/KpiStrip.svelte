@@ -163,6 +163,10 @@
 		.hint {
 			grid-column: 2;
 		}
+		/* The icon would push the label off the hint's edge; the words say the same. */
+		.label :global(.tile) {
+			display: none;
+		}
 	}
 	.dot {
 		width: 10px;

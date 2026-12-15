@@ -104,6 +104,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/panic': 'panic.edit',
 			'/admin/content': 'content.list',
 			'/admin/content/settings': 'settings.edit',
+			'/admin/content/teams': 'teams.manage',
 			'/admin/content/order': 'order.edit',
 			'/admin/content/links': 'training.edit',
 			'/admin/content/terms': 'glossary.edit',
