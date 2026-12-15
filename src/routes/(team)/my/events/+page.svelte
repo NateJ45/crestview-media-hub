@@ -200,7 +200,8 @@
 						<ListRow
 							title={e.title}
 							facts={[eventTimeWords(e), e.place, e.teamWords]}
-							metaLines={2}
+							metaLines="all"
+							titleLines="all"
 							current={!!mine.length && !closed}
 							onclick={() => show(e)}
 							menu={() => rowMenu(e)}
