@@ -5678,6 +5678,7 @@ Copied behaviour, never either product's look. Everything below uses tokens and 
 - **Search panel** (`ChatSearchPanel`, `data-chat-region="search"`): beside the room from 1024px (it takes the people column's place, one column at a time), a `Sheet` below; chips are toggles with a text state; results are one plain list, matched words in `<mark>`; Escape or the Close button leaves it. F6 reaches it like the other regions.
 - **Picture viewer:** the zoom controls are labelled buttons as well as wheel, pinch and double-click; it honours reduced motion.
 - **People column:** headings read "Leaders, 2", "Online, 3", "Offline, 8"; the find field is quiet and sits above the first heading.
+- **Chat settings list** (deeper-pages pass, 2026-12-15): the section rows (My profile, Privacy, Notifications...) are a bare icon, the word and a chevron; the icon no longer sits in a bordered tile. The chat screens themselves were compared with Planning Center's chat pictures (`people-groups/img/set-up-planning-center-set-up-chat-1.png`, `cl-chat-fine-tune-your-chat-notifications-1.png`) and kept: a rooms list beside one conversation, and the people column stays (Nathan's Discord-style brief above).
 - **Quiet lines:** `pin` and `rename` hub lines use the existing centred system-line style.
 
 ### Chat: notifications and people (build B, 2026-12-05)

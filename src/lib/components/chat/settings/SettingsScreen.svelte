@@ -214,14 +214,10 @@
 		background: var(--accbg);
 		color: var(--acc);
 	}
+	/* A bare icon, not a tile in a box (calmer hub quiet pass). */
 	.glyph {
 		display: grid;
 		place-items: center;
-		width: var(--s-8);
-		height: var(--s-8);
-		border-radius: var(--r-sm);
-		background: var(--card);
-		box-shadow: var(--ring);
 		color: var(--ink2);
 	}
 	.item[aria-current='page'] .glyph {
