@@ -213,7 +213,6 @@
 				title={TITLES[team]}
 				sem="by-job"
 				state={String(inUse(team).length)}
-				help="Put a new job on a service type, or add it to one date on the Schedule. Say who can do it from its menu."
 				pad="rows"
 			>
 				{#snippet action()}

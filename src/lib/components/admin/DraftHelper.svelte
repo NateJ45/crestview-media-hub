@@ -5,7 +5,8 @@
 	import { appear, leave, listFlip } from '#lib/motion.js';
 	import { serviceWords } from '#lib/admin-info.js';
 	import { plural } from '#lib/format.js';
-	import { Button, Card, Chip, ChipRow, EmptyState, JobCell } from '#lib/components/ui/index.js';
+	import { Button, Card, EmptyState, JobCell, ViewMenu } from '#lib/components/ui/index.js';
+	import { goto } from '$app/navigation';
 	import Icon from '../Icon.svelte';
 	import { DRAFT_WEEK_CHOICES } from '#lib/rota-draft.js';
 	import type { DraftDay } from '#lib/server/rota-draft.js';
@@ -38,16 +39,12 @@
 
 <section class="helper" aria-label="Suggestions for open jobs" data-tour="draft-helper">
 	{#snippet ahead()}
-		<ChipRow label="How far ahead">
-			{#each DRAFT_WEEK_CHOICES as n (n)}
-				<Chip
-					label="{n} weeks"
-					selected={helper.weeks === n}
-					href="/admin/draft?weeks={n}"
-					replace
-				/>
-			{/each}
-		</ChipRow>
+		<ViewMenu
+			label="Next"
+			options={DRAFT_WEEK_CHOICES.map((n) => ({ value: String(n), label: `${n} weeks` }))}
+			value={String(helper.weeks)}
+			onpick={(v) => goto(`/admin/draft?weeks=${v}`, { replace: true, reset: false })}
+		/>
 	{/snippet}
 	<div class="bar">
 		{@render ahead()}

@@ -167,6 +167,11 @@
 		flex-wrap: wrap;
 		gap: var(--s-2) var(--s-3);
 	}
+	/* A field in a stacked row fills the row, as its words above it do. */
+	.stack .ctl > :global(.field) {
+		flex: 1 1 100%;
+		min-width: 0;
+	}
 	.state {
 		display: inline-flex;
 		align-items: center;

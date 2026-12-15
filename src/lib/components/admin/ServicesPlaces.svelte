@@ -144,14 +144,7 @@
 	}
 </script>
 
-<SettingsGroup
-	id="services"
-	title="Service types"
-	sem="services"
-	tour="setup-services"
-	help="Each service's name, place and jobs. A new date copies them."
-	pad="rows"
->
+<SettingsGroup id="services" title="Service types" sem="services" tour="setup-services" pad="rows">
 	{#snippet action()}
 		<div class="acts">
 			{#if canTimes}
@@ -199,13 +192,7 @@
 	{/if}
 </SettingsGroup>
 
-<SettingsGroup
-	id="places"
-	title="Places"
-	sem="places"
-	state={String(inUse.length)}
-	help="The rooms services, special services and kit can be in."
->
+<SettingsGroup id="places" title="Places" sem="places" state={String(inUse.length)}>
 	{#snippet action()}
 		{#if canShare}
 			<Button variant="secondary" size="sm" icon="plus" onclick={() => editPlace()}>

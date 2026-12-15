@@ -367,7 +367,7 @@
 		options={[
 			{
 				value: 'all',
-				label: multi ? 'Everything, all teams' : 'Everything',
+				label: multi ? 'All teams' : 'Everything',
 				count: multi ? (allTeams ?? []).filter((i) => !away(i)).length : inPlay.length
 			},
 			...(multi
@@ -418,7 +418,7 @@
 				{#each snoozed as q (q.id)}
 					<li in:appear out:leave>
 						<div class="row sn-row">
-							<IconTile sem="need-{q.key}" />
+							<IconTile sem="need-{q.key}" plain />
 							<span class="text">
 								<span class="title">{q.title}</span>
 								<span class="meta">Back {fmtDay(snoozes[q.id] ?? '')}. {q.detail}</span>
@@ -461,7 +461,7 @@
 										aria-current={wide && picked === q.id ? 'true' : undefined}
 										onclick={() => pick(q)}
 									>
-										<IconTile sem="need-{q.key}" />
+										<IconTile sem="need-{q.key}" plain />
 										<span class="text">
 											<span class="title">{q.title}</span>
 											<span class="meta">
@@ -529,7 +529,7 @@
 				<section class="pane" aria-label="The open row" tabindex="-1" bind:this={paneEl}>
 					{#if current}
 						<header>
-							<IconTile sem="need-{current.key}" size="lg" />
+							<IconTile sem="need-{current.key}" size="lg" plain />
 							<div class="ph">
 								<p class="kind">{current.kind} · {whenWords(current.when)}</p>
 								<h3>{current.title}</h3>
@@ -690,7 +690,6 @@
 		color: var(--ink2);
 	}
 	.k {
-		font-weight: var(--w-semi);
 		color: var(--ink);
 	}
 	.k::after {
@@ -704,7 +703,6 @@
 	.act {
 		flex: none;
 		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
 		color: var(--acc);
 	}
 	.putoff,
@@ -751,8 +749,8 @@
 	.panes.wide {
 		--cap: clamp(
 			20rem,
-			calc(100dvh - 26rem),
-			36rem
+			calc(100dvh - 20rem),
+			40rem
 		); /* raw-ok: the inbox's height, list and pane alike */
 		display: grid;
 		grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr); /* raw-ok: the list column */

@@ -267,6 +267,7 @@
 		justify-content: center;
 		gap: var(--s-1h);
 		min-height: var(--btn-h);
+		max-width: 100%;
 		padding: var(--s-1h) var(--s-4);
 		border: 0;
 		border-radius: var(--r-btn);

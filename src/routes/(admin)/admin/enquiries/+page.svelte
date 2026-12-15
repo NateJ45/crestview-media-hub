@@ -11,7 +11,7 @@
 	import EnquiryPanel from '#lib/components/admin/EnquiryPanel.svelte';
 	import SignupSteps from '#lib/components/admin/SignupSteps.svelte';
 	import BoardBar from '#lib/components/admin/BoardBar.svelte';
-	import { Button, EmptyState, Menu, StageBoard, ViewMenu } from '#lib/components/ui/index.js';
+	import { Button, EmptyState, StageBoard, ViewMenu } from '#lib/components/ui/index.js';
 	import { invalidateAll } from '$app/navigation';
 	import { postMove } from '#lib/stage-board-client.js';
 	import type { Stage } from '#lib/stage-board.js';
@@ -96,26 +96,17 @@
 	}
 </script>
 
-<AdminHeader>
+<AdminHeader
+	phoneMenu={[
+		{ label: 'What happens when someone signs up', onselect: () => (stepsOpen = true) },
+		{ label: 'Copy join link', onselect: copyJoinLink }
+	]}
+>
 	{#snippet actions()}
-		{#if narrow}
-			<!-- One menu on a phone: an info button's tip covered the words above it. -->
-			<span data-tour="join-link">
-				<Menu
-					icon="more"
-					label="More"
-					items={[
-						{ label: 'What happens when someone signs up', onselect: () => (stepsOpen = true) },
-						{ label: 'Copy join link', onselect: copyJoinLink }
-					]}
-				/>
-			</span>
-		{:else}
-			<Button variant="quiet" size="sm" icon="info" onclick={() => (stepsOpen = true)}>
-				What happens when someone signs up
-			</Button>
-			<JoinLink variant="primary" />
-		{/if}
+		<Button variant="quiet" size="sm" icon="info" onclick={() => (stepsOpen = true)}>
+			What happens when someone signs up
+		</Button>
+		<JoinLink variant="primary" />
 	{/snippet}
 </AdminHeader>
 

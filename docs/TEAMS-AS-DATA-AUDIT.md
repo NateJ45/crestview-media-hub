@@ -270,6 +270,8 @@ person reads the diff.
 
 **Built 2026-12-15 (slice 7, screens; mail and push left for their own pull request):** `TeamId` is a plain string now. `src/lib/teams.ts` keeps the list the `teams` table gives (`knownTeamIds`, every team including retired; `activeTeamIds`, without retired; `isRetiredTeam`) and `isTeamId` accepts any known team; `isBuiltInTeam` is the old closed four and is what `deskOf` and `deskOrNull` use, so a team made later is refused a Leaders desk and never read as AV. Readers moved over: the chat room names (`chat.ts`), event pickers and lists (`events.ts`), the Roles screen and its rows (`access-screen.ts`, the Roles page) and the people list (`teams-screen.ts`). Pickers take `activeTeamIds`; anything that reads past rows takes `knownTeamIds`. NOT moved yet: `team-focus.ts` and the other menu files (slice 9), `search-sources.ts`, `for-you.ts`, `announcements.ts`, `enquiry-board.ts`, `enquiries.ts`, insights, `catalog.ts` `TEAM_HUES` and `serviceTypeSheet`, which still name the four; a team made later does not appear in them. `TEAM_ROLES` and `isTeamRole` are still the fixed list, so nobody can hold a role in a team made later until slice 8.
 
+**Built 2026-12-15 (slice 8, add and retire a team):** `teams.manage` (an admin or an AV leader, never a team's own leader), `src/lib/server/teams-manage.ts` (`createTeam`, `renameTeam`, `retireTeam`, `bringBackTeam`) and the page `/admin/content/teams` (Content). A new team is a `teams` row with the `base` and `seats` features; its leaders and members are added in Roles as for any team; its chat room appears (`ROOM_TEAMS` is live); `isTeamRole` now accepts the roles of any team in use, so `xyz:lead` holds the `lead` rows for THEIR team only (proved in `teams-manage.spec.ts`). Retiring keeps every row and makes the team's roles read as no role and its room and pickers disappear; "Bring back" returns all of it; the four built-in teams cannot be retired. A new team CANNOT yet have rota seats or jobs (slice 6 is parked), a Team page tab or a menu entry of its own (slice 9), a Leaders desk (`deskOf` refuses it), or appear in search, For you, news, enquiries or insights (slice 7 left those on the four). `teams.manage` is the one new line in the access snapshot (admin and AV leader, and their `acting` lines).
+
 **5. Teams in SQL, AV leaders.** Files: a migration rebuilding `team_members`, `events` and
 `nav_team` without team `CHECK`s; `team-members.ts`, `av-access.ts`, the Roles screen. Copies
 `av_leaders` into `team_members`; both are read and compared for a week, then `av_leaders` is
@@ -323,6 +325,8 @@ type key; add the choir's service as a field. Tests: a third service has a live 
 document and band list; old rows read the same. **Not overnight:** table rebuilds with history in
 them.
 
+**Parked 2026-12-15 (slice 11).** Not built. `worship_docs`, `faults` and `live_runs` each carry a `CHECK (service IN ('Traditional', 'Contemporary'))`, and SQLite cannot change a CHECK, so each must be rebuilt (new table, copy, drop, rename). `live_runs` is the parent of three tables (`live_run_cues`, the run notes and `live_presence`, migrations 0050 and 0090) and holds history. The local D1 simulator cannot drop a table that other tables point at (the same wall that parked the `events` rebuild in slice 5), so the rebuild could not be proved safe on a restored copy. Next attempt: rebuild the child tables first or in one batch with the parent, prove it on a copy that has live runs in it, and do the three tables one pull request each.
+
 **12. Any weekday.** Files: `catalog.ts`, `rota-housekeeping.ts`, `repeats.ts`, `enquiries.ts`,
 `away-dates.ts`, weekly mail, push quiet hours. Migration: a weekday on the service type, default
 Sunday. Tests: a Wednesday service gets dates, away clashes, reminders and calendar entries; every
@@ -333,6 +337,14 @@ question 3 first.
 by permanent key); old emails (addresses that move answer 308 and confirm links keep their
 tokens); calendar feeds (event ids come from seat keys, so a rename never duplicates an entry);
 chat history (room ids keep `team:av` and the rest).
+
+### What a hub-added team can and cannot do today
+
+Kept up to date in each slice's pull request (last: 2026-12-15, the walk of the Teams page).
+
+**Can:** be added, renamed, retired and brought back on `/admin/content/teams` by an admin or an AV leader (a team's own leader is refused with the 403 page); have leaders and members given in Roles (the team has its own column); give its leaders the same `lead` rows as the Creative leader for THEIR team only; have a chat room (team and leaders rooms by rule from the key); appear in the event pickers; keep every row when retired, with its roles reading as no role until it is brought back.
+
+**Cannot yet:** have rota seats or jobs (slice 6 is parked); have a tab on `/my/team` or a menu entry of its own (slice 9); have a Leaders desk (`deskOf` refuses it); appear in search, For you, news, enquiries, insights, `TEAM_HUES` or the service type sheet (slice 7 left those on the four); have events (the `events.team` check rebuild is parked); have mail or push sent for it (slice 7 mail is its own pull request).
 
 ## Part 4: risks and questions
 

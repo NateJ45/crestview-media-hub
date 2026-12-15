@@ -103,7 +103,8 @@
 	}
 	.seg span {
 		min-width: 0;
-		overflow-wrap: anywhere;
+		text-wrap: balance;
+		overflow-wrap: break-word;
 	}
 	.seg[aria-pressed='true'] {
 		background: var(--sf);
