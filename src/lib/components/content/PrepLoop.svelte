@@ -10,14 +10,13 @@
 	import {
 		Button,
 		Card,
-		Chip,
-		ChipRow,
 		DataTable,
 		EmptyState,
 		Field,
 		IconButton,
 		Sheet,
-		Toolbar
+		Toolbar,
+		ViewMenu
 	} from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { Column } from '#lib/components/ui/index.js';
@@ -183,16 +182,15 @@
 
 <Toolbar tour="list-tools" label="Filter the slides">
 	{#snippet start()}
-		<ChipRow label="Which slides">
-			{#each views as v (v.value)}
-				<Chip
-					label={v.label}
-					count={groups[v.value].length}
-					selected={view === v.value}
-					onclick={() => (view = v.value)}
-				/>
-			{/each}
-		</ChipRow>
+		<ViewMenu
+			options={views.map((v) => ({
+				value: v.value,
+				label: v.label,
+				count: groups[v.value].length
+			}))}
+			value={view}
+			onpick={(v) => (view = v as typeof view)}
+		/>
 	{/snippet}
 	{#snippet search()}
 		<Field

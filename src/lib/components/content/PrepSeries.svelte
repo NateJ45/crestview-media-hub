@@ -10,14 +10,13 @@
 	import { toast } from '#lib/toast.svelte.js';
 	import {
 		Button,
-		Chip,
-		ChipRow,
 		DataTable,
 		EmptyState,
 		Field,
 		Sheet,
 		StatusChip,
-		Toolbar
+		Toolbar,
+		ViewMenu
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
@@ -202,16 +201,15 @@
 
 <Toolbar tour="list-tools" label="Filter the series">
 	{#snippet start()}
-		<ChipRow label="Which series">
-			{#each views as v (v.value)}
-				<Chip
-					label={v.label}
-					count={groups[v.value].length}
-					selected={view === v.value}
-					onclick={() => (view = v.value)}
-				/>
-			{/each}
-		</ChipRow>
+		<ViewMenu
+			options={views.map((v) => ({
+				value: v.value,
+				label: v.label,
+				count: groups[v.value].length
+			}))}
+			value={view}
+			onpick={(v) => (view = v as typeof view)}
+		/>
 	{/snippet}
 	{#snippet search()}
 		<Field
