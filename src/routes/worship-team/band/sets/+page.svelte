@@ -37,12 +37,7 @@
 <svelte:head><title>Band · Setlists · Crestview Media &amp; Worship</title></svelte:head>
 
 <BandPage>
-	<PageHeader
-		title="Band"
-		lede={editing
-			? 'Change the songs on each Sunday. Each save goes straight onto the setlist.'
-			: 'The songs for each Sunday, with keys, tempo and links.'}
-	>
+	<PageHeader title="Band" lede={editing ? 'Each save goes straight onto the setlist.' : undefined}>
 		{#snippet actions()}
 			{#if data.manage}
 				<!-- Leaders change the setlists where they read them: one switch, the same cards. -->

@@ -2342,6 +2342,7 @@ page changes with them.
 - **Counts:** a `Chip` count is plain grey figures inside the chip; a neutral `Badge` is plain grey
   words with no pill; an alert is a dot (`Badge dot`), and only chat keeps an unread number. One
   count per region.
+- **Step 7g (2026-12-15):** the chat rail's room names are regular weight (bold only when unread), its category labels are `--t-xs` grey caps, and "Manage rooms" has no second line; the worship band pages (`/worship-team/band/*`) and the worship home carry no sentence under the title (the setlist editor keeps its one warning that each save goes live).
 - **Checkbox:** the `Field` box is 24px (1.5rem, grows with Large text), so it passes target size
   on its own; the exception file no longer lists it.
 - Not changed here (owned elsewhere): the frame, `CueTile` and the console, live run, booth looks.
