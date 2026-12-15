@@ -1,8 +1,8 @@
 <script lang="ts">
 	// Phone tab bar of the signed-in areas: three places and "More". In the team workspace My
 	// Sundays, This Sunday, Checklist; in the coordinator workspace Overview, Sundays, People.
-	// "More" opens a sheet: the other workspace first, then the rest in their areas (each row a
-	// name and one line on what it is for), Help, Appearance and Sign out last. The public pages
+	// "More" opens a sheet: the other workspace first, then the rest in their areas (each row an
+	// icon and a name; the line on what it is for is only searched), Help, Appearance and Sign out last. The public pages
 	// have the Dock instead. See docs/DESIGN.md "Frame" and "Phone kit", "The More sheet".
 	// It measures itself into `--tabbar-h` (without the safe area), which every fixed thing at
 	// the bottom of a phone stands on (`--above-bar`, app.css).
@@ -46,7 +46,6 @@
 	import { navTour } from '#lib/tours/nav-keys.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import { sem, semKeyForPath } from '#lib/semantics.js';
-	import { slideMark } from '#lib/motion.js';
 	import { preloadData, shownPath } from '#lib/nav-pending.js';
 	import Sheet from './ui/Sheet.svelte';
 	import ActingSwitch from './ActingSwitch.svelte';
@@ -92,7 +91,7 @@
 		section?: string;
 		/** The Team area's headed group (`NAV_GROUPS`). */
 		group?: string;
-		/** One line on what the place is for (the More sheet only). */
+		/** One line on what the place is for: searched by the More sheet's find field, never drawn. */
 		blurb?: string;
 		/** A leaders destination's key ("today"), for its count. */
 		key?: string;
@@ -358,24 +357,6 @@
 	const chatUnread = $derived(
 		!admin ? Number(frameValue<number>(page.data, 'chatUnread') ?? 0) : 0
 	);
-	// What waits behind More, counted only where its row really is inside the sheet: For you is the
-	// bell in the team frame (shelved from the menu), so its count no longer rides on More there.
-	const inMore = (href: string) =>
-		!bar.some((b) => b.href === href) &&
-		(rest.some((r) => r.href === href) || otherTeams.some((r) => r.href === href));
-	const moreChat = $derived(inMore('/my/chat') ? chatUnread : 0);
-	const moreForYou = $derived(inMore('/my/for-you') ? forYou : 0);
-	const moreDot = $derived(moreChat > 0 || moreForYou > 0);
-	// The badge names what is waiting (flow audit 2026-12-11): "Chat 10" for unread chat, the
-	// commonest thing behind More; a plain dot for For you items. Read out in words either way.
-	const moreSays = $derived(
-		[
-			moreChat > 0 ? `${moreChat} unread in Chat` : '',
-			moreForYou > 0 ? `${moreForYou} new for you` : ''
-		]
-			.filter(Boolean)
-			.join(', ')
-	);
 	// Things waiting on a leader: a quiet number on the Today item, never red.
 	const today = $derived(
 		admin || leading.length
@@ -399,7 +380,7 @@
 					? today
 					: 0;
 
-	// The rail's quick action sits in the header from 700px; below that it is the first row here.
+	// "I can't make it" for the next date: the frame's one quick action, a row here.
 	const rail = $derived(railNow(page.data));
 	const quick = $derived(
 		rail ? railPlan(roles, railWorkspace(roles, path, prefer), rail).quick : null
@@ -448,7 +429,6 @@
 	data-sveltekit-preload-code="viewport"
 	class="bar"
 	bind:this={nav}
-	use:slideMark={{ key: path, mark: '.pill', glide: !!navigating.to }}
 >
 	<div class="inner" data-tour={admin ? 'admin-run' : undefined}>
 		{#each bar as item (item.href)}
@@ -461,8 +441,7 @@
 				data-tour={navTour(item.href)}
 				data-sveltekit-preload-data={preloadData(item.href)}
 			>
-				<span class="icon" data-hue={e.hue}>
-					{#if item.on}<span class="pill" aria-hidden="true"></span>{/if}
+				<span class="icon">
 					<Icon name={e.icon} />
 					{#if item.key === 'today' && today > 0}
 						<span class="num" aria-hidden="true">{today > 99 ? '99+' : today}</span>
@@ -485,17 +464,9 @@
 			onclick={() => (more = true)}
 		>
 			<span class="icon">
-				{#if moreOn}<span class="pill" aria-hidden="true"></span>{/if}
 				<Icon name="menu" />
-				{#if moreDot && !rest.some((r) => r.on) && !otherTeams.some((r) => r.on)}
-					{#if moreChat > 0}<span class="num word" aria-hidden="true">
-							Chat {moreChat > 99 ? '99+' : moreChat}
-						</span>{:else}<span class="dot" aria-hidden="true"></span>{/if}
-				{/if}
 			</span>
-			<span class="lbl">
-				More{#if moreDot}<span class="visually-hidden">, {moreSays}</span>{/if}
-			</span>
+			<span class="lbl"> More </span>
 		</button>
 	</div>
 </nav>
@@ -509,11 +480,8 @@
 			aria-current={item.on ? 'page' : undefined}
 			data-sveltekit-preload-data={preloadData(item.href)}
 		>
-			<span class="hi" data-hue={e.hue}><Icon name={e.icon} size={20} /></span>
-			<span class="txt">
-				<span class="name">{item.label}</span>
-				{#if item.blurb}<span class="blurb">{item.blurb}</span>{/if}
-			</span>
+			<span class="hi"><Icon name={e.icon} size={20} /></span>
+			<span class="txt"><span class="name">{item.label}</span></span>
 			{#if countOf(item) > 0}
 				<span class="count">
 					{countOf(item)}<span class="visually-hidden">
@@ -556,7 +524,7 @@
 	<ul class="more-list">
 		{#if helpRow && hit(helpRow)}{@render navRow(helpRow)}{/if}
 		{#if quick === 'cant' && rail?.sunday}
-			<li class="narrow-only">
+			<li>
 				<a href={cantHref(rail.sunday.id)} class="row">
 					<span class="hi" data-hue="orange"><Icon name="user-x" size={20} /></span>
 					<span class="txt"><span class="name">I can't make it</span></span>
@@ -652,10 +620,7 @@
 					}}
 				>
 					<span class="hi" data-hue="slate"><Icon name="smartphone" size={20} /></span>
-					<span class="txt">
-						<span class="name">Install the app</span>
-						<span class="blurb">Opens from your home screen</span>
-					</span>
+					<span class="txt"><span class="name">Install the app</span></span>
 				</button>
 			</li>
 		{/if}
@@ -696,11 +661,6 @@
 	.more-made {
 		padding: var(--s-4) 0 var(--s-2);
 	}
-	@media (min-width: 720px) {
-		.narrow-only {
-			display: none;
-		}
-	}
 	.area {
 		padding: var(--s-3) var(--s-3) var(--s-1);
 		color: var(--ink3);
@@ -740,7 +700,7 @@
 		color: var(--ink);
 		font: inherit;
 		font-size: var(--t-base);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-regular);
 		text-align: left;
 		text-decoration: none;
 		cursor: pointer;
@@ -751,14 +711,15 @@
 		place-items: center;
 		width: 2rem;
 		height: 2rem;
-		border-radius: var(--r-sm);
-		background: var(--huebg);
-		color: var(--hue);
+		color: var(--ink3);
 	}
 	.row[aria-current='page'] {
 		background: var(--accbg);
 		color: var(--acc);
-		font-weight: var(--w-bold);
+		font-weight: var(--w-semi);
+	}
+	.row[aria-current='page'] .hi {
+		color: inherit;
 	}
 	.switch-form {
 		display: contents;
@@ -767,20 +728,12 @@
 		margin-bottom: var(--s-1);
 		box-shadow: var(--ring);
 	}
-	/* The name, and under it one line on what the place is for. */
 	.txt {
 		flex: 1;
 		min-width: 0;
 		display: grid;
-		gap: var(--s-h);
 	}
 	.name {
-		line-height: var(--lh-snug);
-	}
-	.blurb {
-		color: var(--ink2);
-		font-size: var(--t-xs);
-		font-weight: var(--w-regular);
 		line-height: var(--lh-snug);
 	}
 	.chev {
@@ -788,7 +741,6 @@
 		display: grid;
 		color: var(--ink3);
 	}
-	.row[aria-current='page'] .blurb,
 	.row[aria-current='page'] .chev {
 		color: inherit;
 	}
@@ -826,11 +778,6 @@
 		box-shadow: 0 0 0 var(--ring-w-2) var(--bar);
 	}
 	/* Things waiting on a leader, on the Today item: a quiet number, never red. */
-	/* More's badge in words ("Chat 10"): it grows leftwards over the icon, never off the bar. */
-	.num.word {
-		padding: 0 var(--s-2);
-		white-space: nowrap;
-	}
 	.num {
 		position: absolute;
 		top: 0;
@@ -883,7 +830,7 @@
 		line-height: var(--lh-head);
 		color: var(--ink3);
 		font-size: var(--tab-label);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-regular);
 		min-width: 0;
 	}
 	/* One line, never crowding a neighbour: a long label ends in an ellipsis. */
@@ -905,41 +852,19 @@
 		padding: 0;
 	}
 	.item.on {
-		color: var(--ink);
-		font-weight: var(--w-bold);
+		color: var(--acc);
+		font-weight: var(--w-semi);
 	}
 	.icon {
 		position: relative;
-		isolation: isolate;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		width: 56px;
 		height: 32px;
-		border-radius: var(--r-pill);
-	}
-	/* The active pill is one named element, so it glides to the new tab on page change. */
-	.pill {
-		position: absolute;
-		inset: 0;
-		z-index: -1;
-		border-radius: inherit;
-		background: var(--accbg);
-		view-transition-name: tab-indicator;
-	}
-	.icon {
-		color: var(--hue, var(--ink3));
-	}
-	.pill {
-		background: var(--huebg, var(--accbg));
+		transition: transform var(--dur-1) var(--press);
 	}
 	.item:active .icon {
 		transform: scale(0.92);
-	}
-	.icon {
-		transition: transform var(--dur-1) var(--press);
-	}
-	.item.on {
-		color: var(--acc);
 	}
 </style>

@@ -1,9 +1,8 @@
 <script lang="ts">
-	// The frame of the signed-in areas (/my and /admin). See docs/DESIGN.md "Frame": from
-	// 1024px a navy sidebar and an inset page panel; on phones a navy header, the page and a
-	// bottom tab bar. The top rail (TopRail) is the header at every width: the navy phone header, and
-	// from 1024px a slim sticky bar across the top of the panel. The public pages use
-	// site/PublicShell instead.
+	// The frame of the signed-in areas (/my and /admin). See docs/DESIGN.md "Frame": a quiet
+	// frame on the page's own surface. From 1024px a sidebar with a hairline and the page beside
+	// it; on phones the page from the top and a bottom tab bar. The top rail (TopRail) holds the
+	// corner icons at every width. The public pages use site/PublicShell instead.
 	import TopRail from './TopRail.svelte';
 	import HubNav from './HubNav.svelte';
 	import Sidebar from './Sidebar.svelte';
@@ -88,7 +87,7 @@
 	}
 	.app {
 		min-height: 100dvh;
-		background: var(--chrome);
+		background: var(--bg);
 		/* The page title's view timeline (`[data-tuck]`, app.css) reaches the top rail. */
 		timeline-scope: --page-title;
 	}
@@ -106,10 +105,9 @@
 		display: flex;
 		flex-direction: column;
 		background: var(--bg);
-		border-radius: var(--r-lg) var(--r-lg) 0 0;
 		min-width: 0;
 		outline: none;
-		/* Page banners follow the rounded corners; clip (not hidden) keeps sticky working. */
+		/* clip, not hidden: sticky parts keep working. */
 		overflow: clip;
 		/* A docked ActionBar or BulkBar (fixed on a phone) never covers the last row. */
 		padding-bottom: var(--action-clear);
@@ -126,7 +124,7 @@
 	   the page, so the last item always clears it; while scrolling, a field or link that takes
 	   focus (or a #target) stops above the bar, the safe area and any live strip, and below
 	   the sticky rail from 1024px. */
-	/* Below 1024px the navy header is sticky too (it holds the tucked page title): sticky page
+	/* Below 1024px the header row is sticky too (it holds the tucked page title): sticky page
 	   parts sit under it (`--rail-top`), and jumps stop below it. Its height is the tap target
 	   plus its padding, never under 56px. */
 	:global(html:has([data-app-shell])) {
@@ -149,21 +147,13 @@
 			display: none;
 		}
 
-		/* Sidebar and an inset panel. */
+		/* Sidebar and the page. */
 		.app {
 			display: grid;
 			grid-template-columns: var(--side-w) minmax(0, 1fr);
 		}
 		.side-slot {
 			display: block;
-		}
-		.col {
-			padding: var(--frame) var(--frame) var(--frame) 0;
-		}
-		/* The rail and the panel read as one inset panel: the rail has the top corners. */
-		.panel {
-			border-radius: 0 0 var(--r-lg) var(--r-lg);
-			box-shadow: 0 0 0 var(--ring-w-1) var(--side-line);
 		}
 	}
 </style>

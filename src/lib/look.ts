@@ -21,9 +21,10 @@ export function lookFor(routeId: string | null | undefined, error = false): Look
 	return APP_ROUTES.some((r) => routeId === r || routeId.startsWith(`${r}/`)) ? 'app' : 'public';
 }
 
-/** The phone's browser bar colour (meta theme-color) per look and theme: the chrome colour. */
+/** The phone's browser bar colour (meta theme-color) per look and theme: the colour at the top of
+ *  the screen (the hub's quiet frame wears the page surface). */
 export const BAR: Record<Look, { light: string; dark: string }> = {
-	app: { light: '#111318', dark: '#0c0c0b' },
+	app: { light: '#f6f7f9', dark: '#121211' },
 	public: { light: '#032868', dark: '#0d1d3d' }
 };
 
