@@ -1,6 +1,7 @@
 // Tests only: a day's jobs are `assignments` rows (0225 dropped av_sundays' job columns). These read
 // and set them by the old column names, which history rows still use.
 import type { DatabaseSync } from 'node:sqlite';
+import { avSeats } from './av-seats-sql.js';
 import { OLD_JOB_COLUMNS } from '#lib/backup-format.js';
 
 type Cells = Record<string, string>;
@@ -8,7 +9,9 @@ type Cells = Record<string, string>;
 /** av_sundays rows matching `tail`, each with its six old jobs under their column names. A job with
  *  no assignment row is left off, so a spec expecting '' fails when there is none. */
 export function dayRows(raw: DatabaseSync, tail = '', ...params: string[]): Cells[] {
-	const jobs = raw.prepare(`SELECT slot, person FROM assignments WHERE service_id = ?`);
+	const jobs = raw.prepare(
+		`SELECT slot, person FROM assignments WHERE service_id = ? AND ${avSeats()}`
+	);
 	return raw
 		.prepare(`SELECT * FROM av_sundays ${tail}`)
 		.all(...params)

@@ -301,7 +301,14 @@ Done: nothing asks "is this Creative?". **Not overnight:** the live rota's write
 - `repeats.ts` `HELD_SQL`: already unions `creative_slots`; after the move that branch goes and the `assignments` branch must still match every date.
 - `creative-rota.ts` (about 58, 192, 239, 413 to 434, 581, `importCreative`): reads, the import, the stamp and the one guarded write. The guard is today a value check (`person = was`); `assignments` uses `version`, so the write and the stale answer must be re-proved. `assignments` has no `date` column, which `creative_slots` keeps for its date index.
 - `av-cells.testutil.ts`: reads every row.
-  Plan for the next attempt: add an explicit AV slot filter to every reader above first (own pull request, no migration, old and new reads equal on a copy of every date), then move the slots, then marks, then members.
+
+**Built 2026-12-15 (slice 6, part one: no migration, no change in behaviour):** `src/lib/server/av-seats-sql.ts` (`avSeats`) is the one test for "a seat of the AV rota", and every reader in the list above that reads `assignments` has it: `hubRows`, `readAv`, `avStamp`, `readAvHousekeeping`, the one-day read `sundayRow` (not in the list, same shape), the eight statements in `catalog.ts`, the `assignments` part of `HELD_SQL`, and `av-cells.testutil.ts`. `openSeat` (`catalog.ts`) only adds a seat it is handed by key, so it has no filter; `creative-rota.ts` reads `creative_slots` and nothing from `assignments` yet. Three things the next part must know:
+
+- **The table already holds Creative seats.** A second Photo or Video (`day:photo:2`) has always been an `assignments` row, and the AV readers carry it to the mirror. A filter by the job's team would have dropped those, so `avSeats` leaves out only the bare `photo` and `video` keys and the jobs of a team added in the hub.
+- **"Is anyone on it?" will need every team.** `HELD_SQL` (taking off a repeat's dates), `setServiceRepeat` and `retireService` refuse while someone is on a seat. They now ask about AV seats (and `creative_slots` in `HELD_SQL`). The day another team's seats arrive, those checks must look at all of them, or a service could be stopped with a person still on it.
+- Proof: `av-seats-sql.spec.ts` runs each reader with the filter taken out of its SQL and with it in, on the seeded rota plus an added service, a repeat and the odd rows, and the answers are equal; then puts Photo, Video and a made-up team's seats on every date, and no answer moves.
+
+What is left, in order: the two slots, then marks, then members, each its own pull request.
 
 **7. Readers take the team list.** Files: `search-sources.ts`, `for-you.ts`, `announcements.ts`,
 `chat.ts`, `enquiry-board.ts`, `enquiries.ts`, `events.ts`, insights, `catalog.ts` (`TEAM_HUES`),

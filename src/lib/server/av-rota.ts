@@ -38,6 +38,7 @@ import {
 	trainingJobOf
 } from '#lib/slots.js';
 import { CATALOG_LIMITS, readCatalog, readTypeJobs, retiredJob } from './catalog.js';
+import { avSeats } from './av-seats-sql.js';
 import { HELD_SQL, readRepeats, type RepeatRow } from './repeats.js';
 import { isDay, isRule, namedDay, planRepeat, ruleDates } from '#lib/repeat-rule.js';
 import {
@@ -207,7 +208,7 @@ async function hubRows(
 ): Promise<Record<AvArea, Map<string, Record<string, unknown>>>> {
 	const results = await db.batch([
 		...AV_AREAS.map((area) => db.prepare(`SELECT * FROM ${AREAS[area].table}`)),
-		db.prepare(`SELECT service_id, slot, person FROM assignments`)
+		db.prepare(`SELECT service_id, slot, person FROM assignments WHERE ${avSeats()}`)
 	]);
 	const assigned = (results[AV_AREAS.length].results as Record<string, unknown>[]).map(strings);
 	return Object.fromEntries(
@@ -366,7 +367,7 @@ export async function readAv(db: D1Database): Promise<AvState> {
 			`SELECT key, value FROM av_setup WHERE archived_at IS NULL`,
 			`SELECT * FROM av_specials WHERE archived_at IS NULL ORDER BY changed_at, service, when_text`,
 			`SELECT key, name FROM service_types`,
-			`SELECT service_id, slot, person FROM assignments`
+			`SELECT service_id, slot, person FROM assignments WHERE ${avSeats()}`
 		].map((sql) => db.prepare(sql))
 	);
 	const rows = (r: D1Result) => (r.results as Record<string, unknown>[]).map(strings);
@@ -387,7 +388,7 @@ export async function avStamp(db: D1Database): Promise<string> {
 			`SELECT ${AV_AREAS.map(
 				(a) => `(SELECT count(*) || ':' || ifnull(max(changed_at), '') FROM ${AREAS[a].table})`
 			).join(` || '|' || `)} || '|' ||
-			(SELECT count(*) || ':' || ifnull(max(changed_at), '') FROM assignments) || '|' ||
+			(SELECT count(*) || ':' || ifnull(max(changed_at), '') FROM assignments WHERE ${avSeats()}) || '|' ||
 			(SELECT ifnull(max(changed_at), '') FROM service_types) AS stamp`
 		)
 		.first<{ stamp: string }>();
@@ -868,7 +869,11 @@ async function readOne(c: Ctx, sql: string, ...bind: string[]): Promise<Got> {
 async function sundayRow(c: Ctx, id: string): Promise<Got> {
 	const [day, assigned] = await c.db.batch<Record<string, unknown>>([
 		c.db.prepare(`SELECT * FROM av_sundays WHERE service_id = ? AND archived_at IS NULL`).bind(id),
-		c.db.prepare(`SELECT service_id, slot, person FROM assignments WHERE service_id = ?`).bind(id)
+		c.db
+			.prepare(
+				`SELECT service_id, slot, person FROM assignments WHERE service_id = ? AND ${avSeats()}`
+			)
+			.bind(id)
 	]);
 	const r = day.results[0];
 	if (!r) return null;
@@ -2007,7 +2012,9 @@ export async function readAvHousekeeping(db: D1Database): Promise<HkState> {
 	const [state, all, assigned, trained, creative, newMarks] = await Promise.all([
 		readAv(db),
 		db.prepare(`SELECT * FROM av_sundays ORDER BY date, service_id`).all<Record<string, unknown>>(),
-		db.prepare(`SELECT service_id, slot, person FROM assignments`).all<Record<string, unknown>>(),
+		db
+			.prepare(`SELECT service_id, slot, person FROM assignments WHERE ${avSeats()}`)
+			.all<Record<string, unknown>>(),
 		db.prepare(`SELECT DISTINCT name FROM av_training`).all<{ name: string }>(),
 		db.prepare(`SELECT rota FROM people WHERE creative_rota = 1`).all<{ rota: string }>(),
 		db
