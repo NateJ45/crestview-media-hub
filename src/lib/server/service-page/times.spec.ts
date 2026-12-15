@@ -9,7 +9,7 @@ import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
 import { serviceKey } from '#lib/band.js';
 import { callTimeValue, callTimeWords, cleanCallTime } from '#lib/service-times.js';
 import type { Snapshot } from '#lib/rota-types.js';
-import { ensureBandServices, listBandServices, setBandMember } from '../band-rota';
+import { ensureBandServices, listBandServices, setBandMember, setBandService } from '../band-rota';
 import { saveRehearsal } from '../band-rehearsal';
 import { memoryD1 } from '../d1-sqlite.testutil';
 import { servicesInRange } from '../db';
@@ -91,9 +91,12 @@ describe('the Times part', () => {
 	it('reads the band call time from its own table and the others from service_notes', async () => {
 		const db = await ready();
 		const band = (await listBandServices(db, SUNDAY, SUNDAY)).find((s) => s.kind === 'cont')!;
-		db.raw
-			.prepare(`UPDATE band_services SET call_time = '08:00' WHERE service_key = ?`)
-			.run(band.key);
+		await setBandService(db, {
+			serviceKey: band.key,
+			version: band.version,
+			callTime: '08:00',
+			by: 'Pat'
+		});
 		const r = await setCallTime(db, {
 			serviceId: SUNDAY,
 			team: 'av',
