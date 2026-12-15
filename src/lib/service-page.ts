@@ -6,6 +6,8 @@ import type { ServiceName } from '#lib/team.js';
 import type { OrderPageData } from '#lib/server/team-order.js';
 import type { LeadPart } from '#lib/service-lead.js';
 
+import type { TimesPart } from './service-times.js';
+
 /** The four tabs, in the order they are drawn. A tab whose part is not built yet is not drawn. */
 export const SERVICE_TABS = [
 	{ id: 'people', label: 'People' },
@@ -187,7 +189,7 @@ export interface ServicePageData {
 	back: { href: string; label: string } | null;
 	people: PeoplePart | null;
 	order: OrderPart | null;
-	times: null;
+	times: TimesPart | null;
 	files: null;
 	/** The leader part (slice 6): null for anyone who leads nothing here, else it streams in. */
 	lead: Promise<LeadPart | null> | null;

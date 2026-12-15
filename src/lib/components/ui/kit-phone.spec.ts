@@ -160,7 +160,7 @@ describe('ChipRow and Tabs', () => {
 		}).body;
 		expect(count(more, 'menu-slot')).toBe(1);
 	});
-	it('Tabs draws a two-view tab as its two views on a phone, lit by viewCurrent', () => {
+	it('Tabs draws a two-view tab as its two views at every width, lit by viewCurrent', () => {
 		const items = [
 			{ href: '/a', label: 'Sundays' },
 			{
@@ -177,14 +177,21 @@ describe('ChipRow and Tabs', () => {
 		expect(body).toContain('wide-tab');
 		expect(count(body, 'phone-tab')).toBe(2);
 		expect(body).toMatch(/href="\/sh"[^>]*class="[^"]*phone-tab[^"]*on/);
-		// Three views keep the chip row (no split).
+		// Three views stand in the tab's place only while it is lit; never a chip row under the strip.
 		const three = render(Tabs, {
 			props: {
 				items: [{ ...items[1], views: [...items[1].views!, { href: '/x', label: 'X' }] }],
 				current: '/ev'
 			}
 		}).body;
-		expect(three).not.toContain('phone-tab"');
+		expect(count(three, 'phone-tab')).toBe(3);
+		const unlit = render(Tabs, {
+			props: {
+				items: [{ ...items[1], views: [...items[1].views!, { href: '/x', label: 'X' }] }, items[0]],
+				current: '/a'
+			}
+		}).body;
+		expect(unlit).not.toContain('phone-tab"');
 	});
 });
 

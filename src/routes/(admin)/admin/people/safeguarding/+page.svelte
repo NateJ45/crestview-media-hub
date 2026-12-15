@@ -6,15 +6,13 @@
 	import { enhance } from '$app/forms';
 	import {
 		Button,
-		Chip,
-		ChipRow,
 		DataTable,
+		FilterBar,
 		EmptyState,
 		Field,
 		Hidden,
 		ListRow,
 		Sheet,
-		Toolbar,
 		type Column
 	} from '#lib/components/ui/index.js';
 	import { DUE_SOON_DAYS, type DateState } from '#lib/safeguarding.js';
@@ -126,32 +124,33 @@
 		phoneFacts={3}
 	>
 		{#snippet toolbar()}
-			<Toolbar label="Filter the dates">
-				{#snippet start()}
-					<ChipRow label="Show">
-						{#each stateChips as c (c.key)}
-							<Chip
-								label={c.label}
-								count={c.count}
-								selected={show === c.key}
-								onclick={() => (show = c.key)}
-							/>
-						{/each}
-					</ChipRow>
-					{#if data.trainings.length > 1}
-						<ChipRow label="Training">
-							<Chip label="Any training" selected={which === ''} onclick={() => (which = '')} />
-							{#each data.trainings as t (t.id)}
-								<Chip
-									label={t.name}
-									selected={which === t.id}
-									onclick={() => (which = which === t.id ? '' : t.id)}
-								/>
-							{/each}
-						</ChipRow>
-					{/if}
-				{/snippet}
-			</Toolbar>
+			<FilterBar
+				label="Filter the dates"
+				filters={[
+					{
+						key: 'show',
+						label: 'Show',
+						any: `All (${data.dates.length})`,
+						value: show === 'all' ? '' : show,
+						onpick: (v) => (show = (v || 'all') as typeof show),
+						options: stateChips
+							.filter((c) => c.key !== 'all')
+							.map((c) => ({ value: c.key, label: c.label, count: c.count }))
+					},
+					...(data.trainings.length > 1
+						? [
+								{
+									key: 'training',
+									label: 'Training',
+									any: 'Any training',
+									value: which,
+									onpick: (v: string) => (which = v),
+									options: data.trainings.map((t) => ({ value: t.id, label: t.name }))
+								}
+							]
+						: [])
+				]}
+			/>
 		{/snippet}
 		{#snippet actions(d)}
 			<form method="POST" action="?/endDate" use:enhance={done(d.id)}>

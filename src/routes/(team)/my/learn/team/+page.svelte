@@ -15,7 +15,7 @@
 	import AssignBoard from '#lib/components/learning/AssignBoard.svelte';
 	import AssignGive from '#lib/components/learning/AssignGive.svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import { Button, EmptyState, Segmented, Toolbar } from '#lib/components/ui/index.js';
+	import { Button, EmptyState, Segmented, Toolbar, ViewMenu } from '#lib/components/ui/index.js';
 	import { TEAM_TRAINING } from '#lib/team.js';
 	import { viewParam } from '#lib/view-param.js';
 	import type { PageProps } from './$types';
@@ -71,12 +71,11 @@
 		/>
 	{/snippet}
 	{#snippet jobPicker()}
-		<Segmented
-			name="team-training-job"
-			legend="Job to show"
+		<ViewMenu
+			label="Job"
 			options={SHEET_TRAINING_JOBS.map((j) => ({ value: j, label: TRAINING_INFO[j].job }))}
-			bind:value={jobPick}
-			onchange={(v) => go('board', v)}
+			value={jobPick}
+			onpick={(v) => go('board', v)}
 		/>
 	{/snippet}
 

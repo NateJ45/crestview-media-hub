@@ -4,14 +4,7 @@
 	// Checklists: one toolbar (the services as counted views, then a search) over a table with
 	// one row per service and job: where it stands (live, unpublished changes or draft), its
 	// steps and who changed it last. The row opens the editor.
-	import {
-		Chip,
-		ChipRow,
-		DataTable,
-		EmptyState,
-		Field,
-		Toolbar
-	} from '#lib/components/ui/index.js';
+	import { ViewMenu, DataTable, EmptyState, Field, Toolbar } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import { fmtAgo } from '../format.js';
@@ -83,22 +76,18 @@
 
 <Toolbar tour="list-tools" label="Filter the checklists">
 	{#snippet start()}
-		<ChipRow label="Which service">
-			<Chip
-				label="All"
-				count={data.slots.length}
-				selected={view === 'all'}
-				onclick={() => (view = 'all')}
-			/>
-			{#each services as sv (sv)}
-				<Chip
-					label={serviceName(sv)}
-					count={data.slots.filter((c) => c.service === sv).length}
-					selected={view === sv}
-					onclick={() => (view = sv)}
-				/>
-			{/each}
-		</ChipRow>
+		<ViewMenu
+			options={[
+				{ value: 'all', label: 'All', count: data.slots.length },
+				...services.map((sv) => ({
+					value: sv,
+					label: serviceName(sv),
+					count: data.slots.filter((c) => c.service === sv).length
+				}))
+			]}
+			value={view}
+			onpick={(v) => (view = v as typeof view)}
+		/>
 	{/snippet}
 	{#snippet search()}
 		<Field

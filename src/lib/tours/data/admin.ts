@@ -330,9 +330,9 @@ export const adminTours: Tour[] = [
 		['/admin/training'],
 		[
 			at(
-				'training-view',
+				'sign-off',
 				'Table or board',
-				'Two ways to look at who can do what. Courses are on their own tab.'
+				'The table is for reading. Sign off a Sunday opens the board.'
 			),
 			at(
 				'training-main',

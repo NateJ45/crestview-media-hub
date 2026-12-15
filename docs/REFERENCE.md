@@ -2601,7 +2601,10 @@ One page for one service date, for every team: who is on, then (in later slices)
 
 ### Times
 
-Slice 3: not built yet.
+- Part: `src/lib/server/service-page/times.ts`; types and the time checking in `src/lib/service-times.ts`; tab `src/lib/components/service/TimesTab.svelte`. Write: the `callTime` action in `src/lib/server/service-page/times-actions.ts` (`applyCallTime`), which the route spreads beside the other actions.
+- The tab has three headings, each drawn only when it has something: **Services** (each service's start and room, earliest first; a date's own changed time wins, as everywhere), **Rehearsal** (the band's rehearsal day, time, place and run order, only with `band.read` and while the band rota is on) and **Be there by**, one row per team (AV Team, Band, Creative; the band has a row per service it is needed at). A team with no time reads "Not set yet".
+- Table `service_notes` (migration 0234): `service_id` (the rota row's id), `team` (`av`, `creative`, `worship`), `note`, `call_time`, `version`, `updated_at`, `updated_by`; primary key `(service_id, team)`. Only `src/lib/server/service-notes.ts` names it. This slice writes `call_time` (stored `HH:MM`, 24 hour; blank clears it) and never the `note` column, which belongs to Notes and files. The band's call time stays in `band_services.call_time` and is written through `setBandService`; it is never copied into `service_notes`.
+- Who may change a time: `rota.edit` for that team (AV or Creative lead, admin) or `band.manage` for the band. Anyone else, another team's leader included, gets a plain 404. The write is one guarded UPDATE on the version the form saw; a stale form changes nothing and says "That changed while you were looking."
 
 ### Notes and files
 
