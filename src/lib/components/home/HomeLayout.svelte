@@ -24,7 +24,8 @@
 		calm = '',
 		hasMid,
 		hasLead = false,
-		many = false
+		many = false,
+		more
 	}: {
 		header: Snippet;
 		answers: Snippet;
@@ -43,6 +44,8 @@
 		hasLead?: boolean;
 		/** Three or more answers waiting: on a very wide screen they take two columns of their own. */
 		many?: boolean;
+		/** The quiet cards under the dates (a row across the whole width). */
+		more?: Snippet;
 	} = $props();
 
 	// Two columns on the left only when two of the three groups are there; one group takes the width.
@@ -84,6 +87,8 @@
 			{/if}
 		</div>
 	</div>
+
+	{#if more}{@render more()}{/if}
 </div>
 
 <style>

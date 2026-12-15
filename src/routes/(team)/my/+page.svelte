@@ -5,7 +5,8 @@
 	// dates and for anything new. The next date they are on is lifted out as a lead card ("Next on").
 	// From 1024px two tracks, the page and a month with their dates; from 1280px the page splits into
 	// equal columns (answers; the lead card, then coming up and open places); from 1600px two months.
-	// Everything that used to sit here lives on its own page (docs/REFERENCE.md
+	// Under the dates, up to four quiet cards (learning, team news, this week, links), only with
+	// something to say (2026-12-15). Everything that used to sit here lives on its own page (docs/REFERENCE.md
 	// "Home"): the next-Sunday ticket and the day's tools on This Sunday, learning in the Academy,
 	// news and the rest in For you, help on /my/help. The logic is `src/lib/home/my-home.ts`.
 	import { invalidate } from '$app/navigation';
@@ -15,6 +16,7 @@
 	import HomeLayout from '#lib/components/home/HomeLayout.svelte';
 	import MonthCalendar from '#lib/components/home/MonthCalendar.svelte';
 	import NextDate from '#lib/components/home/NextDate.svelte';
+	import QuietCards from '#lib/components/home/QuietCards.svelte';
 	import OpenPlaces from '#lib/components/home/OpenPlaces.svelte';
 	import {
 		answerCards,
@@ -103,6 +105,9 @@
 	{/snippet}
 	{#snippet answers()}
 		<AnswerCards {cards} {oncant} wide={cards.length > 1 && !hasMid} />
+	{/snippet}
+	{#snippet more()}
+		<QuietCards cards={data.more} />
 	{/snippet}
 	{#snippet lead()}
 		{#if leadRow}<NextDate row={leadRow} oncant={oncantLead} />{/if}

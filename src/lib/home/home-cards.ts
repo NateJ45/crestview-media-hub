@@ -1,0 +1,121 @@
+// The quiet cards under the dates on home (owner, 2026-12-15, after the calmer hub step 2: "could
+// home have cards about anything else that's good for volunteers?"). At most four, each one thing
+// with one link, each drawn only when it has something real to say. Pure: the loader reads what
+// already exists (`server/home-cards.ts`) and this picks and words it (spec `home-cards.spec.ts`).
+// No badges, levels or moments (they stay on Learn), nothing about another person.
+
+export interface HomeCard {
+	id: 'learn' | 'news' | 'week' | 'links';
+	/** The small grey caps label. */
+	label: string;
+	/** One line, the thing itself (empty on the plain-links card). */
+	title: string;
+	/** The grey line under it. */
+	meta: string;
+	/** The one link and its word. */
+	href: string;
+	action: string;
+	/** "This week" holds up to two lines, each its own link. */
+	lines?: { text: string; meta: string; href: string }[];
+	/** Quick links: plain rows. */
+	links?: { label: string; href: string }[];
+}
+
+export interface HomeCardsInput {
+	/** The next step of a job path the person is on (`nextLearningStep`), or null. */
+	step: { title: string; label: string; job: string; done: number; total: number } | null;
+	/** Learning a leader gave them, open ones only, in the order the loader read them. */
+	assigned: { title: string; detail: string; dueWords: string; href: string; due: string }[];
+	/** The newest unread team news (null when everything is read or there is none). */
+	news: { slug: string; title: string; by: string; publishedAt: string } | null;
+	/** Their own open to-dos, soonest first. */
+	todos: { id: string; title: string; due: string | null }[];
+	/** Plain rows for the links card, already cut to what the person may open. */
+	links: { label: string; href: string }[];
+	today: string;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "3 Dec" from a date or a timestamp. */
+export function shortDay(iso: string): string {
+	const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+	if (!m) return '';
+	return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]}`;
+}
+
+/** "Due 20 Dec", "Due today", "Overdue" or "". */
+export function dueWords(due: string | null, today: string): string {
+	if (!due) return '';
+	if (due < today) return 'Overdue';
+	if (due === today) return 'Due today';
+	return `Due ${shortDay(due)}`;
+}
+
+/** The cards to draw, in order. Quick links only when the other three leave the area thin. */
+export function homeCards(i: HomeCardsInput): HomeCard[] {
+	const out: HomeCard[] = [];
+
+	// Keep learning: assigned learning that is due takes the card, else the next step of their path.
+	const due = [...i.assigned].sort((a, b) => a.due.localeCompare(b.due))[0];
+	if (due) {
+		out.push({
+			id: 'learn',
+			label: 'Keep learning',
+			title: due.title,
+			meta: [due.detail, due.dueWords].filter(Boolean).join(', ') || 'Given to you by a leader',
+			href: due.href,
+			action: 'Continue'
+		});
+	} else if (i.step) {
+		out.push({
+			id: 'learn',
+			label: 'Keep learning',
+			title: i.step.title,
+			meta: `Next in your ${i.step.label} path${i.step.total ? `, ${i.step.done} of ${i.step.total}` : ''}`,
+			href: `/my/learn/paths?job=${encodeURIComponent(i.step.job)}`,
+			action: 'Continue'
+		});
+	}
+
+	if (i.news) {
+		out.push({
+			id: 'news',
+			label: 'Team news',
+			title: i.news.title,
+			meta: [i.news.by, shortDay(i.news.publishedAt)].filter(Boolean).join(', '),
+			href: `/my/news/${encodeURIComponent(i.news.slug)}`,
+			action: 'Read'
+		});
+	}
+
+	const mine = i.todos.slice(0, 2);
+	if (mine.length) {
+		out.push({
+			id: 'week',
+			label: 'This week on the team',
+			title: '',
+			meta: '',
+			href: '/my/todos',
+			action: 'All to-dos',
+			lines: mine.map((t) => ({
+				text: t.title,
+				meta: dueWords(t.due, i.today) || 'To-do for you',
+				href: '/my/todos'
+			}))
+		});
+	}
+
+	if (out.length < 3 && i.links.length) {
+		out.push({
+			id: 'links',
+			label: 'Quick links',
+			title: '',
+			meta: '',
+			href: i.links[0].href,
+			action: '',
+			links: i.links.slice(0, 4)
+		});
+	}
+	return out;
+}

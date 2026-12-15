@@ -256,7 +256,7 @@ All nine are settled. The questions as they were put are kept in the next sectio
    place on the new page.
 3. **Light, silent chrome** on everyday pages. The dark console look stays for the live run, the
    booth screens and the cue grid.
-4. **Teams are merged from the start** on home and the service page. The team switch survives
+4. (Changed 2026-12-15 by the owner: home may also hold up to four quiet volunteer cards under the dates, learning, team news, this week and quick links; see DESIGN.md "Home, the calm page".) **Teams are merged from the start** on home and the service page. The team switch survives
    only as tabs on Team.
 5. **Lead becomes "Needs you" only.** Leader tools are rows on Team and buttons on the service
    page.
