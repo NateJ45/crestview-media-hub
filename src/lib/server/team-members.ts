@@ -4,6 +4,8 @@
 // membership is also derived (src/lib/teams.ts `teamsFor`); a stored row only adds to it.
 // Everything that runs on every request (teamInputsFor) never throws.
 import type { Person, Service, Slots } from '#lib/rota-types.js';
+import { partSeats } from '#lib/slots.js';
+import { seatWhere } from './av-seats-sql.js';
 import { SLOT_COLUMNS, SLOT_KEYS } from '#lib/rota-types.js';
 import {
 	isTeamId,
@@ -235,10 +237,11 @@ type TeamInputs = Pick<TeamsInput, 'stored' | 'training' | 'services'> & {
 	bandRota: boolean;
 };
 
-const SLOT_MATCH = [
-	...SLOT_KEYS.map((k) => `lower(trim(${SLOT_COLUMNS[k]})) = ?1`),
-	`EXISTS (SELECT 1 FROM json_each(services.seats) WHERE lower(trim(value)) = ?1)`
-].join(' OR ');
+const slotMatch = () =>
+	[
+		...SLOT_KEYS.map((k) => `lower(trim(${SLOT_COLUMNS[k]})) = ?1`),
+		seatWhere('lower(trim(value)) = ?1')
+	].join(' OR ');
 
 /**
  * What `teamsFor` needs for one person: their stored rows, their Training row and the
@@ -287,7 +290,7 @@ export async function teamInputsFor(
 				? db
 						.prepare(
 							`SELECT date, ${SLOT_KEYS.map((k) => SLOT_COLUMNS[k]).join(', ')}, seats FROM services
-							 WHERE date >= ?2 AND (${SLOT_MATCH})`
+							 WHERE date >= ?2 AND (${slotMatch()})`
 						)
 						.bind(rota, derivedSince(today))
 						.all<Record<string, string | null>>()
@@ -314,7 +317,7 @@ export async function teamInputsFor(
 			services: (services?.results ?? []).map((r) => ({
 				date: String(r.date),
 				slots: {
-					...(JSON.parse(r.seats || '{}') as Record<string, string>),
+					...partSeats(Object.entries(JSON.parse(r.seats || '{}') as Record<string, string>)).slots,
 					...Object.fromEntries(SLOT_KEYS.map((k) => [k, r[SLOT_COLUMNS[k]] ?? '']))
 				} as Slots
 			})) satisfies Pick<Service, 'date' | 'slots'>[]

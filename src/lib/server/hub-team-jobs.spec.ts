@@ -192,8 +192,9 @@ describe('nobody else’s', () => {
 	});
 });
 
-describe('a job with no seats yet', () => {
-	it('is refused on a date, a service type, an added service and a special', async () => {
+describe('what its jobs are not on yet', () => {
+	// One place on one date is the team's own leader's to add (hub-team-seats.spec.ts).
+	it('is refused as a usual number on a service type, an added service and a special', async () => {
 		await post('xyz', 'job', { team: 'xyz', op: 'add', name: 'Door', arrive: '15' });
 		const { key } = await named('xyz', 'Door');
 		const seats = () =>
@@ -201,7 +202,6 @@ describe('a job with no seats yet', () => {
 		const was = await seats();
 		const by = 'Sam';
 		const tries = [
-			{ action: 'addSeat', by, id: '2026-11-22', part: 'trad', job: key },
 			{
 				action: 'setTypeJobs',
 				by,

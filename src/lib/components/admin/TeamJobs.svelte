@@ -281,6 +281,11 @@
 								No longer used ({retired(team).length})
 							</Button>
 						{/if}
+						{#if added.some((t) => t.team === team) && inUse(team).length}
+							<Button href="/admin/setup/places" variant="quiet" size="sm" icon="calendar">
+								Who's on
+							</Button>
+						{/if}
 					</div>
 					{#if shown[team]}
 						<ul class="ui-list" transition:expand>
@@ -406,7 +411,8 @@
 				<div class="stop" transition:expand>
 					<p>
 						{#if added.some((t) => t.team === draft.team)}
-							{draft.was} leaves your team's list and the event pickers. Past events keep it.
+							From tomorrow {draft.was} leaves your team's list, its coming dates and the event pickers.
+							Past dates keep it.
 						{:else}
 							From tomorrow {draft.was} leaves every Sunday and special on the rota, the pickers, open
 							places, emails, the public pages and the Academy's paths. Past dates keep it as it was.

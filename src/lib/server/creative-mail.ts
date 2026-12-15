@@ -25,7 +25,7 @@ import { isBareEmail } from '#lib/contact-link.js';
 import { churchTime, isQuiet } from '#lib/push-rules.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import type { Person, SlotKey, Slots } from '#lib/rota-types.js';
-import { allSlots } from '#lib/slots.js';
+import { allSlots, isTeamSeat } from '#lib/slots.js';
 import { slotTeam } from '#lib/rota-teams.js';
 import { addDays, listPeople, servicesInRange } from './db.js';
 import { creativeCover } from './email-preview-data.js';
@@ -502,16 +502,18 @@ export async function creativeAlerts(
 			.all<{ id: number; person: string; kind: string }>()
 	]);
 	return [
-		...cant.results.map((d) => {
-			const job = SLOT_INFO[d.slot].job;
-			return {
-				kind: 'cant' as const,
-				ref: d.id,
-				subject: `Cover needed: ${job}, ${monthDay(d.date)}`,
-				text: `${firstName(d.person)} can't make ${job} on ${monthDay(d.date)}.`,
-				path: SCHEDULE
-			};
-		}),
+		...cant.results
+			.filter((d) => !isTeamSeat(d.slot))
+			.map((d) => {
+				const job = SLOT_INFO[d.slot].job;
+				return {
+					kind: 'cant' as const,
+					ref: d.id,
+					subject: `Cover needed: ${job}, ${monthDay(d.date)}`,
+					text: `${firstName(d.person)} can't make ${job} on ${monthDay(d.date)}.`,
+					path: SCHEDULE
+				};
+			}),
 		...faults.results.map((f) => ({
 			kind: 'fault' as const,
 			ref: f.id,

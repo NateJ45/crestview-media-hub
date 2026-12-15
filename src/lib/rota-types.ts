@@ -109,6 +109,13 @@ export interface Service {
 	placeOther?: string;
 	note: string;
 	slots: Slots;
+	/**
+	 * The places of a team added in the hub, never in `slots`: everything that reads `slots` is
+	 * about AV and Creative. An ordinary read of the rota leaves it out, so it cannot reach a page
+	 * by accident: `withTeamSeats` (db.ts) adds it, and `teamSeats` and `everySeat` (slots.ts)
+	 * read it. Absent when the row has none.
+	 */
+	teamSlots?: Partial<Record<SlotKey, string>>;
 	away: string[];
 	standby: string;
 	learning: string;

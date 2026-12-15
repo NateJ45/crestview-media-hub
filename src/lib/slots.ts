@@ -28,7 +28,7 @@ import {
 	type Slots
 } from './rota-types.js';
 import type { ServiceName } from './team.js';
-import { deskOf } from './team-pick.js';
+import { isDesk, seatTeamOf, type SeatTeam } from './team-pick.js';
 
 /** Which service a seat belongs to (a service type's key); `day` is one person for the whole date. */
 export type SeatPart = ServiceKey | 'day';
@@ -85,14 +85,27 @@ export const isSlotKey = (v: unknown): v is SlotKey => typeof v === 'string' && 
 export const isExtraSlot = (k: string): boolean => !isFixed(k) && !!parseSlot(k);
 
 /**
- * The desk whose job a seat is. A key that is no seat, or a job the catalogue does not hold (an
- * old key in past data), has always read as AV's. A job on a team that is no team is refused.
+ * The team whose job a seat is. A key that is no seat has always read as AV's. A seat of a team
+ * added in the hub answers with that team's key, which is neither desk. A job the catalogue does not
+ * hold is nobody's (`NO_TEAM`), never AV's: jobs are retired, not deleted, so it means the
+ * catalogue was not read, and the job may be another team's. Left out beats told to the wrong people.
  */
-export function slotTeam(key: string): 'av' | 'creative' {
+export function slotTeam(key: string): SeatTeam {
 	const s = parseSlot(key);
-	const team = s ? jobRecord(s.job)?.team : undefined;
-	return team === undefined ? 'av' : deskOf(team);
+	if (!s) return 'av';
+	const team = jobRecord(s.job)?.team;
+	return team === undefined ? NO_TEAM : seatTeamOf(team);
 }
+
+/** Not a key a team can have (`TEAM_KEY`, team-pick.ts), so no leader's access matches it. */
+export const NO_TEAM = '?';
+
+/**
+ * A seat of a team added in the hub. No list below holds one: `allSlots`, `extraSlots`,
+ * `slotsHeld` and the rest are AV's and Creative's, as every reader of them expects. A row keeps
+ * these apart (`teamSlots`), and only `teamSeats` and `everySeat` read them.
+ */
+export const isTeamSeat = (key: string): boolean => !isDesk(slotTeam(key));
 
 /** The job key a seat is trained against. */
 export const trainingJobOf = (key: string): string => parseSlot(key)?.job ?? key;
@@ -137,12 +150,14 @@ export function bySlot(a: string, b: string): number {
 
 type SlotsLike = Partial<Record<SlotKey, string>> | Slots;
 
-/** The extra seats a row has (not one marked not needed), in order. */
-export function extraSlots(slots: SlotsLike): SlotKey[] {
-	return (Object.keys(slots) as SlotKey[])
+const shownExtras = (slots: SlotsLike): SlotKey[] =>
+	(Object.keys(slots) as SlotKey[])
 		.filter((k) => isExtraSlot(k) && (slots as Record<string, string>)[k] !== NOT_NEEDED)
 		.sort(bySlot);
-}
+
+/** The extra AV and Creative seats a row has (not one marked not needed), in order. */
+export const extraSlots = (slots: SlotsLike): SlotKey[] =>
+	shownExtras(slots).filter((k) => !isTeamSeat(k));
 
 /** Whether a seat's job has been retired (an unknown job never has). */
 const retiredSeat = (key: string): boolean => {
@@ -165,12 +180,41 @@ export function serviceSlots(slots: SlotsLike): SlotKey[] {
 	);
 }
 
-/** Every seat of a row, Photo and Video included. */
+/** Every AV and Creative seat of a row, Photo and Video included. */
 export function allSlots(slots: SlotsLike): SlotKey[] {
 	return [
 		...[...SERVICE_SLOT_KEYS, ...CREATIVE_SLOT_KEYS].filter((k) => oldSeatShown(slots, k)),
 		...extraSlots(slots)
 	].sort(bySlot);
+}
+
+/** A row with the places of the teams added in the hub beside its own (`Service.teamSlots`). */
+export interface WithTeamSeats {
+	slots: SlotsLike;
+	teamSlots?: SlotsLike;
+}
+
+/** The seats a row has of the teams added in the hub, or of one of them. */
+export const teamSeats = (row: Pick<WithTeamSeats, 'teamSlots'>, team?: string): SlotKey[] =>
+	shownExtras(row.teamSlots ?? {}).filter((k) => !team || slotTeam(k) === team);
+
+/** Every seat of a row whichever team's: for the few places that show or count them all. */
+export const everySeat = (row: WithTeamSeats): SlotKey[] =>
+	[...allSlots(row.slots), ...teamSeats(row)].sort(bySlot);
+
+/** Who is in a seat, whichever team's. */
+export const personIn = (row: WithTeamSeats, key: SlotKey): string | undefined =>
+	(row.slots as Record<string, string>)[key] ?? (row.teamSlots as Record<string, string>)?.[key];
+
+/** Seats as the tables hold them, parted into a row's own and the added teams'. */
+export function partSeats(seats: Iterable<readonly [string, string]>): {
+	slots: Record<string, string>;
+	teamSlots?: Record<string, string>;
+} {
+	const slots: Record<string, string> = {};
+	const team: Record<string, string> = {};
+	for (const [k, who] of seats) (isTeamSeat(k) ? team : slots)[k] = who;
+	return Object.keys(team).length ? { slots, teamSlots: team } : { slots };
 }
 
 /** The columns a board of several rows needs: the old six, then any extra seat one of them has. */
@@ -189,21 +233,20 @@ export function boardSlots(rows: readonly { slots: SlotsLike }[]): SlotKey[] {
  * Dates up to the retiring keep the job as it was.
  */
 export function hideRetiredSeats(
-	rows: readonly { date: string; slots: SlotsLike }[],
+	rows: readonly ({ date: string } & WithTeamSeats)[],
 	jobs: readonly Job[]
 ): number {
 	const gone = jobs.filter((j) => j.retired);
 	if (!gone.length) return 0;
 	let hidden = 0;
-	for (const r of rows) {
-		const slots = r.slots as Record<string, string | undefined>;
-		for (const k of Object.keys(slots)) {
-			const s = parseSlot(k);
-			if (!s || slots[k] === NOT_NEEDED || jobOn(s.job, r.date, gone)) continue;
-			slots[k] = NOT_NEEDED;
-			hidden++;
-		}
-	}
+	for (const r of rows)
+		for (const slots of [r.slots, r.teamSlots ?? {}] as Record<string, string | undefined>[])
+			for (const k of Object.keys(slots)) {
+				const s = parseSlot(k);
+				if (!s || slots[k] === NOT_NEEDED || jobOn(s.job, r.date, gone)) continue;
+				slots[k] = NOT_NEEDED;
+				hidden++;
+			}
 	return hidden;
 }
 

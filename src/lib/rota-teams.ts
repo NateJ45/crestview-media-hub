@@ -3,8 +3,8 @@
 // Schedule L:M and Training G:H, and the Creative rota is Roster S. Every write on a Leaders desk
 // asks these first, so a desk writes only its own team's cells.
 import { jobNamed, jobRecord } from '#lib/catalog.js';
-import { slotTeam as seatTeam } from '#lib/slots.js';
-import { byDesk, deskOf } from '#lib/team-pick.js';
+import { NO_TEAM, slotTeam as seatTeam } from '#lib/slots.js';
+import { byDesk, isDesk, seatTeamOf, type SeatTeam } from '#lib/team-pick.js';
 import { isCreativeSlot, type Person, type SlotKey, type Training } from '#lib/rota-types.js';
 import type { TrainingJob } from '#lib/admin-info.js';
 import type { LeaderTeam } from '#lib/capabilities.js';
@@ -12,22 +12,25 @@ import type { LeaderTeam } from '#lib/capabilities.js';
 /** The Creative team's training jobs (the Sheet's Training G:H when it has them). */
 export const CREATIVE_TRAINING_JOBS = ['photo', 'video'] as const satisfies readonly TrainingJob[];
 
-/** The team whose desk owns this seat: its job's team in the catalogue. */
-export function slotTeam(slot: string): LeaderTeam {
+/** The team that owns this seat: its job's team in the catalogue (a hub-added team's own key). */
+export function slotTeam(slot: string): SeatTeam {
 	return seatTeam(slot);
 }
 
 /** The team whose leaders sign off this training job. */
-export function jobTeam(job: string): LeaderTeam {
-	// A job the catalogue does not hold (an old key in past data) has always read as AV's.
+export function jobTeam(job: string): SeatTeam {
+	// A job the catalogue does not hold is nobody's, never AV's (`slotTeam` in slots.ts says why).
 	const team = jobRecord(job)?.team;
-	return team === undefined ? 'av' : deskOf(team);
+	return team === undefined ? NO_TEAM : seatTeamOf(team);
 }
 
 /** The team a job's words belong to ("Photos", "Video" are Creative), for rows that carry only words. */
-export function jobWordTeam(words: string): LeaderTeam {
+export function jobWordTeam(words: string): SeatTeam {
 	const key = jobNamed(words) ?? words.trim().toLowerCase();
-	return /^(photo|photos|video)$/.test(key) ? 'creative' : jobTeam(key);
+	if (/^(photo|photos|video)$/.test(key)) return 'creative';
+	const team = jobTeam(key);
+	// Free words ("Standby") read as AV's. An added job's key is no word: it stays nobody's.
+	return team === NO_TEAM && !/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(key) ? 'av' : team;
 }
 
 /**
@@ -35,8 +38,9 @@ export function jobWordTeam(words: string): LeaderTeam {
  * 1.10). A person may be on both. Never use one for the other: a Creative-only person is never
  * offered an AV job, and an AV person is never offered Photo or Video unless they are on Roster S.
  */
-export function onTeamRota(p: Pick<Person, 'status' | 'creativeRota'>, team: LeaderTeam): boolean {
-	return byDesk(team, { av: p.status === 'On rota', creative: !!p.creativeRota });
+export function onTeamRota(p: Pick<Person, 'status' | 'creativeRota'>, team: SeatTeam): boolean {
+	// A team added in the hub keeps its people in Roles, not on the Roster: never on either rota.
+	return isDesk(team) && byDesk(team, { av: p.status === 'On rota', creative: !!p.creativeRota });
 }
 
 /** On the rota for this slot's team. */

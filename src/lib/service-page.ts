@@ -4,6 +4,7 @@
 // ordering rules, so each can be tested without a database. Nothing here reads a table.
 import type { OrderEditorData } from './service-order-edit.js';
 import type { ServiceName } from '#lib/team.js';
+import { addedJobTeams } from '#lib/team-reach.js';
 import type { YourPart } from './your-part.js';
 import type { OrderPageData } from '#lib/server/team-order.js';
 import type { LeadPart } from '#lib/service-lead.js';
@@ -29,6 +30,11 @@ export const PAGE_TEAMS = [
 ] as const;
 export type PageTeam = (typeof PAGE_TEAMS)[number]['id'];
 export const PAGE_TEAM_IDS: readonly PageTeam[] = PAGE_TEAMS.map((t) => t.id);
+/**
+ * Whose a team card is: one of the three, or the key of a team added in the hub, which has a card
+ * only where it has a place (docs/TEAMS-AS-DATA-AUDIT.md slice 6).
+ */
+export type CardTeam = PageTeam | (string & {});
 export const teamLabel = (t: PageTeam): string => PAGE_TEAMS.find((x) => x.id === t)!.label;
 
 /** Where "back to Schedule" goes: Many weeks (slice 10). */
@@ -85,7 +91,7 @@ export interface PersonSeat {
 }
 
 export interface TeamCard {
-	team: PageTeam;
+	team: CardTeam;
 	label: string;
 	seats: PersonSeat[];
 	/** Places counted: every seat but an open optional one. */
@@ -280,9 +286,15 @@ export function foldedWords(b: Pick<ServiceBlock, 'cards'>): string {
 	return b.cards.map((c) => `${c.label} ${ofWords(c.filled, c.total)}`).join(', ');
 }
 
-/** Your teams first, the others after, each group in the fixed order AV, Band, Creative. */
-export function orderCards<T extends { team: PageTeam; yours: boolean }>(cards: readonly T[]): T[] {
-	const rank = (t: PageTeam) => PAGE_TEAM_IDS.indexOf(t);
+/**
+ * Your teams first, the others after, each group in the fixed order AV, Band, Creative, then any
+ * team added in the hub in the order given.
+ */
+export function orderCards<T extends { team: CardTeam; yours: boolean }>(cards: readonly T[]): T[] {
+	const rank = (t: CardTeam) => {
+		const at = (PAGE_TEAM_IDS as readonly string[]).indexOf(t);
+		return at < 0 ? PAGE_TEAM_IDS.length : at;
+	};
 	return [...cards].sort(
 		(a, b) => Number(b.yours) - Number(a.yours) || rank(a.team) - rank(b.team)
 	);
@@ -292,8 +304,10 @@ export function orderCards<T extends { team: PageTeam; yours: boolean }>(cards: 
  * The teams that are the viewer's own, from their roles and the seats they hold that day. The
  * pastor and anyone on no team have none: every card starts folded on a phone.
  */
-export function yourTeams(roles: readonly string[], held: Iterable<PageTeam>): Set<PageTeam> {
-	const out = new Set<PageTeam>(held);
+export function yourTeams(roles: readonly string[], held: Iterable<CardTeam>): Set<CardTeam> {
+	const out = new Set<CardTeam>(held);
+	for (const t of addedJobTeams())
+		if (roles.includes(`${t}:member`) || roles.includes(`${t}:lead`)) out.add(t);
 	for (const r of roles) {
 		if (r === 'volunteer' || r === 'coordinator' || r === 'admin' || r === 'av:member')
 			out.add('av');

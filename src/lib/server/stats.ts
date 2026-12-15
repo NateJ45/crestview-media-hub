@@ -16,7 +16,7 @@ import {
 	trainStats,
 	weekStats
 } from './admin-data.js';
-import { confirmationsFor, dayConfirmation } from './confirmations.js';
+import { confirmationsFor, dayConfirmation, TEAM_PART } from './confirmations.js';
 import { arrivalBoard } from './arrivals.js';
 import { addDays, listPeople, listTraining, servicesInRange, todayIso } from './db.js';
 
@@ -181,7 +181,9 @@ async function confirmedToday(
 	today: string
 ): Promise<{ app: number; link: number }> {
 	const { results } = await db
-		.prepare(`SELECT via, at FROM confirmations WHERE at >= ?`)
+		.prepare(
+			`SELECT via, at FROM confirmations WHERE at >= ? AND service_id NOT LIKE '%${TEAM_PART}'`
+		)
 		.bind(`${addDays(today, -1)}T00:00:00.000Z`)
 		.all<{ via: string; at: string }>();
 	const out = { app: 0, link: 0 };

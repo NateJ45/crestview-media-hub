@@ -1,0 +1,3280 @@
+# 2026-12-06 av
+{
+	"people": {
+		"services": [
+			{
+				"rowId": "2026-12-06",
+				"id": "2026-12-06:Contemporary",
+				"title": "Contemporary",
+				"time": "9:00 am",
+				"room": "Middle Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "contSound",
+								"job": "Sound",
+								"name": "Lee",
+								"mark": "wait",
+								"you": true,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "contPro",
+								"job": "ProPresenter",
+								"name": "Alex",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 2,
+						"yes": 0,
+						"yours": true
+					},
+					{
+						"team": "band",
+						"label": "Band",
+						"seats": [
+							{
+								"key": "band:#1",
+								"job": "Worship leader",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#2",
+								"job": "Lead vocal",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#3",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#4",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#5",
+								"job": "Piano/Keys",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#6",
+								"job": "Acoustic guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#7",
+								"job": "Electric guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": true
+							},
+							{
+								"key": "band:#8",
+								"job": "Bass",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#9",
+								"job": "Drums",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							}
+						],
+						"total": 8,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "Taylor",
+								"mark": "wait",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 1,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 12,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			},
+			{
+				"rowId": "2026-12-06",
+				"id": "2026-12-06:Traditional",
+				"title": "Traditional",
+				"time": "11:00 am",
+				"room": "Main Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Robin",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Morgan",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							},
+							{
+								"key": "tradCamera",
+								"job": "Camera",
+								"name": "Riley",
+								"mark": "wait",
+								"you": false,
+								"tone": "cam",
+								"optional": false
+							}
+						],
+						"total": 4,
+						"filled": 3,
+						"yes": 0,
+						"yours": true
+					}
+				],
+				"total": 4,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			}
+		],
+		"events": [],
+		"standby": "",
+		"learning": "Alex",
+		"away": null
+	},
+	"you": [
+		{
+			"job": "Sound",
+			"service": "Contemporary",
+			"time": "9:00 am",
+			"answer": "wait",
+			"tone": "sound"
+		}
+	]
+}
+# 2026-12-06 creative
+{
+	"people": {
+		"services": [
+			{
+				"rowId": "2026-12-06",
+				"id": "2026-12-06:Contemporary",
+				"title": "Contemporary",
+				"time": "9:00 am",
+				"room": "Middle Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "Taylor",
+								"mark": "wait",
+								"you": true,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 1,
+						"yes": 0,
+						"yours": true
+					},
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "contSound",
+								"job": "Sound",
+								"name": "Lee",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "contPro",
+								"job": "ProPresenter",
+								"name": "Alex",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 2,
+						"yes": 0,
+						"yours": false
+					},
+					{
+						"team": "band",
+						"label": "Band",
+						"seats": [
+							{
+								"key": "band:#1",
+								"job": "Worship leader",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#2",
+								"job": "Lead vocal",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#3",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#4",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#5",
+								"job": "Piano/Keys",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#6",
+								"job": "Acoustic guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#7",
+								"job": "Electric guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": true
+							},
+							{
+								"key": "band:#8",
+								"job": "Bass",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#9",
+								"job": "Drums",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							}
+						],
+						"total": 8,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 12,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			},
+			{
+				"rowId": "2026-12-06",
+				"id": "2026-12-06:Traditional",
+				"title": "Traditional",
+				"time": "11:00 am",
+				"room": "Main Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Robin",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Morgan",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							},
+							{
+								"key": "tradCamera",
+								"job": "Camera",
+								"name": "Riley",
+								"mark": "wait",
+								"you": false,
+								"tone": "cam",
+								"optional": false
+							}
+						],
+						"total": 4,
+						"filled": 3,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 4,
+				"filled": 3,
+				"yes": 0,
+				"mine": false,
+				"folded": false
+			}
+		],
+		"events": [],
+		"standby": "",
+		"learning": "",
+		"away": null
+	},
+	"you": [
+		{
+			"job": "Video",
+			"service": "Contemporary",
+			"time": "9:00 am",
+			"answer": "wait",
+			"tone": "video"
+		}
+	]
+}
+# 2026-12-06 band
+{
+	"people": {
+		"services": [
+			{
+				"rowId": "2026-12-06",
+				"id": "2026-12-06:Contemporary",
+				"title": "Contemporary",
+				"time": "9:00 am",
+				"room": "Middle Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "band",
+						"label": "Band",
+						"seats": [
+							{
+								"key": "band:#1",
+								"job": "Worship leader",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#2",
+								"job": "Lead vocal",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#3",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#4",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#5",
+								"job": "Piano/Keys",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#6",
+								"job": "Acoustic guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#7",
+								"job": "Electric guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": true
+							},
+							{
+								"key": "band:#8",
+								"job": "Bass",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#9",
+								"job": "Drums",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							}
+						],
+						"total": 8,
+						"filled": 0,
+						"yes": 0,
+						"yours": true
+					},
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "contSound",
+								"job": "Sound",
+								"name": "Lee",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "contPro",
+								"job": "ProPresenter",
+								"name": "Alex",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 2,
+						"yes": 0,
+						"yours": false
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "Taylor",
+								"mark": "wait",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 1,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 12,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			},
+			{
+				"rowId": "2026-12-06",
+				"id": "2026-12-06:Traditional",
+				"title": "Traditional",
+				"time": "11:00 am",
+				"room": "Main Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Robin",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Morgan",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							},
+							{
+								"key": "tradCamera",
+								"job": "Camera",
+								"name": "Riley",
+								"mark": "wait",
+								"you": false,
+								"tone": "cam",
+								"optional": false
+							}
+						],
+						"total": 4,
+						"filled": 3,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 4,
+				"filled": 3,
+				"yes": 0,
+				"mine": false,
+				"folded": false
+			}
+		],
+		"events": [],
+		"standby": "",
+		"learning": "",
+		"away": null
+	},
+	"you": []
+}
+# 2026-12-06 admin
+{
+	"people": {
+		"services": [
+			{
+				"rowId": "2026-12-06",
+				"id": "2026-12-06:Contemporary",
+				"title": "Contemporary",
+				"time": "9:00 am",
+				"room": "Middle Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "contSound",
+								"job": "Sound",
+								"name": "Lee",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "contPro",
+								"job": "ProPresenter",
+								"name": "Alex",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 2,
+						"yes": 0,
+						"yours": true
+					},
+					{
+						"team": "band",
+						"label": "Band",
+						"seats": [
+							{
+								"key": "band:#1",
+								"job": "Worship leader",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#2",
+								"job": "Lead vocal",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#3",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#4",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#5",
+								"job": "Piano/Keys",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#6",
+								"job": "Acoustic guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#7",
+								"job": "Electric guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": true
+							},
+							{
+								"key": "band:#8",
+								"job": "Bass",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#9",
+								"job": "Drums",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							}
+						],
+						"total": 8,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "Taylor",
+								"mark": "wait",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 1,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 12,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			},
+			{
+				"rowId": "2026-12-06",
+				"id": "2026-12-06:Traditional",
+				"title": "Traditional",
+				"time": "11:00 am",
+				"room": "Main Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Robin",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Morgan",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							},
+							{
+								"key": "tradCamera",
+								"job": "Camera",
+								"name": "Riley",
+								"mark": "wait",
+								"you": false,
+								"tone": "cam",
+								"optional": false
+							}
+						],
+						"total": 4,
+						"filled": 3,
+						"yes": 0,
+						"yours": true
+					}
+				],
+				"total": 4,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			}
+		],
+		"events": [],
+		"standby": "",
+		"learning": "Alex",
+		"away": {
+			"count": 1,
+			"names": [
+				"Sam"
+			]
+		}
+	},
+	"you": []
+}
+# 2026-12-06 pastor
+{
+	"people": {
+		"services": [
+			{
+				"rowId": "2026-12-06",
+				"id": "2026-12-06:Contemporary",
+				"title": "Contemporary",
+				"time": "9:00 am",
+				"room": "Middle Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "contSound",
+								"job": "Sound",
+								"name": "Lee",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "contPro",
+								"job": "ProPresenter",
+								"name": "Alex",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 2,
+						"yes": 0,
+						"yours": false
+					},
+					{
+						"team": "band",
+						"label": "Band",
+						"seats": [
+							{
+								"key": "band:#1",
+								"job": "Worship leader",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#2",
+								"job": "Lead vocal",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#3",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#4",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#5",
+								"job": "Piano/Keys",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#6",
+								"job": "Acoustic guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#7",
+								"job": "Electric guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": true
+							},
+							{
+								"key": "band:#8",
+								"job": "Bass",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#9",
+								"job": "Drums",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							}
+						],
+						"total": 8,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "Taylor",
+								"mark": "wait",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 1,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 12,
+				"filled": 3,
+				"yes": 0,
+				"mine": false,
+				"folded": false
+			},
+			{
+				"rowId": "2026-12-06",
+				"id": "2026-12-06:Traditional",
+				"title": "Traditional",
+				"time": "11:00 am",
+				"room": "Main Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Robin",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Morgan",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							},
+							{
+								"key": "tradCamera",
+								"job": "Camera",
+								"name": "Riley",
+								"mark": "wait",
+								"you": false,
+								"tone": "cam",
+								"optional": false
+							}
+						],
+						"total": 4,
+						"filled": 3,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 4,
+				"filled": 3,
+				"yes": 0,
+				"mine": false,
+				"folded": false
+			}
+		],
+		"events": [],
+		"standby": "",
+		"learning": "Alex",
+		"away": {
+			"count": 1,
+			"names": [
+				"Sam"
+			]
+		}
+	},
+	"you": []
+}
+# 2026-12-13 av
+{
+	"people": {
+		"services": [
+			{
+				"rowId": "2026-12-13",
+				"id": "2026-12-13:Contemporary",
+				"title": "Contemporary",
+				"time": "9:00 am",
+				"room": "Middle Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "contSound",
+								"job": "Sound",
+								"name": "Robin",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "contPro",
+								"job": "ProPresenter",
+								"name": "Casey",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 2,
+						"yes": 0,
+						"yours": true
+					},
+					{
+						"team": "band",
+						"label": "Band",
+						"seats": [
+							{
+								"key": "band:#1",
+								"job": "Worship leader",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#2",
+								"job": "Lead vocal",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#3",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#4",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#5",
+								"job": "Piano/Keys",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#6",
+								"job": "Acoustic guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#7",
+								"job": "Electric guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": true
+							},
+							{
+								"key": "band:#8",
+								"job": "Bass",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#9",
+								"job": "Drums",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							}
+						],
+						"total": 8,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "Morgan",
+								"mark": "wait",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 1,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 12,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			},
+			{
+				"rowId": "2026-12-13",
+				"id": "2026-12-13:Traditional",
+				"title": "Traditional",
+				"time": "11:00 am",
+				"room": "Main Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Alex",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Lee",
+								"mark": "wait",
+								"you": true,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "Taylor",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 3,
+						"filled": 3,
+						"yes": 0,
+						"yours": true
+					}
+				],
+				"total": 3,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			}
+		],
+		"events": [],
+		"standby": "",
+		"learning": "",
+		"away": null
+	},
+	"you": [
+		{
+			"job": "Sound",
+			"service": "Traditional",
+			"time": "11:00 am",
+			"answer": "wait",
+			"tone": "sound"
+		}
+	]
+}
+# 2026-12-13 creative
+{
+	"people": {
+		"services": [
+			{
+				"rowId": "2026-12-13",
+				"id": "2026-12-13:Contemporary",
+				"title": "Contemporary",
+				"time": "9:00 am",
+				"room": "Middle Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "contSound",
+								"job": "Sound",
+								"name": "Robin",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "contPro",
+								"job": "ProPresenter",
+								"name": "Casey",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 2,
+						"yes": 0,
+						"yours": true
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "Morgan",
+								"mark": "wait",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 1,
+						"yes": 0,
+						"yours": true
+					},
+					{
+						"team": "band",
+						"label": "Band",
+						"seats": [
+							{
+								"key": "band:#1",
+								"job": "Worship leader",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#2",
+								"job": "Lead vocal",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#3",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#4",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#5",
+								"job": "Piano/Keys",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#6",
+								"job": "Acoustic guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#7",
+								"job": "Electric guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": true
+							},
+							{
+								"key": "band:#8",
+								"job": "Bass",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#9",
+								"job": "Drums",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							}
+						],
+						"total": 8,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 12,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			},
+			{
+				"rowId": "2026-12-13",
+				"id": "2026-12-13:Traditional",
+				"title": "Traditional",
+				"time": "11:00 am",
+				"room": "Main Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Alex",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Lee",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "Taylor",
+								"mark": "wait",
+								"you": true,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 3,
+						"filled": 3,
+						"yes": 0,
+						"yours": true
+					}
+				],
+				"total": 3,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			}
+		],
+		"events": [],
+		"standby": "",
+		"learning": "",
+		"away": null
+	},
+	"you": [
+		{
+			"job": "ProPresenter",
+			"service": "Traditional",
+			"time": "11:00 am",
+			"answer": "wait",
+			"tone": "pp"
+		}
+	]
+}
+# 2026-12-13 band
+{
+	"people": {
+		"services": [
+			{
+				"rowId": "2026-12-13",
+				"id": "2026-12-13:Contemporary",
+				"title": "Contemporary",
+				"time": "9:00 am",
+				"room": "Middle Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "band",
+						"label": "Band",
+						"seats": [
+							{
+								"key": "band:#1",
+								"job": "Worship leader",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#2",
+								"job": "Lead vocal",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#3",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#4",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#5",
+								"job": "Piano/Keys",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#6",
+								"job": "Acoustic guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#7",
+								"job": "Electric guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": true
+							},
+							{
+								"key": "band:#8",
+								"job": "Bass",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#9",
+								"job": "Drums",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							}
+						],
+						"total": 8,
+						"filled": 0,
+						"yes": 0,
+						"yours": true
+					},
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "contSound",
+								"job": "Sound",
+								"name": "Robin",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "contPro",
+								"job": "ProPresenter",
+								"name": "Casey",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 2,
+						"yes": 0,
+						"yours": false
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "Morgan",
+								"mark": "wait",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 1,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 12,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			},
+			{
+				"rowId": "2026-12-13",
+				"id": "2026-12-13:Traditional",
+				"title": "Traditional",
+				"time": "11:00 am",
+				"room": "Main Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Alex",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Lee",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "Taylor",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 3,
+						"filled": 3,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 3,
+				"filled": 3,
+				"yes": 0,
+				"mine": false,
+				"folded": false
+			}
+		],
+		"events": [],
+		"standby": "",
+		"learning": "",
+		"away": null
+	},
+	"you": []
+}
+# 2026-12-13 admin
+{
+	"people": {
+		"services": [
+			{
+				"rowId": "2026-12-13",
+				"id": "2026-12-13:Contemporary",
+				"title": "Contemporary",
+				"time": "9:00 am",
+				"room": "Middle Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "contSound",
+								"job": "Sound",
+								"name": "Robin",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "contPro",
+								"job": "ProPresenter",
+								"name": "Casey",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 2,
+						"yes": 0,
+						"yours": true
+					},
+					{
+						"team": "band",
+						"label": "Band",
+						"seats": [
+							{
+								"key": "band:#1",
+								"job": "Worship leader",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#2",
+								"job": "Lead vocal",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#3",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#4",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#5",
+								"job": "Piano/Keys",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#6",
+								"job": "Acoustic guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#7",
+								"job": "Electric guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": true
+							},
+							{
+								"key": "band:#8",
+								"job": "Bass",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#9",
+								"job": "Drums",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							}
+						],
+						"total": 8,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "Morgan",
+								"mark": "wait",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 1,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 12,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			},
+			{
+				"rowId": "2026-12-13",
+				"id": "2026-12-13:Traditional",
+				"title": "Traditional",
+				"time": "11:00 am",
+				"room": "Main Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Alex",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Lee",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "Taylor",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 3,
+						"filled": 3,
+						"yes": 0,
+						"yours": true
+					}
+				],
+				"total": 3,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			}
+		],
+		"events": [],
+		"standby": "",
+		"learning": "",
+		"away": {
+			"count": 0,
+			"names": []
+		}
+	},
+	"you": []
+}
+# 2026-12-13 pastor
+{
+	"people": {
+		"services": [
+			{
+				"rowId": "2026-12-13",
+				"id": "2026-12-13:Contemporary",
+				"title": "Contemporary",
+				"time": "9:00 am",
+				"room": "Middle Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "contSound",
+								"job": "Sound",
+								"name": "Robin",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "contPro",
+								"job": "ProPresenter",
+								"name": "Casey",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 2,
+						"yes": 0,
+						"yours": false
+					},
+					{
+						"team": "band",
+						"label": "Band",
+						"seats": [
+							{
+								"key": "band:#1",
+								"job": "Worship leader",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#2",
+								"job": "Lead vocal",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#3",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#4",
+								"job": "Vocals",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#5",
+								"job": "Piano/Keys",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#6",
+								"job": "Acoustic guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#7",
+								"job": "Electric guitar",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": true
+							},
+							{
+								"key": "band:#8",
+								"job": "Bass",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							},
+							{
+								"key": "band:#9",
+								"job": "Drums",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": null,
+								"optional": false
+							}
+						],
+						"total": 8,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "Morgan",
+								"mark": "wait",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 1,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 12,
+				"filled": 3,
+				"yes": 0,
+				"mine": false,
+				"folded": false
+			},
+			{
+				"rowId": "2026-12-13",
+				"id": "2026-12-13:Traditional",
+				"title": "Traditional",
+				"time": "11:00 am",
+				"room": "Main Sanctuary",
+				"special": false,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Alex",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Lee",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "Taylor",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 3,
+						"filled": 3,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 3,
+				"filled": 3,
+				"yes": 0,
+				"mine": false,
+				"folded": false
+			}
+		],
+		"events": [],
+		"standby": "",
+		"learning": "",
+		"away": {
+			"count": 0,
+			"names": []
+		}
+	},
+	"you": []
+}
+# 2026-12-24 av
+{
+	"people": {
+		"services": [
+			{
+				"rowId": "2026-12-24",
+				"id": "2026-12-24:special",
+				"title": "Christmas Eve, one service at 5:00 pm",
+				"time": null,
+				"room": "Main Sanctuary",
+				"special": true,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Morgan",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Pat",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							},
+							{
+								"key": "tradCamera",
+								"job": "Camera",
+								"name": "Lee",
+								"mark": "wait",
+								"you": true,
+								"tone": "cam",
+								"optional": false
+							}
+						],
+						"total": 4,
+						"filled": 3,
+						"yes": 0,
+						"yours": true
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 6,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			},
+			{
+				"rowId": "2026-12-24#2",
+				"id": "2026-12-24#2:special",
+				"title": "Christmas Eve, late service at 11:00 pm",
+				"time": null,
+				"room": "Main Sanctuary",
+				"special": true,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Jordan",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Robin",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "Casey",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 3,
+						"filled": 3,
+						"yes": 0,
+						"yours": true
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 5,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			}
+		],
+		"events": [],
+		"standby": "",
+		"learning": "",
+		"away": null
+	},
+	"you": [
+		{
+			"job": "Camera",
+			"service": "Christmas Eve, one service at 5:00 pm",
+			"time": null,
+			"answer": "wait",
+			"tone": "cam"
+		}
+	]
+}
+# 2026-12-24 creative
+{
+	"people": {
+		"services": [
+			{
+				"rowId": "2026-12-24",
+				"id": "2026-12-24:special",
+				"title": "Christmas Eve, one service at 5:00 pm",
+				"time": null,
+				"room": "Main Sanctuary",
+				"special": true,
+				"cards": [
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 0,
+						"yes": 0,
+						"yours": true
+					},
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Morgan",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Pat",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							},
+							{
+								"key": "tradCamera",
+								"job": "Camera",
+								"name": "Lee",
+								"mark": "wait",
+								"you": false,
+								"tone": "cam",
+								"optional": false
+							}
+						],
+						"total": 4,
+						"filled": 3,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 6,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			},
+			{
+				"rowId": "2026-12-24#2",
+				"id": "2026-12-24#2:special",
+				"title": "Christmas Eve, late service at 11:00 pm",
+				"time": null,
+				"room": "Main Sanctuary",
+				"special": true,
+				"cards": [
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 0,
+						"yes": 0,
+						"yours": true
+					},
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Jordan",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Robin",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "Casey",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 3,
+						"filled": 3,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 5,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			}
+		],
+		"events": [],
+		"standby": "",
+		"learning": "",
+		"away": null
+	},
+	"you": []
+}
+# 2026-12-24 band
+{
+	"people": {
+		"services": [
+			{
+				"rowId": "2026-12-24",
+				"id": "2026-12-24:special",
+				"title": "Christmas Eve, one service at 5:00 pm",
+				"time": null,
+				"room": "Main Sanctuary",
+				"special": true,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Morgan",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Pat",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							},
+							{
+								"key": "tradCamera",
+								"job": "Camera",
+								"name": "Lee",
+								"mark": "wait",
+								"you": false,
+								"tone": "cam",
+								"optional": false
+							}
+						],
+						"total": 4,
+						"filled": 3,
+						"yes": 0,
+						"yours": false
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 6,
+				"filled": 3,
+				"yes": 0,
+				"mine": false,
+				"folded": false
+			},
+			{
+				"rowId": "2026-12-24#2",
+				"id": "2026-12-24#2:special",
+				"title": "Christmas Eve, late service at 11:00 pm",
+				"time": null,
+				"room": "Main Sanctuary",
+				"special": true,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Jordan",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Robin",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "Casey",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 3,
+						"filled": 3,
+						"yes": 0,
+						"yours": false
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 5,
+				"filled": 3,
+				"yes": 0,
+				"mine": false,
+				"folded": false
+			}
+		],
+		"events": [],
+		"standby": "",
+		"learning": "",
+		"away": null
+	},
+	"you": []
+}
+# 2026-12-24 admin
+{
+	"people": {
+		"services": [
+			{
+				"rowId": "2026-12-24",
+				"id": "2026-12-24:special",
+				"title": "Christmas Eve, one service at 5:00 pm",
+				"time": null,
+				"room": "Main Sanctuary",
+				"special": true,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Morgan",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Pat",
+								"mark": "wait",
+								"you": true,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							},
+							{
+								"key": "tradCamera",
+								"job": "Camera",
+								"name": "Lee",
+								"mark": "wait",
+								"you": false,
+								"tone": "cam",
+								"optional": false
+							}
+						],
+						"total": 4,
+						"filled": 3,
+						"yes": 0,
+						"yours": true
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 6,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			},
+			{
+				"rowId": "2026-12-24#2",
+				"id": "2026-12-24#2:special",
+				"title": "Christmas Eve, late service at 11:00 pm",
+				"time": null,
+				"room": "Main Sanctuary",
+				"special": true,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Jordan",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Robin",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "Casey",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 3,
+						"filled": 3,
+						"yes": 0,
+						"yours": true
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 5,
+				"filled": 3,
+				"yes": 0,
+				"mine": true,
+				"folded": false
+			}
+		],
+		"events": [],
+		"standby": "",
+		"learning": "",
+		"away": {
+			"count": 0,
+			"names": []
+		}
+	},
+	"you": [
+		{
+			"job": "Sound",
+			"service": "Christmas Eve, one service at 5:00 pm",
+			"time": null,
+			"answer": "wait",
+			"tone": "sound"
+		}
+	]
+}
+# 2026-12-24 pastor
+{
+	"people": {
+		"services": [
+			{
+				"rowId": "2026-12-24",
+				"id": "2026-12-24:special",
+				"title": "Christmas Eve, one service at 5:00 pm",
+				"time": null,
+				"room": "Main Sanctuary",
+				"special": true,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Morgan",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Pat",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							},
+							{
+								"key": "tradCamera",
+								"job": "Camera",
+								"name": "Lee",
+								"mark": "wait",
+								"you": false,
+								"tone": "cam",
+								"optional": false
+							}
+						],
+						"total": 4,
+						"filled": 3,
+						"yes": 0,
+						"yours": false
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 6,
+				"filled": 3,
+				"yes": 0,
+				"mine": false,
+				"folded": false
+			},
+			{
+				"rowId": "2026-12-24#2",
+				"id": "2026-12-24#2:special",
+				"title": "Christmas Eve, late service at 11:00 pm",
+				"time": null,
+				"room": "Main Sanctuary",
+				"special": true,
+				"cards": [
+					{
+						"team": "av",
+						"label": "AV Team",
+						"seats": [
+							{
+								"key": "tradStream",
+								"job": "Stream",
+								"name": "Jordan",
+								"mark": "wait",
+								"you": false,
+								"tone": "stream",
+								"optional": false
+							},
+							{
+								"key": "tradSound",
+								"job": "Sound",
+								"name": "Robin",
+								"mark": "wait",
+								"you": false,
+								"tone": "sound",
+								"optional": false
+							},
+							{
+								"key": "tradPro",
+								"job": "ProPresenter",
+								"name": "Casey",
+								"mark": "wait",
+								"you": false,
+								"tone": "pp",
+								"optional": false
+							}
+						],
+						"total": 3,
+						"filled": 3,
+						"yes": 0,
+						"yours": false
+					},
+					{
+						"team": "creative",
+						"label": "Creative",
+						"seats": [
+							{
+								"key": "photo",
+								"job": "Photo",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "photo",
+								"optional": false
+							},
+							{
+								"key": "video",
+								"job": "Video",
+								"name": "",
+								"mark": "open",
+								"you": false,
+								"tone": "video",
+								"optional": false
+							}
+						],
+						"total": 2,
+						"filled": 0,
+						"yes": 0,
+						"yours": false
+					}
+				],
+				"total": 5,
+				"filled": 3,
+				"yes": 0,
+				"mine": false,
+				"folded": false
+			}
+		],
+		"events": [],
+		"standby": "",
+		"learning": "",
+		"away": {
+			"count": 0,
+			"names": []
+		}
+	},
+	"you": []
+}

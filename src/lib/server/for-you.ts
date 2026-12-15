@@ -11,7 +11,8 @@
 //
 // Read state: for_you_seen.seen_at is a forward-only cursor ("Mark all read");
 // notification_reads marks single items. Unread = neither.
-import { KIND_TEAM } from '#lib/notices.js';
+import { isDesk } from '#lib/team-pick.js';
+import { KIND_TEAM, type NoticeTeam } from '#lib/notices.js';
 import { slotTeam } from '#lib/rota-teams.js';
 import { jobTeam } from '#lib/rota-teams.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
@@ -46,6 +47,7 @@ import { newsFor, readerFor } from './announcements.js';
 import { recentPushSlugs } from './news-send.js';
 import { overviewData } from './admin-data.js';
 import { creativeCants } from './creative-desk.js';
+import { seatTeams, teamCants } from './team-part.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { courseVisibleTo, liveCourses } from './courses.js';
 import { ENQUIRY_JOB_WORDS, enquiryTeams, type EnquiryJob } from './enquiries.js';
@@ -81,6 +83,13 @@ import { chatDraftsOf } from './chat-notify.js';
 export type { NoticeItem as ForYouItem } from '#lib/notices.js';
 export type { ForYouKind } from '#lib/notices.js';
 import type { ForYouKind } from '#lib/notices.js';
+
+/** The badge of a note about seats: Creative only when every one is, none for a hub-added team. */
+const noticeTeam = (slots: readonly string[]): NoticeTeam | undefined => {
+	const teams = slots.map(slotTeam);
+	if (teams.every((t) => t === 'creative')) return 'creative';
+	return teams.some(isDesk) ? 'av' : undefined;
+};
 
 /** Where each form lives for this person; null = there is no such form, so no notice. */
 export interface FormLinks {
@@ -165,7 +174,7 @@ const confirmNext: ForYouSource = {
 				title: yes ? `You said you'll be there, ${day(id)}` : `Will you be there ${day(id)}?`,
 				detail: `${jobs}.`,
 				href: '/my',
-				team: row.jobs.every((j) => slotTeam(j) === 'creative') ? 'creative' : 'av',
+				team: noticeTeam(row.jobs),
 				priority: yes ? 'fyi' : 'answer',
 				read: yes,
 				action: yes ? undefined : { type: 'confirm', serviceId: id },
@@ -320,7 +329,7 @@ const asksForMe: ForYouSource = {
 				at: r.asked_at,
 				title: `Can you cover ${jobWords(r.slot)} on ${day(r.service_id)}?`,
 				detail: `${r.asked_by} asked you.`,
-				team: slotTeam(r.slot),
+				team: noticeTeam([r.slot]),
 				href: '/my',
 				action: { type: 'cover', requestId: r.id },
 				lines: ['Yes puts you on the rota. No hands it back to the leaders.']
@@ -987,7 +996,16 @@ const cantMakeIt: ForYouSource = {
 		if (can(v.roles, 'rota.read', 'av')) rows.push(...(await queue(db, v, ctx)).input.cant);
 		// Creative desk: Photo and Video jobs only, for Creative leads (and admins).
 		if (can(v.roles, 'rota.read', 'creative')) rows.push(...(await creativeCants(db, v.today)));
-		return rows
+		// A team added in the hub: its own leaders, about its own places (team-part.ts).
+		const added = (await teamCants(db, seatTeams(v.roles), v.today)).map((c) => ({
+			kind: 'cant' as const,
+			key: `cant:${c.day}:#${c.slot}:${c.person}`,
+			at: '',
+			title: `${c.person} can't make ${shortDay(c.day)}`,
+			detail: `Still open: ${c.job}.${c.note ? ` They said: ${c.note}` : ''}`,
+			href: '/admin/setup/places'
+		}));
+		const desks = rows
 			.filter((c) => {
 				const k = `${c.day}:${c.person}`;
 				return c.day >= v.today && !seen.has(k) && !!seen.add(k);
@@ -1000,6 +1018,7 @@ const cantMakeIt: ForYouSource = {
 				detail: 'Find cover from the overview.',
 				href: '/admin#queue'
 			}));
+		return [...desks, ...added];
 	}
 };
 
