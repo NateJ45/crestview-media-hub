@@ -6,57 +6,36 @@ export const teamTours: Tour[] = [
 	{
 		id: 'my-sundays',
 		// 2: lighter My Sundays (ACADEMY-PLAN phase 5): dates and the calendar are in My details.
-		// 3: the home base (TEAMS-PLAN step 4a): "What is new" and "Your team this week" cards, shown
-		// only while the hub setting teamFocus is on (a step whose target is absent is left out).
-		// 4: phone-first pass (UI unity wave 2.1): away dates are one tap away under "Your next
-		// Sundays" ("Away on a Sunday?"), so the last step is about the calendar only.
-		version: 4,
+		// 5: the calm home (calmer hub step 2): answers by date, coming up, open places, the month.
+		version: 5,
 		kind: 'page',
-		name: 'My Sundays',
+		name: 'Home',
 		cap: 'team.enter',
 		routes: ['/my'],
 		steps: [
 			{
-				target: 'ticket-when',
-				title: 'Your next Sunday',
-				body: 'When to arrive and your job. The date is just above.',
+				target: 'home-answers',
+				title: 'Needs your answer',
+				body: 'One card for each date that is waiting on you, whichever team asked. Tap "I\'ll be there", or "I can\'t" if you cannot make it.',
 				place: 'bottom'
 			},
 			{
-				target: 'answer',
-				title: 'Can you make it?',
-				body: 'Tap "I\'ll be there" so the team knows. If you can\'t, say so early.',
-				place: 'bottom'
-			},
-			{
-				target: 'next-sundays',
-				title: 'What comes after',
-				body: 'Your later Sundays. You can offer a swap from here too.',
+				target: 'home-coming',
+				title: 'Coming up',
+				body: 'The dates you are on. Tap one to see that day.',
 				place: 'top'
 			},
 			{
-				target: 'home-new-since',
-				title: 'What is new',
-				body: 'Anything added since you last looked: news, guides, courses and new faces. It says so when you are all caught up.',
+				target: 'home-open',
+				title: 'Open to take',
+				body: 'Jobs nobody has yet that you are trained for. "I\'ll do it" puts you on at once.',
 				place: 'top'
 			},
 			{
-				target: 'home-team-week',
-				title: 'Your team this week',
-				body: 'What your team has done and what is coming up. These cards follow the teams you are on.',
-				place: 'top'
-			},
-			{
-				target: 'first-run',
-				title: 'Get set up',
-				body: 'A few quick things to do once. It goes away when you are done.',
-				place: 'top'
-			},
-			{
-				target: 'my-more',
-				title: 'Your away days',
-				body: "Your away days are in When I can't serve.",
-				place: 'top'
+				target: 'home-calendar',
+				title: 'Your month',
+				body: 'Filled days you are on, a ring is waiting for your answer, struck through is away. "Mark a day away" is above it.',
+				place: 'left'
 			}
 		]
 	},
