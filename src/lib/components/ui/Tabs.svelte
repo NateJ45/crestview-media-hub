@@ -78,7 +78,10 @@
 		)
 	);
 	const overflowOn = $derived(overflow.find((o) => o.href === current));
-	const splits = (i: { views?: unknown[] }) => i.views?.length === 2;
+	// Two views always stand in the tab's place; three or more do while the tab is lit (calmer hub:
+	// one row of switching, never a chip row under the strip).
+	const splits = (i: { href: string; views?: unknown[] }) =>
+		!!i.views && (i.views.length === 2 || (i.views.length > 2 && i.href === current));
 	// A lit "More" page with two views (Safeguarding: Training dates, Under 18s) puts them in the
 	// row on a phone, so it needs no chip row under the strip.
 	const overflowSplit = $derived(overflowOn && splits(overflowOn) ? overflowOn : undefined);
@@ -361,17 +364,15 @@
 	.menu-slot.on {
 		color: var(--acc);
 	}
-	/* A tab with two views (`views`): the tab from 640px, its two views in its place below. */
+	/* A tab with two views (`views`): its two views stand in its place at every width, so a page has one row of switching (calmer hub, 2026-12-15). */
 	.phone-tab {
 		display: none;
 	}
-	@media (max-width: 639.98px) {
-		.tabs.split .wide-tab {
-			display: none;
-		}
-		.tabs.split .phone-tab {
-			display: flex;
-		}
+	.tabs.split .wide-tab {
+		display: none;
+	}
+	.tabs.split .phone-tab {
+		display: flex;
 	}
 	/* Touch and phones scroll the row itself: no chevrons, the fade and the cut label say there is
 	   more (a chevron would cover the label that peeks in). */

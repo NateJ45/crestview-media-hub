@@ -120,7 +120,7 @@
 	.name {
 		margin: 0;
 		font-size: var(--t-base);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-regular);
 		line-height: var(--lh-snug);
 		color: var(--ink);
 	}

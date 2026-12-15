@@ -1,8 +1,7 @@
 <script lang="ts">
 	// Training: who can do which job. The table has one row per person and a level for each job,
 	// a quiet chip until pressed, then saved from the cell (TrainingCell and EditCell: choose, then
-	// Save; Enter saves, Esc puts it back). One Toolbar row under the tabs holds the view switch,
-	// "Find someone" and, on the board, the job.
+	// Save; Enter saves, Esc puts it back). One Toolbar row under the tabs holds "Find someone" and, on the board, the job menu.
 	// ?view=board shows one job at a time as a board (Not started, Learning, Trained): cards move
 	// up only, each move asks first, and it is a Sunday sign-off that writes the Training tab
 	// (server/training-board.ts), never a second write path. The board itself is TrainingBoard,
@@ -30,7 +29,7 @@
 		EmptyState,
 		Field,
 		KpiStrip,
-		Segmented,
+		Menu,
 		Toolbar,
 		StatusKey
 	} from '#lib/components/ui/index.js';
@@ -106,16 +105,18 @@
 	const job = $derived(pick.job as Job);
 	const go = (view: string, j: string) =>
 		goto(view === 'board' ? `?view=board&job=${j}` : '?', { reset: false });
-	let view = $state('table');
 	let jobPick = $state('sound');
 	$effect(() => {
-		view = pick.view;
 		jobPick = pick.job;
 	});
 </script>
 
 <AdminHeader
-	back={pick.view === 'courses' ? { href: '/admin/courses', label: 'Courses' } : undefined}
+	back={pick.view === 'courses'
+		? { href: '/admin/courses', label: 'Courses' }
+		: pick.view === 'board'
+			? { href: '/admin/training', label: 'Training table' }
+			: undefined}
 >
 	{#snippet meta()}
 		{#if edits.unsaved > 0}<Badge tone="warn" dot>{edits.unsaved} not saved yet</Badge>{/if}
@@ -134,19 +135,6 @@
 	{/snippet}
 </AdminHeader>
 
-{#snippet viewSwitch()}
-	<Segmented
-		name="training-view"
-		tour="training-view"
-		legend="How to show training"
-		options={[
-			{ value: 'table', label: 'Table' },
-			{ value: 'board', label: 'Board' }
-		]}
-		bind:value={view}
-		onchange={(v) => go(v, jobPick)}
-	/>
-{/snippet}
 {#snippet findSomeone()}
 	<Field
 		id="training-q"
@@ -158,12 +146,14 @@
 	/>
 {/snippet}
 {#snippet jobPicker()}
-	<Segmented
-		name="training-job"
-		legend="Job to show"
-		options={SHEET_TRAINING_JOBS.map((j) => ({ value: j, label: TRAINING_INFO[j].job }))}
-		bind:value={jobPick}
-		onchange={(v) => go('board', v)}
+	<Menu
+		label="Job"
+		value={TRAINING_INFO[jobPick as Job].job}
+		items={SHEET_TRAINING_JOBS.map((j) => ({
+			label: TRAINING_INFO[j].job,
+			selected: j === jobPick,
+			onselect: () => go('board', j)
+		}))}
 	/>
 {/snippet}
 
@@ -171,7 +161,6 @@
 	<Toolbar
 		label="Training view"
 		sheetTitle="Job to show"
-		start={viewSwitch}
 		search={pick.view === 'table' && data.training.length ? findSomeone : undefined}
 		end={pick.view === 'board' && data.training.length ? jobPicker : undefined}
 		active={pick.view === 'board' ? 1 : 0}
@@ -199,9 +188,6 @@
 		{:else}
 			<div class="dash">
 				<div class="s-12 stack">
-					<p class="adm-meta">
-						Choose a level, then Save. Trained can do it alone; Training is learning.
-					</p>
 					<StatusKey items={TRAINING_KEY} />
 
 					<div data-tour="training-main">

@@ -5,7 +5,6 @@
 	import type { Column } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import HubRules from '#lib/components/minors/HubRules.svelte';
-	import PeopleChips from '#lib/components/minors/PeopleChips.svelte';
 	import SupervisionList from '#lib/components/minors/SupervisionList.svelte';
 	import { answerWords, CONSENT_SCOPES, CONSENT_WORDS } from '#lib/minors.js';
 	import AdminHeader from '../../AdminHeader.svelte';
@@ -48,12 +47,12 @@
 {/snippet}
 
 <AdminHeader
+	back={{ href: '/admin/people', label: 'People' }}
 	title="Under 18s"
 	status="{data.minors.length} under 18{missing ? `, ${missing} with no guardian contact` : ''}"
 />
 
 <div class="stack">
-	<PeopleChips on="under-18" count={data.minors.length} />
 	<div>
 		<Button href="/admin/people/safeguarding" variant="secondary" icon="shield">
 			Safeguarding dates
