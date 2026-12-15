@@ -11,15 +11,12 @@ vi.mock('#lib/sunday-shelf.js', () => ({
 import {
 	badgeCount,
 	bellLabel,
-	beThereWords,
 	cantHref,
-	chipDay,
 	needsLabel,
 	railPlan,
 	railWorkspace,
 	liveRailWords,
 	shouldPollLive,
-	sundayChip,
 	switchOptions,
 	type RailSunday
 } from './top-rail';
@@ -35,23 +32,8 @@ const sunday: RailSunday = {
 const mine = { sunday, needs: null };
 const none = { sunday: null, needs: null };
 
-describe('the next-Sunday chip words', () => {
-	it('writes the day, the job and the time', () => {
-		expect(chipDay('2026-12-06')).toBe('Sun, Dec 6');
-		expect(sundayChip(sunday).text).toBe('Sun, Dec 6 · Sound · 9:30 am');
-		expect(sundayChip({ ...sunday, time: '19:40' }).text).toBe('Sun, Dec 6 · Sound · 7:40 pm');
-		expect(sundayChip(sunday).short).toBe('Sun, Dec 6');
-	});
-	it('counts a second job and drops a missing time', () => {
-		const c = sundayChip({ ...sunday, more: 1, time: null });
-		expect(c.text).toBe('Sun, Dec 6 · Sound +1');
-		expect(c.label).toBe('Your next Sunday: Sun, Dec 6, Sound +1');
-	});
-	it('says "Not yet" calmly and "I\'ll be there" when confirmed', () => {
-		expect(beThereWords(false)).toEqual({ text: 'Not answered yet', tone: 'neutral' });
-		expect(beThereWords(true).text).toBe("I'll be there");
-	});
-	it('links the quick action to the one Sunday, and only navigates', () => {
+describe('the quick action', () => {
+	it('links to the one Sunday, and only navigates', () => {
 		expect(cantHref('a b')).toBe('/my/cant-make-it?id=a%20b');
 	});
 });
@@ -78,37 +60,36 @@ describe('which workspace a path is', () => {
 });
 
 describe('what each role sees in the rail', () => {
-	it('gives a volunteer the chip, the bell and "I can\'t make it"', () => {
+	it('gives a volunteer the bell and "I can\'t make it"', () => {
 		const p = railPlan(['volunteer'], 'team', mine);
-		expect(p).toMatchObject({ chip: 'sunday', bell: true, quick: 'cant', sync: false });
+		expect(p).toMatchObject({ bell: true, quick: 'cant', sync: false });
 		expect(p.lampHref).toBe('/my/this-sunday');
 	});
-	it('shows a quiet "no Sundays" and no quick action when there is nothing to miss', () => {
+	it('gives no quick action when there is nothing to miss', () => {
 		const p = railPlan(['volunteer'], 'team', none);
-		expect(p).toMatchObject({ chip: 'none', bell: true, quick: null });
+		expect(p).toMatchObject({ bell: true, quick: null });
 	});
-	it('gives a leader "Needs you" and the sync state, not "I can\'t make it"', () => {
+	it('gives a leader the offline notice, not "I can\'t make it"', () => {
 		const p = railPlan(['coordinator'], 'admin', { sunday, needs: 3 });
-		expect(p).toMatchObject({ chip: 'sunday', bell: true, quick: null, sync: true });
+		expect(p).toMatchObject({ bell: true, quick: null, sync: true });
 		const team = railPlan(['coordinator'], 'team', { sunday, needs: 3 });
 		expect(team.quick).toBe('cant');
 		expect(team.sync).toBe(false);
 	});
-	it('gives the worship workspace no chip and no quick action', () => {
+	it('gives the worship workspace no quick action', () => {
 		const p = railPlan(['volunteer', 'worship'], 'worship', mine);
-		expect(p.chip).toBeNull();
 		expect(p.quick).toBeNull();
 		expect(p.bell).toBe(true);
 	});
 	it('gives a worship-only guest the bell too, and church staff only search and the profile', () => {
 		const worship = railPlan(['guest', 'worship'], 'worship', none);
-		expect(worship).toMatchObject({ chip: null, bell: true, quick: null, sync: false });
+		expect(worship).toMatchObject({ bell: true, quick: null, sync: false });
 		expect(worship.lampHref).toBe('/worship-team');
 		const staff = railPlan(['guest', 'viewer'], 'team', none);
-		expect(staff).toMatchObject({ chip: null, bell: false, quick: null, sync: false });
+		expect(staff).toMatchObject({ bell: false, quick: null, sync: false });
 		expect(staff.lampHref).toBeNull();
 	});
-	it('never offers "Needs you" to an editor without the rota', () => {
+	it('never offers the offline notice to an editor without the rota', () => {
 		const p = railPlan(['volunteer', 'editor'], 'admin', { sunday, needs: 2 });
 		expect(p.quick).toBeNull();
 		expect(p.sync).toBe(false);

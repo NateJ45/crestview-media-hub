@@ -279,7 +279,7 @@ breakpoint), the declarations that use a raw value where this section wants a to
 ### Colour
 
 The signed-in app wears the hub look ("Theme"): cool neutral greys in light, warm near-blacks in
-dark, one blue for everything you can press, and a neutral dark chrome. These are its values; the
+dark, one blue for everything you can press, and a quiet frame on the page's own surface ("Frame"). These are its values; the
 figures after a colour are its contrast, light then dark.
 
 | Token                         | Light                     | Dark                         | Use                                                              |
@@ -417,11 +417,13 @@ near-black dark theme, sharing one blue and one face.
 - **Dark.** Warm near-blacks with translucent hairlines: page #121211, card #1c1c1a, inset #282826,
   hairlines warm white at 10% (18% for the stronger line). The blue family carries over: `--acc`
   #6aa6ff for text and marks, the button #1a66f0 with a white label.
-- **Chrome.** A neutral dark grey (#111318, dark #0c0c0b), not navy. Crestview navy stays only in
-  the logo art, which reads on both greys. `Sidebar` and `TopRail` draw every mark from the
-  `--side-*` tokens (`--side-ink-strong`, `--side-focus`, `--side-count`, `--side-count-ink`,
-  `--side-edge`, `--side-on`), never `--white`, so a theme can change the chrome without touching
-  them.
+- **Chrome and the quiet frame.** `--chrome` and `--side-*` are still a neutral dark grey
+  (#111318, dark #0c0c0b), and the dark stages that use them keep it (the video player, team
+  preview, booth dim). The FRAME does not wear it any more (calmer hub step 1a, 2026-12-14): the
+  sidebar carries `data-quiet-chrome`, which points the same tokens at the page's surface and ink,
+  and the header row uses `--page` and `--ink` directly. Both follow the theme, so dark stays dark.
+  Booth dim is left out (`:not([data-booth])`), so the console keeps its dark frame on the live
+  pages. `Sidebar` still draws every mark from the `--side-*` tokens, never `--white`.
 - **Kept.** Job and status hues keep their meaning and their names (tints around 12 to 16%), red
   and green are status only, "Not yet" is never red. Large and Compact are untouched: the look sets
   no size.
@@ -661,11 +663,12 @@ to the same tabs, closed until a person opens it (Nathan, 2026-12-10).
   a floating `Dock` at the bottom that grows into the menu panel (its Menu button), and the
   quiet `Closing` footer. Heroes and bands are full bleed; `.page-wrap` keeps reading content to
   ``--pub-max`(1280px) with`--pub-gutter`. Details in "Public shell".
-- **Signed-in areas from 1024px:** dark grey `Sidebar` (`--side-w` 240px, sticky): brand, a workspace
-  switcher and the workspace's destinations in sentence-case groups (36px rows; the active item
-  has a lighter fill plus a sky bar). Links scroll with an edge fade. Search, the person's menu and
-  the sync state are not here: they are in the top rail (see "Top rail"). The page is an inset
-  panel with the rail across its top.
+- **Signed-in areas from 1024px:** a light `Sidebar` (`--side-w` 240px, sticky) on the page
+  surface with a hairline at its right: the logo, a workspace switcher, the workspace's
+  destinations in sentence-case groups and the studio credit. A row is a plain icon and a word, no
+  icon tile, 400 weight; the selected one is a soft blue pill, blue, 600. Links scroll with an edge
+  fade. There is no inset panel (`--frame` is 0): the page sits beside the sidebar. No clock and no
+  status. Search, chat, alerts and the person's menu are in the top row (see "Top rail").
   - **Workspace switcher** (one row since 2026-12-01): the workspaces someone can enter are "AV
     Team" and "Creative" (the team workspaces, below), "Worship" (`worship.enter`) and "Leaders"
     (`admin.enter`; "Editing" for the worship leader, who has no rota pages). Shown at two or more, as ONE row
@@ -760,8 +763,10 @@ prefer)` draws a shared page in `prefer`. `prefer` is `preferredSpace`: the last
   scrolled into view). The focused editors keep their frameless screen. A page's own view
   switch and filters go on the row under the tabs, never in the header.
 
-- **Signed-in, below 1024px (phone first):** the top rail as the dark header (56px; see "Top rail"), the page panel with rounded top corners, and
-  the `HubNav` tab bar (56px, frosted, active icon in a pill, `--tab-label` under each icon).
+- **Signed-in, below 1024px (phone first):** no header bar and no inset panel. The page starts at
+  the top: one row on the page's own surface with the team's name at its start and search, chat,
+  alerts and the person in the corner (see "Top rail"), then the page title. Under it the
+  `HubNav` tab bar (56px, frosted, plain icons over `--tab-label`; the current one is blue and 600).
   Three places and "More": My Sundays, This Sunday, Academy (team; This Sunday earns the third
   place because it is the page used in the booth on the morning); Today, Schedule, People
   (coordinators: on a Sunday they check who is coming, fill a gap and reach a person); Overview, Order, Academy (worship). A team or worship item may carry `short`
@@ -842,15 +847,10 @@ reason; four is enough.
 ### Sidebar foot (built 2026-12-02)
 
 The wide sidebar's links scroll; under them, behind a hairline, a pinned foot that never scrolls
-away. The clock is in every workspace; the utilities and the card are team and worship only.
+away. The studio credit is in every workspace; the utilities and the card are team and worship only.
 
-- **Church time** (`SidebarClock`, `src/lib/church-clock.ts`, asked for 2026-12-02 so everyone
-  works to one clock): Cincinnati time (`CHURCH_TZ`), 12-hour with seconds ("9:41:07 AM"), the
-  date and an EST or EDT pill. Daylight saving comes from the time zone database, never from
-  dates in our code (tests cover both 2026 changeovers). A wrong device clock is corrected once
-  from the server's Date header (`serverOffset`, a HEAD of `/robots.txt`). Drawn on mount with
-  its space held, ticks on the second boundary, tabular figures, no animation. The phone has no
-  sidebar, so no clock: the phone's own clock is on screen.
+- **No clock** (2026-12-14, calmer hub step 1a): the church-time clock is gone. The booth
+  screens have their own.
 - **Utilities:** nav items marked `foot` (`src/lib/team.ts`) leave their area and sit here:
   **Something's wrong?** (`/my/help`, `gear.read`, every team, never under "Other teams"), **My
   details**, **Settings**. Same rows, marker and focus as the links above. On the phone they stay
@@ -863,7 +863,7 @@ away. The clock is in every workspace; the utilities and the card are team and w
   thing (`sideCardHidden`: `/my`, and `/my/learn/paths` for the path), and it only takes room the
   links do not need: it steps aside when they would scroll and comes back once there is space
   (`fitCard` in `Sidebar`, with a margin so it never flickers; about 1100px of window height and
-  up). Under 860px the clock is one line (time and zone) and the foot closes up, so the links fit
+  up). Under 860px the foot closes up, and under 760px the credit steps aside, so the links fit
   a 768px laptop without scrolling. The level and XP are not repeated here: they are in the
   account menu.
 - Pattern picks: Linear's and Vercel's sidebars (settings and help pinned to the bottom edge), the
@@ -873,59 +873,41 @@ away. The clock is in every workspace; the utilities and the card are team and w
 
 ### Top rail (`TopRail.svelte`, built 2026-11-29)
 
-The signed-in areas' utility bar: **status and quick actions, never destinations**. The sidebar and
-the phone bar stay the one navigation, so the rail never links to Schedule, Academy or Team. From
-1024px a slim sticky bar (`--rail-h`, 56px, 64px in Large text) across the top of the page panel,
-to the right of the sidebar, with the panel's top corners; below 1024px it is the dark header,
-sticky too since 2026-12-02 (`--rail-top` is its height, the tap target plus padding, at least 56px, so
-sticky page parts sit under it), and the bottom tab bar is unchanged. As the page title scrolls under
-it, the title appears in its middle ("Title tucks into the rail"). Focused editors (guides, public pages) have no shell, so no rail.
-Everything comes from the layout load (`src/lib/server/rail.ts`). The chip (`railSunday`) is awaited, so
-the chip and "I can't make it" are drawn with the frame and the bar never changes shape; the bell's
-number and list, the Needs you count and the live clock stream (`rail`, a promise since 2026-12-10,
-docs/PERFORMANCE.md "The frame load") and are read through `railNow` / `frameValue`
-(`src/lib/frame-stream.svelte.ts`). Until they arrive the bell shows no number and its sheet says
-"Checking" (never "all caught up"), counts beside nav items are simply absent (never 0, never red),
-avatars draw the initial, and a refresh keeps the last value instead of blanking it. A new frame value
-that is slow to read streams the same way (`streamedLater`) and is read with `frameValue`, never
-`page.data.x` directly. Words and per-role rules are pure functions in
-`src/lib/top-rail.ts` (`railPlan`, `sundayChip`, `switchOptions`), tested in `top-rail.spec.ts`.
+The signed-in areas' corner icons, **silent unless something is wrong or live** (calmer hub step
+1a, 2026-12-14; docs/CALMER-HUB-TAKE.md decision 3). The sidebar and the phone bar stay the one
+navigation. It is sticky at every width (`--rail-top` is its height) on the page's own surface,
+with a hairline once content scrolls under it: never a dark bar, never an inset panel's top.
+Focused editors (guides, public pages) have no shell, so no rail. Everything comes from the layout
+load (`src/lib/server/rail.ts`); the bell's number and list, the Needs you count and the live clock
+stream (`rail`, docs/PERFORMANCE.md "The frame load") and are read through `railNow` /
+`frameValue` (`src/lib/frame-stream.svelte.ts`). Until they arrive the bell shows no dot and its
+sheet says "Checking" (never "all caught up"), counts beside nav items are absent (never 0, never
+red), and a refresh keeps the last value. A new frame value that is slow to read streams the same
+way (`streamedLater`) and is read with `frameValue`, never `page.data.x`. Per-role rules are pure
+functions in `src/lib/top-rail.ts` (`railPlan`, `switchOptions`), tested in `top-rail.spec.ts`.
 
-**Which team you are inside** (2026-12-11): on a phone the sidebar's workspace switcher is out of
-sight, so for someone in two or more workspaces (`workspaceTeams`) the logo's place holds the team's
-tile and name (`workspace-av`, `workspace-creative`, `workspace-worship` in `semantics.ts`; `WORKSPACE_LABELS`),
-still the link home and named "AV Team, hub home". The answer is `railTeam` in
-`src/lib/shown-workspace.ts`, the same `shownWorkspace` the sidebar's switcher reads, so the two never
-disagree. One workspace, or the hub frame (Hub settings): the logo, as before. Under 360px the tile
-stands alone (the name stays in the link's name) so the Sunday chip keeps its words. From 1024px it
-is hidden with the logo: the sidebar says it.
+**Phone** (below 1024px), left to right: the team's name for someone in two or more workspaces
+(`railTeam` in `src/lib/shown-workspace.ts`, the same answer as the sidebar's switcher), else
+"Crestview Media & Worship" ("Crestview" where it does not fit), a link home; then search, chat,
+alerts and the person, 44px each. **From 1024px:** the search field ("Find a page, a person, a
+guide", "Ctrl K") at the start; chat, alerts and the person at the end.
 
-Left to right:
+1. **Search**: the Ctrl+K palette (`WikiSearch`), once. The sidebar has no Search.
+2. **Chat** (`chat.read`, while chat is on): an icon to `/my/chat` with the unread number, named
+   "Chat, 3 unread". The one number in the corner; chat keeps a place on every screen.
+3. **"For you" bell** (`notices.read`): `notices/NoticeBell`, a dot (never a number) when something
+   waits, named "For you, 3 new". See "Notifications".
+4. **Person's menu**: the avatar alone, on every width, opening Appearance, Text size, "Switch to
+   ..." (the other workspaces), My details, Public site and Sign out. The first name is its hidden
+   name.
+5. **Status, only when it matters:** **Live** (`ServiceClock`) while a service is on, linking to
+   This Sunday (Worship for worship-only people); **Offline** (`SyncState`, coordinators) while this
+   screen is not getting changes as they happen. Nothing else: no next-date chip, no "rota
+   changed", no countdown, no pack down, no clock.
 
-1. **Next-Sunday chip** (`team.enter`; not in Worship): "Sun, Dec 6 · Sound · 9:30" (the hub's one short day format, `dayDate` in `team.ts`, the same words the cards use) with "I'll be there"
-   or "Not yet" (check or clock icon plus the words; calm, never red) beside it on a wide screen and
-   under it on a phone. A link to My Sundays. No Sunday: a quiet "No Sundays coming up". People off
-   the rota (church staff, worship-only) get nothing. The person is always `locals.rota`;
-   confirmed is `isConfirmed`. On a coordinator page it shows from 640px.
-2. **Search**: the Ctrl+K palette (`WikiSearch`), once. A field with the "Ctrl K" hint from a
-   1360px window, an `IconButton` below that and on phones. The sidebar has no Search.
-3. **"For you" bell** (`notices.read`): `notices/NoticeBell`, an `IconButton` with the badge count
-   (`badgeFor`), named "For you, 3 new". See "Notifications".
-4. **One quick action**: team workspace, "I can't make it" (a link to `/my/cant-make-it?id=`; it
-   only navigates, nothing is sent until the form is); coordinators have none (the bell and the Today
-   card carry "Needs you", one list; the rail shows the sync state). From 700px; below that it is
-   the first row of "More".
-5. **Live or Next lamp** (`StatusLamp`) on the Sunday itself, only from `service-status.ts`, linking
-   to This Sunday (Worship for worship-only people).
-6. **Rota state** (coordinators): `SyncState`, next to the logo on a phone: "Rota changed 3 minutes ago", or "Connecting" / "Offline, trying again" when this screen is not getting changes as they happen. Never "Rota sync" or "Up to date" (there is no Sheet sync; flow audit 2026-12-11).
-7. **Person's menu** (from 1024px; phones use "More"): `AccountMenu` `placement="rail"`, first
-   name and a chevron, opening Appearance, Text size, "Switch to ..." (the other workspaces),
-   My details, Public site and Sign out.
-
-Narrow rail (a container query, not the viewport): below 1100px Search is its icon, below 900px the
-chip is the short date. Below 480px the logo is the cross only and the chip the short date over
-"Not yet". Sticky page parts sit under the rail at `var(--rail-top)` (0 on phones, the rail's height
-from 1024px): use it for any new `position: sticky` in a signed-in page.
+"I can't make it" is not in the rail: it is on each date on My Sundays and a row in the phone's
+"More". Sticky page parts sit under the rail at `var(--rail-top)`: use it for any new
+`position: sticky` in a signed-in page.
 
 ## Notifications (`src/lib/components/notices/`)
 
@@ -1295,9 +1277,9 @@ scroll, is the web version of it.
   ways. Only opacity and transform move.
 - **The words** reach the rail through `tuck` (`#lib/page-title.svelte.ts`), the action on the
   title row: the last header mounted owns them. The rail's copy is `aria-hidden` (the `h1` is the
-  title) and ignores the pointer; it hides when its gap is under 80px (a 320px phone with the chip).
-- **Phones:** the dark header is sticky now, so the tucked title stays in sight; `--rail-top` is its
-  height below 1024px too, so sticky page parts and jumps stop under it.
+  title) and ignores the pointer; in a narrow gap it ends in an ellipsis.
+- **Phones:** the top row is sticky, so the tucked title stays in sight, taking the team name's
+  place; `--rail-top` is its height below 1024px too, so sticky page parts and jumps stop under it.
 - **Flat elsewhere:** without `animation-timeline` and `timeline-scope` (Firefox today), the title
   just scrolls away and the rail stays as it was; reduced motion stops the animation, so the title
   stays drawn and the rail's copy stays hidden.
@@ -2165,18 +2147,14 @@ right, then the chevron. 56px on a phone (`--row-phone`), desktop table rows sta
 
 Order, top to bottom: "Something's wrong?" (`/my/help`, for anyone whose menu has it; first since the
 flow audit, 2026-12-11: the one row a stressed person reaches for, so it never waits in the "You" group under a scroll), "I can't make it" where it applies, the workspace switches, the areas (each
-row 56px with one line saying what is there: `blurb` on a `NavItem`, `NAV_BLURBS` / `navBlurb` in
-`team.ts`, `blurb` on a group in `admin-nav.ts`), Other teams, Help (Tours and help, Feedback,
+row a plain icon and a name, no line under it and no icon tile), Other teams, Help (Tours and help, Feedback,
 "Install the app" when the browser offers it, Public site), Appearance, then Sign out alone under
-a rule. A new nav item gets a blurb. In the team workspace the areas' rows read in the sidebar's order, and the Team area's rows come under the same small headings (Talk, Work, Kit, People; the foot utilities under "You"); the leaders' sheet adds "Find a page", a row to the index (`/admin/all`). Once the sheet lists twelve places or more (`SEARCH_AT`), a search field tops it: it filters by name and blurb, keeps the headings of what is left and says "Nothing here matches" when nothing is. Rover, Crumbl and Garmin Connect More tabs were the pattern picks (a long grouped list behind one tab, a find field on top). The leaders' Today tab shows a count from layout data
+a rule. A new nav item still gets a blurb (`NAV_BLURBS` / `navBlurb` in `team.ts`, `blurb` on a
+group in `admin-nav.ts`): the find field and search read it. In the team workspace the areas' rows read in the sidebar's order, and the Team area's rows come under the same small headings (Talk, Work, Kit, People; the foot utilities under "You"); the leaders' sheet adds "Find a page", a row to the index (`/admin/all`). Once the sheet lists twelve places or more (`SEARCH_AT`), a search field tops it: it filters by name and blurb, keeps the headings of what is left and says "Nothing here matches" when nothing is. Rover, Crumbl and Garmin Connect More tabs were the pattern picks (a long grouped list behind one tab, a find field on top). The leaders' Today tab shows a count from layout data
 `navCounts.today` (or the `counts` prop); pages do not draw their own badge on the bar.
 
-**More's badge says what waits** (flow audit 2026-12-11). Unread chat behind More reads as words on
-the button, "Chat 10" (a pill in the `.num` style that grows leftwards over the icon, "99+" past 99);
-For you items alone keep the quiet dot. A count rides on More only when its row is really inside the
-sheet (`inMore`): in the team frame For you is the bell, so it no longer swells More's label. The
-words for a screen reader name each thing ("More, 10 unread in Chat, 3 new for you"). The counts come
-from the same layout data as before (`chatUnread`, `forYou`): no new source, no second overlay.
+**No badge on More** (2026-12-14): unread chat is the number on the chat icon in the top corner
+and For you is the bell's dot there, so More says neither twice.
 
 **Phone bars** (flow audit 2026-12-11). AV Team: My Sundays, This Sunday, Academy. Creative with
 Photo or Video Sundays: Home (My Sundays), Shoots, Social, so the posts due this week are a tap away;
@@ -2230,7 +2208,7 @@ The content editors are not listed (2026-12-11): each opens beside All content's
 
 One row per place (2026-12-11, docs/LEADER-PAGES-PLAN.md "How we count"): a tab and its views are one row, its other views named after the lede ("Also: Series, Loop."). The index follows the workspace the person stands in (`flagsWithDesk`, like every tab strip), so an admin never sees two "Overview" rows; someone with no workspace of their own sees every team's, each per-team row named for its team ("Overview, Creative"). Shelved pages (`SHELVED_ADMIN`) have no row.
 
-The browsable version of the command palette: a search field, then every leader page the viewer may open, in the eight destinations, each with its one-line lede from `admin-nav.ts`. `adminIndex` builds it from the same list and `can` as the sidebar and the search index, so it can never offer a page the person cannot open; a page behind an off switch is left out. It is a sub-page of Today (back link, no tab strip), linked as "All pages" at the foot of the leaders' sidebar and as "All leader pages" in the phone More sheet, and it has a tour (`admin-all`) and a search unit (every `adminPages` entry has one). Cards fill the width in as many columns as fit (22rem minimum); rows are `ListRow` with the page's icon tile. Pattern picks (patterns only): Deel "All settings", Zoho CRM setup and Monarch settings (one grouped page of settings with a find field).
+The browsable version of the command palette: a search field, then every leader page the viewer may open, in the eight destinations, one name a row (the lede from `admin-nav.ts` is searched, not drawn). `adminIndex` builds it from the same list and `can` as the sidebar and the search index, so it can never offer a page the person cannot open; a page behind an off switch is left out. It is a sub-page of Today (back link, no tab strip), linked as "All pages" at the foot of the leaders' sidebar and as "All leader pages" in the phone More sheet, and it has a tour (`admin-all`) and a search unit (every `adminPages` entry has one). Cards fill the width in as many columns as fit (22rem minimum); rows are `ListRow` with the page's icon tile. Pattern picks (patterns only): Deel "All settings", Zoho CRM setup and Monarch settings (one grouped page of settings with a find field).
 
 ### One status chip (`ui/StatusChip`)
 
@@ -2583,8 +2561,9 @@ phones keep the one-column order by `order`), Today fills its row (`s-7` coverag
 
 ## Console feel (2026-11-29)
 
-The signed-in team area should feel live, like a broadcast control room: stations with lamps, a
-clock that runs, numbers that settle, a press that answers. It must stay calm and legible for
+The console pages (the live run, the booth screens, the cue grid) should feel live, like a
+broadcast control room: stations with lamps, numbers that settle, a press that answers. The frame
+around everyday pages is quiet and light instead ("Frame", 2026-12-14). It must stay calm and legible for
 volunteers aged 14 to 50 on a phone during a service. **It is an original look, built from the
 hub's own dark chrome, job colours, type and motion. It is not a copy of any film or TV interface** (no
 borrowed shapes, colours, typography or sounds, and nothing named after one); if a pattern starts to
@@ -2602,12 +2581,11 @@ a broadcast switcher's tally idea (already the Live and Next lamp); Monarch's su
   (`--warn`, amber), Not yet (neutral ring: a blank answer is not a no, never red). Red and green stay
   with `StatusLamp` and the service clock. Only a live thing pulses, once every `--lamp-pulse` (2.4s)
   and gently: the Live lamp in the rail. Nothing else loops.
-- **Service clock (`ServiceClock`, top rail).** Its spoken words are visually hidden text inside the link, never an `aria-label` (2026-12-06: a label beside the ticking readout failed "label in name"). On a service day only: `Call` countdown to your call
-  time (your job's lead time from `ARRIVE_MINUTES`, else the first service's 60 minutes),
-  `Live in` the countdown to the start, `Live` with the time in (`runClock`), `Pack down` for 30
-  minutes after the live window, then nothing. It is a readout window (lamp shape, word, number), not
-  the old loud green button. The numbers tick each second under an hour and each half minute above;
-  screen readers hear the minute (`aria-label`), never the seconds.
+- **Live lamp (`ServiceClock`, top rail).** Its spoken words are visually hidden text inside the
+  link, never an `aria-label` (2026-12-06: a label beside the ticking readout failed "label in
+  name"). Drawn only while a service is live (`runClock`, or a live run): "Live" with the time in
+  or the run's item. No countdown, no call time, no "Pack down" (2026-12-14). Screen readers hear
+  the minute, never the seconds.
 - **Readout numeral.** `.readout` in `src/app.css`: the hub's own sans with tabular, lining figures,
   for times, counts and percentages, so digits never jiggle. `countUp` (`#lib/motion.js`) counts a
   whole number up once on first view over `--dur-count` (520ms: the one motion allowed past 250ms,
@@ -4190,7 +4168,7 @@ Eight people built these pages, so the three things every page shares are single
   focused), on any navigation or on its close button. A day-one catch-up is ONE summary card (the
   level, or the first badge, and a line counting the rest). Under reduced motion it fades.
 - **Rail**: coordinators get no "Needs you" quick action (the bell and the Today card carry it, from
-  the same `adminQueue`); the rail shows the sync state alone.
+  the same `adminQueue`); the rail says only "Offline", when it is true.
 
 ## Alignment and rhythm (2026-11-29)
 
@@ -4656,8 +4634,8 @@ Do:
   second copy of an action the header already has beside it.
 - Give every chart a number and a word beside colour, a text version, keyboard focus on its
   points, and no motion under reduced motion; show only the person's own numbers to a volunteer.
-- Keep the top rail to status and quick actions (a chip, a count, one action, a lamp); a
-  destination belongs in the sidebar or phone bar.
+- Keep the top rail silent: search, chat, alerts, the person, and a status only when something is
+  wrong or live. A destination belongs in the sidebar or phone bar.
 - Put the job or service name beside every colour; write buttons as what happens ("I can't make
   it"); keep one primary button per view.
 - Use `PageHeader` on every page, `Card` for every surface, `Button` for worded buttons,

@@ -1,6 +1,6 @@
 <script lang="ts">
-	// The person's menu, at the right of the top rail (placement "rail": avatar, first name,
-	// chevron, the popover opens below it) or as a full row (placement "sidebar": avatar, name,
+	// The person's menu, at the right of the top rail (placement "rail": the avatar alone, the
+	// name kept for screen readers; the popover opens below it) or as a full row (placement "sidebar": avatar, name,
 	// role, popover above it). It holds Appearance, Text size, Interface sounds, My details, Public site, Sign out.
 	// A popover with a mouse; a bottom Sheet on touch (`pointer: coarse`), where a small panel is fiddly.
 	// Not role="menu": it holds radio groups, so it is a labelled panel and Tab moves through it.
@@ -170,11 +170,15 @@
 	{:else}
 		<span class="avatar" aria-hidden="true">{who.rota.slice(0, 1)}</span>
 	{/if}
-	<span class="text">
-		<span class="name">{railed ? who.rota.split(' ')[0] : who.rota}</span>
-		{#if !railed}<span class="role">{role}</span>{/if}
-	</span>
-	<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} stroke={2.4} /></span>
+	{#if railed}
+		<span class="visually-hidden">{who.rota.split(' ')[0]}</span>
+	{:else}
+		<span class="text">
+			<span class="name">{who.rota}</span>
+			<span class="role">{role}</span>
+		</span>
+		<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} stroke={2.4} /></span>
+	{/if}
 	<span class="visually-hidden">: your settings and sign out</span>
 </button>
 
@@ -275,19 +279,22 @@
 	.who[aria-expanded='true'] .chev {
 		transform: rotate(90deg);
 	}
-	/* In the rail: the person's first name on the panel surface (the rail is not navy from 1024px). */
+	/* In the rail: the face alone, a round 44px target on the page surface. */
 	.who.inrail {
-		width: auto;
-		min-height: var(--btn-h);
-		padding: var(--s-1) var(--s-3) var(--s-1) var(--s-1);
-		gap: var(--s-2);
-		background: var(--sf2);
-		box-shadow: var(--ring-firm);
+		justify-content: center;
+		width: var(--tap);
+		min-width: var(--tap);
+		height: var(--tap);
+		min-height: var(--tap);
+		padding: 0;
+		border-radius: var(--r-pill);
+		background: transparent;
+		box-shadow: none;
 		color: var(--ink);
 	}
 	.who.inrail:hover,
 	.who.inrail[aria-expanded='true'] {
-		background: var(--ln);
+		background: var(--sf2);
 	}
 	.who.inrail:focus-visible {
 		outline-color: var(--acc);
@@ -298,20 +305,6 @@
 		background: var(--btn);
 		box-shadow: none;
 		color: var(--btnink);
-	}
-	.who.inrail .text {
-		flex: none;
-	}
-	.who.inrail .name {
-		font-size: var(--t-sm);
-		max-width: 9ch;
-	}
-	.who.inrail .chev {
-		color: var(--ink2);
-		transform: rotate(90deg);
-	}
-	.who.inrail[aria-expanded='true'] .chev {
-		transform: rotate(-90deg);
 	}
 	.panel {
 		position: fixed;

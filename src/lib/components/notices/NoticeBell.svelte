@@ -16,7 +16,7 @@
 	import { whenQuiet } from '#lib/quiet.js';
 	import { byPriority, noticeLink, sortForBell, type NoticeItem } from '#lib/notices.js';
 	import { viewTeam } from '#lib/team-focus.js';
-	import { badgeCount, bellLabel } from '#lib/top-rail.js';
+	import { bellLabel } from '#lib/top-rail.js';
 
 	let {
 		count: stored,
@@ -210,7 +210,7 @@
 	/>
 	{#key count}
 		{#if count > 0}
-			<span class="badge" aria-hidden="true" in:rise={{ y: 6 }}>{badgeCount(count)}</span>
+			<span class="badge" aria-hidden="true" in:rise={{ y: 6 }}></span>
 		{/if}
 	{/key}
 </span>
@@ -247,31 +247,17 @@
 		position: relative;
 		display: inline-flex;
 	}
-	/* White on the navy phone header; the button colours on the light rail from 1024px. */
+	/* Alerts are a dot, not a number (the quiet frame); the button's name says how many. */
 	.badge {
 		position: absolute;
-		top: var(--s-h);
-		right: 0;
-		min-width: 18px;
-		height: 18px;
-		padding: 0 var(--s-1h);
+		top: var(--s-2);
+		right: var(--s-2);
+		width: 10px;
+		height: 10px;
 		border-radius: var(--r-pill);
-		background: var(--white);
-		color: var(--chrome);
-		box-shadow: 0 0 0 var(--ring-w-2) var(--chrome);
-		font-size: var(--t-xs);
-		font-weight: var(--w-bold);
-		line-height: 18px; /* raw-ok: one line centred in the 18px badge */
-		text-align: center;
-		font-variant-numeric: tabular-nums;
+		background: var(--btn);
+		box-shadow: 0 0 0 var(--ring-w-2) var(--page);
 		pointer-events: none;
-	}
-	@media (min-width: 1024px) {
-		.badge {
-			background: var(--btn);
-			color: var(--btnink);
-			box-shadow: 0 0 0 var(--ring-w-2) var(--bg);
-		}
 	}
 	.pop {
 		position: fixed;
