@@ -429,6 +429,8 @@ export interface BandSeatMail {
 	rehearsal: string;
 	/** The set in order; `key` is the reader's own key when they gave one, else the song's. */
 	songs: { title: string; key: string }[];
+	/** The service's order from the hub (titles, a key on songs): absent when none is shared. */
+	order?: { title: string; key: string }[];
 	/** The week's Spotify playlist link for this service ('' or absent = none). */
 	playlist?: string;
 	/** The others on this service, first name and position, e.g. "Sam (Keys)". */
@@ -448,6 +450,12 @@ function bandSeatBlocks(seats: BandSeatMail[]): MailBlock[] {
 		...(s.songs.length
 			? [bullets(s.songs.map((x) => (x.key ? `${x.title}, in ${x.key}` : x.title)))]
 			: [para('The setlist is not up yet.', { muted: true })]),
+		...(s.order?.length
+			? [
+					para('The order of service:'),
+					bullets(s.order.map((x) => (x.key ? `${x.title}, in ${x.key}` : x.title)))
+				]
+			: []),
 		...(s.playlist ? [button('Open the playlist', s.playlist, { quiet: true })] : []),
 		...(s.with.length ? [para(`With you: ${s.with.join(', ')}.`, { muted: true })] : [])
 	]);
