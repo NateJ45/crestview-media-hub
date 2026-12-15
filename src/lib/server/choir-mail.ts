@@ -145,9 +145,9 @@ async function runWeek(run: Run, people: string[], left: { n: number }): Promise
 	if (order.date === sunday)
 		for (const s of services) {
 			const w = order.week[s.key];
-			// Only a planner's file that was read by the code reader: never a plan, an AI read or the
-			// usual order, and only titles.
-			if (!w || w.from !== 'document' || w.byAi) continue;
+			// Only a planner's file that was read by the code reader, or an order a leader shared in
+			// the hub: never a plan, an AI read or the usual order, and only titles.
+			if (!w || (w.from !== 'document' && w.from !== 'hub') || w.byAi) continue;
 			const titles = w.order.sections
 				.flatMap((x) => x.items.map((i) => i.title.trim()))
 				.filter(Boolean);

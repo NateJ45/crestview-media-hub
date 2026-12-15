@@ -34,6 +34,10 @@ export interface OrderItem {
 	detail?: string;
 	/** This week's order only: who leads it, as the order of worship says. */
 	who?: string;
+	/** A hub order only (#lib/service-order.ts): the song's key, read live from the setlist when it is on it. */
+	key?: string;
+	/** A hub order only: one line per team, `av`, `worship`, `creative`. */
+	notes?: Partial<Record<'av' | 'worship' | 'creative', string>>;
 	/** This week's order only: where, from the blocking chart. */
 	where?: string;
 	/** This week's order only: seconds, when a Planning Center plan gives a length. */
