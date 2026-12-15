@@ -370,6 +370,18 @@ Sunday. Tests: a Wednesday service gets dates, away clashes, reminders and calen
 Sunday test unchanged. **Not overnight:** it writes rota rows and changes when mail goes. Needs
 question 3 first.
 
+**Looked at again 2026-12-15 (slice 12): a regular weekday service already works, without a weekday on the service type.** A repeating service (Rota setup > Special services, "How often: Every Wednesday", migration 0227) takes any weekday, with its own name, time, place and places to fill. `weekday-service.spec.ts` follows one the whole way through the real actions: 52 Wednesdays to the end of next year and no Sunday row changed; a person put on it, with the stale check; away on that day and no other; the date on "When I can't serve"; a calendar entry; one reminder two days before, to the people on it only. One fault came out of it and is fixed: that reminder said "this Sunday" for a service on any other day (Christmas Eve included); it now names the day and links to that date. Nothing about a Sunday email changed. "Add a service" says where a weekday one goes.
+
+What it still does not do: it borrows Traditional's or Contemporary's job list and checklists rather than having its own; its calendar entry is an all-day one with the time in the title, as for every special; it has no live run or order of its own (slice 11); standing wishes ("never the 1st") are about Sundays only; the Wednesday and Friday emails are about the coming Sunday. The weekday column is only worth building if a church needs one of those.
+
+**Looked at again 2026-12-15 (slice 11): still parked, and what is missing exactly.**
+
+- *Orders of service and other files:* `worship_docs.service` must be rebuilt without its CHECK (0020). No table points at it, so the simulator can prove this one on a restored copy. But every reader pairs a file with one of the two services (`WORSHIP_SERVICES`, `ORDER_SERVICES`: `worship-docs.ts`, `team-order.ts`, `order-docs.ts`, `OrderSheet`, `FilesTab`, `WorshipDocs`), so a third service's file would be stored and shown nowhere. The screens and the rebuild go together.
+- *Faults:* no rebuild needed. `faults.special` (0216) already holds a service by name beside an empty `service`; the form's list (`FaultForm`, `FAULT_SERVICES`) would have to offer the added services.
+- *Live runs:* `live_runs.service` must be rebuilt (0050) with three tables pointing at it (`live_run_cues`, the run notes, `live_presence`). The simulator refuses to drop it, so it cannot be proved here. It needs a throwaway D1 database in the cloud, which holds real names while it exists: a decision for the owner, not for this plan.
+
+The service page, live page and gear screens belong to other work in progress, so none of this was started.
+
 **What must keep reading correctly, in every slice:** past rotas (seats and job names are stored
 by permanent key); old emails (addresses that move answer 308 and confirm links keep their
 tokens); calendar feeds (event ids come from seat keys, so a rename never duplicates an entry);
