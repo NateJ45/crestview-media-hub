@@ -104,7 +104,7 @@
 				aria-controls={`fc-${sec.key}`}
 				onclick={() => toggle(sec.key)}
 			>
-				<IconTile sem={SECTION_SEM[sec.key]} hue={job} size="sm" />
+				<IconTile sem={SECTION_SEM[sec.key]} hue={job} size="sm" plain />
 				<span class="fold-title">{sec.title}</span>
 				{#if sec.ticks}
 					<span class="fold-count readout">{doneIn(sec.lines)} of {sec.lines.length}</span>
@@ -239,7 +239,7 @@
 		<div class="col">
 			<section class="panel setup" aria-labelledby="fc-setup" data-tour="fieldcard-setup">
 				<header class="ph">
-					<IconTile sem="card-setup" hue={job} size="sm" />
+					<IconTile sem="card-setup" hue={job} size="sm" plain />
 					<h2 id="fc-setup">Set it once</h2>
 					<span class="ph-note">Before the service</span>
 				</header>
@@ -256,7 +256,7 @@
 
 			<section class="panel shot" aria-labelledby="fc-shot">
 				<header class="ph">
-					<IconTile sem="card-shot" hue={job} size="sm" />
+					<IconTile sem="card-shot" hue={job} size="sm" plain />
 					<h2 id="fc-shot">Every shot</h2>
 				</header>
 				<ol class="steps" role="list">
@@ -274,7 +274,7 @@
 		<div class="col">
 			<section class="panel fix" aria-labelledby="fc-fix" data-tour="fieldcard-fix">
 				<header class="ph">
-					<IconTile sem="card-fix" hue={job} size="sm" />
+					<IconTile sem="card-fix" hue={job} size="sm" plain />
 					<h2 id="fc-fix">Fix it</h2>
 					<span class="ph-note">If the {job === 'photo' ? 'picture' : 'video'} is...</span>
 				</header>
@@ -331,7 +331,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-2) var(--s-4);
+		gap: var(--s-3) var(--s-4);
 	}
 	.intro {
 		margin: 0;
@@ -344,15 +344,16 @@
 	.chips {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--s-2);
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
 	}
 	.for {
 		display: inline-flex;
 		align-items: center;
 		gap: var(--s-1h);
 		min-height: var(--chip-status);
-		padding: 0 var(--s-2h);
-		border-radius: var(--r-pill);
+		padding: var(--s-1) var(--s-2h);
+		border-radius: var(--r-sm);
 		background: var(--fc-bg);
 		color: var(--fc);
 		font-size: var(--t-sm);

@@ -130,7 +130,9 @@
 	<Button href="/loop" {...newTab} variant="secondary" size="sm" icon="play">
 		Open the player
 	</Button>
-	<Button href="/admin/prep/loop/zip" download variant="quiet" size="sm">Download as a ZIP</Button>
+	<Button href="/admin/prep/loop/zip" download variant="secondary" size="sm">
+		Download as a ZIP
+	</Button>
 {/snippet}
 
 <ContentHeader {status}>

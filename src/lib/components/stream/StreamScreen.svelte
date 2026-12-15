@@ -224,6 +224,26 @@
 			'clear start'
 			'status status';
 	}
+	/* A small phone: the two big buttons take a row each, so their words stay on one line. */
+	@media (max-width: 479.98px) {
+		.trad {
+			grid-template-areas:
+				'preview program'
+				'scenes scenes'
+				'meter meter'
+				'transition transition'
+				'start start'
+				'status status';
+		}
+		.contemp {
+			grid-template-areas:
+				'output output'
+				'meter meter'
+				'clear clear'
+				'start start'
+				'status status';
+		}
+	}
 	@media (min-width: 1024px) {
 		.trad {
 			grid-template-columns: minmax(9rem, 0.7fr) minmax(0, 1fr) minmax(0, 1fr);

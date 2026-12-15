@@ -129,6 +129,13 @@
 			box-shadow: var(--e-1);
 			padding: var(--s-2) 0;
 		}
+		/* A row heading is the card's title: no heading rule under it. */
+		.stack :global(tbody th) {
+			display: block;
+			border-bottom: 0;
+			padding: var(--s-2) var(--s-4);
+			background: transparent;
+		}
 		.stack :global(td) {
 			display: flex;
 			justify-content: space-between;

@@ -33,5 +33,6 @@
 	.none :global(.sc) {
 		color: var(--ink3);
 		font-weight: var(--w-regular);
+		white-space: nowrap; /* never one letter a line in a narrow cell */
 	}
 </style>

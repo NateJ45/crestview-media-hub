@@ -10,7 +10,7 @@
 	// Picks: Brilliant's practice shelves by topic, Duolingo's practice hub (the trainers first),
 	// Khan Academy's skill list with your own mastery beside it.
 	import SuggestFix from '../feedback/SuggestFix.svelte';
-	import { Card, IconTile } from '../ui/index.js';
+	import { Card, SectionHeader } from '../ui/index.js';
 	import PracticeGrid from './PracticeGrid.svelte';
 	import PracticeScreens from '../trainers/PracticeScreens.svelte';
 	import { TRAINERS } from '#lib/trainers.js';
@@ -34,11 +34,7 @@
 		{#each shelves as s, si (s.id)}
 			{@const drills = s.drills}
 			<section class="shelf" aria-labelledby="shelf-{s.id}">
-				<h2 id="shelf-{s.id}">
-					<IconTile sem={s.sem} size="sm" />
-					<span>{s.title}</span>
-					<small>{drills.length} {drills.length === 1 ? 'drill' : 'drills'}</small>
-				</h2>
+				<SectionHeader id="shelf-{s.id}" title={s.title} count={drills.length} />
 				<PracticeGrid {results} {drills} tour={si === 0} />
 			</section>
 		{/each}
@@ -108,21 +104,6 @@
 		gap: var(--s-3);
 		min-width: 0;
 	}
-	h2 {
-		margin: var(--s-3) 0 0;
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		font-size: var(--t-lg);
-		line-height: var(--lh-head);
-		letter-spacing: var(--track-head);
-	}
-	h2 small {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-		font-weight: var(--w-regular);
-		letter-spacing: 0;
-	}
 	.bars,
 	.how {
 		margin: 0;
@@ -141,7 +122,6 @@
 		font-size: var(--t-sm);
 	}
 	.nm {
-		font-weight: var(--w-semi);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -162,7 +142,6 @@
 	.n {
 		text-align: right;
 		font-variant-numeric: tabular-nums;
-		font-weight: var(--w-semi);
 	}
 	.w {
 		color: var(--ink2);

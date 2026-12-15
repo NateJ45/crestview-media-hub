@@ -1,8 +1,8 @@
 <script lang="ts">
 	// The gear wishlist (docs/DESIGN.md "Wishlist"): what the team would like to get, as rows with
 	// the vote count at the left (one vote each: your own is shown as yours, everyone else's only
-	// as a count), the wish and why, and one status chip at the right. Chips narrow it to Open
-	// (ideas), Planned (asked for) and Settled. No prices. Leaders move a wish through Idea, Asked
+	// as a count), the wish and why, and one status chip at the right. A "Show" menu narrows it to Ideas,
+	// Planned (asked for) and Settled. No prices. Leaders move a wish through Idea, Asked
 	// for, Got it, Not now with the select that takes the chip's place. Never red or green.
 	import { enhance } from '$app/forms';
 	import { showFirstProblem } from '#lib/forms/first-problem.js';
@@ -11,12 +11,11 @@
 	import {
 		Badge,
 		Button,
-		Chip,
-		ChipRow,
 		EmptyState,
 		Field,
 		PageHeader,
-		Sheet
+		Sheet,
+		ViewMenu
 	} from '#lib/components/ui/index.js';
 	import Icon from '../Icon.svelte';
 	import { contextMenu } from '../ui/context-menu.svelte.js';
@@ -71,7 +70,6 @@
 	<PageHeader
 		title="Gear"
 		status="{open.length} still wanted"
-		lede="Things the team would like to get. Vote for the ones that would help you most."
 		primary={{ label: 'Suggest something', icon: 'plus', onclick: () => (adding = true) }}
 	/>
 	<GearTabs current="/my/gear/wishlist" />
@@ -91,22 +89,14 @@
 	{:else}
 		<section class="list" aria-label="Wishlist">
 			<div class="tools">
-				<ChipRow label="Which wishes to show">
-					<Chip
-						label="All"
-						count={data.wishes.length}
-						selected={show === ''}
-						onclick={() => (show = '')}
-					/>
-					{#each SHOWS as g (g.key)}
-						<Chip
-							label={g.label}
-							count={count(g.key)}
-							selected={show === g.key}
-							onclick={() => (show = show === g.key ? '' : g.key)}
-						/>
-					{/each}
-				</ChipRow>
+				<ViewMenu
+					options={[
+						{ value: 'all', label: 'All', count: data.wishes.length },
+						...SHOWS.map((g) => ({ value: g.key, label: g.label, count: count(g.key) }))
+					]}
+					value={show || 'all'}
+					onpick={(v) => (show = v === 'all' ? '' : (v as Show))}
+				/>
 			</div>
 			{#if shown.length === 0}
 				<div class="none">
@@ -400,16 +390,10 @@
 	.sub {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0 var(--s-2);
+		gap: 0 var(--s-3);
 		margin: 0;
 		font-size: var(--t-sm);
 		color: var(--ink2);
-	}
-	.sub span + span::before {
-		content: '·';
-		content: '·' / '';
-		margin-right: var(--s-2);
-		color: var(--ink3);
 	}
 	.end {
 		grid-column: 2;

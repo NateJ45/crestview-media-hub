@@ -107,19 +107,22 @@
 	const moreOn = $derived(moreRows.filter((r) => data.filters[r.key]).length);
 	let filtersOpen = $state(false);
 
-	// The rail from 1024px: the same filters as plain links, the chosen one marked.
+	// The rail from 1024px: the kinds as plain links, the chosen one marked; the other filters
+	// wait behind one "Filters" button (the same sheet as a phone), never a second list.
 	const railRows = $derived(
-		rows.map((r) => ({
-			key: r.key,
-			label: r.label,
-			all: href({ [r.key]: '' }),
-			chosen: data.filters[r.key] ?? '',
-			options: r.options.map((o) => ({
-				...o,
-				href: href({ [r.key]: o.value }),
-				icon: r.key === 'kind' ? sem(`find-${o.value}`).icon : undefined
+		rows
+			.filter((r) => r.key === 'kind')
+			.map((r) => ({
+				key: r.key,
+				label: r.label,
+				all: href({ [r.key]: '' }),
+				chosen: data.filters[r.key] ?? '',
+				options: r.options.map((o) => ({
+					...o,
+					href: href({ [r.key]: o.value }),
+					icon: r.key === 'kind' ? sem(`find-${o.value}`).icon : undefined
+				}))
 			}))
-		}))
 	);
 	const anyFilter = $derived(Object.values(data.filters).some(Boolean));
 	// With every kind showing, each group shows its best few and says how many more there are:
@@ -271,10 +274,17 @@
 	<div class="layout" class:has-rail={rows.length > 0 && !!result}>
 		{#if rows.length && result}
 			<div class="rail-col">
-				<FacetRail
-					rows={railRows}
-					clear={anyFilter ? href({ kind: '', job: '', room: '', status: '' }) : undefined}
-				/>
+				{#if railRows.length}
+					<FacetRail
+						rows={railRows}
+						clear={anyFilter ? href({ kind: '', job: '', room: '', status: '' }) : undefined}
+					/>
+				{/if}
+				{#if moreRows.length}
+					<Button variant="secondary" icon="list" onclick={() => (filtersOpen = true)}>
+						{moreOn ? `Filters, ${moreOn}` : 'Filters'}
+					</Button>
+				{/if}
 			</div>
 		{/if}
 		<div class="main">
@@ -395,7 +405,9 @@
 			align-items: start;
 		}
 		.rail-col {
-			display: block;
+			display: grid;
+			gap: var(--s-3);
+			align-content: start;
 			align-self: stretch;
 		}
 		.main {

@@ -2,7 +2,7 @@
 	// Gear upkeep (docs/DESIGN.md "Upkeep"): the recurring jobs on gear and rooms as ONE table,
 	// soonest first: the job and where, its rule as a plain sentence ("Every 4 weeks"), who
 	// usually does it, when it was last done and when it is next due, with a quick Done in the
-	// row. Three chips narrow it (All, Due now, Coming up). A row opens the job beside the list
+	// row. A "Show" menu narrows it (All, Due now, Coming up). A row opens the job beside the list
 	// (a bottom sheet on a phone): how to do it, its guide, the last few Dones, and Done with an
 	// optional note. Leaders add, edit and archive from there. Due is neutral; "Overdue" is
 	// amber words, never red (Gear rule).
@@ -13,15 +13,14 @@
 	import UpkeepForm from '#lib/components/gear/UpkeepForm.svelte';
 	import {
 		Button,
-		Chip,
-		ChipRow,
 		DataTable,
 		DetailPanel,
 		EmptyState,
 		Field,
 		PageHeader,
 		Sheet,
-		StatusChip
+		StatusChip,
+		ViewMenu
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/data-table.js';
 	import { everyWords, upkeepState, upkeepWords, type UpkeepProblems } from '#lib/gear-upkeep.js';
@@ -79,24 +78,30 @@
 			label: 'Job',
 			type: 'custom',
 			role: 'primary',
-			minWidth: '14rem',
+			minWidth: '13rem',
 			value: (j) => j.what
 		},
-		{ key: 'where', label: 'Where', role: 'secondary', wideOnly: true, value: where },
+		{
+			key: 'where',
+			label: 'Where',
+			role: 'secondary',
+			wideOnly: true,
+			minWidth: '11rem',
+			value: where
+		},
 		{
 			key: 'rule',
 			label: 'How often',
 			role: 'meta',
-			minWidth: '10.5rem',
+			minWidth: '9.5rem',
 			value: (j) => everyWords(j.everyN, j.everyUnit)
 		},
-		{ key: 'role', label: 'Usually', role: 'hide', wideOnly: true },
 		{
 			key: 'last',
 			label: 'Last done',
 			role: 'hide',
 			wideOnly: true,
-			minWidth: '9.5rem',
+			minWidth: '9rem',
 			value: lastWords
 		},
 		{
@@ -104,7 +109,7 @@
 			label: 'Next due',
 			type: 'chip',
 			role: 'status',
-			minWidth: '13.5rem',
+			minWidth: '12rem',
 			value: (j) => upkeepWords(j.nextDue, data.today),
 			tone
 		},
@@ -120,7 +125,6 @@
 		status={dueCount
 			? `${dueCount} due now · ${data.jobs.length} ${data.jobs.length === 1 ? 'job' : 'jobs'}`
 			: `${data.jobs.length} ${data.jobs.length === 1 ? 'job' : 'jobs'}, all up to date`}
-		lede="The regular jobs that keep the booths working."
 		primary={data.manage
 			? { label: 'Add a job', icon: 'plus', onclick: () => (adding = true) }
 			: undefined}
@@ -160,28 +164,15 @@
 			]}
 		>
 			{#snippet toolbar()}
-				<ChipRow label="Which jobs to show">
-					<Chip
-						label="All"
-						count={data.jobs.length}
-						selected={show === ''}
-						onclick={() => (show = '')}
-					/>
-					<Chip
-						label="Due now"
-						icon="wrench"
-						count={dueCount}
-						selected={show === 'due'}
-						onclick={() => (show = show === 'due' ? '' : 'due')}
-					/>
-					<Chip
-						label="Coming up"
-						icon="clock"
-						count={soonCount}
-						selected={show === 'soon'}
-						onclick={() => (show = show === 'soon' ? '' : 'soon')}
-					/>
-				</ChipRow>
+				<ViewMenu
+					options={[
+						{ value: 'all', label: 'All', count: data.jobs.length },
+						{ value: 'due', label: 'Due now', count: dueCount },
+						{ value: 'soon', label: 'Coming up', count: soonCount }
+					]}
+					value={show || 'all'}
+					onpick={(v) => (show = v === 'all' ? '' : (v as Show))}
+				/>
 			{/snippet}
 			{#snippet cell(j, col)}
 				{#if col.key === 'what'}

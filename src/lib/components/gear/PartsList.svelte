@@ -72,9 +72,11 @@
 		border-bottom: 1px solid var(--ln);
 		overflow-wrap: anywhere;
 	}
+	/* A heading is one word that never breaks inside itself (the cells may). */
 	thead th {
 		color: var(--ink2);
 		font-size: var(--t-sm);
+		overflow-wrap: normal;
 	}
 	.none {
 		margin: 0;

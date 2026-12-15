@@ -169,7 +169,7 @@
 	/* Even rows: every picture keeps its shape and a row is one height, so nothing is cropped to
 	   a square. A tile takes its width from its shape (--ar); the last row is not stretched. */
 	.grid {
-		--row: 6.5rem;
+		--row: 5rem;
 		list-style: none;
 		margin: 0;
 		padding: 0;
@@ -177,7 +177,7 @@
 		flex-wrap: wrap;
 		gap: var(--s-2);
 	}
-	/* A phone fits two landscape pictures in a row; wider screens get taller rows. */
+	/* A phone fits two landscape pictures in a row (a short row stretches up to 1.8 times, so a few pictures fill the width); wider screens get taller rows. */
 	@media (min-width: 480px) {
 		.grid {
 			--row: 8.5rem;
@@ -199,7 +199,7 @@
 	}
 	.grid li {
 		flex: var(--ar) 1 calc(var(--row) * var(--ar));
-		max-width: calc(var(--row) * var(--ar) * 1.3);
+		max-width: calc(var(--row) * var(--ar) * 1.8);
 		min-width: 0;
 	}
 	.tile {

@@ -32,6 +32,7 @@
 		selected = false,
 		current = false,
 		sem,
+		plainTile = false,
 		leading,
 		trailing,
 		status,
@@ -59,6 +60,8 @@
 		current?: boolean;
 		/** A key in #lib/semantics.ts: a plain icon for this kind of row (unless `leading`; jobs and status keep their colour). */
 		sem?: string;
+		/** Never the job tint on the icon, though the key's hue is a job (a row beside rows that are plain). */
+		plainTile?: boolean;
 		leading?: Snippet;
 		trailing?: Snippet;
 		status?: Snippet;
@@ -97,7 +100,7 @@
 		use:optionalMenu={menu}
 	>
 		{#if leading}<span class="lead">{@render leading()}</span>
-		{:else if sem}<span class="lead"><IconTile {sem} /></span>{/if}
+		{:else if sem}<span class="lead"><IconTile {sem} plain={plainTile} /></span>{/if}
 		<span class="text">
 			<span class="title">{title}</span>
 			{#if meta}<span class="meta">{meta}</span>{/if}

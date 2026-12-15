@@ -223,8 +223,8 @@
 <FilterBar
 	label="Search and filter the documents"
 	tour="library-tools"
-	searchLabel="Search inside documents"
-	placeholder="Search inside documents"
+	searchLabel="Search documents"
+	placeholder="Search documents"
 	action="/wiki/library"
 	hidden={{ ...filters }}
 	bind:q

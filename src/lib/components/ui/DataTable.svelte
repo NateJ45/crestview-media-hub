@@ -11,7 +11,7 @@
 	//
 	// Below 720px each row is a compact phone row in the ListRow shape: the `primary` cell as
 	// the title (with the link and a chevron), one `status` chip beside it, a muted line of
-	// `secondary` and `meta` cells joined by dots, then any `detail` lines. Blank cells are
+	// `secondary` and `meta` cells side by side with a gap (never a dot: it wrapped to a line start), then any `detail` lines. Blank cells are
 	// dropped, so a card is never "Preferences: None". `phoneFacts` (default 2) caps the muted
 	// line: it takes `secondary` then `meta` cells until it holds that many.
 	//
@@ -1010,27 +1010,20 @@
 			order: 4;
 			margin-right: var(--s-1);
 		}
-		/* The muted line: secondary, then the meta cells joined by dots. */
+		/* The muted line: secondary, then the meta cells side by side (a gap, not a dot: a dot that wraps
+		   to the start of a line reads as a stray). */
 		td.second,
 		td.meta {
 			order: 4;
 			flex: none;
 			max-width: 100%;
+			margin-right: var(--s-2);
 			font-size: var(--t-sm);
 			line-height: var(--lh-body);
 			color: var(--ink2);
 		}
-		:is(td.second, td.meta):not(.blank, .phone-hide, .act) ~ td.meta:not(.act)::before {
-			content: '·';
-			content: '·' / '';
-			margin-right: var(--s-2);
-			color: var(--ink3);
-		}
 		td.meta.num::before {
 			content: attr(data-label) ' ';
-		}
-		:is(td.second, td.meta):not(.blank, .phone-hide, .act) ~ td.meta.num:not(.act)::before {
-			content: '· ' attr(data-label) ' ';
 		}
 		/* A person row: every line starts under the name, the avatar hangs to its left. */
 		.avlead tr {
