@@ -25,7 +25,7 @@
 		FIRST_JOB_STEM,
 		HUE_WORDS,
 		JOB_ICON_CHOICES,
-		TEAM_HUES,
+		jobHues,
 		onSundayRota,
 		type Catalog,
 		type Job,
@@ -33,11 +33,14 @@
 		type JobIconName
 	} from '#lib/catalog.js';
 
-	type Team = 'av' | 'creative';
+	/** A team key: AV, Creative, or a team added in the hub. */
+	type Team = string;
 
 	let {
 		catalog,
 		mine,
+		added = [],
+		only = false,
 		flash,
 		people,
 		marks,
@@ -45,7 +48,11 @@
 	}: {
 		catalog: Catalog;
 		/** Which teams' lists this person may change. */
-		mine: Record<Team | 'worship', boolean>;
+		mine: Record<'av' | 'creative' | 'worship', boolean>;
+		/** The teams added in the hub whose lists this person changes, each with its own people. */
+		added?: { team: string; name: string; people: string[] }[];
+		/** Draw only those: a leader of such a team and of nothing else. */
+		only?: boolean;
 		/** Full names of the people on rota, and each new job's marks by job key. */
 		people: string[];
 		marks: Record<string, Record<string, string>>;
@@ -54,7 +61,15 @@
 		flash: { ok?: boolean; message?: string } | null;
 	} = $props();
 
-	const TITLES: Record<Team, string> = { av: 'AV Team', creative: 'Creative' };
+	const titleOf = (team: Team) =>
+		team === 'av'
+			? 'AV Team'
+			: team === 'creative'
+				? 'Creative'
+				: (added.find((t) => t.team === team)?.name ?? '');
+	const mayEdit = (team: Team) =>
+		team === 'av' || team === 'creative' ? mine[team] : added.some((t) => t.team === team);
+	const peopleOf = (team: Team) => added.find((t) => t.team === team)?.people ?? people;
 	const ICON_WORDS: Record<JobIconName, string> = {
 		mic: 'Microphone',
 		slides: 'Slides',
@@ -69,13 +84,23 @@
 
 	// Your own team first.
 	const bandFirst = $derived(mine.worship && !mine.av && !mine.creative);
-	const teams = $derived(
-		(['av', 'creative'] as const).toSorted((a, b) => Number(mine[b]) - Number(mine[a]))
-	);
+	const teams = $derived([
+		...(only
+			? []
+			: (['av', 'creative'] as const).toSorted((a, b) => Number(mine[b]) - Number(mine[a]))),
+		...added.map((t) => t.team)
+	]);
 	const inUse = (team: Team) => catalog.jobs.filter((j) => j.team === team && !j.retired);
 	const retired = (team: Team) => catalog.jobs.filter((j) => j.team === team && j.retired);
 	const early = (m: number) => (m ? `${m} min early` : 'At the start');
-	const about = (j: Job) => [early(j.arriveMinutes), j.dayWide && 'All day'].filter(Boolean);
+	/** How many people can do a job added in the hub (the six first jobs are on the training board). */
+	const able = (j: Job) => {
+		if (onSundayRota(j.key) || !mayEdit(j.team)) return '';
+		const n = Object.values(marks[j.key] ?? {}).filter((m) => m === 'Trained').length;
+		return n ? `${n} trained` : 'Nobody trained';
+	};
+	const about = (j: Job) =>
+		[able(j), early(j.arriveMinutes), j.dayWide && 'All day'].filter(Boolean);
 	// A first job picks a palette colour by name, and says which other jobs wear it now. A job
 	// added in the hub takes a first job's colour family and follows it if that job's colour moves.
 	const hueWords = (team: string, hue: JobHue) => {
@@ -91,7 +116,7 @@
 		return first ? `Same colour as ${first.name}` : HUE_WORDS[hue];
 	};
 
-	let shown = $state<Record<Team, boolean>>({ av: false, creative: false });
+	let shown = $state<Record<Team, boolean>>({});
 	let problem = $state<{ field?: string; message: string } | null>(null);
 	let busy = $state(false);
 	const err = (f: string) => (problem?.field === f ? problem.message : null);
@@ -177,7 +202,7 @@
 			version: j?.version ?? 0,
 			was: j?.name ?? '',
 			name: j?.name ?? '',
-			hue: j?.hue ?? TEAM_HUES[team][0],
+			hue: j?.hue ?? jobHues(team)[0],
 			icon: j?.icon ?? 'sliders',
 			arrive: String(j?.arriveMinutes ?? 30),
 			dayWide: j?.dayWide ?? false
@@ -210,48 +235,52 @@
 		<div class="s-6 m-12">
 			<SettingsGroup
 				id="jobs-{team}"
-				title={TITLES[team]}
+				title={titleOf(team)}
 				sem="by-job"
 				state={String(inUse(team).length)}
 				pad="rows"
 			>
-				{#snippet action()}
-					{#if mine[team]}
-						<Button variant="secondary" size="sm" icon="plus" onclick={() => edit(team)}>
-							Add a job
-						</Button>
-					{/if}
-				{/snippet}
 				<ul class="ui-list">
 					{#each inUse(team) as j, i (j.key)}
 						<ListRow
 							title={j.name}
 							facts={about(j)}
-							metaLines={2}
-							onclick={mine[team] ? () => edit(team, j) : undefined}
+							metaLines="all"
+							onclick={mayEdit(team) ? () => edit(team, j) : undefined}
 						>
 							{#snippet leading()}
 								<IconTile icon={j.icon} hue={j.hue} />
 							{/snippet}
 							{#snippet action()}
-								{#if mine[team]}
+								{#if mayEdit(team)}
 									<Menu icon="more" label="More for {j.name}" items={rowItems(team, j, i)} />
 								{/if}
 							{/snippet}
 						</ListRow>
 					{/each}
 				</ul>
-				{#if retired(team).length}
-					<div class="old">
-						<Button
-							type="button"
-							variant="secondary"
-							size="sm"
-							aria-expanded={shown[team]}
-							onclick={() => (shown[team] = !shown[team])}
-						>
-							No longer used ({retired(team).length})
-						</Button>
+				{#if !inUse(team).length}
+					<p class="none">No jobs yet. Add the first, like Door or Coffee.</p>
+				{/if}
+				{#if mayEdit(team) || retired(team).length}
+					<!-- "Add" sits under the list it adds to. -->
+					<div class="foot">
+						{#if mayEdit(team)}
+							<Button variant="secondary" size="sm" icon="plus" onclick={() => edit(team)}>
+								Add a job
+							</Button>
+						{/if}
+						{#if retired(team).length}
+							<Button
+								type="button"
+								variant="quiet"
+								size="sm"
+								aria-expanded={shown[team] ?? false}
+								onclick={() => (shown[team] = !shown[team])}
+							>
+								No longer used ({retired(team).length})
+							</Button>
+						{/if}
 					</div>
 					{#if shown[team]}
 						<ul class="ui-list" transition:expand>
@@ -261,7 +290,7 @@
 										<IconTile icon={j.icon} hue={j.hue} />
 									{/snippet}
 									{#snippet action()}
-										{#if mine[team]}
+										{#if mayEdit(team)}
 											<form method="POST" action="?/job" use:enhance={send(() => {})}>
 												<Hidden fields={{ team, key: j.key, op: 'restore', name: j.name }} />
 												<Button type="submit" variant="secondary" size="sm" disabled={busy}>
@@ -278,7 +307,7 @@
 			</SettingsGroup>
 		</div>
 	{/each}
-	{#if !bandFirst}
+	{#if !bandFirst && !only}
 		<div class="s-6 m-12"><BandJobs jobs={catalog.bandJobs ?? []} mine={mine.worship} /></div>
 	{/if}
 </div>
@@ -286,7 +315,7 @@
 <Sheet
 	bind:open
 	title={draft.key ? `Change ${draft.was}` : 'Add a job'}
-	subtitle={TITLES[draft.team]}
+	subtitle={titleOf(draft.team)}
 	side="right"
 	size="tall"
 	dirty={now !== opened}
@@ -332,7 +361,7 @@
 				id="job-hue"
 				name="hue"
 				type="select"
-				options={TEAM_HUES[draft.team].map((h) => ({
+				options={jobHues(draft.team).map((h) => ({
 					value: h,
 					label: hueWords(draft.team, h)
 				}))}
@@ -376,8 +405,12 @@
 			{:else}
 				<div class="stop" transition:expand>
 					<p>
-						From tomorrow {draft.was} leaves every Sunday and special on the rota, the pickers, open places,
-						emails, the public pages and the Academy's paths. Past dates keep it as it was.
+						{#if added.some((t) => t.team === draft.team)}
+							{draft.was} leaves your team's list and the event pickers. Past events keep it.
+						{:else}
+							From tomorrow {draft.was} leaves every Sunday and special on the rota, the pickers, open
+							places, emails, the public pages and the Academy's paths. Past dates keep it as it was.
+						{/if}
 					</p>
 					{#if busyDates(draft.key)}
 						<p>
@@ -387,7 +420,7 @@
 							someone on it. The hub tells them they are off those dates.
 						</p>
 					{/if}
-					<p class="quiet">"Bring back" puts it back on every date, with the same people.</p>
+					<p class="quiet">"Bring back" puts it back, with the same people.</p>
 					<div class="stop-actions">
 						<Button type="button" variant="secondary" onclick={() => (stopping = false)}>
 							Keep it
@@ -416,13 +449,25 @@
 <JobMarksSheet
 	bind:open={markOpen}
 	job={marking}
-	{people}
+	people={peopleOf(marking?.team ?? '')}
+	none={added.some((t) => t.team === marking?.team)
+		? 'Nobody on this team is on the Roster yet. Add people on Your team first.'
+		: undefined}
 	marks={marks[marking?.key ?? ''] ?? {}}
 />
 
 <style>
-	.old {
+	.foot {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
 		padding: var(--s-3) var(--card-pad, var(--s-4));
+	}
+	.none {
+		margin: 0;
+		padding: var(--s-4) var(--card-pad, var(--s-4)) 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.row {
 		display: flex;

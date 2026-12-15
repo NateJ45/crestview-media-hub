@@ -10,12 +10,15 @@
 		open = $bindable(false),
 		job,
 		people,
+		none = 'Nobody is on the rota yet.',
 		marks
 	}: {
 		open?: boolean;
 		job: { key: string; team: string; name: string } | null;
 		/** Full names of the people on rota. */
 		people: string[];
+		/** What an empty list says. */
+		none?: string;
 		/** `full name` to the mark, for this job. */
 		marks: Record<string, string>;
 	} = $props();
@@ -74,7 +77,7 @@
 					bind:value={() => now[p] ?? VALUES[0], (v) => (now[p] = String(v))}
 				/>
 			{:else}
-				<p class="quiet">Nobody is on the rota yet.</p>
+				<p class="quiet">{none}</p>
 			{/each}
 		</FieldGroup>
 		{#each changed as p (p)}

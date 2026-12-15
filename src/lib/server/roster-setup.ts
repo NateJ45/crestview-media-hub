@@ -14,6 +14,7 @@ import {
 	SETUP_WORDS,
 	type RosterField
 } from '#lib/roster-edit.js';
+import { hasJobList } from '#lib/team-reach.js';
 import { audit } from './db.js';
 import { clearProblem } from './mail-events.js';
 import { callAction, type SheetEnv } from './sheet.js';
@@ -623,7 +624,7 @@ export async function runJob(form: FormData, by: string, deps: RosterDeps): Prom
 	// The same team the route checked the capability for.
 	const picked = text(form, 'team');
 	// A team that has no job list is refused here, never read as AV (docs/TEAMS-AS-DATA-AUDIT.md, slice 3).
-	const team = picked === 'av' || picked === 'creative' || picked === 'worship' ? picked : null;
+	const team = hasJobList(picked) ? picked : null;
 	if (!team) return bad('That team has no job list.', 'team');
 	const key = text(form, 'key');
 	const name = text(form, 'name');

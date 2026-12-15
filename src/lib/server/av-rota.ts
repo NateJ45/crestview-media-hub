@@ -57,6 +57,7 @@ import {
 	type Snapshot,
 	type Training
 } from '#lib/rota-types.js';
+import { isLeaderTeam } from '#lib/capabilities.js';
 import { slotTeam } from '#lib/rota-teams.js';
 import { pickList } from './creative-rota.js';
 import { listPeople, listTraining, todayIso } from './db.js';
@@ -971,7 +972,7 @@ async function addSeatHub(
 ): Promise<ActionResult> {
 	const job = jobRecord(a.job);
 	const known = await c.db
-		.prepare(`SELECT day_wide, retired_at FROM jobs WHERE key = ? AND team != 'worship'`)
+		.prepare(`SELECT day_wide, retired_at FROM jobs WHERE key = ? AND team IN ('av', 'creative')`)
 		.bind(a.job)
 		.first<{ day_wide: number; retired_at: string | null }>();
 	if (!known || known.retired_at) return invalid('Pick a job from the list.');
@@ -1317,7 +1318,8 @@ async function specialList(
 	);
 	for (const [key, need] of Object.entries(counts)) {
 		const job = cat.jobs.find((j) => j.key === key);
-		if (!job || job.retired || job.dayWide) return 'That job is not in the list.';
+		if (!job || job.retired || job.dayWide || !isLeaderTeam(job.team))
+			return 'That job is not in the list.';
 		if (!Number.isInteger(need) || need < 0 || need > TYPE_JOB_MAX)
 			return `${job.name} needs 0 to ${TYPE_JOB_MAX} people.`;
 		if (need) list.push({ type, job: key, need });

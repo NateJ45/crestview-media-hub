@@ -4,6 +4,8 @@ import { fail } from '@sveltejs/kit';
 import { can, mayLead, type Capability } from '#lib/capabilities.js';
 import { onSundayRota } from '#lib/catalog.js';
 import { slotTeam } from '#lib/rota-teams.js';
+import { addedJobTeams, hasJobList } from '#lib/team-reach.js';
+import { addedTeamPeople } from './added-team-people.js';
 import { byDesk } from '#lib/team-pick.js';
 import { audit } from './db.js';
 import { callAction } from './sheet.js';
@@ -109,17 +111,15 @@ export const rosterActions = (deps: (rota: string) => RosterDeps) => ({
 
 /** Rota setup > Jobs: the capability is the team's own, and the write checks the job is theirs. */
 /** The team whose leaders change this team's job list, or null for a team that has none (refused, never AV's). */
-const JOBS_TEAMS = ['av', 'creative', 'worship'] as const;
-const jobsTeam = (team: string): string | null =>
-	(JOBS_TEAMS as readonly string[]).includes(team) ? team : null;
+const jobsTeam = (team: string): string | null => (hasJobList(team) ? team : null);
 
 /**
  * The capability for a job's marks. Worship's marks have always asked for the AV one (kept as it
- * was); a team that is not one of the three is refused.
+ * was); a team added in the hub asks for its own; any other is refused.
  */
 const MARKS_TEAM: Record<string, string> = { av: 'av', creative: 'creative', worship: 'av' };
 const marksTeam = (team: string): string | null =>
-	Object.hasOwn(MARKS_TEAM, team) ? MARKS_TEAM[team] : null;
+	Object.hasOwn(MARKS_TEAM, team) ? MARKS_TEAM[team] : jobsTeam(team);
 
 export const jobActions = (deps: (rota: string) => RosterDeps) => ({
 	job: async ({ request, locals, url }: ActionEvent) => {
@@ -151,6 +151,10 @@ export const jobActions = (deps: (rota: string) => RosterDeps) => ({
 		// The six rota jobs keep their marks on the training board.
 		if (known?.team !== team || onSundayRota(job))
 			return fail(400, { message: 'That job is not marked here.' });
+		// A team added in the hub marks its own people only (its Roles members on the Roster).
+		const own = addedJobTeams().includes(team)
+			? new Set((await addedTeamPeople(d.db, [team]))[team])
+			: null;
 		for (const raw of form.getAll('mark').slice(0, 200)) {
 			let mark: unknown;
 			try {
@@ -160,6 +164,8 @@ export const jobActions = (deps: (rota: string) => RosterDeps) => ({
 			}
 			if (!Array.isArray(mark) || mark.length !== 3) continue;
 			const [name, expected, value] = mark.map(String);
+			if (own && !own.has(name))
+				return fail(400, { message: 'Add them to your team first, on Your team.' });
 			const res = await callAction(d.env, {
 				action: 'setTraining',
 				by: rota,

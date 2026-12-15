@@ -6,7 +6,7 @@
 import { catalog, jobName } from '#lib/catalog.js';
 import { onTeamRota, jobTeam } from '#lib/rota-teams.js';
 import { slotsHeld } from '#lib/slots.js';
-import type { LeaderTeam } from '#lib/capabilities.js';
+import { isLeaderTeam, type LeaderTeam } from '#lib/capabilities.js';
 import { longDate } from '#lib/team.js';
 import { addDays, audit, getService, listPeople, listTraining, servicesInRange } from './db.js';
 import { callAction } from './sheet.js';
@@ -91,7 +91,8 @@ export async function learnOptions(
 	const asked = new Set(mine.filter((a) => a.status === 'open').map((a) => a.serviceId));
 	return {
 		jobs: catalog()
-			.jobs.filter((j) => !j.retired && !trained(j.key))
+			// Only a job with a desk to answer the ask: a team added in the hub has none yet.
+			.jobs.filter((j) => !j.retired && isLeaderTeam(j.team) && !trained(j.key))
 			.map((j) => ({ key: j.key, name: j.name })),
 		sundays: services
 			.filter(
