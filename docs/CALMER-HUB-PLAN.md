@@ -15,7 +15,7 @@ Its own leader screens are as dense as anyone's.
 
 The top five changes, in ranked order:
 
-1. A short menu: five places, the rest behind them.
+1. A short menu: four places (five for a leader), with everything else in one Browse page.
 2. A home that shows only what needs you, what is coming, and what is open to take.
 3. A leader page that is the queue and nothing else.
 4. Nothing pops up unasked.
@@ -53,7 +53,7 @@ another job.
 
 One fault turned up on the way, separate from this plan: the Worship overview fails with a
 duplicate-key error when a service has two of the same job (`WorshipServices.svelte` keys the
-crew by job name). It failed on the local copy; the live page was fine that day.
+crew by job name). It failed on the local copy; the live page was fine that day. A fix is in pull request 858.
 
 ## Why Planning Center feels calm
 
@@ -87,6 +87,26 @@ Not borrowed: sideways team columns on a phone, floating plus buttons over names
 count icons on every team, "ask your leader" to undo a decline, church news above your own
 schedule.
 
+## What the full audit added
+
+After the first draft, every Planning Center screen with a public picture was reviewed: 620
+screens from help articles, product and blog pages and store pictures. Nothing behind a sign-in.
+The pictures are theirs, so they are kept off the repo.
+
+- **The calm is on the volunteer side.** Of 140 volunteer screens, the reviewers judged one
+  crowded at first look. Of 403 leader screens, 88. A judgement, not a measurement.
+- **A long list of places goes behind one tab.** Their staff app has Home, Tasks, Notifications
+  and Browse: one grid of named tiles, with search that opens on recent pages
+  ([the app](https://www.planningcenter.com/app)).
+- **Leaders often get extra rows, not another area.** A group page is the member's page with a few
+  more rows for its leader.
+- **Alerts, to-dos, chat and help open over the page**, so none of them needs a menu entry.
+- **They changed the look without moving things.** Their
+  [2025 redesign](https://www.planningcenter.com/blog/2025/07/the-new-planning-center-experience)
+  was opt-in, with a switch back.
+
+Changes 1 to 3 below take these in.
+
 ## Ranked changes
 
 Effort: S is a day or less, M a few days, L more than a week. Risk is the chance people lose
@@ -94,8 +114,8 @@ their way or something breaks.
 
 ### 1. A short menu (effort M to L, risk medium)
 
-Five places per person. A sidebar and a phone bar with the same five. Everything else is a tab
-or a row inside one of them.
+Four places for a volunteer, five for a leader. A sidebar and a phone bar with the same ones.
+Everything else is a named tile in Browse.
 
 ```
 BEFORE (leader, desktop)          AFTER
@@ -103,30 +123,35 @@ AV Team v                         AV Team v
 Lead                              Home
   Needs you 10                    Sunday        (This Sunday | Full rota | Away days)
   Plan Sundays                    Learn
-  People                          Chat  5
-  Training                        Team          (News, Directory, Requests, To-dos, Gear,
-  Booth                                          Insights: one page of rows)
-  Team health                     ------
-Schedule                          Lead  10      (Needs you, Plan, People, Training,
-  My Sundays                                     Booth, Health: its own short menu,
-  This Sunday                                    entered like a second room)
-  Full rota                       ------
-Learn  Academy                    [name menu]   My details, Settings, Tours, Feedback,
-Talk / Work / Kit / People                       Public site, Sign out
+  People                          Browse        (tiles: News, Directory, Requests, To-dos,
+  Training                                       Gear, Insights ... and a find box)
+  Booth                           ------
+  Team health                     Lead  10      (Needs you, Plan, People, Training,
+Schedule                                         Booth, Health)
+  My Sundays                      ------
+  This Sunday                     top bar       Search, Chat 5, For you, Something's wrong?
+  Full rota                       [name menu]   My details, Settings, Tours, Feedback,
+Learn  Academy                                  Public site, Sign out
+Talk / Work / Kit / People
 Church time 8:51
 Hub settings, All leader pages
 Something's wrong, My details,
 Settings, credit
 ```
 
-- Phone bar: Home, Sunday, Learn, Chat, Team. Leaders get Lead in place of Learn (Learn moves to
-  the Team page). "More" goes away; Search and For you stay in the top bar.
-- "Something's wrong?" stays one tap: in the top bar, and on Home on a service day.
-- Hub settings and All leader pages move inside Lead.
+- Phone bar: Home, Sunday, Learn, Browse, and Lead for a leader. "More" goes away.
+- Chat moves to the top bar with its unread count, beside For you and Search.
+- Browse is the "Go to" grid in its own place, with every page a person may open and a find box.
+- Leader jobs that belong to a page people already use become rows or buttons on it (fill a gap
+  on This Sunday, edit a person in the directory). Lead keeps the queue and setup, and holds Hub
+  settings and All leader pages.
 - **Undoes:** the four headed Team groups (2026-12-05), the six-item Lead group (2026-12-09), the
   "three places plus More" phone bar, the sidebar tree (2026-12-10), the church-time clock in the
-  sidebar (console feel). The "one navigation" rule stays. The Team page is a page of rows, which
-  stretches "views of one thing are tabs": it is closer to a front desk for the team.
+  sidebar (console feel), and Chat as a sidebar item. The "one navigation" rule stays. Browse is a
+  page of links, which stretches "views of one thing are tabs".
+
+**Rollout.** This moves things people know, so ship it behind a per-person switch back to the old
+menu (beside today's "Show everything" choice), and drop the switch once nobody uses it.
 
 ### 2. Home is three lists (effort M, risk low to medium)
 
@@ -148,10 +173,10 @@ Questions? Ask...                  Evening Prayer >
   cover asks), so For you shrinks to news and mentions.
 - At most one extra card at a time (set up, an invitation or a course to resume), at the foot.
 - Nothing waiting is one line, not an empty-state panel.
-- **Undoes:** the "Go to" tile grid (Nathan, 2026-12-06: the simpler home "read as empty" and
-  should be a home for the whole app). This is the one to decide knowingly. With five menu
-  places the grid has nothing left to add. It also moves the home modules "Next up", chat and
-  "Try something new" off the first view.
+- **Moves:** the "Go to" tile grid (Nathan, 2026-12-06: the simpler home "read as empty" and
+  should be a home for the whole app) goes to Browse, one tap away, so home can be short without
+  the other places disappearing. It also takes the home modules "Next up", chat and "Try something
+  new" off the first view.
 
 ### 3. The leader page is the queue (effort M, risk low)
 
@@ -173,6 +198,8 @@ Served, Recent changes, Evening Prayer
   wrong.
 - One filter button (team and time) replaces both chip rows. One open job stays one row, and
   "Sound" and "Sound 2" read as "Sound needs 2".
+- Optional, later: work the queue one item at a time ("Catch up" already does this), with an
+  Undo after each. A snooze would help, but the design rules say there is none today.
 - **Undoes:** parts of "dashboard feel, edge to edge" (2026-11-22, Monarch as the benchmark) and
   the systems strip on Today (console feel, 2026-11-29).
 
@@ -252,7 +279,7 @@ destinations. Wait until the flexible services and job retirement work has lande
 | 6    | 7                                   | After the event work settles                             |
 | 7    | 10, then 9                          | Only if it still feels like too much                     |
 
-How to tell it worked: a first view of `/my` with one question and one button; five menu places;
+How to tell it worked: a first view of `/my` with one question and one button; four or five menu places;
 no leader page longer than two phone screens; and the people who use it finding away days, this
 Sunday and open jobs without help.
 
@@ -262,8 +289,12 @@ follow changes 4, 5 and 8 as they are built.
 
 ## Decisions to make
 
-1. **Five menu places**, with Talk, Work, Kit and People folded into a Team page? (Suggested: yes.)
-2. **Take the "Go to" tiles off home**, reversing 2026-12-06? (Suggested: yes, together with 1.)
+1. **Four menu places** (Home, Sunday, Learn, Browse), five for a leader, with Chat in the top
+   bar? (Suggested: yes.)
+2. **Move the "Go to" tiles from home to Browse?** (Suggested: yes, together with 1.)
 3. **Move status and number tiles off the leader page** into Team health? (Suggested: yes.)
 4. **No unasked pop-ups**, including level-up cards? (Suggested: yes.)
 5. **Console tiles only where something is live**, a list elsewhere? (Suggested: yes on phones.)
+6. **Put leader jobs on the pages members use**, keeping Lead for the queue and setup?
+   (Suggested: yes, one job at a time.)
+7. **A switch back to the old menu** while the new one settles in? (Suggested: yes.)
