@@ -1,11 +1,7 @@
-// The game layer's ring and moment for the team frame (docs/PERFORMANCE.md, DESIGN.md
-// "Game layer"). The team layout used to derive the whole XP profile on every page and every
-// navigation (about 15 D1 reads); now the frame asks GET /my/learn/xp once the page is drawn,
-// and again only when it may have changed:
-// - on entering or leaving an Academy page (`/my/learn...`), where most XP is earned,
-// - otherwise at most once every REFRESH_MS, so XP earned elsewhere (a shoot, a sign-off)
-//   still gets its moment on a later page.
-// Own numbers only; a failure leaves the plain avatar. Nothing is kept in localStorage.
+// The unseen level or badge for the Academy's moment card (docs/PERFORMANCE.md, DESIGN.md
+// "Game layer"). Deriving XP is about 15 D1 reads, so the frame asks GET /my/learn/xp only on
+// arriving at an Academy page (`/my/learn...`), the only place a moment may show.
+// Own numbers only; a failure shows nothing. Nothing is kept in localStorage.
 import type { XpRail } from '#lib/server/xp.js';
 
 export type XpRailData = XpRail & {
@@ -14,43 +10,23 @@ export type XpRailData = XpRail & {
 	quiet?: boolean;
 };
 
-export const REFRESH_MS = 3 * 60_000;
-
-const isAcademy = (path: string | null | undefined) => !!path && path.startsWith('/my/learn');
-
-/** Should a navigation from `from` to `to`, `age` ms after the last answer, ask again? */
-export function wantsRefresh(
-	from: string | null | undefined,
-	to: string | null | undefined,
-	age: number
-): boolean {
-	return isAcademy(from) || isAcademy(to) || age >= REFRESH_MS;
-}
-
 class XpRailStore {
 	rail = $state<XpRailData | null>(null);
-	#at = 0;
 	#pending: Promise<void> | null = null;
 
-	/** Ask for the ring and moment now (one request at a time). */
+	/** Ask for the moment now (one request at a time). */
 	refresh(): Promise<void> {
 		if (this.#pending) return this.#pending;
 		this.#pending = fetch('/my/learn/xp', { headers: { accept: 'application/json' } })
 			.then(async (r) => {
 				if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) return;
 				this.rail = (await r.json()) as XpRailData;
-				this.#at = Date.now();
 			})
 			.catch(() => {})
 			.finally(() => {
 				this.#pending = null;
 			});
 		return this.#pending;
-	}
-
-	/** After a navigation: ask again only when XP may have moved (`wantsRefresh`). */
-	navigated(from: string | null | undefined, to: string | null | undefined): void {
-		if (!this.#at || wantsRefresh(from, to, Date.now() - this.#at)) void this.refresh();
 	}
 
 	/** The moment was shown and stored as seen: never show it again from this answer. */

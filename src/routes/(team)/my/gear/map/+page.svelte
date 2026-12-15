@@ -12,10 +12,7 @@
 <svelte:head><title>Booth map · Gear · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
-	<PageHeader
-		title="Gear"
-		lede="A drawn map of each room: the boxes and the cables between them. Follow the line when something stops working."
-	/>
+	<PageHeader title="Gear" />
 	<GearTabs current="/my/gear/map" />
 	{#if data.maps.length}
 		<Card title="Rooms" figure={data.maps.length} pad="flush">

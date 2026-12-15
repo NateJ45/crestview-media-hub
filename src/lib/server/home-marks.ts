@@ -8,10 +8,10 @@ import { isInviteKey, type InviteKey } from '#lib/invites.js';
 /**
  * The keys this table holds: `visit` (4a), `resume` and `resume-hide` (4b), `note` (the version
  * of the coordinators' note the person has read, 4c) and `invite:<key>` ("Not now" on an
- * invitation, 4c), and `passkey-later` ("Not now" on the passkey offer card:
- * src/lib/server/passkey-offer.ts).
+ * invitation, 4c). `sign-ins` is the one row kept per account, not per person
+ * ("account:<user id>": src/lib/server/passkey-offer.ts).
  */
-export const HOME_MARK_KEYS = ['visit', 'resume', 'resume-hide', 'note', 'passkey-later'] as const;
+export const HOME_MARK_KEYS = ['visit', 'resume', 'resume-hide', 'note', 'sign-ins'] as const;
 export type HomeMarkKey = (typeof HOME_MARK_KEYS)[number] | `invite:${InviteKey}`;
 
 export const isHomeMarkKey = (v: unknown): v is HomeMarkKey =>

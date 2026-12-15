@@ -272,11 +272,7 @@
 			<form method="POST" action="?/save" use:enhance={submit}>
 				<Hidden fields={{ baseUpdatedAt: base, publish: goLive ? '1' : '0', hero }} />
 
-				<FormLayout
-					wide
-					title="The words"
-					lede="The live parts fill themselves in for each person and cannot be taken out."
-				>
+				<FormLayout wide title="The words">
 					<div>
 						<p><strong>Picture across the top</strong></p>
 						<Button type="button" variant="secondary" icon="image" onclick={() => (picking = true)}>

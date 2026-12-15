@@ -43,6 +43,8 @@ import { daysUntil } from '#lib/licensing.js';
 import { backForQueue } from './back-after-all.js';
 import { eventsForQueue } from './events.js';
 import { needsForQueue } from './prep.js';
+import { activeSnoozes } from './queue-snooze.js';
+import { hiddenNow } from '#lib/queue-snooze.js';
 import { shootsForQueue } from './shoot-pipeline.js';
 import { upkeepForQueue } from './gear-upkeep.js';
 import { newRequestsForQueue } from './media-requests.js';
@@ -158,28 +160,54 @@ const NEEDS_CAPS: Capability[] = [
 	'rota.read'
 ];
 
-/** How many lines the coordinators' "Needs you" queue has right now. */
-export function needsCount(
+/** What the count needs of a row: its id (snoozes are per row) and the day it is about. */
+type NeedRef = { id: string; date?: string };
+const refs = (items: { id: string; date?: string }[]): NeedRef[] =>
+	items.map((i) => ({ id: i.id, ...(i.date ? { date: i.date } : {}) }));
+
+/** The rows this person has not put off with "Remind me later" (queue-snooze.ts). */
+async function unsnoozed(
+	db: D1Database,
+	list: NeedRef[],
+	person: string | undefined,
+	today: string
+): Promise<number> {
+	if (!person || list.length === 0) return list.length;
+	const snoozes = await activeSnoozes(db, person, today);
+	return list.filter((r) => !hiddenNow(r, snoozes[r.id], today)).length;
+}
+
+/**
+ * How many lines the leaders' "Needs you" queue has right now for this person: the rows nobody
+ * has put off for them (`person`; left out = every row).
+ */
+export async function needsCount(
 	owner: object,
 	db: D1Database,
 	roles: readonly AnyRole[],
 	today: string,
-	desk: LeaderTeam = 'av'
+	desk: LeaderTeam = 'av',
+	person?: string
 ): Promise<number> {
-	// The count is the same for everyone with the same capabilities, so it is held for a few
-	// seconds (short-cache.ts) instead of rebuilt on every page. Any write clears it. Each Leaders
-	// desk counts its own rows (docs/CREATIVE-SPLIT-PLAN.md step 1).
+	// The rows are the same for everyone with the same capabilities, so they are held for a few
+	// seconds (short-cache.ts) instead of rebuilt on every page. Any write clears it (a snooze is a
+	// write, so it clears it too). Each Leaders desk counts its own rows
+	// (docs/CREATIVE-SPLIT-PLAN.md step 1). A person's own snoozes are taken off after.
 	const sig = NEEDS_CAPS.filter((c) => can(roles, c, desk)).join(',');
-	if (desk !== 'av')
-		return shortCached(db, `needs:${desk}:${today}:${sig}`, async () =>
-			desk === 'creative'
-				? (await creativeDesk(db, roles, { key: 'needs-count', rota: null, roles }, today)).items
-						.length
-				: 0
-		);
-	return shortCached(db, `needs:${today}:${sig}`, () =>
-		needsItems(owner, db, roles, today).then((items) => items.length)
-	);
+	const list =
+		desk !== 'av'
+			? await shortCached<NeedRef[]>(db, `needs:${desk}:${today}:${sig}`, async () =>
+					desk === 'creative'
+						? refs(
+								(await creativeDesk(db, roles, { key: 'needs-count', rota: null, roles }, today))
+									.items
+							)
+						: []
+				)
+			: await shortCached<NeedRef[]>(db, `needs:${today}:${sig}`, () =>
+					needsItems(owner, db, roles, today).then(refs)
+				);
+	return unsnoozed(db, list, person, today);
 }
 
 /**
@@ -191,19 +219,28 @@ export async function allNeedsCount(
 	owner: object,
 	db: D1Database,
 	roles: readonly AnyRole[],
-	today: string
+	today: string,
+	person?: string
 ): Promise<number | null> {
 	const teams = await ledTeams(db, roles);
 	if (teams.length < 2) return null;
 	const sig = NEEDS_CAPS.filter((c) => can(roles, c)).join(',');
-	return shortCached(db, `needs:all:${teams.join('+')}:${today}:${sig}`, async () => {
-		const viewer = { key: 'needs-count', rota: null, roles };
-		const av = () => needsItems(owner, db, roles, today);
-		const lists = await Promise.all(
-			teams.map(async (t) => ({ team: t, items: await deskItems(db, roles, viewer, today, t, av) }))
-		);
-		return mergeDesks(teams[0], lists).length;
-	});
+	const list = await shortCached<NeedRef[]>(
+		db,
+		`needs:all:${teams.join('+')}:${today}:${sig}`,
+		async () => {
+			const viewer = { key: 'needs-count', rota: null, roles };
+			const av = () => needsItems(owner, db, roles, today);
+			const lists = await Promise.all(
+				teams.map(async (t) => ({
+					team: t,
+					items: await deskItems(db, roles, viewer, today, t, av)
+				}))
+			);
+			return refs(mergeDesks(teams[0], lists));
+		}
+	);
+	return unsnoozed(db, list, person, today);
 }
 
 /** The AV desk's "Needs you" rows. Also the leaders' summary email's counts (later-mail.ts). */
@@ -383,8 +420,8 @@ export async function loadRail(
 			: null,
 		// Someone who leads two or more teams sees the All teams count, as Needs you opens on it.
 		wantsNeeds
-			? allNeedsCount(owner, db, who.roles, today)
-					.then((all) => all ?? needsCount(owner, db, who.roles, today, desk))
+			? allNeedsCount(owner, db, who.roles, today, who.key)
+					.then((all) => all ?? needsCount(owner, db, who.roles, today, desk, who.key))
 					.catch(() => null)
 			: null,
 		// Only people the clock shows for (the same rule as the rail's lamp), so a page load for

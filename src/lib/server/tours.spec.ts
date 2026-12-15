@@ -2,7 +2,14 @@
 // without names.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { memoryD1 } from './d1-sqlite.testutil';
-import { markTour, setToursOff, tourCounts, tourStateFor } from './tours';
+import {
+	loadTourState,
+	markTour,
+	NEW_ACCOUNT_MS,
+	setToursOff,
+	tourCounts,
+	tourStateFor
+} from './tours';
 
 let db: ReturnType<typeof memoryD1>;
 beforeEach(() => {
@@ -11,6 +18,34 @@ beforeEach(() => {
 
 const rows = async () =>
 	(await db.prepare('SELECT COUNT(*) AS n FROM tour_marks').first<{ n: number }>())!.n;
+
+describe('brand new', () => {
+	const now = new Date('2026-12-14T12:00:00Z');
+	const account = (id: string, age: number) =>
+		db
+			.prepare(
+				`INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt)
+				 VALUES (?, ?, ?, 1, ?, ?)`
+			)
+			.bind(
+				id,
+				id,
+				`${id}@example.com`,
+				new Date(now.getTime() - age).toISOString(),
+				now.toISOString()
+			)
+			.run();
+
+	it('is a new account with no tour recorded, and nobody else', async () => {
+		await account('u-new', 60_000);
+		await account('u-old', NEW_ACCOUNT_MS + 1);
+		expect((await loadTourState(db, 'Jordan', 'u-new', now)).fresh).toBe(true);
+		expect((await loadTourState(db, 'Sam', 'u-old', now)).fresh).toBe(false);
+		expect((await loadTourState(db, 'Pat', 'u-none', now)).fresh).toBe(false);
+		await markTour(db, 'Jordan', 'tour:welcome-team', 1, 'shown');
+		expect((await loadTourState(db, 'Jordan', 'u-new', now)).fresh).toBeUndefined();
+	});
+});
 
 describe('tour progress', () => {
 	it('starts empty and switched on', async () => {
@@ -21,10 +56,10 @@ describe('tour progress', () => {
 		await markTour(db, 'Pat', 'tour:progress', 1, 'shown');
 		await markTour(db, 'Pat', 'tour:progress', 1, 'finished');
 		await markTour(db, 'Pat', 'tour:progress', 1, 'finished');
-		await markTour(db, 'Pat', 'tip:search-keys', 1, 'dismissed');
+		await markTour(db, 'Pat', 'tour:my-sundays', 1, 'dismissed');
 		const pat = await tourStateFor(db, 'Pat');
 		expect(pat.seen['tour:progress']).toEqual({ version: 1, outcomes: ['shown', 'finished'] });
-		expect(pat.seen['tip:search-keys'].outcomes).toEqual(['dismissed']);
+		expect(pat.seen['tour:my-sundays'].outcomes).toEqual(['dismissed']);
 		expect((await tourStateFor(db, 'Sam')).seen).toEqual({});
 		expect(await rows()).toBe(3);
 	});

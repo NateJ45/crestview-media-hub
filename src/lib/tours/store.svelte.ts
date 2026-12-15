@@ -1,7 +1,7 @@
 // The screen's tour state: what is running, what was just recorded and when the last prompt
 // showed. The truth is D1 (page.data.tours); `local` covers the moment until the next load.
 // Only ever changed in the browser: this module is shared by every request on the server.
-import { tourById, tourKey, tipKey, tipById } from './registry.js';
+import { tourById, tourKey } from './registry.js';
 import { mergeSeen, withMark, type SeenMap } from './rules.js';
 import type { Outcome, Tour, TourState } from './types.js';
 
@@ -17,20 +17,14 @@ class TourStore {
 	off = $state<boolean | null>(null);
 	running = $state<Running | null>(null);
 	helpOpen = $state(false);
-	/** The last prompt (a card, a tip or an automatic tour): where and when. */
-	last = $state({ path: '', at: 0 });
 
 	/** The server's state with what this screen has done since. */
 	view(server: TourState): TourState {
 		return {
+			...server,
 			off: this.off ?? server.off,
-			live: server.live,
 			seen: mergeSeen(server.seen, this.local)
 		};
-	}
-
-	prompted(path: string) {
-		this.last = { path, at: Date.now() };
 	}
 
 	async mark(item: string, version: number, outcome: Outcome) {
@@ -53,28 +47,16 @@ class TourStore {
 		void this.mark(tourKey(tour.id), tour.version, 'shown');
 	}
 
-	/** "Not now" on the card. */
-	notNow(id: string) {
-		const tour = tourById(id);
-		if (tour) void this.mark(tourKey(tour.id), tour.version, 'dismissed');
-	}
-
 	async end(outcome: 'finished' | 'skipped') {
 		const run = this.running;
 		if (!run) return;
 		this.running = null;
-		this.prompted(location.pathname);
 		await this.mark(tourKey(run.tour.id), run.tour.version, outcome);
 	}
 
 	/** Leave a running tour without recording more (the page changed under it). */
 	drop() {
 		this.running = null;
-	}
-
-	tip(id: string, outcome: 'shown' | 'dismissed') {
-		const t = tipById(id);
-		if (t) void this.mark(tipKey(t.id), t.version, outcome);
 	}
 }
 

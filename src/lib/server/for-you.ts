@@ -63,6 +63,7 @@ import { eventTimeWords, openWords, rolesOf, roleTeam } from '#lib/events.js';
 import { parseTeamRole, type TeamId } from '#lib/teams.js';
 import { jobName, offersFor, swapSentence, swapsForAdmin, swapsOf } from './swaps.js';
 import { thanksFor } from './thanks.js';
+import { passkeyOfferFor } from './passkey-offer.js';
 import { openAssigned } from './learning-assign.js';
 import { myRecaps } from './recap.js';
 import { sundayShelved } from '#lib/sunday-shelf.js';
@@ -607,6 +608,32 @@ const myThanks: ForYouSource = {
 				detail: t.note || `${t.from} sent you thanks.`,
 				href: '/my/learn/progress#thanks'
 			}));
+	}
+};
+
+/**
+ * The one quiet offer of a passkey, at the person's third sign-in (passkey-offer.ts). It reads
+ * the request, so it is never built for a push, and never for a guardian looking at a child.
+ */
+const passkeyLine: ForYouSource = {
+	kind: 'passkey',
+	cap: 'notices.read',
+	async load(db, v) {
+		const who = v.owner as Partial<App.Locals> | undefined;
+		if (!who?.user || who.actor) return [];
+		const offer = await passkeyOfferFor(db, { userId: who.user.id, shared: !!who.shared });
+		return offer
+			? [
+					{
+						kind: 'passkey' as const,
+						key: 'passkey',
+						at: offer.at,
+						title: 'Sign in faster on this device',
+						detail: 'Add a passkey in Settings: your face, fingerprint or screen lock.',
+						href: '/my/settings'
+					}
+				]
+			: [];
 	}
 };
 
@@ -1505,6 +1532,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	signedOff,
 	newCourses,
 	myThanks,
+	passkeyLine,
 	myAssigned,
 	myRecapNotice,
 	cantMakeIt,

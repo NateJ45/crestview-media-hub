@@ -76,7 +76,6 @@
 		</header>
 		{#if bar}<EditorBar {...bar} />{/if}
 	</div>
-	<TourSlot part="card" />
 	{#if !bar}<p class="visually-hidden" aria-live="polite">{status ?? ''}</p>{/if}
 	<div class="page-wrap body" style:--editor-top="{topH}px">{@render children()}</div>
 {:else}

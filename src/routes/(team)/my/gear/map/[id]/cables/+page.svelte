@@ -58,7 +58,6 @@
 			title={data.map.room}
 			status="Cable schedule"
 			back={{ href: mapHref(data.map.id), label: 'Map' }}
-			lede="Every cable on the map: what it is tagged, where it starts and where it plugs in."
 		/>
 		<GearTabs current="cables" mapId={data.map.id} />
 	</span>

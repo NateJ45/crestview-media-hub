@@ -182,7 +182,6 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Events"
-		lede="Services and events off the Sunday rota for the teams you are on. Take an open place, or give yours back."
 		{status}
 		menu={data.canManage
 			? [{ label: 'Add an event', href: '/admin/events', icon: 'edit' }]

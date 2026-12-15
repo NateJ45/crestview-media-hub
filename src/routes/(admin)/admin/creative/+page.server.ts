@@ -21,13 +21,14 @@ import { fmtDay } from '../format.js';
 import { otherDesks } from '#lib/server/all-needs.js';
 import { needsItems, overviewOnce } from '#lib/server/rail.js';
 import { scheduleWeek } from '#lib/schedule-link.js';
+import { activeSnoozes, snoozeActions } from '#lib/server/queue-snooze.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireLead(locals, 'creative', url, 'rota.read');
 	depends('rota:data');
 	const today = todayIso();
-	const [desk, inTurn, others, cover] = await Promise.all([
+	const [desk, inTurn, others, cover, snoozes] = await Promise.all([
 		creativeDesk(env.DB, locals.roles, viewerOf(locals), today, fmtDay),
 		cascadeOn(env.DB),
 		// "All teams" (flow audit package 5): the other desks this person leads; [] for one team.
@@ -37,11 +38,15 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		// "Is Sunday covered?", the same line as the AV Today's (sunday-cover.ts).
 		overviewOnce(locals, env.DB, today)
 			.then((o) => o.cover)
-			.catch(() => null)
+			.catch(() => null),
+		// Rows this leader put off with "Remind me later" (queue-snooze.ts).
+		activeSnoozes(env.DB, personKey(locals), today)
 	]);
 	return {
 		...desk,
 		others,
+		snoozes,
+		today,
 		cover,
 		coverHref: cover ? scheduleWeek(cover.date) : '',
 		inTurn,
@@ -76,6 +81,8 @@ async function ownEnquiry(f: FormData): Promise<number | null> {
 }
 
 export const actions: Actions = {
+	// "Remind me later" and "Bring back" on a Needs you row (queue-snooze.ts).
+	...snoozeActions(),
 	// Cover for a Photo or Video job (Ask, Ask in turn, Put in): the AV desk's actions, checked
 	// for this desk and for a Creative job on the server (gap-actions.ts).
 	...gapActions(deps, 'creative'),

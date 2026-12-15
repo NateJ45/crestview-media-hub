@@ -32,7 +32,6 @@
 	<PageHeader
 		title="Plans"
 		back={{ href: '/admin/gear', label: 'Gear' }}
-		lede="Changes you are weighing for a room. The map shows each as Planned or Retiring until it is installed."
 		primary={data.maps.length
 			? { label: 'New plan', icon: 'plus', onclick: () => (adding = true) }
 			: undefined}

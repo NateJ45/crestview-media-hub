@@ -21,7 +21,6 @@
 	<PageHeader
 		title="Booth maps"
 		back={{ href: '/admin/gear', label: 'Gear' }}
-		lede="One map for each room: the boxes and the cables between them. The team sees them under Gear, Map."
 		primary={{ label: 'New map', icon: 'plus', href: '#new-map' }}
 	/>
 	{#if form && 'message' in form}<Notice>{form.message}</Notice>{/if}

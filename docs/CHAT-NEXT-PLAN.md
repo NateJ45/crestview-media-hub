@@ -75,7 +75,7 @@ Like Discord's profile and member list, from what the hub already knows (read li
   list; a message line carries one chip (the top role).
 - **Name colour**: the top role's job or team colour token (never red or green; AA in both themes).
   Order: leader, then first trained job in `SERVICE_SLOT_KEYS` order, then team.
-- **Academy**: level and XP (from `server/xp.ts`, derived, never stored), earned badges (all of
+- **Academy** (withdrawn 2026-12-14 by the calmer hub: chat shows no level, XP or badges): level and XP (from `server/xp.ts`, derived, never stored), earned badges (all of
   them, on the profile card; up to three on the member card, newest first). Nathan chose
   "Everything, for everyone", which replaces the own-numbers-only rule for chat profiles only (see
   docs/FEATURE-RULES.md "Game layer"). Still never: a leaderboard, sorting people by XP, a "not yet" badge on

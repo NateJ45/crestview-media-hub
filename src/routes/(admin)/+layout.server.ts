@@ -46,7 +46,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		railSunday,
 		// Checked and changed are two different times (#lib/sync-words.js).
 		lastChecked(env.DB),
-		loadTourState(env.DB, personKey(locals)),
+		loadTourState(env.DB, personKey(locals), locals.user?.id),
 		// Which hub switches decide whether a leader page exists, so its tab is not drawn while off.
 		getHubSettings(env.DB).catch(() => null),
 		// The Leaders desk last switched to (nav-lead.ts), only for someone who leads two teams.

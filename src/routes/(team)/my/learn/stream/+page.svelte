@@ -57,7 +57,6 @@
 >
 	<AcademyHeader
 		title={trainer.title}
-		lede="Look round the stream screen, go live, then check yourself."
 		deep
 		status={page.data.settings.checked.stream ? undefined : CHECKING_CHIP}
 	/>

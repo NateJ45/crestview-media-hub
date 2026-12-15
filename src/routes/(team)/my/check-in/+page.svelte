@@ -94,11 +94,7 @@
 
 <div class="page-wrap page-col">
 	<div class="head-col by-form-aside" style:--head-m="40rem">
-		<PageHeader
-			title="Check in"
-			lede="A few quick answers so the leaders can plan the rota around you."
-			back={{ href: '/my', label: 'My Sundays' }}
-		/>
+		<PageHeader title="Check in" back={{ href: '/my', label: 'My Sundays' }} />
 	</div>
 	<div class="split-wrap">
 		<div class="split form-aside">

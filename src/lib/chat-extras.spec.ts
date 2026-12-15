@@ -51,21 +51,6 @@ describe('room extras', () => {
 		expect(h.extras.peek(B.people)).toEqual({ groups: [] });
 	});
 
-	it('gets the cards ready with the people, and asks for each person once', async () => {
-		const people = { groups: [{ people: [{ pid: 'p1' }, { pid: 'p2' }] }] };
-		const h = harness({
-			[B.hub]: {},
-			[B.people]: people,
-			'/my/chat/people?cards=p1,p2': { cards: { p1: { level: 1 }, p2: { level: 3 } } }
-		});
-		h.extras.warm('room:2');
-		await new Promise((r) => setTimeout(r, 5));
-		expect(h.extras.cards()).toEqual({ p1: { level: 1 }, p2: { level: 3 } });
-		const before = h.calls.length;
-		await h.extras.ensureCards(['p1', 'p2']);
-		expect(h.calls.length).toBe(before);
-	});
-
 	it('drops a copy the hub now refuses', async () => {
 		const h = harness({ [A.hub]: { v: 1 } });
 		await h.extras.load(A.hub);
@@ -82,18 +67,14 @@ describe('room extras', () => {
 		expect(h.extras.peek(A.hub)).toEqual({ v: 1 });
 	});
 
-	it('empties everything when the person changes, cards included', async () => {
+	it('empties everything when the person changes', async () => {
 		const h = harness({ [A.hub]: { v: 1 } });
 		h.extras.own('p1');
 		await h.extras.load(A.hub);
-		h.answers['/my/chat/people?cards=p9'] = { cards: { p9: { level: 2 } } };
-		await h.extras.ensureCards(['p9']);
-		expect(h.extras.cards()).toEqual({ p9: { level: 2 } });
 		h.extras.own('p1');
 		expect(h.extras.size()).toBe(1);
 		h.extras.own('p2');
 		expect(h.extras.size()).toBe(0);
-		expect(h.extras.cards()).toEqual({});
 	});
 
 	it('keeps what was got ready before the first room named the person', async () => {

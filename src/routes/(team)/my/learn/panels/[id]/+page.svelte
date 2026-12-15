@@ -30,7 +30,6 @@
 	<AcademyHeader
 		current="/my/learn/library"
 		title={data.panel.name}
-		lede="Look round the panel, rotate it in 3D, then find the control for the job."
 		deep
 		status={checked ? undefined : CHECKING_CHIP}
 	/>

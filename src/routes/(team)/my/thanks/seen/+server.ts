@@ -1,4 +1,4 @@
-// The receiver has seen their new thanks (the one gentle moment). Only their own rows.
+// The receiver has seen their new thanks (their list on Progress). Only their own rows.
 import { env } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';

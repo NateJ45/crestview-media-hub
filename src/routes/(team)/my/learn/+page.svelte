@@ -154,7 +154,7 @@
 	{#if fromSetUp}
 		<div><Button href="/my" variant="quiet">Back to Get set up</Button></div>
 	{/if}
-	<AcademyHeader current="/my/learn" lede="Your next step and your jobs.">
+	<AcademyHeader current="/my/learn">
 		{#snippet actions()}
 			<span class="below-640">
 				<IconButton icon="search" label="Search the Academy" onclick={() => openSearch()} />

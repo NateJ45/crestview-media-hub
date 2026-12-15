@@ -234,6 +234,44 @@ export interface QueueItem {
 	icon: 'user' | 'plus' | 'calendar' | 'mail' | 'route' | 'clock' | 'alert' | 'search' | 'book';
 }
 
+/**
+ * The one plain word a Needs you row ends in: what it asks of the leader (calmer hub build step 3).
+ * Fill (a job is open), Answer (a person or a question waits), Approve (a swap, a sign-off or a
+ * request to learn), else Open.
+ */
+export function rowAction(
+	q: Pick<QueueItem, 'key' | 'decide'>
+): 'Fill' | 'Answer' | 'Approve' | 'Open' {
+	if (q.decide === 'gap') return 'Fill';
+	if (q.decide === 'swap' || q.decide === 'learn') return 'Approve';
+	if (q.decide === 'enquiry') return 'Answer';
+	switch (q.key) {
+		case 'cant':
+		case 'open':
+		case 'inturn':
+		case 'inturn-out':
+		case 'band':
+		case 'band-cant':
+			return 'Fill';
+		case 'ask':
+		case 'enquiries':
+		case 'interests':
+		case 'requests':
+		case 'band-signups':
+			return 'Answer';
+		case 'swaps':
+		case 'offers':
+		case 'learn':
+		case 'signoffs':
+		case 'band-offers':
+		case 'band-swaps':
+		case 'clips':
+			return 'Approve';
+		default:
+			return 'Open';
+	}
+}
+
 /** An ask that is still open on a job. */
 interface OpenAsk {
 	asked: string;
