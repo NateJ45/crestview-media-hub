@@ -3,6 +3,7 @@
 // approves it (setLearning, expected '', so a learner added meanwhile is never overwritten) or says
 // not this time. The rota has one learner seat a date, so the job itself lives only here
 // (learn_requests, migration 0224). Nobody is emailed by any of this.
+import { isDesk } from '#lib/team-pick.js';
 import { catalog, jobName } from '#lib/catalog.js';
 import { onTeamRota, jobTeam } from '#lib/rota-teams.js';
 import { slotsHeld } from '#lib/slots.js';
@@ -204,7 +205,8 @@ export async function learnForAdmin(db: D1Database, today: string): Promise<Admi
 /** The team whose leaders answer this ask (null when there is no such ask). */
 export async function learnTeam(db: D1Database, id: string): Promise<LeaderTeam | null> {
 	const a = await get(db, id);
-	return a ? jobTeam(a.job) : null;
+	const team = a && jobTeam(a.job);
+	return isDesk(team) ? team : null;
 }
 
 export type ApproveOutcome =

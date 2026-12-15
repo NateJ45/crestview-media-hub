@@ -23,6 +23,7 @@
 	import { can } from '#lib/capabilities.js';
 	import { leadGroups } from '#lib/lead-nav.js';
 	import { jobWordTeam } from '#lib/rota-teams.js';
+	import { isDesk } from '#lib/team-pick.js';
 
 	interface Member {
 		role: string;
@@ -105,7 +106,7 @@
 	function fillHref(role: string): string | null {
 		const team = jobWordTeam(role);
 		const roles = page.data.myRoles;
-		if (!can(roles, 'rota.edit', team)) return null;
+		if (!isDesk(team) || !can(roles, 'rota.edit', team)) return null;
 		return leadGroups(roles, team).find((g) => g.key === 'today')?.href ?? null;
 	}
 	const sum = $derived(stationSummary(members));

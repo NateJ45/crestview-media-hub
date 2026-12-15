@@ -44,7 +44,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			added,
 			jobs: catalog().jobs.filter((j) => keys.includes(j.team)),
 			marks: keys.length ? await marksOf((job) => keys.includes(jobRecord(job)?.team ?? '')) : {},
-			upcoming: {} as Record<string, number>,
+			upcoming: Object.fromEntries(
+				Object.entries(await upcomingByJob(env.DB, todayIso())).filter(([job]) =>
+					keys.includes(jobRecord(job)?.team ?? '')
+				)
+			) as Record<string, number>,
 			people: [] as string[],
 			mine: { av: false, creative: false, worship: false }
 		};

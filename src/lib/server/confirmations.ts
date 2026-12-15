@@ -19,6 +19,9 @@ import { audit, getService } from './db.js';
 
 export type ConfirmVia = 'app' | 'link';
 
+/** After a row's id: a yes to the places of a team added in the hub (team-part.ts), never AV's. */
+export const TEAM_PART = '#teams';
+
 export interface ConfirmationRow {
 	person: string;
 	serviceId: string;

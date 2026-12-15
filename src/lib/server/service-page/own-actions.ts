@@ -22,6 +22,7 @@ import { bandWho, requireBand } from '../band-route.js';
 import { setLearned, setSingerKey, setlistServiceKey } from '../band-setlist.js';
 import { setChoirSunday } from '../choir.js';
 import { confirm, unconfirm } from '../confirmations.js';
+import { cantPart, confirmPart, isPartId, rowOf } from '../team-part.js';
 import { actingRefusal, requireCan, requireRole } from '../guards.js';
 import { queuePush } from '../push-run.js';
 import { cleanSuggestions, coverForPerson } from '../requests.js';
@@ -67,7 +68,7 @@ const bandDate = (db: D1Database, serviceKey: string) =>
 	parseServiceKey(serviceKey) ? bandServiceDate(db, serviceKey) : Promise.resolve(null);
 
 const rotaDate = async (db: D1Database, id: string): Promise<string | null> =>
-	(await getService(db, id))?.date.slice(0, 10) ?? null;
+	(await getService(db, rowOf(id)))?.date.slice(0, 10) ?? null;
 
 /** "I'll be there" (`on`) or taking it back, on the person's own rota row. */
 export async function answerRota(
@@ -81,7 +82,9 @@ export async function answerRota(
 		: refuse(403, 'Not on the rota.');
 	if (refused) return refused;
 	const r = i.on
-		? await confirm(db, who.rota, i.id, today, 'app')
+		? isPartId(i.id)
+			? await confirmPart(db, who.rota, i.id, today)
+			: await confirm(db, who.rota, i.id, today, 'app')
 		: await unconfirm(db, who.rota, i.id);
 	return r.ok ? { ok: true, message: r.message } : refuse(409, r.message);
 }
@@ -102,7 +105,9 @@ export async function cantMakeRota(
 		? door(who, await rotaDate(d.db, i.id), today)
 		: refuse(403, 'Not on the rota.');
 	if (refused) return refused;
-	const r = await cantMakeIt(d, who.rota, i.id, i.note, today, i.suggested ?? {});
+	const r = isPartId(i.id)
+		? await cantPart(d, who.rota, i.id, today, i.note)
+		: await cantMakeIt(d, who.rota, i.id, i.note, today, i.suggested ?? {});
 	return r.ok ? { ok: true, message: r.message } : refuse(409, r.message);
 }
 

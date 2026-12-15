@@ -33,6 +33,7 @@ import {
 	type XpTotals
 } from '#lib/xp.js';
 import { loadCourses } from './academy.js';
+import { seatWhere } from './av-seats-sql.js';
 import { listPeople, listTraining } from './db.js';
 import { jobPaths, type JobPath } from './people-profile.js';
 import { passedCourses, lessonTitles } from './courses.js';
@@ -56,7 +57,7 @@ export async function sundaysServed(
 	const where = [
 		...SLOT_COLUMNS.map((c) => `${c} = ?`),
 		// Seats past the old columns (src/lib/slots.ts).
-		`EXISTS (SELECT 1 FROM json_each(services.seats) WHERE value = ?)`
+		seatWhere('value = ?')
 	].join(' OR ');
 	const { results } = await db
 		.prepare(

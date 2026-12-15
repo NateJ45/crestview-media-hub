@@ -8,6 +8,7 @@ import { computeStats, listDailyStats, type DailyStats } from './stats.js';
 import { requestStats, type RequestStats } from './requests.js';
 import { listUsage } from './usage.js';
 import { listHelpful } from './wiki-helpful.js';
+import { notTeamSeat } from './av-seats-sql.js';
 import type { GuideRef, HelpfulDay } from '#lib/wiki/helpful.js';
 
 export interface MonthCount {
@@ -108,7 +109,9 @@ export async function countByPeriod(
 	source: keyof typeof SOURCES,
 	today: string
 ): Promise<ByPeriod> {
-	const { table, col, where } = SOURCES[source];
+	const { table, col } = SOURCES[source];
+	// A team added in the hub settles its own "can't"s (team-part.ts): not counted here.
+	const where = SOURCES[source].where + (source === 'declines' ? notTeamSeat('slot') : '');
 	const at = (n: number) => `${shiftDay(today, n)}T00:00:00.000Z`;
 	const sums: string[] = [];
 	const binds: string[] = [];

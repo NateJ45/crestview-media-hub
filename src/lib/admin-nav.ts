@@ -2,7 +2,7 @@
 // (the page's own load checks the same capability).
 import { SHELVED_ADMIN } from '#lib/sunday-shelf.js';
 import { byDesk } from '#lib/team-pick.js';
-import { reachesAll, withoutAddedTeams } from '#lib/team-reach.js';
+import { addedJobTeams, reachesAll, withoutAddedTeams } from '#lib/team-reach.js';
 import {
 	can,
 	leadTeamsOf,
@@ -34,6 +34,11 @@ export interface AdminPage {
 	 * (`teamReach`, team-reach.ts); the page's load says the same.
 	 */
 	shared?: true;
+	/**
+	 * The page holds only the things of teams added in the hub: open to whoever holds `cap` for one
+	 * of them (its own leader, an admin), and to nobody while there is no such team.
+	 */
+	added?: true;
 }
 
 export type AdminIcon =
@@ -315,6 +320,17 @@ export const adminPages: AdminPage[] = [
 		label: 'Jobs',
 		title: 'Jobs',
 		lede: "Each team's jobs: names, order and arrival times."
+	},
+	{
+		// A team added in the hub fills its coming dates here (docs/TEAMS-AS-DATA-AUDIT.md slice 6). AV
+		// and Creative have their own Schedule, so nobody else is offered it.
+		href: '/admin/setup/places',
+		cap: 'rota.edit',
+		added: true,
+		icon: 'calendar',
+		label: "Who's on",
+		title: "Who's on",
+		lede: "Who is on each of your team's jobs, date by date."
 	},
 	{
 		// The hub's own switches, split from Rota setup (2026-12-02). Same people as before:
@@ -757,10 +773,11 @@ function deskScope(
 
 /** May open this page on this desk (its capability, for the desk's team). */
 export function mayOpenPage(
-	p: Pick<AdminPage, 'cap' | 'teams' | 'shared'>,
+	p: Pick<AdminPage, 'cap' | 'teams' | 'shared' | 'added'>,
 	roles: Parameters<typeof can>[0],
 	desk?: LeaderTeam
 ): boolean {
+	if (p.added) return addedJobTeams().some((t) => can(roles, p.cap, t));
 	if (p.shared && !reachesAll(roles, p.cap)) return false;
 	// A desk page is its own team's: a part a hub-added team has in common with it (Shoots) never
 	// opens the Creative desk itself.
@@ -1202,8 +1219,12 @@ const GROUPS: GroupDef[] = [
 		],
 		// Booth links is a sub-page of Switches (its Booth group opens it), with a way back: a
 		// chip row under the tabs made three layers of navigation on one page (2026-12-05).
-		also: ['/admin/setup/integrations', '/admin/setup/jobs'],
-		parents: { '/admin/setup/integrations': '/admin/switches', '/admin/setup/jobs': '/admin/setup' }
+		also: ['/admin/setup/integrations', '/admin/setup/jobs', '/admin/setup/places'],
+		parents: {
+			'/admin/setup/integrations': '/admin/switches',
+			'/admin/setup/jobs': '/admin/setup',
+			'/admin/setup/places': '/admin/setup/jobs'
+		}
 	}
 ];
 

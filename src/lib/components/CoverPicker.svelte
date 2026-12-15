@@ -5,6 +5,8 @@
 	// name only if it is on this list). Used by the "can't make it" form on My Sundays and by
 	// the one-tap email link page, so both show the same list.
 	import { Badge } from '#lib/components/ui/index.js';
+	import { slotTeam } from '#lib/slots.js';
+	import { isDesk } from '#lib/team-pick.js';
 	import type { SlotKey } from '#lib/rota-types.js';
 	import type { CoverName } from '#lib/server/requests.js';
 	import type { JobTone } from '#lib/team.js';
@@ -14,7 +16,7 @@
 
 	let {
 		id,
-		jobs,
+		jobs: all,
 		cover = {},
 		agreed = $bindable({})
 	}: {
@@ -26,6 +28,8 @@
 		agreed?: Record<string, string>;
 	} = $props();
 
+	// Cover is only looked up for AV and Creative, so nothing is said about another team's place.
+	const jobs = $derived(all.filter((j) => isDesk(slotTeam(j.slot))));
 	const coverJobs = $derived(jobs.filter((j) => (cover[j.slot] ?? []).length > 0));
 	const noCover = $derived(jobs.filter((j) => !(cover[j.slot] ?? []).length));
 </script>

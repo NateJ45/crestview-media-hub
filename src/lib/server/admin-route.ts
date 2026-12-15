@@ -6,7 +6,7 @@
 import { fail } from '@sveltejs/kit';
 import type { Capability, LeaderTeam } from '#lib/capabilities.js';
 import { jobTeam, slotTeam } from '#lib/rota-teams.js';
-import { UnknownTeamError } from '#lib/team-pick.js';
+import { isDesk, UnknownTeamError, type SeatTeam } from '#lib/team-pick.js';
 import { requireCan, requireLead } from './guards.js';
 import { EDIT_KINDS, parseEdit, runEdit, type EditDeps, type EditKind } from './admin-actions.js';
 import { sheetByFor } from './sheet-by.js';
@@ -44,15 +44,16 @@ export function requireDesk(
 /** The team whose desk owns the cell a form names, or null when the form names no team's cell. */
 export function cellTeam(kind: EditKind, f: FormData): LeaderTeam | null {
 	try {
-		return cellDesk(kind, f);
+		// A job of a team added in the hub is on neither desk (its own page: team-seats.ts).
+		const team = cellDesk(kind, f);
+		return isDesk(team) ? team : null;
 	} catch (e) {
-		// A job of a team added in the hub is on neither desk.
 		if (e instanceof UnknownTeamError) return null;
 		throw e;
 	}
 }
 
-function cellDesk(kind: EditKind, f: FormData): LeaderTeam {
+function cellDesk(kind: EditKind, f: FormData): SeatTeam {
 	if (kind === 'slot') return slotTeam(String(f.get('slot') ?? ''));
 	if (kind === 'training') return jobTeam(String(f.get('job') ?? ''));
 	if (kind === 'seat') return jobTeam(String(f.get('seat') ?? '').split(' ')[1] ?? '');

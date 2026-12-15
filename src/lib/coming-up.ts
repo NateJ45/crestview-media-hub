@@ -4,6 +4,7 @@
 import { serviceName } from './catalog.js';
 import type { RsvpAnswer } from './meetings.js';
 import { slotTeam } from './rota-teams.js';
+import { isDesk } from './team-pick.js';
 
 export type ComingKind = 'sunday' | 'meeting' | 'shoot';
 
@@ -92,7 +93,11 @@ export function teamSundays(
 			toAnswer
 		});
 	};
-	for (const r of rota) for (const j of r.jobs) add(slotTeam(j.slot), r.date, j.role, !r.confirmed);
+	for (const r of rota)
+		for (const j of r.jobs) {
+			const team = slotTeam(j.slot);
+			if (isDesk(team)) add(team, r.date, j.role, !r.confirmed);
+		}
 	for (const b of band) if (!b.declined) add('worship', b.date, b.position, !b.confirmed);
 	return [...rows.values()].sort(
 		(a, b) => a.date.localeCompare(b.date) || TEAM_ORDER[a.team] - TEAM_ORDER[b.team]

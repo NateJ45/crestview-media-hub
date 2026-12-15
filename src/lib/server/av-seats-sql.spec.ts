@@ -1,14 +1,15 @@
-// Slice 6, part one (docs/TEAMS-AS-DATA-AUDIT.md): every reader of `assignments` that means the AV
-// rota says so in its SQL (`avSeats`). Two proofs for each reader. "Same as before": the same
-// statement without the team test gives the same answer on the seeded rota, so nothing changed.
-// "Only its own": with another team's seats put in the table, the answer still does not move. Photo
+// Slice 6 (docs/TEAMS-AS-DATA-AUDIT.md). The rota's one table holds every team's seats. Its general
+// readers (`rotaSeats`) give a hub-added team's seats beside the rest and change nothing else in
+// their answer. "How many of each job" (`avSeats`) opens and closes AV and Creative places, so it
+// must neither see nor touch another team's: the same statement without the team test gives the
+// same answer on a rota with no such team, and with one the answer still does not move. Photo
 // and Video, in the table since migration 0241, have their own spec (creative-seats.spec.ts).
 // Placeholder names only.
 import { afterEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import { setCatalog } from '#lib/catalog.js';
 import type { Action, Snapshot } from '#lib/rota-types.js';
-import { avSeats } from './av-seats-sql';
+import { avSeats, rotaSeats } from './av-seats-sql';
 import { avStamp, hubAvAction, readAv, readAvHousekeeping, seedAv } from './av-rota';
 import { dayRows } from './av-cells.testutil';
 import { hubCatalogAction, loadCatalog, readComingRows, upcomingByJob } from './catalog';
@@ -104,16 +105,12 @@ function otherTeams(db: Db, evening: string) {
 }
 
 const READERS: Record<string, (db: D1Database) => Promise<unknown>> = {
-	readAv: (db) => readAv(db),
-	avStamp: (db) => avStamp(db),
-	readAvHousekeeping: (db) => readAvHousekeeping(db),
-	upcomingByJob: (db) => upcomingByJob(db, FROM),
 	readComingRows: (db) => readComingRows(db, FROM)
 };
 
 afterEach(() => setCatalog(null));
 
-describe('the AV seats filter', () => {
+describe('the two filters', () => {
 	it('keeps every row the table can hold today but Photo and Video', async () => {
 		const { db } = await hub();
 		const n = (where: string) =>
@@ -124,6 +121,7 @@ describe('the AV seats filter', () => {
 			).n;
 		expect(n('1')).toBeGreaterThan(100);
 		expect(n(avSeats())).toBe(n(`slot NOT IN ('photo', 'video')`));
+		expect(n(rotaSeats())).toBe(n(avSeats()));
 	});
 
 	it("leaves out a hub-added team's job", async () => {
@@ -143,6 +141,40 @@ describe('the AV seats filter', () => {
 			.all();
 		expect(kept).toEqual(before);
 	});
+});
+
+/** The same answer with the seats of job `door` taken out, however deep they sit. */
+function noDoor(v: unknown): unknown {
+	if (v instanceof Map) return new Map([...v].map(([k, x]) => [k, noDoor(x)]));
+	if (Array.isArray(v)) return v.map(noDoor);
+	if (!v || typeof v !== 'object') return v;
+	return Object.fromEntries(
+		Object.entries(v)
+			.filter(([k]) => k !== 'door' && !k.includes(':door:'))
+			.map(([k, x]) => [k, noDoor(x)])
+	);
+}
+
+describe.each<[string, (db: D1Database) => Promise<unknown>]>([
+	['readAv', (db) => readAv(db)],
+	['readAvHousekeeping', (db) => readAvHousekeeping(db)],
+	['upcomingByJob', (db) => upcomingByJob(db, FROM)]
+])('%s', (_, read) => {
+	it("has another team's seats, and nothing else in its answer moves", async () => {
+		const { db, evening } = await hub();
+		const was = await read(db);
+		otherTeams(db, evening);
+		const now = await read(db);
+		expect(now).not.toEqual(was);
+		expect(noDoor(now)).toEqual(was);
+	});
+});
+
+it("the stamp moves with another team's seats, so the mirror is written again", async () => {
+	const { db, evening } = await hub();
+	const was = await avStamp(db);
+	otherTeams(db, evening);
+	expect(await avStamp(db)).not.toBe(was);
 });
 
 describe.each(Object.keys(READERS))('%s', (name) => {
@@ -177,12 +209,8 @@ describe('repeatViews (HELD_SQL)', () => {
 
 // seedAv (hubRows) writes, so each run gets its own copy of the same rota.
 describe('seedAv (hubRows)', () => {
-	it('copies a snapshot over the same days, before the filter, after it and beside another team', async () => {
-		const one = await hub();
-		const old = unfiltered(one.db);
-		const was = await seedAv(old.db, snap(), NOW);
-		expect(old.cuts()).toBeGreaterThan(0);
-		expect(await seedAv((await hub()).db, snap(), NOW)).toEqual(was);
+	it('copies a snapshot over the same days, with or without another team beside it', async () => {
+		const was = await seedAv((await hub()).db, snap(), NOW);
 		const three = await hub();
 		otherTeams(three.db, three.evening);
 		expect(await seedAv(three.db, snap(), NOW)).toEqual(was);
@@ -248,7 +276,7 @@ describe('the Rota setup writes', () => {
 		const one = await hub();
 		const old = unfiltered(one.db);
 		const was = named(await runAll(one.db, old.db, one.evening), one.evening);
-		expect(old.cuts()).toBeGreaterThan(3);
+		expect(old.cuts()).toBeGreaterThan(0);
 		setCatalog(null);
 		const two = await hub();
 		const now = named(await runAll(two.db, two.db, two.evening), two.evening);
@@ -268,7 +296,7 @@ describe('the Rota setup writes', () => {
 		expect(jordan(db)).toEqual(was);
 	});
 
-	it('read one day for a write without them (sundayRow)', async () => {
+	it('leave the six old jobs of the day as they were', async () => {
 		const { db, evening, days } = await hub();
 		const cells = () => dayRows(db.raw, 'WHERE service_id = ?', days[0].id)[0];
 		const was = cells();

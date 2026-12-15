@@ -115,9 +115,11 @@ export function toCard(
 	today: string,
 	confirmed = false,
 	/** A yes is stored for this row but the jobs it was for have changed. */
-	lapsed = false
+	lapsed = false,
+	/** The jobs the card is about: the person's AV and Creative ones, unless a caller names others. */
+	on = jobsOf(s, rota)
 ): SundayCard {
-	const jobs = jobsOf(s, rota).map((j): MyJob => {
+	const jobs = on.map((j): MyJob => {
 		if (j.service === 'Both services') return wholeSundayJob(j, s, setup);
 		const time = serviceTime(setup, j.service, s.date, s.special);
 		// The checklist's own minutes when a coordinator set them, else the role guide's rule.

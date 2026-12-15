@@ -1,7 +1,7 @@
 // Places and services (docs/REFERENCE.md "Places and services"): the writes, what a rename
 // carries with it, a special service's own place, and that a service is still found by its
 // permanent key. Placeholder names only.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import {
 	activePlaces,
@@ -11,6 +11,7 @@ import {
 	serviceNamed,
 	setCatalog
 } from '#lib/catalog.js';
+import { slotTeam } from '#lib/slots.js';
 import { servicesLabel } from '#lib/roster-edit.js';
 import type { Action, Snapshot } from '#lib/rota-types.js';
 import { jobWords, serviceTime } from '#lib/team.js';
@@ -51,6 +52,26 @@ describe('what the migration seeds', () => {
 			['trad', 'Traditional', 'main', true],
 			['cont', 'Contemporary', 'middle', false]
 		]);
+	});
+
+	it('a failed read keeps the last one read, never going back to the code default', async () => {
+		const read = await loadCatalog(memoryD1());
+		const own = { ...read, jobs: [...read.jobs, { ...read.jobs[0], key: 'door', team: 'xyz' }] };
+		setCatalog(own);
+		const broken = {
+			prepare: () => {
+				throw new Error('D1 is down');
+			}
+		} as unknown as D1Database;
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		expect((await loadCatalog(broken)).jobs.at(-1)?.key).toBe('door');
+		expect(slotTeam('day:door:1')).toBe('xyz');
+		setCatalog(null);
+		await loadCatalog(broken);
+		// Nothing read at all: the job is nobody's, never AV's.
+		expect(slotTeam('day:door:1')).toBe('?');
+		expect(slotTeam('tradCamera')).toBe('av');
+		log.mockRestore();
 	});
 
 	it('keeps the code default when the read fails', async () => {

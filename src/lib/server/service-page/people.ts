@@ -12,22 +12,26 @@ import { eventTimeWords, onTeams, readableTeams, type HubEvent } from '#lib/even
 import { NOT_NEEDED, type Service, type Setup } from '#lib/rota-types.js';
 import {
 	PAGE_TEAMS,
+	PAGE_TEAM_IDS,
 	blockFolded,
 	countSeats,
 	displayNames,
 	orderCards,
-	teamLabel,
 	yourTeams,
+	type CardTeam,
 	type EventPeople,
-	type PageTeam,
 	type PeoplePart,
 	type PersonSeat,
 	type ServiceBlock,
 	type TeamCard,
 	type YouChip
 } from '#lib/service-page.js';
-import { allSlots, parseSlot, servicesOn, slotTeam } from '#lib/slots.js';
+import { everySeat, parseSlot, personIn, servicesOn, slotTeam } from '#lib/slots.js';
+import { partId, saidYes } from '../team-part.js';
 import { JOBS, serviceTime, withAmPm, type ServiceName } from '#lib/team.js';
+import { isDesk } from '#lib/team-pick.js';
+import { addedJobTeams } from '#lib/team-reach.js';
+import { TEAM_LABELS } from '#lib/teams.js';
 import { isGuestKey } from '#lib/worship-access.js';
 import {
 	bandSeatStates,
@@ -41,8 +45,13 @@ import {
 } from '../band-rota.js';
 import { guestNames } from '../band-names.js';
 import { oncePerRequest } from '../timing.js';
-import { confirmationsBetween, isConfirmed, type ConfirmationRow } from '../confirmations.js';
-import { getMeta } from '../db.js';
+import {
+	confirmationsBetween,
+	confirmationsFor,
+	isConfirmed,
+	type ConfirmationRow
+} from '../confirmations.js';
+import { getMeta, withTeamSeats } from '../db.js';
 import { listEvents } from '../events.js';
 import { getHubSettings, youthAccountOn } from '../hub-settings.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
@@ -78,7 +87,7 @@ export function hasAvSide(roles: readonly AnyRole[]): boolean {
 }
 
 interface RawSeat {
-	team: PageTeam;
+	team: CardTeam;
 	seat: PersonSeat;
 }
 
@@ -101,8 +110,8 @@ const BAND_KIND_SERVICE: Record<string, ServiceName | undefined> = {
 function peopleOn(i: PeopleInput): string[] {
 	const out = new Set<string>();
 	for (const r of i.rows) {
-		for (const k of allSlots(r.slots)) {
-			const v = r.slots[k];
+		for (const k of everySeat(r)) {
+			const v = personIn(r, k);
 			if (v && v !== NOT_NEEDED) out.add(v);
 		}
 		for (const n of [r.standby, r.learning, ...r.away]) if (n) out.add(n);
@@ -129,21 +138,25 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 			);
 		// The rota's seats (AV and Creative): by the service they are at, or the whole Sunday.
 		const rota: { part: ServiceName | null; raw: RawSeat }[] = [];
-		for (const k of allSlots(row.slots)) {
-			const v = row.slots[k];
+		for (const k of everySeat(row)) {
+			const v = personIn(row, k);
 			if (v === undefined || v === NOT_NEEDED) continue;
 			const info = parseSlot(k);
 			if (!info) continue;
+			const team = slotTeam(k);
+			// A team added in the hub that is retired, or has no rota now, needs nobody: only who was on.
+			if (v === '' && !isDesk(team) && !addedJobTeams().includes(team)) continue;
 			const job = JOBS[k];
+			const yes = (v: string) => (isDesk(team) ? confirmed(v) : saidYes(i.confirms, row.id, v, k));
 			rota.push({
 				part: info.part === 'day' ? null : serviceIdOf(info.part),
 				raw: {
-					team: slotTeam(k),
+					team,
 					seat: {
 						key: k,
 						job: jobName(job.role),
 						name: nameOf(v),
-						mark: v === '' ? 'open' : confirmed(v) ? 'yes' : 'wait',
+						mark: v === '' ? 'open' : yes(v) ? 'yes' : 'wait',
 						you: !!mineRota && v === mineRota,
 						tone: job.tone,
 						optional: false
@@ -186,7 +199,9 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 			});
 			continue;
 		}
-		const blocks: RawBlock[] = servicesOn(row.slots).map((name) => {
+		// A service only an added team has a place at still has its block.
+		const names = new Set([...servicesOn(row.slots), ...rota.flatMap((r) => r.part ?? [])]);
+		const blocks: RawBlock[] = [...names].map((name) => {
 			const time = serviceTime(i.setup, name, row.date, false);
 			const kind = (['cont', 'trad'] as const).find((k) => BAND_KIND_SERVICE[k] === name);
 			return {
@@ -216,21 +231,24 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 	}
 
 	// The viewer's own teams: their roles, and any team they hold a seat in that day.
-	const held = new Set<PageTeam>();
+	const held = new Set<CardTeam>();
 	for (const b of raw) for (const s of b.seats) if (s.seat.you) held.add(s.team);
 	const yours = yourTeams(i.viewer.roles, held);
 
 	const services: ServiceBlock[] = [];
 	const you: YouChip[] = [];
 	for (const b of raw) {
-		const cards: TeamCard[] = PAGE_TEAMS.flatMap((t) => {
+		const added = [...new Set(b.seats.map((s) => s.team))]
+			.filter((t) => !(PAGE_TEAM_IDS as readonly string[]).includes(t))
+			.map((id) => ({ id, label: TEAM_LABELS[id] ?? id }));
+		const cards: TeamCard[] = [...PAGE_TEAMS, ...added].flatMap((t) => {
 			const seats = b.seats.filter((s) => s.team === t.id).map((s) => s.seat);
 			if (!seats.length) return [];
 			const c = countSeats(seats);
 			return [
 				{
 					team: t.id,
-					label: teamLabel(t.id),
+					label: t.label,
 					seats,
 					...c,
 					yours: yours.has(t.id)
@@ -338,9 +356,17 @@ export async function loadPeople(
 	day: ServiceDay
 ): Promise<{ people: PeoplePart; you: YouChip[] }> {
 	const roles = viewer.roles as AnyRole[];
+	const rows = await withTeamSeats(db, day.rows);
 	const [meta, confirms, settings, youthOn] = await Promise.all([
 		getMeta(db),
-		confirmationsBetween(db, day.date, day.date),
+		Promise.all([
+			confirmationsBetween(db, day.date, day.date),
+			// The yeses to an added team's places are kept apart from the AV and Creative ones.
+			confirmationsFor(
+				db,
+				rows.filter((r) => r.teamSlots).map((r) => partId(r.id))
+			)
+		]).then((both) => both.flat()),
 		getHubSettings(db),
 		youthAccountOn(db)
 	]);
@@ -362,7 +388,7 @@ export async function loadPeople(
 	return buildPeople({
 		date: day.date,
 		today: day.today,
-		rows: day.rows,
+		rows,
 		confirms,
 		setup: meta?.setup ?? null,
 		band: band

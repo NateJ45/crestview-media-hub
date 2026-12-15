@@ -3,6 +3,7 @@
 // calls, each with `expected` set to the current holder, `by` = the coordinator. If either is
 // refused neither is left applied. App-owned tables, nothing deleted, nobody emailed. The person
 // acting is always the signed-in rota name, never a form field. The rules are in #lib/swaps.js.
+import { isDesk } from '#lib/team-pick.js';
 import type { Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { isSlotKey, slotsHeld } from '#lib/slots.js';
 import { slotTeam } from '#lib/rota-teams.js';
@@ -115,7 +116,8 @@ export async function swapFacts(
 /** The team whose leaders settle this swap (its jobs are always one team's: swaps.ts). */
 export async function swapTeamOf(db: D1Database, id: string): Promise<LeaderTeam | null> {
 	const s = await getSwap(db, id);
-	return s ? slotTeam(s.slot) : null;
+	const team = s && slotTeam(s.slot);
+	return isDesk(team) ? team : null;
 }
 
 export async function getSwap(db: D1Database, id: string): Promise<Swap | null> {

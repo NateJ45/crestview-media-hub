@@ -17,11 +17,13 @@ import { jobName, serviceName } from '#lib/catalog.js';
 import { covers, type AwayRow } from '#lib/away-dates.js';
 import { withAmPm } from '#lib/team.js';
 import { slotTeam } from '#lib/slots.js';
+import { isDesk, type SeatTeam } from '#lib/team-pick.js';
+import { TEAM_LABELS } from '#lib/teams.js';
 import type { BandSeatIn } from '#lib/coming-up.js';
 import type { HandedBack, SundayCard } from '#lib/server/team-sundays.js';
 import type { MyRequest } from '#lib/server/requests.js';
 
-export type Team = 'av' | 'creative' | 'worship';
+export type Team = SeatTeam | 'worship';
 
 /** The words a team wears beside a job (the workspace names; the band and choir are Worship). */
 export const TEAM_WORDS = { av: 'AV Team', creative: 'Creative', band: 'Band', choir: 'Choir' };
@@ -114,7 +116,9 @@ export function answerCards(i: HomeIn): AnswerCard[] {
 		const date = day(c.date);
 		if (date < i.from || c.away || !c.jobs.length || c.confirmed) continue;
 		const k = card(date);
-		k.av = c;
+		// A team added in the hub answers for itself: its card never opens the leaders' form.
+		const own = c.jobs.some((j) => !isDesk(slotTeam(j.slot)));
+		if (!own) k.av = c;
 		k.parts.push(jobWhen(c));
 		for (const j of c.jobs) {
 			const team = slotTeam(j.slot);
@@ -123,10 +127,10 @@ export function answerCards(i: HomeIn): AnswerCard[] {
 				kind: 'job',
 				team,
 				name: jobName(j.role),
-				tag: TEAM_WORDS[team],
+				tag: isDesk(team) ? TEAM_WORDS[team] : (TEAM_LABELS[team] ?? team),
 				tone: j.tone,
 				accept: { url: '/my?/confirm', fields: { id: c.id } },
-				decline: null
+				decline: own ? { url: '/my?/cantPart', fields: { id: c.id } } : null
 			});
 		}
 	}

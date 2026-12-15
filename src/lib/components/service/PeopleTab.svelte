@@ -107,12 +107,12 @@
 	let sugTeam = $state<PageTeam>('av');
 	let sugTitle = $state('');
 	let sugRows = $state<SuggestRow[]>([]);
-	function suggest(b: ServiceBlock, c: TeamCard) {
+	function suggest(b: ServiceBlock, c: TeamCard, team: PageTeam) {
 		sugRows = c.seats.flatMap((s) => {
 			const seat = s.mark === 'open' ? seatOf(b, s) : null;
 			return seat?.pick ? [{ seat, words: `${s.job}, ${b.title}` }] : [];
 		});
-		sugTeam = c.team;
+		sugTeam = team;
 		sugTitle = `Suggest people, ${c.label}`;
 		sugOpen = true;
 	}
@@ -166,9 +166,9 @@
 			{
 				label: suggestWords(openCount(c)),
 				show: card.suggestions > 0,
-				onselect: () => suggest(b, c)
+				onselect: () => suggest(b, c, card.team)
 			},
-			{ label: `Open the ${c.label} schedule`, show: true, href: SETUP[c.team] }
+			{ label: `Open the ${c.label} schedule`, show: true, href: SETUP[card.team] }
 		].filter((i) => i.show);
 	}
 	function teamSpec(b: ServiceBlock, c: TeamCard): CtxSpec | null {

@@ -1,7 +1,7 @@
 // Read side of the coordinator area: plain functions over the D1 mirror, so every
 // (admin) load stays a thin wrapper and the tests run them against node:sqlite.
 import { catalog, jobInUse, jobName, onSundayRota } from '#lib/catalog.js';
-import { isExtraSlot, serviceSlots, trainingJobOf } from '#lib/slots.js';
+import { isExtraSlot, serviceSlots, trainingJobOf, isTeamSeat } from '#lib/slots.js';
 import { avPickList } from './av-rota.js';
 import { pickList } from './creative-rota.js';
 import {
@@ -101,6 +101,8 @@ export async function askableFor(
 	 *  is free may be asked. "Ask in turn" leaves it off. */
 	wholeTeam = false
 ): Promise<string[]> {
+	// A team added in the hub fills its own places (team-seats.ts): nobody is asked from here.
+	if (isTeamSeat(slot)) return [];
 	const creative = slotTeam(slot) === 'creative';
 	const [services, people, training, progress, creativeRoles] = await Promise.all([
 		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)),

@@ -31,6 +31,24 @@ export function deskOf(team: unknown): LeaderTeam {
 	throw new UnknownTeamError(team);
 }
 
+/**
+ * The team a job or a seat belongs to: one of the two desks, or the key of a team added in the hub,
+ * which has no desk. A reader that means one desk compares with it (`=== 'av'`), so another team's
+ * seat is on neither; one that picks an answer for either desk must say what a third team gets.
+ */
+export type SeatTeam = LeaderTeam | (string & {});
+
+const TEAM_KEY = /^[a-z][a-z0-9-]{0,39}$/;
+
+/** `deskOf`, with a team added in the hub answered by its own key: never read as AV. */
+export function seatTeamOf(team: unknown): SeatTeam {
+	if (typeof team === 'string' && !isBuiltInTeam(team) && TEAM_KEY.test(team)) return team;
+	return deskOf(team);
+}
+
+/** One of the two desks, and not a team added in the hub. */
+export const isDesk = (team: unknown): team is LeaderTeam => team === 'av' || team === 'creative';
+
 /** `deskOf` for a caller that wants null (a form field to refuse with a 400) instead of a throw. */
 export function deskOrNull(team: unknown): LeaderTeam | null {
 	return isBuiltInTeam(team) ? deskOf(team) : null;
