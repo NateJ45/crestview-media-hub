@@ -45,6 +45,11 @@
 	.give {
 		min-width: 0;
 	}
+	/* One bold per row (the name): the "You take one of..." label is plain. */
+	.give :global(legend) {
+		font-weight: var(--w-regular);
+		color: var(--ink2);
+	}
 	@media (min-width: 720px) {
 		.partner {
 			grid-template-columns: 11rem minmax(0, 1fr);

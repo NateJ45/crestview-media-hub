@@ -97,7 +97,7 @@
 	{menu}
 	{phoneMenu}
 	{phoneLede}
-	{sem}
+	sem={quiet ? null : sem}
 	meta={metaExtra}
 	team={quiet ? null : team}
 />

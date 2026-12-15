@@ -33,7 +33,13 @@
 		{#each items as k, i (k.label)}
 			{@const d = kpiDot(k.tone)}
 			<li style:--k={Math.min(i, 6)}>
-				<svelte:element this={k.href ? 'a' : 'div'} href={k.href} class="kpi" class:link={!!k.href}>
+				<svelte:element
+					this={k.href ? 'a' : 'div'}
+					href={k.href}
+					class="kpi"
+					class:link={!!k.href}
+					class:stack={!k.pending && String(k.value).length > 6}
+				>
 					{#if k.pending}
 						<span class="value readout pending" role="img" aria-label="Not available yet">
 							&ndash;
@@ -151,21 +157,23 @@
 		}
 		.kpi {
 			display: grid;
-			grid-template-columns: 3.5rem minmax(0, 1fr);
+			grid-template-columns: minmax(3.5rem, max-content) minmax(0, 1fr);
 			column-gap: var(--s-4);
 			align-items: center;
 			padding: var(--s-3) var(--s-5);
 		}
 		.value {
 			grid-row: 1 / span 2;
+			white-space: nowrap;
 		}
 		.label,
 		.hint {
 			grid-column: 2;
 		}
-		/* The icon would push the label off the hint's edge; the words say the same. */
-		.label :global(.tile) {
-			display: none;
+		/* A long figure ("24 min 20 sec") keeps its words under it instead of squeezing them. */
+		.kpi.stack {
+			display: flex;
+			align-items: flex-start;
 		}
 	}
 	.dot {

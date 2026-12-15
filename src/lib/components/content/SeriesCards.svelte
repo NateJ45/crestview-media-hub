@@ -245,7 +245,7 @@
 	/* Coming up: one card a series, as many across as fit. */
 	.cards {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
 		gap: var(--gutter);
 		margin: 0;
 		padding: 0;

@@ -12,6 +12,7 @@
 	import { frameValue } from '#lib/frame-stream.svelte.js';
 	import { viewParam } from '#lib/view-param.js';
 	import { NAV_GROUPS, shortDate } from '#lib/team.js';
+	import { isWorkspaceTeam } from '#lib/team-focus.js';
 	import type { PageTeam, TeamPage } from '#lib/team-page.js';
 
 	let { data }: { data: TeamPage & { first?: PageTeam } } = $props();
@@ -28,6 +29,8 @@
 	$effect(() => {
 		if (tabs.length < 2 || team === sent) return;
 		sent = team;
+		// A team made in the hub has no workspace to remember: the address keeps its tab.
+		if (!isWorkspaceTeam(team)) return;
 		void fetch('/my/nav/team', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
@@ -59,12 +62,19 @@
 {/snippet}
 
 <div class="page-wrap page-col team">
-	<PageHeader title="Team" sem={null} />
+	<!-- One team made in the hub and no tabs: say which team this is (a workspace is named by its tab). -->
+	<PageHeader
+		title="Team"
+		sem={null}
+		status={!tabs.length && view.team !== 'guest' && !isWorkspaceTeam(view.team)
+			? view.label
+			: undefined}
+	/>
 	{#if tabs.length}
 		<Tabs items={tabs} current="?team={team}" label="Your teams" stay />
 	{/if}
 
-	<div class="grid" style:--cols={columns} data-tour="team-page">
+	<div class="grid" style:--cols={columns === 1 ? 2 : columns} data-tour="team-page">
 		{#if showNews && view.newsHref}
 			<div class="col">
 				<HomeSection title="News" link={{ href: view.newsHref, label: 'All news' }}>
@@ -90,7 +100,7 @@
 			</div>
 		{/if}
 
-		<div class="col groups" class:alone={columns === 1}>
+		<div class="col groups">
 			{#each groups as g (g.id)}
 				<HomeSection title={g.label}>
 					<Card pad="flush">
@@ -163,21 +173,24 @@
 	.mark.on {
 		background: var(--acc);
 	}
-	/* One column only (a person with no news and no leader section): the groups use the width. */
-	@media (min-width: 1024px) {
-		.groups.alone {
-			display: grid;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: var(--s-6) var(--gutter);
-			align-items: start;
-		}
-		.groups.alone .calm {
-			grid-column: 1 / -1;
-		}
-	}
+	/* From 1024px the blocks flow down balanced columns (News, then each group, then "Leading this
+	   team"), so no column ends early and leaves a gap while its neighbour runs on. A block never
+	   splits across two columns. */
 	@media (min-width: 1024px) {
 		.grid {
-			grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+			display: block;
+			column-count: var(--cols);
+			column-gap: var(--gutter);
+		}
+		.col {
+			display: contents;
+		}
+		.grid :global(.hs) {
+			break-inside: avoid;
+			margin-bottom: var(--s-6);
+		}
+		.calm {
+			column-span: all;
 		}
 	}
 </style>

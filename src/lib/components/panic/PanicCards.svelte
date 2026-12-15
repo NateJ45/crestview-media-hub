@@ -215,7 +215,9 @@
 							{#if walkHref}
 								<!-- Guided fixes: the same card one step at a time (DESIGN.md "Guided fixes"). -->
 								<div class="walk">
-									<Button href={walkHref(card.slug)} icon="bulb">Walk me through it</Button>
+									<Button href={walkHref(card.slug)} icon="bulb" variant="secondary">
+										Walk me through it
+									</Button>
 								</div>
 							{/if}
 							<PanicCard {card} tried={tried[card.slug] ?? []} ontry={toggle} {mapInNewTab} />
@@ -405,10 +407,14 @@
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
+	/* Plain titles; the open problem is the one bold (the calmer hub). */
 	.t {
 		font-size: var(--t-lg);
-		font-weight: var(--w-bold);
+		font-weight: var(--w-regular);
 		line-height: var(--lh-head);
+	}
+	.sym[aria-current='true'] .t {
+		font-weight: var(--w-semi);
 	}
 	.j {
 		font-size: var(--t-sm);

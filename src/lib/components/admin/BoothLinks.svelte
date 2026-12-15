@@ -31,14 +31,11 @@
 	const toneOf = (t: 'ok' | 'warn' | 'quiet') => (t === 'quiet' ? 'neutral' : t);
 </script>
 
-<ContentHeader
-	status="Read only, with one exception: the stage message, when its service below is on."
-/>
+<ContentHeader />
 
 <div class="page">
 	<p class="sum">
 		<strong>{onCount} of {data.links.length} on.</strong>
-		Each link is off until you switch it on. Switching off forgets what it last said.
 	</p>
 
 	<ul class="grid" aria-label="Booth links" data-tour="booth-lamps">
@@ -55,7 +52,6 @@
 							<StatusChip tone="neutral" icon="dot" label="Waiting" />
 							<p class="words">Waiting for the booth PC.</p>
 						{:else}
-							<StatusChip state="state-off" />
 							<p class="words">Nothing is kept while it is off.</p>
 						{/if}
 						<p class="what">{w.what}</p>

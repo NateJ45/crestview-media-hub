@@ -629,11 +629,10 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
+	/* The tools flow in the bar's own row, left to right, so one wrap rule covers every link
+	   (no group wrapping inside the group, no link left alone on a line at 320). */
 	.tools {
-		display: inline-flex;
-		flex-wrap: wrap;
-		gap: var(--s-1);
-		margin-left: auto;
+		display: contents;
 	}
 	.quick {
 		display: flex;

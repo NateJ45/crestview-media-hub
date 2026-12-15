@@ -266,25 +266,34 @@
 <div class="stack screen-only">
 	<Toolbar label="Report view and period">
 		{#snippet start()}
-			<span data-tour="report-view">
-				<ViewMenu
-					options={[
-						{ value: 'trends', label: 'Trends' },
-						{ value: 'cover', label: 'Cover' },
-						{ value: 'numbers', label: 'Numbers' },
-						{ value: 'hub', label: 'Hub use' }
-					]}
-					value={viewValue}
-					onpick={goView}
-				/>
-			</span>
-			<span data-tour="report-period">
-				<ViewMenu
-					label="Period"
-					options={periodOptions}
-					value={periodValue}
-					onpick={(v) => (periodValue = v)}
-				/>
+			<!-- Two menus wrap onto a second line on a narrow phone rather than scroll under the edge. -->
+			<span
+				style:display="flex"
+				style:flex-wrap="wrap"
+				style:gap="var(--s-2)"
+				style:flex="1 1 100%"
+				style:min-width="0"
+			>
+				<span data-tour="report-view">
+					<ViewMenu
+						options={[
+							{ value: 'trends', label: 'Trends' },
+							{ value: 'cover', label: 'Cover' },
+							{ value: 'numbers', label: 'Numbers' },
+							{ value: 'hub', label: 'Hub use' }
+						]}
+						value={viewValue}
+						onpick={goView}
+					/>
+				</span>
+				<span data-tour="report-period">
+					<ViewMenu
+						label="Period"
+						options={periodOptions}
+						value={periodValue}
+						onpick={(v) => (periodValue = v)}
+					/>
+				</span>
 			</span>
 		{/snippet}
 	</Toolbar>

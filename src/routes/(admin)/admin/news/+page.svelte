@@ -67,7 +67,7 @@
 		{ value: 'archived', label: 'Archived', count: data.archived.length }
 	]}
 	bind:view
-	viewLegend="Which news"
+	viewLegend="Show"
 >
 	{#snippet primary()}
 		<Button type="button" icon="plus" onclick={() => (startOpen = true)}>Write news</Button>

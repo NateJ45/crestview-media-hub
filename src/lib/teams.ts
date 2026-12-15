@@ -257,11 +257,19 @@ export function teamsFor(i: TeamsInput): Membership[] {
 		if (r.level === 'lead' || !level.has(r.team)) level.set(r.team, r.level);
 	}
 	for (const team of derived) if (!level.has(team)) level.set(team, 'member');
-	return TEAM_IDS.filter((t) => level.has(t)).map((team) => ({
-		team,
-		level: level.get(team)!,
-		derived: derived.has(team)
-	}));
+	// The four first teams in their usual order, then any team made in the hub (slice 8): a stored row
+	// for a team added later must become a role at sign-in, or its people hold nothing (slice 9 walk).
+	const order = [
+		...TEAM_IDS,
+		...[...level.keys()].filter((t) => !(TEAM_IDS as readonly string[]).includes(t))
+	];
+	return order
+		.filter((t) => level.has(t))
+		.map((team) => ({
+			team,
+			level: level.get(team)!,
+			derived: derived.has(team)
+		}));
 }
 
 /** The role strings for some memberships (a lead also holds the member role). */

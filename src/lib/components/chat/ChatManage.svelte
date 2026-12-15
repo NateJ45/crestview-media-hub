@@ -106,7 +106,6 @@
 
 		<section class="block" aria-labelledby="rooms-h">
 			<h2 id="rooms-h">Rooms</h2>
-			<p class="quiet">Rooms show in the rail in this order, under their team.</p>
 			{#if data.custom.length}
 				<ul class="list">
 					{#each data.custom as r, i (r.id)}
@@ -325,7 +324,6 @@
 	.order {
 		display: flex;
 		gap: var(--s-h);
-		margin-inline-start: auto;
 	}
 	.block {
 		display: grid;
@@ -368,11 +366,11 @@
 		padding: 0;
 		list-style: none;
 	}
+	/* Name, the two arrows, Archive: the same three columns on every row at every width. */
 	.item form {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto;
 		align-items: center;
-		justify-content: space-between;
 		gap: var(--s-2);
 		padding: var(--s-2) 0;
 		border-bottom: 1px solid var(--ln); /* raw-ok: a hairline between rooms */
@@ -389,6 +387,7 @@
 		font-weight: var(--w-regular);
 	}
 	.sure {
+		grid-column: 1 / -1;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;

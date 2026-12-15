@@ -4,7 +4,7 @@
 	// (a later step), then collapsible categories (Everyone, then each team with its locked Leaders
 	// room inside it, and a closed "Other teams" for rooms read only by oversight). A row is a glyph
 	// (# for a room, a lock for leaders only, a calendar for a Sunday crew), the name, and a neutral
-	// mark when unread (never red, never the only signal: the name goes bold with a small notch and a
+	// mark when unread (never red, never the only signal: the name goes bold with a
 	// dot, and the words are read out). Chat parity, package 3 (2026-12-12): a name with an
 	// @ count is separate from plain unread; a pencil marks a room with a draft; a muted room reads
 	// quieter with a struck bell; folded categories are the person's own in D1 (nav_groups); "New
@@ -690,18 +690,6 @@
 		color: var(--ink);
 		font-weight: var(--w-bold);
 	}
-	/* Unread: a small notch on the rail's edge, beside the bold name. */
-	.item.unread::before {
-		content: '';
-		position: absolute;
-		inset-inline-start: calc(var(--s-2) * -1);
-		top: 50%;
-		width: var(--s-1);
-		height: var(--s-2);
-		border-radius: 0 var(--r-pill) var(--r-pill) 0;
-		background: var(--ink);
-		transform: translateY(-50%);
-	}
 	.glyph {
 		flex: none;
 		display: inline-grid;
@@ -930,9 +918,6 @@
 		.item {
 			min-height: var(--row-phone);
 			font-size: var(--t-base);
-		}
-		.item.unread::before {
-			inset-inline-start: calc(var(--s-3) * -1);
 		}
 		/* The places strip chose one area: the other rows wait behind their tiles. */
 		.ph-off {
