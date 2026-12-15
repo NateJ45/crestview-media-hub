@@ -399,6 +399,8 @@ export type Action =
 			team: string;
 			counts: Record<string, number>;
 			expected: Record<string, number>;
+			/** The band only: whether each seat is nice to have. */
+			optional?: Record<string, boolean>;
 			/** Also change dates on the rota: this one, or this and every later one. */
 			scope?: 'date' | 'later';
 			date?: string;

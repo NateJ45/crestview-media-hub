@@ -118,6 +118,53 @@ export function parseServiceKey(
 	return null;
 }
 
+/** What the band needs, as stored (`type_jobs` and the dated values beside it). */
+export interface BandNumbers {
+	/** The usual band of each service type (`trad`, `cont`, an added service, `special`). */
+	usual: (TemplateRow & { type: string })[];
+	/** A number from a date on ("this and every later date"); `from` '' is before the first one. */
+	changes: { type: string; positionId: string; from: string; needed: number }[];
+	/** One date's own numbers; `type` is a service type, or one special's service key. */
+	dated: { type: string; positionId: string; date: string; needed: number }[];
+}
+
+/** Whose numbers a band service follows: its service type, or `special` for a special service. */
+export function bandTypeOf(key: string): string {
+	const p = parseServiceKey(key);
+	if (!p) return 'special';
+	if (p.kind !== 'special') return p.kind;
+	return ADDED_SERVICE_KEY.test(p.slug) ? p.slug : 'special';
+}
+
+/** The number a type usually had on a position on a date. */
+export function usualBandNeed(n: BandNumbers, type: string, positionId: string, date: string) {
+	let best: BandNumbers['changes'][number] | null = null;
+	for (const c of n.changes) {
+		if (c.type !== type || c.positionId !== positionId || c.from > date) continue;
+		if (!best || c.from > best.from) best = c;
+	}
+	if (best) return best.needed;
+	return n.usual.find((u) => u.type === type && u.positionId === positionId)?.needed ?? 0;
+}
+
+/** The band one service needs: its own numbers where it has them, else its type's on that date. */
+export function bandTemplateFor(
+	n: BandNumbers,
+	key: string,
+	date: string,
+	positions: readonly BandPosition[]
+): TemplateRow[] {
+	const type = bandTypeOf(key);
+	const own = (positionId: string, of: string) =>
+		n.dated.find((d) => d.type === of && d.date === date && d.positionId === positionId)?.needed;
+	return positions.flatMap((p) => {
+		const needed = own(p.id, key) ?? own(p.id, type) ?? usualBandNeed(n, type, p.id, date);
+		if (needed <= 0) return [];
+		const usual = n.usual.find((u) => u.type === type && u.positionId === p.id);
+		return [{ positionId: p.id, needed, optional: usual?.optional ?? false }];
+	});
+}
+
 /** The seats a template makes, one per `needed`, in position order. Seats count from 1. */
 export function seatsOf(
 	template: readonly TemplateRow[],
