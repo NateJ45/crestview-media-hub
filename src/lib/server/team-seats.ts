@@ -128,7 +128,7 @@ export async function teamSeatDays(db: D1Database, team: TeamId, today: string) 
 		jobs: jobs.length,
 		/** The team has someone who can be put on at least one of its jobs. */
 		anyone: [...pool.values()].some((p) => p.length > 0),
-		/** Trained, and not offered: they have no home page to see a date on (`seatPool`). */
+		/** Trained, and not offered: they have no way to sign in and see a date (`seatPool`). */
 		unseen: [...new Set(pools.flatMap(([, p]) => p.unseen.map((x) => x.rota)))],
 		days
 	};

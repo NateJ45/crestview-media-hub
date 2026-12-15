@@ -24,6 +24,7 @@ import { setChoirSunday } from '../choir.js';
 import { confirm, unconfirm } from '../confirmations.js';
 import { cantPart, confirmPart, isPartId, rowOf } from '../team-part.js';
 import { actingRefusal, requireCan, requireRole } from '../guards.js';
+import { answerer } from '../own-place.js';
 import { queuePush } from '../push-run.js';
 import { cleanSuggestions, coverForPerson } from '../requests.js';
 import type { SlotKey } from '#lib/rota-types.js';
@@ -235,8 +236,8 @@ const send = (r: OwnOutcome, extra: Record<string, unknown> = {}) =>
 export const ownActions: Actions = {
 	// AV and Creative: "I'll be there" and taking it back (`on=no`).
 	confirmRota: async ({ locals, request, url }) => {
-		const { rota } = requireRole(locals, 'volunteer', url);
 		const f = await request.formData();
+		const rota = await answerer(env.DB, locals, url, text(f, 'id'));
 		const r = await answerRota(
 			env.DB,
 			whoFrom(locals, rota, rota),
@@ -246,9 +247,9 @@ export const ownActions: Actions = {
 		return send(r);
 	},
 	cantRota: async ({ locals, request, url }) => {
-		const { rota } = requireRole(locals, 'volunteer', url);
 		const f = await request.formData();
 		const id = text(f, 'id');
+		const rota = await answerer(env.DB, locals, url, id);
 		// Only a name from the person's own cover list is kept (a typed or tampered one is dropped).
 		const cover = (await coverForPerson(env.DB, rota, todayIso()))[id] ?? {};
 		const r = await cantMakeRota(

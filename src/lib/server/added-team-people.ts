@@ -25,15 +25,22 @@ export async function addedTeamPeople(
 	return out;
 }
 
-/** Opens their own home (`/my`), where a seat is seen and answered: on the AV, Creative or band rota. */
+/**
+ * Can sign in and see a seat on their own home (`/my`): on the AV, Creative or band rota, or with an
+ * email of their own on the Roster, which is how a member of this team on no rota signs in
+ * (access.ts `accessFor`).
+ */
 const seesHome = (p: Person): boolean =>
-	p.status.trim().toLowerCase() === 'on rota' || !!p.creativeRota || !!p.bandRota;
+	p.status.trim().toLowerCase() === 'on rota' ||
+	!!p.creativeRota ||
+	!!p.bandRota ||
+	p.email.trim().length > 0;
 
 /**
  * Who can be put in a seat of this team's job: its people on the Roster, not past their last day,
  * marked Training or Trained for it. The one list the page offers and the write accepts. Someone on
- * none of the three rotas signs in with no home page, so a seat would never reach them: they are in
- * `unseen`, named on the page and never offered (docs/TEAMS-AS-DATA-AUDIT.md slice 6).
+ * none of the three rotas with no email cannot sign in, so a seat would never reach them: they are
+ * in `unseen`, named on the page and never offered (docs/TEAMS-AS-DATA-AUDIT.md slice 6).
  */
 export function seatPool(
 	people: readonly Person[],

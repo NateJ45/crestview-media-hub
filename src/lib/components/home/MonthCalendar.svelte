@@ -85,7 +85,10 @@
 {/snippet}
 
 <div class="months">
-	<HomeSection title={monthWords(ym)} link={{ href: awayHref, label: 'Mark a day away' }}>
+	<HomeSection
+		title={monthWords(ym)}
+		link={awayHref ? { href: awayHref, label: 'Mark a day away' } : undefined}
+	>
 		{@render month(grid, monthWords(ym), false)}
 	</HomeSection>
 	<div class="second">
@@ -93,7 +96,9 @@
 			{@render month(grid2, monthWords(ym2), true)}
 		</HomeSection>
 	</div>
-	<p class="key">Filled: you are on. Ring: waiting for your answer. Struck through: away.</p>
+	<p class="key">
+		Filled: you are on. Ring: waiting for your answer.{awayHref ? ' Struck through: away.' : ''}
+	</p>
 </div>
 
 <style>

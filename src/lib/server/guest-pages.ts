@@ -4,6 +4,7 @@
 // capability (and its switch) itself, so this list only ever lets a page decide, never decides for it.
 // docs/REFERENCE.md "Accounts" ("People off the rota"); flow audit 2026-12-11, package 1.
 import { can, type AnyRole } from '#lib/capabilities.js';
+import { hasPlacesHome } from '#lib/landing.js';
 
 const academyPage = (p: string) =>
 	p === '/my/learn' ||
@@ -32,6 +33,8 @@ export function guestMayOpen(p: string, roles: readonly AnyRole[], youthOn: bool
 		under(p, '/wiki') ||
 		p === '/search' ||
 		p === '/my/settings' ||
+		// Home, for a member of a team added in the hub: their dates on it and nothing else.
+		(p === '/my' && hasPlacesHome(roles)) ||
 		// The Academy for the worship and Creative teams (and a teen while the switch is on).
 		((may('academy.guest') || youth) && academyPage(p)) ||
 		// Their own notifications (only the kinds their capabilities allow).
