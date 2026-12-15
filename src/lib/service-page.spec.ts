@@ -11,8 +11,10 @@ import {
 	foldedWords,
 	isServiceDate,
 	orderCards,
+	orderPath,
 	placesWords,
 	servicePath,
+	serviceFromParam,
 	tabsFor,
 	yourTeams,
 	type PageTeam,
@@ -163,5 +165,22 @@ describe('tabs', () => {
 		expect(tabsFor({ ...data(), files: {} as never, times: {} as never }).map((t) => t.id)).toEqual(
 			['people', 'times', 'files']
 		);
+	});
+});
+
+describe('serviceFromParam and orderPath', () => {
+	it('reads the words a link uses for a service', () => {
+		expect(serviceFromParam('Traditional')).toBe('Traditional');
+		expect(serviceFromParam(' trad ')).toBe('Traditional');
+		expect(serviceFromParam('CONTEMPORARY')).toBe('Contemporary');
+		expect(serviceFromParam('cont')).toBe('Contemporary');
+		expect(serviceFromParam('2026-12-20|Traditional')).toBeNull();
+		expect(serviceFromParam(null)).toBeNull();
+	});
+	it('builds the Order tab address on one service', () => {
+		expect(orderPath('2026-12-20', 'Traditional')).toBe(
+			'/my/schedule/2026-12-20?tab=order&service=Traditional'
+		);
+		expect(orderPath('2026-12-20')).toBe('/my/schedule/2026-12-20?tab=order');
 	});
 });

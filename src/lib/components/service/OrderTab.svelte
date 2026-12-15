@@ -13,8 +13,9 @@
 	import OrderEditor from './order/OrderEditor.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { expand } from '#lib/motion.js';
-	import type { OrderPart } from '#lib/service-page.js';
+	import { serviceFromParam, type OrderPart } from '#lib/service-page.js';
 	import { viewParam } from '#lib/view-param.js';
+	import { can } from '#lib/capabilities.js';
 
 	let { part, date }: { part: OrderPart; date: string } = $props();
 
@@ -45,7 +46,13 @@
 	const services = $derived(part.editor?.services ?? []);
 	// svelte-ignore state_referenced_locally
 	let serviceKey = $state(page.url.searchParams.get('service') ?? '');
-	const current = $derived(services.find((s) => s.key === serviceKey) ?? services[0] ?? null);
+	// A link may name the service by its words (`?service=Traditional`) as well as by the key.
+	const current = $derived(
+		services.find((s) => s.key === serviceKey) ??
+			services.find((s) => s.service === serviceFromParam(serviceKey)) ??
+			services[0] ??
+			null
+	);
 	const serviceWords = (s: (typeof services)[number]) =>
 		s.time ? `${s.title}, ${s.time}` : s.title;
 </script>
@@ -111,7 +118,12 @@
 
 		{#if songsShown}
 			<section class="songs" aria-labelledby="songs-h" transition:expand>
-				<h2 id="songs-h">Songs</h2>
+				<div class="songs-head">
+					<h2 id="songs-h">Songs</h2>
+					{#if can(page.data.myRoles, 'band.manage')}
+						<a class="link" href="/worship-team/band/sets">Plan setlists</a>
+					{/if}
+				</div>
 				{#each part.setlists as list (list.key)}
 					<div class="list">
 						<header>
@@ -234,6 +246,13 @@
 		display: grid;
 		gap: var(--s-4);
 		min-width: 0;
+	}
+	.songs-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--s-1) var(--s-4);
 	}
 	.songs h2 {
 		margin: 0;

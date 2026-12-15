@@ -47,6 +47,22 @@ export function servicePath(date: string, tab?: string | null): string {
 	return `/my/schedule/${date}${tab && tab !== 'people' ? `?tab=${tab}` : ''}`;
 }
 
+/**
+ * The path of one date's Order tab, on one service: `?tab=order&service=Traditional`. A link from
+ * an old page or an email says which service it means; the tab opens on it.
+ */
+export function orderPath(date: string, service?: ServiceName | null): string {
+	return `/my/schedule/${date}?tab=order${service ? `&service=${service}` : ''}`;
+}
+
+/** `?service=` words ("Traditional", "trad", "contemporary", "cont") to a service name, else null. */
+export function serviceFromParam(raw: string | null | undefined): ServiceName | null {
+	const v = (raw ?? '').trim().toLowerCase();
+	if (v === 'traditional' || v === 'trad') return 'Traditional';
+	if (v === 'contemporary' || v === 'cont') return 'Contemporary';
+	return null;
+}
+
 // ---------- the parts the page holds ----------
 
 /** Said yes, not answered yet, or a place nobody holds (a "can't" reads as open). */
