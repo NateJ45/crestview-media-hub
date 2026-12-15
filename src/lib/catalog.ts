@@ -122,10 +122,68 @@ export const DEFAULT_JOBS: readonly Job[] = [
 	job('sound', 'av', 'Sound', 'sound', 'mic', 60),
 	job('pro', 'av', 'ProPresenter', 'pp', 'slides', 45),
 	job('stream', 'av', 'Stream', 'stream', 'live', 45),
-	job('camera', 'av', 'Camera', 'cam', 'camera', 30),
-	job('photo', 'creative', 'Photo', 'photo', 'image', 30, true),
+	job('camera', 'av', 'Camera', 'cam', 'video', 30),
+	job('photo', 'creative', 'Photo', 'photo', 'camera', 30, true),
 	job('video', 'creative', 'Video', 'video', 'video', 30, true)
 ];
+
+/**
+ * Each first job's colour stem: its tone in screens (`--cam`, `job-cam`, `static/email/job-cam.png`).
+ * The stem stays the job's identity; a leader's colour choice points the stem's tokens at another
+ * palette colour (`jobColourCss`) and its icon comes from the job record (`stemIcon`).
+ */
+export const FIRST_JOB_STEM: Readonly<Record<string, JobHue>> = {
+	sound: 'sound',
+	pro: 'pp',
+	stream: 'stream',
+	camera: 'cam',
+	photo: 'photo',
+	video: 'video'
+};
+
+/** The palette colours by name, for the colour picker (never red or green: those are status). */
+export const HUE_WORDS: Readonly<Record<JobHue, string>> = {
+	sound: 'Teal',
+	pp: 'Blue',
+	stream: 'Plum',
+	cam: 'Violet',
+	photo: 'Ochre',
+	video: 'Coral'
+};
+
+const stemOwner = (stem: string) =>
+	Object.keys(FIRST_JOB_STEM).find((k) => FIRST_JOB_STEM[k] === stem);
+
+/** The icon a stem wears now: its first job's icon (a leader may change it), else none. */
+export function stemIcon(stem: string): JobIconName | undefined {
+	const key = stemOwner(stem);
+	return key ? jobRecord(key)?.icon : undefined;
+}
+
+/** The palette colour a stem shows now: its first job's colour, else the stem itself. */
+export function stemHue(stem: string): string {
+	const key = stemOwner(stem);
+	return (key && jobRecord(key)?.hue) || stem;
+}
+
+const STEM_PARTS = ['', 'bg', 'solid'] as const;
+
+/**
+ * The CSS that shows each first job in the colour a leader picked: `body > *` points the job's stem
+ * tokens at the picked colour's `--base-*` copy (app.css, so a swap never loops). '' when every
+ * first job wears its own colour. A job added with that stem follows it.
+ */
+export function jobColourCss(jobs: readonly Job[] | undefined): string {
+	const moved = (jobs ?? []).filter((j) => {
+		const stem = FIRST_JOB_STEM[j.key];
+		return stem && j.hue !== stem && Object.hasOwn(HUE_WORDS, j.hue);
+	});
+	if (!moved.length) return '';
+	const lines = moved.flatMap((j) =>
+		STEM_PARTS.map((p) => `--${FIRST_JOB_STEM[j.key]}${p}:var(--base-${j.hue}${p})`)
+	);
+	return `body>*{${lines.join(';')}}`;
+}
 
 /** How many people a service type needs on one job. No row, or 0: not on this type. */
 export interface TypeJob {

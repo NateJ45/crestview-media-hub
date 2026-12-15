@@ -3,7 +3,7 @@
 // so a destination, a card type or a kind of row looks the same everywhere. A hue never
 // carries meaning alone: the icon or tile always sits beside a word. Red and green are not
 // decoration here: `ok` is only for a finished or confirmed state.
-import { jobName } from '#lib/catalog.js';
+import { jobName, stemIcon } from '#lib/catalog.js';
 import { serviceName } from './catalog.js';
 import type { ExtraIcon } from './icon-paths.js';
 
@@ -319,39 +319,57 @@ export const SEMANTICS = {
 	'stage-not': s('plus', 'neutral', 'Not started'),
 	'stage-learning': s('book', 'purple', 'Learning'),
 	'stage-trained': s('medal', 'ok', 'Trained'),
-	// Jobs: their meaning and colour are fixed
+	// Jobs: the stem is the job; its colour tokens and icon follow what a leader picked (catalog.ts)
 	'job-sound': {
 		...s('mic', 'sound', ''),
+		get icon() {
+			return (stemIcon('sound') ?? 'mic') as SemIcon;
+		},
 		get label() {
 			return jobName('sound');
 		}
 	},
 	'job-pp': {
 		...s('slides', 'pp', ''),
+		get icon() {
+			return (stemIcon('pp') ?? 'slides') as SemIcon;
+		},
 		get label() {
 			return jobName('pp');
 		}
 	},
 	'job-cam': {
 		...s('video', 'cam', ''),
+		get icon() {
+			return (stemIcon('cam') ?? 'video') as SemIcon;
+		},
 		get label() {
 			return jobName('cam');
 		}
 	},
 	'job-stream': {
 		...s('live', 'stream', ''),
+		get icon() {
+			return (stemIcon('stream') ?? 'live') as SemIcon;
+		},
 		get label() {
 			return jobName('stream');
 		}
 	},
 	'job-photo': {
 		...s('camera', 'photo', ''),
+		get icon() {
+			return (stemIcon('photo') ?? 'camera') as SemIcon;
+		},
 		get label() {
 			return jobName('photo');
 		}
 	},
 	'job-video': {
 		...s('video', 'video', ''),
+		get icon() {
+			return (stemIcon('video') ?? 'video') as SemIcon;
+		},
 		get label() {
 			return jobName('video');
 		}

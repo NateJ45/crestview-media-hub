@@ -39,6 +39,11 @@ const JOBS = [
 	['job-photo', 'camera', colour('photo')],
 	['job-video', 'video', colour('video')]
 ].map(([f, i, bg]) => [f, i, bg, '#FFFFFF']);
+// Every palette colour with every job icon (job-<hue>-<icon>.png), for a first job a leader gave
+// another colour or icon (email-kit.ts jobBadge). The six above stay: sent emails still point at them.
+const HUES = ['sound', 'pp', 'stream', 'cam', 'photo', 'video'];
+const ICONS = ['mic', 'slides', 'live', 'camera', 'image', 'video', 'sliders', 'music'];
+const LOOKS = HUES.flatMap((h) => ICONS.map((i) => [`job-${h}-${i}`, i, colour(h), '#FFFFFF']));
 const LINKS = [
 	'calendar',
 	'list',
@@ -58,7 +63,7 @@ const badge = ([file, icon, bg, fg]) =>
 	`<div id="${file}" style="width:40px;height:40px;border-radius:11px;background:${bg};display:flex;align-items:center;justify-content:center">` +
 	`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${fg}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner(icon)}</svg></div>`;
 
-const all = [...JOBS, ...LINKS];
+const all = [...JOBS, ...LOOKS, ...LINKS];
 const html = `<body style="margin:0;background:transparent;display:flex;flex-wrap:wrap;gap:8px">${all.map(badge).join('')}</body>`;
 const out = path.join(root, 'static', 'email');
 mkdirSync(out, { recursive: true });

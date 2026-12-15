@@ -1364,6 +1364,50 @@ html {
 	}
 }
 
+/* Each job colour as it was set on :root, so a leader's colour for a first job (jobColourCss in
+   catalog.ts, emitted by the root layout on body > *) can point one stem at another without a loop. */
+body {
+	--base-sound: var(--sound);
+	--base-soundbg: var(--soundbg);
+	--base-soundsolid: var(--soundsolid);
+	--base-pp: var(--pp);
+	--base-ppbg: var(--ppbg);
+	--base-ppsolid: var(--ppsolid);
+	--base-stream: var(--stream);
+	--base-streambg: var(--streambg);
+	--base-streamsolid: var(--streamsolid);
+	--base-cam: var(--cam);
+	--base-cambg: var(--cambg);
+	--base-camsolid: var(--camsolid);
+	--base-photo: var(--photo);
+	--base-photobg: var(--photobg);
+	--base-photosolid: var(--photosolid);
+	--base-video: var(--video);
+	--base-videobg: var(--videobg);
+	--base-videosolid: var(--videosolid);
+}
+/* The palette colours themselves under a picked colour, for a colour picker's preview. */
+.true-hues {
+	--sound: var(--base-sound);
+	--soundbg: var(--base-soundbg);
+	--soundsolid: var(--base-soundsolid);
+	--pp: var(--base-pp);
+	--ppbg: var(--base-ppbg);
+	--ppsolid: var(--base-ppsolid);
+	--stream: var(--base-stream);
+	--streambg: var(--base-streambg);
+	--streamsolid: var(--base-streamsolid);
+	--cam: var(--base-cam);
+	--cambg: var(--base-cambg);
+	--camsolid: var(--base-camsolid);
+	--photo: var(--base-photo);
+	--photobg: var(--base-photobg);
+	--photosolid: var(--base-photosolid);
+	--video: var(--base-video);
+	--videobg: var(--base-videobg);
+	--videosolid: var(--base-videosolid);
+}
+
 body {
 	margin: 0;
 	background: var(--chrome);
