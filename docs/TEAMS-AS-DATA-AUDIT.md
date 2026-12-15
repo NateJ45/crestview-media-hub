@@ -268,6 +268,8 @@ person reads the diff.
 
 **Built 2026-12-15 (slice 5):** migration 0240 rebuilds `team_members` (no team list, and AV may hold a stored leader row) and `nav_team` (no team list) and copies the live `av_leaders` rows into `team_members` as `av`/`lead` (source `migrated`), once. `av_leaders` is NOT archived and stays the sign-in source: `av-access.ts` writes both tables and `compareAvLeaders` names any gap. Stored AV lead rows are inert for sign-in (`isValidMembership` still refuses them) and hidden from the Roles lists. PARKED: the `events.team` CHECK rebuild, because the local D1 simulator cannot drop `events` while `event_roles` and `event_assignments` point at it, so it could not be proved safe on a copy; events for a team made later wait for it.
 
+**Built 2026-12-15 (slice 7, screens; mail and push left for their own pull request):** `TeamId` is a plain string now. `src/lib/teams.ts` keeps the list the `teams` table gives (`knownTeamIds`, every team including retired; `activeTeamIds`, without retired; `isRetiredTeam`) and `isTeamId` accepts any known team; `isBuiltInTeam` is the old closed four and is what `deskOf` and `deskOrNull` use, so a team made later is refused a Leaders desk and never read as AV. Readers moved over: the chat room names (`chat.ts`), event pickers and lists (`events.ts`), the Roles screen and its rows (`access-screen.ts`, the Roles page) and the people list (`teams-screen.ts`). Pickers take `activeTeamIds`; anything that reads past rows takes `knownTeamIds`. NOT moved yet: `team-focus.ts` and the other menu files (slice 9), `search-sources.ts`, `for-you.ts`, `announcements.ts`, `enquiry-board.ts`, `enquiries.ts`, insights, `catalog.ts` `TEAM_HUES` and `serviceTypeSheet`, which still name the four; a team made later does not appear in them. `TEAM_ROLES` and `isTeamRole` are still the fixed list, so nobody can hold a role in a team made later until slice 8.
+
 **5. Teams in SQL, AV leaders.** Files: a migration rebuilding `team_members`, `events` and
 `nav_team` without team `CHECK`s; `team-members.ts`, `av-access.ts`, the Roles screen. Copies
 `av_leaders` into `team_members`; both are read and compared for a week, then `av_leaders` is
@@ -281,6 +283,17 @@ sign-in gives the same answer for every row. Done: an AV leader is a `team_membe
 stay. Tests: old and new reads match on a copy of every date; `callAction` is still the only
 writer; calendar ids unchanged; a team `x` leader can fill, swap and train on `x` jobs only.
 Done: nothing asks "is this Creative?". **Not overnight:** the live rota's write path.
+
+**Parked 2026-12-15 (slice 6a, slots into `assignments`), with the list the next attempt starts from.** Nothing was migrated. Putting `photo` and `video` rows in `assignments` changes every reader that loads the whole table with no slot filter, and that could not be proved safe on a restored copy:
+
+- `av-rota.ts` `hubRows` (about line 210) and `readAv` (about 369): feed `withSlots` and the AV mirror compare, so two extra slot keys per service would read as drift. Needs a slot filter to the AV keys (or the compare taught the Creative keys).
+- `av-rota.ts` stamp (about 390): `count(*)` and `max(changed_at)` over all of `assignments`; a Creative write would move the AV stamp and trigger AV mirror rewrites. Needs the stamp scoped to AV keys.
+- `av-rota.ts` `readAvHousekeeping` (about 2010): reads every row to find stale or orphaned seats; it would treat Creative seats as AV ones. Needs the same filter.
+- `catalog.ts` (about 212, 519, 546, 717, 763, 801 to 808, 900, 921): job usage counts, rename, retire and put-back all write by slot key and join `av_sundays`; Creative services without an `av_sundays` row would drop out of the join. Each needs a read-compare on a copy.
+- `repeats.ts` `HELD_SQL`: already unions `creative_slots`; after the move that branch goes and the `assignments` branch must still match every date.
+- `creative-rota.ts` (about 58, 192, 239, 413 to 434, 581, `importCreative`): reads, the import, the stamp and the one guarded write. The guard is today a value check (`person = was`); `assignments` uses `version`, so the write and the stale answer must be re-proved. `assignments` has no `date` column, which `creative_slots` keeps for its date index.
+- `av-cells.testutil.ts`: reads every row.
+  Plan for the next attempt: add an explicit AV slot filter to every reader above first (own pull request, no migration, old and new reads equal on a copy of every date), then move the slots, then marks, then members.
 
 **7. Readers take the team list.** Files: `search-sources.ts`, `for-you.ts`, `announcements.ts`,
 `chat.ts`, `enquiry-board.ts`, `enquiries.ts`, `events.ts`, insights, `catalog.ts` (`TEAM_HUES`),

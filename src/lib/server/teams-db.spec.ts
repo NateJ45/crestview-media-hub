@@ -81,7 +81,9 @@ describe('the teams table', () => {
 		expect(WORKSPACE_LABELS.worship).toBe('Worship band');
 		expect(TEAM_LABELS.av).toBe('AV');
 		expect(WORKSPACE_LABELS.av).toBe('AV Team');
-		expect(Object.keys(TEAM_LABELS).sort()).toEqual([...TEAM_IDS].sort());
+		// Slice 7: a team in the table now gets its words (the four built-in teams are still all there).
+		expect(Object.keys(TEAM_LABELS).sort()).toEqual([...TEAM_IDS, 'newteam'].sort());
+		expect(TEAM_LABELS.newteam).toBe('Not In Code');
 	});
 
 	it('a table that cannot be read keeps every default and never throws', async () => {
