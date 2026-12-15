@@ -2,10 +2,12 @@
 	// A month with the person's dates marked: filled = on, ring = waiting for an answer, struck
 	// through = away (a mark is never colour alone: the legend names all three and each day's label
 	// says it). Desktop only (from 1024px); a phone has the same dates as rows. The arrows move a
-	// month at a time, over the weeks the page has loaded.
+	// month at a time, over the weeks the page has loaded. From 1600px two months sit side by side
+	// (the second hidden below that), and a day the person is on or must answer links to its service
+	// page.
 	import Icon from '#lib/components/Icon.svelte';
 	import { longDate } from '#lib/team.js';
-	import { monthGrid, monthWords, shiftMonth, type Mark } from '#lib/home/my-home.js';
+	import { dateHref, monthGrid, monthWords, shiftMonth, type Mark } from '#lib/home/my-home.js';
 	import HomeSection from './HomeSection.svelte';
 
 	let { today, marked, awayHref }: { today: string; marked: Map<string, Mark>; awayHref: string } =
@@ -15,6 +17,8 @@
 	let by = $state(0);
 	const ym = $derived(shiftMonth(first, by));
 	const grid = $derived(monthGrid(ym, marked, today));
+	const ym2 = $derived(shiftMonth(ym, 1));
+	const grid2 = $derived(monthGrid(ym2, marked, today));
 	const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 	const words: Record<Mark, string> = {
 		on: 'you are on',
@@ -23,12 +27,13 @@
 	};
 </script>
 
-<HomeSection title={monthWords(ym)} link={{ href: awayHref, label: 'Mark a day away' }}>
+{#snippet month(g: typeof grid, name: string, second: boolean)}
 	<div class="cal">
 		<div class="nav">
 			<button
 				type="button"
 				class="arrow"
+				class:p2={second}
 				aria-label="Earlier month"
 				disabled={by <= 0}
 				onclick={() => (by -= 1)}
@@ -38,6 +43,7 @@
 			<button
 				type="button"
 				class="arrow next"
+				class:n1={!second}
 				aria-label="Later month"
 				disabled={by >= 2}
 				onclick={() => (by += 1)}
@@ -46,26 +52,28 @@
 			</button>
 		</div>
 		<table>
-			<caption class="visually-hidden">{monthWords(ym)}</caption>
+			<caption class="visually-hidden">{name}</caption>
 			<thead>
 				<tr>
 					{#each WEEK as w, i (i)}<th scope="col">{w}</th>{/each}
 				</tr>
 			</thead>
 			<tbody>
-				{#each grid as row, r (r)}
+				{#each g as row, r (r)}
 					<tr>
 						{#each row as c, i (i)}
 							<td>
 								{#if c.date}
-									<span class="day {c.mark ?? ''}" class:today={c.today}>
-										{c.day}
-										<span class="visually-hidden">
-											, {longDate(c.date)}{c.mark ? `, ${words[c.mark]}` : ''}{c.today
-												? ', today'
-												: ''}
+									{@const label = `, ${longDate(c.date)}${c.mark ? `, ${words[c.mark]}` : ''}${c.today ? ', today' : ''}`}
+									{#if c.mark === 'on' || c.mark === 'wait'}
+										<a class="day link {c.mark}" class:today={c.today} href={dateHref(c.date)}>
+											{c.day}<span class="visually-hidden">{label}</span>
+										</a>
+									{:else}
+										<span class="day {c.mark ?? ''}" class:today={c.today}>
+											{c.day}<span class="visually-hidden">{label}</span>
 										</span>
-									</span>
+									{/if}
 								{/if}
 							</td>
 						{/each}
@@ -74,10 +82,57 @@
 			</tbody>
 		</table>
 	</div>
+{/snippet}
+
+<div class="months">
+	<HomeSection title={monthWords(ym)} link={{ href: awayHref, label: 'Mark a day away' }}>
+		{@render month(grid, monthWords(ym), false)}
+	</HomeSection>
+	<div class="second">
+		<HomeSection title={monthWords(ym2)}>
+			{@render month(grid2, monthWords(ym2), true)}
+		</HomeSection>
+	</div>
 	<p class="key">Filled: you are on. Ring: waiting for your answer. Struck through: away.</p>
-</HomeSection>
+</div>
 
 <style>
+	.months {
+		display: grid;
+		gap: var(--s-2) var(--gutter);
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+	}
+	.second {
+		display: none;
+	}
+	.key {
+		grid-column: 1 / -1;
+	}
+	/* prettier-ignore */
+	@media (min-width: 1600px) { /* raw-ok: first width where two months and the lead fit beside the list; above the 1280 step */
+		.months {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.second {
+			display: block;
+		}
+		/* The first month keeps Earlier, the second keeps Later. */
+		.arrow.n1,
+		.arrow.p2 {
+			visibility: hidden;
+		}
+	}
+	.day.link {
+		text-decoration: none;
+	}
+	.day.link:hover {
+		box-shadow: inset 0 0 0 var(--ring-w-2) var(--acc);
+	}
+	.day.link:focus-visible {
+		outline: var(--ring-w-2) solid var(--acc);
+		outline-offset: var(--ring-w-2);
+	}
 	.cal {
 		position: relative;
 		background: var(--sf);

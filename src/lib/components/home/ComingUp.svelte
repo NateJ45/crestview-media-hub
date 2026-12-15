@@ -12,9 +12,12 @@
 
 	let { rows, awayHref }: { rows: ComingRow[]; awayHref: string } = $props();
 
+	// A phone shows six, then "Show all"; from 1280px there is room for twelve before it (the rows
+	// past the sixth are only hidden by CSS below that width, so the list fills the screen it has).
 	const SHOWN = 6;
+	const SHOWN_WIDE = 12;
 	let all = $state(false);
-	const shown = $derived(all ? rows : rows.slice(0, SHOWN));
+	const shown = $derived(all ? rows : rows.slice(0, SHOWN_WIDE));
 
 	// "I can make it after all" writes the rota, so it asks first, then says what happened.
 	let backFor = $state<ComingRow | null>(null);
@@ -44,9 +47,9 @@
 {#if rows.length}
 	<HomeSection title="Coming up" link={{ href: awayHref, label: 'Away days' }} hideLinkFrom="lg">
 		<ul class="rows">
-			{#each shown as r (r.key)}
+			{#each shown as r, n (r.key)}
 				{@const t = dateTile(r.date)}
-				<li class="row">
+				<li class="row" class:extra={!all && n >= SHOWN}>
 					<a class="main" href={dateHref(r.date)}>
 						<span class="tile" aria-hidden="true">
 							<span class="m">{t.month}</span>
@@ -79,7 +82,13 @@
 			{/each}
 		</ul>
 		{#if rows.length > SHOWN}
-			<button type="button" class="more" aria-expanded={all} onclick={() => (all = !all)}>
+			<button
+				type="button"
+				class="more"
+				class:narrow-only={rows.length <= SHOWN_WIDE}
+				aria-expanded={all}
+				onclick={() => (all = !all)}
+			>
 				{all ? 'Show fewer' : `Show all ${rows.length}`}
 			</button>
 		{/if}
@@ -109,6 +118,16 @@
 	}
 	.row + .row {
 		border-top: var(--ring-w-1) solid var(--ln);
+	}
+	@media (max-width: 1279.98px) {
+		.row.extra {
+			display: none;
+		}
+	}
+	@media (min-width: 1280px) {
+		.more.narrow-only {
+			display: none;
+		}
 	}
 	.main {
 		display: flex;

@@ -3,7 +3,7 @@
 import type { Checklist, Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { jobRoom, roomFor, serviceName, jobArrive } from '#lib/catalog.js';
 import { NOT_NEEDED } from '#lib/rota-types.js';
-import { isExtraSlot, serviceSlots, servicesOn } from '#lib/slots.js';
+import { allSlots, isExtraSlot, serviceSlots, servicesOn } from '#lib/slots.js';
 import { finishedToday, serviceDayFor } from '#lib/service-day.js';
 import { serviceMinutes } from '#lib/service-status.js';
 import {
@@ -67,6 +67,8 @@ export interface SundayCard {
 	lapsed?: boolean;
 	/** A newcomer's planned first Sunday (no rota job yet): what they will watch, and with whom. */
 	shadow?: { job: string; buddy: string };
+	/** First names of the others on the rota that day (never the reader), for the home lead card. */
+	others?: string[];
 }
 
 function checklistFor(lists: Checklist[], service: string, role: string) {
@@ -143,8 +145,21 @@ export function toCard(
 		away: s.away.includes(rota),
 		when: inDays(today, s.date),
 		confirmed,
-		...(lapsed && !confirmed && jobs.length ? { lapsed: true } : {})
+		...(lapsed && !confirmed && jobs.length ? { lapsed: true } : {}),
+		...(jobs.length ? { others: othersOn(s, rota) } : {})
 	};
+}
+
+/** First names of everyone else on a day's rota, once each, in seat order (at most eight). */
+function othersOn(s: Service, rota: string): string[] {
+	const names: string[] = [];
+	for (const k of allSlots(s.slots)) {
+		const who = String((s.slots as Record<string, unknown>)[k] ?? '').trim();
+		if (!who || who === rota) continue;
+		const first = who.split(/\s+/)[0];
+		if (!names.includes(first)) names.push(first);
+	}
+	return names.slice(0, 8);
 }
 
 /**
