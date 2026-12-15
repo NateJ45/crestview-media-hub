@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { LEADER_TEAMS } from '#lib/capabilities.js';
 import { audienceTeam, type Audience } from '#lib/announcements.js';
 import { catalog, setCatalog, type Catalog } from '#lib/catalog.js';
-import { jobTeam, onTeamRota } from '#lib/rota-teams.js';
-import { slotTeam } from '#lib/slots.js';
+import { jobTeam, jobWordTeam, onTeamRota } from '#lib/rota-teams.js';
+import { NO_TEAM, slotTeam } from '#lib/slots.js';
 import { TEAM_IDS } from '#lib/teams.js';
 import {
 	UnknownTeamError,
@@ -67,7 +67,7 @@ describe('the callers that used to read an unknown team as AV', () => {
 		expect(() => audienceTeam('nobody' as Audience)).toThrow(UnknownTeamError);
 	});
 
-	it('a job on another team answers with that team, never AV; a job the catalogue lacks stays AV', () => {
+	it('a job on another team answers with that team, never AV; a job the catalogue lacks is nobody’s', () => {
 		setCatalog({
 			...catalog(),
 			jobs: [
@@ -82,7 +82,12 @@ describe('the callers that used to read an unknown team as AV', () => {
 			expect(slotTeam('day:x2:1')).toBe('creative');
 			expect(slotTeam('day:x1:1')).toBe('media');
 			expect(() => seatTeamOf('Not a key')).toThrow(UnknownTeamError);
-			expect(jobTeam('no-such-job')).toBe('av');
+			expect(jobTeam('no-such-job')).toBe(NO_TEAM);
+			expect(slotTeam('day:no-such-job:1')).toBe(NO_TEAM);
+			expect(isDesk(NO_TEAM)).toBe(false);
+			// Free words are still AV's; an added job's key is not a word.
+			expect(jobWordTeam('Standby')).toBe('av');
+			expect(jobWordTeam('f0ee995a-c430-4669-991e-186f6e7482d4')).toBe(NO_TEAM);
 			expect(slotTeam('not a seat')).toBe('av');
 		} finally {
 			setCatalog(null);
