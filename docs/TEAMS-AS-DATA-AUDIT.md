@@ -360,7 +360,7 @@ Done: `TRAINING_JOBS` is gone.
 
 **Built 2026-12-15 (the job list itself).** Point 3 is half gone: a team added in the hub now has jobs and marks ("What a hub-added team can and cannot do today"), with no migration and no change to `capabilities.matrix.snap.txt` (`jobs.manage` already answered for such a team). Three places would have failed on such a job and were closed first: `eventDesk` and `cellTeam` threw for it (they answer null), and "ask to learn" offered it with no leader able to answer. And a role on an event can carry it already: migration 0229 added `event_roles.job`, which takes any key, so (d) is needed only for an event OWNED by such a team. Spec: `hub-team-jobs.spec.ts`.
 
-What it needs, in order: (a) pin today's badge, path, bench and newcomer output for the six jobs in a snapshot test; (b) one `marksFor(job)` reader over the three mark tables, with `TRAINING_INFO` replaced by a catalogue lookup, as its own pull request with no screen changes; (c) the surfaces one pull request each (learning paths, rota health benches, checklists, badges, the public form); (d) the `events` rebuild; (e) slice 6 for a team that is not AV or Creative; (f) only then delete `TRAINING_JOBS`. The table behind the built-in checklists is keyed by service and a free-text role with no list of jobs (migration 0001), so a checklist for a hub-added job may need no migration; a learning path was not looked at. Neither was proved.
+What it needs, in order: (a) pin today's badge, path, bench and newcomer output for the six jobs in a snapshot test; (b) one `marksFor(job)` reader over the three mark tables, with `TRAINING_INFO` replaced by a catalogue lookup, as its own pull request with no screen changes; (c) the surfaces one pull request each (learning paths, rota health benches, checklists, badges, the public form); (d) the `events` rebuild; (e) slice 6 for a team that is not AV or Creative; (f) only then delete `TRAINING_JOBS`. The table behind the built-in checklists is keyed by service and a free-text role with no list of jobs (migration 0001), so a checklist for a hub-added job may need no migration; a learning path's progress (`training_progress`) has no list of jobs either, so it needs none, though the paths themselves are written in code for the six jobs. Neither was proved.
 
 **11. Any service.** Files: `av-rota.ts`, `chat-lines.ts`, `worship.ts`, gear faults, live runs.
 Migration: rebuild `worship_docs`, `faults`, `live_runs` and the band tables so they hold a service
@@ -368,7 +368,7 @@ type key; add the choir's service as a field. Tests: a third service has a live 
 document and band list; old rows read the same. **Not overnight:** table rebuilds with history in
 them.
 
-**Parked 2026-12-15 (slice 11).** Not built. `worship_docs`, `faults` and `live_runs` each carry a `CHECK (service IN ('Traditional', 'Contemporary'))`, and SQLite cannot change a CHECK, so each must be rebuilt (new table, copy, drop, rename). `live_runs` is the parent of three tables (`live_run_cues`, the run notes and `live_presence`, migrations 0050 and 0090) and holds history. The local D1 simulator cannot drop a table that other tables point at (the same wall that parked the `events` rebuild in slice 5), so the rebuild could not be proved safe on a restored copy. Next attempt: rebuild the child tables first or in one batch with the parent, prove it on a copy that has live runs in it, and do the three tables one pull request each.
+**Parked 2026-12-15 (slice 11).** Not built. `worship_docs`, `faults` and `live_runs` each carry a `CHECK (service IN ('Traditional', 'Contemporary'))`, and SQLite cannot change a CHECK, so each must be rebuilt (new table, copy, drop, rename). `live_runs` is the parent of three tables (`live_visits`, `live_flags` and `live_presence`) and holds history. The local D1 simulator cannot drop a table that other tables point at (the same wall that parked the `events` rebuild in slice 5), so the rebuild could not be proved safe on a restored copy. Next attempt: rebuild the child tables first or in one batch with the parent, prove it on a copy that has live runs in it, and do the three tables one pull request each.
 
 **12. Any weekday.** Files: `catalog.ts`, `rota-housekeeping.ts`, `repeats.ts`, `enquiries.ts`,
 `away-dates.ts`, weekly mail, push quiet hours. Migration: a weekday on the service type, default
@@ -384,7 +384,7 @@ What it still does not do: it borrows Traditional's or Contemporary's job list a
 
 - _Orders of service and other files:_ `worship_docs.service` must be rebuilt without its CHECK (0020). No table points at it, so the simulator can prove this one on a restored copy. But every reader pairs a file with one of the two services (`WORSHIP_SERVICES`, `ORDER_SERVICES`: `worship-docs.ts`, `team-order.ts`, `order-docs.ts`, `OrderSheet`, `FilesTab`, `WorshipDocs`), so a third service's file would be stored and shown nowhere. The screens and the rebuild go together.
 - _Faults:_ no rebuild needed. `faults.special` (0216) already holds a service by name beside an empty `service`; the form's list (`FaultForm`, `FAULT_SERVICES`) would have to offer the added services.
-- _Live runs:_ `live_runs.service` must be rebuilt (0050) with three tables pointing at it (`live_run_cues`, the run notes, `live_presence`). The simulator refuses to drop it, so it cannot be proved here. It needs a throwaway D1 database in the cloud, which holds real names while it exists: a decision for the owner, not for this plan.
+- _Live runs:_ `live_runs.service` must be rebuilt (0050) with three tables pointing at it (`live_visits`, `live_flags`, `live_presence`). The simulator refuses to drop it, so it cannot be proved here. It needs a throwaway D1 database in the cloud, which holds real names while it exists: a decision for the owner, not for this plan.
 
 The service page, live page and gear screens belong to other work in progress, so none of this was started.
 
@@ -395,11 +395,43 @@ chat history (room ids keep `team:av` and the rest).
 
 ### What a hub-added team can and cannot do today
 
-Kept up to date in each slice's pull request (last: 2026-12-15, seats for its jobs).
+Kept up to date in each slice's pull request (last: 2026-12-15, the closing report).
 
 **Can:** be added, renamed, retired and brought back, and have its features switched on and off (Rota, Live run, Gear and checklists, Shoots, Brand kit with series prep and requests, Social), on `/admin/content/teams` by an admin or an AV leader (a team's own leader is refused with the 403 page); have leaders and members given in Roles (the team has its own column), and those people now hold the team's role when they sign in; give its leaders the same `lead` rows as the Creative leader for THEIR team only; have a chat room (team and leaders rooms by rule from the key); appear in the event pickers; keep every row when retired, with its roles reading as no role until it is brought back. **A tab on `/my/team`** for its people, with Chat (while team chat is on), Galleries and People, News for everyone and for the team, and Shoots, Social, Brand kit and Gear only if the team has those features; the tab is remembered (`nav_team`), so `/my/team` opens on it next time, while pages that differ by workspace (the Roster, Learn, News) fall to the person's first workspace, because a hub-added team has none; its leader has "Leading this team": Team news, Events, Your team and All leader pages. **Leader pages hold only their own team's things**, by address too: Jobs, Events, Team news, All content and Your team; another team's row is refused whatever id is sent, and Rota setup's services, places and dates stay with the AV, Creative and Worship leaders. **Jobs of its own** (2026-12-15): while the team has the Rota feature, its leader adds, renames, orders, stops and brings back its jobs on Rota setup > Jobs and marks which of the team's own people on the Roster can do them, the same steps as the Creative leader for Creative; every other team's job is refused by address too, and no other team's leader can touch these (an admin can). A job can go on another team's event (an admin, or a leader of both). **People on dates** (2026-12-15): its leader adds places for those jobs on a date, puts the team's own trained people in them and takes them out, at `/admin/setup/places`; the person sees the date on their home, calendar and the service page, says yes or hands it back. **News of its own**: its leader posts to the team (audience `team:<key>`) and to nobody else, with the same "Email and push this to the team" box; the post reaches the team's people in the hub, search, For you and on the phone, and by email those of them on the Roster (as for Creative: nobody off the Roster gets team news by email), replies go to the team's leaders, and the leader may hold for their own people only the email kinds the team gets. The Team place shows in the sidebar and phone bar for someone whose only team it is.
 
-**Cannot yet:** swap or find cover for a place, fill a place from the service page, or have a usual number of places on a service type, an added service or a special (slice 6, part three); be in "ask to learn"; a learning path, a bench in rota health, a badge or a checklist for its jobs (slice 10, below); a Leaders desk, "Needs you" queue or Plan Sundays (`deskOf` refuses it); To-dos, Events and Requests rows (those pages are not scoped per team); appear in enquiries (the Try form asks about the jobs on the public pages, and this team's are not there), insights or the service type sheet (slice 7 left those on the four); events of its own (the `events.team` check rebuild is parked; saving one is refused in words); leader alerts, or the weekly rota emails (both come from a Leaders desk); the band, the choir, orders of worship, youth social or looking after every chat room.
+**Cannot yet.** Sizes are estimates: S is one small pull request, M one full one, L several. "None" means no table limit stands in the way; nothing here has been built or proved.
+
+Next, in this order:
+
+| Cannot                                                                                                | Size   | Migration |
+| ----------------------------------------------------------------------------------------------------- | ------ | --------- |
+| Tell a person they were put on a date, or remind them: no email, For you line or push does it today   | M      | None      |
+| Seat someone on none of the AV, Creative and band rotas: they sign in with no home page that shows it | M      | None      |
+| Fill an open place from the service page                                                              | S to M | None      |
+
+Left for the owner:
+
+| Cannot                                                                                         | Size | Migration                                                                 |
+| ---------------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------- |
+| Swap a place or ask for cover                                                                  | L    | None                                                                      |
+| A usual number of places on a service type, an added service or a special                      | M    | None                                                                      |
+| Learning paths and badges for its jobs                                                         | L    | None; the marks are stored (`job_marks`)                                  |
+| Checklists for its jobs                                                                        | M    | Probably none                                                             |
+| "Ask to learn" for its jobs                                                                    | S    | None                                                                      |
+| A bench in rota health                                                                         | M    | None                                                                      |
+| A Leaders desk, "Needs you" rows, Plan Sundays and leader alerts (`deskOf` refuses it)         | L    | None expected                                                             |
+| To-dos and Requests of its own                                                                 | M    | A team column on each, no rebuild                                         |
+| Events of its own (saving one is refused in words)                                             | M    | Rebuild of `events`, which `event_roles` and `event_assignments` point at |
+| Enquiries: the Try form asks about the jobs on the public pages, and this team's are not there | M    | None                                                                      |
+| Insights, levels, "My year", thanks and recaps count its places                                | M    | None                                                                      |
+| Its places found in search                                                                     | S    | None                                                                      |
+| Its people counted in the under-18 two-adult check                                             | S    | None                                                                      |
+| Its jobs on the live run's stations                                                            | M    | None for the two main services                                            |
+| A live run for a third service                                                                 | L    | Rebuild of `live_runs` (slice 11)                                         |
+| Orders and files for a third service                                                           | M    | Rebuild of `worship_docs` (slice 11)                                      |
+| Faults for a third service                                                                     | S    | None                                                                      |
+
+The `events` and `live_runs` rebuilds cannot be proved on the local copy: they need a throwaway database in the cloud, which holds real names while it exists. Not meant for such a team at all: the band, the choir, orders of worship, youth social, and looking after every chat room.
 
 ## Part 4: risks and questions
 
