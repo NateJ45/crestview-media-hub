@@ -1795,7 +1795,9 @@ where each row opens its own sheet; retire instead of delete, with "Bring back")
 - **Times** on the group heading opens the times and swap date sheet (AV leaders): the two times
   share a `FieldRow`, the hint sits on the `FieldGroup`, and Save stays dimmed until a change.
 - **"Add a special service"** is the header's primary (docked on a phone) and the empty state's
-  button, for any team's leader. "Where" offers that service's room, each saved place, or
+  button, for any team's leader. Under "Start from", one group per team you lead lists its jobs,
+  each with a `CountStepper` ("Not on this one" at zero) filled from that service; changing "Start
+  from" refills them. "Where" offers that service's room, each saved place, or
   "Somewhere else" with a field.
 - **Jobs** (`/admin/setup/jobs`, `admin/TeamJobs`): Rota setup's "Jobs" group has one row per team
   ("AV Team, 4 jobs"). The sub-page has the header's way back, your own team first, one `ListRow` a

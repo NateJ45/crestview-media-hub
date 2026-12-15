@@ -269,6 +269,32 @@ describe('hubAvAction: each write, switch on', () => {
 		).toMatchObject({ ok: false, reason: 'invalid' });
 	});
 
+	it('a special with its own numbers opens those and nothing else', async () => {
+		const db = await ready();
+		const special = {
+			action: 'addSpecialService' as const,
+			by: 'Sam',
+			date: '2027-03-25',
+			name: 'Maundy Thursday',
+			times: '7 pm',
+			type: 'trad' as const
+		};
+		expect(await run(db, { ...special, counts: { nothing: 1 } })).toMatchObject({ ok: false });
+		expect(await run(db, { ...special, counts: { sound: 10 } })).toMatchObject({ ok: false });
+		expect(await run(db, { ...special, counts: { sound: 2, pro: 0 } })).toMatchObject({
+			ok: true
+		});
+		const [row] = dayRows(db.raw, `WHERE date = '2027-03-25'`);
+		expect([row.trad_sound, row.trad_pro, row.cont_sound]).toEqual(['', '—', '—']);
+		expect(
+			db.raw
+				.prepare(
+					`SELECT person FROM assignments WHERE service_id = '2027-03-25' AND slot = 'trad:sound:2'`
+				)
+				.all()
+		).toEqual([{ person: '' }]);
+	});
+
 	it('setSetupValue and addSpecialService', async () => {
 		const db = await ready();
 		expect(

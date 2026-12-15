@@ -74,7 +74,7 @@ point here by name.
 ## Added services (built 2026-12-14)
 
 - There are not just two services. For a date use `servicesOn(row.slots)`, for the church `serviceIds()`; never a literal `['Traditional', 'Contemporary']` or a two-way `x === 'Contemporary' ? ... : 'Traditional'`. An added service's stored word is its key (`svc` and six hex digits), so never show a stored word without `serviceName()`.
-- The first two stay on every Sunday with their times in Setup; an added one is on a date only when the date has its seats. A special service borrows only the first two.
+- The first two stay on every Sunday with their times in Setup; an added one is on a date only when the date has its seats. A special service starts from one of the first two (checklists, live run) and has its own numbers; where it has jobs at one service only, rota screens do not print that service's name.
 - Stopping a service never drops a person: it is refused while anyone is on it later.
 - docs/REFERENCE.md "A service added in the hub" lists what still knows only the first two.
 

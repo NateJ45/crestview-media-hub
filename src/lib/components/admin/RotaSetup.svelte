@@ -10,6 +10,7 @@
 	import {
 		Button,
 		Card,
+		CountStepper,
 		EmptyState,
 		Field,
 		FieldGroup,
@@ -112,6 +113,30 @@
 	let sTimes = $state('');
 	let sType = $state('trad');
 	let sProblem = $state<{ field?: string; message: string } | null>(null);
+	// Its own numbers, one stepper a job, filled from the service it starts from.
+	const TEAMS = { av: 'AV Team', creative: 'Creative' } as const;
+	const sTeams = $derived((['av', 'creative'] as const).filter((t) => mine[t]));
+	const jobsOf = (team: 'av' | 'creative') =>
+		catalog.jobs.filter((j) => j.team === team && !j.retired && !j.dayWide);
+	const numbersOf = (type: string) =>
+		Object.fromEntries(
+			sTeams
+				.flatMap(jobsOf)
+				.map((j) => [
+					j.key,
+					catalog.typeJobs.find((x) => x.type === type && x.job === j.key)?.need ?? 0
+				])
+		);
+	let sCounts = $state<Record<string, number>>({});
+	let sTouched = $state(false);
+	$effect.pre(() => {
+		const type = sType;
+		if (!adding) return;
+		untrack(() => {
+			sCounts = numbersOf(type);
+			sTouched = false;
+		});
+	});
 	const sErr = (f: string) => (sProblem?.field === f ? sProblem.message : null);
 	const sReady = $derived(!!(sDate && sName.trim() && (sPlace !== 'other' || sOther.trim())));
 
@@ -344,7 +369,7 @@
 			subtitle="Adds a service to the Schedule, with its jobs open. Nobody is emailed."
 			side="right"
 			size="tall"
-			dirty={!!(sDate || sName || sTimes)}
+			dirty={!!(sDate || sName || sTimes || sTouched)}
 			note={sBusy
 				? 'Adding'
 				: sReady
@@ -402,7 +427,7 @@
 				</FieldGroup>
 				<FieldGroup label="On the rota">
 					<Field
-						label="Service type"
+						label="Start from"
 						id="sp-type"
 						name="type"
 						type="select"
@@ -410,9 +435,28 @@
 							.filter((t) => t.key === 'trad' || t.key === 'cont')
 							.map((t) => ({ value: t.key, label: t.name }))}
 						bind:value={sType}
-						hint="The special service gets this type's jobs and checklists."
+						hint="Its checklists, and the numbers below to begin with."
 					/>
 				</FieldGroup>
+				{#each sTeams as team (team)}
+					<FieldGroup label="{TEAMS[team]} on the day">
+						{#each jobsOf(team) as j (j.key)}
+							<div class="count">
+								<span>{j.name}</span>
+								<CountStepper
+									label="{j.name} needed"
+									name="need_{team}_{j.key}"
+									zero="Not on this one"
+									bind:value={
+										() => sCounts[j.key] ?? 0, (v) => ((sCounts[j.key] = v), (sTouched = true))
+									}
+								/>
+							</div>
+						{:else}
+							<p class="quiet">No jobs yet.</p>
+						{/each}
+					</FieldGroup>
+				{/each}
 				<FieldGroup label="Where">
 					<Field
 						label="Place"
@@ -464,6 +508,14 @@
 		gap: var(--s-6);
 		align-content: start;
 		min-width: 0;
+	}
+	.count {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-4);
+		min-height: var(--icon-btn);
 	}
 	.quiet {
 		margin: 0;
