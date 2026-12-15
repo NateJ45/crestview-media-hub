@@ -15,7 +15,8 @@
 		Card,
 		DataTable,
 		KpiStrip,
-		Segmented,
+		Toolbar,
+		ViewMenu,
 		Table,
 		type Column
 	} from '#lib/components/ui/index.js';
@@ -38,7 +39,6 @@
 	import { helpfulSummary } from '#lib/wiki/helpful.js';
 	import AdminHeader from '../AdminHeader.svelte';
 	import Facts from '#lib/components/admin/Facts.svelte';
-	import PhoneToolbar from '#lib/components/ui/PhoneToolbar.svelte';
 	import ReachCard from '#lib/components/pwa/ReachCard.svelte';
 	import { dateParts, fmtDay } from '../format.js';
 	import { goto } from '$app/navigation';
@@ -264,36 +264,30 @@
 </div>
 
 <div class="stack screen-only">
-	<PhoneToolbar
-		label="Report view and period"
-		sheetTitle="Show"
-		active={(viewValue !== 'trends' ? 1 : 0) + (periodValue !== '90' ? 1 : 0)}
-	>
-		{#snippet controls()}
-			<Segmented
-				name="report-view"
-				tour="report-view"
-				legend="What to show"
-				options={[
-					{ value: 'trends', label: 'Trends' },
-					{ value: 'cover', label: 'Cover' },
-					{ value: 'numbers', label: 'Numbers' },
-					{ value: 'hub', label: 'Hub use' }
-				]}
-				bind:value={viewValue}
-				onchange={goView}
-			/>
+	<Toolbar label="Report view and period">
+		{#snippet start()}
+			<span data-tour="report-view">
+				<ViewMenu
+					options={[
+						{ value: 'trends', label: 'Trends' },
+						{ value: 'cover', label: 'Cover' },
+						{ value: 'numbers', label: 'Numbers' },
+						{ value: 'hub', label: 'Hub use' }
+					]}
+					value={viewValue}
+					onpick={goView}
+				/>
+			</span>
+			<span data-tour="report-period">
+				<ViewMenu
+					label="Period"
+					options={periodOptions}
+					value={periodValue}
+					onpick={(v) => (periodValue = v)}
+				/>
+			</span>
 		{/snippet}
-		{#snippet extra()}
-			<Segmented
-				options={periodOptions}
-				bind:value={periodValue}
-				name="report-period"
-				tour="report-period"
-				legend="Period"
-			/>
-		{/snippet}
-	</PhoneToolbar>
+	</Toolbar>
 
 	<div class="dash">
 		<KpiStrip tour="team-report" label="Headline numbers, {period.words}" items={tiles} />

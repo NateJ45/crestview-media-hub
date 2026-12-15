@@ -1,0 +1,227 @@
+// What a leader sees added to the service page (docs/SERVICE-PAGE-PLAN.md section 5, slice 6).
+// The shared, pure side: the types the streamed leader part fills and the People tab draws, who
+// leads which team, how candidates are ranked and worded, how a suggestion is shared out, and the
+// fixed words of a nudge and an Undo. Nothing here reads a table.
+import { can, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
+import type { PageTeam } from '#lib/service-page.js';
+import { PAGE_TEAMS } from '#lib/service-page.js';
+
+/** A person who could take a place, with the words that say why they are on the list. */
+export interface LeadCandidate {
+	/** Rota name (AV, Creative) or band key. Full rota names go only to a leader of that team. */
+	name: string;
+	/** What to show: the rota name, or a first name and initial for a guest. */
+	label: string;
+	/** Short facts: "Trained", "Standby", "Last on 6 Dec". */
+	why: string[];
+	/** The last Sunday they served before today, for the ordering. */
+	lastServed: string | null;
+	/** Still learning the job: ask them with someone trained beside them. */
+	learning: boolean;
+	/** The team's neutral warnings (band): never blocks. */
+	warnings: string[];
+}
+
+/** Someone on the team who is not suggested, with the reason in words. */
+export interface LeadOther {
+	name: string;
+	label: string;
+	why: string;
+}
+
+/** An ask already open on a place (AV and Creative). */
+export interface LeadAsk {
+	id: string;
+	asked: string;
+	status: string;
+}
+
+export interface LeadSeat {
+	/** `<row id>|<seat key>`, the key `PeopleTab` looks a seat up by. */
+	key: string;
+	team: PageTeam;
+	rowId: string;
+	/** The rota slot (AV, Creative). */
+	slot: string | null;
+	/** A band seat's address and the version the page saw. */
+	band: { serviceKey: string; positionId: string; seat: number; version: number } | null;
+	/** Who holds it now ('' open): the full rota name, for this leader only. */
+	person: string;
+	candidates: LeadCandidate[];
+	others: LeadOther[];
+	ask: LeadAsk | null;
+	/** The name the suggestion sheet starts with ('' when nobody fits). */
+	pick: string;
+}
+
+/** The team menu's facts for one team on one service row. */
+export interface LeadCard {
+	/** `<row id>|<team>`. */
+	key: string;
+	team: PageTeam;
+	rowId: string;
+	/** People with a place who have not said yes or no (counted, never named in the menu). */
+	unanswered: number;
+	/** When it was last asked today ("9:40 am"), or null. */
+	nudgedAt: string | null;
+	/** Rota names of the people on (for the message box), in seat order. */
+	names: string[];
+	/** The team's own chat room ('' when the viewer may not post). */
+	room: string;
+	/** Open places that have someone to suggest. */
+	suggestions: number;
+}
+
+export interface LeadPart {
+	/** The teams this person leads on this page. */
+	teams: PageTeam[];
+	seats: Record<string, LeadSeat>;
+	cards: Record<string, LeadCard>;
+}
+
+/** One open place in the suggestion sheet: the seat and its words ("Camera, Contemporary"). */
+export interface SuggestRow {
+	seat: LeadSeat;
+	words: string;
+}
+
+/** What Undo needs to put each place back (AV and Creative: the person just put on). */
+export interface PutOn {
+	team: PageTeam;
+	rowId: string;
+	slot: string;
+	person: string;
+	band?: { serviceKey: string; positionId: string; seat: number };
+}
+
+// ---------- who leads what ----------
+
+const LEAD_OF: Record<PageTeam, LeaderTeam | 'band'> = {
+	av: 'av',
+	creative: 'creative',
+	band: 'band'
+};
+
+/**
+ * The teams this person may change on the page. AV and Creative need `rota.edit` for that team, the
+ * band `band.manage` with the band rota switched on. A guardian looking at a child's hub leads
+ * nothing (`can` already refuses the acting role). Hiding a button is never the check: every action
+ * asks again on the server.
+ */
+export function leadTeams(roles: readonly AnyRole[], bandOn: boolean): PageTeam[] {
+	return PAGE_TEAMS.filter((t) => {
+		const lead = LEAD_OF[t.id];
+		if (lead === 'band') return bandOn && can(roles, 'band.manage');
+		return can(roles, 'rota.edit', lead);
+	}).map((t) => t.id);
+}
+
+/** The chat room of a team (`teamRoomId`): AV and Creative by their names, the band is Worship. */
+export const ROOM_OF: Record<PageTeam, string> = {
+	av: 'team:av',
+	creative: 'team:creative',
+	band: 'team:worship'
+};
+
+// ---------- ranking and words ----------
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "6 Dec". */
+export function shortDate(date: string): string {
+	const [, m, d] = date.slice(0, 10).split('-').map(Number);
+	return `${d} ${MONTHS[m - 1]}`;
+}
+
+/** "Last on 6 Dec", or "Not served lately". */
+export const lastWords = (last: string | null): string =>
+	last ? `Last on ${shortDate(last)}` : 'Not served lately';
+
+/**
+ * Longest since they last served first (a person never seen first of all), then the fill list's own
+ * order. Trained people stay ahead of those still learning, as the fill list already puts them.
+ */
+export function rankCandidates<T extends { lastServed: string | null; learning: boolean }>(
+	list: readonly T[]
+): T[] {
+	return list
+		.map((c, i) => ({ c, i }))
+		.sort(
+			(a, b) =>
+				Number(a.c.learning) - Number(b.c.learning) ||
+				(a.c.lastServed ?? '').localeCompare(b.c.lastServed ?? '') ||
+				a.i - b.i
+		)
+		.map((x) => x.c);
+}
+
+/**
+ * Share suggestions out so one person is not suggested twice on a service row. `taken` is the names
+ * already placed that day; each seat takes its first candidate not yet taken. A seat that already
+ * has a preferred pick (the draft helper's) keeps it when it is still free.
+ */
+export function sharePicks(
+	seats: readonly {
+		key: string;
+		rowId: string;
+		candidates: readonly { name: string }[];
+		prefer?: string;
+	}[],
+	taken: ReadonlyMap<string, ReadonlySet<string>> = new Map()
+): Map<string, string> {
+	const used = new Map<string, Set<string>>();
+	const out = new Map<string, string>();
+	const usedOf = (row: string) => {
+		let s = used.get(row);
+		if (!s) used.set(row, (s = new Set(taken.get(row) ?? [])));
+		return s;
+	};
+	for (const s of seats) {
+		const set = usedOf(s.rowId);
+		const pick =
+			s.prefer && !set.has(s.prefer) && s.candidates.some((c) => c.name === s.prefer)
+				? s.prefer
+				: s.candidates.find((c) => !set.has(c.name))?.name;
+		if (!pick) continue;
+		set.add(pick);
+		out.set(s.key, pick);
+	}
+	return out;
+}
+
+/** "Put on 2 people". */
+export const putOnWords = (n: number): string => `Put on ${n} ${n === 1 ? 'person' : 'people'}`;
+
+/** "Ask everyone who has not answered (3)". */
+export const nudgeWords = (n: number): string => `Ask everyone who has not answered (${n})`;
+
+/** "Suggest people (2 open)". */
+export const suggestWords = (n: number): string => `Suggest people (${n} open)`;
+
+/** The words after a nudge: "Asked 3 people. Each has a Can you be there? note in For you." */
+export const nudgedWords = (n: number): string =>
+	n === 0
+		? 'Everyone has answered already.'
+		: `Asked ${n} ${n === 1 ? 'person' : 'people'}. Each has a "Can you be there?" note in For you.`;
+
+/** The refusal when it was asked already today. */
+export const askedTodayWords = (at: string): string =>
+	`Already asked today${at ? `, at ${at}` : ''}. People can be asked once a day.`;
+
+/** The banner after a suggestion is put on: it stays until the leader leaves the page. */
+export const bannerWords = (n: number, team: string): string => `${putOnWords(n)}, ${team}.`;
+
+/** The first words in the message box: the date and who is on, nothing sent. */
+export function messageWords(input: {
+	team: string;
+	day: string;
+	names: readonly string[];
+}): string {
+	const names = input.names.filter(Boolean);
+	const on = names.length ? ` On: ${names.join(', ')}.` : '';
+	return `${input.team}, ${input.day}.${on} `;
+}
+
+/** An Undo that met a newer change: who is there now, in words. */
+export const undoStopWords = (now: string): string =>
+	now ? `${now} is on it now, so the rest was left as it is.` : 'Someone changed that just now.';

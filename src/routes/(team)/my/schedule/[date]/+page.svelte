@@ -27,7 +27,7 @@
 	<ServiceHeader header={data.header} back={data.back} {tabList} {tab} yours={data.yours} />
 
 	{#if tab === 'people' && data.people}
-		<PeopleTab people={data.people} empty={data.empty} />
+		<PeopleTab people={data.people} empty={data.empty} lead={data.lead} date={data.date} />
 	{:else if tab === 'order' && data.order}
 		<OrderTab part={data.order} date={data.date} />
 	{:else if tab === 'times' && data.times}

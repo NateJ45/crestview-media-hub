@@ -5,6 +5,7 @@
 import type { ServiceName } from '#lib/team.js';
 import type { YourPart } from './your-part.js';
 import type { OrderPageData } from '#lib/server/team-order.js';
+import type { LeadPart } from '#lib/service-lead.js';
 
 import type { FilesPart } from './service-files.js';
 import type { TimesPart } from './service-times.js';
@@ -79,6 +80,8 @@ export interface TeamCard {
 }
 
 export interface ServiceBlock {
+	/** The rota row the service sits on (`services.id`): what a leader's write names. */
+	rowId: string;
 	/** `<row id>:<service id>`, or `<row id>:special`. */
 	id: string;
 	/** "Contemporary" or a special service's own name. */
@@ -190,8 +193,9 @@ export interface ServicePageData {
 	order: OrderPart | null;
 	times: TimesPart | null;
 	files: FilesPart | null;
-	lead: null;
-	/** The person's own part for the date (slice 5), streamed: the sheet draws it with `{#await}`. */
+	/** The leader part (slice 6): null for anyone who leads nothing here, else it streams in. */
+	lead: Promise<LeadPart | null> | null;
+	/** The person's own part for the date (slice 5), streamed: the sheet draws it with {#await}. */
 	yours: Promise<YourPart | null>;
 }
 

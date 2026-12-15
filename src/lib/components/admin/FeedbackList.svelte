@@ -6,7 +6,7 @@
 	// toasts and the row leaves the view. Archived, never deleted.
 	import { flip } from 'svelte/animate';
 	import Icon from '../Icon.svelte';
-	import { Badge, Button, Card, EmptyState, Menu, Segmented } from '../ui/index.js';
+	import { Badge, Button, Card, EmptyState, Menu, ViewMenu } from '../ui/index.js';
 	import { FEEDBACK_STATES, kindInfo, type FeedbackState } from '#lib/feedback.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { prefersReducedMotion, rise } from '#lib/motion.js';
@@ -20,9 +20,9 @@
 	const views = $derived(
 		[...FEEDBACK_STATES, { id: 'archived', label: 'Archived' }].map((s) => ({
 			value: s.id,
+			label: s.label,
 			// Archived is a store, not a queue: it shows no count.
-			label:
-				s.id === 'archived' ? s.label : `${s.label} ${items.filter((i) => inView(i, s.id)).length}`
+			count: s.id === 'archived' ? undefined : items.filter((i) => inView(i, s.id)).length
 		}))
 	);
 	const shown = $derived(items.filter((i) => inView(i, view)));
@@ -76,14 +76,8 @@
 </script>
 
 <div class="stack">
-	<div class="views">
-		<Segmented
-			tour="feedback-views"
-			name="fb-view"
-			legend="Which feedback"
-			bind:value={view}
-			options={views}
-		/>
+	<div class="views" data-tour="feedback-views">
+		<ViewMenu options={views} value={view} onpick={(v) => (view = v)} />
 	</div>
 
 	<Card pad={shown.length ? 'flush' : 'md'}>

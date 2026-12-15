@@ -80,6 +80,7 @@ interface RawSeat {
 }
 
 interface RawBlock {
+	rowId: string;
 	id: string;
 	title: string;
 	time: string | null;
@@ -172,6 +173,7 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 
 		if (row.special) {
 			raw.push({
+				rowId: row.id,
 				id: `${row.id}:special`,
 				title: row.note || 'Special service',
 				time: null,
@@ -185,6 +187,7 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 			const time = serviceTime(i.setup, name, row.date, false);
 			const kind = (['cont', 'trad'] as const).find((k) => BAND_KIND_SERVICE[k] === name);
 			return {
+				rowId: row.id,
 				id: `${row.id}:${name}`,
 				title: serviceName(name),
 				time: time ? withAmPm(time) : null,
@@ -247,6 +250,7 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 						tone: s.tone
 					});
 		services.push({
+			rowId: b.rowId,
 			id: b.id,
 			title: b.title,
 			time: b.time,
