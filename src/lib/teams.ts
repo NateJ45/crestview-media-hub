@@ -24,7 +24,8 @@ export const TEAM_ROLES = [
 	'worship:member',
 	'worship:lead'
 ] as const;
-export type TeamRole = (typeof TEAM_ROLES)[number];
+/** `team:level`. The built-in roles are `TEAM_ROLES`; a team made later has its own (slice 8). */
+export type TeamRole = `${string}:${TeamLevel}`;
 
 export const TEAM_LABELS: Record<string, string> = {
 	av: 'AV',
@@ -82,7 +83,20 @@ export const isTeamId = (v: unknown): v is TeamId =>
 export const isBuiltInTeam = (v: unknown): v is (typeof TEAM_IDS)[number] =>
 	(TEAM_IDS as readonly string[]).includes(v as string);
 export const isTeamLevel = (v: unknown): v is TeamLevel => TEAM_LEVELS.includes(v as TeamLevel);
-export const isTeamRole = (v: unknown): v is TeamRole => TEAM_ROLES.includes(v as TeamRole);
+/**
+ * A role of a team in use. A retired team's roles read as no role at all (its rows stay, so
+ * bringing the team back gives them back), and a team that is in no table has none.
+ */
+export function isTeamRole(v: unknown): v is TeamRole {
+	if (typeof v !== 'string') return false;
+	const [team, level, ...more] = v.split(':');
+	return (
+		!more.length &&
+		isTeamLevel(level) &&
+		activeTeamIds().includes(team) &&
+		isValidMembership(team, level)
+	);
+}
 
 /** A team and level that may exist together (never `av` with `lead`). */
 export function isValidMembership(team: unknown, level: unknown): boolean {
@@ -284,7 +298,7 @@ export function teamRolesFromGrants(grants: readonly GrantRole[]): StoredTeam[] 
  * `can(roles, 'teams.lead')`, and what they may change is `mayManageTeamMember` below.
  */
 export function leadTeamsOf(roles: readonly string[]): TeamId[] {
-	return TEAM_IDS.filter((t) => roles.includes(`${t}:lead`));
+	return activeTeamIds().filter((t) => roles.includes(`${t}:lead`));
 }
 
 /**
