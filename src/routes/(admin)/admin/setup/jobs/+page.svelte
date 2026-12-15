@@ -16,5 +16,6 @@
 	canBand={data.canBand}
 	people={data.people}
 	marks={data.marks}
+	upcoming={data.upcoming}
 	flash={form as { ok?: boolean; message?: string } | null}
 />

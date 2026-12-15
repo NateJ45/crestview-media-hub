@@ -3,6 +3,7 @@
 // progress; worship-only readers get their courses and the guides, nothing from the rota.
 import { TRAINING_INFO, TRAINING_JOBS, type TrainingJob } from '#lib/admin-info.js';
 import type { AnyRole } from '#lib/capabilities.js';
+import { jobInUse } from '#lib/catalog.js';
 import { courseTeam, coursesForJob } from '#lib/courses.js';
 import { fixesFor, TROUBLESHOOTING_HREF } from '#lib/team-morning.js';
 import type { JobTone } from '#lib/team.js';
@@ -157,6 +158,7 @@ export function jobsFrom(
 ): AcademyJob[] {
 	const slugs = new Set(pages.map((p) => p.slug));
 	return jobPathList
+		.filter((p) => jobInUse(p.job))
 		.map((p) => ({
 			job: p.job,
 			label: p.label,

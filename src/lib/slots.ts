@@ -8,8 +8,10 @@
 import {
 	addedServices,
 	catalog,
+	jobOn,
 	jobRecord,
 	serviceIdOf,
+	type Job,
 	type ServiceKey,
 	type TypeJob
 } from './catalog.js';
@@ -137,21 +139,67 @@ export function extraSlots(slots: SlotsLike): SlotKey[] {
 		.sort(bySlot);
 }
 
+/** Whether a seat's job has been retired (an unknown job never has). */
+const retiredSeat = (key: string): boolean => {
+	const s = parseSlot(key);
+	return !!s && !!jobRecord(s.job)?.retired;
+};
+
+/**
+ * An old seat that still shows on a row: always, unless its job is retired and the row has it as
+ * not needed (which is how a date after the retiring reads, `hideRetiredSeats`). So a past date
+ * keeps a retired job's seat with its name in it.
+ */
+const oldSeatShown = (slots: SlotsLike, key: string): boolean =>
+	!retiredSeat(key) || (slots as Record<string, string | undefined>)[key] !== NOT_NEEDED;
+
 /** The seats at a service (or added to the date): the old six, then the extras, in order. */
 export function serviceSlots(slots: SlotsLike): SlotKey[] {
-	return [...SERVICE_SLOT_KEYS, ...extraSlots(slots)].sort(bySlot);
+	return [...SERVICE_SLOT_KEYS.filter((k) => oldSeatShown(slots, k)), ...extraSlots(slots)].sort(
+		bySlot
+	);
 }
 
 /** Every seat of a row, Photo and Video included. */
 export function allSlots(slots: SlotsLike): SlotKey[] {
-	return [...SERVICE_SLOT_KEYS, ...CREATIVE_SLOT_KEYS, ...extraSlots(slots)].sort(bySlot);
+	return [
+		...[...SERVICE_SLOT_KEYS, ...CREATIVE_SLOT_KEYS].filter((k) => oldSeatShown(slots, k)),
+		...extraSlots(slots)
+	].sort(bySlot);
 }
 
 /** The columns a board of several rows needs: the old six, then any extra seat one of them has. */
 export function boardSlots(rows: readonly { slots: SlotsLike }[]): SlotKey[] {
-	const all = new Set<SlotKey>(SERVICE_SLOT_KEYS);
+	const all = new Set<SlotKey>(
+		SERVICE_SLOT_KEYS.filter((k) => !retiredSeat(k) || rows.some((r) => oldSeatShown(r.slots, k)))
+	);
 	for (const r of rows) for (const k of extraSlots(r.slots)) all.add(k);
 	return [...all].sort(bySlot);
+}
+
+/**
+ * Take a retired job's seats off every date after the day it was retired, in place, by reading
+ * them as not needed (`NOT_NEEDED`), so no screen, count, email or reminder sees them. Only the
+ * rota mirror is changed: the stored seats stay, so "Bring back" puts every one of them back.
+ * Dates up to the retiring keep the job as it was.
+ */
+export function hideRetiredSeats(
+	rows: readonly { date: string; slots: SlotsLike }[],
+	jobs: readonly Job[]
+): number {
+	const gone = jobs.filter((j) => j.retired);
+	if (!gone.length) return 0;
+	let hidden = 0;
+	for (const r of rows) {
+		const slots = r.slots as Record<string, string | undefined>;
+		for (const k of Object.keys(slots)) {
+			const s = parseSlot(k);
+			if (!s || slots[k] === NOT_NEEDED || jobOn(s.job, r.date, gone)) continue;
+			slots[k] = NOT_NEEDED;
+			hidden++;
+		}
+	}
+	return hidden;
 }
 
 /**

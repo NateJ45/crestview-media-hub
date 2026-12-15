@@ -6,6 +6,7 @@
 import type { Block, FirstSundayBlock, LiveData, ShadowSundaysBlock } from '#lib/blocks/types.js';
 import type { SubsplashEnv } from '#lib/subsplash.js';
 import { figuresFrom } from '#lib/blocks/figures.js';
+import { jobInUse } from '#lib/catalog.js';
 import { loadBench, loadOpenRoles, loadShadowSundays } from './public-sunday';
 import { loadSubsplash } from './subsplash';
 
@@ -30,7 +31,7 @@ export async function loadPublicLive(
 	);
 	// The sermons block and the live stage (whose selector lists the recent services) both want it.
 	const sermons = shown.find((b) => b.type === 'sermons' || b.type === 'liveStage');
-	const [roles, bench, sundays, subsplash] = await Promise.all([
+	const [allRoles, allBench, sundays, subsplash] = await Promise.all([
 		wantRoles ? loadOpenRoles(db, today) : Promise.resolve(undefined),
 		wantBench ? loadBench(db, today) : Promise.resolve(undefined),
 		shadow ? loadShadowSundays(db, today, shadow.count ?? 4) : Promise.resolve(undefined),
@@ -38,6 +39,9 @@ export async function loadPublicLive(
 			? loadSubsplash(db, opts.subsplash, opts.now ?? new Date())
 			: Promise.resolve(undefined)
 	]);
+	// A job a team has stopped using is never offered or counted on a public page.
+	const roles = allRoles?.filter((r) => jobInUse(r.key));
+	const bench = allBench?.filter((r) => jobInUse(r.key));
 	return {
 		...(roles ? { roles } : {}),
 		...(bench ? { bench } : {}),

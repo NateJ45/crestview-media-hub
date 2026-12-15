@@ -6,6 +6,7 @@
 // These helpers do not check who is asking: routes call requireCan(locals, 'pages.edit').
 import type { JobKey } from '#lib/content/hub.js';
 import type { PageMeta } from '#lib/blocks/types.js';
+import { jobInUse } from '#lib/catalog.js';
 import {
 	JOB_KEYS_ALL,
 	JOB_KIND,
@@ -14,6 +15,7 @@ import {
 	jobName,
 	mergeJobWording,
 	publishedJobFields,
+	withoutRetiredJobs,
 	type JobWording
 } from '#lib/job-wording.js';
 import {
@@ -56,10 +58,13 @@ export async function getJobWording(db: D1Database): Promise<Record<JobKey, JobW
 	) as Record<JobKey, JobWording>;
 }
 
-/** The page with the published job words laid over its job cards. Never throws. */
+/**
+ * The page with the published job words laid over its job cards, and without the jobs a team
+ * has stopped using (`withoutRetiredJobs`). Never throws.
+ */
 export async function withJobWording(db: D1Database, meta: PageMeta): Promise<PageMeta> {
 	try {
-		return applyJobWording(meta, await getPublishedJobFields(db));
+		return withoutRetiredJobs(applyJobWording(meta, await getPublishedJobFields(db)), jobInUse);
 	} catch {
 		return meta;
 	}

@@ -4,6 +4,7 @@
 // say "trainings", never "people"); two are fixed facts from the team lists (jobs a newcomer can
 // try, teams). Totals only, never a name, and nothing here reads a person's own rota history.
 import { TEAM_INFO, PUBLIC_TEAMS } from '#lib/content/teams.js';
+import { jobInUse } from '#lib/catalog.js';
 import type { FiguresBlock, LiveData } from './types';
 
 /** Totals behind the bench rows. */
@@ -19,7 +20,7 @@ export function figuresFrom(bench: readonly { trained: number; learning: number 
 
 /** Jobs a newcomer can pick on the Try form, across the three teams ("any band" is no job). */
 export const JOBS_TO_TRY = PUBLIC_TEAMS.reduce(
-	(n, t) => n + TEAM_INFO[t].jobs.filter((j) => j !== 'band').length,
+	(n, t) => n + TEAM_INFO[t].jobs.filter((j) => j !== 'band' && jobInUse(j)).length,
 	0
 );
 
