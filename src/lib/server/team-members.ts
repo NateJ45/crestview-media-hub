@@ -102,7 +102,8 @@ export async function teamNameFor(db: D1Database, email: string): Promise<string
 export async function listTeamMembers(db: D1Database, team?: TeamId): Promise<TeamMember[]> {
 	const { results } = await db
 		.prepare(
-			`SELECT * FROM team_members WHERE revoked_at IS NULL ${team ? 'AND team = ?' : ''}
+			`SELECT * FROM team_members WHERE revoked_at IS NULL AND NOT (team = 'av' AND level = 'lead')
+			 ${team ? 'AND team = ?' : ''}
 			 ORDER BY team, (level != 'lead'), granted_at DESC, id DESC`
 		)
 		.bind(...(team ? [team] : []))
@@ -113,7 +114,10 @@ export async function listTeamMembers(db: D1Database, team?: TeamId): Promise<Te
 /** One live row by id, or null (archived rows are history, not members). */
 export async function getTeamMember(db: D1Database, id: number): Promise<TeamMember | null> {
 	const r = await db
-		.prepare(`SELECT * FROM team_members WHERE id = ? AND revoked_at IS NULL`)
+		// The AV leader rows (slice 5) are changed on the Roles screen's leaders list, never here.
+		.prepare(
+			`SELECT * FROM team_members WHERE id = ? AND revoked_at IS NULL AND NOT (team = 'av' AND level = 'lead')`
+		)
 		.bind(id)
 		.first<Row>();
 	return r ? toMember(r) : null;
