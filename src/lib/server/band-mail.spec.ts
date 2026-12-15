@@ -20,6 +20,8 @@ import {
 import { saveBandCheckIn, setBandConfirm, setBandDecline } from './band-member';
 import { saveSetlistRow, setSingerKey } from './band-setlist';
 import { setChoice } from './mail-optout';
+import { parseServiceKey } from '#lib/band.js';
+import { getServiceOrder, shareServiceOrder, startServiceOrder } from './service-orders';
 import { bandSeatNotices, runBandMail, type BandMailEnv } from './band-mail';
 
 const ENV = {
@@ -144,6 +146,43 @@ describe('the band week', () => {
 		expect(await run(wed())).toBe(0);
 		expect(await run(new Date(wed().getTime() + 3 * 3600_000))).toBe(0);
 		expect(sent()).toHaveLength(1);
+	});
+
+	it('carries the short order only when a leader has shared one, titles and keys', async () => {
+		const serviceId = parseServiceKey(a)!.serviceId;
+		const items = [
+			{
+				id: 'a',
+				section: 'Service',
+				title: 'Placeholder Welcome',
+				kind: 'talk',
+				who: 'Sam Example'
+			},
+			{ id: 'b', section: 'Service', title: 'Placeholder Anthem', kind: 'song', songKey: 'D' }
+		];
+		await startServiceOrder(db, {
+			serviceId,
+			service: 'Contemporary',
+			items,
+			source: 'usual',
+			by: 'Pat'
+		});
+		expect(await run(wed())).toBe(1);
+		expect(sent()[0].text).not.toContain('Placeholder Anthem');
+		fetcher.mockClear();
+		db.raw.prepare(`DELETE FROM member_mail`).run();
+		const row = (await getServiceOrder(db, serviceId, 'Contemporary'))!;
+		await shareServiceOrder(db, {
+			serviceId,
+			service: 'Contemporary',
+			expectedVersion: row.version,
+			by: 'Pat'
+		});
+		expect(await run(wed())).toBe(1);
+		const text = sent()[0].text;
+		expect(text).toContain('Placeholder Welcome');
+		expect(text).toContain('Placeholder Anthem, in D');
+		expect(text).not.toContain('Sam Example');
 	});
 
 	it('does not go on another day, and leaves out a seat the person declined', async () => {

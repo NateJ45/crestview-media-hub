@@ -12,7 +12,7 @@
 // item; new items get a fresh id that can never look like a number. A live run copies the whole
 // order when it starts (live_runs.order_json) and moves by guarded index, so an edit never
 // changes a run already going: it applies from the next run.
-import { serviceName } from './catalog.js';
+import { isFirstService, serviceIds, serviceName } from './catalog.js';
 import { KINDS, ORDERS, type Cues, type ItemKind, type ServiceOrder } from './content/order.js';
 import type { JobTone, ServiceName } from './team.js';
 
@@ -24,8 +24,13 @@ export const ORDER_LIMITS = { items: 40, title: 80, section: 40, cue: 100, meta:
 /** The permanent slug of a service's usual order: "traditional". */
 export const orderSlug = (service: ServiceName) => service.toLowerCase();
 
+/** The service a usual-order slug names: the first two, or any other service type by its key. */
 export function serviceFromOrderSlug(slug: string): ServiceName | null {
-	return ORDER_SERVICES.find((s) => orderSlug(s) === slug) ?? null;
+	return (
+		ORDER_SERVICES.find((s) => orderSlug(s) === slug) ??
+		serviceIds().find((id) => !isFirstService(id) && orderSlug(id) === slug) ??
+		null
+	);
 }
 
 export const orderTitle = (service: ServiceName) => `Usual order: ${serviceName(service)}`;
@@ -47,6 +52,13 @@ export interface OrderMeta {
 const ID_RE = /^[A-Za-z0-9-]{1,64}$/;
 const POSITION_RE = /^\d+$/;
 
+/** An item id as the stored lists spell it (also read by service-order.ts). */
+export const isItemId = (v: unknown): v is string => typeof v === 'string' && ID_RE.test(v);
+
+/** The jobs an order's cues may name: the code order's, else the four AV jobs (added services). */
+export const orderJobs = (service: ServiceName): JobTone[] =>
+	ORDERS[service]?.jobs ? [...ORDERS[service].jobs] : ['sound', 'pp', 'stream', 'cam'];
+
 export function newOrderItemId(): string {
 	return 'o' + globalThis.crypto.randomUUID().replace(/-/g, '').slice(0, 12);
 }
@@ -65,7 +77,8 @@ export function withPositionIds(order: ServiceOrder): ServiceOrder {
 
 /** The code default for a service, with position ids. */
 export function defaultOrder(service: ServiceName): ServiceOrder {
-	return withPositionIds(ORDERS[service]);
+	// A service type with no code order (an added one) starts empty: its usual order is the leader's.
+	return withPositionIds(ORDERS[service] ?? { service, jobs: orderJobs(service), sections: [] });
 }
 
 /** The order as stored meta (what a first save starts from). */
@@ -128,7 +141,7 @@ export function checkOrder(
 	known: Iterable<string> = [],
 	make: () => string = newOrderItemId
 ): OrderCheck {
-	const jobs = ORDERS[service].jobs;
+	const jobs = orderJobs(service);
 	const had = new Set(known);
 	const problems: Record<string, Record<string, string>> = {};
 	if (!Array.isArray(raw))
@@ -210,7 +223,7 @@ export function orderFromMeta(service: ServiceName, meta: unknown): ServiceOrder
 		if (last && last.title === i.section) last.items.push(item);
 		else sections.push({ title: i.section, items: [item] });
 	}
-	return { service, jobs: [...ORDERS[service].jobs], sections };
+	return { service, jobs: orderJobs(service), sections };
 }
 
 export type UsualOrders = Record<ServiceName, ServiceOrder>;

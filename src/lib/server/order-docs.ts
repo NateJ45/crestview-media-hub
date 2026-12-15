@@ -44,6 +44,25 @@ export async function getUsualOrder(db: D1Database, service: ServiceName): Promi
 	}
 }
 
+/**
+ * The usual order of any service type by its key (usual orders by service type, slice 7 of
+ * docs/SERVICE-PAGE-PLAN.md). The first two fall back to the code order. Any other type has only
+ * what a leader saved and published at `/admin/content/order`: null when there is none, so
+ * "Plan this order" starts from "Copy another date" or empty. Never throws.
+ */
+export async function getUsualOrderFor(
+	db: D1Database,
+	service: ServiceName
+): Promise<ServiceOrder | null> {
+	if ((ORDER_SERVICES as readonly string[]).includes(service)) return getUsualOrder(db, service);
+	try {
+		const live = await getPublished(db, ORDER_KIND, orderSlug(service));
+		return (live && orderFromMeta(service, live.meta)) ?? null;
+	} catch {
+		return null;
+	}
+}
+
 /** Both services' usual orders. Never throws. */
 export async function getUsualOrders(db: D1Database): Promise<UsualOrders> {
 	try {

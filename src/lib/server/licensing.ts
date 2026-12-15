@@ -20,6 +20,7 @@ import {
 	type UseInput
 } from '#lib/licensing.js';
 import type { ServiceName } from '#lib/team.js';
+import { sharedOrdersBetween } from './service-orders.js';
 import { audit } from './db.js';
 import { docsSince } from './worship-docs.js';
 
@@ -362,6 +363,21 @@ export const orderSource: SuggestionSource = {
 					service: d.service,
 					source: 'order',
 					heading: item.heading
+				});
+			}
+		}
+		// Songs in an order a leader shared in the hub: the title is the song, so it is as sure as a
+		// picked one. Removed items are left out.
+		for (const o of await sharedOrdersBetween(db, from, to)) {
+			for (const item of o.items) {
+				const title = item.title.trim();
+				if (item.archived || item.kind !== 'song' || !title) continue;
+				out.push({
+					title,
+					date: o.date,
+					service: o.service as ServiceName,
+					source: 'order',
+					heading: item.section.toUpperCase()
 				});
 			}
 		}

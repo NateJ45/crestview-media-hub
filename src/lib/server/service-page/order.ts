@@ -78,6 +78,14 @@ export function trimOrder(
 		out.week = Object.fromEntries(
 			Object.entries(o.week).map(([s, w]) => [s, { ...w!, order: noCues(w!.order) }])
 		);
+		out.hub = Object.fromEntries(
+			Object.entries(o.hub).map(([id, by]) => [
+				id,
+				Object.fromEntries(
+					Object.entries(by).map(([s, h]) => [s, { ...h, order: noCues(h.order) }])
+				)
+			])
+		);
 	}
 	if (!v.files || v.acting) {
 		// A guardian looking at a child's hub never gets the planner's Word file either.
