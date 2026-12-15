@@ -96,7 +96,13 @@
 		gap: var(--s-3);
 		min-width: 0;
 	}
-	.bars,
+	.bars {
+		display: grid;
+		gap: var(--s-3);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
 	.bars li {
 		display: grid;
 		grid-template-columns:

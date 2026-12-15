@@ -2924,7 +2924,7 @@ Deeper-pages pass (2026-12-15): the card has a title and a quiet "Ask" button, a
 `Sheet` only when asked; the card is not drawn at all when there is no free Sunday to ask for and no
 ask of yours to show. Progress ends with one row, "Your look and celebrations", that opens the ring and
 accent picker and the celebrations switch in a `Sheet` (they were a card of settings among the numbers).
-Practice has no "How practice works" card; its "Suggest a fix" link sits under "Your rounds".
+Practice has no "How practice works" card; its "Suggest a fix" link sits under "Your rounds". "Your rounds" is one row per drill played (name, bar, best, Passed or Tried): the list and its rows must not both be grids, or a second drill lands in the first row's columns and the numbers clip. On Progress, "Next to read" titles wrap instead of ending in an ellipsis, so Large text loses no words.
 the jobs with two selects (job, Sunday) and a secondary "Ask", one row from 640px; below, the
 person's asks as dense `ListRow`s with a `StatusChip` (Waiting, Yes, Not this time) and a quiet
 "Take back". It says a leader answers.
@@ -3116,7 +3116,7 @@ References: the local UI catalogue was searched for expiry, renewal, certificate
 - One neutral bar above the page while a guardian is acting: "You're looking at <first name>'s hub" and a "Back to my hub" button (a POST). Plain surface tokens, no red, no pulse, never dismissed while it holds; it is drawn once in `AppShell`, not per page.
 - The switch lists "My hub" then each child by first name (account menu, the phone More sheet, Settings under "Children"). It is a form post, so it works without script. A guardian with no hub of their own lands on the first child and the list shows only children.
 - Chat and exams are not hidden by tricks: the nav leaves them out and the route refuses. A refused page uses the calm sentence "<first name> can do this when they sign in themselves."
-- "Add my child" on My details is a small card: first name, the jobs wanted and one button; linked children and open asks sit under it as rows, each with "End" in words. Never shown to an under-18.
+- "Add my child" on My details (2026-12-15) is a quiet row, "Add my child", under the card title; the form (first name, last name, the jobs wanted, one button) opens in a `Sheet` only when asked and closes on success, and the long explaining paragraph is the sheet's subtitle. Linked children and open asks sit above the row, each with "End" in words. Never shown to an under-18.
 - Sign in for a child: a quiet text button under the sign-in actions, "My guardian gets my emails", swaps the one email field for two (the guardian's email, the child's first name) in the same big-field style; it is never a second lead and the next screen is the same. "Sam's devices" (`ChildDevices`) is a short list (device, last used, shared computer) over one secondary "Sign out everywhere" button, on the leaders' Linked card, My details (each linked child) and My details while looking at a child.
 
 ## Under 18s (`src/lib/components/minors/`)
