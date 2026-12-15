@@ -1,6 +1,6 @@
 # Plan: services, jobs and places are data leaders change
 
-**Status: agreed 2026-12-14; steps 1 to 7 shipped 2026-12-14.** Each step updates this line when it ships.
+**Status: agreed 2026-12-14; steps 1 to 7 and the first half of step 8 (events use the job lists and places) shipped 2026-12-14.** Each step updates this line when it ships.
 
 ## 1. The idea in plain words
 
@@ -172,6 +172,12 @@ table was needed. Still open: a running repeat's own time, place and numbers.
 Steps 1 to 3 are worth doing even if the rest waits: they make every label, room and job name
 editable without touching the rota's storage. Step 4 is the one hard move; after it, 5 to 9 are
 mostly screens and readers.
+
+**Step 8 part 1 (2026-12-14): events use the job lists and places.** An event's jobs come from any
+team's list in Rota setup (a hub-added job included), its place is a saved one or typed once, and a
+new event can start from a service, an earlier event or blank (docs/REFERENCE.md "Events rota",
+migration 0229, additions only). An event still belongs to one team; part 2 shares it between the
+teams whose jobs are on it (decision 3).
 
 ## 5. Decisions (Nathan, 2026-12-14)
 

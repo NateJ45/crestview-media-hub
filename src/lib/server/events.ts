@@ -19,7 +19,8 @@ import type {
 	EventStatus,
 	HubEvent
 } from '#lib/events.js';
-import { copyInput, manageableTeams, placesOpen } from '#lib/events.js';
+import { copyInput, FIRST_JOBS, manageableTeams, placesOpen } from '#lib/events.js';
+import { placeName } from '#lib/catalog.js';
 import type { AnyRole } from '#lib/capabilities.js';
 import type { TeamId } from '#lib/teams.js';
 import { guestMayJoin, isGuestKey } from '#lib/worship-access.js';
@@ -33,6 +34,7 @@ interface EventRow {
 	start: string;
 	end_time: string | null;
 	place: string;
+	place_id: string;
 	notes: string;
 	status: string;
 	draft: number;
@@ -73,7 +75,7 @@ function assemble(events: EventRow[], roles: RoleRow[], places: PlaceRow[]): Hub
 			id: r.id,
 			name: r.name,
 			needs: r.needs,
-			jobKey: (r.job_key as EventJobKey | null) ?? null,
+			jobKey: r.job_key ?? null,
 			position: r.position,
 			places: placesBy.get(r.id) ?? []
 		});
@@ -86,7 +88,9 @@ function assemble(events: EventRow[], roles: RoleRow[], places: PlaceRow[]): Hub
 		date: e.date,
 		start: e.start,
 		endTime: e.end_time,
-		place: e.place,
+		// A saved place is shown under its name today (a rename follows it).
+		place: placeName(e.place_id) || e.place,
+		placeId: e.place_id,
 		notes: e.notes,
 		status: e.status as EventStatus,
 		draft: !!e.draft,
@@ -97,7 +101,8 @@ function assemble(events: EventRow[], roles: RoleRow[], places: PlaceRow[]): Hub
 	}));
 }
 
-const LIVE_ROLES = `SELECT id, event_id, name, needs, job_key, position FROM event_roles WHERE archived_at IS NULL`;
+// `job` (0229) holds any catalogue job; `job_key` only ever the six first ones, kept beside it.
+const LIVE_ROLES = `SELECT id, event_id, name, needs, COALESCE(job, job_key) AS job_key, position FROM event_roles WHERE archived_at IS NULL`;
 const LIVE_PLACES = `SELECT id, event_id, role_id, person, source, at FROM event_assignments WHERE archived_at IS NULL`;
 
 /**
@@ -163,12 +168,15 @@ export async function eventTeam(db: D1Database, id: string): Promise<TeamId | nu
 // ---------- managers (the caller has checked mayManageEvent on the team) ----------
 
 export type EventWrite =
-	{ ok: true; event: HubEvent } | { ok: false; problem: 'missing' | 'role-filled' | 'team-moved' };
+	| { ok: true; event: HubEvent }
+	| { ok: false; problem: 'missing' | 'role-filled' | 'role-over' | 'team-moved' };
 
 export const EVENT_WRITE_WORDS: Record<Exclude<EventWrite, { ok: true }>['problem'], string> = {
 	missing: 'That event is not on the list any more.',
 	'role-filled':
 		'A role you took off still has people on it. Take them off first, or keep the role.',
+	'role-over':
+		'More people are on a role than that. Take someone off in Crew first, or keep the number.',
 	'team-moved': 'An event cannot move to another team once it has people on it.'
 };
 
@@ -193,12 +201,18 @@ export async function saveEvent(
 		const kept = new Set(input.roles.map((r) => r.id).filter(Boolean));
 		const dropped = old.roles.filter((r) => !kept.has(r.id));
 		if (dropped.some((r) => r.places.length)) return { ok: false, problem: 'role-filled' };
+		// A lower number never drops a person without saying so.
+		const over = input.roles.some((r) => {
+			const was = old.roles.find((x) => x.id === r.id);
+			return !!was && r.needs < was.needs && r.needs < was.places.length;
+		});
+		if (over) return { ok: false, problem: 'role-over' };
 		if (old.team !== input.team && old.roles.some((r) => r.places.length))
 			return { ok: false, problem: 'team-moved' };
 		stmts.push(
 			db
 				.prepare(
-					`UPDATE events SET team = ?, title = ?, date = ?, start = ?, end_time = ?, place = ?, notes = ?,
+					`UPDATE events SET team = ?, title = ?, date = ?, start = ?, end_time = ?, place = ?, place_id = ?, notes = ?,
 					 draft = COALESCE(?, draft), updated_at = ? WHERE id = ?`
 				)
 				.bind(
@@ -208,6 +222,7 @@ export async function saveEvent(
 					input.start,
 					input.endTime,
 					input.place,
+					input.placeId ?? '',
 					input.notes,
 					input.draft === undefined ? null : input.draft ? 1 : 0,
 					at,
@@ -226,9 +241,9 @@ export async function saveEvent(
 				stmts.push(
 					db
 						.prepare(
-							`UPDATE event_roles SET name = ?, needs = ?, job_key = ?, position = ? WHERE id = ? AND event_id = ?`
+							`UPDATE event_roles SET name = ?, needs = ?, job = ?, job_key = ?, position = ? WHERE id = ? AND event_id = ?`
 						)
-						.bind(r.name, r.needs, r.jobKey, i, r.id, id)
+						.bind(r.name, r.needs, r.jobKey, firstJob(r.jobKey), i, r.id, id)
 				);
 			else stmts.push(insertRole(db, id, r.name, r.needs, r.jobKey, i));
 		});
@@ -237,8 +252,8 @@ export async function saveEvent(
 		stmts.push(
 			db
 				.prepare(
-					`INSERT INTO events (id, team, title, date, start, end_time, place, notes, status, draft, created_by, created_at, updated_at)
-					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?)`
+					`INSERT INTO events (id, team, title, date, start, end_time, place, place_id, notes, status, draft, created_by, created_at, updated_at)
+					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?)`
 				)
 				.bind(
 					eventId,
@@ -248,6 +263,7 @@ export async function saveEvent(
 					input.start,
 					input.endTime,
 					input.place,
+					input.placeId ?? '',
 					input.notes,
 					input.draft ? 1 : 0,
 					by,
@@ -264,6 +280,8 @@ export async function saveEvent(
 	return { ok: true, event: (await getEvent(db, eventId))! };
 }
 
+const firstJob = (job: string | null) => (job && FIRST_JOBS.includes(job) ? job : null);
+
 function insertRole(
 	db: D1Database,
 	eventId: string,
@@ -274,9 +292,10 @@ function insertRole(
 ) {
 	return db
 		.prepare(
-			`INSERT INTO event_roles (id, event_id, name, needs, job_key, position) VALUES (?, ?, ?, ?, ?, ?)`
+			`INSERT INTO event_roles (id, event_id, name, needs, job, job_key, position)
+			 VALUES (?, ?, ?, ?, ?, ?, ?)`
 		)
-		.bind(crypto.randomUUID(), eventId, name, needs, jobKey, position);
+		.bind(crypto.randomUUID(), eventId, name, needs, jobKey, firstJob(jobKey), position);
 }
 
 /** open or archived. Archive is the only way an event goes away; its places stay as they were. */
@@ -354,33 +373,51 @@ export const PLACE_WORDS: Record<PlaceReason, string> = {
 	guest: 'Someone off the rota can go on a Worship event only, in a role not tied to a Sunday job.'
 };
 
-/** The person's Training tab word for a job ('Trained', 'Training', 'Not trained' or ''). */
+/**
+ * The person's mark for a job ('Trained', 'Training', 'Not trained' or ''): the six first jobs
+ * from their Training row, a job added in the hub from `job_marks`.
+ */
 export async function trainingWord(
 	db: D1Database,
 	person: string,
 	job: EventJobKey
 ): Promise<string> {
-	// `job` is one of six fixed column names (EVENT_JOB_KEYS), never typed text.
-	const r = await db
-		.prepare(`SELECT ${job} AS v FROM training WHERE lower(trim(name)) = ?`)
-		.bind(person.trim().toLowerCase())
-		.first<{ v: string | null }>()
-		.catch(() => null);
+	const name = person.trim().toLowerCase();
+	// A first job is one of six fixed column names (FIRST_JOBS), never typed text.
+	const query = FIRST_JOBS.includes(job)
+		? db.prepare(`SELECT ${job} AS v FROM training WHERE lower(trim(name)) = ?`).bind(name)
+		: db
+				.prepare(`SELECT value AS v FROM job_marks WHERE job = ? AND lower(trim(name)) = ?`)
+				.bind(job, name);
+	const r = await query.first<{ v: string | null }>().catch(() => null);
 	return (r?.v ?? '').trim();
 }
 
-/** The jobs this person is Trained in, from their own Training row (nobody else's). */
+/** The jobs this person is Trained in, from their own marks (nobody else's). */
 export async function trainedJobs(db: D1Database, person: string): Promise<EventJobKey[]> {
-	if (!person.trim()) return [];
-	const r = await db
-		.prepare(
-			`SELECT camera, sound, pro, stream, photo, video FROM training WHERE lower(trim(name)) = ?`
-		)
-		.bind(person.trim().toLowerCase())
-		.first<Record<EventJobKey, string | null>>()
-		.catch(() => null);
-	if (!r) return [];
-	return (Object.keys(r) as EventJobKey[]).filter((k) => (r[k] ?? '').trim() === 'Trained');
+	const name = person.trim().toLowerCase();
+	if (!name) return [];
+	const [row, marks] = await Promise.all([
+		db
+			.prepare(
+				`SELECT camera, sound, pro, stream, photo, video FROM training WHERE lower(trim(name)) = ?`
+			)
+			.bind(name)
+			.first<Record<string, string | null>>()
+			.catch(() => null),
+		db
+			.prepare(`SELECT job, value FROM job_marks WHERE lower(trim(name)) = ?`)
+			.bind(name)
+			.all<{ job: string; value: string }>()
+			.then((r) => r.results)
+			.catch(() => [] as { job: string; value: string }[])
+	]);
+	return [
+		...Object.entries(row ?? {})
+			.filter(([, v]) => (v ?? '').trim() === 'Trained')
+			.map(([k]) => k),
+		...marks.filter((m) => m.value.trim() === 'Trained').map((m) => m.job)
+	];
 }
 
 /**
