@@ -286,6 +286,7 @@ point here by name.
 
 - **Band seats are Worship jobs** (flexible services step 9): a seat is a `jobs` row (team `worship`, id = the old position id, `part`), written only by the job catalogue through `callAction` (`jobs.worship`); `band_positions` and `band_templates` are no longer read. They live in `Catalog.bandJobs`, never `Catalog.jobs`: keep every Sunday rota, Academy and events list on `jobs` so a band seat can never be opened or learned there.
 - **Band numbers are on the service types** (step 9): `type_jobs` rows for Worship jobs (`trad`, `cont`, an added service's key, `special`), written by `setTypeJobs` with team `worship`; a date's own is `date_changes` `job:<key>`. Every read of `type_jobs` for the Sunday rota leaves Worship jobs out (`readTypeJobs`). After any change to them call `syncBandSeats`: a held seat is never touched or removed.
+- **Band dates follow the rota**: `ensureBandServices` makes them, and archives a coming one whose date is gone only when nobody holds a seat; a returning date un-archives it (a `service_key` is unique, so never insert a second).
 
 ## Worship team (built 2026-11-23)
 
