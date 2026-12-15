@@ -33,6 +33,7 @@ import {
 	bandSeatStates,
 	bandOn,
 	ensureBandServices,
+	hasBandServices,
 	listBandServices,
 	listPositions,
 	type BandSeatState,
@@ -325,11 +326,7 @@ export async function ensureBandDay(
 	if (date < today || viewer.acting || isGuestKey(viewer.person)) return;
 	await oncePerRequest(`band-day:${date}`, async () => {
 		if (!bandOn(await getHubSettings(db))) return;
-		const n = await db
-			.prepare('SELECT COUNT(*) AS c FROM band_services WHERE date = ?1 AND archived_at IS NULL')
-			.bind(date)
-			.first<{ c: number }>();
-		if (n?.c) return;
+		if (await hasBandServices(db, date)) return;
 		await ensureBandServices(db, date, date, 'Service page');
 	});
 }
