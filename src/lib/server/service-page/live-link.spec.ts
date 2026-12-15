@@ -4,7 +4,17 @@
 // same member to the run: a "Live now" link on the date, and the live page opening for them.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// The platform must exist before any import reads `cloudflare:workers` (the virtual module captures
+// it once, when it first loads), so it is set in a hoisted block, ahead of the static imports.
 const shelf = vi.hoisted(() => ({ on: false }));
+const hoistedEnv = vi.hoisted(() => {
+	const e = { DB: null as never };
+	(globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
+		env: e
+	};
+	return e;
+});
+const env = hoistedEnv as { DB: ReturnType<typeof memoryD1> };
 vi.mock('#lib/sunday-shelf.js', () => ({
 	SHELVED_SUNDAY: [],
 	SHELVED_ADMIN: [],
@@ -22,10 +32,6 @@ import { startRun } from '../live';
 import { liveLinkFor } from './index';
 import type { ServiceViewer } from './context';
 
-const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
-(globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
-	env
-};
 const liveRoute = await import('../../../routes/(team)/my/schedule/[date]/live/+page.server.js');
 
 const DATE = '2026-11-29';

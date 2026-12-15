@@ -28,7 +28,7 @@ import { createDocument, getBySlug, publish, saveDraft } from './documents';
 import { newsFor, readerFor } from './announcements';
 import { attempts, courseVisibleTo, liveCourse, liveCourseFor } from './courses';
 import { personKey } from './person-key';
-import { firstName } from './worship-view';
+import { firstName, loadWorshipOrder } from './worship-view';
 import { forYou } from './for-you';
 import { buildSearchIndex } from './search-sources';
 import { createPage, getPageById, getPageBySlug } from './wiki';
@@ -43,7 +43,6 @@ const env: { DB: ReturnType<typeof memoryD1>; PUBLIC_ORIGIN: string } = {
 
 const worshipLayout = await import('../../routes/worship-team/+layout.server.js');
 const worshipHome = await import('../../routes/worship-team/+page.server.js');
-const worshipOrder = await import('../../routes/worship-team/order/+page.server.js');
 const worshipNews = await import('../../routes/worship-team/news/+page.server.js');
 const teamLayout = await import('../../routes/(team)/+layout.server.js');
 const adminHome = await import('../../routes/(admin)/admin/+page.server.js');
@@ -272,7 +271,7 @@ describe('/worship-team', () => {
 	});
 
 	it('the order page cuts every name to a first name and marks nothing as yours', async () => {
-		const data = await call(worshipOrder.load, { locals: band() });
+		const data = await loadWorshipOrder(env.DB, '2026-11-29');
 		expect(data.mine).toEqual([]);
 		expect(data.served).toEqual([]);
 		const team = [...(data.teams.Traditional ?? []), ...(data.teams.Contemporary ?? [])];
@@ -752,7 +751,7 @@ describe('worship courses', () => {
 		])
 			expect(await status(call(teamLayout.load, { locals: band(), url: url(p) })), p).toBe('ok');
 		// Team news opens for them since the flow audit (2026-12-11, news.read); the rest stays shut.
-		for (const p of ['/my/learn/paths', '/my/learn/c', '/my', '/my/rota'])
+		for (const p of ['/my/learn/paths', '/my/learn/c', '/my'])
 			expect(await status(call(teamLayout.load, { locals: band(), url: url(p) })), p).toBe(
 				'redirect'
 			);
@@ -820,9 +819,7 @@ describe('search and For you for the worship team', () => {
 		])
 			expect(text, leak).not.toContain(leak);
 		const hrefs = index.items.map((i: { href: string }) => i.href);
-		expect(hrefs).toEqual(
-			expect.arrayContaining(['/worship-team', '/worship-team/order', '/worship-team/news'])
-		);
+		expect(hrefs).toEqual(expect.arrayContaining(['/worship-team', '/worship-team/news']));
 		expect(text).toContain('Choir night');
 		expect(text).toContain('/worship-team/news#');
 		expect(text).toContain('Soundcheck');

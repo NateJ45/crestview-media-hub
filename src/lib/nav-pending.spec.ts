@@ -4,16 +4,16 @@ import { preloadData, RECORDS_ON_OPEN, shownPath, shownTab } from './nav-pending
 
 describe('shownPath: the item the frame lights while a page is on its way', () => {
 	it('is the page on screen when nothing is on its way', () => {
-		expect(shownPath('/my/rota', null)).toBe('/my/rota');
-		expect(shownPath('/my/rota', undefined)).toBe('/my/rota');
-		expect(shownPath('/my/rota', '/my/rota')).toBe('/my/rota');
+		expect(shownPath('/my/schedule', null)).toBe('/my/schedule');
+		expect(shownPath('/my/schedule', undefined)).toBe('/my/schedule');
+		expect(shownPath('/my/schedule', '/my/schedule')).toBe('/my/schedule');
 	});
 
 	it('is the pressed page inside the same workspace', () => {
 		expect(shownPath('/my', '/my/schedule/next')).toBe('/my/schedule/next');
 		expect(shownPath('/my/gear', '/wiki')).toBe('/wiki');
 		expect(shownPath('/admin', '/admin/people')).toBe('/admin/people');
-		expect(shownPath('/worship-team', '/worship-team/order')).toBe('/worship-team/order');
+		expect(shownPath('/worship-team', '/worship-team/news')).toBe('/worship-team/news');
 	});
 
 	it('waits for the data on a change of workspace: that frame is drawn from the other layout', () => {
@@ -59,7 +59,7 @@ describe('preloadData: pages that record a visit are fetched on the click only',
 	it('is off for them and unset for the rest', () => {
 		for (const href of RECORDS_ON_OPEN) expect(preloadData(href)).toBe('off');
 		expect(preloadData('/my/news?x=1')).toBe('off');
-		expect(preloadData('/my/rota')).toBeUndefined();
+		expect(preloadData('/my/schedule')).toBeUndefined();
 		// A post page marks news seen too, so it waits for the click as well.
 		expect(preloadData('/my/news/abc')).toBe('off');
 	});

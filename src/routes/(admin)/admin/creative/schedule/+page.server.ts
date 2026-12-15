@@ -19,7 +19,7 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireLead(locals, 'creative', url, 'rota.read');
 	// Moved to the full rota's Edit switch (docs/LEADER-PAGES-PLAN.md step 2): 308 there for anyone who
-	// may open it (opensScheduleDesk, the same test /my/rota makes); the shoots and Creative events of
+	// may open it (opensScheduleDesk, the same test Many weeks makes); the shoots and Creative events of
 	// Coming up are on Events. Only someone the rota would turn away still gets this page.
 	if (opensScheduleDesk(locals.roles)) redirect(308, scheduleDeskFrom(url.search));
 	depends('rota:data');

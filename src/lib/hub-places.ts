@@ -147,7 +147,7 @@ export const HUB_PLACES: readonly HubPlace[] = [
 		path: '/my/gear/map',
 		caps: ['gear.read']
 	},
-	{ id: 'rota', words: ['full rota'], path: '/my/rota', caps: ['team.enter'] },
+	{ id: 'rota', words: ['full rota', 'Many weeks'], path: '/my/schedule', caps: ['team.enter'] },
 	{
 		id: 'away',
 		words: ['Mark away', 'your away dates', 'Availability page'],

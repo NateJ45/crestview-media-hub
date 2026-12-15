@@ -8,7 +8,6 @@ const NAV: readonly { href: string; tour: string }[] = [
 	{ href: '/admin/schedule', tour: 'nav-admin-schedule' },
 	{ href: '/admin/people', tour: 'nav-admin-people' },
 	{ href: '/worship-team', tour: 'nav-worship' },
-	{ href: '/worship-team/order', tour: 'nav-worship-order' },
 	{ href: '/worship-team/news', tour: 'nav-worship-news' }
 ];
 
