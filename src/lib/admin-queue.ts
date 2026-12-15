@@ -6,6 +6,7 @@
 // the offer's row. Counts come from the data the overview already loads; nothing here decides
 // what an open slot or an enquiry is.
 import { serviceName } from './catalog.js';
+import { onTeamNames, teamNameIn } from './team-names.js';
 import { SLOT_INFO } from './admin-info.js';
 import { SERVICE_KIND_LABELS, isServiceKind } from './band.js';
 
@@ -177,6 +178,12 @@ export const QUEUE_TEAM_LABELS: Record<QueueTeam, string> = {
 	creative: 'Creative',
 	worship: 'Worship'
 };
+const DEFAULT_QUEUE_TEAM_LABELS = { ...QUEUE_TEAM_LABELS };
+// From the `teams` table (team-names.ts); the object above is the code default.
+onTeamNames((rows) => {
+	for (const t of ['av', 'creative', 'worship'] as const)
+		QUEUE_TEAM_LABELS[t] = teamNameIn(rows, t) ?? DEFAULT_QUEUE_TEAM_LABELS[t];
+});
 
 /** The rows for one Leaders desk. No desk (someone who leads no team): every row, as before. */
 export function forDesk<T extends { key: QueueKey }>(items: T[], desk: QueueTeam | undefined): T[] {

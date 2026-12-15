@@ -186,6 +186,7 @@ describe('what is backed up', () => {
 			'documents',
 			'wiki_assets',
 			'team_members',
+			'teams',
 			'nav_prefs',
 			'user',
 			'passkey'
