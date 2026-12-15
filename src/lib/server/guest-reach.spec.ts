@@ -388,12 +388,16 @@ describe('the team layout allow list for people off the rota', () => {
 		'/my/swap',
 		'/my/checklist',
 		'/my/check-in',
-		'/my/rota',
 		'/my/availability'
 	];
 	// The service page opens to anyone who holds service.read (Creative and Worship guests), and its
 	// `next` address with it; a teen's account holds neither.
-	const SERVICE = ['/my/schedule/next', '/my/schedule/2027-03-07'];
+	const SERVICE = [
+		'/my/schedule',
+		'/my/schedule/month',
+		'/my/schedule/next',
+		'/my/schedule/2027-03-07'
+	];
 	// The shared team pages that are not AV kit (flow audit 2026-12-11, package 1).
 	const SHARED = [
 		'/my/settings',
@@ -418,10 +422,8 @@ describe('the team layout allow list for people off the rota', () => {
 	it('a Creative leader also gets the shoot board and the social desk', async () => {
 		for (const p of [...ACADEMY, '/my/shoots', '/my/social', ...SHARED, ...SERVICE])
 			expect(await open(creativeLead(), p), p).toBe('ok');
-		// The full rota opens to plan Creative Sundays (flow audit 2026-12-11: the Schedule desks live there).
-		expect(await open(creativeLead(), '/my/rota')).toBe('ok');
-		for (const p of CLOSED.filter((p) => p !== '/my/rota'))
-			expect(await open(creativeLead(), p), p).toBe('redirect');
+		// Many weeks opens to plan Creative Sundays (flow audit 2026-12-11: the Schedule desks live there).
+		for (const p of CLOSED) expect(await open(creativeLead(), p), p).toBe('redirect');
 	});
 
 	it('a teen (youth member or lead) gets the youth desk, the Academy and For you only while the switch is on', async () => {

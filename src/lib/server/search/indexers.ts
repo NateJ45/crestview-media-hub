@@ -821,14 +821,6 @@ const screens: Indexer = {
 				'This Sunday for the band.',
 				'worship.enter',
 				'Worship'
-			),
-			screen(
-				'/worship-team/order',
-				'Order of service',
-				'',
-				'worship.enter',
-				'Worship',
-				'run sheet cues'
 			)
 		];
 	}

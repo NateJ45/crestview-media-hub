@@ -1,4 +1,4 @@
-// The full rota for the signed-in team (/my/rota): every service from the church's today on,
+// The full rota for the signed-in team (Many weeks, `/my/schedule`): every service from the church's today on,
 // with the whole team, read only. It is cut down here, the one place: rota names, jobs,
 // standby, learning and the service note, and nothing else. Never away dates (the Schedule's
 // Away column), contacts, training, under-18 detail or anything a coordinator sees.

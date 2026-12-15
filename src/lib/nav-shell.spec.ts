@@ -42,7 +42,7 @@ describe('shellTemplate: which skeleton a page loads in', () => {
 		expect(shellTemplate('/admin')).toBe('dash');
 		expect(shellTemplate('/my')).toBe('dash');
 		expect(shellTemplate('/admin/enquiries')).toBe('list');
-		expect(shellTemplate('/my/rota')).toBe('list');
+		expect(shellTemplate('/my/schedule')).toBe('list');
 		expect(shellTemplate('/wiki/sound/desk')).toBe('reading');
 		expect(shellTemplate('/my/news/a-story')).toBe('reading');
 		expect(shellTemplate('/admin/people/Sam')).toBe('detail');
@@ -90,7 +90,7 @@ describe('shellTitle: the header is the pressed item', () => {
 	it('uses a nav item label on the team and worship side', () => {
 		expect(shellTitle('/my')).toBe('My Sundays');
 		expect(shellTitle('/my/schedule/next')).toBe('Schedule');
-		expect(shellTitle('/worship-team/order')).toBe('Order of service');
+		expect(shellTitle('/worship-team/news')).toBe('News');
 	});
 
 	it('is null for a record or sub-page with no item of its own', () => {
@@ -101,10 +101,12 @@ describe('shellTitle: the header is the pressed item', () => {
 
 describe('shellFor: when a visit gets a shell', () => {
 	it('draws one for a visit to another hub page', () => {
-		expect(shellFor(here('/my'), visit('/my/rota', '/(team)/my/rota', '/(team)/my'))).toEqual({
+		expect(
+			shellFor(here('/my'), visit('/my/schedule', '/(team)/my/schedule', '/(team)/my'))
+		).toEqual({
 			template: 'list',
-			title: 'Full rota',
-			path: '/my/rota'
+			title: null,
+			path: '/my/schedule'
 		});
 		// Across workspaces too: the frame waits, the page answers.
 		expect(shellFor(here('/my'), visit('/admin', '/(admin)/admin'))?.template).toBe('dash');

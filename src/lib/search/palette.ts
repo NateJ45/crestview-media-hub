@@ -45,7 +45,6 @@ export const isRecentPath = (path: string) =>
 	path === '/wiki' ||
 	path.startsWith('/wiki/') ||
 	path === '/worship-team' ||
-	path === '/worship-team/order' ||
 	path === '/worship-team/news' ||
 	path === '/admin' ||
 	path.startsWith('/admin/');
@@ -220,7 +219,7 @@ export function suggestionsFor(
 		return {
 			label: 'Suggested',
 			hits: rows([
-				pick('screen:/worship-team/order'),
+				pick('screen:/my/schedule/next'),
 				pick('screen:/worship-team/news'),
 				pick('screen:/worship-team')
 			]),
