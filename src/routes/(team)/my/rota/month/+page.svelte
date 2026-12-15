@@ -8,5 +8,5 @@
 <svelte:head><title>Rota for the month</title></svelte:head>
 
 <div class="page-wrap page-col">
-	<MonthSheet month={data.month} days={data.days} />
+	<MonthSheet month={data.month} days={data.days} base="/my/rota" />
 </div>

@@ -78,7 +78,8 @@
 		countUrl,
 		worship = false,
 		live,
-		starts = []
+		starts = [],
+		bare = false
 	}: {
 		data: OrderPageData;
 		back: { href: string; label: string };
@@ -87,6 +88,8 @@
 		/** The live run as the page loaded it, and today's services a caller can start. */
 		live?: LiveState;
 		starts?: Start[];
+		/** Drawn inside the service page's Order tab: no page header, back link or live run. */
+		bare?: boolean;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
@@ -98,7 +101,7 @@
 		if (next) untrack(() => lr.apply(next));
 	});
 	// A guardian viewing as their child may not read the live run, so never ask for it.
-	onMount(() => (page.data.acting ? undefined : lr.start()));
+	onMount(() => (page.data.acting || bare ? undefined : lr.start()));
 	/** The run being called, or null. */
 	const run = $derived(lr.state.run?.state === 'live' ? lr.state.run : null);
 	/** A follower looking at another item stops following until "Back to now". */
@@ -583,8 +586,43 @@
 	</div>
 {/snippet}
 
+{#snippet headBits()}
+	<details class="about">
+		<summary><Icon name="info" size={18} stroke={2.2} />About this order</summary>
+		<p class="pop" in:rise={{ duration: 160, y: 4 }}>{lede}</p>
+	</details>
+	{#if editHref && !run && !data.special}
+		<EditThis href="{editHref}/{service.toLowerCase()}" label="Edit the usual order" />
+	{/if}
+	{#if phone && !none}
+		<span class="optbtn">
+			<Button variant="quiet" icon="list" onclick={() => (optionsOpen = true)}>
+				Options: {serviceName(service)}
+			</Button>
+		</span>
+	{/if}
+{/snippet}
+
+{#snippet headControls()}
+	<!-- Fixed order on a row of its own: picking a service changes the job options, so
+	     nothing here may move because a neighbour grew or shrank. Live buttons come
+	     and go, so they sit last, pushed to the far end. -->
+	<div class="controls" role="group" aria-label="Order options">
+		{#if !phone && !none}
+			{@render serviceSwitch()}
+			{@render viewAndJob()}
+		{/if}
+		<span class="livebtns">
+			<LiveStart {lr} services={starts} />
+			<LiveReport {lr} />
+		</span>
+	</div>
+{/snippet}
+
 <div
-	class="page-wrap page-col oc num-mono"
+	class="page-col oc num-mono"
+	class:page-wrap={!bare}
+	class:bare
 	class:gridmode={view === 'grid' && !borrowed}
 	class:islive={!!run}
 	class:ownjob={!!run && (run.youAreCaller || lr.state.mine.length > 0)}
@@ -593,37 +631,22 @@
 >
 	<div class="oframe" class:live={framed} use:fitFrame={framed}>
 		<div class="oscroll">
-			<SlimHeader {title} {status} {back} stackEnd>
-				<details class="about">
-					<summary><Icon name="info" size={18} stroke={2.2} />About this order</summary>
-					<p class="pop" in:rise={{ duration: 160, y: 4 }}>{lede}</p>
-				</details>
-				{#if editHref && !run && !data.special}
-					<EditThis href="{editHref}/{service.toLowerCase()}" label="Edit the usual order" />
-				{/if}
-				{#if phone && !none}
-					<span class="optbtn">
-						<Button variant="quiet" icon="list" onclick={() => (optionsOpen = true)}>
-							Options: {serviceName(service)}
-						</Button>
-					</span>
-				{/if}
-				{#snippet end()}
-					<!-- Fixed order on a row of its own: picking a service changes the job options, so
-					     nothing here may move because a neighbour grew or shrank. Live buttons come
-					     and go, so they sit last, pushed to the far end. -->
-					<div class="controls" role="group" aria-label="Order options">
-						{#if !phone && !none}
-							{@render serviceSwitch()}
-							{@render viewAndJob()}
-						{/if}
-						<span class="livebtns">
-							<LiveStart {lr} services={starts} />
-							<LiveReport {lr} />
-						</span>
-					</div>
-				{/snippet}
-			</SlimHeader>
+			{#if bare}
+				<!-- Inside the service page the page's own header is above; the order keeps only its
+				     status line, the About disclosure and its choices. -->
+				<div class="barehead">
+					{#if status}<p class="barestatus">{status}</p>{/if}
+					{@render headBits()}
+					{@render headControls()}
+				</div>
+			{:else}
+				<SlimHeader {title} {status} {back} stackEnd>
+					{@render headBits()}
+					{#snippet end()}
+						{@render headControls()}
+					{/snippet}
+				</SlimHeader>
+			{/if}
 
 			{#if phone}
 				<Sheet bind:open={optionsOpen} title="Order options">
@@ -644,7 +667,12 @@
 								<Button href="/admin/worship">Add its order</Button>
 							{/if}
 							{#if data.regular}
-								<Button variant="secondary" href="/my/this-sunday/order?date={data.regular}">
+								<Button
+									variant="secondary"
+									href={bare
+										? `/my/schedule/${data.regular}?tab=order`
+										: `/my/this-sunday/order?date=${data.regular}`}
+								>
 									See Sunday's usual order
 								</Button>
 							{/if}
@@ -1139,6 +1167,19 @@
 </div>
 
 <style>
+	/* ---- Inside the service page (`bare`): the page's header and tabs are above, so there is no
+	   full-window console and no page title; the order keeps a status line and its choices. ---- */
+	.barehead {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-4);
+	}
+	.barestatus {
+		margin: 0;
+		color: var(--ink3);
+		font-size: var(--t-sm);
+	}
 	/* ---- Live: the Now panel and the control strip take their room from the console. ---- */
 	/* A live list view or phone: the content scrolls in a frame that ends above the strip. */
 	.oframe,
@@ -1908,6 +1949,13 @@
 
 	/* ---- Desktop console: three zones, the full height under the header, no page scroll. ---- */
 	@media (min-width: 1024px) {
+		.bare.gridmode {
+			min-height: 0;
+		}
+		.bare .console {
+			flex: none;
+			height: clamp(30rem, calc(100dvh - 2 * var(--frame) - var(--rail-h) - 14rem), 52rem);
+		}
 		.gridmode {
 			padding-bottom: var(--gutter);
 			/* The page is the window less the frame and the rail; the console takes what the header leaves. */

@@ -41,6 +41,7 @@
 		people,
 		me,
 		links,
+		dateHref,
 		past = false,
 		view,
 		who = null
@@ -49,7 +50,9 @@
 		people: RotaPerson[];
 		/** The reader's rota name. */
 		me: string;
-		links: { profiles: boolean; jobs: boolean; order: boolean };
+		links: { profiles: boolean; jobs: boolean };
+		/** A day's service page (`/my/schedule/<date>`). */
+		dateHref: (date: string) => string;
 		past?: boolean;
 		view: 'sunday' | 'person';
 		/** A rota name the server found in `people`, or null. */
@@ -449,12 +452,7 @@
 					</ul>
 				{/if}
 
-				{#if links.order}
-					<FootLink
-						href="/my/this-sunday/order?date={day.date}{past ? '&back=past' : ''}"
-						label="Order of service"
-					/>
-				{/if}
+				<FootLink href={dateHref(day.date)} label="Open this service" />
 				{#if lastDay && !past}
 					<EmptyState variant="end" title="That is the last Sunday in the rota copy." />
 				{/if}

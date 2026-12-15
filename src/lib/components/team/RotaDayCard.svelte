@@ -25,7 +25,7 @@
 		past = false,
 		profileHref,
 		jobHref,
-		orderHref
+		dateHref
 	}: {
 		day: RotaDay;
 		/** The reader's rota name. */
@@ -35,8 +35,8 @@
 		profileHref?: (name: string, mine: boolean) => string;
 		/** Where a job goes, when the reader may open job pages. */
 		jobHref?: (tone: string) => string;
-		/** The day's order of service, when the reader may open it. */
-		orderHref?: string;
+		/** The day's service page (`/my/schedule/<date>`). */
+		dateHref?: string;
 	} = $props();
 
 	// The jobs grouped by service, then the whole-day ones; empty groups are left out.
@@ -124,8 +124,8 @@
 				</span>{/if}
 		</p>
 	{/if}
-	{#if orderHref}
-		<FootLink href={orderHref} label="Order of service" />
+	{#if dateHref}
+		<FootLink href={dateHref} label="Open this service" />
 	{/if}
 </Card>
 

@@ -27,6 +27,7 @@ export const SIGNED_IN_ROUTES = {
 		'/my/team',
 		'/my/gear',
 		'/my/this-sunday',
+		'/my/schedule',
 		'/my/this-sunday/order',
 		'/my/next-sunday',
 		'/my/learn',
@@ -86,6 +87,8 @@ export const SIGNED_IN_ROUTES = {
 		'/admin/all',
 		// The Schedule desk (the leaders' Schedule pages answer 308 here since 2026-12-11).
 		'/my/rota?edit=1',
+		'/my/schedule?team=worship',
+		'/my/schedule/month',
 		'/admin/people',
 		'/admin/people/Pat',
 		'/admin/people/roles',
