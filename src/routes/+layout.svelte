@@ -6,6 +6,7 @@
 	import { shutWords } from '#lib/shut.js';
 	import { jobColourCss, setCatalog } from '#lib/catalog.js';
 	import { setTeamNames } from '#lib/team-names.js';
+	import { setTeamFeatures } from '#lib/team-features.js';
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import UpdateNotice from '#lib/components/pwa/UpdateNotice.svelte';
@@ -38,6 +39,10 @@
 	// svelte-ignore state_referenced_locally
 	setTeamNames(data.teamNames);
 	$effect.pre(() => setTeamNames(data.teamNames));
+	// The same features as the server, so the menus the browser draws agree with its `can()`.
+	// svelte-ignore state_referenced_locally
+	setTeamFeatures(data.teamFeatures);
+	$effect.pre(() => setTeamFeatures(data.teamFeatures));
 	// A first job a leader gave another colour wears it everywhere (catalog.ts `jobColourCss`).
 	const jobColours = $derived(jobColourCss(data.catalog?.jobs));
 

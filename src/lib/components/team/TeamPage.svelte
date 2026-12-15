@@ -12,6 +12,7 @@
 	import { frameValue } from '#lib/frame-stream.svelte.js';
 	import { viewParam } from '#lib/view-param.js';
 	import { NAV_GROUPS, shortDate } from '#lib/team.js';
+	import { isWorkspaceTeam } from '#lib/team-focus.js';
 	import type { PageTeam, TeamPage } from '#lib/team-page.js';
 
 	let { data }: { data: TeamPage & { first?: PageTeam } } = $props();
@@ -28,6 +29,8 @@
 	$effect(() => {
 		if (tabs.length < 2 || team === sent) return;
 		sent = team;
+		// A team made in the hub has no workspace to remember: the address keeps its tab.
+		if (!isWorkspaceTeam(team)) return;
 		void fetch('/my/nav/team', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
@@ -59,7 +62,14 @@
 {/snippet}
 
 <div class="page-wrap page-col team">
-	<PageHeader title="Team" sem={null} />
+	<!-- One team made in the hub and no tabs: say which team this is (a workspace is named by its tab). -->
+	<PageHeader
+		title="Team"
+		sem={null}
+		status={!tabs.length && view.team !== 'guest' && !isWorkspaceTeam(view.team)
+			? view.label
+			: undefined}
+	/>
 	{#if tabs.length}
 		<Tabs items={tabs} current="?team={team}" label="Your teams" stay />
 	{/if}
