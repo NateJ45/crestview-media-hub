@@ -327,3 +327,31 @@ describe('special services, added services and events', () => {
 		expect(people.events).toEqual([]);
 	});
 });
+
+describe('AV, the band and Creative', () => {
+	const VIEWERS: Record<string, Partial<ServiceViewer>> = {
+		av: {},
+		creative: { roles: ['guest', 'creative:member'], rota: 'Taylor', person: 'Taylor' },
+		band: { roles: ['guest', 'worship:member'], rota: 'Bailey', person: 'Bailey' },
+		admin: { roles: ['volunteer', 'admin', 'av:member'], rota: 'Pat', person: 'Pat' },
+		pastor: { roles: ['guest', 'pastor'], rota: '', person: 'guest:p1' }
+	};
+	/** The band's seat ids are made at random: numbered in the order they appear. */
+	const steady = (v: unknown) => {
+		const ids = new Map<string, string>();
+		return JSON.stringify(v, null, '\t').replace(/"band:([^"]+)"/g, (_, id: string) => {
+			if (!ids.has(id)) ids.set(id, `band:#${ids.size + 1}`);
+			return `"${ids.get(id)}"`;
+		});
+	};
+
+	// The file was written by the code before a hub-added team had a card (main, 2026-12-15).
+	it('read exactly as they did before a team added in the hub had a card', async () => {
+		const db = await ready();
+		const out: string[] = [];
+		for (const date of [SUNDAY, '2026-12-13', SPECIAL])
+			for (const [who, v] of Object.entries(VIEWERS))
+				out.push(`# ${date} ${who}`, steady(await peopleOn(db, date, viewer(v))));
+		await expect(out.join('\n') + '\n').toMatchFileSnapshot('./people.snap.txt');
+	});
+});

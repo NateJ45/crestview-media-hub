@@ -31,6 +31,7 @@ import { addTeamMember } from './team-members';
 import { createTeam, retireTeam } from './teams-manage';
 import { loadMySundays } from './team-sundays';
 import { loadPeople } from './service-page/people';
+import { leadTeams } from '#lib/service-lead.js';
 import { answerCards } from '#lib/home/my-home.js';
 import { teamSeatActions, teamSeatDays } from './team-seats';
 
@@ -260,17 +261,76 @@ describe('what the seat changes, and what it does not', () => {
 		expect(day.seats[0]).toMatchObject({ person: sam, yes: true });
 	});
 
-	it('leaves the service page as it was: it has no card for the team yet', async () => {
+	/** The service page's People part on the first Sunday, for someone with these roles. */
+	const peopleFor = async (roles: AnyRole[], rota = 'Lee') => {
 		const { date } = await first();
-		const page = async () =>
-			loadPeople(
-				db,
-				{ roles: ROLES.av, rota: 'Lee', person: 'Lee', acting: false },
-				{ date, today: TODAY, rows: await servicesInRange(db, date, date), team: 'av' }
-			);
-		const was = await page();
+		return loadPeople(
+			db,
+			{ roles, rota, person: rota, acting: false },
+			{ date, today: TODAY, rows: await servicesInRange(db, date, date), team: 'av' }
+		);
+	};
+	const cardOf = (p: Awaited<ReturnType<typeof peopleFor>>) =>
+		p.people.services.flatMap((s) => s.cards).filter((c) => c.team === 'xyz');
+
+	it('is a card of its own on the service page, and the other cards stay as they were', async () => {
+		const was = await peopleFor(ROLES.av);
+		expect(cardOf(was)).toEqual([]);
+		const { id, slot } = await place(sam);
+		expect(await post('xyz', 'seat', { id, seat: `trad ${door}` })).toBe(200);
+		const now = await peopleFor(ROLES.av);
+		expect(cardOf(now)).toEqual([
+			expect.objectContaining({ label: 'Welcome', yours: false, total: 2, filled: 1 })
+		]);
+		expect(cardOf(now)[0].seats[0]).toMatchObject({ key: slot, job: 'Door', mark: 'wait' });
+		const without = (p: typeof now) =>
+			p.people.services.map((s) => s.cards.filter((c) => c.team !== 'xyz'));
+		expect(without(now)).toEqual(without(was));
+		// Counted in its own service only.
+		const totals = (p: typeof now) =>
+			Object.fromEntries(p.people.services.map((s) => [s.title, s.total]));
+		expect(totals(now)).toEqual({ ...totals(was), Traditional: totals(was).Traditional + 2 });
+	});
+
+	it('shows someone outside the team what another team’s card shows, and no more', async () => {
 		await place(sam);
-		expect(await page()).toEqual(was);
+		for (const who of ['av', 'creative', 'worship'] as const) {
+			const page = await peopleFor(ROLES[who]);
+			const [card] = cardOf(page);
+			const av = page.people.services.flatMap((s) => s.cards).find((c) => c.team === 'av')!;
+			expect(Object.keys(card).sort(), who).toEqual(Object.keys(av).sort());
+			expect(Object.keys(card.seats[0]).sort(), who).toEqual(Object.keys(av.seats[0]).sort());
+			expect([card.yours, card.seats[0].you], who).toEqual([false, false]);
+			const full = (await listPeople(db)).find((p) => p.rota === sam)!.full;
+			expect(JSON.stringify(page), who).not.toContain(full);
+		}
+	});
+
+	it('comes first for the team’s own people, with the chip for who is on', async () => {
+		await place(sam);
+		const at = async (roles: string[], rota: string) => {
+			const p = await peopleFor(roles as AnyRole[], rota);
+			const trad = p.people.services.find((s) => s.title === 'Traditional')!;
+			return { first: trad.cards[0].team, you: p.you.filter((y) => y.job === 'Door') };
+		};
+		expect(await at(['guest', 'xyz:member'], pat)).toEqual({ first: 'xyz', you: [] });
+		const mine = await at(['guest', 'xyz:member'], sam);
+		expect(mine.you).toEqual([expect.objectContaining({ service: 'Traditional', answer: 'wait' })]);
+	});
+
+	it('asks for nobody once the team is retired, and still says who was on', async () => {
+		const { id } = await place(sam);
+		expect(await post('xyz', 'seat', { id, seat: `trad ${door}` })).toBe(200);
+		await retireTeam(db, 'Pat', ['admin'], 'xyz');
+		await loadTeamNames(db);
+		await loadTeamFeatures(db);
+		expect(cardOf(await peopleFor(ROLES.av))).toEqual([
+			expect.objectContaining({ label: 'Welcome', total: 1, filled: 1 })
+		]);
+	});
+
+	it('gives its leader no leader part on the service page', async () => {
+		expect(leadTeams(ROLES.xyz, true)).toEqual([]);
 	});
 
 	it('is never an AV or Creative gap, count, ask, nudge, crew member or order email', async () => {

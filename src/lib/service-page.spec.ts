@@ -105,6 +105,13 @@ describe('team order', () => {
 		expect(order(all)).toEqual(['av', 'band', 'creative']);
 		expect([...yourTeams(['pastor'], [])]).toEqual([]);
 	});
+	it('puts a team added in the hub after the three, or first when it is yours', () => {
+		const four = [{ team: 'xyz', yours: false }, ...all];
+		expect(orderCards(four).map((c) => c.team)).toEqual(['av', 'band', 'creative', 'xyz']);
+		expect(orderCards([...all, { team: 'xyz', yours: true }])[0].team).toBe('xyz');
+		// A role on a team that is not there makes nothing yours.
+		expect([...yourTeams(['guest', 'xyz:lead'], [])]).toEqual([]);
+	});
 	it('puts one team first', () => {
 		const mine = yourTeams(['creative:member'], []);
 		expect(order(all.map((c) => ({ ...c, yours: mine.has(c.team) })))).toEqual([

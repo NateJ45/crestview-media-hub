@@ -12,14 +12,14 @@ import { eventTimeWords, onTeams, readableTeams, type HubEvent } from '#lib/even
 import { NOT_NEEDED, type Service, type Setup } from '#lib/rota-types.js';
 import {
 	PAGE_TEAMS,
+	PAGE_TEAM_IDS,
 	blockFolded,
 	countSeats,
 	displayNames,
 	orderCards,
-	teamLabel,
 	yourTeams,
+	type CardTeam,
 	type EventPeople,
-	type PageTeam,
 	type PeoplePart,
 	type PersonSeat,
 	type ServiceBlock,
@@ -29,6 +29,8 @@ import {
 import { allSlots, parseSlot, servicesOn, slotTeam } from '#lib/slots.js';
 import { JOBS, serviceTime, withAmPm, type ServiceName } from '#lib/team.js';
 import { isDesk } from '#lib/team-pick.js';
+import { addedJobTeams } from '#lib/team-reach.js';
+import { TEAM_LABELS } from '#lib/teams.js';
 import { isGuestKey } from '#lib/worship-access.js';
 import {
 	bandSeatStates,
@@ -79,7 +81,7 @@ export function hasAvSide(roles: readonly AnyRole[]): boolean {
 }
 
 interface RawSeat {
-	team: PageTeam;
+	team: CardTeam;
 	seat: PersonSeat;
 }
 
@@ -135,9 +137,9 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 			if (v === undefined || v === NOT_NEEDED) continue;
 			const info = parseSlot(k);
 			if (!info) continue;
-			// A team added in the hub has no card on this page yet (docs/TEAMS-AS-DATA-AUDIT.md slice 6).
 			const team = slotTeam(k);
-			if (!isDesk(team)) continue;
+			// A team added in the hub that is retired, or has no rota now, needs nobody: only who was on.
+			if (v === '' && !isDesk(team) && !addedJobTeams().includes(team)) continue;
 			const job = JOBS[k];
 			rota.push({
 				part: info.part === 'day' ? null : serviceIdOf(info.part),
@@ -220,21 +222,24 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 	}
 
 	// The viewer's own teams: their roles, and any team they hold a seat in that day.
-	const held = new Set<PageTeam>();
+	const held = new Set<CardTeam>();
 	for (const b of raw) for (const s of b.seats) if (s.seat.you) held.add(s.team);
 	const yours = yourTeams(i.viewer.roles, held);
 
 	const services: ServiceBlock[] = [];
 	const you: YouChip[] = [];
 	for (const b of raw) {
-		const cards: TeamCard[] = PAGE_TEAMS.flatMap((t) => {
+		const added = [...new Set(b.seats.map((s) => s.team))]
+			.filter((t) => !(PAGE_TEAM_IDS as readonly string[]).includes(t))
+			.map((id) => ({ id, label: TEAM_LABELS[id] ?? id }));
+		const cards: TeamCard[] = [...PAGE_TEAMS, ...added].flatMap((t) => {
 			const seats = b.seats.filter((s) => s.team === t.id).map((s) => s.seat);
 			if (!seats.length) return [];
 			const c = countSeats(seats);
 			return [
 				{
 					team: t.id,
-					label: teamLabel(t.id),
+					label: t.label,
 					seats,
 					...c,
 					yours: yours.has(t.id)
