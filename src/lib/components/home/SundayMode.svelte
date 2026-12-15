@@ -210,7 +210,7 @@
 				{:else if b.type === 'with'}
 					<Card label="Serving with you" title="Serving with you" pad="md">
 						<ul class="with">
-							{#each b.people as p (p.name + p.role + p.service)}
+							{#each b.people as p, i (p.name + p.role + p.service + i)}
 								<li>
 									<Avatar name={p.name} size={32} />
 									<span class="with-words">

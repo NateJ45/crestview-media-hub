@@ -29,7 +29,7 @@
 		</EmptyState>
 	{/if}
 	{#each data.days as d (d.date)}
-		{#each d.services as sv (sv.title)}
+		{#each d.services as sv, n (sv.title + n)}
 			{@const open = sv.members.filter((m) => m.needed).length}
 			<Card
 				title={`${d.date ? fmtDay(d.date) : ''}, ${sv.title}`}
@@ -40,10 +40,10 @@
 					<p class="band-note">{[sv.time, sv.room].filter(Boolean).join(' · ')}</p>
 				{/if}
 				<ul class="band-split">
-					{#each sv.members as m, i (m.role + i)}
+					{#each sv.members as m (m.slot)}
 						<li
 							use:contextMenu={() => ({
-								label: `${m.role}, ${sv.title}`,
+								label: `${m.job}, ${sv.title}`,
 								groups: [
 									edits && [
 										{
@@ -55,7 +55,7 @@
 								]
 							})}
 						>
-							<span class="band-dim">{m.role}</span>
+							<span class="band-dim">{m.job}</span>
 							{#if m.needed}
 								<span><StatusChip state="state-needed" variant="dashed" label="Open" /></span>
 							{:else}
