@@ -589,7 +589,12 @@ Slice 2. Not built yet: the part is null and the tab is not drawn.
 
 ### Times
 
-Slice 3. Not built yet: the part is null and the tab is not drawn.
+- The part is always there (a date with nothing has empty lists and the page's "No service on this date."). The booth lamps and clock stay off this tab.
+- **Rehearsal and run order need `band.read`** and the band switch; without them the data has no rehearsal at all. Rehearsal answers by name are not on this tab (`band.manage`, a later slice).
+- **A call time belongs to one team.** `service_notes` holds AV's and Creative's, keyed by the rota row's id and team; the band's is `band_services.call_time`. Never copy one into the other, and never key by date alone. A changed time shows on that team's row and nobody else's.
+- **The write checks the team on the server** from the person's roles (`applyCallTime`): never a form field decides who may. A refusal is a 404, not a message. One guarded UPDATE on `version`; the write touches only `call_time`, so the notes slice's `note` survives it. The audit row carries the service id and team, never a name.
+- The form opens in place on the team's own row only, with a labelled time field (a leader sees "Change" on their team's rows and none on others').
+- Tests: `src/lib/server/service-page/times.spec.ts`.
 
 ### Notes and files
 

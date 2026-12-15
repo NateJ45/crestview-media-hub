@@ -3,6 +3,8 @@
 // the types the loader fills and the tabs draw, the tab list, and the counting, folding, naming and
 // ordering rules, so each can be tested without a database. Nothing here reads a table.
 
+import type { TimesPart } from './service-times.js';
+
 /** The four tabs, in the order they are drawn. A tab whose part is not built yet is not drawn. */
 export const SERVICE_TABS = [
 	{ id: 'people', label: 'People' },
@@ -145,7 +147,7 @@ export interface ServicePageData {
 	back: { href: string; label: string } | null;
 	people: PeoplePart | null;
 	order: null;
-	times: null;
+	times: TimesPart | null;
 	files: null;
 	lead: null;
 }

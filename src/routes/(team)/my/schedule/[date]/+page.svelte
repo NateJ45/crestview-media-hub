@@ -7,6 +7,7 @@
 	import { viewParam } from '#lib/view-param.js';
 	import ServiceHeader from '#lib/components/service/ServiceHeader.svelte';
 	import PeopleTab from '#lib/components/service/PeopleTab.svelte';
+	import TimesTab from '#lib/components/service/TimesTab.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -25,5 +26,7 @@
 
 	{#if tab === 'people' && data.people}
 		<PeopleTab people={data.people} empty={data.empty} />
+	{:else if tab === 'times' && data.times}
+		<TimesTab times={data.times} empty={data.empty} />
 	{/if}
 </div>
