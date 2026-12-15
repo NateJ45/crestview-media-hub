@@ -185,7 +185,7 @@
 							{[item.room || 'No room set', jobWords(item.job)].join(' · ')}
 						</span>
 						<span class="line">
-							<GearState state={item.state} quiet />
+							{#if item.state !== 'working'}<GearState state={item.state} quiet />{/if}
 							<span class="facts">
 								<span>{item.room || 'No room set'}</span>
 								{#if faults[item.id]}
@@ -196,7 +196,7 @@
 					</span>
 				</span>
 			{:else if col.key === 'state'}
-				<GearState state={item.state} quiet />
+				{#if item.state !== 'working'}<GearState state={item.state} quiet />{/if}
 			{:else if col.key === 'faults'}
 				{#if faults[item.id]}
 					<a class="open" href="/admin/faults?item={item.id}">

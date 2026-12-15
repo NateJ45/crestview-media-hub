@@ -17,6 +17,9 @@
 	<PageHeader
 		title="Gear"
 		status="{data.items.length} {data.items.length === 1 ? 'item' : 'items'}"
+		phoneMenu={data.av
+			? [{ label: "Something's wrong", icon: 'alert', href: '/my/help' }]
+			: undefined}
 	>
 		{#snippet actions()}
 			{#if data.av}
