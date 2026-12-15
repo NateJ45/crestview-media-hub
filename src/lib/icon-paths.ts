@@ -1,6 +1,8 @@
 // More icons in the same drawn style as Icon.svelte (24px grid, round stroke, no fill), as
 // path data so a new one is a line here. Icon.svelte draws these first.
 export const EXTRA_ICONS = {
+	// Six dots: the handle for dragging a row to a new place.
+	grip: ['M9 6h.01', 'M15 6h.01', 'M9 12h.01', 'M15 12h.01', 'M9 18h.01', 'M15 18h.01'],
 	// "Did this help?" on the search answer.
 	'thumbs-up': [
 		'M7 10v11H4.5A1.5 1.5 0 0 1 3 19.5v-8A1.5 1.5 0 0 1 4.5 10z',
