@@ -52,7 +52,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		};
 	});
 	return {
-		/** False for a leader whose team has no news audience yet (a team added in the hub). */
+		/** False for a leader with no team to write for (a team whose features carry no news). */
 		canStart: newsAudiencesFor(locals.roles)?.length !== 0,
 		items: items.filter((i) => i.state !== 'archived'),
 		archived: items.filter((i) => i.state === 'archived')
