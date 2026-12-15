@@ -32,11 +32,12 @@
 		{#each band.services as s (s.key)}
 			{@const open = openCount(s.seats)}
 			<Card
-				title={`${fmtDay(s.date)}, ${serviceWords(s.kind, s.name)}`}
+				title={fmtDay(s.date)}
 				figure={open ? `${open} open` : undefined}
 				level={3}
 				link={{ href: dateHref(s.date), label: 'Open this service' }}
 			>
+				<p class="kind">{serviceWords(s.kind, s.name)}</p>
 				<ul class="seats">
 					{#each s.seats as x, i (x.positionId + i)}
 						<li>
@@ -71,8 +72,13 @@
 	.seats li + li {
 		border-top: 1px solid var(--ln);
 	}
-	.dim {
+	.dim,
+	.kind {
 		color: var(--ink2);
+	}
+	.kind {
+		margin: 0 0 var(--s-1);
+		font-size: var(--t-sm);
 	}
 	.you {
 		font-weight: var(--w-semi);

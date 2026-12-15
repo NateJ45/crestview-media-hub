@@ -24,6 +24,8 @@ import { setChoirSunday } from '../choir.js';
 import { confirm, unconfirm } from '../confirmations.js';
 import { actingRefusal, requireCan, requireRole } from '../guards.js';
 import { queuePush } from '../push-run.js';
+import { cleanSuggestions, coverForPerson } from '../requests.js';
+import type { SlotKey } from '#lib/rota-types.js';
 import { cantMakeIt } from '../team-actions.js';
 import { teamDeps } from '../team-env.js';
 import type { Deps } from '../team-actions.js';
@@ -88,14 +90,19 @@ export async function answerRota(
 export async function cantMakeRota(
 	d: Deps,
 	who: OwnWho,
-	i: { id: string; note: string },
+	i: {
+		id: string;
+		note: string;
+		/** Per freed job, a name from the cover list the person says has agreed (already checked). */
+		suggested?: Partial<Record<SlotKey, string>>;
+	},
 	today: string
 ): Promise<OwnOutcome> {
 	const refused = who.rota
 		? door(who, await rotaDate(d.db, i.id), today)
 		: refuse(403, 'Not on the rota.');
 	if (refused) return refused;
-	const r = await cantMakeIt(d, who.rota, i.id, i.note, today);
+	const r = await cantMakeIt(d, who.rota, i.id, i.note, today, i.suggested ?? {});
 	return r.ok ? { ok: true, message: r.message } : refuse(409, r.message);
 }
 
@@ -236,10 +243,13 @@ export const ownActions: Actions = {
 	cantRota: async ({ locals, request, url }) => {
 		const { rota } = requireRole(locals, 'volunteer', url);
 		const f = await request.formData();
+		const id = text(f, 'id');
+		// Only a name from the person's own cover list is kept (a typed or tampered one is dropped).
+		const cover = (await coverForPerson(env.DB, rota, todayIso()))[id] ?? {};
 		const r = await cantMakeRota(
 			teamDeps(),
 			whoFrom(locals, rota, rota),
-			{ id: text(f, 'id'), note: text(f, 'note') },
+			{ id, note: text(f, 'note'), suggested: cleanSuggestions(f, cover) },
 			todayIso()
 		);
 		if (r.ok) queuePush(); // the leaders have cover to find

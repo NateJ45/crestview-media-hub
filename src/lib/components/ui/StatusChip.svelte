@@ -37,8 +37,9 @@
 		variant?: 'chip' | 'text' | 'dashed';
 		/** A second small line under the word. */
 		detail?: string;
-		/** Glyph alone under 480px, the word kept for screen readers and the tooltip. */
-		short?: boolean;
+		/** Glyph alone under 480px, the word kept for screen readers and the tooltip. `'always'`: at
+		 *  every width (a dense list that carries a `StatusKey`, the service page's seats). */
+		short?: boolean | 'always';
 		/** Words as markup; wins over `label` and the key's word. */
 		children?: Snippet;
 	} = $props();
@@ -60,7 +61,8 @@
 	class:outline
 	class:waiting
 	class:detailed={!!detail}
-	class:short={short && !!glyph && !detail}
+	class:short={!!short && !!glyph && !detail}
+	class:always={short === 'always'}
 	title={short && glyph && !detail ? word || undefined : undefined}
 	data-hue={hue}
 	data-state={state}
@@ -161,7 +163,8 @@
 		font-weight: var(--w-medium);
 		overflow-wrap: anywhere;
 	}
-	/* Icon-only on a phone (`short`): the word leaves the line but not the page. */
+	/* Icon-only on a phone (`short`), or at every width (`always`): the word leaves the line but
+	   not the page. */
 	@media (max-width: 479.98px) {
 		.short {
 			gap: 0;
@@ -178,5 +181,16 @@
 			clip-path: inset(50%);
 			white-space: nowrap;
 		}
+	}
+	.short.always {
+		gap: 0;
+	}
+	.short.always .words {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 </style>

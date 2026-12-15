@@ -7,14 +7,17 @@
 
 	type Tone = 'neutral' | 'info' | 'ok' | 'warn';
 	let {
-		items
+		items,
+		always = false
 	}: {
+		/** Show at every width, for a list whose chips are `short="always"`. */
+		always?: boolean;
 		/** The chips the list can show, as you would pass them to `StatusChip`. */
 		items: { state?: string; label?: string; tone?: Tone; icon?: string }[];
 	} = $props();
 </script>
 
-<p class="key" aria-hidden="true">
+<p class="key" class:always aria-hidden="true">
 	{#each items as it (it.state ?? it.label)}
 		<StatusChip
 			state={it.state}
@@ -30,13 +33,18 @@
 	.key {
 		display: none;
 	}
+	.key.always {
+		display: flex;
+	}
 	@media (max-width: 479.98px) {
 		.key {
 			display: flex;
-			flex-wrap: wrap;
-			gap: var(--s-1) var(--s-3);
-			margin: 0;
-			color: var(--ink2);
 		}
+	}
+	.key {
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-3);
+		margin: 0;
+		color: var(--ink2);
 	}
 </style>

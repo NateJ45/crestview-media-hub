@@ -63,88 +63,90 @@
 		{#if back}<Button variant="secondary" size="sm" href={back.href}>Many weeks</Button>{/if}
 	{/snippet}
 	{#snippet below()}
-		<div class="strip">
-			<div class="arrows" role="group" aria-label="Other service days">
-				{#if header.prev}
-					<a
-						class="arrow"
-						href={hrefFor(header.prev)}
-						aria-label="Previous service day, {dayShort(header.prev)}"
-						onkeydown={keys}
-					>
-						<span class="flip"><Icon name="chevron" size={18} /></span>
-					</a>
+		<div class="stack">
+			<div class="strip">
+				<div class="arrows" role="group" aria-label="Other service days">
+					{#if header.prev}
+						<a
+							class="arrow"
+							href={hrefFor(header.prev)}
+							aria-label="Previous service day, {dayShort(header.prev)}"
+							onkeydown={keys}
+						>
+							<span class="flip"><Icon name="chevron" size={18} /></span>
+						</a>
+					{:else}
+						<span class="arrow off" aria-disabled="true" aria-label="No earlier service day">
+							<span class="flip"><Icon name="chevron" size={18} /></span>
+						</span>
+					{/if}
+					{#if header.next}
+						<a
+							class="arrow"
+							href={hrefFor(header.next)}
+							aria-label="Next service day, {dayShort(header.next)}"
+							onkeydown={keys}
+						>
+							<Icon name="chevron" size={18} />
+						</a>
+					{:else}
+						<span class="arrow off" aria-disabled="true" aria-label="No later service day">
+							<Icon name="chevron" size={18} />
+						</span>
+					{/if}
+				</div>
+				{#if header.line}<p class="line">{header.line}</p>{/if}
+				{#if header.you.length}
+					<ul class="you" aria-label="Your part on this day">
+						{#each header.you as c (c.job + c.service)}
+							<li style:--tone={c.tone ? `var(--${c.tone})` : undefined}>
+								<button type="button" class="chip" aria-haspopup="dialog" onclick={openPart}>
+									<span class="who">
+										You: {c.job}{c.time ? `, ${c.time}` : ''}
+									</span>
+									<StatusChip
+										state={c.answer === 'yes' ? 'state-confirmed' : 'state-not-yet'}
+										label={answerWords(c.answer)}
+										variant="text"
+									/>
+								</button>
+							</li>
+						{/each}
+						{#if header.youMore}
+							<li class="more">
+								<button type="button" class="link" onclick={openPart}>
+									and {header.youMore} more
+								</button>
+							</li>
+						{/if}
+					</ul>
 				{:else}
-					<span class="arrow off" aria-disabled="true" aria-label="No earlier service day">
-						<span class="flip"><Icon name="chevron" size={18} /></span>
-					</span>
-				{/if}
-				{#if header.next}
-					<a
-						class="arrow"
-						href={hrefFor(header.next)}
-						aria-label="Next service day, {dayShort(header.next)}"
-						onkeydown={keys}
-					>
-						<Icon name="chevron" size={18} />
-					</a>
-				{:else}
-					<span class="arrow off" aria-disabled="true" aria-label="No later service day">
-						<Icon name="chevron" size={18} />
-					</span>
+					{#await yours then y}
+						{#if y && (y.seats.length || y.choir)}
+							<button type="button" class="chip alone" aria-haspopup="dialog" onclick={openPart}>
+								<span class="who">Your part</span>
+							</button>
+						{/if}
+					{/await}
 				{/if}
 			</div>
-			{#if header.line}<p class="line">{header.line}</p>{/if}
-			{#if header.you.length}
-				<ul class="you" aria-label="Your part on this day">
-					{#each header.you as c (c.job + c.service)}
-						<li style:--tone={c.tone ? `var(--${c.tone})` : undefined}>
-							<button type="button" class="chip" aria-haspopup="dialog" onclick={openPart}>
-								<span class="who">
-									You: {c.job}{c.time ? `, ${c.time}` : ''}
-								</span>
-								<StatusChip
-									state={c.answer === 'yes' ? 'state-confirmed' : 'state-not-yet'}
-									label={answerWords(c.answer)}
-									variant="text"
-								/>
-							</button>
-						</li>
-					{/each}
-					{#if header.youMore}
-						<li class="more">
-							<button type="button" class="link" onclick={openPart}>
-								and {header.youMore} more
-							</button>
-						</li>
-					{/if}
-				</ul>
-			{:else}
-				{#await yours then y}
-					{#if y && (y.seats.length || y.choir)}
-						<button type="button" class="chip alone" aria-haspopup="dialog" onclick={openPart}>
-							<span class="who">Your part</span>
-						</button>
-					{/if}
-				{/await}
+			{#if !header.you.length && header.nextOn}
+				<p class="next-on">
+					You are next on <a href={servicePath(header.nextOn)}>{dayShort(header.nextOn)}</a>
+				</p>
+			{/if}
+			{#await yours then y}
+				{#if y}<YourPartView part={y} strip />{/if}
+			{/await}
+			{#if tabList.length > 1}
+				<Tabs
+					label="This service day"
+					stay
+					items={tabList.map((t) => ({ href: servicePath(header.date, t.id), label: t.label }))}
+					current={servicePath(header.date, tab)}
+				/>
 			{/if}
 		</div>
-		{#if !header.you.length && header.nextOn}
-			<p class="next-on">
-				You are next on <a href={servicePath(header.nextOn)}>{dayShort(header.nextOn)}</a>
-			</p>
-		{/if}
-		{#await yours then y}
-			{#if y}<YourPartView part={y} strip />{/if}
-		{/await}
-		{#if tabList.length > 1}
-			<Tabs
-				label="This service day"
-				stay
-				items={tabList.map((t) => ({ href: servicePath(header.date, t.id), label: t.label }))}
-				current={servicePath(header.date, tab)}
-			/>
-		{/if}
 	{/snippet}
 </PageHeader>
 
@@ -167,6 +169,11 @@
 </Sheet>
 
 <style>
+	.stack {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
 	.strip {
 		display: flex;
 		flex-wrap: wrap;
@@ -254,6 +261,18 @@
 			var(--ring),
 			inset 3px 0 0 var(--tone, var(--ln2));
 	}
+	/* On a phone every chip is two lines (words, then the answer) at the full width, so two jobs
+	   never wrap differently. */
+	@media (max-width: 479.98px) {
+		.you li {
+			flex: 1 1 100%;
+		}
+		.chip {
+			display: grid;
+			gap: 0;
+			width: 100%;
+		}
+	}
 	.who {
 		font-weight: var(--w-semi);
 		font-size: var(--t-sm);
@@ -283,7 +302,7 @@
 		font-size: var(--t-sm);
 	}
 	.next-on {
-		margin: var(--s-3) 0 0;
+		margin: 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
