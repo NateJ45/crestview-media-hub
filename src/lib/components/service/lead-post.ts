@@ -12,12 +12,17 @@ export interface LeadResult {
 
 const NETWORK = 'Could not reach the hub, so nothing was saved. Check your connection.';
 
-export async function postLead(name: string, fields: Record<string, string>): Promise<LeadResult> {
+export async function postLead(
+	name: string,
+	fields: Record<string, string>,
+	/** The service page's address (Many weeks posts to a date's page from the rota); default: this page. */
+	path: string = location.pathname
+): Promise<LeadResult> {
 	const body = new FormData();
 	for (const [k, v] of Object.entries(fields)) body.set(k, v);
 	let result: ActionResult;
 	try {
-		const res = await fetch(`${location.pathname}?/${name}`, {
+		const res = await fetch(`${path}?/${name}`, {
 			method: 'POST',
 			body,
 			headers: { accept: 'application/json', 'x-sveltekit-action': 'true' }

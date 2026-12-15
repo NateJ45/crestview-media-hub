@@ -26,6 +26,7 @@
 	import { plural } from '#lib/format.js';
 	import EndSquareGrid from '#lib/components/team/EndSquareGrid.svelte';
 	import RotaDayCard from '#lib/components/team/RotaDayCard.svelte';
+	import PlacesSheet from '#lib/components/service/PlacesSheet.svelte';
 	import ScheduleDesk from '#lib/components/schedule/ScheduleDesk.svelte';
 	import type { ScheduleDeskData } from '#lib/server/schedule-desk.js';
 	import {
@@ -105,6 +106,8 @@
 		return `You're next on ${mine.map(one).join(' and ')}.`;
 	});
 	const services = $derived(data.months.reduce((n, m) => n + m.days.length, 0));
+	// A leader who may change the rota's places opens a date's places in a sheet from its card.
+	let placesFor = $state<string | null>(null);
 	// A leader who may change the rota edits it here (?edit=1, the Lead group's Plan Sundays).
 	const canEdit = $derived(!!data.desk);
 	const editing = $derived(canEdit && viewParam(page.url, 'edit', ['1'] as const, '') === '1');
@@ -279,6 +282,7 @@
 								profileHref={data.links.profiles ? profileHref : undefined}
 								jobHref={data.links.jobs ? jobHref : undefined}
 								dateHref={dateHref(d.date)}
+								onplaces={canEdit ? () => (placesFor = d.date) : undefined}
 							/>
 						{/each}
 					</EndSquareGrid>
@@ -287,6 +291,8 @@
 		{/if}
 	{/if}
 </div>
+
+<PlacesSheet bind:date={placesFor} />
 
 <style>
 	.gone {
