@@ -2,6 +2,8 @@
 // docs/SERVICE-PAGE-PLAN.md, docs/REFERENCE.md "Service page"). This file is the shared, pure side:
 // the types the loader fills and the tabs draw, the tab list, and the counting, folding, naming and
 // ordering rules, so each can be tested without a database. Nothing here reads a table.
+import type { ServiceName } from '#lib/team.js';
+import type { OrderPageData } from '#lib/server/team-order.js';
 
 /** The four tabs, in the order they are drawn. A tab whose part is not built yet is not drawn. */
 export const SERVICE_TABS = [
@@ -135,6 +137,46 @@ export interface ServiceHeader {
 	nextOn: string | null;
 }
 
+/** One song under the order's "Songs" reading. Tempo, links, notes and keys need `band.read`. */
+export interface OrderSong {
+	id: number;
+	title: string;
+	songKey: string;
+	detail: {
+		bpm: number | null;
+		chartUrl: string;
+		recordingUrl: string;
+		/** The key the recording is in ('' = not given). */
+		origKey: string;
+		notes: string;
+		/** Each singer's own key, first name only. */
+		keys: { first: string; songKey: string; mine: boolean }[];
+		/** The viewer's own key ('' = none given). */
+		myKey: string;
+	} | null;
+}
+
+/** A band service's list of songs for the date. */
+export interface OrderSetlist {
+	key: string;
+	/** "Contemporary", "Traditional" or a special service's own name. */
+	label: string;
+	service: ServiceName | null;
+	songs: OrderSong[];
+	/** The week's Spotify playlist for that service ('' = none). */
+	playlistUrl: string;
+}
+
+/** The Order tab (slice 2): the run of service as `loadOrder` reads it, cut to what the viewer may read. */
+export interface OrderPart {
+	order: OrderPageData;
+	/** Booth cues are in the data: `live.follow` and an AV side. False is the worship reading. */
+	booth: boolean;
+	/** The tab offers the songs reading (setlists, with keys). */
+	songs: boolean;
+	setlists: OrderSetlist[];
+}
+
 /** What the page's load returns. A later slice's part is null until it lands. */
 export interface ServicePageData {
 	date: string;
@@ -144,7 +186,7 @@ export interface ServicePageData {
 	empty: boolean;
 	back: { href: string; label: string } | null;
 	people: PeoplePart | null;
-	order: null;
+	order: OrderPart | null;
 	times: null;
 	files: null;
 	lead: null;
