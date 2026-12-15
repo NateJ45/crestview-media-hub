@@ -45,7 +45,7 @@ function oldReads(db: Db): D1Database {
 				`max(updated_at), '') FROM creative_slots`
 			)
 			.replace(
-				/SELECT a\.slot AS slot, ifnull[\s\S]*LEFT JOIN[\s\S]*/,
+				/SELECT a\.slot AS slot, ifnull[\s\S]*LEFT JOIN services[\s\S]*/,
 				`SELECT slot, date FROM creative_slots WHERE date > ?1 AND trim(person) NOT IN ('', '—')`
 			)
 			.replace(
@@ -219,6 +219,89 @@ describe('while both tables are kept', () => {
 	});
 });
 
+// 0242: an id is not always a date (a repeat service is `rep` and hex).
+describe('the date beside a seat', () => {
+	const ID = 'rep1a2b3c4d';
+	const seat = (db: Db, person: string) =>
+		db.raw
+			.prepare(
+				`INSERT INTO assignments (service_id, slot, person, changed_at, changed_by)
+				 VALUES (?, 'photo', ?, 't9', 'Pat') ON CONFLICT (service_id, slot) DO UPDATE SET person = excluded.person`
+			)
+			.run(ID, person);
+	const dates = (db: Db) =>
+		all(db.raw, `SELECT date, person FROM creative_slots WHERE service_id = '${ID}'`);
+	const day = (db: Db, date: string) =>
+		db.raw.exec(`INSERT INTO av_sundays (service_id, date, changed_at, changed_by)
+			VALUES ('${ID}', '${date}', 't9', 'Pat')`);
+
+	it('comes from the day, for a service whose id is not a date', async () => {
+		const db = memoryD1();
+		await seedRota(db);
+		const was = (await upcomingByJob(db, TODAY)).photo ?? 0;
+		day(db, '2030-01-09');
+		seat(db, 'Casey');
+		expect(dates(db)).toEqual([{ date: '2030-01-09', person: 'Casey' }]);
+		seat(db, 'Morgan');
+		expect(dates(db)).toEqual([{ date: '2030-01-09', person: 'Morgan' }]);
+		expect((await upcomingByJob(db, TODAY)).photo).toBe(was + 1);
+	});
+
+	it('a past one is never counted as to come', async () => {
+		const db = memoryD1();
+		await seedRota(db);
+		const was = await upcomingByJob(db, TODAY);
+		day(db, '2020-01-08');
+		seat(db, 'Casey');
+		expect(await upcomingByJob(db, TODAY)).toEqual(was);
+	});
+
+	it('comes from the rota mirror when there is no day, and a seat with neither is not counted', async () => {
+		const db = memoryD1();
+		await seedRota(db);
+		const was = await upcomingByJob(db, TODAY);
+		seat(db, 'Casey');
+		seat(db, 'Morgan');
+		expect(dates(db)).toEqual([]);
+		expect(await upcomingByJob(db, TODAY)).toEqual(was);
+		db.raw.exec(`INSERT INTO services (id, date, sort) VALUES ('${ID}', '2030-01-09', 1)`);
+		seat(db, 'Casey');
+		expect(dates(db)).toEqual([{ date: '2030-01-09', person: 'Casey' }]);
+		expect((await upcomingByJob(db, TODAY)).photo).toBe((was.photo ?? 0) + 1);
+	});
+
+	it('every service a seat can be written to has a day with a real date', async () => {
+		const db = memoryD1();
+		await seedRota(db);
+		expect(
+			all(
+				db.raw,
+				`SELECT s.id FROM services s LEFT JOIN av_sundays d ON d.service_id = s.id
+				 WHERE d.date IS NULL OR d.date IS NOT s.date
+				    OR d.date NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`
+			)
+		).toEqual([]);
+	});
+
+	it('0242 runs twice without complaint and changes no row', async () => {
+		const db = memoryD1();
+		await seedRota(db);
+		const read = () => [
+			all(db.raw, `SELECT * FROM assignments ORDER BY 1, 2`),
+			all(db.raw, `SELECT * FROM creative_slots ORDER BY 1, 3`)
+		];
+		const was = read();
+		for (let i = 0; i < 2; i++) db.raw.exec(sqlOf('0242_creative_seat_dates.sql'));
+		expect(read()).toEqual(was);
+		expect(
+			all(
+				db.raw,
+				`SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'assignments_creative_%'`
+			)
+		).toHaveLength(2);
+	});
+});
+
 describe('backups', () => {
 	const COLS = ['service_id', 'slot', 'person', 'version', 'changed_at', 'changed_by'];
 	const PK = ['service_id', 'slot'];
@@ -268,7 +351,7 @@ describe('backups', () => {
 		inStep(target.raw);
 	});
 
-	it('the migrations end with 0241 applied to an empty database too', () => {
+	it('every migration runs on an empty database too', () => {
 		const raw = new DatabaseSync(':memory:');
 		for (const f of readdirSync(join(process.cwd(), 'migrations')).sort()) raw.exec(sqlOf(f));
 		expect(all(raw, NEW)).toEqual([]);

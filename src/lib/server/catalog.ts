@@ -218,10 +218,14 @@ export async function upcomingByJob(
 			.bind(today),
 		db
 			.prepare(
-				`SELECT a.slot AS slot, ifnull(s.date, substr(a.service_id, 1, 10)) AS date
+				// The date from a table that holds one, never from the id (a repeat's id is `rep` and hex).
+				// A seat with no real date is not a date to come, so it is not counted.
+				`SELECT a.slot AS slot, ifnull(s.date, v.date) AS date
 				 FROM assignments a LEFT JOIN av_sundays s ON s.service_id = a.service_id
+				 LEFT JOIN services v ON v.id = a.service_id
 				 WHERE a.slot IN ('photo', 'video') AND trim(a.person) NOT IN ('', '—')
-				   AND ifnull(s.date, substr(a.service_id, 1, 10)) > ?1`
+				   AND ifnull(s.date, v.date) > ?1
+				   AND ifnull(s.date, v.date) GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`
 			)
 			.bind(today)
 	]);

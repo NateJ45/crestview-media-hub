@@ -71,7 +71,8 @@ export async function readRepeats(db: D1Database): Promise<RepeatRow[]> {
 }
 
 /** Who-is-on-it for a list of rows (a JSON array of ids bound as ?1): any job of any
- *  team, Standby, Learning. No team filter on purpose: a date with anyone on it is never dropped. */
+ *  team, one added in the hub included, Standby, Learning. No team filter on purpose: a date with
+ *  anyone on it is never dropped. */
 export const HELD_SQL = `SELECT service_id FROM assignments
 	WHERE person NOT IN ('', '—') AND service_id IN (SELECT value FROM json_each(?1))
 	UNION SELECT service_id FROM av_sundays
