@@ -485,6 +485,10 @@ The Sheet's old Monday job, done by the hub. Plan in `src/lib/rota-housekeeping.
 - **Not carried over, on purpose:** hiding past rows, month lines, dropdowns and cell notes (Sheet formatting), the date-cell and Sheet-sharing checks (the hub validates dates and nobody needs the Sheet), refreshing the Google Forms' lists (the script's, until each form closes), calendar invite replies (invites end at A5), and the "how many can do each job" table and unmet wishes list from the Sheet's email.
 - Tests: `src/lib/server/av-housekeeping.spec.ts` (each job, once only, the church day).
 
+## Team names (the `teams` table, 2026-12-15)
+
+The words for each team come from the `teams` table (migration 0237, seeded with `av`, `creative`, `worship`, `youth` and today's names), read by `src/lib/server/teams-db.ts` in `hooks.server.ts` and passed to the browser by the root layout (`teamNames`). Tables of team words (`TEAM_LABELS`, `WORKSPACE_LABELS`, `LEADER_TEAM_LABELS`, `QUEUE_TEAM_LABELS`, `CHAT_LEADER_LABELS`, the chat team room names) listen with `onTeamNames` (`src/lib/team-names.ts`) and keep their code default for any team whose row is missing, blank or unread; a table of team words added later does the same. Names only: nothing reads the table for access, features, sign-in, rota or mail, and `retired_at` is not read yet. The public `TEAM_INFO` words (`content/teams.ts`) are not yet read from it. `teams` is a shared table (`SHARED_TABLES`) and is in the backup like every table. `docs/TEAMS-AS-DATA-AUDIT.md` has the plan.
+
 ## Team area (signed in)
 
 Ported from the Design canvas artboards. The team area has three plainly named parts: **Schedule** (My Sundays, This Sunday, For you), **Academy** (`/my/learn` and `/wiki`) and **Team** (Team directory, News, Shoots, My details, Settings). Phones get the tab bar (AV Team: My Sundays, This Sunday, Academy, More; Creative with Photo or Video Sundays: My Sundays, Shoots, Social, More; a social poster: Social, Shoots, Academy; Worship: Overview, Band, Academy, with Order of service back in the bar only for someone with no Band item; "Something's wrong?" is the first row of More, and More's badge reads "Chat 10" for unread chat; flow audit 2026-12-11); from 1024px the sidebar holds them in those three groups, with the signed-in person and Sign out at its foot. Every page loads from D1 with `depends('rota:data')`, so a Sheet edit shows on an open page within seconds.
@@ -2572,6 +2576,8 @@ Behaviour copied from Discord and Slack (keys, order, timing, feedback), never t
 - **Tests:** `src/lib/server/chat-finish.spec.ts` (filters and their doors, file names, posters, canvases, shortcut words, status), the race in `src/lib/server/chat-hub.spec.ts`, parsers in `src/lib/chat-hub.spec.ts`.
 
 ## Service page (slice 1 built 2026-12-14, `docs/SERVICE-PAGE-PLAN.md`)
+
+Screen check 2026-12-15: Your part's extra rows (`extras`: checklist, field card, job guide, more help, "Something's wrong?", "Save for no signal") and cover names on "I can't make it" reuse `loadMySundays`, `loadJobGuides`, `helpFor` and `coverForPerson`; no new write path (`cantRota` passes the cleaned `suggested` names to `cantMakeIt`). A guardian acting as a child opens the page by `team.enter`.
 
 One page for one service date, for every team: who is on, then (in later slices) the order, the times, and notes and files. It replaces This Sunday, Who's on, the separate order and worship-document cards, the per-Sunday setlist page and the full rota as places of their own; those forward to it in slices 11 and 12, and until then the page is reachable by address only (Many weeks, `/my/schedule`, is the list of dates it opens from). The plan of record is `docs/CALMER-HUB-TAKE.md` "The service page" and "Decided"; the build plan is `docs/SERVICE-PAGE-PLAN.md`. Rules are in `docs/FEATURE-RULES.md` "Service page".
 

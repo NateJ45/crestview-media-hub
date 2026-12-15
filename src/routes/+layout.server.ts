@@ -5,6 +5,7 @@
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { catalog } from '#lib/catalog.js';
+import { currentTeamNames } from '#lib/team-names.js';
 import { hubHome } from '#lib/hub-home.js';
 import { getCoordinatorNames } from '#lib/server/coordinator-names.js';
 import { todayIso } from '#lib/server/db.js';
@@ -42,6 +43,8 @@ export const load: LayoutServerLoad = async ({ depends, locals, url }) => {
 		sunday,
 		/** Places and each service's name, room and livestream (Rota setup). */
 		catalog: catalog(),
+		/** The teams' own words from the `teams` table (hooks read them); the browser draws the same. */
+		teamNames: [...currentTeamNames()],
 		/** Coordinators' first names from Setup C10 (fixture fallback in content/involved.ts). */
 		coordinators,
 		/** Hub settings: the published `settings`/`hub` document over the code defaults. */

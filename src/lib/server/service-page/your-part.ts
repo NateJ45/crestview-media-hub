@@ -7,16 +7,28 @@
 // one `IN (...)` read for all of them.
 import { can } from '#lib/capabilities.js';
 import { isGuestKey } from '#lib/worship-access.js';
-import { type OwnJob, type OwnRota, type OwnSeat, type YourPart } from '#lib/your-part.js';
+import {
+	type OwnExtras,
+	type OwnJob,
+	type OwnRota,
+	type OwnSeat,
+	type YourPart
+} from '#lib/your-part.js';
 import { getMeta, listChecklists, sundaysFor } from '../db.js';
 import { confirmationsOfFrom, isConfirmed } from '../confirmations.js';
 import { hereState } from '../arrivals.js';
 import { mySundays } from '../band-member.js';
 import { bandOn, listPositions } from '../band-rota.js';
 import { learnedFor, listSetlistMany } from '../band-setlist.js';
+import { bandServiceName } from '#lib/band.js';
+import { serviceName } from '#lib/catalog.js';
 import { isOnChoir, myChoirAnswers } from '../choir.js';
 import { getHubSettings } from '../hub-settings.js';
-import { toCard } from '../team-sundays.js';
+import { loadMySundays, toCard } from '../team-sundays.js';
+import { helpFor } from '../help-links.js';
+import { loadJobGuides } from '../job-guide.js';
+import { coverForPerson, type CoverMap } from '../requests.js';
+import { listPages } from '../wiki.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 
 async function rotaPart(
@@ -26,11 +38,16 @@ async function rotaPart(
 ): Promise<OwnRota[]> {
 	const rota = viewer.rota;
 	if (!rota || isGuestKey(rota)) return [];
-	const [meta, lists, mine, stored] = await Promise.all([
+	const past = day.date < day.today;
+	const [meta, lists, mine, stored, cover] = await Promise.all([
 		getMeta(db),
 		listChecklists(db),
 		sundaysFor(db, rota, day.date, 4),
-		confirmationsOfFrom(db, rota, day.date)
+		confirmationsOfFrom(db, rota, day.date),
+		// Who could cover, for "I can't make it": names only, never on a gone day or a child's hub.
+		past || viewer.acting
+			? ({} as CoverMap)
+			: coverForPerson(db, rota, day.today).catch((): CoverMap => ({}))
 	]);
 	const out: OwnRota[] = [];
 	for (const m of mine) {
@@ -44,7 +61,9 @@ async function rotaPart(
 			confirmed: counts,
 			lapsed: !!card.lapsed,
 			away: m.away,
+			cover: cover[m.service.id] ?? {},
 			jobs: card.jobs.map((j): OwnJob => ({
+				slot: j.slot,
 				job: j.role,
 				service: j.service,
 				time: j.time,
@@ -77,7 +96,10 @@ async function seatsPart(
 	const name = new Map(positions.map((p) => [p.id, p.name]));
 	return seats.map((s): OwnSeat => ({
 		serviceKey: s.serviceKey,
-		name: s.name,
+		// A band service with no name of its own is the service its kind stands for.
+		name:
+			bandServiceName(s.serviceKey, s.name) ||
+			(s.kind === 'trad' ? serviceName('Traditional') : serviceName('Contemporary')),
 		position: name.get(s.positionId) ?? s.positionId,
 		callTime: s.callTime,
 		confirmed: s.confirmed,
@@ -93,6 +115,58 @@ async function seatsPart(
 			myKey: x.myKey
 		}))
 	}));
+}
+
+/**
+ * The rows under the answers (docs/SERVICE-PAGE-PLAN.md section 1, "This Sunday, for the booth"):
+ * checklist, field card, how the job works, more help, "Something's wrong?", "Save for no signal".
+ * Only for a date with a job in the future, the same words and reads the lead card used.
+ */
+async function extrasPart(
+	db: D1Database,
+	viewer: ServiceViewer,
+	day: ServiceDay,
+	rota: OwnRota[]
+): Promise<OwnExtras | null> {
+	const held = rota.filter((r) => r.jobs.length && !r.away);
+	if (!held.length || day.date < day.today) return null;
+	const jobs = held.flatMap((r) => r.jobs);
+	const guides = can(viewer.roles, 'guides.read');
+	const [mine, pages] = await Promise.all([
+		can(viewer.roles, 'checklists.use')
+			? loadMySundays(db, viewer.rota, day.today).catch(() => null)
+			: null,
+		guides ? listPages(db).catch(() => null) : null
+	]);
+	const read = await loadJobGuides(
+		db,
+		jobs.map((j) => ({ tone: j.tone ?? '', role: j.job, service: j.service })),
+		pages
+	).catch(() => []);
+	const links = viewer.acting
+		? []
+		: await helpFor(
+				db,
+				jobs.map((j) => j.tone ?? ''),
+				{ pages: pages ?? undefined, exclude: read.flatMap((g) => (g.guide ? [g.guide.slug] : [])) }
+			);
+	const next = mine?.next;
+	const own = next && next.date.slice(0, 10) === day.date ? next : null;
+	const tone = jobs.find((j) => j.tone === 'photo' || j.tone === 'video')?.tone;
+	return {
+		checklist: can(viewer.roles, 'checklists.use')
+			? {
+					id: held[0].id,
+					done: own && mine?.ready ? mine.ready.checklistDone : 0,
+					total: own && mine?.ready ? mine.ready.checklistSteps : 0
+				}
+			: null,
+		fieldCard: tone === 'photo' || tone === 'video' ? tone : null,
+		help: !viewer.acting && (can(viewer.roles, 'gear.read') || can(viewer.roles, 'shoots.read')),
+		offline: !viewer.acting && can(viewer.roles, 'team.enter') && !!own,
+		guides: read,
+		helpLinks: links
+	};
 }
 
 /** What the sheet shows for the viewer on one date. `arrivals` is the hub's "I'm here" switch. */
@@ -130,6 +204,7 @@ export async function loadYourPart(
 		rota,
 		seats,
 		choir,
+		extras: await extrasPart(db, viewer, day, rota),
 		here:
 			here && here.date === day.date
 				? { checkedInAt: here.checkedInAt, opensWords: here.opensWords }

@@ -193,10 +193,10 @@
 		<p class="none">No service on this date.</p>
 	{:else}
 		<StatusKey
+			always
 			items={[
 				{ state: 'state-confirmed', label: 'Said yes' },
-				{ state: 'state-not-yet', label: 'Not answered yet' },
-				{ state: 'state-needed', label: 'Needed' }
+				{ state: 'state-not-yet', label: 'Not answered yet' }
 			]}
 		/>
 		{#each people.services as b (b.id)}
@@ -237,7 +237,9 @@
 											{#if c.yours}<span class="yours">your team</span>{/if}
 										</span>
 										<span class="of">{ofWords(c.filled, c.total)}</span>
-										{#if openCount(c)}<span class="need">{neededWords(openCount(c))}</span>{/if}
+										{#if openCount(c) && shut}<span class="need">
+												{neededWords(openCount(c))}
+											</span>{/if}
 										<span class="chev" class:down={!shut}><Icon name="chevron" size={16} /></span>
 									</button>
 									{#if items.length}
@@ -258,12 +260,7 @@
 													{#if s.mark === 'open'}
 														<span class="who"></span>
 														<span class="end">
-															<StatusChip
-																state="state-needed"
-																label={s.optional ? 'Optional' : 'Needed'}
-																variant="text"
-																short
-															/>
+															<span class="pill">{s.optional ? 'Optional' : neededWords(1)}</span>
 															{#if ls}
 																<Button variant="secondary" size="sm" onclick={() => fill(b, s)}>
 																	Fill
@@ -272,14 +269,14 @@
 														</span>
 													{:else}
 														<span class="who">
-															{s.name}{#if s.you}<em> (you)</em>{/if}
+															{s.name}{#if s.you}{' '}<em>(you)</em>{/if}
 														</span>
 														<span class="end">
 															<StatusChip
 																state={s.mark === 'yes' ? 'state-confirmed' : 'state-not-yet'}
 																label={s.mark === 'yes' ? 'Said yes' : 'Not answered yet'}
 																variant="text"
-																short
+																short="always"
 															/>
 															{#if ls}
 																<Menu
@@ -331,7 +328,7 @@
 						<li>
 							<span class="job">{r.job}</span>
 							<span class="who">{r.names.join(', ')}</span>
-							{#if r.open}<span class="need">{neededWords(r.open)}</span>{/if}
+							{#if r.open}<span class="pill">{neededWords(r.open)}</span>{/if}
 						</li>
 					{/each}
 				</ul>
@@ -399,10 +396,17 @@
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
+	.team {
+		min-width: 0;
+		border: 1px solid var(--ln);
+		border-radius: var(--r-md);
+		background: var(--sf);
+	}
 	.team-bar {
 		display: flex;
 		align-items: center;
 		gap: var(--s-1);
+		padding-inline-end: var(--s-2);
 	}
 	.team-bar .team-head {
 		flex: 1;
@@ -410,9 +414,18 @@
 	}
 	.end {
 		display: inline-flex;
+		flex: none;
 		align-items: center;
 		gap: var(--s-2);
-		justify-self: end;
+	}
+	.pill {
+		padding: var(--s-h) var(--s-2h);
+		border-radius: var(--r-pill);
+		background: var(--warnbg);
+		color: var(--warn);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		white-space: nowrap;
 	}
 	.banner {
 		display: flex;
@@ -432,7 +445,7 @@
 		gap: var(--s-3);
 		width: 100%;
 		min-height: var(--row-table);
-		padding: var(--s-2) 0;
+		padding: var(--s-2) var(--s-3);
 		border: 0;
 		background: none;
 		color: var(--ink);
@@ -467,10 +480,12 @@
 	}
 	.cards {
 		display: grid;
-		gap: 0;
+		gap: var(--s-3);
 	}
-	.team + .team {
-		border-top: 1px solid var(--ln);
+	.fold-line {
+		border: 1px solid var(--ln);
+		border-radius: var(--r-md);
+		background: var(--sf);
 	}
 	.team-head .label {
 		flex: 1;
@@ -510,8 +525,7 @@
 	}
 	.seat,
 	.crew li {
-		display: grid;
-		grid-template-columns: minmax(6.25rem, 0.8fr) minmax(0, 1.4fr) auto;
+		display: flex;
 		align-items: center;
 		gap: var(--s-3);
 		min-height: var(--row-table);
@@ -519,30 +533,43 @@
 		border-top: 1px solid var(--ln);
 		box-shadow: inset 3px 0 0 var(--tone, transparent);
 	}
-	.crew li {
-		grid-template-columns: minmax(5.5rem, 0.8fr) 1.4fr auto;
-	}
 	.job {
-		color: var(--ink2);
-		font-size: var(--t-sm);
+		flex: 1 1 6rem;
+		min-width: 0;
+		font-size: var(--t-base);
 		overflow-wrap: break-word;
 	}
 	.who {
-		font-weight: var(--w-semi);
-		font-size: var(--t-base);
+		flex: 0 1 auto;
 		min-width: 0;
-		overflow-wrap: break-word;
+		color: var(--ink2);
+		font-size: var(--t-base);
+		text-align: end;
+		overflow-wrap: anywhere;
 	}
 	.who em {
 		white-space: nowrap;
 		font-style: normal;
-		font-weight: var(--w-regular);
 		color: var(--ink2);
+	}
+	.crew {
+		border: 1px solid var(--ln);
+		border-radius: var(--r-md);
+		background: var(--sf);
 	}
 	.seat.you {
 		background: var(--accbg);
 	}
+	.seat.you .who {
+		color: var(--ink);
+		font-weight: var(--w-semi);
+	}
+	.seat:first-child,
+	.crew li:first-child {
+		border-top: 0;
+	}
 	.more {
+		display: block;
 		min-height: var(--row-table);
 		padding: var(--s-1) var(--s-3);
 		border: 0;
@@ -578,35 +605,15 @@
 	@media (min-width: 1024px) {
 		.cards {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: var(--s-6);
-		}
-		.team + .team {
-			border-top: 0;
+			gap: var(--s-4);
+			align-items: start;
 		}
 		.team-head {
 			cursor: default;
 			pointer-events: none;
-			border-bottom: 1px solid var(--ln);
 		}
 		.team-head .chev {
 			display: none;
-		}
-		.seat:first-child {
-			border-top: 0;
-		}
-		/* Narrow cards: the answer sits under the name, so Large text never squeezes a name. */
-		.seat,
-		.crew li {
-			grid-template-columns: minmax(5rem, 0.8fr) minmax(0, 1.2fr);
-			row-gap: 0;
-		}
-		.seat > :last-child,
-		.crew li > :last-child {
-			grid-column: 2;
-		}
-		.seat > .job,
-		.crew li > .job {
-			grid-row: span 2;
 		}
 	}
 	@media (min-width: 1280px) {

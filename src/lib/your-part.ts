@@ -2,8 +2,15 @@
 // person holds on one date and the answers they can give about it. Types and the small pure words
 // only; the reads are `src/lib/server/service-page/your-part.ts`, the writes `own-actions.ts`.
 
+import type { HelpLink } from './help-links.js';
+import type { SlotKey } from './rota-types.js';
+import type { JobGuide } from './server/job-guide.js';
+import type { CoverName } from './server/requests.js';
+
 /** One job on the rota (AV or Creative), with the words the sheet shows. */
 export interface OwnJob {
+	/** The rota slot: which job "who could cover" is asked about. */
+	slot: SlotKey;
 	job: string;
 	service: string;
 	time: string | null;
@@ -22,6 +29,8 @@ export interface OwnRota {
 	lapsed: boolean;
 	/** The person marked themselves away: no answer is asked. */
 	away: boolean;
+	/** Who could cover each job, names only, for "I can't make it" (empty once the day is past). */
+	cover: Partial<Record<SlotKey, CoverName[]>>;
 }
 
 export interface OwnSong {
@@ -52,6 +61,22 @@ export interface OwnHere {
 	opensWords: string;
 }
 
+/** The rows under the answers: what the lead card on This Sunday carried besides the answer. */
+export interface OwnExtras {
+	/** "My checklist": the service row to open, and the count when it is your next Sunday. */
+	checklist: { id: string; done: number; total: number } | null;
+	/** "My field card" for a Photo or Video job. */
+	fieldCard: 'photo' | 'video' | null;
+	/** "Something's wrong?" (the help cards). */
+	help: boolean;
+	/** "Save for no signal" (the offline copy of your next Sunday). */
+	offline: boolean;
+	/** "How your job works", one per job held (two at most), read in place. */
+	guides: JobGuide[];
+	/** "More help": the guides and help cards for the job (never one already read in place). */
+	helpLinks: HelpLink[];
+}
+
 export interface YourPart {
 	date: string;
 	/** The date is today. */
@@ -65,6 +90,8 @@ export interface YourPart {
 	/** The person's answer to "Can you sing?" for the date; null when they are not on the choir. */
 	choir: { answer: '' | 'yes' | 'no' } | null;
 	here: OwnHere | null;
+	/** Null when nothing is held on the date, the day has gone, or a guardian is looking. */
+	extras: OwnExtras | null;
 }
 
 /** May the sheet ask anything: not a gone date, and not on a child's behalf. */
