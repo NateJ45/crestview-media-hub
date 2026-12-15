@@ -139,7 +139,7 @@
 			{/if}
 			{#if canShare && (mine.av || mine.creative)}
 				<Button variant="secondary" size="sm" icon="plus" onclick={() => (addOpen = true)}>
-					Add a service
+					Add
 				</Button>
 			{/if}
 		</div>
