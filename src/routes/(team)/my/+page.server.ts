@@ -13,6 +13,9 @@ import { env } from 'cloudflare:workers';
 import { confirm, unconfirm } from '#lib/server/confirmations.js';
 import { cantPart, confirmPart, isPartId, myTeamCards } from '#lib/server/team-part.js';
 import { requireRole } from '#lib/server/guards.js';
+import { answerer } from '#lib/server/own-place.js';
+import { placesHome } from '#lib/server/places-home.js';
+import { hasPlacesHome } from '#lib/landing.js';
 import { addDays, getMeta, todayIso } from '#lib/server/db.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
 import { backAfterAll } from '#lib/server/back-after-all.js';
@@ -59,6 +62,11 @@ type BandSeat = {
 };
 
 export const load: PageServerLoad = async ({ locals, depends, url }) => {
+	// Off the rota, in a team added in the hub: that team's dates and nothing else (place-home.ts).
+	if (locals.role === 'guest' && hasPlacesHome(locals.roles)) {
+		depends('rota:data');
+		return placesHome(env.DB, locals);
+	}
 	// The layout's guard runs beside this load, not before it: without this, a signed-out visit
 	// still started every read below (docs/PERFORMANCE.md).
 	requireRole(locals, 'volunteer', url);
@@ -157,6 +165,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	const left = firstRunSteps(!!calendar).filter((s) => !firstRun.done.includes(s.id)).length;
 	const live = awayRows.filter((r) => !isWish(r));
 	return {
+		awayHref: '/my/availability',
 		today,
 		from,
 		hello: helloFor(now),
@@ -199,8 +208,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 export const actions: Actions = {
 	// The person is always the signed-in one, never a form field.
 	confirm: async ({ locals, request, url }) => {
-		const { rota } = requireRole(locals, 'volunteer', url);
 		const id = String((await request.formData()).get('id') ?? '');
+		const rota = await answerer(env.DB, locals, url, id);
 		const r = isPartId(id)
 			? await confirmPart(env.DB, rota, id, todayIso())
 			: await confirm(env.DB, rota, id, todayIso(), 'app');
@@ -208,15 +217,15 @@ export const actions: Actions = {
 		return { id, confirmed: true, message: r.message };
 	},
 	unconfirm: async ({ locals, request, url }) => {
-		const { rota } = requireRole(locals, 'volunteer', url);
 		const id = String((await request.formData()).get('id') ?? '');
+		const rota = await answerer(env.DB, locals, url, id);
 		const r = await unconfirm(env.DB, rota, id);
 		return { id, confirmed: false, message: r.message };
 	},
 	// "I can't make it" for a place on a team added in the hub: those places only (team-part.ts).
 	cantPart: async ({ locals, request, url }) => {
-		const { rota } = requireRole(locals, 'volunteer', url);
 		const id = String((await request.formData()).get('id') ?? '');
+		const rota = await answerer(env.DB, locals, url, id);
 		const r = await cantPart(teamDeps(), rota, id, todayIso());
 		if (r.ok) queuePush(); // its leaders have a place to fill
 		return r.ok ? { message: r.message } : fail(409, { message: r.message });

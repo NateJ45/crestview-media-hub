@@ -7,7 +7,8 @@ import { getMeta, getService, listChecklists, todayIso } from '#lib/server/db.js
 import { queuePush } from '#lib/server/push-run.js';
 import { cleanSuggestions, coverForPerson } from '#lib/server/requests.js';
 import { finishedToday } from '#lib/service-day.js';
-import { requireRole } from '#lib/server/guards.js';
+import { answerer } from '#lib/server/own-place.js';
+import { cantPart, isPartId } from '#lib/server/team-part.js';
 import { cantMakeIt } from '#lib/server/team-actions.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import { loadMySundays, toCard } from '#lib/server/team-sundays.js';
@@ -40,11 +41,18 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 export const actions: Actions = {
 	default: async ({ locals, request, url }) => {
 		// Layouts do not guard form actions: only a signed-in rota person may do this.
-		requireRole(locals, 'volunteer', url);
 		const f = await request.formData();
 		const id = String(f.get('id') ?? '');
 		const note = String(f.get('note') ?? '');
 		const today = todayIso();
+		const rota = await answerer(env.DB, locals, url, id);
+		// A place on a team added in the hub goes to that team's own leaders, and frees only that place.
+		if (isPartId(id)) {
+			const r = await cantPart(teamDeps(), rota, id, today, note);
+			if (!r.ok) return fail(409, { id, note, message: r.message, current: null });
+			queuePush();
+			return { id, sent: true, suggested: false };
+		}
 		// Only a name from the cover list is kept; anything else is dropped.
 		const cover = (await coverForPerson(env.DB, locals.rota!, today))[id] ?? {};
 		const suggested = cleanSuggestions(f, cover);

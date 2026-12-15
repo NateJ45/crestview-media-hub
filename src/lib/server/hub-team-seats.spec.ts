@@ -193,12 +193,13 @@ describe('the team’s leader', () => {
 	});
 });
 
-describe('someone on no rota', () => {
-	it('is named and never offered or accepted: they could not see the seat', async () => {
+describe('someone on no rota who has no email', () => {
+	it('is named and never offered or accepted: they could not sign in to see the seat', async () => {
 		const { id, slot } = await place();
 		const off = (await listPeople(db)).find((p) => p.rota === sam)!;
 		db.raw.prepare(`UPDATE av_people SET status = 'Not on rota' WHERE rota = ?`).run(off.rota);
 		db.raw.prepare(`UPDATE people SET creative_rota = 0, band_rota = 0`).run();
+		db.raw.prepare(`UPDATE av_people SET email = '' WHERE rota = ?`).run(off.rota);
 		await mirror();
 		const p = (await listPeople(db)).find((x) => x.rota === sam)!;
 		expect([p.status, !!p.creativeRota, !!p.bandRota]).toEqual(['Not on rota', false, false]);

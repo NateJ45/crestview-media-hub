@@ -2,8 +2,22 @@
 // `landingFor` (sign-in, the team layout's bounce) and the frame's `hubHome` (the logo, the error
 // pages' way back), so "your own page" means the same place everywhere. Pure: capabilities only.
 import { can, type AnyRole } from '#lib/capabilities.js';
+import { addedJobTeams } from '#lib/team-reach.js';
+
+/**
+ * Off the rota and in a team added in the hub that has a Rota: their home is `/my`, with that
+ * team's dates and nothing else on it (docs/REFERENCE.md "Home"), wherever else they also work.
+ */
+export const hasPlacesHome = (roles: readonly AnyRole[]): boolean =>
+	!can(roles, 'team.enter') &&
+	addedJobTeams().some((t) => roles.some((r) => r === `${t}:member` || r === `${t}:lead`));
 
 export function guestLanding(roles: readonly AnyRole[]): string {
+	return hasPlacesHome(roles) ? '/my' : workLanding(roles);
+}
+
+/** Their landing page for any other work they do here: home links to it when `/my` took its place. */
+export function workLanding(roles: readonly AnyRole[]): string {
 	// Church staff and the pastor: the read-only Church overview.
 	if (can(roles, 'staff.overview')) return '/admin/staff';
 	// The worship team (and the worship leader, who can also open the editors) land here.

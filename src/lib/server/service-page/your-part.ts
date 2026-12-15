@@ -67,7 +67,8 @@ async function rotaPart(
 				tone: j.tone
 			}))
 		});
-	for (const m of mine) {
+	// Off the rota there is no AV or Creative answer to give: only a hub team's places, below.
+	for (const m of isGuestKey(viewer.person) ? [] : mine) {
 		if (m.service.date.slice(0, 10) !== day.date || (!m.jobs.length && !m.away)) continue;
 		const row = stored.find((c) => c.serviceId === m.service.id);
 		const counts = !m.away && isConfirmed(m.service, rota, row);
