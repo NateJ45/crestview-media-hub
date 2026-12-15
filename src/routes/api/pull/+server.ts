@@ -25,6 +25,7 @@ import { runSundayMail } from '#lib/server/sunday-mail.js';
 import { runLaterMail } from '#lib/server/later-mail.js';
 import { runPlacesMail } from '#lib/server/places-mail.js';
 import { runRoundupMail } from '#lib/server/roundup-mail.js';
+import { runOrderMail } from '#lib/server/order-mail.js';
 import { runSendNow } from '#lib/server/email-send-now.js';
 import { runWeekMail } from '#lib/server/week-mail.js';
 import { runCascades } from '#lib/server/cover-cascade.js';
@@ -110,6 +111,9 @@ export const POST: RequestHandler = async ({ request }) => {
 		// The Wednesday, special-service and standby emails (their switches on only).
 		waitUntil(runWeekMail(env.DB, env));
 		waitUntil(runRoundupMail(env.DB, env));
+		// The order of service: only what a worship leader's press of Send stored (order-sends.ts);
+		// nothing here starts a send. No sender or MAIL_ORDER off: the press waits. Never throws.
+		waitUntil(runOrderMail(env.DB, env));
 		waitUntil(runPlacesMail(env.DB, env));
 		waitUntil(runLaterMail(env.DB, env));
 		waitUntil(runSendNow(env.DB, env));

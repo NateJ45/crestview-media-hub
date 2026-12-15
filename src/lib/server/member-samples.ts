@@ -7,6 +7,8 @@ import { fineprint, type MailBlock } from './email-kit.js';
 import type { Mail } from './mail.js';
 import * as b from './member-blocks.js';
 import { memberEmail } from './sunday-mail.js';
+import { orderBlocks } from './order-mail.js';
+import type { ServiceItem } from '#lib/service-order.js';
 import type { MyJob } from './team-sundays.js';
 
 const JOB: MyJob = {
@@ -44,6 +46,42 @@ const EVENT = {
 	title: 'Spring concert',
 	place: 'Main Sanctuary'
 };
+
+/** A made-up order for the sample: placeholder names only. */
+const orderItem = (
+	id: string,
+	section: string,
+	title: string,
+	kind: ServiceItem['kind'],
+	who: string,
+	length: number,
+	extra: Partial<ServiceItem> = {}
+): ServiceItem => ({
+	id,
+	section,
+	title,
+	kind,
+	who,
+	length,
+	notes: {},
+	cues: {},
+	songId: null,
+	songKey: '',
+	setlistId: null,
+	...extra
+});
+const ORDER_ITEMS: ServiceItem[] = [
+	orderItem('i1', 'Gathering', 'Welcome', 'word', 'Pat', 120),
+	orderItem('i2', 'Gathering', 'Song one', 'song', 'Jordan', 270, { songKey: 'G' }),
+	orderItem('i3', 'Word', 'Reading', 'read', 'Sam', 180, {
+		notes: { av: 'Reading on the screens' }
+	}),
+	orderItem('i4', 'Word', 'Sermon', 'talk', 'Pat', 1500),
+	orderItem('i5', 'Sending', 'Song two', 'song', 'Jordan', 240, {
+		songKey: 'D',
+		notes: { worship: 'Last chorus twice' }
+	})
+];
 
 type Sample = [
 	what: string,
@@ -136,6 +174,20 @@ export const MEMBER_SAMPLES = {
 				body: b.newsBodyBlocks(
 					'The new packs are charged and labelled.\n\nBefore Sunday:\n\n- Try yours at rehearsal\n- Say how it sounds'
 				)
+			})
+	],
+	order: [
+		'Order of service, sent by a worship leader',
+		'Order of service',
+		'Order of service: Contemporary, March 7',
+		'The order for Contemporary, March 7, 11:00 am.',
+		(origin) =>
+			orderBlocks({
+				about: { title: 'Contemporary', date: DATE, time: '11:00 am' },
+				items: ORDER_ITEMS,
+				note: 'Two new songs this week. Thanks for being there.',
+				senderFirst: 'Pat',
+				printHref: `${origin}/go/order/sample`
 			})
 	],
 	academy: [

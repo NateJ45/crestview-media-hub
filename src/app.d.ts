@@ -93,6 +93,8 @@ declare global {
 			MAIL_WEEK?: string;
 			MAIL_SPECIAL?: string;
 			MAIL_NEWS?: string;
+			/** The order of service email: on with a sender unless exactly "off" (order-mail.ts). */
+			MAIL_ORDER?: string;
 			MAIL_ACADEMY?: string;
 			MAIL_MEETINGS?: string;
 			MAIL_DIGEST?: string;

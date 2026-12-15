@@ -8,8 +8,8 @@
 	//
 	// It saves as you go, one call at a time, with "Saved" in words. Every save names the version
 	// it was loaded at: a stale one changes nothing, says who changed it, and keeps these words
-	// until the person chooses. A working copy is a private draft until "Show on the page"; "Send"
-	// is not here yet and nothing here emails anyone.
+	// until the person chooses. A working copy is a private draft until "Show on the page". "Send"
+	// (SendOrder, slice 9) only opens a review; a leader's press there is the only way an email goes.
 	import { tick, untrack } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { deserialize } from '$app/forms';
@@ -41,6 +41,8 @@
 	} from '#lib/service-order-edit.js';
 	import OrderItemPanel from './OrderItemPanel.svelte';
 	import StartOrder from './StartOrder.svelte';
+	import SendOrder from './SendOrder.svelte';
+	import { orderSig } from '#lib/order-send.js';
 
 	let { service, data, date }: { service: EditorService; data: OrderEditorData; date: string } =
 		$props();
@@ -414,6 +416,14 @@
 						? 'Not saved'
 						: ''
 	);
+	/** The order on screen differs from what was last sent ("Send an update" only then). */
+	const sentChanged = $derived(!!service.send && orderSig(items) !== service.send.sig);
+	/** Send is the region's one solid button while it is offered. */
+	const sendOffered = $derived(
+		!service.send ||
+			service.send.state === 'stopped' ||
+			(sentChanged && service.send.state === 'sent')
+	);
 	const shareWords = $derived(
 		!sharedAt
 			? 'Draft: only leaders can see it.'
@@ -441,6 +451,7 @@
 				{#if !sharedAt || changed}
 					<Button
 						icon="eye"
+						variant={sendOffered ? 'secondary' : 'primary'}
 						busy={busy === 'share'}
 						busyLabel="Showing"
 						disabled={!live.length}
@@ -449,6 +460,14 @@
 						{sharedAt ? 'Show the changes' : 'Show on the page'}
 					</Button>
 				{/if}
+				<SendOrder
+					{service}
+					{date}
+					mail={data.mail}
+					hasItems={live.length > 0}
+					changed={sentChanged}
+					{flush}
+				/>
 				<Menu
 					icon="more"
 					label="More for this order"
@@ -681,7 +700,9 @@
 	}
 	.acts {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
+		justify-content: flex-end;
 		gap: var(--s-2);
 	}
 	.err {

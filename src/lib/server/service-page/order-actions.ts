@@ -2,7 +2,8 @@
 // the working copy, show it on the page or take it off, start again, and put a song on the band's
 // setlist. Every one asks `worship.manage` on the server; the setlist also asks `band.manage`.
 // Each write goes through the one writer (`service-orders.ts`, guarded by `version`) or, for the
-// setlist, `saveSetlistRow`. Nothing here sends anything: "Send" is slice 9.
+// setlist, `saveSetlistRow`. The send (slice 9) is `order-send-actions.ts`: a press of Send only
+// stores a row for the pull, behind a review that shows who will get it.
 //
 // The logic is `applyOrderAction` (pure of the request, so the specs call it directly); the route
 // spreads `orderActions` beside the other parts' actions.
@@ -26,6 +27,12 @@ import {
 	type OrderWrite
 } from '../service-orders.js';
 import { bandFor, dateSources, startOptions, targetsOf, type OrderTarget } from './order-editor.js';
+import {
+	applySendAction,
+	sendInputOf,
+	type SendEnv,
+	type SendInput
+} from './order-send-actions.js';
 
 export type OrderActionInput =
 	| { kind: 'start'; date: string; serviceId: string; service: string; source: StartSource }
@@ -245,7 +252,32 @@ function action(kind: OrderActionInput['kind']): Actions[string] {
 	};
 }
 
+function sendAction(kind: SendInput['kind']): Actions[string] {
+	return async ({ request, locals, url }) => {
+		const w = requireCan(locals, 'worship.manage', url);
+		const by = w.rota || w.user.name || 'Leader';
+		const out = await applySendAction(
+			env.DB,
+			env as unknown as SendEnv,
+			locals.roles,
+			by,
+			sendInputOf(kind, await request.formData())
+		);
+		if (out.ok) {
+			const { ok: _ok, ...rest } = out;
+			return rest;
+		}
+		if (out.status === 404) error(404, 'Not found');
+		const { ok: _ok, status, ...rest } = out;
+		return fail(status, rest);
+	};
+}
+
 export const orderActions: Actions = {
+	orderReview: sendAction('review'),
+	orderSend: sendAction('send'),
+	orderSendCancel: sendAction('cancel'),
+	orderPerson: sendAction('person'),
 	orderStart: action('start'),
 	orderSave: action('save'),
 	orderShare: action('share'),

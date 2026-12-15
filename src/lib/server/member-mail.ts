@@ -107,9 +107,13 @@ export async function startRun(
 	return { db, env, now, origin, deps, people, controls };
 }
 
-/** The addresses for one person: their own, else the Roster's guardian; a linked guardian too. */
+/**
+ * The addresses for one person: their own, else the Roster's guardian; a linked guardian too. The one
+ * answer to who actually gets a person's copy: the order review asks it too (order-recipients.ts), so
+ * the list a leader sees is the list that is emailed. `child` marks a copy that goes to a guardian.
+ */
 export async function recipientsFor(
-	run: Run,
+	run: Pick<Run, 'db' | 'people'>,
 	rota: string,
 	guardian?: 'copy' | 'instead'
 ): Promise<{ to: string; child?: string }[]> {

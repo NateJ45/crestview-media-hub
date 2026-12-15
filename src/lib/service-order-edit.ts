@@ -4,6 +4,7 @@
 // still only the one-line fields of #lib/service-order.ts.
 import { newOrderItemId } from './order-doc.js';
 import { SERVICE_ORDER_LIMITS, type OrderSource, type ServiceItem } from './service-order.js';
+import type { EditorSend, OrderMail } from './order-send.js';
 
 /** Where "Plan this order" can start from: the four sources, and empty. */
 export type StartSource = OrderSource | 'blank';
@@ -58,6 +59,8 @@ export interface EditorService {
 	/** Null until someone presses "Plan this order". */
 	order: EditorOrder | null;
 	starts: StartChoice[];
+	/** The latest send that was not cancelled (slice 9), or null. */
+	send: EditorSend | null;
 }
 
 /** The editor's part of the Order tab: only for `worship.manage`, and never on a past date. */
@@ -69,6 +72,8 @@ export interface OrderEditorData {
 	people: string[];
 	/** May put a song on the band's setlist (`band.manage`). */
 	setlistEdit: boolean;
+	/** Email for the order: on (a sender, MAIL_ORDER "on", the leaders' switch), why not, and test mode. */
+	mail: OrderMail;
 }
 
 export const editorKey = (serviceId: string, service: string) => `${serviceId}|${service}`;

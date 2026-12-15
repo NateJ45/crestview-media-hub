@@ -615,7 +615,7 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. **Old 
 - `service_orders` has one writer, `src/lib/server/service-orders.ts`: never `UPDATE` it anywhere else, every write is guarded by `version`, rows are archived never deleted, audit carries ids only. Readers ask only for `shared_items`: a working copy or unshared copy must never reach a reader that is not an editor, and an order a leader has not shared changes nothing for anyone.
 - Precedence is decided in `loadOrder` alone: shared hub order, Planning Center plan, file, usual order. A file that arrives after an order was shared never replaces it and is never merged by itself. The file stays on the page.
 - Never lyrics: no field holds a verse, every field is one line with a limit (`service-order.ts`), and a new field needs the same. A song's key follows `band_setlist` while the row is on the setlist; nothing writes the setlist from an order (`saveSetlistRow` stays its only writer).
-- Booth cues in a hub order are cut by `trimOrder` like the other orders'. Nothing in the data layer sends mail; the send is slice 9.
+- Booth cues in a hub order are cut by `trimOrder` like the other orders'. Nothing in the data layer sends mail; only the send (slice 9) does.
 
 #### The order editor (slice 8)
 
@@ -623,8 +623,18 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. **Old 
 - Every move has a button: the row menu and the panel have Move up and Move down, and Alt with the arrows moves the focused row. If drag is ever added it is extra, never the only way.
 - A save always names the `version` it was loaded at. A stale save keeps the person's words on screen until they choose; never overwrite theirs by itself.
 - "Start" builds its items on the server from the chosen source; never accept a list from the page to start from.
-- Nothing is created by opening the page, nothing is deleted (remove marks, "Start again" archives), and nothing here sends mail: "Send" is slice 9.
+- Nothing is created by opening the page, nothing is deleted (remove marks, "Start again" archives), and nothing in the editor sends mail: "Send" (slice 9) is its own press behind a review.
 - A song goes on the band's setlist only with `band.manage`, only through `saveSetlistRow`. `songId` is the `songs` table's text id.
+
+#### The send (slice 9)
+
+- An order email goes out only because a leader with `worship.manage` pressed Send in the review sheet and confirmed it there. Never on save, share, start, a schedule, a pull or any other job: the press writes a `service_order_sends` row and the 5-minute pull (`runOrderMail`) only delivers rows a press wrote; it never makes one. Never add a second way to create that row (`recordOrderSend` in `order-sends.ts` is its only writer).
+- The review shows exactly who gets it (a count and the names by group) and the email as it will look, and the server refuses a send whose count is not what the leader saw. A second press for the same version is refused (unique index), and an unchanged order cannot be sent again: "Send an update" appears only after the order changed. Cancel works until the pull starts it.
+- Who receives it is data, never code: the service's people, the pastors, the band and AV leaders, and `service_order_people` (always or never, set by a leader in the review). No name or address in code, fixtures or migrations. Addresses never reach the page; a person switched off for one send, or marked never, gets nothing.
+- Every email goes through `sendToMember` (setting `order`, the person's own Off, a guardian instead of a child, the once-only claim), so test mode (`MAIL_TEST_TO`) sends every one to the test address only, and the review says so plainly. Off until switched on: `MAIL_ORDER` exactly `on` AND the leaders' switch on (no stored row reads as off for this email). Otherwise the review says which is missing and has no Send button, and the server refuses and stores nothing.
+- Fail closed: the pull stops for good, and never sends later, a press written while a switch was off, one with a switch off now, a test press once test mode is gone, one for a passed service, and one not picked up within 30 minutes or pressed on an order version that is no longer the shared one. The editor shows "Not sent" and why; the leader presses again. Never add a path that keeps a press waiting for a switch.
+- Who gets a child's copy is answered by `recipientsFor` alone, for the review and the delivery both, and the review says "Goes to their parent or guardian" when that is where it goes. Never an address on the page.
+- Never lyrics and never booth cues in the email or the print sheet: titles, keys, who, length and the team notes only. The print link (`/go/order/<token>`) is signed, read only and lasts 14 days after the service.
 
 ### Times
 
