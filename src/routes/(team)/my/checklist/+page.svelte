@@ -19,7 +19,6 @@
 		Card,
 		Chip,
 		ChipRow,
-		ConfirmSheet,
 		EmptyState,
 		ListRow,
 		PageHeader,
@@ -168,8 +167,6 @@
 	);
 	const job = $derived(c.card?.jobs[0]);
 
-	let confirmClear = $state(false);
-	let clearFrom = $state<HTMLElement | null>(null);
 	const ticked = $derived(lists.reduce((n, l) => n + l.steps.filter((s) => s.done).length, 0));
 
 	function clearAll() {
@@ -177,9 +174,8 @@
 		const id = c.card.id;
 		const keys = lists.flatMap((l) => l.steps.filter((s) => s.done).map((s) => s.key));
 		for (const k of keys) change(id, k, false);
-		confirmClear = false;
 		toast.show({
-			message: 'Ticks cleared',
+			message: `${keys.length} ${keys.length === 1 ? 'tick' : 'ticks'} cleared`,
 			undo: () => {
 				for (const k of keys) change(id, k, true);
 			}
@@ -412,15 +408,9 @@
 				</Card>
 
 				<div>
-					<Button
-						variant="quiet"
-						onclick={(e) => {
-							clearFrom = e.currentTarget as HTMLElement;
-							confirmClear = true;
-						}}
-						disabled={!done}
-					>
-						Start again: clear all ticks
+					<Button variant="quiet" onclick={clearAll} disabled={!done}>
+						Clear {ticked}
+						{ticked === 1 ? 'tick' : 'ticks'}
 					</Button>
 				</div>
 			</div>
@@ -452,16 +442,6 @@
 			/>
 		{/snippet}
 	</ActionBar>
-
-	<ConfirmSheet
-		bind:open={confirmClear}
-		from={clearFrom}
-		title="Clear all {ticked} {ticked === 1 ? 'tick' : 'ticks'}?"
-		body="You can tick them again any time."
-		confirmLabel="Clear the ticks"
-		cancelLabel="Keep them"
-		onconfirm={clearAll}
-	/>
 {/if}
 
 <style>
