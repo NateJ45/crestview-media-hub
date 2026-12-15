@@ -273,6 +273,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'feedback.triage': { area: 'People and privacy', words: 'Read and sort feedback' },
 	'roles.manage': { area: 'People and privacy', words: 'Give roles and set teams' },
 	'teams.lead': { area: 'People and privacy', words: 'Add and remove members of their own team' },
+	'teams.manage': { area: 'The hub itself', words: 'Add, rename, retire and bring back a team' },
 
 	'push.manage': { area: 'The hub itself', words: 'Switch phone notifications on or off' },
 	'search.manage': { area: 'The hub itself', words: 'Manage search and reindex' },
@@ -468,7 +469,8 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	'tours.use': { sees: ['tours and tips'], group: 'team', quiet: true },
 	'tours.counts': { sees: ['tour counts'], group: 'insights' },
 	'roles.manage': { sees: ['giving roles'], group: 'people' },
-	'teams.lead': { sees: ['adding members to their own team'], group: 'people' }
+	'teams.lead': { sees: ['adding members to their own team'], group: 'people' },
+	'teams.manage': { sees: ['adding and retiring teams'], group: 'people' }
 };
 
 export interface CapabilityExtra {

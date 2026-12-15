@@ -497,6 +497,14 @@ export const adminPages: AdminPage[] = [
 		note: "A clip needs the preacher's OK before its post can be ready."
 	},
 	{
+		href: '/admin/content/teams',
+		cap: 'teams.manage',
+		icon: 'list',
+		label: 'Teams',
+		title: 'Teams',
+		lede: 'Add a team, rename it, retire it or bring it back. People and leaders are added in Roles.'
+	},
+	{
 		href: '/admin/content/settings',
 		cap: 'settings.edit',
 		icon: 'list',
@@ -903,6 +911,7 @@ const MOVED_TO_ROTA = ['/admin/schedule', '/admin/creative/schedule'];
 
 const CONTENT_PAGES = [
 	'/admin/content/settings',
+	'/admin/content/teams',
 	'/admin/content/links',
 	'/admin/content/terms',
 	'/admin/content/verses',

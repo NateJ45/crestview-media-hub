@@ -13,7 +13,13 @@ import type { ChatFileView } from '#lib/chat-attach.js';
 import type { CardView, PollView } from '#lib/chat-poll.js';
 import type { PreviewView } from '#lib/chat-preview.js';
 import { mayEditEvent, readableTeams, onTeams } from '#lib/events.js';
-import { DEFAULT_TEAM_LABELS, knownTeamIds, TEAM_LABELS, type TeamId } from '#lib/teams.js';
+import {
+	activeTeamIds,
+	DEFAULT_TEAM_LABELS,
+	knownTeamIds,
+	TEAM_LABELS,
+	type TeamId
+} from '#lib/teams.js';
 import { onTeamNames, teamNameIn } from '#lib/team-names.js';
 import { formatSpans, type RefView } from './chat-prefs.js';
 
@@ -116,12 +122,18 @@ export const SHELVED_ROOMS: readonly AutoRoom[] = ['sunday', 'event', 'made'];
 export const NO_SHELF: readonly AutoRoom[] = [];
 
 /** The teams that get a room of their own, in sidebar order. Youth only while its setting is on. */
-export const ROOM_TEAMS = [
-	'av',
-	'creative',
-	'worship',
-	'youth'
-] as const satisfies readonly TeamId[];
+// The list is live (slice 8): the four built-in teams, then any team made later that is not
+// retired, in table order. It is changed in place so every importer sees the same array.
+export const ROOM_TEAMS: TeamId[] = ['av', 'creative', 'worship', 'youth'];
+onTeamNames(() => {
+	const built = ['av', 'creative', 'worship', 'youth'];
+	ROOM_TEAMS.splice(
+		0,
+		ROOM_TEAMS.length,
+		...built,
+		...activeTeamIds().filter((t) => !built.includes(t))
+	);
+});
 export const teamRoomId = (team: TeamId) => `team:${team}`;
 export const LEADERS_ROOM = 'leaders';
 /**
