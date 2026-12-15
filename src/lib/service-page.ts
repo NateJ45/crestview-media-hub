@@ -16,7 +16,7 @@ export const SERVICE_TABS = [
 	{ id: 'people', label: 'People' },
 	{ id: 'order', label: 'Order' },
 	{ id: 'times', label: 'Times' },
-	{ id: 'files', label: 'Notes and files' }
+	{ id: 'files', label: 'Files' }
 ] as const;
 export type ServiceTab = (typeof SERVICE_TABS)[number]['id'];
 export const SERVICE_TAB_IDS: readonly ServiceTab[] = SERVICE_TABS.map((t) => t.id);

@@ -432,6 +432,12 @@
 			min-height: var(--tap);
 		}
 	}
+	/* A phone: tighter tabs so four short ones fit at 320px without a scroll. */
+	@media (max-width: 479.98px) {
+		.tab {
+			padding: 0 var(--s-3);
+		}
+	}
 	@media (hover: hover) {
 		.tab:hover:not(.on) {
 			color: var(--ink);
