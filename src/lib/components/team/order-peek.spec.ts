@@ -9,7 +9,7 @@ vi.mock('$app/state', async () => {
 	const { HUB_SETTINGS_DEFAULTS } = await import('#lib/hub-settings.js');
 	return {
 		page: {
-			url: new URL('https://hub.example/my/this-sunday/order'),
+			url: new URL('https://hub.example/my/schedule/next?tab=order'),
 			data: { settings: HUB_SETTINGS_DEFAULTS, myRoles: ['volunteer'] }
 		}
 	};
@@ -47,7 +47,7 @@ const data = {
 
 describe('order sheet job picker', () => {
 	const { body } = render(OrderSheet, {
-		props: { data, back: { href: '/my/this-sunday', label: 'This Sunday' } } as never
+		props: { data, back: { href: '/my/schedule/next', label: 'This Sunday' } } as never
 	});
 
 	it('drops "(your job)" for avatars of who is on each job', () => {

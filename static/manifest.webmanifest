@@ -42,8 +42,8 @@
 			]
 		},
 		{
-			"name": "This Sunday",
-			"url": "/my/this-sunday",
+			"name": "Schedule",
+			"url": "/my/schedule/next",
 			"icons": [
 				{
 					"src": "/icons/shortcut-this-sunday.png",
@@ -55,7 +55,7 @@
 		{
 			"name": "Order of service",
 			"short_name": "The order",
-			"url": "/my/this-sunday/order",
+			"url": "/my/schedule/next?tab=order",
 			"icons": [
 				{
 					"src": "/icons/shortcut-order.png",

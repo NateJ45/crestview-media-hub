@@ -616,7 +616,7 @@ const actionsSource: SearchSource = {
 				{
 					kind: 'action',
 					key: 'action:this-sunday',
-					href: '/my/this-sunday',
+					href: '/my/schedule/next',
 					title: 'See who is on this Sunday',
 					where: shortDay(sunday),
 					text: '',

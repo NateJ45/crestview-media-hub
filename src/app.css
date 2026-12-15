@@ -444,7 +444,7 @@
 	--svcT: #032868;
 	--svcTbg: #e6ecf6;
 
-	/* Order of service label bars (the usual order, /my/this-sunday/order): what kind of
+	/* Order of service label bars (the usual order, /my/schedule/next?tab=order): what kind of
 	   item a tile is, like a ProPresenter group colour. Kept apart from the job and status
 	   hues and always written as a word on the bar (--kink on each is 6:1 or better). */
 	--k-song: #2f4fd0;

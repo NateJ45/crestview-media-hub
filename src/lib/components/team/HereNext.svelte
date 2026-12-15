@@ -17,7 +17,7 @@
 			meta="{ready.checklistDone} of {ready.checklistSteps} steps ticked"
 		/>
 	{/if}
-	<ListRow title="This Sunday" href="/my/this-sunday" size="dense" sem="this-sunday" />
+	<ListRow title="This Sunday" href="/my/schedule/next" size="dense" sem="this-sunday" />
 </ul>
 
 <style>

@@ -107,7 +107,7 @@ describe('the three areas', () => {
 	it('groups the sidebar into Schedule, Academy and Team', () => {
 		expect(area('schedule')).toEqual([
 			'/my',
-			'/my/this-sunday',
+			'/my/schedule/next',
 			'/my/rota',
 			'/my/events',
 			'/my/for-you'
@@ -141,7 +141,7 @@ describe('the three areas', () => {
 	});
 
 	it('keeps three places in each phone bar', () => {
-		expect(bar(teamWorkspace)).toEqual(['/my', '/my/this-sunday', '/my/learn']);
+		expect(bar(teamWorkspace)).toEqual(['/my', '/my/schedule/next', '/my/learn']);
 		expect(bar(worshipWorkspace)).toEqual(['/worship-team', '/worship-team/band', '/my/learn']);
 	});
 
@@ -175,8 +175,8 @@ describe('the three areas', () => {
 			teamWorkspace.filter((i) => workspaceCurrent(path, i.href)).map((i) => i.href);
 		for (const p of ['/my', '/my/cant-make-it', '/my/check-in', '/my/calendar'])
 			expect(lit(p), p).toEqual(['/my']);
-		for (const p of ['/my/this-sunday', '/my/this-sunday/order', '/my/checklist'])
-			expect(lit(p), p).toEqual(['/my/this-sunday']);
+		for (const p of ['/my/schedule/next', '/my/schedule/next?tab=order', '/my/checklist'])
+			expect(lit(p), p).toEqual(['/my/schedule/next']);
 		for (const p of [
 			'/my/learn',
 			'/my/learn/library',

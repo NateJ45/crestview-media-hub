@@ -217,7 +217,7 @@
 			: "Your job's steps for Sunday show here when you're on the rota."}
 		back={{
 			// The checklist's own day: a later Sunday goes back to that day's team.
-			href: c.card ? `/my/this-sunday?date=${c.card.date.slice(0, 10)}` : '/my/this-sunday',
+			href: c.card ? `/my/schedule/${c.card.date.slice(0, 10)}` : '/my/schedule/next',
 			label: 'This Sunday'
 		}}
 		status={c.card

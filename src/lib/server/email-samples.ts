@@ -206,8 +206,8 @@ function drawSample(
 	const links = {
 		confirm: `${origin}/my`,
 		cant: `${origin}/my`,
-		checklist: `${origin}/my/this-sunday`,
-		sunday: `${origin}/my/this-sunday`
+		checklist: `${origin}/my/schedule/next`,
+		sunday: `${origin}/my/schedule/next`
 	};
 	const asMail = (p: { subject: string; html: string; text: string }, tag: string): Mail => ({
 		to,

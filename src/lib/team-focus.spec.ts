@@ -127,7 +127,7 @@ describe('focusNav with focus off (today exactly)', () => {
 	it('keeps the three places of the team phone bar as before', () => {
 		expect(hrefs(focusNav({ roles: av, focusOn: false }).bar)).toEqual([
 			'/my',
-			'/my/this-sunday',
+			'/my/schedule/next',
 			'/my/learn'
 		]);
 	});
@@ -140,11 +140,11 @@ describe('focusNav with focus on', () => {
 	it('AV-only: same phone bar; Social and Shoots are not theirs at all (step 7); This Sunday and Gear stay', () => {
 		const n = on(av);
 		expect(n.focused).toBe(true);
-		expect(hrefs(n.bar)).toEqual(['/my', '/my/this-sunday', '/my/learn']);
+		expect(hrefs(n.bar)).toEqual(['/my', '/my/schedule/next', '/my/learn']);
 		expect(hrefs(n.other)).toEqual([]);
 		expect(everything(n)).not.toContain('/my/social');
 		expect(everything(n)).not.toContain('/my/shoots');
-		expect(sidebar(n)).toContain('/my/this-sunday');
+		expect(sidebar(n)).toContain('/my/schedule/next');
 		expect(sidebar(n)).toContain('/my/gear');
 		expect(sidebar(n)).not.toContain('/my/social');
 		expect(sidebar(n)).not.toContain('/my/shoots');
@@ -185,7 +185,7 @@ describe('focusNav with focus on', () => {
 	it('AV plus Creative: the AV Team workspace first, Creative places a switch away', () => {
 		const n = on(avCreative, { creativeSundays: true });
 		expect(n.team).toBe('av');
-		expect(hrefs(n.bar)).toEqual(['/my', '/my/this-sunday', '/my/learn']);
+		expect(hrefs(n.bar)).toEqual(['/my', '/my/schedule/next', '/my/learn']);
 		expect(sidebar(n)).not.toContain('/my/shoots');
 		expect(n.lead).toBe(0);
 		expect(n.other).toEqual([]);
@@ -272,11 +272,11 @@ describe('focusNav with focus on', () => {
 		}
 	});
 
-	it('/my/this-sunday, /my/gear and /my/help never leave the sidebar for anyone on AV', () => {
+	it('/my/schedule/next, /my/gear and /my/help never leave the sidebar for anyone on AV', () => {
 		for (const r of [av, avCreative]) {
 			const n = on(r, { creativeSundays: true });
 			expect(sidebar(n)).toEqual(
-				expect.arrayContaining(['/my/this-sunday', '/my/gear', '/my/help'])
+				expect.arrayContaining(['/my/schedule/next', '/my/gear', '/my/help'])
 			);
 		}
 		// The help door is pinned to the foot for every team, never folded under "Other teams".
@@ -426,7 +426,7 @@ describe('team workspaces (AV Team and Creative in the switcher)', () => {
 			team: 'creative'
 		});
 		// This Sunday is in both: the booth's page, or the Creative Sunday brief.
-		expect(sidebar(c)).toContain('/my/this-sunday');
+		expect(sidebar(c)).toContain('/my/schedule/next');
 		for (const h of ['/my/gear']) {
 			expect(sidebar(a)).toContain(h);
 			expect(sidebar(c)).not.toContain(h);
@@ -461,8 +461,8 @@ describe('team workspaces (AV Team and Creative in the switcher)', () => {
 		const both = workspaceTeams(avCreative);
 		expect(currentTeam('/my/social/formats', both, 'av')).toBe('creative');
 		expect(currentTeam('/my/gear', both, 'creative')).toBe('av');
-		expect(currentTeam('/my/this-sunday', both, 'creative')).toBe('creative');
-		expect(currentTeam('/my/this-sunday', both, null)).toBe('av');
+		expect(currentTeam('/my/schedule/next', both, 'creative')).toBe('creative');
+		expect(currentTeam('/my/schedule/next', both, null)).toBe('av');
 		expect(currentTeam('/my/learn', both, 'creative')).toBe('creative');
 		expect(currentTeam('/my', both, 'creative')).toBe('creative');
 		expect(currentTeam('/my/news', both, null)).toBe('av');

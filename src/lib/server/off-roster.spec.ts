@@ -330,8 +330,7 @@ describe('what stays shut off the rota', () => {
 				// The full rota only for a leader who plans it (the Creative leader, below).
 				...(roles.includes('creative:lead') ? [] : ['/my/rota']),
 				'/my/gear',
-				'/my/availability',
-				'/my/this-sunday'
+				'/my/availability'
 			])
 				expect(guestMayOpen(p, roles, false), `${label} ${p}`).toBe(false);
 		}

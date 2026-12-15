@@ -193,12 +193,12 @@ export const teamWorkspace: readonly NavItem[] = [
 		teams: ['av', 'creative']
 	},
 	{
-		href: '/my/this-sunday',
-		label: 'This Sunday',
+		href: '/my/schedule/next',
+		label: 'Schedule',
 		icon: 'team',
 		section: 'schedule',
 		bar: true,
-		also: ['/my/checklist', '/my/captions', '/my/next-sunday'],
+		also: ['/my/checklist', '/my/captions', '/my/next-sunday', '/my/schedule'],
 		// The booth's boards (live.follow), or the Creative Sunday brief (shoots.read).
 		anyCap: ['live.follow', 'shoots.read'],
 		teams: ['av', 'creative']
@@ -210,8 +210,6 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'list',
 		section: 'schedule',
 		bar: false,
-		// Many weeks (slice 10 of the service page plan) is the same page at its new address.
-		also: ['/my/schedule'],
 		cap: 'team.enter',
 		teams: ['av', 'creative']
 	},
@@ -850,7 +848,7 @@ export function hasAcademy(roles: readonly AnyRole[] | undefined): boolean {
  */
 export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my': 'When you are on, and your answer',
-	'/my/this-sunday': 'Who is on, the order and the checklist',
+	'/my/schedule/next': 'Each service: who is on, the order and times',
 	'/my/rota': "Everyone's Sundays, week by week",
 	'/my/insights': "Your Sundays and the team's year in numbers",
 	'/my/events': 'Services and events off the Sunday rota',

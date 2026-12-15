@@ -45,7 +45,7 @@
 			</p>
 			{#if orderIn}
 				<div class="acts">
-					<Button variant="quiet" href="/my/this-sunday/order" iconEnd="arrow-right">
+					<Button variant="quiet" href="/my/schedule/next?tab=order" iconEnd="arrow-right">
 						Read the order
 					</Button>
 				</div>
@@ -78,7 +78,7 @@
 				<span>It's today. This Sunday has the whole team and the order of the service.</span>
 			</p>
 			<div class="acts">
-				<Button variant="secondary" href="/my/this-sunday" iconEnd="arrow-right">
+				<Button variant="secondary" href="/my/schedule/next" iconEnd="arrow-right">
 					Open This Sunday
 				</Button>
 			</div>

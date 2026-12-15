@@ -57,8 +57,8 @@ describe('the manifest and the offline page', () => {
 		expect(manifest.short_name.length).toBeLessThanOrEqual(12);
 		expect(manifest.shortcuts.map((s: { url: string }) => s.url)).toEqual([
 			'/my',
-			'/my/this-sunday',
-			'/my/this-sunday/order'
+			'/my/schedule/next',
+			'/my/schedule/next?tab=order'
 		]);
 		const sizes = manifest.icons.map(
 			(i: { sizes: string; purpose: string }) => `${i.sizes} ${i.purpose}`

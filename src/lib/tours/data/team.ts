@@ -43,9 +43,9 @@ export const teamTours: Tour[] = [
 		id: 'this-sunday',
 		version: 2,
 		kind: 'page',
-		name: 'This Sunday',
+		name: 'The live page',
 		cap: 'team.enter',
-		routes: ['/my/this-sunday'],
+		routes: ['/my/schedule/[date]/live'],
 		steps: [
 			{
 				target: 'station-board',
@@ -85,7 +85,7 @@ export const teamTours: Tour[] = [
 		kind: 'page',
 		name: 'Order of service',
 		cap: 'worship.read',
-		routes: ['/my/this-sunday/order', '/worship-team/order'],
+		routes: ['/my/schedule/[date]', '/worship-team/order'],
 		steps: [
 			{
 				target: 'cue-grid',
@@ -127,7 +127,7 @@ export const teamTours: Tour[] = [
 		kind: 'page',
 		name: 'Calling a service',
 		cap: 'live.call',
-		routes: ['/my/this-sunday', '/my/this-sunday/order'],
+		routes: ['/my/schedule/[date]/live'],
 		needs: 'call-start',
 		steps: [
 			{

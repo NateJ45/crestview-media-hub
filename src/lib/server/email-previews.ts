@@ -227,7 +227,7 @@ export function buildWednesday(i: WednesdayInput): EmailPreview {
 						icon: 'list',
 						label: 'Order of service',
 						hint: "This Sunday's running order",
-						href: hub(i.origin, '/my/this-sunday/order')
+						href: hub(i.origin, '/my/schedule/next?tab=order')
 					},
 					{
 						icon: 'team',
@@ -308,13 +308,13 @@ export function buildFriday(i: FridayInput): EmailPreview | null {
 						icon: 'list',
 						label: 'Order of service',
 						hint: 'Every item and its cue',
-						href: hub(i.origin, '/my/this-sunday/order')
+						href: hub(i.origin, '/my/schedule/next?tab=order')
 					},
 					{
 						icon: 'calendar',
 						label: 'This Sunday',
 						hint: "Who's on with you",
-						href: hub(i.origin, '/my/this-sunday')
+						href: hub(i.origin, '/my/schedule/next')
 					},
 					{
 						icon: 'book',

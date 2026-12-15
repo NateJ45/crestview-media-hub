@@ -24,7 +24,14 @@
 </svelte:head>
 
 <div class="page-wrap">
-	<ServiceHeader header={data.header} back={data.back} {tabList} {tab} yours={data.yours} />
+	<ServiceHeader
+		header={data.header}
+		back={data.back}
+		{tabList}
+		{tab}
+		live={data.live}
+		yours={data.yours}
+	/>
 
 	{#if tab === 'people' && data.people}
 		<PeopleTab people={data.people} empty={data.empty} lead={data.lead} date={data.date} />

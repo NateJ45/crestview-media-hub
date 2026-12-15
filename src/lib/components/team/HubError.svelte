@@ -19,7 +19,7 @@
 		onRota
 			? [
 					{ title: 'My Sundays', meta: 'Your jobs and checklist', href: '/my' },
-					{ title: 'This Sunday', meta: "Who's on and the order", href: '/my/this-sunday' },
+					{ title: 'This Sunday', meta: "Who's on and the order", href: '/my/schedule/next' },
 					{ title: 'Guides', meta: 'How to do each job', href: '/wiki' }
 				]
 			: [

@@ -20,7 +20,7 @@
 			? `The ${serviceName(live.service)} service is being called now.`
 			: `${plural(data.runs.length, 'run')}${waiting ? `, ${waiting} with no report yet` : ', each with its report'}.`}
 	primary={live
-		? { label: 'Open the order', icon: 'arrow-right', href: '/my/this-sunday/order' }
+		? { label: 'Open the order', icon: 'arrow-right', href: '/my/schedule/next?tab=order' }
 		: undefined}
 />
 <LiveRuns runs={data.runs} summary={data.summary} people={data.people} opened={data.opened} />

@@ -48,7 +48,7 @@ describe('buildSearchIndex', () => {
 		const { items } = await index(['volunteer', 'av:member'], 'Pat');
 		const screens = new Map(items.filter((i) => i.kind === 'screen').map((i) => [i.href, i]));
 		expect(screens.get('/my')?.where).toBe('Schedule');
-		expect(screens.get('/my/this-sunday')?.where).toBe('Schedule');
+		expect(screens.get('/my/schedule/next')?.where).toBe('Schedule');
 		expect(screens.get('/my/details')?.where).toBe('Team');
 		expect(screens.get('/my/learn')?.title).toBe('Academy');
 		expect(screens.get('/my/learn/library')?.title).toBe('Library');

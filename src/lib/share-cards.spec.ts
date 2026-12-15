@@ -44,7 +44,7 @@ describe('shareCardFor', () => {
 	it('picks the team places, longest prefix first', () => {
 		expect(keyFor('/my')).toBe('sundays');
 		expect(keyFor('/my/swap')).toBe('sundays');
-		expect(keyFor('/my/this-sunday/order')).toBe('this-sunday');
+		expect(keyFor('/my/schedule/next?tab=order')).toBe('this-sunday');
 		expect(keyFor('/my/checklist')).toBe('this-sunday');
 		expect(keyFor('/my/learn/c/sound/intro')).toBe('academy');
 		expect(keyFor('/wiki/some-guide')).toBe('guides');

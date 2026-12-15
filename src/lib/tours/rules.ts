@@ -13,6 +13,7 @@ export function trimPath(path: string): string {
 }
 
 const FIXED: Record<string, string[]> = {
+	'/my/schedule/[date]': ['/my/schedule/month', '/my/schedule/next'],
 	'/admin/people/[name]': ['/admin/people/roles', '/admin/people/under-18'],
 	'/admin/wiki/[id]': ['/admin/wiki/library'],
 	'/admin/emails/[kind]': ['/admin/emails/history']

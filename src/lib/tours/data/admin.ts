@@ -150,7 +150,7 @@ export const adminTours: Tour[] = [
 			at('list-tools', 'Which files', 'Switch between what is current and what was archived.'),
 			at('data-table', 'One row per file', 'Each has its Sunday, service and kind.', 'top'),
 			at(null, 'Filed wrong?', 'Move it to the right Sunday, or archive it. Nothing is deleted.'),
-			at(null, 'Who sees them', "The team finds this week's files on This Sunday.")
+			at(null, 'Who sees them', "The team finds this week's files on the service page.")
 		]
 	),
 	tour(
@@ -1127,7 +1127,11 @@ export const adminTours: Tour[] = [
 				'Open one for its figures, timeline, faults and show report.',
 				'top'
 			),
-			at(null, 'How to call one', 'On the day, open This Sunday and press "Call the service".'),
+			at(
+				null,
+				'How to call one',
+				'On the day, open the service page and press "Call the service".'
+			),
 			at(null, 'The show report', 'A few optional boxes after End, while it is fresh.'),
 			at(null, 'No names shared', 'The summary others see carries no names.')
 		]

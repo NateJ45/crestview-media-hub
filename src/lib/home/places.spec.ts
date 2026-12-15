@@ -11,7 +11,7 @@ describe('home places', () => {
 	it('lists the menu’s places, never home itself or the foot utilities', () => {
 		const tiles = placesFrom(nav(['volunteer', 'av:member']));
 		const hrefs = tiles.map((t) => t.href);
-		expect(hrefs).toContain('/my/this-sunday');
+		expect(hrefs).toContain('/my/schedule/next');
 		expect(hrefs).toContain('/my/learn');
 		expect(hrefs).not.toContain('/my');
 		expect(hrefs).not.toContain('/my/settings');

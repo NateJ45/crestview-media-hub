@@ -107,8 +107,14 @@ export const HUB_PLACES: readonly HubPlace[] = [
 	},
 	{
 		id: 'this-sunday',
-		words: ['Live Sunday mode', 'Live Sunday', 'This Sunday page', 'This Sunday screen'],
-		path: '/my/this-sunday',
+		words: [
+			'Live Sunday mode',
+			'Live Sunday',
+			'This Sunday page',
+			'This Sunday screen',
+			'the service page'
+		],
+		path: '/my/schedule/next',
 		caps: ['live.follow'],
 		exact: true
 	},

@@ -389,9 +389,11 @@ describe('the team layout allow list for people off the rota', () => {
 		'/my/checklist',
 		'/my/check-in',
 		'/my/rota',
-		'/my/this-sunday',
 		'/my/availability'
 	];
+	// The service page opens to anyone who holds service.read (Creative and Worship guests), and its
+	// `next` address with it; a teen's account holds neither.
+	const SERVICE = ['/my/schedule/next', '/my/schedule/2027-03-07'];
 	// The shared team pages that are not AV kit (flow audit 2026-12-11, package 1).
 	const SHARED = [
 		'/my/settings',
@@ -408,13 +410,13 @@ describe('the team layout allow list for people off the rota', () => {
 	];
 
 	it('a Creative member gets the Academy, For you, the shoot board and the shared team pages', async () => {
-		for (const p of [...ACADEMY, '/my/shoots', ...SHARED])
+		for (const p of [...ACADEMY, '/my/shoots', ...SHARED, ...SERVICE])
 			expect(await open(creativeMember(), p), p).toBe('ok');
 		for (const p of CLOSED) expect(await open(creativeMember(), p), p).toBe('redirect');
 	});
 
 	it('a Creative leader also gets the shoot board and the social desk', async () => {
-		for (const p of [...ACADEMY, '/my/shoots', '/my/social', ...SHARED])
+		for (const p of [...ACADEMY, '/my/shoots', '/my/social', ...SHARED, ...SERVICE])
 			expect(await open(creativeLead(), p), p).toBe('ok');
 		// The full rota opens to plan Creative Sundays (flow audit 2026-12-11: the Schedule desks live there).
 		expect(await open(creativeLead(), '/my/rota')).toBe('ok');
@@ -431,7 +433,8 @@ describe('the team layout allow list for people off the rota', () => {
 		await youthOn();
 		for (const who of [youthMember(), youthLead()]) {
 			for (const p of [...ACADEMY, '/my/social']) expect(await open(who, p), p).toBe('ok');
-			for (const p of [...CLOSED, '/my/shoots']) expect(await open(who, p), p).toBe('redirect');
+			for (const p of [...CLOSED, ...SERVICE, '/my/shoots'])
+				expect(await open(who, p), p).toBe('redirect');
 		}
 	});
 

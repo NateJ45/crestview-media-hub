@@ -97,8 +97,9 @@ const READERS: Record<SampleKind, Reader[]> = {
  */
 const PAGES: Record<string, { cap: Capability | null; or?: Capability; team?: 'creative' }> = {
 	'/my': { cap: null },
-	'/my/this-sunday': { cap: 'live.follow', or: 'shoots.read' },
-	'/my/this-sunday/order': { cap: 'live.follow', or: 'shoots.read' },
+	// The service page of a date, and the redirect that finds today's date (one hop).
+	'/my/schedule/next': { cap: 'service.read' },
+	'/my/schedule/[date]': { cap: 'service.read' },
 	'/my/swap': { cap: 'swaps.use' },
 	'/my/open-jobs': { cap: null },
 	'/my/story': { cap: null },
@@ -138,7 +139,9 @@ function routes(dir = 'src/routes', prefix = ''): RegExp[] {
 	}
 	return out;
 }
-const ROUTES = routes();
+// `/my/schedule/next` is a redirect (a +server.ts), not a page, and the one address an email may use
+// without a date.
+const ROUTES = [...routes(), /^\/my\/schedule\/next$/];
 
 /** The hub addresses an email's buttons and tiles go to (not pictures, not the one-tap links). */
 function links(kind: SampleKind): string[] {
@@ -158,7 +161,8 @@ describe('email links', () => {
 				ROUTES.some((r) => r.test(path)),
 				`${kind}: ${path} is not a page`
 			).toBe(true);
-			const page = PAGES[path];
+			const page =
+				PAGES[path.replace(/^\/my\/schedule\/\d{4}-\d{2}-\d{2}$/, '/my/schedule/[date]')];
 			expect(page, `${kind}: ${path} is not in PAGES`).toBeDefined();
 			// An anchor is dropped by sign-in: only Settings, whose page is the point either way.
 			if (path !== '/my/settings') expect(url.hash, `${kind}: ${link}`).toBe('');

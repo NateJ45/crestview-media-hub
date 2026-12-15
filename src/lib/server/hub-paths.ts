@@ -3,7 +3,7 @@
 // member-links.spec.ts checks that each one is a real page its reader may open.
 
 /** The team page of one day (the Creative brief for someone without the booth). */
-export const sundayPath = (date: string) => `/my/this-sunday?date=${date}`;
+export const sundayPath = (date: string) => `/my/schedule/${date}`;
 export const SWAP_PATH = '/my/swap';
 export const OPEN_JOBS_PATH = '/my/open-jobs';
 /** A GET here goes to the shoot board or the item's own page, by who is signed in. */

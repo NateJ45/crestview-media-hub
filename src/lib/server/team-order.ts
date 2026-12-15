@@ -1,4 +1,4 @@
-// The usual order page (/my/this-sunday/order): the usual order per service (the published
+// The usual order page (/my/schedule/next?tab=order): the usual order per service (the published
 // `order` document, else the code order: getUsualOrders in order-docs.ts), beside who is on each job this Sunday (from the rota mirror). When the
 // planner's order of worship for that Sunday has come in (worship-docs.ts), its items replace
 // the template for that service, with the template's cues matched per item (#lib/worship.ts).

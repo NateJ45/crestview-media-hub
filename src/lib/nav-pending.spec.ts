@@ -10,7 +10,7 @@ describe('shownPath: the item the frame lights while a page is on its way', () =
 	});
 
 	it('is the pressed page inside the same workspace', () => {
-		expect(shownPath('/my', '/my/this-sunday')).toBe('/my/this-sunday');
+		expect(shownPath('/my', '/my/schedule/next')).toBe('/my/schedule/next');
 		expect(shownPath('/my/gear', '/wiki')).toBe('/wiki');
 		expect(shownPath('/admin', '/admin/people')).toBe('/admin/people');
 		expect(shownPath('/worship-team', '/worship-team/order')).toBe('/worship-team/order');

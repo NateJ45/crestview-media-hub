@@ -49,9 +49,10 @@
 	import { coverWords } from '#lib/sunday-cover.js';
 	import { roomHref } from '#lib/chat-ui.js';
 	import { longDate, withAmPm } from '#lib/team.js';
+	import { servicePath } from '#lib/service-page.js';
 	import { dayKind, noteHasTime } from '#lib/special-day.js';
 	import type { Action } from '#lib/components/ui/action.js';
-	import type { PageData } from '../../../routes/(team)/my/this-sunday/$types';
+	import type { PageData } from '../../../routes/(team)/my/schedule/[date]/live/$types';
 
 	let { data }: { data: PageData } = $props();
 	const t = $derived(data.team);
@@ -106,13 +107,9 @@
 		)?.tone ?? null
 	);
 	const ring = $derived(checklistRing(data.ready));
-	// A later day opened from My Sundays keeps its own order page too.
-	const orderHref = $derived(
-		data.picked ? `/my/this-sunday/order?date=${data.picked}&back=ahead` : '/my/this-sunday/order'
-	);
-	const briefHref = $derived(
-		data.picked ? `/my/this-sunday/brief?date=${data.picked}` : '/my/this-sunday/brief'
-	);
+	// The order and the brief are tabs of this date's service page.
+	const orderHref = $derived(servicePath(data.date, 'order'));
+	const briefHref = $derived(servicePath(data.date, 'files'));
 	// "Something's wrong?" opens the help cards (gear.read; shoots.read lands on Creative help).
 	const canHelp = $derived(
 		can(page.data.myRoles, 'gear.read') || can(page.data.myRoles, 'shoots.read')
@@ -279,19 +276,9 @@
 	const litRoles = (rowId: string, g: string) =>
 		lit.filter((k) => k.startsWith(rowId + '|' + g + '|')).map((k) => k.split('|')[2]);
 
-	const weekdayOf = (iso: string) => longDate(iso).split(',')[0];
-	/** "December 6" for the Sunday button. */
-	const shortDay = (iso: string) => longDate(iso).split(', ').slice(1).join(', ');
 	const label = (name: string) => (name === data.rota ? `You (${name})` : name);
 	const time = (v: string | null, title = '') =>
 		v ? withAmPm(v) : noteHasTime(title) ? '' : 'Time in the note';
-	// Today's services are over: the page has moved on, and a coordinator keeps the recap in reach
-	// (not while the recap is shelved).
-	const recapHref = $derived(
-		!sundayShelved('recap') && data.afterToday && can(page.data.myRoles ?? [], 'recap.manage')
-			? `/admin/recap?date=${data.afterToday}`
-			: ''
-	);
 	const status = $derived(
 		t.date
 			? [
@@ -322,8 +309,8 @@
 					style:view-transition-name={t.date ? vtName('sunday', t.date) : undefined}
 				>
 					<SlimHeader
-						title={t.date ? kind.title : 'No services coming up'}
-						back={{ href: '/my', label: 'My Sundays' }}
+						title={t.date ? kind.title : 'No services on this date'}
+						back={{ href: servicePath(data.date), label: 'Service page' }}
 						{status}
 					>
 						{#snippet end()}
@@ -342,57 +329,25 @@
 
 				{#if !t.date}
 					<Card pad="lg" label="No services">
-						<EmptyState title="Nothing on the rota yet" icon="calendar">
-							When the leaders add the next Sundays, the team shows here.
+						<EmptyState title="Nothing on the rota for this date" icon="calendar">
+							When the leaders add this date, the team shows here.
 							{#snippet action()}
-								<Button variant="secondary" href="/my">Back to My Sundays</Button>
+								<Button variant="secondary" href={servicePath(data.date)}>
+									Back to the service page
+								</Button>
 							{/snippet}
 						</EmptyState>
 					</Card>
 				{:else}
-					{#if data.afterToday}
-						<p class="after" role="status">
-							Today's services are over, so this is the next Sunday.
-							{#if recapHref}<a href={recapHref}>Today's recap</a>{/if}
-						</p>
-					{/if}
-					{#if data.picked}
-						<p class="after" role="note">
-							You're looking ahead. <a href="/my/this-sunday">Back to this Sunday</a>
-						</p>
-					{:else if data.myNext}
-						<p class="after" role="note">
-							You're not on this one. You're next on {longDate(data.myNext.date)}
-							({data.myNext.roles.map(jobName).join(', ')}).
-							<a href="/my/this-sunday?date={data.myNext.date}">See that day</a>
-						</p>
-					{/if}
-					{#if data.specialFirst}
-						<p class="after" role="note">
-							A special service comes first, on {longDate(data.specialFirst)}.
-							<a href="/my/this-sunday">Back to {weekdayOf(data.specialFirst)}'s team</a>
-						</p>
-					{/if}
 					{#if kind.special}
 						<div class="special" role="note">
 							<p class="sp-words">
 								<Icon name="calendar" size={18} stroke={2.3} />
 								<strong>Special service{kind.notSunday ? `, ${kind.weekday}` : ''}</strong>
 								<span>
-									{kind.notSunday
-										? data.nextSunday
-											? 'Not Sunday worship.'
-											: "Not Sunday worship. Sunday's team shows here once this is over."
-										: 'Not the usual Sunday services.'}
+									{kind.notSunday ? 'Not Sunday worship.' : 'Not the usual Sunday services.'}
 								</span>
 							</p>
-							{#if data.nextSunday}
-								<span class="sp-go">
-									<Button size="lg" href="/my/this-sunday?day=sunday" iconEnd="arrow-right">
-										Go to Sunday's team, {shortDay(data.nextSunday)}
-									</Button>
-								</span>
-							{/if}
 						</div>
 					{/if}
 					{#if run}
@@ -838,21 +793,6 @@
 		padding: var(--s-1);
 		margin: calc(var(--s-1) * -1);
 	}
-	.after {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-1) var(--s-3);
-		margin: 0;
-		padding: var(--s-2) var(--s-3);
-		border-radius: var(--r-sm);
-		background: var(--sf2);
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	.after a {
-		color: var(--acc);
-		font-weight: var(--w-bold);
-	}
 	/* A special service: one plain line over the boards, in the Traditional service colour beside
 	   the words, so a concert on a Saturday never reads as Sunday's team. */
 	.special {
@@ -879,19 +819,6 @@
 		align-items: center;
 		gap: var(--s-1) var(--s-2);
 		margin: 0;
-	}
-	/* The way on to Sunday: the one lead control on a special service's page. */
-	.sp-go {
-		display: contents;
-	}
-	@media (max-width: 639.98px) {
-		.sp-go {
-			display: block;
-			flex: 1 1 100%;
-		}
-		.sp-go :global(.btn) {
-			width: 100%;
-		}
 	}
 	.oops {
 		margin: 0;

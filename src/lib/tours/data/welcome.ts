@@ -21,8 +21,8 @@ export const welcomeTours: Tour[] = [
 			},
 			{
 				target: 'nav-this-sunday',
-				title: 'This Sunday',
-				body: "Who is on, the order of service and your checklist. It's the page for the booth.",
+				title: 'Schedule',
+				body: 'One page for every service date: who is on, the order of service, the times and the files.',
 				place: 'right',
 				narrow: { place: 'top' }
 			},

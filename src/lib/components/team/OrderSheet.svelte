@@ -70,7 +70,7 @@
 	import type { JobTone, ServiceName } from '#lib/team.js';
 	import type { OrderPageData } from '#lib/server/team-order.js';
 
-	// The order for /my/this-sunday/order (the team) and /worship-team/order (the worship team: the
+	// The order for /my/schedule/next?tab=order (the team) and /worship-team/order (the worship team: the
 	// same grid with first names and no "your job"). `countUrl` is where the use counts go; the
 	// worship page passes none, so it counts nothing.
 	let {
@@ -674,12 +674,7 @@
 								<Button href="/admin/worship">Add its order</Button>
 							{/if}
 							{#if data.regular}
-								<Button
-									variant="secondary"
-									href={bare
-										? `/my/schedule/${data.regular}?tab=order`
-										: `/my/this-sunday/order?date=${data.regular}`}
-								>
+								<Button variant="secondary" href={`/my/schedule/${data.regular}?tab=order`}>
 									See Sunday's usual order
 								</Button>
 							{/if}

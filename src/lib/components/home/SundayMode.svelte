@@ -135,7 +135,12 @@
 										</Button>
 									{/if}
 									{#if b.orderIn !== null}
-										<Button variant="secondary" href="/my/this-sunday/order" icon="slides" full>
+										<Button
+											variant="secondary"
+											href="/my/schedule/next?tab=order"
+											icon="slides"
+											full
+										>
 											{b.orderIn ? 'Order of service' : 'Order of service (the usual order)'}
 										</Button>
 									{/if}
@@ -168,17 +173,17 @@
 					</Card>
 				{:else if b.type === 'follow'}
 					{#if running}
-						<LiveNow {lr} jobs={lr.state.mine} orderHref="/my/this-sunday/order" />
+						<LiveNow {lr} jobs={lr.state.mine} orderHref="/my/schedule/next?tab=order" />
 					{:else}
 						<Card sem="slides-live" title="The service is on" pad="md">
 							<p class="line">
 								Nobody is calling it from the hub, so the order of service is your guide.
 							</p>
 							<div class="row">
-								<Button variant="secondary" href="/my/this-sunday/order" icon="slides">
+								<Button variant="secondary" href="/my/schedule/next?tab=order" icon="slides">
 									Open the order
 								</Button>
-								<Button variant="quiet" href="/my/this-sunday" icon="team">Who's on</Button>
+								<Button variant="quiet" href="/my/schedule/next" icon="team">Who's on</Button>
 							</div>
 						</Card>
 					{/if}
@@ -237,7 +242,7 @@
 								sem="order"
 								title="Order of service"
 								meta={b.orderIn ? 'This Sunday’s order has come in' : 'Not in yet'}
-								href="/my/this-sunday/order"
+								href="/my/schedule/next?tab=order"
 							/>
 						</ul>
 					</Card>

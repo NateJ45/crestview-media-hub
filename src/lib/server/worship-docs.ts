@@ -598,7 +598,7 @@ export const fileOf = (d: WorshipDoc): WorshipFile => ({
 	status: d.status
 });
 
-/** The documents card on /my/this-sunday. */
+/** The documents card on /my/schedule/next. */
 export async function worshipWeek(db: D1Database, sunday: string): Promise<WorshipWeek> {
 	return weekOf(await docsForSunday(db, sunday), sunday);
 }

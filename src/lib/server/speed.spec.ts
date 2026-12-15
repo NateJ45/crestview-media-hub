@@ -14,7 +14,7 @@ const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 const route = await import('../../routes/vitals/+server.js');
 
 const DAY = '2026-12-11';
-const SUNDAY = '/(team)/my/this-sunday';
+const SUNDAY = '/(team)/my/schedule/next';
 let db: ReturnType<typeof memoryD1>;
 beforeEach(() => {
 	db = memoryD1();
@@ -130,7 +130,7 @@ describe('percentiles and the report', () => {
 		expect(r.total).toBe(11);
 		const phone = r.rows.find((x) => x.device === 'phone')!;
 		expect(phone).toMatchObject({
-			label: '/my/this-sunday',
+			label: '/my/schedule/next',
 			metric: 'tap',
 			n: 10,
 			verdict: 'quick'

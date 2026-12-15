@@ -6,7 +6,7 @@ describe('where the signed-in logo goes', () => {
 		const coordinator = ['coordinator'] as const;
 		// A leader leads from their own workspace (lead-nav.ts), so the logo goes home there.
 		expect(hubHome(coordinator, '/admin/schedule')).toBe('/my');
-		expect(hubHome(coordinator, '/my/this-sunday')).toBe('/my');
+		expect(hubHome(coordinator, '/my/schedule/next')).toBe('/my');
 		expect(hubHome(coordinator, '/worship-team/news')).toBe('/worship-team');
 		expect(hubHome(['volunteer'], '/wiki')).toBe('/my');
 	});

@@ -41,12 +41,12 @@
 				sub: checklist.steps > 0 ? `${checklist.done} of ${checklist.steps} done` : undefined
 			},
 			{
-				href: `/my/this-sunday?date=${date.slice(0, 10)}`,
+				href: `/my/schedule/${date.slice(0, 10)}${brief ? '?tab=files' : ''}`,
 				icon: 'team',
 				words: brief ? 'Sunday brief' : "Who's on"
 			},
 			!brief && {
-				href: `/my/this-sunday/order?date=${date.slice(0, 10)}&back=home`,
+				href: `/my/schedule/${date.slice(0, 10)}?tab=order`,
 				icon: 'slides',
 				words: 'Order of service'
 			},

@@ -385,9 +385,9 @@ describe('pictures, bars and shortcuts (2026-12-03)', () => {
 			expect(p.html).not.toMatch(/<svg|\.svg/i);
 		}
 		const fri = all()[1];
-		expect(fri.html).toContain(`href="${origin}/my/this-sunday/order"`);
+		expect(fri.html).toContain(`href="${origin}/my/schedule/next?tab=order"`);
 		expect(fri.html).toContain(`href="${origin}/my/help"`);
-		expect(fri.text).toContain(`Order of service: ${origin}/my/this-sunday/order`);
+		expect(fri.text).toContain(`Order of service: ${origin}/my/schedule/next?tab=order`);
 	});
 
 	it('leaves pictures and shortcuts out without an address', () => {

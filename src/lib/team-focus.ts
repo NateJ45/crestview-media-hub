@@ -224,7 +224,7 @@ export function creativeHasSundays(i: TeamsInput): boolean {
  * Academy is the first row under More). A social poster has no Sundays: Social, Shoots, Academy.
  */
 function places(team: TeamId, creativeSundays: boolean): string[] {
-	if (team === 'av') return ['/my', '/my/this-sunday'];
+	if (team === 'av') return ['/my', '/my/schedule/next'];
 	if (team === 'creative')
 		return creativeSundays ? ['/my', '/my/shoots', '/my/social'] : ['/my/social', '/my/shoots'];
 	return [YOUTH_SOCIAL];
