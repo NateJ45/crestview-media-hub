@@ -28,6 +28,7 @@
 		as,
 		size = 'default',
 		metaLines = 1,
+		titleLines = 2,
 		variant = 'default',
 		selected = false,
 		current = false,
@@ -53,6 +54,8 @@
 		/** Lines the muted line may take on a phone; `all` never cuts it (a description with nowhere
 		 *  else to be read, in Large text). */
 		metaLines?: 1 | 2 | 'all';
+		/** `all`: a name that is the point of the row (an event) is never cut on a phone. */
+		titleLines?: 2 | 'all';
 		/** `sentence`: a history row (plain two-line title, time at the top right). */
 		variant?: 'default' | 'sentence';
 		/** The record open beside the list (a desktop pane): tinted, `aria-current`. */
@@ -98,6 +101,7 @@
 		class:link={tag !== 'div'}
 		class:two={metaLines === 2}
 		class:all={metaLines === 'all'}
+		class:fulltitle={titleLines === 'all'}
 		{onclick}
 		use:optionalMenu={menu}
 	>
@@ -269,6 +273,10 @@
 		}
 		.all .meta {
 			white-space: normal;
+		}
+		.fulltitle .title {
+			display: block;
+			overflow: visible;
 		}
 		.fact:nth-child(n + 3) {
 			display: none;

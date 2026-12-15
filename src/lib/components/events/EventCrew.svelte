@@ -64,6 +64,10 @@
 		line-height: var(--lh-tight);
 		color: var(--ink2);
 	}
+	.n,
+	.w {
+		white-space: nowrap;
+	}
 	.n {
 		font-weight: var(--w-semi);
 		color: var(--ink);

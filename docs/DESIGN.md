@@ -2963,6 +2963,8 @@ The **My jobs** tab (`/my/learn/paths?job=`, label "My jobs") is one page per jo
 
 **Polished (2026-12-05).** The job's drills are a two-column list from 1024px (`.ui-list.two-up` in `app.css`: a hairline between the columns, for any long list of short rows), and Guides and "If something goes wrong" sit side by side from 1280px (a nested `.dash`, 6 and 6), so the page no longer runs as four thin full-width lists beside an empty column. One progress device stays: `PathTrack`.
 
+Deeper-pages pass (2026-12-15): the My jobs Path view no longer draws the `PathTrack` stepper row above the numbered steps (it repeated them and was a third row of switching); the "N of M steps done" line and the key stay, and the numbered `PathSteps` list is the one place the steps appear. The Academy home "Your jobs" cells (`academy/JobProgress`) are flat rows on the card: a coloured stripe at the left edge and a hairline between jobs, no ring or radius of their own, so the card holds a list, not cards inside a card.
+
 - From 720px all four stack. On a phone in-page `Tabs` (`stay`, `phone="chips"`, `?view=path|practise|guides|wrong`) show one at a time (`.job-sec` and `.job-tabs` in `app.css`); every tab is a link, nothing is swipe-only.
 - The trainers sit under their job: `academyPlace` gives "Academy > My jobs > Sound" (desk), "> ProPresenter" (slides) and "> Stream" (stream), each linking to that job's page.
 - "Already know a job? Tell us" (header action from 1024px, a quiet row at the end of the Path view on phones; only while `FORMS_IN_APP` is on) opens the training form in a `Sheet` (`paths/TellUs.svelte`, action `?/training`, the Sheet's `trainingUpdate`; the person is `locals.rota`). `/my/training` is a 308 to `?tell=1`, which opens it.
@@ -5165,6 +5167,8 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 
 ## Service page on a phone (2026-12-15)
 
+- **Month page** (`/my/schedule/month`, `MonthSheet`): the month first, as a Monday-first grid in a surface (filled day = you are on, a dot under the number = a place still needed, a day with a service links to its page; the legend sits under it), then the dated cards, which are what prints. "Print or save as PDF" is a quiet button in the header, screen only; the grid is screen only. References: Planning Center My Schedule month (`services/img/h142874-1.png`: month grid beside the dated cards).
+
 - **Order tab:** on a phone the status line has its own row, then "About this order" at the start and the service (one word, a list icon; its accessible name is still "Options: <service>") at the end of one row; they wrap only at 320px. The section chips are one row that scrolls sideways inside itself.
 - **Tabs:** the service page's four tabs are People, Order, Times and Files (the Files tab holds the notes too), and below 480px every `ui/Tabs` tab has `--s-3` side padding, so the four fit at 320px with no sideways scroll. A team card's "your team" always sits under the team name, never wrapping beside it.
 - **Many weeks date strip** (`RotaDayList`): every chip is the same width (4.25rem) however long its tag ("You", "Special"), a month word sits over the first Sunday of each month, the strip scrolls sideways inside itself and chips settle on an edge (`scroll-snap-type: x proximity`); the page never scrolls sideways.
@@ -5329,6 +5333,8 @@ People, Events and Gear follow the calm test: one lead element, one list, one so
 **People list and profile, after the reference screens** (step 12, part 3): the list is one plain line per person with the same columns in every row (name with full name beneath, email as plain text, how they like to be reached, services); nothing wraps under a link and nothing is a blue link inside a row, so rows are even. The person page header is the avatar, the name, "full name · email", one status badge and the one solid "Sign off a Sunday" (the per-job chips are gone; the Jobs card says it); "Email" is the address in the header line, not a button.
 
 **Person page head on a phone** (step 12, part 4): one back link to the list, then the name. The previous/next stepper (`ListPane stepsOnPhone={false}`) shows from 720px only, the team crumb is dropped (`AdminHeader noTeam`), and the meta line holds the status badge alone (no "+1", no signed-in time; that is in the Overview card).
+
+**Event names on a phone** (step 12, part 5): `ListRow titleLines="all"` (with `metaLines="all"`) shows a name in full instead of cutting it at two lines; `/my/events` uses it, because the name and place are the point of an event row. A crew chip (`EventCrew`) never breaks inside itself: it wraps to the next line whole.
 
 **Gear** (calmer hub step 12, part 2, 2026-12-15): a gear row says nothing when the item is Working (the tick is gone from both the phone row and the leaders' table; only Watch it and Out of action wear a lamp), "Kit out" draws only when something is out (no "all in the cupboard" line), and the leaders' header keeps Add gear as its one solid button with Booth maps, Print stickers and Plans in More. The volunteer header's "Something's wrong" button is a header button from 640px and a More item on a phone.
 
