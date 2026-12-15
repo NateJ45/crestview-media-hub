@@ -42,18 +42,12 @@
 				]
 			: [])
 	]);
-	const waiting = $derived(items.filter((i) => i.priority === 'answer').length);
-	const status = $derived(
-		waiting || unread
-			? `${waiting} ${waiting === 1 ? 'needs' : 'need'} an answer, ${unread} not read yet.`
-			: 'Nothing waiting, nothing unread.'
-	);
 </script>
 
 <svelte:head><title>For you · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
-	<PageHeader title="For you" {status} menu={menu.length ? menu : undefined} />
+	<PageHeader title="For you" menu={menu.length ? menu : undefined} />
 
 	<Inbox {items} coming={data.coming} today={data.today} />
 </div>

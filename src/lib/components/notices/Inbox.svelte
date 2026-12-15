@@ -121,14 +121,6 @@
 		const s = q.toString();
 		return `/my/for-you${s ? `?${s}` : ''}`;
 	}
-	const FILTER_ICON = {
-		all: 'inbox',
-		answer: 'hand',
-		schedule: 'calendar',
-		requests: 'chat',
-		updates: 'megaphone',
-		meetings: 'team'
-	} as const;
 	const count = (g: (typeof FILTERS)[number]['id']) => items.filter((i) => inFilter(i, g)).length;
 	// Closing the sheet: the list keeps its place and focus goes back to the row it came from.
 	async function close() {
@@ -157,8 +149,7 @@
 		<Chip
 			href={href({ g: f.id, item: null })}
 			label={f.label}
-			icon={FILTER_ICON[f.id]}
-			count={count(f.id)}
+			count={f.id === 'answer' ? count(f.id) : undefined}
 			selected={filter === f.id}
 			replace
 		/>
