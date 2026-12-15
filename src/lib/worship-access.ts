@@ -6,6 +6,9 @@
 // unlimited. Every load and action of the news and guide editors asks these again, on the item
 // itself, because a layout guard does not cover form actions.
 import { can, type AnyRole, type Capability } from './capabilities.js';
+import { teamAudience } from './announcements.js';
+import { featureCapabilities } from './team-features.js';
+import { dataTeamsOf } from './teams.js';
 
 type Roles = readonly AnyRole[] | AnyRole | null | undefined;
 
@@ -30,20 +33,31 @@ export function canEditGuideIn(roles: Roles, area: string | null | undefined): b
 /** The news audience for the Creative team (Photo and Video, social, shoots). */
 export const CREATIVE_AUDIENCE = 'creative';
 
+/** The hub-added teams this person leads whose features let a leader write news. */
+function hubNewsTeams(roles: Roles): string[] {
+	const list: readonly AnyRole[] = !roles ? [] : typeof roles === 'string' ? [roles] : roles;
+	if (!can(list, 'news.write')) return [];
+	return dataTeamsOf(list).filter(
+		(t) => list.includes(`${t}:lead` as AnyRole) && featureCapabilities(t, 'lead').has('news.write')
+	);
+}
+
 /**
  * The audiences a team lead may write news for, or null when they are not limited (the wider
  * `news.edit`: coordinators, admins, editors). `team.news` for worship opens the Worship audience,
- * for creative the Creative one; a lead never writes for everyone, a job or a service.
+ * for creative the Creative one, and leading a team added in the hub opens that team's, while its
+ * features carry news; a lead never writes for everyone, a job or a service.
  */
 export function newsAudiencesFor(roles: Roles): string[] | null {
 	if (can(roles, 'news.edit')) return null;
 	return [
 		...(can(roles, 'team.news', 'worship') ? [WORSHIP_AUDIENCE] : []),
-		...(can(roles, 'team.news', 'creative') ? [CREATIVE_AUDIENCE] : [])
+		...(can(roles, 'team.news', 'creative') ? [CREATIVE_AUDIENCE] : []),
+		...hubNewsTeams(roles).map(teamAudience)
 	];
 }
 
-/** Without the wider `news.edit`: limited to their own team's audience (worship or creative). */
+/** Without the wider `news.edit`: limited to their own team's audience. */
 export function newsLimitedToTeams(roles: Roles): boolean {
 	return newsAudiencesFor(roles) !== null;
 }

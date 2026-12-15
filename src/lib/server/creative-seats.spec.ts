@@ -5,7 +5,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import { restoreSql, withCreativeSeats, type Row } from '#lib/backup-format.js';
 import { setCatalog } from '#lib/catalog.js';
@@ -121,7 +121,12 @@ async function seen(db: D1Database, raw: DatabaseSync) {
 	};
 }
 
-afterEach(() => setCatalog(null));
+// A calendar file carries the second it was made, so two builds are compared with the clock held.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: NOW }));
+afterEach(() => {
+	vi.useRealTimers();
+	setCatalog(null);
+});
 
 describe('the move', () => {
 	it('copies every row with its own time and name, and changes nothing else', async () => {

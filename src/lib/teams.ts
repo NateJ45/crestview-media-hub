@@ -98,6 +98,16 @@ export function isTeamRole(v: unknown): v is TeamRole {
 	);
 }
 
+/** The teams made in the hub that these roles are on (a role of a team in use that is not one of the four). */
+export function dataTeamsOf(roles: readonly string[]): TeamId[] {
+	const out: TeamId[] = [];
+	for (const r of roles) {
+		const p = parseTeamRole(r);
+		if (p && !isBuiltInTeam(p.team) && !out.includes(p.team)) out.push(p.team);
+	}
+	return out;
+}
+
 /** A team and level that may exist together (never `av` with `lead`). */
 export function isValidMembership(team: unknown, level: unknown): boolean {
 	return isTeamId(team) && isTeamLevel(level) && levelsOf(team).includes(level);

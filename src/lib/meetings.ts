@@ -1,7 +1,7 @@
 // Team meetings and rehearsals: `documents` rows of kind `meeting` (title, a short note in the
 // shared editor, and date, times, place and audience in meta). Pure parts shared by the
 // server and the pages. docs/REFERENCE.md "Notifications".
-import { isAudience, type Audience } from '#lib/announcements.js';
+import { isAudience, storedAudience, type Audience } from '#lib/announcements.js';
 import type { Meta } from '#lib/server/documents.js';
 
 export const MEETING_KIND = 'meeting';
@@ -31,7 +31,7 @@ export function readMeetingMeta(meta: Meta | null | undefined): MeetingMeta {
 		start: TIME.test(s('start')) ? s('start') : '',
 		end: TIME.test(s('end')) ? s('end') : '',
 		place: s('place').slice(0, PLACE_MAX),
-		audience: isAudience(m.audience) ? m.audience : 'all'
+		audience: storedAudience(m.audience)
 	};
 }
 

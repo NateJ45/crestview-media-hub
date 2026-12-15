@@ -5,11 +5,12 @@
 // address on an email-kind row. Never in the repo, never logged. Sign-in has no reply-to.
 import { isBareEmail } from '#lib/contact-link.js';
 import type { Reader } from '#lib/announcements.js';
-import type { TeamId } from '#lib/teams.js';
+import { isBuiltInTeam, type TeamId } from '#lib/teams.js';
 import { parseCoordinators } from './access.js';
 import { getMeta, listPeople } from './db.js';
 
-export type ReplyTeam = 'av' | 'creative' | 'worship';
+/** One of the three with leaders of their own, or the key of a team added in the hub. */
+export type ReplyTeam = 'av' | 'creative' | 'worship' | (string & {});
 
 /** At most this many reply-to addresses on one email. */
 export const REPLY_LIMIT = 10;
@@ -26,24 +27,30 @@ export function teamOfTag(tag: string | undefined): ReplyTeam | null {
 	return 'av';
 }
 
-/** An event's team as a reply team: Youth social has no leaders of its own here, so AV. */
+/**
+ * An event's team as a reply team: Youth social has no leaders of its own here, so AV. A team added
+ * in the hub answers for itself.
+ */
 const REPLY_TEAM: Record<TeamId, ReplyTeam> = {
 	av: 'av',
 	creative: 'creative',
 	worship: 'worship',
 	youth: 'av'
 };
-export const replyTeamOf = (team: TeamId): ReplyTeam => REPLY_TEAM[team];
+export const replyTeamOf = (team: TeamId): ReplyTeam =>
+	isBuiltInTeam(team) ? REPLY_TEAM[team] : team;
 
 /**
  * The team a news post "for everyone" belongs to for one reader: AV when they do an AV job or
- * service, else Creative, else Worship, else AV (leaders and editors).
+ * service, else Creative, else Worship, else a team added in the hub that they are
+ * on, else AV (leaders and editors).
  */
 export function readerTeam(r: Reader): ReplyTeam {
 	if (r.jobs.size || r.services.size) return 'av';
 	if (r.creative) return 'creative';
 	if (r.worship) return 'worship';
-	return 'av';
+	const [added] = r.teams ?? [];
+	return added ?? 'av';
 }
 
 /**

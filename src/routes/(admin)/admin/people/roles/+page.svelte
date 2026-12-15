@@ -29,7 +29,7 @@
 	import RoleProblems from '#lib/components/admin/RoleProblems.svelte';
 	import TeamPreview from '#lib/components/admin/TeamPreview.svelte';
 	import EmailHolds from '#lib/components/admin/EmailHolds.svelte';
-	import { HOLD_WORDS, TEAM_EMAILS, holdState, type HoldKind } from '#lib/email-holds.js';
+	import { HOLD_WORDS, holdState, teamEmailsOf, type HoldKind } from '#lib/email-holds.js';
 	import type { EmailSetting } from '#lib/email-settings.js';
 	import { tick } from 'svelte';
 	import { ROLE_HELP_FIRST } from '#lib/capability-words.js';
@@ -190,7 +190,7 @@
 	const kindsFor = (r: AccessRow): EmailSetting[] => {
 		const on = knownTeamIds().filter((t) => r.teams[t]?.place !== 'none');
 		if (!on.length) return data.holdKinds;
-		const mine = new Set<EmailSetting>(on.flatMap((t) => TEAM_EMAILS[t]));
+		const mine = new Set<EmailSetting>(on.flatMap((t) => teamEmailsOf(t)));
 		if (leads(r) || r.admin) mine.add('leaders');
 		return data.holdKinds.filter((k) => mine.has(k) || heldOf(r).includes(k));
 	};

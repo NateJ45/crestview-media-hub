@@ -3,7 +3,8 @@
 // and a post's neighbours. The page reads ?view=, ?q= and ?sort= itself (viewParam), so none of
 // this runs on the server. No bindings.
 import { serviceName } from './catalog.js';
-import { audienceTeam, type Audience } from '#lib/announcements.js';
+import { audienceTeam, hubTeamOf, type Audience } from '#lib/announcements.js';
+import { TEAM_LABELS } from '#lib/teams.js';
 
 export const NEWS_TZ = 'America/New_York';
 
@@ -14,15 +15,21 @@ export const NEWS_TEAM_LABEL: Record<NewsTeam, string> = {
 	creative: 'Creative',
 	worship: 'Worship'
 };
+/** A filter's team: one of the three, or the key of a team added in the hub. */
+export type NewsTeamKey = NewsTeam | (string & {});
+export const newsTeamLabel = (t: NewsTeamKey): string =>
+	(NEWS_TEAMS as readonly string[]).includes(t)
+		? NEWS_TEAM_LABEL[t as NewsTeam]
+		: (TEAM_LABELS[t] ?? t);
 export const NEWS_VIEWS = ['all', 'me', ...NEWS_TEAMS] as const;
-export type NewsView = (typeof NEWS_VIEWS)[number];
+export type NewsView = (typeof NEWS_VIEWS)[number] | (string & {});
 export const NEWS_SORTS = ['new', 'old'] as const;
 export type NewsSort = (typeof NEWS_SORTS)[number];
 
 /** The team an audience belongs to, as a filter: none for "everyone". */
-export function newsTeamOf(a: Audience): NewsTeam | null {
+export function newsTeamOf(a: Audience): NewsTeamKey | null {
 	if (a === 'worship') return 'worship';
-	return audienceTeam(a);
+	return hubTeamOf(a) ?? audienceTeam(a);
 }
 
 /** The short word on an audience chip ("Everyone", "Sound", "Traditional service"). */
@@ -30,6 +37,8 @@ export function audienceShort(a: Audience): string {
 	if (a === 'all') return 'Everyone';
 	if (a === 'worship') return 'Worship';
 	if (a === 'creative') return 'Creative';
+	const team = hubTeamOf(a);
+	if (team) return newsTeamLabel(team);
 	if (a === 'Traditional' || a === 'Contemporary') return `${serviceName(a)} service`;
 	return a;
 }
@@ -76,15 +85,21 @@ export interface NewsRowData {
 	forMe: boolean;
 }
 
-/** The team pills worth showing: only teams with at least one post, in a fixed order. */
+/** The team pills worth showing: only teams with a post, the three in a fixed order, then added ones. */
 export function teamsWithPosts(
 	items: readonly Pick<NewsRowData, 'audience'>[],
-	always: readonly NewsTeam[] = []
-): NewsTeam[] {
+	always: readonly NewsTeamKey[] = []
+): NewsTeamKey[] {
 	// `always`: the reader's own teams keep their chip with no posts yet (a Creative person sees
 	// "Creative" even before the first Creative post: flow audit package 7).
-	const have = new Set<NewsTeam | null>([...items.map((n) => newsTeamOf(n.audience)), ...always]);
-	return NEWS_TEAMS.filter((t) => have.has(t));
+	const have = new Set<NewsTeamKey | null>([
+		...items.map((n) => newsTeamOf(n.audience)),
+		...always
+	]);
+	const added = [...have].filter(
+		(t): t is string => !!t && !(NEWS_TEAMS as readonly string[]).includes(t)
+	);
+	return [...NEWS_TEAMS.filter((t) => have.has(t)), ...added];
 }
 
 /** Lower-cased words of a search box, split on spaces. */

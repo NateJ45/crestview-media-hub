@@ -3,7 +3,7 @@
 // it once it is published. Archive, never delete.
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
-import { AUDIENCES } from '#lib/announcements.js';
+import { audienceChoices } from '#lib/announcements.js';
 import {
 	checkMeeting,
 	MEETING_KIND,
@@ -46,7 +46,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const answers = counts.get(doc.slug) ?? { yes: [], no: [] };
 	return {
 		slug: doc.slug,
-		audiences: AUDIENCES,
+		audiences: audienceChoices(),
 		answers,
 		under18: minors ? [...minors.keys()] : [],
 		doc: {

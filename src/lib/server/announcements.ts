@@ -4,9 +4,10 @@
 // file only reads them. Nothing here sends anything.
 import {
 	ANNOUNCEMENT_KIND,
-	AUDIENCES,
+	audienceChoices,
 	coverId,
 	fitsReader,
+	hubTeamOf,
 	isAudience,
 	isPinned,
 	newSlug,
@@ -24,7 +25,7 @@ import { listGrants } from './role-grants.js';
 import { listTeamMembers } from './team-members.js';
 import { createDocument, listDocuments, type DocResult } from './documents.js';
 import { jobsOf } from '#lib/team.js';
-import { teamRoleOf } from '#lib/teams.js';
+import { dataTeamsOf, teamRoleOf } from '#lib/teams.js';
 
 const JOB_COLUMNS = [
 	['camera', 'Camera'],
@@ -54,17 +55,19 @@ export async function readerFor(
 	// Creative news: the Creative team (members and lead, the shoot board's readers), coordinators
 	// and admins. A Creative member off the rota reads it too; their jobs are never looked up.
 	const creative = can(roles, 'shoots.read');
+	// News of a team added in the hub: the people who hold a role of it.
+	const teams = new Set(dataTeamsOf(roles));
 	// Someone off the rota (a worship guest) has no jobs, and their name must never borrow a
 	// Roster person's jobs, so the rota is not read for them.
 	if (!rota || seesAll || roles.includes('guest'))
-		return { seesAll, jobs, services, worship, creative };
+		return { seesAll, jobs, services, worship, creative, teams };
 	const [rows, people, training] = await Promise.all([
 		servicesInRange(db, today, addDays(today, 120)),
 		listPeople(db),
 		listTraining(db)
 	]);
 	collectJobs(rota, rows, people, training, jobs, services);
-	return { seesAll, jobs, services, worship, creative };
+	return { seesAll, jobs, services, worship, creative, teams };
 }
 
 /** Adds one person's jobs and services (from the rota rows, the Roster and Training) to the two sets. */
@@ -100,6 +103,7 @@ function collectJobs(
  * people with the jobs and services `readerFor` finds for them, plus anyone off the rota who
  * holds a live Worship or Creative team role. Coordinators and admins are in Worship and Creative
  * (they see their news) but never widen a job or service audience: they see everything anyway.
+ * A team added in the hub is the people given a role of it, and nobody else.
  * The Creative team is anyone with a Photo or Video job or mark, or a live Creative team row.
  */
 export async function audienceSizes(
@@ -143,7 +147,22 @@ export async function audienceSizes(
 	);
 	const rosterEmails = new Set(people.map((p) => p.email.trim().toLowerCase()).filter(Boolean));
 	const rosterNames = new Set(people.map((p) => p.rota.trim().toLowerCase()));
-	const out = Object.fromEntries(AUDIENCES.map((a) => [a.value, 0])) as Record<Audience, number>;
+	// Each hub-added team's people, by Roster name or address.
+	const audiences = audienceChoices();
+	const added = new Map<string, Set<string>>();
+	for (const a of audiences) {
+		const team = hubTeamOf(a.value);
+		if (team)
+			added.set(
+				team,
+				new Set(
+					allTeamRows
+						.filter((m) => m.team === team)
+						.map((m) => `${m.kind}:${m.subject.trim().toLowerCase()}`)
+				)
+			);
+	}
+	const out = Object.fromEntries(audiences.map((a) => [a.value, 0])) as Record<Audience, number>;
 	for (const p of people.filter(isEligible)) {
 		const jobs = new Set<string>();
 		const services = new Set<string>();
@@ -155,9 +174,16 @@ export async function audienceSizes(
 			jobs,
 			services,
 			worship: worshipRota.has(key) || lead,
-			creative: creativeRota.has(key) || jobs.has('Photo') || jobs.has('Video') || lead
+			creative: creativeRota.has(key) || jobs.has('Photo') || jobs.has('Video') || lead,
+			teams: new Set(
+				[...added]
+					.filter(
+						([, who]) => who.has(`rota:${key}`) || who.has(`email:${p.email.trim().toLowerCase()}`)
+					)
+					.map(([team]) => team)
+			)
 		};
-		for (const a of AUDIENCES) if (fitsReader(a.value, reader)) out[a.value]++;
+		for (const a of audiences) if (fitsReader(a.value, reader)) out[a.value]++;
 	}
 	// Worship people off the rota (a guest with a live grant by email, or by a name not on the Roster).
 	const offRota = new Set(
@@ -179,6 +205,15 @@ export async function audienceSizes(
 	// Counted once in "everyone": someone off the rota on both teams is already there.
 	out.all += [...creativeOff].filter((s) => !offRota.has(s)).length;
 	out.creative += creativeOff.size;
+	const counted = new Set([...offRota, ...creativeOff].map((s) => s.toLowerCase()));
+	for (const [team, who] of added)
+		for (const w of who) {
+			const [kind, subject] = [w.slice(0, w.indexOf(':')), w.slice(w.indexOf(':') + 1)];
+			if (kind === 'email' ? rosterEmails.has(subject) : rosterNames.has(subject)) continue;
+			out[`team:${team}`]++;
+			if (!counted.has(subject)) out.all++;
+			counted.add(subject);
+		}
 	return out;
 }
 

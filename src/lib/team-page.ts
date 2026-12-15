@@ -16,7 +16,7 @@ import { adminGroupsFor, leadDeskLanding } from '#lib/admin-nav.js';
 import { HUB_GROUPS, leadGroups, worshipLeadGroups } from '#lib/lead-nav.js';
 import { featureCapabilities } from '#lib/team-features.js';
 import { currentTeamNames, teamNameIn } from '#lib/team-names.js';
-import { isBuiltInTeam, parseTeamRole, TEAM_LABELS } from '#lib/teams.js';
+import { dataTeamsOf, TEAM_LABELS } from '#lib/teams.js';
 import { hubHome } from '#lib/hub-home.js';
 import { newsTeamOf } from '#lib/news-view.js';
 import { NAV_GROUPS, guestWorkspace, teamWorkspace, worshipWorkspace } from '#lib/team.js';
@@ -305,15 +305,7 @@ function sourceFor(team: PageTeam, roles: readonly AnyRole[]): readonly NavItem[
 	return teamWorkspace.filter((i) => !i.teams || i.teams.includes(team));
 }
 
-/** The teams made in the hub that this person is on (a role of a team in use that is not one of the four). */
-export function dataTeamsOf(roles: readonly AnyRole[]): string[] {
-	const out: string[] = [];
-	for (const r of roles) {
-		const p = parseTeamRole(r);
-		if (p && !isBuiltInTeam(p.team) && !out.includes(p.team)) out.push(p.team);
-	}
-	return out;
-}
+export { dataTeamsOf };
 
 /** The words on a tab: a workspace's own name, a hub-made team's switcher name, else its name. */
 export function teamLabel(team: PageTeam): string {
@@ -528,8 +520,8 @@ export function buildTeamPage(input: {
 	const teams = teamTabs(roles);
 	const list: PageTeam[] = teams.length ? teams : ['guest'];
 	const views = list.map((team): TeamView => {
-		// A team made in the hub shows news only while its features carry it (`news.read`), and only
-		// the posts for everyone: audiences are still the four teams' (docs/TEAMS-AS-DATA-AUDIT.md).
+		// A team made in the hub shows news only while its features carry it (`news.read`): the
+		// posts for everyone and its own (`team:<key>`).
 		const hasNews =
 			can(roles, 'news.read') &&
 			(team === 'guest' || isWorkspaceTeam(team) || dataTeamCaps(team, roles).has('news.read'));

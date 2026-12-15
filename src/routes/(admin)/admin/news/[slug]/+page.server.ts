@@ -4,7 +4,7 @@
 // revision.
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
-import { ANNOUNCEMENT_KIND, AUDIENCES, readAnnouncementMeta } from '#lib/announcements.js';
+import { ANNOUNCEMENT_KIND, audienceChoices, readAnnouncementMeta } from '#lib/announcements.js';
 import { parseWiki } from '#lib/editor/index.js';
 import {
 	announcementMeta,
@@ -77,8 +77,8 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		sizes,
 		titleLimit: DOC_LIMITS.title,
 		audiences: newsLimitedToTeams(locals.roles)
-			? AUDIENCES.filter((a) => canEditNewsFor(locals.roles, a.value))
-			: AUDIENCES,
+			? audienceChoices().filter((a) => canEditNewsFor(locals.roles, a.value))
+			: audienceChoices(),
 		doc: {
 			status: doc.status,
 			title: doc.title,

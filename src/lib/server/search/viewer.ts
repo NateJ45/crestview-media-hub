@@ -1,7 +1,7 @@
 // Who is asking: the capabilities, audience tokens and owner name every index query filters
 // on in SQL, plus what ranking boosts (their jobs, the room they serve next).
 import { CAPABILITY_NAMES, can, type AnyRole } from '#lib/capabilities.js';
-import { AUDIENCES, fitsReader } from '#lib/announcements.js';
+import { audienceChoices, fitsReader } from '#lib/announcements.js';
 import { roomFor } from '#lib/catalog.js';
 import { jobsOf } from '#lib/team.js';
 import { listPeople, listTraining, sundaysFor } from '../db.js';
@@ -55,7 +55,7 @@ export async function scopeFor(db: D1Database, v: QueryViewer): Promise<Scope> {
 			: null,
 		can(v.roles, 'notices.read') ? personalReader(db, v.rota, v.roles, v.today) : null
 	]);
-	for (const a of AUDIENCES) {
+	for (const a of audienceChoices()) {
 		if (reader && fitsReader(a.value, reader)) auds.push(`news:${a.value}`);
 		if (meetingReader && (can(v.roles, 'meetings.edit') || fitsReader(a.value, meetingReader)))
 			auds.push(`meeting:${a.value}`);
