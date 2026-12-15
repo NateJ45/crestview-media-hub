@@ -8,7 +8,7 @@
 	// I added today" are in the header's menu. A picture opens its own page.
 	//
 	// Selecting (wave 2.6, docs/DESIGN.md "Bulk selection"): ticks on the tiles, the shared BulkBar,
-	// "Archive 3 pictures" behind a ConfirmSheet with a ten second Undo toast, and "Set release and
+	// "Archive 3 pictures" at once with a ten second Undo toast (no confirm first), and "Set release and
 	// approver" for the pictures of one upload batch (the ones you added today, `?batch=today`).
 	import { deserialize } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
@@ -17,7 +17,6 @@
 	import {
 		BulkBar,
 		Button,
-		ConfirmSheet,
 		EmptyState,
 		Field,
 		Menu,
@@ -93,7 +92,6 @@
 	// Selection. `selecting` is a phone's select mode (the toolbar button); ticks on tiles otherwise.
 	let selected = $state<string[]>([]);
 	let selecting = $state(false);
-	let confirming = $state(false);
 	let releasing = $state(false);
 	let working = $state(false);
 	let releaseBy = $state('');
@@ -132,11 +130,9 @@
 		try {
 			const out = await send('archiveMany', ids);
 			if (out.type !== 'success') {
-				confirming = false;
 				return toast.show({ message: 'That could not be archived. Try again.', tone: 'error' });
 			}
 			const done = ((out.data as { archived?: string[] })?.archived ?? []) as string[];
-			confirming = false;
 			selected = [];
 			if (!done.length) return toast.show({ message: 'Nothing to archive.', tone: 'info' });
 			toast.show({
@@ -206,8 +202,7 @@
 			: [
 					{
 						label: `Archive ${pictures(n)}`,
-						onselect: () => (confirming = true),
-						confirm: true
+						onselect: archive
 					},
 					{ label: 'Set release and approver', onselect: openRelease }
 				]
@@ -225,7 +220,7 @@
 							icon: 'archive' as const,
 							onselect: () => {
 								selected = [t.id];
-								confirming = true;
+								void archive();
 							}
 						},
 						{
@@ -394,15 +389,6 @@
 		selected = [];
 		selecting = false;
 	}}
-/>
-
-<ConfirmSheet
-	bind:open={confirming}
-	title="Archive {pictures(n)}"
-	body="They leave the library and public pages. Nothing is deleted."
-	confirmLabel="Archive {pictures(n)}"
-	busy={working}
-	onconfirm={archive}
 />
 
 <Sheet bind:open={releasing} title="Set release and approver" dirty={releaseOn || !!releaseBy}>

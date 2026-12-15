@@ -353,7 +353,7 @@
 	}
 	.alt {
 		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
+		font-weight: var(--w-regular);
 		line-height: var(--lh-snug);
 		display: -webkit-box;
 		-webkit-line-clamp: 2;

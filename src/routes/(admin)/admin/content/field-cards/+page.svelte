@@ -227,7 +227,7 @@
 	};
 
 	const LEDE =
-		'Write for someone who has never held a camera: instructions, never theory. Camera words in curly brackets ({shutterMode}, {trackingFocus}, {expComp}, {battery}) fill in from the camera below. Room rules name places and actions, never people.';
+		'Camera words in curly brackets ({shutterMode}, {trackingFocus}, {expComp}, {battery}) fill in from the camera below. Room rules name places and actions, never people.';
 
 	const actionWords: Record<string, string> = {
 		create: 'Built-in copy',

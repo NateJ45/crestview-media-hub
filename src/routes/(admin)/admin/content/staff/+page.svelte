@@ -172,10 +172,7 @@
 
 		<form method="POST" action={publishing ? '?/publish' : '?/save'} use:enhance={submit}>
 			<Hidden fields={{ baseUpdatedAt: base }} />
-			<FormLayout
-				wide
-				lede="The church's staff, as the church lists them: a name, a job title and their work email. Only add an email the church has published."
-			>
+			<FormLayout wide lede="Only add an email the church has published.">
 				<ListEditor
 					bind:items
 					fields={STAFF_FIELDS}

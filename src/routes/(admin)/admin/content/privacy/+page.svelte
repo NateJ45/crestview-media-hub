@@ -191,10 +191,7 @@
 		<form method="POST" action="?/save" use:enhance={submit}>
 			<Hidden fields={{ baseUpdatedAt: base, publish: goLive ? '1' : '0' }} />
 
-			<FormLayout
-				wide
-				lede="Type as you want it to read. Use Heading for a section title and List for points. {'{coordinators}'} becomes the leaders' names."
-			>
+			<FormLayout wide lede="{'{coordinators}'} becomes the leaders' names.">
 				<Field
 					label="Heading"
 					id="privacy-title"

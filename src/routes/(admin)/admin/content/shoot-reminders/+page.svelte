@@ -160,7 +160,7 @@
 			<Hidden fields={{ baseUpdatedAt: base }} />
 			<FormLayout
 				wide
-				lede="One note for each step of the lead-up to a shoot: a few days out, how to prepare, time to go, back up, pictures due and bringing kit back. The prep tips can change with the season. Tokens fill in from the shoot: {'{title}'} {'{time}'} {'{place}'} {'{arriveBy}'} {'{uploadBy}'}. Never put a person's name in."
+				lede="Tokens fill in from the shoot: {'{title}'} {'{time}'} {'{place}'} {'{arriveBy}'} {'{uploadBy}'}. Never put a person's name in."
 			>
 				<ListEditor
 					bind:items

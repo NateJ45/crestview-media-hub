@@ -498,9 +498,12 @@
 		display: flex;
 		flex-direction: column;
 	}
-	/* A long title wraps to a second line before it is cut. */
-	.name {
+	/* Two weights: regular, and semibold for the lit row. A long title wraps to a second line before it is cut. */
+	.row[aria-current='page'] .name {
 		font-weight: var(--w-semi);
+	}
+	.name {
+		font-weight: var(--w-regular);
 		line-height: var(--lh-snug);
 		overflow: hidden;
 		display: -webkit-box;
