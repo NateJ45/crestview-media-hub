@@ -84,6 +84,20 @@ async function statusOf(run: () => unknown): Promise<number> {
 	}
 }
 
+/** Saves one post as the hub-added team's leader, for this audience. */
+const saveNews = (slug: string, audience: string) =>
+	statusOf(() =>
+		newsItem.actions.save({
+			params: { slug },
+			locals: locals(LEAD),
+			url: at(`/admin/news/${slug}?/save`),
+			request: new Request(at(`/admin/news/${slug}`), {
+				method: 'POST',
+				body: new URLSearchParams({ title: 'Hello', body: 'Words.', audience, note: 'new' })
+			})
+		} as never)
+	);
+
 const event = (team: string, title: string) => ({
 	team,
 	title,
@@ -200,7 +214,7 @@ describe('every page a hub-added team leader can open', () => {
 		expect(Object.keys(events.picks)).toEqual(['xyz']);
 
 		const news = await load('/admin/news', roles);
-		expect(news).toEqual({ canStart: false, items: [], archived: [] });
+		expect(news).toEqual({ canStart: true, items: [], archived: [] });
 
 		const content = await load('/admin/content', roles);
 		expect(
@@ -257,17 +271,12 @@ describe('a write that names another team', () => {
 				).toBe(403);
 	});
 
-	it('is refused on news: none is started for everyone, and no item opens', async () => {
-		const n = async () =>
-			(await env.DB.prepare(`SELECT count(*) AS n FROM documents`).first<{ n: number }>())!.n;
-		const before = await n();
-		expect(await statusOf(() => post('/admin/news', 'start', LEAD, { title: 'Hello' }))).toBe(403);
-		expect(await n()).toBe(before);
+	it('is refused on news: a new post is their team’s, and no other item opens or is saved over', async () => {
 		const { results } = await env.DB.prepare(
 			`SELECT slug FROM documents WHERE kind = 'announcement'`
 		).all<{ slug: string }>();
 		expect(results).toHaveLength(2);
-		for (const r of results)
+		for (const r of results) {
 			expect(
 				await statusOf(() =>
 					newsItem.load({
@@ -277,6 +286,25 @@ describe('a write that names another team', () => {
 					} as never)
 				)
 			).toBe(403);
+			expect(await saveNews(r.slug, 'team:xyz')).toBe(403);
+		}
+
+		expect(await statusOf(() => post('/admin/news', 'start', LEAD, { title: 'Hello' }))).toBe(303);
+		const mine = await env.DB.prepare(
+			`SELECT slug, json_extract(meta, '$.audience') AS audience FROM documents
+			 WHERE kind = 'announcement' AND title = 'Hello'`
+		).first<{ slug: string; audience: string }>();
+		expect(mine!.audience).toBe('team:xyz');
+		expect((await load('/admin/news', LEAD)).items.map((i: { title: string }) => i.title)).toEqual([
+			'Hello'
+		]);
+		for (const a of ['all', 'av', 'creative', 'worship', 'Sound', 'Traditional', 'team:nope'])
+			expect(await saveNews(mine!.slug, a), a).toBe(403);
+		expect(await saveNews(mine!.slug, 'team:xyz')).toBe(200);
+		expect(await statusOf(() => post('/admin/news', 'start', CREATIVE, { title: 'Ours' }))).toBe(
+			303
+		);
+		expect((await load('/admin/news', LEAD)).items).toHaveLength(1);
 	});
 
 	it('is refused when adding to another team', async () => {

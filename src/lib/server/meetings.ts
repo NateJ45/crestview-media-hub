@@ -4,6 +4,7 @@
 // documents.ts. Callers check the capability first. docs/REFERENCE.md "Notifications".
 import { fitsReader, newSlug, type Reader } from '#lib/announcements.js';
 import { can, withTeamRoles, type AnyRole } from '#lib/capabilities.js';
+import { dataTeamsOf } from '#lib/teams.js';
 import {
 	isAnswer,
 	MEETING_KIND,
@@ -40,7 +41,13 @@ export async function personalReader(
 		rota && can(roles, 'team.enter')
 			? await readerFor(db, rota, [], today)
 			: { jobs: new Set<string>(), services: new Set<string>() };
-	return { seesAll: false, jobs: own.jobs, services: own.services, worship };
+	return {
+		seesAll: false,
+		jobs: own.jobs,
+		services: own.services,
+		worship,
+		teams: new Set(dataTeamsOf(roles))
+	};
 }
 
 /** Every published meeting with a usable date and times, soonest first. */

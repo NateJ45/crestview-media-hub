@@ -12,8 +12,14 @@ import {
 import { BATCH, finishNewsSend, pendingNewsSends } from './news-send.js';
 import { monthDay } from './email-kit.js';
 import { dueNow, type ControlKey } from '#lib/email-controls.js';
-import { audienceTeam, fitsReader, type Reader } from '#lib/announcements.js';
-import { readerTeam } from './reply-to.js';
+import {
+	audienceTeam,
+	fitsReader,
+	hubTeamOf,
+	type Audience,
+	type Reader
+} from '#lib/announcements.js';
+import { readerTeam, type ReplyTeam } from './reply-to.js';
 import { ANNOUNCEMENT_KIND, coverId, readAnnouncementMeta } from '#lib/announcements.js';
 import { libraryHero, minutesHero } from './email-hero.js';
 import { can } from '#lib/capabilities.js';
@@ -72,6 +78,10 @@ async function readers(run: Run, adminEmails: string | undefined) {
 	return out;
 }
 
+/** Whose leaders get the replies: the post's own team's, or for "everyone" the reader's team's. */
+const newsReplyTeam = (a: Audience, reader: Reader): ReplyTeam =>
+	a === 'worship' ? 'worship' : (hubTeamOf(a) ?? audienceTeam(a) ?? readerTeam(reader));
+
 /**
  * Team news a leader sent to the team (`news_sends`, news-send.ts): one email to each person the post
  * is for, at most BATCH a pull, the rest next time. Each goes through `sendToMember`, so the person's
@@ -113,8 +123,7 @@ async function news(run: Run, env: RoundupEnv): Promise<number> {
 				kind: 'news',
 				ref: send.slug,
 				person: rota,
-				// A post for one team: that team's leaders. For everyone: the reader's own team's.
-				team: audience === 'worship' ? 'worship' : (audienceTeam(audience) ?? readerTeam(reader)),
+				team: newsReplyTeam(audience, reader),
 				setting: 'news',
 				guardian: child ? 'instead' : undefined,
 				digest: { title: live.title, line: 'Team news', path },

@@ -1,18 +1,29 @@
 // Team news: short updates coordinators and editors post instead of an email chain. Each one
 // is a `documents` row (kind `announcement`, slug = a short random id), written in the shared
 // editor; this file holds the pure parts shared by the server and the pages. Who sees an item
-// is its audience: everyone, a team (Worship, Creative), one job, or one service. Pinned items stay at the top (and go in
+// is its audience: everyone, a team (Worship, Creative, or one added in the hub: `team:<key>`), one
+// job, or one service. Pinned items stay at the top (and go in
 // the Wednesday email) until the day after their "pin until" date. Pure, no bindings.
 import { jobName } from '#lib/catalog.js';
 import { serviceName } from './catalog.js';
 import type { Meta } from '#lib/server/documents.js';
 import type { ServiceName } from '#lib/team.js';
 import { UnknownTeamError } from '#lib/team-pick.js';
+import { activeTeamIds, isBuiltInTeam, TEAM_LABELS } from '#lib/teams.js';
 
 export const ANNOUNCEMENT_KIND = 'announcement';
 
 export type JobName = 'Stream' | 'Sound' | 'ProPresenter' | 'Camera' | 'Photo' | 'Video';
-export type Audience = 'all' | JobName | ServiceName | 'worship' | 'creative';
+/** A team added in the hub, as an audience. The prefix keeps a team's key apart from a job's name. */
+export type TeamAudience = `team:${string}`;
+export type Audience = 'all' | JobName | ServiceName | 'worship' | 'creative' | TeamAudience;
+
+export const teamAudience = (team: string): TeamAudience => `team:${team}`;
+
+/** The key of the hub-added team an audience names, else null. It may be retired or unknown. */
+export function hubTeamOf(a: unknown): string | null {
+	return typeof a === 'string' ? (/^team:([a-z][a-z0-9-]{1,23})$/.exec(a)?.[1] ?? null) : null;
+}
 
 export const AUDIENCES: { value: Audience; label: string }[] = [
 	{ value: 'all', label: 'Everyone on the team' },
@@ -68,26 +79,47 @@ export const AUDIENCES: { value: Audience; label: string }[] = [
 	}
 ];
 
+/** Every audience to choose from now: the fixed ones, with each hub-added team in use after Creative. */
+export function audienceChoices(): { value: Audience; label: string }[] {
+	const at = AUDIENCES.findIndex((a) => a.value === 'creative') + 1;
+	const added = activeTeamIds()
+		.filter((t) => !isBuiltInTeam(t))
+		.map((t) => ({ value: teamAudience(t), label: `The ${TEAM_LABELS[t] ?? t} team` }));
+	return [...AUDIENCES.slice(0, at), ...added, ...AUDIENCES.slice(at)];
+}
+
 /**
  * The team workspace an audience belongs to (src/lib/team-focus.ts): Creative for the Creative
  * team and its two jobs, AV for the booth jobs and the two services, none for everyone and for
- * the Worship team (those read the same in every workspace).
+ * the Worship team and a hub-added team, which has no workspace (those read the same everywhere).
  */
 export function audienceTeam(a: Audience): 'av' | 'creative' | null {
-	if (a === 'all' || a === 'worship') return null;
+	if (a === 'all' || a === 'worship' || hubTeamOf(a)) return null;
 	if (a === 'creative' || a === 'Photo' || a === 'Video') return 'creative';
 	// The booth jobs and the two services are AV's; a value that is no audience is refused.
 	if (!isAudience(a)) throw new UnknownTeamError(a);
 	return 'av';
 }
 
-export const isAudience = (v: unknown): v is Audience => AUDIENCES.some((a) => a.value === v);
+/** An audience a post may be given now: a retired or unknown team is not one. */
+export const isAudience = (v: unknown): v is Audience =>
+	audienceChoices().some((a) => a.value === v);
+
+/**
+ * The audience a stored post has. A team's post stays that team's when the team is retired or the
+ * team list could not be read: it is then shown to nobody but the leaders, never to everyone.
+ */
+export function storedAudience(v: unknown): Audience {
+	return isAudience(v) || hubTeamOf(v) ? (v as Audience) : 'all';
+}
 
 /** "For everyone", "For Sound", "For the Traditional service". */
 export function audienceWords(a: Audience): string {
 	if (a === 'all') return 'For everyone';
 	if (a === 'worship') return 'For the Worship team';
 	if (a === 'creative') return 'For the Creative team';
+	const team = hubTeamOf(a);
+	if (team) return `For the ${TEAM_LABELS[team] ?? team} team`;
 	if (a === 'Traditional' || a === 'Contemporary') return `For the ${serviceName(a)} service`;
 	return `For ${a}`;
 }
@@ -129,7 +161,7 @@ export function coverId(ref: unknown): string | null {
 export function readAnnouncementMeta(meta: Meta | null | undefined): AnnouncementMeta {
 	const m = (meta ?? {}) as Record<string, unknown>;
 	const out: AnnouncementMeta = {
-		audience: isAudience(m.audience) ? m.audience : 'all',
+		audience: storedAudience(m.audience),
 		pinUntil: typeof m.pinUntil === 'string' && DAY.test(m.pinUntil) ? m.pinUntil : null
 	};
 	if (coverId(m.cover)) {
@@ -152,12 +184,16 @@ export interface Reader {
 	worship: boolean;
 	/** On the Creative team (or coordinates): sees items for the Creative team. Optional for old callers. */
 	creative?: boolean;
+	/** The hub-added teams they are on (`dataTeamsOf`): sees items for those teams. */
+	teams?: ReadonlySet<string>;
 }
 
 export function fitsReader(a: Audience, r: Reader): boolean {
 	if (a === 'all' || r.seesAll) return true;
 	if (a === 'worship') return r.worship;
 	if (a === 'creative') return !!r.creative;
+	const team = hubTeamOf(a);
+	if (team) return !!r.teams?.has(team);
 	return r.jobs.has(a) || r.services.has(a);
 }
 

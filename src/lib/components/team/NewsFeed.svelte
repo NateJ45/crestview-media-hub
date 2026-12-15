@@ -15,18 +15,18 @@
 	import { viewParam } from '#lib/view-param.js';
 	import {
 		NEWS_SORTS,
-		NEWS_TEAM_LABEL,
 		NEWS_VIEWS,
 		audienceShort,
 		audienceTone,
 		filterNews,
 		groupByDate,
+		newsTeamLabel,
 		pinnedOf,
 		sortByDate,
 		teamsWithPosts,
 		type NewsRowData,
 		type NewsSort,
-		type NewsTeam,
+		type NewsTeamKey,
 		type NewsView
 	} from '#lib/news-view.js';
 	import type { Audience } from '#lib/announcements.js';
@@ -53,12 +53,12 @@
 		showMine: boolean;
 		base?: string;
 		/** The reader's own teams: their chips show even before that team has a post. */
-		myTeams?: NewsTeam[];
+		myTeams?: NewsTeamKey[];
 	} = $props();
 
-	const view = $derived(viewParam(page.url, 'view', NEWS_VIEWS, 'all') as NewsView);
 	const sort = $derived(viewParam(page.url, 'sort', NEWS_SORTS, 'new') as NewsSort);
 	const teams = $derived(teamsWithPosts(items, myTeams));
+	const view = $derived(viewParam(page.url, 'view', [...NEWS_VIEWS, ...teams], 'all') as NewsView);
 
 	// The search box: typed words go to the address (replace, no history entry, no request).
 	let q = $state(page.url.searchParams.get('q') ?? '');
@@ -122,7 +122,7 @@
 			<Chip label="For me" href={hrefFor({ view: 'me' })} selected={view === 'me'} replace />
 		{/if}
 		{#each teams as t (t)}
-			<Chip label={NEWS_TEAM_LABEL[t]} href={hrefFor({ view: t })} selected={view === t} replace />
+			<Chip label={newsTeamLabel(t)} href={hrefFor({ view: t })} selected={view === t} replace />
 		{/each}
 	</ChipRow>
 {/snippet}
