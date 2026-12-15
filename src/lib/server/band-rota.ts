@@ -1191,3 +1191,12 @@ export function overlayBand(snap: Snapshot, state: BandState, on: boolean): Snap
 	}
 	return snap;
 }
+
+/** The date of a live band service, or null when it is not there (the service page's own-part checks). */
+export async function bandServiceDate(db: D1Database, serviceKey: string): Promise<string | null> {
+	const row = await db
+		.prepare(`SELECT date FROM band_services WHERE service_key = ? AND archived_at IS NULL`)
+		.bind(serviceKey)
+		.first<{ date: string }>();
+	return row?.date.slice(0, 10) ?? null;
+}

@@ -585,12 +585,28 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. Its pl
 - The header's You chip lists the viewer's seats on the date (job, time, answer in words, the job's colour on its edge); not on that date there is no chip, and "You are next on 10 January" when the person has a later job. In slice 1 the chip is not a button.
 - Tests: `src/lib/service-page.spec.ts`, `src/lib/server/service-page/people.spec.ts`, `src/lib/server/service-page/privacy.spec.ts` (the whole payload as an AV volunteer, a band guest, a Creative guest, the pastor and a guardian).
 
+### Your part (slice 5, built 2026-12-15)
+
+- Every own-part action takes the person from the session (`requireRole` for AV and Creative, `bandWho(locals)` for the band and choir), never a form field, and checks the date of what is answered (the service row, the band service, the setlist song) against today: a day that has gone is refused, and so is a guardian looking at a child's hub (`actingRefusal`). Keep the checks in the core functions, which the specs run over the real migrations.
+- A new answer goes through the function that already wrote it elsewhere; the page adds no write path.
+- Tests: `src/lib/server/service-page/own-actions.spec.ts` (answering for yourself only, a gone day, a guardian, and what the sheet's data holds).
+
 ### Order (slice 2, built 2026-12-15)
 
 - The tab and the old order page show the same run of service for the same date and person; the tab differs only by first names and by what the viewer may not read, which is cut in `order.ts` (`trimOrder`), never hidden on the page. Worship people, Creative people and a guardian get no booth cues unless `live.follow` and an AV side (a guardian: `team.enter`).
 - `OrderSheet` takes `bare` inside the tab: no title, back link or live socket. Never give the tab a Go live control; that is its own slice.
 - A setlist for several services is read with `listSetlistMany`, never one `listSetlist` each.
 - Tests: `src/lib/server/service-page/order.spec.ts`.
+
+### Leaders (slice 6, built 2026-12-15)
+
+- Only a leader of a team gets the `lead` part (`leadTeams`: `rota.edit` for AV Team and Creative, `band.manage` for the band), and only for today or later. It is streamed and null for everyone else, so another viewer's payload never holds full rota names, candidates or nudge times. An acting guardian gets none.
+- Every write is the desk's own. AV and Creative go through `runEdit` / `fillOpenSlot` (so `callAction` and `expected`); band seats go through `setBandSlot` with the version the page saw. A leader of one team who posts another team's place is refused (403 or 404, never a write). Never add a path that skips these.
+- Fill is one panel per place: people free and trained first (longest since they last served first, learners last), Ask and Put on, "Everyone else on the team" folded, "Leave this place open". Done is three taps on a phone: Fill, Put on, and the toast. Every change offers an Undo that is the reverse write with the holder as `expected`.
+- The team menu (the dots on a team's header, and right-click) holds: ask everyone who has not answered, Message the team, Suggest people, and a link to that team's schedule page. Nothing is written until the button; Suggest shows one switch per place and "Put on N people". The banner's Undo undoes exactly those places and stops at the first one someone has changed since, saying who is on.
+- A nudge is an in-hub notice, never an email. It lands once a day per team and service (`service_nudges`, key service, team, day), only on people with a place who have not said yes or "can't" (the band counts its own answers), and shows in For you as "Can you be there on <day>?" until they answer. It also queues a push through the existing `queuePush`.
+- "Message <team>" saves the words as the leader's own unsent chat draft and opens the team room (`team:av`, `team:creative`, `team:worship`); it posts nothing. The per-Sunday crew rooms stay shelved.
+- Tests: `src/lib/service-lead.spec.ts`, `src/lib/server/service-page/lead.spec.ts` (guards, stale write, suggest then Undo, Undo over a newer change, nudge once a day).
 
 #### The order's data (slice 7)
 
@@ -617,9 +633,12 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. Its pl
 - The form opens in place on the team's own row only, with a labelled time field (a leader sees "Change" on their team's rows and none on others').
 - Tests: `src/lib/server/service-page/times.spec.ts`.
 
-### Notes and files
+### Notes and files (slice 4, 2026-12-15)
 
-Slice 4. Not built yet: the part is null and the tab is not drawn.
+- **Cut on the server.** Files and readings need `worship.read`, the playlist `band.read` and the band switch, shoots `shoots.read`, the prep list `prep.manage`, the series `prep.read`. A Creative-only guest is told an order came and never given the file. A heading with nothing under it is not drawn.
+- **A note belongs to one team.** `service_notes` (team `av`, `creative`, `worship` for the band) is written only by `setNote`, touching only `note`; `setCallTime` touches only `call_time`. The team is checked on the server from the person's roles (`applyNote`): never a form field decides who may, and a refusal is a 404. One guarded UPDATE on `version`. The audit row carries the service id and team, never the words.
+- **Add a file** is `uploadWorshipDoc`, never a second upload path, behind `worship.manage`; the date is the page's own.
+- Tests: `src/lib/server/service-page/files.spec.ts`.
 
 ### Many weeks (slice 10, 2026-12-15)
 

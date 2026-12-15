@@ -75,6 +75,9 @@
 		font-size: var(--t-md);
 	}
 	.dlink {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--btn-h);
 		color: inherit;
 		text-decoration: none;
 	}
