@@ -241,6 +241,18 @@ places, four icons and the page; home in one phone screen; a volunteer can answe
 who is on with them and find the order of service without opening a menu; a leader can fill an
 open place in three taps from the alert.
 
+## Decided so far
+
+**One page per service date: yes** (Nathan, 2026-12-14, decision 2 below).
+
+- Build it, for every team from the first version: AV, Creative, band and choir, your own team
+  open and the others folded.
+- The old pages (This Sunday, Who's on, Setlists, Full rota) forward to it, so old addresses and
+  email links keep working. No period with both.
+- Work starts after flexible services step 8 has landed. Its first job is to list everything
+  today's pages hold (checklist, brief, recap links and the rest) and give each a place on the
+  new page.
+
 ## Decisions for Nathan
 
 1. **Team as the fourth place**, with search holding the full list, and no Browse page?
