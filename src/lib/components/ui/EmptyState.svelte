@@ -97,13 +97,13 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: var(--huebg);
-		color: var(--hue);
+		background: var(--sf2);
+		color: var(--ink2);
 		margin-bottom: var(--s-1);
 	}
 	.title {
 		font-size: var(--t-md);
-		font-weight: var(--w-bold);
+		font-weight: var(--w-semi);
 		line-height: var(--lh-snug);
 		text-wrap: balance;
 	}
@@ -131,7 +131,7 @@
 	}
 	.compact .title {
 		font-size: var(--t-base);
-		font-weight: var(--w-bold);
+		font-weight: var(--w-semi);
 	}
 	.compact .body,
 	.compact .action {
