@@ -447,11 +447,12 @@ export async function loadThisSunday(
 	db: D1Database,
 	rota: string,
 	today: string,
-	o: { awayNames?: boolean } = {}
+	o: { awayNames?: boolean; exact?: boolean } = {}
 ): Promise<ThisSundayData> {
 	// Read together (docs/PERFORMANCE.md): the confirmations come for the whole window, then
 	// only the shown day's are used.
-	const to = addDays(today, 62);
+	// `exact`: the service page wants one date and no later one, so it reads only that day.
+	const to = o.exact ? today : addDays(today, 62);
 	const [meta, soon, around] = await Promise.all([
 		getMeta(db),
 		servicesInRange(db, today, to),

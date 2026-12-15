@@ -63,27 +63,34 @@ interface Row {
 	notes: string;
 }
 
-/** A service's setlist in order, with the singers' keys. `viewer` marks and returns the viewer's own. */
-export async function listSetlist(
+/**
+ * Several services' setlists in order, with the singers' keys, in two reads whatever the number of
+ * services (never one pair of reads each). `viewer` marks and returns the viewer's own key.
+ * Every asked key is in the map, an empty list when it has no songs.
+ */
+export async function listSetlistMany(
 	db: D1Database,
-	serviceKey: string,
+	serviceKeys: readonly string[],
 	viewer = ''
-): Promise<SetlistRow[]> {
+): Promise<Map<string, SetlistRow[]>> {
+	const out = new Map<string, SetlistRow[]>(serviceKeys.map((k) => [k, []]));
+	if (!serviceKeys.length) return out;
+	const asked = JSON.stringify([...new Set(serviceKeys)]);
 	const [rows, keys] = await Promise.all([
 		db
 			.prepare(
-				`SELECT id, sort, title, song_key, bpm, chart_url, recording_url, orig_key, notes FROM band_setlist
-				 WHERE service_key = ? AND archived_at IS NULL ORDER BY sort, id`
+				`SELECT id, service_key, sort, title, song_key, bpm, chart_url, recording_url, orig_key, notes FROM band_setlist
+				 WHERE service_key IN (SELECT value FROM json_each(?1)) AND archived_at IS NULL ORDER BY sort, id`
 			)
-			.bind(serviceKey)
-			.all<Row>(),
+			.bind(asked)
+			.all<Row & { service_key: string }>(),
 		db
 			.prepare(
 				`SELECT k.setlist_id, k.rota, k.song_key FROM band_singer_keys k
 				 JOIN band_setlist s ON s.id = k.setlist_id
-				 WHERE s.service_key = ? AND s.archived_at IS NULL AND k.archived_at IS NULL`
+				 WHERE s.service_key IN (SELECT value FROM json_each(?1)) AND s.archived_at IS NULL AND k.archived_at IS NULL`
 			)
-			.bind(serviceKey)
+			.bind(asked)
 			.all<{ setlist_id: number; rota: string; song_key: string }>()
 	]);
 	const names = await guestNames(
@@ -102,19 +109,33 @@ export async function listSetlist(
 			.filter((k) => k.rota === viewer && k.song_key)
 			.map((k) => [k.setlist_id, k.song_key])
 	);
-	return (rows.results ?? []).map((r) => ({
-		id: r.id,
-		sort: r.sort,
-		title: r.title,
-		songKey: r.song_key,
-		bpm: r.bpm,
-		chartUrl: r.chart_url,
-		recordingUrl: r.recording_url,
-		origKey: r.orig_key,
-		notes: r.notes,
-		keys: (by.get(r.id) ?? []).sort((a, b) => a.first.localeCompare(b.first)),
-		myKey: mineOf.get(r.id) ?? ''
-	}));
+	for (const r of rows.results ?? []) {
+		const list = out.get(r.service_key) ?? [];
+		list.push({
+			id: r.id,
+			sort: r.sort,
+			title: r.title,
+			songKey: r.song_key,
+			bpm: r.bpm,
+			chartUrl: r.chart_url,
+			recordingUrl: r.recording_url,
+			origKey: r.orig_key,
+			notes: r.notes,
+			keys: (by.get(r.id) ?? []).sort((a, b) => a.first.localeCompare(b.first)),
+			myKey: mineOf.get(r.id) ?? ''
+		});
+		out.set(r.service_key, list);
+	}
+	return out;
+}
+
+/** A service's setlist in order, with the singers' keys. `viewer` marks and returns the viewer's own. */
+export async function listSetlist(
+	db: D1Database,
+	serviceKey: string,
+	viewer = ''
+): Promise<SetlistRow[]> {
+	return (await listSetlistMany(db, [serviceKey], viewer)).get(serviceKey) ?? [];
 }
 
 export type SetlistResult =

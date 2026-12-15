@@ -2584,9 +2584,13 @@ One page for one service date, for every team: who is on, then (in later slices)
 - Data per service: `cards` for AV Team, Band and Creative, each with seats (job, first name, mark `yes`, `wait` or `open`, `you`), places filled, said yes, and whether it is your team. A service folds when full and all said yes (`folded`).
 - What is left out of the data: away names (without `rota.read`), standby and learning (without `live.follow` and an AV side), a band decliner (the seat reads open), last names, addresses.
 
-### Order
+### Order (slice 2, built 2026-12-15)
 
-Slice 2: not built yet.
+- Part: `src/lib/server/service-page/order.ts` (`orderPart`, and `trimOrder`, which is pure). It reads the date through `loadThisSunday(..., { exact: true })` (one day, not 62) and `loadOrder`, so the run of service, "read by AI, check it", lines left out, a file that could not be read and "usual order changed" are exactly the old order page's. The band's setlists come from `listSetlistMany` (two reads however many services; `bandSetlistFor` uses it too). Tab: `src/lib/components/service/OrderTab.svelte`, which draws `OrderSheet` with `bare` (no page header, back link or live run) and a "Songs" block.
+- Counts: POST `/my/schedule/<date>/use`, the same body as `/my/this-sunday/order/use`, behind `service.read`.
+- Left out of the data, not hidden: booth cues, "yours" marks and the worship reading's rules (without `live.follow` and an AV side); the planner's words, documents and the Word file (without `worship.read`; a guardian never gets the Word file); a song's tempo, links, notes and keys (without `band.read`, titles and keys only). Names are first names.
+- Show: someone who reads both cues and songs picks "Booth cues" or "Songs" (`?show=`, read in the page). A date with no service has no Order tab.
+- Not in this slice: the "I've learned it" tick, my key edits and the live run stay on their own pages.
 
 ### Times
 

@@ -585,9 +585,12 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. Its pl
 - The header's You chip lists the viewer's seats on the date (job, time, answer in words, the job's colour on its edge); not on that date there is no chip, and "You are next on 10 January" when the person has a later job. In slice 1 the chip is not a button.
 - Tests: `src/lib/service-page.spec.ts`, `src/lib/server/service-page/people.spec.ts`, `src/lib/server/service-page/privacy.spec.ts` (the whole payload as an AV volunteer, a band guest, a Creative guest, the pastor and a guardian).
 
-### Order
+### Order (slice 2, built 2026-12-15)
 
-Slice 2. Not built yet: the part is null and the tab is not drawn.
+- The tab and the old order page show the same run of service for the same date and person; the tab differs only by first names and by what the viewer may not read, which is cut in `order.ts` (`trimOrder`), never hidden on the page. Worship people, Creative people and a guardian get no booth cues unless `live.follow` and an AV side (a guardian: `team.enter`).
+- `OrderSheet` takes `bare` inside the tab: no title, back link or live socket. Never give the tab a Go live control; that is its own slice.
+- A setlist for several services is read with `listSetlistMany`, never one `listSetlist` each.
+- Tests: `src/lib/server/service-page/order.spec.ts`.
 
 ### Times
 

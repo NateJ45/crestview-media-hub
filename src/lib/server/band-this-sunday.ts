@@ -4,7 +4,7 @@
 // nothing. It touches no band table itself and never throws.
 import { SERVICE_KIND_LABELS, type ServiceKind } from '#lib/band.js';
 import { bandOn, listBandServices } from './band-rota.js';
-import { listSetlist, playlistsFor } from './band-setlist.js';
+import { listSetlistMany, playlistsFor } from './band-setlist.js';
 import { getHubSettings } from './hub-settings.js';
 
 export interface BandSetlistDay {
@@ -28,18 +28,21 @@ export async function bandSetlistFor(
 		if (!bandOn(await getHubSettings(db))) return [];
 		const services = (await listBandServices(db, day, day)).filter((s) => s.needed);
 		const [lists, playlists] = await Promise.all([
-			Promise.all(services.map((s) => listSetlist(db, s.key))),
+			listSetlistMany(
+				db,
+				services.map((s) => s.key)
+			),
 			playlistsFor(
 				db,
 				services.map((s) => s.key)
 			)
 		]);
-		return services.flatMap((s, i) =>
-			lists[i].length || playlists.get(s.key)
+		return services.flatMap((s) =>
+			(lists.get(s.key) ?? []).length || playlists.get(s.key)
 				? [
 						{
 							label: labelOf(s.kind, s.name),
-							songs: lists[i].map((r) => ({ title: r.title, songKey: r.songKey })),
+							songs: (lists.get(s.key) ?? []).map((r) => ({ title: r.title, songKey: r.songKey })),
 							playlistUrl: playlists.get(s.key) ?? ''
 						}
 					]
