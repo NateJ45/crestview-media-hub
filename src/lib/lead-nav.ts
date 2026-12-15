@@ -6,13 +6,20 @@
 // More, which opens its own small frame with a way back. Someone with no team workspace (church
 // staff, an editor off the rota) keeps one leaders' frame of everything they may open.
 // Pure: the sidebar and the phone bar both ask these functions, never their own rules.
-import { can, viewTeamsOf, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
+import {
+	can,
+	LEADER_TEAMS,
+	viewTeamsOf,
+	type AnyRole,
+	type LeaderTeam
+} from '#lib/capabilities.js';
 import {
 	adminGroupOf,
 	adminGroupsFor,
 	currentLeadTeam,
 	inAdmin,
 	isWorshipLeadPage,
+	leadDeskLanding,
 	type AdminFlags,
 	type AdminGroup,
 	type AdminGroupKey
@@ -47,7 +54,7 @@ export const LEAD_LABELS: Partial<Record<AdminGroupKey, string>> = {
 export const HUB_SETTINGS = 'Hub settings';
 
 /** The Needs you pages, one per team desk (admin-nav.ts `leadDeskLanding`). */
-const NEEDS_YOU = ['/admin', '/admin/creative'];
+const NEEDS_YOU = LEADER_TEAMS.map((t) => leadDeskLanding(t));
 
 /**
  * The word a destination wears in a Lead group. Today is "Needs you" only when it opens on Needs
@@ -218,9 +225,7 @@ export const PLAN_SUNDAYS = SCHEDULE_DESK;
 
 function mayEditRota(roles: Roles, team: LeaderTeam | undefined): boolean {
 	const r = roles ?? [];
-	return team
-		? can(r, 'rota.edit', team)
-		: can(r, 'rota.edit', 'av') || can(r, 'rota.edit', 'creative');
+	return team ? can(r, 'rota.edit', team) : LEADER_TEAMS.some((t) => can(r, 'rota.edit', t));
 }
 
 /**

@@ -6,7 +6,6 @@
 	// Not role="menu": it holds radio groups, so it is a labelled panel and Tab moves through it.
 	// Esc closes and returns focus to the row (the popover does that; the Sheet is a dialog).
 	import { page } from '$app/state';
-	import { preferFor } from '#lib/frame-space.svelte.js';
 	import Icon from './Icon.svelte';
 	import ThemeChoice from './ThemeChoice.svelte';
 	import TextSizeChoice from './TextSizeChoice.svelte';
@@ -18,8 +17,11 @@
 	import { openFeedback } from './feedback/feedback-state.svelte.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import { can, roleLabel, type AnyRole } from '#lib/capabilities.js';
-	import { adminGroupsFor } from '#lib/admin-nav.js';
-	import { railWorkspace, switchOptions } from '#lib/top-rail.js';
+	import type { AdminFlags } from '#lib/admin-nav.js';
+	import { hubSettingsHref, HUB_SETTINGS } from '#lib/lead-nav.js';
+	import { footLinks } from '#lib/main-nav.js';
+	import { device } from '#lib/install.svelte.js';
+	import StudioCredit from './StudioCredit.svelte';
 
 	let {
 		who,
@@ -31,16 +33,13 @@
 	const roles = $derived(page.data.myRoles);
 	const canTeam = $derived(can(roles, 'team.enter'));
 	const role = $derived(roleLabel(roles ?? [who.role as AnyRole]));
-	// "Switch to ..." rows (the rail's menu only: the sidebar has its own switcher).
-	const switches = $derived(
-		placement === 'rail'
-			? switchOptions(
-					roles,
-					railWorkspace(roles, page.url.pathname, preferFor(page.data)),
-					can(roles, 'admin.enter') ? (adminGroupsFor(roles)[0]?.href ?? null) : null
-				)
-			: []
-	);
+	// The person's own utilities, the same links as the sidebar's foot (help, settings): on a phone
+	// this menu is where they live, since the bar holds places only (main-nav.ts).
+	const foot = $derived(footLinks(roles).filter((i) => i.href !== '/my/details'));
+	// Hub-wide pages (Content, Setup) are an admin's, kept under this menu (calmer hub take, change 10).
+	const flags = $derived((page.data as { adminFlags?: AdminFlags }).adminFlags);
+	const hubHref = $derived(can(roles, 'admin.enter') ? hubSettingsHref(roles, flags) : null);
+	const canInstall = $derived(device.ready && device.install === 'prompt');
 
 	let btn = $state<HTMLButtonElement>();
 	let panel = $state<HTMLElement>();
@@ -93,7 +92,7 @@
 
 <svelte:window onresize={() => open && panel?.hidePopover()} />
 
-{#snippet body()}
+{#snippet body(credit: boolean)}
 	{#if page.data.linkedChildren?.length}
 		<ActingSwitch
 			children={page.data.linkedChildren}
@@ -108,11 +107,40 @@
 		<SoundChoice compact />
 	</div>
 	<ul class="links">
-		{#each switches as s (s.href)}
-			<li><a href={s.href} class="row"><Icon name={s.icon} size={20} />{s.label}</a></li>
-		{/each}
-		{#if canTeam}
+		{#if canTeam || can(roles, 'team.directory')}
 			<li><a href="/my/details" class="row"><Icon name="user" size={20} />My details</a></li>
+		{/if}
+		{#each foot as f (f.href)}
+			<li><a href={f.href} class="row"><Icon name={f.icon} size={20} />{f.label}</a></li>
+		{/each}
+		{#if hubHref}
+			<li>
+				<a href={hubHref} class="row" data-tour="nav-hub-settings">
+					<Icon name="wrench" size={20} />{HUB_SETTINGS}
+				</a>
+			</li>
+		{/if}
+		{#if can(roles, 'admin.enter')}
+			<li>
+				<a href="/admin/all" class="row" data-tour="nav-admin-all">
+					<Icon name="list" size={20} />All leader pages
+				</a>
+			</li>
+		{/if}
+		{#if canInstall}
+			<li>
+				<button
+					type="button"
+					class="row"
+					onclick={() => {
+						panel?.hidePopover();
+						sheetOpen = false;
+						void device.promptInstall();
+					}}
+				>
+					<Icon name="smartphone" size={20} />Install the app
+				</button>
+			</li>
 		{/if}
 		{#if page.data.tours}
 			<li>
@@ -152,6 +180,7 @@
 			</form>
 		</li>
 	</ul>
+	{#if credit}<div class="made"><StudioCredit align="center" /></div>{/if}
 {/snippet}
 
 <button
@@ -206,14 +235,17 @@
 		if (open && to && !panel?.contains(to) && to !== btn) panel?.hidePopover();
 	}}
 >
-	{@render body()}
+	{@render body(false)}
 </div>
 
 <Sheet bind:open={sheetOpen} title="You: {who.rota}">
-	{@render body()}
+	{@render body(true)}
 </Sheet>
 
 <style>
+	.made {
+		padding: var(--s-4) 0 var(--s-2);
+	}
 	.who {
 		flex-shrink: 0;
 		display: flex;

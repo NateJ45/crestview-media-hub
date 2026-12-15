@@ -634,6 +634,18 @@ References (patterns only): Partiful and Runna for the ticket's facts as rows, J
 secondary rows, Google Calendar and Deputy for the rota's agenda, Remote and Docusign for the
 admin "what else" list, Quizlet and Coursera for the Academy lead.
 
+## Main places (calmer hub step 6, 2026-12-15)
+
+Decided in `docs/CALMER-HUB-TAKE.md` decision 1. This section replaces the sidebar groups, the switcher, the tree, the phone "More" sheet, the Lead group and "Other teams" described under "Frame" and the sections after it; those are kept below as the record and are no longer drawn.
+
+- **Five places, one list** (`mainPlaces`, `src/lib/main-nav.ts`): Home, Schedule, Team, Learn and, for a leader, Needs you with its count (a plain number badge). The sidebar (`Sidebar.svelte`) and the phone bar (`HubNav.svelte`) draw that list and nothing else; a place a person may not open is not drawn, so a guest may see three. A place is lit by `placeOn`: Learn for its pages, Schedule for the service pages, Team for the Team page and everything team (chat, news, gear, requests, people), Needs you for `/admin`; the person's own utilities light none.
+- **Phone bar labels wrap, never clip**: the label may take two lines (`text-wrap: balance`, `overflow-wrap: anywhere`), five places at 320 and 390px in Standard, Large and Compact text.
+- **The foot of the sidebar** keeps the Get-set-up card, help, my details, settings and the studio credit. **The person menu** (`AccountMenu`: a popover with a mouse, a Sheet on touch) holds theme, text size, sounds, my details, tours, feedback, the public site, Hub settings (leaders), "All leader pages" (`admin.enter`), install and sign out.
+- **The top rail** (`TopRail`) keeps search, chat with its unread number and alerts as a dot at every width; the admin layout always loads the frame data, so a guest leader (a Creative lead with no team area) has chat too.
+- **Team is the one hub for everything else**: a leader reaches Requests, Prep, Team news, People and the rest from "Leading this team", and every leader page from its last row, "All leader pages". A team's choice is its tab on the Team page; the tab last chosen is stored per person (`nav_team`) and is what a page that differs by team reads (CLAUDE.md "One navigation").
+- **Needs you is the queue and nothing else** (2026-12-15): no tab strip (`AdminHeader quiet`), no crumb, no intro sentence, no team line, no docked "Catch up" button (the old step 3 walk is gone with it); one `ViewMenu` "Show" menu replaces the two chip rows ("All teams", "This team", Today, This Sunday, Later); no pill inside the card.
+- **Do**: add a new destination as a Team row, a leader row or a tab, and extend `nav-reach.spec.ts`. **Don't**: add a sixth place, a switcher, a "More" or a second menu.
+
 ## Frame
 
 `AppShell` wraps the signed-in areas (with `who`): two workspaces, the team's pages and the
@@ -5137,6 +5149,7 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 `/my/team` follows `docs/CALMER-HUB-TAKE.md` (the Team sketch). References: Planning Center's Church Center group page and Me page (plain rows that each show their state, two news items above them) and the People product's team pages; the hub keeps its own colours, type and tokens. Component `components/team/TeamPage.svelte`; the route file is only a wrapper.
 
 - **Tabs on top only when there are two or more teams** (`ui/Tabs`, `stay`, `?team=`): a plain underline row, no second row of chips under it. One team: no tabs at all.
+- **News is one block, once** (the first column from 1024px, the first block on a phone), always drawn with its "All news" link and a calm "Nothing new" row; there is no News row in Talk. **No icon beside the page title.** Rows carry a real state or nothing (counts on Requests and Social, no description sentences); Chat shows its unread number and the newest line under it (`latestChatLine`, read only).
 - **Three columns from 1024px**, each a `HomeSection` (the small grey caps label) holding one flat hairline `Card` of `ListRow`s: news, then the team's rows in four labelled groups (Talk, Work, Kit, People), then "Leading this team" for a leader. The columns share the top line; a column with nothing to say is left out (no news page, not a leader), never an empty box. Below 1024px the same blocks are one plain list in the order News, Talk, Work, Kit, People, Leading this team.
 - **A row is a title and one grey line of state**, a chevron, nothing else. Where the state is something to do (open faults, new enquiries, a new post) a small accent dot with an accessible name sits before the chevron: a dot, never a pill or a number. Chat is the one exception: the frame's unread number (neutral, semi weight, no pill) replaces its grey line, and the line comes back when nothing is unread. One weight in the list; no icon tile.
 - **Empty is one calm line** in the section's place ("Nothing posted yet."; "Nothing here yet for this team...").

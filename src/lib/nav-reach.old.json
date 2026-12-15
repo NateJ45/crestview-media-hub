@@ -1,0 +1,1605 @@
+{
+	"from": "origin/main 4960f311 (before the menu step)",
+	"personas": {
+		"volunteer": {
+			"roles": ["volunteer", "av:member"],
+			"dest": [
+				{
+					"href": "/my",
+					"label": "My Sundays",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/schedule/next",
+					"label": "Schedule",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/learn",
+					"label": "Academy",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/team",
+					"label": "Team directory",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/insights",
+					"label": "Insights",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/news",
+					"label": "News",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/chat",
+					"label": "Chat",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/requests",
+					"label": "Requests",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/gear",
+					"label": "Gear",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/todos",
+					"label": "To-dos",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/help",
+					"label": "Something's wrong?",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/details",
+					"label": "My details",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/settings",
+					"label": "Settings",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/learn/paths",
+					"label": "My jobs",
+					"src": "academy-tab"
+				},
+				{
+					"href": "/my/learn/library",
+					"label": "Library",
+					"src": "academy-tab"
+				},
+				{
+					"href": "/my/learn/progress",
+					"label": "Progress",
+					"src": "academy-tab"
+				}
+			]
+		},
+		"two-team": {
+			"roles": ["volunteer", "av:member", "creative:member"],
+			"dest": [
+				{
+					"href": "/my",
+					"label": "My Sundays",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/schedule/next",
+					"label": "Schedule",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/learn",
+					"label": "Academy",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/team",
+					"label": "Team directory",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/insights",
+					"label": "Insights",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/news",
+					"label": "News",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/chat",
+					"label": "Chat",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/requests",
+					"label": "Requests",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/gear",
+					"label": "Gear",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/todos",
+					"label": "To-dos",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/help",
+					"label": "Something's wrong?",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/details",
+					"label": "My details",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/settings",
+					"label": "Settings",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/shoots",
+					"label": "Shoots",
+					"src": "menu:creative"
+				},
+				{
+					"href": "/my/brand",
+					"label": "Brand kit",
+					"src": "menu:creative"
+				},
+				{
+					"href": "/my/social",
+					"label": "Social",
+					"src": "menu:creative"
+				},
+				{
+					"href": "/my/learn/paths",
+					"label": "My jobs",
+					"src": "academy-tab"
+				},
+				{
+					"href": "/my/learn/library",
+					"label": "Library",
+					"src": "academy-tab"
+				},
+				{
+					"href": "/my/learn/progress",
+					"label": "Progress",
+					"src": "academy-tab"
+				}
+			]
+		},
+		"av-leader": {
+			"roles": ["volunteer", "av:member", "av:lead", "coordinator"],
+			"dest": [
+				{
+					"href": "/my",
+					"label": "My Sundays",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/schedule/next",
+					"label": "Schedule",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/learn",
+					"label": "Academy",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/team",
+					"label": "Team directory",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/insights",
+					"label": "Insights",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/news",
+					"label": "News",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/chat",
+					"label": "Chat",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/requests",
+					"label": "Requests",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/gear",
+					"label": "Gear",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/todos",
+					"label": "To-dos",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/help",
+					"label": "Something's wrong?",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/details",
+					"label": "My details",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/settings",
+					"label": "Settings",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/shoots",
+					"label": "Shoots",
+					"src": "menu:creative"
+				},
+				{
+					"href": "/my/brand",
+					"label": "Brand kit",
+					"src": "menu:creative"
+				},
+				{
+					"href": "/my/social",
+					"label": "Social",
+					"src": "menu:creative"
+				},
+				{
+					"href": "/my/learn/paths",
+					"label": "My jobs",
+					"src": "academy-tab"
+				},
+				{
+					"href": "/my/learn/library",
+					"label": "Library",
+					"src": "academy-tab"
+				},
+				{
+					"href": "/my/learn/progress",
+					"label": "Progress",
+					"src": "academy-tab"
+				},
+				{
+					"href": "/my/learn/team",
+					"label": "Team training",
+					"src": "academy-tab"
+				},
+				{
+					"href": "/worship-team",
+					"label": "Overview",
+					"src": "menu:worship"
+				},
+				{
+					"href": "/worship-team/band",
+					"label": "Band",
+					"src": "menu:worship"
+				},
+				{
+					"href": "/worship-team/news",
+					"label": "News",
+					"src": "menu:worship"
+				},
+				{
+					"href": "/worship-team/help",
+					"label": "Something's wrong?",
+					"src": "menu:worship"
+				},
+				{
+					"href": "/admin",
+					"label": "Today",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/requests",
+					"label": "Requests",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/prep",
+					"label": "Prep",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/prep/series",
+					"label": "Prep",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/prep/loop",
+					"label": "Prep",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/news",
+					"label": "Team news",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/creative/emails",
+					"label": "Emails",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/all",
+					"label": "/admin/all",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/clips",
+					"label": "/admin/clips",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/draft",
+					"label": "Schedule",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/events",
+					"label": "Events",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/shoots",
+					"label": "Events",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/meetings",
+					"label": "Events",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/schedule",
+					"label": "/admin/schedule",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/creative/schedule",
+					"label": "/admin/creative/schedule",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/people",
+					"label": "People",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/new-people",
+					"label": "People",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/enquiries",
+					"label": "Enquiries",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/people/safeguarding",
+					"label": "Safeguarding",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/people/under-18",
+					"label": "Safeguarding",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/people/children",
+					"label": "Safeguarding",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/training",
+					"label": "Academy",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/courses",
+					"label": "Courses",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/paths",
+					"label": "Courses",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/wiki",
+					"label": "Guides",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/checklists",
+					"label": "Guides",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/courses/review",
+					"label": "/admin/courses/review",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/training/assigned",
+					"label": "/admin/training/assigned",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/gear",
+					"label": "Booth",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/faults",
+					"label": "Gear",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/panic",
+					"label": "Gear",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/worship/band",
+					"label": "Band",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/worship",
+					"label": "Order of worship",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/content",
+					"label": "Content",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/pages",
+					"label": "Public pages",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/media",
+					"label": "Pictures",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/emails",
+					"label": "Email words",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/content/settings",
+					"label": "/admin/content/settings",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/links",
+					"label": "/admin/content/links",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/terms",
+					"label": "/admin/content/terms",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/verses",
+					"label": "/admin/content/verses",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/field-cards",
+					"label": "/admin/content/field-cards",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/staff",
+					"label": "/admin/content/staff",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/shoot-templates",
+					"label": "/admin/content/shoot-templates",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/shoot-reminders",
+					"label": "/admin/content/shoot-reminders",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/social",
+					"label": "/admin/content/social",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/brand",
+					"label": "/admin/content/brand",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/order",
+					"label": "/admin/content/order",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/jobs",
+					"label": "/admin/content/jobs",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/note",
+					"label": "/admin/content/note",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/minor-words",
+					"label": "/admin/content/minor-words",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/invites",
+					"label": "/admin/content/invites",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/first-sunday",
+					"label": "/admin/first-sunday",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/health",
+					"label": "Insights",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/report",
+					"label": "Report",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/stream",
+					"label": "Report",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/feedback",
+					"label": "Hub use",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/search",
+					"label": "Hub use",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/speed",
+					"label": "Hub use",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/chat",
+					"label": "Hub use",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/logs",
+					"label": "Logs",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/setup",
+					"label": "Setup",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/switches",
+					"label": "Switches",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/songs",
+					"label": "Licensing",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/licences",
+					"label": "Licensing",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/setup/integrations",
+					"label": "/admin/setup/integrations",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/setup/jobs",
+					"label": "/admin/setup/jobs",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/my/schedule?edit=1",
+					"label": "Plan Sundays",
+					"src": "lead:av:group"
+				},
+				{
+					"href": "/admin/staff",
+					"label": "Church overview",
+					"src": "index"
+				}
+			]
+		},
+		"worship-leader": {
+			"roles": ["guest", "worship:lead"],
+			"dest": [
+				{
+					"href": "/wiki",
+					"label": "Guides",
+					"src": "menu:guest"
+				},
+				{
+					"href": "/my/learn",
+					"label": "Academy",
+					"src": "menu:guest"
+				},
+				{
+					"href": "/my/chat",
+					"label": "Chat",
+					"src": "menu:guest"
+				},
+				{
+					"href": "/my/news",
+					"label": "News",
+					"src": "menu:guest"
+				},
+				{
+					"href": "/my/requests",
+					"label": "Requests",
+					"src": "menu:guest"
+				},
+				{
+					"href": "/my/team",
+					"label": "Team directory",
+					"src": "menu:guest"
+				},
+				{
+					"href": "/my/insights",
+					"label": "Insights",
+					"src": "menu:guest"
+				},
+				{
+					"href": "/my/details",
+					"label": "My details",
+					"src": "menu:guest"
+				},
+				{
+					"href": "/my/settings",
+					"label": "Settings",
+					"src": "menu:guest"
+				},
+				{
+					"href": "/worship-team",
+					"label": "Overview",
+					"src": "menu:worship"
+				},
+				{
+					"href": "/my/schedule/next",
+					"label": "Schedule",
+					"src": "menu:worship"
+				},
+				{
+					"href": "/worship-team/band",
+					"label": "Band",
+					"src": "menu:worship"
+				},
+				{
+					"href": "/worship-team/news",
+					"label": "News",
+					"src": "menu:worship"
+				},
+				{
+					"href": "/worship-team/help",
+					"label": "Something's wrong?",
+					"src": "menu:worship"
+				},
+				{
+					"href": "/my/learn/library",
+					"label": "Library",
+					"src": "academy-tab"
+				},
+				{
+					"href": "/my/learn/progress",
+					"label": "Progress",
+					"src": "academy-tab"
+				},
+				{
+					"href": "/admin/news",
+					"label": "Today",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/all",
+					"label": "/admin/all",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/clips",
+					"label": "/admin/clips",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/events",
+					"label": "Schedule",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/schedule",
+					"label": "/admin/schedule",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/creative/schedule",
+					"label": "/admin/creative/schedule",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/wiki",
+					"label": "Academy",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/courses/review",
+					"label": "/admin/courses/review",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/training/assigned",
+					"label": "/admin/training/assigned",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/worship/band",
+					"label": "Band",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/worship/band/people",
+					"label": "Band people",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/worship/band/choir",
+					"label": "Band people",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/worship/band/enquiries",
+					"label": "Band people",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/worship",
+					"label": "Order of worship",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/content",
+					"label": "Content",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/content/settings",
+					"label": "/admin/content/settings",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/links",
+					"label": "/admin/content/links",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/terms",
+					"label": "/admin/content/terms",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/verses",
+					"label": "/admin/content/verses",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/field-cards",
+					"label": "/admin/content/field-cards",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/staff",
+					"label": "/admin/content/staff",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/shoot-templates",
+					"label": "/admin/content/shoot-templates",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/shoot-reminders",
+					"label": "/admin/content/shoot-reminders",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/social",
+					"label": "/admin/content/social",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/brand",
+					"label": "/admin/content/brand",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/order",
+					"label": "/admin/content/order",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/jobs",
+					"label": "/admin/content/jobs",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/note",
+					"label": "/admin/content/note",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/minor-words",
+					"label": "/admin/content/minor-words",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/invites",
+					"label": "/admin/content/invites",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/first-sunday",
+					"label": "/admin/first-sunday",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/chat",
+					"label": "Insights",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/setup",
+					"label": "Setup",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/setup/integrations",
+					"label": "/admin/setup/integrations",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/setup/jobs",
+					"label": "/admin/setup/jobs",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/people/team",
+					"label": "People",
+					"src": "admin-all:group"
+				}
+			]
+		},
+		"admin": {
+			"roles": ["admin"],
+			"dest": [
+				{
+					"href": "/my",
+					"label": "My Sundays",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/schedule/next",
+					"label": "Schedule",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/learn",
+					"label": "Academy",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/team",
+					"label": "Team directory",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/insights",
+					"label": "Insights",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/news",
+					"label": "News",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/chat",
+					"label": "Chat",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/requests",
+					"label": "Requests",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/gear",
+					"label": "Gear",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/todos",
+					"label": "To-dos",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/help",
+					"label": "Something's wrong?",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/details",
+					"label": "My details",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/settings",
+					"label": "Settings",
+					"src": "menu:av"
+				},
+				{
+					"href": "/my/shoots",
+					"label": "Shoots",
+					"src": "menu:creative"
+				},
+				{
+					"href": "/my/brand",
+					"label": "Brand kit",
+					"src": "menu:creative"
+				},
+				{
+					"href": "/my/social",
+					"label": "Social",
+					"src": "menu:creative"
+				},
+				{
+					"href": "/my/learn/paths",
+					"label": "My jobs",
+					"src": "academy-tab"
+				},
+				{
+					"href": "/my/learn/library",
+					"label": "Library",
+					"src": "academy-tab"
+				},
+				{
+					"href": "/my/learn/progress",
+					"label": "Progress",
+					"src": "academy-tab"
+				},
+				{
+					"href": "/my/learn/team",
+					"label": "Team training",
+					"src": "academy-tab"
+				},
+				{
+					"href": "/worship-team",
+					"label": "Overview",
+					"src": "menu:worship"
+				},
+				{
+					"href": "/worship-team/band",
+					"label": "Band",
+					"src": "menu:worship"
+				},
+				{
+					"href": "/worship-team/news",
+					"label": "News",
+					"src": "menu:worship"
+				},
+				{
+					"href": "/worship-team/help",
+					"label": "Something's wrong?",
+					"src": "menu:worship"
+				},
+				{
+					"href": "/admin",
+					"label": "Today",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/creative",
+					"label": "Overview",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/requests",
+					"label": "Requests",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/prep",
+					"label": "Prep",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/prep/series",
+					"label": "Prep",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/prep/loop",
+					"label": "Prep",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/news",
+					"label": "Team news",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/creative/emails",
+					"label": "Emails",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/all",
+					"label": "/admin/all",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/clips",
+					"label": "/admin/clips",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/draft",
+					"label": "Schedule",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/events",
+					"label": "Events",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/shoots",
+					"label": "Events",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/meetings",
+					"label": "Events",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/schedule",
+					"label": "/admin/schedule",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/creative/schedule",
+					"label": "/admin/creative/schedule",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/people",
+					"label": "People",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/new-people",
+					"label": "People",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/creative/people",
+					"label": "Creative rota",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/enquiries",
+					"label": "Enquiries",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/people/roles",
+					"label": "Roles and teams",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/people/team",
+					"label": "Roles and teams",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/people/safeguarding",
+					"label": "Safeguarding",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/people/under-18",
+					"label": "Safeguarding",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/people/children",
+					"label": "Safeguarding",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/training",
+					"label": "Academy",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/courses",
+					"label": "Courses",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/paths",
+					"label": "Courses",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/wiki",
+					"label": "Guides",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/checklists",
+					"label": "Guides",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/courses/review",
+					"label": "/admin/courses/review",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/training/assigned",
+					"label": "/admin/training/assigned",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/gear",
+					"label": "Booth",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/faults",
+					"label": "Gear",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/panic",
+					"label": "Gear",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/worship/band",
+					"label": "Band",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/worship/band/people",
+					"label": "Band people",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/worship/band/choir",
+					"label": "Band people",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/worship/band/enquiries",
+					"label": "Band people",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/worship",
+					"label": "Order of worship",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/content",
+					"label": "Content",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/pages",
+					"label": "Public pages",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/media",
+					"label": "Pictures",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/emails",
+					"label": "Email words",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/content/settings",
+					"label": "/admin/content/settings",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/links",
+					"label": "/admin/content/links",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/terms",
+					"label": "/admin/content/terms",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/verses",
+					"label": "/admin/content/verses",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/field-cards",
+					"label": "/admin/content/field-cards",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/staff",
+					"label": "/admin/content/staff",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/shoot-templates",
+					"label": "/admin/content/shoot-templates",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/shoot-reminders",
+					"label": "/admin/content/shoot-reminders",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/social",
+					"label": "/admin/content/social",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/brand",
+					"label": "/admin/content/brand",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/order",
+					"label": "/admin/content/order",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/jobs",
+					"label": "/admin/content/jobs",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/note",
+					"label": "/admin/content/note",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/minor-words",
+					"label": "/admin/content/minor-words",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/invites",
+					"label": "/admin/content/invites",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/first-sunday",
+					"label": "/admin/first-sunday",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/health",
+					"label": "Insights",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/creative/health",
+					"label": "Rota health",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/report",
+					"label": "Report",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/stream",
+					"label": "Report",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/feedback",
+					"label": "Hub use",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/search",
+					"label": "Hub use",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/speed",
+					"label": "Hub use",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/chat",
+					"label": "Hub use",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/logs",
+					"label": "Logs",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/setup",
+					"label": "Setup",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/switches",
+					"label": "Switches",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/songs",
+					"label": "Licensing",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/licences",
+					"label": "Licensing",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/setup/integrations",
+					"label": "/admin/setup/integrations",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/setup/jobs",
+					"label": "/admin/setup/jobs",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/my/schedule?edit=1",
+					"label": "Plan Sundays",
+					"src": "lead:av:group"
+				},
+				{
+					"href": "/admin/staff",
+					"label": "Church overview",
+					"src": "index"
+				}
+			]
+		},
+		"guest-editor": {
+			"roles": ["guest", "editor"],
+			"dest": [
+				{
+					"href": "/wiki",
+					"label": "Guides",
+					"src": "menu:guest"
+				},
+				{
+					"href": "/my/brand",
+					"label": "Brand kit",
+					"src": "menu:guest"
+				},
+				{
+					"href": "/my/news",
+					"label": "News",
+					"src": "menu:guest"
+				},
+				{
+					"href": "/my/requests",
+					"label": "Requests",
+					"src": "menu:guest"
+				},
+				{
+					"href": "/my/settings",
+					"label": "Settings",
+					"src": "menu:guest"
+				},
+				{
+					"href": "/admin/news",
+					"label": "Today",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/all",
+					"label": "/admin/all",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/clips",
+					"label": "/admin/clips",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/courses",
+					"label": "Academy",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/paths",
+					"label": "Courses",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/wiki",
+					"label": "Guides",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/checklists",
+					"label": "Guides",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/courses/review",
+					"label": "/admin/courses/review",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/training/assigned",
+					"label": "/admin/training/assigned",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content",
+					"label": "Content",
+					"src": "admin-all:group"
+				},
+				{
+					"href": "/admin/pages",
+					"label": "Public pages",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/media",
+					"label": "Pictures",
+					"src": "admin-all:tab"
+				},
+				{
+					"href": "/admin/content/settings",
+					"label": "/admin/content/settings",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/links",
+					"label": "/admin/content/links",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/terms",
+					"label": "/admin/content/terms",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/verses",
+					"label": "/admin/content/verses",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/field-cards",
+					"label": "/admin/content/field-cards",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/staff",
+					"label": "/admin/content/staff",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/shoot-templates",
+					"label": "/admin/content/shoot-templates",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/shoot-reminders",
+					"label": "/admin/content/shoot-reminders",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/social",
+					"label": "/admin/content/social",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/brand",
+					"label": "/admin/content/brand",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/order",
+					"label": "/admin/content/order",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/jobs",
+					"label": "/admin/content/jobs",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/note",
+					"label": "/admin/content/note",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/minor-words",
+					"label": "/admin/content/minor-words",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/content/invites",
+					"label": "/admin/content/invites",
+					"src": "admin-all:also"
+				},
+				{
+					"href": "/admin/first-sunday",
+					"label": "/admin/first-sunday",
+					"src": "admin-all:also"
+				}
+			]
+		}
+	}
+}

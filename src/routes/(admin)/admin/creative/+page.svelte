@@ -30,8 +30,8 @@
 <!-- "Post a shoot" is the desk's one page action (flow audit package 7): it opens the shoot
      board's own form, so the shoot is posted where it is run. -->
 <AdminHeader
-	title="Leaders, Creative"
-	phoneLede={false}
+	title="Needs you"
+	quiet
 	primary={data.canPostShoot
 		? { label: 'Post a shoot', icon: 'plus', href: '/admin/shoots?new=1' }
 		: undefined}
@@ -40,6 +40,7 @@
 <div class="dash today">
 	<NeedsYou
 		class="s-12"
+		bare
 		items={data.items}
 		{allTeams}
 		here="creative"

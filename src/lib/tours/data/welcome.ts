@@ -1,11 +1,13 @@
 // The three welcome tours, one per workspace. They point at the frame (sidebar or tab bar and
-// the top rail), so they work from any page of their workspace.
+// the top rail), so they work from any page of their workspace. The menu is the same five places
+// everywhere (calmer hub step 6, src/lib/main-nav.ts): Home, Schedule, Team, Learn and, for a
+// leader, Needs you. There is no "More" and no workspace switch to point at.
 import type { Tour } from '../types.js';
 
 export const welcomeTours: Tour[] = [
 	{
 		id: 'welcome-team',
-		version: 1,
+		version: 2,
 		kind: 'welcome',
 		name: 'Welcome tour',
 		cap: 'team.enter',
@@ -23,6 +25,13 @@ export const welcomeTours: Tour[] = [
 				target: 'nav-this-sunday',
 				title: 'Schedule',
 				body: 'One page for every service date: who is on, the order of service, the times and the files.',
+				place: 'right',
+				narrow: { place: 'top' }
+			},
+			{
+				target: 'nav-team',
+				title: 'Team',
+				body: "Chat, news, gear, requests and your team's people, all in one place.",
 				place: 'right',
 				narrow: { place: 'top' }
 			},
@@ -48,19 +57,14 @@ export const welcomeTours: Tour[] = [
 			{
 				target: 'profile-menu',
 				title: 'Help and settings',
-				body: 'Your menu has settings and "Tours and help". That is also where "Something\'s wrong" lives.',
-				place: 'bottom',
-				narrow: {
-					target: 'nav-more',
-					body: 'Gear, settings and "Tours and help" are in here. "Something\'s wrong" is too.',
-					place: 'top'
-				}
+				body: 'Your menu has settings and "Tours and help". "Something\'s wrong" is on the Team page.',
+				place: 'bottom'
 			}
 		]
 	},
 	{
 		id: 'welcome-admin',
-		version: 2,
+		version: 3,
 		kind: 'welcome',
 		name: 'Welcome tour for leaders',
 		cap: 'rota.read',
@@ -68,38 +72,17 @@ export const welcomeTours: Tour[] = [
 		routes: ['/admin'],
 		steps: [
 			{
-				target: 'workspace-switch',
-				title: 'The sides of the hub',
-				body: 'AV Team is the booth and rota, Creative is shoots and social, Worship is the band. You lead each team from inside it.',
+				target: 'nav-team',
+				title: 'Team',
+				body: 'Each team has a tab. "Leading this team" holds your pages, and "All leader pages" lists every one.',
 				place: 'right',
-				narrow: {
-					target: 'nav-more',
-					body: 'Switch between AV Team, Creative and Worship in More.',
-					place: 'top'
-				}
+				narrow: { place: 'top' }
 			},
 			{
-				target: 'admin-run',
-				title: 'Lead',
-				body: 'Needs you is your start, Plan Sundays is who is on, People is everyone, Training is the Academy.',
-				place: 'right',
-				narrow: {
-					target: 'nav-more',
-					body: 'Lead in the bar is your start. Plan Sundays, People and Training are in More.',
-					place: 'top'
-				}
-			},
-			{
-				target: 'nav-hub-settings',
+				target: 'profile-menu',
 				title: 'Hub settings',
-				body: 'For the whole hub: Content is what people read, Insights is how it goes, Setup is gear and settings.',
-				place: 'right',
-				narrow: {
-					target: 'nav-more',
-					title: 'Hub settings is in More',
-					body: 'Content and Setup, for the whole hub.',
-					place: 'top'
-				}
+				body: 'Content, Insights and Setup for the whole hub. It is in your menu, top right.',
+				place: 'bottom'
 			},
 			{
 				target: 'needs-you',
@@ -123,7 +106,7 @@ export const welcomeTours: Tour[] = [
 	},
 	{
 		id: 'welcome-worship',
-		version: 2,
+		version: 3,
 		kind: 'welcome',
 		name: 'Welcome tour for the worship team',
 		cap: 'worship.enter',
@@ -152,23 +135,17 @@ export const welcomeTours: Tour[] = [
 				narrow: { place: 'top' }
 			},
 			{
-				target: 'nav-worship-news',
-				title: 'Worship news',
-				body: 'Short updates for the band and singers.',
+				target: 'nav-team',
+				title: 'Team',
+				body: 'Worship news, chat and the band are here.',
 				place: 'right',
-				narrow: { target: 'nav-more', body: 'News and settings are in More.', place: 'top' }
+				narrow: { place: 'top' }
 			},
 			{
 				target: 'profile-menu',
 				title: 'Help and settings',
-				body: 'Your menu has settings and "Tours and help".',
-				place: 'bottom',
-				narrow: {
-					target: 'nav-more',
-					title: 'Help and tours',
-					body: '"Tours and help" is in More too. Replay this any time.',
-					place: 'top'
-				}
+				body: 'Your menu has settings and "Tours and help". Replay this any time.',
+				place: 'bottom'
 			}
 		]
 	}

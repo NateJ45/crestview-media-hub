@@ -13,7 +13,9 @@ const counts: TeamCounts = {
 	todos: 4,
 	shoots: 1,
 	learning: 5,
-	enquiries: { av: 2, creative: 1, worship: 0 }
+	enquiries: { av: 2, creative: 1, worship: 0 },
+	requests: 2,
+	socialReady: 1
 };
 const news = [
 	{
@@ -113,7 +115,8 @@ describe('Team page counts', () => {
 
 	it('says what is open, in words', () => {
 		const r = rows(['volunteer', 'admin']);
-		expect(r.news.value).toBe('2 new posts');
+		expect(r.news).toBeUndefined(); // News is its own block, never a second row
+		expect(r.requests.value).toBe('2 open');
 		expect(r.gear.value).toBe('3 open faults');
 		expect(r.todos.value).toBe('4 open');
 		expect(r.people.value).toBe('12 on the rota');
@@ -123,7 +126,7 @@ describe('Team page counts', () => {
 	it('says nothing is open as a calm line, not a zero', () => {
 		const calm = teamRows('av', ['volunteer', 'admin'], flags, NO_COUNTS);
 		const by = Object.fromEntries(calm.map((r) => [r.id, r]));
-		expect(by.news.value).toBe('Nothing new');
+		expect(by.requests.value).toBe('');
 		expect(by.gear.value).toBe('No open faults');
 		expect(by.todos.value).toBe('Nothing open');
 		expect(by.gear.alert).toBe(false);
@@ -133,11 +136,11 @@ describe('Team page counts', () => {
 		const one = teamRows('creative', ['volunteer', 'creative:member'], flags, {
 			...counts,
 			shoots: 1,
-			newsUnread: 1
+			socialReady: 1
 		});
 		const by = Object.fromEntries(one.map((r) => [r.id, r]));
 		expect(by.shoots.value).toBe('1 shoot coming up');
-		expect(by.news.value).toBe('1 new post');
+		expect(by.social.value).toBe('1 post ready');
 	});
 });
 

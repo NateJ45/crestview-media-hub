@@ -6,8 +6,10 @@
 // open is never in the page data. A leader of a team also gets "Leading this team": that team's
 // leader destinations (`leadGroups`, `worshipLeadGroups`), each with its state. Hub-wide settings
 // stay under the person menu for admins and are never rows here.
-import { can, mayLead, type AnyRole } from '#lib/capabilities.js';
+import { can, LEADER_TEAMS, mayLead, type AnyRole } from '#lib/capabilities.js';
+import { leadDeskLanding } from '#lib/admin-nav.js';
 import { leadGroups, worshipLeadGroups } from '#lib/lead-nav.js';
+import { hubHome } from '#lib/hub-home.js';
 import { newsTeamOf } from '#lib/news-view.js';
 import { NAV_GROUPS, guestWorkspace, teamWorkspace, worshipWorkspace } from '#lib/team.js';
 import type { NavGroupId, NavItem } from '#lib/team.js';
@@ -32,6 +34,10 @@ export interface TeamCounts {
 	learning: number;
 	/** New enquiries per team, split as `enquiryTeams` splits them. */
 	enquiries: Record<WorkspaceTeam, number>;
+	/** Requests to the Media Team: a leader's are the new ones waiting, anyone else's their own still open. */
+	requests: number;
+	/** Social posts marked ready to go out. */
+	socialReady: number;
 }
 
 export const NO_COUNTS: TeamCounts = {
@@ -41,7 +47,9 @@ export const NO_COUNTS: TeamCounts = {
 	todos: 0,
 	shoots: 0,
 	learning: 0,
-	enquiries: { av: 0, creative: 0, worship: 0 }
+	enquiries: { av: 0, creative: 0, worship: 0 },
+	requests: 0,
+	socialReady: 0
 };
 
 export interface NewsLine {
@@ -58,8 +66,10 @@ export interface TeamRow {
 	label: string;
 	href: string;
 	group: NavGroupId;
-	/** The current state in a few words ("2 open faults"), never empty. */
+	/** The current state in a few words ("2 open faults"); empty when there is none to say. */
 	value: string;
+	/** Chat only: the newest line the person may read, shown under the row. */
+	line?: string;
 	/** Chat only: the number is the frame's live unread count, drawn in place of `value`. */
 	badge?: 'chat';
 	/** True when the state is something to do, not just a fact (an open fault, a new post). */
@@ -70,6 +80,7 @@ export interface LeadRow {
 	id: string;
 	label: string;
 	href: string;
+	/** The current state in a few words; empty when there is none to say. */
 	value: string;
 	alert: boolean;
 }
@@ -113,6 +124,8 @@ const count = (n: number, one: string, many: string, none: string) => ({
 	value: n === 0 ? none : n === 1 ? `1 ${one}` : `${n} ${many}`,
 	alert: n > 0
 });
+/** How many are waiting, in a leader's words ("2 waiting"); nothing when none. */
+const waiting = (n: number) => ({ value: n > 0 ? `${n} waiting` : '', alert: n > 0 });
 
 /**
  * The menu items that become rows, by their address. Anything the menus hold that is a date
@@ -125,35 +138,21 @@ const SPECS: Record<string, RowSpec> = {
 		group: 'talk',
 		label: 'Chat',
 		rank: 0,
-		say: plain('Rooms and direct messages')
-	},
-	'/my/news': {
-		id: 'news',
-		group: 'talk',
-		label: 'News',
-		rank: 1,
-		say: (c) => count(c.newsUnread, 'new post', 'new posts', 'Nothing new')
-	},
-	'/worship-team/news': {
-		id: 'news',
-		group: 'talk',
-		label: 'News',
-		rank: 1,
-		say: (c) => count(c.newsUnread, 'new post', 'new posts', 'Nothing new')
+		say: plain('')
 	},
 	'/my/faith': {
 		id: 'prayer',
 		group: 'talk',
 		label: 'Prayer',
 		rank: 2,
-		say: plain("Today's reading and prayer")
+		say: plain('')
 	},
 	'/my/requests': {
 		id: 'requests',
 		group: 'work',
 		label: 'Requests',
 		rank: 0,
-		say: plain('Ask the Media Team for something')
+		say: (c) => count(c.requests, 'open', 'open', '')
 	},
 	'/my/shoots': {
 		id: 'shoots',
@@ -167,7 +166,7 @@ const SPECS: Record<string, RowSpec> = {
 		group: 'work',
 		label: 'Social',
 		rank: 2,
-		say: plain('Posts, formats and the playbook')
+		say: (c) => count(c.socialReady, 'post ready', 'posts ready', '')
 	},
 	'/my/todos': {
 		id: 'todos',
@@ -181,7 +180,7 @@ const SPECS: Record<string, RowSpec> = {
 		group: 'work',
 		label: 'Events',
 		rank: 4,
-		say: plain('Events your team runs')
+		say: plain('')
 	},
 	'/my/gear': {
 		id: 'gear',
@@ -195,28 +194,49 @@ const SPECS: Record<string, RowSpec> = {
 		group: 'kit',
 		label: 'Brand kit',
 		rank: 1,
-		say: plain('Logos, colours and templates')
+		say: plain('')
 	},
 	'/my/galleries': {
 		id: 'galleries',
 		group: 'kit',
 		label: 'Galleries',
 		rank: 2,
-		say: plain('Shared photo galleries')
+		say: plain('')
 	},
 	'/my/help': {
 		id: 'help',
 		group: 'kit',
 		label: "Something's wrong?",
 		rank: 3,
-		say: plain('Find the right card fast')
+		say: plain('')
+	},
+	'/worship-team': {
+		id: 'worship-home',
+		group: 'work',
+		label: 'Worship home',
+		rank: 0,
+		say: plain('')
+	},
+	'/worship-team/band': {
+		id: 'band',
+		group: 'work',
+		label: 'Band',
+		rank: 1,
+		say: plain('')
+	},
+	'/wiki': {
+		id: 'guides',
+		group: 'kit',
+		label: 'Guides',
+		rank: 1,
+		say: plain('')
 	},
 	'/worship-team/help': {
 		id: 'help',
 		group: 'kit',
 		label: "Something's wrong?",
 		rank: 3,
-		say: plain('Find the right card fast')
+		say: plain('')
 	},
 	'/my/team': {
 		id: 'people',
@@ -225,7 +245,7 @@ const SPECS: Record<string, RowSpec> = {
 		to: '/my/team/people',
 		rank: 0,
 		say: (c) => ({
-			value: c.people === 0 ? 'Who is on the team' : `${c.people} on the rota`,
+			value: c.people === 0 ? '' : `${c.people} on the rota`,
 			alert: false
 		})
 	},
@@ -234,7 +254,14 @@ const SPECS: Record<string, RowSpec> = {
 		group: 'people',
 		label: 'Insights',
 		rank: 1,
-		say: plain("Your numbers and the team's year")
+		say: plain('')
+	},
+	'/my/series': {
+		id: 'series',
+		group: 'people',
+		label: 'Series',
+		rank: 2,
+		say: plain('')
 	}
 };
 
@@ -248,8 +275,16 @@ function mayOpen(i: NavItem, roles: readonly AnyRole[], f: TeamFlags): boolean {
 }
 
 /** The menu items a team's rows are made from. */
-function sourceFor(team: PageTeam): readonly NavItem[] {
-	if (team === 'worship') return worshipWorkspace;
+function sourceFor(team: PageTeam, roles: readonly AnyRole[]): readonly NavItem[] {
+	// A worship leader with no team area has the guests' places too (Insights, Guides): the band
+	// workspace alone never held them, so they ride along here and nobody loses a way to them.
+	if (team === 'worship')
+		return can(roles, 'team.enter')
+			? worshipWorkspace
+			: [
+					...worshipWorkspace,
+					...guestWorkspace.filter((g) => !worshipWorkspace.some((w) => w.href === g.href))
+				];
 	if (team === 'guest') return guestWorkspace;
 	return teamWorkspace.filter((i) => !i.teams || i.teams.includes(team));
 }
@@ -265,10 +300,13 @@ export function teamRows(
 	const rows: { rank: number; row: TeamRow }[] = [];
 	// Events is in the AV Team and Creative menus' Schedule area (shelved since 2026-12-06); it is
 	// a team thing, not a date, so `SPECS` makes it a row here like the rest.
-	const items = sourceFor(team);
+	const items = sourceFor(team, roles);
+	const home = hubHome(roles, '/');
 	for (const i of items) {
 		const spec = SPECS[i.href];
 		if (!spec || seen.has(spec.id) || !mayOpen(i, roles, flags)) continue;
+		// A place that is already this person's Home is not a row as well.
+		if (spec.id === 'worship-home' && home === i.href) continue;
 		seen.add(spec.id);
 		const s = spec.say(counts);
 		rows.push({
@@ -290,11 +328,8 @@ export function teamRows(
 		.map((r) => r.row);
 }
 
-const tabNames = (g: { tabs: { label: string }[] }) =>
-	g.tabs
-		.slice(0, 3)
-		.map((t) => t.label)
-		.join(', ');
+/** The tabs of the Today destination that are not the queue itself: each is a row of its own. */
+const QUEUE_TABS: string[] = LEADER_TEAMS.map((t) => leadDeskLanding(t));
 
 /**
  * "Leading this team": the leader destinations that run this team, each with its state where
@@ -311,25 +346,46 @@ export function leadRows(
 	const adminFlags = { chat: flags.chatOn };
 	const groups =
 		team === 'worship' ? worshipLeadGroups(roles, adminFlags) : leadGroups(roles, team, adminFlags);
-	const rows = groups.map((g): LeadRow => {
+	const rows: LeadRow[] = [];
+	for (const g of groups) {
+		if (g.key === 'today') {
+			// Needs you is a place of its own now (main-nav.ts); what else the old Today strip held
+			// (Requests, Prep, Team news, Emails, the Sunday record) is a row each, here.
+			for (const t of g.tabs) {
+				if (QUEUE_TABS.includes(t.href)) continue;
+				const s =
+					t.href === '/admin/requests' ? waiting(counts.requests) : { value: '', alert: false };
+				rows.push({ id: `today:${t.href}`, label: t.label, href: t.href, ...s });
+			}
+			continue;
+		}
 		if (g.key === 'people') {
-			const n = counts.enquiries[team];
-			const s = count(n, 'new enquiry', 'new enquiries', 'No new enquiries');
-			return { id: g.key, label: 'New people', href: g.href, ...s };
+			const s = count(counts.enquiries[team], 'new enquiry', 'new enquiries', '');
+			rows.push({ id: g.key, label: 'New people', href: g.href, ...s });
+			continue;
 		}
 		if (g.key === 'academy' && team !== 'worship') {
-			const s = {
-				...count(counts.learning, 'learning', 'learning', 'No one learning'),
-				alert: false
-			};
-			return { id: g.key, label: g.label, href: g.href, ...s };
+			const s = { ...count(counts.learning, 'learning', 'learning', ''), alert: false };
+			rows.push({ id: g.key, label: g.label, href: g.href, ...s });
+			continue;
 		}
 		if (g.key === 'booth') {
 			const s = count(counts.faults, 'open fault', 'open faults', 'No open faults');
-			return { id: g.key, label: g.label, href: g.href, ...s };
+			rows.push({ id: g.key, label: g.label, href: g.href, ...s });
+			continue;
 		}
-		return { id: g.key, label: g.label, href: g.href, value: tabNames(g), alert: false };
-	});
+		rows.push({ id: g.key, label: g.label, href: g.href, value: '', alert: false });
+	}
+	// Every leader page, whichever destination holds it: the way to the rest (no row is ever the
+	// only door to a page without this index behind it).
+	if (can(roles, 'admin.enter'))
+		rows.push({
+			id: 'all',
+			label: 'All leader pages',
+			href: '/admin/all',
+			value: '',
+			alert: false
+		});
 	return rows;
 }
 
@@ -346,6 +402,8 @@ export function buildTeamPage(input: {
 	flags: TeamFlags;
 	counts: TeamCounts;
 	news: NewsLine[];
+	/** The newest chat line this person may read (server/chat-line.ts), for the Chat row. */
+	chatLine?: string | null;
 }): TeamPage {
 	const { roles, flags, counts, news } = input;
 	const teams = teamTabs(roles);
@@ -364,7 +422,9 @@ export function buildTeamPage(input: {
 		return {
 			team,
 			label: team === 'guest' ? 'Your team' : WORKSPACE_LABELS[team],
-			rows: teamRows(team, roles, flags, counts),
+			rows: teamRows(team, roles, flags, counts).map((r) =>
+				r.id === 'chat' && input.chatLine ? { ...r, line: input.chatLine } : r
+			),
 			lead: leadRows(team, roles, flags, counts),
 			news: can(roles, 'news.read') ? mine : [],
 			newsHref: can(roles, 'news.read')

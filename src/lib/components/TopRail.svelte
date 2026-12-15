@@ -8,7 +8,6 @@
 	// as the page title scrolls under it, the title takes the name's place (or the middle).
 	// docs/DESIGN.md "Top rail" and "Title tucks into the rail".
 	import { page } from '$app/state';
-	import { preferFor } from '#lib/frame-space.svelte.js';
 	import Icon from './Icon.svelte';
 	import AccountMenu from './AccountMenu.svelte';
 	import SyncState from './SyncState.svelte';
@@ -21,8 +20,6 @@
 	import { badgeCount, railPlan, railWorkspace, type RailData } from '#lib/top-rail.js';
 	import { can } from '#lib/capabilities.js';
 	import { frameValue, railNow } from '#lib/frame-stream.svelte.js';
-	import { railTeam } from '#lib/shown-workspace.js';
-	import { WORKSPACE_LABELS } from '#lib/team-focus.js';
 
 	let { who }: { who: { rota: string; role: string } } = $props();
 
@@ -37,7 +34,7 @@
 			needs: null
 		}
 	);
-	const workspace = $derived(railWorkspace(roles, path, preferFor(page.data)));
+	const workspace = $derived(railWorkspace(roles, path));
 	const plan = $derived(railPlan(roles, workspace, data));
 
 	// The service clock (ServiceClock.svelte) draws only while a service is live.
@@ -54,13 +51,6 @@
 	);
 	const chatUnread = $derived(Number(frameValue<number>(page.data, 'chatUnread') ?? 0));
 	const chatLabel = $derived(chatUnread > 0 ? `Chat, ${chatUnread} unread` : 'Chat');
-
-	// Which team you are inside (DESIGN.md "Team workspaces"): on a phone the sidebar's switcher is
-	// out of sight, so for someone in two or more workspaces the team's name starts the row (the
-	// same answer the sidebar shows, shown-workspace.ts). Otherwise the church team's name.
-	const team = $derived(
-		railTeam(roles, path, preferFor(page.data), (page.data as { navTeam?: string | null }).navTeam)
-	);
 </script>
 
 <header class="toprail" data-workspace={workspace} data-tour-inset="top">
@@ -84,16 +74,10 @@
 		<a
 			href={hubHome(roles, path, workspace === 'worship')}
 			class="logo"
-			aria-label={team
-				? `${WORKSPACE_LABELS[team]}, hub home`
-				: 'Crestview Media & Worship, hub home'}
+			aria-label="Crestview Media & Worship, hub home"
 			data-launch-target
 		>
-			{#if team}
-				<span class="team" data-team={team}>{WORKSPACE_LABELS[team]}</span>
-			{:else}
-				<span class="long">Crestview Media &amp; Worship</span><span class="brief">Crestview</span>
-			{/if}
+			<span class="long">Crestview Media &amp; Worship</span><span class="brief">Crestview</span>
 		</a>
 		{#if railTitle.text}<span class="rail-title" aria-hidden="true">{railTitle.text}</span>{/if}
 	</span>
