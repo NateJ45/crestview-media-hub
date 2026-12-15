@@ -36,6 +36,8 @@ import { listSongs } from '../licensing.js';
 import { getUsualOrderFor } from '../order-docs.js';
 import { pcoPlansFor } from '../planning-center.js';
 import { lastOrderBefore, serviceOrdersFor } from '../service-orders.js';
+import { latestSendsFor, type OrderSend } from '../order-sends.js';
+import { changedSinceSent, orderSig, type EditorSend } from '#lib/order-send.js';
 import { docsForSunday, weekDocs } from '../worship-docs.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 
@@ -239,16 +241,36 @@ export function bandFor(t: OrderTarget, bands: readonly BandServiceView[]): Band
 	return null;
 }
 
+/** The latest send as the editor shows it: never the people's keys, only the count. */
+function sendState(
+	send: OrderSend | undefined,
+	working: readonly ServiceItem[]
+): EditorSend | null {
+	if (!send) return null;
+	return {
+		id: send.id,
+		at: send.at,
+		recipients: send.recipients,
+		by: send.by.trim().split(/\s+/)[0] ?? '',
+		state: send.doneAt ? 'sent' : send.startedAt ? 'sending' : 'waiting',
+		test: send.test,
+		changedSince: changedSinceSent(send.items, working),
+		sig: orderSig(send.items)
+	};
+}
+
 export async function orderEditor(
 	db: D1Database,
 	viewer: ServiceViewer,
-	day: ServiceDay
+	day: ServiceDay,
+	/** Whether the hub can email the order, and test mode (order-mail.ts orderMailState). */
+	mail: { on: boolean; test: boolean } = { on: false, test: false }
 ): Promise<OrderEditorData | null> {
 	const roles = viewer.roles as AnyRole[];
 	if (viewer.acting || !can(roles, 'worship.manage') || day.date < day.today) return null;
 	const targets = targetsOf(day.rows);
 	if (!targets.length) return null;
-	const [meta, settings, rows, songs, src] = await Promise.all([
+	const [meta, settings, rows, songs, src, sends] = await Promise.all([
 		getMeta(db),
 		getHubSettings(db),
 		serviceOrdersFor(
@@ -256,7 +278,11 @@ export async function orderEditor(
 			day.rows.map((r) => r.id)
 		),
 		listSongs(db).catch(() => []),
-		dateSources(db, day.date)
+		dateSources(db, day.date),
+		latestSendsFor(
+			db,
+			day.rows.map((r) => r.id)
+		).catch(() => new Map<string, OrderSend>())
 	]);
 	const bands = bandOn(settings)
 		? await listBandServices(db, day.date, day.date).catch(() => [])
@@ -304,7 +330,8 @@ export async function orderEditor(
 							updatedBy: row.updatedBy.trim().split(/\s+/)[0] ?? ''
 						}
 					: null,
-				starts: starts.map(({ items: _i, stored: _s, ref: _r, ...c }) => c)
+				starts: starts.map(({ items: _i, stored: _s, ref: _r, ...c }) => c),
+				send: row ? sendState(sends.get(editorKey(t.serviceId, t.service)), row.items) : null
 			};
 		})
 	);
@@ -314,6 +341,7 @@ export async function orderEditor(
 		services,
 		songs: songs.filter((s) => !s.archivedAt).map((s) => ({ id: s.id, title: s.title })),
 		people: firstNames(bands),
-		setlistEdit: can(roles, 'band.manage')
+		setlistEdit: can(roles, 'band.manage'),
+		mail
 	};
 }

@@ -96,6 +96,14 @@ export const EMAIL_CONTROLS = {
 	news: row('Team news', 'Team', 'When a leader sends a post to the team', 'MAIL_NEWS', 'news', {
 		defaultOn: true
 	}),
+	order: row(
+		'Order of service',
+		'Team',
+		'Only when a worship leader presses Send on a service',
+		'MAIL_ORDER',
+		'order',
+		{ defaultOn: true, words: false }
+	),
 	academy: row('Learning', 'Team', 'When something is given or passed', 'MAIL_ACADEMY', 'academy'),
 	meeting: row('Meeting', 'Team', 'When a meeting is new or moves', 'MAIL_MEETINGS', 'meeting'),
 	welcome: row('Welcome', 'Team', 'Once, when someone joins', 'MAIL_WELCOME', 'welcome'),

@@ -189,7 +189,10 @@ type Leader = { rota: string };
  * address is read from their own sign-in by `sendToMember`, never typed here). Someone who has
  * never signed in has no id yet and is left out until they do.
  */
-export async function bandLeaders(run: Run, env: BandMailEnv): Promise<Leader[]> {
+export async function bandLeaders(
+	run: Pick<Run, 'db' | 'people'>,
+	env: Pick<BandMailEnv, 'ADMIN_EMAILS'>
+): Promise<Leader[]> {
 	const out: Leader[] = [];
 	const onRoster = new Set<string>();
 	for (const p of run.people) {

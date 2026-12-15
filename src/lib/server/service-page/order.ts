@@ -22,6 +22,22 @@ import { loadOrder, type OrderPageData } from '../team-order.js';
 import { loadThisSunday, type TeamMember } from '../team-sundays.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 import { orderEditor } from './order-editor.js';
+import { env } from 'cloudflare:workers';
+import { orderMailState, type OrderMailEnv } from '../order-mail.js';
+
+/** The mail secrets, or none where the platform is not there (a spec, a prerender). */
+function mailEnv(): OrderMailEnv {
+	try {
+		return {
+			MAIL_API_KEY: env.MAIL_API_KEY,
+			MAIL_FROM: env.MAIL_FROM,
+			MAIL_TEST_TO: env.MAIL_TEST_TO,
+			MAIL_ORDER: env.MAIL_ORDER
+		};
+	} catch {
+		return {};
+	}
+}
 import { hasAvSide } from './people.js';
 
 /** Matches no rota name, so no seat is marked as the viewer's own (worship-view.ts has the same). */
@@ -182,7 +198,9 @@ export async function orderPart(
 		),
 		// The editor for `worship.manage` (slice 8); null for everyone else, so nobody else gets a
 		// working copy in their data.
-		orderEditor(db, viewer, day)
+		can(roles, 'worship.manage') && !viewer.acting
+			? orderMailState(db, mailEnv()).then((mail) => orderEditor(db, viewer, day, mail))
+			: Promise.resolve(null)
 	]);
 	const songs = setlists.length > 0 && (detail || !booth);
 	return {

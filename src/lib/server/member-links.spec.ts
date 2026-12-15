@@ -60,6 +60,8 @@ const READERS: Record<SampleKind, Reader[]> = {
 	swap: ROTA,
 	standby: ROTA,
 	news: ROTA,
+	// No sign-in needed: its one button is the print page (/go/order), which opens for anyone with the link.
+	order: [WORSHIP_LEAD, AV],
 	academy: ROTA,
 	meeting: ROTA,
 	'fault-fixed': ROTA,
