@@ -112,6 +112,21 @@ describe('the team directory', () => {
 		expect(all.find((p) => p.rota === 'Sam')!.teams).toContain('av');
 	});
 
+	it('does not put someone off the AV rota on AV for a past AV slot (as Roles and teams)', async () => {
+		const snap = structuredClone(fixture) as Snapshot;
+		// Drew is Paused for AV, on the Creative rota, and ran sound on a recent Sunday.
+		Object.assign(
+			snap.people.find((p) => p.rota === 'Drew')!,
+			{ creativeRota: true }
+		);
+		snap.services[snap.services.length - 1].slots.tradSound = 'Drew';
+		await upsertSnapshot(db, snap);
+		const all = await loadDirectory(db, { person: 'Sam', moderate: false }, '2026-12-01');
+		expect(all.find((p) => p.rota === 'Drew')!.teams).toEqual(['creative']);
+		// Someone On rota with the same kind of slot stays on AV.
+		expect(all.find((p) => p.rota === 'Sam')!.teams).toContain('av');
+	});
+
 	it('shows only the contact field a person switched on', async () => {
 		await saveSharing(db, 'Pat', { showEmail: true, showPhone: false, phone: '555 010 0000' });
 		expect(await card('Pat')).toMatchObject({ email: 'pat@example.com', phone: '' });
