@@ -5160,6 +5160,8 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 
 ## Service page on a phone (2026-12-15)
 
+- **Month page** (`/my/schedule/month`, `MonthSheet`): the month first, as a Monday-first grid in a surface (filled day = you are on, a dot under the number = a place still needed, a day with a service links to its page; the legend sits under it), then the dated cards, which are what prints. "Print or save as PDF" is a quiet button in the header, screen only; the grid is screen only. References: Planning Center My Schedule month (`services/img/h142874-1.png`: month grid beside the dated cards).
+
 - **Order tab:** on a phone the status line has its own row, then "About this order" at the start and the service (one word, a list icon; its accessible name is still "Options: <service>") at the end of one row; they wrap only at 320px. The section chips are one row that scrolls sideways inside itself.
 - **Tabs:** the service page's four tabs are People, Order, Times and Files (the Files tab holds the notes too), and below 480px every `ui/Tabs` tab has `--s-3` side padding, so the four fit at 320px with no sideways scroll. A team card's "your team" always sits under the team name, never wrapping beside it.
 - **Many weeks date strip** (`RotaDayList`): every chip is the same width (4.25rem) however long its tag ("You", "Special"), a month word sits over the first Sunday of each month, the strip scrolls sideways inside itself and chips settle on an edge (`scroll-snap-type: x proximity`); the page never scrolls sideways.
