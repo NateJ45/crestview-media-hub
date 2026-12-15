@@ -357,7 +357,7 @@
 		{#snippet cell(r, col)}
 			{#if col.key.startsWith('team-')}
 				{@const t = col.key.slice(5) as TeamId}
-				<span class:quiet={r.teams[t].place === 'none'}>
+				<span class:adm-muted={r.teams[t].place === 'none'}>
 					{r.teams[t].place === 'none' ? 'Not on it' : PLACE_WORDS[r.teams[t].place]}
 				</span>
 			{:else if col.key === 'extra'}
@@ -585,8 +585,5 @@
 <style>
 	.extra {
 		display: grid;
-	}
-	.quiet {
-		color: var(--ink3);
 	}
 </style>
