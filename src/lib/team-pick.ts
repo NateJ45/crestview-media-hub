@@ -5,7 +5,7 @@
 // `deskOf` takes a team key from outside (a form, a URL, a stored row) and refuses what is not a
 // team. Pure: no D1, no clock. It decides which words or desk an answer comes from, never access.
 import type { LeaderTeam } from '#lib/capabilities.js';
-import { isTeamId } from '#lib/teams.js';
+import { isBuiltInTeam } from '#lib/teams.js';
 
 /** A team key that is not one of the teams. Callers on a request turn it into a refusal. */
 export class UnknownTeamError extends Error {
@@ -27,11 +27,11 @@ export function byDesk<T>(team: LeaderTeam, answers: Record<LeaderTeam, T>): T {
  */
 export function deskOf(team: unknown): LeaderTeam {
 	if (team === 'creative') return 'creative';
-	if (isTeamId(team)) return 'av';
+	if (isBuiltInTeam(team)) return 'av';
 	throw new UnknownTeamError(team);
 }
 
 /** `deskOf` for a caller that wants null (a form field to refuse with a 400) instead of a throw. */
 export function deskOrNull(team: unknown): LeaderTeam | null {
-	return isTeamId(team) ? deskOf(team) : null;
+	return isBuiltInTeam(team) ? deskOf(team) : null;
 }

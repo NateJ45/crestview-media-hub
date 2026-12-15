@@ -280,6 +280,17 @@ stay. Tests: old and new reads match on a copy of every date; `callAction` is st
 writer; calendar ids unchanged; a team `x` leader can fill, swap and train on `x` jobs only.
 Done: nothing asks "is this Creative?". **Not overnight:** the live rota's write path.
 
+**Parked 2026-12-15 (slice 6a, slots into `assignments`), with the list the next attempt starts from.** Nothing was migrated. Putting `photo` and `video` rows in `assignments` changes every reader that loads the whole table with no slot filter, and that could not be proved safe on a restored copy:
+
+- `av-rota.ts` `hubRows` (about line 210) and `readAv` (about 369): feed `withSlots` and the AV mirror compare, so two extra slot keys per service would read as drift. Needs a slot filter to the AV keys (or the compare taught the Creative keys).
+- `av-rota.ts` stamp (about 390): `count(*)` and `max(changed_at)` over all of `assignments`; a Creative write would move the AV stamp and trigger AV mirror rewrites. Needs the stamp scoped to AV keys.
+- `av-rota.ts` `readAvHousekeeping` (about 2010): reads every row to find stale or orphaned seats; it would treat Creative seats as AV ones. Needs the same filter.
+- `catalog.ts` (about 212, 519, 546, 717, 763, 801 to 808, 900, 921): job usage counts, rename, retire and put-back all write by slot key and join `av_sundays`; Creative services without an `av_sundays` row would drop out of the join. Each needs a read-compare on a copy.
+- `repeats.ts` `HELD_SQL`: already unions `creative_slots`; after the move that branch goes and the `assignments` branch must still match every date.
+- `creative-rota.ts` (about 58, 192, 239, 413 to 434, 581, `importCreative`): reads, the import, the stamp and the one guarded write. The guard is today a value check (`person = was`); `assignments` uses `version`, so the write and the stale answer must be re-proved. `assignments` has no `date` column, which `creative_slots` keeps for its date index.
+- `av-cells.testutil.ts`: reads every row.
+  Plan for the next attempt: add an explicit AV slot filter to every reader above first (own pull request, no migration, old and new reads equal on a copy of every date), then move the slots, then marks, then members.
+
 **7. Readers take the team list.** Files: `search-sources.ts`, `for-you.ts`, `announcements.ts`,
 `chat.ts`, `enquiry-board.ts`, `enquiries.ts`, `events.ts`, insights, `catalog.ts` (`TEAM_HUES`),
 `serviceTypeSheet`. No migration. Tests: each with a team `x`; a retired team vanishes from
