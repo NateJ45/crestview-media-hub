@@ -406,7 +406,9 @@
 						id="sp-type"
 						name="type"
 						type="select"
-						options={catalog.types.map((t) => ({ value: t.key, label: t.name }))}
+						options={catalog.types
+							.filter((t) => t.key === 'trad' || t.key === 'cont')
+							.map((t) => ({ value: t.key, label: t.name }))}
 						bind:value={sType}
 						hint="The special service gets this type's jobs and checklists."
 					/>
