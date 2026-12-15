@@ -202,12 +202,13 @@
 	/* Narrow: one row under the picture, so the checklist after it stays close. */
 	@container (max-width: 33.98rem) {
 		.path {
-			grid-auto-flow: column;
-			justify-content: start;
+			display: flex;
+			flex-wrap: wrap;
 			column-gap: var(--s-4);
 		}
 	}
 	.path li {
+		white-space: nowrap;
 		display: flex;
 		align-items: center;
 		gap: var(--s-2);

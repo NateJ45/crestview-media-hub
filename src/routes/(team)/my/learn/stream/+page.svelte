@@ -11,7 +11,6 @@
 	import Segmented from '#lib/components/ui/Segmented.svelte';
 	import TrainerCheck from '#lib/components/trainers/TrainerCheck.svelte';
 	import TrainerFixRow from '#lib/components/trainers/TrainerFixRow.svelte';
-	import TrainerModes from '#lib/components/trainers/TrainerModes.svelte';
 	import { CHECKING_CHIP, modeFrom, trainerById } from '#lib/trainers.js';
 	import { isSetupId, type SetupId } from '#lib/content/stream-trainer.js';
 	import { startsOn } from '#lib/learn-mark.js';
@@ -58,9 +57,9 @@
 	<AcademyHeader
 		title={trainer.title}
 		deep
+		{trainer}
 		status={page.data.settings.checked.stream ? undefined : CHECKING_CHIP}
 	/>
-	<TrainerModes {trainer} />
 	{#if mode === 'check'}
 		<TrainerCheck {trainer} note="It covers both set-ups." />
 	{:else}

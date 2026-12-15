@@ -1020,17 +1020,20 @@
 			line-height: var(--lh-body);
 			color: var(--ink2);
 		}
-		:is(td.second, td.meta):not(.blank, .phone-hide, .act) ~ td.meta:not(.act)::before {
+		/* A dot AFTER each muted fact that another follows (secondary facts too), so a line that
+		   wraps never starts with one. */
+		:is(td.second, td.meta):not(.blank, .phone-hide, .act):has(
+				~ :is(td.second, td.meta):not(.blank, .phone-hide, .act)
+			)::after,
+		tr:has(td.act:not(.blank, .phone-hide))
+			td.status:not(.blank, .phone-hide):has(~ td.meta:not(.blank, .phone-hide, .act))::after {
 			content: '·';
 			content: '·' / '';
-			margin-right: var(--s-2);
+			margin-left: var(--s-2);
 			color: var(--ink3);
 		}
 		td.meta.num::before {
 			content: attr(data-label) ' ';
-		}
-		:is(td.second, td.meta):not(.blank, .phone-hide, .act) ~ td.meta.num:not(.act)::before {
-			content: '· ' attr(data-label) ' ';
 		}
 		/* A person row: every line starts under the name, the avatar hangs to its left. */
 		.avlead tr {

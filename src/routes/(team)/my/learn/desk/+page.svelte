@@ -6,7 +6,6 @@
 	import DeskExplore from '#lib/components/desk/DeskExplore.svelte';
 	import DeskTry from '#lib/components/desk/DeskTry.svelte';
 	import TrainerFixRow from '#lib/components/trainers/TrainerFixRow.svelte';
-	import TrainerModes from '#lib/components/trainers/TrainerModes.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { CHECKING_CHIP, modeFrom, trainerById } from '#lib/trainers.js';
 	import { startsOn } from '#lib/learn-mark.js';
@@ -30,9 +29,9 @@
 	<AcademyHeader
 		title={trainer.title}
 		deep
+		{trainer}
 		status={page.data.settings.checked.desk ? undefined : CHECKING_CHIP}
 	/>
-	<TrainerModes {trainer} />
 	{#if mode === 'try'}
 		<DeskTry />
 	{:else if mode === 'check'}

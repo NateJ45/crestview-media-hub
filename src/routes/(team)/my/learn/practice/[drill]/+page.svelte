@@ -31,7 +31,6 @@
 	<PageHeader
 		title={drill.title}
 		sem="academy"
-		lede="{drill.job} warm-up. {drill.skill}"
 		back={{ href: '/my/learn/practice', label: 'Practice' }}
 	/>
 

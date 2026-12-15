@@ -256,6 +256,7 @@
 		line-height: var(--lh-head);
 	}
 	.sung {
+		text-align: left; /* the words keep one even space, whatever the page sets */
 		display: grid;
 		gap: var(--s-2);
 		padding: var(--s-3) var(--s-4);
@@ -270,7 +271,7 @@
 		line-height: var(--lh-read);
 	}
 	.sung p span {
-		padding: var(--s-h) var(--s-1);
+		padding: var(--s-h) 0;
 		border-radius: var(--r-hair);
 		border-bottom: 3px solid transparent;
 		transition:
@@ -283,7 +284,6 @@
 	.sung p span.on {
 		background: color-mix(in srgb, var(--game-iris) 18%, transparent);
 		border-bottom-color: var(--game-iris);
-		font-weight: var(--w-bold);
 	}
 	.band {
 		display: flex;
