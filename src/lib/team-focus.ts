@@ -23,6 +23,7 @@ import {
 	type NavGroupId,
 	type NavItem
 } from '#lib/team.js';
+import { onTeamNames, teamNameIn } from '#lib/team-names.js';
 import { TEAM_IDS, TEAM_LABELS, teamsFor, type TeamId, type TeamsInput } from '#lib/teams.js';
 
 /** The teams that shape the frame. Worship has its own workspace, so it is not one of them. */
@@ -115,6 +116,13 @@ export const WORKSPACE_LABELS: Record<WorkspaceTeam, string> = {
 	creative: 'Creative',
 	worship: 'Worship band'
 };
+const DEFAULT_WORKSPACE_LABELS = { ...WORKSPACE_LABELS };
+// The switcher's words come from the `teams` table (team-names.ts); the object above is the default.
+onTeamNames((rows) => {
+	for (const t of WORKSPACE_TEAMS)
+		WORKSPACE_LABELS[t] =
+			teamNameIn(rows, t, 'workspaceName') ?? teamNameIn(rows, t) ?? DEFAULT_WORKSPACE_LABELS[t];
+});
 
 /**
  * The team workspaces a person with Sundays can enter. AV: on the AV team, a coordinator or admin,

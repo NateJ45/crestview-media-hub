@@ -16,6 +16,7 @@ import {
 	withTiming
 } from '#lib/server/timing.js';
 import { loadCatalog } from '#lib/server/catalog.js';
+import { loadTeamNames } from '#lib/server/teams-db.js';
 import { can, isPastorOnly, pastorMayWrite } from '#lib/capabilities.js';
 import { isPreviewWrite, previewBack } from '#lib/home/preview.js';
 import { hasAuthCookie, isAuthRoute, loadAuth } from '#lib/server/auth-lazy.js';
@@ -170,6 +171,8 @@ async function handleRequest(event: Event, resolve: Resolve): Promise<Response> 
 
 	// The places and services' own words, current for this request (catalog.ts). Shared-cached.
 	await loadCatalog(env.DB);
+	// The teams' own words (the `teams` table), current for this request. Shared-cached.
+	await loadTeamNames(env.DB);
 
 	// One-tap email links (go-links.ts): off without LINK_SECRET, and never cached or indexed.
 	const isGo = event.url.pathname.startsWith('/go/');

@@ -8,6 +8,7 @@ import {
 	teamRoleOf,
 	type TeamRole
 } from '#lib/teams.js';
+import { onTeamNames, teamNameIn } from '#lib/team-names.js';
 
 /** Base roles: from the Roster (volunteer), Setup C10 (coordinator), ADMIN_EMAILS (admin).
  *  guest = signed in only because of a grant (church staff or an editor off the rota): no
@@ -59,6 +60,12 @@ export type LeaderTeam = (typeof LEADER_TEAMS)[number];
 export const isLeaderTeam = (v: unknown): v is LeaderTeam => LEADER_TEAMS.includes(v as LeaderTeam);
 /** The words for each Leaders desk ("Leaders, AV"). */
 export const LEADER_TEAM_LABELS: Record<LeaderTeam, string> = { av: 'AV', creative: 'Creative' };
+const DEFAULT_LEADER_TEAM_LABELS = { ...LEADER_TEAM_LABELS };
+// From the `teams` table (team-names.ts); the object above is the code default.
+onTeamNames((rows) => {
+	for (const t of LEADER_TEAMS)
+		LEADER_TEAM_LABELS[t] = teamNameIn(rows, t) ?? DEFAULT_LEADER_TEAM_LABELS[t];
+});
 /**
  * The worship band's team. Its lead is the stored team role `worship:lead` (like `creative:lead`)
  * plus admins, but it is NOT in LEADER_TEAMS: that list means "has a Leaders desk", and every

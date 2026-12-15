@@ -237,7 +237,8 @@ shows as a diff.
 `src/lib/capabilities.matrix.snap.txt`. Never update that file to make a change pass; a diff means
 access moved.
 
-**2. The `teams` table.** Files: a migration, `src/lib/server/teams-db.ts`, `teams.ts`, the label
+**2. The `teams` table.** (Built 2026-12-15: migration 0237, `src/lib/team-names.ts`,
+`src/lib/server/teams-db.ts`; docs/REFERENCE.md "Team names".) Files: a migration, `src/lib/server/teams-db.ts`, `teams.ts`, the label
 readers (`TEAM_LABELS`, `WORKSPACE_LABELS`, chat titles). Migration: create `teams`, seed four rows
 with today's words. Tests: seeded names equal today's; a missing row falls back to the code default.
 Done: renaming a row renames the team on screen, and nothing else changes.
