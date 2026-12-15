@@ -1813,6 +1813,8 @@ Off the rota (flow audit 2026-12-11): a band member off the Roster gets a feed o
 
 A signed, per-person address a calendar app polls: `/cal/<token>.ics` (also offered as `webcal://`), built in `src/lib/server/calendar-feed.ts`. It holds the person's OWN Sundays (28 days back, every row ahead): one event per job, from arrive-by (the checklist's minutes) to 75 minutes after the start, in church time with a VTIMEZONE, the room as the location. Never anyone else's name, never an away row. Read only, so the Sheet stays master.
 
+Their own places in a team added in the hub are in it too (2026-12-15, `teamPlaceEvents`), each an entry of its own. Being marked away for AV and Creative does not take one out: the place is theirs until they hand it back or its leader moves it, as on home.
+
 - **Token**: `base64url([1, person, exp]).sig`, `sig = HMAC-SHA256(LINK_SECRET, "cal1." + payload + "." + salt)`. The helpers are the /go ones (`go-links.ts`) with their own domain, so neither kind of token passes as the other. Good for 730 days; `/my` makes a fresh one each visit.
 - **Reset**: `calendar_feeds` (migration 0028) holds one random salt per rota name, never in the link. "Reset the link" on `/my/calendar` replaces it (audited `resetCalendarFeed`), so every older link answers 404 at once.
 - **Off** while `LINK_SECRET` is unset: `/cal/...` is 404 and `/my` hides the card. Anything but a valid, unreset, unexpired token for someone on the Roster is a plain 404; the route only reads. `robots.txt` disallows `/cal/`.

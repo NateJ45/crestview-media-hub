@@ -16,15 +16,17 @@ import { isGuestKey } from '#lib/worship-access.js';
 import { getHubSettings } from './hub-settings.js';
 import type { Checklist, Setup } from '#lib/rota-types.js';
 import { calendarEvents } from '#lib/team.js';
+import { addedJobTeams } from '#lib/team-reach.js';
 import type { Shoot } from '#lib/shoots.js';
 import { myUpcomingShoots } from './shoots.js';
 import { liveMeetings, meetingsFor, personalReader, rsvpsFor, type Meeting } from './meetings.js';
 import { plainNote } from '#lib/meetings.js';
-import { addDays, getMeta, listChecklists, listPeople, sundaysFor } from './db.js';
+import { addDays, getMeta, listChecklists, listPeople, servicesInRange, sundaysFor } from './db.js';
 import { fromB64, hmacKey, toB64 } from './go-links.js';
 import { planEvents } from './newcomer.js';
 import { myUpcomingEvents, type MyEvent } from './events.js';
 import { publicOrigin, type OriginEnv } from './origin.js';
+import { rowOf, teamCards } from './team-part.js';
 import { toCard } from './team-sundays.js';
 import { icsText } from '#lib/ics.js';
 
@@ -418,6 +420,23 @@ export function feedCalendar(
 		.join('\r\n');
 }
 
+/**
+ * The person's own places in a team added in the hub (team-part.ts), and nobody else's. With no
+ * such team nothing is read, and with no such place the feed is the same file, byte for byte. The
+ * entry is named by the row and the job's key, so a renamed job changes it and never adds another.
+ */
+async function teamPlaceEvents(
+	db: D1Database,
+	rota: string,
+	today: string,
+	stamp: string
+): Promise<string[]> {
+	if (!addedJobTeams().length) return [];
+	const rows = await servicesInRange(db, addDays(today, -PAST_DAYS), addDays(today, 366));
+	const cards = await teamCards(db, rows, rota, today);
+	return cards.flatMap((c) => calendarEvents({ ...c, id: rowOf(c.id) }, stamp));
+}
+
 /** The feed for a person still on the Roster, else null (404). */
 export async function buildFeed(
 	db: D1Database,
@@ -452,6 +471,7 @@ export async function buildFeed(
 	const band = bandOn(await getHubSettings(db))
 		? await bandCalendarEvents(db, rota, today, addDays(today, 8 * 7 - 1), stamp).catch(() => [])
 		: [];
+	const places = await teamPlaceEvents(db, rota, today, stamp).catch(() => []);
 	return feedCalendar(
 		rows,
 		rota,
@@ -461,7 +481,7 @@ export async function buildFeed(
 		now,
 		shoots,
 		meetings,
-		[...first, ...mine, ...band],
+		[...first, ...mine, ...band, ...places],
 		link
 	);
 }
