@@ -12,11 +12,10 @@
 	import {
 		Badge,
 		Button,
-		Chip,
-		ChipRow,
 		DataTable,
 		EmptyState,
 		Field,
+		FilterBar,
 		FormLayout,
 		ListRow,
 		Menu,
@@ -323,29 +322,6 @@
 <div class="stack">
 	<RoleProblems problems={data.problems} />
 
-	<div class="measure">
-		<Field
-			label="Find someone"
-			id="roles-q"
-			type="search"
-			icon="search"
-			hideLabel
-			placeholder="Find someone"
-			autocomplete="off"
-			bind:value={q}
-		/>
-	</div>
-	<ChipRow label="Show">
-		{#each FILTERS as f (f.key)}
-			<Chip
-				label={f.label}
-				count={f.key === 'all' ? undefined : countOf(f)}
-				selected={filter === f.key}
-				onclick={() => (filter = f.key)}
-			/>
-		{/each}
-	</ChipRow>
-
 	<DataTable
 		{columns}
 		rows={shown}
@@ -354,34 +330,43 @@
 		onrowclick={openPerson}
 		phoneFacts={1}
 	>
+		{#snippet toolbar()}
+			<FilterBar
+				label="Find people"
+				searchLabel="Find someone"
+				placeholder="Find someone"
+				bind:q
+				filters={[
+					{
+						key: 'show',
+						label: 'Show',
+						any: 'Everyone',
+						value: filter === 'all' ? '' : filter,
+						onpick: (v) => (filter = (v || 'all') as Filter),
+						options: FILTERS.filter((f) => f.key !== 'all').map((f) => ({
+							value: f.key,
+							label: f.label,
+							count: countOf(f)
+						}))
+					}
+				]}
+				applied={[]}
+				count={filter !== 'all' || q.trim() ? `${shown.length} of ${data.rows.length}` : undefined}
+			/>
+		{/snippet}
 		{#snippet cell(r, col)}
 			{#if col.key.startsWith('team-')}
 				{@const t = col.key.slice(5) as TeamId}
-				<AccessSelect
-					place={r.teams[t]}
-					who={r.name}
-					teamLabel={TEAM_LABELS[t]}
-					leaderAllowed={t !== 'av' || r.onRoster}
-					busy={busy === `${r.key}|${t}`}
-					onpick={pickTeam(r, t)}
-				/>
+				<span class:quiet={r.teams[t].place === 'none'}>
+					{r.teams[t].place === 'none' ? 'Not on it' : PLACE_WORDS[r.teams[t].place]}
+				</span>
 			{:else if col.key === 'extra'}
 				<span class="extra">
-					<Menu
-						label="Extra"
-						value={[
-							...(r.admin ? ['Admin'] : []),
-							...extraWords(r),
-							...r.legacy.map((g) => LEGACY_WORDS[g.role] ?? g.role)
-						].join(', ') || 'None'}
-						align="end"
-						compact
-						items={EXTRA_ROLES.map((k) => ({
-							label: EXTRA_WORDS[k],
-							selected: !!r.extras[k],
-							onselect: () => setExtra(r, k, !r.extras[k])
-						}))}
-					/>
+					{[
+						...(r.admin ? ['Admin'] : []),
+						...extraWords(r),
+						...r.legacy.map((g) => LEGACY_WORDS[g.role] ?? g.role)
+					].join(', ') || 'None'}
 				</span>
 			{/if}
 		{/snippet}
@@ -600,5 +585,8 @@
 <style>
 	.extra {
 		display: grid;
+	}
+	.quiet {
+		color: var(--ink3);
 	}
 </style>

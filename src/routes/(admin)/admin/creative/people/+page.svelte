@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The Creative desk's People (docs/DESIGN.md "Creative leaders' desk"): one list of the Creative
 	// rota, the same shape as the AV People list: a row per person with their email (this team
-	// only), Sundays, Services and Most a month as selects on the row, and the Photo and Video marks
+	// only), Sundays, Services and Most a month as plain words (Edit opens a sheet), and the Photo and Video marks
 	// with a one-press "Mark Training / Trained" (up only). Every change saves at once with a toast
 	// (Undo where the writer can go back; a mark only goes up, so it has none). "Sign off" opens a
 	// sheet. Adding is the header's one button. The page's own actions are the only writers.
@@ -15,6 +15,8 @@
 		EmptyState,
 		Field,
 		ListRow,
+		SettingRow,
+		SettingsGroup,
 		Sheet,
 		TrainingChip,
 		type Column
@@ -28,6 +30,13 @@
 	let { data }: PageProps = $props();
 	type Person = (typeof data.people)[number];
 	const BASE = '/admin/creative/people';
+	let editing = $state<string | null>(null);
+	const editP = $derived(data.people.find((x) => x.rota === editing));
+	let editOpen = $state(false);
+	const edit = (p: { rota: string }) => {
+		editing = p.rota;
+		editOpen = true;
+	};
 
 	// Services and Most a month are the Roster's shared cells: only for someone not on the AV rota.
 	const locked = (p: Person) => !data.canRoster || p.onAv;
@@ -142,7 +151,7 @@
 		},
 		{ key: 'services', label: 'Services', type: 'custom', role: 'hide', minWidth: '9rem' },
 		{ key: 'max', label: 'Most a month', type: 'custom', role: 'hide', minWidth: '9rem' },
-		{ key: 'marks', label: 'Marks', type: 'custom', role: 'detail', minWidth: '14rem' },
+		{ key: 'marks', label: 'Marks', type: 'custom', role: 'detail', minWidth: '18rem' },
 		{ key: 'act', label: 'Actions', type: 'actions' }
 	];
 
@@ -259,6 +268,7 @@
 		caption="The Creative team"
 		rowmenu={(p) => [
 			[
+				...(locked(p) ? [] : [{ label: 'Edit', icon: 'edit' as const, onselect: () => edit(p) }]),
 				...(canSign(p)
 					? [{ label: 'Sign off a step', icon: 'check' as const, onselect: () => openSign(p) }]
 					: []),
@@ -279,27 +289,9 @@
 	>
 		{#snippet cell(p: Person, c)}
 			{#if c.key === 'services'}
-				{#if locked(p)}
-					<span class="adm-muted">{p.services || 'Not said'}</span>
-				{:else}
-					<RowSelect
-						value={p.services}
-						label="Services for {p.rota}"
-						options={serviceOptions(p)}
-						onpick={(v) => pickServices(p, v)}
-					/>
-				{/if}
+				<span class:adm-muted={!p.services}>{p.services || 'Not said'}</span>
 			{:else if c.key === 'max'}
-				{#if locked(p)}
-					<span class="adm-muted">{p.maxPerMonth || 'Not said'}</span>
-				{:else}
-					<RowSelect
-						value={p.maxPerMonth}
-						label="Most a month for {p.rota}"
-						options={maxOptions(p)}
-						onpick={(v) => pickMax(p, v)}
-					/>
-				{/if}
+				<span class:adm-muted={!p.maxPerMonth}>{p.maxPerMonth || 'Not said'}</span>
 			{:else if c.key === 'marks'}
 				{#each p.marks as m (m.job)}
 					{@const up = nextMark(m.level)}
@@ -316,8 +308,13 @@
 			{/if}
 		{/snippet}
 		{#snippet actions(p: Person)}
+			{#if !locked(p)}
+				<Button type="button" variant="quiet" size="sm" onclick={() => edit(p)}>
+					Edit<span class="visually-hidden">, {p.rota}</span>
+				</Button>
+			{/if}
 			{#if canSign(p)}
-				<Button type="button" variant="secondary" size="sm" onclick={() => openSign(p)}>
+				<Button type="button" variant="quiet" size="sm" onclick={() => openSign(p)}>
 					Sign off<span class="visually-hidden">, {p.rota}</span>
 				</Button>
 			{/if}
@@ -360,6 +357,40 @@
 		</ul>
 	</Card>
 {/if}
+
+{#snippet editBody()}
+	{#if editP}
+		<SettingsGroup title="Their place">
+			<SettingRow label="Services">
+				<RowSelect
+					wide
+					value={editP.services}
+					label="Services for {editP.rota}"
+					options={serviceOptions(editP)}
+					onpick={(v) => pickServices(editP, v)}
+				/>
+			</SettingRow>
+			<SettingRow label="Most Sundays a month">
+				<RowSelect
+					value={editP.maxPerMonth}
+					label="Most a month for {editP.rota}"
+					options={maxOptions(editP)}
+					onpick={(v) => pickMax(editP, v)}
+				/>
+			</SettingRow>
+		</SettingsGroup>
+	{/if}
+{/snippet}
+
+<Sheet
+	bind:open={editOpen}
+	title={editP ? `Edit ${editP.rota}` : 'Edit'}
+	subtitle="Each change saves at once and can be undone."
+	width="narrow"
+	closeLabel="Done"
+>
+	{@render editBody()}
+</Sheet>
 
 <Sheet
 	bind:open={signOpen}
