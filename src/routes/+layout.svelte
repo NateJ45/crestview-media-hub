@@ -5,6 +5,7 @@
 	import { toast } from '#lib/toast.svelte.js';
 	import { shutWords } from '#lib/shut.js';
 	import { jobColourCss, setCatalog } from '#lib/catalog.js';
+	import { setTeamNames } from '#lib/team-names.js';
 	import NavProgress from '#lib/components/NavProgress.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import UpdateNotice from '#lib/components/pwa/UpdateNotice.svelte';
@@ -33,6 +34,10 @@
 	// svelte-ignore state_referenced_locally
 	setCatalog(data.catalog);
 	$effect.pre(() => setCatalog(data.catalog));
+	// The teams' own words (team-names.ts), set before anything below draws a team's name.
+	// svelte-ignore state_referenced_locally
+	setTeamNames(data.teamNames);
+	$effect.pre(() => setTeamNames(data.teamNames));
 	// A first job a leader gave another colour wears it everywhere (catalog.ts `jobColourCss`).
 	const jobColours = $derived(jobColourCss(data.catalog?.jobs));
 

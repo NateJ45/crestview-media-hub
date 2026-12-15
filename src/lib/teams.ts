@@ -7,6 +7,7 @@
 // function here still refuse to store it.
 import type { Service, Training } from '#lib/rota-types.js';
 import type { GrantRole } from '#lib/capabilities.js';
+import { onTeamNames, teamNameIn } from '#lib/team-names.js';
 
 export const TEAM_IDS = ['av', 'creative', 'youth', 'worship'] as const;
 export type TeamId = (typeof TEAM_IDS)[number];
@@ -31,6 +32,13 @@ export const TEAM_LABELS: Record<TeamId, string> = {
 	youth: 'Youth social',
 	worship: 'Worship'
 };
+
+// The words come from the `teams` table (team-names.ts); the object above is the code default.
+/** The code defaults, for a table of words that must know what a team was before it was renamed. */
+export const DEFAULT_TEAM_LABELS: Record<TeamId, string> = { ...TEAM_LABELS };
+onTeamNames((rows) => {
+	for (const t of TEAM_IDS) TEAM_LABELS[t] = teamNameIn(rows, t) ?? DEFAULT_TEAM_LABELS[t];
+});
 
 export const LEVEL_LABELS: Record<TeamLevel, string> = { member: 'Member', lead: 'Leader' };
 

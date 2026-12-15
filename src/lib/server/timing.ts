@@ -197,7 +197,9 @@ export const SHARED_TABLES: ReadonlySet<string> = new Set([
 	'jobs',
 	// Marks for jobs added in the hub, read with `training`.
 	'job_marks',
-	'type_jobs'
+	'type_jobs',
+	// The teams' own words (teams-db.ts): church settings, no person's own rows.
+	'teams'
 ]);
 const MAX_SHARED_ENTRIES = 300;
 /** One result may be big (the course list is about a megabyte); the whole cache has a budget. */

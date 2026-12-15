@@ -13,7 +13,8 @@ import type { ChatFileView } from '#lib/chat-attach.js';
 import type { CardView, PollView } from '#lib/chat-poll.js';
 import type { PreviewView } from '#lib/chat-preview.js';
 import { mayEditEvent, readableTeams, onTeams } from '#lib/events.js';
-import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
+import { DEFAULT_TEAM_LABELS, TEAM_IDS, TEAM_LABELS, type TeamId } from '#lib/teams.js';
+import { onTeamNames, teamNameIn } from '#lib/team-names.js';
 import { formatSpans, type RefView } from './chat-prefs.js';
 
 // ---------- limits ----------
@@ -135,6 +136,11 @@ export const CHAT_LEADER_LABELS: Record<ChatLeaderTeam, string> = {
 	creative: 'Creative',
 	worship: 'Worship'
 };
+const DEFAULT_CHAT_LEADER_LABELS = { ...CHAT_LEADER_LABELS };
+onTeamNames((rows) => {
+	for (const t of CHAT_LEADER_TEAMS)
+		CHAT_LEADER_LABELS[t] = teamNameIn(rows, t) ?? DEFAULT_CHAT_LEADER_LABELS[t];
+});
 /**
  * One Leaders room per team (decision 7, docs/CREATIVE-SPLIT-PLAN.md): AV's keeps the old id, so
  * its history stays; every other team's is `leaders:<team>`.
@@ -210,6 +216,15 @@ const TEAM_ROOM_NAMES: Record<TeamId, string> = {
 	worship: 'Worship team',
 	youth: 'Youth team'
 };
+const DEFAULT_TEAM_ROOM_NAMES = { ...TEAM_ROOM_NAMES };
+// A renamed team's room is "<name> team"; a team still on its code default keeps today's words.
+onTeamNames((rows) => {
+	for (const t of TEAM_IDS) {
+		const n = teamNameIn(rows, t);
+		TEAM_ROOM_NAMES[t] =
+			n && n !== DEFAULT_TEAM_LABELS[t] ? `${n} team` : DEFAULT_TEAM_ROOM_NAMES[t];
+	}
+});
 
 /** What a room is called in the sidebar and its header. */
 export function roomLabel(r: {
