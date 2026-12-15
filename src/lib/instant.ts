@@ -50,7 +50,7 @@ export function isInstantMemory(path: string): boolean {
 	return (
 		[
 			'/my/news',
-			'/my/rota',
+			'/my/schedule',
 			'/my/team',
 			'/my/team/people',
 			'/my/gear',
@@ -63,8 +63,7 @@ export function isInstantMemory(path: string): boolean {
 			'/my/learn/library',
 			'/my/learn/progress',
 			'/my/learn/terms',
-			'/worship-team/news',
-			'/worship-team/order'
+			'/worship-team/news'
 		].includes(path) ||
 		/^\/admin\/(health|report|logs|content|wiki|pages|courses|checklists|news|meetings|paths|panic|gear)$/.test(
 			path
@@ -79,7 +78,7 @@ export function isInstantMemory(path: string): boolean {
  * so getting a page ready never changes anything.
  */
 export const WARM_PATHS: readonly string[] = [
-	'/my/rota',
+	'/my/schedule',
 	'/my/team',
 	'/my/gear',
 	'/my/series',
@@ -89,7 +88,6 @@ export const WARM_PATHS: readonly string[] = [
 	'/my/learn/progress',
 	'/my/help',
 	'/wiki',
-	'/worship-team/order',
 	'/admin/health',
 	'/admin/report',
 	'/admin/content',

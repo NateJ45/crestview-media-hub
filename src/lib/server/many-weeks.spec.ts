@@ -1,5 +1,5 @@
-// Many weeks (docs/SERVICE-PAGE-PLAN.md slice 10): `/my/schedule` and the old `/my/rota` draw the
-// same rota from one loader, and `/my/schedule/month` and `/my/rota/month` the same month. A
+// Many weeks (docs/SERVICE-PAGE-PLAN.md slice 10): `/my/schedule` draws the rota and
+// `/my/schedule/month` the month from one loader (the old full rota addresses forward to them). A
 // worship or Creative guest who is not on the rota gets first names only (a last initial where two
 // share one) and no Schedule desk; the band's weeks come only with `band.read` and the band switch.
 // Over the real migrations (node:sqlite). Placeholder names only.
@@ -24,9 +24,7 @@ const env: { DB: ReturnType<typeof memoryD1>; PUBLIC_ORIGIN: string } = {
 };
 
 const weeks = await import('../../routes/(team)/my/schedule/+page.server.js');
-const oldWeeks = await import('../../routes/(team)/my/rota/+page.server.js');
 const month = await import('../../routes/(team)/my/schedule/month/+page.server.js');
-const oldMonth = await import('../../routes/(team)/my/rota/month/+page.server.js');
 
 const url = (path: string) => new URL(`https://hub.example${path}`);
 const as = (roles: AnyRole[], rota: string, id = 'u-1'): App.Locals => ({
@@ -67,23 +65,17 @@ beforeEach(async () => {
 });
 afterEach(() => vi.useRealTimers());
 
-describe('both addresses draw the same rota', () => {
-	it('loads the same months, people and links from /my/schedule and /my/rota', async () => {
+describe('Many weeks', () => {
+	it('loads the months, people and links', async () => {
 		const a = await run(weeks.load, volunteer(), '/my/schedule');
-		const b = await run(oldWeeks.load, volunteer(), '/my/rota');
-		const strip = ({ desk, band, ...rest }: Record<string, unknown>) => rest;
-		expect(strip(a)).toEqual(strip(b));
 		expect(a.months.length).toBeGreaterThan(0);
 		expect(a.when).toBe('ahead');
 		const past = await run(weeks.load, volunteer(), '/my/schedule?when=past');
 		expect(past.when).toBe('past');
 	});
 
-	it('loads the same month from /my/schedule/month and /my/rota/month', async () => {
-		const q = '?month=2026-12';
-		const a = await run(month.load, volunteer(), `/my/schedule/month${q}`);
-		const b = await run(oldMonth.load, volunteer(), `/my/rota/month${q}`);
-		expect(a).toEqual(b);
+	it('loads one month', async () => {
+		const a = await run(month.load, volunteer(), '/my/schedule/month?month=2026-12');
 		expect(a.days.length).toBeGreaterThan(0);
 	});
 
@@ -113,12 +105,8 @@ describe('a guest off the rota', () => {
 		expect(JSON.stringify(m)).not.toMatch(/Example|Rivera|Kim/);
 	});
 
-	it('is turned away from the old address, which keeps asking for team.enter', async () => {
-		expect(await status(run(oldWeeks.load, guest(['worship:member']), '/my/rota'))).toBe(403);
-	});
-
 	it('is never handed the rota with a full name when on the rota', async () => {
-		const data = await run(oldWeeks.load, volunteer(), '/my/rota');
+		const data = await run(weeks.load, volunteer(), '/my/schedule');
 		expect(JSON.stringify(data)).toContain('Jordan Rivera');
 	});
 });

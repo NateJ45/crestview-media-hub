@@ -85,7 +85,7 @@ export const teamTours: Tour[] = [
 		kind: 'page',
 		name: 'Order of service',
 		cap: 'worship.read',
-		routes: ['/my/schedule/[date]', '/worship-team/order'],
+		routes: ['/my/schedule/[date]'],
 		steps: [
 			{
 				target: 'cue-grid',

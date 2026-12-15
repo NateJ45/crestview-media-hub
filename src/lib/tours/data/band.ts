@@ -26,12 +26,6 @@ export const bandTours: Tour[] = [
 				place: 'top'
 			},
 			{
-				target: 'band-tab-rota',
-				title: 'Band rota',
-				body: 'Who is on every seat for the next eight Sundays, by first name.',
-				place: 'bottom'
-			},
-			{
 				target: 'band-tab-me',
 				title: 'Me',
 				body: 'How often you can serve, away dates, and a short check-in every few months.',

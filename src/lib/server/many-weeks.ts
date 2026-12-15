@@ -1,5 +1,5 @@
-// Many weeks: the loader shared by `/my/schedule` and the old `/my/rota` (docs/SERVICE-PAGE-PLAN.md
-// "Many weeks", slice 10), so both addresses draw the same rota until `/my/rota` forwards (slice
+// Many weeks: the loader shared by `/my/schedule` and the old full rota address (docs/SERVICE-PAGE-PLAN.md
+// "Many weeks", slice 10), so the old address and the new drew the same rota until the old one forwarded (slice
 // 12). Every service from the church's today on (or the year before it, `?when=past`), cut down
 // by `fullRota`; for a worship or Creative guest who is not on the rota, cut again to first names
 // (`firstNamesOnly`). A leader who may change the rota also gets the Schedule desk's data

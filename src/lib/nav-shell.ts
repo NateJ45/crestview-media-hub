@@ -102,8 +102,6 @@ export const SHELL_ROUTES: readonly (readonly [string, ShellTemplate])[] = [
 	['/admin/licences', 'list'],
 	['/admin/wiki', 'list'],
 	['/admin/wiki/library', 'list'],
-	['/my/rota', 'list'],
-	['/my/rota/month', 'list'],
 	['/my/schedule', 'list'],
 	['/my/schedule/month', 'list'],
 	['/my/news', 'list'],
@@ -125,10 +123,7 @@ export const SHELL_ROUTES: readonly (readonly [string, ShellTemplate])[] = [
 	['/my/learn/paths', 'list'],
 	['/my/series', 'list'],
 	['/worship-team/news', 'list'],
-	['/worship-team/band/rota', 'list'],
-	['/worship-team/band/crew', 'list'],
 	['/worship-team/band/sets', 'list'],
-	['/worship-team/band/practice', 'list'],
 	['/search', 'list'],
 
 	// One record: a person, a piece of kit, a gallery, a course.

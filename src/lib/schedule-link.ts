@@ -5,7 +5,7 @@ import { can, type AnyRole } from '#lib/capabilities.js';
 // draws points here directly. Pure: no bindings.
 
 /** The Schedule desk: the full rota in edit mode. */
-export const SCHEDULE_DESK = '/my/rota?edit=1';
+export const SCHEDULE_DESK = '/my/schedule?edit=1';
 
 /** The Schedule desk at one Sunday's week (the desk scrolls to `#week-<date>`). */
 export const scheduleWeek = (date: string): string => `${SCHEDULE_DESK}#week-${date}`;
@@ -14,11 +14,11 @@ export const scheduleWeek = (date: string): string => `${SCHEDULE_DESK}#week-${d
 export function scheduleDeskFrom(search: string): string {
 	const q = new URLSearchParams(search);
 	q.set('edit', '1');
-	return `/my/rota?${q}`;
+	return `/my/schedule?${q}`;
 }
 
 /**
- * May this person open the full rota's Edit switch? The same test `/my/rota` makes since the flow
+ * May this person open the full rota's Edit switch? The same test `/my/schedule` makes since the flow
  * audit's package 1 (2026-12-11): the team area, or a Creative leader who may change the rota from
  * off the Roster. The old Schedule pages answer 308 to the rota for them, and keep drawing the
  * desk only for someone the rota would turn away (a pastor who may read the rota).
