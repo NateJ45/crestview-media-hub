@@ -432,6 +432,15 @@ Left for the owner:
 
 The `events` and `live_runs` rebuilds cannot be proved on the local copy: they need a throwaway database in the cloud, which holds real names while it exists. Not meant for such a team at all: the band, the choir, orders of worship, youth social, and looking after every chat room.
 
+**Known behaviour: telling a person about their date.**
+
+- A real change of seat after the 15 minutes the hub waits for things to settle can send the same person a second "put on a date" email.
+- The reminder counts as essential mail, so it ignores the daily cap and the quiet rules. It only ever goes between 9 am and 8 pm.
+
+**To check on live.**
+
+- The first pull after a team's first seats are filled sends For you lines and phone notices to all of those people at once.
+
 ## Part 4: risks and questions
 
 ### Risks
