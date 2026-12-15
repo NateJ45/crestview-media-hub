@@ -21,8 +21,8 @@ class TourStore {
 	/** The server's state with what this screen has done since. */
 	view(server: TourState): TourState {
 		return {
+			...server,
 			off: this.off ?? server.off,
-			live: server.live,
 			seen: mergeSeen(server.seen, this.local)
 		};
 	}
