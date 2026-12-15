@@ -2266,6 +2266,7 @@ never a chip whose word is the only place a fact is shown, never without a glyph
   (the shared `bulk` flag, `bulk.svelte.ts`: only `BulkBar` writes it). A grid that selects
   reuses `BulkBar`.
 - A bulk action that cannot be undone goes through `ConfirmSheet` with the count in its title.
+- Calmer hub (2026-12-15, step 7g): a bulk button states its count ("Archive 3", "Mark 4 read", "Clear 6 ticks"). A reversible act happens at once with the Undo toast and no confirm first (Media Archive, the checklist's clear ticks, mark read); only a send or a delete asks.
 
 ### Toasts, busy buttons, skeletons
 
