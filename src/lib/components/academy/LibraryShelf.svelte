@@ -8,7 +8,7 @@
 	// (`?job=`) passes no cap.
 	import CourseCard from '#lib/components/courses/CourseCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { Badge, Card, IconTile, ListRow } from '#lib/components/ui/index.js';
+	import { Badge, Card, ListRow } from '#lib/components/ui/index.js';
 	import { TRAINING_INFO } from '#lib/admin-info.js';
 	import { itemMeta, libraryHref, type Shelf } from '#lib/academy-library.js';
 	import type { CourseProgress } from '#lib/courses.js';
@@ -43,7 +43,6 @@
 			? null
 			: (TRAINING_INFO[shelf.id].tone as Tone)
 	);
-	const sem = $derived(tone ? `job-${tone}` : 'courses');
 	const job = $derived(shelf.id === 'everyone' || shelf.id === 'worship' ? null : shelf.id);
 	const cut = <T,>(list: T[]) => (cap ? list.slice(0, cap) : list);
 	// "All 12" goes to the table of that kind for this job.
@@ -82,7 +81,6 @@
 		<p class="other-teams" role="heading" aria-level="2">Other teams</p>
 	{/if}
 	<header class="head">
-		<IconTile {sem} />
 		<h2 id="shelf-{shelf.id}">{shelf.label}</h2>
 		<span class="count">{shelf.count}</span>
 		{#if shelf.mine}<Badge tone="info">Your job</Badge>{/if}
@@ -127,7 +125,6 @@
 				{#each lists as l (l.id)}
 					<div class="col">
 						<div class="colhead">
-							<IconTile sem={l.sem} size="sm" />
 							<h3>{l.title}</h3>
 							<span class="count">{l.items.length}</span>
 							{#if l.link}<a class="more tap-hit" href={l.link.href}>{l.link.label}</a>{/if}
@@ -171,9 +168,14 @@
 		align-items: center;
 		gap: var(--s-2) var(--s-3);
 	}
+	/* A shelf is a small grey label and its count, not a heading with a tile (calmer hub). */
 	h2 {
 		margin: 0;
-		font-size: var(--t-lg);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
+		color: var(--ink3);
 	}
 	.count {
 		color: var(--ink2);
@@ -232,7 +234,11 @@
 	}
 	h3 {
 		margin: 0;
-		font-size: var(--t-base);
+		font-size: var(--t-xs);
+		font-weight: var(--w-semi);
+		letter-spacing: var(--track-caps);
+		text-transform: uppercase;
+		color: var(--ink3);
 	}
 	.more {
 		margin-inline-start: auto;

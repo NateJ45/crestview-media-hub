@@ -18,10 +18,7 @@
 <svelte:head><title>Playbook · Social · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap">
-	<PageHeader
-		title="Playbook"
-		lede="Who our posts are for, how they sound and the rules every post follows."
-	>
+	<PageHeader title="Playbook">
 		{#snippet actions()}
 			{#if editLists}<EditThis href={editLists} label="Edit the playbook" />{/if}
 		{/snippet}

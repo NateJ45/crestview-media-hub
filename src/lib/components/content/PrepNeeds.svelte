@@ -38,8 +38,8 @@
 	const total = $derived(data.sundays.reduce((a, s) => a + s.needs.length, 0));
 	const status = $derived(
 		total
-			? `${total} things on the list, ${waitingSoon} waiting and due within a day. Nothing here emails anyone.`
-			: 'Nothing on the list yet. Nothing here emails anyone.'
+			? `${total} things on the list, ${waitingSoon} waiting and due within a day.`
+			: 'Nothing on the list yet.'
 	);
 
 	let open = $state(false);

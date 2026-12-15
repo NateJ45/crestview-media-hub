@@ -15,15 +15,7 @@
 	import DocRows from './DocRows.svelte';
 	import { linkMenu } from '../ui/context-menu.svelte.js';
 	import LibrarySwitch from './LibrarySwitch.svelte';
-	import {
-		Button,
-		Card,
-		Chip,
-		ChipRow,
-		EmptyState,
-		FilterBar,
-		IconTile
-	} from '#lib/components/ui/index.js';
+	import { Button, Card, EmptyState, FilterBar, IconTile } from '#lib/components/ui/index.js';
 	import { GEAR_JOB_WORDS } from '#lib/gear.js';
 	import {
 		libraryHref,
@@ -247,17 +239,6 @@
 	clearHref={data.q || on ? '/wiki/library' : undefined}
 	lead={width.narrow ? undefined : switchRow}
 />
-
-{#if !searching && !width.narrow}
-	<ChipRow label="Search suggestions" tour="library-suggest">
-		{#each recent as r (r)}
-			<Chip label={r} icon="clock" href="/wiki/library?q={encodeURIComponent(r)}" />
-		{/each}
-		{#each SUGGESTED as t (t)}
-			<Chip label={t} icon="search" href="/wiki/library?q={encodeURIComponent(t)}" />
-		{/each}
-	</ChipRow>
-{/if}
 
 {#if shown.length && !searching}
 	<div class="folds" data-tour="library-list">
