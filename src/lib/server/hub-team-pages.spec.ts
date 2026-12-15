@@ -198,8 +198,11 @@ describe('every page a hub-added team leader can open', () => {
 		expect(await statusOf(() => load('/admin/setup', roles))).toBe(303);
 
 		const jobs = await load('/admin/setup/jobs', roles);
+		expect(jobs.jobs.map((j: { key: string }) => j.key)).toEqual(['xyzDoor']);
 		expect(jobs).toEqual({
-			own: [{ team: 'xyz', name: 'Welcome', jobs: [{ key: 'xyzDoor', name: 'Door' }] }],
+			only: true,
+			added: [{ team: 'xyz', name: 'Welcome', people: ['Pat Example'] }],
+			jobs: jobs.jobs,
 			marks: {},
 			upcoming: {},
 			people: [],
@@ -341,7 +344,8 @@ describe('everyone else sees what they saw', () => {
 		expect(setup.canShare).toBe(true);
 
 		const jobs = await load('/admin/setup/jobs', roles);
-		expect(jobs.own).toBeNull();
+		expect(jobs.only).toBe(false);
+		expect(jobs.jobs).toBeNull();
 		expect(jobs.people.length).toBeGreaterThan(0);
 
 		const events = await load('/admin/events', roles);

@@ -14,6 +14,7 @@ import {
 import { learnForAdmin } from './learn-requests.js';
 import { slotTeam, jobTeam } from '#lib/rota-teams.js';
 import { deskOf } from '#lib/team-pick.js';
+import { isBuiltInTeam, isTeamId } from '#lib/teams.js';
 import { ADMIN_WEEKS, scheduleData, type GapSlot, type WeekGroup } from './admin-data.js';
 import { swapsForAdmin, type AdminSwap } from './swaps.js';
 import { signOffsWaiting } from './training-paths.js';
@@ -32,9 +33,11 @@ import { creativeFormsForQueue } from './creative-forms.js';
 
 /**
  * An event's desk: Creative events are Creative's; every other team's events stay on the AV desk
- * (Worship and Youth social have none of their own). A key that is no team is refused.
+ * (Worship and Youth social have none of their own). A team added in the hub has no desk: null. A key
+ * that is no team is refused.
  */
-export const eventDesk = (team: string): LeaderTeam => deskOf(team);
+export const eventDesk = (team: string): LeaderTeam | null =>
+	isTeamId(team) && !isBuiltInTeam(team) ? null : deskOf(team);
 
 /** Only the enquiries for this desk (decision 12: by the jobs picked, "Not sure yet" to both). */
 export function enquiriesFor<T extends Pick<Enquiry, 'job' | 'jobs'>>(

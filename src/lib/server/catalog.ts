@@ -5,7 +5,7 @@ import {
 	ADDED_SERVICE_KEY,
 	DEFAULT_CATALOG,
 	JOB_ICON_CHOICES,
-	TEAM_HUES,
+	jobHues,
 	TYPE_JOB_MAX,
 	hubTime,
 	jobNamed,
@@ -36,6 +36,8 @@ import {
 	type DatedRow,
 	type Reshape
 } from '#lib/date-changes.js';
+import { isLeaderTeam } from '#lib/capabilities.js';
+import { hasJobList } from '#lib/team-reach.js';
 import { bandNumbersOf, isPositionKind, usualBandNeed } from '#lib/band.js';
 import { isDay, isRule, ruleHas } from '#lib/repeat-rule.js';
 import { avSeats } from './av-seats-sql.js';
@@ -849,7 +851,8 @@ async function addService(
 	const counts: [string, number][] = [];
 	for (const [key, need] of Object.entries(a.counts ?? {})) {
 		const j = cat.jobs.find((x) => x.key === key);
-		if (!j || j.retired || j.dayWide) return gone('That job is not in the list.');
+		if (!j || j.retired || j.dayWide || !isLeaderTeam(j.team))
+			return gone('That job is not in the list.');
 		if (!Number.isInteger(need) || need < 0 || need > TYPE_JOB_MAX)
 			return invalid(`${j.name} needs 0 to ${TYPE_JOB_MAX} people.`);
 		if (need) counts.push([key, need]);
@@ -960,7 +963,9 @@ async function setTypeJobs(
 	const changes: { job: string; was: number; is: number }[] = [];
 	for (const [key, need] of Object.entries(a.counts ?? {})) {
 		const j = cat.jobs.find((x) => x.key === key);
-		if (!j || j.team !== a.team) return gone('That job is not in the list.');
+		// A team added in the hub has jobs, not seats yet (docs/TEAMS-AS-DATA-AUDIT.md slice 6).
+		if (!j || j.team !== a.team || !isLeaderTeam(j.team))
+			return gone('That job is not in the list.');
 		if (j.retired) return invalid(`${j.name} is no longer used.`);
 		if (j.dayWide) return invalid(`${j.name} is one for the whole Sunday, not for one service.`);
 		if (!Number.isInteger(need) || need < 0 || need > TYPE_JOB_MAX)
@@ -1175,8 +1180,7 @@ function jobProblem(cat: Catalog, team: string, j: JobWords, key?: string): stri
 	// Another rota job's stored word ("Sound", "ProPresenter") must keep meaning that job.
 	const meant = jobNamed(name);
 	if (meant && meant !== key && onSundayRota(meant)) return 'That word already means another job.';
-	const hues = TEAM_HUES[team] ?? [];
-	if (!hues.includes(j.hue as JobHue)) return 'Pick a colour from the list.';
+	if (!jobHues(team).includes(j.hue as JobHue)) return 'Pick a colour from the list.';
 	if (!(JOB_ICON_CHOICES as readonly string[]).includes(j.icon))
 		return 'Pick an icon from the list.';
 	const m = j.arriveMinutes;
@@ -1267,11 +1271,10 @@ async function addJob(
 	a: Extract<Action, { action: 'addJob' }>
 ): Promise<ActionResult> {
 	if (a.team === 'worship') return addBandJob(c, cat, a);
-	const hues = TEAM_HUES[a.team];
-	if (!hues) return invalid('That team has no job list.');
+	if (!hasJobList(a.team)) return invalid('That team has no job list.');
 	const words: JobWords = {
 		name: clean(a.name),
-		hue: a.hue || hues[0],
+		hue: a.hue || jobHues(a.team)[0],
 		icon: a.icon || 'sliders',
 		arriveMinutes: a.arriveMinutes ?? 30,
 		dayWide: Boolean(a.dayWide)

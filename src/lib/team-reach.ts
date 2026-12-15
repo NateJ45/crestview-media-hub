@@ -4,7 +4,8 @@
 // a team added in the hub holds the same capability through that team's features, and reaches only
 // their own team's things with it. Pure, no database: the load, the action and the menu ask this.
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
-import { isBuiltInTeam, parseTeamRole, type TeamId } from '#lib/teams.js';
+import { leadsSeats } from '#lib/team-features.js';
+import { activeTeamIds, isBuiltInTeam, parseTeamRole, type TeamId } from '#lib/teams.js';
 
 type Roles = readonly AnyRole[] | AnyRole | null | undefined;
 
@@ -41,3 +42,11 @@ export function teamReach(roles: Roles, cap: Capability): 'all' | TeamId[] {
 /** Holds the capability for every team's things, not only for a team added in the hub. */
 export const reachesAll = (roles: Roles, cap: Capability): boolean =>
 	teamReach(roles, cap) === 'all';
+
+/** The teams added in the hub that have a job list: in use, with the Rota feature on. */
+export const addedJobTeams = (): TeamId[] =>
+	activeTeamIds().filter((t) => !isBuiltInTeam(t) && leadsSeats(t));
+
+/** A team with a job list on Rota setup: AV, Creative and Worship, and `addedJobTeams`. */
+export const hasJobList = (team: string): boolean =>
+	['av', 'creative', 'worship'].includes(team) || addedJobTeams().includes(team);

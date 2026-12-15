@@ -163,7 +163,7 @@
 			<ListRow
 				title={t.name}
 				meta={about(t)}
-				metaLines={2}
+				metaLines="all"
 				onclick={canShare ? () => editType(t) : undefined}
 			>
 				{#snippet trailing()}

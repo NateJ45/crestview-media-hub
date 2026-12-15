@@ -1813,7 +1813,11 @@ where each row opens its own sheet; retire instead of delete, with "Bring back")
   palette colour itself (`.true-hues`); a new job picks "Same colour as Sound" and follows it, "Stop using this job" for every job, the six first ones too, as two steps
   in the sheet (the button opens what happens: which places it leaves, "n upcoming dates have
   someone on it", that past dates keep it and "Bring back" restores it, then "Keep it" and "Stop
-  using it"; never a second sheet) and the "No longer used (n)" fold with "Bring back". "Add a job" sits on the team's heading.
+  using it"; never a second sheet) and the "No longer used (n)" fold with "Bring back". "Add a job" sits under the list it adds to (2026-12-15),
+  and a job added in the hub says how many people are trained ("3 trained", "Nobody trained"). A
+  leader of a team added in the hub sees the same card for their own team and no other. An empty list
+  says "No jobs yet. Add the first, like Door or Coffee." Service and job descriptions here are never
+  cut (`metaLines="all"`).
 - **AV leaders are read only** and the group says why: the list decides who may sign in as a
   leader.
 - Someone who may only read sees the same rows with no buttons and no primary.
@@ -2117,7 +2121,7 @@ right, then the chevron. 56px on a phone (`--row-phone`), desktop table rows sta
 
 - `ListRow` adds `facts?: string[]` (joined by a drawn dot; a phone shows the first two),
   `onclick?` / `as? a|button` (the row is one button), `size? default|dense` (48px: short lists
-  and lists for choosing), `metaLines? 1|2` (2 only where the second line is why the row is
+  and lists for choosing), `metaLines? 1|2|all` (`all`: never cut, for a description that is read nowhere else; 2 only where the second line is why the row is
   there), `variant? default|sentence` (a history row: a plain sentence, the time top right),
   `selected?` (the record open beside the list).
 - `DataTable` adds `phoneFacts?` (default 2: how many secondary facts the stacked row shows; the

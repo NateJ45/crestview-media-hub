@@ -59,6 +59,10 @@ export const TEAM_HUES: Record<string, readonly JobHue[]> = {
 	creative: ['photo', 'video']
 };
 
+/** The colours a team's jobs are picked from: its own palette, or any of them for a team added in the hub. */
+export const jobHues = (team: string): readonly JobHue[] =>
+	TEAM_HUES[team] ?? Object.values(TEAM_HUES).flat();
+
 export const JOB_ICON_CHOICES = [
 	'mic',
 	'slides',

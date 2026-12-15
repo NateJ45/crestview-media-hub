@@ -3,15 +3,14 @@
 // set of actions, so every write still goes through `editActions` / `gapActions` (admin-route.ts,
 // gap-actions.ts): `callAction` with `expected`, and each cell checked on the server against its
 // desk (`slotTeam`, OTHER_DESK). docs/REFERENCE.md "Schedule".
-import type { RequestEvent } from '@sveltejs/kit';
+import { fail, type RequestEvent } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import type { AnyRole, LeaderTeam } from '#lib/capabilities.js';
-import { slotTeam } from '#lib/rota-teams.js';
 import { byDesk } from '#lib/team-pick.js';
 import { ADMIN_WEEKS, scheduleData } from '#lib/server/admin-data.js';
 import { gapActions } from '#lib/server/gap-actions.js';
-import { cellTeam, editActions } from '#lib/server/admin-route.js';
+import { cellTeam, editActions, OTHER_DESK } from '#lib/server/admin-route.js';
 import type { EditDeps } from '#lib/server/admin-actions.js';
 import { supervisionFor } from '#lib/server/minors.js';
 import { withSupervision } from '#lib/server/cover-cascade-view.js';
@@ -98,7 +97,12 @@ export function bothDesksActions(deps: (rota: string) => EditDeps = deskDeps) {
 			const form = await event.request.clone().formData();
 			const slot = form.get('slot');
 			const desk =
-				typeof slot === 'string' ? slotTeam(slot) : name === 'seat' ? cellTeam('seat', form) : 'av';
+				typeof slot === 'string'
+					? cellTeam('slot', form)
+					: name === 'seat'
+						? cellTeam('seat', form)
+						: 'av';
+			if (!desk) return fail(403, { message: OTHER_DESK });
 			const pick = byDesk(desk, { av: av[name], creative: creative[name] ?? av[name] });
 			return pick(event);
 		};

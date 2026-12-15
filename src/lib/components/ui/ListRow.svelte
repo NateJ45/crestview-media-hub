@@ -7,7 +7,7 @@
 	// The phone row (DESIGN.md "Phone kit", "Phone list row"): name first, ONE muted line of at
 	// most two facts, one status or one action at the right, then the chevron. 56px on a phone
 	// (`size="dense"` 48px for short and choosing lists); the muted line keeps to one line
-	// (`metaLines={2}` where the second line is the reason the row exists).
+	// (`metaLines={2}` where the second line is the reason the row exists, `all` to never cut it).
 	// `onclick` (or `as="button"`) makes the row one button instead of a link.
 	// `variant="sentence"`: a history row. The title is a plain sentence that may take two
 	// lines, and `trailing` (the time) sits at the top right.
@@ -50,8 +50,9 @@
 		as?: 'a' | 'button';
 		/** Phone height: 56px, or `dense` 48px (short lists, lists for choosing). */
 		size?: 'default' | 'dense';
-		/** Lines the muted line may take on a phone. */
-		metaLines?: 1 | 2;
+		/** Lines the muted line may take on a phone; `all` never cuts it (a description with nowhere
+		 *  else to be read, in Large text). */
+		metaLines?: 1 | 2 | 'all';
 		/** `sentence`: a history row (plain two-line title, time at the top right). */
 		variant?: 'default' | 'sentence';
 		/** The record open beside the list (a desktop pane): tinted, `aria-current`. */
@@ -96,6 +97,7 @@
 		class="row"
 		class:link={tag !== 'div'}
 		class:two={metaLines === 2}
+		class:all={metaLines === 'all'}
 		{onclick}
 		use:optionalMenu={menu}
 	>
@@ -265,6 +267,9 @@
 			line-clamp: 2;
 			white-space: normal;
 		}
+		.all .meta {
+			white-space: normal;
+		}
 		.fact:nth-child(n + 3) {
 			display: none;
 		}
@@ -312,6 +317,10 @@
 		container-type: inline-size;
 	}
 	@container (max-width: 20rem) {
+		/* The control beside the row has room of its own: the name keeps the width. */
+		.has-action > .row {
+			padding-right: 0;
+		}
 		.row:has(.trail) {
 			flex-wrap: wrap;
 		}
