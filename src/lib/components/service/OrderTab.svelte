@@ -2,11 +2,15 @@
 	// The Order tab (docs/SERVICE-PAGE-PLAN.md section 2 "Order"): the run of service, the shared
 	// OrderSheet drawn `bare` (no page header, back link or live run of its own), and the band's
 	// songs for the date. Someone who reads both the booth cues and the songs picks one with "Show";
-	// a worship person gets the order without cues and the songs under it. Read only in this slice:
-	// a song row opens to tempo, links, notes and keys, and nothing here writes.
+	// a worship person gets the order without cues and the songs under it. A song row opens to
+	// tempo, links, notes and keys. Someone with `worship.manage` (the part carries `editor`) gets
+	// "Plan" first: the order editor (slice 8), one service at a time, beside "As the team sees it",
+	// which is the read-only tab everyone else gets. `?mode=` and `?service=` are read here, never
+	// in the load.
 	import { page } from '$app/state';
 	import OrderSheet from '#lib/components/team/OrderSheet.svelte';
-	import { Segmented, StatusChip } from '#lib/components/ui/index.js';
+	import { Menu, Segmented, StatusChip } from '#lib/components/ui/index.js';
+	import OrderEditor from './order/OrderEditor.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { expand } from '#lib/motion.js';
 	import type { OrderPart } from '#lib/service-page.js';
@@ -32,133 +36,179 @@
 	const worship = $derived(!(part.booth && show === 'booth'));
 	const songsShown = $derived(part.songs && (show === 'songs' || !part.booth));
 	let opened = $state<Record<number, boolean>>({});
+
+	// The editor: "Plan" or "As the team sees it", and which service when the date has several.
+	type Mode = 'plan' | 'read';
+	// svelte-ignore state_referenced_locally
+	let mode = $state<Mode>(viewParam<Mode>(page.url, 'mode', ['plan', 'read'], 'plan'));
+	const editing = $derived(!!part.editor && mode === 'plan');
+	const services = $derived(part.editor?.services ?? []);
+	// svelte-ignore state_referenced_locally
+	let serviceKey = $state(page.url.searchParams.get('service') ?? '');
+	const current = $derived(services.find((s) => s.key === serviceKey) ?? services[0] ?? null);
+	const serviceWords = (s: (typeof services)[number]) =>
+		s.time ? `${s.title}, ${s.time}` : s.title;
 </script>
 
 <div class="order">
-	{#if both}
+	{#if part.editor}
 		<div class="show">
-			<span class="show-l" id="order-show">Show</span>
 			<Segmented
-				name="order-show"
-				legend="Show"
-				value={show}
+				name="order-mode"
+				legend="Order"
+				value={mode}
 				options={[
-					{ value: 'booth', label: 'Booth cues' },
-					{ value: 'songs', label: 'Songs' }
+					{ value: 'plan', label: 'Plan' },
+					{ value: 'read', label: 'As the team sees it' }
 				]}
-				onchange={(v) => (picked = v as Show)}
+				onchange={(v) => (mode = v as Mode)}
 			/>
+			{#if editing && services.length > 1 && current}
+				<Menu
+					label="Service"
+					value={serviceWords(current)}
+					align="start"
+					items={services.map((s) => ({
+						label: serviceWords(s),
+						selected: s.key === current.key,
+						meta: s.order ? (s.order.sharedAt ? 'On the page' : 'Draft') : 'Not started',
+						onselect: () => (serviceKey = s.key)
+					}))}
+				/>
+			{/if}
 		</div>
 	{/if}
 
-	<OrderSheet
-		data={part.order}
-		back={{ href: `/my/schedule/${date}`, label: 'Service' }}
-		countUrl="/my/schedule/{date}/use"
-		{worship}
-		bare
-	/>
+	{#if editing && part.editor && current}
+		{#key current.key}
+			<OrderEditor service={current} data={part.editor} {date} />
+		{/key}
+	{:else}
+		{#if both}
+			<div class="show">
+				<span class="show-l" id="order-show">Show</span>
+				<Segmented
+					name="order-show"
+					legend="Show"
+					value={show}
+					options={[
+						{ value: 'booth', label: 'Booth cues' },
+						{ value: 'songs', label: 'Songs' }
+					]}
+					onchange={(v) => (picked = v as Show)}
+				/>
+			</div>
+		{/if}
 
-	{#if songsShown}
-		<section class="songs" aria-labelledby="songs-h" transition:expand>
-			<h2 id="songs-h">Songs</h2>
-			{#each part.setlists as list (list.key)}
-				<div class="list">
-					<header>
-						<h3>{list.label}</h3>
-						{#if list.playlistUrl}
-							<a class="link" href={list.playlistUrl} rel="noreferrer noopener" target="_blank">
-								<Icon name="external" size={16} />Playlist
-							</a>
-						{/if}
-					</header>
-					{#if list.songs.length}
-						<ol>
-							{#each list.songs as song, i (song.id)}
-								<li>
-									{#if song.detail}
-										<details bind:open={opened[song.id]}>
-											<summary>
+		<OrderSheet
+			data={part.order}
+			back={{ href: `/my/schedule/${date}`, label: 'Service' }}
+			countUrl="/my/schedule/{date}/use"
+			{worship}
+			bare
+		/>
+
+		{#if songsShown}
+			<section class="songs" aria-labelledby="songs-h" transition:expand>
+				<h2 id="songs-h">Songs</h2>
+				{#each part.setlists as list (list.key)}
+					<div class="list">
+						<header>
+							<h3>{list.label}</h3>
+							{#if list.playlistUrl}
+								<a class="link" href={list.playlistUrl} rel="noreferrer noopener" target="_blank">
+									<Icon name="external" size={16} />Playlist
+								</a>
+							{/if}
+						</header>
+						{#if list.songs.length}
+							<ol>
+								{#each list.songs as song, i (song.id)}
+									<li>
+										{#if song.detail}
+											<details bind:open={opened[song.id]}>
+												<summary>
+													<span class="n">{i + 1}</span>
+													<span class="t">{song.title}</span>
+													{#if song.songKey}<span class="k" title="Key">{song.songKey}</span>{/if}
+													{#if song.detail.bpm}<span class="bpm">{song.detail.bpm} bpm</span>{/if}
+													<Icon name="chevron" size={16} />
+												</summary>
+												<dl>
+													{#if song.detail.myKey}
+														<div>
+															<dt>Your key</dt>
+															<dd>{song.detail.myKey}</dd>
+														</div>
+													{/if}
+													{#if song.detail.origKey}
+														<div>
+															<dt>Recording key</dt>
+															<dd>
+																{song.detail.origKey}
+																{#if song.songKey && song.detail.origKey !== song.songKey}
+																	<StatusChip tone="warn" label="Not the band key" />
+																{/if}
+															</dd>
+														</div>
+													{/if}
+													{#if song.detail.keys.length}
+														<div>
+															<dt>Singers' keys</dt>
+															<dd>
+																{song.detail.keys.map((k) => `${k.first} ${k.songKey}`).join(', ')}
+															</dd>
+														</div>
+													{/if}
+													{#if song.detail.notes}
+														<div>
+															<dt>Notes</dt>
+															<dd class="notes">{song.detail.notes}</dd>
+														</div>
+													{/if}
+												</dl>
+												{#if song.detail.chartUrl || song.detail.recordingUrl}
+													<p class="links">
+														{#if song.detail.chartUrl}
+															<a
+																class="link"
+																href={song.detail.chartUrl}
+																rel="noreferrer noopener"
+																target="_blank"
+															>
+																<Icon name="external" size={16} />Chart
+															</a>
+														{/if}
+														{#if song.detail.recordingUrl}
+															<a
+																class="link"
+																href={song.detail.recordingUrl}
+																rel="noreferrer noopener"
+																target="_blank"
+															>
+																<Icon name="external" size={16} />Recording
+															</a>
+														{/if}
+													</p>
+												{/if}
+											</details>
+										{:else}
+											<div class="plain">
 												<span class="n">{i + 1}</span>
 												<span class="t">{song.title}</span>
 												{#if song.songKey}<span class="k" title="Key">{song.songKey}</span>{/if}
-												{#if song.detail.bpm}<span class="bpm">{song.detail.bpm} bpm</span>{/if}
-												<Icon name="chevron" size={16} />
-											</summary>
-											<dl>
-												{#if song.detail.myKey}
-													<div>
-														<dt>Your key</dt>
-														<dd>{song.detail.myKey}</dd>
-													</div>
-												{/if}
-												{#if song.detail.origKey}
-													<div>
-														<dt>Recording key</dt>
-														<dd>
-															{song.detail.origKey}
-															{#if song.songKey && song.detail.origKey !== song.songKey}
-																<StatusChip tone="warn" label="Not the band key" />
-															{/if}
-														</dd>
-													</div>
-												{/if}
-												{#if song.detail.keys.length}
-													<div>
-														<dt>Singers' keys</dt>
-														<dd>
-															{song.detail.keys.map((k) => `${k.first} ${k.songKey}`).join(', ')}
-														</dd>
-													</div>
-												{/if}
-												{#if song.detail.notes}
-													<div>
-														<dt>Notes</dt>
-														<dd class="notes">{song.detail.notes}</dd>
-													</div>
-												{/if}
-											</dl>
-											{#if song.detail.chartUrl || song.detail.recordingUrl}
-												<p class="links">
-													{#if song.detail.chartUrl}
-														<a
-															class="link"
-															href={song.detail.chartUrl}
-															rel="noreferrer noopener"
-															target="_blank"
-														>
-															<Icon name="external" size={16} />Chart
-														</a>
-													{/if}
-													{#if song.detail.recordingUrl}
-														<a
-															class="link"
-															href={song.detail.recordingUrl}
-															rel="noreferrer noopener"
-															target="_blank"
-														>
-															<Icon name="external" size={16} />Recording
-														</a>
-													{/if}
-												</p>
-											{/if}
-										</details>
-									{:else}
-										<div class="plain">
-											<span class="n">{i + 1}</span>
-											<span class="t">{song.title}</span>
-											{#if song.songKey}<span class="k" title="Key">{song.songKey}</span>{/if}
-										</div>
-									{/if}
-								</li>
-							{/each}
-						</ol>
-					{:else}
-						<p class="none">No songs yet.</p>
-					{/if}
-				</div>
-			{/each}
-		</section>
+											</div>
+										{/if}
+									</li>
+								{/each}
+							</ol>
+						{:else}
+							<p class="none">No songs yet.</p>
+						{/if}
+					</div>
+				{/each}
+			</section>
+		{/if}
 	{/if}
 </div>
 

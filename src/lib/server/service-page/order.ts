@@ -21,6 +21,7 @@ import { getHubSettings } from '../hub-settings.js';
 import { loadOrder, type OrderPageData } from '../team-order.js';
 import { loadThisSunday, type TeamMember } from '../team-sundays.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
+import { orderEditor } from './order-editor.js';
 import { hasAvSide } from './people.js';
 
 /** Matches no rota name, so no seat is marked as the viewer's own (worship-view.ts has the same). */
@@ -171,20 +172,24 @@ export async function orderPart(
 		: can(roles, 'live.follow') && hasAvSide(roles);
 	const files = viewer.acting || can(roles, 'worship.read');
 	const detail = can(roles, 'band.read');
-	const [setlists, order] = await Promise.all([
+	const [setlists, order, editor] = await Promise.all([
 		setlistsFor(db, viewer, day.date, detail),
 		// One date only (`exact`): no 62-day read. The old page's rule: a result for another day
 		// is "no service", never the next one.
 		loadThisSunday(db, booth ? viewer.rota || NOBODY : NOBODY, day.date, { exact: true }).then(
 			(t) =>
 				loadOrder(db, booth ? viewer.rota || NOBODY : NOBODY, day.today, { ...t, date: day.date })
-		)
+		),
+		// The editor for `worship.manage` (slice 8); null for everyone else, so nobody else gets a
+		// working copy in their data.
+		orderEditor(db, viewer, day)
 	]);
 	const songs = setlists.length > 0 && (detail || !booth);
 	return {
 		order: trimOrder(order, { booth, files, acting: viewer.acting }),
 		booth,
 		songs,
-		setlists: songs ? setlists : []
+		setlists: songs ? setlists : [],
+		editor
 	};
 }

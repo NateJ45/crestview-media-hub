@@ -292,9 +292,11 @@
 		none
 			? undefined
 			: real
-				? real.from === 'planning-center'
-					? `From this week's Planning Center plan, changed ${receivedLabel(real.receivedAt)}`
-					: `From this week's order of worship, received ${receivedLabel(real.receivedAt)}`
+				? real.from === 'hub'
+					? `Planned by the leaders, shown ${receivedLabel(real.receivedAt)}`
+					: real.from === 'planning-center'
+						? `From this week's Planning Center plan, changed ${receivedLabel(real.receivedAt)}`
+						: `From this week's order of worship, received ${receivedLabel(real.receivedAt)}`
 				: page.data.settings.checked.order
 					? undefined
 					: 'Still being checked by the leaders'
@@ -731,9 +733,15 @@
 								Every item is written in the document, but one may be missing or misplaced: check them
 								against the full document.
 							{/if}
-							{real.header.length ? `${real.header.slice(1).join(' · ')}. ` : ''}The items are this
-							week's{real.from === 'planning-center' ? ', from the Planning Center plan' : ''}. The
-							cues come from the usual order, so check anything new.
+							{#if real.from === 'hub'}
+								The leaders planned this week's order here. The cues come from the usual order, so
+								check anything new.
+							{:else}
+								{real.header.length ? `${real.header.slice(1).join(' · ')}. ` : ''}The items are
+								this week's{real.from === 'planning-center'
+									? ', from the Planning Center plan'
+									: ''}. The cues come from the usual order, so check anything new.
+							{/if}
 							{#if real.unplaced}
 								{real.unplaced === 1 ? 'One line' : `${real.unplaced} lines`} of the document could not
 								be placed and {real.unplaced === 1 ? 'is' : 'are'} left out here.

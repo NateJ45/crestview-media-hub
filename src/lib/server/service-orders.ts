@@ -92,6 +92,44 @@ export async function getServiceOrder(
 	return r ? toRow(r) : null;
 }
 
+/** The editor's view of several services' orders in one read (the service page's editor). */
+export async function serviceOrdersFor(
+	db: D1Database,
+	serviceIds: readonly string[]
+): Promise<ServiceOrderRow[]> {
+	if (!serviceIds.length) return [];
+	const { results } = await db
+		.prepare(
+			`SELECT * FROM service_orders WHERE service_id IN (SELECT value FROM json_each(?))
+			 ORDER BY service_id, service`
+		)
+		.bind(JSON.stringify([...new Set(serviceIds)]))
+		.all<Row>();
+	return (results ?? []).map(toRow);
+}
+
+/**
+ * The most recent order planned for this service type before a date (shared copy first, else the
+ * working copy): "Copy last week's". Archived rows are not used. Null when there is none.
+ */
+export async function lastOrderBefore(
+	db: D1Database,
+	service: string,
+	date: string
+): Promise<{ date: string; items: ServiceItem[] } | null> {
+	const r = await db
+		.prepare(
+			`SELECT o.items, o.shared_items, s.date FROM service_orders o JOIN services s ON s.id = o.service_id
+			 WHERE o.service = ? AND s.date < ? AND o.archived_at IS NULL
+			 ORDER BY s.date DESC LIMIT 1`
+		)
+		.bind(service, date)
+		.first<{ items: string; shared_items: string | null; date: string }>();
+	if (!r) return null;
+	const items = parseStoredItems(r.shared_items) ?? parseStoredItems(r.items);
+	return items ? { date: r.date.slice(0, 10), items } : null;
+}
+
 /**
  * "Plan this order": makes the row, filled from the list given (the usual order, a file, a plan or
  * another date; `source` says which). Nothing is created by opening a page. An archived row is

@@ -2,6 +2,7 @@
 // docs/SERVICE-PAGE-PLAN.md, docs/REFERENCE.md "Service page"). This file is the shared, pure side:
 // the types the loader fills and the tabs draw, the tab list, and the counting, folding, naming and
 // ordering rules, so each can be tested without a database. Nothing here reads a table.
+import type { OrderEditorData } from './service-order-edit.js';
 import type { ServiceName } from '#lib/team.js';
 import type { OrderPageData } from '#lib/server/team-order.js';
 
@@ -174,6 +175,8 @@ export interface OrderPart {
 	/** The tab offers the songs reading (setlists, with keys). */
 	songs: boolean;
 	setlists: OrderSetlist[];
+	/** The order editor (slice 8): `worship.manage`, a date still to come; null for everyone else. */
+	editor: OrderEditorData | null;
 }
 
 /** What the page's load returns. A later slice's part is null until it lands. */

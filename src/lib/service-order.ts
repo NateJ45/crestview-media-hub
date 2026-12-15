@@ -55,8 +55,8 @@ export interface ServiceItem {
 	notes: Partial<Record<NoteTeam, string>>;
 	/** Booth cues per job. */
 	cues: Cues;
-	/** The song from `songs`, when one was picked. */
-	songId: number | null;
+	/** The song from `songs` (its text id), when one was picked. */
+	songId: string | null;
 	/** The key typed or picked. Not used while `setlistId` is set and the row is still on the setlist. */
 	songKey: string;
 	/** The `band_setlist` row this song is, when it is on the band's setlist: the key is read from it. */
@@ -78,6 +78,11 @@ const wholeNumber = (v: unknown): number | null => {
 	const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v.trim()) : NaN;
 	return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
 };
+
+/** A `songs.id`: short lowercase letters and digits (licensing.ts makes them). */
+const SONG_ID_RE = /^[a-z0-9]{1,40}$/;
+const songIdOf = (v: unknown): string | null =>
+	typeof v === 'string' && SONG_ID_RE.test(v) ? v : null;
 
 const positiveId = (v: unknown): number | null => {
 	if (v === undefined || v === null || v === '') return null;
@@ -148,7 +153,7 @@ export function checkServiceItems(
 		}
 		const key = cleanSongKey(oneLine(o.songKey));
 		if (key === null) bad('songKey', 'A key looks like G, Bb, F#m or C.');
-		const songId = positiveId(o.songId);
+		const songId = songIdOf(o.songId);
 		const setlistId = positiveId(o.setlistId);
 		if (o.songId !== undefined && o.songId !== null && o.songId !== '' && songId === null)
 			bad('songId', 'That song did not match the list.');
@@ -257,7 +262,7 @@ export function itemsFromOrder(
 				id,
 				section: s.title.slice(0, SERVICE_ORDER_LIMITS.section),
 				title: i.title.slice(0, SERVICE_ORDER_LIMITS.title),
-				kind: i.kind,
+				kind: isKind(i.kind) ? i.kind : 'talk',
 				who: (i.who ?? '').replace(/\s+/g, ' ').trim().slice(0, SERVICE_ORDER_LIMITS.who),
 				length: i.length && i.length <= SERVICE_ORDER_LIMITS.length ? Math.round(i.length) : 0,
 				notes: {},
