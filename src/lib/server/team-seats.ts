@@ -91,7 +91,8 @@ export async function teamSeatDays(db: D1Database, team: TeamId, today: string) 
 				options: [
 					{ value: '', label: 'Needed' },
 					...(pool.get(s.job) ?? []).map((p) => {
-						const why = busyWords(r, p.rota, slot);
+						// Beside the names still to choose from, never the one already in the place.
+						const why = p.rota === person ? '' : busyWords(r, p.rota, slot);
 						return { value: p.rota, label: why ? `${p.rota} (${why})` : p.rota };
 					}),
 					{ value: NOT_NEEDED, label: 'Take this place away' }

@@ -17,6 +17,7 @@ import { setTeamNames } from '#lib/team-names.js';
 import { askableFor, jobStats, weekStats } from './admin-data';
 import { fillCandidates } from './admin-fill';
 import { hubCatalogAction, loadCatalog } from './catalog';
+import { buildFeed } from './calendar-feed';
 import { confirm } from './confirmations';
 import { listPeople, listTraining, servicesInRange, addDays } from './db';
 import { memoryD1 } from './d1-sqlite.testutil';
@@ -252,6 +253,9 @@ describe('what the seat changes, and what it does not', () => {
 		expect(item).toMatchObject({ team: 'xyz', name: 'Door', tag: 'Welcome' });
 		expect(await confirm(db, sam, id, TODAY)).toMatchObject({ ok: true });
 		expect(await ask()).toBeUndefined();
+		const day0 = row.date.replaceAll('-', '');
+		const feed = (await buildFeed(db, sam, TODAY, NOW))!.split('BEGIN:VEVENT');
+		expect(feed.some((e) => e.includes(day0) && e.includes('Door'))).toBe(true);
 		const day = (await teamSeatDays(db, 'xyz', TODAY)).days.find((d) => d.id === id)!;
 		expect(day.seats[0]).toMatchObject({ person: sam, yes: true });
 	});

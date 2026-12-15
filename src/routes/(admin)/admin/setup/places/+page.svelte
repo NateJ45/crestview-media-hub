@@ -90,7 +90,8 @@
 		<AutoGrid min="20rem">
 			{#each t.days as d (d.id)}
 				{@const day = fmtDay(d.date)}
-				<Card title={d.note ? `${day}, ${d.note}` : day} figure={figure(d.seats)} pad="flush">
+				<Card title={day} figure={figure(d.seats)} pad="flush">
+					{#if d.note}<p class="none">{d.note}</p>{/if}
 					{#if d.seats.length}
 						<ul>
 							{#each d.seats as s (s.slot)}
@@ -106,7 +107,7 @@
 										key={cellKey.slot(d.id, s.slot)}
 										server={s.person}
 										action="?/slot"
-										label="{s.job}, {s.when}, {day}"
+										label="{s.job}, {s.when}, {day}{d.note ? `, ${d.note}` : ''}"
 										fields={{ id: d.id, slot: s.slot }}
 										options={s.options}
 										needed
@@ -149,7 +150,7 @@
 		align-items: center;
 		gap: var(--s-3);
 		padding: var(--s-2) var(--card-pad, var(--s-4));
-		border-bottom: 1px solid var(--line);
+		border-bottom: 1px solid var(--ln);
 	}
 	.what {
 		display: grid;
