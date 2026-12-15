@@ -1057,8 +1057,8 @@
 	--faceink: #f2f4f7;
 	--elev-flat: 0 0 0 1px var(--edge);
 	--elev-raised: 0 0 0 1px var(--edge);
-	--elev-lifted:
-		0 0 0 1px var(--edge), 0 1px 2px rgba(16, 24, 40, 0.05), 0 10px 24px -14px rgba(16, 24, 40, 0.2);
+	--elev-lifted: 0 0 0 1px var(--ln2); /* the calmer hub: a lead card is a firmer hairline, no drop */
+	--lift: 0px; /* link cards do not hop on hover; the fill changes instead */
 	--e-3: 0 0 0 1px var(--ln), 0 24px 48px -18px rgba(16, 24, 40, 0.35);
 	--scrim: rgba(10, 12, 16, 0.42);
 	--band-k: 0%;

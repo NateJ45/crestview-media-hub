@@ -1,7 +1,10 @@
 <script lang="ts">
 	// One button for the whole app. With `href` it renders a link that looks the same.
-	// primary: one per view, the main thing to do. secondary: outlined. quiet: text-
-	// weight actions in rows. danger: removing or giving something up.
+	// primary: ONE solid button per region (a card, a sheet, a form), the main thing to do.
+	// secondary: outlined, the second choice. quiet: plain grey text, the third choice and the
+	// actions in rows. danger: removing or giving something up, an outline in red words, never a
+	// solid fill. Beside a primary use `secondary` or `quiet`, never a second primary (the calmer
+	// hub, DESIGN.md "Buttons").
 	// busy: the action is running. A spinner takes the icon's place (or sits in the left
 	// padding when there is none), so the width never changes; it is disabled meanwhile and
 	// says aria-busy. Reduced motion: a still dot instead of the spin. A submit button whose form
@@ -155,7 +158,7 @@
 	.primary {
 		background: var(--btn);
 		color: var(--btnink);
-		box-shadow: var(--btn-light), var(--ctl-drop);
+		box-shadow: none;
 	}
 	.primary:hover {
 		background: color-mix(in srgb, var(--btn) 88%, var(--ink));
@@ -166,27 +169,31 @@
 	.secondary {
 		background: var(--sf);
 		color: var(--btn2-ink);
-		box-shadow: var(--btn2-ring), var(--ctl-drop);
+		box-shadow: var(--btn2-ring);
 	}
 	.secondary:hover {
 		background: color-mix(in srgb, var(--sf2) 55%, var(--sf));
-		box-shadow: var(--btn2-ring-hover), var(--ctl-drop);
+		box-shadow: var(--btn2-ring-hover);
 	}
+	/* Plain words in grey, no fill until hover: the third choice never competes with the one solid
+	   button. */
 	.quiet {
 		background: transparent;
-		color: var(--acc);
+		color: var(--ink2);
 		padding-inline: var(--s-4);
 	}
 	.quiet:hover {
-		background: var(--accbg);
+		background: var(--sf2);
+		color: var(--ink);
 	}
+	/* Removing is an outline in red words; the solid fill is for the one main action. */
 	.danger {
-		background: var(--badbg);
+		background: transparent;
 		color: var(--badink);
 		box-shadow: inset 0 0 0 var(--ring-w-1) color-mix(in srgb, var(--bad) 45%, transparent);
 	}
 	.danger:hover {
-		background: color-mix(in srgb, var(--bad) 16%, var(--sf));
+		background: var(--badbg);
 	}
 	/* Busy: an 18px ring where the icon goes, or a smaller one centred in the left padding. */
 	.btn {

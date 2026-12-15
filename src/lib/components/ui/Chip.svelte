@@ -103,15 +103,11 @@
 	.ic:empty {
 		display: none;
 	}
+	/* A count is plain grey figures beside the words, never a second pill inside the chip. */
 	.n {
-		min-width: 1.25em;
-		padding: 1px var(--s-1h);
-		border-radius: var(--r-pill);
-		background: var(--sf2);
-		color: var(--ink2);
+		color: var(--ink3);
 		font-size: var(--t-xs);
-		font-weight: var(--w-bold);
-		text-align: center;
+		font-weight: var(--w-regular);
 		font-family: var(--font-num);
 		font-variant-numeric: tabular-nums;
 	}
@@ -128,7 +124,6 @@
 	}
 	.chip[aria-pressed='true'] .n,
 	.chip[aria-current='true'] .n {
-		background: color-mix(in srgb, var(--c) 16%, transparent);
 		color: var(--ink);
 	}
 	.chip:focus-visible {

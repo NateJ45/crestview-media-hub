@@ -57,7 +57,7 @@
 		selected?: boolean;
 		/** Highlights the row (the signed-in person, the next Sunday). */
 		current?: boolean;
-		/** A key in #lib/semantics.ts: an icon tile for this kind of row (unless `leading`). */
+		/** A key in #lib/semantics.ts: a plain icon for this kind of row (unless `leading`; jobs and status keep their colour). */
 		sem?: string;
 		leading?: Snippet;
 		trailing?: Snippet;
@@ -166,6 +166,7 @@
 	}
 	.selected .title {
 		color: var(--acc);
+		font-weight: var(--w-semi);
 	}
 	.link:hover {
 		background: var(--sf2);
@@ -195,8 +196,9 @@
 		display: flex;
 		flex-direction: column;
 	}
+	/* Two weights in a list: regular here, one bold for the selected row (the calmer hub). */
 	.title {
-		font-weight: var(--w-bold);
+		font-weight: var(--w-regular);
 		line-height: var(--lh-snug);
 	}
 	.meta {

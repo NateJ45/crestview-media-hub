@@ -14,11 +14,5 @@
 		"route": "/admin/report",
 		"reason": "2026-12-05, open finding, not a false alarm (docs/HUB-AUDIT-2026-12-05.md \"Found by the checks\"): at 768 wide the Tour of this page button is partly covered and has 8px of clear space. Remove this entry when the page is fixed.",
 		"target": "Tour of this page"
-	},
-	{
-		"rule": "target-size",
-		"route": "/admin/content/field-cards",
-		"reason": "2026-12-15, open finding, not a false alarm: the shared checkbox box is 22px (ui/Field) and passes only while nothing is near it; at 375 wide in Large text the bottom tab bar lies across it at first paint since the quiet frame moved the page up. Its label is a full-size target. Remove this entry when the box is 24px.",
-		"target": "#fc-checked"
 	}
 ]

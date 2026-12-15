@@ -1,5 +1,7 @@
 <script lang="ts">
-	// A small label pill: status, job, service. Always has words; the dot is extra.
+	// A small label pill: status, job, service. Always has words; the dot is extra. Colour is for
+	// status and job: the neutral tone is plain grey words with no pill (a count is never a pill, and
+	// an alert is a `dot`), DESIGN.md "Badges and counts".
 	import type { Snippet } from 'svelte';
 	import { changed } from '#lib/motion.js';
 
@@ -43,7 +45,13 @@
 	};
 </script>
 
-<span class="badge" use:changed style:color={map[tone][0]} style:background={map[tone][1]}>
+<span
+	class="badge"
+	class:plain={tone === 'neutral'}
+	use:changed
+	style:color={map[tone][0]}
+	style:background={tone === 'neutral' ? 'transparent' : map[tone][1]}
+>
 	{#if dot}<span class="dot" aria-hidden="true"></span>{/if}{@render children()}
 </span>
 
@@ -66,7 +74,10 @@
 		transition:
 			background-color var(--dur-swap) var(--press),
 			color var(--dur-swap) var(--press);
-		box-shadow: inset 0 0 0 var(--ring-w-1) color-mix(in srgb, currentColor 18%, transparent);
+	}
+	.plain {
+		padding-inline: 0;
+		font-weight: var(--w-regular);
 	}
 	:global(td) .badge,
 	:global(th) .badge {
