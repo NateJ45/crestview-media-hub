@@ -2,6 +2,8 @@
 // signed action (docs/sheet-contract.md "Roster and Setup actions"); D1 is only refreshed from
 // the Sheet afterwards, never written here. Phones, the Roster notes, the coordinators and the
 // extra recipients are never sent: the Sheet script refuses them too.
+import { setKindDefaults } from './band-rota.js';
+import type { ServiceKey } from '#lib/catalog.js';
 import type { Action, SetupKey } from '#lib/rota-types.js';
 import {
 	CREATIVE_ROTA_YES,
@@ -271,7 +273,7 @@ export async function runSetupEdit(
 }
 
 /** The jobs of one team whose number was changed in a service type's sheet. */
-export function typeCounts(form: FormData, team: 'av' | 'creative') {
+export function typeCounts(form: FormData, team: 'av' | 'creative' | 'worship') {
 	const counts: Record<string, number> = {};
 	const expected: Record<string, number> = {};
 	const prefix = `need_${team}_`;
@@ -284,6 +286,91 @@ export function typeCounts(form: FormData, team: 'av' | 'creative') {
 		expected[job] = Number(was);
 	}
 	return { counts, expected };
+}
+
+/** The band seats whose "nice to have" tick was changed in a sheet. */
+function bandOptional(form: FormData) {
+	const optional: Record<string, boolean> = {};
+	for (const [field, was] of form.entries()) {
+		if (!field.startsWith('was_optional_')) continue;
+		const job = field.slice('was_optional_'.length);
+		const is = form.has(`optional_${job}`);
+		if (is !== (was === '1')) optional[job] = is;
+	}
+	return optional;
+}
+
+/** Whether a sheet changed anything of the band's (its route checks `jobs.worship` for it). */
+export function bandChanged(form: FormData): boolean {
+	return (
+		Object.keys(typeCounts(form, 'worship').counts).length > 0 ||
+		Object.keys(bandOptional(form)).length > 0 ||
+		bandWordsChanged(form)
+	);
+}
+
+const bandWordsChanged = (form: FormData) =>
+	['callTime', 'rehearsal'].some(
+		(f) => form.has(f) && text(form, f) !== text(form, `expected_${f}`)
+	);
+
+/**
+ * The band's side of a sheet: seats through the catalogue's writer, the usual call time and
+ * rehearsal words through the band's. Returns a refusal, or whether anything was sent.
+ */
+async function saveBand(
+	form: FormData,
+	type: string,
+	by: string,
+	deps: RosterDeps,
+	when: { scope?: 'date' | 'later'; date?: string; includeChanged?: boolean }
+): Promise<{ refused: RosterOutcome & { ok: false } } | { sent: boolean }> {
+	const { counts, expected } = typeCounts(form, 'worship');
+	const optional = bandOptional(form);
+	let sent = false;
+	if (Object.keys(counts).length || Object.keys(optional).length) {
+		const r = await send(
+			deps,
+			by,
+			{
+				action: 'setTypeJobs',
+				by,
+				type: type as ServiceKey,
+				team: 'worship',
+				counts,
+				expected,
+				optional,
+				...when
+			},
+			{ type, team: 'worship', counts, scope: when.scope, date: when.date },
+			'These numbers'
+		);
+		if (!r.ok) return { refused: r };
+		sent = true;
+	}
+	if (bandWordsChanged(form)) {
+		await setKindDefaults(deps.db, {
+			kind: type,
+			callTime: text(form, 'callTime'),
+			rehearsal: text(form, 'rehearsal'),
+			by
+		});
+		sent = true;
+	}
+	return { sent };
+}
+
+/** The special services' usual band (Rota setup, "Special services"). */
+export async function runSpecialBand(
+	form: FormData,
+	by: string,
+	deps: RosterDeps
+): Promise<RosterOutcome> {
+	const r = await saveBand(form, 'special', by, deps, {});
+	if ('refused' in r) return r.refused;
+	if (!r.sent) return { ok: true, message: 'Nothing changed.' };
+	await refreshQuietly(deps);
+	return { ok: true, message: 'Saved the band for special services.' };
 }
 
 /**
@@ -380,6 +467,12 @@ export async function runServiceType(
 		}
 		sent = true;
 	}
+	const band = await saveBand(form, key, by, deps, scope ? { scope, date, includeChanged } : {});
+	if ('refused' in band) {
+		if (sent) await refreshQuietly(deps);
+		return band.refused;
+	}
+	sent ||= band.sent;
 	// Which Sundays an added service is on, from a date on.
 	const rule = text(form, 'repeat');
 	if (rule && rule !== text(form, 'expected_repeat')) {

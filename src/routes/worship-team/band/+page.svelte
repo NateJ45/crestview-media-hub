@@ -91,6 +91,10 @@
 					{positionName(data.positions, s.positionId)}, {serviceWords(s.kind, s.name)}
 				</p>
 				<dl class="band-facts">
+					{#if s.place}<div>
+							<dt>Where</dt>
+							<dd>{s.place}</dd>
+						</div>{/if}
 					{#if s.callTime}<div>
 							<dt>Arrive by</dt>
 							<dd>{s.callTime}</dd>

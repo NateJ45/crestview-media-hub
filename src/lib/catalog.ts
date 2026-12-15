@@ -265,6 +265,10 @@ export interface Catalog {
 	 * from `jobs` can ever open a seat for one.
 	 */
 	bandJobs?: BandJob[];
+	/** What each service type needs of the band (`special`: special services). */
+	bandTypeJobs?: (TypeJob & { optional: boolean })[];
+	/** A date's own band numbers. */
+	bandDated?: { date: string; type: string; job: string; need: number }[];
 	/** What each service type needs, as it stands after every change. */
 	typeJobs: TypeJob[];
 	/** Changes that start on a date, and the dates with a time or place of their own. */
