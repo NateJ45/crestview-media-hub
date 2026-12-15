@@ -5,7 +5,8 @@
 // role (`isTeamRole`), so "Bring back" gives everything back. The four built-in teams cannot be
 // retired. Nothing here emails anyone or touches the rota.
 import { can, type AnyRole } from '#lib/capabilities.js';
-import { NEW_TEAM_FEATURES } from '#lib/team-features.js';
+import { NEW_TEAM_FEATURES, grantsOf, type Feature } from '#lib/team-features.js';
+import { isTeamSwitch } from '#lib/team-feature-words.js';
 import { TEAM_IDS } from '#lib/teams.js';
 import { audit } from './db.js';
 
@@ -13,7 +14,16 @@ export type ManageResult =
 	| { ok: true; key: string }
 	| {
 			ok: false;
-			reason: 'forbidden' | 'bad-key' | 'bad-name' | 'exists' | 'unknown' | 'built-in';
+			reason:
+				| 'forbidden'
+				| 'bad-key'
+				| 'bad-name'
+				| 'exists'
+				| 'unknown'
+				| 'built-in'
+				| 'retired'
+				| 'locked'
+				| 'not-yours';
 	  };
 
 /** Lower-case letters, digits and hyphens, starting with a letter: it is in URLs and role names. */
@@ -106,6 +116,58 @@ export async function renameTeam(
 	if (!res.meta.changes) return { ok: false, reason: 'unknown' };
 	await bump(db, 'teams').run();
 	await audit(db, by, 'team.rename', { team: key });
+	return { ok: true, key };
+}
+
+/**
+ * May this person switch the part on or off for a team added in the hub? It must be one the page
+ * offers (`TEAM_SWITCHES`), and they must hold everything it gives: a leader can never hand a team
+ * more than they have. An admin, who gives every role, may switch any of them.
+ */
+export const maySwitch = (roles: readonly AnyRole[], f: Feature): boolean =>
+	may(roles) &&
+	isTeamSwitch(f) &&
+	(can(roles, 'roles.manage') || [...grantsOf(f)].every((c) => can(roles, c)));
+
+/**
+ * Switch parts of a hub-added team on or off. `was` is what the page showed, so a change someone else
+ * made meanwhile is left alone: only what this person moved is written. The four first teams' parts
+ * cannot be changed (their powers are still written in CAPABILITIES, so a row taken off here would
+ * hide the menu and leave the power), nor `base`.
+ */
+export async function switchFeatures(
+	db: D1Database,
+	by: string,
+	roles: readonly AnyRole[],
+	key: string,
+	was: readonly string[],
+	now: readonly string[]
+): Promise<ManageResult> {
+	if (!may(roles)) return { ok: false, reason: 'forbidden' };
+	if (builtIn(key)) return { ok: false, reason: 'built-in' };
+	const team = await db
+		.prepare(`SELECT retired_at FROM teams WHERE key = ?`)
+		.bind(key)
+		.first<{ retired_at: string | null }>();
+	if (!team) return { ok: false, reason: 'unknown' };
+	if (team.retired_at) return { ok: false, reason: 'retired' };
+	const on = [...new Set(now)].filter((f) => !was.includes(f));
+	const off = [...new Set(was)].filter((f) => !now.includes(f));
+	for (const f of [...on, ...off]) {
+		if (!isTeamSwitch(f)) return { ok: false, reason: 'locked' };
+		if (!maySwitch(roles, f)) return { ok: false, reason: 'not-yours' };
+	}
+	if (!on.length && !off.length) return { ok: true, key };
+	await db.batch([
+		...on.map((f) =>
+			db.prepare(`INSERT OR IGNORE INTO team_features (team, feature) VALUES (?1, ?2)`).bind(key, f)
+		),
+		...off.map((f) =>
+			db.prepare(`DELETE FROM team_features WHERE team = ?1 AND feature = ?2`).bind(key, f)
+		),
+		bump(db, 'team_features')
+	]);
+	await audit(db, by, 'team.features', { team: key, on, off });
 	return { ok: true, key };
 }
 
