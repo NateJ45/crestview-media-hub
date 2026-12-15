@@ -1,7 +1,7 @@
 // Shoot day on home (docs/SHOOT-DAY-PLAN.md part 6, DESIGN.md "Shoot day on home"): anyone holding
 // a live claim on a shoot today, or tomorrow once it is 5pm, gets one lead card with where to be,
 // the shot list and the tricky bits, on any day of the week, with or without a rota service.
-// Pure: the server reads the rows (`src/lib/server/home-shoot-day.ts`) and hands them in; nothing
+// Pure: the server reads the rows (the shoot-day read, retired with the module home) and hands them in; nothing
 // here compares a time anywhere else. First names only; nothing red; the words are calm facts.
 import type { SituationKey } from '#lib/shot-list.js';
 
