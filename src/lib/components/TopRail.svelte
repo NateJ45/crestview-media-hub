@@ -246,6 +246,7 @@
 	}
 	.kbd {
 		margin-left: auto;
+		white-space: nowrap;
 		padding: 1px var(--s-1h);
 		border-radius: var(--r-xs);
 		background: var(--sf2);

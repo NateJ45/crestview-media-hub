@@ -282,6 +282,12 @@
 		change(next);
 	}
 
+	// A move from the row's menu: the menu closes, so focus goes to the moved row (not the page).
+	function moveAndFocus(id: string, dir: 'up' | 'down') {
+		move(id, dir);
+		void focusRow(id);
+	}
+
 	// Drag to reorder (pointer). The grip is only a shortcut: Alt and the arrows, "Move up" and
 	// "Move down" in the row's menu and the item's panel do the same, so nothing needs a drag
 	// (WCAG 2.5.7). A drop saves through `change`, the same path as every other edit.
@@ -594,9 +600,11 @@
 										label="More for {item.title || 'this item'}"
 										items={[
 											{ label: 'Open', onselect: () => openItem(item.id) },
-											...(i > 0 ? [{ label: 'Move up', onselect: () => move(item.id, 'up') }] : []),
+											...(i > 0
+												? [{ label: 'Move up', onselect: () => moveAndFocus(item.id, 'up') }]
+												: []),
 											...(i < live.length - 1
-												? [{ label: 'Move down', onselect: () => move(item.id, 'down') }]
+												? [{ label: 'Move down', onselect: () => moveAndFocus(item.id, 'down') }]
 												: []),
 											{ label: 'Add an item below', onselect: () => add(item.id) },
 											{ label: 'Remove', danger: true, onselect: () => remove(item.id) }
