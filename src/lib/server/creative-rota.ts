@@ -25,6 +25,7 @@ import {
 	type Training
 } from '#lib/rota-types.js';
 import { audit } from './db.js';
+import { retiredJob } from './catalog.js';
 
 const TRAINING_VALUES = ['Trained', 'Training', 'Not trained'] as const;
 const RANK: Record<string, number> = { '': 0, 'not trained': 0, training: 1, trained: 2 };
@@ -402,6 +403,9 @@ async function setSlotHub(
 		const [people, training] = await Promise.all([mirrorPeople(db), mirrorTraining(db)]);
 		if (!pickList(people, training, job).includes(value))
 			return invalid(`${value} is not on the Creative rota for this job`);
+		const retired = await retiredJob(db, job);
+		if (retired && row.date > retired.on)
+			return invalid(`${retired.name} is no longer used. Bring it back in Rota setup first.`);
 	}
 	const read = async () =>
 		(

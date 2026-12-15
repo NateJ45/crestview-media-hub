@@ -24,7 +24,7 @@ import { getTrainingLinks } from './training-links.js';
 import { courseProgress } from '#lib/courses.js';
 import { audit, listPeople, todayIso } from './db.js';
 import { attempts, lessonMarks, liveCourses, passedCourses } from './courses.js';
-import { livePath, progressFor } from './training-paths.js';
+import { livePath, livePaths, progressFor } from './training-paths.js';
 import { getPageBySlug } from './wiki.js';
 
 export interface Assigned {
@@ -126,7 +126,8 @@ export async function catalogue(db: D1Database): Promise<Thing[]> {
 	const [courses, links, paths, guides] = await Promise.all([
 		liveCourses(db),
 		linkThings(db),
-		Promise.all(TRAINING_JOBS.map((j) => livePath(db, j))),
+		// What a leader may assign: paths of jobs still in use.
+		livePaths(db),
 		db
 			.prepare(
 				`SELECT slug, title FROM wiki_pages

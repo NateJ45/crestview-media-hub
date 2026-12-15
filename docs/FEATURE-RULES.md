@@ -57,7 +57,8 @@ point here by name.
 ## Jobs (built 2026-12-14)
 
 - A job is found by its permanent key; **everything a person reads** goes through `jobName()` and arrival times through `jobArrive()` (`src/lib/catalog.ts`). The stored words (`Sound`, `ProPresenter`, `Camera`...), slot keys, training columns and colour stems never change and are never printed as they are.
-- Jobs are retired, never deleted; writes only through `callAction` with a `job_history` row, and only the job's own team (`jobs.av`, `jobs.creative`). A rota job cannot be retired: every Sunday has it. docs/REFERENCE.md "Jobs".
+- Jobs are retired, never deleted; writes only through `callAction` with a `job_history` row, and only the job's own team (`jobs.av`, `jobs.creative`). docs/REFERENCE.md "Jobs".
+- Any job can be retired, the six first ones too, and "Bring back" must undo it completely: never rewrite, clear or delete a seat, a `type_jobs` row, a mark or a page when a job is stopped. Its seats leave dates after the retire day only in the mirror (`hideRetiredSeats`); dates up to it keep the job. A new list of jobs people pick from or see (a picker, a public block, an Academy list, a health check) leaves retired jobs out (`jobInUse`, `!j.retired`, `livePaths`); a list of what happened (history, xp, past rotas) keeps them. docs/REFERENCE.md "Retiring a job".
 
 ## Seats (built 2026-12-14)
 

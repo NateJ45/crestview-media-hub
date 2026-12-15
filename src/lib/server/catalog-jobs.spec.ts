@@ -80,13 +80,16 @@ describe('the job catalogue', () => {
 		).toMatchObject({ ok: false, reason: 'stale' });
 	});
 
-	it('keeps a rota job’s colour and icon, and will not stop it', async () => {
+	it('keeps a first job’s colour and icon, and stops and brings it back like any other', async () => {
 		const db = memoryD1();
 		await save(db, 'sound', { name: 'Audio', hue: 'pp', icon: 'music' });
 		expect(await jobOf(db, 'sound')).toMatchObject({ hue: 'sound', icon: 'mic' });
 		expect(
 			await run(db, { action: 'retireJob', by: 'Sam', team: 'av', key: 'sound', retired: true })
-		).toEqual(invalid('every Sunday'));
+		).toMatchObject({ ok: true });
+		expect(await jobOf(db, 'sound')).toMatchObject({ retired: true, retiredOn: '2026-12-14' });
+		await run(db, { action: 'retireJob', by: 'Sam', team: 'av', key: 'sound', retired: false });
+		expect(await jobOf(db, 'sound')).toMatchObject({ retired: false, retiredOn: '' });
 	});
 
 	it('adds, orders, stops and brings back a team’s own job', async () => {

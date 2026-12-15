@@ -36,7 +36,7 @@ import {
 	serviceSlots,
 	trainingJobOf
 } from '#lib/slots.js';
-import { CATALOG_LIMITS, readCatalog, readTypeJobs } from './catalog.js';
+import { CATALOG_LIMITS, readCatalog, readTypeJobs, retiredJob } from './catalog.js';
 import { HELD_SQL, readRepeats, type RepeatRow } from './repeats.js';
 import { isDay, isRule, namedDay, planRepeat, ruleDates } from '#lib/repeat-rule.js';
 import {
@@ -941,12 +941,15 @@ async function setCell(
 		if (value.length > 300) return invalid('A note is at most 300 characters.');
 	} else if (value && !(await allowedFor(c, cell)).includes(value))
 		return invalid(`${value} is not on the list for that job`);
+	const retired = value && isAvSlot(cell) ? await retiredJob(c.db, trainingJobOf(cell)) : null;
 	return retryRow(
 		() => sundayRow(c, id),
 		'That Sunday is not on the rota.',
 		(row) => {
 			// Only a seat the date has can be filled; `addSeat` makes one.
 			if (row[col] === undefined) return notFound('That job is not on that date.');
+			if (retired && value !== NOT_NEEDED && row.date > retired.on)
+				return invalid(`${retired.name} is no longer used. Bring it back in Rota setup first.`);
 			return expected !== undefined && expected.trim() !== row[col]
 				? stale(row[col])
 				: { [col]: value };

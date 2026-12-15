@@ -83,10 +83,15 @@ export interface Job {
 	/** One person for the whole day, not one per service. */
 	dayWide: boolean;
 	retired: boolean;
+	/** The church day it was retired (`YYYY-MM-DD`); '' when in use. Dates up to that day keep it. */
+	retiredOn?: string;
 	version: number;
 }
 
-/** The six jobs the Sunday rota has columns for. Any other job is not on it yet (steps 3 to 5). */
+/**
+ * The six jobs the hub started with (the eight old seat keys mean them). Leaders rename, recolour,
+ * retire and bring them back like any other job; only the whole-day rule stays as it is.
+ */
 export const ROTA_JOB_KEYS = ['sound', 'pro', 'stream', 'camera', 'photo', 'video'] as const;
 export type RotaJobKey = (typeof ROTA_JOB_KEYS)[number];
 export const onSundayRota = (key: string): boolean =>
@@ -100,7 +105,18 @@ const job = (
 	icon: JobIconName,
 	arriveMinutes: number,
 	dayWide = false
-): Job => ({ key, team, name, hue, icon, arriveMinutes, dayWide, retired: false, version: 1 });
+): Job => ({
+	key,
+	team,
+	name,
+	hue,
+	icon,
+	arriveMinutes,
+	dayWide,
+	retired: false,
+	retiredOn: '',
+	version: 1
+});
 
 export const DEFAULT_JOBS: readonly Job[] = [
 	job('sound', 'av', 'Sound', 'sound', 'mic', 60),
@@ -337,3 +353,17 @@ export function jobNamed(words: string): string | null {
 /** A team's jobs in its leaders' order; retired ones only when asked for. */
 export const jobsOfTeam = (team: string, retired = false): Job[] =>
 	(current.jobs ?? DEFAULT_JOBS).filter((j) => j.team === team && (retired || !j.retired));
+
+/** Whether a job is still in use (an unknown word, a typed role, counts as in use). */
+export const jobInUse = (id: string): boolean => !jobRecord(id)?.retired;
+
+/**
+ * Whether a job is on the rota on a date: in use, or retired after that date. A retired job's
+ * seats leave every date after the day it was retired; dates up to that day keep it as it was.
+ */
+export function jobOn(id: string, date: string, jobs?: readonly Job[]): boolean {
+	const key = jobKeyOf(id);
+	const j = jobs ? jobs.find((x) => x.key === key) : jobRecord(id);
+	if (!j?.retired) return true;
+	return !!j.retiredOn && !!date && date <= j.retiredOn;
+}

@@ -1,7 +1,7 @@
 // Public hub content. Static for now; "this Sunday" and the news items move to
 // the synced rota and the Sheet's Hub tab later (see TEAM-SITE-PLAN.md).
 // Placeholder names (Pat and so on) stand in for real volunteers.
-import { jobName } from '#lib/catalog.js';
+import { jobInUse, jobName } from '#lib/catalog.js';
 
 export type JobKey = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 
@@ -56,7 +56,7 @@ export const jobs: { key: JobKey; name: string; team: TeamKey }[] = [
 export const teamNames: Record<TeamKey, string> = { av: 'AV team', creative: 'Creative team' };
 
 export function jobsByTeam(team: TeamKey) {
-	return jobs.filter((j) => j.team === team);
+	return jobs.filter((j) => j.team === team && jobInUse(j.key));
 }
 
 export type Service = {

@@ -164,6 +164,14 @@ migration 0227). No `series` or `occurrences` tables: a repeating special makes 
 special always has, and a regular service's rule decides which Sundays get its seats. The first
 two services stay every Sunday. Part 2 is "This date only" or "this and every later date".
 
+**Retiring the first jobs (2026-12-14).** The six first jobs (Sound, ProPresenter, Stream, Camera,
+Photo, Video) can be stopped and brought back like any job added since step 2, so Camera and Stream
+can be folded into ProPresenter when Nathan decides. Stopping changes nothing stored: the job's seats
+read as not needed on every date after the day it was stopped, only in the rota mirror, and it
+leaves the pickers, public pages, Academy paths and rota health; past dates keep it, and "Bring
+back" restores every seat with the same people (docs/REFERENCE.md "Retiring a job"). No migration.
+Their colour and icon still come from code; changing those in the hub is the next PR.
+
 Steps 1 to 3 are worth doing even if the rest waits: they make every label, room and job name
 editable without touching the rota's storage. Step 4 is the one hard move; after it, 5 to 9 are
 mostly screens and readers.

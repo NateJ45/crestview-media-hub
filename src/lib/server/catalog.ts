@@ -24,7 +24,7 @@ import {
 } from '#lib/catalog.js';
 import { isDay, isRule, ruleHas } from '#lib/repeat-rule.js';
 import type { Action, ActionResult } from '#lib/rota-types.js';
-import { slotKeyFor } from '#lib/slots.js';
+import { parseSlot, slotKeyFor } from '#lib/slots.js';
 
 export const CATALOG_LIMITS = {
 	place: 40,
@@ -39,6 +39,18 @@ const SERVICE_NAME = /^[\p{L}\d '&.-]{1,30}$/u;
 
 type Row = Record<string, unknown>;
 const text = (v: unknown) => (v == null ? '' : String(v));
+
+/** The church day (New York, `YYYY-MM-DD`) of a stored time; '' for none. */
+export function churchDay(at: unknown): string {
+	const d = new Date(text(at));
+	if (!text(at) || Number.isNaN(d.getTime())) return '';
+	return new Intl.DateTimeFormat('en-CA', {
+		timeZone: 'America/New_York',
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit'
+	}).format(d);
+}
 
 export async function readTypeJobs(db: D1Database): Promise<TypeJob[]> {
 	const { results } = await db
@@ -91,9 +103,71 @@ export async function readCatalog(db: D1Database): Promise<Catalog> {
 			arriveMinutes: Number(r.arrive_minutes),
 			dayWide: Number(r.day_wide) === 1,
 			retired: r.retired_at != null,
+			retiredOn: churchDay(r.retired_at),
 			version: Number(r.version)
 		}))
 	};
+}
+
+/**
+ * A retired job's name and the church day it was retired, or null when it is in use. Its seats
+ * cannot be filled on any date after that day (they are hidden there, `hideRetiredSeats`).
+ */
+export async function retiredJob(
+	db: D1Database,
+	key: string
+): Promise<{ name: string; on: string } | null> {
+	const r = await db
+		.prepare(`SELECT name, retired_at FROM jobs WHERE key = ? AND retired_at IS NOT NULL`)
+		.bind(key)
+		.first<{ name: string; retired_at: string }>();
+	return r ? { name: r.name, on: churchDay(r.retired_at) } : null;
+}
+
+/**
+ * For each job, how many dates after `today` have someone on it (AV seats and Photo and Video),
+ * so a leader knows who stopping it takes off the rota. Counts only.
+ */
+export async function upcomingByJob(
+	db: D1Database,
+	today: string
+): Promise<Record<string, number>> {
+	const [av, creative] = await db.batch([
+		db
+			.prepare(
+				`SELECT a.slot AS slot, s.date AS date FROM assignments a
+				 JOIN av_sundays s ON s.service_id = a.service_id
+				 WHERE s.date > ?1 AND s.archived_at IS NULL AND trim(a.person) NOT IN ('', '—')`
+			)
+			.bind(today),
+		db
+			.prepare(
+				`SELECT slot, date FROM creative_slots WHERE date > ?1 AND trim(person) NOT IN ('', '—')`
+			)
+			.bind(today)
+	]);
+	const dates = new Map<string, Set<string>>();
+	for (const r of [...av.results, ...creative.results] as { slot: string; date: string }[]) {
+		const job = parseSlot(r.slot)?.job;
+		if (!job) continue;
+		if (!dates.has(job)) dates.set(job, new Set());
+		dates.get(job)!.add(r.date);
+	}
+	return Object.fromEntries([...dates].map(([job, d]) => [job, d.size]));
+}
+
+/**
+ * A stamp of the job list's retiring: the rota mirror is rebuilt when a job is retired or brought
+ * back, so its seats leave or come back on every later date (`hideRetiredSeats`).
+ */
+export async function jobsStamp(db: D1Database): Promise<string> {
+	const r = await db
+		.prepare(
+			`SELECT group_concat(key || '@' || retired_at, ',') AS s
+			 FROM (SELECT key, retired_at FROM jobs WHERE retired_at IS NOT NULL ORDER BY key)`
+		)
+		.first<{ s: string | null }>();
+	return r?.s ? `retired:${r.s}` : '';
 }
 
 /** Read it and make it the current one. A failed read keeps the code default, never an error. */
@@ -331,10 +405,6 @@ function serviceNameProblem(cat: Catalog, name: string, key?: string): string | 
 
 const newServiceKey = () =>
 	`svc${[...crypto.getRandomValues(new Uint8Array(3))].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
-
-/** Today on the church's clock. */
-const churchDay = (at: string) =>
-	new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 
 /** The ordinary Sundays on the rota from a date (never a past one). */
 async function sundaysFrom(c: Ctx, from: string): Promise<{ id: string; date: string }[]> {
@@ -769,10 +839,8 @@ async function retireJob(
 	const j = cat.jobs.find((x) => x.key === key);
 	if (!j || j.team !== team) return gone('That job is not in the list.');
 	if (j.retired === retired) return ok();
-	if (retired && onSundayRota(key))
-		return invalid(
-			`${j.name} is on every Sunday's rota. Taking a job off a Sunday comes with service types.`
-		);
+	// Nothing on the rota is touched: a retired job's seats are hidden on every date after today
+	// when the mirror is built (`hideRetiredSeats`), so "Bring back" puts every one of them back.
 	await c.db.batch([
 		c.db
 			.prepare(

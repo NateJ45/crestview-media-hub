@@ -3,7 +3,7 @@
 // the earlier service first. Falls back to the hand-kept copy in hub.ts when the mirror
 // is empty or Setup has no times, so the public pages always render.
 import { thisSunday as fallback, type Service, type SundayCard } from '#lib/content/hub.js';
-import { roomOf, serviceName, serviceType } from '#lib/catalog.js';
+import { jobName, roomOf, serviceName, serviceType } from '#lib/catalog.js';
 import { serviceTime, timeWords, type ServiceName } from '#lib/team.js';
 import { servicesOn, trainingJobOf } from '#lib/slots.js';
 import { serviceMinutes } from '#lib/service-status.js';
@@ -64,7 +64,11 @@ export async function loadOpenRoles(db: D1Database, today: string): Promise<Open
 			if (!dates.has(key)) dates.set(key, new Set());
 			dates.get(key)!.add(s.date);
 		}
-		return order.map((key) => ({ key, job: names[key], sundays: dates.get(key)?.size ?? 0 }));
+		return order.map((key) => ({
+			key,
+			job: jobName(key) || names[key],
+			sundays: dates.get(key)?.size ?? 0
+		}));
 	} catch {
 		return [];
 	}
