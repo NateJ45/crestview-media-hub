@@ -1,7 +1,8 @@
 // Slice 6, part one (docs/TEAMS-AS-DATA-AUDIT.md): every reader of `assignments` that means the AV
 // rota says so in its SQL (`avSeats`). Two proofs for each reader. "Same as before": the same
-// statement with the filter taken out gives the same answer on the seeded rota, so nothing changed.
-// "Only its own": with another team's seats put in the table, the answer still does not move.
+// statement without the team test gives the same answer on the seeded rota, so nothing changed.
+// "Only its own": with another team's seats put in the table, the answer still does not move. Photo
+// and Video, in the table since migration 0241, have their own spec (creative-seats.spec.ts).
 // Placeholder names only.
 import { afterEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
@@ -21,12 +22,13 @@ const FROM = '2026-01-05';
 const snap = () => structuredClone(fixture) as Snapshot;
 type Db = ReturnType<typeof memoryD1>;
 
-/** The database as the readers saw it before: the filter is taken out of every statement. */
+/** The database as the readers saw it before: the team test is taken out of every statement. */
 function unfiltered(db: Db) {
 	let cut = 0;
 	const prepare = (sql: string) => {
 		let old = sql;
-		for (const c of ['slot', 'a.slot'] as const) old = old.replaceAll(avSeats(c), '1');
+		for (const c of ['slot', 'a.slot'] as const)
+			old = old.replaceAll(avSeats(c), `${c} NOT IN ('photo', 'video')`);
 		if (old !== sql) cut += 1;
 		return db.prepare(old);
 	};
@@ -87,7 +89,7 @@ const put = (db: Db, id: string, slot: string, person: string, at = AT) =>
 		)
 		.run(id, slot, person, at);
 
-/** Another team's seats on every date: Photo and Video by their own keys, and a job of team xyz. */
+/** Another team's seats on every date: a job of team xyz, on two services and for the whole date. */
 function otherTeams(db: Db, evening: string) {
 	db.raw
 		.prepare(
@@ -97,7 +99,7 @@ function otherTeams(db: Db, evening: string) {
 		.run();
 	const ids = db.raw.prepare(`SELECT service_id AS id FROM av_sundays`).all() as { id: string }[];
 	for (const { id } of ids)
-		for (const slot of ['photo', 'video', 'trad:door:1', 'day:door:1', `${evening}:door:1`])
+		for (const slot of ['trad:door:1', 'day:door:1', `${evening}:door:1`])
 			put(db, id, slot, 'Jordan', '2099-01-01T00:00:00.000Z');
 }
 
@@ -106,14 +108,13 @@ const READERS: Record<string, (db: D1Database) => Promise<unknown>> = {
 	avStamp: (db) => avStamp(db),
 	readAvHousekeeping: (db) => readAvHousekeeping(db),
 	upcomingByJob: (db) => upcomingByJob(db, FROM),
-	readComingRows: (db) => readComingRows(db, FROM),
-	'repeatViews (HELD_SQL)': (db) => repeatViews(db, FROM)
+	readComingRows: (db) => readComingRows(db, FROM)
 };
 
 afterEach(() => setCatalog(null));
 
 describe('the AV seats filter', () => {
-	it('keeps every row the table can hold today', async () => {
+	it('keeps every row the table can hold today but Photo and Video', async () => {
 		const { db } = await hub();
 		const n = (where: string) =>
 			(
@@ -122,14 +123,17 @@ describe('the AV seats filter', () => {
 				}
 			).n;
 		expect(n('1')).toBeGreaterThan(100);
-		expect(n(avSeats())).toBe(n('1'));
+		expect(n(avSeats())).toBe(n(`slot NOT IN ('photo', 'video')`));
 	});
 
-	it("leaves out Photo and Video by their own keys and a hub-added team's job", async () => {
+	it("leaves out a hub-added team's job", async () => {
 		const { db, evening } = await hub();
 		const all = () =>
 			db.raw
-				.prepare(`SELECT service_id, slot, person FROM assignments ORDER BY 1, 2`)
+				.prepare(
+					`SELECT service_id, slot, person FROM assignments
+					 WHERE slot NOT IN ('photo', 'video') ORDER BY 1, 2`
+				)
 				.all() as object[];
 		const before = all();
 		otherTeams(db, evening);
@@ -156,6 +160,18 @@ describe.each(Object.keys(READERS))('%s', (name) => {
 		const was = await read(db);
 		otherTeams(db, evening);
 		expect(await read(db)).toEqual(was);
+	});
+});
+
+// The one reader with no team in it: a date is safe to take off only when nobody at all is on it.
+describe('repeatViews (HELD_SQL)', () => {
+	it("calls a date held when only another team's person is on it", async () => {
+		const { db, evening } = await hub();
+		const held = async () =>
+			(await repeatViews(db, FROM)).flatMap((r) => r.dates.map((d) => d.held));
+		expect(new Set(await held())).toEqual(new Set([false]));
+		otherTeams(db, evening);
+		expect(new Set(await held())).toEqual(new Set([true]));
 	});
 });
 

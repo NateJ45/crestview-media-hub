@@ -27,19 +27,19 @@ the bucket is lost: keep a copy elsewhere now and then (step "A copy outside Clo
 
 The Google Sheet was retired on 2026-12-09. Everything it held lives in D1 and is in the daily backup.
 
-| The Sheet held                   | Now in D1                                                                   |
-| -------------------------------- | --------------------------------------------------------------------------- |
-| Roster                           | `av_people` (the master), `people` (mirror)                                 |
-| Setup cells and special services | `av_setup`, `av_specials`                                                   |
-| Schedule rows and slots          | `av_sundays`, `assignments` (the master), `services` (mirror)               |
-| Training                         | `av_training`, `training` (mirror)                                          |
-| Away                             | `away_dates` (the master), `away` (mirror)                                  |
-| Draft Rota                       | `av_draft`, `av_draft_meta`, `av_draft_history`; `draft` (mirror)           |
-| Setup C10 leaders                | `av_leaders`                                                                |
-| Creative columns                 | `creative_members`, `creative_contacts`, `creative_slots`, `creative_marks` |
-| Checklists                       | `documents` rows of kind `checklist` (`checklists` is a frozen mirror copy) |
-| Form logs                        | `logs` (mirror), `creative_forms`, `av_history`                             |
-| Pick lists and version           | `meta` (mirror)                                                             |
+| The Sheet held                   | Now in D1                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------ |
+| Roster                           | `av_people` (the master), `people` (mirror)                                                |
+| Setup cells and special services | `av_setup`, `av_specials`                                                                  |
+| Schedule rows and slots          | `av_sundays`, `assignments` (the master), `services` (mirror)                              |
+| Training                         | `av_training`, `training` (mirror)                                                         |
+| Away                             | `away_dates` (the master), `away` (mirror)                                                 |
+| Draft Rota                       | `av_draft`, `av_draft_meta`, `av_draft_history`; `draft` (mirror)                          |
+| Setup C10 leaders                | `av_leaders`                                                                               |
+| Creative columns                 | `creative_members`, `creative_contacts`, `creative_marks`, `assignments` (Photo and Video) |
+| Checklists                       | `documents` rows of kind `checklist` (`checklists` is a frozen mirror copy)                |
+| Form logs                        | `logs` (mirror), `creative_forms`, `av_history`                                            |
+| Pick lists and version           | `meta` (mirror)                                                                            |
 
 ## One thing `wrangler d1 export` cannot do
 
@@ -106,7 +106,9 @@ node scripts/restore-backup.mjs 2026-12-01 --tables enquiries,confirmations --ap
 ```
 
 Rota dates live in `av_sundays` and who is on each job in `assignments`: asking for
-`av_sundays` restores both. A backup from before 2026-12-14 keeps the jobs on
+`av_sundays` restores both. Photo and Video are `assignments` rows too since migration 0241
+(2026-12-15): `creative_slots` and `assignments` always come back together, and the script adds
+Photo and Video to `assignments` from a backup made before it. A backup from before 2026-12-14 keeps the jobs on
 `av_sundays`, and the script turns them into `assignments` rows.
 
 4. **Choose how.** By default each chosen table is emptied and refilled, so it becomes

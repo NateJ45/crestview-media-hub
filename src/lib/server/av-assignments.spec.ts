@@ -99,7 +99,11 @@ describe('dropping the columns', () => {
 		// The whole chain of migrations ends the same way.
 		const whole = memoryD1().raw;
 		expect(columnsOf(whole)).toEqual(columnsOf(raw));
-		expect(triggers(whole)).toEqual([]);
+		// (0241 adds two of its own, for Photo and Video: creative-seats.spec.ts.)
+		expect(triggers(whole)).toEqual([
+			{ name: 'assignments_creative_ai' },
+			{ name: 'assignments_creative_au' }
+		]);
 	});
 });
 

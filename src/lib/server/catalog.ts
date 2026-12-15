@@ -218,7 +218,10 @@ export async function upcomingByJob(
 			.bind(today),
 		db
 			.prepare(
-				`SELECT slot, date FROM creative_slots WHERE date > ?1 AND trim(person) NOT IN ('', '—')`
+				`SELECT a.slot AS slot, ifnull(s.date, substr(a.service_id, 1, 10)) AS date
+				 FROM assignments a LEFT JOIN av_sundays s ON s.service_id = a.service_id
+				 WHERE a.slot IN ('photo', 'video') AND trim(a.person) NOT IN ('', '—')
+				   AND ifnull(s.date, substr(a.service_id, 1, 10)) > ?1`
 			)
 			.bind(today)
 	]);
