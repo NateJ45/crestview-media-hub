@@ -3,6 +3,7 @@
 // (AV leaders). Coordinators and extra recipients are shown, never edited. The hub's own
 // switches (search, phone notices, the switch-on cards, the booth code) are on /admin/switches.
 import { env } from 'cloudflare:workers';
+import { redirect } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { setupData } from '#lib/server/admin-data.js';
 import { getKindDefaults } from '#lib/server/band-rota.js';
@@ -12,10 +13,14 @@ import { repeatViews } from '#lib/server/repeats.js';
 import { requireCan } from '#lib/server/guards.js';
 import { setupActions } from '#lib/server/roster-setup-route.js';
 import { requestPull } from '#lib/server/sync.js';
+import { reachesAll } from '#lib/team-reach.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'services.read', url);
+	// Everything here is shared by every team. A leader of a team added in the hub has only their own
+	// team's jobs in Rota setup (team-reach.ts), so nothing of the other teams' is read for them.
+	if (!reachesAll(locals.roles, 'services.read')) redirect(303, '/admin/setup/jobs');
 	depends('rota:data');
 	const today = todayIso();
 	const [data, repeats, bandWords, coming] = await Promise.all([

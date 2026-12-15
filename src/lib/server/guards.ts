@@ -14,6 +14,7 @@ import {
 	type LeaderTeam,
 	type Role
 } from './access.js';
+import { reachesAll } from '#lib/team-reach.js';
 import { shutTo } from './guest-pages.js';
 
 function who(locals: App.Locals) {
@@ -78,6 +79,18 @@ export function requireCan(locals: App.Locals, capability: Capability, url: URL,
 		error(403, 'This part is not open to you. Ask an admin if you think it should be.');
 	}
 	return who(locals);
+}
+
+/**
+ * For things every team shares (the services, the places, a date's numbers): the capability, held
+ * for every team. A leader whose capability comes only from a team added in the hub is refused
+ * (team-reach.ts), whatever row they name.
+ */
+export function requireShared(locals: App.Locals, capability: Capability, url: URL) {
+	const me = requireCan(locals, capability, url);
+	if (!reachesAll(locals.roles, capability))
+		error(403, 'Every team shares this, so an AV, Creative or Worship leader changes it.');
+	return me;
 }
 
 /**
