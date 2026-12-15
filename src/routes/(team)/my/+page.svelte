@@ -13,6 +13,7 @@
 	import ComingUp from '#lib/components/home/ComingUp.svelte';
 	import HomeLayout from '#lib/components/home/HomeLayout.svelte';
 	import MonthCalendar from '#lib/components/home/MonthCalendar.svelte';
+	import NextDate from '#lib/components/home/NextDate.svelte';
 	import OpenPlaces from '#lib/components/home/OpenPlaces.svelte';
 	import {
 		answerCards,
@@ -45,8 +46,12 @@
 	const coming = $derived(comingUp(input));
 	const marked = $derived(marks(cards, coming, data.away));
 	const empty = $derived(!cards.length && !coming.length && !data.openJobs.length);
+	// The next date they said yes to is the lead card; the rest of the dates are rows. A lead is
+	// only a date they are on (never a request or a handed-back job).
+	const leadRow = $derived(coming.find((r) => r.state === 'yes' && r.cardId) ?? null);
+	const rest = $derived(leadRow ? coming.filter((r) => r !== leadRow) : coming);
 	// Anything to put beside the answers (Coming up, Open to take, or the one calm line)?
-	const hasMid = $derived(coming.length > 0 || data.openJobs.length > 0);
+	const hasMid = $derived(rest.length > 0 || data.openJobs.length > 0);
 	const line = $derived(homeLine(cards.length, coming.length));
 
 	// "I can't" for an AV or Creative job opens the leaders' form; the other teams' answers go out
@@ -56,6 +61,10 @@
 	function oncant(c: AnswerCard, then: () => Promise<void>) {
 		after = then;
 		sheetFor = c.av;
+	}
+	function oncantLead(id: string) {
+		after = null;
+		sheetFor = data.cards.find((c) => c.id === id) ?? null;
 	}
 	async function sent() {
 		const then = after;
@@ -79,6 +88,7 @@
 		? 'Nothing is on for you yet. When the leaders put you on the rota, it shows here.'
 		: ''}
 	{hasMid}
+	hasLead={!!leadRow}
 	quiet={[
 		...(data.awayItems.length ? [{ title: 'Away', meta: awayWords, href: AWAY }] : []),
 		...(data.fresh
@@ -92,10 +102,13 @@
 	{#snippet answers()}
 		<AnswerCards {cards} {oncant} wide={cards.length > 1 && !hasMid} />
 	{/snippet}
+	{#snippet lead()}
+		{#if leadRow}<NextDate row={leadRow} oncant={oncantLead} />{/if}
+	{/snippet}
 	{#snippet mid()}
-		{#if coming.length}
+		{#if rest.length}
 			<div data-tour="home-coming">
-				<ComingUp rows={coming} awayHref={AWAY} />
+				<ComingUp rows={rest} awayHref={AWAY} />
 			</div>
 		{/if}
 		{#if data.openJobs.length}

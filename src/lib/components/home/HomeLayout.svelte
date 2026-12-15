@@ -1,7 +1,10 @@
 <script lang="ts">
 	// The frame of the calm home (calmer hub step 2): a header, the answers and the dates on the
-	// left, the month and the quiet rows on the right from 1024px. It lives here, not in the route,
-	// so the page file stays free of local CSS (docs/DESIGN.md "Home, the calm page").
+	// left, the month and the quiet rows on the right from 1024px. From 1280px the left splits in
+	// two (answers beside the next date and the list, or the next date beside the list), and the
+	// columns share the width in proportion, so nothing stands alone at the far edge and no row is
+	// stretched thin (docs/DESIGN.md "Home, the calm page"). It lives here, not in the route, so the
+	// page file stays free of local CSS.
 	import type { Snippet } from 'svelte';
 
 	interface Quiet {
@@ -13,15 +16,19 @@
 	let {
 		header,
 		answers,
+		lead,
 		mid,
 		calendar,
 		quiet,
 		hasCards,
 		calm = '',
-		hasMid
+		hasMid,
+		hasLead = false
 	}: {
 		header: Snippet;
 		answers: Snippet;
+		/** The next date as a lead card. */
+		lead: Snippet;
 		mid: Snippet;
 		calendar: Snippet;
 		quiet: Quiet[];
@@ -31,21 +38,31 @@
 		calm?: string;
 		/** Anything in the middle column (coming up, open places). */
 		hasMid: boolean;
+		/** A lead card for the next date. */
+		hasLead?: boolean;
 	} = $props();
+
+	// Two columns on the left only when two of the three groups are there; one group takes the width.
+	const split = $derived([hasCards, hasLead, hasMid].filter(Boolean).length > 1);
 </script>
 
 <div class="page-wrap page-col home">
 	{@render header()}
 
 	<div class="grid">
-		<div class="main" class:has-cards={hasCards && hasMid}>
+		<div class="main" class:split class:has-cards={hasCards} class:has-lead={hasLead}>
 			{#if hasCards}
 				<div class="answers" data-tour="home-answers">{@render answers()}</div>
 			{/if}
-			<div class="mid">
-				{@render mid()}
-				{#if calm}<p class="calm">{calm}</p>{/if}
-			</div>
+			{#if hasLead}
+				<div class="lead" data-tour="home-next">{@render lead()}</div>
+			{/if}
+			{#if hasMid || calm}
+				<div class="mid">
+					{@render mid()}
+					{#if calm}<p class="calm">{calm}</p>{/if}
+				</div>
+			{/if}
 		</div>
 
 		<div class="side">
@@ -78,6 +95,8 @@
 	}
 	.main,
 	.mid,
+	.answers,
+	.lead,
 	.side {
 		display: flex;
 		flex-direction: column;
@@ -128,33 +147,58 @@
 		overflow-wrap: anywhere;
 	}
 	@media (min-width: 1024px) {
-		/* Coming up and Open to take keep a readable measure, so a date and its answer stay close
-		   (docs/DESIGN.md "Home, the calm page"); a phone is left as it is. */
-		.mid > :global(*) {
-			max-width: 40rem; /* raw-ok: reading measure for dated rows */
-		}
 		.grid {
-			grid-template-columns: minmax(0, 1fr) minmax(
-					18rem,
-					26rem
-				); /* raw-ok: the month column grows with the window */
+			grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem); /* raw-ok: the month column grows with the window */
 		}
 		.wide-only {
 			display: block;
 		}
 	}
+	/* From 1280px the left splits: answers beside the lead and the list, or the lead beside the
+	   list, and a group on its own takes the room it has. The columns are proportions, not
+	   measures, so the list never ends far from the dates it answers for. */
 	@media (min-width: 1280px) {
-		.main.has-cards {
+		.main.split {
 			display: grid;
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-			gap: var(--gutter);
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-6) var(--gutter);
 			align-items: start;
 		}
-		.main:not(.has-cards) .mid {
+		.main.split.has-cards .answers {
+			grid-column: 1;
+			grid-row: 1 / span 2;
+		}
+		.main.split.has-cards .lead {
+			grid-column: 2;
+			grid-row: 1;
+		}
+		.main.split.has-cards .mid {
+			grid-column: 2;
+			grid-row: 2;
+		}
+		.main.split:not(.has-cards) .lead {
+			grid-column: 1;
+			grid-row: 1;
+		}
+		.main.split:not(.has-cards) .mid {
+			grid-column: 2;
+			grid-row: 1 / span 2;
+		}
+		/* Lead card and answers alone, or the list alone: the lead takes column 2 beside the cards. */
+		.main.split.has-cards:not(.has-lead) .mid {
+			grid-row: 1 / span 2;
+		}
+		.main:not(.split) .mid {
 			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(18rem, 40rem)); /* raw-ok: same measure */
+			grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); /* raw-ok: columns share the width */
 			align-items: start;
 			gap: var(--gutter);
+		}
+	}
+	/* Wide: the month gets two months' worth of room, in proportion to the left. */
+	@media (min-width: 1440px) {
+		.grid {
+			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 		}
 	}
 </style>

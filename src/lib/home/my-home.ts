@@ -226,6 +226,12 @@ export interface ComingRow {
 	words: string;
 	/** A job handed back that is still open: "I can make it" posts this. */
 	back: string | null;
+	/** When to be there ("8:30 am"), for the lead card; null when no job has a time. */
+	arrive: string | null;
+	/** First names of the others on that day, for the lead card. */
+	others: string[];
+	/** The Sunday card behind a yes, so "I can't make it" can open the leaders' form; null otherwise. */
+	cardId: string | null;
 }
 
 const STATE_ORDER: ComingState[] = ['handed', 'standby', 'learning', 'watching', 'event', 'yes'];
@@ -242,13 +248,24 @@ const WORDS: Record<ComingState, string> = {
 export function comingUp(i: HomeIn): ComingRow[] {
 	const rows = new Map<
 		string,
-		{ titles: string[]; subs: string[]; states: ComingState[]; back: string | null }
+		{
+			titles: string[];
+			subs: string[];
+			states: ComingState[];
+			back: string | null;
+			arrive: string | null;
+			others: string[];
+			cardId: string | null;
+		}
 	>();
 	// A job handed back is its own row, so a date that is half yes and half handed back says both.
 	const at = (date: string, handed: boolean) => {
 		const k = `${date}|${handed ? 1 : 0}`;
 		let r = rows.get(k);
-		if (!r) rows.set(k, (r = { titles: [], subs: [], states: [], back: null }));
+		if (!r) rows.set(
+				k,
+				(r = { titles: [], subs: [], states: [], back: null, arrive: null, others: [], cardId: null })
+			);
 		return r;
 	};
 	const add = (date: string, title: string, sub: string, state: ComingState) => {
@@ -269,8 +286,18 @@ export function comingUp(i: HomeIn): ComingRow[] {
 				'watching'
 			);
 		} else if (c.jobs.length && !c.away) {
-			if (c.confirmed)
-				add(date, [...new Set(c.jobs.map((j) => jobName(j.role)))].join(', '), jobWhen(c), 'yes');
+			if (c.confirmed) {
+				const r = add(
+					date,
+					[...new Set(c.jobs.map((j) => jobName(j.role)))].join(', '),
+					jobWhen(c),
+					'yes'
+				);
+				const times = c.jobs.map((j) => j.arrive).filter((t): t is string => !!t);
+				if (times.length) r.arrive = withAmPm([...times].sort()[0]);
+				r.others = c.others ?? [];
+				r.cardId = c.id;
+			}
 		} else if (!c.away && (c.standby || c.learning)) {
 			add(
 				date,
@@ -314,7 +341,10 @@ export function comingUp(i: HomeIn): ComingRow[] {
 				sub: r.subs.join('; '),
 				state,
 				words: WORDS[state],
-				back: r.back
+				back: r.back,
+				arrive: r.arrive,
+				others: r.others,
+				cardId: r.cardId
 			};
 		});
 }
