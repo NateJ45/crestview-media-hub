@@ -129,6 +129,25 @@ export async function listSetlistMany(
 	return out;
 }
 
+/**
+ * The band's key for each of these setlist rows that is still on a setlist (id to key), one query.
+ * A hub-planned order's songs read their key from here (service-orders.ts), so there is one truth.
+ */
+export async function setlistKeys(
+	db: D1Database,
+	ids: readonly number[]
+): Promise<Map<number, string>> {
+	if (!ids.length) return new Map();
+	const { results } = await db
+		.prepare(
+			`SELECT id, song_key FROM band_setlist
+			 WHERE id IN (SELECT value FROM json_each(?)) AND archived_at IS NULL`
+		)
+		.bind(JSON.stringify([...new Set(ids)]))
+		.all<{ id: number; song_key: string }>();
+	return new Map((results ?? []).map((r) => [r.id, r.song_key]));
+}
+
 /** A service's setlist in order, with the singers' keys. `viewer` marks and returns the viewer's own. */
 export async function listSetlist(
 	db: D1Database,

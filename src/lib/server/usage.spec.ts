@@ -100,6 +100,7 @@ describe('the usual order page load', () => {
 		const o = await loadOrder(db, 'Sam', '2099-01-01');
 		expect(o).toEqual({
 			special: null,
+			hub: {},
 			regular: null,
 			date: null,
 			teams: { Traditional: null, Contemporary: null },

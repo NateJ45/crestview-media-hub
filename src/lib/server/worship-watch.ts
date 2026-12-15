@@ -11,6 +11,7 @@ import { orderDay } from './team-order.js';
 import { currentTeamDay } from './team-sundays.js';
 import { pcoPlansFor } from './planning-center.js';
 import { planToOrder } from '#lib/planning-center.js';
+import { sharedOrdersBetween } from './service-orders.js';
 
 type Row = {
 	id: string;
@@ -61,7 +62,7 @@ export async function loadOrderAlerts(db: D1Database, now = new Date()): Promise
 		const day = soon[0]?.date.slice(0, 10) ?? null;
 		if (!day) return [];
 		const services = servicesOn(soon, meta?.setup, day).map((s) => s.name as ServiceName);
-		const [docs, last, plans] = await Promise.all([
+		const [docs, last, plans, shared] = await Promise.all([
 			db
 				.prepare(
 					`SELECT id, service, received_at, parsed, checked_at FROM worship_docs
@@ -74,7 +75,8 @@ export async function loadOrderAlerts(db: D1Database, now = new Date()): Promise
 					`SELECT MAX(imported_at) AS at FROM worship_docs WHERE message_id NOT LIKE 'upload-%'`
 				)
 				.first<{ at: string | null }>(),
-			pcoPlansFor(db, day)
+			pcoPlansFor(db, day),
+			sharedOrdersBetween(db, day, day)
 		]);
 		// A service with a Planning Center plan (switched on) takes its order from the plan, so
 		// nothing about its documents needs a leader.
@@ -84,6 +86,8 @@ export async function loadOrderAlerts(db: D1Database, now = new Date()): Promise
 				return p && planToOrder(p);
 			})
 		);
+		// An order a leader shared in the hub counts as arrived: nothing about its file needs a leader.
+		for (const o of shared) planned.add(o.service);
 		return orderAlerts({
 			now,
 			day,

@@ -187,6 +187,7 @@ describe('what each viewer may read', () => {
 				}
 			},
 			docs: { Traditional: [], Contemporary: [] },
+			hub: {},
 			blocking: null,
 			unread: ['Contemporary'],
 			changed: { Traditional: { note: 'Changed: Welcome moved up', at: '2026-11-20' } },

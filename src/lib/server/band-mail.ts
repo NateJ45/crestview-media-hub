@@ -17,11 +17,14 @@
 // marker, the backlog marked seen when the switch is first seen on, "all leaders told" marks and the
 // once-only phone notices. Never logs a name, an address or a body; words carry first names only.
 import { can } from '#lib/capabilities.js';
-import { SERVICE_KIND_LABELS } from '#lib/band.js';
+import { SERVICE_KIND_LABELS, parseServiceKey } from '#lib/band.js';
 import { dueNow } from '#lib/email-controls.js';
 import { stopKey } from './mail-optout.js';
 import { churchTime } from '#lib/push-rules.js';
 import { addDays } from './db.js';
+import { serviceIdOf } from '#lib/catalog.js';
+import { orderLines } from '#lib/service-order.js';
+import { sharedOrdersBetween } from './service-orders.js';
 import { leaderInbox, mySundays, recentBandCheckIns } from './band-member.js';
 import {
 	bandMonthSummary,
@@ -288,12 +291,24 @@ async function seatsFor(
 		(s) => !s.declined && !(onlyUnanswered && s.confirmed)
 	);
 	const out: BandSeatMail[] = [];
+	// The short order (titles and keys) rides in the week's email only, from an order a leader
+	// shared in the hub; no shared order, no lines.
+	const shared = onlyUnanswered ? [] : await sharedOrdersBetween(run.db, from, to);
 	const playlists = await playlistsFor(
 		run.db,
 		mine.map((s) => s.serviceKey)
 	);
 	for (const s of mine) {
 		const songs = await listSetlist(run.db, s.serviceKey, rota);
+		const key = parseServiceKey(s.serviceKey);
+		const service = !key
+			? ''
+			: key.kind === 'cont'
+				? 'Contemporary'
+				: key.kind === 'trad'
+					? 'Traditional'
+					: serviceIdOf(key.slug);
+		const order = key && shared.find((o) => o.serviceId === key.serviceId && o.service === service);
 		out.push({
 			date: s.date,
 			service: s.name || SERVICE_KIND_LABELS[s.kind],
@@ -301,6 +316,7 @@ async function seatsFor(
 			callTime: s.callTime,
 			rehearsal: s.rehearsalAt,
 			songs: songs.map((x) => ({ title: x.title, key: x.myKey || x.songKey })),
+			...(order ? { order: orderLines(order.items, order.setlistKeys) } : {}),
 			playlist: playlists.get(s.serviceKey) ?? '',
 			with: s.with.map((w) => `${w.first} (${positionName(w.positionId)})`),
 			confirmed: s.confirmed

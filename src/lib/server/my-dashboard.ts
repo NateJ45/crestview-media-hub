@@ -9,6 +9,7 @@ import { jobPaths } from './people-profile.js';
 import { livePaths, progressFor, trainingRow } from './training-paths.js';
 import { passedCourses } from './courses.js';
 import { docsForSunday } from './worship-docs.js';
+import { sharedOrdersBetween } from './service-orders.js';
 import { jobTeam } from '#lib/rota-teams.js';
 import type { LeaderTeam } from '#lib/capabilities.js';
 
@@ -105,7 +106,10 @@ export function nextStepFrom(
 export async function orderArrived(db: D1Database, date: string | null): Promise<boolean> {
 	if (!date) return false;
 	try {
-		return (await docsForSunday(db, date.slice(0, 10))).some((d) => d.kind === 'order');
+		const day = date.slice(0, 10);
+		// An order a leader shared in the hub counts as arrived, like the planner's file.
+		if ((await sharedOrdersBetween(db, day, day)).length) return true;
+		return (await docsForSunday(db, day)).some((d) => d.kind === 'order');
 	} catch {
 		return false;
 	}
