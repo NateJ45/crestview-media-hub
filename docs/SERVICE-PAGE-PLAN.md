@@ -1,13 +1,13 @@
 # The service page: one page per service date, for every team
 
-Build plan, 2026-12-14. It carries out decisions 2, 4, 5 and 9 of `docs/CALMER-HUB-TAKE.md` ("Decided"). Where the take and `CLAUDE.md` or `docs/DESIGN.md` disagree, the take wins (section 7 lists each one). Every claim about today's hub was checked against the code on `main` at 3b4ccf5c; line numbers move, names should not. Times, names and songs below are placeholders.
+Build plan, 2026-12-14. It carries out decisions 2, 4, 5 and 9 of `docs/CALMER-HUB-TAKE.md` ("Decided"). Where the take and `CLAUDE.md` or `docs/DESIGN.md` disagree, the take wins (section 7 lists each one). Every claim about today's hub was checked against the code on `main` at e5142bc7; line numbers move, names should not. Times, names and songs below are placeholders.
 
 **The result:** `/my/schedule/2026-12-20` is the one place for that Sunday. Everyone signed in sees the same page, with their own team open. A leader sees the same page with a few more buttons. The old pages forward to it.
 
 **Rules for whoever builds it**
 
 - Read this file, the section of `docs/FEATURE-RULES.md` your slice names, and `docs/DESIGN.md` "Tokens". The quiet pass wins on looks: labels instead of card headers, hairline rows, two weights, one solid button in view, amber only for "needed", no tinted cards, no card in a card.
-- One slice is one pull request. Take the next free migration number on `main` when you start (0230 is the last; pull request 863 holds 0231), and check it again before you merge.
+- One slice is one pull request. Take the next free migration number on `main` when you start (0231 is the last today), and check it again before you merge.
 - Until the slices that forward the old pages (11 and 12), the new page is reachable by address only. Nothing links to it, so there is never a menu with both.
 - Never press a real send. Never set a mail secret. Never commit a real order of worship.
 
@@ -306,7 +306,7 @@ A leader sees the same page. For a team they lead, three things are added (`lead
 | AV and Creative | `callAction`, through `bothDesksActions()` (`slot`, `ask`, `askInTurn`, `stopInTurn`, `withdraw`, `fillNow`) and `acceptPicks` for suggestions, always with `expected`                                 | The same `slot` write back, `expected` the person just put on |
 | Band            | `setBandSlot` with `expected` and `version`. Band seats are the hub's own tables and have never gone through `callAction`; do not add a path that writes them any other way, or move them in this work | The same call with `undo: true`                               |
 
-Pull request 863 is turning band seats into Worship team jobs. If it changes how a seat is written, follow it: the page calls the function, never the table. An undo that meets a newer change stops and says who is on now. The server checks the team on every action (`requireDesk`, `band.manage`); hiding a button is never the check. On a past date there are no leader buttons.
+Band seat names and their order are Worship jobs now (`Catalog.bandJobs`, pull request 863), and who sits in a seat is still `setBandSlot`. The band's move onto service types is being built in parts by another session (step 9 of `docs/FLEXIBLE-SERVICES-PLAN.md`). If a later part changes how a seat is written, follow it: the page calls the function, never the table. An undo that meets a newer change stops and says who is on now. The server checks the team on every action (`requireDesk`, `band.manage`); hiding a button is never the check. On a past date there are no leader buttons.
 
 ## 6. Slices
 
@@ -348,17 +348,17 @@ Migrations: 3, 6, 7 and 9 each take one. With several open, the later one to mer
 
 ## 7. Risks, and what this replaces
 
-| Risk                                                              | What we do                                                                                                                              |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| One page for everyone shows someone too much                      | Each part is cut on the server; the privacy spec in slice 1 reads the raw payload for five kinds of person and grows with each slice    |
-| The page is slower than the ones it replaces                      | One load, parts together, leader part streamed, the call count in each pull request                                                     |
-| A Sunday morning job gets harder to find than on "your job first" | The chip is always in the header, and the day's strip puts I'm here and the checklist first. Do slice 11 on a Monday, never a Saturday  |
-| Two orders disagree (the hub's and a newer file)                  | The shared order wins, the file stays in view, the editor is told. Never merged by itself                                               |
-| The send reaches the wrong people, or twice                       | The reviewed list is what is stored and sent; one claim per person and send; cancel until the pull starts                               |
-| The day's email limit is used up by a send                        | The sheet says how many are left first; sign-in codes keep their own 10                                                                 |
-| A permanent redirect to a date that passes                        | Undated addresses only ever go to `/my/schedule/next`                                                                                   |
-| Another session changes band seats at the same time               | Use the functions, not the tables; slice 6 starts from a `main` that has pull request 863, or says in its pull request that it does not |
-| Old tabs and saved pages open during the switch                   | Form posts to old addresses: keep a 303 back to the new page in slices 11 and 12 for a month                                            |
+| Risk                                                              | What we do                                                                                                                               |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| One page for everyone shows someone too much                      | Each part is cut on the server; the privacy spec in slice 1 reads the raw payload for five kinds of person and grows with each slice     |
+| The page is slower than the ones it replaces                      | One load, parts together, leader part streamed, the call count in each pull request                                                      |
+| A Sunday morning job gets harder to find than on "your job first" | The chip is always in the header, and the day's strip puts I'm here and the checklist first. Do slice 11 on a Monday, never a Saturday   |
+| Two orders disagree (the hub's and a newer file)                  | The shared order wins, the file stays in view, the editor is told. Never merged by itself                                                |
+| The send reaches the wrong people, or twice                       | The reviewed list is what is stored and sent; one claim per person and send; cancel until the pull starts                                |
+| The day's email limit is used up by a send                        | The sheet says how many are left first; sign-in codes keep their own 10                                                                  |
+| A permanent redirect to a date that passes                        | Undated addresses only ever go to `/my/schedule/next`                                                                                    |
+| Another session changes band seats at the same time               | Use the functions, not the tables; merge `main` right before slices 1 and 6 and read the status line of `docs/FLEXIBLE-SERVICES-PLAN.md` |
+| Old tabs and saved pages open during the switch                   | Form posts to old addresses: keep a 303 back to the new page in slices 11 and 12 for a month                                             |
 
 **Earlier decisions this replaces**
 
