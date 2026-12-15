@@ -213,6 +213,7 @@
 	lede={[data.person.full, data.person.email].filter(Boolean).join(' · ')}
 	back={{ href: '/admin/people', label: 'Everyone' }}
 	hideTabs
+	noTeam
 	sem={null}
 >
 	{#snippet actions()}
@@ -236,9 +237,6 @@
 		<Avatar name={data.person.rota} size={40} />
 		<Badge tone={data.person.status === 'On rota' ? 'ok' : 'neutral'}>{data.person.status}</Badge>
 		{#if data.under18?.record}<Under18Mark />{/if}
-		<span class="seen">
-			{data.lastSignIn ? `Signed in ${fmtAgo(data.lastSignIn)}` : 'Not signed in yet'}
-		</span>
 	{/snippet}
 </AdminHeader>
 
@@ -572,10 +570,6 @@
 </Sheet>
 
 <style>
-	.seen {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
 	/* Two even columns from 1024px; the Learning tab's left column is the narrow glance. */
 	.rec {
 		display: grid;
