@@ -5,6 +5,8 @@
 import { serviceName } from './catalog.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { NOT_NEEDED, type CreativeSlotKey, type Service, type SlotKey } from '#lib/rota-types.js';
+import { catalog } from '#lib/catalog.js';
+import { isChanged } from '#lib/date-changes.js';
 import { bySlot, serviceSlots } from '#lib/slots.js';
 
 export interface RotaJob {
@@ -28,6 +30,8 @@ export interface RotaDay {
 	/** Service jobs still needed (Photo and Video never count). */
 	open: number;
 	mine: boolean;
+	/** The date has a time, place or number of its own ("Changed"). */
+	changed: boolean;
 }
 
 export interface RotaMonth {
@@ -89,7 +93,8 @@ export function rotaDay(s: Service, me: string, creative: readonly CreativeSlotK
 		standby: standby === NOT_NEEDED ? '' : standby,
 		learning: learning === NOT_NEEDED ? '' : learning,
 		open: serviceSlots(s.slots).filter((k) => (s.slots[k] ?? '') === '').length,
-		mine: !!me && (jobs.some((j) => j.mine) || standby === me || learning === me)
+		mine: !!me && (jobs.some((j) => j.mine) || standby === me || learning === me),
+		changed: isChanged(catalog(), s)
 	};
 }
 

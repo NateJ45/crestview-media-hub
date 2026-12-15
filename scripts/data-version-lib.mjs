@@ -18,6 +18,8 @@ export const SHARED_TABLES = [
 	// Places and services (catalog.ts): church settings, no person's own rows.
 	'places',
 	'service_types',
+	'service_changes',
+	'date_changes',
 	'jobs',
 	'type_jobs',
 	// Who can do a job added in the hub: the same kind of row as `training`.

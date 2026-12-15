@@ -1782,10 +1782,15 @@ where each row opens its own sheet; retire instead of delete, with "Bring back")
   `admin/ServiceTypeSheet` (leaders only): "All teams" (name, usual place, a `Switch box` for
   Livestreamed), then one section per team, the reader's own first, a `ui/CountStepper` per job
   ("Not on this one" at 0). Another team's numbers are text with "Creative leaders change these.";
-  whole-day jobs are a line. One Save,
-  disabled until something changes; the sheet's note says what changed, and a line says dates
-  already on the rota stay as they are. An added service's sheet also has "Starts" and, below the
-  form, "Stop this service". **Add a service** (`admin/AddServiceSheet`, on the group heading) is
+  whole-day jobs are a line. "Starts" is a time field. One Save,
+  disabled until something changes; the sheet's note says what changed. A changed time, place or
+  number opens **Which dates?** (`transition:expand`): `ui/ChoiceRows` "This date only" (chosen)
+  and "This and every later one", never "all", a Sunday select, one status line ("5 dates on the
+  rota. 1 was changed on its own and stays as it is."), a "Change those too" switch only when
+  there are such dates, and a line per job naming dates where people stay on. Below the form,
+  "Dates with their own" (date, what differs, "Put back"). A date like that carries a neutral
+  "Changed" badge on the schedules (in the grid's date head, the word). An added service's sheet
+  also has, below the form, "Stop this service". **Add a service** (`admin/AddServiceSheet`, on the group heading) is
   one sheet: name, start time, place, livestreamed, first Sunday, then each of your teams' jobs as
   steppers; the note says what is missing or "n places each Sunday". Stopped services fold into
   rows under the list with "Bring back".

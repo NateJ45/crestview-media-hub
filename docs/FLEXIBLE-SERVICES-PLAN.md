@@ -1,6 +1,6 @@
 # Plan: services, jobs and places are data leaders change
 
-**Status: agreed 2026-12-14; steps 1 to 6 and the first half of step 7 (repeating dates) shipped 2026-12-14.** Each step updates this line when it ships.
+**Status: agreed 2026-12-14; steps 1 to 7 shipped 2026-12-14.** Each step updates this line when it ships.
 
 ## 1. The idea in plain words
 
@@ -163,6 +163,11 @@ week of the month or yearly, with skip and stop (docs/REFERENCE.md "Repeating se
 migration 0227). No `series` or `occurrences` tables: a repeating special makes the same rows a
 special always has, and a regular service's rule decides which Sundays get its seats. The first
 two services stay every Sunday. Part 2 is "This date only" or "this and every later date".
+
+**Step 7 part 2 (2026-12-14): this date or every later one.** A service's time, place or numbers
+change for one Sunday or from one on (docs/REFERENCE.md "This date or every later one", migration
+0228). Two small tables hold dated values; a date's own numbers are its seats, so no `occurrences`
+table was needed. Still open: a running repeat's own time, place and numbers.
 
 Steps 1 to 3 are worth doing even if the rest waits: they make every label, room and job name
 editable without touching the rota's storage. Step 4 is the one hard move; after it, 5 to 9 are
