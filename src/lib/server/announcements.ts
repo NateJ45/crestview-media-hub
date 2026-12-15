@@ -308,18 +308,19 @@ export async function newsCard(
 	roles: readonly AnyRole[],
 	today: string
 ): Promise<{
-	items: Pick<NewsItem, 'slug' | 'title' | 'pinned' | 'unread' | 'publishedAt'>[];
+	items: Pick<NewsItem, 'slug' | 'title' | 'pinned' | 'unread' | 'publishedAt' | 'by'>[];
 	total: number;
 	unread: number;
 }> {
 	const all = await newsFor(db, await readerFor(db, rota, roles, today), rota, today);
 	return {
-		items: all.slice(0, 3).map(({ slug, title, pinned, unread, publishedAt }) => ({
+		items: all.slice(0, 3).map(({ slug, title, pinned, unread, publishedAt, by }) => ({
 			slug,
 			title,
 			pinned,
 			unread,
-			publishedAt
+			publishedAt,
+			by
 		})),
 		total: all.length,
 		unread: all.filter((n) => n.unread).length

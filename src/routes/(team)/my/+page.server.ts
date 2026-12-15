@@ -38,6 +38,8 @@ import { isOnChoir, myChoirAnswers } from '#lib/server/choir.js';
 import { myAway } from '#lib/server/away-dates.js';
 import { myAwayItems } from '#lib/server/availability.js';
 import { newsCard } from '#lib/server/announcements.js';
+import { loadHomeCards } from '#lib/server/home-cards.js';
+import type { HomeCard } from '#lib/home/home-cards.js';
 import { can } from '#lib/capabilities.js';
 import { isWish } from '#lib/away-dates.js';
 import { helloFor } from '#lib/home/greeting.js';
@@ -77,6 +79,11 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	);
 	// Places on a team added in the hub, each a card of its own with its own answer.
 	const teamP = myTeamCards(env.DB, rota, today, now).catch(() => []);
+	// Read once, used by the quiet cards and the "new" row (started with the rest, not after it).
+	const newsP = newsCard(env.DB, rota, locals.roles, today).catch(() => null);
+	const moreP = loadHomeCards(env.DB, { rota, key, roles: locals.roles, today, news: newsP }).catch(
+		(): HomeCard[] => []
+	);
 	// The person's band seats (flow audit package 5) with the service's rehearsal: dark while the band
 	// rota is off or the person may not read it (the same gate as `myBandSeats`).
 	const bandP = (async () => {
@@ -116,12 +123,12 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		meta,
 		eventRows,
 		awayRows,
-		news,
 		firstRun,
 		newcomer,
 		calendar,
 		from,
-		teamDates
+		teamDates,
+		more
 	] = await Promise.all([
 		rotaP,
 		bandP,
@@ -130,7 +137,6 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		// Your places on events off the Sunday grid (docs/REFERENCE.md "Events rota"): your own roles only.
 		myUpcomingEvents(env.DB, rota, today).catch(() => []),
 		myAway(env.DB, rota, today).catch(() => []),
-		newsCard(env.DB, rota, locals.roles, today).catch(() => null),
 		// "Get set up": remembered per person in D1 (first-run.ts).
 		firstRunFor(env.DB, rota).catch((): FirstRunState => ({ done: [], dismissed: true })),
 		// The newcomer path: the planned first Sunday shows as a date they will watch.
@@ -143,7 +149,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		// The personal calendar feed (null while LINK_SECRET is unset): the "Get set up" steps.
 		feedLinks(env, env.DB, rota, url).catch(() => null),
 		fromP,
-		teamP
+		teamP,
+		moreP
 	]);
 	const withFirst = withFirstSunday(sundays, newcomer.plan, today);
 	const setup = meta?.setup ?? null;
@@ -176,20 +183,16 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		// Away dates: the rows (for the calendar's struck-through days) and the words (for the quiet row).
 		away: live.map((r) => ({ kind: r.kind, from: r.from, to: r.to, week: r.week })),
 		awayItems: myAwayItems(awayRows).map((a) => a.what),
-		// One quiet row for anything new: get set up first, else unread team news.
+		// The quiet cards under the dates (learning, news, this week, links): `src/lib/home/home-cards.ts`.
+		more,
+		// One quiet row while "Get set up" is open; unread team news is a card now.
 		fresh: showFirstRun(firstRun, !!calendar)
 			? {
 					href: '/my/get-set-up',
 					title: 'Get set up',
 					meta: left === 1 ? 'One step left' : `${left} steps left`
 				}
-			: news && news.unread > 0
-				? {
-						href: '/my/news',
-						title: news.items.find((n) => n.unread)?.title ?? 'Team news',
-						meta: news.unread === 1 ? 'New in team news' : `${news.unread} new in team news`
-					}
-				: null
+			: null
 	};
 };
 
