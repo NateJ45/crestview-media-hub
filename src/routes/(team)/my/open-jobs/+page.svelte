@@ -9,11 +9,7 @@
 <svelte:head><title>Open jobs · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap">
-	<PageHeader
-		title="Open jobs"
-		lede="Jobs you are trained for, on days you are free."
-		back={{ href: '/my', label: 'My Sundays' }}
-	/>
+	<PageHeader title="Open jobs" back={{ href: '/my', label: 'My Sundays' }} />
 
 	{#if data.jobs.length}
 		<OpenJobs jobs={data.jobs} result={form} all />

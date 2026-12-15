@@ -17,7 +17,6 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Shot spots: {data.map.room}"
-		lede="Tap a spot to see the view from there and what works. Hatched areas are kept clear."
 		back={{ href: '/my/shoots', label: 'Shoots' }}
 		sem="shoots"
 		menu={data.canEdit

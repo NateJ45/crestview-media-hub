@@ -168,7 +168,7 @@
 <div class="page-wrap">
 	<PageHeader
 		title="Swap a Sunday"
-		lede="Trade a job with someone. The rota changes only when a leader approves."
+		lede="The rota changes only when a leader approves."
 		{status}
 		back={{ href: '/my', label: 'My Sundays' }}
 	/>

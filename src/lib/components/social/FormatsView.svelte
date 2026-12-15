@@ -60,7 +60,6 @@
 	<PageHeader
 		title="Formats"
 		status={data.formats.length === 1 ? '1 format' : `${data.formats.length} formats`}
-		lede="How we make each kind of post: a picture of the shape, a short recipe and a shot list."
 	>
 		{#snippet actions()}
 			{#if editLists}<EditThis href={editLists} label="Edit the format library" />{/if}

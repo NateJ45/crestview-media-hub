@@ -21,7 +21,6 @@
 		title="OK to post list"
 		sem="social-youth"
 		status={data.live.length === 1 ? '1 young person' : `${data.live.length} young people`}
-		lede="Young people whose guardian's permission to appear on the youth account is on file."
 		back={{ href: '/my/social?account=youth', label: 'Youth board' }}
 	/>
 
