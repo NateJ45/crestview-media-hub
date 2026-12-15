@@ -1,4 +1,4 @@
-// The order of service planned in the hub: the one writer of `service_orders` (migration 0234,
+// The order of service planned in the hub: the one writer of `service_orders` (migration 0235,
 // docs/SERVICE-PAGE-PLAN.md section 4) and its readers. A working copy (`items`) is seen only by
 // editors; what a leader shares (`shared_items`) is what every reader of `loadOrder`, the live run
 // and the choir and band emails get. An unshared copy is invisible to every reader here: they all
