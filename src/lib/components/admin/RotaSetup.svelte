@@ -188,13 +188,7 @@
 				ontimes={() => (editing = true)}
 			/>
 
-			<SettingsGroup
-				id="swap"
-				title="Swap date"
-				sem="swap-date"
-				tour="setup-swap"
-				help="The Sunday the two services trade times."
-			>
+			<SettingsGroup id="swap" title="Swap date" sem="swap-date" tour="setup-swap">
 				{#snippet action()}
 					{#if canEdit}
 						<Button variant="secondary" size="sm" icon="edit" onclick={() => (editing = true)}>
@@ -212,7 +206,7 @@
 		</div>
 
 		<div class="s-6 m-12 col">
-			<SettingsGroup id="jobs" title="Jobs" sem="by-job" help="What each team does on a Sunday.">
+			<SettingsGroup id="jobs" title="Jobs" sem="by-job">
 				<ul class="ui-list">
 					{#each [{ team: 'av', title: 'AV Team' }, { team: 'creative', title: 'Creative' }, { team: 'worship', title: 'Worship team' }] as t (t.team)}
 						{@const n =
@@ -236,7 +230,6 @@
 				state={setup.specials.length + repeats.length
 					? String(setup.specials.length + repeats.length)
 					: undefined}
-				help="Christmas Eve, a monthly evening and the like. Each date gets its own row on the Schedule."
 				pad={setup.specials.length || repeats.length ? 'rows' : 'body'}
 			>
 				{#snippet action()}

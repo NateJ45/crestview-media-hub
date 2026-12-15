@@ -8,7 +8,6 @@
 
 <AdminHeader
 	title="Linked children"
-	lede="A guardian asked for their child to be linked, so the guardian gets the child's emails and can look at their hub."
 	status="{data.asks.length} waiting, {data.linked.length} linked"
 	back={{ href: '/admin/people', label: 'Everyone' }}
 />

@@ -108,7 +108,7 @@
 		openEvents.filter((e) => e.roles.some((r) => r.places.length < r.needs)).length
 	);
 	const status = $derived(
-		`${openEvents.length ? `${openEvents.length} coming up, ${short} still looking for crew` : data.specials.length ? 'Only special services coming up' : 'No events coming up'}${drafts ? `, ${drafts} not shown to the team yet` : ''}. Nothing here emails anyone.`
+		`${openEvents.length ? `${openEvents.length} coming up, ${short} still looking for crew` : data.specials.length ? 'Only special services coming up' : 'No events coming up'}${drafts ? `, ${drafts} not shown to the team yet` : ''}.`
 	);
 
 	const title = (r: Row) =>
@@ -378,7 +378,7 @@
 		{ value: 'archived', label: 'Archived', count: groups.archived.length }
 	]}
 	bind:view
-	viewLegend="Which events"
+	viewLegend="Show"
 >
 	{#snippet cell(r: Row)}
 		{#if r.kind === 'event' && r.ev.draft}

@@ -79,7 +79,11 @@
 	const peakMax = $derived(Math.max(10, ...data.trend.map((p) => p.peak)));
 	const points = $derived(
 		data.trend.map((p) => ({
-			label: fmtDay(p.date),
+			label: new Date(`${p.date}T12:00:00Z`).toLocaleDateString('en-US', {
+				month: 'short',
+				day: 'numeric',
+				timeZone: 'UTC'
+			}),
 			value: p.peak,
 			long: `${fmtDay(p.date)}, the busiest moment`
 		}))
@@ -222,6 +226,7 @@
 				caption="The most people watching at once on each Sunday, oldest first."
 				max={peakMax}
 				format={(v) => `${v} watching`}
+				tick={(v) => String(v)}
 				empty="The chart appears once two Sundays have numbers."
 			/>
 		</Card>

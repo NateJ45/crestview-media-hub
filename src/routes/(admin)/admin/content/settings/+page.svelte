@@ -172,9 +172,6 @@
 		return 'Turn it on and the next read happens within 15 minutes.';
 	});
 
-	// No Save button here, so say so; who saved last is in History below.
-	const status = 'Each change saves at once and is live straight away.';
-
 	// ---- History: bring an older version back ----
 	let restoring = $state(false);
 	const restore: SubmitFunction = () => {
@@ -236,7 +233,7 @@
 	</SettingRow>
 {/snippet}
 
-<ContentHeader {status} />
+<ContentHeader />
 
 <SectionIndex {sections} bind:current titled={false} label="Settings sections">
 	{#snippet section(sec)}

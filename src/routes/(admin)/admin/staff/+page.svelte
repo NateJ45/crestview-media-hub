@@ -137,9 +137,7 @@
 	];
 </script>
 
-<ContentHeader
-	status="Read only. The same numbers the leaders see, without anyone's contact details."
-/>
+<ContentHeader />
 
 <div class="dash">
 	{#if data.clipsWaiting}
