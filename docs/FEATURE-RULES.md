@@ -286,6 +286,7 @@ point here by name.
 - Grant roles `worship` and `worshipLead` (migration 0034); off the Roster they are base `guest` and land on `/worship-team`, the Worship workspace (sidebar and phone bar). Capabilities `worship.enter`, `worship.news`, `worship.guides` in the one map, rows in `roles.spec.ts`. docs/REFERENCE.md "Worship team".
 - The worship leader writes only news for the `worship` audience and guides in the `worship` area ("Band and booth"): the limits live in `src/lib/worship-access.ts` and are re-checked on the item in EVERY load and action (news, guide editor, list, history, upload). A new news or guide action must call them; never trust the page.
 - `/worship-team` shows the AV side by FIRST NAME only, through `worship-view.ts`, the one place that cuts the rota down. Never add contact details, away dates, standby or learning, the Roster, enquiries, health or anyone's Sundays to a worship page, search item or For you item.
+- A job can have several places on one service ("Sound", "Sound 2"), and both carry the same stored `role`: a list of crew is keyed by the seat (`TeamMember.slot`) or the row's place in the list, never by job or name alone (a repeated key takes the whole page down), and the Worship pages name the second place as the rota does.
 - Someone with only a worship role is keyed `guest:<sign-in id>` for course progress and the news marker (`personKey`), never by their typed name. Worship-only readers see only courses with `team: 'worship'` (`courseVisibleTo`).
 
 ## Profiles and team directory

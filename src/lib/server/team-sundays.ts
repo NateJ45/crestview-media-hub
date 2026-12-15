@@ -341,6 +341,8 @@ export async function loadMySundays(
 // ---------- This Sunday: the whole team ----------
 
 export interface TeamMember {
+	/** The seat: unique within a service, where two seats of a job share one `role`. */
+	slot: SlotKey;
 	name: string;
 	role: string;
 	tone: JobTone;
@@ -404,6 +406,7 @@ function group(
 		const v = s.slots[j.slot] ?? '';
 		if (v === NOT_NEEDED) continue;
 		members.push({
+			slot: j.slot,
 			name: v,
 			role: j.role,
 			tone: j.tone,

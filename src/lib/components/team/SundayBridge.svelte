@@ -405,7 +405,7 @@
 						<section class="lead" aria-labelledby="ts-lead" data-tour="sunday-inspector">
 							<p class="lead-k" id="ts-lead">Your job{myJobs.length > 1 ? 's' : ''}</p>
 							<ul class="lead-jobs">
-								{#each mine as g (g.title)}
+								{#each mine as g, gi (g.title + gi)}
 									{#each g.members.filter((m) => m.you) as m, i (m.role + i)}
 										<li>
 											<span class="lead-job"><JobCell job={m.tone} name={m.role} /></span>
@@ -603,7 +603,7 @@
 						<section class="blk">
 							<h2 class="yp"><Icon name="user" size={18} stroke={2.3} />Your part</h2>
 							<ul class="pa-list yp">
-								{#each mine as g (g.title)}
+								{#each mine as g, gi (g.title + gi)}
 									{#each g.members.filter((m) => m.you) as m, i (m.role + i)}
 										<li>
 											<JobCell job={m.tone} name={m.role} />
@@ -668,7 +668,7 @@
 							{#if beside.length}
 								<p class="pa-with with">With you</p>
 								<ul class="pa-list with">
-									{#each beside as m (m.role + m.g.title)}
+									{#each beside as m, i (m.role + m.g.title + i)}
 										<li class="pa-who">
 											<Avatar name={m.name} size={32} />
 											<span>{m.name}</span>
@@ -683,7 +683,7 @@
 							<section class="blk">
 								<h2><Icon name="team" size={18} stroke={2.3} />With you</h2>
 								<ul class="pa-list with">
-									{#each beside as m (m.role + m.g.title)}
+									{#each beside as m, i (m.role + m.g.title + i)}
 										<li class="pa-who">
 											<Avatar name={m.name} size={32} />
 											<span>{m.name}</span>
