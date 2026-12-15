@@ -59,6 +59,8 @@ const NARROWED_BY_STEP7: readonly string[] = ['social.read', 'shoots.read'];
 // "before" is what opened the same thing then: the team area's volunteers ticked checklists, the
 // worship.news holders opened the news editor, and only news.edit holders wrote Creative news.
 const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
+	// Slice 8: a new power (add and retire a team), held by the hub's own leaders only.
+	'teams.manage': ['coordinator', 'admin'],
 	// Slice 4 renames, read with no team named (a bare ask is AV's, so the old jobs.av and the old
 	// news rows are the ones a bare ask can match).
 	'jobs.manage': ['coordinator', 'admin'],

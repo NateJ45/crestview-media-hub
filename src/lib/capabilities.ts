@@ -2,6 +2,7 @@
 // and components (navigation, edit buttons), so a button never shows for a 403.
 
 import {
+	isBuiltInTeam,
 	isTeamRole,
 	isYouthTeamRole,
 	teamRoleLabel,
@@ -679,7 +680,12 @@ export const CAPABILITIES = {
 	 * `mayManageTeamMember` in every action: this row only opens the page. No AV lead exists:
 	 * coordinators lead AV, whose members come from the Sheet.
 	 */
-	'teams.lead': ['creative:lead', 'youth:lead', 'worship:lead', 'admin']
+	'teams.lead': ['creative:lead', 'youth:lead', 'worship:lead', 'admin'],
+	/**
+	 * Add, rename, retire and bring back a team (slice 8, Hub settings). The hub's own leaders
+	 * only: an admin or an AV leader. A team's own leader never gets it (audit question 1).
+	 */
+	'teams.manage': ['admin', 'coordinator']
 } as const satisfies Record<string, readonly (AnyRole | LeadToken)[]>;
 
 export type Capability = keyof typeof CAPABILITIES;
@@ -866,7 +872,10 @@ export function roleLabel(roles: readonly AnyRole[]): string {
 		const t = isTeamRole(r) ? r : isGrantRole(r) ? teamRoleOf(r) : null;
 		if (t) teams.add(t);
 	}
-	const team = LABEL_ORDER.find((t) => teams.has(t));
+	// A team made later has no place in the built-in order: its role reads by its own name.
+	const team =
+		LABEL_ORDER.find((t) => teams.has(t)) ??
+		[...teams].find((t) => !isBuiltInTeam(t.split(':')[0]));
 	if (team) return teamRoleLabel(team);
 	return 'Team member';
 }
