@@ -9,13 +9,18 @@ import { requireCan } from '#lib/server/guards.js';
 import { CONTENT_GROUPS, contentFor } from '#lib/content-registry.js';
 import { rowState } from '#lib/content-list.js';
 import { loadContentStatus } from '#lib/server/content-status.js';
+import { reachesAll } from '#lib/team-reach.js';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'content.list', url);
 	depends('rota:data');
 	const items = contentFor(locals.roles);
-	const status = await loadContentStatus(env.DB, items);
+	// Who last changed a kind, and when, is worked out over every team's things: never for a leader of
+	// a team added in the hub only, who has no say in the other teams' (team-reach.ts).
+	const status = reachesAll(locals.roles, 'content.list')
+		? await loadContentStatus(env.DB, items)
+		: {};
 	const groups = CONTENT_GROUPS.map((g) => ({
 		key: g.key,
 		label: g.label,

@@ -148,10 +148,10 @@
 	});
 </script>
 
-<svelte:head><title>Full rota · Crestview Media &amp; Worship</title></svelte:head>
+<svelte:head><title>Schedule · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap">
-	<PageHeader title="Full rota">
+	<PageHeader title="Schedule">
 		{#snippet actions()}
 			{#if canEdit}
 				<!-- Leaders change the rota where they read it: one switch, the same page. -->

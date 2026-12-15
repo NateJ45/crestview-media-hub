@@ -48,7 +48,7 @@ import {
 	type EventJobKey,
 	type EventStatus
 } from '#lib/events.js';
-import { derivedSince, type TeamId } from '#lib/teams.js';
+import { derivedSince, isBuiltInTeam, type TeamId } from '#lib/teams.js';
 import type { Training } from '#lib/rota-types.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -240,6 +240,9 @@ export const actions: Actions = {
 		const allowed = home && !teams.includes(home) ? [...teams, home] : teams;
 		const c = cleanEventInput(await request.formData(), allowed);
 		if (!c.ok) return fail(400, { message: EVENT_PROBLEM_WORDS[c.problem] });
+		// The events table still holds the four first teams only (docs/TEAMS-AS-DATA-AUDIT.md, slice 5).
+		if (!isBuiltInTeam(c.input.team))
+			return fail(400, { message: 'A team added in the hub cannot have events of its own yet.' });
 		const r = await saveEvent(env.DB, id || null, c.input, rota, new Date(), (t) =>
 			teams.includes(t)
 		);

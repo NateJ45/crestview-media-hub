@@ -2290,6 +2290,14 @@ never a chip whose word is the only place a fact is shown, never without a glyph
 
 ### Settings (`SettingsGroup`, `SettingRow`)
 
+Deeper-pages pass (2026-12-15, Settings, My details and For you): a settings group has a title and
+its rows, and a `help` line only where it states a rule a person could get wrong (Email: sign-in
+codes always arrive; Children). The retired "Show every page in the menu" row is gone from the page
+(the `navFocus` action stays). The back link on Settings says "Home". My details' Availability view
+leads with "Dates and calendar" (the away screen), then the wishes form; the learning list lives on
+Learn. For you has no status sentence, filter chips carry no icons, and only "Needs an answer" shows
+a count.
+
 - `SettingRow` adds `value?` (the current choice, shown at the right), `href?` (the row opens a
   page or sheet: chevron), `saved?` (a quiet "Saved" beside the control, no toast for a switch),
   `consequence?` (one line under the control saying what the change does to other people) and
@@ -5144,7 +5152,7 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 - **Answer card:** the date in 600 at `--t-lg`, the service and time in `--ink2`, one row per job (a `--s-1` bar in the job's colour, never alone: the name sits beside it, then the team in `--ink2`), then "I can't" (`Button quiet`) and "I'll be there" (the one solid `Button`) at the end. "Accept all" is a text link in the section's corner from two cards. Cards leave with `expand`.
 - **Coming up and Open to take** rows: a plain date (month over day, no box), rows 56px or taller (the tokens grow them on Large text), the job and the service in two lines, and at the end a green dot with "Yes" (only a yes is green; standby, learning and watching are sky, handed back is amber, always with the word) or a small secondary "I'll do it".
 - **Month:** from 1024px only. A day is a `--s-8` circle: filled (`--btn`) is on, a `--warn` ring is waiting for an answer, a struck-through grey one is away, each also in the day's hidden text and the key line under the grid.
-- **Layout:** phone one column (answers, coming up, open, quiet rows); 1024px two columns (`minmax(0,1fr)` and `minmax(16rem,21rem)`: the answers and coming up left, the month and the quiet rows right); 1280px the left column splits in two when there are answer cards, and with none Coming up and Open to take sit side by side. Never a narrow centred column.
+- **Layout:** phone one column (answers, coming up, open, quiet rows); 1024px two columns (`minmax(0,1fr)` and `minmax(16rem,21rem)`: the answers and coming up left, the month and the quiet rows right); 1280px the left column splits in two when there are answer cards, and with none Coming up and Open to take sit side by side. From 1024px each block in that middle column holds a 34rem measure (`HomeLayout`), so a date and its answer stay close however wide the window; a phone is untouched. Never a narrow centred column.
 - **Rules kept:** 16px body and 14px secondary through the tokens, controls 40px (44px coarse), Large and Compact text work because nothing is sized by hand, focus is visible on every text button, reduced motion gets the fade `expand` already gives. `ui:tokens` stays at zero for these files.
 
 ## Team page (calmer hub step 6, 2026-12-15)

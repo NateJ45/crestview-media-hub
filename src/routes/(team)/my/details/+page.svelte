@@ -140,13 +140,33 @@
 		<div class="split-wrap">
 			<div class="split">
 				<div class="settings">
-					<SettingsGroup
-						id="wishes"
-						tour="my-wishes"
-						title="My wishes"
-						pad="body"
-						help="How often and with whom you like to serve. These are wishes, not rules: the rota still fills every job first."
-					>
+					<SettingsGroup id="dates" tour="details-dates" title="Dates and calendar">
+						<ul class="ui-list">
+							<ListRow
+								title="When I can't serve"
+								meta={awayCount
+									? `Away ${awayCount} ${awayCount === 1 ? 'Sunday' : 'Sundays'}. Change it here`
+									: "Tap the Sundays you can't do"}
+								href="/my/availability"
+							/>
+							{#if data.formsInApp}
+								<ListRow
+									title="Check in"
+									meta="Your service, how often, days away"
+									href="/my/check-in"
+								/>
+							{/if}
+							<ListRow
+								title="My Sundays in my calendar"
+								meta="Subscribe, or add the next Sunday"
+								href="/my/calendar"
+							/>
+						</ul>
+					</SettingsGroup>
+				</div>
+
+				<div class="settings">
+					<SettingsGroup id="wishes" tour="my-wishes" title="My wishes" pad="body">
 						{#if !data.wishes}
 							<EmptyState title="We couldn't find you on the Roster" icon="user">
 								Ask a leader to check your name is there, then come back.
@@ -256,53 +276,6 @@
 								</FormLayout>
 							</form>
 						{/if}
-					</SettingsGroup>
-				</div>
-
-				<div class="settings">
-					<SettingsGroup
-						id="learning"
-						title="My learning"
-						state={data.learning.length === 1 ? '1 job' : `${data.learning.length} jobs`}
-					>
-						<ul class="ui-list">
-							{#each data.learning as l (l.job)}
-								<ListRow
-									title={l.label}
-									meta="{l.level || 'Not started'}{l.total
-										? `, ${l.done} of ${l.total} steps`
-										: ''}"
-									href="/my/learn/paths?job={l.job}"
-								/>
-							{/each}
-						</ul>
-					</SettingsGroup>
-				</div>
-
-				<!-- Moved here from My Sundays (ACADEMY-PLAN phase 5): your dates and your calendar. -->
-				<div class="settings">
-					<SettingsGroup id="dates" tour="details-dates" title="Dates and calendar">
-						<ul class="ui-list">
-							<ListRow
-								title="When I can't serve"
-								meta={awayCount
-									? `Away ${awayCount} ${awayCount === 1 ? 'Sunday' : 'Sundays'}. Change it here`
-									: "Tap the Sundays you can't do, or a longer stretch"}
-								href="/my/availability"
-							/>
-							{#if data.formsInApp}
-								<ListRow
-									title="Check in"
-									meta="Your service, how often, days away"
-									href="/my/check-in"
-								/>
-							{/if}
-							<ListRow
-								title="My Sundays in my calendar"
-								meta="Subscribe, or add the next Sunday"
-								href="/my/calendar"
-							/>
-						</ul>
 					</SettingsGroup>
 				</div>
 			</div>

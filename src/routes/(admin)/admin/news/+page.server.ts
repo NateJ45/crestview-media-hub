@@ -16,7 +16,7 @@ import { createAnnouncement } from '#lib/server/announcements.js';
 import { todayIso } from '#lib/server/db.js';
 import { DOC_PROBLEM_WORDS, listDocuments } from '#lib/server/documents.js';
 import { requireCan } from '#lib/server/guards.js';
-import { canEditNewsFor, startAudienceFor } from '#lib/worship-access.js';
+import { canEditNewsFor, newsAudiencesFor, startAudienceFor } from '#lib/worship-access.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -52,6 +52,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		};
 	});
 	return {
+		/** False for a leader whose team has no news audience yet (a team added in the hub). */
+		canStart: newsAudiencesFor(locals.roles)?.length !== 0,
 		items: items.filter((i) => i.state !== 'archived'),
 		archived: items.filter((i) => i.state === 'archived')
 	};
@@ -60,6 +62,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 export const actions: Actions = {
 	start: async ({ request, locals, url }) => {
 		const { rota } = requireCan(locals, 'news.write', url);
+		// No audience of their own: never a draft for everyone.
+		if (newsAudiencesFor(locals.roles)?.length === 0)
+			return fail(403, { message: 'Your team cannot have news of its own yet.', title: '' });
 		const title = String((await request.formData()).get('title') ?? '')
 			.replace(/\s+/g, ' ')
 			.trim();
