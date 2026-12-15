@@ -89,7 +89,7 @@
 		align-items: center;
 		justify-content: center;
 		min-height: var(--btn-h);
-		padding: 0 var(--s-4);
+		padding: 0 min(var(--s-4), 3.4vw); /* raw-ok: tightens on a 320px phone so three words stay on one row */
 		border-radius: var(--r-sm);
 		font-size: var(--t-base);
 		font-weight: var(--w-semi);

@@ -487,9 +487,9 @@
 		font-weight: var(--w-bold);
 	}
 	.w {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		/* A stage word wraps at its space rather than being cut ("In progress" at 320 and Large). */
+		overflow-wrap: break-word;
+		line-height: var(--lh-snug);
 	}
 	.kinds {
 		border-radius: var(--r-lg);

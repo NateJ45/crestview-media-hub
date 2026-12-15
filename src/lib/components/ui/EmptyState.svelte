@@ -55,7 +55,7 @@
 {:else}
 	<div class="empty" class:compact>
 		<span class="ring" data-hue={tone} aria-hidden="true">
-			<Icon name={icon} size={compact ? 18 : 22} />
+			<Icon name={icon} size={compact ? 18 : 26} />
 		</span>
 		<p class="title">{words}</p>
 		{#if children}<div class="body">{@render children()}</div>{/if}
@@ -90,15 +90,12 @@
 		text-align: center;
 		padding: var(--s-5) var(--s-4);
 	}
+	/* A plain grey glyph, no tile or round well behind it (the calmer hub). */
 	.ring {
-		width: 48px;
-		height: 48px;
-		border-radius: var(--r-pill);
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		background: var(--sf2);
-		color: var(--ink2);
+		color: var(--ink3);
 		margin-bottom: var(--s-1);
 	}
 	.title {
@@ -125,8 +122,6 @@
 		padding: var(--s-3) 0;
 	}
 	.compact .ring {
-		width: 32px;
-		height: 32px;
 		margin: 0;
 	}
 	.compact .title {

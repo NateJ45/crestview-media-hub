@@ -41,7 +41,6 @@
 
 	<div class="body">
 		<div class="card">
-			<span class="badge" aria-hidden="true"><Icon name="lock" size={22} /></span>
 			<h2>Something you would rather not say in a room?</h2>
 			<p class="seen">{ASK_SEEN_BY}</p>
 			<ul class="facts">
@@ -133,15 +132,6 @@
 		gap: var(--s-3);
 		max-width: 34rem;
 		margin: 0 auto;
-	}
-	.badge {
-		display: inline-grid;
-		place-items: center;
-		width: var(--s-10);
-		height: var(--s-10);
-		border-radius: var(--r-pill);
-		background: var(--accbg);
-		color: var(--acc);
 	}
 	h2 {
 		margin: 0;

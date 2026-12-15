@@ -832,7 +832,8 @@
 		display: grid;
 		gap: var(--s-3);
 	}
-	.take .ui-list {
+	.take .ui-list,
+	.narrow .ui-list {
 		border-radius: var(--r-lg);
 		background: var(--sf);
 		box-shadow: var(--ring);
