@@ -1,5 +1,5 @@
-// The places of a team added in the hub never reach an AV, Creative or band figure, list, email or
-// feed (docs/TEAMS-AS-DATA-AUDIT.md slice 6). Two hubs, the same but for those places: one person
+// The places of a team added in the hub never reach an AV, Creative or band figure, list or email,
+// nor anyone's calendar feed but the person's own (docs/TEAMS-AS-DATA-AUDIT.md slice 6). Two hubs, the same but for those places: one person
 // seated only there (past dates too), one holding an AV job as well on the same date, one on
 // standby, one away, a yes and a "can't make it". Every reader below must answer the same on both.
 // A new reader of the rota gets a line here. Made-up team `xyz`, placeholder people.
@@ -63,7 +63,7 @@ import { swapPage } from './swaps';
 import { refreshMirror } from './sync';
 import { addTeamMember, teamInputsFor } from './team-members';
 import { loadMySundays, loadThisSunday } from './team-sundays';
-import { createTeam } from './teams-manage';
+import { createTeam, retireTeam } from './teams-manage';
 import { loadTeamFeatures, loadTeamNames } from './teams-db';
 import { sundayTeam } from './thanks';
 import { staffData } from './staff-data';
@@ -76,6 +76,7 @@ const NOW = new Date('2026-12-15T15:00:00Z');
 const TODAY = '2026-12-15';
 const BOTH = '2026-12-20'; // Sam is on Camera here, and on Door in the hub that has the seats
 const PEOPLE = ['Sam', 'Quinn', 'Pat', 'Jordan', 'Lee'];
+const ORIGIN = 'https://hub.example.org';
 const LEADER = ['volunteer', 'admin'] as AnyRole[];
 type Db = ReturnType<typeof memoryD1>;
 
@@ -148,6 +149,11 @@ const viewer = (rota: string, roles: AnyRole[]) => ({
 	now: NOW.toISOString()
 });
 
+const entries = (ics: string) => ics.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT\r\n/g) ?? [];
+const plain = (event: string) => event.replaceAll('\r\n ', '');
+const doors = (ics: string) => entries(ics).filter((e) => plain(e).includes(door));
+const withoutDoor = (ics: string) => doors(ics).reduce((rest, e) => rest.replace(e, ''), ics);
+
 /** Every reader of the rota that is AV's, Creative's, the band's or a person's AV and Creative list. */
 const READERS: Record<string, (db: Db) => Promise<unknown>> = {
 	'the seats of every row': async (db) => {
@@ -201,7 +207,9 @@ const READERS: Record<string, (db: Db) => Promise<unknown>> = {
 				unansweredFor(db, r, { band: false })
 			)
 		),
-	'calendar feed': (db) => Promise.all(PEOPLE.map((p) => buildFeed(db, p, TODAY, NOW))),
+	// A person's own feed has their own place in it and no other change (calendar-feed.ts).
+	'calendar feed, less your own places': async (db) =>
+		Promise.all(PEOPLE.map(async (p) => withoutDoor((await buildFeed(db, p, TODAY, NOW))!))),
 	'companion feed': (db) => Promise.all(PEOPLE.map((p) => companionFeed(db, p, NOW))),
 	'the top bar’s Sunday': (db) => Promise.all(PEOPLE.map((p) => railSunday(db, p, TODAY))),
 	'a person’s AV and Creative dates': (db) =>
@@ -361,6 +369,54 @@ describe('with and without an added team’s places', () => {
 		expect(was.some((m) => m.to.join().startsWith('sam@'))).toBe(true);
 		expect(await mail(withSeats)).toEqual(was);
 	}, 60_000);
+
+	it('a person’s own calendar feed has their own places, and nobody else’s feed changes', async () => {
+		const feed = async (db: Db, p: string) => (await buildFeed(db, p, TODAY, NOW, ORIGIN))!;
+		const holders = ['Sam', 'Quinn', 'Pat', 'Jordan', 'Lee'];
+		const others = (await listPeople(withSeats)).map((p) => p.rota);
+		const rest = others.filter((p) => !holders.includes(p));
+		expect(rest.length).toBeGreaterThan(0);
+		for (const p of rest) expect(await feed(withSeats, p), p).toBe(await feed(without, p));
+		for (const p of holders) {
+			const now = await feed(withSeats, p);
+			expect(doors(now).length, p).toBeGreaterThan(0);
+			// Nobody else's name, and less those entries the file is the same, byte for byte.
+			for (const o of others.filter((x) => x !== p))
+				for (const e of doors(now)) expect(plain(e)).not.toMatch(new RegExp(`\\b${o}\\b`));
+			expect(withoutDoor(now), p).toBe(await feed(without, p));
+		}
+		// Quinn is on Door on four Sundays back, all inside the feed's 28 days, and three dates ahead.
+		const quinn = doors(await feed(withSeats, 'Quinn')).map(plain);
+		const days = quinn.map((e) => /DTSTART[^:]*:(\d{8})/.exec(e)![1]);
+		expect(days).toEqual([
+			'20261122',
+			'20261129',
+			'20261206',
+			'20261213',
+			'20261220',
+			'20261224',
+			'20261227'
+		]);
+		const uids = quinn.map((e) => /UID:(.*)/.exec(e)![1].trim());
+		expect(new Set(uids).size).toBe(uids.length);
+		expect(uids[4]).toBe(`${BOTH}-${door}-traditional@crestview-media-hub`);
+		expect(quinn[4]).toContain('SUMMARY:Crestview: Door\\, ');
+		expect(quinn[4]).toContain(`URL:${ORIGIN}/my/schedule/${BOTH}`);
+	});
+
+	it('a renamed job keeps its entry, and a retired team’s places leave the feed', async () => {
+		const quinn = async () => doors((await buildFeed(withSeats, 'Quinn', TODAY, NOW))!).map(plain);
+		const uid = (e: string) => /UID:.*/.exec(e)![0];
+		const was = await quinn();
+		withSeats.raw.prepare(`UPDATE jobs SET name = 'Front door' WHERE key = ?`).run(door);
+		await loadCatalog(withSeats);
+		const renamed = await quinn();
+		expect(renamed.map(uid)).toEqual(was.map(uid));
+		expect(renamed[0]).toContain('Crestview: Front door');
+		await retireTeam(withSeats, 'Pat', ['admin'], 'xyz');
+		await loadTeamNames(withSeats);
+		expect(await quinn()).toEqual([]);
+	});
 
 	// No catalogue: what a Worker whose read of it failed has. An added job is nobody's, never AV's.
 	it.each(Object.keys(READERS))('%s, with no catalogue read', async (name) => {
