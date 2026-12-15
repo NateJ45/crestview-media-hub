@@ -407,7 +407,7 @@
 		min-height: var(--s-6);
 		line-height: var(--s-6);
 		color: inherit;
-		font-weight: var(--w-semi);
+		font-weight: var(--w-regular);
 		text-decoration: none;
 		overflow: hidden;
 		text-overflow: ellipsis;
