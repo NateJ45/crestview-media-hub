@@ -25,7 +25,7 @@ import {
 } from '#lib/profiles.js';
 import { contactLocked, minorKey, teamPhotoAllowed } from '#lib/minors.js';
 import type { Person } from '#lib/rota-types.js';
-import { parseCoordinators } from './access.js';
+import { isEligible, parseCoordinators } from './access.js';
 import { audit, getMeta, listPeople, listTraining, servicesInRange, todayIso } from './db.js';
 import {
 	resolveStaff,
@@ -472,7 +472,8 @@ const onRota = (p: Person) => p.status.trim().toLowerCase() === 'on rota';
 
 /**
  * The team directory: Roster people On rota, anyone Setup names as a coordinator (an AV
- * leader), and anyone on a team (a stored row, a team grant, or Photo or Video training), so a
+ * leader), and anyone on a team (a stored row, a team grant, the Roster's Creative or band
+ * column, or, for someone On rota, their Training tab and recent Sundays), so a
  * Creative or Worship lead who is not on the AV rota is still listed. Each person carries their
  * teams, which the page groups by.
  * Contact details are included only where the person's own switch is on, for every viewer
@@ -516,11 +517,15 @@ export async function loadDirectory(
 					return parsed ? [parsed] : [];
 				})
 			];
+			// The same rule as Roles and teams (teamsScreen in teams-screen.ts): the Training tab
+			// and the schedule count only for someone On rota for AV, so a past AV slot does not
+			// put someone who has left the AV rota back on the AV team.
+			const avRead = isEligible(p);
 			const held = teamsFor({
 				rota: p.rota,
 				stored,
-				training: row ?? null,
-				services,
+				training: avRead ? (row ?? null) : null,
+				services: avRead ? services : [],
 				today,
 				creativeRota: p.creativeRota,
 				bandRota: p.bandRota
