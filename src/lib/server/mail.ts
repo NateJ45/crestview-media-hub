@@ -91,6 +91,23 @@ export async function reserveSend(env: MailEnv, tag?: string, now = new Date()):
 }
 
 /**
+ * How many of today's sends are left for anything but sign-in (the review sheet's "Only 9 emails
+ * are left today" line). Reads only; a database that cannot answer says the whole allowance.
+ */
+export async function sendsLeftToday(env: MailEnv, now = new Date()): Promise<number> {
+	const limit = DAY_LIMIT - SIGNIN_RESERVE;
+	if (!env.DB) return limit;
+	try {
+		const r = await env.DB.prepare(`SELECT n FROM mail_sends WHERE day = ?`)
+			.bind(now.toISOString().slice(0, 10))
+			.first<{ n: number }>();
+		return Math.max(0, limit - (r?.n ?? 0));
+	} catch {
+		return limit;
+	}
+}
+
+/**
  * Where replies go, never on sign-in: the mail's own `replyTo` when it names bare addresses, else
  * the leaders of its team (`team`, or the team its kind belongs to), else the one address in
  * MAIL_REPLY_TO. Never throws; at most REPLY_LIMIT addresses.

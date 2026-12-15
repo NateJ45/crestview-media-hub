@@ -13,10 +13,21 @@ export const isHoldKind = (v: unknown): v is HoldKind => v === HOLD_ALL || isEma
 
 /** The emails each team's people get. A lead sees the kinds of the teams they lead. */
 export const TEAM_EMAILS: Record<TeamId, readonly EmailSetting[]> = {
-	av: ['sunday', 'rota', 'week', 'news', 'academy', 'meetings', 'gear', 'events', 'digest'],
+	av: [
+		'sunday',
+		'rota',
+		'week',
+		'news',
+		'order',
+		'academy',
+		'meetings',
+		'gear',
+		'events',
+		'digest'
+	],
 	creative: ['shoots', 'week', 'news', 'academy', 'events', 'digest'],
 	youth: ['news', 'events', 'digest'],
-	worship: ['band', 'choir', 'news', 'academy', 'events', 'digest']
+	worship: ['band', 'choir', 'order', 'news', 'academy', 'events', 'digest']
 };
 
 /** The kinds to list, in the settings' own order: an admin sees every one. */

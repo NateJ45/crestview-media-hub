@@ -82,6 +82,13 @@ export const EMAIL_SETTINGS = {
 		choices: ['instant', 'off'],
 		fallback: 'instant'
 	},
+	order: {
+		label: 'Order of service',
+		hint: 'The order of worship when a worship leader sends it to the people on that service.',
+		stop: 'order of service emails',
+		choices: ['instant', 'off'],
+		fallback: 'instant'
+	},
 	digest: {
 		label: 'Monday summary',
 		hint: 'One email on Monday with everything set to weekly.',

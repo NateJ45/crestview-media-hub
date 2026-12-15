@@ -605,6 +605,63 @@ export function steps(items: { title: string; text: string }[]): MailBlock {
 	};
 }
 
+/** One row of an order of service as an email draws it (order-mail.ts, `sentRows`). */
+export interface OrderRowMail {
+	section: string;
+	start: string;
+	length: string;
+	title: string;
+	key: string;
+	who: string;
+	notes: { team: string; text: string }[];
+}
+
+/**
+ * The order of service in a soft panel: section names as small caps labels, then a row per item
+ * with its start time on the left, the title and key, and who leads, the length and each team's
+ * note in grey under it. The plain text is one line per item.
+ */
+export function orderRows(rows: OrderRowMail[], foot = ''): MailBlock {
+	let last = '';
+	const html: string[] = [];
+	const text: string[] = [];
+	rows.forEach((r, n) => {
+		if (r.section && r.section !== last) {
+			html.push(
+				`<tr><td colspan="2" class="k-ink3" style="padding:${n ? '18px' : '0'} 0 6px 0;font-family:${FONT};font-size:12px;line-height:16px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:${C.ink3};">${esc(r.section)}</td></tr>`
+			);
+			text.push('', r.section.toUpperCase());
+			last = r.section;
+		}
+		const title = `${esc(r.title)}${r.key ? ` <span class="k-ink2" style="font-weight:500;color:${C.ink2};">(${esc(r.key)})</span>` : ''}`;
+		const meta = [r.who, r.length].filter(Boolean).map(esc).join(' &middot; ');
+		const notes = r.notes
+			.map(
+				(x) =>
+					`<div class="k-ink2" style="${META}padding-top:2px;"><b style="font-weight:600;">${esc(x.team)}:</b> ${esc(x.text)}</div>`
+			)
+			.join('');
+		html.push(
+			`<tr><td width="76" valign="top" class="k-ink2" style="width:76px;padding:8px 12px 8px 0;font-family:${MONO};font-size:14px;line-height:22px;color:${C.ink2};white-space:nowrap;border-top:1px solid ${C.hair};">${esc(r.start)}</td><td valign="top" style="padding:8px 0;border-top:1px solid ${C.hair};"><div class="k-ink" style="font-family:${FONT};font-size:16px;line-height:22px;font-weight:600;color:${C.ink};">${title}</div>${meta ? `<div class="k-ink2" style="${META}padding-top:2px;">${meta}</div>` : ''}${notes}</td></tr>`
+		);
+		const line = [`${r.start}  ${r.title}${r.key ? ` (${r.key})` : ''}`, r.who, r.length].filter(
+			Boolean
+		);
+		text.push(line.join(' - '));
+		for (const x of r.notes) text.push(`    ${x.team}: ${x.text}`);
+	});
+	if (foot) {
+		html.push(
+			`<tr><td colspan="2" class="k-ink2" style="padding:12px 0 0 0;border-top:1px solid ${C.hair};${META}">${esc(foot)}</td></tr>`
+		);
+		text.push('', foot);
+	}
+	return {
+		html: panel(`<table ${TABLE} width="100%">${html.join('')}</table>`, '16px 18px'),
+		text: text.join('\n').trim()
+	};
+}
+
 /** "Know someone who'd enjoy this?": the band above the foot. */
 export interface ShareBlock {
 	heading: string;
