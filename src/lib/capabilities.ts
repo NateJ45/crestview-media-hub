@@ -151,6 +151,8 @@ export const CAPABILITIES = {
 	'jobs.av': ['av:lead', 'admin'],
 	/** Change the Creative team's job list: its leaders. */
 	'jobs.creative': ['creative:lead', 'admin'],
+	/** Change the Worship team's job list (the band's seats): its leaders. */
+	'jobs.worship': ['worship:lead', 'admin'],
 	/** The "Try a Sunday" enquiries (real contact details). */
 	'enquiries.read': ['lead', 'admin', 'pastor'],
 	'report.read': ['coordinator', 'admin', 'viewer', 'pastor'],

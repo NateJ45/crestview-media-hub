@@ -5,6 +5,7 @@
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { setupData } from '#lib/server/admin-data.js';
+import { getKindDefaults } from '#lib/server/band-rota.js';
 import { todayIso } from '#lib/server/db.js';
 import { readComingRows } from '#lib/server/catalog.js';
 import { repeatViews } from '#lib/server/repeats.js';
@@ -17,20 +18,27 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'services.read', url);
 	depends('rota:data');
 	const today = todayIso();
-	const [data, repeats, coming] = await Promise.all([
+	const [data, repeats, bandWords, coming] = await Promise.all([
 		setupData(env.DB),
 		repeatViews(env.DB, today),
+		getKindDefaults(env.DB),
 		// Who is on which seat, so a service's sheet can say what a change would do.
 		can(locals.roles, 'services.edit') ? readComingRows(env.DB, today) : []
 	]);
 	return {
 		...data,
 		repeats,
+		/** The band's usual call time and rehearsal words, by service type. */
+		bandWords,
 		coming,
 		canEdit: can(locals.roles, 'setup.edit'),
 		canShare: can(locals.roles, 'services.edit'),
 		/** Which teams' job numbers this person changes on a service type. */
-		mine: { av: can(locals.roles, 'jobs.av'), creative: can(locals.roles, 'jobs.creative') },
+		mine: {
+			av: can(locals.roles, 'jobs.av'),
+			creative: can(locals.roles, 'jobs.creative'),
+			worship: can(locals.roles, 'jobs.worship')
+		},
 		/** "Add a special service" asked for by address (the band schedule's link). */
 		add: url.searchParams.get('add') === 'special'
 	};

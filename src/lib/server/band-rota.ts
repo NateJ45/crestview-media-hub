@@ -3,15 +3,17 @@
 // off, `overlayBand` sets no flag, so nobody is on the band rota and nothing else changes.
 // - Members: Roster people with a band flag, mastered in `band_members` (like `creative_members`)
 //   and laid onto the mirror's people by the pull (`overlayBand`, called beside `overlayCreative`).
-// - Positions and templates: code defaults (src/lib/band.ts) until a leader's rows replace them.
+// - Seats and numbers: Worship jobs and service types (the catalogue writes them; read here).
 // - Writes are one guarded statement naming what they leave (`expected`), archive never delete, and
 //   an audit row of ids only, never a name or an email. Never a phone or any contact here.
 import { error } from '@sveltejs/kit';
 import {
 	DEFAULT_POSITIONS,
-	DEFAULT_TEMPLATES,
 	SERVICE_KIND_LABELS,
 	bandServiceName,
+	bandTemplateFor,
+	parseServiceKey,
+	bandTypeOf,
 	bandMonthMax,
 	isPositionKind,
 	isServiceKind,
@@ -19,18 +21,28 @@ import {
 	seatsOf,
 	serviceKey,
 	serviceWarnings,
+	type BandNumbers,
 	type BandPosition,
-	type PositionKind,
 	type ServiceKind,
-	type SkillLevel,
-	type TemplateRow
+	type SkillLevel
 } from '#lib/band.js';
 import type { HubSettings } from '#lib/hub-settings.js';
 import type { Person, Snapshot } from '#lib/rota-types.js';
 import { isGuestKey } from '#lib/worship-access.js';
 import { bandFirst, bandShort, guestExists, guestNames } from './band-names.js';
 import { audit, listPeople, servicesInRange } from './db.js';
-import { isFirstService, serviceKeyOf, serviceName } from '#lib/catalog.js';
+import { churchDay } from '#lib/church-clock.js';
+import {
+	ADDED_SERVICE_KEY,
+	findService,
+	isFirstService,
+	placeName,
+	roomOf,
+	serviceIdOf,
+	serviceKeyOf,
+	serviceName,
+	type ServiceKey
+} from '#lib/catalog.js';
 import { servicesOn } from '#lib/slots.js';
 import { guestFull, worshipGuests } from './event-guests.js';
 import { getHubSettings } from './hub-settings.js';
@@ -174,57 +186,84 @@ export async function setBandMember(
 // ---------- positions and templates ----------
 
 interface PositionRow {
-	id: string;
+	key: string;
 	name: string;
-	kind: string;
+	part: string;
 	sort: number;
-	archived_at: string | null;
+	retired_at: string | null;
 }
 
 /**
- * The positions in use: the code defaults, each replaced by a stored row of the same id (renamed,
- * reordered or archived), plus any added by a leader. Archived ones are left out. Order by `sort`.
+ * The band's seats in use: the Worship team's jobs (Rota setup > Jobs, `jobs` rows written by the
+ * catalogue), in the leaders' order. A list with no Worship job at all (a restore from before
+ * they were jobs) reads as the built-in ones.
  */
 export async function listPositions(db: D1Database): Promise<BandPosition[]> {
 	const r = await db
-		.prepare(`SELECT id, name, kind, sort, archived_at FROM band_positions`)
+		.prepare(
+			`SELECT key, name, part, sort, retired_at FROM jobs WHERE team = 'worship' ORDER BY sort, name`
+		)
 		.all<PositionRow>();
-	const stored = new Map((r.results ?? []).map((p) => [p.id, p]));
-	const out: BandPosition[] = [];
-	for (const d of DEFAULT_POSITIONS) {
-		const s = stored.get(d.id);
-		if (!s) out.push(d);
-		else if (!s.archived_at && isPositionKind(s.kind))
-			out.push({ id: s.id, name: s.name, kind: s.kind, sort: s.sort });
-		stored.delete(d.id);
-	}
-	for (const s of stored.values()) {
-		if (!s.archived_at && isPositionKind(s.kind))
-			out.push({ id: s.id, name: s.name, kind: s.kind, sort: s.sort });
-	}
-	return out.sort((a, b) => a.sort - b.sort);
+	const rows = r.results ?? [];
+	if (!rows.length) return [...DEFAULT_POSITIONS];
+	return rows.flatMap((p) =>
+		!p.retired_at && isPositionKind(p.part)
+			? [{ id: p.key, name: p.name, kind: p.part, sort: p.sort }]
+			: []
+	);
 }
 
-/**
- * The usual band for a kind of service: the live rows when the table holds any for that kind,
- * else the code default (Traditional and special start with none).
- */
-export async function listTemplate(db: D1Database, kind: ServiceKind): Promise<TemplateRow[]> {
-	if (!isServiceKind(kind)) return [];
-	const r = await db
+/** Whether anyone holds this seat on a band service from a day on. */
+export async function bandSeatHeld(
+	db: D1Database,
+	positionId: string,
+	today: string
+): Promise<boolean> {
+	return !!(await db
 		.prepare(
-			`SELECT position_id, needed, optional FROM band_templates
-			 WHERE kind = ? AND archived_at IS NULL ORDER BY position_id`
+			`SELECT 1 AS x FROM band_slots s JOIN band_services v ON v.service_key = s.service_key
+			 WHERE s.position_id = ?1 AND s.person != '' AND s.archived_at IS NULL AND v.date >= ?2 LIMIT 1`
 		)
-		.bind(kind)
-		.all<{ position_id: string; needed: number; optional: number }>();
-	const rows = r.results ?? [];
-	if (!rows.length) return [...DEFAULT_TEMPLATES[kind]];
-	return rows.map((t) => ({
-		positionId: t.position_id,
-		needed: t.needed,
-		optional: !!t.optional
-	}));
+		.bind(positionId, today)
+		.first());
+}
+
+/** What every service type needs of the band: the Worship rows of `type_jobs` and dated values. */
+export async function readBandNumbers(db: D1Database): Promise<BandNumbers> {
+	const [usual, changes, dated] = await Promise.all([
+		db
+			.prepare(
+				`SELECT type, job, need, optional FROM type_jobs
+				 WHERE job IN (SELECT key FROM jobs WHERE team = 'worship')`
+			)
+			.all<{ type: string; job: string; need: number; optional: number }>(),
+		db
+			.prepare(`SELECT type, field, from_date, value FROM service_changes WHERE field LIKE 'job:%'`)
+			.all<{ type: string; field: string; from_date: string; value: string }>(),
+		db
+			.prepare(`SELECT on_date, type, field, value FROM date_changes WHERE field LIKE 'job:%'`)
+			.all<{ on_date: string; type: string; field: string; value: string }>()
+	]);
+	return {
+		usual: (usual.results ?? []).map((r) => ({
+			type: r.type,
+			positionId: r.job,
+			needed: r.need,
+			optional: !!r.optional
+		})),
+		changes: (changes.results ?? []).map((r) => ({
+			type: r.type,
+			positionId: r.field.slice(4),
+			from: r.from_date,
+			needed: Number(r.value)
+		})),
+		dated: (dated.results ?? []).map((r) => ({
+			type: r.type,
+			positionId: r.field.slice(4),
+			date: r.on_date,
+			needed: Number(r.value)
+		}))
+	};
 }
 
 // ---------- the switch ----------
@@ -241,27 +280,23 @@ export interface KindDefaults {
 	rehearsal: string;
 }
 
-export async function getKindDefaults(db: D1Database): Promise<Record<ServiceKind, KindDefaults>> {
-	const out: Record<ServiceKind, KindDefaults> = {
-		cont: { callTime: '', rehearsal: '' },
-		trad: { callTime: '', rehearsal: '' },
-		special: { callTime: '', rehearsal: '' }
-	};
+/** The usual call time and rehearsal words by service type key (`special`: special services). */
+export async function getKindDefaults(db: D1Database): Promise<Record<string, KindDefaults>> {
 	const r = await db
 		.prepare(`SELECT kind, call_time, rehearsal FROM band_kind_defaults`)
 		.all<{ kind: string; call_time: string; rehearsal: string }>();
-	for (const k of r.results ?? [])
-		if (isServiceKind(k.kind)) out[k.kind] = { callTime: k.call_time, rehearsal: k.rehearsal };
-	return out;
+	return Object.fromEntries(
+		(r.results ?? []).map((k) => [k.kind, { callTime: k.call_time, rehearsal: k.rehearsal }])
+	);
 }
 
 const clip = (v: string, n: number) => v.replace(/\s+/g, ' ').trim().slice(0, n);
 
 export async function setKindDefaults(
 	db: D1Database,
-	i: { kind: ServiceKind; callTime: string; rehearsal: string; by: string; now?: Date }
+	i: { kind: string; callTime: string; rehearsal: string; by: string; now?: Date }
 ): Promise<{ ok: boolean }> {
-	if (!isServiceKind(i.kind)) return { ok: false };
+	if (i.kind !== 'special' && !findService(i.kind)) return { ok: false };
 	const at = (i.now ?? new Date()).toISOString();
 	await db
 		.prepare(
@@ -294,6 +329,8 @@ export interface BandServiceView {
 	kind: ServiceKind;
 	/** A special service's name; empty for Sundays. */
 	name: string;
+	/** Where it meets (the special's own place, else the service's usual one); '' if not set. */
+	place?: string;
 	needed: boolean;
 	callTime: string;
 	rehearsalAt: string;
@@ -318,8 +355,10 @@ interface ServiceRow {
 /**
  * Make the band services for a span, lazily: one Contemporary and one Traditional service for each
  * AV Sunday, one for each special row, copied from the kind defaults, then the seats each one's
- * template makes (missing seats added, empty seats the template no longer has archived, a held
- * seat never touched). Idempotent; a leader opening the desk is what runs it.
+ * numbers make (missing seats added, empty extras archived, a held seat never touched). A coming
+ * band service whose date is gone (a stopped service, a removed special, a new repeat) leaves the
+ * desk unless somebody holds a seat on it, and comes back with its date. Idempotent; a leader
+ * opening the desk is what runs it.
  */
 export async function ensureBandServices(
 	db: D1Database,
@@ -329,15 +368,19 @@ export async function ensureBandServices(
 	now: Date = new Date()
 ): Promise<void> {
 	const at = now.toISOString();
-	const [rows, defaults, stored] = await Promise.all([
+	const [rows, defaults, numbers, stored] = await Promise.all([
 		servicesInRange(db, from, to),
 		getKindDefaults(db),
+		readBandNumbers(db),
 		db
-			.prepare(`SELECT service_key FROM band_services WHERE date >= ?1 AND date <= ?2`)
+			.prepare(
+				`SELECT service_key, date, archived_at FROM band_services WHERE date >= ?1 AND date <= ?2`
+			)
 			.bind(from, to)
-			.all<{ service_key: string }>()
+			.all<{ service_key: string; date: string; archived_at: string | null }>()
 	]);
 	const have = new Set((stored.results ?? []).map((s) => s.service_key));
+	const wanted = new Set<string>();
 	const make: D1PreparedStatement[] = [];
 	for (const r of rows) {
 		const kinds: { kind: ServiceKind; name: string; slug?: string }[] = r.special
@@ -356,8 +399,16 @@ export async function ensureBandServices(
 				];
 		for (const k of kinds) {
 			const key = serviceKey(r.id, k.kind, k.slug ?? k.name);
+			wanted.add(key);
 			if (have.has(key)) continue;
 			have.add(key);
+			const type = bandTypeOf(key);
+			// An added service had the special services' words before it had its own.
+			const words = defaults[type] ?? (k.kind === 'special' ? defaults.special : undefined);
+			// A special is chosen service by service; a regular one is needed when it has a band.
+			const needed =
+				type !== 'special' &&
+				numbers.usual.some((u) => u.type === type && !u.optional && u.needed > 0);
 			make.push(
 				db
 					.prepare(
@@ -371,12 +422,37 @@ export async function ensureBandServices(
 						r.date,
 						k.kind,
 						k.name,
-						k.kind === 'cont' ? 1 : 0,
-						defaults[k.kind].callTime,
-						defaults[k.kind].rehearsal,
+						needed ? 1 : 0,
+						words?.callTime ?? '',
+						words?.rehearsal ?? '',
 						at,
 						by
 					)
+			);
+		}
+	}
+	// No rows at all is no rota to compare with, not a rota with nothing on it.
+	if (rows.length) {
+		const today = churchDay(at);
+		for (const s of stored.results ?? []) {
+			if (s.date < today) continue;
+			if (wanted.has(s.service_key) === !s.archived_at) continue;
+			make.push(
+				wanted.has(s.service_key)
+					? db
+							.prepare(
+								`UPDATE band_services SET archived_at = NULL, version = version + 1,
+								   updated_at = ?2, updated_by = ?3 WHERE service_key = ?1`
+							)
+							.bind(s.service_key, at, by)
+					: db
+							.prepare(
+								`UPDATE band_services SET archived_at = ?2, version = version + 1,
+								   updated_at = ?2, updated_by = ?3
+								 WHERE service_key = ?1 AND NOT EXISTS (SELECT 1 FROM band_slots
+								   WHERE service_key = ?1 AND person != '' AND archived_at IS NULL)`
+							)
+							.bind(s.service_key, at, by)
 			);
 		}
 	}
@@ -384,20 +460,47 @@ export async function ensureBandServices(
 	await syncSeats(db, from, to, by, at);
 }
 
+/**
+ * Bring the seats of every band service from a day on in line with the numbers (the catalogue
+ * calls this after a leader changes them). `needed` also marks a service type that has just got a
+ * band as needing it, on one date or every date from `from`.
+ */
+export async function syncBandSeats(
+	db: D1Database,
+	i: { from: string; by: string; at: string; needed?: { type: string; date: string } }
+): Promise<void> {
+	await syncSeats(db, i.from, '9999-12-31', i.by, i.at);
+	if (!i.needed) return;
+	const { results } = await db
+		.prepare(
+			`SELECT service_key, date, version FROM band_services
+			 WHERE date >= ?1 AND archived_at IS NULL AND needed = 0`
+		)
+		.bind(i.from)
+		.all<{ service_key: string; date: string; version: number }>();
+	for (const s of results ?? []) {
+		if (bandTypeOf(s.service_key) !== i.needed.type) continue;
+		if (i.needed.date && s.date !== i.needed.date) continue;
+		await setBandService(db, {
+			serviceKey: s.service_key,
+			version: s.version,
+			needed: true,
+			by: i.by,
+			now: new Date(i.at)
+		});
+	}
+}
+
 async function syncSeats(db: D1Database, from: string, to: string, by: string, at: string) {
-	const [services, positions, templates, slots] = await Promise.all([
+	const [services, positions, numbers, slots] = await Promise.all([
 		db
 			.prepare(
-				`SELECT service_key, kind FROM band_services WHERE date >= ?1 AND date <= ?2 AND archived_at IS NULL`
+				`SELECT service_key, date FROM band_services WHERE date >= ?1 AND date <= ?2 AND archived_at IS NULL`
 			)
 			.bind(from, to)
-			.all<{ service_key: string; kind: string }>(),
+			.all<{ service_key: string; date: string }>(),
 		listPositions(db),
-		Promise.all(
-			(['cont', 'trad', 'special'] as const).map(
-				async (k) => [k, await listTemplate(db, k)] as const
-			)
-		),
+		readBandNumbers(db),
 		db
 			.prepare(
 				`SELECT s.id, s.service_key, s.position_id, s.seat, s.person FROM band_slots s
@@ -407,15 +510,12 @@ async function syncSeats(db: D1Database, from: string, to: string, by: string, a
 			.bind(from, to)
 			.all<{ id: number; service_key: string; position_id: string; seat: number; person: string }>()
 	]);
-	const tpl = new Map(templates);
-	const seatsByKind = new Map([...tpl].map(([k, t]) => [k, seatsOf(t, positions)] as const));
 	const live = new Map<string, { id: number; person: string }>();
 	for (const s of slots.results ?? [])
 		live.set(`${s.service_key}|${s.position_id}|${s.seat}`, { id: s.id, person: s.person });
 	const stmts: D1PreparedStatement[] = [];
 	for (const sv of services.results ?? []) {
-		if (!isServiceKind(sv.kind)) continue;
-		const want = seatsByKind.get(sv.kind) ?? [];
+		const want = seatsOf(bandTemplateFor(numbers, sv.service_key, sv.date, positions), positions);
 		const wanted = new Set<string>();
 		for (const w of want) {
 			const k = `${sv.service_key}|${w.positionId}|${w.seat}`;
@@ -512,7 +612,7 @@ export async function listBandServices(
 	from: string,
 	to: string
 ): Promise<BandServiceView[]> {
-	const [svc, slots, positions, templates] = await Promise.all([
+	const [svc, slots, positions, numbers, days] = await Promise.all([
 		db
 			.prepare(
 				`SELECT service_key, service_id, date, kind, name, needed, call_time, rehearsal_at, notes, version
@@ -537,17 +637,22 @@ export async function listBandServices(
 				version: number;
 			}>(),
 		listPositions(db),
-		Promise.all(
-			(['cont', 'trad', 'special'] as const).map(
-				async (k) => [k, await listTemplate(db, k)] as const
-			)
-		)
+		readBandNumbers(db),
+		db
+			.prepare(`SELECT id, place_id, place_other FROM services WHERE date >= ?1 AND date <= ?2`)
+			.bind(from, to)
+			.all<{ id: string; place_id: string | null; place_other: string | null }>()
 	]);
+	const dayOf = new Map((days.results ?? []).map((d) => [d.id, d]));
+	const placeFor = (s: ServiceRow) => {
+		if (s.kind !== 'special')
+			return roomOf(s.kind === 'cont' ? 'Contemporary' : 'Traditional', s.date);
+		const slug = parseServiceKey(s.service_key)?.slug ?? '';
+		if (ADDED_SERVICE_KEY.test(slug)) return roomOf(serviceIdOf(slug as ServiceKey), s.date);
+		const own = dayOf.get(s.service_id);
+		return own?.place_other || placeName(own?.place_id);
+	};
 	const order = new Map(positions.map((p, i) => [p.id, i]));
-	const optional = new Set<string>();
-	for (const [k, t] of templates)
-		for (const s of seatsOf(t, positions))
-			if (s.optional) optional.add(`${k}|${s.positionId}|${s.seat}`);
 	const byKey = new Map<string, BandSeat[]>();
 	for (const s of slots.results ?? []) {
 		// A seat of an archived position shows only while someone still holds it.
@@ -567,8 +672,12 @@ export async function listBandServices(
 		.filter((s) => isServiceKind(s.kind))
 		.map((s) => {
 			const kind = s.kind as ServiceKind;
+			const type = bandTypeOf(s.service_key);
+			const optional = new Set(
+				numbers.usual.filter((u) => u.type === type && u.optional).map((u) => u.positionId)
+			);
 			const seats = (byKey.get(s.service_key) ?? [])
-				.map((x) => ({ ...x, optional: optional.has(`${kind}|${x.positionId}|${x.seat}`) }))
+				.map((x) => ({ ...x, optional: optional.has(x.positionId) }))
 				.sort(
 					(a, b) =>
 						(order.get(a.positionId) ?? 999) - (order.get(b.positionId) ?? 999) || a.seat - b.seat
@@ -579,6 +688,7 @@ export async function listBandServices(
 				date: s.date,
 				kind,
 				name: bandServiceName(s.service_key, s.name),
+				place: placeFor(s),
 				needed: !!s.needed,
 				callTime: s.call_time,
 				rehearsalAt: s.rehearsal_at,
@@ -943,146 +1053,6 @@ export async function setBandPrefs(
 		.run();
 	if (!(res.meta?.changes ?? 0)) return { ok: false, reason: 'not-member' };
 	await audit(db, i.by, 'band-prefs', { rota: i.rota });
-	return { ok: true };
-}
-
-// ---------- positions and templates ----------
-
-const slug = (s: string) =>
-	s
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-+|-+$/g, '')
-		.slice(0, 24);
-
-async function upsertPosition(
-	db: D1Database,
-	p: { id: string; name: string; kind: PositionKind; sort: number; archived: boolean },
-	by: string,
-	at: string
-) {
-	await db
-		.prepare(
-			`INSERT INTO band_positions (id, name, kind, sort, archived_at, updated_at, updated_by)
-			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-			 ON CONFLICT (id) DO UPDATE SET name = ?2, kind = ?3, sort = ?4, archived_at = ?5, updated_at = ?6, updated_by = ?7`
-		)
-		.bind(p.id, p.name, p.kind, p.sort, p.archived ? at : null, at, by)
-		.run();
-}
-
-export type PositionResult =
-	{ ok: true; id: string } | { ok: false; reason: 'invalid' | 'in-use' | 'not-found' };
-
-/**
- * Add a position (no `id`) or change one (rename, new kind). Ids are permanent: a new one is made
- * from the name and never reused, a default's id never changes.
- */
-export async function savePosition(
-	db: D1Database,
-	i: { id?: string; name: string; kind: string; by: string; now?: Date }
-): Promise<PositionResult> {
-	const name = clip(i.name, 40);
-	if (name.length < 2 || /[<>@]/.test(name) || !isPositionKind(i.kind))
-		return { ok: false, reason: 'invalid' };
-	const at = (i.now ?? new Date()).toISOString();
-	const live = await listPositions(db);
-	if (i.id) {
-		const cur = live.find((p) => p.id === i.id);
-		if (!cur) return { ok: false, reason: 'not-found' };
-		await upsertPosition(db, { ...cur, name, kind: i.kind, archived: false }, i.by, at);
-		await audit(db, i.by, 'band-position', { id: i.id });
-		return { ok: true, id: i.id };
-	}
-	const all = await db.prepare(`SELECT id FROM band_positions`).all<{ id: string }>();
-	const taken = new Set([
-		...(all.results ?? []).map((r) => r.id),
-		...DEFAULT_POSITIONS.map((d) => d.id)
-	]);
-	const base = slug(name) || 'position';
-	let id = base;
-	for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
-	const sort = Math.max(0, ...live.map((p) => p.sort)) + 10;
-	await upsertPosition(db, { id, name, kind: i.kind, sort, archived: false }, i.by, at);
-	await audit(db, i.by, 'band-position', { id });
-	return { ok: true, id };
-}
-
-/** Put the live positions in the order given (ids not named keep their place after them). */
-export async function reorderPositions(
-	db: D1Database,
-	ids: string[],
-	by: string,
-	now: Date = new Date()
-): Promise<void> {
-	const at = now.toISOString();
-	const live = await listPositions(db);
-	const byId = new Map(live.map((p) => [p.id, p]));
-	const order = [...new Set(ids)].filter((id) => byId.has(id));
-	for (const p of live) if (!order.includes(p.id)) order.push(p.id);
-	for (const [n, id] of order.entries()) {
-		const p = byId.get(id)!;
-		if (p.sort !== (n + 1) * 10)
-			await upsertPosition(db, { ...p, sort: (n + 1) * 10, archived: false }, by, at);
-	}
-	await audit(db, by, 'band-positions-order', { count: order.length });
-}
-
-/** Archive a position, refused while a coming seat of it is held (ids stay; seats keep their history). */
-export async function archivePosition(
-	db: D1Database,
-	i: { id: string; today: string; by: string; now?: Date }
-): Promise<PositionResult> {
-	const live = await listPositions(db);
-	const cur = live.find((p) => p.id === i.id);
-	if (!cur) return { ok: false, reason: 'not-found' };
-	const held = await db
-		.prepare(
-			`SELECT 1 AS x FROM band_slots s JOIN band_services v ON v.service_key = s.service_key
-			 WHERE s.position_id = ?1 AND s.person != '' AND s.archived_at IS NULL AND v.date >= ?2 LIMIT 1`
-		)
-		.bind(i.id, i.today)
-		.first();
-	if (held) return { ok: false, reason: 'in-use' };
-	await upsertPosition(db, { ...cur, archived: true }, i.by, (i.now ?? new Date()).toISOString());
-	await audit(db, i.by, 'band-position-archive', { id: i.id });
-	return { ok: true, id: i.id };
-}
-
-/**
- * Replace the usual band for a kind of service: one row per live position named (a count of 0 is a
- * stored "none"), rows for positions not named archived. A seat count is 0 to 8.
- */
-export async function saveTemplate(
-	db: D1Database,
-	i: { kind: string; rows: TemplateRow[]; by: string; now?: Date }
-): Promise<SimpleResult> {
-	if (!isServiceKind(i.kind)) return { ok: false, reason: 'invalid' };
-	const live = new Set((await listPositions(db)).map((p) => p.id));
-	const rows = i.rows.filter((r) => live.has(r.positionId));
-	if (rows.some((r) => !Number.isInteger(r.needed) || r.needed < 0 || r.needed > 8))
-		return { ok: false, reason: 'invalid' };
-	const at = (i.now ?? new Date()).toISOString();
-	const stmts = rows.map((r) =>
-		db
-			.prepare(
-				`INSERT INTO band_templates (kind, position_id, needed, optional, updated_at, updated_by)
-				 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-				 ON CONFLICT (kind, position_id) DO UPDATE SET needed = ?3, optional = ?4, archived_at = NULL, updated_at = ?5, updated_by = ?6`
-			)
-			.bind(i.kind, r.positionId, r.needed, r.optional ? 1 : 0, at, i.by)
-	);
-	const named = rows.map((r) => r.positionId);
-	stmts.push(
-		db
-			.prepare(
-				`UPDATE band_templates SET archived_at = ?1, updated_at = ?1, updated_by = ?2
-				 WHERE kind = ?3 AND archived_at IS NULL AND position_id NOT IN (SELECT value FROM json_each(?4))`
-			)
-			.bind(at, i.by, i.kind, JSON.stringify(named))
-	);
-	await db.batch(stmts);
-	await audit(db, i.by, 'band-template', { kind: i.kind, rows: rows.length });
 	return { ok: true };
 }
 

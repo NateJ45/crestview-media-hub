@@ -4,32 +4,21 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
-import {
-	DEFAULT_POSITIONS,
-	bandMonthMax,
-	factsFor,
-	serviceKey,
-	serviceWarnings,
-	slotWarnings
-} from '#lib/band.js';
+import { bandMonthMax, factsFor, serviceKey, serviceWarnings, slotWarnings } from '#lib/band.js';
 import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
 import { can } from '#lib/capabilities.js';
 import { adminGroupsFor, adminPagesFor } from '#lib/admin-nav.js';
+import { hubCatalogAction } from './catalog';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { saveHubSettings } from './hub-settings';
 import { seedRota } from './rota-seed.testutil';
 import {
-	archivePosition,
 	bandForQueue,
 	ensureBandServices,
 	listBandPeople,
 	listBandServices,
 	listPositions,
-	listTemplate,
-	reorderPositions,
 	requireBandOn,
-	savePosition,
-	saveTemplate,
 	setBandMember,
 	setBandService,
 	setBandSkill,
@@ -116,14 +105,14 @@ describe('lazy services', () => {
 			expected: '',
 			by: 'Pat'
 		});
-		const rows = (await listTemplate(db, 'cont')).map((r) =>
-			r.positionId === 'vocals'
-				? { ...r, needed: 1 }
-				: r.positionId === 'drums'
-					? { ...r, needed: 2 }
-					: r
-		);
-		expect(await saveTemplate(db, { kind: 'cont', rows, by: 'Pat' })).toEqual({ ok: true });
+		const counts = { action: 'setTypeJobs', by: 'Pat', type: 'cont', team: 'worship' } as const;
+		expect(
+			await hubCatalogAction(db, {
+				...counts,
+				counts: { vocals: 1, drums: 2 },
+				expected: { vocals: 2, drums: 1 }
+			})
+		).toMatchObject({ ok: true });
 		await ensureBandServices(db, FROM, TO, 'Pat');
 		const cont = (await listBandServices(db, FROM, TO)).find((s) => s.key === contKey)!;
 		expect(cont.seats.filter((s) => s.positionId === 'drums')).toHaveLength(2);
@@ -252,33 +241,7 @@ describe('the guarded seat write and Undo', () => {
 });
 
 describe('positions, skills and members', () => {
-	it('adds, renames, reorders and archives; ids are permanent', async () => {
-		const db = await ready();
-		const added = await savePosition(db, { name: 'Flute', kind: 'instrument', by: 'Pat' });
-		expect(added).toEqual({ ok: true, id: 'flute' });
-		// A second one of the same name gets its own id.
-		expect(await savePosition(db, { name: 'Flute', kind: 'instrument', by: 'Pat' })).toEqual({
-			ok: true,
-			id: 'flute-2'
-		});
-		await savePosition(db, { id: 'keys', name: 'Keys', kind: 'instrument', by: 'Pat' });
-		expect((await listPositions(db)).find((p) => p.id === 'keys')?.name).toBe('Keys');
-		await reorderPositions(db, ['drums', 'bass'], 'Pat');
-		const ids = (await listPositions(db)).map((p) => p.id);
-		expect(ids.slice(0, 2)).toEqual(['drums', 'bass']);
-		expect(ids).toHaveLength(DEFAULT_POSITIONS.length + 2);
-		expect(await archivePosition(db, { id: 'flute-2', today: SUNDAY, by: 'Pat' })).toEqual({
-			ok: true,
-			id: 'flute-2'
-		});
-		expect((await listPositions(db)).some((p) => p.id === 'flute-2')).toBe(false);
-		expect(await savePosition(db, { name: 'x', kind: 'nope', by: 'Pat' })).toEqual({
-			ok: false,
-			reason: 'invalid'
-		});
-	});
-
-	it('refuses to archive a position someone holds on a coming service', async () => {
+	it('refuses to stop a band job someone holds on a coming service', async () => {
 		const db = await ready();
 		await ensureBandServices(db, FROM, TO, 'Pat');
 		await setBandSlot(db, {
@@ -289,16 +252,16 @@ describe('positions, skills and members', () => {
 			expected: '',
 			by: 'Pat'
 		});
-		expect(await archivePosition(db, { id: 'bass', today: '2026-12-01', by: 'Pat' })).toEqual({
-			ok: false,
-			reason: 'in-use'
-		});
+		const stop = (on: string) =>
+			hubCatalogAction(
+				db,
+				{ action: 'retireJob', by: 'Pat', team: 'worship', key: 'bass', retired: true },
+				new Date(`${on}T15:00:00Z`)
+			);
+		expect(await stop('2026-12-01')).toMatchObject({ ok: false, reason: 'invalid' });
 		// Once that service is past, it may go.
-		expect(await archivePosition(db, { id: 'bass', today: '2026-12-20', by: 'Pat' })).toMatchObject(
-			{
-				ok: true
-			}
-		);
+		expect(await stop('2026-12-20')).toMatchObject({ ok: true });
+		expect((await listPositions(db)).some((p) => p.id === 'bass')).toBe(false);
 	});
 
 	it('sets and clears a skill with a stale guard, for a member only', async () => {
@@ -485,15 +448,13 @@ describe('who may do what', () => {
 			expect.arrayContaining([
 				'/admin/worship/band',
 				'/admin/worship/band/people',
-				'/admin/worship/band/choir',
-				'/admin/worship/band/setup'
+				'/admin/worship/band/choir'
 			])
 		);
 		const coordinator = adminPagesFor(['volunteer', 'coordinator']).map((p) => p.href);
 		expect(coordinator).toContain('/admin/worship/band');
 		expect(coordinator).not.toContain('/admin/worship/band/people');
 		expect(coordinator).not.toContain('/admin/worship/band/choir');
-		expect(coordinator).not.toContain('/admin/worship/band/setup');
 		// Its own Band destination since 2026-12-10 (led from the Worship workspace): two places since
 		// docs/LEADER-PAGES-PLAN.md step 4, Band rota and Band people, each with its views.
 		const band = adminGroupsFor(['guest', 'worship:lead']).find((g) => g.key === 'band');
@@ -506,5 +467,51 @@ describe('who may do what', () => {
 		await expect(requireBandOn(off)).rejects.toMatchObject({ status: 404 });
 		const on = await ready(true);
 		await expect(requireBandOn(on)).resolves.toBeUndefined();
+	});
+});
+
+describe('dates that come and go', () => {
+	const BEFORE = new Date('2026-12-01T12:00:00Z');
+	const tradKey = serviceKey(SUNDAY, 'trad');
+	const specialDays = async (db: Awaited<ReturnType<typeof ready>>) =>
+		(await listBandServices(db, FROM, TO)).filter((s) => s.kind === 'special');
+
+	it('a special taken off leaves the desk, and comes back with its date', async () => {
+		const db = await ready();
+		await ensureBandServices(db, FROM, TO, 'Pat', BEFORE);
+		const [special] = await specialDays(db);
+		db.raw.exec(`CREATE TEMP TABLE kept AS SELECT * FROM services WHERE special = 1`);
+		db.raw.exec(`DELETE FROM services WHERE special = 1`);
+		await ensureBandServices(db, FROM, TO, 'Pat', BEFORE);
+		expect(await specialDays(db)).toEqual([]);
+		db.raw.exec(`INSERT INTO services SELECT * FROM kept`);
+		await ensureBandServices(db, FROM, TO, 'Pat', BEFORE);
+		expect((await specialDays(db)).map((s) => s.key)).toContain(special.key);
+	});
+
+	it('keeps a service somebody holds a seat on', async () => {
+		const db = await ready();
+		await ensureBandServices(db, FROM, TO, 'Pat', BEFORE);
+		await setBandSlot(db, {
+			serviceKey: contKey,
+			positionId: 'keys',
+			seat: 1,
+			person: 'Bailey',
+			expected: '',
+			by: 'Pat'
+		});
+		db.raw.exec(`DELETE FROM services WHERE date = '${SUNDAY}'`);
+		await ensureBandServices(db, FROM, TO, 'Pat', BEFORE);
+		const left = (await listBandServices(db, SUNDAY, SUNDAY)).map((s) => s.key);
+		expect(left).toContain(contKey);
+		expect(left).not.toContain(tradKey);
+	});
+
+	it('says where each service meets', async () => {
+		const db = await ready();
+		await ensureBandServices(db, FROM, TO, 'Pat', BEFORE);
+		const list = await listBandServices(db, FROM, TO);
+		expect(list.find((s) => s.key === contKey)?.place).toBeTruthy();
+		expect(list.find((s) => s.key === tradKey)?.place).toBeTruthy();
 	});
 });

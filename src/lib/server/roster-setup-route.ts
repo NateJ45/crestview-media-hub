@@ -19,7 +19,9 @@ import {
 	runRetireService,
 	runSpecialOff,
 	runStopRepeat,
+	bandChanged,
 	runServiceType,
+	runSpecialBand,
 	runSetupEdit,
 	typeCounts,
 	type RosterDeps,
@@ -105,11 +107,15 @@ export const rosterActions = (deps: (rota: string) => RosterDeps) => ({
 });
 
 /** Rota setup > Jobs: the capability is the team's own, and the write checks the job is theirs. */
+/** The capability to change a team's job list. Anything unknown asks for the AV one. */
+const jobsCap = (team: string) =>
+	team === 'creative' ? 'jobs.creative' : team === 'worship' ? 'jobs.worship' : 'jobs.av';
+
 export const jobActions = (deps: (rota: string) => RosterDeps) => ({
 	job: async ({ request, locals, url }: ActionEvent) => {
 		const form = await request.formData();
 		const team = String(form.get('team') ?? '');
-		const { rota } = requireCan(locals, team === 'creative' ? 'jobs.creative' : 'jobs.av', url);
+		const { rota } = requireCan(locals, jobsCap(team), url);
 		const outcome = await runJob(form, rota, deps(rota));
 		if (!outcome.ok) {
 			const { status, ...data } = outcome;
@@ -176,6 +182,9 @@ function serviceTypeSheet(deps: (rota: string) => RosterDeps) {
 				return fail(403, { message: `${who} leaders change these.`, field: undefined });
 			}
 		}
+		if (bandChanged(form) && !can(locals.roles, 'jobs.worship')) {
+			return fail(403, { message: 'Worship leaders change these.', field: undefined });
+		}
 		const outcome = await runServiceType(form, rota, deps(rota));
 		if (!outcome.ok) {
 			const { status, ...data } = outcome;
@@ -223,7 +232,9 @@ function countedSheet(run: Run, deps: (rota: string) => RosterDeps) {
 function putBackRow(deps: (rota: string) => RosterDeps) {
 	return async ({ request, locals, url }: ActionEvent) => {
 		const { rota } = requireCan(locals, 'services.edit', url);
-		const teams = (['av', 'creative'] as const).filter((t) => can(locals.roles, `jobs.${t}`));
+		const teams = (['av', 'creative', 'worship'] as const).filter((t) =>
+			can(locals.roles, `jobs.${t}`)
+		);
 		const outcome = await runPutBack(await request.formData(), rota, deps(rota), teams);
 		if (!outcome.ok) {
 			const { status, ...data } = outcome;
@@ -241,6 +252,7 @@ export const setupActions = (deps: (rota: string) => RosterDeps) => ({
 	addService: countedSheet(runAddService, deps),
 	serviceState: make('services.edit', runRetireService, deps),
 	putBack: putBackRow(deps),
+	specialBand: make('jobs.worship', runSpecialBand, deps),
 	repeatStop: make('services.edit', runStopRepeat, deps),
 	specialOff: make('services.edit', runSpecialOff, deps),
 	place: make('services.edit', runPlace, deps)

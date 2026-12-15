@@ -19,7 +19,9 @@
 	} from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import { expand } from '#lib/motion.js';
+	import BandCounts from './BandCounts.svelte';
 	import RepeatFields from './RepeatFields.svelte';
+	import { bandNumbersOf, usualBandNeed } from '#lib/band.js';
 	import {
 		changedJobs,
 		changedOn,
@@ -41,7 +43,7 @@
 		type ServiceType
 	} from '#lib/catalog.js';
 
-	type Team = 'av' | 'creative';
+	type Team = 'av' | 'creative' | 'worship';
 
 	let {
 		open = $bindable(false),
@@ -50,7 +52,8 @@
 		canShare,
 		mine,
 		setup,
-		coming
+		coming,
+		bandWords = {}
 	}: {
 		open?: boolean;
 		/** The service type to change. */
@@ -62,15 +65,25 @@
 		setup: Setup;
 		/** The ordinary dates on the rota from today, each with its seats. */
 		coming: DatedRow[];
+		/** The band's usual call time and rehearsal words, by service type. */
+		bandWords?: Record<string, { callTime: string; rehearsal: string }>;
 	} = $props();
 
-	const TITLES: Record<Team, string> = { av: 'AV Team', creative: 'Creative' };
-	const WHO: Record<Team, string> = { av: 'AV', creative: 'Creative' };
+	const TITLES: Record<Team, string> = {
+		av: 'AV Team',
+		creative: 'Creative',
+		worship: 'Worship team'
+	};
+	const WHO: Record<Team, string> = { av: 'AV', creative: 'Creative', worship: 'Worship' };
 	const teams = $derived(
-		(['av', 'creative'] as const).toSorted((a, b) => Number(mine[b]) - Number(mine[a]))
+		(['av', 'creative', 'worship'] as const).toSorted((a, b) => Number(mine[b]) - Number(mine[a]))
 	);
-	const jobsOf = (team: Team) => catalog.jobs.filter((j) => j.team === team && !j.retired);
+	const jobsOf = (team: 'av' | 'creative') =>
+		catalog.jobs.filter((j) => j.team === team && !j.retired);
+	const bandJobs = $derived((catalog.bandJobs ?? []).filter((j) => !j.retired));
 	const counted = () => catalog.jobs.filter((j) => !j.retired && !j.dayWide);
+	const everyJob = $derived([...catalog.jobs, ...(catalog.bandJobs ?? [])]);
+	const numbers = $derived(bandNumbersOf(catalog));
 	const savedType = (): ServiceType => catalog.types.find((t) => t.key === type)!;
 
 	interface Values {
@@ -82,6 +95,9 @@
 		/** Which Sundays (an added service only). */
 		repeat: string;
 		counts: Record<string, number>;
+		/** The band only: which seats are nice to have. */
+		optional: Record<string, boolean>;
+		words: { callTime: string; rehearsal: string };
 	}
 	/** A stored time ("9:00", "12:30", "17:00") as a time field's `HH:MM`; hours before 7 are pm. */
 	const clock = (time: string | null | undefined) => {
@@ -99,7 +115,26 @@
 			streamed: t.streamed,
 			time: clock(serviceTime(setup, serviceIdOf(t.key), next) || t.time),
 			repeat: t.repeat ?? 'weekly',
-			counts: Object.fromEntries(counted().map((j) => [j.key, needOn(catalog, t.key, j.key, next)]))
+			counts: Object.fromEntries([
+				...counted().map((j) => [j.key, needOn(catalog, t.key, j.key, next)]),
+				...bandJobs.map((j) => [j.key, usualBandNeed(numbers, t.key, j.key, next)])
+			]),
+			optional: Object.fromEntries(
+				bandJobs.map((j) => [
+					j.key,
+					(catalog.bandTypeJobs ?? []).some(
+						(x) => x.type === t.key && x.job === j.key && x.optional
+					)
+				])
+			),
+			words: {
+				// An added service had the special services' words before it had its own.
+				...(bandWords[t.key] ??
+					(ADDED_SERVICE_KEY.test(t.key) ? bandWords.special : undefined) ?? {
+						callTime: '',
+						rehearsal: ''
+					})
+			}
 		};
 	};
 
@@ -150,6 +185,12 @@
 		for (const [key, n] of Object.entries(now.counts)) {
 			if (draft.counts[key] === was.counts[key]) draft.counts[key] = n;
 		}
+		for (const [key, on] of Object.entries(now.optional)) {
+			if (draft.optional[key] === was.optional[key]) draft.optional[key] = on;
+		}
+		for (const key of ['callTime', 'rehearsal'] as const) {
+			if (draft.words[key] === was.words[key]) draft.words[key] = now.words[key];
+		}
 		was = now;
 		version = savedType().version;
 	}
@@ -162,17 +203,26 @@
 			draft.repeat !== was.repeat && 'How often changed.',
 			draft.streamed !== was.streamed &&
 				(draft.streamed ? 'Now livestreamed.' : 'No longer livestreamed.'),
-			...catalog.jobs.map(
+			...everyJob.map(
 				(j) =>
 					j.key in was.counts &&
 					draft.counts[j.key] !== was.counts[j.key] &&
 					`${j.name} from ${was.counts[j.key]} to ${draft.counts[j.key]}.`
-			)
+			),
+			...bandJobs.map(
+				(j) =>
+					draft.optional[j.key] !== was.optional[j.key] &&
+					(draft.optional[j.key] ? `${j.name} is nice to have.` : `${j.name} is needed.`)
+			),
+			draft.words.callTime !== was.words.callTime && 'Usual call time changed.',
+			draft.words.rehearsal !== was.words.rehearsal && 'Usual rehearsal changed.'
 		].filter((c): c is string => !!c)
 	);
 
 	const jobChanges = $derived(
-		counted().filter((j) => j.key in was.counts && draft.counts[j.key] !== was.counts[j.key])
+		[...counted(), ...bandJobs].filter(
+			(j) => j.key in was.counts && draft.counts[j.key] !== was.counts[j.key]
+		)
 	);
 	const whenChanged = $derived(draft.time !== was.time || draft.place !== was.place);
 	const asks = $derived(whenChanged || jobChanges.length > 0);
@@ -196,6 +246,9 @@
 					(r) =>
 						jobChanges.some(
 							(j) => openSeatsOf(r, type, j.key).length !== needOn(catalog, type, j.key, r.date)
+						) ||
+						(catalog.bandDated ?? []).some(
+							(x) => x.type === type && x.date === r.date && jobChanges.some((j) => j.key === x.job)
 						) ||
 						(catalog.dated ?? []).some(
 							(x) =>
@@ -225,15 +278,22 @@
 	/** The coming dates with a time, place or number of their own on this service. */
 	const changedDates = $derived(
 		coming.flatMap((r) => {
-			const d = changedOn(catalog, r).find((x) => x.type === type);
-			if (!d) return [];
+			const d = changedOn(catalog, r).find((x) => x.type === type) ?? { own: [], jobs: [] };
+			const band = (catalog.bandDated ?? [])
+				.filter((x) => x.type === type && x.date === r.date)
+				.map(
+					(x) =>
+						`${everyJob.find((j) => j.key === x.job)?.name} ${x.need}, usually ${usualBandNeed(numbers, type, x.job, r.date)}`
+				);
+			if (!d.own.length && !d.jobs.length && !band.length) return [];
 			const words = [
 				...d.own.map((x) =>
 					x.field === 'time' ? `Starts ${timeWords(x.value)}` : `In ${placeWords(x.value)}`
 				),
 				...changedJobs(catalog, type, r).map(
 					(x) => `${catalog.jobs.find((j) => j.key === x.job)?.name} ${x.count}, usually ${x.usual}`
-				)
+				),
+				...band
 			];
 			return [{ date: r.date, words: words.join(' · ') }];
 		})
@@ -338,7 +398,17 @@
 		{#each teams as team (team)}
 			<FieldGroup label={TITLES[team]}>
 				{#if !mine[team]}<p class="quiet">{WHO[team]} leaders change these.</p>{/if}
-				{#each jobsOf(team) as j (j.key)}
+				{#if team === 'worship'}
+					<BandCounts
+						jobs={bandJobs}
+						bind:counts={draft.counts}
+						bind:optional={draft.optional}
+						bind:words={draft.words}
+						{was}
+						mine={mine.worship}
+					/>
+				{/if}
+				{#each team === 'worship' ? [] : jobsOf(team) as j (j.key)}
 					{#if j.dayWide}
 						<p class="line">{j.name}: one for the whole Sunday</p>
 					{:else}
@@ -360,7 +430,7 @@
 						</div>
 					{/if}
 				{:else}
-					<p class="quiet">No jobs yet.</p>
+					{#if team !== 'worship'}<p class="quiet">No jobs yet.</p>{/if}
 				{/each}
 			</FieldGroup>
 		{/each}

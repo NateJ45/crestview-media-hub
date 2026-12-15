@@ -16,6 +16,7 @@ import {
 	setCatalog,
 	typeJobsOn,
 	valueOn,
+	type BandJob,
 	type Catalog,
 	type DateChange,
 	type Job,
@@ -35,7 +36,9 @@ import {
 	type DatedRow,
 	type Reshape
 } from '#lib/date-changes.js';
+import { bandNumbersOf, isPositionKind, usualBandNeed } from '#lib/band.js';
 import { isDay, isRule, ruleHas } from '#lib/repeat-rule.js';
+import { bandSeatHeld, syncBandSeats } from './band-rota.js';
 import { NOT_NEEDED, type Action, type ActionResult } from '#lib/rota-types.js';
 import { parseSlot, slotKeyFor } from '#lib/slots.js';
 
@@ -43,6 +46,7 @@ export const CATALOG_LIMITS = {
 	place: 40,
 	places: 40,
 	job: 24,
+	bandJob: 40,
 	jobs: 30,
 	arrive: 240,
 	services: 6
@@ -71,6 +75,7 @@ export async function readTypeJobs(db: D1Database): Promise<TypeJob[]> {
 		.prepare(
 			`SELECT * FROM type_jobs WHERE type NOT IN
 			   (SELECT key FROM service_types WHERE retired_at IS NOT NULL)
+			   AND job NOT IN (SELECT key FROM jobs WHERE team = 'worship')
 			 ORDER BY type, sort, job`
 		)
 		.all<Row>();
@@ -81,14 +86,32 @@ export async function readTypeJobs(db: D1Database): Promise<TypeJob[]> {
 	}));
 }
 
+/** The band's numbers on each service type, kept apart from the Sunday rota's. */
+async function readBandTypeJobs(db: D1Database) {
+	const { results } = await db
+		.prepare(
+			`SELECT t.* FROM type_jobs t JOIN jobs j ON j.key = t.job AND j.team = 'worship'
+			 WHERE t.type NOT IN (SELECT key FROM service_types WHERE retired_at IS NOT NULL)
+			 ORDER BY t.type, j.sort`
+		)
+		.all<Row>();
+	return results.map((r) => ({
+		type: text(r.type) as ServiceKey,
+		job: text(r.job),
+		need: Number(r.need),
+		optional: Number(r.optional) === 1
+	}));
+}
+
 export async function readCatalog(db: D1Database): Promise<Catalog> {
-	const [places, types, jobs, typeJobs, changes, dated] = await Promise.all([
+	const [places, types, jobs, typeJobs, changes, dated, bandTypeJobs] = await Promise.all([
 		db.prepare(`SELECT * FROM places ORDER BY sort, name`).all<Row>(),
 		db.prepare(`SELECT * FROM service_types ORDER BY sort, key`).all<Row>(),
 		db.prepare(`SELECT * FROM jobs ORDER BY team, sort, name`).all<Row>(),
 		readTypeJobs(db),
 		db.prepare(`SELECT * FROM service_changes ORDER BY type, field, from_date`).all<Row>(),
-		db.prepare(`SELECT * FROM date_changes ORDER BY on_date, type, field`).all<Row>()
+		db.prepare(`SELECT * FROM date_changes ORDER BY on_date, type, field`).all<Row>(),
+		readBandTypeJobs(db)
 	]);
 	return {
 		typeJobs,
@@ -98,12 +121,24 @@ export async function readCatalog(db: D1Database): Promise<Catalog> {
 			from: text(r.from_date),
 			value: text(r.value)
 		})),
-		dated: dated.results.map((r): DateChange => ({
-			date: text(r.on_date),
-			type: text(r.type) as ServiceKey,
-			field: text(r.field) as DateChange['field'],
-			value: text(r.value)
-		})),
+		// Only the band writes a date's own job numbers; a date's own seats say it for the rota.
+		dated: dated.results
+			.filter((r) => !text(r.field).startsWith('job:'))
+			.map((r): DateChange => ({
+				date: text(r.on_date),
+				type: text(r.type) as ServiceKey,
+				field: text(r.field) as DateChange['field'],
+				value: text(r.value)
+			})),
+		bandDated: dated.results
+			.filter((r) => text(r.field).startsWith('job:'))
+			.map((r) => ({
+				date: text(r.on_date),
+				type: text(r.type),
+				job: text(r.field).slice(4),
+				need: Number(r.value)
+			})),
+		bandTypeJobs,
 		places: places.results.map((r): Place => ({
 			id: text(r.id),
 			name: text(r.name),
@@ -121,18 +156,30 @@ export async function readCatalog(db: D1Database): Promise<Catalog> {
 			retired: r.retired_at != null,
 			version: Number(r.version)
 		})),
-		jobs: jobs.results.map((r): Job => ({
-			key: text(r.key),
-			team: text(r.team),
-			name: text(r.name),
-			hue: text(r.hue) as JobHue,
-			icon: text(r.icon) as JobIconName,
-			arriveMinutes: Number(r.arrive_minutes),
-			dayWide: Number(r.day_wide) === 1,
-			retired: r.retired_at != null,
-			retiredOn: churchDay(r.retired_at),
-			version: Number(r.version)
-		}))
+		bandJobs: jobs.results
+			.filter((r) => text(r.team) === 'worship')
+			.map((r): BandJob => ({
+				key: text(r.key),
+				name: text(r.name),
+				part: text(r.part),
+				sort: Number(r.sort),
+				retired: r.retired_at != null,
+				version: Number(r.version)
+			})),
+		jobs: jobs.results
+			.filter((r) => text(r.team) !== 'worship')
+			.map((r): Job => ({
+				key: text(r.key),
+				team: text(r.team),
+				name: text(r.name),
+				hue: text(r.hue) as JobHue,
+				icon: text(r.icon) as JobIconName,
+				arriveMinutes: Number(r.arrive_minutes),
+				dayWide: Number(r.day_wide) === 1,
+				retired: r.retired_at != null,
+				retiredOn: churchDay(r.retired_at),
+				version: Number(r.version)
+			}))
 	};
 }
 
@@ -615,10 +662,24 @@ async function putBack(
 			if (teams.has(cat.jobs.find((j) => j.key === d.job)!.team))
 				seats.add(row.id, reshape(row, t.key, d.job, d.usual));
 	await c.db.batch([
-		c.db.prepare(`DELETE FROM date_changes WHERE on_date = ?1 AND type = ?2`).bind(date, t.key),
+		c.db
+			.prepare(
+				`DELETE FROM date_changes WHERE on_date = ?1 AND type = ?2 AND field IN ('time', 'place')`
+			)
+			.bind(date, t.key),
+		...(teams.has('worship')
+			? [
+					c.db
+						.prepare(
+							`DELETE FROM date_changes WHERE on_date = ?1 AND type = ?2 AND field LIKE 'job:%'`
+						)
+						.bind(date, t.key)
+				]
+			: []),
 		...seats.statements(c),
 		history(c, 'types', t.key, 'put back', null, date)
 	]);
+	if (teams.has('worship')) await syncBandSeats(c.db, { from: date, by: c.by, at: c.at });
 	return ok();
 }
 
@@ -877,6 +938,7 @@ async function setTypeJobs(
 	cat: Catalog,
 	a: Extract<Action, { action: 'setTypeJobs' }>
 ): Promise<ActionResult> {
+	if (a.team === 'worship') return setBandTypeJobs(c, cat, a);
 	const t = cat.types.find((x) => x.key === a.type);
 	if (!t) return gone('That service is not in the hub.');
 	const date = a.scope ? comingSunday(c, a.date) : null;
@@ -954,6 +1016,122 @@ async function setTypeJobs(
 	return ok();
 }
 
+/**
+ * How many of each band seat a service type needs (`special`: special services, which have no
+ * date scope). "This date only" is that date's own numbers; "this and every later one" changes
+ * the type from then. The band desk's seats follow at once, and a held seat is never touched.
+ */
+async function setBandTypeJobs(
+	c: Ctx,
+	cat: Catalog,
+	a: Extract<Action, { action: 'setTypeJobs' }>
+): Promise<ActionResult> {
+	const special = a.type === 'special';
+	const t = cat.types.find((x) => x.key === a.type && !x.retired);
+	if (!special && !t) return gone('That service is not in the hub.');
+	const scope = special ? undefined : a.scope;
+	const date = scope ? comingSunday(c, a.date) : null;
+	if (scope && !date) return invalid(NOT_A_SUNDAY);
+	const shown = scope ? sundayFrom(churchDay(c.at)) : '';
+	const numbers = bandNumbersOf(cat);
+	const usual = (job: string, on: string) => usualBandNeed(numbers, a.type, job, on);
+	const now = (job: string) => cat.bandTypeJobs?.find((x) => x.type === a.type && x.job === job);
+	const changes: { job: string; was: number; is: number }[] = [];
+	for (const [key, need] of Object.entries(a.counts ?? {})) {
+		const j = (cat.bandJobs ?? []).find((x) => x.key === key);
+		if (!j) return gone('That job is not in the list.');
+		if (j.retired) return invalid(`${j.name} is no longer used.`);
+		if (!Number.isInteger(need) || need < 0 || need > TYPE_JOB_MAX)
+			return invalid(`${j.name} needs 0 to ${TYPE_JOB_MAX} people.`);
+		const was = scope ? usual(key, shown) : (now(key)?.need ?? 0);
+		if (a.expected?.[key] !== was) return stale(`${j.name} ${was}`);
+		if (need !== was) changes.push({ job: key, was, is: need });
+	}
+	const optional = Object.entries(a.optional ?? {}).filter(
+		([job, is]) => (now(job)?.optional ?? false) !== is
+	);
+	if (!changes.length && !optional.length) return ok();
+	// A service that had no band at all and now has one is one the band is needed for.
+	const startsBand =
+		!special &&
+		!(cat.bandTypeJobs ?? []).some((x) => x.type === a.type && x.need > 0) &&
+		changes.some((x) => x.is > 0);
+	const upsert = (job: string, need: number, opt: number | null) =>
+		c.db
+			.prepare(
+				`INSERT INTO type_jobs (type, job, need, optional, changed_at, changed_by)
+				 VALUES (?1, ?2, ?3, ifnull(?4, 0), ?5, ?6)
+				 ON CONFLICT (type, job) DO UPDATE SET need = ?3, optional = ifnull(?4, optional),
+				   changed_at = ?5, changed_by = ?6`
+			)
+			.bind(a.type, job, need, opt, c.at, c.by);
+	const stmts: D1PreparedStatement[] = [];
+	for (const { job, was, is } of changes) {
+		const field = `job:${job}`;
+		if (scope === 'date') {
+			// The same as usual is not a change of its own.
+			stmts.push(
+				is === usual(job, date!)
+					? c.db
+							.prepare(`DELETE FROM date_changes WHERE on_date = ?1 AND type = ?2 AND field = ?3`)
+							.bind(date, a.type, field)
+					: c.db
+							.prepare(
+								`INSERT INTO date_changes (on_date, type, field, value, changed_at, changed_by)
+								 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+								 ON CONFLICT (on_date, type, field) DO UPDATE SET value = ?4, changed_at = ?5,
+								   changed_by = ?6`
+							)
+							.bind(date, a.type, field, String(is), c.at, c.by)
+			);
+		} else {
+			if (scope === 'later') {
+				// What was usual before the first change, so earlier dates still know it.
+				stmts.push(
+					c.db
+						.prepare(
+							`INSERT INTO service_changes (type, field, from_date, value, changed_at, changed_by)
+							 VALUES (?1, ?2, '', ?3, ?4, ?5) ON CONFLICT (type, field, from_date) DO NOTHING`
+						)
+						.bind(a.type, field, String(now(job)?.need ?? 0), c.at, c.by),
+					...changeFrom(c, a.type, field, date!, String(is))
+				);
+				if (a.includeChanged)
+					stmts.push(
+						c.db
+							.prepare(`DELETE FROM date_changes WHERE type = ?1 AND field = ?2 AND on_date >= ?3`)
+							.bind(a.type, field, date)
+					);
+			}
+			stmts.push(upsert(job, is, null));
+		}
+		stmts.push(
+			history(
+				c,
+				'types',
+				a.type,
+				field,
+				String(was),
+				scope ? `${is}, ${scope === 'date' ? 'on' : 'from'} ${date}` : String(is)
+			)
+		);
+	}
+	for (const [job, is] of optional) {
+		const changed = changes.find((x) => x.job === job);
+		// A date's own number does not change the type's: keep its usual need beside the tick.
+		const need = changed && scope !== 'date' ? changed.is : (now(job)?.need ?? 0);
+		stmts.push(upsert(job, need, is ? 1 : 0));
+	}
+	await c.db.batch(stmts);
+	await syncBandSeats(c.db, {
+		from: churchDay(c.at),
+		by: c.by,
+		at: c.at,
+		...(startsBand ? { needed: { type: a.type, date: scope === 'date' ? date! : '' } } : {})
+	});
+	return ok();
+}
+
 function jobHistory(c: Ctx, key: string, field: string, was: string | null, is: string) {
 	return c.db
 		.prepare(
@@ -995,11 +1173,88 @@ function jobProblem(cat: Catalog, team: string, j: JobWords, key?: string): stri
 	return null;
 }
 
+/** The message when these cannot be a band job's words (`key`: the job keeping its own name). */
+function bandJobProblem(cat: Catalog, name: string, part: string, key?: string): string | null {
+	// The band's names may hold a slash or brackets ("Piano/Keys").
+	if (
+		name.length < 2 ||
+		name.length > CATALOG_LIMITS.bandJob ||
+		!/^[\p{L}\d '&.,/()+-]+$/u.test(name)
+	)
+		return `A job name is 2 to ${CATALOG_LIMITS.bandJob} letters or numbers.`;
+	const same = (cat.bandJobs ?? []).find(
+		(x) => x.key !== key && x.name.toLowerCase() === name.toLowerCase()
+	);
+	if (same)
+		return same.retired
+			? 'A job no longer used has that name. Bring it back instead.'
+			: 'There is already a job with that name.';
+	return isPositionKind(part) ? null : 'Say whether it leads, sings or plays.';
+}
+
+async function addBandJob(
+	c: Ctx,
+	cat: Catalog,
+	a: Extract<Action, { action: 'addJob' }>
+): Promise<ActionResult> {
+	const name = clean(a.name);
+	const part = a.part ?? 'instrument';
+	const bad = bandJobProblem(cat, name, part);
+	if (bad) return invalid(bad);
+	if ((cat.bandJobs ?? []).length >= CATALOG_LIMITS.jobs) return invalid('That is a lot of jobs.');
+	const key = crypto.randomUUID();
+	await c.db.batch([
+		c.db
+			.prepare(
+				`INSERT INTO jobs (key, team, name, sort, hue, icon, arrive_minutes, part, changed_at,
+				   changed_by)
+				 VALUES (?1, 'worship', ?2,
+				   (SELECT ifnull(max(sort), 0) + 10 FROM jobs WHERE team = 'worship'),
+				   '', 'music', 0, ?3, ?4, ?5)`
+			)
+			.bind(key, name, part, c.at, c.by),
+		jobHistory(c, key, 'added', null, name)
+	]);
+	return ok();
+}
+
+async function setBandJob(
+	c: Ctx,
+	cat: Catalog,
+	a: Extract<Action, { action: 'setJob' }>
+): Promise<ActionResult> {
+	const j = (cat.bandJobs ?? []).find((x) => x.key === a.key);
+	if (!j) return gone('That job is not in the list.');
+	if (a.version !== j.version) return stale(j.name);
+	const name = clean(a.name);
+	const part = a.part ?? j.part;
+	const bad = bandJobProblem(cat, name, part, j.key);
+	if (bad) return invalid(bad);
+	const changes = (
+		[
+			['name', j.name, name],
+			['part', j.part, part]
+		] as const
+	).filter(([, was, is]) => was !== is);
+	if (!changes.length) return ok();
+	const res = await c.db
+		.prepare(
+			`UPDATE jobs SET name = ?1, part = ?2, version = version + 1, changed_at = ?3,
+			   changed_by = ?4 WHERE key = ?5 AND version = ?6`
+		)
+		.bind(name, part, c.at, c.by, j.key, j.version)
+		.run();
+	if (!res.meta.changes) return stale(j.name);
+	await c.db.batch(changes.map(([f, was, is]) => jobHistory(c, j.key, f, was, is)));
+	return ok();
+}
+
 async function addJob(
 	c: Ctx,
 	cat: Catalog,
 	a: Extract<Action, { action: 'addJob' }>
 ): Promise<ActionResult> {
+	if (a.team === 'worship') return addBandJob(c, cat, a);
 	const hues = TEAM_HUES[a.team];
 	if (!hues) return invalid('That team has no job list.');
 	const words: JobWords = {
@@ -1042,6 +1297,7 @@ async function setJob(
 	cat: Catalog,
 	a: Extract<Action, { action: 'setJob' }>
 ): Promise<ActionResult> {
+	if (a.team === 'worship') return setBandJob(c, cat, a);
 	const j = cat.jobs.find((x) => x.key === a.key);
 	if (!j || j.team !== a.team) return gone('That job is not in the list.');
 	if (a.version !== j.version) return stale(j.name);
@@ -1107,7 +1363,8 @@ async function moveJob(
 	key: string,
 	dir: -1 | 1
 ): Promise<ActionResult> {
-	const mine = cat.jobs.filter((x) => x.team === team);
+	const mine: { key: string; retired: boolean }[] =
+		team === 'worship' ? (cat.bandJobs ?? []) : cat.jobs.filter((x) => x.team === team);
 	const inUse = mine.filter((x) => !x.retired);
 	const i = inUse.findIndex((x) => x.key === key);
 	const j = i + dir;
@@ -1117,7 +1374,9 @@ async function moveJob(
 	const order = [...inUse, ...mine.filter((x) => x.retired)];
 	await c.db.batch([
 		...order.map((x, sort) =>
-			c.db.prepare(`UPDATE jobs SET sort = ?1 WHERE key = ?2`).bind(sort, x.key)
+			c.db
+				.prepare(`UPDATE jobs SET sort = ?1 WHERE key = ?2`)
+				.bind(team === 'worship' ? (sort + 1) * 10 : sort, x.key)
 		),
 		jobHistory(c, key, 'moved', String(i + 1), String(j + 1))
 	]);
@@ -1131,10 +1390,16 @@ async function retireJob(
 	key: string,
 	retired: boolean
 ): Promise<ActionResult> {
-	const j = cat.jobs.find((x) => x.key === key);
-	if (!j || j.team !== team) return gone('That job is not in the list.');
+	const j =
+		team === 'worship'
+			? (cat.bandJobs ?? []).find((x) => x.key === key)
+			: cat.jobs.find((x) => x.key === key && x.team === team);
+	if (!j) return gone('That job is not in the list.');
 	if (j.retired === retired) return ok();
-	// Nothing on the rota is touched: a retired job's seats are hidden on every date after today
+	// A band seat is not hidden like a Sunday one: clear the coming ones first.
+	if (retired && team === 'worship' && (await bandSeatHeld(c.db, key, churchDay(c.at))))
+		return invalid('Someone holds that seat on a coming service. Clear those seats first.');
+	// Nothing on the Sunday rota is touched: a retired job's seats are hidden on every date after today
 	// when the mirror is built (`hideRetiredSeats`), so "Bring back" puts every one of them back.
 	await c.db.batch([
 		c.db

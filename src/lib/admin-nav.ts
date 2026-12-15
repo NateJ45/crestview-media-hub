@@ -363,14 +363,6 @@ export const adminPages: AdminPage[] = [
 		lede: 'Who is on the band, what each person plays or sings, and adding or taking someone off.'
 	},
 	{
-		href: '/admin/worship/band/setup',
-		cap: 'band.manage',
-		icon: 'list',
-		label: 'Setup',
-		title: 'Band setup',
-		lede: 'The positions, the usual band for each kind of service, and the usual call time.'
-	},
-	{
 		href: '/admin/worship/band/choir',
 		cap: 'choir.manage',
 		icon: 'team',
@@ -1093,17 +1085,10 @@ const GROUPS: GroupDef[] = [
 		icon: 'music',
 		section: 'run',
 		space: 'worship',
-		// Two places (docs/LEADER-PAGES-PLAN.md step 4): the band rota (its Sundays and setup) and the
+		// Two places (docs/LEADER-PAGES-PLAN.md step 4): the band rota and the
 		// band's people (players and singers, the choir list, sign-ups from the Try a Sunday form).
 		tabs: [
-			{
-				href: '/admin/worship/band',
-				label: 'Band rota',
-				children: [
-					{ href: '/admin/worship/band', label: 'Schedule' },
-					{ href: '/admin/worship/band/setup', label: 'Setup' }
-				]
-			},
+			{ href: '/admin/worship/band', label: 'Band rota' },
 			{
 				href: '/admin/worship/band/people',
 				label: 'Band people',

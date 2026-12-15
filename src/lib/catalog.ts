@@ -128,6 +128,20 @@ export const DEFAULT_JOBS: readonly Job[] = [
 ];
 
 /**
+ * A Worship team job: a seat in the band (step 9). Its key is the band position's id, so seats,
+ * skills and history point at it. It has no colour, arrival time or place on the Sunday rota.
+ */
+export interface BandJob {
+	key: string;
+	name: string;
+	/** What the band needs to know about it: `lead`, `voice` or `instrument`. */
+	part: string;
+	sort: number;
+	retired: boolean;
+	version: number;
+}
+
+/**
  * Each first job's colour stem: its tone in screens (`--cam`, `job-cam`, `static/email/job-cam.png`).
  * The stem stays the job's identity; a leader's colour choice points the stem's tokens at another
  * palette colour (`jobColourCss`) and its icon comes from the job record (`stemIcon`).
@@ -244,8 +258,17 @@ export interface Catalog {
 	/** In the leaders' order, retired ones included (old rows still name them). */
 	places: Place[];
 	types: ServiceType[];
-	/** Every team's jobs in their leaders' order, retired ones included. */
+	/** The AV and Creative jobs in their leaders' order, retired ones included. */
 	jobs: Job[];
+	/**
+	 * The Worship team's jobs (the band's seats), kept apart so nothing that fills the Sunday rota
+	 * from `jobs` can ever open a seat for one.
+	 */
+	bandJobs?: BandJob[];
+	/** What each service type needs of the band (`special`: special services). */
+	bandTypeJobs?: (TypeJob & { optional: boolean })[];
+	/** A date's own band numbers. */
+	bandDated?: { date: string; type: string; job: string; need: number }[];
 	/** What each service type needs, as it stands after every change. */
 	typeJobs: TypeJob[];
 	/** Changes that start on a date, and the dates with a time or place of their own. */

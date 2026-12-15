@@ -399,6 +399,8 @@ export type Action =
 			team: string;
 			counts: Record<string, number>;
 			expected: Record<string, number>;
+			/** The band only: whether each seat is nice to have. */
+			optional?: Record<string, boolean>;
 			/** Also change dates on the rota: this one, or this and every later one. */
 			scope?: 'date' | 'later';
 			date?: string;
@@ -410,6 +412,8 @@ export type Action =
 			by: string;
 			team: string;
 			name: string;
+			/** A band job only: `lead`, `voice` or `instrument`. */
+			part?: string;
 			hue?: string;
 			icon?: string;
 			arriveMinutes?: number;
@@ -423,6 +427,7 @@ export type Action =
 			key: string;
 			version: number;
 			name: string;
+			part?: string;
 			hue?: string;
 			icon?: string;
 			arriveMinutes?: number;
