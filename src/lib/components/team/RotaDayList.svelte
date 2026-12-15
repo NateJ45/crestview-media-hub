@@ -562,6 +562,9 @@
 		margin: calc(var(--s-1) * -1);
 		scrollbar-width: none;
 		overscroll-behavior-x: contain;
+		/* Sideways scroll stays inside the strip; chips settle on an edge, never half a gap. */
+		scroll-snap-type: x proximity;
+		scroll-padding-inline: var(--s-2);
 	}
 	.strip::-webkit-scrollbar {
 		display: none;
@@ -571,7 +574,10 @@
 		display: grid;
 		grid-template-rows: auto auto auto auto;
 		justify-items: center;
-		min-width: 3.25rem;
+		align-content: end;
+		scroll-snap-align: start;
+		/* One width for every chip, so "Special" or "You" never makes a neighbour wider. */
+		width: 4.25rem; /* raw-ok: a fixed chip width keeps the strip even */
 		padding: var(--s-1) var(--s-2) var(--s-1h);
 		border-radius: var(--r-sm);
 		background: var(--sf);
@@ -603,6 +609,10 @@
 		font-weight: var(--w-bold);
 	}
 	.tag {
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		color: var(--acc);
 	}
 	.sd.on {
