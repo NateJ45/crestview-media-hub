@@ -253,6 +253,10 @@ open place in three taps from the alert.
   today's pages hold (checklist, brief, recap links and the rest) and give each a place on the
   new page.
 
+**Team is the fourth menu place, not Browse: yes** (Nathan, 2026-12-14, decision 1 below). The
+menu is Home, Schedule, Team and Learn. Team is a page of plain rows that each show their state,
+and search holds the full list of pages.
+
 ## Decisions for Nathan
 
 1. **Team as the fourth place**, with search holding the full list, and no Browse page?
