@@ -129,7 +129,17 @@ for (const view of views) {
 				size.nodes = await page.evaluate(async (nodes) => {
 					const still = [];
 					for (const node of nodes) {
-						const el = node.target.length === 1 ? document.querySelector(node.target[0]) : null;
+						let el = node.target.length === 1 ? document.querySelector(node.target[0]) : null;
+						// axe can give ":root" for a target it could not name (seen for a leader's "Fill"
+						// button at Large text): find the element by its own markup instead, so it is
+						// still scrolled clear of the sticky bar and checked where a person would see it.
+						if (el === document.documentElement && node.html) {
+							const tag = /^<([a-z0-9-]+)/i.exec(node.html)?.[1];
+							el =
+								(tag &&
+									[...document.querySelectorAll(tag)].find((e) => e.outerHTML === node.html)) ||
+								null;
+						}
 						if (!el || !/obscured/.test(node.failureSummary ?? '')) {
 							still.push(node);
 							continue;
