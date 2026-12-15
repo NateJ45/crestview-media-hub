@@ -2,7 +2,7 @@
 	// A month with the person's dates marked: filled = on, ring = waiting for an answer, struck
 	// through = away (a mark is never colour alone: the legend names all three and each day's label
 	// says it). Desktop only (from 1024px); a phone has the same dates as rows. The arrows move a
-	// month at a time, over the weeks the page has loaded. From 1440px two months sit side by side
+	// month at a time, over the weeks the page has loaded. From 1600px two months sit side by side
 	// (the second hidden below that), and a day the person is on or must answer links to its service
 	// page.
 	import Icon from '#lib/components/Icon.svelte';
@@ -109,7 +109,8 @@
 	.key {
 		grid-column: 1 / -1;
 	}
-	@media (min-width: 1440px) {
+	/* prettier-ignore */
+	@media (min-width: 1600px) { /* raw-ok: first width where two months and the lead fit beside the list; above the 1280 step */
 		.months {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}

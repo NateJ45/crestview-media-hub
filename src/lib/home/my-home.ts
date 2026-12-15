@@ -266,9 +266,18 @@ export function comingUp(i: HomeIn): ComingRow[] {
 	const at = (date: string, handed: boolean) => {
 		const k = `${date}|${handed ? 1 : 0}`;
 		let r = rows.get(k);
-		if (!r) rows.set(
+		if (!r)
+			rows.set(
 				k,
-				(r = { titles: [], subs: [], states: [], back: null, arrive: null, others: [], cardId: null })
+				(r = {
+					titles: [],
+					subs: [],
+					states: [],
+					back: null,
+					arrive: null,
+					others: [],
+					cardId: null
+				})
 			);
 		return r;
 	};

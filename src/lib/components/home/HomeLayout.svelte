@@ -23,7 +23,8 @@
 		hasCards,
 		calm = '',
 		hasMid,
-		hasLead = false
+		hasLead = false,
+		many = false
 	}: {
 		header: Snippet;
 		answers: Snippet;
@@ -40,6 +41,8 @@
 		hasMid: boolean;
 		/** A lead card for the next date. */
 		hasLead?: boolean;
+		/** Three or more answers waiting: on a very wide screen they take two columns of their own. */
+		many?: boolean;
 	} = $props();
 
 	// Two columns on the left only when two of the three groups are there; one group takes the width.
@@ -50,7 +53,7 @@
 	{@render header()}
 
 	<div class="grid">
-		<div class="main" class:split class:has-cards={hasCards} class:has-lead={hasLead}>
+		<div class="main" class:split class:has-cards={hasCards} class:has-lead={hasLead} class:many>
 			{#if hasCards}
 				<div class="answers" data-tour="home-answers">{@render answers()}</div>
 			{/if}
@@ -95,12 +98,15 @@
 	}
 	.main,
 	.mid,
-	.answers,
-	.lead,
 	.side {
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-6);
+		min-width: 0;
+		align-items: stretch;
+	}
+	.answers,
+	.lead {
 		min-width: 0;
 	}
 	.calm {
@@ -148,7 +154,10 @@
 	}
 	@media (min-width: 1024px) {
 		.grid {
-			grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem); /* raw-ok: the month column grows with the window */
+			grid-template-columns: minmax(0, 1fr) minmax(
+					18rem,
+					26rem
+				); /* raw-ok: the month column grows with the window */
 		}
 		.wide-only {
 			display: block;
@@ -190,15 +199,46 @@
 		}
 		.main:not(.split) .mid {
 			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); /* raw-ok: columns share the width */
+			grid-template-columns: repeat(
+				auto-fit,
+				minmax(18rem, 1fr)
+			); /* raw-ok: columns share the width */
 			align-items: start;
 			gap: var(--gutter);
 		}
 	}
-	/* Wide: the month gets two months' worth of room, in proportion to the left. */
-	@media (min-width: 1440px) {
+	/* Wide: the month gets two months' worth of room, in proportion to the left, and a long run of
+	   answers lies two across above the lead and the list instead of one tall column. */
+	/* prettier-ignore */
+	@media (min-width: 1600px) { /* raw-ok: first width where two months and the lead fit beside the list; above the 1280 step */
 		.grid {
 			grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		}
+		.main.split.many .answers {
+			grid-column: 1 / -1;
+			grid-row: 1;
+		}
+		.main.split.many .answers :global(.cards) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.main.split.many .answers :global(.card:last-child:nth-child(odd)) {
+			grid-column: 1 / -1;
+		}
+		.main.split.many.has-lead .lead {
+			grid-column: 1;
+			grid-row: 2;
+		}
+		.main.split.many .mid {
+			grid-column: 2;
+			grid-row: 2;
+		}
+		.main.split.many:not(.has-lead) .mid {
+			grid-column: 1 / -1;
+			grid-row: 2;
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--gutter);
+			align-items: start;
 		}
 	}
 </style>

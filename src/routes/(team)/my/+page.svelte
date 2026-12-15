@@ -2,9 +2,10 @@
 	// Home (calmer hub step 2, docs/CALMER-HUB-TAKE.md): one calm page for a person across all their
 	// teams, in this order: Needs your answer (a card per date, whichever team asked), Coming up (the
 	// dates they are on), Open to take (only when trained for some), then one quiet row each for away
-	// dates and for anything new. From 1024px two columns, the answers and coming up on the left and a
-	// month with their dates on the right; from 1280px the left splits again (answers, then coming up
-	// and open places). Everything that used to sit here lives on its own page (docs/REFERENCE.md
+	// dates and for anything new. The next date they are on is lifted out as a lead card ("Next on").
+	// From 1024px two tracks, the page and a month with their dates; from 1280px the page splits into
+	// equal columns (answers; the lead card, then coming up and open places); from 1600px two months.
+	// Everything that used to sit here lives on its own page (docs/REFERENCE.md
 	// "Home"): the next-Sunday ticket and the day's tools on This Sunday, learning in the Academy,
 	// news and the rest in For you, help on /my/help. The logic is `src/lib/home/my-home.ts`.
 	import { invalidate } from '$app/navigation';
@@ -89,6 +90,7 @@
 		: ''}
 	{hasMid}
 	hasLead={!!leadRow}
+	many={cards.length >= 3}
 	quiet={[
 		...(data.awayItems.length ? [{ title: 'Away', meta: awayWords, href: AWAY }] : []),
 		...(data.fresh
