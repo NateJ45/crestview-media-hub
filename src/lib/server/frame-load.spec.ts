@@ -31,7 +31,7 @@ const admin = await import('../../routes/(admin)/+layout.server.js');
 
 /** Awaited round trips at most, for a leader with everything on (the brief's target was 40). */
 const BUDGET = 40;
-const STREAMED = ['rail', 'forYou', 'faces', 'newThanks', 'sideCard'];
+const STREAMED = ['rail', 'forYou', 'faces', 'sideCard'];
 
 const person = (roles: AnyRole[]): App.Locals =>
 	({

@@ -1,4 +1,4 @@
-// Tours and tips are plain data (docs/REFERENCE.md "Tours and tips", DESIGN.md "How to add a tour").
+// Tours are plain data (docs/REFERENCE.md "Tours and tips", DESIGN.md "How to add a tour").
 // Nothing here touches the DOM: the engine is components/tours/TourHost.svelte.
 import type { Capability } from '#lib/capabilities.js';
 
@@ -25,7 +25,7 @@ export interface TourStep extends StepWords {
 
 export interface Tour {
 	id: string;
-	/** Raise it when the page changes enough to say "What's new here". */
+	/** Raise it when the page changes enough to count the tour afresh. */
 	version: number;
 	kind: 'welcome' | 'page';
 	/** The name in "Tours and help". */
@@ -41,22 +41,6 @@ export interface Tour {
 	steps: TourStep[];
 }
 
-export interface Tip {
-	id: string;
-	version: number;
-	cap: Capability;
-	target: string;
-	title: string;
-	body: string;
-	place?: Place;
-	/** Where it may show; empty means any signed-in page. */
-	routes?: string[];
-	/** 'wide': from 1024px with a mouse. 'narrow': below 1024px. */
-	width?: 'wide' | 'narrow';
-	/** Only when the target scrolls sideways (a chip row with more to the right). */
-	overflowing?: boolean;
-}
-
 export type Outcome = 'shown' | 'finished' | 'skipped' | 'dismissed';
 
 export interface Seen {
@@ -64,10 +48,12 @@ export interface Seen {
 	outcomes: Outcome[];
 }
 
-/** One person's tour state, as the layouts send it. Keys are "tour:<id>" and "tip:<id>". */
+/** One person's tour state, as the layouts send it. Keys are "tour:<id>" and "week:<id>". */
 export interface TourState {
 	off: boolean;
 	seen: Record<string, Seen>;
+	/** A brand-new account with no tour recorded: the welcome tour may start by itself. */
+	fresh?: boolean;
 	/** A service is being called: nothing appears unasked. */
 	live: boolean;
 }

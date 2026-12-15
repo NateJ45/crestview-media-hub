@@ -12,10 +12,6 @@
 <Seo title="Practice" noindex />
 
 <div class="page-wrap page-col fill">
-	<AcademyHeader
-		title="Practice"
-		lede="Short warm-ups, whenever you like. Only you see your scores."
-		deep
-	/>
+	<AcademyHeader title="Practice" deep />
 	<PracticeHub results={data.results} />
 </div>

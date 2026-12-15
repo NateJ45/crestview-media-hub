@@ -14,6 +14,8 @@ export interface AdminPage {
 	label: string;
 	title: string;
 	lede: string;
+	/** The one sentence drawn under the title: something a person must know to use the page. */
+	note?: string;
 	/** Icon beside the label in the sub-navigation. */
 	icon: AdminIcon;
 	/** Who may open it (CAPABILITIES in #lib/capabilities.ts). */
@@ -104,7 +106,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'calendar',
 		label: 'Church overview',
 		title: 'Church overview',
-		lede: 'This Sunday, the jobs still open and how the team is doing. Nothing here can be changed.'
+		lede: 'This Sunday, the jobs still open and how the team is doing. Nothing here can be changed.',
+		note: 'Nothing here can be changed.'
 	},
 	{
 		href: '/admin/schedule',
@@ -113,7 +116,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'calendar',
 		label: 'Schedule',
 		title: 'Schedule',
-		lede: 'Pick a name for any job and press Save. It goes straight into the rota.'
+		lede: 'Pick a name for any job and press Save. It goes straight into the rota.',
+		note: 'Save goes straight into the rota.'
 	},
 	{
 		// One board for both desks (2026-12-11): the workspace picks whose cards it shows.
@@ -123,7 +127,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'mail',
 		label: 'Enquiries',
 		title: 'Enquiries',
-		lede: 'People who asked to try a Sunday. Move a card as things go; nobody is emailed.'
+		lede: 'People who asked to try a Sunday. Move a card as things go; nobody is emailed.',
+		note: 'Moving a card emails nobody.'
 	},
 	{
 		href: '/admin/training',
@@ -387,7 +392,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'slides',
 		label: 'Pictures',
 		title: 'Pictures',
-		lede: 'Every photo the public pages can use. A photo needs its release on file before a page can show it.'
+		lede: 'Every photo the public pages can use. A photo needs its release on file before a page can show it.',
+		note: 'A photo needs its release on file before a public page can show it.'
 	},
 	{
 		href: '/admin/pages',
@@ -395,7 +401,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'book',
 		label: 'Public pages',
 		title: 'Public pages',
-		lede: 'The pages everyone sees, from Home to Try a Sunday. Visitors see the published copy.'
+		lede: 'The pages everyone sees, from Home to Try a Sunday. Visitors see the published copy.',
+		note: 'Visitors see the published copy.'
 	},
 	// Content (docs/CONTENT-PLAN.md): the one list of everything editable, and the hub settings.
 	{
@@ -428,7 +435,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'list',
 		label: 'Daily verse',
 		title: 'Daily verse',
-		lede: 'Verses about serving, one a day, in this order. Not on any screen at the moment.'
+		lede: 'Verses about serving, one a day, in this order. Not on any screen at the moment.',
+		note: 'Not on any screen at the moment.'
 	},
 	{
 		href: '/admin/content/field-cards',
@@ -484,7 +492,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'list',
 		label: 'Clip approvals',
 		title: "Clips waiting for the preacher's OK",
-		lede: "Sermon clips the Creative team marked. A clip needs the preacher's OK before its post can be ready."
+		lede: "Sermon clips the Creative team marked. A clip needs the preacher's OK before its post can be ready.",
+		note: "A clip needs the preacher's OK before its post can be ready."
 	},
 	{
 		href: '/admin/content/settings',
@@ -501,7 +510,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'list',
 		label: 'Usual order',
 		title: 'The usual order of service',
-		lede: "How each service usually goes, with what each booth job does at each point. This week's order of worship replaces it when it comes in."
+		lede: "How each service usually goes, with what each booth job does at each point. This week's order of worship replaces it when it comes in.",
+		note: "This week's order of worship replaces it when it comes in."
 	},
 	{
 		href: '/admin/content/jobs',
@@ -526,7 +536,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'list',
 		label: 'Leaders note',
 		title: 'A note from the leaders',
-		lede: "One short note that shows on everyone's home. It opens once for each person, then folds to one line."
+		lede: "One short note that shows on everyone's home. It opens once for each person, then folds to one line.",
+		note: "It shows on everyone's home, open once for each person."
 	},
 	{
 		href: '/admin/content/invites',

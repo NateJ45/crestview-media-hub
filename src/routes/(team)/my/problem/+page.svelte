@@ -62,11 +62,7 @@
 
 <div class="page-wrap page-col">
 	<div class="head-col by-form-aside" style:--head-m="40rem">
-		<PageHeader
-			title="Report a problem"
-			lede="Something went wrong on a Sunday? Tell the leaders. It helps us fix it."
-			back={{ href: '/my/help', label: "Something's wrong" }}
-		/>
+		<PageHeader title="Report a problem" back={{ href: '/my/help', label: "Something's wrong" }} />
 	</div>
 	<div class="split-wrap">
 		<div class="split form-aside">

@@ -1,8 +1,8 @@
-// Tour and tip progress per person in D1 (tour_marks, migration 0075), never in the browser.
+// Tour progress per person in D1 (tour_marks, migration 0075), never in the browser.
 // Only ever added to. The person is always the signed-in viewer's key. Coordinators get counts
 // only, never who.
 import { WEEK_ITEMS } from '#lib/coordinator-week.js';
-import { tours, tips, tipKey, tourKey, versionOf } from '#lib/tours/registry.js';
+import { tours, tourKey, versionOf } from '#lib/tours/registry.js';
 import type { Outcome, Seen, TourState } from '#lib/tours/types.js';
 
 export const OUTCOMES: readonly Outcome[] = ['shown', 'finished', 'skipped', 'dismissed'];
@@ -46,16 +46,41 @@ export async function tourStateFor(
 	return { off, seen, live: !!run };
 }
 
-/** What a layout sends. If the table cannot be read, nothing is offered at all. */
-export async function loadTourState(db: D1Database, person: string): Promise<TourState> {
-	if (!person) return { off: true, seen: {}, live: false };
-	return tourStateFor(db, person).catch((e) => {
-		console.error('[tours] load failed', (e as Error).message);
-		return { off: true, seen: {}, live: false };
-	});
+/** How long an account counts as brand new, for the one welcome tour. */
+export const NEW_ACCOUNT_MS = 24 * 60 * 60 * 1000;
+
+/** Was this account made within the last day? An unreadable time counts as not new. */
+export function newAccount(createdAt: unknown, now = new Date()): boolean {
+	const at = typeof createdAt === 'number' ? createdAt : Date.parse(String(createdAt));
+	return Number.isFinite(at) && now.getTime() - at < NEW_ACCOUNT_MS;
 }
 
-/** Record what happened to a tour or tip. False when it is not on the list. Repeats are no-ops. */
+/**
+ * What a layout sends. If the table cannot be read, nothing is offered at all. `userId` lets a
+ * person with no tour recorded be told apart as brand new: the account is read only then.
+ */
+export async function loadTourState(
+	db: D1Database,
+	person: string,
+	userId?: string,
+	now = new Date()
+): Promise<TourState> {
+	if (!person) return { off: true, seen: {}, live: false };
+	try {
+		const state = await tourStateFor(db, person, now);
+		if (!userId || state.off || Object.keys(state.seen).length) return state;
+		const row = await db
+			.prepare(`SELECT createdAt FROM "user" WHERE id = ?`)
+			.bind(userId)
+			.first<{ createdAt: unknown }>();
+		return { ...state, fresh: newAccount(row?.createdAt, now) };
+	} catch (e) {
+		console.error('[tours] load failed', (e as Error).message);
+		return { off: true, seen: {}, live: false };
+	}
+}
+
+/** Record what happened to a tour. False when it is not on the list. Repeats are no-ops. */
 export async function markTour(
 	db: D1Database,
 	person: string,
@@ -77,7 +102,7 @@ export async function markTour(
 	return true;
 }
 
-/** "Turn off tips and tours", and back on. A new row each change; the newest counts. */
+/** "Turn off tours", and back on. A new row each change; the newest counts. */
 export async function setToursOff(
 	db: D1Database,
 	person: string,
@@ -104,7 +129,7 @@ export async function setToursOff(
 export interface TourCount {
 	item: string;
 	name: string;
-	kind: 'tour' | 'tip' | 'week';
+	kind: 'tour' | 'week';
 	finished: number;
 	skipped: number;
 	notNow: number;
@@ -153,7 +178,6 @@ export async function tourCounts(db: D1Database): Promise<TourCounts> {
 	return {
 		items: [
 			...tours.map((t) => row(tourKey(t.id), t.name, 'tour')),
-			...tips.map((t) => row(tipKey(t.id), t.title, 'tip')),
 			// Coordinator's first week: done per item, and how many put the card away.
 			...WEEK_ITEMS.map((i) => row(`week:${i.id}`, i.title, 'week')),
 			row('week:card', 'The card itself', 'week')

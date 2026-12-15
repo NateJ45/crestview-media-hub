@@ -1,5 +1,5 @@
 <script lang="ts">
-	// "Turn off tips and tours": one switch, in Settings and in "Tours and help".
+	// "Turn off tours": one switch, in Settings and in "Tours and help".
 	import { page } from '$app/state';
 	import Icon from '../Icon.svelte';
 	import { tourStore } from '#lib/tours/store.svelte.js';
@@ -16,7 +16,7 @@
 	onclick={() => tourStore.setOff(!off)}
 >
 	<span class="words">
-		<span class="name">Turn off tips and tours</span>
+		<span class="name">Turn off tours</span>
 		<span class="note">
 			{off ? 'Nothing pops up. You can still replay a tour.' : 'Small prompts can show.'}
 		</span>

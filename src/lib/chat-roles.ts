@@ -1,5 +1,5 @@
 // Roles, levels and badges on people in chat (docs/CHAT-NEXT-PLAN.md 1c, docs/REFERENCE.md "Team
-// chat"). Pure: the server (chat-people.ts, chat-game.ts) gathers the facts from the team directory,
+// chat"). Pure: the server (chat-people.ts) gathers the facts from the team directory,
 // the Training tab and the Academy, and these functions turn them into chips and a name colour.
 // Read live, never copied. Never red or green (those are status only), always beside a word.
 import { JOB_ICONS, type DirectoryJob } from './profiles.js';
@@ -97,15 +97,3 @@ export function isNewcomer(firstSeen: string | null | undefined, now: Date): boo
 	const t = Date.parse(firstSeen);
 	return Number.isFinite(t) && now.getTime() - t < NEW_DAYS * 86_400_000 && t <= now.getTime();
 }
-
-/** A person's Academy numbers as a profile shows them, from the Academy's own derivations. */
-export interface GameCard {
-	level: number;
-	title: string;
-	xp: number;
-	/** Earned badges, newest celebrated first. Never a "not yet" badge on someone else. */
-	badges: { id: string; name: string; tier: string }[];
-}
-
-/** The member card shows at most this many badges; the profile card shows them all. */
-export const MEMBER_BADGES = 3;

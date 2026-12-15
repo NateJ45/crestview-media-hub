@@ -513,7 +513,6 @@
 			{/if}
 		</div>
 	</header>
-	<TourSlot part="card" />
 
 	<EditorFrame
 		wide={mode !== 'rich'}

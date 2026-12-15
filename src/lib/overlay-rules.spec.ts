@@ -29,21 +29,19 @@ describe('one overlay at a time', () => {
 		}
 	});
 
-	it('lets a moment wait for a tour, an invitation and a toast', () => {
+	it('lets a moment wait for a tour and a toast', () => {
 		expect(pickVisible(every('moment', 'tour'))).toBe('tour');
-		expect(pickVisible(every('moment', 'invite'))).toBe('invite');
 		expect(pickVisible(every('moment', 'toast'))).toBe('toast');
 		expect(pickVisible(every('moment'))).toBe('moment');
 	});
 
 	it('makes everything wait behind a context menu the person just opened', () => {
-		expect(pickVisible(every('menu', 'toast', 'tour', 'invite', 'moment'))).toBe('menu');
+		expect(pickVisible(every('menu', 'toast', 'tour', 'moment'))).toBe('menu');
 		expect(pickVisible(every('menu', 'moment'))).toBe('menu');
 	});
 
-	it('puts a toast over a tour step, and a tour over an invitation', () => {
+	it('puts a toast over a tour step', () => {
 		expect(pickVisible(every('toast', 'tour'))).toBe('toast');
-		expect(pickVisible(every('tour', 'invite'))).toBe('tour');
 	});
 });
 

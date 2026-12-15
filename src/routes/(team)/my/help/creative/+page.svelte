@@ -17,7 +17,7 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Something's wrong?"
-		lede={`Cameras and kit. If it can't wait, tell ${leads.length ? leads.join(' or ') : 'a leader'}.`}
+		lede={`If it can't wait, tell ${leads.length ? leads.join(' or ') : 'a leader'}.`}
 	/>
 	<Card title="Kit bag" pad="flush">
 		<ul class="ui-list">

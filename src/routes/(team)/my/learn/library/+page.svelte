@@ -116,7 +116,7 @@
 <Seo title="Library" noindex />
 
 <div class="page-wrap page-col">
-	<AcademyHeader current="/my/learn/library" lede="Courses, guides, practice and Churchfront." />
+	<AcademyHeader current="/my/learn/library" />
 
 	{#snippet kindRow()}
 		<ChipRow label="Kind">

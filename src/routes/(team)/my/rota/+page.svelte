@@ -129,11 +129,7 @@
 		title="Full rota"
 		lede={editing
 			? 'Open a Sunday to change it. Every save goes straight into the rota, with Undo.'
-			: past
-				? 'Who was on over the past year, newest first. Open a day for its order of service.'
-				: canEdit
-					? 'Who is on every Sunday from now on. Press Edit to change it.'
-					: 'Who is on every Sunday from now on. Read only: a leader changes it.'}
+			: undefined}
 	>
 		{#snippet tabs()}
 			<div class="below-wide" class:gone={editing}>

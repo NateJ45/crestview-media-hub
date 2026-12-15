@@ -228,10 +228,7 @@
 			<input type="hidden" name="body" value={body} />
 			<input type="hidden" name="publish" value={goLive ? '1' : '0'} />
 
-			<FormLayout
-				wide
-				lede="Write it the way you would say it at the Sunday huddle. Keep it short; add a picture or a link if it helps."
-			>
+			<FormLayout wide>
 				<Field
 					label="Title"
 					id="news-title"

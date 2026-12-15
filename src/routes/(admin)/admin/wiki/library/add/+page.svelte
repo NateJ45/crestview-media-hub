@@ -12,7 +12,6 @@
 
 <AdminHeader
 	title="Add to the library"
-	lede="Photograph a page or choose a file, say what it is, and save. Then the next one."
 	back={{ href: '/admin/wiki/library', label: 'All documents' }}
 />
 

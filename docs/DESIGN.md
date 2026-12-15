@@ -239,7 +239,7 @@ components takes a name, in this order (each above the one before):
 | `--z-dock`    | 40    | docks and floating buttons over the frame: live dock, reading track, the public Dock |
 | `--z-top`     | 50    | the public page's fixed corners (`TopLine`) and the preview bar                      |
 | `--z-popover` | 60    | a floating menu that is not in the browser's top layer                               |
-| `--z-overlay` | 70    | moments, tip pointers, pull to refresh                                               |
+| `--z-overlay` | 70    | moments, pull to refresh                                                             |
 | `--z-skip`    | 80    | the skip link                                                                        |
 | `--z-toast`   | 90    | toasts and the update notice                                                         |
 | `--z-tour`    | 100   | the tour spotlight and the navigation progress bar                                   |
@@ -621,9 +621,8 @@ screen that uses it follows:
   stay for screen readers); the Academy bar reads "Lessons done, 1 of 2".
 - **Things that support the hero sit on the page.** This Sunday's run of service has no card of its
   own; the schedule strip keeps its heading full width and scrolls only its tiles on a phone.
-- **Nothing above the hero on a phone.** The "New here?" strip (`TourSlot part="strip"`) is one
-  compact line under 640px: no tint or edge, "New here?" with Start and Not now, the sentence kept
-  for screen readers. A page whose hero must come first leaves its lede off a phone
+- **Nothing above the hero on a phone.** No invitation or prompt sits under a page header.
+  A page whose hero must come first leaves its lede off a phone
   (`PageHeader phoneLede={false}`, the `/admin` overview), and a wide header's buttons go behind
   the phone's title-row "More" (`phoneMenu`), never on a row of their own.
 - **Colour only as chips, never as a band.** In the hub look a card header is neutral, the lifted
@@ -2802,12 +2801,9 @@ References (2026-12-06): the local library (Starling's "what you need before you
   before it when that leaves room (beside "Your team this week") and is a full strip only when
   alone. The ticket is sized to its content (`NextShift`): the quick links follow the answer
   buttons, never pushed to the foot of a stretched card with an empty band above them.
-- **Passkey offer** (`team/PasskeyOffer`, both homes): a compact offer row, not a card of
-  page-wide buttons: the `sign-ins` tile, "Sign in faster on this device" with one sentence, and
-  Set up and Not now at their own width on the right (under the words below 40rem of card).
 - **teamFocus off** (checked 2026-12-05): `/my` keeps today's two-column page (`PageHeader`,
-  ticket and Sundays left; Get set up, the passkey row and Your path right) and reads well at
-  1440 and 390 with the ticket and passkey fixes above.
+  ticket and Sundays left; Get set up and Your path right) and reads well at
+  1440 and 390 with the ticket fixes above.
 - **Cue grid, last row** (`team/OrderSheet`): the tiles left over on the last row share the full
   width (the grid is drawn on columns x left-over tracks), at every width. No order ends on
   half a row.
@@ -2861,7 +2857,7 @@ person's asks as dense `ListRow`s with a `StatusChip` (Waiting, Yes, Not this ti
 The phone layout is the design and the desktop its adaptation: one thing per screen, progress at the top, the action and the verdict docked by the thumb (`ui/ActionBar`, one a page), nothing gesture-only. References are in the vault note "ui-references-mobbin-academy" (Quizlet, Coursera, Uxcel Go, Liven, Mindvalley, Brilliant, Headspace, Imprint, Canva, AllTrails, Cal AI); patterns only, never a clone.
 
 - **Kit additions.** `ui/Switch` is the on/off switch: a real submit button with `role="switch"`, a track, and the word "On" or "Off" beside it, so it posts its form without script and never rests on colour (the Celebrations switch on Progress is the first use). One thing drawn two ways by width uses the global helpers in `app.css` next to `phone-hide`: `below-640`, `from-640`, `below-720`, `below-1024`, `from-1024` (only the five breakpoints), instead of page-local media queries.
-- **Frame.** The four tab pages show the Academy places as view chips (`Tabs phone="chips"` inside `AcademyHeader`) under a ONE-line lede. Deep pages (a course, a lesson, the exam, Practice, a drill, a trainer) show one way back and no Academy chips: `AcademyHeader deep`, or a `PageHeader back`. The back target is `academyPlace().back`: a trainer to its job, a drill to Practice, Practice and a course to the Library, a lesson and the exam to the course (labelled with the course's title). From 1024px nothing changes: breadcrumb and the same tab strip (the sidebar's Academy arrow is an optional shortcut, "Sidebar tree"). "Search the Academy" is a 44px `IconButton` under 640px.
+- **Frame.** The four tab pages show the Academy places as view chips (`Tabs phone="chips"` inside `AcademyHeader`), with no intro line. Deep pages (a course, a lesson, the exam, Practice, a drill, a trainer) show one way back and no Academy chips: `AcademyHeader deep`, or a `PageHeader back`. The back target is `academyPlace().back`: a trainer to its job, a drill to Practice, Practice and a course to the Library, a lesson and the exam to the course (labelled with the course's title). From 1024px nothing changes: breadcrumb and the same tab strip (the sidebar's Academy arrow is an optional shortcut, "Sidebar tree"). "Search the Academy" is a 44px `IconButton` under 640px.
 - **Home.** The lead names the NEXT THING (the lesson or step) with the course or job in the kicker, a bar in words ("2 of 5 lessons done", none when nothing is done) and one full-width button; "Your jobs" is one `ListRow` per job under 640px. No docked bar: the lead's button is the action. `?from=get-set-up` draws a quiet "Back to Get set up".
 - **Library.** A `CourseCard` under 640px is a compact row and only that (until 2026-12-05 a CSS order slip drew the full card under it as well): job icon, title, "Beginner, 4 lessons, about 20 min" (the level always a word), the state word at the right and nothing when not started (never "0%"). A shelf shows five courses, then "All N".
 - **Course.** Back "Library", a meta line, the lead card with NO button under 1024px (the course's one button is the docked bar; from 1024px it stays in the card and no bar is drawn), lesson rows with minutes at the right end, the exam row last ("Final exam: 10 questions from 24, 80% passes").
@@ -2872,7 +2868,7 @@ The phone layout is the design and the desktop its adaptation: one thing per scr
 - **A question's lesson.** An exam question may carry `lesson` (a permanent lesson id; `QuizQuestion` in `src/lib/courses.ts`). `cleanCourseMeta` drops one that names no lesson of the course; `publicQuestion` never sends it; `lessonsToRead` reads it only from a marked result, in the submit action. The editor's "Comes from lesson" select belongs to the course editor and writes that same field.
 - **My jobs.** Under 720px the job cells become one 44px button ("Sound, 3 of 7 steps", or "Sound, Trained" with no meter once the rota says Trained, on the cells too) opening a `Sheet` of jobs (`PathPicker compact`); the four sections are view chips (`?view=`); under `PathTrack` a key says who ticks what ("You tick these", "A leader signs these off") and each step row carries the matching glyph. A leader's step that is not done says ONE grey sentence with the leaders' first names from Setup C10 (`leaderWords`, "A leader" when there are none): "Sam or Pat sign this off after you have done it on a Sunday.", or, when every earlier step is done, "You're ready. Sam or Pat have been told and will sign this off on a Sunday you serve." (true already: `signOffsWaiting` reaches every leader; nothing new is sent). Never red, amber or a padlock. The docked bar replaces `NextStepFab` under 1024px while the next step is off screen ("Next: <step>", lead by kind); the tick stays in the step's row. "Already know this job? Tell us" is a quiet row at the end of the Path view on phones (the header button stays from 1024px).
 - **Progress, the layout (2026-12-05).** The page opens with the figures as one band (`KpiStrip`: Sundays served, Lessons done, Courses passed, Badges "of N"; a zero is a dash and "None yet", never a 0 tile), then level (4), Close to earning (5) and Next up (3); "What you have done" full width; Badges (5) beside Milestones (7); Your learning (5) beside Your year (7); "Your XP" full width with the months chart beside where it came from once there are two months; and last ONE "Your look" card holding the ring and accent fold and the Celebrations switch, because those two are settings, not numbers. The level card no longer repeats the totals as a sentence (`LevelCard facts` is optional). Every `data-tour` key is kept. References, patterns only: Canva's Achievements page (figures first, then badges), Klook's rewards tier (one level card with what is left to the next), Contra's completion card (what is nearest, as a short list).
-- **Progress.** Lede "Your own numbers. Only you see them."; "Level 3 of 10" and one line "40 XP to Regular" at every width; earned badges wrap three across (no sideways scroll); in the all-badges sheet a not-yet badge is a pale dashed outline with its own glyph faint, its name and "Not yet" (NO lock: calm, not locked), hidden ones stay "?" and "Hidden", and the picked badge's detail (name, tier, "Earned" or "Not yet", how to earn, "2 of 3" with a bar when close) sits in the sheet's pinned footer.
+- **Progress.** "Level 3 of 10" and one line "40 XP to Regular" at every width; earned badges wrap three across (no sideways scroll); in the all-badges sheet a not-yet badge is a pale dashed outline with its own glyph faint, its name and "Not yet" (NO lock: calm, not locked), hidden ones stay "?" and "Hidden", and the picked badge's detail (name, tier, "Earned" or "Not yet", how to earn, "2 of 3" with a bar when close) sits in the sheet's pinned footer.
 - **Practice and trainers.** Practice is a deep page; drill cards are one compact column under 640px. On a drill the Play | Learn `Segmented` sits full width under the title on a phone; the pick and order drills (`PickDrill`, `StreamCheck`) and every result hand their action to the one docked bar in `DrillFrame` (the found-it line is its note; "Go again" and "All drills" on a result); the rail folds behind "How it works". The other drills keep their inline buttons. A trainer page has ONE chip row, its modes (`TrainerModes`, `Tabs phone="chips"`).
 
 ### Reading progress (2026-12-02)
@@ -2883,7 +2879,7 @@ Every guide and course lesson carries `wiki/ReadingTrack` between the header and
 
 The **My jobs** tab (`/my/learn/paths?job=`, label "My jobs") is one page per job, picked with `PathPicker`, in four sections in this order: **Path** (about the path, then `PathTrack` with its "N of M steps done" line as the one progress device (a person already Trained reads that the steps are there for a refresher, and the aside drops "steps left", "Next" and the sign-off sentence), then `PathSteps`; the level chip, rank rail and aside ring went on 2026-12-01: the level lives on Progress), **Practice** (the job's trainer through `TrainerPathLead`, behind `practice.play`, then its courses and drills as one list; Photo and Video have no trainer, so their courses lead), **Guides** (up to eight of the job's guides, by section through `guideJobs`, in tree order, with "All of them" to the Library filtered to the job) and **If something goes wrong** (the job's panic cards, each opening on `/my/help?card=`, then "Get help now"). The aside keeps words only: steps left, the Training tab level as a badge, the next step and who signs off.
 
-**Polished (2026-12-05).** The lede is one line. The job's drills are a two-column list from 1024px (`.ui-list.two-up` in `app.css`: a hairline between the columns, for any long list of short rows), and Guides and "If something goes wrong" sit side by side from 1280px (a nested `.dash`, 6 and 6), so the page no longer runs as four thin full-width lists beside an empty column. One progress device stays: `PathTrack`.
+**Polished (2026-12-05).** The job's drills are a two-column list from 1024px (`.ui-list.two-up` in `app.css`: a hairline between the columns, for any long list of short rows), and Guides and "If something goes wrong" sit side by side from 1280px (a nested `.dash`, 6 and 6), so the page no longer runs as four thin full-width lists beside an empty column. One progress device stays: `PathTrack`.
 
 - From 720px all four stack. On a phone in-page `Tabs` (`stay`, `phone="chips"`, `?view=path|practise|guides|wrong`) show one at a time (`.job-sec` and `.job-tabs` in `app.css`); every tab is a link, nothing is swipe-only.
 - The trainers sit under their job: `academyPlace` gives "Academy > My jobs > Sound" (desk), "> ProPresenter" (slides) and "> Stream" (stream), each linking to that job's page.
@@ -4113,8 +4109,12 @@ Eight people built these pages, so the three things every page shares are single
   shrinks, the lede gives way first, and badges that still do not fit beside the actions wrap
   onto a second line rather than run under them); on a phone the lede starts its own line. Pass a status OR a lede where one
   says it all; never a count line and a subtitle that repeat each other. View tabs go under the
-  grid. The "New here?" tour invitation is NOT in the header: it is a slim strip of its own under
-  it (`TourSlot part="strip"`). Signed-in means `/my`, `/admin`, `/wiki`, `/welcome` and
+  grid. **No intro sentences** (calmer hub, 2026-12-14):
+  a signed-in page gets a sentence under its title only when it states something a person must know
+  to use the page (who sees what they type, what a button sends, why something is locked). What the
+  page is for is told by its "?" tour. A leader tab's own sentence is `note` in `admin-nav.ts`
+  (drawn by `AdminHeader`); its `lede` is kept for the All leader pages list and search.
+  Signed-in means `/my`, `/admin`, `/wiki`, `/welcome` and
   `/worship-team`; public pages keep the big header (Figtree, wave 2.9) with the lede as a paragraph.
   **One treatment, no plain headers** (hub audit, 2026-12-05): every signed-in `PageHeader` and
   `SlimHeader` wears a tile. The key is the page's own entry in `PATHS` (`semantics.ts`), else the
@@ -4667,12 +4667,14 @@ Don't:
 ## Game layer
 
 Added 2026-11-29. Training is gamified with XP, levels, badges, rewards, quests and short
-"moments", all in the Academy and the rail. It is a way to see your own progress, not a contest:
-**a volunteer sees only their own numbers. No leaderboard, no comparing people, no public feed of
-who earned what** (the data is shaped per person, so an opt-in board could be added later; do not
-build it unasked). One exception (Nathan, 2026-12-05): a person's level, XP and earned badges
-show on their chat profile and member card (`docs/CHAT-NEXT-PLAN.md` 1c), never as a list ranked
-by XP.
+"moments", and all of it lives in the Academy (`/my/learn` and its pages; calmer hub, 2026-12-14).
+It is a way to see your own progress, not a contest: **a volunteer sees only their own numbers. No
+leaderboard, no comparing people, no public feed of who earned what** (the data is shaped per
+person, so an opt-in board could be added later; do not build it unasked). Nobody else is shown a
+person's level or badges: not the account menu, a chat profile or member card, or a leader's page
+about a person. **Outside `/my/learn` no level-up or badge card is ever laid over a page.** A new
+one is told quietly, as a line in For you and on Progress. A thank-you from a leader is an ordinary
+For you item and card on Progress, never an overlay.
 
 **Derived, never stored.** `src/lib/xp.ts` (pure, `xp.spec.ts`) turns what a person has already
 done into events with points; `src/lib/server/xp.ts` reads the facts from existing tables
@@ -5066,7 +5068,7 @@ docs/REFERENCE.md "Assigned learning". Two surfaces, one vocabulary.
 
 The sound desk, slides and stream trainers are one family. One registry, `src/lib/trainers.ts` (`TRAINERS`), holds each trainer's title, job paths, guide areas, line, action words, modes, keywords, Check yourself drill and the default "Being checked" flag (`TRAINER_CHECKED`; the live marks are `page.data.settings.checked`, ticked by coordinators and editors in Hub settings). Every way in reads it; every way in checks `practice.play` (`mayOpenTrainers`), so worship-only readers and church staff get none of it.
 
-- **Page anatomy.** `AcademyHeader` with the trainer's title, a one-sentence lede that ends "then check yourself", and the status chip "Being checked against the booth" (`CHECKING_CHIP`) in the header while the flag is false. Then `trainers/TrainerModes`, then the mode. A practice version of a real app says "Practice version, not the real app" once, in the top bar of its practice screen (slides and stream; the desk is a picture of the real desk and has no note).
+- **Page anatomy.** `AcademyHeader` with the trainer's title (no lede) and the status chip "Being checked against the booth" (`CHECKING_CHIP`) in the header while the flag is false. Then `trainers/TrainerModes`, then the mode. A practice version of a real app says "Practice version, not the real app" once, in the top bar of its practice screen (slides and stream; the desk is a picture of the real desk and has no note).
 - **One mode switch.** `TrainerModes` is `ui/Tabs` (with `stay`: no scroll jump, history replaced): Explore, Try it, Check yourself, in that order, in `?mode=` (`try`, `check`; Explore has none), keeping the page's own parameters (the stream's `s`) and dropping a mode's own (`c`, `part`). Pages read the mode from the address (`modeFrom`), never from local state. Rotate in 3D is a button inside the desk's Explore, never a fourth tab. Check yourself is the desk's in-page drill; for slides and stream it is `trainers/TrainerCheck` (what the drill asks, one button to its Practice page).
 - **Navigation state.** `academyPlace` (`src/lib/team.ts`) is the one answer: the three trainers light **My jobs** and read Academy > My jobs > the job, Practice lights the **Library** (Academy > Library); `back` is each deep page's one way back on a phone, the h1 is the page's own title, the phone bar lights the one Academy item, and the wide sidebar lights the Academy row for the same tab (My jobs for a trainer). `AcademyHeader` reads it; pages no longer pass `current`.
 - **Academy home.** `trainerCardsFor` gives at most ONE lead `trainers/TrainerCard`, for a job the person is learning or trained on (the next path step's job wins), under the bento; every other trainer is a row in ONE compact "Practice screens" card (`trainers/PracticeScreens`) under "Something's wrong?". Someone on no relevant job gets no lead, only the compact card. Pictures: the desk render for the desk lead (read only then), otherwise `trainers/TrainerThumb`, our own small drawing of the practice screen (never a vendor screenshot).
@@ -5137,27 +5139,26 @@ One engine, no dependency. A step points at an element by `data-tour="<key>"` (s
 - **Missing target** (capability, empty state, hidden at this width): the step is left out silently.
 - **Keys and focus:** focus goes into the labelled dialog and returns where it was; Tab stays in it; Escape skips; arrows move; Enter on the dialog moves on. The lit element is described by the step's words.
 - **Motion:** the light glides and the card fades (`DUR.swap`, `EASE_OUT`); under reduced motion both only fade. No GSAP.
-- **Tip** (`TipPointer.svelte`): a small bordered pointer with a close `IconButton`; no dimming, no focus.
-- **Tip placement** (2026-11-30): a tip is a `popover="manual"` element, so it sits in the browser's top layer above every page layer. `placeClear` (`place.ts`) tries each side and refuses any that covers a heading, button, link, field or tab beside the target (`contentRects`); if none is clear the tip is skipped and not marked shown, never drawn over work. At most one tip a view, and none while the tour offer card (`data-tour-offer`) shows (`tipAllowed`). The `chip-swipe` tip is gone: a row that scrolls sideways shows an edge fade instead.
-- **Header:** `TourSlot` draws the "?" right after the title (`part="help"`, inside `PageHeader` and `SlimHeader`) and the offer as a slim strip of its own under the header (`part="strip"`, never inside it): info icon and words on the left, Start and "Not now" on the right, a short accent bar at the left edge. It is drawn with the page, so nothing shifts.
+- **Header:** `TourSlot` draws the "?" right after the title (`part="help"`, inside `PageHeader` and `SlimHeader`). It is the only way into a page tour. (`part="strip"` draws nothing; the headers still ask for it.)
 
-### Never nag
+### Nothing opens unasked
 
-1. The welcome tour starts by itself once, ever, and only on its workspace's home.
-2. A page tour never starts by itself. The "New here?" card is offered on an area's HOME only (`/my`, `/admin`, `/worship-team`), for a tour never met, and is gone for good after Start or "Not now": a newer version never brings it back. Every other page offers its tour only through the "?" button (`offerFor` in `rules.ts`, tested in `rules.spec.ts`).
-3. One prompt per page view at most, and none within 5 seconds of another (`PROMPT_GAP_MS`).
-4. Nothing tour-related is drawn while a live run is on screen (`rail.live` hides the card, the "?" and tips). Nothing unasked while a service is being called, on the checklist, `/go`, sign-in or public pages, or over a level, badge or thanks card, a toast or an open dialog. A running tour hides while one is up.
-5. "Skip tour" ends it and is remembered. "Turn off tips and tours" stops every prompt and the "?"; replaying from "Tours and help" still works.
+Calmer hub, 2026-12-14. No tips, no "New here?" strips, no tour invitations.
+
+1. Only the welcome tour may start by itself, once, on its workspace's home, and only for someone brand new: an account under 24 hours old with no tour ever recorded (`autoWelcome` in `rules.ts`, `newAccount` in `server/tours.ts`). Nobody who has used the hub before sees a tour unasked. Phones never start it.
+2. Every other tour opens only from the "?" or "Tours and help".
+3. Nothing tour-related is drawn while a live run is on screen (`rail.live` hides the card and the "?"), and the welcome tour never starts while a service is being called, on the checklist, `/go`, sign-in or public pages, or over a moment, a toast or an open dialog. A running tour hides while one is up.
+4. "Skip tour" ends it and is remembered. "Turn off tours" stops the welcome tour and hides the "?"; replaying from "Tours and help" still works.
 
 ### How to add a tour
 
 1. Put `data-tour="<key>"` on the elements (shared parts take a `tour` prop: `Card`, `Chip`, `ChipRow`, `Segmented`, `Tabs`, `FilterBar`, `AutoGrid`, `StageBoard`). Pick the smallest thing that shows the point.
 2. Add an object to `src/lib/tours/data/`: `id`, `version: 1`, `kind: 'page'`, `name`, `cap` (a capability, never a role), `routes`, and five to seven `steps` at most (`target`, `title`, `body`, `place`, optional `advance` and `narrow` for below 1024px). No engine code.
 3. Copy: warm and plain, two sentences a step at most, no long dashes, readable at 14 and at 50.
-4. Raise `version` when the page changes enough that people should hear (the card is no longer re-offered; the "?" is how people find the tour again).
+4. Raise `version` when the page changes enough that the recorded answer is out of date. Nothing is offered again; the "?" is how people find the tour.
 5. `npm test` checks every key and route exists, that coordinator tours have five to seven steps, and that only a cue tile and a help card ever invite a tap. Never add `advance` on a control that emails someone or writes the rota.
 
-The focused editors have no shell: they draw `TourSlot part="help"` in their bar and `part="card"` under it, and the admin layout adds `TourHost`.
+The focused editors have no shell: they draw `TourSlot part="help"` in their bar, and the admin layout adds `TourHost`.
 
 **Coordinator's first week** (`CoordinatorWeekCard`): a card on Today with six tiles (rows on a phone), each with one button; done is a green tick and the word.
 
@@ -5177,7 +5178,7 @@ The focused editors have no shell: they draw `TourSlot part="help"` in their bar
 
 Designed at 375px first; the desktop layout is the adaptation. These replace the matching lines above where they differ.
 
-- **Order.** Phone: lead, cover asks, open jobs, your next Sundays, fixes, path, "Get set up", the passkey offer. From 1024px the right column leads with what needs you (cover asks, then open jobs) and "Get set up" comes after them (`.my .b-first { order: 4 }`): a job waiting on an answer outranks housekeeping.
+- **Order.** Phone: lead, cover asks, open jobs, your next Sundays, fixes, path, "Get set up". From 1024px the right column leads with what needs you (cover asks, then open jobs) and "Get set up" comes after them (`.my .b-first { order: 4 }`): a job waiting on an answer outranks housekeeping.
 - **After a yes** the ticket says "The leaders can see this. Nothing is sent." with "Add to calendar" beside it (the one Sunday's `.ics`). The same line is on `/go/confirm`. A yes that stopped counting because the person's jobs on that Sunday changed shows the neutral chip "Your jobs changed. Say it again?" (`SundayCard.lapsed`), never red.
 - **The rail chip lands on the answer**: while the next Sunday is unanswered the chip links to `/my#answer`.
 - **A cover ask carries what you need to decide** (`CoverAsks`): one sentence ("Sam asked if you can do Camera on Sun, Dec 14."), then a fact row (service and time, "Arrive by", the room), "On with you:" first names, and the day it runs until as a fixed date ("After Tue, Dec 9, Sam will ask someone else."), never time left. Two equal default-size buttons side by side; where both cannot keep their words on one line (320px, Large text) they stack at full width (`flex: 1 1 0; min-width: max-content` in a wrapping row). After a yes: "Add to calendar".
@@ -5188,7 +5189,7 @@ Designed at 375px first; the desktop layout is the adaptation. These replace the
 - **Swaps** (`/my/swap`): on a phone "Offered to you" comes first when it has anything, then the Sunday chips (`ChipRow kind="views"`), the job cards and "Your swaps" last (`.swap-cols`; from 1024px proposing left, the other two stacked right). A partner's Sundays are radio chips ("Dec 21, Sound"); a pick sends nothing. It fills the docked `ActionBar` with a sentence naming both sides ("Ask Jordan: you take Sound on Dec 21, Jordan takes Camera on Dec 14.") and "Send the ask" / "Cancel". "Post to everyone trained" is the card's last row, `secondary`. "Your swaps" rows always carry the date, name both sides once there are two ("Camera Dec 14 for Sound Dec 21", "With Jordan") and use short `StatusChip` words ("Waiting for Jordan", "Waiting for a leader", "Swapped", "Not this time"...).
 - **When I can't serve** (`/my/availability`, hub on; `team/AwayHub`): the header status is the count ("3 days away", "Nothing marked"); two view chips, "Days away" and "How often" (`?view=often`, only while the check-in is on). Days away is the tiles, then two summary rows that show their current value and open a `Sheet` with "Clear" and "Save" in its footer ("Away for a while", "Never these weeks"), then "My times away", always shown, with the zero line. One docked save per view: "Mark 2 days away", "Take back 1 day" or, for both at once, "Save 3 days" (the count in the button, disabled with its reason until something is picked) and "Send to the rota" ("This goes to the rota Sheet."). `/my/check-in` docks "Send to the rota" the same way.
 - **A docked button and no scripts.** `ActionBar` needs scripts to place itself, so a form whose send lives in the bar keeps its own submit in a `.nojs` element (hidden once `html.js` is set). `.plain-set` is a fieldset with no box (a legend over a row of choices).
-- **Passkey offer** (`team/PasskeyOffer`): one calm card, "Sign in faster on this device", with two equal buttons, "Set up" and "Not now". Only for someone with no passkey, never on a shared session, never in a preview, and only once the browser says it can; "Not now" keeps it away 30 days (per person, `home_marks` key `passkey-later`). It is a card in the page, never an overlay.
+- **Passkey offer** (calmer hub, 2026-12-14): no card on home. Passkeys live in Settings, and the offer is one quiet For you line ("Sign in faster on this device") at a person's third sign-in, gone at the fourth. Only for someone with no passkey, never on a shared session or while a leader looks as someone else.
 
 ## Learner journey fixes (2026-11-29, fix-learner)
 
@@ -5227,8 +5228,8 @@ the words "Check supervision", like the Schedule's card. With the setting off, n
 
 ## One overlay at a time, and the phone home (2026-11-30, fix-r2-team)
 
-- **Overlay queue** (`src/lib/overlay-rules.ts`, `src/lib/overlays.svelte.ts`; shared, so the coordinator area gets it too). Five things can sit over a signed-in page: a context menu the person has just opened ("Context menus"), a toast, a running tour step, a tour invitation (the "New here?" strip under the page header, or a tip pointer) and a moment (level, badge, thanks). Exactly one is visible. Priority, highest first: context menu, toast, tour, invitation, moment (a toast is still drawn while a menu is open; the menu sits over it). A lower one that wants to show waits (the invitation card keeps its room, hidden, so nothing shifts; a moment is not drawn and its countdown has not started). A moment also waits 3 seconds after the app opens, and 12 seconds on a first-ever visit (no tour or tip recorded for the person). **Never a celebration straight after a no** (flow audit 2026-12-11): an answer that declines something calls `overlays.declined()`, and for the next minute (`MOMENT_QUIET_AFTER_DECLINE_MS`, `quietAfterDecline`) no moment draws, on any page; it is not lost, it shows once the quiet has passed. Saying No to a cover ask (`CoverAsks`) does this and says it was heard in a toast ("Thanks. Pat will ask someone else."), which outlives the card if the list reloads without the ask. Any new decline (a swap's "Not for me", a rehearsal's "Can't make it") should call it too. Components claim a place with `overlays.claim('invite' | 'moment')` and draw only while `overlays.visible` names their kind. A new overlay kind goes in `OVERLAY_PRIORITY` with a case in `overlay-rules.spec.ts`.
-- **Moment dock** (`components/game/MomentDock.svelte`, used by `Moment` and `ThanksMoment`): one compact card in the toast's own spot (phone: just above the tab bar; from 1024px: bottom right over the page gutter), a draining line as the countdown, never takes focus. It can still sit over the foot of a page; it is gone in 7 to 8 seconds.
+- **Overlay queue** (`src/lib/overlay-rules.ts`, `src/lib/overlays.svelte.ts`; shared, so the coordinator area gets it too). Four things can sit over a signed-in page: a context menu the person has just opened ("Context menus"), a toast, a running tour step and a moment (level, badge; Academy pages only, "Game layer"). Exactly one is visible. Priority, highest first: context menu, toast, tour, moment (a toast is still drawn while a menu is open; the menu sits over it). A lower one that wants to show waits (a moment is not drawn and its countdown has not started). A moment also waits 3 seconds after the app opens, and 12 seconds on a first-ever visit (no tour recorded for the person). **Never a celebration straight after a no** (flow audit 2026-12-11): an answer that declines something calls `overlays.declined()`, and for the next minute (`MOMENT_QUIET_AFTER_DECLINE_MS`, `quietAfterDecline`) no moment draws, on any page; it is not lost, it shows once the quiet has passed. Saying No to a cover ask (`CoverAsks`) does this and says it was heard in a toast ("Thanks. Pat will ask someone else."), which outlives the card if the list reloads without the ask. Any new decline (a swap's "Not for me", a rehearsal's "Can't make it") should call it too. Components claim a place with `overlays.claim('moment')` and draw only while `overlays.visible` names their kind. A new overlay kind goes in `OVERLAY_PRIORITY` with a case in `overlay-rules.spec.ts`.
+- **Moment dock** (`components/game/MomentDock.svelte`, used by `Moment`, on `/my/learn` pages only): one compact card in the toast's own spot (phone: just above the tab bar; from 1024px: bottom right over the page gutter), a draining line as the countdown, never takes focus. It can still sit over the foot of a page; it is gone in 7 to 8 seconds.
 - **Card header** (`ui/Card.svelte`): title, figure and link or action share ONE line at every width. On a phone the title truncates to two lines; from 720px to one. When the link's words would not fit beside the title, the link drops to its arrow (its words stay as name and tooltip).
 - **Phone home** (about 1,450px for a long-serving volunteer): the hero holds date, job (one 56px row, linking to what the job involves), the two answer buttons and four 44px links; Next Sundays rows are 56px (the days away stay for screen readers unless the row has a first-Sunday note); one compact "You" card (`team/YouCard.svelte`: the two numbers, the level, the next step) replaces Your year, the level chip and Your path, which are shown from 720px; "Get set up" is a one-line card with "Show steps"; "Showing someone the ropes" shows only in the 7 days before the day. The year chart lives on Progress (`#year`). Secondary content a phone drops is `class="phone-hide"` (app.css).
 - **Other tall phone pages**: Gear is one list of rows with a status line each (Needs attention narrows it); Library kinds are all folded; Progress folds the badge shelves; the Academy home drops "New in the guides" (the Guides tab is one tap away), the level stats and the Churchfront text; Job paths drop the level chip and the rank strip. For you and My details are lists and forms that need their height.
@@ -5559,7 +5560,7 @@ Copied behaviour, never either product's look. Everything below uses tokens and 
 ### Chat: notifications and people (build B, 2026-12-05)
 
 - **Chips** carry a word always: a leader tag, the team, a trained job (filled) or a learning job (outlined, "Sound, learning"), "New" (outlined). Hues come from the shared `data-hue` tokens through `hueOf`; never red or green. The member list shows a leader's tag beside the name and the person's team chips (outlined, one per team) under it, never reward badges (2026-12-12). A name takes the top chip's hue.
-- **Profile card**: avatar, name, status line, chips, then "Level 3, Title" with XP and the earned badge emblems (`BadgeEmblem`); a "Mute for me" button sits with the other actions. Member cards show at most three emblems and no numbers. No sorting, no counts of people.
+- **Profile card**: avatar, name, status line, chips, and no level, XP or badges (those stay in the Academy); a "Mute for me" button sits with the other actions. No sorting, no counts of people.
 - **Room header**: a bell menu (All, Highlights, Mentions and replies, Nothing, and mute for an hour, a day or until I unmute). The unread bar sits above the list: one line, two quiet buttons, no red, dismissed by Mark all as read.
 - **Toast**: first name, first words, an "Open" action; the tab title takes "(3) " in front; Sound is off by default and is two soft notes under 0.4 seconds.
 - **Home card**: a headed `Card` with up to two `ListRow`s (what is waiting, the latest announcement); nothing when empty.

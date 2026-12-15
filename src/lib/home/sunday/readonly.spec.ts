@@ -28,6 +28,6 @@ describe('a previewed home is read only by construction', () => {
 		const shell = read('src/lib/components/AppShell.svelte');
 		expect(shell).toContain('{#if who && !previewing}<TourHost />{/if}');
 		expect(shell).toContain("can(page.data.myRoles, 'feedback.send') && !previewing");
-		expect(read('src/routes/(team)/+layout.svelte')).toContain('previewing ||');
+		expect(read('src/routes/(team)/+layout.svelte')).toContain('!previewing ? xpRail');
 	});
 });

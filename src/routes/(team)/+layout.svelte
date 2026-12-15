@@ -7,7 +7,6 @@
 	import { xpRailStore } from '#lib/xp-rail.svelte.js';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import Moment from '#lib/components/game/Moment.svelte';
-	import ThanksMoment from '#lib/components/thanks/ThanksMoment.svelte';
 	import { isPreviewing } from '#lib/home/preview.js';
 	import { LiveRota } from '#lib/live.svelte.js';
 	import { setLiveSocket } from '#lib/live-run-client.svelte.js';
@@ -28,31 +27,23 @@
 	});
 	onMount(() => live.start());
 
-	// The game layer's ring and moment arrive after the page (src/lib/xp-rail.svelte.ts): the
-	// first answer on load, then again only when XP may have moved.
-	onMount(() => void xpRailStore.refresh());
-	afterNavigate(({ from, to, type }) => {
-		if (type !== 'enter') xpRailStore.navigated(from?.url.pathname, to?.url.pathname);
+	// Levels and badges live in the Academy only (docs/DESIGN.md "Game layer"): the frame asks for
+	// an unseen one on arriving at an Academy page (src/lib/xp-rail.svelte.ts), never elsewhere.
+	const inLearn = (path: string) => path === '/my/learn' || path.startsWith('/my/learn/');
+	onMount(() => {
+		if (inLearn(page.url.pathname)) void xpRailStore.refresh();
+	});
+	afterNavigate(({ to, type }) => {
+		if (type !== 'enter' && to && inLearn(to.url.pathname)) void xpRailStore.refresh();
 	});
 	const xpRail = $derived(xpRailStore.rail);
 	// Streamed frame values (frame-stream.svelte.ts): nothing until they arrive.
-	const newThanks = $derived(
-		frameValue<typeof data.newThanks extends Promise<infer T> ? T : never>(data, 'newThanks') ?? []
-	);
 	const chatUnread = $derived(Number(frameValue<number>(data, 'chatUnread') ?? 0));
 	const chatMentions = $derived(Number(frameValue<number>(data, 'chatMentions') ?? 0));
 
-	// A level or badge you have not been shown yet appears once, anywhere but the pages used in
-	// the booth on Sunday morning (they stay uncluttered; it shows on the next page you open).
 	// A coordinator's previewed home shows no moments: marking them seen would be a write.
 	const previewing = $derived(isPreviewing(page.url, page.data.myRoles ?? []));
-	const booth = $derived(
-		previewing ||
-			page.url.pathname.startsWith('/my/this-sunday') ||
-			page.url.pathname.startsWith('/my/checklist') ||
-			// Saved for no signal: a moment would be frozen into the copy.
-			page.url.pathname === '/my/next-sunday'
-	);
+	const moment = $derived(inLearn(page.url.pathname) && !previewing ? xpRail : null);
 </script>
 
 <!-- Signed-in pages never go in search results. -->
@@ -60,10 +51,8 @@
 
 <AppShell who={{ rota: data.rota, role: data.role, shared: data.shared }}>
 	{@render children()}
-	{#if xpRail && !booth && (xpRail.moment.level || xpRail.moment.badges.length)}
-		<Moment level={xpRail.moment.level} badges={xpRail.moment.badges} xp={xpRail.xp} />
-	{:else if newThanks.length && !booth}
-		<ThanksMoment thanks={newThanks} />
+	{#if moment && (moment.moment.level || moment.moment.badges.length)}
+		<Moment level={moment.moment.level} badges={moment.moment.badges} xp={moment.xp} />
 	{/if}
 	<!-- Presence (docs/REFERENCE.md "Team chat"): a heartbeat while chat is open to this person. -->
 	{#if data.chatOn && !previewing}<PresenceBeat /><ChatToaster

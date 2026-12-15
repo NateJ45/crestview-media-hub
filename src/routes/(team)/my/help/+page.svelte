@@ -41,10 +41,7 @@
 
 <div class="page-wrap page-col stack">
 	<div class="panic-head" class:away={!!open}>
-		<PageHeader
-			title="Something's wrong?"
-			lede="Pick what you see. Each card is a few steps to try, then who to grab."
-		/>
+		<PageHeader title="Something's wrong?" />
 	</div>
 	<section aria-labelledby="fix-now" class="stack" data-tour="help-fix">
 		<h2 id="fix-now" class="visually-hidden">Fix it now</h2>

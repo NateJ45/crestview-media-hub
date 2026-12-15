@@ -13,7 +13,6 @@
 
 <AdminHeader
 	title="Edit: {data.doc.title}"
-	lede="Changes are recorded. A replaced file is kept."
 	back={{ href: '/admin/wiki/library', label: 'All documents' }}
 >
 	{#snippet actions()}

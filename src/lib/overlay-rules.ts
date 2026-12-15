@@ -1,20 +1,15 @@
-// The overlay queue's rules (docs/DESIGN.md "One overlay at a time"). Five kinds of thing can
-// sit over a signed-in page: a context menu the person has just opened, a toast, a running tour step, a tour invitation (the page's
-// "New here?" card or a tip pointer) and a moment (level, badge, thanks). Only ONE is visible
+// The overlay queue's rules (docs/DESIGN.md "One overlay at a time"). Four kinds of thing can
+// sit over a signed-in page: a context menu the person has just opened, a toast, a running tour step
+// and a moment (a level or badge, Academy pages only). Only ONE is visible
 // at a time; the rest wait their turn. Pure data in and out, so it is tested without a browser.
 
-export type OverlayKind = 'menu' | 'toast' | 'tour' | 'invite' | 'moment';
+export type OverlayKind = 'menu' | 'toast' | 'tour' | 'moment';
 
 /** Highest first. A context menu ("Context menus") is open only because the person asked for
- *  it this second, so an invitation and a moment wait behind it. A toast answers something the person just did; a tour is something they
- *  asked for; an invitation is the hub asking; a moment is only good news and can wait. */
-export const OVERLAY_PRIORITY: readonly OverlayKind[] = [
-	'menu',
-	'toast',
-	'tour',
-	'invite',
-	'moment'
-];
+ *  it this second, so a moment waits behind it. A toast answers something the person just did;
+ *  a tour is something they asked for (or their very first welcome); a moment is only good
+ *  news and can wait. */
+export const OVERLAY_PRIORITY: readonly OverlayKind[] = ['menu', 'toast', 'tour', 'moment'];
 
 /** A moment never shows in the first seconds after the app opens... */
 export const MOMENT_DELAY_MS = 3000;

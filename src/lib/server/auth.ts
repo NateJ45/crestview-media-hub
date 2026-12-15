@@ -28,6 +28,7 @@ import {
 	isChildAddress
 } from './guardians.js';
 import { LIMITS, hit, limitKey } from './signin-limits.js';
+import { noteSignIn } from './passkey-offer.js';
 
 /** Sessions last six months and slide forward once a day while someone uses the app. */
 export const SESSION_SECONDS = 60 * 60 * 24 * 180;
@@ -292,8 +293,11 @@ export function buildAuth(deps: AuthDeps) {
 							const { settleBringIn } = await import('./bring-in.js');
 							await settleBringIn(rotaDb, row?.email, deps.secret);
 						})().catch(() => {});
-						if (deps.background) deps.background(work);
-						else await work;
+						// Counted for the one passkey offer in For you (passkey-offer.ts).
+						const counted = noteSignIn(rotaDb, session.userId).catch(() => {});
+						const both = Promise.all([work, counted]);
+						if (deps.background) deps.background(both);
+						else await both;
 					}
 				}
 			}

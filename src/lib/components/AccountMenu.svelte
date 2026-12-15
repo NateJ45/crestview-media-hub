@@ -13,12 +13,10 @@
 	import SoundChoice from './SoundChoice.svelte';
 	import ActingSwitch from './ActingSwitch.svelte';
 	import Sheet from './ui/Sheet.svelte';
-	import AvatarRing from './game/AvatarRing.svelte';
 	import Avatar from './ui/Avatar.svelte';
 	import { faceFor } from './ui/face-for.js';
 	import { openFeedback } from './feedback/feedback-state.svelte.js';
 	import { tourStore } from '#lib/tours/store.svelte.js';
-	import { xpRailStore } from '#lib/xp-rail.svelte.js';
 	import { can, roleLabel, type AnyRole } from '#lib/capabilities.js';
 	import { adminGroupsFor } from '#lib/admin-nav.js';
 	import { railWorkspace, switchOptions } from '#lib/top-rail.js';
@@ -32,9 +30,6 @@
 	const uid = $props.id();
 	const roles = $derived(page.data.myRoles);
 	const canTeam = $derived(can(roles, 'team.enter'));
-	// The game layer's level and ring: team pages only (the team layout sets `xpLazy`; the admin
-	// layout does not), fetched after the page is drawn (src/lib/xp-rail.svelte.ts).
-	const xp = $derived(page.data.xpLazy ? (xpRailStore.rail ?? undefined) : undefined);
 	const role = $derived(roleLabel(roles ?? [who.role as AnyRole]));
 	// "Switch to ..." rows (the rail's menu only: the sidebar has its own switcher).
 	const switches = $derived(
@@ -99,20 +94,6 @@
 <svelte:window onresize={() => open && panel?.hidePopover()} />
 
 {#snippet body()}
-	{#if xp}
-		<a class="gameline" href="/my/learn/progress">
-			<AvatarRing
-				name={who.rota}
-				level={xp.level}
-				accent={xp.accent as never}
-				frame={xp.frame as never}
-				size={40}
-			/>
-			<span class="gl">
-				<strong>Level {xp.level}, {xp.title}</strong><small>{xp.xp} XP. See your progress</small>
-			</span>
-		</a>
-	{/if}
 	{#if page.data.linkedChildren?.length}
 		<ActingSwitch
 			children={page.data.linkedChildren}
@@ -183,30 +164,18 @@
 	aria-controls="acct-{uid}"
 	onclick={toggle}
 >
-	{#if xp}
-		<span class="ringed" data-tour={railed ? 'level-ring' : undefined}>
-			<AvatarRing
-				name={who.rota}
-				level={xp.level}
-				accent={xp.accent as never}
-				frame={xp.frame as never}
-				size={railed ? 32 : 40}
-			/>
-		</span>
+	<!-- Their chosen face if they have one. Levels and rings live in the Academy only. -->
+	{#if faceFor(who.rota)}
+		<Avatar name={who.rota} size={railed ? 32 : 40} />
 	{:else}
-		<!-- No level ring here (the coordinator layout carries none): their chosen face if they have one. -->
-		{#if faceFor(who.rota)}
-			<Avatar name={who.rota} size={railed ? 32 : 40} />
-		{:else}
-			<span class="avatar" aria-hidden="true">{who.rota.slice(0, 1)}</span>
-		{/if}
+		<span class="avatar" aria-hidden="true">{who.rota.slice(0, 1)}</span>
 	{/if}
 	{#if railed}
 		<span class="visually-hidden">{who.rota.split(' ')[0]}</span>
 	{:else}
 		<span class="text">
 			<span class="name">{who.rota}</span>
-			<span class="role">{xp ? `Level ${xp.level}, ${xp.title}` : role}</span>
+			<span class="role">{role}</span>
 		</span>
 		<span class="chev" aria-hidden="true"><Icon name="chevron" size={18} stroke={2.4} /></span>
 	{/if}
@@ -263,11 +232,6 @@
 		cursor: pointer;
 		transition: background-color var(--dur-1) var(--press);
 	}
-	.ringed {
-		display: inline-flex;
-		flex: none;
-		border-radius: var(--r-pill);
-	}
 	.who:hover,
 	.who[aria-expanded='true'] {
 		background: var(--side-hover);
@@ -287,29 +251,6 @@
 		align-items: center;
 		justify-content: center;
 		font-weight: var(--w-bold);
-	}
-	.gameline {
-		display: flex;
-		align-items: center;
-		gap: var(--s-3);
-		padding: var(--s-3);
-		border-radius: var(--r-sm);
-		background: var(--sf2);
-		color: var(--ink);
-		text-decoration: none;
-		min-height: 44px;
-	}
-	.gameline:hover {
-		background: var(--accbg);
-	}
-	.gl {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-	}
-	.gl small {
-		color: var(--ink2);
-		font-size: var(--t-xs);
 	}
 	.text {
 		flex: 1;

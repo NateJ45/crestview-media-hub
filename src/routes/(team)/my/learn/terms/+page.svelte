@@ -18,11 +18,7 @@
 <div class="page-wrap page-col">
 	<!-- The header lines up with the glossary's 70ch column (GlossaryList). -->
 	<div class="head-col" style:--head-m="70ch">
-		<AcademyHeader
-			current="/my/learn/library"
-			title="Glossary"
-			lede="Words you will meet in the guides and on Sunday, in plain English. In a guide, a word with a dotted underline opens its meaning."
-		>
+		<AcademyHeader current="/my/learn/library" title="Glossary">
 			{#snippet actions()}
 				{#if edit}<EditThis href={edit} label="Edit the glossary" />{/if}
 			{/snippet}

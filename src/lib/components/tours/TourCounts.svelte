@@ -11,7 +11,7 @@
 </script>
 
 <Card
-	title="Tours and tips"
+	title="Tours"
 	sem="get-set-up"
 	figure={`${plural(counts.off, 'person', 'people')} turned them off`}
 	pad={used.length ? 'flush' : 'line'}
@@ -20,11 +20,11 @@
 		<div class="scroll">
 			<table>
 				<caption class="visually-hidden">
-					People who finished, skipped or put away each tour and tip. No names.
+					People who finished, skipped or put away each tour. No names.
 				</caption>
 				<thead>
 					<tr>
-						<th scope="col">Tour or tip</th>
+						<th scope="col">Tour</th>
 						<th scope="col">Finished</th>
 						<th scope="col">Skipped</th>
 						<th scope="col">Not now</th>
@@ -34,7 +34,7 @@
 					{#each used as c (c.item)}
 						<tr>
 							<th scope="row">
-								{c.name}{c.kind === 'tip' ? ' (tip)' : c.kind === 'week' ? ' (first week)' : ''}
+								{c.name}{c.kind === 'week' ? ' (first week)' : ''}
 							</th>
 							<td>{c.finished}</td>
 							<td>{c.skipped}</td>

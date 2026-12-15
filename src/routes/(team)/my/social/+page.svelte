@@ -107,7 +107,7 @@
 		title={youth ? 'Youth social' : 'Social'}
 		lede={youth
 			? "Plan the week's posts for the youth Instagram and TikTok: make them, ask an adult approver to check them, and mark what went out."
-			: "Plan the week's posts for Instagram and Facebook: make them, check them, and mark what went out."}
+			: undefined}
 		status={countLine}
 	>
 		{#snippet actions()}

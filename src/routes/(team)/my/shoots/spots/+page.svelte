@@ -12,7 +12,6 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Shot spots"
-		lede="Where to stand in each room for photos and video, what works there, and where to keep clear."
 		back={{ href: '/my/shoots', label: 'Shoots' }}
 		sem="shoots"
 		primary={data.canEdit
