@@ -67,6 +67,7 @@
 				<Menu
 					label="Service"
 					value={serviceWords(current)}
+					compact
 					align="start"
 					items={services.map((s) => ({
 						label: serviceWords(s),

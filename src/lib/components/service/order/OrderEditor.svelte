@@ -21,7 +21,6 @@
 		Sheet,
 		StaleNote
 	} from '#lib/components/ui/index.js';
-	import { kindLabel } from '#lib/content/order.js';
 	import { listFlip, rise } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { checkServiceItems, type ServiceItem } from '#lib/service-order.js';
@@ -499,7 +498,6 @@
 											{item.title || 'Untitled item'}
 										</span>
 										{#if keyOf(item)}<span class="k" title="Key">{keyOf(item)}</span>{/if}
-										<span class="kind">{kindLabel(item.kind)}</span>
 									</span>
 									<span class="t-who">{item.who}</span>
 									<span class="sr">. Alt and the arrow keys move it.</span>
@@ -550,43 +548,43 @@
 				{/if}
 			</div>
 
-			{#if wide}
-				<aside class="side" aria-label="Item">
-					{#if open}
-						{#key open.id}
-							<div class="side-in" in:rise={{ y: 4, duration: 160 }}>
-								<div class="side-head">
-									<h3>{open.title || 'Untitled item'}</h3>
-									<IconButton icon="close" label="Close the item" onclick={() => (openId = null)} />
-								</div>
-								<OrderItemPanel
-									item={open}
-									index={openAt}
-									total={live.length}
-									{sections}
-									songs={data.songs}
-									setlist={service.setlist}
-									people={data.people}
-									problems={problems[open.id]}
-									setlistEdit={data.setlistEdit}
-									bandPlays={!!service.bandKey}
-									addingToSetlist={busy === 'setlist'}
-									onchange={update}
-									onprev={() => walk(-1)}
-									onnext={() => walk(1)}
-									onmove={(d) => move(open.id, d)}
-									onremove={() => remove(open.id)}
-									onsetlist={addToSetlist}
-								/>
+			<!-- Drawn from the first paint and shown by the editor's own width, so a wide page never
+			     shifts when the script wakes; the panel itself fills in once it knows it is wide. -->
+			<aside class="side" aria-label="Item">
+				{#if wide && open}
+					{#key open.id}
+						<div class="side-in" in:rise={{ y: 4, duration: 160 }}>
+							<div class="side-head">
+								<h3>{open.title || 'Untitled item'}</h3>
+								<IconButton icon="close" label="Close the item" onclick={() => (openId = null)} />
 							</div>
-						{/key}
-					{:else}
-						<p class="pick">
-							Choose an item to change it. Alt and the arrow keys move the item you are on.
-						</p>
-					{/if}
-				</aside>
-			{/if}
+							<OrderItemPanel
+								item={open}
+								index={openAt}
+								total={live.length}
+								{sections}
+								songs={data.songs}
+								setlist={service.setlist}
+								people={data.people}
+								problems={problems[open.id]}
+								setlistEdit={data.setlistEdit}
+								bandPlays={!!service.bandKey}
+								addingToSetlist={busy === 'setlist'}
+								onchange={update}
+								onprev={() => walk(-1)}
+								onnext={() => walk(1)}
+								onmove={(d) => move(open.id, d)}
+								onremove={() => remove(open.id)}
+								onsetlist={addToSetlist}
+							/>
+						</div>
+					{/key}
+				{:else}
+					<p class="pick">
+						Choose an item to change it. Alt and the arrow keys move the item you are on.
+					</p>
+				{/if}
+			</aside>
 		</div>
 	</div>
 
@@ -639,6 +637,7 @@
 
 <style>
 	.ed {
+		container: order-ed / inline-size;
 		display: grid;
 		gap: var(--s-4);
 		min-width: 0;
@@ -686,11 +685,17 @@
 		gap: var(--gutter);
 		min-width: 0;
 	}
-	.ed.wide .grid {
-		grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
-		align-items: start;
+	@container order-ed (min-width: 760px) {
+		.grid {
+			grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+			align-items: start;
+		}
+		.grid > .side {
+			display: block;
+		}
 	}
 	.list-wrap {
+		container: order-list / inline-size;
 		display: grid;
 		min-width: 0;
 	}
@@ -793,10 +798,6 @@
 		font-weight: var(--w-bold);
 		white-space: nowrap;
 	}
-	.kind {
-		color: var(--ink3);
-		font-size: var(--t-xs);
-	}
 	.t-who {
 		min-width: 0;
 		color: var(--ink2);
@@ -863,6 +864,7 @@
 		border-bottom: 1px solid var(--ln);
 	}
 	.side {
+		display: none;
 		position: sticky;
 		top: var(--s-4);
 		max-height: calc(100dvh - var(--s-8));
@@ -889,16 +891,18 @@
 		line-height: var(--lh-head);
 		overflow-wrap: anywhere;
 	}
-	/* A phone: start time and length under the title; the item takes the width. */
-	.ed:not(.wide) .cols {
-		display: none;
-	}
-	@media (max-width: 719.98px) {
+	/* A narrow list (a phone, or beside the panel on a small screen): start time and length under
+	   each other at the left, the item and who leads it beside them. */
+	@container order-list (max-width: 559.98px) {
+		.cols {
+			display: none;
+		}
 		.hit {
 			grid-template-columns: 4rem minmax(0, 1fr);
 			grid-template-areas:
 				'start title'
 				'len who';
+			align-items: start;
 			row-gap: 0;
 		}
 		.t-start {

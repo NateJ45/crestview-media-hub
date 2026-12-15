@@ -599,6 +599,15 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. Its pl
 - Never lyrics: no field holds a verse, every field is one line with a limit (`service-order.ts`), and a new field needs the same. A song's key follows `band_setlist` while the row is on the setlist; nothing writes the setlist from an order (`saveSetlistRow` stays its only writer).
 - Booth cues in a hub order are cut by `trimOrder` like the other orders'. Nothing in the data layer sends mail; the send is slice 9.
 
+#### The order editor (slice 8)
+
+- Only `worship.manage` gets the editor, and only for a date still to come; the working copy and its `version` are never in anyone else's page data (`orderEditor` returns null). Every action asks `worship.manage` again on the server and checks the order is on that date.
+- Every move has a button: the row menu and the panel have Move up and Move down, and Alt with the arrows moves the focused row. If drag is ever added it is extra, never the only way.
+- A save always names the `version` it was loaded at. A stale save keeps the person's words on screen until they choose; never overwrite theirs by itself.
+- "Start" builds its items on the server from the chosen source; never accept a list from the page to start from.
+- Nothing is created by opening the page, nothing is deleted (remove marks, "Start again" archives), and nothing here sends mail: "Send" is slice 9.
+- A song goes on the band's setlist only with `band.manage`, only through `saveSetlistRow`. `songId` is the `songs` table's text id.
+
 ### Times
 
 - The part is always there (a date with nothing has empty lists and the page's "No service on this date."). The booth lamps and clock stay off this tab.

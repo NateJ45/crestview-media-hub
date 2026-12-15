@@ -168,7 +168,6 @@
 				value={lengthText}
 				inputmode="decimal"
 				autocomplete="off"
-				placeholder="4:30"
 				error={lengthBad ? 'Like 4 or 4:30, up to 120.' : problems.length}
 				oninput={(e) => setLength(val(e))}
 			/>

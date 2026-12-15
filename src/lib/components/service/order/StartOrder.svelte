@@ -60,6 +60,7 @@
 	.start {
 		display: grid;
 		gap: var(--s-4);
+		padding-top: var(--s-2);
 		max-width: var(--measure-read);
 		min-width: 0;
 	}

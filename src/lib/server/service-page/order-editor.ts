@@ -30,7 +30,7 @@ import { weekOrder, type ParsedOrder } from '#lib/worship.js';
 import { serviceKey } from '#lib/band.js';
 import { bandOn, listBandServices, type BandServiceView } from '../band-rota.js';
 import { listSetlistMany } from '../band-setlist.js';
-import { getMeta } from '../db.js';
+import { addDays, getMeta } from '../db.js';
 import { getHubSettings } from '../hub-settings.js';
 import { listSongs } from '../licensing.js';
 import { getUsualOrderFor } from '../order-docs.js';
@@ -188,7 +188,13 @@ export async function startOptions(
 		const items = last.items
 			.filter((i) => !i.archived)
 			.map((i) => ({ ...i, setlistId: null, songKey: i.songKey }));
-		add('copy', 'Copy the last one', `From ${dateWords(last.date)}.`, items, last.date);
+		add(
+			'copy',
+			last.date === addDays(t.date, -7) ? "Copy last week's" : 'Copy the last one planned',
+			`From ${dateWords(last.date)}.`,
+			items,
+			last.date
+		);
 	}
 	add('blank', 'Start empty', 'Add each item yourself.', []);
 	return out;

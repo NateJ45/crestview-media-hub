@@ -140,6 +140,7 @@ describe('starting an order', () => {
 		const ed = await orderEditor(db, viewer(LEAD), await dayOf(db));
 		const cont = ed!.services.find((s) => s.service === 'Contemporary')!;
 		const copy = cont.starts.find((s) => s.source === 'copy')!;
+		expect(copy.label).toBe("Copy last week's");
 		expect(copy.detail).toContain('29 November');
 		expect(copy.count).toBe(2);
 		const t = await firstTarget(db);
@@ -190,7 +191,10 @@ describe('starting an order', () => {
 		const t = await firstTarget(db);
 		const out = await run(db, LEAD, { kind: 'start', ...t, source: 'document' });
 		expect(out.ok).toBe(true);
-		expect(out.ok && out.items!.map((i) => i.title)).toEqual(['Call to worship: Welcome', 'Amber Hills']);
+		expect(out.ok && out.items!.map((i) => i.title)).toEqual([
+			'Call to worship: Welcome',
+			'Amber Hills'
+		]);
 		expect((await getServiceOrder(db, t.serviceId, t.service))!.source).toBe('document');
 	});
 
