@@ -49,5 +49,5 @@
 <div class="page-wrap page-col">
 	<PageHeader title="For you" menu={menu.length ? menu : undefined} />
 
-	<Inbox {items} coming={data.coming} today={data.today} />
+	<Inbox {items} coming={data.coming} today={data.today} onreadall={readAll} />
 </div>
