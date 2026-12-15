@@ -1,5 +1,6 @@
 // The Creative rota in the hub (docs/REFERENCE.md "Creative rota in the hub"). Tables: migration
-// 0184. The hub is the only master since 2026-12-08; the Sheet is retired (2026-12-09).
+// 0184, and since 0241 Photo and Video are rows of `assignments` (`creative_slots` is kept in step by
+// triggers for one release; nothing here reads or writes it). The hub is the only master since 2026-12-08; the Sheet is retired (2026-12-09).
 // - `overlayCreative` lays the tables over the mirror's snapshot before it is written, so every
 //   reader of the rota copy (cover, swaps, "I can't make it", "Ask in turn", "I'll be there", "I
 //   can make it after all", the calendar feed, home, the desks, sign-in) sees the hub's Creative
@@ -24,6 +25,7 @@ import {
 	type Snapshot,
 	type Training
 } from '#lib/rota-types.js';
+import { creativeSeats } from './av-seats-sql.js';
 import { audit } from './db.js';
 import { retiredJob } from './catalog.js';
 
@@ -55,7 +57,7 @@ export async function readCreative(db: D1Database): Promise<CreativeState> {
 	const [m, c, s, k] = await db.batch([
 		db.prepare(`SELECT rota, archived_at FROM creative_members`),
 		db.prepare(`SELECT rota, full, email, archived_at FROM creative_contacts ORDER BY created_at`),
-		db.prepare(`SELECT service_id, slot, person FROM creative_slots`),
+		db.prepare(`SELECT service_id, slot, person FROM assignments WHERE ${creativeSeats()}`),
 		db.prepare(`SELECT name, job, value FROM creative_marks`)
 	]);
 	const memberRows = new Map<string, string | null>();
@@ -189,12 +191,12 @@ export async function seedCreative(
 			st.push(
 				db
 					.prepare(
-						`INSERT INTO creative_slots (service_id, date, slot, person, updated_at, updated_by)
-						 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-						 ON CONFLICT (service_id, slot) DO UPDATE SET date = ?2, person = ?4,
-						   updated_at = ?5, updated_by = ?6`
+						`INSERT INTO assignments (service_id, slot, person, changed_at, changed_by)
+						 VALUES (?1, ?2, ?3, ?4, ?5)
+						 ON CONFLICT (service_id, slot) DO UPDATE SET person = ?3, version = version + 1,
+						   changed_at = ?4, changed_by = ?5`
 					)
-					.bind(s.id, s.date, k, value, at, by)
+					.bind(s.id, k, value, at, by)
 			);
 		}
 	}
@@ -236,7 +238,7 @@ export async function creativeStamp(db: D1Database): Promise<string> {
 			`SELECT
 			   (SELECT count(*) || ':' || ifnull(max(updated_at), '') FROM creative_members) || '|' ||
 			   (SELECT count(*) || ':' || ifnull(max(updated_at), '') FROM creative_contacts) || '|' ||
-			   (SELECT count(*) || ':' || ifnull(max(updated_at), '') FROM creative_slots) || '|' ||
+			   (SELECT count(*) || ':' || ifnull(max(changed_at), '') FROM assignments WHERE ${creativeSeats()}) || '|' ||
 			   (SELECT count(*) || ':' || ifnull(max(updated_at), '') FROM creative_marks) AS stamp`
 		)
 		.first<{ stamp: string }>();
@@ -410,7 +412,7 @@ async function setSlotHub(
 	const read = async () =>
 		(
 			await db
-				.prepare(`SELECT person FROM creative_slots WHERE service_id = ? AND slot = ?`)
+				.prepare(`SELECT person FROM assignments WHERE service_id = ? AND slot = ?`)
 				.bind(a.id, job)
 				.first<{ person: string }>()
 		)?.person ?? null;
@@ -424,14 +426,15 @@ async function setSlotHub(
 		was === null
 			? await db
 					.prepare(
-						`INSERT INTO creative_slots (service_id, date, slot, person, updated_at, updated_by)
-						 VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT (service_id, slot) DO NOTHING`
+						`INSERT INTO assignments (service_id, slot, person, changed_at, changed_by)
+						 VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (service_id, slot) DO NOTHING`
 					)
-					.bind(a.id, row.date, job, value, at, a.by)
+					.bind(a.id, job, value, at, a.by)
 					.run()
 			: await db
 					.prepare(
-						`UPDATE creative_slots SET person = ?3, updated_at = ?4, updated_by = ?5
+						`UPDATE assignments SET person = ?3, version = version + 1, changed_at = ?4,
+						   changed_by = ?5
 						 WHERE service_id = ?1 AND slot = ?2 AND person = ?6`
 					)
 					.bind(a.id, job, value, at, a.by, was)
@@ -578,7 +581,7 @@ export async function cantMakeItSplit(
 			async (k) =>
 				(
 					await db
-						.prepare(`SELECT person FROM creative_slots WHERE service_id = ? AND slot = ?`)
+						.prepare(`SELECT person FROM assignments WHERE service_id = ? AND slot = ?`)
 						.bind(a.id, k)
 						.first<{ person: string }>()
 				)?.person ?? ''

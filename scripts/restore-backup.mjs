@@ -27,7 +27,8 @@ import {
 	restoreSql,
 	sha256,
 	OLD_JOB_COLUMNS,
-	readOldSundays
+	readOldSundays,
+	withCreativeSeats
 } from '../src/lib/backup-format.ts';
 
 const DATABASE = 'crestview-media-hub';
@@ -165,6 +166,10 @@ if (unknown.length) stop(`Not in this backup: ${unknown.join(', ')}`);
 if (apply && !wanted && !flags.has('--all')) stop('Say what to restore: --tables a,b or --all');
 // A day's jobs are its assignment rows, so asking for the days brings them too.
 if (wanted?.includes('av_sundays') && !wanted.includes('assignments')) wanted.push('assignments');
+// Photo and Video are assignment rows too, and `creative_slots` a copy kept in step (0241): both or neither.
+if (wanted?.includes('assignments') || wanted?.includes('creative_slots'))
+	for (const n of ['assignments', 'creative_slots'])
+		if (!wanted.includes(n) && manifest.tables.some((t) => t.name === n)) wanted.push(n);
 const chosen = manifest.tables.filter((t) => !wanted || wanted.includes(t.name));
 
 const rowsOf = new Map();
@@ -194,6 +199,13 @@ if (oldDays) {
 		rowsOf.set('assignments', seats);
 	}
 }
+
+// A backup from before 0241 has the first Photo and Video in creative_slots alone.
+if (rowsOf.has('assignments') && rowsOf.has('creative_slots'))
+	rowsOf.set(
+		'assignments',
+		withCreativeSeats(rowsOf.get('assignments'), rowsOf.get('creative_slots'))
+	);
 
 // A backup from before 0231 has no Worship jobs: restoring `jobs` from it keeps the band's seats.
 const oldJobs = chosen.find((t) => t.name === 'jobs' && !t.columns.includes('part'));

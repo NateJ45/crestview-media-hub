@@ -368,6 +368,26 @@ export interface TableRestore {
 	keep?: boolean;
 }
 
+/**
+ * `assignments` rows from a backup made before 0241 hold no first Photo or Video: those were in
+ * `creative_slots`. Gives the rows to put back, with each one added. A later backup has them already
+ * and comes back as it is.
+ */
+export function withCreativeSeats(seats: Row[], creative: Row[]): Row[] {
+	if (seats.some((r) => r.slot === 'photo' || r.slot === 'video')) return seats;
+	return [
+		...seats,
+		...creative.map((r) => ({
+			service_id: r.service_id,
+			slot: r.slot,
+			person: r.person,
+			version: 1,
+			changed_at: r.updated_at,
+			changed_by: r.updated_by
+		}))
+	];
+}
+
 /** The six job columns `av_sundays` had until migration 0225, and the seat each one was. */
 export const OLD_JOB_COLUMNS: Record<string, string> = {
 	trad_stream: 'tradStream',
