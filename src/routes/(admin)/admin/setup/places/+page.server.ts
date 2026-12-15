@@ -5,7 +5,8 @@ import { error } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
 import { todayIso } from '#lib/server/db.js';
 import { requestPull } from '#lib/server/sync.js';
-import { seatTeams, teamSeatActions, teamSeatDays } from '#lib/server/team-seats.js';
+import { seatTeams } from '#lib/server/team-part.js';
+import { teamSeatActions, teamSeatDays } from '#lib/server/team-seats.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

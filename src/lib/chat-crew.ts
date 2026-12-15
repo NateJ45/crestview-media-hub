@@ -7,7 +7,7 @@
 // slots. Server side: src/lib/server/chat-crew.ts (reads the mirror, never a chat table).
 import { roomOf, serviceName, jobName } from './catalog.js';
 import { NOT_NEEDED, type SlotKey, type Slots } from '#lib/rota-types.js';
-import { allSlots, serviceSlots, isTeamSeat } from '#lib/slots.js';
+import { allSlots, serviceSlots } from '#lib/slots.js';
 import { JOBS, dayDate, shortDate, type JobTone, type ServiceName } from '#lib/team.js';
 import type { CrewPhase } from '#lib/service-day.js';
 
@@ -37,7 +37,7 @@ export function serviceJobs(service: ServiceName, slots: Partial<Slots> = {}): S
 /** A service's seats, then the date's (Photo, Video and any other seat for both services). */
 export function crewSlots(slots: Slots, service: ServiceName): SlotKey[] {
 	return allSlots(slots).filter(
-		(k) => !isTeamSeat(k) && (JOBS[k].service === service || JOBS[k].service === 'Both services')
+		(k) => JOBS[k].service === service || JOBS[k].service === 'Both services'
 	);
 }
 

@@ -33,7 +33,9 @@ import {
 	isExtraSlot,
 	isSlotKey,
 	openSeats,
+	isTeamSeat,
 	parseSlot,
+	partSeats,
 	serviceSlots,
 	trainingJobOf
 } from '#lib/slots.js';
@@ -492,10 +494,14 @@ function applySunday(s: Service, r: Row) {
 	if ((s.special ? '1' : '0') !== r.special) s.special = r.special === '1';
 	set(s, 'note', r.note, r.note);
 	for (const k of SERVICE_SLOT_KEYS) set(s.slots, k, r[SLOT_COLUMNS[k]], r[SLOT_COLUMNS[k]]);
-	// Every other seat the tables have; one the tables no longer have goes.
+	// Every other seat the tables have; one the tables no longer have goes. A team added in the hub
+	// has its own map, which no reader of `slots` sees.
+	const { slots, teamSlots } = partSeats(Object.entries(r).filter(([k]) => isExtraSlot(k)));
 	for (const k of Object.keys(s.slots) as SlotKey[])
-		if (isExtraSlot(k) && r[k] === undefined) delete s.slots[k];
-	for (const k of Object.keys(r).filter(isExtraSlot) as SlotKey[]) s.slots[k] = r[k];
+		if (isExtraSlot(k) && slots[k] === undefined) delete s.slots[k];
+	Object.assign(s.slots, slots);
+	if (teamSlots) s.teamSlots = teamSlots;
+	else delete s.teamSlots;
 	set(s, 'standby', r.standby, r.standby);
 	set(s, 'learning', r.learning, r.learning);
 	if (text(s.placeId) !== text(r.place_id)) s.placeId = r.place_id || undefined;
@@ -1061,7 +1067,8 @@ async function cantMakeItHub(c: Ctx, a: Extract<Action, { action: 'cantMakeIt' }
 		(row) => {
 			const holds = [...SERVICE_SLOT_KEYS, ...(Object.keys(row).filter(isExtraSlot) as SlotKey[])]
 				.sort(bySlot)
-				.filter((k) => row[colOf(k)] === a.by);
+				// A team added in the hub has its own "I can't make it" (team-part.ts).
+				.filter((k) => !isTeamSeat(k) && row[colOf(k)] === a.by);
 			if (a.expected !== undefined && holds.join(',') !== jobs.join(','))
 				return stale(holds.join(','));
 			const out: Row = { away: awayText([...awayList(row.away), a.by]) };

@@ -12,6 +12,7 @@ import { weekOf } from '#lib/social.js';
 import { teamRolesFromGrants, teamsFor, type Membership } from '#lib/teams.js';
 import type { ClearedPicture, HomeData, NewItem } from '#lib/home/types.js';
 import { readerFor, newsFor } from './announcements.js';
+import { seatWhere } from './av-seats-sql.js';
 import { courseVisibleTo, liveCourses, publishedCourseStamps } from './courses.js';
 import { listRecaps, myRecaps } from './recap.js';
 import { sundayShelved } from '#lib/sunday-shelf.js';
@@ -310,7 +311,7 @@ export function startHomeReads(
 			const filled = [
 				...SLOT_KEYS.map((k) => `trim(${SLOT_COLUMNS[k]}) <> ''`),
 				// Seats past the old columns (src/lib/slots.ts).
-				`EXISTS (SELECT 1 FROM json_each(services.seats) WHERE trim(value) <> '')`
+				seatWhere(`trim(value) <> ''`)
 			].join(' OR ');
 			const one = async (sql: string, ...bind: string[]) =>
 				(

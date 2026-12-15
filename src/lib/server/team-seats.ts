@@ -3,25 +3,28 @@
 // `setSlot` and `addSeat` in av-rota.ts), with the same pick list and stale check as an AV job; this
 // file decides only whose places a person may read and fill. AV and Creative seats never pass here.
 import { fail } from '@sveltejs/kit';
-import { can, type AnyRole } from '#lib/capabilities.js';
 import { catalog, serviceIdOf, serviceKeyOf, serviceName } from '#lib/catalog.js';
 import { jobTeam } from '#lib/rota-teams.js';
 import { NOT_NEEDED, type Service } from '#lib/rota-types.js';
-import { allSlots, freeSeat, parseSlot, servicesOn, slotTeam, teamSeats } from '#lib/slots.js';
+import {
+	everySeat,
+	freeSeat,
+	parseSlot,
+	personIn,
+	servicesOn,
+	slotTeam,
+	teamSeats
+} from '#lib/slots.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
-import { addedJobTeams } from '#lib/team-reach.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { addedTeamPeople, seatPool } from './added-team-people.js';
 import { runEdit, type EditDeps } from './admin-actions.js';
 import { ADMIN_WEEKS } from './admin-data.js';
-import { confirmationsFor, isConfirmed } from './confirmations.js';
-import { addDays, listPeople, servicesInRange } from './db.js';
+import { confirmationsFor } from './confirmations.js';
+import { addDays, listPeople, servicesInRange, withTeamSeats } from './db.js';
 import { requireCan } from './guards.js';
 import { personKey } from './person-key.js';
-
-/** The teams added in the hub whose places this person fills: their own, every one for an admin. */
-export const seatTeams = (roles: readonly AnyRole[]): TeamId[] =>
-	addedJobTeams().filter((t) => can(roles, 'rota.edit', t));
+import { partId, saidYes, seatTeams } from './team-part.js';
 
 export interface SeatRow {
 	slot: string;
@@ -31,6 +34,8 @@ export interface SeatRow {
 	person: string;
 	/** They said "I'll be there". */
 	yes: boolean;
+	/** They are marked away that day, and have not handed the place back. */
+	away: boolean;
 	options: { value: string; label: string }[];
 }
 export interface SeatDay {
@@ -46,14 +51,16 @@ export interface SeatDay {
 /** Why someone on the list may not suit this date, said beside the name; '' when nothing does. */
 function busyWords(row: Service, rota: string, slot: string): string {
 	if (row.away.includes(rota)) return 'away';
-	const other = allSlots(row.slots).find((k) => k !== slot && row.slots[k] === rota);
+	const other = everySeat(row).find((k) => k !== slot && personIn(row, k) === rota);
 	return other ? `on ${SLOT_INFO[other].job}` : '';
 }
 
 export async function teamSeatDays(db: D1Database, team: TeamId, today: string) {
 	const jobs = catalog().jobs.filter((j) => j.team === team && !j.retired);
 	const [rows, people, members, marks] = await Promise.all([
-		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)),
+		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)).then((r) =>
+			withTeamSeats(db, r)
+		),
 		listPeople(db),
 		addedTeamPeople(db, [team]),
 		db.prepare(`SELECT job, name, value FROM job_marks`).all<{
@@ -64,7 +71,7 @@ export async function teamSeatDays(db: D1Database, team: TeamId, today: string) 
 	]);
 	const confirms = await confirmationsFor(
 		db,
-		rows.map((r) => r.id)
+		rows.map((r) => partId(r.id))
 	);
 	const pools = jobs.map((j) => {
 		const mine = marks.results.filter((m) => m.job === j.key);
@@ -73,21 +80,16 @@ export async function teamSeatDays(db: D1Database, team: TeamId, today: string) 
 	});
 	const pool = new Map(pools.map(([key, p]) => [key, p.can]));
 	const days = rows.map((r): SeatDay => {
-		const seats = teamSeats(r.slots, team).map((slot): SeatRow => {
+		const seats = teamSeats(r, team).map((slot): SeatRow => {
 			const s = parseSlot(slot)!;
-			const person = r.slots[slot] ?? '';
+			const person = personIn(r, slot) ?? '';
 			return {
 				slot,
 				job: SLOT_INFO[slot].job,
 				when: s.part === 'day' ? 'All day' : serviceName(serviceIdOf(s.part)),
 				person,
-				yes:
-					!!person &&
-					isConfirmed(
-						r,
-						person,
-						confirms.find((c) => c.serviceId === r.id && c.person === person)
-					),
+				yes: !!person && saidYes(confirms, r.id, person, slot),
+				away: !!person && r.away.includes(person),
 				options: [
 					{ value: '', label: 'Needed' },
 					...(pool.get(s.job) ?? []).map((p) => {
@@ -102,11 +104,11 @@ export async function teamSeatDays(db: D1Database, team: TeamId, today: string) 
 		const parts = r.special ? servicesOn(r.slots).slice(0, 1) : servicesOn(r.slots);
 		const add = jobs.flatMap((j) =>
 			j.dayWide
-				? freeSeat(r.slots, 'day', j.key)
+				? freeSeat(r.teamSlots ?? {}, 'day', j.key)
 					? [{ value: `day ${j.key}`, label: `${j.name}, all day` }]
 					: []
 				: parts
-						.filter((name) => freeSeat(r.slots, serviceKeyOf(name), j.key))
+						.filter((name) => freeSeat(r.teamSlots ?? {}, serviceKeyOf(name), j.key))
 						.map((name) => ({
 							value: `${serviceKeyOf(name)} ${j.key}`,
 							label: r.special ? j.name : `${j.name}, ${serviceName(name)}`

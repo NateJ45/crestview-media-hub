@@ -17,7 +17,7 @@ import {
 	type Training
 } from '#lib/rota-types.js';
 import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
-import { allSlots, isSlotKey, slotsHeld } from '#lib/slots.js';
+import { allSlots, isSlotKey, isTeamSeat, slotsHeld } from '#lib/slots.js';
 import { JOBS, longDate, type JobService, type JobTone } from '#lib/team.js';
 import { fillCandidates, type Candidate } from './admin-fill.js';
 import { isStepKind, signedOff } from '#lib/training-paths.js';
@@ -707,7 +707,8 @@ export async function requestStats(
 			: (hours[hours.length / 2 - 1] + hours[hours.length / 2]) / 2
 		: null;
 	return {
-		declines: dec.results.length,
+		// A team added in the hub settles its own (team-part.ts).
+		declines: dec.results.filter((d) => !isTeamSeat(d.slot)).length,
 		sent: rs.length,
 		filled: rs.filter((r) => r.status === 'yes').length,
 		saidNo: rs.filter((r) => r.status === 'no').length,

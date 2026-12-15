@@ -11,6 +11,7 @@
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { confirm, unconfirm } from '#lib/server/confirmations.js';
+import { cantPart, confirmPart, isPartId, myTeamCards } from '#lib/server/team-part.js';
 import { requireRole } from '#lib/server/guards.js';
 import { addDays, getMeta, todayIso } from '#lib/server/db.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
@@ -74,6 +75,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 			openJobsFor(env.DB, rota, from)
 		])
 	);
+	// Places on a team added in the hub, each a card of its own with its own answer.
+	const teamP = myTeamCards(env.DB, rota, today, now).catch(() => []);
 	// The person's band seats (flow audit package 5) with the service's rehearsal: dark while the band
 	// rota is off or the person may not read it (the same gate as `myBandSeats`).
 	const bandP = (async () => {
@@ -117,7 +120,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		firstRun,
 		newcomer,
 		calendar,
-		from
+		from,
+		teamDates
 	] = await Promise.all([
 		rotaP,
 		bandP,
@@ -138,7 +142,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		})),
 		// The personal calendar feed (null while LINK_SECRET is unset): the "Get set up" steps.
 		feedLinks(env, env.DB, rota, url).catch(() => null),
-		fromP
+		fromP,
+		teamP
 	]);
 	const withFirst = withFirstSunday(sundays, newcomer.plan, today);
 	const setup = meta?.setup ?? null;
@@ -150,7 +155,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		hello: helloFor(now),
 		name: rota.trim().split(/\s+/)[0] ?? rota,
 		// The rows the person holds, answered or not (the page splits them): the next one and the rest.
-		cards: [...(withFirst.next ? [withFirst.next] : []), ...withFirst.upcoming],
+		cards: [...(withFirst.next ? [withFirst.next] : []), ...withFirst.upcoming, ...teamDates],
 		handed: withFirst.handedBack ?? [],
 		// A band seat's service time, so a band-only date reads like an AV one.
 		band: band.map((b) => ({
@@ -193,7 +198,9 @@ export const actions: Actions = {
 	confirm: async ({ locals, request, url }) => {
 		const { rota } = requireRole(locals, 'volunteer', url);
 		const id = String((await request.formData()).get('id') ?? '');
-		const r = await confirm(env.DB, rota, id, todayIso(), 'app');
+		const r = isPartId(id)
+			? await confirmPart(env.DB, rota, id, todayIso())
+			: await confirm(env.DB, rota, id, todayIso(), 'app');
 		if (!r.ok) return fail(409, { id, message: r.message });
 		return { id, confirmed: true, message: r.message };
 	},
@@ -202,6 +209,14 @@ export const actions: Actions = {
 		const id = String((await request.formData()).get('id') ?? '');
 		const r = await unconfirm(env.DB, rota, id);
 		return { id, confirmed: false, message: r.message };
+	},
+	// "I can't make it" for a place on a team added in the hub: those places only (team-part.ts).
+	cantPart: async ({ locals, request, url }) => {
+		const { rota } = requireRole(locals, 'volunteer', url);
+		const id = String((await request.formData()).get('id') ?? '');
+		const r = await cantPart(teamDeps(), rota, id, todayIso());
+		if (r.ok) queuePush(); // its leaders have a place to fill
+		return r.ok ? { message: r.message } : fail(409, { message: r.message });
 	},
 	answer: async ({ locals, request, url }) => {
 		const { rota } = requireRole(locals, 'volunteer', url);

@@ -8,7 +8,7 @@ import { runItems, type LiveState, type LiveStation } from '#lib/live-run.js';
 import { JOBS, type JobTone, type ServiceName } from '#lib/team.js';
 import { NOT_NEEDED } from '#lib/rota-types.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
-import { allSlots, parseSlot, isTeamSeat } from '#lib/slots.js';
+import { allSlots, parseSlot } from '#lib/slots.js';
 import { getService } from './db.js';
 import {
 	callerAway,
@@ -132,7 +132,7 @@ async function stationsOf(
 	]);
 	if (!row) return [];
 	return allSlots(row.slots)
-		.filter((k) => !isTeamSeat(k) && JOBS[k].service === run.service && row.slots[k] !== NOT_NEEDED)
+		.filter((k) => JOBS[k].service === run.service && row.slots[k] !== NOT_NEEDED)
 		.map((k) => {
 			const name = row.slots[k] ?? '';
 			return {

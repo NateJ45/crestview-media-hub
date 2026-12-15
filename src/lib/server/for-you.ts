@@ -47,6 +47,7 @@ import { newsFor, readerFor } from './announcements.js';
 import { recentPushSlugs } from './news-send.js';
 import { overviewData } from './admin-data.js';
 import { creativeCants } from './creative-desk.js';
+import { seatTeams, teamCants } from './team-part.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { courseVisibleTo, liveCourses } from './courses.js';
 import { ENQUIRY_JOB_WORDS, enquiryTeams, type EnquiryJob } from './enquiries.js';
@@ -995,7 +996,16 @@ const cantMakeIt: ForYouSource = {
 		if (can(v.roles, 'rota.read', 'av')) rows.push(...(await queue(db, v, ctx)).input.cant);
 		// Creative desk: Photo and Video jobs only, for Creative leads (and admins).
 		if (can(v.roles, 'rota.read', 'creative')) rows.push(...(await creativeCants(db, v.today)));
-		return rows
+		// A team added in the hub: its own leaders, about its own places (team-part.ts).
+		const added = (await teamCants(db, seatTeams(v.roles), v.today)).map((c) => ({
+			kind: 'cant' as const,
+			key: `cant:${c.day}:#${c.slot}:${c.person}`,
+			at: '',
+			title: `${c.person} can't make ${shortDay(c.day)}`,
+			detail: `Still open: ${c.job}.${c.note ? ` They said: ${c.note}` : ''}`,
+			href: '/admin/setup/places'
+		}));
+		const desks = rows
 			.filter((c) => {
 				const k = `${c.day}:${c.person}`;
 				return c.day >= v.today && !seen.has(k) && !!seen.add(k);
@@ -1008,6 +1018,7 @@ const cantMakeIt: ForYouSource = {
 				detail: 'Find cover from the overview.',
 				href: '/admin#queue'
 			}));
+		return [...desks, ...added];
 	}
 };
 

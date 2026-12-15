@@ -24,7 +24,8 @@ import { bandServiceName } from '#lib/band.js';
 import { serviceName } from '#lib/catalog.js';
 import { isOnChoir, myChoirAnswers } from '../choir.js';
 import { getHubSettings } from '../hub-settings.js';
-import { loadMySundays, toCard } from '../team-sundays.js';
+import { isPartId, teamCards } from '../team-part.js';
+import { loadMySundays, toCard, type SundayCard } from '../team-sundays.js';
 import { helpFor } from '../help-links.js';
 import { loadJobGuides } from '../job-guide.js';
 import { coverForPerson, type CoverMap } from '../requests.js';
@@ -50,18 +51,12 @@ async function rotaPart(
 			: coverForPerson(db, rota, day.today).catch((): CoverMap => ({}))
 	]);
 	const out: OwnRota[] = [];
-	for (const m of mine) {
-		if (m.service.date.slice(0, 10) !== day.date || (!m.jobs.length && !m.away)) continue;
-		const row = stored.find((c) => c.serviceId === m.service.id);
-		const counts = !m.away && isConfirmed(m.service, rota, row);
-		const card = toCard(m.service, rota, meta?.setup ?? null, lists, day.today, counts, !!row);
-		if (!card.jobs.length && !m.away) continue;
+	const add = (card: SundayCard, rest: Pick<OwnRota, 'away' | 'cover'>) =>
 		out.push({
-			id: m.service.id,
-			confirmed: counts,
+			id: card.id,
+			confirmed: card.confirmed,
 			lapsed: !!card.lapsed,
-			away: m.away,
-			cover: cover[m.service.id] ?? {},
+			...rest,
 			jobs: card.jobs.map((j): OwnJob => ({
 				slot: j.slot,
 				job: j.role,
@@ -72,7 +67,17 @@ async function rotaPart(
 				tone: j.tone
 			}))
 		});
+	for (const m of mine) {
+		if (m.service.date.slice(0, 10) !== day.date || (!m.jobs.length && !m.away)) continue;
+		const row = stored.find((c) => c.serviceId === m.service.id);
+		const counts = !m.away && isConfirmed(m.service, rota, row);
+		const card = toCard(m.service, rota, meta?.setup ?? null, lists, day.today, counts, !!row);
+		if (!card.jobs.length && !m.away) continue;
+		add(card, { away: m.away, cover: cover[m.service.id] ?? {} });
 	}
+	// Places on a team added in the hub: a block of their own, answered on their own.
+	for (const card of await teamCards(db, day.rows, rota, day.today))
+		add(card, { away: false, cover: {} });
 	return out;
 }
 
@@ -128,7 +133,8 @@ async function extrasPart(
 	day: ServiceDay,
 	rota: OwnRota[]
 ): Promise<OwnExtras | null> {
-	const held = rota.filter((r) => r.jobs.length && !r.away);
+	// Checklists, guides and cards are AV's and Creative's: a place on a team added in the hub has none.
+	const held = rota.filter((r) => r.jobs.length && !r.away && !isPartId(r.id));
 	if (!held.length || day.date < day.today) return null;
 	const jobs = held.flatMap((r) => r.jobs);
 	const guides = can(viewer.roles, 'guides.read');

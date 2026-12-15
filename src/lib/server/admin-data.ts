@@ -475,9 +475,7 @@ function withSeatChoices(
 	training: readonly Training[],
 	today: string
 ): typeof EMPTY_CHOICES {
-	const extra = new Set(
-		rows.flatMap((s) => Object.keys(s.slots).filter((k) => isExtraSlot(k) && !isTeamSeat(k)))
-	);
+	const extra = new Set(rows.flatMap((s) => Object.keys(s.slots).filter(isExtraSlot)));
 	if (!extra.size) return choices;
 	const slots = { ...choices.slots };
 	for (const k of extra as Set<SlotKey>) {

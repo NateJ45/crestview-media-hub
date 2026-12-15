@@ -8,18 +8,26 @@ import { isHttpError, isRedirect } from '@sveltejs/kit';
 import type { AnyRole } from '#lib/capabilities.js';
 import { setCatalog } from '#lib/catalog.js';
 import { crewOf } from '#lib/chat-crew.js';
-import { teamSundays } from '#lib/coming-up.js';
 import { mayOpenPage, adminPages } from '#lib/admin-nav.js';
 import { NOT_NEEDED, type Action, type Snapshot, type SlotKey } from '#lib/rota-types.js';
-import { allSlots, boardSlots, serviceSlots, slotsHeld, slotTeam, teamSeats } from '#lib/slots.js';
+import {
+	boardSlots,
+	everySeat,
+	personIn,
+	serviceSlots,
+	slotsHeld,
+	slotTeam,
+	teamSeats
+} from '#lib/slots.js';
 import { setTeamFeatures } from '#lib/team-features.js';
 import { setTeamNames } from '#lib/team-names.js';
 import { askableFor, jobStats, weekStats } from './admin-data';
 import { fillCandidates } from './admin-fill';
 import { hubCatalogAction, loadCatalog } from './catalog';
-import { buildFeed } from './calendar-feed';
-import { confirm } from './confirmations';
-import { listPeople, listTraining, servicesInRange, addDays } from './db';
+import { confirm, confirmationsFor, heldSlots, isConfirmed } from './confirmations';
+import { forYou } from './for-you';
+import { learnOptions } from './learn-requests';
+import { addDays, listPeople, listTraining, servicesInRange, withTeamSeats } from './db';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { seatPeople } from './order-recipients';
 import { refreshMirror } from './sync';
@@ -33,7 +41,10 @@ import { loadMySundays } from './team-sundays';
 import { loadPeople } from './service-page/people';
 import { leadTeams } from '#lib/service-lead.js';
 import { answerCards } from '#lib/home/my-home.js';
+import { swapPage } from './swaps';
+import { cantPart, confirmPart, isPartId, myTeamCards, partId, rowOf } from './team-part';
 import { teamSeatActions, teamSeatDays } from './team-seats';
+import { loadYourPart } from './service-page/your-part';
 
 const NOW = new Date('2026-12-15T15:00:00Z');
 const TODAY = '2026-12-15';
@@ -55,7 +66,7 @@ let pat: string;
 let door: string;
 const act = (a: Action) => callAction({ DB: db } as never, a);
 const mirror = () => refreshMirror({ DB: db }, { force: true, who: 'test' });
-const rows = () => servicesInRange(db, TODAY, addDays(TODAY, 55));
+const rows = async () => withTeamSeats(db, await servicesInRange(db, TODAY, addDays(TODAY, 55)));
 const first = async () => (await rows()).find((r) => !r.special)!;
 const seats = () =>
 	db.raw
@@ -132,17 +143,17 @@ describe('the team’s leader', () => {
 		const was = others();
 		const { id, slot, row } = await place(sam);
 		expect(slotTeam(slot)).toBe('xyz');
-		expect(row.slots[slot]).toBe(sam);
-		expect(teamSeats(row.slots, 'xyz')).toEqual([slot]);
+		expect(personIn(row, slot)).toBe(sam);
+		expect(teamSeats(row, 'xyz')).toEqual([slot]);
 		const set = (value: string, expected: string) =>
 			post('xyz', 'slot', { id, slot, value, expected });
 		expect(await set('', sam)).toBe(200);
 		expect(await set(NOT_NEEDED, '')).toBe(200);
-		expect(teamSeats((await first()).slots)).toEqual([]);
+		expect(teamSeats(await first())).toEqual([]);
 		expect(others()).toEqual(was);
 		// And back again: the same place, not a second one.
 		expect(await post('xyz', 'seat', { id, seat: `trad ${door}` })).toBe(200);
-		expect(teamSeats((await first()).slots)).toEqual([slot]);
+		expect(teamSeats(await first())).toEqual([slot]);
 	});
 
 	it('is refused a stale edit, someone not trained for it and someone not on the team', async () => {
@@ -158,7 +169,7 @@ describe('the team’s leader', () => {
 			)
 			.run(door, outsider.full, NOW.toISOString());
 		expect(await try_(outsider.rota, sam)).toBe(400);
-		expect((await first()).slots[slot]).toBe(sam);
+		expect(personIn(await first(), slot)).toBe(sam);
 	});
 
 	it('sees its own places only, with who is busy or away said beside the name', async () => {
@@ -220,45 +231,150 @@ describe('nobody else’s', () => {
 		expect(open()).toEqual([]);
 		expect(await post('admin', 'slot', { id, slot, value: '', expected: sam })).toBe(403);
 		// The date still reads: the seat is kept, and nothing that reads it fails.
-		expect((await first()).slots[slot]).toBe(sam);
+		expect(personIn(await first(), slot)).toBe(sam);
 	});
 });
 
 describe('what the seat changes, and what it does not', () => {
-	it('is the person’s own: held, on their list, and freed when they can’t make it', async () => {
-		const { id, slot, row } = await place(sam);
-		expect(slotsHeld(row.slots, sam)).toContain(slot);
-		const mine = teamSundays([{ date: row.date, jobs: [{ slot, role: 'Door' }] }], [], {
-			av: '/a',
-			creative: '/c',
-			worship: '/w'
-		});
-		expect(mine).toEqual([expect.objectContaining({ title: 'Your Welcome Sunday', href: '/a' })]);
-		expect(mine[0].team).toBeUndefined();
-		const held = slotsHeld(row.slots, sam).filter((k) => k !== 'photo' && k !== 'video');
-		expect(
-			await act({ action: 'cantMakeIt', by: sam, id, expected: held.join(',') } as Action)
-		).toMatchObject({ ok: true });
+	/** A date with a Door place for Sam, who has an AV job the same day. */
+	async function both() {
+		const { id, slot } = await place(sam);
+		const row = (await rows()).find((r) => r.id === id)!;
+		const free = serviceSlots(row.slots).find((k) => row.slots[k] !== sam)!;
+		if (!slotsHeld(row.slots, sam).length)
+			db.raw
+				.prepare(`UPDATE assignments SET person = ? WHERE service_id = ? AND slot = ?`)
+				.run(sam, id, free);
 		await mirror();
-		expect((await first()).slots[slot]).toBe('');
+		return { id, slot, row: (await rows()).find((r) => r.id === id)! };
+	}
+	const deps = { db, refresh: mirror } as unknown as Parameters<typeof cantPart>[0];
+	const run = () => ({ ...deps, db, sheet: { DB: db } as never });
+	const home = async () => {
+		const { next, upcoming } = await loadMySundays(db, sam, TODAY);
+		const cards = [...(next ? [next] : []), ...upcoming, ...(await myTeamCards(db, sam, TODAY))];
+		return answerCards({ ...HOME, cards });
+	};
+	/** Sam's AV yes for a row still counts. */
+	const avYes = async (id: string) => {
+		const row = (await rows()).find((r) => r.id === id)!;
+		const said = (await confirmationsFor(db, [id])).find((c) => c.person === sam);
+		return isConfirmed(row, sam, said);
+	};
+
+	it('asks on their home for both jobs of one date, each with its own answer', async () => {
+		const { id, slot, row } = await both();
+		const av = slotsHeld(row.slots, sam);
+		const card = async () => (await home()).find((c) => c.date === row.date);
+		const items = (await card())!.items;
+		expect(items.map((x) => x.key).sort()).toEqual(
+			[...av.map((k) => `job:${id}:${k}`), `job:${partId(id)}:${slot}`].sort()
+		);
+		const door_ = items.find((x) => x.key.endsWith(slot))!;
+		expect(door_).toMatchObject({ team: 'xyz', name: 'Door', tag: 'Welcome' });
+		expect(door_.accept.fields).toEqual({ id: partId(id) });
+		expect(door_.decline).toEqual({ url: '/my?/cantPart', fields: { id: partId(id) } });
+		expect([isPartId(partId(id)), isPartId(id), rowOf(partId(id))]).toEqual([true, false, id]);
+
+		// Yes to Door says nothing about the AV job, and the other way round.
+		expect(await confirmPart(db, sam, partId(id), TODAY)).toMatchObject({ ok: true });
+		expect(await avYes(id)).toBe(false);
+		expect((await card())!.items.map((x) => x.team)).not.toContain('xyz');
+		const seat = async () =>
+			(await teamSeatDays(db, 'xyz', TODAY)).days.find((d) => d.id === id)!.seats[0];
+		expect(await seat()).toMatchObject({ person: sam, yes: true });
+		expect(await confirm(db, sam, id, TODAY)).toMatchObject({ ok: true });
+		expect(await avYes(id)).toBe(true);
+		expect(await card()).toBeUndefined();
 	});
 
-	it('asks the person on their home, in the team’s own name, and their yes is kept', async () => {
-		const { id, slot, row } = await place(sam);
-		const ask = async () => {
-			const { next, upcoming } = await loadMySundays(db, sam, TODAY);
-			const cards = [...(next ? [next] : []), ...upcoming];
-			return answerCards({ ...HOME, cards }).find((c) => c.date === row.date);
-		};
-		const item = (await ask())!.items.find((x) => x.key === `job:${id}:${slot}`);
-		expect(item).toMatchObject({ team: 'xyz', name: 'Door', tag: 'Welcome' });
-		expect(await confirm(db, sam, id, TODAY)).toMatchObject({ ok: true });
-		expect(await ask()).toBeUndefined();
-		const day0 = row.date.replaceAll('-', '');
-		const feed = (await buildFeed(db, sam, TODAY, NOW))!.split('BEGIN:VEVENT');
-		expect(feed.some((e) => e.includes(day0) && e.includes('Door'))).toBe(true);
-		const day = (await teamSeatDays(db, 'xyz', TODAY)).days.find((d) => d.id === id)!;
-		expect(day.seats[0]).toMatchObject({ person: sam, yes: true });
+	it('"I can’t make it" opens that place only, and tells the team’s leader and nobody else', async () => {
+		const { id, slot, row } = await both();
+		const av = slotsHeld(row.slots, sam);
+		await confirm(db, sam, id, TODAY);
+		await confirmPart(db, sam, partId(id), TODAY);
+		const was = others();
+		expect(await cantPart(run(), sam, partId(id), TODAY, 'Back next week')).toMatchObject({
+			ok: true
+		});
+		const now = (await rows()).find((r) => r.id === id)!;
+		expect(personIn(now, slot)).toBe('');
+		expect([slotsHeld(now.slots, sam), now.away.includes(sam), others()]).toEqual([av, false, was]);
+		expect(await avYes(id)).toBe(true);
+		const notes = async (who: string) =>
+			(
+				await forYou(db, {
+					rota: 'Lee',
+					roles: ROLES[who],
+					today: TODAY,
+					now: NOW.toISOString()
+				})
+			).items.filter((i) => i.kind === 'cant');
+		expect(await notes('xyz')).toEqual([
+			expect.objectContaining({
+				detail: 'Still open: Door, Traditional. They said: Back next week',
+				href: '/admin/setup/places'
+			})
+		]);
+		for (const who of OTHERS) expect(await notes(who), who).toEqual([]);
+		// Put back, the old yes does not count; filled, the note goes.
+		expect(await post('xyz', 'slot', { id, slot, value: sam, expected: '' })).toBe(200);
+		expect(await notes('xyz')).toEqual([]);
+		const seat = (await teamSeatDays(db, 'xyz', TODAY)).days.find((d) => d.id === id)!.seats[0];
+		expect(seat).toMatchObject({ person: sam, yes: false });
+	});
+
+	it('is refused to anyone who does not hold a place there, and on a past date', async () => {
+		const { id } = await place(sam);
+		const no = { ok: false };
+		expect(await confirmPart(db, pat, partId(id), TODAY)).toMatchObject(no);
+		expect(await cantPart(run(), pat, partId(id), TODAY)).toMatchObject(no);
+		expect(await cantPart(run(), sam, partId(id), '2027-06-01')).toMatchObject(no);
+		expect(await confirmPart(db, sam, partId('nope'), TODAY)).toMatchObject(no);
+	});
+
+	it('the AV "I can’t make it" leaves the place alone, and no swap or learner is offered for it', async () => {
+		const { id, slot, row } = await both();
+		const held = heldSlots(row, sam);
+		expect(held.split(',')).not.toContain(slot);
+		const swap = JSON.stringify(await swapPage(db, sam, id, TODAY, NOW));
+		const learn = JSON.stringify(await learnOptions(db, pat, TODAY));
+		expect([swap.includes(door), learn.includes(door)]).toEqual([false, false]);
+		expect(
+			await act({ action: 'cantMakeIt', by: sam, id, expected: held } as Action)
+		).toMatchObject({ ok: true });
+		await mirror();
+		const now = (await rows()).find((r) => r.id === id)!;
+		expect([slotsHeld(now.slots, sam), personIn(now, slot)]).toEqual([[], sam]);
+	});
+
+	it('the service page shows both jobs as theirs, the added team’s in a block of its own', async () => {
+		const { id, slot, row } = await both();
+		const day = async () => ({
+			date: row.date,
+			today: TODAY,
+			rows: await servicesInRange(db, row.date, row.date),
+			team: 'av' as const
+		});
+		const me = { roles: ROLES.member, rota: sam, person: sam, acting: false };
+		const part = await loadYourPart(db, me, await day());
+		expect(part!.rota.map((r) => [r.id, r.jobs.map((j) => j.slot)])).toEqual([
+			[id, slotsHeld(row.slots, sam)],
+			[partId(id), [slot]]
+		]);
+		const { you } = await loadPeople(db, me, await day());
+		expect(you).toHaveLength(slotsHeld(row.slots, sam).length + 1);
+	});
+
+	it('a retired team’s later places ask for nothing on home', async () => {
+		const { slot } = await place(sam);
+		const asked = async () => (await home()).flatMap((c) => c.items.map((x) => x.key));
+		expect((await asked()).some((k) => k.endsWith(slot))).toBe(true);
+		await retireTeam(db, 'Pat', ['admin'], 'xyz');
+		await loadTeamNames(db);
+		await loadTeamFeatures(db);
+		expect(await myTeamCards(db, sam, TODAY)).toEqual([]);
+		expect((await asked()).some((k) => k.endsWith(slot))).toBe(false);
 	});
 
 	/** The service page's People part on the first Sunday, for someone with these roles. */
@@ -352,8 +468,8 @@ describe('what the seat changes, and what it does not', () => {
 		expect(await facts(await rows())).toEqual(was);
 		expect(await askableFor(db, TODAY, id, slot)).toEqual([]);
 		// With someone in it who holds nothing else that day, they are still on neither desk's list.
-		const free = { slots: { [slot]: sam } } as never;
-		expect(allSlots((free as { slots: Record<string, string> }).slots)).toContain(slot);
+		const free = { slots: {}, teamSlots: { [slot]: sam } } as never;
+		expect(everySeat(free)).toContain(slot);
 		expect(unansweredOnRow(free, [])).toEqual({ av: [], creative: [] });
 	});
 
@@ -370,11 +486,11 @@ describe('what the seat changes, and what it does not', () => {
 		expect(await retire(true)).toMatchObject({ ok: true });
 		await loadCatalog(db);
 		await mirror();
-		expect(teamSeats((await first()).slots)).toEqual([]);
+		expect(teamSeats(await first())).toEqual([]);
 		expect(await retire(false)).toMatchObject({ ok: true });
 		await loadCatalog(db);
 		await mirror();
-		expect((await first()).slots[slot]).toBe(sam);
+		expect(personIn(await first(), slot)).toBe(sam);
 	});
 
 	it('an added service cannot be stopped while only this team’s person is on it', async () => {

@@ -21,7 +21,20 @@ import {
 	type Snapshot,
 	type Training
 } from '#lib/rota-types.js';
-import { allSlots, extraSlots, isExtraSlot, serviceSlots, slotsHeld } from '#lib/slots.js';
+import {
+	allSlots,
+	bySlot,
+	extraSlots,
+	isExtraSlot,
+	isTeamSeat,
+	partSeats,
+	personIn,
+	serviceSlots,
+	slotsHeld,
+	teamSeats
+} from '#lib/slots.js';
+import { seatWhere } from './av-seats-sql.js';
+import { catalog } from '#lib/catalog.js';
 import { hubAwayByRow } from '#lib/away-dates.js';
 import { currentActor } from './actor.js';
 import { liveAway } from './away-store.js';
@@ -60,7 +73,16 @@ function insert(db: D1Database, table: string, cols: string[], values: unknown[]
 
 /** The mirror's `seats`: every seat past the fixed columns that is needed or filled. */
 const seatsText = (s: Service) =>
-	JSON.stringify(Object.fromEntries(extraSlots(s.slots).map((k) => [k, s.slots[k] ?? ''])));
+	JSON.stringify(
+		Object.fromEntries(
+			[...extraSlots(s.slots), ...teamSeats(s)].sort(bySlot).map((k) => [k, personIn(s, k) ?? ''])
+		)
+	);
+
+const teamSeatsText = (s: Service) =>
+	teamSeats(s)
+		.map((k) => `${k}=${personIn(s, k)}`)
+		.join();
 
 /** `seats` back into slot entries; a copy written before the column reads as none. */
 function seatsOf(v: unknown): [string, string][] {
@@ -263,6 +285,7 @@ function sameService(a: Service, b: Service): boolean {
 		(a.learning ?? '') === (b.learning ?? '') &&
 		// A seat one side does not have is not the same as an empty one.
 		extraSlots(a.slots).join() === extraSlots(b.slots).join() &&
+		teamSeatsText(a) === teamSeatsText(b) &&
 		slotsOfBoth(a, b).every((k) => (a.slots[k] ?? '') === (b.slots[k] ?? '')) &&
 		[...(a.away ?? [])].sort().join(',') === [...(b.away ?? [])].sort().join(',')
 	);
@@ -347,7 +370,8 @@ interface ServiceRow {
 	[col: string]: unknown;
 }
 
-function rowToService(r: ServiceRow, away: string[]): Service {
+/** `keepTeams`: keep the places of teams added in the hub (the sync's copy; see `withTeamSeats`). */
+function rowToService(r: ServiceRow, away: string[], keepTeams = false): Service {
 	const slots: Record<string, string> = {};
 	for (const k of SLOT_KEYS) {
 		const v = r[SLOT_COLUMNS[k]];
@@ -355,7 +379,8 @@ function rowToService(r: ServiceRow, away: string[]): Service {
 		if (isCreativeSlot(k) && (v === null || v === undefined)) continue;
 		slots[k] = String(v ?? '');
 	}
-	for (const [k, who] of seatsOf(r.seats)) slots[k] = who;
+	const extra = partSeats(seatsOf(r.seats));
+	Object.assign(slots, extra.slots);
 	return {
 		id: r.id,
 		date: r.date,
@@ -364,6 +389,7 @@ function rowToService(r: ServiceRow, away: string[]): Service {
 		...(r.place_id ? { placeId: String(r.place_id) } : {}),
 		...(r.place_other ? { placeOther: String(r.place_other) } : {}),
 		slots: slots as Service['slots'],
+		...(keepTeams && extra.teamSlots ? { teamSlots: extra.teamSlots as Service['teamSlots'] } : {}),
 		away,
 		standby: r.standby,
 		learning: r.learning
@@ -486,6 +512,23 @@ export async function getService(db: D1Database, id: string): Promise<Service | 
 	return row ? (await withAway(db, [row]))[0] : null;
 }
 
+/**
+ * These rows with the places of the teams added in the hub (`teamSlots`): the one way to get them.
+ * Every other read leaves them out. Reads nothing while no job belongs to such a team.
+ */
+export async function withTeamSeats(db: D1Database, rows: readonly Service[]): Promise<Service[]> {
+	if (!rows.length || !catalog().jobs.some((j) => isTeamSeat(`day:${j.key}:1`))) return [...rows];
+	const { results } = await db
+		.prepare(`SELECT id, seats FROM services WHERE id IN (SELECT value FROM json_each(?))`)
+		.bind(JSON.stringify(rows.map((r) => r.id)))
+		.all<{ id: string; seats: string }>();
+	const by = new Map(results.map((r) => [r.id, partSeats(seatsOf(r.seats)).teamSlots]));
+	return rows.map((r) => {
+		const teamSlots = by.get(r.id) as Service['teamSlots'];
+		return teamSlots ? { ...r, teamSlots } : r;
+	});
+}
+
 export interface MySunday {
 	service: Service;
 	/** The job slots this person holds on that row. */
@@ -506,7 +549,7 @@ export async function sundaysFor(
 	const { results } = await db
 		.prepare(
 			`SELECT * FROM services WHERE date >= ?2 AND (${slotMatch} OR standby = ?1 OR learning = ?1
-				OR EXISTS (SELECT 1 FROM json_each(services.seats) WHERE value = ?1)
+				OR ${seatWhere('value = ?1')}
 				OR id IN (SELECT service_id FROM away WHERE person = ?1)
 				OR id IN (SELECT value FROM json_each(?4)))
 			 ORDER BY date, sort LIMIT ?3`
@@ -720,7 +763,7 @@ export async function currentCopy(
 		by.set(r.service_id, [...(by.get(r.service_id) ?? []), r.person]);
 	}
 	return {
-		services: (s.results as ServiceRow[]).map((r) => rowToService(r, by.get(r.id) ?? [])),
+		services: (s.results as ServiceRow[]).map((r) => rowToService(r, by.get(r.id) ?? [], true)),
 		people: (p.results as PersonRow[]).map(rowToPerson)
 	};
 }
@@ -782,9 +825,9 @@ export async function snapshotFromMirror(db: D1Database): Promise<Snapshot | nul
 			slots: {}
 		}),
 		people: (p.results as PersonRow[]).map(rowToPerson),
-		services: (s.results as ServiceRow[]).map((r) => rowToService(r, away.get(r.id) ?? [])),
+		services: (s.results as ServiceRow[]).map((r) => rowToService(r, away.get(r.id) ?? [], true)),
 		draft: (d.results as (ServiceRow & { away: string })[]).map((r) =>
-			rowToService(r, json<string[]>(r.away, []))
+			rowToService(r, json<string[]>(r.away, []), true)
 		),
 		// Photo and Video only when the Training tab has the column (NULL otherwise), as listTraining.
 		training: (
