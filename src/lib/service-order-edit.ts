@@ -135,6 +135,31 @@ export function moveItem(
 	return [...out, ...removed];
 }
 
+/**
+ * Drops an item before `beforeId` (null: at the very end), as a drag does. The item takes the
+ * section of the item it lands before (or of the last item, at the end), so a drop across a
+ * section name moves it into that section. Removed items stay at the end. Returns a copy of the
+ * same list when nothing would change.
+ */
+export function moveItemTo(
+	items: readonly ServiceItem[],
+	id: string,
+	beforeId: string | null
+): ServiceItem[] {
+	const live = liveItems(items);
+	const at = live.findIndex((i) => i.id === id);
+	if (at < 0 || beforeId === id) return [...items];
+	const rest = live.filter((i) => i.id !== id);
+	const to = beforeId === null ? rest.length : rest.findIndex((i) => i.id === beforeId);
+	if (to < 0) return [...items];
+	const moved = live[at];
+	const section = (rest[to] ?? rest[rest.length - 1])?.section ?? moved.section;
+	const out = [...rest];
+	out.splice(to, 0, section === moved.section ? moved : { ...moved, section });
+	if (out.every((i, n) => i === live[n])) return [...items];
+	return [...out, ...items.filter((i) => i.archived)];
+}
+
 /** Alt with an arrow moves the row (Alt with Home or End: to the top or the bottom); else null. */
 export function moveKey(e: {
 	key: string;

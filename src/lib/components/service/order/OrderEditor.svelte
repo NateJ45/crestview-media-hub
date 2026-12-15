@@ -23,6 +23,7 @@
 	} from '#lib/components/ui/index.js';
 	import { listFlip, rise } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import Icon from '#lib/components/Icon.svelte';
 	import { checkServiceItems, type ServiceItem } from '#lib/service-order.js';
 	import {
 		blankItem,
@@ -31,6 +32,7 @@
 		lengthWords,
 		liveItems,
 		moveItem,
+		moveItemTo,
 		moveKey,
 		runningTimes,
 		sectionsOf,
@@ -280,6 +282,42 @@
 		change(next);
 	}
 
+	// Drag to reorder (pointer). The grip is only a shortcut: Alt and the arrows, "Move up" and
+	// "Move down" in the row's menu and the item's panel do the same, so nothing needs a drag
+	// (WCAG 2.5.7). A drop saves through `change`, the same path as every other edit.
+	let drag = $state<{ id: string; before: string | null } | null>(null);
+	let listEl = $state<HTMLElement | null>(null);
+	const lastOther = $derived(live.findLast((i) => i.id !== drag?.id)?.id);
+
+	function dragStart(e: PointerEvent, id: string) {
+		if (e.button !== 0) return;
+		e.preventDefault();
+		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+		drag = { id, before: id };
+	}
+	function dragMove(e: PointerEvent) {
+		if (!drag || !listEl) return;
+		let before: string | null = null;
+		for (const li of listEl.querySelectorAll<HTMLElement>('li.item')) {
+			if (li.dataset.id === drag.id) continue;
+			const r = li.getBoundingClientRect();
+			if (e.clientY < r.top + r.height / 2) {
+				before = li.dataset.id ?? null;
+				break;
+			}
+		}
+		if (before !== drag.before) drag = { id: drag.id, before };
+	}
+	function dragEnd(e: PointerEvent, commit: boolean) {
+		const d = drag;
+		drag = null;
+		(e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+		if (!d || !commit) return;
+		const next = moveItemTo(items, d.id, d.before);
+		if (next.every((i, n) => i === items[n])) return;
+		change(next);
+	}
+
 	function onRowKey(e: KeyboardEvent, id: string) {
 		const dir = moveKey(e);
 		if (!dir) return;
@@ -499,17 +537,37 @@
 						</span><span></span>
 					</div>
 				{/if}
-				<ol class="list" aria-label="Order of service, {service.title}">
+				<ol
+					class="list"
+					class:dragged={drag !== null}
+					bind:this={listEl}
+					aria-label="Order of service, {service.title}"
+				>
 					{#each live as item, i (item.id)}
 						<li
 							class="item"
 							class:sec-start={i === 0 || live[i - 1].section !== item.section}
+							class:dragging={drag?.id === item.id}
+							class:drop-before={drag !== null && drag.id !== item.id && drag.before === item.id}
+							class:drop-end={drag !== null && drag.before === null && item.id === lastOther}
+							data-id={item.id}
 							animate:listFlip
 						>
 							{#if i === 0 || live[i - 1].section !== item.section}
 								<p class="sec">{item.section}</p>
 							{/if}
 							<div class="row" class:open={openId === item.id} class:bad={!!problems[item.id]}>
+								<span
+									class="grip"
+									aria-hidden="true"
+									role="presentation"
+									onpointerdown={(e) => dragStart(e, item.id)}
+									onpointermove={dragMove}
+									onpointerup={(e) => dragEnd(e, true)}
+									onpointercancel={(e) => dragEnd(e, false)}
+								>
+									<Icon name="grip" size={18} stroke={2.2} />
+								</span>
 								<button
 									type="button"
 									class="hit"
@@ -737,7 +795,7 @@
 		gap: var(--s-3);
 	}
 	.cols {
-		padding: 0 calc(var(--tap) + var(--s-2)) var(--s-2) var(--s-2);
+		padding: 0 calc(var(--tap) + var(--s-2)) var(--s-2) calc(var(--s-8) + var(--s-4));
 		border-bottom: 1px solid var(--ln);
 		color: var(--ink2);
 		font-size: var(--t-xs);
@@ -753,6 +811,51 @@
 	}
 	.item {
 		min-width: 0;
+	}
+	.grip {
+		flex: none;
+		display: grid;
+		place-items: center;
+		align-self: stretch;
+		width: var(--s-8);
+		color: var(--ink2);
+		cursor: grab;
+		touch-action: none;
+		user-select: none;
+		transition: color var(--dur-1) var(--ease-out);
+	}
+	.row:hover .grip,
+	.grip:active {
+		color: var(--ink);
+	}
+	.list.dragged,
+	.list.dragged .grip {
+		cursor: grabbing;
+	}
+	.item.dragging .row {
+		opacity: 0.55;
+		background: var(--sf2);
+	}
+	/* The drop line: where the row will land, in the accent, never colour alone (the row also
+	   moves when it lands). */
+	.row {
+		position: relative;
+	}
+	.item.drop-before .row::before,
+	.item.drop-end .row::after {
+		content: '';
+		position: absolute;
+		inset-inline: 0;
+		height: 3px; /* raw-ok: a drop line is a line, not text or space */
+		border-radius: var(--r-pill);
+		background: var(--acc);
+		z-index: 1;
+	}
+	.item.drop-before .row::before {
+		top: calc(var(--s-h) * -1);
+	}
+	.item.drop-end .row::after {
+		bottom: calc(var(--s-h) * -1);
 	}
 	.sec {
 		margin: 0;
@@ -955,7 +1058,8 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.row {
+		.row,
+		.grip {
 			transition: none;
 		}
 	}
