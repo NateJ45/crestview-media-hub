@@ -6,6 +6,7 @@ import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { setupData } from '#lib/server/admin-data.js';
 import { todayIso } from '#lib/server/db.js';
+import { readComingRows } from '#lib/server/catalog.js';
 import { repeatViews } from '#lib/server/repeats.js';
 import { requireCan } from '#lib/server/guards.js';
 import { setupActions } from '#lib/server/roster-setup-route.js';
@@ -15,9 +16,17 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'services.read', url);
 	depends('rota:data');
+	const today = todayIso();
+	const [data, repeats, coming] = await Promise.all([
+		setupData(env.DB),
+		repeatViews(env.DB, today),
+		// Who is on which seat, so a service's sheet can say what a change would do.
+		can(locals.roles, 'services.edit') ? readComingRows(env.DB, today) : []
+	]);
 	return {
-		...(await setupData(env.DB)),
-		repeats: await repeatViews(env.DB, todayIso()),
+		...data,
+		repeats,
+		coming,
 		canEdit: can(locals.roles, 'setup.edit'),
 		canShare: can(locals.roles, 'services.edit'),
 		/** Which teams' job numbers this person changes on a service type. */

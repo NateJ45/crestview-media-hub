@@ -154,15 +154,18 @@
 								class:special={d.special}
 								class:next={i === 0 && !past}
 								class:mstart={i > 0 && days[i - 1].date.slice(0, 7) !== d.date.slice(0, 7)}
-								title={d.note ? `${longWords(d.date)}, ${d.note}` : longWords(d.date)}
+								title={[longWords(d.date), d.note, d.changed && 'Changed']
+									.filter(Boolean)
+									.join(', ')}
 							>
 								<span class="wd" aria-hidden="true">
 									{i === 0 && !past ? 'Next' : weekday(d.date)}
 								</span>
 								<span class="dn" aria-hidden="true">{dayNum(d.date)}</span>
 								{#if d.special}<span class="sp" aria-hidden="true">{d.note || 'Special'}</span>{/if}
+								{#if d.changed}<span class="sp" aria-hidden="true">Changed</span>{/if}
 								<span class="visually-hidden">
-									{longWords(d.date)}{d.note ? `, ${d.note}` : ''}
+									{longWords(d.date)}{d.note ? `, ${d.note}` : ''}{d.changed ? ', changed' : ''}
 								</span>
 							</th>
 						{/each}

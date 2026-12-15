@@ -10,20 +10,33 @@ import {
 	hubTime,
 	jobNamed,
 	needOf,
+	needOn,
 	onSundayRota,
 	runsOn,
 	setCatalog,
+	typeJobsOn,
+	valueOn,
 	type Catalog,
+	type DateChange,
 	type Job,
 	type JobHue,
 	type JobIconName,
 	type Place,
 	type ServiceKey,
 	type ServiceType,
+	type TypeChange,
 	type TypeJob
 } from '#lib/catalog.js';
+import {
+	changedJobs,
+	openSeatsOf,
+	reshape,
+	typeOnDate,
+	type DatedRow,
+	type Reshape
+} from '#lib/date-changes.js';
 import { isDay, isRule, ruleHas } from '#lib/repeat-rule.js';
-import type { Action, ActionResult } from '#lib/rota-types.js';
+import { NOT_NEEDED, type Action, type ActionResult } from '#lib/rota-types.js';
 import { slotKeyFor } from '#lib/slots.js';
 
 export const CATALOG_LIMITS = {
@@ -57,14 +70,28 @@ export async function readTypeJobs(db: D1Database): Promise<TypeJob[]> {
 }
 
 export async function readCatalog(db: D1Database): Promise<Catalog> {
-	const [places, types, jobs, typeJobs] = await Promise.all([
+	const [places, types, jobs, typeJobs, changes, dated] = await Promise.all([
 		db.prepare(`SELECT * FROM places ORDER BY sort, name`).all<Row>(),
 		db.prepare(`SELECT * FROM service_types ORDER BY sort, key`).all<Row>(),
 		db.prepare(`SELECT * FROM jobs ORDER BY team, sort, name`).all<Row>(),
-		readTypeJobs(db)
+		readTypeJobs(db),
+		db.prepare(`SELECT * FROM service_changes ORDER BY type, field, from_date`).all<Row>(),
+		db.prepare(`SELECT * FROM date_changes ORDER BY on_date, type, field`).all<Row>()
 	]);
 	return {
 		typeJobs,
+		changes: changes.results.map((r): TypeChange => ({
+			type: text(r.type) as ServiceKey,
+			field: text(r.field),
+			from: text(r.from_date),
+			value: text(r.value)
+		})),
+		dated: dated.results.map((r): DateChange => ({
+			date: text(r.on_date),
+			type: text(r.type) as ServiceKey,
+			field: text(r.field) as DateChange['field'],
+			value: text(r.value)
+		})),
 		places: places.results.map((r): Place => ({
 			id: text(r.id),
 			name: text(r.name),
@@ -117,6 +144,8 @@ type CatalogAction = Extract<
 			| 'movePlace'
 			| 'retirePlace'
 			| 'setServiceType'
+			| 'setServiceWhen'
+			| 'putBack'
 			| 'addService'
 			| 'setServiceRepeat'
 			| 'retireService'
@@ -133,6 +162,8 @@ const ACTIONS = new Set([
 	'movePlace',
 	'retirePlace',
 	'setServiceType',
+	'setServiceWhen',
+	'putBack',
 	'addService',
 	'setServiceRepeat',
 	'retireService',
@@ -263,7 +294,19 @@ async function retirePlace(
 	const p = cat.places.find((x) => x.id === id);
 	if (!p) return gone('That place is not in the list.');
 	if (p.retired === retired) return ok();
-	const used = cat.types.find((t) => t.placeId === id);
+	// A service meets there now, later from a date, or on a date still to come.
+	const today = churchDay(c.at);
+	const used = cat.types.find(
+		(t) =>
+			(valueOn(cat, t.key, 'place', today) ?? t.placeId) === id ||
+			[...(cat.changes ?? []), ...(cat.dated ?? [])].some(
+				(x) =>
+					x.type === t.key &&
+					x.field === 'place' &&
+					x.value === id &&
+					('from' in x ? x.from : x.date) >= today
+			)
+	);
 	if (retired && used)
 		return invalid(`${used.name} meets there. Give that service another place first.`);
 	await c.db.batch([
@@ -293,13 +336,13 @@ async function setServiceType(
 	const added = ADDED_SERVICE_KEY.test(t.key);
 	const time = added && a.time !== undefined ? hubTime(a.time) : t.time;
 	if (time === null) return invalid('A service starts at 7:00 am or later.');
-	const place = cat.places.find((p) => p.id === a.placeId);
-	if (a.placeId && !place) return invalid('Pick a place from the list.');
-	if (place?.retired && place.id !== t.placeId) return invalid('That place is no longer used.');
+	const placeId = a.placeId ?? t.placeId;
+	const wrong = placeId !== t.placeId && placeProblemFor(cat, placeId);
+	if (wrong) return invalid(wrong);
 	const changes = (
 		[
 			['name', t.name, name],
-			['place_id', t.placeId, a.placeId],
+			['place_id', t.placeId, placeId],
 			['streamed', t.streamed ? '1' : '0', a.streamed ? '1' : '0'],
 			['time', t.time, time]
 		] as const
@@ -310,10 +353,184 @@ async function setServiceType(
 			`UPDATE service_types SET name = ?1, place_id = ?2, streamed = ?3, time = ?4,
 			   version = version + 1, changed_at = ?5, changed_by = ?6 WHERE key = ?7 AND version = ?8`
 		)
-		.bind(name, a.placeId, a.streamed ? 1 : 0, time, c.at, c.by, t.key, t.version)
+		.bind(name, placeId, a.streamed ? 1 : 0, time, c.at, c.by, t.key, t.version)
 		.run();
 	if (!res.meta.changes) return stale(t.name);
 	await c.db.batch(changes.map(([f, was, is]) => history(c, 'types', t.key, f, was, is)));
+	return ok();
+}
+
+/** The message when a service cannot be given this place ('' is "no place set"). */
+function placeProblemFor(cat: Catalog, id: string): string | null {
+	const place = cat.places.find((p) => p.id === id);
+	if (id && !place) return 'Pick a place from the list.';
+	return place?.retired ? 'That place is no longer used.' : null;
+}
+
+/** A coming Sunday, or null. */
+const comingSunday = (c: Ctx, day: string | undefined): string | null =>
+	day && isDay(day) && day >= churchDay(c.at) && sundayFrom(day) === day ? day : null;
+
+const NOT_A_SUNDAY = 'Pick a Sunday that is not past.';
+
+/** The ordinary dates on the rota from a date, each with its seats. */
+export async function readComingRows(
+	db: D1Database,
+	from: string
+): Promise<(DatedRow & { id: string; slots: Record<string, string> })[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT d.service_id AS id, d.date, a.slot, a.person
+			 FROM av_sundays d JOIN assignments a ON a.service_id = d.service_id
+			 WHERE d.special = 0 AND d.archived_at IS NULL AND d.date >= ?1 ORDER BY d.date`
+		)
+		.bind(from)
+		.all<{ id: string; date: string; slot: string; person: string }>();
+	const rows = new Map<string, DatedRow & { id: string; slots: Record<string, string> }>();
+	for (const r of results) {
+		let row = rows.get(r.id);
+		if (!row) rows.set(r.id, (row = { id: r.id, date: r.date, slots: {} }));
+		row.slots[r.slot] = r.person;
+	}
+	return [...rows.values()];
+}
+
+/** Which dates each seat opens and closes on, written together. */
+class SeatChanges {
+	open = new Map<string, string[]>();
+	close = new Map<string, string[]>();
+	add(id: string, r: Reshape) {
+		for (const slot of r.open) this.open.set(slot, [...(this.open.get(slot) ?? []), id]);
+		for (const slot of r.close) this.close.set(slot, [...(this.close.get(slot) ?? []), id]);
+	}
+	/** Opening: a seat marked "not needed" opens again, one never there is made. Closing: empty only. */
+	statements(c: Ctx) {
+		const mark = (slot: string, ids: string[], from: string, to: string) =>
+			c.db
+				.prepare(
+					`UPDATE assignments SET person = ?3, version = version + 1, changed_at = ?4,
+					   changed_by = ?5
+					 WHERE slot = ?2 AND person = ?6 AND service_id IN (SELECT value FROM json_each(?1))`
+				)
+				.bind(JSON.stringify(ids), slot, to, c.at, c.by, from);
+		return [
+			...[...this.open].flatMap(([slot, ids]) => [
+				mark(slot, ids, NOT_NEEDED, ''),
+				openSeat(c, slot, ids)
+			]),
+			...[...this.close].map(([slot, ids]) => mark(slot, ids, '', NOT_NEEDED))
+		];
+	}
+}
+
+/** A value from a date on: that date's change is set, and any change after it takes it too. */
+function changeFrom(c: Ctx, type: string, field: string, from: string, value: string) {
+	return [
+		c.db
+			.prepare(
+				`INSERT INTO service_changes (type, field, from_date, value, changed_at, changed_by)
+				 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+				 ON CONFLICT (type, field, from_date) DO UPDATE SET value = ?4, changed_at = ?5,
+				   changed_by = ?6`
+			)
+			.bind(type, field, from, value, c.at, c.by),
+		c.db
+			.prepare(
+				`UPDATE service_changes SET value = ?4, changed_at = ?5, changed_by = ?6
+				 WHERE type = ?1 AND field = ?2 AND from_date > ?3`
+			)
+			.bind(type, field, from, value, c.at, c.by)
+	];
+}
+
+/** A service's time or place for one date, or for that date and every later one. */
+async function setServiceWhen(
+	c: Ctx,
+	cat: Catalog,
+	a: Extract<Action, { action: 'setServiceWhen' }>
+): Promise<ActionResult> {
+	const t = cat.types.find((x) => x.key === a.key);
+	if (!t || t.retired) return gone('That service is not in the hub.');
+	if (a.version !== t.version) return stale(t.name);
+	const date = comingSunday(c, a.date);
+	if (!date) return invalid(NOT_A_SUNDAY);
+	if (a.scope !== 'date' && a.scope !== 'later') return invalid('Say which dates.');
+	const values: ['time' | 'place', string][] = [];
+	if (a.time !== undefined) {
+		const time = hubTime(a.time);
+		if (!time) return invalid('A service starts at 7:00 am or later.');
+		values.push(['time', time]);
+	}
+	if (a.placeId !== undefined) {
+		const wrong = placeProblemFor(cat, a.placeId);
+		if (wrong) return invalid(wrong);
+		values.push(['place', a.placeId]);
+	}
+	if (!values.length) return ok();
+	const res = await c.db
+		.prepare(
+			`UPDATE service_types SET version = version + 1, changed_at = ?1, changed_by = ?2
+			 WHERE key = ?3 AND version = ?4`
+		)
+		.bind(c.at, c.by, t.key, t.version)
+		.run();
+	if (!res.meta.changes) return stale(t.name);
+	await c.db.batch(
+		values.flatMap(([field, value]) => [
+			...(a.scope === 'date'
+				? [
+						c.db
+							.prepare(
+								`INSERT INTO date_changes (on_date, type, field, value, changed_at, changed_by)
+								 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+								 ON CONFLICT (on_date, type, field) DO UPDATE SET value = ?4, changed_at = ?5,
+								   changed_by = ?6`
+							)
+							.bind(date, t.key, field, value, c.at, c.by)
+					]
+				: changeFrom(c, t.key, field, date, value)),
+			// Later dates with their own keep it, unless the leader said to change those too.
+			...(a.scope === 'later' && a.includeChanged
+				? [
+						c.db
+							.prepare(`DELETE FROM date_changes WHERE type = ?1 AND field = ?2 AND on_date >= ?3`)
+							.bind(t.key, field, date)
+					]
+				: []),
+			history(
+				c,
+				'types',
+				t.key,
+				field,
+				null,
+				`${value}, ${a.scope === 'date' ? 'on' : 'from'} ${date}`
+			)
+		])
+	);
+	return ok();
+}
+
+/** One date goes back to what its service usually has. People on an extra seat stay on it. */
+async function putBack(
+	c: Ctx,
+	cat: Catalog,
+	a: Extract<Action, { action: 'putBack' }>
+): Promise<ActionResult> {
+	const t = cat.types.find((x) => x.key === a.type);
+	if (!t) return gone('That service is not in the hub.');
+	const date = comingSunday(c, a.date);
+	if (!date) return invalid(NOT_A_SUNDAY);
+	const seats = new SeatChanges();
+	const teams = new Set(a.teams);
+	for (const row of (await readComingRows(c.db, date)).filter((r) => r.date === date))
+		for (const d of changedJobs(cat, t.key, row))
+			if (teams.has(cat.jobs.find((j) => j.key === d.job)!.team))
+				seats.add(row.id, reshape(row, t.key, d.job, d.usual));
+	await c.db.batch([
+		c.db.prepare(`DELETE FROM date_changes WHERE on_date = ?1 AND type = ?2`).bind(date, t.key),
+		...seats.statements(c),
+		history(c, 'types', t.key, 'put back', null, date)
+	]);
 	return ok();
 }
 
@@ -370,8 +587,8 @@ function sundayFrom(day: string): string {
 const sundayRule = (rule: string): boolean => isRule(rule) && !rule.startsWith('yearly');
 
 /** The seats a service's own numbers ask for. */
-const typeSeats = (cat: Catalog, key: ServiceKey) =>
-	cat.typeJobs
+const typeSeats = (list: readonly TypeJob[], key: ServiceKey) =>
+	list
 		.filter((x) => x.type === key)
 		.flatMap((x) => Array.from({ length: x.need }, (_, i) => slotKeyFor(key, x.job, i + 1)));
 
@@ -418,7 +635,12 @@ async function setServiceRepeat(
 				.join(', ')}. Take them off first.`
 		);
 	const opened = wanted.filter((r) => !has.has(r.id)).map((r) => r.id);
-	const seats = typeSeats(cat, t.key);
+	// Each date gets the numbers usual then.
+	const onDates = new Map<string, string[]>();
+	for (const r of wanted.filter((x) => !has.has(x.id)))
+		for (const slot of typeSeats(typeJobsOn(cat, cat.typeJobs, r.date), t.key))
+			onDates.set(slot, [...(onDates.get(slot) ?? []), r.id]);
+	const seats = [...onDates.keys()];
 	const res = await c.db
 		.prepare(
 			`UPDATE service_types SET repeat_rule = ?1, repeat_from = ?2, version = version + 1,
@@ -444,7 +666,7 @@ async function setServiceRepeat(
 				   AND service_id IN (SELECT value FROM json_each(?1))`
 			)
 			.bind(JSON.stringify(opened), JSON.stringify(seats), c.at, c.by),
-		...seats.map((slot) => openSeat(c, slot, opened)),
+		...seats.map((slot) => openSeat(c, slot, onDates.get(slot)!)),
 		history(c, 'types', t.key, 'repeat', t.repeat ?? 'weekly', `${a.rule}, from ${start}`)
 	]);
 	return ok();
@@ -561,8 +783,10 @@ async function retireService(
 }
 
 /**
- * How many of each of one team's jobs a service type needs. Only new dates read it: rows already
- * on the rota never change. `expected` is what the form showed; rows are never deleted.
+ * How many of each of one team's jobs a service type needs. Without a scope only new dates read
+ * it. With one, the leader chose "this date only" (that date's seats change, the type does not) or
+ * "this and every later one" (the type changes from then, and so do later dates still at the usual
+ * number). Past dates never change. `expected` is what the form showed.
  */
 async function setTypeJobs(
 	c: Ctx,
@@ -571,6 +795,10 @@ async function setTypeJobs(
 ): Promise<ActionResult> {
 	const t = cat.types.find((x) => x.key === a.type);
 	if (!t) return gone('That service is not in the hub.');
+	const date = a.scope ? comingSunday(c, a.date) : null;
+	if (a.scope && !date) return invalid(NOT_A_SUNDAY);
+	// With a scope the form shows what is usual on the next Sunday.
+	const shown = a.scope ? sundayFrom(churchDay(c.at)) : '';
 	const changes: { job: string; was: number; is: number }[] = [];
 	for (const [key, need] of Object.entries(a.counts ?? {})) {
 		const j = cat.jobs.find((x) => x.key === key);
@@ -579,13 +807,48 @@ async function setTypeJobs(
 		if (j.dayWide) return invalid(`${j.name} is one for the whole Sunday, not for one service.`);
 		if (!Number.isInteger(need) || need < 0 || need > TYPE_JOB_MAX)
 			return invalid(`${j.name} needs 0 to ${TYPE_JOB_MAX} people.`);
-		const was = needOf(cat.typeJobs, t.key, key);
+		const was = a.scope ? needOn(cat, t.key, key, shown) : needOf(cat.typeJobs, t.key, key);
 		if (a.expected?.[key] !== was) return stale(`${j.name} ${was}`);
 		if (need !== was) changes.push({ job: key, was, is: need });
 	}
 	if (!changes.length) return ok();
-	await c.db.batch(
-		changes.flatMap(({ job, was, is }) => [
+	const seats = new SeatChanges();
+	if (date) {
+		const rows = await readComingRows(c.db, date);
+		for (const row of rows.filter((r) => a.scope === 'later' || r.date === date)) {
+			if (!typeOnDate(row, t.key)) continue;
+			for (const { job, is } of changes) {
+				// A later date with its own number keeps it, unless the leader said otherwise.
+				const own = openSeatsOf(row, t.key, job).length !== needOn(cat, t.key, job, row.date);
+				if (a.scope === 'later' && own && !a.includeChanged) continue;
+				seats.add(row.id, reshape(row, t.key, job, is));
+			}
+		}
+	}
+	if (a.scope === 'date') {
+		await c.db.batch([
+			...seats.statements(c),
+			...changes.map(({ job, was, is }) =>
+				history(c, 'types', t.key, `job:${job}`, String(was), `${is}, on ${date}`)
+			)
+		]);
+		return ok();
+	}
+	await c.db.batch([
+		...seats.statements(c),
+		...(a.scope === 'later'
+			? changes.flatMap(({ job }) => [
+					// What was usual before the first change, so earlier dates still know it.
+					c.db
+						.prepare(
+							`INSERT INTO service_changes (type, field, from_date, value, changed_at, changed_by)
+							 VALUES (?1, ?2, '', ?3, ?4, ?5) ON CONFLICT (type, field, from_date) DO NOTHING`
+						)
+						.bind(t.key, `job:${job}`, String(needOf(cat.typeJobs, t.key, job)), c.at, c.by)
+				])
+			: []),
+		...changes.flatMap(({ job, was, is }) => [
+			...(date ? changeFrom(c, t.key, `job:${job}`, date, String(is)) : []),
 			c.db
 				.prepare(
 					`INSERT INTO type_jobs (type, job, need, sort, changed_at, changed_by)
@@ -594,9 +857,16 @@ async function setTypeJobs(
 					 ON CONFLICT (type, job) DO UPDATE SET need = ?3, changed_at = ?4, changed_by = ?5`
 				)
 				.bind(t.key, job, is, c.at, c.by),
-			history(c, 'types', t.key, `job:${job}`, String(was), String(is))
+			history(
+				c,
+				'types',
+				t.key,
+				`job:${job}`,
+				String(was),
+				date ? `${is}, from ${date}` : String(is)
+			)
 		])
-	);
+	]);
 	return ok();
 }
 
@@ -811,6 +1081,12 @@ export async function hubCatalogAction(
 				break;
 			case 'setServiceType':
 				result = await setServiceType(c, cat, a);
+				break;
+			case 'setServiceWhen':
+				result = await setServiceWhen(c, cat, a);
+				break;
+			case 'putBack':
+				result = await putBack(c, cat, a);
 				break;
 			case 'addService':
 				result = await addService(c, cat, a);

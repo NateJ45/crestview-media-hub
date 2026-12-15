@@ -1,6 +1,14 @@
 // Shared by the team area's server loads and its pages: what each Schedule job cell means,
 // service times, and date words. Pure, no bindings.
-import { findService, jobName, jobRecord, serviceIdOf } from '#lib/catalog.js';
+import {
+	catalog,
+	findService,
+	jobName,
+	jobRecord,
+	serviceIdOf,
+	serviceKeyOf,
+	valueOn
+} from '#lib/catalog.js';
 import type { FixedSlotKey, Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { allSlots, parseSlot } from '#lib/slots.js';
 import { serviceWords } from '#lib/admin-info.js';
@@ -897,6 +905,9 @@ export function serviceTime(
 	special = false
 ): string | null {
 	if (special) return null;
+	// A date's own time, or one changed from a date on, comes before the usual.
+	const changed = valueOn(catalog(), serviceKeyOf(name), 'time', date);
+	if (changed) return changed;
 	// By the permanent key, so a rename changes nothing; a copy without keys still has the old words.
 	const s = setup?.services.find((x) => (x.key ?? x.name) === name);
 	// An added service keeps its own time; the first two's are in Setup, around the swap date.

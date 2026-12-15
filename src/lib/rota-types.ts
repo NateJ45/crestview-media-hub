@@ -305,10 +305,32 @@ export type Action =
 			key: string;
 			version: number;
 			name: string;
-			placeId: string;
+			/** Left out when the place or time is changed for some dates only (`setServiceWhen`). */
+			placeId?: string;
 			streamed: boolean;
 			/** An added service's start time (`HH:MM`, 24 hour); ignored for the first two. */
 			time?: string;
+	  }
+	| {
+			/** A service's time or place for one date, or from a date on. */
+			action: 'setServiceWhen';
+			by: string;
+			key: string;
+			version: number;
+			scope: 'date' | 'later';
+			date: string;
+			time?: string;
+			placeId?: string;
+			/** With "later": dates given their own time or place take the new one too. */
+			includeChanged?: boolean;
+	  }
+	| {
+			/** One date goes back to what its service usually has, for the teams named. */
+			action: 'putBack';
+			by: string;
+			type: string;
+			date: string;
+			teams: string[];
 	  }
 	| {
 			/** A new weekly service: its jobs open on every ordinary Sunday from `from`. */
@@ -377,6 +399,10 @@ export type Action =
 			team: string;
 			counts: Record<string, number>;
 			expected: Record<string, number>;
+			/** Also change dates on the rota: this one, or this and every later one. */
+			scope?: 'date' | 'later';
+			date?: string;
+			includeChanged?: boolean;
 	  }
 	| {
 			/** A new job for a team (the job catalogue). It is not on the Sunday rota yet. */
