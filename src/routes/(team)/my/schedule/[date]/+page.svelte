@@ -6,6 +6,7 @@
 	import { SERVICE_TAB_IDS, tabsFor, type ServiceTab } from '#lib/service-page.js';
 	import { viewParam } from '#lib/view-param.js';
 	import ServiceHeader from '#lib/components/service/ServiceHeader.svelte';
+	import EmptyDate from '#lib/components/service/EmptyDate.svelte';
 	import PeopleTab from '#lib/components/service/PeopleTab.svelte';
 	import TimesTab from '#lib/components/service/TimesTab.svelte';
 	import FilesTab from '#lib/components/service/FilesTab.svelte';
@@ -14,7 +15,8 @@
 
 	let { data }: PageProps = $props();
 
-	const tabList = $derived(tabsFor(data));
+	// A date with nothing on it has no tabs to switch: one quiet line, and the way to the next one.
+	const tabList = $derived(data.empty ? [] : tabsFor(data));
 	const asked = $derived(viewParam<ServiceTab>(page.url, 'tab', SERVICE_TAB_IDS, 'people'));
 	const tab = $derived(tabList.some((t) => t.id === asked) ? asked : 'people');
 </script>
@@ -33,7 +35,9 @@
 		yours={data.yours}
 	/>
 
-	{#if tab === 'people' && data.people}
+	{#if data.empty}
+		<EmptyDate next={data.header.next} />
+	{:else if tab === 'people' && data.people}
 		<PeopleTab people={data.people} empty={data.empty} lead={data.lead} date={data.date} />
 	{:else if tab === 'order' && data.order}
 		<OrderTab part={data.order} date={data.date} />
