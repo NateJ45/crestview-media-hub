@@ -944,7 +944,17 @@ export interface BandGuestPick {
 /** Worship people off the Roster a leader may add to the band: opaque keys, whole names. */
 export async function bandGuestPicks(db: D1Database, salt: string): Promise<BandGuestPick[]> {
 	const [people, state] = await Promise.all([listPeople(db), readBand(db)]);
-	const guests = (await worshipGuests(db, people)).filter((g) => !state.members.has(g.key));
+	// A signed-in worship person whose address is a Roster person already on the band (added there
+	// by name) is that member, not someone new: left out, or they showed twice.
+	const onBand = new Set(
+		people.filter((p) => state.members.has(p.rota)).map((p) => p.email.toLowerCase().trim())
+	);
+	const all = (await worshipGuests(db, people)).filter((g) => !state.members.has(g.key));
+	const emails = await guestEmails(
+		db,
+		all.map((g) => g.key)
+	);
+	const guests = all.filter((g) => !onBand.has((emails.get(g.key) ?? '').toLowerCase().trim()));
 	return Promise.all(
 		guests.map(async (g) => ({
 			key: await personKeyOf(salt, g.key),
@@ -1019,9 +1029,10 @@ export async function bandAddable(db: D1Database, salt: string): Promise<BandGue
 	]);
 	const people = await listPeople(db);
 	const byLower = new Map(people.map((p) => [p.rota.toLowerCase().trim(), p.rota]));
+	const memberLower = new Set([...state.members].map((m) => m.toLowerCase().trim()));
 	const named = rows
 		.map((r) => byLower.get(r.subject.toLowerCase().trim()))
-		.filter((n): n is string => !!n && !state.members.has(n))
+		.filter((n): n is string => !!n && !memberLower.has(n.toLowerCase().trim()))
 		.map((n) => ({ key: n, label: n }));
 	return [...named, ...guests, ...newcomers.map(({ key, label }) => ({ key, label }))].sort(
 		(a, b) => a.label.localeCompare(b.label)

@@ -125,6 +125,29 @@ describe('the worship team a seat can be given to', () => {
 	});
 });
 
+describe('a band member is never offered as someone new', () => {
+	it('leaves out a signed-in worship person whose address is a Roster person already on the band', async () => {
+		const { db } = await ready();
+		const row = (await db.raw
+			.prepare("SELECT rota, email FROM people WHERE email <> '' LIMIT 1")
+			.get()) as { rota: string; email: string };
+		db.raw
+			.prepare(
+				`INSERT INTO team_members (kind, subject, team, level, name, granted_at, granted_by) VALUES ('email', ?, 'worship', 'member', 'Same Person', '2026-11-01', 'x')`
+			)
+			.run(row.email.toLowerCase());
+		db.raw
+			.prepare(
+				`INSERT OR IGNORE INTO "user" (id, name, email, emailVerified, createdAt, updatedAt) VALUES ('u-same', 'Same Person', ?, 1, 1, 1)`
+			)
+			.run(row.email.toLowerCase());
+		await setBandMember(db, { rota: row.rota, on: true, expected: false, by: 'Pat' });
+		const labels = (await bandAddable(db, SALT)).map((p) => p.label);
+		expect(labels).not.toContain('Same Person');
+		expect(labels).not.toContain(row.rota);
+	});
+});
+
 describe('the worship team who never signed in', () => {
 	it('are offered for a seat by an opaque key, with no sign-in row and no Roster row', async () => {
 		const { db } = await ready();
