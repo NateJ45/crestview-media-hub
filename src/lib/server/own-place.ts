@@ -3,7 +3,7 @@
 // signs in with the base role `guest`, and a guest's shown name is only what an admin may have
 // typed: it can equal somebody else's. So their own places are never read or answered by that name,
 // only by the Roster row that carries the address they signed in with.
-import { can } from '#lib/capabilities.js';
+import { can, type AnyRole } from '#lib/capabilities.js';
 import { hasPlacesHome } from '#lib/landing.js';
 import { isGuestKey } from '#lib/worship-access.js';
 import { hubPersonByEmail } from './av-access.js';
@@ -24,6 +24,20 @@ export async function rosterName(db: D1Database, key: string): Promise<string> {
 	const email = user?.email?.trim();
 	if (!email) return '';
 	return (await hubPersonByEmail(db, email, await personByEmail(db, email)))?.rota ?? '';
+}
+
+/**
+ * Whose places of a hub team a notice may be about: a rota person's own, or the Roster row of someone
+ * on no rota whose home shows them. '' for everyone else.
+ */
+export async function placeHolder(
+	db: D1Database,
+	v: { rota: string; key?: string; roles: readonly AnyRole[] }
+): Promise<string> {
+	if (can(v.roles, 'team.enter')) return v.rota;
+	if (!v.key || !isGuestKey(v.key)) return '';
+	if (!hasPlacesHome(v.roles) || !can(v.roles, 'service.read')) return '';
+	return rosterName(db, v.key);
 }
 
 /**

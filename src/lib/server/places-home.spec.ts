@@ -23,6 +23,9 @@ const env: Record<string, unknown> = { DB: null, PUBLIC_ORIGIN: 'https://hub.exa
 	env
 };
 const { landingFor } = await import('./access');
+const { forYou } = await import('./for-you');
+const { sendPush, setPushMode, subscribe } = await import('./push');
+const { b64url } = await import('./push-crypto');
 const { hubCatalogAction, loadCatalog } = await import('./catalog');
 const { addDays, listPeople, servicesInRange, withTeamSeats } = await import('./db');
 const { guestMayOpen } = await import('./guest-pages');
@@ -191,6 +194,115 @@ describe('someone on no rota, put on a date in a team added in the hub', () => {
 		expect((await run(ownActions.cantRota, me, at, { id: partId(id) })).status).toBe(200);
 		await mirror();
 		expect(personIn(await row(), slot)).toBe('');
+	});
+});
+
+/** The notification centre's viewer for these locals (notice-viewer.ts). */
+const notices = async (me: App.Locals, key: string, at = NOW) =>
+	(
+		await forYou(db, {
+			rota: me.rota ?? '',
+			key,
+			roles: me.roles,
+			today: at.toISOString().slice(0, 10),
+			now: at.toISOString()
+		})
+	).items;
+/** Their notices about a place in a team added in the hub. */
+const places = async (me: App.Locals, key: string, at = NOW) =>
+	(await notices(me, key, at)).filter((i) => i.key.startsWith('place:'));
+const put = async (value: string, expected: string) => {
+	const a = { action: 'setSlot', by: 'Pat', id, slot, value, expected } as Action;
+	expect(await act(a)).toMatchObject({ ok: true });
+	await mirror();
+};
+
+describe('being told about it', () => {
+	it('For you asks in the week before, and stops once they answer', async () => {
+		const me = await signIn('u-off', EMAIL);
+		const [ask, ...more] = await places(me, 'guest:u-off');
+		expect(more).toEqual([]);
+		expect(ask).toMatchObject({
+			kind: 'confirm',
+			href: '/my',
+			detail: expect.stringMatching(/Door/)
+		});
+		expect(ask.action).toEqual({ type: 'confirm', serviceId: partId(id) });
+		// The button posts to home, which takes their answer.
+		expect((await run(home.actions.confirm, me, '/my', { id: partId(id) })).status).toBe(200);
+		expect(await places(me, 'guest:u-off')).toEqual([]);
+	});
+
+	it('says nothing once they are taken off', async () => {
+		const me = await signIn('u-off', EMAIL);
+		await put('', off);
+		expect(await places(me, 'guest:u-off')).toEqual([]);
+	});
+
+	it('adds nothing else to their list', async () => {
+		const me = await signIn('u-off', EMAIL);
+		const was = (await notices(me, 'guest:u-off')).filter((i) => !i.key.startsWith('place:'));
+		await put('', off);
+		expect(await notices(me, 'guest:u-off')).toEqual(was);
+	});
+
+	it('a phone gets it once, with the same words', async () => {
+		const pair = async (name: 'ECDSA' | 'ECDH', use: KeyUsage[]) =>
+			(await crypto.subtle.generateKey({ name, namedCurve: 'P-256' }, true, use)) as CryptoKeyPair;
+		const sign = await pair('ECDSA', ['sign', 'verify']);
+		const dh = await pair('ECDH', ['deriveBits']);
+		const raw = async (k: CryptoKey) => b64url(await crypto.subtle.exportKey('raw', k));
+		const sent: string[] = [];
+		const deps = {
+			db,
+			env: {
+				VAPID_PUBLIC_KEY: await raw(sign.publicKey),
+				VAPID_PRIVATE_KEY: (await crypto.subtle.exportKey('jwk', sign.privateKey)).d!,
+				PUBLIC_ORIGIN: 'https://hub.example'
+			},
+			now: NOW,
+			// A stand-in for the push service: nothing leaves the test.
+			fetcher: (async (url: string) => {
+				sent.push(String(url));
+				return new Response(null, { status: 201 });
+			}) as unknown as typeof fetch
+		};
+		await setPushMode(db, 'on', '', 'Sam');
+		// Their phone was already on when the leader put them on the date.
+		await put('', off);
+		const who = { person: 'guest:u-off', userId: 'u-off', sessionId: 's-off', userAgent: null };
+		const keys = {
+			p256dh: await raw(dh.publicKey),
+			auth: b64url(crypto.getRandomValues(new Uint8Array(16)))
+		};
+		const endpoint = 'https://fcm.googleapis.com/fcm/send/robin';
+		expect(await subscribe(deps, who, { endpoint, keys })).toMatchObject({ ok: true });
+		await sendPush(deps);
+		expect(sent).toEqual([]);
+		await put(off, '');
+		await sendPush(deps);
+		expect(sent).toEqual([endpoint]);
+		await sendPush(deps);
+		expect(sent).toEqual([endpoint]);
+	});
+
+	it('a typed name that is somebody else’s is told nothing of theirs', async () => {
+		const other = 'wren@example.org';
+		const row = { subject: other, kind: 'email', team: 'xyz', level: 'member', name: off };
+		await addTeamMember(db, row as never, 'Pat');
+		account('u-wren', other, off);
+		const me = { ...(await signIn('u-wren', other)), rota: off } as App.Locals;
+		expect(await places(me, 'guest:u-wren')).toEqual([]);
+	});
+
+	it('nor is someone off every rota who is in no such team, or whose team is retired', async () => {
+		const me = await signIn('u-off', EMAIL);
+		const worship = { ...me, roles: rolesOf('guest', [], ['worship:member']) } as App.Locals;
+		expect(await places(worship, 'guest:u-off')).toEqual([]);
+		await retireTeam(db, 'Pat', ['admin'], 'xyz');
+		await loadTeamNames(db);
+		await loadTeamFeatures(db);
+		expect(await places(me, 'guest:u-off')).toEqual([]);
 	});
 });
 
