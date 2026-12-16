@@ -22,6 +22,7 @@ import { runChoirMail } from '#lib/server/choir-mail.js';
 import { runFridayMail } from '#lib/server/friday-mail.js';
 import { runMonthlyMail } from '#lib/server/monthly-mail.js';
 import { runSundayMail } from '#lib/server/sunday-mail.js';
+import { runTeamPlaceMail } from '#lib/server/team-place-mail.js';
 import { runLaterMail } from '#lib/server/later-mail.js';
 import { runPlacesMail } from '#lib/server/places-mail.js';
 import { runRoundupMail } from '#lib/server/roundup-mail.js';
@@ -108,6 +109,9 @@ export const POST: RequestHandler = async ({ request }) => {
 		waitUntil(runMonthlyMail(env.DB, env));
 		// Rota change and cover emails (MAIL_ROTA, MAIL_COVER on only; never throws, once each).
 		waitUntil(runSundayMail(env.DB, env));
+		// Someone put on a date in a team added in the hub, and two days before it (MAIL_ROTA on AND a
+		// leader's switch on the Emails page, off until they turn it on). Never throws, once each.
+		waitUntil(runTeamPlaceMail(env.DB, env));
 		// The Wednesday, special-service and standby emails (their switches on only).
 		waitUntil(runWeekMail(env.DB, env));
 		waitUntil(runRoundupMail(env.DB, env));

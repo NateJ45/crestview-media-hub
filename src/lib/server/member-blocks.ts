@@ -72,6 +72,28 @@ export function rotaChangeBlocks(i: {
 	];
 }
 
+/** A date in a team added in the hub: they were put on it, or it is in two days. */
+export function teamPlaceBlocks(i: {
+	origin: string;
+	date: string;
+	jobs: MyJob[];
+	soon: boolean;
+	/** They said "I'll be there": nothing is asked again. */
+	answered: boolean;
+}): MailBlock[] {
+	return [
+		para(i.soon ? 'This is coming up in two days.' : 'A leader has put you on this date.'),
+		day(i.date, i.jobs, i.origin),
+		...(i.answered
+			? [button('See that date', hub(i.origin, sundayPath(i.date)))]
+			: [
+					para('Please say if you can be there. Either answer is fine.'),
+					button('Yes or no', hub(i.origin, sundayPath(i.date)))
+				]),
+		thanks(i.answered ? THANKS.eventMine : THANKS.ask)
+	];
+}
+
 export function coverAskBlocks(i: {
 	origin: string;
 	date: string;

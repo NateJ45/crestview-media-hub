@@ -65,6 +65,7 @@ import { addTeamMember, teamInputsFor } from './team-members';
 import { loadMySundays, loadThisSunday } from './team-sundays';
 import { createTeam, retireTeam } from './teams-manage';
 import { loadTeamFeatures, loadTeamNames } from './teams-db';
+import { runTeamPlaceMail } from './team-place-mail';
 import { sundayTeam } from './thanks';
 import { staffData } from './staff-data';
 import { housekeepingPlan } from './av-housekeeping';
@@ -279,13 +280,18 @@ const READERS: Record<string, (db: Db) => Promise<unknown>> = {
 		const who = { roles: LEADER, rota: 'Quinn', today: TODAY, now: NOW };
 		return [await searchNow(db, who), await buildSearchIndex(db, who)];
 	},
-	'For you': (db) =>
+	// A person's own line about their own place is theirs (team-place-mail.ts); no other line moves.
+	'For you, less your own places': (db) =>
 		Promise.all(
-			PEOPLE.flatMap((p) => [
-				forYou(db, viewer(p, ['volunteer', 'av:member'] as AnyRole[])),
-				forYou(db, viewer(p, ['volunteer', 'coordinator'] as AnyRole[])),
-				forYou(db, viewer(p, ['volunteer', 'creative:lead'] as AnyRole[]))
-			])
+			PEOPLE.flatMap((p) =>
+				['av:member', 'coordinator', 'creative:lead'].map(async (role) => {
+					const { items } = await forYou(db, viewer(p, ['volunteer', role] as AnyRole[]));
+					for (const i of items.filter((x) => x.key.startsWith('place:')))
+						for (const o of PEOPLE.filter((x) => x !== p))
+							expect(JSON.stringify(i)).not.toMatch(new RegExp(`\\b${o}\\b`));
+					return items.filter((i) => !i.key.startsWith('place:'));
+				})
+			)
 		),
 	'notes written for people': async (db) =>
 		db.raw
@@ -323,7 +329,15 @@ async function mail(db: Db) {
 		const now = new Date(NOW.getTime() + d * 864e5);
 		vi.setSystemTime(now);
 		// A run sends a few at a time, so each is asked until it has nothing left.
-		for (const run of [runWeekMail, runFridayMail, runSundayMail, runLaterMail, runCreativeMail])
+		for (const run of [
+			runWeekMail,
+			runFridayMail,
+			runSundayMail,
+			runLaterMail,
+			runCreativeMail,
+			// Off until a leader switches it on, so it must add nothing here.
+			runTeamPlaceMail
+		])
 			for (let n = 0; n < 5 && (await run(db, env, now, { fetch })); n++);
 	}
 	vi.setSystemTime(NOW);
