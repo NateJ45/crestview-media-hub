@@ -3,7 +3,7 @@
 // leads which team, how candidates are ranked and worded, how a suggestion is shared out, and the
 // fixed words of a nudge and an Undo. Nothing here reads a table.
 import { can, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
-import type { PageTeam } from '#lib/service-page.js';
+import type { CardTeam, PageTeam } from '#lib/service-page.js';
 import { PAGE_TEAMS } from '#lib/service-page.js';
 
 /** A person who could take a place, with the words that say why they are on the list. */
@@ -39,7 +39,10 @@ export interface LeadAsk {
 export interface LeadSeat {
 	/** `<row id>|<seat key>`, the key `PeopleTab` looks a seat up by. */
 	key: string;
-	team: PageTeam;
+	/** AV, Creative or the band; or the key of a team added in the hub (`own`). */
+	team: CardTeam;
+	/** A place of a team added in the hub: filled, changed and left open, never asked about. */
+	own?: boolean;
 	rowId: string;
 	/** The rota slot (AV, Creative). */
 	slot: string | null;

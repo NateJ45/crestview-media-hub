@@ -5,7 +5,9 @@
 import { fail } from '@sveltejs/kit';
 import { catalog, serviceIdOf, serviceKeyOf, serviceName } from '#lib/catalog.js';
 import { jobTeam } from '#lib/rota-teams.js';
-import { NOT_NEEDED, type Service } from '#lib/rota-types.js';
+import type { AnyRole } from '#lib/capabilities.js';
+import { NOT_NEEDED, type Person, type Service } from '#lib/rota-types.js';
+import type { LeadSeat } from '#lib/service-lead.js';
 import {
 	everySeat,
 	freeSeat,
@@ -55,6 +57,20 @@ export interface SeatDay {
 const isBusy = (row: Service, rota: string, slot: string): boolean =>
 	row.away.includes(rota) || everySeat(row).some((k) => k !== slot && personIn(row, k) === rota);
 
+interface Mark {
+	job: string;
+	name: string;
+	value: string;
+}
+const allMarks = (db: D1Database) =>
+	db
+		.prepare(`SELECT job, name, value FROM job_marks`)
+		.all<Mark>()
+		.then((r) => r.results);
+/** Who is marked for one job: full name to mark. */
+const marksOf = (marks: readonly Mark[], job: string): Map<string, string> =>
+	new Map(marks.filter((m) => m.job === job).map((m) => [m.name.trim(), m.value]));
+
 export async function teamSeatDays(db: D1Database, team: TeamId, today: string) {
 	const jobs = catalog().jobs.filter((j) => j.team === team && !j.retired);
 	const [rows, people, members, marks] = await Promise.all([
@@ -63,20 +79,14 @@ export async function teamSeatDays(db: D1Database, team: TeamId, today: string) 
 		),
 		listPeople(db),
 		addedTeamPeople(db, [team]),
-		db.prepare(`SELECT job, name, value FROM job_marks`).all<{
-			job: string;
-			name: string;
-			value: string;
-		}>()
+		allMarks(db)
 	]);
 	const confirms = await confirmationsFor(
 		db,
 		rows.map((r) => partId(r.id))
 	);
 	const pools = jobs.map((j) => {
-		const mine = marks.results.filter((m) => m.job === j.key);
-		const by = new Map(mine.map((m) => [m.name.trim(), m.value]));
-		return [j.key, seatPool(people, members[team], by, today)] as const;
+		return [j.key, seatPool(people, members[team], marksOf(marks, j.key), today)] as const;
 	});
 	const pool = new Map(pools.map(([key, p]) => [key, p.can]));
 	const days = rows.map((r): SeatDay => {
@@ -132,6 +142,65 @@ export async function teamSeatDays(db: D1Database, team: TeamId, today: string) 
 		unseen: [...new Set(pools.flatMap(([, p]) => p.unseen.map((x) => x.rota)))],
 		days
 	};
+}
+
+/**
+ * The places this person may fill on one date, for the Fill panel of the service page: the same
+ * teams (`seatTeams`), pool (`seatPool`) and "busy" as "Who's on". Only people the write would
+ * accept are named; someone busy that day is under the fold, and why is not said.
+ */
+export async function teamLeadSeats(
+	db: D1Database,
+	roles: readonly AnyRole[],
+	plain: readonly Service[],
+	today: string
+): Promise<LeadSeat[]> {
+	const teams = seatTeams(roles);
+	if (!teams.length) return [];
+	const rows = await withTeamSeats(db, plain);
+	const places = rows.flatMap((r) =>
+		teamSeats(r).flatMap((slot) => {
+			const team = slotTeam(slot);
+			return teams.includes(team) ? [{ r, slot, team }] : [];
+		})
+	);
+	if (!places.length) return [];
+	const [people, members, marks] = await Promise.all([
+		listPeople(db),
+		addedTeamPeople(db, teams),
+		allMarks(db)
+	]);
+	return places.map(({ r, slot, team }): LeadSeat => {
+		const person = personIn(r, slot) ?? '';
+		const by = marksOf(marks, parseSlot(slot)!.job);
+		const can = seatPool(people, members[team], by, today).can.filter((p) => p.rota !== person);
+		const free = can.filter((p) => !isBusy(r, p.rota, slot));
+		const learning = (p: Person) => !/^trained/i.test((by.get(p.full.trim()) ?? '').trim());
+		return {
+			key: `${r.id}|${slot}`,
+			team,
+			own: true,
+			rowId: r.id,
+			slot,
+			band: null,
+			person,
+			candidates: free
+				.map((p) => ({
+					name: p.rota,
+					label: p.rota,
+					why: [learning(p) ? 'Still learning' : 'Trained'],
+					lastServed: null,
+					learning: learning(p),
+					warnings: []
+				}))
+				.sort((a, b) => Number(a.learning) - Number(b.learning) || a.name.localeCompare(b.name)),
+			others: can
+				.filter((p) => !free.includes(p))
+				.map((p) => ({ name: p.rota, label: p.rota, why: 'Busy that day' })),
+			ask: null,
+			pick: ''
+		};
+	});
 }
 
 const NOT_YOURS = "That job is another team's. Its own leader fills it.";
