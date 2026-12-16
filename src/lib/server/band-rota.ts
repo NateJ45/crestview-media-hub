@@ -958,8 +958,53 @@ export async function bandGuestPicks(db: D1Database, salt: string): Promise<Band
  * worship team place (by rota name) and signed-in worship people off the Roster (opaque keys, as
  * `bandGuestPicks`). Picking one for a seat puts them on the band first (`addToBandForSeat`).
  */
+export interface BandNewcomer extends BandGuestPick {
+	name: string;
+	email: string;
+}
+
+/**
+ * Worship team people a leader named by email who have never signed in and are not on the Roster:
+ * nothing keys them yet, so picking one adds them to the Roster as "Not on rota" first (the same
+ * add People's "Someone new" makes). Opaque keys; the address stays on the server.
+ */
+export async function bandNewcomers(db: D1Database, salt: string): Promise<BandNewcomer[]> {
+	const [rows, people] = await Promise.all([
+		db
+			.prepare(
+				`SELECT x.subject AS email, x.name AS name FROM (
+				   SELECT subject, name FROM team_members
+				     WHERE kind = 'email' AND team = 'worship' AND revoked_at IS NULL
+				   UNION ALL
+				   SELECT subject, name FROM role_grants
+				     WHERE kind = 'email' AND role IN ('worship', 'worshipLead') AND revoked_at IS NULL
+				 ) x WHERE NOT EXISTS (SELECT 1 FROM "user" u WHERE lower(u.email) = x.subject)`
+			)
+			.all<{ email: string; name: string | null }>()
+			.then((r) => r.results ?? [])
+			.catch(() => []),
+		listPeople(db)
+	]);
+	const known = new Set(people.map((p) => p.email.toLowerCase().trim()));
+	const seen = new Set<string>();
+	const out: BandNewcomer[] = [];
+	for (const r of rows) {
+		const email = r.email.toLowerCase().trim();
+		if (!email || known.has(email) || seen.has(email)) continue;
+		seen.add(email);
+		const name = (r.name ?? '').trim();
+		out.push({
+			key: await personKeyOf(salt, `email:${email}`),
+			label: name || email.split('@')[0],
+			name,
+			email
+		});
+	}
+	return out;
+}
+
 export async function bandAddable(db: D1Database, salt: string): Promise<BandGuestPick[]> {
-	const [rows, state, guests] = await Promise.all([
+	const [rows, state, guests, newcomers] = await Promise.all([
 		db
 			.prepare(
 				`SELECT DISTINCT subject FROM team_members
@@ -969,7 +1014,8 @@ export async function bandAddable(db: D1Database, salt: string): Promise<BandGue
 			.then((r) => r.results ?? [])
 			.catch(() => []),
 		readBand(db),
-		bandGuestPicks(db, salt)
+		bandGuestPicks(db, salt),
+		bandNewcomers(db, salt)
 	]);
 	const people = await listPeople(db);
 	const byLower = new Map(people.map((p) => [p.rota.toLowerCase().trim(), p.rota]));
@@ -977,7 +1023,9 @@ export async function bandAddable(db: D1Database, salt: string): Promise<BandGue
 		.map((r) => byLower.get(r.subject.toLowerCase().trim()))
 		.filter((n): n is string => !!n && !state.members.has(n))
 		.map((n) => ({ key: n, label: n }));
-	return [...named, ...guests].sort((a, b) => a.label.localeCompare(b.label));
+	return [...named, ...guests, ...newcomers.map(({ key, label }) => ({ key, label }))].sort(
+		(a, b) => a.label.localeCompare(b.label)
+	);
 }
 
 /**
