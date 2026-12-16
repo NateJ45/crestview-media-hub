@@ -31,7 +31,7 @@
 	],
 	"shortcuts": [
 		{
-			"name": "My Sundays",
+			"name": "Home",
 			"url": "/my",
 			"icons": [
 				{
@@ -71,14 +71,14 @@
 			"sizes": "780x1688",
 			"type": "image/png",
 			"form_factor": "narrow",
-			"label": "My Sundays on a phone: your next Sunday, your job and the checklist"
+			"label": "Home on a phone: your next Sunday, your job and the checklist"
 		},
 		{
 			"src": "/screenshots/wide.png",
 			"sizes": "1440x900",
 			"type": "image/png",
 			"form_factor": "wide",
-			"label": "My Sundays on a computer, with the sidebar"
+			"label": "Home on a computer, with the sidebar"
 		}
 	]
 }

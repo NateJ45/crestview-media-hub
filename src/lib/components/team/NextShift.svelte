@@ -205,7 +205,7 @@
 						<Button href={checklistHref} icon="check" full>Open the checklist</Button>
 					{:else}
 						<Button href="/my/schedule/{next.date.slice(0, 10)}?tab=files" icon="check" full>
-							Open the Sunday brief
+							Open the service page
 						</Button>
 					{/if}
 					<Button variant="secondary" href="/my/help" full>Something's wrong?</Button>

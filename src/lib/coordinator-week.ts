@@ -55,7 +55,7 @@ export const WEEK_ITEMS: readonly WeekItem[] = [
 		id: 'live',
 		title: 'Try a live run',
 		note: 'On a Sunday before the service, call it, step through, then End.',
-		action: 'Open This Sunday',
+		action: 'Open the service page',
 		href: '/my/schedule/next'
 	}
 ];

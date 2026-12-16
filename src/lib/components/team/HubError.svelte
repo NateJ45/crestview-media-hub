@@ -18,8 +18,8 @@
 	const likely = $derived(
 		onRota
 			? [
-					{ title: 'My Sundays', meta: 'Your jobs and checklist', href: '/my' },
-					{ title: 'This Sunday', meta: "Who's on and the order", href: '/my/schedule/next' },
+					{ title: 'Home', meta: 'Your jobs and checklist', href: '/my' },
+					{ title: 'Schedule', meta: "Who's on and the order", href: '/my/schedule/next' },
 					{ title: 'Guides', meta: 'How to do each job', href: '/wiki' }
 				]
 			: [
@@ -69,7 +69,7 @@
 					<Button icon="search" size="lg" full onclick={() => openSearch()}>Search the hub</Button>
 				{/if}
 				<Button href={home} variant={page.status === 404 ? 'secondary' : 'primary'} size="lg" full>
-					{!onRota ? 'Back to your page' : admin ? 'Back to your Sundays' : 'Back to My Sundays'}
+					{!onRota ? 'Back to your page' : 'Back to Home'}
 				</Button>
 				{#if admin}<Button href="/" variant="secondary" size="lg" full>Back to home</Button>{/if}
 			</div>

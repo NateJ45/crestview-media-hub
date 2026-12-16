@@ -75,11 +75,11 @@
 		{:else}
 			<p class="line">
 				<Icon name="live" size={20} />
-				<span>It's today. This Sunday has the whole team and the order of the service.</span>
+				<span>It's today. The service page has the whole team and the order of the service.</span>
 			</p>
 			<div class="acts">
 				<Button variant="secondary" href="/my/schedule/next" iconEnd="arrow-right">
-					Open This Sunday
+					Open the service page
 				</Button>
 			</div>
 		{/if}

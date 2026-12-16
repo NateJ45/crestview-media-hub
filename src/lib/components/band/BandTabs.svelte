@@ -7,7 +7,7 @@
 	import { can } from '#lib/capabilities.js';
 
 	const items = $derived([
-		{ href: '/worship-team/band', label: 'My Sundays', tour: 'band-tab-sundays' },
+		{ href: '/worship-team/band', label: 'My seats', tour: 'band-tab-sundays' },
 		...(can(page.data.myRoles ?? [], 'band.manage')
 			? [{ href: '/worship-team/band/sets', label: 'Plan setlists' }]
 			: []),

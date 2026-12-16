@@ -122,7 +122,7 @@
 				<Card
 					title="Your next Sundays"
 					label="Your band or choir Sundays"
-					link={{ href: '/worship-team/band', label: 'My Sundays' }}
+					link={{ href: '/worship-team/band', label: 'My seats' }}
 				>
 					<ul class="ui-list">
 						{#each data.mineBand.seats as seat (seat.serviceKey)}

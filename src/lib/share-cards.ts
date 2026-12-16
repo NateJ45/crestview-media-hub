@@ -134,7 +134,7 @@ export const SHARE_CARDS = {
 	sundays: card({
 		key: 'sundays',
 		eyebrow: TEAM,
-		title: 'My Sundays',
+		title: 'Home',
 		line: 'When you are on, and what you are doing',
 		icon: 'calendar',
 		signIn: true
@@ -142,7 +142,7 @@ export const SHARE_CARDS = {
 	'this-sunday': card({
 		key: 'this-sunday',
 		eyebrow: TEAM,
-		title: 'This Sunday',
+		title: 'Schedule',
 		line: 'The team, the order of service and the checklist',
 		icon: 'team',
 		signIn: true

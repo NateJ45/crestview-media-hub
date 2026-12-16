@@ -65,7 +65,7 @@
 				unit="confirmed"
 				size={64}
 			/>
-			<p class="day">{day}. People say "I'll be there" on My Sundays.</p>
+			<p class="day">{day}. People say "I'll be there" on Home.</p>
 		</div>
 		<dl>
 			{#each rows as r (r.key)}

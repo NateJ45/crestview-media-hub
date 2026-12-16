@@ -43,7 +43,7 @@
 			{
 				href: `/my/schedule/${date.slice(0, 10)}${brief ? '?tab=files' : ''}`,
 				icon: 'team',
-				words: brief ? 'Sunday brief' : "Who's on"
+				words: brief ? 'Service page' : "Who's on"
 			},
 			!brief && {
 				href: `/my/schedule/${date.slice(0, 10)}?tab=order`,
