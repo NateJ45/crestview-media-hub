@@ -697,17 +697,17 @@ to the same tabs, closed until a person opens it (Nathan, 2026-12-10).
     workspace, so someone on both teams (and every coordinator and admin) reads one team's places
     at a time instead of one long list. `workspaceTeams(roles)` says which a person has: AV Team
     for the AV team, leaders and anyone with no team yet; Creative for the Creative team and
-    leaders. With one, nothing changes but the name (the home page item is still "My Sundays").
+    leaders. With one, nothing changes but the name (the home page item is still "Home").
     With two, `focusNav` takes the current `team` and the sidebar and phone bar show that
     team's items plus every item with no `teams` (Academy, News, Chat, the foot utilities);
     the other team's items are left out, one switch away. This holds whatever Team focus or
     "Show everything" say; those still decide "Other teams" for a team the person is not on.
-    Creative shows My Sundays and Full rota only to people with Photo or Video Sundays.
+    Creative shows Home and Full rota only to people with Photo or Video Sundays.
     Which one is showing is `currentTeam`: a page that belongs to one team only (Social, Gear)
     shows that team; any other page shows the person's stored choice (`nav_team` in D1, never
     the browser), else the first. A team option in the switcher, and "Switch to AV Team" or
     "Switch to Creative" at the top of the phone More sheet, is a one-button form (POST
-    `/my/nav/team`, which stores the choice and goes to that team's home: My Sundays, the
+    `/my/nav/team`, which stores the choice and goes to that team's home: Home, the
     Creative home (`/my` in the Creative frame while the home base is on, else Shoots), or the
     Worship home; flow audit package 5); Worship stays a link for someone with no Sundays.
     After signing in a leader lands on their team's Needs you (`/start`, `startFor`; All teams
@@ -744,7 +744,7 @@ prefer)` draws a shared page in `prefer`. `prefer` is `preferredSpace`: the last
     since 2026-12-10, also sub-rows under the Academy item for someone who opens its arrow
     ("Sidebar tree" above, lit by `academyPlace`). Phones keep one Academy place in the bar and
     the tabs in the page.
-  - **Team workspace** (`/my`, `/wiki`, `/welcome`): Schedule: My Sundays, This Sunday, For you.
+  - **Team workspace** (`/my`, `/wiki`, `/welcome`): Schedule: Home, This Sunday, For you.
     Learn: Academy (the row is the home, so its arrow lists My jobs, Library, Progress and leaves Home out) (the home also lit on `/my/training`
     and `/my/problem`; a guide on `/wiki` lights Library, a trainer lights My jobs). Team: Team
     directory, News, Shoots, Social, Gear. Pinned to the foot: Something's wrong?, My details,
@@ -779,7 +779,7 @@ prefer)` draws a shared page in `prefer`. `prefer` is `preferredSpace`: the last
   the top: one row on the page's own surface with the team's name at its start and search, chat,
   alerts and the person in the corner (see "Top rail"), then the page title. Under it the
   `HubNav` tab bar (56px, frosted, plain icons over `--tab-label`; the current one is blue and 600).
-  Three places and "More": My Sundays, This Sunday, Academy (team; This Sunday earns the third
+  Three places and "More": Home, This Sunday, Academy (team; This Sunday earns the third
   place because it is the page used in the booth on the morning); Today, Schedule, People
   (coordinators: on a Sunday they check who is coming, fill a gap and reach a person); Overview, Order, Academy (worship). A team or worship item may carry `short`
   for the bar and its `section`, which "More" writes as a small heading over its rows. "More"
@@ -824,7 +824,7 @@ Behind the hub setting `teamFocus` (off: today's frame, tested in `team-focus.sp
 
 - Each team-workspace item may carry `teams` beside `cap`. `cap` decides if the item exists; `teams` decides sidebar and bar versus **Other teams**. Nothing is removed: everything a person may open is in the sidebar, or under "Other teams".
 - **Other teams** is a quiet fold at the end of the sidebar's links, above the pinned foot (a `details`, shut until asked, open when the page you are on is in it) and its own group in More: right after the Team list, then a hairline before the utility rows (Tours and help, Feedback, Public site, Appearance), so nothing general sits under the heading and it stays above the fold. The sidebar fold shows the count. A second team's rows lead More under that team's name. A focused guest reads one list (the team's places, Academy, Guides, For you) under one "Read" heading. When For you is a bar place the count dot sits on it and More gets none. Off the rota, since step 5, a Creative or youth guest also gets Academy, Shoots and For you (since the flow audit, 2026-12-11, Academy and Shoots are in the frame with focus off too, in the menu rather than the phone bar, and the shared team pages, Settings and My details join them; only For you stays `focusOnly`); a focused guest's Overview (the editors' entry) leads More instead of taking a bar place. No second menu and no pill strip; since 2026-12-05 the one workspace switcher holds the teams ("Team workspaces" above), so for someone with two team workspaces a second team's rows no longer lead More.
-- Phone bar: AV, My Sundays, This Sunday, Academy. Creative with Sundays, My Sundays, Shoots, Academy. Creative with no Sundays (a social poster), Social, Shoots, Academy. Youth only, Youth social, Academy, For you (the last two once the guest allow list opens them, plan step 5). Two teams: the first team's two places then Academy, the second team's places lead More with no area heading. This Sunday, Gear and `/my/help` stay in view for anyone on AV.
+- Phone bar: AV, Home, This Sunday, Academy. Creative with Sundays, Home, Shoots, Academy. Creative with no Sundays (a social poster), Social, Shoots, Academy. Youth only, Youth social, Academy, For you (the last two once the guest allow list opens them, plan step 5). Two teams: the first team's two places then Academy, the second team's places lead More with no area heading. This Sunday, Gear and `/my/help` stay in view for anyone on AV.
 - Not focused (today's frame): focus off, no team yet, a worship-only person (own workspace), church staff, and anyone with "Show everything" on, which is the default for coordinators and admins. "Show everything" is a My teams / Everything choice on `/my/settings`, stored per person in D1 (`nav_prefs`), shown only while `teamFocus` is on.
 - Pattern picks: Height's sidebar create menu and team visibility dialog (a folded, personal group at the sidebar's foot), Notion's and Height's sidebars (personal ordering). No catalogue screen shows a focus switch; the segmented choice is the hub's own `ui/Segmented`.
 
@@ -917,7 +917,7 @@ guide", "Ctrl K") at the start; chat, alerts and the person at the end.
    screen is not getting changes as they happen. Nothing else: no next-date chip, no "rota
    changed", no countdown, no pack down, no clock.
 
-"I can't make it" is not in the rail: it is on each date on My Sundays and a row in the phone's
+"I can't make it" is not in the rail: it is on each date on Home and a row in the phone's
 "More". Sticky page parts sit under the rail at `var(--rail-top)`: use it for any new
 `position: sticky` in a signed-in page.
 
@@ -1380,7 +1380,7 @@ true` toasts `message` or `problem`, `update: false` for a component that draws 
 ### Page shell while a page loads (2026-12-10)
 
 A press in the signed-in area answers within 100ms even when the next page's data is slow
-(a first visit with no cached copy, a move from My Sundays to Leaders). The nav lights the
+(a first visit with no cached copy, a move from Home to Leaders). The nav lights the
 pressed item at once (above); if the data is not back after `SHELL_DELAY` (100ms), `#main`
 shows that page's **shell**: its title and a calm skeleton of its template. The real page
 replaces it the moment it lands. A quick visit never shows it.
@@ -1841,7 +1841,7 @@ Import from the barrel: `import { Button, Card } from '#lib/components/ui/index.
 | `Button`            | `variant? primary\|secondary\|quiet\|danger`, `size? sm\|md\|lg`, `full?`, `href?`, `icon?`, `iconEnd?`, `busy?`, `busyLabel?`, plus button attributes                                                                                                                                                                                                                                                                                                                                                              | Every worded button and button-styled link. One `primary` per view. `sm` (32px) for dense toolbars; external `href` opens a new tab. `busy` while its action runs (see Feedback).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `Field`             | `label`, `id`, `type?` (text, email, number, date, tel, url, `select`, `textarea`, `checkbox`), `hint?`, `error?`, `icon?` (a leading icon, e.g. search), `bind:value` or `bind:checked`, `options?`, `rows?`, or a `children(attrs)` snippet                                                                                                                                                                                                                                                                       | Every form input; routes never use a raw `<input>`, `<select>` or `<textarea>`. Label above, hint, error, all wired with `aria-describedby`. `class="input"` on custom controls.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `Badge`             | `tone?` (neutral, info, ok, warn, bad, sound, pp, stream, cam, svcC, svcT), `dot?`                                                                                                                                                                                                                                                                                                                                                                                                                                  | Status and job/service labels. Always words inside. A long chip wraps inside its pill rather than running past its card (one line in table cells).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `StatusLamp`        | `state: live\|next\|off`, `label?`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Live, Next or Off air for a service, on Watch and the My Sundays countdown. The state comes only from `serviceStatus()` in `src/lib/service-status.ts` (see "Live and next"). The live dot pulses unless reduced motion is on.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `StatusLamp`        | `state: live\|next\|off`, `label?`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Live, Next or Off air for a service, on Watch and the Home countdown. The state comes only from `serviceStatus()` in `src/lib/service-status.ts` (see "Live and next"). The live dot pulses unless reduced motion is on.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `StatusMark`        | `tone? ok\|neutral\|bad`, children (the words)                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | A short status with a small icon inside a table cell or list row: "Confirmed" (ok), "Not yet" (neutral, never red or warning: a blank answer is not a no), "Sam can't make it" (bad). The words carry the meaning.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `EmptyState`        | `title`, `icon?`, `compact?`, `kind? first\|filtered\|done\|nobody`, `variant? card\|line\|end`, `onclear?`, body as children, `action?` snippet                                                                                                                                                                                                                                                                                                                                                                    | Nothing yet: a plain sentence and at most one action (the header's own action, repeated while the list is empty). One surface: straight on its card or panel, never a well inside a card (2026-12-01). `compact` (icon inline) for a board column. As the only thing in a `.board` it spans the row, so it is centred in the panel.                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `Table`             | `caption`, `captionHidden?`, `stack?`                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Data tables. With `stack`, rows become cards under 640px; give each `td` a `data-label`. Otherwise it scrolls inside its own box.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -2177,8 +2177,8 @@ group in `admin-nav.ts`): the find field and search read it. In the team workspa
 **No badge on More** (2026-12-14): unread chat is the number on the chat icon in the top corner
 and For you is the bell's dot there, so More says neither twice.
 
-**Phone bars** (flow audit 2026-12-11). AV Team: My Sundays, This Sunday, Academy. Creative with
-Photo or Video Sundays: Home (My Sundays), Shoots, Social, so the posts due this week are a tap away;
+**Phone bars** (flow audit 2026-12-11). AV Team: Home, This Sunday, Academy. Creative with
+Photo or Video Sundays: Home (Home), Shoots, Social, so the posts due this week are a tap away;
 the Academy is under More. A social poster: Social, Shoots, Academy. Worship: Overview, Band, Academy
 (`worshipBar` in `team.ts`); Order of service is under More and on Overview's header button and each
 band Sunday, and takes the slot back only for someone with no Band item (band rota off, or no
@@ -2609,7 +2609,7 @@ help?"), course lessons (ring, next lesson or quiz, contents), This Sunday (your
 ring, order, "I can't make it", who is beside you), job paths (steps left in words, the Training tab level, next step, who signs off). The coordinator person page is a record with tabs, not an aside (see "Record pages").
 Editors keep their own frame.
 
-**Dashboards and lists do not get an aside**; they use the width: My Sundays is two columns from
+**Dashboards and lists do not get an aside**; they use the width: Home is two columns from
 1024px (`.my` in `my/+page.svelte`, `1.35fr` and `minmax(20rem, 1fr)`: ticket and next Sundays
 left; the "Get set up" checklist on top, then cover asks, open jobs, fixes and Your path right;
 phones keep the one-column order by `order`), Today fills its row (`s-7` coverage next to
@@ -2708,7 +2708,7 @@ anyone else's. Import GSAP into the signed-in areas. Play a sound without the pe
 `src/lib/service-status.ts` decides every lamp from the church clock (America/New_York) and the
 service times, never from the stream: **Live** from a service's start until 75 minutes later, that
 Sunday only; **Next** earlier the same Sunday ("in 38 min"); **Off air** everywhere else. Watch
-(`OnAir.svelte`) and the My Sundays countdown tick every 30 seconds. While your service is Live the
+(`OnAir.svelte`) and the Home countdown tick every 30 seconds. While your service is Live the
 `/my` lead swaps the answer buttons for "Open the checklist" and "Something's wrong?"; once your
 last service that day is over (`servicesOver`), "Thanks for serving today" sits over the next
 Sunday's ticket. The sync badge ("Up to date") never says "Live".
@@ -2991,7 +2991,7 @@ Nathan: it was not clear from the Academy how to reach the sound desk trainer, a
 - **Home card** (now `trainers/TrainerCard` and `PracticeScreens`, see "Trainers"): a headed `Card` "Sound desk", `sem="job-sound"` (mic icon, Sound hue, word), a picture of the desk in a rounded well (top-down render, light twin in the light theme through the shared switch, the flat `DeskSketch` if the set or a picture is missing), one line and one primary "Open the desk". Lead version: straight under the bento, full width, picture and words side by side from 720px, the line in `--t-lg`; it is raised, not lifted (the bento's lead tile is the screen's one lifted element). Normal version: slim (a 9rem picture beside the words) in the side column under "Something's wrong?", beside "Your progress by job", so it uses width instead of adding a row. Who gets which is `deskLeadFor` over the person's own `jobs` (learning, trained or a ticked Sound step), never anyone else's numbers.
 - **Sound path lead** (now `trainers/TrainerPathLead`): "Start at the desk" above the steps, header link "Open the desk", then a `ListRow` per mode; a mode with no address (Rotate in 3D) is a plain row, never a second link to the same place.
 - **Aside link** (now `trainers/TrainerAsideLink`): one card in the aside of a Sound guide or lesson about the desk; never inside the guide text.
-- **Don't:** add the trainer to `academyTabs`, put a desk link on My Sundays (learning lives in the Academy), or show a red or "not yet" state for anyone who has not opened it.
+- **Don't:** add the trainer to `academyTabs`, put a desk link on Home (learning lives in the Academy), or show a red or "not yet" state for anyone who has not opened it.
 
 ### Bento (2026-11-30, fix-bento)
 
@@ -3029,7 +3029,7 @@ Rewards without shame (2026-11-23): Progress (Courses until 2026-11-30) shows "Y
 
 ## Team news and email words
 
-Team news (`/admin/news`, `/my/news`, the card on My Sundays) is a feed of wide dated rows (day left,
+Team news (`/admin/news`, `/my/news`, the card on Home) is a feed of wide dated rows (day left,
 title and words right); pinned items carry a "Pinned" badge, "New" is an info badge, and the
 audience shows as a badge only when the item is not for everyone. Update 2026-12-03 (wave 2.3, `team/NewsList`, shared with `/worship-team/news`): a card is the title, the "From", "New" and "Pinned" words, the body clamped by `ui/Clamp` (four lines on a phone, twelve from 1024px, "Read more" in place) and one footer line, the day at the left and the audience words at the right (`audienceWords`, shown for every item, so the audience badge is gone). "Write team news" is in the header menu (`PageHeader menu`, by capability), not a header button. Update 2026-12-05 (polish): the list is a FEED, not cards. One flat panel at a reading width (`--measure-wide`), an update after another with a hairline between; each leads with one line of facts (the day in semi-bold, "From ...", the audience words), then the title in full at `--t-lg` (it wraps, never an ellipsis) with "Pinned" (pushpin and word) and the "New" badge beside it, then the clamped body (six lines on a phone, twelve from 1024px). `EditThis` sits at the end of the facts line. With three or more updates `/my/news` passes `index`: from 1024px a sticky rail beside the feed (`.col-rail`) lists every update by day and title as jump links ("On this page", "New" in words); a phone has the feed alone, so nothing is only in the rail. The header status says "2 new", else how many updates. A second list under a section heading passes `level={3}` so titles keep the heading order. The email words editor
 (`/admin/emails/<kind>`) shows the words beside a sticky preview from 1200px, with the fixed live
@@ -3408,7 +3408,7 @@ Volunteers never see "Draft to check" (only `panic.edit` and the editor's previe
 
 `/my/help` is the only place "Something's wrong?" leads (docs/ACADEMY-PLAN.md phase 1). Three layers, in order: **Fix it now** (`PanicCards`, the viewer's next-Sunday job first), **Look it up** (their jobs' most asked troubleshooting guides from `fixesFor`, "Every troubleshooting guide" and guide search) and **Report it** (the problem form: `/my/problem` when `FORMS_IN_APP` is on, else the Google Form). On a phone an open card takes the screen and the other two layers wait below it.
 
-- Every other entrance is ONE row or button to `/my/help`: My Sundays on a serving morning, the Live lead's "Something's wrong?", the checklist's "Need something?", the Academy home, the Gear page and the Guides home (whose "Troubleshooting" card stays a list of guides with the help row on top). Never add a second list of fixes or a second report link elsewhere.
+- Every other entrance is ONE row or button to `/my/help`: Home on a serving morning, the Live lead's "Something's wrong?", the checklist's "Need something?", the Academy home, the Gear page and the Guides home (whose "Troubleshooting" card stays a list of guides with the help row on top). Never add a second list of fixes or a second report link elsewhere.
 - **Wide screens never show the empty pane** (2026-12-01): from 1024px, with no `?card=`, the page opens the first card of the viewer's own job (else the first card) by passing it as `start`; decided after mount with `matchMedia`, never on a phone. Rows no longer repeat "Draft to check": one calm line above the list says "Some cards are drafts still being checked." and the open card keeps its own "Draft to check" badge, both for the people who write cards only (`panic.edit`) since 2026-12-11.
 - Readers without `gear.read` (the worship team, church staff) have no help page: they keep the troubleshooting guides.
 - Live Sunday keeps its own sheet (`LiveHelp`), which is the same cards inside the run. Its "Show on the map" links open in a new tab (`PanicCards mapInNewTab`) so the run stays on screen.
@@ -3534,7 +3534,7 @@ What the installed app shows from the tap on its icon until the first page can b
 
 What a pasted link shows in a chat, an email or a post (Open Graph and X tags). Built 2026-12-03 from a look at how Linear, Vercel, GitHub, Cal.com and Raycast do theirs: one big title with room around it, the logo top left, a small label naming the section, flat colour for the templated cards (photos only on the public ones), a content hash on every image address, and for private links only the place's name (Slack, Figma and Linear show a crawler a generic card, never the item).
 
-- **One card per place**, listed in `src/lib/share-cards.ts` (`SHARE_CARDS`): five public cards lead with an approved photo from `static/photos` (navy text column, photo bleeding off the right with a navy fade, JPEG); the signed-in places (My Sundays, This Sunday, rota, Academy, Guides, team, shoots, gear, live, worship, and the seven coordinator destinations) are flat navy with the section's stroke icon in a tile, a lamp pill (`Team hub`, `Coordinators`, `Worship team`) and the foot "Team members sign in to open this" (PNG). Every card has the sky bar along the bottom, title in Newsreader, words in Figtree, 72px margins, the text on one fixed top line across the set.
+- **One card per place**, listed in `src/lib/share-cards.ts` (`SHARE_CARDS`): five public cards lead with an approved photo from `static/photos` (navy text column, photo bleeding off the right with a navy fade, JPEG); the signed-in places (Home, This Sunday, rota, Academy, Guides, team, shoots, gear, live, worship, and the seven coordinator destinations) are flat navy with the section's stroke icon in a tile, a lamp pill (`Team hub`, `Coordinators`, `Worship team`) and the foot "Team members sign in to open this" (PNG). Every card has the sky bar along the bottom, title in Newsreader, words in Figtree, 72px margins, the text on one fixed top line across the set.
 - **Drawn ahead of time**, never at request time: `node scripts/render-share-cards.mjs` (Playwright, like `render-brand-assets.mjs`; set `PLAYWRIGHT_FROM`) writes `static/share/<key>.(png|jpg)` and `src/lib/share-cards.files.ts` (served path plus a content hash, so a redrawn card gets a new address and chat apps fetch it again). Titles that would run past two lines step down in size. Keep each file under 300 KB (WhatsApp); `share-cards.spec.ts` checks the files, the size and the path matching.
 - **Which card**: `shareCardFor(path)` by path prefix, coordinator pages by their nav group (`adminGroupOf`), anything unknown gets the home card. A new page needs nothing unless it is a new place: then add a card, a prefix and a spec line, and redraw.
 - **Signed-in links**: a crawler cannot sign in, so it is sent to `/sign-in?next=...`; `shareCardForUrl` reads that same-site `next` and shows the card of the place the link was for. `Seo.svelte` gives a `noindex` page the card's own title and line, never the page's title (it can name a person or a guide), and no `og:url`. `robots.txt` lets the link-preview bots (X, Facebook, LinkedIn, Slack, Discord, WhatsApp, Telegram) fetch those links, since some of them obey it; `/go/`, `/cal/` and `/api/` stay closed to them.
@@ -4203,7 +4203,7 @@ Eight people built these pages, so the three things every page shares are single
   **One treatment, no plain headers** (hub audit, 2026-12-05): every signed-in `PageHeader` and
   `SlimHeader` wears a tile. The key is the page's own entry in `PATHS` (`semantics.ts`), else the
   nearest page above it (`semKeyNear`: a record page wears its list's tile, `/my/cant-make-it`
-  wears My Sundays'), so a new route needs no entry to get one; give it its own entry when it is
+  wears Home'), so a new route needs no entry to get one; give it its own entry when it is
   a view with a tab (Gear's Map, Upkeep and Wishlist, Calendar, Checklist, Swap, Availability).
   The only headers without a tile: one that carries a person's avatar passes `sem={null}` (the
   leaders' person page), the home greeting (`HomeModules`), and the Academy and This Sunday,
@@ -4316,7 +4316,7 @@ Since 2026-12-11 the Welcome panel is gone: a newcomer's welcome is the one "Get
 
 ## Page templates
 
-**`/my` board** (My Sundays): one lead, the next Sunday as a ticket (when, arrive by, job, where,
+**`/my` board** (Home): one lead, the next Sunday as a ticket (when, arrive by, job, where,
 then "I'll be there" / "I can't make it" on a phone's first screen, then who is beside you, the
 week's `WeekNote` and `TicketLinks`: checklist, who's on, order of service). One column
 always (2026-11-29: a side column that appeared only when something was waiting made the ticket
@@ -4432,7 +4432,7 @@ the default, groups and trap field unchanged; 48px tall (`--tap` when larger).
 **List, detail and form pages:** a list is `PageHeader`, `Toolbar`, `DataTable` (or a `flush` Card
 of `ListRow`s) and `EmptyState`. A detail page (the service page, `/my/schedule/<date>`, services earliest first for that
 date) is `PageHeader` with `back` over `.grid-main`; each link is offered once (the order is the
-header button, My Sundays the back link). A form (`/my/cant-make-it`, sign-in) is one `Card
+header button, Home the back link). A form (`/my/cant-make-it`, sign-in) is one `Card
 pad="lg"` of `Field`s with one full-width primary `Button`, errors in the field and in a `note-bad`
 on top. The 404 (`+error.svelte`) is never a dead end: Search (signed in) and three likely places.
 
@@ -4653,7 +4653,7 @@ under reduced motion. Row heights and type are the density tokens, so Large and 
   later, Edit) and the song log. Each posts the row's own form action through `menuAction`
   (`#lib/forms/enhance.js`), with the button's own condition, so an item that does not apply
   is left out, and toasts the action's own words as the button does. A second pass the same
-  day: open jobs on My Sundays ("I'll do it"), swaps ("Not for me", "Take it
+  day: open jobs on Home ("I'll do it"), swaps ("Not for me", "Take it
   back"), your times away ("Take back"), assigned learning (a link's "Mark done"; "End" for a
   leader), brand files (Put away, Bring back), the Away check's rows, a stream report row
   (Remove), library review flags and archived documents, archived courses, a Team news
@@ -4831,7 +4831,7 @@ up", "New badge") covers it until seen. Under reduced motion it fades or just ap
 
 **Where it shows.** Not on the Academy home (since 2026-11-30 the numbers live on Progress). Progress tab (`/my/learn/progress`, restructured 2026-12-01, UI pass 7; 3,500 to about 2,150px at 1280) on a 12-column grid: "Your level" (4, with the ten-level ladder folded inside behind "See all levels"), "Close to earning" (5, up to three badges you have started, nearest first, each with its bar and numbers) and Next up (3). Then "Badges" with "N of 36": only the earned ones as a shelf (`BadgeRow`, newest first, emblem and name, wraps on a desk, scrolls sideways on a phone; each opens the full set on that badge), and "See all" opening every badge in a `Sheet` (`BadgeShelf`: groups as a heading line over their emblems with hairlines between, no grey wells, how to earn in one shared detail panel). No earned badge yet is one sentence, never a page of locks. The year is a one-sentence card until three months have a served Sunday, then the full `YourYear`. Your learning and Milestones, then XP by month only when two or more months have XP (otherwise "N XP so far this month" sits in "Your XP"), beside "Your XP" (one line a source, unpaid sources folded into one "Not yet" line). Thanks shows only when there is one. The rewards picker comes last, folded. Card headers keep title, figure and action on one line at 390 in Large text. References: Apple Games and Imprint achievements (Mobbin: a count, an earned shelf, close-to-earning bars, the full set in a sheet) and Apple Fitness Summary (local catalogue: one awards card with a way to all, empty states as sentences). The tab row keeps `Tabs` own scroll, edge fade and active-tab reveal (checked at 320). Job paths: "+N XP" on
 each step and a one-line level link above the rank rail. Lessons and quizzes: "+N XP" on
-completion. My Sundays: one chip (`LevelChip`). Rail menu: ring, "Level N, Title" and XP.
+completion. Home: one chip (`LevelChip`). Rail menu: ring, "Level N, Title" and XP.
 Coordinators: Academy level and badges on a person's page, read-only, one person at a time.
 
 **Motion.** State changes never snap: the gauge fills and counts, a tick or badge fades in, tabs and
@@ -4975,7 +4975,7 @@ When a guide, lesson, news item, checklist note, path intro, First Sunday pack o
 
 ## Daily verse (2026-12-03)
 
-One short Bible verse about serving, work, gifts and effort sits in the greeting band of My Sundays (`components/home/DailyVerse.svelte`), so the day starts with it without a card of its own.
+One short Bible verse about serving, work, gifts and effort sits in the greeting band of Home (`components/home/DailyVerse.svelte`), so the day starts with it without a card of its own.
 
 - **Where:** in the module home's header (`HomeModules`), beside the hello from 1024px (the hello takes the rest, the verse up to 32rem, top-aligned, `--s-8` between) and under the hello's line on a phone. In the older home (team focus off) it is the `PageHeader` `below` snippet: inside the header, above the "New here?" tour strip.
 - **Look:** a `figure` with a 3px `--sky` rule on the left, the words at `--t-base` in `--ink` (sans, like every signed-in screen), the reference in a `cite` at `--t-sm` semibold `--ink2`, with the list's translation after it (`verseCaption`: "Colossians 3:23-24, NIV"), and the credit line, when there is one, under it at `--t-sm` `--ink2`. No quote marks drawn, no icon, no card, no motion. Large text follows the tokens.
@@ -5030,7 +5030,7 @@ Deeper-pages pass (2026-12-15): a card with nothing to show (no jobs served yet,
 
 ## Your story (2026-12-05)
 
-`/my/story`: "Your month" and "Your year" as a page of your own numbers (`StoryRecap`). A `PageHeader`, month and year as `ui/Tabs` (`?range=`), one `year` Card titled with the month or year, whose body is a few sentences at `--t-read`/`--lh-read` (so Large text enlarges them), and a three-tile `Bento` (Served, Still ahead, Jobs). Calm: no ranking, no streak, no other person, nothing red, an empty month is said kindly and points at the year. Linked from "Your year" on My Sundays.
+`/my/story`: "Your month" and "Your year" as a page of your own numbers (`StoryRecap`). A `PageHeader`, month and year as `ui/Tabs` (`?range=`), one `year` Card titled with the month or year, whose body is a few sentences at `--t-read`/`--lh-read` (so Large text enlarges them), and a three-tile `Bento` (Served, Still ahead, Jobs). Calm: no ranking, no streak, no other person, nothing red, an empty month is said kindly and points at the year. Linked from "Your year" on Home.
 
 ## Document library
 
@@ -5386,7 +5386,7 @@ Nathan, walking the hub on his phone: the leaders' area "feels intimidating rath
 - **Rail speed**: the "Needs you" count, the overview it reads and the bell's list are remembered for 20 seconds per isolate (`server/short-cache.ts`). `hooks.server.ts` clears the memory before and after any request that is not a GET or HEAD, so whoever just changed something sees it at once. `/admin` itself asks for a fresh overview. The live run is never remembered.
 - **Rail and a live run**: `ServiceClock` asks the server again every 20 seconds (and when the tab comes back) on a service day, and while a run is on, except on pages that follow the run over the socket (`shouldPollLive` in `top-rail.ts`). Without it a follower on another page kept the schedule's "Live in 3:26" after the run had started.
 
-- **Round three (2026-11-30)**: a planned first Sunday that comes before any Sunday of your own leads My Sundays as `ShadowHero` ("shadowing": nothing to confirm, who you are with, the First Sunday pack). "Showing someone the ropes" shows only on a Sunday the viewer is on, with that job. `myYear` counts a special service you are on, so "Sundays ahead" says "services" when one is not a Sunday. `/my/cant-make-it` without `?id=` takes the next Sunday you are on. Academy home reuses the courses and job paths the XP read already loaded (`XpProfile.courseRead`, `jobsFrom`), and For you builds its swap offers once.
+- **Round three (2026-11-30)**: a planned first Sunday that comes before any Sunday of your own leads Home as `ShadowHero` ("shadowing": nothing to confirm, who you are with, the First Sunday pack). "Showing someone the ropes" shows only on a Sunday the viewer is on, with that job. `myYear` counts a special service you are on, so "Sundays ahead" says "services" when one is not a Sunday. `/my/cant-make-it` without `?id=` takes the next Sunday you are on. Academy home reuses the courses and job paths the XP read already loaded (`XpProfile.courseRead`, `jobsFrom`), and For you builds its swap offers once.
 
 ## Team pages, third audit (2026-11-30, fix-e-team)
 
@@ -5455,7 +5455,7 @@ Patterns borrowed from a commercial church dashboard (patterns only).
 
 One quiet button, not a form. `team/HereButton` is a secondary full-width `Button` with the check icon under the answer row of the next-shift card, a compact one above the boards on This Sunday, and the whole of `/my/here` (the booth QR's page). It draws nothing outside the window; after the tap it becomes a `StatusMark` "You're checked in, 8:10 AM" with a quiet Undo that goes away after 5 minutes. The clock is read every 15 seconds so the button appears when the window opens without a reload. Coordinators get `admin/ArrivalsCard` ("Here at the booth", a `Ring` and two labelled rows, Here and "Not here yet" in the neutral tone: never red, the word always beside the mark) in the Today column under "Who has confirmed", and a printable `admin/BoothCode` sheet (one big QR, a line of words) at `/admin/setup/booth-code`. It is ONE tap labelled "I'm here" everywhere: the station "I'm here" in the live boards (pre-flight) and this arrival button are two stores behind one control, so the label never changes ("I've arrived" is retired). docs/REFERENCE.md "I'm here".
 
-**The booth page on a phone (2026-12-03, wave 2.2).** `/my/here` leads with a station card ("Sam, you're on Camera", then service, time, arrive-by and room per job, read only, from the same loader as My Sundays). The tap is the docked `ActionBar` (`size="xl"`) under 1024px and a primary large `HereButton` in the card from 1024px (`HereButton` props `variant`, `size`, `formId`, `part`, `phone`; defaults unchanged everywhere else). After the tap the bar holds the checked-in line (`status`), the card says "Leaders can see you're here." and offers two rows: "Open your checklist" with its count, and "This Sunday". Opening the page (the QR link) still records nothing.
+**The booth page on a phone (2026-12-03, wave 2.2).** `/my/here` leads with a station card ("Sam, you're on Camera", then service, time, arrive-by and room per job, read only, from the same loader as Home). The tap is the docked `ActionBar` (`size="xl"`) under 1024px and a primary large `HereButton` in the card from 1024px (`HereButton` props `variant`, `size`, `formId`, `part`, `phone`; defaults unchanged everywhere else). After the tap the bar holds the checked-in line (`status`), the card says "Leaders can see you're here." and offers two rows: "Open your checklist" with its count, and "This Sunday". Opening the page (the QR link) still records nothing.
 
 ## Team picker and "What this person sees" (2026-12-02, teams step 2)
 
@@ -5783,13 +5783,13 @@ Band desk and Creative People, rethought (2026-12-10, `docs/ADMIN-RETHINK-PLAN.m
 
 ## Band pages (2026-12-09, step 3 of the worship band rota)
 
-The band's own views in the Worship workspace: one "Band" item (More on a phone) and four `ui/Tabs` through `components/band/BandTabs.svelte`: My Sundays, Band rota, AV crew, Me. Every page is wrapped in `BandPage` (the page column plus the few shared layout classes, so no page carries local CSS: the ui budget) and built from `Card`, `Field`, `Button`, `EmptyState`. Calm words: "Not answered yet", never red; an answer is a plain button and its undo ("Take back my yes", "I can make it after all") sits where the first button was. "I can't make it" opens the cover list in place (first names, no reasons) before the one button that tells the worship leader. Names are first names only everywhere; your own seat on the band rota carries "(you)", not a colour. Design references: Rover's confirm-availability grid (the Me page), Headspace's confirm-before-cancel dialog (the decline step), both from Mobbin; the local UI catalogue had nothing for volunteer rotas.
+The band's own views in the Worship workspace: one "Band" item (More on a phone) and four `ui/Tabs` through `components/band/BandTabs.svelte`: My seats, Band rota, AV crew, Me. Every page is wrapped in `BandPage` (the page column plus the few shared layout classes, so no page carries local CSS: the ui budget) and built from `Card`, `Field`, `Button`, `EmptyState`. Calm words: "Not answered yet", never red; an answer is a plain button and its undo ("Take back my yes", "I can make it after all") sits where the first button was. "I can't make it" opens the cover list in place (first names, no reasons) before the one button that tells the worship leader. Names are first names only everywhere; your own seat on the band rota carries "(you)", not a colour. Design references: Rover's confirm-availability grid (the Me page), Headspace's confirm-before-cancel dialog (the decline step), both from Mobbin; the local UI catalogue had nothing for volunteer rotas.
 
 Band polish (2026-12-10): add and edit forms on Setlists (song, Spotify playlist, rehearsal) open from a secondary `Button` through `band/BandDisclose` (`transition:expand`, `aria-expanded`), never a bare `<details>`. The Me page learning path puts each step in one inline span (number, words, link), so links never sit at the far edge. The leaders' Schedule grid headers carry one short chip ("Short: leader, voice") from `needsShort`, with the full rule said once above the grid.
 
 Setlists (step 4): one `Card` per service, songs as a numbered list with key and tempo in plain words (never colour alone), links open in a new tab, "My key" a small field beside the song and "I've learned the set" one button under the list that turns into "Take back ...". Leaders see Move up, Move down, Take off, Edit and Add a song as folds (`details`) under each song and the list, so the page reads the same for everyone until they open one.
 
-Since slice 12 (2026-12-15) Setlists, Band rota and AV crew are not tabs: the band strip is My Sundays, Plan setlists (leaders) and Me, and the old addresses forward to the service page. One page per Sunday (flow audit 8, 2026-12-12): the old "This week" tab is now Setlists (`/worship-team/band/practice`): per Sunday the series, call and rehearsal, the playlist, the songs with key and "My key" for a singer on that service, and "I've learned the set". The list page below is "Plan setlists", a tab only `band.manage` sees. The choir's question moved to Worship Overview as "Choir this Sunday", its `figure` the service the choir sings.
+Since slice 12 (2026-12-15) Setlists, Band rota and AV crew are not tabs: the band strip is My seats, Plan setlists (leaders) and Me, and the old addresses forward to the service page. One page per Sunday (flow audit 8, 2026-12-12): the old "This week" tab is now Setlists (`/worship-team/band/practice`): per Sunday the series, call and rehearsal, the playlist, the songs with key and "My key" for a singer on that service, and "I've learned the set". The list page below is "Plan setlists", a tab only `band.manage` sees. The choir's question moved to Worship Overview as "Choir this Sunday", its `figure` the service the choir sings.
 
 Me also ends with "How the band rota works" (a numbered `Card`, the learning path) and "Something not right?" (the four help cards in `PanicCards`), 2026-12-09.
 

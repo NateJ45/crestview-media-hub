@@ -18,14 +18,14 @@ The app a church's AV and creative team runs its Sundays on: a public page that 
 
 <p>
   <img src="docs/screenshots/home-mobile.webp" alt="The public home page at phone width" width="240">
-  <img src="docs/screenshots/my-mobile.webp" alt="My Sundays at phone width: the next Sunday, the job, I'll be there and I can't make it" width="240">
+  <img src="docs/screenshots/my-mobile.webp" alt="Home at phone width: the next Sunday, the job, I'll be there and I can't make it" width="240">
   <img src="docs/screenshots/learn-mobile.webp" alt="The Academy at phone width: the next lesson and each job's progress" width="240">
 </p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/my-desktop.webp" alt="My Sundays at desktop width"><br><b>My Sundays.</b> The next Sunday, the job and the time to arrive, with one tap to confirm, swap or ask for cover.</td>
-    <td width="50%"><img src="docs/screenshots/sunday-desktop.webp" alt="This Sunday's team at desktop width"><br><b>This Sunday.</b> Both services as station tiles, who has confirmed, and the order of service as cues.</td>
+    <td width="50%"><img src="docs/screenshots/my-desktop.webp" alt="Home at desktop width"><br><b>Home.</b> The next Sunday, the job and the time to arrive, with one tap to confirm, swap or ask for cover.</td>
+    <td width="50%"><img src="docs/screenshots/sunday-desktop.webp" alt="The service page at desktop width"><br><b>The service page.</b> Both services as station tiles, who has confirmed, and the order of service as cues.</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/admin-desktop.webp" alt="The coordinators' Today page at desktop width"><br><b>Coordinators.</b> What needs a person first, then sync, coverage, confirmations and backups at a glance.</td>
@@ -50,7 +50,7 @@ The screenshots of the signed-in areas use the app's fixture data, so every name
 
 **For a volunteer**
 
-- My Sundays: the next Sunday, the job and the time to arrive, with "I'll be there", "I can't make it", swaps, availability and a personal calendar feed.
+- Home: the next Sunday, the job and the time to arrive, with "I'll be there", "I can't make it", swaps, availability and a personal calendar feed.
 - An events rota for what the Sunday grid cannot hold, such as Christmas Eve, a wedding or a shoot day.
 - A checklist for each job and service that works offline, and an "I'm here" tap at the booth.
 - Notifications, team news, a team directory, to-dos for the small jobs between Sundays, and thanks from the coordinators.
@@ -59,7 +59,7 @@ The screenshots of the signed-in areas use the app's fixture data, so every name
 
 **On the day**
 
-- This Sunday: your job first. When to arrive, your checklist, that week's worship documents and a short guide to doing the job well, with the whole team and the order of service underneath.
+- The service page: your job first. When to arrive, your checklist, that week's worship documents and a short guide to doing the job well, with the whole team and the order of service underneath.
 - A wall page for the booth screen showing what is on now, what is next and who is on.
 - A read-only link to OBS, ProPresenter and the sound desk, so the hub can show booth status without ever changing anything.
 - A gear list with a QR sticker for each item, a fault log, and "Something's wrong" cards for when a thing breaks mid-service.
