@@ -255,16 +255,11 @@ describe('/worship-team', () => {
 			expect(await status(call(worshipLayout.load, { locals: l }))).toBe('ok');
 	});
 
-	it('shows both services with first names only, and never contact, away or Roster data', async () => {
+	it("the home reads the person's own dates and never contact, away or Roster data", async () => {
 		const data = await call(worshipHome.load, { locals: band() });
-		const names = data.week.services.flatMap((s: { members: { first: string }[] }) =>
-			s.members.map((m) => m.first)
-		);
-		expect(names).toContain('Pat');
-		expect(data.week.services.map((s: { title: string }) => s.title).sort()).toEqual([
-			'Contemporary',
-			'Traditional'
-		]);
+		expect(data.week.date).toBeTruthy();
+		expect(data.orderHref).toBe('/my/schedule/next?tab=order');
+		expect(Array.isArray(data.more)).toBe(true);
 		const everything = JSON.stringify(data);
 		for (const leak of ['example.com', 'Example', 'Riley', '@', 'Text message', 'maxPerMonth'])
 			expect(everything, leak).not.toContain(leak);
