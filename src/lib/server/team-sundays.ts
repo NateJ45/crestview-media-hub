@@ -151,11 +151,11 @@ export function toCard(
 }
 
 /** First names of everyone else on a day's rota, once each, in seat order (at most eight). */
-function othersOn(s: Service, rota: string): string[] {
+export function othersOn(s: Service, rota: string): string[] {
 	const names: string[] = [];
 	for (const k of allSlots(s.slots)) {
 		const who = String((s.slots as Record<string, unknown>)[k] ?? '').trim();
-		if (!who || who === rota) continue;
+		if (!who || who === NOT_NEEDED || who === rota) continue;
 		const first = who.split(/\s+/)[0];
 		if (!names.includes(first)) names.push(first);
 	}
