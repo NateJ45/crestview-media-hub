@@ -9,6 +9,7 @@ import { memoryD1 } from './d1-sqlite.testutil';
 import { saveHubSettings } from './hub-settings';
 import { seedRota } from './rota-seed.testutil';
 import {
+	bandAddable,
 	bandGuestPicks,
 	ensureBandServices,
 	listBandPeople,
@@ -97,6 +98,29 @@ describe('putting a guest on the band', () => {
 		expect(await resolveBandPerson(db, SALT, 'a'.repeat(20))).toBe('');
 		await setBandMember(db, { rota: G, on: true, expected: false, by: 'Pat' });
 		expect(await bandGuestPicks(db, SALT)).toEqual([]);
+	});
+});
+
+describe('the worship team a seat can be given to', () => {
+	it('lists worship team people on the Roster and signed-in ones, until they are on the band', async () => {
+		const { db } = await ready();
+		const roster = (await db.raw.prepare('SELECT rota FROM people LIMIT 1').get()) as {
+			rota: string;
+		};
+		db.raw
+			.prepare(
+				`INSERT INTO team_members (kind, subject, team, level, granted_at, granted_by) VALUES ('rota', ?, 'worship', 'member', '2026-11-01', 'x')`
+			)
+			.run(roster.rota.toLowerCase());
+		db.raw
+			.prepare(
+				`INSERT INTO team_members (kind, subject, team, level, name, granted_at, granted_by) VALUES ('email', 'sam.guest@example.org', 'worship', 'member', 'Sam Example', '2026-11-01', 'x')`
+			)
+			.run();
+		const picks = await bandAddable(db, SALT);
+		expect(picks.map((p) => p.label).sort()).toEqual([roster.rota, 'Sam Example'].sort());
+		await setBandMember(db, { rota: roster.rota, on: true, expected: false, by: 'Pat' });
+		expect((await bandAddable(db, SALT)).map((p) => p.label)).toEqual(['Sam Example']);
 	});
 });
 

@@ -9,6 +9,9 @@ import { isServiceKind, parseServiceKey, serviceWarnings } from '#lib/band.js';
 import { addDays, todayIso } from '#lib/server/db.js';
 import { liveAway } from '#lib/server/away-store.js';
 import {
+	bandAddable,
+	resolveBandPerson,
+	setBandMember,
 	ensureBandServices,
 	listBandPeople,
 	listBandServices,
@@ -27,6 +30,9 @@ import type { Actions, PageServerLoad } from './$types';
 
 const BAND_WEEKS = 8;
 
+// The opaque keys the picker posts are salted with a server secret (like the People page).
+const salt = () => env.BETTER_AUTH_SECRET ?? '';
+
 export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const w = await requireBand(locals, url, 'band.read');
 	depends('band:data');
@@ -37,13 +43,15 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const canAddSpecial = can(locals.roles, 'services.edit');
 	// Opening the desk is what makes the services and seats (from the usual band), once.
 	if (canManage) await ensureBandServices(env.DB, today, until, bandBy(w));
-	const [services, positions, band, roster, away] = await Promise.all([
+	const [services, positions, band, roster, away, addable] = await Promise.all([
 		listBandServices(env.DB, today, until),
 		listPositions(env.DB),
 		// Skills and the monthly limit feed the pick list and its warnings: managers only.
 		canManage ? listBandPeople(env.DB, { withContact: false }) : null,
 		canManage ? rosterMaxes(env.DB) : new Map<string, string>(),
-		canManage ? liveAway(env.DB, { from: today, to: until }) : []
+		canManage ? liveAway(env.DB, { from: today, to: until }) : [],
+		// Worship team people not on the band yet: picking one for a seat adds them (`slot`).
+		canManage ? bandAddable(env.DB, salt()).catch(() => []) : []
 	]);
 	const members = (band?.members ?? []).map((m) => ({
 		rota: m.rota,
@@ -69,6 +77,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		labels,
 		positions,
 		members,
+		addable,
 		// Only a band member's away dates, and only to the people who plan the band.
 		away: away
 			.filter((a) => mine.has(a.person))
@@ -100,8 +109,18 @@ export const actions: Actions = {
 		const seat = num(f, 'seat');
 		if (!parseServiceKey(serviceKey) || !positionId || !(seat >= 1))
 			return fail(400, { message: 'That seat is not there.' });
-		const person = text(f, 'person');
+		let person = text(f, 'person');
 		const expected = text(f, 'expected');
+		// A worship team person not on the band yet is put on it by the pick (the same guarded write
+		// People's Add makes), so a seat can be given to anyone on the worship team.
+		if (person && (await bandAddable(env.DB, salt())).some((a) => a.key === person)) {
+			const rota = await resolveBandPerson(env.DB, salt(), person);
+			const m = rota
+				? await setBandMember(env.DB, { rota, on: true, expected: false, by: bandBy(w) })
+				: null;
+			if (!m?.ok) return fail(409, { message: STALE });
+			person = rota;
+		}
 		const version = f.has('version') ? num(f, 'version') : undefined;
 		const r = await setBandSlot(env.DB, {
 			serviceKey,
