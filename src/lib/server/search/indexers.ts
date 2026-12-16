@@ -815,13 +815,7 @@ const screens: Indexer = {
 				'Academy',
 				'library manual pdf equipment'
 			),
-			screen(
-				'/worship-team',
-				'Worship overview',
-				'Home for the band.',
-				'worship.enter',
-				'Worship'
-			)
+			screen('/worship-team', 'Worship overview', 'Home for the band.', 'worship.enter', 'Worship')
 		];
 	}
 };
