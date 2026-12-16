@@ -131,9 +131,11 @@
 		gap: var(--s-2);
 		pointer-events: none;
 	}
-	/* Raised over an open sheet (toast-host): undo the browser's popover box. */
+	/* Raised over an open sheet (toast-host): undo the browser's popover box. On a phone the sheet
+	   fills the bottom, so the toast goes to the top and never sits over the sheet's own buttons
+	   ("One overlay at a time", DESIGN.md). */
 	.stack:popover-open {
-		inset: auto auto calc(var(--above-bar) + var(--s-2)) 50%;
+		inset: calc(env(safe-area-inset-top, 0px) + var(--s-2)) auto auto 50%;
 		margin: 0;
 		padding: 0;
 		border: 0;
@@ -154,6 +156,7 @@
 			width: 400px;
 		}
 		.stack:popover-open {
+			top: auto;
 			left: auto;
 			right: calc(var(--frame) + var(--gutter));
 			bottom: calc(var(--frame) + var(--gutter));

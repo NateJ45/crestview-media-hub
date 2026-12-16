@@ -24,6 +24,7 @@
 		dayQueue,
 		type QueueItem,
 		type QueueTeam,
+		countedRows,
 		type QueueWhen
 	} from '#lib/admin-queue.js';
 	import { teamWords, type TeamQueueItem } from '#lib/team-queue.js';
@@ -310,6 +311,9 @@
 	}
 
 	const at = $derived(flat.findIndex((r) => r.id === picked));
+	// The pane's "3 of 16" counts every row the page header counts (not just the ones drawn).
+	const counted = $derived(countedRows(only ? shown : items, only ?? null));
+	const countAt = $derived(counted.findIndex((r) => r.id === picked));
 	const whenWords = (w: QueueWhen) => QUEUE_WHEN.find((g) => g.when === w)?.label ?? '';
 
 	const place = $derived(
@@ -538,8 +542,8 @@
 						<div class="pbody">{@render decision(current)}</div>
 						<div class="pfoot">
 							{@render foot()}
-							{#if flat.length > 1 && at >= 0}
-								<span class="where">{at + 1} of {flat.length}</span>
+							{#if counted.length > 1 && countAt >= 0}
+								<span class="where">{countAt + 1} of {counted.length}</span>
 							{/if}
 						</div>
 					{/if}

@@ -40,7 +40,7 @@
 	{:else if tab === 'people' && data.people}
 		<PeopleTab people={data.people} empty={data.empty} lead={data.lead} date={data.date} />
 	{:else if tab === 'order' && data.order}
-		<OrderTab part={data.order} date={data.date} />
+		<OrderTab part={data.order} date={data.date} mine={data.header.you.map((c) => c.service)} />
 	{:else if tab === 'times' && data.times}
 		<TimesTab times={data.times} empty={data.empty} />
 	{:else if tab === 'files' && data.files}
