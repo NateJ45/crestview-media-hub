@@ -11,7 +11,8 @@ import { env } from 'cloudflare:workers';
 import { fail, redirect, type Actions } from '@sveltejs/kit';
 import { parseServiceKey } from '#lib/band.js';
 import { slotTeam } from '#lib/rota-teams.js';
-import { isSlotKey } from '#lib/slots.js';
+import { isSlotKey, slotTeam as seatTeamOf } from '#lib/slots.js';
+import { isDesk } from '#lib/team-pick.js';
 import {
 	ROOM_OF,
 	askedTodayWords,
@@ -33,6 +34,7 @@ import { queuePush } from '../push-run.js';
 import { acceptPicks } from '../rota-draft.js';
 import { bothDesksActions, deskDeps } from '../schedule-desk.js';
 import { clockWords, recordNudge } from '../service-nudges.js';
+import { teamSeatActions } from '../team-seats.js';
 
 interface Event {
 	request: Request;
@@ -108,6 +110,14 @@ export function leadActionsWith(
 		// Fill, Change, Clear, Ask and the in-turn asks: the Schedule desk's own writes, routed by
 		// the cell's team (`bothDesksActions`), each with `expected`. Nothing new writes the rota.
 		...pick('slot', 'ask', 'askInTurn', 'stopInTurn', 'withdraw', 'fillNow'),
+
+		// A place of a team added in the hub goes to the action its "Who's on" page posts, which asks
+		// that team's own door. The place decides whose it is, never a field that names a team.
+		slot: async (event: Event) => {
+			const slot = text(await event.request.clone().formData(), 'slot');
+			if (!isSlotKey(slot) || isDesk(seatTeamOf(slot))) return desks.slot(event as never);
+			return teamSeatActions(() => deps(event.locals.rota ?? '')).slot(event);
+		},
 
 		// A band seat: pick a person or leave it open, guarded on the person and version the page
 		// saw. Undo is the same write the other way round (`undo` set).

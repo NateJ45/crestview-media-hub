@@ -66,6 +66,7 @@ import { requestsFor } from '../requests.js';
 import { sundayStepCounts } from '../requests.js';
 import { progressFor } from '../training-paths.js';
 import { clockWords, nudgedToday, unansweredFor, type Unanswered } from '../service-nudges.js';
+import { teamLeadSeats } from '../team-seats.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 
 const LEVEL_RANK: Record<SkillLevel, number> = { leads: 0, plays: 1, learning: 2 };
@@ -112,12 +113,31 @@ function wordsFor(c: Candidate): string[] {
 	return out;
 }
 
+/** AV, Creative and the band, and beside them the places of the hub's own teams this person leads. */
 export async function leadPart(
 	db: D1Database,
 	viewer: ServiceViewer,
 	day: ServiceDay
 ): Promise<LeadPart | null> {
 	if (viewer.acting || day.date < day.today || !day.rows.length) return null;
+	const [desks, own] = await Promise.all([
+		deskPart(db, viewer, day),
+		teamLeadSeats(db, viewer.roles, day.rows, day.today)
+	]);
+	if (!own.length) return desks;
+	// Fill and change only: no team menu, no suggestions and no ask, so none of the desks' move.
+	return {
+		teams: desks?.teams ?? [],
+		seats: { ...desks?.seats, ...Object.fromEntries(own.map((s) => [s.key, s])) },
+		cards: desks?.cards ?? {}
+	};
+}
+
+async function deskPart(
+	db: D1Database,
+	viewer: ServiceViewer,
+	day: ServiceDay
+): Promise<LeadPart | null> {
 	const settings = await getHubSettings(db);
 	const band = bandOn(settings);
 	const teams = leadTeams(viewer.roles, band);

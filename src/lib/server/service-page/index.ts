@@ -29,6 +29,7 @@ import { leadTeams } from '#lib/service-lead.js';
 import { timesPart } from './times.js';
 import { loadYourPart } from './your-part.js';
 import { streamed } from '../stream.js';
+import { seatTeams } from '../team-part.js';
 import { currentRun } from '../live.js';
 
 async function neighbour(
@@ -112,7 +113,7 @@ export async function loadServicePage(
 	// The leader part starts now and streams: null for anyone who leads nothing, so it is never in
 	// their data. A failure leaves the page as a plain read (`streamed`).
 	const lead =
-		leadTeams(roles, true).length && !viewer.acting && date >= today
+		(leadTeams(roles, true).length || seatTeams(roles).length) && !viewer.acting && date >= today
 			? streamed(() => leadPart(db, viewer, day), null)
 			: null;
 	const line = rows.find((r) => r.special && r.note)?.note ?? seriesFor(series, date)?.title ?? '';
