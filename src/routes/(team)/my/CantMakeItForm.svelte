@@ -87,9 +87,9 @@
 			takes it.
 		</p>
 		{#if onclose}
-			<Button variant="secondary" full onclick={onclose}>Back to My Sundays</Button>
+			<Button variant="secondary" full onclick={onclose}>Back to Home</Button>
 		{:else}
-			<Button variant="secondary" full href="/my">Back to My Sundays</Button>
+			<Button variant="secondary" full href="/my">Back to Home</Button>
 		{/if}
 	</div>
 {:else}

@@ -185,7 +185,7 @@ export const notShelvedGuest = (i: { href: string }) => i.href === '/my/for-you'
 export const teamWorkspace: readonly NavItem[] = [
 	{
 		href: '/my',
-		label: 'My Sundays',
+		label: 'Home',
 		icon: 'calendar',
 		section: 'schedule',
 		bar: true,
@@ -860,7 +860,7 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my/details': 'Your name, picture and contact choices',
 	'/my/settings': 'Text size, alerts and this phone',
 	'/wiki': 'How to do each job, step by step',
-	'/worship-team': 'This Sunday for the band',
+	'/worship-team': 'Home for the band',
 	'/worship-team/news': 'What the band needs to know',
 	'/worship-team/help': 'Something wrong? Start here',
 	'/admin': 'What needs you as a leader today'

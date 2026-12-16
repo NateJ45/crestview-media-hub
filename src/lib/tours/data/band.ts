@@ -69,7 +69,7 @@ export const bandTours: Tour[] = [
 			},
 			{
 				title: 'Sign-ups and answers',
-				body: 'Declines, offers and swaps wait on My Sundays, and Needs you shows when one is waiting.'
+				body: 'Declines, offers and swaps wait on My seats, and Needs you shows when one is waiting.'
 			}
 		]
 	}

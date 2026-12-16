@@ -622,7 +622,7 @@ export const adminTours: Tour[] = [
 			at('page-actions', 'Write news', 'A short update beats a long email chain.'),
 			at('data-table', 'What is out', 'Open one to change or archive it.', 'top'),
 			at(null, 'Who it is for', 'Pick the audience. Others never see it.'),
-			at(null, 'Where it shows', 'On My Sundays and in "For you".'),
+			at(null, 'Where it shows', 'On Home and in "For you".'),
 			at(null, 'Nothing is emailed', 'Publishing sends no email or push.')
 		]
 	),

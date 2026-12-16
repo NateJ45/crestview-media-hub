@@ -24,7 +24,7 @@ export const CAPABILITY_AREAS = [
 export type CapabilityArea = (typeof CAPABILITY_AREAS)[number];
 
 const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
-	'team.enter': { area: 'Sundays and the team', words: 'Open My Sundays and the team area' },
+	'team.enter': { area: 'Sundays and the team', words: 'Open Home and the team area' },
 	'swaps.use': { area: 'Sundays and the team', words: 'Offer a swap of their own jobs' },
 	'recap.own': { area: 'Sundays and the team', words: 'Read their own part of the Sunday recap' },
 	'thanks.receive': { area: 'Sundays and the team', words: 'See thanks sent to them' },
@@ -237,7 +237,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 		area: 'Content and pages',
 		words: 'Write the glossary: the underlined words and what they mean'
 	},
-	'verses.edit': { area: 'Content and pages', words: 'Choose the daily verses on My Sundays' },
+	'verses.edit': { area: 'Content and pages', words: 'Choose the daily verses on Home' },
 	'staff.edit': {
 		area: 'Content and pages',
 		words: 'Edit the church staff list in the team directory'
@@ -285,7 +285,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 export type CapabilityGroup = AdminGroupKey | 'team';
 
 const EXTRA: Record<Capability, CapabilityExtra> = {
-	'team.enter': { sees: ['My Sundays'], group: 'team' },
+	'team.enter': { sees: ['Home'], group: 'team' },
 	'admin.enter': { sees: ['the leaders area'], group: 'today', quiet: true },
 	'worship.enter': { sees: ['the Worship area'], group: 'team' },
 	'academy.guest': { sees: ['the Academy'], group: 'academy' },

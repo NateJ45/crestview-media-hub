@@ -168,7 +168,7 @@
 
 	{#if !items.length}
 		<EmptyState title="No team news yet" icon="mail">
-			<p>When a leader posts an update, you will find it here and on My Sundays.</p>
+			<p>When a leader posts an update, you will find it here and on Home.</p>
 		</EmptyState>
 	{:else if !shown.length}
 		<EmptyState title={q.trim() ? 'Nothing matches that search' : 'Nothing here yet'} icon="mail">

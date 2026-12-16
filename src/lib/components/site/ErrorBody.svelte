@@ -29,12 +29,12 @@
 	// Worship workspace, Church overview, the social desk...), never a page that bounces them.
 	const home = $derived((page.data.hubHome as string | null | undefined) ?? '/my');
 	const onRota = $derived(home === '/my');
-	const homeLabel = $derived(onRota ? 'Back to your Sundays' : 'Back to your page');
+	const homeLabel = $derived(onRota ? 'Back to Home' : 'Back to your page');
 	const hubPlaces = $derived<Place[]>(
 		onRota
 			? [
-					{ href: '/my', label: 'My Sundays', blurb: 'Your jobs and checklist' },
-					{ href: '/my/schedule/next', label: 'This Sunday', blurb: "Who's on and the order" },
+					{ href: '/my', label: 'Home', blurb: 'Your jobs and checklist' },
+					{ href: '/my/schedule/next', label: 'Schedule', blurb: "Who's on and the order" },
 					{ href: '/wiki', label: 'Guides', blurb: 'How to do each job' }
 				]
 			: [

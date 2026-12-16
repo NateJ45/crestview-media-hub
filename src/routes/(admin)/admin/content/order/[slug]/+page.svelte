@@ -219,7 +219,7 @@
 		published={data.doc?.published
 			? { by: data.doc.published.by, when: fmtAgo(data.doc.published.at) }
 			: null}
-		visibility="The team sees this on the order page, This Sunday and in live runs. This week's order of worship, when it comes in, replaces it for that Sunday."
+		visibility="The team sees this on the order page, the service page and in live runs. This week's order of worship, when it comes in, replaces it for that Sunday."
 		label="About this order"
 		previewWide
 	>

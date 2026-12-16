@@ -20,7 +20,7 @@
 	const offered = new Overlay<boolean>();
 </script>
 
-<svelte:head><title>Band · My Sundays · Crestview Media &amp; Worship</title></svelte:head>
+<svelte:head><title>Band · My seats · Crestview Media &amp; Worship</title></svelte:head>
 
 <BandPage>
 	<PageHeader title="Band" />

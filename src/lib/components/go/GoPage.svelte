@@ -24,7 +24,7 @@
 		     pass, 2026-12-05; as a full-width outlined button it outweighed the answer itself). -->
 		<p class="foot">
 			{#if viewer === 'same'}
-				<a href="/my">Open My Sundays<Icon name="arrow-right" size={18} /></a>
+				<a href="/my">Open Home<Icon name="arrow-right" size={18} /></a>
 			{:else}
 				<a href="/sign-in?next=/my">
 					Sign in to see all your Sundays<Icon name="arrow-right" size={18} />

@@ -13,7 +13,7 @@
 	<h2>You're next on</h2>
 	<CalendarPreview {next} after={false} />
 	<div class="go">
-		<Button variant="secondary" href="/my" icon="calendar">My Sundays</Button>
+		<Button variant="secondary" href="/my" icon="calendar">Home</Button>
 		<Button variant="quiet" href="/my/schedule" iconEnd="arrow-right">Schedule</Button>
 	</div>
 </section>

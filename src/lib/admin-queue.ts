@@ -1520,3 +1520,17 @@ export function queueInputFrom(
 		now
 	};
 }
+
+/**
+ * The rows the open pane counts ("3 of 16"), the same rows the page's own "16 things" counts: every
+ * row that is not put off, in the order of its groups, folded checks and a folded "Later" included.
+ * Only a filter (`only`, the Show menu) narrows it, and then the figure is the filtered list's own.
+ */
+export function countedRows<T extends { when: QueueWhen }>(
+	items: readonly T[],
+	only: QueueWhen | null
+): T[] {
+	return QUEUE_WHEN.filter((g) => !only || g.when === only).flatMap((g) =>
+		items.filter((i) => i.when === g.when)
+	);
+}

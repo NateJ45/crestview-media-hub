@@ -24,7 +24,7 @@ export type JobFieldGroup = 'card' | 'page' | 'hub';
 export const JOB_GROUPS: { key: JobFieldGroup; label: string }[] = [
 	{ key: 'card', label: 'On the card' },
 	{ key: 'page', label: 'On the job page' },
-	{ key: 'hub', label: 'In the hub, on This Sunday' }
+	{ key: 'hub', label: 'In the hub, on the service page' }
 ];
 
 export interface JobFieldInfo {
@@ -105,7 +105,7 @@ export const JOB_FIELD_INFO: JobFieldInfo[] = [
 	{
 		key: 'tips',
 		label: 'Tips for doing it well',
-		hint: 'Up to five short tips, one a line. The person on this job sees them on This Sunday.',
+		hint: 'Up to five short tips, one a line. The person on this job sees them on the service page.',
 		max: 600,
 		long: true,
 		group: 'hub',
