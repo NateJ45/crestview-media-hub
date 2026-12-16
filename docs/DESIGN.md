@@ -248,7 +248,7 @@ components takes a name, in this order (each above the one before):
 Sheets, dialogs and popovers opened with `showModal()` or the `popover` attribute are in the
 browser's top layer, above all of these, and take no `z-index`. The sidebar is in normal flow.
 Two things in one layer that must be ordered use `calc(var(--z-top) + 1)`. The scale keeps the
-order the raw numbers had on 2026-12-03 (4 to 100).
+order the raw numbers had on 2026-12-03 (4 to 100). A toast raised over an open phone sheet sits at the top of the screen, never over the sheet's own buttons (2026-12-15, `Toast` `.stack:popover-open`).
 
 ### The gate and the escape hatch
 
