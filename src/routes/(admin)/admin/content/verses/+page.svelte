@@ -192,7 +192,7 @@
 		published={data.doc?.published
 			? { by: data.doc.published.by, when: fmtAgo(data.doc.published.at) }
 			: null}
-		visibility="Everyone with a My Sundays home sees one published verse a day beside the greeting, in this order, the same verse for everyone. Saving a draft changes nothing for them until you publish."
+		visibility="Everyone with a Home page sees one published verse a day beside the greeting, in this order, the same verse for everyone. Saving a draft changes nothing for them until you publish."
 		label="About the daily verse"
 		previewWide
 	>

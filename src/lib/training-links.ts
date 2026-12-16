@@ -165,7 +165,7 @@ export const LINK_LISTS: LinkListDef[] = [
 		slug: 'brush-up',
 		title: 'Brush up before Sunday',
 		hint: 'One to three short trainings beside each job checklist.',
-		where: 'Beside each checklist on My Sundays',
+		where: 'Beside each checklist on the service page',
 		fields: [
 			{ key: 'role', label: 'Job', type: 'select', required: true, options: opts(ROLES) },
 			title,

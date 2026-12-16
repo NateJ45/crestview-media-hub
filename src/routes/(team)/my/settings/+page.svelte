@@ -263,7 +263,7 @@
 				{:else}
 					<SettingRow
 						label="Your Sundays in your calendar"
-						hint={'Until it is, use "Add this Sunday to my calendar" on My Sundays.'}
+						hint={'Until it is, use "Add this Sunday to my calendar" on the service page.'}
 						state="Not switched on"
 					/>
 				{/if}
@@ -320,9 +320,9 @@
 				<SettingRow
 					label="Get set up"
 					hint={data.setupShowing
-						? 'Your first steps are on My Sundays now.'
-						: 'Puts the first steps back on My Sundays, none of them ticked.'}
-					state={data.setupShowing ? 'On My Sundays' : 'Put away'}
+						? 'Your first steps are on Home now.'
+						: 'Puts the first steps back on Home, none of them ticked.'}
+					state={data.setupShowing ? 'On Home' : 'Put away'}
 					stateTone={data.setupShowing ? 'on' : 'off'}
 				>
 					{#if !data.setupShowing}

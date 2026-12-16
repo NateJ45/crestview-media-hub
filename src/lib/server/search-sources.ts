@@ -168,7 +168,7 @@ const newsSource: SearchSource = {
 				key: 'action:new-announcement',
 				href: '/admin/news',
 				title: 'Write team news',
-				where: 'Shows on My Sundays',
+				where: 'Shows on Home',
 				text: 'Post a short update for the team.',
 				keywords: ['announcement', 'news', 'update', 'notice']
 			});
@@ -495,7 +495,7 @@ const screensSource: SearchSource = {
 					href: '/worship-team',
 					title: 'Worship overview',
 					where: 'Worship',
-					text: 'This Sunday: who is on the booth for each service, the order and the worship documents.',
+					text: 'The service page: who is on the booth for each service, the order and the worship documents.',
 					keywords: ['worship', 'band', 'sunday', 'booth']
 				},
 				{
@@ -759,7 +759,7 @@ const coverAskSource: SearchSource = {
 				href: '/admin#attn',
 				title: `Ask someone to cover ${jobName(j.role)}, ${serviceName(j.service)}`,
 				where: `${shortDay(first.date)}, the next open job`,
-				text: 'Pick who to ask from the overview. It lands on their My Sundays.',
+				text: 'Pick who to ask from the overview. It lands on their Home.',
 				keywords: ['ask', 'cover', 'gap', 'fill', 'open job']
 			}
 		];

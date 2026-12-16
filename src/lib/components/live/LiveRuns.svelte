@@ -104,7 +104,7 @@
 {#if !runs.length}
 	<Card pad="lg" label="No runs">
 		<EmptyState title="No service has been called yet" icon="clock">
-			On a service day, open This Sunday or the order and press "Call the service".
+			On a service day, open the service page or the order and press "Call the service".
 		</EmptyState>
 	</Card>
 {:else}

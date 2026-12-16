@@ -302,7 +302,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'mail',
 		label: 'Team news',
 		title: 'Team news',
-		lede: 'Short updates for the team instead of an email chain. They show on My Sundays.'
+		lede: 'Short updates for the team instead of an email chain. They show on Home.'
 	},
 	{
 		href: '/admin/setup',

@@ -79,14 +79,14 @@ export const actions: Actions = {
 		const w = requireCan(locals, 'worship.manage', url);
 		const ok = await setWorshipStatus(env.DB, idOf(await request.formData()), 'archived', by(w));
 		return ok
-			? { done: 'Archived. It no longer shows on This Sunday.' }
+			? { done: 'Archived. It no longer shows on the service page.' }
 			: fail(404, { problem: 'That file is not here any more.' });
 	},
 	unarchive: async ({ locals, url, request }) => {
 		const w = requireCan(locals, 'worship.manage', url);
 		const ok = await setWorshipStatus(env.DB, idOf(await request.formData()), 'active', by(w));
 		return ok
-			? { done: 'Back on This Sunday.' }
+			? { done: 'Back on the service page.' }
 			: fail(404, { problem: 'That file is not here any more.' });
 	},
 	move: async ({ locals, url, request }) => {
