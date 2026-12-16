@@ -43,6 +43,12 @@ const WORSHIP_LEAD: Reader = {
 	roles: ['worship:lead', 'worship:member']
 };
 
+const ADDED: Reader = {
+	who: 'member of a team added in the hub',
+	role: 'volunteer',
+	roles: ['volunteer', 'xyz:member'] as Reader['roles']
+};
+
 const ROTA = [AV, PHOTO];
 /** Who each email goes to. A new email has to say, or this does not compile. */
 const READERS: Record<SampleKind, Reader[]> = {
@@ -55,6 +61,7 @@ const READERS: Record<SampleKind, Reader[]> = {
 	wednesday: ROTA,
 	monthly: ROTA,
 	'rota-change': ROTA,
+	'team-place': [ADDED],
 	'cover-ask': ROTA,
 	covered: ROTA,
 	swap: ROTA,

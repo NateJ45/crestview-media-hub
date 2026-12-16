@@ -20,6 +20,7 @@ const DATED = [
 	'wednesday',
 	'special',
 	'rota-change',
+	'team-place',
 	'cover-ask',
 	'standby',
 	'first-sunday',

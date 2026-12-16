@@ -135,6 +135,7 @@ function sampleCalendar(kind: SampleKind, now: Date): Mail['attachments'] {
 		wednesday: () => cardCalendar(card, now),
 		special: () => cardCalendar({ ...card, special: true, note: 'Christmas Eve' }, now),
 		'rota-change': () => cardCalendar(card, now),
+		'team-place': () => cardCalendar(card, now),
 		'cover-ask': () => cardCalendar(card, now, true),
 		standby: () => dayCalendar(sunday, 'standby', 'On standby', now),
 		'first-sunday': () => dayCalendar(sunday, 'first', 'your first Sunday', now),
