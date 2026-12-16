@@ -15,6 +15,7 @@ import { serviceWords } from '#lib/admin-info.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import type { TeamId } from '#lib/teams.js';
 import { icsText } from './ics.js';
+import { sem, type SemIcon } from './semantics.js';
 
 /** A service's stored id: `Traditional`, `Contemporary`, or the key of a service added in the hub. */
 export type ServiceName = string;
@@ -107,21 +108,7 @@ export interface NavItem {
 	 * ignores it). Usually left out: `NAV_BLURBS` holds the words once per page.
 	 */
 	blurb?: string;
-	icon:
-		| 'home'
-		| 'calendar'
-		| 'team'
-		| 'list'
-		| 'book'
-		| 'mail'
-		| 'user'
-		| 'inbox'
-		| 'camera'
-		| 'wrench'
-		| 'layers'
-		| 'megaphone'
-		| 'chat'
-		| 'chart';
+	icon: SemIcon;
 	section: NavSection;
 	/** The headed group inside the Team area (`NAV_GROUPS`); only Team items carry one. */
 	group?: NavGroupId;
@@ -362,7 +349,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		href: '/my/help',
 		label: "Something's wrong?",
 		short: 'Help',
-		icon: 'wrench',
+		icon: sem('help').icon,
 		section: 'team',
 		bar: false,
 		anyCap: ['gear.read', 'shoots.read'],
@@ -380,7 +367,7 @@ export const teamWorkspace: readonly NavItem[] = [
 	{
 		href: '/my/settings',
 		label: 'Settings',
-		icon: 'wrench',
+		icon: sem('settings').icon,
 		section: 'team',
 		bar: false,
 		foot: true
@@ -543,7 +530,7 @@ export const guestWorkspace: readonly NavItem[] = [
 	{
 		href: '/my/settings',
 		label: 'Settings',
-		icon: 'wrench',
+		icon: sem('settings').icon,
 		section: 'team',
 		bar: false,
 		foot: true,
@@ -624,7 +611,7 @@ export const worshipWorkspace: readonly NavItem[] = [
 		href: '/worship-team/help',
 		label: "Something's wrong?",
 		short: 'Help',
-		icon: 'wrench',
+		icon: sem('help').icon,
 		section: 'team',
 		bar: false
 	},
@@ -651,7 +638,7 @@ export const worshipWorkspace: readonly NavItem[] = [
 	{
 		href: '/my/settings',
 		label: 'Settings',
-		icon: 'wrench',
+		icon: sem('settings').icon,
 		section: 'team',
 		bar: false,
 		foot: true

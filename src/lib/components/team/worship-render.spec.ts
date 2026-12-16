@@ -14,118 +14,96 @@ vi.mock('$app/state', async () => {
 	};
 });
 
-const week = {
-	date: '2026-11-29',
-	services: [
-		{
-			title: 'Traditional',
-			kind: 'svcT' as const,
-			time: '9:30',
-			room: 'Main Sanctuary',
-			members: [
-				{ first: 'Pat', role: 'Sound', tone: 'sound' as const, needed: false },
-				{ first: '', role: 'Stream', tone: 'stream' as const, needed: true }
-			]
-		}
-	]
-};
+import { worshipCards } from '#lib/home/home-cards.js';
 
 const home = (over: Record<string, unknown> = {}) => ({
-	week,
-	worship: null,
+	today: '2026-11-29',
+	from: '2026-11-29',
+	hello: 'Good morning',
+	name: 'Sam',
+	awayHref: '/my/availability',
+	week: { date: '2026-11-29' },
 	hasOrder: false,
-	news: { items: [], total: 0, unread: 0 },
-	guides: [],
-	courses: [],
-	myEvents: [],
-	eventsLink: false,
+	orderHref: '/my/schedule/next?tab=order',
+	band: [],
+	choir: null,
+	events: [],
+	needs: null,
+	signups: [],
 	canWriteNews: false,
-	canEditGuides: false,
+	more: [],
 	...over
 });
 
-describe('/worship-team overview', () => {
-	it('shows the services with first names and what is still needed, and the usual-order link', () => {
+describe('/worship-team home', () => {
+	it('is the calm home: a greeting, the usual-order row, and no contact data', () => {
 		const { body } = render(WorshipHome, { props: { data: home() } as never });
-		expect(body).toContain('Pat');
-		expect(body).toContain('Someone needed');
-		expect(body).toContain('9:30 am');
-		expect(body).toContain('Main Sanctuary');
+		expect(body).toContain('Good morning, Sam');
 		expect(body).toContain('href="/my/schedule/next?tab=order"');
 		expect(body).toContain('The usual order');
-		expect(body).toContain('https://churchfront.com');
-		// Nothing to write or edit for the band.
+		expect(body).toContain('When the worship leaders put you on a Sunday');
+		// Nothing to write for a band member.
 		expect(body).not.toContain('/admin/news');
-		expect(body).not.toContain('/admin/wiki');
 		expect(body).not.toContain('@');
 	});
 
-	it('the worship leader sees the write and edit links; the guides and course are listed', () => {
+	it("a planned order reads as this Sunday's, and a leader gets the write link", () => {
+		const { body } = render(WorshipHome, {
+			props: { data: home({ hasOrder: true, canWriteNews: true }) } as never
+		});
+		expect(body).toContain("This Sunday's order");
+		expect(body).toContain('href="/admin/news"');
+	});
+
+	it('a band seat that waits is an answer card, posting the existing band action', () => {
 		const { body } = render(WorshipHome, {
 			props: {
 				data: home({
-					canWriteNews: true,
-					canEditGuides: true,
-					guides: [
-						{ id: 'g1', slug: 'worship/soundcheck', title: 'Soundcheck', summary: 'Line check' }
-					],
-					courses: [{ slug: 'band-and-booth', title: 'Band and booth', summary: 's', lessons: 4 }],
-					news: {
-						items: [
-							{
-								slug: 'abc',
-								title: 'Choir night',
-								pinned: true,
-								unread: true,
-								publishedAt: '2026-11-23T15:00:00.000Z'
-							}
-						],
-						total: 1,
-						unread: 1
-					}
+					band: [
+						{
+							date: '2026-12-06',
+							serviceKey: '2026-12-06:cont',
+							name: 'Contemporary',
+							position: 'Keys',
+							confirmed: false,
+							declined: false,
+							rehearsal: '',
+							time: '9:00'
+						}
+					]
 				})
 			} as never
 		});
-		expect(body).toContain('href="/admin/news"');
-		expect(body).toContain('href="/admin/wiki"');
-		expect(body).toContain('href="/wiki/worship/soundcheck"');
+		expect(body).toContain('Keys');
+		expect(body).toContain('Needs your answer');
+		expect(body).toContain("I'll be there");
+	});
+
+	it('the quiet cards link the news post, the course and the week', () => {
+		const more = worshipCards({
+			news: {
+				slug: 'abc',
+				title: 'Choir night',
+				by: 'Pat',
+				publishedAt: '2026-11-23T15:00:00.000Z'
+			},
+			course: { slug: 'band-and-booth', title: 'Band and booth', lessons: 4 },
+			playlists: [],
+			orderHref: '/my/schedule/next?tab=order',
+			hasOrder: true,
+			links: []
+		});
+		const { body } = render(WorshipHome, { props: { data: home({ more }) } as never });
 		expect(body).toContain('href="/my/learn/c/band-and-booth"');
 		expect(body).toContain('href="/worship-team/news#abc"');
 		expect(body).toContain('Choir night');
-		expect(body).toContain('1 new');
 	});
 
-	it('shows the person their own events; off the rota the rows do not link', () => {
-		const ev = {
-			id: 'e1',
-			title: 'Band night',
-			date: '2026-12-12',
-			time: '7:00 pm',
-			place: 'Sanctuary',
-			roles: ['Keys']
-		};
-		const off = render(WorshipHome, {
-			props: { data: home({ myEvents: [ev], eventsLink: false }) } as never
-		}).body;
-		expect(off).toContain('Your events');
-		expect(off).toContain('Band night');
-		expect(off).toContain('Sat, Dec 12, 7:00 pm, Sanctuary. Keys');
-		expect(off).not.toContain('/my/events');
-		expect(off).toContain('ask the worship leader');
-		const on = render(WorshipHome, {
-			props: { data: home({ myEvents: [ev], eventsLink: true }) } as never
-		}).body;
-		expect(on).toContain('href="/my/events?open=e1"');
-		expect(render(WorshipHome, { props: { data: home() } as never }).body).not.toContain(
-			'Your events'
-		);
-	});
-
-	it('says so when nothing is on the rota', () => {
+	it('says so when nothing is on the rota, and has no order row', () => {
 		const { body } = render(WorshipHome, {
-			props: { data: home({ week: { date: null, services: [] } }) } as never
+			props: { data: home({ week: { date: null } }) } as never
 		});
-		expect(body).toContain('No services coming up');
+		expect(body).toContain('The rota has nothing in the next few weeks');
 		expect(body).not.toContain('/my/schedule/next?tab=order');
 	});
 });

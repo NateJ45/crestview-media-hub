@@ -150,7 +150,7 @@ export const SEMANTICS = {
 	'your-team': s('team', 'slate', 'Your team'),
 	'all-content': s('list', 'cyan', 'All content'),
 	'all-pages': s('list', 'slate', 'All leader pages'),
-	'hub-settings': s('sliders', 'slate', 'Hub settings'),
+	'hub-settings': s('wrench', 'slate', 'Hub settings'),
 	'job-wording': s('slides', 'cyan', 'Job wording'),
 	pages: s('globe', 'cyan', 'Public pages'),
 	media: s('image', 'orange', 'Pictures'),

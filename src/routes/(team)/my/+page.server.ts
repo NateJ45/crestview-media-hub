@@ -16,7 +16,7 @@ import { requireRole } from '#lib/server/guards.js';
 import { answerer } from '#lib/server/own-place.js';
 import { placesHome } from '#lib/server/places-home.js';
 import { hasPlacesHome } from '#lib/landing.js';
-import { addDays, getMeta, todayIso } from '#lib/server/db.js';
+import { getMeta, todayIso } from '#lib/server/db.js';
 import { answerRequest, coverForPerson, myRequests } from '#lib/server/requests.js';
 import { backAfterAll } from '#lib/server/back-after-all.js';
 import { advanceAfterAnswer } from '#lib/server/cover-cascade.js';
@@ -34,9 +34,7 @@ import { firstRunFor } from '#lib/server/first-run.js';
 import { newcomerFor } from '#lib/server/newcomer.js';
 import { myUpcomingEvents } from '#lib/server/events.js';
 import { personKey } from '#lib/server/person-key.js';
-import { mySundays } from '#lib/server/band-member.js';
-import { bandOn, listPositions } from '#lib/server/band-rota.js';
-import { getHubSettings } from '#lib/server/hub-settings.js';
+import { homeBandSeats, type BandSeat } from '#lib/server/home-band.js';
 import { isOnChoir, myChoirAnswers } from '#lib/server/choir.js';
 import { myAway } from '#lib/server/away-dates.js';
 import { myAwayItems } from '#lib/server/availability.js';
@@ -50,16 +48,6 @@ import { serviceTime } from '#lib/team.js';
 import { firstRunSteps, showFirstRun } from '#lib/first-run.js';
 import type { FirstRunState } from '#lib/first-run.js';
 import type { Actions, PageServerLoad } from './$types';
-
-type BandSeat = {
-	date: string;
-	serviceKey: string;
-	name: string;
-	position: string;
-	confirmed: boolean;
-	declined: boolean;
-	rehearsal: string;
-};
 
 export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	// Off the rota, in a team added in the hub: that team's dates and nothing else (place-home.ts).
@@ -94,23 +82,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	);
 	// The person's band seats (flow audit package 5) with the service's rehearsal: dark while the band
 	// rota is off or the person may not read it (the same gate as `myBandSeats`).
-	const bandP = (async () => {
-		const who = key || rota;
-		if (!who || !can(locals.roles, 'band.read')) return [];
-		if (!bandOn(await getHubSettings(env.DB))) return [];
-		const seats = await mySundays(env.DB, who, today, addDays(today, 55));
-		if (!seats.length) return [];
-		const names = new Map((await listPositions(env.DB)).map((p) => [p.id, p.name]));
-		return seats.map((b) => ({
-			date: b.date,
-			serviceKey: b.serviceKey,
-			name: b.name,
-			position: names.get(b.positionId) ?? b.positionId,
-			confirmed: b.confirmed,
-			declined: b.declined,
-			rehearsal: b.rehearsalAt
-		}));
-	})().catch((): BandSeat[] => []);
+	const bandP = homeBandSeats(env.DB, key || rota, locals.roles, today).catch((): BandSeat[] => []);
 	// The choir sings in one service: the member's own answer for that Sunday (flow audit 8).
 	const choirP = can(locals.roles, 'worship.enter')
 		? isOnChoir(env.DB, key)
