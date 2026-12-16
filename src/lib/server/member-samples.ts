@@ -105,6 +105,13 @@ export const MEMBER_SAMPLES = {
 				changes: ['A leader updated your job for this Sunday.']
 			})
 	],
+	'team-place': [
+		'Added team: put on a date',
+		'Rota',
+		'You are on March 7',
+		'Your job and when to arrive.',
+		(origin) => b.teamPlaceBlocks({ origin, date: DATE, jobs: [JOB], soon: false, answered: false })
+	],
 	'cover-ask': [
 		'Cover ask',
 		'Cover',
