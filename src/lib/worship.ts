@@ -6,6 +6,7 @@
 // Never invent items: every item here is a heading found in the document. Cues come from the
 // usual order's matching item, and an item with no match simply has none.
 import { serviceNamed } from './catalog.js';
+import { easterOf } from './church-year.js';
 import { ORDERS, type Cues, type ItemKind, type ServiceOrder } from './content/order.js';
 import { defaultOrder } from './order-doc.js';
 import type { Setup } from './rota-types.js';
@@ -142,10 +143,18 @@ function withYear(m: number, d: number, received: string): string | null {
 /** Every date written in a piece of text, first one first. */
 function datesIn(text: string, received: string): string[] {
 	const out: string[] = [];
-	// 26-11-22 (yy-mm-dd, the planner's file names)
+	// 26-11-22 (yy-mm-dd, the planner's usual file names) or 12-24-26 (mm-dd-yy): the first of the
+	// two that falls near the email, so 12-10-26 is December 2026 and never October 2012.
 	for (const m of text.matchAll(/(?<!\d)(\d{2})-(\d{2})-(\d{2})(?!\d)/g)) {
-		const y = 2000 + Number(m[1]);
-		if (validDay(y, Number(m[2]), Number(m[3]))) out.push(iso(y, Number(m[2]), Number(m[3])));
+		const [a, b, c] = m.slice(1).map(Number);
+		const days = [
+			[2000 + a, b, c],
+			[2000 + c, a, b]
+		]
+			.filter(([y, mo, d]) => validDay(y, mo, d))
+			.map(([y, mo, d]) => iso(y, mo, d));
+		const near = days.find((x) => Math.abs(dayMs(x) - dayMs(received)) <= 200 * 86_400_000);
+		if (near ?? days[0]) out.push(near ?? days[0]);
 	}
 	// November 22, Nov. 1, Nov 22
 	const re =
@@ -168,6 +177,26 @@ function datesIn(text: string, received: string): string[] {
 		}
 	}
 	return out;
+}
+
+/** A service named by its day, with no date written ("Christmas Eve 2026", "Good Friday"). */
+function namedDay(text: string, received: string): string | null {
+	const fixed: [RegExp, number, number][] = [
+		[/christmas[\s_-]*eve/i, 12, 24],
+		[/christmas[\s_-]*day/i, 12, 25]
+	];
+	for (const [re, m, d] of fixed) if (re.test(text)) return withYear(m, d, received);
+	const fromEaster: [RegExp, number][] = [
+		[/ash[\s_-]*wednesday/i, -46],
+		[/(?:maundy|holy)[\s_-]*thursday/i, -3],
+		[/good[\s_-]*friday/i, -2]
+	];
+	for (const [re, days] of fromEaster) {
+		if (!re.test(text)) continue;
+		const day = new Date(dayMs(easterOf(Number(received.slice(0, 4)))) + days * 86_400_000);
+		return withYear(day.getUTCMonth() + 1, day.getUTCDate(), received);
+	}
+	return null;
 }
 
 export interface Classified {
@@ -208,8 +237,9 @@ function serviceWord(text: string): ServiceName | null {
 }
 
 /**
- * Which Sunday, service and kind an attachment belongs to. The Sunday comes from the file name,
- * then the subject, else the Sunday after the email. The service comes from the document's own
+ * Which day, service and kind an attachment belongs to. The day comes from the file name (a date,
+ * else a named day such as Christmas Eve), then the subject the same way, else the Sunday after
+ * the email: one email may carry files for two days, so a file's own name always wins. The service comes from the document's own
  * words ("9:30 Traditional Worship"), then the file name's words, then its clock time matched
  * against Setup's times for that Sunday (the times swap at the swap date, so 11 AM is
  * Contemporary before it and Traditional after), else Traditional. A sheet named only for its
@@ -220,11 +250,15 @@ export function classify(input: ClassifyInput): Classified {
 	const name = input.fileName;
 	const kind: WorshipKind = /block/i.test(name)
 		? 'blocking'
-		: /order|worship|bulletin/i.test(name)
+		: /order|worship|bulletin|(?<![a-z])oow(?![a-z])/i.test(name)
 			? 'order'
 			: 'other';
 	const sunday =
-		datesIn(name, received)[0] ?? datesIn(input.subject, received)[0] ?? sundayOnOrAfter(received);
+		datesIn(name, received)[0] ??
+		namedDay(name, received) ??
+		datesIn(input.subject, received)[0] ??
+		namedDay(input.subject, received) ??
+		sundayOnOrAfter(received);
 
 	let service: ServiceName | null = serviceWord((input.header ?? []).slice(0, 4).join(' '));
 	service ??= serviceWord(name);
