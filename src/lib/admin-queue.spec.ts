@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
 	adminQueue,
 	agoWords,
+	countedRows,
 	queueInputFrom,
 	shortAge,
 	type QueueInput,
+	type QueueWhen,
 	type QueueSource
 } from './admin-queue';
 
@@ -454,5 +456,21 @@ describe('gear upkeep due', () => {
 
 	it('says nothing when none are due', () => {
 		expect(adminQueue({ ...quiet, upkeep: [] })).toEqual([]);
+	});
+});
+
+describe('countedRows', () => {
+	const rows = [
+		{ id: 'a', when: 'later' },
+		{ id: 'b', when: 'today' },
+		{ id: 'c', when: 'today' }
+	] as { id: string; when: QueueWhen }[];
+	it('counts every row, grouped in the queue order, so the pane and the header agree', () => {
+		const all = countedRows(rows, null);
+		expect(all).toHaveLength(rows.length);
+		expect(all.map((r) => r.id)).toEqual(['b', 'c', 'a']);
+	});
+	it('counts only the filtered group when a filter is on', () => {
+		expect(countedRows(rows, 'later').map((r) => r.id)).toEqual(['a']);
 	});
 });

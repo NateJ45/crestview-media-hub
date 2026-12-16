@@ -17,7 +17,7 @@
 	import { viewParam } from '#lib/view-param.js';
 	import { can } from '#lib/capabilities.js';
 
-	let { part, date }: { part: OrderPart; date: string } = $props();
+	let { part, date, mine = [] }: { part: OrderPart; date: string; mine?: string[] } = $props();
 
 	type Show = 'booth' | 'songs';
 	const choices = $derived<Show[]>([
@@ -50,6 +50,8 @@
 	const current = $derived(
 		services.find((s) => s.key === serviceKey) ??
 			services.find((s) => s.service === serviceFromParam(serviceKey)) ??
+			// No service asked for: open on the one the person serves that day, else the first.
+			services.find((s) => !serviceKey && mine.includes(s.service)) ??
 			services[0] ??
 			null
 	);

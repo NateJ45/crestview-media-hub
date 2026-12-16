@@ -48,6 +48,7 @@ import { recentPushSlugs } from './news-send.js';
 import { overviewData } from './admin-data.js';
 import { creativeCants } from './creative-desk.js';
 import { seatTeams, teamCants } from './team-part.js';
+import { placeNotes, placeTitle } from './team-place-mail.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { courseVisibleTo, liveCourses } from './courses.js';
 import { ENQUIRY_JOB_WORDS, enquiryTeams, type EnquiryJob } from './enquiries.js';
@@ -236,6 +237,29 @@ const nudged: ForYouSource = {
 			}
 		}
 		return out;
+	}
+};
+
+/**
+ * The person's own dates in a team added in the hub (team-place-mail.ts): they were put on one, and
+ * "Will you be there?" in the week before. The kinds AV's dates use, so a phone gets the same words.
+ * Derived from the rota, so an answer, a "can't" or being taken off takes it away.
+ */
+const teamPlaces: ForYouSource = {
+	kind: 'confirm',
+	cap: 'team.enter',
+	async load(db, v) {
+		const recent = daysAgo(v.now, RECENT_DAYS);
+		return (await placeNotes(db, v.rota, v.today, new Date(v.now), recent)).map((n) => ({
+			kind: n.kind === 'ask' ? ('confirm' as const) : ('sunday' as const),
+			key: `place:${n.id}:${n.slots}:${n.at || 'ask'}`,
+			at: n.at,
+			title: placeTitle(n),
+			detail: `${n.jobs}.`,
+			href: '/my',
+			action: { type: 'confirm' as const, serviceId: n.id },
+			lines: ["A tap on I'll be there tells the team's leaders. Nothing is emailed."]
+		}));
 	}
 };
 
@@ -1588,6 +1612,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	asksForMe,
 	confirmNext,
 	nudged,
+	teamPlaces,
 	myOffers,
 	covered,
 	askClosed,
