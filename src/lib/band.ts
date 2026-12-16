@@ -262,7 +262,7 @@ export interface SeatFacts {
 export function slotWarnings(f: SeatFacts): SlotWarning[] {
 	const out: SlotWarning[] = [];
 	if (f.away) out.push({ kind: 'away', word: 'Away that day' });
-	if (f.busy) out.push({ kind: 'busy', word: 'Already on this service' });
+	if (f.busy) out.push({ kind: 'busy', word: 'Also in another position' });
 	if (f.max > 0 && f.monthCount + 1 > f.max)
 		out.push({ kind: 'monthly', word: `Past their ${f.max} a month` });
 	if (f.level === null) out.push({ kind: 'position', word: 'Not marked as playing this' });

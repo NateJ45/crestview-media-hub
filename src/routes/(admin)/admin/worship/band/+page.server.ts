@@ -10,6 +10,7 @@ import { addDays, todayIso } from '#lib/server/db.js';
 import { liveAway } from '#lib/server/away-store.js';
 import {
 	bandAddable,
+	bandNewcomers,
 	resolveBandPerson,
 	setBandMember,
 	ensureBandServices,
@@ -24,6 +25,10 @@ import {
 	setBandSlot
 } from '#lib/server/band-rota.js';
 import { bandBy, requireBand } from '#lib/server/band-route.js';
+import { runAddPerson } from '#lib/server/roster-setup.js';
+import { requestPull } from '#lib/server/sync.js';
+import { sheetByFor } from '#lib/server/sheet-by.js';
+import { NO_SHEET_BY } from '#lib/server/admin-route.js';
 import { bandShort, guestNames } from '#lib/server/band-names.js';
 import { isGuestKey } from '#lib/worship-access.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -114,9 +119,33 @@ export const actions: Actions = {
 		// A worship team person not on the band yet is put on it by the pick (the same guarded write
 		// People's Add makes), so a seat can be given to anyone on the worship team.
 		if (person && (await bandAddable(env.DB, salt())).some((a) => a.key === person)) {
-			const rota = await resolveBandPerson(env.DB, salt(), person);
+			const newcomer = (await bandNewcomers(env.DB, salt())).find((n) => n.key === person);
+			let rota = '';
+			let rosterAccepted = false;
+			if (newcomer) {
+				// Never signed in and not on the Roster: the Roster add comes first (Not on rota).
+				const sheetBy = await sheetByFor(env.DB, w.rota);
+				if (!sheetBy) return fail(409, { message: NO_SHEET_BY });
+				const form = new FormData();
+				form.set('name', newcomer.name || newcomer.label);
+				form.set('email', newcomer.email);
+				const r = await runAddPerson(form, sheetBy, {
+					env,
+					db: env.DB,
+					refresh: () => requestPull(env, true, w.rota ?? undefined)
+				});
+				if (!r.ok) return fail(r.status, { message: r.message });
+				rota = r.rota ?? '';
+				rosterAccepted = true;
+			} else rota = await resolveBandPerson(env.DB, salt(), person);
 			const m = rota
-				? await setBandMember(env.DB, { rota, on: true, expected: false, by: bandBy(w) })
+				? await setBandMember(env.DB, {
+						rota,
+						on: true,
+						expected: false,
+						by: bandBy(w),
+						rosterAccepted
+					})
 				: null;
 			if (!m?.ok) return fail(409, { message: STALE });
 			person = rota;
