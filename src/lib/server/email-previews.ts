@@ -219,7 +219,7 @@ export function buildWednesday(i: WednesdayInput): EmailPreview {
 				[
 					{
 						icon: 'calendar',
-						label: 'My Sundays',
+						label: 'Home',
 						hint: 'Your next dates and jobs',
 						href: hub(i.origin, '/my')
 					},
@@ -469,7 +469,7 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 	} else {
 		blocks.push(para('You have no Sundays this month.'));
 	}
-	blocks.push(button('Open My Sundays', i.myUrl));
+	blocks.push(button('Open Home', i.myUrl));
 	// The calendar page, never the private feed address: a forwarded email would leak it.
 	if (i.origin)
 		blocks.push(
@@ -523,7 +523,7 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 		{
 			origin: i.origin,
 			extras: i.extras,
-			action: { url: i.myUrl, name: 'Open My Sundays' }
+			action: { url: i.myUrl, name: 'Open Home' }
 		}
 	);
 }

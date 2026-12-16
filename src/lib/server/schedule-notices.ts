@@ -24,9 +24,9 @@ export const EVERYONE = '*';
  * words (open-job offers are AV only); `noticeDetailFor` swaps them for a Creative-only reader
  * when For you reads the row.
  */
-export const NEW_SERVICE_AV = 'It is on the rota now. Open jobs show on My Sundays.';
+export const NEW_SERVICE_AV = 'It is on the rota now. Open jobs show on Home.';
 export const NEW_SERVICE_CREATIVE =
-	'It is on the rota now. If you are on Photo or Video, it shows on My Sundays.';
+	'It is on the rota now. If you are on Photo or Video, it shows on Home.';
 
 /** A team-wide row's detail in the reader's team's words. Only the AV open-jobs line changes. */
 export function noticeDetailFor(detail: string, team: 'av' | 'creative'): string {
@@ -206,7 +206,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 				date: onNew.at(-1)!.date,
 				ref: onNew[0].ref,
 				title: `You are on ${onNew.length} new Sundays`,
-				detail: `${dayList(onNew.map((o) => o.date))}. See My Sundays.`,
+				detail: `${dayList(onNew.map((o) => o.date))}. See Schedule.`,
 				change: `new:${onNew.length}:${onNew.at(-1)!.date}`
 			});
 		}

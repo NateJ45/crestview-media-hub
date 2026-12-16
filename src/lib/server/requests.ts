@@ -370,7 +370,7 @@ export async function askToCover(
 	});
 	return {
 		ok: true,
-		message: `Asked ${asked}. They will see it on My Sundays. Nobody is emailed.`,
+		message: `Asked ${asked}. They will see it on Home. Nobody is emailed.`,
 		request
 	};
 }

@@ -145,7 +145,7 @@ describe('Monthly', () => {
 		expect(p.text).toContain('Jobs still open: 5');
 		expect(p.text).toContain('People on the rota: 14');
 		expect(p.text).toContain('November 22: Sound, Traditional, 9:30 am');
-		expect(p.text).toContain('Open My Sundays: https://hub.example.test/my');
+		expect(p.text).toContain('Open Home: https://hub.example.test/my');
 		expect(p.text).not.toContain("can't make it");
 		expectSafe(p);
 	});
