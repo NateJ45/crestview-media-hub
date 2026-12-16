@@ -954,6 +954,33 @@ export async function bandGuestPicks(db: D1Database, salt: string): Promise<Band
 }
 
 /**
+ * The worship team who are not on the band yet, for the seat pick: Roster people with a live
+ * worship team place (by rota name) and signed-in worship people off the Roster (opaque keys, as
+ * `bandGuestPicks`). Picking one for a seat puts them on the band first (`addToBandForSeat`).
+ */
+export async function bandAddable(db: D1Database, salt: string): Promise<BandGuestPick[]> {
+	const [rows, state, guests] = await Promise.all([
+		db
+			.prepare(
+				`SELECT DISTINCT subject FROM team_members
+				 WHERE kind = 'rota' AND team = 'worship' AND revoked_at IS NULL`
+			)
+			.all<{ subject: string }>()
+			.then((r) => r.results ?? [])
+			.catch(() => []),
+		readBand(db),
+		bandGuestPicks(db, salt)
+	]);
+	const people = await listPeople(db);
+	const byLower = new Map(people.map((p) => [p.rota.toLowerCase().trim(), p.rota]));
+	const named = rows
+		.map((r) => byLower.get(r.subject.toLowerCase().trim()))
+		.filter((n): n is string => !!n && !state.members.has(n))
+		.map((n) => ({ key: n, label: n }));
+	return [...named, ...guests].sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/**
  * The band person behind what a leader's form posted: an opaque guest key made by `bandGuestPicks`
  * (or the same key of a live guest member), else a Roster rota name as typed. Null when it names
  * nobody.

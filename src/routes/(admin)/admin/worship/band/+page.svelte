@@ -62,7 +62,8 @@
 		data.services.map((s) => ({ key: s.key, date: s.date, seats: s.seats }))
 	);
 	// A person off the Roster is shown by first name and last initial from their sign-in.
-	const nameOf = (person: string) => data.labels[person] ?? person;
+	const nameOf = (person: string) =>
+		data.labels[person] ?? data.addable.find((a) => a.key === person)?.label ?? person;
 	const awayOf = (rota: string) => data.away.filter((a) => a.person === rota);
 	const memberOf = (rota: string) => data.members.find((m) => m.rota === rota);
 	// Who is away on a Sunday, by first name: shown to the people who plan the band only (the load
@@ -166,6 +167,9 @@
 					.join('')}`
 			}))
 		];
+		// The worship team who are not on the band yet: picking one puts them on it and in the seat.
+		for (const a of data.addable)
+			out.push({ value: a.key, label: `${a.label}, not on the band yet` });
 		// Someone who holds it but is no longer on the band still shows, so the select tells the truth.
 		if (seat.person && !out.some((o) => o.value === seat.person))
 			out.push({ value: seat.person, label: nameOf(seat.person) });
