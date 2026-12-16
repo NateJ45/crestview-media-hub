@@ -153,7 +153,8 @@ export function placeOf(roles: Roles, pathname: string): PlaceId | null {
 	const path = trim(pathname);
 	const home = hubHome(roles ?? [], '/');
 	const needs = needsHref(roles);
-	if (needs && path === needs) return 'needs';
+	// The index of every leader page is reached from Needs you and its back link says so (2026-12-15).
+	if (needs && (path === needs || path === '/admin/all')) return 'needs';
 	if (LEARN_PAGES.some((p) => under(path, p))) return 'learn';
 	if (NO_PLACE.some((p) => under(path, p))) return null;
 	if (HUB.some((p) => under(path, p))) return null;

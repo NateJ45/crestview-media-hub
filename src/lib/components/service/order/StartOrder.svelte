@@ -29,7 +29,7 @@
 		<h2 id="{name}-h">Plan this order</h2>
 		<p>Only leaders see it until you put it on the page.</p>
 	</div>
-	<fieldset>
+	<fieldset disabled={busy}>
 		<legend class="sr">Start from</legend>
 		{#each starts as c (c.source)}
 			<label class="choice" class:on={picked === c.source}>

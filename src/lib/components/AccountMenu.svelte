@@ -7,6 +7,7 @@
 	// Esc closes and returns focus to the row (the popover does that; the Sheet is a dialog).
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
+	import { sem } from '#lib/semantics.js';
 	import ThemeChoice from './ThemeChoice.svelte';
 	import TextSizeChoice from './TextSizeChoice.svelte';
 	import SoundChoice from './SoundChoice.svelte';
@@ -116,7 +117,7 @@
 		{#if hubHref}
 			<li>
 				<a href={hubHref} class="row" data-tour="nav-hub-settings">
-					<Icon name="wrench" size={20} />{HUB_SETTINGS}
+					<Icon name={sem('hub-settings').icon} size={20} />{HUB_SETTINGS}
 				</a>
 			</li>
 		{/if}
