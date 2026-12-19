@@ -217,34 +217,39 @@ export const adminTours: Tour[] = [
 			at('page-tabs', 'Next door', 'The sign-ups they came from.')
 		]
 	),
-	tour(
-		'enquiries',
-		'Sign-ups board',
-		'enquiries.read',
-		['/admin/enquiries'],
-		[
-			at(
-				'enquiry-board',
-				'From hello to joined',
-				'People who asked to try a Sunday. Each column is a stage.',
-				'top'
-			),
-			at('enquiry-card', 'A card', 'Open it for what they wrote and how to reach them.', 'right'),
-			at(
-				null,
-				'The ticks on a card',
-				'What is left by hand: on the Roster, a first day set, a buddy picked.'
-			),
-			at(
-				'enquiry-card',
-				'Moving a card',
-				'Drag it or use its menu. Moving a card emails nobody.',
-				'right'
-			),
-			at(null, 'Not going ahead', 'Park it there. Nothing is ever deleted.'),
-			at('join-link', 'Invite someone', 'Copy this link so people can ask to try a Sunday.')
-		]
-	),
+	// Creative's leaders have their own cards on this board: nothing here may name the band, the choir
+	// or the first eight weeks, which they cannot see.
+	{
+		...tour(
+			'enquiries',
+			'Sign-ups board',
+			'enquiries.read',
+			['/admin/enquiries'],
+			[
+				at(
+					'enquiry-board',
+					'From hello to joined',
+					'People who asked to try a Sunday. Each column is a stage.',
+					'top'
+				),
+				at('enquiry-card', 'A card', 'Open it for what they wrote and how to reach them.', 'right'),
+				at(
+					null,
+					'The ticks on a card',
+					'What is left by hand: on the Roster, a first day set, a buddy picked.'
+				),
+				at(
+					'enquiry-card',
+					'Moving a card',
+					'Drag it or use its menu. Moving a card emails nobody.',
+					'right'
+				),
+				at(null, 'Not going ahead', 'Park it there. Nothing is ever deleted.'),
+				at('join-link', 'Invite someone', 'Copy this link so people can ask to try a Sunday.')
+			]
+		),
+		teams: ['av', 'creative']
+	},
 	tour(
 		'admin-roles',
 		'Roles and access',

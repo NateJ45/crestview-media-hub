@@ -129,3 +129,20 @@ describe('placing the popover', () => {
 		expect(scrollNeeded({ x: 0, y: -300, w: 100, h: 40 }, pop, desk, false)).toBeLessThan(0);
 	});
 });
+
+describe('the Sign-ups tour', () => {
+	const ids = (...roles: NonNullable<Parameters<typeof toursFor>[1]>[number][]) =>
+		toursFor('/admin/enquiries', roles).map((t) => t.id);
+
+	it('is for AV and Creative leaders, and a Creative leader gets only that one', () => {
+		expect(ids('volunteer', 'av:lead').sort()).toEqual(['enquiries', 'new-people']);
+		expect(ids('volunteer', 'creative:lead')).toEqual(['enquiries']);
+		expect(ids('guest', 'worship:lead')).not.toContain('enquiries');
+		expect(ids('volunteer')).toEqual([]);
+	});
+
+	it('never names a part a Creative leader cannot see', () => {
+		const words = tourById('enquiries')!.steps.map((s) => `${s.title} ${s.body}`);
+		expect(words.join(' ')).not.toMatch(/band|choir|eight weeks|new people/i);
+	});
+});

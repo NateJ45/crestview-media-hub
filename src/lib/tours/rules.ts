@@ -29,12 +29,15 @@ export function matchRoute(pattern: string, path: string): boolean {
 export const onRoute = (t: { routes?: string[] }, path: string) =>
 	!t.routes?.length || t.routes.some((r) => matchRoute(r, path));
 
+const isFor = (t: Tour, roles: readonly AnyRole[] | undefined) =>
+	(t.teams ?? [undefined]).some((team) => can(roles, t.cap, team));
+
 /** The page tours of this address that this person may see. */
 export function toursFor(path: string, roles: readonly AnyRole[] | undefined): Tour[] {
 	if (NEVER.some((r) => r.test(path))) return [];
 	return (
 		tours
-			.filter((t) => t.kind === 'page' && can(roles, t.cap) && onRoute(t, path))
+			.filter((t) => t.kind === 'page' && isFor(t, roles) && onRoute(t, path))
 			// The one that waits for something on screen goes first: it is only there on the day.
 			.sort((a, b) => Number(!!b.needs) - Number(!!a.needs))
 	);

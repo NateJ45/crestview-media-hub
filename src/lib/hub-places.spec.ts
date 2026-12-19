@@ -83,6 +83,18 @@ describe('placesFor', () => {
 		expect(paths.some((p) => p.startsWith('/admin'))).toBe(false);
 	});
 
+	it('Sign-ups is linked for the leaders whose cards it holds, and Creative leaders gain nothing else', () => {
+		const admin = (...roles: Parameters<typeof placesFor>[0] & object) =>
+			placesFor(roles)
+				.map((p) => p.path)
+				.filter((p) => p.startsWith('/admin'));
+		expect(admin('volunteer', 'av:lead')).toContain('/admin/enquiries');
+		// Pictures was theirs already.
+		expect(admin('volunteer', 'creative:lead')).toEqual(['/admin/media', '/admin/enquiries']);
+		expect(admin('guest', 'worship:lead')).not.toContain('/admin/enquiries');
+		expect(admin('volunteer', 'editor')).not.toContain('/admin/enquiries');
+	});
+
 	it('the worship team gets the Academy but not the trainers or the help page', () => {
 		const paths = placesFor(['guest', 'worship:member']).map((p) => p.path);
 		expect(paths).toContain('/my/learn/terms');
