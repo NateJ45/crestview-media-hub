@@ -1,25 +1,18 @@
-// Many weeks: the loader shared by `/my/schedule` and the old full rota address (docs/SERVICE-PAGE-PLAN.md
-// "Many weeks", slice 10), so the old address and the new drew the same rota until the old one forwarded (slice
-// 12). Every service from the church's today on (or the year before it, `?when=past`), cut down
-// by `fullRota`; for a worship or Creative guest who is not on the rota, cut again to first names
-// (`firstNamesOnly`). A leader who may change the rota also gets the Schedule desk's data
-// (`desk`, streamed). The band's next eight Sundays come with it (`band`, streamed, only with
-// `band.read` and the band switch on) for the page's Band choice, which is read in the page
-// (`?team=`), never here. Search params read here: `when` only (different data).
+// Services: the loader behind `/my/schedule` (docs/REFERENCE.md "Many weeks"). Every service from the
+// church's today on (or the year before it, `?when=past`), cut down by `fullRota`, for the list and By
+// person; for a worship or Creative guest who is not on the rota, cut again to first names
+// (`firstNamesOnly`). A leader who may change the rota also gets the Schedule desk's data (`desk`,
+// streamed). The Many weeks view reads its own dates (`weeks-grid.ts`, `/my/schedule/weeks`), so
+// nothing of it is here. Search params read here: `when` only (different data).
 import { env } from 'cloudflare:workers';
 import { can, type Capability, type LeaderTeam } from '#lib/capabilities.js';
 import { firstNamesOnly, fullRota } from '#lib/full-rota.js';
-import { confirmationsBetween, isConfirmed } from '#lib/server/confirmations.js';
 import { addDays, getMeta, servicesInRange, todayIso } from '#lib/server/db.js';
 import { currentTeamDay } from '#lib/server/team-sundays.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { workspaceFor } from '#lib/server/nav-team.js';
 import { scheduleDesk } from '#lib/server/schedule-desk.js';
-import { bandOn, listPositions } from '#lib/server/band-rota.js';
-import { bandRotaByFirst } from '#lib/server/band-member.js';
-import { getHubSettings } from '#lib/server/hub-settings.js';
-import { bandWho } from '#lib/server/band-route.js';
 import { serviceName } from '#lib/catalog.js';
 import { servicesOn } from '#lib/slots.js';
 import { serviceTime, withAmPm } from '#lib/team.js';
@@ -29,7 +22,6 @@ import { minutes } from '#lib/server/service-page/times.js';
 
 /** How far the page reads either way: a year, as far as the Sheet's own Sundays usually go. */
 const WEEKS = 53;
-const BAND_WEEKS = 8;
 
 /** Who is looking: their rota name (for "You"), and whether the names are cut to first names. */
 export function viewerOf(locals: App.Locals, url: URL, cap: Capability) {
@@ -49,7 +41,7 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 	// A Sunday whose services are over moves on, as on This Sunday.
 	const when = url.searchParams.get('when') === 'past' ? 'past' : 'ahead';
 	// One step: the services chain onto the day they start from, beside the meta read.
-	const [rows, meta, settings, days, groups] = await Promise.all([
+	const [rows, meta, days, groups] = await Promise.all([
 		currentTeamDay(env.DB, today).then((from) =>
 			when === 'past'
 				? servicesInRange(env.DB, addDays(from, -WEEKS * 7), addDays(from, -1)).then((r) =>
@@ -59,30 +51,10 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 				: servicesInRange(env.DB, from, addDays(from, WEEKS * 7))
 		),
 		getMeta(env.DB),
-		getHubSettings(env.DB),
 		daysAround(env.DB, today),
 		repeatGroups(env.DB)
 	]);
-	// Each named person's answer, read only (the same yeses the People tab shows): one query over the
-	// span, none when there are no services. Past days show no answers.
-	const ahead = rows.filter((r) => r.date >= today);
-	const said = ahead.length
-		? await confirmationsBetween(env.DB, ahead[0].date, ahead[ahead.length - 1].date)
-		: [];
-	const aheadIds = new Set(ahead.map((r) => r.id));
-	let cut = fullRota(
-		rows,
-		who.rota,
-		meta?.creativeSlots ?? [],
-		(s, name) =>
-			// A past row carries no answer, so the day shows no mark at all.
-			aheadIds.has(s.id) &&
-			isConfirmed(
-				s,
-				name,
-				said.find((c) => c.serviceId === s.id && c.person === name)
-			)
-	);
+	let cut = fullRota(rows, who.rota, meta?.creativeSlots ?? []);
 	if (who.firstOnly) cut = firstNamesOnly(cut);
 	const desk = await editDesk(locals, who.rota, url.pathname);
 	return {
@@ -111,10 +83,11 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 				])
 		) as Record<string, string[]>,
 		mayMake: !locals.actor && reachesAll(locals.roles, 'services.edit'),
-		// Streamed: the volunteer's view never waits on either, and each is null for everyone who
-		// may not use it, so nothing of the Schedule or the band reaches them.
+		// Streamed: the volunteer's view never waits on it, and it is null for everyone who may not use
+		// it, so nothing of the Schedule desk reaches them.
 		desk: desk ? scheduleDesk(env.DB, locals.roles, today, desk, personKey(locals)) : null,
-		band: can(locals.roles, 'band.read') && bandOn(settings) ? bandWeeks(locals, today) : null
+		// The band is in Many weeks now. A page opened before that still looks for this.
+		band: null
 	};
 }
 
@@ -135,15 +108,6 @@ async function repeatGroups(
 		out.set(r.id, g);
 	}
 	return [...out.values()];
-}
-
-/** The band's next eight Sundays by first name (only asked for while the band rota is on). */
-async function bandWeeks(locals: App.Locals, today: string) {
-	const [positions, services] = await Promise.all([
-		listPositions(env.DB),
-		bandRotaByFirst(env.DB, bandWho(locals), today, addDays(today, BAND_WEEKS * 7 - 1))
-	]);
-	return { positions: positions.map((p) => ({ id: p.id, name: p.name })), services };
 }
 
 /** The desk this person edits from the full rota: the team workspace they stand in when they may

@@ -6,7 +6,7 @@
 	// is under them with the reason in words (away, busy, said no), still a leader's to choose.
 	// Every button posts a write that already exists (`fillNow`, `slot`, `bandSlot`, `ask`,
 	// `withdraw`, `putOn`) with the person the page saw as `expected`, and every change has an Undo
-	// that is the same write back. Used by the service page's panel and Many weeks' Fill sheet.
+	// that is the same write back. Used by the service page's panel and Many weeks'.
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button } from '#lib/components/ui/index.js';
 	import { toast } from '#lib/toast.svelte.js';

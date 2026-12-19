@@ -19,6 +19,7 @@
 		askedAt = null,
 		also = [],
 		profile = '',
+		path,
 		onchange,
 		ondone
 	}: {
@@ -34,6 +35,8 @@
 		also?: string[];
 		/** Their page in People, when the viewer may open it. */
 		profile?: string;
+		/** The service page the writes go to, when this is opened from another page (Many weeks). */
+		path?: string;
 		onchange: () => void;
 		ondone: () => void;
 	} = $props();
@@ -55,7 +58,7 @@
 	async function takeOff() {
 		busy = true;
 		problem = '';
-		const r = await putInSeat(seat, '', `${name} is off it now.`);
+		const r = await putInSeat(seat, '', `${name} is off it now.`, path);
 		busy = false;
 		if (r.ok) ondone();
 		else problem = r.message;
@@ -79,6 +82,7 @@
 					kind={seat.band ? 'band' : isDesk(seat.team) ? 'rota' : 'own'}
 					fields={recordFields}
 					info={record}
+					{path}
 					{ondone}
 				/>
 			{/if}

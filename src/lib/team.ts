@@ -940,6 +940,12 @@ export function dayDate(iso: string): string {
 	});
 }
 
+/** "Fri, Dec 24, 2027" in another year than `today`'s, else `dayDate`: two Christmas Eves differ. */
+export function dayDateIn(iso: string, today: string): string {
+	const words = dayDate(iso);
+	return !today || iso.slice(0, 4) === today.slice(0, 4) ? words : `${words}, ${iso.slice(0, 4)}`;
+}
+
 /** "Nov 29" */
 export function shortDate(iso: string): string {
 	return DATE_UTC(iso).toLocaleDateString('en-US', {
