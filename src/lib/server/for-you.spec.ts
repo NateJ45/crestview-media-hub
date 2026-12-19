@@ -229,6 +229,71 @@ describe('forYou', () => {
 		expect(all).toContain('Jordan has not answered yet');
 	});
 
+	describe('a new sign-up, for Creative leaders (2026-12-19)', () => {
+		const AFTER = '2026-12-21T15:00:00.000Z';
+		const signUp = (jobs: string[], at = AFTER, notify: string | null = null) =>
+			db
+				.prepare(
+					`INSERT INTO enquiries (created_at, name, contact, job, jobs, ip_hash, notify)
+					 VALUES (?, 'Visitor', 'v@example.com', ?, ?, 'x', ?)`
+				)
+				.bind(at, jobs[0], jobs.join(','), notify)
+				.run();
+		const alerts = async (roles: AnyRole[]) =>
+			(await forYou(db, viewer('Sam', roles, '2026-12-22T12:00:00.000Z'))).items.filter(
+				(i) => i.kind === 'enquiry'
+			);
+		const creativeOnly: AnyRole[] = ['volunteer', 'creative:member', 'creative:lead'];
+
+		it('reaches a Creative-only leader for Photo, Video and "Not sure yet" alone, linked to their board', async () => {
+			for (const jobs of [['photo'], ['any'], ['sound', 'video'], ['sound'], ['vocals']])
+				await signUp(jobs);
+			const mine = await alerts(creativeOnly);
+			expect(mine.map((i) => i.detail).sort()).toEqual([
+				'Interested in: Not sure yet',
+				'Interested in: Photos',
+				'Interested in: Video'
+			]);
+			for (const i of mine) {
+				expect(i.title).toBe('Someone wants to try a Sunday');
+				expect(i.href).toBe('/admin/enquiries?team=creative');
+				expect(i.unread).toBe(true);
+			}
+			expect(JSON.stringify(mine)).not.toMatch(/Visitor|@example\.com/);
+		});
+
+		it('says nothing of a sign-up that was already waiting, or one moved on', async () => {
+			await signUp(['photo'], '2026-12-19T20:00:00.000Z');
+			await signUp(['video']);
+			await db.prepare(`UPDATE enquiries SET stage = 'contacted' WHERE job = 'video'`).run();
+			expect(await alerts(creativeOnly)).toEqual([]);
+		});
+
+		it('is one alert per sign-up for a leader of both, and an AV leader keeps exactly theirs', async () => {
+			for (const jobs of [['photo'], ['any'], ['sound'], ['vocals']]) await signUp(jobs);
+			const av = await alerts(['volunteer', 'coordinator']);
+			const both = await alerts(['volunteer', 'coordinator', 'creative:lead']);
+			expect(av.map((i) => i.key).sort()).toEqual(both.map((i) => i.key).sort());
+			expect(new Set(both.map((i) => i.key)).size).toBe(both.length);
+			expect(both).toHaveLength(3);
+			for (const i of av) expect(i.href).toBe('/admin/enquiries');
+		});
+
+		it('reaches nobody else, and is never a phone push', async () => {
+			await signUp(['photo']);
+			for (const roles of [
+				['volunteer'],
+				['volunteer', 'creative:member'],
+				['guest', 'worship:lead'],
+				['guest', 'viewer'],
+				['guest', 'editor'],
+				['guest', 'youth:lead']
+			] as AnyRole[][])
+				expect(await alerts(roles), roles.join()).toEqual([]);
+			expect(KIND_META.enquiry.push).toBeFalsy();
+		});
+	});
+
 	it('gives nothing to someone without a centre (church staff off the rota)', async () => {
 		await news('Placeholder news');
 		await enquiry();

@@ -7,7 +7,7 @@ import fixture from '../../../fixtures/snapshot.json';
 import type { AnyRole } from '#lib/capabilities.js';
 import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
 import type { Snapshot } from '#lib/rota-types.js';
-import { DEFAULT_SOCIAL_LISTS } from '#lib/social-lists.js';
+import { DEFAULT_SOCIAL_LISTS, defaultItems } from '#lib/social-lists.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { upsertSnapshot } from './db';
 import { accessFor, can, landingFor } from './access';
@@ -38,6 +38,7 @@ const postPage = await import('../../routes/(team)/my/social/[id]/+page.server.j
 const listsPage = await import('../../routes/(admin)/admin/content/social/+page.server.js');
 const listsLayout =
 	await import('../../routes/(admin)/admin/content/social/[list]/+layout.server.js');
+const contentLayout = await import('../../routes/(admin)/admin/content/+layout.server.js');
 const listPage = await import('../../routes/(admin)/admin/content/social/[list]/+page.server.js');
 const rolesPage = await import('../../routes/(admin)/admin/people/roles/+page.server.js');
 const teamLayout = await import('../../routes/(team)/+layout.server.js');
@@ -351,8 +352,47 @@ describe('the switch is off', () => {
 	});
 });
 
+describe('the content folder with the switch off', () => {
+	it('is closed to a youth approver', async () => {
+		for (const p of ['/admin/content/social', '/admin/content/social/youth-check'])
+			expect(
+				await status(() =>
+					(contentLayout.load as Any)(ev({ locals: approver, url: urlOf(p), depends() {} }))
+				)
+			).toBe(403);
+	});
+});
+
 describe('the switch is on', () => {
 	beforeEach(switchOn);
+
+	it('opens the content folder to an approver at the youth lists alone, with none of its rows', async () => {
+		const open = (who: App.Locals, path: string) =>
+			(contentLayout.load as Any)(ev({ locals: who, url: urlOf(path), depends() {} }));
+		for (const p of ['', '/youth-check', '/youth-hooks', '/youth-worry'])
+			expect(await open(approver, `/admin/content/social${p}`), p).toEqual({
+				contentGroups: [],
+				contentTotal: 0
+			});
+		for (const p of ['', '/social/hooks', '/social/clips', '/jobs', '/settings', '/minor-words'])
+			expect(await status(() => open(approver, `/admin/content${p}`)), p).toBe(403);
+		for (const who of [creator, volunteer])
+			expect(await status(() => open(who, '/admin/content/social/youth-check'))).toBe(403);
+		// Someone who has the list already keeps its rows there.
+		expect((await open(admin, '/admin/content/social')).contentTotal).toBeGreaterThan(0);
+		// And saving a youth list works for them, where a main list is refused.
+		const save = (list: 'youth-check' | 'hooks') =>
+			(listPage.actions as unknown as Record<string, Any>).save(
+				ev({
+					locals: approver,
+					url: urlOf(`/admin/content/social/${list}`),
+					params: { list },
+					request: form({ items: JSON.stringify(defaultItems(list)), note: 'Checked' })
+				})
+			);
+		expect((await save('youth-check')).message).toBeTruthy();
+		expect(await status(() => save('hooks'))).toBe(403);
+	});
 
 	it('shows the youth lists to an approver and keeps Main lists to social.manage', async () => {
 		const mine = await (listsPage.load as Any)(
