@@ -50,7 +50,7 @@ import {
 import { CLOSED_WORDS, GONE_WORDS, askToCover, expireRequests } from './requests.js';
 import { avPlace, bandPlace, choirPlaces, isServing, servingThen } from './serving-then.js';
 import { memberEmail } from './sunday-mail.js';
-import { bandCould, choirCould } from './worship-cover.js';
+import { bandCould, choirCould } from './worship-could.js';
 import {
 	addWorshipAsk,
 	expireWorshipAsks,

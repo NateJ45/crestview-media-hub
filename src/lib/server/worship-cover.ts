@@ -12,48 +12,16 @@ import {
 	type WorshipAsk
 } from '#lib/cant-words.js';
 import { parseServiceKey } from '#lib/band.js';
-import { coverPeople, heldSeat } from './band-member.js';
+import { heldSeat } from './band-member.js';
 import { bandFirst, guestNames } from './band-names.js';
-import { bandServiceDate } from './band-rota.js';
-import { choirCover, isOnChoir } from './choir.js';
-import { bandPlace, choirPlaces, isServing, servingThen } from './serving-then.js';
+import { isOnChoir } from './choir.js';
 import { asksOn, willAsk, type AskEnv } from './suggested-asks.js';
 import { personKeyOf } from './teams-screen.js';
 import { askedFor } from './worship-asks.js';
-
-interface Could {
-	person: string;
-	first: string;
-	label: string;
-}
+import { bandCould, choirCould, type Could } from './worship-could.js';
 
 const askEnv = () => env as unknown as AskEnv;
 const salt = () => env.BETTER_AUTH_SECRET ?? '';
-
-/** People who can do a band part on their own: somebody still learning it is not asked. */
-export async function bandCould(
-	db: D1Database,
-	serviceKey: string,
-	positionId: string,
-	except: string
-): Promise<Could[]> {
-	const people = await coverPeople(db, serviceKey, positionId, except);
-	const place = bandPlace(serviceKey);
-	const date = await bandServiceDate(db, serviceKey);
-	if (!people.length || !place || !date) return [];
-	const then = await servingThen(db, date, [place]);
-	return people
-		.filter((p) => p.level !== 'learning' && !isServing(then, p.rota))
-		.map((p) => ({ person: p.rota, first: p.first, label: p.label }));
-}
-
-/** People on the choir who could sing that day: free then, and with no answer of their own yet. */
-export async function choirCould(db: D1Database, date: string, except: string): Promise<Could[]> {
-	const list = await choirCover(db, date, except);
-	if (!list.length) return [];
-	const then = await servingThen(db, date, choirPlaces);
-	return list.filter((p) => !isServing(then, p.person));
-}
 
 async function couldFor(db: D1Database, who: string, ask: WorshipAsk): Promise<Could[]> {
 	if (!who) return [];
