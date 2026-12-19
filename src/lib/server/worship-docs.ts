@@ -16,7 +16,7 @@
 // Who may read: `worship.read` (the team and church staff); change: `worship.manage`. These
 // helpers do not check; every route does first.
 import { getMeta, servicesInRange } from './db.js';
-import { fillFromDoc } from './order-fill.js';
+import { fillFromDoc, placesFromChart } from './order-fill.js';
 import { readDocx } from './docx.js';
 import { readPdfLines } from './pdf-text.js';
 import { docxText, pdfText } from '#lib/worship-text.js';
@@ -420,6 +420,7 @@ export async function importDoc(
 		// Last, and never in the way of keeping the file: a date with no order yet takes this one.
 		await fillFromDoc(db, id, now);
 	}
+	if (c.kind === 'blocking') await placesFromChart(db, id, now);
 	const title = opts.target?.title ?? serviceName(c.service);
 	return { ok: true, id, ...c, title, replaced: !!existing, parsed: !!parsed, text: !!text };
 }
@@ -859,6 +860,7 @@ export async function moveWorshipDoc(
 		)
 		.run();
 	if (to.kind === 'order') await fillFromDoc(db, id, now);
+	if (to.kind === 'blocking') await placesFromChart(db, id, now);
 	return 'ok';
 }
 
