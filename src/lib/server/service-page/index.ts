@@ -26,7 +26,7 @@ import { leadPart } from './lead.js';
 import { ensureBandDay, loadPeople } from './people.js';
 import { rosterName } from '../own-place.js';
 import { isGuestKey } from '#lib/worship-access.js';
-import { leadTeams } from '#lib/service-lead.js';
+import { leadTeams, type LeadPart } from '#lib/service-lead.js';
 import { timesPart } from './times.js';
 import { loadYourPart } from './your-part.js';
 import { streamed } from '../stream.js';
@@ -92,6 +92,22 @@ export async function liveLinkFor(
 		return { href: livePath(date), words: 'Live now' };
 	if (date === today && can(roles, 'live.call')) return { href: livePath(date), words: 'Go live' };
 	return null;
+}
+
+/**
+ * One date's leader part by itself, for Many weeks' fill panel: the same function, so who may fill
+ * what is decided in one place. Null for anyone who leads nothing, on a past date, or while acting.
+ */
+export async function leadOn(
+	db: D1Database,
+	viewer: ServiceViewer,
+	date: string,
+	today: string
+): Promise<LeadPart | null> {
+	const leads = leadTeams(viewer.roles as AnyRole[], true).length || seatTeams(viewer.roles).length;
+	if (!leads || viewer.acting || date < today) return null;
+	const rows = await servicesInRange(db, date, date);
+	return leadPart(db, viewer, { date, today, rows, team: null });
 }
 
 export async function loadServicePage(

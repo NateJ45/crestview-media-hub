@@ -2707,13 +2707,6 @@ The volunteer's own forms (`/my/check-in`, `/my/problem`, `/my/cant-make-it`) sh
 
 The volunteer's reading pages, redone so each uses the width and none ends on half a row.
 
-- **Full rota, by Sunday** (`team/RotaDayCard`, `team/EndSquareGrid`): from 1024px each month is
-  an `EndSquareGrid` of day cards (2 columns to 1279px, 3 from 1280px) whose last card takes the
-  columns left over, so a month never ends on a ragged row. A card's header carries the date and
-  one figure ("2 needed"); "Special" moved down beside the note. A day the reader is on opens with
-  an accent strip in their own words ("You're on Camera, Traditional"). Services sit side by side
-  when the card is wide enough and stack when it is not. Links on a card (a name, a job, Order of
-  service) get the hub's link menu by themselves; a card adds no menu of its own.
 - **Your calendar** (`/my/calendar`): a `.dash`, "Subscribe" (`s-7`) beside "Your link" (`s-5`).
   Subscribe shows `team/CalendarPreview`: the reader's next Sunday drawn as the calendar event
   they will get (date tile, jobs, time, arrive by, room), or a calm line when nothing is ahead.
@@ -4769,26 +4762,32 @@ One narrow column, a card per day, services side by side where they fit: heading
 then job rows. The only extra is one calm accent line, "Saved copy from <time>", when the hub
 cannot be reached. Never red, no controls.
 
-### Full rota grid (2026-12-03)
+### Many weeks (2026-12-19)
 
-The Full rota's "By person" view (`/my/rota?view=person`) is one grid, `team/RotaGrid`, not a card of text per person: a row per person (the viewer first, tinted `--accbg` with an accent edge), a column per service day under month heads, and in each cell what that person does that day as chips.
+`/my/schedule?view=weeks` is `schedule/WeeksGrid`: dates across, the order and every team down. Reference: Planning Center's matrix (plans across, items and teams down), the pattern only; the local design library had no week grid (2026-12-19).
+
+- **A column is a service** (10rem), under its date, which spans that day's services and opens its page. A date in another year says so. A hairline starts each date. Job names stay at the left and dates at the top while the table scrolls in its own box; the page never scrolls sideways.
+- **The order** is a row of plain titles: the songs, or everything (songs bold) with "Whole order". A usual order is only named, until "Whole order".
+- **A cell** is a first name with its answer's glyph (the key is above the table), a dashed "1 needed" (amber ink, never a fill), a grey dashed "Optional", or nothing. Photo and Video for the whole day are one cell across that day. A team's own row counts "3 of 4 filled".
+- **Pressing** a gap or a name, for that team's leaders, opens the service page's panel at the right (a sheet below 1024px); the cell stays tinted while it is open, and focus comes back to it.
+- **On a phone** (the box under 40rem, a container query) one date fills the width and the next is a swipe or "Later dates" away. The names column goes and each cell says its own job; team rows repeat the date and service.
+- **Don't** add dragging, chosen columns, ticked rows or filters here.
+
+### Services by person (2026-12-03)
+
+From 1024px `/my/schedule?view=person` is one grid, `team/RotaGrid`, not a card of text per person: a row per person (the viewer first, tinted `--accbg` with an accent edge), a column per service day under month heads, and in each cell what that person does that day as chips.
 
 - **Chips**: the job's `--<job>solid` as a 3px left bar and a 16% tint, the job's word in ink (`PP` for ProPresenter, full name for screen readers), and a small `T` or `C` for the service (the legend says which; screen readers hear "Traditional" or "Contemporary"). Standby is a dashed outline, Learning a dotted one with the book icon: never a job hue. Two jobs on one day stack.
 - **Heads**: weekday small over the day number; every date column is the same width with the numbers on one line; the first says "Next" in the accent; a special day shows its note (two lines, full words in the title and for screen readers). A month's first column has a hairline.
 - **Names**: a `PersonLink` (24px avatar and the name, bold), opening the profile when the reader has `team.directory`. With `?when=past` the columns run newest first.
 - **Scrolling**: the dates scroll sideways in their own focusable box with the name column sticky (9.5rem, 6.5rem under 640px), the right edge faded (`edgeFade`) and "More columns" from 720px, as in "Lists and tables". Rows are 48px at least. A legend line above names only the chips that appear.
 - **References**: Planning Center Services' matrix (people by plans), the shift grids in Deputy and When I Work (people down the side, coloured blocks per day), GitHub's contribution grid for reading a year at a glance. Patterns only.
-- **From 1024px only** (2026-12-03, wave 2.3). Below that the grid and the By Sunday cards are not drawn (see the next section). An open job is the dashed `StatusChip` "Needed" (`state-needed`, `variant="dashed"`), never an amber fill; a past open job is a dashed neutral "Nobody". One line under the title says the reader's next two Sundays ("You're next on Dec 7 (Sound, Traditional) and Dec 21 (Camera)."). `?who=<rota name>` (only a name on the page; anything else is ignored on the server) brings that person's row into view with a ring.
+- **An open job** is the dashed `StatusChip` "Needed" (`state-needed`, `variant="dashed"`), never an amber fill; a past open job is a dashed neutral "Nobody". One line under the title says the reader's next two Sundays ("You're next on Dec 7 (Sound, Traditional) and Dec 21 (Camera)."). `?who=<rota name>` (only a name on the page; anything else is ignored on the server) brings that person's row into view with a ring.
 
-### Full rota on a phone (2026-12-03, wave 2.3)
+Below 1024px By person is `team/RotaDayList` (a screen part, not in the kit): one person's Sundays as an agenda, the reader's first. The date gutter is from Google Calendar's Schedule view.
 
-Below 1024px `/my/rota` is `team/RotaDayList` (a screen part, not in the kit): one Sunday on screen, never the year and never a sideways grid. Judgement, not evidence: no shipped rota product shows a team grid on a phone, so the day strip is borrowed from class booking and fixture apps (ClassPass, the NFL week strip), the date gutter from Google Calendar's Schedule view.
-
-- **Header** (final pass, 2026-12-15): "Show: Upcoming / Past" (`?when=past`) and "View: List / By Sunday / By person" (every width since 2026-12-19) are two worded `ViewMenu`s beside Edit and the team switch; no chip row under the title. Editing has no intro sentence (the legend under the desk says what Confirmed means), and "Fill the next gap" is outline so Done is the one solid button. In the desk's toolbar the Sunday filter and the service pick are `ViewMenu`s from 640px (the Sunday filter stays a `Segmented` inside the phone Sheet); the Grid, Board, Who's away switch stays a `Segmented`. The service page's People cards take as many columns as there are teams in that service (up to three), so a one-team service is one full-width card; the order tab's Plan or "As the team sees it" choice is a `ViewMenu` beside the service menu (one row on a phone), its draft rows are regular weight, and the Notes and files buttons pull their quiet padding out so their words meet the labels.
-- **Your next Sundays** (Coming up, only when the reader has any): a quiet `--youbg` panel of up to three rows (`DateTile`, the jobs in words, the day), each picking that Sunday below; "and 4 more" picks the fourth.
-- **Sunday strip**: one two-line chip a service day (small weekday over the day number, the month word over the first of each month, "You" or "Special" as a word under it). It is page-local because the kit's `Chip` is one line. The picked chip is filled; the strip scrolls inside itself with `edgeFade`, brings the picked chip into view, and arrow keys, Home and End move along it. The pick is `?date=`, read on the client from data already loaded, so changing it asks the server nothing.
-- **The picked Sunday**: the day's name between "Previous Sunday" and "Next Sunday" icon buttons, the note, one status ("All filled", or dashed "2 needed"), then a "You" block (`--youbg`) with the reader's own jobs, then each service (the earlier one first) and Both services as 56px rows (`JobCell`, then the person as a `PersonLink` or the dashed "Needed"; the reader's own slot says a quiet "You" so the list stays complete), Standby and Learning as rows, and "Order of service" as the `FootLink`. The day swaps with a 160ms slide in the direction of travel, a fade under reduced motion.
-- **See one person's Sundays**: a quiet button under the strip opens a `Sheet` "Whose Sundays?" (a search box over dense rows, the reader first). A pick shows that person's agenda in place of the day (`?view=person&who=`): date tile, the jobs in words, and the Sundays they are not on folded into one grey line ("Not on Dec 14 to Jan 4"). `?view=person` with nobody named starts on the reader. Nothing else about the person appears: `full-rota.ts` is still the one cut.
+- **Header** (final pass, 2026-12-15): "Show: Upcoming / Past" (`?when=past`) and "View: List / Many weeks / By person" (every width) are two worded `ViewMenu`s beside Edit and the team switch; no chip row under the title. Editing has no intro sentence (the legend under the desk says what Confirmed means), and "Fill the next gap" is outline so Done is the one solid button. In the desk's toolbar the Sunday filter and the service pick are `ViewMenu`s from 640px (the Sunday filter stays a `Segmented` inside the phone Sheet); the Grid, Board, Who's away switch stays a `Segmented`. The service page's People cards take as many columns as there are teams in that service (up to three), so a one-team service is one full-width card; the order tab's Plan or "As the team sees it" choice is a `ViewMenu` beside the service menu (one row on a phone), its draft rows are regular weight, and the Notes and files buttons pull their quiet padding out so their words meet the labels.
+- **Someone else**: a quiet button opens a `Sheet` "Whose Sundays?" (a search box over dense rows, the reader first). A pick shows that person's agenda (`?view=person&who=`): date tile, the jobs in words, and the Sundays they are not on folded into one grey line ("Not on Dec 14 to Jan 4"). Nothing else about the person appears: `full-rota.ts` is still the one cut.
 
 ## Coordinator pages, quieter (2026-11-30)
 
@@ -5058,12 +5057,11 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 ## Service page on a phone (2026-12-15)
 
 - **Month page** (`/my/schedule/month`, `MonthSheet`): the month first, as a Monday-first grid in a surface (filled day = you are on, a dot under the number = a place still needed, a day with a service links to its page; the legend sits under it), then the dated cards, which are what prints. "Print or save as PDF" is a quiet button in the header, screen only; the grid is screen only. References: Planning Center My Schedule month (`services/img/h142874-1.png`: month grid beside the dated cards).
-- **Large text on the wide pages (2026-12-15 review).** A page header whose actions are crowded wraps the actions, never the title mid-word (`PageHeader` keeps a 10rem floor for the title column); the Many weeks cards stay two across at Large text (`EndSquareGrid`), because three cut every name short; the places sheet's job column is as wide as its longest word; "Accept all" and the search hint never wrap inside their own words. A move chosen from an order row's menu returns focus to the moved row, like Alt and the arrows. Checked at 390 and 1280 in dark, Large and Compact.
+- **Large text on the wide pages (2026-12-15 review).** A page header whose actions are crowded wraps the actions, never the title mid-word (`PageHeader` keeps a 10rem floor for the title column); "Accept all" and the search hint never wrap inside their own words. A move chosen from an order row's menu returns focus to the moved row, like Alt and the arrows. Checked at 390 and 1280 in dark, Large and Compact.
 
 - **Order tab:** see "The order list".
 - **View menu (2026-12-18):** below 1024px the service page has no tab strip: a "View: Teams" menu lists Order, Teams, Times, Shoots, Files and Notes, with the chosen view's Add beside it. (Elsewhere every `ui/Tabs` tab keeps `--s-3` side padding below 480px.)
 - **Team cards (2026-12-18):** one row per service that scrolls sideways inside itself and stops at each card (`min(88%, 22rem)` wide, so the next one shows), with "AV Team, 1 of 3" and two arrow buttons over it. The minus and plus of a job are always drawn by touch; Fill sits under them.
-- **Many weeks date strip** (`RotaDayList`): every chip is the same width (4.25rem) however long its tag ("You", "Special"), a month word sits over the first Sunday of each month, the strip scrolls sideways inside itself and chips settle on an edge (`scroll-snap-type: x proximity`); the page never scrolls sideways.
 
 ## Home, the calm page (calmer hub step 2, 2026-12-15)
 

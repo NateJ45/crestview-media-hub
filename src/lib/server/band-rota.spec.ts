@@ -260,7 +260,8 @@ describe('one writer', () => {
 			'src/lib/server/service-page/lead.spec.ts',
 			'src/lib/server/service-page/own-actions.spec.ts',
 			'src/lib/server/service-page/people.spec.ts',
-			'src/lib/server/service-page/privacy.spec.ts'
+			'src/lib/server/service-page/privacy.spec.ts',
+			'src/lib/server/weeks-grid.spec.ts'
 		]);
 	});
 });

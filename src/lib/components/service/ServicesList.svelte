@@ -3,7 +3,7 @@
 	// the left, and the services in folding groups by kind: Sundays, each repeating service, and the
 	// special ones. A row says the day, the services and times, your own jobs, and what is still open,
 	// and goes to that day's page. Below 1024px the month is behind one button. No other person's name
-	// is here: By Sunday and By person hold those.
+	// is here: Many weeks and By person hold those.
 	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, EmptyState } from '#lib/components/ui/index.js';
@@ -12,7 +12,7 @@
 	import type { RotaDay } from '#lib/full-rota.js';
 	import type { ManyWeeksData } from '#lib/server/many-weeks.js';
 	import { servicePath } from '#lib/service-page.js';
-	import { dayDate } from '#lib/team.js';
+	import { dayDateIn } from '#lib/team.js';
 	import MonthDots from './MonthDots.svelte';
 	import ServiceLayout from './ServiceLayout.svelte';
 
@@ -112,7 +112,7 @@
 						{@const you = mine(d)}
 						<li>
 							<a href={hrefFor(d.date)}>
-								<span class="date">{dayDate(d.date)}</span>
+								<span class="date">{dayDateIn(d.date, data.today ?? '')}</span>
 								<span class="what">
 									{#each what(d) as w (w)}<span>{w}</span>{/each}
 									{#if d.changed}<span class="soft">Changed for this date</span>{/if}
@@ -213,7 +213,7 @@
 	}
 	a {
 		display: grid;
-		grid-template-columns: 6.5rem minmax(0, 3fr) minmax(0, 2fr) 7rem auto;
+		grid-template-columns: 9rem minmax(0, 3fr) minmax(0, 2fr) 7rem auto;
 		align-items: center;
 		gap: var(--s-1) var(--s-4);
 		min-height: var(--row-table);
