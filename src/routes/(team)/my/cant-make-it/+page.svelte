@@ -8,10 +8,17 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
-	const canSwap = $derived(!!data.card && (data.card.jobs.length > 0 || !!form));
+	/** The day the form opened for: it stays, with its thanks, when sending it takes the job away. */
+	let openFor = $state('');
+	$effect(() => {
+		if (data.card?.jobs.length) openFor = data.id;
+	});
+	const canSwap = $derived(
+		!!data.card && (data.card.jobs.length > 0 || !!form || openFor === data.id)
+	);
 	const steps = [
 		'Your job that day is marked as needed, and you are marked away.',
-		'The leaders get an email, and the hub shows them who could cover and who said yes.',
+		'The leaders get an email, and the hub shows them who could cover and who you suggested.',
 		'When someone takes it, the rota and this app show the change.'
 	];
 </script>

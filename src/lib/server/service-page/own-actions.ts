@@ -12,6 +12,7 @@
 import { env } from 'cloudflare:workers';
 import { fail, type Actions } from '@sveltejs/kit';
 import { ACTING_ROLE } from '#lib/capabilities.js';
+import { saidSo, sayAll } from '#lib/cant-words.js';
 import { parseServiceKey } from '#lib/band.js';
 import { getService, todayIso } from '../db.js';
 import { imHere, requireArrivalsOn } from '../arrivals.js';
@@ -27,7 +28,8 @@ import { actingRefusal, requireCan, requireRole } from '../guards.js';
 import { answerer } from '../own-place.js';
 import { queuePush } from '../push-run.js';
 import { cleanSuggestions, coverForPerson } from '../requests.js';
-import { cantSaid, coverAsksOn, pickedCover } from '../worship-cover.js';
+import { avPickNote, type AskEnv } from '../suggested-asks.js';
+import { askedBefore, pickNote, pickedCover } from '../worship-cover.js';
 import type { SlotKey } from '#lib/rota-types.js';
 import { cantMakeIt } from '../team-actions.js';
 import { teamDeps } from '../team-env.js';
@@ -98,8 +100,10 @@ export async function cantMakeRota(
 	i: {
 		id: string;
 		note: string;
-		/** Per freed job, a name from the cover list the person says has agreed (already checked). */
+		/** Per freed job, a name from the cover list (already checked). */
 		suggested?: Partial<Record<SlotKey, string>>;
+		/** The form said who would be asked (cant-words.ts `TOLD`). */
+		told?: boolean;
 	},
 	today: string
 ): Promise<OwnOutcome> {
@@ -109,7 +113,7 @@ export async function cantMakeRota(
 	if (refused) return refused;
 	const r = isPartId(i.id)
 		? await cantPart(d, who.rota, i.id, today, i.note)
-		: await cantMakeIt(d, who.rota, i.id, i.note, today, i.suggested ?? {});
+		: await cantMakeIt(d, who.rota, i.id, i.note, today, i.suggested ?? {}, null, i.told);
 	return r.ok ? { ok: true, message: r.message } : refuse(409, r.message);
 }
 
@@ -124,6 +128,7 @@ export async function answerSeat(
 		/** With "I can't": why, for the worship leaders, and the key of who could do it instead. */
 		reason?: string;
 		suggest?: string;
+		told?: boolean;
 	},
 	today: string
 ): Promise<OwnOutcome> {
@@ -132,6 +137,8 @@ export async function answerSeat(
 	const ask = { kind: 'band', serviceKey: i.serviceKey } as const;
 	const picked =
 		i.kind === 'decline' && i.on ? await pickedCover(db, who.person, ask, i.suggest ?? '') : null;
+	const back = i.kind === 'confirm' ? i.on : !i.on;
+	const asked = back ? await askedBefore(db, who.person, ask) : '';
 	const r =
 		i.kind === 'confirm'
 			? await setBandConfirm(db, { rota: who.person, serviceKey: i.serviceKey, on: i.on })
@@ -140,18 +147,21 @@ export async function answerSeat(
 					serviceKey: i.serviceKey,
 					on: i.on,
 					reason: i.reason,
-					suggested: picked && picked !== 'gone' ? picked.person : undefined
+					suggested: picked && picked !== 'gone' ? picked.person : undefined,
+					told: i.told
 				});
 	if (!r.ok) return refuse(409, 'You are not on that service any more.');
 	if (i.kind === 'confirm')
-		return { ok: true, message: i.on ? 'Thanks, you are down as there.' : 'Taken back.' };
-	if (!i.on) return { ok: true, message: 'Good, you are back on.' };
+		return {
+			ok: true,
+			message: sayAll(i.on ? 'Thanks, you are down as there.' : 'Taken back.', asked)
+		};
+	if (!i.on) return { ok: true, message: sayAll('Good, you are back on.', asked) };
 	return {
 		ok: true,
-		message: cantSaid(
+		message: sayAll(
 			'Thanks for telling us. The worship leaders will find cover.',
-			picked,
-			!!picked && (await coverAsksOn(db, 'band'))
+			await pickNote(db, who.person, ask, picked, !!i.told)
 		)
 	};
 }
@@ -182,29 +192,35 @@ export async function answerRehearsalOwn(
 export async function answerChoir(
 	db: D1Database,
 	who: OwnWho,
-	i: { date: string; answer: 'yes' | 'no' | null; reason?: string; suggest?: string },
+	i: {
+		date: string;
+		answer: 'yes' | 'no' | null;
+		reason?: string;
+		suggest?: string;
+		told?: boolean;
+	},
 	today: string
 ): Promise<OwnOutcome> {
 	const refused = door(who, /^\d{4}-\d{2}-\d{2}$/.test(i.date) ? i.date : null, today);
 	if (refused) return refused;
-	const picked =
-		i.answer === 'no'
-			? await pickedCover(db, who.person, { kind: 'choir', date: i.date }, i.suggest ?? '')
-			: null;
+	const ask = { kind: 'choir', date: i.date } as const;
+	const picked = i.answer === 'no' ? await pickedCover(db, who.person, ask, i.suggest ?? '') : null;
+	const asked = i.answer === 'no' ? '' : await askedBefore(db, who.person, ask);
 	const ok = await setChoirSunday(db, {
 		person: who.person,
 		date: i.date,
 		answer: i.answer,
 		reason: i.reason,
-		suggested: picked && picked !== 'gone' ? picked.person : undefined
+		suggested: picked && picked !== 'gone' ? picked.person : undefined,
+		told: i.told
 	});
 	return ok
 		? {
 				ok: true,
-				message: cantSaid(
+				message: sayAll(
 					answerWords(i.answer),
-					picked,
-					!!picked && (await coverAsksOn(db, 'choir'))
+					asked,
+					await pickNote(db, who.person, ask, picked, !!i.told)
 				)
 			}
 		: refuse(409, 'You are not on the choir list.');
@@ -258,7 +274,8 @@ const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 /** What comes with a band or choir "I can't"; a page from before this release sends neither. */
 export const cantExtras = (f: FormData) => ({
 	reason: text(f, 'reason'),
-	suggest: text(f, 'suggest')
+	suggest: text(f, 'suggest'),
+	told: saidSo(f)
 });
 const yesNo = (f: FormData): 'yes' | 'no' | null => {
 	const a = text(f, 'answer');
@@ -294,14 +311,17 @@ export const ownActions: Actions = {
 		const rota = await answerer(env.DB, locals, url, id);
 		// Only a name from the person's own cover list is kept (a typed or tampered one is dropped).
 		const cover = (await coverForPerson(env.DB, rota, todayIso()))[id] ?? {};
+		const suggested = cleanSuggestions(f, cover);
 		const r = await cantMakeRota(
 			teamDeps(),
 			whoFrom(locals, rota, rota),
-			{ id, note: text(f, 'note'), suggested: cleanSuggestions(f, cover) },
+			{ id, note: text(f, 'note'), suggested, told: saidSo(f) },
 			todayIso()
 		);
-		if (r.ok) queuePush(); // the leaders have cover to find
-		return send(r);
+		if (!r.ok) return send(r);
+		queuePush(); // the leaders have cover to find
+		const note = await avPickNote(env.DB, env as unknown as AskEnv, id, f, suggested);
+		return send({ ...r, message: sayAll(r.message, note) });
 	},
 	// The band: "I'll be there" and "I can't make it" for a seat, with `on=no` taking each back.
 	confirmSeat: async ({ locals, request, url }) => {

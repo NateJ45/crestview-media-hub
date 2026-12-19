@@ -1,6 +1,7 @@
 // Band and choir "I can't" with someone who could do it instead (docs/REFERENCE.md "Band and choir:
 // I can't"), over the real migrations and through the one sender: who may be picked, that one email
-// goes to that person once, that it never says who or why, and every way it must not go. Fake fetch
+// goes to that person once, that it says who suggested them and never why, every way it must not go, and
+// what a yes, a no, an Undo and an old link do (suggested-asks.ts; AV in suggested-asks.spec.ts). Fake fetch
 // only; placeholder names and example.org.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
@@ -18,11 +19,13 @@ const env = vi.hoisted(() => {
 	return e;
 });
 const band = await import('./band-rota');
-const { setBandDecline } = await import('./band-member');
+const { leaderInbox, seatNotes, setBandConfirm, setBandDecline } = await import('./band-member');
+const { answerWorshipAsk, askView, findAsk } = await import('./suggested-asks');
 const { runBandMail } = await import('./band-mail');
 const { runChoirMail } = await import('./choir-mail');
-const { putOnChoir, setChoirSunday } = await import('./choir');
-const { coverAsksOn, coverChoices, pickedCover } = await import('./worship-cover');
+const { choirAnswer, choirSundays, putOnChoir, setChoirSunday } = await import('./choir');
+const { askedBefore, coverAsksOn, coverChoices, pickNote, pickedCover } =
+	await import('./worship-cover');
 const { addAway } = await import('./away-store');
 const { teamOfTag } = await import('./reply-to');
 const { setChoice } = await import('./mail-optout');
@@ -67,8 +70,20 @@ const cant = (over: Partial<Parameters<typeof setBandDecline>[1]> = {}) =>
 		now: PRESSED,
 		reason: 'Secret wedding',
 		suggested: 'Quinn',
+		told: true,
 		...over
 	});
+const asks = () =>
+	db.raw.prepare(`SELECT * FROM worship_asks ORDER BY asked_at`).all() as {
+		id: string;
+		kind: string;
+		status: string;
+		asked: string;
+	}[];
+const seated = async () =>
+	(await band.listBandServices(db, SUNDAY, SUNDAY))
+		.find((v) => v.key === KEY)!
+		.seats.find((x) => x.positionId === 'keys' && x.seat === 1)!.person;
 
 beforeEach(async () => {
 	db = memoryD1();
@@ -131,14 +146,16 @@ describe('who can be picked', () => {
 });
 
 describe('the band email', () => {
-	it('goes once to the person picked, and never says who or why', async () => {
+	it('goes once to the person picked, says who suggested them, and never says why', async () => {
 		await cant();
 		await run();
 		const [m, ...rest] = sent();
 		expect(rest).toEqual([]);
 		expect(m.to).toEqual(['quinn@example.org']);
 		expect(m.subject).toMatch(/^Can you do .*Keys on December 13\?$/);
-		expect(JSON.stringify(m)).not.toMatch(/Bailey|Secret|wedding/);
+		expect(JSON.stringify(m)).not.toMatch(/Secret|wedding/);
+		for (const w of ['Suggested by', 'Bailey', 'Keys', 'Contemporary', 'Time', '/go/ask/'])
+			expect(m.text).toContain(w);
 		expect(m.text).toContain('/go/stop/');
 		// "Reply to this email and the worship leaders will see it": replies do go to them.
 		expect([teamOfTag('band-cover'), teamOfTag('choir-cover')]).toEqual(['worship', 'worship']);
@@ -217,6 +234,15 @@ describe('the band email', () => {
 		await cant({ now: later(12), reason: undefined, suggested: undefined });
 		await run(later(20));
 		expect(sent()).toEqual([]);
+		// A form that never said they would be asked, or a leader writing it down for somebody.
+		await cant({ on: false, now: later(21) });
+		await cant({ now: later(22), told: undefined });
+		await run(later(40));
+		await cant({ on: false, now: later(41) });
+		await cant({ now: later(42), recordedBy: 'Pat', told: undefined });
+		await run(later(60));
+		expect(sent()).toEqual([]);
+		expect(asks()).toEqual([]);
 	});
 
 	it('goes to the guardian instead of a linked child', async () => {
@@ -232,6 +258,115 @@ describe('the band email', () => {
 	});
 });
 
+describe('the answer to a band ask', () => {
+	const asked = async () => {
+		await cant();
+		await run();
+		return asks()[0].id;
+	};
+
+	it('a yes puts them on, confirmed, and settles it for the leaders', async () => {
+		const id = await asked();
+		expect((await leaderInbox(db, '2026-12-01')).declines).toHaveLength(1);
+		expect(await askView(db, (await findAsk(db, id))!, later(20))).toMatchObject({
+			closed: null,
+			facts: { part: 'Piano/Keys', service: 'Contemporary', by: 'Bailey', date: SUNDAY }
+		});
+		const r = await answerWorshipAsk(db, id, 'yes', later(30));
+		expect(r).toMatchObject({ ok: true });
+		expect(await seated()).toBe('Quinn');
+		expect((await leaderInbox(db, '2026-12-01')).declines).toEqual([]);
+		// The same link again says so and changes nothing.
+		expect((await answerWorshipAsk(db, id, 'no', later(31))).ok).toBe(false);
+		expect(await seated()).toBe('Quinn');
+	});
+
+	it('a no leaves it with the leaders, who see it', async () => {
+		const id = await asked();
+		expect((await answerWorshipAsk(db, id, 'no', later(30))).ok).toBe(true);
+		expect(await seated()).toBe('Bailey');
+		const notes = await seatNotes(db, await band.listBandServices(db, SUNDAY, SUNDAY));
+		expect(Object.values(notes)[0].suggested).toMatch(/^Quinn.* \(said no\)$/);
+	});
+
+	it.each([
+		[
+			'filled by a leader',
+			() =>
+				band.setBandSlot(db, {
+					serviceKey: KEY,
+					positionId: 'keys',
+					seat: 1,
+					person: 'Rowan',
+					expected: 'Bailey',
+					by: 'Pat'
+				}),
+			'Rowan'
+		],
+		['taken back', () => cant({ on: false, now: later(20) }), 'Bailey'],
+		[
+			'answered with a yes after all',
+			() => setBandConfirm(db, { rota: 'Bailey', serviceKey: KEY, on: true, now: later(20) }),
+			'Bailey'
+		]
+	])('an old link for a place %s says so kindly and changes nothing', async (_, change, who) => {
+		const id = await asked();
+		await change();
+		const view = await askView(db, (await findAsk(db, id))!, later(25));
+		expect(view.closed).toMatch(/Thank you/);
+		expect(await answerWorshipAsk(db, id, 'yes', later(30))).toMatchObject({ ok: false });
+		expect(await seated()).toBe(who);
+	});
+
+	it('closes by itself after two days', async () => {
+		const id = await asked();
+		const late = later(60 * 49);
+		expect((await askView(db, (await findAsk(db, id))!, late)).closed).toBeTruthy();
+		expect((await answerWorshipAsk(db, id, 'yes', late)).ok).toBe(false);
+		expect(await seated()).toBe('Bailey');
+	});
+
+	it('says who had been asked when the person comes back, and nothing before the message went', async () => {
+		await cant();
+		expect(await askedBefore(db, 'Bailey', ask())).toBe('');
+		await run();
+		expect(await askedBefore(db, 'Bailey', ask())).toMatch(/^Quinn had already been asked/);
+	});
+
+	it('says after the press who will be asked, or that the leaders follow it up, never why', async () => {
+		const quinn = { person: 'Quinn', first: 'Quinn' };
+		const note = (told = true) => pickNote(db, 'Bailey', ask(), quinn, told, MAIL);
+		expect(await note()).toBe('Quinn will be asked.');
+		expect(await note(false)).toBe('The leaders will follow it up with Quinn.');
+		expect(await pickNote(db, 'Bailey', ask(), 'gone', true, MAIL)).not.toMatch(/away|free|Quinn/);
+		await setChoice(db, 'Quinn', 'band', 'off');
+		expect(await note()).toBe('The leaders will follow it up with Quinn.');
+	});
+
+	it('the reason and the suggestion reach the leaders only', async () => {
+		await cant();
+		expect((await leaderInbox(db, '2026-12-01')).declines[0]).toMatchObject({
+			reason: 'Secret wedding',
+			suggested: 'Quinn'
+		});
+		// A page from before the form said so: the reason stays on the leaders' own pages.
+		await cant({ on: false, now: later(1) });
+		await cant({ now: later(2), told: undefined });
+		expect((await leaderInbox(db, '2026-12-01')).declines[0].reason).toBeUndefined();
+	});
+});
+
+describe('somebody already serving at that time', () => {
+	it('is not offered and not asked', async () => {
+		await cant();
+		// Quinn is put on the sound desk at the same service.
+		db.raw.prepare(`UPDATE services SET cont_sound = 'Quinn' WHERE date = ?`).run(SUNDAY);
+		expect((await coverChoices(db, 'Bailey', ask())).people).toEqual([]);
+		await run();
+		expect(sent()).toEqual([]);
+	});
+});
+
 describe('the choir email', () => {
 	const no = (over = {}) =>
 		setChoirSunday(db, {
@@ -240,6 +375,7 @@ describe('the choir email', () => {
 			answer: 'no',
 			reason: 'Secret wedding',
 			suggested: 'Quinn',
+			told: true,
 			now: PRESSED,
 			...over
 		});
@@ -248,7 +384,7 @@ describe('the choir email', () => {
 			await putOnChoir(db, { person, salt: SALT, by: 'Pat' });
 	});
 
-	it('offers the choir, asks the one picked once, and never says who or why', async () => {
+	it('offers the choir, asks the one picked once, and never says why', async () => {
 		const c = await coverChoices(db, 'Bailey', { kind: 'choir', date: SUNDAY });
 		expect(c.people.map((p) => p.label).sort()).toEqual(['Avery', 'Quinn']);
 		await no();
@@ -259,7 +395,8 @@ describe('the choir email', () => {
 			to: ['quinn@example.org'],
 			subject: 'Can you sing on December 13?'
 		});
-		expect(JSON.stringify(sent())).not.toMatch(/Bailey|Secret|wedding/);
+		expect(sent()[0].text).toContain('Bailey');
+		expect(JSON.stringify(sent())).not.toMatch(/Secret|wedding/);
 	});
 
 	it('does not go when they have answered, switched it off, or a leader has', async () => {
@@ -273,5 +410,27 @@ describe('the choir email', () => {
 		await saveControl(db, 'choir-cover', { enabled: false, day: 0, hour: 9 });
 		await runChoir();
 		expect(sent()).toEqual([]);
+	});
+
+	it('a yes answers for them; an Undo first closes the link', async () => {
+		await no();
+		await runChoir();
+		const id = asks()[0].id;
+		expect((await choirSundays(db, [SUNDAY], SALT))[0].people).toContainEqual(
+			expect.objectContaining({
+				suggested: expect.stringContaining('asked, no answer yet')
+			})
+		);
+		expect((await answerWorshipAsk(db, id, 'yes', later(20))).ok).toBe(true);
+		expect((await choirAnswer(db, 'Quinn', SUNDAY))?.answer).toBe('yes');
+	});
+
+	it('an Undo after it went closes the link and changes nothing for them', async () => {
+		await no();
+		await runChoir();
+		await no({ answer: 'yes', now: later(15) });
+		const r = await answerWorshipAsk(db, asks()[0].id, 'yes', later(20));
+		expect(r).toMatchObject({ ok: false });
+		expect(await choirAnswer(db, 'Quinn', SUNDAY)).toBeNull();
 	});
 });

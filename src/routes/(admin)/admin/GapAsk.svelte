@@ -5,6 +5,7 @@
 	// "Ask in turn" live, so nothing here writes and there is no menu to find.
 	import { ListRow } from '#lib/components/ui/index.js';
 	import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
+	import { suggestedWords } from '#lib/cant-words.js';
 	import type { GapSlot } from '#lib/server/admin-data.js';
 	import { currentStep, leftWords } from '#lib/cover-cascade.js';
 
@@ -26,7 +27,7 @@
 				? `Asking in turn: ${turnNow.name} now, ${leftWords(turnNow.expiresAt, now)}`
 				: 'Asking in turn: the next person is asked in the morning';
 		if (open) return `${open.asked} asked, ${hoursLeft(open.expiresAt)} hours left`;
-		if (s.decline?.suggested) return `${s.decline.person} says ${s.decline.suggested} said yes`;
+		if (s.decline?.suggested) return suggestedWords(s.decline);
 		if (best)
 			return `Best fit: ${best.name}, ${best.beside ? 'still learning it' : 'trained'}, ${
 				best.standby ? 'standby that day' : 'free that day'

@@ -12,6 +12,7 @@ import { addDays, getMeta, listChecklists, servicesInRange } from './db.js';
 import { eyebrow, fineprint, layout, para, title, type MailBlock } from './email-kit.js';
 import { calendarFile, cardCalendar } from './calendar-feed.js';
 import { coverAskBlocks, coveredBlocks, rotaChangeBlocks, swapBlocks } from './member-blocks.js';
+import { askSuggestedAv } from './suggested-asks.js';
 import { toCard } from './team-sundays.js';
 import {
 	kindOn,
@@ -168,7 +169,9 @@ async function coverAsks(run: Run, secret: string): Promise<number> {
 	const { results } = await db
 		.prepare(
 			`SELECT r.id, r.asked, r.slot, r.service_id, s.date FROM slot_requests r JOIN services s ON s.id = r.service_id
-			 WHERE r.status = 'open' AND r.expires_at > ?1 AND r.asked_at >= ?2 AND s.date >= ?3`
+			 WHERE r.status = 'open' AND r.expires_at > ?1 AND r.asked_at >= ?2 AND s.date >= ?3
+			   -- A suggested person gets their own message (suggested-asks.ts), never this one too.
+			   AND r.suggested_by IS NULL`
 		)
 		.bind(now.toISOString(), ago(now, LOOK_BACK_HOURS * 60), now.toISOString().slice(0, 10))
 		.all<{ id: string; asked: string; slot: string; service_id: string; date: string }>();
@@ -349,7 +352,7 @@ export async function runSundayMail(
 		if (!run) return 0;
 		let sent = 0;
 		if (cover && env.LINK_SECRET) sent += await coverAsks(run, env.LINK_SECRET);
-		if (cover) sent += await covered(run);
+		if (cover) sent += (await askSuggestedAv(run, env)) + (await covered(run));
 		if (rota) sent += (await rotaChanges(run)) + (await swapMail(run));
 		return sent;
 	} catch (e) {

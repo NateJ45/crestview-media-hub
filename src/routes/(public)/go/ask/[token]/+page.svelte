@@ -25,13 +25,26 @@
 	{:else if form?.done || data.state === 'closed'}
 		<Card pad="lg" label="Cover">
 			<EmptyState title={form?.done ? 'Thank you' : 'This ask has closed'} icon="check">
-				{form?.message ?? 'Nothing more to do. A leader will be in touch if they still need you.'}
+				{form?.message ??
+					data.closed ??
+					'Nothing more to do. A leader will be in touch if they still need you.'}
 			</EmptyState>
 		</Card>
 	{:else}
 		<Card pad="lg" label="Can you cover?">
-			<EmptyState title={`Can you cover ${data.job} on ${data.day}?`} icon="team">
-				Either answer is fine.
+			<EmptyState
+				title={data.choir
+					? `Can you sing on ${data.day}?`
+					: `Can you cover ${data.job} on ${data.day}?`}
+				icon="team"
+			>
+				{#if data.facts}
+					{#each data.facts as [k, v] (k)}{k}: <strong>{v}</strong><br />{/each}
+					<br />
+					Either answer is fine. You are only on the rota if you say yes or a leader puts you on.
+				{:else}
+					Either answer is fine.
+				{/if}
 				{#if form?.message}<br /><strong role="alert">{form.message}</strong>{/if}
 				{#snippet action()}
 					{#each order as answer, i (answer)}

@@ -100,6 +100,13 @@ export const EMAIL_CONTROLS = {
 	),
 	swap: row('Swap news', 'Sunday', 'When a swap is asked or settled', 'MAIL_ROTA', 'swap'),
 	'cover-ask': row('Cover ask', 'Sunday', 'When a leader asks someone', 'MAIL_COVER', 'cover-ask'),
+	'av-cover': row(
+		'Can you cover an AV job?',
+		'Sunday',
+		'Once, when someone who cannot make it suggests them',
+		'MAIL_COVER',
+		'av-cover'
+	),
 	covered: row('Cover found', 'Sunday', 'When the open job is filled', 'MAIL_COVER', 'covered'),
 	digest: row('Monday summary (news round-up)', 'Team', 'Weekly', 'MAIL_DIGEST', 'digest', {
 		schedule: { every: 'weekly', day: 1, hour: 9 },

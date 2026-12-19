@@ -7,6 +7,7 @@ import { fineprint, type MailBlock } from './email-kit.js';
 import type { Mail } from './mail.js';
 import * as b from './member-blocks.js';
 import { memberEmail } from './sunday-mail.js';
+import { factRows } from './suggested-asks.js';
 import { orderBlocks } from './order-mail.js';
 import { musicBlocks } from './music-mail.js';
 import type { ServiceItem } from '#lib/service-order.js';
@@ -22,6 +23,15 @@ const JOB: MyJob = {
 	room: 'Main Sanctuary'
 };
 const DATE = '2027-03-07';
+const suggestedAsk = (part: string, service: string) => (origin: string) => [
+	...b.suggestedAskBlocks({
+		by: 'Bailey',
+		rows: factRows({ part, service, date: DATE, time: '11:00 am', by: 'Bailey' }),
+		yes: `${origin}/my/schedule/${DATE}`,
+		no: `${origin}/my/schedule/${DATE}`
+	}),
+	fineprint('Nothing is saved until you press the button on the page that opens.')
+];
 const BAND_SEAT: b.BandSeatMail = {
 	date: DATE,
 	service: 'Contemporary',
@@ -128,6 +138,13 @@ export const MEMBER_SAMPLES = {
 			}),
 			fineprint('Nothing is saved until you press the button on the page that opens.')
 		]
+	],
+	'av-cover': [
+		'Can you cover an AV job?',
+		'Cover',
+		'Can you do Sound on March 7?',
+		'Bailey suggested you. Tap Yes or No. No sign-in needed.',
+		suggestedAsk('Sound', 'Traditional')
 	],
 	covered: [
 		'Cover found',
@@ -408,26 +425,15 @@ export const MEMBER_SAMPLES = {
 		'Can you cover a band seat?',
 		'Worship band',
 		'Can you do Keys on March 7?',
-		'Someone on the band cannot make it and thought of you.',
-		(origin) =>
-			b.bandCoverBlocks({
-				origin,
-				line: 'Someone on the band cannot make it and thought of you.',
-				path: `/my/schedule/${DATE}`
-			})
+		'Bailey suggested you. Tap Yes or No. No sign-in needed.',
+		suggestedAsk('Keys', 'Contemporary')
 	],
 	'choir-cover': [
 		'Can you sing that Sunday?',
 		'Choir',
 		'Can you sing on March 7?',
-		'Someone in the choir cannot make it and thought of you.',
-		(origin) =>
-			b.bandCoverBlocks({
-				origin,
-				line: 'Someone in the choir cannot make it and thought of you.',
-				path: `/my/schedule/${DATE}`,
-				choir: true
-			})
+		'Bailey suggested you. Tap Yes or No. No sign-in needed.',
+		suggestedAsk('Choir', 'Traditional')
 	],
 	'choir-welcome': [
 		'Choir welcome',

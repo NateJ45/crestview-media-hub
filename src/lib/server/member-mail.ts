@@ -6,7 +6,7 @@
 import { DAILY_CAP, churchTime, isQuiet } from '#lib/push-rules.js';
 import { controlKeyFor, type Words } from '#lib/email-controls.js';
 import type { Person } from '#lib/rota-types.js';
-import type { EmailSetting } from '#lib/email-settings.js';
+import type { EmailChoice, EmailSetting } from '#lib/email-settings.js';
 import { isBareEmail } from '#lib/contact-link.js';
 import { listPeople } from './db.js';
 import { publishedShare, publishedWords, readControls, type Controls } from './email-controls.js';
@@ -147,24 +147,40 @@ const USED = `(SELECT COUNT(*) FROM member_mail WHERE day = ?4 AND person = ?3 A
 	+ (SELECT COUNT(*) FROM push_sends WHERE day = ?4 AND lower(person) = ?3)`;
 const CEILING = `(SELECT COUNT(*) FROM member_mail WHERE day = ?4 AND capped = 1)`;
 
+type Reader = Pick<Outgoing, 'kind' | 'person' | 'setting' | 'guardian'>;
+
+/** How this person takes this email; 'off' when it is switched off, held or stopped for them. */
+async function choiceFor({ db, controls }: Run, item: Reader): Promise<EmailChoice> {
+	// Off in the hub: nothing written, nothing sent.
+	const control = controlKeyFor(item.kind);
+	if (control && !controls[control].enabled) return 'off';
+	if (!item.setting) return 'instant';
+	const person = stopKey(item.person);
+	const choice = (await choicesFor(db, person))[item.setting];
+	if (choice === 'off') return 'off';
+	// A leader's hold wins over the person's own choice (email-holds.ts); a guest is checked by
+	// key and by the sign-in address they were added with.
+	if (await isHeld(db, await holdKeys(db, item.person), item.setting)) return 'off';
+	// A spam complaint stops everything a person can turn off until a leader marks it fixed.
+	if (await hasComplaint(db, person)) return 'off';
+	return choice;
+}
+
+/** Would this email reach anyone, as `sendToMember` decides it? Reads only; never says why not. */
+export const canEmail = async (run: Run, item: Reader): Promise<boolean> =>
+	(await choiceFor(run, item)) !== 'off' &&
+	(await recipientsFor(run, item.person, item.guardian)).length > 0;
+
 export async function sendToMember(run: Run, item: Outgoing): Promise<Outcome> {
 	const { db, env, now } = run;
 	try {
-		// Off in the hub: nothing written, nothing sent.
+		const choice = await choiceFor(run, item);
+		if (choice === 'off') return 'off';
 		const control = controlKeyFor(item.kind);
-		if (control && !run.controls[control].enabled) return 'off';
 		const person = stopKey(item.person);
 		// A test send is claimed apart, so switching test mode off still reaches people.
 		const kind = env.MAIL_TEST_TO?.trim() ? `${item.kind}-test` : item.kind;
 		const day = churchTime(now).day;
-		const choice = item.setting ? (await choicesFor(db, person))[item.setting] : 'instant';
-		if (choice === 'off') return 'off';
-		// A leader's hold wins over the person's own choice (email-holds.ts); a guest is checked by
-		// key and by the sign-in address they were added with.
-		if (item.setting && (await isHeld(db, await holdKeys(db, item.person), item.setting)))
-			return 'off';
-		// A spam complaint stops everything a person can turn off until a leader marks it fixed.
-		if (item.setting && (await hasComplaint(db, person))) return 'off';
 		const seen = await db
 			.prepare(`SELECT state, tries FROM member_mail WHERE kind = ? AND ref = ? AND person = ?`)
 			.bind(kind, item.ref, person)

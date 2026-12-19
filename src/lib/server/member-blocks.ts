@@ -110,6 +110,23 @@ export function coverAskBlocks(i: {
 	];
 }
 
+/** The question to somebody a teammate suggested: the facts, who suggested them, and never why. */
+export function suggestedAskBlocks(i: {
+	by: string;
+	rows: [string, string][];
+	yes: string;
+	no: string;
+}): MailBlock[] {
+	return [
+		para(`${i.by} suggested you for this one. Can you do it? Either answer is fine.`),
+		details(i.rows),
+		button('Yes, I can', i.yes),
+		button('No, not this time', i.no, { quiet: true, follows: true }),
+		para('You are only on the rota if you say yes or a leader puts you on.'),
+		thanks(THANKS.ask)
+	];
+}
+
 export function coveredBlocks(i: { origin: string; date: string; job: string }): MailBlock[] {
 	return [
 		para('Someone has taken your job, so there is nothing more to do.'),
@@ -653,28 +670,16 @@ export function choirMonthlyBlocks(i: {
  * Asking the person someone suggested for a band seat or a choir Sunday. Never who cannot make it or
  * why, and never that they are on: a worship leader decides.
  */
-export function bandCoverBlocks(i: {
+/** A worship leader's alert: what happened, first names only, and the place to settle it. */
+export function bandAlertBlocks(i: {
 	origin: string;
 	line: string;
 	path: string;
-	choir?: boolean;
+	rows?: [string, string][];
 }): MailBlock[] {
 	return [
 		para(i.line),
-		para(
-			i.choir
-				? 'If you can sing, say so in the hub or reply to this email. If you cannot, there is nothing to do.'
-				: 'If you can, reply to this email and the worship leaders will see it. If you cannot, there is nothing to do. You are not on the rota for it: a worship leader decides who is.'
-		),
-		button('See that day', hub(i.origin, i.path), { arrow: true }),
-		thanks(THANKS.ask)
-	];
-}
-
-/** A worship leader's alert: what happened, first names only, and the place to settle it. */
-export function bandAlertBlocks(i: { origin: string; line: string; path: string }): MailBlock[] {
-	return [
-		para(i.line),
+		...(i.rows?.length ? [details(i.rows)] : []),
 		button('Open the band desk', hub(i.origin, i.path), { arrow: true }),
 		thanks(THANKS.leaders)
 	];

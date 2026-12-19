@@ -9,6 +9,7 @@
 // - Nobody is emailed. The leaders see a "Needs you" row (`backForQueue`).
 // - The decline is kept and stamped `returned_at` (migration 0132): nothing is deleted.
 // - It is also "I'll be there" for those jobs (D1 only).
+import { backWords } from '#lib/cant-words.js';
 import { jobName } from '#lib/catalog.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import { JOBS, dayDate, jobWords, longDate } from '#lib/team.js';
@@ -16,6 +17,7 @@ import { bySlotOn, isSlotKey } from '#lib/slots.js';
 import { storeConfirmation, heldSlots } from './confirmations.js';
 import { audit, getMeta, getService, listPeople } from './db.js';
 import { coordinatorNames } from './newcomer.js';
+import { withdrawSuggested } from './requests.js';
 import { callAction } from './sheet.js';
 import { refusalWords, setAway, type Deps, type Outcome } from './team-actions.js';
 
@@ -131,6 +133,9 @@ export async function backAfterAll(
 		.bind(rota, id, now)
 		.run();
 
+	// Whoever they suggested is not needed now: an open ask closes, and its link says so.
+	const asked = await withdrawSuggested(d.db, rota, id, filled, now);
+
 	// Coming back is also "I'll be there" for it. The mirror may not show the job until the next
 	// sync, so the slots are put together by hand.
 	const held = heldSlots(s, rota).split(',').filter(Boolean);
@@ -143,7 +148,7 @@ export async function backAfterAll(
 	const jobs = jobWords(filled.toSorted(bySlotOn(s.date)).map((k) => JOBS[k]));
 	return {
 		ok: true,
-		message: `You're back on ${jobs} on ${longDate(s.date)}. The leaders can see it in the hub. Nobody is emailed.`
+		message: `You're back on ${jobs} on ${longDate(s.date)}. The leaders can see it in the hub. ${backWords(asked) || 'Nobody is emailed.'}`
 	};
 }
 

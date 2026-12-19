@@ -166,7 +166,9 @@ async function step(db: D1Database, c: Row, now: Date): Promise<StepResult> {
 	const { results: before } = await db
 		.prepare(
 			`SELECT asked FROM slot_requests WHERE service_id = ? AND slot = ?
-			 AND status IN ('no', 'expired', 'failed')`
+			 AND (status IN ('no', 'expired', 'failed')
+			   -- Somebody a teammate suggested has had their one message (suggested-asks.ts).
+			   OR (suggested_by IS NOT NULL AND outcome <> 'Not asked'))`
 		)
 		.bind(c.service_id, slot)
 		.all<{ asked: string }>();

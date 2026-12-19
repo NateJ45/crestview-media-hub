@@ -3,7 +3,7 @@
 	// opens that date's page. A job handed back sits in its own short list under it ("You said you
 	// can't"), with a quiet "I can make it" while it is still open (the existing `backAfterAll`, asked
 	// first). Nothing waiting for an answer is here: it has its own cards above.
-	import { postAction } from '#lib/forms/enhance.js';
+	import { postSaid } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { ConfirmSheet } from '#lib/components/ui/index.js';
 	import { musicAt, shootsAt, type ComingRow, type HomeShoot } from '#lib/home/my-home.js';
@@ -46,9 +46,9 @@
 		if (!r?.back) return;
 		backBusy = true;
 		try {
-			await postAction('/my?/backAfterAll', { id: r.back });
+			const said = await postSaid('/my?/backAfterAll', { id: r.back });
 			toast.show({
-				message: `You're back on for ${dayDate(r.date)}. The leaders can see it. Nobody is emailed.`,
+				message: said.message || `You're back on for ${dayDate(r.date)}. The leaders can see it.`,
 				tone: 'ok'
 			});
 		} catch (e) {
