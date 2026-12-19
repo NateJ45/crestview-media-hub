@@ -113,7 +113,7 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 		mayMake: !locals.actor && reachesAll(locals.roles, 'services.edit'),
 		// Streamed: the volunteer's view never waits on either, and each is null for everyone who
 		// may not use it, so nothing of the Schedule or the band reaches them.
-		desk: desk ? scheduleDesk(env.DB, locals.roles, today, desk) : null,
+		desk: desk ? scheduleDesk(env.DB, locals.roles, today, desk, personKey(locals)) : null,
 		band: can(locals.roles, 'band.read') && bandOn(settings) ? bandWeeks(locals, today) : null
 	};
 }

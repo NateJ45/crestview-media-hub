@@ -6,6 +6,11 @@
 import { fail, type RequestEvent } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
+import { awayWhy, readsRotaReasons } from '#lib/server/away-reasons.js';
+import { recording } from '#lib/server/recorded-answers.js';
+import type { RecordInfo } from '#lib/recorded.js';
+import { isSlotKey, slotTeam } from '#lib/slots.js';
+import { jobsOf } from '#lib/team.js';
 import type { AnyRole, LeaderTeam } from '#lib/capabilities.js';
 import { byDesk } from '#lib/team-pick.js';
 import { ADMIN_WEEKS, scheduleData } from '#lib/server/admin-data.js';
@@ -23,7 +28,9 @@ export async function scheduleDesk(
 	db: D1Database,
 	roles: readonly AnyRole[],
 	today: string,
-	desk: LeaderTeam = 'av'
+	desk: LeaderTeam = 'av',
+	/** Who is looking (`personKey`): their own place is never one to record. */
+	viewer = ''
 ) {
 	// Under-18 supervision prompts stay on the AV desk until the Creative rota moves (step 5).
 	const minors = desk === 'av' && can(roles, 'minors.read');
@@ -40,12 +47,45 @@ export async function scheduleDesk(
 				Object.fromEntries(list.map((g) => [`${g.id}:${g.slot}`, g]))
 			)
 		: schedule.gaps;
+	// The reasons beside the days away, for this desk's leaders only. Kept out of `scheduleData`, which
+	// other pages read too.
+	const why = await awayWhy(
+		db,
+		readsRotaReasons(roles),
+		[...schedule.earlier, ...schedule.services],
+		today
+	);
+	// Whose answer may be written down, by `<row id>:<slot>`: who is on it, or who said no to it.
+	const canEdit = can(roles, 'rota.edit', desk);
+	const records: Record<string, { person: string; record: RecordInfo }> = {};
+	if (canEdit) {
+		const rows = schedule.services;
+		const rec = await recording(
+			db,
+			rows.map((r) => r.id),
+			viewer
+		);
+		for (const r of rows)
+			for (const [slot, st] of Object.entries(schedule.states[r.id] ?? {})) {
+				if (!isSlotKey(slot) || slotTeam(slot) !== desk || !st) continue;
+				const on = st.status !== 'cant';
+				const { record } = rec(
+					r.id,
+					slot,
+					st.who,
+					on ? jobsOf(r, st.who).map((j) => slotTeam(j.slot)) : [desk]
+				);
+				if (record) records[`${r.id}:${slot}`] = { person: st.who, record };
+			}
+	}
 	return {
 		...schedule,
+		records,
+		awayWhy: why,
 		gaps,
 		supervision,
 		inTurn,
-		canEdit: can(roles, 'rota.edit', desk)
+		canEdit
 	};
 }
 export type ScheduleDeskData = Awaited<ReturnType<typeof scheduleDesk>>;

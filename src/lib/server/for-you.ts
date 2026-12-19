@@ -431,7 +431,8 @@ const covered: ForYouSource = {
 		const { results } = await db
 			.prepare(
 				`SELECT id, service_id, slot FROM declines
-				 WHERE person = ? AND substr(service_id, 1, 10) >= ? ORDER BY at DESC LIMIT 20`
+				 WHERE person = ? AND recorded_by IS NULL AND substr(service_id, 1, 10) >= ?
+				 ORDER BY at DESC LIMIT 20`
 			)
 			.bind(v.rota, v.today)
 			.all<{ id: string; service_id: string; slot: string }>();

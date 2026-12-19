@@ -26,7 +26,7 @@ export const DEFAULT_PRIVACY: PrivacyWords = {
 
 ## What the hub keeps
 
-- The rota. The rota lives in a church spreadsheet, and the hub keeps a copy so you can see your Sundays: names, the jobs people do, which services suit them, their training and the dates they are away. Each new copy replaces the last. If you say why you are away, only you see the reason.
+- The rota. The rota lives in a church spreadsheet, and the hub keeps a copy so you can see your Sundays: names, the jobs people do, which services suit them, their training and the dates they are away. Each new copy replaces the last. If you say why you are away, the leaders who see your days away can read the reason, and the page says so before you type. A reason you gave before December 19, 2026 stays yours alone, and so does one for anybody under 18. If you say why you can't play or sing on a date, only the worship leaders can read that.
 - Your email and your sign-in. You sign in with your email and a code we send you. The hub remembers that you are signed in, along with the browser you used and its network address, which helps us spot anything odd.
 - What you do in the hub: saying you will be there, ticking a checklist, lessons and quizzes, faults you report, and a profile if you fill one in. Your phone number and email show to the rest of the team only if you switch that on.
 - Pictures of the team, used only once the person in them has agreed, and for anyone under 18, once a parent or guardian has agreed too. Location details are taken out of every picture when it is added.

@@ -29,6 +29,7 @@ import { myUpcomingEvents } from '#lib/server/events.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { bandWho } from '#lib/server/band-route.js';
+import { cantSaid, coverAsksOn, pickedCover } from '#lib/server/worship-cover.js';
 import { worshipSignups } from '#lib/server/bring-in.js';
 import { loadWorshipSunday } from '#lib/server/worship-view.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
@@ -234,14 +235,30 @@ export const actions: Actions = {
 		requireCan(locals, 'worship.enter', url);
 		const f = await request.formData();
 		const a = String(f.get('answer') ?? '');
+		const date = String(f.get('date') ?? '');
+		const picked =
+			a === 'no'
+				? await pickedCover(
+						env.DB,
+						personKey(locals),
+						{ kind: 'choir', date },
+						String(f.get('suggest') ?? '')
+					)
+				: null;
 		const ok = await setChoirSunday(env.DB, {
 			person: personKey(locals),
-			date: String(f.get('date') ?? ''),
-			answer: a === 'yes' || a === 'no' ? a : null
+			date,
+			answer: a === 'yes' || a === 'no' ? a : null,
+			reason: String(f.get('reason') ?? ''),
+			suggested: picked && picked !== 'gone' ? picked.person : undefined
 		});
 		if (!ok) return fail(409, { message: 'You are not on the choir list.' });
 		return {
-			message: a === 'yes' ? 'Thanks, see you there.' : a === 'no' ? 'Noted.' : 'Taken back.'
+			message: cantSaid(
+				a === 'yes' ? 'Thanks, see you there.' : a === 'no' ? 'Noted.' : 'Taken back.',
+				picked,
+				!!picked && (await coverAsksOn(env.DB, 'choir'))
+			)
 		};
 	}
 } satisfies Actions;

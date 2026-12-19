@@ -226,12 +226,13 @@ async function coverAsks(run: Run, secret: string): Promise<number> {
 	return sent;
 }
 
+/** Only for a "can't" the person pressed themselves: one a leader wrote down messages nobody but leaders. */
 async function covered(run: Run): Promise<number> {
 	const { db, now } = run;
 	const { results } = await db
 		.prepare(
 			`SELECT id, service_id, slot, person FROM declines
-			 WHERE returned_at IS NULL AND at >= ? ORDER BY at`
+			 WHERE returned_at IS NULL AND recorded_by IS NULL AND at >= ? ORDER BY at`
 		)
 		.bind(ago(now, 14 * 24 * 60))
 		.all<{ id: string; service_id: string; slot: string; person: string }>();

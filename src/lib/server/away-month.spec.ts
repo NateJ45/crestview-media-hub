@@ -102,7 +102,7 @@ describe('saving', () => {
 			['range', '2026-12-14', '2026-12-16']
 		]);
 		expect(awayIn('2026-12-13')).not.toContain('Pat');
-		expect([...(await ownReasons(db, 'Pat')).values()]).toEqual([
+		expect([...(await ownReasons(db, 'Pat')).values()].map((r) => r.words)).toEqual([
 			'Visiting family',
 			'Visiting family'
 		]);
@@ -163,7 +163,7 @@ describe('saving', () => {
 	});
 });
 
-describe('the reason is theirs alone', () => {
+describe("a reason sent without the new page's mark is theirs alone", () => {
 	const WHY = 'Placeholder reason';
 	it('is on their own list, and in nothing that reads away dates for others', async () => {
 		await save('Pat', { add: ['2026-12-13'], reason: WHY });
@@ -190,5 +190,8 @@ describe('the reason is theirs alone', () => {
 		expect(i.add).toEqual(['2026-12-13']);
 		expect(i.reason).toHaveLength(80);
 		expect(i.reason.startsWith('a b x')).toBe(true);
+		expect(i.leadersSee).toBe(false);
+		f.set('seen', 'leaders');
+		expect(awayDaysInput(f).leadersSee).toBe(true);
 	});
 });

@@ -92,6 +92,8 @@ const READERS: Record<SampleKind, Reader[]> = {
 	'band-friday': [BAND],
 	'band-welcome': [BAND],
 	'band-monthly': [BAND],
+	'band-cover': [BAND],
+	'choir-cover': [BAND],
 	'choir-welcome': [BAND],
 	'choir-week': [BAND],
 	'choir-monthly': [BAND],

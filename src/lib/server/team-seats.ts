@@ -26,6 +26,9 @@ import { confirmationsFor } from './confirmations.js';
 import { addDays, listPeople, servicesInRange, withTeamSeats } from './db.js';
 import { requireCan } from './guards.js';
 import { personKey } from './person-key.js';
+import { recording } from './recorded-answers.js';
+import { declinesFor } from './requests.js';
+import type { RecordInfo } from '#lib/recorded.js';
 import { partId, saidYes, seatTeams } from './team-part.js';
 
 export interface SeatRow {
@@ -39,6 +42,10 @@ export interface SeatRow {
 	/** They have something else that day, and have not handed the place back. */
 	busy: boolean;
 	options: { value: string; label: string }[];
+	/** Who said they can't, while the place is open ('' nobody). */
+	saidNo: string;
+	/** Writing down the answer of who is on it, or who said no (recorded-answers.ts). */
+	record?: RecordInfo;
 }
 export interface SeatDay {
 	id: string;
@@ -71,7 +78,13 @@ const allMarks = (db: D1Database) =>
 const marksOf = (marks: readonly Mark[], job: string): Map<string, string> =>
 	new Map(marks.filter((m) => m.job === job).map((m) => [m.name.trim(), m.value]));
 
-export async function teamSeatDays(db: D1Database, team: TeamId, today: string) {
+export async function teamSeatDays(
+	db: D1Database,
+	team: TeamId,
+	today: string,
+	/** Who is looking (`personKey`): their own place is never one to record. */
+	viewer = ''
+) {
 	const jobs = catalog().jobs.filter((j) => j.team === team && !j.retired);
 	const [rows, people, members, marks] = await Promise.all([
 		servicesInRange(db, today, addDays(today, ADMIN_WEEKS * 7 - 1)).then((r) =>
@@ -81,10 +94,12 @@ export async function teamSeatDays(db: D1Database, team: TeamId, today: string) 
 		addedTeamPeople(db, [team]),
 		allMarks(db)
 	]);
-	const confirms = await confirmationsFor(
-		db,
-		rows.map((r) => partId(r.id))
-	);
+	const ids = rows.map((r) => r.id);
+	const [confirms, declines, rec] = await Promise.all([
+		confirmationsFor(db, ids.map(partId)),
+		declinesFor(db, ids),
+		recording(db, ids, viewer)
+	]);
 	const pools = jobs.map((j) => {
 		return [j.key, seatPool(people, members[team], marksOf(marks, j.key), today)] as const;
 	});
@@ -93,8 +108,11 @@ export async function teamSeatDays(db: D1Database, team: TeamId, today: string) 
 		const seats = teamSeats(r, team, r.date).map((slot): SeatRow => {
 			const s = parseSlot(slot)!;
 			const person = personIn(r, slot) ?? '';
+			const saidNo = person ? '' : (declines.get(`${r.id}:${slot}`)?.person ?? '');
 			return {
 				slot,
+				saidNo,
+				record: rec(r.id, slot, person || saidNo, [team]).record,
 				job: SLOT_INFO[slot].job,
 				when: s.part === 'day' ? 'All day' : serviceName(serviceIdOf(s.part)),
 				person,

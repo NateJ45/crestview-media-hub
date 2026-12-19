@@ -123,6 +123,13 @@ export async function backAfterAll(
 	}
 	await audit(d.db, rota, 'backAfterAll', { id, slots: filled, ok: filled.length > 0 });
 	if (!filled.length) return { ok: false, message: refusal || 'Nothing was changed.' };
+	// They have answered for themselves now: the leaders hear they are back, whoever wrote the no down.
+	await d.db
+		.prepare(
+			`UPDATE declines SET recorded_by = NULL WHERE person = ?1 AND service_id = ?2 AND returned_at = ?3`
+		)
+		.bind(rota, id, now)
+		.run();
 
 	// Coming back is also "I'll be there" for it. The mirror may not show the job until the next
 	// sync, so the slots are put together by hand.
@@ -162,7 +169,8 @@ export async function backForQueue(
 	const { results } = await db
 		.prepare(
 			`SELECT d.person, d.slot, s.date FROM declines d JOIN services s ON s.id = d.service_id
-			 WHERE d.returned_at IS NOT NULL AND d.returned_at >= ? AND s.date >= ?
+			 WHERE d.returned_at IS NOT NULL AND d.recorded_by IS NULL AND d.returned_at >= ?
+			   AND s.date >= ?
 			 ORDER BY s.date, d.returned_at`
 		)
 		.bind(since, today)

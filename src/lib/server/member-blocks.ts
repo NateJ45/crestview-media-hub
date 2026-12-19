@@ -649,6 +649,28 @@ export function choirMonthlyBlocks(i: {
 	];
 }
 
+/**
+ * Asking the person someone suggested for a band seat or a choir Sunday. Never who cannot make it or
+ * why, and never that they are on: a worship leader decides.
+ */
+export function bandCoverBlocks(i: {
+	origin: string;
+	line: string;
+	path: string;
+	choir?: boolean;
+}): MailBlock[] {
+	return [
+		para(i.line),
+		para(
+			i.choir
+				? 'If you can sing, say so in the hub or reply to this email. If you cannot, there is nothing to do.'
+				: 'If you can, reply to this email and the worship leaders will see it. If you cannot, there is nothing to do. You are not on the rota for it: a worship leader decides who is.'
+		),
+		button('See that day', hub(i.origin, i.path), { arrow: true }),
+		thanks(THANKS.ask)
+	];
+}
+
 /** A worship leader's alert: what happened, first names only, and the place to settle it. */
 export function bandAlertBlocks(i: { origin: string; line: string; path: string }): MailBlock[] {
 	return [

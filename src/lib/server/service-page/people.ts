@@ -27,6 +27,7 @@ import {
 	type YouChip
 } from '#lib/service-page.js';
 import { everySeat, parseSlot, personIn, servicesOn, slotTeam } from '#lib/slots.js';
+import { awayWhy, readsRotaReasons, type AwayWhy } from '../away-reasons.js';
 import { partId, saidYes } from '../team-part.js';
 import { JOBS, serviceTime, withAmPm, type ServiceName } from '#lib/team.js';
 import { isDesk } from '#lib/team-pick.js';
@@ -77,6 +78,8 @@ export interface PeopleInput {
 	showStandby: boolean;
 	/** Away names: `rota.read`. */
 	showAway: boolean;
+	/** The reasons this viewer may read, by row id and person (away-reasons.ts). */
+	why?: AwayWhy;
 }
 
 /** AV side: someone who holds the booth's or the rota's roles, never worship-only or Creative-only. */
@@ -301,13 +304,17 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 	const first = (pick: (r: Service) => string) =>
 		[...new Set(i.rows.map(pick).filter(Boolean).map(nameOf))].join(', ');
 	const away = [...new Set(i.rows.flatMap((r) => r.away))];
+	const why = Object.assign({}, ...Object.values(i.why ?? {})) as Record<string, string>;
 	return {
 		people: {
 			services,
 			events,
 			standby: i.showStandby ? first((r) => r.standby) : '',
 			learning: i.showStandby ? first((r) => r.learning) : '',
-			away: i.showAway ? { count: away.length, names: away.map(nameOf) } : null
+			away: i.showAway ? { count: away.length, names: away.map(nameOf) } : null,
+			...(i.showAway && Object.keys(why).length
+				? { awayWhy: Object.fromEntries(Object.entries(why).map(([p, w]) => [nameOf(p), w])) }
+				: {})
 		},
 		you
 	};
@@ -378,7 +385,9 @@ export async function loadPeople(
 		teams.length ? listEvents(db, { teams, from: day.date }) : []
 	]);
 	const dayEvents = events.filter((e) => e.date.slice(0, 10) === day.date && onTeams(e, teams));
-	const [states, guests] = await Promise.all([
+	const [why, states, guests] = await Promise.all([
+		// Never on a view of somebody else's hub: the reasons are for the leader signed in.
+		awayWhy(db, !viewer.acting && readsRotaReasons(roles), rows, day.today),
 		band ? bandSeatStates(db, bandServices) : {},
 		guestNames(db, [
 			...bandServices.flatMap((s) => s.seats.map((x) => x.person)),
@@ -399,6 +408,7 @@ export async function loadPeople(
 				}
 			: null,
 		events: dayEvents,
+		why,
 		guests,
 		viewer,
 		showStandby: can(roles, 'live.follow') && hasAvSide(roles),

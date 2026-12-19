@@ -16,11 +16,16 @@
 	} from '#lib/components/ui/index.js';
 	import { menuAction } from '#lib/forms/enhance.js';
 	import { fmtDay } from '#lib/admin-format.js';
+	import AnswerRow from '#lib/components/worship/AnswerRow.svelte';
 	import AdminHeader from '../../../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	let adding = $state(false);
+	// One Sunday's answers, person by person: opened from its card.
+	let answersFor = $state('');
+	let answersOpen = $state(false);
+	const sunday = $derived(data.sundays.find((s) => s.date === answersFor));
 </script>
 
 <AdminHeader>
@@ -78,10 +83,47 @@
 				<p>Can sing: {s.yes.length ? s.yes.join(', ') : 'no one yet'}</p>
 				<p>Can't: {s.no.length ? s.no.join(', ') : 'no one'}</p>
 				<p class="adm-meta">{s.waiting} not answered</p>
+				<Button
+					variant="quiet"
+					size="sm"
+					type="button"
+					onclick={() => {
+						answersFor = s.date;
+						answersOpen = true;
+					}}
+				>
+					Answers<span class="visually-hidden">, {fmtDay(s.date)}</span>
+				</Button>
 			</Card>
 		{/each}
 	</AutoGrid>
 {/if}
+
+<Sheet
+	bind:open={answersOpen}
+	title={sunday ? `Answers for ${fmtDay(sunday.date)}` : 'Answers'}
+	width="narrow"
+>
+	{#if sunday}
+		<ul class="ui-list">
+			{#each sunday.people as p (p.key)}
+				<AnswerRow
+					name={p.label}
+					answer={p.answer}
+					kind="choir"
+					fields={{ date: sunday.date, person: p.key }}
+					info={{
+						told: '',
+						by: p.recordedBy,
+						reason: p.reason,
+						suggested: p.suggested,
+						own: p.own
+					}}
+				/>
+			{/each}
+		</ul>
+	{/if}
+</Sheet>
 
 <Sheet bind:open={adding} title="Add someone to the choir" width="narrow">
 	<form

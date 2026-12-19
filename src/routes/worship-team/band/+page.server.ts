@@ -24,6 +24,7 @@ import {
 	withdrawBandSwap
 } from '#lib/server/band-member.js';
 import { bandBy, requireBand, bandWho } from '#lib/server/band-route.js';
+import { cantSaid, coverAsksOn, pickedCover } from '#lib/server/worship-cover.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const WEEKS = 8;
@@ -94,12 +95,29 @@ export const actions: Actions = {
 		const key = text(f, 'serviceKey');
 		if (!parseServiceKey(key)) return fail(400, { message: 'That service is not there.' });
 		const on = text(f, 'on') !== 'no';
-		const r = await setBandDecline(env.DB, { rota: bandWho(locals), serviceKey: key, on });
+		const picked = on
+			? await pickedCover(
+					env.DB,
+					bandWho(locals),
+					{ kind: 'band', serviceKey: key },
+					text(f, 'suggest')
+				)
+			: null;
+		const r = await setBandDecline(env.DB, {
+			rota: bandWho(locals),
+			serviceKey: key,
+			on,
+			reason: text(f, 'reason'),
+			suggested: picked && picked !== 'gone' ? picked.person : undefined
+		});
 		if (!r.ok) return fail(409, { message: GONE });
+		if (!on) return { message: 'Good, you are back on.' };
 		return {
-			message: on
-				? 'Thanks for telling us. The worship leader will find cover.'
-				: 'Good, you are back on.'
+			message: cantSaid(
+				'Thanks for telling us. The worship leaders will find cover.',
+				picked,
+				!!picked && (await coverAsksOn(env.DB, 'band'))
+			)
 		};
 	},
 	offer: async ({ request, locals, url }) => {

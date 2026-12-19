@@ -7,10 +7,17 @@
 	// Sunday's panel, as before.
 	import { Card, EmptyState, StatusChip, Table } from '#lib/components/ui/index.js';
 	import { fmtDay } from '#lib/admin-format.js';
-	import { awayMonth } from '#lib/whos-away.js';
+	import { awayMonth, withReasons } from '#lib/whos-away.js';
 
-	let { services }: { services: { date: string; away: readonly string[] }[] } = $props();
-	const m = $derived(awayMonth(services));
+	let {
+		services,
+		why = {}
+	}: {
+		services: { id: string; date: string; away: readonly string[] }[];
+		/** The reasons leaders may read, by row id and name. */
+		why?: Record<string, Record<string, string>>;
+	} = $props();
+	const m = $derived(awayMonth(services, why));
 </script>
 
 {#if m.people.length === 0}
@@ -41,6 +48,7 @@
 							<td>
 								{#if d.away.includes(p)}
 									<StatusChip state="state-off" label="Away" />
+									{#if d.why?.[p]}<span class="n">{d.why[p]}</span>{/if}
 								{:else}
 									<span class="visually-hidden">Here</span>
 								{/if}
@@ -55,7 +63,7 @@
 		{#each m.days as d (d.date)}
 			<li>
 				<strong>{fmtDay(d.date)}</strong>
-				<span>{d.away.length ? d.away.join(', ') : 'Nobody away'}</span>
+				<span>{d.away.length ? withReasons(d.away, d.why) : 'Nobody away'}</span>
 			</li>
 		{/each}
 	</ul>

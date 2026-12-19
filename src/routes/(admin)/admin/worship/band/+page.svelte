@@ -26,9 +26,11 @@
 	} from '#lib/band.js';
 	import { covers } from '#lib/away-dates.js';
 	import { draftBand } from '#lib/band-draft.js';
+	import { withReasons } from '#lib/whos-away.js';
 	import RowSelect from '#lib/components/admin/RowSelect.svelte';
 	import Switch from '#lib/components/ui/Switch.svelte';
 	import { saveDetails, setNeeded, setSeat } from '#lib/band-client.js';
+	import AnswerRow from '#lib/components/worship/AnswerRow.svelte';
 	import AdminHeader from '../../AdminHeader.svelte';
 	import { fmtDay } from '../../format.js';
 	import type { PageProps } from './$types';
@@ -72,7 +74,9 @@
 		...new Set(
 			data.members
 				.filter((m) => awayOf(m.rota).some((a) => covers(a, date)))
-				.map((m) => nameOf(m.rota))
+				.map((m) =>
+					withReasons([nameOf(m.rota)], { [nameOf(m.rota)]: data.awayWhy?.[date]?.[m.rota] ?? '' })
+				)
 		)
 	];
 
@@ -226,6 +230,11 @@
 			{#if seat.state}
 				<!-- The person's answer, in the lamp words (semantics.ts): Confirmed, Not yet, Can't make it. -->
 				<StatusChip state="state-{seat.state}" />
+			{/if}
+			{#if seat.record?.reason || seat.record?.suggested}
+				<Button variant="quiet" size="sm" type="button" onclick={() => openDetail(s)}>
+					See why<span class="visually-hidden">, {nameOf(seat.person)}, {fmtDay(s.date)}</span>
+				</Button>
 			{/if}
 			{#each ws.filter((w) => w.kind !== 'position') as w (w.kind)}
 				<StatusChip state="state-check" label={w.word} />
@@ -509,11 +518,32 @@
 <Sheet
 	bind:open={detailOpen}
 	title={detail ? `${label(detail)}, ${fmtDay(detail.date)}` : 'Service'}
-	subtitle="Call time, rehearsal and notes"
+	subtitle="Answers, call time, rehearsal and notes"
 >
 	{#if detail}
 		{@const d = detail}
+		{@const answers = d.seats.filter((x) => x.person && x.record)}
 		<div class="stack">
+			{#if answers.length}
+				<ul class="ui-list" aria-label="Answers">
+					{#each answers as x (x.slotId)}
+						<AnswerRow
+							name={nameOf(x.person)}
+							place={seatWords(x.positionId, x.seat)}
+							answer={x.state === 'cant' ? 'no' : x.state === 'confirmed' ? 'yes' : ''}
+							kind="band"
+							fields={{
+								serviceKey: d.key,
+								positionId: x.positionId,
+								seat: String(x.seat),
+								person: x.person
+							}}
+							info={x.record!}
+							path="/my/schedule/{d.date}"
+						/>
+					{/each}
+				</ul>
+			{/if}
 			{#key d.version}
 				<Switch
 					box

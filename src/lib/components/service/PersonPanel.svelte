@@ -1,17 +1,21 @@
 <script lang="ts">
 	// One person on one place, for a leader of that team, in the service page's panel: their answer,
 	// when they were last asked, what else they are down for that day, and the two things a leader
-	// does about it (change who it is, or take them off with an Undo). Their answer is shown, never
-	// set: only the person answers for themselves.
+	// does about it (change who it is, or take them off with an Undo). Their answer is theirs; a leader
+	// may write down one they were told (`RecordAnswer`), which always says who recorded it. Also for
+	// somebody who said they can't, with the reason and the name they gave the worship leaders.
 	import { Button, StatusChip } from '#lib/components/ui/index.js';
 	import type { LeadSeat } from '#lib/service-lead.js';
 	import type { SeatMark } from '#lib/service-page.js';
+	import { isDesk } from '#lib/team-pick.js';
+	import RecordAnswer from './RecordAnswer.svelte';
 	import { putInSeat } from './seat-write.js';
 
 	let {
 		seat,
 		name,
 		mark,
+		cant = false,
 		askedAt = null,
 		also = [],
 		profile = '',
@@ -22,6 +26,8 @@
 		/** The first name the page shows. */
 		name: string;
 		mark: SeatMark;
+		/** They said they can't: the place is open, or still theirs on the band. */
+		cant?: boolean;
 		/** When the team was asked today, while this person has not answered. */
 		askedAt?: string | null;
 		/** Their other places that day: "Sound, Traditional, 11:00 am". */
@@ -32,6 +38,18 @@
 		ondone: () => void;
 	} = $props();
 
+	const answer = $derived(cant ? 'no' : mark === 'yes' ? 'yes' : '');
+	const record = $derived(seat.record);
+	const recordFields = $derived<Record<string, string>>(
+		seat.band
+			? {
+					serviceKey: seat.band.serviceKey,
+					positionId: seat.band.positionId,
+					seat: String(seat.band.seat),
+					person: seat.answers ?? ''
+				}
+			: { id: seat.rowId, slot: seat.slot ?? '', person: seat.answers ?? '' }
+	);
 	let busy = $state(false);
 	let problem = $state('');
 	async function takeOff() {
@@ -49,13 +67,35 @@
 		<dt>Answer</dt>
 		<dd>
 			<StatusChip
-				state={mark === 'yes' ? 'state-confirmed' : 'state-not-yet'}
-				label={mark === 'yes' ? 'Said yes' : 'Not answered yet'}
+				state={cant ? 'state-cant' : mark === 'yes' ? 'state-confirmed' : 'state-not-yet'}
+				label={cant ? "Can't make it" : mark === 'yes' ? 'Said yes' : 'Not answered yet'}
 				variant="text"
 			/>
-			{#if askedAt && mark !== 'yes'}<span class="sub">Asked today at {askedAt}</span>{/if}
+			{#if askedAt && !answer}<span class="sub">Asked today at {askedAt}</span>{/if}
+			{#if seat.answers && record}
+				<RecordAnswer
+					{name}
+					{answer}
+					kind={seat.band ? 'band' : isDesk(seat.team) ? 'rota' : 'own'}
+					fields={recordFields}
+					info={record}
+					{ondone}
+				/>
+			{/if}
 		</dd>
 	</div>
+	{#if cant && record?.reason}
+		<div>
+			<dt>Reason, for the worship leaders only</dt>
+			<dd>{record.reason}</dd>
+		</div>
+	{/if}
+	{#if cant && record?.suggested}
+		<div>
+			<dt>They suggested</dt>
+			<dd>{record.suggested}</dd>
+		</div>
+	{/if}
 	<div>
 		<dt>Also that day</dt>
 		<dd>
@@ -65,8 +105,12 @@
 </dl>
 {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 <div class="acts">
-	<Button variant="secondary" size="sm" onclick={onchange}>Change who it is</Button>
-	<Button variant="danger" size="sm" {busy} onclick={takeOff}>Take off</Button>
+	<Button variant="secondary" size="sm" onclick={onchange}>
+		{seat.person ? 'Change who it is' : 'Fill this place'}
+	</Button>
+	{#if seat.person}
+		<Button variant="danger" size="sm" {busy} onclick={takeOff}>Take off</Button>
+	{/if}
 	{#if profile}<a href={profile}>{name} in People</a>{/if}
 </div>
 

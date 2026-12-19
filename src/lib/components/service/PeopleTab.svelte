@@ -47,6 +47,7 @@
 	} from '#lib/service-lead.js';
 	import { currentTeamNames, teamNameIn } from '#lib/team-names.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import { withReasons } from '#lib/whos-away.js';
 	import AddJob from './AddJob.svelte';
 	import LeadSuggest from './LeadSuggest.svelte';
 	import PersonPanel from './PersonPanel.svelte';
@@ -157,6 +158,7 @@
 		pick(b, g.job, free.length ? free : open.slice(0, 1));
 	}
 
+	const first = (n: string) => n.trim().split(/\s+/)[0] ?? '';
 	let person = $state<{ b: ServiceBlock; c: TeamCard; s: PersonSeat } | null>(null);
 	const personSeat = $derived(person && seatOf(person.b, person.s));
 	const also = $derived.by(() => {
@@ -175,7 +177,8 @@
 	});
 	function openPerson(b: ServiceBlock, c: TeamCard, s: PersonSeat) {
 		person = { b, c, s };
-		show({ title: s.name, subtitle: `${s.job}, ${where(b)}`, body: personBody });
+		const said = s.mark === 'open' ? seatOf(b, s)?.saidNo : '';
+		show({ title: said || s.name, subtitle: `${s.job}, ${where(b)}`, body: personBody });
 	}
 
 	let sug = $state<{ b: ServiceBlock; c: TeamCard; team: PageTeam } | null>(null);
@@ -350,11 +353,12 @@
 		{@const p = person}
 		<PersonPanel
 			seat={personSeat}
-			name={p.s.name}
+			name={first(personSeat.saidNo) || p.s.name}
 			mark={p.s.mark}
+			cant={!!personSeat.saidNo}
 			askedAt={cardOf(p.b, p.c)?.nudgedAt}
 			{also}
-			profile={profiles && !personSeat.band
+			profile={profiles && !personSeat.band && personSeat.person
 				? `/my/team/people?who=${encodeURIComponent(personSeat.person)}`
 				: ''}
 			onchange={() => personSeat && pick(p.b, p.s.job, [personSeat], p.s.name)}
@@ -517,11 +521,17 @@
 												</li>
 											{/each}
 											{#each openLead.filter((s) => s.saidNo) as s (s.key)}
+												{@const at = g.open.find((x) => seatOf(b, x)?.key === s.key)}
 												<li>
-													<span class="row no">
+													<button
+														type="button"
+														class="row no"
+														aria-haspopup="dialog"
+														onclick={() => at && openPerson(b, c, at)}
+													>
 														<span class="who">{s.saidNo}</span>
 														<StatusChip state="state-cant" label="Can't" variant="text" />
-													</span>
+													</button>
 												</li>
 											{/each}
 										</ul>
@@ -560,7 +570,7 @@
 			{#if people.standby}<li>Standby: {people.standby}</li>{/if}
 			{#if people.learning}<li>Learning: {people.learning}</li>{/if}
 			{#if people.away && people.away.count}
-				<li>Away: {people.away.names.join(', ')}</li>
+				<li>Away: {withReasons(people.away.names, people.awayWhy)}</li>
 			{/if}
 		</ul>
 	{/if}

@@ -78,6 +78,14 @@ export interface AwayItem {
 	reason: string;
 	/** Saved, but not on the rota yet. */
 	waiting: boolean;
+	/** The leaders may read the reason. Absent or false: it is theirs alone. */
+	leadersSee?: boolean;
+}
+
+/** A person's own reason for days away, and whether they were told their leaders see it. */
+export interface OwnReason {
+	words: string;
+	leaders: boolean;
 }
 
 const short = (iso: string, weekday = false) =>
@@ -93,16 +101,19 @@ export const spanWords = (s: Span): string =>
 
 /**
  * The person's own days away as a short list, soonest first. Days and stretches that touch and carry
- * the same reason read as one; a "1st Sunday" pattern keeps its own line.
+ * the same reason (seen by the same people) read as one; a "1st Sunday" pattern keeps its own line.
  */
 export function awayItems(
 	rows: readonly AwayRow[],
-	reasons: ReadonlyMap<number, string>,
+	reasons: ReadonlyMap<number, OwnReason>,
 	today: string,
 	/** Days only the rota's own record marks: they can be taken back like the rest. */
 	rotaOnly: readonly string[] = []
 ): AwayItem[] {
-	type Part = Span & { week: number | null; reason: string; waiting: boolean; days: string[] };
+	type Part = Span &
+		Required<Pick<AwayItem, 'reason' | 'waiting' | 'days' | 'leadersSee'>> & {
+			week: number | null;
+		};
 	const parts: Part[] = [];
 	for (const r of rows) {
 		if (isWish(r) || r.from === null || r.to === null || r.to < today) continue;
@@ -114,13 +125,22 @@ export function awayItems(
 			from: r.from,
 			to: r.to,
 			week: r.kind === 'nth' ? r.week : null,
-			reason: reasons.get(r.id) ?? '',
+			reason: reasons.get(r.id)?.words ?? '',
+			leadersSee: !!reasons.get(r.id)?.leaders,
 			waiting: r.sheet !== 'sent' && r.sheet !== 'none',
 			days
 		});
 	}
 	for (const d of new Set(rotaOnly))
-		parts.push({ from: d, to: d, week: null, reason: '', waiting: false, days: [d] });
+		parts.push({
+			from: d,
+			to: d,
+			week: null,
+			reason: '',
+			leadersSee: false,
+			waiting: false,
+			days: [d]
+		});
 	parts.sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
 	const out: Part[] = [];
 	for (const p of parts) {
@@ -129,6 +149,7 @@ export function awayItems(
 				o.week === null &&
 				p.week === null &&
 				o.reason === p.reason &&
+				o.leadersSee === p.leadersSee &&
 				o.waiting === p.waiting &&
 				p.from <= plusDays(o.to, 1)
 		);
@@ -138,11 +159,12 @@ export function awayItems(
 		} else out.push({ ...p });
 	}
 	return out.map((p) => ({
-		key: `${p.from}:${p.to}:${p.week ?? ''}:${p.reason}`,
+		key: `${p.from}:${p.to}:${p.week ?? ''}:${p.leadersSee ? 1 : ''}:${p.reason}`,
 		what: p.week ? `${WEEK_WORDS[p.week - 1]} Sundays, ${spanWords(p)}` : spanWords(p),
 		days: p.days,
 		reason: p.reason,
-		waiting: p.waiting
+		waiting: p.waiting,
+		leadersSee: p.leadersSee
 	}));
 }
 
@@ -167,4 +189,9 @@ export interface AwayMonth {
 	last: string;
 	/** The form action that saves (the person is always the one signed in). */
 	action: string;
+	/**
+	 * A reason written now will be seen by their leaders, so the page says so beside the box and sends
+	 * `seen=leaders` with it. Absent (a page kept from before) or false (under 18): theirs alone.
+	 */
+	leadersSee?: boolean;
 }

@@ -77,7 +77,13 @@
 		picks.add.has(d) ? !picks.held(d) : mark === 'away' && !picks.back.has(d);
 
 	const send = (s: AwaySave) =>
-		postAction(away!.action, { add: s.add.join(','), back: s.back.join(','), reason: s.reason });
+		postAction(away!.action, {
+			add: s.add.join(','),
+			back: s.back.join(','),
+			reason: s.reason,
+			// Only when the words beside the box said so; without it the reason is stored as theirs alone.
+			...(s.leadersSee ? { seen: 'leaders' } : {})
+		});
 
 	const within = () => !!root?.contains(document.activeElement);
 	/** The bar, and a day in the list, go once pressed: someone who was in them is put back on the month. */
@@ -125,7 +131,7 @@
 		busy = false;
 		if (was) await backTo(cursor || stop);
 	}
-	const takeBack = (i: AwayItem) => save({ add: [], back: i.days, reason: '' });
+	const takeBack = (i: AwayItem) => save({ add: [], back: i.days, reason: '', leadersSee: false });
 
 	// ---------- Keyboard ----------
 	let cursor = $state('');

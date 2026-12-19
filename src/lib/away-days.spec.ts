@@ -63,7 +63,7 @@ describe('the list', () => {
 			row({ id: 2, from: '2027-01-11', to: '2027-01-11' }),
 			row({ id: 3, from: '2027-01-12', to: '2027-01-12' })
 		];
-		const items = awayItems(rows, new Map([[3, 'Away']]), today);
+		const items = awayItems(rows, new Map([[3, { words: 'Away', leaders: false }]]), today);
 		expect(items.map((i) => [i.days.length, i.reason])).toEqual([
 			[2, ''],
 			[1, 'Away']

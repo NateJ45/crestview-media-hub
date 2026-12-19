@@ -1,5 +1,6 @@
 // The one writer of `service_history` (migration 0247): a change's before and after where no other
-// history keeps them ("be there by" times; Photo and Video). Read by service-page/history.ts, for
+// history keeps them ("be there by" times; Photo and Video;
+// an answer a leader wrote down, `field` `answer:<place>`). Read by service-page/history.ts, for
 // that team's leaders only.
 export const serviceHistoryRow = (
 	db: D1Database,

@@ -89,6 +89,8 @@ export interface YourPart {
 	seats: OwnSeat[];
 	/** The person's answer to "Can you sing?" for the date; null when they are not on the choir. */
 	choir: { answer: '' | 'yes' | 'no' } | null;
+	/** Answers of theirs a leader wrote down, by rota row, band service or 'choir': the leader's first name. */
+	recorded?: Record<string, string>;
 	here: OwnHere | null;
 	/** Null when nothing is held on the date, the day has gone, or a guardian is looking. */
 	extras: OwnExtras | null;

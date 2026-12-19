@@ -6,7 +6,8 @@
 // AV and Creative: `callAction`, through `bothDesksActions()` (`slot`, `ask`, `askInTurn`,
 // `stopInTurn`, `withdraw`, `fillNow`), always with `expected`, and `acceptPicks` for a suggestion.
 // The band: `setBandSlot` with `expected` and `version` (the hub's own tables, never `callAction`).
-// Nothing here emails anyone; a nudge is a row and a phone notice.
+// Nothing here emails anyone but a recorded "can't", which tells the leaders as the person's own
+// press does; a nudge is a row and a phone notice.
 import { env } from 'cloudflare:workers';
 import { fail, redirect, type Actions } from '@sveltejs/kit';
 import { bandNumbersOf, bandTypeOf, parseServiceKey, usualBandNeed } from '#lib/band.js';
@@ -39,6 +40,8 @@ import { personKey } from '../person-key.js';
 import { queuePush } from '../push-run.js';
 import { acceptPicks } from '../rota-draft.js';
 import { jobsToAdd } from './lead.js';
+import { can } from '#lib/capabilities.js';
+import { recordBand, recordRota, type RecordOutcome } from '../recorded-answers.js';
 import { bothDesksActions, deskDeps } from '../schedule-desk.js';
 import { clockWords, recordNudge } from '../service-nudges.js';
 import { teamSeatActions } from '../team-seats.js';
@@ -348,6 +351,45 @@ export function leadActionsWith(
 				return fail(409, { message: STALE });
 			}
 			return { message: f.has('undo') ? 'Put back as it was.' : 'Saved.' };
+		},
+
+		// "They told me": a yes or a can't the person gave this leader, or Undo of one. Everything is
+		// in recorded-answers.ts; here only the door: a leader who may change that team's people.
+		record: async ({ request, locals, url }: Event) => {
+			const f = await request.formData();
+			const answer = text(f, 'answer');
+			if (answer !== 'yes' && answer !== 'no' && answer !== 'undo')
+				return fail(400, { message: 'Pick an answer.' });
+			const by = personKey(locals);
+			const person = text(f, 'person');
+			let r: RecordOutcome;
+			if (f.has('serviceKey')) {
+				await guard(locals, url, 'band');
+				const seat = Number.parseInt(text(f, 'seat'), 10);
+				const serviceKey = text(f, 'serviceKey');
+				if (!parseServiceKey(serviceKey) || !(seat >= 1))
+					return fail(400, { message: 'That seat is not there.' });
+				r = await recordBand(
+					env.DB,
+					{ serviceKey, positionId: text(f, 'positionId'), seat, person, answer, by },
+					today()
+				);
+			} else {
+				const slot = text(f, 'slot');
+				if (!isSlotKey(slot)) return fail(400, { message: 'That place is not there.' });
+				const team = cardTeamOf(locals, seatTeamOf(slot));
+				if (!team) return fail(403, { message: OTHER_DESK });
+				const { rota } = await guard(locals, url, team);
+				const d = await depsOf(team, rota, deps);
+				if (!d) return fail(409, { message: NO_SHEET_BY });
+				const leads = (t: string) =>
+					isDesk(t) ? can(locals.roles, 'rota.edit', t) : seatTeams(locals.roles).includes(t);
+				r = await recordRota(d, { rowId: text(f, 'id'), slot, person, answer, by, leads }, today());
+			}
+			if (!r.ok) return fail(409, { message: r.message });
+			// The leaders have cover to find.
+			if (answer === 'no') queuePush();
+			return { message: r.message };
 		},
 
 		// "Put on 2 people": every place of one team in one press. AV goes through `acceptPicks`

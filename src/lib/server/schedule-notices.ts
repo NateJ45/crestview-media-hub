@@ -207,6 +207,39 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 	return out.slice(0, RUN_CAP);
 }
 
+/** A pull this long after a leader's press is about something else. */
+const RECORDED_MINUTES = 30;
+
+/**
+ * Without the changes a leader's recording made: writing down somebody's "I can't make it", or
+ * undoing that, never messages the person whose answer it is (recorded-answers.ts).
+ */
+async function withoutRecorded(db: D1Database, rows: NoticeRow[], now: Date): Promise<NoticeRow[]> {
+	if (!rows.some((r) => r.kind === 'sunday')) return rows;
+	const since = new Date(now.getTime() - RECORDED_MINUTES * 60_000).toISOString();
+	const { results } = await db
+		.prepare(
+			`SELECT person, service_id AS id, slot, returned_at AS back FROM declines
+			 WHERE recorded_by IS NOT NULL AND (at >= ?1 OR returned_at >= ?1)`
+		)
+		.bind(since)
+		.all<{ person: string; id: string; slot: string; back: string | null }>();
+	if (!results.length) return rows;
+	return rows.filter((r) => {
+		const [was, is] = r.change.split('>').map((v) => v.split('+'));
+		if (!is) return true;
+		// Off it because of the recording, or back on it because of its Undo.
+		return !results.some(
+			(d) =>
+				d.person === r.person &&
+				d.id === r.ref &&
+				(d.back
+					? is.includes(d.slot) && !was.includes(d.slot)
+					: was.includes(d.slot) && !is.includes(d.slot))
+		);
+	});
+}
+
 /**
  * Write the rows for one pull and prune old ones. NEVER throws: a failure is logged and the
  * pull carries on. `before` null = no previous copy (the first sync): nothing is written.
@@ -219,7 +252,9 @@ export async function recordScheduleNotices(
 ): Promise<number> {
 	try {
 		const at = now.toISOString();
-		const rows = before ? scheduleNotices(before, next, todayIso(now)) : [];
+		const rows = before
+			? await withoutRecorded(db, scheduleNotices(before, next, todayIso(now)), now)
+			: [];
 		// The same change seen twice in a day (two pulls at once) is stored once.
 		const statements = rows.map((r) =>
 			db

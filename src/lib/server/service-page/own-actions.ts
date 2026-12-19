@@ -27,6 +27,7 @@ import { actingRefusal, requireCan, requireRole } from '../guards.js';
 import { answerer } from '../own-place.js';
 import { queuePush } from '../push-run.js';
 import { cleanSuggestions, coverForPerson } from '../requests.js';
+import { cantSaid, coverAsksOn, pickedCover } from '../worship-cover.js';
 import type { SlotKey } from '#lib/rota-types.js';
 import { cantMakeIt } from '../team-actions.js';
 import { teamDeps } from '../team-env.js';
@@ -116,23 +117,42 @@ export async function cantMakeRota(
 export async function answerSeat(
 	db: D1Database,
 	who: OwnWho,
-	i: { serviceKey: string; kind: 'confirm' | 'decline'; on: boolean },
+	i: {
+		serviceKey: string;
+		kind: 'confirm' | 'decline';
+		on: boolean;
+		/** With "I can't": why, for the worship leaders, and the key of who could do it instead. */
+		reason?: string;
+		suggest?: string;
+	},
 	today: string
 ): Promise<OwnOutcome> {
 	const refused = door(who, await bandDate(db, i.serviceKey), today);
 	if (refused) return refused;
+	const ask = { kind: 'band', serviceKey: i.serviceKey } as const;
+	const picked =
+		i.kind === 'decline' && i.on ? await pickedCover(db, who.person, ask, i.suggest ?? '') : null;
 	const r =
 		i.kind === 'confirm'
 			? await setBandConfirm(db, { rota: who.person, serviceKey: i.serviceKey, on: i.on })
-			: await setBandDecline(db, { rota: who.person, serviceKey: i.serviceKey, on: i.on });
+			: await setBandDecline(db, {
+					rota: who.person,
+					serviceKey: i.serviceKey,
+					on: i.on,
+					reason: i.reason,
+					suggested: picked && picked !== 'gone' ? picked.person : undefined
+				});
 	if (!r.ok) return refuse(409, 'You are not on that service any more.');
 	if (i.kind === 'confirm')
 		return { ok: true, message: i.on ? 'Thanks, you are down as there.' : 'Taken back.' };
+	if (!i.on) return { ok: true, message: 'Good, you are back on.' };
 	return {
 		ok: true,
-		message: i.on
-			? 'Thanks for telling us. The worship leader will find cover.'
-			: 'Good, you are back on.'
+		message: cantSaid(
+			'Thanks for telling us. The worship leaders will find cover.',
+			picked,
+			!!picked && (await coverAsksOn(db, 'band'))
+		)
 	};
 }
 
@@ -162,14 +182,31 @@ export async function answerRehearsalOwn(
 export async function answerChoir(
 	db: D1Database,
 	who: OwnWho,
-	i: { date: string; answer: 'yes' | 'no' | null },
+	i: { date: string; answer: 'yes' | 'no' | null; reason?: string; suggest?: string },
 	today: string
 ): Promise<OwnOutcome> {
 	const refused = door(who, /^\d{4}-\d{2}-\d{2}$/.test(i.date) ? i.date : null, today);
 	if (refused) return refused;
-	const ok = await setChoirSunday(db, { person: who.person, date: i.date, answer: i.answer });
+	const picked =
+		i.answer === 'no'
+			? await pickedCover(db, who.person, { kind: 'choir', date: i.date }, i.suggest ?? '')
+			: null;
+	const ok = await setChoirSunday(db, {
+		person: who.person,
+		date: i.date,
+		answer: i.answer,
+		reason: i.reason,
+		suggested: picked && picked !== 'gone' ? picked.person : undefined
+	});
 	return ok
-		? { ok: true, message: answerWords(i.answer) }
+		? {
+				ok: true,
+				message: cantSaid(
+					answerWords(i.answer),
+					picked,
+					!!picked && (await coverAsksOn(db, 'choir'))
+				)
+			}
 		: refuse(409, 'You are not on the choir list.');
 }
 
@@ -218,6 +255,11 @@ export async function songKeyOwn(
 // ---------- the form side ----------
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
+/** What comes with a band or choir "I can't"; a page from before this release sends neither. */
+export const cantExtras = (f: FormData) => ({
+	reason: text(f, 'reason'),
+	suggest: text(f, 'suggest')
+});
 const yesNo = (f: FormData): 'yes' | 'no' | null => {
 	const a = text(f, 'answer');
 	return a === 'yes' || a === 'no' ? a : null;
@@ -279,7 +321,12 @@ export const ownActions: Actions = {
 		const r = await answerSeat(
 			env.DB,
 			whoFrom(locals, locals.rota ?? '', bandWho(locals)),
-			{ serviceKey: text(f, 'serviceKey'), kind: 'decline', on: text(f, 'on') !== 'no' },
+			{
+				serviceKey: text(f, 'serviceKey'),
+				kind: 'decline',
+				on: text(f, 'on') !== 'no',
+				...cantExtras(f)
+			},
 			todayIso()
 		);
 		return send(r);
@@ -324,7 +371,7 @@ export const ownActions: Actions = {
 		const r = await answerChoir(
 			env.DB,
 			whoFrom(locals, locals.rota ?? '', bandWho(locals)),
-			{ date: text(f, 'date'), answer: yesNo(f) },
+			{ date: text(f, 'date'), answer: yesNo(f), ...cantExtras(f) },
 			todayIso()
 		);
 		return send(r);

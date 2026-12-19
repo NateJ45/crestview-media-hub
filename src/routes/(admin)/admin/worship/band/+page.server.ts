@@ -7,6 +7,8 @@ import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { isServiceKind, parseServiceKey, serviceWarnings } from '#lib/band.js';
 import { addDays, todayIso } from '#lib/server/db.js';
+import { covers } from '#lib/away-dates.js';
+import { awayWhy, readsBandReasons } from '#lib/server/away-reasons.js';
 import { liveAway } from '#lib/server/away-store.js';
 import {
 	bandAddable,
@@ -25,6 +27,9 @@ import {
 	setBandSlot
 } from '#lib/server/band-rota.js';
 import { bandBy, requireBand } from '#lib/server/band-route.js';
+import { seatNotes, type SeatNote } from '#lib/server/band-member.js';
+import { personKey } from '#lib/server/person-key.js';
+import { recordInfo, toldFor } from '#lib/server/recorded-answers.js';
 import { runAddPerson } from '#lib/server/roster-setup.js';
 import { requestPull } from '#lib/server/sync.js';
 import { sheetByFor } from '#lib/server/sheet-by.js';
@@ -69,11 +74,30 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const states = await bandSeatStates(env.DB, services).catch(
 		() => ({}) as Awaited<ReturnType<typeof bandSeatStates>>
 	);
+	// What came with an answer (the reason, who they thought of, who wrote it down): the people who
+	// plan the band only, never the AV leaders who may read this desk.
+	const [notes, told] = canManage
+		? await Promise.all([seatNotes(env.DB, services), toldFor(env.DB)])
+		: [{} as Record<string, SeatNote>, null];
+	const me = personKey(locals);
 	// A worship person off the Roster has no Roster name: first name and last initial from their sign-in.
 	const guests = [
 		...new Set([...services.flatMap((s) => s.seats.map((x) => x.person)), ...mine])
 	].filter(isGuestKey);
 	const names = await guestNames(env.DB, guests);
+	// Why the band's people are away, by date, for the worship leaders.
+	const why = await awayWhy(
+		env.DB,
+		readsBandReasons(locals.roles),
+		[...new Set(services.map((s) => s.date))].map((date) => ({
+			id: date,
+			date,
+			away: [
+				...new Set(away.filter((a) => mine.has(a.person) && covers(a, date)).map((a) => a.person))
+			]
+		})),
+		today
+	);
 	const labels = Object.fromEntries(guests.map((g) => [g, bandShort(names, g)]));
 	return {
 		canAddSpecial,
@@ -87,11 +111,20 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		away: away
 			.filter((a) => mine.has(a.person))
 			.map((a) => ({ person: a.person, kind: a.kind, from: a.from, to: a.to, week: a.week })),
+		awayWhy: why,
 		services: services.map((s) => ({
 			...s,
 			seats: s.seats.map((x) => ({
 				...x,
-				state: x.person ? (states[`${s.key}|${x.positionId}|${x.seat}`] ?? 'not-yet') : null
+				state: x.person ? (states[`${s.key}|${x.positionId}|${x.seat}`] ?? 'not-yet') : null,
+				record:
+					x.person && told
+						? recordInfo(
+								notes[`${s.key}|${x.positionId}|${x.seat}`],
+								told(['band']),
+								x.person === me
+							)
+						: undefined
 			})),
 			// "Short:" counts a "can't make it" as an open seat.
 			warnings: s.needed ? serviceWarnings(seatsForShort(s, states), positions) : []

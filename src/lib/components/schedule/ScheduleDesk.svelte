@@ -66,6 +66,7 @@
 	import SupervisionCard from '#lib/components/minors/SupervisionCard.svelte';
 	import EditCell from '#lib/components/admin/EditCell.svelte';
 	import GapCover from '#lib/components/admin/GapCover.svelte';
+	import RecordAnswer from '#lib/components/service/RecordAnswer.svelte';
 	import ScheduleBoard from './ScheduleBoard.svelte';
 	import WhosAway from './WhosAway.svelte';
 	import type { ScheduleDeskData } from '#lib/server/schedule-desk.js';
@@ -490,10 +491,11 @@
 				</EmptyState>
 			</Card>
 		{:else if layout === 'away'}
-			<WhosAway services={all} />
+			<WhosAway services={all} why={data.awayWhy} />
 		{:else if layout === 'board'}
 			<ScheduleBoard
 				services={shownServices}
+				why={data.awayWhy}
 				states={data.states}
 				today={data.services[0]?.id ?? ''}
 				creative={creativeDesk ? data.creativeSlots : []}
@@ -642,6 +644,7 @@
 				{#each slotKeys.filter((k) => hasSeat(sel, k)) as k (k)}
 					{@const st = data.states[sel.id]?.[k]}
 					{@const gap = data.gaps[`${sel.id}:${k}`]}
+					{@const said = data.records?.[`${sel.id}:${k}`]}
 					{@const pick = edits.value(cellKey.slot(sel.id, k), sel.slots[k] ?? '')}
 					<div class="slot" id="job-{k}" style:scroll-margin-block="var(--s-6)">
 						<span class="slot-head">
@@ -673,6 +676,17 @@
 							onsaved={(wrote, was) => savedSlot(sel, k, wrote, was)}
 							autosave={creativeDesk}
 						/>
+						{#if said && st && !unsavedCell(cellKey.slot(sel.id, k), sel.slots[k] ?? '')}
+							<RecordAnswer
+								fold
+								name={said.person.split(/\s+/)[0]}
+								answer={st.status === 'confirmed' ? 'yes' : st.status === 'cant' ? 'no' : ''}
+								kind="rota"
+								fields={{ id: sel.id, slot: k, person: said.person }}
+								info={said.record}
+								path="/my/schedule/{sel.date}"
+							/>
+						{/if}
 						{#if isCreativeSlot(k) && data.canEdit}
 							<Field
 								type="checkbox"
@@ -759,6 +773,9 @@
 											{edits.saved[k] ? 'Removed' : edits.pending[k] ? 'Removing' : 'Remove'}
 										</Button>
 									</form>
+									{#if data.awayWhy?.[sel.id]?.[p]}
+										<p class="adm-meta">{data.awayWhy[sel.id][p]}</p>
+									{/if}
 									{#if edits.problems[k]}<p class="adm-problem" role="alert" in:rise>
 											{edits.problems[k].message}
 										</p>{/if}

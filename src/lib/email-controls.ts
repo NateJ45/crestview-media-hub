@@ -185,6 +185,20 @@ export const EMAIL_CONTROLS = {
 		'band-monthly',
 		{ schedule: { every: 'monthly', day: 1, hour: 9 } }
 	),
+	'band-cover': row(
+		'Can you cover a band seat?',
+		'Team',
+		'Once, when someone who cannot make it suggests them',
+		'BAND_EMAILS',
+		'band-cover'
+	),
+	'choir-cover': row(
+		'Can you sing that Sunday?',
+		'Team',
+		'Once, when someone in the choir who cannot make it suggests them',
+		'BAND_EMAILS',
+		'choir-cover'
+	),
 	'choir-welcome': row(
 		'Choir welcome',
 		'Team',

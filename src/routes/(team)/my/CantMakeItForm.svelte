@@ -10,6 +10,8 @@
 	import SundayEcho from '#lib/components/team/SundayEcho.svelte';
 	import type { SlotKey } from '#lib/rota-types.js';
 	import type { CoverName } from '#lib/server/requests.js';
+	import WorshipCant from '#lib/components/worship/WorshipCant.svelte';
+	import type { CantState, WorshipAsk } from '#lib/cant-words.js';
 	import CoverPicker from '#lib/components/CoverPicker.svelte';
 	import { rise } from '#lib/motion.js';
 	import { slotTeam } from '#lib/slots.js';
@@ -22,6 +24,7 @@
 		coordinators,
 		cover = {},
 		result = null,
+		worship = [],
 		onclose,
 		onsent
 	}: {
@@ -40,9 +43,12 @@
 		/** Close the sheet; on the page this is a link back instead. */
 		onclose?: () => void;
 		/** Told once the coordinators have it, so the Sheet can change its title. */
-		onsent?: () => void;
+		onsent?: (given: CantState) => void;
+		/** Band seats and choir Sundays the same answer is for, with the worship leaders' own part. */
+		worship?: { ask: WorshipAsk; what: string }[];
 	} = $props();
 
+	let given = $state<CantState>({ picks: {}, reason: '' });
 	let note = $state('');
 	/** Per job: a name the volunteer says has already agreed, or '' for "not yet". */
 	let agreed = $state<Record<string, string>>({});
@@ -105,7 +111,7 @@
 			after: (r) => {
 				if (r.type === 'success') {
 					sent = true;
-					onsent?.();
+					onsent?.(given);
 				} else if (r.type === 'failure') {
 					problem = String(r.data?.message ?? 'Something went wrong. Nothing was changed.');
 					current = (r.data?.current as string | null) ?? null;
@@ -141,6 +147,15 @@
 				hint="The leaders see this. For example: I could do the 9:00 instead"
 				bind:value={note}
 			/>
+
+			{#if worship.length}
+				<WorshipCant
+					id="cmi-{card.id}"
+					heading="Your {worship.every((w) => w.ask.kind === 'choir') ? 'choir' : 'band'} place too"
+					items={worship}
+					bind:given
+				/>
+			{/if}
 
 			<!-- The foot of the sheet (sticky there) or of the page's form: what sending does, then
 			     the send and the gentler way out, which only closes. -->

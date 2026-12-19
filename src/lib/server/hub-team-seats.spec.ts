@@ -3,6 +3,13 @@
 // job, and nobody else's. The person sees the seat as theirs; the AV and Creative numbers, gaps and
 // email lists do not move. Made-up team `xyz`, placeholder people.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The Places page reads which emails are on; none are here.
+vi.hoisted(() => {
+	(globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
+		env: {}
+	};
+});
 import fixture from '../../../fixtures/snapshot.json';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import type { AnyRole } from '#lib/capabilities.js';

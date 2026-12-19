@@ -9,6 +9,7 @@ import { ADMIN_WEEKS } from '#lib/server/admin-data.js';
 import { scheduleActions, scheduleDesk } from '#lib/server/schedule-desk.js';
 import { addDays, todayIso } from '#lib/server/db.js';
 import { requireLead } from '#lib/server/guards.js';
+import { personKey } from '#lib/server/person-key.js';
 import { listShoots } from '#lib/server/shoots.js';
 import { listEvents } from '#lib/server/events.js';
 import { creativeCalendar } from '#lib/creative-calendar.js';
@@ -26,7 +27,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	const today = todayIso();
 	const until = addDays(today, ADMIN_WEEKS * 7 - 1);
 	const [schedule, shoots, events] = await Promise.all([
-		scheduleDesk(env.DB, locals.roles, today, 'creative'),
+		scheduleDesk(env.DB, locals.roles, today, 'creative', personKey(locals)),
 		listShoots(env.DB).catch(() => []),
 		listEvents(env.DB, { teams: ['creative'], from: today }).catch(() => [])
 	]);

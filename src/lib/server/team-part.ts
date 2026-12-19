@@ -126,11 +126,12 @@ export async function confirmPart(
 	db: D1Database,
 	rota: string,
 	id: string,
-	today: string
+	today: string,
+	recordedBy: string | null = null
 ): Promise<Outcome> {
 	const h = await held(db, rota, id, today);
 	if (!h.ok) return h;
-	await storeConfirmation(db, rota, partId(h.s.id), h.slots.join(','));
+	await storeConfirmation(db, rota, partId(h.s.id), h.slots.join(','), 'app', recordedBy);
 	return { ok: true, message: `Thanks. You've said you'll be there on ${longDate(h.s.date)}.` };
 }
 
@@ -141,7 +142,8 @@ export async function cantPart(
 	id: string,
 	today: string,
 	/** "Anything the leaders should know", for this team's leaders. */
-	note = ''
+	note = '',
+	recordedBy: string | null = null
 ): Promise<Outcome> {
 	const h = await held(d.db, rota, id, today);
 	if (!h.ok) return h;
@@ -160,16 +162,17 @@ export async function cantPart(
 		else refusal = refusalWords(r);
 	}
 	const words = note.trim().slice(0, 400);
-	await audit(d.db, rota, 'cantMakeIt', {
+	await audit(d.db, recordedBy ?? rota, 'cantMakeIt', {
 		id: partId(h.s.id),
 		slots: freed,
 		ok: !refusal,
-		...(words ? { note: words } : {})
+		...(words ? { note: words } : {}),
+		...(recordedBy ? { recorded: true } : {})
 	});
 	if (freed.length) {
-		await recordDeclines(d.db, rota, h.s.id, freed);
+		await recordDeclines(d.db, rota, h.s.id, freed, {}, undefined, recordedBy);
 		// A yes to a place they left must not count if they are put back in it.
-		await unconfirm(d.db, rota, partId(h.s.id));
+		await unconfirm(d.db, rota, partId(h.s.id), recordedBy);
 		try {
 			await d.refresh?.();
 		} catch (e) {
