@@ -130,8 +130,9 @@ export async function startOptions(
 			ref,
 			...(lines ? { lines } : {})
 		});
-	const doc = docFor(t, src.docs, src.targets)?.doc;
-	const read = doc ? await readAsOrder(db, doc) : null;
+	const found = docFor(t, src.docs, src.targets);
+	const doc = found?.doc;
+	const read = doc ? await readAsOrder(db, doc, found.chart) : null;
 	if (doc && read) {
 		const missed = read.left.length || (doc.parsed?.type === 'order' && doc.parsed.unplaced) || 0;
 		add(

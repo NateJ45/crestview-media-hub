@@ -96,3 +96,60 @@ describe('docChanges with no earlier document', () => {
 		expect(kinds).toEqual(['add']);
 	});
 });
+
+describe('where each person stands', () => {
+	const chart = {
+		type: 'blocking' as const,
+		head: ['What', 'Who', 'Where', 'Details'],
+		rows: [
+			['Prelude', 'Jordan', 'Organ', ''],
+			['Sermon', 'Sam', 'Pulpit', '']
+		]
+	};
+	const d = doc([
+		line('PRELUDE', 'A Tune', { who: 'Jordan' }),
+		line('WELCOME', '', { who: 'Pat', where: 'Center aisle' }),
+		line('SERMON', 'Neighbors', { who: 'Sam' })
+	]);
+
+	it('comes from the document, else from the blocking chart, in its own field', () => {
+		const r = orderFromDoc('a', 'Traditional', d, usual(), chart);
+		expect(r.items.map((i) => i.where)).toEqual(['Organ', 'Center aisle', 'Pulpit']);
+		expect(r.items.map((i) => i.notes)).toEqual([{}, {}, {}]);
+		const plain = orderFromDoc('a', 'Traditional', d, usual());
+		expect(plain.items.map((i) => i.where)).toEqual([undefined, 'Center aisle', undefined]);
+	});
+
+	it('tells the sermon from the music after it, whatever the chart calls it', () => {
+		const rows = [
+			['Scripture- Message', 'Sam', 'Pulpit', ''],
+			['Sermon Meditation', 'Jordan', 'Organ', '']
+		];
+		const two = doc([line('SERMON', 'Neighbors'), line('SERMON MEDITATION')]);
+		const r = orderFromDoc('a', 'Traditional', two, usual(), { ...chart, rows });
+		expect(r.items.map((i) => i.where)).toEqual(['Pulpit', 'Organ']);
+	});
+
+	it('is offered when a newer document moves someone, never against an order kept before places', () => {
+		const one = orderFromDoc('a', 'Traditional', d, usual());
+		const moved = doc(d.items.map((l) => (l.where ? { ...l, where: 'Pulpit' } : l)));
+		const two = orderFromDoc('b', 'Traditional', moved, usual());
+		expect(docChanges(one.lines, one.items, two).changes).toMatchObject([
+			{ kind: 'edit', patch: { where: 'Pulpit' } }
+		]);
+		const old = one.lines.map(({ where: _w, ...l }) => l);
+		const bare = one.items.map(({ where: _w, ...i }) => i);
+		expect(docChanges(old, bare, two).changes).toEqual([]);
+	});
+
+	it('puts the planner directions on the item, a song included', () => {
+		const r = orderFromDoc(
+			'a',
+			'Traditional',
+			doc([line('HYMN', 'A Hymn', { hymn: '12', directions: ['Led by Jordan'] })]),
+			usual()
+		);
+		expect(r.items[0].notes).toEqual({ worship: 'Hymn 12; Led by Jordan' });
+		expect(r.left).toEqual([]);
+	});
+});
