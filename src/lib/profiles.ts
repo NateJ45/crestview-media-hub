@@ -221,7 +221,8 @@ export interface DirectoryPerson {
 	hidden: { picture: boolean; text: boolean } | null;
 	/** For coordinators only: there is something that could be hidden. */
 	has: { picture: boolean; text: boolean } | null;
-	/** Listed from a team row or grant, with no Roster row: `rota` is only their shown name. */
+	/** Listed from a team row or grant, with no Roster row: `rota` is their shown name, numbered
+	 * ("Jordan Lee (2)") when somebody else already has it. */
 	offRoster?: true;
 }
 

@@ -587,6 +587,9 @@ export async function loadDirectory(
  * People on a team who are not on the Roster (a band or choir member who signs in off it: a stored
  * team row of kind 'email'). Their whole name, as Roster people show (Nathan, 2026-12-14), never an
  * email, phone or profile words: they have no Roster row, so nothing else about them is held here.
+ * The directory tells people apart by `rota`, so a name somebody already has gets a number there
+ * ("Jordan Lee (2)"), never in the shown name: else the page breaks on two people with one name, and
+ * this one would be given the other's picture and leaders' notes.
  */
 function offRosterTeam(
 	people: readonly Person[],
@@ -620,12 +623,19 @@ function offRosterTeam(
 		if (m.level === 'lead') e.leads.add(m.team);
 		byEmail.set(m.subject, e);
 	}
+	const taken = new Set(people.map((p) => faceKey(p.rota)));
+	const ownKey = (name: string) => {
+		let key = name;
+		for (let n = 2; taken.has(faceKey(key)); n++) key = `${name} (${n})`;
+		taken.add(faceKey(key));
+		return key;
+	};
 	return [...byEmail.values()]
 		.filter((e) => e.name.trim())
 		.map((e): DirectoryPerson => {
 			const shown = e.name.trim().replace(/\s+/g, ' ');
 			return {
-				rota: shown,
+				rota: ownKey(shown),
 				name: shown,
 				you: false,
 				coordinator: false,

@@ -145,7 +145,10 @@ export async function chatPeople(
 	// directory's shown name, which no presence, mention or message could ever reach.
 	const guestNames = new Set(b.guests.map((g) => shortLabel(g.name)));
 	for (const d of b.dir) {
-		if (!s.chatMinors && b.minors.has(minorKey(d.rota))) continue;
+		// Off the Roster `rota` may carry a number, so the shown name is checked too: it may be the same
+		// young person under a second address.
+		if (!s.chatMinors && (b.minors.has(minorKey(d.rota)) || b.minors.has(minorKey(d.name))))
+			continue;
 		if (d.offRoster && guestNames.has(shortLabel(d.name))) continue;
 		const name = shortLabel(d.name);
 		const all = chipsFor({
