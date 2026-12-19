@@ -45,14 +45,7 @@ import { addedJobTeams } from '#lib/team-reach.js';
 import { addedTeamPeople, seatPool } from './added-team-people.js';
 import { rotaSeats } from './av-seats-sql.js';
 import { HELD_SQL, readRepeats, type RepeatRow } from './repeats.js';
-import {
-	isDay,
-	isRule,
-	namedDay,
-	planRepeat,
-	repeatNotes,
-	ruleDates
-} from '#lib/repeat-rule.js';
+import { isDay, isRule, namedDay, planRepeat, repeatNotes, ruleDates } from '#lib/repeat-rule.js';
 import {
 	NOT_NEEDED,
 	SERVICE_SLOT_KEYS,
@@ -1451,8 +1444,7 @@ async function addServiceDatesHub(c: Ctx, a: Extract<Action, { action: 'addServi
 	const dates = [...new Set(a.dates ?? [])].sort();
 	if (!dates.length) return invalid('Pick at least one date.');
 	if (dates.length > DATES_MAX) return invalid(`Pick ${DATES_MAX} dates or fewer at a time.`);
-	if (dates.some((d) => !isDay(d) || d < c.today))
-		return invalid('Pick dates that are not past.');
+	if (dates.some((d) => !isDay(d) || d < c.today)) return invalid('Pick dates that are not past.');
 	if (dates.at(-1)! > endOfNextYear(c.today))
 		return invalid('Pick dates no later than the end of next year.');
 	const times = [...new Set(timesOf(a.times))];

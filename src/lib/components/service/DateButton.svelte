@@ -5,31 +5,28 @@
 	// other day is plain text.
 	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { IconButton, Sheet } from '#lib/components/ui/index.js';
-	import { monthGrid, monthWords, shiftMonth } from '#lib/home/my-home.js';
-	import { dayTitle } from '#lib/service-page.js';
+	import { Sheet } from '#lib/components/ui/index.js';
+	import MonthDots from './MonthDots.svelte';
 
 	let {
 		date,
 		today,
 		days,
-		hrefFor
+		hrefFor,
+		label = 'Change date'
 	}: {
+		/** The date the page is on; '' on the list. */
 		date: string;
 		today: string;
 		/** Service dates, oldest first. */
 		days: string[];
 		hrefFor: (date: string) => string;
+		label?: string;
 	} = $props();
 
 	const uid = $props.id();
-	const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-	const dots = $derived(new Set(days));
-	let moved = $state(0);
-	const ym = $derived(shiftMonth(date.slice(0, 7), moved));
-	const grid = $derived(monthGrid(ym, new Map(), today));
-	const first = $derived((days[0] ?? date).slice(0, 7));
-	const last = $derived((days.at(-1) ?? date).slice(0, 7));
+	/** A fresh month every time it opens. */
+	let turn = $state(0);
 
 	let asSheet = $state(false);
 	let sheet = $state(false);
@@ -46,7 +43,7 @@
 	});
 
 	function toggle() {
-		moved = 0;
+		turn++;
 		if (asSheet) return void (sheet = true);
 		if (!pop || !btn) return;
 		if (open) return pop.hidePopover();
@@ -67,58 +64,7 @@
 <svelte:window onresize={() => open && pop?.hidePopover()} />
 
 {#snippet calendar()}
-	<div class="cal">
-		<div class="nav">
-			<span class="flip">
-				<IconButton
-					icon="chevron"
-					label="Earlier month"
-					disabled={ym <= first}
-					onclick={() => moved--}
-				/>
-			</span>
-			<span class="month" aria-live="polite">{monthWords(ym)}</span>
-			<IconButton
-				icon="chevron"
-				label="Later month"
-				disabled={ym >= last}
-				onclick={() => moved++}
-			/>
-		</div>
-		<table>
-			<caption class="visually-hidden">{monthWords(ym)}</caption>
-			<thead>
-				<tr>
-					{#each WEEK as w, i (i)}<th scope="col">{w}</th>{/each}
-				</tr>
-			</thead>
-			<tbody>
-				{#each grid as row, r (r)}
-					<tr>
-						{#each row as c, i (i)}
-							<td>
-								{#if c.date && (dots.has(c.date) || c.date === date)}
-									<a
-										class="day"
-										class:today={c.today}
-										href={hrefFor(c.date)}
-										aria-current={c.date === date ? 'page' : undefined}
-										aria-label="{dayTitle(c.date)}, service day"
-										onclick={shut}
-									>
-										{c.day}<span class="dot" aria-hidden="true"></span>
-									</a>
-								{:else if c.date}
-									<span class="day plain" class:today={c.today}>{c.day}</span>
-								{/if}
-							</td>
-						{/each}
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-		<p class="key"><span class="dot" aria-hidden="true"></span> Service day</p>
-	</div>
+	{#key turn}<MonthDots {today} {days} {date} {hrefFor} onselect={shut} />{/key}
 {/snippet}
 
 <button
@@ -131,11 +77,11 @@
 	onclick={toggle}
 >
 	<Icon name="calendar" size={18} />
-	<span>Change date</span>
+	<span>{label}</span>
 </button>
 
 {#if asSheet}
-	<Sheet bind:open={sheet} title="Change date">{@render calendar()}</Sheet>
+	<Sheet bind:open={sheet} title={label}>{@render calendar()}</Sheet>
 {:else}
 	<div
 		bind:this={pop}
@@ -143,7 +89,7 @@
 		class="pop"
 		popover="auto"
 		role="dialog"
-		aria-label="Change date"
+		aria-label={label}
 		style:top="{at.top}px"
 		style:left="{at.left}px"
 		ontoggle={(e) => (open = e.newState === 'open')}
@@ -178,8 +124,7 @@
 	.open:hover {
 		background: var(--sf2);
 	}
-	.open:focus-visible,
-	.day:focus-visible {
+	.open:focus-visible {
 		outline: var(--ring-w-2) solid var(--acc);
 		outline-offset: var(--ring-w-2);
 	}
@@ -194,81 +139,5 @@
 		background: var(--sf);
 		color: var(--ink);
 		box-shadow: var(--e-3);
-	}
-	.nav {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		margin-bottom: var(--s-2);
-	}
-	.flip {
-		display: inline-grid;
-		transform: scaleX(-1);
-	}
-	.month {
-		font-weight: var(--w-semi);
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		table-layout: fixed;
-	}
-	th {
-		padding-bottom: var(--s-1);
-		color: var(--ink2);
-		font-size: var(--t-xs);
-		font-weight: var(--w-regular);
-	}
-	td {
-		padding: 0;
-		text-align: center;
-	}
-	.day {
-		position: relative;
-		display: grid;
-		place-items: center;
-		min-height: var(--btn-h);
-		border-radius: var(--r-sm);
-		color: var(--ink);
-		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-		font-variant-numeric: tabular-nums;
-		text-decoration: none;
-	}
-	a.day:hover {
-		background: var(--sf2);
-	}
-	.day.plain {
-		color: var(--ink2);
-		font-weight: var(--w-regular);
-	}
-	.day.today {
-		box-shadow: inset 0 0 0 var(--ring-w-1) var(--ink3);
-	}
-	.day[aria-current] {
-		background: var(--btn);
-		color: var(--btnink);
-	}
-	.dot {
-		display: inline-block;
-		width: var(--s-1);
-		height: var(--s-1);
-		border-radius: var(--r-pill);
-		background: var(--acc);
-	}
-	.day .dot {
-		position: absolute;
-		bottom: var(--s-1);
-	}
-	.day[aria-current] .dot {
-		background: currentColor;
-	}
-	.key {
-		display: flex;
-		align-items: center;
-		gap: var(--s-2);
-		margin: var(--s-2) 0 0;
-		color: var(--ink2);
-		font-size: var(--t-sm);
 	}
 </style>

@@ -4,7 +4,7 @@
 	// with `worship.manage` (the part carries `editor`) changes the same list in place once the order
 	// has been started, and can look at it "As the team sees it". Which service, and that look, are
 	// read here (`?service=`, `?mode=`), never in the load.
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';
 	import { Button, EmptyState, Menu, StatusChip } from '#lib/components/ui/index.js';
@@ -38,7 +38,8 @@
 		date,
 		today,
 		mine = [],
-		shown = $bindable('')
+		shown = $bindable(''),
+		historyFrame
 	}: {
 		part: OrderPart;
 		date: string;
@@ -47,6 +48,8 @@
 		mine?: string[];
 		/** The key of the service on screen. */
 		shown?: string;
+		/** Drawn around the order's history: the page's switch to People and Times. */
+		historyFrame?: Snippet<[Snippet]>;
 	} = $props();
 
 	// svelte-ignore state_referenced_locally
@@ -150,10 +153,7 @@
 		}
 	};
 	const historyPanel: PanelContent = {
-		title: 'History of the order',
-		get subtitle() {
-			return viewWords(view);
-		},
+		title: 'History',
 		get body() {
 			return historyBody;
 		}
@@ -288,6 +288,10 @@
 	<PlannerDocs docs={view.docs} service={view.service as ServiceName} />
 {/snippet}
 {#snippet historyBody()}
+	{#if historyFrame}{@render historyFrame(orderHistory)}{:else}{@render orderHistory()}{/if}
+{/snippet}
+{#snippet orderHistory()}
+	{#if part.views.length > 1}<p class="of">{viewWords(view)}</p>{/if}
 	{#key view.key}
 		<OrderHistory
 			{date}
@@ -539,6 +543,11 @@
 </div>
 
 <style>
+	.of {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
 	.order {
 		display: grid;
 		gap: var(--gutter);

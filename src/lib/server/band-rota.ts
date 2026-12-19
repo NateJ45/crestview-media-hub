@@ -6,6 +6,7 @@
 // - Seats and numbers: Worship jobs and service types (the catalogue writes them; read here).
 // - Writes are one guarded statement naming what they leave (`expected`), archive never delete, and
 //   an audit row of ids only, never a name or an email. Never a phone or any contact here.
+import { serviceHistoryRow } from './service-history-row.js';
 import { error } from '@sveltejs/kit';
 import {
 	DEFAULT_POSITIONS,
@@ -834,6 +835,13 @@ export async function setBandService(
 	}
 ): Promise<ServiceResult> {
 	const at = (i.now ?? new Date()).toISOString();
+	const was =
+		i.callTime === undefined
+			? null
+			: await db
+					.prepare(`SELECT service_id, call_time FROM band_services WHERE service_key = ?1`)
+					.bind(i.serviceKey)
+					.first<{ service_id: string; call_time: string }>();
 	const res = await db
 		.prepare(
 			`UPDATE band_services SET
@@ -870,8 +878,53 @@ export async function setBandService(
 			i.by
 		)
 		.run();
+	const callTime = clip(i.callTime ?? '', 60);
+	if (was && was.call_time !== callTime)
+		await serviceHistoryRow(db, {
+			at,
+			who: i.by,
+			serviceId: was.service_id,
+			team: 'band',
+			field: 'callTime',
+			was: was.call_time,
+			is: callTime
+		}).run();
 	await audit(db, i.by, 'band-service', { service: i.serviceKey });
 	return { ok: true, version: now?.version ?? i.version + 1 };
+}
+
+/** One change to a band service or seat of a date. No name of who was on it: the table has none. */
+export interface BandChange {
+	id: number;
+	at: string;
+	who: string;
+	kind: string;
+	was: string;
+	now: string;
+	position: string | null;
+	service: string;
+}
+
+/** What changed on a date's band services, newest first (service-page/history.ts). */
+export async function bandHistoryOn(
+	db: D1Database,
+	date: string,
+	limit: number
+): Promise<BandChange[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT h.id, h.at, h.changed_by AS who, h.kind, h.was_value AS was, h.now_value AS now,
+			   p.name AS position,
+			   CASE s.kind WHEN 'cont' THEN 'Contemporary' WHEN 'trad' THEN 'Traditional'
+			     ELSE s.name END AS service
+			 FROM band_history h JOIN band_services s ON s.service_key = h.service_key
+			 LEFT JOIN band_slots b ON b.id = h.slot_id
+			 LEFT JOIN band_positions p ON p.id = b.position_id
+			 WHERE s.date = ?1 ORDER BY h.id DESC LIMIT ?2`
+		)
+		.bind(date, limit)
+		.all<BandChange>();
+	return results;
 }
 
 // ---------- people and skills ----------
