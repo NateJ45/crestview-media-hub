@@ -13,13 +13,16 @@
 	let {
 		line,
 		cols,
-		mine = []
+		mine = [],
+		late = false
 	}: {
 		/** Absent: the column names. */
 		line?: OrderLine;
 		cols: OrderCols;
 		/** The reader's own jobs: their cue shows under the item. */
 		mine?: JobTone[];
+		/** Changed after the late hour (order-late.ts). */
+		late?: boolean;
 	} = $props();
 
 	const cues = $derived(mine.filter((j) => line?.cues[j]));
@@ -36,6 +39,7 @@
 			</span>
 			<span class="name" class:empty={!line.title}>{line.title || 'Untitled item'}</span>
 			{#if line.key}<span class="key" title="Key">{line.key}</span>{/if}
+			{#if late}<span class="late">Changed late</span>{/if}
 			{#if line.detail}<span class="detail">{line.detail}</span>{/if}
 		</span>
 		{#if cols.who}<span class="who">{line.who}</span>{/if}
@@ -144,6 +148,15 @@
 		border-radius: var(--r-pill);
 		box-shadow: var(--ring);
 		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
+		white-space: nowrap;
+	}
+	.late {
+		padding: 0 var(--s-2);
+		border-radius: var(--r-pill);
+		background: var(--warnbg);
+		color: var(--ink);
+		font-size: var(--t-xs);
 		font-weight: var(--w-bold);
 		white-space: nowrap;
 	}

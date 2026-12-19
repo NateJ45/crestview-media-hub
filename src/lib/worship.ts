@@ -7,7 +7,13 @@
 // usual order's matching item, and an item with no match simply has none.
 import { serviceNamed } from './catalog.js';
 import { easterOf } from './church-year.js';
-import { ORDERS, type Cues, type ItemKind, type ServiceOrder } from './content/order.js';
+import {
+	ORDERS,
+	type Cues,
+	type ItemKind,
+	type OrderItem,
+	type ServiceOrder
+} from './content/order.js';
 import { defaultOrder } from './order-doc.js';
 import type { Setup } from './rota-types.js';
 import { serviceTime, type ServiceName } from './team.js';
@@ -55,6 +61,11 @@ export interface ParsedOrder {
 	 * (worship-text.ts) still has them. Absent when every line was placed.
 	 */
 	unplaced?: number;
+	/**
+	 * The lines the reader could not place, in their own words, for a leader to place by hand
+	 * beside the order (order-from-doc.ts). Files read before 2026-12-19 have only the count.
+	 */
+	left?: string[];
 	/**
 	 * 'ai' when the code readers found no run of service and the AI fallback picked the items out
 	 * of the document's words (server/worship-ai.ts). The pages then say "Read by AI, check it".
@@ -350,6 +361,7 @@ const LITURGY = /^(leader|all|people|pastor|liturgist|one|many)\s*:/i;
 export function parseOrder(blocks: DocBlock[]): ParsedOrder | null {
 	const header: string[] = [];
 	const items: OrderLine[] = [];
+	const left: string[] = [];
 	let current: OrderLine | null = null;
 	let liturgy = false;
 	for (const b of blocks) {
@@ -391,17 +403,18 @@ export function parseOrder(blocks: DocBlock[]): ParsedOrder | null {
 			if (header.length < 6) header.push(text.replace(/\s+/g, ' '));
 			continue;
 		}
-		if (!current || liturgy) continue;
+		if (liturgy) continue;
 		if (LITURGY.test(text)) {
 			liturgy = true;
 			continue;
 		}
 		if (b.align === 'center') continue; // words to be sung or said, not part of the run
 		if (/^[a-z("“]|[.!?]\s+\S|[,;]$/.test(text)) continue; // running words, not a label
-		if (current.notes.length < 2 && text.length <= 80)
-			current.notes.push(text.replace(/\s+/g, ' '));
+		const line = text.replace(/\s+/g, ' ');
+		if (current && current.notes.length < 2 && text.length <= 80) current.notes.push(line);
+		else left.push(line); // a label with no place: kept in words for a leader
 	}
-	return items.length ? { type: 'order', header, items } : null;
+	return items.length ? { type: 'order', header, items, ...(left.length ? { left } : {}) } : null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -453,7 +466,8 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 	const items: OrderLine[] = [];
 	let current: (OrderLine & { songs: string[]; detail: string }) | null = null;
 	const all: (OrderLine & { songs: string[]; detail: string })[] = [];
-	let unplaced = 0;
+	const left: string[] = [];
+	const leave = (text: string) => void left.push(text.replace(/\s+/g, ' '));
 	let spoken = false;
 
 	for (const l of main) {
@@ -478,7 +492,7 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 				// Anything else that is not an item is left to the full text, and nothing under
 				// it is hung on the item above.
 				if (lines) spoken = true;
-				if (all.length) unplaced++;
+				if (all.length) leave(text);
 				current = null;
 				continue;
 			}
@@ -494,7 +508,7 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 				.replace(/[\s,]+$/, '')
 				.trim();
 			if (right.length > 60 || where.length > 60 || detail.length > 120) {
-				unplaced++;
+				leave(text);
 				current = null;
 				continue;
 			}
@@ -536,7 +550,7 @@ export function parsePdfOrder(lines: PdfLine[]): ParsedOrder | null {
 		items.push(line);
 	}
 	if (items.length < 4) return null;
-	return { type: 'order', header, items, ...(unplaced ? { unplaced } : {}) };
+	return { type: 'order', header, items, ...(left.length ? { unplaced: left.length, left } : {}) };
 }
 
 /**
@@ -648,8 +662,21 @@ export function cuesFor(
 	heading: string,
 	usual: ServiceOrder = ORDERS[service]
 ): Cues {
-	const rule = RULES[service].find(([re]) => re.test(heading.toUpperCase()));
-	if (!rule || !rule[1]) return {};
+	const found = usualItemFor(service, heading, usual);
+	if (!found) return {};
+	const { item, jobs } = found;
+	if (!jobs) return { ...item.cues };
+	return Object.fromEntries(jobs.filter((j) => item.cues[j]).map((j) => [j, item.cues[j]]));
+}
+
+/** The usual order's item a document's heading names, and the jobs its cues are for; null = none. */
+export function usualItemFor(
+	service: ServiceName,
+	heading: string,
+	usual: ServiceOrder = ORDERS[service]
+): { item: OrderItem; jobs?: JobTone[] } | null {
+	const rule = RULES[service]?.find(([re]) => re.test(heading.toUpperCase()));
+	if (!rule || !rule[1]) return null;
 	// Matched by the item's permanent id (its place in the code order), so renaming an item in
 	// the usual order keeps its cues; by title for anything without one.
 	const items = usual.sections.flatMap((s) => s.items);
@@ -658,9 +685,7 @@ export function cuesFor(
 		.find((i) => i.title === rule[1])?.id;
 	const item =
 		(id !== undefined && items.find((i) => i.id === id)) || items.find((i) => i.title === rule[1]);
-	if (!item) return {};
-	if (!rule[2]) return { ...item.cues };
-	return Object.fromEntries(rule[2].filter((j) => item.cues[j]).map((j) => [j, item.cues[j]]));
+	return item ? { item, ...(rule[2] ? { jobs: rule[2] } : {}) } : null;
 }
 
 const words = (s: string) =>

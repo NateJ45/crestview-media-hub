@@ -100,7 +100,8 @@ async function changesLeaderSwitches(locals: App.Locals, revisionId: number): Pr
 					'chatAiPersonLimit',
 					'voiceMinutesCap'
 				] as const)),
-		...(can(locals.roles, 'rota.edit') ? [] : (['coverCascade', 'coverCascadeHours'] as const))
+		...(can(locals.roles, 'rota.edit') ? [] : (['coverCascade', 'coverCascadeHours'] as const)),
+		...(can(locals.roles, 'worship.manage') ? [] : (['orderLateHour'] as const))
 	];
 	return keys.some((k) => now[k] !== then[k]);
 }

@@ -16,6 +16,8 @@
 	import { toast } from '#lib/toast.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { colsOf, gridStyle, linesOf, orderTotal, viewWords } from '#lib/order-rows.js';
+	import { itemFromLeft, waitingLines, type LeftLine } from '#lib/order-from-doc.js';
+	import { receivedLabel } from '#lib/worship.js';
 	import { insertBefore, renameSection, typedItem, type Typed } from '#lib/order-typing.js';
 	import { twinIn } from '#lib/order-twins.js';
 	import {
@@ -36,7 +38,9 @@
 	import { servicePanel, type PanelContent } from '../service-panel.svelte.js';
 	import OrderCells from './OrderCells.svelte';
 	import OrderItemPanel from './OrderItemPanel.svelte';
+	import NewerDocument from './NewerDocument.svelte';
 	import ReadyRow from './ReadyRow.svelte';
+	import WaitingLines from './WaitingLines.svelte';
 	import SendOrder from './SendOrder.svelte';
 	import { postOrder } from './order-post.js';
 	import { orderSig } from '#lib/order-send.js';
@@ -45,11 +49,14 @@
 		service,
 		data,
 		date,
+		late = [],
 		onread
 	}: {
 		service: EditorService;
 		data: OrderEditorData;
 		date: string;
+		/** Items changed late, marked on their rows. */
+		late?: string[];
 		/** "As the team sees it". */
 		onread: () => void;
 	} = $props();
@@ -393,6 +400,15 @@
 	function dragMove(e: PointerEvent) {
 		if (!drag || !listEl) return;
 		let before: string | null = null;
+		// A waiting line let go away from the order goes back to where it was.
+		const box = listEl.getBoundingClientRect();
+		if (
+			drag.id.startsWith(LINE) &&
+			(e.clientX < box.left || e.clientX > box.right || e.clientY < box.top - 24)
+		) {
+			drag = { id: drag.id, before: drag.id };
+			return;
+		}
 		for (const li of listEl.querySelectorAll<HTMLElement>('li.item')) {
 			if (li.dataset.id === drag.id) continue;
 			const r = li.getBoundingClientRect();
@@ -410,6 +426,11 @@
 		if (!d || !commit) return;
 		if (d.id === READY) {
 			if (d.before !== READY) placeReady(d.before);
+			return;
+		}
+		if (d.id.startsWith(LINE)) {
+			const line = waiting.find((l) => LINE + l.id === d.id);
+			if (line && d.before !== d.id) placeLine(line, d.before);
 			return;
 		}
 		const next = moveItemTo(items, d.id, d.before);
@@ -592,6 +613,64 @@
 			service.send.state === 'stopped' ||
 			(sentChanged && service.send.state === 'sent')
 	);
+	// ---------- the document that came in ----------
+
+	// What was left out or let back here, until the page's data says the same.
+	let outHere = $state<Record<string, boolean>>({});
+	const droppedIds = $derived(
+		(service.file?.left ?? [])
+			.map((l) => l.id)
+			.filter((id) => outHere[id] ?? service.file!.dropped.includes(id))
+	);
+	const waiting = $derived(waitingLines(service.file?.left ?? [], items, droppedIds));
+	const leftOut = $derived((service.file?.left ?? []).filter((l) => droppedIds.includes(l.id)));
+	/** A line being dragged in is named apart from the order's own items. */
+	const LINE = 'line:';
+
+	function placeLine(line: LeftLine, before: string | null) {
+		const section =
+			(before ? live.find((i) => i.id === before)?.section : live.at(-1)?.section) ?? readySection;
+		const was = items;
+		const item = itemFromLeft(line, section);
+		change(insertBefore(items, before, item));
+		toast.show({ message: 'Added to the order.', tone: 'ok', undo: () => change(was) });
+		void focusRow(item.id);
+	}
+	async function leaveOut(line: LeftLine, out: boolean) {
+		outHere = { ...outHere, [line.id]: out };
+		const r = await post('orderLine', { lineId: line.id, out: out ? 'yes' : 'no' });
+		if (r.type === 'success') return;
+		outHere = { ...outHere, [line.id]: !out };
+		refused(r);
+	}
+
+	let docBusy = $state('');
+	async function answerDoc(keys: string[], use: boolean) {
+		const file = service.file;
+		if (!file || docBusy) return;
+		docBusy = keys.length > 1 ? 'all' : keys[0];
+		try {
+			if (!(await flush())) return;
+			const r = await post('orderDoc', {
+				docId: file.docId,
+				keys: keys.join(','),
+				use: use ? 'yes' : 'no',
+				version
+			});
+			if (r.type === 'success') {
+				if (r.data?.version) version = Number(r.data.version);
+				if (Array.isArray(r.data?.items)) {
+					items = structuredClone(r.data.items as ServiceItem[]);
+					if (sharedAt) changed = true;
+				}
+				toast.show({ message: String(r.data?.message ?? 'Done.'), tone: 'ok' });
+			} else refused(r);
+			await invalidateAll();
+		} finally {
+			docBusy = '';
+		}
+	}
+
 	const shareWords = $derived(
 		!sharedAt
 			? 'Draft: only leaders can see it.'
@@ -677,132 +756,177 @@
 		<p class="err" role="alert" in:rise>{message}</p>
 	{/if}
 
-	<div class="list-wrap" style={gridStyle(cols)}>
-		{#if live.length && (cols.length || cols.who || cols.notes)}
-			<div class="cols" aria-hidden="true"><OrderCells {cols} /></div>
+	{#if service.order?.source === 'document' && !sharedAt}
+		<p class="mark">
+			From the document that came in{service.file && !service.file.changes.length
+				? ` ${receivedLabel(service.file.receivedAt)}`
+				: ''}, check it.{service.file?.byAi ? ' A computer picked the items out of it.' : ''}
+		</p>
+	{/if}
+	{#if service.file?.changes.length && saving !== 'stale'}
+		<NewerDocument
+			file={service.file}
+			busy={docBusy}
+			onuse={(keys) => answerDoc(keys, true)}
+			onkeep={(keys) => answerDoc(keys, false)}
+		/>
+	{/if}
+
+	<div class="work" class:two={waiting.length > 0}>
+		{#if waiting.length || service.file?.uncounted}
+			<WaitingLines
+				lines={waiting}
+				uncounted={service.file?.uncounted}
+				dragging={drag?.id.startsWith(LINE) ? drag.id.slice(LINE.length) : null}
+				onadd={(line) => placeLine(line, live[readyAt]?.id ?? null)}
+				onout={(line) => leaveOut(line, true)}
+				ongrip={(e, id) => dragStart(e, LINE + id)}
+				ongripmove={dragMove}
+				ongripend={dragEnd}
+			/>
 		{/if}
-		<ol
-			class="list"
-			class:dragged={drag !== null}
-			bind:this={listEl}
-			aria-label="Order of service, {viewWords(service)}"
-		>
-			{#each drawn as row, i (row.key)}
-				{@const item = row.item}
-				<li
-					class={item ? 'item' : 'add'}
-					class:dragging={drag?.id === row.key}
-					class:drop-before={drag !== null && drag.id !== row.key && drag.before === row.key}
-					class:drop-end={drag !== null && drag.before === null && row.key === lastOther}
-					data-id={row.key}
-					animate:listFlip
-				>
-					{#if i === 0 ? item || heading : drawn[i - 1].section !== row.section}
-						<div class="sec">
-							{#if naming === row.key}
-								<input
-									id="sec-{row.key}"
-									aria-label="Name of this part"
-									maxlength={SERVICE_ORDER_LIMITS.section}
-									bind:value={nameText}
-									onblur={() => doneNaming(true)}
-									onkeydown={(e) => {
-										if (e.key === 'Enter') doneNaming(true);
-										else if (e.key === 'Escape') {
-											e.stopPropagation();
-											doneNaming(false);
-										}
-									}}
-								/>
-							{:else}
-								<button
-									type="button"
-									title="Rename this heading"
-									onclick={() => startNaming(row.key, row.section)}
-								>
-									{row.section}<span class="visually-hidden">, rename this heading</span>
-									<Icon name="edit" size={14} />
-								</button>
-							{/if}
-						</div>
-					{/if}
-					<div class="row" class:open={openId === row.key} class:bad={!!problems[row.key]}>
-						<span
-							class="grip"
-							aria-hidden="true"
-							role="presentation"
-							onpointerdown={(e) => dragStart(e, row.key)}
-							onpointermove={dragMove}
-							onpointerup={(e) => dragEnd(e, true)}
-							onpointercancel={(e) => dragEnd(e, false)}
-						>
-							<Icon name="grip" size={18} stroke={2.2} />
-						</span>
-						{#if item}
-							<button
-								type="button"
-								class="hit"
-								data-row={item.id}
-								data-tour={i === 0 ? 'order-item' : undefined}
-								aria-current={openId === item.id ? 'true' : undefined}
-								aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-								onclick={() => openItem(item.id)}
-								onkeydown={(e) => onRowKey(e, item.id)}
-							>
-								<OrderCells line={row.line} {cols} />
-							</button>
-							<div class="menu">
-								<Menu
-									icon="more"
-									label="More for {item.title || 'this item'}"
-									items={[
-										{ label: 'Open', onselect: () => openItem(item.id) },
-										...(live[0] !== item
-											? [{ label: 'Move up', onselect: () => moveAndFocus(item.id, 'up') }]
-											: []),
-										...(live[live.length - 1] !== item
-											? [{ label: 'Move down', onselect: () => moveAndFocus(item.id, 'down') }]
-											: []),
-										{
-											label: 'Add an item below',
-											onselect: () =>
-												placeReady(live[live.findIndex((x) => x.id === item.id) + 1]?.id ?? null)
-										},
-										{ label: 'Remove', danger: true, onselect: () => remove(item.id) }
-									]}
-								/>
-							</div>
-						{:else}
-							<div class="ready-in">
-								<ReadyRow
-									bind:this={ready}
-									id="order-add"
-									songs={songTitles}
-									moved={readyBefore !== null}
-									onadd={addTyped}
-									onmove={stepReady}
-									onhome={() => placeReady(null)}
-								/>
+		<div class="list-wrap" style={gridStyle(cols)}>
+			{#if live.length && (cols.length || cols.who || cols.notes)}
+				<div class="cols" aria-hidden="true"><OrderCells {cols} /></div>
+			{/if}
+			<ol
+				class="list"
+				class:dragged={drag !== null}
+				bind:this={listEl}
+				aria-label="Order of service, {viewWords(service)}"
+			>
+				{#each drawn as row, i (row.key)}
+					{@const item = row.item}
+					<li
+						class={item ? 'item' : 'add'}
+						class:dragging={drag?.id === row.key}
+						class:drop-before={drag !== null && drag.id !== row.key && drag.before === row.key}
+						class:drop-end={drag !== null && drag.before === null && row.key === lastOther}
+						data-id={row.key}
+						animate:listFlip
+					>
+						{#if i === 0 ? item || heading : drawn[i - 1].section !== row.section}
+							<div class="sec">
+								{#if naming === row.key}
+									<input
+										id="sec-{row.key}"
+										aria-label="Name of this part"
+										maxlength={SERVICE_ORDER_LIMITS.section}
+										bind:value={nameText}
+										onblur={() => doneNaming(true)}
+										onkeydown={(e) => {
+											if (e.key === 'Enter') doneNaming(true);
+											else if (e.key === 'Escape') {
+												e.stopPropagation();
+												doneNaming(false);
+											}
+										}}
+									/>
+								{:else}
+									<button
+										type="button"
+										title="Rename this heading"
+										onclick={() => startNaming(row.key, row.section)}
+									>
+										{row.section}<span class="visually-hidden">, rename this heading</span>
+										<Icon name="edit" size={14} />
+									</button>
+								{/if}
 							</div>
 						{/if}
-					</div>
-				</li>
-			{/each}
-		</ol>
-		{#if total}<p class="total">Total {total}</p>{/if}
-		{#if removed.length}
-			<details class="removed">
-				<summary>Removed ({removed.length})</summary>
-				<ul>
-					{#each removed as r (r.id)}
-						<li>
-							<span>{r.title || 'Untitled item'}</span>
-							<Button variant="quiet" size="sm" onclick={() => putBack(r.id)}>Put back</Button>
-						</li>
-					{/each}
-				</ul>
-			</details>
-		{/if}
+						<div class="row" class:open={openId === row.key} class:bad={!!problems[row.key]}>
+							<span
+								class="grip"
+								aria-hidden="true"
+								role="presentation"
+								onpointerdown={(e) => dragStart(e, row.key)}
+								onpointermove={dragMove}
+								onpointerup={(e) => dragEnd(e, true)}
+								onpointercancel={(e) => dragEnd(e, false)}
+							>
+								<Icon name="grip" size={18} stroke={2.2} />
+							</span>
+							{#if item}
+								<button
+									type="button"
+									class="hit"
+									data-row={item.id}
+									data-tour={i === 0 ? 'order-item' : undefined}
+									aria-current={openId === item.id ? 'true' : undefined}
+									aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+									onclick={() => openItem(item.id)}
+									onkeydown={(e) => onRowKey(e, item.id)}
+								>
+									<OrderCells line={row.line} {cols} late={late.includes(item.id)} />
+								</button>
+								<div class="menu">
+									<Menu
+										icon="more"
+										label="More for {item.title || 'this item'}"
+										items={[
+											{ label: 'Open', onselect: () => openItem(item.id) },
+											...(live[0] !== item
+												? [{ label: 'Move up', onselect: () => moveAndFocus(item.id, 'up') }]
+												: []),
+											...(live[live.length - 1] !== item
+												? [{ label: 'Move down', onselect: () => moveAndFocus(item.id, 'down') }]
+												: []),
+											{
+												label: 'Add an item below',
+												onselect: () =>
+													placeReady(live[live.findIndex((x) => x.id === item.id) + 1]?.id ?? null)
+											},
+											{ label: 'Remove', danger: true, onselect: () => remove(item.id) }
+										]}
+									/>
+								</div>
+							{:else}
+								<div class="ready-in">
+									<ReadyRow
+										bind:this={ready}
+										id="order-add"
+										songs={songTitles}
+										moved={readyBefore !== null}
+										onadd={addTyped}
+										onmove={stepReady}
+										onhome={() => placeReady(null)}
+									/>
+								</div>
+							{/if}
+						</div>
+					</li>
+				{/each}
+			</ol>
+			{#if total}<p class="total">Total {total}</p>{/if}
+			{#if leftOut.length}
+				<details class="removed">
+					<summary>Left out of the document ({leftOut.length})</summary>
+					<ul>
+						{#each leftOut as line (line.id)}
+							<li>
+								<span>{line.text}</span>
+								<Button variant="quiet" size="sm" onclick={() => leaveOut(line, false)}>
+									Bring back
+								</Button>
+							</li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
+			{#if removed.length}
+				<details class="removed">
+					<summary>Removed ({removed.length})</summary>
+					<ul>
+						{#each removed as r (r.id)}
+							<li>
+								<span>{r.title || 'Untitled item'}</span>
+								<Button variant="quiet" size="sm" onclick={() => putBack(r.id)}>Put back</Button>
+							</li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
+		</div>
 	</div>
 </div>
 
@@ -819,6 +943,7 @@
 
 <style>
 	.ed {
+		container: order-work / inline-size;
 		display: grid;
 		gap: var(--s-4);
 		min-width: 0;
@@ -862,6 +987,28 @@
 		margin: 0;
 		color: var(--badink);
 		font-size: var(--t-sm);
+	}
+	.mark {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.work {
+		display: grid;
+		gap: var(--s-4);
+		align-items: start;
+		min-width: 0;
+	}
+	/* The waiting lines stand beside the order once both have room, and over it before that. */
+	@container order-work (min-width: 720px) {
+		.work.two {
+			grid-template-columns: minmax(0, 1fr) minmax(15rem, 20rem);
+		}
+		.work.two > :global(.waiting) {
+			order: 1;
+			position: sticky;
+			top: var(--s-4);
+		}
 	}
 	.list-wrap {
 		container: order-list / inline-size;

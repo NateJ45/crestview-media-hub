@@ -14,6 +14,7 @@
 // changes a run already going: it applies from the next run.
 import { isFirstService, serviceIds, serviceName } from './catalog.js';
 import { KINDS, ORDERS, type Cues, type ItemKind, type ServiceOrder } from './content/order.js';
+import { LENGTH_MAX, lengthWords, parseLength } from './lengths.js';
 import type { JobTone, ServiceName } from './team.js';
 
 export const ORDER_KIND = 'order';
@@ -41,6 +42,8 @@ export interface OrderMetaItem {
 	title: string;
 	kind: ItemKind;
 	cues: Cues;
+	/** Seconds it usually takes; left out when nobody has said. */
+	length?: number;
 	archived?: boolean;
 }
 
@@ -91,7 +94,8 @@ export function metaFromOrder(order: ServiceOrder): OrderMeta {
 				section: s.title,
 				title: i.title,
 				kind: i.kind,
-				cues: { ...i.cues }
+				cues: { ...i.cues },
+				...(i.length ? { length: i.length } : {})
 			}))
 		)
 	};
@@ -107,6 +111,8 @@ export type OrderRow = {
 	section: string;
 	title: string;
 	kind: string;
+	/** As typed: "4" or "4:30" minutes. */
+	length?: string;
 } & Partial<Record<`cue_${JobTone}`, string>>;
 
 export const cueKey = (j: JobTone) => `cue_${j}` as const;
@@ -118,6 +124,7 @@ export function rowsFromMeta(meta: OrderMeta, jobs: JobTone[]): OrderRow[] {
 			section: i.section,
 			title: i.title,
 			kind: i.kind,
+			length: lengthWords(i.length ?? 0),
 			...(i.archived ? { archived: true } : {})
 		};
 		for (const j of jobs) row[cueKey(j)] = i.cues[j] ?? '';
@@ -179,12 +186,17 @@ export function checkOrder(
 				bad(cueKey(j), `Keep it under ${ORDER_LIMITS.cue} characters.`);
 			else if (c) cues[j] = c;
 		}
+		// The editor sends what was typed; a stored copy holds seconds.
+		const length = typeof o.length === 'number' ? o.length : parseLength(str(o.length));
+		if (length === null || !Number.isInteger(length) || length < 0 || length > LENGTH_MAX)
+			bad('length', 'Give minutes, like 4 or 4:30, up to 120.');
 		items.push({
 			id,
 			section,
 			title,
 			kind: isKind(kind) ? kind : 'talk',
 			cues,
+			...(length ? { length } : {}),
 			...(archived ? { archived: true } : {})
 		});
 	}
@@ -219,7 +231,13 @@ export function orderFromMeta(service: ServiceName, meta: unknown): ServiceOrder
 	for (const i of checked.meta.items) {
 		if (i.archived) continue;
 		const last = sections[sections.length - 1];
-		const item = { id: i.id, title: i.title, kind: i.kind, cues: i.cues };
+		const item = {
+			id: i.id,
+			title: i.title,
+			kind: i.kind,
+			cues: i.cues,
+			...(i.length ? { length: i.length } : {})
+		};
 		if (last && last.title === i.section) last.items.push(item);
 		else sections.push({ title: i.section, items: [item] });
 	}

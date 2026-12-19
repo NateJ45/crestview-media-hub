@@ -16,6 +16,7 @@
 // Who may read: `worship.read` (the team and church staff); change: `worship.manage`. These
 // helpers do not check; every route does first.
 import { getMeta } from './db.js';
+import { fillFromDoc } from './order-fill.js';
 import { readDocx } from './docx.js';
 import { readPdfLines } from './pdf-text.js';
 import { docxText, pdfText } from '#lib/worship-text.js';
@@ -377,8 +378,11 @@ export async function importDoc(
 			)
 			.run();
 	}
-	if (c.kind === 'order')
+	if (c.kind === 'order') {
 		await worshipOrderLine(db, { id, date: c.sunday, service: c.service, version: sha }, now);
+		// Last, and never in the way of keeping the file: a date with no order yet takes this one.
+		await fillFromDoc(db, id, now);
+	}
 	return { ok: true, id, ...c, replaced: !!existing, parsed: !!parsed, text: !!text };
 }
 
@@ -509,7 +513,8 @@ export function weekDocs(docs: WorshipDoc[]): WeekDocs {
 			: a;
 	for (const d of docs) {
 		if (d.status !== 'active') continue;
-		files[d.service].push(d);
+		// A service added in the hub, or a special one, can have a file too.
+		(files[d.service] ??= []).push(d);
 		if (d.kind === 'blocking' && d.parsed?.type === 'blocking') blocking = newer(blocking, d);
 		if (d.kind === 'order' && d.parsed?.type === 'order')
 			order[d.service] = newer(order[d.service], d);
@@ -679,6 +684,7 @@ export async function moveWorshipDoc(
 			id
 		)
 		.run();
+	if (to.kind === 'order') await fillFromDoc(db, id, now);
 	return 'ok';
 }
 

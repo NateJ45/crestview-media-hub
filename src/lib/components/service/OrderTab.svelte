@@ -14,6 +14,7 @@
 	import OrderHistory from './order/OrderHistory.svelte';
 	import OrderItemView from './order/OrderItemView.svelte';
 	import OrderList from './order/OrderList.svelte';
+	import LateNote from './order/LateNote.svelte';
 	import { postOrder } from './order/order-post.js';
 	import { servicePanel, type PanelContent } from './service-panel.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -174,6 +175,30 @@
 		count('order.service');
 	}
 
+	// ---------- a late change ----------
+
+	const late = $derived(part.late[view.key] ?? null);
+	let seeing = $state(false);
+	async function seenIt() {
+		if (!late) return;
+		seeing = true;
+		const r = await postOrder('orderSeen', {
+			date,
+			serviceId: view.serviceId,
+			service: view.service,
+			alert: late.alertId
+		});
+		toast.show({
+			message: String(
+				((r.type === 'success' || r.type === 'failure') && r.data?.message) ||
+					'That did not work. Try again.'
+			),
+			tone: r.type === 'success' ? 'ok' : 'error'
+		});
+		await invalidateAll();
+		seeing = false;
+	}
+
 	// ---------- starting an order ----------
 
 	let starting = $state(false);
@@ -307,6 +332,10 @@
 		{/if}
 	</div>
 
+	{#if late}
+		{#key late.alertId}<LateNote {late} busy={seeing} onseen={seenIt} />{/key}
+	{/if}
+
 	{#if editing && service && part.editor}
 		{#key service.key}
 			<OrderEditor
@@ -314,6 +343,7 @@
 				{service}
 				data={part.editor}
 				{date}
+				late={late?.ids}
 				onread={() => (mode = 'read')}
 			/>
 		{/key}
@@ -347,6 +377,7 @@
 						{total}
 						label="Order of service, {viewWords(view)}"
 						mine={view.mine}
+						late={late?.ids}
 						{openId}
 						onopen={openItem}
 					/>

@@ -44,7 +44,8 @@ export const SETTING_SPECS = {
 	teamFocus: { kind: 'bool', label: 'Team focus', cap: LEAD },
 	bandRota: { kind: 'bool', label: 'Worship band', cap: LEAD },
 	coverCascade: { kind: 'bool', label: 'Ask in turn', cap: 'rota.edit' },
-	coverCascadeHours: { kind: 'number', label: 'Hours each person gets', cap: 'rota.edit' }
+	coverCascadeHours: { kind: 'number', label: 'Hours each person gets', cap: 'rota.edit' },
+	orderLateHour: { kind: 'number', label: 'When an order change is late', cap: 'worship.manage' }
 } as const satisfies Partial<Record<keyof HubSettings, Spec>>;
 
 export type SettingKey = keyof typeof SETTING_SPECS | `checked.${CheckedKey}`;

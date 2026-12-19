@@ -15,22 +15,22 @@
 // leader's POST actions (order-actions.ts), so making an account ahead of a first sign-in for a
 // pastor named by address (`ensureWorshipAccount`, which sends nothing) is allowed here.
 import { isBareEmail } from '#lib/contact-link.js';
-import { serviceIdOf } from '#lib/catalog.js';
-import { NOT_NEEDED, type Person, type Service } from '#lib/rota-types.js';
-import { allSlots, parseSlot } from '#lib/slots.js';
+import type { Person, Service } from '#lib/rota-types.js';
 import { parseCoordinators } from './access.js';
 import { bandLeaders } from './band-mail.js';
-import { bandOn, bandSeatStates, listBandServices } from './band-rota.js';
+import { bandOn } from './band-rota.js';
 import { getMeta, listPeople } from './db.js';
 import { fridayRecipient } from './friday-mail.js';
 import { recipientsFor } from './member-mail.js';
 import { getHubSettings } from './hub-settings.js';
 import { orderPeopleRules } from './order-sends.js';
 import { ensureWorshipAccount } from './worship-accounts.js';
-import { bandFor, type OrderTarget } from './service-page/order-editor.js';
+import { serviceCrew } from './order-alerts.js';
+import type { OrderTarget } from '#lib/order-targets.js';
 
 import { RECIPIENT_GROUPS, type RecipientGroup, type ReviewPerson } from '#lib/order-send.js';
 
+export { seatPeople } from './order-alerts.js';
 export { RECIPIENT_GROUPS, type RecipientGroup, type ReviewPerson };
 
 export interface OrderRecipients {
@@ -89,21 +89,6 @@ async function directory(db: D1Database, people: readonly Person[]) {
 	return { roster, guests, find, keyForAddress };
 }
 
-/** The rota names on seats of this order: the service's own seats and the whole day's. */
-export function seatPeople(row: Service, t: OrderTarget): string[] {
-	const slots = row.slots as Record<string, string | undefined>;
-	const out: string[] = [];
-	for (const k of allSlots(row.slots)) {
-		const v = (slots[k] ?? '').trim();
-		if (!v || v === NOT_NEEDED) continue;
-		const seat = parseSlot(k);
-		if (!seat) continue;
-		const mine = t.special || seat.part === 'day' || serviceIdOf(seat.part) === t.service;
-		if (mine) out.push(v);
-	}
-	return out;
-}
-
 /**
  * The list for one order. `rows` are the date's rota rows. Never throws on a missing part: a part
  * that cannot be read gives nobody, so the list can only be shorter, never wider.
@@ -143,20 +128,7 @@ export async function orderRecipients(
 	};
 
 	// Everyone on that service.
-	const row = rows.find((r) => r.id === t.serviceId);
-	if (row) for (const p of seatPeople(row, t)) add(p, 'service');
-	if (bandOn(settings)) {
-		const bands = await listBandServices(db, t.date, t.date).catch(() => []);
-		const band = bandFor(t, bands);
-		if (band) {
-			const states = await bandSeatStates(db, [band]).catch(() => ({}) as Record<string, string>);
-			for (const s of band.seats) {
-				if (!s.person) continue;
-				if (states[`${band.key}|${s.positionId}|${s.seat}`] === 'cant') continue;
-				add(s.person, 'service');
-			}
-		}
-	}
+	for (const p of await serviceCrew(db, t, rows, bandOn(settings))) add(p, 'service');
 
 	// The pastors.
 	for (const g of pastors)

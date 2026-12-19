@@ -78,6 +78,7 @@ describe('what may be pushed', () => {
 				'fault',
 				'meeting',
 				'news-push',
+				'order-change',
 				'shoot-reminder',
 				'sunday',
 				'training'

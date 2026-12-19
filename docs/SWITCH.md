@@ -454,6 +454,15 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
   switched off"); the ask already open stays an ordinary ask and runs out by itself, or take it
   back on `/admin`. Nothing else changes: the screens are exactly as before.
 
+## Order change alerts (on since they were built, 2026-12-19)
+
+- **What sends:** a leader pressing "Show the changes" on an order people have already seen. The
+  people on that service get an alert in the hub, and on their phone if they turned push on.
+  Never an email. There is no switch of its own: phones stay under the Notifications switch.
+- **The late hour:** `/admin/content/settings`, "When an order change is late"
+  (`orderLateHour`, 18 is 6pm, the evening before the service). Leaders with `worship.manage`.
+- **The release sent nothing:** the tables start empty and only a later press adds to them.
+
 ## Team focus (default off)
 
 - **Where:** `/admin/content/settings`, the yes/no control "Team focus" (hub setting `teamFocus`,

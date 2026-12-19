@@ -107,7 +107,8 @@
 		'voiceMinutesCap',
 		'chatAiDailyCents',
 		'chatAiPersonLimit',
-		'coverCascadeHours'
+		'coverCascadeHours',
+		'orderLateHour'
 	]);
 
 	// ---- The index: five sections, each with where it stands ----
@@ -151,7 +152,7 @@
 			id: 'teams',
 			label: 'Teams and cover',
 			summary: onOff('youthAccount', 'teamFocus', 'coverCascade', 'bandRota'),
-			problem: !!problems.coverCascadeHours
+			problem: !!(problems.coverCascadeHours || problems.orderLateHour)
 		},
 		{
 			id: 'marks',
@@ -386,6 +387,12 @@
 					'coverCascadeHours',
 					'Hours each person gets',
 					'1 to 48. Under 4 days to the Sunday it drops to 6 hours, under 2 days to 2. Nobody is asked between 9pm and 8am.',
+					{ numeric: true }
+				)}
+				{@render field(
+					'orderLateHour',
+					'When an order change is late',
+					'An hour from 12 to 23, the evening before the service: 18 is 6pm. After it, a change shown on the page is marked "Changed late" and the people on that service are asked to press "Seen it".',
 					{ numeric: true }
 				)}
 				{@render toggle(

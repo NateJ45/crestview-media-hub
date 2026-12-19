@@ -11,6 +11,7 @@
 		label,
 		total = '',
 		mine = [],
+		late = [],
 		openId = null,
 		onopen
 	}: {
@@ -20,6 +21,8 @@
 		/** "1 h 4 min, ending about 10:04 am". */
 		total?: string;
 		mine?: JobTone[];
+		/** Items changed late. */
+		late?: string[];
 		openId?: string | null;
 		onopen?: (id: string) => void;
 	} = $props();
@@ -45,10 +48,10 @@
 						data-tour={i === 0 ? 'order-item' : undefined}
 						onclick={() => onopen(line.id)}
 					>
-						<OrderCells {line} {cols} {mine} />
+						<OrderCells {line} {cols} {mine} late={late.includes(line.id)} />
 					</button>
 				{:else}
-					<div class="row"><OrderCells {line} {cols} {mine} /></div>
+					<div class="row"><OrderCells {line} {cols} {mine} late={late.includes(line.id)} /></div>
 				{/if}
 			</li>
 		{/each}

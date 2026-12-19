@@ -207,6 +207,8 @@ export async function startServiceOrder(
 		source: OrderSource;
 		sourceRef?: string;
 		by: string;
+		/** `fill`: the hub made it from a document that came in (order-fill.ts). */
+		kind?: 'start' | 'fill';
 	},
 	now?: Date
 ): Promise<OrderWrite> {
@@ -220,7 +222,7 @@ export async function startServiceOrder(
 	const rec = {
 		serviceId: input.serviceId,
 		service: input.service,
-		kind: 'start' as const,
+		kind: input.kind ?? ('start' as const),
 		by: input.by,
 		at
 	};

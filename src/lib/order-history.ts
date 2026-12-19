@@ -9,6 +9,7 @@ import { NOTE_TEAMS, type ServiceItem } from './service-order.js';
 export const HISTORY_KINDS = [
 	'kept',
 	'start',
+	'fill',
 	'save',
 	'share',
 	'unshare',
@@ -57,11 +58,24 @@ function movedIds(before: readonly string[], after: readonly string[]): Set<stri
 	return new Set(after.filter((id) => !kept.has(id)));
 }
 
-/** Every change a reader would notice, in the order of the new list; removals last. */
-export function changesBetween(
+/** One change: the item, roughly what happened to it, and the sentence that says so. */
+export interface OrderChange {
+	id: string;
+	kind: 'added' | 'removed' | 'moved' | 'changed';
+	words: string;
+}
+
+/** Every change a reader would notice, in plain words. */
+export const changesBetween = (
 	before: readonly ServiceItem[],
 	after: readonly ServiceItem[]
-): string[] {
+): string[] => changeList(before, after).map((c) => c.words);
+
+/** Every change a reader would notice, in the order of the new list; removals last. */
+export function changeList(
+	before: readonly ServiceItem[],
+	after: readonly ServiceItem[]
+): OrderChange[] {
 	const was = new Map(liveItems(before).map((i) => [i.id, i]));
 	const now = liveItems(after);
 	const nowIds = new Set(now.map((i) => i.id));
@@ -69,46 +83,49 @@ export function changesBetween(
 		[...was.keys()].filter((id) => nowIds.has(id)),
 		now.filter((i) => was.has(i.id)).map((i) => i.id)
 	);
-	const out: string[] = [];
+	const out: OrderChange[] = [];
 	for (const i of now) {
 		const w = was.get(i.id);
 		const t = named(i);
+		const say = (words: string, kind: OrderChange['kind'] = 'changed') =>
+			out.push({ id: i.id, kind, words });
 		if (!w) {
-			out.push(`Added ${t}${i.length ? ` (${lengthWords(i.length)})` : ''}`);
+			say(`Added ${t}${i.length ? ` (${lengthWords(i.length)})` : ''}`, 'added');
 			continue;
 		}
-		if (w.title !== i.title) out.push(`Renamed ${named(w)} to ${t}`);
-		if (moved.has(i.id)) out.push(`Moved ${t}`);
-		else if (w.section !== i.section) out.push(`Put ${t} under ${i.section}`);
+		if (w.title !== i.title) say(`Renamed ${named(w)} to ${t}`);
+		if (moved.has(i.id)) say(`Moved ${t}`, 'moved');
+		else if (w.section !== i.section) say(`Put ${t} under ${i.section}`);
 		if (w.length !== i.length)
-			out.push(
+			say(
 				i.length
 					? `${t}: length ${w.length ? `${lengthWords(w.length)} to ` : ''}${lengthWords(i.length)}`
 					: `${t}: length taken off`
 			);
-		if (w.who !== i.who)
-			out.push(i.who ? `${t}: led by ${i.who}` : `${t}: nobody named to lead it`);
-		if (w.kind !== i.kind) out.push(`${t}: now ${kindLabel(i.kind)}`);
+		if (w.who !== i.who) say(i.who ? `${t}: led by ${i.who}` : `${t}: nobody named to lead it`);
+		if (w.kind !== i.kind) say(`${t}: now ${kindLabel(i.kind)}`);
 		if (w.songKey !== i.songKey && i.setlistId === null)
-			out.push(i.songKey ? `${t}: key ${i.songKey}` : `${t}: key taken off`);
+			say(i.songKey ? `${t}: key ${i.songKey}` : `${t}: key taken off`);
 		for (const team of NOTE_TEAMS)
 			if ((w.notes[team] ?? '') !== (i.notes[team] ?? ''))
-				out.push(
+				say(
 					`${t}: ${NOTE_WORDS[team]} note ${!i.notes[team] ? 'taken off' : w.notes[team] ? 'changed' : 'added'}`
 				);
 	}
-	for (const [id, w] of was) if (!nowIds.has(id)) out.push(`Removed ${named(w)}`);
+	for (const [id, w] of was)
+		if (!nowIds.has(id)) out.push({ id, kind: 'removed', words: `Removed ${named(w)}` });
 	return out;
 }
 
-/** Two versions read the same to a person: removed items and the links between services do not count. */
+/** Two versions read the same to a person: removed items and an item's links do not count. */
 export const versionSig = (items: readonly ServiceItem[]) =>
-	JSON.stringify(liveItems(items).map(({ twin: _t, ...i }) => i));
+	JSON.stringify(liveItems(items).map(({ twin: _t, from: _f, ...i }) => i));
 
 /** The line at the top of an entry. */
 export function historyTitle(e: Pick<HistoryEntry, 'kind' | 'changes'>): string {
 	if (e.kind === 'kept') return 'The order when history began';
 	if (e.kind === 'start') return 'Started the order';
+	if (e.kind === 'fill') return 'Filled from the document that came in';
 	if (e.kind === 'share') return 'Showed it on the page';
 	if (e.kind === 'unshare') return 'Took it off the page';
 	if (e.kind === 'archive') return 'Put the order away';
