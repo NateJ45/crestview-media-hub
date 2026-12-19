@@ -173,17 +173,19 @@
 	p {
 		margin: 0;
 	}
+	/* The label column is as wide as the longest label, in every text size. */
 	dl {
 		display: grid;
-		gap: var(--s-2);
+		grid-template-columns: max-content minmax(0, 1fr);
+		gap: var(--s-2) var(--s-4);
 	}
 	dl:empty {
 		display: none;
 	}
 	dl div {
 		display: grid;
-		grid-template-columns: var(--s-10) minmax(0, 1fr);
-		column-gap: var(--s-4);
+		grid-column: 1 / -1;
+		grid-template-columns: subgrid;
 	}
 	dt {
 		color: var(--ink2);
