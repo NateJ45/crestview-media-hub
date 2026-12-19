@@ -130,9 +130,9 @@ Setting up the sender (done 2026-12-08: the Resend domain is verified, with a DK
 
 Way back for a bad sender: delete `MAIL_API_KEY`; nothing is sent and sign-in codes then print only in the dev log, so fix it quickly.
 
-## Order of service and music emails (`MAIL_ORDER`, off)
+## Order of service and music emails (`MAIL_ORDER`, on since 2026-12-19)
 
-`MAIL_ORDER` set to exactly `on` (a Worker secret) lets two emails be switched on, and sends neither by itself. Each then needs its own switch on Emails, off until a leader turns it on: "Order of service" and "Music for a service". After that an email goes only when a worship leader presses Send and confirms who gets it. Try it with `MAIL_TEST_TO` first. Way back: the leaders' switch, or delete `MAIL_ORDER`; a press still waiting is stopped for good.
+`MAIL_ORDER` set to exactly `on` (a Worker secret) lets two emails be switched on, and sends neither by itself. Each then needs its own switch on Emails, off until it is turned on: "Order of service" and "Music for a service". All three have been on since 2026-12-19, so Send and "Send the music" email real people. An email goes only when a worship leader presses Send and confirms who gets it. Try it with `MAIL_TEST_TO` first. Way back: the leaders' switch, or delete `MAIL_ORDER`; a press still waiting is stopped for good.
 
 ## Creative emails (`CREATIVE_EMAILS`, built 2026-12-06, off)
 
