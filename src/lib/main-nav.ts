@@ -7,7 +7,13 @@
 // (`TOOLS`). A leader's queue is a list on My Schedule, with the full queue at `needsHref`. Which
 // tools the rail holds is `railTools`. Pure: no D1, no clock.
 import { can, LEADER_TEAMS, type AnyRole } from '#lib/capabilities.js';
-import { adminGroupsFor, leadDeskLanding, type AdminFlags } from '#lib/admin-nav.js';
+import {
+	adminGroupsFor,
+	adminPagesFor,
+	leadDeskLanding,
+	settingsPages,
+	type AdminFlags
+} from '#lib/admin-nav.js';
 import { hubHome } from '#lib/hub-home.js';
 import {
 	guestWorkspace,
@@ -57,6 +63,48 @@ export function needsHref(roles: Roles, flags?: AdminFlags): string | null {
 	// Only the queue itself: someone who may open none of it (church staff, an editor off the rota)
 	// has Today for something else, which is no "Needs you".
 	return first && LEADER_TEAMS.some((t) => leadDeskLanding(t) === first) ? first : null;
+}
+
+/** The words for the leaders' own settings: "Settings" alone is each person's own (/my/settings). */
+export const HUB_SETTINGS = { href: '/admin/all', label: 'Hub settings' } as const;
+
+/** Where this person's sign-ups open: the AV Team's board, Creative's, or the band's and choir's part. */
+export function signUpsHref(roles: Roles): string | null {
+	const r = roles ?? [];
+	if (can(r, 'enquiries.read', 'av')) return '/admin/enquiries';
+	if (can(r, 'enquiries.read', 'creative')) return '/admin/enquiries?team=creative';
+	return can(r, 'band.enquiries') ? '/admin/enquiries?view=band' : null;
+}
+
+export interface LeaderLine {
+	id: 'needs' | 'overview' | 'signups' | 'reports' | 'settings';
+	label: string;
+	href: string;
+}
+
+/**
+ * The leaders' menu (Nathan, 2026-12-19): four lines, Needs you, Sign-ups, Reports and Hub settings, each
+ * only when its page opens for the person. Church staff, who have no queue, get Church overview first.
+ * The person menu and Tools and settings both draw this list, so they can never disagree.
+ */
+export function leaderMenu(roles: Roles, flags?: AdminFlags): LeaderLine[] {
+	const r = roles ?? [];
+	if (!can(r, 'admin.enter')) return [];
+	const line = (id: LeaderLine['id'], label: string, href: string | null): LeaderLine[] =>
+		href ? [{ id, label, href }] : [];
+	const overview = can(r, 'staff.overview') && !can(r, 'rota.read') ? '/admin/staff' : null;
+	const reports = adminPagesFor(r).some((p) => p.href === '/admin/report') ? '/admin/report' : null;
+	return [
+		...line('needs', 'Needs you', needsHref(r, flags)),
+		...line('overview', 'Church overview', overview),
+		...line('signups', 'Sign-ups', signUpsHref(r)),
+		...line('reports', 'Reports', reports),
+		...line(
+			'settings',
+			HUB_SETTINGS.label,
+			settingsPages(r, flags).length ? HUB_SETTINGS.href : null
+		)
+	];
 }
 
 /** The news page this person reads (the band's own for someone only on the worship team), or null. */

@@ -12,10 +12,11 @@
 	import { DataTable, EmptyState, Field, FilterBar } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import { plural } from '#lib/format.js';
-	import AdminHeader from '../AdminHeader.svelte';
-	import type { PageProps } from './$types';
+	import UpkeepHead from './UpkeepHead.svelte';
+	import type { LogsData } from './types.js';
 
-	let { data }: PageProps = $props();
+	let { data: all }: { data: LogsData } = $props();
+	const data = $derived(all.logs);
 
 	// The contract's fields for each log, in reading order, with plain labels.
 	const LOGS: { kind: LogKind; title: string; fields: [string, string][] }[] = [
@@ -171,7 +172,9 @@
 	const main = $derived(current.fields.some(([k]) => k === 'what') ? 'what' : 'name');
 </script>
 
-<AdminHeader
+<UpkeepHead
+	view="logs"
+	views={all.views}
 	status="{plural(
 		total,
 		'entry',

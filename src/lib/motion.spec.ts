@@ -65,11 +65,11 @@ describe('navKind', () => {
 
 describe('dashboards build in', () => {
 	const fresh = { seen: false, reduced: false, tab: false };
-	it('builds in only the four dashboards, trailing slash or not', () => {
+	it('builds in only the three dashboards, trailing slash or not', () => {
 		expect(buildPath('/admin/')).toBe('/admin');
 		expect(buildPath('/my')).toBe('/my');
 		expect(buildPath('/admin/report')).toBe('/admin/report');
-		expect(buildPath('/admin/health')).toBe('/admin/health');
+		expect(buildPath('/admin/report')).toBe('/admin/report');
 		expect(buildPath('/my/learn')).toBeNull();
 		expect(buildFor('/admin/people', fresh)).toBeNull();
 	});
@@ -78,7 +78,7 @@ describe('dashboards build in', () => {
 		expect(buildFor('/admin', { ...fresh, seen: true })).toBe('still');
 	});
 	it('never on a view tab change or under reduced motion', () => {
-		expect(buildFor('/admin/health', { ...fresh, tab: true })).toBe('still');
+		expect(buildFor('/admin/report', { ...fresh, tab: true })).toBe('still');
 		expect(buildFor('/my', { ...fresh, reduced: true })).toBe('still');
 	});
 	it('keeps app.html and app.css in step with motion.ts', () => {

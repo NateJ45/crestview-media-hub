@@ -29,11 +29,16 @@
 	import { PACE_TONE, paceOf } from '#lib/rota-health.js';
 	import ArrivalsCard from '#lib/components/admin/ArrivalsCard.svelte';
 	import ConfirmCard from '#lib/components/admin/ConfirmCard.svelte';
-	import { fmtDay } from '../format.js';
-	import AdminHeader from '../AdminHeader.svelte';
-	import type { PageProps } from './$types';
+	import { fmtDay } from '../../../routes/(admin)/admin/format.js';
+	import AdminHeader from '../../../routes/(admin)/admin/AdminHeader.svelte';
+	import ShowMenu from './ShowMenu.svelte';
+	import type { AvHealthData, ReportsNav } from './types.js';
 
-	let { data, form }: PageProps = $props();
+	let {
+		health: data,
+		nav,
+		form
+	}: { health: AvHealthData; nav: ReportsNav; form?: unknown } = $props();
 	// Builds in on the first visit this session (DESIGN.md "Dashboards build in").
 	dashBuild();
 	const answer = $derived((form ?? null) as Answer | null);
@@ -46,16 +51,22 @@
 
 	const yearOptions = $derived(report.years.map((y) => ({ value: String(y), label: String(y) })));
 	// The two views are URL-driven (?view=planning), like the Training views; the year rides along.
-	const view = $derived(page.url.searchParams.get('view') === 'planning' ? 'planning' : 'load');
+	// `?view=` is the report's, so this page's own switch is `?healthView=`.
+	const view = $derived(
+		page.url.searchParams.get('healthView') === 'planning' ? 'planning' : 'load'
+	);
 	let viewValue = $state('load');
 	$effect(() => {
 		viewValue = view;
 	});
+	// The part and the team ride along (?show=health&team=...), so only these two keys change.
 	const href = (v: string, year: string | null) => {
-		const q = new URLSearchParams();
-		if (v === 'planning') q.set('view', v);
+		const q = new URLSearchParams(page.url.search);
+		if (v === 'planning') q.set('healthView', v);
+		else q.delete('healthView');
 		if (year) q.set('year', year);
-		return q.size ? `?${q}` : page.url.pathname;
+		else q.delete('year');
+		return `?${q}`;
 	};
 	const pickYear = (y: string) => goto(href(view, y), { reset: false });
 	const pickView = (v: string) =>
@@ -101,6 +112,7 @@
 </script>
 
 <AdminHeader
+	title={nav.shows.length > 1 ? 'Reports' : 'Rota health'}
 	status={hasRows
 		? `${report.year}: ${plural(team.serviceDays, 'service day', 'service days')}, ${plural(team.people, 'person', 'people')} serving.`
 		: undefined}
@@ -108,8 +120,10 @@
 
 <Toolbar label="What to show">
 	{#snippet start()}
+		<ShowMenu show="health" shows={nav.shows} team={nav.team} teams={nav.teams} />
 		<span data-tour="health-view">
 			<ViewMenu
+				label="View"
 				options={[
 					{ value: 'load', label: 'Load' },
 					{ value: 'planning', label: 'Planning' }

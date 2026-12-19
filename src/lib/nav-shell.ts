@@ -31,10 +31,7 @@ export const SHELL_ROUTES: readonly (readonly [string, ShellTemplate])[] = [
 
 	// Dashboards: a KPI band and headed cards.
 	['/admin', 'dash'],
-	['/admin/health', 'dash'],
-	['/admin/creative/health', 'dash'],
 	['/admin/report', 'dash'],
-	['/admin/speed', 'dash'],
 	['/admin/recap', 'dash'],
 	['/admin/live', 'dash'],
 	['/admin/content', 'dash'],
@@ -70,11 +67,8 @@ export const SHELL_ROUTES: readonly (readonly [string, ShellTemplate])[] = [
 	['/admin/media', 'list'],
 	['/admin/enquiries', 'list'],
 	['/admin/feedback', 'list'],
-	['/admin/logs', 'list'],
 	['/admin/emails', 'list'],
-	['/admin/songs', 'list'],
 	['/admin/all', 'list'],
-	['/admin/search', 'list'],
 	['/admin/licences', 'list'],
 	['/admin/wiki', 'list'],
 	['/my/schedule', 'list'],

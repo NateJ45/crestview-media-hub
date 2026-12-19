@@ -1,17 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	frameSpace,
-	hubGroups,
-	hubSettingsHref,
-	inLead,
-	isHubPage,
-	LEAD_LABELS,
-	leadGroups,
-	pageSpace,
-	preferredSpace,
-	teamOnlyPage,
-	worshipLeadGroups
-} from './lead-nav';
+import { frameSpace, isHubPage, pageSpace, preferredSpace, teamOnlyPage } from './lead-nav';
 import type { AnyRole } from './capabilities';
 
 const coordinator = ['coordinator'] as AnyRole[];
@@ -31,53 +19,15 @@ describe('leaders lead from their own workspace', () => {
 		expect(frameSpace(coordinator, '/admin/content')).toBe('hub');
 		expect(frameSpace(coordinator, '/admin/setup')).toBe('hub');
 		expect(frameSpace(coordinator, '/admin/report')).toBe('team');
-		expect(inLead('/admin/health')).toBe(true);
 		expect(frameSpace(staff, '/admin/staff')).toBe('hub');
 		expect(isHubPage('/admin/switches')).toBe(true);
-		expect(inLead('/admin/switches')).toBe(false);
-		expect(inLead('/admin/roster')).toBe(true);
+		expect(isHubPage('/admin/feedback')).toBe(true);
+		expect(isHubPage('/admin/report')).toBe(false);
 	});
 
 	it('leaves the team pages as they were', () => {
 		expect(frameSpace(coordinator, '/my')).toBe('team');
 		expect(frameSpace(worshipLead, '/wiki')).toBe('worship');
-	});
-
-	it('gives the Lead group only the destinations that run a team, in their own words', () => {
-		const av = leadGroups(coordinator, 'av');
-		expect(av.map((g) => g.key)).toEqual(['today', 'people', 'academy', 'insights']);
-		expect(av[0].label).toBe(LEAD_LABELS.today);
-		// The rota, shoots, events and requests are the team's own pages now, so no Schedule here.
-		// Training is the Academy's own page (a row of Tools); this is where its content is edited.
-		expect(av.find((g) => g.key === 'academy')?.href).toBe('/admin/wiki');
-	});
-
-	it('gives a Creative lead their own desk and nothing of AV', () => {
-		const g = leadGroups(creativeLead, 'creative');
-		// One Needs you for both desks; its load gives a Creative lead only Creative's rows.
-		expect(g[0].href).toBe('/admin');
-		expect(g.flatMap((x) => x.tabs.map((t) => t.href))).not.toContain('/admin/people');
-	});
-
-	it('puts Content and Setup in Hub settings', () => {
-		expect(hubGroups(coordinator).map((g) => g.key)).toEqual(['content', 'setup']);
-		expect(hubSettingsHref(coordinator)).toBe('/admin/content');
-		expect(leadGroups(['volunteer'] as AnyRole[], 'av')).toEqual([]);
-		expect(hubSettingsHref(['volunteer'] as AnyRole[])).toBeNull();
-	});
-
-	it('leads the band from the Worship workspace, never from AV (2026-12-10)', () => {
-		const admin = ['admin'] as AnyRole[];
-		expect(inLead('/admin/enquiries')).toBe(true);
-		// The band's people, choir and sign-ups are rows of the Tools page (LEAD_PLACES, 2026-12-19),
-		// so an admin has no destination here that their team's own group does not hold.
-		expect(worshipLeadGroups(admin)).toEqual([]);
-		// A worship leader with no Sundays also leads their other pages from here, in worship words.
-		const off = worshipLeadGroups(['guest', 'worshipLead', 'worship:lead'] as AnyRole[]);
-		expect(off.map((g) => g.label)).toEqual(['Your team', 'Academy editing', 'Team health']);
-		// Nothing for a band member or someone outside Worship.
-		expect(worshipLeadGroups(['guest', 'worship', 'worship:member'] as AnyRole[])).toEqual([]);
-		expect(worshipLeadGroups(staff)).toEqual([]);
 	});
 
 	describe('a shared page keeps the workspace the person is in (2026-12-10)', () => {
@@ -105,7 +55,7 @@ describe('leaders lead from their own workspace', () => {
 				expect(pageSpace(both, p), p).toBe('team');
 			}
 			expect(pageSpace(both, '/worship-team/band')).toBe('worship');
-			// Leader pages: All leader pages is both, the rest the team's.
+			// Leader pages: Hub settings' list is both, the rest the team's.
 			expect(pageSpace(admin, '/admin/all')).toBeNull();
 			expect(pageSpace(admin, '/admin/people')).toBe('team');
 			expect(pageSpace(admin, '/admin/content')).toBe('hub');

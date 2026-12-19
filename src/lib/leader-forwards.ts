@@ -331,3 +331,64 @@ export function websiteWordsForward(url: URL, show: 'pages' | 'jobs' | 'social')
 	for (const [k, v] of url.searchParams) if (!k.startsWith('/') && k !== 'show') q.append(k, v);
 	return `/admin/content?${q}`;
 }
+
+/**
+ * /admin/search, /admin/speed, /admin/chat and /admin/logs are parts of Hub upkeep
+ * (`/admin/feedback?show=`). None of the old pages read a query of its own (the logs' search and
+ * choice, the chat rooms and the search words are on the page), so every other key carries over
+ * and the part always wins.
+ */
+export function upkeepForward(url: URL, show: 'search' | 'speed' | 'chat' | 'logs'): string {
+	const q = new URLSearchParams({ show });
+	for (const [k, v] of url.searchParams) if (!k.startsWith('/') && k !== 'show') q.append(k, v);
+	return `/admin/feedback?${q}`;
+}
+
+/**
+ * /admin/health, /admin/creative/health and /admin/songs are parts of Reports (`/admin/report?show=`).
+ * The report keeps `view` (Trends, Cover...), so the AV health's own `view` (Load or Planning) is
+ * `healthView` there; `year` and the song log's `from` and `to` carry over as they were. `show` and
+ * `team` meant nothing on the old pages, so the part (and, for Creative, the team) always wins.
+ */
+export function healthForward(url: URL): string {
+	const q = new URLSearchParams({ show: 'health' });
+	for (const [k, v] of url.searchParams) {
+		if (k.startsWith('/') || k === 'show' || k === 'team') continue;
+		q.append(k === 'view' ? 'healthView' : k, v);
+	}
+	return `/admin/report?${q}`;
+}
+
+export function creativeHealthForward(url: URL): string {
+	const q = new URLSearchParams({ show: 'health', team: 'creative' });
+	for (const [k, v] of url.searchParams)
+		if (!k.startsWith('/') && k !== 'show' && k !== 'team') q.append(k, v);
+	return `/admin/report?${q}`;
+}
+
+export function songsForward(url: URL): string {
+	const q = new URLSearchParams({ show: 'songs' });
+	for (const [k, v] of url.searchParams) if (!k.startsWith('/') && k !== 'show') q.append(k, v);
+	return `/admin/report?${q}`;
+}
+
+/**
+ * /admin/setup/jobs is the Jobs part of Rota setup (`/admin/setup?show=jobs`). The old page read
+ * no query of its own, so every other key carries over and the part always wins.
+ */
+export function setupJobsForward(url: URL): string {
+	const q = new URLSearchParams({ show: 'jobs' });
+	for (const [k, v] of url.searchParams) if (!k.startsWith('/') && k !== 'show') q.append(k, v);
+	return `/admin/setup?${q}`;
+}
+
+/**
+ * /admin/content/settings ("Links and checks") and /admin/setup/integrations ("Booth links") are
+ * parts of Switches (`/admin/switches?show=`). Neither old page read a query of its own, so every
+ * other key carries over and the part always wins. The address's `#` target is kept by the browser.
+ */
+export function switchesPartForward(url: URL, show: 'links' | 'booth'): string {
+	const q = new URLSearchParams({ show });
+	for (const [k, v] of url.searchParams) if (!k.startsWith('/') && k !== 'show') q.append(k, v);
+	return `/admin/switches?${q}`;
+}

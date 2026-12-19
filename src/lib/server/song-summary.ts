@@ -60,7 +60,7 @@ export const produceSongSummary: Producer = async ({ db, now }) => {
 			kind: 'song-summary',
 			room: 'leaders',
 			text,
-			href: '/admin/songs',
+			href: '/admin/report?show=songs',
 			at: now.toISOString()
 		};
 		return [event];

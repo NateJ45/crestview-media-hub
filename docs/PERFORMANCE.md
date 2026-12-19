@@ -1485,8 +1485,8 @@ browser's.
 ## Measured on real devices, 2026-12-11
 
 Every number above this section was taken on Nathan's PC. The team uses phones, so the hub now
-times itself on the devices people actually use and shows leaders the result on Insights, Speed
-(`/admin/speed`; docs/REFERENCE.md "Speed on real devices" has the routes, table and rules).
+times itself on the devices people actually use and shows leaders the result in Hub upkeep, Speed
+(`/admin/feedback?show=speed`; docs/REFERENCE.md "Speed on real devices" has the routes, table and rules).
 
 - **What is timed**, in one browser session out of four (`SAMPLE_RATE` in `src/lib/vitals.ts`),
   signed-in pages only: **tap to page drawn** (`beforeNavigate` to two animation frames after

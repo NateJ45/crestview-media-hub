@@ -228,7 +228,7 @@ export const HUB_PLACES: readonly HubPlace[] = [
 	{
 		id: 'health',
 		words: ['Rota health'],
-		path: '/admin/health',
+		path: '/admin/report?show=health',
 		caps: ['health.read'],
 		exact: true
 	}

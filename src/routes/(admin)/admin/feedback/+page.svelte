@@ -1,15 +1,25 @@
 <script lang="ts">
-	// Feedback triage.
-	import FeedbackList from '#lib/components/admin/FeedbackList.svelte';
-	import TourCounts from '#lib/components/tours/TourCounts.svelte';
-	import AdminHeader from '../AdminHeader.svelte';
+	// Hub upkeep: feedback (default), search, speed, chat oversight and the logs, picked by the
+	// Show menu (`?show=`). Each part is its own component under components/upkeep/; the load gives
+	// a person only the parts they may open.
+	import ChatView from '#lib/components/upkeep/ChatView.svelte';
+	import FeedbackView from '#lib/components/upkeep/FeedbackView.svelte';
+	import LogsView from '#lib/components/upkeep/LogsView.svelte';
+	import SearchView from '#lib/components/upkeep/SearchView.svelte';
+	import SpeedView from '#lib/components/upkeep/SpeedView.svelte';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
-	const fresh = $derived(data.items.filter((i) => i.state === 'new' && !i.archived).length);
+	let { data, form }: PageProps = $props();
 </script>
 
-<AdminHeader status={fresh ? `${fresh} new` : 'Nothing new'} />
-
-<FeedbackList items={data.items} />
-{#if data.tourCounts}<TourCounts counts={data.tourCounts} />{/if}
+{#if data.view === 'search'}
+	<SearchView {data} message={form?.message ?? null} />
+{:else if data.view === 'speed'}
+	<SpeedView {data} />
+{:else if data.view === 'chat'}
+	<ChatView {data} />
+{:else if data.view === 'logs'}
+	<LogsView {data} />
+{:else}
+	<FeedbackView {data} />
+{/if}

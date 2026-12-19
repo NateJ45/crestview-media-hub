@@ -503,7 +503,7 @@
 					{/if}
 					{#if can(page.data.myRoles, 'chat.oversee')}
 						<li>
-							<a class="item" href="/admin/chat">
+							<a class="item" href="/admin/feedback?show=chat">
 								<span class="glyph" aria-hidden="true"><Icon name="shield" size={18} /></span>
 								<span class="name">Chat oversight</span>
 							</a>

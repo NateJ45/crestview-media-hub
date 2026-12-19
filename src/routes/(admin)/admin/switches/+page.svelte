@@ -1,22 +1,25 @@
 <script lang="ts">
-	// Switches: the hub's own switches as one settings page (the page is `SwitchesFull`). A person
-	// who may use only the worship rows (a worship leader) sees only those (`WorshipSwitches`), and
-	// nothing of the other switches: the load leaves the rest out of the data.
+	// Switches: the hub's own switches as one settings page (`SwitchesFull`), Links and checks
+	// (`LinksView`) and Booth links (`BoothLinks`), picked by the Show menu (`?show=`, step 11 part
+	// 5). A person who may use only the worship rows (a worship leader) sees only those
+	// (`WorshipOnlyView`), and an editor only Links and checks: the load leaves the rest out of the
+	// data.
+	import BoothLinks from '#lib/components/admin/BoothLinks.svelte';
 	import SwitchesFull from '#lib/components/admin/SwitchesFull.svelte';
-	import WorshipSwitches from '#lib/components/admin/WorshipSwitches.svelte';
-	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
-	import { SettingsPage } from '#lib/components/ui/index.js';
-	import type { ComponentProps } from 'svelte';
+	import type { SwitchesFullData, WorshipOnlyData } from '#lib/components/switches/types.js';
+	import LinksView from '#lib/components/switches/LinksView.svelte';
+	import WorshipOnlyView from '#lib/components/switches/WorshipOnlyView.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 </script>
 
-{#if 'push' in data}
-	<SwitchesFull data={data as ComponentProps<typeof SwitchesFull>['data']} {form} />
-{:else if data.worship}
-	<ContentHeader status="The worship switches." />
-	<SettingsPage sections={[{ id: 'worship', label: 'Worship orders' }]} label="On this page">
-		<WorshipSwitches worship={data.worship} {form} />
-	</SettingsPage>
+{#if data.view === 'links'}
+	<LinksView {data} />
+{:else if data.view === 'booth'}
+	<BoothLinks {data} form={form ?? null} views={data.views} />
+{:else if 'push' in data}
+	<SwitchesFull data={data as SwitchesFullData} {form} />
+{:else}
+	<WorshipOnlyView data={data as WorshipOnlyData} {form} />
 {/if}

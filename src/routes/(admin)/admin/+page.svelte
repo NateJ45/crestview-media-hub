@@ -127,7 +127,7 @@
 	/>
 	{#if insights}
 		<p class="s-12 more">
-			The numbers and what changed are in <a href="/admin/health">Insights</a>.
+			The numbers are in <a href="/admin/report">Reports</a>.
 		</p>
 	{/if}
 </div>

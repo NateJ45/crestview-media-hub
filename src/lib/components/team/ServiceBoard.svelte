@@ -20,7 +20,7 @@
 	import type { JobTone } from '#lib/team.js';
 	import { page } from '$app/state';
 	import { can } from '#lib/capabilities.js';
-	import { leadGroups } from '#lib/lead-nav.js';
+	import { needsHref } from '#lib/main-nav.js';
 	import { jobWordTeam } from '#lib/rota-teams.js';
 	import { isDesk } from '#lib/team-pick.js';
 
@@ -101,12 +101,12 @@
 	}
 
 	// A leader who may fill an open job gets one step to it from where they read it: their team's
-	// Needs you, where every open job has a row (lead-nav.ts). Nobody else sees the link.
+	// Needs you, where every open job has a row (main-nav.ts). Nobody else sees the link.
 	function fillHref(role: string): string | null {
 		const team = jobWordTeam(role);
 		const roles = page.data.myRoles;
 		if (!isDesk(team) || !can(roles, 'rota.edit', team)) return null;
-		return leadGroups(roles, team).find((g) => g.key === 'today')?.href ?? null;
+		return needsHref(roles, { team });
 	}
 	const sum = $derived(stationSummary(members));
 	const cols = $derived(boardColumns(members.length));

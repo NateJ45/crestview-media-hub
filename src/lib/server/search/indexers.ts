@@ -759,13 +759,11 @@ const screens: Indexer = {
 			// A moved list is found at its new place; only its one-item editors keep the old address.
 			...adminPages
 				.filter((p) => !p.moved || p.moved.listHere)
-				.map((p) => {
-					const u = screen(p.href, p.label, p.lede, p.cap, 'Leaders area', p.title);
-					return p.href.startsWith('/admin/chat') ? chatOnly(u) : u;
-				}),
-			...MOVED_SCREENS.map((p) =>
-				screen(p.href, p.label, p.lede, p.cap, 'For leaders', p.keywords)
-			),
+				.map((p) => screen(p.href, p.label, p.lede, p.cap, 'Leaders area', p.title)),
+			...MOVED_SCREENS.map((p) => {
+				const u = screen(p.href, p.label, p.lede, p.cap, 'For leaders', p.keywords);
+				return p.needs === 'chat' ? chatOnly(u) : u;
+			}),
 			screen('/wiki', 'Guides', '', 'guides.read', 'Academy', 'wiki help how to'),
 			// Pages that sit inside another destination (an `also` of My Sundays or the Academy).
 			screen(

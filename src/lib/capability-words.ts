@@ -223,7 +223,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 	'stream.edit': { area: 'Running the rota', words: 'Type in the livestream numbers' },
 	'tours.counts': { area: 'Running the rota', words: 'See how many people finished each tour' },
 
-	'settings.edit': { area: 'Content and pages', words: 'Change Hub settings' },
+	'settings.edit': { area: 'Content and pages', words: 'Change Links and checks' },
 	'settings.safeguarding': {
 		area: 'Content and pages',
 		words: 'Turn the Youth account and Team focus on or off'

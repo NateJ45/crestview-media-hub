@@ -20,8 +20,7 @@
 	import { tourStore } from '#lib/tours/store.svelte.js';
 	import { can } from '#lib/capabilities.js';
 	import type { AdminFlags } from '#lib/admin-nav.js';
-	import { hubSettingsHref, HUB_SETTINGS } from '#lib/lead-nav.js';
-	import { footLinks, hasTools, TOOLS } from '#lib/main-nav.js';
+	import { footLinks, hasTools, leaderMenu, TOOLS } from '#lib/main-nav.js';
 	import { framePanels } from '#lib/frame-panels.svelte.js';
 	import { device } from '#lib/install.svelte.js';
 	import StudioCredit from './StudioCredit.svelte';
@@ -33,9 +32,16 @@
 	const canTeam = $derived(can(roles, 'team.enter'));
 	// The person's own utilities, (help, settings), here and on Tools and settings (main-nav.ts).
 	const foot = $derived(footLinks(roles).filter((i) => i.href !== '/my/details'));
-	// Hub-wide pages (Content, Setup) are an admin's, kept under this menu (calmer hub take, change 10).
+	// The leaders' four lines, only those that open for this person (main-nav.ts `leaderMenu`).
 	const flags = $derived((page.data as { adminFlags?: AdminFlags }).adminFlags);
-	const hubHref = $derived(can(roles, 'admin.enter') ? hubSettingsHref(roles, flags) : null);
+	const lead = $derived(leaderMenu(roles, flags));
+	const LEAD_ICON = {
+		needs: 'needs',
+		overview: 'staff',
+		signups: 'enquiries',
+		reports: 'report',
+		settings: 'hub-settings'
+	} as const;
 	const canInstall = $derived(device.ready && device.install === 'prompt');
 
 	let btn = $state<HTMLButtonElement>();
@@ -122,20 +128,17 @@
 		{#each foot as f (f.href)}
 			<li><a href={f.href} class="row"><Icon name={f.icon} size={20} />{f.label}</a></li>
 		{/each}
-		{#if hubHref}
+		{#each lead as l (l.id)}
 			<li>
-				<a href={hubHref} class="row" data-tour="nav-hub-settings">
-					<Icon name={sem('hub-settings').icon} size={20} />{HUB_SETTINGS}
+				<a
+					href={l.href}
+					class="row"
+					data-tour={l.id === 'settings' ? 'nav-hub-settings' : undefined}
+				>
+					<Icon name={sem(LEAD_ICON[l.id]).icon} size={20} />{l.label}
 				</a>
 			</li>
-		{/if}
-		{#if can(roles, 'admin.enter')}
-			<li>
-				<a href="/admin/all" class="row" data-tour="nav-admin-all">
-					<Icon name="list" size={20} />All leader pages
-				</a>
-			</li>
-		{/if}
+		{/each}
 		{#if canInstall}
 			<li>
 				<button

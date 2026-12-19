@@ -537,13 +537,14 @@ describe('the leaders area sub-navigation', () => {
 			'/admin/courses',
 			'/admin/checklists',
 			'/admin/news',
+			// Links and checks, the one part of Switches an editor sees.
+			'/admin/switches',
 			'/admin/wiki',
 			'/admin/media',
 			'/admin/pages',
 			'/admin/content',
 			'/admin/content/links',
 			'/admin/content/terms',
-			'/admin/content/settings',
 			'/admin/content/order',
 			'/admin/content/jobs'
 		]);
@@ -568,7 +569,7 @@ describe('the leaders area sub-navigation', () => {
 		const groups = adminGroupsFor(['guest', 'viewer']);
 		expect(groups.map((g) => [g.label, g.href])).toEqual([
 			['Today', '/admin/staff'],
-			['Insights', '/admin/report']
+			['Reports', '/admin/report']
 		]);
 		for (const g of groups) expect(g.tabs.length).toBeGreaterThan(0);
 	});

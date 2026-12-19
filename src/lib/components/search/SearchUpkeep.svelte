@@ -20,7 +20,8 @@
 
 	let {
 		data,
-		message
+		message,
+		header = true
 	}: {
 		data: {
 			misses: Miss[];
@@ -30,6 +31,8 @@
 			guides: { slug: string; title: string }[];
 		};
 		message: string | null;
+		/** Hub upkeep draws its own title and menu, so it leaves this header off. */
+		header?: boolean;
 	} = $props();
 
 	/** The one miss or word group being worked on. */
@@ -112,7 +115,7 @@
 	</form>
 {/snippet}
 
-<ContentHeader />
+{#if header}<ContentHeader />{/if}
 
 {#if message}<Notice>{message}</Notice>{/if}
 

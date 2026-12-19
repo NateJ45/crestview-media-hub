@@ -51,7 +51,7 @@
 					}
 					// Dashboards build in once a session (motion.ts BUILD_PAGES, BUILD_MS: keep equal).
 					var path = location.pathname.replace(/\/+$/, '') || '/';
-					if (['/admin', '/my', '/admin/report', '/admin/health'].indexOf(path) > -1) {
+					if (['/admin', '/my', '/admin/report'].indexOf(path) > -1) {
 						var r = document.documentElement;
 						var seen = sessionStorage.getItem('hub-built:' + path);
 						sessionStorage.setItem('hub-built:' + path, '1');

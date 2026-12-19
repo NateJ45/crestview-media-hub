@@ -190,7 +190,7 @@
 						<ListRow
 							title={t.title}
 							meta="{n} {n === 1 ? 'job' : 'jobs'}"
-							href="/admin/setup/jobs"
+							href="/admin/setup?show=jobs"
 						/>
 					{/each}
 				</ul>

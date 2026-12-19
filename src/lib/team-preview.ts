@@ -3,15 +3,14 @@
 // sections and items, the phone bar's places and its More rows for every workspace they may
 // enter, and the plain list of what their roles let them do. It asks the SAME functions the
 // real frame asks (`focusNav` in team-focus.ts for the team and guest frames, `worshipWorkspace`
-// for worship, `adminGroupsFor` for the coordinator area, `can` for capabilities), so it cannot
+// for worship, `leaderMenu` for the leaders' lines, `can` for capabilities), so it cannot
 // drift: a test holds the two together. Read only, nothing is sent, and it carries no contact
 // detail: roles in, words out.
 //
 // Two frames per person: `views` is the frame with Team focus off (today), `focus` the frame
 // with it on, using the person's own "Show everything" choice. `home` lists the home modules in
 // the order this kind of home has them (persona order, from home/persona.ts).
-import { adminGroupsFor } from '#lib/admin-nav.js';
-import { worshipLeadGroups } from '#lib/lead-nav.js';
+import { leaderMenu } from '#lib/main-nav.js';
 import { can, isYouthGrantRole, roleLabel, type AnyRole } from '#lib/capabilities.js';
 import { canWords, type CanGroup } from '#lib/capability-words.js';
 import { NAV_SECTIONS, worshipBar, worshipItemsFor, type NavItem } from '#lib/team.js';
@@ -223,13 +222,6 @@ export function framesFor(
 		}
 	}
 	if (canWorship) {
-		// The Worship workspace's Lead group (lead-nav.ts worshipLeadGroups), as the frame draws it:
-		// a headed section in the sidebar and one more place, Lead, in the phone bar.
-		const lead = worshipLeadGroups(roles).map((x) => ({
-			href: x.href,
-			label: x.label,
-			detail: x.tabs.length > 1 ? x.tabs.map((t) => t.label).join(', ') : undefined
-		}));
 		views.push({
 			id: 'worship',
 			title: 'Worship',
@@ -237,13 +229,9 @@ export function framesFor(
 				...NAV_SECTIONS.map((s) => ({
 					label: s.label,
 					items: items(worshipItemsFor(roles, false).filter((i) => i.section === s.id))
-				})),
-				{ label: 'Lead', items: lead }
+				}))
 			].filter((s) => s.items.length),
-			bar: [
-				...items(worshipBar(worshipItemsFor(roles, false)), true),
-				...(lead.length ? [{ href: lead[0].href, label: 'Lead' }] : [])
-			],
+			bar: items(worshipBar(worshipItemsFor(roles, false)), true),
 			more: items(
 				worshipItemsFor(roles, false).filter(
 					(i) => !worshipBar(worshipItemsFor(roles, false)).includes(i)
@@ -254,27 +242,17 @@ export function framesFor(
 		});
 	}
 	if (canAdmin) {
-		const groups = adminGroupsFor(roles);
-		if (groups.length) {
-			const g = (list: typeof groups): PreviewPlace[] =>
-				list.map((x) => ({
-					href: x.href,
-					label: x.label,
-					detail: x.tabs.length > 1 ? x.tabs.map((t) => t.label).join(', ') : undefined
-				}));
+		const lines: PreviewPlace[] = leaderMenu(roles).map((l) => ({ href: l.href, label: l.label }));
+		if (lines.length)
 			views.push({
 				id: 'admin',
 				title: can(roles, 'rota.read') ? 'Leaders' : 'Editing',
-				sections: [
-					{ label: 'Run the team', items: g(groups.filter((x) => x.section === 'run')) },
-					{ label: 'Manage', items: g(groups.filter((x) => x.section === 'manage')) }
-				].filter((s) => s.items.length),
-				bar: g(groups.slice(0, 3)),
-				more: g(groups.slice(3)),
+				sections: [{ label: 'For leaders', items: lines }],
+				bar: lines.slice(0, 3),
+				more: lines.slice(3),
 				other: [],
 				focused: false
 			});
-		}
 	}
 	return views;
 }

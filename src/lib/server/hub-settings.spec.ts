@@ -26,7 +26,10 @@ const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 (globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
 	env
 };
-const screen = await import('../../routes/(admin)/admin/content/settings/+page.server.js');
+// Links and checks is the `?show=links` part of Switches (step 11 part 5); the old address keeps the
+// actions and forwards the load (switches-route.spec.ts tests the forward).
+const route = await import('../../routes/(admin)/admin/switches/+page.server.js');
+const screen = { load: route.load, actions: route.actions };
 
 const mine = {
 	liveEmbedUrl: 'https://example.com/live',
@@ -67,7 +70,7 @@ const locals = (roles: AnyRole[]): App.Locals => ({
 	shared: false,
 	onRota: true
 });
-const url = new URL('https://hub.example/admin/content/settings');
+const url = new URL('https://hub.example/admin/switches?show=links');
 const form = (o: Record<string, string>) => {
 	const f = new FormData();
 	for (const [k, v] of Object.entries(o)) f.set(k, v);
@@ -276,7 +279,7 @@ describe('restoreHubSettings', () => {
 	});
 });
 
-describe('/admin/content/settings', () => {
+describe('Links and checks (/admin/switches?show=links)', () => {
 	const set = (key: string, value: string) => form({ key, value });
 
 	it('is closed to a volunteer, load and actions alike', async () => {

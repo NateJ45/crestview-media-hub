@@ -1700,7 +1700,7 @@ function chatSource(
 	};
 }
 
-/** A leader's view of reports waiting for a decision (the decision itself is on /admin/chat). */
+/** A leader's view of reports waiting for a decision (the decision itself is on Needs you). */
 const chatReports: ForYouSource = {
 	kind: 'chat-report',
 	cap: 'chat.moderate',
@@ -1713,7 +1713,7 @@ const chatReports: ForYouSource = {
 			at: r.at,
 			title: `A message was reported ${r.place}`,
 			detail: `${r.from} reported it${r.reason ? `: ${r.reason}` : '.'}`,
-			href: '/admin/chat'
+			href: '/admin/feedback?show=chat'
 		}));
 	}
 };

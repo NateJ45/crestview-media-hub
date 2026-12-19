@@ -17,7 +17,7 @@ import { isWorkspaceTeam, workspaceLanding, workspaceTeams } from '#lib/team-foc
 import { dataTeamsOf, teamTabs } from '#lib/tools-page.js';
 import { leadDeskLanding } from '#lib/admin-nav.js';
 import { leadTeamsOf } from '#lib/capabilities.js';
-import { hasWorshipChoice, worshipLeadGroups } from '#lib/lead-nav.js';
+import { hasWorshipChoice } from '#lib/lead-nav.js';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ locals, request, url }) => {
@@ -53,14 +53,10 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 	if (asJson) return json({ ok: true });
 	// No workspace of its own, so no landing page: its tab.
 	if (!isWorkspaceTeam(team)) redirect(303, `/my/tools?team=${encodeURIComponent(team)}`);
-	// From a Lead page, Worship lands on its own Lead page when the person leads there.
-	const worshipLead = team === 'worship' ? worshipLeadGroups(locals.roles)[0]?.href : undefined;
 	redirect(
 		303,
 		desk !== null && leads && form?.get('lead') === '1'
 			? leadDeskLanding(desk)
-			: worshipLead && form?.get('lead') === '1'
-				? worshipLead
-				: workspaceLanding(team, locals.roles, await teamFocusOnFor(env.DB).catch(() => false))
+			: workspaceLanding(team, locals.roles, await teamFocusOnFor(env.DB).catch(() => false))
 	);
 };

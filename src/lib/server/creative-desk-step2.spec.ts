@@ -318,7 +318,8 @@ describe('the Creative pages', () => {
 				{
 					'/admin/creative/schedule': 'redirect /my/schedule?edit=1',
 					'/admin/creative/enquiries': 'redirect /admin/enquiries?team=creative',
-					'/admin/creative/people': 'redirect /my/team/people?team=creative&view=roster'
+					'/admin/creative/people': 'redirect /my/team/people?team=creative&view=roster',
+					'/admin/creative/health': 'redirect /admin/report?show=health&team=creative'
 				}[path as string] ?? 'ok';
 			expect(await outcome(() => call(load, locals(creativeLead, 'Robin Ash'), path)), path).toBe(
 				inside

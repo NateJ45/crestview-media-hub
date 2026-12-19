@@ -4,9 +4,9 @@
 // Services. Pure: no D1, no clock. The rows come from the items the menus hold today
 // (`teamWorkspace`, `worshipWorkspace`, `guestWorkspace` in team.ts), each kept only when the
 // person may open it (`cap` and `anyCap`), so a row a person may not open is never in the page data.
-// A leader of a team also gets "Leading this team": that team's leader destinations (`leadGroups`,
-// `worshipLeadGroups`), each with its state. Below the teams, once for the whole page: `hub` (the
-// queue, every leader page, Hub settings) and `you` (my details, settings).
+// A leader of a team also gets "Leading this team": the team pages they run, each with its state.
+// Below the teams, once for the whole page: `hub` (the leaders' menu, `leaderMenu`: Needs you,
+// Sign-ups, Reports, Hub settings) and `you` (my details, settings).
 //
 // A team made in the hub (slice 9 of docs/TEAMS-AS-DATA-AUDIT.md) is a tab too, for a person who
 // holds its role: its rows are the few pages a data team has today, each shown only while the team
@@ -14,18 +14,11 @@
 // what `teamdesk`, `ownteam` and `services` open (Team news, Events, Your team).
 import { can, LEADER_TEAMS, mayLead, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { adminGroupsFor, leadDeskLanding } from '#lib/admin-nav.js';
-import {
-	HUB_GROUPS,
-	HUB_SETTINGS,
-	hubSettingsHref,
-	leadGroups,
-	worshipLeadGroups
-} from '#lib/lead-nav.js';
 import { featureCapabilities } from '#lib/team-features.js';
 import { currentTeamNames, teamNameIn } from '#lib/team-names.js';
 import { dataTeamsOf, TEAM_LABELS } from '#lib/teams.js';
 import { hubHome } from '#lib/hub-home.js';
-import { footLinks, needsHref, newsHref } from '#lib/main-nav.js';
+import { footLinks, leaderMenu, newsHref } from '#lib/main-nav.js';
 import {
 	NAV_GROUPS,
 	TEAM_TRAINING,
@@ -57,8 +50,8 @@ export interface TeamCounts {
 	shoots: number;
 	/** People still learning a job (the Training tab). */
 	learning: number;
-	/** New enquiries per team, split as `enquiryTeams` splits them. */
-	enquiries: Record<WorkspaceTeam, number>;
+	/** New sign-ups this person may read, each counted once however many teams it is for. */
+	signUps: number;
 	/** Requests to the Media Team: a leader's are the new ones waiting, anyone else's their own still open. */
 	requests: number;
 	/** Social posts marked ready to go out. */
@@ -70,7 +63,7 @@ export const NO_COUNTS: TeamCounts = {
 	todos: 0,
 	shoots: 0,
 	learning: 0,
-	enquiries: { av: 0, creative: 0, worship: 0 },
+	signUps: 0,
 	requests: 0,
 	socialReady: 0
 };
@@ -107,7 +100,7 @@ export interface ToolsPage {
 	/** The tabs; fewer than two means no tabs are drawn. */
 	tabs: { id: PageTeam; label: string }[];
 	views: TeamView[];
-	/** Leader pages that are about no one team: the full queue, every leader page, Hub settings. */
+	/** The leaders' menu: Needs you, Sign-ups, Reports, Hub settings. */
 	hub: LeadRow[];
 	/** The person's own pages (my details, settings). */
 	you: LeadRow[];
@@ -458,13 +451,6 @@ const LEAD_PLACES: {
 	{ id: 'loop', label: 'Announcement slides', href: '/admin/prep/loop', cap: 'loop.manage' }
 ];
 
-/** Where each team's sign-ups are: the one Sign-ups page, on that team's part. */
-const SIGN_UPS: Record<WorkspaceTeam, string> = {
-	av: '/admin/enquiries',
-	creative: '/admin/enquiries?team=creative',
-	worship: '/admin/enquiries?view=band'
-};
-
 /** A leader's own team: its members and their levels, on Roles and teams. */
 const YOUR_TEAM = '/admin/people/roles?view=team';
 
@@ -489,8 +475,8 @@ function leadPlaces(
 }
 
 /**
- * "Leading this team": the leader destinations that run this team, each with its state where
- * there is one (new enquiries, people learning, open faults) and its own tabs otherwise. Null for
+ * "Leading this team": the team's own pages its leaders run, each with its state where there is one
+ * (people learning, open faults). Null for
  * someone who does not lead the team (a pastor reads the pages but leads nothing).
  */
 export function leadRows(
@@ -501,18 +487,8 @@ export function leadRows(
 ): LeadRow[] | null {
 	if (team === 'guest' || !mayLead(roles, team)) return null;
 	const adminFlags = { chat: flags.chatOn };
-	if (!isWorkspaceTeam(team)) return dataLeadRows(team, flags);
-	const groups =
-		team === 'worship' ? worshipLeadGroups(roles, adminFlags) : leadGroups(roles, team, adminFlags);
+	if (!isWorkspaceTeam(team)) return dataLeadRows(team);
 	const rows: LeadRow[] = [];
-	// The band has no destination of its own: its sign-ups are a part of the one Sign-ups page.
-	if (team === 'worship' && can(roles, 'band.enquiries') && !groups.some((g) => g.key === 'people'))
-		rows.push({
-			id: 'people',
-			label: 'Sign-ups',
-			href: SIGN_UPS.worship,
-			...count(counts.enquiries.worship ?? 0, 'new enquiry', 'new enquiries', '')
-		});
 	// The AV team's training, faults and help cards are views of pages the team reads (2026-12-19).
 	if (team === 'av' && can(roles, 'rota.read'))
 		rows.push({
@@ -537,26 +513,17 @@ export function leadRows(
 			value: '',
 			alert: false
 		});
-	for (const g of groups) {
-		if (g.key === 'today') {
-			// Needs you is a row of `hub` (it is every team's queue at once); what else Today holds (Creative's
-			// emails, the Sunday record) is a row each, here.
-			for (const t of g.tabs) {
-				if (QUEUE_TABS.includes(t.href)) continue;
+	// Needs you is a line of `hub` (every team's queue at once); anything else Today holds (the Sunday
+	// record, when it is off the shelf) is a row each, here.
+	if (team !== 'worship' || !can(roles, 'team.enter'))
+		for (const t of adminGroupsFor(roles, {
+			chat: flags.chatOn,
+			team: team === 'worship' ? undefined : team
+		})
+			.filter((g) => g.key === 'today')
+			.flatMap((g) => g.tabs))
+			if (!QUEUE_TABS.includes(t.href) && t.href !== '/admin/staff')
 				rows.push({ id: `today:${t.href}`, label: t.label, href: t.href, value: '', alert: false });
-			}
-			continue;
-		}
-		if (g.key === 'people') {
-			// Only for who may read this team's sign-ups (the Worship row is the band's own part).
-			if (team === 'worship' ? !can(roles, 'band.enquiries') : !can(roles, 'enquiries.read', team))
-				continue;
-			const s = count(counts.enquiries[team] ?? 0, 'new enquiry', 'new enquiries', '');
-			rows.push({ id: g.key, label: 'Sign-ups', href: SIGN_UPS[team], ...s });
-			continue;
-		}
-		rows.push({ id: g.key, label: g.label, href: g.href, value: '', alert: false });
-	}
 	// An admin changes every team in Roles and teams instead.
 	if (can(roles, 'teams.lead') && !can(roles, 'roles.manage'))
 		rows.push({ id: 'your-team', label: 'Your team', href: YOUR_TEAM, value: '', alert: false });
@@ -564,24 +531,14 @@ export function leadRows(
 }
 
 /**
- * "Leading this team" for a team made in the hub: the leader destinations a leader of that team
- * opens today, read from a leader's own roles so an admin looking at the tab sees the team's list,
- * not the whole hub's. Hub settings (Content, Setup) stay under the person menu.
+ * "Leading this team" for a team made in the hub: what a leader of that team opens, read from a
+ * leader's own roles so an admin looking at the tab sees the team's list, not the whole hub's.
  */
-function dataLeadRows(team: string, flags: TeamFlags): LeadRow[] {
+function dataLeadRows(team: string): LeadRow[] {
 	const asLeader = ['guest', `${team}:lead`, `${team}:member`] as AnyRole[];
 	const rows: LeadRow[] = leadPlaces(asLeader, dataTeamRows(team, asLeader, NO_COUNTS), team);
-	for (const g of adminGroupsFor(asLeader, { chat: flags.chatOn })) {
-		if (HUB_GROUPS.includes(g.key)) continue;
-		const first = g.tabs[0];
-		rows.push({
-			id: `lead:${g.key}`,
-			label: g.key === 'people' ? 'Your team' : (first?.label ?? g.label),
-			href: g.key === 'people' ? YOUR_TEAM : g.href,
-			value: '',
-			alert: false
-		});
-	}
+	if (can(asLeader, 'teams.lead'))
+		rows.push({ id: 'your-team', label: 'Your team', href: YOUR_TEAM, value: '', alert: false });
 	return rows;
 }
 
@@ -592,17 +549,14 @@ export function teamTabs(roles: readonly AnyRole[]): PageTeam[] {
 	return [...tabs, ...dataTeamsOf(roles)];
 }
 
-/** The leader pages that belong to no one team. Each is left out unless the person may open it. */
-function hubRows(roles: readonly AnyRole[], flags: TeamFlags): LeadRow[] {
-	if (!can(roles, 'admin.enter')) return [];
-	const row = (id: string, label: string, href: string | null): LeadRow[] =>
-		href ? [{ id, label, href, value: '', alert: false }] : [];
-	const adminFlags = { chat: flags.chatOn };
-	return [
-		...row('needs', 'Needs you', needsHref(roles, adminFlags)),
-		...row('all', 'All leader pages', '/admin/all'),
-		...row('hub', HUB_SETTINGS, hubSettingsHref(roles, adminFlags))
-	];
+/** The leaders' menu as rows; Sign-ups says how many are new. */
+function hubRows(roles: readonly AnyRole[], flags: TeamFlags, counts: TeamCounts): LeadRow[] {
+	return leaderMenu(roles, { chat: flags.chatOn }).map((l) => ({
+		...l,
+		...(l.id === 'signups'
+			? count(counts.signUps, 'new enquiry', 'new enquiries', '')
+			: { value: '', alert: false })
+	}));
 }
 
 /** Everything the page draws, for every tab at once (the tab is chosen in the page). */
@@ -623,7 +577,7 @@ export function buildToolsPage(input: {
 	return {
 		tabs: teams.length > 1 ? views.map((v) => ({ id: v.team, label: v.label })) : [],
 		views,
-		hub: hubRows(roles, flags),
+		hub: hubRows(roles, flags, counts),
 		// Help is a row of the kit, where the booth looks for it.
 		you: footLinks(roles)
 			.filter((f) => f.href !== '/my/help')

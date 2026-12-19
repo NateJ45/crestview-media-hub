@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Booth links, /admin/setup/integrations (DESIGN.md "Booth lamps"): one status tile per booth
+	// Booth links, the `?show=booth` part of /admin/switches (DESIGN.md "Booth lamps"): one status tile per booth
 	// product (OBS, ProPresenter, the desk) with its lamp and a word for how it is doing, when
 	// the bridge last sent anything for it, and its switch; then a short note on how the bridge
 	// connects. A lamp is always beside its word: ready or streaming (green), not heard from or
@@ -16,8 +16,19 @@
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import { agoWords, PRODUCT_WORDS } from '#lib/booth.js';
 	import type { BoothLinksData } from '#lib/booth.js';
+	import type { SwitchesView } from '#lib/switches-views.js';
+	import ShowMenu from '../switches/ShowMenu.svelte';
 
-	let { data, form }: { data: BoothLinksData; form: { message?: string } | null } = $props();
+	let {
+		data,
+		form,
+		views = []
+	}: {
+		data: BoothLinksData;
+		form: { message?: string } | null;
+		/** The parts of Switches this person may open (the Show menu is drawn for more than one). */
+		views?: readonly SwitchesView[];
+	} = $props();
 	const services = $derived(data.services ?? []);
 	const now = $derived(new Date(data.now));
 	const heardWords = (iso: string | null) =>
@@ -31,7 +42,9 @@
 	const toneOf = (t: 'ok' | 'warn' | 'quiet') => (t === 'quiet' ? 'neutral' : t);
 </script>
 
-<ContentHeader />
+<ContentHeader title={views.length > 1 ? 'Switches' : 'Booth links'}>
+	{#snippet primary()}<ShowMenu view="booth" {views} />{/snippet}
+</ContentHeader>
 
 <div class="page">
 	<p class="sum">

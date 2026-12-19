@@ -78,7 +78,7 @@ export const welcomeTours: Tour[] = [
 			{
 				target: 'profile-menu',
 				title: 'Your pages as a leader',
-				body: '"Tools and settings" has a tab per team. "All leader pages" lists every page, and Hub settings is for the whole hub.',
+				body: 'Needs you, Sign-ups, Reports and Hub settings are here. "Tools and settings" has a tab per team.',
 				place: 'bottom'
 			},
 			{

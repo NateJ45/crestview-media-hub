@@ -1,12 +1,11 @@
-// Speed (Insights, behind "More"): how quick the hub feels on the team's own phones and computers,
-// per page pattern, over the last 14 days (docs/REFERENCE.md "Insights"). Day counts only.
-import { env } from 'cloudflare:workers';
-import { todayIso } from '#lib/server/db.js';
+// /admin/speed moved onto Hub upkeep: `/admin/feedback?show=speed` (step 11, part 5). Same capability check
+// as before, then a 308 with the query kept (`upkeepForward`).
+import { redirect } from '@sveltejs/kit';
+import { upkeepForward } from '#lib/leader-forwards.js';
 import { requireCan } from '#lib/server/guards.js';
-import { speedReport } from '#lib/server/speed.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, url }) => {
+export const load: PageServerLoad = ({ locals, url }) => {
 	requireCan(locals, 'feedback.triage', url);
-	return { report: await speedReport(env.DB, todayIso()) };
+	redirect(308, upkeepForward(url, 'speed'));
 };

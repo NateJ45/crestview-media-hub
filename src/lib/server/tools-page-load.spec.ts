@@ -106,10 +106,10 @@ describe('Tools page load', () => {
 	it('counts new enquiries and learners for a leader only', async () => {
 		await addEnquiry(env.DB, { name: 'Sam', contact: 'sam@example.com', job: 'sound' }, 'h1');
 		const leader = await load(['volunteer', 'admin']);
-		const lead = leader.views.find((v: { team: string }) => v.team === 'av').lead;
-		expect(lead.find((r: { id: string }) => r.id === 'people').value).toBe('1 new enquiry');
+		expect(leader.hub.find((r: { id: string }) => r.id === 'signups').value).toBe('1 new enquiry');
 		const plain = await load(['volunteer', 'av:member']);
 		expect(plain.views[0].lead).toBeNull();
+		expect(plain.hub).toEqual([]);
 	});
 
 	it('sends no number for a place the person may not open', async () => {

@@ -526,7 +526,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 					: q.sync === 'stale'
 						? 'Planned publishes and cover asks wait until they run. Logs shows when they last ran.'
 						: 'Changes still save. Reload to see the latest; it keeps trying.',
-			href: q.sync === 'stale' ? '/admin/logs' : '/admin/setup',
+			href: q.sync === 'stale' ? '/admin/feedback?show=logs' : '/admin/setup',
 			icon: 'clock'
 		});
 	}
@@ -552,7 +552,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			ago: shortAge(r.at, now),
 			title: `A message ${r.place} was reported`,
 			detail: r.reason ? `Reason given: ${r.reason}` : 'No reason given. Read it and decide.',
-			href: '/admin/chat',
+			href: '/admin/feedback?show=chat',
 			icon: 'alert'
 		});
 	}
@@ -1110,7 +1110,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				q.misses.length === 1
 					? `Searched on ${first.devices} devices in two weeks, with nothing found.`
 					: `Starting with "${first.words}".`,
-			href: '/admin/search',
+			href: '/admin/feedback?show=search',
 			icon: 'search'
 		});
 	}
@@ -1126,7 +1126,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				q.gaps.length === 1
 					? `Asked on ${first.devices} devices in two weeks without a helpful answer.`
 					: `Starting with "${first.words}".`,
-			href: '/admin/search#gaps',
+			href: '/admin/feedback?show=search#gaps',
 			icon: 'book'
 		});
 	}

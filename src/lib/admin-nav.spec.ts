@@ -4,7 +4,9 @@ import {
 	adminGroupOf,
 	adminGroupsAll,
 	adminGroupsFor,
-	adminIndex,
+	settingsFinds,
+	settingsPages,
+	SETTINGS_PAGES,
 	adminViews,
 	adminPages,
 	adminPagesFor,
@@ -43,12 +45,10 @@ describe('leader destinations and view tabs', () => {
 		const caps = Object.fromEntries(adminPages.map((p) => [p.href, p.cap]));
 		expect(caps).toEqual({
 			'/admin': 'rota.read',
-			'/admin/creative/health': 'health.read',
 			'/admin/all': 'admin.enter',
 			'/admin/staff': 'staff.overview',
 			'/admin/stream': 'stream.read',
 			'/admin/shoots': 'shoots.manage',
-			'/admin/songs': 'songs.manage',
 			'/admin/licences': 'licences.manage',
 			'/admin/meetings': 'meetings.edit',
 			'/admin/people': 'rota.read',
@@ -64,22 +64,15 @@ describe('leader destinations and view tabs', () => {
 			'/admin/news': 'news.write',
 			'/admin/emails': 'emails.edit',
 			'/admin/report': 'report.read',
-			'/admin/search': 'search.manage',
-			'/admin/health': 'health.read',
 			'/admin/live': 'live.call',
 			'/admin/recap': 'recap.manage',
 			'/admin/setup': 'services.read',
-			'/admin/setup/jobs': 'services.read',
 			'/admin/switches': 'search.manage',
-			'/admin/setup/integrations': 'integrations.manage',
-			'/admin/logs': 'rota.read',
 			'/admin/first-sunday': 'firstSunday.edit',
 			'/admin/feedback': 'feedback.triage',
-			'/admin/speed': 'feedback.triage',
 			'/admin/gear': 'gear.manage',
 			'/admin/panic': 'panic.edit',
 			'/admin/content': 'content.list',
-			'/admin/content/settings': 'settings.edit',
 			'/admin/content/order': 'order.edit',
 			'/admin/content/links': 'training.edit',
 			'/admin/content/terms': 'glossary.edit',
@@ -91,8 +84,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/content/brand': 'brand.edit',
 			'/admin/content/jobs': 'pages.edit',
 			'/admin/content/minor-words': 'minors.manage',
-			'/admin/prep/loop': 'loop.manage',
-			'/admin/chat': 'chat.oversee'
+			'/admin/prep/loop': 'loop.manage'
 		});
 		expect(adminPages).toHaveLength(Object.keys(caps).length);
 		// The pages that joined several (2026-12-19) also open for whoever held one of the parts.
@@ -100,6 +92,9 @@ describe('leader destinations and view tabs', () => {
 			'/admin/enquiries': ['band.enquiries', 'newcomers.manage'],
 			'/admin/people/roles': ['teams.lead', 'teams.manage'],
 			'/admin/people/safeguarding': ['minors.read', 'guardians.manage'],
+			'/admin/report': ['health.read', 'songs.manage'],
+			'/admin/switches': ['settings.edit', 'integrations.manage', 'worship.manage'],
+			'/admin/feedback': ['search.manage', 'chat.oversee', 'rota.read'],
 			'/admin/wiki': ['training.edit', 'checklists.edit', 'library.manage', 'courses.review'],
 			'/admin/emails': ['shoots.manage']
 		});
@@ -111,7 +106,7 @@ describe('leader destinations and view tabs', () => {
 			'People',
 			'Academy',
 			'Website and words',
-			'Insights',
+			'Reports',
 			'Setup'
 		]);
 		const tabs = (key: string) =>
@@ -122,8 +117,8 @@ describe('leader destinations and view tabs', () => {
 		expect(tabs('people')).toEqual(['Sign-ups', 'Roles and teams', 'Safeguarding']);
 		expect(tabs('academy')).toEqual(['Academy editing']);
 		expect(tabs('content')).toEqual(['Website and words', 'Pictures', 'Emails']);
-		expect(tabs('insights')).toEqual(['Rota health', 'Rota health', 'Report', 'Hub use', 'Logs']);
-		expect(tabs('setup')).toEqual(['Rota setup', 'Switches', 'Licensing']);
+		expect(tabs('insights')).toEqual(['Reports']);
+		expect(tabs('setup')).toEqual(['Rota setup', 'Switches', 'Hub upkeep']);
 		const more = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.overflow.map((t) => t.label);
 		expect(more('people')).toEqual([]);
@@ -164,21 +159,22 @@ describe('leader destinations and view tabs', () => {
 	it('gives each narrow grant only its pages, with no empty destination', () => {
 		expect(shape(['guest', 'viewer'])).toEqual({
 			Today: ['/admin/staff'],
-			Insights: ['/admin/report']
+			Reports: ['/admin/report']
 		});
 		expect(shape(['volunteer', 'editor'])).toEqual({
 			Academy: ['/admin/wiki'],
-			'Website and words': ['/admin/content', '/admin/media']
+			'Website and words': ['/admin/content', '/admin/media'],
+			// Links and checks, the one part of Switches an editor sees.
+			Setup: ['/admin/switches']
 		});
 		// A worship leader: the band's sign-ups and Your team, each a part of a shared page.
 		expect(shape(['guest', 'worshipLead'])).toEqual({
 			People: ['/admin/enquiries', '/admin/people/roles'],
 			Academy: ['/admin/wiki'],
 			'Website and words': ['/admin/content'],
-			// Chat oversight: a Worship leader is a chat leader (2026-12-05).
-			Insights: ['/admin/chat'],
-			// Rota setup: the services and places every team's leaders keep.
-			Setup: ['/admin/setup']
+			// Rota setup (the services and places every team's leaders keep), the worship file switches,
+			// and chat oversight in Hub upkeep (a Worship leader is a chat leader, 2026-12-05).
+			Setup: ['/admin/setup', '/admin/switches', '/admin/feedback']
 		});
 		expect(shape(['volunteer'])).toEqual({});
 		const roles: AnyRole[] = ['volunteer', 'editor'];
@@ -230,10 +226,9 @@ describe('leader destinations and view tabs', () => {
 		expect(adminGroupOf('/admin/emails/history')).toBe('content');
 		// Pages that are not tabs still light their destination.
 		expect(adminGroupOf('/admin/first-sunday')).toBe('content');
-		expect(adminGroupOf('/admin/content/settings')).toBe('content');
 		expect(adminGroupOf('/admin/content/jobs/sound')).toBe('content');
 		expect(adminGroupOf('/admin/content')).toBe('content');
-		expect(adminGroupOf('/admin/logs/')).toBe('insights');
+		expect(adminGroupOf('/admin/report/')).toBe('insights');
 		expect(adminGroupOf('/admin/switches')).toBe('setup');
 		expect(adminGroupOf('/admin/setup/booth-code')).toBe('setup');
 	});
@@ -291,17 +286,14 @@ describe('what a leader page shows over its content (audit H6)', () => {
 		expect(back(band, '/admin/news/sam').tabs).toEqual([]);
 	});
 
-	it('merges Licensing and puts the rarely used views behind More', () => {
-		expect(adminViews(coord, '/admin/licences').current).toBe('/admin/songs');
-		expect(adminViews(coord, '/admin/licences').children.map((c) => c.label)).toEqual([
-			'Song log',
-			'Licences'
-		]);
-		// Hub use holds them as views since step 5 (docs/LEADER-PAGES-PLAN.md): no More menu.
-		const use = adminViews(coord, '/admin/search');
-		expect(use.overflow).toEqual([]);
-		expect(use.current).toBe('/admin/feedback');
-		expect(use.children.map((c) => c.label)).toEqual(['Feedback', 'Search', 'Speed', 'Chat']);
+	it('sends each page of Hub settings back to that list, and a line of the menu back to Tools', () => {
+		for (const h of SETTINGS_PAGES) {
+			const v = adminViews(admin, h);
+			expect(v.tabs, h).toEqual([]);
+			expect(v.back, h).toEqual({ href: '/admin/all', label: 'Hub settings' });
+		}
+		for (const h of ['/admin/enquiries', '/admin/report'])
+			expect(adminViews(admin, h).back?.href, h).toBe('/my/tools');
 	});
 
 	it('gives a sub-page a way back instead of a strip', () => {
@@ -325,81 +317,100 @@ describe('what a leader page shows over its content (audit H6)', () => {
 		expect(back('/admin/panic/no-sound')).toBe('/my/help?view=manage');
 	});
 
-	it('hides a tab while its hub switch is off, and not for tests that pass no flags', () => {
-		const labels = (flags?: { chat?: boolean }) =>
-			adminViews(coord, '/admin/feedback', flags).children.map((t) => t.label);
-		expect(labels()).toContain('Chat');
-		expect(labels({ chat: false })).not.toContain('Chat');
+	it('hides Hub upkeep from someone who has only chat oversight while chat is off', () => {
+		const lead = ['guest', 'worshipLead', 'worship:lead'] as AnyRole[];
+		const open = (chat: boolean) => settingsPages(lead, { chat }).map((p) => p.href);
+		expect(open(true)).toContain('/admin/feedback');
+		expect(open(false)).not.toContain('/admin/feedback');
+		// A leader who sorts the feedback keeps it either way.
+		expect(settingsPages(coord, { chat: false }).map((p) => p.href)).toContain('/admin/feedback');
 	});
 });
 
-// docs/LEADER-PAGES-PLAN.md step 1 and the flow audit's index fixes (2026-12-11).
-describe('All leader pages', () => {
-	const admin = ['volunteer', 'admin'] as AnyRole[];
-	const rows = (roles: AnyRole[], team?: 'av' | 'creative') =>
-		adminIndex(roles, team ? { team } : undefined).flatMap((g) => g.rows);
+// Hub settings (Nathan, 2026-12-19): nine pages, and a search over every other leader place.
+describe('Hub settings', () => {
+	const labels = (roles: string[]) => settingsPages(roles as AnyRole[]).map((p) => p.label);
+	const finds = (roles: string[], chat = true) =>
+		settingsFinds(roles as AnyRole[], { chat }).map((p) => p.href);
 
-	it('lists one row per place, its views named under it', () => {
-		const songs = rows(admin, 'av').filter((r) =>
-			['/admin/songs', '/admin/licences'].includes(r.href)
-		);
-		expect(songs).toHaveLength(1);
-		expect(songs[0].views).toEqual(['Licences']);
-		expect(songs[0].team).toBeNull();
+	it('is the nine pages, in their order, for an admin and an AV leader', () => {
+		const nine = [
+			'Rota setup',
+			'Roles and teams',
+			'Safeguarding',
+			'Academy editing',
+			'Website and words',
+			'Pictures',
+			'Emails',
+			'Switches',
+			'Hub upkeep'
+		];
+		expect(labels(['volunteer', 'admin'])).toEqual(nine);
+		expect(labels(['volunteer', 'coordinator'])).toEqual(nine);
 	});
 
-	it('keeps a row for each list that moved, at its new address, only for who may run it', () => {
-		const at = (roles: AnyRole[]) => rows(roles).map((r) => r.href);
-		const lists = [
+	it('holds only what each other kind of person may open', () => {
+		expect(labels(['volunteer', 'creative:member', 'creative:lead'])).toEqual([
+			'Rota setup',
+			'Roles and teams',
+			'Website and words',
+			'Pictures',
+			'Emails',
+			'Hub upkeep'
+		]);
+		expect(labels(['guest', 'worshipLead', 'worship:lead'])).toEqual([
+			'Rota setup',
+			'Roles and teams',
+			'Academy editing',
+			'Website and words',
+			'Switches',
+			'Hub upkeep'
+		]);
+		expect(labels(['volunteer', 'editor'])).toEqual([
+			'Academy editing',
+			'Website and words',
+			'Pictures',
+			'Switches'
+		]);
+		expect(labels(['guest', 'viewer'])).toEqual([]);
+		expect(labels(['volunteer'])).toEqual([]);
+	});
+
+	it('finds every page that joined another, only for who may open it', () => {
+		const av = finds(['volunteer', 'coordinator']);
+		for (const h of [
+			'/admin/report?show=health',
+			'/admin/report?show=songs',
+			'/admin/feedback?show=logs',
+			'/admin/setup?show=jobs',
 			'/my/shoots',
 			'/my/news?manage=1',
-			'/my/events?tab=meetings',
-			'/admin/prep/loop'
-		];
-		for (const h of lists) expect(at(admin)).toContain(h);
-		for (const h of ['/admin/shoots', '/admin/news', '/admin/meetings'])
-			expect(at(admin)).not.toContain(h);
-		const editor = at(['guest', 'editor'] as AnyRole[]);
-		expect(lists.filter((h) => editor.includes(h))).toEqual(['/my/news?manage=1']);
-		const band = at(['guest', 'worshipLead', 'worship:lead'] as AnyRole[]);
-		expect(band).toContain('/worship-team/news?manage=1');
-		expect(band).not.toContain('/my/shoots');
+			'/admin/prep/loop',
+			'/admin/content/terms'
+		])
+			expect(av, h).toContain(h);
+		const creative = finds(['volunteer', 'creative:member', 'creative:lead']);
+		expect(creative).toContain('/admin/report?show=health&team=creative');
+		for (const h of [
+			'/admin/report?show=health',
+			'/admin/report?show=songs',
+			'/admin/feedback?show=logs'
+		])
+			expect(creative, h).not.toContain(h);
+		expect(finds(['guest', 'viewer'])).not.toContain('/admin/report?show=health');
+		expect(finds(['guest', 'worshipLead', 'worship:lead'])).toContain(
+			'/worship-team/news?manage=1'
+		);
 	});
 
-	it('follows the workspace, so an admin never sees two Overviews', () => {
-		const av = rows(admin, 'av');
-		expect(av.filter((r) => r.label === 'Overview').map((r) => r.href)).toEqual(['/admin']);
-		const creative = rows(admin, 'creative');
-		expect(creative.filter((r) => r.label === 'Overview').map((r) => r.href)).toEqual(['/admin']);
+	it('leaves chat oversight out while chat is off, and the put-away pages always', () => {
+		expect(finds(['volunteer', 'admin'])).toContain('/admin/feedback?show=chat');
+		expect(finds(['volunteer', 'admin'], false)).not.toContain('/admin/feedback?show=chat');
+		for (const h of SHELVED_ADMIN) expect(finds(['volunteer', 'admin'])).not.toContain(h);
 	});
 
-	it('names the team on per-team rows when it shows more than one team', () => {
-		// Needs you is one list for both desks; rota health is still one page a team.
-		expect(rows(admin).filter((r) => r.label === 'Overview')).toHaveLength(1);
-		const both = rows(admin).filter((r) => r.label === 'Rota health');
-		expect(both.map((r) => r.team)).toEqual(['av', 'creative']);
-	});
-});
-
-describe('Team health', () => {
-	it('opens each desk’s own rota health (Creative’s on Creative, flow audit 2026-12-11)', () => {
-		const admin = ['volunteer', 'admin'] as AnyRole[];
-		const insights = (team: 'av' | 'creative') =>
-			adminGroupsFor(admin, { team }).find((g) => g.key === 'insights')?.href;
-		expect(insights('av')).toBe('/admin/health');
-		expect(insights('creative')).toBe('/admin/creative/health');
-	});
-});
-
-describe('Hub use opens on the first view a person may open (docs/LEADER-PAGES-PLAN.md step 5)', () => {
-	it('gives a worship leader Hub use on Chat oversight, and keeps the name', () => {
-		const lead = ['guest', 'worshipLead', 'worship:lead'] as AnyRole[];
-		const use = adminGroupsFor(lead)
-			.find((g) => g.key === 'insights')
-			?.tabs.find((t) => t.label === 'Hub use');
-		expect(use?.href).toBe('/admin/chat');
-		// Off with team chat off: nothing left to open, so no tab.
-		const off = adminGroupsFor(lead, { chat: false }).find((g) => g.key === 'insights');
-		expect(off?.tabs.some((t) => t.label === 'Hub use') ?? false).toBe(false);
+	it('never lists one place twice', () => {
+		const all = [...SETTINGS_PAGES, ...finds(['volunteer', 'admin'])];
+		expect(new Set(all).size).toBe(all.length);
 	});
 });

@@ -1,61 +1,16 @@
-// Leading inside the team (Nathan, 2026-12-09; docs/DESIGN.md "Lead group and Hub settings").
-// There is no separate Leaders workspace any more. A leader works in their own team's workspace
-// (AV Team, Creative, Worship) and gets one more headed group there, "Lead": the leader
-// destinations that run that team (Needs you, Plan Sundays, People, Training). What looks after
-// the whole hub (Content, Setup) is "Hub settings", one link at the sidebar foot and in
-// More, which opens its own small frame with a way back. Someone with no team workspace (church
-// staff, an editor off the rota) keeps one leaders' frame of everything they may open.
-// Pure: the sidebar and the phone bar both ask these functions, never their own rules.
-import {
-	can,
-	LEADER_TEAMS,
-	viewTeamsOf,
-	type AnyRole,
-	type LeaderTeam
-} from '#lib/capabilities.js';
-import {
-	adminGroupOf,
-	adminGroupsFor,
-	currentLeadTeam,
-	inAdmin,
-	isWorshipLeadPage,
-	leadDeskLanding,
-	type AdminFlags,
-	type AdminGroup,
-	type AdminGroupKey
-} from '#lib/admin-nav.js';
+// Which frame a leader page sits in (docs/DESIGN.md "The leaders' menu"). There is no separate Leaders
+// workspace: a leader works in their own team's workspace, what looks after the hub is "Hub settings"
+// with a way back, and someone with no workspace of their own (church staff, an editor off the rota)
+// keeps the hub frame for every leader page. The menu itself is `leaderMenu` (main-nav.ts). Pure.
+import { can, viewTeamsOf, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
+import { adminGroupOf, currentLeadTeam, inAdmin, type AdminGroupKey } from '#lib/admin-nav.js';
 import { inWorship, teamWorkspace, workspaceCurrent, worshipWorkspace } from '#lib/team.js';
 
 /** Which frame the page sits in. */
 export type FrameSpace = 'team' | 'worship' | 'hub';
 
-/** The destinations that look after the whole hub: Hub settings. */
-// Insights (rota health, the report, the stream) is about the team, so it is led from Lead as
-// "Team health" (Nathan, 2026-12-09); Hub settings keeps what looks after the hub itself.
+/** The destinations that look after the whole hub, not one team (Reports and the people pages are a team's). */
 export const HUB_GROUPS: readonly AdminGroupKey[] = ['content', 'setup'];
-
-/** The words a run destination wears in the Lead group, so it never repeats a team area's name. */
-export const LEAD_LABELS: Partial<Record<AdminGroupKey, string>> = {
-	today: 'Needs you',
-	people: 'People',
-	academy: 'Academy editing',
-	insights: 'Team health'
-};
-
-export const HUB_SETTINGS = 'Hub settings';
-
-/** The Needs you pages, one per team desk (admin-nav.ts `leadDeskLanding`). */
-const NEEDS_YOU = LEADER_TEAMS.map((t) => leadDeskLanding(t));
-
-/**
- * The word a destination wears in a Lead group. Today is "Needs you" only when it opens on Needs
- * you: someone who may open none of it (an editor, a worship leader off the rota) has Today for the
- * Team news it now holds (docs/LEADER-PAGES-PLAN.md), so it wears that tab's own name.
- */
-function leadLabel(g: AdminGroup, words: Partial<Record<AdminGroupKey, string>>): string {
-	if (g.key === 'today' && g.tabs[0] && !NEEDS_YOU.includes(g.tabs[0].href)) return g.tabs[0].label;
-	return words[g.key] ?? g.label;
-}
 
 type Roles = readonly AnyRole[] | null | undefined;
 
@@ -107,11 +62,9 @@ export function pageSpace(roles: Roles, pathname: string): FrameSpace | null {
 		// leader on the rota does (flow audit 2026-12-11, Creative 5): never the hub frame.
 		if (!isHubPage(pathname) && guestCreativeLead(r)) return 'team';
 		if (isHubPage(pathname) || (!team && !worship)) return 'hub';
-		// The band desk is led from the Worship workspace (2026-12-10), whoever opens it.
-		if (worship && isWorshipLeadPage(pathname)) return 'worship';
 		if (!team) return 'worship';
 		if (!worship) return 'team';
-		// The index of every leader page is linked from both workspaces' sidebars.
+		// Hub settings' own list is linked from both workspaces' sidebars.
 		return pathname.replace(/\/+$/, '') === '/admin/all' ? null : 'team';
 	}
 	if (inWorship(pathname) || (worship && !team)) return 'worship';
@@ -122,7 +75,7 @@ export function pageSpace(roles: Roles, pathname: string): FrameSpace | null {
 /**
  * The frame a page is drawn in. A leader page that runs a team sits in the team's own workspace;
  * a Hub settings page, and every leader page for someone with no workspace of their own, sit in
- * the hub frame. A page both workspaces reach (Chat, the Academy, All leader pages...) stays in
+ * the hub frame. A page both workspaces reach (Chat, the Academy, Hub settings...) stays in
  * the workspace the person is in (`prefer`, from `preferredSpace`), never its "home" team.
  */
 export function frameSpace(roles: Roles, pathname: string, prefer?: HomeSpace | null): FrameSpace {
@@ -157,69 +110,4 @@ export function leadTeamFor(
 ): LeaderTeam | undefined {
 	const led = viewTeamsOf(roles);
 	return currentLeadTeam(pathname, led, team);
-}
-
-/** The Lead group: the run destinations this person may open for the team they stand in. */
-export function leadGroups(
-	roles: Roles,
-	team: LeaderTeam | undefined,
-	flags?: AdminFlags
-): AdminGroup[] {
-	if (!can(roles ?? [], 'admin.enter')) return [];
-	// Off the rota there is no team switch: the Creative leader's Lead group is Creative's.
-	if (!team && guestCreativeLead(roles)) team = 'creative';
-	return adminGroupsFor(roles ?? [], { ...(flags ?? {}), team })
-		.filter(
-			(g) =>
-				!HUB_GROUPS.includes(g.key) &&
-				// Worship-space pages are led from that workspace; someone without one keeps them here.
-				(g.space !== 'worship' || !can(roles ?? [], 'worship.enter'))
-		)
-		.map((g) => ({
-			...g,
-			label: leadLabel(g, LEAD_LABELS)
-		}));
-}
-
-/** The words a destination wears in the Worship workspace's Lead group. */
-export const WORSHIP_LEAD_LABELS: Partial<Record<AdminGroupKey, string>> = {
-	people: 'Your team',
-	academy: 'Academy editing',
-	insights: 'Team health'
-};
-
-/**
- * The Worship workspace's Lead group (2026-12-10, docs/DESIGN.md "Lead group and Hub settings"):
- * the band desk first (Band rota and Band people, each view by its own capability), so
- * an admin or a coordinator who stands in Worship leads it from there. Someone whose only
- * workspace is Worship (a worship leader off the rota) also gets the other leader pages their
- * role opens (Events, Your team, Guides, chat oversight), as before; someone with Sundays keeps
- * those in their team's Lead group, never twice.
- */
-export function worshipLeadGroups(roles: Roles, flags?: AdminFlags): AdminGroup[] {
-	const r = roles ?? [];
-	if (!can(r, 'admin.enter') || !can(r, 'worship.enter')) return [];
-	const all = adminGroupsFor(r, flags).filter((g) => !HUB_GROUPS.includes(g.key));
-	const own = all.filter((g) => g.space === 'worship');
-	const rest = can(r, 'team.enter') ? [] : all.filter((g) => g.space !== 'worship');
-	return [...own, ...rest].map((g) => ({
-		...g,
-		label: leadLabel(g, { ...LEAD_LABELS, ...WORSHIP_LEAD_LABELS })
-	}));
-}
-
-/** Hub settings: the hub-wide destinations this person may open. */
-export function hubGroups(roles: Roles, flags?: AdminFlags): AdminGroup[] {
-	if (!can(roles ?? [], 'admin.enter')) return [];
-	return adminGroupsFor(roles ?? [], flags).filter((g) => HUB_GROUPS.includes(g.key));
-}
-
-/** Where "Hub settings" opens, or null for someone who may open none of it. */
-export function hubSettingsHref(roles: Roles, flags?: AdminFlags): string | null {
-	return hubGroups(roles, flags)[0]?.href ?? null;
-}
-
-/** The Lead group is lit: the page is a leader page that runs a team. */
-export function inLead(pathname: string): boolean {
-	return inAdmin(pathname) && !isHubPage(pathname);
 }

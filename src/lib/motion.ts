@@ -680,7 +680,7 @@ export function morphOpen(
  * the headed cards rise in turn, lines draw, bars grow, rings fill and numbers count. app.html
  * holds the same list for a full page load (motion.spec.ts keeps them equal).
  */
-export const BUILD_PAGES = ['/admin', '/my', '/admin/report', '/admin/health'] as const;
+export const BUILD_PAGES = ['/admin', '/my', '/admin/report'] as const;
 /** How long the build may run before the page settles to `still` (app.html uses the same). */
 export const BUILD_MS = 1800;
 /** When the data inside a card starts moving, after the card begins to rise (app.css

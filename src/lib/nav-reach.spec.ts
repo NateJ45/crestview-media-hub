@@ -5,25 +5,22 @@
 // most TWO steps away from the new places for the same person:
 //   step 0  the places (My Schedule, Services, Academy, People, Chat) and the tools (alerts, to-dos,
 //           search): one click from anywhere;
-//   step 1  a link on one of those pages (an Academy tab, Chat's Team news, My Schedule's full
-//           queue) or in the person menu (Tools and settings, All leader pages, Hub settings);
-//   step 2  one more: a Tools row (the team's, "Leading this team", for leaders, you), a page of All
-//           leader pages, a tab of Hub settings.
+//   step 1  a link on one of those pages (an Academy tab, Chat's Team news) or in the person menu
+//           (Tools and settings, and a leader's four lines);
+//   step 2  one more: a Tools row (the team's, "Leading this team", you) or a page of Hub settings.
 // A sub-page (an `also` page: no tab, a way back to its parent) was never a menu destination, so
 // it is reported but not required. Placeholder people only.
 import { describe, expect, it } from 'vitest';
 import old from './nav-reach.old.json';
 import { can, type AnyRole } from './capabilities';
-import { adminGroupsFor, adminIndex, tabHrefs, type AdminGroup } from './admin-nav';
-import { hubGroups, hubSettingsHref } from './lead-nav';
-import { hasTools, mainPlaces, needsHref, newsHref, TOOLS } from './main-nav';
+import { settingsPages } from './admin-nav';
+import { hasTools, HUB_SETTINGS, leaderMenu, mainPlaces, newsHref, TOOLS } from './main-nav';
 import { academyTabs } from './team';
 import { buildToolsPage, NO_COUNTS } from './tools-page';
 
 const flags = { chatOn: true, youthOn: false, bandOn: true };
 const adminFlags = { chat: true };
 
-const tabsOf = (g: AdminGroup) => [...g.tabs, ...g.overflow].flatMap((t) => tabHrefs(t));
 // Where the new menu says the same thing at another address (a worship person's News is the
 // band's own news page, or the other way round; the Team page is now Tools and settings, and its
 // people are a place): the old address counts as reached through its new one.
@@ -75,7 +72,22 @@ const SAME_PLACE: Record<string, string[]> = {
 	// Words no page shows: the editors went, the address forwards to the list.
 	'/admin/content/verses': ['/admin/content'],
 	'/admin/content/note': ['/admin/content'],
-	'/admin/content/invites': ['/admin/content']
+	'/admin/content/invites': ['/admin/content'],
+	'/admin/health': ['/admin/report'],
+	'/admin/creative/health': ['/admin/report'],
+	'/admin/songs': ['/admin/report'],
+	'/admin/search': ['/admin/feedback'],
+	'/admin/speed': ['/admin/feedback'],
+	'/admin/chat': ['/admin/feedback'],
+	'/admin/logs': ['/admin/feedback'],
+	'/admin/setup/jobs': ['/admin/setup'],
+	'/admin/setup/integrations': ['/admin/switches'],
+	'/admin/content/settings': ['/admin/switches'],
+	// A leader finds it with the search on Hub settings; church staff have it in their menu.
+	'/admin/staff': ['/admin/all'],
+	// Put away because they are empty (Nathan, 2026-12-19): they open by address, from no menu.
+	'/admin/stream': ['/admin/report'],
+	'/admin/licences': ['/admin/all']
 };
 
 /** href to the fewest steps it can be reached in, for these roles. */
@@ -97,17 +109,14 @@ export function reach(roles: AnyRole[]): Map<string, number> {
 	for (const t of academyTabs(roles)) put(t.href, 1);
 	const news = newsHref(roles);
 	if (news) put(news, 1);
-	const queue = needsHref(roles, adminFlags);
-	if (queue) put(queue, 1);
+	// The leaders' lines of the person menu, then the pages Hub settings lists.
+	const lines = leaderMenu(roles, adminFlags);
+	for (const l of lines) put(l.href, 1);
+	if (lines.some((l) => l.href === HUB_SETTINGS.href))
+		for (const p of settingsPages(roles, adminFlags)) put(p.href, 2);
 	if (can(roles, 'team.directory')) put('/my/details', 1);
-	const hub = hubSettingsHref(roles, adminFlags);
-	if (hub) {
-		put(hub, 1);
-		for (const g of hubGroups(roles, adminFlags)) for (const h of tabsOf(g)) put(h, 2);
-	}
 	// Step 2: the Tools page, every row of every tab.
 	const page = buildToolsPage({ roles, flags, counts: NO_COUNTS });
-	const groups = adminGroupsFor(roles, adminFlags);
 	if (hasTools(roles))
 		for (const r of [
 			...page.views.flatMap((v) => [...v.rows, ...(v.lead ?? [])]),
@@ -115,12 +124,6 @@ export function reach(roles: AnyRole[]): Map<string, number> {
 			...page.you
 		])
 			put(r.href, 2);
-	// A page's own strip (its tabs and their views) is one click on that page, so it counts as the
-	// page's own step: every group's strip is two steps away for anyone who can open All leader pages.
-	if (can(roles, 'admin.enter')) for (const g of groups) tabsOf(g).forEach((h) => put(h, 2));
-	// Step 2: every leader page, through All leader pages (a person menu link).
-	if (can(roles, 'admin.enter'))
-		for (const g of adminIndex(roles, adminFlags)) for (const r of g.rows) put(r.href, 2);
 	return at;
 }
 

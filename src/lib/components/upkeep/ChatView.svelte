@@ -9,11 +9,12 @@
 	import { Card, KpiStrip } from '#lib/components/ui/index.js';
 	import OversightRecord from '#lib/components/chat/OversightRecord.svelte';
 	import OversightRooms from '#lib/components/chat/OversightRooms.svelte';
-	import AdminHeader from '../AdminHeader.svelte';
-	import { fmtAgo } from '../format.js';
-	import type { PageProps } from './$types';
+	import { fmtAgo } from '../../../routes/(admin)/admin/format.js';
+	import UpkeepHead from './UpkeepHead.svelte';
+	import type { ChatData } from './types.js';
 
-	let { data }: PageProps = $props();
+	let { data: all }: { data: ChatData } = $props();
+	const data = $derived(all.chat);
 	dashBuild();
 
 	const n = (v: number, one: string, many: string) => `${v} ${v === 1 ? one : many}`;
@@ -54,7 +55,9 @@
 	]);
 </script>
 
-<AdminHeader
+<UpkeepHead
+	view="chat"
+	views={all.views}
 	status={reports
 		? `${n(reports, 'report is', 'reports are')} waiting on Today.`
 		: `Nothing reported. ${n(data.totals.rooms, 'room', 'rooms')}, ${n(data.totals.shown, 'message', 'messages')} showing.`}
