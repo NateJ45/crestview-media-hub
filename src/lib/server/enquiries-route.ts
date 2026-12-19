@@ -13,7 +13,13 @@ import { can, type AnyRole } from '#lib/capabilities.js';
 import { flagsWithDesk } from '#lib/admin-nav.js';
 import { bringIn } from '#lib/server/bring-in.js';
 import { todayIso } from '#lib/server/db.js';
-import { boardDesk, enquiryBoard, moveOnDesk, moveOnDesks } from '#lib/server/enquiry-board.js';
+import {
+	boardDesk,
+	enquiryBoard,
+	enquiryDesks,
+	moveOnDesk,
+	moveOnDesks
+} from '#lib/server/enquiry-board.js';
 import { requireCan } from '#lib/server/guards.js';
 import { newPeople } from '#lib/server/newcomer.js';
 import { personKey } from '#lib/server/person-key.js';
@@ -21,7 +27,9 @@ import { personKey } from '#lib/server/person-key.js';
 /** Which parts of the Sign-ups page a person may open: one capability each, as on the old pages. */
 export function signupParts(roles: readonly AnyRole[]) {
 	return {
-		av: can(roles, 'enquiries.read'),
+		// Asked per team: someone who leads only Creative has Creative's board (CREATIVE-SPLIT-PLAN.md
+		// decisions 12 and 15), and a check that names no team means AV.
+		av: enquiryDesks(roles).length > 0,
 		band: can(roles, 'band.enquiries'),
 		weeks: can(roles, 'newcomers.manage')
 	};
@@ -71,8 +79,8 @@ const by = (locals: App.Locals) => locals.rota || personKey(locals);
 
 /** The AV and Creative board's move (`?/move`): the desks this person may read. */
 export async function avMove({ request, locals, url }: RequestEvent) {
-	requireCan(locals, 'enquiries.read', url);
-	const desks = (['av', 'creative'] as const).filter((t) => can(locals.roles, 'enquiries.read', t));
+	const desks = enquiryDesks(locals.roles);
+	if (!desks.length) requireCan(locals, 'enquiries.read', url);
 	const r = await moveOnDesks(desks, await request.formData(), by(locals));
 	return r.ok ? { ok: true } : fail(r.status, { message: r.message });
 }
