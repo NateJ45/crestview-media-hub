@@ -34,8 +34,7 @@
 		void panel.turn;
 		if (open) tick().then(() => aside?.focus({ preventScroll: true }));
 		// Closed by its own button or Escape: back to the opener, unless another panel took over.
-		else if (was && framePanels.open === null)
-			tick().then(() => panel.opener?.isConnected && panel.opener.focus({ preventScroll: true }));
+		else if (was && framePanels.open === null) tick().then(() => panel.giveBack());
 		was = open;
 	});
 </script>

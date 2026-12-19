@@ -38,6 +38,7 @@ import { seatTeams } from '../team-part.js';
 import { personKey } from '../person-key.js';
 import { queuePush } from '../push-run.js';
 import { acceptPicks } from '../rota-draft.js';
+import { jobsToAdd } from './lead.js';
 import { bothDesksActions, deskDeps } from '../schedule-desk.js';
 import { clockWords, recordNudge } from '../service-nudges.js';
 import { teamSeatActions } from '../team-seats.js';
@@ -50,8 +51,10 @@ interface Event {
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 const STALE = 'Someone changed that just now. The page shows what is there now.';
+const GONE = 'That service is not there any more.';
 const MESSAGE_MAX = 500;
 /** The date of the page the write was sent to. */
+const PAST = 'That day is over.';
 const DATE_IN_PATH = /\/my\/schedule\/(\d{4}-\d{2}-\d{2})/;
 
 /** The page's team words ('av', 'creative', 'band') or null. */
@@ -122,6 +125,14 @@ function parsePuts(team: CardTeam, raw: string): PutOn[] {
 const allMine = (team: CardTeam, list: readonly PutOn[]) =>
 	list.every((p) => (team === 'band' ? !!p.band : seatTeamOf(p.slot) === team));
 
+/** True when a place is on a day that is over, whatever page the write was sent to. */
+async function anyPast(list: readonly PutOn[], today: string): Promise<boolean> {
+	// A band place names its own service, so that is what is read, not the row beside it.
+	const ids = list.map((p) => (p.band ? parseServiceKey(p.band.serviceKey)!.serviceId : p.rowId));
+	const rows = await Promise.all([...new Set(ids)].map((id) => getService(env.DB, id)));
+	return rows.some((r) => !!r && r.date.slice(0, 10) < today);
+}
+
 /** Puts one person in one open place: the team's own write, with nobody there as `expected`. */
 async function putOne(d: EditDeps | null, by: string, p: PutOn): Promise<string | null> {
 	if (p.band) {
@@ -159,10 +170,19 @@ const LAST_TAKEN = 'Someone is on the last place. Take them off it first.';
 async function stepRota(
 	d: EditDeps,
 	by: string,
-	ask: { team: CardTeam; id: string; part: string; job: string; seen: number; to: number }
+	ask: {
+		team: CardTeam;
+		id: string;
+		part: string;
+		job: string;
+		seen: number;
+		to: number;
+		date: string;
+	}
 ): Promise<string | null> {
 	const row = await getService(env.DB, ask.id);
-	if (!row) return 'That service is not there any more.';
+	// The place belongs to the date of the page it was sent from, never to another day.
+	if (!row || row.date.slice(0, 10) !== ask.date) return GONE;
 	const [full] = await withTeamSeats(env.DB, [row]);
 	const here = everySeat(full).filter((k) => {
 		const s = parseSlot(k);
@@ -170,6 +190,14 @@ async function stepRota(
 		return s?.part === ask.part && s.job === ask.job && v !== undefined && v !== NOT_NEEDED;
 	});
 	if (here.length !== ask.seen) return STALE;
+	// A job the date does not have yet: only one its services can take ("Add a job").
+	if (
+		!here.length &&
+		!jobsToAdd(row, ask.team, { ...full.slots, ...full.teamSlots }).some(
+			(j) => j.part === ask.part && j.job === ask.job
+		)
+	)
+		return GONE;
 	const form = new FormData();
 	form.set('id', ask.id);
 	if (ask.to > ask.seen) {
@@ -199,7 +227,7 @@ async function stepBand(
 ): Promise<string | null> {
 	const s = (await listBandServices(env.DB, ask.date, ask.date)).find((x) => x.key === ask.part);
 	const type = bandTypeOf(ask.part);
-	if (!s || type === 'special') return 'That service is not there any more.';
+	if (!s || type === 'special') return GONE;
 	const here = s.seats.filter((x) => x.positionId === ask.job);
 	if (here.length !== ask.seen) return STALE;
 	if (ask.to < ask.seen && here.some((x) => x.seat > ask.to && x.person)) return LAST_TAKEN;
@@ -261,7 +289,7 @@ export function leadActionsWith(
 			if (!part || !job || !(seen >= 0 && to >= 0 && to <= NEED_MAX) || step !== 1)
 				return fail(400, { message: 'One more or one fewer at a time.' });
 			const date = DATE_IN_PATH.exec(url.pathname)?.[1] ?? '';
-			if (date < today()) return fail(409, { message: 'That day is over.' });
+			if (date < today()) return fail(409, { message: PAST });
 			const d = team === 'band' ? deps(rota) : await depsOf(team, rota, deps);
 			if (!d) return fail(409, { message: NO_SHEET_BY });
 			if (team === 'band') requireCan(locals, 'jobs.manage', url, 'worship');
@@ -269,7 +297,7 @@ export function leadActionsWith(
 			const refused =
 				team === 'band'
 					? await stepBand(d, by, today(), { part, job, seen, to, date })
-					: await stepRota(d, by, { team, id: text(f, 'id'), part, job, seen, to });
+					: await stepRota(d, by, { team, id: text(f, 'id'), part, job, seen, to, date });
 			if (refused) return fail(409, { message: refused });
 			return { message: to > seen ? 'One more needed.' : 'One fewer needed.' };
 		},
@@ -284,6 +312,7 @@ export function leadActionsWith(
 			const list = parsePuts(team, text(f, 'picks'));
 			if (!list.length) return fail(400, { message: 'Nobody was picked.' });
 			if (!allMine(team, list)) return fail(403, { message: OTHER_DESK });
+			if (await anyPast(list, today())) return fail(409, { message: PAST });
 			const d = team === 'band' ? null : await depsOf(team, rota, deps);
 			if (team !== 'band' && !d) return fail(409, { message: NO_SHEET_BY });
 			const { done, problem } = await putEach(d, by, list);
@@ -358,6 +387,7 @@ export function leadActionsWith(
 			const { by, rota } = await guard(locals, url, team);
 			const list = parsePuts(team, text(f, 'done'));
 			if (!allMine(team, list)) return fail(403, { message: OTHER_DESK });
+			if (await anyPast(list, today())) return fail(409, { message: PAST });
 			const d = team === 'band' ? null : await depsOf(team, rota, deps);
 			if (team !== 'band' && !d) return fail(409, { message: NO_SHEET_BY });
 			let undone = 0;

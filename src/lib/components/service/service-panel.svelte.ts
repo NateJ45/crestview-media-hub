@@ -15,6 +15,8 @@ class ServicePanelState {
 	content = $state.raw<PanelContent | null>(null);
 	/** Where focus goes back to. */
 	opener: HTMLElement | null = null;
+	/** The card the opener was in: a save can take the button away, and the card is still there. */
+	private card: HTMLElement | null = null;
 	/** Goes up with every opening, so the panel starts at the top with a fresh body. */
 	turn = $state(0);
 
@@ -24,10 +26,18 @@ class ServicePanelState {
 	show(content: PanelContent) {
 		// Opened from inside the panel (a person's "Change"): focus still goes back to the page.
 		const at = document.activeElement;
-		if (!this.open && at instanceof HTMLElement && at !== document.body) this.opener = at;
+		if (!this.open && at instanceof HTMLElement && at !== document.body) {
+			this.opener = at;
+			this.card = at.closest('article');
+		}
 		this.content = content;
 		this.turn++;
 		framePanels.open = 'service';
+	}
+	giveBack() {
+		const to = this.opener?.isConnected ? this.opener : this.card;
+		if (to === this.card) to?.setAttribute('tabindex', '-1');
+		to?.focus({ preventScroll: true });
 	}
 	close() {
 		if (framePanels.open === 'service') framePanels.open = null;

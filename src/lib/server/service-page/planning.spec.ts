@@ -141,6 +141,21 @@ describe('how many of a rota job are needed', () => {
 		expect(await proSeats()).toBe(1);
 	});
 
+	it('changes only the date of the page it was sent from, and only a job that date can have', async () => {
+		// A past Sunday's place posted to a later date's page.
+		const past = await run(
+			'needed',
+			'av',
+			{ ...pro, seen: '1', to: '2' },
+			{ date: '2026-12-27', today: '2026-12-20' }
+		);
+		expect(past.status).toBe(409);
+		expect(
+			(await run('needed', 'av', { ...pro, part: 'evening', seen: '0', to: '1' })).status
+		).toBe(409);
+		expect(await proSeats()).toBe(1);
+	});
+
 	it('never takes a place someone is on', async () => {
 		const r = await run('needed', 'av', { ...pro, job: 'sound', seen: '1', to: '0' });
 		expect(r.status).toBe(409);
@@ -226,6 +241,26 @@ describe('several people at once', () => {
 		});
 		const u = await run('undoSuggest', 'av', { team: 'av', done: JSON.stringify(done) });
 		expect(u.status).toBeUndefined();
+		expect((await row()).slots).toEqual(before.slots);
+	});
+
+	it('is refused, and its Undo, once the day is over', async () => {
+		const before = await row();
+		const late = { date: '2026-12-27', today: '2026-12-20' };
+		const picks = puts(['tradPro', 'Jamie']);
+		expect((await run('putOn', 'av', { team: 'av', picks }, late)).status).toBe(409);
+		expect(
+			(await run('undoSuggest', 'av', { team: 'av', done: puts(['tradSound', 'Morgan']) }, late))
+				.status
+		).toBe(409);
+		const band = JSON.stringify([
+			{
+				rowId: SUNDAY,
+				person: 'Sam',
+				band: { serviceKey: serviceKey(SUNDAY, 'cont'), positionId: 'drums', seat: 1 }
+			}
+		]);
+		expect((await run('putOn', 'worship', { team: 'band', picks: band }, late)).status).toBe(409);
 		expect((await row()).slots).toEqual(before.slots);
 	});
 

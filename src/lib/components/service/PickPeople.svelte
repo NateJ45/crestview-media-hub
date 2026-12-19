@@ -56,6 +56,12 @@
 	}
 
 	async function putAll() {
+		// Someone filled or closed a place meanwhile: the leader picks again from what is left.
+		if (ticked.length > seats.length) {
+			ticked = ticked.slice(0, seats.length);
+			problem = 'There are fewer places now. Check who is picked.';
+			return;
+		}
 		busy = true;
 		problem = '';
 		const team = seat.team;

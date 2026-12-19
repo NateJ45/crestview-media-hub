@@ -168,7 +168,7 @@ function withNo(
 }
 
 /** The jobs of a team a rota row could still be given, one entry for each service it has. */
-function jobsToAdd(
+export function jobsToAdd(
 	row: Service,
 	team: string,
 	slots: Record<string, string | undefined>

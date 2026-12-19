@@ -82,6 +82,8 @@
 		const p = lead;
 		const d = date;
 		if (!p || d !== leadDate) leadData = null;
+		// Another date: what was put on, and its Undo, belonged to the one before.
+		if (d !== leadDate) banner = null;
 		leadDate = d;
 		p?.then((v) => {
 			if (lead === p) leadData = v;
@@ -213,8 +215,10 @@
 	async function need(f: Record<string, string>, seen: number, to: number) {
 		if (stepping) return false;
 		stepping = true;
+		// Undo goes to the date it was done on, wherever the leader is by then.
+		const at = location.pathname;
 		const send = (a: number, z: number) =>
-			postLead('needed', { ...f, seen: String(a), to: String(z) });
+			postLead('needed', { ...f, seen: String(a), to: String(z) }, at);
 		const r = await send(seen, to);
 		stepping = false;
 		toast.show({
