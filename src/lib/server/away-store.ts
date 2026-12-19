@@ -18,13 +18,6 @@ interface Row {
 	sheet_reason: string | null;
 }
 
-/**
- * Every column but `reason`: that one is the person's own note to themselves, so no reader that
- * takes other people's rows ever selects it (`ownReasons` is the only one that does).
- */
-const COLS =
-	'id, person, kind, from_date, to_date, week, set_by, set_at, source, sheet, sheet_reason';
-
 const toRow = (r: Row): AwayRow => ({
 	id: r.id,
 	person: r.person,
@@ -48,7 +41,7 @@ export async function liveAway(
 	// request (a person's own, the next day's, the whole window), and identical statements share
 	// one read (docs/PERFORMANCE.md "Home page, 2026-12-10"). Live rows only, so the set stays small.
 	const { results } = await db
-		.prepare(`SELECT ${COLS} FROM away_dates WHERE ended_at IS NULL ORDER BY id`)
+		.prepare(`SELECT * FROM away_dates WHERE ended_at IS NULL ORDER BY id`)
 		.all<Row>();
 	return results
 		.map(toRow)
@@ -63,9 +56,7 @@ export async function liveAway(
 /** Rows ended on or after `since` (an ISO moment), for "taken back in the hub". */
 export async function endedAway(db: D1Database, since: string): Promise<AwayRow[]> {
 	const { results } = await db
-		.prepare(
-			`SELECT ${COLS} FROM away_dates WHERE ended_at IS NOT NULL AND ended_at >= ? ORDER BY id`
-		)
+		.prepare(`SELECT * FROM away_dates WHERE ended_at IS NOT NULL AND ended_at >= ? ORDER BY id`)
 		.bind(since)
 		.all<Row>();
 	return results.map(toRow);
@@ -80,20 +71,6 @@ export interface NewAway {
 	by: string;
 	source: AwaySource;
 	sheet?: SheetState;
-	/** The person's own short note. Never shown to anyone else. */
-	reason?: string | null;
-}
-
-/** The reasons a person kept beside their own live rows, by row id. Only ever for that person. */
-export async function ownReasons(db: D1Database, person: string): Promise<Map<number, string>> {
-	const { results } = await db
-		.prepare(
-			`SELECT id, reason FROM away_dates
-			 WHERE person = ? AND ended_at IS NULL AND reason IS NOT NULL`
-		)
-		.bind(person)
-		.all<{ id: number; reason: string }>();
-	return new Map(results.map((r) => [r.id, r.reason]));
 }
 
 /**
@@ -107,8 +84,8 @@ export async function addAway(
 ): Promise<{ id: number; added: boolean }> {
 	const r = await db
 		.prepare(
-			`INSERT INTO away_dates (person, kind, from_date, to_date, week, set_by, set_at, source, sheet, reason)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`
+			`INSERT INTO away_dates (person, kind, from_date, to_date, week, set_by, set_at, source, sheet)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`
 		)
 		.bind(
 			n.person,
@@ -119,8 +96,7 @@ export async function addAway(
 			n.by,
 			now.toISOString(),
 			n.source,
-			n.sheet ?? 'pending',
-			n.reason || null
+			n.sheet ?? 'pending'
 		)
 		.run();
 	if (r.meta.changes) return { id: Number(r.meta.last_row_id), added: true };
@@ -145,45 +121,12 @@ export async function endAway(
 	if (!ids.length) return 0;
 	const r = await db
 		.prepare(
-			`UPDATE away_dates SET ended_at = ?1, ended_by = ?2, reason = NULL WHERE ended_at IS NULL
+			`UPDATE away_dates SET ended_at = ?1, ended_by = ?2 WHERE ended_at IS NULL
 				AND id IN (SELECT value FROM json_each(?3)) AND (?4 IS NULL OR person = ?4)`
 		)
 		.bind(now.toISOString(), by, JSON.stringify(ids), person ?? null)
 		.run();
 	return r.meta.changes ?? 0;
-}
-
-/**
- * Take days out of one live stretch or pattern: it is ended and what is left of it is stored again
- * as the same kind, with who set it, the rota's answer and the reason kept. In one batch, and the
- * new rows are only added while the old one is still live, so two presses never leave two copies.
- */
-export async function cutAway(
-	db: D1Database,
-	row: AwayRow,
-	keep: { from: string; to: string }[],
-	by: string,
-	now = new Date()
-): Promise<void> {
-	const at = now.toISOString();
-	await db.batch([
-		...keep.map((k) =>
-			db
-				.prepare(
-					`INSERT INTO away_dates
-						(person, kind, from_date, to_date, week, set_by, set_at, source, sheet, sheet_at, sheet_reason, reason)
-					 SELECT person, kind, ?2, ?3, week, set_by, set_at, source, sheet, sheet_at, sheet_reason, reason
-					 FROM away_dates WHERE id = ?1 AND person = ?4 AND ended_at IS NULL`
-				)
-				.bind(row.id, k.from, k.to, row.person)
-		),
-		db
-			.prepare(
-				`UPDATE away_dates SET ended_at = ?2, ended_by = ?3, reason = NULL
-				 WHERE id = ?1 AND person = ?4 AND ended_at IS NULL`
-			)
-			.bind(row.id, at, by, row.person)
-	]);
 }
 
 /** Record what the rota said to the write that followed. `reason` is the script's code only. */

@@ -6,8 +6,8 @@ export const teamTours: Tour[] = [
 	{
 		id: 'my-sundays',
 		// 2: lighter My Sundays (ACADEMY-PLAN phase 5): dates and the calendar are in My details.
-		// 6: Pending and Confirmed, and days away pressed on the month (docs/REFERENCE.md "Home").
-		version: 6,
+		// 5: the calm home (calmer hub step 2): answers by date, coming up, open places, the month.
+		version: 5,
 		kind: 'page',
 		name: 'My Schedule',
 		cap: 'team.enter',
@@ -15,13 +15,13 @@ export const teamTours: Tour[] = [
 		steps: [
 			{
 				target: 'home-answers',
-				title: 'Pending',
+				title: 'Needs your answer',
 				body: 'One card for each date that is waiting on you, whichever team asked. Tap "I\'ll be there", or "I can\'t" if you cannot make it.',
 				place: 'bottom'
 			},
 			{
 				target: 'home-coming',
-				title: 'Confirmed',
+				title: 'Coming up',
 				body: 'The dates you are on. Tap one to see that day.',
 				place: 'top'
 			},
@@ -33,8 +33,8 @@ export const teamTours: Tour[] = [
 			},
 			{
 				target: 'home-calendar',
-				title: 'Days away',
-				body: 'Press a day, or several, then save. Press it again to take it back.',
+				title: 'Your month',
+				body: 'Filled days you are on, a ring is waiting for your answer, struck through is away. "Mark a day away" is above it.',
 				place: 'left'
 			}
 		]
@@ -471,7 +471,7 @@ export const teamTours: Tour[] = [
 			{
 				target: 'details-dates',
 				title: 'Days away',
-				body: "How many Sundays you're away. You change them on the month on My Schedule.",
+				body: "How many Sundays you're away; When I can't serve is where you change them.",
 				place: 'left'
 			},
 			{
@@ -602,6 +602,28 @@ export const teamTours: Tour[] = [
 				title: 'The card',
 				body: 'Short steps to try. It also says who to grab.',
 				place: 'left'
+			}
+		]
+	},
+	{
+		id: 'availability',
+		version: 3,
+		kind: 'page',
+		name: 'Days you are away',
+		cap: 'team.enter',
+		routes: ['/my/availability'],
+		steps: [
+			{
+				target: 'away-tiles',
+				title: 'Tap the Sundays',
+				body: 'Mark the ones you cannot do.',
+				place: 'bottom'
+			},
+			{
+				target: 'never-weeks',
+				title: 'Longer or regular',
+				body: 'For a longer stretch, or regular clashes like every first Sunday.',
+				place: 'top'
 			}
 		]
 	},

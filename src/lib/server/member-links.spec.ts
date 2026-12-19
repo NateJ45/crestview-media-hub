@@ -126,6 +126,7 @@ const PAGES: Record<string, { cap: Capability | null; or?: Capability; team?: 'c
 	// Many weeks and its month (the old full rota addresses forward here).
 	'/my/schedule': { cap: 'service.read' },
 	'/my/schedule/month': { cap: 'service.read' },
+	'/my/availability': { cap: 'team.enter' },
 	'/my/settings': { cap: null },
 	'/admin': { cap: 'rota.read' },
 	'/admin/enquiries': { cap: 'enquiries.read' },

@@ -61,6 +61,7 @@ describe('placeOf', () => {
 	const at = (path: string, roles = lead) => placeOf(roles, path);
 	it('lights the place a page belongs to', () => {
 		expect(at('/my')).toBe('schedule');
+		expect(at('/my/availability')).toBe('schedule');
 		expect(at('/my/schedule')).toBe('services');
 		expect(at('/my/schedule/2026-12-20')).toBe('services');
 		expect(at('/my/team/people')).toBe('people');

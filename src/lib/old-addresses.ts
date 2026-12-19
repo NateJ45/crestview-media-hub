@@ -56,11 +56,3 @@ export function teamForward(search: string): string {
 	if (who !== null) return `/my/team/people?who=${encodeURIComponent(who)}`;
 	return withQuery('/my/tools', q);
 }
-
-/**
- * The old away page (`/my/availability`, until 2026-12-19): the month on My Schedule. Its "How often"
- * view goes to the check-in, which asks the same questions.
- */
-export function awayForward(search: string): string {
-	return new URLSearchParams(search).get('view') === 'often' ? '/my/check-in' : '/my#away';
-}

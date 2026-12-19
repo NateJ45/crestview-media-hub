@@ -1,18 +1,25 @@
 <script lang="ts">
 	import { serviceName } from '#lib/catalog.js';
-	// Me: how often, a link to the month where days away are pressed, and the quarterly check-in. One Save per card; nothing writes on a
+	// Me: availability, away dates and the quarterly check-in. One Save per card; nothing writes on a
 	// keystroke. "Check-in due" is a calm note, never red.
 	import { enhance } from '$app/forms';
-	import { Button, Card, EmptyState, Field, PageHeader } from '#lib/components/ui/index.js';
+	import { busyEnhance } from '#lib/forms/enhance.js';
+	import { Overlay } from '#lib/forms/overlay.svelte.js';
+	import { Button, Card, EmptyState, Field, Hidden, PageHeader } from '#lib/components/ui/index.js';
 	import BandPage from '#lib/components/band/BandPage.svelte';
 	import BandTabs from '#lib/components/band/BandTabs.svelte';
 	import PanicCards from '#lib/components/panic/PanicCards.svelte';
 	import { bandHelpDeck } from '#lib/band-help.js';
+	import { StatusChip } from '#lib/components/ui/index.js';
 	import { fmtDay } from '#lib/admin-format.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	const help = bandHelpDeck();
+	// A Sunday marked or unmarked, and an away date taken off, show at once (DESIGN.md "Saves
+	// that show at once"): both write D1 only.
+	const marked = new Overlay<boolean>();
+	const takenOff = new Overlay<boolean>();
 	// Nothing is logged from a band help card: the last step says who to tell.
 	const told = async () => ({
 		ok: true,
@@ -67,9 +74,78 @@
 				</form>
 			</Card>
 
-			<Card title="Days away">
-				<p class="band-note">Press the days you can't make on your month, on My Schedule.</p>
-				<Button variant="secondary" href={data.awayHref}>Open my month</Button>
+			<Card title="Sundays I can't make">
+				<p class="band-note">
+					Mark a Sunday ahead of time. The worship leader sees it when planning.
+				</p>
+				<ul class="band-list">
+					{#each data.sundays as d (d.date)}
+						<li>
+							<span>{fmtDay(d.date)}</span>
+							{#if d.state === 'stretch'}
+								<StatusChip state="state-check" label="Away, in the dates below" />
+							{:else}
+								{@const isAway = marked.shown(d.date, d.state === 'marked')}
+								<form
+									method="POST"
+									action="?/sunday"
+									use:busyEnhance={marked.enhance(d.date, !isAway)}
+									class="cluster tight"
+								>
+									<Hidden fields={{ date: d.date, away: isAway ? 'no' : 'yes' }} />
+									{#if isAway}
+										<StatusChip state="state-check" label="Can't make it" />
+										<Button type="submit" variant="quiet" size="sm">
+											I can make it
+											<span class="visually-hidden"> on {fmtDay(d.date)}</span>
+										</Button>
+									{:else}
+										<Button type="submit" variant="secondary" size="sm">
+											I can't make it
+											<span class="visually-hidden"> on {fmtDay(d.date)}</span>
+										</Button>
+									{/if}
+								</form>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</Card>
+
+			<Card title="Away dates">
+				{#if data.away.length}
+					<ul class="band-list">
+						{#each data.away as a (a.id)}
+							<li hidden={takenOff.shown(String(a.id), false)}>
+								<span>
+									{a.from ? fmtDay(a.from) : ''}{a.to && a.to !== a.from
+										? ` to ${fmtDay(a.to)}`
+										: ''}
+								</span>
+								<form
+									method="POST"
+									action="?/back"
+									use:busyEnhance={takenOff.enhance(String(a.id), true)}
+								>
+									<Hidden fields={{ id: String(a.id) }} />
+									<Button type="submit" variant="quiet" size="sm">Take off</Button>
+								</form>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				<form method="POST" action="?/away" use:enhance class="stack">
+					<Field type="date" id="me-from" name="from" label="First day away" min={data.today} />
+					<Field
+						type="date"
+						id="me-to"
+						name="to"
+						label="Last day away"
+						hint="Leave blank for one day."
+						min={data.today}
+					/>
+					<Button type="submit" variant="secondary">Add</Button>
+				</form>
 			</Card>
 
 			<Card title="Quarterly check-in">

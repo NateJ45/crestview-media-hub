@@ -151,7 +151,7 @@ export const HUB_PLACES: readonly HubPlace[] = [
 	{
 		id: 'away',
 		words: ['Mark away', 'your away dates', 'Availability page'],
-		path: '/my#away',
+		path: '/my/availability',
 		caps: ['team.enter']
 	},
 	{ id: 'swap', words: ['ask for a swap', 'swap request'], path: '/my/swap', caps: ['swaps.use'] },

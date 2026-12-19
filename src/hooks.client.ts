@@ -8,6 +8,7 @@
 // live run, a quiz or exam, and never on Save-Data. docs/PERFORMANCE.md "Warm ahead" and
 // "Instant taps, 2026-12-10".
 import { invalidate, invalidateAll, preloadData } from '$app/navigation';
+import { version } from '$app/env';
 import { navigating } from '$app/state';
 import { createInstantFetch, keepsNoBackCopy, viewerMark } from '#lib/instant.js';
 import { deserialize } from '$app/forms';
@@ -31,7 +32,7 @@ if (typeof window !== 'undefined') {
 	const nativeFetch = window.fetch.bind(window);
 	// Page copies outlive the tab (instant-store.ts): a phone that dropped the app from memory
 	// still draws its first taps at once, once a response confirms it is the same person.
-	const kept = browserCopyStore();
+	const kept = browserCopyStore(version);
 	const instant = createInstantFetch({
 		kept,
 		fetch: nativeFetch,

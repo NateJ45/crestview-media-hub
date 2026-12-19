@@ -336,7 +336,7 @@ No switch on the hub: `/admin/roster` and `/admin/setup` show their edit buttons
 ## Availability picker and swaps (rota tools)
 
 - **Before deploying:** apply migration `0060` (`npm run db:migrate`).
-- **Days away** are pressed on the month on My Schedule and need no switch (2026-12-19; `/my/availability` forwards there). The check-in still needs the Worker secret `FORMS_IN_APP` = `on`.
+- **Availability saving** (`/my/availability`) is read only until the Worker secret `FORMS_IN_APP` = `on` (the same switch as the in-app check-in).
 - **Swaps and the draft rota helper** need no switch. The hub writes the rota only through `setSlot` when a coordinator approves or accepts. No email is sent by the hub.
 
 ## Before step 1
