@@ -34,6 +34,8 @@ import { pickTarget, runTargets } from './live-plan';
 import { liveRunFor } from './recap-live';
 import { pdf, SAMPLE_PDF_ORDER } from './pdf.testutil';
 import { seedRota } from './rota-seed.testutil';
+import { slotStates } from './confirmations';
+import { staffSlots } from './staff-data';
 import { getServiceOrder, shareServiceOrder, startServiceOrder } from './service-orders';
 import { filesPart } from './service-page/files';
 import { dayOrders, orderViews } from './service-page/order';
@@ -408,6 +410,16 @@ const filesOn = async (db: Db, date: string) =>
 		rows: await servicesInRange(db, date, date),
 		team: 'av'
 	});
+
+describe('two specials on one date', () => {
+	it('keep their jobs apart on the church overview', async () => {
+		const rows = await servicesInRange(await ready(2), EVE, EVE);
+		const ids = rows.flatMap((r) => staffSlots(r, slotStates(r, [], []))).map((s) => s.id);
+		expect(rows).toHaveLength(2);
+		expect(ids.length).toBeGreaterThan(2);
+		expect(new Set(ids).size).toBe(ids.length);
+	});
+});
 
 describe('its own files', () => {
 	beforeEach(() => void vi.setSystemTime(NOW));
