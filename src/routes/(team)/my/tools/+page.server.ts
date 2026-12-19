@@ -9,6 +9,7 @@ import { env } from 'cloudflare:workers';
 import { can, mayLead, type AnyRole } from '#lib/capabilities.js';
 import { buildToolsPage, NO_COUNTS, teamTabs, type TeamCounts } from '#lib/tools-page.js';
 import { listEnquiries, enquiryIsBand, enquiryTeams } from '#lib/server/enquiries.js';
+import { enquiryDesks } from '#lib/server/enquiry-board.js';
 import { todayIso } from '#lib/server/db.js';
 import { getTeamTab } from '#lib/server/nav-team.js';
 import { personKey } from '#lib/server/person-key.js';
@@ -66,7 +67,7 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 						`SELECT COUNT(*) AS n FROM training WHERE 'Training' IN (camera, sound, pro, stream)`
 					)
 				: 0,
-			leads && can(roles, 'enquiries.read') ? enquiryCounts(db) : NO_COUNTS.enquiries,
+			leads && enquiryDesks(roles).length ? enquiryCounts(db) : NO_COUNTS.enquiries,
 			tabs.length > 1 ? getTeamTab(db, person) : null,
 			// A leader reads the new requests waiting on the team; anyone else their own still open.
 			can(roles, 'requests.manage')
