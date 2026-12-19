@@ -19,7 +19,13 @@ import { isDesk } from '#lib/team-pick.js';
 import { KIND_TEAM, type NoticeTeam } from '#lib/notices.js';
 import { slotTeam } from '#lib/rota-teams.js';
 import { jobTeam } from '#lib/rota-teams.js';
-import { ACTING_ROLE, can, type AnyRole, type Capability } from '#lib/capabilities.js';
+import {
+	ACTING_ROLE,
+	can,
+	type AnyRole,
+	type Capability,
+	type LeaderTeam
+} from '#lib/capabilities.js';
 import { deliveredFor, givenFor } from './media-requests.js';
 import { askAnswersFor, askWords, openAsksFor } from './shoot-asks.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
@@ -55,7 +61,7 @@ import { seatTeams, teamCants } from './team-part.js';
 import { placeNotes, placeTitle } from './team-place-mail.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { courseVisibleTo, liveCourses } from './courses.js';
-import { ENQUIRY_JOB_WORDS, enquiryTeams, type EnquiryJob } from './enquiries.js';
+import { ENQUIRY_JOB_WORDS, enquiryTeams, jobListWords, type EnquiryJob } from './enquiries.js';
 import { worshipSignups } from './bring-in.js';
 import { meetingsFor, personalReader, rsvpsFor } from './meetings.js';
 import { listShoots } from './shoots.js';
@@ -144,6 +150,8 @@ interface Ctx {
 export interface ForYouSource {
 	kind: ForYouKind;
 	cap: Capability;
+	/** The team the capability is asked for, when the source is one team's (no team means AV). */
+	team?: LeaderTeam;
 	load: (db: D1Database, v: ForYouViewer, ctx: Ctx) => Promise<Draft[]>;
 }
 
@@ -1185,6 +1193,45 @@ const newEnquiries: ForYouSource = {
 	}
 };
 
+/**
+ * Creative leaders hear of Creative sign-ups from this moment on (Nathan, 2026-12-19): whatever was
+ * already waiting on the board when it began is not announced.
+ */
+export const CREATIVE_ENQUIRIES_FROM = '2026-12-20T00:00:00.000Z';
+
+// The same alert for someone who leads Creative and not AV: Photo, Video and "Not sure yet" sign-ups
+// only (decision 12), never an AV-only, band or choir one. Whoever gets the AV alert already hears of
+// every one of these there, so they get nothing from here: one alert per sign-up.
+const newCreativeEnquiries: ForYouSource = {
+	kind: 'enquiry',
+	cap: 'enquiries.read',
+	team: 'creative',
+	async load(db, v) {
+		if (can(v.roles, 'enquiries.read')) return [];
+		const { results } = await db
+			.prepare(
+				`SELECT id, created_at, job, jobs FROM enquiries
+				 WHERE stage = 'new' AND created_at >= ? ORDER BY created_at DESC LIMIT 50`
+			)
+			.bind(CREATIVE_ENQUIRIES_FROM)
+			.all<{ id: number; created_at: string; job: string; jobs: string | null }>();
+		return results
+			.map((r) => ({ ...r, picked: r.jobs ? r.jobs.split(',') : [r.job] }))
+			.filter((r) => enquiryTeams({ job: r.job, jobs: r.picked }).includes('creative'))
+			.map((r) => ({
+				kind: 'enquiry' as const,
+				key: `enquiry:${r.id}`,
+				at: r.created_at,
+				team: 'creative' as const,
+				title: 'Someone wants to try a Sunday',
+				detail: `Interested in: ${jobListWords(
+					r.picked.filter((j) => j === 'photo' || j === 'video' || j === 'any')
+				)}`,
+				href: '/admin/enquiries?team=creative'
+			}));
+	}
+};
+
 // A new worship sign-up (band or choir), for the worship leaders: the board they answer it on.
 // Counts and jobs only, never the name or contact (bring-in.ts worshipSignups).
 const newSignups: ForYouSource = {
@@ -1706,6 +1753,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	openJobs,
 	signOffsDue,
 	newEnquiries,
+	newCreativeEnquiries,
 	newSignups,
 	emailFailed,
 	openOffers,
@@ -1886,7 +1934,7 @@ async function buildForYou(
 	};
 	const lists = await Promise.all(
 		sources
-			.filter((s) => can(v.roles, s.cap))
+			.filter((s) => can(v.roles, s.cap, s.team))
 			.map((s) =>
 				s.load(db, v, ctx).catch((e) => {
 					console.error(`for-you source "${s.kind}" failed`, e);
