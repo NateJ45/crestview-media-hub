@@ -29,6 +29,7 @@ import { weekOrder } from '#lib/worship.js';
 import { awayWhy, readsRotaReasons } from './away-reasons.js';
 import { guestNames } from './band-names.js';
 import {
+	bandDates,
 	bandOn,
 	bandSeatStates,
 	ensureBandServices,
@@ -91,13 +92,7 @@ async function makeBand(db: D1Database, rows: readonly Service[], today: string)
 		(d) => d >= today && d <= last
 	);
 	if (!days.length) return;
-	const { results } = await db
-		.prepare(
-			`SELECT DISTINCT date FROM band_services WHERE date >= ? AND date <= ? AND archived_at IS NULL`
-		)
-		.bind(days[0], days[days.length - 1])
-		.all<{ date: string }>();
-	const have = new Set(results.map((r) => r.date));
+	const have = await bandDates(db, days[0], days[days.length - 1]);
 	if (days.some((d) => !have.has(d)))
 		await ensureBandServices(db, days[0], days[days.length - 1], 'Many weeks');
 }

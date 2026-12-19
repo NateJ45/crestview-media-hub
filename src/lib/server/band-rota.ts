@@ -354,6 +354,17 @@ interface ServiceRow {
 	version: number;
 }
 
+/** The dates in a span that already have a band service. */
+export async function bandDates(db: D1Database, from: string, to: string): Promise<Set<string>> {
+	const { results } = await db
+		.prepare(
+			`SELECT DISTINCT date FROM band_services WHERE date >= ? AND date <= ? AND archived_at IS NULL`
+		)
+		.bind(from, to)
+		.all<{ date: string }>();
+	return new Set(results.map((r) => r.date));
+}
+
 /**
  * Make the band services for a span, lazily: one Contemporary and one Traditional service for each
  * AV Sunday, one for each special row, copied from the kind defaults, then the seats each one's
