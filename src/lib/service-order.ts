@@ -31,7 +31,7 @@ export const isOrderSource = (v: unknown): v is OrderSource =>
 	ORDER_SOURCES.includes(v as OrderSource);
 
 /** The catalogue id of a service, or this word for a one-off with no type of its own. */
-export const SPECIAL_SERVICE = 'special';
+export { SPECIAL_SERVICE } from './catalog.js';
 
 const CUE_JOBS: JobTone[] = ['sound', 'pp', 'stream', 'cam', 'photo', 'video'];
 

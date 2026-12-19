@@ -398,14 +398,14 @@ describe('a song key follows the setlist', () => {
 describe('the live run reads a shared order', () => {
 	it('copies the shared order into the run, and the file or usual order without one', async () => {
 		const now = new Date(`${day}T15:00:00Z`);
-		const usual = await plannedService(db, 'Sam', 'Traditional', now);
+		const usual = (await plannedService(db, 'Sam', 'Traditional', now))!;
 		expect(usual).not.toBeNull();
-		expect(usual!.order.sections[0].items.some((i) => i.title === 'Placeholder Song')).toBe(false);
+		expect(usual!.order!.sections[0].items.some((i) => i.title === 'Placeholder Song')).toBe(false);
 		await start();
 		expect((await plannedService(db, 'Sam', 'Traditional', now))!.order).toEqual(usual!.order);
 		await shareNow();
 		const shared = await plannedService(db, 'Sam', 'Traditional', now);
-		expect(shared!.order.sections[0].items.map((i) => i.title)).toEqual([
+		expect(shared!.order!.sections[0].items.map((i) => i.title)).toEqual([
 			'Welcome',
 			'Placeholder Song',
 			'Sermon'

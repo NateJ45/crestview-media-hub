@@ -40,7 +40,12 @@ export interface LiveRun {
 	id: string;
 	rev: number;
 	date: string;
+	/** A service's id, or `special`: then `serviceId` says which one and `name` is its name. */
 	service: ServiceName;
+	/** The rota row: two services on one date are two rows. */
+	serviceId: string;
+	/** A special service's own name; '' = the service's (`runName`). */
+	name: string;
 	state: 'live' | 'ended';
 	order: ServiceOrder;
 	/** 0-based. */

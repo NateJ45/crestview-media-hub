@@ -212,7 +212,11 @@
 	{@render historyFrame()}
 {/snippet}
 {#snippet fileBody()}
-	<AddFile date={data.date} ondone={() => servicePanel.close()} />
+	<AddFile
+		date={data.date}
+		services={data.files?.fileServices ?? []}
+		ondone={() => servicePanel.close()}
+	/>
 {/snippet}
 
 <div class="page-wrap">

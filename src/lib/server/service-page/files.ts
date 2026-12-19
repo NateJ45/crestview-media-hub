@@ -15,7 +15,9 @@ import { playlistsFor } from '../band-setlist.js';
 import { getHubSettings } from '../hub-settings.js';
 import { listNeeds } from '../prep.js';
 import { notesFor } from '../service-notes.js';
-import { docsForSunday, weekOf } from '../worship-docs.js';
+import { targetsOf, type OrderTarget } from '#lib/order-targets.js';
+import type { FileTarget } from '#lib/worship.js';
+import { docsForSunday, fileTargets, ownsFiles, weekOf } from '../worship-docs.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 
 /** The note column's team for a page team. */
@@ -25,6 +27,14 @@ const NOTE_TEAM = { av: 'av', band: 'worship', creative: 'creative' } as const;
 const bandTitle = (s: { name: string; kind: string }) =>
 	s.name ||
 	(s.kind === 'cont' ? 'Contemporary' : s.kind === 'trad' ? 'Traditional' : 'Special service');
+
+/** What "Service" offers when a file is added here: only the services on the date. */
+const fileServices = (targets: OrderTarget[]): FileTarget[] => [
+	...targets
+		.filter((t) => !ownsFiles(t))
+		.map((t) => ({ key: t.service, title: t.title, date: t.date })),
+	...fileTargets(targets)
+];
 
 /** Whether the viewer may write this team's note. The route checks the same on every write. */
 export function mayEditNote(roles: readonly AnyRole[], team: PageTeam): boolean {
@@ -82,7 +92,8 @@ export async function filesPart(
 	notesOut.sort((a, b) => Number(b.yours) - Number(a.yours));
 
 	// Files and readings: one read of the documents serves both.
-	const week = weekOf(docs, day.date);
+	const targets = targetsOf(day.rows);
+	const week = weekOf(docs, day.date, targets);
 	const orderCame = docs.some((d) => d.kind === 'order');
 	const readings: string[] = [];
 	if (readDocs) {
@@ -124,6 +135,7 @@ export async function filesPart(
 		series: s ? { title: s.title, preachers: s.preachers } : null,
 		playlists,
 		prep,
-		canAddFile: can(roles, 'worship.manage')
+		canAddFile: can(roles, 'worship.manage'),
+		fileServices: can(roles, 'worship.manage') ? fileServices(targets) : []
 	};
 }

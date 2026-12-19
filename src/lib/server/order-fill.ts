@@ -24,7 +24,13 @@ import {
 	startServiceOrder,
 	type ServiceOrderRow
 } from './service-orders.js';
-import { docsForSunday, getWorshipDoc, weekDocs, type WorshipDoc } from './worship-docs.js';
+import {
+	docsForSunday,
+	docsOf,
+	getWorshipDoc,
+	newestOrder,
+	type WorshipDoc
+} from './worship-docs.js';
 
 /** Who an order the hub filled is by, in its history. */
 export const FILLED_BY = 'Hub';
@@ -134,25 +140,21 @@ export async function dropLine(
 }
 
 /**
- * The document for an order: the newest one for its service. A special service takes a document
- * filed under a service the day does not otherwise have; `sure` is false when two special services
- * on one day could each be meant, and then nothing is filled or compared by itself.
+ * The document for an order: the newest one for its service (`docsOf`). A special service's own file,
+ * one a leader gave to it, always comes first. Without one it takes the date's unclaimed document;
+ * `sure` is false when two special services could each be meant, and then nothing is filled, shown or
+ * compared by itself.
  */
 export function docFor(
 	t: OrderTarget,
 	docs: readonly WorshipDoc[],
 	targets: readonly OrderTarget[]
 ): { doc: WorshipDoc; sure: boolean } | null {
-	if (!t.special) {
-		const doc = weekDocs([...docs]).order[t.service];
-		return doc ? { doc, sure: true } : null;
-	}
-	const taken = new Set(targets.filter((x) => !x.special).map((x) => x.service));
-	// Filed under one service or the other, it is still one service's document: the newest wins.
-	const free = docs.filter((d) => !taken.has(d.service)).map((d) => ({ ...d, service: 'special' }));
-	const doc = weekDocs(free as WorshipDoc[]).order.special;
-	const own = doc && docs.find((d) => d.id === doc.id);
-	return own ? { doc: own, sure: targets.filter((x) => x.special).length === 1 } : null;
+	const { own, loose, sure } = docsOf(t, docs, targets);
+	const mine = newestOrder(own);
+	if (mine) return { doc: mine, sure: true };
+	const free = newestOrder(loose);
+	return free ? { doc: free, sure } : null;
 }
 
 /** A document as an order's items, with the headings and lengths of the service it is filed under. */

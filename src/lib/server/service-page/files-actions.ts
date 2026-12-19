@@ -6,7 +6,6 @@ import { error, fail } from '@sveltejs/kit';
 import type { Actions } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import type { AnyRole } from '#lib/capabilities.js';
-import { serviceName } from '#lib/catalog.js';
 import type { PageTeam } from '#lib/service-page.js';
 import { longDate } from '#lib/team.js';
 import { requireCan } from '../guards.js';
@@ -98,12 +97,14 @@ export const filesActions: Actions = {
 			new Date(),
 			await orderAiFor(env, env.DB)
 		);
+		if (!r.ok && r.message === 'service')
+			return fail(400, { message: 'That service is not on this date any more. Pick again.' });
 		if (!r.ok)
 			return fail(400, {
 				message: 'That file could not be stored. Check it is a PDF or a Word file.'
 			});
 		return {
-			message: `${r.replaced ? 'Replaced' : 'Added'} for ${longDate(r.sunday)}, ${serviceName(r.service)}.`
+			message: `${r.replaced ? 'Replaced' : 'Added'} for ${longDate(r.sunday)}, ${r.title}.`
 		};
 	}
 };

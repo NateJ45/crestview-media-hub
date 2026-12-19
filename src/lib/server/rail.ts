@@ -70,7 +70,7 @@ export async function railLive(db: D1Database, now = new Date()): Promise<RailLi
 	if (!run || run.state !== 'live') return null;
 	const count = run.order.sections.reduce((n, sec) => n + sec.items.length, 0);
 	if (!count) return null;
-	return { service: run.service, item: Math.min(run.current + 1, count), count };
+	return { service: run.service, name: run.name, item: Math.min(run.current + 1, count), count };
 }
 
 /**

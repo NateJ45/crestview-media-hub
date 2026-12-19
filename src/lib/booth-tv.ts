@@ -52,8 +52,13 @@ export interface TvCrew {
 
 /** The day's team as the TV shows it: first names and jobs, nothing else. */
 export function tvCrew(team: TeamDay, arrived?: ReadonlySet<string> | null): TvCrew {
+	// A special service is one service, though its seats can sit in two of the rota's groups.
+	const groups = (row: TeamDay['rows'][number]) =>
+		row.special && row.groups.length > 1
+			? [{ ...row.groups[0], members: row.groups.flatMap((g) => g.members) }]
+			: row.groups;
 	const services = team.rows.flatMap((row) =>
-		row.groups.map((g) => ({
+		groups(row).map((g) => ({
 			// A special service is named by its own note, never as one of the usual two.
 			title: row.special ? specialName(row.note ?? '') : serviceName(g.title),
 			time: row.special ? timeIn(row.note ?? '') || g.time : g.time,
@@ -75,18 +80,16 @@ export interface TvOrder extends DayService {
 }
 
 /**
- * The day's orders, while there is no run of service to follow: this week's when its order of
- * worship came in, else the usual one. A special service shows its own or nothing.
+ * The day's orders, while there is no run of service to follow: each service's as the service page
+ * shows it (`orderViews`). A special service shows its own or nothing, so two on one date are never
+ * mixed up.
  */
 export function tvOrders(
 	services: DayService[],
-	week: Partial<Record<string, { order: ServiceOrder }>>,
-	usual: Record<string, ServiceOrder>
+	views: readonly { key: string; order: ServiceOrder | null }[]
 ): TvOrder[] {
 	return services.map((s) => {
-		const order = s.special
-			? (week.Traditional ?? week.Contemporary)?.order
-			: (week[s.name]?.order ?? usual[s.name]);
+		const order = views.find((v) => v.key === s.key)?.order;
 		return {
 			...s,
 			items: order

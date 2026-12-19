@@ -1,13 +1,21 @@
 <script lang="ts">
 	// "Add a file" for this date, in the service page's panel: the worship documents' own upload
 	// (`?/addFile`), offered only to someone who manages them.
-	import { serviceName } from '#lib/catalog.js';
-	import { Button, Field } from '#lib/components/ui/index.js';
+	import { Button, Field, Hidden } from '#lib/components/ui/index.js';
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import { shortDate } from '#lib/team.js';
-	import { kindName, WORSHIP_KINDS, WORSHIP_SERVICES } from '#lib/worship.js';
+	import { kindName, WORSHIP_KINDS, type FileTarget } from '#lib/worship.js';
 
-	let { date, ondone }: { date: string; ondone: () => void } = $props();
+	let {
+		date,
+		services,
+		ondone
+	}: {
+		date: string;
+		/** The services on this date. With only one there is nothing to ask. */
+		services: FileTarget[];
+		ondone: () => void;
+	} = $props();
 	let addBusy = $state(false);
 </script>
 
@@ -35,17 +43,21 @@
 			<input class="input" type="file" name="file" accept=".pdf,.docx,.doc" required {...a} />
 		{/snippet}
 	</Field>
-	<Field
-		id="add-service"
-		label="Service"
-		type="select"
-		name="service"
-		value=""
-		options={[
-			{ value: '', label: 'Take it from the file' },
-			...WORSHIP_SERVICES.map((s) => ({ value: s, label: serviceName(s) }))
-		]}
-	/>
+	{#if services.length === 1}
+		<Hidden fields={{ service: services[0].key }} />
+	{:else}
+		<Field
+			id="add-service"
+			label="Service"
+			type="select"
+			name="service"
+			value=""
+			options={[
+				{ value: '', label: 'Take it from the file' },
+				...services.map((s) => ({ value: s.key, label: s.title }))
+			]}
+		/>
+	{/if}
 	<Field
 		id="add-kind"
 		label="What it is"

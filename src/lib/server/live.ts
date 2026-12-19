@@ -3,7 +3,6 @@
 // so a double tap, a retry or a second coordinator cannot skip an item. The person is always the
 // caller's `locals.rota`; routes check `live.call` / `live.follow` before calling in here.
 // App-owned tables only: nothing here touches the rota, confirmations, training or the Sheet.
-import { serviceName } from '#lib/catalog.js';
 import { LIVE_MINUTES, serviceMinutes } from '#lib/service-status.js';
 import { PACK_MINUTES, churchSecondsOfDay } from '#lib/console.js';
 import {
@@ -14,7 +13,10 @@ import {
 	type EndReason
 } from '#lib/live-run.js';
 import type { ServiceOrder } from '#lib/content/order.js';
+import { SPECIAL_SERVICE } from '#lib/catalog.js';
+import { runWords } from '#lib/run-name.js';
 import type { ServiceName } from '#lib/team.js';
+import { editorKey } from '#lib/service-order-edit.js';
 import { audit, todayIso } from './db.js';
 import { liveLine } from './chat-lines.js';
 
@@ -27,8 +29,11 @@ export interface Takeover {
 export interface Run {
 	id: string;
 	date: string;
+	/** A service's id, or `special` (`serviceId` says which). */
 	service: ServiceName;
 	serviceId: string;
+	/** A special service's own name, kept as it was when the run started; '' = the service's. */
+	name: string;
 	state: 'live' | 'ended';
 	order: ServiceOrder;
 	current: number;
@@ -85,6 +90,7 @@ interface RunRow {
 	report_fix: string;
 	report_by: string | null;
 	report_at: string | null;
+	title: string;
 }
 
 const toRun = (r: RunRow): Run => ({
@@ -92,6 +98,7 @@ const toRun = (r: RunRow): Run => ({
 	date: r.date,
 	service: r.service as ServiceName,
 	serviceId: r.service_id,
+	name: r.title,
 	state: r.state as Run['state'],
 	order: JSON.parse(r.order_json) as ServiceOrder,
 	current: r.current,
@@ -126,6 +133,8 @@ const no = (reason: Exclude<LiveResult, { ok: true }>['reason'], message: string
 	reason,
 	message
 });
+
+const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const MESSAGES = {
 	gone: 'That run has finished.',
@@ -244,6 +253,8 @@ export async function startRun(
 		date: string;
 		service: ServiceName;
 		serviceId: string;
+		/** A special service's own name; leave it out for the others. */
+		name?: string;
 		order: ServiceOrder;
 		time: string | null;
 	},
@@ -260,8 +271,8 @@ export async function startRun(
 		db
 			.prepare(
 				`INSERT INTO live_runs (id, date, service, service_id, state, order_json, current,
-				 started_by, started_at, caller, caller_seen_at, ends_at)
-				 SELECT ?1, ?2, ?3, ?4, 'live', ?5, 0, ?6, ?7, ?6, ?7, ?8
+				 started_by, started_at, caller, caller_seen_at, ends_at, title)
+				 SELECT ?1, ?2, ?3, ?4, 'live', ?5, 0, ?6, ?7, ?6, ?7, ?8, ?9
 				 WHERE NOT EXISTS (SELECT 1 FROM live_runs WHERE state = 'live')`
 			)
 			.bind(
@@ -272,7 +283,8 @@ export async function startRun(
 				JSON.stringify(input.order),
 				caller,
 				iso,
-				endsAt(now, input.date, input.time)
+				endsAt(now, input.date, input.time),
+				input.name ?? ''
 			),
 		db
 			.prepare(
@@ -286,11 +298,16 @@ export async function startRun(
 		return no(
 			'busy',
 			live
-				? `The ${serviceName(live.service)} service is being called. End it first.`
+				? `${upperFirst(runWords(live))} is being called. End it first.`
 				: 'Another service is being called.'
 		);
 	}
-	await audit(db, caller, 'live.start', { run: id, date: input.date, service: input.service });
+	await audit(db, caller, 'live.start', {
+		run: id,
+		date: input.date,
+		service: input.service,
+		...(input.name ? { serviceId: input.serviceId } : {})
+	});
 	await liveLine(db, { id, date: input.date, service: input.service, what: 'start' }, now);
 	return { ok: true, run: (await rowById(db, id))! };
 }
@@ -661,7 +678,8 @@ export async function clearFlag(
 
 export interface Preflight {
 	person: string;
-	service: ServiceName;
+	/** Which service the mark is for (`markKey`). */
+	service: string;
 	hereAt: string;
 	readyAt: string | null;
 }
@@ -673,11 +691,18 @@ export async function preflightOn(db: D1Database, date: string): Promise<Preflig
 		.all<{ person: string; service: string; here_at: string; ready_at: string | null }>();
 	return results.map((r) => ({
 		person: r.person,
-		service: r.service as ServiceName,
+		service: r.service,
 		hereAt: r.here_at,
 		readyAt: r.ready_at
 	}));
 }
+
+/**
+ * The word a pre-flight mark is kept under, beside its date: the service's id on an ordinary row (one
+ * row holds both services), and a special service's own key, so two on one date never share a mark.
+ */
+export const markKey = (row: { id: string; special: boolean }, service: ServiceName): string =>
+	row.special ? editorKey(row.id, SPECIAL_SERVICE) : service;
 
 export type PreflightStep = 'here' | 'ready' | 'not-ready';
 
@@ -686,7 +711,8 @@ export async function setPreflight(
 	db: D1Database,
 	person: string,
 	date: string,
-	service: ServiceName,
+	/** `markKey`. */
+	service: string,
 	step: PreflightStep,
 	now = new Date()
 ): Promise<void> {

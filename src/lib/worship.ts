@@ -5,7 +5,7 @@
 //
 // Never invent items: every item here is a heading found in the document. Cues come from the
 // usual order's matching item, and an item with no match simply has none.
-import { serviceNamed } from './catalog.js';
+import { serviceName, serviceNamed } from './catalog.js';
 import { easterOf } from './church-year.js';
 import {
 	ORDERS,
@@ -95,17 +95,43 @@ export interface WorshipFile {
 	bytes: number;
 	receivedAt: string;
 	status: WorshipStatus;
+	/** The special or added service it was given to (`FileTarget.key`); '' = by date and service. */
+	target: string;
+}
+
+/** A special service, or one added in the hub, that a file can be given to. */
+export interface FileTarget {
+	/** Its row and service. */
+	key: string;
+	title: string;
+	date: string;
 }
 
 /** One Sunday's files for the documents card. */
 export interface WorshipWeek {
 	sunday: string;
+	/** The usual two services' files. */
 	files: Record<ServiceName, WorshipFile[]>;
+	/** A special or added service's own files, under its own name. */
+	own: { key: string; title: string; files: WorshipFile[] }[];
 	/** Services whose order of worship could be read into a run of service. */
 	ordered: ServiceName[];
 	/** When the newest file arrived, or null when none has. */
 	latest: string | null;
 }
+
+/** A date's files under the service each belongs to, the usual two first. Nothing for a service with none. */
+export const filesByService = (
+	w: WorshipWeek
+): { key: string; title: string; files: WorshipFile[] }[] => [
+	...WORSHIP_SERVICES.filter((s) => w.files[s].length).map((s) => ({
+		key: s,
+		title: serviceName(s),
+		files: w.files[s]
+	})),
+	// An old tab's data can lack it.
+	...(w.own ?? [])
+];
 
 // ---------------------------------------------------------------------------------------------
 // Dates and names

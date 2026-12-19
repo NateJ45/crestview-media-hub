@@ -550,6 +550,8 @@
 	}
 	.order {
 		display: grid;
+		/* A long special service name never makes the page wider than the phone. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--gutter);
 		min-width: 0;
 	}

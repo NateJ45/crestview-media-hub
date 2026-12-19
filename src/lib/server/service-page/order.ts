@@ -93,7 +93,7 @@ const jobsOn = (team: ThisSundayData, t: OrderTarget): JobTone[] => [
 /**
  * One order for each service on the date's rows, earliest first. `loadOrder` says which copy wins
  * (shared hub order, plan, file, usual). A special service has its own order or none: it never
- * borrows the usual Sunday's.
+ * borrows the usual Sunday's, or another special's.
  */
 export async function orderViews(
 	db: D1Database,
@@ -132,14 +132,9 @@ export async function orderViews(
 				docs
 			});
 			if (t.special) {
-				const docs = [
-					...new Map([...o.docs.Contemporary, ...o.docs.Traditional].map((d) => [d.id, d])).values()
-				];
+				const { read, docs } = o.specials[t.serviceId] ?? { read: null, docs: [] };
 				if (hub) return { ...base, from: 'hub', at: hub.sharedAt, order: hub.order, docs };
-				const w = o.week.Contemporary ?? o.week.Traditional;
-				return w && o.special
-					? planned(w, docs)
-					: { ...base, from: 'none', at: null, order: null, docs };
+				return read ? planned(read, docs) : { ...base, from: 'none', at: null, order: null, docs };
 			}
 			if (hub) return { ...base, from: 'hub', at: hub.sharedAt, order: hub.order };
 			if (t.service === 'Traditional' || t.service === 'Contemporary') {

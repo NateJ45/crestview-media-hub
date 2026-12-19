@@ -2,16 +2,14 @@
 	// The Files section of the service page: the orders of worship and other files, readings, series
 	// and playlist, then the prep list. A heading with nothing under it is not drawn, and what a
 	// viewer may not see is not in the data. "Add a file" is the section's own button (`AddFile`).
-	import { serviceName } from '#lib/catalog.js';
 	import { NEED_STATUSES } from '#lib/prep.js';
 	import { filesEmpty, type FilesPart } from '#lib/service-files.js';
-	import { kindName, receivedLabel, WORSHIP_SERVICES } from '#lib/worship.js';
+	import { filesByService, kindName, receivedLabel } from '#lib/worship.js';
 
 	let { files }: { files: FilesPart } = $props();
 
-	const docServices = $derived(
-		files.docs ? WORSHIP_SERVICES.filter((s) => files.docs!.files[s].length) : []
-	);
+	/** The usual two by name, then each special or added service's own. */
+	const docServices = $derived(files.docs ? filesByService(files.docs) : []);
 	const fileKind = (ext: string) =>
 		ext === 'pdf'
 			? 'PDF, opens in a new tab'
@@ -38,10 +36,10 @@
 				</p>
 			{/if}
 			{#if docServices.length}
-				{#each docServices as s (s)}
-					<h3>{serviceName(s)}</h3>
+				{#each docServices as s (s.key)}
+					<h3>{s.title}</h3>
 					<ul class="rows plain">
-						{#each files.docs!.files[s] as f (f.id)}
+						{#each s.files as f (f.id)}
 							<li>
 								<a
 									class="file"

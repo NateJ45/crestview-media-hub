@@ -3,7 +3,7 @@
 // src/lib/server/service-page/files.ts and the one writer is src/lib/server/service-notes.ts.
 import type { NeedStatus } from './prep.js';
 import type { PageTeam } from './service-page.js';
-import type { WorshipWeek } from './worship.js';
+import type { FileTarget, WorshipWeek } from './worship.js';
 
 export const NOTE_MAX = 500;
 
@@ -76,6 +76,8 @@ export interface FilesPart {
 	prep: FilesNeed[] | null;
 	/** May add a file (`worship.manage`). */
 	canAddFile: boolean;
+	/** The services on the date a file can be given to (`worship.manage`). */
+	fileServices: FileTarget[];
 }
 
 /** True when nothing at all would be drawn, so the tab is not offered as empty furniture. */

@@ -50,8 +50,8 @@
 			key: 'service',
 			label: 'Service',
 			type: 'chip',
-			value: (f) => serviceName(f.service),
-			tone: (f) => (f.service === 'Contemporary' ? 'svcC' : 'svcT')
+			value: (f) => f.serviceTitle || serviceName(f.service),
+			tone: (f) => (f.serviceTitle ? 'neutral' : f.service === 'Contemporary' ? 'svcC' : 'svcT')
 		},
 		{
 			key: 'kind',
@@ -88,7 +88,7 @@
 	function startMove(f: Doc) {
 		moving = f;
 		moveSunday = f.sunday;
-		moveService = f.service;
+		moveService = f.target || f.service;
 		moveKind = f.kind;
 		panelOpen = true;
 	}
@@ -129,6 +129,32 @@
 		{ label: 'Read again', onselect: () => void send('reread', f.id) },
 		...(f.alert ? [{ label: 'Looks right', onselect: () => void send('checked', f.id) }] : [])
 	];
+	/**
+	 * "Service" on a date: the usual two, then that date's special and added services, and the one the
+	 * file already has there, which may have gone from the date since.
+	 */
+	const serviceOptions = (date: string, f?: Doc | null) => {
+		const all = datedOptions(date);
+		return f?.target && f.sunday === date && !all.some((o) => o.value === f.target)
+			? [...all, { value: f.target, label: f.serviceTitle }]
+			: all;
+	};
+	const datedOptions = (date: string) => [
+		...WORSHIP_SERVICES.map((s) => ({ value: s, label: serviceName(s) })),
+		// A kept copy of the page from an older version has no list.
+		...(data.services ?? [])
+			.filter((s) => s.date === date)
+			.map((s) => ({ value: s.key, label: s.title }))
+	];
+	// A special service is on one date: another date in the panel drops it.
+	$effect(() => {
+		if (moving && !serviceOptions(moveSunday, moving).some((o) => o.value === moveService))
+			moveService = moving.service;
+	});
+	$effect(() => {
+		if (addService && !serviceOptions(addSunday).some((o) => o.value === addService))
+			addService = '';
+	});
 	const FROM_FILE = { value: '', label: 'Work it out from the file' };
 	/** Archive, bring back or read again: the same form actions, sent from the menu. */
 	async function send(
@@ -248,7 +274,7 @@
 				type="select"
 				name="service"
 				bind:value={moveService}
-				options={WORSHIP_SERVICES.map((s) => ({ value: s, label: serviceName(s) }))}
+				options={serviceOptions(moveSunday, moving)}
 			/>
 			<Field
 				id="mv-kind"
@@ -303,7 +329,7 @@
 				type="select"
 				name="service"
 				bind:value={addService}
-				options={[FROM_FILE, ...WORSHIP_SERVICES.map((s) => ({ value: s, label: serviceName(s) }))]}
+				options={[FROM_FILE, ...serviceOptions(addSunday)]}
 			/>
 			<Field
 				id="add-kind"

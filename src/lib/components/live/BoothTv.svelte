@@ -14,6 +14,7 @@
 	import StatusLamp from '../ui/StatusLamp.svelte';
 	import { cueIn } from './cue-motion.js';
 	import { LiveRunClient } from '#lib/live-run-client.svelte.js';
+	import { runName } from '#lib/run-name.js';
 	import { nextIndex, runItems, secondsSince, type LiveState } from '#lib/live-run.js';
 	import { readoutTime } from '#lib/console.js';
 	import { churchTime } from '#lib/church-clock.js';
@@ -125,8 +126,7 @@
 			{#if isLive && run}
 				<StatusLamp state="live" />
 				<span class="statewords">
-					<strong>{serviceName(run.service)}</strong> called by {run.caller}{#if run.callerAway},
-						reconnecting{/if}
+					<strong>{runName(run)}</strong> called by {run.caller}{#if run.callerAway}, reconnecting{/if}
 				</span>
 			{:else if orders}
 				{#if sheet}
@@ -138,7 +138,7 @@
 				{/if}
 			{:else if run?.state === 'ended'}
 				<span class="quietlamp">Ended</span>
-				<span class="statewords">{serviceName(run.service)} has finished</span>
+				<span class="statewords">{runName(run)} has finished</span>
 			{:else}
 				<span class="quietlamp">Not started</span>
 				<span class="statewords">Waiting for a leader to call it</span>
@@ -239,7 +239,7 @@
 				</article>
 				{#if crew.services.length}
 					<ul class="times" aria-label="Services">
-						{#each crew.services as s (s.title)}
+						{#each crew.services as s, i (i)}
 							<li>
 								<span class="readout">{s.time ?? 'Time to come'}</span>
 								<strong>{s.title}</strong>
@@ -255,7 +255,7 @@
 			{#if counting && hereCount.of}
 				<p class="arrived">{hereCount.here} of {hereCount.of} jobs have their person here</p>
 			{/if}
-			{#each crew.services as s (s.title)}
+			{#each crew.services as s, i (i)}
 				<div class="svc">
 					<h2>
 						<span>{s.title}</span>

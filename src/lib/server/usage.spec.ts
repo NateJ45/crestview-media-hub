@@ -101,6 +101,7 @@ describe('the usual order page load', () => {
 		expect(o).toEqual({
 			special: null,
 			hub: {},
+			specials: {},
 			regular: null,
 			date: null,
 			teams: { Traditional: null, Contemporary: null },
