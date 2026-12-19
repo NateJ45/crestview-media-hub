@@ -523,10 +523,11 @@ function action(kind: OrderActionInput['kind']): Actions[string] {
 const seen: Actions[string] = async ({ request, locals, url }) => {
 	if (locals.roles.includes(ACTING_ROLE)) return fail(403, { message: actingRefusal(locals.rota) });
 	requireCan(locals, 'service.read', url);
-	const id = Number(text(await request.formData(), 'alert'));
-	return (await markSeen(env.DB, personKey(locals), id, todayIso()))
+	const form = await request.formData();
+	const [id, change] = [Number(text(form, 'alert')), Number(text(form, 'change'))];
+	return (await markSeen(env.DB, personKey(locals), id, change, todayIso()))
 		? { message: 'Thanks. The leaders can see you have read it.' }
-		: fail(409, { message: 'There is nothing to mark there any more. Reload the page.' });
+		: fail(409, { message: 'The order has changed again. Read it, then press Seen it.' });
 };
 
 function sendAction(kind: SendInput['kind']): Actions[string] {

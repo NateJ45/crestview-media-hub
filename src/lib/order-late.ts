@@ -60,6 +60,8 @@ export function countWords(changes: readonly OrderChange[]): string {
 /** A change on the order as one person reads it ("Changed late"). */
 export interface LateChange {
 	alertId: number;
+	/** Which change is on screen; "Seen it" names it. */
+	change: number;
 	at: string;
 	/** What changed, one line each. */
 	words: string[];

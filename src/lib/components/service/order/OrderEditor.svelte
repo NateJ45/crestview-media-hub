@@ -645,11 +645,14 @@
 	}
 
 	let docBusy = $state('');
+	/** The list is about to be replaced by what the document says: nothing may be typed over it. */
+	let held = $state(false);
 	async function answerDoc(keys: string[], use: boolean) {
 		const file = service.file;
 		if (!file || docBusy) return;
 		docBusy = keys.length > 1 ? 'all' : keys[0];
 		try {
+			held = true;
 			if (!(await flush())) return;
 			const r = await post('orderDoc', {
 				docId: file.docId,
@@ -665,8 +668,10 @@
 				}
 				toast.show({ message: String(r.data?.message ?? 'Done.'), tone: 'ok' });
 			} else refused(r);
+			held = false;
 			await invalidateAll();
 		} finally {
+			held = false;
 			docBusy = '';
 		}
 	}
@@ -683,30 +688,32 @@
 {#snippet itemBody()}
 	{#if open}
 		{@const at = open}
-		<OrderItemPanel
-			item={at}
-			index={openAt}
-			total={live.length}
-			{sections}
-			songs={data.songs}
-			setlist={service.setlist}
-			people={data.people}
-			problems={problems[at.id]}
-			setlistEdit={data.setlistEdit}
-			bandPlays={!!service.bandKey}
-			addingToSetlist={busy === 'setlist'}
-			{times}
-			ontime={setTime}
-			onchange={update}
-			onstep={walk}
-			onmove={(d) => move(at.id, d)}
-			onremove={() => remove(at.id)}
-			onsetlist={addToSetlist}
-		/>
+		<div class="hold" inert={held}>
+			<OrderItemPanel
+				item={at}
+				index={openAt}
+				total={live.length}
+				{sections}
+				songs={data.songs}
+				setlist={service.setlist}
+				people={data.people}
+				problems={problems[at.id]}
+				setlistEdit={data.setlistEdit}
+				bandPlays={!!service.bandKey}
+				addingToSetlist={busy === 'setlist'}
+				{times}
+				ontime={setTime}
+				onchange={update}
+				onstep={walk}
+				onmove={(d) => move(at.id, d)}
+				onremove={() => remove(at.id)}
+				onsetlist={addToSetlist}
+			/>
+		</div>
 	{/if}
 {/snippet}
 
-<div class="ed" bind:this={root}>
+<div class="ed" bind:this={root} inert={held}>
 	<div class="bar">
 		<div class="state">
 			<p class="share" class:draft={!sharedAt || changed}>{shareWords}</p>
@@ -942,6 +949,9 @@
 />
 
 <style>
+	.hold {
+		display: contents;
+	}
 	.ed {
 		container: order-work / inline-size;
 		display: grid;

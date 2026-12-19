@@ -249,7 +249,7 @@ export type NoticeAction =
 	| { type: 'confirm'; serviceId: string }
 	| { type: 'cover'; requestId: string }
 	| { type: 'shoot-ask'; askId: string }
-	| { type: 'order-seen'; date: string; alertId: number }
+	| { type: 'order-seen'; date: string; alertId: number; change: number }
 	| { type: 'swap'; swapId: string }
 	| { type: 'rsvp'; meeting: string; answer: 'yes' | 'no' | null };
 

@@ -681,7 +681,7 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. **Old 
 - Only people on that service hear (its seats, the day's seats, and band seats not said no to), never the person who pressed Show, and nothing once the service has begun.
 - Presses close together are one alert. In the hub, and on phones for people who have push on; a phone gets counts, never a title or a name. **Never an email.**
 - **Late** is from the leaders' hour (`orderLateHour`, 18 to start with) on the evening before, whatever day the service is. A late change is marked on the order and asks for "Seen it"; a further change asks again. It never blocks or delays a change.
-- "Seen it" is the person's own press, for themself only, refused while someone acts for another person. The names of who has and has not are in the page data of leaders (`worship.manage`) only.
+- "Seen it" is the person's own press, for themself only, and names the change they were looking at (a page left open never marks a later one), refused while someone acts for another person. The names of who has and has not are in the page data of leaders (`worship.manage`) only.
 
 #### The send (slice 9)
 

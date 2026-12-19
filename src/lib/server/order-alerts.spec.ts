@@ -192,10 +192,10 @@ describe('a late change', () => {
 		const [n] = await told(db, ON, later(SAT, 4));
 		expect(n.seenId).toBe(lead.alertId);
 		// Only someone on the service, and only for themselves.
-		expect(await markSeen(db, OFF, lead.alertId, '2026-12-05')).toBe(false);
-		expect(await markSeen(db, ON, 999, '2026-12-05')).toBe(false);
-		expect(await markSeen(db, ON, lead.alertId, '2026-12-07')).toBe(false);
-		expect(await markSeen(db, ON, lead.alertId, '2026-12-05')).toBe(true);
+		expect(await markSeen(db, OFF, lead.alertId, lead.change, '2026-12-05')).toBe(false);
+		expect(await markSeen(db, ON, 999, lead.change, '2026-12-05')).toBe(false);
+		expect(await markSeen(db, ON, lead.alertId, lead.change, '2026-12-07')).toBe(false);
+		expect(await markSeen(db, ON, lead.alertId, lead.change, '2026-12-05')).toBe(true);
 		expect(await told(db, ON, later(SAT, 5))).toEqual([]);
 		expect(await see(ON)).toMatchObject({ ask: false, seen: true });
 		expect((await see('Pat', true)).people!.find((p) => p.name === 'Lee')!.seen).toBe(true);
@@ -204,6 +204,9 @@ describe('a late change', () => {
 		expect(await count(db)).toBe(1);
 		expect(await see(ON)).toMatchObject({ ask: true, seen: false });
 		expect((await see(ON)).words.length).toBe(2);
+		// A page still open on the first change cannot mark the second one seen.
+		expect(await markSeen(db, ON, lead.alertId, lead.change, '2026-12-05')).toBe(false);
+		expect(await see(ON)).toMatchObject({ ask: true, seen: false });
 		expect(await told(db, ON, later(SAT, 24))).toHaveLength(1);
 	});
 

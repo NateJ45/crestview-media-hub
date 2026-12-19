@@ -239,6 +239,8 @@ export interface OrderNotice {
 	counts: string;
 	/** The alert to press "Seen it" on; null when nothing is asked. */
 	seenId: number | null;
+	/** Which change this is: "Seen it" names it, so one made since is never marked unread. */
+	change: number;
 }
 
 /**
@@ -290,7 +292,8 @@ export async function orderNotices(
 			title: `${t.title} order ${a.late ? 'changed late' : 'changed'}, ${shortDay(t.date)}`,
 			lines: what.map((c) => c.words),
 			counts: countWords(what),
-			seenId: a.late ? a.id : null
+			seenId: a.late ? a.id : null,
+			change: a.to_history
 		});
 	}
 	return out;
@@ -339,6 +342,7 @@ export async function lateChanges(
 		const me = !viewer.acting && crew.includes(viewer.person);
 		out[editorKey(t.serviceId, t.service)] ??= {
 			alertId: a.id,
+			change: a.to_history,
 			at: a.at,
 			words: what.map((c) => c.words),
 			ids: [...new Set(what.filter((c) => c.kind !== 'removed').map((c) => c.id))],
@@ -365,12 +369,14 @@ async function guestNames(db: D1Database): Promise<Map<string, string>> {
 
 /**
  * "Seen it": this person has read the late change as it stands now. Only someone on the service, for
- * themselves, before its day is over; pressing again is fine. False when there is nothing to see.
+ * themselves, before its day is over; pressing again is fine. `change` is the change they were
+ * looking at: when another has been shown since, nothing is marked. False when nothing was.
  */
 export async function markSeen(
 	db: D1Database,
 	person: string,
 	alertId: number,
+	change: number,
 	today: string,
 	now = new Date()
 ): Promise<boolean> {
@@ -382,7 +388,7 @@ export async function markSeen(
 	);
 	const a = alerts[0];
 	const t = a && targetOf(targets, a);
-	if (!t) return false;
+	if (!t || a.to_history !== change) return false;
 	const band = bandOn(await getHubSettings(db));
 	if (!(await serviceCrew(db, t, rows, band)).includes(person)) return false;
 	await db

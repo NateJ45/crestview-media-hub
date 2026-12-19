@@ -264,7 +264,12 @@ const orderChanges: ForYouSource = {
 			...(n.seenId !== null && !v.roles.includes(ACTING_ROLE)
 				? {
 						priority: 'answer' as const,
-						action: { type: 'order-seen' as const, date: n.date, alertId: n.seenId }
+						action: {
+							type: 'order-seen' as const,
+							date: n.date,
+							alertId: n.seenId,
+							change: n.change
+						}
 					}
 				: {})
 		}));

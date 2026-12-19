@@ -16,7 +16,10 @@ export function actionRequest(
 	if (a.type === 'shoot-ask')
 		return { url: '/my/shoots?/answerAsk', fields: { ask: a.askId, answer } };
 	if (a.type === 'order-seen')
-		return { url: `/my/schedule/${a.date}?/orderSeen`, fields: { alert: String(a.alertId) } };
+		return {
+			url: `/my/schedule/${a.date}?/orderSeen`,
+			fields: { alert: String(a.alertId), change: String(a.change) }
+		};
 	if (a.type === 'swap') return { url: '/my/swap?/answer', fields: { swap: a.swapId, answer } };
 	return { url: '/my/for-you?/rsvp', fields: { meeting: a.meeting, answer } };
 }
