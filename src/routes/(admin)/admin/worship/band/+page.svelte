@@ -263,9 +263,7 @@
 			</Button>
 		{/if}
 		{#if data.canAddSpecial}
-			<Button variant="quiet" href="/admin/setup?add=special" icon="plus">
-				Add a special service
-			</Button>
+			<Button variant="quiet" href="/my/schedule?add=1" icon="plus">Add a service</Button>
 		{/if}
 	{/snippet}
 </AdminHeader>

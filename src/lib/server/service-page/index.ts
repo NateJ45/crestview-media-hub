@@ -32,12 +32,14 @@ import { loadYourPart } from './your-part.js';
 import { streamed } from '../stream.js';
 import { seatTeams } from '../team-part.js';
 import { currentRun } from '../live.js';
+import { reachesAll } from '#lib/team-reach.js';
+import { seesHistory } from './history.js';
 
 /** How far the header's calendar reaches either side of the date, in days. */
 const CALENDAR_DAYS = 370;
 
 /** The service dates around this one, for the dots in the header's calendar. */
-async function daysAround(db: D1Database, date: string): Promise<string[]> {
+export async function daysAround(db: D1Database, date: string): Promise<string[]> {
 	const { results } = await db
 		.prepare(
 			`SELECT DISTINCT substr(date, 1, 10) AS day FROM services
@@ -160,6 +162,8 @@ export async function loadServicePage(
 		files,
 		shoots,
 		lead,
-		yours
+		yours,
+		mayMake: !viewer.acting && reachesAll(roles, 'services.edit'),
+		history: !viewer.acting && seesHistory(roles)
 	};
 }

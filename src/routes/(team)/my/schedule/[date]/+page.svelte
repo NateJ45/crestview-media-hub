@@ -7,7 +7,7 @@
 	// does not have is not drawn, and a person who types its address lands on the first view.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { tick } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import { can } from '#lib/capabilities.js';
 	import {
 		MIDDLE_TABS,
@@ -19,8 +19,11 @@
 		type ServiceTab
 	} from '#lib/service-page.js';
 	import { viewParam } from '#lib/view-param.js';
-	import { Button, Tabs, ViewMenu } from '#lib/components/ui/index.js';
+	import { Button, Segmented, Tabs, ViewMenu } from '#lib/components/ui/index.js';
 	import AddFile from '#lib/components/service/AddFile.svelte';
+	import AddService from '#lib/components/service/AddService.svelte';
+	import ChangeService from '#lib/components/service/ChangeService.svelte';
+	import DayHistory from '#lib/components/service/DayHistory.svelte';
 	import ServiceHeader from '#lib/components/service/ServiceHeader.svelte';
 	import EmptyDate from '#lib/components/service/EmptyDate.svelte';
 	import PeopleTab from '#lib/components/service/PeopleTab.svelte';
@@ -72,7 +75,28 @@
 	let orderTab = $state<OrderTab>();
 	/** The service the order is open on, for "Print the order". */
 	let orderShown = $state('');
-	async function history() {
+	type What = 'order' | 'people' | 'times';
+	let what = $state<What>('order');
+	const histories = $derived<{ value: What; label: string }[]>([
+		...(data.order?.history ? [{ value: 'order' as const, label: 'Order' }] : []),
+		...(data.history
+			? [
+					{ value: 'people' as const, label: 'People' },
+					{ value: 'times' as const, label: 'Times' }
+				]
+			: [])
+	]);
+	/** The order's history is drawn by the order itself, so it opens there; the rest anywhere. */
+	const dayHistory = () =>
+		servicePanel.show({ title: 'History', subtitle: dayShort(data.date), body: dayHistoryBody });
+	function history() {
+		const onOrder = middle === 'order' && MIDDLE_TABS.includes(tab);
+		if (data.order?.history && (onOrder || !data.history)) return orderHistory();
+		what = 'people';
+		dayHistory();
+	}
+	async function orderHistory() {
+		what = 'order';
 		if (middle !== 'order' || !MIDDLE_TABS.includes(tab)) {
 			await goto(servicePath(data.date, 'order'), { reset: false, replaceState: true });
 			await tick();
@@ -84,6 +108,17 @@
 		servicePanel.show({ title: 'Your part', subtitle: dayShort(data.date), body: partBody });
 	const addFile = () =>
 		servicePanel.show({ title: 'Add a file', subtitle: dayShort(data.date), body: fileBody });
+
+	const made = (title: string, body: typeof changeBody) => ({
+		title,
+		get subtitle() {
+			return dayShort(data.date);
+		},
+		body
+	});
+	const changePanel = made('Change this service', changeBody);
+	const copyPanel = made('Copy to another date', copyBody);
+	const templatePanel = made('Save as a template', templateBody);
 
 	type Add = { label: string; onselect: () => void };
 	/** What each view's Add does; a view with nothing for this person to add has none. */
@@ -112,10 +147,19 @@
 		...SERVICE_TAB_IDS.flatMap((id) =>
 			adds[id] ? [{ label: adds[id].label, onselect: () => addFrom(id) }] : []
 		),
+		...(data.mayMake && !data.empty
+			? [
+					...(data.date >= data.today
+						? [{ label: 'Change this service', onselect: () => servicePanel.show(changePanel) }]
+						: []),
+					{ label: 'Copy to another date', onselect: () => servicePanel.show(copyPanel) },
+					{ label: 'Save as a template', onselect: () => servicePanel.show(templatePanel) }
+				]
+			: []),
 		...(data.order?.views.some((v) => v.order)
 			? [{ label: 'Print the order', href: printPath(data.date, orderShown) }]
 			: []),
-		...(data.order?.history ? [{ label: 'History of the order', onselect: history }] : [])
+		...(histories.length ? [{ label: 'History', onselect: history }] : [])
 	]);
 
 	async function toTeam(ids: string[]) {
@@ -135,6 +179,37 @@
 
 {#snippet partBody()}
 	<PartPanel yours={data.yours} />
+{/snippet}
+{#snippet changeBody()}
+	<ChangeService {date} ondone={() => servicePanel.close()} />
+{/snippet}
+{#snippet copyBody()}
+	<AddService mode="copy" {date} days={data.header.days} ondone={() => servicePanel.close()} />
+{/snippet}
+{#snippet templateBody()}
+	<AddService mode="template" {date} days={[]} ondone={() => servicePanel.close()} />
+{/snippet}
+{#snippet historyFrame(order?: Snippet)}
+	{#if histories.length > 1}
+		<Segmented
+			name="history"
+			legend="History of"
+			value={what}
+			options={histories}
+			onchange={(v) => {
+				what = v as What;
+				if (v === 'order' && !order) orderHistory();
+			}}
+		/>
+	{/if}
+	{#if what !== 'order'}
+		{#key what}<DayHistory {date} {what} canUndo={!!data.mayMake} />{/key}
+	{:else if order}
+		{@render order()}
+	{/if}
+{/snippet}
+{#snippet dayHistoryBody()}
+	{@render historyFrame()}
 {/snippet}
 {#snippet fileBody()}
 	<AddFile date={data.date} ondone={() => servicePanel.close()} />
@@ -273,6 +348,7 @@
 		<OrderTab
 			bind:this={orderTab}
 			bind:shown={orderShown}
+			{historyFrame}
 			part={data.order}
 			date={data.date}
 			today={data.today}

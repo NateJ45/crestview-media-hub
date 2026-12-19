@@ -264,6 +264,10 @@ export interface ServicePageData {
 	lead: Promise<LeadPart | null> | null;
 	/** The person's own part for the date (slice 5), streamed: the sheet draws it with {#await}. */
 	yours: Promise<YourPart | null>;
+	/** May add, copy and change services (`services.edit`, every team's). Absent in a tab from before step 7. */
+	mayMake?: boolean;
+	/** Leads a team here, so may read the history of people and times. */
+	history?: boolean;
 }
 
 /** The views to draw: one whose part the viewer does not have is left out. */

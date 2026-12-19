@@ -15,6 +15,7 @@ import {
 } from '#lib/rota-types.js';
 import { hubAvAction } from './av-rota.js';
 import { hubCatalogAction } from './catalog.js';
+import { hubServiceAction } from './service-templates.js';
 import { cantMakeItSplit, hubCreativeAction } from './creative-rota.js';
 
 export interface SheetEnv {
@@ -107,6 +108,8 @@ export async function callAction(env: SheetEnv, action: Action): Promise<ActionR
 	if (catalogue) return catalogue;
 	const av = await hubAvAction(db, action);
 	if (av) return av;
+	const service = await hubServiceAction(db, action);
+	if (service) return service;
 	const creative = await hubCreativeAction(db, action);
 	if (creative) return creative;
 	return { ok: false, reason: 'forbidden', message: 'Not a rota action' };

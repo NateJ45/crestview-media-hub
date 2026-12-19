@@ -1,4 +1,6 @@
 <script lang="ts">
+	// Services. It opens on the list (ServicesList: a month with dots, folding kinds of service, and
+	// "Add a service" for a leader who may); `?view=` picks By Sunday or By person, as below.
 	// The full rota, read only: every service from today on with the whole team, by Sunday (cards
 	// in a grid that fills the width, a month heading between) or by person (RotaGrid: a row per
 	// person, a column per service day, job chips in the cells). Your own jobs carry "You". Only names, jobs, standby, learning and the service
@@ -17,9 +19,10 @@
 	// read-only views for the Schedule desk (ScheduleDesk: cells, gaps, warnings, Undo), posting
 	// to this page's own actions. Outside edit mode the page is exactly the volunteers' view.
 	import { serviceName } from '#lib/catalog.js';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { shortDate } from '#lib/team.js';
+	import { tick } from 'svelte';
 	import { viewParam } from '#lib/view-param.js';
 	import RotaDayList from '#lib/components/team/RotaDayList.svelte';
 	import RotaGrid from '#lib/components/team/RotaGrid.svelte';
@@ -27,6 +30,10 @@
 	import EndSquareGrid from '#lib/components/team/EndSquareGrid.svelte';
 	import RotaDayCard from '#lib/components/team/RotaDayCard.svelte';
 	import PlacesSheet from '#lib/components/service/PlacesSheet.svelte';
+	import AddService from '#lib/components/service/AddService.svelte';
+	import DateButton from '#lib/components/service/DateButton.svelte';
+	import ServicesList from '#lib/components/service/ServicesList.svelte';
+	import { servicePanel } from '#lib/components/service/service-panel.svelte.js';
 	import ScheduleDesk from '#lib/components/schedule/ScheduleDesk.svelte';
 	import type { ScheduleDeskData } from '#lib/server/schedule-desk.js';
 	import {
@@ -50,7 +57,27 @@
 	// the same one. The view and the person (?who=) only re-slice what the page holds, so they
 	// are read here and not by the load: switching them never goes to the server
 	// (src/lib/view-param.ts). Only the span (?when=) is different data.
-	const view = $derived(viewParam(page.url, 'view', ['sunday', 'person'] as const, 'sunday'));
+	// An older link to one date (`?date=`, no view) still opens that Sunday.
+	const view = $derived(
+		viewParam(
+			page.url,
+			'view',
+			['list', 'sunday', 'person'] as const,
+			page.url.searchParams.has('date') ? 'sunday' : 'list'
+		)
+	);
+	const days = $derived(data.days ?? []);
+	function add() {
+		if (data.mayMake) servicePanel.show({ title: 'Add a service', body: addBody });
+	}
+	// Rota setup's "Add a service" comes here with `?add=1`. The frame shuts every panel after each
+	// navigation, so the address is tidied first and the panel opens once that has settled.
+	afterNavigate(async () => {
+		if (page.url.searchParams.get('add') !== '1') return;
+		await setParam('add', null);
+		await tick();
+		add();
+	});
 	// One person's Sundays: only a name already on this page, anything else is nobody.
 	const who = $derived.by(() => {
 		const asked = page.url.searchParams.get('who') ?? '';
@@ -62,15 +89,22 @@
 		if (v === 'past') u.searchParams.set('when', 'past');
 		else u.searchParams.delete('when');
 		u.searchParams.delete('date');
+		if (view !== 'list') u.searchParams.set('view', view);
 		return u.search || u.pathname;
 	};
 	function setParam(key: string, value: string | null) {
 		const u = new URL(page.url.href);
 		if (value) u.searchParams.set(key, value);
 		else u.searchParams.delete(key);
+		return goto(u.search || u.pathname, { replace: true, reset: false });
+	}
+	function setView(v: string) {
+		const u = new URL(page.url.href);
+		for (const k of ['date', 'who']) u.searchParams.delete(k);
+		if (v === 'list') u.searchParams.delete('view');
+		else u.searchParams.set('view', v);
 		goto(u.search || u.pathname, { replace: true, reset: false });
 	}
-	const setView = (v: string) => setParam('view', v === 'person' ? 'person' : null);
 	const setWhen = (v: string) =>
 		goto(whenHref(v === 'past' ? 'past' : 'ahead'), { replace: true, reset: false });
 
@@ -185,22 +219,36 @@
 					value={data.when}
 					onpick={setWhen}
 					options={[
-						{ value: 'ahead', label: 'Coming up' },
-						{ value: 'past', label: 'Earlier' }
+						{ value: 'ahead', label: 'Upcoming' },
+						{ value: 'past', label: 'Past' }
 					]}
 				/>
-				<span class="from-wide">
-					<ViewMenu
-						label="View"
-						value={view}
-						onpick={setView}
-						options={[
-							{ value: 'sunday', label: 'By Sunday' },
-							{ value: 'person', label: 'By person' }
-						]}
+				<ViewMenu
+					label="View"
+					value={view}
+					onpick={setView}
+					options={[
+						{ value: 'list', label: 'List' },
+						{ value: 'sunday', label: 'By Sunday' },
+						{ value: 'person', label: 'By person' }
+					]}
+				/>
+			</span>
+			{#if !editing && !onBand && view === 'list'}
+				<!-- Below 1024px the month beside the list is behind this. -->
+				<span class="folded">
+					<DateButton
+						date=""
+						today={data.today ?? ''}
+						days={data.days ?? []}
+						hrefFor={servicePath}
+						label="Pick a date"
 					/>
 				</span>
-			</span>
+			{/if}
+			{#if data.mayMake && !editing && !onBand && view === 'list'}
+				<Button icon="plus" onclick={add}>Add a service</Button>
+			{/if}
 		{/snippet}
 	</PageHeader>
 
@@ -228,7 +276,9 @@
 		{/if}
 	{:else}
 		{#if nextLine}<p class="fine from-wide">{nextLine}</p>{/if}
-		{#if services === 0}
+		{#if view === 'list'}
+			<ServicesList {data} {past} />
+		{:else if services === 0}
 			{#if past}
 				<EmptyState title="No earlier Sundays in the rota copy" icon="calendar">
 					The rota starts with the Sundays it was given when the hub took it over.
@@ -252,8 +302,8 @@
 				/>
 			</div>
 		{/if}
-		{#if services === 0}
-			<!-- the empty states above stand for every width -->
+		{#if view === 'list' || services === 0}
+			<!-- the list and the empty states above stand for every width -->
 		{:else if view === 'person'}
 			<div class="from-wide">
 				<p class="fine">
@@ -294,8 +344,17 @@
 
 <PlacesSheet bind:date={placesFor} />
 
+{#snippet addBody()}
+	<AddService {days} ondone={() => servicePanel.close()} />
+{/snippet}
+
 <style>
 	.gone {
 		display: none;
+	}
+	@media (min-width: 1024px) {
+		.folded {
+			display: none;
+		}
 	}
 </style>

@@ -45,7 +45,7 @@ import { addedJobTeams } from '#lib/team-reach.js';
 import { addedTeamPeople, seatPool } from './added-team-people.js';
 import { rotaSeats } from './av-seats-sql.js';
 import { HELD_SQL, readRepeats, type RepeatRow } from './repeats.js';
-import { isDay, isRule, namedDay, planRepeat, ruleDates } from '#lib/repeat-rule.js';
+import { isDay, isRule, namedDay, planRepeat, repeatNotes, ruleDates } from '#lib/repeat-rule.js';
 import {
 	NOT_NEEDED,
 	SERVICE_SLOT_KEYS,
@@ -663,7 +663,7 @@ export function overlayAv(snap: Snapshot, state: AvState, today: string): Snapsh
 // ---------- step A2: the one edit path (switch on) ----------
 
 const HUB_VERSION = 'hub';
-const ok = (extra: { rota?: string } = {}): ActionResult => ({
+const ok = (extra: { rota?: string; ids?: string[] } = {}): ActionResult => ({
 	ok: true,
 	version: HUB_VERSION,
 	...extra
@@ -733,6 +733,7 @@ export function isAvAction(a: Action): boolean {
 		case 'addRosterPerson':
 		case 'setSetupValue':
 		case 'addSpecialService':
+		case 'addServiceDates':
 		case 'addRepeat':
 		case 'stopRepeat':
 		case 'setSpecialOff':
@@ -748,7 +749,7 @@ export function isAvAction(a: Action): boolean {
 	}
 }
 
-interface Ctx {
+export interface Ctx {
 	db: D1Database;
 	at: string;
 	by: string;
@@ -758,7 +759,7 @@ interface Ctx {
 }
 
 /** A history row. Email and guardian values are never kept. */
-function historyRow(
+export function historyRow(
 	c: Ctx,
 	area: AvArea,
 	rowKey: string,
@@ -1269,7 +1270,7 @@ async function addRosterPersonHub(c: Ctx, a: Extract<Action, { action: 'addRoste
 	return ok({ rota });
 }
 
-const TIME = /^\d{1,2}(:\d{2})?\s*(am|pm)?$/i;
+export const TIME = /^\d{1,2}(:\d{2})?\s*(am|pm)?$/i;
 const setupRow = (c: Ctx, key: string) =>
 	readOne(c, `SELECT * FROM av_setup WHERE key = ? AND archived_at IS NULL`, key);
 
@@ -1329,7 +1330,7 @@ function borrowedSeats(list: Parameters<typeof openSeats>[0], type?: ServiceKey)
 }
 
 /** A special's own numbers laid over the type it starts from; a string says what is wrong. */
-async function specialList(
+export async function specialList(
 	db: D1Database,
 	type: 'trad' | 'cont',
 	counts: Record<string, number>,
@@ -1361,7 +1362,7 @@ async function specialSeats(
 }
 
 /** A special's own place: a saved one, or words typed once; a string says what is wrong. */
-async function specialPlace(
+export async function specialPlace(
 	db: D1Database,
 	a: { place?: string; placeOther?: string }
 ): Promise<{ id: string; other: string } | string> {
@@ -1378,7 +1379,7 @@ async function specialPlace(
 	return place;
 }
 
-const timesOf = (times: string | undefined) =>
+export const timesOf = (times: string | undefined) =>
 	(times ?? '')
 		.split(',')
 		.map((t) => t.trim())
@@ -1425,6 +1426,71 @@ async function addSpecialServiceHub(c: Ctx, a: Extract<Action, { action: 'addSpe
 		notes.add(note);
 	}
 	return ok();
+}
+
+/** How many dates and times one "Add a service" may make. */
+const DATES_MAX = 30;
+
+/**
+ * One special service on several dates, written together or not at all: a row for each date and
+ * time with its places open and nobody on them. A date that already has the same name and time is
+ * left alone. Answers with the rows it made, in date order.
+ */
+async function addServiceDatesHub(c: Ctx, a: Extract<Action, { action: 'addServiceDates' }>) {
+	const name = String(a.name ?? '').trim();
+	if (!name || name.length > 40 || name.includes(','))
+		return invalid('A name with no comma, please.');
+	if (a.type !== 'trad' && a.type !== 'cont') return invalid('Pick a service type from the list.');
+	const dates = [...new Set(a.dates ?? [])].sort();
+	if (!dates.length) return invalid('Pick at least one date.');
+	if (dates.length > DATES_MAX) return invalid(`Pick ${DATES_MAX} dates or fewer at a time.`);
+	if (dates.some((d) => !isDay(d) || d < c.today)) return invalid('Pick dates that are not past.');
+	if (dates.at(-1)! > endOfNextYear(c.today))
+		return invalid('Pick dates no later than the end of next year.');
+	const times = [...new Set(timesOf(a.times))];
+	if (times.length > 4 || times.some((t) => !TIME.test(t)))
+		return invalid('A time reads like 7 pm or 8:30 pm.');
+	if (!times.length && dates.some((d) => new Date(`${d}T12:00:00Z`).getUTCDay() === 0))
+		return invalid('A Sunday special needs a time.');
+	const place = await specialPlace(c.db, a);
+	if (typeof place === 'string') return invalid(place);
+	const list = await specialList(c.db, a.type, a.counts ?? {}, dates[0]);
+	if (typeof list === 'string') return invalid(list);
+	const open = openSeats(list, a.type);
+	const { results } = await c.db
+		.prepare(
+			`SELECT service_id, date, note, archived_at FROM av_sundays
+			 WHERE date IN (SELECT value FROM json_each(?1))`
+		)
+		.bind(JSON.stringify(dates))
+		.all<{ service_id: string; date: string; note: string; archived_at: string | null }>();
+	const ids = new Set(results.map((r) => r.service_id));
+	// One taken off earlier does not stand in the way of adding it again.
+	const there = new Set(
+		results.filter((r) => !r.archived_at).map((r) => `${r.date}|${r.note.toLowerCase()}`)
+	);
+	const made: string[] = [];
+	const statements: D1PreparedStatement[] = [];
+	const inserts: number[] = [];
+	for (const date of dates)
+		for (const note of repeatNotes(name, times.join(', '))) {
+			if (there.has(`${date}|${note.toLowerCase()}`)) continue;
+			let n = 1;
+			let id = date;
+			while (ids.has(id)) id = `${date}#${++n}`;
+			ids.add(id);
+			made.push(id);
+			inserts.push(statements.length);
+			statements.push(
+				...rowStatements(c, 'sundays', newSunday(id, date, note, open, place), ['service_id']),
+				historyRow(c, 'sundays', id, 'added', null, 'yes')
+			);
+		}
+	if (!made.length) return invalid('Those dates already have this service.');
+	const done = await c.db.batch(statements);
+	// Someone else took one of the ids a moment before.
+	if (inserts.some((i) => !done[i].meta.changes)) return busy();
+	return ok({ ids: made });
 }
 
 /** How many repeating specials may run at once. */
@@ -2002,6 +2068,8 @@ export async function hubAvAction(
 				return await setSetupValueHub(c, a);
 			case 'addSpecialService':
 				return await addSpecialServiceHub(c, a);
+			case 'addServiceDates':
+				return await addServiceDatesHub(c, a);
 			case 'addRepeat':
 				return await addRepeatHub(c, a);
 			case 'stopRepeat':

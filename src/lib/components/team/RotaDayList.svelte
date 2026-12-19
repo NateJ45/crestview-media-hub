@@ -83,7 +83,7 @@
 		}
 		return u.search || u.pathname;
 	}
-	const dayHref = (d: RotaDay) => hrefFor({ date: keyOf(d), view: null, who: null });
+	const dayHref = (d: RotaDay) => hrefFor({ date: keyOf(d), view: 'sunday', who: null });
 
 	// Earlier and later by the calendar: the Earlier view lists newest first.
 	const earlier = $derived(past ? days[index + 1] : days[index - 1]);
@@ -146,7 +146,7 @@
 	const JOBS = ['sound', 'pp', 'stream', 'cam', 'photo', 'video'];
 	const hrefOfDate = (id: string, date: string) => {
 		const d = days.find((x) => x.id === id);
-		return d ? dayHref(d) : hrefFor({ date, view: null, who: null });
+		return d ? dayHref(d) : hrefFor({ date, view: 'sunday', who: null });
 	};
 
 	// The picked Sunday, grouped by service, then the whole-day jobs.
@@ -258,7 +258,12 @@
 		<header class="phead">
 			<h2 class="ptitle">{person.mine ? 'Your Sundays' : `${possessive(person.name)} Sundays`}</h2>
 			<div class="cluster">
-				<Button variant="secondary" size="sm" href={hrefFor({ view: null, who: null })} {...STAY}>
+				<Button
+					variant="secondary"
+					size="sm"
+					href={hrefFor({ view: 'sunday', who: null })}
+					{...STAY}
+				>
 					Back to everyone
 				</Button>
 				<Button variant="quiet" size="sm" onclick={() => (picking = true)}>Someone else</Button>

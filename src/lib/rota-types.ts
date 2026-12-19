@@ -215,6 +215,23 @@ export interface Snapshot {
 export type SheetTrainingJobKey = 'camera' | 'sound' | 'pro' | 'stream' | 'photo' | 'video';
 
 /** Actions the app may send to the Sheet (POST payloads). */
+/** What "Change this service" asks for: an ordinary Sunday's service type, or one special's row. */
+export interface ServiceChangeAsk {
+	date: string;
+	/** A service type's key; '' for a special service. */
+	type: string;
+	/** The special service's row; '' for an ordinary service. */
+	id: string;
+	scope: 'date' | 'later';
+	/** `HH:MM`, 24 hour. Each is left out when it stays as it is. */
+	time?: string;
+	place?: string;
+	placeOther?: string;
+	counts?: Record<string, number>;
+	/** With "later": dates with a time, place or number of their own take the new one too. */
+	includeChanged?: boolean;
+}
+
 export type Action =
 	| { action: 'setSlot'; by: string; id: string; slot: SlotKey; value: string; expected?: string }
 	/** One more seat of a job on one date (`day` = one person for the whole date). */
@@ -301,6 +318,38 @@ export type Action =
 			place?: string;
 			placeOther?: string;
 	  }
+	| {
+			/** A special service on several dates at once, its jobs open. Nobody is asked or told. */
+			action: 'addServiceDates';
+			by: string;
+			name: string;
+			type: 'trad' | 'cont';
+			times?: string;
+			counts: Record<string, number>;
+			place?: string;
+			placeOther?: string;
+			dates: string[];
+	  }
+	| {
+			/** Keep a service to start others from. `items` is an order's items, without names. */
+			action: 'saveServiceTemplate';
+			by: string;
+			name: string;
+			type: 'trad' | 'cont';
+			times?: string;
+			counts: Record<string, number>;
+			place?: string;
+			placeOther?: string;
+			items?: unknown;
+	  }
+	| { action: 'retireServiceTemplate'; by: string; id: string; retired: boolean }
+	| ({
+			/** A service's time, place or numbers on one date, or from it on; `stamp` is the preview's. */
+			action: 'changeService';
+			by: string;
+			stamp: string;
+	  } & ServiceChangeAsk)
+	| { action: 'undoServiceChange'; by: string; id: number }
 	| { action: 'addPlace'; by: string; name: string }
 	| { action: 'renamePlace'; by: string; id: string; name: string; expected?: string }
 	| { action: 'movePlace'; by: string; id: string; dir: -1 | 1 }
@@ -516,7 +565,8 @@ export type SetupKey =
 
 export type ActionResult =
 	/** `rota`: addRosterPerson's answer, the rota name the Sheet settled on. */
-	| { ok: true; version: string; rota?: string }
+	/** `ids`: the rows `addServiceDates` made. `undo`, `message`: `changeService` and its undo. */
+	| { ok: true; version: string; rota?: string; ids?: string[]; undo?: number; message?: string }
 	| { ok: false; reason: ActionReason; message?: string; current?: unknown };
 
 /** What the realtime room sends to every open screen. */

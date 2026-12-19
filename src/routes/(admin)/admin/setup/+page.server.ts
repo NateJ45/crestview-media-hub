@@ -21,6 +21,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	// Everything here is shared by every team. A leader of a team added in the hub has only their own
 	// team's jobs in Rota setup (team-reach.ts), so nothing of the other teams' is read for them.
 	if (!reachesAll(locals.roles, 'services.read')) redirect(303, '/admin/setup/jobs');
+	// Adding a service is on Services since 2026-12-19; an older link still gets there.
+	if (url.searchParams.get('add') === 'special') redirect(307, '/my/schedule?add=1');
 	depends('rota:data');
 	const today = todayIso();
 	const [data, repeats, bandWords, coming] = await Promise.all([
@@ -44,8 +46,8 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 			creative: can(locals.roles, 'jobs.manage', 'creative'),
 			worship: can(locals.roles, 'jobs.manage', 'worship')
 		},
-		/** "Add a special service" asked for by address (the band schedule's link). */
-		add: url.searchParams.get('add') === 'special'
+		/** Read by tabs opened before adding moved to Services; take it out after December 2026. */
+		add: false
 	};
 };
 

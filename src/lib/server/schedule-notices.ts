@@ -20,7 +20,8 @@ export const KEEP_DAYS = 90;
 export const EVERYONE = '*';
 
 /**
- * The new special service line, per team (TEAM-AUDIENCES-PLAN slice 2). Stored with the AV
+ * The new special service line, per team (TEAM-AUDIENCES-PLAN slice 2). Not written since
+ * 2026-12-19 (a new service tells nobody); kept to read the rows already stored. Stored with the AV
  * words (open-job offers are AV only); `noticeDetailFor` swaps them for a Creative-only reader
  * when For you reads the row.
  */
@@ -85,21 +86,12 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 	const people = next.people.map((p) => p.rota).filter(Boolean);
 	const out: NoticeRow[] = [];
 
-	// New Sundays and special services: one team-wide item per special, one for the rest.
+	// New Sundays: one team-wide item. A special service tells nobody (2026-12-19): making, copying
+	// or repeating one is a leader's work, and its open places show on My Schedule by themselves.
 	const newDates = new Set(prev.services.map((s) => s.date));
-	const fresh = added.filter((s) => s.special || !newDates.has(s.date));
-	for (const s of fresh.filter((x) => x.special)) {
-		out.push({
-			person: EVERYONE,
-			kind: 'service',
-			date: s.date,
-			ref: s.id,
-			title: `New special service: ${shortDay(s.date)}`,
-			detail: NEW_SERVICE_AV,
-			change: 'special'
-		});
-	}
-	const sundays = [...new Set(fresh.filter((x) => !x.special).map((x) => x.date))].sort();
+	const sundays = [
+		...new Set(added.filter((s) => !s.special && !newDates.has(s.date)).map((s) => s.date))
+	].sort();
 	if (sundays.length) {
 		out.push({
 			person: EVERYONE,

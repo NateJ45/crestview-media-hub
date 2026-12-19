@@ -20,6 +20,12 @@ import { bandOn, listPositions } from '#lib/server/band-rota.js';
 import { bandRotaByFirst } from '#lib/server/band-member.js';
 import { getHubSettings } from '#lib/server/hub-settings.js';
 import { bandWho } from '#lib/server/band-route.js';
+import { serviceName } from '#lib/catalog.js';
+import { servicesOn } from '#lib/slots.js';
+import { serviceTime, withAmPm } from '#lib/team.js';
+import { reachesAll } from '#lib/team-reach.js';
+import { daysAround } from '#lib/server/service-page/index.js';
+import { minutes } from '#lib/server/service-page/times.js';
 
 /** How far the page reads either way: a year, as far as the Sheet's own Sundays usually go. */
 const WEEKS = 53;
@@ -43,7 +49,7 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 	// A Sunday whose services are over moves on, as on This Sunday.
 	const when = url.searchParams.get('when') === 'past' ? 'past' : 'ahead';
 	// One step: the services chain onto the day they start from, beside the meta read.
-	const [rows, meta, settings] = await Promise.all([
+	const [rows, meta, settings, days, groups] = await Promise.all([
 		currentTeamDay(env.DB, today).then((from) =>
 			when === 'past'
 				? servicesInRange(env.DB, addDays(from, -WEEKS * 7), addDays(from, -1)).then((r) =>
@@ -53,7 +59,9 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 				: servicesInRange(env.DB, from, addDays(from, WEEKS * 7))
 		),
 		getMeta(env.DB),
-		getHubSettings(env.DB)
+		getHubSettings(env.DB),
+		daysAround(env.DB, today),
+		repeatGroups(env.DB)
 	]);
 	// Each named person's answer, read only (the same yeses the People tab shows): one query over the
 	// span, none when there are no services. Past days show no answers.
@@ -86,11 +94,47 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 			jobs: can(locals.roles, 'guides.read')
 		},
 		...cut,
+		// The list (view=list): its month, the repeating services' own groups, each row's services and
+		// times. New names only: a page opened before the list still reads every field above.
+		today,
+		days,
+		groups,
+		lines: Object.fromEntries(
+			rows
+				.filter((r) => !r.special)
+				.map((r) => [
+					r.id,
+					servicesOn(r.slots)
+						.map((s) => ({ s, t: serviceTime(meta?.setup ?? null, s, r.date, false) }))
+						.sort((a, b) => minutes(a.t && withAmPm(a.t)) - minutes(b.t && withAmPm(b.t)))
+						.map(({ s, t }) => `${serviceName(s)}${t ? ` ${withAmPm(t)}` : ''}`)
+				])
+		) as Record<string, string[]>,
+		mayMake: !locals.actor && reachesAll(locals.roles, 'services.edit'),
 		// Streamed: the volunteer's view never waits on either, and each is null for everyone who
 		// may not use it, so nothing of the Schedule or the band reaches them.
 		desk: desk ? scheduleDesk(env.DB, locals.roles, today, desk) : null,
 		band: can(locals.roles, 'band.read') && bandOn(settings) ? bandWeeks(locals, today) : null
 	};
+}
+
+/** The repeating special services and the rows each has made, for the list's groups. */
+async function repeatGroups(
+	db: D1Database
+): Promise<{ id: string; name: string; rows: string[] }[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT r.id, r.name, d.service_id AS row FROM repeats r JOIN repeat_dates d ON d.repeat_id = r.id
+			 WHERE r.stopped_at IS NULL AND d.service_id != '' ORDER BY r.name, r.id`
+		)
+		.all<{ id: string; name: string; row: string }>();
+	const out = new Map<string, { id: string; name: string; rows: string[] }>();
+	for (const r of results) {
+		const g = out.get(r.id) ?? { id: r.id, name: r.name, rows: [] };
+		g.rows.push(r.row);
+		out.set(r.id, g);
+	}
+	return [...out.values()];
 }
 
 /** The band's next eight Sundays by first name (only asked for while the band rota is on). */
