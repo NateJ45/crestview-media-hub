@@ -185,7 +185,7 @@
 			? undefined
 			: name === me
 				? '/my/details#profile'
-				: `/my/team?who=${encodeURIComponent(name)}`;
+				: `/my/team/people?who=${encodeURIComponent(name)}`;
 
 	// One person's Sundays. `view=person` with nobody named starts on the reader.
 	const person = $derived(

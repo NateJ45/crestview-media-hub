@@ -111,7 +111,7 @@ describe('the remembered tab of a hub-added team', () => {
 		};
 	}
 	const opensOn = async (roles: AnyRole[]) => {
-		const route = await import('../../routes/(team)/my/team/+page.server.js');
+		const route = await import('../../routes/(team)/my/tools/+page.server.js');
 		const off = roles[0] === 'guest';
 		const data = (await route.load({
 			locals: {
@@ -121,7 +121,7 @@ describe('the remembered tab of a hub-added team', () => {
 				roles,
 				onRota: !off
 			},
-			url: new URL('https://hub.example/my/team'),
+			url: new URL('https://hub.example/my/tools'),
 			parent: async () => ({})
 		} as never)) as { first?: string };
 		return data.first;
@@ -138,7 +138,7 @@ describe('the remembered tab of a hub-added team', () => {
 		setTeamNames(null);
 	});
 
-	it('opens the Team page on it, and the workspace pages on the first workspace', async () => {
+	it('opens the Tools page on it, and the workspace pages on the first workspace', async () => {
 		expect((await post(ON_ROTA, 'xyz')).status).toBe(200);
 		expect(stored()).toBe('xyz');
 		expect(await opensOn(ON_ROTA)).toBe('xyz');
@@ -172,6 +172,6 @@ describe('the remembered tab of a hub-added team', () => {
 
 	it('sends the older form to the tab', async () => {
 		const r = await post(ON_ROTA, 'xyz', true);
-		expect([r.status, r.location]).toEqual([303, '/my/team?team=xyz']);
+		expect([r.status, r.location]).toEqual([303, '/my/tools?team=xyz']);
 	});
 });

@@ -25,8 +25,8 @@ describe('previewFor: the personas', () => {
 		expect(ids(p)).toEqual(['team']);
 		const team = view(p, 'team');
 		expect(team.title).toBe('Home');
-		expect(team.sections.map((s) => s.label)).toEqual(['Schedule', 'Learn', 'Team']);
-		expect(labels(team.bar)).toEqual(['Home', 'Schedule', 'Academy']);
+		expect(team.sections.map((s) => s.label)).toEqual(['Services', 'Academy', 'Tools']);
+		expect(labels(team.bar)).toEqual(['Home', 'Services', 'Academy']);
 		// Social and Shoots are the Creative team's (social.read, shoots.read, step 7): not in an AV-only volunteer's frame.
 		expect(labels(team.more)).not.toContain('Shoots');
 		expect(labels(team.more)).not.toContain('Social');
@@ -63,7 +63,7 @@ describe('previewFor: the personas', () => {
 		expect(ids(p)).toEqual(['worship', 'admin']);
 		// The Worship workspace's own Lead group (2026-12-10): the band desk, then the leader pages
 		// a worship leader off the rota opens, each in worship words.
-		expect(labels(view(p, 'worship').bar)).toEqual(['Overview', 'Schedule', 'Academy', 'Lead']);
+		expect(labels(view(p, 'worship').bar)).toEqual(['Overview', 'Services', 'Academy', 'Lead']);
 		const lead = view(p, 'worship').sections.find((s) => s.label === 'Lead')!;
 		expect(labels(lead.items)).toEqual([
 			'Band rota',
@@ -100,7 +100,7 @@ describe('previewFor: the personas', () => {
 			'Brand kit',
 			'News',
 			'Requests',
-			'Team directory',
+			'People',
 			'Insights',
 			'My details',
 			'Settings'
@@ -120,7 +120,7 @@ describe('previewFor: the personas', () => {
 		expect(ids(yes)).toEqual(['guest']);
 		expect(labels(view(yes, 'guest').bar)).toEqual(['Youth']);
 		// The area keeps its name off the rota (flow audit 2026-12-11), never a bare "Read".
-		expect(view(yes, 'guest').sections.map((s) => s.label)).toEqual(['Learn', 'Team']);
+		expect(view(yes, 'guest').sections.map((s) => s.label)).toEqual(['Academy', 'Tools']);
 		expect(yes.who).toEqual(['Youth social member']);
 		const no = previewFor(roles, off);
 		expect(no.views).toEqual([]);

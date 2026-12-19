@@ -1,7 +1,7 @@
 // The three welcome tours, one per workspace. They point at the frame (sidebar or tab bar and
-// the top rail), so they work from any page of their workspace. The menu is the same five places
-// everywhere (calmer hub step 6, src/lib/main-nav.ts): Home, Schedule, Team, Learn and, for a
-// leader, Needs you. There is no "More" and no workspace switch to point at.
+// the top rail), so they work from any page of their workspace. The menu is the same four places
+// everywhere (src/lib/main-nav.ts): Home, Services, Academy and Chat, with "Tools and settings" at
+// the sidebar's foot and in the phone's header.
 import type { Tour } from '../types.js';
 
 export const welcomeTours: Tour[] = [
@@ -22,16 +22,16 @@ export const welcomeTours: Tour[] = [
 				narrow: { place: 'top' }
 			},
 			{
-				target: 'nav-this-sunday',
-				title: 'Schedule',
-				body: 'One page for every service date: who is on, the order of service, the times and the files.',
+				target: 'nav-services',
+				title: 'Services',
+				body: 'Every service date has one page: who is on, the order, the times and the files. People is here too.',
 				place: 'right',
 				narrow: { place: 'top' }
 			},
 			{
-				target: 'nav-team',
-				title: 'Team',
-				body: "Chat, news, gear, requests and your team's people, all in one place.",
+				target: 'nav-chat',
+				title: 'Chat',
+				body: 'Talk with your team, and read team news. The number is what you have not read.',
 				place: 'right',
 				narrow: { place: 'top' }
 			},
@@ -43,21 +43,22 @@ export const welcomeTours: Tour[] = [
 				narrow: { place: 'top' }
 			},
 			{
+				target: 'nav-tools',
+				title: 'Tools and settings',
+				body: 'Gear, shoots, files, requests and "Something\'s wrong" are here, with your own settings.',
+				place: 'right',
+				narrow: { place: 'bottom' }
+			},
+			{
 				target: 'bell',
 				title: 'For you',
 				body: 'Questions and changes meant for you land here. A number means something is new.',
 				place: 'bottom'
 			},
 			{
-				target: 'search',
-				title: 'Search',
-				body: 'Find a guide, a person or a page. Type what you are after.',
-				place: 'bottom'
-			},
-			{
 				target: 'profile-menu',
 				title: 'Help and settings',
-				body: 'Your menu has settings and "Tours and help". "Something\'s wrong" is on the Team page.',
+				body: 'Your menu has your details, settings and "Tours and help".',
 				place: 'bottom'
 			}
 		]
@@ -72,11 +73,11 @@ export const welcomeTours: Tour[] = [
 		routes: ['/admin'],
 		steps: [
 			{
-				target: 'nav-team',
-				title: 'Team',
+				target: 'nav-tools',
+				title: 'Tools and settings',
 				body: 'Each team has a tab. "Leading this team" holds your pages, and "All leader pages" lists every one.',
 				place: 'right',
-				narrow: { place: 'top' }
+				narrow: { place: 'bottom' }
 			},
 			{
 				target: 'profile-menu',
@@ -87,7 +88,7 @@ export const welcomeTours: Tour[] = [
 			{
 				target: 'needs-you',
 				title: 'Needs you',
-				body: 'Cover gaps, sign-offs, enquiries, swaps, faults, feedback, search misses and missing guardians.',
+				body: 'Cover gaps, sign-offs, enquiries, swaps, faults and more. The first few are on Home too.',
 				place: 'bottom'
 			},
 			{
@@ -121,8 +122,8 @@ export const welcomeTours: Tour[] = [
 				narrow: { place: 'top' }
 			},
 			{
-				target: 'nav-this-sunday',
-				title: 'Schedule',
+				target: 'nav-services',
+				title: 'Services',
 				body: "Each Sunday's order, the setlists and the rota, one page per date.",
 				place: 'right',
 				narrow: { place: 'top' }
@@ -135,9 +136,9 @@ export const welcomeTours: Tour[] = [
 				narrow: { place: 'top' }
 			},
 			{
-				target: 'nav-team',
-				title: 'Team',
-				body: 'Worship news, chat and the band are here.',
+				target: 'nav-chat',
+				title: 'Chat',
+				body: 'Talk with the band and the choir, and read worship news.',
 				place: 'right',
 				narrow: { place: 'top' }
 			},

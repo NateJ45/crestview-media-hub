@@ -132,7 +132,7 @@ export async function loadServicePage(
 		today,
 		header,
 		empty: !rows.length && !people.events.length,
-		back: { href: MANY_WEEKS_HREF, label: 'Schedule' },
+		back: { href: MANY_WEEKS_HREF, label: 'Services' },
 		live,
 		people,
 		order,

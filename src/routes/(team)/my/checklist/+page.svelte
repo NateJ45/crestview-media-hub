@@ -214,7 +214,7 @@
 		back={{
 			// The checklist's own day: a later Sunday goes back to that day's team.
 			href: c.card ? `/my/schedule/${c.card.date.slice(0, 10)}` : '/my/schedule/next',
-			label: 'Schedule'
+			label: 'Services'
 		}}
 		status={c.card
 			? [

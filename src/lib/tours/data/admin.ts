@@ -788,7 +788,7 @@ export const adminTours: Tour[] = [
 			at(
 				'profile-menu',
 				'Always one click away',
-				'"All leader pages" is on the Team page and in your menu.',
+				'"All leader pages" is in Tools and settings and in your menu.',
 				'bottom'
 			)
 		]

@@ -83,6 +83,11 @@
 	const threadsUnread = $derived(
 		Number((page.data.chatRooms as { threadsUnread?: number } | undefined)?.threadsUnread ?? 0)
 	);
+	// Team news lives in Chat: the first row, to the news page this person reads.
+	const news = $derived(
+		(page.data.chatRooms as { news?: { href: string; unread: number } | null } | undefined)?.news ??
+			null
+	);
 	const current = (id: string) => page.params.room === id;
 
 	// Categories start open; "Other teams" starts shut. A fold is the person's own choice, kept in D1
@@ -318,6 +323,21 @@
 			</div>
 
 			<ul class="fixed" class:ph-off={off('you')}>
+				{#if news}
+					<li>
+						<a
+							class="item"
+							class:unread={news.unread > 0}
+							href={news.href}
+							data-tour="chat-news"
+							use:contextMenu={() => linkMenu('Team news', news.href)}
+						>
+							<span class="glyph" aria-hidden="true"><Icon name="mail" size={18} /></span>
+							<span class="name">Team news</span>
+							{#if news.unread > 0}{@render count(news.unread)}{/if}
+						</a>
+					</li>
+				{/if}
 				<li>
 					<a
 						class="item"

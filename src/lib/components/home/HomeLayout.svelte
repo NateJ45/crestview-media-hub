@@ -29,7 +29,7 @@
 	}: {
 		header: Snippet;
 		answers: Snippet;
-		/** The next date as a lead card. */
+		/** The next date as a lead card, and a leader's Needs you under it. */
 		lead: Snippet;
 		mid: Snippet;
 		calendar: Snippet;
@@ -40,7 +40,7 @@
 		calm?: string;
 		/** Anything in the middle column (coming up, open places). */
 		hasMid: boolean;
-		/** A lead card for the next date. */
+		/** Anything in `lead`: a next date, or a leader's list. */
 		hasLead?: boolean;
 		/** Three or more answers waiting: on a very wide screen they take two columns of their own. */
 		many?: boolean;
@@ -102,6 +102,7 @@
 		align-items: start;
 	}
 	.main,
+	.lead,
 	.mid,
 	.side {
 		display: flex;

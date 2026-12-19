@@ -160,7 +160,7 @@
 					<Avatar name={p.name} size={32} open={p.needed} />
 					<span class="who">{label(p)}</span>
 					{#if link && !p.needed}
-						<a class="go" href="/my/team?who={encodeURIComponent(p.name)}">
+						<a class="go" href="/my/team/people?who={encodeURIComponent(p.name)}">
 							Profile<span class="visually-hidden">: {p.name}</span>
 						</a>
 					{/if}

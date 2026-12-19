@@ -462,6 +462,18 @@
 	--sec-5: #a3256a;
 	--sec-6: #5b6b1a;
 
+	/* The branded band (docs/DESIGN.md "The branded band"): Home's next date and the top of the
+	   service page, nowhere else. The logo's navy, its blue cross mark behind the words. */
+	--brand-band: #1f3b47;
+	--brand-band-ink: #ffffff;
+	--brand-band-ink2: #c9d8de; /* second lines: 8.1:1, 5.5 over the mark */
+	--brand-band-well: #18313b; /* chips and outline buttons */
+	--brand-band-hover: rgba(255, 255, 255, 0.12);
+	--brand-band-line: rgba(255, 255, 255, 0.22);
+	--brand-band-firm: rgba(255, 255, 255, 0.38);
+	--brand-mark: #1a95d3; /* the logo's own blue */
+	--brand-mark-k: 0.3;
+
 	/* Older names, mapped onto the tokens above */
 	--band: var(--chrome);
 	--bar: #ffffff;

@@ -1,11 +1,12 @@
-// The Team page (/my/team; docs/REFERENCE.md "Team page", calmer hub step 6, Nathan 2026-12-14):
-// everything about a person's teams that is not a date and not learning, as plain rows that each
-// say where they stand. Pure: no D1, no clock. The rows come from the items the menus hold today
+// Tools and settings (/my/tools; docs/REFERENCE.md "Menu and Tools page"; Nathan, 2026-12-18): one
+// page for everything that is not a service, learning or talk, as plain rows that each say where
+// they stand. It was the Team page until chat and news moved to the Chat place and the people to
+// Services. Pure: no D1, no clock. The rows come from the items the menus hold today
 // (`teamWorkspace`, `worshipWorkspace`, `guestWorkspace` in team.ts), each kept only when the
-// person may open it (`cap` and `anyCap`, exactly as the menus ask), so a row a person may not
-// open is never in the page data. A leader of a team also gets "Leading this team": that team's
-// leader destinations (`leadGroups`, `worshipLeadGroups`), each with its state. Hub-wide settings
-// stay under the person menu for admins and are never rows here.
+// person may open it (`cap` and `anyCap`), so a row a person may not open is never in the page data.
+// A leader of a team also gets "Leading this team": that team's leader destinations (`leadGroups`,
+// `worshipLeadGroups`), each with its state. Below the teams, once for the whole page: `hub` (the
+// queue, every leader page, Hub settings) and `you` (my details, settings).
 //
 // A team made in the hub (slice 9 of docs/TEAMS-AS-DATA-AUDIT.md) is a tab too, for a person who
 // holds its role: its rows are the few pages a data team has today, each shown only while the team
@@ -13,12 +14,18 @@
 // what `teamdesk`, `ownteam` and `services` open (Team news, Events, Your team).
 import { can, LEADER_TEAMS, mayLead, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { adminGroupsFor, leadDeskLanding } from '#lib/admin-nav.js';
-import { HUB_GROUPS, leadGroups, worshipLeadGroups } from '#lib/lead-nav.js';
+import {
+	HUB_GROUPS,
+	HUB_SETTINGS,
+	hubSettingsHref,
+	leadGroups,
+	worshipLeadGroups
+} from '#lib/lead-nav.js';
 import { featureCapabilities } from '#lib/team-features.js';
 import { currentTeamNames, teamNameIn } from '#lib/team-names.js';
 import { dataTeamsOf, TEAM_LABELS } from '#lib/teams.js';
 import { hubHome } from '#lib/hub-home.js';
-import { newsTeamOf } from '#lib/news-view.js';
+import { footLinks, needsHref } from '#lib/main-nav.js';
 import { NAV_GROUPS, guestWorkspace, teamWorkspace, worshipWorkspace } from '#lib/team.js';
 import type { NavGroupId, NavItem } from '#lib/team.js';
 import {
@@ -36,10 +43,6 @@ export type PageTeam = string;
 
 /** The counts the load reads, one query each. Everything optional: a missing count is a calm line. */
 export interface TeamCounts {
-	/** Team news this person has not opened yet. */
-	newsUnread: number;
-	/** People on the rota. */
-	people: number;
 	/** Gear faults not yet fixed. */
 	faults: number;
 	/** To-dos still open. */
@@ -57,8 +60,6 @@ export interface TeamCounts {
 }
 
 export const NO_COUNTS: TeamCounts = {
-	newsUnread: 0,
-	people: 0,
 	faults: 0,
 	todos: 0,
 	shoots: 0,
@@ -68,15 +69,6 @@ export const NO_COUNTS: TeamCounts = {
 	socialReady: 0
 };
 
-export interface NewsLine {
-	slug: string;
-	title: string;
-	by: string;
-	publishedAt: string;
-	unread: boolean;
-	audience: string;
-}
-
 export interface TeamRow {
 	id: string;
 	label: string;
@@ -84,11 +76,7 @@ export interface TeamRow {
 	group: NavGroupId;
 	/** The current state in a few words ("2 open faults"); empty when there is none to say. */
 	value: string;
-	/** Chat only: the newest line the person may read, shown under the row. */
-	line?: string;
-	/** Chat only: the number is the frame's live unread count, drawn in place of `value`. */
-	badge?: 'chat';
-	/** True when the state is something to do, not just a fact (an open fault, a new post). */
+	/** True when the state is something to do, not just a fact (an open fault). */
 	alert: boolean;
 }
 
@@ -107,15 +95,16 @@ export interface TeamView {
 	rows: TeamRow[];
 	/** Null when the person does not lead this team: the section is not drawn at all. */
 	lead: LeadRow[] | null;
-	news: (NewsLine & { href: string })[];
-	/** Where "All news" opens, or null when the person has no news page. */
-	newsHref: string | null;
 }
 
-export interface TeamPage {
+export interface ToolsPage {
 	/** The tabs; fewer than two means no tabs are drawn. */
 	tabs: { id: PageTeam; label: string }[];
 	views: TeamView[];
+	/** Leader pages that are about no one team: the full queue, every leader page, Hub settings. */
+	hub: LeadRow[];
+	/** The person's own pages (my details, settings). */
+	you: LeadRow[];
 }
 
 export interface TeamFlags {
@@ -145,17 +134,10 @@ const waiting = (n: number) => ({ value: n > 0 ? `${n} waiting` : '', alert: n >
 
 /**
  * The menu items that become rows, by their address. Anything the menus hold that is a date
- * (My Sundays, This Sunday, the full rota, the series) or learning (the Academy) is left to
- * Schedule and Learn; the person's own foot items (details, settings) stay in the person menu.
+ * (My Sundays, This Sunday, the full rota), a person, learning or talk is left to Services, the
+ * Academy and Chat; the person's own foot items (details, settings) are the page's `you` rows.
  */
 const SPECS: Record<string, RowSpec> = {
-	'/my/chat': {
-		id: 'chat',
-		group: 'talk',
-		label: 'Chat',
-		rank: 0,
-		say: plain('')
-	},
 	'/my/faith': {
 		id: 'prayer',
 		group: 'talk',
@@ -254,17 +236,6 @@ const SPECS: Record<string, RowSpec> = {
 		rank: 3,
 		say: plain('')
 	},
-	'/my/team': {
-		id: 'people',
-		group: 'people',
-		label: 'People',
-		to: '/my/team/people',
-		rank: 0,
-		say: (c) => ({
-			value: c.people === 0 ? '' : `${c.people} on the rota`,
-			alert: false
-		})
-	},
 	'/my/insights': {
 		id: 'insights',
 		group: 'people',
@@ -324,13 +295,11 @@ export function dataTeamCaps(team: string, roles: readonly AnyRole[]): Set<Capab
 
 /**
  * The rows a hub-made team can have, by the capability its feature gives. Only pages whose content
- * is already the team's own or shared (the directory, chat, the galleries, and the Creative and
- * AV pages while the team has those features). To-dos, Events and Requests read every team's rows,
+ * is already the team's own or shared (the galleries, and the Creative and AV pages while the team
+ * has those features). To-dos, Events and Requests read every team's rows,
  * so they are left out until they are scoped per team.
  */
 const DATA_TEAM_ROWS: Record<string, Capability> = {
-	chat: 'chat.read',
-	people: 'team.directory',
 	galleries: 'galleries.read',
 	gear: 'gear.read',
 	shoots: 'shoots.read',
@@ -338,12 +307,7 @@ const DATA_TEAM_ROWS: Record<string, Capability> = {
 	brand: 'brand.read'
 };
 
-function dataTeamRows(
-	team: string,
-	roles: readonly AnyRole[],
-	flags: TeamFlags,
-	counts: TeamCounts
-): TeamRow[] {
+function dataTeamRows(team: string, roles: readonly AnyRole[], counts: TeamCounts): TeamRow[] {
 	const caps = dataTeamCaps(team, roles);
 	const rows: { rank: number; row: TeamRow }[] = [];
 	const seen = new Set<string>();
@@ -351,7 +315,7 @@ function dataTeamRows(
 		const spec = SPECS[i.href];
 		const need = spec && DATA_TEAM_ROWS[spec.id];
 		if (!spec || !need || seen.has(spec.id)) continue;
-		if (!caps.has(need) || !can(roles, need) || (i.chat && !flags.chatOn)) continue;
+		if (!caps.has(need) || !can(roles, need)) continue;
 		seen.add(spec.id);
 		const s = spec.say(counts);
 		rows.push({
@@ -362,8 +326,7 @@ function dataTeamRows(
 				href: spec.to ?? i.href,
 				group: spec.group,
 				value: s.value,
-				alert: s.alert,
-				...(spec.id === 'chat' ? { badge: 'chat' as const } : {})
+				alert: s.alert
 			}
 		});
 	}
@@ -380,7 +343,7 @@ export function teamRows(
 	flags: TeamFlags,
 	counts: TeamCounts = NO_COUNTS
 ): TeamRow[] {
-	if (team !== 'guest' && !isWorkspaceTeam(team)) return dataTeamRows(team, roles, flags, counts);
+	if (team !== 'guest' && !isWorkspaceTeam(team)) return dataTeamRows(team, roles, counts);
 	const seen = new Set<string>();
 	const rows: { rank: number; row: TeamRow }[] = [];
 	// Events is in the AV Team and Creative menus' Schedule area (shelved since 2026-12-06); it is
@@ -402,8 +365,7 @@ export function teamRows(
 				href: spec.to ?? i.href,
 				group: spec.group,
 				value: s.value,
-				alert: s.alert,
-				...(spec.id === 'chat' ? { badge: 'chat' as const } : {})
+				alert: s.alert
 			}
 		});
 	}
@@ -435,7 +397,7 @@ export function leadRows(
 	const rows: LeadRow[] = [];
 	for (const g of groups) {
 		if (g.key === 'today') {
-			// Needs you is a place of its own now (main-nav.ts); what else the old Today strip held
+			// Needs you is a row of `hub` (it is every team's queue at once); what else the old Today strip held
 			// (Requests, Prep, Team news, Emails, the Sunday record) is a row each, here.
 			for (const t of g.tabs) {
 				if (QUEUE_TABS.includes(t.href)) continue;
@@ -464,16 +426,6 @@ export function leadRows(
 		}
 		rows.push({ id: g.key, label: g.label, href: g.href, value: '', alert: false });
 	}
-	// Every leader page, whichever destination holds it: the way to the rest (no row is ever the
-	// only door to a page without this index behind it).
-	if (can(roles, 'admin.enter'))
-		rows.push({
-			id: 'all',
-			label: 'All leader pages',
-			href: '/admin/all',
-			value: '',
-			alert: false
-		});
 	return rows;
 }
 
@@ -496,7 +448,6 @@ function dataLeadRows(team: string, flags: TeamFlags): LeadRow[] {
 			alert: false
 		});
 	}
-	rows.push({ id: 'all', label: 'All leader pages', href: '/admin/all', value: '', alert: false });
 	return rows;
 }
 
@@ -507,47 +458,41 @@ export function teamTabs(roles: readonly AnyRole[]): PageTeam[] {
 	return [...tabs, ...dataTeamsOf(roles)];
 }
 
+/** The leader pages that belong to no one team. Each is left out unless the person may open it. */
+function hubRows(roles: readonly AnyRole[], flags: TeamFlags): LeadRow[] {
+	if (!can(roles, 'admin.enter')) return [];
+	const row = (id: string, label: string, href: string | null): LeadRow[] =>
+		href ? [{ id, label, href, value: '', alert: false }] : [];
+	const adminFlags = { chat: flags.chatOn };
+	return [
+		...row('needs', 'Needs you', needsHref(roles, adminFlags)),
+		...row('all', 'All leader pages', '/admin/all'),
+		...row('hub', HUB_SETTINGS, hubSettingsHref(roles, adminFlags))
+	];
+}
+
 /** Everything the page draws, for every tab at once (the tab is chosen in the page). */
-export function buildTeamPage(input: {
+export function buildToolsPage(input: {
 	roles: readonly AnyRole[];
 	flags: TeamFlags;
 	counts: TeamCounts;
-	news: NewsLine[];
-	/** The newest chat line this person may read (server/chat-line.ts), for the Chat row. */
-	chatLine?: string | null;
-}): TeamPage {
-	const { roles, flags, counts, news } = input;
+}): ToolsPage {
+	const { roles, flags, counts } = input;
 	const teams = teamTabs(roles);
 	const list: PageTeam[] = teams.length ? teams : ['guest'];
-	const views = list.map((team): TeamView => {
-		// A team made in the hub shows news only while its features carry it (`news.read`): the
-		// posts for everyone and its own (`team:<key>`).
-		const hasNews =
-			can(roles, 'news.read') &&
-			(team === 'guest' || isWorkspaceTeam(team) || dataTeamCaps(team, roles).has('news.read'));
-		const mine = news
-			.filter((n) => {
-				const t = newsTeamOf(n.audience as Parameters<typeof newsTeamOf>[0]);
-				return t === null || team === 'guest' || t === team;
-			})
-			.slice(0, 3)
-			.map((n) => ({
-				...n,
-				href: team === 'worship' ? `/worship-team/news/${n.slug}` : `/my/news/${n.slug}`
-			}));
-		return {
-			team,
-			label: teamLabel(team),
-			rows: teamRows(team, roles, flags, counts).map((r) =>
-				r.id === 'chat' && input.chatLine ? { ...r, line: input.chatLine } : r
-			),
-			lead: leadRows(team, roles, flags, counts),
-			news: hasNews ? mine : [],
-			newsHref: hasNews ? (team === 'worship' ? '/worship-team/news' : '/my/news') : null
-		};
-	});
+	const views = list.map((team): TeamView => ({
+		team,
+		label: teamLabel(team),
+		rows: teamRows(team, roles, flags, counts),
+		lead: leadRows(team, roles, flags, counts)
+	}));
 	return {
 		tabs: teams.length > 1 ? views.map((v) => ({ id: v.team, label: v.label })) : [],
-		views
+		views,
+		hub: hubRows(roles, flags),
+		// Help is a row of the kit, where the booth looks for it.
+		you: footLinks(roles)
+			.filter((f) => f.href !== '/my/help')
+			.map((f) => ({ id: f.href, label: f.label, href: f.href, value: '', alert: false }))
 	};
 }

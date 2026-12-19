@@ -40,7 +40,7 @@
 
 <AdminHeader
 	status="{total} {total === 1 ? 'page' : 'pages'} you can open"
-	back={{ href: '/admin', label: 'Needs you' }}
+	back={{ href: '/my/tools', label: 'Tools and settings' }}
 	hideTabs
 />
 

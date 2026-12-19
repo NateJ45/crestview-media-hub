@@ -181,7 +181,7 @@ export async function chatPeople(
 						fact: d.fact,
 						email: d.email,
 						phone: d.phone,
-						href: `/my/team?who=${encodeURIComponent(d.rota)}`
+						href: `/my/team/people?who=${encodeURIComponent(d.rota)}`
 					}
 				: null
 		});

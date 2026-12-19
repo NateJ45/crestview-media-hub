@@ -5,12 +5,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ORDERS } from '#lib/content/order.js';
 import { runItems } from '#lib/live-run.js';
 import fixture from '../../../fixtures/snapshot.json';
+import type { AnyRole } from '#lib/capabilities.js';
 import type { Snapshot } from '#lib/rota-types.js';
 import { memoryD1 } from './d1-sqlite.testutil.js';
 import { todayIso, upsertSnapshot } from './db.js';
 import { addEnquiry } from './enquiries.js';
 import { endRun, go, startRun } from './live.js';
-import { loadRail, needsCount, railLive, railSunday } from './rail.js';
+import { homeNeeds, loadRail, needsCount, railLive, railSunday } from './rail.js';
 import { setPlan } from './newcomer.js';
 import { clearShortCache } from './short-cache.js';
 
@@ -44,6 +45,29 @@ describe('railLive', () => {
 		expect(await railLive(db, now)).toEqual({ service: 'Traditional', item: 2, count });
 		await endRun(db, 'Sam', started.run.id, now);
 		expect(await railLive(db, now)).toBeNull();
+	});
+});
+
+describe('homeNeeds', () => {
+	const who = (...roles: AnyRole[]) => ({ key: 'Pat', roles });
+
+	it('is null for someone who leads nothing, so Home draws no list', async () => {
+		expect(await homeNeeds({}, db, who('volunteer', 'av:member'), today)).toBeNull();
+	});
+
+	it("is the same queue as the leaders' page, cut to a few, with the way to all of it", async () => {
+		const roles: AnyRole[] = ['volunteer', 'coordinator'];
+		const needs = await homeNeeds({}, db, who(...roles), today);
+		expect(needs?.all).toBe('/admin');
+		const list = await needs!.list;
+		expect(list.failed).toBeUndefined();
+		expect(list.total).toBe(await needsCount({}, db, roles, today, 'av', 'Pat'));
+		expect(list.rows.length).toBe(Math.min(list.total, 5));
+	});
+
+	it("sends a Creative leader to the Creative team's queue", async () => {
+		const needs = await homeNeeds({}, db, who('volunteer', 'creative:lead'), today);
+		expect(needs?.all).toBe('/admin/creative');
 	});
 });
 

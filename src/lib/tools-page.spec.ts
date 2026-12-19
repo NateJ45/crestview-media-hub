@@ -1,14 +1,12 @@
-// The Team page's rows follow capabilities (src/lib/team-page.ts): a row a person may not open is
+// The rows of Tools and settings follow capabilities (src/lib/tools-page.ts): a row a person may not open is
 // not in the page data, a leader's section is only for the team they lead, and the counts say what
 // they should. Placeholder people only.
 import { describe, expect, it } from 'vitest';
 import type { AnyRole } from '#lib/capabilities.js';
-import { buildTeamPage, NO_COUNTS, teamRows, teamTabs, type TeamCounts } from './team-page.js';
+import { buildToolsPage, NO_COUNTS, teamRows, teamTabs, type TeamCounts } from './tools-page.js';
 
 const flags = { chatOn: true, youthOn: false, bandOn: true };
 const counts: TeamCounts = {
-	newsUnread: 2,
-	people: 12,
 	faults: 3,
 	todos: 4,
 	shoots: 1,
@@ -17,37 +15,11 @@ const counts: TeamCounts = {
 	requests: 2,
 	socialReady: 1
 };
-const news = [
-	{
-		slug: 'a',
-		title: 'Everyone',
-		by: 'Sam',
-		publishedAt: '2026-12-10T10:00:00Z',
-		unread: true,
-		audience: 'all'
-	},
-	{
-		slug: 'b',
-		title: 'Creative only',
-		by: 'Pat',
-		publishedAt: '2026-12-09T10:00:00Z',
-		unread: false,
-		audience: 'creative'
-	},
-	{
-		slug: 'c',
-		title: 'Band only',
-		by: 'Jordan',
-		publishedAt: '2026-12-08T10:00:00Z',
-		unread: false,
-		audience: 'worship'
-	}
-];
-const page = (roles: AnyRole[]) => buildTeamPage({ roles, flags, counts, news });
+const page = (roles: AnyRole[]) => buildToolsPage({ roles, flags, counts });
 const ids = (roles: AnyRole[], team: Parameters<typeof teamRows>[0]) =>
 	teamRows(team, roles, flags, counts).map((r) => r.id);
 
-describe('Team page tabs', () => {
+describe('Tools page tabs', () => {
 	it('a volunteer on one team has no tabs', () => {
 		const p = page(['volunteer', 'av:member']);
 		expect(p.tabs).toEqual([]);
@@ -65,20 +37,21 @@ describe('Team page tabs', () => {
 	});
 });
 
-describe('Team page rows follow capabilities', () => {
-	it('an AV volunteer sees kit and chat first, never Creative places', () => {
+describe('Tools page rows follow capabilities', () => {
+	it('an AV volunteer sees the kit, never Creative places', () => {
 		const rows = ids(['volunteer', 'av:member'], 'av');
-		expect(rows[0]).toBe('chat');
 		expect(rows).toContain('gear');
-		expect(rows).toContain('people');
 		expect(rows).not.toContain('shoots');
 		expect(rows).not.toContain('social');
 		expect(rows).not.toContain('brand');
 	});
 
-	it('chat is left out while chat is off', () => {
-		const rows = teamRows('av', ['volunteer', 'av:member'], { ...flags, chatOn: false }, counts);
-		expect(rows.map((r) => r.id)).not.toContain('chat');
+	it('chat, news and people are not rows: they are Chat and Services now', () => {
+		for (const team of ['av', 'creative', 'worship'] as const) {
+			const hrefs = teamRows(team, ['volunteer', 'admin'], flags, counts).map((r) => r.href);
+			for (const gone of ['/my/chat', '/my/news', '/worship-team/news', '/my/team/people'])
+				expect(hrefs, team).not.toContain(gone);
+		}
 	});
 
 	it('a two-team person gets each team its own rows', () => {
@@ -100,26 +73,17 @@ describe('Team page rows follow capabilities', () => {
 		const seen = rows.map((r) => order.indexOf(r.group));
 		expect(seen).toEqual([...seen].sort((a, b) => a - b));
 	});
-
-	it('People opens the directory at its new address', () => {
-		const row = teamRows('av', ['volunteer', 'av:member'], flags, counts).find(
-			(r) => r.id === 'people'
-		);
-		expect(row?.href).toBe('/my/team/people');
-	});
 });
 
-describe('Team page counts', () => {
+describe('Tools page counts', () => {
 	const rows = (roles: AnyRole[], team: Parameters<typeof teamRows>[0] = 'av') =>
 		Object.fromEntries(teamRows(team, roles, flags, counts).map((r) => [r.id, r]));
 
 	it('says what is open, in words', () => {
 		const r = rows(['volunteer', 'admin']);
-		expect(r.news).toBeUndefined(); // News is its own block, never a second row
 		expect(r.requests.value).toBe('2 open');
 		expect(r.gear.value).toBe('3 open faults');
 		expect(r.todos.value).toBe('4 open');
-		expect(r.people.value).toBe('12 on the rota');
 		expect(r.gear.alert).toBe(true);
 	});
 
@@ -183,19 +147,17 @@ describe('Leading this team', () => {
 	});
 });
 
-describe('Team news column', () => {
-	it('shows everyone posts and the team posts, not another team', () => {
-		const p = page(['volunteer', 'av:member', 'creative:member']);
-		const av = p.views.find((v) => v.team === 'av')!;
-		const creative = p.views.find((v) => v.team === 'creative')!;
-		expect(av.news.map((n) => n.slug)).toEqual(['a']);
-		expect(creative.news.map((n) => n.slug)).toEqual(['a', 'b']);
+describe('the pages that belong to no one team', () => {
+	it('a leader has the full queue, every leader page and Hub settings; a volunteer has none', () => {
+		expect(
+			page(['volunteer', 'admin'])
+				.hub.map((r) => r.href)
+				.slice(0, 2)
+		).toEqual(['/admin', '/admin/all']);
+		expect(page(['volunteer', 'av:member']).hub).toEqual([]);
 	});
 
-	it('the band tab points at the band news page', () => {
-		const p = page(['volunteer', 'worship:member']);
-		const band = p.views.find((v) => v.team === 'worship')!;
-		expect(band.newsHref).toBe('/worship-team/news');
-		expect(band.news[0].href).toBe('/worship-team/news/a');
+	it('everyone has their own details and settings there', () => {
+		expect(page(['volunteer', 'av:member']).you.map((r) => r.href)).toContain('/my/details');
 	});
 });

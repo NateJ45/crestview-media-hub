@@ -1,45 +1,26 @@
 <script lang="ts">
-	// The phone bar of the signed-in areas (calmer hub step 6, docs/DESIGN.md "Main places"): the
-	// SAME places as the sidebar (src/lib/main-nav.ts), nothing else: Home, Schedule, Team, Learn,
-	// and Needs you with its count for a leader. There is no "More" sheet: help, my details,
-	// settings, the studio credit, appearance and sign out are in the person menu (AccountMenu), and
-	// search, chat and alerts are corner icons (TopRail). The public pages have the Dock instead.
+	// The phone bar of the signed-in areas (docs/DESIGN.md "Main places"): the SAME places as the
+	// sidebar (src/lib/main-nav.ts), nothing else: Home, Services, Academy, and Chat with its unread
+	// number. There is no "More" sheet: "Tools and settings" is a corner icon (TopRail) beside search
+	// and alerts, and the person's own menu holds help, details, settings and sign out. The public
+	// pages have the Dock instead.
 	// It measures itself into `--tabbar-h` (without the safe area), which every fixed thing at the
 	// bottom of a phone stands on (`--above-bar`, app.css).
 	import { navigating, page } from '$app/state';
-	import type { AdminFlags } from '#lib/admin-nav.js';
 	import { mainPlaces, placeOn } from '#lib/main-nav.js';
 	import Icon from './Icon.svelte';
 	import { navTour } from '#lib/tours/nav-keys.js';
 	import { preloadData, shownPath } from '#lib/nav-pending.js';
 	import { frameValue } from '#lib/frame-stream.svelte.js';
-
-	let {
-		counts
-	}: {
-		/** Quiet count on Needs you. Left out, it is read from layout data `navCounts`. */
-		counts?: { today?: number };
-	} = $props();
+	import { badgeCount } from '#lib/top-rail.js';
 
 	const roles = $derived(page.data.myRoles);
-	const flags = $derived((page.data as { adminFlags?: AdminFlags }).adminFlags);
 	// The pressed item is current at once, while its page is still on its way (nav-pending.ts).
 	const path = $derived(
 		shownPath(page.url.pathname, navigating.to?.url.pathname).replace(/\/+$/, '') || '/'
 	);
-	const places = $derived(mainPlaces(roles, flags));
-	// Things waiting on a leader: a quiet number on Needs you, never red.
-	const today = $derived(
-		Math.max(
-			0,
-			Number(
-				counts?.today ??
-					frameValue<{ today?: number }>(page.data, 'navCounts')?.today ??
-					frameValue<{ needs?: number | null }>(page.data, 'rail')?.needs ??
-					0
-			)
-		)
-	);
+	const places = $derived(mainPlaces(roles, page.data.chatOn === true));
+	const unread = $derived(Number(frameValue<number>(page.data, 'chatUnread') ?? 0));
 
 	// The bar's real height, without the safe area under it: 0 when it is not drawn (from 1024px).
 	let nav = $state<HTMLElement>();
@@ -67,6 +48,7 @@
 	<div class="inner">
 		{#each places as p (p.id)}
 			{@const on = placeOn(roles, p, path)}
+			{@const n = p.href === '/my/chat' ? unread : 0}
 			<a
 				href={p.href}
 				class="tap item"
@@ -77,14 +59,12 @@
 			>
 				<span class="icon">
 					<Icon name={p.icon} />
-					{#if p.id === 'needs' && today > 0}
-						<span class="num" aria-hidden="true">{today > 99 ? '99+' : today}</span>
+					{#if n > 0}
+						<span class="num" aria-hidden="true">{badgeCount(n)}</span>
 					{/if}
 				</span>
 				<span class="lbl">
-					{p.label}{#if p.id === 'needs' && today > 0}<span class="visually-hidden">
-							, {today} waiting
-						</span>{/if}
+					{p.label}{#if n > 0}<span class="visually-hidden">, {n} unread</span>{/if}
 				</span>
 			</a>
 		{/each}
@@ -92,7 +72,7 @@
 </nav>
 
 <style>
-	/* Things waiting on a leader, on the Needs you place: a quiet number, never red. */
+	/* Unread messages, on the Chat place: a quiet number, never red. */
 	.num {
 		position: absolute;
 		top: 0;
@@ -120,7 +100,7 @@
 		   ancestor stops backdrop-filter from seeing the page). */
 		view-transition-name: tabbar;
 	}
-	/* One row whatever the count: four places, or five with a leader's Needs you (main-nav.ts). */
+	/* One row whatever the count: two to four places (main-nav.ts). */
 	.inner {
 		display: grid;
 		grid-auto-flow: column;
@@ -150,7 +130,7 @@
 		overflow-wrap: anywhere;
 		text-wrap: balance;
 	}
-	/* Five places on the narrowest phone (320): the side padding goes so "Needs you" keeps one line. */
+	/* The narrowest phone (320): the side padding goes so a label keeps one line at Large text. */
 	@media (max-width: 479.98px) {
 		.bar {
 			padding-inline: 0;

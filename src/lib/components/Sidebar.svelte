@@ -1,21 +1,21 @@
 <script lang="ts">
 	import { contextMenu, linkMenu } from '#lib/components/ui/context-menu.svelte.js';
-	// Wide-screen navigation of the signed-in areas (calmer hub step 6, docs/DESIGN.md "Main
-	// places"): the brand, the person's places (Home, Schedule, Team, Learn, and Needs you for a
-	// leader: src/lib/main-nav.ts, the same list the phone bar draws) and the pinned foot (help,
-	// my details, settings, one progress card, the studio credit). No workspace switcher and no
-	// folded groups: which team a page is about is the Team page's tab. Search, chat, alerts and the
-	// person's menu live in the top rail (TopRail).
+	// Wide-screen navigation of the signed-in areas (docs/DESIGN.md "Main places"): the team's logo,
+	// the person's places (Home, Services, Academy, Chat with its unread number:
+	// src/lib/main-nav.ts, the same list the phone bar draws) and the pinned foot (one progress card,
+	// "Tools and settings", the studio credit). No workspace switcher and no folded groups: which
+	// team a page is about is the tab on Tools and settings. Search, alerts and the person's menu
+	// live in the top rail (TopRail).
 	import { navigating, page } from '$app/state';
 	import Icon from './Icon.svelte';
 	import Logo from './site/Logo.svelte';
 	import { navTour } from '#lib/tours/nav-keys.js';
-	import { footLinks, mainPlaces, placeOn } from '#lib/main-nav.js';
-	import type { AdminFlags } from '#lib/admin-nav.js';
+	import { hasTools, mainPlaces, placeOf, TOOLS } from '#lib/main-nav.js';
 	import { hubHome } from '#lib/hub-home.js';
-	import { sem, semKeyForPath } from '#lib/semantics.js';
+	import { sem } from '#lib/semantics.js';
 	import { sideCardHidden, type SideCard } from '#lib/side-card.js';
 	import { frameValue } from '#lib/frame-stream.svelte.js';
+	import { badgeCount } from '#lib/top-rail.js';
 	import StudioCredit from './StudioCredit.svelte';
 	import { slideMark } from '#lib/motion.js';
 	import { preloadData, shownPath } from '#lib/nav-pending.js';
@@ -23,25 +23,16 @@
 	// The pressed item is current at once, while its page is still on its way (nav-pending.ts).
 	const path = $derived(shownPath(page.url.pathname, navigating.to?.url.pathname));
 	const roles = $derived(page.data.myRoles);
-	const flags = $derived((page.data as { adminFlags?: AdminFlags }).adminFlags);
-	const places = $derived(mainPlaces(roles, flags));
-	const foot = $derived(footLinks(roles));
-	// Things waiting on a leader (the rail's Needs you count): a quiet number on Needs you.
-	const needsCount = $derived.by(() =>
-		Number(
-			frameValue<{ today?: number }>(page.data, 'navCounts')?.today ??
-				frameValue<{ needs?: number | null }>(page.data, 'rail')?.needs ??
-				0
-		)
-	);
+	const places = $derived(mainPlaces(roles, page.data.chatOn === true));
+	const lit = $derived(placeOf(roles, path));
+	// Chat's unread number: the one number the menu shows.
+	const unread = $derived(Number(frameValue<number>(page.data, 'chatUnread') ?? 0));
 	// The one card (team layout data `sideCard`), away from the page that already shows it.
 	const card = $derived.by(() => {
 		// Streamed: no card until it arrives (the foot keeps its place; DESIGN.md "Sidebar card").
 		const c = frameValue<SideCard | null>(page.data, 'sideCard') ?? null;
 		return c && !sideCardHidden(c, path) ? c : null;
 	});
-	const footOn = (href: string) => path === href.split('?')[0];
-	const entryFor = (href: string) => sem(semKeyForPath(href) ?? 'fallback');
 </script>
 
 <aside
@@ -62,7 +53,7 @@
 	<nav data-sveltekit-preload-code="viewport" aria-label="Places" class="groups">
 		<ul>
 			{#each places as p (p.id)}
-				{@const on = placeOn(roles, p, path)}
+				{@const on = p.id === lit}
 				<li>
 					<a
 						href={p.href}
@@ -75,8 +66,8 @@
 					>
 						{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span class="ni">
 							<Icon name={p.icon} size={18} />
-						</span>{p.label}{#if p.id === 'needs' && needsCount > 0}<span class="count">
-								{needsCount}<span class="visually-hidden"> waiting</span>
+						</span>{p.label}{#if p.href === '/my/chat' && unread > 0}<span class="count">
+								{badgeCount(unread)}<span class="visually-hidden"> unread</span>
 							</span>{/if}
 					</a>
 				</li>
@@ -103,28 +94,21 @@
 				</span>
 			</a>
 		{/if}
-		{#if foot.length}
-			<nav aria-label="Help and settings" data-sveltekit-preload-code="viewport">
-				<ul>
-					{#each foot as item (item.href)}
-						{@const on = footOn(item.href)}
-						{@const e = entryFor(item.href)}
-						<li>
-							<a
-								href={item.href}
-								class="link press"
-								class:on
-								aria-current={on ? 'page' : undefined}
-								data-tour={navTour(item.href)}
-								use:contextMenu={() => linkMenu(item.label, item.href)}
-							>
-								{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span class="ni">
-									<Icon name={e.icon} size={18} />
-								</span>{item.label}
-							</a>
-						</li>
-					{/each}
-				</ul>
+		{#if hasTools(roles)}
+			{@const on = lit === 'tools'}
+			<nav aria-label="Tools" data-sveltekit-preload-code="viewport">
+				<a
+					href={TOOLS.href}
+					class="link press"
+					class:on
+					aria-current={on ? 'page' : undefined}
+					data-tour={navTour(TOOLS.href)}
+					use:contextMenu={() => linkMenu(TOOLS.label, TOOLS.href)}
+				>
+					{#if on}<span class="mark" aria-hidden="true"></span>{/if}<span class="ni">
+						<Icon name={sem('tools').icon} size={18} />
+					</span>{TOOLS.label}
+				</a>
 			</nav>
 		{/if}
 		<div class="made"><StudioCredit tone="side" /></div>
@@ -210,7 +194,7 @@
 	.link.on .ni {
 		color: var(--side-mark);
 	}
-	/* Needs you: a number in a pill at the row's end (never colour alone). */
+	/* Chat's unread: a number in a pill at the row's end (never colour alone). */
 	.count {
 		margin-left: auto;
 		min-width: 24px;
@@ -241,7 +225,7 @@
 	.link:focus-visible {
 		outline-offset: -3px;
 	}
-	/* The pinned foot: the person's own utilities and one card, under a hairline, never
+	/* The pinned foot: Tools and settings and one card, under a hairline, never
 	   scrolling away. */
 	.foot {
 		flex: none;
@@ -324,7 +308,7 @@
 	.made {
 		padding: 0 var(--s-3);
 	}
-	/* Short windows: the card and the credit step aside so the places and the utilities stay. */
+	/* Short windows: the card and the credit step aside so the places and Tools stay. */
 	@media (max-height: 760px) {
 		.card,
 		.made {

@@ -346,7 +346,7 @@
 	menu={[
 		{ label: 'Copy join link', icon: 'link', onselect: copyJoinLink },
 		...(may(page.data.myRoles, 'team.directory')
-			? [{ label: 'Team directory', icon: 'team' as const, href: '/my/team/people' }]
+			? [{ label: 'What the team sees', icon: 'team' as const, href: '/my/team/people' }]
 			: [])
 	]}
 />

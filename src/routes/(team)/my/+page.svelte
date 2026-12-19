@@ -2,7 +2,8 @@
 	// Home (calmer hub step 2, docs/CALMER-HUB-TAKE.md): one calm page for a person across all their
 	// teams, in this order: Needs your answer (a card per date, whichever team asked), Coming up (the
 	// dates they are on), Open to take (only when trained for some), then one quiet row each for away
-	// dates and for anything new. The next date they are on is lifted out as a lead card ("Next on").
+	// dates and for anything new. The next date they are on is lifted out as a lead card on the branded
+	// band ("You are next on"), and a leader has "Needs you" under it (HomeNeeds, streamed).
 	// From 1024px two tracks, the page and a month with their dates; from 1280px the page splits into
 	// equal columns (answers; the lead card, then coming up and open places); from 1600px two months.
 	// Under the dates, up to four quiet cards (learning, team news, this week, links), only with
@@ -14,6 +15,7 @@
 	import AnswerCards from '#lib/components/home/AnswerCards.svelte';
 	import ComingUp from '#lib/components/home/ComingUp.svelte';
 	import HomeLayout from '#lib/components/home/HomeLayout.svelte';
+	import HomeNeeds from '#lib/components/home/HomeNeeds.svelte';
 	import MonthCalendar from '#lib/components/home/MonthCalendar.svelte';
 	import NextDate from '#lib/components/home/NextDate.svelte';
 	import QuietCards from '#lib/components/home/QuietCards.svelte';
@@ -92,7 +94,7 @@
 		? 'Nothing is on for you yet. When the leaders put you on the rota, it shows here.'
 		: ''}
 	{hasMid}
-	hasLead={!!leadRow}
+	hasLead={!!leadRow || !!data.needs}
 	many={cards.length >= 3}
 	quiet={[
 		...(data.awayItems.length ? [{ title: 'Away', meta: awayWords, href: away }] : []),
@@ -112,6 +114,7 @@
 	{/snippet}
 	{#snippet lead()}
 		{#if leadRow}<NextDate row={leadRow} oncant={oncantLead} />{/if}
+		{#if data.needs}<HomeNeeds needs={data.needs} />{/if}
 	{/snippet}
 	{#snippet mid()}
 		{#if rest.length}

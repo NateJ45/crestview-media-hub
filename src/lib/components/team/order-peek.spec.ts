@@ -59,11 +59,11 @@ describe('order sheet job picker', () => {
 
 	it('names them in the card and links each to their profile, never an empty slot', () => {
 		expect(body).toContain('You (Sam)');
-		expect(body).toContain('href="/my/team?who=Pat"');
-		expect(body).toContain('href="/my/team?who=Jordan"');
-		expect(body).toContain('href="/my/team?who=Sam"');
+		expect(body).toContain('href="/my/team/people?who=Pat"');
+		expect(body).toContain('href="/my/team/people?who=Jordan"');
+		expect(body).toContain('href="/my/team/people?who=Sam"');
 		expect(body).toContain('Open');
 		expect(body).not.toContain('>?<');
-		expect(body).not.toContain('href="/my/team?who="');
+		expect(body).not.toContain('href="/my/team/people?who="');
 	});
 });

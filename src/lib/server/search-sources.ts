@@ -380,9 +380,9 @@ const teamSource: SearchSource = {
 			return {
 				kind: 'person' as const,
 				key: `member:${p.rota}`,
-				href: `/my/team?who=${encodeURIComponent(p.rota)}`,
+				href: `/my/team/people?who=${encodeURIComponent(p.rota)}`,
 				title: p.name,
-				where: ['Team directory', ...p.tags, jobs.join(', ')].filter(Boolean).join(', '),
+				where: ['People', ...p.tags, jobs.join(', ')].filter(Boolean).join(', '),
 				text: p.name !== p.rota ? p.rota : '',
 				keywords: [p.rota, ...p.tags, ...p.jobs.map((j) => j.label), 'who is who', 'profile']
 			};

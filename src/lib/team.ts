@@ -77,9 +77,9 @@ export const JOBS: Record<SlotKey, JobInfo> = new Proxy(FIXED_JOBS as Record<str
 
 /** The three areas of the signed-in hub, in sidebar order. */
 export const NAV_SECTIONS = [
-	{ id: 'schedule', label: 'Schedule' },
-	{ id: 'academy', label: 'Learn' },
-	{ id: 'team', label: 'Team' }
+	{ id: 'schedule', label: 'Services' },
+	{ id: 'academy', label: 'Academy' },
+	{ id: 'team', label: 'Tools' }
 ] as const;
 
 export type NavSection = (typeof NAV_SECTIONS)[number]['id'];
@@ -181,7 +181,7 @@ export const teamWorkspace: readonly NavItem[] = [
 	},
 	{
 		href: '/my/schedule/next',
-		label: 'Schedule',
+		label: 'Services',
 		icon: 'team',
 		section: 'schedule',
 		bar: true,
@@ -212,8 +212,8 @@ export const teamWorkspace: readonly NavItem[] = [
 	},
 	// Who everyone is (docs/REFERENCE.md "Profiles and team directory"), capability team.directory.
 	{
-		href: '/my/team',
-		label: 'Team directory',
+		href: '/my/team/people',
+		label: 'People',
 		icon: 'user',
 		section: 'team',
 		group: 'people',
@@ -499,8 +499,8 @@ export const guestWorkspace: readonly NavItem[] = [
 		cap: 'prep.read'
 	},
 	{
-		href: '/my/team',
-		label: 'Team directory',
+		href: '/my/team/people',
+		label: 'People',
 		icon: 'user',
 		section: 'team',
 		group: 'people',
@@ -558,7 +558,7 @@ export const worshipWorkspace: readonly NavItem[] = [
 	// More and takes the bar slot back only for someone who has no Band item (`worshipBar`).
 	{
 		href: '/my/schedule/next',
-		label: 'Schedule',
+		label: 'Services',
 		icon: 'calendar',
 		section: 'schedule',
 		bar: false,
@@ -600,7 +600,7 @@ export const worshipWorkspace: readonly NavItem[] = [
 	},
 	// Who is on the team (2026-12-09): the directory, first name and last initial for off-Roster people.
 	{
-		href: '/my/team',
+		href: '/my/team/people',
 		label: 'Team',
 		icon: 'team',
 		section: 'team',
@@ -830,7 +830,7 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my/events': 'Services and events off the Sunday rota',
 	'/my/for-you': 'Things waiting for you',
 	'/my/learn': 'Courses, your jobs and practice',
-	'/my/team': 'Who is on the team',
+	'/my/team/people': 'Who is on the team',
 	'/my/news': 'What the team needs to know',
 	'/my/chat': 'Rooms for your teams',
 	'/my/faith': 'Today’s reading and the Daily Office',

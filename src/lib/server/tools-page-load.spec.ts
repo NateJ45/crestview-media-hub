@@ -1,5 +1,5 @@
-// The Team page's load over the real migrations: the counts are the right ones, a person only gets
-// the numbers for places they may open, and an old directory link (?who=) is forwarded. Placeholder
+// The load of Tools and settings over the real migrations: the counts are the right ones, a person
+// only gets the numbers for places they may open, and the old Team address is forwarded. Placeholder
 // names only.
 import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
@@ -17,7 +17,8 @@ const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 (globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
 	env
 };
-const route = await import('../../routes/(team)/my/team/+page.server.js');
+const route = await import('../../routes/(team)/my/tools/+page.server.js');
+const old = await import('../../routes/(team)/my/team/+server.js');
 
 const locals = (roles: AnyRole[]): App.Locals => ({
 	user: { id: 'u1', email: 'pat@example.com', name: 'Pat' },
@@ -32,7 +33,7 @@ const load = (roles: AnyRole[], search = ''): Promise<any> =>
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	(route.load as any)({
 		locals: locals(roles),
-		url: new URL(`https://hub.example/my/team${search}`),
+		url: new URL(`https://hub.example/my/tools${search}`),
 		params: {},
 		parent: async () => ({ chatOn: true, youthOn: false, bandOn: true })
 	});
@@ -49,8 +50,8 @@ beforeEach(async () => {
 	await addGear(env.DB, 'cam2', 'Camera 2', 'The side camera');
 });
 
-describe('Team page load', () => {
-	it('counts open faults, open to-dos, coming shoots and people on the rota', async () => {
+describe('Tools page load', () => {
+	it('counts open faults, open to-dos and coming shoots', async () => {
 		const open = await reportFault(env.DB, 'Sam', {
 			gearId: 'cam2',
 			what: 'No picture',
@@ -79,16 +80,9 @@ describe('Team page load', () => {
 		);
 		if (!done.ok) throw new Error('todo refused');
 		await setDone(env.DB, done.todo.id, 'Pat', true, true);
-		const people = (
-			await env.DB.prepare(`SELECT COUNT(*) AS n FROM people WHERE status = 'On rota'`).first<{
-				n: number;
-			}>()
-		)?.n;
-
 		const rows = rowsOf(await load(['volunteer', 'admin']), 'av');
 		expect(rows.gear.value).toBe('1 open fault');
 		expect(rows.todos.value).toBe('1 open');
-		expect(rows.people.value).toBe(`${people} on the rota`);
 
 		await createShoot(
 			env.DB,
@@ -130,10 +124,19 @@ describe('Team page load', () => {
 		expect(JSON.stringify(data)).not.toContain('open fault');
 	});
 
-	it('forwards an old directory link to its new address', async () => {
-		await expect(load(['volunteer', 'av:member'], '?who=Pat')).rejects.toMatchObject({
+	it('the old Team address forwards: a person to People, everything else here', () => {
+		const go = (search: string) => {
+			try {
+				old.GET({ url: new URL(`https://hub.example/my/team${search}`) } as never);
+			} catch (e) {
+				return e as { status: number; location: string };
+			}
+		};
+		expect(go('?who=Pat')).toMatchObject({ status: 307, location: '/my/team/people?who=Pat' });
+		expect(go('')).toMatchObject({ status: 307, location: '/my/tools' });
+		expect(go('?team=creative')).toMatchObject({
 			status: 307,
-			location: '/my/team/people?who=Pat'
+			location: '/my/tools?team=creative'
 		});
 	});
 });

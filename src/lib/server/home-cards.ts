@@ -6,7 +6,6 @@ import { can, type AnyRole } from '#lib/capabilities.js';
 import { homeCards, type HomeCard } from '#lib/home/home-cards.js';
 import { assignedFor } from '#lib/server/learning-assign.js';
 import { nextLearningStep } from '#lib/server/my-dashboard.js';
-import { getHubSettings } from '#lib/server/hub-settings.js';
 import { listTodos } from '#lib/server/todos.js';
 import { todoViews } from '#lib/todos.js';
 
@@ -23,16 +22,13 @@ export interface HomeCardsCtx {
 }
 
 export async function loadHomeCards(db: D1Database, c: HomeCardsCtx): Promise<HomeCard[]> {
-	const [step, assigned, todos, settings, news] = await Promise.all([
+	const [step, assigned, todos, news] = await Promise.all([
 		nextLearningStep(db, c.rota).catch(() => null),
 		assignedFor(db, c.key, c.today).catch(() => []),
 		can(c.roles, 'todos.read') ? listTodos(db).catch(() => []) : Promise.resolve([]),
-		getHubSettings(db).catch(() => null),
 		c.news
 	]);
 	const links: { label: string; href: string }[] = [];
-	if (can(c.roles, 'chat.read') && settings?.teamChat)
-		links.push({ label: 'Chat', href: '/my/chat' });
 	if (can(c.roles, 'guides.read')) links.push({ label: 'Guides', href: '/wiki' });
 	if (can(c.roles, 'gear.read')) links.push({ label: 'Gear and kit', href: '/my/gear' });
 	if (can(c.roles, 'gear.read') || can(c.roles, 'shoots.read'))

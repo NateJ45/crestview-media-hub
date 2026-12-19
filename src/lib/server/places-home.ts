@@ -6,6 +6,7 @@
 import { todayIso } from './db.js';
 import { currentTeamDay } from './team-sundays.js';
 import { myTeamCards } from './team-part.js';
+import { homeNeeds } from './rail.js';
 import { personKey } from './person-key.js';
 import { rosterName } from './own-place.js';
 import { helloFor } from '#lib/home/greeting.js';
@@ -23,9 +24,10 @@ const WORK: Record<string, string> = {
 export async function placesHome(db: D1Database, locals: App.Locals, now = new Date()) {
 	const today = todayIso(now);
 	const rota = await rosterName(db, personKey(locals));
-	const [cards, from] = await Promise.all([
+	const [cards, from, needs] = await Promise.all([
 		can(locals.roles, 'service.read') ? myTeamCards(db, rota, today, now) : [],
-		currentTeamDay(db, today, now)
+		currentTeamDay(db, today, now),
+		homeNeeds(locals, db, { key: personKey(locals), roles: locals.roles }, today)
 	]);
 	const work = workLanding(locals.roles).split('?')[0];
 	const shown = rota || locals.rota || '';
@@ -46,6 +48,7 @@ export async function placesHome(db: D1Database, locals: App.Locals, now = new D
 		coordinators: '',
 		away: [],
 		awayItems: [],
+		needs,
 		more: [],
 		fresh: WORK[work] ? { href: work, title: WORK[work], meta: 'Your other page' } : null
 	};

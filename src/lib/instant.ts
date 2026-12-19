@@ -51,7 +51,7 @@ export function isInstantMemory(path: string): boolean {
 		[
 			'/my/news',
 			'/my/schedule',
-			'/my/team',
+			'/my/tools',
 			'/my/team/people',
 			'/my/gear',
 			// Read-only since they were built: the series cards, the brand kit (its editor is under
@@ -79,7 +79,7 @@ export function isInstantMemory(path: string): boolean {
  */
 export const WARM_PATHS: readonly string[] = [
 	'/my/schedule',
-	'/my/team',
+	'/my/tools',
 	'/my/gear',
 	'/my/series',
 	'/my/brand',

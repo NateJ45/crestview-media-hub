@@ -4,10 +4,14 @@
 // "Needs you" is the overview's own queue (`queueInputFrom`). docs/DESIGN.md "Top rail".
 import { liveArrival } from './arrivals.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
-import { adminQueue, forDesk, queueInputFrom } from '#lib/admin-queue.js';
+import { adminQueue, forDesk, queueInputFrom, type QueueTeam } from '#lib/admin-queue.js';
 import { mergeDesks } from '#lib/team-queue.js';
 import { deskItems, ledTeams } from './all-needs.js';
 import { creativeDesk, enquiriesFor, eventDesk } from './creative-desk.js';
+import { leadDeskLanding } from '#lib/admin-nav.js';
+import { fmtDay } from '#lib/admin-format.js';
+import { homeNeedRows, type HomeNeedsData } from '#lib/home/home-needs.js';
+import { streamedLater } from './stream.js';
 import { leadDeskFor } from './nav-lead.js';
 import type { LeaderTeam } from '#lib/capabilities.js';
 import { loadOrderAlerts } from './worship-watch.js';
@@ -243,12 +247,62 @@ export async function allNeedsCount(
 	return unsnoozed(db, list, person, today);
 }
 
+/**
+ * Home's "Needs you" for a leader (docs/REFERENCE.md "Home"): the first rows of every desk they lead,
+ * minus the ones they put off, and the address of the full queue. Null for anyone who leads no team.
+ * The rows stream: Home never waits on them, and a failed read says so in the list.
+ */
+export async function homeNeeds(
+	owner: object,
+	db: D1Database,
+	who: { key: string; roles: readonly AnyRole[] },
+	today: string
+): Promise<{ all: string; list: Promise<HomeNeedsData> } | null> {
+	const { roles } = who;
+	const teams = await ledTeams(db, roles).catch((): QueueTeam[] => []);
+	if (!teams.length) return null;
+	const desk = teams.find((t): t is LeaderTeam => t !== 'worship');
+	const all = desk ? leadDeskLanding(desk) : '/worship-team';
+	const list = streamedLater<HomeNeedsData>(
+		async () => {
+			// The same rows for everyone with the same roles, held a few seconds; a person's own
+			// "Remind me later" is taken off after (the same split as the counts above).
+			const rows = await shortCached(
+				db,
+				`needs:home:${teams.join('+')}:${today}:${[...roles].sort().join(',')}`,
+				async () => {
+					const viewer = { key: 'needs-count', rota: null, roles };
+					const av = () => needsItems(owner, db, roles, today, fmtDay);
+					return mergeDesks(
+						teams[0],
+						await Promise.all(
+							teams.map(async (t) => ({
+								team: t,
+								items: await deskItems(db, roles, viewer, today, t, av)
+							}))
+						)
+					);
+				}
+			);
+			const snoozes = rows.length ? await activeSnoozes(db, who.key, today) : {};
+			return homeNeedRows(
+				rows.filter((r) => !hiddenNow(r, snoozes[r.id], today)),
+				all
+			);
+		},
+		{ rows: [], total: 0, failed: true }
+	);
+	return { all, list };
+}
+
 /** The AV desk's "Needs you" rows. Also the leaders' summary email's counts (later-mail.ts). */
 export async function needsItems(
 	owner: object,
 	db: D1Database,
 	roles: readonly AnyRole[],
-	today: string
+	today: string,
+	/** How a row says its day: the count and the email keep the iso date, Home says it in words. */
+	day: (iso: string) => string = (iso) => iso
 ) {
 	// Serving milestones next Sunday (thanks.give) and training dates to renew
 	// (safeguarding.manage): first names and counts only. Kept out of the list below so it merges alone.
@@ -364,7 +418,7 @@ export async function needsItems(
 						job: enquiryJobLine(e),
 						when: e.createdAt
 					})),
-					day: (iso) => iso,
+					day,
 					sync: 'ok'
 				}
 			)

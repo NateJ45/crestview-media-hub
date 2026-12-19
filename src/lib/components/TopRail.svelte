@@ -1,12 +1,12 @@
 <script lang="ts">
 	// The top rail of the signed-in areas: the corner icons, never a second menu (the sidebar and
-	// the phone bar own the destinations). It is silent (DESIGN.md "Top rail"): search, chat with
-	// its unread number, the "For you" bell with a dot, the person's menu; a status only when
-	// something is wrong (the screen is offline) or a service is live. On a phone it is not a
-	// header bar: a row on the page's own surface, the team's name at its start. From 1024px the
-	// search field sits at the start and the icons at the end. The row is sticky at every width;
-	// as the page title scrolls under it, the title takes the name's place (or the middle).
-	// docs/DESIGN.md "Top rail" and "Title tucks into the rail".
+	// the phone bar own the destinations). It is silent (DESIGN.md "Top rail"): search, the "For
+	// you" bell with a dot, the person's menu; a status only when something is wrong (the screen is
+	// offline) or a service is live. On a phone it is not a header bar: a row on the page's own
+	// surface with the team's logo at its start and "Tools and settings" among the icons (from
+	// 1024px the sidebar holds both). From 1024px the search field sits at the start and the icons at
+	// the end. The row is sticky at every width; as the page title scrolls under it, the title takes
+	// the logo's place (or the middle). docs/DESIGN.md "Top rail" and "Title tucks into the rail".
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
 	import AccountMenu from './AccountMenu.svelte';
@@ -17,9 +17,12 @@
 	import { openSearch } from './wiki/search-state.svelte.js';
 	import { hubHome } from '#lib/hub-home.js';
 	import { railTitle } from '#lib/page-title.svelte.js';
-	import { badgeCount, railPlan, railWorkspace, type RailData } from '#lib/top-rail.js';
-	import { can } from '#lib/capabilities.js';
-	import { frameValue, railNow } from '#lib/frame-stream.svelte.js';
+	import { railPlan, railWorkspace, type RailData } from '#lib/top-rail.js';
+	import { hasTools, placeOf, TOOLS } from '#lib/main-nav.js';
+	import { navTour } from '#lib/tours/nav-keys.js';
+	import { sem } from '#lib/semantics.js';
+	import Logo from './site/Logo.svelte';
+	import { railNow } from '#lib/frame-stream.svelte.js';
 
 	let { who }: { who: { rota: string; role: string } } = $props();
 
@@ -44,13 +47,6 @@
 			: null
 	);
 	const onForYou = $derived(path.startsWith('/my/for-you'));
-
-	// Chat keeps a place on every screen: its icon here, with the unread number.
-	const chatOn = $derived(
-		(page.data as { chatOn?: boolean }).chatOn === true && can(roles, 'chat.read')
-	);
-	const chatUnread = $derived(Number(frameValue<number>(page.data, 'chatUnread') ?? 0));
-	const chatLabel = $derived(chatUnread > 0 ? `Chat, ${chatUnread} unread` : 'Chat');
 </script>
 
 <header class="toprail" data-workspace={workspace} data-tour-inset="top">
@@ -67,7 +63,7 @@
 		<span class="kbd" aria-hidden="true">Ctrl K</span>
 	</button>
 
-	<!-- The name on a phone, and the page title once the page header has scrolled under the row
+	<!-- The logo on a phone, and the page title once the page header has scrolled under the row
 	     (scroll-driven, app.css and below; DESIGN.md "Title tucks into the rail"). The title is a
 	     copy for the eye: the h1 is the title. -->
 	<span class="gap" class:titled={!!railTitle.text}>
@@ -77,7 +73,7 @@
 			aria-label="Crestview Media & Worship, hub home"
 			data-launch-target
 		>
-			<span class="long">Crestview Media &amp; Worship</span><span class="brief">Crestview</span>
+			<Logo height={32} />
 		</a>
 		{#if railTitle.text}<span class="rail-title" aria-hidden="true">{railTitle.text}</span>{/if}
 	</span>
@@ -97,20 +93,6 @@
 		<IconButton icon="search" label="Search" data-search-opener onclick={() => openSearch()} />
 	</span>
 
-	{#if chatOn}
-		<span class="rb chat">
-			<IconButton
-				icon="chat"
-				label={chatLabel}
-				href="/my/chat"
-				aria-current={path.startsWith('/my/chat') ? 'page' : undefined}
-			/>
-			{#if chatUnread > 0}
-				<span class="unread" aria-hidden="true">{badgeCount(chatUnread)}</span>
-			{/if}
-		</span>
-	{/if}
-
 	{#if plan.bell}
 		<span class="rb bell" data-tour="bell">
 			<NoticeBell
@@ -118,6 +100,17 @@
 				items={data.notices ?? []}
 				current={onForYou}
 				pending={now?.pending ?? false}
+			/>
+		</span>
+	{/if}
+
+	{#if hasTools(roles)}
+		<span class="rb tools" data-tour={navTour(TOOLS.href)}>
+			<IconButton
+				icon={sem('tools').icon}
+				label={TOOLS.label}
+				href={TOOLS.href}
+				aria-current={placeOf(roles, path) === 'tools' ? 'page' : undefined}
 			/>
 		</span>
 	{/if}
@@ -161,7 +154,7 @@
 			border-bottom-color: var(--ln);
 		}
 	}
-	/* The name and the tucked title share one cell, so one takes the other's place. */
+	/* The logo and the tucked title share one cell, so one takes the other's place. */
 	.gap {
 		flex: 1 1 0;
 		min-width: 0;
@@ -176,26 +169,28 @@
 		grid-area: 1 / 1;
 		min-width: 0;
 		overflow: hidden;
+	}
+	.rail-title {
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		font-size: var(--t-sm);
 	}
+	/* The logo keeps its shape and gives way with the room (a 320px phone, Large text, a live
+	   service in the row); with no room for the name, the church's mark alone stands for it. */
 	.logo {
-		display: block;
+		--logo-fit: min(2rem, calc(100cqi * 53 / 220));
+		justify-self: start;
+		display: flex;
+		align-items: center;
 		min-height: var(--tap);
-		line-height: var(--tap);
-		color: var(--ink2);
+		max-width: 100%;
+		color: var(--ink);
 		text-decoration: none;
 	}
-	.brief {
-		display: none;
-	}
-	@container railgap (max-width: 189.98px) /* raw-ok: the width the full name needs */ {
-		.long {
-			display: none;
-		}
-		.brief {
-			display: inline;
+	@container railgap (max-width: 95.98px) /* raw-ok: under this the logo's small line is unreadable */ {
+		.logo {
+			--logo-fit: 2rem;
+			max-width: calc(2rem * 54 / 53); /* raw-ok: the mark's share of the logo */
 		}
 	}
 	/* The tucked title: hidden until the page title has gone under the row. Driven by the title
@@ -213,7 +208,7 @@
 			animation-timeline: --page-title;
 			animation-range: exit 35% exit 100%;
 		}
-		/* On a phone the name makes way for it. A focused link is always shown. */
+		/* On a phone the logo makes way for it. A focused link is always shown. */
 		.titled .logo:not(:focus-visible) {
 			animation: rail-name-out linear both;
 			animation-timeline: --page-title;
@@ -272,25 +267,6 @@
 		background: var(--accbg);
 		color: var(--acc);
 	}
-	/* Chat's unread number: the one count in the corner (alerts are a dot). */
-	.unread {
-		position: absolute;
-		top: 0;
-		right: calc(var(--s-h) * -1);
-		min-width: 18px;
-		height: 18px;
-		padding: 0 var(--s-1h);
-		border-radius: var(--r-pill);
-		background: var(--btn);
-		color: var(--btnink);
-		box-shadow: 0 0 0 var(--ring-w-2) var(--page);
-		font-size: var(--t-xs);
-		font-weight: var(--w-semi);
-		line-height: 18px; /* raw-ok: one line centred in the 18px badge */
-		text-align: center;
-		font-variant-numeric: tabular-nums;
-		pointer-events: none;
-	}
 	.me {
 		flex: none;
 		display: flex;
@@ -304,6 +280,7 @@
 			gap: var(--s-2);
 		}
 		.logo,
+		.tools,
 		.find-icon {
 			display: none;
 		}

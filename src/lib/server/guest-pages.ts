@@ -5,6 +5,7 @@
 // docs/REFERENCE.md "Accounts" ("People off the rota"); flow audit 2026-12-11, package 1.
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { hasPlacesHome } from '#lib/landing.js';
+import { hasTools } from '#lib/main-nav.js';
 
 const academyPage = (p: string) =>
 	p === '/my/learn' ||
@@ -49,8 +50,8 @@ export function guestMayOpen(p: string, roles: readonly AnyRole[], youthOn: bool
 		// own numbers, the directory and their own profile (the directory's profile only).
 		(may('chat.read') && under(p, '/my/chat')) ||
 		(may('team.directory') && (p === '/my/team/people' || p === '/my/details')) ||
-		// The Team page: a person's teams as rows, each left out unless they may open it.
-		((may('team.directory') || may('news.read') || may('chat.read')) && p === '/my/team') ||
+		// Tools and settings: a person's teams as rows, each left out unless they may open it.
+		(hasTools(roles) && p === '/my/tools') ||
 		(may('news.read') && under(p, '/my/news')) ||
 		(may('requests.send') && p === '/my/requests') ||
 		(may('todos.read') && p === '/my/todos') ||

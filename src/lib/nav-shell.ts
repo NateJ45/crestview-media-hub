@@ -116,7 +116,7 @@ export const SHELL_ROUTES: readonly (readonly [string, ShellTemplate])[] = [
 	['/my/shoots/spots', 'list'],
 	['/my/social', 'list'],
 	['/my/social/reviews', 'list'],
-	['/my/team', 'list'],
+	['/my/tools', 'list'],
 	['/my/team/people', 'list'],
 	['/my/for-you', 'list'],
 	['/my/learn/library', 'list'],

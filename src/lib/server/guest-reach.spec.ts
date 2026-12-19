@@ -403,7 +403,7 @@ describe('the team layout allow list for people off the rota', () => {
 		'/my/requests',
 		'/my/series',
 		'/my/insights',
-		'/my/team',
+		'/my/tools',
 		'/my/team/people',
 		// To-dos too, since they are keyed by person (round 2 of the flow audit).
 		'/my/todos'

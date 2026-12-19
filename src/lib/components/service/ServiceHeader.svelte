@@ -1,11 +1,19 @@
 <script lang="ts">
-	// The service page's header (docs/SERVICE-PAGE-PLAN.md section 2 "Header"): back to Schedule,
-	// the day and date, the arrows to the neighbouring service dates with the day's own words, the
-	// You chip (job, time, answer in words, the job's colour down its edge) and the tabs. The arrows
-	// keep the tab you are on; at either end the arrow is disabled and stays where it is, and the
-	// left and right keys work while an arrow has focus. Never a swipe alone.
+	// The service page's header (docs/SERVICE-PAGE-PLAN.md section 2 "Header"), on the branded band
+	// (DESIGN.md "The branded band"): back to Services, the day and date, the arrows to the
+	// neighbouring service dates with the day's own words, the You chip (job, time, answer in words,
+	// the job's colour down its edge), then the tabs under the band. The arrows keep the tab you are
+	// on; at either end the arrow is disabled and stays where it is, and the left and right keys work
+	// while an arrow has focus. Never a swipe alone.
 	import { goto } from '$app/navigation';
-	import { Button, PageHeader, Sheet, StatusChip, Tabs } from '#lib/components/ui/index.js';
+	import {
+		BrandBand,
+		Button,
+		PageHeader,
+		Sheet,
+		StatusChip,
+		Tabs
+	} from '#lib/components/ui/index.js';
 	import YourPartView from './YourPart.svelte';
 	import type { YourPart } from '#lib/your-part.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -57,106 +65,106 @@
 	}
 </script>
 
-<PageHeader
-	title={header.title}
-	back={back ?? undefined}
-	sem={null}
-	phoneMenu={[
-		...(back ? [{ label: 'Many weeks', href: back.href }] : []),
-		...(live ? [{ label: live.words, href: live.href }] : [])
-	]}
->
-	{#snippet actions()}
-		{#if back}<Button variant="secondary" size="sm" href={back.href}>Many weeks</Button>{/if}
-		{#if live}<Button variant="secondary" size="sm" href={live.href}>{live.words}</Button>{/if}
-	{/snippet}
-	{#snippet below()}
-		<div class="stack">
-			<div class="strip">
-				<div class="arrows" role="group" aria-label="Other service days">
-					{#if header.prev}
-						<a
-							class="arrow"
-							href={hrefFor(header.prev)}
-							aria-label="Previous service day, {dayShort(header.prev)}"
-							onkeydown={keys}
-						>
-							<span class="flip"><Icon name="chevron" size={18} /></span>
-						</a>
+{#snippet liveAction()}
+	{#if live}<Button variant="secondary" size="sm" href={live.href}>{live.words}</Button>{/if}
+{/snippet}
+
+<BrandBand>
+	<PageHeader
+		title={header.title}
+		back={back ?? undefined}
+		sem={null}
+		phoneMenu={live ? [{ label: live.words, href: live.href }] : undefined}
+		actions={live ? liveAction : undefined}
+	>
+		{#snippet below()}
+			<div class="stack">
+				<div class="strip">
+					<div class="arrows" role="group" aria-label="Other service days">
+						{#if header.prev}
+							<a
+								class="arrow"
+								href={hrefFor(header.prev)}
+								aria-label="Previous service day, {dayShort(header.prev)}"
+								onkeydown={keys}
+							>
+								<span class="flip"><Icon name="chevron" size={18} /></span>
+							</a>
+						{:else}
+							<span class="arrow off" aria-disabled="true" aria-label="No earlier service day">
+								<span class="flip"><Icon name="chevron" size={18} /></span>
+							</span>
+						{/if}
+						{#if header.next}
+							<a
+								class="arrow"
+								href={hrefFor(header.next)}
+								aria-label="Next service day, {dayShort(header.next)}"
+								onkeydown={keys}
+							>
+								<Icon name="chevron" size={18} />
+							</a>
+						{:else}
+							<span class="arrow off" aria-disabled="true" aria-label="No later service day">
+								<Icon name="chevron" size={18} />
+							</span>
+						{/if}
+					</div>
+					{#if header.line}<p class="line">{header.line}</p>{/if}
+					{#if header.you.length}
+						<ul class="you" aria-label="Your part on this day">
+							{#each header.you as c (c.job + c.service)}
+								<li style:--tone={c.tone ? `var(--${c.tone})` : undefined}>
+									<button type="button" class="chip" aria-haspopup="dialog" onclick={openPart}>
+										<span class="who">
+											You: {c.job}{c.time ? `, ${c.time}` : ''}
+										</span>
+										<StatusChip
+											state={c.answer === 'yes' ? 'state-confirmed' : 'state-not-yet'}
+											label={answerWords(c.answer)}
+											variant="text"
+										/>
+									</button>
+								</li>
+							{/each}
+							{#if header.youMore}
+								<li class="more">
+									<button type="button" class="link" onclick={openPart}>
+										and {header.youMore} more
+									</button>
+								</li>
+							{/if}
+						</ul>
 					{:else}
-						<span class="arrow off" aria-disabled="true" aria-label="No earlier service day">
-							<span class="flip"><Icon name="chevron" size={18} /></span>
-						</span>
-					{/if}
-					{#if header.next}
-						<a
-							class="arrow"
-							href={hrefFor(header.next)}
-							aria-label="Next service day, {dayShort(header.next)}"
-							onkeydown={keys}
-						>
-							<Icon name="chevron" size={18} />
-						</a>
-					{:else}
-						<span class="arrow off" aria-disabled="true" aria-label="No later service day">
-							<Icon name="chevron" size={18} />
-						</span>
+						{#await yours then y}
+							{#if y && (y.seats.length || y.choir)}
+								<button type="button" class="chip alone" aria-haspopup="dialog" onclick={openPart}>
+									<span class="who">Your part</span>
+								</button>
+							{/if}
+						{/await}
 					{/if}
 				</div>
-				{#if header.line}<p class="line">{header.line}</p>{/if}
-				{#if header.you.length}
-					<ul class="you" aria-label="Your part on this day">
-						{#each header.you as c (c.job + c.service)}
-							<li style:--tone={c.tone ? `var(--${c.tone})` : undefined}>
-								<button type="button" class="chip" aria-haspopup="dialog" onclick={openPart}>
-									<span class="who">
-										You: {c.job}{c.time ? `, ${c.time}` : ''}
-									</span>
-									<StatusChip
-										state={c.answer === 'yes' ? 'state-confirmed' : 'state-not-yet'}
-										label={answerWords(c.answer)}
-										variant="text"
-									/>
-								</button>
-							</li>
-						{/each}
-						{#if header.youMore}
-							<li class="more">
-								<button type="button" class="link" onclick={openPart}>
-									and {header.youMore} more
-								</button>
-							</li>
-						{/if}
-					</ul>
-				{:else}
-					{#await yours then y}
-						{#if y && (y.seats.length || y.choir)}
-							<button type="button" class="chip alone" aria-haspopup="dialog" onclick={openPart}>
-								<span class="who">Your part</span>
-							</button>
-						{/if}
-					{/await}
+				{#if !header.you.length && header.nextOn}
+					<p class="next-on">
+						You are next on <a href={servicePath(header.nextOn)}>{dayShort(header.nextOn)}</a>
+					</p>
 				{/if}
+				{#await yours then y}
+					{#if y}<YourPartView part={y} strip />{/if}
+				{/await}
 			</div>
-			{#if !header.you.length && header.nextOn}
-				<p class="next-on">
-					You are next on <a href={servicePath(header.nextOn)}>{dayShort(header.nextOn)}</a>
-				</p>
-			{/if}
-			{#await yours then y}
-				{#if y}<YourPartView part={y} strip />{/if}
-			{/await}
-			{#if tabList.length > 1}
-				<Tabs
-					label="This service day"
-					stay
-					items={tabList.map((t) => ({ href: servicePath(header.date, t.id), label: t.label }))}
-					current={servicePath(header.date, tab)}
-				/>
-			{/if}
-		</div>
-	{/snippet}
-</PageHeader>
+		{/snippet}
+	</PageHeader>
+</BrandBand>
+{#if tabList.length > 1}
+	<Tabs
+		label="This service day"
+		stay
+		items={tabList.map((t) => ({ href: servicePath(header.date, t.id), label: t.label }))}
+		current={servicePath(header.date, tab)}
+	/>
+{/if}
 
 <Sheet
 	bind:open={partOpen}
@@ -265,9 +273,11 @@
 		padding: var(--s-1) var(--s-3);
 		border-radius: var(--r-sm);
 		background: var(--sf);
+		/* The job's colour, lightened so it reads on the navy. */
+		--chip-edge: color-mix(in srgb, var(--tone, var(--ln2)) 55%, var(--brand-band-ink));
 		box-shadow:
 			var(--ring),
-			inset 3px 0 0 var(--tone, var(--ln2));
+			inset 3px 0 0 var(--chip-edge);
 	}
 	/* On a phone every chip is two lines (words, then the answer) at the full width, so two jobs
 	   never wrap differently. */

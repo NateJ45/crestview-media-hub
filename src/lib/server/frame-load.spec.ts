@@ -88,14 +88,12 @@ describe('the frame load', () => {
 		expect(r.values.forYou).toBe((r.values.rail as { forYou: number }).forYou);
 	});
 
-	it('a leader in the leaders frame: Needs you and the phone bar count stream', async () => {
+	it('a leader in the leaders frame: the Needs you count streams', async () => {
 		await db();
 		const r = await frame(admin.load, person(['coordinator', 'volunteer'] as AnyRole[]), '/admin');
-		for (const k of ['rail', 'forYou', 'faces', 'navCounts'])
-			expect(r.data[k], k).toBeInstanceOf(Promise);
+		for (const k of ['rail', 'forYou', 'faces']) expect(r.data[k], k).toBeInstanceOf(Promise);
 		expect(r.awaited).toBeLessThanOrEqual(BUDGET);
-		const rail = r.values.rail as { needs: number };
-		expect(r.values.navCounts).toEqual({ today: rail.needs });
+		expect(typeof (r.values.rail as { needs: unknown }).needs).toBe('number');
 	});
 
 	it('a volunteer: no Needs you count, and no faces without the team directory', async () => {
