@@ -201,14 +201,13 @@ describe('who may see it', () => {
 	});
 
 	it('every safeguarding page load and action checks the capability', () => {
-		const src = readFileSync(
-			'src/routes/(admin)/admin/people/safeguarding/+page.server.ts',
-			'utf8'
-		);
+		// The Dates part lives in the shared module (the page is Safeguarding, step 11); the role of the
+		// page file is the one guard (any of the three capabilities) and every action checks its own.
+		const src = readFileSync('src/lib/server/safeguarding-route.ts', 'utf8');
 		expect(src.match(/safeguarding\.manage/g)!.length).toBeGreaterThanOrEqual(2);
 		expect(src).toMatch(/function by\(/);
 		for (const a of ['addDate', 'endDate', 'addTraining', 'endTraining'])
-			expect(src).toMatch(new RegExp(`${a}: async[\\s\\S]{0,120}by\\(locals, url\\)`, 's'));
+			expect(src).toMatch(new RegExp(`${a}: async[\\s\\S]{0,120}by\\(e\\)`, 's'));
 	});
 });
 
@@ -281,7 +280,7 @@ describe('serving milestones coming up', () => {
 		);
 		expect(row?.title).toBe('Sam: 25 Sundays next Sunday');
 		// A page that answers a GET: thanks are given from a person's page (/admin/thanks is POST only).
-		expect(row?.href).toBe('/admin/people');
+		expect(row?.href).toBe('/my/team/people?team=av&view=roster');
 		const vol = await peopleQueueExtras(db, ['volunteer', 'editor'], TODAY);
 		expect(vol.milestones).toEqual([]);
 	});

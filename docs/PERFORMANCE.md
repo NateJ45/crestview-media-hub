@@ -128,7 +128,7 @@ row, which is what production pays. Remove the line when done.
 
 With `D1_SIM_MS=30`, a local build, a fixture coordinator and every GET page route (102):
 average server time from 573 ms to 272 ms. Biggest moves: `/my` 1253 to about 500 ms,
-`/admin/new-people` 1159 to 384, `/admin` 845 to about 470, `/my/gear` 652 to about 250.
+`/admin/enquiries?view=weeks` 1159 to 384, `/admin` 845 to about 470, `/my/gear` 652 to about 250.
 
 1. **The game layer loads only where it shows.** The team layout no longer derives XP (about
    15 reads) on every page. It sends `xpLazy`; after the page draws, `xpRailStore`
@@ -344,16 +344,16 @@ the shared cache.
   the five `/my` requests had it too (about 200 queries). Found and fixed the same night: see
   "The slow request in four".
 
-| Page               | 1st `srv` / q / c | warm median `srv` / q / c |
-| ------------------ | ----------------: | ------------------------: |
-| `/my`              |    977 / 200 / 73 |             679 / 96 / 41 |
-| `/my/rota`         |     219 / 25 / 13 |             261 / 25 / 13 |
-| `/my/this-sunday`  |     395 / 41 / 16 |             315 / 39 / 18 |
-| `/my/gear`         |     322 / 25 / 11 |             439 / 25 / 11 |
-| `/admin`           |     493 / 79 / 25 |             427 / 79 / 27 |
-| `/admin/people`    |    630 / 128 / 47 |             211 / 21 / 18 |
-| `/admin/roster`    |    590 / 124 / 40 |             153 / 20 / 11 |
-| `/admin/enquiries` |     170 / 22 / 11 |             167 / 22 / 11 |
+| Page                                  | 1st `srv` / q / c | warm median `srv` / q / c |
+| ------------------------------------- | ----------------: | ------------------------: |
+| `/my`                                 |    977 / 200 / 73 |             679 / 96 / 41 |
+| `/my/rota`                            |     219 / 25 / 13 |             261 / 25 / 13 |
+| `/my/this-sunday`                     |     395 / 41 / 16 |             315 / 39 / 18 |
+| `/my/gear`                            |     322 / 25 / 11 |             439 / 25 / 11 |
+| `/admin`                              |     493 / 79 / 25 |             427 / 79 / 27 |
+| `/my/team/people?team=av&view=roster` |    630 / 128 / 47 |             211 / 21 / 18 |
+| `/admin/roster`                       |    590 / 124 / 40 |             153 / 20 / 11 |
+| `/admin/enquiries`                    |     170 / 22 / 11 |             167 / 22 / 11 |
 
 There is no signed-in production baseline from before 2026-12-04 to compare with: the earlier
 audits measured signed-in pages locally only.
@@ -941,7 +941,7 @@ in its hand-over.
 the shared cache answers). `/admin/faults` (420 ms locally, 14 calls, but 83 ms live) was not taken apart.
 No page here was added to `isInstantMemory`: Today, Schedule, Roster, People, Enquiries,
 Training, Media and the rest are acted on, so a stale first paint is not allowed
-("Instant revisits"); `/admin/all` and `/admin/new-people` are read-only and could join.
+("Instant revisits"); `/admin/all` and `/admin/enquiries?view=weeks` are read-only and could join.
 
 ## Warm ahead, 2026-12-05
 

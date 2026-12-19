@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The band desk's People (docs/DESIGN.md "Band desk"): one list of the band, a row per person
+	// The Band view of People (docs/DESIGN.md "Band desk"; it was /admin/worship/band/people): one list of the band, a row per person
 	// with what they play, their most a month and their services. Most a month is picked on the
 	// row; "Edit" opens a sheet (a phone's whole record) where each position is a select. Every
 	// change saves at once with a toast and Undo (`band-client.ts`, the page's own actions over the
@@ -18,11 +18,10 @@
 	import { SKILL_LEVELS, SKILL_LABELS } from '#lib/band.js';
 	import { putOnBand, setLevel, setPrefs, takeOffBand } from '#lib/band-client.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import AdminHeader from '../../../AdminHeader.svelte';
-	import type { PageProps } from './$types';
+	import type { BandPeopleDesk } from '#lib/server/band-people-route.js';
 
-	let { data }: PageProps = $props();
-	type Member = (typeof data.members)[number];
+	let { desk }: { desk: BandPeopleDesk } = $props();
+	type Member = (typeof desk.members)[number];
 
 	const nameOf = (m: Member) => (m.guest ? m.label : m.rota);
 	const levels = [
@@ -33,9 +32,9 @@
 		{ value: '', label: 'No limit' },
 		...['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((n) => ({ value: n, label: n }))
 	];
-	const posName = (id: string) => data.positions.find((p) => p.id === id)?.name ?? 'Seat';
+	const posName = (id: string) => desk.positions.find((p) => p.id === id)?.name ?? 'Seat';
 	const plays = (m: Member) =>
-		data.positions
+		desk.positions
 			.filter((p) => m.skills[p.id])
 			.map((p) => `${p.name} (${SKILL_LABELS[m.skills[p.id] as keyof typeof SKILL_LABELS]})`)
 			.join(', ') || 'Not marked for anything yet';
@@ -90,7 +89,7 @@
 	// Edit sheet: the live member, so a save shows at once.
 	let editKey = $state('');
 	let editOpen = $state(false);
-	const edit = $derived(data.members.find((m) => m.rota === editKey));
+	const edit = $derived(desk.members.find((m) => m.rota === editKey));
 	const openEdit = (m: Member) => {
 		editKey = m.rota;
 		editOpen = true;
@@ -101,8 +100,8 @@
 	let pickWho = $state('');
 	const whoOptions = $derived([
 		{ value: '', label: 'Pick a name' },
-		...data.others.map((o) => ({ value: o, label: o })),
-		...data.guestPicks.map((g) => ({ value: g.key, label: `${g.label}, signed in` }))
+		...desk.others.map((o) => ({ value: o, label: o })),
+		...desk.guestPicks.map((g) => ({ value: g.key, label: `${g.label}, signed in` }))
 	]);
 	const addPicked = async () => {
 		if (!pickWho) return;
@@ -130,23 +129,19 @@
 		};
 </script>
 
-<AdminHeader>
-	{#snippet meta()}
-		<span class="adm-meta">{data.members.length} on the band</span>
-	{/snippet}
-	{#snippet actions()}
-		<Button type="button" icon="plus" onclick={() => (adding = true)}>Add someone</Button>
-	{/snippet}
-</AdminHeader>
+<div class="bar">
+	<span class="adm-meta">{desk.members.length} on the band</span>
+	<Button type="button" icon="plus" onclick={() => (adding = true)}>Add someone</Button>
+</div>
 
-{#if !data.members.length}
+{#if !desk.members.length}
 	<EmptyState title="Nobody is on the band yet" icon="user-plus">
 		Press Add someone, then say what they play or sing.
 	</EmptyState>
 {:else}
 	<DataTable
 		{columns}
-		rows={data.members}
+		rows={desk.members}
 		rowKey={(m) => m.rota}
 		caption="The band"
 		rowmenu={(m) => [
@@ -192,7 +187,7 @@
 	{#if edit}
 		{@const m = edit}
 		<div class="stack">
-			{#each data.positions as p (p.id)}
+			{#each desk.positions as p (p.id)}
 				<Field
 					type="select"
 					id={`lv-${m.rota}-${p.id}`}
@@ -268,7 +263,7 @@
 		<Button type="button" variant="secondary" disabled={!pickWho} onclick={addPicked}>
 			Add to the band
 		</Button>
-		<form method="POST" action="?/invite" use:enhance={afterInvite} class="stack">
+		<form method="POST" action="?/bandInvite" use:enhance={afterInvite} class="stack">
 			<h3 class="band-draft-day">Someone new</h3>
 			<Field id="band-name" name="name" label="Full name" max={80} />
 			<Field
@@ -283,3 +278,14 @@
 		</form>
 	</div>
 </Sheet>
+
+<style>
+	.bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		margin-block-end: var(--s-3);
+	}
+</style>

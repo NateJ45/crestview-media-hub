@@ -36,7 +36,7 @@
 </script>
 
 <div id="clips" class="clips">
-	<Card title="Clips to OK" titleId="cw" sem="social" pad="flush">
+	<Card title="Clips to OK" titleId="cw" sem="social" pad={waiting.length ? 'flush' : undefined}>
 		{#if waiting.length}
 			<ul class="ui-list" aria-labelledby="cw">
 				{#each waiting as c (c.id)}

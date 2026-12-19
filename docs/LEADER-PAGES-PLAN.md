@@ -343,6 +343,8 @@ Decided by Claude overnight, please check:
 
 ## Status
 
+- 2026-12-19: step 11 (Nathan's yes to the reviewed list), in five parts. Part 1, services and shoots, live (PR 995). Part 2, people: ten pages became views of People, Sign-ups, Roles and teams and Safeguarding. What moved where: docs/REFERENCE.md "Forwards and the live page".
+
 - 2026-12-11: plan written; flow audit package 8's structural items folded in (PR 787).
 - 2026-12-11: step 1 built (Today and the index), PR 789; the first-openable-view fallback moved to step 5.
 - 2026-12-11: step 2 built (Schedule). Nathan confirmed the rota's Edit switch covers `/admin/schedule`. Until the flow audit's package 1 lets someone off the Roster open `/my/rota`, the two Schedule pages still draw the desk for them (no `team.enter`); drop that fallback when package 1 lands. Step 2 merged as PR 793 and deployed.

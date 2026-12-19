@@ -91,7 +91,7 @@ export const SIGNED_IN_ROUTES = {
 		'/my/schedule?edit=1',
 		'/my/schedule?view=weeks',
 		'/my/schedule/month',
-		'/admin/people',
+		'/my/team/people?team=av&view=roster',
 		'/admin/people/Pat',
 		'/admin/people/roles',
 		'/admin/enquiries',
@@ -117,9 +117,11 @@ export const SIGNED_IN_ROUTES = {
 		'/admin/staff',
 		'/admin/search',
 		'/admin/speed',
-		'/admin/people/under-18',
-		'/admin/people/children',
-		'/admin/new-people',
+		'/admin/people/safeguarding?view=under-18',
+		'/admin/people/safeguarding?view=children',
+		'/admin/people/roles?view=team',
+		'/admin/people/roles?view=teams',
+		'/admin/enquiries?view=weeks',
 		'/admin/first-sunday',
 		'/admin/emails',
 		// The admin rethink, Setup step (2026-12-10): both pages save each setting on change.
@@ -154,16 +156,16 @@ export const SIGNED_IN_ROUTES = {
 		'/admin/content/field-cards',
 		'/admin/setup/integrations',
 		// The Creative split (docs/CREATIVE-SPLIT-PLAN.md): Pat is an admin, so leads Creative too.
-		'/admin/creative/people',
+		'/my/team/people?team=creative&view=roster',
 		'/admin/creative/health',
 		'/admin/creative/emails',
 		'/my/schedule/2027-01-03?tab=files',
 		'/my/schedule/2027-01-03?tab=shoots',
 		'/my/schedule/2027-01-03?tab=times',
 		'/my/help/creative',
-		// The worship band desk (hub setting bandRota, on in the seed): People, Choir, Sign-ups.
-		'/admin/worship/band/people',
-		'/admin/worship/band/choir',
-		'/admin/worship/band/enquiries'
+		// The band's people (hub setting bandRota, on in the seed): People, Choir, Sign-ups.
+		'/my/team/people?team=worship&view=band',
+		'/my/team/people?team=worship&view=choir',
+		'/admin/enquiries?view=band'
 	]
 };

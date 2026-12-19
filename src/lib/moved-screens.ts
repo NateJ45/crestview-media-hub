@@ -1,7 +1,7 @@
 // Leader places that are views of a team page (2026-12-19; they were leader pages of their own, and
 // each old address forwards: leader-forwards.ts). Search finds them by the words people know them by.
 // Each keeps the capability the old page asked, so nobody is shown one they may not open. Pure.
-import type { Capability } from '#lib/capabilities.js';
+import type { Capability, LeaderTeam } from '#lib/capabilities.js';
 
 export interface MovedScreen {
 	href: string;
@@ -9,6 +9,8 @@ export interface MovedScreen {
 	lede: string;
 	cap: Capability;
 	keywords: string;
+	/** The team the capability is asked for, when the place is one team's. */
+	team?: LeaderTeam;
 }
 
 export const MOVED_SCREENS: readonly MovedScreen[] = [
@@ -88,5 +90,77 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 		lede: 'Each series, its Sundays and its artwork.',
 		cap: 'prep.manage',
 		keywords: 'sermon series artwork'
+	},
+	{
+		href: '/my/team/people?team=av&view=roster',
+		label: 'Roster',
+		lede: 'Everyone on the AV rota: status, services, limits and jobs.',
+		cap: 'rota.read',
+		keywords: 'people roster everyone av team add someone',
+		team: 'av'
+	},
+	{
+		href: '/my/team/people?team=creative&view=roster',
+		label: 'Creative rota people',
+		lede: 'Who is on the Creative rota, their Photo and Video marks and sign-offs.',
+		cap: 'rota.read',
+		keywords: 'creative people photo video sign-off',
+		team: 'creative'
+	},
+	{
+		href: '/my/team/people?team=worship&view=band',
+		label: 'Band people',
+		lede: 'Who is on the band, what each person plays or sings, and adding or taking someone off.',
+		cap: 'band.people',
+		keywords: 'musicians singers instruments'
+	},
+	{
+		href: '/my/team/people?team=worship&view=choir',
+		label: 'Choir',
+		lede: 'Who is in the choir, so the choir emails reach them.',
+		cap: 'choir.manage',
+		keywords: 'choir singers'
+	},
+	{
+		href: '/admin/enquiries?view=band',
+		label: 'Band and choir sign-ups',
+		lede: 'People who would like to play in the band or sing in the choir.',
+		cap: 'band.enquiries',
+		keywords: 'sign-ups band choir new'
+	},
+	{
+		href: '/admin/enquiries?view=weeks',
+		label: 'New people',
+		lede: 'Everyone in their first eight weeks, and what would help each of them next.',
+		cap: 'newcomers.manage',
+		keywords: 'newcomers first eight weeks buddy'
+	},
+	{
+		href: '/admin/people/roles?view=team',
+		label: 'Your team',
+		lede: 'The people on your team. You can add a member or take one off.',
+		cap: 'teams.lead',
+		keywords: 'members leaders team'
+	},
+	{
+		href: '/admin/people/roles?view=teams',
+		label: 'Teams',
+		lede: 'Add a team, rename it, retire it or bring it back.',
+		cap: 'teams.manage',
+		keywords: 'new team rename retire'
+	},
+	{
+		href: '/admin/people/safeguarding?view=under-18',
+		label: 'Under 18s',
+		lede: 'Everyone under 18, who has a guardian on file and the consent by use.',
+		cap: 'minors.read',
+		keywords: 'minors guardian consent youth'
+	},
+	{
+		href: '/admin/people/safeguarding?view=children',
+		label: 'Linked children',
+		lede: 'Children a guardian asked to link, so they can look at the hub for them.',
+		cap: 'guardians.manage',
+		keywords: 'guardian parent child'
 	}
 ];

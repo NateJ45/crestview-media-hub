@@ -1,81 +1,40 @@
-// Safeguarding training dates, for leaders (safeguarding.manage on every load and action). Per
-// person only a training name, the date done and the date it runs out. docs/REFERENCE.md "Safeguarding
-// training dates". Nothing here is emailed or sent to the Sheet; the person comes from the Roster.
-import { env } from 'cloudflare:workers';
-import { fail } from '@sveltejs/kit';
-import { dateState, stateWords } from '#lib/safeguarding.js';
-import { listPeople, todayIso } from '#lib/server/db.js';
-import { requireCan } from '#lib/server/guards.js';
+// Safeguarding: one leaders' page with up to three parts, Dates, Under 18s and Linked children (step 11,
+// part 2; src/lib/server/safeguarding-route.ts has the parts and their rules). Open to anyone with one of
+// the three capabilities, each part only for its own, in the data and again in every action. The Dates
+// fields keep the shapes the page always returned; the other two parts are new fields (`under18`,
+// `children`). The old addresses forward here and keep exporting their own actions.
 import {
-	addDate,
-	addTraining,
-	endDate,
-	endTraining,
-	listDates,
-	listTrainings,
-	type Outcome
-} from '#lib/server/safeguarding.js';
+	childrenDesk,
+	childrenNamedActions,
+	datesActions,
+	datesDesk,
+	requireSafeguarding,
+	safeguardingParts,
+	under18Desk
+} from '#lib/server/safeguarding-route.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
-	requireCan(locals, 'safeguarding.manage', url);
+	requireSafeguarding(locals, url);
 	depends('rota:data');
-	const today = todayIso();
-	const [dates, trainings, people] = await Promise.all([
-		listDates(env.DB),
-		listTrainings(env.DB, locals.rota ?? 'leader'),
-		listPeople(env.DB)
+	const [dates, under18, children] = await Promise.all([
+		datesDesk(locals),
+		under18Desk(locals),
+		childrenDesk(locals)
 	]);
 	return {
-		today,
-		trainings,
-		people: people.map((p) => p.rota).sort((a, b) => a.localeCompare(b)),
-		dates: dates.map((d) => ({
-			...d,
-			state: dateState(d.expiresOn, today),
-			words: stateWords(d.expiresOn, today)
-		}))
+		parts: safeguardingParts(locals.roles),
+		...(dates ?? {}),
+		/** The Dates fields once more as one object, for the screen (the same data, sent once). */
+		datesDesk: dates,
+		under18,
+		children
 	};
 };
 
-const answer = (r: Outcome) =>
-	r.ok ? { ok: true, message: r.message } : fail(400, { ok: false, message: r.message });
-
-/** Every change: the capability first, then the person from the address, never a field. */
-function by(locals: App.Locals, url: URL): string {
-	return requireCan(locals, 'safeguarding.manage', url).rota;
-}
-
 export const actions: Actions = {
-	addDate: async ({ locals, url, request }) => {
-		const who = by(locals, url);
-		const f = await request.formData();
-		return answer(
-			await addDate(
-				env.DB,
-				{
-					person: String(f.get('person') ?? ''),
-					trainingId: String(f.get('training') ?? ''),
-					doneOn: String(f.get('doneOn') ?? ''),
-					expiresOn: String(f.get('expiresOn') ?? '')
-				},
-				who
-			)
-		);
-	},
-	endDate: async ({ locals, url, request }) => {
-		const who = by(locals, url);
-		const f = await request.formData();
-		return answer(await endDate(env.DB, String(f.get('id') ?? ''), who));
-	},
-	addTraining: async ({ locals, url, request }) => {
-		const who = by(locals, url);
-		const f = await request.formData();
-		return answer(await addTraining(env.DB, String(f.get('name') ?? ''), who));
-	},
-	endTraining: async ({ locals, url, request }) => {
-		const who = by(locals, url);
-		const f = await request.formData();
-		return answer(await endTraining(env.DB, String(f.get('id') ?? ''), who));
-	}
+	// Dates (`safeguarding.manage`), under the names the page has always had.
+	...datesActions,
+	// Linked children (`guardians.manage`, and never for a guardian acting as the child).
+	...childrenNamedActions
 };

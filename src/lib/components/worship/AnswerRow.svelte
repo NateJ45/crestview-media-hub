@@ -15,8 +15,10 @@
 		fields: Record<string, string>;
 		info: RecordInfo;
 		path?: string;
+		/** The action name the answer posts to (default: the service page's `record`). */
+		action?: string;
 	}
-	let { name, place = '', answer, kind, fields, info, path }: Props = $props();
+	let { name, place = '', answer, kind, fields, info, path, action }: Props = $props();
 
 	const STATE = {
 		'': ['state-not-yet', 'Not answered'],
@@ -33,7 +35,7 @@
 	</span>
 	{#if info.reason}<p class="adm-meta">Reason: {info.reason}</p>{/if}
 	{#if info.suggested}<p class="adm-meta">They suggested {info.suggested}.</p>{/if}
-	<RecordAnswer fold name={name.split(/\s+/)[0]} {answer} {kind} {fields} {info} {path} />
+	<RecordAnswer fold name={name.split(/\s+/)[0]} {answer} {kind} {fields} {info} {path} {action} />
 </li>
 
 <style>

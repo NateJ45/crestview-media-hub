@@ -21,8 +21,11 @@
 			roster: string[];
 		};
 		form?: { id?: number; message?: string } | null;
+		/** The names of the page's actions: Safeguarding calls them childOk...; the old page's names are the default. */
+		act?: Partial<Record<'ok' | 'decline' | 'keep' | 'end' | 'signOut', string>>;
 	};
-	let { data, form }: Props = $props();
+	let { data, form, act = {} }: Props = $props();
+	const to = (k: 'ok' | 'decline' | 'keep' | 'end' | 'signOut') => `?/${act[k] ?? k}`;
 	let picks = $state<Record<number, string>>({});
 	let names = $state<Record<number, string>>({});
 	const now = Date.now();
@@ -50,7 +53,7 @@
 						</div>
 						<form
 							method="POST"
-							action="?/ok"
+							action={to('ok')}
 							class="ok"
 							use:busyEnhance={{ toast: true, reset: false }}
 						>
@@ -84,7 +87,11 @@
 							</div>
 							{#if note(a.id)}<p class="say" role="status">{note(a.id)}</p>{/if}
 						</form>
-						<form method="POST" action="?/decline" use:busyEnhance={{ toast: true, reset: false }}>
+						<form
+							method="POST"
+							action={to('decline')}
+							use:busyEnhance={{ toast: true, reset: false }}
+						>
 							<input type="hidden" name="id" value={a.id} />
 							<Button type="submit" variant="secondary" size="sm">Close this ask</Button>
 						</form>
@@ -110,11 +117,19 @@
 							<span class="meta">{l.who}.</span>
 						</div>
 						<div class="btns">
-							<form method="POST" action="?/keep" use:busyEnhance={{ toast: true, reset: false }}>
+							<form
+								method="POST"
+								action={to('keep')}
+								use:busyEnhance={{ toast: true, reset: false }}
+							>
 								<input type="hidden" name="id" value={l.id} />
 								<Button type="submit" variant="secondary" size="sm">Keep the link</Button>
 							</form>
-							<form method="POST" action="?/end" use:busyEnhance={{ toast: true, reset: false }}>
+							<form
+								method="POST"
+								action={to('end')}
+								use:busyEnhance={{ toast: true, reset: false }}
+							>
 								<input type="hidden" name="id" value={l.id} />
 								<Button type="submit" variant="secondary" size="sm">End the link</Button>
 							</form>
@@ -134,7 +149,7 @@
 							<strong>{l.child}</strong>
 							<span class="meta">Signs in through a guardian. {l.who}.</span>
 						</div>
-						<form method="POST" action="?/end" use:busyEnhance={{ toast: true, reset: false }}>
+						<form method="POST" action={to('end')} use:busyEnhance={{ toast: true, reset: false }}>
 							<input type="hidden" name="id" value={l.id} />
 							<Button type="submit" variant="secondary" size="sm">End the link</Button>
 						</form>
@@ -143,7 +158,7 @@
 								name={l.child.trim().split(/\s+/)[0] || l.child}
 								linkId={l.id}
 								devices={l.devices}
-								action="?/signOut"
+								action={to('signOut')}
 							/>
 						</div>
 					</li>

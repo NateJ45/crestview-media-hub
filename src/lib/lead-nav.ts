@@ -191,7 +191,6 @@ export function leadGroups(
 
 /** The words a destination wears in the Worship workspace's Lead group. */
 export const WORSHIP_LEAD_LABELS: Partial<Record<AdminGroupKey, string>> = {
-	band: 'Band people',
 	people: 'Your team',
 	academy: 'Guides',
 	insights: 'Team health'

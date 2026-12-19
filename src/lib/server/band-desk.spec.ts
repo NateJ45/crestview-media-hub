@@ -6,8 +6,8 @@ import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { bandMonthMax, factsFor, serviceKey, serviceWarnings, slotWarnings } from '#lib/band.js';
 import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
-import { can } from '#lib/capabilities.js';
-import { adminGroupsFor, adminPagesFor } from '#lib/admin-nav.js';
+import { can, type AnyRole } from '#lib/capabilities.js';
+import { buildToolsPage, NO_COUNTS } from '#lib/tools-page.js';
 import { hubCatalogAction } from './catalog';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { saveHubSettings } from './hub-settings';
@@ -442,19 +442,20 @@ describe('who may do what', () => {
 		expect(can(['guest', 'worship:lead'], 'roster.edit')).toBe(false);
 	});
 
-	it('the pages are in the leaders area: a worship lead sees Band people, a coordinator does not', () => {
-		const lead = adminPagesFor(['guest', 'worship:lead']).map((p) => p.href);
-		expect(lead).toEqual(
-			expect.arrayContaining(['/admin/worship/band/people', '/admin/worship/band/choir'])
-		);
-		const coordinator = adminPagesFor(['volunteer', 'coordinator']).map((p) => p.href);
-		expect(coordinator).not.toContain('/admin/worship/band/people');
-		expect(coordinator).not.toContain('/admin/worship/band/choir');
-		// Its own Band destination since 2026-12-10 (led from the Worship workspace): one place
-		// since 2026-12-19: the band's rota is on the service page and Many weeks.
-		const band = adminGroupsFor(['guest', 'worship:lead']).find((g) => g.key === 'band');
-		expect(band?.href).toBe('/admin/worship/band/people');
-		expect(band?.tabs.map((c) => c.label)).toEqual(['Band people']);
+	it('leads the band from Tools: a worship lead has Band people, Choir and the sign-ups, a coordinator none', () => {
+		const at = (roles: AnyRole[]) =>
+			buildToolsPage({
+				roles,
+				flags: { chatOn: true, youthOn: false, bandOn: true },
+				counts: NO_COUNTS
+			}).views.flatMap((v) => (v.lead ?? []).map((r) => r.href));
+		const places = [
+			'/my/team/people?team=worship&view=band',
+			'/my/team/people?team=worship&view=choir',
+			'/admin/enquiries?view=band'
+		];
+		expect(at(['guest', 'worship:lead'])).toEqual(expect.arrayContaining(places));
+		for (const p of places) expect(at(['volunteer', 'coordinator'])).not.toContain(p);
 	});
 
 	it('every page is a plain 404 while the setting is off', async () => {

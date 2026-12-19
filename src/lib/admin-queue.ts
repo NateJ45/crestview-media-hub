@@ -591,7 +591,9 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				? `${first} has no guardian contact`
 				: `${q.noGuardian.length} under-18s have no guardian contact`,
 			detail: one ? 'Marked under 18. Add who to call.' : 'Add who to call for each.',
-			href: one ? `/admin/people/${encodeURIComponent(first)}#under-18` : '/admin/people/under-18',
+			href: one
+				? `/admin/people/${encodeURIComponent(first)}#under-18`
+				: '/admin/people/safeguarding?view=under-18',
 			icon: 'user'
 		});
 	}
@@ -610,7 +612,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 						.map((m) => `${m.first}: ${m.words}`)
 						.join('. ') + (q.milestones.length > 3 ? ' and others.' : '.'),
 			// Thanks are given from a person's page; /admin/thanks only takes the form's POST.
-			href: '/admin/people',
+			href: '/my/team/people?team=av&view=roster',
 			icon: 'calendar'
 		});
 	}
@@ -934,7 +936,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			href:
 				one && first.rota
 					? `/admin/people/${encodeURIComponent(first.rota)}#interests`
-					: '/admin/people',
+					: '/my/team/people?team=av&view=roster',
 			icon: 'plus'
 		});
 	}
@@ -951,7 +953,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: one
 				? 'Read it on Creative People.'
 				: `Starting with ${first.person.split(' ')[0]}. Read them on Creative People.`,
-			href: '/admin/creative/people#answers',
+			href: '/my/team/people?team=creative&view=roster#answers',
 			icon: 'mail'
 		});
 	}
@@ -984,7 +986,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				ago: shortAge(c.at, now),
 				title: `${c.name.split(' ')[0]} has turned 18`,
 				detail: 'Do they have their own email now? Nothing changes until you keep or end the link.',
-				href: '/admin/people/children',
+				href: '/admin/people/safeguarding?view=children',
 				icon: 'user'
 			});
 			continue;
@@ -995,7 +997,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			ago: shortAge(c.at, now),
 			title: `A guardian asked to link ${c.name.split(' ')[0]}`,
 			detail: "Pick the child's row on the Roster, then say yes. Nobody is emailed.",
-			href: '/admin/people/children',
+			href: '/admin/people/safeguarding?view=children',
 			icon: 'user'
 		});
 	}

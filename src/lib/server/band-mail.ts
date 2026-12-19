@@ -83,7 +83,7 @@ const BAND_PATH = '/worship-team/band';
 /** The band's seats on one service; a swap is settled on the band's page. */
 const seatPath = (date: string) => `/my/schedule/${date}?tab=people`;
 
-const PEOPLE_PATH = '/admin/worship/band/people';
+const PEOPLE_PATH = '/my/team/people?team=worship&view=band';
 
 // ---------- the table: guarded once-only claims ----------
 

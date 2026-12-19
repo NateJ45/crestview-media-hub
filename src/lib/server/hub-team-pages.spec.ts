@@ -29,6 +29,8 @@ const oldNews = await import('../../routes/(admin)/admin/news/+page.server.js');
 const myNews = await import('../../routes/(team)/my/news/+page.server.js');
 // The leaders' events screen is the `desk` of /my/events now (step 11); the old address only forwards.
 const eventsPage = await import('../../routes/(team)/my/events/+page.server.js');
+// "Your team" is a part of the Roles and teams page (step 11; /admin/people/team forwards there).
+const rolesPage = await import('../../routes/(admin)/admin/people/roles/+page.server.js');
 const routes = {
 	'/admin/setup': await import('../../routes/(admin)/admin/setup/+page.server.js'),
 	'/admin/setup/jobs': await import('../../routes/(admin)/admin/setup/jobs/+page.server.js'),
@@ -43,7 +45,11 @@ const routes = {
 		load: async (ev: any) => ((await myNews.load(ev)) as { manage: unknown }).manage,
 		actions: oldNews.actions
 	},
-	'/admin/people/team': await import('../../routes/(admin)/admin/people/team/+page.server.js')
+	'/admin/people/roles': {
+		actions: rolesPage.actions,
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		load: async (ev: any) => ((await rolesPage.load(ev)) as { yourTeam: unknown }).yourTeam
+	}
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 } as Record<string, any>;
 const newsItem = await import('../../routes/(admin)/admin/news/[slug]/+page.server.js');
@@ -251,7 +257,7 @@ describe('every page a hub-added team leader can open', () => {
 			)
 		).toEqual([['news', null]]);
 
-		const team = await load('/admin/people/team', roles);
+		const team = await load('/admin/people/roles', roles);
 		expect(team.teams).toEqual(['xyz']);
 		expect(
 			team.teamRows.flatMap((r: { teams: { team: string }[] }) => r.teams.map((t) => t.team))
@@ -339,7 +345,7 @@ describe('a write that names another team', () => {
 		for (const team of ['av', 'creative', 'worship', 'youth'])
 			expect(
 				await statusOf(() =>
-					post('/admin/people/team', 'teamAdd', LEAD, {
+					post('/admin/people/roles', 'teamAdd', LEAD, {
 						name: 'Jordan',
 						email: 'jordan@example.com',
 						team,

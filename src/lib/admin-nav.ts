@@ -1,5 +1,6 @@
 // The coordinator area's pages, in sub-navigation order. `cap` decides who sees each one
 // (the page's own load checks the same capability).
+import { MOVED_SCREENS } from '#lib/moved-screens.js';
 import { SHELVED_ADMIN } from '#lib/sunday-shelf.js';
 import { byDesk } from '#lib/team-pick.js';
 import { addedJobTeams, reachesAll, withoutAddedTeams } from '#lib/team-reach.js';
@@ -22,6 +23,11 @@ export interface AdminPage {
 	icon: AdminIcon;
 	/** Who may open it (CAPABILITIES in #lib/capabilities.ts). */
 	cap: Capability;
+	/**
+	 * A page that joins several (Sign-ups, Roles and teams, Safeguarding): also open to whoever holds
+	 * one of these. The page shows each part only to those its own capability lets in.
+	 */
+	or?: readonly Capability[];
 	/**
 	 * The Leaders desks this page sits on (docs/CREATIVE-SPLIT-PLAN.md step 1). Its tab shows only on
 	 * those desks, and `cap` is checked for the desk's team (`can(roles, cap, team)`). Left out: a
@@ -65,15 +71,6 @@ export const adminPages: AdminPage[] = [
 	// The rest of the Creative desk (docs/CREATIVE-SPLIT-PLAN.md step 2, docs/REFERENCE.md
 	// "Creative leaders' desk"). Each page checks `requireLead(..., 'creative', ...)` itself.
 	{
-		href: '/admin/creative/people',
-		cap: 'rota.read',
-		teams: ['creative'],
-		icon: 'team',
-		label: 'Creative rota',
-		title: 'Creative rota',
-		lede: 'Who is on the Creative rota, their Photo and Video marks and sign-offs.'
-	},
-	{
 		href: '/admin/creative/health',
 		cap: 'health.read',
 		teams: ['creative'],
@@ -115,9 +112,10 @@ export const adminPages: AdminPage[] = [
 		cap: 'enquiries.read',
 		teams: ['av', 'creative'],
 		icon: 'mail',
-		label: 'Enquiries',
-		title: 'Enquiries',
-		lede: 'People who asked to try a Sunday. Move a card as things go; nobody is emailed.',
+		or: ['band.enquiries', 'newcomers.manage'],
+		label: 'Sign-ups',
+		title: 'Sign-ups',
+		lede: 'Enquiries from people who asked to try a Sunday, the band or the choir, and everyone in their first eight weeks.',
 		note: 'Moving a card emails nobody.'
 	},
 	{
@@ -145,25 +143,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'team',
 		label: 'People',
 		title: 'People',
-		lede: 'Everyone on the Roster in one list: status, services and limits change on the row, one page each for jobs, learning and Sundays.'
-	},
-	{
-		href: '/admin/new-people',
-		cap: 'newcomers.manage',
-		teams: ['av'],
-		icon: 'team',
-		label: 'New people',
-		title: 'New people',
-		lede: 'Everyone in their first eight weeks, and what would help each of them next.'
-	},
-	{
-		href: '/admin/people/children',
-		cap: 'guardians.manage',
-		teams: ['av'],
-		icon: 'team',
-		label: 'Linked children',
-		title: 'Linked children',
-		lede: "A guardian asked for their child to be linked, so they get the child's emails and can look at their hub."
+		lede: 'Everyone on the Roster in one list: status, services and limits change on the row, one page each for jobs, learning and Sundays.',
+		moved: { href: '/my/team/people?team=av&view=roster', label: 'People' }
 	},
 	{
 		href: '/admin/first-sunday',
@@ -288,33 +269,6 @@ export const adminPages: AdminPage[] = [
 		title: 'Booth links',
 		lede: 'OBS, ProPresenter and the sound desk, read through the bridge on the booth PC. Each is off until you switch it on.'
 	},
-	// The worship band desk (docs/DESIGN.md "Band desk", docs/REFERENCE.md "Worship band rota"). The
-	// band is not a Leaders desk (no `teams`): its own Band destination, led from the Worship workspace,
-	// and every page and action checks its own capability and the hub setting `bandRota` (off: 404).
-	{
-		href: '/admin/worship/band/people',
-		cap: 'band.people',
-		icon: 'team',
-		label: 'People',
-		title: 'Band people',
-		lede: 'Who is on the band, what each person plays or sings, and adding or taking someone off.'
-	},
-	{
-		href: '/admin/worship/band/choir',
-		cap: 'choir.manage',
-		icon: 'team',
-		label: 'Choir',
-		title: 'Choir',
-		lede: 'Who is in the choir, so the choir emails reach them. There is no choir rota, only the list.'
-	},
-	{
-		href: '/admin/worship/band/enquiries',
-		cap: 'band.enquiries',
-		icon: 'mail',
-		label: 'Sign-ups',
-		title: 'Sign-ups',
-		lede: 'People who would like to play in the band or sing in the choir, from the Try a Sunday form. Bring them in once they join.'
-	},
 	{
 		href: '/admin/wiki',
 		cap: 'worship.guides',
@@ -422,14 +376,6 @@ export const adminPages: AdminPage[] = [
 		label: 'Brand kit',
 		title: 'Brand kit',
 		lede: 'The logos, colours, fonts, templates and voice notes everyone who makes graphics opens.'
-	},
-	{
-		href: '/admin/content/teams',
-		cap: 'teams.manage',
-		icon: 'list',
-		label: 'Teams',
-		title: 'Teams',
-		lede: 'Add a team, rename it, retire it or bring it back. People and leaders are added in Roles.'
 	},
 	{
 		href: '/admin/content/settings',
@@ -623,35 +569,20 @@ export const adminPages: AdminPage[] = [
 		href: '/admin/people/roles',
 		cap: 'roles.manage',
 		icon: 'team',
-		label: 'Roles',
-		title: 'Roles',
-		lede: 'Who may write guides and pages, who from the church may read the report, and who is on which team.'
+		or: ['teams.lead', 'teams.manage'],
+		label: 'Roles and teams',
+		title: 'Roles and teams',
+		lede: 'Who may do what, who is on your team, and the teams themselves.'
 	},
 	{
 		href: '/admin/people/safeguarding',
 		cap: 'safeguarding.manage',
 		teams: ['av'],
 		icon: 'team',
-		label: 'Safeguarding dates',
-		title: 'Safeguarding dates',
-		lede: 'When each person did a training and when it runs out. The hub only keeps dates.'
-	},
-	{
-		href: '/admin/people/under-18',
-		cap: 'minors.read',
-		teams: ['av'],
-		icon: 'team',
-		label: 'Under 18s',
-		title: 'Under 18s',
-		lede: 'Everyone under 18, who has a guardian on file, the consent by use and when each turns 18.'
-	},
-	{
-		href: '/admin/people/team',
-		cap: 'teams.lead',
-		icon: 'team',
-		label: 'Your team',
-		title: 'Your team',
-		lede: 'The people on your team. You can add a member or take one off.'
+		or: ['minors.read', 'guardians.manage'],
+		label: 'Safeguarding',
+		title: 'Safeguarding',
+		lede: 'Training dates and when they run out, everyone under 18, and children linked to a guardian.'
 	}
 ];
 
@@ -676,7 +607,7 @@ function deskScope(
 
 /** May open this page on this desk (its capability, for the desk's team). */
 export function mayOpenPage(
-	p: Pick<AdminPage, 'cap' | 'teams' | 'shared' | 'added'>,
+	p: Pick<AdminPage, 'cap' | 'or' | 'teams' | 'shared' | 'added'>,
 	roles: Parameters<typeof can>[0],
 	desk?: LeaderTeam
 ): boolean {
@@ -686,9 +617,11 @@ export function mayOpenPage(
 	// opens the Creative desk itself.
 	if (p.teams) roles = withoutAddedTeams(roles);
 	// A page on two desks (the one Enquiries board) with no desk known opens for a lead of either.
+	// The band's sign-ups and the first eight weeks are parts of that same page, on no desk of their own.
+	if (p.teams && p.teams.length > 1 && p.or?.some((c) => can(roles, c))) return true;
 	if (!desk && p.teams && p.teams.length > 1) return p.teams.some((t) => can(roles, p.cap, t));
 	const scope = deskScope(p.teams, desk);
-	return scope !== null && can(roles, p.cap, scope);
+	return scope !== null && [p.cap, ...(p.or ?? [])].some((c) => can(roles, c, scope));
 }
 
 /** The desks a leader page sits on (AdminPage.teams), or undefined for a hub-wide page. */
@@ -763,7 +696,7 @@ export function currentAdminPage(pathname: string): AdminPage {
 // The order matters: the phone bar takes the first three destinations the viewer may open.
 
 export type AdminGroupKey =
-	'today' | 'band' | 'people' | 'academy' | 'booth' | 'content' | 'insights' | 'setup';
+	'today' | 'people' | 'academy' | 'booth' | 'content' | 'insights' | 'setup';
 
 type GroupIcon = AdminIcon | 'wrench' | 'music';
 
@@ -824,14 +757,20 @@ interface GroupDef {
 	 * tab is not drawn.
 	 */
 	door?: string;
+	/**
+	 * The tabs are pages of their own, not views of one thing: each draws its own views and a way back to
+	 * Tools, never this destination's strip over them (one row of switching at most).
+	 */
+	apart?: true;
 }
 
 /** Lists that moved onto a team page; their editors keep these addresses (AdminPage.moved). */
 const MOVED_LISTS = adminPages.filter((p) => p.moved).map((p) => p.href);
+/** The Roster's old address: one person's page is still under it, so it stays in People. */
+const ROSTER = '/admin/people';
 
 const CONTENT_PAGES = [
 	'/admin/content/settings',
-	'/admin/content/teams',
 	'/admin/content/links',
 	'/admin/content/terms',
 	'/admin/content/verses',
@@ -879,47 +818,24 @@ const GROUPS: GroupDef[] = [
 		// The index of every leader page: a sub-page of Today, linked from the sidebar foot and More.
 		// The editors of lists that moved onto the team's own pages are sub-pages too, each with its way
 		// back there (`moved`).
-		also: ['/admin/all', ...MOVED_LISTS],
+		also: ['/admin/all', ...MOVED_LISTS.filter((h) => h !== ROSTER)],
 		parents: { '/admin/all': '/admin' }
 	},
 	{
 		key: 'people',
 		label: 'People',
-		blurb: 'The roster, new people and roles',
+		blurb: 'Sign-ups, roles and safeguarding',
 		icon: 'team',
 		section: 'run',
-		// New people is a view of People; one Enquiries board serves both desks, the workspace
-		// picking whose cards it shows (docs/LEADER-PAGES-PLAN.md step 3).
+		// The lists of people are on the People place (2026-12-19). What is left: one Sign-ups page, one
+		// Roles and teams and one Safeguarding, each with a part per capability (AdminPage.or).
 		tabs: [
-			{
-				href: '/admin/people',
-				label: 'People',
-				children: [{ href: '/admin/people', label: 'Everyone' }, { href: '/admin/new-people' }]
-			},
-			{ href: '/admin/creative/people' },
 			{ href: '/admin/enquiries' },
-			// Your team is the team lead's way in: a lead has no Roles tab but opens this one.
-			{
-				href: '/admin/people/roles',
-				label: 'Roles and teams',
-				children: [{ href: '/admin/people/roles' }, { href: '/admin/people/team' }]
-			}
+			{ href: '/admin/people/roles' },
+			{ href: '/admin/people/safeguarding' }
 		],
-		overflow: [
-			{
-				href: '/admin/people/safeguarding',
-				label: 'Safeguarding',
-				children: [
-					{ href: '/admin/people/safeguarding', label: 'Training dates' },
-					{ href: '/admin/people/under-18', label: 'Under 18s' },
-					{ href: '/admin/people/children' }
-				]
-			},
-			// Your team for a lead who also has tabs here (a Creative lead: Creative rota, Enquiries).
-			// Admins reach it beside Roles; a lead with no tab here gets it as the door, as before.
-			{ href: '/admin/people/team', hideFrom: 'roles.manage' }
-		],
-		door: '/admin/people/team'
+		also: [ROSTER],
+		apart: true
 	},
 	{
 		key: 'academy',
@@ -962,29 +878,6 @@ const GROUPS: GroupDef[] = [
 			{
 				href: '/admin/gear',
 				children: [{ href: '/admin/gear' }, { href: '/admin/faults' }, { href: '/admin/panic' }]
-			}
-		]
-	},
-	// The band desk (2026-12-10): its own destination, led from the Worship workspace, so a worship
-	// leader finds it under Worship's Lead group instead of inside AV's Plan Sundays. Five views as
-	// tabs (they were a second strip under one "Band" tab: three rows of navigation).
-	{
-		key: 'band',
-		label: 'Band',
-		blurb: 'The band people, choir and sign-ups',
-		icon: 'music',
-		section: 'run',
-		space: 'worship',
-		// The band rota itself is on each service and in Many weeks (2026-12-19).
-		tabs: [
-			{
-				href: '/admin/worship/band/people',
-				label: 'Band people',
-				children: [
-					{ href: '/admin/worship/band/people', label: 'People' },
-					{ href: '/admin/worship/band/choir', label: 'Choir' },
-					{ href: '/admin/worship/band/enquiries', label: 'Sign-ups' }
-				]
 			}
 		]
 	},
@@ -1068,6 +961,7 @@ export interface AdminTab {
 	href: string;
 	label: string;
 	cap: Capability;
+	or?: readonly Capability[];
 	/** The desks the tab's page sits on (AdminPage.teams). */
 	teams?: LeaderTeam[];
 	/** Not a tab for anyone who has this capability (they have a better way in). */
@@ -1098,6 +992,8 @@ export interface AdminGroup {
 	parents: Record<string, string>;
 	/** See GroupDef.door. */
 	door?: string;
+	/** See GroupDef.apart. */
+	apart?: true;
 }
 
 const pageByHref = new Map(adminPages.map((p) => [p.href, p]));
@@ -1111,12 +1007,20 @@ function makeTab(t: TabDef): AdminTab {
 	const own = pageOf(t.href);
 	const kids = t.children?.map((c) => {
 		const p = pageOf(c.href);
-		return { href: p.href, label: c.label ?? p.label, cap: p.cap, teams: p.teams, needs: c.needs };
+		return {
+			href: p.href,
+			label: c.label ?? p.label,
+			cap: p.cap,
+			or: p.or,
+			teams: p.teams,
+			needs: c.needs
+		};
 	});
 	return {
 		href: own.href,
 		label: t.label ?? own.label,
 		cap: own.cap,
+		or: own.or,
 		teams: own.teams,
 		hideFrom: t.hideFrom,
 		needs: t.needs,
@@ -1143,7 +1047,8 @@ export const adminGroupsAll: AdminGroup[] = GROUPS.map((g) => {
 		overflow,
 		also,
 		parents: g.parents ?? {},
-		door: g.door
+		door: g.door,
+		apart: g.apart
 	};
 });
 
@@ -1262,6 +1167,7 @@ export function adminViews(
 	// An editor whose list is on a team page goes back there, whoever opened it.
 	if (moved) return { ...none, back: { href: movedHref(moved, roles), label: moved.label } };
 	if (!g) return none;
+	if (g.apart) return { ...none, back: { href: '/my/tools', label: 'Tools and settings' } };
 	const lit = [...g.tabs, ...g.overflow].find((t) => tabHrefs(t).includes(href));
 	if (lit)
 		return {
@@ -1375,10 +1281,25 @@ export function adminIndex(
 		// A list that moved onto a team page keeps its row, at its new address.
 		if (g.key === 'today')
 			for (const p of adminPages)
-				if (p.moved && mayOpenPage(p, roles, flags?.team))
+				if (p.moved && p.href !== ROSTER && mayOpenPage(p, roles, flags?.team))
 					rows.push({
 						...row(p.href, p.label, []),
 						href: p.moved.listHere ? p.href : movedHref(p.moved, roles)
+					});
+		// The lists of people, each at its own team's view of the People page.
+		if (g.key === 'people')
+			for (const s of MOVED_SCREENS)
+				if (
+					s.href.startsWith('/my/team/people') &&
+					can(roles, s.cap, s.team) &&
+					(!s.team || !flags?.team || s.team === flags.team)
+				)
+					rows.push({
+						href: s.href,
+						label: s.label,
+						lede: s.lede,
+						views: [],
+						team: flags?.team ? null : (s.team ?? 'worship')
 					});
 		if (rows.length) out.push({ key: g.key, label: g.label, blurb: g.blurb, rows });
 	}

@@ -13,7 +13,7 @@
 	stepsOnPhone={false}
 	items={data.pane}
 	current={page.params.name}
-	all={{ href: '/admin/people', label: 'Table' }}
+	all={{ href: '/my/team/people?team=av&view=roster', label: 'Table' }}
 	filters={[
 		{ key: 'needs', label: 'Needs you' },
 		{ key: 'sunday', label: 'On Sunday' }

@@ -176,3 +176,65 @@ export const prepForward = (url: URL): string => filesOn(url, datedBy(url));
  */
 export const clipsForward = (url: URL, toOverview: boolean): string =>
 	toOverview ? `${keepQuery('/admin/staff', url)}#clips` : keepQuery('/my/social', url);
+
+/** A worship People view on /my/team/people: the old page's other query keys kept, `team` and `view` set. */
+function worshipPeople(url: URL, view: 'band' | 'choir'): string {
+	const q = new URLSearchParams();
+	for (const [k, v] of url.searchParams)
+		if (!k.startsWith('/') && k !== 'team' && k !== 'view') q.append(k, v);
+	q.set('team', 'worship');
+	q.set('view', view);
+	return `/my/team/people?${q}`;
+}
+
+/** /admin/worship/band/people is the Band view of People (`?team=worship&view=band`). */
+export const bandPeopleForward = (url: URL): string => worshipPeople(url, 'band');
+
+/** /admin/worship/band/choir is the Choir view of People (`?team=worship&view=choir`). */
+export const choirForward = (url: URL): string => worshipPeople(url, 'choir');
+
+/**
+ * /admin/new-people and /admin/worship/band/enquiries are parts of Sign-ups (`/admin/enquiries`):
+ * `?view=weeks` and `?view=band`. Every other key carries over (`team` and the rest); a `view` on
+ * the old address meant nothing there, so the part always wins.
+ */
+function signupsPart(url: URL, view: 'weeks' | 'band'): string {
+	const q = new URLSearchParams();
+	for (const [k, v] of url.searchParams) if (!k.startsWith('/') && k !== 'view') q.append(k, v);
+	q.set('view', view);
+	return `/admin/enquiries?${q}`;
+}
+export const newPeopleForward = (url: URL): string => signupsPart(url, 'weeks');
+export const bandEnquiriesForward = (url: URL): string => signupsPart(url, 'band');
+
+/**
+ * /admin/people/team, /admin/content/teams, /admin/people/under-18 and /admin/people/children are parts of
+ * Roles and teams and of Safeguarding: the part is `?view=`, every other key carries over (the old pages
+ * read none), and a `view` on the old address meant nothing there, so the part always wins.
+ */
+function partOf(to: string, view: string, url: URL): string {
+	const q = new URLSearchParams();
+	for (const [k, v] of url.searchParams) if (!k.startsWith('/') && k !== 'view') q.append(k, v);
+	q.set('view', view);
+	return `${to}?${q}`;
+}
+export const yourTeamForward = (url: URL): string => partOf('/admin/people/roles', 'team', url);
+export const manageTeamsForward = (url: URL): string => partOf('/admin/people/roles', 'teams', url);
+export const under18Forward = (url: URL): string =>
+	partOf('/admin/people/safeguarding', 'under-18', url);
+export const childrenForward = (url: URL): string =>
+	partOf('/admin/people/safeguarding', 'children', url);
+
+/** The Roster view of a team on /my/team/people: the old page's other keys kept (`add`, `from`), `team` and `view` set. */
+function rosterView(url: URL, team: 'av' | 'creative'): string {
+	const q = new URLSearchParams({ team, view: 'roster' });
+	for (const [k, v] of url.searchParams)
+		if (!k.startsWith('/') && k !== 'team' && k !== 'view') q.append(k, v);
+	return `/my/team/people?${q}`;
+}
+
+/** /admin/people (the list; a person's own page stays) is the AV Roster view of People. */
+export const rosterForward = (url: URL): string => rosterView(url, 'av');
+
+/** /admin/creative/people is the Creative Roster view of People. */
+export const creativeRosterForward = (url: URL): string => rosterView(url, 'creative');

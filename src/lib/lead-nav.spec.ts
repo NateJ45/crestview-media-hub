@@ -68,19 +68,13 @@ describe('leaders lead from their own workspace', () => {
 
 	it('leads the band from the Worship workspace, never from AV (2026-12-10)', () => {
 		const admin = ['admin'] as AnyRole[];
-		// The band's people draw in the Worship frame for anyone who stands in Worship.
-		expect(frameSpace(admin, '/admin/worship/band/choir')).toBe('worship');
-		expect(frameSpace(worshipLead, '/admin/worship/band/people')).toBe('worship');
-		expect(inLead('/admin/worship/band/people')).toBe(true);
-		// AV's Lead group has no band; Worship's leads with it, every view as a tab.
-		expect(leadGroups(admin, 'av').some((g) => g.key === 'band')).toBe(false);
-		const w = worshipLeadGroups(admin);
-		expect(w.map((g) => g.label)).toEqual(['Band people']);
-		expect(w[0].tabs.map((t) => t.label)).toEqual(['Band people']);
-		expect(w[0].tabs[0].children?.map((c) => c.label)).toEqual(['People', 'Choir', 'Sign-ups']);
+		expect(inLead('/admin/enquiries')).toBe(true);
+		// The band's people, choir and sign-ups are rows of the Tools page (LEAD_PLACES, 2026-12-19),
+		// so an admin has no destination here that their team's own group does not hold.
+		expect(worshipLeadGroups(admin)).toEqual([]);
 		// A worship leader with no Sundays also leads their other pages from here, in worship words.
 		const off = worshipLeadGroups(['guest', 'worshipLead', 'worship:lead'] as AnyRole[]);
-		expect(off.map((g) => g.label)).toEqual(['Band people', 'Guides', 'Team health', 'Your team']);
+		expect(off.map((g) => g.label)).toEqual(['Your team', 'Guides', 'Team health']);
 		// Nothing for a band member or someone outside Worship.
 		expect(worshipLeadGroups(['guest', 'worship', 'worship:member'] as AnyRole[])).toEqual([]);
 		expect(worshipLeadGroups(staff)).toEqual([]);
@@ -111,8 +105,7 @@ describe('leaders lead from their own workspace', () => {
 				expect(pageSpace(both, p), p).toBe('team');
 			}
 			expect(pageSpace(both, '/worship-team/band')).toBe('worship');
-			// Leader pages: the band desk is Worship's, All leader pages is both, the rest the team's.
-			expect(pageSpace(admin, '/admin/worship/band/choir')).toBe('worship');
+			// Leader pages: All leader pages is both, the rest the team's.
 			expect(pageSpace(admin, '/admin/all')).toBeNull();
 			expect(pageSpace(admin, '/admin/people')).toBe('team');
 			expect(pageSpace(admin, '/admin/content')).toBe('hub');

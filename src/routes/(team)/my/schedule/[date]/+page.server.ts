@@ -14,6 +14,7 @@ import { personKey } from '#lib/server/person-key.js';
 import { loadServicePage } from '#lib/server/service-page/index.js';
 import { filesActions } from '#lib/server/service-page/files-actions.js';
 import { bandServiceActions } from '#lib/server/band-desk-actions.js';
+import { choirNewActions } from '#lib/server/choir-route.js';
 import { leadActions } from '#lib/server/service-page/lead-actions.js';
 import { musicActions } from '#lib/server/service-page/music-actions.js';
 import { orderActions } from '#lib/server/service-page/order-actions.js';
@@ -50,5 +51,7 @@ export const actions: Actions = {
 	...filesActions,
 	...shootsActions,
 	...orderActions,
-	...musicActions
+	...musicActions,
+	// The choir's "They told me" for the Sunday (choir.manage; the same write as the choir list's).
+	choirRecord: choirNewActions.choirRecord
 };

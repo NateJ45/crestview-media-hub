@@ -257,7 +257,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Teams',
 		hint: 'Add a team, rename it, retire it or bring it back. Its people and leaders are set in Roles.',
 		group: 'team',
-		href: '/admin/content/teams',
+		href: '/admin/people/roles?view=teams',
 		cap: 'teams.manage',
 		status: null
 	},
