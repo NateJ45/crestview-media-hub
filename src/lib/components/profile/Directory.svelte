@@ -93,7 +93,7 @@
 	const staffShown = $derived(filter === 'all' ? filterStaff(data.staff ?? [], query) : []);
 
 	const who = $derived(faceKey(page.url.searchParams.get('who') ?? ''));
-	const selected = $derived(data.people.find((p) => faceKey(p.key) === who) ?? null);
+	const selected = $derived(data.people.find((p) => faceKey(p.rota) === who) ?? null);
 	// Kept while the panel slides away.
 	let last = $state<DirectoryPerson | null>(null);
 	$effect(() => {
@@ -109,7 +109,7 @@
 	const teamWords = (p: DirectoryPerson) => p.teams.map((t) => TEAM_LABELS[t]).join(', ');
 	const firstName = (p: DirectoryPerson) => p.name.split(' ')[0];
 
-	const hrefFor = (p: DirectoryPerson) => `/my/team/people?who=${encodeURIComponent(p.key)}`;
+	const hrefFor = (p: DirectoryPerson) => `/my/team/people?who=${encodeURIComponent(p.rota)}`;
 	// SvelteKit 3: `reset: false` replaces noScroll and keepFocus. Opening adds a history
 	// entry so the browser's Back button closes the profile; closing replaces it, so
 	// Back never reopens it.
@@ -124,7 +124,7 @@
 	function openPerson(e: MouseEvent, p: DirectoryPerson) {
 		if (e.metaKey || e.ctrlKey || e.shiftKey) return;
 		e.preventDefault();
-		void goto(withWho(p.key), stay);
+		void goto(withWho(p.rota), stay);
 	}
 	function setOpen(open: boolean) {
 		if (!open && who) void goto(withWho(null), { ...stay, replaceState: true });
@@ -214,10 +214,10 @@
 				<span class="h-contact">Contact</span>
 			</div>
 			<ul class="people" aria-label="Team members" data-tour="person-card">
-				{#each shown as p (p.key)}
+				{#each shown as p (p.rota)}
 					<li
 						class="row"
-						class:current={selected?.key === p.key}
+						class:current={selected?.rota === p.rota}
 						use:contextMenu={{ items: () => personMenu(p), links: hrefFor(p) }}
 					>
 						<!-- Off the Roster there is no picture: a shared name must not borrow someone else's. -->
@@ -227,7 +227,7 @@
 								<a
 									class="nm tap-hit"
 									href={hrefFor(p)}
-									aria-current={selected?.key === p.key ? 'true' : undefined}
+									aria-current={selected?.rota === p.rota ? 'true' : undefined}
 									onclick={(e) => openPerson(e, p)}
 								>
 									{p.name}

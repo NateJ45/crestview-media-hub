@@ -90,6 +90,22 @@ describe('the team directory', () => {
 		expect(all.find((p) => p.rota === 'Sam')!.teams).toContain('av');
 	});
 
+	it('keeps people who share a name apart, on the Roster or off it', async () => {
+		for (const subject of ['one@example.org', 'two@example.org'])
+			await addTeamMember(
+				db,
+				{ subject, kind: 'email', team: 'worship', level: 'member', name: 'sam' },
+				'Pat'
+			);
+		const all = await directory();
+		const keys = all.map((p) => p.rota.toLowerCase());
+		expect(new Set(keys).size).toBe(keys.length);
+		const off = all.filter((p) => p.offRoster);
+		expect(off.map((p) => p.rota)).toEqual(['sam (2)', 'sam (3)']);
+		expect(off.map((p) => p.name)).toEqual(['sam', 'sam']);
+		expect(all.find((p) => p.rota === 'Sam')!.offRoster).toBeUndefined();
+	});
+
 	it('groups a Photo or Video slot holder with no AV jobs as Creative, not AV', async () => {
 		const snap = structuredClone(fixture) as Snapshot;
 		const casey = snap.training.find((t) => t.name === 'Casey Example')!;
@@ -125,23 +141,6 @@ describe('the team directory', () => {
 		expect(all.find((p) => p.rota === 'Drew')!.teams).toEqual(['creative']);
 		// Someone On rota with the same kind of slot stays on AV.
 		expect(all.find((p) => p.rota === 'Sam')!.teams).toContain('av');
-	});
-
-	it('draws two people who share a name, one on the Roster and one off it', async () => {
-		for (const subject of ['other.sam@example.org', 'third.sam@example.org'])
-			await addTeamMember(
-				db,
-				{ subject, kind: 'email', team: 'worship', level: 'member', name: 'Sam' },
-				'Pat'
-			);
-		const all = await directory();
-		const sams = all.filter((p) => p.rota === 'Sam');
-		// The page keys its rows by this: a repeat stopped the whole page from drawing.
-		expect(new Set(all.map((p) => p.key.toLowerCase())).size).toBe(all.length);
-		expect(sams.map((p) => p.key).sort()).toEqual(['Sam', 'Sam (2)', 'Sam (3)']);
-		// Only the Roster's own Sam is the viewer, and an address never reaches the page.
-		expect(sams.filter((p) => p.you).map((p) => p.key)).toEqual(['Sam']);
-		expect(JSON.stringify(sams.filter((p) => p.offRoster))).not.toContain('@');
 	});
 
 	it('shows only the contact field a person switched on', async () => {

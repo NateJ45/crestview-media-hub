@@ -198,10 +198,7 @@ export interface DirectoryJob {
 
 /** One person as the team directory shows them. Only what they share is ever in here. */
 export interface DirectoryPerson {
-	/** Names one row of the list, never twice: the rota name, or for someone off the Roster their
-	 * shown name, numbered when another row already has it. */
-	key: string;
-	/** Rota name, the name on the schedule. */
+	/** Rota name: the key, and the name on the schedule. */
 	rota: string;
 	/** What to call them: their display name, else the rota name, with the Roster surname. */
 	name: string;
@@ -224,7 +221,8 @@ export interface DirectoryPerson {
 	hidden: { picture: boolean; text: boolean } | null;
 	/** For coordinators only: there is something that could be hidden. */
 	has: { picture: boolean; text: boolean } | null;
-	/** Listed from a team row or grant, with no Roster row: `rota` is only their shown name. */
+	/** Listed from a team row or grant, with no Roster row: `rota` is their shown name, numbered
+	 * ("Jordan Lee (2)") when somebody else already has it. */
 	offRoster?: true;
 }
 

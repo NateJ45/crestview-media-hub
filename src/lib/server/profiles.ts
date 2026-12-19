@@ -552,7 +552,6 @@ export async function loadDirectory(
 			const minor = minors.get(faceKey(p.rota));
 			const locked = contactLocked(minor && { sharing: minor.sharing.value });
 			return {
-				key: p.rota,
 				rota: p.rota,
 				// Everyone alike: a name that differed for under-18s would tell who they are.
 				name: withSurname(words.displayName || p.rota, p.full),
@@ -588,6 +587,9 @@ export async function loadDirectory(
  * People on a team who are not on the Roster (a band or choir member who signs in off it: a stored
  * team row of kind 'email'). Their whole name, as Roster people show (Nathan, 2026-12-14), never an
  * email, phone or profile words: they have no Roster row, so nothing else about them is held here.
+ * The directory tells people apart by `rota`, so a name somebody already has gets a number there
+ * ("Jordan Lee (2)"), never in the shown name: else the page breaks on two people with one name, and
+ * this one would be given the other's picture and leaders' notes.
  */
 function offRosterTeam(
 	people: readonly Person[],
@@ -601,7 +603,6 @@ function offRosterTeam(
 	grants: readonly { kind: string; subject: string; role: string; name: string | null }[]
 ): DirectoryPerson[] {
 	const rostered = new Set(people.map((p) => p.email.trim().toLowerCase()).filter(Boolean));
-	const taken = new Set(people.map((p) => faceKey(p.rota)));
 	const byEmail = new Map<string, { name: string; teams: Set<TeamId>; leads: Set<TeamId> }>();
 	// A team grant off the Roster counts like a stored team row. Youth is never listed here: a young
 	// person off the Roster has no under-18 record to check, so they stay out of the directory.
@@ -622,18 +623,19 @@ function offRosterTeam(
 		if (m.level === 'lead') e.leads.add(m.team);
 		byEmail.set(m.subject, e);
 	}
+	const taken = new Set(people.map((p) => faceKey(p.rota)));
+	const ownKey = (name: string) => {
+		let key = name;
+		for (let n = 2; taken.has(faceKey(key)); n++) key = `${name} (${n})`;
+		taken.add(faceKey(key));
+		return key;
+	};
 	return [...byEmail.values()]
 		.filter((e) => e.name.trim())
 		.map((e): DirectoryPerson => {
 			const shown = e.name.trim().replace(/\s+/g, ' ');
-			// Two people may share a name (one on the Roster, one off it): each row keeps a key of its
-			// own, so the list draws both and each opens their own panel.
-			let key = shown;
-			for (let n = 2; taken.has(faceKey(key)); n++) key = `${shown} (${n})`;
-			taken.add(faceKey(key));
 			return {
-				key,
-				rota: shown,
+				rota: ownKey(shown),
 				name: shown,
 				you: false,
 				coordinator: false,
