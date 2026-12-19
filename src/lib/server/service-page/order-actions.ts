@@ -172,6 +172,20 @@ function outcome(r: OrderWrite, message: string, now?: Date): OrderActionOutcome
 	return { ok: false, status: 409, message: 'This order is not there any more. Reload the page.' };
 }
 
+/**
+ * A page left open since before items had a place sends none: what is stored stays. Today's page
+ * always sends one it was given or changed, empty when it was cleared.
+ */
+export function keepPlaces(items: unknown, had: readonly ServiceItem[]): unknown {
+	if (!Array.isArray(items)) return items;
+	const where = new Map(had.filter((i) => i.where).map((i) => [i.id, i.where]));
+	return items.map((i) =>
+		i && typeof i === 'object' && !('where' in i) && where.has(i.id)
+			? { ...i, where: where.get(i.id) }
+			: i
+	);
+}
+
 /** Every order on the form's date, when it is a date. */
 async function targetsFor(db: D1Database, date: string): Promise<OrderTarget[]> {
 	return /^\d{4}-\d{2}-\d{2}$/.test(date) ? targetsOf(await servicesInRange(db, date, date)) : [];
@@ -283,14 +297,14 @@ export async function applyOrderAction(
 			return outcome(r, 'Started.', opts.now);
 		}
 		case 'save': {
-			const was = others.length ? await getServiceOrder(db, t.serviceId, t.service) : null;
+			const was = await getServiceOrder(db, t.serviceId, t.service);
 			const r = await saveServiceOrder(
 				db,
-				{ ...ids, items: i.items, expectedVersion: i.version },
+				{ ...ids, items: keepPlaces(i.items, was?.items ?? []), expectedVersion: i.version },
 				opts.now
 			);
 			const out = outcome(r, 'Saved.', opts.now);
-			if (!r.ok || !out.ok || !was) return out;
+			if (!r.ok || !out.ok || !was || !others.length) return out;
 			const followed = await followOthers(db, others, was.items, r.row.items, by, opts.now);
 			return followed ? { ...out, others: true } : out;
 		}

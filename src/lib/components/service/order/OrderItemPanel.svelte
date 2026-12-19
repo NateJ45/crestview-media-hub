@@ -245,6 +245,18 @@
 		</datalist>
 
 		<Field
+			label="Where"
+			id="{id}-where"
+			value={item.where ?? ''}
+			max={L.where}
+			autocomplete="off"
+			optional
+			hint="Where they stand, like Pulpit."
+			error={problems.where}
+			oninput={(e) => set({ where: val(e) })}
+		/>
+
+		<Field
 			label="Part of the service"
 			id="{id}-section"
 			value={item.section}

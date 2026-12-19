@@ -14,12 +14,14 @@ import {
 	type DocOrder
 } from '#lib/order-from-doc.js';
 import { orderJobs } from '#lib/order-doc.js';
+import type { ParsedBlocking } from '#lib/worship.js';
 import type { EditorFile } from '#lib/service-order-edit.js';
 import { targetsOf, type OrderTarget } from '#lib/order-targets.js';
 import { servicesInRange, todayIso } from './db.js';
 import { getUsualOrderFor } from './order-docs.js';
 import {
 	getServiceOrder,
+	saveServiceOrder,
 	serviceOrderHistory,
 	startServiceOrder,
 	type ServiceOrderRow
@@ -29,6 +31,7 @@ import {
 	docsOf,
 	getWorshipDoc,
 	newestOrder,
+	weekDocs,
 	type WorshipDoc
 } from './worship-docs.js';
 
@@ -143,29 +146,36 @@ export async function dropLine(
  * The document for an order: the newest one for its service (`docsOf`). A special service's own file,
  * one a leader gave to it, always comes first. Without one it takes the date's unclaimed document;
  * `sure` is false when two special services could each be meant, and then nothing is filled, shown or
- * compared by itself.
+ * compared by itself. `chart` is the blocking chart that goes with it, as the page reads it
+ * (team-order.ts): where each person stands.
  */
 export function docFor(
 	t: OrderTarget,
 	docs: readonly WorshipDoc[],
 	targets: readonly OrderTarget[]
-): { doc: WorshipDoc; sure: boolean } | null {
+): { doc: WorshipDoc; sure: boolean; chart: ParsedBlocking | null } | null {
 	const { own, loose, sure } = docsOf(t, docs, targets);
 	const mine = newestOrder(own);
-	if (mine) return { doc: mine, sure: true };
-	const free = newestOrder(loose);
-	return free ? { doc: free, sure } : null;
+	const doc = mine ?? newestOrder(loose);
+	if (!doc) return null;
+	const sheet = weekDocs([...own, ...(sure ? loose : [])]).blocking?.parsed;
+	const chart = doc.service === 'Traditional' && sheet?.type === 'blocking' ? sheet : null;
+	return { doc, sure: !!mine || sure, chart };
 }
 
 /** A document as an order's items, with the headings and lengths of the service it is filed under. */
-export async function readAsOrder(db: D1Database, doc: WorshipDoc): Promise<DocOrder | null> {
+export async function readAsOrder(
+	db: D1Database,
+	doc: WorshipDoc,
+	chart: ParsedBlocking | null
+): Promise<DocOrder | null> {
 	if (doc.parsed?.type !== 'order' || !doc.parsed.items.length) return null;
 	const usual = (await getUsualOrderFor(db, doc.service).catch(() => null)) ?? {
 		service: doc.service,
 		jobs: orderJobs(doc.service),
 		sections: []
 	};
-	return orderFromDoc(doc.id, doc.service, doc.parsed, usual);
+	return orderFromDoc(doc.id, doc.service, doc.parsed, usual, chart);
 }
 
 /**
@@ -192,7 +202,7 @@ export async function fillFromDoc(
 		});
 		// One put away is still someone's decision: they choose where to start again.
 		if (!t || (await getServiceOrder(db, t.serviceId, t.service))) return false;
-		const read = await readAsOrder(db, doc);
+		const read = await readAsOrder(db, doc, docFor(t, docs, targets)?.chart ?? null);
 		if (!read) return false;
 		const r = await startServiceOrder(
 			db,
@@ -217,19 +227,76 @@ export async function fillFromDoc(
 }
 
 /**
+ * A blocking chart that came after its order was filled: where each person stands goes on it, and
+ * nothing else. Only while the order is still the hub's own untouched draft; once a leader has
+ * saved or shown it, nothing is changed. Never throws. True when it changed the order.
+ */
+export async function placesFromChart(
+	db: D1Database,
+	chartId: string,
+	now = new Date()
+): Promise<boolean> {
+	try {
+		const sheet = await getWorshipDoc(db, chartId);
+		if (!sheet || sheet.status !== 'active' || sheet.kind !== 'blocking') return false;
+		if (sheet.sunday < todayIso(now)) return false;
+		const [docs, rows] = await Promise.all([
+			docsForSunday(db, sheet.sunday),
+			servicesInRange(db, sheet.sunday, sheet.sunday)
+		]);
+		const targets = targetsOf(rows);
+		let any = false;
+		for (const t of targets) {
+			const f = docFor(t, docs, targets);
+			if (!f?.sure || !f.chart) continue;
+			const row = await getServiceOrder(db, t.serviceId, t.service);
+			if (!row || row.archivedAt || row.sharedAt || row.updatedBy !== FILLED_BY) continue;
+			if (row.source !== 'document' || row.sourceRef !== f.doc.id) continue;
+			const read = await readAsOrder(db, f.doc, f.chart);
+			const where = new Map(read?.items.map((i) => [i.id, i.where ?? '']));
+			const items = row.items.map((i) => {
+				const at = where.get(i.id);
+				return at && !i.where ? { ...i, where: at } : i;
+			});
+			if (!read || items.every((i, n) => i === row.items[n])) continue;
+			const r = await saveServiceOrder(
+				db,
+				{
+					serviceId: t.serviceId,
+					service: t.service,
+					items,
+					expectedVersion: row.version,
+					by: FILLED_BY
+				},
+				now
+			);
+			if (!r.ok) continue;
+			const settled = { docId: f.doc.id, base: read.lines, by: FILLED_BY, keepDropped: true };
+			await settleWithDoc(db, t, settled, now);
+			any = true;
+		}
+		return any;
+	} catch (e) {
+		console.error('order places failed', e instanceof Error ? e.message : 'unknown');
+		return false;
+	}
+}
+
+/**
  * What an order started from a document before lines were kept took from it: its first list beside
  * the document it names. Null when that document has been read again or sent again since.
  */
 async function firstBase(
 	db: D1Database,
 	row: ServiceOrderRow,
-	settledAt: string
+	settledAt: string,
+	chart: ParsedBlocking | null
 ): Promise<DocLine[] | null> {
 	if (row.source !== 'document' || !row.sourceRef) return null;
 	const doc = await getWorshipDoc(db, row.sourceRef);
 	if (!doc || doc.updatedAt > settledAt) return null;
 	const [read, history] = await Promise.all([
-		readAsOrder(db, doc),
+		readAsOrder(db, doc, chart),
 		serviceOrderHistory(db, row.serviceId, row.service)
 	]);
 	const started = history.findLast((h) => h.version === 1);
@@ -253,9 +320,9 @@ export async function compareWithDoc(
 ): Promise<Compared | null> {
 	const settledAt = docs?.settledAt ?? row.updatedAt;
 	if (!found?.sure || found.doc.updatedAt <= settledAt) return null;
-	const read = await readAsOrder(db, found.doc);
+	const read = await readAsOrder(db, found.doc, found.chart);
 	if (!read) return null;
-	const base = docs?.base ?? (await firstBase(db, row, settledAt));
+	const base = docs?.base ?? (await firstBase(db, row, settledAt, found.chart));
 	const { changes, lines } = docChanges(base, row.items, read);
 	const done = new Set(docs?.done ?? []);
 	const open = changes.filter((c) => !done.has(c.key) && docChangeWords(row.items, c).length > 0);
@@ -274,7 +341,7 @@ export async function editorFile(
 	// With nothing newer, the document the order was taken from (never one it was not).
 	const ref = row.source === 'document' || had?.base ? had?.docId || row.sourceRef : '';
 	const doc = newer?.doc ?? docs.find((d) => d.id === ref);
-	const read = newer?.read ?? (doc ? await readAsOrder(db, doc) : null);
+	const read = newer?.read ?? (doc ? await readAsOrder(db, doc, found?.chart ?? null) : null);
 	if (!doc || !read || doc.parsed?.type !== 'order') return null;
 	return {
 		docId: doc.id,

@@ -317,3 +317,62 @@ async function fillElsewhere() {
 	const t = await at(db);
 	return (await getServiceOrder(db, t.serviceId, t.service))!;
 }
+
+describe('where each person stands, from the blocking chart', () => {
+	const CHART = docx([
+		{
+			table: [
+				['WHAT', 'WHO', 'WHERE', 'DETAILS'],
+				['Blessing', 'Alex', 'Pulpit', '']
+			]
+		}
+	]);
+	const name = '261206 Crestview Blocking Chart for Traditional Worship Dec 6.docx';
+	const chart = (db: Db, at: string) => comes(db, CHART, { name, at });
+	const blessing = async (db: Db) => {
+		const t = await at(db);
+		const row = (await getServiceOrder(db, t.serviceId, t.service))!;
+		return { t, row, item: row.items.find((i) => /^Blessing/.test(i.title))! };
+	};
+
+	it('is on the filled order whichever file comes first', async () => {
+		for (const first of [true, false]) {
+			const db = await ready();
+			if (first) await chart(db, '2026-12-01T17:00:00Z');
+			await comes(db, WORD);
+			if (!first) {
+				expect((await blessing(db)).item.where).toBeUndefined();
+				await chart(db, '2026-12-01T18:00:01Z');
+			}
+			const { row, item } = await blessing(db);
+			expect(item.where).toBe('Pulpit');
+			expect(row.sharedAt).toBeNull();
+			// The chart itself is never a difference to deal with.
+			expect((await editor(db)).file?.changes).toEqual([]);
+		}
+	});
+
+	it('changes nothing once a leader has saved or shown the order', async () => {
+		const db = await ready();
+		await comes(db, WORD);
+		const { t, row } = await blessing(db);
+		await run(db, { ...t, kind: 'share', version: row.version } as never);
+		const before = (await blessing(db)).row;
+		await chart(db, '2026-12-03T18:00:00Z');
+		expect((await blessing(db)).row).toEqual(before);
+	});
+
+	it('stays through a save from a page left open since before, and can be cleared', async () => {
+		const db = await ready();
+		await chart(db, '2026-12-01T17:00:00Z');
+		await comes(db, WORD);
+		const { t, row } = await blessing(db);
+		const old = row.items.map(({ where: _w, ...i }) => i);
+		await run(db, { ...t, kind: 'save', version: row.version, items: old } as never);
+		const kept = await blessing(db);
+		expect(kept.item.where).toBe('Pulpit');
+		const cleared = kept.row.items.map((i) => ({ ...i, where: '' }));
+		await run(db, { ...t, kind: 'save', version: kept.row.version, items: cleared } as never);
+		expect((await blessing(db)).item.where).toBeUndefined();
+	});
+});

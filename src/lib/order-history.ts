@@ -103,6 +103,8 @@ export function changeList(
 					: `${t}: length taken off`
 			);
 		if (w.who !== i.who) say(i.who ? `${t}: led by ${i.who}` : `${t}: nobody named to lead it`);
+		if ((w.where ?? '') !== (i.where ?? ''))
+			say(i.where ? `${t}: where, ${i.where}` : `${t}: where taken off`);
 		if (w.kind !== i.kind) say(`${t}: now ${kindLabel(i.kind)}`);
 		if (w.songKey !== i.songKey && i.setlistId === null)
 			say(i.songKey ? `${t}: key ${i.songKey}` : `${t}: key taken off`);

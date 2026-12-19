@@ -266,9 +266,13 @@ export const sectionsOf = (items: readonly ServiceItem[]) => [
 
 /**
  * An order's items for another service or a template: what it is made of, without who leads each
- * item, its place on a band setlist, or its ties to another order or file.
+ * item or where they stand, its place on a band setlist, or its ties to another order or file.
  */
 export const itemsToCopy = (items: unknown): ServiceItem[] =>
 	(Array.isArray(items) ? (items as ServiceItem[]) : [])
 		.filter((i) => i && !i.archived)
-		.map(({ from: _from, twin: _twin, ...i }) => ({ ...i, who: '', setlistId: null }));
+		.map(({ from: _from, twin: _twin, where: _where, ...i }) => ({
+			...i,
+			who: '',
+			setlistId: null
+		}));
