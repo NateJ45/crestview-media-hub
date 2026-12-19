@@ -272,7 +272,7 @@ makes (local dev, a fixture person, `/my` to `/my/rota` to `/my/this-sunday` to 
   tours and the rest, racing the person's next click. Now a navigation refreshes it at most
   once a minute and only in an idle moment (`requestIdleCallback`); coming back to the window
   still refreshes after 15 seconds, and the live connection still reloads it on a rota change.
-- **Page code is fetched before the tap.** The sidebar, its foot, the phone bar and every
+- **Page code is fetched before the tap.** The top bar, the phone bar and every
   `ui/Tabs` strip carry `data-sveltekit-preload-code="viewport"`: a destination's JavaScript
   downloads once its link is on screen, so a tap waits only for the data. Data still preloads
   on hover or touch start only (`app.html`): preloading it for every visible link would
@@ -727,7 +727,7 @@ What that showed:
 
 ### What changed
 
-- **The pressed item is current at once.** `Sidebar`, `HubNav` and `ui/Tabs` light the item
+- **The pressed item is current at once.** `PlaceBar`, `HubNav` and `ui/Tabs` light the item
   being opened from `navigating.to` (`src/lib/nav-pending.ts`: `shownPath`, `shownTab`), and
   the marker slides there (`slideMark` in `motion.ts`, transform only, nothing under reduced
   motion). A change of workspace (My Sundays to Leaders) waits for its data, because that

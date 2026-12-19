@@ -11,7 +11,6 @@
 	import { faceFor } from '#lib/components/ui/face-for.js';
 	import { contextMenu, copyText, linkMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import JobChips from './JobChips.svelte';
-	import ServicesTabs from '#lib/components/schedule/ServicesTabs.svelte';
 	import ProfilePanel from './ProfilePanel.svelte';
 	import StaffList from './StaffList.svelte';
 	import { filterStaff, type StaffMember } from '#lib/church-staff.js';
@@ -147,7 +146,8 @@
 			[
 				p.you && { label: 'Edit my profile', icon: 'edit' as const, href: '/my/details#profile' },
 				data.peopleLink &&
-					!p.you && {
+					!p.you &&
+					!p.offRoster && {
 						label: 'Open in People',
 						icon: 'user' as const,
 						href: `/admin/people/${encodeURIComponent(p.rota)}`
@@ -161,9 +161,7 @@
 		title="People"
 		lede={hasContact ? 'Contact details show only where someone chose to share them.' : undefined}
 		status="{data.people.length} {data.people.length === 1 ? 'person' : 'people'}"
-	>
-		{#snippet tabs()}<ServicesTabs current="/my/team/people" />{/snippet}
-	</PageHeader>
+	></PageHeader>
 
 	{#if data.mineEmpty}
 		<div class="prompt" data-tour="my-profile-prompt" transition:rise>
@@ -222,7 +220,8 @@
 						class:current={selected?.rota === p.rota}
 						use:contextMenu={{ items: () => personMenu(p), links: hrefFor(p) }}
 					>
-						<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
+						<!-- Off the Roster there is no picture: a shared name must not borrow someone else's. -->
+						<Avatar name={p.name} face={p.offRoster ? null : faceFor(p.rota)} size={40} />
 						<span class="names">
 							<span class="name">
 								<a

@@ -153,7 +153,7 @@ describe('someone on no rota, put on a date in a team added in the hub', () => {
 		expect([me.role, me.onRota]).toEqual(['guest', false]);
 		expect(landingFor(me as never)).toBe('/my');
 		expect(hubHome(me.roles, '/my/schedule/next')).toBe('/my');
-		expect(mainPlaces(me.roles)[0]).toMatchObject({ id: 'home', href: '/my' });
+		expect(mainPlaces(me.roles)[0]).toMatchObject({ id: 'schedule', href: '/my' });
 		expect((await run(layout.load, me)).status).toBe(200);
 		const { data } = await run(home.load, me);
 		expect(data.cards.map((c: { id: string }) => c.id)).toEqual([partId(id)]);

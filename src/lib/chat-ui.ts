@@ -1,6 +1,7 @@
 // Small pure helpers for the chat screens (components under src/lib/components/chat): church-time
 // words, the room groups of the rail and the quick switcher, and the shapes the layout hands over.
 // Nothing here talks to the server. First names only, as the server gives them.
+import { serviceName } from '#lib/catalog.js';
 import { ROOM_TEAMS, dayWords, leadersRoomTeam, type ShelfGif, type TeamEmoji } from '#lib/chat.js';
 import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 import { HUB_CATEGORIES, hubDef } from '#lib/chat-hub.js';
@@ -301,3 +302,44 @@ export function toneOf(name: string): (typeof TONES)[number] {
 /** Is this a pointer that taps (a phone or tablet)? Read when needed, never cached. */
 export const coarsePointer = () =>
 	typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
+/** One conversation in the frame's Chat side panel. */
+export interface PanelRoom {
+	id: string;
+	label: string;
+	dm: boolean;
+	unread: number;
+}
+
+type PanelSource = Pick<RoomItem, 'id' | 'label' | 'unread'> & {
+	kind?: RoomItem['kind'];
+	overseen?: boolean;
+	hidden?: boolean;
+	lastAt?: string | null;
+	sunday?: RoomItem['sunday'];
+	ask?: RoomItem['ask'];
+};
+
+/**
+ * The side panel's list: conversations with something unread first, then the newest, rooms and
+ * direct messages together. Hidden direct messages and rooms read only by oversight stay on the
+ * Chat page.
+ */
+export function panelRooms(
+	rooms: readonly PanelSource[],
+	dms: readonly PanelSource[]
+): PanelRoom[] {
+	return [...rooms.map((r) => ({ r, dm: false })), ...dms.map((r) => ({ r, dm: true }))]
+		.filter(({ r }) => !r.hidden && !r.overseen)
+		.sort(
+			(a, b) =>
+				Number(b.r.unread > 0) - Number(a.r.unread > 0) ||
+				(b.r.lastAt ?? '').localeCompare(a.r.lastAt ?? '')
+		)
+		.map(({ r, dm }) => ({
+			id: r.id,
+			label: r.sunday ? `${serviceName(r.sunday.service)} crew` : (r.ask?.who ?? r.label),
+			dm,
+			unread: r.unread
+		}));
+}

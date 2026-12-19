@@ -302,7 +302,7 @@ export const adminPages: AdminPage[] = [
 		icon: 'mail',
 		label: 'Team news',
 		title: 'Team news',
-		lede: 'Short updates for the team instead of an email chain. They show on Home.'
+		lede: 'Short updates for the team instead of an email chain. They show on My Schedule.'
 	},
 	{
 		href: '/admin/setup',
@@ -532,7 +532,7 @@ export const adminPages: AdminPage[] = [
 		href: '/admin/content/settings',
 		cap: 'settings.edit',
 		icon: 'list',
-		// Not "Hub settings": that is the sidebar's name for Content and Setup (flow audit, 2026-12-11).
+		// Not "Hub settings": that is the person menu's name for Content and Setup (flow audit, 2026-12-11).
 		label: 'Links and checks',
 		title: 'Links and checks',
 		lede: 'The links people are sent to, and which trainers and orders still say "Being checked".'

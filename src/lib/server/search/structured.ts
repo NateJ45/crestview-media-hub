@@ -32,7 +32,7 @@ async function nextSunday(db: D1Database, s: Scope): Promise<StructuredAnswer | 
 				}))
 			: [],
 		empty: next ? undefined : 'You are not on the rota for any Sunday yet.',
-		link: { label: 'Open Home', href: '/my' }
+		link: { label: 'Open My Schedule', href: '/my' }
 	};
 }
 

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Hub settings on a phone: a visible way back to the team you lead from, at the top of the page
-	// (the sidebar carries the same link from 1024px). Only on a page with a tab of its own: a
+	// (from 1024px the places are always in the top bar). Only on a page with a tab of its own: a
 	// sub-page's header already has its back link to its parent. `hub-back.ts` decides the words.
 	import { page } from '$app/state';
 	import { BackLink } from '#lib/components/ui/index.js';

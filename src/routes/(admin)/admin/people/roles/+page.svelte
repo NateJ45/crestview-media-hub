@@ -459,10 +459,7 @@
 						</p>
 					{/if}
 				{:else}
-					<SettingRow
-						label="Their sidebar and phone bar"
-						hint="Only shows. Nothing is sent or changed."
-					>
+					<SettingRow label="The pages they get" hint="Only shows. Nothing is sent or changed.">
 						<Button variant="secondary" disabled={viewing} onclick={() => showView(p)}>Show</Button>
 					</SettingRow>
 				{/if}

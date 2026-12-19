@@ -111,8 +111,8 @@
 	}
 	input {
 		flex: none;
-		width: var(--s-5);
-		height: var(--s-5);
+		width: var(--s-6);
+		height: var(--s-6);
 		margin: 0;
 		accent-color: var(--acc);
 	}

@@ -2,8 +2,8 @@
 	// The next date the person is on, as the lead card of home (docs/REFERENCE.md "Home"): the date,
 	// the job, the service and time, when to be there, who else is on, and the two things they may
 	// want next: open that service's page, or say they can't make it (the leaders' form that already
-	// exists, never a new write). Only drawn for a date they said yes to. One of the two places that
-	// wear the branded band (DESIGN.md "The branded band").
+	// exists, never a new write). Only drawn for a date they said yes to. The one card that
+	// wears the branded band (DESIGN.md "The branded band").
 	import { BrandBand, Button } from '#lib/components/ui/index.js';
 	import { cardDate, dateHref, type ComingRow } from '#lib/home/my-home.js';
 	import { dayDate } from '#lib/team.js';

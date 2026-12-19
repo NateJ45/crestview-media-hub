@@ -1,12 +1,11 @@
 <script lang="ts">
-	// The top rail of the signed-in areas: the corner icons, never a second menu (the sidebar and
-	// the phone bar own the destinations). It is silent (DESIGN.md "Top rail"): search, the "For
-	// you" bell with a dot, the person's menu; a status only when something is wrong (the screen is
-	// offline) or a service is live. On a phone it is not a header bar: a row on the page's own
-	// surface with the team's logo at its start and "Tools and settings" among the icons (from
-	// 1024px the sidebar holds both). From 1024px the search field sits at the start and the icons at
-	// the end. The row is sticky at every width; as the page title scrolls under it, the title takes
-	// the logo's place (or the middle). docs/DESIGN.md "Top rail" and "Title tucks into the rail".
+	// The top of the signed-in frame (docs/DESIGN.md "Frame" and "Top rail"), sticky at every width.
+	// From 1024px it is the navy bar: the logo, the places as words (`PlaceBar`), search and the
+	// person's menu; help, alerts, to-dos and chat are on the right rail (`FrameRail`). On a phone it
+	// is a quiet row on the page's own surface: the logo, search, the "For you" bell with a dot and
+	// the person; as the page title scrolls under it, the title takes the logo's place ("Title tucks
+	// into the rail"). A status shows only when something is wrong (the screen is offline) or a
+	// service is live.
 	import { page } from '$app/state';
 	import Icon from './Icon.svelte';
 	import AccountMenu from './AccountMenu.svelte';
@@ -18,13 +17,11 @@
 	import { hubHome } from '#lib/hub-home.js';
 	import { railTitle } from '#lib/page-title.svelte.js';
 	import { railPlan, railWorkspace, type RailData } from '#lib/top-rail.js';
-	import { hasTools, placeOf, TOOLS } from '#lib/main-nav.js';
-	import { navTour } from '#lib/tours/nav-keys.js';
-	import { sem } from '#lib/semantics.js';
 	import Logo from './site/Logo.svelte';
+	import PlaceBar from './frame/PlaceBar.svelte';
 	import { railNow } from '#lib/frame-stream.svelte.js';
 
-	let { who }: { who: { rota: string; role: string } } = $props();
+	let { who }: { who: { rota: string; role: string; shared?: boolean } } = $props();
 
 	const roles = $derived(page.data.myRoles);
 	const path = $derived(page.url.pathname);
@@ -50,19 +47,6 @@
 </script>
 
 <header class="toprail" data-workspace={workspace} data-tour-inset="top">
-	<!-- Search: a field from 1024px, an icon in the corner below it. -->
-	<button
-		type="button"
-		class="find"
-		data-search-opener
-		data-tour="search"
-		onclick={() => openSearch()}
-	>
-		<Icon name="search" size={20} />
-		<span class="find-word">Find a page, a person, a guide</span>
-		<span class="kbd" aria-hidden="true">Ctrl K</span>
-	</button>
-
 	<!-- The logo on a phone, and the page title once the page header has scrolled under the row
 	     (scroll-driven, app.css and below; DESIGN.md "Title tucks into the rail"). The title is a
 	     copy for the eye: the h1 is the title. -->
@@ -78,7 +62,9 @@
 		{#if railTitle.text}<span class="rail-title" aria-hidden="true">{railTitle.text}</span>{/if}
 	</span>
 
-	{#if plan.sync}<SyncState />{/if}
+	<div class="bar-places"><PlaceBar shared={who.shared} /></div>
+
+	{#if plan.sync}<span class="sync"><SyncState /></span>{/if}
 
 	{#if plan.lampHref}
 		<ServiceClock
@@ -89,6 +75,18 @@
 		/>
 	{/if}
 
+	<!-- Search: a field from 1024px, an icon below it. -->
+	<button
+		type="button"
+		class="find"
+		data-search-opener
+		data-tour="search"
+		onclick={() => openSearch()}
+	>
+		<Icon name="search" size={20} />
+		<span class="find-word">Search</span>
+		<span class="kbd" aria-hidden="true">Ctrl K</span>
+	</button>
 	<span class="rb find-icon" data-tour="search">
 		<IconButton icon="search" label="Search" data-search-opener onclick={() => openSearch()} />
 	</span>
@@ -104,18 +102,7 @@
 		</span>
 	{/if}
 
-	{#if hasTools(roles)}
-		<span class="rb tools" data-tour={navTour(TOOLS.href)}>
-			<IconButton
-				icon={sem('tools').icon}
-				label={TOOLS.label}
-				href={TOOLS.href}
-				aria-current={placeOf(roles, path) === 'tools' ? 'page' : undefined}
-			/>
-		</span>
-	{/if}
-
-	<div class="me" data-tour="profile-menu"><AccountMenu {who} placement="rail" /></div>
+	<div class="me" data-tour="profile-menu"><AccountMenu {who} /></div>
 </header>
 
 <style>
@@ -236,7 +223,8 @@
 		outline-offset: 2px;
 	}
 
-	.find {
+	.find,
+	.bar-places {
 		display: none;
 	}
 	.kbd {
@@ -244,7 +232,7 @@
 		white-space: nowrap;
 		padding: 1px var(--s-1h);
 		border-radius: var(--r-xs);
-		background: var(--sf2);
+		background: var(--brand-band-hover);
 		font-size: var(--t-xs);
 	}
 
@@ -272,35 +260,85 @@
 		display: flex;
 	}
 
-	/* From 1024px: the search field, then the icons at the far end, on the page surface. */
+	/* From 1024px: the top of the navy frame. */
 	@media (min-width: 1024px) {
 		.toprail {
-			min-height: var(--rail-h);
-			padding: 0 var(--gutter);
-			gap: var(--s-2);
+			height: var(--rail-h);
+			min-height: 0;
+			padding: 0 var(--s-1h) 0 var(--gutter);
+			gap: var(--s-3);
+			border: 0;
+			background: var(--brand-band);
+			color: var(--brand-band-ink);
+			animation: none;
 		}
-		.logo,
-		.tools,
-		.find-icon {
+		/* The page is a panel inside the frame: its top corners stay round while it scrolls under
+		   the bar. */
+		.toprail::before,
+		.toprail::after {
+			content: '';
+			position: absolute;
+			top: 100%;
+			width: var(--r-lg);
+			height: var(--r-lg);
+			pointer-events: none;
+		}
+		.toprail::before {
+			left: var(--frame-side);
+			background: radial-gradient(
+				circle at 100% 100%,
+				transparent calc(var(--r-lg) - 0.5px),
+				var(--brand-band) var(--r-lg)
+			);
+		}
+		.toprail::after {
+			right: var(--frame-rail);
+			background: radial-gradient(
+				circle at 0 100%,
+				transparent calc(var(--r-lg) - 0.5px),
+				var(--brand-band) var(--r-lg)
+			);
+		}
+		.gap {
+			display: flex;
+			flex: none;
+			container: none;
+		}
+		.logo {
+			--logo-fit: 2rem;
+			color: var(--brand-band-ink);
+		}
+		.titled .logo:not(:focus-visible) {
+			animation: none;
+		}
+		.rail-title,
+		.find-icon,
+		.bell {
 			display: none;
 		}
-		.rail-title {
-			justify-self: center;
-			max-width: 100%;
-			font-size: var(--t-base);
+		.bar-places {
+			display: block;
+			margin-right: auto;
+		}
+		/* The offline notice keeps the page's own colours, on a chip of the page. */
+		.sync:has(:global(.word)) {
+			padding: var(--s-1) var(--s-2);
+			border-radius: var(--r-sm);
+			background: var(--sf);
 		}
 		.find {
 			display: flex;
 			align-items: center;
 			gap: var(--s-2);
-			width: clamp(240px, 26vw, 320px);
+			flex: 0 1 15rem;
+			min-width: 0;
 			min-height: var(--btn-h);
 			padding: 0 var(--s-3);
 			border: 0;
 			border-radius: var(--r-sm);
-			background: var(--sf);
-			box-shadow: var(--ring-firm);
-			color: var(--ink2);
+			background: var(--brand-band-well);
+			box-shadow: inset 0 0 0 var(--ring-w-1) var(--brand-band-firm);
+			color: var(--brand-band-ink2);
 			font: inherit;
 			font-size: var(--t-sm);
 			cursor: pointer;
@@ -314,12 +352,16 @@
 			white-space: nowrap;
 		}
 		.find:hover {
-			box-shadow: var(--ring-2);
+			box-shadow: inset 0 0 0 var(--ring-w-1) var(--brand-band-ink);
 		}
-		.rb :global(.ib) {
-			width: var(--btn-h);
-			height: var(--btn-h);
-			border-radius: var(--r-sm);
+		.toprail a:focus-visible,
+		.toprail button:focus-visible,
+		.me :global(.who:focus-visible) {
+			outline-color: var(--brand-band-ink);
+		}
+		.me :global(.who:hover),
+		.me :global(.who[aria-expanded='true']) {
+			background: var(--brand-band-hover);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

@@ -93,7 +93,7 @@ export const HUB_PLACES: readonly HubPlace[] = [
 	// Sundays
 	{
 		id: 'my',
-		words: ['Home', 'My Sundays', "I'll be there"],
+		words: ['My Schedule', 'Home', 'My Sundays', "I'll be there"],
 		path: '/my',
 		caps: ['team.enter'],
 		exact: true

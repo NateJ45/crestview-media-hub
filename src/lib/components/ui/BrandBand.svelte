@@ -1,7 +1,7 @@
 <script lang="ts">
-	// The branded band (DESIGN.md "The branded band"): the logo's navy with its cross mark large,
-	// cropped and faint at the right. TWO places only: the next date's card on Home (NextDate) and
-	// the top of the service page (ServiceHeader). Everywhere else stays quiet.
+	// The branded band (DESIGN.md "The branded band"): the logo's navy with its cross mark large
+	// and faint at the right, always whole: it is as tall as the card allows and never cut off. ONE place only: the next date's card on My Schedule
+	// (NextDate). The navy frame carries the brand everywhere else.
 	// Inside it the everyday tokens (ink, surfaces, rings, buttons) are the band's own, so any
 	// component placed here is readable without a variant; a menu or sheet that opens out of it goes
 	// back to the page's. The mark is the logo file's own cross, so the two can never differ.
@@ -16,7 +16,15 @@
 
 <div class="keep">
 	<div class="bb">
-		<svg class="mark" viewBox="0 0 54 53" aria-hidden="true" focusable="false">{@html mark}</svg>
+		<svg
+			class="mark"
+			viewBox="0 0 54 53"
+			preserveAspectRatio="xMaxYMid meet"
+			aria-hidden="true"
+			focusable="false"
+		>
+			{@html mark}
+		</svg>
 		{@render children()}
 	</div>
 </div>
@@ -68,10 +76,11 @@
 	.mark {
 		position: absolute;
 		z-index: -1;
-		top: calc(var(--s-12) * -1);
-		right: calc(var(--s-12) * -1);
-		height: 14.5rem; /* raw-ok: the mark's own drawn size on a phone */
-		width: auto;
+		/* The box is the card less its padding and the drawing fits inside it, held to the right, so
+		   the whole cross shows at any size: a wide card limits it by height, a narrow one by width. */
+		inset: var(--s-4);
+		width: calc(100% - 2 * var(--s-4));
+		height: calc(100% - 2 * var(--s-4));
 		opacity: var(--brand-mark-k);
 		pointer-events: none;
 	}
@@ -81,11 +90,6 @@
 	@media (min-width: 640px) {
 		.bb {
 			padding: var(--s-5);
-		}
-		.mark {
-			top: calc(var(--s-16) * -1);
-			right: calc(var(--s-10) * -1);
-			height: 21rem; /* raw-ok: the mark's own drawn size from 640px */
 		}
 	}
 	/* A title and what follows it read as one block here. */

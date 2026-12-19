@@ -291,7 +291,7 @@ point here by name.
 
 ## Worship team (built 2026-11-23)
 
-- Grant roles `worship` and `worshipLead` (migration 0034); off the Roster they are base `guest` and land on `/worship-team`, the Worship workspace (sidebar and phone bar). Capabilities `worship.enter`, `worship.news`, `worship.guides` in the one map, rows in `roles.spec.ts`. docs/REFERENCE.md "Worship team".
+- Grant roles `worship` and `worshipLead` (migration 0034); off the Roster they are base `guest` and land on `/worship-team`, the worship team's first page. Capabilities `worship.enter`, `worship.news`, `worship.guides` in the one map, rows in `roles.spec.ts`. docs/REFERENCE.md "Worship team".
 - The worship leader writes only news for the `worship` audience and guides in the `worship` area ("Band and booth"): the limits live in `src/lib/worship-access.ts` and are re-checked on the item in EVERY load and action (news, guide editor, list, history, upload). A new news or guide action must call them; never trust the page.
 - `/worship-team` shows the AV side by FIRST NAME only, through `worship-view.ts`, the one place that cuts the rota down. Never add contact details, away dates, standby or learning, the Roster, enquiries, health or anyone's Sundays to a worship page, search item or For you item.
 - A job can have several places on one service ("Sound", "Sound 2"), and both carry the same stored `role`: a list of crew is keyed by the seat (`TeamMember.slot`) or the row's place in the list, never by job or name alone (a repeated key takes the whole page down), and the Worship pages name the second place as the rota does.
@@ -363,7 +363,7 @@ point here by name.
 - **Names** (2026-12-11, DESIGN.md "Names for help"): the door is "Something's wrong?", one card is a "help card", the leaders' page is "Something's wrong cards". "Draft to check" only for `panic.edit`; no "Any job" chip on a card for every job.
 - `/g/<id>` ids are printed on stickers: permanent. The route only redirects. The QR holds only the hub URL.
 - "Your reports" on `/my/help` reads only through `myReports` (`server/my-faults.ts`): the person is `locals.rota`, own reports only, no names. `PanicCards` `foldOthers` and `dockOutcome` are for `/my/help` only, never the live sheet.
-- Gear is a Team nav item (`/my/gear`), not an Academy tab; `/my/help` has its own row pinned to the sidebar foot with My details and Settings (`foot` items, the one card in `side-card.ts`, the church-time clock in `church-clock.ts`: always `CHURCH_TZ`, never hard-coded daylight saving dates; DESIGN.md "Sidebar foot"). The Academy is job-first (2026-11-30, `docs/ACADEMY-PLAN.md`): four places, Home, My jobs, Library, Progress (a tab strip at every width, plus optional sidebar sub-rows behind the Academy arrow, DESIGN.md "Sidebar tree"); `/my/help` is the one "Something's wrong?" door. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
+- Gear is a Team nav item (`/my/gear`), not an Academy tab; `/my/help` has its own row in the person menu with My details and Settings (`foot` items; church time is `church-clock.ts`: always `CHURCH_TZ`, never hard-coded daylight saving dates). The Academy is job-first (2026-11-30, `docs/ACADEMY-PLAN.md`): four places, Home, My jobs, Library, Progress (a tab strip at every width); `/my/help` is the one "Something's wrong?" door. Gear state is never red or green (`GearState`). `PanicCards` stays self-contained (DESIGN.md "Gear and panic cards"): the live Sunday mode opens it in a sheet.
 
 ## Live captions (built 2026-12-04, off)
 
@@ -470,7 +470,7 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 
 ## Team chat (built 2026-12-04 and 05, steps 1 to 6 of `docs/CHAT-PLAN.md`, hub setting `teamChat` ON since 2026-12-05, `chatMinors` ON since 2026-12-09)
 
-- **Chat is a menu place and holds Team news** (2026-12-18): the unread number is in the menu, never in the top rail, and Team news is the rail's first row with its own number of unread posts (`chatRooms.news`). News stays its own pages (`/my/news`, `/worship-team/news`) and is never copied into a room by this.
+- **Chat is a menu place and holds Team news** (2026-12-18): the unread number is on Chat in the phone bar and the right rail, and Team news is the rail's first row with its own number of unread posts (`chatRooms.news`). News stays its own pages (`/my/news`, `/worship-team/news`) and is never copied into a room by this.
 
 docs/REFERENCE.md "Team chat", DESIGN.md "Chat", SWITCH.md.
 
@@ -570,7 +570,7 @@ docs/REFERENCE.md "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules 
 
 ## Service page (slice 1 built 2026-12-14, `docs/SERVICE-PAGE-PLAN.md`; This Sunday, its order and brief forward to it since slice 11, 2026-12-15)
 
-- **The header is the branded band** (2026-12-18, DESIGN.md "The branded band"): `ServiceHeader` and Home's `NextDate` are its only two places. The tabs sit under it. The way back is "Services" (`/my/schedule`).
+- **The header is plain, on the page** (2026-12-18, DESIGN.md "The branded band"): the navy frame carries the brand, so the band came off this page; Home's `NextDate` is its only place. The way back is "Services" (`/my/schedule`).
 
 - **Screen check (2026-12-15).** A guardian acting as a child opens the page with `team.enter` (not `service.read`) and sees it cut down by `childDay`. The header reads title, arrows with the day line and your chips, the next-on line, then the tabs. People shows an answer as a glyph with a legend ("Said yes", "Not answered yet") at every width, `StatusChip short="always"`; open seats are an amber "N needed" pill. Your part adds, under the answers, My checklist, My field card, "How the job works", More help, "Something's wrong?" and "Save for no signal" (same reads and links as This Sunday), and "I can't make it" offers the cover picker (names only from `coverForPerson`, a typed name is dropped).
 

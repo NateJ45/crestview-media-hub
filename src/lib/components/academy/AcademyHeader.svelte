@@ -3,8 +3,8 @@
 	// and the guides home): the view's own title as the one h1 with "Academy" as the breadcrumb
 	// above it (so the tab title, the screen reader and search all say which page this is), the
 	// view's own line, and the same tabs everywhere (`academyTabs`). The strip is always there at
-	// every width (2026-12-10): the sidebar's arrow on the Academy is only a shortcut to the same
-	// places (DESIGN.md "Sidebar tree").
+	// every width (2026-12-10): nothing else lists the Academy's
+	// places.
 	import { onMount, type Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import { warmAcademy } from '#lib/learn-preload.js';

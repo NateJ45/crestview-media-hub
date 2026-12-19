@@ -23,7 +23,7 @@
 </script>
 
 <div class="head">
-	<Avatar name={person.name} face={faceFor(person.rota)} size={96} />
+	<Avatar name={person.name} face={person.offRoster ? null : faceFor(person.rota)} size={96} />
 	<div class="who">
 		{#if person.name !== person.rota}<p class="sub">{person.rota} on the rota</p>{/if}
 		{#if person.tags.length}
@@ -75,7 +75,7 @@
 	{/if}
 </section>
 
-{#if peopleLink && !person.you}
+{#if peopleLink && !person.you && !person.offRoster}
 	<LeaderGlance rota={person.rota} />
 {/if}
 

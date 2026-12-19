@@ -1,5 +1,5 @@
 // What the signed-in frame's navigation needs from the server: the team focus, the team workspace
-// switch, the Team area's folded groups, chat's unread count and the sidebar's one card. Shared
+// switch, the Team area's folded groups and chat's unread count. Shared
 // by the team layout and the leaders' layout, since a leader page that runs a team is drawn in the
 // team's own frame with its Lead group (lead-nav.ts). Each part never throws.
 import { env } from 'cloudflare:workers';
@@ -14,9 +14,6 @@ import { getNavTeam } from '#lib/server/nav-team.js';
 import { teamInputsFor } from '#lib/server/team-members.js';
 import { creativeHasSundays, showEverythingFor, workspaceTeams } from '#lib/team-focus.js';
 import { personKey } from '#lib/server/person-key.js';
-import { firstRunFor } from '#lib/server/first-run.js';
-import { nextLearningStep } from '#lib/server/my-dashboard.js';
-import { sideCardFrom, type SideCard } from '#lib/side-card.js';
 import { chatOpenFor, chatCounts, viewerOf } from '#lib/server/chat.js';
 import { streamedLater } from '#lib/server/stream.js';
 
@@ -80,28 +77,9 @@ export async function loadTeamSwitch(
 }
 
 /**
- * The sidebar foot's one card (side-card.ts): Get set up while it has steps, else the next step of
- * the person's job path. People with Sundays only; their own row only. Never throws.
- */
-export async function loadSideCard(locals: App.Locals): Promise<SideCard | null> {
-	const rota = locals.rota;
-	if (!rota || !can(locals.roles, 'team.enter')) return null;
-	try {
-		const firstRun = await firstRunFor(env.DB, rota);
-		const feedOn = !!env.LINK_SECRET;
-		const early = sideCardFrom(firstRun, feedOn, null);
-		if (early) return early;
-		return sideCardFrom(firstRun, feedOn, await nextLearningStep(env.DB, rota));
-	} catch (e) {
-		console.error('[side-card] load failed', (e as Error).message);
-		return null;
-	}
-}
-
-/**
  * Everything the frame's navigation reads. What decides which items exist (focus, the team switch,
- * folded groups, whether chat is open, the Band item) is awaited, read together; the counts and the
- * sidebar card stream (`streamedLater`) and the frame draws them in place when they arrive
+ * folded groups, whether chat is open, the Band item) is awaited, read together; the counts
+ * stream (`streamedLater`) and the frame draws them in place when they arrive
  * (docs/PERFORMANCE.md "The frame load, 2026-12-10").
  */
 export async function loadFrameNav(locals: App.Locals, rota: string | null | undefined) {
@@ -132,8 +110,6 @@ export async function loadFrameNav(locals: App.Locals, rota: string | null | und
 		chatMentions: chatOn ? streamedLater(() => counts().then((c) => c?.mentions ?? 0), 0) : 0,
 		bandOn: band,
 		navGroups,
-		...teamSwitch,
-		/** Streamed: the sidebar foot's one card. */
-		sideCard: streamedLater(() => loadSideCard(locals), null)
+		...teamSwitch
 	};
 }

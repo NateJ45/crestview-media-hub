@@ -99,16 +99,15 @@
 	}
 	import Segmented from '#lib/components/ui/Segmented.svelte';
 	import { tick } from 'svelte';
+	import { homeWord } from '#lib/main-nav.js';
+	const home = $derived(data.onRota ? '/my' : (data.hubHome ?? '/my'));
 	const emailForms = $state<Record<string, HTMLFormElement>>({});
 </script>
 
 <svelte:head><title>Settings · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap page-col">
-	<PageHeader
-		title="Settings"
-		back={{ href: data.onRota ? '/my' : (data.hubHome ?? '/my'), label: 'Home' }}
-	/>
+	<PageHeader title="Settings" back={{ href: home, label: homeWord(home) }} />
 
 	<SettingsPage {sections}>
 		<SettingsGroup id="look" title="Look">
@@ -320,9 +319,9 @@
 				<SettingRow
 					label="Get set up"
 					hint={data.setupShowing
-						? 'Your first steps are on Home now.'
-						: 'Puts the first steps back on Home, none of them ticked.'}
-					state={data.setupShowing ? 'On Home' : 'Put away'}
+						? 'Your first steps are on My Schedule now.'
+						: 'Puts the first steps back on My Schedule, none of them ticked.'}
+					state={data.setupShowing ? 'On My Schedule' : 'Put away'}
 					stateTone={data.setupShowing ? 'on' : 'off'}
 				>
 					{#if !data.setupShowing}

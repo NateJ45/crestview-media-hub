@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The body of (team)/+error.svelte. An error inside the team area stays inside the hub: the sidebar, the top rail and the
+	// The body of (team)/+error.svelte. An error inside the team area stays inside the hub: the top bar, the right rail and the
 	// phone tab bar are the (team) layout's, so a missing page never drops a signed-in
 	// volunteer onto the public site's shell. The public look is the root +error.svelte (used
 	// for visitors and for errors outside the team area). docs/DESIGN.md "Error pages".
@@ -18,7 +18,7 @@
 	const likely = $derived(
 		onRota
 			? [
-					{ title: 'Home', meta: 'Your jobs and checklist', href: '/my' },
+					{ title: 'My Schedule', meta: 'Your jobs and checklist', href: '/my' },
 					{ title: 'Services', meta: "Who's on and the order", href: '/my/schedule/next' },
 					{ title: 'Guides', meta: 'How to do each job', href: '/wiki' }
 				]
@@ -69,7 +69,7 @@
 					<Button icon="search" size="lg" full onclick={() => openSearch()}>Search the hub</Button>
 				{/if}
 				<Button href={home} variant={page.status === 404 ? 'secondary' : 'primary'} size="lg" full>
-					{!onRota ? 'Back to your page' : 'Back to Home'}
+					{!onRota ? 'Back to your page' : 'Back to My Schedule'}
 				</Button>
 				{#if admin}<Button href="/" variant="secondary" size="lg" full>Back to home</Button>{/if}
 			</div>

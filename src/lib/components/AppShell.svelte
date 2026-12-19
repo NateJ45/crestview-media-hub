@@ -1,11 +1,14 @@
 <script lang="ts">
-	// The frame of the signed-in areas (/my and /admin). See docs/DESIGN.md "Frame": a quiet
-	// frame on the page's own surface. From 1024px a sidebar with a hairline and the page beside
-	// it; on phones the page from the top and a bottom tab bar. The top rail (TopRail) holds the
-	// corner icons at every width. The public pages use site/PublicShell instead.
+	// The frame of the signed-in areas (/my, /admin and /worship-team). See docs/DESIGN.md "Frame".
+	// From 1024px one navy frame holds the page as a panel: the places along the top (TopRail), the
+	// tools down the right (FrameRail, each opening a side panel) and the studio credit under it.
+	// Below that a quiet row at the top and the places in a bottom bar (HubNav). The public pages
+	// use site/PublicShell instead.
 	import TopRail from './TopRail.svelte';
 	import HubNav from './HubNav.svelte';
-	import Sidebar from './Sidebar.svelte';
+	import FrameRail from './frame/FrameRail.svelte';
+	import FramePanels from './frame/FramePanels.svelte';
+	import StudioCredit from './StudioCredit.svelte';
 	import WikiSearch from './wiki/WikiSearch.svelte';
 	import Landed from './search/Landed.svelte';
 	import SharedNotice from './SharedNotice.svelte';
@@ -34,6 +37,8 @@
 	} = $props();
 	// A coordinator's previewed home sends nothing: no tour, no feedback sheet.
 	const previewing = $derived(isPreviewing(page.url, page.data.myRoles ?? []));
+	// The maker's credit never sits on a live screen (DESIGN.md "Studio credit").
+	const onLive = $derived(/^\/my\/schedule\/[^/]+\/live\/?$/.test(page.url.pathname));
 	// Every post shows it is under way within 100ms, even a form with a plain `use:enhance`
 	// (DESIGN.md "Feedback"); it settles when the page's answer lands.
 	onMount(() => watchSubmits(document));
@@ -47,9 +52,9 @@
 
 <a href="#main" class="skip">Skip to the page</a>
 <div class="app" data-app-shell>
-	<div class="side-slot"><Sidebar /></div>
-	<div class="col">
-		{#if who}<TopRail {who} />{/if}
+	{#if who}<TopRail {who} />{/if}
+	<div class="mid">
+		{#if who}<div class="rail-slot"><FrameRail /></div>{/if}
 		<main id="main" class="panel" tabindex="-1">
 			{#if page.data.acting}
 				<ActingBar child={page.data.acting} guardianOnly={page.data.guardianOnly} />
@@ -58,13 +63,16 @@
 			<!-- The pressed page's title and skeleton while its data is on the way (nav-shell.ts). -->
 			<PageShell>{@render children()}</PageShell>
 		</main>
-		<div class="tabs" data-tour-inset="bottom"><HubNav /></div>
 	</div>
+	<div class="made">
+		{#if !onLive}<StudioCredit tone="frame" />{/if}
+	</div>
+	<div class="tabs" data-tour-inset="bottom"><HubNav /></div>
 </div>
 <WikiSearch />
 <Landed />
 <ShortcutHelp />
-{#if who}<InstallWatch /><PullRefresh />{/if}
+{#if who}<InstallWatch /><PullRefresh /><FramePanels />{/if}
 {#if can(page.data.myRoles, 'feedback.send') && !previewing}<FeedbackSheet />{/if}
 {#if who && !previewing}<TourHost />{/if}
 <ContextMenu />
@@ -87,15 +95,18 @@
 	}
 	.app {
 		min-height: 100dvh;
+		display: flex;
+		flex-direction: column;
 		background: var(--bg);
 		/* The page title's view timeline (`[data-tuck]`, app.css) reaches the top rail. */
 		timeline-scope: --page-title;
 	}
-	.side-slot {
+	.rail-slot,
+	.made {
 		display: none;
 	}
-	.col {
-		min-height: 100dvh;
+	.mid {
+		flex: 1;
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
@@ -138,6 +149,8 @@
 		:global(html:has([data-app-shell])) {
 			--rail-top: var(--rail-h);
 			--tabbar-h: 0px;
+			/* Half the strip under the panel: pages that fill the window take off twice this. */
+			--frame: var(--s-4);
 			scroll-padding-top: calc(var(--rail-h) + var(--s-3));
 			scroll-padding-bottom: calc(var(--strip-clear, 0px) + var(--s-3));
 		}
@@ -147,13 +160,32 @@
 			display: none;
 		}
 
-		/* Sidebar and the page. */
+		/* The navy frame, with the page as a panel inside it. */
 		.app {
-			display: grid;
-			grid-template-columns: var(--side-w) minmax(0, 1fr);
+			background: var(--brand-band);
 		}
-		.side-slot {
+		.mid {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) var(--frame-rail);
+		}
+		.rail-slot {
 			display: block;
+			grid-area: 1 / 2;
+			align-self: start;
+			position: sticky;
+			top: var(--rail-h);
+			max-height: calc(100dvh - var(--rail-h));
+		}
+		.panel {
+			grid-area: 1 / 1;
+			margin-left: var(--frame-side);
+			border-radius: var(--r-lg);
+		}
+		.made {
+			display: flex;
+			align-items: center;
+			height: calc(2 * var(--frame));
+			padding: 0 var(--gutter);
 		}
 	}
 </style>

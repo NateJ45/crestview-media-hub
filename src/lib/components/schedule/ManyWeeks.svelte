@@ -38,7 +38,6 @@
 		Segmented,
 		ViewMenu
 	} from '#lib/components/ui/index.js';
-	import ServicesTabs from './ServicesTabs.svelte';
 	import BandWeeks from '#lib/components/schedule/BandWeeks.svelte';
 	import { servicePath } from '#lib/service-page.js';
 	import type { ManyWeeksData } from '#lib/server/many-weeks.js';
@@ -156,7 +155,6 @@
 
 <div class="page-wrap">
 	<PageHeader title="Services">
-		{#snippet tabs()}<ServicesTabs current="/my/schedule" />{/snippet}
 		{#snippet actions()}
 			{#if canEdit}
 				<!-- Leaders change the rota where they read it: one switch, the same page. -->

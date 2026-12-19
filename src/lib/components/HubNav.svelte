@@ -1,9 +1,9 @@
 <script lang="ts">
 	// The phone bar of the signed-in areas (docs/DESIGN.md "Main places"): the SAME places as the
-	// sidebar (src/lib/main-nav.ts), nothing else: Home, Services, Academy, and Chat with its unread
-	// number. There is no "More" sheet: "Tools and settings" is a corner icon (TopRail) beside search
-	// and alerts, and the person's own menu holds help, details, settings and sign out. The public
-	// pages have the Dock instead.
+	// top bar (src/lib/main-nav.ts): Schedule, Services, Academy, People, and Chat with its unread
+	// number. Drawn below 1024px, tablets included. There is no "More" sheet: help, to-dos, "Tools
+	// and settings" and the rest are in the person's menu at the top right. The public pages have
+	// the Dock instead.
 	// It measures itself into `--tabbar-h` (without the safe area), which every fixed thing at the
 	// bottom of a phone stands on (`--above-bar`, app.css).
 	import { navigating, page } from '$app/state';
@@ -64,7 +64,7 @@
 					{/if}
 				</span>
 				<span class="lbl">
-					{p.label}{#if n > 0}<span class="visually-hidden">, {n} unread</span>{/if}
+					{p.short}{#if n > 0}<span class="visually-hidden">, {n} unread</span>{/if}
 				</span>
 			</a>
 		{/each}
@@ -100,8 +100,10 @@
 		   ancestor stops backdrop-filter from seeing the page). */
 		view-transition-name: tabbar;
 	}
-	/* One row whatever the count: two to four places (main-nav.ts). */
+	/* One row whatever the count: two to five places (main-nav.ts), gathered on a tablet. */
 	.inner {
+		max-width: 40rem;
+		margin-inline: auto;
 		display: grid;
 		grid-auto-flow: column;
 		grid-auto-columns: minmax(0, 1fr);
@@ -148,7 +150,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		width: 56px;
+		width: min(56px, 100%);
 		height: 32px;
 		transition: transform var(--dur-1) var(--press);
 	}

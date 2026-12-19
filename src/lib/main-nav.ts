@@ -1,10 +1,11 @@
-// The one menu (docs/DESIGN.md "Main places"; Nathan, 2026-12-18, replacing calmer hub step 6).
-// Four places for everyone: Home, Services, Academy and Chat. The sidebar and the phone bar both
-// draw THIS list and nothing else in their main group, so they can never disagree. A place is in the
-// list only when its page opens for the person (never a link that bounces). Everything that is not a
-// service, learning or talk is one page, "Tools and settings" (`/my/tools`): the sidebar's foot and
-// the phone's header hold its link (`TOOLS`). A leader's queue is a list on Home, with the full
-// queue at `needsHref`. Pure: no D1, no clock.
+// The one menu (docs/DESIGN.md "Main places"; Nathan, 2026-12-18, step 1 of the familiar layout).
+// Five places for everyone: My Schedule, Services, Academy, People and Chat. From 1024px the top bar
+// draws the first four as words (`barPlaces`) and Chat is a tool on the right rail; on a phone the
+// bottom bar draws all five. Both read THIS list, so they can never disagree. A place is in the list
+// only when its page opens for the person (never a link that bounces). Everything that is not a date,
+// learning, people or talk is one page, "Tools and settings" (`/my/tools`), in the person menu
+// (`TOOLS`). A leader's queue is a list on My Schedule, with the full queue at `needsHref`. Which
+// tools the rail holds is `railTools`. Pure: no D1, no clock.
 import { can, LEADER_TEAMS, type AnyRole } from '#lib/capabilities.js';
 import { adminGroupsFor, leadDeskLanding, type AdminFlags } from '#lib/admin-nav.js';
 import { hubHome } from '#lib/hub-home.js';
@@ -16,14 +17,16 @@ import {
 	type NavItem
 } from '#lib/team.js';
 
-export type PlaceId = 'home' | 'services' | 'academy' | 'chat';
+export type PlaceId = 'schedule' | 'services' | 'academy' | 'people' | 'chat';
 
 export interface Place {
 	id: PlaceId;
 	label: string;
+	/** The word under the icon on a phone, where five share the width. */
+	short: string;
 	/** Where it opens. */
 	href: string;
-	icon: 'home' | 'calendar' | 'book' | 'chat' | 'mail';
+	icon: 'home' | 'clock' | 'calendar' | 'book' | 'team' | 'chat' | 'mail';
 	/** The tour target ("nav-my"...), written out so the every-target spec can find it. */
 	tour: string;
 }
@@ -32,20 +35,21 @@ type Roles = readonly AnyRole[] | null | undefined;
 
 /** The words, once. */
 export const PLACE_LABELS: Record<PlaceId, string> = {
-	home: 'Home',
+	schedule: 'My Schedule',
 	services: 'Services',
 	academy: 'Academy',
+	people: 'People',
 	chat: 'Chat'
 };
 
-/** The page for everything that is not a service, learning or talk. */
+/** The page for everything that is not one of the places. */
 export const TOOLS = { href: '/my/tools', label: 'Tools and settings' } as const;
 
 /** Where the Services place opens: the list of dates. */
 export const SERVICES_HREF = '/my/schedule';
 export const PEOPLE_HREF = '/my/team/people';
 
-/** The full queue behind Home's "Needs you", or null when the person has no queue to read. */
+/** The full queue behind My Schedule's "Needs you", or null when the person has no queue to read. */
 export function needsHref(roles: Roles, flags?: AdminFlags): string | null {
 	if (!can(roles ?? [], 'admin.enter')) return null;
 	const today = adminGroupsFor(roles ?? [], flags).find((g) => g.key === 'today');
@@ -62,59 +66,75 @@ export function newsHref(roles: Roles): string | null {
 	return can(r, 'worship.enter') && !can(r, 'team.enter') ? '/worship-team/news' : '/my/news';
 }
 
-/** The tabs of Services: the dates, and the people on them (each filters by team itself). */
-export function servicesTabs(roles: Roles): { href: string; label: string }[] {
-	const r = roles ?? [];
-	return [
-		...(can(r, 'service.read') ? [{ href: SERVICES_HREF, label: 'Dates' }] : []),
-		...(can(r, 'team.directory') ? [{ href: PEOPLE_HREF, label: 'People' }] : [])
-	];
-}
+/** Is this first page a person's schedule (not the guides, say)? */
+export const isSchedule = (home: string): boolean => home === '/my' || home === '/worship-team';
+
+/** The word for a person's first page, for a back link or a button. */
+export const homeWord = (home: string): string =>
+	isSchedule(home) ? PLACE_LABELS.schedule : 'Home';
 
 /**
- * The places this person has, in order: Home, Services, Academy, Chat. `chatOn` is the frame's own
- * answer to "is chat open to them": while it is not, the place is the news alone, under its own name.
+ * The places this person has, in order: My Schedule, Services, Academy, People, Chat. `chatOn` is the
+ * frame's own answer to "is chat open to them": while it is not, the last place is the news alone,
+ * under its own name. Someone whose first page is not a schedule (church staff land on the guides)
+ * reads "Home" there.
  */
 export function mainPlaces(roles: Roles, chatOn = true): Place[] {
 	const r = roles ?? [];
+	const home = hubHome(r, '/');
+	const mine = isSchedule(home);
 	const out: Place[] = [
 		{
-			id: 'home',
-			label: PLACE_LABELS.home,
-			href: hubHome(r, '/'),
-			icon: 'home',
+			id: 'schedule',
+			label: homeWord(home),
+			short: mine ? 'Schedule' : 'Home',
+			href: home,
+			icon: mine ? 'clock' : 'home',
 			tour: 'nav-my'
 		}
 	];
-	const services = servicesTabs(r)[0];
-	if (services)
-		out.push({
-			id: 'services',
-			label: PLACE_LABELS.services,
-			href: services.href,
-			icon: 'calendar',
-			tour: 'nav-services'
-		});
+	const add = (
+		id: PlaceId,
+		rest: Pick<Place, 'href' | 'icon' | 'tour'>,
+		label = PLACE_LABELS[id]
+	) => out.push({ id, label, short: label, ...rest });
+	if (can(r, 'service.read'))
+		add('services', { href: SERVICES_HREF, icon: 'calendar', tour: 'nav-services' });
 	if (hasAcademy(r) || can(r, 'guides.read'))
-		out.push({
-			id: 'academy',
-			label: PLACE_LABELS.academy,
+		add('academy', {
 			href: hasAcademy(r) ? '/my/learn' : '/wiki',
 			icon: 'book',
 			tour: 'nav-learn'
 		});
+	if (can(r, 'team.directory'))
+		add('people', { href: PEOPLE_HREF, icon: 'team', tour: 'nav-people' });
 	const news = newsHref(r);
 	if (chatOn && can(r, 'chat.read'))
-		out.push({
-			id: 'chat',
-			label: PLACE_LABELS.chat,
-			href: '/my/chat',
-			icon: 'chat',
-			tour: 'nav-chat'
-		});
-	else if (news)
-		out.push({ id: 'chat', label: 'News', href: news, icon: 'mail', tour: 'nav-chat' });
+		add('chat', { href: '/my/chat', icon: 'chat', tour: 'nav-chat' });
+	else if (news) add('chat', { href: news, icon: 'mail', tour: 'nav-chat' }, 'News');
 	return out;
+}
+
+/** The places the top bar draws as words from 1024px: all but the last, which is on the rail. */
+export const barPlaces = (roles: Roles): Place[] =>
+	mainPlaces(roles).filter((p) => p.id !== 'chat');
+
+export type RailTool = 'help' | 'alerts' | 'todos' | 'chat' | 'news';
+
+/**
+ * The tools of the right rail, top to bottom, each only for someone who may use it. `helpOn`: the
+ * tours and help sheet is there for this person (the layout's `tours`). News stands in for chat
+ * while chat is closed to them, as it does among the places.
+ */
+export function railTools(roles: Roles, o: { helpOn: boolean; chatOn: boolean }): RailTool[] {
+	const r = roles ?? [];
+	const last = mainPlaces(r, o.chatOn).find((p) => p.id === 'chat');
+	return [
+		...(o.helpOn ? (['help'] as const) : []),
+		...(can(r, 'notices.read') ? (['alerts'] as const) : []),
+		...(can(r, 'todos.read') ? (['todos'] as const) : []),
+		...(last ? [last.href === '/my/chat' ? ('chat' as const) : ('news' as const)] : [])
+	];
 }
 
 /** Does Tools and settings open for this person (the team layout's own door)? */
@@ -127,10 +147,9 @@ const trim = (p: string) => p.replace(/\/+$/, '') || '/';
 const under = (p: string, base: string) => p === base || p.startsWith(`${base}/`);
 const among = (path: string, list: readonly string[]) => list.some((p) => under(path, p));
 
-/** Pages of Services (dates, what runs on them and who is on them). */
+/** Pages of Services (dates and what runs on them). */
 const SERVICE_PAGES = [
 	'/my/schedule',
-	PEOPLE_HREF,
 	'/my/checklist',
 	'/my/captions',
 	'/my/next-sunday',
@@ -148,8 +167,8 @@ const ACADEMY_PAGES = ['/my/learn', '/wiki', '/my/training'];
 /** Talk and updates. */
 const CHAT_PAGES = ['/my/chat', '/my/news', '/worship-team/news'];
 
-/** Your own Sundays, beside Home's own address. */
-const HOME_PAGES = [
+/** Your own Sundays, beside My Schedule's own address. */
+const MINE_PAGES = [
 	'/my/swap',
 	'/my/availability',
 	'/my/open-jobs',
@@ -161,21 +180,22 @@ const HOME_PAGES = [
 const CORNER_PAGES = ['/my/for-you', '/search', '/welcome'];
 
 /**
- * What is lit on a page: a place, Tools and settings (`tools`), or nothing. Home is its own address,
- * the pages about your own Sundays and a leader's full queue (Home's list opens it); Services, the
- * Academy and Chat own their families; everything else in the hub is reached from Tools. Never two
- * at once.
+ * What is lit on a page: a place, Tools and settings (`tools`), or nothing. My Schedule is its own
+ * address, the pages about your own Sundays and a leader's full queue (its list opens it); Services,
+ * the Academy, People and Chat own their families; everything else in the hub is reached from Tools.
+ * Never two at once.
  */
 export function placeOf(roles: Roles, pathname: string): PlaceId | 'tools' | null {
 	const path = trim(pathname);
-	if (path === needsHref(roles)) return 'home';
+	if (path === needsHref(roles)) return 'schedule';
 	if (among(path, ACADEMY_PAGES)) return 'academy';
 	if (among(path, CORNER_PAGES)) return null;
+	if (under(path, PEOPLE_HREF)) return 'people';
 	if (among(path, SERVICE_PAGES)) return 'services';
 	if (among(path, CHAT_PAGES)) return 'chat';
 	if (path === trim(hubHome(roles ?? [], '/')) || path === '/my' || path === '/worship-team')
-		return 'home';
-	if (among(path, HOME_PAGES)) return 'home';
+		return 'schedule';
+	if (among(path, MINE_PAGES)) return 'schedule';
 	if (among(path, ['/my', '/worship-team', '/admin'])) return 'tools';
 	return null;
 }

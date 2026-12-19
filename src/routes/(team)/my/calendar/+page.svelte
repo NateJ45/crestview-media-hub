@@ -46,7 +46,7 @@
 {/snippet}
 
 <div class="page-wrap page-col">
-	<PageHeader title="Your calendar" back={{ href: '/my', label: 'Home' }} />
+	<PageHeader title="Your calendar" back={{ href: '/my', label: 'My Schedule' }} />
 
 	{#if data.links}
 		<div class="dash">
@@ -118,7 +118,7 @@
 							Add my next Sunday to my calendar
 						</Button>
 					{:else}
-						<Button variant="secondary" href="/my">Back to Home</Button>
+						<Button variant="secondary" href="/my">Back to My Schedule</Button>
 					{/if}
 				{/snippet}
 			</EmptyState>
