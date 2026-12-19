@@ -1,0 +1,151 @@
+<script lang="ts">
+	// The service page's side panel (DESIGN.md "Service page"). From 1280px it slides in at the right
+	// and pushes the page narrower, so the page stays in use beside it; below that it is the shared
+	// Sheet, as tall as it needs to be on a phone. Escape or Close shuts it and focus
+	// goes back to what opened it. One at a time, shared with the frame (`service-panel.svelte.ts`).
+	import { onMount, tick } from 'svelte';
+	import { IconButton, Sheet } from '#lib/components/ui/index.js';
+	import { framePanels } from '#lib/frame-panels.svelte.js';
+	import { tourStore } from '#lib/tours/store.svelte.js';
+	import { servicePanel as panel } from './service-panel.svelte.js';
+
+	let wide = $state(false);
+	onMount(() => {
+		const mq = matchMedia('(min-width: 1280px)');
+		const sync = () => (wide = mq.matches);
+		sync();
+		mq.addEventListener('change', sync);
+		return () => {
+			mq.removeEventListener('change', sync);
+			panel.close();
+			panel.content = null;
+		};
+	});
+
+	// The help panel is the tours' own: it and this one are never open together either.
+	$effect(() => {
+		if (tourStore.helpOpen) panel.close();
+	});
+
+	let aside = $state<HTMLElement>();
+	let was = false;
+	$effect(() => {
+		const open = panel.open && wide;
+		void panel.turn;
+		if (open) tick().then(() => aside?.focus({ preventScroll: true }));
+		// Closed by its own button or Escape: back to the opener, unless another panel took over.
+		else if (was && framePanels.open === null) tick().then(() => panel.giveBack());
+		was = open;
+	});
+</script>
+
+{#if wide}
+	{#if panel.open && panel.content}
+		{@const c = panel.content}
+		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+		<aside
+			bind:this={aside}
+			class="side"
+			tabindex="-1"
+			aria-labelledby="sp-h"
+			onkeydown={(e) => {
+				if (e.key !== 'Escape' || e.defaultPrevented) return;
+				panel.close();
+			}}
+		>
+			<header>
+				<div class="titles">
+					<h2 id="sp-h">{c.title}</h2>
+					{#if c.subtitle}<p>{c.subtitle}</p>{/if}
+				</div>
+				<IconButton icon="close" label="Close" onclick={() => panel.close()} />
+			</header>
+			{#key panel.turn}
+				<div class="body">{@render c.body()}</div>
+				{#if c.footer}<footer>{@render c.footer()}</footer>{/if}
+			{/key}
+		</aside>
+	{/if}
+{:else}
+	<Sheet
+		bind:open={() => panel.open, (v) => (v ? null : panel.close())}
+		title={panel.content?.title ?? ''}
+		subtitle={panel.content?.subtitle}
+		side="right"
+		veil="light"
+		footer={panel.content?.footer}
+	>
+		{#key panel.turn}{@render panel.content?.body()}{/key}
+	</Sheet>
+{/if}
+
+<style>
+	.side {
+		position: sticky;
+		top: calc(var(--rail-h) + var(--gutter));
+		display: flex;
+		flex-direction: column;
+		max-height: calc(100dvh - var(--rail-h) - 2 * var(--frame) - 2 * var(--gutter) - var(--s-6));
+		min-width: 0;
+		border: 1px solid var(--ln);
+		border-radius: var(--r-md);
+		background: var(--sf);
+		animation: side-in var(--dur-move) var(--ease-out);
+	}
+	.side:focus {
+		outline: none;
+	}
+	.side:focus-visible {
+		outline: var(--ring-w-2) solid var(--acc);
+		outline-offset: var(--ring-w-1);
+	}
+	header {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--s-3);
+		padding: var(--s-3) var(--s-4);
+		border-bottom: 1px solid var(--ln);
+	}
+	.titles {
+		min-width: 0;
+	}
+	h2,
+	p {
+		margin: 0;
+	}
+	h2 {
+		font-size: var(--t-md);
+		font-weight: var(--w-bold);
+		line-height: var(--lh-head);
+		overflow-wrap: anywhere;
+	}
+	p {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.body {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow-y: auto;
+		padding: var(--s-3) var(--s-4) var(--s-4);
+	}
+	footer {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		padding: var(--s-3) var(--s-4);
+		border-top: 1px solid var(--ln);
+	}
+	@keyframes side-in {
+		from {
+			opacity: 0;
+			transform: translateX(var(--s-4));
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.side {
+			animation: none;
+		}
+	}
+</style>

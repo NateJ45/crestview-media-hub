@@ -198,7 +198,8 @@ export async function teamLeadSeats(
 				.filter((p) => !free.includes(p))
 				.map((p) => ({ name: p.rota, label: p.rota, why: 'Busy that day' })),
 			ask: null,
-			pick: ''
+			pick: '',
+			saidNo: ''
 		};
 	});
 }

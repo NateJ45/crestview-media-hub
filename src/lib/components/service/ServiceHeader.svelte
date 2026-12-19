@@ -1,11 +1,13 @@
 <script lang="ts">
-	// The service page's header (docs/SERVICE-PAGE-PLAN.md section 2 "Header"): back to Services, the day and date, the arrows to the
-	// neighbouring service dates with the day's own words, the You chip (job, time, answer in words,
-	// the job's colour down its edge), then the tabs. The arrows keep the tab you are
-	// on; at either end the arrow is disabled and stays where it is, and the left and right keys work
-	// while an arrow has focus. Never a swipe alone.
+	// The service page's header (DESIGN.md "Service page"): back to Services, the day and date, then one
+	// line with the arrows to the neighbouring service dates, the date button (a calendar of service
+	// dates), the day's own words and the You chip (job, time, answer in words, the job's colour down
+	// its edge). One Actions menu at the right holds what this person can do to the page. The arrows
+	// keep the view you are on; at either end the arrow is disabled and stays where it is, and the
+	// left and right keys work while an arrow has focus. Never a swipe alone.
 	import { goto } from '$app/navigation';
-	import { Button, PageHeader, Sheet, StatusChip, Tabs } from '#lib/components/ui/index.js';
+	import { Button, Menu, PageHeader, StatusChip } from '#lib/components/ui/index.js';
+	import DateButton from './DateButton.svelte';
 	import YourPartView from './YourPart.svelte';
 	import type { YourPart } from '#lib/your-part.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -20,30 +22,27 @@
 
 	let {
 		header,
+		today,
 		back,
-		tabList,
 		tab,
 		live = null,
-		yours
+		yours,
+		actions,
+		onpart
 	}: {
 		header: ServiceHeader;
+		today: string;
 		back: { href: string; label: string } | null;
-		tabList: { id: ServiceTab; label: string }[];
 		tab: ServiceTab;
 		/** The live page, when there is one to go to. */
 		live?: LiveLink | null;
 		/** The person's own part for the date, streamed (null: nothing to show). */
 		yours: Promise<YourPart | null>;
+		/** What this person can do to the page, in the one Actions menu. */
+		actions: { label: string; onselect: () => void }[];
+		/** Opens "Your part" in the page's panel. */
+		onpart: () => void;
 	} = $props();
-
-	// The You chip opens "Your part": a sheet (beside the page from 1024px). It opens only when
-	// tapped, and grows out of the chip that opened it.
-	let partOpen = $state(false);
-	let opener = $state<HTMLElement | null>(null);
-	const openPart = (e: MouseEvent) => {
-		opener = e.currentTarget as HTMLElement;
-		partOpen = true;
-	};
 
 	const hrefFor = (date: string) => servicePath(date, tab);
 	function keys(e: KeyboardEvent) {
@@ -57,16 +56,17 @@
 	}
 </script>
 
-{#snippet liveAction()}
+{#snippet wide()}
 	{#if live}<Button variant="secondary" size="sm" href={live.href}>{live.words}</Button>{/if}
+	{#if actions.length}<Menu label="Actions" items={actions} />{/if}
 {/snippet}
 
 <PageHeader
 	title={header.title}
 	back={back ?? undefined}
 	sem={null}
-	phoneMenu={live ? [{ label: live.words, href: live.href }] : undefined}
-	actions={live ? liveAction : undefined}
+	phoneMenu={[...(live ? [{ label: live.words, href: live.href }] : []), ...actions]}
+	actions={live || actions.length ? wide : undefined}
 >
 	{#snippet below()}
 		<div class="stack">
@@ -101,12 +101,15 @@
 						</span>
 					{/if}
 				</div>
+				{#if header.days.length}
+					<DateButton date={header.date} {today} days={header.days} {hrefFor} />
+				{/if}
 				{#if header.line}<p class="line">{header.line}</p>{/if}
 				{#if header.you.length}
 					<ul class="you" aria-label="Your part on this day">
 						{#each header.you as c (c.job + c.service)}
 							<li style:--tone={c.tone ? `var(--${c.tone})` : undefined}>
-								<button type="button" class="chip" aria-haspopup="dialog" onclick={openPart}>
+								<button type="button" class="chip" aria-haspopup="dialog" onclick={onpart}>
 									<span class="who">
 										You: {c.job}{c.time ? `, ${c.time}` : ''}
 									</span>
@@ -120,7 +123,7 @@
 						{/each}
 						{#if header.youMore}
 							<li class="more">
-								<button type="button" class="link" onclick={openPart}>
+								<button type="button" class="link" onclick={onpart}>
 									and {header.youMore} more
 								</button>
 							</li>
@@ -129,7 +132,7 @@
 				{:else}
 					{#await yours then y}
 						{#if y && (y.seats.length || y.choir)}
-							<button type="button" class="chip alone" aria-haspopup="dialog" onclick={openPart}>
+							<button type="button" class="chip alone" aria-haspopup="dialog" onclick={onpart}>
 								<span class="who">Your part</span>
 							</button>
 						{/if}
@@ -147,32 +150,6 @@
 		</div>
 	{/snippet}
 </PageHeader>
-{#if tabList.length > 1}
-	<Tabs
-		label="This service day"
-		stay
-		items={tabList.map((t) => ({ href: servicePath(header.date, t.id), label: t.label }))}
-		current={servicePath(header.date, tab)}
-	/>
-{/if}
-
-<Sheet
-	bind:open={partOpen}
-	title="Your part"
-	subtitle={dayShort(header.date)}
-	side="right"
-	veil="light"
-	from={opener}
-	closeLabel="Done"
->
-	{#await yours}
-		<p class="quiet">Loading your part.</p>
-	{:then y}
-		{#if y}<YourPartView part={y} />{:else}<p class="quiet">
-				Your part could not be loaded. Try again in a moment.
-			</p>{/if}
-	{/await}
-</Sheet>
 
 <style>
 	.stack {
@@ -292,11 +269,6 @@
 		color: var(--acc);
 		text-decoration: underline;
 		cursor: pointer;
-	}
-	.quiet {
-		margin: 0;
-		color: var(--ink2);
-		font-size: var(--t-sm);
 	}
 	.chip:focus-visible {
 		outline: var(--ring-w-2) solid var(--acc);

@@ -9,11 +9,15 @@
 // Nothing here emails anyone; a nudge is a row and a phone notice.
 import { env } from 'cloudflare:workers';
 import { fail, redirect, type Actions } from '@sveltejs/kit';
-import { parseServiceKey } from '#lib/band.js';
-import { slotTeam } from '#lib/rota-teams.js';
-import { isSlotKey, slotTeam as seatTeamOf } from '#lib/slots.js';
+import { bandNumbersOf, bandTypeOf, parseServiceKey, usualBandNeed } from '#lib/band.js';
+import { catalog } from '#lib/catalog.js';
+import { jobTeam as slotTeamOfJob } from '#lib/rota-teams.js';
+import { NOT_NEEDED } from '#lib/rota-types.js';
+import { sundayFrom } from '#lib/pco-extras.js';
+import { everySeat, isSlotKey, parseSlot, personIn, slotTeam as seatTeamOf } from '#lib/slots.js';
 import { isDesk } from '#lib/team-pick.js';
 import {
+	NEED_MAX,
 	ROOM_OF,
 	askedTodayWords,
 	nudgedWords,
@@ -21,17 +25,20 @@ import {
 	undoStopWords,
 	type PutOn
 } from '#lib/service-lead.js';
-import { PAGE_TEAM_IDS, type PageTeam } from '#lib/service-page.js';
+import { PAGE_TEAM_IDS, type CardTeam, type PageTeam } from '#lib/service-page.js';
 import { fillOpenSlot, runEdit, type EditDeps } from '../admin-actions.js';
 import { NO_SHEET_BY, OTHER_DESK, deskDeps as ownDeps, requireDesk } from '../admin-route.js';
 import { bandBy, requireBand } from '../band-route.js';
-import { setBandSlot } from '../band-rota.js';
+import { listBandServices, setBandSlot } from '../band-rota.js';
 import { requireCan } from '../guards.js';
 import { saveDraft, viewerOf } from '../chat.js';
-import { getService, todayIso } from '../db.js';
+import { getService, todayIso, withTeamSeats } from '../db.js';
+import { send } from '../roster-setup.js';
+import { seatTeams } from '../team-part.js';
 import { personKey } from '../person-key.js';
 import { queuePush } from '../push-run.js';
 import { acceptPicks } from '../rota-draft.js';
+import { jobsToAdd } from './lead.js';
 import { bothDesksActions, deskDeps } from '../schedule-desk.js';
 import { clockWords, recordNudge } from '../service-nudges.js';
 import { teamSeatActions } from '../team-seats.js';
@@ -44,21 +51,42 @@ interface Event {
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 const STALE = 'Someone changed that just now. The page shows what is there now.';
+const GONE = 'That service is not there any more.';
 const MESSAGE_MAX = 500;
+/** The date of the page the write was sent to. */
+const PAST = 'That day is over.';
+const DATE_IN_PATH = /\/my\/schedule\/(\d{4}-\d{2}-\d{2})/;
 
 /** The page's team words ('av', 'creative', 'band') or null. */
 const teamOf = (v: string): PageTeam | null =>
 	(PAGE_TEAM_IDS as readonly string[]).includes(v) ? (v as PageTeam) : null;
 
+/** One of the three, or a team added in the hub that this person leads. */
+const cardTeamOf = (locals: App.Locals, v: string): CardTeam | null =>
+	teamOf(v) ?? (seatTeams(locals.roles).includes(v) ? v : null);
+
 /** The one door for a team: its desk's capability (the band: `band.manage` and the switch). */
-async function guard(locals: App.Locals, url: URL, team: PageTeam) {
+async function guard(locals: App.Locals, url: URL, team: CardTeam) {
 	if (team === 'band') {
 		const w = await requireBand(locals, url, 'band.manage');
 		return { by: bandBy(w), rota: w.rota ?? '' };
 	}
+	if (!isDesk(team)) {
+		// A team added in the hub: its own leader, by the same capability its "Who's on" page asks.
+		requireCan(locals, 'rota.edit', url, team);
+		const who = locals.rota || personKey(locals);
+		return { by: who, rota: who };
+	}
 	const w = requireDesk(locals, team, url, 'rota.edit');
 	return { by: w.rota, rota: w.rota };
 }
+
+/** What a write to a team's places needs; null when that team's rota cannot be saved as this person. */
+const depsOf = async (
+	team: CardTeam,
+	rota: string,
+	deps: (rota: string) => EditDeps
+): Promise<EditDeps | null> => (isDesk(team) ? ownDeps(team, rota, deps) : deps(rota));
 
 function parseJson(raw: string): unknown[] {
 	try {
@@ -70,7 +98,7 @@ function parseJson(raw: string): unknown[] {
 }
 
 /** The leader's list of places to fill, cut to the shape a write needs. Bad rows are dropped. */
-function parsePuts(team: PageTeam, raw: string): PutOn[] {
+function parsePuts(team: CardTeam, raw: string): PutOn[] {
 	const out: PutOn[] = [];
 	for (const v of parseJson(raw)) {
 		const o = (v ?? {}) as Record<string, unknown>;
@@ -94,8 +122,135 @@ function parsePuts(team: PageTeam, raw: string): PutOn[] {
 }
 
 /** Every place must be this team's own; one that is not refuses the whole press. */
-const allMine = (team: PageTeam, list: readonly PutOn[]) =>
-	list.every((p) => (team === 'band' ? !!p.band : slotTeam(p.slot) === team));
+const allMine = (team: CardTeam, list: readonly PutOn[]) =>
+	list.every((p) => (team === 'band' ? !!p.band : seatTeamOf(p.slot) === team));
+
+/** True when a place is on a day that is over, whatever page the write was sent to. */
+async function anyPast(list: readonly PutOn[], today: string): Promise<boolean> {
+	// A band place names its own service, so that is what is read, not the row beside it.
+	const ids = list.map((p) => (p.band ? parseServiceKey(p.band.serviceKey)!.serviceId : p.rowId));
+	const rows = await Promise.all([...new Set(ids)].map((id) => getService(env.DB, id)));
+	return rows.some((r) => !!r && r.date.slice(0, 10) < today);
+}
+
+/** Puts one person in one open place: the team's own write, with nobody there as `expected`. */
+async function putOne(d: EditDeps | null, by: string, p: PutOn): Promise<string | null> {
+	if (p.band) {
+		const r = await setBandSlot(env.DB, { ...p.band, person: p.person, expected: '', by });
+		if (r.ok) return null;
+		return r.reason === 'not-member' ? 'Someone is not on the band yet.' : STALE;
+	}
+	const r = await fillOpenSlot(d!, by, { id: p.rowId, slot: p.slot, person: p.person });
+	return r.ok ? null : r.message;
+}
+
+/** Each place in turn; one filled meanwhile is skipped and said so. */
+async function putEach(d: EditDeps | null, by: string, list: readonly PutOn[]) {
+	const done: PutOn[] = [];
+	let problem = '';
+	for (const p of list) {
+		const refused = await putOne(d, by, p);
+		if (refused === null) done.push(p);
+		else problem ||= refused;
+	}
+	return { done, problem };
+}
+
+const putSaid = (team: CardTeam, done: PutOn[], problem: string) =>
+	done.length
+		? {
+				message: [putOnWords(done.length) + '.', problem].filter(Boolean).join(' '),
+				suggested: { team, done }
+			}
+		: fail(409, { message: problem || STALE });
+
+const LAST_TAKEN = 'Someone is on the last place. Take them off it first.';
+
+/** One more or one fewer of a rota job on one date: `addSeat`, or an open place marked not needed. */
+async function stepRota(
+	d: EditDeps,
+	by: string,
+	ask: {
+		team: CardTeam;
+		id: string;
+		part: string;
+		job: string;
+		seen: number;
+		to: number;
+		date: string;
+	}
+): Promise<string | null> {
+	const row = await getService(env.DB, ask.id);
+	// The place belongs to the date of the page it was sent from, never to another day.
+	if (!row || row.date.slice(0, 10) !== ask.date) return GONE;
+	const [full] = await withTeamSeats(env.DB, [row]);
+	const here = everySeat(full).filter((k) => {
+		const s = parseSlot(k);
+		const v = personIn(full, k);
+		return s?.part === ask.part && s.job === ask.job && v !== undefined && v !== NOT_NEEDED;
+	});
+	if (here.length !== ask.seen) return STALE;
+	// A job the date does not have yet: only one its services can take ("Add a job").
+	if (
+		!here.length &&
+		!jobsToAdd(row, ask.team, { ...full.slots, ...full.teamSlots }).some(
+			(j) => j.part === ask.part && j.job === ask.job
+		)
+	)
+		return GONE;
+	const form = new FormData();
+	form.set('id', ask.id);
+	if (ask.to > ask.seen) {
+		form.set('seat', `${ask.part} ${ask.job}`);
+		const r = await runEdit('seat', form, by, d);
+		return r.ok ? null : r.message;
+	}
+	const open = here.filter((k) => personIn(full, k) === '').at(-1);
+	if (!open) return LAST_TAKEN;
+	form.set('slot', open);
+	form.set('value', NOT_NEEDED);
+	form.set('expected', '');
+	const r = await runEdit('slot', form, by, d);
+	return r.ok ? null : r.message;
+}
+
+/**
+ * One more or one fewer of a band place on one Sunday: the date's own number, written by the
+ * catalogue (Rota setup's "This date only"), which then makes or puts away the open places. The
+ * band's places are numbered and a held one is never taken away, so the last must be open.
+ */
+async function stepBand(
+	d: EditDeps,
+	by: string,
+	today: string,
+	ask: { part: string; job: string; seen: number; to: number; date: string }
+): Promise<string | null> {
+	const s = (await listBandServices(env.DB, ask.date, ask.date)).find((x) => x.key === ask.part);
+	const type = bandTypeOf(ask.part);
+	if (!s || type === 'special') return GONE;
+	const here = s.seats.filter((x) => x.positionId === ask.job);
+	if (here.length !== ask.seen) return STALE;
+	if (ask.to < ask.seen && here.some((x) => x.seat > ask.to && x.person)) return LAST_TAKEN;
+	const usual = usualBandNeed(bandNumbersOf(catalog()), type, ask.job, sundayFrom(today));
+	const r = await send(
+		d,
+		by,
+		{
+			action: 'setTypeJobs',
+			by,
+			type,
+			team: 'worship',
+			counts: { [ask.job]: ask.to },
+			expected: { [ask.job]: usual },
+			scope: 'date',
+			date: ask.date
+		},
+		{ type, team: 'worship', counts: { [ask.job]: ask.to }, scope: 'date', date: ask.date },
+		'That number'
+	);
+	if (r.ok) await Promise.resolve(d.refresh?.()).catch(() => {});
+	return r.ok ? null : r.message;
+}
 
 export function leadActionsWith(
 	deps: (rota: string) => EditDeps = deskDeps,
@@ -117,6 +272,51 @@ export function leadActionsWith(
 			const slot = text(await event.request.clone().formData(), 'slot');
 			if (!isSlotKey(slot) || isDesk(seatTeamOf(slot))) return desks.slot(event as never);
 			return teamSeatActions(() => deps(event.locals.rota ?? '')).slot(event);
+		},
+
+		// How many of a job this date needs, one at a time. `seen` is the number the page showed, so a
+		// change made meanwhile is refused, and Undo is the same write with the two swapped.
+		needed: async ({ request, locals, url }: Event) => {
+			const f = await request.formData();
+			const team = cardTeamOf(locals, text(f, 'team'));
+			if (!team) return fail(403, { message: OTHER_DESK });
+			const { by, rota } = await guard(locals, url, team);
+			const part = text(f, 'part');
+			const job = text(f, 'job');
+			const seen = Number(text(f, 'seen') || NaN);
+			const to = Number(text(f, 'to') || NaN);
+			const step = Math.abs(to - seen);
+			if (!part || !job || !(seen >= 0 && to >= 0 && to <= NEED_MAX) || step !== 1)
+				return fail(400, { message: 'One more or one fewer at a time.' });
+			const date = DATE_IN_PATH.exec(url.pathname)?.[1] ?? '';
+			if (date < today()) return fail(409, { message: PAST });
+			const d = team === 'band' ? deps(rota) : await depsOf(team, rota, deps);
+			if (!d) return fail(409, { message: NO_SHEET_BY });
+			if (team === 'band') requireCan(locals, 'jobs.manage', url, 'worship');
+			else if (slotTeamOfJob(job) !== team) return fail(403, { message: OTHER_DESK });
+			const refused =
+				team === 'band'
+					? await stepBand(d, by, today(), { part, job, seen, to, date })
+					: await stepRota(d, by, { team, id: text(f, 'id'), part, job, seen, to, date });
+			if (refused) return fail(409, { message: refused });
+			return { message: to > seen ? 'One more needed.' : 'One fewer needed.' };
+		},
+
+		// "Put on 3 people": the people a leader ticked for the open places of one job. Their choice
+		// stands whatever the reasons beside a name said (as "Put on anyway" always has).
+		putOn: async ({ request, locals, url }: Event) => {
+			const f = await request.formData();
+			const team = cardTeamOf(locals, text(f, 'team'));
+			if (!team) return fail(403, { message: OTHER_DESK });
+			const { by, rota } = await guard(locals, url, team);
+			const list = parsePuts(team, text(f, 'picks'));
+			if (!list.length) return fail(400, { message: 'Nobody was picked.' });
+			if (!allMine(team, list)) return fail(403, { message: OTHER_DESK });
+			if (await anyPast(list, today())) return fail(409, { message: PAST });
+			const d = team === 'band' ? null : await depsOf(team, rota, deps);
+			if (team !== 'band' && !d) return fail(409, { message: NO_SHEET_BY });
+			const { done, problem } = await putEach(d, by, list);
+			return putSaid(team, done, problem);
 		},
 
 		// A band seat: pick a person or leave it open, guarded on the person and version the page
@@ -162,58 +362,33 @@ export function leadActionsWith(
 			const list = parsePuts(team, text(f, 'picks'));
 			if (!list.length) return fail(400, { message: 'Nothing was picked.' });
 			if (!allMine(team, list)) return fail(403, { message: OTHER_DESK });
-			const done: PutOn[] = [];
-			let problem = '';
-			if (team === 'band') {
-				for (const p of list) {
-					const r = await setBandSlot(env.DB, {
-						serviceKey: p.band!.serviceKey,
-						positionId: p.band!.positionId,
-						seat: p.band!.seat,
-						person: p.person,
-						expected: '',
-						by
-					});
-					if (r.ok) done.push(p);
-					else problem ||= r.reason === 'not-member' ? 'Someone is not on the band yet.' : STALE;
-				}
-			} else {
-				const d = await ownDeps(team, rota, deps);
-				if (!d) return fail(409, { message: NO_SHEET_BY });
-				if (team === 'av') {
-					const r = await acceptPicks(
-						d,
-						rota,
-						list.map((p) => ({ serviceId: p.rowId, slot: p.slot, person: p.person })),
-						today()
-					);
-					for (const p of list) if (r.filled.includes(`${p.rowId}:${p.slot}`)) done.push(p);
-					if (!r.ok) problem = r.message;
-				} else {
-					for (const p of list) {
-						const r = await fillOpenSlot(d, rota, { id: p.rowId, slot: p.slot, person: p.person });
-						if (r.ok) done.push(p);
-						else problem ||= r.message;
-					}
-				}
+			const d = team === 'band' ? null : await depsOf(team, rota, deps);
+			if (team !== 'band' && !d) return fail(409, { message: NO_SHEET_BY });
+			if (team === 'av') {
+				const r = await acceptPicks(
+					d!,
+					rota,
+					list.map((p) => ({ serviceId: p.rowId, slot: p.slot, person: p.person })),
+					today()
+				);
+				const done = list.filter((p) => r.filled.includes(`${p.rowId}:${p.slot}`));
+				return putSaid(team, done, r.ok ? '' : r.message);
 			}
-			if (!done.length) return fail(409, { message: problem || STALE });
-			return {
-				message: [putOnWords(done.length) + '.', problem].filter(Boolean).join(' '),
-				suggested: { team, done }
-			};
+			const { done, problem } = await putEach(d, by, list);
+			return putSaid(team, done, problem);
 		},
 
 		// Undo of a suggestion: each place goes back to open only while the person just put on is
 		// still there (`expected`). The first one that has changed stops the rest and says who is on.
 		undoSuggest: async ({ request, locals, url }: Event) => {
 			const f = await request.formData();
-			const team = teamOf(text(f, 'team'));
+			const team = cardTeamOf(locals, text(f, 'team'));
 			if (!team) return fail(400, { message: 'That team is not on this page.' });
 			const { by, rota } = await guard(locals, url, team);
 			const list = parsePuts(team, text(f, 'done'));
 			if (!allMine(team, list)) return fail(403, { message: OTHER_DESK });
-			const d = team === 'band' ? null : await ownDeps(team, rota, deps);
+			if (await anyPast(list, today())) return fail(409, { message: PAST });
+			const d = team === 'band' ? null : await depsOf(team, rota, deps);
 			if (team !== 'band' && !d) return fail(409, { message: NO_SHEET_BY });
 			let undone = 0;
 			for (const p of list) {

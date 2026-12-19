@@ -1,29 +1,20 @@
 // The Notes and files tab's part (slice 4, docs/SERVICE-PAGE-PLAN.md section 2 "Notes and files"):
 // a note per team (yours first), then the planner's files, the readings, the series, the band's
-// playlist; then Creative's shoots; then the prep list. Read only here; a leader's note and "Add a
+// playlist; then the prep list. Creative's shoots are a part of their own (shoots.ts). Read only here; a leader's note and "Add a
 // file" go through `files-actions.ts`. What a viewer may not see is not in the data:
 //  - files and the readings need `worship.read` (a Creative-only guest learns that an order came,
 //    never the file); the playlist needs `band.read` and the band switch;
-//  - shoots need `shoots.read`; the prep list needs `prep.manage`; the series needs `prep.read`.
+//  - the prep list needs `prep.manage`; the series needs `prep.read`.
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { sundayRefs } from '#lib/faith/sunday-refs.js';
 import { seriesFor, type Series } from '#lib/prep.js';
-import { allShots, parseShotList } from '#lib/shot-list.js';
-import type {
-	FilesNeed,
-	FilesPart,
-	FilesShoot,
-	PlaylistLink,
-	TeamNote
-} from '#lib/service-files.js';
+import type { FilesNeed, FilesPart, PlaylistLink, TeamNote } from '#lib/service-files.js';
 import { PAGE_TEAM_IDS, teamLabel, yourTeams, type PageTeam } from '#lib/service-page.js';
 import { bandOn, listBandServices } from '../band-rota.js';
 import { playlistsFor } from '../band-setlist.js';
 import { getHubSettings } from '../hub-settings.js';
 import { listNeeds } from '../prep.js';
 import { notesFor } from '../service-notes.js';
-import { spotsForShoots } from '../shot-spots.js';
-import { listShoots } from '../shoots.js';
 import { docsForSunday, weekOf } from '../worship-docs.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 
@@ -50,11 +41,10 @@ export async function filesPart(
 	const mine = yourTeams(roles, []);
 	const readDocs = can(roles, 'worship.read');
 	const readBand = can(roles, 'band.read');
-	const readShoots = can(roles, 'shoots.read');
 	const readPrep = can(roles, 'prep.manage');
 
 	// Everything the tab needs starts together; the band's playlists chain onto its services.
-	const [settings, notes, docs, series, shootList, needs] = await Promise.all([
+	const [settings, notes, docs, series, needs] = await Promise.all([
 		getHubSettings(db),
 		notesFor(
 			db,
@@ -62,7 +52,6 @@ export async function filesPart(
 		),
 		docsForSunday(db, day.date),
 		can(roles, 'prep.read') ? seriesP : Promise.resolve([] as Series[]),
-		readShoots ? listShoots(db) : Promise.resolve([]),
 		readPrep ? listNeeds(db, day.date, day.date) : Promise.resolve([])
 	]);
 
@@ -116,27 +105,6 @@ export async function filesPart(
 		}
 	}
 
-	let shoots: FilesShoot[] | null = null;
-	if (readShoots) {
-		const onDay = shootList.filter((s) => s.date === day.date && s.status !== 'archived');
-		const spots = await spotsForShoots(
-			db,
-			onDay.map((s) => s.id)
-		);
-		shoots = onDay.map((s) => ({
-			id: s.id,
-			title: s.title,
-			start: s.start,
-			place: s.place,
-			shots: allShots(parseShotList(s.brief)).map((x) => x.text),
-			spots: spots[s.id]
-				? { mapId: spots[s.id].mapId, names: spots[s.id].spots.map((x) => x.name) }
-				: null,
-			albumUrl: s.albumUrl,
-			uploadBy: s.uploadBy
-		}));
-	}
-
 	const prep: FilesNeed[] | null = readPrep
 		? needs.map((n) => ({
 				id: n.id,
@@ -155,7 +123,6 @@ export async function filesPart(
 		readings,
 		series: s ? { title: s.title, preachers: s.preachers } : null,
 		playlists,
-		shoots,
 		prep,
 		canAddFile: can(roles, 'worship.manage')
 	};

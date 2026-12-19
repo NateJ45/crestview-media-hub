@@ -48,17 +48,6 @@ export interface PlaylistLink {
 	url: string;
 }
 
-export interface FilesShoot {
-	id: string;
-	title: string;
-	start: string;
-	place: string;
-	shots: string[];
-	spots: { mapId: string; names: string[] } | null;
-	albumUrl: string | null;
-	uploadBy: string | null;
-}
-
 export interface FilesNeed {
 	id: string;
 	what: string;
@@ -83,8 +72,6 @@ export interface FilesPart {
 	series: { title: string; preachers: string } | null;
 	/** The band's playlist links (`band.read`, band switch on). */
 	playlists: PlaylistLink[];
-	/** The date's shoots with shot list, spots, album and upload day (`shoots.read`). */
-	shoots: FilesShoot[] | null;
 	/** The Sunday prep list for the date (`prep.manage`). */
 	prep: FilesNeed[] | null;
 	/** May add a file (`worship.manage`). */
@@ -99,6 +86,5 @@ export const filesEmpty = (f: FilesPart): boolean =>
 	!f.readings.length &&
 	!f.series &&
 	!f.playlists.length &&
-	!f.shoots &&
 	!f.prep &&
 	!f.canAddFile;

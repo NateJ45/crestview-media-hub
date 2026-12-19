@@ -10,15 +10,24 @@ import type { OrderPageData } from '#lib/server/team-order.js';
 import type { LeadPart } from '#lib/service-lead.js';
 
 import type { FilesPart } from './service-files.js';
+import type { ShootsPart } from './service-shoots.js';
 import type { TimesPart } from './service-times.js';
 
-/** The four tabs, in the order they are drawn. A tab whose part is not built yet is not drawn. */
+/**
+ * The views of one service, in the order the phone's menu lists them. From 1024px Order and Teams
+ * share the middle and the others are sections of the left column. A view whose part the viewer does
+ * not have is not drawn. `people` is the address people already have; it is called Teams on screen.
+ */
 export const SERVICE_TABS = [
-	{ id: 'people', label: 'People' },
 	{ id: 'order', label: 'Order' },
+	{ id: 'people', label: 'Teams' },
 	{ id: 'times', label: 'Times' },
-	{ id: 'files', label: 'Files' }
+	{ id: 'shoots', label: 'Shoots' },
+	{ id: 'files', label: 'Files' },
+	{ id: 'notes', label: 'Notes' }
 ] as const;
+/** The views that take the middle of the page at a computer. */
+export const MIDDLE_TABS: readonly ServiceTab[] = ['order', 'people'];
 export type ServiceTab = (typeof SERVICE_TABS)[number]['id'];
 export const SERVICE_TAB_IDS: readonly ServiceTab[] = SERVICE_TABS.map((t) => t.id);
 
@@ -157,6 +166,8 @@ export interface ServiceHeader {
 	line: string;
 	prev: string | null;
 	next: string | null;
+	/** Service dates around this one, oldest first: the dots in the date button's calendar. */
+	days: string[];
 	you: YouChip[];
 	/** Jobs past the two chips: "and 1 more". */
 	youMore: number;
@@ -229,17 +240,21 @@ export interface ServicePageData {
 	order: OrderPart | null;
 	times: TimesPart | null;
 	files: FilesPart | null;
+	/** Creative's shoots on the date: null without `shoots.read`. */
+	shoots: ShootsPart | null;
 	/** The leader part (slice 6): null for anyone who leads nothing here, else it streams in. */
 	lead: Promise<LeadPart | null> | null;
 	/** The person's own part for the date (slice 5), streamed: the sheet draws it with {#await}. */
 	yours: Promise<YourPart | null>;
 }
 
-/** The tabs to draw: People is always there, a later tab only once its part is not null. */
+/** The views to draw: one whose part the viewer does not have is left out. */
 export function tabsFor(
-	data: Pick<ServicePageData, 'people' | 'order' | 'times' | 'files'>
+	data: Pick<ServicePageData, 'people' | 'order' | 'times' | 'files' | 'shoots'>
 ): { id: ServiceTab; label: string }[] {
-	return SERVICE_TABS.filter((t) => data[t.id] !== null).map(({ id, label }) => ({ id, label }));
+	return SERVICE_TABS.filter((t) =>
+		t.id === 'notes' ? !!data.files?.notes.length : data[t.id] !== null
+	).map(({ id, label }) => ({ id, label }));
 }
 
 // ---------- counting and folding ----------

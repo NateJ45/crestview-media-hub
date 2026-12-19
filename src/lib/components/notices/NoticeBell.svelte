@@ -24,6 +24,7 @@
 	import { byPriority, noticeLink, sortForBell, type NoticeItem } from '#lib/notices.js';
 	import { viewTeam } from '#lib/team-focus.js';
 	import { badgeCount, bellLabel } from '#lib/top-rail.js';
+	import { framePanels } from '#lib/frame-panels.svelte.js';
 
 	let {
 		count: stored,
@@ -96,6 +97,7 @@
 	async function show(e: MouseEvent) {
 		if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
 		e.preventDefault();
+		framePanels.open = null;
 		open = true;
 		await tick();
 		// Start on the first row, not the Close button.

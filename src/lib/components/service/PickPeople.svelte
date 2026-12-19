@@ -1,0 +1,337 @@
+<script lang="ts">
+	// Who could take a place, in one list (DESIGN.md "Service page"). With one place (open, or held
+	// and being changed) each person has "Put on" and, where an ask exists, "Ask". With several open
+	// places of the same job each person has a tick, as many ticks as there are places, and one
+	// button puts them all on. People who are free and trained come first; everyone else on the team
+	// is under them with the reason in words (away, busy, said no), still a leader's to choose.
+	// Every button posts a write that already exists (`fillNow`, `slot`, `bandSlot`, `ask`,
+	// `withdraw`, `putOn`) with the person the page saw as `expected`, and every change has an Undo
+	// that is the same write back. Used by the service page's panel and Many weeks' Fill sheet.
+	import Icon from '#lib/components/Icon.svelte';
+	import { Button } from '#lib/components/ui/index.js';
+	import { toast } from '#lib/toast.svelte.js';
+	import { putOnWords, type LeadSeat, type PutOn } from '#lib/service-lead.js';
+	import { postLead } from './lead-post.js';
+	import { putInSeat } from './seat-write.js';
+
+	let {
+		seats,
+		path,
+		ondone
+	}: {
+		/** One place, or every open place of one job on one service. */
+		seats: LeadSeat[];
+		/** The service page the writes go to, when this is opened from another page (Many weeks). */
+		path?: string;
+		/** A change went in (the panel or sheet closes). */
+		ondone: () => void;
+	} = $props();
+
+	const uid = $props.id();
+	const seat = $derived(seats[0]);
+	const many = $derived(seats.length > 1);
+	const canAsk = $derived(!!seat.slot && !seat.own && !seat.person);
+	const asked = $derived(new Set(seats.flatMap((s) => (s.ask ? [s.ask.asked] : []))));
+	const asks = $derived(seats.filter((s) => s.ask));
+	/** A name to find, once the list is too long to scan. */
+	let find = $state('');
+	const long = $derived(seat.candidates.length + seat.others.length > 12);
+	const match = (p: { label: string }) =>
+		!find.trim() || p.label.toLowerCase().includes(find.trim().toLowerCase());
+
+	let busy = $state(false);
+	let problem = $state('');
+	let ticked = $state<string[]>([]);
+	const full = $derived(ticked.length >= seats.length);
+	const tick = (name: string) =>
+		(ticked = ticked.includes(name) ? ticked.filter((n) => n !== name) : [...ticked, name]);
+
+	async function write(person: string, said: string) {
+		busy = true;
+		problem = '';
+		const r = await putInSeat(seat, person, said, path);
+		busy = false;
+		if (r.ok) ondone();
+		else problem = r.message;
+	}
+
+	async function putAll() {
+		// Someone filled or closed a place meanwhile: the leader picks again from what is left.
+		if (ticked.length > seats.length) {
+			ticked = ticked.slice(0, seats.length);
+			problem = 'There are fewer places now. Check who is picked.';
+			return;
+		}
+		busy = true;
+		problem = '';
+		const team = seat.team;
+		const picks = ticked.map((person, i) => ({
+			rowId: seats[i].rowId,
+			slot: seats[i].slot ?? '',
+			band: seats[i].band,
+			person
+		}));
+		const r = await postLead('putOn', { team, picks: JSON.stringify(picks) }, path);
+		busy = false;
+		if (!r.ok) return void (problem = r.message);
+		const done = (r.data.suggested as { done?: PutOn[] } | undefined)?.done ?? [];
+		ondone();
+		toast.show({
+			message: r.message,
+			tone: 'ok',
+			undo: async () => {
+				const u = await postLead('undoSuggest', { team, done: JSON.stringify(done) }, path);
+				if (!u.ok) throw new Error(u.message);
+			}
+		});
+	}
+
+	async function ask(person: string) {
+		const s = seats.find((x) => !x.ask) ?? seat;
+		busy = true;
+		problem = '';
+		const r = await postLead('ask', { id: s.rowId, slot: s.slot!, person }, path);
+		busy = false;
+		if (!r.ok) return void (problem = r.message);
+		ondone();
+		toast.show({ message: r.message || `Asked ${person}.`, tone: 'ok' });
+	}
+
+	async function withdraw(s: LeadSeat) {
+		if (!s.ask) return;
+		busy = true;
+		problem = '';
+		const r = await postLead('withdraw', { request: s.ask.id, key: s.key }, path);
+		busy = false;
+		if (!r.ok) problem = r.message;
+		else ondone();
+	}
+</script>
+
+{#snippet row(p: { name: string; label: string }, why: string, anyway: boolean)}
+	<li>
+		{#if many}
+			<label class="pick" class:off={full && !ticked.includes(p.name)}>
+				<input
+					type="checkbox"
+					checked={ticked.includes(p.name)}
+					disabled={busy || (full && !ticked.includes(p.name))}
+					onchange={() => tick(p.name)}
+				/>
+				<span class="who">
+					<span class="name">{p.label}</span>
+					<span class="why" class:no={anyway}>{why}</span>
+				</span>
+			</label>
+		{:else}
+			<div class="who">
+				<span class="name">{p.label}</span>
+				<span class="why" class:no={anyway}>{why}</span>
+			</div>
+		{/if}
+		<div class="acts">
+			{#if canAsk && !anyway && !asked.has(p.name)}
+				<Button variant="quiet" size="sm" disabled={busy} onclick={() => ask(p.name)}>
+					Ask<span class="visually-hidden"> {p.label}</span>
+				</Button>
+			{/if}
+			{#if !many}
+				<Button
+					variant={anyway ? 'quiet' : 'secondary'}
+					size="sm"
+					disabled={busy}
+					onclick={() => write(p.name, `${p.label} is on it now.`)}
+				>
+					{anyway ? 'Put on anyway' : 'Put on'}<span class="visually-hidden">, {p.label}</span>
+				</Button>
+			{/if}
+		</div>
+	</li>
+{/snippet}
+
+<div class="fill">
+	{#each asks as s (s.key)}
+		<p class="asked">
+			Asked {s.ask!.asked}. Waiting for an answer.
+			<Button variant="quiet" size="sm" disabled={busy} onclick={() => withdraw(s)}>
+				Take back the ask
+			</Button>
+		</p>
+	{/each}
+
+	{#if long}
+		<input
+			class="input find"
+			type="search"
+			placeholder="Find a name"
+			aria-label="Find a name"
+			bind:value={find}
+		/>
+	{/if}
+
+	<h3 class="head" id="{uid}-free">{seat.band ? 'Free, and plays this' : 'Free and trained'}</h3>
+	{#if many}
+		<p class="count" aria-live="polite">{ticked.length} of {seats.length} picked</p>
+	{/if}
+	{#if seat.candidates.some(match)}
+		<ul class="people" aria-labelledby="{uid}-free">
+			{#each seat.candidates.filter(match) as c (c.name)}
+				{@render row(c, [...c.why, ...c.warnings].join(', '), false)}
+			{/each}
+		</ul>
+	{:else}
+		<p class="none">
+			{find.trim() ? 'No one by that name here.' : 'Nobody free is suggested for this place.'}
+		</p>
+	{/if}
+
+	{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
+
+	{#if seat.others.length}
+		<details class="others" open={!!find.trim() || !seat.candidates.length}>
+			<summary>
+				{seat.own ? 'Also trained' : 'Everyone else on the team'} ({seat.others.length})
+				<span class="chev"><Icon name="chevron" size={16} /></span>
+			</summary>
+			<ul class="people">
+				{#each seat.others.filter(match) as o (o.name)}
+					{@render row(o, o.why, true)}
+				{/each}
+			</ul>
+		</details>
+	{/if}
+
+	{#if many}
+		<div class="foot">
+			<Button variant="primary" full disabled={busy || !ticked.length} onclick={putAll}>
+				{ticked.length ? putOnWords(ticked.length) : 'Pick people above'}
+			</Button>
+		</div>
+	{:else if seat.person}
+		<div class="clear">
+			<Button
+				variant="danger"
+				size="sm"
+				disabled={busy}
+				onclick={() => write('', 'Place left open.')}
+			>
+				Leave this place open
+			</Button>
+		</div>
+	{/if}
+</div>
+
+<style>
+	.fill {
+		display: grid;
+		gap: var(--s-3);
+	}
+	.head {
+		margin: 0;
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		color: var(--ink2);
+	}
+	.count {
+		margin: calc(var(--s-2) * -1) 0 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.find {
+		width: 100%;
+	}
+	.people {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.people li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+		min-height: var(--row-table);
+		padding: var(--s-1) 0;
+		border-top: 1px solid var(--ln);
+	}
+	.pick {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		gap: var(--s-3);
+		min-width: 0;
+		min-height: var(--btn-h);
+		cursor: pointer;
+	}
+	.pick.off {
+		cursor: default;
+	}
+	.pick input {
+		flex: none;
+		width: 1.5rem;
+		height: 1.5rem;
+		margin: 0;
+		accent-color: var(--btn);
+	}
+	.who {
+		display: grid;
+		min-width: 0;
+	}
+	.name {
+		font-weight: var(--w-semi);
+		overflow-wrap: anywhere;
+	}
+	.why {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.why.no {
+		color: var(--warn);
+	}
+	.acts {
+		display: flex;
+		flex-shrink: 0;
+		gap: var(--s-1);
+	}
+	.none,
+	.asked {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-base);
+	}
+	.problem {
+		margin: 0;
+		color: var(--bad);
+		font-size: var(--t-sm);
+	}
+	.others summary {
+		min-height: var(--row-table);
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		cursor: pointer;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+	}
+	.others .name {
+		font-weight: var(--w-regular);
+	}
+	.foot {
+		position: sticky;
+		bottom: 0;
+		padding-block: var(--s-2);
+		background: var(--sf);
+	}
+	.clear {
+		padding-top: var(--s-2);
+		border-top: 1px solid var(--ln);
+	}
+	.chev {
+		display: inline-grid;
+		color: var(--ink3);
+	}
+	.others[open] .chev {
+		transform: rotate(90deg);
+	}
+</style>

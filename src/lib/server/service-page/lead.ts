@@ -3,8 +3,8 @@
 // for it. Returns null for anyone who leads no team here, on a past date, and for a guardian
 // looking at a child's hub, so none of it is in anyone else's data. Full rota names appear only
 // here, only for a leader of that team. Every write is another function: this part reads.
-import { jobName } from '#lib/catalog.js';
 import {
+	bandTypeOf,
 	factsFor,
 	slotWarnings as bandWarnings,
 	type FactPerson,
@@ -12,6 +12,7 @@ import {
 } from '#lib/band.js';
 import { draftPlan } from '#lib/rota-draft.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
+import { catalog, jobName, serviceIdOf, serviceKeyOf, serviceName } from '#lib/catalog.js';
 import { creativeTeam, onRotaFor, slotTeam as teamOfSlot } from '#lib/rota-teams.js';
 import {
 	NOT_NEEDED,
@@ -36,6 +37,7 @@ import {
 	leadTeams,
 	rankCandidates,
 	sharePicks,
+	type AddJob,
 	type LeadCandidate,
 	type LeadCard,
 	type LeadOther,
@@ -44,7 +46,7 @@ import {
 } from '#lib/service-lead.js';
 import type { SlotKey } from '#lib/rota-types.js';
 import type { PageTeam } from '#lib/service-page.js';
-import { allSlots } from '#lib/slots.js';
+import { allSlots, parseSlot, servicesOn } from '#lib/slots.js';
 import { can } from '#lib/capabilities.js';
 import { draftBand } from '#lib/band-draft.js';
 import { fillCandidates, serviceFit, type Candidate } from '../admin-fill.js';
@@ -52,22 +54,27 @@ import { coverHistory } from '../admin-data.js';
 import { liveAway } from '../away-store.js';
 import {
 	bandOn,
+	bandSeatStates,
 	listBandPeople,
 	listBandServices,
+	listPositions,
 	memberMax,
 	rosterMaxes,
 	type BandServiceView
 } from '../band-rota.js';
 import { creativeRoleRows } from '../creative-team.js';
-import { listPeople, listTraining, servicesInRange } from '../db.js';
+import { listPeople, listTraining, servicesInRange, withTeamSeats } from '../db.js';
 import { getHubSettings } from '../hub-settings.js';
 import { draftInput } from '../rota-draft.js';
-import { requestsFor } from '../requests.js';
-import { sundayStepCounts } from '../requests.js';
+import { declinesFor, requestsFor, sundayStepCounts } from '../requests.js';
 import { progressFor } from '../training-paths.js';
 import { clockWords, nudgedToday, unansweredFor, type Unanswered } from '../service-nudges.js';
 import { teamLeadSeats } from '../team-seats.js';
+import { seatTeams } from '../team-part.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
+
+/** What a pick list says beside someone who has already said no to this team for the day. */
+export const SAID_NO = "Said they can't that day";
 
 const LEVEL_RANK: Record<SkillLevel, number> = { leads: 0, plays: 1, learning: 2 };
 
@@ -98,6 +105,9 @@ export function whyNot(
 	return 'Not suggested for this place';
 }
 
+const bandWords = (s: BandServiceView): string =>
+	s.name || serviceName(serviceIdOf(s.kind === 'cont' ? 'cont' : 'trad'));
+
 const monthBounds = (date: string) => {
 	const from = `${date.slice(0, 7)}-01`;
 	const [y, m] = date.split('-').map(Number);
@@ -113,6 +123,76 @@ function wordsFor(c: Candidate): string[] {
 	return out;
 }
 
+/**
+ * Who said no on these rows, for one team's leader and no other: the latest no on each place nobody
+ * has taken since, and everyone who said no to a place of that team.
+ */
+async function saidNo(db: D1Database, rows: readonly Service[]) {
+	const declines = [
+		...(
+			await declinesFor(
+				db,
+				rows.map((r) => r.id)
+			)
+		).values()
+	];
+	return {
+		on: (rowId: string, slot: string) =>
+			declines.find((d) => d.serviceId === rowId && d.slot === slot)?.person ?? '',
+		team: (rowId: string, team: string) =>
+			new Set(
+				declines
+					.filter((d) => d.serviceId === rowId && teamOfSlot(d.slot) === team)
+					.map((d) => d.person)
+			)
+	};
+}
+type SaidNo = Awaited<ReturnType<typeof saidNo>>;
+
+/** People who said no are never suggested: they go under "Everyone else" with that said. */
+function withNo(
+	cands: LeadCandidate[],
+	others: LeadOther[],
+	no: ReadonlySet<string>
+): Pick<LeadSeat, 'candidates' | 'others'> {
+	if (!no.size) return { candidates: cands, others };
+	return {
+		candidates: cands.filter((c) => !no.has(c.name)),
+		others: [
+			...cands
+				.filter((c) => no.has(c.name))
+				.map((c) => ({ name: c.name, label: c.label, why: SAID_NO })),
+			...others.map((o) => (no.has(o.name) ? { ...o, why: SAID_NO } : o))
+		]
+	};
+}
+
+/** The jobs of a team a rota row could still be given, one entry for each service it has. */
+export function jobsToAdd(
+	row: Service,
+	team: string,
+	slots: Record<string, string | undefined>
+): AddJob[] {
+	const parts = row.special ? servicesOn(row.slots).slice(0, 1) : servicesOn(row.slots);
+	const has = (part: string, job: string) =>
+		Object.entries(slots).some(([k, v]) => {
+			const p = parseSlot(k);
+			return p?.part === part && p.job === job && v !== undefined && v !== NOT_NEEDED;
+		});
+	return catalog()
+		.jobs.filter((j) => j.team === team && !j.retired)
+		.flatMap((j) =>
+			j.dayWide
+				? [{ part: 'day', job: j.key, label: `${j.name}, all day` }]
+				: parts.map((name) => ({
+						part: serviceKeyOf(name) as string,
+						job: j.key,
+						label: row.special ? j.name : `${j.name}, ${serviceName(name)}`
+					}))
+		)
+		.filter((x) => !has(x.part, x.job));
+}
+
 /** AV, Creative and the band, and beside them the places of the hub's own teams this person leads. */
 export async function leadPart(
 	db: D1Database,
@@ -120,23 +200,44 @@ export async function leadPart(
 	day: ServiceDay
 ): Promise<LeadPart | null> {
 	if (viewer.acting || day.date < day.today || !day.rows.length) return null;
-	const [desks, own] = await Promise.all([
-		deskPart(db, viewer, day),
-		teamLeadSeats(db, viewer.roles, day.rows, day.today)
+	const noP = saidNo(db, day.rows);
+	const ownTeams = seatTeams(viewer.roles);
+	const [desks, own, no, teamRows] = await Promise.all([
+		deskPart(db, viewer, day, noP),
+		teamLeadSeats(db, viewer.roles, day.rows, day.today),
+		noP,
+		ownTeams.length ? withTeamSeats(db, day.rows) : []
 	]);
-	if (!own.length) return desks;
+	if (!own.length && !ownTeams.length) return desks;
+	const add: Record<string, AddJob[]> = { ...desks?.add };
+	for (const r of teamRows)
+		for (const t of ownTeams) add[`${r.id}|${t}`] = jobsToAdd(r, t, { ...r.teamSlots });
+	if (!own.length && !desks && !Object.values(add).some((a) => a.length)) return null;
 	// Fill and change only: no team menu, no suggestions and no ask, so none of the desks' move.
 	return {
 		teams: desks?.teams ?? [],
-		seats: { ...desks?.seats, ...Object.fromEntries(own.map((s) => [s.key, s])) },
-		cards: desks?.cards ?? {}
+		seats: {
+			...desks?.seats,
+			...Object.fromEntries(
+				own.map((s) => {
+					const said = s.person ? '' : no.on(s.rowId, s.slot!);
+					return [
+						s.key,
+						{ ...s, ...withNo(s.candidates, s.others, no.team(s.rowId, s.team)), saidNo: said }
+					];
+				})
+			)
+		},
+		cards: desks?.cards ?? {},
+		add
 	};
 }
 
 async function deskPart(
 	db: D1Database,
 	viewer: ServiceViewer,
-	day: ServiceDay
+	day: ServiceDay,
+	noP: Promise<SaidNo>
 ): Promise<LeadPart | null> {
 	const settings = await getHubSettings(db);
 	const band = bandOn(settings);
@@ -175,6 +276,8 @@ async function deskPart(
 	const seats: Record<string, LeadSeat> = {};
 	const put = (s: LeadSeat) => (seats[s.key] = s);
 	const preferred = new Map<string, string>();
+	const add: Record<string, AddJob[]> = {};
+	const no = await noP;
 
 	// ---- AV and Creative: the rota's own places ----
 	if (rota) {
@@ -192,6 +295,8 @@ async function deskPart(
 			: [];
 		const lastOf = (name: string) => history.lastServed.get(name) ?? null;
 		for (const r of day.rows) {
+			for (const t of teams)
+				if (t !== 'band') add[`${r.id}|${t}`] = jobsToAdd(r, t, { ...r.slots });
 			for (const k of allSlots(r.slots)) {
 				const v = r.slots[k];
 				if (v === undefined || v === NOT_NEEDED) continue;
@@ -238,14 +343,14 @@ async function deskPart(
 					slot: k,
 					band: null,
 					person: v,
-					candidates: cands,
-					others,
+					...withNo(cands, others, no.team(r.id, team)),
 					ask:
 						// An ask on a place that is filled now is stale: the sheet says nothing of it.
 						ask && !v && (ask.status === 'open' || ask.status === 'answering')
 							? { id: ask.id, asked: ask.asked, status: ask.status }
 							: null,
-					pick: ''
+					pick: '',
+					saidNo: v ? '' : no.on(r.id, k)
 				});
 				const drafted = plan.find((s) => s.serviceId === r.id && s.slot === k)?.pick?.name;
 				if (v === '' && drafted) preferred.set(`${r.id}|${k}`, drafted);
@@ -261,6 +366,10 @@ async function deskPart(
 			listBandPeople(db, { withContact: false }),
 			rosterMaxes(db),
 			liveAway(db, { from: month.from, to: month.to })
+		]);
+		const [states, positions] = await Promise.all([
+			bandSeatStates(db, services),
+			listPositions(db)
 		]);
 		const facts: FactPerson[] = bandPeople.members.map((m) => ({
 			rota: m.rota,
@@ -288,6 +397,15 @@ async function deskPart(
 		for (const s of services) {
 			if (!s.needed || !day.rows.some((r) => r.id === s.serviceId)) continue;
 			const fs = factServices.find((f) => f.key === s.key)!;
+			const cant = (x: (typeof s.seats)[number]) =>
+				!!x.person && states[`${s.key}|${x.positionId}|${x.seat}`] === 'cant';
+			const bandNo = new Set(s.seats.filter(cant).map((x) => x.person));
+			if (bandTypeOf(s.key) !== 'special')
+				(add[`${s.serviceId}|band`] ??= []).push(
+					...positions
+						.filter((p) => !s.seats.some((x) => x.positionId === p.id))
+						.map((p) => ({ part: s.key, job: p.id, label: `${p.name}, ${bandWords(s)}` }))
+				);
 			for (const x of s.seats) {
 				const key = `${s.serviceId}|band:${x.slotId}`;
 				const ranked = facts
@@ -343,10 +461,10 @@ async function deskPart(
 					slot: null,
 					band: { serviceKey: s.key, positionId: x.positionId, seat: x.seat, version: x.version },
 					person: x.person,
-					candidates: cands,
-					others,
+					...withNo(cands, others, bandNo),
 					ask: null,
-					pick: ''
+					pick: '',
+					saidNo: cant(x) ? (labelOf.get(x.person) ?? x.person) : ''
 				});
 				const d = draft.suggestions.find(
 					(g) => g.serviceKey === s.key && g.positionId === x.positionId && g.seat === x.seat
@@ -395,5 +513,5 @@ async function deskPart(
 				suggestions: mine.filter((s) => s.pick).length
 			};
 		}
-	return { teams, seats, cards };
+	return { teams, seats, cards, add };
 }

@@ -1,86 +1,117 @@
 <script lang="ts">
-	// The People tab (docs/SERVICE-PAGE-PLAN.md section 2 "People"). The services stack in time
-	// order under plain headings, never one card around the lot. A service that is full and where
-	// everyone said yes folds to one line (unless it holds your own team's work today). On a phone
-	// your teams are open and the others are one row each that opens in place; from 1024px the team
-	// columns sit side by side, all open, and a long one stops at six rows with "2 more". Colour is
-	// always beside a word: said yes, not answered yet, needed. Read only in this slice.
-	import { onMount } from 'svelte';
-	import { Button, Menu, StatusChip, StatusKey } from '#lib/components/ui/index.js';
+	// The Teams view of the service page (DESIGN.md "Service page"). The services stack in time order
+	// under plain headings; each team is a card with its answers counted (yes, waiting and, for that
+	// team's leader, can't), its people under the job they do, and an amber line for what is still
+	// needed. From 1024px the cards sit side by side; below that they are one row you swipe, with
+	// "Earlier team" and "Next team" buttons that do the same. A full service where everyone said
+	// yes folds to one line. A leader of a team also gets, on that team's card: how many of a job
+	// are needed (minus and plus), Fill, a person's own panel, and the team's menu. Every list and
+	// window opens in the page's one panel (`service-panel.svelte.ts`), never another page. Colour
+	// is always beside a word.
+	import { onDestroy } from 'svelte';
+	import {
+		Button,
+		CountStepper,
+		IconButton,
+		Menu,
+		StatusChip,
+		StatusKey
+	} from '#lib/components/ui/index.js';
 	import { contextMenu, type CtxSpec } from '#lib/components/ui/context-menu.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { expand } from '#lib/motion.js';
 	import {
+		dayTitle,
 		foldedWords,
-		teamLabel,
 		neededWords,
-		ofWords,
-		tallyWords,
 		placesWords,
+		type PageTeam,
 		type PeoplePart,
+		type PersonSeat,
 		type ServiceBlock,
 		type TeamCard
 	} from '#lib/service-page.js';
 	import {
+		NEED_MAX,
 		bannerWords,
+		canStep,
+		canStepDown,
 		messageWords,
 		nudgeWords,
+		placeOf,
 		suggestWords,
+		type AddJob as AddJobOption,
 		type LeadPart,
 		type LeadSeat,
-		type PutOn,
-		type SuggestRow
+		type PutOn
 	} from '#lib/service-lead.js';
-	import { dayTitle, type PageTeam } from '#lib/service-page.js';
+	import { currentTeamNames, teamNameIn } from '#lib/team-names.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import LeadFill from './LeadFill.svelte';
+	import AddJob from './AddJob.svelte';
 	import LeadSuggest from './LeadSuggest.svelte';
+	import PersonPanel from './PersonPanel.svelte';
+	import PickPeople from './PickPeople.svelte';
 	import { postLead } from './lead-post.js';
+	import { servicePanel } from './service-panel.svelte.js';
 
 	let {
 		people,
-		empty,
 		lead = null,
-		date = ''
+		date = '',
+		onpart,
+		profiles = false,
+		canAdd = $bindable(false)
 	}: {
 		people: PeoplePart;
-		empty: boolean;
 		/** The streamed leader part: null for anyone who leads nothing here. */
 		lead?: Promise<LeadPart | null> | null;
 		date?: string;
+		/** Opens "Your part", from the viewer's own row. */
+		onpart?: () => void;
+		/** The viewer may open people's pages. */
+		profiles?: boolean;
+		/** There is a job to add (the page's Actions menu reads it). */
+		canAdd?: boolean;
 	} = $props();
 
-	// The leader part lands after the page: until then (and for everyone else) the tab is read only.
+	// The leader part lands after the page: until then (and for everyone else) the view is read only.
+	// After a save the old part stays until the new one is in, so the buttons do not blink away.
 	let leadData = $state<LeadPart | null>(null);
+	let leadDate = '';
 	$effect(() => {
 		const p = lead;
-		leadData = null;
+		const d = date;
+		if (!p || d !== leadDate) leadData = null;
+		// Another date: what was put on, and its Undo, belonged to the one before.
+		if (d !== leadDate) banner = null;
+		leadDate = d;
 		p?.then((v) => {
 			if (lead === p) leadData = v;
 		}).catch(() => {});
 	});
 
-	const ROWS_SHOWN = 6;
-	let wide = $state(false);
-	onMount(() => {
-		const mq = matchMedia('(min-width: 1024px)');
-		const sync = () => (wide = mq.matches);
-		sync();
-		mq.addEventListener('change', sync);
-		return () => mq.removeEventListener('change', sync);
-	});
-
-	let opened = $state<Record<string, boolean>>({});
 	let unfolded = $state<Record<string, boolean>>({});
-	let all = $state<Record<string, boolean>>({});
-	const cardKey = (b: ServiceBlock, c: TeamCard) => `${b.id}|${c.team}`;
-	const isOpen = (b: ServiceBlock, c: TeamCard) => opened[cardKey(b, c)] ?? c.yours;
-	const open = (b: ServiceBlock, c: TeamCard) => wide || isOpen(b, c);
-	const seatsShown = (b: ServiceBlock, c: TeamCard) =>
-		wide && !all[cardKey(b, c)] ? c.seats.slice(0, ROWS_SHOWN) : c.seats;
 	const openCount = (c: TeamCard) => c.seats.filter((s) => s.mark === 'open' && !s.optional).length;
 
-	// ---------- the leader's side (slice 6): Fill, the team menu, suggestions, Undo ----------
+	/** A card's places under the job they are for, in the card's own order. */
+	interface JobGroup {
+		job: string;
+		tone: string | null;
+		on: PersonSeat[];
+		open: PersonSeat[];
+		all: PersonSeat[];
+	}
+	function groupsOf(c: TeamCard): JobGroup[] {
+		const by: Record<string, JobGroup> = {};
+		for (const s of c.seats) {
+			const g = (by[s.job] ??= { job: s.job, tone: s.tone, on: [], open: [], all: [] });
+			g[s.mark === 'open' ? 'open' : 'on'].push(s);
+			g.all.push(s);
+		}
+		return Object.values(by);
+	}
+
+	// ---------- the leader's side ----------
 	const SETUP: Record<PageTeam, string> = {
 		av: '/admin/schedule',
 		creative: '/admin/creative/schedule',
@@ -88,42 +119,85 @@
 	};
 	const seatOf = (b: ServiceBlock, s: { key: string }) =>
 		leadData?.seats[`${b.rowId}|${s.key}`] ?? null;
+	const seatsOf = (b: ServiceBlock, list: readonly PersonSeat[]) =>
+		list.flatMap((s) => seatOf(b, s) ?? []);
 	const cardOf = (b: ServiceBlock, c: TeamCard) => leadData?.cards[`${b.rowId}|${c.team}`] ?? null;
 	const where = (b: ServiceBlock) => `${b.title}${b.time ? `, ${b.time}` : ''}`;
+	const cantOf = (b: ServiceBlock, c: TeamCard) =>
+		seatsOf(
+			b,
+			c.seats.filter((s) => s.mark === 'open')
+		).filter((s) => s.saidNo).length;
 
-	let fillOpen = $state(false);
-	let fillSeat = $state<LeadSeat | null>(null);
-	let fillTitle = $state('');
-	let fillWho = $state('');
-	function fill(b: ServiceBlock, s: { key: string; job: string; name: string }) {
-		const seat = seatOf(b, s);
-		if (!seat) return;
-		fillSeat = seat;
-		fillTitle = `${s.job}, ${where(b)}`;
-		fillWho = s.name;
-		fillOpen = true;
+	/** Draws a panel from this view, and shuts it when the view goes. */
+	let drew = false;
+	const show = (content: Parameters<typeof servicePanel.show>[0]) => {
+		drew = true;
+		servicePanel.show(content);
+	};
+	onDestroy(() => drew && servicePanel.close());
+	const done = () => servicePanel.close();
+
+	let picking = $state<string[]>([]);
+	// Looked up again as the page refreshes, so the list is always what the hub holds now.
+	const pickSeats = $derived(picking.flatMap((k) => leadData?.seats[k] ?? []));
+	function pick(b: ServiceBlock, job: string, seats: LeadSeat[], who = '') {
+		if (!seats.length) return;
+		picking = seats.map((s) => s.key);
+		show({
+			title: job,
+			subtitle: [where(b), who ? `now ${who}` : neededWords(seats.length)].join(', '),
+			body: pickBody
+		});
+	}
+	/** Fill: every open place of the job at once; a place someone said no to is handled by itself. */
+	function fill(b: ServiceBlock, g: JobGroup) {
+		const open = seatsOf(b, g.open);
+		const free = open.filter((s) => !s.person);
+		pick(b, g.job, free.length ? free : open.slice(0, 1));
 	}
 
-	let sugOpen = $state(false);
-	let sugTeam = $state<PageTeam>('av');
-	let sugTitle = $state('');
-	let sugRows = $state<SuggestRow[]>([]);
-	function suggest(b: ServiceBlock, c: TeamCard, team: PageTeam) {
-		sugRows = c.seats.flatMap((s) => {
-			const seat = s.mark === 'open' ? seatOf(b, s) : null;
-			return seat?.pick ? [{ seat, words: `${s.job}, ${b.title}` }] : [];
+	let person = $state<{ b: ServiceBlock; c: TeamCard; s: PersonSeat } | null>(null);
+	const personSeat = $derived(person && seatOf(person.b, person.s));
+	const also = $derived.by(() => {
+		if (!person || !personSeat?.person) return [];
+		const held = personSeat.person;
+		return people.services.flatMap((b) =>
+			b.cards.flatMap((c) =>
+				c.seats
+					.filter((s) => {
+						const x = seatOf(b, s);
+						return x && x.key !== personSeat.key && x.person === held && s.mark !== 'open';
+					})
+					.map((s) => `${s.job}, ${where(b)}`)
+			)
+		);
+	});
+	function openPerson(b: ServiceBlock, c: TeamCard, s: PersonSeat) {
+		person = { b, c, s };
+		show({ title: s.name, subtitle: `${s.job}, ${where(b)}`, body: personBody });
+	}
+
+	let sug = $state<{ b: ServiceBlock; c: TeamCard; team: PageTeam } | null>(null);
+	const sugRows = $derived.by(() => {
+		const now = sug;
+		if (!now) return [];
+		return now.c.seats.flatMap((s) => {
+			const seat = s.mark === 'open' ? seatOf(now.b, s) : null;
+			return seat?.pick ? [{ seat, words: `${s.job}, ${now.b.title}` }] : [];
 		});
-		sugTeam = team;
-		sugTitle = `Suggest people, ${c.label}`;
-		sugOpen = true;
+	});
+	function suggest(b: ServiceBlock, c: TeamCard, team: PageTeam) {
+		sug = { b, c, team };
+		show({ title: 'Suggest people', subtitle: `${c.label}, ${where(b)}`, body: suggestBody });
 	}
 
 	/** The banner after a suggestion: it stays until you leave the page, with Undo. */
-	let banner = $state<{ message: string; done: PutOn[]; team: PageTeam; label: string } | null>(
-		null
-	);
-	function put(done: PutOn[], team: PageTeam, label: string) {
-		banner = done.length ? { message: bannerWords(done.length, label), done, team, label } : null;
+	let banner = $state<{ message: string; done: PutOn[]; team: PageTeam } | null>(null);
+	function put(list: PutOn[]) {
+		if (sug && list.length)
+			banner = { message: bannerWords(list.length, sug.c.label), done: list, team: sug.team };
+		done();
 	}
 	async function undo() {
 		if (!banner) return;
@@ -131,12 +205,74 @@
 			team: banner.team,
 			done: JSON.stringify(banner.done)
 		});
-		if (r.ok) banner = null;
-		else {
-			toast.show({ message: r.message, tone: 'error' });
-			// A newer change stopped it: what is left is not ours to put back.
-			banner = null;
-		}
+		// A newer change stopped it: what is left is not ours to put back.
+		if (!r.ok) toast.show({ message: r.message, tone: 'error' });
+		banner = null;
+	}
+
+	// How many of a job are needed on this date, one at a time, with Undo.
+	let stepping = $state(false);
+	async function need(f: Record<string, string>, seen: number, to: number) {
+		if (stepping) return false;
+		stepping = true;
+		// Undo goes to the date it was done on, wherever the leader is by then.
+		const at = location.pathname;
+		const send = (a: number, z: number) =>
+			postLead('needed', { ...f, seen: String(a), to: String(z) }, at);
+		const r = await send(seen, to);
+		stepping = false;
+		toast.show({
+			message: r.message,
+			tone: r.ok ? 'ok' : 'error',
+			undo: r.ok
+				? async () => {
+						const u = await send(to, seen);
+						if (!u.ok) throw new Error(u.message);
+					}
+				: undefined
+		});
+		return r.ok;
+	}
+	/** The stepper of one job, when the viewer leads it and the date has a number of its own. */
+	function stepOf(b: ServiceBlock, c: TeamCard, g: JobGroup) {
+		const seats = seatsOf(b, g.all);
+		const place = seats.length === g.all.length && seats[0] ? placeOf(seats[0]) : null;
+		if (!place || !canStep(seats[0], date)) return null;
+		const n = seats.length;
+		return {
+			n,
+			min: canStepDown(seats) ? n - 1 : n,
+			to: (v: number) => v !== n && need({ team: c.team, id: b.rowId, ...place }, n, v)
+		};
+	}
+
+	const TEAM_WORDS: Record<string, string> = { av: 'AV Team', band: 'Band', creative: 'Creative' };
+	const addGroups = $derived(
+		Object.entries(leadData?.add ?? {}).flatMap(([key, jobs]) => {
+			if (!jobs.length) return [];
+			const cut = key.indexOf('|');
+			const row = key.slice(0, cut);
+			const team = key.slice(cut + 1);
+			const cards = people.services.filter((b) => b.rowId === row).flatMap((b) => b.cards);
+			const title =
+				cards.find((c) => c.team === team)?.label ??
+				TEAM_WORDS[team] ??
+				teamNameIn(currentTeamNames(), team) ??
+				'Your team';
+			return [{ key, title, jobs }];
+		})
+	);
+	$effect(() => {
+		canAdd = addGroups.length > 0;
+	});
+	/** The page's Actions menu: jobs this date does not have yet. */
+	export function addJob() {
+		show({ title: 'Add a job', subtitle: dayTitle(date), body: addBody });
+	}
+	async function add(key: string, j: AddJobOption) {
+		const cut = key.indexOf('|');
+		const f = { id: key.slice(0, cut), team: key.slice(cut + 1), part: j.part, job: j.job };
+		if (await need(f, 0, 1)) done();
 	}
 
 	async function nudge(b: ServiceBlock, c: TeamCard) {
@@ -144,10 +280,10 @@
 		toast.show({ message: r.message, tone: r.ok ? 'ok' : 'error' });
 	}
 	async function message(b: ServiceBlock, c: TeamCard) {
-		const card = cardOf(b, c);
+		const names = cardOf(b, c)?.names ?? [];
 		const r = await postLead('message', {
 			team: c.team,
-			words: messageWords({ team: c.label, day: dayTitle(date), names: card?.names ?? [] })
+			words: messageWords({ team: c.label, day: dayTitle(date), names })
 		});
 		if (!r.ok) toast.show({ message: r.message, tone: 'error' });
 	}
@@ -181,7 +317,68 @@
 				}
 			: null;
 	}
+
+	// ---------- the row of cards below 1024px ----------
+	let rows = $state<Record<string, HTMLElement | undefined>>({});
+	let at = $state<Record<string, number>>({});
+	const cardsIn = (id: string) => [...(rows[id]?.children ?? [])] as HTMLElement[];
+	function scrolled(id: string) {
+		const box = rows[id];
+		if (!box) return;
+		const left = box.getBoundingClientRect().left;
+		const gaps = cardsIn(id).map((x) => Math.abs(x.getBoundingClientRect().left - left));
+		const end = box.scrollLeft > 0 && box.scrollLeft + box.clientWidth >= box.scrollWidth - 2;
+		at[id] = end ? gaps.length - 1 : gaps.indexOf(Math.min(...gaps));
+	}
+	function slide(id: string, by: number) {
+		const box = rows[id];
+		const card = cardsIn(id)[(at[id] ?? 0) + by];
+		if (!box || !card) return;
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		box.scrollBy({
+			left: card.getBoundingClientRect().left - box.getBoundingClientRect().left,
+			behavior: still ? 'auto' : 'smooth'
+		});
+	}
 </script>
+
+{#snippet pickBody()}
+	{#if pickSeats.length}<PickPeople seats={pickSeats} ondone={done} />{/if}
+{/snippet}
+{#snippet personBody()}
+	{#if person && personSeat}
+		{@const p = person}
+		<PersonPanel
+			seat={personSeat}
+			name={p.s.name}
+			mark={p.s.mark}
+			askedAt={cardOf(p.b, p.c)?.nudgedAt}
+			{also}
+			profile={profiles && !personSeat.band
+				? `/my/team/people?who=${encodeURIComponent(personSeat.person)}`
+				: ''}
+			onchange={() => personSeat && pick(p.b, p.s.job, [personSeat], p.s.name)}
+			ondone={done}
+		/>
+	{/if}
+{/snippet}
+{#snippet suggestBody()}
+	{#if sug}<LeadSuggest team={sug.team} rows={sugRows} onput={put} />{/if}
+{/snippet}
+{#snippet addBody()}
+	<AddJob groups={addGroups} busy={stepping} onadd={add} />
+{/snippet}
+{#snippet words(s: PersonSeat)}
+	<span class="who">
+		{s.name}{#if s.you}{' '}(you){/if}
+	</span>
+	<StatusChip
+		state={s.mark === 'yes' ? 'state-confirmed' : 'state-not-yet'}
+		label={s.mark === 'yes' ? 'Said yes' : 'Not answered yet'}
+		variant="text"
+		short="always"
+	/>
+{/snippet}
 
 <div class="people">
 	{#if banner}
@@ -190,179 +387,196 @@
 			<Button variant="secondary" size="sm" onclick={undo}>Undo</Button>
 		</div>
 	{/if}
-	{#if empty}
-		<p class="none">No service on this date.</p>
-	{:else}
-		<StatusKey
-			always
-			items={[
-				{ state: 'state-confirmed', label: 'Said yes' },
-				{ state: 'state-not-yet', label: 'Not answered yet' }
-			]}
-		/>
-		{#each people.services as b (b.id)}
-			<section class="svc" aria-labelledby="svc-{b.id}">
-				<header class="svc-head">
-					<h2 id="svc-{b.id}">{b.title}{b.time ? `, ${b.time}` : ''}</h2>
-					{#if b.room}<span class="room">{b.room}</span>{/if}
-					<span class="count">{placesWords(b.filled, b.total)}</span>
-				</header>
-				{#if b.folded && !unfolded[b.id]}
-					<button
-						type="button"
-						class="fold-line"
-						aria-expanded="false"
-						onclick={() => (unfolded[b.id] = true)}
-					>
-						<span class="fold-words">{foldedWords(b)}</span>
-						<span class="fold-yes">Everyone said yes</span>
-						<span class="chev"><Icon name="chevron" size={16} /></span>
-					</button>
-				{:else}
-					<div class="cards" style:--n={b.cards.length} in:expand>
-						{#each b.cards as c (c.team)}
-							{@const shut = !open(b, c)}
-							{@const items = teamItems(b, c)}
-							<div class="team" class:shut use:contextMenu={() => teamSpec(b, c)}>
-								<div class="team-bar">
-									<button
-										type="button"
-										class="team-head"
-										aria-expanded={!shut}
-										aria-controls="seats-{b.id}-{c.team}"
-										tabindex={wide ? -1 : 0}
-										onclick={() => (opened[cardKey(b, c)] = !isOpen(b, c))}
-									>
-										<span class="label">
-											{c.label}
-											{#if c.yours}<span class="yours">your team</span>{/if}
-										</span>
-										<span class="of">{ofWords(c.filled, c.total)}</span>
-										{#if c.filled}<span class="tally">{tallyWords(c.yes, c.filled)}</span>{/if}
-										{#if openCount(c) && shut}<span class="need">
-												{neededWords(openCount(c))}
-											</span>{/if}
-										<span class="chev" class:down={!shut}><Icon name="chevron" size={16} /></span>
-									</button>
-									{#if items.length}
-										<Menu icon="more" label={`${c.label} options`} {items} />
+	<StatusKey
+		always
+		items={[
+			{ state: 'state-confirmed', label: 'Said yes' },
+			{ state: 'state-not-yet', label: 'Not answered yet' }
+		]}
+	/>
+	{#each people.services as b (b.id)}
+		<section class="svc" aria-labelledby="svc-{b.id}">
+			<header class="svc-head">
+				<h2 id="svc-{b.id}">{where(b)}</h2>
+				{#if b.room}<span class="room">{b.room}</span>{/if}
+				<span class="count">{placesWords(b.filled, b.total)}</span>
+			</header>
+			{#if b.folded && !unfolded[b.id]}
+				<button
+					type="button"
+					class="fold-line"
+					aria-expanded="false"
+					onclick={() => (unfolded[b.id] = true)}
+				>
+					<span class="fold-words">{foldedWords(b)}</span>
+					<span class="fold-yes">Everyone said yes</span>
+					<span class="chev"><Icon name="chevron" size={16} /></span>
+				</button>
+			{:else}
+				{#if b.cards.length > 1}
+					<div class="slide" role="group" aria-label="Teams, {b.title}">
+						<span class="slide-n">
+							{b.cards[at[b.id] ?? 0]?.label}, {(at[b.id] ?? 0) + 1} of {b.cards.length}
+						</span>
+						<span class="flip">
+							<IconButton
+								icon="chevron"
+								label="Earlier team, {b.title}"
+								aria-disabled={(at[b.id] ?? 0) === 0}
+								onclick={() => slide(b.id, -1)}
+							/>
+						</span>
+						<IconButton
+							icon="chevron"
+							label="Next team, {b.title}"
+							aria-disabled={(at[b.id] ?? 0) >= b.cards.length - 1}
+							onclick={() => slide(b.id, 1)}
+						/>
+					</div>
+				{/if}
+				<div class="cards" bind:this={rows[b.id]} onscroll={() => scrolled(b.id)} in:expand>
+					{#each b.cards as c (c.team)}
+						{@const items = teamItems(b, c)}
+						{@const cant = cantOf(b, c)}
+						{@const open = openCount(c)}
+						<article
+							class="team"
+							aria-labelledby="t-{b.id}-{c.team}"
+							use:contextMenu={() => teamSpec(b, c)}
+						>
+							<header class="team-head">
+								<h3 id="t-{b.id}-{c.team}">
+									{c.label}
+									{#if c.yours}<span class="yours">your team</span>{/if}
+								</h3>
+								{#if items.length}<Menu icon="more" label={`${c.label} options`} {items} />{/if}
+								<p class="tally">
+									<StatusChip state="state-confirmed" label="{c.yes} yes" variant="text" />
+									{#if c.filled > c.yes}
+										<StatusChip
+											state="state-not-yet"
+											label="{c.filled - c.yes} waiting"
+											variant="text"
+										/>
 									{/if}
-								</div>
-								<div class="fold" id="seats-{b.id}-{c.team}" inert={shut && !wide}>
-									<div class="fold-in">
-										<ul class="seats">
-											{#each seatsShown(b, c) as s (s.key)}
-												{@const ls = seatOf(b, s)}
-												<li
-													class="seat"
-													class:you={s.you}
-													style:--tone={s.tone ? `var(--${s.tone})` : undefined}
-												>
-													<span class="job">{s.job}</span>
-													{#if s.mark === 'open'}
-														<span class="who"></span>
-														<span class="end">
-															<span class="pill">{s.optional ? 'Optional' : neededWords(1)}</span>
-															{#if ls}
-																<Button variant="secondary" size="sm" onclick={() => fill(b, s)}>
-																	Fill
-																</Button>
-															{/if}
-														</span>
+									{#if cant}
+										<StatusChip state="state-cant" label="{cant} can't" variant="text" />
+									{/if}
+									{#if open}<span class="pill">{neededWords(open)}</span>{/if}
+								</p>
+							</header>
+							<ul class="jobs">
+								{#each groupsOf(c) as g (g.job)}
+									{@const step = stepOf(b, c, g)}
+									{@const openLead = seatsOf(b, g.open)}
+									{@const short = g.open.filter((s) => !s.optional).length}
+									<li class="job" style:--tone={g.tone ? `var(--${g.tone})` : undefined}>
+										<div class="job-head" class:tooled={!!step}>
+											<span class="job-name">{g.job}</span>
+											<span class="mid">
+												{#if g.open.length}
+													<span class="pill" class:maybe={!short}>
+														{short ? neededWords(short) : 'Optional'}
+													</span>
+												{/if}
+												{#if step}
+													<span class="tools">
+														<CountStepper
+															label="{g.job} needed, {where(b)}"
+															bind:value={() => step.n, (v) => step.to(v)}
+															min={step.min}
+															max={NEED_MAX}
+														/>
+													</span>
+												{/if}
+											</span>
+											{#if openLead.length}
+												<span class="fill">
+													<Button variant="secondary" size="sm" onclick={() => fill(b, g)}>
+														Fill<span class="visually-hidden">{` ${g.job}, ${where(b)}`}</span>
+													</Button>
+												</span>
+											{/if}
+										</div>
+										<ul>
+											{#each g.on as s (s.key)}
+												{@const act =
+													s.you && onpart
+														? onpart
+														: seatOf(b, s)
+															? () => openPerson(b, c, s)
+															: null}
+												<li class:you={s.you}>
+													{#if act}
+														<button type="button" class="row" aria-haspopup="dialog" onclick={act}>
+															{@render words(s)}
+														</button>
 													{:else}
-														<span class="who">
-															{s.name}{#if s.you}{' '}<em>(you)</em>{/if}
-														</span>
-														<span class="end">
-															<StatusChip
-																state={s.mark === 'yes' ? 'state-confirmed' : 'state-not-yet'}
-																label={s.mark === 'yes' ? 'Said yes' : 'Not answered yet'}
-																variant="text"
-																short="always"
-															/>
-															{#if ls}
-																<Menu
-																	icon="more"
-																	label={`${s.job}: change or leave open`}
-																	items={[
-																		{ label: 'Change', onselect: () => fill(b, s) },
-																		{
-																			label: 'Leave open',
-																			danger: true,
-																			onselect: () => fill(b, s)
-																		}
-																	]}
-																/>
-															{/if}
-														</span>
+														<span class="row">{@render words(s)}</span>
 													{/if}
 												</li>
 											{/each}
+											{#each openLead.filter((s) => s.saidNo) as s (s.key)}
+												<li>
+													<span class="row no">
+														<span class="who">{s.saidNo}</span>
+														<StatusChip state="state-cant" label="Can't" variant="text" />
+													</span>
+												</li>
+											{/each}
 										</ul>
-										{#if wide && c.seats.length > ROWS_SHOWN && !all[cardKey(b, c)]}
-											<button
-												type="button"
-												class="more"
-												onclick={() => (all[cardKey(b, c)] = true)}
-											>
-												{c.seats.length - ROWS_SHOWN} more
-											</button>
-										{/if}
-									</div>
-								</div>
-							</div>
-						{/each}
-					</div>
-				{/if}
-			</section>
-		{:else}
-			<p class="none">Nobody is on this date yet.</p>
-		{/each}
-
-		{#each people.events as e (e.id)}
-			<section class="svc" aria-labelledby="ev-{e.id}">
-				<header class="svc-head">
-					<h2 id="ev-{e.id}">{e.title}, {e.time}</h2>
-					{#if e.place}<span class="room">{e.place}</span>{/if}
-				</header>
-				<ul class="crew">
-					{#each e.crew as r, n (n)}
-						<li>
-							<span class="job">{r.job}</span>
-							<span class="who">{r.names.join(', ')}</span>
-							{#if r.open}<span class="pill">{neededWords(r.open)}</span>{/if}
-						</li>
+									</li>
+								{/each}
+							</ul>
+						</article>
 					{/each}
-				</ul>
-			</section>
-		{/each}
+				</div>
+			{/if}
+		</section>
+	{:else}
+		{#if !people.events.length}<p class="none">Nobody is on this date yet.</p>{/if}
+	{/each}
 
-		{#if people.standby || people.learning || people.away}
-			<ul class="notes">
-				{#if people.standby}<li>Standby: {people.standby}</li>{/if}
-				{#if people.learning}<li>Learning: {people.learning}</li>{/if}
-				{#if people.away && people.away.count}
-					<li>Away: {people.away.names.join(', ')}</li>
-				{/if}
+	{#each people.events as e (e.id)}
+		<section class="svc" aria-labelledby="ev-{e.id}">
+			<header class="svc-head">
+				<h2 id="ev-{e.id}">{e.title}, {e.time}</h2>
+				{#if e.place}<span class="room">{e.place}</span>{/if}
+			</header>
+			<ul class="crew">
+				{#each e.crew as r, n (n)}
+					<li>
+						<span class="crew-job">{r.job}</span>
+						<span class="who">{r.names.join(', ')}</span>
+						{#if r.open}<span class="pill">{neededWords(r.open)}</span>{/if}
+					</li>
+				{/each}
 			</ul>
-		{/if}
+		</section>
+	{/each}
+
+	{#if people.standby || people.learning || people.away}
+		<ul class="notes">
+			{#if people.standby}<li>Standby: {people.standby}</li>{/if}
+			{#if people.learning}<li>Learning: {people.learning}</li>{/if}
+			{#if people.away && people.away.count}
+				<li>Away: {people.away.names.join(', ')}</li>
+			{/if}
+		</ul>
 	{/if}
 </div>
-
-<LeadFill bind:open={fillOpen} seat={fillSeat} title={fillTitle} who={fillWho} />
-<LeadSuggest
-	bind:open={sugOpen}
-	team={sugTeam}
-	title={sugTitle}
-	rows={sugRows}
-	onput={(done, message) => put(done, sugTeam, teamLabel(sugTeam))}
-/>
 
 <style>
 	.people {
 		display: grid;
-		gap: var(--s-6);
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s-5);
 		min-width: 0;
+	}
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 	.none {
 		margin: 0;
@@ -371,7 +585,8 @@
 	}
 	.svc {
 		display: grid;
-		gap: var(--s-2);
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s-3);
 		min-width: 0;
 	}
 	.svc-head {
@@ -389,14 +604,34 @@
 		line-height: var(--lh-head);
 		letter-spacing: var(--track-head);
 	}
-	.room {
+	.room,
+	.count {
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
 	.count {
 		margin-inline-start: auto;
+	}
+	.slide {
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+	}
+	.slide-n {
+		flex: 1;
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	.slide :global([aria-disabled='true']) {
+		opacity: 0.5;
+	}
+	.flip {
+		display: inline-grid;
+		transform: scaleX(-1);
+	}
+	.cards {
+		display: grid;
+		gap: var(--s-4);
 	}
 	.team {
 		min-width: 0;
@@ -404,21 +639,31 @@
 		border-radius: var(--r-md);
 		background: var(--sf);
 	}
-	.team-bar {
+	.team-head {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-rows: minmax(var(--icon-btn), auto) minmax(var(--btn-h-sm), auto);
+		align-items: center;
+		gap: 0 var(--s-2);
+		padding: var(--s-2) var(--s-3);
+	}
+	.team-head h3 {
+		margin: 0;
+		font-size: var(--t-base);
+		font-weight: var(--w-bold);
+	}
+	.yours {
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-regular);
+	}
+	.tally {
+		grid-column: 1 / -1;
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--s-1);
-		padding-inline-end: var(--s-2);
-	}
-	.team-bar .team-head {
-		flex: 1;
-		min-width: 0;
-	}
-	.end {
-		display: inline-flex;
-		flex: none;
-		align-items: center;
-		gap: var(--s-2);
+		gap: var(--s-1) var(--s-3);
+		margin: 0;
 	}
 	.pill {
 		padding: var(--s-h) var(--s-2h);
@@ -428,6 +673,108 @@
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
 		white-space: nowrap;
+	}
+	.pill.maybe {
+		background: var(--sf2);
+		color: var(--ink2);
+	}
+	.job {
+		padding: var(--s-1) var(--s-3);
+		border-top: 1px solid var(--ln);
+		box-shadow: inset 3px 0 0 var(--tone, transparent);
+	}
+	.job-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 var(--s-2);
+		min-height: var(--btn-h);
+	}
+	.job-name {
+		flex: 1 1 5rem;
+		min-width: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		overflow-wrap: break-word;
+	}
+	.mid {
+		display: inline-grid;
+		align-items: center;
+		justify-items: end;
+	}
+	.mid > * {
+		grid-area: 1 / 1;
+		transition: opacity var(--dur-1);
+	}
+	/* With a mouse the minus and plus take the pill's place when the job is pointed at or focused. */
+	@media (hover: hover) and (pointer: fine) {
+		.job:not(:hover, :focus-within) .tools,
+		.tooled .pill:has(+ .tools):is(.job:hover *, .job:focus-within *) {
+			opacity: 0;
+		}
+	}
+	/* By touch both are always there: the minus and plus by the job, what is missing under it. */
+	@media not ((hover: hover) and (pointer: fine)) {
+		.tooled {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+		.tooled .mid {
+			display: contents;
+		}
+		.tooled .tools {
+			grid-area: 1 / 2;
+		}
+		.tooled .pill {
+			grid-area: 2 / 1;
+			justify-self: start;
+		}
+		.tooled .fill {
+			grid-area: 2 / 2;
+			justify-self: end;
+		}
+	}
+	.row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		width: 100%;
+		min-height: var(--btn-h);
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-xs);
+		background: none;
+		color: var(--ink);
+		font: inherit;
+		font-size: var(--t-base);
+		text-align: start;
+	}
+	button.row {
+		cursor: pointer;
+	}
+	button.row:hover .who {
+		text-decoration: underline;
+	}
+	button.row:focus-visible,
+	.fold-line:focus-visible {
+		outline: var(--ring-w-2) solid var(--acc);
+		outline-offset: var(--ring-w-1);
+	}
+	@media (pointer: coarse) {
+		button.row {
+			min-height: var(--tap);
+		}
+	}
+	.who {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+	.you .who {
+		font-weight: var(--w-bold);
+	}
+	.no .who {
+		color: var(--ink2);
 	}
 	.banner {
 		display: flex;
@@ -440,96 +787,41 @@
 		background: var(--accbg);
 		font-size: var(--t-sm);
 	}
-	.fold-line,
-	.team-head {
+	.fold-line {
 		display: flex;
 		align-items: center;
 		gap: var(--s-3);
 		width: 100%;
 		min-height: var(--row-table);
 		padding: var(--s-2) var(--s-3);
-		border: 0;
-		background: none;
+		border: 1px solid var(--ln);
+		border-radius: var(--r-md);
+		background: var(--sf);
 		color: var(--ink);
 		font: inherit;
 		text-align: start;
 		cursor: pointer;
 	}
-	.fold-line:focus-visible,
-	.team-head:focus-visible {
-		outline: var(--ring-w-2) solid var(--acc);
-		outline-offset: var(--ring-w-2);
-		border-radius: var(--r-xs);
-	}
 	.fold-words {
 		flex: 1;
 		min-width: 0;
-		font-size: var(--t-sm);
 		color: var(--ink2);
+		font-size: var(--t-sm);
 	}
 	.fold-yes {
+		color: var(--ok);
 		font-size: var(--t-sm);
 		font-weight: var(--w-semi);
-		color: var(--ok);
 	}
 	.chev {
 		display: inline-grid;
 		color: var(--ink3);
-		transition: transform var(--dur-move);
 	}
-	.chev.down {
-		transform: rotate(90deg);
-	}
-	.cards {
-		display: grid;
-		gap: var(--s-3);
-	}
-	.fold-line {
+	.crew {
 		border: 1px solid var(--ln);
 		border-radius: var(--r-md);
 		background: var(--sf);
 	}
-	.team-head .label {
-		flex: 1;
-		min-width: 0;
-		font-size: var(--t-base);
-		font-weight: var(--w-semi);
-	}
-	.yours {
-		display: block;
-		color: var(--ink2);
-		font-size: var(--t-xs);
-		font-weight: var(--w-regular);
-	}
-	.of {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	.tally {
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
-	.need {
-		color: var(--warn);
-		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-	}
-	.fold {
-		display: grid;
-		grid-template-rows: 1fr;
-		transition: grid-template-rows var(--dur-move);
-	}
-	.fold-in {
-		min-height: 0;
-		overflow: hidden;
-	}
-	.seats,
-	.crew {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	.seat,
 	.crew li {
 		display: flex;
 		align-items: center;
@@ -537,100 +829,48 @@
 		min-height: var(--row-table);
 		padding: var(--s-1) var(--s-3);
 		border-top: 1px solid var(--ln);
-		box-shadow: inset 3px 0 0 var(--tone, transparent);
 	}
-	.job {
-		flex: 1 1 6rem;
-		min-width: 0;
-		font-size: var(--t-base);
-		overflow-wrap: break-word;
-	}
-	.who {
-		flex: 0 1 auto;
-		min-width: 0;
-		color: var(--ink2);
-		font-size: var(--t-base);
-		text-align: end;
-		overflow-wrap: anywhere;
-	}
-	.who em {
-		white-space: nowrap;
-		font-style: normal;
-		color: var(--ink2);
-	}
-	.crew {
-		border: 1px solid var(--ln);
-		border-radius: var(--r-md);
-		background: var(--sf);
-	}
-	.seat.you {
-		background: var(--accbg);
-	}
-	.seat.you .who {
-		color: var(--ink);
-		font-weight: var(--w-semi);
-	}
-	.seat:first-child,
 	.crew li:first-child {
 		border-top: 0;
 	}
-	.more {
-		display: block;
-		min-height: var(--row-table);
-		padding: var(--s-1) var(--s-3);
-		border: 0;
-		border-top: 1px solid var(--ln);
-		background: none;
-		color: var(--acc);
-		font: inherit;
-		font-size: var(--t-sm);
-		font-weight: var(--w-semi);
-		text-align: start;
-		cursor: pointer;
-		width: 100%;
+	.crew-job {
+		flex: 1 1 6rem;
+		min-width: 0;
+		overflow-wrap: break-word;
 	}
 	.notes {
-		margin: 0;
-		padding: 0;
-		list-style: none;
 		display: grid;
 		gap: var(--s-1);
 		color: var(--ink2);
 		font-size: var(--t-sm);
 	}
 
-	/* Phones and tablets: a team that is not yours is one row that opens in place. */
+	/* Phones and tablets: one row of cards to swipe, each stopping at the edge. */
 	@media (max-width: 1023.98px) {
-		.team.shut .fold {
-			grid-template-rows: 0fr;
+		.cards {
+			grid-auto-flow: column;
+			grid-auto-columns: min(88%, 22rem);
+			align-items: start;
+			gap: var(--s-3);
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			scroll-snap-type: x mandatory;
+			scrollbar-width: none;
 		}
-		.team.shut .fold-in {
-			visibility: hidden;
+		.cards:not(:has(> :nth-child(2))) {
+			grid-auto-columns: 100%;
+		}
+		.team {
+			scroll-snap-align: start;
 		}
 	}
 	@media (min-width: 1024px) {
-		.cards {
-			grid-template-columns: repeat(min(var(--n, 2), 2), minmax(0, 1fr));
-			gap: var(--s-4);
-			align-items: start;
-		}
-		.team-head {
-			cursor: default;
-			pointer-events: none;
-		}
-		.team-head .chev {
+		.slide {
 			display: none;
 		}
-	}
-	@media (min-width: 1280px) {
 		.cards {
-			grid-template-columns: repeat(min(var(--n, 3), 3), minmax(0, 1fr));
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.fold,
-		.chev {
-			transition: none;
+			grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+			align-items: start;
 		}
 	}
 </style>
