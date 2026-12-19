@@ -114,8 +114,31 @@ describe('Sign-ups: who gets which part', () => {
 		expect(JSON.stringify(d)).not.toMatch(/Photo Jordan|Vocal Riley/);
 	});
 
-	it('a Creative-only leader is refused, as the old page refused them (its guard names no team)', async () => {
-		expect(await outcome(() => open(creativeLead))).toBe(403);
+	it('a Creative-only leader gets Creative\u2019s cards and "Not sure yet", whatever the address asks', async () => {
+		await signUp('Unsure Alex', 'any');
+		for (const path of ['', '?team=creative', '?team=av', '?view=weeks', '?view=band']) {
+			const d = await open(creativeLead, `/admin/enquiries${path}`);
+			expect(d.parts, path).toEqual({ av: true, band: false, weeks: false });
+			expect(d.desk, path).toBe('creative');
+			expect(names(d.enquiries).sort(), path).toEqual(['Photo Jordan', 'Unsure Alex']);
+			expect(d.firstSunday, path).toBeNull();
+			expect(JSON.stringify(d), path).not.toMatch(/Sound Sam|Vocal Riley/);
+		}
+	});
+
+	it('a leader of AV and Creative gets either desk by its address, and no band sign-up', async () => {
+		const both = rolesOf('coordinator', [], ['creative:lead']);
+		const av = await open(both, '/admin/enquiries?team=av');
+		expect(names(av.enquiries)).toEqual(['Sound Sam']);
+		const creative = await open(both, '/admin/enquiries?team=creative');
+		expect(names(creative.enquiries)).toEqual(['Photo Jordan']);
+		expect(creative.parts).toEqual({ av: true, band: false, weeks: true });
+	});
+
+	it('an AV-only leader asking for Creative stays on AV', async () => {
+		const d = await open(avLead, '/admin/enquiries?team=creative');
+		expect(d.desk).toBe('av');
+		expect(names(d.enquiries)).toEqual(['Sound Sam']);
 	});
 
 	it('a worship leader gets the band and choir board and none of the top-level AV fields', async () => {
@@ -172,6 +195,27 @@ describe('Sign-ups: every action asks its own capability', () => {
 			expect(
 				await outcome(() => act(signups.actions, 'move', avLead, { id, stage: 'contacted' }))
 			).toBe(404);
+		}
+	});
+
+	it('a Creative-only leader moves a Creative or "Not sure yet" card, never an AV-only or band one', async () => {
+		await signUp('Unsure Alex', 'any');
+		const go = async (name: string) => {
+			const id = await idOf(name);
+			return outcome(() => act(signups.actions, 'move', creativeLead, { id, stage: 'contacted' }));
+		};
+		const stageOf = (name: string) =>
+			env.DB.prepare('SELECT stage FROM enquiries WHERE name = ?')
+				.bind(name)
+				.first<{ stage: string }>()
+				.then((r) => r!.stage);
+		for (const name of ['Photo Jordan', 'Unsure Alex']) {
+			expect(await go(name), name).toBe('ok');
+			expect(await stageOf(name), name).toBe('contacted');
+		}
+		for (const name of ['Sound Sam', 'Vocal Riley']) {
+			expect(await go(name), name).toBe(404);
+			expect(await stageOf(name), name).toBe('new');
 		}
 	});
 

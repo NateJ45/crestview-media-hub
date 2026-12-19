@@ -124,8 +124,8 @@ describe('Leading this team', () => {
 		expect(av['Band people']).toBeUndefined();
 		const creative = rows(['volunteer', 'av:member', 'creative:lead'], 'creative');
 		expect(creative['People and the rota']).toBe('/my/team/people?team=creative&view=roster');
-		// The board refuses someone who leads only Creative, so they get no row to it.
-		expect(creative['Sign-ups']).toBeUndefined();
+		// Their own team's cards only (signups-route.spec.ts).
+		expect(creative['Sign-ups']).toBe('/admin/enquiries?team=creative');
 		expect(rows(['volunteer', 'admin'], 'creative')['Sign-ups']).toBe(
 			'/admin/enquiries?team=creative'
 		);

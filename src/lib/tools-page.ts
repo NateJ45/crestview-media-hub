@@ -518,9 +518,9 @@ export function leadRows(
 			continue;
 		}
 		if (g.key === 'people') {
-			// The board's own check names no team, so someone who leads only Creative is refused there:
-			// no row that opens on a refusal (the Worship row is the band's own part).
-			if (!can(roles, team === 'worship' ? 'band.enquiries' : 'enquiries.read')) continue;
+			// Only for who may read this team's sign-ups (the Worship row is the band's own part).
+			if (team === 'worship' ? !can(roles, 'band.enquiries') : !can(roles, 'enquiries.read', team))
+				continue;
 			const s = count(counts.enquiries[team] ?? 0, 'new enquiry', 'new enquiries', '');
 			rows.push({ id: g.key, label: 'Sign-ups', href: SIGN_UPS[team], ...s });
 			continue;
