@@ -156,7 +156,7 @@ describe('the overview queue', () => {
 			]
 		});
 		expect(items.map((i) => i.title)).toEqual(['2 new enquiries', '2 sign-offs coming up']);
-		expect(items[1].href).toBe('/admin/training?view=board');
+		expect(items[1].href).toBe('/my/learn/team?view=board');
 	});
 });
 

@@ -26,8 +26,6 @@ import {
 } from '#lib/admin-nav.js';
 import {
 	inWorship,
-	leadsTraining,
-	TEAM_TRAINING,
 	teamWorkspace,
 	workspaceCurrent,
 	worshipWorkspace
@@ -45,7 +43,7 @@ export const HUB_GROUPS: readonly AdminGroupKey[] = ['content', 'setup'];
 export const LEAD_LABELS: Partial<Record<AdminGroupKey, string>> = {
 	today: 'Needs you',
 	people: 'People',
-	academy: 'Training',
+	academy: 'Academy editing',
 	insights: 'Team health'
 };
 
@@ -184,15 +182,14 @@ export function leadGroups(
 		)
 		.map((g) => ({
 			...g,
-			label: leadLabel(g, LEAD_LABELS),
-			href: leadHref(roles, team, g)
+			label: leadLabel(g, LEAD_LABELS)
 		}));
 }
 
 /** The words a destination wears in the Worship workspace's Lead group. */
 export const WORSHIP_LEAD_LABELS: Partial<Record<AdminGroupKey, string>> = {
 	people: 'Your team',
-	academy: 'Guides',
+	academy: 'Academy editing',
 	insights: 'Team health'
 };
 
@@ -214,17 +211,6 @@ export function worshipLeadGroups(roles: Roles, flags?: AdminFlags): AdminGroup[
 		...g,
 		label: leadLabel(g, { ...LEAD_LABELS, ...WORSHIP_LEAD_LABELS })
 	}));
-}
-
-/**
- * Where a Lead item opens when it is not its destination's first tab. Training opens the Academy's Team
- * training (DESIGN.md "Team training") for someone who may open it, on the AV desk
- * (/admin/training); /admin/training keeps working and Team training links to it.
- */
-function leadHref(roles: Roles, team: LeaderTeam | undefined, g: AdminGroup): string {
-	if (g.key === 'academy' && g.href === '/admin/training' && leadsTraining(roles))
-		return TEAM_TRAINING;
-	return g.href;
 }
 
 /** Hub settings: the hub-wide destinations this person may open. */

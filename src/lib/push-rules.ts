@@ -378,7 +378,7 @@ export function sampleMessages(): { kind: ForYouKind; message: PushMessage }[] {
 				: kind === 'email-failed'
 					? '/admin/enquiries'
 					: kind === 'fault'
-						? '/admin/faults'
+						? '/my/gear/faults'
 						: m.url;
 			return { kind, message: { ...m, url, title: clip(`Test: ${m.title}`, 80) } };
 		});

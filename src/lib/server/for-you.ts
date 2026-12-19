@@ -1422,7 +1422,7 @@ const faultsStopping: ForYouSource = {
 			at: r.at,
 			title: `${r.gear || 'A fault'} is stopping someone`,
 			detail: r.what,
-			href: '/admin/faults'
+			href: '/my/gear/faults'
 		}));
 	}
 };

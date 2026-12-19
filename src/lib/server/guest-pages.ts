@@ -38,6 +38,8 @@ export function guestMayOpen(p: string, roles: readonly AnyRole[], youthOn: bool
 		(p === '/my' && hasPlacesHome(roles)) ||
 		// The Academy for the worship and Creative teams (and a teen while the switch is on).
 		((may('academy.guest') || youth) && academyPage(p)) ||
+		// Team training for a pastor, who reads it (it was the leaders' /admin/training until 2026-12-19).
+		(may('rota.read') && p === '/my/learn/team') ||
 		// Their own notifications (only the kinds their capabilities allow).
 		(may('notices.read') && under(p, '/my/for-you')) ||
 		// The service page and Many weeks: every team's page for a date (docs/REFERENCE.md "Service page").

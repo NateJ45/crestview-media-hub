@@ -6,7 +6,6 @@
 	import { serviceName } from '#lib/catalog.js';
 	import { slide } from 'svelte/transition';
 	import { enhance } from '$app/forms';
-	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import Fold from '#lib/components/admin/Fold.svelte';
 	import {
@@ -16,7 +15,8 @@
 		Chip,
 		ChipRow,
 		EmptyState,
-		Menu
+		Menu,
+		PageHeader
 	} from '#lib/components/ui/index.js';
 	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
 	import { faultCounts, faultWhen, REPEAT_AT, type Fault } from '#lib/faults.js';
@@ -100,11 +100,11 @@
 		toast.show({
 			message: 'Archived.',
 			tone: 'ok',
-			undo: () => postAction('/admin/faults?/unarchive', { id })
+			undo: () => postAction('/my/gear/faults?/unarchive', { id })
 		});
 </script>
 
-<ContentHeader {status} />
+<PageHeader title="Gear" {status} />
 {#if message}<Notice>{message}</Notice>{/if}
 
 <div class="bar" data-tour="fault-views">
@@ -128,7 +128,7 @@
 			onclick={() => (view = 'archived')}
 		/>
 	</ChipRow>
-	{#if item}<Button href="/admin/faults" variant="quiet">Show every item</Button>{/if}
+	{#if item}<Button href="/my/gear/faults" variant="quiet">Show every item</Button>{/if}
 </div>
 
 <div class="dash">
@@ -217,7 +217,7 @@
 					<ul class="ui-list">
 						{#each counts as c (c.id)}
 							<li>
-								<a class="count" href="/admin/faults?item={c.id}" aria-current={item === c.id}>
+								<a class="count" href="/my/gear/faults?item={c.id}" aria-current={item === c.id}>
 									<span class="cname">
 										{c.name}
 										{#if c.total >= REPEAT_AT}<Badge tone="warn">Keeps happening</Badge>{/if}

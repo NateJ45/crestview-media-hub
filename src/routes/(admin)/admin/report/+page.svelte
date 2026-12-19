@@ -342,7 +342,7 @@
 					class="s-12"
 					sem="people"
 					title="People and training"
-					link={{ href: '/admin/training', label: 'Training' }}
+					link={{ href: '/my/learn/team?view=levels', label: 'Training' }}
 				>
 					<p class="reading">
 						On the rota: {thenNow(first.people.onRota, data.current.people.onRota)}. Trained on a
@@ -535,7 +535,7 @@
 				class="s-6 m-12"
 				sem="helped"
 				title="Did the guides help?"
-				link={{ href: '/admin/wiki', label: 'Guides' }}
+				link={{ href: '/admin/wiki?kind=guides', label: 'Guides' }}
 				figure={plural(answers, 'answer', 'answers')}
 				pad={answers === 0 ? 'line' : 'md'}
 			>

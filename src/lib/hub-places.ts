@@ -213,7 +213,7 @@ export const HUB_PLACES: readonly HubPlace[] = [
 		path: '/my/team/people?team=av&view=roster',
 		caps: ['rota.read']
 	},
-	{ id: 'training', words: ['Training board'], path: '/admin/training', caps: ['rota.read'] },
+	{ id: 'training', words: ['Training board'], path: '/my/learn/team?view=board', caps: ['rota.read'] },
 	{
 		id: 'enquiries',
 		words: ['enquiries board'],

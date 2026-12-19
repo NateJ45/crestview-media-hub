@@ -11,7 +11,7 @@
 
 <svelte:head><title>{heading} · Hub settings · Crestview Media &amp; Worship</title></svelte:head>
 
-<PageHeader title={heading} back={{ href: '/admin/panic', label: 'Help cards' }} />
+<PageHeader title={heading} back={{ href: '/my/help?view=manage', label: 'Help cards' }} />
 
 {#key `${data.slug}|${data.expected}`}
 	<PanicEditor

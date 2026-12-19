@@ -279,7 +279,7 @@
 			<p class="never">No names, passwords or network details on a card.</p>
 			<div class="acts">
 				<Button type="submit" size="lg" {busy}>{draft ? 'Save as checked' : 'Save card'}</Button>
-				<Button href="/admin/panic" size="lg" variant="quiet">Back to the cards</Button>
+				<Button href="/my/help?view=manage" size="lg" variant="quiet">Back to the cards</Button>
 			</div>
 		</form>
 	</Card>

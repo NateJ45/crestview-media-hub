@@ -188,7 +188,7 @@ describe('faults', () => {
 				{ enquiries: 1, day: (d) => d, sync: 'ok' }
 			)
 		);
-		expect(queue[0]).toMatchObject({ key: 'faults', href: '/admin/faults', detail: 'No picture' });
+		expect(queue[0]).toMatchObject({ key: 'faults', href: '/my/gear/faults', detail: 'No picture' });
 	});
 });
 

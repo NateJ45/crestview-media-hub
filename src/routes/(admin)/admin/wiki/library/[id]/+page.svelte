@@ -13,7 +13,7 @@
 
 <AdminHeader
 	title="Edit: {data.doc.title}"
-	back={{ href: '/admin/wiki/library', label: 'All documents' }}
+	back={{ href: '/admin/wiki?kind=documents', label: 'All documents' }}
 >
 	{#snippet actions()}
 		<Button href="/wiki/library/{data.doc.id}" variant="secondary">View</Button>

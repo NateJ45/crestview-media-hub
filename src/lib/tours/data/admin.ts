@@ -282,12 +282,12 @@ export const adminTours: Tour[] = [
 		'training',
 		'Training board',
 		'rota.read',
-		['/admin/training'],
+		['/my/learn/team'],
 		[
 			at(
-				'sign-off',
+				'training-view',
 				'Table or board',
-				'The table is for reading. Sign off a Sunday opens the board.'
+				'Levels is for reading. The board is where a Sunday is signed off.'
 			),
 			at(
 				'training-main',
@@ -300,29 +300,12 @@ export const adminTours: Tour[] = [
 				'The board only goes up',
 				'Moving someone up signs off their step. Moving down is not allowed here.'
 			),
-			at('sign-off', 'Sign off a Sunday', 'Use it once someone has really done the step.'),
-			at('page-tabs', 'The rest of learning', 'Job paths, courses, guides and checklists.')
-		]
-	),
-	tour(
-		'admin-paths',
-		'Job paths',
-		'training.edit',
-		['/admin/paths'],
-		[
-			at(
-				'page-head',
-				'One path per job',
-				'A path is the steps from a first video to running the job alone.'
-			),
-			at('data-table', 'The jobs', 'Open one to change its steps.', 'top'),
-			at(null, 'Who sees them', 'Volunteers follow them in the Academy.'),
+			at('training-view', 'Sign off a Sunday', 'Use it once someone has really done the step.'),
 			at(
 				null,
-				'Sign-off steps',
-				'Sunday steps are signed off by a leader, on the person page or the board.'
-			),
-			at('page-tabs', 'Next door', 'Courses, guides and checklists.')
+				'Passed and assigned',
+				'The same menu shows who has passed a course, and what you have given people to learn.'
+			)
 		]
 	),
 	tour(
@@ -336,23 +319,6 @@ export const adminTours: Tour[] = [
 			at(null, 'Sign-off steps', 'Mark a step for sign-off when a leader should see it happen.'),
 			at(null, 'Ticks are kept', 'Changing words keeps what people have already ticked.'),
 			at(null, 'Publishing', 'Volunteers see nothing new until you publish.')
-		]
-	),
-	tour(
-		'admin-courses',
-		'Courses',
-		'training.edit',
-		['/admin/courses'],
-		[
-			at('page-actions', 'New course', 'Start one from here.'),
-			at('page-head', 'Courses and exams', 'Short lessons with a few questions at the end.'),
-			at(
-				'list-tools',
-				'Find a course',
-				'Views for what is not published yet, being checked or archived, and a search. A row opens its editor.'
-			),
-			at(null, 'Drafts are private', 'Volunteers see only what you publish.'),
-			at('page-tabs', 'Next door', 'Job paths, guides and checklists.')
 		]
 	),
 	tour(
@@ -379,27 +345,32 @@ export const adminTours: Tour[] = [
 		]
 	),
 	tour(
-		'admin-guides',
-		'Guides',
+		'admin-academy',
+		'Academy editing',
 		'worship.guides',
 		['/admin/wiki'],
 		[
-			at('page-actions', 'New guide', 'Start one from here.'),
+			at(
+				'page-actions',
+				'New',
+				'Start a guide, a course, a job path or whatever else you may write.'
+			),
 			at(
 				'list-tools',
-				'Find a guide',
-				'Search, or show only drafts, changes waiting or the archive.'
+				'One list, one menu',
+				'Show picks the kind: guides, courses, job paths, checklists, documents or links. You see only the kinds you may change.'
 			),
 			at(
 				'data-table',
 				'Open to edit',
-				'Each row says if the team can read it yet. The dots move or archive a guide.',
+				'Each row says if the team can read it yet. A row opens its editor.',
 				'top'
 			),
+			at(null, 'Drafts are private', 'The team sees only what you publish.'),
 			at(
 				null,
 				'Archive, never delete',
-				'An archived guide is hidden from the team and can come back.'
+				'Something archived is hidden from the team and can come back.'
 			),
 			at(null, 'Links keep working', 'Renaming or moving a guide does not break links to it.')
 		]
@@ -432,19 +403,6 @@ export const adminTours: Tour[] = [
 		]
 	),
 	tour(
-		'admin-checklists',
-		'Checklists',
-		'checklists.edit',
-		['/admin/checklists'],
-		[
-			at('page-head', 'One per job and service', 'The steps people tick on a Sunday.'),
-			at('data-table', 'The lists', 'Open one to change its steps.', 'top'),
-			at(null, 'Published is what people see', 'Edits stay a draft until you publish them.'),
-			at(null, 'Who sees them', 'Whoever is on that job, in "My checklist".'),
-			at('page-tabs', 'Next door', 'Job paths, courses and guides.')
-		]
-	),
-	tour(
 		'checklist-editor',
 		'Editing a checklist',
 		'checklists.edit',
@@ -466,7 +424,7 @@ export const adminTours: Tour[] = [
 		'admin-library',
 		'Document library',
 		'library.manage',
-		['/admin/wiki/library', '/admin/wiki/library/add'],
+		['/admin/wiki', '/admin/wiki/library/add'],
 		[
 			at('page-actions', 'Add a document', 'It works from a phone too: add a link or a file.'),
 			at('library-views', 'Which documents', 'All, needs typing, leaders only or archived.'),
@@ -929,18 +887,18 @@ export const adminTours: Tour[] = [
 				'The new emails, phone notifications and AI search all start off.'
 			),
 			at(null, 'Only admins switch', 'Leaders see where things stand and can reindex.'),
-			at('page-tabs', 'Also in Setup', 'Rota setup, gear, faults and help cards.')
+			at('page-tabs', 'Also in Setup', 'Rota setup and licensing.')
 		]
 	),
 	tour(
 		'admin-gear',
 		'Gear',
 		'gear.manage',
-		['/admin/gear'],
+		['/my/gear'],
 		[
 			at('page-actions', 'Add gear', 'Booth maps is beside it. Stickers and plans are under More.'),
 			at(
-				'gear-admin-list',
+				'gear-filters',
 				'The list',
 				'Pick a row to edit it. Its state and open faults sit beside it.',
 				'top'
@@ -984,7 +942,7 @@ export const adminTours: Tour[] = [
 		'admin-gear-plans',
 		'Plans',
 		'gear.manage',
-		['/admin/gear/plans'],
+		['/my/gear/map'],
 		[
 			at(
 				'page-actions',
@@ -1009,7 +967,7 @@ export const adminTours: Tour[] = [
 		'admin-faults',
 		'Faults',
 		'faults.manage',
-		['/admin/faults'],
+		['/my/gear/faults'],
 		[
 			at('fault-views', 'Which faults', 'Open ones first.'),
 			at(null, 'What people reported', 'Each says the item, what happened and how bad it is.'),
@@ -1022,7 +980,7 @@ export const adminTours: Tour[] = [
 		'admin-panic',
 		'Help cards',
 		'panic.edit',
-		['/admin/panic'],
+		['/my/help'],
 		[
 			at('page-actions', 'New or view', 'Add a card, or see them as operators do.'),
 			at('panic-list', 'The cards', 'Each is one thing that goes wrong.', 'top'),

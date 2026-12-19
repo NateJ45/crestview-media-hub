@@ -128,7 +128,7 @@
 	title="{name} checklist"
 	back={backLink(
 		page.url,
-		{ href: '/admin/checklists', label: 'All checklists' },
+		{ href: '/admin/wiki?kind=checklists', label: 'All checklists' },
 		'Back to the checklist'
 	)}
 	bar={{

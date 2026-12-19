@@ -12,7 +12,7 @@
 
 <AdminHeader
 	title="Add to the library"
-	back={{ href: '/admin/wiki/library', label: 'All documents' }}
+	back={{ href: '/admin/wiki?kind=documents', label: 'All documents' }}
 />
 
 <SavedList {added} />

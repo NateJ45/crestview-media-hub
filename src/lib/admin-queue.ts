@@ -540,7 +540,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			ago: shortAge(f.at, now),
 			title: `${f.title || 'A fault'} is stopping someone`,
 			detail: from ? `${f.what} ${from}.` : f.what,
-			href: '/admin/faults',
+			href: '/my/gear/faults',
 			icon: 'alert'
 		});
 	}
@@ -578,7 +578,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				? `${first.title || 'A fault'} is stopping someone`
 				: `${bareFaults.length} faults are stopping people`,
 			detail: one ? first.what : 'New reports. Open the fault list.',
-			href: '/admin/faults',
+			href: '/my/gear/faults',
 			icon: 'alert'
 		});
 	}
@@ -918,7 +918,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			detail: one ? `${first.job}. Their next step is yours.` : 'Their next step is yours to tick.',
 			href: one
 				? `/admin/people/${encodeURIComponent(first.person)}`
-				: '/admin/training?view=board',
+				: '/my/learn/team?view=board',
 			icon: 'route'
 		});
 	}
@@ -1015,7 +1015,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 			key: 'flags',
 			title: n(q.flags, 'document flagged as out of date', 'documents flagged as out of date'),
 			detail: 'Someone says it looks wrong or old. Check it.',
-			href: '/admin/wiki/library',
+			href: '/admin/wiki?kind=documents',
 			icon: 'book'
 		});
 	}
