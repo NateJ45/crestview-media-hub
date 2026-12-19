@@ -1,6 +1,7 @@
 // Licensing, the pure part (docs/REFERENCE.md "Licensing"): the song use log for CCLI reporting and the list
 // of the team's licences. No lyrics, no prices, no account numbers, logins or keys are ever held
 // (this repo is public and so is the rule: see `looksPrivate`). Nothing here reads the database.
+import { byDayThenService } from './service-sort.js';
 import { serviceName } from './catalog.js';
 import type { ServiceName } from './team.js';
 
@@ -286,20 +287,18 @@ export function usesCsv(
 	to: string
 ): string {
 	const byId = new Map(songs.map((s) => [s.id, s]));
-	const rows = uses
-		.filter((u) => u.date >= from && u.date <= to && byId.has(u.songId))
-		.sort((a, b) => a.date.localeCompare(b.date) || a.service.localeCompare(b.service))
-		.map((u) => {
-			const s = byId.get(u.songId)!;
-			return [
-				u.date,
-				serviceName(u.service),
-				s.title,
-				s.ccli,
-				u.streamed ? 'Yes' : 'No',
-				u.recorded ? 'Yes' : 'No'
-			];
-		});
+	const inRange = uses.filter((u) => u.date >= from && u.date <= to && byId.has(u.songId));
+	const rows = byDayThenService(inRange, (u) => u).map((u) => {
+		const s = byId.get(u.songId)!;
+		return [
+			u.date,
+			serviceName(u.service),
+			s.title,
+			s.ccli,
+			u.streamed ? 'Yes' : 'No',
+			u.recorded ? 'Yes' : 'No'
+		];
+	});
 	return csv([USE_COLUMNS, ...rows]);
 }
 

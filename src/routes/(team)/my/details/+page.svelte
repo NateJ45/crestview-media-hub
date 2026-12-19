@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { servicesInOrder } from '#lib/roster-edit.js';
 	import { jobName } from '#lib/catalog.js';
 	// My details, two views. Profile: picture, about me and what teammates see, one Save. Availability: away
 	// count (pressed on the month on My Schedule), wishes (how often, which service,
@@ -184,7 +185,10 @@
 											id="services"
 											name="services"
 											type="select"
-											options={[{ value: '', label: 'Not set' }, ...opts(data.choices.services)]}
+											options={[
+												{ value: '', label: 'Not set' },
+												...opts(servicesInOrder(data.choices.services))
+											]}
 											bind:value={services}
 										/>
 										<Field

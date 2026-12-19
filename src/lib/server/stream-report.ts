@@ -2,6 +2,7 @@
 // words only: no viewer names, no comment text, nothing public. A leader types a row (the
 // always-works path) or a source fills it from the 5-minute pull; a typed number is never
 // overwritten. Routes check `stream.read` or `stream.edit`. Never emailed, nothing to the Sheet.
+import { byDayThenService } from '#lib/service-sort.js';
 import {
 	isPlatform,
 	mergeSample,
@@ -44,6 +45,9 @@ const toRow = (r: Raw): StreamRow | null =>
 			}
 		: null;
 
+/** Oldest first, and the earlier service first on each day. */
+const inOrder = (rows: StreamRow[]) => byDayThenService(rows, (r) => r);
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Live rows from `from` on, oldest first. */
@@ -54,7 +58,7 @@ export async function listStream(db: D1Database, from: string): Promise<StreamRo
 		)
 		.bind(from)
 		.all<Raw>();
-	return results.map(toRow).filter((r): r is StreamRow => !!r);
+	return inOrder(results.map(toRow).filter((r): r is StreamRow => !!r));
 }
 
 export async function streamOn(db: D1Database, date: string): Promise<StreamRow[]> {
@@ -65,7 +69,7 @@ export async function streamOn(db: D1Database, date: string): Promise<StreamRow[
 		)
 		.bind(date)
 		.all<Raw>();
-	return results.map(toRow).filter((r): r is StreamRow => !!r);
+	return inOrder(results.map(toRow).filter((r): r is StreamRow => !!r));
 }
 
 /**

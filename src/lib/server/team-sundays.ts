@@ -84,7 +84,7 @@ function wholeSundayJob(
 	s: Service,
 	setup: Setup | null
 ): MyJob {
-	const on = servicesOn(s.slots);
+	const on = servicesOn(s.slots, s.date);
 	const times = on
 		.map((n) => serviceTime(setup, n, s.date, s.special))
 		.filter((t): t is string => !!t)

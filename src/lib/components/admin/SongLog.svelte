@@ -4,6 +4,7 @@
 	// the uses themselves. A streamed song whose streaming cover is "not checked" gets a calm
 	// note, never a warning colour, with a button per song that opens it. A use can be removed
 	// on a phone too. Nothing here holds lyrics.
+	import { inTimeOrder } from '#lib/service-sort.js';
 	import { serviceName } from '#lib/catalog.js';
 	import { fade } from 'svelte/transition';
 	import { enhance, type SubmitFunction } from '$app/forms';
@@ -146,7 +147,7 @@
 
 	let saved = $state('');
 	const coveredOptions = COVERED.map((c) => ({ value: c, label: coveredWords(c as Covered) }));
-	const serviceOptions = SERVICES.map((s) => ({ value: s, label: serviceName(s) }));
+	const serviceOptions = inTimeOrder(SERVICES).map((s) => ({ value: s, label: serviceName(s) }));
 
 	const lineColumns: Column<SongLine>[] = [
 		{

@@ -17,8 +17,8 @@ const JOB: MyJob = {
 	role: 'Sound',
 	service: 'Traditional',
 	tone: 'sound',
-	time: '9:30',
-	arrive: '8:45',
+	time: '11:00',
+	arrive: '10:00',
 	room: 'Main Sanctuary'
 };
 const DATE = '2027-03-07';
@@ -26,7 +26,7 @@ const BAND_SEAT: b.BandSeatMail = {
 	date: DATE,
 	service: 'Contemporary',
 	position: 'Keys',
-	callTime: '9:15',
+	callTime: '8:15',
 	rehearsal: 'Thursday 7 pm',
 	songs: [
 		{ title: 'Song one', key: 'G' },
@@ -188,10 +188,10 @@ export const MEMBER_SAMPLES = {
 		'Order of service, sent by a worship leader',
 		'Order of service',
 		'Order of service: Contemporary, March 7',
-		'The order for Contemporary, March 7, 11:00 am.',
+		'The order for Contemporary, March 7, 9:00 am.',
 		(origin) =>
 			orderBlocks({
-				about: { title: 'Contemporary', date: DATE, time: '11:00 am' },
+				about: { title: 'Contemporary', date: DATE, time: '9:00 am' },
 				items: ORDER_ITEMS,
 				note: 'Two new songs this week. Thanks for being there.',
 				senderFirst: 'Pat',
@@ -202,7 +202,7 @@ export const MEMBER_SAMPLES = {
 		'Music for a service, sent by a worship leader',
 		'Music',
 		'Music: Contemporary, March 7',
-		'The songs, keys and files for Contemporary, March 7, 11:00 am.',
+		'The songs, keys and files for Contemporary, March 7, 9:00 am.',
 		(origin) =>
 			musicBlocks({
 				origin,
@@ -421,8 +421,8 @@ export const MEMBER_SAMPLES = {
 				origin,
 				date: DATE,
 				services: [
-					{ name: 'Traditional', time: '9:30 am' },
-					{ name: 'Contemporary', time: '11:00 am' }
+					{ name: 'Contemporary', time: '9:00 am' },
+					{ name: 'Traditional', time: '11:00 am' }
 				],
 				orders: [
 					{
@@ -445,8 +445,8 @@ export const MEMBER_SAMPLES = {
 					{
 						date: DATE,
 						services: [
-							{ name: 'Traditional', time: '9:30 am' },
-							{ name: 'Contemporary', time: '11:00 am' }
+							{ name: 'Contemporary', time: '9:00 am' },
+							{ name: 'Traditional', time: '11:00 am' }
 						]
 					}
 				],

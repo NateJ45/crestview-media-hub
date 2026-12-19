@@ -7,8 +7,8 @@
 import type { Checklist } from '#lib/rota-types.js';
 import {
 	CHECKLIST_KIND,
-	CHECKLIST_SLOTS,
 	assignStepIds,
+	checklistSlots,
 	checklistSlug,
 	pairSteps,
 	parseChecklist,
@@ -74,7 +74,7 @@ export async function publishedChecklists(db: D1Database): Promise<Map<string, C
 /** Published checklists in slot order (service, then job): what every reader sees. */
 export function orderChecklists(docs: Map<string, Checklist>): Checklist[] {
 	const out: Checklist[] = [];
-	for (const slot of CHECKLIST_SLOTS) {
+	for (const slot of checklistSlots()) {
 		const d = docs.get(checklistSlug(slot.service, slot.role));
 		if (d) out.push(d);
 	}

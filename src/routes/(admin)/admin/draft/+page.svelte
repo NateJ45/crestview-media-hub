@@ -41,7 +41,7 @@
 	const edits = new CellEdits();
 	// The six service jobs, less one a team has stopped using (its seats read as not needed).
 	const cols = $derived(
-		boardSlots(data.draft).filter((k): k is ServiceSlotKey =>
+		boardSlots(data.draft, data.draft[0]?.date).filter((k): k is ServiceSlotKey =>
 			(SERVICE_SLOT_KEYS as readonly string[]).includes(k)
 		)
 	);

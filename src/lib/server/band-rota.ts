@@ -6,6 +6,7 @@
 // - Seats and numbers: Worship jobs and service types (the catalogue writes them; read here).
 // - Writes are one guarded statement naming what they leave (`expected`), archive never delete, and
 //   an audit row of ids only, never a name or an email. Never a phone or any contact here.
+import { byDayThenService } from '#lib/service-sort.js';
 import { serviceHistoryRow } from './service-history-row.js';
 import { error } from '@sveltejs/kit';
 import {
@@ -681,6 +682,12 @@ export async function listBandServices(
 			.all<{ id: string; place_id: string | null; place_other: string | null }>()
 	]);
 	const dayOf = new Map((days.results ?? []).map((d) => [d.id, d]));
+	/** The service a row is of, to put a day's in time order; a special has none. */
+	const serviceOf = (s: ServiceRow): string => {
+		if (s.kind !== 'special') return s.kind === 'cont' ? 'Contemporary' : 'Traditional';
+		const slug = parseServiceKey(s.service_key)?.slug ?? '';
+		return ADDED_SERVICE_KEY.test(slug) ? serviceIdOf(slug as ServiceKey) : '';
+	};
 	const placeFor = (s: ServiceRow) => {
 		if (s.kind !== 'special')
 			return roomOf(s.kind === 'cont' ? 'Contemporary' : 'Traditional', s.date);
@@ -705,7 +712,7 @@ export async function listBandServices(
 		});
 		byKey.set(s.service_key, list);
 	}
-	return (svc.results ?? [])
+	return byDayThenService(svc.results ?? [], (s) => ({ date: s.date, service: serviceOf(s) }))
 		.filter((s) => isServiceKind(s.kind))
 		.map((s) => {
 			const kind = s.kind as ServiceKind;

@@ -6,7 +6,8 @@
 	// column stays put while the dates scroll sideways in their own box (right edge fades,
 	// "More columns" from 720px). Read only. Each name has its avatar and, with `profiles`
 	// (team.directory), opens the person's profile. docs/DESIGN.md "Full rota grid".
-	import { orderedServiceIds, serviceName } from '#lib/catalog.js';
+	import { serviceName } from '#lib/catalog.js';
+	import { orderedServiceIds } from '#lib/service-sort.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { MoreColumns, PersonLink, StatusMark } from '#lib/components/ui/index.js';
 	import { edgeFade } from '#lib/edge-fade.js';

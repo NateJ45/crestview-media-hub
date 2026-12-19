@@ -317,7 +317,7 @@ export async function arrivalBoard(db: D1Database, date: string): Promise<Arriva
 	const held = new Map<string, SlotKey[]>();
 	const standby = new Set<string>();
 	for (const s of rows) {
-		for (const k of allSlots(s.slots)) {
+		for (const k of allSlots(s.slots, s.date)) {
 			const who = s.slots[k];
 			if (!who || who === NOT_NEEDED || s.away.includes(who)) continue;
 			held.set(who, [...(held.get(who) ?? []), k]);

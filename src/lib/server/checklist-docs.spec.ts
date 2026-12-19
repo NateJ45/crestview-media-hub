@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import {
-	CHECKLIST_SLOTS,
+	checklistSlots,
 	STEP_ID_RE,
 	assignStepIds,
 	newStepId,
@@ -130,10 +130,10 @@ describe('checklist documents over D1', () => {
 		expect((await listChecklists(db)).map((c) => c.doc?.slug)).toEqual(['traditional-sound']);
 	});
 
-	it('lists published checklists in slot order, service then job', async () => {
+	it('lists published checklists the earlier service first, then by job', async () => {
 		await importFromSheet(db, 'Pat', t(0));
 		const order = (await listChecklists(db)).map((c) => `${c.service} ${c.role}`);
-		const slots = CHECKLIST_SLOTS.map((s) => `${s.service} ${s.role}`);
+		const slots = checklistSlots().map((s) => `${s.service} ${s.role}`);
 		expect(order).toEqual(slots.filter((x) => order.includes(x)));
 	});
 

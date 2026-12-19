@@ -13,6 +13,7 @@
 // The last four rest once a coordinator presses "Looks right" on the file (/admin/worship);
 // reading, moving or replacing the file wakes them again. Wording is neutral: "not yet" is not
 // a fault, and none of this is ever red.
+import { inTimeOrder } from './service-sort.js';
 import { serviceName } from './catalog.js';
 import { churchClock } from './service-status.js';
 import type { ServiceName } from './team.js';
@@ -101,9 +102,10 @@ export function orderAlerts(input: WatchInput): OrderAlert[] {
 		// Once the day has gone there is nothing left to do about its order.
 		if (day < churchClock(now).date) return [];
 		const out: OrderAlert[] = [];
-		const about = [
-			...new Set<ServiceName>([...input.services, ...input.docs.map((d) => d.service)])
-		].sort((a, b) => Number(a !== 'Traditional') - Number(b !== 'Traditional'));
+		const about = inTimeOrder(
+			[...new Set<ServiceName>([...input.services, ...input.docs.map((d) => d.service)])],
+			day
+		);
 		for (const service of about) {
 			const mine = input.docs.filter((d) => d.service === service);
 			const read = newest(mine.filter((d) => d.items !== null));

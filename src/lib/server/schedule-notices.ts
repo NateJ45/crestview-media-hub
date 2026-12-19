@@ -128,7 +128,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 				continue;
 			}
 			if (was !== now) {
-				const words = partWords(now);
+				const words = partWords(now, date);
 				// Marking yourself away on a day you had nothing is not news.
 				if (!was && now === 'away') continue;
 				if (was === 'away' && !now) continue;
@@ -142,7 +142,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 						: !was
 							? `${shortDay(date)}: you are now ${words === 'away' ? 'marked away' : `on ${words}`}`
 							: `${shortDay(date)} changed: now ${words === 'away' ? 'marked away' : words}`,
-					detail: was ? `Was ${partWords(was)}.` : 'New on your Sundays.',
+					detail: was ? `Was ${partWords(was, date)}.` : 'New on your Sundays.',
 					change: `${was}>${now}`
 				});
 				continue;
@@ -187,7 +187,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 				kind: 'sunday',
 				date: o.date,
 				ref: o.ref,
-				title: `${shortDay(o.date)}: you are now on ${partWords(o.part)}`,
+				title: `${shortDay(o.date)}: you are now on ${partWords(o.part, o.date)}`,
 				detail: 'New on your Sundays.',
 				change: `new:${o.part}`
 			});

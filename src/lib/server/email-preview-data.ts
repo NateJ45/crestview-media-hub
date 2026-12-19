@@ -214,7 +214,7 @@ async function buildEmailForInner(
 		date: i.row.date,
 		special: i.row.special,
 		note: i.row.note,
-		times: servicesOn(i.row.slots).map((service) => ({
+		times: servicesOn(i.row.slots, i.row.date).map((service) => ({
 			service,
 			time: serviceTime(setup, service, i.row.date, i.row.special)
 		}))

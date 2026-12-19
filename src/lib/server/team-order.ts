@@ -4,6 +4,7 @@
 // the template for that service, with the template's cues matched per item (#lib/worship.ts).
 // A Planning Center plan for that Sunday and service (planning-center.ts, only while switched
 // on) wins over the planner's document; the document stays the fallback and is still shown.
+import { inTimeOrder } from '#lib/service-sort.js';
 import { specialName } from '#lib/day-services.js';
 import type { JobTone, ServiceName } from '#lib/team.js';
 import { loadThisSunday, type ThisSundayData, type TeamMember } from './team-sundays.js';
@@ -162,8 +163,8 @@ export async function loadOrder(
 			}
 		}
 	}
-	const served = (['Traditional', 'Contemporary'] as const).filter((s) =>
-		teams[s]?.some((m) => m.you)
+	const served = inTimeOrder(['Traditional', 'Contemporary'] as const, t.date ?? undefined).filter(
+		(s) => teams[s]?.some((m) => m.you)
 	);
 	const mine = [
 		...new Set(served.flatMap((s) => teams[s]!.filter((m) => m.you).map((m) => m.tone)))
@@ -193,7 +194,7 @@ export async function loadOrder(
 		const chart = w.blocking?.parsed?.type === 'blocking' ? w.blocking.parsed : null;
 		if (chart && w.blocking)
 			blocking = { chart, receivedAt: w.blocking.receivedAt, id: w.blocking.id };
-		for (const s of ['Traditional', 'Contemporary'] as const) {
+		for (const s of inTimeOrder(['Traditional', 'Contemporary'] as const, t.date)) {
 			// A shared hub order is first: shared hub order, then the plan, then the file, then the
 			// usual order (docs/SERVICE-PAGE-PLAN.md section 4). A working copy never gets here.
 			const hubOrder = shared.find((o) => o.service === s && o.serviceId === idOf[s]);

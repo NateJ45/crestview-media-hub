@@ -27,6 +27,7 @@ import {
 	type SlotKey,
 	type Slots
 } from './rota-types.js';
+import { byServiceTime, inTimeOrder } from './service-sort.js';
 import type { ServiceName } from './team.js';
 import { isDesk, seatTeamOf, type SeatTeam } from './team-pick.js';
 
@@ -117,7 +118,8 @@ export const trainingJobOf = (key: string): string => parseSlot(key)?.job ?? key
 export const isGap = (key: string, value: string | undefined): boolean =>
 	value === '' && !isCreativeSlot(key);
 
-/** The first two services, then added ones in the leaders' order, then the whole date. */
+/** The stored order: the first two services, then added ones in the leaders' order, then the
+ *  whole date. Rows, stored strings and the draft use it; people read `bySlotOn`. */
 function partRank(part: SeatPart): number {
 	if (part === 'trad') return 0;
 	if (part === 'cont') return 1;
@@ -148,6 +150,22 @@ export function bySlot(a: string, b: string): number {
 	);
 }
 
+/** The same list as a person reads it on a date: the earliest service first (service-sort.ts). */
+export function bySlotOn(date: string): (a: string, b: string) => number {
+	const byTime = byServiceTime(date);
+	return (a, b) => {
+		const x = parseSlot(a)?.part;
+		const y = parseSlot(b)?.part;
+		if (!x || !y || x === y) return bySlot(a, b);
+		// The whole date comes after its services, as in the stored order.
+		if (x === 'day' || y === 'day') return x === 'day' ? 1 : -1;
+		return byTime(serviceIdOf(x), serviceIdOf(y)) || bySlot(a, b);
+	};
+}
+
+/** The stored order, or a date's own when one is given. */
+const order = (date?: string) => (date ? bySlotOn(date) : bySlot);
+
 type SlotsLike = Partial<Record<SlotKey, string>> | Slots;
 
 const shownExtras = (slots: SlotsLike): SlotKey[] =>
@@ -173,19 +191,23 @@ const retiredSeat = (key: string): boolean => {
 const oldSeatShown = (slots: SlotsLike, key: string): boolean =>
 	!retiredSeat(key) || (slots as Record<string, string | undefined>)[key] !== NOT_NEEDED;
 
-/** The seats at a service (or added to the date): the old six, then the extras, in order. */
-export function serviceSlots(slots: SlotsLike): SlotKey[] {
+/**
+ * The seats at a service (or added to the date): the old six, then the extras, in the stored order.
+ * Give the row's date wherever a person reads the list: then the earliest service comes first. The
+ * same goes for every list below that takes a date.
+ */
+export function serviceSlots(slots: SlotsLike, date?: string): SlotKey[] {
 	return [...SERVICE_SLOT_KEYS.filter((k) => oldSeatShown(slots, k)), ...extraSlots(slots)].sort(
-		bySlot
+		order(date)
 	);
 }
 
 /** Every AV and Creative seat of a row, Photo and Video included. */
-export function allSlots(slots: SlotsLike): SlotKey[] {
+export function allSlots(slots: SlotsLike, date?: string): SlotKey[] {
 	return [
 		...[...SERVICE_SLOT_KEYS, ...CREATIVE_SLOT_KEYS].filter((k) => oldSeatShown(slots, k)),
 		...extraSlots(slots)
-	].sort(bySlot);
+	].sort(order(date));
 }
 
 /** A row with the places of the teams added in the hub beside its own (`Service.teamSlots`). */
@@ -195,12 +217,18 @@ export interface WithTeamSeats {
 }
 
 /** The seats a row has of the teams added in the hub, or of one of them. */
-export const teamSeats = (row: Pick<WithTeamSeats, 'teamSlots'>, team?: string): SlotKey[] =>
-	shownExtras(row.teamSlots ?? {}).filter((k) => !team || slotTeam(k) === team);
+export const teamSeats = (
+	row: Pick<WithTeamSeats, 'teamSlots'>,
+	team?: string,
+	date?: string
+): SlotKey[] =>
+	shownExtras(row.teamSlots ?? {})
+		.filter((k) => !team || slotTeam(k) === team)
+		.sort(order(date));
 
 /** Every seat of a row whichever team's: for the few places that show or count them all. */
-export const everySeat = (row: WithTeamSeats): SlotKey[] =>
-	[...allSlots(row.slots), ...teamSeats(row)].sort(bySlot);
+export const everySeat = (row: WithTeamSeats, date?: string): SlotKey[] =>
+	[...allSlots(row.slots), ...teamSeats(row)].sort(order(date));
 
 /** Who is in a seat, whichever team's. */
 export const personIn = (row: WithTeamSeats, key: SlotKey): string | undefined =>
@@ -217,13 +245,14 @@ export function partSeats(seats: Iterable<readonly [string, string]>): {
 	return Object.keys(team).length ? { slots, teamSlots: team } : { slots };
 }
 
-/** The columns a board of several rows needs: the old six, then any extra seat one of them has. */
-export function boardSlots(rows: readonly { slots: SlotsLike }[]): SlotKey[] {
+/** The columns a board of several rows needs: the old six, then any extra seat one of them has. One
+ *  order for the whole board, so a leader's columns never move: the date's given (the first shown). */
+export function boardSlots(rows: readonly { slots: SlotsLike }[], date?: string): SlotKey[] {
 	const all = new Set<SlotKey>(
 		SERVICE_SLOT_KEYS.filter((k) => !retiredSeat(k) || rows.some((r) => oldSeatShown(r.slots, k)))
 	);
 	for (const r of rows) for (const k of extraSlots(r.slots)) all.add(k);
-	return [...all].sort(bySlot);
+	return [...all].sort(order(date));
 }
 
 /**
@@ -253,16 +282,17 @@ export function hideRetiredSeats(
 /**
  * The services on a row: the first two always, and an added one when the row has a seat of it
  * that is not marked not needed. So a date from before a service began, or after it stopped, does
- * not have it.
+ * not have it. Earliest first when the date is given.
  */
-export function servicesOn(slots: SlotsLike): ServiceName[] {
+export function servicesOn(slots: SlotsLike, date?: string): ServiceName[] {
 	const has = new Set<ServiceName>(extraSlots(slots).map((k) => serviceIdOf(parseSlot(k)!.part)));
-	return ['Traditional', 'Contemporary', ...addedServices().filter((id) => has.has(id))];
+	const on = ['Traditional', 'Contemporary', ...addedServices().filter((id) => has.has(id))];
+	return date ? inTimeOrder(on, date) : on;
 }
 
 /** The seats a person holds on a row. */
-export const slotsHeld = (slots: SlotsLike, rota: string): SlotKey[] =>
-	rota ? allSlots(slots).filter((k) => (slots as Record<string, string>)[k] === rota) : [];
+export const slotsHeld = (slots: SlotsLike, rota: string, date?: string): SlotKey[] =>
+	rota ? allSlots(slots, date).filter((k) => (slots as Record<string, string>)[k] === rota) : [];
 
 /** Every seat a new date of this type opens; no type: every type's. */
 export function openSeats(list: readonly TypeJob[], type?: ServiceKey): Set<SlotKey> {
@@ -292,9 +322,9 @@ export interface Coverage {
 }
 
 /** "Camera 1 of 3": for each job of a row, how many of its seats have someone. */
-export function coverage(slots: SlotsLike): Coverage[] {
+export function coverage(slots: SlotsLike, date?: string): Coverage[] {
 	const out = new Map<string, Coverage>();
-	for (const k of allSlots(slots)) {
+	for (const k of allSlots(slots, date)) {
 		const v = (slots as Record<string, string | undefined>)[k];
 		if (v === undefined || v === NOT_NEEDED) continue;
 		const s = parseSlot(k)!;

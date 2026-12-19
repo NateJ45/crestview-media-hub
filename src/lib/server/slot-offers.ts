@@ -121,7 +121,7 @@ export async function openJobsFor(
 	for (const s of services) {
 		if (busy.has(s.date)) continue;
 		// The service seats only (an empty Photo or Video is nobody doing it).
-		for (const k of serviceSlots(s.slots)) {
+		for (const k of serviceSlots(s.slots, s.date)) {
 			if (s.slots[k] !== '' || !trained(k)) continue;
 			const info = SLOT_INFO[k];
 			// The job as it would be theirs: the same time and arrive-by the ticket would show.

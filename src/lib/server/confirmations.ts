@@ -375,7 +375,7 @@ export function dayConfirmation(
 	for (const s of rows) {
 		const states = slotStates(s, confirmations, swaps);
 		const people = new Map<string, { slots: SlotKey[]; status: SlotStatus }>();
-		for (const k of allSlots(s.slots)) {
+		for (const k of allSlots(s.slots, s.date)) {
 			const st = states[k];
 			if (!st) continue;
 			if (st.status === 'cant') {

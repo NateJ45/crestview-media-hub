@@ -597,7 +597,7 @@ const sundays: Indexer = {
 		const out: SearchUnit[] = [];
 		for (const s of rows) {
 			const title = s.special && s.note ? `${shortDay(s.date)}, ${s.note}` : shortDay(s.date);
-			const seats = allSlots(s.slots);
+			const seats = allSlots(s.slots, s.date);
 			const who = seats.filter((k) => s.slots[k] && s.slots[k] !== NOT_NEEDED);
 			const open = seats.filter((k) => !isCreativeSlot(k) && !s.slots[k]).length;
 			const common = {

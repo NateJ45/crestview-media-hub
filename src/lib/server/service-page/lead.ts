@@ -173,7 +173,7 @@ export function jobsToAdd(
 	team: string,
 	slots: Record<string, string | undefined>
 ): AddJob[] {
-	const parts = row.special ? servicesOn(row.slots).slice(0, 1) : servicesOn(row.slots);
+	const parts = row.special ? servicesOn(row.slots).slice(0, 1) : servicesOn(row.slots, row.date);
 	const has = (part: string, job: string) =>
 		Object.entries(slots).some(([k, v]) => {
 			const p = parseSlot(k);
@@ -297,7 +297,7 @@ async function deskPart(
 		for (const r of day.rows) {
 			for (const t of teams)
 				if (t !== 'band') add[`${r.id}|${t}`] = jobsToAdd(r, t, { ...r.slots });
-			for (const k of allSlots(r.slots)) {
+			for (const k of allSlots(r.slots, r.date)) {
 				const v = r.slots[k];
 				if (v === undefined || v === NOT_NEEDED) continue;
 				const team = teamOfSlot(k) as PageTeam;

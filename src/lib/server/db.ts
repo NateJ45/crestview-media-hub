@@ -559,7 +559,7 @@ export async function sundaysFor(
 	const services = await withAway(db, results);
 	return services.map((service) => ({
 		service,
-		jobs: slotsHeld(service.slots, rota),
+		jobs: slotsHeld(service.slots, rota, service.date),
 		standby: service.standby === rota,
 		learning: service.learning === rota,
 		away: service.away.includes(rota)
@@ -584,7 +584,7 @@ export async function openSlots(db: D1Database, from: string, weeks = 8): Promis
 	for (const r of results) {
 		// An empty Photo or Video is nobody doing it, not a gap; every other empty seat is one.
 		const s = rowToService(r, []);
-		for (const k of serviceSlots(s.slots))
+		for (const k of serviceSlots(s.slots, s.date))
 			if (s.slots[k] === '') out.push({ id: r.id, date: r.date, special: !!r.special, slot: k });
 	}
 	return out;

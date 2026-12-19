@@ -1,7 +1,9 @@
 // Who can find what: coordinator, volunteer, worship only, church staff, signed out, for every
 // kind, in results, counts, snippets, the answer card, direct answers and what the AI step is
 // given. Placeholder content only.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { setCatalog } from '#lib/catalog.js';
+import { readCatalog } from '../catalog';
 import { memoryD1 } from '../d1-sqlite.testutil';
 import { addDoc, addPage, AS, seedSearch, TODAY } from './seed.testutil';
 import { runSearch } from './run';
@@ -15,8 +17,11 @@ import { refreshIndex, reindexAll } from './refresh';
 import { INDEXERS } from './indexers';
 
 let db: ReturnType<typeof memoryD1>;
+afterAll(() => setCatalog(null));
 beforeAll(async () => {
 	db = await seedSearch();
+	// As every live request does: the service times, so lists read in time order.
+	setCatalog(await readCatalog(db));
 	await refreshIndex(db, { today: TODAY });
 });
 
@@ -268,8 +273,9 @@ describe('direct answers', () => {
 	});
 
 	it('shows any day to a leader, only the coming Sunday to others, first names only', async () => {
+		// The earlier service first: Contemporary from November 29, Traditional before it.
 		const c = await value('coordinator', "who's on sound dec 6");
-		expect(c?.lines.map((l) => l.value)).toEqual(['Morgan', 'Lee']);
+		expect(c?.lines.map((l) => l.value)).toEqual(['Lee', 'Morgan']);
 		const v = await value('volunteer', "who's on sound dec 6");
 		expect(v?.lines).toEqual([]);
 		expect(v?.empty).toContain('coming Sunday');

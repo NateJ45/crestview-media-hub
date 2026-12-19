@@ -3,10 +3,11 @@
 	// worded Earlier and Later buttons. A column holds a card per job (grouped by service), a
 	// dashed "Fill" card for a gap, and standby, learning and away at the foot. A card or the
 	// column head only opens the Sunday in the page's DetailPanel; nothing is saved here.
-	import { isFirstService, orderedServiceIds, serviceName } from '#lib/catalog.js';
+	import { isFirstService, serviceName } from '#lib/catalog.js';
 	import { untrack } from 'svelte';
 	import { rise } from '#lib/motion.js';
 	import { NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
+	import { orderedServiceIds } from '#lib/service-sort.js';
 	import { boardSlots, isExtraSlot } from '#lib/slots.js';
 	import { slotTeam } from '#lib/rota-teams.js';
 	import { SLOT_INFO, cellKey, shown } from '#lib/admin-info.js';
@@ -78,14 +79,16 @@
 	const first = $derived(Math.min(start, Math.max(0, services.length - cols)));
 	const visible = $derived(services.slice(first, first + cols));
 	const last = $derived(Math.min(first + cols, services.length));
+	// The date whose service times put the seats in order: one order for the whole board.
+	const at = $derived((services.find((s) => s.id === today) ?? services[0])?.date);
 	// This desk's seats: its own team's, extra ones included (src/lib/slots.ts).
 	const keys = $derived<SlotKey[]>([
 		...(avJobs ? [] : creative),
-		...boardSlots(services).filter((k) => slotTeam(k) === (avJobs ? 'av' : 'creative')),
+		...boardSlots(services, at).filter((k) => slotTeam(k) === (avJobs ? 'av' : 'creative')),
 		...(avJobs ? creative : [])
 	]);
 	const groups = $derived(
-		[...orderedServiceIds(true), 'Both services'].flatMap((service) => {
+		[...orderedServiceIds(true, at), 'Both services'].flatMap((service) => {
 			const mine = keys.filter((k) => SLOT_INFO[k].service === service);
 			return mine.length ? [{ service, keys: mine }] : [];
 		})

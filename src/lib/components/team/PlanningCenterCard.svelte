@@ -5,6 +5,7 @@
 	// things it needs as a checklist (token, switch, optional webhook), the plans coming as
 	// readouts, then which service type is which service (dimmed until it is on). Nothing here
 	// fetches: the 5-minute pull does, and the webhook after a plan changes.
+	import { inTimeOrder } from '#lib/service-sort.js';
 	import { serviceName } from '#lib/catalog.js';
 	import { enhance } from '$app/forms';
 	import Icon from '../Icon.svelte';
@@ -124,7 +125,7 @@
 
 	{#if pco.on}
 		<dl class="readouts">
-			{#each ['Traditional', 'Contemporary'] as const as s (s)}
+			{#each inTimeOrder(['Traditional', 'Contemporary'] as const) as s (s)}
 				<div class="readout">
 					<dt>{serviceName(s)}</dt>
 					<dd>
@@ -141,22 +142,27 @@
 			<fieldset disabled={!pco.on}>
 				<legend>Which plans are which service</legend>
 				<div class="row">
-					<Field
-						id="pco-trad"
-						label={serviceName('Traditional')}
-						type="select"
-						name="traditional"
-						bind:value={traditional}
-						{options}
-					/>
-					<Field
-						id="pco-cont"
-						label={serviceName('Contemporary')}
-						type="select"
-						name="contemporary"
-						bind:value={contemporary}
-						{options}
-					/>
+					{#each inTimeOrder(['Traditional', 'Contemporary'] as const) as s (s)}
+						{#if s === 'Contemporary'}
+							<Field
+								id="pco-cont"
+								label={serviceName(s)}
+								type="select"
+								name="contemporary"
+								bind:value={contemporary}
+								{options}
+							/>
+						{:else}
+							<Field
+								id="pco-trad"
+								label={serviceName(s)}
+								type="select"
+								name="traditional"
+								bind:value={traditional}
+								{options}
+							/>
+						{/if}
+					{/each}
 					<Button type="submit" size="sm" variant="secondary">Save</Button>
 				</div>
 			</fieldset>

@@ -3,9 +3,10 @@
 	// the service type does not usually have. Pick the job and service, press Add. To take an extra
 	// seat away again, choose "Not needed" on it and save.
 	import { enhance } from '$app/forms';
-	import { catalog, orderedServiceIds, serviceKeyOf, serviceName } from '#lib/catalog.js';
+	import { catalog, serviceKeyOf, serviceName } from '#lib/catalog.js';
 	import { Button, Field } from '#lib/components/ui/index.js';
 	import { rise } from '#lib/motion.js';
+	import { orderedServiceIds } from '#lib/service-sort.js';
 
 	let { date, day, desk }: { date: string; day: string; desk: 'av' | 'creative' } = $props();
 
@@ -16,7 +17,7 @@
 			.flatMap((j) =>
 				j.dayWide
 					? [{ value: `day ${j.key}`, label: `${j.name}, whole day` }]
-					: orderedServiceIds().map((s) => ({
+					: orderedServiceIds(false, date).map((s) => ({
 							value: `${serviceKeyOf(s)} ${j.key}`,
 							label: `${j.name}, ${serviceName(s)}`
 						}))

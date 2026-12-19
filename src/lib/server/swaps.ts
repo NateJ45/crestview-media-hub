@@ -688,7 +688,7 @@ export async function swapPage(
 	await expireSwaps(db, now);
 	const facts = await swapFacts(db, today, now);
 	const row: Service | undefined = facts.rows.find((r) => r.id === serviceId);
-	const mine = row && !facts.over!(row, rota) ? slotsHeld(row.slots, rota) : [];
+	const mine = row && !facts.over!(row, rota) ? slotsHeld(row.slots, rota, row.date) : [];
 	const jobs = [];
 	for (const slot of mine) {
 		jobs.push({

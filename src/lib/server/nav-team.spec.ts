@@ -1,7 +1,7 @@
 // nav_team over the real migrations (node:sqlite): the team workspace a person last switched to,
 // no row = no choice, a switch updates the row, and only a workspace team is ever stored.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { AUDIENCES, audienceTeam } from '../announcements';
+import { fixedAudiences, audienceTeam } from '../announcements';
 import { rolesOf, type AnyRole } from '../capabilities';
 import { setTeamFeatures } from '../team-features';
 import { setTeamNames } from '../team-names';
@@ -55,7 +55,7 @@ describe('workspaceFor and audienceTeam', () => {
 	});
 
 	it('sorts news audiences into a team workspace, or none for shared ones', () => {
-		expect(AUDIENCES.map((a) => [a.value, audienceTeam(a.value)])).toEqual([
+		expect(fixedAudiences().map((a) => [a.value, audienceTeam(a.value)])).toEqual([
 			['all', null],
 			['worship', null],
 			['creative', 'creative'],
@@ -65,8 +65,8 @@ describe('workspaceFor and audienceTeam', () => {
 			['Camera', 'av'],
 			['Photo', 'creative'],
 			['Video', 'creative'],
-			['Traditional', 'av'],
-			['Contemporary', 'av']
+			['Contemporary', 'av'],
+			['Traditional', 'av']
 		]);
 	});
 });

@@ -3,6 +3,7 @@
 	// move a file to another Sunday, service or kind (side panel), or archive or re-read it
 	// (the "More" menu). Archive and Read again are plain form actions sent from the menu.
 	// "Add a file" (side panel) stores a file by hand through the same import as the email.
+	import { inTimeOrder } from '#lib/service-sort.js';
 	import { serviceName } from '#lib/catalog.js';
 	import { applyAction, deserialize, enhance } from '$app/forms';
 	import { rise } from '#lib/motion.js';
@@ -140,7 +141,7 @@
 			: all;
 	};
 	const datedOptions = (date: string) => [
-		...WORSHIP_SERVICES.map((s) => ({ value: s, label: serviceName(s) })),
+		...inTimeOrder(WORSHIP_SERVICES, date).map((s) => ({ value: s, label: serviceName(s) })),
 		// A kept copy of the page from an older version has no list.
 		...(data.services ?? [])
 			.filter((s) => s.date === date)

@@ -111,10 +111,11 @@ describe('the pieces', () => {
 		expect(myPart(['tradSound'], { standby: false, learning: false, away: false })).toBe(
 			'tradSound'
 		);
-		expect(partWords('tradSound+contPro')).toBe(
-			'Sound, Traditional and ProPresenter, Contemporary'
+		// The earlier service of that date first, whatever order the stored part is in.
+		expect(partWords('tradSound+contPro', '2026-12-20')).toBe(
+			'ProPresenter, Contemporary and Sound, Traditional'
 		);
-		expect(partWords('standby')).toBe('standing by');
+		expect(partWords('standby', '2026-12-20')).toBe('standing by');
 	});
 
 	it('builds the one deep link and marks an own page as reached from a notice', () => {
