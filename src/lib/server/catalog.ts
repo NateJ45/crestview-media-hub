@@ -313,7 +313,7 @@ const ACTIONS = new Set([
 ]);
 const isCatalogAction = (a: Action): a is CatalogAction => ACTIONS.has(a.action);
 
-interface Ctx {
+export interface Ctx {
 	db: D1Database;
 	at: string;
 	by: string;
@@ -324,7 +324,7 @@ const invalid = (message: string): ActionResult => ({ ok: false, reason: 'invali
 const gone = (message: string): ActionResult => ({ ok: false, reason: 'not_found', message });
 const stale = (current: unknown): ActionResult => ({ ok: false, reason: 'stale', current });
 
-function history(
+export function history(
 	c: Ctx,
 	area: 'places' | 'types',
 	key: string,
@@ -513,14 +513,14 @@ async function setServiceType(
 }
 
 /** The message when a service cannot be given this place ('' is "no place set"). */
-function placeProblemFor(cat: Catalog, id: string): string | null {
+export function placeProblemFor(cat: Catalog, id: string): string | null {
 	const place = cat.places.find((p) => p.id === id);
 	if (id && !place) return 'Pick a place from the list.';
 	return place?.retired ? 'That place is no longer used.' : null;
 }
 
 /** A coming Sunday, or null. */
-const comingSunday = (c: Ctx, day: string | undefined): string | null =>
+export const comingSunday = (c: Ctx, day: string | undefined): string | null =>
 	day && isDay(day) && day >= churchDay(c.at) && sundayFrom(day) === day ? day : null;
 
 const NOT_A_SUNDAY = 'Pick a Sunday that is not past.';
@@ -549,7 +549,7 @@ export async function readComingRows(
 }
 
 /** Which dates each seat opens and closes on, written together. */
-class SeatChanges {
+export class SeatChanges {
 	open = new Map<string, string[]>();
 	close = new Map<string, string[]>();
 	add(id: string, r: Reshape) {
@@ -578,7 +578,7 @@ class SeatChanges {
 }
 
 /** A value from a date on: that date's change is set, and any change after it takes it too. */
-function changeFrom(c: Ctx, type: string, field: string, from: string, value: string) {
+export function changeFrom(c: Ctx, type: string, field: string, from: string, value: string) {
 	return [
 		c.db
 			.prepare(

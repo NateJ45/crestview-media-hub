@@ -27,6 +27,7 @@ import {
 } from '#lib/rota-types.js';
 import { creativeSeats } from './av-seats-sql.js';
 import { audit } from './db.js';
+import { serviceHistoryRow } from './service-history-row.js';
 import { retiredJob } from './catalog.js';
 
 const TRAINING_VALUES = ['Trained', 'Training', 'Not trained'] as const;
@@ -440,6 +441,16 @@ async function setSlotHub(
 					.bind(a.id, job, value, at, a.by, was)
 					.run();
 	if (!res.meta.changes) return stale((await read()) ?? '');
+	// The date's history (service-history.ts); the place itself is already written.
+	await serviceHistoryRow(db, {
+		at,
+		who: a.by,
+		serviceId: a.id,
+		team: 'creative',
+		field: job,
+		was: current,
+		is: value
+	}).run();
 	await audit(db, a.by, 'creative:slot', { id: a.id, slot: job });
 	return ok();
 }

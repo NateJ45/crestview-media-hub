@@ -374,12 +374,29 @@ export async function ensureBandServices(
 		readBandNumbers(db),
 		db
 			.prepare(
-				`SELECT service_key, date, archived_at FROM band_services WHERE date >= ?1 AND date <= ?2`
+				`SELECT service_key, service_id, kind, name, date, archived_at FROM band_services
+				 WHERE date >= ?1 AND date <= ?2`
 			)
 			.bind(from, to)
-			.all<{ service_key: string; date: string; archived_at: string | null }>()
+			.all<{
+				service_key: string;
+				service_id: string;
+				kind: string;
+				name: string;
+				date: string;
+				archived_at: string | null;
+			}>()
 	]);
 	const have = new Set((stored.results ?? []).map((s) => s.service_key));
+	// A special service has one band service. Its key was made from its words, so once there it is
+	// kept whatever the words say now (a changed time must never lose who is playing).
+	const ofSpecial = new Map<string, { key: string; name: string; live: boolean }>();
+	for (const s of stored.results ?? []) {
+		if (s.kind !== 'special' || /:special-svc[0-9a-f]{6}$/.test(s.service_key)) continue;
+		const had = ofSpecial.get(s.service_id);
+		if (!had || (!had.live && !s.archived_at))
+			ofSpecial.set(s.service_id, { key: s.service_key, name: s.name, live: !s.archived_at });
+	}
 	const wanted = new Set<string>();
 	const make: D1PreparedStatement[] = [];
 	for (const r of rows) {
@@ -398,7 +415,17 @@ export async function ensureBandServices(
 						}))
 				];
 		for (const k of kinds) {
-			const key = serviceKey(r.id, k.kind, k.slug ?? k.name);
+			const kept = r.special ? ofSpecial.get(r.id) : undefined;
+			const key = kept?.key ?? serviceKey(r.id, k.kind, k.slug ?? k.name);
+			if (kept && kept.name !== k.name)
+				make.push(
+					db
+						.prepare(
+							`UPDATE band_services SET name = ?2, version = version + 1, updated_at = ?3,
+							   updated_by = ?4 WHERE service_key = ?1`
+						)
+						.bind(key, k.name, at, by)
+				);
 			wanted.add(key);
 			if (have.has(key)) continue;
 			have.add(key);

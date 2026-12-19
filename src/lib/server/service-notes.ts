@@ -5,6 +5,7 @@
 import { cleanNote } from '#lib/service-files.js';
 import { cleanCallTime } from '#lib/service-times.js';
 import { audit } from './db.js';
+import { serviceHistoryRow } from './service-history-row.js';
 
 export type NotesTeam = 'av' | 'creative' | 'worship';
 
@@ -64,6 +65,10 @@ export async function setCallTime(
 		.first();
 	if (!exists) return { ok: false, reason: 'no-service' };
 	const at = (i.now ?? new Date()).toISOString();
+	const before = await db
+		.prepare(`SELECT call_time FROM service_notes WHERE service_id = ? AND team = ?`)
+		.bind(i.serviceId, i.team)
+		.first<{ call_time: string }>();
 	const res =
 		i.version > 0
 			? await db
@@ -81,6 +86,17 @@ export async function setCallTime(
 					.bind(i.serviceId, i.team, clean, at, i.by)
 					.run();
 	if (!(res.meta?.changes ?? 0)) return { ok: false, reason: 'stale' };
+	const was = before?.call_time ?? '';
+	if (was !== clean)
+		await serviceHistoryRow(db, {
+			at,
+			who: i.by,
+			serviceId: i.serviceId,
+			team: i.team,
+			field: 'callTime',
+			was,
+			is: clean
+		}).run();
 	await audit(db, i.by, 'service-call-time', { service: i.serviceId, team: i.team });
 	return { ok: true, version: i.version + 1 };
 }
