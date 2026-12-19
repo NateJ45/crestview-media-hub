@@ -138,7 +138,7 @@ Way back for a bad sender: delete `MAIL_API_KEY`; nothing is sent and sign-in co
 
 The Creative week email (every Wednesday) and Creative leader alerts (docs/REFERENCE.md "Creative emails"). Needs a sender first ("Hub mail" above).
 
-1. Check `/admin/creative/emails`.
+1. Check `/admin/emails?view=creative`.
 2. Set `MAIL_TEST_TO` to your own address, then `npx wrangler secret put CREATIVE_EMAILS` and enter `on`. Everything arrives tagged `[TEST]`. A test send counts as sent, so that week's shoot email does not go again once test mode is off: switch test mode off before the Wednesday you want it to reach people. `MAIL_TEST_TO` also redirects enquiry emails the hub sends (never sign-in).
 3. `npx wrangler secret delete MAIL_TEST_TO`.
 
@@ -216,7 +216,7 @@ Special-service reminders are another trigger (`sendSpecialReminders`) and stay.
 
 1. Test: set `MAIL_TEST_TO` to your own address and `MAIL_FRIDAY` = `on`, on a Friday between 9 and 8. The script's own reminders still go as usual; the hub's arrive tagged `[TEST]`. A test does not use up the real send.
 2. On a Saturday to Thursday, delete the trigger `sendFridayReminders` (Apps Script, Triggers), then `npx wrangler secret delete MAIL_TEST_TO`. Running `installTriggers` later puts the trigger back: delete it again.
-3. On Friday check `/admin/emails/history` (people tried, emails sent).
+3. On Friday check `/admin/emails?view=history` (people tried, emails sent).
 
 Way back: `npx wrangler secret delete MAIL_FRIDAY`, then recreate the Friday 9 am trigger for `sendFridayReminders`.
 
@@ -224,7 +224,7 @@ Way back: `npx wrangler secret delete MAIL_FRIDAY`, then recreate the Friday 9 a
 
 The script and its triggers are retired, so any "delete the trigger" step below is moot. Only the switches matter now.
 
-**Never both.** For each kind: delete the script trigger (Apps Script, Triggers), then run the command. Do them one at a time and check `/admin/emails/history` after the next send. Nothing that touches a Sunday email moves within three weeks of a special service.
+**Never both.** For each kind: delete the script trigger (Apps Script, Triggers), then run the command. Do them one at a time and check `/admin/emails?view=history` after the next send. Nothing that touches a Sunday email moves within three weeks of a special service.
 
 **Done 2026-12-08.** The script (contract 1.17) is pushed, web app Version 22, and the hub reads "Gets rota". `MAIL_TEST_TO` is set. A sample of every email was sent to a leader in test mode; that checks the sender and the look, not what each switch picks up from live data. No kind switch has been on yet.
 

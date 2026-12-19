@@ -37,7 +37,7 @@ describe('railTeam (the phone top rail)', () => {
 });
 
 describe('the leaders index', () => {
-	it('lists All content once, not each editor beside it', () => {
+	it('lists Website and words once, not each editor beside it', () => {
 		const hrefs = adminIndex(admin).flatMap((g) => g.rows.map((r) => r.href));
 		expect(hrefs).toContain('/admin/content');
 		expect(hrefs.filter((h) => h.startsWith('/admin/content/'))).toEqual([]);

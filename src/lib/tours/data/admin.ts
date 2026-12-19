@@ -19,7 +19,6 @@ const VERSIONS: Record<string, number> = {
 	'admin-courses': 3,
 	'course-editor': 2,
 	'admin-guides': 3,
-	'admin-pages': 2,
 	'page-editor': 2,
 	'admin-media': 3,
 	'admin-emails': 2,
@@ -450,19 +449,6 @@ export const adminTours: Tour[] = [
 	),
 
 	// Content.
-	tour(
-		'admin-pages',
-		'Public pages',
-		'pages.edit',
-		['/admin/pages'],
-		[
-			at('data-table', 'What everyone sees', 'The public pages, from Home to Try a Sunday.', 'top'),
-			at(null, 'Open to edit', 'Your changes are a working copy until published.'),
-			at(null, 'Preview first', 'The preview shows the working copy to editors only.'),
-			at(null, 'The home page', 'Only an admin can publish Home.'),
-			at('page-tabs', 'Also here', 'All content, pictures, team news and email words.')
-		]
-	),
 	tour(
 		'page-editor',
 		'Page editor',

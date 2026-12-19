@@ -67,7 +67,15 @@ const SAME_PLACE: Record<string, string[]> = {
 	'/admin/content/links': ['/admin/wiki'],
 	'/admin/gear': ['/my/gear'],
 	'/admin/faults': ['/my/gear/faults'],
-	'/admin/panic': ['/my/help']
+	'/admin/panic': ['/my/help'],
+	'/admin/pages': ['/admin/content'],
+	'/admin/content/jobs': ['/admin/content'],
+	'/admin/content/social': ['/admin/content'],
+	'/admin/creative/emails': ['/admin/emails'],
+	// Words no page shows: the editors went, the address forwards to the list.
+	'/admin/content/verses': ['/admin/content'],
+	'/admin/content/note': ['/admin/content'],
+	'/admin/content/invites': ['/admin/content']
 };
 
 /** href to the fewest steps it can be reached in, for these roles. */

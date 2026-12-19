@@ -48,7 +48,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Public pages',
 		hint: 'The pages everyone sees, from Home to Try a Sunday.',
 		group: 'public',
-		href: '/admin/pages',
+		href: '/admin/content?show=pages',
 		cap: 'pages.edit',
 		status: { from: 'documents', kind: 'page' }
 	},
@@ -151,8 +151,6 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		cap: 'glossary.edit',
 		status: { from: 'documents', kind: 'glossary' }
 	},
-	// The daily verse is on no screen, so it is not offered here. Its page, words and
-	// documents are kept (/admin/content/verses).
 	{
 		id: 'staff',
 		name: 'Church staff',
@@ -185,7 +183,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Social lists',
 		hint: 'Checklists, hooks, caption formulas, posting rules, the format library and the playbook for the social desk.',
 		group: 'team',
-		href: '/admin/content/social',
+		href: '/admin/content?show=social',
 		cap: 'social.manage',
 		status: { from: 'documents', kind: 'social-list' }
 	},
@@ -194,36 +192,18 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Brand kit',
 		hint: 'Logos, colours, fonts, templates, do and don’t and the voice note for anyone making a graphic.',
 		group: 'team',
-		href: '/admin/content/brand',
+		href: '/admin/content/brand/logos',
 		cap: 'brand.edit',
 		status: { from: 'documents', kind: 'brand-list' }
 	},
 	{
 		id: 'news',
 		name: 'Team news',
-		hint: 'Short updates that show on My Sundays.',
+		hint: 'Short updates for the team.',
 		group: 'team',
 		href: '/my/news?manage=1',
 		cap: 'news.write',
 		status: { from: 'documents', kind: 'announcement' }
-	},
-	{
-		id: 'note',
-		name: 'Leaders note',
-		hint: "One short note on everyone's home. It opens once for each person, then folds to one line.",
-		group: 'team',
-		href: '/admin/content/note',
-		cap: 'news.edit',
-		status: { from: 'documents', kind: 'note' }
-	},
-	{
-		id: 'invites',
-		name: 'Invitations',
-		hint: 'The "Try something new" cards on home: who is looking for people, and what Social says.',
-		group: 'team',
-		href: '/admin/content/invites',
-		cap: 'pages.edit',
-		status: { from: 'documents', kind: 'invite' }
 	},
 	{
 		id: 'first-sunday',
@@ -302,7 +282,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Job wording',
 		hint: 'What each job says on the public site: what it is, when, what you need, the button.',
 		group: 'public',
-		href: '/admin/content/jobs',
+		href: '/admin/content?show=jobs',
 		cap: 'pages.edit',
 		status: { from: 'documents', kind: 'job' }
 	}

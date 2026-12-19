@@ -167,7 +167,7 @@
 					{:else}
 						<EmptyState title="No logos yet" icon="image" hue="purple" kind="nobody">
 							{data.mayEdit
-								? 'Add the logo files under More, Edit the kit.'
+								? 'Add the logo files in the Logos list, under Files.'
 								: 'A leader adds the church logo files here. Ask one if you need a logo now.'}
 						</EmptyState>
 					{/if}

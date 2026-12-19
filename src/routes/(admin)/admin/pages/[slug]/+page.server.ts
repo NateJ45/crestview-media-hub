@@ -37,6 +37,7 @@ import {
 } from '#lib/server/page-schedule.js';
 import { PAGE_KIND, personTouched, refreshSeed } from '#lib/server/public-pages.js';
 import { churchMoment, churchTimeToUtc } from '#lib/service-status.js';
+import { seedOffer, seedOneAction } from '#lib/server/website-words-route.js';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
 export type { VideoChoice };
@@ -96,12 +97,14 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const checked = doc && worked ? validatePageMeta(doc.meta) : null;
 	// A working copy that no longer passes the checks opens as today's code page, with a note.
 	const meta = checked?.ok ? checked.meta : defaultPage(slug);
-	const [revisions, schedule, lastProblem, photos, videos] = await Promise.all([
+	const [revisions, schedule, lastProblem, photos, videos, seed] = await Promise.all([
 		revisionsOf(env.DB, doc),
 		doc ? pendingSchedule(env.DB, doc.id) : null,
 		doc ? lastScheduleProblem(env.DB, doc.id) : null,
 		photoChoices(env.DB, meta),
-		videoChoices(env.DB)
+		videoChoices(env.DB),
+		// 'Copy today's words in' for this page: only while it is missing or an untouched older copy.
+		seedOffer(locals, slug, doc)
 	]);
 	return {
 		slug,
@@ -131,6 +134,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
 		photos,
 		videos,
 		canPublish: mayPublish(locals, slug),
+		seed,
 		metaLimit: DOC_LIMITS.meta
 	};
 };
@@ -203,6 +207,9 @@ async function publishNow(event: RequestEvent, slug: PageSlug, note: string) {
 }
 
 export const actions: Actions = {
+	/** Copies today's words into THIS page when it is missing or an untouched older copy (same audit as before). */
+	seed: (event) => seedOneAction(event, slugOf(event.params.slug)),
+
 	/** Save the working copy; then=publish makes it live straight after (if allowed). */
 	save: async (event) => {
 		const { params, request, locals, url } = event;

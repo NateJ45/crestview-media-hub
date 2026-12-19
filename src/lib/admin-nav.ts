@@ -80,15 +80,6 @@ export const adminPages: AdminPage[] = [
 		lede: 'Photo and Video Sundays per person and the bench for each job.'
 	},
 	{
-		href: '/admin/creative/emails',
-		cap: 'shoots.manage',
-		teams: ['creative'],
-		icon: 'mail',
-		label: 'Emails',
-		title: 'Creative emails',
-		lede: 'The shoot-week email and the leader alerts, as they would read. Nothing is sent from here.'
-	},
-	{
 		// The browsable index of every leader page this person may open (docs/REFERENCE.md "Leaders' index").
 		href: '/admin/all',
 		cap: 'admin.enter',
@@ -271,15 +262,16 @@ export const adminPages: AdminPage[] = [
 		label: 'Public pages',
 		title: 'Public pages',
 		lede: 'The pages everyone sees, from Home to Try a Sunday. Visitors see the published copy.',
-		note: 'Visitors see the published copy.'
+		note: 'Visitors see the published copy.',
+		moved: { href: '/admin/content?show=pages', label: 'Website and words' }
 	},
 	// Content (docs/CONTENT-PLAN.md): the one list of everything editable, and the hub settings.
 	{
 		href: '/admin/content',
 		cap: 'content.list',
 		icon: 'list',
-		label: 'All content',
-		title: 'All content',
+		label: 'Website and words',
+		title: 'Website and words',
 		lede: 'Everything you can change in the hub, in one list: what it is, who changed it last and a way in.'
 	},
 	{
@@ -298,15 +290,6 @@ export const adminPages: AdminPage[] = [
 		label: 'Glossary terms',
 		title: 'Glossary terms',
 		lede: 'Words that get a dotted underline in guides and lessons. A tap shows what they mean.'
-	},
-	{
-		href: '/admin/content/verses',
-		cap: 'verses.edit',
-		icon: 'list',
-		label: 'Daily verse',
-		title: 'Daily verse',
-		lede: 'Verses about serving, one a day, in this order. Not on any screen at the moment.',
-		note: 'Not on any screen at the moment.'
 	},
 	{
 		href: '/admin/content/field-cards',
@@ -346,7 +329,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'list',
 		label: 'Social lists',
 		title: 'Social lists',
-		lede: 'The checklists, hooks, caption formulas and posting rules the social desk uses.'
+		lede: 'The checklists, hooks, caption formulas and posting rules the social desk uses.',
+		moved: { href: '/admin/content?show=social', label: 'Website and words' }
 	},
 	{
 		href: '/admin/content/brand',
@@ -380,7 +364,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'list',
 		label: 'Job wording',
 		title: 'Job wording',
-		lede: 'What each job says on the public site: what it is, when, what you need and the button.'
+		lede: 'What each job says on the public site: what it is, when, what you need and the button.',
+		moved: { href: '/admin/content?show=jobs', label: 'Website and words' }
 	},
 	{
 		href: '/admin/content/minor-words',
@@ -390,23 +375,6 @@ export const adminPages: AdminPage[] = [
 		label: 'Under-18 consent words',
 		title: 'Under-18 consent words',
 		lede: 'The plain sentence under each consent switch on the under-18 card. What the hub does, not church policy.'
-	},
-	{
-		href: '/admin/content/note',
-		cap: 'news.edit',
-		icon: 'list',
-		label: 'Leaders note',
-		title: 'A note from the leaders',
-		lede: "One short note that shows on everyone's home. It opens once for each person, then folds to one line.",
-		note: "It shows on everyone's home, open once for each person."
-	},
-	{
-		href: '/admin/content/invites',
-		cap: 'pages.edit',
-		icon: 'list',
-		label: 'Invitations',
-		title: 'Invitations',
-		lede: 'The "Try something new" cards on home: which job or team is looking for people, and what Social says.'
 	},
 	{
 		// How quick the hub is on real phones and computers (#lib/vitals.ts, #lib/server/speed.ts).
@@ -481,7 +449,9 @@ export const adminPages: AdminPage[] = [
 	{
 		href: '/admin/emails',
 		cap: 'emails.edit',
-		teams: ['av'],
+		// The two Creative emails are a view of the same page, for whoever leads Creative (2026-12-19).
+		or: ['shoots.manage'],
+		teams: ['av', 'creative'],
 		icon: 'mail',
 		label: 'Emails',
 		title: 'Emails',
@@ -746,24 +716,21 @@ const ACADEMY_LISTS = [
 	'/admin/checklists',
 	'/admin/content/links'
 ];
+/** Lists that joined Website and words (2026-12-19); each item's editor keeps its address. */
+const WORDS_LISTS = ['/admin/pages', '/admin/content/jobs', '/admin/content/social'];
 /** The moved lists whose editors light a destination of their own, not the index. */
-const OWN_PLACE = [ROSTER, ...ACADEMY_LISTS];
+const OWN_PLACE = [ROSTER, ...ACADEMY_LISTS, ...WORDS_LISTS];
 
 const CONTENT_PAGES = [
 	'/admin/content/settings',
 	'/admin/content/terms',
-	'/admin/content/verses',
 	'/admin/content/field-cards',
 	'/admin/content/staff',
 	'/admin/content/shoot-templates',
 	'/admin/content/shoot-reminders',
-	'/admin/content/social',
 	'/admin/content/brand',
 	'/admin/content/order',
-	'/admin/content/jobs',
-	'/admin/content/note',
 	'/admin/content/minor-words',
-	'/admin/content/invites',
 	// The pack a newcomer reads before their first Sunday: words, so an editor here (2026-12-11).
 	'/admin/first-sunday'
 ];
@@ -790,9 +757,7 @@ const GROUPS: GroupDef[] = [
 					{ href: '/admin/recap', label: 'Recap' },
 					{ href: '/admin/live', label: 'Live runs' }
 				]
-			},
-			// Creative's own emails live in the team's own Lead group, not Hub settings.
-			{ href: '/admin/creative/emails', label: 'Emails' }
+			}
 		],
 		// The index of every leader page: a sub-page of Today, linked from the sidebar foot and More.
 		// The editors of lists that moved onto the team's own pages are sub-pages too, each with its way
@@ -831,19 +796,16 @@ const GROUPS: GroupDef[] = [
 	},
 	{
 		key: 'content',
-		label: 'Content',
-		blurb: 'Pages, news, pictures and guides',
+		label: 'Website and words',
+		blurb: 'Pages, words, pictures and emails',
 		icon: 'slides',
 		section: 'manage',
-		tabs: [
-			{ href: '/admin/content' },
-			{ href: '/admin/pages' },
-			{ href: '/admin/media' },
-			{ href: '/admin/emails', label: 'Email words' }
-		],
-		// The edit pages All content lists: each is a sub-page with a way back to that list.
-		also: CONTENT_PAGES,
-		parents: Object.fromEntries(CONTENT_PAGES.map((h) => [h, '/admin/content']))
+		tabs: [{ href: '/admin/content' }, { href: '/admin/media' }, { href: '/admin/emails' }],
+		// The edit pages Website and words lists: each is a sub-page with a way back to that list.
+		also: [...CONTENT_PAGES, ...WORDS_LISTS],
+		parents: Object.fromEntries(
+			[...CONTENT_PAGES, ...WORDS_LISTS].map((h) => [h, '/admin/content'])
+		)
 	},
 	{
 		key: 'insights',

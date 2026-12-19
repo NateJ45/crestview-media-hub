@@ -44,7 +44,6 @@ describe('leader destinations and view tabs', () => {
 		expect(caps).toEqual({
 			'/admin': 'rota.read',
 			'/admin/creative/health': 'health.read',
-			'/admin/creative/emails': 'shoots.manage',
 			'/admin/all': 'admin.enter',
 			'/admin/staff': 'staff.overview',
 			'/admin/stream': 'stream.read',
@@ -84,7 +83,6 @@ describe('leader destinations and view tabs', () => {
 			'/admin/content/order': 'order.edit',
 			'/admin/content/links': 'training.edit',
 			'/admin/content/terms': 'glossary.edit',
-			'/admin/content/verses': 'verses.edit',
 			'/admin/content/field-cards': 'fieldcards.edit',
 			'/admin/content/staff': 'staff.edit',
 			'/admin/content/shoot-templates': 'shoots.manage',
@@ -92,9 +90,7 @@ describe('leader destinations and view tabs', () => {
 			'/admin/content/social': 'social.manage',
 			'/admin/content/brand': 'brand.edit',
 			'/admin/content/jobs': 'pages.edit',
-			'/admin/content/note': 'news.edit',
 			'/admin/content/minor-words': 'minors.manage',
-			'/admin/content/invites': 'pages.edit',
 			'/admin/prep/loop': 'loop.manage',
 			'/admin/chat': 'chat.oversee'
 		});
@@ -104,7 +100,8 @@ describe('leader destinations and view tabs', () => {
 			'/admin/enquiries': ['band.enquiries', 'newcomers.manage'],
 			'/admin/people/roles': ['teams.lead', 'teams.manage'],
 			'/admin/people/safeguarding': ['minors.read', 'guardians.manage'],
-			'/admin/wiki': ['training.edit', 'checklists.edit', 'library.manage', 'courses.review']
+			'/admin/wiki': ['training.edit', 'checklists.edit', 'library.manage', 'courses.review'],
+			'/admin/emails': ['shoots.manage']
 		});
 	});
 
@@ -113,18 +110,18 @@ describe('leader destinations and view tabs', () => {
 			'Today',
 			'People',
 			'Academy',
-			'Content',
+			'Website and words',
 			'Insights',
 			'Setup'
 		]);
 		const tabs = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.tabs.map((t) => t.label);
 		// Services, shoots, events, requests, news and the files are on the teams' own pages (2026-12-19).
-		expect(tabs('today')).toEqual(['Overview', 'Church overview', 'Recap', 'Emails']);
+		expect(tabs('today')).toEqual(['Overview', 'Church overview', 'Recap']);
 		// Every list of people is on the People place (2026-12-19).
 		expect(tabs('people')).toEqual(['Sign-ups', 'Roles and teams', 'Safeguarding']);
 		expect(tabs('academy')).toEqual(['Academy editing']);
-		expect(tabs('content')).toEqual(['All content', 'Public pages', 'Pictures', 'Email words']);
+		expect(tabs('content')).toEqual(['Website and words', 'Pictures', 'Emails']);
 		expect(tabs('insights')).toEqual(['Rota health', 'Rota health', 'Report', 'Hub use', 'Logs']);
 		expect(tabs('setup')).toEqual(['Rota setup', 'Switches', 'Licensing']);
 		const more = (key: string) =>
@@ -171,13 +168,13 @@ describe('leader destinations and view tabs', () => {
 		});
 		expect(shape(['volunteer', 'editor'])).toEqual({
 			Academy: ['/admin/wiki'],
-			Content: ['/admin/content', '/admin/pages', '/admin/media']
+			'Website and words': ['/admin/content', '/admin/media']
 		});
 		// A worship leader: the band's sign-ups and Your team, each a part of a shared page.
 		expect(shape(['guest', 'worshipLead'])).toEqual({
 			People: ['/admin/enquiries', '/admin/people/roles'],
 			Academy: ['/admin/wiki'],
-			Content: ['/admin/content'],
+			'Website and words': ['/admin/content'],
 			// Chat oversight: a Worship leader is a chat leader (2026-12-05).
 			Insights: ['/admin/chat'],
 			// Rota setup: the services and places every team's leaders keep.
@@ -310,8 +307,14 @@ describe('what a leader page shows over its content (audit H6)', () => {
 	it('gives a sub-page a way back instead of a strip', () => {
 		const v = adminViews(coord, '/admin/content/terms');
 		expect(v.current).toBe('');
-		expect(v.back).toEqual({ href: '/admin/content', label: 'All content' });
+		expect(v.back).toEqual({ href: '/admin/content', label: 'Website and words' });
 		expect(adminViews(coord, '/admin/first-sunday').back?.href).toBe('/admin/content');
+		for (const [p, show] of [
+			['/admin/pages/home', 'pages'],
+			['/admin/content/jobs/sound', 'jobs'],
+			['/admin/content/social/hooks', 'social']
+		])
+			expect(adminViews(coord, p).back?.href, p).toBe(`/admin/content?show=${show}`);
 		// The editors of the lists that joined Academy editing, Gear and Help go back to their list.
 		const back = (p: string) => adminViews(coord, p).back?.href;
 		expect(back('/admin/courses/sound')).toBe('/admin/wiki?kind=courses');

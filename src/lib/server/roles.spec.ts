@@ -543,49 +543,10 @@ describe('the leaders area sub-navigation', () => {
 			'/admin/content',
 			'/admin/content/links',
 			'/admin/content/terms',
-			'/admin/content/verses',
 			'/admin/content/settings',
 			'/admin/content/order',
-			'/admin/content/jobs',
-			'/admin/content/note',
-			'/admin/content/invites'
+			'/admin/content/jobs'
 		]);
-	});
-	it('puts the leaders note behind news.edit and the invitations behind pages.edit, on the page and in the nav', () => {
-		const locals = (roles: AnyRole[]): App.Locals => ({
-			user: { id: 'u1', email: 'sam@example.com', name: 'Sam' },
-			rota: 'Sam',
-			role: 'volunteer',
-			roles,
-			shared: false,
-			onRota: true
-		});
-		const url = new URL('https://hub.example/admin/content');
-		const need = {
-			'/admin/content/note': 'news.edit',
-			'/admin/content/invites': 'pages.edit'
-		} as const;
-		for (const [href, cap] of Object.entries(need)) {
-			const entry = adminPagesFor(['admin', 'coordinator', 'editor', 'volunteer']).find(
-				(p) => p.href === href
-			);
-			expect(entry?.cap, href).toBe(cap);
-			for (const roles of [
-				['volunteer'],
-				['volunteer', 'worship'],
-				['volunteer', 'viewer']
-			] as AnyRole[][]) {
-				expect(hrefs(roles), `${href} for ${roles}`).not.toContain(href);
-				expect(() => requireCan(locals(roles), cap, url), `${href} for ${roles}`).toThrow();
-			}
-			for (const roles of [
-				['volunteer', 'editor'],
-				['volunteer', 'coordinator']
-			] as AnyRole[][]) {
-				expect(hrefs(roles), `${href} for ${roles}`).toContain(href);
-				expect(requireCan(locals(roles), cap, url).myRoles).toEqual(roles);
-			}
-		}
 	});
 	it('shows church staff only the church overview and the report (the files and clips are on the overview)', () => {
 		const staff = ['/admin/all', '/admin/staff', '/admin/report'];

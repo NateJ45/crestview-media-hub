@@ -4,6 +4,9 @@
 	// action and buttons. Pictures are due three days after the shoot until someone sets the day
 	// themselves, and "Start from a template" fills the fields once (nothing is linked afterwards).
 	import { untrack } from 'svelte';
+	import { page } from '$app/state';
+	import EditThis from '#lib/components/content/EditThis.svelte';
+	import { editLinkFor } from '#lib/content-registry.js';
 	import { Chip, ChipRow, Field } from '#lib/components/ui/index.js';
 	import type { ShootTemplate } from '#lib/shoot-templates.js';
 	import { KIND_WORDS, MAX_NEEDS, addDays, type ShootKind } from '#lib/shoots.js';
@@ -25,6 +28,9 @@
 		/** In a side panel: the day takes a line of its own. */
 		tight?: boolean;
 	} = $props();
+
+	// Leaders who may change the templates get a quiet link to their editor.
+	const editTemplates = $derived(editLinkFor('shoot-templates', page.data.myRoles ?? []));
 
 	let uploadTouched = untrack(() => !isNew);
 	let template = $state('');
@@ -65,6 +71,9 @@
 		bind:value={template}
 		hint="Fills the title, photo or video, the shot list and the tricky bits. You can change all of it."
 	/>
+	{#if editTemplates}
+		<div class="edit-row"><EditThis href={editTemplates} label="Edit the templates" /></div>
+	{/if}
 {/if}
 <Field
 	label="What is it?"
@@ -147,6 +156,10 @@
 />
 
 <style>
+	.edit-row {
+		display: flex;
+		justify-content: flex-end;
+	}
 	/* The day and its two times share a row; on a phone the day takes the first line. */
 	.times {
 		display: grid;

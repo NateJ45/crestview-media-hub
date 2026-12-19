@@ -16,7 +16,7 @@ const FIXED: Record<string, string[]> = {
 	'/my/schedule/[date]': ['/my/schedule/month', '/my/schedule/next'],
 	'/admin/people/[name]': ['/admin/people/roles', '/admin/people/safeguarding'],
 	'/admin/wiki/[id]': ['/admin/wiki/library'],
-	'/admin/emails/[kind]': ['/admin/emails/history']
+	'/admin/emails/[kind]': ['/admin/emails/history'] // forwards now; still not a kind
 };
 
 export function matchRoute(pattern: string, path: string): boolean {

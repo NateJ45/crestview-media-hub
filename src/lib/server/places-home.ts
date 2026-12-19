@@ -18,7 +18,7 @@ const WORK: Record<string, string> = {
 	'/admin/staff': 'Church overview',
 	'/worship-team': 'Worship',
 	'/my/social': 'Social',
-	'/admin/content': 'All content'
+	'/admin/content': 'Website and words'
 };
 
 export async function placesHome(db: D1Database, locals: App.Locals, now = new Date()) {

@@ -118,7 +118,7 @@ point here by name.
 
 ## Accounts (built 2026-11-21)
 
-- An editor off the rota lands on All content (`guestLanding`, flow audit 8), which tells an editor-only person in one line what they look after.
+- An editor off the rota lands on Website and words (`guestLanding`, flow audit 8), which tells an editor-only person in one line what they look after.
 - Better Auth on D1 (`src/lib/server/auth.ts`, built per origin in `auth-instance.ts`). docs/REFERENCE.md "Accounts" has the flow.
 - Sign-in copy says "on a Crestview team or church staff" (2026-12-11), never only "team". The session hook settles a waiting worship "Bring them in" (`settleBringIn`); it never blocks or fails a sign-in.
 - Eligibility, roles and guards are pure functions in `src/lib/server/access.ts`; `(team)` calls `requireRole(locals, 'volunteer', url)`. Pages read `locals.rota` / layout data `rota`, `role`, `myRoles`.

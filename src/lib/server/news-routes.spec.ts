@@ -25,7 +25,6 @@ const mine = await import('../../routes/(team)/my/news/+page.server.js');
 const worshipMine = await import('../../routes/worship-team/news/+page.server.js');
 const post = await import('../../routes/(team)/my/news/[slug]/+page.server.js');
 const words = await import('../../routes/(admin)/admin/emails/[kind]/+page.server.js');
-const history = await import('../../routes/(admin)/admin/emails/history/+page.server.js');
 
 const locals = (roles: AnyRole[], rota = 'Pat'): App.Locals => ({
 	user: { id: 'u1', email: 'pat@example.com', name: rota },
@@ -232,7 +231,8 @@ describe('/my/news/<slug>', () => {
 	});
 });
 
-describe('/admin/emails words and history', () => {
+// The send history view is in emails-route.spec.ts.
+describe('/admin/emails words', () => {
 	it('is closed to editors, who may not see rota data', async () => {
 		const ed = locals(['volunteer', 'editor']);
 		await expectStatus(call(words.load, { locals: ed, params: { kind: 'wednesday' } }), 403);
@@ -240,7 +240,6 @@ describe('/admin/emails words and history', () => {
 			call(words.actions.save, { locals: ed, params: { kind: 'wednesday' }, request: form({}) }),
 			403
 		);
-		await expectStatus(call(history.load, { locals: ed }), 403);
 	});
 
 	it('previews unsaved words, saves a draft, then publishes', async () => {
@@ -306,10 +305,5 @@ describe('/admin/emails words and history', () => {
 				}),
 				403
 			);
-	});
-
-	it('shows an empty send history until the emails are switched on', async () => {
-		const h = await call(history.load, { locals: locals(['coordinator']) });
-		expect(h).toEqual({ rows: [], sent: 0 });
 	});
 });

@@ -5,11 +5,16 @@
 	// by /staff-photo, signed-in team only). No chips or profiles: they are not on the team. The
 	// directory hides it when the list is empty or nothing matches; the editor's preview draws
 	// the same component, and an empty list there says so.
+	import { page } from '$app/state';
+	import EditThis from '#lib/components/content/EditThis.svelte';
+	import { editLinkFor } from '#lib/content-registry.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Avatar, SectionHeader } from '#lib/components/ui/index.js';
 	import { staffPhotoSrc, type StaffMember } from '#lib/church-staff.js';
 
 	let { staff, preview = false }: { staff: StaffMember[]; preview?: boolean } = $props();
+	// A quiet link to the list's editor, for people who may edit it (never in the editor's own preview).
+	const editHref = $derived(preview ? null : editLinkFor('staff', page.data.myRoles));
 </script>
 
 <section class="staff" aria-labelledby={preview ? undefined : 'church-staff'}>
@@ -17,7 +22,11 @@
 		title="Church staff"
 		id={preview ? undefined : 'church-staff'}
 		count={staff.length}
-	/>
+	>
+		{#snippet action()}
+			{#if editHref}<EditThis href={editHref} label="Edit the staff list" />{/if}
+		{/snippet}
+	</SectionHeader>
 	{#if !staff.length}
 		<p class="none">Nobody listed yet, so the directory shows no staff section.</p>
 	{:else}

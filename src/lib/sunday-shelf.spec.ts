@@ -40,10 +40,10 @@ describe('the Sunday shelf', () => {
 			expect(v.tabs).toEqual([]);
 			expect(v.back).toEqual({ href: '/admin', label: 'Overview' });
 		}
-		// Today still opens on the overview and keeps its other tabs.
+		// Today still opens on the overview and no other tab.
 		const today = adminGroupsFor(leader).find((g) => g.key === 'today')!;
 		expect(today.href).toBe('/admin');
-		expect(today.tabs.map((t) => t.href)).toEqual(['/admin', '/admin/creative/emails']);
+		expect(today.tabs.map((t) => t.href)).toEqual(['/admin']);
 	});
 
 	it('stops the rail asking about a run that cannot start, and still follows one that is on', () => {

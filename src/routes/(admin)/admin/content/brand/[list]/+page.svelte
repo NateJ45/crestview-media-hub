@@ -10,6 +10,7 @@
 	import { FormLayout, Hidden } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
+	import BrandFilesView from '#lib/components/brand/BrandFilesView.svelte';
 	import HistoryTable from '#lib/components/content/HistoryTable.svelte';
 	import ListEditor from '#lib/components/content/ListEditor.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
@@ -192,6 +193,11 @@
 		</form>
 		<form id="archive-form" method="POST" action="?/archive" use:enhance={submit} hidden></form>
 		<form id="unarchive-form" method="POST" action="?/unarchive" use:enhance={submit} hidden></form>
+
+		<!-- Lists with a File field: the shelf of uploaded files. It reloads only itself, never the list above. -->
+		{#if data.shelf}
+			<BrandFilesView files={data.shelf.files} archived={data.shelf.archived} />
+		{/if}
 
 		<HistoryTable revisions={data.revisions} words={actionWords} {submit} busy={submitting} />
 	</EditorFrame>

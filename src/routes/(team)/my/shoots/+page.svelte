@@ -61,6 +61,8 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { viewParam } from '#lib/view-param.js';
+	import { withFrom } from '#lib/back-link.js';
+	import { editLinkFor } from '#lib/content-registry.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -211,6 +213,11 @@
 	const problem = $derived(
 		form && 'message' in form && form.id === selectedId ? form.message : null
 	);
+	// Leaders who may change the reminder words get the link in the page's Actions menu.
+	const reminderEdit = $derived.by(() => {
+		const href = editLinkFor('shoot-reminders', page.data.myRoles ?? []);
+		return href ? withFrom(href, page.url.pathname + page.url.search) : null;
+	});
 </script>
 
 <svelte:head><title>Shoots · Crestview Media &amp; Worship</title></svelte:head>
@@ -221,6 +228,9 @@
 		{status}
 		primary={data.leader
 			? { label: 'Post a shoot', icon: 'plus', onclick: () => sheet?.openNew() }
+			: undefined}
+		menu={reminderEdit
+			? [{ label: 'Edit the reminders', icon: 'edit', href: reminderEdit }]
 			: undefined}
 	/>
 

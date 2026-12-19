@@ -2,7 +2,7 @@
 // restore, archive, the public page merge (loadPage) and the two screens, including a 403
 // for a role without pages.edit and a conflict. Placeholder words only (Sam, Pat).
 import { beforeEach, describe, expect, it } from 'vitest';
-import { isHttpError } from '@sveltejs/kit';
+import { isHttpError, isRedirect } from '@sveltejs/kit';
 import type { AnyRole } from '#lib/capabilities.js';
 import type { ControlRoomBlock } from '#lib/blocks/types.js';
 import { defaultPage } from '#lib/content/pages/index.js';
@@ -26,6 +26,7 @@ const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 	env
 };
 const listScreen = await import('../../routes/(admin)/admin/content/jobs/+page.server.js');
+const wordsScreen = await import('../../routes/(admin)/admin/content/+page.server.js');
 const editScreen = await import('../../routes/(admin)/admin/content/jobs/[key]/+page.server.js');
 
 const mine = {
@@ -66,7 +67,7 @@ async function status(p: Promise<unknown>) {
 		await p;
 		return 200;
 	} catch (e) {
-		return isHttpError(e) ? e.status : 500;
+		return isHttpError(e) || isRedirect(e) ? e.status : 500;
 	}
 }
 
@@ -190,7 +191,7 @@ describe('loadPage', () => {
 describe('/admin/content/jobs', () => {
 	it('is closed to a role without pages.edit, in the load and every action', async () => {
 		const vol = locals(['volunteer']);
-		expect(await status(call(listScreen.load, { locals: vol }))).toBe(403);
+		expect(await status((async () => call(listScreen.load, { locals: vol }))())).toBe(403);
 		expect(await status(call(editScreen.load, { locals: vol, params: { key: 'sound' } }))).toBe(
 			403
 		);
@@ -208,8 +209,12 @@ describe('/admin/content/jobs', () => {
 	});
 
 	it('lists the six jobs and opens an editor for each, 404 for an unknown job', async () => {
-		const l = await call(listScreen.load, { locals: coord });
-		expect(l.jobs.map((j: { key: string }) => j.key)).toEqual([...JOB_KEYS_ALL]);
+		const l = await call(wordsScreen.load, { locals: coord });
+		expect(
+			l.wordRows.filter((r: { kind: string }) => r.kind === 'jobs').map((r: { id: string }) => r.id)
+		).toEqual(JOB_KEYS_ALL.map((k) => `job-${k}`));
+		// The old list address forwards, keeping its query, as a 308.
+		expect(await status((async () => call(listScreen.load, { locals: coord }))())).toBe(308);
 		const e = await call(editScreen.load, { locals: coord, params: { key: 'cam' } });
 		expect(e).toMatchObject({ key: 'cam', name: 'Camera', doc: null });
 		expect(e.wording).toEqual(defaultJobWording('cam'));

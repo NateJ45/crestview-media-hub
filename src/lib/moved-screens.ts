@@ -244,5 +244,28 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 		cap: 'gear.manage',
 		keywords: 'booth map wiring plan signal',
 		index: 'today'
+	},
+	// Website and words, and Emails (step 11, part 4).
+	{
+		href: '/admin/emails?view=history',
+		label: 'Send history',
+		lede: 'Which emails the hub sent, when and to how many. Never who.',
+		cap: 'emails.edit',
+		keywords: 'emails sent log history'
+	},
+	{
+		href: '/admin/emails?view=creative',
+		label: 'Creative emails',
+		lede: 'The Creative week email for one person and the alerts true now, to read before they send.',
+		cap: 'shoots.manage',
+		team: 'creative',
+		keywords: 'creative week email preview alerts'
+	},
+	{
+		href: '/admin/content/brand/logos#files',
+		label: 'Brand files',
+		lede: 'The logo and template files the brand kit offers.',
+		cap: 'brand.edit',
+		keywords: 'brand files logos download upload'
 	}
 ];

@@ -2,7 +2,7 @@
 // valid, the code default for every other case, and the one-time "Copy today's words in".
 // Placeholder content only.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { isHttpError } from '@sveltejs/kit';
+import { isHttpError, isRedirect } from '@sveltejs/kit';
 import type { AnyRole } from '#lib/capabilities.js';
 import { defaultPage, PAGE_SLUGS } from '#lib/content/pages/index.js';
 import { memoryD1 } from './d1-sqlite.testutil';
@@ -348,7 +348,7 @@ describe('untouched Import copies', () => {
 	});
 });
 
-describe('/admin/pages', () => {
+describe('/admin/pages (moved onto Website and words)', () => {
 	const locals = (roles: AnyRole[]): App.Locals => ({
 		user: { id: 'u1', email: 'pat@example.com', name: 'Pat' },
 		rota: 'Pat',
@@ -357,9 +357,21 @@ describe('/admin/pages', () => {
 		shared: false,
 		onRota: true
 	});
-	const url = new URL('https://hub.example/admin/pages');
+	const url = new URL('https://hub.example/admin/pages?x=1');
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	const call = (fn: any, l: App.Locals) => fn({ url, locals: l, depends: () => {} });
+	const forward = async (l: App.Locals) => {
+		try {
+			await call(route.load, l);
+			return null;
+		} catch (e) {
+			return isRedirect(e)
+				? { status: e.status, to: e.location }
+				: isHttpError(e)
+					? e.status
+					: null;
+		}
+	};
 
 	it('is closed to a volunteer, load and action alike', async () => {
 		for (const fn of [route.load, route.actions.seed]) {
@@ -372,12 +384,15 @@ describe('/admin/pages', () => {
 		}
 	});
 
-	it('lets an editor copy in every page but home, which needs an admin', async () => {
+	it('forwards an editor with the query kept, as a 308', async () => {
+		expect(await forward(locals(['volunteer', 'editor']))).toEqual({
+			status: 308,
+			to: '/admin/content?show=pages&x=1'
+		});
+	});
+
+	it('still lets an editor copy in every page but home, which needs an admin (the old action)', async () => {
 		const ed = locals(['volunteer', 'editor']);
-		const before = await call(route.load, ed);
-		expect(before.pages).toHaveLength(7);
-		expect(before.canSeed).toBe(true);
-		expect(before.homeNeedsAdmin).toBe(true);
 		const r = await call(route.actions.seed, ed);
 		expect(r.message).toMatch(/Copied in 6 pages/);
 		const again = await call(route.actions.seed, ed);
@@ -385,9 +400,7 @@ describe('/admin/pages', () => {
 
 		const admin = locals(['admin']);
 		expect((await call(route.actions.seed, admin)).message).toMatch(/Copied in 1 page,/);
-		const after = await call(route.load, admin);
-		expect(after.canSeed).toBe(false);
-		expect(after.pages.every((p: { status: string }) => p.status === 'published')).toBe(true);
+		expect((await listPages(db)).every((p) => p.status === 'published')).toBe(true);
 	});
 });
 
