@@ -90,6 +90,22 @@ describe('the team directory', () => {
 		expect(all.find((p) => p.rota === 'Sam')!.teams).toContain('av');
 	});
 
+	it('keeps people who share a name apart, on the Roster or off it', async () => {
+		for (const subject of ['one@example.org', 'two@example.org'])
+			await addTeamMember(
+				db,
+				{ subject, kind: 'email', team: 'worship', level: 'member', name: 'sam' },
+				'Pat'
+			);
+		const all = await directory();
+		const keys = all.map((p) => p.rota.toLowerCase());
+		expect(new Set(keys).size).toBe(keys.length);
+		const off = all.filter((p) => p.offRoster);
+		expect(off.map((p) => p.rota)).toEqual(['sam (2)', 'sam (3)']);
+		expect(off.map((p) => p.name)).toEqual(['sam', 'sam']);
+		expect(all.find((p) => p.rota === 'Sam')!.offRoster).toBeUndefined();
+	});
+
 	it('groups a Photo or Video slot holder with no AV jobs as Creative, not AV', async () => {
 		const snap = structuredClone(fixture) as Snapshot;
 		const casey = snap.training.find((t) => t.name === 'Casey Example')!;
