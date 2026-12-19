@@ -370,6 +370,24 @@ describe('9:00, 11:00 or both', () => {
 		expect(await titles(db, t)).toEqual(['Welcome', 'Amber Hills']);
 	});
 
+	it('never adds a second copy when only the other half of it saved', async () => {
+		const db = await ready();
+		const { t, trad, items, version } = await both(db);
+		const on = { kind: 'twin' as const, ...t, itemId: items[0].id, other: other(t), on: true };
+		const put = await run(db, LEAD, { ...on, version });
+		if (!put.ok) throw new Error(put.message);
+		// As if this order's own save had failed: its item has no link, the copy is there.
+		const bare = put.items!.map(({ twin: _, ...i }) => i);
+		const back = await run(db, LEAD, { kind: 'save', ...t, items: bare, version: put.version! });
+		if (!back.ok) throw new Error(back.message);
+		const again = await run(db, LEAD, { ...on, version: back.version! });
+		expect(again).toMatchObject({ ok: true, others: true });
+		expect(await titles(db, trad)).toEqual(['Welcome']);
+		const here = (await getServiceOrder(db, t.serviceId, t.service))!.items[0];
+		const there = (await getServiceOrder(db, trad.serviceId, 'Traditional'))!.items[0];
+		expect(here.twin).toBe(there.twin);
+	});
+
 	it('refuses a stale copy, an order not started, and someone without the job', async () => {
 		const db = await ready();
 		const { t, trad, items, version } = await both(db);

@@ -261,8 +261,9 @@ export async function startServiceOrder(
 					input.by
 				);
 			await writeAndRecord(db, write, { ...rec, version: 1 });
-		} catch {
-			// Two people pressed "Plan this order" together: the second finds it already there.
+		} catch (e) {
+			// Two people started it together: the second finds it already there. Anything else is an error.
+			if (!(await getServiceOrder(db, input.serviceId, input.service))) throw e;
 			return { ok: false, problem: 'exists' };
 		}
 	}

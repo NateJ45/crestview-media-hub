@@ -14,13 +14,16 @@
 		date,
 		serviceId,
 		service,
-		canRestore
+		canRestore,
+		settle
 	}: {
 		date: string;
 		serviceId: string;
 		service: string;
 		/** Never on a day that has passed. */
 		canRestore: boolean;
+		/** Saves what is waiting in the list first; its version then, or null when it could not save. */
+		settle: () => Promise<number | null>;
 	} = $props();
 
 	let history = $state.raw<OrderHistory | null>(null);
@@ -41,9 +44,18 @@
 
 	async function putBack(id: number) {
 		busy = id;
+		const at = await settle();
+		if (at === null) {
+			busy = 0;
+			toast.show({
+				message: 'Your last change has not saved. Sort that out first.',
+				tone: 'error'
+			});
+			return;
+		}
 		const r = await postLead(
 			'orderRestore',
-			{ ...ids, historyId: String(id), version: String(history?.version ?? 0) },
+			{ ...ids, historyId: String(id), version: String(Math.max(at, history?.version ?? 0)) },
 			`/my/schedule/${date}`
 		);
 		busy = 0;

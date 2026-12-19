@@ -11,9 +11,8 @@ import { error, fail } from '@sveltejs/kit';
 import type { Actions } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { can, type AnyRole } from '#lib/capabilities.js';
-import { newOrderItemId } from '#lib/order-doc.js';
 import { changesBetween, versionSig, type OrderHistory } from '#lib/order-history.js';
-import { copyTwin, followTwins, twinIn } from '#lib/order-twins.js';
+import { copyTwin, followTwins, twinIdFor, twinIn } from '#lib/order-twins.js';
 import { setlistIdsOf, songKeyOf, staleWords, type ServiceItem } from '#lib/service-order.js';
 import { editorKey, lengthWords, liveItems, type StartSource } from '#lib/service-order-edit.js';
 import { requireCan } from '../guards.js';
@@ -266,9 +265,11 @@ export async function applyOrderAction(
 				);
 			if (!there || there.archivedAt)
 				return { ok: false, status: 400, message: `Start the ${o.title} order first.` };
-			const at = twinIn(there.items, item.twin);
+			// Made from the item itself, so trying again after half of it saved finds the same copy.
+			const twin = item.twin ?? twinIdFor(t, item.id);
+			const at = twinIn(there.items, twin);
 			const same = { ok: true as const, message: '', version: row.version, others: true };
-			if (i.on === !!at) return same;
+			if (i.on === !!at && (item.twin || !at)) return same;
 			const to = { serviceId: o.serviceId, service: o.service, expectedVersion: there.version, by };
 			if (!i.on) {
 				const items = there.items.map((x) => (x.id === at!.id ? { ...x, archived: true } : x));
@@ -278,24 +279,25 @@ export async function applyOrderAction(
 					: outcome(r, '', opts.now);
 			}
 			// The copy goes in first: if this order's own save then fails, the other simply has the item.
-			const twin = item.twin ?? newOrderItemId();
-			const keys = await setlistKeys(db, setlistIdsOf([item]));
-			const items = copyTwin(
-				row.items,
-				{ ...item, twin },
-				there.items,
-				item.kind === 'song' ? songKeyOf(item, keys) : ''
-			);
-			const put = await saveServiceOrder(db, { ...to, items }, opts.now);
-			if (!put.ok)
-				return {
-					ok: false,
-					status: 409,
-					message:
-						put.problem === 'invalid'
-							? put.message
-							: 'The other order changed a moment ago. Try again.'
-				};
+			if (!at) {
+				const keys = await setlistKeys(db, setlistIdsOf([item]));
+				const items = copyTwin(
+					row.items,
+					{ ...item, twin },
+					there.items,
+					item.kind === 'song' ? songKeyOf(item, keys) : ''
+				);
+				const put = await saveServiceOrder(db, { ...to, items }, opts.now);
+				if (!put.ok)
+					return {
+						ok: false,
+						status: 409,
+						message:
+							put.problem === 'invalid'
+								? put.message
+								: 'The other order changed a moment ago. Try again.'
+					};
+			}
 			const message = `In the ${o.title} order too.`;
 			if (item.twin) return { ...same, message };
 			const mine = await saveServiceOrder(

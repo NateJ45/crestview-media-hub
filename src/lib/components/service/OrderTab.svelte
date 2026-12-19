@@ -244,6 +244,7 @@
 			serviceId={view.serviceId}
 			service={view.service}
 			canRestore={date >= today}
+			settle={async () => (!editor ? 0 : (await editor.flush()) ? editor.savedVersion() : null)}
 		/>
 	{/key}
 {/snippet}

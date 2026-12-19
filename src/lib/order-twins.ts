@@ -5,6 +5,17 @@ import { newOrderItemId } from './order-doc.js';
 import { liveItems } from './service-order-edit.js';
 import { NOTE_TEAMS, type ServiceItem } from './service-order.js';
 
+/**
+ * The `twin` id an item takes when it is first put in another service: always the same for the same
+ * item, and different for the plain ids ("0") that every usual order shares.
+ */
+export function twinIdFor(t: { serviceId: string; service: string }, itemId: string): string {
+	let h = 0x811c9dc5;
+	for (const c of `${t.serviceId}|${t.service}|${itemId}`)
+		h = Math.imul(h ^ c.codePointAt(0)!, 0x01000193) >>> 0;
+	return `t${h.toString(36)}`;
+}
+
 /** The item in another service's order, or null. */
 export const twinIn = (items: readonly ServiceItem[], twin: string | undefined) =>
 	twin ? (items.find((i) => i.twin === twin && !i.archived) ?? null) : null;

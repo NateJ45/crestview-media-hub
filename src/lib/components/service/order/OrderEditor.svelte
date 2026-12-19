@@ -83,6 +83,8 @@
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let inFlight: Promise<void> | null = null;
 	let again = false;
+	/** Something was typed after the save in flight was sent: it is still to save. */
+	let edited = false;
 	// A save or an Undo can finish after the person has moved on, so what it saves to never changes.
 	// svelte-ignore state_referenced_locally
 	const target = { date, serviceId: service.serviceId, service: service.service };
@@ -136,6 +138,7 @@
 
 	function change(next: ServiceItem[]) {
 		items = next;
+		edited = true;
 		recheck();
 		if (saving === 'stale') return; // Kept here until the person chooses.
 		saving = 'waiting';
@@ -158,6 +161,7 @@
 			return;
 		}
 		saving = 'saving';
+		edited = false;
 		inFlight = (async () => {
 			try {
 				const r = await post('orderSave', {
@@ -167,9 +171,9 @@
 				if (r.type === 'success') {
 					version = Number(r.data?.version ?? version + 1);
 					if (sharedAt) changed = true;
-					saving = again ? 'waiting' : 'saved';
+					saving = again || edited ? 'waiting' : 'saved';
 					// The same item in another service took the change: the page reads its order again.
-					if (r.data?.others && !again) void invalidateAll();
+					if (r.data?.others && saving === 'saved') void invalidateAll();
 				} else if (r.type === 'failure' && r.data?.stale) {
 					const s = r.data.stale as {
 						version: number;
@@ -210,10 +214,17 @@
 
 	/** Finish any save waiting before a step that needs the newest version. */
 	export async function flush(): Promise<boolean> {
-		if (saving === 'waiting' || saving === 'saving') await save();
-		if (inFlight) await inFlight;
+		while (saving === 'waiting' || saving === 'saving') {
+			// Joining the one on its way, never asking for another: that would never end.
+			if (inFlight) await inFlight;
+			else await save();
+			await tick();
+		}
 		return saving === 'saved' || saving === 'idle';
 	}
+
+	/** The version this copy was last saved or loaded at. */
+	export const savedVersion = () => version;
 
 	function loadTheirs() {
 		if (!stale) return;
