@@ -375,7 +375,7 @@
 	const back = $derived(
 		!isNew && page.url.searchParams.get('from') === 'guide'
 			? { href: `/wiki/${data.page!.slug}`, words: 'Back to the guide' }
-			: { href: '/admin/wiki', words: 'All guides' }
+			: { href: '/admin/wiki?kind=guides', words: 'All guides' }
 	);
 	const pageTitle = $derived(title.trim() || (isNew ? 'New guide' : data.page!.title));
 	// Typing again clears the "Published" line.
@@ -492,11 +492,11 @@
 						<a role="menuitem" href="/admin/wiki/{data.page!.id}/history">
 							<Icon name="clock" size={20} />History
 						</a>
-						<a role="menuitem" href="/admin/wiki?move={data.page!.id}">
+						<a role="menuitem" href="/admin/wiki?kind=guides&move={data.page!.id}">
 							<Icon name="route" size={20} />Move this guide
 						</a>
 						{#if !data.page!.archivedAt}
-							<a role="menuitem" href="/admin/wiki?archive={data.page!.id}">
+							<a role="menuitem" href="/admin/wiki?kind=guides&archive={data.page!.id}">
 								<Icon name="arrow-down" size={20} />Archive this guide
 							</a>
 						{/if}

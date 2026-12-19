@@ -1,6 +1,9 @@
 // The equipment list for the team (docs/REFERENCE.md "Gear, faults and panic cards"). Never includes the
 // coordinators' private notes. A Creative-only reader gets the photo and video kit only (the kit
 // bag, docs/REFERENCE.md); who has what is first names, and the Kit out strip is for Creative items only.
+// A person with gear.manage also gets `leader` (private notes, the archived list, ports, guides, the
+// picture library: #lib/server/gear-route.ts) and the add, edit and archive actions, which were
+// /admin/gear; it is left out of the data for everyone else.
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
 import { isKitJob } from '#lib/kit.js';
@@ -11,7 +14,8 @@ import { openLoans } from '#lib/server/gear-loans.js';
 import { listUpkeep } from '#lib/server/gear-upkeep.js';
 import { requireCan } from '#lib/server/guards.js';
 import { mayTakeKit, onlyKit } from '#lib/server/kit-access.js';
-import type { PageServerLoad } from './$types';
+import { gearLeaderData, gearManageActions } from '#lib/server/gear-route.js';
+import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (onlyKit(locals.roles)) requireCan(locals, 'shoots.read', url);
@@ -20,14 +24,16 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const shown = (all: Awaited<ReturnType<typeof listGear>>) =>
 		onlyKit(locals.roles) ? all.filter((i) => isKitJob(i.job)) : all;
 	const allP = listGear(env.DB);
-	const [all, faults, loans, upkeep, photos] = await Promise.all([
+	const [all, faults, loans, upkeep, photos, leader] = await Promise.all([
 		allP,
 		openFaultCounts(env.DB),
 		openLoans(env.DB, viewer),
 		// Upkeep is the booths' own (gear.read); a Creative-only reader gets no due column.
 		onlyKit(locals.roles) ? [] : listUpkeep(env.DB),
 		// The pictures chain onto the list, so they do not wait for the other reads.
-		allP.then((a) => gearPhotos(env.DB, shown(a)))
+		allP.then((a) => gearPhotos(env.DB, shown(a))),
+		// The leaders' part chains onto the list too (its ports are for the live items).
+		allP.then((a) => gearLeaderData(locals, a))
 	]);
 	const items = shown(all);
 	const kitItems = items.filter((i) => isKitJob(i.job));
@@ -51,6 +57,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		loans: Object.fromEntries(kitItems.flatMap((i) => (loans[i.id] ? [[i.id, loans[i.id]]] : []))),
 		today: todayIso(),
 		av: !onlyKit(locals.roles),
-		canManage: can(locals.roles, 'gear.manage')
+		canManage: can(locals.roles, 'gear.manage'),
+		/** Only with gear.manage; absent for everyone else. */
+		leader: leader ?? undefined,
+		/** The Faults tab and the faults link on a row: faults.manage only. */
+		canFaults: can(locals.roles, 'faults.manage')
 	};
 };
+
+export const actions: Actions = gearManageActions;

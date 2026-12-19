@@ -64,7 +64,7 @@ describe('previewFor: the personas', () => {
 		// rota opens, each in worship words (the band's people are rows of Tools since 2026-12-19).
 		expect(labels(view(p, 'worship').bar)).toEqual(['Overview', 'Services', 'Academy', 'Lead']);
 		const lead = view(p, 'worship').sections.find((s) => s.label === 'Lead')!;
-		expect(labels(lead.items)).toEqual(['Your team', 'Guides', 'Team health']);
+		expect(labels(lead.items)).toEqual(['Your team', 'Academy editing', 'Team health']);
 		expect(lead.items[0].href).toBe('/admin/enquiries');
 		// Requests, then the person's own profile and Settings (flow audit 2026-12-11).
 		expect(labels(view(p, 'worship').more)).toEqual([

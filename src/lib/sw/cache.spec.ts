@@ -133,6 +133,9 @@ describe('what is saved', () => {
 		await visit('/my/settings');
 		await visit('/admin/roster');
 		await visit('/my/team/__data.json', 'cors');
+		await visit('/my/help?view=manage');
+		await visit('/my/gear/map?view=manage');
+		await visit('/my/help/__data.json?view=manage', 'cors');
 		expect(cache.everything()).toEqual(['offline page']);
 		online = false;
 		expect(await visit('/admin/roster')).toBe('offline page');

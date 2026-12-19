@@ -45,11 +45,11 @@ describe('leaders lead from their own workspace', () => {
 
 	it('gives the Lead group only the destinations that run a team, in their own words', () => {
 		const av = leadGroups(coordinator, 'av');
-		expect(av.map((g) => g.key)).toEqual(['today', 'people', 'academy', 'booth', 'insights']);
+		expect(av.map((g) => g.key)).toEqual(['today', 'people', 'academy', 'insights']);
 		expect(av[0].label).toBe(LEAD_LABELS.today);
 		// The rota, shoots, events and requests are the team's own pages now, so no Schedule here.
-		// Lead's Training opens the Academy's Team training (DESIGN.md "Team training").
-		expect(av.find((g) => g.key === 'academy')?.href).toBe('/my/learn/team');
+		// Training is the Academy's own page (a row of Tools); this is where its content is edited.
+		expect(av.find((g) => g.key === 'academy')?.href).toBe('/admin/wiki');
 	});
 
 	it('gives a Creative lead their own desk and nothing of AV', () => {
@@ -74,7 +74,7 @@ describe('leaders lead from their own workspace', () => {
 		expect(worshipLeadGroups(admin)).toEqual([]);
 		// A worship leader with no Sundays also leads their other pages from here, in worship words.
 		const off = worshipLeadGroups(['guest', 'worshipLead', 'worship:lead'] as AnyRole[]);
-		expect(off.map((g) => g.label)).toEqual(['Your team', 'Guides', 'Team health']);
+		expect(off.map((g) => g.label)).toEqual(['Your team', 'Academy editing', 'Team health']);
 		// Nothing for a band member or someone outside Worship.
 		expect(worshipLeadGroups(['guest', 'worship', 'worship:member'] as AnyRole[])).toEqual([]);
 		expect(worshipLeadGroups(staff)).toEqual([]);

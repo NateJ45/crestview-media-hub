@@ -699,16 +699,20 @@ export function academyTabs(roles: readonly AnyRole[] | undefined) {
 }
 
 /**
- * The leaders' place in the Academy (DESIGN.md "Team training"): the AV training board (a
- * Sunday sign-off, `rota.edit`) and assigned learning (`learning.assign`). Its moves and gifts
- * post to the leaders' own actions on /admin/training and /admin/training/assigned, never a
- * second write path.
+ * The leaders' place in the Academy (DESIGN.md "Team training"): the AV training board and
+ * levels (read with `rota.read`, a Sunday sign-off `rota.edit`), who has passed which course, and
+ * assigned learning (`learning.assign`). It was /admin/training and /admin/training/assigned,
+ * which forward here.
  */
 export const TEAM_TRAINING = '/my/learn/team';
 
-/** May open Team training: signs people off on the AV board, or gives learning. */
+/** May open Team training: signs people off, gives learning, or may read the rota (the pastor reads it). */
 export function leadsTraining(roles: readonly AnyRole[] | null | undefined): boolean {
-	return can(roles ?? [], 'rota.edit') || can(roles ?? [], 'learning.assign');
+	return (
+		can(roles ?? [], 'rota.edit') ||
+		can(roles ?? [], 'learning.assign') ||
+		can(roles ?? [], 'rota.read')
+	);
 }
 
 const ACADEMY_HOME = { href: '/my/learn', label: 'Academy' };

@@ -8,7 +8,7 @@
 	let { mapId, rows }: { mapId: string; rows: ReplaceRow[] } = $props();
 
 	const planHref = (r: ReplaceRow) =>
-		`/admin/gear/plans?map=${encodeURIComponent(mapId)}&name=${encodeURIComponent(`Replace ${r.name}`.slice(0, 80))}`;
+		`/my/gear/map?view=manage&map=${encodeURIComponent(mapId)}&name=${encodeURIComponent(`Replace ${r.name}`.slice(0, 80))}#plans`;
 </script>
 
 <Card

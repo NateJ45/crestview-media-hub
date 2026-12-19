@@ -7,6 +7,9 @@
 	let { data, form }: PageProps = $props();
 </script>
 
-<AdminHeader title={data.doc.title} back={{ href: '/admin/courses', label: 'All courses' }} />
+<AdminHeader
+	title={data.doc.title}
+	back={{ href: '/admin/wiki?kind=courses', label: 'All courses' }}
+/>
 
 <CourseEditor {data} {form} />

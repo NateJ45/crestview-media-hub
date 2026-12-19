@@ -30,7 +30,7 @@
 </script>
 
 <Sheet bind:open title="New plan" side="right">
-	<form method="post" action="?/add" use:enhance class="new">
+	<form method="post" action="?view=manage&/addPlan" use:enhance class="new">
 		<Field
 			label="Which map?"
 			id="plan-map"

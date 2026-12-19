@@ -8,9 +8,19 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { expand } from '#lib/motion.js';
 	import { Button, Card, EmptyState, Field, StatusChip } from '#lib/components/ui/index.js';
-	type Data = import('../../../routes/(admin)/admin/courses/review/$types.js').PageData;
-	type Form = import('../../../routes/(admin)/admin/courses/review/$types.js').ActionData;
-	let { data, form }: { data: Data; form?: Form } = $props();
+	import type { QuestionsData } from '#lib/server/academy-editing-read.js';
+	let {
+		data,
+		form,
+		checkAction = '?/check',
+		changeAction = '?/change'
+	}: {
+		data: QuestionsData;
+		form?: { ok?: boolean; message?: string } | null;
+		/** The page's own actions (Academy editing names them apart from the old page's). */
+		checkAction?: string;
+		changeAction?: string;
+	} = $props();
 	let busy = $state('');
 	/** The question whose "Needs a change" note box is open, and what is typed in it. */
 	let noting = $state('');
@@ -53,7 +63,7 @@
 					{/if}
 					<form
 						method="POST"
-						action="?/check"
+						action={checkAction}
 						use:enhance={() => {
 							busy = `all-${c.slug}`;
 							return async ({ update }) => {
@@ -104,7 +114,7 @@
 								<div class="acts">
 									<form
 										method="POST"
-										action="?/check"
+										action={checkAction}
 										use:enhance={() => {
 											busy = q.id;
 											return async ({ update }) => {
@@ -140,7 +150,7 @@
 										transition:expand
 										class="note-form"
 										method="POST"
-										action="?/change"
+										action={changeAction}
 										use:enhance={() => {
 											busy = q.id;
 											return async ({ update, result }) => {

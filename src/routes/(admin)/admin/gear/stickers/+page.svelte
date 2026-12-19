@@ -11,6 +11,6 @@
 </svelte:head>
 
 <div class="screen-only">
-	<PageHeader title="Gear stickers" back={{ href: '/admin/gear', label: 'Gear' }} />
+	<PageHeader title="Gear stickers" back={{ href: '/my/gear', label: 'Gear' }} />
 </div>
 <StickerSheet stickers={data.stickers} />

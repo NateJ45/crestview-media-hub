@@ -221,7 +221,7 @@ describe('a Creative-only lead and the AV desk', () => {
 	);
 
 	it('every AV leader page refuses them exactly as it refuses a volunteer', async () => {
-		expect(avPages.length).toBeGreaterThan(17);
+		expect(avPages.length).toBeGreaterThan(14);
 		for (const p of avPages) {
 			expect(mayOpenPage(p, creativeLead, 'creative'), p.href).toBe(false);
 			expect(can(creativeLead, p.cap), p.href).toBe(can(volunteer, p.cap));
@@ -304,7 +304,7 @@ describe('Leaders desks', () => {
 	});
 
 	it('the desk follows a page of one team, else the stored choice, else the first team led', () => {
-		expect(currentLeadTeam('/admin/training', ['av', 'creative'], 'creative')).toBe('av');
+		expect(currentLeadTeam('/admin/checklists/sound', ['av', 'creative'], 'creative')).toBe('av');
 		expect(currentLeadTeam('/admin/creative/health', ['av', 'creative'], 'av')).toBe('creative');
 		expect(currentLeadTeam('/admin/content', ['av', 'creative'], 'creative')).toBe('creative');
 		expect(currentLeadTeam('/admin/content', ['av', 'creative'], null)).toBe('av');

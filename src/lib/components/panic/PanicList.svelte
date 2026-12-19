@@ -1,10 +1,9 @@
 <script lang="ts">
-	// The leaders' list of help cards: one toolbar (counted views, then a search over what is
+	// The leaders' list of help cards (`/my/help?view=manage`, `panic.edit`): one toolbar (counted views, then a search over what is
 	// wrong) and one card each. A draft that came with the hub says so and leads with "Check
 	// and edit"; archived cards are a view, each with "Bring back".
 	import { fade } from 'svelte/transition';
 	import { enhance } from '$app/forms';
-	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
 		Badge,
@@ -14,6 +13,7 @@
 		ChipRow,
 		EmptyState,
 		Field,
+		PageHeader,
 		StatusChip,
 		Toolbar,
 		StatusKey
@@ -68,12 +68,12 @@
 	}
 </script>
 
-<ContentHeader {status}>
-	{#snippet primary()}
-		<Button href="/my/help" variant="secondary" icon="external">See what operators see</Button>
-		<Button href="/admin/panic/new" icon="plus">New card</Button>
-	{/snippet}
-</ContentHeader>
+<PageHeader
+	title="Help cards"
+	{status}
+	back={{ href: '/my/help', label: 'What operators see' }}
+	primary={{ label: 'New card', icon: 'plus', href: '/admin/panic/new' }}
+/>
 
 {#if message}<Notice>{message}</Notice>{/if}
 
@@ -147,7 +147,7 @@
 									{
 										label: 'Bring back',
 										icon: 'history',
-										onselect: () => menuAction('?/unarchive', { slug: c.slug })
+										onselect: () => menuAction('?view=manage&/unarchive', { slug: c.slug })
 									}
 								]
 							: [
@@ -159,7 +159,7 @@
 									{
 										label: 'Archive',
 										icon: 'archive',
-										onselect: () => menuAction('?/archive', { slug: c.slug })
+										onselect: () => menuAction('?view=manage&/archive', { slug: c.slug })
 									}
 								]
 					]
@@ -178,7 +178,7 @@
 					</p>
 					<div class="acts">
 						{#if c.archived}
-							<form method="post" action="?/unarchive" use:enhance>
+							<form method="post" action="?view=manage&/unarchive" use:enhance>
 								<input type="hidden" name="slug" value={c.slug} />
 								<Button type="submit" size="sm" variant="secondary">
 									Bring back<span class="visually-hidden">: {c.title}</span>
@@ -190,7 +190,7 @@
 									: {c.title}
 								</span>
 							</Button>
-							<form method="post" action="?/archive" use:enhance>
+							<form method="post" action="?view=manage&/archive" use:enhance>
 								<input type="hidden" name="slug" value={c.slug} />
 								<Button type="submit" size="sm" variant="quiet">
 									Archive<span class="visually-hidden">: {c.title}</span>

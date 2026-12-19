@@ -48,7 +48,7 @@
 		board: { person: string; items: Item[] }[];
 		today: string;
 		ongive: () => void;
-		/** The page whose actions answer (Team training posts to /admin/training/assigned). */
+		/** The page whose actions answer (Team training posts to its own page, so the default is the page itself). */
 		base?: string;
 	} = $props();
 

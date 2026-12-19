@@ -262,7 +262,7 @@
 								hint="Tick it once someone has confirmed the question and its answer. Until then it still counts, and the course says some questions are being checked."
 							/>
 							{#if !q.checked}
-								<a class="adm-meta" href={`/admin/courses/review#q-${q.id}`}>
+								<a class="adm-meta" href={`/admin/wiki?kind=questions#q-${q.id}`}>
 									See it in the review list
 								</a>
 							{/if}

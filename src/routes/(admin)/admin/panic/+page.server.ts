@@ -1,39 +1,16 @@
-// The "Something's wrong" cards (panic.edit). Archive, never delete.
-import { env } from 'cloudflare:workers';
-import { fail } from '@sveltejs/kit';
+// /admin/panic moved onto the help page: the leaders' list of cards is `/my/help?view=manage`
+// (step 11, part 3). Same capability check as before, then a 308 with the query kept
+// (`helpCardsForward`). The old actions stay, for a tab left open on the old build. The card editor
+// stays under this address.
+import { redirect } from '@sveltejs/kit';
+import { helpCardsForward } from '#lib/leader-forwards.js';
 import { requireCan } from '#lib/server/guards.js';
-import { listPanicRecords, setPanicArchived } from '#lib/server/panic-cards.js';
+import { panicListActions } from '#lib/server/panic-list-route.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, url }) => {
+export const load: PageServerLoad = ({ locals, url }) => {
 	requireCan(locals, 'panic.edit', url);
-	return {
-		cards: (await listPanicRecords(env.DB)).map((c) => ({
-			slug: c.slug,
-			title: c.title,
-			job: c.job,
-			steps: c.tries.length,
-			draft: c.draft,
-			archived: c.archived,
-			updatedBy: c.updatedBy
-		}))
-	};
+	redirect(308, helpCardsForward(url));
 };
 
-const slugOf = async (request: Request) => String((await request.formData()).get('slug') ?? '');
-const GONE = 'That card is not there any more. Reload the page.';
-
-export const actions: Actions = {
-	archive: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'panic.edit', url);
-		return (await setPanicArchived(env.DB, rota, await slugOf(request), true))
-			? { message: 'Archived. Operators no longer see it.' }
-			: fail(404, { message: GONE });
-	},
-	unarchive: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'panic.edit', url);
-		return (await setPanicArchived(env.DB, rota, await slugOf(request), false))
-			? { message: 'Back in use.' }
-			: fail(404, { message: GONE });
-	}
-};
+export const actions: Actions = panicListActions;

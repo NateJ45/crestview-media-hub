@@ -238,3 +238,60 @@ export const rosterForward = (url: URL): string => rosterView(url, 'av');
 
 /** /admin/creative/people is the Creative Roster view of People. */
 export const creativeRosterForward = (url: URL): string => rosterView(url, 'creative');
+
+/** /admin/gear is the leaders' part of /my/gear (add, edit, archive, Archived): the query carries over. */
+export const gearForward = (url: URL): string => keepQuery('/my/gear', url);
+
+/** /admin/faults is the Faults tab of Gear (`?item=` carries over). */
+export const faultsForward = (url: URL): string => keepQuery('/my/gear/faults', url);
+
+/**
+ * /admin/training is Team training (`/my/learn/team`). Its views keep their meaning: the board is
+ * `?view=board` (`job=` carried), `?view=courses` is now `?view=passed`, and the table, the old
+ * default, is `?view=levels`. Every other key carries over.
+ */
+export function trainingForward(url: URL): string {
+	const asked = url.searchParams.get('view');
+	const q = new URLSearchParams({
+		view: asked === 'board' ? 'board' : asked === 'courses' ? 'passed' : 'levels'
+	});
+	for (const [k, v] of url.searchParams) if (!k.startsWith('/') && k !== 'view') q.append(k, v);
+	return `/my/learn/team?${q}`;
+}
+
+/** /admin/training/assigned is the Assigned view of Team training (`give=` opens its Give sheet). */
+export function assignedForward(url: URL): string {
+	const q = new URLSearchParams({ view: 'assigned' });
+	for (const [k, v] of url.searchParams) if (!k.startsWith('/') && k !== 'view') q.append(k, v);
+	return `/my/learn/team?${q}`;
+}
+
+/**
+ * /admin/gear/map, /admin/gear/plans and /admin/panic (the list pages; their editors stay) are the
+ * leaders' view (`?view=manage`) of the team's Booth map page and of the help page. The old pages read
+ * no query of their own except the plans page's `map` and `name` ("Start a plan"), so every other key
+ * carries over and the view always wins. Plans land on the page's `#plans` section.
+ */
+function manageView(to: string, url: URL, hash = ''): string {
+	const q = new URLSearchParams({ view: 'manage' });
+	for (const [k, v] of url.searchParams) if (!k.startsWith('/') && k !== 'view') q.append(k, v);
+	return `${to}?${q}${hash}`;
+}
+export const boothMapsForward = (url: URL): string => manageView('/my/gear/map', url);
+export const boothPlansForward = (url: URL): string => manageView('/my/gear/map', url, '#plans');
+export const helpCardsForward = (url: URL): string => manageView('/my/help', url);
+
+/**
+ * /admin/courses, /admin/courses/review, /admin/paths, /admin/checklists, /admin/wiki/library and
+ * /admin/content/links (the list pages; their editors stay) are kinds of Academy editing
+ * (`/admin/wiki?kind=`). Every other key carries over (the documents list keeps its own `view=`); a
+ * `kind` on the old address meant nothing there, so the kind always wins.
+ */
+export function academyEditingForward(
+	url: URL,
+	kind: 'courses' | 'questions' | 'paths' | 'checklists' | 'documents' | 'links'
+): string {
+	const q = new URLSearchParams({ kind });
+	for (const [k, v] of url.searchParams) if (!k.startsWith('/') && k !== 'kind') q.append(k, v);
+	return `/admin/wiki?${q}`;
+}

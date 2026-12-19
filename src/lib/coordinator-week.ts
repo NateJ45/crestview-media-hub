@@ -49,7 +49,7 @@ export const WEEK_ITEMS: readonly WeekItem[] = [
 		title: 'Fix a help card',
 		note: 'The starting cards are drafts. Read them and put one right.',
 		action: "Open Something's wrong cards",
-		href: '/admin/panic'
+		href: '/my/help?view=manage'
 	},
 	{
 		id: 'live',

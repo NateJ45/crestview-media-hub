@@ -48,7 +48,9 @@ const teamLayout = await import('../../routes/(team)/+layout.server.js');
 const adminHome = await import('../../routes/(admin)/admin/+page.server.js');
 const newsList = await import('../../routes/(admin)/admin/news/+page.server.js');
 const newsEditor = await import('../../routes/(admin)/admin/news/[slug]/+page.server.js');
-const guideList = await import('../../routes/(admin)/admin/wiki/+page.server.js');
+// The list is a kind of Academy editing now; its load and actions live in academy-editing-route.ts.
+const academy = await import('./academy-editing-route.js');
+const guideList = { load: academy.guidesLoad, actions: academy.guideActions };
 const guideEditor = await import('../../routes/(admin)/admin/wiki/[id]/+page.server.js');
 const guideHistory = await import('../../routes/(admin)/admin/wiki/[id]/history/+page.server.js');
 const guideRead = await import('../../routes/(team)/wiki/[...slug]/+page.server.js');

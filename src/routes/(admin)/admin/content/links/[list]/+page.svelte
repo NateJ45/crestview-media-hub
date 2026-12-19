@@ -148,7 +148,7 @@
 
 <ContentEditor
 	title={data.list.title}
-	back={{ href: '/admin/content/links', label: 'Training links' }}
+	back={{ href: '/admin/wiki?kind=links', label: 'Training links' }}
 	bar={{
 		state: doc,
 		actions,
