@@ -39,9 +39,10 @@
 	type Row = (typeof data.draft)[number];
 
 	const edits = new CellEdits();
-	// The six service jobs, less one a team has stopped using (its seats read as not needed).
+	// The six service jobs, less one a team has stopped using (its seats read as not needed), the
+	// earlier service first by today's times: a saved draft can still hold weeks from before the swap.
 	const cols = $derived(
-		boardSlots(data.draft, data.draft[0]?.date).filter((k): k is ServiceSlotKey =>
+		boardSlots(data.draft, data.today).filter((k): k is ServiceSlotKey =>
 			(SERVICE_SLOT_KEYS as readonly string[]).includes(k)
 		)
 	);
