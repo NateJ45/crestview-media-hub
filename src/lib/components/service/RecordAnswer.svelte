@@ -136,7 +136,7 @@
 	.fold {
 		display: flex;
 		justify-self: start;
-		margin-inline-start: calc(var(--s-3) * -1);
+		margin-inline-start: calc(var(--s-4) * -1);
 	}
 	.rec {
 		display: grid;
