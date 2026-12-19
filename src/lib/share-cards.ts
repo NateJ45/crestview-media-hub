@@ -142,7 +142,7 @@ export const SHARE_CARDS = {
 	'this-sunday': card({
 		key: 'this-sunday',
 		eyebrow: TEAM,
-		title: 'Schedule',
+		title: 'Services',
 		line: 'The team, the order of service and the checklist',
 		icon: 'team',
 		signIn: true
@@ -289,7 +289,7 @@ const PREFIXES: ReadonlyArray<readonly [string, ShareCardKey]> = [
 	['/my/learn', 'academy'],
 	['/my/training', 'academy'],
 	['/wiki', 'guides'],
-	['/my/team', 'team'],
+	['/my/tools', 'team'],
 	['/my/team/people', 'team'],
 	['/my/news', 'team'],
 	['/my/for-you', 'team'],

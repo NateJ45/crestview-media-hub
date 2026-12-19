@@ -92,14 +92,14 @@ describe('what may show an earlier copy', () => {
 		expect(isInstantSaved('/wiki')).toBe(true);
 		expect(isInstantSaved('/wiki/some/guide')).toBe(true);
 		expect(isInstantSaved('/my/help')).toBe(true);
-		expect(isInstantSaved('/my/team')).toBe(false);
+		expect(isInstantSaved('/my/tools')).toBe(false);
 		expect(isInstantSaved('/admin/health')).toBe(false);
 		expect(isInstantSaved('/my/schedule')).toBe(false);
 	});
 
 	it('allows read pages in memory only', () => {
 		for (const p of [
-			'/my/team',
+			'/my/tools',
 			'/my/schedule',
 			'/my/learn/library',
 			'/admin/health',

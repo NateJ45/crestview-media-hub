@@ -45,3 +45,14 @@ export const bandRotaForward = (): string => '/my/schedule?team=worship';
 
 /** The old band crew page: the current service day (People shows the booth). */
 export const bandCrewForward = (): string => '/my/schedule/next';
+
+/**
+ * The old Team page (`/my/team`, until 2026-12-18): Tools and settings on the same team's tab, or,
+ * for a link to one person (`who`), that person in People.
+ */
+export function teamForward(search: string): string {
+	const q = withoutActions(search);
+	const who = q.get('who');
+	if (who !== null) return `/my/team/people?who=${encodeURIComponent(who)}`;
+	return withQuery('/my/tools', q);
+}

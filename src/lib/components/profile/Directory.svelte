@@ -11,6 +11,7 @@
 	import { faceFor } from '#lib/components/ui/face-for.js';
 	import { contextMenu, copyText, linkMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import JobChips from './JobChips.svelte';
+	import ServicesTabs from '#lib/components/schedule/ServicesTabs.svelte';
 	import ProfilePanel from './ProfilePanel.svelte';
 	import StaffList from './StaffList.svelte';
 	import { filterStaff, type StaffMember } from '#lib/church-staff.js';
@@ -157,10 +158,12 @@
 
 <div class="page-wrap page-col">
 	<PageHeader
-		title="Team directory"
+		title="People"
 		lede={hasContact ? 'Contact details show only where someone chose to share them.' : undefined}
 		status="{data.people.length} {data.people.length === 1 ? 'person' : 'people'}"
-	/>
+	>
+		{#snippet tabs()}<ServicesTabs current="/my/team/people" />{/snippet}
+	</PageHeader>
 
 	{#if data.mineEmpty}
 		<div class="prompt" data-tour="my-profile-prompt" transition:rise>

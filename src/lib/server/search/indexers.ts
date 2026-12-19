@@ -436,7 +436,7 @@ const people: Indexer = {
 				title: p.name,
 				body: [...p.tags, jobs.join(', ')].filter(Boolean).join(', '),
 				keywords: `${p.rota} ${p.jobs.map((j) => j.label).join(' ')} who is who profile`,
-				href: `/my/team?who=${encodeURIComponent(p.rota)}`,
+				href: `/my/team/people?who=${encodeURIComponent(p.rota)}`,
 				cap: 'team.directory',
 				aud: ['lacks:rota.read'],
 				jobs: jobList(p.jobs.map((j) => j.label))
@@ -766,7 +766,7 @@ const screens: Indexer = {
 				'Swap a Sunday',
 				'Trade a job with someone. The rota changes only when a leader approves.',
 				'swaps.use',
-				'Schedule',
+				'Services',
 				'swap trade exchange give away cover'
 			),
 			screen(
@@ -774,7 +774,7 @@ const screens: Indexer = {
 				"When I can't serve",
 				"Tap the Sundays you can't do, so nobody puts you on.",
 				'team.enter',
-				'Schedule',
+				'Services',
 				'availability away holiday unavailable busy'
 			),
 			screen(

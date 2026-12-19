@@ -63,8 +63,6 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		rail,
 		/** The rail's next-Sunday chip, drawn with the frame (the rest of `rail` streams). */
 		railSunday: sunday,
-		// Streamed: the phone bar's Today count, the same queue as the page (admin-queue.ts, via the rail).
-		navCounts: rail.then((r) => ({ today: r.needs ?? 0 })),
 		tours,
 		adminFlags: { chat: settings ? !!settings.teamChat : true },
 		faces,

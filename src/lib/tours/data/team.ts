@@ -437,7 +437,7 @@ export const teamTours: Tour[] = [
 		id: 'directory',
 		version: 3,
 		kind: 'page',
-		name: 'Team directory',
+		name: 'People',
 		cap: 'team.directory',
 		routes: ['/my/team/people'],
 		steps: [

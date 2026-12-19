@@ -34,8 +34,7 @@
 	const roles = $derived(page.data.myRoles);
 	const canTeam = $derived(can(roles, 'team.enter'));
 	const role = $derived(roleLabel(roles ?? [who.role as AnyRole]));
-	// The person's own utilities, the same links as the sidebar's foot (help, settings): on a phone
-	// this menu is where they live, since the bar holds places only (main-nav.ts).
+	// The person's own utilities, (help, settings), here and on Tools and settings (main-nav.ts).
 	const foot = $derived(footLinks(roles).filter((i) => i.href !== '/my/details'));
 	// Hub-wide pages (Content, Setup) are an admin's, kept under this menu (calmer hub take, change 10).
 	const flags = $derived((page.data as { adminFlags?: AdminFlags }).adminFlags);

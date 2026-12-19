@@ -195,7 +195,7 @@
 										href={profiles
 											? p.mine
 												? '/my/details#profile'
-												: `/my/team?who=${encodeURIComponent(p.name)}`
+												: `/my/team/people?who=${encodeURIComponent(p.name)}`
 											: undefined}
 									/>
 									{#if p.mine}<StatusMark tone="neutral">You</StatusMark>{/if}

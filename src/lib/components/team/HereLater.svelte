@@ -14,7 +14,7 @@
 	<CalendarPreview {next} after={false} />
 	<div class="go">
 		<Button variant="secondary" href="/my" icon="calendar">Home</Button>
-		<Button variant="quiet" href="/my/schedule" iconEnd="arrow-right">Schedule</Button>
+		<Button variant="quiet" href="/my/schedule" iconEnd="arrow-right">Services</Button>
 	</div>
 </section>
 

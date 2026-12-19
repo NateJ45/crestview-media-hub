@@ -16,7 +16,8 @@ import {
 	newsCard,
 	newsFor,
 	pinnedForEmail,
-	readerFor
+	readerFor,
+	unreadNews
 } from './announcements';
 
 const TODAY = '2026-11-25';
@@ -145,9 +146,11 @@ describe('who sees what', () => {
 		await post('First', { at: 1 });
 		const r = await readerFor(db, 'Drew', ['volunteer'], TODAY);
 		expect((await newsCard(db, 'Drew', ['volunteer'], TODAY)).unread).toBe(1);
+		expect(await unreadNews(db, 'Drew', ['volunteer'], TODAY)).toBe(1);
 		await markSeen(db, 'Drew', t(10));
 		await markSeen(db, 'Drew', t(2)); // an older time never moves it back
 		expect((await newsFor(db, r, 'Drew', TODAY))[0].unread).toBe(false);
+		expect(await unreadNews(db, 'Drew', ['volunteer'], TODAY)).toBe(0);
 		await post('Second', { at: 20 });
 		const card = await newsCard(db, 'Drew', ['volunteer'], TODAY);
 		expect(card).toMatchObject({ total: 2, unread: 1 });

@@ -19,7 +19,7 @@
 		onRota
 			? [
 					{ title: 'Home', meta: 'Your jobs and checklist', href: '/my' },
-					{ title: 'Schedule', meta: "Who's on and the order", href: '/my/schedule/next' },
+					{ title: 'Services', meta: "Who's on and the order", href: '/my/schedule/next' },
 					{ title: 'Guides', meta: 'How to do each job', href: '/wiki' }
 				]
 			: [

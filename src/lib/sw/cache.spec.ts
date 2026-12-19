@@ -106,7 +106,7 @@ describe('what is saved', () => {
 	it('is a short list: no directory, profile, settings, inbox, calendar or leader page', () => {
 		for (const p of PAGES_SEEN) expect(isSavedPath(p)).toBe(true);
 		for (const p of [
-			'/my/team',
+			'/my/tools',
 			'/my/team/__data.json',
 			'/my/details',
 			'/my/settings',
@@ -294,7 +294,7 @@ describe('navigation preload', () => {
 
 	it('is offline as before when both fail', async () => {
 		online = false;
-		const a = answer(deps(), req('/my/team'), Promise.reject(new TypeError('offline')));
+		const a = answer(deps(), req('/my/tools'), Promise.reject(new TypeError('offline')));
 		expect(await (await a.respond!).text()).toBe('offline page');
 	});
 
@@ -480,8 +480,8 @@ describe('opening the app shows the saved screen first (2026-12-10)', () => {
 
 	it('shows nothing early for a page that is not saved', async () => {
 		const d = { ...deps(), fetch: pageServer() };
-		await open(d, '/my/team');
-		expect(await open(d, '/my/team')).not.toContain('cv-stale');
+		await open(d, '/my/tools');
+		expect(await open(d, '/my/tools')).not.toContain('cv-stale');
 		expect(builtBy('<p>no files</p>', new Set())).toBe(false);
 	});
 });

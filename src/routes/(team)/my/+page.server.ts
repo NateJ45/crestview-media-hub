@@ -41,6 +41,7 @@ import { myAwayItems } from '#lib/server/availability.js';
 import { newsCard } from '#lib/server/announcements.js';
 import { loadHomeCards } from '#lib/server/home-cards.js';
 import type { HomeCard } from '#lib/home/home-cards.js';
+import { homeNeeds } from '#lib/server/rail.js';
 import { can } from '#lib/capabilities.js';
 import { isWish } from '#lib/away-dates.js';
 import { helloFor } from '#lib/home/greeting.js';
@@ -108,7 +109,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		calendar,
 		from,
 		teamDates,
-		more
+		more,
+		needs
 	] = await Promise.all([
 		rotaP,
 		bandP,
@@ -130,7 +132,9 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		feedLinks(env, env.DB, rota, url).catch(() => null),
 		fromP,
 		teamP,
-		moreP
+		moreP,
+		// A leader's "Needs you" (rail.ts): its rows stream, so this only asks which teams they lead.
+		homeNeeds(locals, env.DB, { key, roles: locals.roles }, today)
 	]);
 	const withFirst = withFirstSunday(sundays, newcomer.plan, today);
 	const setup = meta?.setup ?? null;
@@ -166,6 +170,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		awayItems: myAwayItems(awayRows).map((a) => a.what),
 		// The quiet cards under the dates (learning, news, this week, links): `src/lib/home/home-cards.ts`.
 		more,
+		needs,
 		// One quiet row while "Get set up" is open; unread team news is a card now.
 		fresh: showFirstRun(firstRun, !!calendar)
 			? {

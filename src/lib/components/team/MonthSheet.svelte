@@ -31,7 +31,7 @@
 	const first = (name: string) => name.trim().split(/\s+/)[0];
 </script>
 
-<PageHeader title={heading} back={{ href: base, label: 'Schedule' }}>
+<PageHeader title={heading} back={{ href: base, label: 'Services' }}>
 	{#snippet actions()}
 		<span class="screen-only">
 			<Button type="button" variant="quiet" icon="print" onclick={() => window.print()}>

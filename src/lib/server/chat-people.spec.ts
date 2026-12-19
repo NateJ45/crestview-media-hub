@@ -57,7 +57,7 @@ describe('people in chat', () => {
 		if (!a.ok) throw new Error(a.problem);
 		const seen = (await people()).get('Pat');
 		expect(seen?.face).toEqual({ kind: 'photo', id: a.id });
-		expect(seen?.card?.href).toBe('/my/team?who=Pat');
+		expect(seen?.card?.href).toBe('/my/team/people?who=Pat');
 		const plain = (await people(outsider)).get('Pat');
 		expect(plain?.face).toBeNull();
 		expect(plain?.card).toBeNull();

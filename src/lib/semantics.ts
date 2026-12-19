@@ -92,7 +92,7 @@ const s = (
 export const SEMANTICS = {
 	// Destinations
 	'my-sundays': s('calendar', 'blue', 'Home'),
-	'this-sunday': s('team', 'cyan', 'Schedule'),
+	'this-sunday': s('team', 'cyan', 'Services'),
 	'for-you': s('inbox', 'pink', 'For you'),
 	academy: s('book', 'purple', 'Academy'),
 	paths: s('route', 'purple', 'Job paths'),
@@ -129,6 +129,7 @@ export const SEMANTICS = {
 	'social-youth': s('shield', 'indigo', 'Youth board'),
 	details: s('user', 'indigo', 'My details'),
 	settings: s('sliders', 'slate', 'Settings'),
+	tools: s('sliders', 'slate', 'Tools and settings'),
 	help: s('question', 'orange', "Something's wrong?"),
 	today: s('sun', 'orange', 'Today'),
 	schedule: s('calendar', 'blue', 'Schedule'),
@@ -162,7 +163,7 @@ export const SEMANTICS = {
 	logs: s('history', 'slate', 'Logs'),
 	switches: s('sliders', 'indigo', 'Switches'),
 	// Pages the feature branches added (wave one)
-	directory: s('user', 'indigo', 'Team directory'),
+	directory: s('user', 'indigo', 'People'),
 	gear: s('layers', 'cyan', 'Gear'),
 	// Gear's other three views (GearTabs): every tab wears an icon, or none does.
 	'gear-map': s('route', 'cyan', 'Booth map'),
@@ -575,7 +576,7 @@ const PATHS: Record<string, SemKey> = {
 	'/my/settings': 'settings',
 	'/my/help': 'help',
 	'/worship-team/help': 'help',
-	'/my/team': 'directory',
+	'/my/tools': 'tools',
 	'/my/team/people': 'directory',
 	'/my/insights': 'insights',
 	'/my/gear': 'gear',

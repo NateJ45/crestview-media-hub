@@ -38,6 +38,7 @@
 		Segmented,
 		ViewMenu
 	} from '#lib/components/ui/index.js';
+	import ServicesTabs from './ServicesTabs.svelte';
 	import BandWeeks from '#lib/components/schedule/BandWeeks.svelte';
 	import { servicePath } from '#lib/service-page.js';
 	import type { ManyWeeksData } from '#lib/server/many-weeks.js';
@@ -76,7 +77,7 @@
 
 	// Where a name, a job and a day go. Nothing links where the viewer may not go.
 	const profileHref = (name: string, mine: boolean) =>
-		mine ? '/my/details#profile' : `/my/team?who=${encodeURIComponent(name)}`;
+		mine ? '/my/details#profile' : `/my/team/people?who=${encodeURIComponent(name)}`;
 	const PATH_JOB: Record<Job, string> = {
 		sound: 'sound',
 		pp: 'pro',
@@ -151,10 +152,11 @@
 	});
 </script>
 
-<svelte:head><title>Schedule · Crestview Media &amp; Worship</title></svelte:head>
+<svelte:head><title>Services · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap">
-	<PageHeader title="Schedule">
+	<PageHeader title="Services">
+		{#snippet tabs()}<ServicesTabs current="/my/schedule" />{/snippet}
 		{#snippet actions()}
 			{#if canEdit}
 				<!-- Leaders change the rota where they read it: one switch, the same page. -->

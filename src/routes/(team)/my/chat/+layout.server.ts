@@ -27,6 +27,10 @@ import {
 	threadsUnreadCount,
 	viewerOf
 } from '#lib/server/chat.js';
+import { newsHref } from '#lib/main-nav.js';
+import { unreadNews } from '#lib/server/announcements.js';
+import { todayIso } from '#lib/server/db.js';
+import { personKey } from '#lib/server/person-key.js';
 import { chatPeople } from '#lib/server/chat-people.js';
 import { mutedKeys, myStatus, quietOf, savedIds } from '#lib/server/chat-notify.js';
 import { RESTING_WORDS, isVoiceKind, voiceStatus } from '#lib/server/chat-voice.js';
@@ -45,6 +49,9 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 	const viewer = viewerOf(locals);
 	const list = await listRooms(env.DB, viewer);
 	if (!list) error(404, 'Not found');
+	// Team news is a row of Chat (DESIGN.md "Main places"): the page this person reads, and how many
+	// posts they have not opened.
+	const news = newsHref(locals.roles);
 	const [
 		shelf,
 		recent,
@@ -59,7 +66,8 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 		saved,
 		statusEdit,
 		quiet,
-		threadsUnread
+		threadsUnread,
+		newsUnread
 	] = await Promise.all([
 		listShelf(env.DB),
 		recentEmoji(env.DB, viewer),
@@ -77,7 +85,8 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 		threadsUnreadCount(env.DB, viewer, [
 			...list.rooms.map((r) => r.id),
 			...(list.dms ?? []).map((d) => d.id)
-		])
+		]),
+		news ? unreadNews(env.DB, personKey(locals), locals.roles, todayIso()).catch(() => 0) : 0
 	]);
 	// GIF search shows only with the switch on AND the Giphy key set (the endpoint checks both too).
 	const gifSearch = !!env.GIPHY_API_KEY && gifSearchOn(settings);
@@ -100,6 +109,7 @@ export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
 		chatRooms: {
 			...rest,
 			threadsUnread,
+			news: news ? { href: news, unread: newsUnread } : null,
 			dms:
 				dms?.map((d) => ({
 					id: d.id,

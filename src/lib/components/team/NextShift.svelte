@@ -263,7 +263,7 @@
 						{#each beside as m, i (m.role + i)}
 							<li>
 								<Avatar name={m.name} size={40} />
-								<a href="/my/team?who={encodeURIComponent(m.name)}">{m.name}</a>
+								<a href="/my/team/people?who={encodeURIComponent(m.name)}">{m.name}</a>
 								<span class="sub">{jobName(m.role)}</span>
 							</li>
 						{/each}

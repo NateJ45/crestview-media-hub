@@ -2,17 +2,19 @@
 	// The next date the person is on, as the lead card of home (docs/REFERENCE.md "Home"): the date,
 	// the job, the service and time, when to be there, who else is on, and the two things they may
 	// want next: open that service's page, or say they can't make it (the leaders' form that already
-	// exists, never a new write). Only drawn for a date they said yes to.
-	import { Button } from '#lib/components/ui/index.js';
+	// exists, never a new write). Only drawn for a date they said yes to. One of the two places that
+	// wear the branded band (DESIGN.md "The branded band").
+	import { BrandBand, Button } from '#lib/components/ui/index.js';
 	import { cardDate, dateHref, type ComingRow } from '#lib/home/my-home.js';
 	import { dayDate } from '#lib/team.js';
-	import HomeSection from './HomeSection.svelte';
 
 	let { row, oncant }: { row: ComingRow; oncant?: (cardId: string) => void } = $props();
+	const uid = $props.id();
 </script>
 
-<HomeSection title="Next on">
-	<article class="lead">
+<BrandBand>
+	<section class="lead" aria-labelledby="next-{uid}">
+		<h2 id="next-{uid}" class="label">You are next on</h2>
 		<h3 class="date">
 			{cardDate(row.date)}<span class="visually-hidden"> ({dayDate(row.date)})</span>
 		</h3>
@@ -23,27 +25,29 @@
 			<p class="others"><span class="k">On with you</span> {row.others.join(', ')}</p>
 		{/if}
 		<div class="btns">
+			<Button href={dateHref(row.date)}>Open this service</Button>
 			{#if row.cardId && oncant}
 				<Button variant="quiet" onclick={() => oncant(row.cardId!)}>I can't make it</Button>
 			{/if}
-			<Button variant="secondary" href={dateHref(row.date)}>Open this service</Button>
 		</div>
-	</article>
-</HomeSection>
+	</section>
+</BrandBand>
 
 <style>
 	.lead {
 		display: flex;
 		flex-direction: column;
 		gap: var(--s-1);
-		padding: var(--s-4);
-		background: var(--sf);
-		border-radius: var(--r-lg);
-		box-shadow: var(--ring);
+	}
+	.label {
+		margin: 0;
+		font-size: var(--t-sm);
+		font-weight: var(--w-regular);
+		color: var(--ink2);
 	}
 	.date {
 		margin: 0;
-		font-size: var(--t-lg);
+		font-size: var(--t-xl);
 		font-weight: var(--w-semi);
 		line-height: var(--lh-head);
 		color: var(--ink);
@@ -65,15 +69,14 @@
 		margin-top: var(--s-2);
 	}
 	.k {
-		color: var(--ink3);
+		color: var(--ink2);
 		margin-inline-end: var(--s-1);
 	}
 	.btns {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: flex-end;
 		align-items: center;
-		gap: var(--s-2);
-		margin-top: var(--s-3);
+		gap: var(--s-1);
+		margin-top: var(--s-4);
 	}
 </style>

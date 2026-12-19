@@ -300,7 +300,7 @@ point here by name.
 ## Profiles and team directory
 
 - One away screen (flow audit 8, 2026-12-12): away days are marked only on When I can't serve (`/my/availability`); My details shows the count and links there, and never gets its own away list back. "Calendar" in copy means the feed or adding a Sunday to your own calendar, never away days.
-- docs/REFERENCE.md "Profiles and team directory". `/my/team/people` (the directory; `/my/team` is the Team page and `/my/team?who=` forwards here) and avatars are signed-in team only (`team.directory`, Creative members and leaders too since 2026-12-11): never public, never in a public page block, never for church staff. `/my/details` opens for every `team.directory` holder; off the rota it is their own profile only. The worship team (band and choir, on the Roster or off it) is in it since 2026-12-09: off-Roster people are listed by first name and last initial only, no contacts or words, and never a youth guest (`offRosterTeam`).
+- docs/REFERENCE.md "Profiles and team directory". `/my/team/people` (the directory, Services > People; `/my/team?who=` forwards here) and avatars are signed-in team only (`team.directory`, Creative members and leaders too since 2026-12-11): never public, never in a public page block, never for church staff. `/my/details` opens for every `team.directory` holder; off the rota it is their own profile only. The worship team (band and choir, on the Roster or off it) is in it since 2026-12-09: off-Roster people are listed by first name and last initial only, no contacts or words, and never a youth guest (`offRosterTeam`).
 - Leaders see one person once (2026-12-09): the directory panel's "For leaders" (`LeaderGlance`, GET `/my/team/leader`, `rota.read`, `leaderGlance`) is read only, keeps a locked under-18's email off (`sharingIsLocked`), says "Under 18" only to `minors.read` and never reads the guardian; writes stay on `/admin/people/<name>`.
 - The person edited is always `personKey(locals)`, never a form field (the hide action's `person` is the one moderation target, `profiles.moderate`, audited, nothing deleted: some members are minors).
 - Contact switches default off; an unshared email or phone must never reach page data, search or a card. Search items carry no free text and no contacts. Never away dates.
@@ -469,6 +469,8 @@ Plan phases 1 to 6 are built and live (team area `/my`, coordinator area `/admin
 
 ## Team chat (built 2026-12-04 and 05, steps 1 to 6 of `docs/CHAT-PLAN.md`, hub setting `teamChat` ON since 2026-12-05, `chatMinors` ON since 2026-12-09)
 
+- **Chat is a menu place and holds Team news** (2026-12-18): the unread number is in the menu, never in the top rail, and Team news is the rail's first row with its own number of unread posts (`chatRooms.news`). News stays its own pages (`/my/news`, `/worship-team/news`) and is never copied into a room by this.
+
 docs/REFERENCE.md "Team chat", DESIGN.md "Chat", SWITCH.md.
 
 - Creative team in chat (2026-12-11, flow audit): Creative members and leaders hold `chat.read`, `chat.post`, `chat.react`, `chat.voice` and `chat.ai`, on or off the rota; an under-18 is still refused by the minors rule, whatever the team.
@@ -566,6 +568,8 @@ docs/REFERENCE.md "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules 
 - Capabilities `practice.play`, `thanks.receive`, `thanks.give`, `recap.own`, `recap.manage`; never the worship-only roles.
 
 ## Service page (slice 1 built 2026-12-14, `docs/SERVICE-PAGE-PLAN.md`; This Sunday, its order and brief forward to it since slice 11, 2026-12-15)
+
+- **The header is the branded band** (2026-12-18, DESIGN.md "The branded band"): `ServiceHeader` and Home's `NextDate` are its only two places. The tabs sit under it. The way back is "Services" (`/my/schedule`).
 
 - **Screen check (2026-12-15).** A guardian acting as a child opens the page with `team.enter` (not `service.read`) and sees it cut down by `childDay`. The header reads title, arrows with the day line and your chips, the next-on line, then the tabs. People shows an answer as a glyph with a legend ("Said yes", "Not answered yet") at every width, `StatusChip short="always"`; open seats are an amber "N needed" pill. Your part adds, under the answers, My checklist, My field card, "How the job works", More help, "Something's wrong?" and "Save for no signal" (same reads and links as This Sunday), and "I can't make it" offers the cover picker (names only from `coverForPerson`, a typed name is dropped).
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Worship news: the same page as every team's news (NewsFeed, DESIGN.md "Team news page"),
 	// only the address of a post differs.
+	import { page } from '$app/state';
 	import { PageHeader } from '#lib/components/ui/index.js';
 	import NewsFeed from '#lib/components/team/NewsFeed.svelte';
 	import type { PageProps } from './$types';
@@ -22,6 +23,7 @@
 	<PageHeader
 		title="Worship news"
 		{status}
+		back={page.data.chatOn ? { href: '/my/chat', label: 'Chat' } : undefined}
 		menu={data.canEdit
 			? [{ label: 'Write worship news', href: '/admin/news', icon: 'edit' }]
 			: undefined}
