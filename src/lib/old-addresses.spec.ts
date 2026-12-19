@@ -52,7 +52,7 @@ describe('the old rota and worship addresses (slice 12)', () => {
 		expect(rotaMonthForward('')).toBe('/my/schedule/month');
 	});
 
-	it('sends the band rota to the Band choice and the crew to the current day', () => {
+	it('sends the band rota to Many weeks and the crew to the current day', () => {
 		expect(bandRotaForward()).toBe('/my/schedule?view=weeks');
 		expect(bandCrewForward()).toBe('/my/schedule/next');
 	});

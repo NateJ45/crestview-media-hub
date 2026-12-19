@@ -29,7 +29,7 @@ export const SIGNED_IN_ROUTES = {
 		'/my/gear',
 		'/my/schedule/2027-01-03',
 		'/my/schedule',
-		'/my/schedule?view=sunday',
+		'/my/schedule?view=weeks',
 		'/my/schedule?view=person',
 		'/my/schedule/2027-01-03?tab=people',
 		'/my/schedule/2027-01-03/print',
@@ -88,7 +88,7 @@ export const SIGNED_IN_ROUTES = {
 		'/admin/all',
 		// The Schedule desk (the leaders' Schedule pages answer 308 here since 2026-12-11).
 		'/my/schedule?edit=1',
-		'/my/schedule?team=worship',
+		'/my/schedule?view=weeks',
 		'/my/schedule/month',
 		'/admin/people',
 		'/admin/people/Pat',

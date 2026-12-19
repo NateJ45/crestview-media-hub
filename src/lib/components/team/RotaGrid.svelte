@@ -5,7 +5,7 @@
 	// readers hear the full words). Standby and learning are quiet outlined chips. The first
 	// column stays put while the dates scroll sideways in their own box (right edge fades,
 	// "More columns" from 720px). Read only. Each name has its avatar and, with `profiles`
-	// (team.directory), opens the person's profile. docs/DESIGN.md "Full rota grid".
+	// (team.directory), opens the person's profile. docs/DESIGN.md "Services by person".
 	import { serviceName } from '#lib/catalog.js';
 	import { orderedServiceIds } from '#lib/service-sort.js';
 	import Icon from '#lib/components/Icon.svelte';

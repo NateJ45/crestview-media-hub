@@ -819,12 +819,14 @@ in 30 to 125 ms, where each click used to cost the whole request below.
 | Shoots: Upcoming, Mine, Past                        | 320 ms             | no request                          |
 | Shoots: Pipeline                                    | 465 ms, 17 queries | no request (streamed with the page) |
 | Events: Upcoming, Mine, Past                        | 274 ms             | no request                          |
-| Full rota: By Sunday, By person, a person, a date   | 190 ms             | no request                          |
+| Services: List, By person, a person                 | 190 ms             | no request                          |
 | Your story: Month, Year                             | 190 ms             | no request                          |
 
 The shoots Pipeline needs five more reads than the other tabs, so the load streams it
 (`streamed`): the page never waits for it, and the tab shows a row skeleton only if it is opened
-before the rows land. `?when=past` on the full rota still goes to the server: it is different data.
+before the rows land. `?when=past` on Services still goes to the server: it is different data. Many weeks reads its dates when it is
+opened (`/my/schedule/weeks`, eight service days at a time): the same number of reads for two dates as for
+twelve, proved in `weeks-grid.spec.ts`.
 
 **Loads read in one step.** A read that needs another's answer is chained onto its promise inside
 the one `Promise.all`, and three per-item loops became one query each.

@@ -3,7 +3,7 @@
 	// the left, and the services in folding groups by kind: Sundays, each repeating service, and the
 	// special ones. A row says the day, the services and times, your own jobs, and what is still open,
 	// and goes to that day's page. Below 1024px the month is behind one button. No other person's name
-	// is here: By Sunday and By person hold those.
+	// is here: Many weeks and By person hold those.
 	import { tick } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, EmptyState } from '#lib/components/ui/index.js';
