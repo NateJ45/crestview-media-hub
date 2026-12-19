@@ -168,17 +168,13 @@ describe('the team directory', () => {
 		expect((await getProfile(db, 'Pat')).bio).toBe('Still here');
 	});
 
-	it('filters by job, by leaders and by name', async () => {
+	it('filters by team and by name', async () => {
 		const all = await directory();
-		expect(filterPeople(all, 'coordinators', '').every((p) => p.coordinator)).toBe(true);
-		const sound = filterPeople(all, 'sound', '');
-		expect(sound.length).toBeGreaterThan(0);
-		expect(sound.every((p) => p.jobs.some((j) => j.job === 'sound'))).toBe(true);
-		expect(filterPeople(all, 'all', ' pa ').map((p) => p.rota)).toContain('Pat');
-		const av = filterPeople(all, 'team:av', '');
+		expect(filterPeople(all, null, ' pa ').map((p) => p.rota)).toContain('Pat');
+		const av = filterPeople(all, 'av', '');
 		expect(av.length).toBeGreaterThan(0);
 		expect(av.every((p) => p.teams.includes('av'))).toBe(true);
-		expect(filterPeople(all, 'team:youth', '').every((p) => p.teams.includes('youth'))).toBe(true);
+		expect(filterPeople(all, 'youth', '').every((p) => p.teams.includes('youth'))).toBe(true);
 	});
 });
 

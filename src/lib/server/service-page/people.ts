@@ -32,7 +32,7 @@ import { partId, saidYes } from '../team-part.js';
 import { JOBS, serviceTime, withAmPm, type ServiceName } from '#lib/team.js';
 import { isDesk } from '#lib/team-pick.js';
 import { addedJobTeams } from '#lib/team-reach.js';
-import { TEAM_LABELS } from '#lib/teams.js';
+import { TEAM_LABELS, dayPlaceUnused } from '#lib/teams.js';
 import { isGuestKey } from '#lib/worship-access.js';
 import {
 	bandSeatStates,
@@ -143,7 +143,7 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 		const rota: { part: ServiceName | null; raw: RawSeat }[] = [];
 		for (const k of everySeat(row, row.date)) {
 			const v = personIn(row, k);
-			if (v === undefined || v === NOT_NEEDED) continue;
+			if (v === undefined || v === NOT_NEEDED || dayPlaceUnused(k, v, row.special)) continue;
 			const info = parseSlot(k);
 			if (!info) continue;
 			const team = slotTeam(k);

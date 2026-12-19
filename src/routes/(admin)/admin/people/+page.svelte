@@ -20,6 +20,7 @@
 
 	import type { Column } from '#lib/components/ui/index.js';
 	import RowSelect from '#lib/components/admin/RowSelect.svelte';
+	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { can as may } from '#lib/capabilities.js';
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
@@ -320,6 +321,10 @@
 		addProblem = null;
 		adding = true;
 	}
+	// "Add someone" to AV on the People page (?add=1) opens the sheet, once.
+	onMount(() => {
+		if (data.canEdit && page.url.searchParams.get('add') === '1') openAdd();
+	});
 	// "Add <name> to the Roster" on an enquiry card (?from=<number>): the sheet opens once, filled
 	// with what the enquiry already holds, so nothing is retyped (package 6 of the flow audit).
 	const prefill = $derived(data.canEdit ? data.prefill : null);

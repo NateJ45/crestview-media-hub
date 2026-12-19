@@ -12,21 +12,14 @@ import { can } from '#lib/capabilities.js';
 import { listPeople, listTraining, servicesInRange, todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import { youthAccountOn } from '#lib/server/hub-settings.js';
-import { addMember, removeMember } from '#lib/server/team-admin.js';
+import { pickSalt, teamMemberActions } from '#lib/server/team-member-actions.js';
 import { listTeamMembers } from '#lib/server/team-members.js';
-import {
-	leadPeoplePick,
-	resolvePersonKey,
-	teamsScreen,
-	type TeamPersonRow
-} from '#lib/server/teams-screen.js';
+import { leadPeoplePick, teamsScreen, type TeamPersonRow } from '#lib/server/teams-screen.js';
 import { derivedSince, leadTeamsOf, type TeamId } from '#lib/teams.js';
 import { EMAIL_SETTINGS } from '#lib/email-settings.js';
 import { HOLD_ALL, holdKindsFor, isHoldKind } from '#lib/email-holds.js';
 import { allHolds, holdPersonOf, holdsByRow, setHold } from '#lib/server/email-holds.js';
 import type { Actions, PageServerLoad } from './$types';
-
-const salt = () => env.BETTER_AUTH_SECRET ?? '';
 
 /** What the screen is built from, read together (the load and the email action). */
 async function readTeam(roles: readonly string[]) {
@@ -70,7 +63,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		allowAll: Object.fromEntries(
 			teamRows.map((r) => [r.key, onlyMine(everyone, refs.get(r.key), teams)])
 		),
-		teamPeople: await leadPeoplePick(input, teams, salt())
+		teamPeople: await leadPeoplePick(input, teams, pickSalt())
 	};
 };
 
@@ -85,37 +78,8 @@ function onlyMine(
 	return !!row && row.teams.every((c) => teams.includes(c.team));
 }
 
-const said = (r: { ok: boolean; status?: number; message: string }) =>
-	r.ok
-		? { ok: true as const, message: r.message }
-		: fail((r.status as 400 | 403 | 404 | 409) ?? 400, { message: r.message });
-
 export const actions: Actions = {
-	teamAdd: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'teams.lead', url);
-		const form = await request.formData();
-		// A Roster person arrives as an opaque key, never a name; someone off the Roster by
-		// the name and address the lead typed.
-		const key = String(form.get('personKey') ?? '').trim();
-		let person: string | null = null;
-		if (key) {
-			person = await resolvePersonKey(await listPeople(env.DB), salt(), key);
-			if (!person) return fail(400, { message: 'Choose someone from the list.' });
-		}
-		return said(
-			await addMember(
-				env.DB,
-				{ rota, roles: locals.roles, short: true },
-				{
-					person,
-					name: form.get('name'),
-					email: form.get('email'),
-					team: form.get('team'),
-					level: form.get('level')
-				}
-			)
-		);
-	},
+	...teamMemberActions,
 	// A lead turns an email off (or on again) for someone on a team they lead. The person is a row
 	// of the lead's own screen, found by its opaque key; a kind outside the lead's teams, or
 	// "everything" for someone also on another team, is refused.
@@ -151,10 +115,5 @@ export const actions: Actions = {
 			ok: true as const,
 			message: hold ? `${row.name} will not get ${what}.` : `${row.name} gets ${what} again.`
 		};
-	},
-	teamRemove: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'teams.lead', url);
-		const id = (await request.formData()).get('id');
-		return said(await removeMember(env.DB, { rota, roles: locals.roles, short: true }, id));
 	}
 };

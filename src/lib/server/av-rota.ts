@@ -994,9 +994,17 @@ async function addSeatHub(
 ): Promise<ActionResult> {
 	const job = jobRecord(a.job);
 	const known = await c.db
-		.prepare(`SELECT team, day_wide, retired_at FROM jobs WHERE key = ?`)
+		.prepare(
+			`SELECT j.team, j.day_wide, j.retired_at, t.each_service FROM jobs j
+			 LEFT JOIN teams t ON t.key = j.team WHERE j.key = ?`
+		)
 		.bind(a.job)
-		.first<{ team: string; day_wide: number; retired_at: string | null }>();
+		.first<{
+			team: string;
+			day_wide: number;
+			retired_at: string | null;
+			each_service: number | null;
+		}>();
 	if (!known || known.retired_at || !(isDesk(known.team) || addedJobTeams().includes(known.team)))
 		return invalid('Pick a job from the list.');
 	const part = a.part;
@@ -1008,7 +1016,10 @@ async function addSeatHub(
 				.prepare(`SELECT 1 FROM service_types WHERE key = ? AND retired_at IS NULL`)
 				.bind(part)
 				.first()));
-	if ((!service && part !== 'day') || (part === 'day') !== Boolean(known.day_wide))
+	// Photo and Video can be for one service while Creative has different people at each.
+	const perService = known.each_service === 1 && (a.job === 'photo' || a.job === 'video');
+	const fits = part === 'day' ? !!known.day_wide : service && (!known.day_wide || perService);
+	if (!fits)
 		return invalid(
 			known.day_wide
 				? `${job?.name ?? 'That job'} is for the whole day.`

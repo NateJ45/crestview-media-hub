@@ -136,9 +136,8 @@ describe('paths, directory and For you', () => {
 			{ rota: 'Sam', name: 'Sam', teams: ['creative'], leads: [], jobs: [] },
 			{ rota: 'Pat', name: 'Pat', teams: ['av'], leads: [], jobs: [] }
 		] as unknown as DirectoryPerson[];
-		expect(filterPeople(people, 'team:creative', '').map((x) => x.rota)).toEqual(['Sam']);
-		expect(sortPeople(people, 'name').map((x) => x.rota)).toEqual(['Pat', 'Sam']);
-		expect(sortPeople(people, 'team').map((x) => x.rota)).toEqual(['Pat', 'Sam']);
+		expect(filterPeople(people, 'creative', '').map((x) => x.rota)).toEqual(['Sam']);
+		expect(sortPeople(people).map((x) => x.rota)).toEqual(['Pat', 'Sam']);
 	});
 	it('orders a workspace first without dropping anything', () => {
 		const item = (key: string, team?: 'av' | 'creative') =>
