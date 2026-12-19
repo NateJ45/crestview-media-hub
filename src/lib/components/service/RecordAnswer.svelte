@@ -77,9 +77,11 @@
 	</p>
 {/if}
 {#if fold && !info.own}
-	<Button variant="quiet" size="sm" aria-expanded={shown} onclick={() => (shown = !shown)}>
-		Record an answer<span class="visually-hidden">{` for ${name}`}</span>
-	</Button>
+	<div class="fold">
+		<Button variant="quiet" size="sm" aria-expanded={shown} onclick={() => (shown = !shown)}>
+			Record an answer<span class="visually-hidden">{` for ${name}`}</span>
+		</Button>
+	</div>
 {/if}
 {#if !info.own && (!fold || shown)}
 	<div class="rec" role="group" aria-labelledby="{uid}-h" transition:expand>
@@ -129,6 +131,12 @@
 		margin: var(--s-2) 0 0;
 		color: var(--ink2);
 		font-size: var(--t-sm);
+	}
+	/* The quiet button's words line up with the text above it. */
+	.fold {
+		display: flex;
+		justify-self: start;
+		margin-inline-start: calc(var(--s-3) * -1);
 	}
 	.rec {
 		display: grid;

@@ -21,7 +21,7 @@ export interface RecordInfo {
 export function cantDoes(name: string, kind: 'rota' | 'own' | 'band' | 'choir', told: string) {
 	if (kind === 'choir') return 'Nobody is messaged about it.';
 	const does = {
-		rota: `This takes ${name} off every job they have that day and marks them away.`,
+		rota: `This takes ${name} off every job they have on this service and marks them away.`,
 		own: `This leaves ${name}'s place open.`,
 		band: `The place stays ${name}'s until a worship leader puts someone else on it.`
 	}[kind];
