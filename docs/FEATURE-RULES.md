@@ -572,7 +572,15 @@ docs/REFERENCE.md "Tours and tips", DESIGN.md "Tours and tips" (never-nag rules 
 
 - **The header is plain, on the page** (2026-12-18, DESIGN.md "The branded band"): the navy frame carries the brand, so the band came off this page; Home's `NextDate` is its only place. The way back is "Services" (`/my/schedule`).
 
-- **Screen check (2026-12-15).** A guardian acting as a child opens the page with `team.enter` (not `service.read`) and sees it cut down by `childDay`. The header reads title, arrows with the day line and your chips, the next-on line, then the tabs. People shows an answer as a glyph with a legend ("Said yes", "Not answered yet") at every width, `StatusChip short="always"`; open seats are an amber "N needed" pill. Your part adds, under the answers, My checklist, My field card, "How the job works", More help, "Something's wrong?" and "Save for no signal" (same reads and links as This Sunday), and "I can't make it" offers the cover picker (names only from `coverForPerson`, a typed name is dropped).
+- **Screen check (2026-12-15).** A guardian acting as a child opens the page with `team.enter` (not `service.read`) and sees it cut down by `childDay`. The header reads title, arrows with the date button, the day line and your chips, then the next-on line. People shows an answer as a glyph with a legend ("Said yes", "Not answered yet") at every width, `StatusChip short="always"`; open seats are an amber "N needed" pill. Your part adds, under the answers, My checklist, My field card, "How the job works", More help, "Something's wrong?" and "Save for no signal" (same reads and links as This Sunday), and "I can't make it" offers the cover picker (names only from `coverForPerson`, a typed name is dropped).
+
+### The page's layout (2026-12-18, Planning Center direction, step 2)
+
+- **Three places.** From 1024px a column at the left (Teams, Times, Shoots, Files, Notes: each folds and has its own Add), Order and Teams in the middle, and one panel at the right. Below 1024px one "View" menu changes between Order, Teams, Times, Shoots, Files and Notes, with that view's Add beside it. A new part of the page is a section of the column with its own Add, never a new tab strip or a new page.
+- **`?tab=`** is read in the page: `order`, `people` (the word on screen is "Teams"), `times`, `shoots`, `files`, `notes`. The ids are addresses in old links and emails: never rename one. At a computer `order` and `people` pick the middle and the others open their section.
+- **One panel.** Fill, a person, Suggest, Add a job, a shoot's form, Add a file and Your part all draw in `servicePanel` (`service-panel.svelte.ts`), which shares `framePanels` with the right rail, so two panels are never open together. Never add a second sheet or dialog to this page.
+- **One Actions menu** in the header: Your part and whatever this person can add. It shows nothing a person may not do, and is not drawn when it is empty.
+- **Changing something does not leave the page.** A link to another page for an edit needs a reason written here. The team menu's link to that team's schedule page stays, because the whole season is planned there.
 
 One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. **Old addresses and the live page (slice 11):** `/my/this-sunday`, `/order` and `/brief` forward to it (308, one hop, query kept, `src/lib/old-addresses.ts`; an undated address goes to `/my/schedule/next`, never to a date). The booth's live view is `/my/schedule/<date>/live` (`live.follow`), linked from the header as "Live now" while a run is live on that date and "Go live" for a caller on the day (`liveLinkFor`); nothing while `live-run` is shelved. Never forward `/worship-team/order` until a worship member can reach the live run from the service page (the spec `live-link.spec.ts` proves it). The service page is not saved offline by the service worker. Its plan, section by section, is `docs/SERVICE-PAGE-PLAN.md`; each tab below holds the rules that tab's slice added. Rules for the whole page:
 
@@ -587,12 +595,12 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. **Old 
 ### People
 
 - Services stack in time order (a service with no time after the timed ones), each under a plain heading with its room and "10 of 12 places filled"; never one card around the lot. Teams are AV Team, Band and Creative, in that fixed order, your own first (`yourTeams`: your roles, and any team you hold a seat in that day; the pastor has none, so every card starts closed on a phone). A team added in the hub has a card after those three, under its own name, only on a service where it has a place; it follows every rule here like another team's card, has no leader part, and once retired keeps who was on but asks for nobody. Someone with a place there answers it in a block of its own under "Your part" (`team-part.ts`), never with their AV or Creative answer, and gets no AV checklist or guides for it. Any other code that reads the rota must not see these places: never read `teamSlots` outside `withTeamSeats`, `teamSeats`, `everySeat` and `personIn`, and give a new rota reader a line in `team-seat-leaks.spec.ts`. `people.snap.txt` holds the three teams' page data: a change to it is a change to their cards.
-- A service that is full, where everyone said yes, folds to one line (`blockFolded`), unless it holds your own team's work and it is that day. On a phone your teams are open and the others one row that opens in place; from 1024px the cards sit side by side (three columns, four from 1280px), all open, and a long one stops at six rows with "2 more".
+- A service that is full, where everyone said yes, folds to one line (`blockFolded`), unless it holds your own team's work and it is that day. Every card shows all its people. Below 1024px a service's cards are one row to swipe; "Earlier team" and "Next team" do the same, and must stay (never a swipe alone). From 1024px they sit side by side.
 - Photo, Video and any whole-Sunday seat belong to the day: they are in the Creative card of the first service and counted once there. A special service is one block under its own name with no time; an added service appears by itself (`servicesOn`, `serviceTime(date)`, `roomFor(row)`); an event on the date comes last with its crew. A date with only an event has People and nothing else.
-- Open places read "Needed" (amber and a word). A band seat someone said they can't take reads as open and unnamed for everyone; no one sees the decliner in this slice. An open optional band seat is not counted. The band card is drawn only while `bandRota` is on.
+- Open places read "Needed" (amber and a word). A band seat someone said they can't take reads as open and unnamed for everyone except that team's own leader, whose streamed part names them (`saidNo`, "1 can't"): never in `people`, never for another team's leader, and never why. An open optional band seat is not counted. The band card is drawn only while `bandRota` is on.
 - Names are first names, with a last initial only when two people on the page share a first name (`displayNames`); a guest is named by their sign-in name; an address is "Worship team". Full rota names never leave.
 - Standby and learning need `live.follow` and an AV side (volunteer, coordinator, admin, `av:member`, pastor), never a worship-only or Creative-only person. Away names and their count need `rota.read`; everyone else's data has `away: null`.
-- The header's You chip lists the viewer's seats on the date (job, time, answer in words, the job's colour on its edge); not on that date there is no chip, and "You are next on 10 January" when the person has a later job. In slice 1 the chip is not a button.
+- The header's You chip lists the viewer's seats on the date (job, time, answer in words, the job's colour on its edge); not on that date there is no chip, and "You are next on 10 January" when the person has a later job. The chip opens "Your part".
 - Tests: `src/lib/service-page.spec.ts`, `src/lib/server/service-page/people.spec.ts`, `src/lib/server/service-page/privacy.spec.ts` (the whole payload as an AV volunteer, a band guest, a Creative guest, the pastor and a guardian).
 
 ### Your part (slice 5, built 2026-12-15)
@@ -610,14 +618,17 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. **Old 
 
 ### Leaders (slice 6, built 2026-12-15)
 
-- Only a leader of a team gets the `lead` part (`leadTeams`: `rota.edit` for AV Team and Creative, `band.manage` for the band), and only for today or later. It is streamed and null for everyone else, so another viewer's payload never holds full rota names, candidates or nudge times. An acting guardian gets none.
+- Only a leader of a team gets the `lead` part (`leadTeams`: `rota.edit` for AV Team and Creative, `band.manage` for the band), and only for today or later. It is streamed and null for everyone else, so another viewer's payload never holds full rota names, candidates, who said no, jobs to add or nudge times. An acting guardian gets none.
+- **How many are needed (`?/needed`)** is one step at a time for one job on one date, with the number the page showed (`seen`), so a stale press is refused and Undo is the same write with the two swapped. AV, Creative and hub teams go through the rota's `addSeat` and `removeSeat`; the band through the catalogue's `setTypeJobs` for that date alone, which needs `jobs.manage` for Worship (held by the same people as `band.manage`). A place someone is on is never taken away. A special service's band has one number for all special services (Rota setup), so it has no minus and plus here. Never use the catalogue's `putBack` to undo this: it also clears the date's time and place.
+- **Several people at once (`?/putOn`)** writes each pick through the same guarded write as one, skips a place filled meanwhile and says so, and is refused whole if any pick belongs to another team. Undo takes off exactly the ones it put on.
+- **Who is not a good pick** is listed under the good ones with a reason a leader of that team may already see ("Away", "Busy that day", "Not trained yet"), never the private reason.
 - Every write is the desk's own. AV and Creative go through `runEdit` / `fillOpenSlot` (so `callAction` and `expected`); band seats go through `setBandSlot` with the version the page saw. A leader of one team who posts another team's place is refused (403 or 404, never a write). Never add a path that skips these.
 - Fill is one panel per place: people free and trained first (longest since they last served first, learners last), Ask and Put on, "Everyone else on the team" folded, "Leave this place open". Done is three taps on a phone: Fill, Put on, and the toast. Every change offers an Undo that is the reverse write with the holder as `expected`.
 - **A team added in the hub (2026-12-15)**: its own leader (and an admin) gets the same panel for that team's places only, from `teamLeadSeats` (`team-seats.ts`, the same people and "busy" as "Who's on"). `?/slot` routes by the place, never by a posted team, to `teamSeatActions`. No Ask, Suggest, nudge or team menu, and someone busy is named as busy, never why. Proof: `service-page/team-fill.spec.ts`.
 - The team menu (the dots on a team's header, and right-click) holds: ask everyone who has not answered, Message the team, Suggest people, and a link to that team's schedule page. Nothing is written until the button; Suggest shows one switch per place and "Put on N people". The banner's Undo undoes exactly those places and stops at the first one someone has changed since, saying who is on.
 - A nudge is an in-hub notice, never an email. It lands once a day per team and service (`service_nudges`, key service, team, day), only on people with a place who have not said yes or "can't" (the band counts its own answers), and shows in For you as "Can you be there on <day>?" until they answer. It also queues a push through the existing `queuePush`.
 - "Message <team>" saves the words as the leader's own unsent chat draft and opens the team room (`team:av`, `team:creative`, `team:worship`); it posts nothing. The per-Sunday crew rooms stay shelved.
-- Tests: `src/lib/service-lead.spec.ts`, `src/lib/server/service-page/lead.spec.ts` (guards, stale write, suggest then Undo, Undo over a newer change, nudge once a day).
+- Tests: `src/lib/server/service-page/planning.spec.ts` (how many, several at once, who said no, the Shoots section), `src/lib/service-lead.spec.ts`, `src/lib/server/service-page/lead.spec.ts` (guards, stale write, suggest then Undo, Undo over a newer change, nudge once a day).
 
 #### The order's data (slice 7)
 
@@ -654,9 +665,16 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. **Old 
 - The form opens in place on the team's own row only, with a labelled time field (a leader sees "Change" on their team's rows and none on others').
 - Tests: `src/lib/server/service-page/times.spec.ts`.
 
+### Shoots (2026-12-18)
+
+- The part is null without `shoots.read` and for a guardian looking at a child's hub, and the section is then not drawn. Crew are first names; the form's stored values and its version are in the data only with `shoots.manage`.
+- Every button posts to the shoot board's own functions (`createShoot`, `updateShoot`, `setShootStatus`, `claimShoot`, `unclaimShoot`): never a second write path. A change names the version it was opened at; a stale one is refused and writes nothing. The person of a spot is the one signed in, never a field.
+- Adding a shoot here does what adding one on the board does, no more: the line in the Creative chat and the For you notice, no email.
+- Tests: `src/lib/server/service-page/planning.spec.ts`.
+
 ### Notes and files (slice 4, 2026-12-15)
 
-- **Cut on the server.** Files and readings need `worship.read`, the playlist `band.read` and the band switch, shoots `shoots.read`, the prep list `prep.manage`, the series `prep.read`. A Creative-only guest is told an order came and never given the file. A heading with nothing under it is not drawn.
+- **Cut on the server.** Files and readings need `worship.read`, the playlist `band.read` and the band switch, the prep list `prep.manage`, the series `prep.read`. A Creative-only guest is told an order came and never given the file. A heading with nothing under it is not drawn.
 - **A note belongs to one team.** `service_notes` (team `av`, `creative`, `worship` for the band) is written only by `setNote`, touching only `note`; `setCallTime` touches only `call_time`. The team is checked on the server from the person's roles (`applyNote`): never a form field decides who may, and a refusal is a 404. One guarded UPDATE on `version`. The audit row carries the service id and team, never the words.
 - **Add a file** is `uploadWorshipDoc`, never a second upload path, behind `worship.manage`; the date is the page's own.
 - Tests: `src/lib/server/service-page/files.spec.ts`.
@@ -673,4 +691,4 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. **Old 
 
 ### Your part and leaders
 
-Slices 5 and 6. Not built yet: the You chip is not a button, and no leader buttons are drawn.
+Slices 5 and 6, above ("Your part", "Leaders").

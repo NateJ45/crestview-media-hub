@@ -20,6 +20,7 @@ import { addDays, servicesInRange, sundaysFor } from '../db.js';
 import { listSeries } from '../prep.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 import { filesPart } from './files.js';
+import { shootsPart } from './shoots.js';
 import { orderPart } from './order.js';
 import { leadPart } from './lead.js';
 import { ensureBandDay, loadPeople } from './people.js';
@@ -31,6 +32,21 @@ import { loadYourPart } from './your-part.js';
 import { streamed } from '../stream.js';
 import { seatTeams } from '../team-part.js';
 import { currentRun } from '../live.js';
+
+/** How far the header's calendar reaches either side of the date, in days. */
+const CALENDAR_DAYS = 370;
+
+/** The service dates around this one, for the dots in the header's calendar. */
+async function daysAround(db: D1Database, date: string): Promise<string[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT DISTINCT substr(date, 1, 10) AS day FROM services
+			 WHERE date >= ? AND date < ? ORDER BY day`
+		)
+		.bind(addDays(date, -CALENDAR_DAYS), addDays(date, CALENDAR_DAYS + 1))
+		.all<{ day: string }>();
+	return results.map((r) => r.day);
+}
 
 async function neighbour(
 	db: D1Database,
@@ -101,13 +117,16 @@ export async function loadServicePage(
 	await ensureBandDay(db, date, today, viewer);
 	// Your part reads the person's own rows beside everything else and never holds the page up.
 	const yours = streamed(() => loadYourPart(db, viewer, day, opts), null);
-	const [peopleRead, series, order, times, files, live] = await Promise.all([
+	const [peopleRead, series, order, times, files, shoots, live, days] = await Promise.all([
 		loadPeople(db, viewer, day),
 		seriesP,
 		orderPart(db, viewer, day),
 		timesPart(db, viewer, day),
 		filesPart(db, viewer, day, seriesP),
-		liveLinkFor(db, viewer, date, today)
+		shootsPart(db, viewer, day),
+		liveLinkFor(db, viewer, date, today),
+		// A guardian opens only their child's own days, so the calendar offers them none.
+		viewer.acting ? [] : daysAround(db, date)
 	]);
 	const { people, you } = peopleRead;
 	// The leader part starts now and streams: null for anyone who leads nothing, so it is never in
@@ -123,6 +142,7 @@ export async function loadServicePage(
 		line,
 		prev,
 		next,
+		days,
 		you: you.slice(0, 2),
 		youMore: Math.max(0, you.length - 2),
 		nextOn: you.length ? null : await nextOn(db, viewer.rota, date)
@@ -131,13 +151,14 @@ export async function loadServicePage(
 		date,
 		today,
 		header,
-		empty: !rows.length && !people.events.length,
+		empty: !rows.length && !people.events.length && !shoots?.list.length,
 		back: { href: MANY_WEEKS_HREF, label: 'Services' },
 		live,
 		people,
 		order,
 		times,
 		files,
+		shoots,
 		lead,
 		yours
 	};

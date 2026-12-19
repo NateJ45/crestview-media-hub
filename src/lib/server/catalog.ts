@@ -1059,6 +1059,10 @@ async function setBandTypeJobs(
 	const numbers = bandNumbersOf(cat);
 	const usual = (job: string, on: string) => usualBandNeed(numbers, a.type, job, on);
 	const now = (job: string) => cat.bandTypeJobs?.find((x) => x.type === a.type && x.job === job);
+	// A date may already have a number of its own: going back to the usual one is a change to it.
+	const onDate = (job: string) =>
+		numbers.dated.find((d) => d.type === a.type && d.date === date && d.positionId === job)
+			?.needed ?? usual(job, date!);
 	const changes: { job: string; was: number; is: number }[] = [];
 	for (const [key, need] of Object.entries(a.counts ?? {})) {
 		const j = (cat.bandJobs ?? []).find((x) => x.key === key);
@@ -1068,7 +1072,8 @@ async function setBandTypeJobs(
 			return invalid(`${j.name} needs 0 to ${TYPE_JOB_MAX} people.`);
 		const was = scope ? usual(key, shown) : (now(key)?.need ?? 0);
 		if (a.expected?.[key] !== was) return stale(`${j.name} ${was}`);
-		if (need !== was) changes.push({ job: key, was, is: need });
+		const here = scope === 'date' ? onDate(key) : was;
+		if (need !== was || need !== here) changes.push({ job: key, was: here, is: need });
 	}
 	const optional = Object.entries(a.optional ?? {}).filter(
 		([job, is]) => (now(job)?.optional ?? false) !== is

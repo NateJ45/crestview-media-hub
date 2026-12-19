@@ -5,6 +5,8 @@
 import { can, type AnyRole, type LeaderTeam } from '#lib/capabilities.js';
 import type { CardTeam, PageTeam } from '#lib/service-page.js';
 import { PAGE_TEAMS } from '#lib/service-page.js';
+import { bandTypeOf } from '#lib/band.js';
+import { parseSlot } from '#lib/slots.js';
 
 /** A person who could take a place, with the words that say why they are on the list. */
 export interface LeadCandidate {
@@ -55,6 +57,8 @@ export interface LeadSeat {
 	ask: LeadAsk | null;
 	/** The name the suggestion sheet starts with ('' when nobody fits). */
 	pick: string;
+	/** Who said they can't take it, while nobody else has ('' nobody). For this team's leader only. */
+	saidNo: string;
 }
 
 /** The team menu's facts for one team on one service row. */
@@ -80,6 +84,49 @@ export interface LeadPart {
 	teams: PageTeam[];
 	seats: Record<string, LeadSeat>;
 	cards: Record<string, LeadCard>;
+	/** Jobs a date does not have yet, by `<row id>|<team>`: what "Add a job" offers. */
+	add: Record<string, AddJob[]>;
+}
+
+/** A job on one part of a date: a service's key or `day`, or a band service and its position. */
+export interface JobPlace {
+	part: string;
+	job: string;
+}
+
+export interface AddJob extends JobPlace {
+	label: string;
+}
+
+/** Most places one job may have on a service. */
+export const NEED_MAX = 9;
+
+/** The job a place belongs to, as `?/needed` names it. */
+export function placeOf(seat: Pick<LeadSeat, 'slot' | 'band'>): JobPlace | null {
+	if (seat.band) return { part: seat.band.serviceKey, job: seat.band.positionId };
+	const s = seat.slot ? parseSlot(seat.slot) : null;
+	return s ? { part: s.part, job: s.job } : null;
+}
+
+/**
+ * Whether how many are needed can be changed for one date. The band's number has a date of its own
+ * only on a Sunday service; a special service's band is one number for all of them (Rota setup).
+ */
+export function canStep(seat: Pick<LeadSeat, 'slot' | 'band'>, date: string): boolean {
+	if (!seat.band) return !!seat.slot;
+	return bandTypeOf(seat.band.serviceKey) !== 'special' && isSunday(date);
+}
+
+const isSunday = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00Z`).getUTCDay() === 0;
+
+/**
+ * Whether one fewer is possible: some place is open, and for the band it is the last one, since its
+ * places are numbered and a held one is never taken away.
+ */
+export function canStepDown(seats: readonly LeadSeat[]): boolean {
+	if (!seats.length) return false;
+	if (!seats[0].band) return seats.some((s) => !s.person);
+	return !seats.reduce((a, b) => (b.band!.seat > a.band!.seat ? b : a)).person;
 }
 
 /** One open place in the suggestion sheet: the seat and its words ("Camera, Contemporary"). */
@@ -90,7 +137,7 @@ export interface SuggestRow {
 
 /** What Undo needs to put each place back (AV and Creative: the person just put on). */
 export interface PutOn {
-	team: PageTeam;
+	team: CardTeam;
 	rowId: string;
 	slot: string;
 	person: string;

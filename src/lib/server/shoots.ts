@@ -164,21 +164,24 @@ export async function createShoot(
 	return { ok: true, shoot: (await getShoot(db, id))! };
 }
 
+/** `seen` is the `updatedAt` the form was filled from: a newer change refuses the save ('stale'). */
 export async function updateShoot(
 	db: D1Database,
 	id: string,
 	raw: Record<string, unknown>,
 	by: string,
-	now = new Date()
-): Promise<ShootWrite> {
+	now = new Date(),
+	seen?: string
+): Promise<ShootWrite | { ok: false; problem: 'stale' }> {
 	if (!(await getShoot(db, id))) return { ok: false, problem: 'missing' };
 	const c = cleanShootInput(raw);
 	if (!c.ok) return c;
 	const i = c.input;
-	await db
+	const r = await db
 		.prepare(
 			`UPDATE shoots SET date = ?, start = ?, end_time = ?, title = ?, place = ?, kind = ?, needs = ?,
-			 brief = ?, album_url = ?, upload_by = ?, situations = ?, updated_at = ? WHERE id = ?`
+			 brief = ?, album_url = ?, upload_by = ?, situations = ?, updated_at = ?
+			 WHERE id = ? AND updated_at = ifnull(?, updated_at)`
 		)
 		.bind(
 			i.date,
@@ -193,9 +196,11 @@ export async function updateShoot(
 			i.uploadBy,
 			i.situations.join(','),
 			now.toISOString(),
-			id
+			id,
+			seen ?? null
 		)
 		.run();
+	if (!r.meta.changes) return { ok: false, problem: 'stale' };
 	await audit(db, by, 'shoot.update', { id });
 	return { ok: true, shoot: (await getShoot(db, id))! };
 }

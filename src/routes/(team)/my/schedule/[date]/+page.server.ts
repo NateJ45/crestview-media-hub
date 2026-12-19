@@ -16,6 +16,7 @@ import { filesActions } from '#lib/server/service-page/files-actions.js';
 import { leadActions } from '#lib/server/service-page/lead-actions.js';
 import { orderActions } from '#lib/server/service-page/order-actions.js';
 import { ownActions } from '#lib/server/service-page/own-actions.js';
+import { shootsActions } from '#lib/server/service-page/shoots-actions.js';
 import { timesActions } from '#lib/server/service-page/times-actions.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -44,5 +45,6 @@ export const actions: Actions = {
 	...leadActions,
 	...timesActions,
 	...filesActions,
+	...shootsActions,
 	...orderActions
 };

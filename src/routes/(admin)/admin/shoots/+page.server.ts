@@ -86,7 +86,7 @@ export const actions: Actions = {
 		if (!r.ok)
 			return fail(400, {
 				message:
-					r.problem === 'missing'
+					r.problem === 'missing' || r.problem === 'stale'
 						? 'That shoot is not on the board any more.'
 						: SHOOT_PROBLEM_WORDS[r.problem],
 				values: raw

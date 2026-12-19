@@ -13,9 +13,9 @@
 	import { untrack, type ComponentProps } from 'svelte';
 	import { page } from '$app/state';
 	import { afterNavigate, replaceState } from '$app/navigation';
-	import ShotListEditor from '#lib/components/shoots/ShotListEditor.svelte';
+	import ShootFields from '#lib/components/shoots/ShootFields.svelte';
+	import { emptyShoot, valuesOf, type ShootValues } from '#lib/components/shoots/shoot-values.js';
 	import type { ShootTemplate } from '#lib/shoot-templates.js';
-	import { SITUATIONS, cleanSituations, type SituationKey } from '#lib/shot-list.js';
 	import {
 		Button,
 		Chip,
@@ -32,8 +32,6 @@
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
 		KIND_WORDS,
-		MAX_NEEDS,
-		addDays,
 		isPast,
 		spotsWords,
 		timeWords,
@@ -150,49 +148,16 @@
 	let open = $state(false);
 	let busy = $state(false);
 	let id = $state('');
-	let title = $state('');
-	let date = $state('');
-	let start = $state('');
-	let endTime = $state('');
-	let place = $state('');
-	let kind = $state('both');
-	let needs = $state('2');
-	let brief = $state('');
-	let albumUrl = $state('');
-	let uploadBy = $state('');
-	let situations = $state<SituationKey[]>([]);
-	// Pictures are due the day plus 3 until someone sets the date themselves.
-	let uploadTouched = false;
-	let template = $state('');
+	let values = $state<ShootValues>(emptyShoot());
+	// Each opening of the sheet starts the fields afresh.
+	let opened = $state(0);
 
 	function openNew() {
 		id = '';
-		title = date = start = endTime = place = brief = albumUrl = uploadBy = template = '';
-		kind = 'both';
-		needs = '2';
-		situations = [];
-		uploadTouched = false;
+		values = emptyShoot();
+		opened++;
 		open = true;
 	}
-	$effect(() => {
-		if (!id && date && !uploadTouched) uploadBy = addDays(date, 3);
-	});
-	// "Start from a template" fills the form once; nothing is linked afterwards.
-	$effect(() => {
-		const t = template && data.templates?.find((x) => x.id === template);
-		if (!t) return;
-		untrack(() => {
-			title = t.name;
-			kind = t.kind;
-			brief = t.brief;
-			situations = [...t.situations];
-			template = '';
-		});
-	});
-	const toggleSituation = (k: SituationKey) =>
-		(situations = situations.includes(k)
-			? situations.filter((x) => x !== k)
-			: cleanSituations([...situations, k]));
 	// A chat message's "Add to the shoot board": the New shoot sheet opens with its words as the
 	// brief (server/chat-prefill.ts); the save is the same action and checks as a typed one.
 	let prefilled = false;
@@ -202,23 +167,13 @@
 		prefilled = true;
 		untrack(() => {
 			openNew();
-			brief = words;
+			values.brief = words;
 		});
 	});
 	function openEdit(s: Shoot) {
 		id = s.id;
-		title = s.title;
-		date = s.date;
-		start = s.start;
-		endTime = s.endTime ?? '';
-		place = s.place;
-		kind = s.kind;
-		needs = String(s.needs);
-		brief = s.brief;
-		albumUrl = s.albumUrl ?? '';
-		uploadBy = s.uploadBy ?? '';
-		uploadTouched = true;
-		situations = [...s.situations];
+		values = valuesOf(s);
+		opened++;
 		open = true;
 	}
 	const editing = $derived(data.shoots.find((s) => s.id === id));
@@ -255,10 +210,6 @@
 		u.searchParams.delete('new');
 		replaceState(u, page.state);
 	});
-	const kinds = (Object.keys(KIND_WORDS) as ShootKind[]).map((k) => ({
-		value: k,
-		label: KIND_WORDS[k]
-	}));
 </script>
 
 <ContentHeader {status}>
@@ -484,92 +435,9 @@
 		}}
 	>
 		{#if form?.message && open}<Notice bad>{form.message}</Notice>{/if}
-		{#if !id && data.templates?.length}
-			<Field
-				label="Start from a template"
-				id="shoot-template"
-				type="select"
-				optional
-				options={[
-					{ value: '', label: 'Pick one (or start empty)' },
-					...data.templates.map((t) => ({ value: t.id, label: t.name }))
-				]}
-				bind:value={template}
-				hint="Fills the title, photo or video, the shot list and the tricky bits. You can change all of it."
-			/>
-		{/if}
-		<Field
-			label="What is it?"
-			id="shoot-title"
-			name="title"
-			bind:value={title}
-			placeholder="Like: Advent concert"
-		/>
-		<div class="times">
-			<Field label="Day" id="shoot-date" name="date" type="date" bind:value={date} />
-			<Field label="Starts" id="shoot-start" name="start" type="time" bind:value={start} />
-			<Field label="Ends" id="shoot-end" name="endTime" type="time" optional bind:value={endTime} />
-		</div>
-		<Field
-			label="Where"
-			id="shoot-place"
-			name="place"
-			bind:value={place}
-			placeholder="Like: Sanctuary"
-		/>
-		<div class="pair">
-			<Field
-				label="Photo, video or both"
-				id="shoot-kind"
-				name="kind"
-				type="select"
-				options={kinds}
-				bind:value={kind}
-			/>
-			<Field
-				label="People needed"
-				id="shoot-needs"
-				name="needs"
-				type="number"
-				min="1"
-				max={MAX_NEEDS}
-				bind:value={needs}
-			/>
-		</div>
-		<div class="tricky" role="group" aria-labelledby="shoot-tricky">
-			<span class="lbl" id="shoot-tricky">Tricky bits</span>
-			<ChipRow label="Tricky bits" wrap>
-				{#each SITUATIONS as sit (sit.key)}
-					<Chip
-						label={sit.label}
-						selected={situations.includes(sit.key)}
-						onclick={() => toggleSituation(sit.key)}
-					/>
-				{/each}
-			</ChipRow>
-			<input type="hidden" name="situations" value={situations.join(',')} />
-			<p class="hint">The field card has a how-to for each one, and the shoot sheet links to it.</p>
-		</div>
-		<ShotListEditor bind:value={brief} name="brief" id="shoot-brief" label="Shot list" />
-		<Field
-			label="Pictures up by"
-			id="shoot-upload"
-			name="uploadBy"
-			type="date"
-			optional
-			bind:value={uploadBy}
-			onchange={() => (uploadTouched = true)}
-			hint="Suggested: three days after the shoot."
-		/>
-		<Field
-			label="Album link"
-			id="shoot-album"
-			name="albumUrl"
-			type="url"
-			optional
-			bind:value={albumUrl}
-			hint="Where the pictures go. A volunteer can add it when they say they uploaded."
-		/>
+		{#key opened}
+			<ShootFields bind:values isNew={!id} templates={data.templates} />
+		{/key}
 	</form>
 	{#if id}
 		<form
@@ -653,25 +521,6 @@
 	.album {
 		white-space: nowrap;
 	}
-	/* The day and its two times share a row; on a phone the day takes the first line. */
-	.times {
-		display: grid;
-		grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
-		gap: var(--s-3);
-		align-items: start;
-	}
-	.tricky {
-		display: grid;
-		gap: var(--s-2);
-	}
-	.tricky .lbl {
-		font-weight: var(--w-semi);
-	}
-	.tricky .hint {
-		margin: 0;
-		color: var(--ink2);
-		font-size: var(--t-sm);
-	}
 	.put-away {
 		margin-top: var(--s-4);
 		padding-top: var(--s-3);
@@ -685,21 +534,5 @@
 		.time {
 			font-size: inherit;
 		}
-	}
-	@media (max-width: 479.98px) {
-		.times {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		}
-		.times > :global(:first-child) {
-			grid-column: 1 / -1;
-		}
-	}
-	/* Two short fields side by side, their boxes on one line (neither carries a hint). */
-	.pair {
-		display: grid;
-		/* The kind's longest choice ("Photo and video") needs more room than a small number. */
-		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-		gap: var(--s-3);
-		align-items: start;
 	}
 </style>
