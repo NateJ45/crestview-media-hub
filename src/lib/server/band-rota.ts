@@ -598,21 +598,23 @@ export async function bandSeatStates(
 ): Promise<Record<string, BandSeatState>> {
 	const keys = services.map((s) => s.key);
 	if (!keys.length) return {};
-	const marks = keys.map(() => '?').join(',');
+	// One bound list, not a `?` each: D1 takes at most 100, and Many weeks asks about many dates.
+	const list = JSON.stringify(keys);
 	const [conf, dec] = await Promise.all([
 		db
 			.prepare(
 				`SELECT service_key, rota FROM band_confirmations
-				 WHERE archived_at IS NULL AND service_key IN (${marks})`
+				 WHERE archived_at IS NULL AND service_key IN (SELECT value FROM json_each(?))`
 			)
-			.bind(...keys)
+			.bind(list)
 			.all<{ service_key: string; rota: string }>(),
 		db
 			.prepare(
 				`SELECT service_key, rota, position_id, seat FROM band_declines
-				 WHERE archived_at IS NULL AND returned_at IS NULL AND service_key IN (${marks})`
+				 WHERE archived_at IS NULL AND returned_at IS NULL
+				   AND service_key IN (SELECT value FROM json_each(?))`
 			)
-			.bind(...keys)
+			.bind(list)
 			.all<{ service_key: string; rota: string; position_id: string; seat: number }>()
 	]);
 	const yes = new Set((conf.results ?? []).map((r) => `${r.service_key}|${r.rota}`));

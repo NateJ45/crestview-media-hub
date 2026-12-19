@@ -1,19 +1,15 @@
 // Many weeks (docs/SERVICE-PAGE-PLAN.md slice 10): `/my/schedule` draws the rota and
 // `/my/schedule/month` the month from one loader (the old full rota addresses forward to them). A
 // worship or Creative guest who is not on the rota gets first names only (a last initial where two
-// share one) and no Schedule desk; the band's weeks come only with `band.read` and the band switch.
+// share one) and no Schedule desk. The dates across are weeks-grid.spec.ts.
 // Over the real migrations (node:sqlite). Placeholder names only.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isHttpError } from '@sveltejs/kit';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
 import { rolesOf, type AnyRole } from '#lib/capabilities.js';
-import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
 import { memoryD1 } from './d1-sqlite.testutil';
 import { seedRota } from './rota-seed.testutil';
-import { saveHubSettings } from './hub-settings';
-import { addDays, todayIso } from './db';
-import { ensureBandServices } from './band-rota';
 
 const env: { DB: ReturnType<typeof memoryD1>; PUBLIC_ORIGIN: string } = {
 	DB: null as never,
@@ -108,29 +104,5 @@ describe('a guest off the rota', () => {
 	it('is never handed the rota with a full name when on the rota', async () => {
 		const data = await run(weeks.load, volunteer(), '/my/schedule');
 		expect(JSON.stringify(data)).toContain('Jordan Rivera');
-	});
-});
-
-describe('the Band choice', () => {
-	it('has no band weeks while the band switch is off, or without band.read', async () => {
-		const off = await run(weeks.load, guest(['worship:member']), '/my/schedule');
-		expect(off.band).toBeNull();
-		await saveHubSettings(env.DB, { ...HUB_SETTINGS_DEFAULTS, bandRota: true }, 'test', 'Pat');
-		const noRead = await run(weeks.load, guest(['creative:member']), '/my/schedule');
-		expect(noRead.band).toBeNull();
-	});
-
-	it('streams the next eight Sundays by first name to a band reader, with the switch on', async () => {
-		await saveHubSettings(env.DB, { ...HUB_SETTINGS_DEFAULTS, bandRota: true }, 'test', 'Pat');
-		const today = todayIso();
-		await ensureBandServices(env.DB, today, addDays(today, 60), 'Pat');
-		const data = await run(weeks.load, guest(['worship:member']), '/my/schedule');
-		expect(data.band).toBeInstanceOf(Promise);
-		const band = await data.band!;
-		expect(band!.services.length).toBeGreaterThan(0);
-		expect(band!.services.every((s: { date: string }) => s.date <= addDays(today, 8 * 7 - 1))).toBe(
-			true
-		);
-		expect(JSON.stringify(band)).not.toMatch(/@|Example/);
 	});
 });

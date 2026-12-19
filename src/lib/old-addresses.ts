@@ -41,7 +41,7 @@ export const rotaMonthForward = (search: string): string =>
 	withQuery('/my/schedule/month', withoutActions(search));
 
 /** The old band rota: Many weeks with the Band choice. */
-export const bandRotaForward = (): string => '/my/schedule?team=worship';
+export const bandRotaForward = (): string => '/my/schedule?view=weeks';
 
 /** The old band crew page: the current service day (People shows the booth). */
 export const bandCrewForward = (): string => '/my/schedule/next';

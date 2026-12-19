@@ -491,3 +491,24 @@ export async function pcoPlansFor(
 		return {};
 	}
 }
+
+/** The same for every day in a span, by day: one read however many days (Many weeks). */
+export async function pcoPlansBetween(
+	db: D1Database,
+	from: string,
+	to: string
+): Promise<Map<string, Partial<Record<ServiceName, PcoPlan>>>> {
+	try {
+		const { results } = await db
+			.prepare(
+				`SELECT p.* FROM pco_plans p JOIN pco_settings s ON s.id = 1 AND s.mode = 'on'
+				 WHERE p.sunday >= ? AND p.sunday <= ?`
+			)
+			.bind(from, to)
+			.all<PlanRow>();
+		const days = Map.groupBy(results.map(planOf), (p) => p.sunday);
+		return new Map([...days].map(([day, plans]) => [day, plansByService(plans)]));
+	} catch {
+		return new Map();
+	}
+}

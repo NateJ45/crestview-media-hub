@@ -60,12 +60,7 @@ describe('the old routes', () => {
 			'/worship-team/band/practice?date=2026-12-20',
 			'/my/schedule/2026-12-20?tab=order'
 		],
-		[
-			'/worship-team/band/rota',
-			bandRota.GET,
-			'/worship-team/band/rota',
-			'/my/schedule?team=worship'
-		],
+		['/worship-team/band/rota', bandRota.GET, '/worship-team/band/rota', '/my/schedule?view=weeks'],
 		['/worship-team/band/crew', crew.GET, '/worship-team/band/crew', '/my/schedule/next'],
 		['/worship/order', publicOrder.GET, '/worship/order?a=1', '/my/schedule/next?a=1&tab=order']
 	];

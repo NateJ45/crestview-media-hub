@@ -28,7 +28,7 @@ const { loadTeamFeatures, loadTeamNames } = await import('../teams-db');
 const { createTeam, retireTeam } = await import('../teams-manage');
 const { loadServicePage } = await import('./index');
 const { leadActionsWith } = await import('./lead-actions');
-const LeadFill = (await import('#lib/components/service/LeadFill.svelte')).default;
+const PickPeople = (await import('#lib/components/service/PickPeople.svelte')).default;
 
 const NOW = new Date('2026-12-15T15:00:00Z');
 const TODAY = '2026-12-15';
@@ -172,7 +172,7 @@ describe('the team’s leader', () => {
 
 	it('is offered no Ask, which a hub team’s place does not have', async () => {
 		const seat = (await lead('xyz'))!.seats[key];
-		const { body } = render(LeadFill, { props: { open: true, seat, title: 'Door', who: '' } });
+		const { body } = render(PickPeople, { props: { seats: [seat], ondone: () => {} } });
 		const ask = />\s*Ask\s*</;
 		expect(body).not.toMatch(ask);
 		for (const name of ['ask', 'fillNow', 'askInTurn'])
