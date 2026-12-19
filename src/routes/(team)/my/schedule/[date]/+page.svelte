@@ -4,7 +4,7 @@
 	// middle; and one panel slides in at the right for whatever was clicked. Below 1024px one menu
 	// changes the view, with that view's Add beside it. `?tab=` is read here, never in the load: at a
 	// computer it picks the middle, or opens its section in the column. A view whose part the viewer
-	// does not have is not drawn, and a person who types its address lands on Teams.
+	// does not have is not drawn, and a person who types its address lands on the first view.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
@@ -13,6 +13,7 @@
 		MIDDLE_TABS,
 		SERVICE_TAB_IDS,
 		dayShort,
+		printPath,
 		servicePath,
 		tabsFor,
 		type ServiceTab
@@ -40,9 +41,11 @@
 	const date = $derived(data.date);
 
 	const tabList = $derived(data.empty ? [] : tabsFor(data));
-	const asked = $derived(viewParam<ServiceTab>(page.url, 'tab', SERVICE_TAB_IDS, 'people'));
-	const tab = $derived(tabList.some((t) => t.id === asked) ? asked : 'people');
-	const middle = $derived(MIDDLE_TABS.includes(tab) ? tab : 'people');
+	const asked = $derived(viewParam<ServiceTab>(page.url, 'tab', SERVICE_TAB_IDS, 'order'));
+	/** What the page opens on: the order, or the teams on a day with no service of its own. */
+	const home = $derived<ServiceTab>(data.order ? 'order' : 'people');
+	const tab = $derived(tabList.some((t) => t.id === asked) ? asked : home);
+	const middle = $derived(MIDDLE_TABS.includes(tab) ? tab : home);
 	const middleTabs = $derived(tabList.filter((t) => MIDDLE_TABS.includes(t.id)));
 
 	let folded = $state<Record<string, boolean>>({});
@@ -66,6 +69,16 @@
 	let notesTab = $state<NotesTab>();
 	let shootsTab = $state<ShootsTab>();
 	let canAddJob = $state(false);
+	let orderTab = $state<OrderTab>();
+	/** The service the order is open on, for "Print the order". */
+	let orderShown = $state('');
+	async function history() {
+		if (middle !== 'order' || !MIDDLE_TABS.includes(tab)) {
+			await goto(servicePath(data.date, 'order'), { reset: false, replaceState: true });
+			await tick();
+		}
+		await orderTab?.openHistory();
+	}
 
 	const openPart = () =>
 		servicePanel.show({ title: 'Your part', subtitle: dayShort(data.date), body: partBody });
@@ -98,12 +111,16 @@
 		...(data.header.you.length ? [{ label: 'Your part', onselect: openPart }] : []),
 		...SERVICE_TAB_IDS.flatMap((id) =>
 			adds[id] ? [{ label: adds[id].label, onselect: () => addFrom(id) }] : []
-		)
+		),
+		...(data.order?.views.some((v) => v.order)
+			? [{ label: 'Print the order', href: printPath(data.date, orderShown) }]
+			: []),
+		...(data.order?.history ? [{ label: 'History of the order', onselect: history }] : [])
 	]);
 
 	async function toTeam(ids: string[]) {
 		if (tab !== 'people') {
-			await goto(servicePath(data.date), { reset: false, replaceState: true });
+			await goto(servicePath(data.date, 'people'), { reset: false, replaceState: true });
 			await tick();
 		}
 		const el = ids.map((id) => document.getElementById(id)).find(Boolean);
@@ -253,6 +270,13 @@
 		</div>
 	{/if}
 	{#if middle === 'order' && data.order}
-		<OrderTab part={data.order} date={data.date} mine={data.header.you.map((c) => c.service)} />
+		<OrderTab
+			bind:this={orderTab}
+			bind:shown={orderShown}
+			part={data.order}
+			date={data.date}
+			today={data.today}
+			mine={data.header.you.map((c) => c.service)}
+		/>
 	{/if}
 {/snippet}

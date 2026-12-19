@@ -39,7 +39,7 @@
 		/** The person's own part for the date, streamed (null: nothing to show). */
 		yours: Promise<YourPart | null>;
 		/** What this person can do to the page, in the one Actions menu. */
-		actions: { label: string; onselect: () => void }[];
+		actions: { label: string; onselect?: () => void; href?: string }[];
 		/** Opens "Your part" in the page's panel. */
 		onpart: () => void;
 	} = $props();

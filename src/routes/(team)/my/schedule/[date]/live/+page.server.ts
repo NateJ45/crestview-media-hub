@@ -4,12 +4,13 @@
 // `live.follow` (the booth and the worship team); a guardian sees only the child's own days.
 import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
-import { addDays, todayIso } from '#lib/server/db.js';
+import { addDays, servicesInRange, todayIso } from '#lib/server/db.js';
 import { loadMySundays, loadThisSunday } from '#lib/server/team-sundays.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
 import { bandSetlistFor } from '#lib/server/band-this-sunday.js';
 import { orderDay } from '#lib/server/team-order.js';
-import { getUsualOrders } from '#lib/server/order-docs.js';
+import { dayOrders } from '#lib/server/service-page/order.js';
+import { personKey } from '#lib/server/person-key.js';
 import { helpFor } from '#lib/server/help-links.js';
 import { loadJobGuides } from '#lib/server/job-guide.js';
 import { listPages } from '#lib/server/wiki.js';
@@ -38,7 +39,13 @@ export const load: PageServerLoad = async ({ locals, params, depends, url }) => 
 	const from = params.date;
 	// Each read starts as soon as what it needs is known (docs/PERFORMANCE.md).
 	const mineP = loadMySundays(env.DB, locals.rota!, today);
-	const usualP = getUsualOrders(env.DB);
+	const ordersP = servicesInRange(env.DB, from, from).then((rows) =>
+		dayOrders(
+			env.DB,
+			{ roles: locals.roles, rota: rota ?? '', person: personKey(locals), acting },
+			{ rows, date: from, today }
+		)
+	);
 	const hereP = arrivalsOn(env) ? hereState(env.DB, rota).catch(() => null) : null;
 	const upkeepP = can(locals.roles, 'gear.read') ? dueUpkeep(env.DB, today) : null;
 	const crewP = crewLinksFor(env.DB, viewerOf(locals));
@@ -87,7 +94,7 @@ export const load: PageServerLoad = async ({ locals, params, depends, url }) => 
 		team,
 		mine,
 		days,
-		usual,
+		orders,
 		here,
 		live,
 		sunday,
@@ -102,7 +109,7 @@ export const load: PageServerLoad = async ({ locals, params, depends, url }) => 
 		teamP,
 		mineP,
 		daysP,
-		usualP,
+		ordersP,
 		hereP,
 		liveP,
 		sundayP,
@@ -129,7 +136,7 @@ export const load: PageServerLoad = async ({ locals, params, depends, url }) => 
 		day: days.day,
 		...live,
 		worship: acting ? null : worship,
-		usual,
+		orders,
 		sundayAfter: sunday,
 		ready: yours ? mine.ready : null,
 		mineId: yours ? mine.next!.id : null

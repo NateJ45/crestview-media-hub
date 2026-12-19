@@ -1,11 +1,11 @@
 <script lang="ts">
-	// The slim top of a console page (the cue grid order page, This Sunday): a back link, the
+	// The slim top of a console page (This Sunday, a live run): a back link, the
 	// title and one status line on a single row, then whatever the page puts beside them
 	// (`children`, inline) and on the right (`end`, controls or actions). The long lede lives in
 	// the page's inspector or a disclosure, never in a paragraph that pushes the content down.
 	// The tour strip is a row of its own under the header. `stackEnd` puts `end` on a row of its own
 	// at every width, for controls whose width changes with what is picked (a set of options that
-	// grows or shrinks): they must never hop between the title row and the next. One h1 per page. docs/DESIGN.md "Cue grid and station tiles".
+	// grows or shrinks): they must never hop between the title row and the next. One h1 per page. docs/DESIGN.md "Station tiles".
 	import type { Snippet } from 'svelte';
 	import { page } from '$app/state';
 	import BackLink from './BackLink.svelte';

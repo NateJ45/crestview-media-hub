@@ -3,8 +3,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 import WorshipHome from '../../../routes/worship-team/+page.svelte';
-import OrderSheet from './OrderSheet.svelte';
-import { defaultOrders } from '#lib/order-doc.js';
 
 // PageHeader reads the current address; there is no request here.
 vi.mock('$app/state', async () => {
@@ -105,48 +103,5 @@ describe('/worship-team home', () => {
 		});
 		expect(body).toContain('The rota has nothing in the next few weeks');
 		expect(body).not.toContain('/my/schedule/next?tab=order');
-	});
-});
-
-describe('order sheet for the worship team', () => {
-	const data = {
-		date: '2026-11-29',
-		teams: {
-			Traditional: [
-				{
-					name: 'Pat',
-					role: 'Sound',
-					tone: 'sound' as const,
-					needed: false,
-					you: false,
-					confirmed: false
-				}
-			],
-			Contemporary: null
-		},
-		served: [],
-		mine: [],
-		usual: defaultOrders(),
-		week: {},
-		blocking: null,
-		unread: [],
-		docs: { Traditional: [], Contemporary: [] }
-	};
-	it('draws the usual order with first names, no "your job" and no use counting', () => {
-		const { body } = render(OrderSheet, {
-			props: { data, back: { href: '/worship-team', label: 'Overview' }, worship: true } as never
-		});
-		expect(body).toContain('The usual order');
-		expect(body).toContain('How each service usually runs.');
-		// No booth cues in the worship view (flow audit 8).
-		expect(body).not.toContain('what each booth job does');
-		expect(body).not.toContain('Cue for');
-		expect(body).toContain('href="/worship-team"');
-		expect(body).toContain('Pat');
-		expect(body).not.toContain('your job');
-		expect(body).not.toContain('/my/schedule/next');
-		// Who is on each job shows as avatars, but the worship team never links into the directory.
-		expect(body).toContain('aria-label="Sound: Pat"');
-		expect(body).not.toContain('/my/team');
 	});
 });

@@ -1,36 +1,41 @@
 <script lang="ts">
-	// A sent order of service on one sheet of paper (docs/SERVICE-PAGE-PLAN.md section 4 "The
-	// email"): the print page at /go/order/<token>. The rows are the stored copy of one send, drawn
-	// by the same `sentRows` as the email. Only what a leader typed: no cues, no file words, no
-	// lyrics, and no links into the hub. A Print button for the screen, hidden on paper.
+	// An order of service on one sheet of paper: the print page of a sent order (/go/order/<token>,
+	// the stored copy of one send, drawn by the same rows as the email) and the service page's "Print
+	// the order". No cues, no file words, no lyrics, and no links into the hub. A Print button for the
+	// screen, hidden on paper.
 	import { longDate } from '#lib/team.js';
 	import { Button } from '#lib/components/ui/index.js';
+	import { startsSection } from '#lib/order-rows.js';
 	import type { SentRow } from '#lib/order-send.js';
 
 	let {
 		about,
 		rows,
 		total,
-		note
+		note,
+		inPage = false
 	}: {
 		about: { title: string; date: string; time: string | null };
 		rows: SentRow[];
 		total: string;
 		note: string;
+		/** Inside a page that has its own title and Print button. */
+		inPage?: boolean;
 	} = $props();
 
 	const when = $derived(`${longDate(about.date)}${about.time ? `, ${about.time}` : ''}`);
-	const startsSection = (i: number) => i === 0 || rows[i - 1].section !== rows[i].section;
 </script>
 
-<main class="sheet">
+<article class="sheet">
 	<header class="head">
 		<p class="eyebrow">Order of service</p>
-		<h1>{about.title}</h1>
+		<svelte:element this={inPage ? 'h2' : 'h1'} class="name">{about.title}</svelte:element>
 		<p class="when">{when}</p>
-		<div class="print">
-			<Button icon="print" variant="secondary" onclick={() => window.print()}>Print</Button>
-		</div>
+		{#if !inPage}
+			<div class="print">
+				<Button icon="print" variant="secondary" onclick={() => window.print()}>Print</Button>
+			</div>
+		{/if}
 	</header>
 	{#if note}<p class="note">{note}</p>{/if}
 	<table class="order">
@@ -45,7 +50,7 @@
 		</thead>
 		<tbody>
 			{#each rows as r, i (i)}
-				{#if r.section && startsSection(i)}
+				{#if startsSection(rows, i)}
 					<tr class="sec"><th colspan="4" scope="rowgroup">{r.section}</th></tr>
 				{/if}
 				<tr>
@@ -63,10 +68,11 @@
 		</tbody>
 	</table>
 	{#if total}<p class="total">{total}</p>{/if}
-</main>
+</article>
 
 <style>
 	.sheet {
+		width: 100%;
 		max-width: 48rem;
 		margin: 0 auto;
 		padding: var(--s-6) var(--gutter);
@@ -94,7 +100,7 @@
 		letter-spacing: var(--track-caps);
 		text-transform: uppercase;
 	}
-	h1 {
+	.name {
 		margin: var(--s-1) 0 0;
 		font-size: var(--t-xl);
 	}
@@ -160,10 +166,16 @@
 		.print {
 			display: none;
 		}
+		.sheet:not(:last-child) {
+			break-after: page;
+		}
 		.sheet {
 			max-width: none;
 			padding: 0;
 			color: #000; /* raw-ok: paper is always black on white */
+			--ink: #000; /* raw-ok: paper is always black on white */
+			--ink2: #333; /* raw-ok: the dark theme's pale grey would not show on paper */
+			--ln: #bbb; /* raw-ok: the same */
 		}
 	}
 </style>

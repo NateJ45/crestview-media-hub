@@ -1,10 +1,9 @@
 <script lang="ts">
 	// One service's board on This Sunday: a header of fixed structure (service and time, room,
-	// how many have said "I'll be there") and station tiles, the same tile as the order page's
-	// cue grid. A board has ceil(stations / 2) columns, so two stations stack in one column and
+	// how many have said "I'll be there") and station tiles. A board has ceil(stations / 2) columns, so two stations stack in one column and
 	// four sit two by two; every board is two tile rows, and every tile is the same height. Your
 	// own tile is outlined and tagged "Yours"; its checklist lives in the page's inspector. A lamp
-	// that changes because the rota did glows once. docs/DESIGN.md "Cue grid and station tiles".
+	// that changes because the rota did glows once. docs/DESIGN.md "Station tiles".
 	// On the day (Live Sunday): during pre-flight the lamps say Not here, Here and Ready, with a
 	// go or no-go line and your own station to tap; a finished service reads as done ("Served",
 	// or "Was needed"), never "Not yet".

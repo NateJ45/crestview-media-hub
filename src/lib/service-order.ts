@@ -61,6 +61,8 @@ export interface ServiceItem {
 	songKey: string;
 	/** The `band_setlist` row this song is, when it is on the band's setlist: the key is read from it. */
 	setlistId: number | null;
+	/** The same item in another service of the day carries the same `twin` ("9:00, 11:00 or both"). */
+	twin?: string;
 	archived?: boolean;
 }
 
@@ -169,6 +171,7 @@ export function checkServiceItems(
 			songId,
 			songKey: key ?? '',
 			setlistId,
+			...(isItemId(o.twin) ? { twin: o.twin } : {}),
 			...(o.archived === true ? { archived: true } : {})
 		});
 	}
