@@ -422,8 +422,10 @@ export function datesBlocks(i: {
 
 export function awayBlocks(i: { origin: string }): MailBlock[] {
 	return [
-		para('Add them now and the next draft leaves those days free.'),
-		button('Add away dates', hub(i.origin, '/my/availability')),
+		para(
+			'Press the days you are away on the month on My Schedule. The next draft leaves them free.'
+		),
+		button('Add away dates', hub(i.origin, '/my')),
 		thanks(THANKS.away)
 	];
 }

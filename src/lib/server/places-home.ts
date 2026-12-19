@@ -32,7 +32,6 @@ export async function placesHome(db: D1Database, locals: App.Locals, now = new D
 	const work = workLanding(locals.roles).split('?')[0];
 	const shown = rota || locals.rota || '';
 	return {
-		awayHref: '',
 		today,
 		from,
 		hello: helloFor(now),
@@ -46,8 +45,13 @@ export async function placesHome(db: D1Database, locals: App.Locals, now = new D
 		openJobs: [],
 		events: [],
 		coordinators: '',
-		away: [],
-		awayItems: [],
+		awayMonth: null,
+		shoots: [],
+		// What a tab still on the build before 2026-12-19 reads, so a deploy under an open tab never breaks
+		// it. Goes with the next change here.
+		awayHref: '',
+		awayItems: [] as string[],
+		away: [] as never[],
 		needs,
 		more: [],
 		fresh: WORK[work] ? { href: work, title: WORK[work], meta: 'Your other page' } : null

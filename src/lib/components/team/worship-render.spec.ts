@@ -19,7 +19,9 @@ const home = (over: Record<string, unknown> = {}) => ({
 	from: '2026-11-29',
 	hello: 'Good morning',
 	name: 'Sam',
-	awayHref: '/my/availability',
+	awayMonth: null,
+	shoots: [],
+	music: {},
 	week: { date: '2026-11-29' },
 	hasOrder: false,
 	orderHref: '/my/schedule/next?tab=order',
@@ -73,7 +75,7 @@ describe('/worship-team home', () => {
 			} as never
 		});
 		expect(body).toContain('Keys');
-		expect(body).toContain('Needs your answer');
+		expect(body).toContain('Pending');
 		expect(body).toContain("I'll be there");
 	});
 

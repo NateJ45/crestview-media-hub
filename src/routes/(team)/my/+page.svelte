@@ -1,8 +1,8 @@
 <script lang="ts">
 	// My Schedule, the first page (calmer hub step 2, docs/CALMER-HUB-TAKE.md): one calm page for a person across all their
-	// teams, in this order: Needs your answer (a card per date, whichever team asked), Coming up (the
-	// dates they are on), Open to take (only when trained for some), then one quiet row each for away
-	// dates and for anything new. The next date they are on is lifted out as a lead card on the branded
+	// teams, in this order: Pending (a card per date, whichever team asked), Confirmed (the dates they
+	// are on), Open to take (only when trained for some), the month, where days away are pressed, then
+	// one quiet row for anything new. The next date they are on is lifted out as a lead card on the branded
 	// band ("You are next on"), and a leader has "Needs you" under it (HomeNeeds, streamed).
 	// From 1024px two tracks, the page and a month with their dates; from 1280px the page splits into
 	// equal columns (answers; the lead card, then coming up and open places); from 1600px two months.
@@ -23,8 +23,10 @@
 	import {
 		answerCards,
 		comingUp,
+		dayPlans,
 		homeLine,
 		marks,
+		shootsOn,
 		type AnswerCard,
 		type HomeIn
 	} from '#lib/home/my-home.js';
@@ -37,8 +39,6 @@
 	// Builds in on the first visit this session (DESIGN.md "Dashboards build in").
 	dashBuild();
 
-	// '' for someone on no rota: away dates are the rota's.
-	const away = $derived(data.awayHref);
 	const input = $derived<HomeIn>({
 		from: data.from,
 		cards: data.cards,
@@ -46,11 +46,19 @@
 		band: data.band,
 		choir: data.choir,
 		requests: data.requests,
-		events: data.events
+		events: data.events,
+		shoots: data.shoots ?? []
 	});
 	const cards = $derived(answerCards(input));
 	const coming = $derived(comingUp(input));
-	const marked = $derived(marks(cards, coming, data.away));
+	const shoots = $derived(shootsOn(data.shoots ?? []));
+	const plans = $derived(dayPlans(data.awayMonth?.busy ?? [], cards, coming, data.shoots ?? []));
+	const held = $derived(
+		new Set((data.awayMonth?.busy ?? []).filter((b) => b.rowId).map((b) => b.date))
+	);
+	const marked = $derived(
+		marks(cards, coming, data.awayMonth?.items.flatMap((a) => a.days) ?? [], held)
+	);
 	const empty = $derived(!cards.length && !coming.length && !data.openJobs.length);
 	// The next date they said yes to is the lead card; the rest of the dates are rows. A lead is
 	// only a date they are on (never a request or a handed-back job).
@@ -78,12 +86,6 @@
 		await then?.();
 		await invalidate('rota:data');
 	}
-
-	const awayWords = $derived(
-		data.awayItems.length > 2
-			? `${data.awayItems.slice(0, 2).join(', ')} and ${data.awayItems.length - 2} more`
-			: data.awayItems.join(', ')
-	);
 </script>
 
 <svelte:head><title>My Schedule · Crestview Media &amp; Worship</title></svelte:head>
@@ -97,7 +99,6 @@
 	hasLead={!!leadRow || !!data.needs}
 	many={cards.length >= 3}
 	quiet={[
-		...(data.awayItems.length ? [{ title: 'Away', meta: awayWords, href: away }] : []),
 		...(data.fresh
 			? [{ title: data.fresh.title, meta: data.fresh.meta, href: data.fresh.href }]
 			: [])
@@ -107,7 +108,7 @@
 		<PageHeader title="{data.hello}, {data.name}" status={line || undefined} />
 	{/snippet}
 	{#snippet answers()}
-		<AnswerCards {cards} {oncant} music={data.music} wide={cards.length > 1 && !hasMid} />
+		<AnswerCards {cards} {oncant} {shoots} music={data.music} wide={cards.length > 1 && !hasMid} />
 	{/snippet}
 	{#snippet more()}
 		<QuietCards cards={data.more} />
@@ -116,6 +117,7 @@
 		{#if leadRow}<NextDate
 				row={leadRow}
 				music={data.music?.[leadRow.date]}
+				shoots={shoots.get(leadRow.date)}
 				oncant={oncantLead}
 			/>{/if}
 		{#if data.needs}<HomeNeeds needs={data.needs} />{/if}
@@ -123,7 +125,7 @@
 	{#snippet mid()}
 		{#if rest.length}
 			<div data-tour="home-coming">
-				<ComingUp rows={rest} awayHref={away} music={data.music} />
+				<ComingUp rows={rest} awayLink={!!data.awayMonth} music={data.music} {shoots} />
 			</div>
 		{/if}
 		{#if data.openJobs.length}
@@ -131,7 +133,14 @@
 		{/if}
 	{/snippet}
 	{#snippet calendar()}
-		<MonthCalendar today={data.today} {marked} awayHref={away} />
+		<MonthCalendar
+			today={data.today}
+			{marked}
+			{plans}
+			away={data.awayMonth}
+			cantHere={(id) => data.cards.some((c) => c.id === id)}
+			oncant={oncantLead}
+		/>
 	{/snippet}
 </HomeLayout>
 

@@ -54,7 +54,7 @@ export const BAND_PATH_STEPS: readonly PathStep[] = [
 		id: 'checkin',
 		kind: 'guide',
 		title:
-			'Check-in: on Me, say how often you can serve and when you are away, about once a quarter.',
+			'Check-in: on Me, say how often you can serve, once a quarter. Mark days away on My Schedule.',
 		ref: ''
 	},
 	{
