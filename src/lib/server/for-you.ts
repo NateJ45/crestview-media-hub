@@ -222,7 +222,7 @@ const nudged: ForYouSource = {
 					href: '/worship-team/band'
 				});
 			else {
-				const jobs = allSlots(row.slots)
+				const jobs = allSlots(row.slots, row.date)
 					.filter((k) => row.slots[k] === me)
 					.map(jobWords)
 					.join(' and ');

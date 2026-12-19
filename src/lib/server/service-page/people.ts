@@ -138,7 +138,7 @@ export function buildPeople(i: PeopleInput): { people: PeoplePart; you: YouChip[
 			);
 		// The rota's seats (AV and Creative): by the service they are at, or the whole Sunday.
 		const rota: { part: ServiceName | null; raw: RawSeat }[] = [];
-		for (const k of everySeat(row)) {
+		for (const k of everySeat(row, row.date)) {
 			const v = personIn(row, k);
 			if (v === undefined || v === NOT_NEEDED) continue;
 			const info = parseSlot(k);

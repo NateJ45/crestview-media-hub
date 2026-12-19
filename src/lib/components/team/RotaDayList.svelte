@@ -8,7 +8,8 @@
 	// The strip's two-line chips (weekday over day) are drawn here: the kit's `Chip` is one line.
 	// Only what `full-rota.ts` lets through reaches this: names, jobs, standby, learning, notes.
 	// docs/DESIGN.md "Full rota on a phone".
-	import { orderedServiceIds, serviceName } from '#lib/catalog.js';
+	import { serviceName } from '#lib/catalog.js';
+	import { orderedServiceIds } from '#lib/service-sort.js';
 	import { cubicOut } from 'svelte/easing';
 	import type { TransitionConfig } from 'svelte/transition';
 	import { page } from '$app/state';
@@ -156,7 +157,7 @@
 		);
 	const groups = $derived(
 		day
-			? [...orderedServiceIds(true), 'Both services']
+			? [...orderedServiceIds(true, day.date), 'Both services']
 					.map((service) => ({ service, jobs: shown(day, service) }))
 					.filter((g) => g.jobs.length)
 			: []

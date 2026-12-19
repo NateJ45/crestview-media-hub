@@ -15,7 +15,7 @@ export interface OrderTarget {
 	special: boolean;
 }
 
-/** Every order the date's rows can hold, in rota order: a special row holds one, a usual row one per service. */
+/** Every order the date's rows can hold, earliest service first: a special row holds one, a usual row one per service. */
 export function targetsOf(rows: readonly Service[]): OrderTarget[] {
 	return rows.flatMap((r): OrderTarget[] =>
 		r.special
@@ -28,7 +28,7 @@ export function targetsOf(rows: readonly Service[]): OrderTarget[] {
 						special: true
 					}
 				]
-			: servicesOn(r.slots).map((name) => ({
+			: servicesOn(r.slots, r.date).map((name) => ({
 					serviceId: r.id,
 					service: name,
 					title: serviceName(name),

@@ -94,7 +94,7 @@ export function sourcesOf(
 			}
 		];
 	}
-	return servicesOn(row.slots).map((id) => {
+	return servicesOn(row.slots, row.date).map((id) => {
 		const key = serviceKeyOf(id);
 		const time = serviceTime(setup, id, row.date, false);
 		return {

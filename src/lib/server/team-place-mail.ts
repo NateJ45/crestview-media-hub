@@ -6,7 +6,7 @@
 import { shortDay } from '#lib/search/dates.js';
 import { churchTime } from '#lib/push-rules.js';
 import { finishedToday } from '#lib/service-day.js';
-import { personIn, slotTeam, teamSeats } from '#lib/slots.js';
+import { bySlot, personIn, slotTeam, teamSeats } from '#lib/slots.js';
 import { addedJobTeams } from '#lib/team-reach.js';
 import { jobWords, longDate } from '#lib/team.js';
 import { NOT_NEEDED, type Service, type SlotKey } from '#lib/rota-types.js';
@@ -89,7 +89,12 @@ export async function placeNotes(
 	const puts = await putOn(db, today, rota);
 	return cards.flatMap((c): PlaceNote[] => {
 		const day = c.date.slice(0, 10);
-		const note = { id: c.id, slots: slotsOf(c).join(','), day, jobs: jobWords(c.jobs) };
+		const note = {
+			id: c.id, // The stored order, whatever the words say: this is compared, never read.
+			slots: slotsOf(c).sort(bySlot).join(','),
+			day,
+			jobs: jobWords(c.jobs)
+		};
 		// No time of its own: a question stays new until it is opened or answered.
 		if (day <= addDays(today, ASK_DAYS)) return [{ ...note, kind: 'ask', at: '' }];
 		const at = toldAt(puts, rowOf(c.id), slotsOf(c), rota);

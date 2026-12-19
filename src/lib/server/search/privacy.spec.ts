@@ -269,7 +269,7 @@ describe('direct answers', () => {
 
 	it('shows any day to a leader, only the coming Sunday to others, first names only', async () => {
 		const c = await value('coordinator', "who's on sound dec 6");
-		expect(c?.lines.map((l) => l.value)).toEqual(['Morgan', 'Lee']);
+		expect(c?.lines.map((l) => l.value)).toEqual(['Lee', 'Morgan']);
 		const v = await value('volunteer', "who's on sound dec 6");
 		expect(v?.lines).toEqual([]);
 		expect(v?.empty).toContain('coming Sunday');

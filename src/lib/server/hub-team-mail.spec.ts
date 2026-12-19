@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Person, Snapshot } from '../rota-types';
 import {
-	AUDIENCES,
+	fixedAudiences,
 	audienceChoices,
 	audienceWords,
 	fitsReader,
@@ -103,10 +103,10 @@ describe('a hub-added team as an audience', () => {
 		expect(audienceChoices()).toContainEqual({ value: 'team:xyz', label: 'The Welcome team' });
 		expect(audienceWords('team:xyz')).toBe('For the Welcome team');
 		await retire();
-		expect(audienceChoices()).toEqual(AUDIENCES);
+		expect(audienceChoices()).toEqual(fixedAudiences());
 		expect(isAudience('team:xyz')).toBe(false);
 		setTeamNames(null);
-		expect(audienceChoices()).toEqual(AUDIENCES);
+		expect(audienceChoices()).toEqual(fixedAudiences());
 	});
 
 	it('is never a built-in team, a job or a made-up key', () => {
@@ -228,7 +228,7 @@ describe('who it reaches', () => {
 		const after = await audienceSizes(db, TODAY, '', '');
 		expect(after['team:xyz']).toBe(3);
 		expect(after.all).toBe(sizes.all + 1);
-		for (const a of AUDIENCES) if (a.value !== 'all') expect(after[a.value]).toBe(sizes[a.value]);
+		for (const a of fixedAudiences()) if (a.value !== 'all') expect(after[a.value]).toBe(sizes[a.value]);
 	});
 });
 

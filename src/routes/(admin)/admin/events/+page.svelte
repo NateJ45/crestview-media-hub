@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { byServiceTime } from '#lib/service-sort.js';
 	import { SCHEDULE_DESK } from '#lib/schedule-link.js';
 	import Quiet from '#lib/components/admin/Quiet.svelte';
 	// Events as a list template (DESIGN.md "Events rota"): one row per date off the Sunday grid.
@@ -237,6 +238,7 @@
 		{ value: '', label: 'A blank event' },
 		...catalog()
 			.types.filter((t) => !t.retired)
+			.toSorted((a, b) => byServiceTime()(serviceIdOf(a.key), serviceIdOf(b.key)))
 			.map((t) => ({ value: `type:${t.key}`, label: t.name, group: 'A service' })),
 		...data.events
 			.filter((e) => e.status === 'open')

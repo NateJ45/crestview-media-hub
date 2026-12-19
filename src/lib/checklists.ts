@@ -12,6 +12,7 @@
 // re-matched on every save (assignStepIds). Steps brought in from the Sheet keep their old
 // position as their id ("0", "1", ...), so ticks saved before the move keep working; new
 // steps get a letter-first id that can never clash with those.
+import { byServiceTime } from './service-sort.js';
 import { parseWiki, plainText } from '#lib/editor/markdown.js';
 import type { Block } from '#lib/editor/types.js';
 
@@ -21,9 +22,15 @@ export const CHECKLIST_ROLES = ['Sound', 'ProPresenter', 'Stream', 'Camera'] as 
 export type ChecklistService = (typeof CHECKLIST_SERVICES)[number];
 export type ChecklistRole = (typeof CHECKLIST_ROLES)[number];
 
-/** Every slot, in the order lists show them. */
+/** Every slot. Lists show them as `checklistSlots()` gives them. */
 export const CHECKLIST_SLOTS: { service: ChecklistService; role: ChecklistRole }[] =
 	CHECKLIST_SERVICES.flatMap((service) => CHECKLIST_ROLES.map((role) => ({ service, role })));
+
+/** Every slot as lists show them: the earlier service's first. */
+export const checklistSlots = () => {
+	const byTime = byServiceTime();
+	return CHECKLIST_SLOTS.toSorted((a, b) => byTime(a.service, b.service));
+};
 
 /** The permanent slug of a slot: "traditional-sound". */
 export function checklistSlug(service: string, role: string): string {

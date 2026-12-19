@@ -17,7 +17,7 @@
 		ProgressBar
 	} from '../ui/index.js';
 	import BlockEditor from '#lib/editor/BlockEditor.svelte';
-	import { AUDIENCES } from '#lib/announcements.js';
+	import { fixedAudiences } from '#lib/announcements.js';
 	import { checklistTotals, confirmedCount, firstName, type RecapData } from '#lib/recap.js';
 	import { FAULT_STATE_WORDS } from '#lib/faults.js';
 	import { streamLine } from '#lib/booth.js';
@@ -270,7 +270,7 @@
 							id="recap-audience"
 							name="audience"
 							type="select"
-							options={AUDIENCES}
+							options={fixedAudiences()}
 							bind:value={audience}
 						/>
 						<div>

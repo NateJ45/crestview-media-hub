@@ -66,7 +66,7 @@ export function nextSunday(
 		days.flatMap((d) => [...d.jobs.map((j) => j.name), d.standby, d.learning])
 	);
 	return days.map((d, i) => {
-		const groups = [...servicesOn(rows[i].slots), 'Both services']
+		const groups = [...servicesOn(rows[i].slots, d.date), 'Both services']
 			.map((service): NextGroup => {
 				const whole = service === 'Both services';
 				return {

@@ -4,6 +4,7 @@
 	// Nothing writes on a keystroke: one Save, only changed fields are sent, each with `expected`,
 	// so a change made in the Sheet meanwhile is refused beside its field, never overwritten. Who
 	// the leaders are stays in the Sheet (it decides who may sign in), so that group is read only.
+	import { byServiceTime } from '#lib/service-sort.js';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
 	import { expand } from '#lib/motion.js';
@@ -88,6 +89,21 @@
 			}
 		});
 	});
+
+	// The two services' time fields, the earlier service first. The names say which one is which.
+	const timed = $derived(
+		(
+			[
+				{ n: 1, before: 'service1Before', after: 'service1After' },
+				{ n: 2, before: 'service2Before', after: 'service2After' }
+			] as const
+		)
+			.map((t) => {
+				const s = setup?.services[t.n - 1];
+				return { ...t, id: s?.key ?? s?.name ?? '', name: s?.name ?? `Service ${t.n}` };
+			})
+			.toSorted((a, b) => byServiceTime(undefined, setup)(a.id, b.id))
+	);
 
 	const WORDS: Record<SetupKey, string> = {
 		service1Before: 'First service before the swap',
@@ -285,42 +301,26 @@
 					fields={Object.fromEntries(SETUP_KEYS.map((k) => ['expected_' + k, was[k] ?? '']))}
 				/>
 				{#if problem && !problem.field}<Notice bad>{problem.message}</Notice>{/if}
-				<FieldGroup label={setup.services[0]?.name} hint="Times like 9:30 or 11:00 am.">
-					<FieldRow>
-						<Field
-							label="Before the swap"
-							id="su-b1"
-							name="service1Before"
-							bind:value={vals.service1Before}
-							error={err('service1Before')}
-						/>
-						<Field
-							label="After the swap"
-							id="su-a1"
-							name="service1After"
-							bind:value={vals.service1After}
-							error={err('service1After')}
-						/>
-					</FieldRow>
-				</FieldGroup>
-				<FieldGroup label={setup.services[1]?.name ?? 'Second service'}>
-					<FieldRow>
-						<Field
-							label="Before the swap"
-							id="su-b2"
-							name="service2Before"
-							bind:value={vals.service2Before}
-							error={err('service2Before')}
-						/>
-						<Field
-							label="After the swap"
-							id="su-a2"
-							name="service2After"
-							bind:value={vals.service2After}
-							error={err('service2After')}
-						/>
-					</FieldRow>
-				</FieldGroup>
+				{#each timed as t, at (t.n)}
+					<FieldGroup label={t.name} hint={at === 0 ? 'Times like 9:30 or 11:00 am.' : undefined}>
+						<FieldRow>
+							<Field
+								label="Before the swap"
+								id="su-b{t.n}"
+								name={t.before}
+								bind:value={vals[t.before]}
+								error={err(t.before)}
+							/>
+							<Field
+								label="After the swap"
+								id="su-a{t.n}"
+								name={t.after}
+								bind:value={vals[t.after]}
+								error={err(t.after)}
+							/>
+						</FieldRow>
+					</FieldGroup>
+				{/each}
 				<FieldGroup label="The swap">
 					<Field
 						label="Swap date"

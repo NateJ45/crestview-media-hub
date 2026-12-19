@@ -131,7 +131,7 @@ export function fillCandidates(
 	for (const s of services) {
 		// An empty Photo or Video is nobody doing it, not a gap, unless a cover search names it
 		// (`alsoOpen`); every other empty seat is one.
-		for (const k of allSlots(s.slots)) {
+		for (const k of allSlots(s.slots, s.date)) {
 			if (isCreativeSlot(k) && !alsoOpen.has(`${s.id}:${k}`)) continue;
 			if (s.slots[k] !== '') continue;
 			const info = SLOT_INFO[k];

@@ -43,7 +43,8 @@ import { bandNumbersOf, isPositionKind, usualBandNeed } from '#lib/band.js';
 import { isDay, isRule, ruleHas } from '#lib/repeat-rule.js';
 import { avSeats, rotaSeats } from './av-seats-sql.js';
 import { bandSeatHeld, syncBandSeats } from './band-rota.js';
-import { NOT_NEEDED, type Action, type ActionResult } from '#lib/rota-types.js';
+import { NOT_NEEDED, type Action, type ActionResult, type Setup } from '#lib/rota-types.js';
+import type { FirstTimes } from '#lib/service-sort.js';
 import { parseSlot, slotKeyFor } from '#lib/slots.js';
 
 export const CATALOG_LIMITS = {
@@ -107,17 +108,35 @@ async function readBandTypeJobs(db: D1Database) {
 	}));
 }
 
+/** When the first two services start, from the rota's Setup: the times and nothing else of it. */
+function firstTimesOf(setup: string | undefined): FirstTimes | null {
+	const s = setup ? (JSON.parse(setup) as Setup) : null;
+	return (
+		s && {
+			swapDate: s.swapDate,
+			services: (s.services ?? []).map(({ key, name, before, after }) => ({
+				key,
+				name,
+				before,
+				after
+			}))
+		}
+	);
+}
+
 export async function readCatalog(db: D1Database): Promise<Catalog> {
-	const [places, types, jobs, typeJobs, changes, dated, bandTypeJobs] = await Promise.all([
+	const [places, types, jobs, typeJobs, changes, dated, bandTypeJobs, setup] = await Promise.all([
 		db.prepare(`SELECT * FROM places ORDER BY sort, name`).all<Row>(),
 		db.prepare(`SELECT * FROM service_types ORDER BY sort, key`).all<Row>(),
 		db.prepare(`SELECT * FROM jobs ORDER BY team, sort, name`).all<Row>(),
 		readTypeJobs(db),
 		db.prepare(`SELECT * FROM service_changes ORDER BY type, field, from_date`).all<Row>(),
 		db.prepare(`SELECT * FROM date_changes ORDER BY on_date, type, field`).all<Row>(),
-		readBandTypeJobs(db)
+		readBandTypeJobs(db),
+		db.prepare(`SELECT value FROM meta WHERE key = 'setup'`).first<{ value: string }>()
 	]);
 	return {
+		firstTimes: firstTimesOf(setup?.value),
 		typeJobs,
 		changes: changes.results.map((r): TypeChange => ({
 			type: text(r.type) as ServiceKey,

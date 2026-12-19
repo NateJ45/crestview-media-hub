@@ -5,6 +5,7 @@
 //
 // Never invent items: every item here is a heading found in the document. Cues come from the
 // usual order's matching item, and an item with no match simply has none.
+import { inTimeOrder } from './service-sort.js';
 import { serviceName, serviceNamed } from './catalog.js';
 import { easterOf } from './church-year.js';
 import {
@@ -120,15 +121,17 @@ export interface WorshipWeek {
 	latest: string | null;
 }
 
-/** A date's files under the service each belongs to, the usual two first. Nothing for a service with none. */
+/** A date's files under the service each belongs to, the usual two first, earliest of them first. Nothing for a service with none. */
 export const filesByService = (
 	w: WorshipWeek
 ): { key: string; title: string; files: WorshipFile[] }[] => [
-	...WORSHIP_SERVICES.filter((s) => w.files[s].length).map((s) => ({
-		key: s,
-		title: serviceName(s),
-		files: w.files[s]
-	})),
+	...inTimeOrder(WORSHIP_SERVICES, w.sunday)
+		.filter((s) => w.files[s].length)
+		.map((s) => ({
+			key: s,
+			title: serviceName(s),
+			files: w.files[s]
+		})),
 	// An old tab's data can lack it.
 	...(w.own ?? [])
 ];

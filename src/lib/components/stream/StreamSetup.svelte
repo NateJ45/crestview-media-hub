@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The stream trainer's set-up switch (DESIGN.md "Stream trainer"), with where the picture
 	// goes next written under it.
+	import { byServiceTime } from '#lib/service-sort.js';
 	import Icon from '../Icon.svelte';
 	import type { Snippet } from 'svelte';
 	import Segmented from '../ui/Segmented.svelte';
@@ -16,6 +17,12 @@
 		active = 0
 	}: { setup?: SetupId; onchange?: () => void; extra?: Snippet; active?: number } = $props();
 
+	const SERVICE: Record<SetupId, string> = { trad: 'Traditional', contemp: 'Contemporary' };
+	const byTime = byServiceTime();
+	const options = SETUPS.toSorted((a, b) => byTime(SERVICE[a.id], SERVICE[b.id])).map((s) => ({
+		value: s.id,
+		label: s.label
+	}));
 	const info = $derived(SETUPS.find((s) => s.id === setup)!);
 	const next = $derived(info.next[0].toUpperCase() + info.next.slice(1));
 </script>
@@ -32,7 +39,7 @@
 			<Segmented
 				name="stream-setup"
 				legend="Which service set-up"
-				options={SETUPS.map((s) => ({ value: s.id, label: s.label }))}
+				{options}
 				bind:value={setup}
 				onchange={() => onchange?.()}
 			/>

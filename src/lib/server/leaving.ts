@@ -36,7 +36,7 @@ export async function futureJobs(
 ): Promise<Record<string, FutureJob[]>> {
 	const out: Record<string, FutureJob[]> = {};
 	for (const s of await servicesInRange(db, today, addDays(today, AHEAD_DAYS))) {
-		for (const slot of allSlots(s.slots)) {
+		for (const slot of allSlots(s.slots, s.date)) {
 			const held = s.slots[slot];
 			if (!held?.trim()) continue;
 			const info = SLOT_INFO[slot];

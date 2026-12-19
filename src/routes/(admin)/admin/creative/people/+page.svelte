@@ -5,6 +5,7 @@
 	// with a one-press "Mark Training / Trained" (up only). Every change saves at once with a toast
 	// (Undo where the writer can go back; a mark only goes up, so it has none). "Sign off" opens a
 	// sheet. Adding is the header's one button. The page's own actions are the only writers.
+	import { servicesInOrder } from '#lib/roster-edit.js';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import RowSelect from '#lib/components/admin/RowSelect.svelte';
@@ -43,7 +44,8 @@
 	const opts = (list: string[]) => list.map((v) => ({ value: v, label: v }));
 	const withCurrent = (list: string[], v: string) =>
 		opts(!v || list.includes(v) ? list : [v, ...list]);
-	const serviceOptions = (p: Person) => withCurrent(data.choices.services, p.services);
+	const serviceOptions = (p: Person) =>
+		withCurrent(servicesInOrder(data.choices.services), p.services);
 	const maxOptions = (p: Person) => [
 		{ value: '', label: 'Not said' },
 		...withCurrent(data.choices.maxPerMonth, p.maxPerMonth).filter((o) => o.value)

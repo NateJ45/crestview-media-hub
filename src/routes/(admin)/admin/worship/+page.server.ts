@@ -3,6 +3,7 @@
 // fix a wrong file (worship.manage): archive or bring back, move to another Sunday, service or kind, read again,
 // read every file again, and add a file by hand (the week the email did not arrive).
 // Every action checks the capability itself (layout guards do not cover form actions).
+import { byDayThenService } from '#lib/service-sort.js';
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
@@ -55,29 +56,30 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		pco,
 		sundays: sundays.map((sunday) => ({
 			sunday,
-			files: docs
-				.filter((d) => d.sunday === sunday)
-				.map((d) => ({
-					...fileOf(d),
-					// A special or added service's own file says whose it is.
-					serviceTitle: d.target
-						? (services.find((s) => s.key === d.target)?.title ?? 'A special service')
-						: '',
-					read: d.parsed
-						? d.parsed.type === 'order'
-							? d.parsed.readBy === 'ai'
-								? `${d.parsed.items.length} items read by AI, check them`
-								: `${d.parsed.items.length} items read`
-							: `${d.parsed.rows.length} rows read`
-						: null,
-					words: !!d.text,
-					// A coordinator pressed "Looks right" since it was last read.
-					checkedBy: d.checkedBy,
-					// The early warning is about this file: the menu offers "Looks right".
-					alert: alerts.some((a) => a.docId === d.id),
-					updatedAt: d.updatedAt,
-					updatedBy: d.updatedBy
-				}))
+			files: byDayThenService(
+				docs.filter((d) => d.sunday === sunday),
+				(d) => ({ date: sunday, service: d.service })
+			).map((d) => ({
+				...fileOf(d),
+				// A special or added service's own file says whose it is.
+				serviceTitle: d.target
+					? (services.find((s) => s.key === d.target)?.title ?? 'A special service')
+					: '',
+				read: d.parsed
+					? d.parsed.type === 'order'
+						? d.parsed.readBy === 'ai'
+							? `${d.parsed.items.length} items read by AI, check them`
+							: `${d.parsed.items.length} items read`
+						: `${d.parsed.rows.length} rows read`
+					: null,
+				words: !!d.text,
+				// A coordinator pressed "Looks right" since it was last read.
+				checkedBy: d.checkedBy,
+				// The early warning is about this file: the menu offers "Looks right".
+				alert: alerts.some((a) => a.docId === d.id),
+				updatedAt: d.updatedAt,
+				updatedBy: d.updatedBy
+			}))
 		}))
 	};
 };

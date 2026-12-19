@@ -198,15 +198,15 @@ describe('problem form', () => {
 		expect(days.map((d) => d.id)).toEqual(['2026-10-18', '2026-11-22', '2026-11-27']);
 		expect(days[2].label).toContain('Thanksgiving');
 	});
-	it('takes the first two services from Setup', () => {
+	it('takes the first two services from Setup, the earlier one first', () => {
 		expect(services).toEqual([
-			'Traditional service',
 			'Contemporary service',
+			'Traditional service',
 			'Both services',
 			'A special service',
 			'Not sure'
 		]);
-		expect(problemServices(null)[0]).toBe('Traditional service');
+		expect(problemServices(null)[0]).toBe('Contemporary service');
 		expect(problemServices(null, ['Late carol service'])).toContain('Late carol service');
 	});
 	it('builds an id payload, or other: true for another day; anonymous only when ticked', () => {

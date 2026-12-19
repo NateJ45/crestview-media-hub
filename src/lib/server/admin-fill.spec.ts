@@ -69,13 +69,13 @@ describe('serviceFit', () => {
 });
 
 describe('fillCandidates', () => {
-	it('lists only open slots, in Schedule order', () => {
+	it('lists only open slots, the earlier service first', () => {
 		const out = fillCandidates(
 			[service('a', '2026-11-29', { tradSound: '', contPro: '' }), service('b', '2026-12-06')],
 			[person('Sam')],
 			[trained('Sam')]
 		);
-		expect(out.map((o) => `${o.id}:${o.slot}`)).toEqual(['a:tradSound', 'a:contPro']);
+		expect(out.map((o) => `${o.id}:${o.slot}`)).toEqual(['a:contPro', 'a:tradSound']);
 	});
 
 	it('leaves out the untrained, the away, the already busy, the paused and the unwilling', () => {

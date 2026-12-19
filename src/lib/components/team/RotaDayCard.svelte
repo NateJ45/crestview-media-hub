@@ -4,7 +4,8 @@
 	// the top of the card ("You're on Camera, Traditional") and bolds their row, so the header
 	// keeps the whole date. When the card is the wide last one of its month the services sit
 	// side by side (DESIGN.md "Full rota").
-	import { orderedServiceIds, serviceName } from '#lib/catalog.js';
+	import { serviceName } from '#lib/catalog.js';
+	import { orderedServiceIds } from '#lib/service-sort.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { dayDate } from '#lib/team.js';
 	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
@@ -46,7 +47,7 @@
 
 	// The jobs grouped by service, then the whole-day ones; empty groups are left out.
 	const groups = $derived(
-		[...orderedServiceIds(true), 'Both services']
+		[...orderedServiceIds(true, day.date), 'Both services']
 			.map((service) => ({
 				service,
 				jobs: day.jobs.filter(

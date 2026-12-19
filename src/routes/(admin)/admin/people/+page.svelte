@@ -31,6 +31,7 @@
 	import {
 		CREATIVE_ROTA_YES,
 		ROSTER_STATUSES,
+		servicesInOrder,
 		servicesLabel,
 		type RosterField
 	} from '#lib/roster-edit.js';
@@ -177,7 +178,7 @@
 
 	// ----- Edit one person -----
 	const serviceOptions = $derived([
-		...data.choices.services.map((v) => ({ value: v, label: servicesLabel(v) }))
+		...servicesInOrder(data.choices.services).map((v) => ({ value: v, label: servicesLabel(v) }))
 	]);
 	const maxOptions = $derived([
 		{ value: '', label: 'No limit' },

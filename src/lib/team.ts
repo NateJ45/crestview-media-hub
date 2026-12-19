@@ -1,14 +1,7 @@
 // Shared by the team area's server loads and its pages: what each Schedule job cell means,
 // service times, and date words. Pure, no bindings.
-import {
-	catalog,
-	findService,
-	jobName,
-	jobRecord,
-	serviceIdOf,
-	serviceKeyOf,
-	valueOn
-} from '#lib/catalog.js';
+import { jobName, jobRecord, serviceIdOf } from '#lib/catalog.js';
+import { startTime, timeMinutes } from './service-sort.js';
 import type { FixedSlotKey, Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { allSlots, parseSlot } from '#lib/slots.js';
 import { serviceWords } from '#lib/admin-info.js';
@@ -877,16 +870,7 @@ export function serviceTime(
 	date: string,
 	special = false
 ): string | null {
-	if (special) return null;
-	// A date's own time, or one changed from a date on, comes before the usual.
-	const changed = valueOn(catalog(), serviceKeyOf(name), 'time', date);
-	if (changed) return changed;
-	// By the permanent key, so a rename changes nothing; a copy without keys still has the old words.
-	const s = setup?.services.find((x) => (x.key ?? x.name) === name);
-	// An added service keeps its own time; the first two's are in Setup, around the swap date.
-	if (!s) return findService(name)?.time || null;
-	if (!setup) return null;
-	return setup.swapDate && date >= setup.swapDate ? s.after : s.before;
+	return special ? null : startTime(setup, name, date);
 }
 
 /**
@@ -907,15 +891,7 @@ export function minusMinutes(time: string, minutes: number): string {
 	return `${h}:${String(total % 60).padStart(2, '0')}`;
 }
 
-/** Minutes past midnight for a service time on either clock; null when it is not a time. */
-export function timeMinutes(time: string): number | null {
-	const m = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
-	if (!m) return null;
-	const h = Number(m[1]);
-	const min = Number(m[2]);
-	// The Sheet's rule: 7:00 to 11:59 is morning, 12:00 to 6:59 is afternoon. 13 and up is 24-hour.
-	return (h >= 1 && h <= 6 ? h + 12 : h) * 60 + min;
-}
+export { timeMinutes };
 
 /**
  * The ONE way a service or arrival time is written for people: "9:30 am", "7:40 pm", "12:15 pm".
@@ -1003,9 +979,9 @@ export function rowLabel(s: Pick<Service, 'special' | 'note' | 'date'>): string 
 	return s.special && s.note ? s.note : '';
 }
 
-/** The jobs `rota` holds on a row, in rota order. */
-export function jobsOf(s: Pick<Service, 'slots'>, rota: string): JobInfo[] {
-	return allSlots(s.slots)
+/** The jobs `rota` holds on a row: the earliest service's first when the row has its date. */
+export function jobsOf(s: Pick<Service, 'slots'> & { date?: string }, rota: string): JobInfo[] {
+	return allSlots(s.slots, s.date)
 		.filter((k) => s.slots[k] === rota)
 		.map((k) => JOBS[k]);
 }

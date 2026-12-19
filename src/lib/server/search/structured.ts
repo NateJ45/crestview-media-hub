@@ -81,7 +81,7 @@ async function whoOn(
 	const job: string | null = intent.job;
 	const wanted = job && (jobRecord(job) ? jobKeyOf(job) : (jobNamed(job) ?? job));
 	const lines = day.flatMap((row) =>
-		allSlots(row.slots)
+		allSlots(row.slots, row.date)
 			.filter((k) => !wanted || trainingJobOf(k) === wanted)
 			.filter((k) => row.slots[k] !== NOT_NEEDED)
 			// Photo and Video are optional: an empty one is not an open job.

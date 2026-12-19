@@ -90,7 +90,7 @@ export async function teamSeatDays(db: D1Database, team: TeamId, today: string) 
 	});
 	const pool = new Map(pools.map(([key, p]) => [key, p.can]));
 	const days = rows.map((r): SeatDay => {
-		const seats = teamSeats(r, team).map((slot): SeatRow => {
+		const seats = teamSeats(r, team, r.date).map((slot): SeatRow => {
 			const s = parseSlot(slot)!;
 			const person = personIn(r, slot) ?? '';
 			return {
@@ -159,7 +159,7 @@ export async function teamLeadSeats(
 	if (!teams.length) return [];
 	const rows = await withTeamSeats(db, plain);
 	const places = rows.flatMap((r) =>
-		teamSeats(r).flatMap((slot) => {
+		teamSeats(r, undefined, r.date).flatMap((slot) => {
 			const team = slotTeam(slot);
 			return teams.includes(team) ? [{ r, slot, team }] : [];
 		})

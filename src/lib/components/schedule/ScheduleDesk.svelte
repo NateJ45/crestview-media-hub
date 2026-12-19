@@ -9,7 +9,7 @@
 	// Clicking a Sunday (the date button is the keyboard route) opens a side panel with that
 	// Sunday's six jobs, standby, learning, away and note, so the grid stays on screen. Every
 	// save still goes through EditCell and the Sheet's `expected` check. Below 720px each Sunday
-	// is a card. From 720px a service switch (Both, Traditional, Contemporary; ?service=) narrows
+	// is a card. From 720px a service switch (Both, then each service, earliest first; ?service=) narrows
 	// the grid to one service's jobs, so it fits a 1280 screen unscrolled.
 	// One page, two Leaders desks (docs/CREATIVE-SPLIT-PLAN.md step 2): `data.desk` 'av' is the six
 	// service jobs with Standby, Learning, Away and the note; 'creative' (/admin/creative/schedule)
@@ -17,7 +17,6 @@
 	import {
 		addedServices,
 		isFirstService,
-		orderedServiceIds,
 		serviceIdOf,
 		serviceKeyOf,
 		serviceName
@@ -27,6 +26,7 @@
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { NOT_NEEDED, isCreativeSlot, type SlotKey } from '#lib/rota-types.js';
+	import { orderedServiceIds } from '#lib/service-sort.js';
 	import { boardSlots, coverage, isExtraSlot } from '#lib/slots.js';
 	import { catalog, jobName, placeName } from '#lib/catalog.js';
 	import { changedOn, isChanged } from '#lib/date-changes.js';
@@ -118,9 +118,11 @@
 	const creativeDesk = $derived(data.desk === 'creative');
 	const slotKeys = $derived<SlotKey[]>([
 		...(creativeDesk ? data.creativeSlots : []),
-		...boardSlots(showEarlier ? [...data.earlier, ...data.services] : data.services).filter(
-			(k) => slotTeam(k) === (creativeDesk ? 'creative' : 'av')
-		)
+		...boardSlots(
+			showEarlier ? [...data.earlier, ...data.services] : data.services,
+			// One order for the whole grid: the next Sunday's service times.
+			data.services[0]?.date
+		).filter((k) => slotTeam(k) === (creativeDesk ? 'creative' : 'av'))
 	]);
 	/** A date only has the extra seats it was given. */
 	const hasSeat = (s: Svc, k: SlotKey) => !isExtraSlot(k) || s.slots[k] !== undefined;
@@ -258,7 +260,7 @@
 	/** Jobs the picked date needs more than one of, with how many are filled. */
 	const counted = $derived(
 		sel
-			? coverage(sel.slots).filter(
+			? coverage(sel.slots, sel.date).filter(
 					(c) => c.needed > 1 && slotTeam(`${c.part}:${c.job}:1`) === data.desk
 				)
 			: []

@@ -4,6 +4,7 @@
 	// Publish makes it what the order page, This Sunday and the next live run use; Save draft
 	// keeps a draft. Earlier versions can be brought back from the history, and "Use the
 	// built-in list" archives the document (never deletes it).
+	import { inTimeOrder } from '#lib/service-sort.js';
 	import { serviceName } from '#lib/catalog.js';
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
@@ -195,10 +196,10 @@
 		archive: 'Went back to the built-in',
 		unarchive: 'Brought back'
 	};
-	const tabs = [
-		{ href: '/admin/content/order/traditional', label: serviceName('Traditional') },
-		{ href: '/admin/content/order/contemporary', label: serviceName('Contemporary') }
-	];
+	const tabs = inTimeOrder(['Traditional', 'Contemporary']).map((s) => ({
+		href: `/admin/content/order/${s.toLowerCase()}`,
+		label: serviceName(s)
+	}));
 </script>
 
 <svelte:window onbeforeunload={guard.onUnload} />

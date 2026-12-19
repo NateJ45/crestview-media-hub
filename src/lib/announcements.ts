@@ -4,6 +4,7 @@
 // is its audience: everyone, a team (Worship, Creative, or one added in the hub: `team:<key>`), one
 // job, or one service. Pinned items stay at the top (and go in
 // the Wednesday email) until the day after their "pin until" date. Pure, no bindings.
+import { byServiceTime } from './service-sort.js';
 import { jobName } from '#lib/catalog.js';
 import { serviceName } from './catalog.js';
 import type { Meta } from '#lib/server/documents.js';
@@ -25,7 +26,7 @@ export function hubTeamOf(a: unknown): string | null {
 	return typeof a === 'string' ? (/^team:([a-z][a-z0-9-]{1,23})$/.exec(a)?.[1] ?? null) : null;
 }
 
-export const AUDIENCES: { value: Audience; label: string }[] = [
+const FIXED: { value: Audience; label: string }[] = [
 	{ value: 'all', label: 'Everyone on the team' },
 	{ value: 'worship', label: 'The Worship team' },
 	{ value: 'creative', label: 'The Creative team' },
@@ -79,13 +80,24 @@ export const AUDIENCES: { value: Audience; label: string }[] = [
 	}
 ];
 
+const isServiceAudience = (a: Audience) => a === 'Traditional' || a === 'Contemporary';
+
+/** The fixed audiences, the two services last and the earlier one first. */
+export function fixedAudiences(): { value: Audience; label: string }[] {
+	const byTime = byServiceTime();
+	return FIXED.toSorted((a, b) =>
+		isServiceAudience(a.value) && isServiceAudience(b.value) ? byTime(a.value, b.value) : 0
+	);
+}
+
 /** Every audience to choose from now: the fixed ones, with each hub-added team in use after Creative. */
 export function audienceChoices(): { value: Audience; label: string }[] {
-	const at = AUDIENCES.findIndex((a) => a.value === 'creative') + 1;
+	const fixed = fixedAudiences();
+	const at = fixed.findIndex((a) => a.value === 'creative') + 1;
 	const added = activeTeamIds()
 		.filter((t) => !isBuiltInTeam(t))
 		.map((t) => ({ value: teamAudience(t), label: `The ${TEAM_LABELS[t] ?? t} team` }));
-	return [...AUDIENCES.slice(0, at), ...added, ...AUDIENCES.slice(at)];
+	return [...fixed.slice(0, at), ...added, ...fixed.slice(at)];
 }
 
 /**

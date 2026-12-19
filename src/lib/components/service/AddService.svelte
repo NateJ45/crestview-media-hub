@@ -3,8 +3,9 @@
 	// template, or as another service was; for one date, several, or repeating. Also "Copy to another
 	// date" and "Save as a template" from a service's own page (`mode`). Its places arrive open: nobody
 	// is copied, asked or told, and the panel says so. An order comes along as a draft nobody sees.
+	import { byServiceTime } from '#lib/service-sort.js';
 	import { onMount } from 'svelte';
-	import { activePlaces, catalog, needOn } from '#lib/catalog.js';
+	import { activePlaces, catalog, needOn, serviceIdOf } from '#lib/catalog.js';
 	import RepeatFields from '#lib/components/admin/RepeatFields.svelte';
 	import { Button, Field, FieldGroup, IconButton } from '#lib/components/ui/index.js';
 	import { expand } from '#lib/motion.js';
@@ -287,6 +288,7 @@
 					bind:value={() => type, (v) => ((type = v), (counts = usualCounts(v)))}
 					options={catalog()
 						.types.filter((t) => t.key === 'trad' || t.key === 'cont')
+						.toSorted((a, b) => byServiceTime()(serviceIdOf(a.key), serviceIdOf(b.key)))
 						.map((t) => ({ value: t.key, label: t.name }))}
 				/>
 			{/if}

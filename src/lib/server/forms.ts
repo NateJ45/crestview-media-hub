@@ -2,6 +2,7 @@
 // Each one goes through `callAction`, which the hub answers itself (av-rota.ts). `by` is always
 // the signed-in rota name, never a form field. Pure builders validate first, so obvious junk is
 // never stored; the submit functions never throw.
+import { byServiceTime } from '#lib/service-sort.js';
 import { addedServices, serviceName, jobName } from '#lib/catalog.js';
 import type { Action, ActionResult, Person, Service, Setup, Training } from '#lib/rota-types.js';
 import { longDate } from '#lib/team.js';
@@ -307,19 +308,29 @@ export function problemDays(
 		}));
 }
 
-/** The service choices: the two Setup names first, then the fixed ones. */
+/** The service choices: each service by its name, earliest first, then the fixed ones. */
 export function problemServices(
 	setup: Setup | null | undefined,
 	/** Special services today, offered by their own names. */
 	specials: string[] = []
 ): string[] {
-	const names = setup?.services.map((s) => `${s.name} service`) ?? [];
-	const [a, b] = [
-		names[0] ?? `${serviceName('Traditional')} service`,
-		names[1] ?? `${serviceName('Contemporary')} service`
+	const first = (id: 'Traditional' | 'Contemporary', at: number) => {
+		const s = setup?.services[at];
+		return { id: s?.key ?? id, words: `${s?.name ?? serviceName(id)} service` };
+	};
+	const byTime = byServiceTime(undefined, setup);
+	const services = [
+		first('Traditional', 0),
+		first('Contemporary', 1),
+		...addedServices().map((id) => ({ id, words: `${serviceName(id)} service` }))
+	].sort((a, b) => byTime(a.id, b.id));
+	return [
+		...services.map((s) => s.words),
+		'Both services',
+		...specials,
+		'A special service',
+		'Not sure'
 	];
-	const added = addedServices().map((s) => `${serviceName(s)} service`);
-	return [a, b, ...added, 'Both services', ...specials, 'A special service', 'Not sure'];
 }
 
 export interface ProblemInput {

@@ -2,6 +2,7 @@
 // server (server/roster-setup.ts) and the two pages read the same lists. Phones, the Roster
 // notes, the coordinators and the extra recipients are not here on purpose: they stay in the
 // Sheet.
+import { byServiceTime } from './service-sort.js';
 import { SERVICE_KEYS, serviceName } from './catalog.js';
 import type { SetupKey } from './rota-types.js';
 
@@ -57,6 +58,16 @@ export function servicesLabel(value: string): string {
 	if (backup && isService(backup[1]) && isService(backup[2]))
 		return `Mainly ${serviceName(backup[1])}, ${serviceName(backup[2])} only in an emergency`;
 	return isService(value) ? `${serviceName(value)} only` : value;
+}
+
+/**
+ * The Roster's service choices as a menu lists them: both, then one service only, then one with the
+ * other as a backup, the earlier service first each time. The values are the stored ones, untouched.
+ */
+export function servicesInOrder(values: readonly string[]): string[] {
+	const byTime = byServiceTime();
+	const kind = (v: string) => (!v || v === 'Both' ? 0 : v.includes(', ') ? 2 : 1);
+	return values.toSorted((a, b) => kind(a) - kind(b) || byTime(a.split(', ')[0], b.split(', ')[0]));
 }
 
 const isService = (v: string) => Object.hasOwn(SERVICE_KEYS, v);

@@ -50,7 +50,7 @@ const types = async (now: Date) =>
 describe('loadOrderAlerts', () => {
 	it('is quiet before Thursday evening and says what is missing after it', async () => {
 		expect(await types(wed)).toEqual([]);
-		expect(await types(thu)).toEqual(['missing:Traditional', 'missing:Contemporary']);
+		expect(await types(thu)).toEqual(['missing:Contemporary', 'missing:Traditional']);
 		await importDoc(db, bucket(), att(`${yymmdd()} 930 ORDER OF WORSHIP.docx`, docx(SAMPLE_ORDER)));
 		expect(await types(thu)).toEqual(['missing:Contemporary']);
 		await importDoc(

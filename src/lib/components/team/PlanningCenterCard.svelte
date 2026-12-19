@@ -5,6 +5,7 @@
 	// things it needs as a checklist (token, switch, optional webhook), the plans coming as
 	// readouts, then which service type is which service (dimmed until it is on). Nothing here
 	// fetches: the 5-minute pull does, and the webhook after a plan changes.
+	import { inTimeOrder } from '#lib/service-sort.js';
 	import { serviceName } from '#lib/catalog.js';
 	import { enhance } from '$app/forms';
 	import Icon from '../Icon.svelte';
@@ -124,7 +125,7 @@
 
 	{#if pco.on}
 		<dl class="readouts">
-			{#each ['Traditional', 'Contemporary'] as const as s (s)}
+			{#each inTimeOrder(['Traditional', 'Contemporary'] as const) as s (s)}
 				<div class="readout">
 					<dt>{serviceName(s)}</dt>
 					<dd>

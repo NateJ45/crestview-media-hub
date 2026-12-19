@@ -9,6 +9,7 @@
 // own rows), so a module variable is safe.
 import { ruleHas, type RepeatRule } from './repeat-rule.js';
 import type { ServiceSlotKey } from './rota-types.js';
+import { inTimeOrder, type FirstTimes } from './service-sort.js';
 import type { ServiceName } from './team.js';
 
 export type ServiceKey = string;
@@ -278,6 +279,9 @@ export interface Catalog {
 	/** Changes that start on a date, and the dates with a time or place of their own. */
 	changes?: TypeChange[];
 	dated?: DateChange[];
+	/** When the first two services start, around the swap date (Setup), so any list can put a
+	 *  day's services in time order (service-sort.ts). Null before the first pull. */
+	firstTimes?: FirstTimes | null;
 }
 
 /** What a field has been changed to by a date; null when no change covers it. */
@@ -317,7 +321,7 @@ export const typeJobsOn = (cat: Catalog, list: readonly TypeJob[], date: string)
 	list.map((x) => ({ ...x, need: needOn(cat, x.type, x.job, date) }));
 
 /** Today on the church's clock. */
-const churchToday = (): string =>
+export const churchToday = (): string =>
 	new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 
 /** The code default: what migration 0219 seeds, and what a failed read falls back to. */
@@ -399,13 +403,6 @@ export const isFirstService = (id: string): boolean => Object.hasOwn(SERVICE_KEY
 /** The services added in the hub that are still running. */
 export const addedServices = (): ServiceName[] => serviceIds().filter((id) => !isFirstService(id));
 
-/** The two first services, then the added ones: the order lists show them in. */
-export const orderedServiceIds = (retired = false): ServiceName[] => [
-	'Traditional',
-	'Contemporary',
-	...serviceIds(retired).filter((id) => !isFirstService(id))
-];
-
 /** The service a piece of typed or imported words means, by its current name or its old one. */
 export function serviceNamed(words: string): ServiceName | null {
 	const w = words.toLowerCase();
@@ -446,7 +443,7 @@ export function roomFor(service: ServiceName, row?: PlacedRow | null): string {
 /** The room of a job: one service's, or both services' rooms for a whole-Sunday job. */
 export function jobRoom(service: ServiceName | 'Both services', row?: PlacedRow | null): string {
 	if (service !== 'Both services') return roomFor(service, row);
-	const all = serviceIds().map((s) => roomFor(s, row));
+	const all = inTimeOrder(serviceIds(), row?.date).map((s) => roomFor(s, row));
 	return [...new Set(all.filter(Boolean))].join(' and ');
 }
 

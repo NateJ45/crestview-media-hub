@@ -283,7 +283,7 @@ const sundaysSource: SearchSource = {
 	async load(db, viewer) {
 		const rows = await servicesInRange(db, viewer.today, addDays(viewer.today, WEEKS * 7 - 1));
 		return rows.map((s) => {
-			const seats = allSlots(s.slots);
+			const seats = allSlots(s.slots, s.date);
 			const who = seats
 				.filter((k) => s.slots[k] && s.slots[k] !== NOT_NEEDED)
 				.map((k) => `${jobName(JOBS[k].role)}, ${serviceWords(JOBS[k].service)}: ${s.slots[k]}`);
