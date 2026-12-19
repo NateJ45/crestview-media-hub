@@ -1,7 +1,8 @@
 // The service page's shoot actions: a Creative leader adds, changes or archives a shoot, and a
 // Creative person takes a spot or gives it back. Each is the shoot board's own write
 // (src/lib/server/shoots.ts) behind the board's own capability, so nothing new is written and
-// nothing is emailed. The person on a spot is always the one signed in, never a field.
+// nothing is emailed from here (the pull's own "New shoot" email, places-mail.ts, goes out as it does
+// for a shoot added on the board). The person on a spot is always the one signed in, never a field.
 import { env } from 'cloudflare:workers';
 import { fail, type Actions } from '@sveltejs/kit';
 import { SHOOT_PROBLEM_WORDS } from '#lib/shoots.js';
