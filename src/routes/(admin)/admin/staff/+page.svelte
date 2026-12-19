@@ -180,7 +180,7 @@
 		title="Who is serving"
 		figure={s.date ? fmtDay(s.date) : undefined}
 	>
-		<DataTable columns={slotCols} rows={s.slots} rowKey={(x) => x.key} caption="Who is serving">
+		<DataTable columns={slotCols} rows={s.slots} rowKey={(x) => x.id} caption="Who is serving">
 			{#snippet empty()}
 				<EmptyState title="Nothing on the rota yet" icon="calendar">
 					The team list shows here once the rota has this Sunday in it.

@@ -15,6 +15,7 @@ import { dayServices } from '#lib/day-services.js';
 import { arrivalsOnDate } from '#lib/server/arrivals.js';
 import { getMeta, servicesInRange } from '#lib/server/db.js';
 import { loadOrder } from '#lib/server/team-order.js';
+import { orderViews } from '#lib/server/service-page/order.js';
 import { sundayShelved } from '#lib/sunday-shelf.js';
 import type { PageServerLoad } from './$types';
 
@@ -47,6 +48,12 @@ export const load: PageServerLoad = async ({ locals, url, depends, setHeaders })
 		live,
 		crew: tvCrew(team, arrived),
 		counting: !!arrivals,
-		orders: order ? tvOrders(dayServices(rows, meta?.setup), order.week, order.usual) : null
+		orders:
+			order && date
+				? tvOrders(
+						dayServices(rows, meta?.setup),
+						await orderViews(env.DB, order, team, { rows, date })
+					)
+				: null
 	};
 };

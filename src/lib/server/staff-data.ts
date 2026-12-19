@@ -14,6 +14,8 @@ import { listPages } from './wiki.js';
 export type StaffSlotStatus = 'confirmed' | 'not-yet' | 'open';
 
 export interface StaffSlot {
+	/** The rota row and the job: two services on one date have the same jobs. */
+	id: string;
 	key: SlotKey;
 	job: string;
 	tone: string;
@@ -41,7 +43,13 @@ export function staffSlots(row: Service, states: ReturnType<typeof slotStates>):
 		if (row.slots[k] === NOT_NEEDED) continue;
 		const st = states[k];
 		const info = SLOT_INFO[k];
-		const base = { key: k, job: info.job, tone: info.tone, service: info.service };
+		const base = {
+			id: `${row.id}|${k}`,
+			key: k,
+			job: info.job,
+			tone: info.tone,
+			service: info.service
+		};
 		if (st && st.status !== 'cant') {
 			out.push({ ...base, who: st.who, status: st.status });
 		} else {

@@ -66,7 +66,7 @@ export async function loadOrderAlerts(db: D1Database, now = new Date()): Promise
 			db
 				.prepare(
 					`SELECT id, service, received_at, parsed, checked_at FROM worship_docs
-					 WHERE sunday = ? AND status = 'active' AND kind = 'order'`
+					 WHERE sunday = ? AND status = 'active' AND kind = 'order' AND target = ''`
 				)
 				.bind(day)
 				.all<Row>(),

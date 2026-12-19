@@ -154,8 +154,31 @@ older manifests give their sizes and etags. The backup cannot bring file content
 re-upload them (media originals live with the Media Team, worship documents in the
 planner's email), or use your outside copy.
 
+### Going back from migration 0248 (live run tables, 2026-12-19)
+
+Rehearsed before release on a throwaway cloud database loaded with that day's backup.
+
+1. **Put the code back first.** Revert the pull request and let it deploy. The tables can stay: the
+   version before 0248 passed its whole test suite against them. Until it is undone, a run or a file
+   that belongs to a special service then reads as "special", or as Traditional or Contemporary on
+   that date, so move or archive such files.
+2. **Only if rows are wrong**, rewind the database with Time Travel. It rewinds **everything** in the
+   hub to that moment, so write down what changed since. Take the bookmark just before a release:
+
+   ```powershell
+   npx wrangler d1 time-travel info crestview-media-hub
+   ```
+
+   `npx wrangler d1 time-travel restore crestview-media-hub --timestamp=<before the deploy>` goes
+   back, and prints the bookmark that undoes the rewind. Put the code back as well, or the next
+   deploy runs 0248 again.
+
+A migration that loses a row stops by itself: 0248 compares each copy with the old table, and on the
+trial a copy made one row short was refused with nothing kept.
+
 ### Restore rehearsed
 
+- **2026-12-19** (before migration 0248): a fresh backup of the live database (299 tables, 5,902 rows), restored into a throwaway cloud database with the migrations to 0247. Compared table by table: identical. Then 0248 on it: every row the same, two new columns (`live_runs.title`, `worship_docs.target`), only the five tables it names changed. Rewound with Time Travel: identical to before. The throwaway database and the copies were deleted afterwards; the live database was only read.
 - **2026-12-08** (rota cutover step A0): that day's backup, every table (208 tables, 3,048
   rows), restored into a scratch local D1 (`--persist-to` a temporary folder) after
   applying the migrations to it. All checksums and row counts matched, and a second dry run

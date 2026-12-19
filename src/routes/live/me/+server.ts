@@ -1,15 +1,15 @@
 // What each person says for themselves, behind `team.enter`: "I'm here" and "Station ready"
 // before the service, and "I have a problem" during it. D1 only: nothing to the Sheet, no
 // email. The person is always `locals.rota`, and only for a service they are on today.
-import { jobName, serviceIds } from '#lib/catalog.js';
+import { jobName } from '#lib/catalog.js';
 import { env } from 'cloudflare:workers';
 import { json } from '@sveltejs/kit';
 import { requireCan } from '#lib/server/guards.js';
 import { can } from '#lib/capabilities.js';
 import { arrivalsOn } from '#lib/arrivals.js';
 import { stationTap } from '#lib/server/arrivals.js';
-import { clearFlag, currentRun, raiseFlag } from '#lib/server/live.js';
-import { plannedService } from '#lib/server/live-plan.js';
+import { clearFlag, currentRun, markKey, raiseFlag } from '#lib/server/live.js';
+import { plannedSeats } from '#lib/server/live-plan.js';
 import { jsonBody, pushLive } from '#lib/server/live-route.js';
 import { jobsOnService, liveState } from '#lib/server/live-view.js';
 import { sundayShelved } from '#lib/sunday-shelf.js';
@@ -26,12 +26,15 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 		case 'here':
 		case 'ready':
 		case 'not-ready': {
-			const service = serviceIds().find((s) => s === body.service) ?? 'Traditional';
-			const plan = await plannedService(env.DB, rota, service);
+			// The row and the service; a tab left open on an older version sends the service alone.
+			const pick = [body.key, body.service].find((v) => typeof v === 'string' && v) as
+				string | undefined;
+			const plan = await plannedSeats(env.DB, rota, (pick ?? 'Traditional').slice(0, 80));
 			if (!plan?.members.some((m) => m.you))
 				return reply(false, 'You are not on that service today.');
+			const mark = markKey({ id: plan.serviceId, special: plan.special }, plan.service);
 			// One "I'm here": with ARRIVALS on, the station tap also records today's arrival.
-			await stationTap(env.DB, rota, plan.date, service, body.action, new Date(), arrivalsOn(env));
+			await stationTap(env.DB, rota, plan.date, mark, body.action, new Date(), arrivalsOn(env));
 			pushLive();
 			return reply(true);
 		}

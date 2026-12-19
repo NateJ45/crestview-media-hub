@@ -76,12 +76,19 @@ export async function renameLine(db: D1Database, room: string, title: string, no
 /** An order of worship came in (or was re-read): #worship-order and that Sunday's crew rooms. */
 export async function worshipOrderLine(
 	db: D1Database,
-	doc: { id: string; date: string; service: string | null; version?: string },
+	/** `named`: the special or added service it was given to. The crew rooms are the usual services'. */
+	doc: {
+		id: string;
+		date: string;
+		service: string | null;
+		version?: string;
+		named?: string;
+	},
 	now = new Date()
 ) {
 	const { crewRoomsOn } = await import('./chat-hub.js').catch(() => ({ crewRoomsOn: null }));
-	const crews = crewRoomsOn ? crewRoomsOn(doc.date) : [];
-	const what = doc.service ? `the ${serviceName(doc.service)} service` : 'Sunday';
+	const crews = crewRoomsOn && !doc.named ? crewRoomsOn(doc.date) : [];
+	const what = doc.named || (doc.service ? `the ${serviceName(doc.service)} service` : 'Sunday');
 	return hubLine(
 		db,
 		line(

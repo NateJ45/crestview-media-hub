@@ -82,11 +82,18 @@ describe('the booth screen on the day', () => {
 	it('lists the usual order for a Sunday and none for a special service with none', () => {
 		const orders = tvOrders(
 			[
-				{ name: 'Traditional', time: '11:00', special: false },
-				{ name: 'Late carol service', time: '10:30 pm', special: true }
+				{ name: 'Traditional', time: '11:00', special: false, key: '2026-12-11|Traditional' },
+				{
+					name: 'Late carol service',
+					time: '10:30 pm',
+					special: true,
+					key: '2026-12-11#2|special'
+				}
 			],
-			{},
-			defaultOrders()
+			[
+				{ key: '2026-12-11|Traditional', order: defaultOrders().Traditional },
+				{ key: '2026-12-11#2|special', order: null }
+			]
 		);
 		expect(orders[0].items?.length).toBeGreaterThan(3);
 		expect(orders[1].items).toBeNull();

@@ -3,16 +3,17 @@
 // fix a wrong file (worship.manage): archive or bring back, move to another Sunday, service or kind, read again,
 // read every file again, and add a file by hand (the week the email did not arrive).
 // Every action checks the capability itself (layout guards do not cover form actions).
-import { serviceName } from '#lib/catalog.js';
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
-import { addDays, todayIso } from '#lib/server/db.js';
+import { addDays, servicesInRange, todayIso } from '#lib/server/db.js';
+import { targetsOf } from '#lib/order-targets.js';
 import { requireCan } from '#lib/server/guards.js';
 import { longDate } from '#lib/team.js';
 import {
 	docsSince,
 	fileOf,
+	fileTargets,
 	moveWorshipDoc,
 	rereadWorshipDoc,
 	rereadWorshipDocs,
@@ -32,17 +33,23 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireCan(locals, 'worship.read', url);
 	// The four reads start together (docs/PERFORMANCE.md "Leaders area, 2026-12-05").
-	const [docs, alerts, ai, pco] = await Promise.all([
+	const [docs, alerts, ai, pco, rows] = await Promise.all([
 		docsSince(env.DB, addDays(todayIso(), -35)),
 		// The early warning about the coming day's order, for the people who can act on it.
 		can(locals.roles, 'worship.manage') ? loadOrderAlerts(env.DB) : [],
 		// The AI reader's switch: only for the people who may switch it (worship.ai, admins).
 		can(locals.roles, 'worship.ai') ? worshipAiState(env.DB, env) : null,
 		// Planning Center's switch and service types (worship.planning, admins). Reads D1 only.
-		can(locals.roles, 'worship.planning') ? pcoState(env.DB, env) : null
+		can(locals.roles, 'worship.planning') ? pcoState(env.DB, env) : null,
+		// The special and added services a file can be given to, by date.
+		can(locals.roles, 'worship.manage')
+			? servicesInRange(env.DB, addDays(todayIso(), -35), addDays(todayIso(), 366))
+			: []
 	]);
+	const services = fileTargets(targetsOf(rows));
 	const sundays = [...new Set(docs.map((d) => d.sunday))];
 	return {
+		services,
 		alerts: alerts.map((a) => ({ title: a.title, detail: a.detail, docId: a.docId ?? null })),
 		ai,
 		pco,
@@ -52,6 +59,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				.filter((d) => d.sunday === sunday)
 				.map((d) => ({
 					...fileOf(d),
+					// A special or added service's own file says whose it is.
+					serviceTitle: d.target
+						? (services.find((s) => s.key === d.target)?.title ?? 'A special service')
+						: '',
 					read: d.parsed
 						? d.parsed.type === 'order'
 							? d.parsed.readBy === 'ai'
@@ -175,11 +186,13 @@ export const actions: Actions = {
 				problem:
 					r.message === 'sunday'
 						? 'That date does not read as a date.'
-						: 'That file could not be stored. Check it is a PDF or a Word file.'
+						: r.message === 'service'
+							? 'That service is not on that date. Pick the date and the service again.'
+							: 'That file could not be stored. Check it is a PDF or a Word file.'
 			});
 		const what = r.parsed ? 'Its items were read.' : r.text ? 'Its words were read.' : '';
 		return {
-			done: `${r.replaced ? 'Replaced' : 'Added'} for ${longDate(r.sunday)}, ${serviceName(r.service)}. ${
+			done: `${r.replaced ? 'Replaced' : 'Added'} for ${longDate(r.sunday)}, ${r.title}. ${
 				what || 'Its words could not be read, so the order page shows the file itself.'
 			}`
 		};

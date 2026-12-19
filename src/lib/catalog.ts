@@ -390,6 +390,9 @@ export function serviceName(service: string): string {
 export const serviceIds = (retired = false): ServiceName[] =>
 	current.types.filter((t) => retired || !t.retired).map((t) => serviceIdOf(t.key));
 
+/** What a special service's order, run and files are kept under, beside its row's id. */
+export const SPECIAL_SERVICE = 'special';
+
 /** Whether a service id is one of the two that have always been here. */
 export const isFirstService = (id: string): boolean => Object.hasOwn(SERVICE_KEYS, id);
 

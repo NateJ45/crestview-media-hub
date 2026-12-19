@@ -6,7 +6,13 @@
 	// grid), the "Schedule of service" strip and the aside (with you, more help, also this week).
 	// Calling a service, the pre-flight taps and the problem report are shelved (sunday-shelf.ts):
 	// their components are still here and draw nothing while their feature is on that list.
-	import { isFirstService, serviceName, jobName, jobArrive } from '#lib/catalog.js';
+	import {
+		isFirstService,
+		serviceName,
+		jobName,
+		jobArrive,
+		SPECIAL_SERVICE
+	} from '#lib/catalog.js';
 	import { onMount, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -50,6 +56,8 @@
 	import { coverWords } from '#lib/sunday-cover.js';
 	import { roomHref } from '#lib/chat-ui.js';
 	import { longDate, withAmPm } from '#lib/team.js';
+	import { runName } from '#lib/run-name.js';
+	import { editorKey } from '#lib/service-order-edit.js';
 	import { servicePath } from '#lib/service-page.js';
 	import { dayKind, noteHasTime } from '#lib/special-day.js';
 	import type { Action } from '#lib/components/ui/action.js';
@@ -79,6 +87,9 @@
 		if (seen && now !== seen) void invalidate('live:data');
 		seen = now;
 	});
+	/** What a station tap names: the row and the service, a special service as one. */
+	const callKey = (row: { id: string; special: boolean }, service: string) =>
+		editorKey(row.id, row.special ? SPECIAL_SERVICE : service);
 	// With the run shelved there is no pre-flight (its taps are for the caller): the board reads
 	// as it does the day before.
 	const dayOf = (rowId: string, service: string) => {
@@ -137,7 +148,7 @@
 				if (!m || d?.phase !== 'preflight') continue;
 				const c = d.stations[m.role];
 				const step = !c?.here ? 'here' : !c.ready ? 'ready' : 'not-ready';
-				return { step, service: g.service } as const;
+				return { step, key: callKey(r, g.service), service: g.service } as const;
 			}
 		}
 		return null;
@@ -167,8 +178,8 @@
 	const bar = $derived.by((): { primary: Action; secondary?: Action; quiet?: boolean } | null => {
 		if (!hasBar) return null;
 		if (myStation) {
-			const { step, service } = myStation;
-			const say = () => void lr.say(step, { service });
+			const { step, key, service } = myStation;
+			const say = () => void lr.say(step, { key, service });
 			if (step === 'here')
 				return {
 					primary: { label: "I'm here", icon: 'hand', onclick: say, busy: lr.busy },
@@ -280,7 +291,7 @@
 					longDate(t.date),
 					// "Is Sunday covered?" in the words Needs you and the Schedule use (sunday-cover.ts).
 					run
-						? `${serviceName(run.service)} is live`
+						? `${runName(run)} is live`
 						: allDone
 							? 'Done'
 							: t.cover
@@ -520,7 +531,8 @@
 									lit={litRoles(row.id, g.title)}
 									day={dayOf(row.id, g.service)}
 									busy={lr.busy}
-									onstation={(step) => lr.say(step, { service: g.service })}
+									onstation={(step) =>
+										lr.say(step, { key: callKey(row, g.service), service: g.service })}
 									docked={hasBar}
 								/>
 							{/each}

@@ -3,11 +3,13 @@
 // is. The checklist is a count only: ready is never forced by it.
 import { LIVE_MINUTES, serviceMinutes } from '#lib/service-status.js';
 import { PACK_MINUTES, churchSecondsOfDay } from '#lib/console.js';
+import { onRun } from '#lib/run-name.js';
 import { PREFLIGHT_MINUTES, type BoardPhase, type StationCheck } from '#lib/live-run.js';
 import type { ServiceName } from '#lib/team.js';
 import { listChecklists, stepIdAt, stepKey, ticksFor } from './db.js';
-import { preflightOn, runsOn } from './live.js';
-import type { ThisSundayData } from './team-sundays.js';
+import { markKey, preflightOn, runsOn } from './live.js';
+import type { TeamGroup, TeamRow, ThisSundayData } from './team-sundays.js';
+import { timeIn } from '#lib/special-services.js';
 
 export interface ServiceDay {
 	service: ServiceName;
@@ -34,6 +36,10 @@ export function phaseOf(
 	return c.seconds >= start - PREFLIGHT_MINUTES * 60 ? 'preflight' : 'before';
 }
 
+/** When a board's service starts: a special service's time is in its note, never Setup's. */
+export const startOf = (row: Pick<TeamRow, 'special' | 'note'>, g: Pick<TeamGroup, 'time'>) =>
+	row.special ? timeIn(row.note) || g.time : g.time;
+
 /**
  * One entry per (row, service) on This Sunday, keyed `rowId|service`, plus the same days by the
  * clock alone (`byClock`: a run ended by mistake does not count, so it can be called again).
@@ -56,8 +62,11 @@ export async function loadServiceDays(
 	for (const row of team.rows) {
 		for (const g of row.groups) {
 			const service = g.service;
-			const last = runs.filter((r) => r.service === service).at(-1);
-			const phase = phaseOf(now, team.date, g.time, last?.state ?? null);
+			const time = startOf(row, g);
+			// The row and the service both: two services on one date never share a run, and an ordinary
+			// Sunday's one row holds two.
+			const last = runs.filter((r) => r.serviceId === row.id && onRun(r.service, service)).at(-1);
+			const phase = phaseOf(now, team.date, time, last?.state ?? null);
 			const stations: Record<string, StationCheck> = {};
 			if (phase === 'preflight') {
 				for (const m of g.members) {
@@ -69,7 +78,9 @@ export async function loadServiceDays(
 						ticks.set(key, mine);
 					}
 					const list = lists.find((l) => l.service === service && l.role === m.role);
-					const mark = checks.find((c) => c.person === m.name && c.service === service);
+					const mark = checks.find(
+						(c) => c.person === m.name && c.service === markKey(row, service)
+					);
 					stations[m.role] = {
 						here: !!mark,
 						ready: !!mark?.readyAt,
@@ -82,7 +93,7 @@ export async function loadServiceDays(
 			}
 			const k = row.id + '|' + service;
 			day[k] = { service, phase, stations };
-			byClock[k] = { service, phase: phaseOf(now, team.date, g.time, null), stations: {} };
+			byClock[k] = { service, phase: phaseOf(now, team.date, time, null), stations: {} };
 		}
 	}
 	return { day, byClock };

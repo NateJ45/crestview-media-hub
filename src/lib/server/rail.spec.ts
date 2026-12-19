@@ -39,10 +39,10 @@ describe('railLive', () => {
 		const started = await startRun(db, 'Sam', { ...plan, date: today }, now);
 		if (!started.ok) throw new Error(started.message);
 		// The caller and a follower read the same thing: the run, whatever the schedule says.
-		expect(await railLive(db, now)).toEqual({ service: 'Traditional', item: 1, count });
+		expect(await railLive(db, now)).toEqual({ service: 'Traditional', name: '', item: 1, count });
 		const moved = await go(db, 'Sam', started.run.id, 0, 1, now);
 		if (!moved.ok) throw new Error(moved.message);
-		expect(await railLive(db, now)).toEqual({ service: 'Traditional', item: 2, count });
+		expect(await railLive(db, now)).toEqual({ service: 'Traditional', name: '', item: 2, count });
 		await endRun(db, 'Sam', started.run.id, now);
 		expect(await railLive(db, now)).toBeNull();
 	});
