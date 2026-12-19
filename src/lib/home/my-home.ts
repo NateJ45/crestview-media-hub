@@ -24,7 +24,7 @@ import type { AwayMonth, DayPlan } from '#lib/away-days.js';
 import type { BandSeatIn } from '#lib/coming-up.js';
 import type { HandedBack, SundayCard } from '#lib/server/team-sundays.js';
 import type { MyRequest } from '#lib/server/requests.js';
-import { askKey, type CantState, type WorshipAsk } from '#lib/cant-words.js';
+import { TOLD, askKey, type CantState, type WorshipAsk } from '#lib/cant-words.js';
 
 export type Team = SeatTeam | 'worship';
 
@@ -206,7 +206,7 @@ export function answerCards(i: HomeIn): AnswerCard[] {
 			kind: 'cover',
 			team: slotTeam(r.slot),
 			name: r.job,
-			tag: `${r.askedBy} asked you to cover`,
+			tag: r.suggested ? `${r.askedBy} suggested you` : `${r.askedBy} asked you to cover`,
 			tone: r.tone,
 			accept: { url: '/my?/answer', fields: { request: r.id, answer: 'yes' } },
 			decline: { url: '/my?/answer', fields: { request: r.id, answer: 'no' } },
@@ -282,7 +282,12 @@ export function declineWith(posts: Post[], given: CantState): Post[] {
 		const reason = given.reason.trim();
 		return {
 			url: p.url,
-			fields: { ...p.fields, ...(reason ? { reason } : {}), ...(suggest ? { suggest } : {}) }
+			fields: {
+				...p.fields,
+				told: String(TOLD),
+				...(reason ? { reason } : {}),
+				...(suggest ? { suggest } : {})
+			}
 		};
 	});
 }

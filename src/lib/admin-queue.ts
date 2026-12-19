@@ -8,6 +8,7 @@
 import { serviceName } from './catalog.js';
 import { onTeamNames, teamNameIn } from './team-names.js';
 import { SLOT_INFO } from './admin-info.js';
+import { suggestedWords } from './cant-words.js';
 import { SERVICE_KIND_LABELS, isServiceKind } from './band.js';
 
 const bandKindLabel = (k: string) => (isServiceKind(k) ? SERVICE_KIND_LABELS[k] : 'Band');
@@ -300,8 +301,9 @@ export interface QueueInput {
 		service?: string;
 		/** When they said so. */
 		at?: string;
-		/** Who they say already agreed to cover. */
+		/** Who they suggested; `told` when the hub asks them, else they say the person agreed. */
 		suggested?: string;
+		told?: boolean;
 		ask?: OpenAsk | null;
 	}[];
 	/** Asks sent from the hub that nobody has answered yet. */
@@ -653,7 +655,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 	}
 	for (const c of q.cant) {
 		const where = [c.job, c.service && serviceName(c.service)].filter(Boolean).join(', ');
-		const agreed = c.suggested ? ` ${c.person} says ${c.suggested} said yes.` : '';
+		const agreed = c.suggested ? ` ${suggestedWords(c)}.` : '';
 		out.push({
 			key: 'cant',
 			ref: c.gap ?? `${c.date ?? c.day}:${c.person}`,
@@ -1277,7 +1279,7 @@ export interface QueueSource {
 			/** The service row's id (`GapSlot.id`). */
 			id?: string;
 			slot: string;
-			decline?: { person: string; at?: string; suggested?: string } | null;
+			decline?: { person: string; at?: string; suggested?: string; told?: boolean } | null;
 			request?: { status: string; asked?: string; expiresAt?: string } | null;
 			/** "Ask in turn" for this open job (rota.read pages only). */
 			cascade?: { status: string; steps: { name: string; status: string }[] } | null;
@@ -1440,6 +1442,7 @@ export function queueInputFrom(
 					...where(s.slot),
 					at: s.decline!.at,
 					suggested: s.decline!.suggested || undefined,
+					told: s.decline!.told || undefined,
 					ask: openAsk(s, now)
 				})),
 			...cants.map((p) => ({

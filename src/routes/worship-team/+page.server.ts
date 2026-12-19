@@ -29,7 +29,8 @@ import { myUpcomingEvents } from '#lib/server/events.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { bandWho } from '#lib/server/band-route.js';
-import { cantSaid, coverAsksOn, pickedCover } from '#lib/server/worship-cover.js';
+import { saidSo, sayAll } from '#lib/cant-words.js';
+import { askedBefore, pickNote, pickedCover } from '#lib/server/worship-cover.js';
 import { worshipSignups } from '#lib/server/bring-in.js';
 import { loadWorshipSunday } from '#lib/server/worship-view.js';
 import { worshipWeek } from '#lib/server/worship-docs.js';
@@ -236,29 +237,27 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const a = String(f.get('answer') ?? '');
 		const date = String(f.get('date') ?? '');
+		const who = personKey(locals);
+		const ask = { kind: 'choir', date } as const;
 		const picked =
-			a === 'no'
-				? await pickedCover(
-						env.DB,
-						personKey(locals),
-						{ kind: 'choir', date },
-						String(f.get('suggest') ?? '')
-					)
-				: null;
+			a === 'no' ? await pickedCover(env.DB, who, ask, String(f.get('suggest') ?? '')) : null;
+		const asked = a === 'no' ? '' : await askedBefore(env.DB, who, ask);
 		const ok = await setChoirSunday(env.DB, {
-			person: personKey(locals),
+			person: who,
 			date,
 			answer: a === 'yes' || a === 'no' ? a : null,
 			reason: String(f.get('reason') ?? ''),
-			suggested: picked && picked !== 'gone' ? picked.person : undefined
+			suggested: picked && picked !== 'gone' ? picked.person : undefined,
+			told: saidSo(f)
 		});
 		if (!ok) return fail(409, { message: 'You are not on the choir list.' });
+		const picks = sayAll(asked, await pickNote(env.DB, who, ask, picked, saidSo(f)));
 		return {
-			message: cantSaid(
+			message: sayAll(
 				a === 'yes' ? 'Thanks, see you there.' : a === 'no' ? 'Noted.' : 'Taken back.',
-				picked,
-				!!picked && (await coverAsksOn(env.DB, 'choir'))
-			)
+				picks
+			),
+			picks
 		};
 	}
 } satisfies Actions;

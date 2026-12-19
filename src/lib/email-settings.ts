@@ -14,7 +14,7 @@ export const EMAIL_SETTINGS = {
 	},
 	rota: {
 		label: 'Rota changes',
-		hint: 'When your own job moves, or a day you could not make is covered.',
+		hint: 'When your own job moves, when a day you could not make is covered, and a question when someone who cannot make it suggests you.',
 		stop: 'rota change emails',
 		choices: ['instant', 'weekly', 'off'],
 		fallback: 'instant'
