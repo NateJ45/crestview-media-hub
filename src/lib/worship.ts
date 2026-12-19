@@ -368,9 +368,14 @@ function headingOf(first: string): { heading: string; paren: string | null } | n
 	return { heading: base, paren: m[2]?.trim() || null };
 }
 
+/** Spoken parts of a service that can carry a title after a dash. */
+const PART =
+	/WELCOME|CALL TO|INVOCATION|PRAYER|CONFESSION|ASSURANCE|PARDON|CREED|AFFIRMATION|OFFER|LITANY|CANDLE|COMMUNION|LORD['’]S SUPPER|BAPTISM|CHILDREN|BLESSING|BENEDICTION|CHARGE/;
+
 /**
  * A heading with its title on the same line: "HYMN OF RESPONSE(155) O Little Town", "LESSON 1 - Isaiah
- * 9:2-7". Only after a hymn number or a dash, so capitals inside running words start no item.
+ * 9:2-7". Only after a hymn number, or a dash when the capitals name a part of a service: the
+ * document's own title ("ORDER OF WORSHIP - First Church") or a notice starts no item.
  */
 function headingWithTitle(
 	first: string
@@ -379,6 +384,13 @@ function headingWithTitle(
 		/^([^()]*?\s*\(\d{1,4}\))\s*(?:[-–—]\s*)?([^\s(–—-].*)$/.exec(first) ??
 		/^([^()]*?(?:\s*\([^)]*\))?)\s*[-–—]\s+((?=.*[a-z])[A-Z\d“"'‘].*)$/.exec(first);
 	const h = m && headingOf(m[1]);
+	if (
+		h &&
+		!/^\d{1,4}$/.test(h.paren ?? '') &&
+		kindOf(h.heading) === 'talk' &&
+		!PART.test(h.heading)
+	)
+		return null;
 	return h ? { ...h, title: m[2].trim() } : null;
 }
 

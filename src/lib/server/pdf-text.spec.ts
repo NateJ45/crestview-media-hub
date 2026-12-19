@@ -332,6 +332,26 @@ describe('format drift (placeholder text only)', () => {
 		expect(order.items[6].directions).toEqual(['LED BY JORDAN']);
 	});
 
+	it('does not take the document title, a date or a notice with a dash for an item', () => {
+		const t = (x: number, ...s: string[]): PdfLine => ({ x, size: 14, segments: s });
+		const order = parseTraditionalPdf([
+			t(72, 'ORDER OF WORSHIP - Placeholder Church'),
+			t(72, 'THE FOURTH SUNDAY OF ADVENT - December 20, 2026'),
+			t(72, 'WELCOME', 'Sam'),
+			t(72, 'NOTE - Please silence phones'),
+			t(72, 'CALL TO WORSHIP - Psalm 1', 'Sam'),
+			t(72, 'SERMON - A Placeholder', 'Sam'),
+			t(72, 'BLESSING', 'Sam')
+		])!;
+		expect(order.header).toHaveLength(2);
+		expect(order.items.map((i) => [i.heading, i.title])).toEqual([
+			['WELCOME', ''],
+			['CALL TO WORSHIP', 'Psalm 1'],
+			['SERMON', 'A Placeholder'],
+			['BLESSING', '']
+		]);
+	});
+
 	it('hands back a line in capitals after spoken words that it cannot read', () => {
 		const t = (x: number, ...s: string[]): PdfLine => ({ x, size: 14, segments: s });
 		const order = parseTraditionalPdf([
