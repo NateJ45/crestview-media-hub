@@ -228,7 +228,8 @@ describe('who it reaches', () => {
 		const after = await audienceSizes(db, TODAY, '', '');
 		expect(after['team:xyz']).toBe(3);
 		expect(after.all).toBe(sizes.all + 1);
-		for (const a of fixedAudiences()) if (a.value !== 'all') expect(after[a.value]).toBe(sizes[a.value]);
+		for (const a of fixedAudiences())
+			if (a.value !== 'all') expect(after[a.value]).toBe(sizes[a.value]);
 	});
 });
 
