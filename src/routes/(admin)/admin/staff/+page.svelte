@@ -143,9 +143,6 @@
 <ContentHeader />
 
 <div class="dash">
-	{#if data.clips}
-		<div class="s-12"><ClipsToOk waiting={data.clips.waiting} given={data.clips.given} /></div>
-	{/if}
 	<Card class="s-12" pad="lg" title={s.date ? `This Sunday, ${fmtDay(s.date)}` : 'This Sunday'}>
 		<p><strong>{headline}</strong></p>
 		{#if s.date}
@@ -164,6 +161,9 @@
 			/>
 		{/if}
 	</Card>
+	{#if data.clips}
+		<div class="s-12"><ClipsToOk waiting={data.clips.waiting} given={data.clips.given} /></div>
+	{/if}
 
 	<Card
 		class="s-7 m-12"

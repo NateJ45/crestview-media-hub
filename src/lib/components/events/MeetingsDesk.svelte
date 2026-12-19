@@ -114,6 +114,7 @@
 {/snippet}
 
 <ContentList
+	embedded
 	{status}
 	{rows}
 	{columns}

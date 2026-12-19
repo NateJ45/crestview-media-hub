@@ -70,7 +70,7 @@
 	}
 </script>
 
-<section class="band" aria-labelledby="t-band">
+<section class="bandpart" aria-labelledby="t-band">
 	<h3 id="t-band">Band</h3>
 	<ul class="rows">
 		{#each band.services as s (s.key)}
@@ -192,7 +192,7 @@
 </section>
 
 <style>
-	.band {
+	.bandpart {
 		display: grid;
 		gap: var(--s-2);
 		min-width: 0;
@@ -210,7 +210,7 @@
 	}
 	.rows > li {
 		display: grid;
-		grid-template-columns: minmax(6.25rem, 0.8fr) minmax(0, 1.2fr) auto;
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 		gap: var(--s-1) var(--s-3);
 		min-height: var(--row-table);
@@ -226,6 +226,7 @@
 		overflow-wrap: break-word;
 	}
 	.val {
+		grid-column: 1;
 		font-size: var(--t-base);
 		font-weight: var(--w-semi);
 		overflow-wrap: break-word;
@@ -235,6 +236,8 @@
 		font-weight: var(--w-regular);
 	}
 	.act {
+		grid-column: 2;
+		grid-row: 1 / span 2;
 		justify-self: end;
 	}
 	.note,

@@ -393,29 +393,22 @@
 		flex-wrap: wrap;
 		gap: var(--s-2);
 	}
+	/* The thing, who it is from, then its status with Change and Remove: wraps in the narrow column. */
 	.rows.needs > li.need {
-		grid-template-columns: minmax(0, 1fr) auto;
+		display: flex;
+		flex-wrap: wrap;
+		padding-block: var(--s-2);
 	}
 	.need.muted .val,
 	.need.muted .sub {
 		opacity: 0.7;
 	}
-	.need .val {
-		grid-column: 1;
-		grid-row: 1;
+	.need .val,
+	.need .sub {
+		flex: 1 0 100%;
 	}
 	.need .acts {
-		grid-column: 2;
-		grid-row: 1;
-	}
-	.need .sub {
-		grid-column: 1 / -1;
-		grid-row: 2;
-	}
-	.need .seg {
-		grid-column: 1 / -1;
-		grid-row: 3;
-		justify-self: start;
+		margin-left: auto;
 	}
 	.seg {
 		display: inline-flex;

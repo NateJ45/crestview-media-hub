@@ -352,6 +352,7 @@
 <SupervisionCard flags={desk.supervision} />
 
 <ContentList
+	embedded
 	{status}
 	{rows}
 	{columns}

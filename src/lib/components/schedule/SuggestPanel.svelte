@@ -299,8 +299,9 @@
 	}
 	.foot {
 		position: sticky;
-		bottom: 0;
-		padding-block: var(--s-3) var(--s-2);
+		/* Down over the panel's own padding, or the list shows under the button. */
+		bottom: calc(-1 * var(--s-5));
+		padding-block: var(--s-3) var(--s-5);
 		background: var(--sf);
 	}
 </style>
