@@ -47,6 +47,7 @@ import {
 import type { SlotKey } from '#lib/rota-types.js';
 import type { PageTeam } from '#lib/service-page.js';
 import { allSlots, parseSlot, servicesOn } from '#lib/slots.js';
+import { dayPlaceUnused, wholeDayJob } from '#lib/teams.js';
 import { can } from '#lib/capabilities.js';
 import { draftBand } from '#lib/band-draft.js';
 import { fillCandidates, serviceFit, type Candidate } from '../admin-fill.js';
@@ -185,7 +186,7 @@ export function jobsToAdd(
 	return catalog()
 		.jobs.filter((j) => j.team === team && !j.retired)
 		.flatMap((j) =>
-			j.dayWide
+			wholeDayJob(j, row.special)
 				? [{ part: 'day', job: j.key, label: `${j.name}, all day` }]
 				: parts.map((name) => ({
 						part: serviceKeyOf(name) as string,
@@ -314,7 +315,7 @@ async function deskPart(
 				if (t !== 'band') add[`${r.id}|${t}`] = jobsToAdd(r, t, { ...r.slots });
 			for (const k of allSlots(r.slots, r.date)) {
 				const v = r.slots[k];
-				if (v === undefined || v === NOT_NEEDED) continue;
+				if (v === undefined || v === NOT_NEEDED || dayPlaceUnused(k, v, r.special)) continue;
 				const team = teamOfSlot(k) as PageTeam;
 				if (!teams.includes(team)) continue;
 				const fill =

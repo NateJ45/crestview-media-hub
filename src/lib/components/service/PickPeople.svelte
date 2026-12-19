@@ -7,20 +7,34 @@
 	// Every button posts a write that already exists (`fillNow`, `slot`, `bandSlot`, `ask`,
 	// `withdraw`, `putOn`) with the person the page saw as `expected`, and every change has an Undo
 	// that is the same write back. Used by the service page's panel and Many weeks'.
+	// A team that keeps the same people all day ("Different people at each service" off) also offers
+	// the same job at the day's other services, ticked to start with, in the one write and one Undo.
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button } from '#lib/components/ui/index.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import { putOnWords, type LeadSeat, type PutOn } from '#lib/service-lead.js';
+	import { serviceIdOf, serviceName } from '#lib/catalog.js';
+	import { bandTypeOf } from '#lib/band.js';
+	import {
+		followPicks,
+		otherServiceSeats,
+		placeOf,
+		putOnWords,
+		type LeadSeat,
+		type PutOn
+	} from '#lib/service-lead.js';
 	import { postLead } from './lead-post.js';
 	import { putInSeat } from './seat-write.js';
 
 	let {
 		seats,
+		all = {},
 		path,
 		ondone
 	}: {
 		/** One place, or every open place of one job on one service. */
 		seats: LeadSeat[];
+		/** Every place this leader may fill that day, to find the same job at the other services. */
+		all?: Record<string, LeadSeat>;
 		/** The service page the writes go to, when this is opened from another page (Many weeks). */
 		path?: string;
 		/** A change went in (the panel or sheet closes). */
@@ -39,6 +53,18 @@
 	const match = (p: { label: string }) =>
 		!find.trim() || p.label.toLowerCase().includes(find.trim().toLowerCase());
 
+	const others = $derived(otherServiceSeats(all, seats));
+	const otherNames = $derived([
+		...new Set(
+			others.map((s) => {
+				const { part } = placeOf(s)!;
+				return serviceName(serviceIdOf(s.band ? bandTypeOf(part) : part));
+			})
+		)
+	]);
+	let allDay = $state(true);
+	const followed = (people: string[]) => (allDay ? followPicks(others, people) : []);
+
 	let busy = $state(false);
 	let problem = $state('');
 	let ticked = $state<string[]>([]);
@@ -47,6 +73,7 @@
 		(ticked = ticked.includes(name) ? ticked.filter((n) => n !== name) : [...ticked, name]);
 
 	async function write(person: string, said: string) {
+		if (person && followed([person]).length) return putOn([person]);
 		busy = true;
 		problem = '';
 		const r = await putInSeat(seat, person, said, path);
@@ -55,22 +82,24 @@
 		else problem = r.message;
 	}
 
-	async function putAll() {
+	function putAll() {
 		// Someone filled or closed a place meanwhile: the leader picks again from what is left.
 		if (ticked.length > seats.length) {
 			ticked = ticked.slice(0, seats.length);
 			problem = 'There are fewer places now. Check who is picked.';
 			return;
 		}
+		return putOn(ticked);
+	}
+
+	async function putOn(people: string[]) {
 		busy = true;
 		problem = '';
 		const team = seat.team;
-		const picks = ticked.map((person, i) => ({
-			rowId: seats[i].rowId,
-			slot: seats[i].slot ?? '',
-			band: seats[i].band,
-			person
-		}));
+		const more = followed(people);
+		const picks = [...people.map((person, i) => ({ seat: seats[i], person })), ...more].map(
+			({ seat: s, person }) => ({ rowId: s.rowId, slot: s.slot ?? '', band: s.band, person })
+		);
 		const r = await postLead('putOn', { team, picks: JSON.stringify(picks) }, path);
 		busy = false;
 		if (!r.ok) return void (problem = r.message);
@@ -183,6 +212,13 @@
 		<p class="none">
 			{find.trim() ? 'No one by that name here.' : 'Nobody free is suggested for this place.'}
 		</p>
+	{/if}
+
+	{#if otherNames.length}
+		<label class="pick day">
+			<input type="checkbox" bind:checked={allDay} disabled={busy} />
+			<span>Also put them on at {otherNames.join(' and ')}, if they are free</span>
+		</label>
 	{/if}
 
 	{#if problem}<p class="problem" role="alert">{problem}</p>{/if}

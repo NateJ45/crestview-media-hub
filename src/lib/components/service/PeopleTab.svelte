@@ -346,7 +346,7 @@
 </script>
 
 {#snippet pickBody()}
-	{#if pickSeats.length}<PickPeople seats={pickSeats} ondone={done} />{/if}
+	{#if pickSeats.length}<PickPeople seats={pickSeats} all={leadData?.seats} ondone={done} />{/if}
 {/snippet}
 {#snippet personBody()}
 	{#if person && personSeat}

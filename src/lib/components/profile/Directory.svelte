@@ -2,9 +2,9 @@
 	// Team directory (DESIGN.md "Team directory and profiles"): ONE list, a row a person (nobody
 	// twice), then Church staff. From 720px a row is a table line (person, teams, every job, and
 	// from 1024px email and call where they share them) under one quiet column header; below it
-	// the phone list. Chips with counts filter by team, by job and for AV leaders, a name box finds
-	// by name, and one person's profile opens in a sheet or side panel. The open person is in the
-	// address (?who=), so search results and links can point at them.
+	// the phone list. One team menu and a name box are the whole filter; a picked team shows its
+	// card (TeamCard) over its people. One person's profile opens in a sheet or side panel. The team
+	// (?team=) and the open person (?who=) are in the address, read here and never by the server.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
@@ -13,6 +13,7 @@
 	import JobChips from './JobChips.svelte';
 	import ProfilePanel from './ProfilePanel.svelte';
 	import StaffList from './StaffList.svelte';
+	import TeamCard from './TeamCard.svelte';
 	import { filterStaff, type StaffMember } from '#lib/church-staff.js';
 	import {
 		Avatar,
@@ -27,23 +28,23 @@
 	import { rise } from '#lib/motion.js';
 	import {
 		faceKey,
-		DIRECTORY_SORTS,
 		filterPeople,
 		sortPeople,
-		type DirectorySort,
 		JOB_ICONS,
 		telHref,
-		type DirectoryFilter,
-		type DirectoryPerson
+		type DirectoryPerson,
+		type PeopleTeam
 	} from '#lib/profiles.js';
 	import { viewParam } from '#lib/view-param.js';
-	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
+	import { TEAM_LABELS } from '#lib/teams.js';
 
 	let {
 		data
 	}: {
 		data: {
 			people: DirectoryPerson[];
+			/** The teams this viewer may look at, with what they may change on each. */
+			teams?: PeopleTeam[];
 			/** The published Church staff list (docs/REFERENCE.md "Profiles and team directory"), or []. */
 			staff?: StaffMember[];
 			mineEmpty: boolean;
@@ -52,45 +53,39 @@
 		};
 	} = $props();
 
-	let filter = $state<DirectoryFilter>('all');
-	// The sort only re-orders the list already loaded, so it lives in the address and never asks
-	// the server (view-param.ts).
-	const sort = $derived(viewParam(page.url, 'sort', DIRECTORY_SORTS, 'name'));
-	function sortBy(value: DirectorySort) {
-		const url = new URL(page.url.href);
-		if (value === 'name') url.searchParams.delete('sort');
-		else url.searchParams.set('sort', value);
-		void goto(url.pathname + url.search, { reset: false, replaceState: true });
-	}
 	let query = $state('');
 
-	const TEAMS: readonly TeamId[] = ['av', 'creative', 'worship', 'youth'];
-	// Chips: Everyone, AV leaders, each team with anyone on it, then each job somebody has; each
-	// with how many it would show.
-	const chips = $derived.by(() => {
-		const jobs = new Map<string, { id: DirectoryFilter; label: string; tone: string }>();
-		for (const p of data.people)
-			for (const j of p.jobs) jobs.set(j.job, { id: j.job, label: j.label, tone: j.tone });
-		const order = Object.keys(JOB_ICONS);
-		return [
-			{ id: 'all' as DirectoryFilter, label: 'Everyone', tone: '' },
-			...(data.people.some((p) => p.coordinator)
-				? [{ id: 'coordinators' as DirectoryFilter, label: 'AV leaders', tone: '' }]
-				: []),
-			...TEAMS.filter((t) => data.people.some((p) => p.teams.includes(t))).map((t) => ({
-				id: `team:${t}` as DirectoryFilter,
-				label: `${TEAM_LABELS[t]} team`,
-				tone: ''
-			})),
-			...[...jobs.values()].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-		].map((c) => ({ ...c, count: filterPeople(data.people, c.id, '').length }));
-	});
-	// Under a team chip that team's leads come first.
-	const leadTeam = $derived(filter.startsWith('team:') ? (filter.slice(5) as TeamId) : null);
-	const shown = $derived(sortPeople(filterPeople(data.people, filter, query), sort, leadTeam));
-	// Staff hold no jobs and are on no team, so a team, job or AV leaders filter hides them; the
+	// A team with nobody on it is offered only to whoever can add its first person.
+	const teams = $derived(
+		(data.teams ?? []).filter((t) => t.add || data.people.some((p) => p.teams.includes(t.id)))
+	);
+	const picked = $derived(
+		viewParam(
+			page.url,
+			'team',
+			teams.map((t) => t.id),
+			''
+		)
+	);
+	const team = $derived(teams.find((t) => t.id === picked) ?? null);
+	const options = $derived([
+		{ value: '', label: 'Everyone', count: data.people.length },
+		...teams.map((t) => ({
+			value: t.id,
+			label: `${TEAM_LABELS[t.id] ?? t.id} team`,
+			count: filterPeople(data.people, t.id, '').length
+		}))
+	]);
+	function pickTeam(id: string) {
+		const url = new URL(page.url.href);
+		if (id) url.searchParams.set('team', id);
+		else url.searchParams.delete('team');
+		void goto(url.pathname + url.search, { reset: false, replaceState: true });
+	}
+	const shown = $derived(sortPeople(filterPeople(data.people, team?.id ?? null, query), team?.id));
+	// Staff hold no jobs and are on no team, so a picked team hides them; the
 	// name box finds them by name or job title.
-	const staffShown = $derived(filter === 'all' ? filterStaff(data.staff ?? [], query) : []);
+	const staffShown = $derived(!team ? filterStaff(data.staff ?? [], query) : []);
 
 	const who = $derived(faceKey(page.url.searchParams.get('who') ?? ''));
 	const selected = $derived(data.people.find((p) => faceKey(p.rota) === who) ?? null);
@@ -114,7 +109,7 @@
 	// entry so the browser's Back button closes the profile; closing replaces it, so
 	// Back never reopens it.
 	const stay = { reset: false };
-	// Keeps the sort in the address while the profile opens and closes.
+	// Keeps the team in the address while the profile opens and closes.
 	function withWho(name: string | null) {
 		const url = new URL(page.url.href);
 		if (name === null) url.searchParams.delete('who');
@@ -182,23 +177,18 @@
 			placeholder="Find by name"
 			bind:q={query}
 		/>
-		<div class="picks" data-tour="directory-filters">
-			<ViewMenu
-				options={chips.map((c) => ({ value: c.id, label: c.label, count: c.count }))}
-				value={filter}
-				onpick={(v) => (filter = v as DirectoryFilter)}
-			/>
-			<ViewMenu
-				label="Sort"
-				options={[
-					{ value: 'name', label: 'Name' },
-					{ value: 'team', label: 'Team' }
-				]}
-				value={sort}
-				onpick={(v) => sortBy(v as DirectorySort)}
-			/>
+		<div data-tour="directory-filters">
+			<ViewMenu label="Team" {options} value={picked} onpick={pickTeam} />
 		</div>
 	</div>
+
+	{#if team}
+		<div transition:rise>
+			{#key team.id}
+				<TeamCard {team} people={data.people.filter((p) => p.teams.includes(team.id))} />
+			{/key}
+		</div>
+	{/if}
 
 	<p class="visually-hidden" role="status">
 		{shown.length}
@@ -277,15 +267,17 @@
 		<!-- Only staff match the name box: no empty state above them. -->
 	{:else if data.people.length}
 		<EmptyState
-			title="Nobody matches that"
+			title={query.trim() ? 'Nobody matches that' : 'Nobody is on this team yet'}
 			icon="search"
 			kind="filtered"
 			onclear={() => {
-				filter = 'all';
 				query = '';
+				pickTeam('');
 			}}
 		>
-			Try another team or job, or clear the name box.
+			{query.trim()
+				? 'Try another team, or clear the name box.'
+				: 'Pick another team to see its people.'}
 		</EmptyState>
 	{:else}
 		<EmptyState title="Nobody is listed yet" icon="team">
@@ -302,7 +294,9 @@
 
 <Sheet bind:open={() => !!selected, setOpen} title={panel?.name ?? 'Profile'} side="right">
 	{#if panel}
-		<ProfilePanel person={panel} moderate={data.moderate} peopleLink={data.peopleLink} />
+		{#key panel.rota}
+			<ProfilePanel person={panel} moderate={data.moderate} peopleLink={data.peopleLink} />
+		{/key}
 	{/if}
 	{#snippet footer()}
 		{#if panel?.you}
@@ -312,11 +306,6 @@
 </Sheet>
 
 <style>
-	.picks {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--s-2);
-	}
 	.tools {
 		display: grid;
 		gap: var(--s-3);

@@ -8,6 +8,7 @@ import { PAGE_TEAMS } from '#lib/service-page.js';
 import { bandTypeOf } from '#lib/band.js';
 import { parseSlot } from '#lib/slots.js';
 import type { RecordInfo } from '#lib/recorded.js';
+import { eachService } from '#lib/teams.js';
 
 /** A person who could take a place, with the words that say why they are on the list. */
 export interface LeadCandidate {
@@ -147,6 +148,51 @@ export interface PutOn {
 	slot: string;
 	person: string;
 	band?: { serviceKey: string; positionId: string; seat: number };
+}
+
+// ---------- the same people all day ----------
+
+/** The seats of the same job at the day's other services, open, for a team that keeps its people all day. */
+export function otherServiceSeats(
+	all: Readonly<Record<string, LeadSeat>>,
+	seats: readonly LeadSeat[]
+): LeadSeat[] {
+	const [s] = seats;
+	const at = s && placeOf(s);
+	// Someone being changed for someone else is one place's business, never the whole day's.
+	if (!at || at.part === 'day' || eachService(s.team) || seats.some((x) => x.person)) return [];
+	return Object.values(all).filter((x) => {
+		const p = placeOf(x);
+		return (
+			x.rowId === s.rowId &&
+			x.team === s.team &&
+			!x.person &&
+			!!p &&
+			p.part !== 'day' &&
+			p.part !== at.part &&
+			p.job === at.job
+		);
+	});
+}
+
+/**
+ * Who goes on at the other services too: each person once a service, on the first open place, and
+ * only where they are on that service's own list of people who are free and trained.
+ */
+export function followPicks(
+	others: readonly LeadSeat[],
+	people: readonly string[]
+): { seat: LeadSeat; person: string }[] {
+	const out: { seat: LeadSeat; person: string }[] = [];
+	const parts = [...new Set(others.map((s) => placeOf(s)!.part))];
+	for (const part of parts) {
+		const left = others.filter((s) => placeOf(s)!.part === part);
+		for (const person of people) {
+			const i = left.findIndex((s) => s.candidates.some((c) => c.name === person));
+			if (i >= 0) out.push({ seat: left.splice(i, 1)[0], person });
+		}
+	}
+	return out;
 }
 
 // ---------- who leads what ----------

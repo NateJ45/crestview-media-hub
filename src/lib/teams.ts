@@ -69,6 +69,37 @@ export function activeTeamIds(): TeamId[] {
 export const isRetiredTeam = (t: string): boolean =>
 	liveRows.some((r) => r.key === t && r.retired === true);
 
+/**
+ * "Different people at each service", the team's own choice on the People page. On: each service of
+ * a day is filled by itself. Off: the same people do the whole day, so the place picker offers the
+ * day's other services too and Photo and Video are one place for the day. It changes what is
+ * offered, never who may be put on. `band` is the service page's name for the Worship team.
+ */
+export function eachService(team: string): boolean {
+	const key = team === 'band' ? 'worship' : team;
+	return liveRows.find((r) => r.key === key)?.eachService ?? key !== 'creative';
+}
+
+/**
+ * One person has this job for the whole day. A job marked that way in Rota setup stays that way;
+ * Photo and Video are marked for good, so for them the team's own choice decides. A special
+ * service is the only one on its row, so there they are always for the day.
+ */
+export function wholeDayJob(
+	j: { key: string; team: string; dayWide: boolean },
+	special = false
+): boolean {
+	const byTeam = j.key === 'photo' || j.key === 'video';
+	return j.dayWide && !(byTeam && !special && eachService(j.team));
+}
+
+/**
+ * The day's one Photo or Video place, with nobody on it, while Creative has different people at
+ * each service: it is not shown as needed. Whoever is already on it stays and shows.
+ */
+export const dayPlaceUnused = (slot: string, person: string | undefined, special = false) =>
+	(slot === 'photo' || slot === 'video') && !person && !special && eachService('creative');
+
 export const LEVEL_LABELS: Record<TeamLevel, string> = { member: 'Member', lead: 'Leader' };
 
 /** The levels a team has: AV has members only. */
