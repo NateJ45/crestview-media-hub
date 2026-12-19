@@ -27,6 +27,7 @@ import { runLaterMail } from '#lib/server/later-mail.js';
 import { runPlacesMail } from '#lib/server/places-mail.js';
 import { runRoundupMail } from '#lib/server/roundup-mail.js';
 import { runOrderMail } from '#lib/server/order-mail.js';
+import { runMusicMail } from '#lib/server/music-mail.js';
 import { runSendNow } from '#lib/server/email-send-now.js';
 import { runWeekMail } from '#lib/server/week-mail.js';
 import { runCascades } from '#lib/server/cover-cascade.js';
@@ -118,6 +119,8 @@ export const POST: RequestHandler = async ({ request }) => {
 		// The order of service: only what a worship leader's press of Send stored (order-sends.ts);
 		// nothing here starts a send. No sender or MAIL_ORDER off: the press waits. Never throws.
 		waitUntil(runOrderMail(env.DB, env));
+		// The music, the same way: only what a press of "Send the music" stored (music-sends.ts).
+		waitUntil(runMusicMail(env.DB, env));
 		waitUntil(runPlacesMail(env.DB, env));
 		waitUntil(runLaterMail(env.DB, env));
 		waitUntil(runSendNow(env.DB, env));

@@ -4,6 +4,7 @@
 	// lines with its controls (OrderEditor). With `onopen` a line opens the item beside the list.
 	import OrderCells from './OrderCells.svelte';
 	import { colsOf, gridStyle, startsSection, type OrderLine } from '#lib/order-rows.js';
+	import type { MusicView } from '#lib/music.js';
 	import type { JobTone } from '#lib/team.js';
 
 	let {
@@ -12,6 +13,7 @@
 		total = '',
 		mine = [],
 		late = [],
+		music = {},
 		openId = null,
 		onopen
 	}: {
@@ -23,6 +25,8 @@
 		mine?: JobTone[];
 		/** Items changed late. */
 		late?: string[];
+		/** The music on each item, by its id. */
+		music?: Record<string, MusicView[]>;
 		openId?: string | null;
 		onopen?: (id: string) => void;
 	} = $props();
@@ -48,7 +52,13 @@
 						data-tour={i === 0 ? 'order-item' : undefined}
 						onclick={() => onopen(line.id)}
 					>
-						<OrderCells {line} {cols} {mine} late={late.includes(line.id)} />
+						<OrderCells
+							{line}
+							{cols}
+							{mine}
+							music={music[line.id]?.length}
+							late={late.includes(line.id)}
+						/>
 					</button>
 				{:else}
 					<div class="row"><OrderCells {line} {cols} {mine} late={late.includes(line.id)} /></div>

@@ -35,6 +35,7 @@ const PASTOR_READS: readonly Capability[] = [
 	'staff.overview',
 	'guides.read',
 	'band.read',
+	'music.read',
 	'shoots.read',
 	'prep.read',
 	'loop.view',

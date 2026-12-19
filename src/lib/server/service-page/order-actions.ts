@@ -26,6 +26,7 @@ import {
 	orderDocsRow,
 	settleWithDoc
 } from '../order-fill.js';
+import { clearItemMusic } from '../music-store.js';
 import { personKey } from '../person-key.js';
 import { docsForSunday } from '../worship-docs.js';
 import { bandOn, listBandServices } from '../band-rota.js';
@@ -414,12 +415,13 @@ export async function applyOrderAction(
 				'Taken off the page. Everyone sees the file or the usual order again.',
 				opts.now
 			);
-		case 'restart':
-			return outcome(
-				await archiveServiceOrder(db, { ...ids, expectedVersion: i.version }, opts.now),
-				'Put away. Choose where to start again.',
-				opts.now
-			);
+		case 'restart': {
+			const row = await getServiceOrder(db, t.serviceId, t.service);
+			const r = await archiveServiceOrder(db, { ...ids, expectedVersion: i.version }, opts.now);
+			// Its items are gone, and their ids come round again: the music comes off them too.
+			if (r.ok && row) await clearItemMusic(db, t, row.items, others, opts.now);
+			return outcome(r, 'Put away. Choose where to start again.', opts.now);
+		}
 		case 'setlist': {
 			// The band's setlist has one writer and its own capability: never written without it.
 			if (!can(roles as AnyRole[], 'band.manage')) return NOT_FOUND;

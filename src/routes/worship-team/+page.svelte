@@ -78,18 +78,23 @@
 		{/if}
 	{/snippet}
 	{#snippet answers()}
-		<AnswerCards {cards} oncant={() => {}} wide={cards.length > 1 && rest.length === 0} />
+		<AnswerCards
+			{cards}
+			music={data.music}
+			oncant={() => {}}
+			wide={cards.length > 1 && rest.length === 0}
+		/>
 	{/snippet}
 	{#snippet more()}
 		<QuietCards cards={data.more} />
 	{/snippet}
 	{#snippet lead()}
-		{#if leadRow}<NextDate row={leadRow} />{/if}
+		{#if leadRow}<NextDate row={leadRow} music={data.music[leadRow.date]} />{/if}
 	{/snippet}
 	{#snippet mid()}
 		{#if rest.length}
 			<div data-tour="home-coming">
-				<ComingUp rows={rest} awayHref={data.awayHref} />
+				<ComingUp rows={rest} awayHref={data.awayHref} music={data.music} />
 			</div>
 		{/if}
 	{/snippet}

@@ -7,6 +7,8 @@
 	import { kindLabel } from '#lib/content/order.js';
 	import { JOB_ICON, JOB_NAMES, KIND_ICON } from '#lib/cue-grid.js';
 	import type { OrderLine } from '#lib/order-rows.js';
+	import type { MusicView } from '#lib/music.js';
+	import MusicList from '#lib/components/music/MusicList.svelte';
 	import type { OrderSong } from '#lib/service-page.js';
 	import type { JobTone } from '#lib/team.js';
 	import ItemWalk from './ItemWalk.svelte';
@@ -17,6 +19,7 @@
 		jobs,
 		mine,
 		song = null,
+		music = [],
 		onstep
 	}: {
 		line: OrderLine;
@@ -24,6 +27,8 @@
 		jobs: JobTone[];
 		mine: JobTone[];
 		song?: OrderSong | null;
+		/** Its charts, lyrics and recordings this person may open. */
+		music?: MusicView[];
 		onstep: (by: 1 | -1) => void;
 	} = $props();
 
@@ -57,6 +62,12 @@
 			</div>
 		{/each}
 	</dl>
+	{#if music.length}
+		<section>
+			<h3>Music</h3>
+			<MusicList files={music} song={line.title} label="Music for {line.title}" />
+		</section>
+	{/if}
 	{#if line.notes.length || song?.detail?.notes}
 		<section>
 			<h3>Notes</h3>

@@ -60,14 +60,19 @@ export const orderMailOn = (env: OrderMailEnv): boolean =>
  * What the editor and the review sheet say about email: on only with a sender, MAIL_ORDER exactly
  * "on" and the leaders' switch for this email on (Emails; no stored row reads as off). `off` says
  * why not: no sender at all, or not switched on. Test mode when MAIL_TEST_TO is set (every email
- * then goes to the test address only). Never throws: unsure reads as off.
+ * then goes to the test address only). Never throws: unsure reads as off. "Send the music" asks the
+ * same with its own switch (`music`).
  */
-export async function orderMailState(db: D1Database, env: OrderMailEnv): Promise<OrderMail> {
+export async function orderMailState(
+	db: D1Database,
+	env: OrderMailEnv,
+	key: 'order' | 'music' = 'order'
+): Promise<OrderMail> {
 	const test = !!env.MAIL_TEST_TO?.trim();
 	if (mailTransport(env) === null) return { on: false, test, off: 'sender' };
 	if (!orderMailOn(env)) return { on: false, test, off: 'switch' };
 	try {
-		return (await readControls(db)).order.enabled
+		return (await readControls(db))[key].enabled
 			? { on: true, test, off: null }
 			: { on: false, test, off: 'switch' };
 	} catch {

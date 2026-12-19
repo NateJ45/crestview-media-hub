@@ -30,6 +30,7 @@ export const DEFAULT_PRIVACY: PrivacyWords = {
 - Your email and your sign-in. You sign in with your email and a code we send you. The hub remembers that you are signed in, along with the browser you used and its network address, which helps us spot anything odd.
 - What you do in the hub: saying you will be there, ticking a checklist, lessons and quizzes, faults you report, and a profile if you fill one in. Your phone number and email show to the rest of the team only if you switch that on.
 - Pictures of the team, used only once the person in them has agreed, and for anyone under 18, once a parent or guardian has agreed too. Location details are taken out of every picture when it is added.
+- Music for the band and choir: charts, lyrics and recordings a worship leader adds. Only signed-in people with a reason to see them can open them, and any location is taken out of a recording or picture when it is added.
 - A short record of changes leaders make, so a mistake can be put right. It does not keep email addresses.
 
 ## Under 18s

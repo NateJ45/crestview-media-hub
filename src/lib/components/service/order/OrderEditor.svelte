@@ -9,7 +9,7 @@
 	// it was loaded at: a stale one changes nothing, says who changed it, and keeps these words
 	// until the person chooses. A working copy is a private draft until "Show on the page". "Send"
 	// (SendOrder) only opens a review; a leader's press there is the only way an email goes.
-	import { onDestroy, tick, untrack } from 'svelte';
+	import { onDestroy, tick, untrack, type Snippet } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { Button, ConfirmSheet, Menu, StaleNote } from '#lib/components/ui/index.js';
 	import { listFlip, rise } from '#lib/motion.js';
@@ -36,6 +36,8 @@
 		type OrderEditorData
 	} from '#lib/service-order-edit.js';
 	import { servicePanel, type PanelContent } from '../service-panel.svelte.js';
+	import MusicEdit from '#lib/components/music/MusicEdit.svelte';
+	import type { MusicView } from '#lib/music.js';
 	import OrderCells from './OrderCells.svelte';
 	import OrderItemPanel from './OrderItemPanel.svelte';
 	import NewerDocument from './NewerDocument.svelte';
@@ -50,6 +52,8 @@
 		data,
 		date,
 		late = [],
+		music = {},
+		sendMusic,
 		onread
 	}: {
 		service: EditorService;
@@ -57,6 +61,10 @@
 		date: string;
 		/** Items changed late, marked on their rows. */
 		late?: string[];
+		/** The charts, lyrics and recordings on each item, by its id. */
+		music?: Record<string, MusicView[]>;
+		/** "Send the music", beside the order's own Send. */
+		sendMusic?: Snippet;
 		/** "As the team sees it". */
 		onread: () => void;
 	} = $props();
@@ -685,6 +693,13 @@
 	);
 </script>
 
+{#snippet itemMusic()}
+	{#if open}
+		{#key open.id}
+			<MusicEdit {...target} item={open} name={openTitle()} files={music[open.id] ?? []} {flush} />
+		{/key}
+	{/if}
+{/snippet}
 {#snippet itemBody()}
 	{#if open}
 		{@const at = open}
@@ -708,6 +723,7 @@
 				onmove={(d) => move(at.id, d)}
 				onremove={() => remove(at.id)}
 				onsetlist={addToSetlist}
+				music={at.kind === 'song' || music[at.id]?.length ? itemMusic : undefined}
 			/>
 		</div>
 	{/if}
@@ -740,6 +756,7 @@
 				changed={sentChanged}
 				{flush}
 			/>
+			{@render sendMusic?.()}
 			<Menu
 				icon="more"
 				label="More for this order"
@@ -864,7 +881,12 @@
 									onclick={() => openItem(item.id)}
 									onkeydown={(e) => onRowKey(e, item.id)}
 								>
-									<OrderCells line={row.line} {cols} late={late.includes(item.id)} />
+									<OrderCells
+										line={row.line}
+										{cols}
+										music={music[item.id]?.length}
+										late={late.includes(item.id)}
+									/>
 								</button>
 								<div class="menu">
 									<Menu

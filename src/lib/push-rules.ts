@@ -66,6 +66,8 @@ export function pushable(item: Pick<NoticeItem, 'kind' | 'priority' | 'unread'>)
 		(item.kind === 'shoot-reminder' && item.priority === 'heads') ||
 		// The order of a service you are on changed after it was shown (order-alerts.ts).
 		(item.kind === 'order-change' && item.priority === 'heads') ||
+		// The music a worship leader sent you (music-sends.ts).
+		(item.kind === 'music-sent' && item.priority === 'heads') ||
 		// A news post a leader sent to the team with the phone tick (news-send.ts).
 		(item.kind === 'news-push' && item.priority === 'heads')
 	);
@@ -181,6 +183,14 @@ function words(item: NoticeItem): PushMessage {
 				body: item.phone ?? 'Tap to see what changed.',
 				url: ownPage(item),
 				action: 'See the order'
+			};
+		case 'music-sent':
+			// The day only: never a song, a file or who sent it.
+			return {
+				title: 'Music for a service you are on',
+				body: item.phone ?? 'Tap to open it.',
+				url: ownPage(item),
+				action: 'Open the music'
 			};
 		case 'news-push':
 			// Fixed words and the post's title: the leader wrote that title for the whole team. Never

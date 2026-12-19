@@ -14,6 +14,7 @@
 import { servicePath } from '#lib/service-page.js';
 import { editorKey } from '#lib/service-order-edit.js';
 import { orderNotices } from './order-alerts.js';
+import { musicNotices } from './music-sends.js';
 import { isDesk } from '#lib/team-pick.js';
 import { KIND_TEAM, type NoticeTeam } from '#lib/notices.js';
 import { slotTeam } from '#lib/rota-teams.js';
@@ -272,6 +273,24 @@ const orderChanges: ForYouSource = {
 						}
 					}
 				: {})
+		}));
+	}
+};
+
+/** The music a worship leader sent this person (music-sends.ts), until the day has passed. */
+const musicSent: ForYouSource = {
+	kind: 'music-sent',
+	cap: 'service.read',
+	async load(db, v) {
+		return (await musicNotices(db, v.key ?? v.rota, v.today)).map((n) => ({
+			kind: 'music-sent' as const,
+			key: n.key,
+			at: n.at,
+			title: `Music for ${day(n.date)}`,
+			detail: `${n.files} ${n.files === 1 ? 'file or link' : 'files and links'} to open.`,
+			href: `${servicePath(n.date, 'order')}&service=${encodeURIComponent(editorKey(n.serviceId, n.service))}`,
+			phone: `${day(n.date)}. Tap to open it.`,
+			lines: n.songs
 		}));
 	}
 };
@@ -1649,6 +1668,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	confirmNext,
 	nudged,
 	orderChanges,
+	musicSent,
 	teamPlaces,
 	myOffers,
 	covered,

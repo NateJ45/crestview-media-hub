@@ -8,6 +8,7 @@ import type { Mail } from './mail.js';
 import * as b from './member-blocks.js';
 import { memberEmail } from './sunday-mail.js';
 import { orderBlocks } from './order-mail.js';
+import { musicBlocks } from './music-mail.js';
 import type { ServiceItem } from '#lib/service-order.js';
 import type { MyJob } from './team-sundays.js';
 
@@ -195,6 +196,32 @@ export const MEMBER_SAMPLES = {
 				note: 'Two new songs this week. Thanks for being there.',
 				senderFirst: 'Pat',
 				printHref: `${origin}/go/order/sample`
+			})
+	],
+	music: [
+		'Music for a service, sent by a worship leader',
+		'Music',
+		'Music: Contemporary, March 7',
+		'The songs, keys and files for Contemporary, March 7, 11:00 am.',
+		(origin) =>
+			musicBlocks({
+				origin,
+				date: DATE,
+				note: 'The recordings are only to learn your part.',
+				senderFirst: 'Pat',
+				songs: [
+					{
+						title: 'Song one',
+						key: 'G',
+						who: 'Jordan',
+						note: 'Last chorus twice',
+						files: [
+							{ id: 'sample-1', words: 'Chord chart, key of G', url: '' },
+							{ id: 'sample-2', words: 'Recording, Alto', url: '' }
+						]
+					},
+					{ title: 'Song two', key: 'D', who: '', note: '', files: [] }
+				]
 			})
 	],
 	academy: [

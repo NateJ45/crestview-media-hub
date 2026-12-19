@@ -31,6 +31,9 @@ export const TEAM_WORDS = { av: 'AV Team', creative: 'Creative', band: 'Band', c
 /** One place a date's page lives: the service page, `/my/schedule/<date>` (calmer hub step 4). */
 export const dateHref = (date: string): string => `/my/schedule/${date.slice(0, 10)}`;
 
+/** The music of a date's service, under its order. */
+export const musicAt = (date: string): string => `${dateHref(date)}?tab=order#music`;
+
 /** A form action and its fields. The signed-in person is never one of them. */
 export interface Post {
 	url: string;
