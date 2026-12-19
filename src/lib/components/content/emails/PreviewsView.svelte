@@ -64,7 +64,6 @@
 		</Button>
 	{/snippet}
 	{#snippet start()}
-		<ShowMenu view="emails" {views} />
 		<form
 			method="GET"
 			action="/admin/emails"
@@ -82,6 +81,7 @@
 		</form>
 	{/snippet}
 	{#snippet before()}
+		<div class="cluster"><ShowMenu view="emails" {views} /></div>
 		{#if data.mayManage}
 			<!-- Every email the hub sends, a card to each group: its own controls open from its row. -->
 			<AutoGrid min="18rem" gap="var(--gutter)" align="start">

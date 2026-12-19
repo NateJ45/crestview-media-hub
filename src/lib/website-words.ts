@@ -180,7 +180,7 @@ export function jobWordRow(j: JobLike): WordRow {
 	return {
 		...base('jobs'),
 		id: `job-${j.key}`,
-		name: j.name,
+		name: `${j.name} wording`,
 		hint: `What the ${j.name} job says on the public site.`,
 		href: `/admin/content/jobs/${j.key}`,
 		by: j.editedBy,

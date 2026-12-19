@@ -89,7 +89,7 @@
 	const hrefOf = (k: ShowKey) => (k === 'all' ? '/admin/content' : `/admin/content?show=${k}`);
 </script>
 
-<AdminHeader status={show === 'pages' ? `${total} pages` : undefined} />
+<AdminHeader />
 
 {#snippet lead()}
 	{#if options.length > 1}

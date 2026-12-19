@@ -118,6 +118,10 @@
 </div>
 
 <style>
+	/* Under the list it belongs to, as the history below it. */
+	#files {
+		margin-top: var(--s-4);
+	}
 	.stack {
 		display: grid;
 		gap: var(--gutter);
