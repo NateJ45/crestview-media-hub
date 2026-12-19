@@ -572,6 +572,19 @@ export async function docsForSunday(db: D1Database, sunday: string): Promise<Wor
 	return results.map(fromRow);
 }
 
+/** Every document filed under one date, archived ones too: a manager's view of that date's Files. */
+export async function docsOnDate(db: D1Database, sunday: string): Promise<WorshipDoc[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT * FROM worship_docs WHERE sunday = ?
+			 ORDER BY service DESC, CASE kind WHEN 'order' THEN 0 WHEN 'blocking' THEN 1 ELSE 2 END,
+			 file_name`
+		)
+		.bind(sunday)
+		.all<Row>();
+	return results.map(fromRow);
+}
+
 /** Every document for Sundays from `from`, newest Sunday first (archived too), for /admin. */
 export async function docsSince(db: D1Database, from: string): Promise<WorshipDoc[]> {
 	const { results } = await db

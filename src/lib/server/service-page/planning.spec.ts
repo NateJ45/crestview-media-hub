@@ -374,4 +374,49 @@ describe('the Shoots section', () => {
 		await run('shootUnclaim', 'member', { id }, { rota: 'Lee' });
 		expect((await part('member', 'Lee'))!.list[0].crew).toEqual([]);
 	});
+
+	// "Ask someone" (the board's own ask, shoot-asks.ts): the rules are the board's, the data is a leader's.
+	describe('Ask someone', () => {
+		const askData = async (who: keyof typeof R = 'creative') =>
+			(await part(who))!.list[0].edit?.ask;
+		beforeEach(() => {
+			env.DB.raw
+				.prepare(`UPDATE people SET creative_rota = 1 WHERE rota IN ('Sam', 'Casey')`)
+				.run();
+		});
+
+		it('gives who can be asked to a leader only, and refuses everyone else', async () => {
+			const { id } = (await run('shootSave', 'creative', form)).shoot as { id: string };
+			expect((await part('member'))!.list[0].edit).toBeNull();
+			expect((await askData())!.people).toEqual(expect.arrayContaining(['Sam', 'Casey']));
+			for (const who of ['volunteer', 'member', 'worship']) {
+				expect((await run('shootAsk', who, { id, person: 'Sam' })).status, who).toBe(403);
+				expect((await run('shootAskWithdraw', who, { ask: 'x' })).status, who).toBe(403);
+			}
+			expect((await askData())!.asked).toEqual([]);
+		});
+
+		it('asks once, never twice, only the Creative rota, and takes the ask back', async () => {
+			const { id } = (await run('shootSave', 'creative', form)).shoot as { id: string };
+			expect((await run('shootAsk', 'creative', { id, person: 'Jordan' })).status).toBe(400);
+			expect((await run('shootAsk', 'creative', { id, person: 'Sam' })).status).toBeUndefined();
+			const after = (await askData())!;
+			expect(after.people).not.toContain('Sam');
+			expect(after.asked).toMatchObject([
+				{ person: 'Sam', open: true, words: 'Asked Sam, waiting' }
+			]);
+			expect((await run('shootAsk', 'creative', { id, person: 'Sam' })).status).toBe(400);
+			const ask = after.asked[0].id;
+			expect((await run('shootAskWithdraw', 'creative', { ask })).status).toBeUndefined();
+			expect((await run('shootAskWithdraw', 'creative', { ask })).status).toBe(400);
+			expect((await askData())!.people).toContain('Sam');
+		});
+
+		it('offers nothing on a shoot with no spot left or one that is past', async () => {
+			const { id } = (await run('shootSave', 'creative', form)).shoot as { id: string };
+			await run('shootClaim', 'member', { id }, { rota: 'Lee' });
+			expect(await askData()).toBeNull();
+			expect((await run('shootAsk', 'creative', { id, person: 'Sam' })).status).toBe(400);
+		});
+	});
 });

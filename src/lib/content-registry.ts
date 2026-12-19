@@ -203,7 +203,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Team news',
 		hint: 'Short updates that show on My Sundays.',
 		group: 'team',
-		href: '/admin/news',
+		href: '/my/news?manage=1',
 		cap: 'news.write',
 		status: { from: 'documents', kind: 'announcement' }
 	},
@@ -239,7 +239,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Meetings',
 		hint: 'Team meetings and rehearsals.',
 		group: 'team',
-		href: '/admin/meetings',
+		href: '/my/events?tab=meetings',
 		cap: 'meetings.edit',
 		status: { from: 'documents', kind: 'meeting' }
 	},

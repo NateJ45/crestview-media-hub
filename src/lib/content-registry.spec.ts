@@ -15,8 +15,11 @@ describe('content registry', () => {
 		}
 	});
 
+	// Two lists moved onto the team's own pages (2026-12-19).
+	const ON_TEAM_PAGES = ['/my/news?manage=1', '/my/events?tab=meetings'];
+
 	it('points every row at an admin page, with a capability that exists', () => {
-		const hrefs = adminPages.map((p) => p.href);
+		const hrefs = [...adminPages.map((p) => p.href), ...ON_TEAM_PAGES];
 		for (const c of CONTENT_REGISTRY) {
 			// A page itself, or somewhere inside one (the document library lives under Guides).
 			const inside = hrefs.some((h) => c.href === h || c.href.startsWith(`${h}/`));

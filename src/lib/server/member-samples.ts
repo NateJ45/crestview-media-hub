@@ -493,7 +493,7 @@ export const MEMBER_SAMPLES = {
 			b.bandAlertBlocks({
 				origin,
 				line: "Sam can't make Keys on March 7.",
-				path: '/admin/worship/band'
+				path: '/my/schedule/next?tab=people'
 			})
 	],
 	'year-end': [

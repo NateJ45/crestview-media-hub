@@ -62,6 +62,7 @@ describe('what may show an earlier copy', () => {
 			'/my/learn/panels',
 			'/my/learn/panels/atem-sdi-pro-iso',
 			'/my/shoots',
+			'/my/series',
 			'/my/gear/item-1',
 			'/search',
 			'/wiki/library/record',
@@ -103,7 +104,6 @@ describe('what may show an earlier copy', () => {
 			'/my/learn/library',
 			'/admin/health',
 			'/admin/content',
-			'/my/series',
 			'/my/brand',
 			'/admin/all'
 		]) {
@@ -113,9 +113,9 @@ describe('what may show an earlier copy', () => {
 	});
 
 	it('only lists a page in memory while it has no form of its own', () => {
-		// The three added on 2026-12-05 are read pages: no actions in the load file, no form on
+		// The two left from 2026-12-05 are read pages: no actions in the load file, no form on
 		// the page. If one grows a form, take it off the list (a refresh could re-seed a field).
-		const pages = ['(team)/my/series', '(team)/my/brand', '(admin)/admin/all'];
+		const pages = ['(team)/my/brand', '(admin)/admin/all'];
 		for (const p of pages) {
 			const server = readFileSync(`src/routes/${p}/+page.server.ts`, 'utf8');
 			const view = readFileSync(`src/routes/${p}/+page.svelte`, 'utf8');

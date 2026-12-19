@@ -6,7 +6,6 @@ import {
 	inLead,
 	isHubPage,
 	LEAD_LABELS,
-	PLAN_SUNDAYS,
 	leadGroups,
 	pageSpace,
 	preferredSpace,
@@ -23,8 +22,8 @@ const worshipLead = ['guest', 'worshipLead'] as AnyRole[];
 describe('leaders lead from their own workspace', () => {
 	it('draws a leader page that runs a team in the team frame', () => {
 		expect(frameSpace(coordinator, '/admin')).toBe('team');
-		expect(frameSpace(coordinator, '/admin/schedule')).toBe('team');
-		expect(frameSpace(creativeLead, '/admin/creative')).toBe('team');
+		expect(frameSpace(coordinator, '/admin/people')).toBe('team');
+		expect(frameSpace(creativeLead, '/admin/creative/people')).toBe('team');
 		expect(frameSpace(worshipLead, '/admin/wiki')).toBe('worship');
 	});
 
@@ -46,28 +45,18 @@ describe('leaders lead from their own workspace', () => {
 
 	it('gives the Lead group only the destinations that run a team, in their own words', () => {
 		const av = leadGroups(coordinator, 'av');
-		expect(av.map((g) => g.key)).toEqual([
-			'today',
-			'schedule',
-			'people',
-			'academy',
-			'booth',
-			'insights'
-		]);
+		expect(av.map((g) => g.key)).toEqual(['today', 'people', 'academy', 'booth', 'insights']);
 		expect(av[0].label).toBe(LEAD_LABELS.today);
-		// One rota page: Plan Sundays opens the full rota in edit mode; its tabs stay in /admin.
-		expect(av.find((g) => g.key === 'schedule')?.href).toBe(PLAN_SUNDAYS);
-		expect(av.find((g) => g.key === 'schedule')?.tabs[0]?.href).toBe('/admin/draft');
+		// The rota, shoots, events and requests are the team's own pages now, so no Schedule here.
 		// Lead's Training opens the Academy's Team training (DESIGN.md "Team training").
 		expect(av.find((g) => g.key === 'academy')?.href).toBe('/my/learn/team');
 	});
 
 	it('gives a Creative lead their own desk and nothing of AV', () => {
 		const g = leadGroups(creativeLead, 'creative');
-		expect(g[0].href).toBe('/admin/creative');
-		expect(g.find((x) => x.key === 'schedule')?.href).toBe(PLAN_SUNDAYS);
-		expect(g.find((x) => x.key === 'schedule')?.tabs[0]?.href).toBe('/admin/events');
-		expect(g.every((x) => !x.href.startsWith('/admin/schedule'))).toBe(true);
+		// One Needs you for both desks; its load gives a Creative lead only Creative's rows.
+		expect(g[0].href).toBe('/admin');
+		expect(g.flatMap((x) => x.tabs.map((t) => t.href))).not.toContain('/admin/people');
 	});
 
 	it('puts Content and Setup in Hub settings', () => {
@@ -77,37 +66,21 @@ describe('leaders lead from their own workspace', () => {
 		expect(hubSettingsHref(['volunteer'] as AnyRole[])).toBeNull();
 	});
 
-	it('leads the band from the Worship workspace, never from AV Plan Sundays (2026-12-10)', () => {
+	it('leads the band from the Worship workspace, never from AV (2026-12-10)', () => {
 		const admin = ['admin'] as AnyRole[];
-		// The band desk draws in the Worship frame for anyone who stands in Worship.
-		expect(frameSpace(admin, '/admin/worship/band')).toBe('worship');
+		// The band's people draw in the Worship frame for anyone who stands in Worship.
 		expect(frameSpace(admin, '/admin/worship/band/choir')).toBe('worship');
-		expect(frameSpace(coordinator, '/admin/worship/band')).toBe('worship');
 		expect(frameSpace(worshipLead, '/admin/worship/band/people')).toBe('worship');
-		// Worship documents and the way to the usual order are led from Worship too (2026-12-12).
-		expect(frameSpace(admin, '/admin/worship')).toBe('worship');
-		expect(leadGroups(admin, 'av').some((g) => g.key === 'order')).toBe(false);
-		expect(worshipLeadGroups(worshipLead).some((g) => g.key === 'order')).toBe(true);
-		expect(inLead('/admin/worship/band')).toBe(true);
+		expect(inLead('/admin/worship/band/people')).toBe(true);
 		// AV's Lead group has no band; Worship's leads with it, every view as a tab.
 		expect(leadGroups(admin, 'av').some((g) => g.key === 'band')).toBe(false);
 		const w = worshipLeadGroups(admin);
-		expect(w.map((g) => g.label)).toEqual(['Band rota', 'Order of worship']);
-		// Two places, each with its views (docs/LEADER-PAGES-PLAN.md step 4).
-		expect(w[0].tabs.map((t) => t.label)).toEqual(['Band rota', 'Band people']);
-		expect(w[0].tabs[1].children?.map((c) => c.label)).toEqual(['People', 'Choir', 'Sign-ups']);
+		expect(w.map((g) => g.label)).toEqual(['Band people']);
+		expect(w[0].tabs.map((t) => t.label)).toEqual(['Band people']);
+		expect(w[0].tabs[0].children?.map((c) => c.label)).toEqual(['People', 'Choir', 'Sign-ups']);
 		// A worship leader with no Sundays also leads their other pages from here, in worship words.
 		const off = worshipLeadGroups(['guest', 'worshipLead', 'worship:lead'] as AnyRole[]);
-		expect(off.map((g) => g.label)).toEqual([
-			'Band rota',
-			'Order of worship',
-			// Today holds only the news for them, so it wears that name, never "Needs you".
-			'Team news',
-			'Events',
-			'Guides',
-			'Team health',
-			'Your team'
-		]);
+		expect(off.map((g) => g.label)).toEqual(['Band people', 'Guides', 'Team health', 'Your team']);
 		// Nothing for a band member or someone outside Worship.
 		expect(worshipLeadGroups(['guest', 'worship', 'worship:member'] as AnyRole[])).toEqual([]);
 		expect(worshipLeadGroups(staff)).toEqual([]);
@@ -141,7 +114,7 @@ describe('leaders lead from their own workspace', () => {
 			// Leader pages: the band desk is Worship's, All leader pages is both, the rest the team's.
 			expect(pageSpace(admin, '/admin/worship/band/choir')).toBe('worship');
 			expect(pageSpace(admin, '/admin/all')).toBeNull();
-			expect(pageSpace(admin, '/admin/schedule')).toBe('team');
+			expect(pageSpace(admin, '/admin/people')).toBe('team');
 			expect(pageSpace(admin, '/admin/content')).toBe('hub');
 		});
 
@@ -167,7 +140,7 @@ describe('leaders lead from their own workspace', () => {
 				expect(frameSpace(worshipOnly, p, 'team'), p).toBe('worship');
 				expect(frameSpace(avOnly, p, 'worship'), p).toBe('team');
 			}
-			expect(frameSpace(worshipLead, '/admin/events', 'team')).toBe('worship');
+			expect(frameSpace(worshipLead, '/admin/worship/band/people', 'team')).toBe('worship');
 		});
 
 		it('prefers the page last shown in this tab, then the stored choice, then the team', () => {

@@ -832,6 +832,9 @@ export function isPastorOnly(roles: readonly AnyRole[] | null | undefined): bool
 export const PASTOR_WRITES: readonly string[] = [
 	// The preacher's OK on a sermon clip (the page checks clips.approve itself).
 	'/admin/clips',
+	// The same OK on Church overview (step 11): its only actions are giveOk and takeBackOk, which
+	// check clips.approve themselves. Never add another action to /admin/staff.
+	'/admin/staff',
 	'/my/chat',
 	'/my/settings',
 	'/my/nav',

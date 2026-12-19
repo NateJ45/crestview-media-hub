@@ -1,4 +1,4 @@
-// Browser side of the crew writes on /admin/events: each change posts to the page's own action
+// Browser side of the crew writes on /my/events (the Manage view): each change posts to the page's own action
 // (`?/assign`, `?/unassign`, `?/status`, `?/publish`, which re-check the event's team), then says so
 // in a toast with Undo. Nothing is saved here; the server writers are the only ones.
 import { deserialize } from '$app/forms';
@@ -15,7 +15,7 @@ async function post(
 ): Promise<Out> {
 	const body = new FormData();
 	for (const [k, v] of Object.entries(fields)) body.set(k, v);
-	const res = await fetch(`/admin/events?/${action}&id=${encodeURIComponent(id)}${extra}`, {
+	const res = await fetch(`/my/events?/${action}&id=${encodeURIComponent(id)}${extra}`, {
 		method: 'POST',
 		body,
 		headers: { 'x-sveltekit-action': 'true' }

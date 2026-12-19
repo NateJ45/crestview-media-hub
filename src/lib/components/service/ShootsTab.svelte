@@ -2,10 +2,11 @@
 	// The Shoots section of the service page: each Creative shoot on the date with its crew, shot
 	// list, spots, upload link and day, all read here. A Creative person takes a spot or gives it
 	// back; a Creative leader adds or changes a shoot in the page's panel (`ShootFields`, the same
-	// form as the shoot board). Every button posts to the board's own writes (`shoots-actions.ts`).
+	// form as the shoot board) or asks someone to take a spot ("Ask someone", the board's own ask: the
+	// person answers Yes or No in For you). Every button posts to the board's own writes (`shoots-actions.ts`).
 	import Icon from '#lib/components/Icon.svelte';
 	import { jobName } from '#lib/catalog.js';
-	import { Button, Menu } from '#lib/components/ui/index.js';
+	import { Button, Field, Menu } from '#lib/components/ui/index.js';
 	import ShootFields from '#lib/components/shoots/ShootFields.svelte';
 	import {
 		emptyShoot,
@@ -96,9 +97,104 @@
 		busy = false;
 		toast.show({ message: r.message, tone: r.ok ? 'ok' : 'error' });
 	}
+	// "Ask someone": the picker shows who may be asked (data only a leader gets) and what has
+	// been asked already; it reads the live list, so a new ask shows at once after the page reloads.
+	let askingId = $state('');
+	let askPerson = $state('');
+	let askJob = $state('photo');
+	let askProblem = $state('');
+	const askShoot = $derived(shoots.list.find((x) => x.id === askingId) ?? null);
+	const askFrom = $derived(askShoot?.edit?.ask ?? null);
+	function askFor(s: ServiceShoot) {
+		askingId = s.id;
+		askPerson = '';
+		askJob = s.kind === 'video' ? 'video' : 'photo';
+		askProblem = '';
+		servicePanel.show({ title: 'Ask someone', subtitle: s.title, body: askBody });
+	}
+	async function ask(e: SubmitEvent) {
+		e.preventDefault();
+		busy = true;
+		askProblem = '';
+		const r = await postLead('shootAsk', {
+			id: askingId,
+			person: askPerson,
+			job: askShoot?.kind === 'both' ? askJob : ''
+		});
+		busy = false;
+		if (!r.ok) return void (askProblem = r.message);
+		askPerson = '';
+		toast.show({ message: r.message, tone: 'ok' });
+	}
+	async function takeBack(id: string) {
+		const r = await postLead('shootAskWithdraw', { ask: id });
+		toast.show({ message: r.message, tone: r.ok ? 'ok' : 'error' });
+	}
 	const mine = (s: ServiceShoot) => s.crew.some((c) => c.mine);
 	const room = (s: ServiceShoot) => s.open && s.crew.length < s.needs;
 </script>
+
+{#snippet askBody()}
+	{#if askShoot && askFrom}
+		<div class="form">
+			<p class="sub">
+				They get a Yes or No in For you. Yes gives them the spot; No comes back to you.
+			</p>
+			{#if askFrom.asked.length}
+				<ul class="asked">
+					{#each askFrom.asked as a (a.id)}
+						<li>
+							<span>{a.words}</span>
+							{#if a.open}
+								<Button
+									variant="quiet"
+									size="sm"
+									aria-label="Take back the ask to {a.person}"
+									onclick={() => takeBack(a.id)}
+								>
+									Take back
+								</Button>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+			<form class="form" onsubmit={ask}>
+				<Field
+					label="Who"
+					id="sv-ask-person"
+					name="person"
+					type="select"
+					options={[
+						{ value: '', label: 'Pick someone' },
+						...askFrom.people.map((n) => ({ value: n, label: n }))
+					]}
+					bind:value={askPerson}
+				/>
+				{#if askShoot.kind === 'both'}
+					<Field
+						label="Doing"
+						id="sv-ask-job"
+						name="job"
+						type="select"
+						options={[
+							{ value: 'photo', label: jobName('photo') },
+							{ value: 'video', label: jobName('video') }
+						]}
+						bind:value={askJob}
+					/>
+				{/if}
+				{#if askProblem}<p class="problem" role="alert">{askProblem}</p>{/if}
+				<div class="foot">
+					<Button type="submit" {busy} disabled={!askPerson}>Ask</Button>
+					<Button variant="quiet" onclick={() => servicePanel.close()}>Close</Button>
+				</div>
+			</form>
+		</div>
+	{:else}
+		<p class="sub">There is no spot left to ask about on this shoot.</p>
+	{/if}
+{/snippet}
 
 {#snippet form()}
 	<form class="form" onsubmit={save}>
@@ -131,6 +227,7 @@
 						label="{s.title}: change or take off"
 						items={[
 							{ label: 'Change', onselect: () => change(s) },
+							...(s.edit.ask ? [{ label: 'Ask someone', onselect: () => askFor(s) }] : []),
 							{ label: 'Take off the board', danger: true, onselect: () => takeOff(s) }
 						]}
 					/>
@@ -145,6 +242,12 @@
 						{#if need}<span class="need">{need}</span>{/if}
 					</dd>
 				</div>
+				{#if s.edit?.ask?.asked.length}
+					<div>
+						<dt>Asked</dt>
+						<dd>{s.edit.ask.asked.map((a) => a.words).join('. ')}</dd>
+					</div>
+				{/if}
 				{#if s.spots}
 					<div>
 						<dt>Spots</dt>
@@ -329,6 +432,20 @@
 	.problem {
 		color: var(--bad);
 		font-size: var(--t-sm);
+	}
+	.asked {
+		display: grid;
+		gap: var(--s-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--t-sm);
+	}
+	.asked li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
 	}
 	.chev {
 		display: inline-grid;

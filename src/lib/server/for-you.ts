@@ -736,7 +736,7 @@ const eventCrew: ForYouSource = {
 			at: '',
 			title: `${e.title} needs ${e.open} more`,
 			detail: `${day(e.date)}. Put someone in, or ask the team.`,
-			href: `/admin/events?crew=${e.id}`
+			href: `/my/events?tab=manage&crew=${e.id}`
 		}));
 	}
 };
@@ -1065,8 +1065,8 @@ const bandCover: ForYouSource = {
 			at: '',
 			title: `${d.first} can't make ${shortDay(d.date)}`,
 			detail: 'A band seat needs a leader to fill it.',
-			// Lands on that Sunday on the band desk (flow audit package 5).
-			href: `/admin/worship/band?day=${d.date}`
+			// Lands on the band's seats for that day.
+			href: `/my/schedule/${d.date}?tab=people`
 		}));
 	}
 };
@@ -1089,7 +1089,7 @@ const cantMakeIt: ForYouSource = {
 			at: '',
 			title: `${c.person} can't make ${shortDay(c.day)}`,
 			detail: `Still open: ${c.job}.${c.note ? ` They said: ${c.note}` : ''}`,
-			href: '/admin/setup/places'
+			href: `/my/schedule/${c.day}?tab=people`
 		}));
 		const desks = rows
 			.filter((c) => {
@@ -1568,7 +1568,7 @@ const shootAskNews: ForYouSource = {
 				a.status === 'yes'
 					? 'They have the spot now.'
 					: 'The spot is still open. Ask someone else from the shoot list.',
-			href: '/admin/shoots'
+			href: '/my/shoots'
 		}));
 	}
 };
@@ -1589,7 +1589,7 @@ const orderWatch: ForYouSource = {
 			when: shortDay(a.day),
 			title: a.title,
 			detail: a.detail,
-			href: '/admin/worship'
+			href: `/my/schedule/${a.day}?tab=files`
 		}));
 	}
 };

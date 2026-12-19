@@ -599,7 +599,7 @@ describe('events', () => {
 		const lead = viewer('Pat', ['volunteer', 'creative:lead', 'creative:member']);
 		const crew = (await forYou(db, lead)).items.filter((i) => i.kind === 'event-crew');
 		expect(crew.map((i) => i.title)).toEqual(['Craft fair needs 2 more']);
-		expect(crew[0].href).toMatch(/^\/admin\/events\?crew=/);
+		expect(crew[0].href).toMatch(/^\/my\/events\?tab=manage&crew=/);
 		expect(await kindsOf(pat())).not.toContain('event-crew');
 		expect(FOR_YOU_SOURCES.find((x) => x.kind === 'event-crew')?.cap).toBe('events.manage');
 	});

@@ -262,7 +262,7 @@
 			if (has('shoots.manage'))
 				items.push({
 					label: 'Add to the shoot board',
-					onselect: () => shortcut(m, '/admin/shoots')
+					onselect: () => shortcut(m, '/my/shoots')
 				});
 		}
 		return items;

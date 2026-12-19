@@ -116,8 +116,8 @@ describe('a team made in the hub: Leading this team', () => {
 	it('its leader has Team news, Events and Your team, and no desk of AV or Creative', () => {
 		const lead = view(['guest', 'x:lead', 'x:member']).lead!;
 		expect(lead.map((r) => [r.label, r.href])).toEqual([
-			['Team news', '/admin/news'],
-			['Events', '/admin/events'],
+			['Team news', '/my/news?manage=1'],
+			['Events', '/my/events?tab=manage'],
 			['Your team', '/admin/people/team']
 		]);
 	});

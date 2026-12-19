@@ -25,7 +25,7 @@ import { featureCapabilities } from '#lib/team-features.js';
 import { currentTeamNames, teamNameIn } from '#lib/team-names.js';
 import { dataTeamsOf, TEAM_LABELS } from '#lib/teams.js';
 import { hubHome } from '#lib/hub-home.js';
-import { footLinks, needsHref } from '#lib/main-nav.js';
+import { footLinks, needsHref, newsHref } from '#lib/main-nav.js';
 import { NAV_GROUPS, guestWorkspace, teamWorkspace, worshipWorkspace } from '#lib/team.js';
 import type { NavGroupId, NavItem } from '#lib/team.js';
 import {
@@ -129,8 +129,6 @@ const count = (n: number, one: string, many: string, none: string) => ({
 	value: n === 0 ? none : n === 1 ? `1 ${one}` : `${n} ${many}`,
 	alert: n > 0
 });
-/** How many are waiting, in a leader's words ("2 waiting"); nothing when none. */
-const waiting = (n: number) => ({ value: n > 0 ? `${n} waiting` : '', alert: n > 0 });
 
 /**
  * The menu items that become rows, by their address. Anything the menus hold that is a date
@@ -379,6 +377,63 @@ export function teamRows(
 const QUEUE_TABS: string[] = LEADER_TEAMS.map((t) => leadDeskLanding(t));
 
 /**
+ * What a leader does on a team's own page (2026-12-19): the lists that were leader pages of their own.
+ * Each is a row of "Leading this team" for whoever may run it, unless the team's own rows hold the page
+ * already, so nothing is listed twice.
+ */
+const LEAD_PLACES: {
+	id: string;
+	label: string;
+	href: string;
+	/** The leader's view of the page. */
+	view?: string;
+	cap: Capability;
+	unless?: Capability;
+}[] = [
+	{
+		id: 'requests',
+		label: 'Requests',
+		href: '/my/requests',
+		view: 'view=board',
+		cap: 'requests.manage'
+	},
+	{ id: 'shoots', label: 'Shoots', href: '/my/shoots', cap: 'shoots.manage' },
+	{ id: 'news', label: 'Team news', href: '/my/news', view: 'manage=1', cap: 'news.write' },
+	{ id: 'events', label: 'Events', href: '/my/events', view: 'tab=manage', cap: 'events.manage' },
+	{
+		id: 'series',
+		label: 'Sermon series',
+		href: '/my/series',
+		view: 'view=manage',
+		cap: 'prep.manage'
+	},
+	{
+		id: 'worship-files',
+		label: 'Worship file settings',
+		href: '/admin/switches',
+		cap: 'worship.manage',
+		// Whoever holds every switch has the page in Setup already.
+		unless: 'search.manage'
+	},
+	{ id: 'loop', label: 'Announcement slides', href: '/admin/prep/loop', cap: 'loop.manage' }
+];
+
+function leadPlaces(roles: readonly AnyRole[], held: readonly TeamRow[]): LeadRow[] {
+	return LEAD_PLACES.filter(
+		(p) =>
+			can(roles, p.cap) &&
+			!(p.unless && can(roles, p.unless)) &&
+			!held.some((r) => r.href === p.href)
+	).map((p) => ({
+		id: `lead:${p.id}`,
+		label: p.label,
+		href: `${p.id === 'news' ? (newsHref(roles) ?? p.href) : p.href}${p.view ? `?${p.view}` : ''}`,
+		value: '',
+		alert: false
+	}));
+}
+
+/**
  * "Leading this team": the leader destinations that run this team, each with its state where
  * there is one (new enquiries, people learning, open faults) and its own tabs otherwise. Null for
  * someone who does not lead the team (a pastor reads the pages but leads nothing).
@@ -397,15 +452,11 @@ export function leadRows(
 	const rows: LeadRow[] = [];
 	for (const g of groups) {
 		if (g.key === 'today') {
-			// Needs you is a row of `hub` (it is every team's queue at once); what else the old Today strip held
-			// (Requests, Prep, Team news, Emails, the Sunday record) is a row each, here.
+			// Needs you is a row of `hub` (it is every team's queue at once); what else Today holds (Creative's
+			// emails, the Sunday record) is a row each, here.
 			for (const t of g.tabs) {
 				if (QUEUE_TABS.includes(t.href)) continue;
-				const s =
-					t.href === '/admin/requests' ? waiting(counts.requests) : { value: '', alert: false };
-				// A leader's Requests are the ones to answer: named apart from their own (Work > Requests).
-				const label = t.href === '/admin/requests' ? 'Requests to answer' : t.label;
-				rows.push({ id: `today:${t.href}`, label, href: t.href, ...s });
+				rows.push({ id: `today:${t.href}`, label: t.label, href: t.href, value: '', alert: false });
 			}
 			continue;
 		}
@@ -426,7 +477,7 @@ export function leadRows(
 		}
 		rows.push({ id: g.key, label: g.label, href: g.href, value: '', alert: false });
 	}
-	return rows;
+	return [...leadPlaces(roles, teamRows(team, roles, flags, counts)), ...rows];
 }
 
 /**
@@ -436,7 +487,7 @@ export function leadRows(
  */
 function dataLeadRows(team: string, flags: TeamFlags): LeadRow[] {
 	const asLeader = ['guest', `${team}:lead`, `${team}:member`] as AnyRole[];
-	const rows: LeadRow[] = [];
+	const rows: LeadRow[] = leadPlaces(asLeader, dataTeamRows(team, asLeader, NO_COUNTS));
 	for (const g of adminGroupsFor(asLeader, { chat: flags.chatOn })) {
 		if (HUB_GROUPS.includes(g.key)) continue;
 		const first = g.tabs[0];

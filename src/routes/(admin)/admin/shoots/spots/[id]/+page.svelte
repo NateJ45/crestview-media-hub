@@ -33,7 +33,7 @@
 				<PageHeader
 					title={data.title}
 					lede="Places only: never a person's name."
-					back={{ href: '/admin/shoots', label: 'Shoots' }}
+					back={{ href: '/my/shoots', label: 'Shoots' }}
 					sem="shoots"
 					primary={save}
 					menu={data.map.id

@@ -80,7 +80,9 @@ export const PER_RUN = 20;
 /** A phone notice is listed for this long after the pull made it. */
 const NOTICE_DAYS = 4;
 const BAND_PATH = '/worship-team/band';
-const DESK_PATH = '/admin/worship/band';
+/** The band's seats on one service; a swap is settled on the band's page. */
+const seatPath = (date: string) => `/my/schedule/${date}?tab=people`;
+
 const PEOPLE_PATH = '/admin/worship/band/people';
 
 // ---------- the table: guarded once-only claims ----------
@@ -134,7 +136,7 @@ async function collectAlerts(
 			ref: `decline|${d.serviceKey}|${d.positionId}|${d.first.toLowerCase()}`,
 			subject: `${d.first} can't make ${positionName(d.positionId)} on ${monthDay(d.date)}`,
 			line: `${d.first} can't make ${positionName(d.positionId)} on ${monthDay(d.date)}. A leader decides who fills the seat.`,
-			path: DESK_PATH,
+			path: seatPath(d.date),
 			rows: [
 				...(d.reason ? ([['Reason', d.reason]] as [string, string][]) : []),
 				...(d.suggested ? ([['They suggested', d.suggested]] as [string, string][]) : [])
@@ -145,14 +147,14 @@ async function collectAlerts(
 			ref: `offer|${o.slotId}|${o.first.toLowerCase()}`,
 			subject: `${o.first} can do ${positionName(o.positionId)} on ${monthDay(o.date)}`,
 			line: `${o.first} offered to fill ${positionName(o.positionId)} on ${monthDay(o.date)}.`,
-			path: DESK_PATH,
+			path: seatPath(o.date),
 			at: null
 		})),
 		...inbox.swaps.map((s) => ({
 			ref: `swap|${s.id}`,
 			subject: `${s.first} asked for a swap`,
 			line: `${s.first} asked to swap ${positionName(s.positionId)} on ${monthDay(s.date)} with ${s.withFirst} on ${monthDay(s.withDate)}. Nothing changes until a leader approves.`,
-			path: DESK_PATH,
+			path: BAND_PATH,
 			at: null
 		})),
 		...forms.map((f) => ({

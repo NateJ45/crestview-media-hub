@@ -29,6 +29,7 @@ import {
 import { PAGE_TEAM_IDS, type CardTeam, type PageTeam } from '#lib/service-page.js';
 import { fillOpenSlot, runEdit, type EditDeps } from '../admin-actions.js';
 import { NO_SHEET_BY, OTHER_DESK, deskDeps as ownDeps, requireDesk } from '../admin-route.js';
+import { takeOnNewcomer } from '../band-desk-actions.js';
 import { bandBy, requireBand } from '../band-route.js';
 import { listBandServices, setBandSlot } from '../band-rota.js';
 import { requireCan } from '../guards.js';
@@ -335,12 +336,15 @@ export function leadActionsWith(
 			const seat = Number.parseInt(text(f, 'seat'), 10);
 			if (!parseServiceKey(serviceKey) || !positionId || !(seat >= 1))
 				return fail(400, { message: 'That seat is not there.' });
+			// Someone on the worship team who is not on the band yet is put on it by the pick.
+			const taken = await takeOnNewcomer(w, text(f, 'person'));
+			if (!taken.ok) return fail(taken.status as 400, { message: taken.message });
 			const version = f.has('version') ? Number.parseInt(text(f, 'version'), 10) : undefined;
 			const r = await setBandSlot(env.DB, {
 				serviceKey,
 				positionId,
 				seat,
-				person: text(f, 'person'),
+				person: taken.person,
 				expected: text(f, 'expected'),
 				version: Number.isFinite(version) ? version : undefined,
 				by: bandBy(w),

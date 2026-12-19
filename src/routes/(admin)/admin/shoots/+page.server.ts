@@ -1,128 +1,16 @@
-// The Creative team's shoots for coordinators: post, edit, mark done, archive (never delete).
-// App-owned in D1 (src/lib/server/shoots.ts); nothing goes to the Sheet and nobody is emailed.
-// Layout guards do not cover form actions, so every action checks 'shoots.manage' again.
-import { env } from 'cloudflare:workers';
-import { fail } from '@sveltejs/kit';
-import { listPeople, todayIso } from '#lib/server/db.js';
-import { creativeRotaNames } from '#lib/rota-teams.js';
-import {
-	ASK_WORDS,
-	askForShoot,
-	askWords,
-	asksForShoots,
-	withdrawShootAsk
-} from '#lib/server/shoot-asks.js';
+// The leaders' shoot board moved onto the team's own page (step 11): /admin/shoots answers 308 to
+// /my/shoots with the query kept (`?new=1`, a chat message's prefill). It checks what it always
+// did, and still answers the old actions, so a tab left open on the old build can post here.
+// The screen and the writes are src/lib/server/shoots-leader-route.ts.
+import { redirect } from '@sveltejs/kit';
+import { shootsForward } from '#lib/leader-forwards.js';
 import { requireCan } from '#lib/server/guards.js';
-import { can } from '#lib/capabilities.js';
-import { minorsNow } from '#lib/server/minors.js';
-import { guestFirstNames } from '#lib/server/guest-names.js';
-import { createShoot, listShoots, setShootStatus, updateShoot } from '#lib/server/shoots.js';
-import { prefillFor } from '#lib/server/chat-prefill.js';
-import { readShootTemplates } from '#lib/server/shoot-templates.js';
-import { SHOOT_PROBLEM_WORDS, type ShootStatus } from '#lib/shoots.js';
-import type { Actions, PageServerLoad } from './$types';
+import { leaderShootActions } from '#lib/server/shoots-leader-route.js';
+import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, url }) => {
+export const load: PageServerLoad = ({ locals, url }) => {
 	requireCan(locals, 'shoots.manage', url);
-	const today = todayIso();
-	const [prefill, shoots, minors, templates] = await Promise.all([
-		// A chat message's "Add to the shoot board": its words for a new shoot's brief.
-		prefillFor(locals, url),
-		listShoots(env.DB, { includeArchived: true }),
-		// Who gets the under-18 marker beside their claim (minors.read only).
-		can(locals.roles, 'minors.read') ? minorsNow(env.DB, today) : null,
-		// "Start from a template": the published list, else the built-in ones.
-		readShootTemplates(env.DB)
-	]);
-	// A spot held off the rota is keyed guest:<sign-in id>: leaders see the first name, never the key.
-	// "Ask someone": the Creative rota, and who was asked about each shoot still to come (one query).
-	const coming = shoots.filter((s) => s.status === 'open' && s.date >= today).map((s) => s.id);
-	const [names, people, asks] = await Promise.all([
-		guestFirstNames(
-			env.DB,
-			shoots.flatMap((s) => s.claims.map((c) => c.person))
-		),
-		listPeople(env.DB),
-		asksForShoots(env.DB, coming)
-	]);
-	const shown = names.size
-		? shoots.map((s) => ({
-				...s,
-				claims: s.claims.map((c) =>
-					names.has(c.person) ? { ...c, person: `${names.get(c.person)} (off the rota)` } : c
-				)
-			}))
-		: shoots;
-	return {
-		prefill,
-		shoots: shown,
-		today,
-		templates,
-		under18: minors ? [...minors.keys()] : [],
-		askable: creativeRotaNames(people).toSorted((a, b) => a.localeCompare(b)),
-		asks: Object.fromEntries(
-			[...asks].map(([id, list]) => [
-				id,
-				list.map((a) => ({
-					id: a.id,
-					person: a.asked,
-					open: a.status === 'open',
-					words: askWords(a)
-				}))
-			])
-		)
-	};
+	redirect(308, shootsForward(url));
 };
 
-const STATUSES: ShootStatus[] = ['open', 'done', 'archived'];
-
-export const actions: Actions = {
-	save: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'shoots.manage', url);
-		const f = await request.formData();
-		const id = url.searchParams.get('id') ?? '';
-		const raw = Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v)]));
-		const r = id ? await updateShoot(env.DB, id, raw, rota) : await createShoot(env.DB, raw, rota);
-		if (!r.ok)
-			return fail(400, {
-				message:
-					r.problem === 'missing' || r.problem === 'stale'
-						? 'That shoot is not on the board any more.'
-						: SHOOT_PROBLEM_WORDS[r.problem],
-				values: raw
-			});
-		return { saved: r.shoot.id };
-	},
-	/** "Ask someone": one Creative person, one shoot. The yes is the person's own claim. */
-	ask: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'shoots.manage', url);
-		const f = await request.formData();
-		const people = await listPeople(env.DB);
-		const r = await askForShoot(
-			env.DB,
-			url.searchParams.get('id') ?? '',
-			String(f.get('person') ?? ''),
-			String(f.get('job') ?? '') || null,
-			creativeRotaNames(people),
-			rota,
-			todayIso()
-		);
-		if (!r.ok) return fail(400, { message: ASK_WORDS[r.reason], ask: true });
-		return { asked: r.id };
-	},
-	withdrawAsk: async ({ request, locals, url }) => {
-		const { rota } = requireCan(locals, 'shoots.manage', url);
-		const f = await request.formData();
-		const ok = await withdrawShootAsk(env.DB, String(f.get('ask') ?? ''), rota);
-		if (!ok) return fail(400, { message: 'That ask has already been answered.', ask: true });
-		return { withdrawn: true };
-	},
-	status: async ({ locals, url }) => {
-		const { rota } = requireCan(locals, 'shoots.manage', url);
-		const to = (url.searchParams.get('to') ?? '') as ShootStatus;
-		if (!STATUSES.includes(to)) return fail(400, { message: 'Pick open, done or archived.' });
-		const ok = await setShootStatus(env.DB, url.searchParams.get('id') ?? '', to, rota);
-		if (!ok) return fail(404, { message: 'That shoot is not on the board any more.' });
-		return { changed: to };
-	}
-};
+export const actions = leaderShootActions;

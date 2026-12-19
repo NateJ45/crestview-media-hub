@@ -84,7 +84,7 @@ describe('buildSearchIndex', () => {
 		expect(nov22.text).toContain('Sound, Traditional: Pat');
 		expect(nov22.text).not.toContain('—');
 		expect(nov22.href).toBe('/my/schedule?edit=1#week-2026-11-22');
-		expect(items.some((i) => i.href === '/admin/schedule')).toBe(true);
+		expect(items.some((i) => i.key === 'screen:/my/schedule?edit=1')).toBe(true);
 		expect(items.some((i) => i.key === 'action:schedule')).toBe(true);
 	});
 

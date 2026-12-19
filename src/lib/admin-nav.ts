@@ -39,6 +39,12 @@ export interface AdminPage {
 	 * of them (its own leader, an admin), and to nobody while there is no such team.
 	 */
 	added?: true;
+	/**
+	 * The list moved onto the team's own page (docs/LEADER-PAGES-PLAN.md "2026-12-19"): the entry stays for the editors
+	 * under this address (one news item, one meeting, a shot map). It is in no strip and on no index, and
+	 * the editor's way back is this place.
+	 */
+	moved?: { href: string; label: string; listHere?: true };
 }
 
 export type AdminIcon =
@@ -49,34 +55,15 @@ export const adminPages: AdminPage[] = [
 		href: '/admin',
 		// Editors and church staff are sent on to their own page (+page.server.ts).
 		cap: 'rota.read',
-		teams: ['av'],
+		// One list for both desks (2026-12-19): the load gives each leader only their own teams' rows.
+		teams: ['av', 'creative'],
 		icon: 'home',
 		label: 'Overview',
 		title: 'Needs you',
 		lede: 'What is waiting on you, one row each, most urgent first.'
 	},
-	{
-		// Today on the Creative desk: the Creative rows of Needs you (shoots, clips, requests,
-		// enquiries that picked Photo or Video). No AV rota data is read for it.
-		href: '/admin/creative',
-		cap: 'rota.read',
-		teams: ['creative'],
-		icon: 'home',
-		label: 'Overview',
-		title: 'Needs you, Creative',
-		lede: 'What needs you first on the Creative team.'
-	},
 	// The rest of the Creative desk (docs/CREATIVE-SPLIT-PLAN.md step 2, docs/REFERENCE.md
 	// "Creative leaders' desk"). Each page checks `requireLead(..., 'creative', ...)` itself.
-	{
-		href: '/admin/creative/schedule',
-		cap: 'rota.read',
-		teams: ['creative'],
-		icon: 'calendar',
-		label: 'Schedule',
-		title: 'Schedule',
-		lede: 'Photo and Video each Sunday, then the shoots and Creative events coming up.'
-	},
 	{
 		href: '/admin/creative/people',
 		cap: 'rota.read',
@@ -121,16 +108,6 @@ export const adminPages: AdminPage[] = [
 		title: 'Church overview',
 		lede: 'This Sunday, the jobs still open and how the team is doing. Nothing here can be changed.',
 		note: 'Nothing here can be changed.'
-	},
-	{
-		href: '/admin/schedule',
-		cap: 'rota.read',
-		teams: ['av'],
-		icon: 'calendar',
-		label: 'Schedule',
-		title: 'Schedule',
-		lede: 'Pick a name for any job and press Save. It goes straight into the rota.',
-		note: 'Save goes straight into the rota.'
 	},
 	{
 		// One board for both desks (2026-12-11): the workspace picks whose cards it shows.
@@ -198,15 +175,6 @@ export const adminPages: AdminPage[] = [
 		lede: 'What a newcomer reads before they come: where to go, when, and what will happen.'
 	},
 	{
-		// The page itself needs requests.send; the nav entry follows who has a leaders area at all.
-		href: '/admin/requests',
-		cap: 'staff.overview',
-		icon: 'mail',
-		label: 'Requests',
-		title: 'Media requests',
-		lede: 'Ask the Media Team for a graphic, a slide, a video, photos or AV. Leaders run the board.'
-	},
-	{
 		href: '/admin/feedback',
 		cap: 'feedback.triage',
 		icon: 'mail',
@@ -248,15 +216,8 @@ export const adminPages: AdminPage[] = [
 		lede: 'The steps for each job on a Sunday. Edit them here; volunteers see what you publish.'
 	},
 	{
-		href: '/admin/events',
-		cap: 'events.manage',
-		icon: 'calendar',
-		label: 'Events',
-		title: 'Events',
-		lede: 'Anything the Sunday grid cannot hold, each with its own crew: special services, weddings, band nights, shoot days.'
-	},
-	{
 		href: '/admin/shoots',
+		moved: { href: '/my/shoots', label: 'Shoots' },
 		cap: 'shoots.manage',
 		icon: 'slides',
 		label: 'Shoots',
@@ -264,23 +225,8 @@ export const adminPages: AdminPage[] = [
 		lede: 'Photo and video shoots for the Creative team: post one, see who has a spot and who has uploaded.'
 	},
 	{
-		href: '/admin/prep',
-		cap: 'prep.manage',
-		icon: 'list',
-		label: 'Prep',
-		title: 'Sunday prep',
-		lede: 'What we need for each Sunday from the preacher and others, and when it is due.'
-	},
-	{
-		href: '/admin/prep/series',
-		cap: 'prep.manage',
-		icon: 'calendar',
-		label: 'Sermon series',
-		title: 'Sermon series',
-		lede: 'Each series with its Sundays, who preaches, when the art is due and the finished artwork.'
-	},
-	{
 		href: '/admin/prep/loop',
+		moved: { href: '/my/schedule/next?tab=files', label: 'Files', listHere: true },
 		cap: 'loop.manage',
 		icon: 'slides',
 		label: 'Announcement loop',
@@ -289,6 +235,7 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/meetings',
+		moved: { href: '/my/events?tab=meetings', label: 'Meetings' },
 		cap: 'meetings.edit',
 		teams: ['av'],
 		icon: 'calendar',
@@ -298,6 +245,7 @@ export const adminPages: AdminPage[] = [
 	},
 	{
 		href: '/admin/news',
+		moved: { href: '/my/news?manage=1', label: 'Team news' },
 		cap: 'news.write',
 		icon: 'mail',
 		label: 'Team news',
@@ -322,17 +270,6 @@ export const adminPages: AdminPage[] = [
 		lede: "Each team's jobs: names, order and arrival times."
 	},
 	{
-		// A team added in the hub fills its coming dates here (docs/TEAMS-AS-DATA-AUDIT.md slice 6). AV
-		// and Creative have their own Schedule, so nobody else is offered it.
-		href: '/admin/setup/places',
-		cap: 'rota.edit',
-		added: true,
-		icon: 'calendar',
-		label: "Who's on",
-		title: "Who's on",
-		lede: "Who is on each of your team's jobs, date by date."
-	},
-	{
 		// The hub's own switches, split from Rota setup (2026-12-02). Same people as before:
 		// coordinators see where things stand and reindex; only admins change the switches.
 		href: '/admin/switches',
@@ -351,34 +288,9 @@ export const adminPages: AdminPage[] = [
 		title: 'Booth links',
 		lede: 'OBS, ProPresenter and the sound desk, read through the bridge on the booth PC. Each is off until you switch it on.'
 	},
-	{
-		href: '/admin/draft',
-		cap: 'rota.read',
-		teams: ['av'],
-		icon: 'slides',
-		label: 'Draft rota',
-		title: 'Draft rota',
-		lede: 'Suggestions for open jobs, and the saved draft.'
-	},
-	{
-		href: '/admin/worship',
-		cap: 'worship.desk',
-		icon: 'book',
-		label: 'Worship documents',
-		title: 'Worship documents',
-		lede: 'The orders of worship and blocking chart from the planner, per Sunday, as they came in.'
-	},
 	// The worship band desk (docs/DESIGN.md "Band desk", docs/REFERENCE.md "Worship band rota"). The
 	// band is not a Leaders desk (no `teams`): its own Band destination, led from the Worship workspace,
 	// and every page and action checks its own capability and the hub setting `bandRota` (off: 404).
-	{
-		href: '/admin/worship/band',
-		cap: 'band.read',
-		icon: 'calendar',
-		label: 'Schedule',
-		title: 'Band schedule',
-		lede: 'Who plays and sings each Sunday: the next eight services, seat by seat.'
-	},
 	{
 		href: '/admin/worship/band/people',
 		cap: 'band.people',
@@ -510,15 +422,6 @@ export const adminPages: AdminPage[] = [
 		label: 'Brand kit',
 		title: 'Brand kit',
 		lede: 'The logos, colours, fonts, templates and voice notes everyone who makes graphics opens.'
-	},
-	{
-		href: '/admin/clips',
-		cap: 'clips.approve',
-		icon: 'list',
-		label: 'Clip approvals',
-		title: "Clips waiting for the preacher's OK",
-		lede: "Sermon clips the Creative team marked. A clip needs the preacher's OK before its post can be ready.",
-		note: "A clip needs the preacher's OK before its post can be ready."
 	},
 	{
 		href: '/admin/content/teams',
@@ -832,7 +735,7 @@ export function flagsWithDesk(
 
 /** Where a switch to a Leaders desk lands: that desk's Today. */
 export function leadDeskLanding(team: LeaderTeam): string {
-	return byDesk(team, { av: '/admin', creative: '/admin/creative' });
+	return byDesk(team, { av: '/admin', creative: '/admin' });
 }
 
 export function currentAdminPage(pathname: string): AdminPage {
@@ -860,16 +763,7 @@ export function currentAdminPage(pathname: string): AdminPage {
 // The order matters: the phone bar takes the first three destinations the viewer may open.
 
 export type AdminGroupKey =
-	| 'today'
-	| 'schedule'
-	| 'band'
-	| 'order'
-	| 'people'
-	| 'academy'
-	| 'booth'
-	| 'content'
-	| 'insights'
-	| 'setup';
+	'today' | 'band' | 'people' | 'academy' | 'booth' | 'content' | 'insights' | 'setup';
 
 type GroupIcon = AdminIcon | 'wrench' | 'music';
 
@@ -932,11 +826,8 @@ interface GroupDef {
 	door?: string;
 }
 
-/**
- * The leaders' Schedule pages, moved to the full rota's Edit switch (2026-12-11): each answers 308
- * there for anyone who may open the team area, so All leader pages leaves them out for them.
- */
-const MOVED_TO_ROTA = ['/admin/schedule', '/admin/creative/schedule'];
+/** Lists that moved onto a team page; their editors keep these addresses (AdminPage.moved). */
+const MOVED_LISTS = adminPages.filter((p) => p.moved).map((p) => p.href);
 
 const CONTENT_PAGES = [
 	'/admin/content/settings',
@@ -968,12 +859,9 @@ const GROUPS: GroupDef[] = [
 		icon: 'home',
 		section: 'run',
 		// Church overview is a tab only for people who cannot read the rota (church staff): for
-		// them it is the landing page. Coordinators reach it by link or search. Prep took the
-		// Today slot (not Content): it is weekly running with due dates and its own Needs you row,
-		// not something you edit now and then.
+		// them it is the landing page. Coordinators reach it by link or search.
 		tabs: [
 			{ href: '/admin' },
-			{ href: '/admin/creative' },
 			{ href: '/admin/staff', hideFrom: 'rota.read' },
 			// The Sunday record: the recap and the live runs it is made from, two views of one page.
 			// Both are shelved (sunday-shelf.ts), so no tab and no row on All leader pages for now.
@@ -985,51 +873,14 @@ const GROUPS: GroupDef[] = [
 					{ href: '/admin/live', label: 'Live runs' }
 				]
 			},
-			{ href: '/admin/requests', label: 'Requests' },
-			{
-				href: '/admin/prep',
-				label: 'Prep',
-				children: [
-					{ href: '/admin/prep', label: 'Needed' },
-					{ href: '/admin/prep/series', label: 'Series' },
-					{ href: '/admin/prep/loop', label: 'Loop' }
-				]
-			},
-			// Weekly leader work lives in the team's own Lead group, not Hub settings (flow audit,
-			// Nathan 2026-12-11, docs/LEADER-PAGES-PLAN.md): the news, and Creative's own emails.
-			{ href: '/admin/news', label: 'Team news' },
+			// Creative's own emails live in the team's own Lead group, not Hub settings.
 			{ href: '/admin/creative/emails', label: 'Emails' }
 		],
 		// The index of every leader page: a sub-page of Today, linked from the sidebar foot and More.
-		// The clip OK is a sub-page too (it needs only clips.approve); its header's way back is the
-		// person's own Overview.
-		also: ['/admin/all', '/admin/clips'],
+		// The editors of lists that moved onto the team's own pages are sub-pages too, each with its way
+		// back there (`moved`).
+		also: ['/admin/all', ...MOVED_LISTS],
 		parents: { '/admin/all': '/admin' }
-	},
-	{
-		key: 'schedule',
-		label: 'Schedule',
-		blurb: 'Sundays, the draft and away dates',
-		icon: 'calendar',
-		section: 'run',
-		// Events, the shoot board and meetings are views of "what is on off the Sunday grid" (the
-		// shoot board gave its tab to Events, Nathan 2026-12-03; meetings joined 2026-12-11). The
-		// Sundays themselves are the full rota's Edit switch (SCHEDULE_DESK, the Lead group's Plan
-		// Sundays): the old Schedule pages answer 308 there for anyone with the team area, and stay
-		// sub-pages here only for someone off the Roster (docs/LEADER-PAGES-PLAN.md step 2).
-		tabs: [
-			{ href: '/admin/draft' },
-			{
-				href: '/admin/events',
-				children: [
-					{ href: '/admin/events', label: 'All events' },
-					{ href: '/admin/shoots' },
-					{ href: '/admin/meetings' }
-				]
-			}
-		],
-		also: [...MOVED_TO_ROTA],
-		parents: { '/admin/schedule': '/admin/draft', '/admin/creative/schedule': '/admin/events' }
 	},
 	{
 		key: 'people',
@@ -1120,14 +971,12 @@ const GROUPS: GroupDef[] = [
 	{
 		key: 'band',
 		label: 'Band',
-		blurb: 'The band rota, people, choir and sign-ups',
+		blurb: 'The band people, choir and sign-ups',
 		icon: 'music',
 		section: 'run',
 		space: 'worship',
-		// Two places (docs/LEADER-PAGES-PLAN.md step 4): the band rota and the
-		// band's people (players and singers, the choir list, sign-ups from the Try a Sunday form).
+		// The band rota itself is on each service and in Many weeks (2026-12-19).
 		tabs: [
-			{ href: '/admin/worship/band', label: 'Band rota' },
 			{
 				href: '/admin/worship/band/people',
 				label: 'Band people',
@@ -1138,18 +987,6 @@ const GROUPS: GroupDef[] = [
 				]
 			}
 		]
-	},
-	// The planner's files and the way to the usual order: the worship side's weekly work, so they sit
-	// in the Worship Lead group beside the band (flow audit 2026-12-11, Worship 7), not in AV's
-	// Plan Sundays. Everyone else finds the page on All leader pages and from its Needs you row.
-	{
-		key: 'order',
-		label: 'Order of worship',
-		blurb: "This Sunday's files and the usual order",
-		icon: 'book',
-		section: 'run',
-		space: 'worship',
-		tabs: [{ href: '/admin/worship' }]
 	},
 	{
 		key: 'content',
@@ -1219,11 +1056,10 @@ const GROUPS: GroupDef[] = [
 		],
 		// Booth links is a sub-page of Switches (its Booth group opens it), with a way back: a
 		// chip row under the tabs made three layers of navigation on one page (2026-12-05).
-		also: ['/admin/setup/integrations', '/admin/setup/jobs', '/admin/setup/places'],
+		also: ['/admin/setup/integrations', '/admin/setup/jobs'],
 		parents: {
 			'/admin/setup/integrations': '/admin/switches',
-			'/admin/setup/jobs': '/admin/setup',
-			'/admin/setup/places': '/admin/setup/jobs'
+			'/admin/setup/jobs': '/admin/setup'
 		}
 	}
 ];
@@ -1348,10 +1184,7 @@ function openable(
  */
 export function adminGroupsFor(roles: Parameters<typeof can>[0], flags?: AdminFlags): AdminGroup[] {
 	const worship = can(roles, 'worship.enter');
-	// The order of worship is a read for church staff, who have no Worship workspace: kept.
-	return groupsOpenable(roles, flags).filter(
-		(g) => worship || g.space !== 'worship' || g.key === 'order'
-	);
+	return groupsOpenable(roles, flags).filter((g) => worship || g.space !== 'worship');
 }
 
 /** Every destination with the tabs this person may open, Band included. */
@@ -1416,7 +1249,7 @@ export function adminViews(
 	pathname: string,
 	flags?: AdminFlags
 ): AdminViews {
-	const href = currentAdminPage(pathname).href;
+	const { href, moved } = currentAdminPage(pathname);
 	const g = groupsOpenable(roles, flags).find((x) => x.key === adminGroupOf(pathname));
 	const none: AdminViews = {
 		tabs: [],
@@ -1426,6 +1259,8 @@ export function adminViews(
 		childCurrent: '',
 		back: null
 	};
+	// An editor whose list is on a team page goes back there, whoever opened it.
+	if (moved) return { ...none, back: { href: movedHref(moved, roles), label: moved.label } };
 	if (!g) return none;
 	const lit = [...g.tabs, ...g.overflow].find((t) => tabHrefs(t).includes(href));
 	if (lit)
@@ -1481,6 +1316,15 @@ export interface AdminIndexRow {
 	team: 'av' | 'creative' | 'worship' | null;
 }
 
+/** Where a moved list is for this person: the band's own news page for someone only on that team. */
+function movedHref(
+	moved: NonNullable<AdminPage['moved']>,
+	roles: Parameters<typeof can>[0]
+): string {
+	const band = can(roles, 'worship.enter') && !can(roles, 'team.enter');
+	return band ? moved.href.replace('/my/news', '/worship-team/news') : moved.href;
+}
+
 /**
  * Every leader place someone may open, by destination (the /admin/all index; docs/LEADER-PAGES-PLAN.md
  * "How we count"). One row per place: a tab and its views are one row, the views named under it;
@@ -1493,12 +1337,7 @@ export function adminIndex(
 	roles: Parameters<typeof can>[0],
 	flags?: AdminFlags
 ): AdminIndexGroup[] {
-	const seen = new Set<string>([
-		'/admin/all',
-		...CONTENT_PAGES,
-		...SHELVED_ADMIN,
-		...(can(roles, 'team.enter') ? MOVED_TO_ROTA : [])
-	]);
+	const seen = new Set<string>(['/admin/all', ...CONTENT_PAGES, ...SHELVED_ADMIN, ...MOVED_LISTS]);
 	const off = (needs?: AdminSwitch) => !!needs && flags?.[needs] === false;
 	const open = (href: string) => {
 		if (seen.has(href) || !mayOpenPage(pageOf(href), roles, flags?.team)) return false;
@@ -1533,6 +1372,14 @@ export function adminIndex(
 			);
 		}
 		for (const h of g.also) if (open(h)) rows.push(row(h, pageOf(h).label, []));
+		// A list that moved onto a team page keeps its row, at its new address.
+		if (g.key === 'today')
+			for (const p of adminPages)
+				if (p.moved && mayOpenPage(p, roles, flags?.team))
+					rows.push({
+						...row(p.href, p.label, []),
+						href: p.moved.listHere ? p.href : movedHref(p.moved, roles)
+					});
 		if (rows.length) out.push({ key: g.key, label: g.label, blurb: g.blurb, rows });
 	}
 	return out;

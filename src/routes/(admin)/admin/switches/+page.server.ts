@@ -19,21 +19,50 @@ import { providersFor, type AiEnv } from '#lib/server/search/ai/providers.js';
 import { AI_FEATURES, aiStates, setAi, type AiFeature } from '#lib/server/search/ai/settings.js';
 import { indexStatus, reindexAll } from '#lib/server/search/refresh.js';
 import { setVoice, voiceOn } from '#lib/server/search/voice.js';
+import { pcoState } from '#lib/server/planning-center.js';
+import { worshipAiState } from '#lib/server/worship-ai.js';
+import { fileActions } from '#lib/server/worship-file-actions.js';
+import { loadWorshipList } from '#lib/server/worship-list.js';
+import { worshipSwitchActions } from '#lib/server/worship-switch-actions.js';
+import type { WorshipSwitchesData } from '#lib/worship-files.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const providers = () => providersFor(env as unknown as AiEnv, { dev });
 
+/** The worship rows this person may use, each null when they may not (docs/FEATURE-RULES.md "Worship documents"). */
+async function worshipRows(roles: App.Locals['roles']): Promise<WorshipSwitchesData> {
+	const manage = can(roles, 'worship.manage');
+	const [ai, pco, list] = await Promise.all([
+		can(roles, 'worship.ai') ? worshipAiState(env.DB, env) : null,
+		can(roles, 'worship.planning') ? pcoState(env.DB, env) : null,
+		manage ? loadWorshipList(env.DB, true) : null
+	]);
+	return { ai, pco, manage: list ? { targets: list.targets, noService: list.noService } : null };
+}
+
 export const load: PageServerLoad = async ({ locals, url }) => {
+	// The page is for search.manage, and also for the people who need only the worship rows (a
+	// worship leader): they get those rows and nothing of the other switches.
+	const worshipOnly =
+		!can(locals.roles, 'search.manage') &&
+		(can(locals.roles, 'worship.manage') ||
+			can(locals.roles, 'worship.ai') ||
+			can(locals.roles, 'worship.planning'));
+	if (worshipOnly) {
+		requireCan(locals, 'admin.enter', url);
+		return { worship: await worshipRows(locals.roles) };
+	}
 	requireCan(locals, 'search.manage', url);
 	const person = personKey(locals);
-	const [index, ai, setting, status, mine, sends, voice] = await Promise.all([
+	const [index, ai, setting, status, mine, sends, voice, worship] = await Promise.all([
 		indexStatus(env.DB),
 		providers().then((p) => aiStates(env.DB, p)),
 		pushSetting(env.DB),
 		pushStatus(env.DB, env, person),
 		firstRunFor(env.DB, person),
 		listSends(env.DB, 1),
-		voiceOn(env.DB)
+		voiceOn(env.DB),
+		worshipRows(locals.roles)
 	]);
 	// "Switching it on" cards: only for the people who can switch these on (admins), and only
 	// the ones this person has not put away.
@@ -49,6 +78,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			)
 		: [];
 	return {
+		// The worship rows this person may use (they were on /admin/worship).
+		worship: worship.ai || worship.pco || worship.manage ? worship : null,
 		// "I'm here" is on: the page offers the printable booth code.
 		arrivals: arrivalsOn(env),
 		// Booth links (/admin/setup/integrations): the way in, for the admins who switch them.
@@ -76,6 +107,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 };
 
 export const actions: Actions = {
+	// The worship rows: each action checks its own capability (worship.ai, worship.planning, worship.manage).
+	...worshipSwitchActions,
+	...fileActions,
 	// Layout loads do not guard form actions, so each checks its own capability.
 	reindex: async ({ locals, url }) => {
 		requireCan(locals, 'search.manage', url);

@@ -120,7 +120,7 @@
 		<AnswerCards {cards} {oncant} {shoots} music={data.music} wide={cards.length > 1 && !hasMid} />
 	{/snippet}
 	{#snippet more()}
-		<QuietCards cards={data.more} />
+		<QuietCards cards={data.more} nextShoots={data.nextShoots} />
 	{/snippet}
 	{#snippet lead()}
 		{#if leadRow}<NextDate

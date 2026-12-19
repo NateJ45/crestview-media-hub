@@ -2,11 +2,54 @@
 	// The Files section of the service page: the orders of worship and other files, readings, series
 	// and playlist, then the prep list. A heading with nothing under it is not drawn, and what a
 	// viewer may not see is not in the data. "Add a file" is the section's own button (`AddFile`).
-	import { NEED_STATUSES } from '#lib/prep.js';
-	import { filesEmpty, type FilesPart } from '#lib/service-files.js';
+	import OrderWatch from '#lib/components/admin/OrderWatch.svelte';
+	import { Button, Menu } from '#lib/components/ui/index.js';
+	import { contextMenu } from '#lib/components/ui/context-menu.svelte.js';
+	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
+	import { dayWords, dueWords, NEED_STATUSES } from '#lib/prep.js';
+	import { filesEmpty, type FilesNeed, type FilesPart } from '#lib/service-files.js';
+	import { toast } from '#lib/toast.svelte.js';
 	import { filesByService, kindName, receivedLabel } from '#lib/worship.js';
+	import { fileDetail, type ListFile } from '#lib/worship-files.js';
+	import { fileMenu } from './file-post.js';
+	import MoveFile from './MoveFile.svelte';
+	import PrepNeedForm from './PrepNeedForm.svelte';
+	import { servicePanel } from './service-panel.svelte.js';
 
-	let { files }: { files: FilesPart } = $props();
+	let { files, date }: { files: FilesPart; date: string } = $props();
+
+	// A manager's view of each file (how it was read, who looked) by id, and the archived ones.
+	const meta = $derived(new Map((files.manage?.files ?? []).map((f) => [f.id, f])));
+	const archived = $derived((files.manage?.files ?? []).filter((f) => f.status === 'archived'));
+	const menuOf = (f: ListFile) => [[{ label: 'Move', onselect: () => move(f) }, ...fileMenu(f)]];
+
+	let moving = $state<ListFile | null>(null);
+	let editing = $state<FilesNeed | null>(null);
+	function move(f: ListFile) {
+		moving = f;
+		servicePanel.show({ title: 'Move this file', subtitle: f.fileName, body: moveBody });
+	}
+	/** Opens the form for a new need, or for `n`. */
+	function editNeed(n: FilesNeed | null) {
+		editing = n;
+		servicePanel.show({
+			title: n ? 'Change what we need' : 'Add what we need',
+			subtitle: dayWords(date),
+			body: needBody
+		});
+	}
+	const USUAL = 4;
+	const removed = (n: FilesNeed) => async () => {
+		try {
+			await postAction(`?/prepArchive&id=${n.id}`, {});
+			toast.show({
+				message: `Removed ${n.what}.`,
+				undo: () => postAction(`?/prepRestore&id=${n.id}`, {})
+			});
+		} catch (e) {
+			toast.show({ message: e instanceof Error ? e.message : 'That did not work.', tone: 'error' });
+		}
+	};
 
 	/** The usual two by name, then each special or added service's own. */
 	const docServices = $derived(files.docs ? filesByService(files.docs) : []);
@@ -26,6 +69,7 @@
 </script>
 
 <div class="files">
+	{#if files.manage?.alerts.length}<OrderWatch alerts={files.manage.alerts} />{/if}
 	{#if hasFilesBlock}
 		<div>
 			{#if files.series}
@@ -40,7 +84,11 @@
 					<h3>{s.title}</h3>
 					<ul class="rows plain">
 						{#each s.files as f (f.id)}
-							<li>
+							{@const m = meta.get(f.id)}
+							<li
+								class:manage={!!m}
+								use:contextMenu={() => (m ? { label: f.fileName, groups: menuOf(m) } : null)}
+							>
 								<a
 									class="file"
 									href="/worship-team/{f.id}{f.ext === 'pdf' ? '' : '?download'}"
@@ -51,6 +99,15 @@
 									<span class="val">{kindName(f.kind)}</span>
 									<span class="sub">{fileKind(f.ext)}</span>
 								</a>
+								{#if m}
+									<span class="acts">
+										<Button variant="quiet" size="sm" onclick={() => move(m)}>
+											Move<span class="visually-hidden"> {f.fileName}</span>
+										</Button>
+										<Menu label="More actions for {f.fileName}" icon="more" items={fileMenu(m)} />
+									</span>
+									<p class="detail">{fileDetail(m)}</p>
+								{/if}
 							</li>
 						{/each}
 					</ul>
@@ -85,7 +142,30 @@
 		</div>
 	{/if}
 
-	{#if files.prep?.length}
+	{#if archived.length}
+		<details class="arch">
+			<summary>Archived files ({archived.length})</summary>
+			<ul class="rows plain">
+				{#each archived as f (f.id)}
+					<li class="manage" use:contextMenu={() => ({ label: f.fileName, groups: menuOf(f) })}>
+						<span class="file">
+							<span class="val">{f.fileName}</span>
+							<span class="sub">{kindName(f.kind)}</span>
+						</span>
+						<span class="acts">
+							<Button variant="quiet" size="sm" onclick={() => move(f)}>
+								Move<span class="visually-hidden"> {f.fileName}</span>
+							</Button>
+							<Menu label="More actions for {f.fileName}" icon="more" items={fileMenu(f)} />
+						</span>
+						<p class="detail">{fileDetail(f)}</p>
+					</li>
+				{/each}
+			</ul>
+		</details>
+	{/if}
+
+	{#if files.prep && !files.prepEdit}
 		<section aria-labelledby="f-prep">
 			<h3 id="f-prep">Sunday prep</h3>
 			<ul class="rows">
@@ -100,10 +180,106 @@
 		</section>
 	{/if}
 
+	{#if files.prepEdit && files.prep}
+		<section aria-labelledby="f-prep">
+			<div class="phead">
+				<h3 id="f-prep">Sunday prep</h3>
+				<span class="pacts">
+					{#if files.prep.length < USUAL}
+						<form
+							method="post"
+							action="?/prepUsual"
+							use:busyEnhance={{
+								toast: true,
+								success: 'Added the usual list.'
+							}}
+						>
+							<input type="hidden" name="sunday" value={date} />
+							<Button type="submit" variant="quiet" size="sm">Add the usual four</Button>
+						</form>
+					{/if}
+					<Button variant="secondary" size="sm" icon="plus" onclick={() => editNeed(null)}>
+						Add what we need
+					</Button>
+				</span>
+			</div>
+			{#if files.prep.length}
+				<ul class="rows needs">
+					{#each files.prep as n (n.id)}
+						<li class="need" class:muted={n.status === 'not-needed'}>
+							<span class="val">{n.what}</span>
+							<span class="sub">
+								{n.from ? `From ${n.from}` : 'From anyone'}{n.service ? `, ${n.service}` : ''}, due
+								{dueWords(n.dueAt)}
+							</span>
+							<span class="seg" role="group" aria-label="Status of {n.what}">
+								{#each NEED_STATUSES as st (st.key)}
+									<form
+										method="post"
+										action="?/prepStatus&id={n.id}&to={st.key}"
+										use:busyEnhance={{ toast: true }}
+									>
+										<button
+											type="submit"
+											class="pick"
+											aria-pressed={n.status === st.key}
+											aria-label="{st.label}: {n.what}"
+										>
+											{st.label}
+										</button>
+									</form>
+								{/each}
+							</span>
+							<span class="acts">
+								<Button variant="quiet" size="sm" onclick={() => editNeed(n)}>
+									Change<span class="visually-hidden"> {n.what}</span>
+								</Button>
+								<Button variant="quiet" size="sm" onclick={removed(n)}>
+									Remove<span class="visually-hidden"> {n.what}</span>
+								</Button>
+							</span>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="line quiet">Nothing asked for yet for this date.</p>
+			{/if}
+		</section>
+	{/if}
+
+	{#if files.links.usualOrder || files.links.loop}
+		<p class="also">
+			{#if files.links.usualOrder}
+				<Button variant="quiet" size="sm" href="/admin/content/order">Usual order</Button>
+			{/if}
+			{#if files.links.loop}
+				<Button variant="quiet" size="sm" href="/admin/prep/loop">Announcement slides</Button>
+			{/if}
+		</p>
+	{/if}
+
 	{#if filesEmpty(files)}
 		<p class="none">Nothing here yet for this date.</p>
 	{/if}
 </div>
+
+{#snippet moveBody()}
+	{#if moving && files.manage}
+		{#key moving.id}
+			<MoveFile file={moving} targets={files.manage.targets} ondone={() => servicePanel.close()} />
+		{/key}
+	{/if}
+{/snippet}
+{#snippet needBody()}
+	{#key editing?.id ?? 'new'}
+		<PrepNeedForm
+			{date}
+			need={editing}
+			services={files.prepServices}
+			ondone={() => servicePanel.close()}
+		/>
+	{/key}
+{/snippet}
 
 <style>
 	.files {
@@ -175,6 +351,103 @@
 	}
 	a.file:hover .val {
 		text-decoration: underline;
+	}
+	/* A manager's row: the file, its Move and More, then how it was read under it. */
+	.rows.plain > li.manage {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		column-gap: var(--s-2);
+	}
+	.acts {
+		display: inline-flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--s-1);
+	}
+	.detail {
+		grid-column: 1 / -1;
+		margin: 0;
+		padding-bottom: var(--s-2);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+	.arch summary {
+		min-height: var(--btn-h);
+		display: flex;
+		align-items: center;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+		font-weight: var(--w-semi);
+		cursor: pointer;
+	}
+	.phead {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+	}
+	.pacts {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+	/* The thing, who it is from, then its status with Change and Remove: wraps in the narrow column. */
+	.rows.needs > li.need {
+		display: flex;
+		flex-wrap: wrap;
+		padding-block: var(--s-2);
+	}
+	.need.muted .val,
+	.need.muted .sub {
+		opacity: 0.7;
+	}
+	.need .val,
+	.need .sub {
+		flex: 1 0 100%;
+	}
+	.need .acts {
+		margin-left: auto;
+	}
+	.seg {
+		display: inline-flex;
+		border: 1px solid var(--edge);
+		border-radius: var(--r-sm);
+		overflow: hidden;
+	}
+	.seg form {
+		margin: 0;
+	}
+	.pick {
+		min-height: var(--btn-h);
+		padding-inline: var(--s-3);
+		font: inherit;
+		font-size: var(--t-sm);
+		background: var(--sf);
+		color: var(--ink2);
+		border: 0;
+		border-left: 1px solid var(--edge);
+		cursor: pointer;
+		white-space: nowrap;
+	}
+	.seg form:first-child .pick {
+		border-left: 0;
+	}
+	.pick:focus-visible {
+		outline: 3px solid var(--acc);
+		outline-offset: -3px;
+	}
+	.pick[aria-pressed='true'] {
+		background: var(--skybg);
+		color: var(--ink);
+		font-weight: var(--w-semi);
+	}
+	.also {
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
 	}
 	.name {
 		color: var(--ink2);

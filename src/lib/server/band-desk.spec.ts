@@ -442,24 +442,19 @@ describe('who may do what', () => {
 		expect(can(['guest', 'worship:lead'], 'roster.edit')).toBe(false);
 	});
 
-	it('the pages are in the leaders area: a worship lead sees Band, a coordinator sees the Schedule view only', () => {
+	it('the pages are in the leaders area: a worship lead sees Band people, a coordinator does not', () => {
 		const lead = adminPagesFor(['guest', 'worship:lead']).map((p) => p.href);
 		expect(lead).toEqual(
-			expect.arrayContaining([
-				'/admin/worship/band',
-				'/admin/worship/band/people',
-				'/admin/worship/band/choir'
-			])
+			expect.arrayContaining(['/admin/worship/band/people', '/admin/worship/band/choir'])
 		);
 		const coordinator = adminPagesFor(['volunteer', 'coordinator']).map((p) => p.href);
-		expect(coordinator).toContain('/admin/worship/band');
 		expect(coordinator).not.toContain('/admin/worship/band/people');
 		expect(coordinator).not.toContain('/admin/worship/band/choir');
-		// Its own Band destination since 2026-12-10 (led from the Worship workspace): two places since
-		// docs/LEADER-PAGES-PLAN.md step 4, Band rota and Band people, each with its views.
+		// Its own Band destination since 2026-12-10 (led from the Worship workspace): one place
+		// since 2026-12-19: the band's rota is on the service page and Many weeks.
 		const band = adminGroupsFor(['guest', 'worship:lead']).find((g) => g.key === 'band');
-		expect(band?.href).toBe('/admin/worship/band');
-		expect(band?.tabs.map((c) => c.label)).toEqual(['Band rota', 'Band people']);
+		expect(band?.href).toBe('/admin/worship/band/people');
+		expect(band?.tabs.map((c) => c.label)).toEqual(['Band people']);
 	});
 
 	it('every page is a plain 404 while the setting is off', async () => {

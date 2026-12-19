@@ -12,7 +12,7 @@
 		f.kind === 'pair'
 			? firstSundayHref(f.people[0])
 			: f.kind === 'event'
-				? `/admin/events?crew=${encodeURIComponent(f.event ?? '')}`
+				? `/my/events?crew=${encodeURIComponent(f.event ?? '')}`
 				: scheduleWeek(f.date);
 	const titleOf = (f: SupervisionFlag) =>
 		f.kind === 'pair' ? 'First Sunday pairing' : f.kind === 'event' ? 'On an event' : 'On the rota';

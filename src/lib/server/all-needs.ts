@@ -104,14 +104,19 @@ export async function otherDesks(
 	viewer: ChatViewer,
 	today: string,
 	here: QueueTeam,
-	av: () => Promise<QueueItem[]>
+	av: () => Promise<QueueItem[]>,
+	/** Rows the caller has read already, so a desk is never read twice in one request. */
+	known: Partial<Record<QueueTeam, () => Promise<QueueItem[]>>> = {}
 ): Promise<{ team: QueueTeam; items: QueueItem[] }[]> {
 	const teams = await ledTeams(db, roles);
 	if (teams.length < 2) return [];
 	return Promise.all(
 		teams
 			.filter((t) => t !== here)
-			.map(async (t) => ({ team: t, items: await deskItems(db, roles, viewer, today, t, av) }))
+			.map(async (t) => ({
+				team: t,
+				items: await (known[t]?.() ?? deskItems(db, roles, viewer, today, t, av))
+			}))
 	);
 }
 

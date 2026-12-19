@@ -99,7 +99,7 @@ export function creativeCalendar(
 				.filter(Boolean)
 				.join(', '),
 			open: left > 0,
-			href: `/admin/events?crew=${encodeURIComponent(e.id)}`
+			href: `/my/events?tab=manage&crew=${encodeURIComponent(e.id)}`
 		});
 	}
 	const order: Record<CalendarKind, number> = { sunday: 0, shoot: 1, event: 2 };

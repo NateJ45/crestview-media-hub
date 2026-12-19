@@ -5,6 +5,8 @@
 	// is copied, asked or told, and the panel says so. An order comes along as a draft nobody sees.
 	import { byServiceTime } from '#lib/service-sort.js';
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
 	import { activePlaces, catalog, needOn, serviceIdOf } from '#lib/catalog.js';
 	import RepeatFields from '#lib/components/admin/RepeatFields.svelte';
 	import { Button, Field, FieldGroup, IconButton } from '#lib/components/ui/index.js';
@@ -31,6 +33,8 @@
 		ondone: () => void;
 	} = $props();
 
+	/** Leaders who may add events get a way across: an event is not a Sunday service (step 11). */
+	const mayAddEvent = $derived(can(page.data.myRoles ?? [], 'events.manage'));
 	const SHOWN = ['name', 'times', 'dates', 'from', 'placeOther'];
 	let data = $state.raw<MakeData | null>(null);
 	let problem = $state('');
@@ -160,6 +164,10 @@
 			{mode === 'template'
 				? 'A template keeps the name, times, place, places to fill and order. Never who serves.'
 				: 'Every place arrives open. Nobody is asked or told.'}
+			{#if mode === 'add' && mayAddEvent}
+				Adding something off the Sunday grid?
+				<a href="/my/events?tab=manage&new=1">An event instead</a>
+			{/if}
 		</p>
 		{#if mode === 'add' || data.onDate.length > 1}
 			<Field

@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { CONTENT_STATE } from '#lib/semantics.js';
-	import MeetingCell from '#lib/components/admin/MeetingCell.svelte';
-	// Meetings on the list template: Coming up, Past or Archived, one row each (day and times,
+	// The leaders' Meetings view of /my/events (it was the page /admin/meetings; the editor at
+	// /admin/meetings/<slug> stays). Props: `desk`, the meetings data (`meetingsDesk`, meetings.edit
+	// only). Meetings on the list template: Coming up, Past or Archived, one row each (day and times,
 	// place, who it is for, answers) opening its editor. A row leads with a large day number and
 	// the weekday and month, then a grey time and the title (the same row on a phone). "New meeting" asks for a title.
 	import { enhance } from '$app/forms';
@@ -9,17 +9,18 @@
 	import type { Column } from '#lib/components/ui/index.js';
 	import ContentList from '#lib/components/content/ContentList.svelte';
 	import RowArchive from '#lib/components/content/RowArchive.svelte';
-	import { fmtDay } from '../format.js';
+	import { fmtDay } from '#lib/admin-format.js';
+	import { CONTENT_STATE } from '#lib/semantics.js';
+	import MeetingCell from '#lib/components/admin/MeetingCell.svelte';
 	import MarkedNames from '#lib/components/minors/MarkedNames.svelte';
-	import type { PageProps } from './$types';
+	import type { MeetingsDesk } from '#lib/server/meetings-route.js';
 
-	let { data, form }: PageProps = $props();
+	let { desk }: { desk: MeetingsDesk } = $props();
 	let title = $state('');
 	let starting = $state(false);
 	let startOpen = $state(false);
-	$effect(() => {
-		if (form?.message) startOpen = true;
-	});
+	/** What the server said about the title (a failed start), shown under the field. */
+	let startMessage = $state<string | null>(null);
 
 	const stateWords = {
 		live: { label: 'Live' },
@@ -28,10 +29,10 @@
 		archived: { label: 'Archived' }
 	} as const;
 
-	type Row = (typeof data.upcoming)[number];
+	type Row = (typeof desk.upcoming)[number];
 	let view = $state('upcoming');
 	const rows = $derived(
-		view === 'archived' ? data.archived : view === 'past' ? data.past : data.upcoming
+		view === 'archived' ? desk.archived : view === 'past' ? desk.past : desk.upcoming
 	);
 	// The day block of a row: "3", "Wed Dec" (UTC, so the date never slides a day).
 	const dayNo = new Intl.DateTimeFormat('en-US', { day: 'numeric', timeZone: 'UTC' });
@@ -78,7 +79,7 @@
 		},
 		{ key: 'act', label: 'Actions', type: 'actions' }
 	];
-	const status = $derived(`${data.upcoming.length} coming up. Nothing is emailed.`);
+	const status = $derived(`${desk.upcoming.length} coming up. Nothing is emailed.`);
 </script>
 
 {#snippet cell(m: (typeof rows)[number], col: Column<(typeof rows)[number]>)}
@@ -95,7 +96,7 @@
 			<MarkedNames
 				lead="Coming:"
 				join=","
-				under18={data.under18}
+				under18={desk.under18}
 				people={m.yes.map((name) => ({ name }))}
 			/>
 		{/if}
@@ -103,7 +104,7 @@
 			<MarkedNames
 				lead="Can't:"
 				join=","
-				under18={data.under18}
+				under18={desk.under18}
 				people={m.no.map((name) => ({ name }))}
 			/>
 		{/if}
@@ -113,6 +114,7 @@
 {/snippet}
 
 <ContentList
+	embedded
 	{status}
 	{rows}
 	{columns}
@@ -124,9 +126,9 @@
 	searchText={(m) => `${m.title} ${m.place}`}
 	{cell}
 	views={[
-		{ value: 'upcoming', label: 'Coming up', count: data.upcoming.length },
-		{ value: 'past', label: 'Past', count: data.past.length },
-		{ value: 'archived', label: 'Archived', count: data.archived.length }
+		{ value: 'upcoming', label: 'Coming up', count: desk.upcoming.length },
+		{ value: 'past', label: 'Past', count: desk.past.length },
+		{ value: 'archived', label: 'Archived', count: desk.archived.length }
 	]}
 	bind:view
 	viewLegend="Which meetings"
@@ -162,10 +164,13 @@
 	<form
 		id="meeting-start"
 		method="POST"
-		action="?/start"
+		action="?/startMeeting"
 		use:enhance={() => {
 			starting = true;
-			return async ({ update }) => {
+			startMessage = null;
+			return async ({ update, result }) => {
+				if (result.type === 'failure')
+					startMessage = String((result.data as { message?: string })?.message ?? '');
 				await update({ reset: false });
 				starting = false;
 			};
@@ -178,7 +183,7 @@
 			name="title"
 			bind:value={title}
 			hint="A short title, like: Camera practice"
-			error={form?.message ?? null}
+			error={startMessage}
 		/>
 	</form>
 	{#snippet footer()}

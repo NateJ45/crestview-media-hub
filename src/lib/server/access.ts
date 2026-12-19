@@ -288,7 +288,7 @@ export function leaderLandingFor(access: Pick<Access, 'role' | 'roles'>): string
 	if (access.role === 'guest') return null;
 	if (mayLead(access.roles, 'av') && can(access.roles, 'rota.read', 'av')) return '/admin';
 	if (mayLead(access.roles, 'creative') && can(access.roles, 'rota.read', 'creative'))
-		return '/admin/creative';
+		return '/admin';
 	if (mayLead(access.roles, 'worship') && can(access.roles, 'band.manage')) return '/worship-team';
 	return null;
 }

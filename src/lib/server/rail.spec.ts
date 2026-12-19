@@ -65,9 +65,9 @@ describe('homeNeeds', () => {
 		expect(list.rows.length).toBe(Math.min(list.total, 5));
 	});
 
-	it("sends a Creative leader to the Creative team's queue", async () => {
+	it('sends a Creative leader to the one queue', async () => {
 		const needs = await homeNeeds({}, db, who('volunteer', 'creative:lead'), today);
-		expect(needs?.all).toBe('/admin/creative');
+		expect(needs?.all).toBe('/admin');
 	});
 });
 

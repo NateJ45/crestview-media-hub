@@ -4,6 +4,7 @@
 // Visibility is set HERE, per row (cap, aud, owner), and enforced in SQL by query.ts.
 // Never an email, phone number, away date, private gear note or quiz answer.
 import { adminPages } from '#lib/admin-nav.js';
+import { MOVED_SCREENS } from '#lib/moved-screens.js';
 import { NOT_NEEDED, isCreativeSlot } from '#lib/rota-types.js';
 import { allSlots } from '#lib/slots.js';
 import { placeNames, roomOf, serviceNamed, serviceName, jobName } from '#lib/catalog.js';
@@ -755,10 +756,16 @@ const screens: Indexer = {
 					`pray prayer daily office book of common prayer ${OFFICE_WORDS[id]}`
 				)
 			),
-			...adminPages.map((p) => {
-				const u = screen(p.href, p.label, p.lede, p.cap, 'Leaders area', p.title);
-				return p.href.startsWith('/admin/chat') ? chatOnly(u) : u;
-			}),
+			// A moved list is found at its new place; only its one-item editors keep the old address.
+			...adminPages
+				.filter((p) => !p.moved || p.moved.listHere)
+				.map((p) => {
+					const u = screen(p.href, p.label, p.lede, p.cap, 'Leaders area', p.title);
+					return p.href.startsWith('/admin/chat') ? chatOnly(u) : u;
+				}),
+			...MOVED_SCREENS.map((p) =>
+				screen(p.href, p.label, p.lede, p.cap, 'For leaders', p.keywords)
+			),
 			screen('/wiki', 'Guides', '', 'guides.read', 'Academy', 'wiki help how to'),
 			// Pages that sit inside another destination (an `also` of My Sundays or the Academy).
 			screen(

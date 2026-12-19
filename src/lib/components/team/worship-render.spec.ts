@@ -43,7 +43,7 @@ describe('/worship-team home', () => {
 		expect(body).toContain('The usual order');
 		expect(body).toContain('When the worship leaders put you on a Sunday');
 		// Nothing to write for a band member.
-		expect(body).not.toContain('/admin/news');
+		expect(body).not.toContain('/worship-team/news?manage=1');
 		expect(body).not.toContain('@');
 	});
 
@@ -52,7 +52,7 @@ describe('/worship-team home', () => {
 			props: { data: home({ hasOrder: true, canWriteNews: true }) } as never
 		});
 		expect(body).toContain("This Sunday's order");
-		expect(body).toContain('href="/admin/news"');
+		expect(body).toContain('href="/worship-team/news?manage=1"');
 	});
 
 	it('a band seat that waits is an answer card, posting the existing band action', () => {

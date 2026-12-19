@@ -1,5 +1,6 @@
 <script lang="ts">
-	// Church overview (DESIGN.md "Church overview"): one calm, read-only page for the pastors.
+	// Church overview (DESIGN.md "Church overview"): one calm page for the pastors, read only apart
+	// from "Clips to OK" (the preacher's OK on a sermon clip).
 	// Lead card: is this Sunday covered? Then who is serving, the open jobs in the next eight
 	// weeks, training per job, a few counts and the guides, as tables. No buttons that change
 	// anything, no contact details, and "Not heard yet" is a calm neutral state, never red.
@@ -14,6 +15,8 @@
 		ProgressBar
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
+	import ClipsToOk from '#lib/components/admin/ClipsToOk.svelte';
+	import WorshipFilesList from '#lib/components/admin/WorshipFilesList.svelte';
 	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import { fmtDay } from '../format.js';
 	import type { PageProps } from './$types';
@@ -140,21 +143,6 @@
 <ContentHeader />
 
 <div class="dash">
-	{#if data.clipsWaiting}
-		<Card class="s-12" pad="flush" title="Waiting for you" sem="social">
-			<ul class="ui-list">
-				<ListRow
-					title="{data.clipsWaiting} sermon {data.clipsWaiting === 1
-						? 'clip is'
-						: 'clips are'} waiting for the preacher's OK"
-					meta={data.clipsHref
-						? 'The Creative team marked them. Open the list to give the OK.'
-						: 'The Creative team marked them. A leader can open the list with you.'}
-					href={data.clipsHref ?? undefined}
-				/>
-			</ul>
-		</Card>
-	{/if}
 	<Card class="s-12" pad="lg" title={s.date ? `This Sunday, ${fmtDay(s.date)}` : 'This Sunday'}>
 		<p><strong>{headline}</strong></p>
 		{#if s.date}
@@ -173,6 +161,9 @@
 			/>
 		{/if}
 	</Card>
+	{#if data.clips}
+		<div class="s-12"><ClipsToOk waiting={data.clips.waiting} given={data.clips.given} /></div>
+	{/if}
 
 	<Card
 		class="s-7 m-12"
@@ -287,6 +278,14 @@
 				{/each}
 			</ul>
 		</Card>
+	{/if}
+
+	{#if data.worshipFiles}
+		<div id="files" class="s-12">
+			<Card pad="flush" title="Worship files">
+				<WorshipFilesList files={data.worshipFiles} />
+			</Card>
+		</div>
 	{/if}
 
 	<Card class="s-12" pad="flush" title="Guides" link={{ href: '/wiki', label: 'All guides' }}>

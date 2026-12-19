@@ -114,9 +114,9 @@
 
 	// ---------- the leader's side ----------
 	const SETUP: Record<PageTeam, string> = {
-		av: '/admin/schedule',
-		creative: '/admin/creative/schedule',
-		band: '/admin/worship/band'
+		av: '/my/schedule?view=weeks',
+		creative: '/my/schedule?view=weeks',
+		band: '/my/schedule?view=weeks'
 	};
 	const seatOf = (b: ServiceBlock, s: { key: string }) =>
 		leadData?.seats[`${b.rowId}|${s.key}`] ?? null;

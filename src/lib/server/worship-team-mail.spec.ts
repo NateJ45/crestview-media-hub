@@ -204,7 +204,7 @@ describe('the leaders band-cover item', () => {
 			1
 		);
 		expect(m.body).toBe('Can you help find cover for Sun, Dec 6?');
-		expect(m.url).toBe('/admin/worship/band');
+		expect(m.url).toBe('/my/schedule/2026-12-06?tab=people');
 		expect(`${m.title} ${m.body} ${m.url}`).not.toMatch(/Bailey/i);
 	});
 

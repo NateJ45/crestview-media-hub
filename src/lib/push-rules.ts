@@ -169,7 +169,9 @@ function words(item: NoticeItem): PushMessage {
 				body: /^\d{4}-\d{2}-\d{2}$/.test(day)
 					? `Can you help find cover for ${shortDay(day)}?`
 					: 'Can you help find cover?',
-				url: '/admin/worship/band',
+				url: /^\d{4}-\d{2}-\d{2}$/.test(day)
+					? `/my/schedule/${day}?tab=people`
+					: '/my/schedule?view=weeks',
 				action: 'Find cover'
 			};
 		}
@@ -224,14 +226,18 @@ function words(item: NoticeItem): PushMessage {
 			};
 		case 'cant': {
 			// The key is "cant:<day>:<person>", or "cant:<day>:#<place>:<person>" for a team added in
-			// the hub, whose leaders fill it on "Who's on": only the day leaves the hub.
+			// the hub, whose leaders fill it on that service: only the day leaves the hub.
 			const [, day = '', who = ''] = item.key.split(':');
 			return {
 				title: "Someone can't make a Sunday",
 				body: /^\d{4}-\d{2}-\d{2}$/.test(day)
 					? `Can you help find cover for ${shortDay(day)}?`
 					: 'Can you help find cover?',
-				url: who.startsWith('#') ? '/admin/setup/places' : '/admin#cover',
+				url: !who.startsWith('#')
+					? '/admin#cover'
+					: /^\d{4}-\d{2}-\d{2}$/.test(day)
+						? `/my/schedule/${day}?tab=people`
+						: '/my/schedule?view=weeks',
 				action: 'Find cover'
 			};
 		}

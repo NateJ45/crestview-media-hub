@@ -14,13 +14,16 @@
 		title,
 		lede,
 		status,
-		primary
+		primary,
+		back
 	}: {
 		/** Overrides the title from the admin nav. */
 		title?: string;
 		lede?: string;
 		status?: string;
 		primary?: Snippet;
+		/** A way back for a page that is no tab of its own (the announcement slides); else the nav's. */
+		back?: { href: string; label: string };
 	} = $props();
 
 	const current = $derived(currentAdminPage(page.url.pathname));
@@ -37,13 +40,13 @@
 	<title>{current.title} · Hub settings · Crestview Media &amp; Worship</title>
 </svelte:head>
 
-{#if !views.back}<HubBack />{/if}
+{#if !(back ?? views.back)}<HubBack />{/if}
 <PageHeader
 	title={title ?? current.title}
 	{lede}
 	{status}
 	actions={primary}
-	back={views.back ?? undefined}
+	back={back ?? views.back ?? undefined}
 >
 	{#snippet tabs()}
 		<AdminViewTabs />

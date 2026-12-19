@@ -27,6 +27,7 @@
 	import ServicesList from '#lib/components/service/ServicesList.svelte';
 	import { servicePanel } from '#lib/components/service/service-panel.svelte.js';
 	import ScheduleDesk from '#lib/components/schedule/ScheduleDesk.svelte';
+	import SuggestPanel from '#lib/components/schedule/SuggestPanel.svelte';
 	import WeeksGrid from '#lib/components/schedule/WeeksGrid.svelte';
 	import type { ScheduleDeskData } from '#lib/server/schedule-desk.js';
 	import { Button, EmptyState, Skeleton, PageHeader, ViewMenu } from '#lib/components/ui/index.js';
@@ -55,13 +56,31 @@
 	function add() {
 		if (data.mayMake) servicePanel.show({ title: 'Add a service', body: addBody });
 	}
+	// Suggestions (the old Draft rota helper, `rota.draft`): a button in Many weeks' header opens it in
+	// the side panel, and `?suggest=1` does the same, with `?weeks=` (4, 8, 12) as its first span.
+	let suggestFrom = $state<number | undefined>(undefined);
+	function suggest(weeks = suggestWeeks()) {
+		if (!data.mayDraft) return;
+		suggestFrom = weeks;
+		servicePanel.show({ title: 'Suggestions', body: suggestBody });
+	}
+	const suggestWeeks = () => Number(page.url.searchParams.get('weeks')) || undefined;
 	// Rota setup's "Add a service" comes here with `?add=1`. The frame shuts every panel after each
 	// navigation, so the address is tidied first and the panel opens once that has settled.
 	afterNavigate(async () => {
-		if (page.url.searchParams.get('add') !== '1') return;
-		await setParam('add', null);
+		const asked =
+			page.url.searchParams.get('add') === '1'
+				? 'add'
+				: page.url.searchParams.get('suggest') === '1'
+					? 'suggest'
+					: '';
+		if (!asked) return;
+		// `weeks` is read before the address is tidied, and stays in it.
+		const weeks = suggestWeeks();
+		await setParam(asked, null);
 		await tick();
-		add();
+		if (asked === 'add') add();
+		else suggest(weeks);
 	});
 	// One person's Sundays: only a name already on this page, anything else is nobody.
 	const who = $derived.by(() => {
@@ -178,6 +197,9 @@
 					/>
 				</span>
 			{/if}
+			{#if data.mayDraft && !editing && view === 'weeks'}
+				<Button variant="secondary" icon="check" onclick={() => suggest()}>Suggestions</Button>
+			{/if}
 			{#if data.mayMake && !editing && view === 'list'}
 				<Button icon="plus" onclick={add}>Add a service</Button>
 			{/if}
@@ -191,10 +213,11 @@
 			     rest of planning is the leaders' Schedule destination. -->
 			<p class="fine">
 				{#if desk.desk === 'creative'}
-					Shoots and Creative events are in <a href="/admin/events">Events</a>.
+					Shoots and Creative events are in <a href="/my/events?tab=manage">Events</a>.
 				{:else}
-					The draft is in <a href="/admin/draft">Draft rota</a>, and events and meetings in
-					<a href="/admin/events">Events</a>.
+					Suggestions for open jobs are on <a href="/my/schedule?view=weeks&suggest=1">
+						Many weeks
+					</a>, and events and meetings in <a href="/my/events?tab=manage">Events</a>.
 				{/if}
 			</p>
 		{:else}
@@ -249,6 +272,10 @@
 		{/if}
 	{/if}
 </div>
+
+{#snippet suggestBody()}
+	<SuggestPanel weeks={suggestFrom} />
+{/snippet}
 
 {#snippet addBody()}
 	<AddService {days} ondone={() => servicePanel.close()} />

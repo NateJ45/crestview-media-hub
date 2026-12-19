@@ -3,8 +3,11 @@
 	// the left, and the services in folding groups by kind: Sundays, each repeating service, and the
 	// special ones. A row says the day, the services and times, your own jobs, and what is still open,
 	// and goes to that day's page. Below 1024px the month is behind one button. No other person's name
-	// is here: Many weeks and By person hold those.
+	// is here: Many weeks and By person hold those. People who may read shoots get one quiet
+	// "Shoots" button under the month, to the team's Shoots page.
 	import { tick } from 'svelte';
+	import { page } from '$app/state';
+	import { can } from '#lib/capabilities.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, EmptyState } from '#lib/components/ui/index.js';
 	import { serviceName } from '#lib/catalog.js';
@@ -88,6 +91,11 @@
 				{/each}
 			</ul>
 		{/if}
+		{#if can(page.data.myRoles, 'shoots.read')}
+			<span class="shoots">
+				<Button variant="quiet" size="sm" icon="camera" href="/my/shoots">Shoots</Button>
+			</span>
+		{/if}
 	</div>
 {/snippet}
 
@@ -148,6 +156,11 @@
 	.side {
 		display: grid;
 		gap: var(--s-4);
+	}
+	/* A quiet button's words line up with the text over it. */
+	.shoots {
+		justify-self: start;
+		margin-inline-start: calc(-1 * var(--s-4));
 	}
 	ul,
 	h2 {

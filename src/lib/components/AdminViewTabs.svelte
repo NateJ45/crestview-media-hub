@@ -28,10 +28,7 @@
 {#if shown}
 	<Tabs
 		tour="page-tabs"
-		items={views.tabs.map((t) => ({
-			...withViews(t),
-			tour: t.href === '/admin/draft' ? 'tab-draft' : undefined
-		}))}
+		items={views.tabs.map(withViews)}
 		overflow={views.overflow.map(withViews)}
 		current={views.current}
 		viewCurrent={views.childCurrent}

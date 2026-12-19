@@ -84,7 +84,7 @@ describe('shellTemplate: which skeleton a page loads in', () => {
 describe('shellTitle: the header is the pressed item', () => {
 	it('uses a leader page title, which its header will say', () => {
 		expect(shellTitle('/admin')).toBe('Needs you');
-		expect(shellTitle('/admin/creative/schedule')).toBe('Schedule');
+		expect(shellTitle('/admin/creative/people')).toBe('Creative rota');
 	});
 
 	it('uses a nav item label on the team and worship side', () => {

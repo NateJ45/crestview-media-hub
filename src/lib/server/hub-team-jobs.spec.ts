@@ -137,7 +137,7 @@ describe('a leader and their own team’s jobs', () => {
 		expect(await post('xyz', 'marks', mark(two.full))).toBe(400);
 		expect(await post('xyz', 'marks', mark(one.full))).toBe(200);
 		const got = await load('xyz');
-		expect(got.added).toEqual([{ team: 'xyz', name: 'Welcome', people: [one.full] }]);
+		expect(got.added).toEqual([{ team: 'xyz', name: 'Welcome', people: [one.full], unseen: [] }]);
 		expect(got.marks).toEqual({ [key]: { [one.full]: 'Trained' } });
 	});
 });

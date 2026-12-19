@@ -18,6 +18,8 @@ import {
 	WORSHIP_LIMITS,
 	WORSHIP_MIMES
 } from '../worship-docs.js';
+import { fileActions } from '../worship-file-actions.js';
+import { prepActionsForServicePage } from '../prep-need-actions.js';
 import { mayEditNote } from './files.js';
 
 export const STALE_NOTE =
@@ -106,5 +108,9 @@ export const filesActions: Actions = {
 		return {
 			message: `${r.replaced ? 'Replaced' : 'Added'} for ${longDate(r.sunday)}, ${r.title}.`
 		};
-	}
+	},
+	// Step 11: what /admin/worship and /admin/prep did, for the date on this page. Each action checks
+	// its own capability (worship.manage, prep.manage); the file or need is named by its id.
+	...fileActions,
+	...prepActionsForServicePage
 };

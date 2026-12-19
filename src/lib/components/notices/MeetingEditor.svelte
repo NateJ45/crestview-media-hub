@@ -130,7 +130,7 @@
 <ContentEditor
 	measure="960px"
 	title={saved.title || 'Meeting'}
-	back={{ href: '/admin/meetings', label: 'All meetings' }}
+	back={{ href: '/my/events?tab=meetings', label: 'All meetings' }}
 	bar={{
 		state: dstate,
 		actions: acts,

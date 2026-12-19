@@ -148,6 +148,9 @@ export function overviewOnce(
 	return p;
 }
 
+/** The desks Needs you (/admin) settles in place; a worship-only leader's queue is their own home. */
+const SETTLED_HERE: readonly QueueTeam[] = ['av', 'creative', 'worship'];
+
 const NEEDS_CAPS: Capability[] = [
 	'rota.edit',
 	'feedback.triage',
@@ -241,7 +244,7 @@ export async function allNeedsCount(
 					items: await deskItems(db, roles, viewer, today, t, av)
 				}))
 			);
-			return refs(mergeDesks(teams[0], lists));
+			return refs(mergeDesks(SETTLED_HERE, lists));
 		}
 	);
 	return unsnoozed(db, list, person, today);
@@ -274,7 +277,7 @@ export async function homeNeeds(
 					const viewer = { key: 'needs-count', rota: null, roles };
 					const av = () => needsItems(owner, db, roles, today, fmtDay);
 					return mergeDesks(
-						teams[0],
+						SETTLED_HERE,
 						await Promise.all(
 							teams.map(async (t) => ({
 								team: t,

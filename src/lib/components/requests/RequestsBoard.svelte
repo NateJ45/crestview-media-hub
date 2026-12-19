@@ -33,7 +33,7 @@
 		type RequestKind,
 		type RequestStage
 	} from '#lib/media-requests.js';
-	import type { ActionData, PageData } from '../../../routes/(admin)/admin/requests/$types';
+	import type { ActionData, PageData } from '../../../routes/(team)/my/requests/$types';
 
 	let {
 		data,
@@ -286,7 +286,7 @@
 					</ol>
 					<div class="makes">
 						{#if sel.eventId}
-							<a href="/admin/events">See the draft event</a>
+							<a href="/my/events">See the draft event</a>
 						{:else if sel.kind === 'av' && sel.eventDate && data.canMakeEvent}
 							<form method="POST" action="?/makeEvent" use:enhance>
 								<input type="hidden" name="id" value={sel.id} />
@@ -294,7 +294,7 @@
 							</form>
 						{/if}
 						{#if sel.shootId}
-							<a href="/admin/shoots">See the shoot</a>
+							<a href="/my/shoots">See the shoot</a>
 						{:else if sel.kind === 'photos' && sel.eventDate && data.canMakeShoot}
 							<form method="POST" action="?/makeShoot" use:enhance>
 								<input type="hidden" name="id" value={sel.id} />

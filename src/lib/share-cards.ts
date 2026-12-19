@@ -219,14 +219,6 @@ export const SHARE_CARDS = {
 		icon: 'home',
 		signIn: true
 	}),
-	'admin-schedule': card({
-		key: 'admin-schedule',
-		eyebrow: COORD,
-		title: 'Schedule',
-		line: 'Building the rota, Sunday by Sunday',
-		icon: 'calendar',
-		signIn: true
-	}),
 	'admin-people': card({
 		key: 'admin-people',
 		eyebrow: COORD,
@@ -309,10 +301,8 @@ const PREFIXES: ReadonlyArray<readonly [string, ShareCardKey]> = [
 
 const ADMIN: Record<AdminGroupKey, ShareCardKey> = {
 	today: 'admin-today',
-	schedule: 'admin-schedule',
-	// The band desk shares the Worship card (it is led from the Worship workspace).
+	// The band's people and sign-ups share the Worship card (led from the Worship workspace).
 	band: 'worship',
-	order: 'worship',
 	people: 'admin-people',
 	academy: 'admin-academy',
 	// The booth shares the gear card (its pages are the AV team's kit).

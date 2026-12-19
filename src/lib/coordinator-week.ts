@@ -42,7 +42,7 @@ export const WEEK_ITEMS: readonly WeekItem[] = [
 		title: 'Post a meeting or news',
 		note: 'Nothing is emailed when you do.',
 		action: 'Open team news',
-		href: '/admin/news'
+		href: '/my/news?manage=1'
 	},
 	{
 		id: 'help',

@@ -1,4 +1,6 @@
 <script lang="ts">
+	// The leaders' Manage view of /my/events (it was the page /admin/events). Props: `desk`, the
+	// leaders' data (`eventsDesk`, events.manage only; the page draws this only when it holds it).
 	import { byServiceTime } from '#lib/service-sort.js';
 	import { SCHEDULE_DESK } from '#lib/schedule-link.js';
 	import Quiet from '#lib/components/admin/Quiet.svelte';
@@ -13,7 +15,7 @@
 	// (`events-crew-client.ts`); a row also carries a picker for its first open roles. Nothing is
 	// deleted and nobody is emailed.
 	import { enhance } from '$app/forms';
-	import { afterNavigate } from '$app/navigation';
+	import { afterNavigate, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import SupervisionCard from '#lib/components/minors/SupervisionCard.svelte';
 	import {
@@ -52,12 +54,12 @@
 	import { expand } from '#lib/motion.js';
 	import { spotsWords, timeWords } from '#lib/shoots.js';
 	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
-	import { fmtDay } from '../format.js';
-	import type { PageProps } from './$types';
+	import { fmtDay } from '#lib/admin-format.js';
+	import type { EventsDesk } from '#lib/server/events-route.js';
 
-	let { data }: PageProps = $props();
+	let { desk }: { desk: EventsDesk } = $props();
 
-	type Ev = (typeof data.events)[number];
+	type Ev = (typeof desk.events)[number];
 	type Row =
 		| { kind: 'event'; key: string; date: string; start: string; ev: Ev }
 		| {
@@ -65,7 +67,7 @@
 				key: string;
 				date: string;
 				start: string;
-				sp: (typeof data.specials)[number];
+				sp: (typeof desk.specials)[number];
 		  };
 
 	let view = $state('upcoming');
@@ -79,8 +81,8 @@
 	});
 	const groups = $derived({
 		upcoming: [
-			...data.events.filter((e) => e.status === 'open' && !isPast(e, data.today)).map(evRow),
-			...data.specials.map((sp): Row => ({
+			...desk.events.filter((e) => e.status === 'open' && !isPast(e, desk.today)).map(evRow),
+			...desk.specials.map((sp): Row => ({
 				kind: 'special',
 				key: `p:${sp.id}`,
 				date: sp.date,
@@ -88,28 +90,28 @@
 				sp
 			}))
 		].sort(byDate),
-		past: data.events
-			.filter((e) => e.status === 'open' && isPast(e, data.today))
+		past: desk.events
+			.filter((e) => e.status === 'open' && isPast(e, desk.today))
 			.map(evRow)
 			.sort((a, b) => byDate(b, a)),
-		archived: data.events.filter((e) => e.status === 'archived').map(evRow)
+		archived: desk.events.filter((e) => e.status === 'archived').map(evRow)
 	});
 	// The shoot board's shoots sit under their own heading below the table (read only, they open
 	// the board), never mixed into the events' rows or counted as events.
-	const shootRows = $derived(data.shoots.filter((s) => !isPast(s, data.today)));
+	const shootRows = $derived(desk.shoots.filter((s) => !isPast(s, desk.today)));
 	const rows = $derived(groups[view as keyof typeof groups] ?? []);
 
 	const openEvents = $derived(
-		data.events.filter((e) => e.status === 'open' && !e.draft && !isPast(e, data.today))
+		desk.events.filter((e) => e.status === 'open' && !e.draft && !isPast(e, desk.today))
 	);
 	const drafts = $derived(
-		data.events.filter((e) => e.status === 'open' && e.draft && !isPast(e, data.today)).length
+		desk.events.filter((e) => e.status === 'open' && e.draft && !isPast(e, desk.today)).length
 	);
 	const short = $derived(
 		openEvents.filter((e) => e.roles.some((r) => r.places.length < r.needs)).length
 	);
 	const status = $derived(
-		`${openEvents.length ? `${openEvents.length} coming up, ${short} still looking for crew` : data.specials.length ? 'Only special services coming up' : 'No events coming up'}${drafts ? `, ${drafts} not shown to the team yet` : ''}.`
+		`${openEvents.length ? `${openEvents.length} coming up, ${short} still looking for crew` : desk.specials.length ? 'Only special services coming up' : 'No events coming up'}${drafts ? `, ${drafts} not shown to the team yet` : ''}.`
 	);
 
 	const title = (r: Row) =>
@@ -164,7 +166,7 @@
 	let owner = $state(true);
 	/** The other teams' roles on it, shown and left as they are. */
 	let others = $state<{ name: string; needs: number; team: string }[]>([]);
-	const mayAdd = (job: string | null) => data.teams.includes(roleTeam(team as TeamId, job));
+	const mayAdd = (job: string | null) => desk.teams.includes(roleTeam(team as TeamId, job));
 	// "Start from": '' blank, `type:<key>` a service, `event:<id>` an event already on the list.
 	let startFrom = $state('');
 	let message = $state<string | null>(null);
@@ -197,7 +199,7 @@
 	function openNew() {
 		id = date = startFrom = '';
 		blankEvent();
-		team = data.teams[0] ?? '';
+		team = desk.teams[0] ?? '';
 		message = null;
 		isDraft = false;
 		touched = false;
@@ -240,7 +242,7 @@
 			.types.filter((t) => !t.retired)
 			.toSorted((a, b) => byServiceTime()(serviceIdOf(a.key), serviceIdOf(b.key)))
 			.map((t) => ({ value: `type:${t.key}`, label: t.name, group: 'A service' })),
-		...data.events
+		...desk.events
 			.filter((e) => e.status === 'open')
 			.toSorted((a, b) => b.date.localeCompare(a.date))
 			.slice(0, 40)
@@ -258,9 +260,9 @@
 	function fillFrom(key: string, day: string) {
 		const type = catalog().types.find((t) => t.key === key);
 		if (!type) return;
-		const on = day || data.today;
+		const on = day || desk.today;
 		placeId = valueOn(catalog(), type.key, 'place', on) ?? type.placeId;
-		start = timeField(serviceTime(data.setup, serviceIdOf(type.key), on));
+		start = timeField(serviceTime(desk.setup, serviceIdOf(type.key), on));
 		lines = typeRoles(catalog(), type.key, on)
 			.filter((r) => mayAdd(r.jobKey))
 			.map((r) => crewLine({ name: r.name, needs: r.needs, job: r.jobKey ?? '' }));
@@ -275,15 +277,15 @@
 	function pickStart(value: string) {
 		startFrom = value;
 		const [kind, key] = value.split(':');
-		const from = kind === 'event' ? data.events.find((e) => e.id === key) : undefined;
+		const from = kind === 'event' ? desk.events.find((e) => e.id === key) : undefined;
 		blankEvent();
 		if (kind === 'type') {
 			// A service's jobs are the AV Team's, so theirs when this person may add for them.
-			if (data.teams.includes('av')) team = 'av';
+			if (desk.teams.includes('av')) team = 'av';
 			fillFrom(key, date);
 		} else if (from) {
 			// Another team's event is copied into one of this person's own teams.
-			team = from.owner ? from.team : (data.teams[0] ?? '');
+			team = from.owner ? from.team : (desk.teams[0] ?? '');
 			evTitle = from.title;
 			start = from.start;
 			endTime = from.endTime ?? '';
@@ -321,27 +323,36 @@
 		copyOpen = true;
 	}
 
-	const teamOptions = $derived(data.teams.map((t) => ({ value: t, label: TEAM_LABELS[t] })));
+	const teamOptions = $derived(desk.teams.map((t) => ({ value: t, label: TEAM_LABELS[t] })));
 
 	// ---- crew ----
 	let crewOpen = $state(false);
 	let crewId = $state<string | null>(null);
-	const crewEv = $derived(data.events.find((e) => e.id === crewId) ?? null);
+	const crewEv = $derived(desk.events.find((e) => e.id === crewId) ?? null);
 	function openCrew(ev: Ev) {
 		crewId = ev.id;
 		crewOpen = true;
 	}
-	// A link from Needs you, For you or a supervision prompt opens the crew with ?crew=<id>.
+	// A link from Needs you, For you or a supervision prompt opens the crew with ?crew=<id>; "Add an
+	// event" (the page's menu, "An event instead" on Add a service, the old address) opens the
+	// add sheet with ?new=1, which is then taken off the address so the same link works again.
 	afterNavigate(() => {
 		const want = page.url.searchParams.get('crew');
-		const ev = want ? data.events.find((e) => e.id === want) : undefined;
+		const ev = want ? desk.events.find((e) => e.id === want) : undefined;
 		if (ev) openCrew(ev);
+		if (page.url.searchParams.get('new') === '1') {
+			const next = new URL(page.url.href);
+			next.searchParams.delete('new');
+			replaceState(next, page.state);
+			openNew();
+		}
 	});
 </script>
 
-<SupervisionCard flags={data.supervision} />
+<SupervisionCard flags={desk.supervision} />
 
 <ContentList
+	embedded
 	{status}
 	{rows}
 	{columns}
@@ -446,7 +457,7 @@
 							title={s.title}
 							meta={[`${fmtDay(s.date)}, ${timeWords(s)}`, s.place].filter(Boolean).join(' · ')}
 							metaLines={2}
-							href="/admin/shoots"
+							href="/my/shoots"
 						>
 							{#snippet trailing()}
 								<StatusChip label={spotsWords({ needs: s.needs, claims: Array(s.taken) })} />
@@ -551,7 +562,7 @@
 			bind:value={notes}
 		/>
 
-		<CrewLines bind:lines {team} teams={data.teams} onchange={() => (touched = true)} />
+		<CrewLines bind:lines {team} teams={desk.teams} onchange={() => (touched = true)} />
 		{#if others.length}
 			<Quiet>
 				Also on it, for their own leaders to change:
@@ -623,8 +634,8 @@
 	{#if crewEv}
 		<CrewEditor
 			event={crewEv}
-			closed={crewEv.status !== 'open' || isPast(crewEv, data.today)}
-			picks={data.picks}
+			closed={crewEv.status !== 'open' || isPast(crewEv, desk.today)}
+			picks={desk.picks}
 		/>
 	{/if}
 	{#snippet footer()}

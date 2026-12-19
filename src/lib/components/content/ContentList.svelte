@@ -21,6 +21,7 @@
 	import type { CtxSpec } from '#lib/context-menu.js';
 
 	let {
+		embedded = false,
 		title,
 		lede,
 		status,
@@ -49,6 +50,8 @@
 		after,
 		sort = $bindable(null)
 	}: {
+		/** A view of a page that has its own header: the status and the action only, no title or tabs. */
+		embedded?: boolean;
 		/** Overrides the title from the admin nav. */
 		title?: string;
 		lede?: string;
@@ -98,7 +101,14 @@
 	const uid = $props.id();
 </script>
 
-<ContentHeader {title} {lede} {status} {primary} />
+{#if embedded}
+	<div class="emb">
+		<p>{status ?? ''}</p>
+		{@render primary?.()}
+	</div>
+{:else}
+	<ContentHeader {title} {lede} {status} {primary} />
+{/if}
 
 {#if before}{@render before()}{/if}
 
@@ -178,3 +188,18 @@
 {/if}
 
 {#if after}{@render after()}{/if}
+
+<style>
+	.emb {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2) var(--s-3);
+	}
+	.emb p {
+		margin: 0;
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
+</style>

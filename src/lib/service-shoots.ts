@@ -12,6 +12,13 @@ export interface CrewMember {
 	uploaded: boolean;
 }
 
+/** "Ask someone" on one shoot: who may be asked, and who has been (first names only). */
+export interface ShootAskPart {
+	/** The Creative rota's names who hold no spot and have no open ask here. */
+	people: string[];
+	asked: { id: string; person: string; open: boolean; words: string }[];
+}
+
 export interface ServiceShoot {
 	id: string;
 	title: string;
@@ -28,7 +35,7 @@ export interface ServiceShoot {
 	albumUrl: string | null;
 	uploadBy: string | null;
 	/** What the form starts from, for `shoots.manage` only; `seen` is the version it was read at. */
-	edit: { seen: string; input: ShootInput } | null;
+	edit: { seen: string; input: ShootInput; ask: ShootAskPart | null } | null;
 }
 
 export interface ShootsPart {
