@@ -20,6 +20,7 @@
 		StatusMark
 	} from '#lib/components/ui/index.js';
 	import { fmtDay } from '#lib/admin-format.js';
+	import { withReasons } from '#lib/whos-away.js';
 	import { boardColumns } from './board-cols.js';
 
 	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
@@ -43,6 +44,7 @@
 		edits,
 		onopen,
 		warn = () => [],
+		why = {},
 		today = ''
 	}: {
 		/** The words worth a second look for a name on a job (slot-warnings.ts); none by default. */
@@ -50,6 +52,8 @@
 		/** The next Sunday's row id: the board opens there, with earlier ones behind "Earlier". */
 		today?: string;
 		services: Svc[];
+		/** The reasons leaders may read, by row id and name. */
+		why?: Record<string, Record<string, string>>;
 		states: Record<string, Partial<Record<string, State>>>;
 		/** Photo and Video, when the Sheet has those columns (shown as a third group). */
 		creative?: SlotKey[];
@@ -188,7 +192,7 @@
 						<dt>Learning</dt>
 						<dd>{s.learning || 'Nobody'}</dd>
 						<dt>Away</dt>
-						<dd>{s.away.length ? s.away.join(', ') : 'Nobody'}</dd>
+						<dd>{s.away.length ? withReasons(s.away, why[s.id]) : 'Nobody'}</dd>
 					</dl>
 				</section>
 			{/each}

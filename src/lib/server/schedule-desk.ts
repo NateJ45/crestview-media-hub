@@ -6,6 +6,7 @@
 import { fail, type RequestEvent } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
+import { awayWhy, readsRotaReasons } from '#lib/server/away-reasons.js';
 import type { AnyRole, LeaderTeam } from '#lib/capabilities.js';
 import { byDesk } from '#lib/team-pick.js';
 import { ADMIN_WEEKS, scheduleData } from '#lib/server/admin-data.js';
@@ -40,8 +41,17 @@ export async function scheduleDesk(
 				Object.fromEntries(list.map((g) => [`${g.id}:${g.slot}`, g]))
 			)
 		: schedule.gaps;
+	// The reasons beside the days away, for this desk's leaders only. Kept out of `scheduleData`, which
+	// other pages read too.
+	const why = await awayWhy(
+		db,
+		readsRotaReasons(roles),
+		[...schedule.earlier, ...schedule.services],
+		today
+	);
 	return {
 		...schedule,
+		awayWhy: why,
 		gaps,
 		supervision,
 		inTurn,

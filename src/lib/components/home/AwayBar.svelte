@@ -92,7 +92,9 @@
 				id="away-why-{uid}"
 				name="reason"
 				maxlength={REASON_MAX}
-				hint="Only you see this. The leaders see the days, not why."
+				hint={picks.leadersSee
+					? 'You and your leaders see this. Nobody else on the team does.'
+					: 'Only you see this. The leaders see the days, not why.'}
 				bind:value={picks.reason}
 			/>
 		{/if}
@@ -109,7 +111,7 @@
 					</button>
 				{/if}
 				{#if !picks.reasonOpen}
-					<button type="button" class="act" onclick={() => (picks.reasonOpen = true)}>
+					<button type="button" class="act" onclick={() => picks.openReason()}>
 						Add a reason
 					</button>
 				{/if}

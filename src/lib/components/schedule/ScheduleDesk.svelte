@@ -488,10 +488,11 @@
 				</EmptyState>
 			</Card>
 		{:else if layout === 'away'}
-			<WhosAway services={all} />
+			<WhosAway services={all} why={data.awayWhy} />
 		{:else if layout === 'board'}
 			<ScheduleBoard
 				services={shownServices}
+				why={data.awayWhy}
 				states={data.states}
 				today={data.services[0]?.id ?? ''}
 				creative={creativeDesk ? data.creativeSlots : []}
@@ -757,6 +758,9 @@
 											{edits.saved[k] ? 'Removed' : edits.pending[k] ? 'Removing' : 'Remove'}
 										</Button>
 									</form>
+									{#if data.awayWhy?.[sel.id]?.[p]}
+										<p class="adm-meta">{data.awayWhy[sel.id][p]}</p>
+									{/if}
 									{#if edits.problems[k]}<p class="adm-problem" role="alert" in:rise>
 											{edits.problems[k].message}
 										</p>{/if}

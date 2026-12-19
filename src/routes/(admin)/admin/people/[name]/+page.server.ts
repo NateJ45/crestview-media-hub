@@ -7,6 +7,7 @@ import { youthAccountOn } from '#lib/server/hub-settings.js';
 import { listTeamMembers } from '#lib/server/team-members.js';
 import { previewByEmail, teamsOfPerson } from '#lib/server/teams-screen.js';
 import { derivedSince } from '#lib/teams.js';
+import { awayWhy, readsRotaReasons } from '#lib/server/away-reasons.js';
 import { requireCan } from '#lib/server/guards.js';
 import { can } from '#lib/capabilities.js';
 import { cancelPlan, planDays, planFor, setPlan } from '#lib/server/newcomer.js';
@@ -67,7 +68,7 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		return { teams, view };
 	}, null);
 	// The rest is awaited, but together: it used to be one read after another.
-	const [firstSunday, under18, interestRows, thanks] = await Promise.all([
+	const [firstSunday, under18, interestRows, thanks, why] = await Promise.all([
 		// The first (shadow) Sunday card: only for people who may plan one.
 		can(locals.roles, 'newcomers.manage')
 			? Promise.all([planFor(env.DB, rota), planDays(env.DB, today), listPeople(env.DB)]).then(
@@ -96,7 +97,14 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 				}))
 			: null,
 		interestsOf(env.DB, rota),
-		can(locals.roles, 'thanks.give') ? thanksFor(env.DB, rota, 20) : null
+		can(locals.roles, 'thanks.give') ? thanksFor(env.DB, rota, 20) : null,
+		// Why they are away on the days listed here, for the leaders who may read it.
+		awayWhy(
+			env.DB,
+			readsRotaReasons(locals.roles),
+			profile.upcoming.filter((u) => u.away).map((u) => ({ ...u, away: [rota] })),
+			today
+		)
 	]);
 	// Is their address reaching them? (mail.problems only; kind and dates, never the address)
 	const mailProblem = can(locals.roles, 'mail.problems')
@@ -104,6 +112,7 @@ export const load: PageServerLoad = async ({ locals, url, params, depends }) => 
 		: null;
 	return {
 		...profile,
+		awayWhy: Object.fromEntries(Object.entries(why).map(([id, by]) => [id, by[rota] ?? ''])),
 		mailProblem,
 		side,
 		under18,

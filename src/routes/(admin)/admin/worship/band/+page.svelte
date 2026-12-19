@@ -26,6 +26,7 @@
 	} from '#lib/band.js';
 	import { covers } from '#lib/away-dates.js';
 	import { draftBand } from '#lib/band-draft.js';
+	import { withReasons } from '#lib/whos-away.js';
 	import RowSelect from '#lib/components/admin/RowSelect.svelte';
 	import Switch from '#lib/components/ui/Switch.svelte';
 	import { saveDetails, setNeeded, setSeat } from '#lib/band-client.js';
@@ -72,7 +73,9 @@
 		...new Set(
 			data.members
 				.filter((m) => awayOf(m.rota).some((a) => covers(a, date)))
-				.map((m) => nameOf(m.rota))
+				.map((m) =>
+					withReasons([nameOf(m.rota)], { [nameOf(m.rota)]: data.awayWhy?.[date]?.[m.rota] ?? '' })
+				)
 		)
 	];
 

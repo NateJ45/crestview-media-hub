@@ -182,7 +182,7 @@
 	const upcomingMeta = (u: (typeof data.upcoming)[number]) =>
 		`${
 			u.away
-				? 'Away'
+				? `Away${data.awayWhy?.[u.id] ? `: ${data.awayWhy[u.id]}` : ''}`
 				: u.jobs.length
 					? u.jobs
 					: u.standby

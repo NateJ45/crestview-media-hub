@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The person's own days away in words, under the month, each with "Take back" (docs/REFERENCE.md
-	// "Away dates on My Schedule"). The reason is theirs alone: it is on this list and nowhere else.
+	// "Away dates on My Schedule"). Each reason says who sees
+	// it: one written before leaders could read them, or by someone under 18, is theirs alone.
 	import type { AwayItem } from '#lib/away-days.js';
 	import HomeSection from './HomeSection.svelte';
 
@@ -21,7 +22,12 @@
 			<li>
 				<span class="what">
 					<span>{i.what}</span>
-					{#if i.reason}<span class="soft">{i.reason}</span>{/if}
+					{#if i.reason}
+						<span class="soft">
+							{i.reason}
+							({i.leadersSee ? 'your leaders see this' : 'only you see this'})
+						</span>
+					{/if}
 					{#if i.waiting}<span class="soft">Saved. Not on the rota yet.</span>{/if}
 				</span>
 				<button type="button" class="act" disabled={busy} onclick={() => ontakeback(i)}>

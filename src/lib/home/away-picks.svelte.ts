@@ -9,6 +9,8 @@ export interface AwaySave {
 	add: string[];
 	back: string[];
 	reason: string;
+	/** The page said the leaders see the reason. */
+	leadersSee: boolean;
 }
 
 export class AwayPicks {
@@ -73,24 +75,44 @@ export class AwayPicks {
 		this.add.clear();
 		this.back.clear();
 		this.anchor = this.look = this.reason = '';
-		this.stretching = this.reasonOpen = false;
+		this.stretching = this.reasonOpen = this.leadersSee = false;
+	}
+
+	/**
+	 * What the words beside the box say, and what is sent: whether the leaders see the reason. Settled
+	 * when the box opens, so fresh page data never changes it under someone who is already typing.
+	 */
+	leadersSee = $state(false);
+
+	openReason() {
+		this.leadersSee = this.#away()?.leadersSee === true;
+		this.reasonOpen = true;
 	}
 
 	/** What the button sends. */
 	get save(): AwaySave {
-		return { add: [...this.add].sort(), back: [...this.back].sort(), reason: this.reason };
+		return {
+			add: [...this.add].sort(),
+			back: [...this.back].sort(),
+			reason: this.reason,
+			leadersSee: this.leadersSee
+		};
 	}
 
 	/** The other way round: days marked are taken back, days taken back go in again with their reasons. */
 	undoOf(s: AwaySave): AwaySave[] {
-		const by = new Map<string, string[]>();
+		const out: AwaySave[] = [];
 		for (const d of s.back) {
-			const why = this.#away()?.items.find((i) => i.days.includes(d))?.reason ?? '';
-			by.set(why, [...(by.get(why) ?? []), d]);
+			const was = this.#away()?.items.find((i) => i.days.includes(d));
+			const reason = was?.reason ?? '';
+			// A reason that was theirs alone goes back as theirs alone.
+			const leadersSee = was?.leadersSee === true;
+			const same = out.find((o) => o.reason === reason && o.leadersSee === leadersSee);
+			if (same) same.add.push(d);
+			else out.push({ add: [d], back: [], reason, leadersSee });
 		}
-		const out = [...by].map(([reason, add]): AwaySave => ({ add, back: [], reason }));
 		const gone = s.add.filter((d) => !this.saved.has(d));
-		if (gone.length) out.unshift({ add: [], back: gone, reason: '' });
+		if (gone.length) out.unshift({ add: [], back: gone, reason: '', leadersSee: false });
 		return out;
 	}
 }

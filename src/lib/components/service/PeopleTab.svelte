@@ -47,6 +47,7 @@
 	} from '#lib/service-lead.js';
 	import { currentTeamNames, teamNameIn } from '#lib/team-names.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import { withReasons } from '#lib/whos-away.js';
 	import AddJob from './AddJob.svelte';
 	import LeadSuggest from './LeadSuggest.svelte';
 	import PersonPanel from './PersonPanel.svelte';
@@ -560,7 +561,7 @@
 			{#if people.standby}<li>Standby: {people.standby}</li>{/if}
 			{#if people.learning}<li>Learning: {people.learning}</li>{/if}
 			{#if people.away && people.away.count}
-				<li>Away: {people.away.names.join(', ')}</li>
+				<li>Away: {withReasons(people.away.names, people.awayWhy)}</li>
 			{/if}
 		</ul>
 	{/if}

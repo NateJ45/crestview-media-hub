@@ -155,6 +155,8 @@ export interface PeoplePart {
 	learning: string;
 	/** Away names and the count, for `rota.read` only; null for everyone else. */
 	away: { count: number; names: string[] } | null;
+	/** Reasons leaders may read, by the name shown in `away`. Left out for everyone else. */
+	awayWhy?: Record<string, string>;
 }
 
 export interface YouChip {

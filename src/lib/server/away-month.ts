@@ -3,7 +3,9 @@
 // `away_dates` through away-store, then the rota's own record through the same `setAway` the rest of the
 // hub uses, with its answer kept on the row. Nobody is emailed, nobody is taken off a job and nothing
 // is declined: a day they hold an AV or Creative job on stays theirs, and the answer says so.
-// The person is always the viewer. A reason is theirs alone: never audited, logged or shown to a leader.
+// The person is always the viewer. A reason is for them and, when the page they wrote it on said so, the
+// leaders who already see the days (away-reasons.ts); one from an older page, or from anyone under 18,
+// is theirs alone. It is never audited, logged or sent anywhere.
 import type { Service, Setup } from '#lib/rota-types.js';
 import {
 	AHEAD_DAYS,
@@ -28,6 +30,7 @@ import { mySundays } from './band-member.js';
 import { bandOn, listBandMembers, listPositions } from './band-rota.js';
 import { audit, getMeta, servicesInRange, sheetAwayOf } from './db.js';
 import { getHubSettings } from './hub-settings.js';
+import { isMinorNow } from './minors.js';
 import { takeSelfLimit } from './self-limits.js';
 import { callAction, type SheetEnv } from './sheet.js';
 
@@ -62,12 +65,13 @@ export async function loadAwayMonth(
 ): Promise<AwayMonth> {
 	const last = plusDays(i.today, AHEAD_DAYS);
 	const now = i.now ?? new Date();
-	const [live, reasons, rows, meta, seats] = await Promise.all([
+	const [live, reasons, rows, meta, seats, young] = await Promise.all([
 		liveAway(db, { person: i.person, from: i.today }),
 		ownReasons(db, i.person),
 		i.onRota ? servicesInRange(db, i.today, last) : ([] as Service[]),
 		i.onRota ? getMeta(db) : null,
-		i.band ? bandBusy(db, i.person, i.today, last) : []
+		i.band ? bandBusy(db, i.person, i.today, last) : [],
+		isMinorNow(db, i.person, i.today)
 	]);
 	const setup: Setup | null = meta?.setup ?? null;
 	const ahead = rows.filter((r) => !finishedToday(now, r, setup, i.person));
@@ -85,7 +89,8 @@ export async function loadAwayMonth(
 			...seats
 		],
 		last,
-		action: i.action
+		action: i.action,
+		leadersSee: !young
 	};
 }
 
@@ -102,6 +107,11 @@ export interface AwayDaysInput {
 	add: string[];
 	back: string[];
 	reason: string;
+	/**
+	 * The page said beside the box that the leaders see it (`seen=leaders`). A page still open from
+	 * before that sends nothing, and its reason stays the person's own.
+	 */
+	leadersSee?: boolean;
 }
 
 export type AwayDaysResult = { ok: true; message: string } | { ok: false; message: string };
@@ -129,7 +139,8 @@ export function awayDaysInput(f: FormData): AwayDaysInput {
 		reason: String(f.get('reason') ?? '')
 			.replace(/\s+/g, ' ')
 			.trim()
-			.slice(0, REASON_MAX)
+			.slice(0, REASON_MAX),
+		leadersSee: f.get('seen') === 'leaders'
 	};
 }
 
@@ -195,6 +206,12 @@ export async function saveAwayDays(
 	);
 	for (const r of dated.filter((x) => x.kind !== 'date' && back.some((b) => covers(x, b))))
 		await cutAway(d.db, r, leftOf(r, gone), person, now);
+	// Asked again at the save: a page open since before someone was marked under 18 changes nothing.
+	const leadersSee =
+		!!input.reason &&
+		input.leadersSee === true &&
+		mark.length > 0 &&
+		!(await isMinorNow(d.db, person, today));
 	const added: { id: number; days: Set<string> }[] = [];
 	for (const r of mark) {
 		const { id } = await addAway(
@@ -207,7 +224,8 @@ export async function saveAwayDays(
 				by: person,
 				source: 'self',
 				sheet: d.sheet ? 'pending' : 'none',
-				reason: input.reason || null
+				reason: input.reason || null,
+				leadersSee
 			},
 			now
 		);

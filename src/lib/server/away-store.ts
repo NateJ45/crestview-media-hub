@@ -2,6 +2,7 @@
 // only file that reads or writes the table. Rows are ended, never deleted. Nothing here talks
 // to the rota's own record: callers save here first, send the existing action through callAction,
 // then `markSheet` (the column keeps its old name).
+import type { OwnReason } from '#lib/away-days.js';
 import type { AwayKind, AwayRow, AwaySource, SheetState } from '#lib/away-dates.js';
 
 interface Row {
@@ -19,8 +20,8 @@ interface Row {
 }
 
 /**
- * Every column but `reason`: that one is the person's own note to themselves, so no reader that
- * takes other people's rows ever selects it (`ownReasons` is the only one that does).
+ * Every column but `reason` and `reason_seen`: no reader that takes other people's rows selects them.
+ * Two do: `ownReasons` for the person, and `sharedReasons` for leaders (away-reasons.ts).
  */
 const COLS =
 	'id, person, kind, from_date, to_date, week, set_by, set_at, source, sheet, sheet_reason';
@@ -80,20 +81,47 @@ export interface NewAway {
 	by: string;
 	source: AwaySource;
 	sheet?: SheetState;
-	/** The person's own short note. Never shown to anyone else. */
+	/** The person's own short note. */
 	reason?: string | null;
+	/** Their leaders may read it: only when the page they wrote it on said so. Else it is theirs alone. */
+	leadersSee?: boolean;
 }
 
 /** The reasons a person kept beside their own live rows, by row id. Only ever for that person. */
-export async function ownReasons(db: D1Database, person: string): Promise<Map<number, string>> {
+export async function ownReasons(db: D1Database, person: string): Promise<Map<number, OwnReason>> {
 	const { results } = await db
 		.prepare(
-			`SELECT id, reason FROM away_dates
+			`SELECT id, reason, reason_seen FROM away_dates
 			 WHERE person = ? AND ended_at IS NULL AND reason IS NOT NULL`
 		)
 		.bind(person)
-		.all<{ id: number; reason: string }>();
-	return new Map(results.map((r) => [r.id, r.reason]));
+		.all<{ id: number; reason: string; reason_seen: string | null }>();
+	return new Map(
+		results.map((r) => [r.id, { words: r.reason, leaders: r.reason_seen === LEADERS }])
+	);
+}
+
+/** What `reason_seen` holds on a reason the person was told their leaders see. NULL is private. */
+const LEADERS = 'leaders';
+
+/**
+ * Live reasons their writers were told the leaders see, touching these days. For away-reasons.ts only,
+ * which decides who may ask and leaves out everyone under 18. A private reason is never read here.
+ */
+export async function sharedReasons(
+	db: D1Database,
+	q: { from: string; to: string }
+): Promise<{ row: AwayRow; reason: string }[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT ${COLS}, reason FROM away_dates
+			 WHERE ended_at IS NULL AND reason IS NOT NULL AND reason_seen = '${LEADERS}'
+				AND (to_date IS NULL OR to_date >= ?1) AND (from_date IS NULL OR from_date <= ?2)
+			 ORDER BY id`
+		)
+		.bind(q.from, q.to)
+		.all<Row & { reason: string }>();
+	return results.map((r) => ({ row: toRow(r), reason: r.reason }));
 }
 
 /**
@@ -107,8 +135,8 @@ export async function addAway(
 ): Promise<{ id: number; added: boolean }> {
 	const r = await db
 		.prepare(
-			`INSERT INTO away_dates (person, kind, from_date, to_date, week, set_by, set_at, source, sheet, reason)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`
+			`INSERT INTO away_dates (person, kind, from_date, to_date, week, set_by, set_at, source, sheet, reason, reason_seen)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`
 		)
 		.bind(
 			n.person,
@@ -120,7 +148,8 @@ export async function addAway(
 			now.toISOString(),
 			n.source,
 			n.sheet ?? 'pending',
-			n.reason || null
+			n.reason || null,
+			n.reason && n.leadersSee ? LEADERS : null
 		)
 		.run();
 	if (r.meta.changes) return { id: Number(r.meta.last_row_id), added: true };
@@ -145,7 +174,7 @@ export async function endAway(
 	if (!ids.length) return 0;
 	const r = await db
 		.prepare(
-			`UPDATE away_dates SET ended_at = ?1, ended_by = ?2, reason = NULL WHERE ended_at IS NULL
+			`UPDATE away_dates SET ended_at = ?1, ended_by = ?2, reason = NULL, reason_seen = NULL WHERE ended_at IS NULL
 				AND id IN (SELECT value FROM json_each(?3)) AND (?4 IS NULL OR person = ?4)`
 		)
 		.bind(now.toISOString(), by, JSON.stringify(ids), person ?? null)
@@ -155,7 +184,7 @@ export async function endAway(
 
 /**
  * Take days out of one live stretch or pattern: it is ended and what is left of it is stored again
- * as the same kind, with who set it, the rota's answer and the reason kept. In one batch, and the
+ * as the same kind, with who set it, the rota's answer, the reason and who may read it kept. In one batch, and the
  * new rows are only added while the old one is still live, so two presses never leave two copies.
  */
 export async function cutAway(
@@ -171,15 +200,15 @@ export async function cutAway(
 			db
 				.prepare(
 					`INSERT INTO away_dates
-						(person, kind, from_date, to_date, week, set_by, set_at, source, sheet, sheet_at, sheet_reason, reason)
-					 SELECT person, kind, ?2, ?3, week, set_by, set_at, source, sheet, sheet_at, sheet_reason, reason
+						(person, kind, from_date, to_date, week, set_by, set_at, source, sheet, sheet_at, sheet_reason, reason, reason_seen)
+					 SELECT person, kind, ?2, ?3, week, set_by, set_at, source, sheet, sheet_at, sheet_reason, reason, reason_seen
 					 FROM away_dates WHERE id = ?1 AND person = ?4 AND ended_at IS NULL`
 				)
 				.bind(row.id, k.from, k.to, row.person)
 		),
 		db
 			.prepare(
-				`UPDATE away_dates SET ended_at = ?2, ended_by = ?3, reason = NULL
+				`UPDATE away_dates SET ended_at = ?2, ended_by = ?3, reason = NULL, reason_seen = NULL
 				 WHERE id = ?1 AND person = ?4 AND ended_at IS NULL`
 			)
 			.bind(row.id, at, by, row.person)

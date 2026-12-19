@@ -7,6 +7,8 @@ import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
 import { isServiceKind, parseServiceKey, serviceWarnings } from '#lib/band.js';
 import { addDays, todayIso } from '#lib/server/db.js';
+import { covers } from '#lib/away-dates.js';
+import { awayWhy, readsBandReasons } from '#lib/server/away-reasons.js';
 import { liveAway } from '#lib/server/away-store.js';
 import {
 	bandAddable,
@@ -74,6 +76,19 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		...new Set([...services.flatMap((s) => s.seats.map((x) => x.person)), ...mine])
 	].filter(isGuestKey);
 	const names = await guestNames(env.DB, guests);
+	// Why the band's people are away, by date, for the worship leaders.
+	const why = await awayWhy(
+		env.DB,
+		readsBandReasons(locals.roles),
+		[...new Set(services.map((s) => s.date))].map((date) => ({
+			id: date,
+			date,
+			away: [
+				...new Set(away.filter((a) => mine.has(a.person) && covers(a, date)).map((a) => a.person))
+			]
+		})),
+		today
+	);
 	const labels = Object.fromEntries(guests.map((g) => [g, bandShort(names, g)]));
 	return {
 		canAddSpecial,
@@ -87,6 +102,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 		away: away
 			.filter((a) => mine.has(a.person))
 			.map((a) => ({ person: a.person, kind: a.kind, from: a.from, to: a.to, week: a.week })),
+		awayWhy: why,
 		services: services.map((s) => ({
 			...s,
 			seats: s.seats.map((x) => ({
