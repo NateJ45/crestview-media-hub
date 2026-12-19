@@ -1,7 +1,9 @@
 // One brand kit list: edit the working copy, Save, Publish, bring an old version back.
 // Layout guards do not cover form actions, so the load and every action check 'brand.edit'.
 // Archive, never delete: items are archived inside the list; no route deletes a document. A file
-// field is checked against the uploaded files, so a stale or invented id is refused.
+// field is checked against the uploaded files, so a stale or invented id is refused. The files shelf
+// (add, put away, bring back) sits under the editor of a list with a File field (`fileUpload`,
+// `fileArchive`, `fileUnarchive`, brand-files-route.ts).
 import { env } from 'cloudflare:workers';
 import { error, fail } from '@sveltejs/kit';
 import {
@@ -11,6 +13,7 @@ import {
 	readBrandItems,
 	validateBrandItems
 } from '#lib/brand.js';
+import { brandFileActions, brandShelfLoad } from '#lib/server/brand-files-route.js';
 import { requireCan } from '#lib/server/guards.js';
 import { DOC_LIMITS, DOC_PROBLEM_WORDS, listRevisions } from '#lib/server/documents.js';
 import {
@@ -35,8 +38,16 @@ function listOr404(locals: App.Locals, url: URL, key: string) {
 
 export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const { def } = listOr404(locals, url, params.list);
-	const [doc, files] = await Promise.all([getBrandDoc(env.DB, def.key), listBrandFiles(env.DB)]);
+	const hasFile = def.fields.some((f) => f.key === 'file');
+	// Only a list with a File field reads the shelf (files in use and put away).
+	const [doc, shelf] = await Promise.all([
+		getBrandDoc(env.DB, def.key),
+		hasFile ? brandShelfLoad(locals, url) : undefined
+	]);
+	const files = shelf?.files ?? [];
 	return {
+		/** Uploaded files, put away ones too, for lists that have a File field (else absent). */
+		shelf,
 		list: {
 			key: def.key,
 			title: def.title,
@@ -114,6 +125,8 @@ async function checkAndSave(
 }
 
 export const actions: Actions = {
+	...brandFileActions,
+
 	/** Save the working copy; readers still see the last published list. */
 	save: async ({ request, locals, url, params }) => {
 		const { def, rota } = listOr404(locals, url, params.list);

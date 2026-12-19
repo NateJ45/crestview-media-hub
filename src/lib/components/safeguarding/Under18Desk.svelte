@@ -5,6 +5,9 @@
 	// are placeholders on purpose.
 	import { Badge, Card, DataTable, EmptyState } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
+	import { page } from '$app/state';
+	import { withFrom } from '#lib/back-link.js';
+	import { editLinkFor } from '#lib/content-registry.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import HubRules from '#lib/components/minors/HubRules.svelte';
 	import SupervisionList from '#lib/components/minors/SupervisionList.svelte';
@@ -39,6 +42,11 @@
 			value: (r) => (r.sharing === true ? 'Agreed' : 'Locked off')
 		}
 	];
+	// Whoever may change the consent words gets the link in the page's Actions menu.
+	const wordsEdit = $derived.by(() => {
+		const href = editLinkFor('minor-words', page.data.myRoles ?? []);
+		return href ? withFrom(href, page.url.pathname + page.url.search) : null;
+	});
 	const missing = $derived(data.minors.filter((m) => !m.guardianOnFile).length);
 </script>
 
@@ -50,7 +58,8 @@
 {/snippet}
 
 {@render head({
-	status: `${data.minors.length} under 18${missing ? `, ${missing} with no guardian contact` : ''}`
+	status: `${data.minors.length} under 18${missing ? `, ${missing} with no guardian contact` : ''}`,
+	menu: wordsEdit ? [{ label: 'Edit the consent words', icon: 'edit', href: wordsEdit }] : undefined
 })}
 
 <div class="stack">

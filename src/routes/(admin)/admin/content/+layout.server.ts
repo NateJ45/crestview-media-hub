@@ -13,8 +13,8 @@ import { reachesAll } from '#lib/team-reach.js';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals, url, depends }) => {
-	requireCan(locals, 'content.list', url);
 	depends('rota:data');
+	requireCan(locals, 'content.list', url);
 	const items = contentFor(locals.roles);
 	// Who last changed a kind, and when, is worked out over every team's things: never for a leader of
 	// a team added in the hub only, who has no say in the other teams' (team-reach.ts).

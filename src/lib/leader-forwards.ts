@@ -295,3 +295,39 @@ export function academyEditingForward(
 	for (const [k, v] of url.searchParams) if (!k.startsWith('/') && k !== 'kind') q.append(k, v);
 	return `/admin/wiki?${q}`;
 }
+
+/**
+ * /admin/emails/history and /admin/creative/emails are views of the one emails page
+ * (`/admin/emails?view=`). Every other key carries over; the Creative preview's `person` is
+ * `creativePerson` there (the emails page keeps `person` for its own picker), and the view always wins.
+ */
+export function emailsViewForward(url: URL, view: 'history' | 'creative'): string {
+	const q = new URLSearchParams({ view });
+	for (const [k, v] of url.searchParams) {
+		if (k.startsWith('/') || k === 'view') continue;
+		q.append(view === 'creative' && k === 'person' ? 'creativePerson' : k, v);
+	}
+	return `/admin/emails?${q}`;
+}
+
+/**
+ * /admin/content/brand/files (the brand kit's files shelf) is the "Files" section under the Logos list
+ * (`/admin/content/brand/logos#files`), next to the list whose File field picks them. The old page read
+ * no query of its own, so every key carries over.
+ */
+export function brandFilesForward(url: URL): string {
+	const q = new URLSearchParams();
+	for (const [k, v] of url.searchParams) if (!k.startsWith('/')) q.append(k, v);
+	return `/admin/content/brand/logos${q.size ? `?${q}` : ''}#files`;
+}
+
+/**
+ * /admin/pages, /admin/content/jobs and /admin/content/social (the list pages; their editors stay)
+ * are views of Website and words (`/admin/content?show=`). The old pages read no query of their own,
+ * so every other key carries over and the view always wins.
+ */
+export function websiteWordsForward(url: URL, show: 'pages' | 'jobs' | 'social'): string {
+	const q = new URLSearchParams({ show });
+	for (const [k, v] of url.searchParams) if (!k.startsWith('/') && k !== 'show') q.append(k, v);
+	return `/admin/content?${q}`;
+}

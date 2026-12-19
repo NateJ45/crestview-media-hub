@@ -1,30 +1,17 @@
-// The coordinators' note (/admin/content/note): one note, live at once on Save (a new version
-// everyone reads once), taken down with "Take the note down" (archived, history kept). Layout
-// guards do not cover form actions, so the load and every action check 'news.edit'.
+// The leaders note: no page shows these words since Home was redesigned, so the editor went (Nathan,
+// 2026-12-19, docs/LEADER-PAGES-PLAN.md step 11). What was written is still stored (`documents`, kind `note`).
+// The address forwards to Website and words; the actions stay for a tab left open on the old build.
 import { env } from 'cloudflare:workers';
-import { fail } from '@sveltejs/kit';
-import { NOTE_BODY_MAX, NOTE_TITLE_MAX, validateNote } from '#lib/coordinator-note.js';
-import { getNoteDoc, saveNote, takeNoteDown } from '#lib/server/coordinator-note.js';
+import { fail, redirect } from '@sveltejs/kit';
+import { validateNote } from '#lib/coordinator-note.js';
+import { saveNote, takeNoteDown } from '#lib/server/coordinator-note.js';
 import { DOC_LIMITS, DOC_PROBLEM_WORDS } from '#lib/server/documents.js';
 import { requireCan } from '#lib/server/guards.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, url }) => {
+export const load: PageServerLoad = ({ locals, url }) => {
 	requireCan(locals, 'news.edit', url);
-	const doc = await getNoteDoc(env.DB);
-	return {
-		limits: { title: NOTE_TITLE_MAX, body: NOTE_BODY_MAX },
-		// What the form opens with: the saved words, or nothing before the first note.
-		note: doc ? { title: doc.title, body: doc.body } : { title: '', body: '' },
-		doc: doc
-			? {
-					status: doc.status,
-					updatedAt: doc.updatedAt,
-					updatedBy: doc.updatedBy,
-					published: doc.published ? { at: doc.published.at, by: doc.published.by } : null
-				}
-			: null
-	};
+	redirect(308, '/admin/content');
 };
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '');

@@ -129,7 +129,7 @@
 
 <ContentEditor
 	title="{data.name} wording"
-	back={{ href: '/admin/content/jobs', label: 'All jobs' }}
+	back={{ href: '/admin/content?show=jobs', label: 'All jobs' }}
 	bar={{
 		state: doc,
 		actions,

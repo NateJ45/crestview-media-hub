@@ -343,7 +343,7 @@ Decided by Claude overnight, please check:
 
 ## Status
 
-- 2026-12-19: step 11 (Nathan's yes to the reviewed list), in five parts. Part 1, services and shoots, live (PR 995). Part 2, people: ten pages became views of People, Sign-ups, Roles and teams and Safeguarding. Live (PR 996). Part 3, Academy and gear: one "Academy editing" list, one training page, and gear, faults, maps and help cards on the team's own pages. What moved where: docs/REFERENCE.md "Forwards and the live page".
+- 2026-12-19: step 11 (Nathan's yes to the reviewed list), in five parts. Part 1, services and shoots, live (PR 995). Part 2, people: ten pages became views of People, Sign-ups, Roles and teams and Safeguarding. Live (PR 996). Part 3, Academy and gear: one "Academy editing" list, one training page, and gear, faults, maps and help cards on the team's own pages. What moved where: docs/REFERENCE.md "Forwards and the live page". Part 4, website and words: Public pages, Job wording, Social lists and the Brand kit became rows of one list called Website and words; brand files sit beside the Logos list; Send history and the Creative emails are views of Emails; the daily verse, leaders note and invitations editors went (words kept).
 
 - 2026-12-11: plan written; flow audit package 8's structural items folded in (PR 787).
 - 2026-12-11: step 1 built (Today and the index), PR 789; the first-openable-view fallback moved to step 5.

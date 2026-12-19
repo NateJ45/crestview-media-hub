@@ -126,7 +126,7 @@
 
 <ContentEditor
 	title="Shoot reminders"
-	back={{ href: '/admin/content', label: 'All content' }}
+	back={{ href: '/admin/content', label: 'Website and words' }}
 	bar={{
 		state: doc,
 		actions,

@@ -82,7 +82,7 @@ test with `MAIL_TEST_TO`, delete the script's trigger, then set the hub switch. 
 | Worship "no documents yet"                                              | Thu (`worshipTick`)                                               | Stays: it reports the worship import, which stays in the script                                                                                | none                               |
 
 **Order to switch them, one kind at a time** (each: test with `MAIL_TEST_TO` on its real day,
-delete the trigger, set the switch, delete `MAIL_TEST_TO`, watch `/admin/emails/history` for
+delete the trigger, set the switch, delete `MAIL_TEST_TO`, watch `/admin/emails?view=history` for
 the next send; way back is deleting the switch and recreating the trigger). Nothing that
 touches a Sunday email moves within three weeks of a special service, so after `MAIL_ENQUIRY`
 the rest waits for January, after Christmas Eve.
@@ -335,7 +335,7 @@ tables, so the first change is that the sync stops replacing them.
   days, stretches and "never the Nth Sunday" patterns with who set them, ended never deleted,
   behind the Worker secret `AWAY_HUB` (docs/REFERENCE.md "Away dates in the hub").
 - **Email outbox.** Built differently (2026-12-08): `member_mail` is the once-only claim per
-  person and kind, `email_sends` holds counts, and `/admin/emails/history` shows what went.
+  person and kind, `email_sends` holds counts, and `/admin/emails?view=history` shows what went.
   No recipient list is kept beyond the claim.
 - **Forms answers.** One generic table with a kind: submitted time, answers as JSON, how
   it was applied.

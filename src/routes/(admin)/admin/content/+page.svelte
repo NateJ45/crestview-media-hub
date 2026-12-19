@@ -1,18 +1,30 @@
 <script lang="ts">
-	// All content: every editable thing in the hub, by where people see it. Each row is one
-	// link to its own editor (no Edit button), with a state chip from the editors' own rules
-	// ("Live", "Draft", "Scheduled", "Changes not published", never red: unpublished is not a
-	// fault), its kind and who changed it last. One toolbar row above the first group (search
-	// and a Status menu) narrows rows in place across the groups; what is in force shows as
-	// removable chips with Clear and a count. A row shows its one-line description only while
-	// searching (the deeper-pages pass, 2026-12-15); at rest it is the name, its state and who changed
-	// it last. DESIGN.md "Lists and tables".
-	import { Card, EmptyState, FilterBar, ListRow, StatusChip } from '#lib/components/ui/index.js';
-	import { CHIP, narrow, STATUS_OPTIONS, type RowState } from '#lib/content-list.js';
-	import ContentMap from '#lib/components/content/ContentMap.svelte';
-	import AdminHeader from '../AdminHeader.svelte';
+	// Website and words: every editable thing in the hub, by where people see it. A "Show" menu (read
+	// from `?show=` here, never in the load) picks Everything, one of the four parts that were pages
+	// of their own (Public pages, Job wording, Social lists, Brand kit) or one of the groups. Each row
+	// is one link to its own editor (no Edit button), with a state chip ("Live", "Draft", "Scheduled",
+	// "Changes not published", never red: unpublished is not a fault) and who changed it last. One
+	// toolbar row above the first group (the Show menu, search and a Status menu) narrows rows in place;
+	// what is in force shows as removable chips with Clear and a count. A row shows its one-line
+	// description only while searching, or in a view of its own. DESIGN.md "Lists and tables".
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { fmtAgo } from '../format.js';
+	import { EmptyState, FilterBar, ViewMenu } from '#lib/components/ui/index.js';
+	import { narrow, STATUS_OPTIONS, type RowState } from '#lib/content-list.js';
+	import {
+		expandGroups,
+		kindGroups,
+		showOptions,
+		SHOW_WORDS,
+		WORD_KINDS,
+		type ShowKey,
+		type ShownRow,
+		type WordKind
+	} from '#lib/website-words.js';
+	import { viewParam } from '#lib/view-param.js';
+	import PagesView from '#lib/components/content/words/PagesView.svelte';
+	import WordGroups from '#lib/components/content/words/WordGroups.svelte';
+	import AdminHeader from '../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -33,16 +45,35 @@
 		emails: 'emails',
 		settings: 'hub-settings'
 	};
-	const last = (by: string | null, at: string | null) =>
-		by && at
-			? // Non-breaking spaces: the fact moves to the next line whole, never "Edited / by Pat".
-				`Edited by ${by}, ${fmtAgo(at).replace(/^(Just|An|Yesterday)/, (w) => w.toLowerCase())}`.replace(
-					/ /g,
-					' '
-				)
-			: '';
 
-	const shown = $derived(narrow(data.contentGroups, q, status));
+	const everything = $derived(
+		expandGroups(
+			data.contentGroups.map((g) => ({
+				...g,
+				rows: g.rows.map((r): ShownRow => r)
+			})),
+			data.wordRows
+		)
+	);
+	const options = $derived(showOptions(everything, data.wordRows));
+	const show = $derived(
+		viewParam<ShowKey>(
+			page.url,
+			'show',
+			options.map((o) => o.value),
+			'all'
+		)
+	);
+	const groups = $derived(
+		show === 'all'
+			? everything
+			: WORD_KINDS.includes(show as WordKind)
+				? kindGroups(show as WordKind, data.wordRows)
+				: everything.filter((g) => g.key === show)
+	);
+	const ofKind = $derived(WORD_KINDS.includes(show as WordKind));
+	const total = $derived(groups.reduce((n, g) => n + g.rows.length, 0));
+	const shown = $derived(narrow(groups, q, status));
 	const count = $derived(shown.reduce((n, g) => n + g.rows.length, 0));
 	const statusLabel = $derived(STATUS_OPTIONS.find((o) => o.value === status)?.label ?? '');
 	const applied = $derived([
@@ -55,9 +86,20 @@
 		q = '';
 		status = '';
 	};
+	const hrefOf = (k: ShowKey) => (k === 'all' ? '/admin/content' : `/admin/content?show=${k}`);
 </script>
 
-<AdminHeader />
+<AdminHeader status={show === 'pages' ? `${total} pages` : undefined} />
+
+{#snippet lead()}
+	{#if options.length > 1}
+		<ViewMenu
+			options={options.map((o) => ({ value: o.value, label: o.label, count: o.count }))}
+			value={show}
+			onpick={(v) => goto(hrefOf(v as ShowKey), { reset: false })}
+		/>
+	{/if}
+{/snippet}
 
 <div class="stack">
 	{#if editorOnly}
@@ -67,8 +109,9 @@
 	{/if}
 	<FilterBar
 		label="Search and filter the content"
-		searchLabel="Search all content"
+		searchLabel="Search {SHOW_WORDS[show].toLowerCase()}"
 		placeholder="Find a word or a page"
+		{lead}
 		bind:q
 		filters={[
 			{
@@ -82,29 +125,15 @@
 		]}
 		{applied}
 		onclear={clear}
-		count={applied.length ? `${count} of ${data.contentTotal}` : undefined}
+		count={applied.length ? `${count} of ${total}` : undefined}
 	/>
 
 	{#if shown.length}
-		<ContentMap>
-			{#each shown as g (g.key)}
-				<Card title={g.label} titleId="g-{g.key}" sem={sems[g.key]} pad="flush">
-					<ul class="ui-list" aria-labelledby="g-{g.key}">
-						{#each g.rows as r (r.id)}
-							<ListRow
-								title={r.name}
-								href={r.href}
-								facts={q.trim() ? [r.hint, last(r.by, r.at)] : [last(r.by, r.at)]}
-							>
-								{#snippet trailing()}
-									{#if r.rowState}<StatusChip state={CHIP[r.rowState]} />{/if}
-								{/snippet}
-							</ListRow>
-						{/each}
-					</ul>
-				</Card>
-			{/each}
-		</ContentMap>
+		{#if show === 'pages' && data.pageOutlines}
+			<PagesView rows={shown[0].rows} outlines={data.pageOutlines} />
+		{:else}
+			<WordGroups groups={shown} searching={Boolean(q.trim())} detail={ofKind} {sems} />
+		{/if}
 	{:else}
 		<EmptyState title="Nothing matches" icon="search">
 			Try other words, or clear the filters to see everything you can change.

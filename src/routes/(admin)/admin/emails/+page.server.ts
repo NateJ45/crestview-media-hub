@@ -1,12 +1,10 @@
 import { env } from 'cloudflare:workers';
-import { audit, todayIso } from '#lib/server/db.js';
-import { loadEmailPreview } from '#lib/server/email-preview-data.js';
+import { audit } from '#lib/server/db.js';
+import { emailsLoad } from '#lib/server/emails-route.js';
 import { requireCan } from '#lib/server/guards.js';
 import { fail } from '@sveltejs/kit';
-import { can } from '#lib/capabilities.js';
-import { EMAIL_CONTROLS, switchOn, type ControlKey } from '#lib/email-controls.js';
+import { EMAIL_CONTROLS, type ControlKey } from '#lib/email-controls.js';
 import { controlSample } from '#lib/server/email-control-samples.js';
-import { readControls, shareWords } from '#lib/server/email-controls.js';
 import { readShare, SHARE_SLUG } from '#lib/email-share.js';
 import { EMAIL_TEMPLATE_KIND } from '#lib/email-templates.js';
 import { createDocument, getBySlug, publish, saveDraft } from '#lib/server/documents.js';
@@ -14,43 +12,14 @@ import { isBareEmail } from '#lib/contact-link.js';
 import { SAMPLE_KINDS, sampleMail } from '#lib/server/email-samples.js';
 import { mailTransport, sendMail, withBanner } from '#lib/server/mail.js';
 import { publicOrigin } from '#lib/server/origin.js';
-import { listExtra, saveExtra } from '#lib/server/mail-extra.js';
+import { saveExtra } from '#lib/server/mail-extra.js';
 import { LIMITS, hit, limitKey } from '#lib/server/signin-limits.js';
 import type { Actions, PageServerLoad } from './$types';
 
-// The admin layout guards this page (coordinators only) before this load runs. Previews only:
-// nothing in the load sends an email (the one action below sends test copies to the leader).
-export const load: PageServerLoad = async ({ url, locals, depends }) => {
-	requireCan(locals, 'emails.edit', url);
-	requireCan(locals, 'rota.read', url);
-	depends('rota:data');
-	const [preview, controls, share] = await Promise.all([
-		loadEmailPreview(env.DB, env, {
-			viewerRota: locals.rota,
-			person: url.searchParams.get('person'),
-			kind: url.searchParams.get('email'),
-			today: todayIso(),
-			url
-		}),
-		readControls(env.DB),
-		shareWords(env.DB)
-	]);
-	const emails = Object.entries(EMAIL_CONTROLS).map(([key, c]) => ({
-		key,
-		label: c.label,
-		group: c.group,
-		state: !c.secrets.length
-			? 'Always on'
-			: !switchOn(c, (s) => (env as unknown as Record<string, string>)[s])
-				? 'Not switched on'
-				: controls[key as ControlKey].enabled
-					? 'On'
-					: 'Off'
-	}));
-	const mayManage = can(locals.roles ?? [], 'emails.manage');
-	const extra = mayManage ? (await listExtra(env.DB)).map((e) => e.address) : [];
-	return { ...preview, emails, share, mayManage, extra };
-};
+// The admin layout guards this page before this load runs; the views and who gets each are in
+// emails-route.ts. Previews only: nothing in the load sends an email (the one action below sends
+// test copies to the leader).
+export const load: PageServerLoad = emailsLoad;
 
 // "Send me a test of each" (docs/REFERENCE.md "Hub mail"): every hub email,
 // drawn with placeholder data (email-samples.ts), to the signed-in leader's OWN address only: never

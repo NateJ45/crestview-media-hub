@@ -36,6 +36,8 @@ const env: { DB: ReturnType<typeof memoryD1>; MEDIA: R2Bucket; PUBLIC_ORIGIN: st
 const boardPage = await import('../../routes/(team)/my/social/+page.server.js');
 const postPage = await import('../../routes/(team)/my/social/[id]/+page.server.js');
 const listsPage = await import('../../routes/(admin)/admin/content/social/+page.server.js');
+const wordsPage = await import('../../routes/(admin)/admin/content/+page.server.js');
+const contentLayout = await import('../../routes/(admin)/admin/content/+layout.server.js');
 const listsLayout =
 	await import('../../routes/(admin)/admin/content/social/[list]/+layout.server.js');
 const listPage = await import('../../routes/(admin)/admin/content/social/[list]/+page.server.js');
@@ -117,6 +119,16 @@ const form = (o: Record<string, string>) => {
 	for (const [k, v] of Object.entries(o)) f.set(k, v);
 	return new Request('https://hub.example/my/social', { method: 'POST', body: f });
 };
+/** The social lists a person is given on Website and words (the old Social lists page's rows). */
+const socialRows = async (l: App.Locals) =>
+	(
+		(await (wordsPage.load as Any)(ev({ locals: l, url: urlOf('/admin/content') }))) as {
+			wordRows: { kind: string; id: string }[];
+		}
+	).wordRows
+		.filter((r) => r.kind === 'social')
+		.map((r) => r.id.replace(/^social-/, ''));
+
 async function status(run: () => unknown): Promise<number | 'ok'> {
 	try {
 		await run();
@@ -197,11 +209,9 @@ describe('the switch is off', () => {
 			).toBe(404);
 		}
 		// The youth lists: not in the index, 404 on their own route, Main lists unaffected.
-		const index = await (listsPage.load as Any)(
-			ev({ locals: admin, url: urlOf('/admin/content/social') })
-		);
-		expect(index.lists.map((l: { key: string }) => l.key)).not.toContain('youth-check');
-		expect(index.lists).toHaveLength(11);
+		const index = await socialRows(admin);
+		expect(index).not.toContain('youth-check');
+		expect(index).toHaveLength(11);
 		expect(
 			await status(() =>
 				(listPage.load as Any)(
@@ -354,23 +364,32 @@ describe('the switch is off', () => {
 describe('the switch is on', () => {
 	beforeEach(switchOn);
 
+	it('sends an approver from the old address to the youth lists, and keeps Website and words closed', async () => {
+		let to = '';
+		try {
+			await (listsPage.load as Any)(ev({ locals: approver, url: urlOf('/admin/content/social') }));
+		} catch (e) {
+			to = (e as { location?: string }).location ?? '';
+		}
+		expect(to).toBe('/admin/content/social/youth-check');
+		for (const who of [approver, creator])
+			expect(
+				await status(() =>
+					(wordsPage.load as Any)(ev({ locals: who, url: urlOf('/admin/content') }))
+				)
+			).toBe(403);
+	});
+
 	it('shows the youth lists to an approver and keeps Main lists to social.manage', async () => {
-		const mine = await (listsPage.load as Any)(
-			ev({ locals: approver, url: urlOf('/admin/content/social') })
+		expect(await socialRows(admin)).toHaveLength(14);
+		const pane = await (listsLayout.load as Any)(
+			ev({ locals: approver, url: urlOf('/admin/content/social/youth-check') })
 		);
-		expect(mine.lists.map((l: { key: string }) => l.key)).toEqual([
+		expect(pane.pane.map((l: { key: string }) => l.key)).toEqual([
 			'youth-check',
 			'youth-hooks',
 			'youth-worry'
 		]);
-		const all = await (listsPage.load as Any)(
-			ev({ locals: admin, url: urlOf('/admin/content/social') })
-		);
-		expect(all.lists).toHaveLength(14);
-		const pane = await (listsLayout.load as Any)(
-			ev({ locals: approver, url: urlOf('/admin/content/social/youth-check') })
-		);
-		expect(pane.pane).toHaveLength(3);
 		const youthList = await (listPage.load as Any)(
 			ev({ locals: approver, url: urlOf(), params: { list: 'youth-check' } })
 		);

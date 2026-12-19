@@ -56,7 +56,7 @@ export async function publishedPage(db: D1Database, slug: PageSlug) {
 }
 
 /** An Import copy nobody has worked on that no longer matches today's code default. */
-async function isStale(db: D1Database, d: Doc, slug: PageSlug): Promise<boolean> {
+export async function isStale(db: D1Database, d: Doc, slug: PageSlug): Promise<boolean> {
 	if (d.status === 'archived' || (await personTouched(db, d.id)).working) return false;
 	const today = JSON.stringify(defaultPage(slug));
 	return JSON.stringify(d.meta) !== today || JSON.stringify(d.published?.meta) !== today;

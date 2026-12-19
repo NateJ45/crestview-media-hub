@@ -1,16 +1,12 @@
-// Send history: one row each time the hub sends a counted email (the Friday reminder today;
-// email_sends, counts only, never who).
-import { env } from 'cloudflare:workers';
-import { EMAIL_LABELS } from '#lib/email-templates.js';
-import { listSends } from '#lib/server/email-sends.js';
+// /admin/emails/history is the Send history view of the emails page (`/admin/emails?view=history`,
+// step 11, part 4). Same capability check as before, then a 308 with the query kept. The page had
+// no actions.
+import { redirect } from '@sveltejs/kit';
+import { emailsViewForward } from '#lib/leader-forwards.js';
 import { requireCan } from '#lib/server/guards.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals, url }) => {
+export const load: PageServerLoad = ({ locals, url }) => {
 	requireCan(locals, 'emails.edit', url);
-	const rows = await listSends(env.DB);
-	return {
-		rows: rows.map((r) => ({ ...r, label: EMAIL_LABELS[r.kind] ?? r.kind })),
-		sent: rows.filter((r) => r.purpose === 'send').length
-	};
+	redirect(308, emailsViewForward(url, 'history'));
 };
