@@ -32,7 +32,6 @@ export async function placesHome(db: D1Database, locals: App.Locals, now = new D
 	const work = workLanding(locals.roles).split('?')[0];
 	const shown = rota || locals.rota || '';
 	return {
-		awayHref: '',
 		today,
 		from,
 		hello: helloFor(now),
@@ -46,8 +45,8 @@ export async function placesHome(db: D1Database, locals: App.Locals, now = new D
 		openJobs: [],
 		events: [],
 		coordinators: '',
-		away: [],
-		awayItems: [],
+		away: null,
+		shoots: [],
 		needs,
 		more: [],
 		fresh: WORK[work] ? { href: work, title: WORK[work], meta: 'Your other page' } : null

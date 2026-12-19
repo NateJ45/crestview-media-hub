@@ -1041,8 +1041,8 @@ export async function runCommand(
 		case 'away':
 			if (!can(v.roles, 'team.enter') || !v.rota) return { words: NO_FLOW };
 			return {
-				words: 'Your away dates and the Sundays you would like.',
-				links: [{ label: 'My availability', href: '/my/availability' }]
+				words: 'Press the days you are away on your month.',
+				links: [{ label: 'Days away', href: '/my#away' }]
 			};
 		case 'checklist':
 			if (!can(v.roles, 'checklists.use')) return { words: NO_FLOW };

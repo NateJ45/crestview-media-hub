@@ -3,10 +3,13 @@ import {
 	acceptPlan,
 	answerCards,
 	comingUp,
+	dayPlans,
 	declinePlan,
 	marks,
 	monthGrid,
 	shiftMonth,
+	shootsOn,
+	splitCard,
 	undoPost,
 	type BandSeatWithTime,
 	type HomeIn
@@ -301,6 +304,56 @@ describe('a date that is part yes, part handed back', () => {
 	});
 });
 
+const shoot = { id: 's1', date: '2027-01-12', title: 'Baptism', sub: '2:00 pm, Sanctuary' };
+
+describe('shoots', () => {
+	it('a shoot on its own day is a date of its own, opening the shoot', () => {
+		const [row] = comingUp(base({ shoots: [shoot] }));
+		expect(row).toMatchObject({
+			title: 'Baptism',
+			sub: '2:00 pm, Sanctuary',
+			state: 'shoot',
+			words: 'On',
+			href: '/my/shoots?open=s1'
+		});
+	});
+
+	it('a shoot on a date they are on is a line on that date, not a second row', () => {
+		const rows = comingUp(
+			base({
+				cards: [card({ id: 'a', date: shoot.date, confirmed: true })],
+				shoots: [shoot]
+			})
+		);
+		expect(rows.map((r) => r.title)).toEqual(['Sound']);
+		expect(shootsOn([shoot]).get(shoot.date)).toEqual([shoot]);
+	});
+});
+
+describe('split', () => {
+	it('gives each ask its own answer, and the same posts as answering together', () => {
+		const [c] = answerCards(
+			base({
+				cards: [card({ id: 'w', date: '2026-12-27' })],
+				band: [seat()],
+				requests: [ask()]
+			})
+		);
+		const parts = splitCard(c);
+		expect(parts).toHaveLength(3);
+		expect(parts.flatMap((p) => acceptPlan([p]))).toEqual(acceptPlan([c]));
+		// Only the AV part opens the leaders' form; the rest say no by themselves.
+		expect(parts.map((p) => !!declinePlan(p).sheet)).toEqual([true, false, false]);
+		expect(parts.flatMap((p) => declinePlan(p).posts)).toEqual(declinePlan(c).posts);
+	});
+
+	it('has nothing to split when one answer covers it all', () => {
+		const c = card({ id: 'w', date: '2026-12-27' });
+		c.jobs.push({ ...c.jobs[0], slot: 'camera1' as never, role: 'Camera' });
+		expect(splitCard(answerCards(base({ cards: [c] }))[0])).toHaveLength(1);
+	});
+});
+
 describe('the month', () => {
 	it('marks waiting, on and away, and away wins', () => {
 		const cards = answerCards(base({ cards: [card({ id: 'w', date: '2027-01-03' })] }));
@@ -312,12 +365,37 @@ describe('the month', () => {
 				]
 			})
 		);
-		const m = marks(cards, coming, [
-			{ kind: 'date', from: '2027-01-17', to: '2027-01-17', week: null }
-		]);
+		const m = marks(cards, coming, ['2027-01-17']);
 		expect(m.get('2027-01-03')).toBe('wait');
 		expect(m.get('2027-01-10')).toBe('on');
 		expect(m.get('2027-01-17')).toBe('away');
+	});
+
+	it('keeps the mark of a day with a job inside a stretch away', () => {
+		const coming = comingUp(
+			base({ cards: [card({ id: 'a', date: '2027-01-10', confirmed: true })] })
+		);
+		const m = marks([], coming, ['2027-01-09', '2027-01-10'], new Set(['2027-01-10']));
+		expect(m.get('2027-01-09')).toBe('away');
+		expect(m.get('2027-01-10')).toBe('on');
+	});
+
+	it('says what is on a day, with the row behind a job', () => {
+		const cards = answerCards(base({ requests: [ask()] }));
+		const coming = comingUp(
+			base({ events: [{ id: 'e1', title: 'Concert', date: '2027-01-08', roles: ['Sound'] }] })
+		);
+		const p = dayPlans(
+			[{ date: '2027-01-10', words: 'Sound, Traditional', rowId: 'a' }],
+			cards,
+			coming,
+			[shoot]
+		);
+		expect(p.get('2027-01-10')).toMatchObject({ words: 'Sound, Traditional', rowId: 'a' });
+		expect(p.get('2026-12-27')).toMatchObject({ rowId: null });
+		expect(p.get('2026-12-27')?.words).toContain('Camera');
+		expect(p.get('2027-01-08')?.words).toBe('Concert');
+		expect(p.get(shoot.date)?.words).toBe('Baptism');
 	});
 
 	it('draws Monday first, with blanks before the 1st', () => {

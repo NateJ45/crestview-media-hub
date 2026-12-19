@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { jobName } from '#lib/catalog.js';
 	// My details, two views. Profile: picture, about me and what teammates see, one Save. Availability: away
-	// count (marked on When I can't serve, the one away screen), wishes (how often, which service,
+	// count (pressed on the month on My Schedule), wishes (how often, which service,
 	// who with) and the dates links. A refusal shows what the rota says now.
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import Icon from '#lib/components/Icon.svelte';
@@ -62,7 +62,7 @@
 	});
 
 	let saving = $state(false);
-	// The count only: away days are marked on When I can't serve (flow audit 8, one away screen).
+	// The count only: away days are pressed on the month on My Schedule.
 	const awayCount = $derived(data.away.filter((a) => a.away).length);
 
 	const wishMsg = $derived(form?.form === 'wishes' ? form : null);
@@ -143,11 +143,11 @@
 					<SettingsGroup id="dates" tour="details-dates" title="Dates and calendar">
 						<ul class="ui-list">
 							<ListRow
-								title="When I can't serve"
+								title="Days away"
 								meta={awayCount
-									? `Away ${awayCount} ${awayCount === 1 ? 'Sunday' : 'Sundays'}. Change it here`
-									: "Tap the Sundays you can't do"}
-								href="/my/availability"
+									? `Away ${awayCount} ${awayCount === 1 ? 'Sunday' : 'Sundays'}. Change it on your month`
+									: 'Press the days on your month'}
+								href="/my#away"
 							/>
 							{#if data.formsInApp}
 								<ListRow

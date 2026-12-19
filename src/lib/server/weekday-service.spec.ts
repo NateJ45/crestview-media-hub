@@ -6,7 +6,7 @@ import fixture from '../../../fixtures/snapshot.json';
 import { setCatalog } from '#lib/catalog.js';
 import type { Action, Snapshot } from '#lib/rota-types.js';
 import { isAway } from '#lib/slot-warnings.js';
-import { availabilityTiles } from './availability';
+import { loadAwayMonth } from './away-month';
 import { buildFeed } from './calendar-feed';
 import { loadCatalog } from './catalog';
 import { memoryD1 } from './d1-sqlite.testutil';
@@ -27,6 +27,16 @@ let sam: string;
 const act = (a: Action) => callAction({ DB: db } as never, a);
 const mirror = () => refreshMirror({ DB: db }, { force: true, who: 'test' });
 const rows = () => servicesInRange(db, TODAY, '2027-12-31');
+/** Their own month of days away. */
+const ownMonth = () =>
+	loadAwayMonth(db, {
+		person: sam,
+		onRota: true,
+		band: false,
+		today: TODAY,
+		action: '',
+		now: NOW
+	});
 const midweek = async () => (await rows()).filter((r) => r.note.startsWith('Midweek'));
 
 beforeEach(async () => {
@@ -79,9 +89,8 @@ describe('a service every Wednesday', () => {
 		expect(first.slots.contSound).toBe(sam);
 		expect(second.slots.contSound).toBe('');
 
-		const setup = (await getMeta(db))?.setup ?? null;
-		const tiles = availabilityTiles(await rows(), sam, setup, TODAY, NOW);
-		expect(tiles.find((t) => t.date === FIRST)).toMatchObject({ state: 'on' });
+		const month = await ownMonth();
+		expect(month.busy.find((b) => b.date === FIRST)).toMatchObject({ rowId: first.id });
 
 		const feed = (await buildFeed(db, sam, TODAY, NOW, 'https://hub.example'))!;
 		const event = feed.split('BEGIN:VEVENT').find((e) => e.includes('20270106'));
@@ -98,9 +107,8 @@ describe('a service every Wednesday', () => {
 		const [first, second] = await midweek();
 		expect(isAway(first, sam)).toBe(true);
 		expect(isAway(second, sam)).toBe(false);
-		const setup = (await getMeta(db))?.setup ?? null;
-		const tiles = availabilityTiles(await rows(), sam, setup, TODAY, NOW);
-		expect(tiles.find((t) => t.date === FIRST)).toMatchObject({ state: 'away' });
+		const month = await ownMonth();
+		expect(month.items.map((i) => i.days)).toEqual([[FIRST]]);
 	});
 
 	it('reminds the people on it two days before, once, and nobody else', async () => {

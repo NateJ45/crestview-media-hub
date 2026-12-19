@@ -174,7 +174,7 @@ export const teamWorkspace: readonly NavItem[] = [
 		icon: 'calendar',
 		section: 'schedule',
 		bar: true,
-		also: ['/my/first-sunday', '/my/swap', '/my/availability', '/my/open-jobs'],
+		also: ['/my/first-sunday', '/my/swap', '/my/open-jobs'],
 		teams: ['av', 'creative']
 	},
 	{
