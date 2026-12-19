@@ -14,7 +14,7 @@ import {
 	WHO_HEADER,
 	REFRESH_MAX
 } from './instant';
-import { KEPT_MAX_PAGES, trimKept, type CopyStore, type KeptCopy } from './instant-store';
+import { KEPT_MAX_PAGES, ofBuild, trimKept, type CopyStore, type KeptCopy } from './instant-store';
 
 import { RECORDS_ON_OPEN } from './nav-pending';
 
@@ -640,6 +640,13 @@ describe('copies that survive closing the app (2026-12-11)', () => {
 		expect(drop).toEqual(['old']);
 		const many = Array.from({ length: KEPT_MAX_PAGES + 5 }, (_, i) => copy(`p${i}`, now - i));
 		expect(trimKept(many, now).keep).toHaveLength(KEPT_MAX_PAGES);
+	});
+
+	it('uses only the copies this build wrote, and drops the rest', () => {
+		const c = (key: string, build?: string) => ({ key, owner: 'a', entries: [], build });
+		const { mine, other } = ofBuild([c('now', '2'), c('before', '1'), c('unmarked')], '2');
+		expect(mine.map((m) => m.key)).toEqual(['now']);
+		expect(other).toEqual(['before', 'unmarked']);
 	});
 });
 
