@@ -87,10 +87,12 @@ export async function cantMakeIt(
 	id: string,
 	note: string,
 	today: string,
-	/** Per freed job, a rota name the volunteer says has agreed to cover (already checked). */
+	/** Per freed job, a rota name the volunteer suggested (already checked against the list). */
 	suggested: Partial<Record<SlotKey, string>> = {},
 	/** The leader writing it down for them (recorded-answers.ts): the same effect, said to be theirs. */
-	recordedBy: string | null = null
+	recordedBy: string | null = null,
+	/** The form said the person suggested would be asked (suggested-asks.ts). */
+	told = false
 ): Promise<Outcome> {
 	const s = await getService(d.db, id);
 	if (!s) return { ok: false, message: 'That Sunday is no longer on the rota.' };
@@ -133,7 +135,8 @@ export async function cantMakeIt(
 		jobs.map((j) => j.slot),
 		suggested,
 		undefined,
-		recordedBy
+		recordedBy,
+		told
 	);
 	await sendLeaderAlert(d.db, alert, cantAlert(s.date, jobs), { fetch: d.fetcher });
 	await afterOk(d);

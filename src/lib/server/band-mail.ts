@@ -7,9 +7,11 @@
 // - `band-friday`: Friday from 9, only for a seat in the next seven days the person has not
 //   answered, and one phone notice for it (`band-seat`, For you, words that carry only the place).
 // - `band-alert`: to worship leaders and admins when a band member says "I can't make it", offers
-//   for an open seat, asks for a swap or sends a check-in. First names only, never a reason.
+//   for an open seat, asks for a swap or sends a check-in. First names only. An "I can't" carries the reason and
+//   who they suggested when the form said so: in the body only, never in a subject or a round-up.
 // - `band-cover`: once, to the person someone suggested when they said "I can't make it" (Nathan,
-//   2026-12-19). It asks if they can do it, names nobody, gives no reason and puts nobody on.
+//   2026-12-19). It asks if they can do it and says who suggested them, never why, and puts nobody on
+//   unless they say yes (suggested-asks.ts).
 //
 // Off unless the hub setting `bandRota` is on AND the Worker secret BAND_EMAILS is exactly "on" AND
 // the hub has a mail sender. Called only from the 5-minute pull; never throws. Every email goes
@@ -55,7 +57,6 @@ import {
 } from './member-mail.js';
 import {
 	bandAlertBlocks,
-	bandCoverBlocks,
 	bandFridayBlocks,
 	bandMonthlyBlocks,
 	bandWelcomeBlocks,
@@ -63,6 +64,7 @@ import {
 	type BandSeatMail
 } from './member-blocks.js';
 import { accessByEmail } from './sign-in-access.js';
+import { askSuggestedWorship } from './suggested-asks.js';
 import { memberEmail } from './sunday-mail.js';
 import type { MailDeps } from './mail.js';
 
@@ -113,6 +115,8 @@ interface Alert {
 	subject: string;
 	line: string;
 	path: string;
+	/** For the email's body only: the reason and who they suggested. */
+	rows?: [string, string][];
 	/** An ISO moment when the thing happened, when the source says; else null (judged by ref). */
 	at: string | null;
 }
@@ -131,6 +135,10 @@ async function collectAlerts(
 			subject: `${d.first} can't make ${positionName(d.positionId)} on ${monthDay(d.date)}`,
 			line: `${d.first} can't make ${positionName(d.positionId)} on ${monthDay(d.date)}. A leader decides who fills the seat.`,
 			path: DESK_PATH,
+			rows: [
+				...(d.reason ? ([['Reason', d.reason]] as [string, string][]) : []),
+				...(d.suggested ? ([['They suggested', d.suggested]] as [string, string][]) : [])
+			],
 			at: null
 		})),
 		...inbox.offers.map((o) => ({
@@ -269,7 +277,12 @@ async function runAlerts(
 						preheader: a.line,
 						label: 'Worship band',
 						heading: a.subject,
-						blocks: bandAlertBlocks({ origin: links.origin, line: a.line, path: a.path }),
+						blocks: bandAlertBlocks({
+							origin: links.origin,
+							line: a.line,
+							path: a.path,
+							rows: a.rows
+						}),
 						why: 'You get this as a leader of the worship band.',
 						links
 					})
@@ -283,70 +296,6 @@ async function runAlerts(
 		}
 		// Everyone told (or off): stop looking at it. A held or failed one is tried again next pull.
 		if (all) await claimBand(run.db, 'done', a.ref, '', run.now);
-	}
-	return sent;
-}
-
-// ---------- asking the person someone suggested ----------
-
-/** Long enough for an Undo to take the suggestion back before anyone is asked. */
-const COVER_SETTLE_MINUTES = 5;
-/** Older than this and the moment has gone: never a backlog after the switch was off. */
-const COVER_LOOK_BACK_HOURS = 48;
-
-/** The span of answers whose suggestion may be asked about now. */
-export const coverSpan = (now: Date) => ({
-	today: churchTime(now).day,
-	after: new Date(now.getTime() - COVER_LOOK_BACK_HOURS * 3_600_000).toISOString(),
-	before: new Date(now.getTime() - COVER_SETTLE_MINUTES * 60_000).toISOString()
-});
-
-/**
- * One email to each person suggested for a band seat, once for that seat and service whoever
- * suggested them. Everything is checked again now: they still play it, are not away and are not on
- * that service (`coverPeople`).
- */
-async function runCover(
-	run: Run,
-	positionName: (id: string) => string,
-	left: { n: number }
-): Promise<number> {
-	let sent = 0;
-	for (const w of await coverWishes(run.db, coverSpan(run.now))) {
-		if (left.n <= 0) break;
-		const could = await coverPeople(run.db, w.serviceKey, w.positionId, w.rota);
-		if (!could.some((p) => p.rota === w.suggested && p.level !== 'learning')) continue;
-		const service = (await listBandServices(run.db, w.date, w.date)).find(
-			(s) => s.key === w.serviceKey
-		);
-		if (!service?.needed) continue;
-		const heading = `Can you do ${positionName(w.positionId)} on ${monthDay(w.date)}?`;
-		// Two services can share a date, so the line says which one.
-		const line = `Someone on the band cannot make ${service.name || SERVICE_KIND_LABELS[service.kind]} and thought of you.`;
-		const path = `/my/schedule/${w.date}`;
-		const outcome = await sendToMember(run, {
-			kind: 'band-cover',
-			ref: `${w.serviceKey}|${w.positionId}`,
-			person: w.suggested,
-			setting: 'band',
-			guardian: 'instead',
-			fromName: WORSHIP_FROM_NAME,
-			digest: { title: heading, line, path },
-			build: (links) =>
-				memberEmail({
-					subject: heading,
-					preheader: line,
-					label: 'Worship band',
-					heading,
-					blocks: bandCoverBlocks({ origin: links.origin, line, path }),
-					why: 'You get this because you play this on the worship band.',
-					links
-				})
-		});
-		if (outcome === 'sent') {
-			sent++;
-			left.n--;
-		}
 	}
 	return sent;
 }
@@ -625,7 +574,8 @@ export async function runBandMail(
 
 		total += await runAlerts(run, env, since, positionName, left);
 
-		if (run.controls['band-cover'].enabled) total += await runCover(run, positionName, left);
+		if (run.controls['band-cover'].enabled)
+			total += await askSuggestedWorship(run, env, 'band', left);
 
 		const week = run.controls['band-week'];
 		if (week.enabled && dueNow('band-week', week, t) && t.hour < SEND_TO_HOUR)

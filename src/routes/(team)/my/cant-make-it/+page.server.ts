@@ -1,6 +1,6 @@
 // "I can't make it" for one row (?id=). My Sundays opens the same form as a sheet or dialog;
 // this page is where it posts, and what shows without scripts. Before sending, the form lists
-// who could cover each job; the volunteer may say one of them has already agreed.
+// who could cover each job; an AV pick is asked by the hub (suggested-asks.ts).
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getMeta, getService, listChecklists, todayIso } from '#lib/server/db.js';
@@ -9,6 +9,8 @@ import { cleanSuggestions, coverForPerson } from '#lib/server/requests.js';
 import { finishedToday } from '#lib/service-day.js';
 import { answerer } from '#lib/server/own-place.js';
 import { cantPart, isPartId } from '#lib/server/team-part.js';
+import { saidSo } from '#lib/cant-words.js';
+import { avPickNote, type AskEnv } from '#lib/server/suggested-asks.js';
 import { cantMakeIt } from '#lib/server/team-actions.js';
 import { teamDeps } from '#lib/server/team-env.js';
 import { loadMySundays, toCard } from '#lib/server/team-sundays.js';
@@ -56,9 +58,19 @@ export const actions: Actions = {
 		// Only a name from the cover list is kept; anything else is dropped.
 		const cover = (await coverForPerson(env.DB, locals.rota!, today))[id] ?? {};
 		const suggested = cleanSuggestions(f, cover);
-		const r = await cantMakeIt(teamDeps(), locals.rota!, id, note, today, suggested);
+		const r = await cantMakeIt(
+			teamDeps(),
+			locals.rota!,
+			id,
+			note,
+			today,
+			suggested,
+			null,
+			saidSo(f)
+		);
 		if (r.ok) queuePush(); // the coordinators have cover to find
 		if (!r.ok) return fail(409, { id, note, message: r.message, current: r.current ?? null });
-		return { id, sent: true, suggested: Object.values(suggested).length > 0 };
+		const asked = await avPickNote(env.DB, env as unknown as AskEnv, id, f, suggested);
+		return { id, sent: true, suggested: Object.values(suggested).length > 0, asked };
 	}
 };

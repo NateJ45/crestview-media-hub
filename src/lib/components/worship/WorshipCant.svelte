@@ -8,6 +8,7 @@
 	import ChoiceChip from '#lib/components/ChoiceChip.svelte';
 	import {
 		REASON_MAX,
+		TOLD,
 		askKey,
 		coverUrl,
 		toldWords,
@@ -52,9 +53,10 @@
 		const f = found[askKey(ask)];
 		return f && f !== 'failed' ? f : null;
 	};
+	const band = $derived(items.some((i) => i.ask.kind === 'band'));
 	const told = $derived(
 		toldWords({
-			band: items.some((i) => i.ask.kind === 'band'),
+			band,
 			picked: items.flatMap(({ ask }) => {
 				const p = choices(ask)?.people.find((x) => x.key === given.picks[askKey(ask)]);
 				return p ? [p.label] : [];
@@ -65,6 +67,7 @@
 </script>
 
 <div class="cant" class:block={heading}>
+	<input type="hidden" name="told" value={TOLD} />
 	{#if heading}<h3>{heading}</h3>{/if}
 	{#each items as { ask, what }, i (askKey(ask))}
 		{@const k = askKey(ask)}
@@ -116,7 +119,9 @@
 		label="Reason"
 		optional
 		max={REASON_MAX}
-		hint="Only the worship leaders see this. It is never in an email."
+		hint={band
+			? 'Only the worship leaders see this, in the hub and in their email. Nobody you suggest is told why.'
+			: 'Only the worship leaders see this, in the hub. Nobody you suggest is told why.'}
 		bind:value={given.reason}
 	/>
 	<p class="told" aria-live="polite">{told}</p>

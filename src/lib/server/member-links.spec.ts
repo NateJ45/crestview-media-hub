@@ -63,6 +63,7 @@ const READERS: Record<SampleKind, Reader[]> = {
 	'rota-change': ROTA,
 	'team-place': [ADDED],
 	'cover-ask': ROTA,
+	'av-cover': ROTA,
 	covered: ROTA,
 	swap: ROTA,
 	standby: ROTA,

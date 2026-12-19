@@ -389,7 +389,7 @@ describe('what the seat changes, and what it does not', () => {
 					jobs: r.jobs.map((j) => ({ slot: j.slot, role: j.job, tone: j.tone as never }))
 				}
 			}).body;
-		expect(shown(part!.rota[0])).toContain('Has someone already said yes?');
+		expect(shown(part!.rota[0])).toContain('Who could do it instead?');
 		expect(shown(part!.rota[1])).not.toContain('Nobody else is free');
 		const { you } = await loadPeople(db, me, await day());
 		expect(you).toHaveLength(slotsHeld(row.slots, sam).length + 1);

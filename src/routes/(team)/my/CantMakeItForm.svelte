@@ -36,6 +36,8 @@
 		result?: {
 			sent?: boolean;
 			suggested?: boolean;
+			/** What became of the person picked: asked, or the leaders follow it up. */
+			asked?: string;
 			message?: string;
 			current?: string | null;
 			note?: string;
@@ -50,15 +52,17 @@
 
 	let given = $state<CantState>({ picks: {}, reason: '' });
 	let note = $state('');
-	/** Per job: a name the volunteer says has already agreed, or '' for "not yet". */
+	/** Per job: who they think could cover, or '' for nobody. */
 	let agreed = $state<Record<string, string>>({});
 	let busy = $state(false);
 	let sent = $state(false);
 	let problem = $state('');
 	let current = $state<string | null>(null);
+	let asked = $state('');
 
 	$effect(() => {
 		if (result?.sent) sent = true;
+		if (result?.asked) asked = result.asked;
 		if (result?.message) problem = result.message;
 		if (result?.current) current = result.current;
 		if (result?.note) note = result.note;
@@ -85,11 +89,8 @@
 		{#if !onclose}<h2 class="lead">Thanks for telling us</h2>{/if}
 		<p class="p">
 			{who}
-			{has} it{own
-				? ''
-				: ', with who could cover'}{#if Object.values(agreed).some(Boolean) || result?.suggested}{' '}
-				and who said yes{/if}. Your job that day now shows as needed, and the rota will show who
-			takes it.
+			{has} it{own ? '' : ', with who could cover'}. {asked} Your job that day now shows as needed, and
+			the rota will show who takes it.
 		</p>
 		{#if onclose}
 			<Button variant="secondary" full onclick={onclose}>Back to My Schedule</Button>
@@ -111,6 +112,7 @@
 			after: (r) => {
 				if (r.type === 'success') {
 					sent = true;
+					asked = String(r.data?.asked ?? '');
 					onsent?.(given);
 				} else if (r.type === 'failure') {
 					problem = String(r.data?.message ?? 'Something went wrong. Nothing was changed.');

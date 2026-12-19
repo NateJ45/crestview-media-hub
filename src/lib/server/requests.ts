@@ -17,6 +17,7 @@ import {
 	type Training
 } from '#lib/rota-types.js';
 import { SLOT_INFO, serviceWords } from '#lib/admin-info.js';
+import { TOLD } from '#lib/cant-words.js';
 import { allSlots, isSlotKey, isTeamSeat, slotsHeld } from '#lib/slots.js';
 import { JOBS, longDate, type JobService, type JobTone } from '#lib/team.js';
 import { fillCandidates, type Candidate } from './admin-fill.js';
@@ -35,6 +36,7 @@ import {
 import { toCard } from './team-sundays.js';
 import { progressFor } from './training-paths.js';
 import { recordDeclines } from './declines.js';
+import { avPlace, isServing, servingOver, servingThen } from './serving-then.js';
 import { storeConfirmation } from './confirmations.js';
 import { callAction } from './sheet.js';
 import { sheetByFor } from './sheet-by.js';
@@ -60,6 +62,8 @@ export interface SlotRequest {
 	outcome: string;
 	/** The "Ask in turn" cascade that made this ask (cover-cascade.ts), or null for a plain ask. */
 	cascadeId: string | null;
+	/** Who suggested them on "I can't make it" (suggested-asks.ts); null for a leader's own ask. */
+	suggestedBy: string | null;
 }
 
 export interface Decline {
@@ -68,6 +72,8 @@ export interface Decline {
 	person: string;
 	suggested: string;
 	at: string;
+	/** The form said the person suggested would be asked, so the hub asks them (suggested-asks.ts). */
+	told: boolean;
 }
 
 interface RequestRow {
@@ -82,6 +88,7 @@ interface RequestRow {
 	answered_at: string | null;
 	outcome: string;
 	cascade_id?: string | null;
+	suggested_by?: string | null;
 }
 
 const toRequest = (r: RequestRow): SlotRequest => ({
@@ -95,8 +102,15 @@ const toRequest = (r: RequestRow): SlotRequest => ({
 	status: r.status as RequestStatus,
 	answeredAt: r.answered_at,
 	outcome: r.outcome,
-	cascadeId: r.cascade_id ?? null
+	cascadeId: r.cascade_id ?? null,
+	suggestedBy: r.suggested_by ?? null
 });
+
+/** Why a second ask has to wait. */
+const waitWords = (r: SlotRequest): string =>
+	r.suggestedBy
+		? `The hub has asked ${r.asked}, because ${r.suggestedBy} suggested them. Wait for their answer, or take that ask back first.`
+		: `${r.askedBy} already asked ${r.asked}. Wait for their answer, or take that ask back first.`;
 
 /** "Sound, Traditional" ("Photo, both services"). */
 export function slotWords(slot: SlotKey): string {
@@ -167,13 +181,20 @@ export async function declinesFor(
 	const marks = serviceIds.map(() => '?').join(',');
 	const { results } = await db
 		.prepare(
-			`SELECT service_id, slot, person, suggested, at FROM declines
+			`SELECT service_id, slot, person, suggested, at, told FROM declines
 			 WHERE service_id IN (${marks})
 			   -- One a leader wrote down and took back was never theirs.
 			   AND NOT (recorded_by IS NOT NULL AND returned_at IS NOT NULL) ORDER BY at`
 		)
 		.bind(...serviceIds)
-		.all<{ service_id: string; slot: string; person: string; suggested: string; at: string }>();
+		.all<{
+			service_id: string;
+			slot: string;
+			person: string;
+			suggested: string;
+			at: string;
+			told: number | null;
+		}>();
 	for (const r of results) {
 		if (!isSlotKey(r.slot)) continue;
 		out.set(`${r.service_id}:${r.slot}`, {
@@ -181,7 +202,8 @@ export async function declinesFor(
 			slot: r.slot,
 			person: r.person,
 			suggested: r.suggested,
-			at: r.at
+			at: r.at,
+			told: r.told === TOLD && slotTeam(r.slot) === 'av'
 		});
 	}
 	return out;
@@ -297,7 +319,9 @@ export async function askToCover(
 	input: AskInput,
 	today: string,
 	now = new Date().toISOString(),
-	cascade?: CascadeAsk
+	cascade?: CascadeAsk,
+	/** Set when the ask comes from "I can't make it, but they could" (suggested-asks.ts). */
+	suggestedBy: string | null = null
 ): Promise<AskOutcome> {
 	const { serviceId, slot, asked } = input;
 	if (!isSlotKey(slot)) return { ok: false, message: 'That job is not one the Schedule has.' };
@@ -314,12 +338,7 @@ export async function askToCover(
 		};
 	}
 	const open = await openFor(db, serviceId, slot);
-	if (open) {
-		return {
-			ok: false,
-			message: `${open.askedBy} already asked ${open.asked}. Wait for their answer, or take that ask back first.`
-		};
-	}
+	if (open) return { ok: false, message: waitWords(open) };
 	const request: SlotRequest = {
 		id: crypto.randomUUID(),
 		serviceId,
@@ -331,14 +350,15 @@ export async function askToCover(
 		status: 'open',
 		answeredAt: null,
 		outcome: '',
-		cascadeId: cascade?.cascadeId ?? null
+		cascadeId: cascade?.cascadeId ?? null,
+		suggestedBy
 	};
 	try {
 		await db
 			.prepare(
 				`INSERT INTO slot_requests
-				 (id, service_id, slot, asked, asked_by, asked_at, expires_at, cascade_id, cascade_step)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+				 (id, service_id, slot, asked, asked_by, asked_at, expires_at, cascade_id, cascade_step, suggested_by)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 			)
 			.bind(
 				request.id,
@@ -349,18 +369,14 @@ export async function askToCover(
 				now,
 				request.expiresAt,
 				cascade?.cascadeId ?? null,
-				cascade?.step ?? null
+				cascade?.step ?? null,
+				suggestedBy
 			)
 			.run();
 	} catch (e) {
 		// Two coordinators at once: the unique index lets only the first in.
 		const other = await openFor(db, serviceId, slot);
-		if (other) {
-			return {
-				ok: false,
-				message: `${other.askedBy} already asked ${other.asked}. Wait for their answer, or take that ask back first.`
-			};
-		}
+		if (other) return { ok: false, message: waitWords(other) };
 		throw e;
 	}
 	await audit(db, by, 'askToCover', {
@@ -397,6 +413,28 @@ export async function withdrawRequest(
 	return { ok: true, message: 'Ask taken back. You can ask someone else now.' };
 }
 
+/**
+ * The person who suggested somebody has their place back, so nobody is needed for it. Returns who had
+ * been asked and not answered yet.
+ */
+export async function withdrawSuggested(
+	db: D1Database,
+	by: string,
+	serviceId: string,
+	slots: readonly SlotKey[],
+	now = new Date().toISOString()
+): Promise<string[]> {
+	const { results } = await db
+		.prepare(
+			`UPDATE slot_requests SET status = 'withdrawn', answered_at = ?1, outcome = 'Not needed any more'
+			 WHERE service_id = ?2 AND suggested_by = ?3 AND status = 'open'
+			   AND slot IN (SELECT value FROM json_each(?4)) RETURNING asked`
+		)
+		.bind(now, serviceId, by, JSON.stringify(slots))
+		.all<{ asked: string }>();
+	return (results ?? []).map((r) => r.asked);
+}
+
 export interface MyRequest {
 	id: string;
 	serviceId: string;
@@ -405,6 +443,8 @@ export interface MyRequest {
 	job: string;
 	service: JobService;
 	askedBy: string;
+	/** True when a teammate suggested them, so nobody but the leaders looks for someone else. */
+	suggested?: boolean;
 	expiresAt: string;
 	special: boolean;
 	note: string;
@@ -466,6 +506,7 @@ export async function myRequests(
 			job: SLOT_INFO[r.slot].job,
 			service: SLOT_INFO[r.slot].service,
 			askedBy: r.askedBy,
+			...(r.suggestedBy ? { suggested: true } : {}),
 			expiresAt: r.expiresAt,
 			special: s.special,
 			note: s.note,
@@ -498,7 +539,7 @@ async function close(
 		.run();
 }
 
-const CLOSED_WORDS: Partial<Record<RequestStatus, string>> = {
+export const CLOSED_WORDS: Partial<Record<RequestStatus, string>> = {
 	expired: 'This ask has closed, so the leaders are finding someone else. Thank you anyway.',
 	withdrawn: 'The leaders no longer need you for this one. Thank you anyway.',
 	taken: 'Someone else has already taken this one. Thank you anyway.',
@@ -506,6 +547,8 @@ const CLOSED_WORDS: Partial<Record<RequestStatus, string>> = {
 	no: 'You already answered this one. Thank you.',
 	failed: 'This ask has closed. The leaders will be in touch.'
 };
+/** The place itself has gone, or the person it was for is back. */
+export const GONE_WORDS = 'This one is not needed any more. Thank you anyway.';
 
 /**
  * The asked person's Yes or No. The person is always the signed-in one. A yes writes the
@@ -529,10 +572,12 @@ export async function answerRequest(
 	if (r.status !== 'open') {
 		return { ok: false, message: CLOSED_WORDS[r.status] ?? 'This ask has closed.' };
 	}
+	// A suggestion is not the suggester's to follow up: the leaders do.
+	const next = r.suggestedBy ? 'The leaders' : r.askedBy;
 	if (answer === 'no') {
 		await close(d.db, id, 'no', `${rota} said no`, now);
 		await audit(d.db, rota, 'requestNo', { id });
-		return { ok: true, message: `Thanks. ${r.askedBy} will ask someone else.` };
+		return { ok: true, message: `Thanks. ${next} will ask someone else.` };
 	}
 
 	const s = await getService(d.db, r.serviceId);
@@ -552,6 +597,17 @@ export async function answerRequest(
 		};
 	}
 
+	if (
+		r.suggestedBy &&
+		isServing(await servingThen(d.db, s.date.slice(0, 10), [avPlace(s, r.slot)]), rota)
+	) {
+		await close(d.db, id, 'failed', `${rota} is already serving at that time`, now);
+		return {
+			ok: false,
+			message: 'You are already serving at that time, so the leaders will ask someone else.'
+		};
+	}
+
 	// Claim it, so a double tap or a second tab writes once.
 	const claim = await d.db
 		.prepare(
@@ -565,7 +621,8 @@ export async function answerRequest(
 	// A Photo or Video ask by a Creative lead goes to the Sheet under a Setup C10 name
 	// (sheet-by.ts); the ask keeps who asked. AV asks are the asker's own name, as before.
 	const by =
-		slotTeam(r.slot) === 'creative'
+		// Neither may the volunteer who suggested them: a leader's name carries that one too.
+		slotTeam(r.slot) === 'creative' || r.suggestedBy
 			? ((await sheetByFor(d.db, r.askedBy)) ?? r.askedBy)
 			: r.askedBy;
 	const res = await callAction(d.sheet, {
@@ -609,7 +666,7 @@ export async function answerRequest(
 		);
 		return {
 			ok: false,
-			message: `Thank you. We couldn't put you on the rota from here, so ${r.askedBy} will do it.`
+			message: `Thank you. We couldn't put you on the rota from here, so ${next} will do it.`
 		};
 	}
 	// Busy or unreachable: let them try again.
@@ -747,24 +804,36 @@ export async function coverForPerson(
 	weeks = 8,
 	max = 4
 ): Promise<CoverMap> {
-	const [services, people, training, progress, creativeRoles] = await Promise.all([
-		servicesInRange(db, today, addDays(today, weeks * 7 - 1)),
+	const last = addDays(today, weeks * 7 - 1);
+	const [services, people, training, progress, creativeRoles, then] = await Promise.all([
+		servicesInRange(db, today, last),
 		listPeople(db),
 		listTraining(db),
 		progressFor(db),
-		creativeRoleRows(db)
+		creativeRoleRows(db),
+		servingOver(db, today, last)
 	]);
 	const steps = sundayStepCounts(progress);
 	const pool = new Set(creativeTeam(people, training, creativeRoles, today).rota);
 	const out: CoverMap = {};
 	for (const s of services) {
 		if (!slotsHeld(s.slots, rota).length) continue;
-		const cover = coverFor(services, people, training, s.id, rota, steps, max, pool);
+		const cover = coverFor(services, people, training, s.id, rota, steps, 99, pool);
 		out[s.id] = Object.fromEntries(
-			Object.entries(cover).map(([k, cs]) => [
-				k,
-				cs!.map((c) => ({ name: c.name, beside: c.beside }))
-			])
+			Object.entries(cover).map(([k, cs]) => {
+				// An AV pick is asked by the hub, so nobody who is serving then on another team.
+				const busy =
+					slotTeam(k as SlotKey) === 'av'
+						? then(s.date.slice(0, 10), [avPlace(s, k as SlotKey)])
+						: new Set<string>();
+				return [
+					k,
+					cs!
+						.filter((c) => !isServing(busy, c.name))
+						.slice(0, max)
+						.map((c) => ({ name: c.name, beside: c.beside }))
+				];
+			})
 		);
 	}
 	return out;

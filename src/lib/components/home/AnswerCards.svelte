@@ -9,11 +9,11 @@
 	// leaders' form (so they hear and find cover), and the other teams' declines go out once it is sent.
 	// For a band seat or the choir it opens the worship leaders' own form (`WorshipCant`): who could do
 	// it instead, a reason, and who will be told. On a card with both, that part sits in the one form.
-	import { postAction } from '#lib/forms/enhance.js';
+	import { postSaid } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { Button, Sheet } from '#lib/components/ui/index.js';
 	import WorshipCant from '#lib/components/worship/WorshipCant.svelte';
-	import type { CantState, WorshipAsk } from '#lib/cant-words.js';
+	import { sayAll, type CantState, type WorshipAsk } from '#lib/cant-words.js';
 	import { expand } from '#lib/motion.js';
 	import { dayDate, longDate } from '#lib/team.js';
 	import {
@@ -64,15 +64,20 @@
 	/** Dates whose asks are being answered one by one. */
 	const split = new SvelteSet<string>();
 
+	/** What the last posts said became of the people suggested. */
+	let picks = '';
 	/** Send posts one after another; returns the words of the first refusal, or ''. */
 	async function send(posts: Post[]): Promise<string> {
+		const notes: string[] = [];
 		for (const p of posts) {
 			try {
-				await postAction(p.url, p.fields);
+				const r = await postSaid(p.url, p.fields);
+				if (r.picks) notes.push(r.picks);
 			} catch (e) {
 				return (e as Error).message;
 			}
 		}
+		picks = sayAll(...new Set(notes));
 		return '';
 	}
 
@@ -81,6 +86,8 @@
 		if (undo.some((u) => !u)) return;
 		const problem = await send(undo as Post[]);
 		if (problem) toast.show({ message: problem, tone: 'error' });
+		// Somebody had already been asked: the hub says so.
+		else if (picks) toast.show({ message: picks, tone: 'ok' });
 	}
 
 	async function accept(list: AnswerCard[], id: string) {
@@ -112,6 +119,7 @@
 				async (given) => {
 					const problem = await send(declineWith(plan.posts, given));
 					if (problem) toast.show({ message: problem, tone: 'error' });
+					else if (picks) toast.show({ message: picks, tone: 'ok' });
 				},
 				worshipAsks(c)
 			);
@@ -146,7 +154,7 @@
 			return false;
 		}
 		toast.show({
-			message: `Noted for ${dayDate(c.date)}. The leaders will find someone.`,
+			message: sayAll(`Noted for ${dayDate(c.date)}. The leaders will find someone.`, picks),
 			tone: 'ok',
 			...(posts.every((p) => undoPost(p)) ? { undo: () => takeBack(posts) } : {})
 		});

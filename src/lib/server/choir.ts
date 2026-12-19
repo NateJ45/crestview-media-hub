@@ -7,12 +7,13 @@
 // admin) and writes one audit row that carries only the opaque person key.
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { isGuestKey } from '#lib/worship-access.js';
-import { cleanReason } from '#lib/cant-words.js';
+import { TOLD, cleanReason } from '#lib/cant-words.js';
 import { liveAway } from './away-store.js';
 import { covers } from '#lib/away-dates.js';
 import { audit, listPeople } from './db.js';
 import { guestFirst, worshipGuests } from './event-guests.js';
 import { personKeyOf, shortLabel } from './teams-screen.js';
+import { withdrawWorshipAsks, worshipAskWords } from './worship-asks.js';
 
 const norm = (s: string) => s.trim().toLowerCase();
 
@@ -270,6 +271,8 @@ export async function setChoirSunday(
 		now?: Date;
 		reason?: string;
 		suggested?: string;
+		/** The form said the person suggested would be asked, and who by (suggested-asks.ts). */
+		told?: boolean;
 		recordedBy?: string;
 	}
 ): Promise<boolean> {
@@ -279,17 +282,19 @@ export async function setChoirSunday(
 		.prepare(
 			// The same "no" sent twice keeps what came with the first.
 			`INSERT INTO choir_sundays
-			   (date, person, answer, updated_at, archived_at, reason, suggested, recorded_by)
-			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+			   (date, person, answer, updated_at, archived_at, reason, suggested, recorded_by, told)
+			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
 			 ON CONFLICT (date, person) DO UPDATE SET
 			   reason = CASE WHEN ?3 = 'no' AND ?5 IS NULL
 			     THEN COALESCE(?6, CASE WHEN answer = 'no' AND archived_at IS NULL THEN reason END) END,
 			   suggested = CASE WHEN ?3 = 'no' AND ?5 IS NULL
 			     THEN COALESCE(?7, CASE WHEN answer = 'no' AND archived_at IS NULL THEN suggested END) END,
+			   told = CASE WHEN ?3 = 'no' AND ?5 IS NULL
+			     THEN COALESCE(?9, CASE WHEN answer = 'no' AND archived_at IS NULL THEN told END) END,
 			   replaced = CASE WHEN ?8 IS NULL OR archived_at IS NOT NULL THEN NULL
 			     WHEN recorded_by IS NOT NULL THEN replaced
 			     ELSE json_object('answer', answer, 'at', updated_at, 'reason', reason,
-			       'suggested', suggested) END,
+			       'suggested', suggested, 'told', told) END,
 			   recorded_by = ?8, answer = ?3, updated_at = ?4, archived_at = ?5`
 		)
 		.bind(
@@ -300,9 +305,12 @@ export async function setChoirSunday(
 			i.answer ? null : at,
 			(i.answer === 'no' && cleanReason(i.reason)) || null,
 			(i.answer === 'no' && i.suggested) || null,
-			(i.answer && i.recordedBy) || null
+			(i.answer && i.recordedBy) || null,
+			i.answer === 'no' && i.told ? TOLD : null
 		)
 		.run();
+	// They can sing after all: nobody else is needed in their place.
+	if (i.answer !== 'no') await withdrawWorshipAsks(db, 'choir', i.date, i.person, i.now);
 	await audit(db, i.recordedBy ?? i.person, 'choir-sunday', {
 		date: i.date,
 		...(i.recordedBy ? { recorded: true } : {})
@@ -346,6 +354,7 @@ export async function unrecordChoir(
 			   updated_at = COALESCE(json_extract(replaced, '$.at'), ?3),
 			   reason = json_extract(replaced, '$.reason'),
 			   suggested = json_extract(replaced, '$.suggested'),
+			   told = json_extract(replaced, '$.told'),
 			   recorded_by = NULL, replaced = NULL
 			 WHERE date = ?1 AND person = ?2 AND archived_at IS NULL AND recorded_by IS NOT NULL`
 		)
@@ -354,6 +363,22 @@ export async function unrecordChoir(
 	if (!r.meta.changes) return false;
 	await audit(db, i.by, 'choir-sunday', { date: i.date, recorded: true, undone: true });
 	return true;
+}
+
+/** Who said they will sing on each of these dates (serving-then.ts). */
+export async function choirYes(
+	db: D1Database,
+	from: string,
+	to: string
+): Promise<{ date: string; person: string }[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT date, person FROM choir_sundays
+			 WHERE answer = 'yes' AND archived_at IS NULL AND date >= ? AND date <= ?`
+		)
+		.bind(from, to)
+		.all<{ date: string; person: string }>();
+	return results ?? [];
 }
 
 /** Who on the list could sing that Sunday instead: not away, and with no answer of their own yet. */
@@ -392,7 +417,7 @@ export async function choirWishes(
 	const { results } = await db
 		.prepare(
 			`SELECT date, person, suggested FROM choir_sundays
-			 WHERE suggested IS NOT NULL AND answer = 'no' AND archived_at IS NULL
+			 WHERE suggested IS NOT NULL AND told = ${TOLD} AND answer = 'no' AND archived_at IS NULL
 			   AND date >= ?1 AND updated_at >= ?2 AND updated_at <= ?3 ORDER BY date, person`
 		)
 		.bind(i.today, i.after, i.before)
@@ -409,9 +434,10 @@ export async function choirSundays(
 	viewer = ''
 ): Promise<ChoirSundayView[]> {
 	if (!dates.length) return [];
-	const [members, all, answers] = await Promise.all([
+	const [members, all, asked, answers] = await Promise.all([
 		listChoir(db),
 		known(db),
+		worshipAskWords(db, 'choir', dates),
 		db
 			.prepare(
 				`SELECT date, person, answer, reason, suggested, recorded_by AS by
@@ -453,7 +479,9 @@ export async function choirSundays(
 					own: norm(m.person) === norm(viewer),
 					...(a?.by ? { recordedBy: label(a.by).split(/\s+/)[0] } : {}),
 					...(a?.reason ? { reason: a.reason } : {}),
-					...(a?.suggested ? { suggested: label(a.suggested) } : {})
+					...(a?.suggested
+						? { suggested: `${label(a.suggested)} (${asked(date, '', a.suggested)})` }
+						: {})
 				};
 			})
 			.sort((a, b) => a.label.localeCompare(b.label));

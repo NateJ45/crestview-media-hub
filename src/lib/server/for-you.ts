@@ -385,7 +385,7 @@ const asksForMe: ForYouSource = {
 	async load(db, v) {
 		const { results } = await db
 			.prepare(
-				`SELECT id, service_id, slot, asked_by, asked_at, expires_at FROM slot_requests
+				`SELECT id, service_id, slot, asked_by, asked_at, expires_at, suggested_by FROM slot_requests
 				 WHERE asked = ? AND status = 'open' AND expires_at > ?`
 			)
 			.bind(v.rota, v.now)
@@ -396,6 +396,7 @@ const asksForMe: ForYouSource = {
 				asked_by: string;
 				asked_at: string;
 				expires_at: string;
+				suggested_by: string | null;
 			}>();
 		const out: Draft[] = [];
 		for (const r of results) {
@@ -407,7 +408,9 @@ const asksForMe: ForYouSource = {
 				key: `ask:${r.id}`,
 				at: r.asked_at,
 				title: `Can you cover ${jobWords(r.slot)} on ${day(r.service_id)}?`,
-				detail: `${r.asked_by} asked you.`,
+				// Their one message is the email: in the bell, but never a second one on the phone.
+				detail: r.suggested_by ? `${r.suggested_by} suggested you.` : `${r.asked_by} asked you.`,
+				...(r.suggested_by ? { priority: 'heads' as const } : {}),
 				team: noticeTeam([r.slot]),
 				href: '/my',
 				action: { type: 'cover', requestId: r.id },
@@ -480,7 +483,7 @@ const askClosed: ForYouSource = {
 	async load(db, v) {
 		const { results } = await db
 			.prepare(
-				`SELECT id, service_id, slot, asked_by, asked_at, answered_at, expires_at, status
+				`SELECT id, service_id, slot, asked_by, asked_at, answered_at, expires_at, status, suggested_by
 				 FROM slot_requests
 				 WHERE asked = ? AND status IN ('taken', 'expired', 'withdrawn') AND asked_at > ?
 				   AND substr(service_id, 1, 10) >= ?
@@ -496,6 +499,7 @@ const askClosed: ForYouSource = {
 				answered_at: string | null;
 				expires_at: string;
 				status: string;
+				suggested_by: string | null;
 			}>();
 		const rows = results.filter((r) => isSlotKey(r.slot));
 		const services = new Map(
@@ -516,7 +520,9 @@ const askClosed: ForYouSource = {
 				kind: 'ask-closed',
 				key: `ask-closed:${r.id}`,
 				at: closed,
-				title: `${possessive(r.asked_by)} ask was covered another way`,
+				title: r.suggested_by
+					? 'The job you were asked about is covered'
+					: `${possessive(r.asked_by)} ask was covered another way`,
 				detail: `${jobWords(slot)} on ${day(r.service_id)} is sorted. Nothing for you to do.`,
 				href: '/my',
 				when: day(r.service_id)
@@ -1241,7 +1247,7 @@ const openAsks: ForYouSource = {
 	async load(db, v) {
 		const { results } = await db
 			.prepare(
-				`SELECT id, service_id, slot, asked, asked_by, asked_at FROM slot_requests
+				`SELECT id, service_id, slot, asked, asked_by, asked_at, suggested_by FROM slot_requests
 				 WHERE status = 'open' AND expires_at > ? AND service_id >= ? ORDER BY asked_at DESC LIMIT 30`
 			)
 			.bind(v.now, v.today)
@@ -1252,6 +1258,7 @@ const openAsks: ForYouSource = {
 				asked: string;
 				asked_by: string;
 				asked_at: string;
+				suggested_by: string | null;
 			}>();
 		return results
 			.filter((r) => isSlotKey(r.slot))
@@ -1260,7 +1267,7 @@ const openAsks: ForYouSource = {
 				key: `open-ask:${r.id}`,
 				at: r.asked_at,
 				title: `${r.asked} has not answered yet`,
-				detail: `${jobWords(r.slot as SlotKey)}, ${day(r.service_id)}. Asked by ${r.asked_by}.`,
+				detail: `${jobWords(r.slot as SlotKey)}, ${day(r.service_id)}. ${r.suggested_by ? 'Suggested' : 'Asked'} by ${r.asked_by}.`,
 				href: '/admin#queue'
 			}));
 	}

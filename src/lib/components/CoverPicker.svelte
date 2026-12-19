@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { jobName } from '#lib/catalog.js';
-	// "Has someone already said yes?" (who could cover): for each job someone can't make, the people free and trained that day,
-	// as chips (fields suggest_<slot>; the server keeps a
-	// name only if it is on this list). Used by the "can't make it" form on My Sundays and by
-	// the one-tap email link page, so both show the same list.
+	// Who could cover: for each job someone can't make, the people free and trained that day, as chips
+	// (fields suggest_<slot>; the server keeps a name only if it is on this list). An AV pick is
+	// asked by the hub, once (suggested-asks.ts), and the words above the send button say so; a
+	// Creative pick is somebody who already said yes, told to the leaders only. Used by every "I can't
+	// make it" form, so all show the same list.
 	import { Badge } from '#lib/components/ui/index.js';
+	import { TOLD, askWords } from '#lib/cant-words.js';
 	import { slotTeam } from '#lib/slots.js';
 	import { isDesk } from '#lib/team-pick.js';
 	import type { SlotKey } from '#lib/rota-types.js';
@@ -24,19 +26,26 @@
 		id: string;
 		jobs: Job[];
 		cover?: Partial<Record<SlotKey, CoverName[]>>;
-		/** Per job: the name the volunteer says has already agreed, or '' for "no one yet". */
+		/** Per job: the name picked, or '' for nobody. */
 		agreed?: Record<string, string>;
 	} = $props();
 
 	// Cover is only looked up for AV and Creative, so nothing is said about another team's place.
 	const jobs = $derived(all.filter((j) => isDesk(slotTeam(j.slot))));
 	const coverJobs = $derived(jobs.filter((j) => (cover[j.slot] ?? []).length > 0));
+	const isAv = (j: Job) => slotTeam(j.slot) === 'av';
+	const picked = $derived([
+		...new Set(coverJobs.filter((j) => isAv(j) && agreed[j.slot]).map((j) => agreed[j.slot]))
+	]);
 	const noCover = $derived(jobs.filter((j) => !(cover[j.slot] ?? []).length));
 </script>
 
 {#if jobs.length}
 	<section class="cover" aria-labelledby="cover-h-{id}">
-		<h3 class="cover-h" id="cover-h-{id}">Has someone already said yes?</h3>
+		<input type="hidden" name="told" value={TOLD} />
+		<h3 class="cover-h" id="cover-h-{id}">
+			{jobs.some(isAv) ? 'Who could do it instead?' : 'Has someone already said yes?'}
+		</h3>
 		{#each coverJobs as j (j.slot)}
 			{@const names = cover[j.slot] ?? []}
 			<fieldset class="pick">
@@ -45,7 +54,9 @@
 					Who could cover {jobName(j.role)}
 				</legend>
 				<p class="hint-p">
-					These people are free that day. You don't have to ask anyone: the leaders will.
+					These people are free that day. You don't have to {isAv(j)
+						? 'pick anyone'
+						: 'ask anyone'}: the leaders will{isAv(j) ? ' find someone' : ''}.
 				</p>
 				<!-- Two columns of equal tiles. "No one yet" takes the whole first row when the names
 				     come to an even number, so the grid never ends on a lone tile. -->
@@ -56,8 +67,8 @@
 							type="radio"
 							name="suggest_{j.slot}"
 							value=""
-							label="No one yet"
-							hint="The leaders will ask"
+							label={isAv(j) ? 'No one in mind' : 'No one yet'}
+							hint={isAv(j) ? 'The leaders will find someone' : 'The leaders will ask'}
 							checked={!agreed[j.slot]}
 							onchange={() => (agreed[j.slot] = '')}
 						/>
@@ -69,7 +80,7 @@
 								type="radio"
 								name="suggest_{j.slot}"
 								value={c.name}
-								label="{c.name} said yes"
+								label={isAv(j) ? c.name : `${c.name} said yes`}
 								hint={c.beside ? 'Still learning: with someone beside' : 'Trained for this job'}
 								checked={agreed[j.slot] === c.name}
 								onchange={() => (agreed[j.slot] = c.name)}
@@ -85,6 +96,9 @@
 				Nobody else is free and trained for {jobName(j.role)} that day. The leaders will find someone.
 			</p>
 		{/each}
+		<p class="hint-p" aria-live="polite">
+			{#if picked.length}The leaders are told. {askWords(picked)}{/if}
+		</p>
 	</section>
 {/if}
 
