@@ -28,6 +28,14 @@ import { applyMusicAction, type MusicActionKind } from './service-page/music-act
 import { applyOrderAction } from './service-page/order-actions';
 import type { SendEnv } from './service-page/order-send-actions';
 
+// The adapter's `cloudflare:workers` takes its env from this global once, when it first loads, so it
+// is set before any import runs: something imported above may load it.
+const platformEnv = vi.hoisted(() => {
+	const env: Record<string, unknown> = {};
+	Object.assign(globalThis, { __sveltekit_cloudflare_platform: { env } });
+	return env;
+});
+
 const SUNDAY = '2026-12-06';
 const TODAY = '2026-12-01';
 const NOW = new Date('2026-12-01T15:00:00Z');
@@ -316,8 +324,6 @@ describe('switched on', () => {
 });
 
 describe('the file routes', () => {
-	const env: Record<string, unknown> = {};
-	Object.assign(globalThis, { __sveltekit_cloudflare_platform: { env } });
 	const locals = (roles: AnyRole[], rota = 'Sam') => ({
 		user: { id: 'u1', name: rota, email: 'nobody@example.org' },
 		role: roles[0] ?? null,
@@ -346,7 +352,7 @@ describe('the file routes', () => {
 			} as never)
 		);
 	};
-	beforeEach(() => Object.assign(env, { DB: db, MEDIA: store.bucket }));
+	beforeEach(() => Object.assign(platformEnv, { DB: db, MEDIA: store.bucket }));
 
 	it('sends a signed-out person to sign in, and tells one with no reason only that nothing is here', async () => {
 		const out = await open({ user: null, role: null, roles: [], rota: null, actor: null });
