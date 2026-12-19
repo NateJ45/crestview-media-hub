@@ -142,22 +142,27 @@
 			<fieldset disabled={!pco.on}>
 				<legend>Which plans are which service</legend>
 				<div class="row">
-					<Field
-						id="pco-trad"
-						label={serviceName('Traditional')}
-						type="select"
-						name="traditional"
-						bind:value={traditional}
-						{options}
-					/>
-					<Field
-						id="pco-cont"
-						label={serviceName('Contemporary')}
-						type="select"
-						name="contemporary"
-						bind:value={contemporary}
-						{options}
-					/>
+					{#each inTimeOrder(['Traditional', 'Contemporary'] as const) as s (s)}
+						{#if s === 'Contemporary'}
+							<Field
+								id="pco-cont"
+								label={serviceName(s)}
+								type="select"
+								name="contemporary"
+								bind:value={contemporary}
+								{options}
+							/>
+						{:else}
+							<Field
+								id="pco-trad"
+								label={serviceName(s)}
+								type="select"
+								name="traditional"
+								bind:value={traditional}
+								{options}
+							/>
+						{/if}
+					{/each}
 					<Button type="submit" size="sm" variant="secondary">Save</Button>
 				</div>
 			</fieldset>

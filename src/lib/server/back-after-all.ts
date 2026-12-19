@@ -12,7 +12,7 @@
 import { jobName } from '#lib/catalog.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
 import { JOBS, dayDate, jobWords, longDate } from '#lib/team.js';
-import { isSlotKey } from '#lib/slots.js';
+import { bySlotOn, isSlotKey } from '#lib/slots.js';
 import { storeConfirmation, heldSlots } from './confirmations.js';
 import { audit, getMeta, getService, listPeople } from './db.js';
 import { coordinatorNames } from './newcomer.js';
@@ -133,7 +133,7 @@ export async function backAfterAll(
 	} catch (e) {
 		console.error('refresh after back-after-all failed', e);
 	}
-	const jobs = jobWords(filled.map((k) => JOBS[k]));
+	const jobs = jobWords(filled.toSorted(bySlotOn(s.date)).map((k) => JOBS[k]));
 	return {
 		ok: true,
 		message: `You're back on ${jobs} on ${longDate(s.date)}. The leaders can see it in the hub. Nobody is emailed.`
