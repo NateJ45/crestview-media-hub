@@ -421,7 +421,7 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'directory',
-		version: 3,
+		version: 4,
 		kind: 'page',
 		name: 'People',
 		cap: 'team.directory',
@@ -429,8 +429,8 @@ export const teamTours: Tour[] = [
 		steps: [
 			{
 				target: 'directory-filters',
-				title: 'Filter by team or job',
-				body: 'See who is on which team, and who does what.',
+				title: 'Pick a team',
+				body: 'See who leads it, its jobs and who is on it.',
 				place: 'bottom'
 			},
 			{

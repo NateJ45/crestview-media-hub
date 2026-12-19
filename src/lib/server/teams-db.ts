@@ -24,13 +24,14 @@ interface Raw {
 	sort: number;
 	listed: number;
 	retired_at: string | null;
+	each_service: number;
 }
 
 /** Every team row, in order. Throws if the table cannot be read; `loadTeamNames` is the safe one. */
 export async function readTeams(db: D1Database): Promise<TeamRow[]> {
 	const { results } = await db
 		.prepare(
-			`SELECT key, name, workspace_name, line, tone, icon, sort, listed, retired_at
+			`SELECT key, name, workspace_name, line, tone, icon, sort, listed, retired_at, each_service
 			 FROM teams ORDER BY sort, key`
 		)
 		.all<Raw>();
@@ -43,7 +44,8 @@ export async function readTeams(db: D1Database): Promise<TeamRow[]> {
 		icon: r.icon,
 		sort: r.sort,
 		listed: r.listed === 1,
-		retiredAt: r.retired_at
+		retiredAt: r.retired_at,
+		eachService: r.each_service === 1
 	}));
 }
 
@@ -56,7 +58,8 @@ export async function loadTeamNames(db: D1Database | undefined): Promise<TeamNam
 				key: t.key,
 				name: t.name,
 				workspaceName: t.workspaceName,
-				retired: t.retiredAt !== null
+				retired: t.retiredAt !== null,
+				eachService: t.eachService
 			}));
 	} catch (e) {
 		console.error('[teams] read failed', (e as Error).message);

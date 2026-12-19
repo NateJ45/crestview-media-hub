@@ -163,7 +163,10 @@ async function putEach(d: EditDeps | null, by: string, list: readonly PutOn[]) {
 const putSaid = (team: CardTeam, done: PutOn[], problem: string) =>
 	done.length
 		? {
-				message: [putOnWords(done.length) + '.', problem].filter(Boolean).join(' '),
+				// One person at two services is one person.
+				message: [putOnWords(new Set(done.map((p) => p.person)).size) + '.', problem]
+					.filter(Boolean)
+					.join(' '),
 				suggested: { team, done }
 			}
 		: fail(409, { message: problem || STALE });

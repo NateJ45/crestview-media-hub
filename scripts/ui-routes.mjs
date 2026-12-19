@@ -26,6 +26,7 @@ export const SIGNED_IN_ROUTES = {
 		'/my/settings',
 		'/my/tools',
 		'/my/team/people',
+		'/my/team/people?team=creative',
 		'/my/gear',
 		'/my/schedule/2027-01-03',
 		'/my/schedule',

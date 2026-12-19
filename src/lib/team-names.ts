@@ -2,7 +2,7 @@
 // Pure, no imports, so any module that holds a table of team words can listen without pulling in
 // anything else. Each such table keeps its own code default and registers with `onTeamNames`: a
 // row that is missing, blank or for a team the code does not know leaves the default untouched.
-// Names only: nothing here decides who may do what.
+// Words, and how a team fills its places: nothing here decides who may do what.
 
 /** The words one `teams` row carries that the screens read. */
 export interface TeamNameRow {
@@ -13,6 +13,8 @@ export interface TeamNameRow {
 	workspaceName: string;
 	/** Retired: gone from pickers, still on past rows (slice 7). Absent = not retired. */
 	retired?: boolean;
+	/** "Different people at each service" (migration 0251). Absent = the team's code default. */
+	eachService?: boolean;
 }
 
 let current: readonly TeamNameRow[] = [];

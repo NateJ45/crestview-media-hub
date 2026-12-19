@@ -294,7 +294,7 @@
 {/snippet}
 {#snippet pickBody()}
 	{#if pickSeats.length}
-		<PickPeople seats={pickSeats} {path} ondone={done} />
+		<PickPeople seats={pickSeats} all={lead?.seats} {path} ondone={done} />
 	{:else}
 		{@render waiting()}
 	{/if}
