@@ -24,6 +24,7 @@ import { hasAvSide } from './people.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 import { orderEditor, targetsOf, type OrderTarget } from './order-editor.js';
 import { env } from 'cloudflare:workers';
+import { lateChanges } from '../order-alerts.js';
 import { orderMailState, type OrderMailEnv } from '../order-mail.js';
 
 /** The mail secrets, or none where the platform is not there (a spec, a prerender). */
@@ -246,14 +247,20 @@ export async function orderPart(
 	const detail = can(roles, 'band.read');
 	const booth = boothReads(viewer);
 	const manage = can(roles, 'worship.manage') && !viewer.acting;
-	const [setlists, views, editor] = await Promise.all([
+	const [setlists, views, editor, late] = await Promise.all([
 		setlistsFor(db, viewer, day.date, detail),
 		dayOrders(db, viewer, day),
 		// The editor for `worship.manage` (slice 8); null for everyone else, so nobody else gets a
 		// working copy in their data.
 		manage
 			? orderMailState(db, mailEnv()).then((mail) => orderEditor(db, viewer, day, mail))
-			: Promise.resolve(null)
+			: Promise.resolve(null),
+		lateChanges(
+			db,
+			day.date,
+			{ person: viewer.person, acting: viewer.acting, leads: manage },
+			day.today
+		).catch(() => ({}))
 	]);
 	const songs = setlists.length > 0 && (detail || !booth);
 	return {
@@ -262,6 +269,7 @@ export async function orderPart(
 		songs,
 		setlists: songs ? setlists : [],
 		editor,
+		late,
 		history: manage
 	};
 }

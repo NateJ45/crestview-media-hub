@@ -7,6 +7,7 @@ import type { ServiceName } from '#lib/team.js';
 import { addedJobTeams } from '#lib/team-reach.js';
 import type { YourPart } from './your-part.js';
 import type { OrderView } from './order-rows.js';
+import type { LateChange } from './order-late.js';
 import type { LeadPart } from '#lib/service-lead.js';
 
 import type { FilesPart } from './service-files.js';
@@ -220,6 +221,8 @@ export interface OrderPart {
 	setlists: OrderSetlist[];
 	/** The order editor (slice 8): `worship.manage`, a date still to come; null for everyone else. */
 	editor: OrderEditorData | null;
+	/** Changes made after the late hour, by the view's key (order-alerts.ts). */
+	late: Record<string, LateChange>;
 	/** May read who changed the order and put a version back (`worship.manage`). */
 	history: boolean;
 }

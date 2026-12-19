@@ -143,7 +143,9 @@ export async function handleWorshipInbound(
 				name: a.filename as string,
 				size: Number(a.size) || 1,
 				url: a.download_url as string
-			}));
+			}))
+			// The Word copy reads best, so it comes first: the order is filled from it, not its PDF.
+			.sort((a, b) => Number(/\.docx$/i.test(b.name)) - Number(/\.docx$/i.test(a.name)));
 		if (!ABOUT.test(subject) && !files.some((f) => ABOUT.test(f.name)))
 			return reply({ ok: true, ignored: 'not_worship' });
 

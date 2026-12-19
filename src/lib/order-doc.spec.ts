@@ -56,6 +56,8 @@ describe('checks', () => {
 	it('needs one live item, a known kind and short cues', () => {
 		const all = base().map((i) => ({ ...i, archived: true }));
 		expect(checkOrder('Traditional', all, known()).ok).toBe(false);
+		const none = [{ ...base()[0], length: 'a while' }];
+		expect(checkOrder('Traditional', none, known()).ok).toBe(false);
 		const badKind = checkOrder('Traditional', [{ ...base()[0], kind: 'dance' }], known());
 		expect(badKind.ok).toBe(false);
 		const long = checkOrder('Traditional', [{ ...base()[0], cue_sound: 'x'.repeat(101) }], known());

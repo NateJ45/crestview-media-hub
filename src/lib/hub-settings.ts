@@ -11,6 +11,7 @@ import { liveEmbedUrl as LIVE_EMBED_URL, subsplash } from '#lib/content/hub.js';
 import { TRAINER_CHECKED } from '#lib/trainers.js';
 import { PANEL_IDS, panelCheckedKey, type PanelId } from '#lib/panels/index.js';
 import { CASCADE_HOURS_DEFAULT, isCascadeHours } from '#lib/cover-cascade.js';
+import { isLateHour, LATE_HOUR } from '#lib/order-late.js';
 
 export const SETTINGS_KIND = 'settings';
 export const SETTINGS_SLUG = 'hub';
@@ -103,6 +104,8 @@ export interface HubSettings {
 	voiceMinutesCap: number;
 	/** Hours each person gets to answer in turn (shorter when the Sunday is close). */
 	coverCascadeHours: number;
+	/** The hour the evening before a service after which a change to its order is late (order-late.ts). */
+	orderLateHour: number;
 	/** Subsplash sermons and live times on /watch (subsplash.ts). Also needs the Worker secrets. Off by default. */
 	subsplashFeed: boolean;
 	/** The Creative team's leads, first names (CREATIVE_LEADS_DEFAULT until someone saves). */
@@ -141,6 +144,7 @@ export const HUB_SETTINGS_DEFAULTS: HubSettings = {
 	chatAiPersonLimit: AI_PERSON_DEFAULT,
 	voiceMinutesCap: VOICE_CAP_DEFAULT,
 	coverCascadeHours: CASCADE_HOURS_DEFAULT,
+	orderLateHour: LATE_HOUR.usual,
 	subsplashFeed: false,
 	creativeLeads: CREATIVE_LEADS_DEFAULT,
 	worshipLeads: WORSHIP_LEADS_DEFAULT,
@@ -214,6 +218,7 @@ export function mergeHubSettings(meta: unknown): HubSettings {
 		coverCascadeHours: isCascadeHours(m.coverCascadeHours)
 			? m.coverCascadeHours
 			: CASCADE_HOURS_DEFAULT,
+		orderLateHour: isLateHour(m.orderLateHour) ? m.orderLateHour : LATE_HOUR.usual,
 		subsplashFeed: typeof m.subsplashFeed === 'boolean' ? m.subsplashFeed : false,
 		creativeLeads: goodLeads(m.creativeLeads)
 			? m.creativeLeads.map((n) => n.trim())
@@ -309,6 +314,11 @@ export function validateHubSettings(
 			field: 'coverCascadeHours',
 			message: 'Give a whole number of hours from 1 to 48.'
 		});
+	if (m.orderLateHour !== undefined && !isLateHour(m.orderLateHour))
+		problems.push({
+			field: 'orderLateHour',
+			message: `Give an hour from ${LATE_HOUR.min} to ${LATE_HOUR.max}. 18 is 6pm.`
+		});
 	if (!goodLeads(m.creativeLeads))
 		problems.push({
 			field: 'creativeLeads',
@@ -343,6 +353,7 @@ export function validateHubSettings(
 			chatAiPersonLimit: m.chatAiPersonLimit as number,
 			voiceMinutesCap: m.voiceMinutesCap as number,
 			coverCascadeHours: m.coverCascadeHours as number,
+			orderLateHour: isLateHour(m.orderLateHour) ? m.orderLateHour : LATE_HOUR.usual,
 			subsplashFeed: m.subsplashFeed as boolean,
 			creativeLeads: (m.creativeLeads as string[]).map((n) => n.trim()),
 			worshipLeads: goodLeads(m.worshipLeads)

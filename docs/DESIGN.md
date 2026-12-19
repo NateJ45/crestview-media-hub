@@ -2631,6 +2631,9 @@ One layout for an order of service, for everyone (`service/order/`). It replaced
 - **The ready row** (`ReadyRow`) is always last: a kind menu, one field ("Add an item, like 5:00 Welcome"), Add, and one line of help. A typed code turns into the kind at once; the length shows beside the field. It moves like any row, with "Back to the end" when it has.
 - **History** (`OrderHistory`): a list of changes in the panel, one sentence each, the order as it was behind a fold, and one `secondary` button. The version that is the order now has words in place of the button.
 - **Print** (`OrderPrint`): always black on white, a sheet a service.
+- **Could not be placed** (`WaitingLines`, leaders): the document's own words in a card beside the list from 720px of list width, above it when narrower. Each line has a grip, "Add" and "Leave out": the drag is never the only way.
+- **A newer document** (`NewerDocument`, leaders): a card over the list, one sentence a difference with "Use this" and "Keep ours", and "Use all" and "Keep ours" in its head. It always says the order has not been changed.
+- **Changed late** (`LateNote`): the warning tint with a clock and the words, what changed as a list, and one solid "Seen it" for a person on the service. Leaders see "Seen by 1 of 4" and the names. The lines themselves wear a "Changed late" chip. Never red, and never in the way of the list.
 - Do: say where an order came from in one quiet line. Do not: bring back tiles, a second view of the same order, or a button that only shows on hover.
 
 ## Station tiles (2026-11-29)

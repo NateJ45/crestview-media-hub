@@ -11,11 +11,14 @@
 //
 // Read state: for_you_seen.seen_at is a forward-only cursor ("Mark all read");
 // notification_reads marks single items. Unread = neither.
+import { servicePath } from '#lib/service-page.js';
+import { editorKey } from '#lib/service-order-edit.js';
+import { orderNotices } from './order-alerts.js';
 import { isDesk } from '#lib/team-pick.js';
 import { KIND_TEAM, type NoticeTeam } from '#lib/notices.js';
 import { slotTeam } from '#lib/rota-teams.js';
 import { jobTeam } from '#lib/rota-teams.js';
-import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
+import { ACTING_ROLE, can, type AnyRole, type Capability } from '#lib/capabilities.js';
 import { deliveredFor, givenFor } from './media-requests.js';
 import { askAnswersFor, askWords, openAsksFor } from './shoot-asks.js';
 import { adminQueue, queueInputFrom } from '#lib/admin-queue.js';
@@ -237,6 +240,39 @@ const nudged: ForYouSource = {
 			}
 		}
 		return out;
+	}
+};
+
+/**
+ * The order of a service this person is on changed after it was shown (order-alerts.ts): what
+ * changed, once the changes have settled. A late one asks for "Seen it" and goes once pressed.
+ */
+const orderChanges: ForYouSource = {
+	kind: 'order-change',
+	cap: 'service.read',
+	async load(db, v) {
+		const key = v.key ?? v.rota;
+		return (await orderNotices(db, key, v.today, new Date(v.now))).map((n) => ({
+			kind: 'order-change' as const,
+			key: n.key,
+			at: n.at,
+			title: n.title,
+			detail: n.counts ? `${n.counts[0].toUpperCase()}${n.counts.slice(1)}.` : '',
+			href: `${servicePath(n.date, 'order')}&service=${encodeURIComponent(editorKey(n.serviceId, n.service))}`,
+			phone: `${day(n.date)}: ${n.counts}.`,
+			lines: n.lines,
+			...(n.seenId !== null && !v.roles.includes(ACTING_ROLE)
+				? {
+						priority: 'answer' as const,
+						action: {
+							type: 'order-seen' as const,
+							date: n.date,
+							alertId: n.seenId,
+							change: n.change
+						}
+					}
+				: {})
+		}));
 	}
 };
 
@@ -1612,6 +1648,7 @@ export const FOR_YOU_SOURCES: ForYouSource[] = [
 	asksForMe,
 	confirmNext,
 	nudged,
+	orderChanges,
 	teamPlaces,
 	myOffers,
 	covered,

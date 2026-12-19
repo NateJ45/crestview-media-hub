@@ -83,8 +83,9 @@ export function copyTwin(
 	make: () => string = newOrderItemId
 ): ServiceItem[] {
 	const live = liveItems(other);
+	const { from: _from, ...shared } = item;
 	const copy: ServiceItem = {
-		...item,
+		...shared,
 		id: make(),
 		notes: { ...item.notes },
 		cues: { ...item.cues },

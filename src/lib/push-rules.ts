@@ -64,6 +64,8 @@ export function pushable(item: Pick<NoticeItem, 'kind' | 'priority' | 'unread'>)
 		(item.kind === 'sunday' && item.priority === 'heads') ||
 		// A step of the lead-up to your own shoot (shoot-reminders.ts): a heads-up that may go.
 		(item.kind === 'shoot-reminder' && item.priority === 'heads') ||
+		// The order of a service you are on changed after it was shown (order-alerts.ts).
+		(item.kind === 'order-change' && item.priority === 'heads') ||
 		// A news post a leader sent to the team with the phone tick (news-send.ts).
 		(item.kind === 'news-push' && item.priority === 'heads')
 	);
@@ -169,6 +171,17 @@ function words(item: NoticeItem): PushMessage {
 				action: 'Find cover'
 			};
 		}
+		case 'order-change':
+			// The day and how many of each change: never an item's name, a note or who leads it.
+			return {
+				title:
+					item.priority === 'answer'
+						? 'The order of service changed late'
+						: 'The order of service changed',
+				body: item.phone ?? 'Tap to see what changed.',
+				url: ownPage(item),
+				action: 'See the order'
+			};
 		case 'news-push':
 			// Fixed words and the post's title: the leader wrote that title for the whole team. Never
 			// who sent it or any of the post's words.

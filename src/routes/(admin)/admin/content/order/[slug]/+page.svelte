@@ -110,6 +110,13 @@
 			required: true,
 			options: KINDS.map((k) => ({ value: k.key, label: k.label }))
 		},
+		{
+			key: 'length',
+			label: 'Usual length',
+			type: 'text',
+			max: 8,
+			hint: 'In minutes, like 4 or 4:30. A week planned from a document takes it when the document gives none.'
+		},
 		...data.jobs.map((j): ListField => ({
 			key: cueKey(j),
 			label: JOB_NAMES[j],
@@ -125,7 +132,8 @@
 			id: newOrderItemId(),
 			section: last?.section ?? 'Gathering',
 			title: '',
-			kind: 'talk'
+			kind: 'talk',
+			length: ''
 		};
 		for (const j of data.jobs) row[cueKey(j)] = '';
 		return row;

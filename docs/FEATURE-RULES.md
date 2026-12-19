@@ -240,6 +240,7 @@ point here by name.
 - A volunteer never sees another volunteer's schedule changes, contact details or away dates. This Sunday gives them a count only ("2 away this week"): `loadThisSunday` leaves the names out unless the page passes `awayNames` for a `rota.read` reader. Diff rows (`schedule-notices.ts`) are written only by the pull, never throw, and name only the reader's own jobs.
 - Meetings (`documents` kind `meeting`, `meetings.edit`) and answers stay in D1. "Also email me" is stored and read by nothing: sending anything needs SWITCH.md and Nathan's yes. Emails the script sends do not carry "View in the hub" yet.
 - Jobs passed between two people (2026-12-11): `shoot-ask`, `shoot-ask-news` and `request-given` are hub only (never `push: true`), first names only; a one-tap answer posts to an action that already exists (`/my/shoots?/answerAsk`), and button words come from `yesWords`/`noWords` in `send.ts`.
+- Order changes (2026-12-19): kind `order-change` is made by a leader's Show and pushed with counts only; the rules are "When the order changes" under Service page.
 - Cover, settled (2026-12-03): kinds `covered` and `ask-closed` are in the hub only (never `push: true`, never emailed), name only the reader's own job or ask and never who took it. In the inbox, Undo is offered ONLY for "I'll be there" (`send.ts`): a yes to a cover ask or a swap writes the Sheet and gets none.
 - **Read marks show at once** (2026-12-11): an inbox row opened or marked read loses its New before the hub answers; the bell's and For you's "Mark all read" clear every New (and the bell's count drops its unread heads-ups) at once, and put them back with an error toast on a refusal. Answers that need a reply are untouched by "Mark all read".
 
@@ -636,7 +637,7 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. **Old 
 #### The order's data (slice 7)
 
 - `service_orders` has one writer, `src/lib/server/service-orders.ts`: never `UPDATE` it anywhere else, every write is guarded by `version`, rows are archived never deleted, audit carries ids only. Readers ask only for `shared_items`: a working copy or unshared copy must never reach a reader that is not an editor, and an order a leader has not shared changes nothing for anyone.
-- Precedence is decided in `loadOrder` alone: shared hub order, Planning Center plan, file, usual order. A file that arrives after an order was shared never replaces it and is never merged by itself. The file stays on the page.
+- Precedence is decided in `loadOrder` alone: shared hub order, Planning Center plan, file, usual order. A file that arrives after an order was started never replaces it and is never merged by itself ("The document as the order", below). The file stays on the page.
 - Never lyrics: no field holds a verse, every field is one line with a limit (`service-order.ts`), and a new field needs the same. A song's key follows `band_setlist` while the row is on the setlist; nothing writes the setlist from an order (`saveSetlistRow` stays its only writer).
 - Booth cues in a hub order are cut by `trimView` like the other orders'. Nothing in the data layer sends mail; only the send (slice 9) does.
 
@@ -661,6 +662,26 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. **Old 
 - Read it only with `worship.manage` (a past day too). Putting a version back is a guarded write like any other, only on a day still to come, is itself the next line, and changes the leaders' copy alone: the team sees it when a leader shows it.
 - What changed is worked out in words by `changesBetween` (`src/lib/order-history.ts`), never stored, and never names a cue. The audit row carries ids only.
 - The order only, so far. People and times have no history here yet.
+
+#### The document as the order (2026-12-19)
+
+- `src/lib/server/order-fill.ts` is the only place a document becomes an order, and the only writer of `service_order_docs`. It runs last in the import (and after a move), never throws, and never stops a file being kept.
+- It fills only a service nobody has started, on a day still to come, never one that was put away ("Start again" is a leader's choice). The order it makes is a leaders' draft: nobody else sees it and nobody is told.
+- **A newer document never changes an order.** It offers its differences (`docChanges`), one press each or all; "Keep ours" turns one down for that document only. Never merge by itself, and never offer a difference the leaders made, only one the document made since the order last took from it.
+- The document gives the items and the words. The usual order for that service gives only headings and lengths the document leaves out (`usualItemFor`). Never an item the document does not have.
+- A line that could not be placed is listed beside the order for leaders, in the document's own words, until it is added or left out. Never drop one quietly and never guess its place.
+- Two special services on one day: the hub does not guess which one a file is for, and fills neither.
+- An order that existed before this was built is settled by the migration: files that came before are never offered or used by themselves.
+- Tests build placeholder documents only: `order-fill.spec.ts`, `order-from-doc.spec.ts`.
+
+#### When the order changes (2026-12-19)
+
+- `src/lib/server/order-alerts.ts` is the one writer of `service_order_alerts` and `service_order_seen`. An alert is made only by "Show" on an order people had already been shown: never by a draft save, a first Show, an import, a release or a job.
+- What changed is the history's own comparison (`changeList`) between two lines of `service_order_history`. Never compare orders a second way, and never store the words.
+- Only people on that service hear (its seats, the day's seats, and band seats not said no to), never the person who pressed Show, and nothing once the service has begun.
+- Presses close together are one alert. In the hub, and on phones for people who have push on; a phone gets counts, never a title or a name. **Never an email.**
+- **Late** is from the leaders' hour (`orderLateHour`, 18 to start with) on the evening before, whatever day the service is. A late change is marked on the order and asks for "Seen it"; a further change asks again. It never blocks or delays a change.
+- "Seen it" is the person's own press, for themself only, and names the change they were looking at (a page left open never marks a later one), refused while someone acts for another person. The names of who has and has not are in the page data of leaders (`worship.manage`) only.
 
 #### The send (slice 9)
 

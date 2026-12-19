@@ -3,8 +3,12 @@
 // by button or keyboard, lengths typed as minutes, and the running time. Never lyrics: an item is
 // still only the one-line fields of #lib/service-order.ts.
 import { newOrderItemId } from './order-doc.js';
-import { SERVICE_ORDER_LIMITS, type OrderSource, type ServiceItem } from './service-order.js';
+import { lengthWords, parseLength } from './lengths.js';
+import type { LeftLine } from './order-from-doc.js';
+import type { OrderSource, ServiceItem } from './service-order.js';
 import type { EditorSend, OrderMail } from './order-send.js';
+
+export { lengthWords, parseLength };
 
 /** Where "Plan this order" can start from: the four sources, and empty. */
 export type StartSource = OrderSource | 'blank';
@@ -35,6 +39,21 @@ export interface EditorOrder {
 	updatedBy: string;
 }
 
+/** The document behind an order (order-from-doc.ts): what waits beside it and what a newer one says. */
+export interface EditorFile {
+	docId: string;
+	receivedAt: string;
+	/** A computer picked the items out of it. */
+	byAi: boolean;
+	/** Lines that could not be placed, and the ids of those a leader left out. */
+	left: LeftLine[];
+	dropped: string[];
+	/** Read before lines were kept in words: only how many. */
+	uncounted: number;
+	/** A newer document's differences, each in plain words; empty when there is nothing to decide. */
+	changes: { key: string; words: string[] }[];
+}
+
 export interface EditorSetlistSong {
 	id: number;
 	title: string;
@@ -59,6 +78,8 @@ export interface EditorService {
 	/** Null until someone presses "Plan this order". */
 	order: EditorOrder | null;
 	starts: StartChoice[];
+	/** The document the order was taken from or a newer one; null when there is none. */
+	file: EditorFile | null;
 	/** The latest send that was not cancelled (slice 9), or null. */
 	send: EditorSend | null;
 }
@@ -187,29 +208,6 @@ export function insertAfter(
 	const out = [...live];
 	out.splice(where, 0, item);
 	return [...out, ...items.filter((i) => i.archived)];
-}
-
-/**
- * A length as people type it, to seconds: "4" or "4.5" minutes, "4:30", or "" for none. Null
- * when it cannot be read or is over two hours.
- */
-export function parseLength(words: string): number | null {
-	const w = words.trim().replace(/\s*(min|mins|minutes|m)$/i, '');
-	if (w === '') return 0;
-	let secs: number;
-	const clock = /^(\d{1,3}):([0-5]\d)$/.exec(w);
-	if (clock) secs = Number(clock[1]) * 60 + Number(clock[2]);
-	else if (/^\d{1,3}([.,]\d+)?$/.test(w)) secs = Math.round(Number(w.replace(',', '.')) * 60);
-	else return null;
-	return secs <= SERVICE_ORDER_LIMITS.length ? secs : null;
-}
-
-/** Seconds as the length column shows them: "4:30", "25:00"; '' for none. */
-export function lengthWords(secs: number): string {
-	if (!secs) return '';
-	const m = Math.floor(secs / 60);
-	const s = secs % 60;
-	return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 /** A total in words: "1 h 4 min", "45 min", "0 min". */

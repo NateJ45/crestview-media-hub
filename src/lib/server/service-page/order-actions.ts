@@ -10,12 +10,24 @@
 import { error, fail } from '@sveltejs/kit';
 import type { Actions } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
-import { can, type AnyRole } from '#lib/capabilities.js';
+import { ACTING_ROLE, can, type AnyRole } from '#lib/capabilities.js';
+import { applyDocChanges } from '#lib/order-from-doc.js';
 import { changesBetween, versionSig, type OrderHistory } from '#lib/order-history.js';
 import { copyTwin, followTwins, twinIdFor, twinIn } from '#lib/order-twins.js';
 import { setlistIdsOf, songKeyOf, staleWords, type ServiceItem } from '#lib/service-order.js';
 import { editorKey, lengthWords, liveItems, type StartSource } from '#lib/service-order-edit.js';
-import { requireCan } from '../guards.js';
+import { actingRefusal, requireCan } from '../guards.js';
+import { markSeen, orderShown } from '../order-alerts.js';
+import {
+	compareWithDoc,
+	docFor,
+	dropLine,
+	finishChanges,
+	orderDocsRow,
+	settleWithDoc
+} from '../order-fill.js';
+import { personKey } from '../person-key.js';
+import { docsForSunday } from '../worship-docs.js';
 import { bandOn, listBandServices } from '../band-rota.js';
 import { saveSetlistRow, setlistKeys } from '../band-setlist.js';
 import { servicesInRange, todayIso } from '../db.js';
@@ -69,6 +81,26 @@ export type OrderActionInput =
 			on: boolean;
 	  }
 	| { kind: 'history'; date: string; serviceId: string; service: string }
+	| {
+			/** A newer document's differences: use these, or keep what is here. */
+			kind: 'doc';
+			date: string;
+			serviceId: string;
+			service: string;
+			version: number;
+			docId: string;
+			keys: string[];
+			use: boolean;
+	  }
+	| {
+			/** Leave a line that could not be placed out, or have it wait again. */
+			kind: 'line';
+			date: string;
+			serviceId: string;
+			service: string;
+			lineId: string;
+			out: boolean;
+	  }
 	| {
 			kind: 'restore';
 			date: string;
@@ -211,7 +243,8 @@ export async function applyOrderAction(
 	roles: readonly AnyRole[],
 	by: string,
 	i: OrderActionInput,
-	opts: { today?: string; now?: Date } = {}
+	/** `person`: who is asking, by key, so they are not told about their own change. */
+	opts: { today?: string; now?: Date; person?: string } = {}
 ): Promise<OrderActionOutcome> {
 	if (!can(roles as AnyRole[], 'worship.manage')) return NOT_FOUND;
 	const today = opts.today ?? todayIso();
@@ -225,7 +258,7 @@ export async function applyOrderAction(
 	const ids = { serviceId: t.serviceId, service: t.service, by };
 	switch (i.kind) {
 		case 'start': {
-			const options = await startOptions(db, t, await dateSources(db, t.date));
+			const options = await startOptions(db, t, await dateSources(db, t.date, targets));
 			const pick = options.find((o) => o.source === i.source);
 			if (!pick)
 				return { ok: false, status: 400, message: 'That is not there to start from any more.' };
@@ -234,6 +267,18 @@ export async function applyOrderAction(
 				{ ...ids, items: pick.items, source: pick.stored, sourceRef: pick.ref },
 				opts.now
 			);
+			// Every document that has come so far is dealt with: only a newer one is compared.
+			if (r.ok)
+				await settleWithDoc(
+					db,
+					t,
+					{
+						docId: options.find((o) => o.source === 'document')?.ref ?? '',
+						base: pick.lines ?? null,
+						by
+					},
+					opts.now
+				);
 			return outcome(r, 'Started.', opts.now);
 		}
 		case 'save': {
@@ -322,12 +367,47 @@ export async function applyOrderAction(
 				'That version is back.',
 				opts.now
 			);
-		case 'share':
-			return outcome(
-				await shareServiceOrder(db, { ...ids, expectedVersion: i.version }, opts.now),
-				'It is on the page now.',
+		case 'share': {
+			const r = await shareServiceOrder(db, { ...ids, expectedVersion: i.version }, opts.now);
+			if (r.ok) await orderShown(db, t, opts.person ?? by, opts.now);
+			return outcome(r, 'It is on the page now.', opts.now);
+		}
+		case 'line':
+			await dropLine(db, t, i.lineId, i.out);
+			return { ok: true, message: i.out ? 'Left out.' : 'Waiting beside the order again.' };
+		case 'doc': {
+			const row = await getServiceOrder(db, t.serviceId, t.service);
+			if (!row || row.archivedAt) return outcome({ ok: false, problem: 'not-found' }, '');
+			const found = docFor(t, await docsForSunday(db, t.date), targets);
+			const c = await compareWithDoc(
+				db,
+				row,
+				await orderDocsRow(db, t.serviceId, t.service),
+				found
+			);
+			const picked = c?.doc.id === i.docId ? c.changes.filter((x) => i.keys.includes(x.key)) : [];
+			if (!c || !picked.length)
+				return {
+					ok: false,
+					status: 409,
+					message: 'The document or the order has moved on since. Reload the page to see it now.'
+				};
+			const keys = picked.map((x) => x.key);
+			if (!i.use) {
+				await finishChanges(db, t, c, keys, by, opts.now);
+				return { ok: true, message: 'Kept as it is here.' };
+			}
+			const r = await saveServiceOrder(
+				db,
+				{ ...ids, items: applyDocChanges(row.items, picked), expectedVersion: i.version },
 				opts.now
 			);
+			const out = outcome(r, 'Taken from the document.', opts.now);
+			if (!r.ok || !out.ok) return out;
+			await finishChanges(db, t, c, keys, by, opts.now);
+			const followed = await followOthers(db, others, row.items, r.row.items, by, opts.now);
+			return followed ? { ...out, others: true } : out;
+		}
 		case 'unshare':
 			return outcome(
 				await unshareServiceOrder(db, { ...ids, expectedVersion: i.version }, opts.now),
@@ -388,6 +468,17 @@ function inputOf(kind: OrderActionInput['kind'], f: FormData): OrderActionInput 
 		return { kind, ...base, items, version };
 	}
 	if (kind === 'history') return { kind, ...base };
+	if (kind === 'line')
+		return { kind, ...base, lineId: text(f, 'lineId'), out: text(f, 'out') === 'yes' };
+	if (kind === 'doc')
+		return {
+			kind,
+			...base,
+			version,
+			docId: text(f, 'docId'),
+			keys: text(f, 'keys').split(',').filter(Boolean),
+			use: text(f, 'use') === 'yes'
+		};
 	if (kind === 'restore')
 		return { kind, ...base, version, historyId: Number(text(f, 'historyId')) || 0 };
 	if (kind === 'twin')
@@ -412,7 +503,8 @@ function action(kind: OrderActionInput['kind']): Actions[string] {
 			env.DB,
 			locals.roles,
 			by,
-			inputOf(kind, await request.formData())
+			inputOf(kind, await request.formData()),
+			{ person: personKey(locals) }
 		);
 		if (out.ok) {
 			const { ok: _ok, ...rest } = out;
@@ -423,6 +515,20 @@ function action(kind: OrderActionInput['kind']): Actions[string] {
 		return fail(status, rest);
 	};
 }
+
+/**
+ * "Seen it" on a late change: for anyone on the service, about themselves only (the person is never
+ * a field). A guardian looking at a child's hub answers nothing for them.
+ */
+const seen: Actions[string] = async ({ request, locals, url }) => {
+	if (locals.roles.includes(ACTING_ROLE)) return fail(403, { message: actingRefusal(locals.rota) });
+	requireCan(locals, 'service.read', url);
+	const form = await request.formData();
+	const [id, change] = [Number(text(form, 'alert')), Number(text(form, 'change'))];
+	return (await markSeen(env.DB, personKey(locals), id, change, todayIso()))
+		? { message: 'Thanks. The leaders can see you have read it.' }
+		: fail(409, { message: 'The order has changed again. Read it, then press Seen it.' });
+};
 
 function sendAction(kind: SendInput['kind']): Actions[string] {
 	return async ({ request, locals, url }) => {
@@ -458,5 +564,8 @@ export const orderActions: Actions = {
 	orderTwin: action('twin'),
 	orderHistory: action('history'),
 	orderRestore: action('restore'),
-	orderSetlist: action('setlist')
+	orderSetlist: action('setlist'),
+	orderDoc: action('doc'),
+	orderLine: action('line'),
+	orderSeen: seen
 };

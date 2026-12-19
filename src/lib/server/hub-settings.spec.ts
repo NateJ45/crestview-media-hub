@@ -52,6 +52,7 @@ const mine = {
 	chatAiPersonLimit: 8,
 	voiceMinutesCap: 20000,
 	coverCascadeHours: 24,
+	orderLateHour: 18,
 	subsplashFeed: false,
 	creativeLeads: ['Sam', 'Pat'],
 	worshipLeads: ['Sam'],

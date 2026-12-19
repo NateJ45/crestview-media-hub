@@ -63,6 +63,8 @@ export interface ServiceItem {
 	setlistId: number | null;
 	/** The same item in another service of the day carries the same `twin` ("9:00, 11:00 or both"). */
 	twin?: string;
+	/** The line of the document it was placed from (order-from-doc.ts), so the line stops waiting. */
+	from?: string;
 	archived?: boolean;
 }
 
@@ -172,6 +174,7 @@ export function checkServiceItems(
 			songKey: key ?? '',
 			setlistId,
 			...(isItemId(o.twin) ? { twin: o.twin } : {}),
+			...(isItemId(o.from) ? { from: o.from } : {}),
 			...(o.archived === true ? { archived: true } : {})
 		});
 	}
