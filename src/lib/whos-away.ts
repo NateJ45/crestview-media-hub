@@ -7,7 +7,7 @@ export interface AwayMonth {
 	/** Everyone away at least once, most Sundays away first, then by name. */
 	people: string[];
 	/** One line a date, in date order: who is away that day. */
-	days: { date: string; away: string[]; why: Record<string, string> }[];
+	days: { date: string; away: string[]; why?: Record<string, string> }[];
 }
 
 /** "Pat (family wedding), Sam": names with the reasons leaders may read (away-reasons.ts). */
@@ -38,7 +38,7 @@ export function awayMonth(
 		.map(([date, set]) => ({
 			date,
 			away: people.filter((p) => set.has(p)),
-			why: whyOn.get(date) ?? {}
+			...(Object.keys(whyOn.get(date) ?? {}).length ? { why: whyOn.get(date) } : {})
 		}));
 	return { people, days };
 }

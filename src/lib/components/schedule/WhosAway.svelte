@@ -48,7 +48,7 @@
 							<td>
 								{#if d.away.includes(p)}
 									<StatusChip state="state-off" label="Away" />
-									{#if d.why[p]}<span class="n">{d.why[p]}</span>{/if}
+									{#if d.why?.[p]}<span class="n">{d.why[p]}</span>{/if}
 								{:else}
 									<span class="visually-hidden">Here</span>
 								{/if}

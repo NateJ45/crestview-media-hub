@@ -24,11 +24,14 @@
 	let {
 		id,
 		items,
+		heading = '',
 		given = $bindable({ picks: {}, reason: '' })
 	}: {
 		/** Keeps field ids unique when more than one form is on the page. */
 		id: string;
 		items: Item[];
+		/** Set when it follows a form's own part: the band's or choir's place as a block of its own. */
+		heading?: string;
 		given?: CantState;
 	} = $props();
 
@@ -61,7 +64,8 @@
 	);
 </script>
 
-<div class="cant">
+<div class="cant" class:block={heading}>
+	{#if heading}<h3>{heading}</h3>{/if}
 	{#each items as { ask, what }, i (askKey(ask))}
 		{@const k = askKey(ask)}
 		{@const list = choices(ask)}
@@ -124,6 +128,15 @@
 		flex-direction: column;
 		gap: var(--s-4);
 		min-width: 0;
+	}
+	.block {
+		padding-top: var(--s-4);
+		border-top: var(--ring-w-1) solid var(--ln);
+	}
+	h3 {
+		margin: 0;
+		font-size: var(--t-md);
+		font-weight: var(--w-bold);
 	}
 	fieldset {
 		display: flex;

@@ -30,7 +30,7 @@
 	import RowSelect from '#lib/components/admin/RowSelect.svelte';
 	import Switch from '#lib/components/ui/Switch.svelte';
 	import { saveDetails, setNeeded, setSeat } from '#lib/band-client.js';
-	import RecordAnswer from '#lib/components/service/RecordAnswer.svelte';
+	import AnswerRow from '#lib/components/worship/AnswerRow.svelte';
 	import AdminHeader from '../../AdminHeader.svelte';
 	import { fmtDay } from '../../format.js';
 	import type { PageProps } from './$types';
@@ -527,31 +527,20 @@
 			{#if answers.length}
 				<ul class="ui-list" aria-label="Answers">
 					{#each answers as x (x.slotId)}
-						<li class="band-answer">
-							<span class="band-line">
-								<span class="band-pos">{seatWords(x.positionId, x.seat)}</span>
-								<span class="band-who">{nameOf(x.person)}</span>
-								{#if x.state}<StatusChip state="state-{x.state}" />{/if}
-							</span>
-							{#if x.record?.reason}<p class="adm-meta">Reason: {x.record.reason}</p>{/if}
-							{#if x.record?.suggested}
-								<p class="adm-meta">They suggested {x.record.suggested}.</p>
-							{/if}
-							<RecordAnswer
-								fold
-								name={nameOf(x.person).split(/\s+/)[0]}
-								answer={x.state === 'cant' ? 'no' : x.state === 'confirmed' ? 'yes' : ''}
-								kind="band"
-								fields={{
-									serviceKey: d.key,
-									positionId: x.positionId,
-									seat: String(x.seat),
-									person: x.person
-								}}
-								info={x.record!}
-								path="/my/schedule/{d.date}"
-							/>
-						</li>
+						<AnswerRow
+							name={nameOf(x.person)}
+							place={seatWords(x.positionId, x.seat)}
+							answer={x.state === 'cant' ? 'no' : x.state === 'confirmed' ? 'yes' : ''}
+							kind="band"
+							fields={{
+								serviceKey: d.key,
+								positionId: x.positionId,
+								seat: String(x.seat),
+								person: x.person
+							}}
+							info={x.record!}
+							path="/my/schedule/{d.date}"
+						/>
 					{/each}
 				</ul>
 			{/if}

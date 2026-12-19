@@ -583,11 +583,3 @@ a.adm-rowname:focus-visible {
 	font-size: var(--t-base);
 	font-weight: var(--w-semi);
 }
-
-/* One person's answer in the band desk's Details: the seat and name, what came with it, the buttons. */
-.band-answer {
-	display: grid;
-	gap: var(--s-1);
-	padding-block: var(--s-2);
-	border-bottom: 1px solid var(--ln);
-}

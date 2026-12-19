@@ -149,12 +149,12 @@
 			/>
 
 			{#if worship.length}
-				<section class="worship" aria-labelledby="cmi-worship-{card.id}">
-					<h3 id="cmi-worship-{card.id}">
-						Your {worship.every((w) => w.ask.kind === 'choir') ? 'choir' : 'band'} place too
-					</h3>
-					<WorshipCant id="cmi-{card.id}" items={worship} bind:given />
-				</section>
+				<WorshipCant
+					id="cmi-{card.id}"
+					heading="Your {worship.every((w) => w.ask.kind === 'choir') ? 'choir' : 'band'} place too"
+					items={worship}
+					bind:given
+				/>
 			{/if}
 
 			<!-- The foot of the sheet (sticky there) or of the page's form: what sending does, then
@@ -180,15 +180,6 @@
 	.p {
 		margin: 0;
 		color: var(--ink2);
-	}
-	.worship {
-		padding-top: var(--s-4);
-		border-top: var(--ring-w-1) solid var(--ln);
-	}
-	.worship h3 {
-		margin: 0 0 var(--s-3);
-		font-size: var(--t-md);
-		font-weight: var(--w-bold);
 	}
 	/* One line over the buttons: what pressing send does. */
 	.sum {

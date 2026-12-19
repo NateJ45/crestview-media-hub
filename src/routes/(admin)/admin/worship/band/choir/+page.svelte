@@ -12,12 +12,11 @@
 		Field,
 		Hidden,
 		ListRow,
-		Sheet,
-		StatusChip
+		Sheet
 	} from '#lib/components/ui/index.js';
 	import { menuAction } from '#lib/forms/enhance.js';
 	import { fmtDay } from '#lib/admin-format.js';
-	import RecordAnswer from '#lib/components/service/RecordAnswer.svelte';
+	import AnswerRow from '#lib/components/worship/AnswerRow.svelte';
 	import AdminHeader from '../../../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
@@ -108,30 +107,19 @@
 	{#if sunday}
 		<ul class="ui-list">
 			{#each sunday.people as p (p.key)}
-				<li class="answer">
-					<span class="who">
-						<span>{p.label}</span>
-						<StatusChip
-							state={p.answer === 'yes'
-								? 'state-confirmed'
-								: p.answer === 'no'
-									? 'state-cant'
-									: 'state-not-yet'}
-							label={p.answer === 'yes' ? 'Can sing' : p.answer === 'no' ? "Can't" : 'Not answered'}
-							variant="text"
-						/>
-					</span>
-					{#if p.reason}<p class="adm-meta">Reason: {p.reason}</p>{/if}
-					{#if p.suggested}<p class="adm-meta">They suggested {p.suggested}.</p>{/if}
-					<RecordAnswer
-						fold
-						name={p.label.split(/\s+/)[0]}
-						answer={p.answer}
-						kind="choir"
-						fields={{ date: sunday.date, person: p.key }}
-						info={{ told: '', own: p.own, ...(p.recordedBy ? { by: p.recordedBy } : {}) }}
-					/>
-				</li>
+				<AnswerRow
+					name={p.label}
+					answer={p.answer}
+					kind="choir"
+					fields={{ date: sunday.date, person: p.key }}
+					info={{
+						told: '',
+						by: p.recordedBy,
+						reason: p.reason,
+						suggested: p.suggested,
+						own: p.own
+					}}
+				/>
 			{/each}
 		</ul>
 	{/if}
@@ -163,20 +151,3 @@
 		<Button type="submit">Add to the choir list</Button>
 	</form>
 </Sheet>
-
-<style>
-	.answer {
-		display: grid;
-		justify-items: start;
-		gap: var(--s-1);
-		padding: var(--s-3) 0;
-		border-bottom: 1px solid var(--ln);
-	}
-	.who {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--s-3);
-		width: 100%;
-	}
-</style>
