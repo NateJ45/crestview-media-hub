@@ -682,7 +682,7 @@ export function parseTraditionalPdf(lines: PdfLine[]): ParsedOrder | null {
 	const blocks: DocBlock[] = kept
 		.map((l) => {
 			let segs = l.segments;
-			const glued = GLUED.exec(segs[0]);
+			const glued = / [-–—] /.test(segs[0]) ? null : GLUED.exec(segs[0]);
 			if (glued) {
 				const who = segs.length === 1 ? WHO_END.exec(glued[2]) : null;
 				segs = [
