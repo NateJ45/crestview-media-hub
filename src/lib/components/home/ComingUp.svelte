@@ -1,24 +1,28 @@
 <script lang="ts">
-	// "Coming up": the dates the person is on, one row per date (docs/CALMER-HUB-TAKE.md). Each row
-	// opens that date's page. A job handed back that is still open gets a quiet "I can make it"
-	// (the existing `backAfterAll`, asked first). Nothing waiting for an answer is here: it has its
-	// own cards above.
+	// "Confirmed": the dates the person is on, one row per date (docs/CALMER-HUB-TAKE.md). Each row
+	// opens that date's page. A job handed back sits in its own short list under it ("You said you
+	// can't"), with a quiet "I can make it" while it is still open (the existing `backAfterAll`, asked
+	// first). Nothing waiting for an answer is here: it has its own cards above.
 	import { postAction } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { ConfirmSheet } from '#lib/components/ui/index.js';
-	import { dateHref, musicAt, type ComingRow } from '#lib/home/my-home.js';
+	import { musicAt, shootsAt, type ComingRow, type HomeShoot } from '#lib/home/my-home.js';
 	import { dateTile, dayDate } from '#lib/team.js';
 	import HomeSection from './HomeSection.svelte';
 
 	let {
 		rows,
-		awayHref,
-		music = {}
+		awayLink = false,
+		music = {},
+		shoots = new Map()
 	}: {
 		rows: ComingRow[];
-		awayHref: string;
+		/** The month below takes days away: a phone gets a link down to it. */
+		awayLink?: boolean;
 		/** How many charts, recordings and links are on a date this person sings or plays. */
 		music?: Record<string, number>;
+		/** The shoots this person has a spot on, by date. */
+		shoots?: ReadonlyMap<string, HomeShoot[]>;
 	} = $props();
 
 	// A phone shows six, then "Show all"; from 1280px there is room for twelve before it (the rows
@@ -26,7 +30,9 @@
 	const SHOWN = 6;
 	const SHOWN_WIDE = 12;
 	let all = $state(false);
-	const shown = $derived(all ? rows : rows.slice(0, SHOWN_WIDE));
+	const on = $derived(rows.filter((r) => r.state !== 'handed'));
+	const handed = $derived(rows.filter((r) => r.state === 'handed'));
+	const shown = $derived(all ? on : on.slice(0, SHOWN_WIDE));
 
 	// "I can make it after all" writes the rota, so it asks first, then says what happened.
 	let backFor = $state<ComingRow | null>(null);
@@ -53,69 +59,89 @@
 	}
 </script>
 
-{#if rows.length}
-	<HomeSection
-		title="Coming up"
-		link={awayHref ? { href: awayHref, label: 'Away days' } : undefined}
-		hideLinkFrom="lg"
-	>
-		<ul class="rows">
-			{#each shown as r, n (r.key)}
-				{@const t = dateTile(r.date)}
-				<li class="row" class:extra={!all && n >= SHOWN}>
-					<a class="main" href={dateHref(r.date)}>
-						<span class="tile" aria-hidden="true">
-							<span class="m">{t.month}</span>
-							<span class="d">{t.day}</span>
-						</span>
-						<span class="text">
-							<span class="title">{r.title}</span>
-							{#if r.sub}<span class="sub">{r.sub}</span>{/if}
-						</span>
-						{#if r.words}
-							<span class="state s-{r.state}">
-								<span class="dot" aria-hidden="true"></span>{r.words}
-							</span>
-						{/if}
-						<span class="visually-hidden">{dayDate(r.date)}</span>
-					</a>
-					{#if music[r.date] && !r.back}
-						<a class="back" href={musicAt(r.date)}>
-							Music, {music[r.date] === 1 ? '1 file' : `${music[r.date]} files`}<span
-								class="visually-hidden"
-							>
-								for {dayDate(r.date)}
-							</span>
-						</a>
-					{/if}
-					{#if r.back}
-						<button
-							type="button"
-							class="back"
-							onclick={() => {
-								backFor = r;
-								backOpen = true;
-							}}
-						>
-							I can make it<span class="visually-hidden"> on {dayDate(r.date)}</span>
-						</button>
-					{/if}
-				</li>
-			{/each}
-		</ul>
-		{#if rows.length > SHOWN}
+{#snippet row(r: ComingRow, extra: boolean)}
+	{@const t = dateTile(r.date)}
+	{@const here = ['shoot', 'handed'].includes(r.state) ? [] : (shoots.get(r.date) ?? [])}
+	<li class="row" class:extra>
+		<a class="main" class:under={r.state === 'handed'} href={r.href}>
+			<span class="tile" aria-hidden="true">
+				<span class="m">{t.month}</span>
+				<span class="d">{t.day}</span>
+			</span>
+			<span class="text">
+				<span class="title">{r.title}</span>
+				{#if r.sub}<span class="sub">{r.sub}</span>{/if}
+			</span>
+			{#if r.words}
+				<span class="state s-{r.state}">
+					<span class="dot" aria-hidden="true"></span>{r.words}
+				</span>
+			{/if}
+			<span class="visually-hidden">{dayDate(r.date)}</span>
+		</a>
+		{#if music[r.date] && !r.back}
+			<a class="back" href={musicAt(r.date)}>
+				Music, {music[r.date] === 1 ? '1 file' : `${music[r.date]} files`}<span
+					class="visually-hidden"
+				>
+					for {dayDate(r.date)}
+				</span>
+			</a>
+		{/if}
+		{#each here as s (s.id)}
+			<a class="back" href={shootsAt(r.date)}>
+				Shoot: {s.title}{s.sub ? `, ${s.sub}` : ''}<span class="visually-hidden">
+					on {dayDate(r.date)}
+				</span>
+			</a>
+		{/each}
+		{#if r.back}
 			<button
 				type="button"
-				class="more"
-				class:narrow-only={rows.length <= SHOWN_WIDE}
-				aria-expanded={all}
-				onclick={() => (all = !all)}
+				class="back"
+				onclick={() => {
+					backFor = r;
+					backOpen = true;
+				}}
 			>
-				{all ? 'Show fewer' : `Show all ${rows.length}`}
+				I can make it<span class="visually-hidden"> on {dayDate(r.date)}</span>
 			</button>
 		{/if}
-	</HomeSection>
-{/if}
+	</li>
+{/snippet}
+
+<div class="groups">
+	{#if on.length}
+		<HomeSection
+			title="Confirmed"
+			link={awayLink ? { href: '#away', label: 'Away days' } : undefined}
+			hideLinkFrom="lg"
+		>
+			<ul class="rows">
+				{#each shown as r, n (r.key)}{@render row(r, !all && n >= SHOWN)}{/each}
+			</ul>
+			{#if on.length > SHOWN}
+				<button
+					type="button"
+					class="more"
+					class:narrow-only={on.length <= SHOWN_WIDE}
+					aria-expanded={all}
+					onclick={() => (all = !all)}
+				>
+					{all ? 'Show fewer' : `Show all ${on.length}`}
+				</button>
+			{/if}
+		</HomeSection>
+	{/if}
+
+	{#if handed.length}
+		<HomeSection title="You said you can't">
+			<ul class="rows">
+				{#each handed as r (r.key)}{@render row(r, false)}{/each}
+			</ul>
+		</HomeSection>
+	{/if}
+</div>
 
 <ConfirmSheet
 	bind:open={backOpen}
@@ -129,6 +155,11 @@
 />
 
 <style>
+	.groups {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-6);
+	}
 	.rows {
 		list-style: none;
 		margin: 0;
@@ -203,6 +234,20 @@
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}
+	/* "Handed back" is long: on a phone it goes under the job, so the job's name keeps its line. */
+	@media (max-width: 479.98px) {
+		.under {
+			flex-wrap: wrap;
+			row-gap: 0;
+		}
+		.under .text {
+			flex-basis: 0;
+		}
+		.under .state {
+			flex-basis: 100%;
+			padding-inline-start: calc(var(--s-8) + var(--s-3));
+		}
+	}
 	.dot {
 		width: var(--s-2);
 		height: var(--s-2);
@@ -213,6 +258,7 @@
 	.s-standby .dot,
 	.s-learning .dot,
 	.s-watching .dot,
+	.s-shoot .dot,
 	.s-event .dot {
 		background: var(--sky);
 	}

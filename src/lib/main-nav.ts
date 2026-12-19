@@ -168,13 +168,7 @@ const ACADEMY_PAGES = ['/my/learn', '/wiki', '/my/training'];
 const CHAT_PAGES = ['/my/chat', '/my/news', '/worship-team/news'];
 
 /** Your own Sundays, beside My Schedule's own address. */
-const MINE_PAGES = [
-	'/my/swap',
-	'/my/availability',
-	'/my/open-jobs',
-	'/my/first-sunday',
-	'/my/cant-make-it'
-];
+const MINE_PAGES = ['/my/swap', '/my/open-jobs', '/my/first-sunday', '/my/cant-make-it'];
 
 /** Reached from the corner icons, so neither a place nor Tools is lit. */
 const CORNER_PAGES = ['/my/for-you', '/search', '/welcome'];

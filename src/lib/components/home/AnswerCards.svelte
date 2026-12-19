@@ -1,7 +1,8 @@
 <script lang="ts">
-	// "Needs your answer": one card per date that waits on the person, whichever team asked. The one
-	// solid button is "I'll be there", "I can't" is plain text, and several waiting give "Accept all"
-	// in the section's corner (docs/CALMER-HUB-TAKE.md). Every answer is a post to an action that
+	// "Pending": one card per date that waits on the person, whichever team asked. The one solid
+	// button is "I'll be there", "I can't" is plain text, and several waiting give "Accept all" in the
+	// section's corner (docs/CALMER-HUB-TAKE.md). A date with more than one ask on it has "Split", which
+	// answers each by itself (`splitCard`); Accept all sends the same posts as answering one at a time. Every answer is a post to an action that
 	// already exists (`acceptPlan`, `declinePlan` in `src/lib/home/my-home.ts`): the AV and Creative
 	// confirm, the band page's confirm and decline, the choir's `sing`, a cover ask's `answer`. The
 	// person is always the signed-in one on the server. "I can't" for an AV or Creative job opens the
@@ -16,21 +17,28 @@
 		cardDate,
 		declinePlan,
 		musicAt,
+		shootsAt,
+		splitCard,
 		undoPost,
 		type AnswerCard,
+		type HomeShoot,
 		type Post
 	} from '#lib/home/my-home.js';
+	import { SvelteSet } from 'svelte/reactivity';
 	import HomeSection from './HomeSection.svelte';
 
 	let {
 		cards,
 		wide = false,
 		music = {},
+		shoots = new Map(),
 		oncant
 	}: {
 		cards: AnswerCard[];
 		/** How many charts, recordings and links are on a date this person sings or plays. */
 		music?: Record<string, number>;
+		/** The shoots this person has a spot on, by date. */
+		shoots?: ReadonlyMap<string, HomeShoot[]>;
 		/** Nothing sits beside the cards: from 1280px they run in two columns. */
 		wide?: boolean;
 		/** Open the leaders' "I can't make it" form for the AV or Creative row; `after` runs once it is sent. */
@@ -40,6 +48,8 @@
 	/** The card being answered, or 'all'; one answer at a time. */
 	let busy = $state<string | null>(null);
 	const key = (c: AnswerCard) => c.date;
+	/** Dates whose asks are being answered one by one. */
+	const split = new SvelteSet<string>();
 
 	/** Send posts one after another; returns the words of the first refusal, or ''. */
 	async function send(posts: Post[]): Promise<string> {
@@ -79,7 +89,7 @@
 		});
 	}
 
-	async function cant(c: AnswerCard) {
+	async function cant(c: AnswerCard, id: string) {
 		if (busy) return;
 		const plan = declinePlan(c);
 		if (plan.sheet) {
@@ -90,7 +100,7 @@
 			});
 			return;
 		}
-		busy = key(c);
+		busy = id;
 		const problem = await send(plan.posts);
 		busy = null;
 		if (problem) return void toast.show({ message: problem, tone: 'error' });
@@ -102,8 +112,45 @@
 	}
 </script>
 
+{#snippet asks(c: AnswerCard, part: boolean, canSplit = false)}
+	{@const id = part ? c.items[0].key : key(c)}
+	{@const what = part ? `${c.items.map((i) => i.name).join(', ')} on ` : ''}
+	<ul class="items">
+		{#each c.items as it (it.key)}
+			<li class="item">
+				<span class="bar" style:background="var(--{it.tone})" aria-hidden="true"></span>
+				<span class="name">{it.name}</span>
+				<span class="tag">{it.tag}</span>
+			</li>
+		{/each}
+	</ul>
+	{#if part && c.when}<p class="when">{c.when}</p>{/if}
+	<div class="btns">
+		{#if canSplit}
+			<span class="first">
+				<Button variant="quiet" disabled={!!busy} onclick={() => split.add(key(c))}>
+					Split<span class="visually-hidden">
+						: answer each ask on {longDate(c.date)} by itself
+					</span>
+				</Button>
+			</span>
+		{/if}
+		<Button variant="quiet" disabled={!!busy} onclick={() => cant(c, id)}>
+			I can't<span class="visually-hidden"> make {what}{longDate(c.date)}</span>
+		</Button>
+		<Button
+			variant={part ? 'secondary' : 'primary'}
+			busy={busy === id}
+			disabled={!!busy}
+			onclick={() => accept([c], id)}
+		>
+			I'll be there<span class="visually-hidden">, {what}{longDate(c.date)}</span>
+		</Button>
+	</div>
+{/snippet}
+
 {#if cards.length}
-	<HomeSection title="Needs your answer" count={cards.length}>
+	<HomeSection title="Pending" count={cards.length}>
 		{#snippet action()}
 			{#if cards.length > 1}
 				<button
@@ -119,11 +166,13 @@
 		{/snippet}
 		<ul class="cards" class:wide>
 			{#each cards as c (key(c))}
+				{@const parts = splitCard(c)}
+				{@const apart = parts.length > 1 && split.has(key(c))}
 				<li class="card" transition:expand>
 					<h3 class="date">
 						{cardDate(c.date)}<span class="visually-hidden"> ({longDate(c.date)})</span>
 					</h3>
-					{#if c.when}<p class="when">{c.when}</p>{/if}
+					{#if c.when && !apart}<p class="when">{c.when}</p>{/if}
 					{#if music[c.date]}
 						<a class="music" href={musicAt(c.date)}>
 							Music, {music[c.date] === 1 ? '1 file' : `${music[c.date]} files`}<span
@@ -133,23 +182,23 @@
 							</span>
 						</a>
 					{/if}
-					<ul class="items">
-						{#each c.items as it (it.key)}
-							<li class="item">
-								<span class="bar" style:background="var(--{it.tone})" aria-hidden="true"></span>
-								<span class="name">{it.name}</span>
-								<span class="tag">{it.tag}</span>
-							</li>
-						{/each}
-					</ul>
-					<div class="btns">
-						<Button variant="quiet" disabled={!!busy} onclick={() => cant(c)}>
-							I can't<span class="visually-hidden"> make {longDate(c.date)}</span>
-						</Button>
-						<Button busy={busy === key(c)} disabled={!!busy} onclick={() => accept([c], key(c))}>
-							I'll be there<span class="visually-hidden"> on {longDate(c.date)}</span>
-						</Button>
-					</div>
+					{#each shoots.get(c.date) ?? [] as s (s.id)}
+						<a class="music" href={shootsAt(c.date)}>Shoot: {s.title}{s.sub ? `, ${s.sub}` : ''}</a>
+					{/each}
+					{#if apart}
+						<ul class="parts">
+							{#each parts as p (p.items[0].key)}
+								<li class="part" transition:expand>{@render asks(p, true)}</li>
+							{/each}
+						</ul>
+						<div class="btns">
+							<Button variant="quiet" disabled={!!busy} onclick={() => split.delete(key(c))}>
+								Answer together<span class="visually-hidden"> for {longDate(c.date)}</span>
+							</Button>
+						</div>
+					{:else}
+						{@render asks(c, false, parts.length > 1)}
+					{/if}
 				</li>
 			{/each}
 		</ul>
@@ -234,8 +283,25 @@
 		font-size: var(--t-sm);
 		color: var(--ink2);
 	}
+	.parts {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.part + .part {
+		margin-top: var(--s-3);
+		border-top: var(--ring-w-1) solid var(--ln);
+	}
+	.part .when {
+		margin-top: var(--s-1);
+	}
+	.first {
+		margin-inline-end: auto;
+	}
 	.btns {
 		display: flex;
+		flex-wrap: wrap;
+		white-space: nowrap;
 		justify-content: flex-end;
 		align-items: center;
 		gap: var(--s-2);

@@ -15,7 +15,7 @@
 		count?: number | string;
 		link?: { href: string; label: string };
 		action?: Snippet;
-		/** Hide the link from this width up (the calendar's own "Mark a day away" takes over). */
+		/** Hide the link from this width up (the month sits beside the list there). */
 		hideLinkFrom?: 'lg';
 		children: Snippet;
 	} = $props();
