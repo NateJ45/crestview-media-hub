@@ -32,6 +32,9 @@ const PAGES: Record<string, () => Promise<{ load?: unknown; actions?: Record<str
 		'/admin/health': () => import('../../routes/(admin)/admin/health/+page.server.js'),
 		'/admin/people/under-18': () =>
 			import('../../routes/(admin)/admin/people/under-18/+page.server.js'),
+		'/admin/people/safeguarding': () =>
+			import('../../routes/(admin)/admin/people/safeguarding/+page.server.js'),
+		'/admin/people/roles': () => import('../../routes/(admin)/admin/people/roles/+page.server.js'),
 		'/admin/people': () => import('../../routes/(admin)/admin/people/+page.server.js'),
 		'/admin/shoots': () => import('../../routes/(admin)/admin/shoots/+page.server.js')
 	};

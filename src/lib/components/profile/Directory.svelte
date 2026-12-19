@@ -5,12 +5,19 @@
 	// the phone list. One team menu and a name box are the whole filter; a picked team shows its
 	// card (TeamCard) over its people. One person's profile opens in a sheet or side panel. The team
 	// (?team=) and the open person (?who=) are in the address, read here and never by the server.
+	// Leaders' views (step 11): a picked team the viewer leads (or, for the pastor, may read) has Tabs
+	// "Team | Roster" (?view=roster), the AV Roster and the Creative rota that were /admin/people and
+	// /admin/creative/people. Worship's "Team | Band | Choir" are the same shape (`bandPeople` and
+	// `choir`). A viewer without the directory sees only those views.
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
 	import { faceFor } from '#lib/components/ui/face-for.js';
 	import { contextMenu, copyText, linkMenu } from '#lib/components/ui/context-menu.svelte.js';
+	import CreativeDesk from './CreativeDesk.svelte';
 	import JobChips from './JobChips.svelte';
+	import RosterDesk from './RosterDesk.svelte';
+	import { latest } from './latest.svelte.js';
 	import ProfilePanel from './ProfilePanel.svelte';
 	import StaffList from './StaffList.svelte';
 	import TeamCard from './TeamCard.svelte';
@@ -23,8 +30,16 @@
 		ViewMenu,
 		IconButton,
 		PageHeader,
-		Sheet
+		Sheet,
+		Skeleton,
+		Tabs
 	} from '#lib/components/ui/index.js';
+	import type { CreativeDesk as CreativeData } from '#lib/server/creative-people-route.js';
+	import type { RosterDesk as RosterData } from '#lib/server/roster-route.js';
+	import type { BandPeopleDesk as BandData } from '#lib/server/band-people-route.js';
+	import type { ChoirDesk as ChoirData } from '#lib/server/choir-route.js';
+	import BandPeopleDesk from '#lib/components/worship/BandPeopleDesk.svelte';
+	import ChoirDesk from '#lib/components/worship/ChoirDesk.svelte';
 	import { rise } from '#lib/motion.js';
 	import {
 		faceKey,
@@ -36,7 +51,7 @@
 		type PeopleTeam
 	} from '#lib/profiles.js';
 	import { viewParam } from '#lib/view-param.js';
-	import { TEAM_LABELS } from '#lib/teams.js';
+	import { TEAM_LABELS, type TeamId } from '#lib/teams.js';
 
 	let {
 		data
@@ -50,38 +65,77 @@
 			mineEmpty: boolean;
 			moderate: boolean;
 			peopleLink: boolean;
+			/** False for a leader who may read the views below but not the directory (the pastor). */
+			directory?: boolean;
+			/** The AV Roster (rota.read), streamed; absent for anyone without it. */
+			roster?: Promise<RosterData | null>;
+			/** The Creative rota (a lead of Creative, an admin or the pastor), streamed; absent otherwise. */
+			creative?: Promise<CreativeData | null>;
+			/** Worship's Band and Choir views (band.people, choir.manage): present only for those who may. */
+			bandPeople?: Promise<BandData | null>;
+			choir?: Promise<ChoirData | null>;
 		};
 	} = $props();
 
 	let query = $state('');
 
+	const directory = $derived(data.directory !== false);
 	// A team with nobody on it is offered only to whoever can add its first person.
 	const teams = $derived(
 		(data.teams ?? []).filter((t) => t.add || data.people.some((p) => p.teams.includes(t.id)))
 	);
+	// The views a team has beyond its card: the leaders' ones, by team, only where this viewer has them.
+	const desks = $derived<Record<string, string[]>>({
+		...(data.roster ? { av: ['roster'] } : {}),
+		...(data.creative ? { creative: ['roster'] } : {}),
+		...(data.bandPeople || data.choir
+			? { worship: [...(data.bandPeople ? ['band'] : []), ...(data.choir ? ['choir'] : [])] }
+			: {})
+	});
+	// Without the directory the teams offered are the ones with a view; with it, the directory's.
+	const teamIds = $derived(directory ? teams.map((t) => t.id as string) : Object.keys(desks));
 	const picked = $derived(
-		viewParam(
-			page.url,
-			'team',
-			teams.map((t) => t.id),
-			''
-		)
+		viewParam(page.url, 'team', teamIds, directory ? '' : (teamIds[0] ?? ''))
 	);
-	const team = $derived(teams.find((t) => t.id === picked) ?? null);
-	const options = $derived([
-		{ value: '', label: 'Everyone', count: data.people.length },
-		...teams.map((t) => ({
-			value: t.id,
-			label: `${TEAM_LABELS[t.id] ?? t.id} team`,
-			count: filterPeople(data.people, t.id, '').length
-		}))
-	]);
+	const team = $derived(directory ? (teams.find((t) => t.id === picked) ?? null) : null);
+	const options = $derived(
+		directory
+			? [
+					{ value: '', label: 'Everyone', count: data.people.length },
+					...teams.map((t) => ({
+						value: t.id,
+						label: `${TEAM_LABELS[t.id] ?? t.id} team`,
+						count: filterPeople(data.people, t.id, '').length
+					}))
+				]
+			: teamIds.map((id) => ({ value: id, label: `${TEAM_LABELS[id as TeamId] ?? id} team` }))
+	);
 	function pickTeam(id: string) {
 		const url = new URL(page.url.href);
 		if (id) url.searchParams.set('team', id);
 		else url.searchParams.delete('team');
+		// Another team starts on its own card; a view, a sheet or a prefill belonged to the last one.
+		for (const k of ['view', 'add', 'from']) url.searchParams.delete(k);
 		void goto(url.pathname + url.search, { reset: false, replaceState: true });
 	}
+
+	// ----- The leaders' views, as Tabs on a picked team -----
+	const VIEW_WORDS: Record<string, string> = {
+		team: 'Team',
+		roster: 'Roster',
+		band: 'Band',
+		choir: 'Choir'
+	};
+	const views = $derived([...(directory ? ['team'] : []), ...(desks[picked] ?? [])]);
+	const view = $derived(viewParam(page.url, 'view', views, views[0] ?? 'team'));
+	const viewHref = (v: string) =>
+		`/my/team/people?team=${picked}${v === 'team' ? '' : `&view=${v}`}`;
+	const tabs = $derived(views.map((v) => ({ href: viewHref(v), label: VIEW_WORDS[v] ?? v })));
+	// The last answer of each streamed read: a save reloads the page and the rows stay until the new ones arrive.
+	const rosterNow = latest<RosterData>(() => data.roster);
+	const creativeNow = latest<CreativeData>(() => data.creative);
+	const bandNow = latest<BandData>(() => data.bandPeople);
+	const choirNow = latest<ChoirData>(() => data.choir);
 	const shown = $derived(sortPeople(filterPeople(data.people, team?.id ?? null, query), team?.id));
 	// Staff hold no jobs and are on no team, so a picked team hides them; the
 	// name box finds them by name or job title.
@@ -154,11 +208,15 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="People"
-		lede={hasContact ? 'Contact details show only where someone chose to share them.' : undefined}
-		status="{data.people.length} {data.people.length === 1 ? 'person' : 'people'}"
+		lede={view === 'team' && hasContact
+			? 'Contact details show only where someone chose to share them.'
+			: undefined}
+		status={view === 'team'
+			? `${data.people.length} ${data.people.length === 1 ? 'person' : 'people'}`
+			: undefined}
 	></PageHeader>
 
-	{#if data.mineEmpty}
+	{#if data.mineEmpty && view === 'team'}
 		<div class="prompt" data-tour="my-profile-prompt" transition:rise>
 			<span class="prompt-ic" aria-hidden="true"><Icon name="user" size={18} /></span>
 			<p>
@@ -169,126 +227,181 @@
 		</div>
 	{/if}
 
-	<div class="tools">
-		<FilterBar
-			label="Find someone on the team"
-			qTour="directory-find"
-			searchLabel="Find by name"
-			placeholder="Find by name"
-			bind:q={query}
-		/>
-		<div data-tour="directory-filters">
-			<ViewMenu label="Team" {options} value={picked} onpick={pickTeam} />
-		</div>
+	<div class="tools" class:one={view !== 'team'}>
+		{#if view === 'team'}
+			<FilterBar
+				label="Find someone on the team"
+				qTour="directory-find"
+				searchLabel="Find by name"
+				placeholder="Find by name"
+				bind:q={query}
+			/>
+		{/if}
+		{#if options.length > 1}
+			<div data-tour="directory-filters">
+				<ViewMenu label="Team" {options} value={picked} onpick={pickTeam} />
+			</div>
+		{/if}
 	</div>
 
-	{#if team}
-		<div transition:rise>
-			{#key team.id}
-				<TeamCard {team} people={data.people.filter((p) => p.teams.includes(team.id))} />
-			{/key}
-		</div>
+	{#if tabs.length > 1}
+		<Tabs
+			items={tabs}
+			current={viewHref(view)}
+			label="{TEAM_LABELS[picked as TeamId] ?? picked} views"
+			stay
+		/>
 	{/if}
 
-	<p class="visually-hidden" role="status">
-		{shown.length}
-		{shown.length === 1 ? 'person' : 'people'} shown
-	</p>
-
-	{#if shown.length}
-		<section class="team" class:with-contact={hasContact} aria-label="The team">
-			<div class="head" aria-hidden="true">
-				<span class="h-person">Name</span>
-				<span>Teams</span>
-				<span>Jobs</span>
-				<span class="h-contact">Contact</span>
-			</div>
-			<ul class="people" aria-label="Team members" data-tour="person-card">
-				{#each shown as p (p.rota)}
-					<li
-						class="row"
-						class:current={selected?.rota === p.rota}
-						use:contextMenu={{ items: () => personMenu(p), links: hrefFor(p) }}
-					>
-						<!-- Off the Roster there is no picture: a shared name must not borrow someone else's. -->
-						<Avatar name={p.name} face={p.offRoster ? null : faceFor(p.rota)} size={40} />
-						<span class="names">
-							<span class="name">
-								<a
-									class="nm tap-hit"
-									href={hrefFor(p)}
-									aria-current={selected?.rota === p.rota ? 'true' : undefined}
-									onclick={(e) => openPerson(e, p)}
-								>
-									{p.name}
-								</a>
-								{#if p.you}<span class="you">You</span>{/if}
-							</span>
-							{#if p.tags.length || p.does}
-								<span class="sub">
-									{#if p.tags.length}<span class="tag">{p.tags.join(', ')}</span>{/if}
-									{#if p.tags.length && p.does}<span aria-hidden="true"> · </span>{/if}
-									{p.does}
-								</span>
-							{:else if !p.jobs.length}
-								<span class="sub">No jobs yet</span>
-							{/if}
-						</span>
-						<span class="short"><JobChips jobs={p.jobs} compact /></span>
-						<span class="teams">
-							<span class="visually-hidden">Teams: </span>{teamWords(p)}
-						</span>
-						<span class="jchips">
-							{#each p.jobs as j (j.job)}
-								<span
-									class="jchip"
-									class:learning={j.level === 'training'}
-									style:--c="var(--{j.tone})"
-									style:--bg="var(--{j.tone}bg)"
-								>
-									<Icon name={JOB_ICONS[j.job]} size={14} stroke={2.2} />
-									{j.label}<span class="visually-hidden">, {levelWord(j)}</span>
-								</span>
-							{/each}
-						</span>
-						<span class="contact">
-							{#if p.email}
-								<IconButton icon="mail" label="Email {firstName(p)}" href="mailto:{p.email}" />
-							{/if}
-							{#if p.phone}
-								<IconButton icon="phone" label="Call {firstName(p)}" href={telHref(p.phone)} />
-							{/if}
-						</span>
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{:else if staffShown.length}
-		<!-- Only staff match the name box: no empty state above them. -->
-	{:else if data.people.length}
-		<EmptyState
-			title={query.trim() ? 'Nobody matches that' : 'Nobody is on this team yet'}
-			icon="search"
-			kind="filtered"
-			onclear={() => {
-				query = '';
-				pickTeam('');
-			}}
-		>
-			{query.trim()
-				? 'Try another team, or clear the name box.'
-				: 'Pick another team to see its people.'}
-		</EmptyState>
+	{#if view === 'roster' && picked === 'av'}
+		{#if rosterNow.value}
+			<RosterDesk desk={rosterNow.value} />
+		{:else if rosterNow.settled}
+			<EmptyState title="The Roster could not load just now" icon="team">
+				Reload the page to try again.
+			</EmptyState>
+		{:else}
+			<Skeleton variant="rows" lines={6} label="Loading the Roster" />
+		{/if}
+	{:else if view === 'roster' && picked === 'creative'}
+		{#if creativeNow.value}
+			<CreativeDesk desk={creativeNow.value} />
+		{:else if creativeNow.settled}
+			<EmptyState title="The Creative team could not load just now" icon="team">
+				Reload the page to try again.
+			</EmptyState>
+		{:else}
+			<Skeleton variant="rows" lines={6} label="Loading the Creative team" />
+		{/if}
+	{:else if view === 'band' && picked === 'worship'}
+		{#if bandNow.value}
+			<BandPeopleDesk desk={bandNow.value} />
+		{:else if bandNow.settled}
+			<EmptyState title="The band list could not load just now" icon="team">
+				Reload the page to try again.
+			</EmptyState>
+		{:else}
+			<Skeleton variant="rows" lines={6} label="Loading the band" />
+		{/if}
+	{:else if view === 'choir' && picked === 'worship'}
+		{#if choirNow.value}
+			<ChoirDesk desk={choirNow.value} form={page.form} />
+		{:else if choirNow.settled}
+			<EmptyState title="The choir list could not load just now" icon="team">
+				Reload the page to try again.
+			</EmptyState>
+		{:else}
+			<Skeleton variant="rows" lines={6} label="Loading the choir" />
+		{/if}
 	{:else}
-		<EmptyState title="Nobody is listed yet" icon="team">
-			People show here once they are on the Roster.
-		</EmptyState>
-	{/if}
+		{#if team}
+			<div transition:rise>
+				{#key team.id}
+					<TeamCard {team} people={data.people.filter((p) => p.teams.includes(team.id))} />
+				{/key}
+			</div>
+		{/if}
 
-	{#if staffShown.length}
-		<div transition:rise>
-			<StaffList staff={staffShown} />
-		</div>
+		<p class="visually-hidden" role="status">
+			{shown.length}
+			{shown.length === 1 ? 'person' : 'people'} shown
+		</p>
+
+		{#if shown.length}
+			<section class="team" class:with-contact={hasContact} aria-label="The team">
+				<div class="head" aria-hidden="true">
+					<span class="h-person">Name</span>
+					<span>Teams</span>
+					<span>Jobs</span>
+					<span class="h-contact">Contact</span>
+				</div>
+				<ul class="people" aria-label="Team members" data-tour="person-card">
+					{#each shown as p (p.rota)}
+						<li
+							class="row"
+							class:current={selected?.rota === p.rota}
+							use:contextMenu={{ items: () => personMenu(p), links: hrefFor(p) }}
+						>
+							<!-- Off the Roster there is no picture: a shared name must not borrow someone else's. -->
+							<Avatar name={p.name} face={p.offRoster ? null : faceFor(p.rota)} size={40} />
+							<span class="names">
+								<span class="name">
+									<a
+										class="nm tap-hit"
+										href={hrefFor(p)}
+										aria-current={selected?.rota === p.rota ? 'true' : undefined}
+										onclick={(e) => openPerson(e, p)}
+									>
+										{p.name}
+									</a>
+									{#if p.you}<span class="you">You</span>{/if}
+								</span>
+								{#if p.tags.length || p.does}
+									<span class="sub">
+										{#if p.tags.length}<span class="tag">{p.tags.join(', ')}</span>{/if}
+										{#if p.tags.length && p.does}<span aria-hidden="true"> · </span>{/if}
+										{p.does}
+									</span>
+								{:else if !p.jobs.length}
+									<span class="sub">No jobs yet</span>
+								{/if}
+							</span>
+							<span class="short"><JobChips jobs={p.jobs} compact /></span>
+							<span class="teams">
+								<span class="visually-hidden">Teams: </span>{teamWords(p)}
+							</span>
+							<span class="jchips">
+								{#each p.jobs as j (j.job)}
+									<span
+										class="jchip"
+										class:learning={j.level === 'training'}
+										style:--c="var(--{j.tone})"
+										style:--bg="var(--{j.tone}bg)"
+									>
+										<Icon name={JOB_ICONS[j.job]} size={14} stroke={2.2} />
+										{j.label}<span class="visually-hidden">, {levelWord(j)}</span>
+									</span>
+								{/each}
+							</span>
+							<span class="contact">
+								{#if p.email}
+									<IconButton icon="mail" label="Email {firstName(p)}" href="mailto:{p.email}" />
+								{/if}
+								{#if p.phone}
+									<IconButton icon="phone" label="Call {firstName(p)}" href={telHref(p.phone)} />
+								{/if}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{:else if staffShown.length}
+			<!-- Only staff match the name box: no empty state above them. -->
+		{:else if data.people.length}
+			<EmptyState
+				title={query.trim() ? 'Nobody matches that' : 'Nobody is on this team yet'}
+				icon="search"
+				kind="filtered"
+				onclear={() => {
+					query = '';
+					pickTeam('');
+				}}
+			>
+				{query.trim()
+					? 'Try another team, or clear the name box.'
+					: 'Pick another team to see its people.'}
+			</EmptyState>
+		{:else}
+			<EmptyState title="Nobody is listed yet" icon="team">
+				People show here once they are on the Roster.
+			</EmptyState>
+		{/if}
+
+		{#if staffShown.length}
+			<div transition:rise>
+				<StaffList staff={staffShown} />
+			</div>
+		{/if}
 	{/if}
 </div>
 
@@ -541,6 +654,9 @@
 		.tools {
 			grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
 			align-items: center;
+		}
+		.tools.one {
+			grid-template-columns: minmax(12rem, 16rem);
 		}
 		.team.with-contact {
 			--dir-cols: minmax(11rem, 1fr) minmax(7rem, 0.7fr) minmax(0, 2.4fr)

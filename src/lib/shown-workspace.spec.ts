@@ -10,8 +10,7 @@ const avOnly = ['volunteer', 'av:member'] as AnyRole[];
 describe('pageTeam (the header chip)', () => {
 	it('names the team of a page that has one copy per team', () => {
 		expect(pageTeam('/admin/people')).toBe('av');
-		expect(pageTeam('/admin/creative/people')).toBe('creative');
-		expect(pageTeam('/admin/worship/band/people')).toBe('worship');
+		expect(pageTeam('/admin/creative/health')).toBe('creative');
 	});
 
 	it('gives a hub-wide page, and an address it does not know, no team', () => {
@@ -27,7 +26,7 @@ describe('pageTeam (the header chip)', () => {
 describe('railTeam (the phone top rail)', () => {
 	it('names the workspace for someone in two or more', () => {
 		expect(workspaceTeams(admin).length).toBeGreaterThan(1);
-		expect(railTeam(admin, '/admin/creative/people', 'team', 'av')).toBe('creative');
+		expect(railTeam(admin, '/admin/creative/health', 'team', 'av')).toBe('creative');
 		expect(railTeam(admin, '/admin/people', 'team', 'creative')).toBe('av');
 		expect(railTeam(admin, '/my', 'team', 'creative')).toBe('creative');
 	});

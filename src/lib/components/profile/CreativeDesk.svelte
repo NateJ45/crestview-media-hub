@@ -1,5 +1,7 @@
 <script lang="ts">
-	// The Creative desk's People (docs/DESIGN.md "Creative leaders' desk"): one list of the Creative
+	import { onMount } from 'svelte';
+	// The Creative rota, the leaders' view of People (/my/team/people, step 11; it was
+	// /admin/creative/people; docs/DESIGN.md "Creative leaders' desk"): one list of the Creative
 	// rota, the same shape as the AV People list: a row per person with their email (this team
 	// only), Sundays, Services and Most a month as plain words (Edit opens a sheet), and the Photo and Video marks
 	// with a one-press "Mark Training / Trained" (up only). Every change saves at once with a toast
@@ -24,13 +26,13 @@
 	} from '#lib/components/ui/index.js';
 	import { bandPost, say, ok } from '#lib/band-client.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import AdminHeader from '../../AdminHeader.svelte';
-	import { fmtDay } from '../../format.js';
-	import type { PageProps } from './$types';
+	import { fmtDay } from '#lib/admin-format.js';
+	import type { CreativeDesk } from '#lib/server/creative-people-route.js';
 
-	let { data }: PageProps = $props();
+	let { desk: data }: { desk: CreativeDesk } = $props();
 	type Person = (typeof data.people)[number];
-	const BASE = '/admin/creative/people';
+	// The actions are this page's own, under names that cannot meet the directory's or the Roster's.
+	const BASE = '/my/team/people';
 	let editing = $state<string | null>(null);
 	const editP = $derived(data.people.find((x) => x.rota === editing));
 	let editOpen = $state(false);
@@ -60,11 +62,11 @@
 	});
 	const pickServices = (p: Person, v: string) =>
 		say(async () => {
-			await bandPost(BASE, 'wishes', wish(p, v, p.maxPerMonth));
+			await bandPost(BASE, 'creativeWishes', wish(p, v, p.maxPerMonth));
 			ok(
 				`${p.rota}: services ${v || 'not said'}.`,
 				async () =>
-					void (await bandPost(BASE, 'wishes', {
+					void (await bandPost(BASE, 'creativeWishes', {
 						...wish(p, p.services, p.maxPerMonth),
 						expected_services: v,
 						expected_maxPerMonth: p.maxPerMonth
@@ -73,11 +75,11 @@
 		});
 	const pickMax = (p: Person, v: string) =>
 		say(async () => {
-			await bandPost(BASE, 'wishes', wish(p, p.services, v));
+			await bandPost(BASE, 'creativeWishes', wish(p, p.services, v));
 			ok(
 				`${p.rota}: most ${v || 'not said'} a month.`,
 				async () =>
-					void (await bandPost(BASE, 'wishes', {
+					void (await bandPost(BASE, 'creativeWishes', {
 						...wish(p, p.services, p.maxPerMonth),
 						expected_services: p.services,
 						expected_maxPerMonth: v
@@ -86,20 +88,20 @@
 		});
 	const takeOff = (p: Person) =>
 		say(async () => {
-			await bandPost(BASE, 'rota', { name: p.rota, on: 'no' });
+			await bandPost(BASE, 'creativeRota', { name: p.rota, on: 'no' });
 			ok(
 				`${p.rota} is off the Creative rota.`,
-				async () => void (await bandPost(BASE, 'rota', { name: p.rota, on: 'yes' }))
+				async () => void (await bandPost(BASE, 'creativeRota', { name: p.rota, on: 'yes' }))
 			);
 		});
 
 	// On the team through Roles or a mark but not on Roster S: the same write "Add someone" makes.
 	const putOn = (p: Person) =>
 		say(async () => {
-			await bandPost(BASE, 'rota', { name: p.rota, on: 'yes' });
+			await bandPost(BASE, 'creativeRota', { name: p.rota, on: 'yes' });
 			ok(
 				`${p.rota} is on the Creative rota.`,
-				async () => void (await bandPost(BASE, 'rota', { name: p.rota, on: 'no' }))
+				async () => void (await bandPost(BASE, 'creativeRota', { name: p.rota, on: 'no' }))
 			);
 		});
 
@@ -114,12 +116,17 @@
 	};
 	const markUp = (p: Person, m: Person['marks'][number], up: string) =>
 		say(async () => {
-			await bandPost(BASE, 'mark', { name: p.rota, job: m.job, value: up, expected: m.level });
+			await bandPost(BASE, 'creativeMark', {
+				name: p.rota,
+				job: m.job,
+				value: up,
+				expected: m.level
+			});
 			toast.show({ message: `${p.rota}: ${m.label} ${up}.`, tone: 'ok' });
 		});
 	const seen = (id: number) =>
 		say(async () => {
-			await bandPost(BASE, 'answerSeen', { id: String(id) });
+			await bandPost(BASE, 'creativeSeen', { id: String(id) });
 			toast.show({ message: 'Marked as seen.', tone: 'ok' });
 		});
 
@@ -170,7 +177,7 @@
 	let signDate = $state('');
 	const signOff = (p: Person, m: Person['marks'][number]) =>
 		say(async () => {
-			await bandPost(BASE, 'signOff', {
+			await bandPost(BASE, 'creativeSignOff', {
 				name: p.rota,
 				job: m.job,
 				step: m.signOff?.stepId ?? '',
@@ -186,10 +193,10 @@
 		if (!addName) return;
 		const name = addName;
 		await say(async () => {
-			await bandPost(BASE, 'rota', { name, on: 'yes' });
+			await bandPost(BASE, 'creativeRota', { name, on: 'yes' });
 			ok(
 				`${name} is on the Creative rota.`,
-				async () => void (await bandPost(BASE, 'rota', { name, on: 'no' }))
+				async () => void (await bandPost(BASE, 'creativeRota', { name, on: 'no' }))
 			);
 		});
 		addName = '';
@@ -212,18 +219,21 @@
 				});
 			if (result.type === 'success') adding = false;
 		};
+
+	// The desk arrives after the page (streamed), so the browser could not go to a link's own place
+	// (`#answers`, from the email about a form) by itself.
+	onMount(() => {
+		const at = page.url.hash.slice(1);
+		if (at) document.getElementById(at)?.scrollIntoView({ block: 'start' });
+	});
 </script>
 
-<AdminHeader>
-	{#snippet meta()}
-		<span class="adm-meta">{data.people.length} on the Creative team</span>
-	{/snippet}
-	{#snippet actions()}
-		{#if data.canRoster}
-			<Button type="button" icon="plus" onclick={() => (adding = true)}>Add someone</Button>
-		{/if}
-	{/snippet}
-</AdminHeader>
+<div class="bar">
+	<span class="meta">{data.people.length} on the Creative team</span>
+	{#if data.canRoster}
+		<Button type="button" icon="plus" onclick={() => (adding = true)}>Add someone</Button>
+	{/if}
+</div>
 
 {#if data.answers.length}
 	<!-- Check-in and training answers from Creative-only people, kept in the hub while it keeps
@@ -238,13 +248,13 @@
 					<li class="stack">
 						<div class="cluster">
 							<strong>{a.person}</strong>
-							<span class="adm-meta">
+							<span class="meta">
 								{a.kind === 'training' ? 'What they can do' : 'Check-in'}, {fmtDay(
 									a.at.slice(0, 10)
 								)}{a.seen ? ', seen' : ''}
 							</span>
 						</div>
-						<ul class="adm-meta">
+						<ul class="meta">
 							{#each a.lines as line, i (i)}<li>{line}</li>{/each}
 						</ul>
 						{#if !a.seen}
@@ -291,9 +301,9 @@
 	>
 		{#snippet cell(p: Person, c)}
 			{#if c.key === 'services'}
-				<span class:adm-muted={!p.services}>{p.services || 'Not said'}</span>
+				<span class:muted={!p.services}>{p.services || 'Not said'}</span>
 			{:else if c.key === 'max'}
-				<span class:adm-muted={!p.maxPerMonth}>{p.maxPerMonth || 'Not said'}</span>
+				<span class:muted={!p.maxPerMonth}>{p.maxPerMonth || 'Not said'}</span>
 			{:else if c.key === 'marks'}
 				<span class="cluster">
 					{#each p.marks as m (m.job)}
@@ -355,7 +365,7 @@
 
 {#if data.offRoster.length}
 	<Card title="On the team, not on the Roster yet">
-		<p class="adm-meta">
+		<p class="meta">
 			Added to Creative on Roles but with no Roster row, so they cannot be put on a Sunday yet. Add
 			them with "Add someone" (someone new for Creative only).
 		</p>
@@ -437,8 +447,8 @@
 			<Button type="button" variant="secondary" disabled={!addName} onclick={addPicked}>
 				Add to the Creative rota
 			</Button>
-			<form method="POST" action="?/contact" use:enhance={afterContact} class="stack">
-				<h3 class="band-draft-day">Someone new, Creative only</h3>
+			<form method="POST" action="?/creativeContact" use:enhance={afterContact} class="stack">
+				<h3 class="day">Someone new, Creative only</h3>
 				<Field id="new-full" label="Full name" name="full" autocomplete="off" required />
 				<Field id="new-email" label="Email" name="email" type="email" autocomplete="off" required />
 				<Field
@@ -449,8 +459,31 @@
 					hint="Leave blank for their first name"
 				/>
 				<Button type="submit" variant="secondary">Add to the Creative rota</Button>
-				<p class="adm-meta">Kept in the hub. No phone number is asked for.</p>
+				<p class="meta">Kept in the hub. No phone number is asked for.</p>
 			</form>
 		</div>
 	</Sheet>
 {/if}
+
+<style>
+	.bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2) var(--s-4);
+	}
+	.meta,
+	.muted {
+		color: var(--ink3);
+	}
+	.meta {
+		font-size: var(--t-sm);
+		font-variant-numeric: tabular-nums;
+	}
+	.day {
+		margin: var(--s-4) 0 var(--s-1);
+		font-size: var(--t-base);
+		font-weight: var(--w-semi);
+	}
+</style>

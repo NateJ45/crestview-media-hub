@@ -389,7 +389,41 @@ const LEAD_PLACES: {
 	view?: string;
 	cap: Capability;
 	unless?: Capability;
+	/** Only under this team's tab (the place is that team's alone). */
+	team?: WorkspaceTeam;
 }[] = [
+	{
+		id: 'people-av',
+		label: 'People and the roster',
+		href: '/my/team/people',
+		view: 'team=av&view=roster',
+		cap: 'rota.read',
+		team: 'av'
+	},
+	{
+		id: 'people-creative',
+		label: 'People and the rota',
+		href: '/my/team/people',
+		view: 'team=creative&view=roster',
+		cap: 'rota.read',
+		team: 'creative'
+	},
+	{
+		id: 'band-people',
+		label: 'Band people',
+		href: '/my/team/people',
+		view: 'team=worship&view=band',
+		cap: 'band.people',
+		team: 'worship'
+	},
+	{
+		id: 'choir',
+		label: 'Choir',
+		href: '/my/team/people',
+		view: 'team=worship&view=choir',
+		cap: 'choir.manage',
+		team: 'worship'
+	},
 	{
 		id: 'requests',
 		label: 'Requests',
@@ -418,10 +452,25 @@ const LEAD_PLACES: {
 	{ id: 'loop', label: 'Announcement slides', href: '/admin/prep/loop', cap: 'loop.manage' }
 ];
 
-function leadPlaces(roles: readonly AnyRole[], held: readonly TeamRow[]): LeadRow[] {
+/** Where each team's sign-ups are: the one Sign-ups page, on that team's part. */
+const SIGN_UPS: Record<WorkspaceTeam, string> = {
+	av: '/admin/enquiries',
+	creative: '/admin/enquiries?team=creative',
+	worship: '/admin/enquiries?view=band'
+};
+
+/** A leader's own team: its members and their levels, on Roles and teams. */
+const YOUR_TEAM = '/admin/people/roles?view=team';
+
+function leadPlaces(
+	roles: readonly AnyRole[],
+	held: readonly TeamRow[],
+	team: PageTeam
+): LeadRow[] {
 	return LEAD_PLACES.filter(
 		(p) =>
-			can(roles, p.cap) &&
+			(!p.team || p.team === team) &&
+			can(roles, p.cap, p.team === 'worship' ? undefined : p.team) &&
 			!(p.unless && can(roles, p.unless)) &&
 			!held.some((r) => r.href === p.href)
 	).map((p) => ({
@@ -450,6 +499,14 @@ export function leadRows(
 	const groups =
 		team === 'worship' ? worshipLeadGroups(roles, adminFlags) : leadGroups(roles, team, adminFlags);
 	const rows: LeadRow[] = [];
+	// The band has no destination of its own: its sign-ups are a part of the one Sign-ups page.
+	if (team === 'worship' && can(roles, 'band.enquiries') && !groups.some((g) => g.key === 'people'))
+		rows.push({
+			id: 'people',
+			label: 'Sign-ups',
+			href: SIGN_UPS.worship,
+			...count(counts.enquiries.worship ?? 0, 'new enquiry', 'new enquiries', '')
+		});
 	for (const g of groups) {
 		if (g.key === 'today') {
 			// Needs you is a row of `hub` (it is every team's queue at once); what else Today holds (Creative's
@@ -461,8 +518,11 @@ export function leadRows(
 			continue;
 		}
 		if (g.key === 'people') {
+			// The board's own check names no team, so someone who leads only Creative is refused there:
+			// no row that opens on a refusal (the Worship row is the band's own part).
+			if (!can(roles, team === 'worship' ? 'band.enquiries' : 'enquiries.read')) continue;
 			const s = count(counts.enquiries[team] ?? 0, 'new enquiry', 'new enquiries', '');
-			rows.push({ id: g.key, label: 'New people', href: g.href, ...s });
+			rows.push({ id: g.key, label: 'Sign-ups', href: SIGN_UPS[team], ...s });
 			continue;
 		}
 		if (g.key === 'academy' && team !== 'worship') {
@@ -477,7 +537,10 @@ export function leadRows(
 		}
 		rows.push({ id: g.key, label: g.label, href: g.href, value: '', alert: false });
 	}
-	return [...leadPlaces(roles, teamRows(team, roles, flags, counts)), ...rows];
+	// An admin changes every team in Roles and teams instead.
+	if (can(roles, 'teams.lead') && !can(roles, 'roles.manage'))
+		rows.push({ id: 'your-team', label: 'Your team', href: YOUR_TEAM, value: '', alert: false });
+	return [...leadPlaces(roles, teamRows(team, roles, flags, counts), team), ...rows];
 }
 
 /**
@@ -487,14 +550,14 @@ export function leadRows(
  */
 function dataLeadRows(team: string, flags: TeamFlags): LeadRow[] {
 	const asLeader = ['guest', `${team}:lead`, `${team}:member`] as AnyRole[];
-	const rows: LeadRow[] = leadPlaces(asLeader, dataTeamRows(team, asLeader, NO_COUNTS));
+	const rows: LeadRow[] = leadPlaces(asLeader, dataTeamRows(team, asLeader, NO_COUNTS), team);
 	for (const g of adminGroupsFor(asLeader, { chat: flags.chatOn })) {
 		if (HUB_GROUPS.includes(g.key)) continue;
 		const first = g.tabs[0];
 		rows.push({
 			id: `lead:${g.key}`,
 			label: g.key === 'people' ? 'Your team' : (first?.label ?? g.label),
-			href: g.href,
+			href: g.key === 'people' ? YOUR_TEAM : g.href,
 			value: '',
 			alert: false
 		});

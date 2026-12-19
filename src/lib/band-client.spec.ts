@@ -8,7 +8,7 @@ const read = (p: string) => readFileSync(p, 'utf8');
 const ADMIN = 'src/routes/(admin)/admin';
 
 describe('band People list', () => {
-	const page = read(`${ADMIN}/worship/band/people/+page.svelte`);
+	const page = read('src/lib/components/worship/BandPeopleDesk.svelte');
 	it('declares the columns that hold its row controls', () => {
 		expect(page).toMatch(/type: 'actions'/);
 		expect(page).toMatch(/key: 'max', label: 'Most a month', type: 'custom'/);
@@ -23,17 +23,17 @@ describe('band People list', () => {
 		expect(page).not.toContain('>Save<');
 	});
 	it('the server adds one-position and preferences writes over the existing writers', () => {
-		const srv = read(`${ADMIN}/worship/band/people/+page.server.ts`);
-		expect(srv).toContain('skill: async');
-		expect(srv).toContain('prefs: async');
+		const srv = read('src/lib/server/band-people-route.ts');
+		expect(srv).toContain('const skill = async');
+		expect(srv).toContain('const prefs = async');
 		expect(srv).toContain('setBandSkill');
 		expect(srv).toContain('setBandPrefs');
 		expect(srv).toContain("requireBand(locals, url, 'band.people')");
 	});
 });
 
-describe('Creative People list', () => {
-	const page = read(`${ADMIN}/creative/people/+page.svelte`);
+describe('Creative People list (a view of /my/team/people)', () => {
+	const page = read('src/lib/components/profile/CreativeDesk.svelte');
 	it('declares the actions column, the cell snippet and the row controls', () => {
 		expect(page).toMatch(/type: 'actions'/);
 		expect(page).toMatch(/key: 'services'.*type: 'custom'/);
@@ -52,7 +52,8 @@ describe('Creative People list', () => {
 describe('band client', () => {
 	const src = read('src/lib/band-client.ts');
 	it("posts only to the pages' own actions", () => {
-		for (const a of ['skill', 'prefs', 'add', 'remove']) expect(src).toContain(`'${a}'`);
-		expect(src).toContain('/admin/worship/band');
+		for (const a of ['bandSkill', 'bandPrefs', 'bandAdd', 'bandRemove'])
+			expect(src).toContain(`'${a}'`);
+		expect(src).toContain('/my/team/people');
 	});
 });

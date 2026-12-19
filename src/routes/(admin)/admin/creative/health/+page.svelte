@@ -75,7 +75,11 @@
 			Each person on the Creative rota shows here with their Sundays.
 			{#snippet action()}
 				{#if mayAdd}
-					<Button variant="secondary" icon="plus" href="/admin/creative/people?add=1">
+					<Button
+						variant="secondary"
+						icon="plus"
+						href="/my/team/people?team=creative&view=roster&add=1"
+					>
 						Add someone
 					</Button>
 				{/if}

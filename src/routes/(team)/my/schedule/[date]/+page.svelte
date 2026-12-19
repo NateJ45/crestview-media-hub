@@ -27,6 +27,7 @@
 	import DayHistory from '#lib/components/service/DayHistory.svelte';
 	import ServiceHeader from '#lib/components/service/ServiceHeader.svelte';
 	import EmptyDate from '#lib/components/service/EmptyDate.svelte';
+	import ChoirCard from '#lib/components/service/ChoirCard.svelte';
 	import PeopleTab from '#lib/components/service/PeopleTab.svelte';
 	import TeamsList from '#lib/components/service/TeamsList.svelte';
 	import TimesTab from '#lib/components/service/TimesTab.svelte';
@@ -355,6 +356,11 @@
 				onpart={openPart}
 				profiles={can(page.data.myRoles, 'rota.read')}
 			/>
+			{#if data.choir}
+				{#await data.choir then choir}
+					{#if choir}<ChoirCard {choir} />{/if}
+				{/await}
+			{/if}
 		</div>
 	{/if}
 	{#if middle === 'order' && data.order}

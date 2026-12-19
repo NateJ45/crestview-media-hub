@@ -261,7 +261,8 @@ describe('one writer', () => {
 			'src/lib/server/service-page/own-actions.spec.ts',
 			'src/lib/server/service-page/people.spec.ts',
 			'src/lib/server/service-page/privacy.spec.ts',
-			'src/lib/server/weeks-grid.spec.ts'
+			'src/lib/server/weeks-grid.spec.ts',
+			'src/lib/server/worship-people-desks.spec.ts'
 		]);
 	});
 });

@@ -565,7 +565,7 @@ const screensSource: SearchSource = {
 			});
 		}
 		for (const p of MOVED_SCREENS)
-			if (can(viewer.roles, p.cap))
+			if (can(viewer.roles, p.cap, p.team))
 				out.push({
 					kind: 'screen',
 					key: `screen:${p.href}`,

@@ -345,7 +345,7 @@ try {
 			{ name: 'better-auth.session_token', value: decodeURIComponent(coord), url: base }
 		]);
 		const page = await lead.newPage();
-		await page.goto(`${base}/admin/people`, { waitUntil: 'load' });
+		await page.goto(`${base}/my/team/people?team=av&view=roster`, { waitUntil: 'load' });
 		const tr = page.locator('tbody tr[data-ctx]').first();
 		await tr.waitFor({ timeout: 10000 });
 		await tr.scrollIntoViewIfNeeded();
@@ -377,7 +377,7 @@ try {
 		await page.keyboard.press('Escape');
 
 		// The hub-wide link rule: a tab is ours, the checklist keeps the browser's.
-		await page.goto(`${base}/admin/people`, { waitUntil: 'load' });
+		await page.goto(`${base}/my/team/people?team=av&view=roster`, { waitUntil: 'load' });
 		const tab = page
 			.locator('[role="tablist"] a, nav.tabs a, .tabs a')
 			.locator('visible=true')

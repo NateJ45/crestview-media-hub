@@ -17,6 +17,7 @@
 		fields,
 		info,
 		path,
+		action = 'record',
 		fold = false,
 		ondone
 	}: {
@@ -30,6 +31,8 @@
 		info: RecordInfo;
 		/** The service page the write goes to, from another page. */
 		path?: string;
+		/** The action the answer posts to: the service page's `record`, or the choir list's own name. */
+		action?: string;
 		/** In a list of places: one quiet button until it is wanted. */
 		fold?: boolean;
 		ondone?: () => void;
@@ -48,7 +51,7 @@
 		// Undo goes to the same place, wherever the leader is by then.
 		const at = path ?? location.pathname;
 		const sent = { ...fields };
-		const r = await postLead('record', { ...sent, answer: what }, at);
+		const r = await postLead(action, { ...sent, answer: what }, at);
 		busy = '';
 		if (!r.ok) return void (problem = r.message);
 		asking = false;
@@ -61,7 +64,7 @@
 				what === 'undo'
 					? undefined
 					: async () => {
-							const u = await postLead('record', { ...sent, answer: 'undo' }, at);
+							const u = await postLead(action, { ...sent, answer: 'undo' }, at);
 							if (!u.ok) throw new Error(u.message);
 						}
 		});

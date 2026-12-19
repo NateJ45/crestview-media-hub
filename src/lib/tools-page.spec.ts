@@ -113,6 +113,34 @@ describe('Leading this team', () => {
 		for (const v of page(['volunteer', 'av:member']).views) expect(v.lead).toBeNull();
 	});
 
+	it('opens the lists of people on the People page, each under its own team', () => {
+		const rows = (roles: AnyRole[], team: string) =>
+			Object.fromEntries(
+				(page(roles).views.find((v) => v.team === team)?.lead ?? []).map((r) => [r.label, r.href])
+			);
+		const av = rows(['volunteer', 'av:member', 'coordinator'], 'av');
+		expect(av['People and the roster']).toBe('/my/team/people?team=av&view=roster');
+		expect(av['Sign-ups']).toBe('/admin/enquiries');
+		expect(av['Band people']).toBeUndefined();
+		const creative = rows(['volunteer', 'av:member', 'creative:lead'], 'creative');
+		expect(creative['People and the rota']).toBe('/my/team/people?team=creative&view=roster');
+		// The board refuses someone who leads only Creative, so they get no row to it.
+		expect(creative['Sign-ups']).toBeUndefined();
+		expect(rows(['volunteer', 'admin'], 'creative')['Sign-ups']).toBe(
+			'/admin/enquiries?team=creative'
+		);
+		expect(creative['Your team']).toBe('/admin/people/roles?view=team');
+		for (const roles of [
+			['guest', 'worshipLead', 'worship:lead'],
+			['volunteer', 'admin']
+		] as AnyRole[][]) {
+			const band = rows(roles, 'worship');
+			expect(band['Band people']).toBe('/my/team/people?team=worship&view=band');
+			expect(band['Choir']).toBe('/my/team/people?team=worship&view=choir');
+			expect(band['Sign-ups']).toBe('/admin/enquiries?view=band');
+		}
+	});
+
 	it('a Creative leader leads Creative, and sees no section on the AV tab', () => {
 		const p = page(['volunteer', 'av:member', 'creative:lead']);
 		const av = p.views.find((v) => v.team === 'av')!;

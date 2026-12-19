@@ -1,16 +1,19 @@
 <script lang="ts">
-	// Under 18s: the list, the supervision prompts and what the hub does. Coordinators and
-	// admins only (the load checks). The words about policy are placeholders on purpose.
+	// The Under 18s part of Safeguarding (it was the page /admin/people/under-18). Props: `desk`, its data
+	// (`under18Desk`, minors.read: leaders, admins and the pastor; the page draws this only when it holds it)
+	// and the page's header. The list, the supervision prompts and what the hub does. The words about policy
+	// are placeholders on purpose.
 	import { Badge, Card, DataTable, EmptyState } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import HubRules from '#lib/components/minors/HubRules.svelte';
 	import SupervisionList from '#lib/components/minors/SupervisionList.svelte';
 	import { answerWords, CONSENT_SCOPES, CONSENT_WORDS } from '#lib/minors.js';
-	import AdminHeader from '../../AdminHeader.svelte';
-	import type { PageProps } from './$types';
+	import type { Under18Data } from '#lib/server/safeguarding-route.js';
+	import type { DeskHead } from '../people/desk-head.js';
 
-	let { data }: PageProps = $props();
+	type Props = { desk: Under18Data; head: DeskHead };
+	let { desk: data, head }: Props = $props();
 	type Row = (typeof data.minors)[number];
 	type Scope = (typeof CONSENT_SCOPES)[number];
 
@@ -46,12 +49,9 @@
 	</Badge>
 {/snippet}
 
-<AdminHeader
-	back={{ href: '/admin/people', label: 'People' }}
-	title="Under 18s"
-	status="{data.minors.length} under 18{missing ? `, ${missing} with no guardian contact` : ''}"
-	menu={[{ label: 'Safeguarding dates', icon: 'shield', href: '/admin/people/safeguarding' }]}
-/>
+{@render head({
+	status: `${data.minors.length} under 18${missing ? `, ${missing} with no guardian contact` : ''}`
+})}
 
 <div class="stack">
 	<DataTable

@@ -118,7 +118,7 @@ describe('a team made in the hub: Leading this team', () => {
 		expect(lead.map((r) => [r.label, r.href])).toEqual([
 			['Team news', '/my/news?manage=1'],
 			['Events', '/my/events?tab=manage'],
-			['Your team', '/admin/people/team']
+			['Your team', '/admin/people/roles?view=team']
 		]);
 	});
 

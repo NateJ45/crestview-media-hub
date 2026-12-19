@@ -102,8 +102,8 @@ describe('who hears about a band sign-up', () => {
 			'wren@example.org',
 			'https://hub.example'
 		);
-		expect(mail.text).toContain('/admin/worship/band/enquiries');
-		expect(mail.text).not.toContain('/admin/enquiries');
+		expect(mail.text).toContain('/admin/enquiries?view=band');
+		expect(mail.text).not.toMatch(/\/admin\/enquiries(?!\?view=band)/);
 		expect(mail.subject).toContain('Keys');
 	});
 });
@@ -119,8 +119,9 @@ describe('who may read the band sign-ups', () => {
 
 	it('the board page is offered to a worship lead, not a coordinator', () => {
 		const lead = adminPagesFor(['guest', 'worship:lead']).map((p) => p.href);
-		expect(lead).toContain('/admin/worship/band/enquiries');
-		const coordinator = adminPagesFor(['volunteer', 'coordinator']).map((p) => p.href);
-		expect(coordinator).not.toContain('/admin/worship/band/enquiries');
+		expect(lead).toContain('/admin/enquiries');
+		// The page is one for every team; its band part is only for whoever holds this.
+		expect(can(['guest', 'worship:lead'], 'band.enquiries')).toBe(true);
+		expect(can(['volunteer', 'coordinator'], 'band.enquiries')).toBe(false);
 	});
 });

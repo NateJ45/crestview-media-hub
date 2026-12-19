@@ -215,7 +215,9 @@ describe('email links', () => {
 			const file = files(path);
 			// Guarded by the group's layout, or public.
 			if (!cap || !file || path === '/my/help' || path === '/admin/worship/band') continue;
-			expect(readFileSync(file, 'utf8'), path).toContain(`'${cap}'`);
+			// Sign-ups checks each of its parts in the route's own module.
+			const at = path === '/admin/enquiries' ? 'src/lib/server/enquiries-route.ts' : file;
+			expect(readFileSync(at, 'utf8'), path).toContain(`'${cap}'`);
 		}
 	});
 });

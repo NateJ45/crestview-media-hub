@@ -1,6 +1,7 @@
 <script lang="ts">
-	// People: the whole Roster as one table (it was two pages, People and Roster, until 2026-12-10): who, status, how to reach them, what they like. Contact details
-	// show here only (rota.read). The hub never keeps phone numbers. Coordinators (roster.edit) add
+	// The AV Roster, the leaders' view of People (/my/team/people, step 11; it was /admin/people): the whole
+	// Roster as one table (it was two pages, People and Roster, until 2026-12-10): who, status, how to
+	// reach them, what they like. Contact details show here only (rota.read). The hub never keeps phone numbers. Coordinators (roster.edit) add
 	// someone and edit status, last Sunday, email, services and the monthly limit in a sheet: a
 	// Save button, never a write on a keystroke; a stale or refused answer shows beside its field.
 	import { enhance } from '$app/forms';
@@ -19,15 +20,12 @@
 	} from '#lib/components/ui/index.js';
 
 	import type { Column } from '#lib/components/ui/index.js';
-	import RowSelect from '#lib/components/admin/RowSelect.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { can as may } from '#lib/capabilities.js';
 	import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 	import LeftBehind from '#lib/components/admin/LeftBehind.svelte';
 	import { copyJoinLink } from '#lib/components/admin/JoinLink.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
-	import AdminHeader from '../AdminHeader.svelte';
 	import { plural } from '#lib/format.js';
 	import {
 		CREATIVE_ROTA_YES,
@@ -36,13 +34,12 @@
 		servicesLabel,
 		type RosterField
 	} from '#lib/roster-edit.js';
-	import { fmtDay } from '../format.js';
-	import type { PageProps } from './$types';
+	import { fmtDay } from '#lib/admin-format.js';
+	import type { RosterDesk } from '#lib/server/roster-route.js';
 
-	let { data, form }: PageProps = $props();
-	const flash = $derived(
-		form as { ok?: boolean; message?: string; field?: string; current?: string } | null
-	);
+	let { desk: data }: { desk: RosterDesk } = $props();
+	// What the last save said, shown until the next one (set from the form's own answer).
+	let flash = $state('');
 
 	type Person = (typeof data.people)[number];
 	const prefLabels: [keyof Person['prefs'], string][] = [
@@ -345,20 +342,19 @@
 	);
 </script>
 
-<!-- One solid button; the join link and the directory sit behind More. -->
-<AdminHeader
-	status={plural(data.people.length, 'person', 'people')}
-	primary={data.canEdit ? { label: 'Add someone', icon: 'plus', onclick: openAdd } : undefined}
-	menu={[
-		{ label: 'Copy join link', icon: 'link', onselect: copyJoinLink },
-		...(may(page.data.myRoles, 'team.directory')
-			? [{ label: 'What the team sees', icon: 'team' as const, href: '/my/team/people' }]
-			: [])
-	]}
-/>
+<!-- One solid button; the join link sits beside it, quiet. -->
+<div class="bar">
+	<span class="count">{plural(data.people.length, 'person', 'people')}</span>
+	<div class="acts">
+		<Button type="button" variant="quiet" icon="link" onclick={copyJoinLink}>Copy join link</Button>
+		{#if data.canEdit}
+			<Button type="button" icon="plus" onclick={openAdd}>Add someone</Button>
+		{/if}
+	</div>
+</div>
 
-{#if flash?.ok && flash.message}
-	<Notice>{flash.message} The page catches up in a few seconds.</Notice>
+{#if flash}
+	<Notice>{flash} The page catches up in a few seconds.</Notice>
 {/if}
 
 {#if data.people.length === 0}
@@ -387,7 +383,10 @@
 						label: 'Show',
 						any: `Everyone (${data.people.length})`,
 						value: show === 'all' ? '' : show,
-						onpick: (v) => (v === 'under18' ? goto('/admin/people/under-18') : (show = v || 'all')),
+						onpick: (v) =>
+							v === 'under18'
+								? goto('/admin/people/safeguarding?view=under-18')
+								: (show = v || 'all'),
 						options: [
 							{ value: 'on', label: 'On rota', count: onRota.length },
 							{ value: 'off', label: 'Not on rota', count: data.people.length - onRota.length },
@@ -457,7 +456,7 @@
 		<form
 			id="roster-person"
 			method="POST"
-			action="?/person"
+			action="?/rosterPerson"
 			use:enhance={() => {
 				busy = true;
 				problem = null;
@@ -465,6 +464,7 @@
 				return async ({ update, result }) => {
 					await update({ reset: false, invalidateAll: result.type === 'success' });
 					if (result.type === 'success') {
+						flash = (result.data as { message?: string } | undefined)?.message ?? '';
 						// Nothing left to lose, so the drawer closes without asking.
 						was = { ...vals };
 						editing = false;
@@ -630,7 +630,7 @@
 		<form
 			id="roster-add"
 			method="POST"
-			action="?/add"
+			action="?/rosterAdd"
 			class="rform"
 			use:enhance={() => {
 				addBusy = true;
@@ -638,6 +638,7 @@
 				return async ({ update, result }) => {
 					await update({ reset: false, invalidateAll: result.type === 'success' });
 					if (result.type === 'success') {
+						flash = (result.data as { message?: string } | undefined)?.message ?? '';
 						nName = nEmail = '';
 						adding = false;
 					}
@@ -722,5 +723,23 @@
 	.line {
 		display: block;
 		font-size: var(--t-sm);
+	}
+	.bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2) var(--s-4);
+	}
+	.count {
+		color: var(--ink3);
+		font-size: var(--t-sm);
+		font-variant-numeric: tabular-nums;
+	}
+	.acts {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
 	}
 </style>

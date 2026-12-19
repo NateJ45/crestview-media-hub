@@ -210,14 +210,14 @@ describe('the Creative leads hear about it', () => {
 		const row = desk.items.find((i) => i.key === 'creative-forms');
 		expect(row).toMatchObject({
 			title: 'Rowan sent a check-in',
-			href: '/admin/creative/people#answers'
+			href: '/my/team/people?team=creative&view=roster#answers'
 		});
 		// Never on the AV desk.
 		expect(forDesk([row!], 'av')).toEqual([]);
 		const alerts = await creativeAlerts(db(), '2000-01-01T00:00:00Z', '2026-12-06');
 		expect(alerts.find((a) => a.kind === 'form')).toMatchObject({
 			subject: 'Rowan sent a check-in',
-			path: '/admin/creative/people#answers'
+			path: '/my/team/people?team=creative&view=roster#answers'
 		});
 		const [{ id }] = await creativeFormsForQueue(db());
 		expect(await markCreativeFormSeen(db(), id, 'Pat')).toBe(true);

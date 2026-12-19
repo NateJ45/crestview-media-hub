@@ -223,7 +223,9 @@ export function creativeHref(i: Pick<QueueItem, 'key' | 'href'>): string {
 	if (i.href.startsWith('/admin/enquiries')) return '/admin/enquiries?team=creative';
 	if (i.key === 'signoffs') {
 		const m = /^\/admin\/people\/([^/#?]+)/.exec(i.href);
-		return m ? `/admin/creative/people#person-${m[1]}` : '/admin/creative/people';
+		return m
+			? `/my/team/people?team=creative&view=roster#person-${m[1]}`
+			: '/my/team/people?team=creative&view=roster';
 	}
 	return i.href;
 }

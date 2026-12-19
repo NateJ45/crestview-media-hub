@@ -23,6 +23,7 @@ import { filesPart } from './files.js';
 import { shootsPart } from './shoots.js';
 import { orderPart } from './order.js';
 import { leadPart } from './lead.js';
+import { choirPart } from './choir.js';
 import { ensureBandDay, loadPeople } from './people.js';
 import { rosterName } from '../own-place.js';
 import { isGuestKey } from '#lib/worship-access.js';
@@ -153,6 +154,11 @@ export async function loadServicePage(
 		(leadTeams(roles, true).length || seatTeams(roles).length) && !viewer.acting && date >= today
 			? streamed(() => leadPart(db, viewer, day), null)
 			: null;
+	// The choir's answers (choir.manage, a Sunday not yet past) stream too: null for anyone else.
+	const choir =
+		can(roles, 'choir.manage') && !viewer.acting && date >= today
+			? streamed(() => choirPart(db, viewer, date, today, opts.bandSalt ?? ''), null)
+			: null;
 	const line = rows.find((r) => r.special && r.note)?.note ?? seriesFor(series, date)?.title ?? '';
 	const header: ServiceHeader = {
 		date,
@@ -178,6 +184,7 @@ export async function loadServicePage(
 		files,
 		shoots,
 		lead,
+		choir,
 		yours,
 		mayMake: !viewer.acting && reachesAll(roles, 'services.edit'),
 		history: !viewer.acting && seesHistory(roles)

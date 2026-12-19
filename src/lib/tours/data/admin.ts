@@ -157,9 +157,9 @@ export const adminTours: Tour[] = [
 	// People.
 	tour(
 		'admin-people',
-		'Everyone',
+		'The roster',
 		'rota.read',
-		['/admin/people'],
+		['/my/team/people'],
 		[
 			at('list-tools', 'Find someone', 'Search by name or filter by job.'),
 			at(
@@ -170,7 +170,7 @@ export const adminTours: Tour[] = [
 			),
 			at('chip-row', 'Under 18s', 'Their own list. Only leaders can see it.'),
 			at('page-actions', 'Invite someone', 'The join link lets a newcomer ask to try a Sunday.'),
-			at('page-tabs', 'The other views', 'New people, enquiries and roles.')
+			at('page-tabs', 'Two views', 'Who is on the team, and the Roster leaders keep.')
 		]
 	),
 	// The record page (2026-12-01, UI pass 4): steps point only at what the first tab shows.
@@ -204,7 +204,7 @@ export const adminTours: Tour[] = [
 		'new-people',
 		'New people',
 		'newcomers.manage',
-		['/admin/new-people'],
+		['/admin/enquiries'],
 		[
 			at(null, 'The first eight weeks', 'Everyone who is new, and what would help each one next.'),
 			at(
@@ -215,12 +215,12 @@ export const adminTours: Tour[] = [
 			),
 			at(null, 'A buddy helps', 'Plan a first Sunday from their person page.'),
 			at(null, 'How was it?', 'Their answer shows here. Only leaders read it.'),
-			at('page-tabs', 'Related views', 'Enquiries and the Roster are next door.')
+			at('page-tabs', 'Next door', 'The sign-ups they came from.')
 		]
 	),
 	tour(
 		'enquiries',
-		'Enquiries board',
+		'Sign-ups board',
 		'enquiries.read',
 		['/admin/enquiries'],
 		[
@@ -629,7 +629,7 @@ export const adminTours: Tour[] = [
 		'admin-linked-children',
 		'Linked children',
 		'guardians.manage',
-		['/admin/people/children'],
+		['/admin/people/safeguarding'],
 		[
 			at(
 				null,

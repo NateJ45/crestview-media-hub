@@ -1,4 +1,6 @@
 <script lang="ts">
+	// The Teams part of Roles and teams (it was the page /admin/content/teams). Props: `desk`, its data
+	// (`manageTeamsDesk`, teams.manage; the page draws this only when it holds it) and the page's header.
 	// Teams: the list, a sheet to add a team, a sheet per team with its name and
 	// the parts of the hub it has (switches; the four first teams' are listed, not switched), retire behind a confirm with
 	// Undo after, and "Bring back" for a retired team. A new team starts with a name and a room;
@@ -20,11 +22,12 @@
 	} from '#lib/components/ui/index.js';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import { toast } from '#lib/toast.svelte.js';
-	import AdminHeader from '../../AdminHeader.svelte';
-	import type { PageProps } from './$types';
+	import type { ManageTeamsData } from '#lib/server/manage-teams-route.js';
+	import type { DeskHead } from './desk-head.js';
 
-	let { data }: PageProps = $props();
-	type Team = PageProps['data']['teams'][number];
+	type Props = { desk: ManageTeamsData; head: DeskHead };
+	let { desk: data, head }: Props = $props();
+	type Team = ManageTeamsData['teams'][number];
 
 	const live = $derived(data.teams.filter((t) => !t.retired));
 	const retired = $derived(data.teams.filter((t) => t.retired));
@@ -83,11 +86,14 @@
 	async function post(action: 'retire' | 'bringBack', key: string): Promise<string | null> {
 		const body = new FormData();
 		body.set('key', key);
-		const res = await fetch(`?/${action}`, {
-			method: 'POST',
-			body,
-			headers: { 'x-sveltekit-action': 'true' }
-		});
+		const res = await fetch(
+			`?/${action === 'retire' ? 'manageTeamRetire' : 'manageTeamBringBack'}`,
+			{
+				method: 'POST',
+				body,
+				headers: { 'x-sveltekit-action': 'true' }
+			}
+		);
 		const out = deserialize(await res.text());
 		if (out.type === 'success') {
 			await invalidateAll();
@@ -153,11 +159,10 @@
 		};
 </script>
 
-<AdminHeader
-	back={data.back}
-	status={`${live.length} ${live.length === 1 ? 'team' : 'teams'}${retired.length ? `, ${retired.length} retired` : ''}`}
-	primary={{ label: 'Add a team', icon: 'plus', onclick: openAdd }}
-/>
+{@render head({
+	status: `${live.length} ${live.length === 1 ? 'team' : 'teams'}${retired.length ? `, ${retired.length} retired` : ''}`,
+	primary: { label: 'Add a team', icon: 'plus', onclick: openAdd }
+})}
 
 <div class="stack">
 	<Card title="Teams" titleId="teams-live" figure={live.length} pad="flush">
@@ -212,7 +217,7 @@
 	<form
 		id="team-add"
 		method="POST"
-		action="?/add"
+		action="?/manageTeamAdd"
 		class="stack"
 		use:enhance={submit('Team added.')}
 	>
@@ -252,7 +257,7 @@
 		<form
 			id="team-edit"
 			method="POST"
-			action="?/rename"
+			action="?/manageTeamRename"
 			class="stack"
 			use:enhance={submit('Saved.')}
 		>

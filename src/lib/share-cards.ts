@@ -301,8 +301,6 @@ const PREFIXES: ReadonlyArray<readonly [string, ShareCardKey]> = [
 
 const ADMIN: Record<AdminGroupKey, ShareCardKey> = {
 	today: 'admin-today',
-	// The band's people and sign-ups share the Worship card (led from the Worship workspace).
-	band: 'worship',
 	people: 'admin-people',
 	academy: 'admin-academy',
 	// The booth shares the gear card (its pages are the AV team's kit).

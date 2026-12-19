@@ -2,7 +2,6 @@
 // load and actions, and the screen's privacy rules, over the real migrations (node:sqlite).
 // Placeholder names only.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { isRedirect } from '@sveltejs/kit';
 import { rolesOf, type AnyRole } from '#lib/capabilities.js';
 import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
 import { memoryD1 } from './d1-sqlite.testutil';
@@ -24,7 +23,13 @@ const env: { DB: ReturnType<typeof memoryD1>; ADMIN_EMAILS?: string } = { DB: nu
 	env
 };
 const roles = await import('../../routes/(admin)/admin/people/roles/+page.server.js');
-const lead = await import('../../routes/(admin)/admin/people/team/+page.server.js');
+// "Your team" is a part of the Roles and teams page now (step 11); the old address forwards and keeps its actions.
+const oldLead = await import('../../routes/(admin)/admin/people/team/+page.server.js');
+const lead = {
+	/** The Your team part of the page's data (null for anyone who may not have it). */
+	load: async (e: never) => ((await roles.load(e)) as { yourTeam: unknown }).yourTeam,
+	actions: oldLead.actions
+};
 
 let db: ReturnType<typeof memoryD1>;
 
@@ -280,7 +285,7 @@ describe('the pages: load and actions re-check', () => {
 	// What the lead's add form posts for a Roster person: an opaque key (the test salt is empty).
 	const key = (rota: string) => personKeyOf('', rota);
 
-	it('the lead page opens for each lead, redirects an admin to Roles, and refuses everyone else', async () => {
+	it('the lead page opens for each lead, gives an admin the Roles part instead, and refuses everyone else', async () => {
 		await youthOn();
 		for (const r of [creativeLead, worshipLead, youthLead]) {
 			const data = (await call(lead.load, {
@@ -290,13 +295,22 @@ describe('the pages: load and actions re-check', () => {
 			})) as { teams: string[] };
 			expect(data.teams.length, r.join()).toBe(1);
 		}
-		try {
-			await call(lead.load, { locals: locals(rolesOf('admin'), 'Pat'), url, depends: () => {} });
-			expect.unreachable();
-		} catch (e) {
-			expect(isRedirect(e) && e.location).toBe('/admin/people/roles');
-		}
-		for (const r of [rolesOf('volunteer'), rolesOf('coordinator'), rolesOf('guest', ['editor'])]) {
+		// An admin has no "Your team" (they used to be sent to Roles): the page holds Roles for them.
+		expect(
+			await call(lead.load, { locals: locals(rolesOf('admin'), 'Pat'), url, depends: () => {} })
+		).toBeNull();
+		const adminPage = (await call(roles.load, {
+			locals: locals(rolesOf('admin'), 'Pat'),
+			url,
+			depends: () => {}
+		})) as { rows: unknown[]; parts: { roles: boolean; team: boolean } };
+		expect(adminPage.parts).toMatchObject({ roles: true, team: false });
+		expect(adminPage.rows).toBeTruthy();
+		// A coordinator opens the page (the Teams part is theirs) but is not a team lead: no Your team.
+		expect(
+			await call(lead.load, { locals: locals(rolesOf('coordinator')), url, depends: () => {} })
+		).toBeNull();
+		for (const r of [rolesOf('volunteer'), rolesOf('guest', ['editor'])]) {
 			await expect(
 				call(lead.load, { locals: locals(r), url, depends: () => {} })
 			).rejects.toBeTruthy();
@@ -339,7 +353,10 @@ describe('the pages: load and actions re-check', () => {
 			teamRows: { name: string }[];
 		};
 		expect(data.teamRows.map((r) => r.name)).toContain('Team member');
-		const json = JSON.stringify(data);
+		// The whole page's data, not only the part: nothing of Roles or Teams rides along for a lead.
+		const json = JSON.stringify(
+			await call(roles.load, { locals: locals(creativeLead), url, depends: () => {} })
+		);
 		for (const hidden of [
 			'Riley Stone',
 			'Riley Shaw',

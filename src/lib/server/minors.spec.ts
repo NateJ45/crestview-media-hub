@@ -49,8 +49,13 @@ const env: {
 };
 
 const personPage = await import('../../routes/(admin)/admin/people/[name]/+page.server.js');
-const listPage = await import('../../routes/(admin)/admin/people/under-18/+page.server.js');
-const peoplePage = await import('../../routes/(admin)/admin/people/+page.server.js');
+// The Under 18s list is a part of the Safeguarding page now (step 11); /admin/people/safeguarding?view=under-18 forwards.
+const safeguardingPage =
+	await import('../../routes/(admin)/admin/people/safeguarding/+page.server.js');
+const listPage = {
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	load: async (ev: any) => ((await safeguardingPage.load(ev)) as { under18: unknown }).under18
+};
 const mediaPage = await import('../../routes/(admin)/admin/media/[id]/+page.server.js');
 const { scheduleDesk } = await import('./schedule-desk.js');
 const teamPage = await import('../../routes/(team)/my/team/people/+page.server.js');
@@ -457,7 +462,12 @@ describe('only leaders and admins see or change under-18 records', () => {
 		const list = await call(listPage.load, { locals: who });
 		expect(list.minors).toMatchObject([{ person: 'Jordan', guardianOnFile: true }]);
 		expect(leaks(list)).toEqual([]);
-		expect((await call(peoplePage.load, { locals: who })).under18).toBe(1);
+		// The Roster's chip: the AV Roster is a view of People now (/my/team/people, streamed).
+		const roster = await call(teamPage.load, {
+			locals: who,
+			url: new URL('https://hub.example/my/team/people')
+		});
+		expect((await roster.roster).under18).toBe(1);
 		// The Schedule desk (now the full rota's Edit switch, docs/LEADER-PAGES-PLAN.md step 2).
 		expect(leaks(await scheduleDesk(db, who.roles, TODAY, 'av'))).toEqual([]);
 	});
@@ -557,7 +567,7 @@ describe('Needs you', () => {
 			{ key: 'guardian', href: '/admin/people/Jordan#under-18' }
 		]);
 		expect(adminQueue({ ...base, noGuardian: ['Jordan', 'Sam'] })[0].href).toBe(
-			'/admin/people/under-18'
+			'/admin/people/safeguarding?view=under-18'
 		);
 		expect(adminQueue(base)).toEqual([]);
 	});

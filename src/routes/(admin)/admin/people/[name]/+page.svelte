@@ -211,7 +211,7 @@
 <AdminHeader
 	title={data.person.rota}
 	lede={[data.person.full, data.person.email].filter(Boolean).join(' · ')}
-	back={{ href: '/admin/people', label: 'Everyone' }}
+	back={{ href: '/my/team/people?team=av&view=roster', label: 'Everyone' }}
 	hideTabs
 	noTeam
 	sem={null}

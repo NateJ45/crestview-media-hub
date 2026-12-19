@@ -1197,7 +1197,7 @@ const newSignups: ForYouSource = {
 			at: r.at,
 			title: 'Someone would like to join the worship team',
 			detail: `Interested in: ${r.jobs}`,
-			href: '/admin/worship/band/enquiries'
+			href: '/admin/enquiries?view=band'
 		}));
 	}
 };

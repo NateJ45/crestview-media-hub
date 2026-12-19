@@ -1,5 +1,7 @@
 <script lang="ts">
-	// Your team (team leads): who is on the teams you lead, and one form to add a member. You can
+	// The Your team part of Roles and teams (it was the page /admin/people/team). Props: `desk`, its data
+	// (`yourTeamDesk`, teams.lead and not an admin; the page draws this only when it holds it), the form
+	// answer and the page's header. Team leads: who is on the teams you lead, and one form to add a member. You can
 	// add and remove members only, never a lead and never another team. First names only. Members
 	// who come from the Sheet (the Training tab or the schedule) say so and have no button: they
 	// are changed in the Sheet. One lead element: the people on the team; the add form is the
@@ -24,10 +26,15 @@
 	import TeamPicker from '#lib/components/admin/TeamPicker.svelte';
 	import TeamsMatrix from '#lib/components/admin/TeamsMatrix.svelte';
 	import { TEAM_LABELS, type TeamId, type TeamLevel } from '#lib/teams.js';
-	import AdminHeader from '../../AdminHeader.svelte';
-	import type { PageProps } from './$types';
+	import type { YourTeamData } from '#lib/server/your-team-route.js';
+	import type { DeskHead } from './desk-head.js';
 
-	let { data, form }: PageProps = $props();
+	type Props = {
+		desk: YourTeamData;
+		form?: { message?: string; ok?: boolean } | null;
+		head: DeskHead;
+	};
+	let { desk: data, form, head }: Props = $props();
 
 	// The first team they lead is the starting pick; the picker moves it from there.
 	// svelte-ignore state_referenced_locally
@@ -78,7 +85,7 @@
 			body.set('name', row.name);
 			body.set('kind', kind);
 			body.set('hold', hold ? 'on' : 'off');
-			const res = await fetch('?/emailHold', {
+			const res = await fetch('?/teamEmailHold', {
 				method: 'POST',
 				body,
 				headers: { 'x-sveltekit-action': 'true' }
@@ -106,10 +113,10 @@
 	const names = $derived(data.teams.map((t) => TEAM_LABELS[t]).join(' and '));
 </script>
 
-<AdminHeader
-	status={data.teams.length ? `You lead ${names}` : ''}
-	lede="Leads are set by an admin."
-/>
+{@render head({
+	status: data.teams.length ? `You lead ${names}` : '',
+	lede: 'Leads are set by an admin.'
+})}
 
 <div class="stack">
 	{#if data.teams.length === 0}

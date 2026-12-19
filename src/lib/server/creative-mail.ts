@@ -527,7 +527,7 @@ export async function creativeAlerts(
 			ref: String(f.id),
 			subject: `${firstName(f.person)} sent ${f.kind === 'training' ? 'what they can do' : 'a check-in'}`,
 			text: `${firstName(f.person)} sent ${f.kind === 'training' ? `their ${jobName('photo')} and ${jobName('video')} training` : 'a check-in'} in the hub. Read it on Creative People.`,
-			path: '/admin/creative/people#answers'
+			path: '/my/team/people?team=creative&view=roster#answers'
 		}))
 	];
 }

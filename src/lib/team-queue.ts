@@ -34,7 +34,7 @@ export interface WorshipQueueInput {
 /** A band seat is filled on its own service; with no one date, in Many weeks. */
 const seatHref = (date: string) => `/my/schedule/${date}?tab=people`;
 const SWAPS_HREF = '/worship-team/band';
-const SIGNUPS_HREF = '/admin/worship/band/enquiries';
+const SIGNUPS_HREF = '/admin/enquiries?view=band';
 
 /** The Worship workspace's Needs you, most urgent first, people waiting before checks. */
 export function worshipQueue(q: WorshipQueueInput): QueueItem[] {
