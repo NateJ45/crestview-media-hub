@@ -4,8 +4,7 @@
 // (news, the course, this week's order and playlist). Never contact details, away dates, the
 // Roster, enquiries or health: only what the Worship workspace's helpers (worship-view.ts) cut
 // down for it. Every answer is an action that already exists (band confirm and decline, the
-// choir's `sing` below). Days away are the person's own, pressed on the month (away-month.ts): someone
-// on the AV or Creative rota saves them through `/my`, someone only on the band list through `away` below.
+// choir's `sing` below); nothing new writes.
 import { getHubSettings } from '#lib/server/hub-settings.js';
 import { bandOn } from '#lib/server/band-rota.js';
 import { bandSetlistFor } from '#lib/server/band-this-sunday.js';
@@ -13,14 +12,6 @@ import { homeMusic } from '#lib/server/home-music.js';
 import { homeBandSeats } from '#lib/server/home-band.js';
 import { getMeta, todayIso } from '#lib/server/db.js';
 import { env } from 'cloudflare:workers';
-import {
-	awayDaysInput,
-	bandKeepsAway,
-	loadAwayMonth,
-	saveAwayDays
-} from '#lib/server/away-month.js';
-import { homeShoots } from '#lib/server/home-shoots.js';
-import { teamDeps } from '#lib/server/team-env.js';
 import { can } from '#lib/capabilities.js';
 import { courseTeam } from '#lib/courses.js';
 import { newsFor, readerFor } from '#lib/server/announcements.js';
@@ -41,29 +32,6 @@ import { worshipCards } from '#lib/home/home-cards.js';
 import { serviceTime } from '#lib/team.js';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-
-/** The person's own month of days away, or null when no rota they are on keeps them. */
-async function ownAway(locals: App.Locals, today: string, now: Date) {
-	if (can(locals.roles, 'team.enter') && locals.rota)
-		return loadAwayMonth(env.DB, {
-			person: locals.rota,
-			onRota: true,
-			band: can(locals.roles, 'band.read'),
-			today,
-			action: '/my?/away',
-			now
-		});
-	const who = bandWho(locals);
-	if (!can(locals.roles, 'band.read') || !(await bandKeepsAway(env.DB, who))) return null;
-	return loadAwayMonth(env.DB, {
-		person: who,
-		onRota: false,
-		band: true,
-		today,
-		action: '/worship-team?/away',
-		now
-	});
-}
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	requireCan(locals, 'worship.enter', url);
@@ -118,9 +86,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		courses,
 		mine,
 		playlists,
-		music,
-		away,
-		shoots
+		music
 	] = await Promise.all([
 		fromP,
 		sundayP,
@@ -141,9 +107,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		myUpcomingEvents(env.DB, me, today).catch(() => []),
 		// The week's Spotify playlist (empty while the band rota is off).
 		sundayP.then((s) => bandSetlistFor(env.DB, s.date).catch(() => [])),
-		homeMusic(env.DB, me, today).catch((): Record<string, number> => ({})),
-		ownAway(locals, today, now).catch(() => null),
-		homeShoots(env.DB, me, locals.roles, today).catch(() => [])
+		homeMusic(env.DB, me, today).catch((): Record<string, number> => ({}))
 	]);
 	const setup = meta?.setup ?? null;
 	const course = courses.find((c) => courseTeam(c.slug, c.meta.job, c.meta.team) === 'worship');
@@ -163,9 +127,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		from,
 		hello: helloFor(now),
 		name: (locals.rota ?? '').trim().split(/\s+/)[0] || 'there',
-		// Their own days away; null for someone on no rota that keeps them (a choir member).
-		away,
-		shoots,
+		// `away` is the rota's: someone off the rota has no away page to link to.
+		awayHref: locals.rota ? '/my/availability' : '',
 		week: { date: sunday.date },
 		hasOrder: !!worship?.ordered.length,
 		orderHref,
@@ -208,21 +171,6 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 };
 
 export const actions: Actions = {
-	// Days pressed on the month by someone only on the band list: kept in `away_dates` where the worship
-	// leader already sees them, never sent to the AV rota (as the band's Me page did).
-	away: async ({ request, locals, url }) => {
-		requireCan(locals, 'band.read', url);
-		const who = bandWho(locals);
-		if (!(await bandKeepsAway(env.DB, who)))
-			return fail(403, { message: 'You are not on the band rota.' });
-		const r = await saveAwayDays(
-			{ db: teamDeps().db, sheet: null },
-			who,
-			awayDaysInput(await request.formData()),
-			{ today: todayIso() }
-		);
-		return r.ok ? { message: r.message } : fail(409, { message: r.message });
-	},
 	// The choir member's own answer for one Sunday ('clear' takes it back); the person is
 	// `personKey(locals)`, never a form field, and only someone on the choir list may answer.
 	sing: async ({ request, locals, url }) => {

@@ -586,6 +586,7 @@ const PATHS: Record<string, SemKey> = {
 	'/my/calendar': 'calendar',
 	'/my/checklist': 'checklists',
 	'/my/swap': 'swaps',
+	'/my/availability': 'dates',
 	'/my/learn/progress': 'progress',
 	'/my/learn': 'academy',
 	'/my/learn/library': 'learn-library',

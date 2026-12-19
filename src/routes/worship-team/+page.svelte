@@ -13,15 +13,7 @@
 	import NextDate from '#lib/components/home/NextDate.svelte';
 	import QuietCards from '#lib/components/home/QuietCards.svelte';
 	import NeedsYou from '#lib/components/admin/NeedsYou.svelte';
-	import {
-		answerCards,
-		comingUp,
-		dayPlans,
-		homeLine,
-		marks,
-		shootsOn,
-		type HomeIn
-	} from '#lib/home/my-home.js';
+	import { answerCards, comingUp, homeLine, marks, type HomeIn } from '#lib/home/my-home.js';
 	import { dashBuild } from '#lib/dash-build.js';
 	import { longDate } from '#lib/team.js';
 	import type { PageProps } from './$types';
@@ -37,17 +29,11 @@
 		band: data.band,
 		choir: data.choir,
 		requests: [],
-		events: data.events,
-		shoots: data.shoots
+		events: data.events
 	});
 	const cards = $derived(answerCards(input));
 	const coming = $derived(comingUp(input));
-	const shoots = $derived(shootsOn(data.shoots));
-	const plans = $derived(dayPlans(data.away?.busy ?? [], cards, coming, data.shoots));
-	const held = $derived(new Set((data.away?.busy ?? []).filter((b) => b.rowId).map((b) => b.date)));
-	const marked = $derived(
-		marks(cards, coming, data.away?.items.flatMap((a) => a.days) ?? [], held)
-	);
+	const marked = $derived(marks(cards, coming, []));
 	const empty = $derived(!cards.length && !coming.length);
 	const leadRow = $derived(coming.find((r) => r.state === 'yes') ?? null);
 	const rest = $derived(leadRow ? coming.filter((r) => r !== leadRow) : coming);
@@ -95,7 +81,6 @@
 		<AnswerCards
 			{cards}
 			music={data.music}
-			{shoots}
 			oncant={() => {}}
 			wide={cards.length > 1 && rest.length === 0}
 		/>
@@ -104,20 +89,16 @@
 		<QuietCards cards={data.more} />
 	{/snippet}
 	{#snippet lead()}
-		{#if leadRow}<NextDate
-				row={leadRow}
-				music={data.music[leadRow.date]}
-				shoots={shoots.get(leadRow.date)}
-			/>{/if}
+		{#if leadRow}<NextDate row={leadRow} music={data.music[leadRow.date]} />{/if}
 	{/snippet}
 	{#snippet mid()}
 		{#if rest.length}
 			<div data-tour="home-coming">
-				<ComingUp rows={rest} awayLink={!!data.away} music={data.music} {shoots} />
+				<ComingUp rows={rest} awayHref={data.awayHref} music={data.music} />
 			</div>
 		{/if}
 	{/snippet}
 	{#snippet calendar()}
-		<MonthCalendar today={data.today} {marked} {plans} away={data.away} />
+		<MonthCalendar today={data.today} {marked} awayHref={data.awayHref} />
 	{/snippet}
 </HomeLayout>

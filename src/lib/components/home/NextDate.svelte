@@ -5,27 +5,17 @@
 	// exists, never a new write). Only drawn for a date they said yes to. The one card that
 	// wears the branded band (DESIGN.md "The branded band").
 	import { BrandBand, Button } from '#lib/components/ui/index.js';
-	import {
-		cardDate,
-		dateHref,
-		musicAt,
-		shootsAt,
-		type ComingRow,
-		type HomeShoot
-	} from '#lib/home/my-home.js';
+	import { cardDate, dateHref, musicAt, type ComingRow } from '#lib/home/my-home.js';
 	import { dayDate } from '#lib/team.js';
 
 	let {
 		row,
 		music = 0,
-		shoots = [],
 		oncant
 	}: {
 		row: ComingRow;
 		/** How many charts, recordings and links are on it, when they sing or play that day. */
 		music?: number;
-		/** The shoots they have a spot on that day. */
-		shoots?: HomeShoot[];
 		oncant?: (cardId: string) => void;
 	} = $props();
 	const uid = $props.id();
@@ -40,11 +30,6 @@
 		<p class="job">{row.title}</p>
 		{#if row.sub}<p class="sub">{row.sub}</p>{/if}
 		{#if row.arrive}<p class="sub">Be there by {row.arrive}</p>{/if}
-		{#each shoots as s (s.id)}
-			<p class="sub">
-				<a class="shoot" href={shootsAt(row.date)}>Shoot: {s.title}{s.sub ? `, ${s.sub}` : ''}</a>
-			</p>
-		{/each}
 		{#if row.others.length}
 			<p class="others"><span class="k">On with you</span> {row.others.join(', ')}</p>
 		{/if}
@@ -93,12 +78,6 @@
 		margin: 0;
 		font-size: var(--t-sm);
 		color: var(--ink2);
-	}
-	.shoot {
-		display: inline-flex;
-		align-items: center;
-		min-height: var(--tap);
-		color: inherit;
 	}
 	.others {
 		margin-top: var(--s-2);

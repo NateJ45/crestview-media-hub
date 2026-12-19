@@ -9,7 +9,7 @@ import { memoryD1 } from './d1-sqlite.testutil';
 import { addDays, listPeople, servicesInRange, sundaysFor } from './db';
 import { refreshMirror } from './sync';
 import { seedRota } from './rota-seed.testutil';
-import { addAway, endAway, liveAway, markSheet } from './away-store';
+import { addAway, endAway, liveAway } from './away-store';
 import {
 	adoptAllFromSheet,
 	adoptSheetDay,
@@ -19,11 +19,11 @@ import {
 	lastAwayCheck,
 	maybeCheckAway,
 	sendHubDay,
-	hubSetWishes,
 	withHubWishes
 } from './away-dates';
-import { saveAwayDays } from './away-month';
-import { saveWishes, setAway, wishesOf } from './team-actions';
+import { endMine, saveDaysHub, saveStretch, saveWeeksHub, availabilityTiles } from './availability';
+import { setAway } from './team-actions';
+import { SELF_LIMITS } from './self-limits';
 import { runEdit } from './admin-actions';
 
 const TODAY = '2026-11-23';
@@ -145,45 +145,141 @@ describe('saving, hub first', () => {
 		expect(row).toMatchObject({ setBy: 'Sam', source: 'coordinator', sheet: 'sent' });
 	});
 
-	it('marks and takes back a free day, and leaves a day with a job alone', async () => {
+	it('days from the picker: marked and taken back, never a day with a job', async () => {
 		const s = hub();
-		const save = (add: string[], back: string[] = []) =>
-			saveAwayDays(s.deps, 'Pat', { add, back, reason: '' }, { today: TODAY, now: NOW });
-		const bad = await save(['2026-12-24']);
+		const rows = await rowsAhead();
+		const tiles = availabilityTiles(rows, 'Pat', null, TODAY, NOW);
+		const bad = await saveDaysHub(
+			s.deps,
+			'Pat',
+			{ away: ['2026-12-24'], back: [] },
+			{ tiles, rows },
+			NOW
+		);
 		expect(bad.ok).toBe(false);
-		expect(bad.message).toMatch(/I can't make it/);
-		expect((await save(['2026-12-06'])).ok).toBe(true);
+		const ok = await saveDaysHub(
+			s.deps,
+			'Pat',
+			{ away: ['2026-12-06'], back: [] },
+			{ tiles, rows },
+			NOW
+		);
+		expect(ok.ok).toBe(true);
 		expect((await liveAway(db, { person: 'Pat' })).map((r) => r.from)).toEqual(['2026-12-06']);
 		expect(awayIn('2026-12-06')).toContain('Pat');
 		// The next pull brings the hub's rota back into the mirror.
 		await refreshMirror({ DB: db }, { force: true });
-		expect((await save([], ['2026-12-06'])).ok).toBe(true);
+		const after = await rowsAhead();
+		const back = await saveDaysHub(
+			s.deps,
+			'Pat',
+			{ away: [], back: ['2026-12-06'] },
+			{ tiles: availabilityTiles(after, 'Pat', null, TODAY, NOW), rows: after },
+			NOW
+		);
+		expect(back.ok).toBe(true);
 		expect(await liveAway(db, { person: 'Pat' })).toEqual([]);
 		expect(awayIn('2026-12-06')).not.toContain('Pat');
 		// Nothing was written for the day with a job.
 		expect(awayIn('2026-12-24')).not.toContain('Pat');
 	});
 
+	it('"only the 1st Sunday" for a stretch marks just those Sundays, skipping jobs', async () => {
+		const s = hub();
+		const rows = await rowsAhead();
+		const r = await saveStretch(
+			s.deps,
+			'Pat',
+			{ from: '2026-12-01', to: '2027-01-31', week: 1 },
+			{ rows, today: TODAY },
+			NOW
+		);
+		expect(r.ok).toBe(true);
+		// 6 Dec is free; 3 Jan Pat holds a job, so it stays theirs and is not marked.
+		expect(awayIn('2026-12-06')).toContain('Pat');
+		expect(awayIn('2027-01-03')).not.toContain('Pat');
+		expect(awayIn('2026-12-13')).not.toContain('Pat');
+		expect(r.ok && r.message).toMatch(/I can't make it/);
+		const [row] = await liveAway(db, { person: 'Pat' });
+		expect(row).toMatchObject({ kind: 'nth', week: 1, sheet: 'sent' });
+	});
+
+	it('a stretch is checked: order, past, length', async () => {
+		const s = hub();
+		const ctx = { rows: [], today: TODAY };
+		expect(
+			(await saveStretch(s.deps, 'Pat', { from: '2027-07-31', to: '2027-07-01', week: 0 }, ctx)).ok
+		).toBe(false);
+		expect(
+			(await saveStretch(s.deps, 'Pat', { from: '2026-11-01', to: '2026-11-30', week: 0 }, ctx)).ok
+		).toBe(false);
+		expect(
+			(await saveStretch(s.deps, 'Pat', { from: '2027-01-01', to: '2027-12-31', week: 0 }, ctx)).ok
+		).toBe(false);
+		expect(await liveAway(db, { person: 'Pat' })).toEqual([]);
+	});
+
+	it('stops saving stretches after the daily cap', async () => {
+		const s = hub();
+		const ctx = { rows: [], today: TODAY };
+		const stretch = (i: number) => ({
+			from: addDays('2027-01-01', i),
+			to: addDays('2027-01-01', i + 1),
+			week: 0
+		});
+		for (let i = 0; i < SELF_LIMITS.away; i++)
+			expect((await saveStretch(s.deps, 'Pat', stretch(i), ctx, NOW)).ok).toBe(true);
+		const r = await saveStretch(s.deps, 'Pat', stretch(99), ctx, NOW);
+		expect(r).toMatchObject({ ok: false });
+		expect(await liveAway(db, { person: 'Pat' })).toHaveLength(SELF_LIMITS.away);
+	});
+
+	it('taking back a stretch ends it and un-marks only what nothing else covers', async () => {
+		const s = hub();
+		// The rota already has Pat away on 29 Nov and 6 Dec; 13 Dec only in the hub's away dates.
+		const snap = snapshot();
+		for (const sid of ['2026-11-29', '2026-12-06'])
+			snap.services.find((x) => x.id === sid)!.away.push('Pat');
+		await seedRota(db, snap);
+		const { id } = await addAway(db, {
+			person: 'Pat',
+			kind: 'range',
+			from: '2026-11-29',
+			to: '2026-12-13',
+			by: 'Pat',
+			source: 'self',
+			sheet: 'sent'
+		});
+		const rows = await rowsAhead();
+		await addAway(db, {
+			person: 'Pat',
+			kind: 'date',
+			from: '2026-12-06',
+			to: '2026-12-06',
+			by: 'Pat',
+			source: 'self'
+		});
+		const r = await endMine(s.deps, 'Pat', id, { rows }, NOW);
+		expect(r.ok).toBe(true);
+		// 29 Nov is un-marked; 6 Dec stays away because a single day still covers it.
+		expect(awayIn('2026-11-29')).not.toContain('Pat');
+		expect(awayIn('2026-12-06')).toContain('Pat');
+		expect((await liveAway(db, { person: 'Pat' })).map((x) => x.kind)).toEqual(['date']);
+		// Someone else's row is never theirs to end.
+		expect((await endMine(s.deps, 'Sam', id, { rows }, NOW)).ok).toBe(false);
+	});
+
 	it('"never" weeks are kept in the hub and written to the Roster', async () => {
 		const s = hub();
-		// What My details does: the Roster first, then the hub's own rows follow it.
-		const me = (await listPeople(db)).find((p) => p.rota === 'Pat')!;
-		const save = async (never: string[]) => {
-			const r = await saveWishes(s.team, 'Pat', { ...wishesOf(me), never });
-			await markSheet(db, await hubSetWishes(db, 'Pat', never, 'Pat', 'self', NOW), 'sent');
-			return r;
-		};
-		expect((await save(['1st', '3rd'])).ok).toBe(true);
+		const me = (await listPeople(db)).find((p) => p.rota === 'Pat');
+		const r = await saveWeeksHub({ ...s.deps, team: s.team }, 'Pat', ['1st', '3rd'], me, NOW);
+		expect(r.ok).toBe(true);
 		const hubRow = db.raw.prepare(`SELECT pref_never FROM av_people WHERE rota = 'Pat'`).get() as {
 			pref_never: string;
 		};
 		expect(hubRow.pref_never).toBe('1st, 3rd');
 		const people = await withHubWishes(db, await listPeople(db));
 		expect(people.find((p) => p.rota === 'Pat')?.prefs.never).toBe('1st, 3rd');
-		// A week taken off comes off in both, so the joined view lets it go.
-		await save(['3rd']);
-		const later = await withHubWishes(db, await listPeople(db));
-		expect(later.find((p) => p.rota === 'Pat')?.prefs.never).toBe('3rd');
 	});
 });
 

@@ -41,8 +41,8 @@ describe('the registry', () => {
 		for (const p of HUB_PLACES) {
 			expect(ids.has(p.id), p.id).toBe(false);
 			ids.add(p.id);
-			expect(p.path, p.id).toMatch(/^\/(my|wiki|admin)(\/|#|$)/);
-			expect(routeExists(p.path.split('#')[0]), p.path).toBe(true);
+			expect(p.path, p.id).toMatch(/^\/(my|wiki|admin)(\/|$)/);
+			expect(routeExists(p.path), p.path).toBe(true);
 			expect(p.caps.length, p.id).toBeGreaterThan(0);
 			for (const c of p.caps) expect(CAPABILITIES[c as Capability], `${p.id} ${c}`).toBeDefined();
 		}

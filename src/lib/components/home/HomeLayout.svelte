@@ -72,9 +72,9 @@
 		</div>
 
 		<div class="side">
-			<div class="month" id="away" data-tour="home-calendar">{@render calendar()}</div>
+			<div class="wide-only" data-tour="home-calendar">{@render calendar()}</div>
 			{#if quiet.length}
-				<ul class="quiet" aria-label="More for you">
+				<ul class="quiet" aria-label="Away dates and what is new">
 					{#each quiet as q (q.href + q.title)}
 						<li>
 							<a href={q.href}>
@@ -120,10 +120,9 @@
 		padding-inline: var(--s-1);
 		color: var(--ink2);
 	}
-	/* Under the dates on a phone, beside them from 1024px: days away are pressed on it. */
-	.month {
-		min-width: 0;
-		scroll-margin-top: calc(var(--rail-top) + var(--s-4));
+	/* A phone has the dates as rows; the month is for width. */
+	.wide-only {
+		display: none;
 	}
 	.quiet {
 		list-style: none;
@@ -166,6 +165,9 @@
 					26rem
 				); /* raw-ok: the month column grows with the window */
 		}
+		.wide-only {
+			display: block;
+		}
 	}
 	/* From 1280px the left splits: answers beside the lead and the list, or the lead beside the
 	   list, and a group on its own takes the room it has. The columns are proportions, not
@@ -176,10 +178,6 @@
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 			gap: var(--s-6) var(--gutter);
 			align-items: start;
-		}
-		/* The rows on the right keep their own heights; a long run of answers never pushes them apart. */
-		.main.split.has-cards {
-			grid-template-rows: auto 1fr;
 		}
 		.main.split.has-cards .answers {
 			grid-column: 1;

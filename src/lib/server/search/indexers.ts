@@ -770,12 +770,12 @@ const screens: Indexer = {
 				'swap trade exchange give away cover'
 			),
 			screen(
-				'/my#away',
-				'Days away',
-				"Press the days you can't serve on your month, so nobody puts you on.",
+				'/my/availability',
+				"When I can't serve",
+				"Tap the Sundays you can't do, so nobody puts you on.",
 				'team.enter',
-				'My Schedule',
-				"availability when I can't serve away holiday unavailable busy"
+				'Services',
+				'availability away holiday unavailable busy'
 			),
 			screen(
 				'/my/learn/practice',

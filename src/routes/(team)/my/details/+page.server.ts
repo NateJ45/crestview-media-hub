@@ -1,6 +1,6 @@
 // My details: the profile (picture, about me, what teammates see: D1 and R2 only, docs/REFERENCE.md
 // "Profiles and team directory"), wishes (Roster K:R through setMyWishes) and away dates
-// (a count only: they are pressed on the month on My Schedule). The person is always the viewer, never a form field.
+// (a count only: they are marked on When I can't serve). The person is always the viewer, never a form field.
 import { fail } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { can } from '#lib/capabilities.js';
@@ -8,8 +8,6 @@ import { addDays, getMeta, listPeople, servicesInRange, todayIso } from '#lib/se
 import { FAV_JOBS, NEVER_WEEKS, saveWishes, wishesOf } from '#lib/server/team-actions.js';
 import { finishedToday } from '#lib/service-day.js';
 import { teamDeps } from '#lib/server/team-env.js';
-import { hubSetWishes } from '#lib/server/away-dates.js';
-import { markSheet } from '#lib/server/away-store.js';
 import { jobsOf, jobWords } from '#lib/team.js';
 import { TRAINING_INFO, TRAINING_JOBS } from '#lib/admin-info.js';
 import { pathProgress } from '#lib/training-paths.js';
@@ -354,22 +352,17 @@ export const actions: Actions = {
 	wishes: async ({ locals, url, request }) => {
 		requireCan(locals, 'team.enter', url);
 		const f = await request.formData();
-		const never = NEVER_WEEKS.filter((w) => f.getAll('never').includes(w));
 		const r = await saveWishes(teamDeps(), locals.rota!, {
 			services: String(f.get('services') ?? ''),
 			maxPerMonth: String(f.get('maxPerMonth') ?? ''),
 			best: String(f.get('best') ?? ''),
-			never: [...never],
+			never: f.getAll('never').map(String),
 			notRunning: f.get('notRunning') === 'Yes',
 			with: String(f.get('with') ?? ''),
 			notWith: String(f.get('notWith') ?? ''),
 			fav: String(f.get('fav') ?? '')
 		});
 		if (!r.ok) return fail(409, { form: 'wishes', message: r.message, current: r.current ?? null });
-		// The hub's own "never these weeks" rows follow the Roster's: both are read together
-		// (`withHubWishes`), so a week taken off here must come off there too.
-		const ids = await hubSetWishes(env.DB, locals.rota!, [...never], locals.rota!, 'self');
-		await markSheet(env.DB, ids, 'sent');
 		return { form: 'wishes', message: r.message };
 	}
 };

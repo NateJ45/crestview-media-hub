@@ -7,6 +7,7 @@
 	import { busyEnhance } from '#lib/forms/enhance.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { Button, Field, FormLayout } from '#lib/components/ui/index.js';
+	import NoteFold from '#lib/components/team/NoteFold.svelte';
 	import SundayEcho from '#lib/components/team/SundayEcho.svelte';
 	import type { SlotKey } from '#lib/rota-types.js';
 	import type { CoverName } from '#lib/server/requests.js';
@@ -131,16 +132,18 @@
 			<CoverPicker id={card.id} jobs={card.jobs} {cover} bind:agreed />
 
 			<input type="hidden" name="id" value={card.id} />
-			<Field
-				label="Reason (optional)"
-				id="cmi-note-{card.id}"
-				name="note"
-				type="textarea"
-				rows={3}
-				maxlength={500}
-				hint="The leaders see this. For example: I could do the 9:00 instead"
-				bind:value={note}
-			/>
+			<NoteFold open={!!result?.note}>
+				<Field
+					label="Anything we should know?"
+					id="cmi-note-{card.id}"
+					name="note"
+					type="textarea"
+					rows={3}
+					maxlength={500}
+					hint="For example: I could do the 9:00 instead"
+					bind:value={note}
+				/>
+			</NoteFold>
 
 			<!-- The foot of the sheet (sticky there) or of the page's form: what sending does, then
 			     the send and the gentler way out, which only closes. -->

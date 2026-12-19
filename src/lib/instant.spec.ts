@@ -31,6 +31,7 @@ describe('what may show an earlier copy', () => {
 			'/my/here',
 			'/my/cant-make-it',
 			'/my/swap',
+			'/my/availability',
 			'/my/check-in',
 			'/my/problem',
 			'/my/details',

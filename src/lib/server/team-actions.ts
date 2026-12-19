@@ -160,7 +160,7 @@ export async function setAway(
 			await afterOk(d);
 			return {
 				ok: true,
-				message: `${longDate(s.date)} is inside a longer time away. Change that on the month on My Schedule.`
+				message: `${longDate(s.date)} is inside a longer time away. Change that on "When I can't serve".`
 			};
 		}
 		if (!r.ok) {
