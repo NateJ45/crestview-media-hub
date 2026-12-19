@@ -25,7 +25,7 @@ const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 	env
 };
 const page = (await import(
-	'../../routes/(admin)/admin/setup/jobs/+page.server.js'
+	'../../routes/(admin)/admin/setup/+page.server.js'
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 )) as any;
 
@@ -38,7 +38,8 @@ const ROLES = {
 	admin: ['volunteer', 'admin']
 } as unknown as Record<string, AnyRole[]>;
 
-const url = new URL('https://hub.example/admin/setup/jobs');
+// The Jobs part of Rota setup (it was /admin/setup/jobs; that address now forwards here).
+const url = new URL('https://hub.example/admin/setup?show=jobs');
 const locals = (roles: AnyRole[]) =>
 	({
 		user: { id: 'u1', email: 'sam@example.com', name: 'Sam' },
@@ -48,7 +49,7 @@ const locals = (roles: AnyRole[]) =>
 		shared: false,
 		onRota: true
 	}) as unknown as App.Locals;
-const load = (who: string) => page.load({ locals: locals(ROLES[who]), url });
+const load = (who: string) => page.load({ locals: locals(ROLES[who]), url, depends: () => {} });
 
 /** Posts one of the page's actions; the status, thrown or returned (200 when it worked). */
 async function post(who: string, action: 'job' | 'marks', body: Record<string, string>) {

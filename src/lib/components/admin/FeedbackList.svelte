@@ -4,6 +4,7 @@
 	// sent, then a quiet line (the kind as an icon and a word, who, when, the page); on the right
 	// the one next step as a button ("Mark noted") and everything else behind "More". A move
 	// toasts and the row leaves the view. Archived, never deleted.
+	import type { Snippet } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import Icon from '../Icon.svelte';
 	import { Badge, Button, Card, EmptyState, Menu, ViewMenu } from '../ui/index.js';
@@ -12,7 +13,7 @@
 	import { prefersReducedMotion, rise } from '#lib/motion.js';
 	import type { Feedback } from '#lib/server/feedback.js';
 
-	let { items }: { items: Feedback[] } = $props();
+	let { items, lead }: { items: Feedback[]; lead?: Snippet } = $props();
 
 	let view = $state('new');
 	const inView = (i: Feedback, v: string) =>
@@ -64,7 +65,7 @@
 	const EMPTY: Record<string, { title: string; words: string }> = {
 		new: {
 			title: 'Nothing new',
-			words: 'Anyone signed in can send feedback from their name menu or from More.'
+			words: 'Anyone signed in can send feedback from their name menu.'
 		},
 		noted: {
 			title: 'Nothing noted',
@@ -77,7 +78,8 @@
 
 <div class="stack">
 	<div class="views" data-tour="feedback-views">
-		<ViewMenu options={views} value={view} onpick={(v) => (view = v)} />
+		{@render lead?.()}
+		<ViewMenu label="Status" options={views} value={view} onpick={(v) => (view = v)} />
 	</div>
 
 	<Card pad={shown.length ? 'flush' : 'md'}>
@@ -167,6 +169,8 @@
 	}
 	.views {
 		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
 		min-width: 0;
 	}
 	.rows {

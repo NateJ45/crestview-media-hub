@@ -10,7 +10,7 @@ import type { Snapshot } from '#lib/rota-types.js';
 import { can, rolesOf, type AnyRole } from '#lib/capabilities.js';
 import { HUB_SETTINGS_DEFAULTS } from '#lib/hub-settings.js';
 import { hubHome } from '#lib/hub-home.js';
-import { leadGroups, pageSpace } from '#lib/lead-nav.js';
+import { pageSpace } from '#lib/lead-nav.js';
 import { shutWords } from '#lib/shut.js';
 import type { TeamRole } from '#lib/teams.js';
 import { memoryD1 } from './d1-sqlite.testutil';

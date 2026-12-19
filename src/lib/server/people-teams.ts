@@ -67,7 +67,7 @@ export async function peopleTeams(
 		return {
 			id,
 			each: jobs ? eachService(id) : null,
-			jobsHref: jobs && can(roles, 'services.read') ? '/admin/setup/jobs' : '',
+			jobsHref: jobs && can(roles, 'services.read') ? '/admin/setup?show=jobs' : '',
 			add: managed.includes(id)
 				? pick.filter((p) => !p.onTeams.includes(id)).map(({ value, label }) => ({ value, label }))
 				: null,

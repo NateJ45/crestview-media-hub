@@ -132,7 +132,7 @@ export const ROLE_SAID = {
 	youthApprover: 'a youth social leader'
 } as const;
 export const YOUTH_OFF_WORDS =
-	'The youth account is switched off. Turn it on in Hub settings first, after church leadership has approved it.';
+	'The youth account is switched off. Turn it on in Links and checks first, after church leadership has approved it.';
 const TRY_AGAIN: AddOutcome = { ok: false, status: 400, message: 'That did not work. Try again.' };
 
 /**

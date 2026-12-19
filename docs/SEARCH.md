@@ -155,7 +155,7 @@ Documents with a file and no text are queued for reading when that AI switch is 
 
 ## Words
 
-`search_synonyms` (edited at `/admin/search`): any word of a group finds the others,
+`search_synonyms` (edited at `/admin/feedback?show=search`): any word of a group finds the others,
 optionally kept to a job or room. Typo correction only offers words the viewer could
 already read (`search_vocab` carries visibility), and only for a word that starts nothing.
 Symptom phrases (`SYMPTOMS` in `text.ts`) put help cards first under "Something's wrong?".
@@ -280,7 +280,7 @@ as `search_misses`: Roster names dropped, never who. Columns: helped, unhelpful,
 card had no answer), told ("Tell the coordinators"), devices (people: the server's own check that
 this person has not reported these words today, see "Learning from misses"; a yes never counts
 one) and the slug of the guide the answer leaned on.
-`/admin/search` shows "Guide gaps" (`guideGaps`): unhelpful, unanswered or told questions in
+`/admin/feedback?show=search` shows "Guide gaps" (`guideGaps`): unhelpful, unanswered or told questions in
 the last 14 days, with "Edit <guide>" when the answer leaned on one, "Start a guide", or Done
 (shared with the misses' done list). Three or more devices puts a "Guide" row on "Needs you"
 (`repeatedGaps`, queue key `gaps`). It is backed up like every app-owned table.
@@ -326,7 +326,7 @@ counting, a second time; the card says "Saved on this device on <day>".
   admin switch and binding) and no answer was asked for these words, which is every search the
   question detector skipped. One press asks; nothing is asked on its own. With answers off the
   row is not drawn, and no switch, key or binding was added for it. Each press counts against
-  the 100 a day like any other ask; use is reviewed in `/admin/search` a month on.
+  the 100 a day like any other ask; use is reviewed in `/admin/feedback?show=search` a month on.
 - **The way back.** Choosing a result (palette or `/search`) remembers the words
   (`searchState.lastQuery`, memory only: a reload or signing out forgets them). A guide's
   Search button and its "Back to search" reopen the palette on those words.
@@ -357,7 +357,7 @@ checks whether this person has reported these words today (`firstToday`,
 person per day on each report (`REPORT_LIMITS`: 60 misses, 300 finished searches, 30 "Did this
 help?"; over it the endpoint answers 429 and counts nothing), live in the `signin_limits`
 counters under SHA-256 keys: never a name, a person key or the words, and every row lapses
-within a day. `/admin/search` lists searches that found nothing or were not
+within a day. `/admin/feedback?show=search` lists searches that found nothing or were not
 opened in the last 14 days; from each, add a word, pin a guide, start a guide, or ignore.
 Three or more devices puts a row on "Needs you".
 

@@ -448,14 +448,19 @@ describe('who may do what', () => {
 				roles,
 				flags: { chatOn: true, youthOn: false, bandOn: true },
 				counts: NO_COUNTS
-			}).views.flatMap((v) => (v.lead ?? []).map((r) => r.href));
+			});
+		const hrefs = (roles: AnyRole[]) => {
+			const p = at(roles);
+			return [...p.views.flatMap((v) => v.lead ?? []), ...p.hub].map((r) => r.href);
+		};
+		// The sign-ups are a line of the leaders' menu since 2026-12-19, opening on the band's own.
 		const places = [
 			'/my/team/people?team=worship&view=band',
 			'/my/team/people?team=worship&view=choir',
 			'/admin/enquiries?view=band'
 		];
-		expect(at(['guest', 'worship:lead'])).toEqual(expect.arrayContaining(places));
-		for (const p of places) expect(at(['volunteer', 'coordinator'])).not.toContain(p);
+		expect(hrefs(['guest', 'worship:lead'])).toEqual(expect.arrayContaining(places));
+		for (const p of places) expect(hrefs(['volunteer', 'coordinator'])).not.toContain(p);
 	});
 
 	it('every page is a plain 404 while the setting is off', async () => {

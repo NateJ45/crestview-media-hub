@@ -19,10 +19,11 @@
 	import { PANEL_CHECKED_KEYS } from '#lib/hub-settings.js';
 	import { settingCap, settingValue, type SettingKey } from '#lib/hub-setting-set.js';
 	import { PANELS, panelCheckedKey } from '#lib/panels/index.js';
-	import { fmtAgo, lastSaved } from '../../format.js';
-	import type { PageProps } from './$types';
+	import { fmtAgo, lastSaved } from '../../../routes/(admin)/admin/format.js';
+	import ShowMenu from './ShowMenu.svelte';
+	import type { LinksData } from './types.js';
 
-	let { data }: PageProps = $props();
+	let { data }: { data: LinksData } = $props();
 
 	// ---- What is saved, and what is being typed ----
 	/** Saved values as the page posts them ("1"/"0", a number, a link, names, JSON). */
@@ -234,7 +235,9 @@
 	</SettingRow>
 {/snippet}
 
-<ContentHeader />
+<ContentHeader title={data.views.length > 1 ? 'Switches' : 'Links and checks'}>
+	{#snippet primary()}<ShowMenu view="links" views={data.views} />{/snippet}
+</ContentHeader>
 
 <SectionIndex {sections} bind:current titled={false} label="Settings sections">
 	{#snippet section(sec)}

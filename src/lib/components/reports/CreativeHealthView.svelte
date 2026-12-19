@@ -10,25 +10,35 @@
 		Card,
 		EmptyState,
 		StatTile,
-		Table
+		Table,
+		Toolbar
 	} from '#lib/components/ui/index.js';
 	import { can } from '#lib/capabilities.js';
 	import { PACE_TONE, PACE_WORDS } from '#lib/rota-health.js';
-	import AdminHeader from '../../AdminHeader.svelte';
-	import type { PageProps } from './$types';
+	import AdminHeader from '../../../routes/(admin)/admin/AdminHeader.svelte';
+	import ShowMenu from './ShowMenu.svelte';
+	import type { CreativeHealthData, ReportsNav } from './types.js';
 
-	let { data }: PageProps = $props();
+	let { health: data, nav }: { health: CreativeHealthData; nav: ReportsNav } = $props();
 	// The empty list invites the next step for someone who may take it (DESIGN.md "Empty states").
 	const mayAdd = $derived(can(page.data.myRoles ?? [], 'roster.edit', 'creative'));
 	const pct = (n: number) => `${Math.round(n * 100)}%`;
 	const sundays = (n: number) => `${n} ${n === 1 ? 'Sunday' : 'Sundays'}`;
 </script>
 
-<AdminHeader>
+<AdminHeader title={nav.shows.length > 1 ? 'Reports' : 'Rota health'}>
 	{#snippet meta()}
 		<span class="adm-meta">Last 52 weeks, {sundays(data.serviceDays)}</span>
 	{/snippet}
 </AdminHeader>
+
+{#if nav.shows.length > 1 || nav.teams.length > 1}
+	<Toolbar label="What to show">
+		{#snippet start()}
+			<ShowMenu show="health" shows={nav.shows} team={nav.team} teams={nav.teams} />
+		{/snippet}
+	</Toolbar>
+{/if}
 
 <AutoGrid min="14rem" gap="var(--gutter)">
 	{#each data.bench as b (b.job)}

@@ -18,13 +18,13 @@
 		type SpeedMetric
 	} from '#lib/speed.js';
 	import type { SpeedRow } from '#lib/speed.js';
-	import AdminHeader from '../AdminHeader.svelte';
-	import type { PageProps } from './$types';
+	import UpkeepHead from './UpkeepHead.svelte';
+	import type { SpeedData } from './types.js';
 
-	let { data }: PageProps = $props();
+	let { data }: { data: SpeedData } = $props();
 	dashBuild();
 
-	const report = $derived(data.report);
+	const report = $derived(data.speed.report);
 	const DEVICE_WORDS: Record<SpeedDevice, string> = { phone: 'phones', desktop: 'computers' };
 	const plural = (n: number, [one, many]: [string, string]) =>
 		`${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
@@ -132,7 +132,7 @@
 	);
 </script>
 
-<AdminHeader {status} />
+<UpkeepHead view="speed" views={data.views} {status} />
 
 <div class="dash">
 	{#if !report.total}

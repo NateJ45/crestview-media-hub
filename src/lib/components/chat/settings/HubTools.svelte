@@ -72,8 +72,8 @@
 
 {#if !tools.on}
 	<p class="note">
-		Rooms that make themselves are off. Turn them on in Hub settings, under Chat, and the Hub starts
-		posting the lines below.
+		Rooms that make themselves are off. Turn them on in Links and checks, under Chat, and the Hub
+		starts posting the lines below.
 	</p>
 {/if}
 

@@ -286,14 +286,17 @@ describe('the leader data a person gets', () => {
 		const load = (roles: AnyRole[]) =>
 			outcome(() => switchesRoute.load(ev({ locals: locals(roles), url: at('/admin/switches') })));
 		const lead = (await load(WORSHIP_LEAD)) as Record<string, unknown>;
-		expect(Object.keys(lead)).toEqual(['worship']);
+		// Only the worship rows (and which parts of the page there are): nothing of the other switches.
+		expect(Object.keys(lead).sort()).toEqual(['view', 'views', 'worship']);
+		expect(lead).toMatchObject({ view: 'switches', views: ['switches'] });
 		expect(lead.worship).toMatchObject({
 			ai: null,
 			pco: null,
 			manage: { noService: expect.any(Array) }
 		});
-		for (const roles of [MEMBER, STAFF, PASTOR, EDITOR])
-			expect(await load(roles), roles.join()).toBe(403);
+		for (const roles of [MEMBER, STAFF, PASTOR]) expect(await load(roles), roles.join()).toBe(403);
+		// An editor opens the page now, and sees only Links and checks (switches-route.spec.ts).
+		expect(await load(EDITOR)).toMatchObject({ view: 'links', views: ['links'] });
 	});
 
 	it('Switches lists a file on a date with no service for a manager to move', async () => {

@@ -21,25 +21,17 @@
 	import { consequenceFor, SWITCH_WORDS } from '#lib/switch-words.js';
 	import { fmtAgo } from '../../../routes/(admin)/admin/format.js';
 	import WorshipSwitches from './WorshipSwitches.svelte';
-	import type { PageProps } from '../../../routes/(admin)/admin/switches/$types';
+	import ShowMenu from '../switches/ShowMenu.svelte';
+	import type { SwitchesFullData } from '../switches/types.js';
 
 	// The page's data for a person who may use the search and phone switches (the load returns
 	// only `worship` to one who may use just the worship rows, and the page does not draw this).
-	type Data = PageProps['data'];
 	let {
 		data,
 		form
 	}: {
-		data: Data & {
-			arrivals: boolean;
-			booth: boolean;
-			formsInApp: boolean;
-			emailsTried: boolean;
-			cards: NonNullable<Data['cards']>;
-			search: NonNullable<Data['search']>;
-			push: NonNullable<Data['push']>;
-		};
-		form: PageProps['form'];
+		data: SwitchesFullData;
+		form: ({ message?: string } & Record<string, unknown>) | null | undefined;
 	} = $props();
 
 	// Chat, teams and cover are switched in Hub settings, so this page says where to find them.
@@ -71,7 +63,8 @@
 			{ id: 'booth', label: 'Booth', summary: data.arrivals ? 'On' : 'Off' }
 		];
 		if (data.worship) list.push({ id: 'worship', label: 'Worship orders' });
-		if (hubSettings) list.push({ id: 'more', label: 'Chat and teams', summary: 'Hub settings' });
+		if (hubSettings)
+			list.push({ id: 'more', label: 'Chat and teams', summary: 'Links and checks' });
 		if (data.cards.length)
 			list.push({
 				id: 'steps',
@@ -82,7 +75,9 @@
 	});
 </script>
 
-<ContentHeader status="{onCount} of {total} on. Changes apply to the whole hub." />
+<ContentHeader status="{onCount} of {total} on. Changes apply to the whole hub.">
+	{#snippet primary()}<ShowMenu view="switches" views={data.views} />{/snippet}
+</ContentHeader>
 
 <SettingsPage {sections} label="On this page" tour="switches-groups">
 	<div data-tour="switches-summary">
@@ -154,7 +149,7 @@
 		</SettingRow>
 		{#if data.booth}
 			<SettingRow
-				href="/admin/setup/integrations"
+				href="/admin/switches?show=booth"
 				label="OBS, ProPresenter and the desk"
 				hint="Read only, through the bridge on the booth PC. Each link is off until switched on."
 			/>
@@ -167,11 +162,11 @@
 		<SettingsGroup
 			id="more"
 			title="Chat and teams"
-			help="These switches live with the rest of Hub settings, and are saved there."
+			help="These switches are in Links and checks, and are saved there."
 		>
 			<SettingRow
-				href="/admin/content/settings"
-				label="Hub settings"
+				href="/admin/switches?show=links"
+				label="Links and checks"
 				hint="Team chat, voice and AI helpers, the Youth account, team focus and asking for cover in turn."
 			/>
 		</SettingsGroup>

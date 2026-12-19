@@ -57,7 +57,7 @@
 					</Button>
 					<form
 						method="POST"
-						action="?/archiveDecision"
+						action="?show=health&/archiveDecision"
 						use:busyEnhance={{ busy: (b) => (archiving = b ? d.id : '') }}
 					>
 						<input type="hidden" name="id" value={d.id} />

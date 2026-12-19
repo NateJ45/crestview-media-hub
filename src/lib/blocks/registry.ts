@@ -930,7 +930,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 	},
 	sermons: {
 		label: 'Latest sermons',
-		help: 'Live from Subsplash: the latest sermons and the next live stream. It shows only while the Subsplash feed is on in Hub settings and has read something; until then the page goes without it.',
+		help: 'Live from Subsplash: the latest sermons and the next live stream. It shows only while the Subsplash feed is on in Links and checks and has read something; until then the page goes without it.',
 		fields: [
 			t('title', 'Heading'),
 			inline('lede', 'Words under the heading'),
@@ -940,7 +940,7 @@ export const BLOCKS: Record<BlockType, BlockSpec> = {
 	},
 	liveStage: {
 		label: 'Live player',
-		help: 'The live stream player while a service is on or about to start. The rest of the week the stage shows the picked recent service, with the recent services beside it (read from Subsplash when that feed is on), or a clear "off air" panel when it is not. The player address is in Hub settings.',
+		help: 'The live stream player while a service is on or about to start. The rest of the week the stage shows the picked recent service, with the recent services beside it (read from Subsplash when that feed is on), or a clear "off air" panel when it is not. The player address is in Links and checks.',
 		fields: [
 			t('liveTitle', 'Over the player while a service is on'),
 			t('offTitle', 'Off air: heading'),

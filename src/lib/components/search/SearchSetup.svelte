@@ -64,7 +64,7 @@
 	state="{onCount} of {ai.length + 1} on"
 >
 	{#snippet action()}
-		<a class="link" href="/admin/search">What people search for</a>
+		<a class="link" href="/admin/feedback?show=search">What people search for</a>
 	{/snippet}
 	{#each ai as s (s.feature)}
 		<SettingRow

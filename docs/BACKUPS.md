@@ -83,7 +83,7 @@ can be half in it.
 Needs this repo, `npm install`, and `npx wrangler login` (or an API token) for the account.
 
 1. **Pick the date.** The last good one is on the "Backup" lamp on `/admin` (Today, Overview),
-   and again in the System part of Logs (`/admin/logs`, under Insights). Dates are church time.
+   and again in the System part of Logs (`/admin/feedback?show=logs`, in Hub upkeep). Dates are church time.
 2. **Rehearse on your machine** (nothing live is touched; the backup is only read):
 
 ```powershell

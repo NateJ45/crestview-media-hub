@@ -281,13 +281,13 @@ To turn it on:
 
 1. Make a long random value and run `npx wrangler secret put BRIDGE_SECRET --config workers/realtime/wrangler.jsonc`, pasting it at the prompt. Without it `/bridge` answers 401 to everyone.
 2. Put the same value in the bridge's `config.json` on the booth PC (or `BOOTH_BRIDGE_SECRET`), fill in the gear addresses there, run `node bridge.mjs --check`, then `.\install-windows.ps1` as administrator.
-3. An admin opens Setup, "Booth links" (`/admin/setup/integrations`): "Last heard" shows the bridge is there. Switch on each link wanted; the lamps appear on This Sunday and the order page within a minute.
+3. An admin opens Switches, "Booth links" (`/admin/switches?show=booth`): "Last heard" shows the bridge is there. Switch on each link wanted; the lamps appear on This Sunday and the order page within a minute.
 
 Way back: switch a link off (its last state is forgotten at once), or `npx wrangler secret delete BRIDGE_SECRET --config workers/realtime/wrangler.jsonc` to shut the door, or `.\install-windows.ps1 -Uninstall` on the booth PC.
 
 ## Outside services (built 2026-12-05, all off)
 
-docs/REFERENCE.md "Hub integrations" has what each does. Nothing posts to chat yet: each only fills an outbox the chat build will read. An admin switches each on at Setup, "Outside services" (`/admin/setup/integrations`); the ones with secrets do nothing until Nathan sets them (`npx wrangler secret put NAME`, or the Worker's variables for the two weather values; never in chat or the repo).
+docs/REFERENCE.md "Hub integrations" has what each does. Nothing posts to chat yet: each only fills an outbox the chat build will read. An admin switches each on at Switches, "Outside services" (`/admin/switches?show=booth`); the ones with secrets do nothing until Nathan sets them (`npx wrangler secret put NAME`, or the Worker's variables for the two weather values; never in chat or the repo).
 
 | Service (switch)                                    | What Nathan must set                                                                                                                                | Notes                                                                                                                                  |
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -307,7 +307,7 @@ Way back: switch a service off; a stage message line already up is cleared with 
 
 ## Subsplash feed (built 2026-12-04, off; waiting on Subsplash)
 
-Two halves: the Worker secrets `SUBSPLASH_CLIENT_ID` and `SUBSPLASH_CLIENT_SECRET`, and the Hub setting "Subsplash feed" (Hub settings, `/admin/content/settings`). Both on, the Watch page shows the latest sermons and the next live stream from Subsplash (docs/REFERENCE.md "Subsplash feed"). Either off: no request to Subsplash, and `/watch` is as it was. Who owns Subsplash and the stream schedule is on the Dec 8 planning meeting agenda.
+Two halves: the Worker secrets `SUBSPLASH_CLIENT_ID` and `SUBSPLASH_CLIENT_SECRET`, and the Hub setting "Subsplash feed" (Switches, `/admin/switches?show=links`). Both on, the Watch page shows the latest sermons and the next live stream from Subsplash (docs/REFERENCE.md "Subsplash feed"). Either off: no request to Subsplash, and `/watch` is as it was. Who owns Subsplash and the stream schedule is on the Dec 8 planning meeting agenda.
 
 1. **Jess asks Subsplash** (her Client Success Manager) for API access for the church, and someone with the church's say-so fills in the documents form at developer.subsplash.com/form. The form gives the API documents only; the credentials come from the account manager.
 2. **Finish the reader** (a session in this repo): read the documents, fill in `readFromSubsplash` and `WEBHOOK_SCHEME` in `src/lib/server/subsplash-api.ts` (its top note lists what), rename the secrets if Subsplash calls them something else (`src/app.d.ts`, `docs/OWNERSHIP.md`, this step), add any picture host that is not on `subsplash.com` to `img-src` in `src/lib/csp.ts`, and test with placeholder fixtures. Merge.
@@ -428,7 +428,7 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
 
 ## Youth account (default off)
 
-- **Where:** `/admin/content/settings`, the yes/no control "Youth account" (hub setting
+- **Where:** `/admin/switches?show=links`, the yes/no control "Youth account" (hub setting
   `youthAccount`, saved and live at once, with history). Default **off**.
 - **Turn on only after** church leadership has approved the youth Instagram and TikTok account,
   the account lead and the child protection lead are named, and the approvers have been told how
@@ -446,7 +446,7 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
 
 ## Ask in turn (default off; on since 2026-12-03, 24 hours a turn)
 
-- **Where:** `/admin/content/settings`, the group "Ask in turn" (hub setting `coverCascade`, and
+- **Where:** `/admin/switches?show=links`, the group "Ask in turn" (hub setting `coverCascade`, and
   "Hours each person gets", `coverCascadeHours`, 1 to 48, default 24). Only someone with
   `rota.edit` (coordinators, admins) can change it; saving writes an audit row
   (`coverCascadeSetting`) as well as the settings history. Default **off**.
@@ -465,13 +465,13 @@ To remove the keys as well: `npx wrangler secret delete VAPID_PRIVATE_KEY`.
 - **What sends:** a leader pressing "Show the changes" on an order people have already seen. The
   people on that service get an alert in the hub, and on their phone if they turned push on.
   Never an email. There is no switch of its own: phones stay under the Notifications switch.
-- **The late hour:** `/admin/content/settings`, "When an order change is late"
+- **The late hour:** `/admin/switches?show=links`, "When an order change is late"
   (`orderLateHour`, 18 is 6pm, the evening before the service). Leaders with `worship.manage`.
 - **The release sent nothing:** the tables start empty and only a later press adds to them.
 
 ## Team focus (default off)
 
-- **Where:** `/admin/content/settings`, the yes/no control "Team focus" (hub setting `teamFocus`,
+- **Where:** `/admin/switches?show=links`, the yes/no control "Team focus" (hub setting `teamFocus`,
   saved and live at once, with history). Default **off**; `teamFocusOnFor` reads any error as off.
 - **What it does** (`docs/TEAMS-PLAN.md`): each person's teams order the sidebar, the phone bar and
   the home (`/my`); pages they may open but that are not their teams sit under More, "Other
@@ -655,7 +655,7 @@ Audio-only calls in the team rooms, Leaders and each Sunday crew room, through C
 
 1. Admin, Content, Hub settings, Team chat: tick "Voice rooms" and Save. "Voice minutes a month" (`voiceMinutesCap`) starts at 20000 participant-minutes, far inside the free 1,000 GB a month of SFU traffic for audio.
 2. Open Chat, a team room, Join voice, allow the microphone; a second person joins from another device and you hear each other.
-3. Check `/admin/chat` shows the month's voice minutes.
+3. Check `/admin/feedback?show=chat` shows the month's voice minutes.
 
 Under-18s follow chat: out while `chatMinors` is off. Once the month reaches the cap, voice says "Voice is resting until the 1st." until the next month (raise the cap in Hub settings if needed, after checking the Realtime usage in the Cloudflare dashboard). Off again: untick the setting; Join voice, the bar and `/my/chat/voice` go (404), and calls end at their next beat.
 
@@ -686,7 +686,7 @@ Gear faults (`faults` table, `/admin/faults`) and the Sheet's `reportProblem` fo
 
 - **State (2026-12-05):** Nathan turned `teamChat` on (Hub settings, note "Turned on team chat"). `chatMinors` stays off, so under-18s are in no room or thread yet; the church safeguarding questions in `docs/CHAT-PLAN.md` are still open.
 
-- **Where:** `/admin/content/settings`, the group "Team chat": "Team chat" (hub setting `teamChat`) and "Include under-18s" (`chatMinors`). Leaders only (`settings.safeguarding`), saved and live at once, with history and an audit row. Both default **off**; an error reads as off.
+- **Where:** `/admin/switches?show=links`, the group "Team chat": "Team chat" (hub setting `teamChat`) and "Include under-18s" (`chatMinors`). Leaders only (`settings.safeguarding`), saved and live at once, with history and an audit row. Both default **off**; an error reads as off.
 - **What it does** (`docs/CHAT-PLAN.md`, steps 1 and 2): adds "Talk about this" to shoots and events (a conversation beside the thing, for the people who can already see it), and the Chat place (`/my/chat`, a "Chat" item in the Team area and More): a room per Team (AV, Creative, Worship; Youth social only while the youth account is on), a Leaders room, rooms team leads make inside their team and Everyone rooms leaders make, with threads, @mentions, pins, reactions, an emoji picker, team emoji and the team GIF shelf. Step 3 adds a crew room per service each Sunday (the people on that service's slots and leaders, open from the Wednesday before, read only after pack-down) with calm lines for open jobs, linked from This Sunday and the My Sundays ticket. Step 5 adds pictures in rooms (location stripped, served only to people who can open the room, kept out of search and public pages; a leader may move one to the media library as a draft), "Ask the leaders" (a private room per person read by every leader together, with a Needs you row while it waits; never pushed or emailed) and the crew room in a sheet over the cue screen during a live run. Leaders can read every room. Nothing is emailed. A mention is the one thing that may go to a phone, with words that name nobody ("You were mentioned in AV"), under the usual quiet hours and daily cap.
 - **Before turning it on:** the church should have agreed the safeguarding section of the plan (questions 1 and 2). Leave "Include under-18s" off until it has: young people are then in no conversation at all, "Ask the leaders" included. Once the church agrees, turning "Include under-18s" on is the first thing to do (it opens Ask the leaders to young people too; their picture button still follows the "team area" photo answer). Realtime needs the sidecar deployed with the `CHAT` Durable Object (the deploy workflow does it when `workers/realtime` changes); without it screens still refresh every 20 seconds.
 - **Off again:** untick and save. Every chat page and door answers 404 and every button goes; messages stay in the database for leaders' records.

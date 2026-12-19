@@ -92,7 +92,7 @@ describe('what may show an earlier copy', () => {
 		expect(isInstantSaved('/wiki/some/guide')).toBe(true);
 		expect(isInstantSaved('/my/help')).toBe(true);
 		expect(isInstantSaved('/my/tools')).toBe(false);
-		expect(isInstantSaved('/admin/health')).toBe(false);
+		expect(isInstantSaved('/admin/content')).toBe(false);
 		expect(isInstantSaved('/my/schedule')).toBe(false);
 	});
 
@@ -101,7 +101,6 @@ describe('what may show an earlier copy', () => {
 			'/my/tools',
 			'/my/schedule',
 			'/my/learn/library',
-			'/admin/health',
 			'/admin/content',
 			'/my/brand',
 			'/admin/all'
@@ -168,35 +167,35 @@ const get = (h: ReturnType<typeof harness>, path: string) =>
 
 describe('the in-tab store', () => {
 	it('answers a revisit from memory, then asks for fresh and says when it differs', async () => {
-		const h = harness({ '/admin/health/__data.json': 'v1' });
-		expect(await (await get(h, '/admin/health')).text()).toBe('v1');
+		const h = harness({ '/admin/content/__data.json': 'v1' });
+		expect(await (await get(h, '/admin/content')).text()).toBe('v1');
 		await settle();
-		h.data['/admin/health/__data.json'] = 'v2';
-		const second = await get(h, '/admin/health');
+		h.data['/admin/content/__data.json'] = 'v2';
+		const second = await get(h, '/admin/content');
 		expect(await second.text()).toBe('v1'); // shown at once, without waiting for the network
 		await settle();
 		expect(h.calls.at(-1)).toMatchObject({ fresh: true });
-		expect(h.fresh).toEqual(['/admin/health']);
+		expect(h.fresh).toEqual(['/admin/content']);
 		// The store now holds v2: the next visit shows it.
-		expect(await (await get(h, '/admin/health')).text()).toBe('v2');
+		expect(await (await get(h, '/admin/content')).text()).toBe('v2');
 	});
 
 	it('does not announce a refresh when nothing changed', async () => {
-		const h = harness({ '/admin/health/__data.json': 'same' });
-		await get(h, '/admin/health');
+		const h = harness({ '/admin/content/__data.json': 'same' });
+		await get(h, '/admin/content');
 		await settle();
-		await get(h, '/admin/health');
+		await get(h, '/admin/content');
 		await settle();
 		expect(h.fresh).toEqual([]);
 	});
 
 	it('loads fresh after the copy is ten minutes old', async () => {
-		const h = harness({ '/admin/health/__data.json': 'v1' });
-		await get(h, '/admin/health');
+		const h = harness({ '/admin/content/__data.json': 'v1' });
+		await get(h, '/admin/content');
 		await settle();
-		h.data['/admin/health/__data.json'] = 'v2';
+		h.data['/admin/content/__data.json'] = 'v2';
 		h.tick(10 * 60_000 + 1);
-		expect(await (await get(h, '/admin/health')).text()).toBe('v2');
+		expect(await (await get(h, '/admin/content')).text()).toBe('v2');
 	});
 
 	it('keeps pages that are not on the list out of the read-page store', async () => {
@@ -211,17 +210,17 @@ describe('the in-tab store', () => {
 	});
 
 	it('drops every copy when anything is written', async () => {
-		const h = harness({ '/admin/health/__data.json': 'v1' });
-		await get(h, '/admin/health');
+		const h = harness({ '/admin/content/__data.json': 'v1' });
+		await get(h, '/admin/content');
 		await settle();
 		expect(h.inst.size()).toBe(1);
-		await h.inst.fetch(`${ORIGIN}/admin/health?/save`, { method: 'POST', body: 'x' });
+		await h.inst.fetch(`${ORIGIN}/admin/content?/save`, { method: 'POST', body: 'x' });
 		expect(h.inst.size()).toBe(0);
 	});
 
 	it('keeps the copies through a background mark or a chat message', async () => {
-		const h = harness({ '/admin/health/__data.json': 'v1' });
-		await get(h, '/admin/health');
+		const h = harness({ '/admin/content/__data.json': 'v1' });
+		await get(h, '/admin/content');
 		await settle();
 		for (const p of ['/my/home/mark', '/tours/mark', '/my/chat/api', '/my/learn/reading'])
 			await h.inst.fetch(`${ORIGIN}${p}`, { method: 'POST', body: 'x' });
@@ -249,8 +248,8 @@ describe('the in-tab store', () => {
 	});
 
 	it('drops every copy when a different person answers', async () => {
-		const h = harness({ '/admin/health/__data.json': 'v1', '/admin/media/__data.json': 'm1' });
-		await get(h, '/admin/health');
+		const h = harness({ '/admin/content/__data.json': 'v1', '/admin/media/__data.json': 'm1' });
+		await get(h, '/admin/content');
 		await settle();
 		h.setWho('mark-b');
 		await get(h, '/admin/media');
@@ -261,31 +260,31 @@ describe('the in-tab store', () => {
 	});
 
 	it('skips the store and asks for fresh for a moment after a refresh begins', async () => {
-		const h = harness({ '/admin/health/__data.json': 'v1' });
-		await get(h, '/admin/health');
+		const h = harness({ '/admin/content/__data.json': 'v1' });
+		await get(h, '/admin/content');
 		await settle();
-		h.data['/admin/health/__data.json'] = 'v2';
-		h.inst.beginRefresh('/admin/health');
-		expect(await (await get(h, '/admin/health')).text()).toBe('v2');
+		h.data['/admin/content/__data.json'] = 'v2';
+		h.inst.beginRefresh('/admin/content');
+		expect(await (await get(h, '/admin/content')).text()).toBe('v2');
 		expect(h.calls.at(-1)).toMatchObject({ fresh: true });
 	});
 
 	it('still answers another page from its copy while one page refreshes', async () => {
-		const h = harness({ '/admin/health/__data.json': 'h1', '/admin/report/__data.json': 'r1' });
-		await get(h, '/admin/health');
-		await get(h, '/admin/report');
+		const h = harness({ '/admin/content/__data.json': 'h1', '/admin/wiki/__data.json': 'r1' });
+		await get(h, '/admin/content');
+		await get(h, '/admin/wiki');
 		await settle();
-		h.data['/admin/report/__data.json'] = 'r2';
-		h.inst.beginRefresh('/admin/health');
-		expect(await (await get(h, '/admin/report')).text()).toBe('r1');
+		h.data['/admin/wiki/__data.json'] = 'r2';
+		h.inst.beginRefresh('/admin/content');
+		expect(await (await get(h, '/admin/wiki')).text()).toBe('r1');
 	});
 
 	it('never keeps a redirect, an error or a copy the worker marked stale', async () => {
 		const h = harness({
-			'/admin/health/__data.json': '{"type":"redirect","location":"/sign-in"}',
+			'/admin/content/__data.json': '{"type":"redirect","location":"/sign-in"}',
 			'/admin/media/__data.json': '{"type":"error"}'
 		});
-		await get(h, '/admin/health');
+		await get(h, '/admin/content');
 		await get(h, '/admin/media');
 		await settle();
 		expect(h.inst.size()).toBe(0);
@@ -293,7 +292,7 @@ describe('the in-tab store', () => {
 
 	it('leaves other origins and other files alone', async () => {
 		const h = harness({});
-		await h.inst.fetch('https://other.example/admin/health/__data.json');
+		await h.inst.fetch('https://other.example/admin/content/__data.json');
 		await h.inst.fetch(`${ORIGIN}/api/thing`);
 		await settle();
 		expect(h.inst.size()).toBe(0);

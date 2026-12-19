@@ -553,7 +553,6 @@ const screensSource: SearchSource = {
 			// A moved list is found at its new place, below; only its one-item editor is still here.
 			if (p.moved && !p.moved.listHere) continue;
 			if (!can(viewer.roles, p.cap)) continue;
-			if (p.href.startsWith('/admin/chat') && !chatOn) continue;
 			out.push({
 				kind: 'screen',
 				key: `screen:${p.href}`,
@@ -565,7 +564,7 @@ const screensSource: SearchSource = {
 			});
 		}
 		for (const p of MOVED_SCREENS)
-			if (can(viewer.roles, p.cap, p.team))
+			if (can(viewer.roles, p.cap, p.team) && (p.needs !== 'chat' || chatOn))
 				out.push({
 					kind: 'screen',
 					key: `screen:${p.href}`,

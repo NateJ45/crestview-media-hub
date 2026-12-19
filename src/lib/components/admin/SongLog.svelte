@@ -6,6 +6,7 @@
 	// on a phone too. Nothing here holds lyrics.
 	import { inTimeOrder } from '#lib/service-sort.js';
 	import { serviceName } from '#lib/catalog.js';
+	import type { Snippet } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { toast } from '#lib/toast.svelte.js';
@@ -63,7 +64,9 @@
 		report,
 		uses,
 		suggestions,
-		message = null
+		message = null,
+		heading,
+		lead
 	}: {
 		today: string;
 		from: string;
@@ -74,6 +77,10 @@
 		uses: Use[];
 		suggestions: Suggestion[];
 		message?: string | null;
+		/** The page title when this is one view of Reports (reports/SongsView.svelte). */
+		heading?: string;
+		/** The Reports "Show" menu, drawn first in the toolbar. */
+		lead?: Snippet;
 	} = $props();
 
 	const day = (iso: string) =>
@@ -240,7 +247,7 @@
 		};
 </script>
 
-<ContentHeader {status}>
+<ContentHeader {status} title={heading}>
 	{#snippet primary()}
 		<Button type="button" icon="plus" onclick={openLog}>Log a song</Button>
 		<Button href={csvHref} variant="secondary" icon="list" data-sveltekit-reload>
@@ -248,6 +255,7 @@
 		</Button>
 	{/snippet}
 </ContentHeader>
+{#if lead}<div class="cluster">{@render lead()}</div>{/if}
 
 {#if saved || message}<Notice>{saved || message}</Notice>{/if}
 
@@ -279,7 +287,7 @@
 		<ul class="sugg">
 			{#each suggestions as s (`${s.date}|${s.service}|${s.title}`)}
 				<li>
-					<form method="post" action="?/suggest" use:enhance>
+					<form method="post" action="?show=songs&/suggest" use:enhance>
 						<input type="hidden" name="title" value={s.title} />
 						<input type="hidden" name="date" value={s.date} />
 						<input type="hidden" name="service" value={s.service} />
@@ -322,7 +330,12 @@
 			{#snippet start()}
 				<ChipRow label="Quick ranges">
 					{#each presets as p (p.label)}
-						<Chip label={p.label} selected={onPreset(p)} href="?from={p.from}&to={p.to}" replace />
+						<Chip
+							label={p.label}
+							selected={onPreset(p)}
+							href="?show=songs&from={p.from}&to={p.to}"
+							replace
+						/>
 					{/each}
 					<Chip
 						label="Custom range"
@@ -334,6 +347,7 @@
 			{#snippet trail()}
 				{#if customOpen || isCustom}
 					<form class="range" method="get">
+						<input type="hidden" name="show" value="songs" />
 						<Field label="From" id="songs-from" name="from" type="date" hideLabel value={from} />
 						<Field label="To" id="songs-to" name="to" type="date" hideLabel value={to} />
 						<Button type="submit" variant="secondary">Show</Button>
@@ -363,7 +377,7 @@
 		</Button>
 	{/snippet}
 	{#snippet empty()}
-		<div class="fill" use:fitFrame>
+		<div class="fill" use:fitFrame data-tour="song-log">
 			<EmptyState icon="list" title="No songs in this range">
 				Log a song, or add one from the orders of worship. The CCLI file is made from what is here.
 				{#snippet action()}
@@ -375,7 +389,7 @@
 </DataTable>
 
 {#if uses.length}
-	<Card label="Every use in this range">
+	<Card tour="song-log" label="Every use in this range">
 		<SectionHeader
 			title="Every use in this range"
 			lede="Newest first. Remove a mistake; the song stays."
@@ -401,7 +415,7 @@
 			]}
 		>
 			{#snippet actions(u)}
-				<form method="post" action="?/removeUse" use:enhance={removing(u.id, u.title)}>
+				<form method="post" action="?show=songs&/removeUse" use:enhance={removing(u.id, u.title)}>
 					<input type="hidden" name="id" value={u.id} />
 					<Button
 						type="submit"
@@ -442,7 +456,7 @@
 					})}
 				>
 					<span>{s.title}</span>
-					<form method="post" action="?/unarchiveSong" use:enhance>
+					<form method="post" action="?show=songs&/unarchiveSong" use:enhance>
 						<input type="hidden" name="id" value={s.id} />
 						<Button type="submit" size="sm" variant="secondary">Bring back</Button>
 					</form>
@@ -455,7 +469,7 @@
 <Sheet bind:open={logOpen} title="Log a song" side="right">
 	<form
 		method="post"
-		action="?/log"
+		action="?show=songs&/log"
 		novalidate
 		use:enhance={() => {
 			busy = true;
@@ -553,7 +567,7 @@
 <Sheet bind:open={editOpen} title={editing ? `Edit ${editing.title}` : 'Edit song'} side="right">
 	<form
 		method="post"
-		action="?/saveSong"
+		action="?show=songs&/saveSong"
 		novalidate
 		use:enhance={() => {
 			eBusy = true;
@@ -614,7 +628,7 @@
 	{#if editing}
 		<form
 			method="post"
-			action="?/archiveSong"
+			action="?show=songs&/archiveSong"
 			use:enhance={() =>
 				async ({ update }) => {
 					await update();

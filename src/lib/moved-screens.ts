@@ -11,8 +11,8 @@ export interface MovedScreen {
 	keywords: string;
 	/** The team the capability is asked for, when the place is one team's. */
 	team?: LeaderTeam;
-	/** The destination of All leader pages that lists it, when no page of its own is there. */
-	index?: 'today' | 'people' | 'academy';
+	/** Only while this hub switch is on (chat oversight is a 404 while chat is off). */
+	needs?: 'chat';
 }
 
 export const MOVED_SCREENS: readonly MovedScreen[] = [
@@ -99,7 +99,6 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 		lede: 'Everyone on the AV rota: status, services, limits and jobs.',
 		cap: 'rota.read',
 		keywords: 'people roster everyone av team add someone',
-		index: 'people',
 		team: 'av'
 	},
 	{
@@ -108,7 +107,6 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 		lede: 'Who is on the Creative rota, their Photo and Video marks and sign-offs.',
 		cap: 'rota.read',
 		keywords: 'creative people photo video sign-off',
-		index: 'people',
 		team: 'creative'
 	},
 	{
@@ -116,16 +114,14 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 		label: 'Band people',
 		lede: 'Who is on the band, what each person plays or sings, and adding or taking someone off.',
 		cap: 'band.people',
-		keywords: 'musicians singers instruments',
-		index: 'people'
+		keywords: 'musicians singers instruments'
 	},
 	{
 		href: '/my/team/people?team=worship&view=choir',
 		label: 'Choir',
 		lede: 'Who is in the choir, so the choir emails reach them.',
 		cap: 'choir.manage',
-		keywords: 'choir singers',
-		index: 'people'
+		keywords: 'choir singers'
 	},
 	{
 		href: '/admin/enquiries?view=band',
@@ -175,8 +171,7 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 		lede: 'Who can do each job, and signing someone off for a Sunday.',
 		cap: 'rota.read',
 		keywords: 'training board levels trained sign-off who has passed courses',
-		team: 'av',
-		index: 'academy'
+		team: 'av'
 	},
 	{
 		href: '/my/learn/team?view=assigned',
@@ -184,8 +179,7 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 		lede: 'Give a course, guide, path or link to people, and see who has what.',
 		cap: 'learning.assign',
 		keywords: 'give learning assign',
-		team: 'av',
-		index: 'academy'
+		team: 'av'
 	},
 	{
 		href: '/admin/wiki?kind=courses',
@@ -234,16 +228,14 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 		label: 'Faults',
 		lede: 'What the team has reported as broken or playing up.',
 		cap: 'faults.manage',
-		keywords: 'broken fault report gear',
-		index: 'today'
+		keywords: 'broken fault report gear'
 	},
 	{
 		href: '/my/gear/map?view=manage',
 		label: 'Booth maps and plans',
 		lede: 'A wiring map for each room, and changes drawn before they are made.',
 		cap: 'gear.manage',
-		keywords: 'booth map wiring plan signal',
-		index: 'today'
+		keywords: 'booth map wiring plan signal'
 	},
 	// Website and words, and Emails (step 11, part 4).
 	{
@@ -267,5 +259,80 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 		lede: 'The logo and template files the brand kit offers.',
 		cap: 'brand.edit',
 		keywords: 'brand files logos download upload'
+	},
+	// Reports, Hub upkeep, Rota setup and Switches (step 11, part 5).
+	{
+		href: '/admin/report?show=health',
+		label: 'Rota health',
+		lede: 'How many Sundays each person carries, who could step in, and what would bring it down.',
+		cap: 'health.read',
+		keywords: 'load bench planning goal recruiting decisions team health',
+		team: 'av'
+	},
+	{
+		href: '/admin/report?show=health&team=creative',
+		label: 'Creative rota health',
+		lede: 'Photo and Video Sundays per person and the bench for each job.',
+		cap: 'health.read',
+		keywords: 'creative photo video load bench team health',
+		team: 'creative'
+	},
+	{
+		href: '/admin/report?show=songs',
+		label: 'Song log',
+		lede: 'Which songs were sung each Sunday, whether they were streamed or recorded, and the file for CCLI reporting.',
+		cap: 'songs.manage',
+		keywords: 'songs ccli licensing hymns'
+	},
+	{
+		href: '/admin/feedback?show=search',
+		label: 'Search upkeep',
+		lede: 'What people looked for and did not find, and the words that mean the same thing.',
+		cap: 'search.manage',
+		keywords: 'search missed words synonyms answers'
+	},
+	{
+		href: '/admin/feedback?show=speed',
+		label: 'Speed',
+		lede: "How quick the hub feels on the team's own phones and computers. Nobody is named.",
+		cap: 'feedback.triage',
+		keywords: 'speed slow quick pages'
+	},
+	{
+		href: '/admin/feedback?show=chat',
+		label: 'Chat oversight',
+		lede: 'Every room with its counts, open reports, and the messages taken down or hidden.',
+		cap: 'chat.oversee',
+		keywords: 'chat reports rooms moderate',
+		needs: 'chat'
+	},
+	{
+		href: '/admin/feedback?show=logs',
+		label: 'Logs',
+		lede: 'The latest problem reports, join requests, swaps and rota changes.',
+		cap: 'rota.read',
+		keywords: 'log history swaps changes audit',
+		team: 'av'
+	},
+	{
+		href: '/admin/setup?show=jobs',
+		label: 'Jobs',
+		lede: "Each team's jobs: names, order and arrival times.",
+		cap: 'services.read',
+		keywords: 'jobs arrival times order rename'
+	},
+	{
+		href: '/admin/switches?show=links',
+		label: 'Links and checks',
+		lede: 'The links people are sent to, the chat and team switches, and what still says "Being checked".',
+		cap: 'settings.edit',
+		keywords: 'links watch player being checked chat switch'
+	},
+	{
+		href: '/admin/switches?show=booth',
+		label: 'Booth links',
+		lede: 'OBS, ProPresenter and the sound desk, read through the bridge on the booth PC.',
+		cap: 'integrations.manage',
+		keywords: 'booth obs propresenter bridge integrations'
 	}
 ];

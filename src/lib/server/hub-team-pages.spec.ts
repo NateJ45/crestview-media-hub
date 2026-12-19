@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { CAPABILITY_NAMES, can, type AnyRole } from '#lib/capabilities.js';
-import { adminIndex, adminPages, mayOpenPage } from '#lib/admin-nav.js';
+import { adminPages, mayOpenPage, settingsFinds, settingsPages } from '#lib/admin-nav.js';
 import { setTeamFeatures } from '#lib/team-features.js';
 import { setTeamNames } from '#lib/team-names.js';
 import { reachesAll, teamReach } from '#lib/team-reach.js';
@@ -31,9 +31,16 @@ const myNews = await import('../../routes/(team)/my/news/+page.server.js');
 const eventsPage = await import('../../routes/(team)/my/events/+page.server.js');
 // "Your team" is a part of the Roles and teams page (step 11; /admin/people/team forwards there).
 const rolesPage = await import('../../routes/(admin)/admin/people/roles/+page.server.js');
+// Jobs is the `?show=jobs` part of Rota setup (step 11 part 5; /admin/setup/jobs forwards there).
+const setupPage = await import('../../routes/(admin)/admin/setup/+page.server.js');
 const routes = {
-	'/admin/setup': await import('../../routes/(admin)/admin/setup/+page.server.js'),
-	'/admin/setup/jobs': await import('../../routes/(admin)/admin/setup/jobs/+page.server.js'),
+	'/admin/setup': setupPage,
+	'/admin/setup/jobs': {
+		actions: setupPage.actions,
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		load: (ev: any) =>
+			setupPage.load({ ...ev, url: new URL('https://hub.example/admin/setup?show=jobs') })
+	},
 	'/admin/setup/places': await import('../../routes/(admin)/admin/setup/places/+page.server.js'),
 	'/admin/content': await import('../../routes/(admin)/admin/content/+layout.server.js'),
 	'/admin/events': {
@@ -199,21 +206,23 @@ describe('teamReach', () => {
 describe('every page a hub-added team leader can open', () => {
 	it('is one this file opens', () => {
 		const open = adminPages.filter((p) => mayOpenPage(p, LEAD)).map((p) => p.href);
-		const listed = adminIndex(LEAD, {}).flatMap((g) => g.rows.map((r) => r.href));
+		const listed = [...settingsPages(LEAD), ...settingsFinds(LEAD)].map((r) => r.href);
 		expect(open.sort()).toEqual(
 			[
 				'/admin/all',
 				// Events and the team's places are on the team's own pages (2026-12-19).
 				...Object.keys(routes).filter(
-					(r) => !['/admin/setup', '/admin/setup/places', '/admin/events'].includes(r)
+					(r) => !['/admin/setup/jobs', '/admin/setup/places', '/admin/events'].includes(r)
 				)
 			].sort()
 		);
-		// News is listed at the team's news page, where its leaders write it.
+		// Hub settings lists or finds each, with the views a page gained; news and events are at the
+		// team's own pages, where its leaders write them.
 		expect(listed.sort()).toEqual(
 			open
 				.filter((h) => h !== '/admin/all')
 				.map((h) => (h === '/admin/news' ? '/my/news?manage=1' : h))
+				.concat('/admin/people/roles?view=team', '/admin/setup?show=jobs', '/my/events?tab=manage')
 				.sort()
 		);
 		// Rota setup itself stays where it was for the leaders who had it.
@@ -226,11 +235,14 @@ describe('every page a hub-added team leader can open', () => {
 		['off the rota', LEAD],
 		['on the rota', ON_ROTA]
 	])('holds only their own team: %s', async (_, roles) => {
+		// Sent to the Jobs part, and only that part.
 		expect(await statusOf(() => load('/admin/setup', roles))).toBe(303);
 
 		const jobs = await load('/admin/setup/jobs', roles);
 		expect(jobs.jobs.map((j: { key: string }) => j.key)).toEqual(['xyzDoor']);
 		expect(jobs).toEqual({
+			view: 'jobs',
+			views: ['jobs'],
 			only: true,
 			added: [{ team: 'xyz', name: 'Welcome', people: ['Pat Example'], unseen: [] }],
 			jobs: jobs.jobs,
@@ -288,7 +300,10 @@ describe('a write that names another team', () => {
 	});
 
 	it('is refused on every service, place, special and date in Rota setup', async () => {
-		const actions = Object.keys(routes['/admin/setup'].actions);
+		// The Jobs actions share this page now; each has its own refusal (the next test).
+		const actions = Object.keys(routes['/admin/setup'].actions).filter(
+			(a) => a !== 'job' && a !== 'marks'
+		);
 		expect(actions.length).toBeGreaterThan(8);
 		for (const a of actions)
 			for (const roles of [LEAD, ON_ROTA])

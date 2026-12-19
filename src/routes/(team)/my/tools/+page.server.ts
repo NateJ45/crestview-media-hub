@@ -7,7 +7,7 @@
 // or a leader section they could not use is never read or sent. No write path of its own.
 import { env } from 'cloudflare:workers';
 import { can, mayLead, type AnyRole } from '#lib/capabilities.js';
-import { buildToolsPage, NO_COUNTS, teamTabs, type TeamCounts } from '#lib/tools-page.js';
+import { buildToolsPage, teamTabs, type TeamCounts } from '#lib/tools-page.js';
 import { listEnquiries, enquiryIsBand, enquiryTeams } from '#lib/server/enquiries.js';
 import { enquiryDesks } from '#lib/server/enquiry-board.js';
 import { todayIso } from '#lib/server/db.js';
@@ -27,18 +27,18 @@ const one = async (db: D1Database, sql: string, ...binds: unknown[]): Promise<nu
 	}
 };
 
-/** New enquiries per team, split as the boards split them (one read, only for people who lead). */
-async function enquiryCounts(db: D1Database): Promise<TeamCounts['enquiries']> {
-	const out = { av: 0, creative: 0, worship: 0 };
+/** New sign-ups this person may read, each once: their desks' jobs, and the band's and choir's. */
+async function newSignUps(db: D1Database, roles: readonly AnyRole[]): Promise<number> {
+	const desks = enquiryDesks(roles);
+	const band = can(roles, 'band.enquiries');
+	if (!desks.length && !band) return 0;
 	try {
-		for (const e of await listEnquiries(db, { status: 'new', limit: 200 })) {
-			for (const t of enquiryTeams(e)) out[t] += 1;
-			if (enquiryIsBand(e)) out.worship += 1;
-		}
+		return (await listEnquiries(db, { status: 'new', limit: 200 })).filter(
+			(e) => enquiryTeams(e).some((t) => desks.includes(t)) || (band && enquiryIsBand(e))
+		).length;
 	} catch {
-		/* a calm zero */
+		return 0;
 	}
-	return out;
 }
 
 export const load: PageServerLoad = async ({ locals, parent }) => {
@@ -49,7 +49,7 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 	const tabs = teamTabs(roles);
 	const leads = tabs.some((t) => mayLead(roles, t)) || mayLead(roles, 'av');
 
-	const [layout, faults, todos, shoots, learning, enquiries, stored, requests, socialReady] =
+	const [layout, faults, todos, shoots, learning, signUps, stored, requests, socialReady] =
 		await Promise.all([
 			parent(),
 			can(roles, 'gear.read')
@@ -67,7 +67,7 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 						`SELECT COUNT(*) AS n FROM training WHERE 'Training' IN (camera, sound, pro, stream)`
 					)
 				: 0,
-			leads && enquiryDesks(roles).length ? enquiryCounts(db) : NO_COUNTS.enquiries,
+			newSignUps(db, roles),
 			tabs.length > 1 ? getTeamTab(db, person) : null,
 			// A leader reads the new requests waiting on the team; anyone else their own still open.
 			can(roles, 'requests.manage')
@@ -96,7 +96,7 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 		todos,
 		shoots,
 		learning,
-		enquiries,
+		signUps,
 		requests,
 		socialReady
 	};

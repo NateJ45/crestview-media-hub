@@ -1,5 +1,5 @@
 // The workspace the person is in, for pages both workspaces reach (2026-12-10, docs/DESIGN.md
-// "Team workspaces"). Opening Chat, the Academy or All leader pages from Worship keeps the Worship
+// "Team workspaces"). Opening Chat, the Academy or Hub settings from Worship keeps the Worship
 // frame; from the AV Team, the AV frame. The frame remembers the last page of its own that showed
 // in this tab (memory only: never localStorage, a cookie or the service worker, gone on reload),
 // and falls back to the stored workspace choice (`nav_team`) through `preferredSpace`.

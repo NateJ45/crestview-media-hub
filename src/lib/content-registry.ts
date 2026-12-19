@@ -255,7 +255,7 @@ export const CONTENT_REGISTRY: ContentItem[] = [
 		name: 'Links and checks',
 		hint: 'The Watch page player, and which trainers still say "Being checked".',
 		group: 'settings',
-		href: '/admin/content/settings',
+		href: '/admin/switches?show=links',
 		cap: 'settings.edit',
 		status: { from: 'documents', kind: 'settings' }
 	},

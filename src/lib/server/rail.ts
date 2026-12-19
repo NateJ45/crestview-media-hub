@@ -41,6 +41,7 @@ import { learnForAdmin } from './learn-requests.js';
 import { signOffsWaiting } from './training-paths.js';
 import { interestsForQueue } from './interests.js';
 import { licencesDue } from './licensing.js';
+import { SHELVED_ADMIN } from '#lib/sunday-shelf.js';
 import { childAsksForQueue } from './guardians.js';
 import { peopleQueueExtras } from './people-queue.js';
 import { daysUntil } from '#lib/licensing.js';
@@ -364,7 +365,10 @@ export async function needsItems(
 		eventsForQueue(db, roles, today),
 		can(roles, 'requests.manage') ? newRequestsForQueue(db).catch(() => []) : [],
 		can(roles, 'rota.read') ? backForQueue(db, today).catch(() => []) : [],
-		can(roles, 'licences.manage') ? licencesDue(db, today).catch(() => []) : [],
+		// Quiet while the licences page is put away (sunday-shelf.ts).
+		can(roles, 'licences.manage') && !SHELVED_ADMIN.includes('/admin/licences')
+			? licencesDue(db, today).catch(() => [])
+			: [],
 		shootsForQueue(db, roles, today),
 		upkeepForQueue(db, roles, today),
 		can(roles, 'prep.manage') ? needsForQueue(db, new Date(), today) : [],

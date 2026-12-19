@@ -11,7 +11,7 @@ const counts: TeamCounts = {
 	todos: 4,
 	shoots: 1,
 	learning: 5,
-	enquiries: { av: 2, creative: 1, worship: 0 },
+	signUps: 3,
 	requests: 2,
 	socialReady: 1
 };
@@ -120,15 +120,9 @@ describe('Leading this team', () => {
 			);
 		const av = rows(['volunteer', 'av:member', 'coordinator'], 'av');
 		expect(av['People and the roster']).toBe('/my/team/people?team=av&view=roster');
-		expect(av['Sign-ups']).toBe('/admin/enquiries');
 		expect(av['Band people']).toBeUndefined();
 		const creative = rows(['volunteer', 'av:member', 'creative:lead'], 'creative');
 		expect(creative['People and the rota']).toBe('/my/team/people?team=creative&view=roster');
-		// Their own team's cards only (signups-route.spec.ts).
-		expect(creative['Sign-ups']).toBe('/admin/enquiries?team=creative');
-		expect(rows(['volunteer', 'admin'], 'creative')['Sign-ups']).toBe(
-			'/admin/enquiries?team=creative'
-		);
 		expect(creative['Your team']).toBe('/admin/people/roles?view=team');
 		for (const roles of [
 			['guest', 'worshipLead', 'worship:lead'],
@@ -137,7 +131,6 @@ describe('Leading this team', () => {
 			const band = rows(roles, 'worship');
 			expect(band['Band people']).toBe('/my/team/people?team=worship&view=band');
 			expect(band['Choir']).toBe('/my/team/people?team=worship&view=choir');
-			expect(band['Sign-ups']).toBe('/admin/enquiries?view=band');
 		}
 	});
 
@@ -152,10 +145,7 @@ describe('Leading this team', () => {
 	it('shows each leader row with its state', () => {
 		const p = page(['volunteer', 'admin']);
 		const av = p.views.find((v) => v.team === 'av')!;
-		const people = av.lead?.find((r) => r.id === 'people');
-		expect(people?.value).toBe('2 new enquiries');
-		const creative = p.views.find((v) => v.team === 'creative')!;
-		expect(creative.lead?.find((r) => r.id === 'people')?.value).toBe('1 new enquiry');
+		expect(p.hub.find((r) => r.id === 'signups')?.value).toBe('3 new enquiries');
 		expect(av.lead?.find((r) => r.id === 'training')?.value).toBe('5 learning');
 	});
 
@@ -176,13 +166,39 @@ describe('Leading this team', () => {
 });
 
 describe('the pages that belong to no one team', () => {
-	it('a leader has the full queue, every leader page and Hub settings; a volunteer has none', () => {
-		expect(
-			page(['volunteer', 'admin'])
-				.hub.map((r) => r.href)
-				.slice(0, 2)
-		).toEqual(['/admin', '/admin/all']);
-		expect(page(['volunteer', 'av:member']).hub).toEqual([]);
+	const menu = (roles: string[]) => page(roles as AnyRole[]).hub.map((r) => [r.label, r.href]);
+
+	it('a leader has four lines: Needs you, Sign-ups, Reports and Hub settings', () => {
+		for (const roles of [
+			['volunteer', 'admin'],
+			['volunteer', 'coordinator']
+		])
+			expect(menu(roles)).toEqual([
+				['Needs you', '/admin'],
+				['Sign-ups', '/admin/enquiries'],
+				['Reports', '/admin/report'],
+				['Hub settings', '/admin/all']
+			]);
+	});
+
+	it('everyone else has only the lines that open for them', () => {
+		expect(menu(['volunteer', 'creative:member', 'creative:lead'])).toEqual([
+			['Needs you', '/admin'],
+			['Sign-ups', '/admin/enquiries?team=creative'],
+			['Reports', '/admin/report'],
+			['Hub settings', '/admin/all']
+		]);
+		expect(menu(['guest', 'worshipLead', 'worship:lead'])).toEqual([
+			['Sign-ups', '/admin/enquiries?view=band'],
+			['Hub settings', '/admin/all']
+		]);
+		// Church staff start on their own overview, and have nothing to set up.
+		expect(menu(['guest', 'viewer'])).toEqual([
+			['Church overview', '/admin/staff'],
+			['Reports', '/admin/report']
+		]);
+		expect(menu(['volunteer', 'editor'])).toEqual([['Hub settings', '/admin/all']]);
+		expect(menu(['volunteer', 'av:member'])).toEqual([]);
 	});
 
 	it('everyone has their own details and settings there', () => {

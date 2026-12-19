@@ -413,7 +413,7 @@
 			label="Light or dark, and text size"
 			hint="These follow the whole hub."
 			href="/my/settings"
-			value="Hub settings"
+			value="Your settings"
 		/>
 	</SettingsGroup>
 {:else if section === 'accessibility'}

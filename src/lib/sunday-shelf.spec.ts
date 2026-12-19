@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ControlRoomBlock } from '#lib/blocks/types.js';
 import type { AnyRole } from './capabilities';
-import { adminGroupsFor, adminIndex, adminPagesFor, adminViews } from './admin-nav';
+import { adminGroupsFor, adminPagesFor, adminViews, settingsFinds } from './admin-nav';
 import { SHELVED_ADMIN, SHELVED_SUNDAY, sundayShelved } from './sunday-shelf';
 import { shouldPollLive } from './top-rail';
 import {
@@ -23,7 +23,13 @@ describe('the Sunday shelf', () => {
 	it('holds the live run, the problem report and the recap', () => {
 		expect([...SHELVED_SUNDAY].sort()).toEqual(['live-run', 'problem-report', 'recap']);
 		expect(sundayShelved('live-run')).toBe(true);
-		expect(SHELVED_ADMIN).toEqual(['/admin/live', '/admin/recap']);
+		expect(SHELVED_ADMIN).toEqual([
+			'/admin/live',
+			'/admin/recap',
+			// Put away because they are empty (Nathan, 2026-12-19).
+			'/admin/stream',
+			'/admin/licences'
+		]);
 	});
 
 	it('gives the shelved leader pages no tab, and keeps them openable with a way back', () => {
@@ -32,13 +38,18 @@ describe('the Sunday shelf', () => {
 		);
 		for (const href of SHELVED_ADMIN) {
 			expect(tabs).not.toContain(href);
-			// Still a page a leader may open (by address or search), but no row on All leader pages
+			// Still a page a leader may open (by address or search), but no place in Hub settings
 			// while shelved (flow audit, 2026-12-11).
 			expect(adminPagesFor(leader).map((p) => p.href)).toContain(href);
-			expect(adminIndex(leader).flatMap((g) => g.rows.map((r) => r.href))).not.toContain(href);
+			expect(settingsFinds(leader).map((r) => r.href)).not.toContain(href);
 			const v = adminViews(leader, href);
 			expect(v.tabs).toEqual([]);
-			expect(v.back).toEqual({ href: '/admin', label: 'Overview' });
+			expect(v.back).toEqual(
+				{
+					'/admin/stream': { href: '/admin/report', label: 'Reports' },
+					'/admin/licences': { href: '/admin/all', label: 'Hub settings' }
+				}[href] ?? { href: '/admin', label: 'Overview' }
+			);
 		}
 		// Today still opens on the overview and no other tab.
 		const today = adminGroupsFor(leader).find((g) => g.key === 'today')!;
