@@ -667,8 +667,7 @@ export function currentAdminPage(pathname: string): AdminPage {
 // - An `also` page is a sub-page: it shows no strip and a BackLink to its parent instead.
 // The order matters: the phone bar takes the first three destinations the viewer may open.
 
-export type AdminGroupKey =
-	'today' | 'people' | 'academy' | 'content' | 'insights' | 'setup';
+export type AdminGroupKey = 'today' | 'people' | 'academy' | 'content' | 'insights' | 'setup';
 
 type GroupIcon = AdminIcon | 'wrench' | 'music';
 
@@ -741,7 +740,12 @@ const MOVED_LISTS = adminPages.filter((p) => p.moved).map((p) => p.href);
 /** The Roster's old address: one person's page is still under it, so it stays in People. */
 const ROSTER = '/admin/people';
 /** Lists that joined Academy editing; each item's own editor is still under its old address. */
-const ACADEMY_LISTS = ['/admin/courses', '/admin/paths', '/admin/checklists', '/admin/content/links'];
+const ACADEMY_LISTS = [
+	'/admin/courses',
+	'/admin/paths',
+	'/admin/checklists',
+	'/admin/content/links'
+];
 /** The moved lists whose editors light a destination of their own, not the index. */
 const OWN_PLACE = [ROSTER, ...ACADEMY_LISTS];
 
@@ -822,7 +826,8 @@ const GROUPS: GroupDef[] = [
 		// assigned learning are the Academy's own Team training page; gear, faults and the help cards are
 		// on the team's Gear and Help pages, so there is no Booth destination.
 		tabs: [{ href: '/admin/wiki' }],
-		also: ACADEMY_LISTS
+		also: ACADEMY_LISTS,
+		apart: true
 	},
 	{
 		key: 'content',
@@ -1231,18 +1236,18 @@ export function adminIndex(
 					});
 		// Views of a team page that were leader pages, each under the destination people know it by.
 		for (const s of MOVED_SCREENS)
-				if (
-					s.index === g.key &&
-					can(roles, s.cap, s.team) &&
-					(!s.team || !flags?.team || s.team === flags.team)
-				)
-					rows.push({
-						href: s.href,
-						label: s.label,
-						lede: s.lede,
-						views: [],
-						team: flags?.team ? null : (s.team ?? null)
-					});
+			if (
+				s.index === g.key &&
+				can(roles, s.cap, s.team) &&
+				(!s.team || !flags?.team || s.team === flags.team)
+			)
+				rows.push({
+					href: s.href,
+					label: s.label,
+					lede: s.lede,
+					views: [],
+					team: flags?.team ? null : (s.team ?? null)
+				});
 		if (rows.length) out.push({ key: g.key, label: g.label, blurb: g.blurb, rows });
 	}
 	return out;

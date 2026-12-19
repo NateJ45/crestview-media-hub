@@ -342,7 +342,7 @@
 			</EmptyState>
 		{:else if items.length === 0}
 			<EmptyState kind="nobody" title="No gear listed yet" icon="layers">
-				A leader adds the equipment under Setup, then it shows here with its sticker code.
+				A leader adds the equipment, then it shows here with its sticker code.
 			</EmptyState>
 		{:else if show === 'attention' && !job && !room && !q.trim()}
 			<EmptyState kind="done" title="Everything is working">

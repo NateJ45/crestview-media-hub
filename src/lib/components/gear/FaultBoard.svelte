@@ -23,6 +23,7 @@
 	import { gearHref } from '#lib/gear.js';
 	import { listFlip, prefersReducedMotion } from '#lib/motion.js';
 	import { toast } from '#lib/toast.svelte.js';
+	import GearTabs from './GearTabs.svelte';
 	import FaultState from './FaultState.svelte';
 	import { contextMenu } from '../ui/context-menu.svelte.js';
 
@@ -105,6 +106,7 @@
 </script>
 
 <PageHeader title="Gear" {status} />
+<GearTabs current="/my/gear/faults" />
 {#if message}<Notice>{message}</Notice>{/if}
 
 <div class="bar" data-tour="fault-views">

@@ -11,7 +11,6 @@
 	import type { Column } from '#lib/components/ui/index.js';
 	import { fmtAgo } from '#lib/admin-format.js';
 	import type { PageData } from '../../../routes/(admin)/admin/wiki/$types.js';
-	import { plural } from './words.js';
 
 	let {
 		data,
@@ -125,7 +124,7 @@
 						key: 'questions',
 						title: 'Questions to check',
 						kind: 'Questions',
-						label: `${plural(waiting, 'question')} waiting`,
+						label: `${waiting} waiting`,
 						tone: 'warn',
 						edited: '',
 						at: '',

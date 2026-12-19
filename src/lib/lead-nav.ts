@@ -24,12 +24,7 @@ import {
 	type AdminGroup,
 	type AdminGroupKey
 } from '#lib/admin-nav.js';
-import {
-	inWorship,
-	teamWorkspace,
-	workspaceCurrent,
-	worshipWorkspace
-} from '#lib/team.js';
+import { inWorship, teamWorkspace, workspaceCurrent, worshipWorkspace } from '#lib/team.js';
 
 /** Which frame the page sits in. */
 export type FrameSpace = 'team' | 'worship' | 'hub';

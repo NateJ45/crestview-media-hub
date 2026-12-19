@@ -916,9 +916,7 @@ export function adminQueue(q: QueueInput): QueueItem[] {
 				? `${first.person} is ready for a sign-off`
 				: `${q.signOffs.length} sign-offs coming up`,
 			detail: one ? `${first.job}. Their next step is yours.` : 'Their next step is yours to tick.',
-			href: one
-				? `/admin/people/${encodeURIComponent(first.person)}`
-				: '/my/learn/team?view=board',
+			href: one ? `/admin/people/${encodeURIComponent(first.person)}` : '/my/learn/team?view=board',
 			icon: 'route'
 		});
 	}

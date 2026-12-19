@@ -27,7 +27,9 @@ describe('content registry', () => {
 		const hrefs = [...adminPages.map((p) => p.href), ...ON_TEAM_PAGES];
 		for (const c of CONTENT_REGISTRY) {
 			// A page itself, or somewhere inside one (the document library lives under Guides).
-			const inside = hrefs.some((h) => c.href === h || c.href.startsWith(`${h}/`) || c.href.startsWith(`${h}?`));
+			const inside = hrefs.some(
+				(h) => c.href === h || c.href.startsWith(`${h}/`) || c.href.startsWith(`${h}?`)
+			);
 			expect(inside, `${c.id}: ${c.href}`).toBe(true);
 			expect(CAPABILITY_NAMES, c.id).toContain(c.cap);
 		}
@@ -35,7 +37,9 @@ describe('content registry', () => {
 
 	it('gives an edit link only to people who may edit', () => {
 		expect(editLinkFor('checklists', ['volunteer'])).toBeNull();
-		expect(editLinkFor('checklists', ['volunteer', 'coordinator'])).toBe('/admin/wiki?kind=checklists');
+		expect(editLinkFor('checklists', ['volunteer', 'coordinator'])).toBe(
+			'/admin/wiki?kind=checklists'
+		);
 		expect(editLinkFor('nothing', ['admin'])).toBeNull();
 		expect(editLinkFor('pages', null)).toBeNull();
 	});
