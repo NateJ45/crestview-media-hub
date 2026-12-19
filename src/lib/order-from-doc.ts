@@ -9,7 +9,7 @@ import { changeList } from './order-history.js';
 import { blankItem, liveItems } from './service-order-edit.js';
 import { itemsFromOrder, SERVICE_ORDER_LIMITS, type ServiceItem } from './service-order.js';
 import type { ServiceName } from './team.js';
-import { usualItemFor, weekOrder, type ParsedOrder } from './worship.js';
+import { usualItemFor, weekOrder, type ParsedBlocking, type ParsedOrder } from './worship.js';
 
 const L = SERVICE_ORDER_LIMITS;
 
@@ -21,6 +21,8 @@ export interface DocLine {
 	title: string;
 	kind: ServiceItem['kind'];
 	who: string;
+	/** Where they stand. Lines kept before 2026-12-19 have none, and are never compared on it. */
+	where?: string;
 	note: string;
 	/** The usual order's item it matched ('' = none). */
 	usual: string;
@@ -97,21 +99,26 @@ function steady(at: readonly number[]): Set<number> {
  * The document as an order's items. `usual` is the published usual order of the service it is filed
  * under: an item takes the part of the service its usual item is in (parts never go back and forth:
  * one out of step stays with the item before it) and that item's length when the document gives
- * none, shared out when several items stand where the usual order has one.
+ * none, shared out when several items stand where the usual order has one. `chart` is the blocking
+ * chart that came with it: where each person stands, when the document does not say.
  */
 export function orderFromDoc(
 	docId: string,
 	service: ServiceName,
 	parsed: ParsedOrder,
-	usual: ServiceOrder
+	usual: ServiceOrder,
+	chart: ParsedBlocking | null = null
 ): DocOrder {
 	// An order holds so many items; any after that are handed back in words.
 	const kept = { ...parsed, items: parsed.items.slice(0, L.items) };
 	const spare = parsed.items
 		.slice(L.items)
-		.map((l) => [l.heading, l.title, l.who, ...l.notes].filter(Boolean).join(', '));
+		.map((l) =>
+			[l.heading, l.title, l.who, ...l.notes, ...(l.directions ?? [])].filter(Boolean).join(', ')
+		);
 
-	const week = weekOrder(service, kept, null, usual);
+	const week = weekOrder(service, kept, chart, usual);
+	const places = week.sections.flatMap((s) => s.items.map((i) => oneLine(i.where ?? '')));
 	const titles = week.sections.flatMap((s) => s.items.map((i) => i.title));
 	const used = new Set<string>();
 	const ids = kept.items.map((l, n) => {
@@ -128,10 +135,10 @@ export function orderFromDoc(
 		}))
 	});
 
-	const places = new Map<string, number>();
-	usual.sections.forEach((s, part) => s.items.forEach((i) => i.id && places.set(i.id, part)));
+	const usualPart = new Map<string, number>();
+	usual.sections.forEach((s, part) => s.items.forEach((i) => i.id && usualPart.set(i.id, part)));
 	const match = kept.items.map((l) => usualItemFor(service, l.heading, usual)?.item ?? null);
-	const parts = match.map((m) => (m?.id ? (places.get(m.id) ?? -1) : -1));
+	const parts = match.map((m) => (m?.id ? (usualPart.get(m.id) ?? -1) : -1));
 	const keep = steady(parts);
 	const firstPart = parts.find((_, n) => keep.has(n));
 	let section = firstPart === undefined ? 'Worship' : usual.sections[firstPart].title;
@@ -148,14 +155,16 @@ export function orderFromDoc(
 		const full = !named ? titles[n] : song ? named : `${titles[n]}: ${named}`;
 		const title = clipWords(full, L.title);
 		const who = clipWords(oneLine(l.who), L.who);
+		const where = clipWords(places[n], L.where);
 		// The note: what has no field of its own. A song's other lines may be its words, so they are
 		// never put on the order; they wait beside it.
 		const extras = [
 			...(title !== full ? [full] : []),
 			...(who !== oneLine(l.who) ? [oneLine(l.who)] : []),
 			...(l.hymn && named && song ? [`Hymn ${l.hymn}`] : []),
-			...(l.where ? [`Where: ${oneLine(l.where)}`] : []),
-			...(song ? [] : l.notes.map(oneLine))
+			...(where !== places[n] ? [`Where: ${places[n]}`] : []),
+			...(song ? [] : l.notes.map(oneLine)),
+			...(l.directions ?? []).map(oneLine)
 		].filter(Boolean);
 		if (song) spare.push(...l.notes);
 		let note = '';
@@ -171,14 +180,17 @@ export function orderFromDoc(
 			title,
 			kind: item.kind,
 			who,
+			where,
 			note,
 			usual: m?.id ?? ''
 		});
+		const { where: _where, ...rest } = item;
 		return {
-			...item,
+			...rest,
 			section: clipWords(section, L.section),
 			title,
 			who,
+			...(where ? { where } : {}),
 			length: item.length || Math.min(usualLength, LENGTH_MAX),
 			notes: note ? { worship: note } : {}
 		};
@@ -314,6 +326,12 @@ export function docChanges(
 		}
 		if (old && old.kind !== l.kind && item.kind !== l.kind) patch.kind = l.kind;
 		if ((old ? old.who !== l.who : !base && !!l.who) && item.who !== l.who) patch.who = l.who;
+		const where = l.where ?? '';
+		if (
+			(old ? old.where !== undefined && old.where !== where : !base && !!where) &&
+			(item.where ?? '') !== where
+		)
+			patch.where = where;
 		const note = item.notes.worship ?? '';
 		if ((old ? old.note !== l.note : !base && !!l.note) && note !== l.note) {
 			// A note a leader wrote is kept, with the document's after it, when both fit.
