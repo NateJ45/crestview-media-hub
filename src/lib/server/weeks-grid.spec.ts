@@ -244,3 +244,23 @@ describe('the reads', () => {
 		expect(many.n).toBe(one.n);
 	});
 });
+
+describe('the rows', () => {
+	const seat = (job: string) => ({ job, key: `x:${job}` });
+	const on = (date: string, ...services: string[][]) =>
+		({
+			date,
+			services: services.map((jobs, i) => ({
+				id: `${date}:${i}`,
+				teams: [{ team: 'av', label: 'AV Team', yours: false, seats: jobs.map(seat) }]
+			}))
+		}) as unknown as WeekDate;
+
+	it('keep the fullest service’s order, whichever dates are loaded', () => {
+		const full = on('2027-01-03', ['Sound', 'ProPresenter'], ['Stream', 'Sound', 'ProPresenter']);
+		const short = on('2026-12-27', ['Sound', 'ProPresenter']);
+		const jobs = ['Stream', 'Sound', 'ProPresenter'];
+		expect(rowsOf([full])[0].jobs).toEqual(jobs);
+		expect(rowsOf([short, full])[0].jobs).toEqual(jobs);
+	});
+});

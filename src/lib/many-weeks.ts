@@ -69,17 +69,19 @@ export interface WeekRowTeam {
 	jobs: string[];
 }
 
-/** The teams and jobs any of these dates has: the viewer's own teams first, then the usual order. */
+/**
+ * The teams and jobs any of these dates has: the viewer's own teams first, then the usual order. The
+ * fullest service sets the order of the jobs, so the rows stay put when more dates come.
+ */
 export function rowsOf(dates: readonly WeekDate[]): WeekRowTeam[] {
 	const by = new Map<CardTeam, WeekRowTeam>();
-	for (const d of dates)
-		for (const s of d.services)
-			for (const t of s.teams) {
-				let row = by.get(t.team);
-				if (!row) by.set(t.team, (row = { team: t.team, label: t.label, yours: false, jobs: [] }));
-				row.yours ||= t.yours;
-				for (const x of t.seats) if (!row.jobs.includes(x.job)) row.jobs.push(x.job);
-			}
+	const teams = dates.flatMap((d) => d.services.flatMap((s) => s.teams));
+	for (const t of teams.sort((a, b) => b.seats.length - a.seats.length)) {
+		let row = by.get(t.team);
+		if (!row) by.set(t.team, (row = { team: t.team, label: t.label, yours: false, jobs: [] }));
+		row.yours ||= t.yours;
+		for (const x of t.seats) if (!row.jobs.includes(x.job)) row.jobs.push(x.job);
+	}
 	return orderCards([...by.values()]);
 }
 
@@ -94,10 +96,13 @@ export interface WeekCell {
 
 const wholeDay = (s: PersonSeat) => parseSlot(s.key)?.part === 'day';
 
-/** One job across one date: a cell for each service, or one over a rota row's services. */
-export function cellsOf(d: WeekDate, team: CardTeam, job: string): WeekCell[] {
+/**
+ * One job across one date (every job of the team without one): a cell for each service, or one over
+ * a rota row's services when all of it is for the whole day.
+ */
+export function cellsOf(d: WeekDate, team: CardTeam, job?: string): WeekCell[] {
 	const seatsOn = (s: WeekService) =>
-		s.teams.find((t) => t.team === team)?.seats.filter((x) => x.job === job) ?? [];
+		s.teams.find((t) => t.team === team)?.seats.filter((x) => !job || x.job === job) ?? [];
 	const out: WeekCell[] = [];
 	for (let i = 0; i < d.services.length;) {
 		const s = d.services[i];
@@ -133,6 +138,12 @@ export const ORDER_WORDS: Record<WeekOrderFrom, string> = {
 /** "Contemporary, 9:00 am". */
 export const columnWords = (s: Pick<WeekService, 'title' | 'time'>): string =>
 	s.time ? `${s.title}, ${s.time}` : s.title;
+
+/** "3 of 4 filled", for a team on a service or a day; '' where it has no place to count. */
+export function filledWords(c: WeekCell): string {
+	const total = c.on.length + c.open.length;
+	return total ? `${c.on.length} of ${total} filled` : '';
+}
 
 /** "Sound, Contemporary, 9:00 am, Sunday 20 December": what a button in the grid is about. */
 export const cellWords = (job: string, s: Pick<WeekService, 'title' | 'time'>, date: string) =>

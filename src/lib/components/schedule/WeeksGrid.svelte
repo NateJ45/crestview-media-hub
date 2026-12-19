@@ -18,6 +18,7 @@
 		cellWords,
 		cellsOf,
 		columnWords,
+		filledWords,
 		rowsOf,
 		type WeekCell,
 		type WeekDate,
@@ -259,8 +260,9 @@
 		});
 	}
 
-	const items = (s: WeekService) => (every ? s.order.items : s.order.items.filter((i) => i.song));
-	const tally = (s: WeekService, team: CardTeam) => s.teams.find((t) => t.team === team);
+	// The songs, or the whole order. The usual order's songs are only gaps to fill, so it is just named.
+	const items = (s: WeekService) =>
+		every ? s.order.items : s.order.from === 'usual' ? [] : s.order.items.filter((i) => i.song);
 	const days = $derived(
 		(
 			[
@@ -497,22 +499,24 @@
 						<tbody>
 							<tr class="team">
 								<th scope="rowgroup">{t.label}</th>
-								{#each services as { d, s } (s.id)}
-									{@const n = tally(s, t.team)}
-									<td class:first={s === d.services[0]}>
-										{#if n}
-											<span class="again">
-												<strong>{t.label}</strong>
-												<span>{dayDateIn(d.date, today)}</span>
-												<span>{columnWords(s)}</span>
-											</span>
-											<span class="soft">{n.filled} of {n.total} filled</span>
-										{/if}
-									</td>
+								{#each dates as d (d.date)}
+									{#each cellsOf(d, t.team) as c (c.service.id)}
+										{@const n = filledWords(c)}
+										<td colspan={c.span} class:first={c.service === d.services[0]}>
+											{#if n}
+												<span class="again">
+													<strong>{t.label}</strong>
+													<span>{dayDateIn(d.date, today)}</span>
+													{#if c.span === 1}<span>{columnWords(c.service)}</span>{/if}
+												</span>
+												<span class="soft">{n}</span>
+											{/if}
+										</td>
+									{/each}
 								{/each}
 							</tr>
 							{#each t.jobs as job (job)}
-								<tr>
+								<tr class="places">
 									<th scope="row">{job}</th>
 									{#each dates as d (d.date)}
 										{#each cellsOf(d, t.team, job) as c (c.service.id)}
@@ -642,7 +646,9 @@
 		background: var(--sf);
 	}
 	thead > tr > *,
-	.team > * {
+	thead .corner,
+	.team > *,
+	tbody .team th {
 		background: var(--sf2);
 	}
 	.days > * {
@@ -665,6 +671,10 @@
 	}
 	.team th {
 		font-weight: var(--w-semi);
+	}
+	/* Level with the first name beside it. */
+	.places th {
+		padding-block-start: var(--s-3);
 	}
 
 	.order {
@@ -760,6 +770,10 @@
 		.corner,
 		tbody th {
 			display: none;
+		}
+		.corner + .first,
+		tbody th + .first {
+			border-inline-start: 0;
 		}
 		.days th {
 			scroll-snap-align: start;
