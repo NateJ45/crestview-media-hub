@@ -16,7 +16,7 @@
 		catalog().jobs.filter((j) => j.team === team && !j.retired && !j.dayWide);
 </script>
 
-{#each teams as team (team)}
+{#each teams.filter((t) => jobsOf(t).length) as team (team)}
 	<FieldGroup label="{byDesk(team, { av: 'AV Team', creative: 'Creative' })} places">
 		<div class="list">
 			{#each jobsOf(team) as j (j.key)}

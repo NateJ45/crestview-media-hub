@@ -19,10 +19,10 @@
 	// read-only views for the Schedule desk (ScheduleDesk: cells, gaps, warnings, Undo), posting
 	// to this page's own actions. Outside edit mode the page is exactly the volunteers' view.
 	import { serviceName } from '#lib/catalog.js';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { shortDate } from '#lib/team.js';
-	import { untrack } from 'svelte';
+	import { tick } from 'svelte';
 	import { viewParam } from '#lib/view-param.js';
 	import RotaDayList from '#lib/components/team/RotaDayList.svelte';
 	import RotaGrid from '#lib/components/team/RotaGrid.svelte';
@@ -31,6 +31,7 @@
 	import RotaDayCard from '#lib/components/team/RotaDayCard.svelte';
 	import PlacesSheet from '#lib/components/service/PlacesSheet.svelte';
 	import AddService from '#lib/components/service/AddService.svelte';
+	import DateButton from '#lib/components/service/DateButton.svelte';
 	import ServicesList from '#lib/components/service/ServicesList.svelte';
 	import { servicePanel } from '#lib/components/service/service-panel.svelte.js';
 	import ScheduleDesk from '#lib/components/schedule/ScheduleDesk.svelte';
@@ -69,13 +70,13 @@
 	function add() {
 		if (data.mayMake) servicePanel.show({ title: 'Add a service', body: addBody });
 	}
-	// Rota setup's "Add a special service" comes here with `?add=1`.
-	$effect(() => {
-		if (page.url.searchParams.get('add') !== '1' || !data.mayMake) return;
-		untrack(() => {
-			add();
-			setParam('add', null);
-		});
+	// Rota setup's "Add a service" comes here with `?add=1`. The frame shuts every panel after each
+	// navigation, so the address is tidied first and the panel opens once that has settled.
+	afterNavigate(async () => {
+		if (page.url.searchParams.get('add') !== '1') return;
+		await setParam('add', null);
+		await tick();
+		add();
 	});
 	// One person's Sundays: only a name already on this page, anything else is nobody.
 	const who = $derived.by(() => {
@@ -95,7 +96,7 @@
 		const u = new URL(page.url.href);
 		if (value) u.searchParams.set(key, value);
 		else u.searchParams.delete(key);
-		goto(u.search || u.pathname, { replace: true, reset: false });
+		return goto(u.search || u.pathname, { replace: true, reset: false });
 	}
 	function setView(v: string) {
 		const u = new URL(page.url.href);
@@ -233,6 +234,18 @@
 					]}
 				/>
 			</span>
+			{#if !editing && !onBand && view === 'list'}
+				<!-- Below 1024px the month beside the list is behind this. -->
+				<span class="folded">
+					<DateButton
+						date=""
+						today={data.today ?? ''}
+						days={data.days ?? []}
+						hrefFor={servicePath}
+						label="Pick a date"
+					/>
+				</span>
+			{/if}
 			{#if data.mayMake && !editing && !onBand && view === 'list'}
 				<Button icon="plus" onclick={add}>Add a service</Button>
 			{/if}
@@ -338,5 +351,10 @@
 <style>
 	.gone {
 		display: none;
+	}
+	@media (min-width: 1024px) {
+		.folded {
+			display: none;
+		}
 	}
 </style>

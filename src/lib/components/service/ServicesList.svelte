@@ -13,7 +13,6 @@
 	import type { ManyWeeksData } from '#lib/server/many-weeks.js';
 	import { servicePath } from '#lib/service-page.js';
 	import { dayDate } from '#lib/team.js';
-	import DateButton from './DateButton.svelte';
 	import MonthDots from './MonthDots.svelte';
 	import ServiceLayout from './ServiceLayout.svelte';
 
@@ -74,16 +73,6 @@
 	}
 	const hrefFor = (date: string) => servicePath(date);
 </script>
-
-{#snippet pick()}
-	<DateButton
-		date=""
-		today={data.today ?? ''}
-		days={data.days ?? []}
-		{hrefFor}
-		label="Pick a date"
-	/>
-{/snippet}
 
 {#snippet left()}
 	<div class="side">
@@ -153,7 +142,7 @@
 	{/each}
 {/snippet}
 
-<ServiceLayout view="middle" {pick} {left} {middle} />
+<ServiceLayout view="middle" {left} {middle} />
 
 <style>
 	.side {

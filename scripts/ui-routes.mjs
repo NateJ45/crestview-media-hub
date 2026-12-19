@@ -29,6 +29,8 @@ export const SIGNED_IN_ROUTES = {
 		'/my/gear',
 		'/my/schedule/2027-01-03',
 		'/my/schedule',
+		'/my/schedule?view=sunday',
+		'/my/schedule?view=person',
 		'/my/schedule/2027-01-03?tab=people',
 		'/my/schedule/2027-01-03/print',
 		'/my/next-sunday',

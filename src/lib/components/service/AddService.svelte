@@ -45,7 +45,7 @@
 	let counts = $state<Record<string, number>>({});
 	let dates = $state<string[]>([]);
 	let repeats = $state(false);
-	let rule = $state('');
+	let rule = $state('weekly');
 	let until = $state('');
 	let withOrder = $state(true);
 

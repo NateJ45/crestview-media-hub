@@ -168,8 +168,8 @@
 									<span class="dn" aria-hidden="true">{dayNum(d.date)}</span>
 								{/snippet}
 								{#if dateHref}
-									<a class="dlink" href={dateHref(d.date)} aria-label={longWords(d.date)}>
-										{@render head()}
+									<a class="dlink" href={dateHref(d.date)}>
+										{@render head()}<span class="visually-hidden">{longWords(d.date)}</span>
 									</a>
 								{:else}
 									{@render head()}
@@ -177,7 +177,9 @@
 								{#if d.special}<span class="sp" aria-hidden="true">{d.note || 'Special'}</span>{/if}
 								{#if d.changed}<span class="sp" aria-hidden="true">Changed</span>{/if}
 								<span class="visually-hidden">
-									{longWords(d.date)}{d.note ? `, ${d.note}` : ''}{d.changed ? ', changed' : ''}
+									{dateHref ? '' : longWords(d.date)}{d.note ? `, ${d.note}` : ''}{d.changed
+										? ', changed'
+										: ''}
 								</span>
 							</th>
 						{/each}

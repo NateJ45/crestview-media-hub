@@ -25,7 +25,7 @@ import { notesFor } from '../service-notes.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
 
 /** "9:00 am" or "11:30 pm" to minutes after midnight, for ordering. */
-function minutes(words: string | null): number {
+export function minutes(words: string | null): number {
 	const m = words ? /^(\d{1,2}):(\d{2})\s*(am|pm)?$/i.exec(words.trim()) : null;
 	if (!m) return 24 * 60;
 	return (Number(m[1]) % 12) * 60 + Number(m[2]) + (/pm/i.test(m[3] ?? '') ? 12 * 60 : 0);

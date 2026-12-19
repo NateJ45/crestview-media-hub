@@ -1675,8 +1675,7 @@ where each row opens its own sheet; retire instead of delete, with "Bring back")
   one sheet: name, start time, place, livestreamed, first Sunday, then each of your teams' jobs as
   steppers; the note says what is missing or "n places each Sunday". Stopped services fold into
   rows under the list with "Bring back".
-- **How often** (`admin/RepeatFields`, in "Add a service", a service's sheet and "Add a special
-  service"): a select of sentences read from the first date ("Every other Sunday", "Every year on
+- **How often** (`admin/RepeatFields`, in a service's sheet and both "Add a service" forms): a select of sentences read from the first date ("Every other Sunday", "Every year on
   Good Friday"), week chips only for "Some weeks of the month", and one line under it with the
   next three dates and how many there are. Never a custom-rule builder or single-letter weekdays.
 - **Repeating specials** (`admin/Repeats`): a `ListRow` each above the yearly list (name, rule,
@@ -1688,11 +1687,9 @@ where each row opens its own sheet; retire instead of delete, with "Bring back")
   this place" sits in the place's sheet, disabled with the reason while a service meets there.
 - **Times** on the group heading opens the times and swap date sheet (AV leaders): the two times
   share a `FieldRow`, the hint sits on the `FieldGroup`, and Save stays dimmed until a change.
-- **"Add a special service"** is the header's primary (docked on a phone) and the empty state's
-  button, for any team's leader. Under "Start from", one group per team you lead lists its jobs,
-  each with a `CountStepper` ("Not on this one" at zero) filled from that service; changing "Start
-  from" refills them. "Where" offers that service's room, each saved place, or
-  "Somewhere else" with a field.
+- **"Add a service"** is the header's primary (docked on a phone) and the empty state's button, for
+  any team's leader. It is a link to the panel on Services ("The services list"); Rota setup has no
+  form of its own for it since 2026-12-19.
 - **Who's on** (`/admin/setup/places`, 2026-12-15, only for a team added in the hub): one `Card` a date
   in an `AutoGrid`, "2 needed" in its header, one row a place (job, service and answer on the left, the
   person's `EditCell` on the right, "Needed" while empty) and one "Add a place" menu under the list.
@@ -4787,7 +4784,7 @@ The Full rota's "By person" view (`/my/rota?view=person`) is one grid, `team/Rot
 
 Below 1024px `/my/rota` is `team/RotaDayList` (a screen part, not in the kit): one Sunday on screen, never the year and never a sideways grid. Judgement, not evidence: no shipped rota product shows a team grid on a phone, so the day strip is borrowed from class booking and fixture apps (ClassPass, the NFL week strip), the date gutter from Google Calendar's Schedule view.
 
-- **Header** (final pass, 2026-12-15): "Show: Coming up / Earlier" (`?when=past`) and, from 1024px, "View: By Sunday / By person" are two worded `ViewMenu`s beside Edit and the team switch; no chip row under the title. Editing has no intro sentence (the legend under the desk says what Confirmed means), and "Fill the next gap" is outline so Done is the one solid button. In the desk's toolbar the Sunday filter and the service pick are `ViewMenu`s from 640px (the Sunday filter stays a `Segmented` inside the phone Sheet); the Grid, Board, Who's away switch stays a `Segmented`. The service page's People cards take as many columns as there are teams in that service (up to three), so a one-team service is one full-width card; the order tab's Plan or "As the team sees it" choice is a `ViewMenu` beside the service menu (one row on a phone), its draft rows are regular weight, and the Notes and files buttons pull their quiet padding out so their words meet the labels.
+- **Header** (final pass, 2026-12-15): "Show: Upcoming / Past" (`?when=past`) and "View: List / By Sunday / By person" (every width since 2026-12-19) are two worded `ViewMenu`s beside Edit and the team switch; no chip row under the title. Editing has no intro sentence (the legend under the desk says what Confirmed means), and "Fill the next gap" is outline so Done is the one solid button. In the desk's toolbar the Sunday filter and the service pick are `ViewMenu`s from 640px (the Sunday filter stays a `Segmented` inside the phone Sheet); the Grid, Board, Who's away switch stays a `Segmented`. The service page's People cards take as many columns as there are teams in that service (up to three), so a one-team service is one full-width card; the order tab's Plan or "As the team sees it" choice is a `ViewMenu` beside the service menu (one row on a phone), its draft rows are regular weight, and the Notes and files buttons pull their quiet padding out so their words meet the labels.
 - **Your next Sundays** (Coming up, only when the reader has any): a quiet `--youbg` panel of up to three rows (`DateTile`, the jobs in words, the day), each picking that Sunday below; "and 4 more" picks the fourth.
 - **Sunday strip**: one two-line chip a service day (small weekday over the day number, the month word over the first of each month, "You" or "Special" as a word under it). It is page-local because the kit's `Chip` is one line. The picked chip is filled; the strip scrolls inside itself with `edgeFade`, brings the picked chip into view, and arrow keys, Home and End move along it. The pick is `?date=`, read on the client from data already loaded, so changing it asks the server nothing.
 - **The picked Sunday**: the day's name between "Previous Sunday" and "Next Sunday" icon buttons, the note, one status ("All filled", or dashed "2 needed"), then a "You" block (`--youbg`) with the reader's own jobs, then Traditional, Contemporary and Both services as 56px rows (`JobCell`, then the person as a `PersonLink` or the dashed "Needed"; the reader's own slot says a quiet "You" so the list stays complete), Standby and Learning as rows, and "Order of service" as the `FootLink`. The day swaps with a 160ms slide in the direction of travel, a fade under reduced motion.
@@ -5046,6 +5043,17 @@ The sound desk, slides and stream trainers are one family. One registry, `src/li
 - **Long phone layouts.** The desk's Check yourself folds its control list behind "Pick from the list" where it sits under the picture on a phone or tablet (below 1024px; the fold really hides it, `.groups[hidden]`); it is open when the picture is missing, once someone uses Tab, and whenever they open it. The slides Try it docks Previous, Next, Clear and Logo with the leader's line above the tab bar during a run on a phone, and folds the playlist behind a button.
 - **Stream pictures** (`stream/StreamScene`): one horizon (the floor at 62 of 90), one line weight (`--sc-line`), the scene tokens at the top of the component, a soft camera vignette and safe-frame corners on every view; wide, pulpit, choir and font are distinct enough to choose between.
 - **Don't:** add a trainer to `academyTabs`, show more than one lead trainer card, use `Segmented` or a button for a trainer mode, or word the chip or the practice note any other way.
+
+## The services list (2026-12-19)
+
+`/my/schedule` opens on `service/ServicesList`. References: Evernote's calendar (a small month beside the day's list) and Givingli's "All events" (events grouped under headings); patterns only.
+
+- **Frame:** `ServiceLayout`, the service page's own: the month and the kinds of service at the left (17rem), the groups in the middle, `servicePanel` at the right. Below 1024px the column is not drawn and "Pick a date" opens the same month in a Sheet.
+- **The month is `service/MonthDots`**, one component for the list, the service page's "Change date" and the dates in "Add a service" (`onpick`: days are buttons with `aria-pressed`, several at once). A dot is a service day, with a key under it and "service day" in its name. It is not My Schedule's `MonthCalendar`: that one carries your own answers and days away, and days away are pressed only there.
+- **Groups** fold from their heading (plain count beside it). Each shows eight rows, then "Show all 53"; focus moves to the ninth.
+- **A row** is one link in five columns: date, services and times, "You: Sound", places open, chevron. Under 40rem of its own width it stacks, with the places open at the top right. Regular weight, the date and your jobs semibold, no tint and no coloured count.
+- **Add a service** is the one solid button. The panel's sentence says "Every place arrives open. Nobody is asked or told."
+- **Change this service** is two steps in the panel: the fields, then the dates. The second step's heading takes focus and says how many dates change; its button says "Save 12 dates".
 
 ## Service page on a phone (2026-12-15)
 

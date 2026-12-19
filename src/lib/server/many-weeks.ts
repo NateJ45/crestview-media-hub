@@ -25,6 +25,7 @@ import { servicesOn } from '#lib/slots.js';
 import { serviceTime, withAmPm } from '#lib/team.js';
 import { reachesAll } from '#lib/team-reach.js';
 import { daysAround } from '#lib/server/service-page/index.js';
+import { minutes } from '#lib/server/service-page/times.js';
 
 /** How far the page reads either way: a year, as far as the Sheet's own Sundays usually go. */
 const WEEKS = 53;
@@ -103,10 +104,10 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 				.filter((r) => !r.special)
 				.map((r) => [
 					r.id,
-					servicesOn(r.slots).map((s) => {
-						const t = serviceTime(meta?.setup ?? null, s, r.date, false);
-						return `${serviceName(s)}${t ? ` ${withAmPm(t)}` : ''}`;
-					})
+					servicesOn(r.slots)
+						.map((s) => ({ s, t: serviceTime(meta?.setup ?? null, s, r.date, false) }))
+						.sort((a, b) => minutes(a.t && withAmPm(a.t)) - minutes(b.t && withAmPm(b.t)))
+						.map(({ s, t }) => `${serviceName(s)}${t ? ` ${withAmPm(t)}` : ''}`)
 				])
 		) as Record<string, string[]>,
 		mayMake: !locals.actor && reachesAll(locals.roles, 'services.edit'),

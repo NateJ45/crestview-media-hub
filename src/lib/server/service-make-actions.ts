@@ -190,7 +190,7 @@ export function serviceMakeActions(deps: (rota: string) => RosterDeps = deskDeps
 				);
 				if (bad) return bad;
 				await refresh(d);
-				return { message: `${words.name} now repeats. Its places are open.` };
+				return { message: `${words.name} now repeats. Its places are open. Rota setup can stop it.` };
 			}
 			const r = await call(
 				d,

@@ -103,7 +103,7 @@
 									{c.day}<span class="dot" aria-hidden="true"></span>
 								</a>
 							{:else if c.date}
-								<span class="day plain" class:today={c.today}>{c.day}</span>
+								<span class="day plain" class:off={!!onpick} class:today={c.today}>{c.day}</span>
 							{/if}
 						</td>
 					{/each}
@@ -175,6 +175,14 @@
 	.day.plain {
 		color: var(--ink2);
 		font-weight: var(--w-regular);
+	}
+	/* Choosing dates: the days that can be chosen are full ink, the rest are struck through. */
+	button.day.plain:not([aria-pressed='true']) {
+		color: var(--ink);
+	}
+	.day.off {
+		color: var(--ink3);
+		text-decoration: line-through;
 	}
 	.day.today {
 		box-shadow: inset 0 0 0 var(--ring-w-1) var(--ink3);
