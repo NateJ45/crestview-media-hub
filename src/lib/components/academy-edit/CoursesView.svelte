@@ -1,38 +1,40 @@
 <script lang="ts">
-	// Courses: one toolbar (counted views, then a search that filters as you type) over a
-	// table. Each row says where the course stands for learners (Live, Draft, Changes not
-	// published) and how many of its questions a person has still to check, and opens its
-	// editor. "New course" asks for a title and address in a sheet, starts a draft and opens
-	// the editor. Archived courses are a view, each with "Bring back".
-	import { enhance } from '$app/forms';
+	// Courses, one kind of Academy editing: one toolbar (the kind menu, counted views, then a search
+	// that filters as you type) over a table. Each row says where the course stands for learners
+	// (Live, Draft, Changes not published) and how many of its questions a person has still to
+	// check, and opens its editor. Archived courses are a view, each with "Bring back". "New course"
+	// is the page's header button (it opens CourseStartSheet).
+	import type { Snippet } from 'svelte';
 	import { menuAction } from '#lib/forms/enhance.js';
-	import { page } from '$app/state';
 	import {
-		Button,
 		ViewMenu,
+		Button,
 		DataTable,
 		EmptyState,
 		Field,
-		Sheet,
 		StatusChip,
 		Toolbar
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
-	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import RowArchive from '#lib/components/content/RowArchive.svelte';
-	import { can } from '#lib/capabilities.js';
-	import { fmtAgo } from '../format.js';
-	import type { PageProps } from './$types';
+	import { fmtAgo } from '#lib/admin-format.js';
+	import type { CoursesData } from '#lib/server/academy-editing-read.js';
+	import { plural } from './words.js';
 
-	let { data, form }: PageProps = $props();
-	let title = $state('');
-	let slug = $state('');
-	let starting = $state(false);
-	let startOpen = $state(false);
-	$effect(() => {
-		if (form?.message && !form.ok) startOpen = true;
-	});
+	let {
+		data,
+		result,
+		canCheck,
+		lead
+	}: {
+		data: CoursesData;
+		result: { ok?: boolean; message?: string } | null;
+		/** May this person check questions (`courses.review`): then the waiting ones link to them. */
+		canCheck: boolean;
+		/** The page's kind menu, first in the toolbar. */
+		lead: Snippet;
+	} = $props();
 
 	const STANDING = {
 		live: 'state-live',
@@ -68,7 +70,6 @@
 		view = 'all';
 	}
 
-	const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 	const columns: Column<Row>[] = [
 		{ key: 'title', label: 'Course', role: 'primary', minWidth: '14rem' },
 		{
@@ -103,36 +104,22 @@
 		},
 		{ key: 'more', label: 'Actions', type: 'actions' }
 	];
-	const status = $derived.by(() => {
-		const waiting = [
-			counts.drafts ? `${counts.drafts} with words not published yet` : '',
-			data.waiting ? `${plural(data.waiting, 'question')} being checked` : ''
-		].filter(Boolean);
-		return `${plural(counts.all, 'course')}${waiting.length ? `: ${waiting.join(', ')}` : ', all published'}.`;
-	});
 	const VIEW_WORDS: Record<View, string> = {
 		all: 'All courses',
 		drafts: 'Courses with words not published yet',
 		checking: 'Courses with questions being checked',
 		archived: 'Archived courses'
 	};
-	const toCheck = $derived(data.waiting > 0 && can(page.data.myRoles, 'courses.review'));
+	const toCheck = $derived(data.waiting > 0 && canCheck);
 </script>
 
-{#snippet primary()}
-	<Button variant="secondary" icon="check" href="/admin/training?view=courses">
-		Who has passed
-	</Button>
-	<Button type="button" icon="plus" onclick={() => (startOpen = true)}>New course</Button>
-{/snippet}
-
-<ContentHeader {status} {primary} />
-
-{#if form?.message && form.ok}<Notice>{form.message}</Notice>{/if}
+{#if result?.message && result.ok}<Notice>{result.message}</Notice>{/if}
 
 <Toolbar tour="list-tools" label="Filter the courses">
 	{#snippet start()}
+		{@render lead()}
 		<ViewMenu
+			label="Status"
 			options={[
 				{ value: 'all', label: 'All', count: counts.all },
 				...(counts.drafts || view === 'drafts'
@@ -162,7 +149,7 @@
 	{#snippet trail()}
 		{#if toCheck}
 			<span class="from-640">
-				<Button variant="secondary" icon="check" href="/admin/courses/review">
+				<Button variant="secondary" icon="check" href="/admin/wiki?kind=questions">
 					Check {plural(data.waiting, 'question')}
 				</Button>
 			</span>
@@ -172,7 +159,7 @@
 {#if toCheck}
 	<!-- On a phone the search keeps the row; the same button sits under it. -->
 	<div class="below-640">
-		<Button variant="secondary" icon="check" href="/admin/courses/review">
+		<Button variant="secondary" icon="check" href="/admin/wiki?kind=questions">
 			Check {plural(data.waiting, 'question')}
 		</Button>
 	</div>
@@ -191,7 +178,7 @@
 						{
 							label: 'Bring back',
 							icon: 'history',
-							onselect: () => menuAction('?/unarchive', { slug: c.slug })
+							onselect: () => menuAction('?/unarchiveCourse', { slug: c.slug })
 						}
 					]
 				]
@@ -235,44 +222,3 @@
 		{/if}
 	{/snippet}
 </DataTable>
-
-<Sheet bind:open={startOpen} title="Start a course">
-	<form
-		id="course-start"
-		method="POST"
-		action="?/start"
-		use:enhance={() => {
-			starting = true;
-			return async ({ update }) => {
-				await update({ reset: false });
-				starting = false;
-			};
-		}}
-	>
-		<div class="stack">
-			<Field
-				label="Course title"
-				id="course-title"
-				data-autofocus
-				name="title"
-				bind:value={title}
-				hint="A few words, like: Running the livestream"
-				error={form?.message ?? null}
-			/>
-			<Field
-				label="Address"
-				optional
-				id="course-slug"
-				name="slug"
-				bind:value={slug}
-				hint="Small letters and dashes. Left empty, it comes from the title. It cannot change later."
-			/>
-		</div>
-	</form>
-	{#snippet footer()}
-		<Button type="submit" form="course-start" disabled={starting}>
-			{starting ? 'Starting...' : 'Start the course'}
-		</Button>
-		<Button type="button" variant="secondary" onclick={() => (startOpen = false)}>Cancel</Button>
-	{/snippet}
-</Sheet>

@@ -382,7 +382,7 @@ const faults: Indexer = {
 				heading: f.state === 'fixed' ? 'Fixed' : f.state === 'looking' ? 'Being looked at' : 'New',
 				body: f.what,
 				keywords: 'fault problem broken report',
-				href: `/admin/faults?item=${f.id}`,
+				href: `/my/gear/faults?item=${f.id}`,
 				cap: 'faults.manage',
 				room: f.room,
 				status: f.state === 'fixed' ? 'historical' : 'current',

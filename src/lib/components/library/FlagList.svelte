@@ -6,9 +6,12 @@
 	import { libraryHref } from '#lib/library.js';
 
 	let {
-		flags
+		flags,
+		action = '?/stillRight'
 	}: {
 		flags: { docId: string; title: string; count: number; notes: string[] }[];
+		/** The page's own action for "It is still right" (Academy editing names it apart). */
+		action?: string;
 	} = $props();
 
 	const words = (n: number) => `${n} ${n === 1 ? 'flag' : 'flags'}`;
@@ -36,7 +39,7 @@
 								{
 									label: 'It is still right',
 									icon: 'check',
-									onselect: () => menuAction('?/stillRight', { id: f.docId })
+									onselect: () => menuAction(action, { id: f.docId })
 								},
 								{ label: 'Edit', icon: 'edit', href: `/admin/wiki/library/${f.docId}` }
 							]
@@ -44,7 +47,7 @@
 					})}
 				/>
 				<li class="act">
-					<form method="POST" action="?/stillRight" use:busyEnhance={{ toast: true }}>
+					<form method="POST" {action} use:busyEnhance={{ toast: true }}>
 						<input type="hidden" name="id" value={f.docId} />
 						<Button type="submit" size="sm" variant="secondary" icon="check">
 							It is still right<span class="visually-hidden">: {f.title}</span>

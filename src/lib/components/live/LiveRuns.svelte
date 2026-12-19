@@ -202,7 +202,7 @@
 										meta="{f.itemTitle ? `During ${f.itemTitle}` : 'During the service'}{f.stopping
 											? ' · Was stopping them'
 											: ''}{f.fixed ? ' · Fixed' : ''}"
-										href="/admin/faults"
+										href="/my/gear/faults"
 									/>
 								{/each}
 							</ul>

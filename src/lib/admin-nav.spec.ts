@@ -56,11 +56,8 @@ describe('leader destinations and view tabs', () => {
 			'/admin/enquiries': 'enquiries.read',
 			'/admin/people/roles': 'roles.manage',
 			'/admin/people/safeguarding': 'safeguarding.manage',
-			'/admin/training': 'rota.read',
-			'/admin/training/assigned': 'learning.assign',
 			'/admin/paths': 'training.edit',
 			'/admin/courses': 'training.edit',
-			'/admin/courses/review': 'courses.review',
 			'/admin/wiki': 'worship.guides',
 			'/admin/checklists': 'checklists.edit',
 			'/admin/pages': 'pages.edit',
@@ -81,7 +78,6 @@ describe('leader destinations and view tabs', () => {
 			'/admin/feedback': 'feedback.triage',
 			'/admin/speed': 'feedback.triage',
 			'/admin/gear': 'gear.manage',
-			'/admin/faults': 'faults.manage',
 			'/admin/panic': 'panic.edit',
 			'/admin/content': 'content.list',
 			'/admin/content/settings': 'settings.edit',
@@ -107,16 +103,16 @@ describe('leader destinations and view tabs', () => {
 		expect(Object.fromEntries(adminPages.filter((p) => p.or).map((p) => [p.href, p.or]))).toEqual({
 			'/admin/enquiries': ['band.enquiries', 'newcomers.manage'],
 			'/admin/people/roles': ['teams.lead', 'teams.manage'],
-			'/admin/people/safeguarding': ['minors.read', 'guardians.manage']
+			'/admin/people/safeguarding': ['minors.read', 'guardians.manage'],
+			'/admin/wiki': ['training.edit', 'checklists.edit', 'library.manage', 'courses.review']
 		});
 	});
 
-	it('has seven destinations, none holding more than five tabs', () => {
+	it('has six destinations, none holding more than five tabs', () => {
 		expect(adminGroupsAll.map((g) => g.label)).toEqual([
 			'Today',
 			'People',
 			'Academy',
-			'Booth',
 			'Content',
 			'Insights',
 			'Setup'
@@ -127,10 +123,9 @@ describe('leader destinations and view tabs', () => {
 		expect(tabs('today')).toEqual(['Overview', 'Church overview', 'Recap', 'Emails']);
 		// Every list of people is on the People place (2026-12-19).
 		expect(tabs('people')).toEqual(['Sign-ups', 'Roles and teams', 'Safeguarding']);
-		expect(tabs('academy')).toEqual(['Training', 'Courses', 'Guides']);
+		expect(tabs('academy')).toEqual(['Academy editing']);
 		expect(tabs('content')).toEqual(['All content', 'Public pages', 'Pictures', 'Email words']);
 		expect(tabs('insights')).toEqual(['Rota health', 'Rota health', 'Report', 'Hub use', 'Logs']);
-		expect(tabs('booth')).toEqual(['Gear']);
 		expect(tabs('setup')).toEqual(['Rota setup', 'Switches', 'Licensing']);
 		const more = (key: string) =>
 			adminGroupsAll.find((g) => g.key === key)?.overflow.map((t) => t.label);
@@ -160,7 +155,7 @@ describe('leader destinations and view tabs', () => {
 		expect(adminPagesFor(roles).map((p) => p.href)).toContain('/admin/staff');
 		const opens = Object.fromEntries(adminGroupsFor(roles).map((g) => [g.key, g.href]));
 		expect(opens.today).toBe('/admin');
-		expect(opens.academy).toBe('/admin/training');
+		expect(opens.academy).toBe('/admin/wiki');
 		// The phone bar is the first three: what a coordinator reaches for on a Sunday.
 		const bar = adminGroupsFor(roles).slice(0, 3);
 		expect(bar.map((g) => g.label)).toEqual(['Today', 'People', 'Academy']);
@@ -175,7 +170,7 @@ describe('leader destinations and view tabs', () => {
 			Insights: ['/admin/report']
 		});
 		expect(shape(['volunteer', 'editor'])).toEqual({
-			Academy: ['/admin/courses', '/admin/wiki'],
+			Academy: ['/admin/wiki'],
 			Content: ['/admin/content', '/admin/pages', '/admin/media']
 		});
 		// A worship leader: the band's sign-ups and Your team, each a part of a shared page.
@@ -313,11 +308,18 @@ describe('what a leader page shows over its content (audit H6)', () => {
 	});
 
 	it('gives a sub-page a way back instead of a strip', () => {
-		const v = adminViews(coord, '/admin/content/links');
+		const v = adminViews(coord, '/admin/content/terms');
 		expect(v.current).toBe('');
 		expect(v.back).toEqual({ href: '/admin/content', label: 'All content' });
 		expect(adminViews(coord, '/admin/first-sunday').back?.href).toBe('/admin/content');
-		expect(adminViews(coord, '/admin/courses/review').back?.href).toBe('/admin/courses');
+		// The editors of the lists that joined Academy editing, Gear and Help go back to their list.
+		const back = (p: string) => adminViews(coord, p).back?.href;
+		expect(back('/admin/courses/sound')).toBe('/admin/wiki?kind=courses');
+		expect(back('/admin/paths/sound')).toBe('/admin/wiki?kind=paths');
+		expect(back('/admin/checklists/sound')).toBe('/admin/wiki?kind=checklists');
+		expect(back('/admin/content/links/churchfront')).toBe('/admin/wiki?kind=links');
+		expect(back('/admin/gear/stickers')).toBe('/my/gear');
+		expect(back('/admin/panic/no-sound')).toBe('/my/help?view=manage');
 	});
 
 	it('hides a tab while its hub switch is off, and not for tests that pass no flags', () => {

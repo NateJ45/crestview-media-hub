@@ -57,7 +57,17 @@ const SAME_PLACE: Record<string, string[]> = {
 	'/admin/people/team': ['/admin/people/roles'],
 	'/admin/content/teams': ['/admin/people/roles'],
 	'/admin/people/under-18': ['/admin/people/safeguarding'],
-	'/admin/people/children': ['/admin/people/safeguarding']
+	'/admin/people/children': ['/admin/people/safeguarding'],
+	'/admin/training': ['/my/learn/team'],
+	'/admin/training/assigned': ['/my/learn/team'],
+	'/admin/courses': ['/admin/wiki'],
+	'/admin/courses/review': ['/admin/wiki'],
+	'/admin/paths': ['/admin/wiki'],
+	'/admin/checklists': ['/admin/wiki'],
+	'/admin/content/links': ['/admin/wiki'],
+	'/admin/gear': ['/my/gear'],
+	'/admin/faults': ['/my/gear/faults'],
+	'/admin/panic': ['/my/help']
 };
 
 /** href to the fewest steps it can be reached in, for these roles. */

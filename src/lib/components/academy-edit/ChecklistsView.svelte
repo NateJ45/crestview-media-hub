@@ -1,16 +1,23 @@
 <script lang="ts">
+	// Checklists, one kind of Academy editing: one toolbar (the kind menu, the services as counted
+	// views, then a search) over a table with one row per service and job: where it stands (live,
+	// unpublished changes or draft), its steps and who changed it last. The row opens the editor.
+	import type { Snippet } from 'svelte';
 	import { serviceName, jobName } from '#lib/catalog.js';
 	import { CONTENT_STATE } from '#lib/semantics.js';
-	// Checklists: one toolbar (the services as counted views, then a search) over a table with
-	// one row per service and job: where it stands (live, unpublished changes or draft), its
-	// steps and who changed it last. The row opens the editor.
 	import { ViewMenu, DataTable, EmptyState, Field, Toolbar } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
-	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
-	import { fmtAgo } from '../format.js';
-	import type { PageProps } from './$types';
+	import { fmtAgo } from '#lib/admin-format.js';
+	import type { ChecklistsData } from '#lib/server/academy-editing-read.js';
 
-	let { data }: PageProps = $props();
+	let {
+		data,
+		lead
+	}: {
+		data: ChecklistsData;
+		/** The page's kind menu, first in the toolbar. */
+		lead: Snippet;
+	} = $props();
 
 	const jobs = { Sound: 'sound', ProPresenter: 'pp', Stream: 'stream', Camera: 'cam' } as const;
 	const stateWords = {
@@ -65,18 +72,13 @@
 			value: (c) => (c.editedBy && c.editedAt ? `${fmtAgo(c.editedAt)} by ${c.editedBy}` : '')
 		}
 	];
-	const status = $derived.by(() => {
-		const n = data.slots.length;
-		const waiting = data.slots.filter((c) => c.state === 'draft' || c.state === 'changes').length;
-		return `${n} ${n === 1 ? 'checklist' : 'checklists'}${waiting ? `: ${waiting} with words not published yet` : ', all live'}.`;
-	});
 </script>
-
-<ContentHeader {status} />
 
 <Toolbar tour="list-tools" label="Filter the checklists">
 	{#snippet start()}
+		{@render lead()}
 		<ViewMenu
+			label="Service"
 			options={[
 				{ value: 'all', label: 'All', count: data.slots.length },
 				...services.map((sv) => ({
@@ -86,7 +88,7 @@
 				}))
 			]}
 			value={view}
-			onpick={(v) => (view = v as typeof view)}
+			onpick={(v) => (view = v)}
 		/>
 	{/snippet}
 	{#snippet search()}

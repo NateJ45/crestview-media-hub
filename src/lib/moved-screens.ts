@@ -11,6 +11,8 @@ export interface MovedScreen {
 	keywords: string;
 	/** The team the capability is asked for, when the place is one team's. */
 	team?: LeaderTeam;
+	/** The destination of All leader pages that lists it, when no page of its own is there. */
+	index?: 'today' | 'people' | 'academy';
 }
 
 export const MOVED_SCREENS: readonly MovedScreen[] = [
@@ -97,6 +99,7 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 		lede: 'Everyone on the AV rota: status, services, limits and jobs.',
 		cap: 'rota.read',
 		keywords: 'people roster everyone av team add someone',
+		index: 'people',
 		team: 'av'
 	},
 	{
@@ -105,6 +108,7 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 		lede: 'Who is on the Creative rota, their Photo and Video marks and sign-offs.',
 		cap: 'rota.read',
 		keywords: 'creative people photo video sign-off',
+		index: 'people',
 		team: 'creative'
 	},
 	{
@@ -112,14 +116,16 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 		label: 'Band people',
 		lede: 'Who is on the band, what each person plays or sings, and adding or taking someone off.',
 		cap: 'band.people',
-		keywords: 'musicians singers instruments'
+		keywords: 'musicians singers instruments',
+		index: 'people'
 	},
 	{
 		href: '/my/team/people?team=worship&view=choir',
 		label: 'Choir',
 		lede: 'Who is in the choir, so the choir emails reach them.',
 		cap: 'choir.manage',
-		keywords: 'choir singers'
+		keywords: 'choir singers',
+		index: 'people'
 	},
 	{
 		href: '/admin/enquiries?view=band',
@@ -162,5 +168,81 @@ export const MOVED_SCREENS: readonly MovedScreen[] = [
 		lede: 'Children a guardian asked to link, so they can look at the hub for them.',
 		cap: 'guardians.manage',
 		keywords: 'guardian parent child'
+	},
+	{
+		href: '/my/learn/team?view=levels',
+		label: 'Training',
+		lede: 'Who can do each job, and signing someone off for a Sunday.',
+		cap: 'rota.read',
+		keywords: 'training board levels trained sign-off who has passed courses',
+		team: 'av',
+		index: 'academy'
+	},
+	{
+		href: '/my/learn/team?view=assigned',
+		label: 'Assigned learning',
+		lede: 'Give a course, guide, path or link to people, and see who has what.',
+		cap: 'learning.assign',
+		keywords: 'give learning assign',
+		team: 'av',
+		index: 'academy'
+	},
+	{
+		href: '/admin/wiki?kind=courses',
+		label: 'Courses',
+		lede: 'Lessons and a short final exam for each topic.',
+		cap: 'training.edit',
+		keywords: 'edit courses lessons exam quiz new course'
+	},
+	{
+		href: '/admin/wiki?kind=paths',
+		label: 'Job paths',
+		lede: 'The steps someone takes to learn each job.',
+		cap: 'training.edit',
+		keywords: 'learning paths steps edit'
+	},
+	{
+		href: '/admin/wiki?kind=checklists',
+		label: 'Checklists',
+		lede: 'The steps for each job on a Sunday.',
+		cap: 'checklists.edit',
+		keywords: 'edit checklist sunday steps'
+	},
+	{
+		href: '/admin/wiki?kind=documents',
+		label: 'Documents and manuals',
+		lede: "The team's document library: manuals, wiring and procedures.",
+		cap: 'library.manage',
+		keywords: 'library manual pdf document add'
+	},
+	{
+		href: '/admin/wiki?kind=links',
+		label: 'Training links',
+		lede: 'The free videos and courses people are pointed to.',
+		cap: 'training.edit',
+		keywords: 'links videos churchfront brush up'
+	},
+	{
+		href: '/admin/wiki?kind=questions',
+		label: 'Questions to check',
+		lede: 'Course questions no person has checked yet.',
+		cap: 'courses.review',
+		keywords: 'review check questions answers'
+	},
+	{
+		href: '/my/gear/faults',
+		label: 'Faults',
+		lede: 'What the team has reported as broken or playing up.',
+		cap: 'faults.manage',
+		keywords: 'broken fault report gear',
+		index: 'today'
+	},
+	{
+		href: '/my/gear/map?view=manage',
+		label: 'Booth maps and plans',
+		lede: 'A wiring map for each room, and changes drawn before they are made.',
+		cap: 'gear.manage',
+		keywords: 'booth map wiring plan signal',
+		index: 'today'
 	}
 ];

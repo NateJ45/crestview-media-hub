@@ -535,7 +535,6 @@ describe('the leaders area sub-navigation', () => {
 			'/admin/first-sunday',
 			'/admin/paths',
 			'/admin/courses',
-			'/admin/courses/review',
 			'/admin/checklists',
 			'/admin/news',
 			'/admin/wiki',

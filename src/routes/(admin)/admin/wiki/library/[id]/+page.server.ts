@@ -34,6 +34,6 @@ export const actions: Actions = {
 		const { rota } = requireCan(locals, 'library.manage', url);
 		if (!(await setLibraryArchived(env.DB, rota, params.id, true)))
 			return fail(404, { message: GONE });
-		redirect(303, '/admin/wiki/library?view=archived');
+		redirect(303, '/admin/wiki?kind=documents&view=archived');
 	}
 };

@@ -303,8 +303,6 @@ const ADMIN: Record<AdminGroupKey, ShareCardKey> = {
 	today: 'admin-today',
 	people: 'admin-people',
 	academy: 'admin-academy',
-	// The booth shares the gear card (its pages are the AV team's kit).
-	booth: 'gear',
 	content: 'admin-content',
 	insights: 'admin-insights',
 	setup: 'admin-setup'

@@ -69,7 +69,9 @@ const fileRoute = await import('../../routes/library-file/[id]/+server.js');
 const listPage = await import('../../routes/(team)/wiki/library/+page.server.js');
 const itemPage = await import('../../routes/(team)/wiki/library/[id]/+page.server.js');
 const recordPage = await import('../../routes/(team)/wiki/library/record/+page.server.js');
-const adminList = await import('../../routes/(admin)/admin/wiki/library/+page.server.js');
+// The list is a kind of Academy editing now; its load and actions live in academy-editing-route.ts.
+const academy = await import('./academy-editing-route.js');
+const adminList = { load: academy.documentsLoad, actions: academy.documentActions };
 const adminAdd = await import('../../routes/(admin)/admin/wiki/library/add/+page.server.js');
 const adminEdit = await import('../../routes/(admin)/admin/wiki/library/[id]/+page.server.js');
 

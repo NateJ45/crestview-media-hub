@@ -26,7 +26,13 @@ import { currentTeamNames, teamNameIn } from '#lib/team-names.js';
 import { dataTeamsOf, TEAM_LABELS } from '#lib/teams.js';
 import { hubHome } from '#lib/hub-home.js';
 import { footLinks, needsHref, newsHref } from '#lib/main-nav.js';
-import { NAV_GROUPS, guestWorkspace, teamWorkspace, worshipWorkspace } from '#lib/team.js';
+import {
+	NAV_GROUPS,
+	TEAM_TRAINING,
+	guestWorkspace,
+	teamWorkspace,
+	worshipWorkspace
+} from '#lib/team.js';
 import type { NavGroupId, NavItem } from '#lib/team.js';
 import {
 	isWorkspaceTeam,
@@ -507,6 +513,30 @@ export function leadRows(
 			href: SIGN_UPS.worship,
 			...count(counts.enquiries.worship ?? 0, 'new enquiry', 'new enquiries', '')
 		});
+	// The AV team's training, faults and help cards are views of pages the team reads (2026-12-19).
+	if (team === 'av' && can(roles, 'rota.read'))
+		rows.push({
+			id: 'training',
+			label: 'Training',
+			href: TEAM_TRAINING,
+			...count(counts.learning, 'learning', 'learning', ''),
+			alert: false
+		});
+	if (team === 'av' && can(roles, 'faults.manage'))
+		rows.push({
+			id: 'faults',
+			label: 'Faults',
+			href: '/my/gear/faults',
+			...count(counts.faults, 'open fault', 'open faults', 'No open faults')
+		});
+	if (team === 'av' && can(roles, 'panic.edit'))
+		rows.push({
+			id: 'help-cards',
+			label: 'Help cards',
+			href: '/my/help?view=manage',
+			value: '',
+			alert: false
+		});
 	for (const g of groups) {
 		if (g.key === 'today') {
 			// Needs you is a row of `hub` (it is every team's queue at once); what else Today holds (Creative's
@@ -523,16 +553,6 @@ export function leadRows(
 				continue;
 			const s = count(counts.enquiries[team] ?? 0, 'new enquiry', 'new enquiries', '');
 			rows.push({ id: g.key, label: 'Sign-ups', href: SIGN_UPS[team], ...s });
-			continue;
-		}
-		if (g.key === 'academy' && team !== 'worship') {
-			const s = { ...count(counts.learning, 'learning', 'learning', ''), alert: false };
-			rows.push({ id: g.key, label: g.label, href: g.href, ...s });
-			continue;
-		}
-		if (g.key === 'booth') {
-			const s = count(counts.faults, 'open fault', 'open faults', 'No open faults');
-			rows.push({ id: g.key, label: g.label, href: g.href, ...s });
 			continue;
 		}
 		rows.push({ id: g.key, label: g.label, href: g.href, value: '', alert: false });

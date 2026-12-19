@@ -10,8 +10,9 @@ import { requireCan } from '#lib/server/guards.js';
 import { myReports } from '#lib/server/my-faults.js';
 import { todayIso } from '#lib/server/db.js';
 import { loadPanicDeck, viewerJobs } from '#lib/server/panic-cards.js';
+import { panicListActions, panicListLoad, wantsCards } from '#lib/server/panic-list-route.js';
 import { fixesFor } from '#lib/team-morning.js';
-import type { PageServerLoad } from './$types';
+import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	// Creative help instead: always without booth gear, and by default in the Creative workspace
@@ -30,16 +31,24 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		redirect(303, '/my/help/creative');
 	const { rota } = requireCan(locals, 'gear.read', url);
 	const jobs = await viewerJobs(env.DB, rota, todayIso());
-	const [deck, reports] = await Promise.all([
+	const [deck, reports, cards] = await Promise.all([
 		loadPanicDeck(env.DB, { jobs }),
 		// "Your reports": the person's own, never a request value. Needs faults.report.
-		can(locals.roles, 'faults.report') ? myReports(env.DB, rota) : Promise.resolve([])
+		can(locals.roles, 'faults.report') ? myReports(env.DB, rota) : Promise.resolve([]),
+		// `?view=manage` (step 11, part 3): the leaders' list of cards, only for `panic.edit`.
+		wantsCards(locals.roles, url) ? panicListLoad() : null
 	]);
 	return {
 		deck,
 		reports,
 		start: url.searchParams.get('card'),
+		// "Change the cards" is drawn for these people only; `manage` is the list itself, absent for anyone else.
+		canEditCards: can(locals.roles, 'panic.edit'),
+		...(cards ? { manage: { cards } } : {}),
 		// Your jobs' most asked guides; with no Sunday ahead, the sound and slides ones.
 		fixes: fixesFor(jobs.length ? jobs : ['sound', 'pp'])
 	};
 };
+
+// The cards list's archive and bring back (`panic.edit`, checked again in each).
+export const actions: Actions = panicListActions;

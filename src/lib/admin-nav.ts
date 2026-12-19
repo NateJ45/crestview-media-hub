@@ -119,24 +119,6 @@ export const adminPages: AdminPage[] = [
 		note: 'Moving a card emails nobody.'
 	},
 	{
-		href: '/admin/training',
-		cap: 'rota.read',
-		teams: ['av'],
-		icon: 'route',
-		label: 'Training',
-		title: 'Training',
-		lede: 'Who can do each job. Changes go to the Training tab.'
-	},
-	{
-		href: '/admin/training/assigned',
-		cap: 'learning.assign',
-		teams: ['av'],
-		icon: 'route',
-		label: 'Assigned learning',
-		title: 'Assigned learning',
-		lede: 'Give a course, guide, path or link to people. They see it in the Academy; nothing on the Training tab changes.'
-	},
-	{
 		href: '/admin/people',
 		cap: 'rota.read',
 		teams: ['av'],
@@ -169,7 +151,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'route',
 		label: 'Learning paths',
 		title: 'Learning paths',
-		lede: 'The steps someone takes to learn each job, from the first video to running it alone.'
+		lede: 'The steps someone takes to learn each job, from the first video to running it alone.',
+		moved: { href: '/admin/wiki?kind=paths', label: 'Academy editing' }
 	},
 	{
 		href: '/admin/courses',
@@ -177,15 +160,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'book',
 		label: 'Courses',
 		title: 'Courses',
-		lede: 'Lessons and a short final exam for each topic. Edit them here; volunteers see what you publish.'
-	},
-	{
-		href: '/admin/courses/review',
-		cap: 'courses.review',
-		icon: 'list',
-		label: 'Questions to check',
-		title: 'Questions to check',
-		lede: 'Course questions no person has checked yet. Read each one and its answer, then mark it checked.'
+		lede: 'Lessons and a short final exam for each topic. Edit them here; volunteers see what you publish.',
+		moved: { href: '/admin/wiki?kind=courses', label: 'Academy editing' }
 	},
 	{
 		href: '/admin/checklists',
@@ -194,7 +170,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'list',
 		label: 'Checklists',
 		title: 'Checklists',
-		lede: 'The steps for each job on a Sunday. Edit them here; volunteers see what you publish.'
+		lede: 'The steps for each job on a Sunday. Edit them here; volunteers see what you publish.',
+		moved: { href: '/admin/wiki?kind=checklists', label: 'Academy editing' }
 	},
 	{
 		href: '/admin/shoots',
@@ -273,9 +250,10 @@ export const adminPages: AdminPage[] = [
 		href: '/admin/wiki',
 		cap: 'worship.guides',
 		icon: 'book',
-		label: 'Guides',
-		title: 'Guides',
-		lede: "Write and tidy the team's guides. Every change is kept, so nothing is lost."
+		or: ['training.edit', 'checklists.edit', 'library.manage', 'courses.review'],
+		label: 'Academy editing',
+		title: 'Academy editing',
+		lede: 'Guides, courses, job paths, checklists, documents, training links and questions to check, in one list.'
 	},
 	{
 		href: '/admin/media',
@@ -310,7 +288,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'list',
 		label: 'Training links',
 		title: 'Training links',
-		lede: 'The free videos and courses people are pointed to, in lists you can add to and put in order.'
+		lede: 'The free videos and courses people are pointed to, in lists you can add to and put in order.',
+		moved: { href: '/admin/wiki?kind=links', label: 'Academy editing' }
 	},
 	{
 		href: '/admin/content/terms',
@@ -516,7 +495,8 @@ export const adminPages: AdminPage[] = [
 		icon: 'list',
 		label: 'Gear',
 		title: 'Gear',
-		lede: "The team's equipment, what each thing is for and how it is doing. Stickers print from here."
+		lede: "The team's equipment, what each thing is for and how it is doing. Stickers print from here.",
+		moved: { href: '/my/gear', label: 'Gear' }
 	},
 	// Licensing (docs/REFERENCE.md "Licensing"): songs sit beside the worship documents they are read from
 	// (Schedule), licences beside the other things the team keeps (Setup). Neither is a tab.
@@ -539,22 +519,14 @@ export const adminPages: AdminPage[] = [
 		lede: "The team's licences and subscriptions, what each covers and when it renews. No prices or logins."
 	},
 	{
-		href: '/admin/faults',
-		cap: 'faults.manage',
-		teams: ['av'],
-		icon: 'clock',
-		label: 'Faults',
-		title: 'Faults',
-		lede: 'What the team has reported as broken or playing up. Nothing here emails anyone.'
-	},
-	{
 		href: '/admin/panic',
 		cap: 'panic.edit',
 		teams: ['av'],
 		icon: 'book',
 		label: "Something's wrong cards",
 		title: "Something's wrong cards",
-		lede: 'The cards operators open mid-service when something breaks. Keep each step to one short line.'
+		lede: 'The cards operators open mid-service when something breaks. Keep each step to one short line.',
+		moved: { href: '/my/help?view=manage', label: 'Help cards' }
 	},
 	{
 		href: '/admin/logs',
@@ -695,8 +667,7 @@ export function currentAdminPage(pathname: string): AdminPage {
 // - An `also` page is a sub-page: it shows no strip and a BackLink to its parent instead.
 // The order matters: the phone bar takes the first three destinations the viewer may open.
 
-export type AdminGroupKey =
-	'today' | 'people' | 'academy' | 'booth' | 'content' | 'insights' | 'setup';
+export type AdminGroupKey = 'today' | 'people' | 'academy' | 'content' | 'insights' | 'setup';
 
 type GroupIcon = AdminIcon | 'wrench' | 'music';
 
@@ -768,10 +739,18 @@ interface GroupDef {
 const MOVED_LISTS = adminPages.filter((p) => p.moved).map((p) => p.href);
 /** The Roster's old address: one person's page is still under it, so it stays in People. */
 const ROSTER = '/admin/people';
+/** Lists that joined Academy editing; each item's own editor is still under its old address. */
+const ACADEMY_LISTS = [
+	'/admin/courses',
+	'/admin/paths',
+	'/admin/checklists',
+	'/admin/content/links'
+];
+/** The moved lists whose editors light a destination of their own, not the index. */
+const OWN_PLACE = [ROSTER, ...ACADEMY_LISTS];
 
 const CONTENT_PAGES = [
 	'/admin/content/settings',
-	'/admin/content/links',
 	'/admin/content/terms',
 	'/admin/content/verses',
 	'/admin/content/field-cards',
@@ -818,7 +797,7 @@ const GROUPS: GroupDef[] = [
 		// The index of every leader page: a sub-page of Today, linked from the sidebar foot and More.
 		// The editors of lists that moved onto the team's own pages are sub-pages too, each with its way
 		// back there (`moved`).
-		also: ['/admin/all', ...MOVED_LISTS.filter((h) => h !== ROSTER)],
+		also: ['/admin/all', ...MOVED_LISTS.filter((h) => !OWN_PLACE.includes(h))],
 		parents: { '/admin/all': '/admin' }
 	},
 	{
@@ -840,46 +819,15 @@ const GROUPS: GroupDef[] = [
 	{
 		key: 'academy',
 		label: 'Academy',
-		blurb: 'Training, paths and courses',
+		blurb: 'Guides, courses and checklists',
 		icon: 'route',
 		section: 'run',
-		// Courses and Job paths are the lessons someone works through; Guides and Checklists what
-		// they read on the day: two places of two views each (docs/LEADER-PAGES-PLAN.md step 4).
-		tabs: [
-			{ href: '/admin/training' },
-			{
-				href: '/admin/courses',
-				children: [{ href: '/admin/courses' }, { href: '/admin/paths', label: 'Job paths' }]
-			},
-			{
-				href: '/admin/wiki',
-				children: [{ href: '/admin/wiki' }, { href: '/admin/checklists' }]
-			}
-		],
-		// The reviewers' list is reached from Courses; worship leaders may open it without Courses.
-		// Assigned learning is a sub-page of Training (a header button there, a back link here):
-		// Training has a view switch of its own, so a chip row of views made three rows of navigation.
-		also: ['/admin/courses/review', '/admin/training/assigned'],
-		parents: {
-			'/admin/courses/review': '/admin/courses',
-			'/admin/training/assigned': '/admin/training'
-		}
-	},
-	// The booth (2026-12-11, docs/LEADER-PAGES-PLAN.md step 5): gear, what is broken and the help
-	// card an operator opens when it breaks are the AV team's weekly kit, so they sit in the AV Lead
-	// group instead of Hub settings. One place of three views; every page is on the AV desk only.
-	{
-		key: 'booth',
-		label: 'Booth',
-		blurb: 'Gear, faults and help cards',
-		icon: 'wrench',
-		section: 'run',
-		tabs: [
-			{
-				href: '/admin/gear',
-				children: [{ href: '/admin/gear' }, { href: '/admin/faults' }, { href: '/admin/panic' }]
-			}
-		]
+		// One list of everything the Academy shows, with a menu for the kind (2026-12-19). Training and
+		// assigned learning are the Academy's own Team training page; gear, faults and the help cards are
+		// on the team's Gear and Help pages, so there is no Booth destination.
+		tabs: [{ href: '/admin/wiki' }],
+		also: ACADEMY_LISTS,
+		apart: true
 	},
 	{
 		key: 'content',
@@ -1281,26 +1229,25 @@ export function adminIndex(
 		// A list that moved onto a team page keeps its row, at its new address.
 		if (g.key === 'today')
 			for (const p of adminPages)
-				if (p.moved && p.href !== ROSTER && mayOpenPage(p, roles, flags?.team))
+				if (p.moved && !OWN_PLACE.includes(p.href) && mayOpenPage(p, roles, flags?.team))
 					rows.push({
 						...row(p.href, p.label, []),
 						href: p.moved.listHere ? p.href : movedHref(p.moved, roles)
 					});
-		// The lists of people, each at its own team's view of the People page.
-		if (g.key === 'people')
-			for (const s of MOVED_SCREENS)
-				if (
-					s.href.startsWith('/my/team/people') &&
-					can(roles, s.cap, s.team) &&
-					(!s.team || !flags?.team || s.team === flags.team)
-				)
-					rows.push({
-						href: s.href,
-						label: s.label,
-						lede: s.lede,
-						views: [],
-						team: flags?.team ? null : (s.team ?? 'worship')
-					});
+		// Views of a team page that were leader pages, each under the destination people know it by.
+		for (const s of MOVED_SCREENS)
+			if (
+				s.index === g.key &&
+				can(roles, s.cap, s.team) &&
+				(!s.team || !flags?.team || s.team === flags.team)
+			)
+				rows.push({
+					href: s.href,
+					label: s.label,
+					lede: s.lede,
+					views: [],
+					team: flags?.team ? null : (s.team ?? null)
+				});
 		if (rows.length) out.push({ key: g.key, label: g.label, blurb: g.blurb, rows });
 	}
 	return out;

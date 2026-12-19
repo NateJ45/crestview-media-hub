@@ -114,7 +114,7 @@
 
 <ContentEditor
 	title={`Learning ${data.label}`}
-	back={{ href: '/admin/paths', label: 'All learning paths' }}
+	back={{ href: '/admin/wiki?kind=paths', label: 'All learning paths' }}
 	bar={{
 		state: dstate,
 		actions: acts,

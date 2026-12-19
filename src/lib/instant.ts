@@ -89,8 +89,7 @@ export const WARM_PATHS: readonly string[] = [
 	'/wiki',
 	'/admin/health',
 	'/admin/report',
-	'/admin/content',
-	'/admin/gear'
+	'/admin/content'
 ];
 
 let viewer: string | null = null;

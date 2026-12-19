@@ -156,7 +156,7 @@ describe('Leading this team', () => {
 		expect(people?.value).toBe('2 new enquiries');
 		const creative = p.views.find((v) => v.team === 'creative')!;
 		expect(creative.lead?.find((r) => r.id === 'people')?.value).toBe('1 new enquiry');
-		expect(av.lead?.find((r) => r.id === 'academy')?.value).toBe('5 learning');
+		expect(av.lead?.find((r) => r.id === 'training')?.value).toBe('5 learning');
 	});
 
 	it('keeps hub-wide settings out of the section', () => {

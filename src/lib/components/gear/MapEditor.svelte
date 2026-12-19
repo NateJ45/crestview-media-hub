@@ -649,7 +649,7 @@
 	<PageHeader
 		title={id ? draft.name || draft.room || 'Booth map' : 'New booth map'}
 		status={id && draft.name ? draft.room : undefined}
-		back={{ href: '/admin/gear/map', label: 'Booth maps' }}
+		back={{ href: '/my/gear/map?view=manage', label: 'Booth maps' }}
 		lede="Drag boxes into place, or pick one and use the buttons or arrow keys."
 	/>
 	{#if serverMessage}<Notice>{serverMessage}</Notice>{/if}

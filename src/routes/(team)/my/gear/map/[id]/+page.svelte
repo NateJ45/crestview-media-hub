@@ -30,6 +30,9 @@
 		primary={data.canEdit
 			? { label: 'Edit this map', icon: 'edit', href: mapEditHref(data.map.id) }
 			: undefined}
+		menu={data.canEdit
+			? [{ label: 'All maps and plans', icon: 'layers', href: '/my/gear/map?view=manage' }]
+			: undefined}
 	/>
 	<GearTabs current="/my/gear/map" mapId={data.map.id} />
 	<BoothMap

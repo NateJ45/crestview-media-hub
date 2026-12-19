@@ -165,7 +165,7 @@ async function openFaults(db: D1Database, s: Scope): Promise<StructuredAnswer | 
 			value: f.what.length > 90 ? `${f.what.slice(0, 89)}…` : f.what
 		})),
 		empty: open.length ? undefined : 'Nothing is waiting.',
-		link: { label: 'Open the fault list', href: '/admin/faults' }
+		link: { label: 'Open the fault list', href: '/my/gear/faults' }
 	};
 }
 

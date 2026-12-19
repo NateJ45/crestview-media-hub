@@ -18,7 +18,7 @@ export const load: PageServerLoad = async ({ locals, url, params }) => {
 	const isNew = params.slug === 'new';
 	const record = isNew ? null : await getPanicRecord(env.DB, params.slug);
 	if (!isNew && !record) error(404, 'That card is not there.');
-	if (record?.archived) redirect(303, '/admin/panic');
+	if (record?.archived) redirect(303, '/my/help?view=manage');
 	const [pages, gear, library] = await Promise.all([
 		listPages(env.DB),
 		listGear(env.DB),

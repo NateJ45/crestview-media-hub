@@ -1,12 +1,19 @@
 <script lang="ts">
 	// The learning paths, one row per job. A row opens that job's editor.
-	import { DataTable } from '#lib/components/ui/index.js';
+	import type { Snippet } from 'svelte';
+	import { DataTable, Toolbar } from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
-	import AdminHeader from '../AdminHeader.svelte';
-	import { fmtAgo } from '../format.js';
-	import type { PageProps } from './$types';
+	import { fmtAgo } from '#lib/admin-format.js';
+	import type { PathsData } from '#lib/server/academy-editing-read.js';
 
-	let { data }: PageProps = $props();
+	let {
+		data,
+		lead
+	}: {
+		data: PathsData;
+		/** The page's kind menu. */
+		lead: Snippet;
+	} = $props();
 	type Row = (typeof data.paths)[number];
 	type Job = 'sound' | 'pp' | 'stream' | 'cam' | 'photo' | 'video';
 
@@ -36,7 +43,9 @@
 	];
 </script>
 
-<AdminHeader />
+<Toolbar label="Academy editing">
+	{#snippet start()}{@render lead()}{/snippet}
+</Toolbar>
 
 <DataTable
 	{columns}

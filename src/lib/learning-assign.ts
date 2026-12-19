@@ -110,7 +110,7 @@ export function boardState(
  * it, so nothing is assigned without the leader choosing people and pressing Give.
  */
 export function assignHref(kind: AssignKind, ref: string): string {
-	return `/admin/training/assigned?give=${encodeURIComponent(`${kind}:${ref}`)}`;
+	return `/my/learn/team?view=assigned&give=${encodeURIComponent(`${kind}:${ref}`)}`;
 }
 
 /** Reads `?give=kind:ref` back, or null when it is not one. Read in the page, never a load. */
