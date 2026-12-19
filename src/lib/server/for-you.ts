@@ -1197,7 +1197,7 @@ const newEnquiries: ForYouSource = {
  * Creative leaders hear of Creative sign-ups from this moment on (Nathan, 2026-12-19): whatever was
  * already waiting on the board when it began is not announced.
  */
-export const CREATIVE_ENQUIRIES_FROM = '2026-12-20T00:00:00.000Z';
+export const CREATIVE_ENQUIRIES_FROM = '2026-12-19T23:15:00.000Z';
 
 // The same alert for someone who leads Creative and not AV: Photo, Video and "Not sure yet" sign-ups
 // only (decision 12), never an AV-only, band or choir one. Whoever gets the AV alert already hears of
