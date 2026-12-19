@@ -31,6 +31,7 @@
 		type HomeIn
 	} from '#lib/home/my-home.js';
 	import { dashBuild } from '#lib/dash-build.js';
+	import type { CantState, WorshipAsk } from '#lib/cant-words.js';
 	import type { SundayCard } from '#lib/server/team-sundays.js';
 	import CantMakeItSheet from './CantMakeItSheet.svelte';
 	import type { PageProps } from './$types';
@@ -71,19 +72,27 @@
 	// "I can't" for an AV or Creative job opens the leaders' form; the other teams' answers go out
 	// once it has been sent.
 	let sheetFor = $state<SundayCard | null>(null);
-	let after: (() => Promise<void>) | null = null;
-	function oncant(c: AnswerCard, then: () => Promise<void>) {
+	let after: ((given: CantState) => Promise<void>) | null = null;
+	/** The band seats and choir Sundays on that card: their part of the same form. */
+	let worship = $state<{ ask: WorshipAsk; what: string }[]>([]);
+	function oncant(
+		c: AnswerCard,
+		then: (given: CantState) => Promise<void>,
+		asks: { ask: WorshipAsk; what: string }[]
+	) {
 		after = then;
+		worship = asks;
 		sheetFor = c.av;
 	}
 	function oncantLead(id: string) {
 		after = null;
+		worship = [];
 		sheetFor = data.cards.find((c) => c.id === id) ?? null;
 	}
-	async function sent() {
+	async function sent(given: CantState) {
 		const then = after;
 		after = null;
-		await then?.();
+		await then?.(given);
 		await invalidate('rota:data');
 	}
 </script>
@@ -148,5 +157,6 @@
 	bind:card={sheetFor}
 	coordinators={data.coordinators}
 	cover={data.cover}
+	{worship}
 	onsent={sent}
 />

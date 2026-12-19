@@ -404,6 +404,31 @@ export const MEMBER_SAMPLES = {
 				covered: 2
 			})
 	],
+	'band-cover': [
+		'Can you cover a band seat?',
+		'Worship band',
+		'Can you do Keys on March 7?',
+		'Someone on the band cannot make it and thought of you.',
+		(origin) =>
+			b.bandCoverBlocks({
+				origin,
+				line: 'Someone on the band cannot make it and thought of you.',
+				path: `/my/schedule/${DATE}`
+			})
+	],
+	'choir-cover': [
+		'Can you sing that Sunday?',
+		'Choir',
+		'Can you sing on March 7?',
+		'Someone in the choir cannot make it and thought of you.',
+		(origin) =>
+			b.bandCoverBlocks({
+				origin,
+				line: 'Someone in the choir cannot make it and thought of you.',
+				path: `/my/schedule/${DATE}`,
+				choir: true
+			})
+	],
 	'choir-welcome': [
 		'Choir welcome',
 		'Choir',

@@ -11,6 +11,7 @@
 	import { Overlay } from '#lib/forms/overlay.svelte.js';
 	import { Button, Field, Hidden, ListRow, StatusChip } from '#lib/components/ui/index.js';
 	import CoverPicker from '#lib/components/CoverPicker.svelte';
+	import WorshipCant from '#lib/components/worship/WorshipCant.svelte';
 	import JobGuide from '#lib/components/team/JobGuide.svelte';
 	import { expand } from '#lib/motion.js';
 	import { dayShort } from '#lib/service-page.js';
@@ -203,14 +204,15 @@
 							</form>
 						{/if}
 						{#if now !== 'no'}
-							<form
-								method="POST"
-								action="?/cantSeat"
-								use:busyEnhance={seatSaid.enhance(s.serviceKey, 'no', { toast: true })}
+							<Button
+								size="sm"
+								variant="secondary"
+								type="button"
+								aria-expanded={cantOpen === s.serviceKey}
+								onclick={() => (cantOpen = cantOpen === s.serviceKey ? null : s.serviceKey)}
 							>
-								<Hidden fields={{ serviceKey: s.serviceKey, on: 'yes' }} />
-								<Button type="submit" size="sm" variant="secondary">I can't make it</Button>
-							</form>
+								I can't make it
+							</Button>
 						{:else}
 							<form
 								method="POST"
@@ -222,6 +224,30 @@
 							</form>
 						{/if}
 					</div>
+					{#if cantOpen === s.serviceKey && now !== 'no'}
+						<form
+							class="cant"
+							transition:expand
+							method="POST"
+							action="?/cantSeat"
+							use:busyEnhance={seatSaid.enhance(s.serviceKey, 'no', {
+								toast: true,
+								after: (r) => r.type === 'success' && (cantOpen = null)
+							})}
+						>
+							<Hidden fields={{ serviceKey: s.serviceKey, on: 'yes' }} />
+							<WorshipCant
+								id="seat-{s.serviceKey}"
+								items={[
+									{
+										ask: { kind: 'band', serviceKey: s.serviceKey },
+										what: `${s.position}, ${s.name}`
+									}
+								]}
+							/>
+							<Button type="submit" size="sm">Tell the worship leaders</Button>
+						</form>
+					{/if}
 				{/if}
 
 				{#if s.rehearsal}
@@ -355,21 +381,42 @@
 						>
 							Yes, I can
 						</Button>
-						<Button
-							type="submit"
-							name="answer"
-							value="no"
-							size="sm"
-							variant={cs === 'no' ? 'primary' : 'secondary'}
-						>
-							I can't
-						</Button>
+						{#if cs !== 'no'}
+							<Button
+								type="button"
+								size="sm"
+								variant="secondary"
+								aria-expanded={cantOpen === 'choir'}
+								onclick={() => (cantOpen = cantOpen === 'choir' ? null : 'choir')}
+							>
+								I can't
+							</Button>
+						{/if}
 						{#if cs}
 							<Button type="submit" name="answer" value="clear" size="sm" variant="quiet">
 								Take back
 							</Button>
 						{/if}
 					</form>
+					{#if cantOpen === 'choir' && cs !== 'no'}
+						<form
+							class="cant"
+							transition:expand
+							method="POST"
+							action="?/choir"
+							use:busyEnhance={choirSaid.enhance(part.date, 'no', {
+								toast: true,
+								after: (r) => r.type === 'success' && (cantOpen = null)
+							})}
+						>
+							<Hidden fields={{ date: part.date, answer: 'no' }} />
+							<WorshipCant
+								id="choir"
+								items={[{ ask: { kind: 'choir', date: part.date }, what: 'the choir' }]}
+							/>
+							<Button type="submit" size="sm">Tell the worship leaders</Button>
+						</form>
+					{/if}
 				{:else if cs}
 					<p class="meta">{cs === 'yes' ? "They'll sing." : "They can't sing."}</p>
 				{/if}

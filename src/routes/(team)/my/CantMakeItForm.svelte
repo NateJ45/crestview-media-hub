@@ -10,6 +10,8 @@
 	import SundayEcho from '#lib/components/team/SundayEcho.svelte';
 	import type { SlotKey } from '#lib/rota-types.js';
 	import type { CoverName } from '#lib/server/requests.js';
+	import WorshipCant from '#lib/components/worship/WorshipCant.svelte';
+	import type { CantState, WorshipAsk } from '#lib/cant-words.js';
 	import CoverPicker from '#lib/components/CoverPicker.svelte';
 	import { rise } from '#lib/motion.js';
 	import { slotTeam } from '#lib/slots.js';
@@ -22,6 +24,7 @@
 		coordinators,
 		cover = {},
 		result = null,
+		worship = [],
 		onclose,
 		onsent
 	}: {
@@ -40,9 +43,12 @@
 		/** Close the sheet; on the page this is a link back instead. */
 		onclose?: () => void;
 		/** Told once the coordinators have it, so the Sheet can change its title. */
-		onsent?: () => void;
+		onsent?: (given: CantState) => void;
+		/** Band seats and choir Sundays the same answer is for, with the worship leaders' own part. */
+		worship?: { ask: WorshipAsk; what: string }[];
 	} = $props();
 
+	let given = $state<CantState>({ picks: {}, reason: '' });
 	let note = $state('');
 	/** Per job: a name the volunteer says has already agreed, or '' for "not yet". */
 	let agreed = $state<Record<string, string>>({});
@@ -105,7 +111,7 @@
 			after: (r) => {
 				if (r.type === 'success') {
 					sent = true;
-					onsent?.();
+					onsent?.(given);
 				} else if (r.type === 'failure') {
 					problem = String(r.data?.message ?? 'Something went wrong. Nothing was changed.');
 					current = (r.data?.current as string | null) ?? null;
@@ -142,6 +148,15 @@
 				bind:value={note}
 			/>
 
+			{#if worship.length}
+				<section class="worship" aria-labelledby="cmi-worship-{card.id}">
+					<h3 id="cmi-worship-{card.id}">
+						Your {worship.every((w) => w.ask.kind === 'choir') ? 'choir' : 'band'} place too
+					</h3>
+					<WorshipCant id="cmi-{card.id}" items={worship} bind:given />
+				</section>
+			{/if}
+
 			<!-- The foot of the sheet (sticky there) or of the page's form: what sending does, then
 			     the send and the gentler way out, which only closes. -->
 			{#snippet actions()}
@@ -165,6 +180,15 @@
 	.p {
 		margin: 0;
 		color: var(--ink2);
+	}
+	.worship {
+		padding-top: var(--s-4);
+		border-top: var(--ring-w-1) solid var(--ln);
+	}
+	.worship h3 {
+		margin: 0 0 var(--s-3);
+		font-size: var(--t-md);
+		font-weight: var(--w-bold);
 	}
 	/* One line over the buttons: what pressing send does. */
 	.sum {

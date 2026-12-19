@@ -7,6 +7,9 @@
 // admin) and writes one audit row that carries only the opaque person key.
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { isGuestKey } from '#lib/worship-access.js';
+import { cleanReason } from '#lib/cant-words.js';
+import { liveAway } from './away-store.js';
+import { covers } from '#lib/away-dates.js';
 import { audit, listPeople } from './db.js';
 import { guestFirst, worshipGuests } from './event-guests.js';
 import { personKeyOf, shortLabel } from './teams-screen.js';
@@ -232,23 +235,99 @@ export async function myChoirAnswers(
 	return out;
 }
 
-/** A choir member's own answer ('yes', 'no', or null to take it back). Only for someone on the list. */
+/**
+ * A choir member's own answer ('yes', 'no', or null to take it back). Only for someone on the list.
+ * A "no" may carry a reason for the worship leaders and somebody who could sing instead (the caller
+ * has checked them with `choirCover`). `recordedBy` is a worship leader writing down what the
+ * person told them. The audit row says none of it.
+ */
 export async function setChoirSunday(
 	db: D1Database,
-	i: { person: string; date: string; answer: 'yes' | 'no' | null; now?: Date }
+	i: {
+		person: string;
+		date: string;
+		answer: 'yes' | 'no' | null;
+		now?: Date;
+		reason?: string;
+		suggested?: string;
+		recordedBy?: string;
+	}
 ): Promise<boolean> {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date) || !(await isOnChoir(db, i.person))) return false;
 	const at = (i.now ?? new Date()).toISOString();
 	await db
 		.prepare(
-			`INSERT INTO choir_sundays (date, person, answer, updated_at, archived_at)
-			 VALUES (?1, ?2, ?3, ?4, ?5)
-			 ON CONFLICT (date, person) DO UPDATE SET answer = ?3, updated_at = ?4, archived_at = ?5`
+			// The same "no" sent twice keeps what came with the first.
+			`INSERT INTO choir_sundays
+			   (date, person, answer, updated_at, archived_at, reason, suggested, recorded_by)
+			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+			 ON CONFLICT (date, person) DO UPDATE SET
+			   reason = CASE WHEN ?3 = 'no' AND ?5 IS NULL
+			     THEN COALESCE(?6, CASE WHEN answer = 'no' AND archived_at IS NULL THEN reason END) END,
+			   suggested = CASE WHEN ?3 = 'no' AND ?5 IS NULL
+			     THEN COALESCE(?7, CASE WHEN answer = 'no' AND archived_at IS NULL THEN suggested END) END,
+			   recorded_by = ?8, answer = ?3, updated_at = ?4, archived_at = ?5`
 		)
-		.bind(i.date, i.person, i.answer ?? 'no', at, i.answer ? null : at)
+		.bind(
+			i.date,
+			i.person,
+			i.answer ?? 'no',
+			at,
+			i.answer ? null : at,
+			(i.answer === 'no' && cleanReason(i.reason)) || null,
+			(i.answer === 'no' && i.suggested) || null,
+			(i.answer && i.recordedBy) || null
+		)
 		.run();
-	await audit(db, i.person, 'choir-sunday', { date: i.date });
+	await audit(db, i.recordedBy ?? i.person, 'choir-sunday', {
+		date: i.date,
+		...(i.recordedBy ? { recorded: true } : {})
+	});
 	return true;
+}
+
+/** Who on the list could sing that Sunday instead: not away, and with no answer of their own yet. */
+export async function choirCover(
+	db: D1Database,
+	date: string,
+	except: string
+): Promise<{ person: string; first: string; label: string }[]> {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
+	const [members, all, away, answered] = await Promise.all([
+		listChoir(db),
+		known(db),
+		liveAway(db, { from: date, to: date }),
+		db
+			.prepare(`SELECT person FROM choir_sundays WHERE date = ? AND archived_at IS NULL`)
+			.bind(date)
+			.all<{ person: string }>()
+	]);
+	const out = new Set([
+		norm(except),
+		...away.filter((a) => covers(a, date)).map((a) => norm(a.person)),
+		...(answered.results ?? []).map((r) => norm(r.person))
+	]);
+	return members
+		.filter((m) => !out.has(norm(m.person)))
+		.flatMap((m) => all.find((k) => norm(k.person) === norm(m.person)) ?? [])
+		.map((k) => ({ person: k.person, first: k.label.split(/\s+/)[0], label: k.label }))
+		.sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** Choir suggestions still worth asking about (as `coverWishes` for the band). */
+export async function choirWishes(
+	db: D1Database,
+	i: { today: string; after: string; before: string }
+): Promise<{ date: string; person: string; suggested: string }[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT date, person, suggested FROM choir_sundays
+			 WHERE suggested IS NOT NULL AND answer = 'no' AND archived_at IS NULL
+			   AND date >= ?1 AND updated_at >= ?2 AND updated_at <= ?3 ORDER BY date, person`
+		)
+		.bind(i.today, i.after, i.before)
+		.all<{ date: string; person: string; suggested: string }>();
+	return results ?? [];
 }
 
 /** The leaders' view: who said yes or no for each Sunday, by first name and last initial. */

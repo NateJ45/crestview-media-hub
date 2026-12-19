@@ -70,14 +70,14 @@ export const EMAIL_SETTINGS = {
 	},
 	band: {
 		label: 'Worship band',
-		hint: 'The week ahead for your band seat, and a Friday nudge if you have not said yet.',
+		hint: 'The week ahead for your band seat, a Friday nudge if you have not said yet, and a question when someone who cannot make it suggests you.',
 		stop: 'worship band emails',
 		choices: ['instant', 'off'],
 		fallback: 'instant'
 	},
 	choir: {
 		label: 'Choir',
-		hint: 'A note each week about the coming Sunday, and one each month.',
+		hint: 'A note each week about the coming Sunday, one each month, and a question when someone who cannot sing suggests you.',
 		stop: 'choir emails',
 		choices: ['instant', 'off'],
 		fallback: 'instant'

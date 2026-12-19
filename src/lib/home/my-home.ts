@@ -24,6 +24,7 @@ import type { AwayMonth, DayPlan } from '#lib/away-days.js';
 import type { BandSeatIn } from '#lib/coming-up.js';
 import type { HandedBack, SundayCard } from '#lib/server/team-sundays.js';
 import type { MyRequest } from '#lib/server/requests.js';
+import { askKey, type CantState, type WorshipAsk } from '#lib/cant-words.js';
 
 export type Team = SeatTeam | 'worship';
 
@@ -246,6 +247,44 @@ export function splitCard(card: AnswerCard): AnswerCard[] {
 		else parts.set(k, { date: card.date, when: it.when, items: [it], av: it.av });
 	}
 	return [...parts.values()];
+}
+
+/** The band seats and choir Sundays on a card: what the worship leaders' part of "I can't" asks about. */
+export function worshipAsks(card: AnswerCard): { ask: WorshipAsk; what: string }[] {
+	const out = new Map<string, { ask: WorshipAsk; what: string }>();
+	for (const it of card.items) {
+		const f = it.decline?.fields;
+		if (!f) continue;
+		const ask: WorshipAsk | null =
+			it.kind === 'band'
+				? { kind: 'band', serviceKey: f.serviceKey }
+				: it.kind === 'choir'
+					? { kind: 'choir', date: f.date }
+					: null;
+		if (!ask) continue;
+		const what = it.kind === 'band' ? [it.name, it.when].filter(Boolean).join(', ') : 'the choir';
+		if (!out.has(askKey(ask))) out.set(askKey(ask), { ask, what });
+	}
+	return [...out.values()];
+}
+
+/** The declines with what the person gave for each: a reason, and who could do it instead. */
+export function declineWith(posts: Post[], given: CantState): Post[] {
+	return posts.map((p) => {
+		const ask: WorshipAsk | null =
+			p.url === '/worship-team/band?/decline'
+				? { kind: 'band', serviceKey: p.fields.serviceKey }
+				: p.url === '/worship-team?/sing'
+					? { kind: 'choir', date: p.fields.date }
+					: null;
+		if (!ask) return p;
+		const suggest = given.picks[askKey(ask)] ?? '';
+		const reason = given.reason.trim();
+		return {
+			url: p.url,
+			fields: { ...p.fields, ...(reason ? { reason } : {}), ...(suggest ? { suggest } : {}) }
+		};
+	});
 }
 
 /** What "Can't make it" does for one card: the leaders' form for the AV row (if any), then these posts. */
@@ -568,9 +607,9 @@ export function undoPost(p: Post): Post | null {
 			return { url: '/my?/unconfirm', fields: p.fields };
 		case '/worship-team/band?/confirm':
 		case '/worship-team/band?/decline':
-			return { url: p.url, fields: { ...p.fields, on: 'no' } };
+			return { url: p.url, fields: { serviceKey: p.fields.serviceKey, on: 'no' } };
 		case '/worship-team?/sing':
-			return { url: p.url, fields: { ...p.fields, answer: 'clear' } };
+			return { url: p.url, fields: { date: p.fields.date, answer: 'clear' } };
 		default:
 			return null;
 	}

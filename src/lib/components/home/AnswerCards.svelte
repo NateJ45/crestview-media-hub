@@ -7,19 +7,25 @@
 	// confirm, the band page's confirm and decline, the choir's `sing`, a cover ask's `answer`. The
 	// person is always the signed-in one on the server. "I can't" for an AV or Creative job opens the
 	// leaders' form (so they hear and find cover), and the other teams' declines go out once it is sent.
+	// For a band seat or the choir it opens the worship leaders' own form (`WorshipCant`): who could do
+	// it instead, a reason, and who will be told. On a card with both, that part sits in the one form.
 	import { postAction } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import { Button } from '#lib/components/ui/index.js';
+	import { Button, Sheet } from '#lib/components/ui/index.js';
+	import WorshipCant from '#lib/components/worship/WorshipCant.svelte';
+	import type { CantState, WorshipAsk } from '#lib/cant-words.js';
 	import { expand } from '#lib/motion.js';
 	import { dayDate, longDate } from '#lib/team.js';
 	import {
 		acceptPlan,
 		cardDate,
 		declinePlan,
+		declineWith,
 		musicAt,
 		shootsAt,
 		splitCard,
 		undoPost,
+		worshipAsks,
 		type AnswerCard,
 		type HomeShoot,
 		type Post
@@ -41,8 +47,15 @@
 		shoots?: ReadonlyMap<string, HomeShoot[]>;
 		/** Nothing sits beside the cards: from 1280px they run in two columns. */
 		wide?: boolean;
-		/** Open the leaders' "I can't make it" form for the AV or Creative row; `after` runs once it is sent. */
-		oncant: (card: AnswerCard, after: () => Promise<void>) => void;
+		/**
+		 * Open the leaders' "I can't make it" form for the AV or Creative row; `after` runs once it is
+		 * sent. `asks` are the band seats and choir Sundays on the same card, asked about in that form.
+		 */
+		oncant: (
+			card: AnswerCard,
+			after: (given: CantState) => Promise<void>,
+			asks: { ask: WorshipAsk; what: string }[]
+		) => void;
 	} = $props();
 
 	/** The card being answered, or 'all'; one answer at a time. */
@@ -94,21 +107,50 @@
 		const plan = declinePlan(c);
 		if (plan.sheet) {
 			// The leaders' form first; once it is sent, the other teams hear too.
-			oncant(c, async () => {
-				const problem = await send(plan.posts);
-				if (problem) toast.show({ message: problem, tone: 'error' });
-			});
+			oncant(
+				c,
+				async (given) => {
+					const problem = await send(declineWith(plan.posts, given));
+					if (problem) toast.show({ message: problem, tone: 'error' });
+				},
+				worshipAsks(c)
+			);
 			return;
 		}
+		if (worshipAsks(c).length) {
+			given = { picks: {}, reason: '' };
+			asking = { card: c, id };
+			open = true;
+			return;
+		}
+		await decline(c, id, plan.posts);
+	}
+
+	/** The worship leaders' form, for a card that only holds band seats and the choir. */
+	let asking = $state<{ card: AnswerCard; id: string } | null>(null);
+	let open = $state(false);
+	let given = $state<CantState>({ picks: {}, reason: '' });
+	async function sendAsking(e: SubmitEvent) {
+		e.preventDefault();
+		if (!asking || busy) return;
+		const { card, id } = asking;
+		if (await decline(card, id, declineWith(declinePlan(card).posts, given))) open = false;
+	}
+
+	async function decline(c: AnswerCard, id: string, posts: Post[]): Promise<boolean> {
 		busy = id;
-		const problem = await send(plan.posts);
+		const problem = await send(posts);
 		busy = null;
-		if (problem) return void toast.show({ message: problem, tone: 'error' });
+		if (problem) {
+			toast.show({ message: problem, tone: 'error' });
+			return false;
+		}
 		toast.show({
 			message: `Noted for ${dayDate(c.date)}. The leaders will find someone.`,
 			tone: 'ok',
-			...(plan.posts.every((p) => undoPost(p)) ? { undo: () => takeBack(plan.posts) } : {})
+			...(posts.every((p) => undoPost(p)) ? { undo: () => takeBack(posts) } : {})
 		});
+		return true;
 	}
 </script>
 
@@ -205,6 +247,23 @@
 	</HomeSection>
 {/if}
 
+<Sheet bind:open title={asking ? `Can't make ${dayDate(asking.card.date)}?` : "Can't make it?"}>
+	{#if asking}
+		{@const a = asking}
+		{#key a.id}
+			<form class="cant" onsubmit={sendAsking}>
+				<WorshipCant id="home" items={worshipAsks(a.card)} bind:given />
+				<div class="btns">
+					<Button variant="quiet" type="button" onclick={() => (open = false)}>
+						Keep my place
+					</Button>
+					<Button type="submit" busy={busy === a.id}>Tell the worship leaders</Button>
+				</div>
+			</form>
+		{/key}
+	{/if}
+</Sheet>
+
 <style>
 	/* One surface of cards divided by a hairline (the gap shows the hairline colour). */
 	.cards {
@@ -294,6 +353,11 @@
 	}
 	.part .when {
 		margin-top: var(--s-1);
+	}
+	.cant {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
 	}
 	.first {
 		margin-inline-end: auto;

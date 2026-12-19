@@ -9,6 +9,9 @@
 // - `choir-monthly`: the month's Sundays with their times and how many team news posts the choir can
 //   read from the last month. The 1st from 9 unless a leader moves it. Generic: no one's name.
 //
+// - `choir-cover`: once, to the person a choir member suggested when they said they can't sing that
+//   Sunday (Nathan, 2026-12-19). It asks if they can, names nobody and gives no reason.
+//
 // Gated exactly like the band's emails: the hub setting `bandRota` AND the Worker secret
 // BAND_EMAILS exactly "on" AND a hub mail sender (no new secret). Called only from the 5-minute
 // pull; never throws; off does nothing. Every email goes through `sendToMember` (person setting
@@ -21,14 +24,20 @@ import { serviceTime, timeMinutes, withAmPm, type ServiceName } from '#lib/team.
 import { addDays, getMeta, servicesInRange } from './db.js';
 import { servicesOn } from '#lib/slots.js';
 import type { Slots } from '#lib/rota-types.js';
-import { bandEmailsOn, PER_RUN, SEND_TO_HOUR, type BandMailEnv } from './band-mail.js';
+import { bandEmailsOn, coverSpan, PER_RUN, SEND_TO_HOUR, type BandMailEnv } from './band-mail.js';
+import { monthDay } from './email-kit.js';
 import { bandOn } from './band-rota.js';
-import { listChoir } from './choir.js';
+import { choirCover, choirWishes, listChoir } from './choir.js';
 import { getHubSettings } from './hub-settings.js';
 import { newsFor, readerFor } from './announcements.js';
 import { stopKey } from './mail-optout.js';
 import { WORSHIP_FROM_NAME, sendToMember, startRun, type Run } from './member-mail.js';
-import { choirMonthlyBlocks, choirWeekBlocks, choirWelcomeBlocks } from './member-blocks.js';
+import {
+	bandCoverBlocks,
+	choirMonthlyBlocks,
+	choirWeekBlocks,
+	choirWelcomeBlocks
+} from './member-blocks.js';
 import type { ChoirService } from './member-blocks.js';
 import { memberEmail } from './sunday-mail.js';
 import { loadOrder } from './team-order.js';
@@ -115,6 +124,43 @@ async function runWelcome(run: Run, people: string[], left: { n: number }): Prom
 					heading: 'Welcome to the choir list',
 					blocks: choirWelcomeBlocks({ origin: links.origin }),
 					why: 'You get this once, because a leader put you on the choir list.',
+					links
+				})
+		});
+		if (outcome === 'sent') {
+			sent++;
+			left.n--;
+		}
+	}
+	return sent;
+}
+
+/** One email to each person suggested for a choir Sunday, checked again now (`choirCover`). */
+async function runCover(run: Run, left: { n: number }): Promise<number> {
+	let sent = 0;
+	for (const w of await choirWishes(run.db, coverSpan(run.now))) {
+		if (left.n <= 0) break;
+		const could = await choirCover(run.db, w.date, w.person);
+		if (!could.some((p) => p.person === w.suggested)) continue;
+		const heading = `Can you sing on ${monthDay(w.date)}?`;
+		const line = 'Someone in the choir cannot make it and thought of you.';
+		const path = `/my/schedule/${w.date}`;
+		const outcome = await sendToMember(run, {
+			kind: 'choir-cover',
+			ref: w.date,
+			person: w.suggested,
+			setting: 'choir',
+			guardian: 'instead',
+			fromName: WORSHIP_FROM_NAME,
+			digest: { title: heading, line, path },
+			build: (links) =>
+				memberEmail({
+					subject: heading,
+					preheader: line,
+					label: 'Choir',
+					heading,
+					blocks: bandCoverBlocks({ origin: links.origin, line, path, choir: true }),
+					why: 'You get this because you are on the choir list.',
 					links
 				})
 		});
@@ -272,6 +318,7 @@ export async function runChoirMail(
 		if (run.controls['choir-welcome'].enabled && t.hour < SEND_TO_HOUR)
 			total += await runWelcome(run, people, left);
 		if (!people.length) return total;
+		if (run.controls['choir-cover'].enabled) total += await runCover(run, left);
 		const week = run.controls['choir-week'];
 		if (week.enabled && dueNow('choir-week', week, t) && t.hour < SEND_TO_HOUR)
 			total += await runWeek(run, people, left);
