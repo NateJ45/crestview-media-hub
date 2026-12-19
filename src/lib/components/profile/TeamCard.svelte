@@ -157,8 +157,7 @@
 		background: var(--sf);
 		box-shadow: var(--ring);
 	}
-	.top,
-	.each {
+	.top {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -195,7 +194,12 @@
 	dd a {
 		margin-inline-start: var(--s-2);
 	}
+	/* The switch keeps its full width: only the words wrap. */
 	.each {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) max-content;
+		align-items: center;
+		gap: var(--s-3);
 		padding-top: var(--s-3);
 		border-top: 1px solid var(--ln);
 	}
