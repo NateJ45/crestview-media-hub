@@ -1,5 +1,6 @@
 <script lang="ts">
-	// Sermon series for leaders: a ribbon of the next twelve Sundays (one block per run of
+	// Sermon series for leaders (on /my/series, `?view=manage`; the page draws the header and
+	// binds `adding`, the "Add a series" button's request to open the sheet): a ribbon of the next twelve Sundays (one block per run of
 	// Sundays, as wide as the run is long; a gap is a dashed block that starts a series there),
 	// then one toolbar (counted views and a search) over a table: Sundays, preachers, where the
 	// art stands and the artwork itself. A row or a block opens the one sheet, which also holds
@@ -19,7 +20,6 @@
 		ViewMenu
 	} from '#lib/components/ui/index.js';
 	import type { Column } from '#lib/components/ui/index.js';
-	import ContentHeader from '#lib/components/content/ContentHeader.svelte';
 	import MediaChoiceSheet from '#lib/components/content/MediaChoiceSheet.svelte';
 	import Notice from '#lib/components/content/Notice.svelte';
 	import {
@@ -34,7 +34,16 @@
 	} from '#lib/prep.js';
 	import type { PrepSeriesData } from '#lib/prep.js';
 
-	let { data, form }: { data: PrepSeriesData; form?: { message?: string } | null } = $props();
+	let {
+		data,
+		form,
+		adding = $bindable(false)
+	}: {
+		data: PrepSeriesData;
+		form?: { message?: string } | null;
+		/** The page header's "Add a series" sets this; the sheet opens and it is cleared. */
+		adding?: boolean;
+	} = $props();
 
 	type View = 'current' | 'past' | 'archived';
 	let view = $state<View>('current');
@@ -152,6 +161,12 @@
 		artNoPeople = s.artNoPeople;
 		open = true;
 	}
+	$effect(() => {
+		if (adding) {
+			openNew();
+			adding = false;
+		}
+	});
 	const picked = $derived(data.choices.find((c) => c.ref === `media:${artMedia}`));
 	const editing = $derived(data.series.find((x) => x.id === id));
 	/** Archive is one tap, so the toast offers the series back. */
@@ -170,11 +185,7 @@
 		};
 </script>
 
-<ContentHeader {status}>
-	{#snippet primary()}
-		<Button type="button" icon="plus" onclick={() => openNew()}>Add a series</Button>
-	{/snippet}
-</ContentHeader>
+<p class="status">{status}</p>
 
 {#if form?.message && !open}<Notice bad>{form.message}</Notice>{/if}
 
@@ -424,6 +435,11 @@
 />
 
 <style>
+	.status {
+		margin: 0 0 var(--s-3);
+		color: var(--ink2);
+		font-size: var(--t-sm);
+	}
 	/* The ribbon: one block per run of Sundays, as wide as the run is long. */
 	.ribbon {
 		list-style: none;

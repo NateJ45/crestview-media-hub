@@ -191,7 +191,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 		area: 'Running the rota',
 		words: 'Keep places, service names and livestream, and add special services'
 	},
-	'rota.draft': { area: 'Running the rota', words: 'Use the draft rota helper' },
+	'rota.draft': { area: 'Running the rota', words: 'Use Suggestions on Many weeks' },
 	'swaps.approve': { area: 'Running the rota', words: 'Approve or turn down swaps' },
 	'live.call': { area: 'Running the rota', words: 'Run the live Sunday: start, advance, end' },
 	'stage.send': {
@@ -283,7 +283,7 @@ const BASE: Record<Capability, { area: CapabilityArea; words: string }> = {
 };
 
 /** The admin destinations (admin-nav.ts) plus the team side (My Sundays and its pages). */
-export type CapabilityGroup = AdminGroupKey | 'team';
+export type CapabilityGroup = AdminGroupKey | 'team' | 'schedule';
 
 const EXTRA: Record<Capability, CapabilityExtra> = {
 	'team.enter': { sees: ['My Schedule'], group: 'team' },
@@ -359,7 +359,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	},
 	'band.enquiries': { sees: ['band and choir sign-ups'], group: 'people' },
 	'choir.manage': { sees: ['the choir list'], group: 'people' },
-	'worship.desk': { sees: ['the worship documents page'], group: 'schedule' },
+	'worship.desk': { sees: ['the worship files'], group: 'schedule' },
 	'worship.manage': { sees: ['moving worship documents'], group: 'schedule' },
 	'news.write': { sees: ['team news'], group: 'content' },
 	'news.edit': { sees: ['news for every team'], group: 'content' },
@@ -462,7 +462,7 @@ const EXTRA: Record<Capability, CapabilityExtra> = {
 	},
 	'swaps.use': { sees: ['swaps'], group: 'team' },
 	'swaps.approve': { sees: ['approving swaps'], group: 'schedule' },
-	'rota.draft': { sees: ['the draft rota helper'], group: 'schedule' },
+	'rota.draft': { sees: ['suggestions for open jobs'], group: 'schedule' },
 	'practice.play': { sees: ['the practice drills'], group: 'academy' },
 	'thanks.receive': { sees: ['thanks sent to you'], group: 'team' },
 	'thanks.give': { sees: ['sending thanks'], group: 'people' },

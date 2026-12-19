@@ -7,6 +7,7 @@
 // it to SOURCES. Never put an email, phone number or away date in an item.
 import { serviceName, jobName } from '#lib/catalog.js';
 import { can, type AnyRole, type Capability } from '#lib/capabilities.js';
+import { MOVED_SCREENS } from '#lib/moved-screens.js';
 import { adminPages } from '../../routes/(admin)/admin/nav.js';
 import { defaultPage, PAGE_INFO } from '#lib/content/pages/index.js';
 import { guideLength } from '#lib/content/learn.js';
@@ -138,7 +139,7 @@ const shootsSource: SearchSource = {
 			items.push({
 				kind: 'action',
 				key: 'action:post-shoot',
-				href: '/admin/shoots',
+				href: '/my/shoots?new=1',
 				title: 'Post a shoot',
 				where: 'For the Creative team',
 				text: 'Add a photo or video shoot with a shot list.',
@@ -166,7 +167,7 @@ const newsSource: SearchSource = {
 			items.push({
 				kind: 'action',
 				key: 'action:new-announcement',
-				href: '/admin/news',
+				href: '/my/news?manage=1',
 				title: 'Write team news',
 				where: 'Shows on My Schedule',
 				text: 'Post a short update for the team.',
@@ -199,7 +200,7 @@ const worshipNewsSource: SearchSource = {
 			items.push({
 				kind: 'action',
 				key: 'action:new-worship-news',
-				href: '/admin/news',
+				href: '/worship-team/news?manage=1',
 				title: 'Write worship news',
 				where: 'Shows to the worship team',
 				text: 'Post a short update for the worship team.',
@@ -549,6 +550,8 @@ const screensSource: SearchSource = {
 			keywords: ['wiki', 'help', 'how to']
 		});
 		for (const p of adminPages) {
+			// A moved list is found at its new place, below; only its one-item editor is still here.
+			if (p.moved && !p.moved.listHere) continue;
 			if (!can(viewer.roles, p.cap)) continue;
 			if (p.href.startsWith('/admin/chat') && !chatOn) continue;
 			out.push({
@@ -561,6 +564,17 @@ const screensSource: SearchSource = {
 				keywords: [p.title]
 			});
 		}
+		for (const p of MOVED_SCREENS)
+			if (can(viewer.roles, p.cap))
+				out.push({
+					kind: 'screen',
+					key: `screen:${p.href}`,
+					href: p.href,
+					title: p.label,
+					where: 'For leaders',
+					text: p.lede,
+					keywords: p.keywords.split(' ')
+				});
 		return out;
 	}
 };

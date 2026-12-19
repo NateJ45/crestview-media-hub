@@ -147,7 +147,7 @@ describe('where it surfaces', () => {
 			kind: 'Order',
 			when: 'sunday',
 			title: 'The Traditional order was read by AI',
-			href: '/admin/worship'
+			href: '/my/schedule/2026-12-06?tab=files'
 		});
 		const [two] = adminQueue({ ...quiet, orderAlerts: alerts });
 		expect(two.title).toBe('2 things to check on the order of worship');

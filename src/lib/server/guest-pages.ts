@@ -43,6 +43,11 @@ export function guestMayOpen(p: string, roles: readonly AnyRole[], youthOn: bool
 		// The service page and Many weeks: every team's page for a date (docs/REFERENCE.md "Service page").
 		(may('service.read') && under(p, '/my/schedule')) ||
 		(may('shoots.read') && p === '/my/shoots') ||
+		// Events: a worship or Creative lead off the rota has no `events.read` but `events.manage`, and
+		// the leaders' desk is on this page now (it was /admin/events). The page itself still shows them
+		// the desk and nothing of the team's lists. A pastor reads the events here: the Creative ones
+		// were on that desk's old Schedule page, which forwards since 2026-12-19.
+		((may('events.manage') || may('events.view.all')) && p === '/my/events') ||
 		(may('brand.read') && p === '/my/brand') ||
 		(may('galleries.read') && under(p, '/my/galleries')) ||
 		((may('social.read') || youth) && under(p, '/my/social')) ||

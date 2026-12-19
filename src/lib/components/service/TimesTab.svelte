@@ -8,6 +8,7 @@
 	import { Button, Field } from '#lib/components/ui/index.js';
 	import { expand } from '#lib/motion.js';
 	import type { CallTimeRow, TimesPart } from '#lib/service-times.js';
+	import BandTimes from './BandTimes.svelte';
 
 	let { times }: { times: TimesPart } = $props();
 
@@ -69,6 +70,10 @@
 				{/each}
 			</ul>
 		</section>
+	{/if}
+
+	{#if times.band}
+		<BandTimes band={times.band} />
 	{/if}
 
 	<section aria-labelledby="t-there">

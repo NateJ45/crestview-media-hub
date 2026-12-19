@@ -86,8 +86,7 @@ describe('band help cards', () => {
 describe('band tours', () => {
 	it('are page tours (offered, never started) for band capabilities', () => {
 		expect(bandTours.map((t) => [t.id, t.kind, t.cap])).toEqual([
-			['band-welcome', 'page', 'band.read'],
-			['band-desk', 'page', 'band.manage']
+			['band-welcome', 'page', 'band.read']
 		]);
 		for (const t of bandTours) for (const s of t.steps) expect(s.advance).toBeUndefined();
 	});

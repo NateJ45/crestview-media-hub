@@ -39,6 +39,7 @@ import { homeMusic } from '#lib/server/home-music.js';
 import { isOnChoir, myChoirAnswers } from '#lib/server/choir.js';
 import { awayDaysInput, loadAwayMonth, saveAwayDays } from '#lib/server/away-month.js';
 import { homeShoots } from '#lib/server/home-shoots.js';
+import { homeNextShoots } from '#lib/server/home-next-shoots.js';
 import { newsCard } from '#lib/server/announcements.js';
 import { loadHomeCards } from '#lib/server/home-cards.js';
 import type { HomeCard } from '#lib/home/home-cards.js';
@@ -112,7 +113,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		more,
 		needs,
 		music,
-		shoots
+		shoots,
+		nextShoots
 	] = await Promise.all([
 		rotaP,
 		bandP,
@@ -149,7 +151,9 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		// A leader's "Needs you" (rail.ts): its rows stream, so this only asks which teams they lead.
 		homeNeeds(locals, env.DB, { key, roles: locals.roles }, today),
 		homeMusic(env.DB, key, today).catch((): Record<string, number> => ({})),
-		homeShoots(env.DB, key, locals.roles, today).catch(() => [])
+		homeShoots(env.DB, key, locals.roles, today).catch(() => []),
+		// "Next shoots": the next three to come, for the Creative team only (home/next-shoots.ts).
+		homeNextShoots(env.DB, key, locals.roles, today, !!locals.actor).catch(() => null)
 	]);
 	const withFirst = withFirstSunday(sundays, newcomer.plan, today);
 	const setup = meta?.setup ?? null;
@@ -180,6 +184,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		coordinators: setup?.coordinators ?? '',
 		awayMonth: away,
 		shoots,
+		...(nextShoots ? { nextShoots } : {}),
 		// What a tab still on the build before 2026-12-19 reads, so a deploy under an open tab never breaks
 		// it. Goes with the next change here.
 		awayHref: '/my#away',

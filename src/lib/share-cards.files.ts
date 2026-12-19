@@ -21,7 +21,6 @@ export const SHARE_FILES: Record<string, string> = {
 	live: '/share/live.png?v=6e2062a193',
 	worship: '/share/worship.png?v=9c9af78e9b',
 	'admin-today': '/share/admin-today.png?v=ad2339538d',
-	'admin-schedule': '/share/admin-schedule.png?v=68e0566f78',
 	'admin-people': '/share/admin-people.png?v=9821cb922f',
 	'admin-academy': '/share/admin-academy.png?v=38fe7da547',
 	'admin-content': '/share/admin-content.png?v=5e0d9aaa3b',

@@ -42,7 +42,7 @@ describe('previewFor: the personas', () => {
 		expect(ids(p)).toEqual(['team', 'worship', 'admin']);
 		const admin = view(p, 'admin');
 		expect(admin.title).toBe('Leaders');
-		expect(labels(admin.bar)).toEqual(['Today', 'Schedule', 'People']);
+		expect(labels(admin.bar)).toEqual(['Today', 'People', 'Academy']);
 		expect(admin.sections.map((s) => s.label)).toEqual(['Run the team', 'Manage']);
 		// People says its tabs as a quiet line, and Roles is not among them for a coordinator.
 		const people = admin.sections[0].items.find((i) => i.label === 'People')!;
@@ -61,20 +61,12 @@ describe('previewFor: the personas', () => {
 	it('a worship lead off the rota: Worship and the editors, never the team frame', () => {
 		const p = previewFor(rolesOf('guest', ['worshipLead'], ['worship:lead']), on);
 		expect(ids(p)).toEqual(['worship', 'admin']);
-		// The Worship workspace's own Lead group (2026-12-10): the band desk, then the leader pages
+		// The Worship workspace's own Lead group (2026-12-10): Band people, then the leader pages
 		// a worship leader off the rota opens, each in worship words.
 		expect(labels(view(p, 'worship').bar)).toEqual(['Overview', 'Services', 'Academy', 'Lead']);
 		const lead = view(p, 'worship').sections.find((s) => s.label === 'Lead')!;
-		expect(labels(lead.items)).toEqual([
-			'Band rota',
-			'Order of worship',
-			'Team news',
-			'Events',
-			'Guides',
-			'Team health',
-			'Your team'
-		]);
-		expect(lead.items[0].href).toBe('/admin/worship/band');
+		expect(labels(lead.items)).toEqual(['Band people', 'Guides', 'Team health', 'Your team']);
+		expect(lead.items[0].href).toBe('/admin/worship/band/people');
 		// Requests, then the person's own profile and Settings (flow audit 2026-12-11).
 		expect(labels(view(p, 'worship').more)).toEqual([
 			'News',

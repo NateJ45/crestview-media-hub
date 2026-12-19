@@ -1,6 +1,6 @@
-// What the two "my requests" pages (/my/requests for the team, /admin/requests for leaders and
-// church staff) and the board share: the requester's own list, the send and withdraw actions,
-// and the leaders' board data. Every action checks its capability again (layout guards do not
+// What /my/requests (the team's page, with the leaders' board on it for `requests.manage`) and the
+// old address /admin/requests (now a 308 that still takes posts from a tab left open) share: the
+// requester's own list, the send and withdraw actions, and the leaders' board data. Every action checks its capability again (layout guards do not
 // cover form actions). The requester is `personKey(locals)`, never a form field.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
@@ -215,3 +215,38 @@ export async function archiveAction(request: Request, locals: App.Locals, url: U
 }
 
 export const canManage = (locals: App.Locals) => can(locals.roles, 'requests.manage');
+
+/**
+ * /my/requests: your own asks for everyone; the board, and what it needs to make an event or a
+ * shoot, only for `requests.manage` (left out of the data for anyone else, never hidden on screen).
+ * Both reads start together and each still checks its own capability.
+ */
+export async function loadRequestsPage(locals: App.Locals, url: URL) {
+	const [mine, board] = await Promise.all([
+		loadMineData(locals, url),
+		canManage(locals) ? loadBoardData(locals, url) : null
+	]);
+	return {
+		...mine,
+		...(board
+			? {
+					board,
+					canMakeEvent: mayManageEvent(locals.roles, 'av'),
+					canMakeShoot: can(locals.roles, 'shoots.manage')
+				}
+			: {})
+	};
+}
+
+type Ev = { request: Request; locals: App.Locals; url: URL };
+
+/** Every action of the requests page, for /my/requests and the old /admin/requests alike. */
+export const requestActions = {
+	send: ({ request, locals, url }: Ev) => sendAction(request, locals, url),
+	withdraw: ({ request, locals, url }: Ev) => withdrawAction(request, locals, url),
+	move: ({ request, locals, url }: Ev) => moveAction(request, locals, url),
+	update: ({ request, locals, url }: Ev) => updateAction(request, locals, url),
+	makeEvent: ({ request, locals, url }: Ev) => makeEventAction(request, locals, url),
+	makeShoot: ({ request, locals, url }: Ev) => makeShootAction(request, locals, url),
+	archive: ({ request, locals, url }: Ev) => archiveAction(request, locals, url)
+};

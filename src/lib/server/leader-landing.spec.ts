@@ -10,10 +10,10 @@ describe('startFor', () => {
 		expect(startFor({ role: 'admin', roles: rolesOf('admin') })).toBe('/admin');
 	});
 
-	it('sends a Creative-only leader to the Creative desk and a worship-only leader home', () => {
+	it('sends a Creative-only leader to Needs you and a worship-only leader home', () => {
 		expect(
 			startFor({ role: 'volunteer', roles: rolesOf('volunteer', [], ['creative:lead']) })
-		).toBe('/admin/creative');
+		).toBe('/admin');
 		expect(startFor({ role: 'volunteer', roles: rolesOf('volunteer', [], ['worship:lead']) })).toBe(
 			'/worship-team'
 		);

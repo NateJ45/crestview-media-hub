@@ -38,39 +38,5 @@ export const bandTours: Tour[] = [
 				place: 'top'
 			}
 		]
-	},
-	{
-		id: 'band-desk',
-		version: 1,
-		kind: 'page',
-		name: 'Band: the leader desk',
-		cap: 'band.manage',
-		routes: ['/admin/worship/band'],
-		steps: [
-			{
-				title: 'The band desk',
-				body: 'Schedule fills the seats, People says who plays what, and Setup holds the usual band for each service.'
-			},
-			{
-				target: 'band-schedule',
-				title: 'The schedule',
-				body: 'One row a Sunday, one column a seat. Press a seat to put someone in it, or to clear it.',
-				place: 'top'
-			},
-			{
-				target: 'band-off',
-				title: 'Services with no band',
-				body: 'A service the band does not play is listed here. "Needs a band" turns its seats on.',
-				place: 'top'
-			},
-			{
-				title: 'Setlists',
-				body: 'Songs, keys and charts are on the Setlists tab in the Band area. Singers add their own key.'
-			},
-			{
-				title: 'Sign-ups and answers',
-				body: 'Declines, offers and swaps wait on My seats, and Needs you shows when one is waiting.'
-			}
-		]
 	}
 ];

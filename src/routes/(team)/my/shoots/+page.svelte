@@ -10,7 +10,9 @@
 	// you shoot?". The sheet (from the right from 1024px) has the facts, the shot list, who has a
 	// spot (first names), the receipt, and "I can't now" or "I've uploaded" with the one primary
 	// in its footer. States are calm: a full shoot is "Full", pictures not up yet is neutral,
-	// never red. Nothing here emails anyone.
+	// never red. Nothing here emails anyone. A leader (`shoots.manage`) also has "Manage" (the
+	// table of every shoot, archived too) and "Post a shoot": one sheet (`ShootSheet`) posts, changes,
+	// asks someone and archives, and `?new=1` opens it (docs/REFERENCE.md "Shoot board").
 	import { enhance } from '$app/forms';
 	import {
 		Button,
@@ -46,6 +48,8 @@
 	import ShootAsks from '#lib/components/creative/ShootAsks.svelte';
 	import ShootCard from '#lib/components/creative/ShootCard.svelte';
 	import OnTheDay from '#lib/components/creative/OnTheDay.svelte';
+	import ShootList from '#lib/components/content/ShootList.svelte';
+	import ShootSheet from '#lib/components/content/ShootSheet.svelte';
 
 	import Facts from '#lib/components/events/Facts.svelte';
 	import ShootPipeline from '#lib/components/team/ShootPipeline.svelte';
@@ -63,12 +67,29 @@
 
 	// The view is the URL's ?tab=, read here and not by the load, so a tab click re-slices what
 	// the page already holds and never waits for the server (src/lib/view-param.ts).
-	const tab = $derived(
-		viewParam(page.url, 'tab', ['upcoming', 'mine', 'past', 'pipeline'] as const, 'upcoming')
+	const wanted = $derived(
+		viewParam(
+			page.url,
+			'tab',
+			['upcoming', 'mine', 'past', 'pipeline', 'manage'] as const,
+			'upcoming'
+		)
+	);
+	// "Manage" is for leaders; for anyone else its address shows the first view.
+	const tab = $derived(wanted === 'manage' && !data.leader ? 'upcoming' : wanted);
+	let sheet = $state<ReturnType<typeof ShootSheet>>();
+	// A leader's save or ask that was refused speaks inside the sheet; a plain refusal (archive) here.
+	const plainForm = $derived(
+		form && 'message' in form && !('id' in form) && !('values' in form) && !('ask' in form)
+			? { message: String(form.message) }
+			: null
+	);
+	const sheetForm = $derived(
+		form && 'message' in form && !('id' in form) ? { message: String(form.message) } : null
 	);
 
 	type Row = (typeof data.upcoming)[number];
-	const shown = $derived(tab === 'pipeline' ? [] : (data[tab] as Row[]));
+	const shown = $derived(tab === 'pipeline' || tab === 'manage' ? [] : (data[tab] as Row[]));
 	const everything = $derived([...data.upcoming, ...data.mine, ...data.past]);
 	const tabs = $derived([
 		{
@@ -79,7 +100,9 @@
 		{ href: '/my/shoots?tab=mine', label: countLabel('Mine', data.mine.length), sem: 'details' },
 		{ href: '/my/shoots?tab=past', label: countLabel('Past', data.past.length), sem: 'logs' },
 		// Where each recent shoot's pictures have got to (read only, counts only).
-		{ href: '/my/shoots?tab=pipeline', label: 'Pipeline', sem: 'social-ready' }
+		{ href: '/my/shoots?tab=pipeline', label: 'Pipeline', sem: 'social-ready' },
+		// Every shoot as a table, archived too, for a leader.
+		...(data.leader ? [{ href: '/my/shoots?tab=manage', label: 'Manage', sem: 'shoots' }] : [])
 	]);
 	const currentHref = $derived(tab === 'upcoming' ? '/my/shoots' : `/my/shoots?tab=${tab}`);
 
@@ -196,8 +219,8 @@
 	<PageHeader
 		title="Shoots"
 		{status}
-		primary={data.canManage
-			? { label: 'Post a shoot', icon: 'plus', href: '/admin/shoots?new=1' }
+		primary={data.leader
+			? { label: 'Post a shoot', icon: 'plus', onclick: () => sheet?.openNew() }
 			: undefined}
 	/>
 
@@ -206,9 +229,11 @@
 	<!-- A leader asked this person to take a spot ("Ask someone"). -->
 	<ShootAsks asks={data.asks} />
 
-	<div class="today-cols">
+	<div class="today-cols" class:solo={tab === 'manage'}>
 		<div class="stack">
-			{#if tab === 'pipeline'}
+			{#if tab === 'manage' && data.leader}
+				<ShootList data={data.leader} form={plainForm} onedit={(s) => sheet?.openEdit(s)} />
+			{:else if tab === 'pipeline'}
 				<!-- Streamed with the page (it is usually in before the tab is opened); the stand-in
 				     only shows if it is still on its way. -->
 				{#await data.pipelines}
@@ -307,18 +332,24 @@
 				</EmptyState>
 			{/if}
 		</div>
-		<div class="stack side">
-			<WhatIHave
-				kit={data.kit}
-				shoots={data.mine.filter((s) => s.date >= data.today)}
-				today={data.today}
-				canTake={data.canClaim}
-				leader={data.kitLeader}
-			/>
-			<OnTheDay />
-		</div>
+		{#if tab !== 'manage'}
+			<div class="stack side">
+				<WhatIHave
+					kit={data.kit}
+					shoots={data.mine.filter((s) => s.date >= data.today)}
+					today={data.today}
+					canTake={data.canClaim}
+					leader={data.kitLeader}
+				/>
+				<OnTheDay />
+			</div>
+		{/if}
 	</div>
 </div>
+
+{#if data.leader}
+	<ShootSheet bind:this={sheet} data={data.leader} form={sheetForm} />
+{/if}
 
 {#snippet foot()}
 	{#if primary}

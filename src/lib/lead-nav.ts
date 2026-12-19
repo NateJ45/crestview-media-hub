@@ -24,7 +24,6 @@ import {
 	type AdminGroup,
 	type AdminGroupKey
 } from '#lib/admin-nav.js';
-import { SCHEDULE_DESK } from '#lib/schedule-link.js';
 import {
 	inWorship,
 	leadsTraining,
@@ -45,7 +44,6 @@ export const HUB_GROUPS: readonly AdminGroupKey[] = ['content', 'setup'];
 /** The words a run destination wears in the Lead group, so it never repeats a team area's name. */
 export const LEAD_LABELS: Partial<Record<AdminGroupKey, string>> = {
 	today: 'Needs you',
-	schedule: 'Plan Sundays',
 	people: 'People',
 	academy: 'Training',
 	insights: 'Team health'
@@ -193,8 +191,7 @@ export function leadGroups(
 
 /** The words a destination wears in the Worship workspace's Lead group. */
 export const WORSHIP_LEAD_LABELS: Partial<Record<AdminGroupKey, string>> = {
-	band: 'Band rota',
-	schedule: 'Events',
+	band: 'Band people',
 	people: 'Your team',
 	academy: 'Guides',
 	insights: 'Team health'
@@ -220,24 +217,12 @@ export function worshipLeadGroups(roles: Roles, flags?: AdminFlags): AdminGroup[
 	}));
 }
 
-/** Where the Lead group's Plan Sundays opens: the full rota with its Edit switch on. */
-export const PLAN_SUNDAYS = SCHEDULE_DESK;
-
-function mayEditRota(roles: Roles, team: LeaderTeam | undefined): boolean {
-	const r = roles ?? [];
-	return team ? can(r, 'rota.edit', team) : LEADER_TEAMS.some((t) => can(r, 'rota.edit', t));
-}
-
 /**
- * Where a Lead item opens when it is not its destination's first tab. One rota page
- * (2026-12-09): Plan Sundays opens the full rota in edit mode for someone who may change it; its
- * tabs (draft, events, meetings) are the leaders' Schedule destination; the old /admin/schedule
- * pages answer 308 to the rota (docs/LEADER-PAGES-PLAN.md step 2). Training opens the Academy's Team
+ * Where a Lead item opens when it is not its destination's first tab. Training opens the Academy's Team
  * training (DESIGN.md "Team training") for someone who may open it, on the AV desk
  * (/admin/training); /admin/training keeps working and Team training links to it.
  */
 function leadHref(roles: Roles, team: LeaderTeam | undefined, g: AdminGroup): string {
-	if (g.key === 'schedule' && mayEditRota(roles, team)) return PLAN_SUNDAYS;
 	if (g.key === 'academy' && g.href === '/admin/training' && leadsTraining(roles))
 		return TEAM_TRAINING;
 	return g.href;

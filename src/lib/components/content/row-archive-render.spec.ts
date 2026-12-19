@@ -19,8 +19,14 @@ describe('row archive', () => {
 		).toContain('Bring back');
 	});
 	it('news and meetings lists declare an actions column and pass the snippet', () => {
-		for (const page of ['news', 'meetings', 'courses']) {
-			const src = readFileSync(`src/routes/(admin)/admin/${page}/+page.svelte`, 'utf8');
+		for (const page of ['news', 'meetings', 'courses'] as const) {
+			// Two lists are views of a team page (step 11): their components hold the tables.
+			const file = {
+				news: 'src/lib/components/team/NewsManage.svelte',
+				meetings: 'src/lib/components/events/MeetingsDesk.svelte',
+				courses: 'src/routes/(admin)/admin/courses/+page.svelte'
+			}[page];
+			const src = readFileSync(file, 'utf8');
 			expect(src).toMatch(/type: 'actions'/);
 			expect(src).toContain('{#snippet actions(');
 		}

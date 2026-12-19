@@ -6,7 +6,9 @@
 import { env } from 'cloudflare:workers';
 import { fail, type Actions } from '@sveltejs/kit';
 import { SHOOT_PROBLEM_WORDS } from '#lib/shoots.js';
-import { todayIso } from '../db.js';
+import { creativeRotaNames } from '#lib/rota-teams.js';
+import { listPeople, todayIso } from '../db.js';
+import { ASK_WORDS, askForShoot, withdrawShootAsk } from '../shoot-asks.js';
 import { requireCan } from '../guards.js';
 import { personKey } from '../person-key.js';
 import {
@@ -62,6 +64,37 @@ export function shootsActionsWith(today: () => string = todayIso): Actions {
 			);
 			if (!ok) return fail(404, { message: GONE });
 			return { message: to === 'archived' ? 'Shoot taken off.' : 'Shoot put back.' };
+		},
+		/**
+		 * "Ask someone": the shoot board's own ask (shoot-asks.ts), so the same rules hold: one Creative
+		 * rota person, not already on the shoot, not asked twice, a shoot still to come with a spot left.
+		 * The person answers Yes or No in For you; nobody is emailed from here.
+		 */
+		shootAsk: async ({ request, locals, url }: Event) => {
+			const { rota } = requireCan(locals, 'shoots.manage', url);
+			const f = await request.formData();
+			const r = await askForShoot(
+				env.DB,
+				String(f.get('id') ?? ''),
+				String(f.get('person') ?? ''),
+				String(f.get('job') ?? '') || null,
+				creativeRotaNames(await listPeople(env.DB)),
+				rota || personKey(locals),
+				today()
+			);
+			if (!r.ok) return fail(400, { message: ASK_WORDS[r.reason] });
+			return { message: 'Asked. They get a Yes or No in For you.' };
+		},
+		shootAskWithdraw: async ({ request, locals, url }: Event) => {
+			const { rota } = requireCan(locals, 'shoots.manage', url);
+			const f = await request.formData();
+			const ok = await withdrawShootAsk(
+				env.DB,
+				String(f.get('ask') ?? ''),
+				rota || personKey(locals)
+			);
+			if (!ok) return fail(400, { message: 'That ask has already been answered.' });
+			return { message: 'Ask taken back.' };
 		},
 		shootClaim: async ({ request, locals, url }: Event) => {
 			requireCan(locals, 'shoots.claim', url);

@@ -78,7 +78,9 @@
 					}
 				]
 			: []),
-		...(data.canWriteNews ? [{ title: 'Write worship news', meta: '', href: '/admin/news' }] : [])
+		...(data.canWriteNews
+			? [{ title: 'Write worship news', meta: '', href: '/worship-team/news?manage=1' }]
+			: [])
 	]}
 >
 	{#snippet header()}
@@ -88,7 +90,6 @@
 			<NeedsYou
 				class="needs-first"
 				items={data.needs}
-				here="worship"
 				clear="Every band Sunday in the next three weeks has what it needs, and nobody is waiting on you."
 			/>
 		{/if}

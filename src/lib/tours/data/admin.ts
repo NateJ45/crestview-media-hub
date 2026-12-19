@@ -13,9 +13,8 @@ function at(target: string | null, title: string, body: string, place: Place = '
 // Tours whose page changed in a way people should hear about (wave 2.6, 2026-12-03). A tour
 // written as `{ ...tour(), version }` keeps its own number.
 const VERSIONS: Record<string, number> = {
-	'admin-schedule': 2,
+	'admin-schedule': 3,
 	'admin-gear': 3,
-	'admin-draft': 2,
 	'admin-roles': 3,
 	'admin-courses': 3,
 	'course-editor': 2,
@@ -25,8 +24,10 @@ const VERSIONS: Record<string, number> = {
 	'admin-media': 3,
 	'admin-emails': 2,
 	'guide-editor': 3,
-	'admin-events': 2,
-	'admin-meetings': 2,
+	'admin-events': 3,
+	'admin-meetings': 3,
+	'admin-shoots': 2,
+	'admin-news': 2,
 	'admin-switches': 3,
 	'admin-songs': 2,
 	'admin-licences': 2,
@@ -76,12 +77,12 @@ export const adminTours: Tour[] = [
 		version: 3
 	},
 
-	// Schedule.
+	// The team pages' leader views (2026-12-19: they were leader pages of their own). Services' Edit.
 	tour(
 		'admin-schedule',
-		'Schedule',
-		'rota.read',
-		['/admin/schedule'],
+		'Changing the rota',
+		'rota.edit',
+		['/my/schedule'],
 		[
 			at(
 				'schedule-view',
@@ -101,63 +102,18 @@ export const adminTours: Tour[] = [
 				'top'
 			),
 			at('fill-gap', 'Fill the next gap', 'Jumps to the first open job.'),
-			at('page-tabs', 'The other views', 'Draft rota, worship documents, shoots and meetings.')
-		]
-	),
-	tour(
-		'admin-draft',
-		'Draft rota helper',
-		'rota.draft',
-		['/admin/draft'],
-		[
-			at(
-				'draft-helper',
-				'Suggestions only',
-				'This is a preview. Nothing changes until you accept a name.',
-				'top'
-			),
-			at('chip-row', 'How far ahead', 'Pick how many weeks to look at.'),
-			at(
-				'draft-days',
-				'Why that name',
-				'Each suggestion says why: trained, not away, not used too often.',
-				'top'
-			),
-			at(
-				'draft-days',
-				'One at a time',
-				'Accepting puts that one job into the rota. Check it first.',
-				'top'
-			),
 			at(
 				null,
-				'Nothing changes by itself',
-				'The helper only suggests. A job changes when you accept it.'
+				'Suggestions',
+				'In Many weeks, Suggestions offers a name for each open job and says why.'
 			)
 		]
 	),
 	tour(
-		'admin-worship',
-		'Worship documents',
-		'staff.overview',
-		['/admin/worship'],
-		[
-			at(
-				'page-head',
-				'From the planner',
-				"The planner's Wednesday attachments arrive here by themselves."
-			),
-			at('list-tools', 'Which files', 'Switch between what is current and what was archived.'),
-			at('data-table', 'One row per file', 'Each has its Sunday, service and kind.', 'top'),
-			at(null, 'Filed wrong?', 'Move it to the right Sunday, or archive it. Nothing is deleted.'),
-			at(null, 'Who sees them', "The team finds this week's files on the service page.")
-		]
-	),
-	tour(
 		'admin-shoots',
-		'Shoots',
+		'Posting shoots',
 		'shoots.manage',
-		['/admin/shoots'],
+		['/my/shoots'],
 		[
 			at('page-actions', 'Post a shoot', 'A day, a time, a place and how many people you need.'),
 			at('list-tools', 'Find one', 'Switch between coming and past shoots.'),
@@ -168,9 +124,9 @@ export const adminTours: Tour[] = [
 	),
 	tour(
 		'admin-events',
-		'Events',
+		'Planning events',
 		'events.manage',
-		['/admin/events'],
+		['/my/events'],
 		[
 			at('page-actions', 'Add an event', 'Any day and time, for one team, with the crew it needs.'),
 			at(
@@ -186,9 +142,9 @@ export const adminTours: Tour[] = [
 	),
 	tour(
 		'admin-meetings',
-		'Meetings',
+		'Posting meetings',
 		'meetings.edit',
-		['/admin/meetings'],
+		['/my/events'],
 		[
 			at('page-actions', 'Post a meeting', 'Meetings and rehearsals start here.'),
 			at('data-table', 'What is coming', 'Open one to change it.', 'top'),
@@ -615,9 +571,9 @@ export const adminTours: Tour[] = [
 	),
 	tour(
 		'admin-news',
-		'Team news',
+		'Writing team news',
 		'news.write',
-		['/admin/news'],
+		['/my/news', '/worship-team/news'],
 		[
 			at('page-actions', 'Write news', 'A short update beats a long email chain.'),
 			at('data-table', 'What is out', 'Open one to change or archive it.', 'top'),

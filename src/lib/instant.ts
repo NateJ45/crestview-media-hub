@@ -54,9 +54,9 @@ export function isInstantMemory(path: string): boolean {
 			'/my/tools',
 			'/my/team/people',
 			'/my/gear',
-			// Read-only since they were built: the series cards, the brand kit (its editor is under
-			// /admin/content/brand) and the leaders' index of pages.
-			'/my/series',
+			// Read-only since they were built: the brand kit (its editor is under
+			// /admin/content/brand) and the leaders' index of pages. Not the series: a leader edits them
+			// there since 2026-12-19.
 			'/my/brand',
 			'/admin/all',
 			'/my/learn',
@@ -65,7 +65,7 @@ export function isInstantMemory(path: string): boolean {
 			'/my/learn/terms',
 			'/worship-team/news'
 		].includes(path) ||
-		/^\/admin\/(health|report|logs|content|wiki|pages|courses|checklists|news|meetings|paths|panic|gear)$/.test(
+		/^\/admin\/(health|report|logs|content|wiki|pages|courses|checklists|paths|panic|gear)$/.test(
 			path
 		)
 	);
@@ -81,7 +81,6 @@ export const WARM_PATHS: readonly string[] = [
 	'/my/schedule',
 	'/my/tools',
 	'/my/gear',
-	'/my/series',
 	'/my/brand',
 	'/my/learn',
 	'/my/learn/library',

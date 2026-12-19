@@ -279,14 +279,12 @@ describe('the Creative leader off the rota (Creative 5)', () => {
 		expect(shut).toEqual({ kind: 'redirect', to: '/my/social?shut=rota' });
 	});
 
-	it('keeps the Creative frame on leader pages, and Plan Sundays opens the full rota to edit', () => {
+	it('keeps the Creative frame on leader pages, and the full rota opens to edit', () => {
 		const roles = lena().roles;
 		expect(pageSpace(roles, '/admin/shoots')).toBe('team');
 		// Hub settings stay the hub frame.
 		expect(pageSpace(roles, '/admin/content')).toBe('hub');
-		const plan = leadGroups(roles, undefined).find((g) => g.key === 'schedule');
-		expect(plan?.href).toBe('/my/schedule?edit=1');
-		// ...which opens for them, off the rota, with the Creative desk (never a /welcome loop).
+		// The full rota opens for them, off the rota, with the Creative desk (never a /welcome loop).
 		expect(guestMayOpen('/my/schedule', roles, false)).toBe(true);
 		// Many weeks opens to every guest with service.read, with first names only (slice 12).
 		expect(guestMayOpen('/my/schedule', guest(['creative:member']).roles, false)).toBe(true);

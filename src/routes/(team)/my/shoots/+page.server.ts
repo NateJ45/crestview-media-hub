@@ -3,6 +3,9 @@
 // Sheet and nobody is emailed. The person is ALWAYS personKey(locals) (the rota name, or
 // guest:<sign-in id> for the Creative team off the rota), never a form field or a typed name.
 // Layout guards do not cover form actions, so every action checks 'shoots.read' again.
+// A leader (`shoots.manage`) also gets the board's leader part (post, edit, ask someone, archive:
+// src/lib/server/shoots-leader-route.ts, the old /admin/shoots): its data is left out of the page
+// data for everyone else, and its actions check 'shoots.manage' themselves.
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
@@ -26,6 +29,7 @@ import { shootViews, timeWords } from '#lib/shoots.js';
 import { loadPipelines } from '#lib/server/shoot-pipeline.js';
 import { spotsForShoots } from '#lib/server/shot-spots.js';
 import { ANSWER_WORDS, answerShootAsk, openAsksFor } from '#lib/server/shoot-asks.js';
+import { leaderShootActions, loadLeaderShoots } from '#lib/server/shoots-leader-route.js';
 import { TICK_WORDS, setShotTick, tickView, ticksForShoots } from '#lib/server/shot-ticks.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -47,7 +51,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			[...v0.upcoming, ...v0.mine].map((s) => s.id)
 		);
 	});
-	const [all, kit, where, chat, tickRows, asks] = await Promise.all([
+	const canManage = can(locals.roles, 'shoots.manage');
+	const [all, kit, where, chat, tickRows, asks, leader] = await Promise.all([
 		allP,
 		kitBoard(env.DB, rota, isKitLeader(locals.roles)),
 		// The spots a leader chose for each open shoot (places only, one query).
@@ -63,7 +68,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		chatAvailable(env.DB, viewerOf(locals)),
 		ticksP,
 		// A leader asked this person to take a spot ("Ask someone"): answered at the top.
-		openAsksFor(env.DB, rota, today)
+		openAsksFor(env.DB, rota, today),
+		// The leader part, read beside the rest and only for someone who may change shoots.
+		canManage ? loadLeaderShoots(locals, url) : null
 	]);
 	const v = shootViews(all, rota, today);
 	// Only first names of the people who hold a spot; the full rota name, and an off-rota person's
@@ -111,7 +118,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		kit,
 		kitLeader: isKitLeader(locals.roles),
 		pipelines,
-		canManage: can(locals.roles, 'shoots.manage'),
+		canManage,
+		...(leader ? { leader } : {}),
 		canClaim,
 		chat,
 		asks: asks.map((a) => ({
@@ -127,6 +135,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 };
 
 export const actions: Actions = {
+	...leaderShootActions,
 	claim: async ({ request, locals, url }) => {
 		requireCan(locals, 'shoots.read', url);
 		requireCan(locals, 'shoots.claim', url);

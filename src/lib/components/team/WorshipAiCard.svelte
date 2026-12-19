@@ -1,5 +1,5 @@
 <script lang="ts">
-	// /admin/worship, admins only (worship.ai): the switch for the AI reader for worship orders
+	// Switches, admins only (worship.ai; it was on /admin/worship before step 11): the switch for the AI reader for worship orders
 	// (server/worship-ai.ts). It says what is sent where before it is switched on. Its own
 	// switch: nothing to do with the search AI switches on Setup. Built as the sibling of the
 	// Planning Center card (DESIGN.md "Planning Center card"): the state in a word, three plain
@@ -12,7 +12,7 @@
 	import Switch from '../ui/Switch.svelte';
 	import type { WorshipAiState } from '#lib/server/worship-ai.js';
 
-	let { ai }: { ai: WorshipAiState } = $props();
+	let { ai, action = '?/ai' }: { ai: WorshipAiState; action?: string } = $props();
 
 	const facts = [
 		{
@@ -63,7 +63,7 @@
 			</div>
 		</li>
 		<li>
-			<form method="POST" action="?/ai" use:enhance class="switch">
+			<form method="POST" {action} use:enhance class="switch">
 				<Switch checked={ai.wanted} label="Use the AI reader" onValue="1" offValue="0" />
 			</form>
 			<div class="what">

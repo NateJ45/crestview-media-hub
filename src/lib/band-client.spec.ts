@@ -32,18 +32,6 @@ describe('band People list', () => {
 	});
 });
 
-describe('band Schedule', () => {
-	const page = read(`${ADMIN}/worship/band/+page.svelte`);
-	it('puts a select on every seat and saves through the client, with no receipt form', () => {
-		expect(page).toContain('<RowSelect');
-		expect(page).toContain('setSeat(');
-		expect(page).toContain('setNeeded(');
-		expect(page).not.toContain('action="?/slot"');
-		expect(page).not.toContain('action="?/needed"');
-		expect(page).not.toContain('form?.message');
-	});
-});
-
 describe('Creative People list', () => {
 	const page = read(`${ADMIN}/creative/people/+page.svelte`);
 	it('declares the actions column, the cell snippet and the row controls', () => {
@@ -64,8 +52,7 @@ describe('Creative People list', () => {
 describe('band client', () => {
 	const src = read('src/lib/band-client.ts');
 	it("posts only to the pages' own actions", () => {
-		for (const a of ['slot', 'needed', 'details', 'skill', 'prefs', 'add', 'remove'])
-			expect(src).toContain(`'${a}'`);
+		for (const a of ['skill', 'prefs', 'add', 'remove']) expect(src).toContain(`'${a}'`);
 		expect(src).toContain('/admin/worship/band');
 	});
 });

@@ -78,6 +78,32 @@ const allMarks = (db: D1Database) =>
 const marksOf = (marks: readonly Mark[], job: string): Map<string, string> =>
 	new Map(marks.filter((m) => m.job === job).map((m) => [m.name.trim(), m.value]));
 
+/**
+ * People marked for a job of each team who are in no pick list, because the Roster has no email for
+ * them and a seat would never reach them. Named on the team's job list.
+ */
+export async function unseenByTeam(
+	db: D1Database,
+	teams: readonly TeamId[],
+	today: string
+): Promise<Record<string, string[]>> {
+	if (!teams.length) return {};
+	const [people, members, marks] = await Promise.all([
+		listPeople(db),
+		addedTeamPeople(db, teams),
+		allMarks(db)
+	]);
+	return Object.fromEntries(
+		teams.map((team) => {
+			const jobs = catalog().jobs.filter((j) => j.team === team && !j.retired);
+			const names = jobs.flatMap((j) =>
+				seatPool(people, members[team], marksOf(marks, j.key), today).unseen.map((p) => p.rota)
+			);
+			return [team, [...new Set(names)]];
+		})
+	);
+}
+
 export async function teamSeatDays(
 	db: D1Database,
 	team: TeamId,

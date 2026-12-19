@@ -115,7 +115,7 @@ export async function loadServicePage(
 	asked: ServiceViewer,
 	date: string,
 	today: string,
-	opts: { arrivals?: boolean } = {}
+	opts: { arrivals?: boolean; bandSalt?: string } = {}
 ): Promise<ServicePageData> {
 	// Off the rota the name is only what someone typed: "you" is their own Roster row, or nobody.
 	const viewer = isGuestKey(asked.person)
@@ -139,7 +139,7 @@ export async function loadServicePage(
 		loadPeople(db, viewer, day),
 		seriesP,
 		orderPart(db, viewer, day),
-		timesPart(db, viewer, day),
+		timesPart(db, viewer, day, { bandSalt: opts.bandSalt }),
 		filesPart(db, viewer, day, seriesP),
 		shootsPart(db, viewer, day),
 		liveLinkFor(db, viewer, date, today),

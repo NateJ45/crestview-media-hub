@@ -13,6 +13,7 @@ import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
 import { loadServicePage } from '#lib/server/service-page/index.js';
 import { filesActions } from '#lib/server/service-page/files-actions.js';
+import { bandServiceActions } from '#lib/server/band-desk-actions.js';
 import { leadActions } from '#lib/server/service-page/lead-actions.js';
 import { musicActions } from '#lib/server/service-page/music-actions.js';
 import { orderActions } from '#lib/server/service-page/order-actions.js';
@@ -37,13 +38,14 @@ export const load: PageServerLoad = async ({ locals, params, url, depends }) => 
 		{ roles: locals.roles, rota: rota ?? '', person: personKey(locals), acting },
 		params.date,
 		today,
-		{ arrivals: arrivalsOn(env) }
+		{ arrivals: arrivalsOn(env), bandSalt: env.BETTER_AUTH_SECRET ?? '' }
 	);
 };
 
 export const actions: Actions = {
 	...ownActions,
 	...leadActions,
+	...bandServiceActions,
 	...timesActions,
 	...filesActions,
 	...shootsActions,

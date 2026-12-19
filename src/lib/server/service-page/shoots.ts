@@ -3,9 +3,12 @@
 // needs to change one is in the data only for `shoots.manage`. Read only: `shoots-actions.ts` writes.
 import { can, type AnyRole } from '#lib/capabilities.js';
 import type { ShootsPart } from '#lib/service-shoots.js';
-import { isClosed } from '#lib/shoots.js';
+import { isClosed, spotsLeft } from '#lib/shoots.js';
 import { allShots, parseShotList } from '#lib/shot-list.js';
+import { creativeRotaNames } from '#lib/rota-teams.js';
+import { listPeople } from '../db.js';
 import { guestFirstNames, holderFirst } from '../guest-names.js';
+import { askWords, asksForShoots, type ShootAsk } from '../shoot-asks.js';
 import { readShootTemplates } from '../shoot-templates.js';
 import { listShoots } from '../shoots.js';
 import { spotsForShoots } from '../shot-spots.js';
@@ -25,7 +28,12 @@ export async function shootsPart(
 		canAdd ? readShootTemplates(db) : []
 	]);
 	const onDay = all.filter((s) => s.date === day.date && s.status !== 'archived');
-	const [spots, names] = await Promise.all([
+	// "Ask someone" (a leader only): a shoot still to come with a spot left. The Creative rota and the
+	// asks come in one read each, never per shoot, and only when some shoot can be asked about.
+	const askable = manage
+		? onDay.filter((s) => s.status === 'open' && s.date >= day.today && spotsLeft(s) > 0)
+		: [];
+	const [spots, names, people, asks] = await Promise.all([
 		spotsForShoots(
 			db,
 			onDay.map((s) => s.id)
@@ -33,8 +41,18 @@ export async function shootsPart(
 		guestFirstNames(
 			db,
 			onDay.flatMap((s) => s.claims.map((c) => c.person))
-		)
+		),
+		askable.length ? listPeople(db) : [],
+		askable.length
+			? asksForShoots(
+					db,
+					askable.map((s) => s.id)
+				)
+			: new Map<string, ShootAsk[]>()
 	]);
+	const rota = askable.length
+		? creativeRotaNames(people).toSorted((a, b) => a.localeCompare(b))
+		: [];
 	return {
 		list: onDay.map((s) => ({
 			id: s.id,
@@ -72,7 +90,24 @@ export async function shootsPart(
 							albumUrl: s.albumUrl,
 							uploadBy: s.uploadBy,
 							situations: s.situations
-						}
+						},
+						ask: askable.includes(s)
+							? {
+									people: rota.filter((n) => {
+										const list = asks.get(s.id) ?? [];
+										return (
+											!s.claims.some((c) => c.person === n) &&
+											!list.some((a) => a.asked === n && a.status === 'open')
+										);
+									}),
+									asked: (asks.get(s.id) ?? []).map((a) => ({
+										id: a.id,
+										person: a.asked,
+										open: a.status === 'open',
+										words: askWords(a)
+									}))
+								}
+							: null
 					}
 				: null
 		})),

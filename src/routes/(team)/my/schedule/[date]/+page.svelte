@@ -9,6 +9,7 @@
 	import { page } from '$app/state';
 	import { tick, type Snippet } from 'svelte';
 	import { can } from '#lib/capabilities.js';
+	import { editLinkFor } from '#lib/content-registry.js';
 	import {
 		MIDDLE_TABS,
 		SERVICE_TAB_IDS,
@@ -142,6 +143,11 @@
 		}
 		adds[id]?.onselect();
 	}
+	// How this kind of service usually goes: the editor for the service on screen (`order.edit`).
+	const editUsual = $derived(editLinkFor('order', page.data.myRoles ?? []));
+	const usualOf = $derived(
+		(data.order?.views.find((v) => v.key === orderShown) ?? data.order?.views[0])?.service ?? ''
+	);
 	const actions = $derived([
 		...(data.header.you.length ? [{ label: 'Your part', onselect: openPart }] : []),
 		...SERVICE_TAB_IDS.flatMap((id) =>
@@ -158,6 +164,9 @@
 			: []),
 		...(data.order?.views.some((v) => v.order)
 			? [{ label: 'Print the order', href: printPath(data.date, orderShown) }]
+			: []),
+		...(editUsual && /^(Traditional|Contemporary)$/.test(usualOf)
+			? [{ label: 'Edit the usual order', href: `${editUsual}/${usualOf.toLowerCase()}` }]
 			: []),
 		...(histories.length ? [{ label: 'History', onselect: history }] : [])
 	]);
@@ -305,7 +314,7 @@
 			bind:folded={() => !!folded.files, (v) => (folded.files = v)}
 			add={adds.files}
 		>
-			<FilesTab files={data.files} />
+			<FilesTab files={data.files} date={data.date} />
 		</Section>
 		{#if data.files.notes.length}
 			<Section

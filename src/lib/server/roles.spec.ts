@@ -588,15 +588,8 @@ describe('the leaders area sub-navigation', () => {
 			}
 		}
 	});
-	it('shows church staff only the church overview, the worship documents, the clip approvals and the report', () => {
-		const staff = [
-			'/admin/all',
-			'/admin/staff',
-			'/admin/requests',
-			'/admin/worship',
-			'/admin/clips',
-			'/admin/report'
-		];
+	it('shows church staff only the church overview and the report (the files and clips are on the overview)', () => {
+		const staff = ['/admin/all', '/admin/staff', '/admin/report'];
 		expect(hrefs(['volunteer', 'viewer'])).toEqual(staff);
 		expect(hrefs(['guest', 'viewer'])).toEqual(staff);
 	});
@@ -607,11 +600,10 @@ describe('the leaders area sub-navigation', () => {
 	it('shows a volunteer nothing', () => {
 		expect(hrefs(['volunteer'])).toEqual([]);
 	});
-	it('gives church staff three destinations in the sidebar and no empty one', () => {
+	it('gives church staff two destinations in the sidebar and no empty one', () => {
 		const groups = adminGroupsFor(['guest', 'viewer']);
 		expect(groups.map((g) => [g.label, g.href])).toEqual([
 			['Today', '/admin/staff'],
-			['Order of worship', '/admin/worship'],
 			['Insights', '/admin/report']
 		]);
 		for (const g of groups) expect(g.tabs.length).toBeGreaterThan(0);

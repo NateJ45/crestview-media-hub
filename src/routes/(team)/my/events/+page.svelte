@@ -8,6 +8,9 @@
 	// or "Details" opens the sheet (from the right from 1024px) with the facts, each role with
 	// who has it (first names) and "Give it back". Calm states: a full event is "Full", a role
 	// for someone trained says so, never red. Nothing emails anyone.
+	// Leaders have two more views (step 11; they were /admin/events and /admin/meetings): Manage
+	// (events.manage: add, edit, crew, copy, publish, archive, past and archived) and Meetings
+	// (meetings.edit). A worship lead has no events.read, so for them Manage is the whole page.
 	import { applyAction, deserialize, enhance } from '$app/forms';
 	import {
 		Button,
@@ -29,6 +32,8 @@
 	import ChatThread from '#lib/components/chat/ChatThread.svelte';
 	import TalkButton from '#lib/components/chat/TalkButton.svelte';
 	import EventDetail, { TAKE_FORM } from '#lib/components/events/EventDetail.svelte';
+	import EventsDesk from '#lib/components/events/EventsDesk.svelte';
+	import MeetingsDesk from '#lib/components/events/MeetingsDesk.svelte';
 	import { toast } from '#lib/toast.svelte.js';
 	import { afterNavigate, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -39,22 +44,53 @@
 
 	// The view is the URL's ?tab=, read here and not by the load, so a tab click re-slices what
 	// the page already holds and never waits for the server (src/lib/view-param.ts).
+	// With no events.read the leaders' Manage view is the first one; ?crew= and ?new= are about it.
+	const first = $derived(
+		data.desk &&
+			(!data.canRead || page.url.searchParams.has('crew') || page.url.searchParams.has('new'))
+			? 'manage'
+			: data.canRead
+				? 'upcoming'
+				: 'meetings'
+	);
+	const asked = $derived(
+		viewParam(page.url, 'tab', ['upcoming', 'mine', 'past', 'manage', 'meetings'] as const, first)
+	);
+	// A view this person may not have is the first one (never an empty page).
 	const tab = $derived(
-		viewParam(page.url, 'tab', ['upcoming', 'mine', 'past'] as const, 'upcoming')
+		(asked === 'manage' && !data.desk) ||
+			(asked === 'meetings' && !data.meetings) ||
+			(!data.canRead && (asked === 'upcoming' || asked === 'mine' || asked === 'past'))
+			? first
+			: asked
 	);
 	type Row = (typeof data.upcoming)[number];
-	const shown = $derived(data[tab] as Row[]);
+	const shown = $derived(tab === 'manage' || tab === 'meetings' ? [] : (data[tab] as Row[]));
 	const everything = $derived([...data.upcoming, ...data.mine, ...data.past]);
 	const tabs = $derived([
-		{
-			href: '/my/events',
-			label: countLabel('Upcoming', data.upcoming.length),
-			sem: 'next-sundays'
-		},
-		{ href: '/my/events?tab=mine', label: countLabel('Mine', data.mine.length), sem: 'details' },
-		{ href: '/my/events?tab=past', label: countLabel('Past', data.past.length), sem: 'logs' }
+		...(data.canRead
+			? [
+					{
+						href: '/my/events',
+						label: countLabel('Upcoming', data.upcoming.length),
+						sem: 'next-sundays'
+					},
+					{
+						href: '/my/events?tab=mine',
+						label: countLabel('Mine', data.mine.length),
+						sem: 'details'
+					},
+					{ href: '/my/events?tab=past', label: countLabel('Past', data.past.length), sem: 'logs' }
+				]
+			: []),
+		...(data.desk ? [{ href: '/my/events?tab=manage', label: 'Manage', sem: 'events' }] : []),
+		...(data.meetings
+			? [{ href: '/my/events?tab=meetings', label: 'Meetings', sem: 'meetings' }]
+			: [])
 	]);
-	const currentHref = $derived(tab === 'upcoming' ? '/my/events' : `/my/events?tab=${tab}`);
+	const currentHref = $derived(
+		tab === 'upcoming' && data.canRead ? '/my/events' : `/my/events?tab=${tab}`
+	);
 
 	let selectedId = $state<string | null>(null);
 	let open = $state(false);
@@ -182,107 +218,115 @@
 	<PageHeader
 		title="Events"
 		{status}
-		menu={data.canManage
-			? [{ label: 'Add an event', href: '/admin/events', icon: 'edit' }]
+		menu={data.desk
+			? [{ label: 'Add an event', href: '/my/events?tab=manage&new=1', icon: 'edit' }]
 			: undefined}
 	/>
 
-	<Tabs items={tabs} current={currentHref} label="Event views" phone="chips" />
+	{#if tabs.length > 1}
+		<Tabs items={tabs} current={currentHref} label="Event views" phone="chips" />
+	{/if}
 
-	<div class={tab === 'mine' ? '' : 'col-rail'}>
-		<div>
-			{#if shown.length}
-				<DayGroups items={shown} today={data.today} label="Events, by day">
-					{#snippet row(e)}
-						{@const mine = myRoles(e)}
-						{@const closed = isClosed(e, data.today)}
-						{@const can = takeable(e)}
-						<ListRow
-							title={e.title}
-							facts={[eventTimeWords(e), e.place, e.teamWords]}
-							metaLines="all"
-							titleLines="all"
-							current={!!mine.length && !closed}
-							onclick={() => show(e)}
-							menu={() => rowMenu(e)}
-						>
-							{#snippet leading()}<EventTime start={e.start} />{/snippet}
-							{#snippet status()}
-								<EventCrew roles={e.roles} {closed} />
-								{#if closed}<StatusChip label="Over" />{/if}
-							{/snippet}
-							{#snippet action()}
-								{#if can.length === 1}
-									<form
-										class="from-640"
-										method="POST"
-										action="?/take&id={e.id}"
-										use:enhance={takeFromRow(e)}
-									>
-										<Hidden fields={{ role: can[0].id }} />
-										<Button
-											type="submit"
-											size="sm"
-											busy={rowBusy === e.id}
-											aria-label="I'll do {can[0].name} at {e.title}"
-										>
-											I'll do {short(can[0].name)}
-										</Button>
-									</form>
-								{/if}
-							{/snippet}
-						</ListRow>
-					{/snippet}
-				</DayGroups>
-			{:else}
-				<EmptyState
-					title={tab === 'mine'
-						? 'You are on no events yet'
-						: tab === 'past'
-							? 'No past events yet'
-							: 'No events coming up'}
-					icon="calendar"
-				>
-					{tab === 'mine'
-						? 'When you take a place on an event, or a lead puts you in, it shows here and with your Sundays.'
-						: 'When a lead or leader adds an event for your team, you will see it here.'}
-				</EmptyState>
-			{/if}
-		</div>
-		{#if tab !== 'mine'}
-			<aside class="rail from-1024" aria-label="Your places">
-				<SectionHeader
-					title="Your places"
-					count={data.mine.length || undefined}
-					link={data.mine.length > yours.length
-						? { href: '/my/events?tab=mine', label: 'See all' }
-						: undefined}
-				/>
-				{#if yours.length}
-					<ul class="ui-list">
-						{#each yours as e (e.id)}
+	{#if tab === 'manage' && data.desk}
+		<EventsDesk desk={data.desk} />
+	{:else if tab === 'meetings' && data.meetings}
+		<MeetingsDesk desk={data.meetings} />
+	{:else}
+		<div class={tab === 'mine' ? '' : 'col-rail'}>
+			<div>
+				{#if shown.length}
+					<DayGroups items={shown} today={data.today} label="Events, by day">
+						{#snippet row(e)}
+							{@const mine = myRoles(e)}
+							{@const closed = isClosed(e, data.today)}
+							{@const can = takeable(e)}
 							<ListRow
 								title={e.title}
-								facts={[
-									fmtDay(e.date),
-									myRoles(e)
-										.map((r) => r.name)
-										.join(', ')
-								]}
-								size="dense"
+								facts={[eventTimeWords(e), e.place, e.teamWords]}
+								metaLines="all"
+								titleLines="all"
+								current={!!mine.length && !closed}
 								onclick={() => show(e)}
-							/>
-						{/each}
-					</ul>
+								menu={() => rowMenu(e)}
+							>
+								{#snippet leading()}<EventTime start={e.start} />{/snippet}
+								{#snippet status()}
+									<EventCrew roles={e.roles} {closed} />
+									{#if closed}<StatusChip label="Over" />{/if}
+								{/snippet}
+								{#snippet action()}
+									{#if can.length === 1}
+										<form
+											class="from-640"
+											method="POST"
+											action="?/take&id={e.id}"
+											use:enhance={takeFromRow(e)}
+										>
+											<Hidden fields={{ role: can[0].id }} />
+											<Button
+												type="submit"
+												size="sm"
+												busy={rowBusy === e.id}
+												aria-label="I'll do {can[0].name} at {e.title}"
+											>
+												I'll do {short(can[0].name)}
+											</Button>
+										</form>
+									{/if}
+								{/snippet}
+							</ListRow>
+						{/snippet}
+					</DayGroups>
 				{:else}
-					<p class="quiet">
-						You hold no places yet. A place you take, or one a lead gives you, shows here and with
-						your Sundays.
-					</p>
+					<EmptyState
+						title={tab === 'mine'
+							? 'You are on no events yet'
+							: tab === 'past'
+								? 'No past events yet'
+								: 'No events coming up'}
+						icon="calendar"
+					>
+						{tab === 'mine'
+							? 'When you take a place on an event, or a lead puts you in, it shows here and with your Sundays.'
+							: 'When a lead or leader adds an event for your team, you will see it here.'}
+					</EmptyState>
 				{/if}
-			</aside>
-		{/if}
-	</div>
+			</div>
+			{#if tab !== 'mine'}
+				<aside class="rail from-1024" aria-label="Your places">
+					<SectionHeader
+						title="Your places"
+						count={data.mine.length || undefined}
+						link={data.mine.length > yours.length
+							? { href: '/my/events?tab=mine', label: 'See all' }
+							: undefined}
+					/>
+					{#if yours.length}
+						<ul class="ui-list">
+							{#each yours as e (e.id)}
+								<ListRow
+									title={e.title}
+									facts={[
+										fmtDay(e.date),
+										myRoles(e)
+											.map((r) => r.name)
+											.join(', ')
+									]}
+									size="dense"
+									onclick={() => show(e)}
+								/>
+							{/each}
+						</ul>
+					{:else}
+						<p class="quiet">
+							You hold no places yet. A place you take, or one a lead gives you, shows here and with
+							your Sundays.
+						</p>
+					{/if}
+				</aside>
+			{/if}
+		</div>
+	{/if}
 </div>
 
 {#snippet take()}

@@ -2,8 +2,8 @@
 	// What we are preaching and when, read only (DESIGN.md "Sunday prep"): the series running now
 	// as the page's lead (its artwork once it is done, who preaches, and every Sunday of the run
 	// as a strip: the ones behind us ticked, this week's named in words), then what is coming up
-	// as cards that fill the width, each saying how soon it starts. Leaders edit it under Sunday
-	// prep. A step's place is always a word or a tick beside the tint, never colour alone.
+	// as cards that fill the width, each saying how soon it starts. Leaders edit it from the
+	// header's "Manage series". A step's place is always a word or a tick beside the tint, never colour alone.
 	import {
 		Card,
 		EmptyState,
@@ -15,7 +15,7 @@
 	import { dayWords, sundaysOf } from '#lib/prep.js';
 	import type { SeriesCardsData } from '#lib/prep.js';
 
-	let { data }: { data: SeriesCardsData } = $props();
+	let { data, manage = false }: { data: SeriesCardsData; manage?: boolean } = $props();
 	type S = SeriesCardsData['series'][number];
 
 	const DAY = 86_400_000;
@@ -53,9 +53,12 @@
 <div class="page-wrap page-col">
 	<PageHeader
 		title="Series"
-		menu={data.loop
-			? [{ label: 'Play the loop slides', icon: 'slides', href: '/loop' }]
-			: undefined}
+		menu={[
+			...(manage ? [{ label: 'Manage series', icon: 'edit' as const, href: '?view=manage' }] : []),
+			...(data.loop
+				? [{ label: 'Play the loop slides', icon: 'slides' as const, href: '/loop' }]
+				: [])
+		]}
 	/>
 
 	{#if data.series.length}

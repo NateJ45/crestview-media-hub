@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The early warning about the coming day's order (worship-watch.ts), as the quiet note at the
-	// top of /admin/worship: a calm card in the accent, never the red of a fault (docs/DESIGN.md
+	// top of the service page's Files (it was /admin/worship): a calm card in the accent, never the red of a fault (docs/DESIGN.md
 	// "The early warning about the order").
 	import Icon from '#lib/components/Icon.svelte';
 

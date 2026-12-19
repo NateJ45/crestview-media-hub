@@ -3,6 +3,12 @@
 // nothing goes to the Sheet and nobody is emailed. The person is ALWAYS locals.rota, never a
 // form field. Layout guards do not cover form actions, so every action checks again, including
 // that the event belongs to a team this person may read (an id cannot be guessed onto).
+// Leaders (step 11, docs/REFERENCE.md "Events rota"): what /admin/events and /admin/meetings did is
+// here too, in place: `desk` (events.manage: add, edit, crew, copy, publish, archive, the shoots
+// and special services beside them, supervision prompts for minors.read) and `meetings`
+// (meetings.edit) are left out of the data for anyone without the capability, and every leader
+// action checks its own again. `events.manage` includes worship leads, who lack events.read: they
+// open this page and get the desk and nothing of the team's own lists (`canRead` false).
 import { env } from 'cloudflare:workers';
 import { fail } from '@sveltejs/kit';
 import { can } from '#lib/capabilities.js';
@@ -10,6 +16,8 @@ import { listPeople, todayIso } from '#lib/server/db.js';
 import { placeName, worshipGuests } from '#lib/server/event-guests.js';
 import { chatAvailable, viewerOf } from '#lib/server/chat.js';
 import { requireCan } from '#lib/server/guards.js';
+import { eventsActions, eventsDesk } from '#lib/server/events-route.js';
+import { meetingsDesk, startMeeting } from '#lib/server/meetings-route.js';
 import { youthAccountOn } from '#lib/server/hub-settings.js';
 import {
 	PLACE_WORDS,
@@ -34,7 +42,41 @@ const first = (n: string) => n.trim().split(/\s+/)[0] ?? n;
 
 export const load: PageServerLoad = async ({ locals, url, depends }) => {
 	depends('rota:data');
-	requireCan(locals, 'events.read', url);
+	const canRead = can(locals.roles, 'events.read');
+	const canManage = can(locals.roles, 'events.manage');
+	const canMeet = can(locals.roles, 'meetings.edit');
+	// Anyone who may do none of the three gets the old refusal.
+	if (!canRead && !canManage && !canMeet) requireCan(locals, 'events.read', url);
+	// The leaders' reads start with the team's own, in one step.
+	const [team, desk, meetings] = await Promise.all([
+		canRead ? teamEvents(locals) : null,
+		canManage ? eventsDesk(locals) : null,
+		canMeet ? meetingsDesk(locals) : null
+	]);
+	return {
+		...(team ?? noTeamLists()),
+		canRead,
+		canManage,
+		/** The leaders' events screen (events.manage); absent otherwise. */
+		desk,
+		/** The leaders' meetings screen (meetings.edit); absent otherwise. */
+		meetings
+	};
+};
+
+/** What a leader without events.read gets in place of the team's lists: empty ones. */
+const noTeamLists = (): Awaited<ReturnType<typeof teamEvents>> => ({
+	today: todayIso(),
+	upcoming: [],
+	mine: [],
+	past: [],
+	trained: [],
+	canTake: false,
+	chat: false
+});
+
+/** The team's own lists (events.read): Upcoming, Mine and Past for the teams the person is on. */
+async function teamEvents(locals: App.Locals) {
 	const today = todayIso();
 	// Only people on the rota hold places: a guest's name is typed, so it must never match one.
 	const canTake = can(locals.roles, 'team.enter');
@@ -96,10 +138,9 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 		past: v.past.map(view),
 		trained,
 		canTake,
-		canManage: can(locals.roles, 'events.manage'),
 		chat
 	};
-};
+}
 
 /**
  * The event, when this person reads one of the teams on it, and the teams they read; otherwise it
@@ -112,6 +153,9 @@ async function readable(locals: App.Locals, id: string) {
 }
 
 export const actions: Actions = {
+	// The leaders' actions, each re-checking its own capability (and the event's team).
+	...eventsActions,
+	startMeeting,
 	take: async ({ request, locals, url }) => {
 		requireCan(locals, 'events.read', url);
 		const { rota } = requireCan(locals, 'team.enter', url);

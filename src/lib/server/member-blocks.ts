@@ -680,7 +680,7 @@ export function bandAlertBlocks(i: {
 	return [
 		para(i.line),
 		...(i.rows?.length ? [details(i.rows)] : []),
-		button('Open the band desk', hub(i.origin, i.path), { arrow: true }),
+		button('Open the band schedule', hub(i.origin, i.path), { arrow: true }),
 		thanks(THANKS.leaders)
 	];
 }

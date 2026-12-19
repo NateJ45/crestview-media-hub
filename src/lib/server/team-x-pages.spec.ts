@@ -138,9 +138,18 @@ for (const [path, load] of Object.entries(PAGES)) {
 // Events are shared by design (docs/REFERENCE.md "Events rota": any leader may change an event's
 // shared parts, and no event holds a contact or a minor). So the check is not "none of another
 // team's" but "no more than a Creative leader already sees".
-describe('/admin/events (shared by design)', () => {
+describe('the events desk on /my/events (shared by design)', () => {
 	it('an x leader sees the events a Creative leader sees, and nothing else', async () => {
-		const mod = await import('../../routes/(admin)/admin/events/+page.server.js');
+		// The leaders' screen is the page's `desk` (step 11); a plain member gets none.
+		const page = await import('../../routes/(team)/my/events/+page.server.js');
+		const mod = {
+			load: async (e: never) => {
+				// eslint-disable-next-line @typescript-eslint/no-explicit-any
+				const d = ((await page.load(e)) as { desk: any }).desk;
+				if (!d) throw Object.assign(new Error('no desk'), { status: 403 });
+				return d;
+			}
+		};
 		const ids = async (roles: AnyRole[]) =>
 			(
 				(await call(mod.load, locals(roles), '/admin/events')) as { events: { id: string }[] }

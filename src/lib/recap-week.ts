@@ -76,7 +76,7 @@ export function weekStrip(
 					{
 						title: `${watch.unfilled.length} open ${watch.unfilled.length === 1 ? 'job' : 'jobs'} nobody fits`,
 						meta: 'Next eight weeks',
-						href: '/admin/draft?weeks=8'
+						href: '/my/schedule?view=weeks&suggest=1&weeks=8'
 					}
 				]
 			: [])

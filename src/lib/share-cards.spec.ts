@@ -57,7 +57,6 @@ describe('shareCardFor', () => {
 
 	it('picks the coordinator places by their nav group', () => {
 		expect(keyFor('/admin')).toBe('admin-today');
-		expect(keyFor('/admin/schedule')).toBe('admin-schedule');
 		expect(keyFor('/admin/people')).toBe('admin-people');
 		expect(keyFor('/admin/pages/home')).toBe('admin-content');
 		expect(keyFor('/admin/setup')).toBe('admin-setup');
@@ -68,7 +67,7 @@ describe('shareCardForUrl', () => {
 	it('on sign-in, shows the card of the page the link was for', () => {
 		expect(keyForUrl('/sign-in')).toBe('sign-in');
 		expect(keyForUrl('/sign-in?next=%2Fmy%2Flearn%2Fpaths')).toBe('academy');
-		expect(keyForUrl('/sign-in?next=/admin/schedule?week=2')).toBe('admin-schedule');
+		expect(keyForUrl('/sign-in?next=/admin/people?week=2')).toBe('admin-people');
 		expect(keyForUrl('/sign-in?next=/wiki/a-guide')).toBe('guides');
 	});
 

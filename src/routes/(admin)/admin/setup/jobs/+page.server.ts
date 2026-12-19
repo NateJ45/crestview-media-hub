@@ -11,6 +11,7 @@ import { upcomingByJob } from '#lib/server/catalog.js';
 import { requireCan } from '#lib/server/guards.js';
 import { jobActions } from '#lib/server/roster-setup-route.js';
 import { requestPull } from '#lib/server/sync.js';
+import { unseenByTeam } from '#lib/server/team-seats.js';
 import { addedJobTeams, teamReach } from '#lib/team-reach.js';
 import { TEAM_LABELS } from '#lib/teams.js';
 import type { PageServerLoad } from './$types';
@@ -32,11 +33,15 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const reach = teamReach(locals.roles, 'services.read');
 	// The teams added in the hub whose list this person changes: their own, or every one for an admin.
 	const keys = addedJobTeams().filter((t) => can(locals.roles, 'jobs.manage', t));
-	const members = await addedTeamPeople(env.DB, keys);
+	const [members, unseen] = await Promise.all([
+		addedTeamPeople(env.DB, keys),
+		unseenByTeam(env.DB, keys, todayIso())
+	]);
 	const added = keys.map((team) => ({
 		team,
 		name: TEAM_LABELS[team] ?? team,
-		people: members[team]
+		people: members[team],
+		unseen: unseen[team] ?? []
 	}));
 	if (reach !== 'all')
 		return {

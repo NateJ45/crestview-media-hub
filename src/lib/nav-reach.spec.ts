@@ -30,13 +30,32 @@ const tabsOf = (g: AdminGroup) => [...g.tabs, ...g.overflow].flatMap((t) => tabH
 const SAME_PLACE: Record<string, string[]> = {
 	'/my/news': ['/worship-team/news'],
 	'/worship-team/news': ['/my/news'],
-	'/my/team': ['/my/tools']
+	'/my/team': ['/my/tools'],
+	// Leader pages that moved onto the page they are about (2026-12-19; each old address forwards
+	// there, leader-forwards.ts).
+	'/admin/creative': ['/admin'],
+	'/admin/schedule': ['/my/schedule'],
+	// The Edit button on that page.
+	'/my/schedule?edit=1': ['/my/schedule'],
+	'/admin/creative/schedule': ['/my/schedule'],
+	'/admin/draft': ['/my/schedule'],
+	'/admin/worship/band': ['/my/schedule'],
+	'/admin/worship': ['/my/schedule/next', '/admin/staff'],
+	'/admin/prep': ['/my/schedule/next'],
+	'/admin/prep/series': ['/my/series'],
+	'/admin/requests': ['/my/requests'],
+	'/admin/events': ['/my/events'],
+	'/admin/meetings': ['/my/events'],
+	'/admin/shoots': ['/my/shoots'],
+	'/admin/news': ['/my/news', '/worship-team/news']
 };
 
 /** href to the fewest steps it can be reached in, for these roles. */
 export function reach(roles: AnyRole[]): Map<string, number> {
 	const at = new Map<string, number>();
-	const put = (href: string, step: number) => {
+	const put = (to: string, step: number) => {
+		// A view of a page is that page: `?manage=1` is the same place with the leaders' list open.
+		const href = to.split(/[?#]/)[0];
 		if (!at.has(href) || at.get(href)! > step) at.set(href, step);
 	};
 	// Step 0: the places and the tools.
@@ -109,6 +128,12 @@ describe('nobody loses reach', () => {
 			).toEqual(ids);
 		});
 	}
+
+	it('church staff still reach what their leader tabs held', () => {
+		const at = reach(['guest', 'viewer']);
+		for (const h of ['/admin/staff', '/my/requests', '/admin/report'])
+			expect(at.get(h) ?? 9, h).toBeLessThanOrEqual(2);
+	});
 
 	it('the old list is not empty (the fixture was read)', () => {
 		for (const who of Object.values(fixture)) expect(who.dest.length).toBeGreaterThan(10);

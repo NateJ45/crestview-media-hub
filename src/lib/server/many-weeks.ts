@@ -83,6 +83,9 @@ export async function loadManyWeeks(locals: App.Locals, url: URL, cap: Capabilit
 				])
 		) as Record<string, string[]>,
 		mayMake: !locals.actor && reachesAll(locals.roles, 'services.edit'),
+		// The Suggestions panel (the old Draft rota helper): `rota.draft`, the same capability the panel's
+		// own read asks for. A flag only; the suggestions are read when the panel opens.
+		mayDraft: can(locals.roles, 'rota.draft'),
 		// Streamed: the volunteer's view never waits on it, and it is null for everyone who may not use
 		// it, so nothing of the Schedule desk reaches them.
 		desk: desk ? scheduleDesk(env.DB, locals.roles, today, desk, personKey(locals)) : null,

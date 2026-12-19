@@ -1,5 +1,5 @@
 <script lang="ts">
-	// /admin/worship, admins only (worship.planning): reading Planning Center Services plans into
+	// Switches, admins only (worship.planning; it was on /admin/worship before step 11): reading Planning Center Services plans into
 	// the worship order (server/planning-center.ts). Built as a setup card (DESIGN.md "Planning
 	// Center card"): the state in a word, three plain facts about what is read and when, the three
 	// things it needs as a checklist (token, switch, optional webhook), the plans coming as

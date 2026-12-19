@@ -24,13 +24,25 @@ const env: { DB: ReturnType<typeof memoryD1> } = { DB: null as never };
 (globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
 	env
 };
+// The leaders' news list moved onto /my/news (`manage`); the old address keeps the actions.
+const oldNews = await import('../../routes/(admin)/admin/news/+page.server.js');
+const myNews = await import('../../routes/(team)/my/news/+page.server.js');
+// The leaders' events screen is the `desk` of /my/events now (step 11); the old address only forwards.
+const eventsPage = await import('../../routes/(team)/my/events/+page.server.js');
 const routes = {
 	'/admin/setup': await import('../../routes/(admin)/admin/setup/+page.server.js'),
 	'/admin/setup/jobs': await import('../../routes/(admin)/admin/setup/jobs/+page.server.js'),
 	'/admin/setup/places': await import('../../routes/(admin)/admin/setup/places/+page.server.js'),
 	'/admin/content': await import('../../routes/(admin)/admin/content/+layout.server.js'),
-	'/admin/events': await import('../../routes/(admin)/admin/events/+page.server.js'),
-	'/admin/news': await import('../../routes/(admin)/admin/news/+page.server.js'),
+	'/admin/events': {
+		actions: eventsPage.actions,
+		load: async (e: never) => ((await eventsPage.load(e)) as { desk: unknown }).desk
+	},
+	'/admin/news': {
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		load: async (ev: any) => ((await myNews.load(ev)) as { manage: unknown }).manage,
+		actions: oldNews.actions
+	},
 	'/admin/people/team': await import('../../routes/(admin)/admin/people/team/+page.server.js')
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 } as Record<string, any>;
@@ -183,9 +195,21 @@ describe('every page a hub-added team leader can open', () => {
 		const open = adminPages.filter((p) => mayOpenPage(p, LEAD)).map((p) => p.href);
 		const listed = adminIndex(LEAD, {}).flatMap((g) => g.rows.map((r) => r.href));
 		expect(open.sort()).toEqual(
-			['/admin/all', ...Object.keys(routes).filter((r) => r !== '/admin/setup')].sort()
+			[
+				'/admin/all',
+				// Events and the team's places are on the team's own pages (2026-12-19).
+				...Object.keys(routes).filter(
+					(r) => !['/admin/setup', '/admin/setup/places', '/admin/events'].includes(r)
+				)
+			].sort()
 		);
-		expect(listed.sort()).toEqual(open.filter((h) => h !== '/admin/all').sort());
+		// News is listed at the team's news page, where its leaders write it.
+		expect(listed.sort()).toEqual(
+			open
+				.filter((h) => h !== '/admin/all')
+				.map((h) => (h === '/admin/news' ? '/my/news?manage=1' : h))
+				.sort()
+		);
 		// Rota setup itself stays where it was for the leaders who had it.
 		const setup = adminPages.find((p) => p.href === '/admin/setup')!;
 		for (const roles of [AV, ADMIN, CREATIVE, ['guest', 'worship:lead'] as AnyRole[]])
@@ -202,7 +226,7 @@ describe('every page a hub-added team leader can open', () => {
 		expect(jobs.jobs.map((j: { key: string }) => j.key)).toEqual(['xyzDoor']);
 		expect(jobs).toEqual({
 			only: true,
-			added: [{ team: 'xyz', name: 'Welcome', people: ['Pat Example'] }],
+			added: [{ team: 'xyz', name: 'Welcome', people: ['Pat Example'], unseen: [] }],
 			jobs: jobs.jobs,
 			marks: {},
 			upcoming: {},

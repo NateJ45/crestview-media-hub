@@ -4,6 +4,7 @@
 import type { NeedStatus } from './prep.js';
 import type { PageTeam } from './service-page.js';
 import type { FileTarget, WorshipWeek } from './worship.js';
+import type { ListFile } from './worship-files.js';
 
 export const NOTE_MAX = 500;
 
@@ -54,6 +55,18 @@ export interface FilesNeed {
 	from: string;
 	service: string;
 	status: NeedStatus;
+	/** When it is due, yyyy-MM-ddTHH:mm (added in step 11 for the edit form). */
+	dueAt: string;
+}
+
+/** What a manager of the files (`worship.manage`) holds beyond the readers' list. */
+export interface FilesManage {
+	/** Every file filed under the date, archived ones too, each with how it was read and who looked. */
+	files: ListFile[];
+	/** The early warning about this date's order, with the file it is about (null: none came). */
+	alerts: { title: string; detail: string; docId: string | null }[];
+	/** The special and added services a file can be moved to, by date (five weeks back to a year on). */
+	targets: FileTarget[];
 }
 
 /**
@@ -78,6 +91,14 @@ export interface FilesPart {
 	canAddFile: boolean;
 	/** The services on the date a file can be given to (`worship.manage`). */
 	fileServices: FileTarget[];
+	/** A manager's extras (`worship.manage`); null for everyone else. */
+	manage: FilesManage | null;
+	/** May add, change and remove what we need for the date (`prep.manage`). */
+	prepEdit: boolean;
+	/** The services on the date, as the prep form names them (the empty choice is every service). */
+	prepServices: string[];
+	/** Where else a leader goes from here: the usual order (`order.edit`), the slides (`loop.manage`). */
+	links: { usualOrder: boolean; loop: boolean };
 }
 
 /** True when nothing at all would be drawn, so the tab is not offered as empty furniture. */

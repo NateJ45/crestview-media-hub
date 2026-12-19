@@ -321,8 +321,13 @@ describe('worship news', () => {
 	});
 
 	it('the news editors are closed to the band and open to the worship leader', async () => {
-		expect(await status(call(newsList.load, { locals: band() }))).toBe(403);
-		expect(await status(call(newsList.load, { locals: lead() }))).toBe('ok');
+		expect(await status((async () => call(newsList.load, { locals: band() }))())).toBe(403);
+		// The old address only forwards now (after the same check): the list is on the worship page.
+		expect(await status((async () => call(newsList.load, { locals: lead() }))())).toBe('redirect');
+		const worshipLead = await call(worshipNews.load, { locals: lead() });
+		expect(worshipLead.manage).toBeDefined();
+		// The band and everyone who may not write news get no list in their data at all.
+		expect('manage' in (await call(worshipNews.load, { locals: band() }))).toBe(false);
 		expect(
 			await status(call(newsList.actions.start, { locals: band(), request: form({ title: 'x' }) }))
 		).toBe(403);
@@ -364,7 +369,7 @@ describe('worship news', () => {
 		expect((untouched!.meta as { audience: string }).audience).toBe('all');
 		expect(untouched!.status).toBe('published');
 		// The list shows only worship items.
-		const list = await call(newsList.load, { locals: lead() });
+		const list = (await call(worshipNews.load, { locals: lead() })).manage;
 		const slugs = list.items.map((i: { slug: string }) => i.slug);
 		expect(slugs).toContain(mine);
 		expect(slugs).not.toContain(other);
