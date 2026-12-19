@@ -7,6 +7,7 @@ import { redirect } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
+import { personKey } from '#lib/server/person-key.js';
 import { scheduleActions, scheduleDesk } from '#lib/server/schedule-desk.js';
 import { opensScheduleDesk, scheduleDeskFrom } from '#lib/schedule-link.js';
 import type { PageServerLoad } from './$types';
@@ -15,7 +16,7 @@ export const load: PageServerLoad = async ({ depends, locals, url }) => {
 	requireCan(locals, 'rota.read', url);
 	if (opensScheduleDesk(locals.roles)) redirect(308, scheduleDeskFrom(url.search));
 	depends('rota:data');
-	return scheduleDesk(env.DB, locals.roles, todayIso(), 'av');
+	return scheduleDesk(env.DB, locals.roles, todayIso(), 'av', personKey(locals));
 };
 
 export const actions = scheduleActions('av');

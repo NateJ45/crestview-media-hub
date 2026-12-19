@@ -20,3 +20,8 @@ ALTER TABLE declines ADD COLUMN recorded_by TEXT;
 ALTER TABLE band_confirmations ADD COLUMN recorded_by TEXT;
 ALTER TABLE band_declines ADD COLUMN recorded_by TEXT;
 ALTER TABLE choir_sundays ADD COLUMN recorded_by TEXT;
+-- What a leader's recording replaced, kept beside it for Undo (JSON): the person's own yes on the
+-- rota, or their choir answer. Empty again as soon as the person answers.
+ALTER TABLE choir_sundays ADD COLUMN replaced TEXT;
+ALTER TABLE confirmations ADD COLUMN replaced TEXT;
+ALTER TABLE declines ADD COLUMN replaced TEXT;

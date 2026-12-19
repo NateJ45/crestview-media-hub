@@ -53,6 +53,12 @@
 	const anything = $derived(!!part.rota.length || !!part.seats.length || !!part.choir);
 </script>
 
+{#snippet wroteDown(key: string)}
+	{#if part.recorded?.[key]}
+		<p class="meta">Recorded by {part.recorded[key]}. You can change it here any time.</p>
+	{/if}
+{/snippet}
+
 {#if strip}
 	{#if part.here || (part.today && part.rota.some((r) => r.jobs.length))}
 		<div class="strip" role="group" aria-label="Today">
@@ -106,6 +112,7 @@
 						label={rotaAnswerWords({ ...r, confirmed: yes })}
 					/>
 				</p>
+				{@render wroteDown(r.id)}
 				{#if may && !r.away}
 					<div class="actions">
 						{#if yes}
@@ -182,6 +189,7 @@
 						label={seatAnswerWords({ confirmed: now === 'yes', declined: now === 'no' })}
 					/>
 				</p>
+				{@render wroteDown(s.serviceKey)}
 				{#if may}
 					<div class="actions">
 						{#if now !== 'yes'}
@@ -356,6 +364,7 @@
 			<section class="block" aria-label="Choir">
 				<h3>Choir</h3>
 				<p class="meta">Can you sing on {dayShort(part.date)}?</p>
+				{@render wroteDown('choir')}
 				{#if may}
 					<form
 						class="actions"

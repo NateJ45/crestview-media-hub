@@ -12,15 +12,21 @@
 		Field,
 		Hidden,
 		ListRow,
-		Sheet
+		Sheet,
+		StatusChip
 	} from '#lib/components/ui/index.js';
 	import { menuAction } from '#lib/forms/enhance.js';
 	import { fmtDay } from '#lib/admin-format.js';
+	import RecordAnswer from '#lib/components/service/RecordAnswer.svelte';
 	import AdminHeader from '../../../AdminHeader.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	let adding = $state(false);
+	// One Sunday's answers, person by person: opened from its card.
+	let answersFor = $state('');
+	let answersOpen = $state(false);
+	const sunday = $derived(data.sundays.find((s) => s.date === answersFor));
 </script>
 
 <AdminHeader>
@@ -78,10 +84,58 @@
 				<p>Can sing: {s.yes.length ? s.yes.join(', ') : 'no one yet'}</p>
 				<p>Can't: {s.no.length ? s.no.join(', ') : 'no one'}</p>
 				<p class="adm-meta">{s.waiting} not answered</p>
+				<Button
+					variant="quiet"
+					size="sm"
+					type="button"
+					onclick={() => {
+						answersFor = s.date;
+						answersOpen = true;
+					}}
+				>
+					Answers<span class="visually-hidden">, {fmtDay(s.date)}</span>
+				</Button>
 			</Card>
 		{/each}
 	</AutoGrid>
 {/if}
+
+<Sheet
+	bind:open={answersOpen}
+	title={sunday ? `Answers for ${fmtDay(sunday.date)}` : 'Answers'}
+	width="narrow"
+>
+	{#if sunday}
+		<ul class="ui-list">
+			{#each sunday.people as p (p.key)}
+				<li class="answer">
+					<span class="who">
+						<span>{p.label}</span>
+						<StatusChip
+							state={p.answer === 'yes'
+								? 'state-confirmed'
+								: p.answer === 'no'
+									? 'state-cant'
+									: 'state-not-yet'}
+							label={p.answer === 'yes' ? 'Can sing' : p.answer === 'no' ? "Can't" : 'Not answered'}
+							variant="text"
+						/>
+					</span>
+					{#if p.reason}<p class="adm-meta">Reason: {p.reason}</p>{/if}
+					{#if p.suggested}<p class="adm-meta">They suggested {p.suggested}.</p>{/if}
+					<RecordAnswer
+						fold
+						name={p.label.split(/\s+/)[0]}
+						answer={p.answer}
+						kind="choir"
+						fields={{ date: sunday.date, person: p.key }}
+						info={{ told: '', own: p.own, ...(p.recordedBy ? { by: p.recordedBy } : {}) }}
+					/>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</Sheet>
 
 <Sheet bind:open={adding} title="Add someone to the choir" width="narrow">
 	<form
@@ -109,3 +163,20 @@
 		<Button type="submit">Add to the choir list</Button>
 	</form>
 </Sheet>
+
+<style>
+	.answer {
+		display: grid;
+		justify-items: start;
+		gap: var(--s-1);
+		padding: var(--s-3) 0;
+		border-bottom: 1px solid var(--ln);
+	}
+	.who {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		width: 100%;
+	}
+</style>

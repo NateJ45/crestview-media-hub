@@ -168,7 +168,9 @@ export async function declinesFor(
 	const { results } = await db
 		.prepare(
 			`SELECT service_id, slot, person, suggested, at FROM declines
-			 WHERE service_id IN (${marks}) ORDER BY at`
+			 WHERE service_id IN (${marks})
+			   -- One a leader wrote down and took back was never theirs.
+			   AND NOT (recorded_by IS NOT NULL AND returned_at IS NOT NULL) ORDER BY at`
 		)
 		.bind(...serviceIds)
 		.all<{ service_id: string; slot: string; person: string; suggested: string; at: string }>();

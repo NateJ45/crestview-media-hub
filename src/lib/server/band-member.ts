@@ -346,6 +346,95 @@ export async function coverPeople(
 export const heldSeat = (db: D1Database, rota: string, serviceKey: string) =>
 	holds(db, rota, serviceKey);
 
+/** Who is on a seat, and the rota row its service belongs to. */
+export const seatHeld = (
+	db: D1Database,
+	i: { serviceKey: string; positionId: string; seat: number }
+) =>
+	db
+		.prepare(
+			`SELECT s.person, v.service_id AS rowId FROM band_slots s
+			 JOIN band_services v ON v.service_key = s.service_key
+			 WHERE s.service_key = ?1 AND s.position_id = ?2 AND s.seat = ?3 AND s.archived_at IS NULL`
+		)
+		.bind(i.serviceKey, i.positionId, i.seat)
+		.first<{ person: string; rowId: string }>();
+
+export interface LiveAnswer {
+	at: string;
+	/** The leader who wrote it down, null when the person pressed it. */
+	by: string | null;
+}
+
+/** A person's live answer on a service (recorded-answers.ts). */
+export async function liveBandAnswer(
+	db: D1Database,
+	rota: string,
+	serviceKey: string
+): Promise<{ yes: LiveAnswer | null; cant: LiveAnswer | null }> {
+	const [yes, cant] = await Promise.all([
+		db
+			.prepare(
+				`SELECT confirmed_at AS at, recorded_by AS by FROM band_confirmations
+				 WHERE service_key = ?1 AND rota = ?2 AND archived_at IS NULL`
+			)
+			.bind(serviceKey, rota)
+			.first<LiveAnswer>(),
+		db
+			.prepare(
+				`SELECT declined_at AS at, recorded_by AS by FROM band_declines
+				 WHERE service_key = ?1 AND rota = ?2 AND archived_at IS NULL AND returned_at IS NULL
+				 ORDER BY id DESC LIMIT 1`
+			)
+			.bind(serviceKey, rota)
+			.first<LiveAnswer>()
+	]);
+	return { yes, cant };
+}
+
+/** Undo of a recorded answer: the one it ended, at the same moment, counts again. */
+export async function replacedBandAnswer(
+	db: D1Database,
+	rota: string,
+	serviceKey: string,
+	was: 'yes' | 'no',
+	at: string
+): Promise<void> {
+	await db
+		.prepare(
+			was === 'yes'
+				? `UPDATE band_confirmations SET archived_at = NULL WHERE id = (
+					   SELECT id FROM band_confirmations
+					   WHERE service_key = ?1 AND rota = ?2 AND archived_at = ?3 ORDER BY id DESC LIMIT 1)`
+				: `UPDATE band_declines SET returned_at = NULL
+					 WHERE service_key = ?1 AND rota = ?2 AND returned_at = ?3 AND archived_at IS NULL`
+		)
+		.bind(serviceKey, rota, at)
+		.run();
+}
+
+/** Which of a person's band answers on a date a leader wrote down: service key and leader. */
+export async function ownBandRecorded(
+	db: D1Database,
+	rota: string,
+	date: string
+): Promise<{ id: string; by: string }[]> {
+	const { results } = await db
+		.prepare(
+			`SELECT c.service_key AS id, c.recorded_by AS by FROM band_confirmations c
+			 JOIN band_services v ON v.service_key = c.service_key
+			 WHERE c.rota = ?1 AND v.date = ?2 AND c.archived_at IS NULL AND c.recorded_by IS NOT NULL
+			 UNION ALL
+			 SELECT d.service_key, d.recorded_by FROM band_declines d
+			 JOIN band_services v ON v.service_key = d.service_key
+			 WHERE d.rota = ?1 AND v.date = ?2 AND d.archived_at IS NULL AND d.returned_at IS NULL
+			   AND d.recorded_by IS NOT NULL`
+		)
+		.bind(rota, date)
+		.all<{ id: string; by: string }>();
+	return results;
+}
+
 /** What a worship leader may read beside an answer: never on a team page, an email or an alert. */
 export interface SeatNote {
 	/** Why they can't, when they gave a reason. */

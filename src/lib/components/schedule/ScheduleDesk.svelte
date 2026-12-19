@@ -66,6 +66,7 @@
 	import SupervisionCard from '#lib/components/minors/SupervisionCard.svelte';
 	import EditCell from '#lib/components/admin/EditCell.svelte';
 	import GapCover from '#lib/components/admin/GapCover.svelte';
+	import RecordAnswer from '#lib/components/service/RecordAnswer.svelte';
 	import ScheduleBoard from './ScheduleBoard.svelte';
 	import WhosAway from './WhosAway.svelte';
 	import type { ScheduleDeskData } from '#lib/server/schedule-desk.js';
@@ -641,6 +642,7 @@
 				{#each slotKeys.filter((k) => hasSeat(sel, k)) as k (k)}
 					{@const st = data.states[sel.id]?.[k]}
 					{@const gap = data.gaps[`${sel.id}:${k}`]}
+					{@const said = data.records?.[`${sel.id}:${k}`]}
 					{@const pick = edits.value(cellKey.slot(sel.id, k), sel.slots[k] ?? '')}
 					<div class="slot" id="job-{k}" style:scroll-margin-block="var(--s-6)">
 						<span class="slot-head">
@@ -672,6 +674,17 @@
 							onsaved={(wrote, was) => savedSlot(sel, k, wrote, was)}
 							autosave={creativeDesk}
 						/>
+						{#if said && st && !unsavedCell(cellKey.slot(sel.id, k), sel.slots[k] ?? '')}
+							<RecordAnswer
+								fold
+								name={said.person.split(/\s+/)[0]}
+								answer={st.status === 'confirmed' ? 'yes' : st.status === 'cant' ? 'no' : ''}
+								kind="rota"
+								fields={{ id: sel.id, slot: k, person: said.person }}
+								info={said.record}
+								path="/my/schedule/{sel.date}"
+							/>
+						{/if}
 						{#if isCreativeSlot(k) && data.canEdit}
 							<Field
 								type="checkbox"

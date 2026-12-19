@@ -63,6 +63,9 @@ import {
 	type BandServiceView
 } from '../band-rota.js';
 import { creativeRoleRows } from '../creative-team.js';
+import { seatNotes } from '../band-member.js';
+import { recordInfo, recording, toldFor } from '../recorded-answers.js';
+import { jobsOf } from '#lib/team.js';
 import { listPeople, listTraining, servicesInRange, withTeamSeats } from '../db.js';
 import { getHubSettings } from '../hub-settings.js';
 import { draftInput } from '../rota-draft.js';
@@ -202,11 +205,17 @@ export async function leadPart(
 	if (viewer.acting || day.date < day.today || !day.rows.length) return null;
 	const noP = saidNo(db, day.rows);
 	const ownTeams = seatTeams(viewer.roles);
-	const [desks, own, no, teamRows] = await Promise.all([
-		deskPart(db, viewer, day, noP),
+	const recP = recording(
+		db,
+		day.rows.map((r) => r.id),
+		viewer.person
+	);
+	const [desks, own, no, teamRows, rec] = await Promise.all([
+		deskPart(db, viewer, day, noP, recP),
 		teamLeadSeats(db, viewer.roles, day.rows, day.today),
 		noP,
-		ownTeams.length ? withTeamSeats(db, day.rows) : []
+		ownTeams.length ? withTeamSeats(db, day.rows) : [],
+		recP
 	]);
 	if (!own.length && !ownTeams.length) return desks;
 	const add: Record<string, AddJob[]> = { ...desks?.add };
@@ -223,7 +232,12 @@ export async function leadPart(
 					const said = s.person ? '' : no.on(s.rowId, s.slot!);
 					return [
 						s.key,
-						{ ...s, ...withNo(s.candidates, s.others, no.team(s.rowId, s.team)), saidNo: said }
+						{
+							...s,
+							...withNo(s.candidates, s.others, no.team(s.rowId, s.team)),
+							saidNo: said,
+							...rec(s.rowId, s.slot!, s.person || said, [s.team])
+						}
 					];
 				})
 			)
@@ -237,7 +251,8 @@ async function deskPart(
 	db: D1Database,
 	viewer: ServiceViewer,
 	day: ServiceDay,
-	noP: Promise<SaidNo>
+	noP: Promise<SaidNo>,
+	recP: ReturnType<typeof recording>
 ): Promise<LeadPart | null> {
 	const settings = await getHubSettings(db);
 	const band = bandOn(settings);
@@ -277,7 +292,7 @@ async function deskPart(
 	const put = (s: LeadSeat) => (seats[s.key] = s);
 	const preferred = new Map<string, string>();
 	const add: Record<string, AddJob[]> = {};
-	const no = await noP;
+	const [no, rec] = await Promise.all([noP, recP]);
 
 	// ---- AV and Creative: the rota's own places ----
 	if (rota) {
@@ -350,7 +365,14 @@ async function deskPart(
 							? { id: ask.id, asked: ask.asked, status: ask.status }
 							: null,
 					pick: '',
-					saidNo: v ? '' : no.on(r.id, k)
+					saidNo: v ? '' : no.on(r.id, k),
+					...rec(
+						r.id,
+						k,
+						v || no.on(r.id, k),
+						// One answer covers everything they do for the desks that day.
+						v ? jobsOf(r, v).map((j) => teamOfSlot(j.slot)) : [team]
+					)
 				});
 				const drafted = plan.find((s) => s.serviceId === r.id && s.slot === k)?.pick?.name;
 				if (v === '' && drafted) preferred.set(`${r.id}|${k}`, drafted);
@@ -367,7 +389,9 @@ async function deskPart(
 			rosterMaxes(db),
 			liveAway(db, { from: month.from, to: month.to })
 		]);
-		const [states, positions] = await Promise.all([
+		const [notes, told, states, positions] = await Promise.all([
+			seatNotes(db, services),
+			toldFor(db),
 			bandSeatStates(db, services),
 			listPositions(db)
 		]);
@@ -464,7 +488,17 @@ async function deskPart(
 					...withNo(cands, others, bandNo),
 					ask: null,
 					pick: '',
-					saidNo: cant(x) ? (labelOf.get(x.person) ?? x.person) : ''
+					saidNo: cant(x) ? (labelOf.get(x.person) ?? x.person) : '',
+					...(x.person
+						? {
+								answers: x.person,
+								record: recordInfo(
+									notes[`${s.key}|${x.positionId}|${x.seat}`],
+									told(['band']),
+									x.person === viewer.person
+								)
+							}
+						: {})
 				});
 				const d = draft.suggestions.find(
 					(g) => g.serviceKey === s.key && g.positionId === x.positionId && g.seat === x.seat

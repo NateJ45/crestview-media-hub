@@ -9,6 +9,7 @@ import { fail } from '@sveltejs/kit';
 import {
 	addChoirMember,
 	choirLines,
+	choirMemberOf,
 	choirSundays,
 	choirPicks,
 	endChoirMember,
@@ -17,6 +18,7 @@ import {
 import { addDays, todayIso } from '#lib/server/db.js';
 import { requireCan } from '#lib/server/guards.js';
 import { personKey } from '#lib/server/person-key.js';
+import { recordChoir } from '#lib/server/recorded-answers.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const salt = () => env.BETTER_AUTH_SECRET ?? '';
@@ -31,7 +33,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		choirPicks(env.DB, salt()),
 		choirSundays(
 			env.DB,
-			[0, 7, 14, 21].map((n) => addDays(first, n))
+			[0, 7, 14, 21].map((n) => addDays(first, n)),
+			salt(),
+			personKey(locals)
 		)
 	]);
 	return { members, picks, sundays };
@@ -59,6 +63,22 @@ export const actions: Actions = {
 		});
 		if (!r.ok) return refusal(r);
 		return { message: r.changed ? 'Added to the choir list.' : 'They are on the list already.' };
+	},
+	// An answer somebody gave this leader, or Undo of one (recorded-answers.ts). Nobody is messaged.
+	record: async ({ request, locals, url }) => {
+		requireCan(locals, 'choir.manage', url);
+		const f = await request.formData();
+		const answer = String(f.get('answer') ?? '');
+		if (answer !== 'yes' && answer !== 'no' && answer !== 'undo')
+			return fail(400, { message: 'Pick an answer.' });
+		const person = await choirMemberOf(env.DB, salt(), f.get('person'));
+		if (!person) return fail(400, { message: 'Pick a name from the list.' });
+		const r = await recordChoir(
+			env.DB,
+			{ date: String(f.get('date') ?? ''), person, answer, by: personKey(locals) },
+			todayIso()
+		);
+		return r.ok ? { message: r.message } : fail(409, { message: r.message });
 	},
 	// Taken off, not deleted: adding them again brings them back.
 	end: async ({ request, locals, url }) => {

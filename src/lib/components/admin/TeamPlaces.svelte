@@ -6,6 +6,7 @@
 	import { cellKey } from '#lib/admin-info.js';
 	import { AutoGrid, Button, Card, EmptyState, Menu } from '#lib/components/ui/index.js';
 	import type { teamSeatDays } from '#lib/server/team-seats.js';
+	import RecordAnswer from '#lib/components/service/RecordAnswer.svelte';
 	import EditCell from './EditCell.svelte';
 
 	interface Props {
@@ -57,7 +58,7 @@
 									<span class="when">
 										{s.when}{s.person ? (s.yes ? ', said yes' : ', not answered') : ''}{s.busy
 											? ', busy that day'
-											: ''}
+											: ''}{s.saidNo ? `, ${s.saidNo} can't` : ''}
 									</span>
 								</span>
 								<EditCell
@@ -72,6 +73,20 @@
 									shownValue={(v) => v || 'Needed'}
 									autosave
 								/>
+								{#if s.record}
+									{@const who = s.person || s.saidNo}
+									<div class="said">
+										<RecordAnswer
+											fold
+											name={who.split(/\s+/)[0]}
+											answer={s.saidNo ? 'no' : s.yes ? 'yes' : ''}
+											kind="own"
+											fields={{ id: d.id, slot: s.slot, person: who }}
+											info={s.record}
+											path="/my/schedule/{d.date.slice(0, 10)}"
+										/>
+									</div>
+								{/if}
 							</li>
 						{/each}
 					</ul>
@@ -113,6 +128,9 @@
 		display: grid;
 		min-width: 0;
 		overflow-wrap: anywhere;
+	}
+	.said {
+		grid-column: 1 / -1;
 	}
 	.when,
 	.none,

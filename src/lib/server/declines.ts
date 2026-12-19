@@ -9,16 +9,19 @@ export async function recordDeclines(
 	serviceId: string,
 	slots: SlotKey[],
 	suggested: Partial<Record<SlotKey, string>> = {},
-	now = new Date().toISOString()
+	now = new Date().toISOString(),
+	/** The leader writing down a "can't" this person gave them (recorded-answers.ts). */
+	recordedBy: string | null = null
 ): Promise<void> {
 	if (!slots.length) return;
 	await db.batch(
 		slots.map((slot) =>
 			db
 				.prepare(
-					`INSERT INTO declines (id, service_id, slot, person, suggested, at) VALUES (?, ?, ?, ?, ?, ?)`
+					`INSERT INTO declines (id, service_id, slot, person, suggested, at, recorded_by)
+					 VALUES (?, ?, ?, ?, ?, ?, ?)`
 				)
-				.bind(crypto.randomUUID(), serviceId, slot, person, suggested[slot] ?? '', now)
+				.bind(crypto.randomUUID(), serviceId, slot, person, suggested[slot] ?? '', now, recordedBy)
 		)
 	);
 }

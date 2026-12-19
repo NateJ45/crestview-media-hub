@@ -138,6 +138,16 @@ async function resolve(db: D1Database, salt: string, key: unknown): Promise<stri
 	return null;
 }
 
+/** The choir member behind a key the page posted, or null. */
+export async function choirMemberOf(
+	db: D1Database,
+	salt: string,
+	key: unknown
+): Promise<string | null> {
+	const person = await resolve(db, salt, key);
+	return person && (await isOnChoir(db, person)) ? person : null;
+}
+
 /** Put someone on the list, or bring them back. Idempotent: already on it is `changed: false`. */
 export async function addChoirMember(
 	db: D1Database,
@@ -214,6 +224,16 @@ export interface ChoirSundayView {
 	yes: string[];
 	no: string[];
 	waiting: number;
+	/** Each member's answer, for writing one down for them. The reason is for `choir.manage` only. */
+	people: {
+		key: string;
+		label: string;
+		answer: 'yes' | 'no' | '';
+		own: boolean;
+		recordedBy?: string;
+		reason?: string;
+		suggested?: string;
+	}[];
 }
 
 /** A member's own answers by Sunday date (a date with none is absent). */
@@ -266,6 +286,10 @@ export async function setChoirSunday(
 			     THEN COALESCE(?6, CASE WHEN answer = 'no' AND archived_at IS NULL THEN reason END) END,
 			   suggested = CASE WHEN ?3 = 'no' AND ?5 IS NULL
 			     THEN COALESCE(?7, CASE WHEN answer = 'no' AND archived_at IS NULL THEN suggested END) END,
+			   replaced = CASE WHEN ?8 IS NULL OR archived_at IS NOT NULL THEN NULL
+			     WHEN recorded_by IS NOT NULL THEN replaced
+			     ELSE json_object('answer', answer, 'at', updated_at, 'reason', reason,
+			       'suggested', suggested) END,
 			   recorded_by = ?8, answer = ?3, updated_at = ?4, archived_at = ?5`
 		)
 		.bind(
@@ -283,6 +307,52 @@ export async function setChoirSunday(
 		date: i.date,
 		...(i.recordedBy ? { recorded: true } : {})
 	});
+	return true;
+}
+
+export interface ChoirAnswer {
+	answer: 'yes' | 'no';
+	recordedBy: string | null;
+}
+
+/** A member's live answer for a Sunday, or null. */
+export async function choirAnswer(
+	db: D1Database,
+	person: string,
+	date: string
+): Promise<ChoirAnswer | null> {
+	return await db
+		.prepare(
+			`SELECT answer, recorded_by AS recordedBy FROM choir_sundays
+			 WHERE date = ?1 AND person = ?2 AND archived_at IS NULL`
+		)
+		.bind(date, person)
+		.first<ChoirAnswer>();
+}
+
+/**
+ * Undo of an answer a leader wrote down: what the person had said before comes back as it was, or
+ * nothing. False when there is none to undo (the person has answered themselves since).
+ */
+export async function unrecordChoir(
+	db: D1Database,
+	i: { person: string; date: string; by: string; now?: Date }
+): Promise<boolean> {
+	const r = await db
+		.prepare(
+			`UPDATE choir_sundays SET
+			   archived_at = CASE WHEN replaced IS NULL THEN ?3 END,
+			   answer = COALESCE(json_extract(replaced, '$.answer'), answer),
+			   updated_at = COALESCE(json_extract(replaced, '$.at'), ?3),
+			   reason = json_extract(replaced, '$.reason'),
+			   suggested = json_extract(replaced, '$.suggested'),
+			   recorded_by = NULL, replaced = NULL
+			 WHERE date = ?1 AND person = ?2 AND archived_at IS NULL AND recorded_by IS NOT NULL`
+		)
+		.bind(i.date, i.person, (i.now ?? new Date()).toISOString())
+		.run();
+	if (!r.meta.changes) return false;
+	await audit(db, i.by, 'choir-sunday', { date: i.date, recorded: true, undone: true });
 	return true;
 }
 
@@ -333,7 +403,10 @@ export async function choirWishes(
 /** The leaders' view: who said yes or no for each Sunday, by first name and last initial. */
 export async function choirSundays(
 	db: D1Database,
-	dates: readonly string[]
+	dates: readonly string[],
+	salt = '',
+	/** Who is looking (`personKey`). */
+	viewer = ''
 ): Promise<ChoirSundayView[]> {
 	if (!dates.length) return [];
 	const [members, all, answers] = await Promise.all([
@@ -341,12 +414,24 @@ export async function choirSundays(
 		known(db),
 		db
 			.prepare(
-				`SELECT date, person, answer FROM choir_sundays WHERE archived_at IS NULL
-				 AND date IN (SELECT value FROM json_each(?1))`
+				`SELECT date, person, answer, reason, suggested, recorded_by AS by
+				 FROM choir_sundays WHERE archived_at IS NULL AND date IN (SELECT value FROM json_each(?1))`
 			)
 			.bind(JSON.stringify(dates))
-			.all<{ date: string; person: string; answer: 'yes' | 'no' }>()
+			.all<{
+				date: string;
+				person: string;
+				answer: 'yes' | 'no';
+				reason: string | null;
+				suggested: string | null;
+				by: string | null;
+			}>()
 	]);
+	const keys = new Map(
+		await Promise.all(
+			members.map(async (m) => [m.person, await personKeyOf(salt, m.person)] as const)
+		)
+	);
 	const live = new Set(members.map((m) => norm(m.person)));
 	const label = (p: string) =>
 		all.find((k) => norm(k.person) === norm(p))?.label ??
@@ -358,6 +443,26 @@ export async function choirSundays(
 				.filter((a) => a.answer === w)
 				.map((a) => label(a.person))
 				.sort();
-		return { date, yes: names('yes'), no: names('no'), waiting: members.length - rows.length };
+		const people = members
+			.map((m) => {
+				const a = rows.find((r) => norm(r.person) === norm(m.person));
+				return {
+					key: keys.get(m.person)!,
+					label: label(m.person),
+					answer: a?.answer ?? ('' as const),
+					own: norm(m.person) === norm(viewer),
+					...(a?.by ? { recordedBy: label(a.by).split(/\s+/)[0] } : {}),
+					...(a?.reason ? { reason: a.reason } : {}),
+					...(a?.suggested ? { suggested: label(a.suggested) } : {})
+				};
+			})
+			.sort((a, b) => a.label.localeCompare(b.label));
+		return {
+			date,
+			yes: names('yes'),
+			no: names('no'),
+			waiting: members.length - rows.length,
+			people
+		};
 	});
 }

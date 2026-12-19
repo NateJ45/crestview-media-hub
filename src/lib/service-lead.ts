@@ -7,6 +7,7 @@ import type { CardTeam, PageTeam } from '#lib/service-page.js';
 import { PAGE_TEAMS } from '#lib/service-page.js';
 import { bandTypeOf } from '#lib/band.js';
 import { parseSlot } from '#lib/slots.js';
+import type { RecordInfo } from '#lib/recorded.js';
 
 /** A person who could take a place, with the words that say why they are on the list. */
 export interface LeadCandidate {
@@ -59,6 +60,10 @@ export interface LeadSeat {
 	pick: string;
 	/** Who said they can't take it, while nobody else has ('' nobody). For this team's leader only. */
 	saidNo: string;
+	/** The rota name an answer is recorded for: who is on it, or who said no to it. */
+	answers?: string;
+	/** Writing down that person's answer (recorded-answers.ts). */
+	record?: RecordInfo;
 }
 
 /** The team menu's facts for one team on one service row. */

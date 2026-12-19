@@ -153,31 +153,78 @@ export async function storeConfirmation(
 	person: string,
 	serviceId: string,
 	slots: string,
-	via: ConfirmVia = 'app'
+	via: ConfirmVia = 'app',
+	/** The leader writing down a yes this person gave them (recorded-answers.ts). */
+	recordedBy: string | null = null
 ): Promise<void> {
 	await db
 		.prepare(
-			`INSERT INTO confirmations (person, service_id, slots, at, via) VALUES (?, ?, ?, ?, ?)
+			`INSERT INTO confirmations (person, service_id, slots, at, via, recorded_by)
+			 VALUES (?, ?, ?, ?, ?, ?)
 			 ON CONFLICT (person, service_id) DO UPDATE
-			 SET slots = excluded.slots, at = excluded.at, via = excluded.via`
+			 SET replaced = CASE WHEN excluded.recorded_by IS NULL THEN NULL
+			       WHEN recorded_by IS NOT NULL THEN replaced
+			       ELSE json_object('slots', slots, 'at', at, 'via', via) END,
+			     slots = excluded.slots, at = excluded.at, via = excluded.via,
+			     recorded_by = excluded.recorded_by`
 		)
-		.bind(person, serviceId, slots, new Date().toISOString(), via)
+		.bind(person, serviceId, slots, new Date().toISOString(), via, recordedBy)
 		.run();
-	await audit(db, person, 'confirm', { id: serviceId, slots, via });
+	await audit(db, recordedBy ?? person, 'confirm', {
+		id: serviceId,
+		slots,
+		via,
+		...(recordedBy ? { recorded: true } : {})
+	});
 }
 
 /** Take the yes back. Fine to call when there is nothing to remove. */
 export async function unconfirm(
 	db: D1Database,
 	person: string,
-	serviceId: string
+	serviceId: string,
+	recordedBy: string | null = null
 ): Promise<Outcome> {
 	await db
 		.prepare(`DELETE FROM confirmations WHERE person = ? AND service_id = ?`)
 		.bind(person, serviceId)
 		.run();
-	await audit(db, person, 'unconfirm', { id: serviceId });
+	await audit(db, recordedBy ?? person, 'unconfirm', {
+		id: serviceId,
+		...(recordedBy ? { recorded: true } : {})
+	});
 	return { ok: true, message: 'Undone. Say it again whenever you know.' };
+}
+
+/**
+ * Undo of a yes a leader wrote down: the yes the person had given before it comes back as it was,
+ * or none. False when there is no recorded one (they have answered themselves since).
+ */
+export async function unrecordYes(
+	db: D1Database,
+	i: { person: string; serviceId: string; by: string }
+): Promise<boolean> {
+	const back = await db
+		.prepare(
+			`UPDATE confirmations SET slots = json_extract(replaced, '$.slots'),
+			   at = json_extract(replaced, '$.at'), via = json_extract(replaced, '$.via'),
+			   recorded_by = NULL, replaced = NULL
+			 WHERE person = ?1 AND service_id = ?2 AND recorded_by IS NOT NULL AND replaced IS NOT NULL`
+		)
+		.bind(i.person, i.serviceId)
+		.run();
+	const gone = back.meta.changes
+		? back
+		: await db
+				.prepare(
+					`DELETE FROM confirmations
+					 WHERE person = ?1 AND service_id = ?2 AND recorded_by IS NOT NULL`
+				)
+				.bind(i.person, i.serviceId)
+				.run();
+	if (!gone.meta.changes) return false;
+	await audit(db, i.by, 'unconfirm', { id: i.serviceId, recorded: true });
+	return true;
 }
 
 // ---------- who cannot make it (the mirrored swap log) ----------

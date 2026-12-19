@@ -1,7 +1,14 @@
 // Who may read the reason beside somebody's days away (docs/REFERENCE.md "Away dates on My Schedule"):
 // told-first, leaders only, never anyone under 18, and never one from before leaders could read them.
 import { readdirSync, readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The desk reads which emails are on; none are here.
+vi.hoisted(() => {
+	(globalThis as { __sveltekit_cloudflare_platform?: unknown }).__sveltekit_cloudflare_platform = {
+		env: {}
+	};
+});
 import fixture from '../../../fixtures/snapshot.json';
 import type { AnyRole } from '#lib/capabilities.js';
 import { AwayPicks } from '#lib/home/away-picks.svelte.js';

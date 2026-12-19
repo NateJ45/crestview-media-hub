@@ -88,7 +88,9 @@ export async function cantMakeIt(
 	note: string,
 	today: string,
 	/** Per freed job, a rota name the volunteer says has agreed to cover (already checked). */
-	suggested: Partial<Record<SlotKey, string>> = {}
+	suggested: Partial<Record<SlotKey, string>> = {},
+	/** The leader writing it down for them (recorded-answers.ts): the same effect, said to be theirs. */
+	recordedBy: string | null = null
 ): Promise<Outcome> {
 	const s = await getService(d.db, id);
 	if (!s) return { ok: false, message: 'That Sunday is no longer on the rota.' };
@@ -111,7 +113,12 @@ export async function cantMakeIt(
 		expected: jobs.map((j) => j.slot).join(','),
 		...(trimmed ? { note: trimmed } : {})
 	});
-	await audit(d.db, rota, 'cantMakeIt', { id, ok: r.ok, reason: r.ok ? null : r.reason });
+	await audit(d.db, recordedBy ?? rota, 'cantMakeIt', {
+		id,
+		ok: r.ok,
+		reason: r.ok ? null : r.reason,
+		...(recordedBy ? { recorded: true } : {})
+	});
 	if (!r.ok) {
 		const current = ['stale', 'not_found', 'invalid'].includes(r.reason)
 			? await rowNow(d.db, id, rota)
@@ -124,7 +131,9 @@ export async function cantMakeIt(
 		rota,
 		id,
 		jobs.map((j) => j.slot),
-		suggested
+		suggested,
+		undefined,
+		recordedBy
 	);
 	await sendLeaderAlert(d.db, alert, cantAlert(s.date, jobs), { fetch: d.fetcher });
 	await afterOk(d);

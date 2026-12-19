@@ -6,6 +6,8 @@
 // Each team's lines go only to that team's leaders, who already see its rota. Days away are never
 // read. Someone who came off a place themselves reads "Sam came off Sound", whoever asks: not that
 // they said no, and not who pressed it. The band's history keeps no names, so its lines have none.
+// An answer a leader wrote down (recorded-answers.ts) is the one line that says who answered what,
+// and who recorded it.
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { catalog, serviceIdOf, serviceName } from '#lib/catalog.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
@@ -16,7 +18,9 @@ import type { DayHistory, HistoryLine } from '#lib/service-make.js';
 import { callTimeWords } from '#lib/service-times.js';
 import { isSlotKey, parseSlot } from '#lib/slots.js';
 import { reachesAll } from '#lib/team-reach.js';
-import { bandHistoryOn } from '../band-rota.js';
+import { bandFirst, guestNames } from '../band-names.js';
+import { bandHistoryOn, listPositions } from '../band-rota.js';
+import { seatTeams } from '../team-part.js';
 import { todayIso } from '../db.js';
 
 const MAX = 200;
@@ -27,6 +31,7 @@ const DESKS = ['av', 'creative'] as const;
 export const seesHistory = (roles: readonly AnyRole[]): boolean =>
 	DESKS.some((t) => can(roles, 'rota.edit', t)) ||
 	can(roles, 'band.manage') ||
+	seatTeams(roles).length > 0 ||
 	reachesAll(roles as AnyRole[], 'services.edit');
 
 const first = (name: string) => name.trim().split(/\s+/)[0] ?? '';
@@ -86,6 +91,12 @@ export async function dayHistory(
 	const ids = JSON.stringify(rows.map((r) => r.id));
 	const desks = DESKS.filter((t) => can(roles, 'rota.edit', t));
 	const band = can(roles, 'band.manage');
+	const teams: string[] = [
+		...desks,
+		...seatTeams(roles),
+		...(band ? ['band'] : []),
+		...(can(roles, 'choir.manage') ? ['choir'] : [])
+	];
 	const shared = reachesAll(roles as AnyRole[], 'services.edit');
 	const none = { results: [] as never[] };
 	const [av, other, bandRows, types, edits] = await Promise.all([
@@ -97,14 +108,14 @@ export async function dayHistory(
 			)
 			.bind(ids, MAX)
 			.all<Raw>(),
-		desks.length || band
+		teams.length
 			? db
 					.prepare(
 						`SELECT id, at, who, service_id AS key, team, field, old_value AS was, new_value AS now
 						 FROM service_history WHERE service_id IN (SELECT value FROM json_each(?1))
 						   AND team IN (SELECT value FROM json_each(?2)) ORDER BY id DESC LIMIT ?3`
 					)
-					.bind(ids, JSON.stringify(band ? [...desks, 'band'] : desks), MAX)
+					.bind(ids, JSON.stringify(teams), MAX)
 					.all<Raw & { team: string }>()
 			: none,
 		band ? bandHistoryOn(db, date, MAX) : [],
@@ -187,11 +198,44 @@ export async function dayHistory(
 		}
 	}
 
+	const answers = (other.results as (Raw & { team: string })[]).filter((r) =>
+		r.field.startsWith('answer:')
+	);
+	const [answered, positions] = await Promise.all([
+		guestNames(
+			db,
+			answers.flatMap((r) => [r.who, r.was ?? ''])
+		),
+		answers.some((r) => r.team === 'band')
+			? listPositions(db).then((l) => new Map(l.map((p) => [p.id, p.name])))
+			: new Map<string, string>()
+	]);
+
 	/** Band changes the time's own line already says. */
-	const said = new Set(other.results.filter((r) => r.team === 'band').map((r) => r.at));
+	const said = new Set(
+		other.results.filter((r) => r.team === 'band' && r.field === 'callTime').map((r) => r.at)
+	);
 	for (const r of other.results as (Raw & { team: string })[]) {
 		const at = { id: `s${r.id}`, at: r.at };
-		if (r.field === 'callTime') {
+		if (r.field.startsWith('answer:')) {
+			const place = r.field.slice(7);
+			const what = isSlotKey(place)
+				? seatWords(place, !!special.get(r.key))
+				: place === 'choir'
+					? 'the choir'
+					: (positions.get(place) ?? 'a band place');
+			const who = bandFirst(answered, r.was ?? '');
+			const by = bandFirst(answered, r.who);
+			people.push({
+				...at,
+				by: '',
+				words:
+					where(r.key) +
+					(r.now === 'undo'
+						? `${who}'s recorded answer for ${what} was taken back by ${by}`
+						: `${who} ${r.now === 'yes' ? 'said yes to' : "can't make"} ${what} (recorded by ${by})`)
+			});
+		} else if (r.field === 'callTime') {
 			const team = TEAM_WORDS[r.team] ?? r.team;
 			times.push({
 				...at,
@@ -245,7 +289,7 @@ export async function dayHistory(
 	}
 	const newest = (a: HistoryLine, b: HistoryLine) => b.at.localeCompare(a.at);
 	return {
-		people: desks.length || band ? people.sort(newest).slice(0, MAX) : null,
+		people: teams.length ? people.sort(newest).slice(0, MAX) : null,
 		times: times.sort(newest).slice(0, MAX)
 	};
 }
