@@ -25,6 +25,9 @@ import type { ServiceDay, ServiceViewer } from './context.js';
 import { orderEditor, targetsOf, type OrderTarget } from './order-editor.js';
 import { env } from 'cloudflare:workers';
 import { lateChanges } from '../order-alerts.js';
+import { musicToSend } from '../music-mail.js';
+import { latestMusicSends, musicSendView, type MusicSend } from '../music-sends.js';
+import { musicOn, readableOn } from '../music-store.js';
 import { orderMailState, type OrderMailEnv } from '../order-mail.js';
 
 /** The mail secrets, or none where the platform is not there (a spec, a prerender). */
@@ -237,6 +240,39 @@ export async function dayOrders(
 	return (await orderViews(db, order, team, day)).map((v) => trimView(v, may));
 }
 
+/**
+ * The music of the date's services, only those this person may open (`readableOn`). A leader has the
+ * working copy's; everyone else what is on an order that has been shown. Not read: nothing is said.
+ */
+async function dayMusic(
+	db: D1Database,
+	viewer: ServiceViewer,
+	day: ServiceDay,
+	manage: boolean
+): Promise<Pick<OrderPart, 'music' | 'musicSends'>> {
+	try {
+		const [on, open, sends] = await Promise.all([
+			musicOn(db, day.rows, manage),
+			readableOn(db, viewer, targetsOf(day.rows)),
+			manage && day.date >= day.today
+				? latestMusicSends(db, day.date)
+				: new Map<string, MusicSend>()
+		]);
+		const musicSends = await Promise.all(
+			[...sends].map(
+				async ([key, s]) => [key, musicSendView(s, (await musicToSend(db, s)).sig)] as const
+			)
+		);
+		return {
+			music: Object.fromEntries([...on].filter(([key]) => open.has(key))),
+			musicSends: Object.fromEntries(musicSends)
+		};
+	} catch (e) {
+		console.error('[music] not read', (e as Error).name);
+		return { music: {}, musicSends: {} };
+	}
+}
+
 export async function orderPart(
 	db: D1Database,
 	viewer: ServiceViewer,
@@ -247,7 +283,7 @@ export async function orderPart(
 	const detail = can(roles, 'band.read');
 	const booth = boothReads(viewer);
 	const manage = can(roles, 'worship.manage') && !viewer.acting;
-	const [setlists, views, editor, late] = await Promise.all([
+	const [setlists, views, editor, late, music, musicMail] = await Promise.all([
 		setlistsFor(db, viewer, day.date, detail),
 		dayOrders(db, viewer, day),
 		// The editor for `worship.manage` (slice 8); null for everyone else, so nobody else gets a
@@ -260,7 +296,9 @@ export async function orderPart(
 			day.date,
 			{ person: viewer.person, acting: viewer.acting, leads: manage },
 			day.today
-		).catch(() => ({}))
+		).catch(() => ({})),
+		dayMusic(db, viewer, day, manage),
+		manage ? orderMailState(db, mailEnv(), 'music') : null
 	]);
 	const songs = setlists.length > 0 && (detail || !booth);
 	return {
@@ -270,6 +308,8 @@ export async function orderPart(
 		setlists: songs ? setlists : [],
 		editor,
 		late,
+		...music,
+		musicOn: !!musicMail?.on,
 		history: manage
 	};
 }

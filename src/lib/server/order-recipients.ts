@@ -51,14 +51,14 @@ export function shortName(full: string): string {
 	return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
 }
 
-interface Who {
+export interface Who {
 	key: string;
 	name: string;
 	address: string | null;
 }
 
 /** Everyone the hub knows as a person key, with a name and (privately) an address. */
-async function directory(db: D1Database, people: readonly Person[]) {
+export async function directory(db: D1Database, people: readonly Person[]) {
 	const roster = new Map<string, Who>();
 	const byAddress = new Map<string, string>();
 	for (const p of people) {

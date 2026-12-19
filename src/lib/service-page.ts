@@ -7,6 +7,8 @@ import type { ServiceName } from '#lib/team.js';
 import { addedJobTeams } from '#lib/team-reach.js';
 import type { YourPart } from './your-part.js';
 import type { OrderView } from './order-rows.js';
+import type { ServiceMusic } from './music.js';
+import type { MusicSendView } from './music-send.js';
 import type { LateChange } from './order-late.js';
 import type { LeadPart } from '#lib/service-lead.js';
 
@@ -221,6 +223,12 @@ export interface OrderPart {
 	setlists: OrderSetlist[];
 	/** The order editor (slice 8): `worship.manage`, a date still to come; null for everyone else. */
 	editor: OrderEditorData | null;
+	/** Charts, lyrics, recordings and links, by the view's key: only services this person may open. */
+	music: Record<string, ServiceMusic>;
+	/** The latest "Send the music" of each service, for `worship.manage`; empty for everyone else. */
+	musicSends: Record<string, MusicSendView>;
+	/** Sending the music is switched on (always false for everyone who may not send it). */
+	musicOn: boolean;
 	/** Changes made after the late hour, by the view's key (order-alerts.ts). */
 	late: Record<string, LateChange>;
 	/** May read who changed the order and put a version back (`worship.manage`). */

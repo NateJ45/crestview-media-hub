@@ -5,6 +5,7 @@
 	// Below that a quiet row at the top and the places in a bottom bar (HubNav). The public pages
 	// use site/PublicShell instead.
 	import TopRail from './TopRail.svelte';
+	import MusicBar from './music/MusicBar.svelte';
 	import HubNav from './HubNav.svelte';
 	import FrameRail from './frame/FrameRail.svelte';
 	import FramePanels from './frame/FramePanels.svelte';
@@ -72,7 +73,7 @@
 <WikiSearch />
 <Landed />
 <ShortcutHelp />
-{#if who}<InstallWatch /><PullRefresh /><FramePanels />{/if}
+{#if who}<MusicBar /><InstallWatch /><PullRefresh /><FramePanels />{/if}
 {#if can(page.data.myRoles, 'feedback.send') && !previewing}<FeedbackSheet />{/if}
 {#if who && !previewing}<TourHost />{/if}
 <ContextMenu />
@@ -120,8 +121,8 @@
 		outline: none;
 		/* clip, not hidden: sticky parts keep working. */
 		overflow: clip;
-		/* A docked ActionBar or BulkBar (fixed on a phone) never covers the last row. */
-		padding-bottom: var(--action-clear);
+		/* A docked ActionBar or BulkBar (fixed on a phone), or the music bar, never covers the last row. */
+		padding-bottom: calc(var(--action-clear) + var(--player-clear));
 	}
 	.panel > :global(.page-wrap) {
 		width: 100%;

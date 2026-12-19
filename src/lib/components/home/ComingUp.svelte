@@ -6,11 +6,20 @@
 	import { postAction } from '#lib/forms/enhance.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { ConfirmSheet } from '#lib/components/ui/index.js';
-	import { dateHref, type ComingRow } from '#lib/home/my-home.js';
+	import { dateHref, musicAt, type ComingRow } from '#lib/home/my-home.js';
 	import { dateTile, dayDate } from '#lib/team.js';
 	import HomeSection from './HomeSection.svelte';
 
-	let { rows, awayHref }: { rows: ComingRow[]; awayHref: string } = $props();
+	let {
+		rows,
+		awayHref,
+		music = {}
+	}: {
+		rows: ComingRow[];
+		awayHref: string;
+		/** How many charts, recordings and links are on a date this person sings or plays. */
+		music?: Record<string, number>;
+	} = $props();
 
 	// A phone shows six, then "Show all"; from 1280px there is room for twelve before it (the rows
 	// past the sixth are only hidden by CSS below that width, so the list fills the screen it has).
@@ -70,6 +79,15 @@
 						{/if}
 						<span class="visually-hidden">{dayDate(r.date)}</span>
 					</a>
+					{#if music[r.date] && !r.back}
+						<a class="back" href={musicAt(r.date)}>
+							Music, {music[r.date] === 1 ? '1 file' : `${music[r.date]} files`}<span
+								class="visually-hidden"
+							>
+								for {dayDate(r.date)}
+							</span>
+						</a>
+					{/if}
 					{#if r.back}
 						<button
 							type="button"

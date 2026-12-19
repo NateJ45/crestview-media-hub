@@ -359,8 +359,10 @@
 	   the docked ActionBar or BulkBar, set by the bar itself while it is fixed. */
 	--tabbar-h: 0px;
 	--action-clear: 0px;
+	--player-clear: 0px; /* the music bar's height while something plays (MusicBar) */
 	--above-bar: calc(
-		var(--tabbar-h) + env(safe-area-inset-bottom) + var(--strip-clear) + var(--action-clear)
+		var(--tabbar-h) + env(safe-area-inset-bottom) + var(--strip-clear) + var(--action-clear) +
+			var(--player-clear)
 	);
 	--moment-bottom: calc(var(--above-bar) + var(--s-2));
 	/* Public pages (no sidebar, no bar): reading content keeps to --pub-max in the
@@ -577,7 +579,8 @@
 		--card-pad: 1.25rem;
 		--rail-top: var(--rail-h);
 		--moment-bottom: calc(
-			var(--frame) + var(--gutter) + var(--strip-clear) + var(--action-foot, 0px)
+			var(--frame) + var(--gutter) + var(--strip-clear) + var(--action-foot, 0px) +
+				var(--player-clear)
 		);
 	}
 }

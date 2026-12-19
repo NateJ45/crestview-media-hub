@@ -14,6 +14,7 @@ import { personKey } from '#lib/server/person-key.js';
 import { loadServicePage } from '#lib/server/service-page/index.js';
 import { filesActions } from '#lib/server/service-page/files-actions.js';
 import { leadActions } from '#lib/server/service-page/lead-actions.js';
+import { musicActions } from '#lib/server/service-page/music-actions.js';
 import { orderActions } from '#lib/server/service-page/order-actions.js';
 import { ownActions } from '#lib/server/service-page/own-actions.js';
 import { shootsActions } from '#lib/server/service-page/shoots-actions.js';
@@ -46,5 +47,6 @@ export const actions: Actions = {
 	...timesActions,
 	...filesActions,
 	...shootsActions,
-	...orderActions
+	...orderActions,
+	...musicActions
 };

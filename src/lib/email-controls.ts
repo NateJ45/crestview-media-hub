@@ -117,6 +117,15 @@ export const EMAIL_CONTROLS = {
 		// Off on a hub that has never seen it: MAIL_ORDER must be exactly "on" AND a leader must switch it on.
 		{ words: false, offUntilSet: true }
 	),
+	music: row(
+		'Music for a service',
+		'Team',
+		'Only when a worship leader presses Send the music on a service',
+		'MAIL_ORDER',
+		'music',
+		// The order's secret with a switch of its own, off until a leader turns it on.
+		{ words: false, offUntilSet: true }
+	),
 	academy: row('Learning', 'Team', 'When something is given or passed', 'MAIL_ACADEMY', 'academy'),
 	meeting: row('Meeting', 'Team', 'When a meeting is new or moves', 'MAIL_MEETINGS', 'meeting'),
 	welcome: row('Welcome', 'Team', 'Once, when someone joins', 'MAIL_WELCOME', 'welcome'),

@@ -1958,7 +1958,7 @@ plain row in the page (`"inline"`) or absent (`"hide"`, when the header already 
 
 **Clearance tokens.** `--tabbar-h` (the phone tab bar without the safe area: `HubNav` measures
 it; 0 from 1024px and where there is no bar), `--strip-clear` (a live strip), `--action-clear`
-(the docked bar) and their sum with the safe area, `--above-bar`. Anything fixed to the bottom
+(the docked bar), `--player-clear` (the playing bar) and their sum with the safe area, `--above-bar`. Anything fixed to the bottom
 (toasts, moments, a new overlay) sits at `calc(var(--above-bar) + var(--s-2))`, never a
 hand-written `56px`.
 
@@ -2620,6 +2620,13 @@ When the coming day's order has not come in or needs a look (`#lib/worship-watch
 - A `worship-order` item in the bell and For you: a heads-up, the `pp` hue and the book icon from `KIND_META`, never pushed.
 - At the top of `/admin/worship`: a quiet list (`admin/OrderWatch`: a card with an accent left edge, book icon, the title in ink and one sentence after it). A file the warning is about gets "Looks right" in its More menu, and its Details then say "Looked at by <name>".
 - "Not yet" is not a fault: no red, no alert icon, no exclamation. The words say what is so and what to do ("Add the file here if you have it").
+
+## Music list and player (2026-12-19)
+
+- **A row** (`music/MusicList`): the kind's icon, the label as the link ("Recording, Alto, key of D"), one quiet line (type and size, or a link's site), and a menu with Open, Print and Download. A leader's menu adds Change and Take off, with Undo. A recording plays in its row, a picture opens under it, a PDF or link opens a new tab. A song with files says "3 files" in the order.
+- **Controls** (`MusicControls`): one solid play button, then the words "Back 10s" and the speed (Normal, 75%, 50%), then the time line, a real slider. All at control height, reachable by keyboard.
+- **The playing bar** (`MusicBar`): the same controls docked above the tab bar, only while something plays and its own row is out of sight, so there is never a second set. It writes its height to `--player-clear`. It closes on leaving the signed-in pages.
+- **Send the music** is `secondary` beside the order's solid Send. While sending is off a plain line under the buttons says so, and the sheet opens without a Send button.
 
 ## The order list (2026-12-18)
 

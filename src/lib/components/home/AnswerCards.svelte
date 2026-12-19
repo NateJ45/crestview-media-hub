@@ -15,6 +15,7 @@
 		acceptPlan,
 		cardDate,
 		declinePlan,
+		musicAt,
 		undoPost,
 		type AnswerCard,
 		type Post
@@ -24,9 +25,12 @@
 	let {
 		cards,
 		wide = false,
+		music = {},
 		oncant
 	}: {
 		cards: AnswerCard[];
+		/** How many charts, recordings and links are on a date this person sings or plays. */
+		music?: Record<string, number>;
 		/** Nothing sits beside the cards: from 1280px they run in two columns. */
 		wide?: boolean;
 		/** Open the leaders' "I can't make it" form for the AV or Creative row; `after` runs once it is sent. */
@@ -120,6 +124,15 @@
 						{cardDate(c.date)}<span class="visually-hidden"> ({longDate(c.date)})</span>
 					</h3>
 					{#if c.when}<p class="when">{c.when}</p>{/if}
+					{#if music[c.date]}
+						<a class="music" href={musicAt(c.date)}>
+							Music, {music[c.date] === 1 ? '1 file' : `${music[c.date]} files`}<span
+								class="visually-hidden"
+							>
+								for {longDate(c.date)}
+							</span>
+						</a>
+					{/if}
 					<ul class="items">
 						{#each c.items as it (it.key)}
 							<li class="item">
@@ -182,6 +195,13 @@
 		margin: 0;
 		font-size: var(--t-sm);
 		color: var(--ink2);
+	}
+	.music {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		font-size: var(--t-sm);
+		color: var(--acc);
 	}
 	.items {
 		list-style: none;

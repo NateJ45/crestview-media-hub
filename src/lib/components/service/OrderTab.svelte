@@ -9,6 +9,8 @@
 	import { invalidateAll } from '$app/navigation';
 	import { Button, EmptyState, Menu, StatusChip } from '#lib/components/ui/index.js';
 	import EditThis from '#lib/components/content/EditThis.svelte';
+	import MusicSection from '#lib/components/music/MusicSection.svelte';
+	import SendMusic from '#lib/components/music/SendMusic.svelte';
 	import PlannerDocs from '#lib/components/team/PlannerDocs.svelte';
 	import OrderEditor from './order/OrderEditor.svelte';
 	import OrderHistory from './order/OrderHistory.svelte';
@@ -18,6 +20,7 @@
 	import { postOrder } from './order/order-post.js';
 	import { servicePanel, type PanelContent } from './service-panel.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import { countMusic, noMusic } from '#lib/music.js';
 	import { can } from '#lib/capabilities.js';
 	import { editLinkFor } from '#lib/content-registry.js';
 	import { rise } from '#lib/motion.js';
@@ -67,6 +70,15 @@
 
 	const lines = $derived(linesOf(view.order, view.startAt));
 	const total = $derived(orderTotal(view.order, view.startAt));
+	const music = $derived(part.music[view.key] ?? noMusic());
+	/** The items on screen: a leader's working copy while it is being changed, else what is shown. */
+	const musicItems = $derived(
+		editing && service?.order
+			? service.order.items.filter((i) => !i.archived).map((i) => ({ id: i.id, title: i.title }))
+			: view.from === 'hub'
+				? lines.map((l) => ({ id: l.id, title: l.title }))
+				: []
+	);
 	const setlists = $derived(
 		part.setlists.filter((l) => (l.service ? l.service === view.service : l.label === view.title))
 	);
@@ -256,7 +268,19 @@
 			jobs={view.order?.jobs ?? []}
 			mine={view.mine}
 			{song}
+			music={view.from === 'hub' ? (music.items[open.id] ?? []) : []}
 			onstep={(by) => (openId = lines[openAt + by]?.id ?? openId)}
+		/>
+	{/if}
+{/snippet}
+{#snippet sendMusic()}
+	{#if service && (service.order?.items.some((i) => i.kind === 'song' && !i.archived) || countMusic(music))}
+		<SendMusic
+			{service}
+			{date}
+			on={part.musicOn}
+			send={part.musicSends[view.key]}
+			flush={async () => (editor ? editor.flush() : true)}
 		/>
 	{/if}
 {/snippet}
@@ -345,6 +369,8 @@
 				data={part.editor}
 				{date}
 				late={late?.ids}
+				music={music.items}
+				{sendMusic}
 				onread={() => (mode = 'read')}
 			/>
 		{/key}
@@ -379,6 +405,7 @@
 						label="Order of service, {viewWords(view)}"
 						mine={view.mine}
 						late={late?.ids}
+						music={view.from === 'hub' ? music.items : {}}
 						{openId}
 						onopen={openItem}
 					/>
@@ -392,6 +419,16 @@
 			</div>
 		{/key}
 	{/if}
+
+	<MusicSection
+		{music}
+		items={musicItems}
+		service={view}
+		words={viewWords(view)}
+		{date}
+		manage={!!part.editor}
+		{editing}
+	/>
 
 	{#if setlists.length}
 		<section class="songs" aria-labelledby="songs-h">

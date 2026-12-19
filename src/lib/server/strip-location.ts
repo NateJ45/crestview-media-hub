@@ -12,6 +12,9 @@
 //     movie are turned into `free` boxes of the same size and zeroed, so no offset moves. Any
 //     track that is not picture or sound (GPS telemetry from action cameras and drones) is
 //     freed the same way and its samples in mdat are zeroed in place.
+//   - Recordings: an M4A is an MP4, and its whole user data box goes too (a voice memo is named
+//     after the place it was made). MP3 and AAC lose their ID3 and APE tags, WAV keeps only its
+//     format and sound. Done in place: a recording is large and a Worker has little memory.
 //
 // Every format the library accepts is handled, so nothing is refused for location.
 
@@ -324,13 +327,19 @@ function freeBoxes(
 	from: number,
 	to: number,
 	top: boolean,
-	mdats: [number, number][]
+	mdats: [number, number][],
+	udta = false
 ): boolean {
 	let changed = false;
 	for (const x of mp4Boxes(b, from, to)) {
 		const { at, type, head, size } = x;
 		const xmp = type === 'uuid' && size >= 24 && hex(b.subarray(at + 8, at + 24)) === XMP_UUID;
-		if ((!top && MP4_FREE.has(type)) || (top && type === 'meta') || xmp) {
+		if (
+			(!top && MP4_FREE.has(type)) ||
+			(top && type === 'meta') ||
+			xmp ||
+			(udta && type === 'udta')
+		) {
 			freeBox(b, x);
 			changed = true;
 		} else if (type === 'trak' && !MP4_KEEP_TRACKS.has(trackHandler(b, x) ?? '')) {
@@ -338,20 +347,101 @@ function freeBoxes(
 			freeBox(b, x);
 			changed = true;
 		} else if (MP4_INTO.has(type)) {
-			changed = freeBoxes(b, at + head, at + size, false, mdats) || changed;
+			changed = freeBoxes(b, at + head, at + size, false, mdats, udta) || changed;
 		}
 	}
 	return changed;
 }
 
+/** Where the sound and picture data sits. */
+function mdatsOf(b: Uint8Array): [number, number][] {
+	const out: [number, number][] = [];
+	for (const x of mp4Boxes(b, 0, b.length))
+		if (x.type === 'mdat') out.push([x.at + x.head, x.at + x.size]);
+	return out;
+}
+
+/** The kinds of track inside an MP4 or M4A ('soun', 'vide'...). */
+export function mp4Tracks(b: Uint8Array): string[] {
+	const out: string[] = [];
+	for (const x of mp4Boxes(b, 0, b.length))
+		if (x.type === 'moov')
+			for (const t of mp4Boxes(b, x.at + x.head, x.at + x.size))
+				if (t.type === 'trak') out.push(trackHandler(b, t) ?? '');
+	return out;
+}
+
 export function stripMp4(b: Uint8Array): Stripped {
 	const copy = b.slice();
-	const mdats: [number, number][] = [];
-	for (const x of mp4Boxes(copy, 0, copy.length))
-		if (x.type === 'mdat') mdats.push([x.at + x.head, x.at + x.size]);
+	const mdats = mdatsOf(copy);
 	return freeBoxes(copy, 0, copy.length, true, mdats)
 		? { bytes: copy, changed: true }
 		: { bytes: b, changed: false };
+}
+
+// ---------- recordings (changed in place) ----------
+
+export function stripM4a(b: Uint8Array): Stripped {
+	return { bytes: b, changed: freeBoxes(b, 0, b.length, true, mdatsOf(b), true) };
+}
+
+/** The tags at both ends of an MP3 or AAC file: ID3v2 in front, ID3v1 and APE behind. */
+export function stripTags(b: Uint8Array): Stripped {
+	let from = 0;
+	let to = b.length;
+	while (from + 10 <= to && ascii(b, from, 3) === 'ID3') {
+		const size =
+			((b[from + 6] & 0x7f) << 21) |
+			((b[from + 7] & 0x7f) << 14) |
+			((b[from + 8] & 0x7f) << 7) |
+			(b[from + 9] & 0x7f);
+		from = Math.min(to, from + 10 + size + (b[from + 5] & 0x10 ? 10 : 0));
+	}
+	for (;;) {
+		if (to - from >= 128 && ascii(b, to - 128, 3) === 'TAG') {
+			to -= 128;
+			continue;
+		}
+		if (to - from >= 32 && ascii(b, to - 32, 8) === 'APETAGEX') {
+			const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+			const size = v.getUint32(to - 20, true) + (v.getUint32(to - 12, true) & 0x80000000 ? 32 : 0);
+			to = Math.max(from, to - Math.max(32, size));
+			continue;
+		}
+		break;
+	}
+	return { bytes: b.subarray(from, to), changed: from > 0 || to < b.length };
+}
+
+const WAV_KEEP = new Set(['fmt ', 'fact', 'data']);
+
+/** A WAV with only its format and its sound. A recorder that never wrote the length still reads. */
+export function stripWav(b: Uint8Array): Stripped {
+	if (b.length < 12 || ascii(b, 0, 4) !== 'RIFF' || ascii(b, 8, 4) !== 'WAVE')
+		return { bytes: b, changed: false };
+	const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+	let at = 12;
+	let out = 12;
+	let changed = false;
+	while (at + 8 <= b.length) {
+		const type = ascii(b, at, 4);
+		const said = v.getUint32(at + 4, true);
+		const open = type === 'data' && (said === 0 || said === 0xffffffff);
+		const size = open ? b.length - at - 8 : Math.min(said, b.length - at - 8);
+		const end = Math.min(b.length, at + 8 + size + (size & 1));
+		if (WAV_KEEP.has(type)) {
+			if (size !== said) {
+				v.setUint32(at + 4, size, true);
+				changed = true;
+			}
+			if (out !== at) b.copyWithin(out, at, end);
+			out += end - at;
+		} else changed = true;
+		at = end;
+	}
+	if (out < b.length) changed = true;
+	if (changed) v.setUint32(4, out - 8, true);
+	return { bytes: changed ? b.subarray(0, out) : b, changed };
 }
 
 // ---------- GIF ----------
@@ -458,6 +548,13 @@ export function stripLocation(mime: string, bytes: Uint8Array): Stripped {
 			return stripGif(bytes);
 		case 'video/mp4':
 			return stripMp4(bytes);
+		case 'audio/mp4':
+			return stripM4a(bytes);
+		case 'audio/mpeg':
+		case 'audio/aac':
+			return stripTags(bytes);
+		case 'audio/wav':
+			return stripWav(bytes);
 		default:
 			return { bytes, changed: false };
 	}

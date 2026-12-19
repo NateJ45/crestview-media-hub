@@ -77,6 +77,7 @@ describe('what may be pushed', () => {
 				'email-failed',
 				'fault',
 				'meeting',
+				'music-sent',
 				'news-push',
 				'order-change',
 				'shoot-reminder',

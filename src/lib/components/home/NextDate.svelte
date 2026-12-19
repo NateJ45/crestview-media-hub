@@ -5,10 +5,19 @@
 	// exists, never a new write). Only drawn for a date they said yes to. The one card that
 	// wears the branded band (DESIGN.md "The branded band").
 	import { BrandBand, Button } from '#lib/components/ui/index.js';
-	import { cardDate, dateHref, type ComingRow } from '#lib/home/my-home.js';
+	import { cardDate, dateHref, musicAt, type ComingRow } from '#lib/home/my-home.js';
 	import { dayDate } from '#lib/team.js';
 
-	let { row, oncant }: { row: ComingRow; oncant?: (cardId: string) => void } = $props();
+	let {
+		row,
+		music = 0,
+		oncant
+	}: {
+		row: ComingRow;
+		/** How many charts, recordings and links are on it, when they sing or play that day. */
+		music?: number;
+		oncant?: (cardId: string) => void;
+	} = $props();
 	const uid = $props.id();
 </script>
 
@@ -26,6 +35,11 @@
 		{/if}
 		<div class="btns">
 			<Button href={dateHref(row.date)}>Open this service</Button>
+			{#if music}
+				<Button variant="secondary" href={musicAt(row.date)}>
+					Music, {music === 1 ? '1 file' : `${music} files`}
+				</Button>
+			{/if}
 			{#if row.cardId && oncant}
 				<Button variant="quiet" onclick={() => oncant(row.cardId!)}>I can't make it</Button>
 			{/if}

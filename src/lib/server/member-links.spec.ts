@@ -69,6 +69,7 @@ const READERS: Record<SampleKind, Reader[]> = {
 	news: ROTA,
 	// No sign-in needed: its one button is the print page (/go/order), which opens for anyone with the link.
 	order: [WORSHIP_LEAD, AV],
+	music: [WORSHIP_LEAD],
 	academy: ROTA,
 	meeting: ROTA,
 	'fault-fixed': ROTA,
@@ -107,6 +108,8 @@ const PAGES: Record<string, { cap: Capability | null; or?: Capability; team?: 'c
 	// The service page of a date, and the redirect that finds today's date (one hop).
 	'/my/schedule/next': { cap: 'service.read' },
 	'/my/schedule/[date]': { cap: 'service.read' },
+	// Also opens for someone who sings or plays that day without it (mayOpenMusic).
+	'/music-file/[id]': { cap: 'music.read' },
 	'/my/swap': { cap: 'swaps.use' },
 	'/my/open-jobs': { cap: null },
 	'/my/story': { cap: null },
@@ -148,7 +151,8 @@ function routes(dir = 'src/routes', prefix = ''): RegExp[] {
 }
 // `/my/schedule/next` is a redirect (a +server.ts), not a page, and the one address an email may use
 // without a date.
-const ROUTES = [...routes(), /^\/my\/schedule\/next$/];
+// A file of the music is a +server.ts too, and opens itself (routes/music-file).
+const ROUTES = [...routes(), /^\/my\/schedule\/next$/, /^\/music-file\/[^/]+$/];
 
 /** The hub addresses an email's buttons and tiles go to (not pictures, not the one-tap links). */
 function links(kind: SampleKind): string[] {
@@ -169,7 +173,11 @@ describe('email links', () => {
 				`${kind}: ${path} is not a page`
 			).toBe(true);
 			const page =
-				PAGES[path.replace(/^\/my\/schedule\/\d{4}-\d{2}-\d{2}$/, '/my/schedule/[date]')];
+				PAGES[
+					path
+						.replace(/^\/my\/schedule\/\d{4}-\d{2}-\d{2}$/, '/my/schedule/[date]')
+						.replace(/^\/music-file\/[^/]+$/, '/music-file/[id]')
+				];
 			expect(page, `${kind}: ${path} is not in PAGES`).toBeDefined();
 			// An anchor is dropped by sign-in: only Settings, whose page is the point either way.
 			if (path !== '/my/settings') expect(url.hash, `${kind}: ${link}`).toBe('');

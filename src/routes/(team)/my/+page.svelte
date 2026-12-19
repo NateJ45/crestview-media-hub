@@ -107,19 +107,23 @@
 		<PageHeader title="{data.hello}, {data.name}" status={line || undefined} />
 	{/snippet}
 	{#snippet answers()}
-		<AnswerCards {cards} {oncant} wide={cards.length > 1 && !hasMid} />
+		<AnswerCards {cards} {oncant} music={data.music} wide={cards.length > 1 && !hasMid} />
 	{/snippet}
 	{#snippet more()}
 		<QuietCards cards={data.more} />
 	{/snippet}
 	{#snippet lead()}
-		{#if leadRow}<NextDate row={leadRow} oncant={oncantLead} />{/if}
+		{#if leadRow}<NextDate
+				row={leadRow}
+				music={data.music?.[leadRow.date]}
+				oncant={oncantLead}
+			/>{/if}
 		{#if data.needs}<HomeNeeds needs={data.needs} />{/if}
 	{/snippet}
 	{#snippet mid()}
 		{#if rest.length}
 			<div data-tour="home-coming">
-				<ComingUp rows={rest} awayHref={away} />
+				<ComingUp rows={rest} awayHref={away} music={data.music} />
 			</div>
 		{/if}
 		{#if data.openJobs.length}

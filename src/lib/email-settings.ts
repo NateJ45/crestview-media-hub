@@ -83,9 +83,9 @@ export const EMAIL_SETTINGS = {
 		fallback: 'instant'
 	},
 	order: {
-		label: 'Order of service',
-		hint: 'The order of worship when a worship leader sends it to the people on that service.',
-		stop: 'order of service emails',
+		label: 'Order of service and music',
+		hint: 'The order of worship, and the music for it, when a worship leader sends them to the people on that service.',
+		stop: 'order of service and music emails',
 		choices: ['instant', 'off'],
 		fallback: 'instant'
 	},

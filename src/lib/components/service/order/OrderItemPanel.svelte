@@ -4,6 +4,7 @@
 	// walk the order without closing; Move up and Move down are the buttons a drag would need. "At"
 	// ticks the services of the day it belongs to. A song is picked from the hub's song list and
 	// shows its key: the band's setlist key when the song is on it, else the key typed here.
+	import type { Snippet } from 'svelte';
 	import { Button, Field } from '#lib/components/ui/index.js';
 	import { KINDS, type ItemKind } from '#lib/content/order.js';
 	import { cleanSongKey, SERVICE_ORDER_LIMITS, type ServiceItem } from '#lib/service-order.js';
@@ -24,6 +25,7 @@
 		bandPlays,
 		addingToSetlist = false,
 		times = [],
+		music,
 		ontime,
 		onchange,
 		onstep,
@@ -47,6 +49,8 @@
 		addingToSetlist?: boolean;
 		/** The services of the day and whether the item is in each; empty when there is only one. */
 		times?: { key: string; words: string; on: boolean; disabled: boolean; why: string }[];
+		/** The song's charts, lyrics and recordings (MusicEdit). */
+		music?: Snippet;
 		ontime?: (key: string, on: boolean) => void;
 		onchange: (next: ServiceItem) => void;
 		onstep: (by: 1 | -1) => void;
@@ -195,6 +199,13 @@
 			{/if}
 		{/if}
 
+		{#if music}
+			<section class="music" aria-labelledby="{id}-music">
+				<h3 id="{id}-music">Music</h3>
+				{@render music()}
+			</section>
+		{/if}
+
 		{#if times.length > 1}
 			<fieldset class="times">
 				<legend>At</legend>
@@ -249,7 +260,7 @@
 
 		<fieldset class="notes">
 			<legend>Notes for each team</legend>
-			<p class="quiet">One line each. Never lyrics: the band's charts carry the words.</p>
+			<p class="quiet">One line each. Lyrics and charts go on the song as files, not here.</p>
 			<Field
 				label="AV Team"
 				id="{id}-n-av"
@@ -310,6 +321,16 @@
 		display: grid;
 		gap: var(--s-4);
 		min-width: 0;
+	}
+	.music {
+		display: grid;
+		gap: var(--s-2);
+		min-width: 0;
+	}
+	h3 {
+		margin: 0;
+		font-size: var(--t-sm);
+		font-weight: var(--w-bold);
 	}
 	.times {
 		margin: 0;

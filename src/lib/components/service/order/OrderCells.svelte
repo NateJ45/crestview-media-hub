@@ -14,6 +14,7 @@
 		line,
 		cols,
 		mine = [],
+		music = 0,
 		late = false
 	}: {
 		/** Absent: the column names. */
@@ -21,6 +22,8 @@
 		cols: OrderCols;
 		/** The reader's own jobs: their cue shows under the item. */
 		mine?: JobTone[];
+		/** Charts, lyrics and recordings on it that this person may open. */
+		music?: number;
 		/** Changed after the late hour (order-late.ts). */
 		late?: boolean;
 	} = $props();
@@ -39,6 +42,7 @@
 			</span>
 			<span class="name" class:empty={!line.title}>{line.title || 'Untitled item'}</span>
 			{#if line.key}<span class="key" title="Key">{line.key}</span>{/if}
+			{#if music}<span class="music">{music === 1 ? '1 file' : `${music} files`}</span>{/if}
 			{#if late}<span class="late">Changed late</span>{/if}
 			{#if line.detail}<span class="detail">{line.detail}</span>{/if}
 		</span>
@@ -149,6 +153,11 @@
 		box-shadow: var(--ring);
 		font-size: var(--t-sm);
 		font-weight: var(--w-bold);
+		white-space: nowrap;
+	}
+	.music {
+		color: var(--acc);
+		font-size: var(--t-sm);
 		white-space: nowrap;
 	}
 	.late {

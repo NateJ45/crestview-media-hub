@@ -116,6 +116,16 @@ const NEW_SINCE_FROZEN: Record<string, readonly string[]> = {
 		'creative:lead',
 		'creativeLead'
 	],
+	// The music on a service (2026-12-19): new, the worship team, the leaders and the pastors.
+	'music.read': [
+		'worship',
+		'worshipLead',
+		'worship:member',
+		'worship:lead',
+		'coordinator',
+		'admin',
+		'pastor'
+	],
 	'band.manage': ['worshipLead', 'worship:lead', 'admin'],
 	'band.people': ['worshipLead', 'worship:lead', 'admin'],
 	'band.enquiries': ['worshipLead', 'worship:lead', 'admin'],

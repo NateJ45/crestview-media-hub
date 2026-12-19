@@ -35,6 +35,7 @@ import { newcomerFor } from '#lib/server/newcomer.js';
 import { myUpcomingEvents } from '#lib/server/events.js';
 import { personKey } from '#lib/server/person-key.js';
 import { homeBandSeats, type BandSeat } from '#lib/server/home-band.js';
+import { homeMusic } from '#lib/server/home-music.js';
 import { isOnChoir, myChoirAnswers } from '#lib/server/choir.js';
 import { myAway } from '#lib/server/away-dates.js';
 import { myAwayItems } from '#lib/server/availability.js';
@@ -110,7 +111,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		from,
 		teamDates,
 		more,
-		needs
+		needs,
+		music
 	] = await Promise.all([
 		rotaP,
 		bandP,
@@ -134,7 +136,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		teamP,
 		moreP,
 		// A leader's "Needs you" (rail.ts): its rows stream, so this only asks which teams they lead.
-		homeNeeds(locals, env.DB, { key, roles: locals.roles }, today)
+		homeNeeds(locals, env.DB, { key, roles: locals.roles }, today),
+		homeMusic(env.DB, key, today).catch((): Record<string, number> => ({}))
 	]);
 	const withFirst = withFirstSunday(sundays, newcomer.plan, today);
 	const setup = meta?.setup ?? null;
@@ -171,6 +174,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		// The quiet cards under the dates (learning, news, this week, links): `src/lib/home/home-cards.ts`.
 		more,
 		needs,
+		// How many charts and recordings are on each date they sing or play.
+		music,
 		// One quiet row while "Get set up" is open; unread team news is a card now.
 		fresh: showFirstRun(firstRun, !!calendar)
 			? {

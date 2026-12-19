@@ -8,6 +8,7 @@
 import { getHubSettings } from '#lib/server/hub-settings.js';
 import { bandOn } from '#lib/server/band-rota.js';
 import { bandSetlistFor } from '#lib/server/band-this-sunday.js';
+import { homeMusic } from '#lib/server/home-music.js';
 import { homeBandSeats } from '#lib/server/home-band.js';
 import { getMeta, todayIso } from '#lib/server/db.js';
 import { env } from 'cloudflare:workers';
@@ -72,28 +73,42 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			? (await worshipSignups(env.DB)).map((r) => ({ id: r.id, jobs: r.jobs }))
 			: []
 	);
-	const [from, sunday, choir, band, needs, signups, meta, worship, news, courses, mine, playlists] =
-		await Promise.all([
-			fromP,
-			sundayP,
-			choirP,
-			bandP,
-			needsP,
-			signupsP,
-			getMeta(env.DB),
-			// The documents are Sunday's even while a special service (a concert) comes first.
-			Promise.all([sundayP, orderDay(env.DB, today)]).then(([s, day]) =>
-				s.date ? worshipWeek(env.DB, day === today ? s.date : day) : null
-			),
-			readerFor(env.DB, locals.rota, locals.roles, today).then((reader) =>
-				newsFor(env.DB, reader, me, today)
-			),
-			liveCourses(env.DB),
-			// The person's own places on events (a band member off the rota is guest:<id>).
-			myUpcomingEvents(env.DB, me, today).catch(() => []),
-			// The week's Spotify playlist (empty while the band rota is off).
-			sundayP.then((s) => bandSetlistFor(env.DB, s.date).catch(() => []))
-		]);
+	const [
+		from,
+		sunday,
+		choir,
+		band,
+		needs,
+		signups,
+		meta,
+		worship,
+		news,
+		courses,
+		mine,
+		playlists,
+		music
+	] = await Promise.all([
+		fromP,
+		sundayP,
+		choirP,
+		bandP,
+		needsP,
+		signupsP,
+		getMeta(env.DB),
+		// The documents are Sunday's even while a special service (a concert) comes first.
+		Promise.all([sundayP, orderDay(env.DB, today)]).then(([s, day]) =>
+			s.date ? worshipWeek(env.DB, day === today ? s.date : day) : null
+		),
+		readerFor(env.DB, locals.rota, locals.roles, today).then((reader) =>
+			newsFor(env.DB, reader, me, today)
+		),
+		liveCourses(env.DB),
+		// The person's own places on events (a band member off the rota is guest:<id>).
+		myUpcomingEvents(env.DB, me, today).catch(() => []),
+		// The week's Spotify playlist (empty while the band rota is off).
+		sundayP.then((s) => bandSetlistFor(env.DB, s.date).catch(() => [])),
+		homeMusic(env.DB, me, today).catch((): Record<string, number> => ({}))
+	]);
 	const setup = meta?.setup ?? null;
 	const course = courses.find((c) => courseTeam(c.slug, c.meta.job, c.meta.team) === 'worship');
 	const firstNews = news.find((n) => n.audience === 'worship' && n.unread);
@@ -122,6 +137,8 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 			time: serviceTime(setup, b.name as Parameters<typeof serviceTime>[1], b.date, false)
 		})),
 		choir,
+		// How many charts and recordings are on each date they sing or play.
+		music,
 		events: mine.map(({ event, roles }) => ({
 			id: event.id,
 			title: event.title,
