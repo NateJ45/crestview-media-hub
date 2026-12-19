@@ -198,7 +198,10 @@ export interface DirectoryJob {
 
 /** One person as the team directory shows them. Only what they share is ever in here. */
 export interface DirectoryPerson {
-	/** Rota name: the key, and the name on the schedule. */
+	/** Names one row of the list, never twice: the rota name, or for someone off the Roster their
+	 * shown name, numbered when another row already has it. */
+	key: string;
+	/** Rota name, the name on the schedule. */
 	rota: string;
 	/** What to call them: their display name, else the rota name, with the Roster surname. */
 	name: string;

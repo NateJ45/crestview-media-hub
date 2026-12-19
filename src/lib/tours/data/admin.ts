@@ -310,7 +310,7 @@ export const adminTours: Tour[] = [
 			at(
 				null,
 				'What they see',
-				'The dots at the end of a row show the sidebar and phone bar that person gets. It only shows.'
+				'The dots at the end of a row show the pages that person gets. It only shows.'
 			),
 			at(
 				null,
@@ -622,7 +622,7 @@ export const adminTours: Tour[] = [
 			at('page-actions', 'Write news', 'A short update beats a long email chain.'),
 			at('data-table', 'What is out', 'Open one to change or archive it.', 'top'),
 			at(null, 'Who it is for', 'Pick the audience. Others never see it.'),
-			at(null, 'Where it shows', 'On Home and in "For you".'),
+			at(null, 'Where it shows', 'On My Schedule and in "For you".'),
 			at(null, 'Nothing is emailed', 'Publishing sends no email or push.')
 		]
 	),

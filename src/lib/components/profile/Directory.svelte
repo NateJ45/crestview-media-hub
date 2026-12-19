@@ -11,7 +11,6 @@
 	import { faceFor } from '#lib/components/ui/face-for.js';
 	import { contextMenu, copyText, linkMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import JobChips from './JobChips.svelte';
-	import ServicesTabs from '#lib/components/schedule/ServicesTabs.svelte';
 	import ProfilePanel from './ProfilePanel.svelte';
 	import StaffList from './StaffList.svelte';
 	import { filterStaff, type StaffMember } from '#lib/church-staff.js';
@@ -94,7 +93,7 @@
 	const staffShown = $derived(filter === 'all' ? filterStaff(data.staff ?? [], query) : []);
 
 	const who = $derived(faceKey(page.url.searchParams.get('who') ?? ''));
-	const selected = $derived(data.people.find((p) => faceKey(p.rota) === who) ?? null);
+	const selected = $derived(data.people.find((p) => faceKey(p.key) === who) ?? null);
 	// Kept while the panel slides away.
 	let last = $state<DirectoryPerson | null>(null);
 	$effect(() => {
@@ -110,7 +109,7 @@
 	const teamWords = (p: DirectoryPerson) => p.teams.map((t) => TEAM_LABELS[t]).join(', ');
 	const firstName = (p: DirectoryPerson) => p.name.split(' ')[0];
 
-	const hrefFor = (p: DirectoryPerson) => `/my/team/people?who=${encodeURIComponent(p.rota)}`;
+	const hrefFor = (p: DirectoryPerson) => `/my/team/people?who=${encodeURIComponent(p.key)}`;
 	// SvelteKit 3: `reset: false` replaces noScroll and keepFocus. Opening adds a history
 	// entry so the browser's Back button closes the profile; closing replaces it, so
 	// Back never reopens it.
@@ -125,7 +124,7 @@
 	function openPerson(e: MouseEvent, p: DirectoryPerson) {
 		if (e.metaKey || e.ctrlKey || e.shiftKey) return;
 		e.preventDefault();
-		void goto(withWho(p.rota), stay);
+		void goto(withWho(p.key), stay);
 	}
 	function setOpen(open: boolean) {
 		if (!open && who) void goto(withWho(null), { ...stay, replaceState: true });
@@ -147,7 +146,8 @@
 			[
 				p.you && { label: 'Edit my profile', icon: 'edit' as const, href: '/my/details#profile' },
 				data.peopleLink &&
-					!p.you && {
+					!p.you &&
+					!p.offRoster && {
 						label: 'Open in People',
 						icon: 'user' as const,
 						href: `/admin/people/${encodeURIComponent(p.rota)}`
@@ -161,9 +161,7 @@
 		title="People"
 		lede={hasContact ? 'Contact details show only where someone chose to share them.' : undefined}
 		status="{data.people.length} {data.people.length === 1 ? 'person' : 'people'}"
-	>
-		{#snippet tabs()}<ServicesTabs current="/my/team/people" />{/snippet}
-	</PageHeader>
+	></PageHeader>
 
 	{#if data.mineEmpty}
 		<div class="prompt" data-tour="my-profile-prompt" transition:rise>
@@ -216,19 +214,20 @@
 				<span class="h-contact">Contact</span>
 			</div>
 			<ul class="people" aria-label="Team members" data-tour="person-card">
-				{#each shown as p (p.rota)}
+				{#each shown as p (p.key)}
 					<li
 						class="row"
-						class:current={selected?.rota === p.rota}
+						class:current={selected?.key === p.key}
 						use:contextMenu={{ items: () => personMenu(p), links: hrefFor(p) }}
 					>
-						<Avatar name={p.name} face={faceFor(p.rota)} size={40} />
+						<!-- Off the Roster there is no picture: a shared name must not borrow someone else's. -->
+						<Avatar name={p.name} face={p.offRoster ? null : faceFor(p.rota)} size={40} />
 						<span class="names">
 							<span class="name">
 								<a
 									class="nm tap-hit"
 									href={hrefFor(p)}
-									aria-current={selected?.rota === p.rota ? 'true' : undefined}
+									aria-current={selected?.key === p.key ? 'true' : undefined}
 									onclick={(e) => openPerson(e, p)}
 								>
 									{p.name}

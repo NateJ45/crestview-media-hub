@@ -200,7 +200,7 @@ export function framesFor(
 		if (canTeam) {
 			views.push({
 				id: 'team',
-				title: 'Home',
+				title: 'The hub',
 				sections,
 				bar: items(f.bar, true),
 				more: items(f.more),

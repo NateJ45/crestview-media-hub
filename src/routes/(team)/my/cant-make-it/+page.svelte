@@ -22,7 +22,7 @@
 	<div class="head-col by-form-aside" style:--head-m="40rem">
 		<PageHeader
 			title={data.card && canSwap ? `Can't make ${dayDate(data.card.date)}?` : "Can't make it?"}
-			back={{ href: '/my', label: 'Home' }}
+			back={{ href: '/my', label: 'My Schedule' }}
 		/>
 	</div>
 	<div class="split-wrap">
@@ -42,7 +42,7 @@
 								? "You're not on a job that day any more, so there is nothing to tell the leaders."
 								: 'You have no job coming up, or that Sunday has already happened.'}
 							{#snippet action()}
-								<Button variant="secondary" href="/my">Back to Home</Button>
+								<Button variant="secondary" href="/my">Back to My Schedule</Button>
 							{/snippet}
 						</EmptyState>
 					{/if}

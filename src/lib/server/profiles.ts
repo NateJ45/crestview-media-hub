@@ -552,6 +552,7 @@ export async function loadDirectory(
 			const minor = minors.get(faceKey(p.rota));
 			const locked = contactLocked(minor && { sharing: minor.sharing.value });
 			return {
+				key: p.rota,
 				rota: p.rota,
 				// Everyone alike: a name that differed for under-18s would tell who they are.
 				name: withSurname(words.displayName || p.rota, p.full),
@@ -600,6 +601,7 @@ function offRosterTeam(
 	grants: readonly { kind: string; subject: string; role: string; name: string | null }[]
 ): DirectoryPerson[] {
 	const rostered = new Set(people.map((p) => p.email.trim().toLowerCase()).filter(Boolean));
+	const taken = new Set(people.map((p) => faceKey(p.rota)));
 	const byEmail = new Map<string, { name: string; teams: Set<TeamId>; leads: Set<TeamId> }>();
 	// A team grant off the Roster counts like a stored team row. Youth is never listed here: a young
 	// person off the Roster has no under-18 record to check, so they stay out of the directory.
@@ -624,7 +626,13 @@ function offRosterTeam(
 		.filter((e) => e.name.trim())
 		.map((e): DirectoryPerson => {
 			const shown = e.name.trim().replace(/\s+/g, ' ');
+			// Two people may share a name (one on the Roster, one off it): each row keeps a key of its
+			// own, so the list draws both and each opens their own panel.
+			let key = shown;
+			for (let n = 2; taken.has(faceKey(key)); n++) key = `${shown} (${n})`;
+			taken.add(faceKey(key));
 			return {
+				key,
 				rota: shown,
 				name: shown,
 				you: false,

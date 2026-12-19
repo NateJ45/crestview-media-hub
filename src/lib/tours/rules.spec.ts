@@ -71,11 +71,11 @@ describe('nothing unasked', () => {
 	it('uses the narrow words below 1024px', () => {
 		const t = tourById('welcome-team')!;
 		expect(stepsFor(t, false).at(-1)?.target).toBe('profile-menu');
-		// The phone bar holds the same four places as the sidebar, so a step keeps its target and
-		// only moves its popover to the top.
+		// The phone bar holds the same places as the top bar, so a step keeps its target and only
+		// moves its popover to the other side.
 		expect(stepsFor(t, true)[0]?.target).toBe('nav-my');
 		expect(stepsFor(t, true)[0]?.place).toBe('top');
-		expect(stepsFor(t, false)[0]?.place).toBe('right');
+		expect(stepsFor(t, false)[0]?.place).toBe('bottom');
 	});
 });
 

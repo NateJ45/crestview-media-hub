@@ -69,9 +69,10 @@ describe('launch screen', () => {
 		expect(html).toContain('<p class="ln-day"></p>');
 	});
 
-	it('has a hand-off target in both frames', () => {
-		for (const f of ['src/lib/components/TopRail.svelte', 'src/lib/components/Sidebar.svelte'])
-			expect(readFileSync(f, 'utf8')).toContain('data-launch-target');
+	it('has a hand-off target in the frame: the logo in the top bar', () => {
+		expect(readFileSync('src/lib/components/TopRail.svelte', 'utf8')).toContain(
+			'data-launch-target'
+		);
 	});
 
 	it('every iPhone startup picture exists and stays small', () => {

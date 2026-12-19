@@ -123,9 +123,8 @@ export interface NavItem {
 	/** Exists only while the hub setting teamFocus is on (guest items step 5 made reachable). */
 	focusOnly?: boolean;
 	/**
-	 * Pinned to the foot of the wide sidebar (Sidebar.svelte), apart from the three areas: the
-	 * person's own utilities (help, details, settings), never a destination of an area. The phone
-	 * More sheet lists them like any other item. DESIGN.md "Sidebar foot".
+	 * The person's own utilities (help, details, settings), apart from the three areas and never a
+	 * destination of one: they are in the person menu and on Tools and settings.
 	 */
 	foot?: boolean;
 	/** Shown only while the youth account switch is on (layout data `youthOn`). */
@@ -161,18 +160,17 @@ export const notShelved = (i: { href: string }) => !SHELVED_NAV.includes(i.href)
 export const notShelvedGuest = (i: { href: string }) => i.href === '/my/for-you' || notShelved(i);
 
 /**
- * The team workspace in the sidebar and the phone bar, in three areas: Schedule, Academy,
+ * The team workspace, in three areas: Schedule, Academy,
  * Team. The checklist has no item: it is reached from This Sunday and from the Academy, and
  * `also` keeps This Sunday lit on it. The Academy's views (courses, job paths, guides,
- * Churchfront) are `academyTabs`: tabs inside its pages on phones, sub-rows under this one item in the
- * wide sidebar (Sidebar.svelte expands it), never more items here. The phone bar is
+ * Churchfront) are `academyTabs`: tabs inside its pages, never more items here. The phone bar is
  * My Sundays, This Sunday and Academy: This Sunday is the page used in the booth on the
  * morning itself (team, order of service, checklist).
  */
 export const teamWorkspace: readonly NavItem[] = [
 	{
 		href: '/my',
-		label: 'Home',
+		label: 'My Schedule',
 		icon: 'calendar',
 		section: 'schedule',
 		bar: true,
@@ -847,7 +845,7 @@ export const NAV_BLURBS: Readonly<Record<string, string>> = {
 	'/my/details': 'Your name, picture and contact choices',
 	'/my/settings': 'Text size, alerts and this phone',
 	'/wiki': 'How to do each job, step by step',
-	'/worship-team': 'Home for the band',
+	'/worship-team': 'Your dates with the band',
 	'/worship-team/news': 'What the band needs to know',
 	'/worship-team/help': 'Something wrong? Start here',
 	'/admin': 'What needs you as a leader today'

@@ -1,11 +1,13 @@
 <script lang="ts">
 	// "Tours and help": the tours of this page and the welcome tour, each replayable any time,
-	// "Something's wrong", Feedback and the off switch. Opened from the name menu and More.
+	// Feedback, the off switch and the way to the help pages. A side panel from 1024px (the right
+	// rail's Help), the whole screen on a phone (the person menu's "Tours and help").
 	import { tick } from 'svelte';
 	import { page } from '$app/state';
 	import { preferFor } from '#lib/frame-space.svelte.js';
 	import Sheet from '../ui/Sheet.svelte';
 	import Icon from '../Icon.svelte';
+	import Button from '../ui/Button.svelte';
 	import TourSwitch from './TourSwitch.svelte';
 	import SuggestFix from '../feedback/SuggestFix.svelte';
 	import { openFeedback } from '../feedback/feedback-state.svelte.js';
@@ -29,6 +31,10 @@
 	});
 	const welcome = $derived(welcomeFor(railWorkspace(roles, path, preferFor(page.data)), roles));
 
+	const shut = () => {
+		tourStore.helpOpen = false;
+	};
+
 	async function replay(id: string) {
 		tourStore.helpOpen = false;
 		await tick();
@@ -37,7 +43,26 @@
 	}
 </script>
 
-<Sheet bind:open={tourStore.helpOpen} title="Tours and help">
+{#snippet full()}
+	{#if can(roles, 'gear.read')}
+		<Button variant="secondary" href="/my/help" iconEnd="chevron" onclick={shut}>
+			Open quick help
+		</Button>
+	{:else if can(roles, 'guides.read')}
+		<Button variant="secondary" href="/wiki" iconEnd="chevron" onclick={shut}>
+			Open the guides
+		</Button>
+	{/if}
+{/snippet}
+
+<Sheet
+	bind:open={tourStore.helpOpen}
+	title="Tours and help"
+	side="right"
+	size="full"
+	veil="light"
+	footer={full}
+>
 	<ul class="list">
 		{#each here as t (t.id)}
 			<li>
@@ -55,14 +80,6 @@
 					<Icon name="home" size={20} />
 					<span>{welcome.name}<small>A quick walk round the hub</small></span>
 				</button>
-			</li>
-		{/if}
-		{#if can(roles, 'gear.read')}
-			<li>
-				<a class="row" href="/my/help" onclick={() => (tourStore.helpOpen = false)}>
-					<Icon name="alert" size={20} />
-					<span>Something's wrong?<small>Quick help cards for gear</small></span>
-				</a>
 			</li>
 		{/if}
 		{#if can(roles, 'feedback.send')}

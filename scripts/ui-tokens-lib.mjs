@@ -38,6 +38,7 @@ const AREA_RULES = [
 		/^src\/app\.css$/,
 		/^src\/lib\/components\/ui\//,
 		/^src\/lib\/components\/[^/]+$/,
+		/^src\/lib\/components\/frame\//,
 		/^src\/lib\/editor\//,
 		/^src\/routes\/[^/]+$/,
 		/^src\/routes\/dev\//

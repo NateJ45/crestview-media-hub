@@ -259,6 +259,21 @@ choices below; the rest stand.
 - **One branded surface**: a navy band with the logo's cross mark on Home's next date and at the
   top of the service page, and nowhere else (DESIGN.md "The branded band").
 
+**Changed again the same day (Nathan).** People should know their way round at once if they have used
+other church planning software, so the frame follows that layout while the logo, colours, type, icons
+and words stay the hub's own. This replaces parts of the four bullets above.
+
+- **The sidebar is gone.** From 1024px one navy frame holds a top bar (the logo, My Schedule, Services,
+  Academy and People as words, search, the person) and a slim right rail (help, alerts, to-dos, chat),
+  with the page as a panel inside it. Each rail icon opens a side panel over the page.
+- **Home is called My Schedule**, with the same content for now.
+- **People is a place of its own**, no longer a tab of Services.
+- **"Tools and settings" is in the person menu.**
+- **On a phone** the bar is Schedule, Services, Academy, People and Chat, with search, alerts and the
+  person at the top. Help and to-dos are in the person menu. Tablets get the same.
+- **The navy band** is on the next-date card only; the frame carries the brand on the service page.
+  Its cross is always whole, never cropped.
+
 1. (Reversed 2026-12-18, above.) **Team is the fourth menu place, not Browse.** The menu is Home, Schedule, Team and Learn.
    Team is a page of plain rows that each show their state, and search holds the full list of
    pages.

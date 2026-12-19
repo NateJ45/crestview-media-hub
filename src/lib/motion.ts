@@ -181,7 +181,7 @@ export function sameBox(a: Box, b: Box): boolean {
 }
 
 /**
- * `use:slideMark={{ key, mark, glide }}` on a navigation (sidebar, phone bar, tab strip) whose
+ * `use:slideMark={{ key, mark, glide }}` on a navigation (top bar, phone bar, tab strip) whose
  * current item holds one marker element (`mark`, a selector). A page change moves the marker
  * inside the View Transition (it is a named element). But the frame marks the pressed item at
  * once, before the page's data is in (nav-pending.ts), and that happens outside any transition:

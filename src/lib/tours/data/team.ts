@@ -9,7 +9,7 @@ export const teamTours: Tour[] = [
 		// 5: the calm home (calmer hub step 2): answers by date, coming up, open places, the month.
 		version: 5,
 		kind: 'page',
-		name: 'Home',
+		name: 'My Schedule',
 		cap: 'team.enter',
 		routes: ['/my'],
 		steps: [

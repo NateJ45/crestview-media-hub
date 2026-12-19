@@ -2,7 +2,7 @@
 // server in fixture mode, signed in as the seeded volunteer:
 //
 //   node scripts/context-menu-check.mjs --url http://127.0.0.1:4391 --volunteer <cookie>
-// With `--coord <cookie>` (the seeded leader) it also checks a Roster row and a sidebar item.
+// With `--coord <cookie>` (the seeded leader) it also checks a Roster row and a place in the menu.
 //
 // (the cookie is what `npm run dev:session` prints; run `npm run dev:seed` first so chat has a
 // room and messages). It proves, in Chromium:
@@ -373,7 +373,7 @@ try {
 			.locator(MENU)
 			.waitFor({ timeout: 3000 })
 			.catch(() => {});
-		ok((await labels()).includes('Open in new tab'), 'a sidebar item opens the menu');
+		ok((await labels()).includes('Open in new tab'), 'a place in the menu opens the menu');
 		await page.keyboard.press('Escape');
 
 		// The hub-wide link rule: a tab is ours, the checklist keeps the browser's.

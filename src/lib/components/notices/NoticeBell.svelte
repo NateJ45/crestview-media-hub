@@ -1,6 +1,13 @@
+<script lang="ts" module>
+	// When the list was last re-read. Shared: the frame holds two bells (the rail's and the phone
+	// header's, one of them not drawn), and they must not both ask.
+	let last = 0;
+</script>
+
 <script lang="ts">
-	// The rail's bell. From 1024px a popover under the bell, below it the shared bottom Sheet.
-	// Both are modal dialogs, so focus stays inside and Escape closes; arrow keys, Home and End
+	// The bell: on the right rail from 1024px (`numbered`: its count shows) and in the phone's
+	// header (a dot). It opens the shared Sheet: a side panel from 1024px, the whole screen below
+	// it. A modal dialog, so focus stays inside and Escape closes; arrow keys, Home and End
 	// move between rows. What needs an answer comes first. The link underneath is the full
 	// inbox, and without scripts the bell is simply that link. docs/DESIGN.md "Notifications".
 	import { onMount, tick } from 'svelte';
@@ -16,26 +23,25 @@
 	import { whenQuiet } from '#lib/quiet.js';
 	import { byPriority, noticeLink, sortForBell, type NoticeItem } from '#lib/notices.js';
 	import { viewTeam } from '#lib/team-focus.js';
-	import { bellLabel } from '#lib/top-rail.js';
+	import { badgeCount, bellLabel } from '#lib/top-rail.js';
 
 	let {
 		count: stored,
 		items: given,
 		current = false,
-		pending = false
+		pending = false,
+		numbered = false
 	}: {
 		count: number;
 		items: NoticeItem[];
 		current?: boolean;
 		/** The list is still on its way (the frame streams it): no number, "Checking" inside. */
 		pending?: boolean;
+		/** The count as a number, not a dot (the right rail). */
+		numbered?: boolean;
 	} = $props();
 
 	let open = $state(false);
-	let wide = $state(false);
-	let dialog = $state<HTMLDialogElement>();
-	let anchor = $state<HTMLElement>();
-	let pos = $state({ top: 56, right: 12 });
 	let marking = $state(false);
 	// "Mark all read" shows at once (DESIGN.md "Saves that show at once"): the rows lose their
 	// New and the badge drops the unread heads-ups before the hub answers; a refusal puts them back.
@@ -59,7 +65,6 @@
 	// that lands while the frame is re-reading loads the frame and the page in one slow request.
 	// So coming back to the window, the commonest moment to tap something, waits for two still
 	// seconds first, and a press or a page on its way puts it off.
-	let last = 0;
 	let waiting: (() => void) | null = null;
 	function refresh(gap = 15_000) {
 		if (Date.now() - last < gap) return;
@@ -88,18 +93,9 @@
 		if (nav.type !== 'enter') refreshSoon(NAV_GAP, 4000);
 	});
 
-	$effect(() => {
-		if (!dialog) return;
-		if (open && wide && !dialog.open) dialog.showModal();
-		if ((!open || !wide) && dialog.open) dialog.close();
-	});
-
 	async function show(e: MouseEvent) {
 		if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
 		e.preventDefault();
-		wide = matchMedia('(min-width: 1024px)').matches;
-		const r = anchor?.getBoundingClientRect();
-		if (r) pos = { top: r.bottom + 8, right: Math.max(8, innerWidth - r.right - 8) };
 		open = true;
 		await tick();
 		// Start on the first row, not the Close button.
@@ -109,21 +105,9 @@
 		invalidate('hub:notices');
 	}
 
-	// Arrows, Home and End move between rows from anywhere in the panel (the Close button
-	// included); Tab goes round inside it.
+	// Arrows, Home and End move between rows.
 	function keys(e: KeyboardEvent) {
 		const box = e.currentTarget as HTMLElement;
-		if (e.key === 'Tab' && box.classList.contains('in')) {
-			const all = [...box.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')].filter(
-				(x) => x.offsetParent !== null
-			);
-			const edge = e.shiftKey ? all[0] : all.at(-1);
-			if (document.activeElement === edge) {
-				e.preventDefault();
-				(e.shiftKey ? all.at(-1) : all[0])?.focus();
-			}
-			return;
-		}
 		if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
 		const rows = [...box.querySelectorAll<HTMLElement>('[data-row-link]')];
 		if (!rows.length) return;
@@ -200,7 +184,7 @@
 	</div>
 {/snippet}
 
-<span class="bellwrap" bind:this={anchor}>
+<span class="bellwrap">
 	<IconButton
 		icon="bell"
 		label={bellLabel(count)}
@@ -212,44 +196,24 @@
 	/>
 	{#key count}
 		{#if count > 0}
-			<span class="badge" aria-hidden="true" in:rise={{ y: 6 }}></span>
+			<span class="badge" class:numbered aria-hidden="true" in:rise={{ y: 6 }}>
+				{numbered ? badgeCount(count) : ''}
+			</span>
 		{/if}
 	{/key}
 </span>
 
-{#if wide}
-	<dialog
-		bind:this={dialog}
-		class="pop"
-		aria-label="Notifications"
-		style:top="{pos.top}px"
-		style:right="{pos.right}px"
-		onclose={() => (open = false)}
-		onclick={(e) => e.target === dialog && (open = false)}
-	>
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="in" onkeydown={keys}>
-			<header>
-				<h2>For you</h2>
-				<IconButton icon="close" label="Close" onclick={() => (open = false)} />
-			</header>
-			{@render list()}
-			{@render foot()}
-		</div>
-	</dialog>
-{:else}
-	<Sheet bind:open title="For you" footer={foot}>
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
-		<div class="bleed" onkeydown={keys}>{@render list()}</div>
-	</Sheet>
-{/if}
+<Sheet bind:open title="For you" footer={foot} side="right" size="full" veil="light">
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div class="bleed" onkeydown={keys}>{@render list()}</div>
+</Sheet>
 
 <style>
 	.bellwrap {
 		position: relative;
 		display: inline-flex;
 	}
-	/* Alerts are a dot, not a number (the quiet frame); the button's name says how many. */
+	/* On a phone alerts are a dot, not a number; the button's name says how many. */
 	.badge {
 		position: absolute;
 		top: var(--s-2);
@@ -261,58 +225,20 @@
 		box-shadow: 0 0 0 var(--ring-w-2) var(--page);
 		pointer-events: none;
 	}
-	.pop {
-		position: fixed;
-		margin: 0;
-		inset: auto;
-		width: min(34rem, calc(100vw - 24px));
-		max-height: min(40rem, calc(100dvh - 80px));
-		padding: 0;
-		border: 0;
-		border-radius: var(--r-lg);
-		background: var(--sf);
-		color: var(--ink);
-		box-shadow: var(--e-3);
-		opacity: 1;
-		transform: none;
-		transition:
-			opacity var(--dur-2) var(--ease-out),
-			transform var(--dur-2) var(--ease-out),
-			display var(--dur-2) allow-discrete,
-			overlay var(--dur-2) allow-discrete;
-	}
-	.pop:not([open]) {
-		opacity: 0;
-		transform: translateY(-6px);
-	}
-	@starting-style {
-		.pop[open] {
-			opacity: 0;
-			transform: translateY(-6px);
-		}
-	}
-	.pop::backdrop {
-		background: transparent;
-	}
-	.in {
-		display: flex;
-		flex-direction: column;
-		max-height: min(40rem, calc(100dvh - 80px));
-	}
-	header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4);
-		border-bottom: 1px solid var(--ln);
-	}
-	h2 {
-		font-size: var(--t-lg);
+	.badge.numbered {
+		top: calc(-1 * var(--s-h));
+		right: calc(-1 * var(--s-1));
+		width: auto;
+		min-width: var(--s-5);
+		height: var(--s-5);
+		padding: 0 var(--s-1);
+		background: var(--brand-band-ink);
+		box-shadow: 0 0 0 var(--ring-w-2) var(--brand-band);
+		color: var(--brand-band);
+		font-size: var(--t-xs);
 		font-weight: var(--w-bold);
-	}
-	.list {
-		overflow-y: auto;
-		min-height: 0;
+		line-height: var(--s-5);
+		text-align: center;
 	}
 	/* The compact empty state has no side padding of its own: give it the header's inset,
 	   and set its line under the title rather than under the ring. */
@@ -353,14 +279,5 @@
 		justify-content: space-between;
 		gap: var(--s-2);
 		width: 100%;
-	}
-	.pop .foot {
-		padding: var(--s-3) var(--s-4);
-		border-top: 1px solid var(--ln);
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.pop:not([open]) {
-			transform: none;
-		}
 	}
 </style>

@@ -235,7 +235,7 @@
 			<EmptyState title="No checklist to tick yet" icon="list">
 				You're not on a job in the coming weeks. When you are, its steps show here.
 				{#snippet action()}
-					<Button variant="secondary" href="/my">Back to Home</Button>
+					<Button variant="secondary" href="/my">Back to My Schedule</Button>
 				{/snippet}
 			</EmptyState>
 		</Card>

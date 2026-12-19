@@ -129,7 +129,7 @@ export const SEMANTICS = {
 	'social-youth': s('shield', 'indigo', 'Youth board'),
 	details: s('user', 'indigo', 'My details'),
 	settings: s('sliders', 'slate', 'Settings'),
-	tools: s('sliders', 'slate', 'Tools and settings'),
+	tools: s('layers', 'slate', 'Tools and settings'),
 	help: s('question', 'orange', "Something's wrong?"),
 	today: s('sun', 'orange', 'Today'),
 	schedule: s('calendar', 'blue', 'Schedule'),

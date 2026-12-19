@@ -40,7 +40,7 @@
 	const line = $derived(homeLine(cards.length, coming.length));
 </script>
 
-<svelte:head><title>Worship · Crestview Media &amp; Worship</title></svelte:head>
+<svelte:head><title>My Schedule · Crestview Media &amp; Worship</title></svelte:head>
 
 <HomeLayout
 	hasCards={cards.length > 0}

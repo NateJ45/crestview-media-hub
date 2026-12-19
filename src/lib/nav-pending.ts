@@ -1,6 +1,6 @@
 // What the frame shows as "current" while a page is on its way (docs/DESIGN.md "Feedback",
 // docs/PERFORMANCE.md "The frame answers the press"). A click waits for the next page's data
-// before anything in the page changes, so the sidebar, the phone bar and a tab strip mark the
+// before anything in the page changes, so the top bar, the phone bar and a tab strip mark the
 // pressed item at once and the page follows. Pure, tested in nav-pending.spec.ts; the components
 // pass `navigating.to?.url` and `page.url` from `$app/state`.
 import { inAdmin } from './admin-nav.js';
@@ -14,7 +14,7 @@ const spaceOf = (path: string): Space =>
 	inAdmin(path) ? 'admin' : inWorship(path) ? 'worship' : 'team';
 
 /**
- * The path the sidebar and the phone bar light up: the page being opened, when it is in the
+ * The path the top bar and the phone bar light up: the page being opened, when it is in the
  * workspace on screen. A move to another workspace (My Sundays to Leaders) keeps the current
  * path until its data lands, because that frame is drawn from the other layout's data.
  */

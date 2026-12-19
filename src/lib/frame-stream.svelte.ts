@@ -1,6 +1,6 @@
 // The signed-in frame's streamed values (docs/PERFORMANCE.md "The frame load, 2026-12-10").
 //
-// The team and leaders' layouts return the rail, the counts, thanks, faces and the sidebar card as
+// The team and leaders' layouts return the rail, the counts, thanks and faces as
 // promises (`streamedLater` in #lib/server/stream.ts), so a change of workspace draws the frame and
 // the page without waiting for them. `frameValue` is how the frame reads one: a plain value as it
 // is (the worship-team layout still awaits its rail), a streamed one once it has arrived. Until

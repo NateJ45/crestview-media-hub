@@ -1,4 +1,4 @@
-// The wall clock at the foot of the sidebar (SidebarClock.svelte, DESIGN.md "Sidebar foot"):
+// The booth screens' wall clock:
 // church time in Cincinnati, 12-hour, with seconds. Pure, no bindings. The time zone database
 // (Intl, `CHURCH_TZ`) moves it between EST and EDT on the right night, so nothing here knows the
 // dates of daylight saving. The device clock may be wrong: `serverOffset` corrects it from the

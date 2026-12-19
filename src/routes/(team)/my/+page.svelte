@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Home (calmer hub step 2, docs/CALMER-HUB-TAKE.md): one calm page for a person across all their
+	// My Schedule, the first page (calmer hub step 2, docs/CALMER-HUB-TAKE.md): one calm page for a person across all their
 	// teams, in this order: Needs your answer (a card per date, whichever team asked), Coming up (the
 	// dates they are on), Open to take (only when trained for some), then one quiet row each for away
 	// dates and for anything new. The next date they are on is lifted out as a lead card on the branded
@@ -86,7 +86,7 @@
 	);
 </script>
 
-<svelte:head><title>Home · Crestview Media &amp; Worship</title></svelte:head>
+<svelte:head><title>My Schedule · Crestview Media &amp; Worship</title></svelte:head>
 
 <HomeLayout
 	hasCards={cards.length > 0}

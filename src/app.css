@@ -46,7 +46,7 @@
 	color-scheme: light;
 
 	/* Frame and surfaces */
-	--chrome: #032868; /* sidebar, phone header, the frame around the page panel */
+	--chrome: #032868; /* dark stages: the video player, team preview */
 	--bg: #f7f6f3; /* public pages */
 	--page: #f2f1ee; /* the signed-in page panel: one flat step darker than --sf, so white cards with their --edge hairline read as sheets on it */
 	--sf: #ffffff; /* cards */
@@ -321,7 +321,8 @@
 	--dur-stagger: 30ms; /* the step between rows arriving one after another (first six only) */
 
 	/* Layout */
-	--side-w: 240px;
+	--frame-rail: 3.5rem; /* the right rail of the navy frame, from 1024px */
+	--frame-side: var(--s-2); /* the navy edge left of the page panel */
 	/* Full bleed (2026-11-21): no max width, one small even gutter at every width. */
 	--gutter: clamp(12px, 1.25vw, 20px);
 	/* Measures (M25, DESIGN.md "Measures"): forms, detail and reading pages get one; tables,
@@ -469,6 +470,7 @@
 	--brand-band-ink2: #c9d8de; /* second lines: 8.1:1, 5.5 over the mark */
 	--brand-band-well: #18313b; /* chips and outline buttons */
 	--brand-band-hover: rgba(255, 255, 255, 0.12);
+	--brand-band-on: rgba(255, 255, 255, 0.18); /* the lit place or tool in the frame */
 	--brand-band-line: rgba(255, 255, 255, 0.22);
 	--brand-band-firm: rgba(255, 255, 255, 0.38);
 	--brand-mark: #1a95d3; /* the logo's own blue */
@@ -628,7 +630,7 @@
 	--row-list: 3.5rem;
 	--side-row: 3rem;
 	--card-pad: 1.25rem;
-	--side-w: 272px;
+	--frame-rail: 4rem;
 	--gutter: clamp(16px, 1.25vw, 24px);
 	--top-h: 76px;
 	--rail-h: 4rem;
@@ -651,7 +653,6 @@
 	--lh-read: 1.55;
 	--t-read: 1rem;
 	--card-pad: 0.75rem;
-	--side-w: 216px;
 	--gutter: clamp(8px, 0.9vw, 14px);
 	--top-h: 56px;
 	--rail-h: 3rem;
@@ -1356,27 +1357,16 @@
 	--side-ink-strong: #c8c8c4;
 }
 
-/* ---------- The quiet frame (docs/DESIGN.md "Frame") ----------
-   On everyday signed-in pages the sidebar and the phone header wear the page's own pale surface
-   in light, and its dark one in dark. Only the frame: `--chrome` and `--side-*` keep their values
-   elsewhere (the video player and other dark stages use them), and booth dim keeps the console's
-   dark frame. */
+/* ---------- The frame's colour (docs/DESIGN.md "Frame") ----------
+   What shows behind the page (overscroll, a page change): the page's own surface on a phone, the
+   navy frame from 1024px in every theme. */
 :root[data-look='app']:not([data-booth]) {
 	--frame-bg: var(--page);
 }
-:root[data-look='app']:not([data-booth]) [data-quiet-chrome] {
-	--chrome: var(--page);
-	--side-ink: var(--ink2);
-	--side-ink-strong: var(--ink);
-	--side-label: var(--ink3);
-	--side-hover: var(--sf2);
-	--side-on: var(--accbg);
-	--side-line: var(--ln);
-	--side-mark: var(--acc);
-	--side-focus: var(--acc);
-	--side-count: var(--btn);
-	--side-count-ink: var(--btnink);
-	--side-edge: var(--ctl);
+@media (min-width: 1024px) {
+	:root[data-look='app']:has([data-app-shell]) {
+		--frame-bg: var(--brand-band);
+	}
 }
 
 /* ---------- Base ---------- */
@@ -1674,7 +1664,7 @@ a {
 	animation-name: vt-in-back;
 }
 /* Chrome holds still; indicators and shared elements morph. */
-::view-transition-group(sidebar),
+::view-transition-group(frame-rail),
 ::view-transition-group(site-header),
 ::view-transition-group(tabbar),
 ::view-transition-group(topline-left),

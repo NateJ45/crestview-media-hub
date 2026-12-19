@@ -59,7 +59,7 @@
 	</p>
 
 	{#if preview.empty}
-		<p class="quiet">Nothing opens for these roles: no sidebar and no phone bar.</p>
+		<p class="quiet">Nothing opens for these roles.</p>
 	{/if}
 
 	{#if differs}
@@ -92,7 +92,7 @@
 				<section class="view" aria-labelledby={`tv-${v.id}`}>
 					<h3 id={`tv-${v.id}`}>{v.title}</h3>
 					<div class="frames">
-						<div class="side" role="group" aria-label={`${v.title} sidebar`}>
+						<div class="side" role="group" aria-label={`${v.title}, its pages`}>
 							<p class="switch">{v.title}</p>
 							{#each v.sections as s, n (n)}
 								<p class="area">{s.label}</p>

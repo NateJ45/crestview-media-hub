@@ -65,7 +65,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 	// The frame load (docs/PERFORMANCE.md "The frame load, 2026-12-10"). Awaited: only what draws
 	// the frame itself (who, the navigation, the Courses tab, tours). Streamed (`streamedLater`,
 	// started once the response is built so they never hold up the page's own reads): the rail
-	// (chip, bell, Needs you, live clock), faces, chat unread and the sidebar card. The
+	// (chip, bell, Needs you, live clock), faces, chat unread. The
 	// frame draws each in place when it arrives (`frameValue`, frame-stream.svelte.ts).
 	// FORMS_IN_APP = "on": the in-app check-in, training and problem pages exist and the report
 	// links point at them.
@@ -89,7 +89,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 			.catch(() => true),
 		loadTourState(env.DB, personKey(locals), locals.user?.id),
 		// The frame's navigation (frame-nav.ts): team focus, the team switch, folded groups, chat's
-		// unread count and the sidebar card. Shared with the leaders' layout (lead-nav.ts).
+		// unread count. Shared with the leaders' layout (lead-nav.ts).
 		loadFrameNav(locals, who.rota),
 		// A linked child on no rota yet has no hub: the switch greys them (child-ready.ts).
 		waitingChildren(env.DB, locals.children ?? [], env.ADMIN_EMAILS)
@@ -107,7 +107,7 @@ export const load: LayoutServerLoad = async ({ locals, url, setHeaders, depends 
 		hasCourses,
 		version: meta?.version ?? null,
 		formsInApp: formsInApp(env),
-		/** Streamed: the bell's number, also beside For you in the sidebar and More. */
+		/** Streamed: the bell's number, also beside For you on Tools and settings. */
 		forYou: rail.then((r) => r.forYou),
 		rail,
 		/** The rail's next-Sunday chip, drawn with the frame (the rest of `rail` streams). */

@@ -375,7 +375,7 @@
 				{@render toggle(
 					'teamFocus',
 					'Team focus',
-					'Each person sees their own teams first: the sidebar, the phone bar and the home. Pages they may open stay under More, Other teams. Check people with What this person sees on the Roles screen before turning it on.'
+					'Each person sees their own teams first on the pages that list them. Pages they may open stay under Other teams. Check people with What this person sees on the Roles screen before turning it on.'
 				)}
 				{@render toggle(
 					'coverCascade',
