@@ -378,7 +378,7 @@ Shelved (`live-run` and `problem-report` in `src/lib/sunday-shelf.ts`): nothing 
 docs/REFERENCE.md "Live Sunday mode", DESIGN.md "Live Sunday".
 
 - `live.call` to start, advance, jump, take over or end; `live.follow` to read; `team.enter` for pre-flight and "I have a problem". The person is always `locals.rota`.
-- One `BigCue` on a page, inside `LiveNow`; anything else opens it through `live/big-cue.svelte.ts`. On a phone a person's one Sunday action is the docked `ActionBar` (`SundayBridge`, `/my/here`, the checklist), never drawn a second time in the page, and never beside the live dock (DESIGN.md "Following on a phone", "Cue grid and station tiles").
+- One `BigCue` on a page, inside `LiveNow`; anything else opens it through `live/big-cue.svelte.ts`. On a phone a person's one Sunday action is the docked `ActionBar` (`SundayBridge`, `/my/here`, the checklist), never drawn a second time in the page, and never beside the live dock (DESIGN.md "Following on a phone", "Station tiles").
 - D1 is the truth. The sidecar's `/ws` has no sign-in: its live message is a counter only. Never put names, order items or anything else on it.
 - Every change of item is one guarded write that names the item it is leaving: keep that and its tests (a retry must never skip). One live run at a time; stale runs end at pack-down. Ending always asks first: Go on the last item opens End's confirm, One-tap Go or not (`endsService`).
 - The usual order is the `order` document (`getUsualOrders`, `/admin/content/order`, `order.edit`); never read `ORDERS` in a screen. A run copies its order at Start, so an edit applies from the next run (keep that test in `live.spec.ts`). Item ids are permanent (code items are their positions).
@@ -611,8 +611,11 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. **Old 
 
 ### Order (slice 2, built 2026-12-15)
 
-- The tab and the old order page show the same run of service for the same date and person; the tab differs only by first names and by what the viewer may not read, which is cut in `order.ts` (`trimOrder`), never hidden on the page. Worship people, Creative people and a guardian get no booth cues unless `live.follow` and an AV side (a guardian: `team.enter`).
-- `OrderSheet` takes `bare` inside the tab: no title, back link or live socket. Never give the tab a Go live control; that is its own slice.
+- **One list for everyone (2026-12-18, `docs/DESIGN.md` "The order list").** `dayOrders` gives one `OrderView` a service, and `linesOf` (`src/lib/order-rows.ts`) turns it into the lines that the page, the live page, the print sheet and the usual order's preview all draw. Never a second layout of an order: no grid, no separate plan or document view.
+- What a viewer may not read is cut in `order.ts` (`trimView`), never hidden on the page. Worship people, Creative people and a guardian get no booth cues unless `live.follow` and an AV side (a guardian: `team.enter`).
+- A special service has its own order or none; it never borrows the usual Sunday's.
+- The page opens on Order when the day has one, else on Teams. A link that means the teams says `?tab=people`.
+- Print (`/my/schedule/<date>/print`) shows only what the same person reads on the page; a leader's unshown draft says it is a draft. No cues, words or lyrics on paper.
 - A setlist for several services is read with `listSetlistMany`, never one `listSetlist` each.
 - Tests: `src/lib/server/service-page/order.spec.ts`.
 
@@ -635,16 +638,29 @@ One page per service date for every team, at `/my/schedule/<YYYY-MM-DD>`. **Old 
 - `service_orders` has one writer, `src/lib/server/service-orders.ts`: never `UPDATE` it anywhere else, every write is guarded by `version`, rows are archived never deleted, audit carries ids only. Readers ask only for `shared_items`: a working copy or unshared copy must never reach a reader that is not an editor, and an order a leader has not shared changes nothing for anyone.
 - Precedence is decided in `loadOrder` alone: shared hub order, Planning Center plan, file, usual order. A file that arrives after an order was shared never replaces it and is never merged by itself. The file stays on the page.
 - Never lyrics: no field holds a verse, every field is one line with a limit (`service-order.ts`), and a new field needs the same. A song's key follows `band_setlist` while the row is on the setlist; nothing writes the setlist from an order (`saveSetlistRow` stays its only writer).
-- Booth cues in a hub order are cut by `trimOrder` like the other orders'. Nothing in the data layer sends mail; only the send (slice 9) does.
+- Booth cues in a hub order are cut by `trimView` like the other orders'. Nothing in the data layer sends mail; only the send (slice 9) does.
 
 #### The order editor (slice 8)
 
 - Only `worship.manage` gets the editor, and only for a date still to come; the working copy and its `version` are never in anyone else's page data (`orderEditor` returns null). Every action asks `worship.manage` again on the server and checks the order is on that date.
-- Every move has a button: the row menu and the panel have Move up and Move down, and Alt with the arrows moves the focused row. If drag is ever added it is extra, never the only way.
+- Every move has a button: the row menu and the panel have Move up and Move down, and Alt with the arrows moves the focused row. The drag is extra, never the only way. The same goes for the ready row.
+- **The ready row** (`ReadyRow`, `src/lib/order-typing.ts`): Enter adds what is typed and leaves the row ready. Only a clock at the front is a length ("23 Psalm" keeps its number) and only s, m or h with a space after it is a code, read once. What the letters do the Kind menu does too. A heading makes no item: it names the part that the next items join.
 - A save always names the `version` it was loaded at. A stale save keeps the person's words on screen until they choose; never overwrite theirs by itself.
 - "Start" builds its items on the server from the chosen source; never accept a list from the page to start from.
 - Nothing is created by opening the page, nothing is deleted (remove marks, "Start again" archives), and nothing in the editor sends mail: "Send" (slice 9) is its own press behind a review.
 - A song goes on the band's setlist only with `band.manage`, only through `saveSetlistRow`. `songId` is the `songs` table's text id.
+
+#### 9:00, 11:00 or both (2026-12-18)
+
+- Each service keeps its own order. An item that is in two of them carries one `twin` id in both (`src/lib/order-twins.ts`), and nothing else links them. A change to its title, kind, length, who, key or notes follows to the other; its place, its part of the service, its setlist link and a removal never do.
+- Both writes go through `saveServiceOrder`, guarded by each order's own `version`. The other order must have been started; its readers see the change only when a leader shows it.
+
+#### Order history (2026-12-18)
+
+- `service_order_history` has one writer, `service-orders.ts`: the row goes in the same batch as the write it records, so there is never a change without its line. Saves by one person within ten minutes of each other are one line (an hour at most).
+- Read it only with `worship.manage` (a past day too). Putting a version back is a guarded write like any other, only on a day still to come, is itself the next line, and changes the leaders' copy alone: the team sees it when a leader shows it.
+- What changed is worked out in words by `changesBetween` (`src/lib/order-history.ts`), never stored, and never names a cue. The audit row carries ids only.
+- The order only, so far. People and times have no history here yet.
 
 #### The send (slice 9)
 

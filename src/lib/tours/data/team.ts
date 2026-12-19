@@ -81,37 +81,23 @@ export const teamTours: Tour[] = [
 	},
 	{
 		id: 'order',
-		version: 2,
+		version: 3,
 		kind: 'page',
 		name: 'Order of service',
 		cap: 'worship.read',
 		routes: ['/my/schedule/[date]'],
 		steps: [
 			{
-				target: 'cue-grid',
-				title: 'The service as tiles',
-				body: 'Read left to right, top to bottom. Each tile is one item.',
-				place: 'top'
-			},
-			{
-				target: 'cue-tile',
-				title: 'Tap a tile',
-				body: 'The bar names the kind of item. Tap the tile to see more.',
-				place: 'right',
-				advance: 'click',
-				narrow: { place: 'bottom' }
-			},
-			{
-				target: 'order-inspector',
-				title: 'The details',
-				body: 'What happens on this item and what your job does.',
-				place: 'left'
-			},
-			{
-				target: 'order-view',
-				title: 'Grid or list',
-				body: 'Switch to List if you would rather read it top to bottom.',
+				target: 'order-item',
+				title: 'The order',
+				body: 'Top to bottom: how long, what, who leads and any note. Tap an item for more.',
 				place: 'bottom'
+			},
+			{
+				target: 'order-add',
+				title: 'Add to it',
+				body: 'Leaders type here and press Enter. "5:00 Welcome" makes a five minute item.',
+				place: 'top'
 			},
 			{
 				target: 'live-now',

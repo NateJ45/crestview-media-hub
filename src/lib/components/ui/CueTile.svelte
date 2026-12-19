@@ -1,10 +1,10 @@
 <script lang="ts">
-	// One tile of the console (docs/DESIGN.md "Cue grid and station tiles"): a navy face with a
+	// One tile of the console (docs/DESIGN.md "Station tiles"): a navy face with a
 	// fixed corner row (selected tick or tag on the left, a cue marker or lamp on the right), a
 	// stripe of the section's colour along its top, the title or person centred and large, and a
 	// label bar of one fixed height along the bottom with an icon, a number and a word on one
-	// line. Every tile has the same anatomy, so rows stay level. The order page's cue grid, This
-	// Sunday's station boards and its schedule strip all use it. Colour is always beside an icon
+	// line. Every tile has the same anatomy, so rows stay level. The live page's
+	// station boards and the booth screens use it. Colour is always beside an icon
 	// and a word; a lamp is a shape plus a word.
 	//
 	// `as="button"` makes a selectable tile (aria-pressed, a ring, "Selected" for screen readers);
@@ -83,7 +83,7 @@
 		lit?: boolean;
 		/** Keep the corner row even when it is empty, so tiles in a grid share one anatomy. */
 		reserve?: boolean;
-		/** A short tile (the cue grid in a short window): the corner marks sit on the label bar and
+		/** A short tile (a short window): the corner marks sit on the label bar and
 		 *  the bar's word is for screen readers only, so the face is all title. */
 		dense?: boolean;
 		/** The accessible name when the visible text is not the whole story (a long title). */

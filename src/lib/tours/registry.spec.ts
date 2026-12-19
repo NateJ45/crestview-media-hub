@@ -77,7 +77,7 @@ describe('tour registry', () => {
 		const invited = tours.flatMap((t) =>
 			t.steps.filter((s) => s.advance).map((s) => `${t.id}:${s.target}`)
 		);
-		expect(invited).toEqual(['order:cue-tile', 'help-cards:help-cards']);
+		expect(invited).toEqual(['help-cards:help-cards']);
 	});
 
 	it('keeps the copy short: two sentences a step at most, no long dashes', () => {

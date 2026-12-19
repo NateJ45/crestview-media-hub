@@ -1,14 +1,15 @@
 <script lang="ts">
-	// One item of the order, opened from its row (docs/SERVICE-PAGE-PLAN.md section 4 "How it
-	// looks"): beside the list on a wide screen, in a sheet on a phone (OrderEditor decides). Every
-	// field is one line with a limit, so there is nowhere to put a verse. Previous and Next walk the
-	// order without closing; Move up and Move down are the buttons a drag would need. A song is
-	// picked from the hub's song list and shows its key: the band's setlist key when the song is on
-	// it, else the key typed here.
-	import { Button, Field, IconButton } from '#lib/components/ui/index.js';
+	// One item of the order, opened from its row in the page's side panel (DESIGN.md "The order
+	// list"). Every field is one line with a limit, so there is nowhere to put a verse. The arrows
+	// walk the order without closing; Move up and Move down are the buttons a drag would need. "At"
+	// ticks the services of the day it belongs to. A song is picked from the hub's song list and
+	// shows its key: the band's setlist key when the song is on it, else the key typed here.
+	import { Button, Field } from '#lib/components/ui/index.js';
 	import { KINDS, type ItemKind } from '#lib/content/order.js';
 	import { cleanSongKey, SERVICE_ORDER_LIMITS, type ServiceItem } from '#lib/service-order.js';
 	import { lengthWords, parseLength, type EditorSetlistSong } from '#lib/service-order-edit.js';
+	import { songLinks } from '#lib/order-typing.js';
+	import ItemWalk from './ItemWalk.svelte';
 
 	let {
 		item,
@@ -22,13 +23,13 @@
 		setlistEdit,
 		bandPlays,
 		addingToSetlist = false,
+		times = [],
+		ontime,
 		onchange,
-		onprev,
-		onnext,
+		onstep,
 		onmove,
 		onremove,
-		onsetlist,
-		heading = true
+		onsetlist
 	}: {
 		item: ServiceItem;
 		/** Place among the drawn items, from 0. */
@@ -44,14 +45,14 @@
 		/** The band plays this service (so a song can be on its setlist). */
 		bandPlays: boolean;
 		addingToSetlist?: boolean;
+		/** The services of the day and whether the item is in each; empty when there is only one. */
+		times?: { key: string; words: string; on: boolean; disabled: boolean; why: string }[];
+		ontime?: (key: string, on: boolean) => void;
 		onchange: (next: ServiceItem) => void;
-		onprev: () => void;
-		onnext: () => void;
+		onstep: (by: 1 | -1) => void;
 		onmove: (dir: 'up' | 'down') => void;
 		onremove: () => void;
 		onsetlist: () => void;
-		/** Draw the item's own title row (off inside a sheet, which has its own). */
-		heading?: boolean;
 	} = $props();
 
 	const L = SERVICE_ORDER_LIMITS;
@@ -80,21 +81,14 @@
 	const set = (patch: Partial<ServiceItem>) => onchange({ ...item, ...patch });
 	const val = (e: Event) => (e.currentTarget as HTMLInputElement).value;
 
-	const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+	const links = (title: string) => songLinks(title, songs, setlist);
 
 	function setTitle(title: string) {
-		if (!song) return set({ title });
-		const pick = songs.find((s) => same(s.title, title));
-		const onList = setlist.find((s) => same(s.title, title));
-		set({ title, songId: pick?.id ?? null, setlistId: onList?.id ?? null });
+		set({ title, ...(song ? links(title) : {}) });
 	}
 
 	function setKind(kind: ItemKind) {
-		if (kind === 'song') {
-			const pick = songs.find((s) => same(s.title, item.title));
-			const onList = setlist.find((s) => same(s.title, item.title));
-			set({ kind, songId: pick?.id ?? null, setlistId: onList?.id ?? null });
-		} else set({ kind, songId: null, setlistId: null });
+		set({ kind, ...(kind === 'song' ? links(item.title) : { songId: null, setlistId: null }) });
 	}
 
 	function setLength(words: string) {
@@ -120,20 +114,7 @@
 </script>
 
 <div class="panel">
-	{#if heading}
-		<div class="head">
-			<p class="place">Item {index + 1} of {total}</p>
-			<div class="walk">
-				<IconButton icon="arrow-up" label="Previous item" onclick={onprev} disabled={index === 0} />
-				<IconButton
-					icon="arrow-down"
-					label="Next item"
-					onclick={onnext}
-					disabled={index >= total - 1}
-				/>
-			</div>
-		</div>
-	{/if}
+	<ItemWalk {index} {total} {onstep} />
 
 	<div class="fields">
 		<Field
@@ -212,6 +193,29 @@
 					{/if}
 				</div>
 			{/if}
+		{/if}
+
+		{#if times.length > 1}
+			<fieldset class="times">
+				<legend>At</legend>
+				{#each times as t (t.key)}
+					<label>
+						<input
+							type="checkbox"
+							checked={t.on}
+							disabled={t.disabled}
+							onchange={(e) => {
+								const box = e.currentTarget;
+								ontime?.(t.key, box.checked);
+								box.checked = t.on;
+							}}
+						/>
+						<span>
+							{t.words}{#if t.why}<span class="quiet">{t.why}</span>{/if}
+						</span>
+					</label>
+				{/each}
+			</fieldset>
 		{/if}
 
 		<Field
@@ -299,17 +303,6 @@
 		</div>
 		<Button variant="quiet" size="sm" icon="trash" onclick={onremove}>Remove</Button>
 	</div>
-	{#if !heading}
-		<div class="walk-foot">
-			<Button variant="quiet" icon="arrow-left" disabled={index === 0} onclick={onprev}>
-				Previous
-			</Button>
-			<span class="place">{index + 1} of {total}</span>
-			<Button variant="quiet" iconEnd="arrow-right" disabled={index >= total - 1} onclick={onnext}>
-				Next
-			</Button>
-		</div>
-	{/if}
 </div>
 
 <style>
@@ -318,22 +311,28 @@
 		gap: var(--s-4);
 		min-width: 0;
 	}
-	.head,
-	.walk-foot {
+	.times {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+	}
+	.times label {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
 		gap: var(--s-3);
+		min-height: var(--tap);
+		cursor: pointer;
 	}
-	.walk {
-		display: flex;
-		gap: var(--s-1);
-	}
-	.place {
+	.times input {
+		flex: none;
+		width: var(--s-6);
+		height: var(--s-6);
 		margin: 0;
-		color: var(--ink2);
-		font-size: var(--t-sm);
-		font-variant-numeric: tabular-nums;
+		accent-color: var(--acc);
+	}
+	.times .quiet {
+		display: block;
 	}
 	.fields {
 		display: grid;

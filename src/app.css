@@ -452,16 +452,11 @@
 	--k-read: #8a5600;
 	--k-word: #032868;
 	--k-talk: #a3256a;
+	--k-media: #4a5568;
 	--kink: #ffffff;
-	/* Cue grid (order page, This Sunday): the tile face, and six section colours (g1..g6) that the group strip and run list cycle through. Ink on each is --kink, 4.8:1 or better in light and 8.7:1 in dark; always beside a word. */
+	/* The face of a console tile (the live page, the booth screens). */
 	--face: #0a2a66;
 	--faceink: #ffffff;
-	--sec-1: #1f5fbf;
-	--sec-2: #7a3fc2;
-	--sec-3: #b3541a;
-	--sec-4: #0e7d86;
-	--sec-5: #a3256a;
-	--sec-6: #5b6b1a;
 
 	/* The branded band (docs/DESIGN.md "The branded band"): Home's next date and the top of the
 	   service page, nowhere else. The logo's navy, its blue cross mark behind the words. */
@@ -842,16 +837,11 @@
 	--k-read: #f0bf55;
 	--k-word: #9fd3f7;
 	--k-talk: #f59ac6;
+	--k-media: #b8c2d0;
 	--kink: #04102a;
-	/* Cue grid (order page, This Sunday): the tile face, and six section colours (g1..g6) that the group strip and run list cycle through. Ink on each is --kink, 4.8:1 or better in light and 8.7:1 in dark; always beside a word. */
+	/* The face of a console tile (the live page, the booth screens). */
 	--face: #16294f;
 	--faceink: #f3f4f7;
-	--sec-1: #8fb3ff;
-	--sec-2: #c4a0f5;
-	--sec-3: #ffb07a;
-	--sec-4: #62d6d9;
-	--sec-5: #f59ac6;
-	--sec-6: #cddc7a;
 
 	--bar: #0d1d3d;
 	--avatar: #262b36;
@@ -970,16 +960,11 @@
 		--k-read: #f0bf55;
 		--k-word: #9fd3f7;
 		--k-talk: #f59ac6;
+		--k-media: #b8c2d0;
 		--kink: #04102a;
-		/* Cue grid (order page, This Sunday): the tile face, and six section colours (g1..g6) that the group strip and run list cycle through. Ink on each is --kink, 4.8:1 or better in light and 8.7:1 in dark; always beside a word. */
+		/* The face of a console tile (the live page, the booth screens). */
 		--face: #16294f;
 		--faceink: #f3f4f7;
-		--sec-1: #8fb3ff;
-		--sec-2: #c4a0f5;
-		--sec-3: #ffb07a;
-		--sec-4: #62d6d9;
-		--sec-5: #f59ac6;
-		--sec-6: #cddc7a;
 		--bar: #0d1d3d;
 		--avatar: #262b36;
 		--card: #171a21;
@@ -1352,6 +1337,7 @@
 	--k-read: #bd9a4e;
 	--k-word: #7ea6c2;
 	--k-talk: #bd819f;
+	--k-media: #98a1ad;
 	--side-ink: #9a9a96;
 	--side-label: #85857f;
 	--side-ink-strong: #c8c8c4;
@@ -2067,7 +2053,7 @@ a {
 
 /* ---------- Console feel (docs/DESIGN.md "Console feel") ---------- */
 
-/* The live run and This Sunday (LiveNow, LiveDock, BigCue, SundayBridge, OrderSheet) draw their
+/* The live run and This Sunday (LiveNow, LiveDock, BigCue, SundayBridge) draw their
    times and counts in JetBrains Mono, in the hub look only: a booth readout earns a mono face;
    everywhere else figures stay in Geist with tabular figures. */
 :root[data-look='app'] .num-mono {

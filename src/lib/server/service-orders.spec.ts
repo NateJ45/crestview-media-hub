@@ -27,7 +27,8 @@ import { orderArrived } from './my-dashboard';
 import { sundayReadingRefs } from './faith';
 import { orderSource } from './licensing';
 import { loadOrderAlerts } from './worship-watch';
-import { trimOrder } from './service-page/order';
+import { orderViews, trimView } from './service-page/order';
+import { loadThisSunday } from './team-sundays';
 
 const bucket = () => ({ put: async () => ({}), get: async () => null }) as unknown as R2Bucket;
 
@@ -260,12 +261,17 @@ describe('who sees a copy', () => {
 	});
 
 	it('cuts booth cues from the hub order for someone without the booth', async () => {
-		await start([item('Sermon', { cues: { sound: 'Lectern on' } })], 'special');
-		await shareNow('special');
+		await start([item('Sermon', { cues: { sound: 'Lectern on' } })]);
+		await shareNow();
 		const o = await loadOrder(db, 'Sam', day);
-		expect(o.hub[id].special.order.sections[0].items[0].cues.sound).toBe('Lectern on');
-		const seen = trimOrder(o, { booth: false, files: true, acting: false });
-		expect(seen.hub[id].special.order.sections[0].items[0].cues).toEqual({});
+		const views = await orderViews(db, o, await loadThisSunday(db, 'Sam', day, { exact: true }), {
+			date: day,
+			rows: await servicesInRange(db, day, day)
+		});
+		const hub = views.find((v) => v.from === 'hub')!;
+		expect(hub.order!.sections[0].items[0].cues.sound).toBe('Lectern on');
+		const seen = trimView(hub, { booth: false, files: true });
+		expect(seen.order!.sections[0].items[0].cues).toEqual({});
 	});
 });
 

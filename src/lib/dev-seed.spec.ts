@@ -437,7 +437,7 @@ describe('dev seed', () => {
 				routes.some((r) => r.includes(part)),
 				part
 			).toBe(true);
-		expect(new Set(routes).size + 3).toBe(routes.length); // three pages are opened by both people
+		expect(new Set(routes).size + 4).toBe(routes.length); // four pages are opened by both people
 	});
 	it('makes a valid PNG', () => {
 		const png = placeholderPng(8, 4, [1, 2, 3]);

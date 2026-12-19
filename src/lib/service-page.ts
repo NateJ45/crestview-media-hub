@@ -6,7 +6,7 @@ import type { OrderEditorData } from './service-order-edit.js';
 import type { ServiceName } from '#lib/team.js';
 import { addedJobTeams } from '#lib/team-reach.js';
 import type { YourPart } from './your-part.js';
-import type { OrderPageData } from '#lib/server/team-order.js';
+import type { OrderView } from './order-rows.js';
 import type { LeadPart } from '#lib/service-lead.js';
 
 import type { FilesPart } from './service-files.js';
@@ -57,9 +57,9 @@ export function isServiceDate(v: string): boolean {
 	return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
 }
 
-/** The path of one date's page, keeping the tab when it is not the first. */
+/** The path of one date's page, on one view; without one it opens on the order. */
 export function servicePath(date: string, tab?: string | null): string {
-	return `/my/schedule/${date}${tab && tab !== 'people' ? `?tab=${tab}` : ''}`;
+	return `/my/schedule/${date}${tab ? `?tab=${tab}` : ''}`;
 }
 
 /**
@@ -69,6 +69,10 @@ export function servicePath(date: string, tab?: string | null): string {
 export function orderPath(date: string, service?: ServiceName | null): string {
 	return `/my/schedule/${date}?tab=order${service ? `&service=${service}` : ''}`;
 }
+
+/** The order on paper: one service by its key, or every service of the day. */
+export const printPath = (date: string, key = ''): string =>
+	`/my/schedule/${date}/print${key ? `?service=${encodeURIComponent(key)}` : ''}`;
 
 /** `?service=` words ("Traditional", "trad", "contemporary", "cont") to a service name, else null. */
 export function serviceFromParam(raw: string | null | undefined): ServiceName | null {
@@ -205,16 +209,19 @@ export interface OrderSetlist {
 	playlistUrl: string;
 }
 
-/** The Order tab (slice 2): the run of service as `loadOrder` reads it, cut to what the viewer may read. */
+/** The Order tab: each service's order, cut to what the viewer may read. */
 export interface OrderPart {
-	order: OrderPageData;
-	/** Booth cues are in the data: `live.follow` and an AV side. False is the worship reading. */
+	/** One for each service on the date, earliest first. */
+	views: OrderView[];
+	/** Booth cues are in the data: `live.follow` and an AV side. */
 	booth: boolean;
-	/** The tab offers the songs reading (setlists, with keys). */
+	/** The band's songs are under the order (setlists, with keys). */
 	songs: boolean;
 	setlists: OrderSetlist[];
 	/** The order editor (slice 8): `worship.manage`, a date still to come; null for everyone else. */
 	editor: OrderEditorData | null;
+	/** May read who changed the order and put a version back (`worship.manage`). */
+	history: boolean;
 }
 
 /** The way to the live page of the date: "Live now" while a run is live, "Go live" for a caller on the day. */

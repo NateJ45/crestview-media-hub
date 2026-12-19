@@ -6,6 +6,7 @@
 import { can, type AnyRole } from '#lib/capabilities.js';
 import { serviceName } from '#lib/catalog.js';
 import type { Service } from '#lib/rota-types.js';
+import { versionSig } from '#lib/order-history.js';
 import { planToOrder } from '#lib/planning-center.js';
 import { orderJobs } from '#lib/order-doc.js';
 import {
@@ -336,8 +337,7 @@ export async function orderEditor(
 							items: row.items,
 							version: row.version,
 							sharedAt: row.sharedAt,
-							changedSinceShared:
-								!!row.shared && JSON.stringify(row.shared) !== JSON.stringify(row.items),
+							changedSinceShared: !!row.shared && versionSig(row.shared) !== versionSig(row.items),
 							source: row.source,
 							updatedAt: row.updatedAt,
 							updatedBy: row.updatedBy.trim().split(/\s+/)[0] ?? ''
