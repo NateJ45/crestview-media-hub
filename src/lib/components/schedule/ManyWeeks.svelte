@@ -138,6 +138,37 @@
 	const canEdit = $derived(!!data.desk);
 	const editing = $derived(canEdit && viewParam(page.url, 'edit', ['1'] as const, '') === '1');
 	const setEdit = (on: boolean) => setParam('edit', on ? '1' : null);
+
+	const VIEWS = [
+		{ value: 'list', label: 'List' },
+		{ value: 'weeks', label: 'Many weeks' },
+		{ value: 'person', label: 'By person' }
+	];
+	// A phone has one row over the list: the view, a date and Add. The rest is the title's "More", and
+	// the view says when it is the past one.
+	const phoneViews = $derived(
+		past && view !== 'weeks'
+			? VIEWS.map((v) => (v.value === 'weeks' ? v : { ...v, label: `${v.label}, past` }))
+			: VIEWS
+	);
+	const phoneMenu = $derived(
+		editing
+			? []
+			: [
+					...(canEdit ? [{ label: 'Edit the rota', onselect: () => void setEdit(true) }] : []),
+					...(view !== 'weeks'
+						? [
+								{
+									label: past ? 'Show upcoming services' : 'Show past services',
+									onselect: () => void setWhen(past ? 'ahead' : 'past')
+								}
+							]
+						: []),
+					...(data.mayDraft && view === 'weeks'
+						? [{ label: 'Suggestions', onselect: () => suggest() }]
+						: [])
+				]
+	);
 	// The desk's data arrives streamed; the last answer stays on screen while a save's refresh
 	// fetches the next one, so nothing blinks after a change.
 	let desk = $state<ScheduleDeskData | null>(null);
@@ -158,7 +189,7 @@
 <svelte:head><title>Services · Crestview Media &amp; Worship</title></svelte:head>
 
 <div class="page-wrap">
-	<PageHeader title="Services">
+	<PageHeader title="Services" {phoneMenu}>
 		{#snippet actions()}
 			{#if canEdit}
 				<!-- Leaders change the rota where they read it: one switch, the same page. -->
@@ -183,16 +214,7 @@
 						]}
 					/>
 				{/if}
-				<ViewMenu
-					label="View"
-					value={view}
-					onpick={setView}
-					options={[
-						{ value: 'list', label: 'List' },
-						{ value: 'weeks', label: 'Many weeks' },
-						{ value: 'person', label: 'By person' }
-					]}
-				/>
+				<ViewMenu label="View" value={view} onpick={setView} options={VIEWS} />
 			</span>
 			{#if !editing && view === 'list'}
 				<!-- Below 1024px the month beside the list is behind this. -->
@@ -214,6 +236,28 @@
 			{/if}
 		{/snippet}
 	</PageHeader>
+	{#if !editing}
+		<div class="phone-row">
+			<span class="pick">
+				<ViewMenu label="View" short value={view} onpick={setView} options={phoneViews} />
+			</span>
+			{#if view === 'list'}
+				<DateButton
+					date=""
+					today={data.today ?? ''}
+					days={data.days ?? []}
+					hrefFor={servicePath}
+					label="Pick a date"
+					short
+				/>
+				{#if data.mayMake}
+					<Button icon="plus" onclick={add}>
+						Add<span class="rest">&nbsp;a service</span>
+					</Button>
+				{/if}
+			{/if}
+		</div>
+	{/if}
 
 	{#if editing}
 		{#if desk}
@@ -291,8 +335,31 @@
 {/snippet}
 
 <style>
-	.gone {
+	.gone,
+	.phone-row {
 		display: none;
+	}
+	@media (max-width: 639.98px) {
+		.phone-row {
+			display: flex;
+			align-items: center;
+			gap: var(--s-2);
+			min-width: 0;
+		}
+		.pick {
+			flex: 1 1 0;
+			min-width: 0;
+		}
+	}
+	/* The narrowest phones say "Add" on the button; its name stays whole. */
+	@media (max-width: 479.98px) {
+		.rest {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
 	}
 	@media (min-width: 1024px) {
 		.folded {
