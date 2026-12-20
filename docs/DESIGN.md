@@ -1290,6 +1290,10 @@ No wait in the hub is blank, silent or endless.
   `hooks.client.ts`, so a form or a button needs nothing of its own. Giving up never cancels the
   request, so the words never say it was not saved: "It may still have saved, so check before you try
   again." (`lostWords` picks between that and a lost connection).
+- **A lost post keeps the page.** SvelteKit draws its error page when a post gets no answer, and the form
+  goes with it. `plainPosts` (`src/lib/forms/plain-posts.ts`, round the page's `fetch`) turns that into
+  an ordinary refusal for every plain `use:enhance` form: what was typed stays, the button comes back,
+  and a toast says why if the form does not. `busyEnhance` forms have had their own words all along.
 - **After a save use `reloadPage()`** (`src/lib/reload.ts`), never a bare `await invalidateAll()`: a slow
   reload must not hold the button of a save that is already in. `reload.spec.ts` checks it. The service
   page and the schedule still have theirs.
