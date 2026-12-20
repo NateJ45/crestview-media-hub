@@ -204,10 +204,12 @@ export async function currentRun(db: D1Database, now = new Date()): Promise<Run 
 			)
 			.bind(todayIso(now))
 			.first<RunRow>();
-	// The stale check and the read go together (this runs on every team page); in the rare case
-	// a run was just ended, read again so the answer never shows it live.
-	const [ended, first] = await Promise.all([endStale(db, now), read()]);
-	const r = ended ? await read() : first;
+	// One read on every team page: there is only ever one live run, and the read puts it first, so
+	// a stale one is seen here. Only then is it ended and the read made again, so the answer never
+	// shows it live.
+	const first = await read();
+	const stale = first?.state === 'live' && first.ends_at <= now.toISOString();
+	const r = stale && (await endStale(db, now)) ? await read() : first;
 	return r ? toRun(r) : null;
 }
 
