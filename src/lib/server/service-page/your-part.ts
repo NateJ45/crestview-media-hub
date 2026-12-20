@@ -22,6 +22,7 @@ import { bandOn, listPositions } from '../band-rota.js';
 import { learnedFor, listSetlistMany } from '../band-setlist.js';
 import { bandServiceName } from '#lib/band.js';
 import { jobName, serviceName } from '#lib/catalog.js';
+import { placeOn } from '#lib/service-words.js';
 import { isOnChoir, myChoirAnswers } from '../choir.js';
 import { getHubSettings } from '../hub-settings.js';
 import { isPartId, teamCards } from '../team-part.js';
@@ -32,6 +33,11 @@ import { ownRecorded } from '../recorded-answers.js';
 import { coverForPerson, type CoverMap } from '../requests.js';
 import { listPages } from '../wiki.js';
 import type { ServiceDay, ServiceViewer } from './context.js';
+
+const oncePerJob = (card: SundayCard) =>
+	card.special
+		? card.jobs.filter((j, i) => card.jobs.findIndex((x) => x.role === j.role) === i)
+		: card.jobs;
 
 async function rotaPart(
 	db: D1Database,
@@ -58,10 +64,11 @@ async function rotaPart(
 			confirmed: card.confirmed,
 			lapsed: !!card.lapsed,
 			...rest,
-			jobs: card.jobs.map((j): OwnJob => ({
+			// On a special one job can sit on both sets of seats: to the person it is one job.
+			jobs: oncePerJob(card).map((j): OwnJob => ({
 				slot: j.slot,
 				job: j.role,
-				service: j.service,
+				service: placeOn(card) ?? j.service,
 				time: j.time,
 				arrive: j.arrive,
 				room: j.room,

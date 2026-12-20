@@ -170,6 +170,16 @@ describe('afterResponse', () => {
 		expect(await value.p).toBe(7);
 	});
 
+	it('a card of the page itself goes ahead of the frame parts already waiting', async () => {
+		const order: string[] = [];
+		const { jobs } = await deferAfter(async () => ({
+			bell: afterResponse(async () => order.push('bell')),
+			card: afterResponse(async () => order.push('card'), { first: true })
+		}));
+		await Promise.all(jobs.map((j) => j()));
+		expect(order).toEqual(['card', 'bell']);
+	});
+
 	it('starts by itself if nothing runs the jobs, so a streamed value never hangs', async () => {
 		vi.useFakeTimers();
 		try {

@@ -216,7 +216,8 @@ export interface HealthData {
 	/** Per job, who can do it alone; months with a lot on; what the draft could not fill. */
 	solo: SoloJob[];
 	heavy: HeavyMonth[];
-	unfilled: { date: string; job: string; service: string; why: string }[];
+	/** `id`: the row and its place, as one date can hold two services with the same job. */
+	unfilled: { id: string; date: string; job: string; service: string; why: string }[];
 	today: string;
 	report: LoadReport;
 	bench: BenchJob[];
@@ -258,7 +259,13 @@ export async function healthData(
 		unfilled: draft.days.flatMap((d) =>
 			d.slots
 				.filter((x) => !x.pick)
-				.map((x) => ({ date: d.date, job: x.job, service: x.service, why: x.gap }))
+				.map((x) => ({
+					id: `${x.serviceId}:${x.slot}`,
+					date: d.date,
+					job: x.job,
+					service: x.place ?? x.service,
+					why: x.gap
+				}))
 		),
 		report,
 		bench: bench(services, training, people, yearDays, q, from),

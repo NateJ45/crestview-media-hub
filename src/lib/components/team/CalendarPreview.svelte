@@ -3,6 +3,7 @@
 	// lists an event (a colour bar, the job, the day and time, when to arrive, the room), so
 	// subscribing shows what it gives before anyone presses it. Their own jobs only; with no job
 	// ahead it says so in one calm line (DESIGN.md "Your calendar").
+	import { heldWordsOn } from '#lib/service-words.js';
 	import { dateTile, dayDate, jobWords, withAmPm } from '#lib/team.js';
 	import DateTile from './DateTile.svelte';
 
@@ -18,7 +19,7 @@
 		next,
 		after = true
 	}: {
-		next: { date: string; note: string; jobs: Job[] } | null;
+		next: { date: string; special: boolean; note: string; jobs: Job[] } | null;
 		/** The line about the Sundays after it: off where the event is shown on its own. */
 		after?: boolean;
 	} = $props();
@@ -31,7 +32,7 @@
 	<div class="event">
 		<DateTile date={next.date} />
 		<div class="words">
-			<strong>{jobWords(next.jobs)}</strong>
+			<strong>{heldWordsOn(next.jobs, next)}</strong>
 			<span>
 				{dayDate(next.date)}{first.time ? `, ${withAmPm(first.time)}` : ''}
 			</span>

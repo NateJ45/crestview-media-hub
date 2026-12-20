@@ -725,7 +725,7 @@ describe('a special service in the bell', () => {
 			viewer('Pat', ['volunteer', 'av:member'], '2026-11-21T08:00:00.000Z'),
 			'swap-news'
 		);
-		expect(said).toContain('Christmas Eve Camera');
+		expect(said).toContain('Christmas Eve 5:00 pm Camera');
 		expect(said).toContain('Traditional Camera');
 	});
 });

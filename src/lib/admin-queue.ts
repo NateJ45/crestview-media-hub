@@ -1213,10 +1213,10 @@ export function rankWaiting<T extends { when: QueueWhen; waiting: boolean }>(row
 		.map((x) => x.r);
 }
 
-/** "Sound" for a slot key (the opened row shows the service). */
-const jobWords = (slot: string): string => {
+/** "Sound" for a slot key (the opened row shows the service), with a special service's own name. */
+const jobWords = (slot: string, place?: string): string => {
 	const i = SLOT_INFO[slot as SlotKey];
-	return i ? i.job : slot;
+	return i ? (place ? `${i.job}, ${place}` : i.job) : slot;
 };
 
 /** One open job as the overview loads it (a subset of `GapSlot`). */
@@ -1248,7 +1248,12 @@ function inTurnFrom(
 	for (const g of gaps) {
 		const c = g.cascade;
 		if (!c) continue;
-		const words = { date: g.date, day: day(g.date), job: jobWords(g.slot), gap: gapKey(g) };
+		const words = {
+			date: g.date,
+			day: day(g.date),
+			job: jobWords(g.slot, g.place),
+			gap: gapKey(g)
+		};
 		if (c.status === 'running') {
 			const last = c.steps.at(-1);
 			const asking =
@@ -1471,7 +1476,7 @@ export function queueInputFrom(
 				gap: gapKey(g),
 				date: g.date,
 				day: o.day(g.date),
-				job: jobWords(g.slot),
+				job: jobWords(g.slot, g.place),
 				best: bestWords(g),
 				ask: openAsk(g, now)
 			})),

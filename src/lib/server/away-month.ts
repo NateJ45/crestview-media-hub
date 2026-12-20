@@ -6,6 +6,7 @@
 // The person is always the viewer. A reason is for them and, when the page they wrote it on said so, the
 // leaders who already see the days (away-reasons.ts); one from an older page, or from anyone under 18,
 // is theirs alone. It is never audited, logged or sent anywhere.
+import { heldWordsOn } from '#lib/service-words.js';
 import type { Service, Setup } from '#lib/rota-types.js';
 import {
 	AHEAD_DAYS,
@@ -84,7 +85,7 @@ export async function loadAwayMonth(
 		busy: [
 			...ahead.flatMap((r) => {
 				const jobs = jobsOf(r, i.person);
-				return jobs.length ? [{ date: r.date, words: jobWords(jobs), rowId: r.id }] : [];
+				return jobs.length ? [{ date: r.date, words: heldWordsOn(jobs, r), rowId: r.id }] : [];
 			}),
 			...seats
 		],

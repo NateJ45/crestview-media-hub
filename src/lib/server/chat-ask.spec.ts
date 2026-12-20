@@ -110,6 +110,11 @@ describe('Ask the leaders', () => {
 		const forSam = await listRooms(db, sam);
 		const forJordan = await listRooms(db, jordan);
 		const ids = (l: typeof forSam) => (l?.rooms ?? []).map((r) => r.id);
+		// The bell's plain list (no unread counts) opens exactly the same doors.
+		for (const v of [sam, pat, jordan])
+			expect(ids(await listRooms(db, v, undefined, undefined, { counted: false }))).toEqual(
+				ids(await listRooms(db, v))
+			);
 		expect(ids(forSam)).toContain(samAsk);
 		expect(ids(forSam)).not.toContain(patAsk);
 		expect(ids(forJordan)).toEqual(expect.arrayContaining([samAsk, patAsk]));

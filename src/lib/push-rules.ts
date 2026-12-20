@@ -118,6 +118,8 @@ export function childItem(item: NoticeItem, childRota: string): NoticeItem {
 	return { ...item, key };
 }
 
+const isSunday = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay() === 0;
+
 function words(item: NoticeItem): PushMessage {
 	const kid = CHILD_KEY.exec(item.key);
 	if (kid) {
@@ -229,7 +231,7 @@ function words(item: NoticeItem): PushMessage {
 			// the hub, whose leaders fill it on that service: only the day leaves the hub.
 			const [, day = '', who = ''] = item.key.split(':');
 			return {
-				title: "Someone can't make a Sunday",
+				title: `Someone can't make ${isSunday(day) ? 'a Sunday' : 'a service'}`,
 				body: /^\d{4}-\d{2}-\d{2}$/.test(day)
 					? `Can you help find cover for ${shortDay(day)}?`
 					: 'Can you help find cover?',

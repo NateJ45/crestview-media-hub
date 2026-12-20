@@ -228,7 +228,7 @@ export async function approveLearn(
 	if (!a) return no(GONE, 404);
 	if (a.status !== 'open') return no(CLOSED);
 	const s = await getService(d.db, a.serviceId);
-	if (!s || s.date < today) return no('That Sunday is no longer ahead.');
+	if (!s || s.date < today) return no('That service is no longer ahead.');
 	const day = longDate(s.date);
 	const taken = (who: string) =>
 		no(`${who} is already learning on ${day}, so this ask stays open.`);

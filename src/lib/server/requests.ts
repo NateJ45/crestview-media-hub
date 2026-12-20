@@ -8,7 +8,7 @@
 // No email or text is sent from here. App-owned tables; the Sheet stays the master for the slot.
 import { creativeTeam, slotTeam } from '#lib/rota-teams.js';
 import { creativeRoleRows } from './creative-team.js';
-import { placeOn } from './mail-words.js';
+import { placeOn } from '#lib/service-words.js';
 import {
 	NOT_NEEDED,
 	isCreativeSlot,
@@ -230,8 +230,14 @@ export { recordDeclines };
 
 // ---------- requests ----------
 
-/** Close open asks past their time, and free a yes that never finished writing. */
-export async function expireRequests(db: D1Database, now = new Date().toISOString()) {
+/**
+ * Close open asks past their time, and free a yes that never finished writing. True when it wrote
+ * something, so a reader that started beside it knows to read again (`besideSweep`).
+ */
+export async function expireRequests(
+	db: D1Database,
+	now = new Date().toISOString()
+): Promise<boolean> {
 	const stuck = new Date(Date.parse(now) - CLAIM_MS).toISOString();
 	// Usually nothing is due: a plain read first, so a page that only looks (the bell, Needs you)
 	// does not write and empty the request's read cache (docs/PERFORMANCE.md "The frame load").
@@ -243,7 +249,7 @@ export async function expireRequests(db: D1Database, now = new Date().toISOStrin
 		)
 		.bind(now, stuck)
 		.first();
-	if (!due) return;
+	if (!due) return false;
 	await db.batch([
 		db
 			.prepare(
@@ -260,6 +266,7 @@ export async function expireRequests(db: D1Database, now = new Date().toISOStrin
 			)
 			.bind(stuck)
 	]);
+	return true;
 }
 
 async function getRequest(db: D1Database, id: string): Promise<SlotRequest | null> {
@@ -328,7 +335,7 @@ export async function askToCover(
 	if (!isSlotKey(slot)) return { ok: false, message: 'That job is not one the Schedule has.' };
 	await expireRequests(db, now);
 	const s = await getService(db, serviceId);
-	if (!s || s.date < today) return { ok: false, message: 'That Sunday is no longer ahead.' };
+	if (!s || s.date < today) return { ok: false, message: 'That service is no longer ahead.' };
 	if (s.slots[slot] !== '') {
 		return { ok: false, message: `That job is already filled: ${s.slots[slot]}.` };
 	}

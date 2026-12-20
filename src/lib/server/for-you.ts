@@ -41,7 +41,7 @@ import {
 	kindMeta
 } from '#lib/notices.js';
 import { jobWords } from '#lib/part-words.js';
-import { jobWordsOn, placeOn } from './mail-words.js';
+import { jobWordsOn, placeOn } from '#lib/service-words.js';
 import { allSlots, isSlotKey } from '#lib/slots.js';
 import { shortDay } from '#lib/search/dates.js';
 import { answerWords, plainNote, timeRange } from '#lib/meetings.js';
@@ -63,7 +63,7 @@ import {
 import { NUDGE_DAYS, recentNudges, unansweredFor } from './service-nudges.js';
 import { newsFor, readerFor } from './announcements.js';
 import { recentPushSlugs } from './news-send.js';
-import { overviewData } from './admin-data.js';
+import { coverData } from './admin-data.js';
 import { creativeCants } from './creative-desk.js';
 import { seatTeams, teamCants } from './team-part.js';
 import { placeNotes, placeTitle } from './team-place-mail.js';
@@ -127,6 +127,9 @@ export const formLinks = (formsInApp: boolean): FormLinks => ({
 	training: '/my/learn/paths?tell=1'
 });
 
+/** What the rota kinds need of the overview (admin-data.ts); the overview itself also fits. */
+type CoverNow = Pick<Awaited<ReturnType<typeof coverData>>, 'weeks' | 'confirmCard'>;
+
 export interface ForYouViewer {
 	rota: string;
 	/** personKey(locals); defaults to the rota name. */
@@ -137,7 +140,7 @@ export interface ForYouViewer {
 	now: string;
 	forms?: FormLinks;
 	/** The overview's data if the caller already reads it (rail.ts), else read here. */
-	overview?: () => ReturnType<typeof overviewData>;
+	overview?: () => Promise<CoverNow>;
 	/** The request (locals), so the game layer is derived once per request, not once a source. */
 	owner?: object;
 }
@@ -152,7 +155,7 @@ interface Ctx {
 	key: string;
 	/** The viewer's own jobs, services and worship-team membership. */
 	personal: () => Promise<Reader>;
-	overview: () => ReturnType<typeof overviewData>;
+	overview: () => Promise<CoverNow>;
 	/** The swap offers to this person, read once for both swap kinds. */
 	offers: () => ReturnType<typeof offersFor>;
 }
@@ -955,10 +958,13 @@ function newsSource(kind: 'news' | 'news-push'): ForYouSource {
 		kind,
 		cap: 'notices.read',
 		async load(db, v, ctx) {
-			const pushed = await recentPushSlugs(db, new Date(v.now));
+			const pushedP = recentPushSlugs(db, new Date(v.now));
 			// Nothing sent lately: the push source has nothing to read.
-			if (kind === 'news-push' && !pushed.size) return [];
-			const reader = await readerFor(db, v.rota, v.roles, v.today);
+			if (kind === 'news-push' && !(await pushedP).size) return [];
+			const postsP = readerFor(db, v.rota, v.roles, v.today).then((reader) =>
+				newsFor(db, reader, ctx.key, v.today)
+			);
+			const [pushed, posts] = await Promise.all([pushedP, postsP]);
 			// Team news has a page for the team and for the worship team; a Creative or youth guest
 			// reads it in the inbox itself (no page of theirs to send them to).
 			const href = can(v.roles, 'team.enter')
@@ -966,7 +972,7 @@ function newsSource(kind: 'news' | 'news-push'): ForYouSource {
 				: can(v.roles, 'worship.enter')
 					? '/worship-team/news'
 					: '/my/for-you';
-			return (await newsFor(db, reader, ctx.key, v.today))
+			return posts
 				.filter((n) => pushed.has(n.slug) === (kind === 'news-push'))
 				.map((n) => ({
 					kind,
@@ -1126,13 +1132,17 @@ const cantMakeIt: ForYouSource = {
 	cap: 'admin.enter',
 	async load(db, v, ctx) {
 		const seen = new Set<string>();
-		const rows: { day: string; person: string }[] = [];
-		// AV desk: the queue is cut to AV jobs, so a Photo or Video "can't" never reaches it.
-		if (can(v.roles, 'rota.read', 'av')) rows.push(...(await queue(db, v, ctx)).input.cant);
-		// Creative desk: Photo and Video jobs only, for Creative leads (and admins).
-		if (can(v.roles, 'rota.read', 'creative')) rows.push(...(await creativeCants(db, v.today)));
+		// The desks need nothing from each other, so they are read together.
+		const [av, creative, places] = await Promise.all([
+			// AV desk: the queue is cut to AV jobs, so a Photo or Video "can't" never reaches it.
+			can(v.roles, 'rota.read', 'av') ? queue(db, v, ctx).then((q) => q.input.cant) : [],
+			// Creative desk: Photo and Video jobs only, for Creative leads (and admins).
+			can(v.roles, 'rota.read', 'creative') ? creativeCants(db, v.today) : [],
+			teamCants(db, seatTeams(v.roles), v.today)
+		]);
+		const rows: { day: string; person: string }[] = [...av, ...creative];
 		// A team added in the hub: its own leaders, about its own places (team-part.ts).
-		const added = (await teamCants(db, seatTeams(v.roles), v.today)).map((c) => ({
+		const added = places.map((c) => ({
 			kind: 'cant' as const,
 			key: `cant:${c.day}:#${c.slot}:${c.person}`,
 			at: '',
@@ -1977,15 +1987,14 @@ async function buildForYou(
 ): Promise<ForYouList> {
 	const key = v.key ?? v.rota;
 	if (!key || !can(v.roles, 'notices.read')) return { items: [], unread: 0, badge: 0 };
-	const [seen, reads, prefs] = await Promise.all([
-		readSeen(db, key),
-		readsFor(db, key),
-		noticePrefs(db, key)
-	]);
+	// What the person has read and muted is used only once the list is in, so it is read beside the
+	// sources, never in front of them (docs/PERFORMANCE.md "The last three, 2026-12-20").
+	const stateP = Promise.all([readSeen(db, key), readsFor(db, key), noticePrefs(db, key)]);
+	stateP.catch(() => {}); // awaited below; never an unhandled rejection before that
 	const ctx: Ctx = {
 		key,
 		personal: once(() => personalReader(db, v.rota, v.roles, v.today)),
-		overview: v.overview ?? once(() => overviewData(db, v.today)),
+		overview: v.overview ?? once(() => coverData(db, v.today)),
 		offers: once(() => offersFor(db, v.rota, v.today, new Date(v.now)))
 	};
 	const lists = await Promise.all(
@@ -1998,6 +2007,7 @@ async function buildForYou(
 				})
 			)
 	);
+	const [seen, reads, prefs] = await stateP;
 	const cursor = seen?.seenAt ?? '';
 	const all: NoticeItem[] = lists
 		.flat()

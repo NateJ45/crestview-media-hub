@@ -9,7 +9,7 @@ import { todayIso } from '#lib/server/db.js';
 import { requireRole } from '#lib/server/guards.js';
 import { loadMySundays } from '#lib/server/team-sundays.js';
 import type { Actions, PageServerLoad } from './$types';
-import { placeOn } from '#lib/server/mail-words.js';
+import { placeOn } from '#lib/service-words.js';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireArrivalsOn(env);
@@ -37,7 +37,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		// Not on today: the reader's own next Sunday, so the page is never a dead end.
 		later:
 			!here && mine?.next
-				? { date: mine.next.date, note: mine.next.note, jobs: mine.next.jobs }
+				? {
+						date: mine.next.date,
+						special: mine.next.special,
+						note: mine.next.note,
+						jobs: mine.next.jobs
+					}
 				: null
 	};
 };

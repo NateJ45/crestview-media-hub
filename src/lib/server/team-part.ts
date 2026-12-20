@@ -3,6 +3,7 @@
 // purpose, the way a band seat is: an answer here never confirms, lapses or frees a job of theirs,
 // marks them away or tells an AV or Creative leader. It is stored beside the others under the
 // row's id with `#teams` after it, which no reader that joins on a service finds.
+import { heldWordsOn } from '#lib/service-words.js';
 import { can, type AnyRole } from '#lib/capabilities.js';
 import type { Service, SlotKey } from '#lib/rota-types.js';
 import { finishedToday } from '#lib/service-day.js';
@@ -239,7 +240,7 @@ export async function teamCants(
 				day: s.date.slice(0, 10),
 				person: r.person,
 				slot: r.slot,
-				job: jobWords([JOBS[r.slot]]),
+				job: heldWordsOn([JOBS[r.slot]], s),
 				note: notes.get(`${r.person}|${partId(r.service_id)}`) ?? ''
 			}
 		];

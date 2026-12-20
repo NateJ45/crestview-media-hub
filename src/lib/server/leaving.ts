@@ -9,7 +9,7 @@ import { SLOT_INFO } from '#lib/admin-info.js';
 import type { SlotKey } from '#lib/rota-types.js';
 import { allSlots } from '#lib/slots.js';
 import { addDays, audit, servicesInRange, todayIso } from './db.js';
-import { serviceOn } from './mail-words.js';
+import { serviceOn } from '#lib/service-words.js';
 import { callAction, type SheetEnv } from './sheet.js';
 import { sheetByFor } from './sheet-by.js';
 

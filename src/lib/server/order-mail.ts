@@ -47,7 +47,7 @@ import {
 	type OrderSend
 } from './order-sends.js';
 import { getServiceOrder, type ServiceOrderRow } from './service-orders.js';
-import { specialWords } from './mail-words.js';
+import { specialWords } from '#lib/service-words.js';
 import { memberEmail } from './sunday-mail.js';
 import { readControls } from './email-controls.js';
 

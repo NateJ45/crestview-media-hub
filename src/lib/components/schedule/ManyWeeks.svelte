@@ -14,7 +14,7 @@
 	// (?edit=1, read here, never in the load) that swaps the views for the Schedule desk
 	// (ScheduleDesk: cells, gaps, warnings, Undo), posting to this page's own actions.
 	import { serviceName } from '#lib/catalog.js';
-	import { specialName } from '#lib/day-services.js';
+	import { serviceOn } from '#lib/service-words.js';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { shortDate } from '#lib/team.js';
@@ -130,11 +130,7 @@
 		if (!mine.length) return '';
 		const one = (d: (typeof mine)[number]) =>
 			`${shortDate(d.date)} (${d.parts
-				.map((p) =>
-					p.service
-						? `${p.job}, ${d.special ? specialName(d.note) : serviceName(p.service, d.date)}`
-						: p.job
-				)
+				.map((p) => (p.service ? `${p.job}, ${serviceOn(p.service, d)}` : p.job))
 				.join('; ')})`;
 		return `You're next on ${mine.map(one).join(' and ')}.`;
 	});
