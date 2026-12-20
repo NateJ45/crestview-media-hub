@@ -114,7 +114,9 @@ export function changedOn(cat: Catalog, row: DatedRow): TypeDiff[] {
 	const out: TypeDiff[] = [];
 	for (const t of cat.types) {
 		if (t.retired) continue;
-		const own = (cat.dated ?? []).filter((x) => x.date === row.date && x.type === t.key && (x.field === 'time' || x.field === 'place'));
+		const own = (cat.dated ?? []).filter(
+			(x) => x.date === row.date && x.type === t.key && (x.field === 'time' || x.field === 'place')
+		);
 		const jobs = changedJobs(cat, t.key, row);
 		if (own.length || jobs.length) out.push({ type: t.key, own, jobs });
 	}

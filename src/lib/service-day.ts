@@ -14,7 +14,6 @@ import {
 import { servicesOn as servicesOfRow } from '#lib/slots.js';
 import { jobsOf, serviceTime, type ServiceName } from '#lib/team.js';
 
-
 function nextDay(iso: string): string {
 	const d = new Date(`${iso}T12:00:00Z`);
 	d.setUTCDate(d.getUTCDate() + 1);
