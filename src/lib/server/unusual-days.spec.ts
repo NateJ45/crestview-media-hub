@@ -344,6 +344,73 @@ it(
 );
 
 it(
+	'an open job at a special is listed until that service is over',
+	async () => {
+		const c = await christmasEve('2026-12-19 10:00');
+		await put(c, EVE, { tradCamera: '' });
+		const { takeSlot } = await import('./slot-offers');
+		const { askToCover } = await import('./requests');
+		const { openSlots } = await import('./db');
+		const { loadOpenRoles } = await import('./public-sunday');
+		const camera = async () => ({
+			home: (await c.home('Casey')).open
+				.filter((j) => j.slot === 'tradCamera')
+				.map((j) => j.serviceId),
+			all: (await openSlots(c.db, EVE, 1)).filter((j) => j.slot === 'tradCamera').map((j) => j.id),
+			queue: (await c.queue())
+				.filter((l) => l.startsWith('Camera'))
+				.map((l) => l.split(' is open')[0]),
+			days: (await loadOpenRoles(c.db, EVE)).find((r) => r.key === 'cam')!.sundays
+		});
+		// 5:00 pm, 75 minutes of service and 30 to pack down: over at 6:45.
+		c.clock('2026-12-24 18:44');
+		const before = await camera();
+		expect(before.all).toEqual([EVE, LATE]);
+		expect(before.home).toEqual([EVE, LATE]);
+		expect(before.queue).toEqual([`Camera, ${FIVE}`, `Camera, ${ELEVEN}`]);
+		c.clock('2026-12-24 18:45');
+		const after = await camera();
+		expect(after.all).toEqual([LATE]);
+		expect(after.home).toEqual([LATE]);
+		expect(after.queue).toEqual([`Camera, ${ELEVEN}`]);
+		// The late one is still open that day.
+		expect(after.days).toBe(before.days);
+
+		// Nor can the person who handed it back have it again.
+		const { backAfterAll } = await import('./back-after-all');
+		c.db.raw
+			.prepare(
+				`INSERT INTO declines (person, service_id, slot, at) VALUES ('Casey', ?, 'tradCamera', ?)`
+			)
+			.run(EVE, '2026-12-20T15:00:00.000Z');
+		expect(
+			await backAfterAll({ db: c.db, sheet: c.env as never } as never, 'Casey', EVE, EVE)
+		).toEqual({ ok: false, message: 'That service has already happened.' });
+
+		// Nor can it be taken or asked about from a page left open; the late one still can.
+		const deps = { db: c.db, sheet: c.env as never, refresh: c.pull } as never;
+		expect(await takeSlot(deps, 'Casey', { serviceId: EVE, slot: 'tradCamera' }, EVE)).toEqual({
+			ok: false,
+			message: 'That job is not one you can take any more.'
+		});
+		expect(
+			await askToCover(
+				c.db,
+				AV_LEAD,
+				{ serviceId: EVE, slot: 'tradCamera', asked: 'Casey', candidates: ['Casey'] },
+				EVE
+			)
+		).toMatchObject({ ok: false, message: 'That service is no longer ahead.' });
+		expect(
+			await takeSlot(deps, 'Casey', { serviceId: LATE, slot: 'tradCamera' }, EVE)
+		).toMatchObject({
+			ok: true
+		});
+	},
+	LONG
+);
+
+it(
 	"their own I can't make it is no news to them, a leader's change is",
 	async () => {
 		const c = await christmasEve('2026-12-19 10:00');

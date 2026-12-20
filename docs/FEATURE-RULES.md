@@ -86,6 +86,7 @@ point here by name.
 - "Will you be there?" asks about every service someone is on that day, each answered by itself (Nathan, 2026-12-20): a yes to one is never a yes to another.
 - One reminder a person a day for special services, whatever number they are on, each service with its own answers (Nathan, 2026-12-20). Never loop a reminder over rows without sharing the claim (`shareClaim`).
 - A person's own "I can't make it" is never sent back to them as a change (Nathan, 2026-12-20); a leader's change always is.
+- A new list of open jobs, or a new way to offer, ask about or take one, leaves out a special that has ended (`specialOver`, Nathan, 2026-12-20). Calendar entry ids never change. No crew chat room for specials.
 - Keep `unusual-days.spec.ts` green, and add the next unusual day to it: it is where a fault on a special service shows before the day.
 - Stopping a service never drops a person: it is refused while anyone is on it later.
 - Repeats (docs/REFERENCE.md "Repeating services"): the rules live in `repeat-rule.ts` and nowhere else. A repeat only adds dates through `callAction` or the Monday job, records each in `repeat_dates`, and never removes or re-makes a date someone took off. Stopping, skipping and changing a rule never take a person off: they are refused, or the date with people stays.

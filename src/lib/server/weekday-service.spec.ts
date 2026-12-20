@@ -94,8 +94,9 @@ describe('a service every Wednesday', () => {
 
 		const feed = (await buildFeed(db, sam, TODAY, NOW, 'https://hub.example'))!;
 		const event = feed.split('BEGIN:VEVENT').find((e) => e.includes('20270106'));
-		// An all-day entry with the time in its title, as every special has.
-		expect(event).toContain('DTSTART;VALUE=DATE:20270106');
+		// Its real start, and the end every service has (75 minutes on).
+		expect(event).toContain('DTSTART;TZID=America/New_York:20270106T190000');
+		expect(event).toContain('DTEND;TZID=America/New_York:20270106T201500');
 		expect(event).toContain('Sound\\, Midweek\\, 7:00 pm');
 	});
 

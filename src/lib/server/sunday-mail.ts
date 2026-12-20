@@ -5,6 +5,7 @@ import { fillTokens, paragraphs } from '#lib/email-templates.js';
 import type { Service } from '#lib/rota-types.js';
 import { SLOT_INFO } from '#lib/admin-info.js';
 import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
+import { specialOver } from '#lib/service-day.js';
 import { isSlotKey } from '#lib/slots.js';
 import { jobsOf, longDate } from '#lib/team.js';
 import { signAskToken } from './ask-link.js';
@@ -181,15 +182,24 @@ async function coverAsks(run: Run, secret: string): Promise<number> {
 	const { db, now } = run;
 	const { results } = await db
 		.prepare(
-			`SELECT r.id, r.asked, r.slot, r.service_id, s.date FROM slot_requests r JOIN services s ON s.id = r.service_id
+			`SELECT r.id, r.asked, r.slot, r.service_id, s.date, s.special, s.note FROM slot_requests r JOIN services s ON s.id = r.service_id
 			 WHERE r.status = 'open' AND r.expires_at > ?1 AND r.asked_at >= ?2 AND s.date >= ?3
 			   -- A suggested person gets their own message (suggested-asks.ts), never this one too.
 			   AND r.suggested_by IS NULL`
 		)
 		.bind(now.toISOString(), ago(now, LOOK_BACK_HOURS * 60), now.toISOString().slice(0, 10))
-		.all<{ id: string; asked: string; slot: string; service_id: string; date: string }>();
+		.all<{
+			id: string;
+			asked: string;
+			slot: string;
+			service_id: string;
+			date: string;
+			special: number;
+			note: string;
+		}>();
 	let sent = 0;
 	for (const ask of results) {
+		if (specialOver(now, { ...ask, special: !!ask.special })) continue;
 		const job = slotJob(ask.slot);
 		const heading = `Can you cover ${job} on ${longDate(ask.date)}?`;
 		const outcome = await sendToMember(run, {

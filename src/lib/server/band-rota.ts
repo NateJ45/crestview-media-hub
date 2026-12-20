@@ -6,6 +6,7 @@
 // - Seats and numbers: Worship jobs and service types (the catalogue writes them; read here).
 // - Writes are one guarded statement naming what they leave (`expected`), archive never delete, and
 //   an audit row of ids only, never a name or an email. Never a phone or any contact here.
+import { specialOver } from '#lib/service-day.js';
 import { byDayThenService } from '#lib/service-sort.js';
 import { serviceHistoryRow } from './service-history-row.js';
 import { error } from '@sveltejs/kit';
@@ -323,6 +324,10 @@ export interface BandSeat {
 	version: number;
 	optional: boolean;
 }
+
+/** A special's band service that has ended: its name is the special's own note (service-day.ts). */
+export const bandOver = (now: Date, v: { date: string; kind: string; name: string }) =>
+	specialOver(now, { date: v.date, special: v.kind === 'special', note: v.name });
 
 export interface BandServiceView {
 	key: string;
@@ -1311,7 +1316,8 @@ export async function bandForQueue(
 	db: D1Database,
 	canManage: boolean,
 	today: string,
-	until: string
+	until: string,
+	now = new Date()
 ): Promise<BandQueueRow[]> {
 	if (!canManage || !bandOn(await getHubSettings(db))) return [];
 	const [stored, rows, positions] = await Promise.all([
@@ -1327,7 +1333,7 @@ export async function bandForQueue(
 		stored.filter((s) => s.needed)
 	).catch(() => ({}) as Record<string, BandSeatState>);
 	for (const s of stored) {
-		if (!s.needed) continue;
+		if (!s.needed || bandOver(now, s)) continue;
 		const w = serviceWarnings(seatsForShort(s, states), positions);
 		if (w.length)
 			out.push({ date: s.date, kind: s.kind, name: s.name, words: w.map((x) => x.word) });

@@ -24,7 +24,7 @@ import type { EmailSetting } from '#lib/email-settings.js';
 import { churchTime } from '#lib/push-rules.js';
 import { NOT_NEEDED, type Service, type SlotKey } from '#lib/rota-types.js';
 import { splitNote } from '#lib/service-change.js';
-import { rowState } from '#lib/service-day.js';
+import { rowState, specialOver } from '#lib/service-day.js';
 import { isSlotKey, slotTeam } from '#lib/slots.js';
 import { longDate, serviceTime, withAmPm, type ServiceName } from '#lib/team.js';
 import { askableFor } from './admin-data.js';
@@ -347,7 +347,13 @@ export async function askSuggestedAv(run: Run, env: AskEnv): Promise<number> {
 	for (const w of results) {
 		if (!isSlotKey(w.slot) || slotTeam(w.slot) !== 'av') continue;
 		const row = await getService(db, w.service_id);
-		if (!row || row.slots[w.slot] !== '' || rowState(now, row, setup) === 'over') continue;
+		if (
+			!row ||
+			row.slots[w.slot] !== '' ||
+			rowState(now, row, setup) === 'over' ||
+			specialOver(now, row)
+		)
+			continue;
 		const candidates = await askableFor(db, today, w.service_id, w.slot);
 		const then = await servingThen(db, row.date.slice(0, 10), [avPlace(row, w.slot)]);
 		if (!candidates.includes(w.suggested) || isServing(then, w.suggested)) continue;
@@ -372,7 +378,8 @@ export async function askSuggestedAv(run: Run, env: AskEnv): Promise<number> {
 		.all<{ id: string; service_id: string; slot: SlotKey; asked: string; suggested_by: string }>();
 	for (const a of open) {
 		const row = await getService(db, a.service_id);
-		if (!row || row.date < today || row.slots[a.slot] !== '') continue;
+		if (!row || row.date < today || row.slots[a.slot] !== '' || specialOver(new Date(iso), row))
+			continue;
 		const facts = await avFacts(db, row, a.slot, a.suggested_by);
 		const out = await send(run, env.LINK_SECRET!, 'av', a, facts);
 		if (out === 'sent') sent++;
@@ -408,7 +415,10 @@ async function isOver(
 	if (a.date < todayIso(now)) return true;
 	if (a.date > todayIso(now)) return false;
 	const row = await rowOf(db, a);
-	return !!row && rowState(now, row, (await getMeta(db))?.setup ?? null) === 'over';
+	return (
+		!!row &&
+		(specialOver(now, row) || rowState(now, row, (await getMeta(db))?.setup ?? null) === 'over')
+	);
 }
 
 /** Ask the people the band, or the choir, suggested. `left` is the run's share of the day. */
@@ -516,7 +526,7 @@ export async function askView(
 			ended(a.status, a.expires_at) ??
 			(!row || holder === undefined || holder === NOT_NEEDED
 				? GONE_WORDS
-				: row.date < today
+				: row.date < today || specialOver(now, row)
 					? closedAs('expired')
 					: holder !== ''
 						? closedAs('taken')
