@@ -4,6 +4,7 @@
 // looks exactly like what is sent.
 import { serviceName, jobName } from '#lib/catalog.js';
 import { OPEN_JOBS_PATH } from './hub-paths.js';
+import { specialWords, weekdayOf } from './mail-words.js';
 import type { MyJob } from './team-sundays.js';
 import {
 	EMAIL_DEFAULTS,
@@ -91,10 +92,14 @@ export interface PreviewRow {
 }
 
 function timesLine(row: PreviewRow): string {
+	if (row.special) {
+		const { name, time } = specialWords(row.note);
+		return time ? `${name}, ${time}` : '';
+	}
 	return row.times
 		.filter((x) => x.time)
-		.map((x) => `${serviceName(x.service)} ${clock(x.time)}`)
-		.join(', ');
+		.map((x) => `${serviceName(x.service, row.date)}, ${clock(x.time)}`)
+		.join(' and ');
 }
 
 /** The editable opening or closing, tokens filled, as paragraphs. */
@@ -219,7 +224,7 @@ export function buildWednesday(i: WednesdayInput): EmailPreview {
 				[
 					{
 						icon: 'calendar',
-						label: 'Home',
+						label: 'My Schedule',
 						hint: 'Your next dates and jobs',
 						href: hub(i.origin, '/my')
 					},
@@ -283,12 +288,6 @@ export interface FridayInput {
 }
 
 /** Null when the person has no job on the row: nobody else gets a Friday reminder. */
-const weekdayOf = (iso: string) =>
-	new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', {
-		weekday: 'long',
-		timeZone: 'UTC'
-	});
-
 export function buildFriday(i: FridayInput): EmailPreview | null {
 	if (!i.jobs.length) return null;
 	const date = monthDay(i.row.date);
@@ -325,7 +324,7 @@ export function buildFriday(i: FridayInput): EmailPreview | null {
 					{
 						icon: 'list',
 						label: 'Order of service',
-						hint: 'Every item and its cue',
+						hint: 'Every item and its start time',
 						href: hub(i.origin, `${page}?tab=order`)
 					},
 					{
@@ -419,11 +418,14 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 	// A Creative-only reader never gets the AV team's numbers.
 	const s = creativeOnly ? null : i.stats;
 	const mine = i.sundays.length;
+	// A special on another day is one of theirs too, and no Sunday.
+	const all = i.sundays.every((d) => weekdayOf(d.date) === 'Sunday');
+	const [one, many] = all ? ['Sunday', 'Sundays'] : ['date', 'dates'];
 	blocks.push(
 		statTiles([
 			{
 				value: String(mine),
-				label: mine === 1 ? 'Sunday for you' : 'Sundays for you',
+				label: `${mine === 1 ? one : many} for you`.replace(/^./, (c) => c.toUpperCase()),
 				sub: `in ${i.month}`
 			},
 			...(s
@@ -461,7 +463,7 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 		});
 	}
 	if (mine) {
-		blocks.push(sectionTitle(`Your Sundays in ${i.month}`));
+		blocks.push(sectionTitle(`Your ${mine === 1 ? one : many} in ${i.month}`));
 		for (const d of i.sundays) {
 			const text = `${monthDay(d.date)}: ${d.jobs.map((j) => jobLine(j, false, d.date)).join('; ')}`;
 			blocks.push(sundayCard(d.date, d.jobs, i.origin, text));
@@ -469,7 +471,7 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 	} else {
 		blocks.push(para('You have no Sundays this month.'));
 	}
-	blocks.push(button('Open Home', i.myUrl));
+	blocks.push(button('Open My Schedule', i.myUrl));
 	// The calendar page, never the private feed address: a forwarded email would leak it.
 	if (i.origin)
 		blocks.push(
@@ -483,10 +485,10 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 			...jumpTo(
 				[
 					{
-						icon: 'calendar',
-						label: 'In my calendar',
-						hint: 'Add your Sundays',
-						href: hub(i.origin, '/my/calendar')
+						icon: 'team',
+						label: 'Open jobs',
+						hint: 'Take one that suits you',
+						href: hub(i.origin, OPEN_JOBS_PATH)
 					},
 					{
 						icon: 'chart',
@@ -523,7 +525,7 @@ export function buildMonthly(i: MonthlyInput): EmailPreview {
 		{
 			origin: i.origin,
 			extras: i.extras,
-			action: { url: i.myUrl, name: 'Open Home' }
+			action: { url: i.myUrl, name: 'Open My Schedule' }
 		}
 	);
 }

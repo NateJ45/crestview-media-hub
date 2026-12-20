@@ -52,7 +52,7 @@ describe('Wednesday', () => {
 	it('says what a job holder has, with the confirm button and a quiet cant link', () => {
 		const p = buildWednesday({ row, jobs: [job], open: 2, links });
 		expect(p.subject).toBe('This Sunday, November 22');
-		expect(p.text).toContain('Services: Traditional 9:30 am, Contemporary 11:00 am.');
+		expect(p.text).toContain('Services: Traditional, 9:30 am and Contemporary, 11:00 am.');
 		expect(p.text).toContain('- Sound, Traditional, 9:30 am');
 		expect(p.text).toContain('2 jobs still need someone. Could you help?');
 		expect(p.text).toContain(`I'll be there: ${links.confirm}`);
@@ -145,7 +145,7 @@ describe('Monthly', () => {
 		expect(p.text).toContain('Jobs still open: 5');
 		expect(p.text).toContain('People on the rota: 14');
 		expect(p.text).toContain('November 22: Sound, Traditional, 9:30 am');
-		expect(p.text).toContain('Open Home: https://hub.example.test/my');
+		expect(p.text).toContain('Open My Schedule: https://hub.example.test/my');
 		expect(p.text).not.toContain("can't make it");
 		expectSafe(p);
 	});

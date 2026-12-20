@@ -88,8 +88,8 @@ export const EMAIL_FIXED: Record<EmailKind, string[]> = {
 	monthly: [
 		'The heading: "Media & Worship in" and the month',
 		'How the team is doing: jobs filled, still open, people on the rota and trained',
-		'Their Sundays this month',
-		'The button: "Open Home"'
+		'Their dates this month',
+		'The buttons: "Open My Schedule" and "Subscribe to your Sundays"'
 	]
 };
 

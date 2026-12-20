@@ -41,6 +41,7 @@ import {
 	kindMeta
 } from '#lib/notices.js';
 import { jobWords } from '#lib/part-words.js';
+import { jobWordsOn } from './mail-words.js';
 import { allSlots, isSlotKey } from '#lib/slots.js';
 import { shortDay } from '#lib/search/dates.js';
 import { answerWords, plainNote, timeRange } from '#lib/meetings.js';
@@ -179,7 +180,7 @@ const confirmNext: ForYouSource = {
 		const id = row.service.id;
 		const mine = (await confirmationsFor(db, [id])).find((c) => c.person === v.rota);
 		const yes = isConfirmed(row.service, v.rota, mine);
-		const jobs = row.jobs.map(jobWords).join(' and ');
+		const jobs = row.jobs.map((k) => jobWordsOn(k, row.service)).join(' and ');
 		return [
 			{
 				kind: 'confirm',
@@ -240,7 +241,7 @@ const nudged: ForYouSource = {
 			else {
 				const jobs = allSlots(row.slots, row.date)
 					.filter((k) => row.slots[k] === me)
-					.map(jobWords)
+					.map((k) => jobWordsOn(k, row))
 					.join(' and ');
 				out.push({
 					kind: 'confirm',
@@ -423,7 +424,7 @@ const asksForMe: ForYouSource = {
 				kind: 'ask',
 				key: `ask:${r.id}`,
 				at: r.asked_at,
-				title: `Can you cover ${jobWords(r.slot)} on ${day(r.service_id)}?`,
+				title: `Can you cover ${jobWordsOn(r.slot, s)} on ${day(r.service_id)}?`,
 				// Their one message is the email: in the bell, but never a second one on the phone.
 				detail: r.suggested_by ? `${r.suggested_by} suggested you.` : `${r.asked_by} asked you.`,
 				...(r.suggested_by ? { priority: 'heads' as const } : {}),
@@ -478,7 +479,7 @@ const covered: ForYouSource = {
 				kind: 'covered',
 				key: `covered:${r.id}`,
 				at: '',
-				title: `${jobWords(slot)} on ${day(r.service_id)} is covered.`,
+				title: `${jobWordsOn(slot, s)} on ${day(r.service_id)} is covered.`,
 				detail: 'Thank you for telling us.',
 				href: '/my',
 				when: day(r.service_id)
@@ -539,7 +540,7 @@ const askClosed: ForYouSource = {
 				title: r.suggested_by
 					? 'The job you were asked about is covered'
 					: `${possessive(r.asked_by)} ask was covered another way`,
-				detail: `${jobWords(slot)} on ${day(r.service_id)} is sorted. Nothing for you to do.`,
+				detail: `${jobWordsOn(slot, s)} on ${day(r.service_id)} is sorted. Nothing for you to do.`,
 				href: '/my',
 				when: day(r.service_id)
 			});

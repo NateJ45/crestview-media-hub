@@ -33,6 +33,7 @@ import {
 	type PreviewRow
 } from './email-previews.js';
 import type { GridDay } from './email-kit.js';
+import { mailJobs } from './mail-words.js';
 import { linksFor, type GoEnv } from './go-links.js';
 import { publicOrigin } from './origin.js';
 import { listDailyStats, computeStats } from './stats.js';
@@ -198,6 +199,7 @@ async function buildEmailForInner(
 		: card.jobs.length
 			? noticeLink(`confirm:${i.row.id}`, origin)
 			: `${origin}${INBOX_PATH}`;
+	const jobs = mailJobs(card, card.jobs);
 	const links = view ? { ...i.links, view } : i.links;
 	const logo = `${origin}${EMAIL_LOGO_PATH}`;
 	// The same picture in the preview as in what is sent (email-hero.ts).
@@ -245,7 +247,7 @@ async function buildEmailForInner(
 		return {
 			preview: buildWednesday({
 				row,
-				jobs: card.jobs,
+				jobs,
 				open,
 				links,
 				logo,
@@ -267,7 +269,7 @@ async function buildEmailForInner(
 			name: i.person,
 			forChild: i.child,
 			row,
-			jobs: card.jobs,
+			jobs,
 			extraLines: card.jobs.length
 				? jobHolderLines(
 						i.row,
@@ -319,7 +321,7 @@ async function buildEmailForInner(
 			creative,
 			sundays: mine.map((m) => ({
 				date: m.service.date,
-				jobs: toCard(m.service, i.person, setup, lists, i.today).jobs
+				jobs: mailJobs(m.service, toCard(m.service, i.person, setup, lists, i.today).jobs)
 			})),
 			myUrl: `${origin}/my`,
 			origin: origin || undefined,

@@ -47,6 +47,7 @@ import {
 	type OrderSend
 } from './order-sends.js';
 import { getServiceOrder, type ServiceOrderRow } from './service-orders.js';
+import { specialWords } from './mail-words.js';
 import { memberEmail } from './sunday-mail.js';
 import { readControls } from './email-controls.js';
 
@@ -126,8 +127,12 @@ export async function aboutOf(
 	const date = row.date.slice(0, 10);
 	// Deleted from that date (docs/REFERENCE.md "Title, clear and delete"): nothing is sent about it.
 	if (!row.special && offOn(serviceKeyOf(service), date)) return null;
-	if (service === SPECIAL_SERVICE)
-		return { title: row.note || 'Special service', date, time: null };
+	// A special's time is in its note ("Christmas Eve, 5:00 pm"): without it the start times are only
+	// minutes from the start.
+	if (service === SPECIAL_SERVICE) {
+		const { name, time } = specialWords(row.note);
+		return { title: name, date, time: time || null };
+	}
 	const t = serviceTime(meta?.setup ?? null, service as ServiceName, date, false);
 	return { title: serviceName(service, date), date, time: t ? withAmPm(t) : null };
 }

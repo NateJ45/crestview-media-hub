@@ -106,11 +106,21 @@ export function signInMail(i: {
 export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Mail {
 	const teams = enquiryTeams(saved);
 	const band = enquiryIsBand(saved);
+	const creative = teams.includes('creative');
+	const picked = saved.jobs?.length ? saved.jobs : [saved.job];
+	const choir = picked.includes('choir');
 	const team = band
-		? 'worship band'
-		: teams.length === 1 && teams[0] === 'creative'
-			? 'Creative team'
+		? choir
+			? picked.length > 1
+				? 'worship band and choir'
+				: 'choir'
+			: 'worship band'
+		: creative
+			? teams.length > 1
+				? 'AV and Creative teams'
+				: 'Creative team'
 			: 'AV Team';
+	const unsure = picked.length === 1 && picked[0] === 'any';
 	const jobs = enquiryJobLine({ job: saved.job, jobs: saved.jobs, sunday: saved.sunday });
 	const what = jobs || ENQUIRY_JOB_WORDS[saved.job];
 	const name = oneLine(saved.name);
@@ -119,14 +129,14 @@ export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Ma
 	const byEmail = isBareEmail(contact);
 	const subject = oneLine(`Try a Sunday: ${name} (${what})`).slice(0, 150);
 	const board = origin
-		? `${origin}${band ? '/admin/enquiries?view=band' : team === 'Creative team' ? '/admin/enquiries?team=creative' : '/admin/enquiries'}`
+		? `${origin}${band ? '/admin/enquiries?view=band' : creative && teams.length === 1 ? '/admin/enquiries?team=creative' : '/admin/enquiries'}`
 		: '';
 	const blocks: MailBlock[] = [
 		eyebrow('Try a Sunday'),
 		title(`${name} would like to try a Sunday`),
 		para(
 			band
-				? 'Someone filled in the band sign-up on the "Try a Sunday" form.'
+				? `Someone filled in the "Try a Sunday" form for the Crestview ${team}.`
 				: `Someone filled in the "Try a Sunday" form for the Crestview ${team}.`
 		),
 		details([
@@ -135,19 +145,22 @@ export function enquiryMail(saved: SavedEnquiry, to: string, origin: string): Ma
 			['Would like to try', what]
 		]),
 		...(saved.question ? [quote('They asked', saved.question.trim())] : []),
-		...(board ? [button('Open the enquiries board', board)] : []),
+		...(board ? [button('Open Sign-ups', board)] : []),
 		fineprint(
 			(byEmail ? `Reply to this email to write to ${name}. ` : '') +
-				'Move it along on the board once you have been in touch, so the other leaders can see.'
+				'Move it along on Sign-ups once you have been in touch, so the other leaders can see.'
 		)
 	];
 	const { html, text } = layout({
 		subject,
-		preheader: `${name} would like to try ${what}.`,
+		preheader: unsure ? `${name} is not sure which job yet.` : `${name} would like to try ${what}.`,
 		origin,
 		blocks,
-		...(board ? { action: { url: board, name: 'Open the board' } } : {}),
-		footNote: `You get this as a leader of the ${team}.`
+		...(board ? { action: { url: board, name: 'Open Sign-ups' } } : {}),
+		footNote:
+			!band && teams.length > 1
+				? 'You get this as a leader of the AV Team or the Creative team.'
+				: `You get this as a leader of the ${team}.`
 	});
 	return {
 		to,

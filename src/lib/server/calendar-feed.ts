@@ -503,17 +503,21 @@ async function guestFeed(
 	return feedCalendar([], key, null, [], today, now, [], [], band, link);
 }
 
+type CalendarCard = Parameters<typeof calendarEvents>[0];
+
 /** One person's jobs on one Sunday as a calendar file (the Friday reminder's attachment), or
  *  null with no job. The same events as their feed carries for that day. */
 export function cardCalendar(
-	card: Parameters<typeof calendarEvents>[0],
+	/** More than one when the date has a special beside its Sunday. */
+	card: CalendarCard | readonly CalendarCard[],
 	now = new Date(),
 	/** A cover ask: not theirs yet. */
 	asked = false
 ): string | null {
-	if (!card.jobs.length) return null;
+	const cards = [card].flat().filter((c) => c.jobs.length);
+	if (!cards.length) return null;
 	return oneEventCalendar((stamp) => {
-		const events = calendarEvents(card, stamp);
+		const events = cards.flatMap((c) => calendarEvents(c, stamp));
 		return (asked ? events.map(tentative) : events).join('\r\n') || null;
 	}, now);
 }

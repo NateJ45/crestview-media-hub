@@ -129,6 +129,17 @@ describe('the Sunday emails', () => {
 		expect(await run({ MAIL_SPECIAL: 'on' }, WED)).toBe(1);
 		expect(sent()[0].to).toEqual(['sam@example.org']);
 	});
+	it('draws a special service with its own name and time, never a Sunday service', async () => {
+		db.raw
+			.prepare(
+				`UPDATE services SET note = 'Christmas Eve, one service at 5:00 pm' WHERE special = 1`
+			)
+			.run();
+		await run({ MAIL_SPECIAL: 'on' }, WED);
+		const { text } = sent()[0];
+		expect(text).toContain('Christmas Eve, 5:00 pm');
+		expect(text).not.toMatch(/Traditional|Contemporary|this Sunday/);
+	});
 	it('sends the standby note on Friday with the Friday switch', async () => {
 		expect(await run({ MAIL_FRIDAY: 'on' }, FRI)).toBe(1);
 		expect(sent()[0].to).toEqual(['pat@example.org']);

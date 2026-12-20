@@ -22,6 +22,7 @@ import { buildFriday, buildMonthly, buildWednesday, type PreviewRow } from './em
 import { enquiryMail, signInMail } from './hub-mail.js';
 import type { Mail } from './mail.js';
 import { MEMBER_SAMPLES, memberSample, type MemberSampleKind } from './member-samples.js';
+import { mailJobs } from './mail-words.js';
 import type { MyJob } from './team-sundays.js';
 import { SCHEDULE_DESK } from '#lib/schedule-link.js';
 
@@ -223,8 +224,11 @@ function drawSample(
 	if (kind === 'special') {
 		const built = buildFriday({
 			name: 'Sam',
-			row: { ...row, special: true, note: 'Christmas Eve candlelight service, 7:00 pm.' },
-			jobs: [{ ...SOUND, time: '19:00', arrive: '18:15' }],
+			row: { ...row, special: true, note: 'Christmas Eve, 7:00 pm' },
+			// As the hub holds it: the time is in the note, never on the job.
+			jobs: mailJobs({ date: sunday, special: true, note: 'Christmas Eve, 7:00 pm' }, [
+				{ ...SOUND, time: null, arrive: null }
+			]),
 			links,
 			origin,
 			copy,
@@ -360,7 +364,8 @@ function drawSample(
 					ref: 'sample',
 					subject: `Cover needed: Photo, ${new Date(`${sunday}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })}`,
 					text: "Sam can't make Photo that Sunday.",
-					path: SCHEDULE_DESK
+					path: SCHEDULE_DESK,
+					button: 'Open the Schedule'
 				},
 				to,
 				origin,
