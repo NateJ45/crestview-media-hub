@@ -60,6 +60,7 @@ import { overviewData } from './admin-data.js';
 import { creativeCants } from './creative-desk.js';
 import { seatTeams, teamCants } from './team-part.js';
 import { placeNotes, placeTitle } from './team-place-mail.js';
+import { placeHolder } from './own-place.js';
 import { confirmationsFor, isConfirmed } from './confirmations.js';
 import { courseVisibleTo, liveCourses } from './courses.js';
 import { ENQUIRY_JOB_WORDS, enquiryTeams, jobListWords, type EnquiryJob } from './enquiries.js';
@@ -315,14 +316,17 @@ const musicSent: ForYouSource = {
 /**
  * The person's own dates in a team added in the hub (team-place-mail.ts): they were put on one, and
  * "Will you be there?" in the week before. The kinds AV's dates use, so a phone gets the same words.
- * Derived from the rota, so an answer, a "can't" or being taken off takes it away.
+ * Derived from the rota, so an answer, a "can't" or being taken off takes it away. Someone on no
+ * rota is found by the address they signed in with (own-place.ts), never by their shown name.
  */
 const teamPlaces: ForYouSource = {
 	kind: 'confirm',
-	cap: 'team.enter',
+	cap: 'notices.read',
 	async load(db, v) {
+		const rota = await placeHolder(db, v);
+		if (!rota) return [];
 		const recent = daysAgo(v.now, RECENT_DAYS);
-		return (await placeNotes(db, v.rota, v.today, new Date(v.now), recent)).map((n) => ({
+		return (await placeNotes(db, rota, v.today, new Date(v.now), recent)).map((n) => ({
 			kind: n.kind === 'ask' ? ('confirm' as const) : ('sunday' as const),
 			key: `place:${n.id}:${n.slots}:${n.at || 'ask'}`,
 			at: n.at,
