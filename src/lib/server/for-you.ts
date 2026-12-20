@@ -52,7 +52,14 @@ import { loadXp } from './xp.js';
 import { KIND_WORDS, spotsLeft, spotsWords } from '#lib/shoots.js';
 import { NOT_NEEDED, type Service as RotaService, type SlotKey } from '#lib/rota-types.js';
 import type { Reader } from '#lib/announcements.js';
-import { addDays, getService, listPeople, listTraining, sundaysFor } from './db.js';
+import {
+	addDays,
+	getService,
+	listPeople,
+	listTraining,
+	servicesInRange,
+	sundaysFor
+} from './db.js';
 import { NUDGE_DAYS, recentNudges, unansweredFor } from './service-nudges.js';
 import { newsFor, readerFor } from './announcements.js';
 import { recentPushSlugs } from './news-send.js';
@@ -89,7 +96,7 @@ import { youthQueueFor } from './social-youth.js';
 import { alertKey } from '#lib/worship-watch.js';
 import { reasonInfo } from '#lib/thanks.js';
 import { signOffsWaiting, trainingRow } from './training-paths.js';
-import { noticeDetailFor } from './schedule-notices.js';
+import { noticeDetailFor, stillTrue } from './schedule-notices.js';
 import { teamsOfRoles } from '#lib/team-focus.js';
 import { reportsForQueue, type ChatViewer } from './chat.js';
 import { chatDraftsOf } from './chat-notify.js';
@@ -364,7 +371,12 @@ const sundayChanged: ForYouSource = {
 	async load(db, v) {
 		// Only the latest word about each row.
 		const seen = new Set<string>();
-		return (await stored(db, v.rota, 'sunday', v.today))
+		const rows = await stored(db, v.rota, 'sunday', v.today);
+		if (!rows.length) return [];
+		const dates = rows.map((r) => r.date).sort();
+		const services = await servicesInRange(db, dates[0], dates.at(-1)!);
+		return stillTrue(rows.toReversed(), services, v.rota)
+			.toReversed()
 			.filter((r) => !seen.has(r.ref) && !!seen.add(r.ref))
 			.map((r) => ({
 				kind: 'sunday' as const,

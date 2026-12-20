@@ -10,15 +10,10 @@ import { quietBefore } from '#lib/service-acts.js';
 import { shortDay } from '#lib/search/dates.js';
 import { JOBS, serviceTime, type ServiceName } from '#lib/team.js';
 import { placeOn } from '#lib/service-words.js';
-import { weekdayOf } from './mail-words.js';
 import { isSlotKey } from '#lib/slots.js';
 import { byDesk } from '#lib/team-pick.js';
 import { addDays, todayIso } from './db.js';
 import { recentActs } from './service-acts.js';
-
-/** Under a place that is new to someone: a weekday special is not one of their Sundays. */
-const newOn = (date: string): string =>
-	weekdayOf(date) === 'Sunday' ? 'New on your Sundays.' : 'New on your rota.';
 
 /** The most rows one pull may write, and the most for one person. */
 export const RUN_CAP = 200;
@@ -151,7 +146,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 						: !was
 							? `${shortDay(date)}: you are now ${words === 'away' ? 'marked away' : `on ${words}`}`
 							: `${shortDay(date)} changed: now ${words === 'away' ? 'marked away' : words}`,
-					detail: was ? `Was ${partWords(was, date, place)}.` : newOn(date),
+					detail: was ? `Was ${partWords(was, date, place)}.` : 'New on your schedule.',
 					change: `${was}>${now}`
 				});
 				continue;
@@ -197,7 +192,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 				date: o.date,
 				ref: o.ref,
 				title: `${shortDay(o.date)}: you are now on ${partWords(o.part, o.date, o.place)}`,
-				detail: newOn(o.date),
+				detail: 'New on your schedule.',
 				change: `new:${o.part}`
 			});
 		} else if (onNew.length) {
@@ -214,6 +209,45 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 		out.push(...mine.sort((x, y) => x.date.localeCompare(y.date)).slice(0, PERSON_CAP));
 	}
 	return out.slice(0, RUN_CAP);
+}
+
+const OFF = /: you are off the rota$/;
+const AWAY = /(: you are now |changed: now )marked away$/;
+const ON = /(: you are now on |changed: now )(.+)$/;
+const SEVERAL = /^You are on \d+ new Sundays$/;
+
+/**
+ * The stored words that still hold, oldest first. A row says how things stood when it was written,
+ * and a leader's clear or delete takes a place back without a row of its own (`quietBefore`), so
+ * nothing may show or send one before asking the rota again: "you are now on Sound" beside "you
+ * have no job" was a real email (2026-12-20). Only the latest word per service counts, and the job
+ * it names is the one they hold now. Rows about a start time pass through.
+ */
+export function stillTrue<T extends { ref: string; date: string; title: string }>(
+	rows: readonly T[],
+	services: readonly Service[],
+	person: string
+): T[] {
+	const byId = new Map(services.map((s) => [s.id, s]));
+	const says = (t: string) => OFF.test(t) || ON.test(t);
+	const last = new Map(rows.filter((r) => says(r.title)).map((r) => [r.ref, r]));
+	return rows.flatMap((r) => {
+		if (SEVERAL.test(r.title)) {
+			const on = services.some((s) => {
+				const part = s.date === r.date ? partOf(s, person) : '';
+				return part && part !== 'away';
+			});
+			return on ? [r] : [];
+		}
+		if (!says(r.title)) return [r];
+		const row = byId.get(r.ref);
+		if (!row || last.get(r.ref) !== r) return [];
+		const words = partWords(partOf(row, person), row.date, placeOn(row));
+		if (OFF.test(r.title)) return words ? [] : [r];
+		if (AWAY.test(r.title)) return words === 'away' ? [r] : [];
+		if (!words || words === 'away') return [];
+		return [{ ...r, title: r.title.replace(ON, (_, lead: string) => lead + words) }];
+	});
 }
 
 /** A pull this long after a leader's press is about something else. */

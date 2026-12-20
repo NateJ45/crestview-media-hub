@@ -351,7 +351,7 @@ export const NOT_ON_WORDS =
 const SAMPLES: Partial<Record<ForYouKind, { key?: string; title?: string; detail?: string }>> = {
 	ask: { title: 'Can you cover Sound on Sun 6 Dec?' },
 	confirm: { title: 'Will you be there Sun 6 Dec?', detail: 'Sound.' },
-	sunday: { title: 'Sun 6 Dec: you are now on Camera', detail: 'New on your Sundays.' },
+	sunday: { title: 'Sun 6 Dec: you are now on Camera', detail: 'New on your schedule.' },
 	'shoot-reminder': { title: 'Your shoot is tomorrow', detail: 'A made-up shoot, 6pm.' },
 	'news-push': { title: 'A made-up news post' },
 	cant: { key: 'cant:2026-12-06:test' },

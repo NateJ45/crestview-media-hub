@@ -12,6 +12,7 @@ import { DIGEST_PATH, sundayPath, SWAP_PATH } from './hub-paths.js';
 import { addDays, getMeta, listChecklists, servicesInRange } from './db.js';
 import { eyebrow, fineprint, layout, para, title, type MailBlock } from './email-kit.js';
 import { calendarFile, cardCalendar } from './calendar-feed.js';
+import { stillTrue } from './schedule-notices.js';
 import { coverAskBlocks, coveredBlocks, rotaChangeBlocks, swapBlocks } from './member-blocks.js';
 import { askSuggestedAv } from './suggested-asks.js';
 import { mailJobs } from './mail-words.js';
@@ -96,12 +97,19 @@ async function rotaChanges(run: Run): Promise<number> {
 	const today = now.toISOString().slice(0, 10);
 	const { results } = await db
 		.prepare(
-			`SELECT person, date, title, detail, created_at FROM notifications
+			`SELECT person, date, ref, title, detail, created_at FROM notifications
 			 WHERE kind = 'sunday' AND person <> '*' AND date >= ? AND created_at >= ?
 			 ORDER BY created_at`
 		)
 		.bind(today, ago(now, LOOK_BACK_HOURS * 60))
-		.all<{ person: string; date: string; title: string; detail: string; created_at: string }>();
+		.all<{
+			person: string;
+			date: string;
+			ref: string;
+			title: string;
+			detail: string;
+			created_at: string;
+		}>();
 	const groups = new Map<string, typeof results>();
 	for (const r of results) {
 		const k = `${r.person}|${r.date}`;
@@ -127,6 +135,9 @@ async function rotaChanges(run: Run): Promise<number> {
 		const fresh = rows.filter((r) => !last?.at || r.created_at > last.at);
 		if (!fresh.length) continue;
 		const services = await servicesInRange(db, date, date);
+		// Put on and taken off again before this went: the email would argue with itself.
+		const changes = stillTrue(fresh, services, person);
+		if (!changes.length) continue;
 		const now_ = jobsLine(services, person);
 		const heading = `Your ${longDate(date)} changed`;
 		const outcome = await sendToMember(run, {
@@ -148,7 +159,7 @@ async function rotaChanges(run: Run): Promise<number> {
 							origin: links.origin,
 							date,
 							jobs: cards.flatMap((c) => mailJobs(c, c.jobs)),
-							changes: fresh.map((r) => (r.detail ? `${r.title}. ${r.detail}` : r.title))
+							changes: changes.map((r) => (r.detail ? `${r.title}. ${r.detail}` : r.title))
 						}),
 						why: 'You get this because your own place on the rota changed.',
 						links

@@ -91,6 +91,36 @@ describe('rota change emails', () => {
 		change('Pat', '2027-02-27T10:00:00.000Z');
 		expect(await run()).toBe(0);
 	});
+	it('never says a place is yours once it has gone, or that it has gone while it is yours', async () => {
+		const row = (who: string, ref: string, title: string, at = EARLIER) =>
+			db.raw
+				.prepare(
+					`INSERT INTO notifications (id, person, kind, date, ref, title, detail, created_at)
+					 VALUES (?, ?, 'sunday', '2027-03-07', ?, ?, '', ?)`
+				)
+				.run(`${who}-${ref}-${at}`, who, ref, title, at);
+		// The service was deleted, and Pat's place was cleared: neither has any news left.
+		row('Sam', 'gone', 'Sun 7 Mar: you are now on Sound, Temporary check');
+		row('Pat', '2027-03-07', 'Sun 7 Mar: you are now on Sound, Traditional');
+		expect(await run()).toBe(0);
+		// Jordan was taken off and put back: only the last word goes, with the job held now.
+		row('Jordan', '2027-03-07', 'Sun 7 Mar: you are off the rota');
+		row('Jordan', '2027-03-07', 'Sun 7 Mar: you are now on Slides', '2027-03-01T14:10:00.000Z');
+		expect(await run()).toBe(1);
+		const [m] = sent();
+		expect(m.text).not.toMatch(/off the rota|no job|Slides/);
+		expect(m.text).toContain('you are now on ');
+	});
+	it('still tells someone they are off', async () => {
+		db.raw
+			.prepare(
+				`INSERT INTO notifications (id, person, kind, date, ref, title, detail, created_at)
+				 VALUES ('off', 'Sam', 'sunday', '2027-03-07', '2027-03-07', 'Sun 7 Mar: you are off the rota', 'Was Sound.', ?)`
+			)
+			.run(EARLIER);
+		expect(await run()).toBe(1);
+		expect(sent()[0].text).toContain('you are off the rota');
+	});
 	it('holds in quiet hours and respects Off', async () => {
 		change('Sam');
 		expect(await run(ENV, new Date('2027-03-02T03:00:00Z'))).toBe(0);

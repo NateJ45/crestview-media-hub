@@ -95,14 +95,14 @@ it(
 		);
 		const [sam] = to(told, 'Sam');
 		expect(sam.text).toContain(
-			'Tue, Dec 22: you are now on Sound, Carol service 7:00 pm. New on your rota.'
+			'Tue, Dec 22: you are now on Sound, Carol service 7:00 pm. New on your schedule.'
 		);
 		// One room for the whole service, the band's room here, and the photographer is told the same one.
 		expect(sam.text).toContain('- Sound, Carol service, 7:00 pm, Middle Sanctuary');
 		expect(to(told, 'Lee')[0].text).toContain('- Photo, Carol service, 7:00 pm, Middle Sanctuary');
 		expect(sam.ics).toContain('SUMMARY:Crestview: Sound\\, Carol service\\, 7:00 pm');
 		expect(await c.phone('Sam')).toContain(
-			'Tue, Dec 22: you are now on Sound, Carol service 7:00 pm | New on your rota.'
+			'Tue, Dec 22: you are now on Sound, Carol service 7:00 pm | New on your schedule.'
 		);
 		const page = await c.page('Sam', id);
 		expect(page.header.line).toBe('Carol service, 7:00 pm');
@@ -155,6 +155,9 @@ it(
 		expect((await c.home('Sam')).cards.map((x) => x.id)).toEqual([LATE]);
 		expect((await c.home('Riley')).cards).toEqual([]);
 		expect(await c.feed('Sam')).not.toContain('5:00 pm');
+		// Nor does the bell or the phone still say they are on it.
+		for (const p of ['Sam', 'Riley'])
+			expect(JSON.stringify([await c.bell(p), await c.phone(p)])).not.toContain(FIVE);
 		expect((await c.queue()).join('\n')).not.toContain(FIVE);
 		expect((await c.page('Sam', EVE)).header.line).toBe('Christmas Eve, 11:00 pm');
 		expect(await c.cant('Riley', EVE)).toEqual({
