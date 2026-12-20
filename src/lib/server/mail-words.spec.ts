@@ -29,14 +29,14 @@ describe('mail words', () => {
 	});
 	it('names the service a job is in, and the day', () => {
 		const sunday = { date: '2027-03-07', special: false, note: '' };
-		expect(serviceOn('Traditional', EVE)).toBe('Christmas Eve');
+		expect(serviceOn('Traditional', EVE)).toBe('Christmas Eve 5:00 pm');
 		expect(serviceOn('Traditional', sunday)).toBe('Traditional');
 		expect(serviceOn('Both services', sunday)).toBe('both services');
 		expect(seeDay('2027-12-24')).toBe('See that Friday');
 		expect(seeDay('2027-03-07')).toBe('See that Sunday');
 	});
 	it('says the same in a notice on the phone', () => {
-		expect(jobWordsOn('tradSound', EVE)).toBe('Sound, Christmas Eve');
+		expect(jobWordsOn('tradSound', EVE)).toBe('Sound, Christmas Eve 5:00 pm');
 		expect(jobWordsOn('tradSound', { ...EVE, special: false })).toBe('Sound, Traditional');
 	});
 	it('draws the job card with both', () => {
@@ -86,9 +86,9 @@ describe('notice words on a special service', () => {
 		const { partWords } = await import('#lib/part-words.js');
 		const { swapSentence, jobName } = await import('./swaps');
 		const jobs = [{ role: 'Sound', service: 'Traditional' }];
-		expect(heldWordsOn(jobs, EVE)).toBe('Sound, Christmas Eve');
+		expect(heldWordsOn(jobs, EVE)).toBe('Sound, Christmas Eve 5:00 pm');
 		expect(heldWordsOn(jobs, sunday)).toBe('Sound, Traditional');
-		expect(placeOn(EVE)).toBe('Christmas Eve');
+		expect(placeOn(EVE)).toBe('Christmas Eve 5:00 pm');
 		expect(placeOn(sunday)).toBeUndefined();
 		expect(partWords('tradSound', EVE.date, 'Christmas Eve')).toBe('Sound, Christmas Eve');
 		expect(partWords('tradSound', sunday.date)).toBe('Sound, Traditional');

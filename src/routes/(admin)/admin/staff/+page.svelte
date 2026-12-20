@@ -79,7 +79,9 @@
 			label: 'Which',
 			role: 'meta',
 			value: (w) =>
-				w.openJobs.map((j) => `${j.job}, ${serviceName(j.service).toLowerCase()}`).join('; ')
+				w.openJobs
+					.map((j) => `${j.job}, ${w.special ? j.service : serviceName(j.service).toLowerCase()}`)
+					.join('; ')
 		}
 	];
 

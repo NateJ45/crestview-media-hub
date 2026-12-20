@@ -289,7 +289,7 @@ export async function startCascade(
 	await expireRequests(db, iso);
 	const [s, meta] = await Promise.all([getService(db, serviceId), getMeta(db)]);
 	if (!s || s.date < today || rowState(now, s, meta?.setup) === 'over')
-		return { ok: false, message: 'That Sunday is no longer ahead.' };
+		return { ok: false, message: 'That service is no longer ahead.' };
 	if (s.slots[slot] !== '')
 		return { ok: false, message: `That job is already filled: ${s.slots[slot]}.` };
 	const open = await db

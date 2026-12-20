@@ -10,10 +10,15 @@ import { quietBefore } from '#lib/service-acts.js';
 import { shortDay } from '#lib/search/dates.js';
 import { JOBS, serviceTime, type ServiceName } from '#lib/team.js';
 import { placeOn } from '#lib/service-words.js';
+import { weekdayOf } from './mail-words.js';
 import { isSlotKey } from '#lib/slots.js';
 import { byDesk } from '#lib/team-pick.js';
 import { addDays, todayIso } from './db.js';
 import { recentActs } from './service-acts.js';
+
+/** Under a place that is new to someone: a weekday special is not one of their Sundays. */
+const newOn = (date: string): string =>
+	weekdayOf(date) === 'Sunday' ? 'New on your Sundays.' : 'New on your rota.';
 
 /** The most rows one pull may write, and the most for one person. */
 export const RUN_CAP = 200;
@@ -146,7 +151,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 						: !was
 							? `${shortDay(date)}: you are now ${words === 'away' ? 'marked away' : `on ${words}`}`
 							: `${shortDay(date)} changed: now ${words === 'away' ? 'marked away' : words}`,
-					detail: was ? `Was ${partWords(was, date, place)}.` : 'New on your Sundays.',
+					detail: was ? `Was ${partWords(was, date, place)}.` : newOn(date),
 					change: `${was}>${now}`
 				});
 				continue;
@@ -192,7 +197,7 @@ export function scheduleNotices(prev: RotaSide, next: Snapshot, today: string): 
 				date: o.date,
 				ref: o.ref,
 				title: `${shortDay(o.date)}: you are now on ${partWords(o.part, o.date, o.place)}`,
-				detail: 'New on your Sundays.',
+				detail: newOn(o.date),
 				change: `new:${o.part}`
 			});
 		} else if (onNew.length) {

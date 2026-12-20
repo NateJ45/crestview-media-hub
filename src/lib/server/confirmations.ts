@@ -131,8 +131,8 @@ export async function confirm(
 	via: ConfirmVia = 'app'
 ): Promise<Outcome> {
 	const s = await getService(db, serviceId);
-	if (!s) return { ok: false, message: 'That Sunday is no longer on the rota.' };
-	if (s.date < today) return { ok: false, message: 'That Sunday has already happened.' };
+	if (!s) return { ok: false, message: 'That service is no longer on the rota.' };
+	if (s.date < today) return { ok: false, message: 'That service has already happened.' };
 	if (s.away.includes(person)) {
 		return { ok: false, message: `You are marked away on ${longDate(s.date)}.` };
 	}

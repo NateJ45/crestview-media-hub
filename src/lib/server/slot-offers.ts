@@ -355,7 +355,7 @@ export async function acceptOffer(
 	const s = await getService(deps.db, o.serviceId);
 	if (!s || s.date < today) {
 		await setStatus(deps.db, id, 'stale', by, now);
-		return { ok: false, status: 409, message: 'That Sunday is no longer ahead.' };
+		return { ok: false, status: 409, message: 'That service is no longer ahead.' };
 	}
 	if (s.slots[o.slot] !== '') {
 		await setStatus(deps.db, id, 'stale', by, now);

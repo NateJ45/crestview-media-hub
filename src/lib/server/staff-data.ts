@@ -49,7 +49,7 @@ export function staffSlots(row: Service, states: ReturnType<typeof slotStates>):
 			key: k,
 			job: info.job,
 			tone: info.tone,
-			service: info.service
+			service: placeOn(row) ?? info.service
 		};
 		if (st && st.status !== 'cant') {
 			out.push({ ...base, who: st.who, status: st.status });

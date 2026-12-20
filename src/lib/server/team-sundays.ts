@@ -3,7 +3,14 @@
 import type { Checklist, Service, Setup, SlotKey } from '#lib/rota-types.js';
 import { jobRoom, roomFor, serviceName, jobArrive } from '#lib/catalog.js';
 import { NOT_NEEDED } from '#lib/rota-types.js';
-import { allSlots, isExtraSlot, serviceSlots, servicesOn, storedServices } from '#lib/slots.js';
+import {
+	allSlots,
+	isExtraSlot,
+	serviceSlots,
+	servicesOn,
+	specialRoom,
+	storedServices
+} from '#lib/slots.js';
 import { finishedToday, serviceDayFor } from '#lib/service-day.js';
 import { serviceMinutes } from '#lib/service-status.js';
 import {
@@ -99,8 +106,9 @@ function wholeSundayJob(
 		time,
 		also: times.length > 1 ? times[times.length - 1] : null,
 		arrive: time && minutes ? minusMinutes(time, minutes) : null,
-		room:
-			on.length > 2
+		room: s.special
+			? specialRoom(s)
+			: on.length > 2
 				? [...new Set(on.map((n) => roomFor(n, s)).filter(Boolean))].join(' and ')
 				: 'Both sanctuaries'
 	};
@@ -131,7 +139,7 @@ export function toCard(
 			tone: j.tone,
 			time,
 			arrive: time && minutes ? minusMinutes(time, minutes) : null,
-			room: jobRoom(j.service, s)
+			room: s.special ? specialRoom(s) : jobRoom(j.service, s)
 		};
 	});
 	return {
@@ -443,7 +451,7 @@ function group(
 		service,
 		kind: service === 'Contemporary' ? 'svcC' : 'svcT',
 		time: serviceTime(setup, service, s.date, s.special),
-		room: roomFor(service, s),
+		room: s.special ? specialRoom(s) : roomFor(service, s),
 		members
 	};
 }
