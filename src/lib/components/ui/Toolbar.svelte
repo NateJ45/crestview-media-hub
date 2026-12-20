@@ -154,6 +154,10 @@
 		.start > :global(*) {
 			flex: 1 0 auto;
 		}
+		/* A "Show" menu is as wide as its words; only a strip of choices fills the row. */
+		.start > :global(.mb) {
+			flex: 0 1 auto;
+		}
 		.start :global(fieldset) {
 			flex-wrap: nowrap;
 		}

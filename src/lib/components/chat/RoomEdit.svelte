@@ -2,7 +2,8 @@
 	// One field in a narrow sheet: a room's name or topic, or a group conversation's name. It posts
 	// to the room page's own `rename` or `topic` action (server/chat.ts re-checks who may change
 	// what), then refreshes the rail and the room.
-	import { invalidate, invalidateAll } from '$app/navigation';
+	import { invalidate } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { deserialize } from '$app/forms';
 	import Button from '../ui/Button.svelte';
 	import Field from '../ui/Field.svelte';
@@ -69,7 +70,7 @@
 			if (r.type === 'success') {
 				open = false;
 				await invalidate('chat:rooms');
-				await invalidateAll();
+				await reloadPage();
 			} else if (r.type === 'failure') problem = String(r.data?.message ?? 'That did not save.');
 			else problem = 'That did not save.';
 		} catch {

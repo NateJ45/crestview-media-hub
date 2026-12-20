@@ -15,7 +15,14 @@
 // back, and the change stays on screen with a "Saved on this phone" toast instead of going back.
 // `postAction` runs an action from code, for an Undo in a toast.
 import { deserialize, enhance, type ActionResult, type SubmitFunction } from '$app/forms';
-import { invalidateAll } from '$app/navigation';
+import { reloadPage } from '#lib/reload.js';
+import {
+	SLOW_WORDS,
+	SlowError,
+	UPLOAD_LIMIT_MS,
+	WRITE_LIMIT_MS,
+	carriesFile
+} from '#lib/time-limit.js';
 import { toast } from '#lib/toast.svelte.js';
 import { showFirstProblem } from './first-problem.js';
 import { OWN_BUSY } from './pending.svelte.js';
@@ -63,6 +70,10 @@ export function keepForLater(action: URL, form: FormData, store?: Storage): bool
 
 export const NETWORK_WORDS =
 	'Could not reach the hub, so nothing was saved. Check your connection.';
+
+/** The words for a post that threw: it ran out of time (and may have been saved), or never got there. */
+export const lostWords = (e: unknown): string =>
+	e instanceof SlowError ? SLOW_WORDS : NETWORK_WORDS;
 
 /** The words a result should toast, and in which tone; null when there is nothing to say. */
 export function toastFor(
@@ -113,12 +124,25 @@ export function busyEnhance(node: HTMLFormElement, initial: BusyEnhanceOptions =
 		opts.busy?.(true);
 		const putBack = opts.optimistic?.(input) ?? undefined;
 		const { action, formData } = input;
+		// SvelteKit turns a post that threw into its own error, so a wait that ran out (time-limit.ts) is
+		// told from a lost connection by how long it took.
+		const sent = Date.now();
+		const limit = carriesFile(formData) ? UPLOAD_LIMIT_MS : WRITE_LIMIT_MS;
 		return async ({ result, update }) => {
 			try {
 				// No signal: a tick is kept on the phone and stays on screen (forms/outbox.ts).
 				const lost = result.type === 'error' && !result.status;
+				const slow = lost && Date.now() - sent >= limit;
 				if (putBack && opts.offline && lost && keepForLater(action, formData)) {
 					toast.show({ message: KEPT_WORDS, tone: 'info' });
+					return;
+				}
+				if (slow) {
+					// Nobody knows if it was saved: say so, and read the page again so it shows which.
+					putBack?.();
+					toast.show({ message: SLOW_WORDS, tone: 'error' });
+					await reloadPage();
+					opts.after?.(result);
 					return;
 				}
 				const refused = putBack ? rollbackWords(result) : null;
@@ -127,7 +151,7 @@ export function busyEnhance(node: HTMLFormElement, initial: BusyEnhanceOptions =
 					// case it changed under us. The toast carries the words, so `form` is left alone.
 					putBack();
 					toast.show({ message: refused, tone: 'error' });
-					if (result.type === 'failure') await invalidateAll();
+					if (result.type === 'failure') await reloadPage();
 					opts.after?.(result);
 					return;
 				}
@@ -135,8 +159,10 @@ export function busyEnhance(node: HTMLFormElement, initial: BusyEnhanceOptions =
 				// on, say it in a toast and leave the page as it is.
 				const offline = result.type === 'error' && !result.status && !result.location;
 				if (opts.update === false) {
-					if (result.type === 'success') await invalidateAll();
-				} else if (!(opts.toast && offline)) await update({ reset: opts.reset ?? true });
+					if (result.type === 'success') await reloadPage();
+				} else if (!(opts.toast && offline))
+					// The answer is in; the page's own reload behind it never holds the button.
+					await reloadPage(() => update({ reset: opts.reset ?? true }));
 				if (opts.toast) {
 					const t = toastFor(result, opts.success);
 					if (t) toast.show(t);
@@ -181,11 +207,11 @@ export async function postSaid(
 			headers: { accept: 'application/json', 'x-sveltekit-action': 'true' }
 		});
 		result = deserialize(await res.text());
-	} catch {
-		throw new Error(NETWORK_WORDS);
+	} catch (e) {
+		throw new Error(lostWords(e));
 	}
 	if (result.type === 'success' || result.type === 'redirect') {
-		await invalidateAll();
+		await reloadPage();
 		const picks = result.type === 'success' ? result.data?.picks : '';
 		return {
 			message: toastFor(result)?.message ?? '',
@@ -215,11 +241,11 @@ export async function menuAction(
 			headers: { accept: 'application/json', 'x-sveltekit-action': 'true' }
 		});
 		result = deserialize(await res.text());
-	} catch {
-		toast.show({ message: NETWORK_WORDS, tone: 'error' });
+	} catch (e) {
+		toast.show({ message: lostWords(e), tone: 'error' });
 		return;
 	}
-	if (result.type === 'success' || result.type === 'redirect') await invalidateAll();
+	if (result.type === 'success' || result.type === 'redirect') await reloadPage();
 	const t = toastFor(result, done);
 	if (t) toast.show(t);
 	else if (result.type === 'failure')

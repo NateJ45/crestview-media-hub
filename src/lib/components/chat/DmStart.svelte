@@ -7,7 +7,10 @@
 	import { startDm } from '#lib/chat-dm.js';
 	import Button from '../ui/Button.svelte';
 	import Field from '../ui/Field.svelte';
+	import LoadProblem from '../ui/LoadProblem.svelte';
 	import Sheet from '../ui/Sheet.svelte';
+	import Skeleton from '../ui/Skeleton.svelte';
+	import { readPart } from '#lib/time-limit.js';
 	import ChatAvatar from './ChatAvatar.svelte';
 
 	let { open = $bindable(false) }: { open?: boolean } = $props();
@@ -24,6 +27,7 @@
 	let picked = $state<string[]>([]);
 	let problem = $state<string | null>(null);
 	let busy = $state(false);
+	let failed = $state(false);
 	const most = MAX_DM_PEOPLE - 1;
 
 	$effect(() => {
@@ -35,13 +39,11 @@
 	});
 
 	async function load() {
+		failed = false;
 		try {
-			const res = await fetch('/my/chat/dm/people');
-			if (!res.ok) throw new Error();
-			people = ((await res.json()) as { people: Candidate[] }).people;
+			people = (await readPart<{ people: Candidate[] }>('/my/chat/dm/people')).people;
 		} catch {
-			people = [];
-			problem = 'The list did not load. Try again in a moment.';
+			failed = true;
 		}
 	}
 
@@ -78,8 +80,10 @@
 				? `${picked.length} picked${picked.length >= most ? ` (${most} at most)` : ''}`
 				: `Pick one person, or up to ${most} for a group.`}
 		</p>
-		{#if people === null}
-			<p class="note">Loading…</p>
+		{#if failed && !people}
+			<LoadProblem words="The list did not load." retry={load} />
+		{:else if people === null}
+			<Skeleton variant="rows" lines={5} delay={0} label="Loading the list" />
 		{:else if !shown.length}
 			<p class="note">{find.trim() ? 'Nobody by that name.' : 'Nobody to message yet.'}</p>
 		{:else}

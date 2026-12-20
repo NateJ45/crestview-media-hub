@@ -4,7 +4,10 @@
 	// sends it with whatever is typed in the bar. Taking a place still happens through the board's
 	// own path when someone says Yes on the card.
 	import Icon from '../Icon.svelte';
+	import LoadProblem from '../ui/LoadProblem.svelte';
 	import Sheet from '../ui/Sheet.svelte';
+	import Skeleton from '../ui/Skeleton.svelte';
+	import { readPart } from '#lib/time-limit.js';
 
 	type Pick = { kind: 'event' | 'shoot'; id: string; title: string; when: string };
 
@@ -21,18 +24,20 @@
 	let list = $state<Pick[] | null>(null);
 	let busy = $state<string | null>(null);
 	let problem = $state('');
+	let failed = $state(false);
 
 	$effect(() => {
 		if (!open || !room) return;
+		load(room);
+	});
+	function load(id: string) {
 		problem = '';
 		list = null;
-		void fetch(`/my/chat/api?room=${encodeURIComponent(room)}&cards=1`, {
-			headers: { accept: 'application/json' }
-		})
-			.then((r) => (r.ok ? (r.json() as Promise<{ cards?: Pick[] }>) : null))
-			.then((d) => (list = d?.cards ?? []))
-			.catch(() => (list = []));
-	});
+		failed = false;
+		readPart<{ cards?: Pick[] }>(`/my/chat/api?room=${encodeURIComponent(id)}&cards=1`)
+			.then((d) => (list = d.cards ?? []))
+			.catch(() => (failed = true));
+	}
 
 	async function pick(p: Pick) {
 		busy = p.id;
@@ -44,8 +49,10 @@
 </script>
 
 <Sheet bind:open title="Share an event" closeLabel="Close">
-	{#if list === null}
-		<p class="quiet">Getting what is coming up…</p>
+	{#if failed && room}
+		<LoadProblem words="What is coming up did not load." retry={() => load(room!)} />
+	{:else if list === null}
+		<Skeleton variant="rows" lines={4} delay={0} label="Getting what is coming up" />
 	{:else if !list.length}
 		<p class="quiet">Nothing coming up that you can share yet.</p>
 	{:else}

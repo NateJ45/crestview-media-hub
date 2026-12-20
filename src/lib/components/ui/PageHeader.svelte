@@ -262,6 +262,9 @@
 
 	/* The phone's own pieces: the round "More", the "+n" after two badges, the docked primary.
 	   From 640px the header carries the same things itself. */
+	.dock {
+		display: contents;
+	}
 	.more-phone {
 		margin-left: auto;
 		flex: none;
@@ -500,6 +503,10 @@
 	.tabs {
 		min-width: 0;
 		padding-top: var(--s-1);
+	}
+	/* A strip that drew nothing, and the docked bar (fixed by the thumb), take no row of the page. */
+	.tabs:not(:has(*)) {
+		display: none;
 	}
 	.below {
 		min-width: 0;

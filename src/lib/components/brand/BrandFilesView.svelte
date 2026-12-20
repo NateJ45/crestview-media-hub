@@ -5,7 +5,7 @@
 	// (logos and templates only). Nothing here reloads the page or the list above: only the shelf is
 	// re-read, so words typed in the list are kept. Actions: fileUpload, fileArchive, fileUnarchive.
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { menuAction } from '#lib/forms/enhance.js';
 	import { contextMenu, linkMenu } from '#lib/components/ui/context-menu.svelte.js';
 	import { Button, Card } from '#lib/components/ui/index.js';
@@ -27,7 +27,7 @@
 			if (result.type === 'success') {
 				toast.show({ message: String(result.data?.message ?? 'Done.'), tone: 'ok' });
 				if (picker) picker.value = '';
-				await invalidateAll();
+				await reloadPage();
 			} else if (result.type === 'failure') {
 				toast.show({
 					message: String(result.data?.message ?? 'That did not work.'),

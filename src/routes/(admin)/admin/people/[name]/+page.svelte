@@ -29,7 +29,7 @@
 		ListRow,
 		Segmented,
 		Sheet,
-		Skeleton,
+		Streamed,
 		Tabs,
 		TrainingChip
 	} from '#lib/components/ui/index.js';
@@ -469,21 +469,21 @@
 	<div style:margin-top="var(--gutter)">
 		<Card title="What {data.person.rota} sees" sem="on-hub">
 			<!-- Streams in after the page (docs/PERFORMANCE.md "Streaming, 2026-12-04"). -->
-			{#await data.side}
-				<Skeleton variant="lines" lines={4} delay={0} label="Loading what they see" />
-			{:then side}
-				{#if !side}
-					<p class="adm-muted">Could not load this just now. Reload to try again.</p>
-				{:else if side.view.ok}
-					<TeamPreview name={side.view.name} preview={side.view.preview} teams={side.teams} />
-				{:else}
-					<p class="adm-muted">
-						{side.view.name} cannot sign in right now{side.view.reason === 'no-email'
-							? ': their Roster row has no email address.'
-							: '.'}
-					</p>
-				{/if}
-			{/await}
+			{#key data.person.rota}
+				<Streamed value={data.side} label="Loading what they see">
+					{#snippet children(side)}
+						{#if side.view.ok}
+							<TeamPreview name={side.view.name} preview={side.view.preview} teams={side.teams} />
+						{:else}
+							<p class="adm-muted">
+								{side.view.name} cannot sign in right now{side.view.reason === 'no-email'
+									? ': their Roster row has no email address.'
+									: '.'}
+							</p>
+						{/if}
+					{/snippet}
+				</Streamed>
+			{/key}
 		</Card>
 	</div>
 {:else if tab === 'care'}

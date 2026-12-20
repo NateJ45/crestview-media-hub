@@ -97,10 +97,7 @@ export async function academyLoad({ locals, url, depends }: LoadEvent) {
 					questions: {
 						total: waiting.total,
 						inCourses: waiting.courses,
-						detail: streamed(async () => questionsFrom(docs, roles), {
-							courses: [],
-							total: 0
-						} as QuestionsData)
+						detail: streamed<QuestionsData | null>(async () => questionsFrom(docs, roles), null)
 					}
 				}
 			: {})

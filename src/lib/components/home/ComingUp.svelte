@@ -301,6 +301,12 @@
 		font-size: var(--t-sm);
 		color: var(--acc);
 	}
+	@media (pointer: coarse) {
+		.more {
+			padding-block: calc((var(--tap) - 1lh) / 2);
+			margin-block: calc((1lh - var(--tap)) / 2 + var(--s-2));
+		}
+	}
 	.more:hover {
 		text-decoration: underline;
 	}

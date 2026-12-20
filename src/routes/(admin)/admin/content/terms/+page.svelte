@@ -6,7 +6,7 @@
 	// versions come back from the history; "Use the built-in terms" archives, never deletes.
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { FormLayout, Hidden } from '#lib/components/ui/index.js';
 	import GlossaryPreview from '#lib/components/content/previews/GlossaryPreview.svelte';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
@@ -105,7 +105,7 @@
 			const ok = await afterAction({
 				result,
 				update,
-				refresh: () => invalidateAll(),
+				refresh: () => reloadPage(),
 				onSuccess: (d) => {
 					saveOpen = false;
 					note = '';

@@ -3,7 +3,7 @@
 	// tour and holds "Tours and help". Nothing else appears unasked (#lib/tours/rules.ts and
 	// DESIGN.md "Tours and tips").
 	import { untrack } from 'svelte';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { page } from '$app/state';
 	import { preferFor } from '#lib/frame-space.svelte.js';
 	import Spotlight from './Spotlight.svelte';
@@ -75,7 +75,7 @@
 		const welcome = tourStore.running?.tour.kind === 'welcome';
 		await tourStore.end(outcome);
 		// "Take the tour" ticks on Get set up and the welcome panel.
-		if (welcome && outcome === 'finished') await invalidateAll();
+		if (welcome && outcome === 'finished') await reloadPage();
 	}
 </script>
 

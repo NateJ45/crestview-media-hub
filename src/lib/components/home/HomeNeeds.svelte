@@ -2,54 +2,63 @@
 	// "Needs you" on Home, for leaders (DESIGN.md "Home, the calm page"): the first few things
 	// waiting on them across the teams they lead, each with what it is, one line about it and the
 	// one word it asks for. The full queue, with the decisions and "Remind me later", is `all`
-	// (`/admin`). Streamed, so Home never waits on it.
-	import { Skeleton } from '#lib/components/ui/index.js';
+	// (`/admin`). Streamed (`ui/Streamed`), so Home never waits on it: the heading and "See all" are
+	// there from the first paint, over as many outlined rows as the list had last time.
+	import { Skeleton, Streamed } from '#lib/components/ui/index.js';
 	import { HOME_NEEDS, type HomeNeedsData } from '#lib/home/home-needs.js';
 	import HomeSection from './HomeSection.svelte';
 
-	let { needs }: { needs: { all: string; list: Promise<HomeNeedsData> } } = $props();
+	let { needs }: { needs: { all: string; rows?: number; list: Promise<HomeNeedsData> } } = $props();
+	const link = $derived({ href: needs.all, label: 'See all' });
 </script>
 
 <div data-tour="home-needs">
-	{#await needs.list}
-		<HomeSection title="Needs you">
-			<!-- The blocks are in the server's own HTML (no delay), as many as the list can have, so a
-			     slow phone sees a list on its way and a full one lands close to the same height. -->
-			<div class="card wait">
-				<Skeleton variant="rows" lines={HOME_NEEDS} delay={0} label="Getting what needs you" />
-			</div>
-		</HomeSection>
-	{:then got}
-		<HomeSection
-			title="Needs you"
-			count={got.total || undefined}
-			link={{ href: needs.all, label: 'See all' }}
-		>
-			<div class="card">
-				{#if got.rows.length}
-					<ul>
-						{#each got.rows as r (r.id)}
-							<li>
-								<a href={r.href}>
-									<span class="words">
-										<span class="t">{r.title}</span>
-										{#if r.detail}<span class="d">{r.detail}</span>{/if}
-									</span>
-									<span class="do">{r.action}</span>
-								</a>
-							</li>
-						{/each}
-					</ul>
-				{:else}
-					<p class="none">
-						{got.failed
-							? 'This list did not load. See all opens it.'
-							: 'Nothing is waiting on you.'}
-					</p>
-				{/if}
-			</div>
-		</HomeSection>
-	{/await}
+	<Streamed
+		value={needs.list}
+		failed={(d) => !!d?.failed}
+		words="This list did not load. See all opens it."
+	>
+		{#snippet outline()}
+			<HomeSection title="Needs you" {link}>
+				<div class="card">
+					<Skeleton
+						variant="words"
+						lines={needs.rows ?? HOME_NEEDS}
+						delay={0}
+						label="Getting what needs you"
+					/>
+				</div>
+			</HomeSection>
+		{/snippet}
+		{#snippet problem(said)}
+			<HomeSection title="Needs you" {link}>
+				<div class="card wait">{@render said()}</div>
+			</HomeSection>
+		{/snippet}
+		{#snippet children(got)}
+			<HomeSection title="Needs you" count={got.total || undefined} {link}>
+				<div class="card">
+					{#if got.rows.length}
+						<ul>
+							{#each got.rows as r (r.id)}
+								<li>
+									<a href={r.href}>
+										<span class="words">
+											<span class="t">{r.title}</span>
+											{#if r.detail}<span class="d">{r.detail}</span>{/if}
+										</span>
+										<span class="do">{r.action}</span>
+									</a>
+								</li>
+							{/each}
+						</ul>
+					{:else}
+						<p class="none">Nothing is waiting on you.</p>
+					{/if}
+				</div>
+			</HomeSection>
+		{/snippet}
+	</Streamed>
 </div>
 
 <style>
@@ -100,10 +109,13 @@
 		font-size: var(--t-base);
 		overflow-wrap: anywhere;
 	}
+	/* One line, so a row is the height its outline said; the page the row opens has the rest. */
 	.d {
 		font-size: var(--t-sm);
 		color: var(--ink2);
-		overflow-wrap: anywhere;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.do {
 		flex: none;

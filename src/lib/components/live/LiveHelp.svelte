@@ -6,7 +6,10 @@
 	import { page } from '$app/state';
 	import Button from '../ui/Button.svelte';
 	import Chip from '../ui/Chip.svelte';
+	import LoadProblem from '../ui/LoadProblem.svelte';
 	import Sheet from '../ui/Sheet.svelte';
+	import Skeleton from '../ui/Skeleton.svelte';
+	import { readPart } from '#lib/time-limit.js';
 	import PanicCards from '../panic/PanicCards.svelte';
 	import { can } from '#lib/capabilities.js';
 	import { sundayShelved } from '#lib/sunday-shelf.js';
@@ -42,9 +45,7 @@
 		if (!cards || deck) return;
 		failed = false;
 		try {
-			const res = await fetch('/live/help', { headers: { accept: 'application/json' } });
-			if (!res.ok) throw new Error(String(res.status));
-			deck = (await res.json()) as PanicDeck;
+			deck = await readPart<PanicDeck>('/live/help');
 		} catch {
 			failed = true;
 		}
@@ -87,9 +88,9 @@
 			{/if}
 			<PanicCards deck={shown} mapInNewTab />
 		{:else if failed}
-			<p role="alert">The help cards did not load. Check the connection and open this again.</p>
+			<LoadProblem words="The help cards did not load. Check the connection." retry={show} />
 		{:else}
-			<p>Loading the help cards...</p>
+			<Skeleton variant="rows" lines={5} delay={0} label="Loading the help cards" />
 		{/if}
 	{/if}
 </Sheet>

@@ -48,13 +48,12 @@
 	import { toast } from '#lib/toast.svelte.js';
 	import { agoWords, type QueueItem } from '#lib/admin-queue.js';
 	import { contactHref } from '#lib/contact-link.js';
-	import { StatusChip } from '#lib/components/ui/index.js';
+	import { Skeleton, StatusChip, Streamed } from '#lib/components/ui/index.js';
 	import type { Action } from '#lib/components/ui/action.js';
 	import type { WeekGroup } from '#lib/server/admin-data.js';
 	import type { AdminOffer } from '#lib/server/slot-offers.js';
 	import type { AdminSwap } from '#lib/server/swaps.js';
 	import FaultState from '../gear/FaultState.svelte';
-	import GapCover from './GapCover.svelte';
 	import SwapDecision from './SwapDecision.svelte';
 
 	let {
@@ -218,22 +217,32 @@
 		faults: 'Open the fault list',
 		chat: 'Open chat oversight'
 	};
+	// Fetched when a gap is opened: it is the heaviest decision, and Worship home, which draws this
+	// list too, never has a gap. The browser keeps it, so the second gap has it at once.
+	const cover = $derived(gap ? import('./GapCover.svelte') : null);
 </script>
 
 {#if gap}
 	{#key item.id}
-		<GapCover
-			{gap}
-			{canEdit}
-			{inTurn}
-			{now}
-			offers={gapOffers}
-			showJob={false}
-			lead
-			sheet
-			bind:actions
-			ondone={(what) => what !== 'changed' && ondone?.()}
-		/>
+		<Streamed value={cover} words="Who could cover did not load." label="Finding who could cover">
+			{#snippet outline()}
+				<Skeleton variant="words" delay={0} label="Finding who could cover" />
+			{/snippet}
+			{#snippet children(part)}
+				<part.default
+					{gap}
+					{canEdit}
+					{inTurn}
+					{now}
+					offers={gapOffers}
+					showJob={false}
+					lead
+					sheet
+					bind:actions
+					ondone={(what) => what !== 'changed' && ondone?.()}
+				/>
+			{/snippet}
+		</Streamed>
 	{/key}
 {:else if swap}
 	{#key item.id}

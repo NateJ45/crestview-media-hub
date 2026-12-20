@@ -2,7 +2,7 @@
 // (`?/assign`, `?/unassign`, `?/status`, `?/publish`, which re-check the event's team), then says so
 // in a toast with Undo. Nothing is saved here; the server writers are the only ones.
 import { deserialize } from '$app/forms';
-import { invalidateAll } from '$app/navigation';
+import { reloadPage } from '#lib/reload.js';
 import { toast } from '#lib/toast.svelte.js';
 
 type Out = Record<string, unknown>;
@@ -25,7 +25,7 @@ async function post(
 		const d = out.type === 'failure' ? (out.data as { message?: string } | undefined) : undefined;
 		throw new Error(d?.message ?? 'That did not work. Try again.');
 	}
-	await invalidateAll();
+	await reloadPage();
 	return (out.data ?? {}) as Out;
 }
 

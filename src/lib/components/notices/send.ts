@@ -1,8 +1,8 @@
 // Post a form action from a notification (the bell and the inbox) and reload the data. The
 // actions are the ones the pages already use: nothing is decided here.
 import { deserialize } from '$app/forms';
-import { invalidateAll } from '$app/navigation';
-import { NETWORK_WORDS } from '#lib/forms/enhance.js';
+import { reloadPage } from '#lib/reload.js';
+import { lostWords } from '#lib/forms/enhance.js';
 import { toast } from '#lib/toast.svelte.js';
 import type { NoticeAction } from '#lib/notices.js';
 
@@ -84,13 +84,13 @@ export async function runAction(
 					? async () => {
 							const back = await postQuietly('/my?/unconfirm', { id: a.serviceId });
 							if (back.type !== 'success') throw new Error('That could not be undone.');
-							await invalidateAll();
+							await reloadPage();
 						}
 					: undefined
 		});
 		if (ok) onanswered?.(answeredWords(a, answer));
-		await invalidateAll();
-	} catch {
-		toast.show({ message: NETWORK_WORDS, tone: 'error' });
+		await reloadPage();
+	} catch (e) {
+		toast.show({ message: lostWords(e), tone: 'error' });
 	}
 }

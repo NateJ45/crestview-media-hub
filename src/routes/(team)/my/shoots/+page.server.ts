@@ -105,7 +105,7 @@ export const load: PageServerLoad = async ({ locals, url, depends }) => {
 				uploadBy: r.uploadBy,
 				pipeline: r.pipeline
 			})),
-		[]
+		null
 	);
 	return {
 		today,

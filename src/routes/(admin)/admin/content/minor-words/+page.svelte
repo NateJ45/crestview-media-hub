@@ -4,7 +4,7 @@
 	// (no draft), with a note, and every save is kept in the history below.
 	import { untrack } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { Field, Hidden } from '#lib/components/ui/index.js';
 	import ContentEditor from '#lib/components/content/ContentEditor.svelte';
 	import EditorFrame from '#lib/components/content/EditorFrame.svelte';
@@ -74,7 +74,7 @@
 				const d = result.data as { updatedAt?: string; restored?: boolean } | undefined;
 				saveOpen = false;
 				note = '';
-				await invalidateAll();
+				await reloadPage();
 				toast.show({
 					message: d?.restored ? 'Brought back that version.' : 'Saved. The words are live.',
 					tone: 'ok'

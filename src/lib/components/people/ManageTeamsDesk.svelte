@@ -7,7 +7,7 @@
 	// give it leaders and members in Roles. It has no rota seats yet (docs/TEAMS-AS-DATA-AUDIT.md,
 	// "What a hub-added team can and cannot do today"), and a retired team keeps everything.
 	import { deserialize, enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import {
 		Button,
 		Card,
@@ -96,7 +96,7 @@
 		);
 		const out = deserialize(await res.text());
 		if (out.type === 'success') {
-			await invalidateAll();
+			await reloadPage();
 			return null;
 		}
 		return out.type === 'failure' && out.data && 'message' in out.data
@@ -148,7 +148,7 @@
 				if (result.type === 'success') {
 					addOpen = false;
 					editOpen = false;
-					await invalidateAll();
+					await reloadPage();
 					toast.show({ message: done, tone: 'ok' });
 				} else if (result.type === 'failure') {
 					problem = String(result.data?.message ?? 'That did not work.');

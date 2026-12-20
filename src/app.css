@@ -2613,6 +2613,11 @@ select.input:not([multiple]) {
 	background-position: right var(--s-3) center;
 	cursor: pointer;
 }
+/* A hint longer than its field ends in an ellipsis, never mid-letter. */
+.input:placeholder-shown,
+.field-input:placeholder-shown {
+	text-overflow: ellipsis;
+}
 /* A placeholder says what to type; --ink3 is the lightest text allowed (AA on the field). */
 .input::placeholder,
 .field-input::placeholder {

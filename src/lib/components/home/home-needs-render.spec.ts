@@ -11,7 +11,7 @@ describe('HomeNeeds while its rows are on the way', () => {
 		const { body } = render(HomeNeeds, {
 			props: { needs: { all: '/my/needs', list: new Promise<never>(() => {}) } }
 		});
-		expect(body.match(/class="srow/g)).toHaveLength(HOME_NEEDS);
+		expect(body.match(/class="wrow/g)).toHaveLength(HOME_NEEDS);
 		expect(body).toContain('Getting what needs you');
 	});
 

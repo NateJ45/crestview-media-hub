@@ -8,7 +8,7 @@
 	// one primary action below it. Each person's Emails opens a sheet of switches: the lead turns
 	// off emails someone on their team should not get (docs/REFERENCE.md "Leader email holds").
 	import { deserialize, enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import EmailHolds from '#lib/components/admin/EmailHolds.svelte';
 	import type { HoldKind } from '#lib/email-holds.js';
@@ -96,7 +96,7 @@
 					? (out.data as { message?: string } | undefined)?.message
 					: undefined;
 			if (out.type !== 'success') throw new Error(msg ?? 'That did not work. Try again.');
-			await invalidateAll();
+			await reloadPage();
 			toast.show({
 				message: msg ?? 'Saved.',
 				tone: 'ok',
@@ -104,7 +104,7 @@
 				undo: () => holdChange(row, kind, !hold)
 			});
 		} catch (e) {
-			await invalidateAll();
+			await reloadPage();
 			toast.show({ message: (e as Error).message, tone: 'error' });
 		} finally {
 			mailBusy = null;
