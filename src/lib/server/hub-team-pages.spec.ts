@@ -306,11 +306,13 @@ describe('Rota setup and All content, opened by typing the address', () => {
 		const turned = await Promise.resolve()
 			.then(() => load('/admin/setup', roles))
 			.catch((e) => e);
-		expect(isRedirect(turned) && turned.location).toBe('/admin/setup/jobs');
+		expect(isRedirect(turned) && turned.location).toBe('/admin/setup?show=jobs');
 		const { jobs, ...rest } = await load('/admin/setup/jobs', roles);
 		expect(rest).toEqual({
 			only: true,
-			added: [{ team: 'xyz', name: 'Welcome', people: ['Pat Example'] }],
+			added: [{ team: 'xyz', name: 'Welcome', people: ['Pat Example'], unseen: [] }],
+			view: 'jobs',
+			views: ['jobs'],
 			marks: {},
 			upcoming: {},
 			people: [],
@@ -331,7 +333,7 @@ describe('Rota setup and All content, opened by typing the address', () => {
 				id: 'news',
 				name: expect.any(String),
 				hint: expect.any(String),
-				href: '/admin/news',
+				href: '/my/news?manage=1',
 				...bare
 			}
 		]);
