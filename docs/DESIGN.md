@@ -2332,7 +2332,8 @@ work everywhere else.
   that say the same thing, and is hidden from screen readers.
 - **Always centred on its card** (Nathan, 2026-12-20): `Sketch` centres itself, and the words that belong
   to it (a job sheet's title, the empty page's line, "You're ready for Sunday") are centred under it.
-- **How:** `ui/Sketch` (`name`, `size`, 120px by default; 96 to 140, or 48 for the small cut). Files are
+- **How:** `ui/Sketch` (`name`, `size`, 120px by default; 96 to 140). At 64px and under pass `cut={smallSketchUrl}` (`sketches-small.ts`): the
+  small cut has its own list, so the pages that never draw one do not carry it. Files are
   `src/lib/assets/sketch/<name>-<light|dark>[-small].svg`; the shared theme switch picks one and the
   other is never fetched. `sketches.spec.ts` holds the set complete, plain and under 15 KB a file.
 - **A new one** is drawn with the same source as the rest (the craft studio's hub graphics folder), in
