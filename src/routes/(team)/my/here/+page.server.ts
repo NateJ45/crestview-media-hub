@@ -9,6 +9,7 @@ import { todayIso } from '#lib/server/db.js';
 import { requireRole } from '#lib/server/guards.js';
 import { loadMySundays } from '#lib/server/team-sundays.js';
 import type { Actions, PageServerLoad } from './$types';
+import { placeOn } from '#lib/server/mail-words.js';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	requireArrivalsOn(env);
@@ -27,7 +28,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		jobs: (today?.jobs ?? []).map((j) => ({
 			slot: j.slot,
 			role: j.role,
-			service: j.service,
+			service: placeOn(today) ?? j.service,
 			time: j.time,
 			arrive: j.arrive,
 			room: j.room

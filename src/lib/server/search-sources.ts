@@ -50,6 +50,7 @@ import { gearHref, GEAR_KIND_WORDS, jobWords } from '#lib/gear.js';
 import { libraryForSearch, seesPrivate } from './library.js';
 import { datedWords, libraryHref, LIBRARY_KIND_WORDS, LIBRARY_STATUS_WORDS } from '#lib/library.js';
 import { scheduleWeek } from '#lib/schedule-link.js';
+import { serviceOn } from './mail-words.js';
 
 export interface SearchViewer {
 	roles: readonly AnyRole[];
@@ -322,7 +323,7 @@ const mySundaysSource: SearchSource = {
 				where: m.away
 					? 'You are away'
 					: jobs.length
-						? `You: ${jobs.map((j) => `${jobName(j.role)}, ${serviceName(j.service, m.service.date)}`).join(' and ')}`
+						? `You: ${jobs.map((j) => `${jobName(j.role)}, ${serviceOn(j.service, m.service)}`).join(' and ')}`
 						: m.standby
 							? 'You are standing by'
 							: 'You are learning',
@@ -678,7 +679,7 @@ const myActionsSource: SearchSource = {
 				href: '/my',
 				title: 'My next Sunday',
 				where: `${shortDay(next.service.date)}, ${jobsOf(next.service, viewer.rota)
-					.map((j) => `${jobName(j.role)}, ${serviceName(j.service, next.service.date)}`)
+					.map((j) => `${jobName(j.role)}, ${serviceOn(j.service, next.service)}`)
 					.join(' and ')}`,
 				text: '',
 				keywords: ['next', 'when am i on', 'my sunday', 'shift']
@@ -705,7 +706,7 @@ const myActionsSource: SearchSource = {
 					// #answer: My Sundays puts focus on the answer buttons (+page.svelte).
 					href: '/my#answer',
 					title: 'Confirm my next Sunday',
-					where: `${shortDay(next.service.date)}, ${jobs.map((j) => `${jobName(j.role)}, ${serviceName(j.service, next.service.date)}`).join(' and ')}`,
+					where: `${shortDay(next.service.date)}, ${jobs.map((j) => `${jobName(j.role)}, ${serviceOn(j.service, next.service)}`).join(' and ')}`,
 					text: "Say you'll be there.",
 					keywords: ['confirm', "i'll be there", 'yes', 'attend']
 				});

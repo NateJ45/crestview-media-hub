@@ -4,6 +4,7 @@
 // that picked Photo or Video or "Not sure yet") plus the hub-wide rows (requests, prep, chat,
 // feedback). The Schedule is read for its Photo and Video cells only (`scheduleData` desk
 // creative); never the AV jobs, under-18 detail or anyone's contacts but an enquiry's.
+import { placeOn } from './mail-words.js';
 import {
 	adminQueue,
 	forDesk,
@@ -68,7 +69,9 @@ export interface CreativeDesk {
 type Sched = Awaited<ReturnType<typeof scheduleData>>;
 
 /** "Can't make it" on a Photo or Video job the next service day (the Swap Log, as on AV). */
-export function creativeCantsOf(sched: Sched | null): { person: string; slot: string }[] {
+export function creativeCantsOf(
+	sched: Sched | null
+): { person: string; slot: string; place?: string }[] {
 	if (!sched) return [];
 	const next = sched.services[0]?.date ?? null;
 	return sched.services
@@ -76,7 +79,7 @@ export function creativeCantsOf(sched: Sched | null): { person: string; slot: st
 		.flatMap((s) =>
 			Object.entries(sched.states[s.id] ?? {})
 				.filter(([k, st]) => slotTeam(k) === 'creative' && st?.status === 'cant')
-				.map(([k, st]) => ({ person: st!.who, slot: k }))
+				.map(([k, st]) => ({ person: st!.who, slot: k, place: placeOn(s) }))
 		);
 }
 

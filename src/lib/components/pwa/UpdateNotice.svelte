@@ -23,7 +23,7 @@
 	import Button from '../ui/Button.svelte';
 	import { isPublicRoute } from '../site/helpers.js';
 	import { rise } from '#lib/motion.js';
-	import { pageBusy, updateStep } from '#lib/app-update.js';
+	import { pageBusy, takeOver, updateStep } from '#lib/app-update.js';
 
 	let waiting = $state<ServiceWorker | null>(null);
 	let reloading = $state(false);
@@ -43,21 +43,18 @@
 			if (step() === 'now') {
 				sessionStorage.setItem(AUTO_KEY, String(Date.now()));
 				reload();
-				setTimeout(go, 2500);
 			}
 		} catch {
 			// No session storage: leave it to the next link and the notice.
 		}
 	}
 
+	/** Loads the page once the new worker is in charge, or when it has been silent too long. */
+	let leave: (() => void) | null = null;
 	function reload() {
+		if (reloading) return;
 		reloading = true;
-		// Another tab may have switched the new worker in already: then only the page is old.
-		if (!waiting || waiting.state === 'activated' || waiting.state === 'redundant') {
-			go();
-			return;
-		}
-		waiting.postMessage({ type: 'skip-waiting' });
+		leave = takeOver(waiting, go);
 	}
 
 	beforeNavigate((nav) => {
@@ -69,8 +66,6 @@
 		nav.cancel();
 		goingTo = to.href;
 		reload();
-		// If the worker never says it has taken over, go anyway: the page is still right.
-		setTimeout(go, 2500);
 	});
 
 	/** The worker's build version, or null if it does not say (workers from before this). */
@@ -118,7 +113,7 @@
 		};
 		const changed = async () => {
 			// Only the tab that asked reloads itself; the others keep their notice.
-			if (reloading) return go();
+			if (reloading) return leave?.();
 			// Another tab switched a new worker in: an older page here still needs its Reload.
 			const now = sw.controller;
 			if (!waiting && now && (await versionOf(now)) !== version) {

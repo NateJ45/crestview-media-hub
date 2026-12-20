@@ -1,5 +1,7 @@
 // The team area's loads and actions over the real migrations (node:sqlite) and the fixture
 // rota (placeholder names), seeded into the hub, which answers every rota write.
+import { callAction } from './sheet';
+import { refreshMirror } from './sync';
 import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../fixtures/snapshot.json';
 import type { Snapshot } from '#lib/rota-types.js';
@@ -298,6 +300,55 @@ describe('cantMakeIt', () => {
 		expect(f.refreshes()).toBe(1);
 		const audit = db.raw.prepare(`SELECT who, action FROM audit WHERE action = 'cantMakeIt'`).all();
 		expect(audit).toEqual([{ who: 'Pat', action: 'cantMakeIt' }]);
+	});
+
+	it('emails the AV leaders about AV jobs only, never a Photo or Video one', async () => {
+		const mails: string[] = [];
+		const put = async (slot: 'photo' | 'video', value: string) => {
+			db.raw.exec(`UPDATE people SET creative_rota = 1`);
+			db.raw.exec(`UPDATE training SET photo = 'Trained', video = 'Trained'`);
+			const row = db.raw
+				.prepare(`SELECT ${slot} AS held FROM services WHERE id = '2026-11-22'`)
+				.get();
+			const expected = (row as { held: string | null }).held ?? '';
+			const a = {
+				action: 'setSlot',
+				by: 'Nathan',
+				id: '2026-11-22',
+				slot,
+				value,
+				expected
+			} as const;
+			expect(await callAction({ DB: db }, a)).toMatchObject({ ok: true });
+			await refreshMirror({ DB: db }, { force: true, who: 'test' });
+		};
+		const send = (who: string) => {
+			// After `put`: rebuilding the mirror puts the people back.
+			db.raw.exec(
+				`DELETE FROM people WHERE rota = 'Nathan'; UPDATE people SET rota = 'Nathan', email = 'leader@example.org' WHERE rota = 'Morgan'`
+			);
+			const f = hubDeps();
+			Object.assign(f.deps.sheet, {
+				MAIL_ALERTS: 'on',
+				MAIL_API_KEY: 'test-key-not-real',
+				MAIL_FROM: 'Crestview Media <media@example.org>',
+				PUBLIC_ORIGIN: 'https://hub.example.org'
+			});
+			f.deps.fetcher = (async (_u: string, i: RequestInit) => {
+				mails.push((JSON.parse(i.body as string) as { text: string }).text);
+				return new Response('{"id":"x"}');
+			}) as unknown as typeof fetch;
+			return cantMakeIt(f.deps, who, '2026-11-22', '', TODAY);
+		};
+		await put('photo', 'Drew');
+		expect(await send('Drew')).toMatchObject({ ok: true });
+		expect(mails).toEqual([]);
+		// Someone on both: the AV leaders read the AV job and not the other.
+		await put('video', 'Pat');
+		expect(await send('Pat')).toMatchObject({ ok: true });
+		expect(mails.length).toBeGreaterThan(0);
+		expect(mails[0]).toContain('Sound, Traditional is open');
+		expect(mails[0]).not.toContain('Video');
 	});
 
 	it("shows what the rota says now when you're no longer on that row", async () => {
