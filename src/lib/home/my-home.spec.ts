@@ -4,6 +4,7 @@ import {
 	answerCards,
 	comingUp,
 	dayPlans,
+	leadOf,
 	declinePlan,
 	marks,
 	monthGrid,
@@ -427,5 +428,149 @@ describe('taking an answer back', () => {
 			undoPost({ url: '/worship-team?/sing', fields: { date: 'd', answer: 'yes' } })?.fields.answer
 		).toBe('clear');
 		expect(undoPost({ url: '/my?/answer', fields: { request: 'r', answer: 'yes' } })).toBeNull();
+	});
+});
+
+describe('the lead card ("You are next on")', () => {
+	it('is the soonest service they said yes to, even a band seat with no rota row', () => {
+		const rows = comingUp(
+			base({
+				cards: [card({ id: 'svc-2', date: '2027-01-03', confirmed: true })],
+				band: [seat({ date: '2026-12-27', confirmed: true })]
+			})
+		);
+		expect(rows.map((r) => r.date)).toEqual(['2026-12-27', '2027-01-03']);
+		expect(leadOf(rows)?.date).toBe('2026-12-27');
+	});
+
+	it('still leads on a date that also has an event on it', () => {
+		const rows = comingUp(
+			base({
+				cards: [card({ id: 'svc-1', date: '2026-12-27', confirmed: true })],
+				events: [{ id: 'ev-1', title: 'Carols', date: '2026-12-27', roles: ['Sound'] }]
+			})
+		);
+		expect(rows[0].state).toBe('event');
+		expect(leadOf(rows)?.date).toBe('2026-12-27');
+	});
+
+	it('is never a request, a handed-back job, a standby or a lone shoot', () => {
+		const rows = comingUp(
+			base({
+				cards: [card({ id: 'svc-3', date: '2026-12-29', jobs: [], standby: true })],
+				handed: [
+					{
+						id: 'svc-4',
+						date: '2026-12-28',
+						role: 'Sound',
+						when: 'Traditional',
+						coveredBy: null
+					} as never
+				],
+				shoots: [{ id: 'sh-1', date: '2026-12-26', title: 'Portraits', sub: '' }]
+			})
+		);
+		expect(leadOf(rows)).toBeNull();
+	});
+});
+
+describe('an event or shoot later today, once the services are over', () => {
+	// `from` is tomorrow by then (today's services are done), but the evening is still ahead.
+	const late = { from: '2026-12-21', today: '2026-12-20' };
+	it('keeps an evening event on the list', () => {
+		const rows = comingUp(
+			base({
+				...late,
+				events: [{ id: 'ev-1', title: 'Carol service', date: '2026-12-20', roles: ['Sound'] }]
+			})
+		);
+		expect(rows.map((r) => r.title)).toEqual(['Carol service']);
+	});
+	it('keeps an afternoon shoot on the list', () => {
+		const rows = comingUp(
+			base({
+				...late,
+				shoots: [{ id: 'sh-1', date: '2026-12-20', title: 'Portraits', sub: '3:00 pm, Lobby' }]
+			})
+		);
+		expect(rows).toMatchObject([{ state: 'shoot', title: 'Portraits' }]);
+	});
+	it('still drops yesterday, and a service waits for no one once it is over', () => {
+		const rows = comingUp(
+			base({
+				...late,
+				cards: [card({ id: 'svc-0', date: '2026-12-20', confirmed: true })],
+				events: [{ id: 'ev-0', title: 'Old', date: '2026-12-19', roles: [] }]
+			})
+		);
+		expect(rows).toEqual([]);
+	});
+});
+
+describe('when to be there', () => {
+	const job = (service: string, arrive: string) => ({
+		slot: `s-${arrive}` as never,
+		role: 'Sound',
+		service,
+		tone: 'sound',
+		time: '11:00',
+		arrive,
+		room: 'Sanctuary'
+	});
+	it('says the earliest arrival by the clock, not by the letters', () => {
+		const rows = comingUp(
+			base({
+				cards: [
+					card({
+						id: 'svc-1',
+						date: '2026-12-27',
+						confirmed: true,
+						jobs: [job('Traditional', '10:15'), job('Contemporary', '8:15')]
+					})
+				]
+			})
+		);
+		expect(rows[0].arrive).toBe('8:15 am');
+	});
+	it('puts an evening service after a morning one', () => {
+		const rows = comingUp(
+			base({
+				cards: [
+					card({
+						id: 'svc-2',
+						date: '2026-12-24',
+						confirmed: true,
+						jobs: [job('Traditional', '4:30'), job('Contemporary', '10:15')]
+					})
+				]
+			})
+		);
+		expect(rows[0].arrive).toBe('10:15 am');
+	});
+});
+
+describe('two rows on one date', () => {
+	it('gives the earliest arrival of both, whichever comes first in the list', () => {
+		const at = (arrive: string) => [
+			{
+				slot: `s-${arrive}` as never,
+				role: 'Sound',
+				service: 'Traditional',
+				tone: 'sound',
+				time: '11:00',
+				arrive,
+				room: 'Sanctuary'
+			}
+		];
+		const rows = comingUp(
+			base({
+				cards: [
+					card({ id: 'svc-a', date: '2026-12-24', confirmed: true, jobs: at('8:15') }),
+					card({ id: 'svc-b', date: '2026-12-24', confirmed: true, jobs: at('4:30') })
+				]
+			})
+		);
+		expect(rows).toHaveLength(1);
+		expect(rows[0].arrive).toBe('8:15 am');
 	});
 });

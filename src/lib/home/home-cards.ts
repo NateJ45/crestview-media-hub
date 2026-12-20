@@ -57,7 +57,10 @@ export function homeCards(i: HomeCardsInput): HomeCard[] {
 	const out: HomeCard[] = [];
 
 	// Keep learning: assigned learning that is due takes the card, else the next step of their path.
-	const due = [...i.assigned].sort((a, b) => a.due.localeCompare(b.due))[0];
+	// Soonest due first; one with no date goes after every dated one ('' would sort before them).
+	const due = [...i.assigned].sort(
+		(a, b) => Number(!a.due) - Number(!b.due) || a.due.localeCompare(b.due)
+	)[0];
 	if (due) {
 		out.push({
 			id: 'learn',
