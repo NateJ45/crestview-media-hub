@@ -512,7 +512,7 @@ describe('when to be there', () => {
 		slot: `s-${arrive}` as never,
 		role: 'Sound',
 		service,
-		tone: 'sound',
+		tone: 'sound' as const,
 		time: '11:00',
 		arrive,
 		room: 'Sanctuary'
@@ -556,7 +556,7 @@ describe('two rows on one date', () => {
 				slot: `s-${arrive}` as never,
 				role: 'Sound',
 				service: 'Traditional',
-				tone: 'sound',
+				tone: 'sound' as const,
 				time: '11:00',
 				arrive,
 				room: 'Sanctuary'
