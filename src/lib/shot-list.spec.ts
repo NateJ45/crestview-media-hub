@@ -6,10 +6,12 @@ import {
 	hasJobTags,
 	headingTime,
 	parseShotList,
+	progressWords,
 	sectionAt,
 	serializeShotList,
 	shotCounts,
 	shotListWords,
+	shotProgress,
 	shotShows,
 	splitNotes
 } from './shot-list';
@@ -220,5 +222,18 @@ describe('situations', () => {
 		expect(cleanSituations(['candlelight', 'stage'])).toEqual(['candlelight', 'stage']);
 		expect(cleanSituations(undefined)).toEqual([]);
 		expect(cleanSituations(' CANDIDS ')).toEqual(['candids']);
+	});
+});
+
+describe('how far a list has got', () => {
+	it('counts the lines on the list now, never a tick for a line that was reworded', () => {
+		const brief = 'Photo: Wide\nVideo: Carol';
+		const [a] = allShots(parseShotList(brief));
+		expect(shotProgress(brief, { [a.key]: 1, gone: 1 })).toEqual({ got: 1, total: 2 });
+	});
+	it('says it in words', () => {
+		expect(progressWords({ got: 0, total: 24 })).toBe('None yet, 24 to go');
+		expect(progressWords({ got: 8, total: 24 })).toBe('8 of 24 got');
+		expect(progressWords({ got: 24, total: 24 })).toBe('All 24 got');
 	});
 });

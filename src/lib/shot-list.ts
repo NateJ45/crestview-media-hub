@@ -248,6 +248,19 @@ export function serializeShotList(
 export const allShots = (sections: readonly ShotSection[]): Shot[] =>
 	sections.flatMap((s) => s.shots);
 
+/** How far a list has got: ticks for lines no longer on it are not counted. */
+export function shotProgress(
+	brief: string,
+	ticks: Readonly<Record<string, unknown>>
+): { got: number; total: number } {
+	const shots = allShots(parseShotList(brief));
+	return { got: shots.filter((s) => ticks[s.key]).length, total: shots.length };
+}
+
+/** "None yet, 24 to go", "8 of 24 got" or "All 24 got". */
+export const progressWords = ({ got, total }: { got: number; total: number }): string =>
+	!got ? `None yet, ${total} to go` : got === total ? `All ${total} got` : `${got} of ${total} got`;
+
 export type ShotFilter = 'all' | 'photo' | 'video';
 
 /** A shot shows for a job unless it is tagged for the other one (untagged, both and detail show for either). */

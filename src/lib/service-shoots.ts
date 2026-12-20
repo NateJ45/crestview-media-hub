@@ -30,7 +30,12 @@ export interface ServiceShoot {
 	/** Still taking people: open, and not past. */
 	open: boolean;
 	crew: CrewMember[];
+	/** The shots' words. Read only by a tab opened before 2026-12-20; `brief` is what is drawn. */
 	shots: string[];
+	/** The shot list as written (`parseShotList` reads it). */
+	brief: string;
+	/** Shot key to who got it, first names only. */
+	ticks: Record<string, { who: string; mine: boolean }>;
 	spots: { mapId: string; names: string[] } | null;
 	albumUrl: string | null;
 	uploadBy: string | null;
@@ -40,6 +45,8 @@ export interface ServiceShoot {
 
 export interface ShootsPart {
 	list: ServiceShoot[];
+	/** The church's today: the list lights "Now" on the day. */
+	today: string;
 	/** May add a shoot to this date (`shoots.manage`, a date not past). */
 	canAdd: boolean;
 	/** May take a spot (`shoots.claim`). */

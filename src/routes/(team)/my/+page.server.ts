@@ -38,6 +38,7 @@ import { homeBandSeats, type BandSeat } from '#lib/server/home-band.js';
 import { homeMusic } from '#lib/server/home-music.js';
 import { isOnChoir, myChoirAnswers } from '#lib/server/choir.js';
 import { awayDaysInput, loadAwayMonth, saveAwayDays } from '#lib/server/away-month.js';
+import { loadShootDay } from '#lib/server/home-shoot-day.js';
 import { homeShoots } from '#lib/server/home-shoots.js';
 import { homeNextShoots } from '#lib/server/home-next-shoots.js';
 import { newsCard } from '#lib/server/announcements.js';
@@ -114,7 +115,8 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		needs,
 		music,
 		shoots,
-		nextShoots
+		nextShoots,
+		shootDay
 	] = await Promise.all([
 		rotaP,
 		bandP,
@@ -153,7 +155,10 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		homeMusic(env.DB, key, today).catch((): Record<string, number> => ({})),
 		homeShoots(env.DB, key, locals.roles, today).catch(() => []),
 		// "Next shoots": the next three to come, for the Creative team only (home/next-shoots.ts).
-		homeNextShoots(env.DB, key, locals.roles, today, !!locals.actor).catch(() => null)
+		homeNextShoots(env.DB, key, locals.roles, today, !!locals.actor).catch(() => null),
+		// A spot on a shoot today (or tomorrow, from 5pm): its checklist leads the page. Never for a
+		// guardian acting for a child. It never throws.
+		!locals.actor && can(locals.roles, 'shoots.claim') ? loadShootDay(env.DB, key, now) : null
 	]);
 	const withFirst = withFirstSunday(sundays, newcomer.plan, today);
 	const setup = meta?.setup ?? null;
@@ -185,6 +190,7 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
 		awayMonth: away,
 		shoots,
 		...(nextShoots ? { nextShoots } : {}),
+		...(shootDay ? { shootDay } : {}),
 		// What a tab still on the build before 2026-12-19 reads, so a deploy under an open tab never breaks
 		// it. Goes with the next change here.
 		awayHref: '/my#away',
