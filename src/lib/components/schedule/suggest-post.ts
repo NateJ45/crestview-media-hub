@@ -2,7 +2,8 @@
 // the panel opens, and `suggestAccept` on `/my/schedule` for the names the person accepts, at most
 // `MOST_PICKS` a post, so more go in several. Nothing here writes anything itself.
 import { deserialize, type ActionResult } from '$app/forms';
-import { invalidateAll } from '$app/navigation';
+import { reloadPage } from '#lib/reload.js';
+import { SLOW_WORDS, SlowError } from '#lib/time-limit.js';
 import type { DraftDay } from '#lib/server/rota-draft.js';
 
 export interface SuggestData {
@@ -53,8 +54,8 @@ export async function acceptSuggestions(values: string[]): Promise<AcceptResult>
 				headers: { accept: 'application/json', 'x-sveltekit-action': 'true' }
 			});
 			result = deserialize(await res.text());
-		} catch {
-			said.push(NETWORK);
+		} catch (e) {
+			said.push(e instanceof SlowError ? SLOW_WORDS : NETWORK);
 			ok = false;
 			break;
 		}
@@ -66,7 +67,7 @@ export async function acceptSuggestions(values: string[]): Promise<AcceptResult>
 		if (result.type !== 'success') ok = false;
 		if (!got.length) break;
 	}
-	if (filled.length) await invalidateAll();
+	if (filled.length) await reloadPage();
 	return {
 		filled,
 		ok,

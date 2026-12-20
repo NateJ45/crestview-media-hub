@@ -6,7 +6,7 @@
 	// read here (`?service=`, `?mode=`), never in the load.
 	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { page } from '$app/state';
-	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { Button, EmptyState, Menu, StatusChip } from '#lib/components/ui/index.js';
 	import EditThis from '#lib/components/content/EditThis.svelte';
 	import MusicSection from '#lib/components/music/MusicSection.svelte';
@@ -17,7 +17,7 @@
 	import OrderItemView from './order/OrderItemView.svelte';
 	import OrderList from './order/OrderList.svelte';
 	import LateNote from './order/LateNote.svelte';
-	import { postOrder } from './order/order-post.js';
+	import { postOrder, whyNot } from './order/order-post.js';
 	import { servicePanel, type PanelContent } from './service-panel.svelte.js';
 	import Icon from '#lib/components/Icon.svelte';
 	import { countMusic, noMusic } from '#lib/music.js';
@@ -202,13 +202,10 @@
 			change: late.change
 		});
 		toast.show({
-			message: String(
-				((r.type === 'success' || r.type === 'failure') && r.data?.message) ||
-					'That did not work. Try again.'
-			),
+			message: r.type === 'success' ? String(r.data?.message ?? 'Done.') : whyNot(r),
 			tone: r.type === 'success' ? 'ok' : 'error'
 		});
-		await invalidateAll();
+		await reloadPage();
 		seeing = false;
 	}
 
@@ -236,13 +233,11 @@
 		});
 		if (r.type !== 'success')
 			toast.show({
-				message: String(
-					(r.type === 'failure' && r.data?.message) || 'That did not work. Try again.'
-				),
+				message: whyNot(r),
 				tone: 'error'
 			});
 		mode = 'plan';
-		await invalidateAll();
+		await reloadPage();
 		starting = false;
 	}
 

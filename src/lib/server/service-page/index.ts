@@ -13,6 +13,7 @@ import {
 	dayTitle,
 	yourTeams,
 	PAGE_TEAM_IDS,
+	type ChoirPart,
 	type ServiceHeader,
 	type ServicePageData
 } from '#lib/service-page.js';
@@ -159,7 +160,10 @@ export async function loadServicePage(
 	// The choir's answers (choir.manage, a Sunday not yet past) stream too: null for anyone else.
 	const choir =
 		can(roles, 'choir.manage') && !viewer.acting && date >= today
-			? streamed(() => choirPart(db, viewer, date, today, opts.bandSalt ?? ''), null)
+			? streamed<ChoirPart | null | 'lost'>(
+					() => choirPart(db, viewer, date, today, opts.bandSalt ?? ''),
+					'lost'
+				)
 			: null;
 	// A day can hold two specials: the line under the date says both.
 	const specials = rows.filter((r) => r.special && r.note).map((r) => r.note);

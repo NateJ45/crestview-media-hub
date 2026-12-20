@@ -27,6 +27,7 @@
 		tab,
 		live = null,
 		part,
+		lost = false,
 		actions,
 		onpart
 	}: {
@@ -38,6 +39,8 @@
 		live?: LiveLink | null;
 		/** The person's own part for the date (null: not in yet, or it could not be read). */
 		part: YourPart | null;
+		/** It did not come. */
+		lost?: boolean;
 		/** What this person can do to the page, in the one Actions menu. */
 		actions: { label: string; onselect?: () => void; href?: string }[];
 		/** Opens "Your part" in the page's panel; with a key, on that "I can't make it" form. */
@@ -113,7 +116,7 @@
 				{/if}
 				{#if header.line}<p class="line">{header.line}</p>{/if}
 			</div>
-			<YourDay {header} {today} {part} {onpart} />
+			<YourDay {header} {today} {part} {lost} {onpart} />
 			{#if part}<YourPartView {part} strip />{/if}
 		</div>
 	{/snippet}

@@ -8,8 +8,7 @@
 	// update" appears only once the order has changed, behind the same review. With no sender, or
 	// sending the order not switched on, the sheet says which and has no Send button. A press the
 	// pull stopped reads "Not sent" with the reason, and "Send again" opens the same review.
-	import { invalidateAll } from '$app/navigation';
-	import { deserialize } from '$app/forms';
+	import { reloadPage } from '#lib/reload.js';
 	import EmailPreview from '#lib/components/content/EmailPreview.svelte';
 	import { Button, Field, Menu, Sheet, Switch } from '#lib/components/ui/index.js';
 	import { expand } from '#lib/motion.js';
@@ -26,6 +25,7 @@
 		type ReviewPerson
 	} from '#lib/order-send.js';
 	import type { EditorService } from '#lib/service-order-edit.js';
+	import { postOrder, whyNot } from './order-post.js';
 
 	let {
 		service,
@@ -58,21 +58,8 @@
 	let addKey = $state('');
 	let problem = $state('');
 
-	const url = (name: string) => `/my/schedule/${date}?/${name}`;
-
-	async function post(name: string, fields: Record<string, string>) {
-		const body = new FormData();
-		body.set('date', date);
-		body.set('serviceId', service.serviceId);
-		body.set('service', service.service);
-		for (const [k, v] of Object.entries(fields)) body.set(k, v);
-		const res = await fetch(url(name), {
-			method: 'POST',
-			body,
-			headers: { 'x-sveltekit-action': 'true' }
-		});
-		return deserialize(await res.text());
-	}
+	const post = (name: string, fields: Record<string, string>) =>
+		postOrder(name, { date, serviceId: service.serviceId, service: service.service, ...fields });
 
 	async function load(withNote = note) {
 		loading = true;
@@ -129,7 +116,7 @@
 				addKey = '';
 			} else
 				toast.show({
-					message: String((r.type === 'failure' && r.data?.message) || 'That did not work.'),
+					message: whyNot(r),
 					tone: 'error'
 				});
 		} finally {
@@ -151,10 +138,10 @@
 				toast.show({ message: String(r.data?.message ?? 'Sending.'), tone: 'ok' });
 				open = false;
 				note = '';
-				await invalidateAll();
+				await reloadPage();
 			} else {
 				if (r.type === 'failure' && r.data?.review) review = r.data.review as OrderReview;
-				problem = String((r.type === 'failure' && r.data?.message) || 'That did not work.');
+				problem = whyNot(r);
 			}
 		} finally {
 			sending = false;
@@ -167,12 +154,10 @@
 		try {
 			const r = await post('orderSendCancel', { id: send.id });
 			toast.show({
-				message: String(
-					r.type === 'success' || r.type === 'failure' ? (r.data?.message ?? '') : ''
-				),
+				message: r.type === 'success' ? String(r.data?.message ?? '') : whyNot(r),
 				tone: r.type === 'success' ? 'ok' : 'error'
 			});
-			await invalidateAll();
+			await reloadPage();
 		} finally {
 			cancelling = false;
 		}

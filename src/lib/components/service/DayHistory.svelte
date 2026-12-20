@@ -3,9 +3,10 @@
 	// (docs/REFERENCE.md "Service page"). Read when it is opened; what a leader may not see is not
 	// sent. A change made in "Change this service", a title, a clear and a delete can be undone here.
 	import { onMount } from 'svelte';
-	import { Button, EmptyState } from '#lib/components/ui/index.js';
+	import { Button, EmptyState, LoadProblem, Skeleton } from '#lib/components/ui/index.js';
 	import { sentWords } from '#lib/order-send.js';
 	import type { DayHistory, HistoryLine } from '#lib/service-make.js';
+	import { readPart } from '#lib/time-limit.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { postMake } from './make-post.js';
 
@@ -20,9 +21,7 @@
 	async function load() {
 		problem = false;
 		try {
-			const res = await fetch(`/my/schedule/${date}/history`);
-			if (!res.ok) throw new Error(String(res.status));
-			history = (await res.json()) as DayHistory;
+			history = await readPart<DayHistory>(`/my/schedule/${date}/history`);
 		} catch {
 			problem = true;
 		}
@@ -39,10 +38,9 @@
 </script>
 
 {#if problem}
-	<p role="alert">The history did not load.</p>
-	<Button variant="secondary" onclick={load}>Try again</Button>
+	<LoadProblem words="The history did not load." retry={load} />
 {:else if !history}
-	<p class="quiet" role="status">Loading the history</p>
+	<Skeleton variant="words" lines={5} delay={0} label="Loading the history" />
 {:else if !lines.length}
 	<EmptyState title="Nothing has been changed yet" icon="clock">
 		{what === 'people'

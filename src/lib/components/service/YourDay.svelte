@@ -6,10 +6,11 @@
 	// buttons come with Your part (streamed), in a space kept for them so nothing moves.
 	import { busyEnhance, postAction } from '#lib/forms/enhance.js';
 	import { Overlay } from '#lib/forms/overlay.svelte.js';
-	import { Button, Hidden, StatusChip } from '#lib/components/ui/index.js';
+	import { Button, Hidden, LoadProblem, StatusChip } from '#lib/components/ui/index.js';
 	import { expand } from '#lib/motion.js';
 	import { serviceName } from '#lib/catalog.js';
 	import { withAmPm } from '#lib/team.js';
+	import { reloadPage } from '#lib/reload.js';
 	import { toast } from '#lib/toast.svelte.js';
 	import { dayShort, servicePath, type ServiceHeader } from '#lib/service-page.js';
 	import type { OpenJob } from '#lib/server/slot-offers.js';
@@ -20,12 +21,15 @@
 		header,
 		today,
 		part,
+		lost = false,
 		onpart
 	}: {
 		header: ServiceHeader;
 		today: string;
 		/** Null until it is in. */
 		part: YourPart | null;
+		/** It did not come: say so where the buttons would be. */
+		lost?: boolean;
 		/** Opens Your part; with a key, on that answer's "I can't make it" form. */
 		onpart: (cant?: string) => void;
 	} = $props();
@@ -62,6 +66,14 @@
 		j.special
 			? j.note || 'Special service'
 			: `${serviceName(j.service, j.date)}${j.time ? `, ${withAmPm(j.time)}` : ''}`;
+
+	const waiting = $derived(lost && !part && !past && asks.some((a) => a.state === 'wait'));
+	let trying = $state(false);
+	async function again() {
+		trying = true;
+		await reloadPage().catch(() => false);
+		trying = false;
+	}
 
 	let taking = $state<string | null>(null);
 	async function take(j: OpenJob) {
@@ -108,7 +120,7 @@
 						</ul>
 						<div class="reply">
 							{#if !part && a.state === 'wait' && !past}
-								<span class="kept" aria-hidden="true"></span>
+								{#if !lost}<span class="kept" aria-hidden="true"></span>{/if}
 							{:else if part && asksNow(a, part)}
 								{@const yes = yesTo(a)}
 								{#if a.kind === 'choir' || a.words.includes('again')}
@@ -155,6 +167,9 @@
 					</li>
 				{/each}
 			</ul>
+		{/if}
+		{#if waiting}
+			<LoadProblem words="The buttons to answer did not load." retry={again} busy={trying} />
 		{/if}
 		{#if open.length}
 			<div class="open" transition:expand>

@@ -2,8 +2,8 @@
 // a button or a menu, and says the answer in a toast. The actions answer `done` or `problem`
 // (server/worship-file-actions.ts), so this reads those two. The page's data is reloaded after.
 import { deserialize } from '$app/forms';
-import { invalidateAll } from '$app/navigation';
-import { NETWORK_WORDS } from '#lib/forms/enhance.js';
+import { reloadPage } from '#lib/reload.js';
+import { lostWords, NETWORK_WORDS } from '#lib/forms/enhance.js';
 import { toast } from '#lib/toast.svelte.js';
 import type { ListFile } from '#lib/worship-files.js';
 
@@ -21,7 +21,7 @@ export async function postFile(action: string, fields: Record<string, string> | 
 		const r = deserialize(await res.text());
 		const words = (v: unknown) => (typeof v === 'string' && v ? v : '');
 		if (r.type === 'success') {
-			await invalidateAll();
+			await reloadPage();
 			toast.show({ message: words(r.data?.done) || 'Done.', tone: 'ok' });
 			return true;
 		}
@@ -30,8 +30,8 @@ export async function postFile(action: string, fields: Record<string, string> | 
 				r.type === 'failure' ? words(r.data?.problem) || 'That did not work.' : NETWORK_WORDS,
 			tone: 'error'
 		});
-	} catch {
-		toast.show({ message: NETWORK_WORDS, tone: 'error' });
+	} catch (e) {
+		toast.show({ message: lostWords(e), tone: 'error' });
 	}
 	return false;
 }

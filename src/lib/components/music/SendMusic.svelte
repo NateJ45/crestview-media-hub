@@ -16,7 +16,7 @@
 	} from '#lib/music-send.js';
 	import { peopleWords, sentWords } from '#lib/order-send.js';
 	import { toast } from '#lib/toast.svelte.js';
-	import { postOrder } from '../service/order/order-post.js';
+	import { postOrder, whyNot } from '../service/order/order-post.js';
 
 	let {
 		service,
@@ -47,8 +47,8 @@
 
 	const post = (name: string, fields: Record<string, string | number> = {}) =>
 		postOrder(name, { date, serviceId: service.serviceId, service: service.service, ...fields });
-	const words = (r: Awaited<ReturnType<typeof post>>, or = 'That did not work. Try again.') =>
-		String(((r.type === 'success' || r.type === 'failure') && r.data?.message) || or);
+	const words = (r: Awaited<ReturnType<typeof post>>) =>
+		r.type === 'success' ? String(r.data?.message || 'Done.') : whyNot(r);
 
 	async function load() {
 		loading = true;

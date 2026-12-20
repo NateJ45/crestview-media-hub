@@ -11,6 +11,7 @@
 	// (SendOrder) only opens a review; a leader's press there is the only way an email goes.
 	import { onDestroy, tick, untrack, type Snippet } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
+	import { reloadPage } from '#lib/reload.js';
 	import { Button, ConfirmSheet, Menu, StaleNote } from '#lib/components/ui/index.js';
 	import { listFlip, rise } from '#lib/motion.js';
 	import { usePageKeys } from '#lib/page-keys.svelte.js';
@@ -45,7 +46,7 @@
 	import ReadyRow from './ReadyRow.svelte';
 	import WaitingLines from './WaitingLines.svelte';
 	import SendOrder from './SendOrder.svelte';
-	import { postOrder } from './order-post.js';
+	import { postOrder, wasSlow, whyNot } from './order-post.js';
 	import { orderSig } from '#lib/order-send.js';
 
 	let {
@@ -204,7 +205,9 @@
 					message = String(r.data?.message ?? 'That did not save.');
 					saving = 'invalid';
 				} else {
-					message = 'That did not save. Check your connection; your words are still here.';
+					message = wasSlow(r)
+						? 'The hub is taking too long to answer. Your words are still here.'
+						: 'That did not save. Check your connection; your words are still here.';
 					saving = 'error';
 				}
 			} catch {
@@ -542,7 +545,7 @@
 				version = Number(r.data?.version ?? version);
 				if (Array.isArray(r.data?.items)) items = structuredClone(r.data.items as ServiceItem[]);
 				if (r.data?.message) toast.show({ message: String(r.data.message), tone: 'ok' });
-				await invalidateAll();
+				await reloadPage();
 			} else refused(r);
 		} finally {
 			busy = '';
@@ -557,9 +560,7 @@
 			saving = 'stale';
 		} else
 			toast.show({
-				message: String(
-					(r.type === 'failure' && r.data?.message) || 'That did not work. Try again.'
-				),
+				message: whyNot(r),
 				tone: 'error'
 			});
 	}
@@ -573,10 +574,10 @@
 		if (r.type === 'success' && r.data?.setlistId) {
 			update({ ...it, setlistId: Number(r.data.setlistId) });
 			toast.show({ message: "On the band's setlist.", tone: 'ok' });
-			await invalidateAll();
+			await reloadPage();
 		} else
 			toast.show({
-				message: String((r.type === 'failure' && r.data?.message) || 'That did not work.'),
+				message: whyNot(r),
 				tone: 'error'
 			});
 	}
@@ -596,7 +597,7 @@
 				if (r.data && 'sharedAt' in r.data) sharedAt = (r.data.sharedAt as string | null) ?? null;
 				if (name === 'orderShare') changed = false;
 				toast.show({ message: String(r.data?.message ?? 'Done.'), tone: 'ok' });
-				await invalidateAll();
+				await reloadPage();
 				return true;
 			}
 			refused(r);
@@ -699,7 +700,7 @@
 				toast.show({ message: String(r.data?.message ?? 'Done.'), tone: 'ok' });
 			} else refused(r);
 			held = false;
-			await invalidateAll();
+			await reloadPage();
 		} finally {
 			held = false;
 			docBusy = '';
