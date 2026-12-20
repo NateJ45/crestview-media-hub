@@ -5,7 +5,8 @@ import { cantAlert, sendLeaderAlert, type AlertEnv } from './leader-alerts.js';
 import type { ActionResult, Choices, Person, Prefs, SlotKey } from '#lib/rota-types.js';
 import { recordDeclines } from './declines.js';
 import { finishedToday } from '#lib/service-day.js';
-import { jobWords, jobsOf, longDate } from '#lib/team.js';
+import { jobsOf, longDate } from '#lib/team.js';
+import { heldWordsOn } from './mail-words.js';
 import { callAction, type SheetEnv } from './sheet.js';
 import { audit, getMeta, getService, listPeople } from './db.js';
 import { hubSetDay, sheetAnswer } from './away-dates.js';
@@ -43,7 +44,7 @@ export async function rowNow(db: D1Database, id: string, rota: string): Promise<
 	if (!s) return 'That Sunday is no longer on the rota.';
 	const jobs = jobsOf(s, rota);
 	const day = longDate(s.date);
-	if (jobs.length) return `${day}: you are on ${jobWords(jobs)}.`;
+	if (jobs.length) return `${day}: you are on ${heldWordsOn(jobs, s)}.`;
 	if (s.away.includes(rota)) return `${day}: you are marked away.`;
 	return `${day}: you are not on a job.`;
 }
@@ -160,7 +161,7 @@ export async function setAway(
 	if (away && jobsOf(s, rota).length) {
 		return {
 			ok: false,
-			message: `You are on ${jobWords(jobsOf(s, rota))} that day. Use "I can't make it" instead, so the leaders know to find cover.`
+			message: `You are on ${heldWordsOn(jobsOf(s, rota), s)} that day. Use "I can't make it" instead, so the leaders know to find cover.`
 		};
 	}
 	if (s.away.includes(rota) === away) return { ok: true, message: 'Already saved.' };

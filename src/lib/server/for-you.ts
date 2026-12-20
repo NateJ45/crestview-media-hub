@@ -41,7 +41,7 @@ import {
 	kindMeta
 } from '#lib/notices.js';
 import { jobWords } from '#lib/part-words.js';
-import { jobWordsOn } from './mail-words.js';
+import { jobWordsOn, placeOn } from './mail-words.js';
 import { allSlots, isSlotKey } from '#lib/slots.js';
 import { shortDay } from '#lib/search/dates.js';
 import { answerWords, plainNote, timeRange } from '#lib/meetings.js';
@@ -50,7 +50,7 @@ import { badgeById, TIERS } from '#lib/badges.js';
 import { levelDef } from '#lib/xp.js';
 import { loadXp } from './xp.js';
 import { KIND_WORDS, spotsLeft, spotsWords } from '#lib/shoots.js';
-import { NOT_NEEDED, type SlotKey } from '#lib/rota-types.js';
+import { NOT_NEEDED, type Service as RotaService, type SlotKey } from '#lib/rota-types.js';
 import type { Reader } from '#lib/announcements.js';
 import { addDays, getService, listPeople, listTraining, sundaysFor } from './db.js';
 import { NUDGE_DAYS, recentNudges, unansweredFor } from './service-nudges.js';
@@ -550,6 +550,16 @@ const askClosed: ForYouSource = {
 };
 const possessive = (name: string) => (name.endsWith('s') ? `${name}'` : `${name}'s`);
 
+/** Each distinct row once, together: a notice names a special service by its own name, not its seat's. */
+async function rowsOf(
+	db: D1Database,
+	ids: Iterable<string>
+): Promise<Map<string, RotaService | null>> {
+	return new Map(
+		await Promise.all([...new Set(ids)].map(async (id) => [id, await getService(db, id)] as const))
+	);
+}
+
 const myOffers: ForYouSource = {
 	kind: 'offer',
 	cap: 'team.enter',
@@ -561,22 +571,28 @@ const myOffers: ForYouSource = {
 			)
 			.bind(v.rota, daysAgo(v.now, RECENT_DAYS))
 			.all<{ id: string; service_id: string; slot: string; status: string; decided_at: string }>();
-		return results
-			.filter((r) => isSlotKey(r.slot) && r.service_id.slice(0, 10) >= v.today)
-			.map((r) => ({
+		const live = results.filter((r) => isSlotKey(r.slot) && r.service_id.slice(0, 10) >= v.today);
+		const rows = await rowsOf(
+			db,
+			live.map((r) => r.service_id)
+		);
+		return live.map((r) => {
+			const words = jobWords(r.slot as SlotKey, placeOn(rows.get(r.service_id)));
+			return {
 				kind: 'offer' as const,
 				key: `offer:${r.id}`,
 				at: r.decided_at,
 				title:
 					r.status === 'accepted'
-						? `You're on ${jobWords(r.slot as SlotKey)}, ${day(r.service_id)}`
-						: `${jobWords(r.slot as SlotKey)} on ${day(r.service_id)} was filled another way`,
+						? `You're on ${words}, ${day(r.service_id)}`
+						: `${words} on ${day(r.service_id)} was filled another way`,
 				detail:
 					r.status === 'accepted'
 						? 'A leader took your offer. Thank you.'
 						: 'Thanks for offering. Nothing more to do.',
 				href: '/my'
-			}));
+			};
+		});
 	}
 };
 
@@ -1284,16 +1300,19 @@ const openOffers: ForYouSource = {
 			)
 			.bind(v.today)
 			.all<{ id: string; service_id: string; slot: string; person: string; created_at: string }>();
-		return results
-			.filter((r) => isSlotKey(r.slot))
-			.map((r) => ({
-				kind: 'open-offer' as const,
-				key: `open-offer:${r.id}`,
-				at: r.created_at,
-				title: `${r.person} offered to take ${jobWords(r.slot as SlotKey)}`,
-				detail: `${day(r.service_id)}. Put them in from the overview.`,
-				href: '/admin#queue'
-			}));
+		const live = results.filter((r) => isSlotKey(r.slot));
+		const rows = await rowsOf(
+			db,
+			live.map((r) => r.service_id)
+		);
+		return live.map((r) => ({
+			kind: 'open-offer' as const,
+			key: `open-offer:${r.id}`,
+			at: r.created_at,
+			title: `${r.person} offered to take ${jobWords(r.slot as SlotKey, placeOn(rows.get(r.service_id)))}`,
+			detail: `${day(r.service_id)}. Put them in from the overview.`,
+			href: '/admin#queue'
+		}));
 	}
 };
 
@@ -1316,16 +1335,19 @@ const openAsks: ForYouSource = {
 				asked_at: string;
 				suggested_by: string | null;
 			}>();
-		return results
-			.filter((r) => isSlotKey(r.slot))
-			.map((r) => ({
-				kind: 'open-ask' as const,
-				key: `open-ask:${r.id}`,
-				at: r.asked_at,
-				title: `${r.asked} has not answered yet`,
-				detail: `${jobWords(r.slot as SlotKey)}, ${day(r.service_id)}. ${r.suggested_by ? 'Suggested' : 'Asked'} by ${r.asked_by}.`,
-				href: '/admin#queue'
-			}));
+		const live = results.filter((r) => isSlotKey(r.slot));
+		const rows = await rowsOf(
+			db,
+			live.map((r) => r.service_id)
+		);
+		return live.map((r) => ({
+			kind: 'open-ask' as const,
+			key: `open-ask:${r.id}`,
+			at: r.asked_at,
+			title: `${r.asked} has not answered yet`,
+			detail: `${jobWords(r.slot as SlotKey, placeOn(rows.get(r.service_id)))}, ${day(r.service_id)}. ${r.suggested_by ? 'Suggested' : 'Asked'} by ${r.asked_by}.`,
+			href: '/admin#queue'
+		}));
 	}
 };
 
@@ -1377,38 +1399,42 @@ const xpMoments: ForYouSource = {
 const swapAsked: ForYouSource = {
 	kind: 'swap-ask',
 	cap: 'swaps.use',
-	async load(_db, _v, ctx) {
-		const list = await ctx.offers();
-		return list
-			.filter((o) => o.swap.asked)
-			.map(({ swap: s }) => ({
-				kind: 'swap-ask' as const,
-				key: `swap-ask:${s.id}`,
-				at: s.createdAt,
-				title: `${s.person} asks to swap: your ${day(s.wantServiceId)} for ${day(s.serviceId)}`,
-				detail: `You would take ${jobName(s.slot)} on ${day(s.serviceId)}; ${s.person} takes your ${jobName(s.wantSlot || s.slot)} on ${day(s.wantServiceId)}.`,
-				href: '/my/swap',
-				action: { type: 'swap' as const, swapId: s.id },
-				lines: ['Nothing changes until a leader approves it.']
-			}));
+	async load(db, _v, ctx) {
+		const list = (await ctx.offers()).filter((o) => o.swap.asked);
+		const rows = await rowsOf(
+			db,
+			list.flatMap((o) => [o.swap.serviceId, o.swap.wantServiceId])
+		);
+		return list.map(({ swap: s }) => ({
+			kind: 'swap-ask' as const,
+			key: `swap-ask:${s.id}`,
+			at: s.createdAt,
+			title: `${s.person} asks to swap: your ${day(s.wantServiceId)} for ${day(s.serviceId)}`,
+			detail: `You would take ${jobName(s.slot, placeOn(rows.get(s.serviceId)))} on ${day(s.serviceId)}; ${s.person} takes your ${jobName(s.wantSlot || s.slot, placeOn(rows.get(s.wantServiceId)))} on ${day(s.wantServiceId)}.`,
+			href: '/my/swap',
+			action: { type: 'swap' as const, swapId: s.id },
+			lines: ['Nothing changes until a leader approves it.']
+		}));
 	}
 };
 
 const swapOpen: ForYouSource = {
 	kind: 'swap-open',
 	cap: 'swaps.use',
-	async load(_db, _v, ctx) {
-		const list = await ctx.offers();
-		return list
-			.filter((o) => !o.swap.asked)
-			.map(({ swap: s }) => ({
-				kind: 'swap-open' as const,
-				key: `swap-open:${s.id}`,
-				at: s.createdAt,
-				title: `${s.person} would like to swap ${jobName(s.slot)}, ${day(s.serviceId)}`,
-				detail: 'Open to everyone trained. Pick one of your Sundays to give in return.',
-				href: '/my/swap'
-			}));
+	async load(db, _v, ctx) {
+		const list = (await ctx.offers()).filter((o) => !o.swap.asked);
+		const rows = await rowsOf(
+			db,
+			list.map((o) => o.swap.serviceId)
+		);
+		return list.map(({ swap: s }) => ({
+			kind: 'swap-open' as const,
+			key: `swap-open:${s.id}`,
+			at: s.createdAt,
+			title: `${s.person} would like to swap ${jobName(s.slot, placeOn(rows.get(s.serviceId)))}, ${day(s.serviceId)}`,
+			detail: 'Open to everyone trained. Pick one of your Sundays to give in return.',
+			href: '/my/swap'
+		}));
 	}
 };
 
@@ -1429,21 +1455,22 @@ const swapNews: ForYouSource = {
 	kind: 'swap-news',
 	cap: 'swaps.use',
 	async load(db, v) {
-		const swaps = await swapsOf(db, v.rota, daysAgo(v.now, 14));
-		return (
-			swaps
-				.filter((s) => s.status !== 'open' && (s.person === v.rota || s.taker === v.rota))
-				// Closed with its service: the leader tells them (service-acts.ts).
-				.filter((s) => s.outcome !== SERVICE_GONE)
-				.map((s) => ({
-					kind: 'swap-news' as const,
-					key: `swap-news:${s.id}:${s.status}`,
-					at: s.decidedAt ?? s.agreedAt ?? s.createdAt,
-					title: `${SWAP_NEWS[s.status]}: ${day(s.serviceId)}`,
-					detail: `${swapSentence(s)}.`,
-					href: '/my/swap'
-				}))
+		const swaps = (await swapsOf(db, v.rota, daysAgo(v.now, 14)))
+			.filter((s) => s.status !== 'open' && (s.person === v.rota || s.taker === v.rota))
+			// Closed with its service: the leader tells them (service-acts.ts).
+			.filter((s) => s.outcome !== SERVICE_GONE);
+		const rows = await rowsOf(
+			db,
+			swaps.flatMap((s) => [s.serviceId, s.wantServiceId])
 		);
+		return swaps.map((s) => ({
+			kind: 'swap-news' as const,
+			key: `swap-news:${s.id}:${s.status}`,
+			at: s.decidedAt ?? s.agreedAt ?? s.createdAt,
+			title: `${SWAP_NEWS[s.status]}: ${day(s.serviceId)}`,
+			detail: `${swapSentence(s, { have: placeOn(rows.get(s.serviceId)), want: placeOn(rows.get(s.wantServiceId)) })}.`,
+			href: '/my/swap'
+		}));
 	}
 };
 

@@ -77,3 +77,33 @@ describe('mail words', () => {
 		expect(text).not.toContain('+');
 	});
 });
+
+describe('notice words on a special service', () => {
+	const sunday = { date: '2027-03-07', special: false, note: '' };
+	it('gives a held job, a part and a swap the special’s own name', async () => {
+		const { heldWordsOn, placeOn } = await import('./mail-words');
+		const { partWords } = await import('#lib/part-words.js');
+		const { swapSentence, jobName } = await import('./swaps');
+		const jobs = [{ role: 'Sound', service: 'Traditional' }];
+		expect(heldWordsOn(jobs, EVE)).toBe('Sound, Christmas Eve');
+		expect(heldWordsOn(jobs, sunday)).toBe('Sound, Traditional');
+		expect(placeOn(EVE)).toBe('Christmas Eve');
+		expect(placeOn(sunday)).toBeUndefined();
+		expect(partWords('tradSound', EVE.date, 'Christmas Eve')).toBe('Sound, Christmas Eve');
+		expect(partWords('tradSound', sunday.date)).toBe('Sound, Traditional');
+		expect(jobName('contSound', 'Christmas Eve')).toBe('Christmas Eve Sound');
+		expect(jobName('contSound')).toBe('Contemporary Sound');
+		const s = {
+			person: 'Sam',
+			taker: 'Pat',
+			asked: '',
+			serviceId: EVE.date,
+			slot: 'contSound' as const,
+			wantServiceId: sunday.date,
+			wantSlot: 'contSound' as const
+		};
+		expect(swapSentence(s, { have: 'Christmas Eve' })).toBe(
+			'Sam and Pat agreed to swap Christmas Eve Sound, Dec 24 for Contemporary Sound, Mar 7'
+		);
+	});
+});
