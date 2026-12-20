@@ -26,7 +26,7 @@ import { DIGEST_PATH, kitPath, SWAP_PATH, sundayPath, YEAR_PATH } from './hub-pa
 import { seeDay, weekdayOf } from './mail-words.js';
 
 export const THANKS = {
-	rota: 'Thanks for checking. Sundays work because people like you keep an eye on them.',
+	rota: 'Thanks for checking. It helps everyone when people keep an eye on the rota.',
 	ask: 'Thank you for considering it. A quick answer helps either way.',
 	covered: 'Thanks for saying early. It made this easy.',
 	notNeeded: 'Thanks for letting us know.',
