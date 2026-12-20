@@ -1911,7 +1911,8 @@ Once the day's services are over the next service can be a special one, and the 
 read the documents twice: once to see whether the special has its own, once for the Sunday after.
 `loadOrderAlerts` now reads the fortnight's documents once and works out the day from them. The
 band's answers are read only for services still to come (`bandForQueue`), and both desks and the
-rail's count ask for the same list of new sign-ups (`newEnquiries`), so it is read once.
+rail's count ask for the same list of new sign-ups (`newEnquiries`), so it is read once. The current live run (`currentRun`, on every team page) is one read, not two: the
+stale check is made only when the run it read has passed its end.
 
 Counted over the fixture rota at eleven dates and times from Dec 18 to 30, on either side of a Sunday's services and of Christmas Eve:
 87 to 89 reads for the page and its frame, where the old code made 90 before the services and 91
